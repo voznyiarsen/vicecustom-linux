@@ -2396,5 +2396,8 @@
 "Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "ベストにアーマー{0}/{1}を与えてセーブデータ内で着せるので、ワードローブに行かなくてもアーマーバーが表示されます。",
 "Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "セーブデータ内でベストを着せるので、保持されているアーマーがワードローブに行かなくても表示されます。",
 "It writes the vest the way the game marks one that is worn.": "ゲームが着用中のベストを記録するのと同じ形で書き込みます。",
-"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "ワードローブではなくセーブデータ内で着せる方法はまだPS5で検証されていないため、ゲーム側で一度ワードローブを開く必要がある場合があります。"
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "ワードローブではなくセーブデータ内で着せる方法はまだPS5で検証されていないため、ゲーム側で一度ワードローブを開く必要がある場合があります。",
+"A plate for a car you add isn’t working yet: when you first call the car with the phone, the game gives it a plate of its own. Once the car is parked in one of your garages you can set its plate like any car already there.": "追加した車のナンバープレートはまだ機能しません。電話で初めて車を呼ぶと、ゲームが独自のナンバープレートを付けます。車がいずれかのガレージに駐車されれば、すでにそこにある車と同じようにナンバープレートを設定できます。",
+"Special vehicles": "特殊車両",
+"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "ストーリーでは手に入れる方法がない軍用・緊急・作業車両です。どれも普通の車と同じように、ゲームが納車できるようデータ付きで追加します。PS5で納車が確認できたのは Rhino Tank だけで、残りも同じ方法ですが、まだどのPS5でも確認されていません。"
 }

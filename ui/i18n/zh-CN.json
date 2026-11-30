@@ -2399,5 +2399,8 @@
 "Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "给防弹背心 {0}/{1} 的护甲并在存档中穿上它，这样无需前往衣柜即可显示护甲条。",
 "Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "在存档中穿上防弹背心，这样为它保留的护甲无需前往衣柜即可显示。",
 "It writes the vest the way the game marks one that is worn.": "按照游戏标记已穿着防弹背心的方式写入。",
-"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "在存档中穿上（而非在衣柜处）尚未在 PS5 上测试，因此游戏可能仍需要你打开一次衣柜。"
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "在存档中穿上（而非在衣柜处）尚未在 PS5 上测试，因此游戏可能仍需要你打开一次衣柜。",
+"A plate for a car you add isn’t working yet: when you first call the car with the phone, the game gives it a plate of its own. Once the car is parked in one of your garages you can set its plate like any car already there.": "你添加的车辆的车牌暂时无效：当你第一次用手机呼叫该车时，游戏会给它一个自己的车牌。等该车停进你的某个车库后，你就可以像设置已停放的任何车辆一样设置它的车牌。",
+"Special vehicles": "特殊载具",
+"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "游戏在剧情中完全无法拥有的军用、紧急和勤务载具。每辆都像普通车辆一样添加，并带有记录，以便游戏能够交付。只有 Rhino Tank 在 PS5 上完成过交付；其余采用相同方式，但还没有任何 PS5 展示过它们。"
 }

@@ -109,10 +109,21 @@ NOT SUPPORTED YET (not_supported_yet)
 RISK: experimental. On a PS5 after title update 930.087.001 (30 Nov 2026) a car added with a donor record (a Rhino
 Tank) was there and the game delivered it when asked. On a second PS5 test the same day a parked car's changed plate
 showed in the game ("AB CDE" on a Chavos XS, a short left half), but the plate written for an added car did not: called
-with the phone, the added Banshee came with a plate of the game's own, not "HGM  TST". So a plate for an added car is
-written into its record and doesn't work yet. Still to test: whether the game spawns a car without a record (it makes
-one for an undelivered edition car), keeps a donor record after it saves, shows a given garage on the map, and what a
-story safehouse out of order does.
+with the phone, the added Banshee came with a plate of the game's own, not "HGM  TST".
+
+WHY AN ADDED CAR'S PLATE DOESN'T SHOW YET, AND WHY THE SAVE ALONE CAN'T FIX IT. A plate lives in exactly one place: the
+tag-7 TLV of the car's record (Vehicles section 7e56d644). The owner's saves and the two third-party saves were read in
+full and no plate text appears anywhere else -- not in the vehicle row (its 19 columns are all ints), not in
+ScriptVehicleTracking (39f9d084, which keys only the active/last-driven personal car by SerialNumber and holds its
+trunk, impound state and repair cost -- never a plate, never a garage car), not in a personalisation or CRC block. So
+the Garage already writes the plate into the one structure that holds it, and there is nothing else to write it into.
+The parked-car edit works because the game had itself spawned that car and owns its record; an added car's record is a
+donor the game has never materialised, and on the first phone summon the game gives the car a fresh plate of its own,
+overwriting the donor's tag-7. That is a runtime behaviour of the game, not a gap in the save, so the plate stays "not
+working yet". The working path is the tested one: add the car, call it out and park it in a garage so the game writes
+its own record and plate, then change that plate with the parked-car plate edit (PS5-confirmed). Still to test: whether
+the game spawns a car without a record (it makes one for an undelivered edition car), keeps a donor record after it
+saves, shows a given garage on the map, and what a story safehouse out of order does.
 """
 import copy
 import json
@@ -169,6 +180,13 @@ ITEM_MAX = getattr(money, 'ITEM_MAX', None)
 ITEM_BUDGET = ITEM_MAX if isinstance(ITEM_MAX, int) else ITEM_LIMIT - ITEM_RESERVE
 GUID_GAP = 1000                                          # new GUIDs start this far above the save's highest
 EXPERIMENTAL_KINDS = ('safehouse', 'story', 'impound', 'unavailable')
+# Experimental: special vehicles the game gives no story-mode way to own (military, emergency, service), offered as an
+# opt-in set of their own and added like any other car (its own ItemId and a donor record). Only models that a save
+# holds a record for are listed, so the game can be asked to deliver one as it delivered the Rhino Tank (the one
+# PS5-tested case, issue #45); the Pumper and the '99 Stockade take the same record route but no PS5 has shown them yet.
+# Kept out of the normal car list (the UI shows them in a section of their own). read() drops any that lose their donor.
+SPECIAL_VEHICLES = (0x2ea68690, 0x65bca221, 0x6827cf72)   # rhino (Rhino Tank), firetruk2 (Pumper), stockade ('99 Stockade)
+SPECIAL_PS5_TESTED = frozenset({0x2ea68690})              # only the Rhino Tank has been delivered on a PS5
 UPGRADE_KEYS = {'upgrades', 'upgrade', 'engine', 'transmission', 'turbo', 'nitrous', 'boost', 'brakes', 'suspension',
                 'armour', 'armor', 'stage', 'mods', 'kers'}
 _HEX = re.compile(r'(?:0x)?([0-9a-fA-F]{8})')
@@ -1378,11 +1396,15 @@ def read(b):
         d = gd.DONORS.get(mh)
         cat.append({'model': fl.hexid(mh), 'name': m['name'], 'label': m['label'], 'class': m['class'], 'tag': m['tag'],
                     'seen': m['seen'], 'trunk': m['trunk'], 'edition': m['edition'] or None, 'reason': m['reason'],
-                    'owned': mh in owned_models,
+                    'owned': mh in owned_models, 'special': mh in SPECIAL_VEHICLES and d is not None,
                     'donor': {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']),
                               'note': d['note']} if d else None,
                     'editionCar': EDITIONS[mh]['edition'] if mh in EDITIONS else None})
     out['catalogue'] = cat
+    # the Experimental special-vehicle set, in a fixed curated order: only the ones that still have a donor record, each
+    # flagged with whether a PS5 has shown it. The UI offers these on their own, never mixed into the normal car list.
+    out['special'] = [{'model': fl.hexid(mh), 'tested': mh in SPECIAL_PS5_TESTED}
+                      for mh in SPECIAL_VEHICLES if mh in gd.DONORS]
     eds = []
     for mh, e in EDITIONS.items():
         have = v is not None and any(r['slot'] == e['slot'] and v['by_guid'].get(r['parent_guid']) is v['exclusive'] for r in v['vehicles'])
