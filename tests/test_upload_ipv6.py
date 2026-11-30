@@ -404,3 +404,19 @@ class TransferPathNoteTests(unittest.TestCase):
         self.assertFalse(app.SEARCH_LINE.match('[ddp] advertising data address 192.168.1.5 (route toward 192.168.1.20), '
                                                'data port 1005'))
         self.assertFalse(app.SEARCH_LINE.match('[ddp] 192.168.1.20: launch4'))
+
+
+class FormatDataAddressTests(unittest.TestCase):
+    """The send-back diagnostic that logs the data address the console is told to use (issue #56)."""
+
+    def test_ipv4_mapped(self):
+        packed = bytes.fromhex("00000000000000000000ffffc0a8006f")
+        self.assertEqual(dt_source.format_data_address(packed), "IPv4 192.168.0.111")
+
+    def test_ipv6_link_local_is_flagged(self):
+        packed = ipaddress.ip_address("fe80::a1b:2c3d:4e5f:6071").packed
+        self.assertEqual(dt_source.format_data_address(packed), "IPv6 link-local fe80::a1b:2c3d:4e5f:6071")
+
+    def test_ipv6_global(self):
+        packed = ipaddress.ip_address("2001:db8::abcd").packed
+        self.assertEqual(dt_source.format_data_address(packed), "IPv6 2001:db8::abcd")

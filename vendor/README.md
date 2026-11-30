@@ -43,5 +43,9 @@ Changes made for Save Garage:
 - `dt_backend.py` (from GarlicTransfer PR #51, commit `05f14835`): after Data Transfer approval, `open_data_channel()`
   tries the selected host and then the console's IPv4 address on port 1005, retrying for up to 120 seconds while the
   console finishes preparing instead of failing immediately with `ConnectionRefusedError`.
+- `dt_source.py` (1.38.0, GitHub issue #56): the send-back log names the data address the console info advertises
+  (`[compat] console info advertises data address ...`), saying whether an IPv6 address is link-local, so a console
+  that never opens the data connection can be told what it was pointed at. With `DT_LOG_CONSOLE_INFO=1` the log also
+  carries the 72 console-info bytes (which echo the console's own ids; no account or save data). Diagnostic only.
 - Modules this app doesn't use (`dt_export_zip.py`, `dt_ftp_server.py`, `dt_save_editor.py`) and the `local_worker`
   and `ncdt_oracle` folders for jailbroken consoles are not included.

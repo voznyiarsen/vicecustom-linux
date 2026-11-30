@@ -302,6 +302,22 @@ def console_info(hardware, product_code, np_env, version_a, version_b, data_addr
     return bytes(body)
 
 
+def format_data_address(packed):
+    """A 16-byte packed data address as readable text for the send-back diagnostic log, noting whether an IPv6
+    address is link-local (fe80::...). This is the local network address the console is told to open the data
+    connection to; it involves no account or save data."""
+    try:
+        addr = ipaddress.ip_address(bytes(packed))
+    except ValueError:
+        return packed.hex()
+    mapped = getattr(addr, "ipv4_mapped", None)
+    if mapped is not None:
+        return f"IPv4 {mapped}"
+    if addr.is_link_local:
+        return f"IPv6 link-local {addr}"
+    return f"IPv6 {addr}"
+
+
 def recv_body(sock, key, nonce_prefix, sequence, size):
     body = bytearray()
     while len(body) < size:
@@ -510,6 +526,10 @@ def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_att
                 print("[compat] IPv4 send-back: the PS5 asked for the newer console info and gets the legacy one" if forced
                       else "[compat] legacy console info and data listener", flush=True)
             response_body = console_info(hardware, product_code, body[56:73], version_a, version_b, address, extended)
+            print(f"[compat] console info advertises data address {format_data_address(address)} port {DATA_PORT}", flush=True)
+            if os.environ.get("DT_LOG_CONSOLE_INFO") == "1":
+                print(f"[compat] console info bytes (72, echoes the console's own ids; no account or save data): "
+                      f"{response_body.hex()}", flush=True)
             result = 0
             if cmd == 0x91:
                 cache_pairing_prefix(body)
