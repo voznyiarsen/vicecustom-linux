@@ -92,7 +92,7 @@ def entries_of(zbytes):
 
 class Layout(unittest.TestCase):
     def test_container_folders_are_the_names_fnv1a_64(self):
-        self.assertEqual(P.container_folder('SARC0015'), 'SARC0015~f3ad35e1a05a7da0')    # as ViceHex's tests have it
+        self.assertEqual(P.container_folder('SARC0015'), 'SARC0015~f3ad35e1a05a7da0')
         self.assertEqual(P.container_folder('Player'), 'Player~333dc56ddffd8ea0')        # as VIctory's save_share tests have it
         self.assertEqual(P.file_name('a b/c.d'), 'a%20b%2Fc%2Ed')
 

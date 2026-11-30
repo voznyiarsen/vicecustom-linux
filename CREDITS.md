@@ -26,12 +26,6 @@ Save Garage is licensed under the GNU General Public License v3.0 (see [LICENSE]
   packer, SHA-256 from a given state, the key-file reading and the API) is Save Garage's own. The experimental saves from
   VIctory and Whiplash (`engine/platforms.py`) write a slot's files ("0", the "Save Game Header" as "1", and the
   "manifest") the way its `src/victory.rs` does.
-- **ViceHex** by spk-c, GPL-3.0 (https://github.com/spk-c/ViceHex), itself a modified version of Save Garage.
-  `engine/platforms.py` adapts parts of its `engine/victory_save.py` (commit deb0b26): the checks on every entry of a
-  VIctory profile zip (names that could leave the folder, device names, duplicates, encrypted or unknown packing, a file
-  where a folder is), skipping the game settings containers and what a title-folder backup holds besides saves and
-  storage, and replacing one story slot with every other entry kept and checked again. The file's header says which
-  parts.
 
 ## Contributors
 
@@ -84,8 +78,7 @@ Modified from the projects above, November 2026:
 - 1.37.0: saves from other platforms, experimental and not tested there yet: Open a save file takes a save from an Xbox
   Series (a cloud save download), VIctory or Whiplash as well as a PS5 one, the editor works on it as on any file on this
   computer, and it goes back for its own platform or another (VIctory's import zip, a Whiplash backup or slot folder, the
-  Xbox files for PC builds, or into a PS5 download's save). In part adapted from spk-c's ViceHex, with the slot files of
-  Noamb15's gta6-ps5-to-victory.
+  Xbox files for PC builds, or into a PS5 download's save). The slot files follow Noamb15's gta6-ps5-to-victory.
 - 1.37.0, by HelloMoon-1: sending back waits for the last files and ends with a clear message when the PS5 stops early
   (pull request #32), an earlier download can be used again when the saves on the PS5 look unchanged (pull request #33),
   and a save on this computer opens without the PS5, to edit, export or put back into a save of a PS5 download

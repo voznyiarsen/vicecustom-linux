@@ -420,8 +420,7 @@ Save Garage started from
 and the GarlicSaves sign-in flow from [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) by earthonion, and
 the cheat mapping from [GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker) by
 EizoVoid, all GPL-3.0. The experimental saves from other platforms use code ported from
-[gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory) by Noamb15 (MIT) and parts adapted from
-[ViceHex](https://github.com/spk-c/ViceHex) by spk-c (GPL-3.0), and the app links to
+[gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory) by Noamb15 (MIT), and the app links to
 [xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) by ardax12 (MIT) without
 including it. Details in [CREDITS.md](CREDITS.md).
 
