@@ -28,21 +28,34 @@ Lucide under the ISC licence (ui/icons-LICENSE.txt).
 ADDITIONAL TERMS (GNU General Public License version 3, section 7)
 
 These terms apply to the material NotHGM added to Save Garage, as permitted by section 7 of the licence, starting with
-the version that first carries this file. Anyone who conveys that material, changed or unchanged, must keep these
-terms with it.
+the version that first carries them (terms 1 to 4 as worded here: from 30 November 2026, after release 1.37.0).
+Anyone who conveys that material, changed or unchanged, must keep these terms with it.
 
 1. Author attribution (section 7(b)). Keep this NOTICE file, and keep the line
    "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)"
-   in the README or equivalent documentation, and in the legal notices the app shows (the page footer), of every copy
-   and every modified version.
+   in the README or equivalent documentation, and in the legal notices the app shows (the page footer and its Credits
+   view), of every copy and every modified version. The line and its link to https://github.com/NotHGM/save-garage must
+   stay as they are and visible: they may not be removed, shortened, hidden or pointed to another repository or site.
 
 2. Marking modified versions (section 7(c)). A modified version must say clearly, in its README and in the app, that it
    is a modified version of Save Garage and not the official one, and must not suggest that NotHGM makes, checks or
    supports it.
 
-3. Name and logo (section 7(e)). This licence grants no rights under trademark law to the name "Save Garage" or to the
+3. Names in requests for money (section 7(d)). The names "Save Garage" and "NotHGM" may not be used to ask for money,
+   tips, donations, sponsorships or payments for anyone else. A copy or modified version must not point Save Garage's
+   own support buttons, pages or links (such as "Support Save Garage") to another payment page or account, and must not
+   suggest that money it asks for goes to Save Garage or NotHGM when it doesn't.
+
+4. Name and logo (section 7(e)). This licence grants no rights under trademark law to the name "Save Garage" or to the
    Save Garage logo and icons used as marks. A modified version you distribute must use a different name and logo.
    Unchanged copies of an official release may keep them.
+
+
+A REQUEST (not a licence term)
+
+The GPL doesn't allow requiring it, so this is only a request: if you publish a copy or a version based on Save Garage,
+please keep a link to Save Garage's support page, https://savegarage.dev/support, next to the attribution above, so
+people who like the original can support it. Your own support links for your own work are fine alongside it.
 
 
 OFFICIAL RELEASES
