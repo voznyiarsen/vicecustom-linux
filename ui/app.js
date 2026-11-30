@@ -523,7 +523,7 @@
     const view = viewFor(st);
     const job = st.job || {};
     const s = slotOf(S.slot);
-    const key = view === 'help' ? 'help' : [view, view === 'credits' ? flowView(st) : '', st.console?.host, st.paired, st.hasSession, S.sig, st.readyToUpload,   // Help never changes, so its open answers stay open
+    const key = view === 'help' ? 'help' : [view, view === 'credits' ? flowView(st) : '', st.console?.host, st.paired, st.pairingStatus, st.rememberPairing, st.hasSession, S.sig, st.readyToUpload,   // Help never changes, so its open answers stay open
       view === 'edit' ? [S.slot, S.tab, job.kind === 'recover' && job.status === 'done', st.reuseSummary?.localGroup && st.reuseSummary.sourceDate, S.detail[S.slot] ? 1 : 0, S.stats[S.slot] ? 1 : 0, S.items[S.slot] ? 1 : 0, S.catalog ? 1 : 0, S.garage[S.slot] ? 1 : 0, s?.modified, JSON.stringify(s?.applied || null)].join(',') : '',
       view === 'connect' ? [S.searching, JSON.stringify(S.consoles)].join(',') : '',
       view === 'send' ? [st.backupReady, job.kind === 'upload' && job.stage === 'uploaded', (st.slots || []).map(x => x.modified).join(''),
@@ -1253,17 +1253,24 @@
     ? `<div class="callout signin-first"><span>${esc(ERR.not_signed_in)}</span><button class="btn small primary" data-act="signin" data-back="${back}">${ic('sign-in', 1)}Sign in to GarlicSaves</button></div>` : '';
 
   function viewPair() {
+    const st = S.state, prev = st.pairingStatus === 'previous', keep = st.rememberPairing !== false;
     return `
-      <section class="title-card"><span class="chip">Step ${stepNo('pair', S.state)}</span><h1>Pair your PS5</h1>
-        <p>You only do this once for each PS5. Pairing waits up to 5 minutes for you.</p></section>
+      <section class="title-card"><span class="chip">Step ${stepNo('pair', st)}</span><h1>Pair your PS5</h1>
+        <p>${keep ? 'You only do this once for each PS5.' : 'Pairing is kept for this session only.'} Pairing waits up to 5 minutes for you.</p></section>
       <div class="stack">
         ${signinFirst('pair')}
+        ${prev ? '<div class="callout">This PS5 was paired on an earlier system software version. Pair it again for the new version.</div>' : ''}
         <ol class="how">
           <li><strong>Click Start pairing below.</strong></li>
           <li><strong>On the PS5, open Data Transfer.</strong><span class="path">${PS5_TRANSFER}.</span></li>
           <li><strong>Pick “Save Garage Pairing” from the list.</strong><span class="path">The PS5 then says it can’t transfer data. That’s expected: the pairing has already happened.</span></li>
         </ol>
-        <div class="row"><button class="btn primary" data-act="pair" ${running() ? 'disabled' : ''}>${ic('pair')}Start pairing</button></div>
+        <div class="row">
+          <button class="btn primary" data-act="pair" ${running() ? 'disabled' : ''}>${ic('pair')}Start pairing</button>
+          ${st.paired ? `<button class="btn quiet" data-act="pair-forget" ${running() ? 'disabled' : ''}>Forget pairing</button>` : ''}
+        </div>
+        <div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-pair-remember aria-describedby="pair-remember-help" ${keep ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Remember pairing across restarts</label>
+          <p class="help" id="pair-remember-help">When off, pairing is kept only until Save Garage closes.</p></div>
         ${jobBox('pair')}
       </div>`;
   }
@@ -4633,6 +4640,11 @@
     // pairing, downloading, saving edits and sending need the GarlicSaves sign-in: without it, the sign-in step comes first
     if (['pair', 'download', 'upload'].includes(a) && mustSignIn(S.state)) { goSignIn(SIGNIN_BACK[a]); return; }
     if (a === 'pair') { act('/api/pair'); return; }
+    if (a === 'pair-forget') {
+      if (running()) return;
+      act('/api/pair/forget', {}, st => { onState(st); toast('Pairing removed.', 'ok'); });
+      return;
+    }
     if (['local-export','local-close','local-return'].includes(a)) { localFileAction(a); return; }
     if (a === 'saved-edit') { openLocalSave('/api/local-reopen', {id: b.dataset.id}); return; }
     if (a === 'choose-backup') {                 // a download, or a copy recovered into one
@@ -5119,6 +5131,11 @@
       if (el.checked) p.add(el.dataset.sr); else p.delete(el.dataset.sr);
       pickCourses(S.slot, [...p]);
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+    }
+    if (el.dataset.pairRemember !== undefined && el.type === 'checkbox') {
+      const on = el.checked;
+      api('/api/pair/settings', {remember: on}).then(onState).catch(err => { el.checked = !on; toast(ERR[err.code] || ERR.internal); });
+      return;
     }
     if (el.dataset.gaSpot !== undefined || el.dataset.gaRecord !== undefined || el.dataset.gaGive !== undefined || el.dataset.gaExp !== undefined
         || el.dataset.gaSeen !== undefined) onGarage(el);

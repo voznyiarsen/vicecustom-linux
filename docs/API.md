@@ -24,6 +24,8 @@ The whole app state, polled about once a second by the UI.
 {
   "console": {"host": "192.168.1.20", "name": "PS5", "hostId": "AABBCCDDEEFF", "firmware": "14230000", "sameSubnet": true} | null,
   "paired": true,
+  "pairingStatus": "paired",                          // "paired", "previous" (saved for an older firmware), or "unpaired"
+  "rememberPairing": true,                            // false keeps pairings in a temp folder until exit (config.json)
   "network": {"ok": true, "proxy": false} | null,     // set after POST /api/network
   "reuseSummary": {"localGroup": true, "sourceDate": "20261128-120000", "decrypted": 1, "total": 2} | null,   // see Download reuse
   "hasSession": true,                                 // a save has been downloaded
@@ -377,7 +379,9 @@ World tab sets the levels in it).
 | `/api/network` | none | Checks that GarlicSaves is reachable |
 | `/api/discover` | none | Searches the network for PS5 consoles |
 | `/api/console` | `{"host": "192.168.1.20"}` | Selects a console |
-| `/api/pair` | none | Starts pairing (once per console) |
+| `/api/pair` | none | Starts pairing (once per console and firmware) |
+| `/api/pair/settings` | `{"remember": true \| false}` | Saves `rememberPairing` in `config.json` (default `true`; `false` stores pairings in a private temp folder deleted on exit) and returns the updated state |
+| `/api/pair/forget` | none | Removes the saved pairing for the selected console and firmware and returns the updated state |
 | `/api/download` | optional `{"reuse": true}` | Downloads, backs up and decrypts the GTA VI saves (`reuse`: see [Download reuse](#download-reuse)) |
 | `/api/choose-account` | `{"owner": "<account id>"}` | Answers the download's question when several PS5 accounts have a GTA VI save: while the job's stage is `choose_account`, `job.accounts` lists `{id, name, saves}` and only those ids are accepted |
 | `/api/stunt-edits` | `{"file": "…", "groups": ["jumps", "base", "bridges"]}` | The stat edits that mark those stunt types found and completed, for the page to add to `stats` |
