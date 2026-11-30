@@ -106,7 +106,7 @@ links to its file page and names its uploader.
 - '61 Sungrazer (`sungrazer-320.webp`, sungrazer): [File:Sungrazer1961-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Sungrazer1961-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '64 Coquette (`coquette2-320.webp`, coquette2): [File:64Coquette-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:64Coquette-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - '65 Buccaneer (`buccaneer-320.webp`, buccaneer): [File:Marketing-GTAVI-WestCoastCustoms-Buccaneer-InGame-FrontQuarter.png](https://gta.wiki/w/File:Marketing-GTAVI-WestCoastCustoms-Buccaneer-InGame-FrontQuarter.png), uploaded by Monkeypolice188
-- '65 Dominator (`dominatorclassic-320.webp`, dominatorclassic): [File:Vicki%27sDominator1965-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Vicki%27sDominator1965-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- '65 Dominator (`dominatorclassic-320.webp`, dominatorclassic): [File:Vicki'sDominator1965-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Vicki%27sDominator1965-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '67 Dominator Buggy (`dominatorbuggy-320.webp`, dominatorbuggy): [File:DominatorBuggy-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:DominatorBuggy-GTAVI-FrontQuarter.png), uploaded by DocVM
 - '70 Ganado (`ganado-320.webp`, ganado): [File:Ganado-GTAVI-Jasons.jpeg](https://gta.wiki/w/File:Ganado-GTAVI-Jasons.jpeg), uploaded by Zacktv
 - '70 Reclaimer (`reclaimerclassic-320.webp`, reclaimerclassic): [File:Reclaimer1970-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Reclaimer1970-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
@@ -114,7 +114,7 @@ links to its file page and names its uploader.
 - '72 Deviant (`deviant-320.webp`, deviant): [File:Deviant-GTAVI-OfficialScreenshot-UltimateEdition-WymanCarCollection01.png](https://gta.wiki/w/File:Deviant-GTAVI-OfficialScreenshot-UltimateEdition-WymanCarCollection01.png), uploaded by Monkeypolice188
 - '72 Enduro (`enduro-320.webp`, enduro): [File:Enduro-GTAVI-OfficialScreenshot-UltimateEdition-SafehouseVehicles01.png](https://gta.wiki/w/File:Enduro-GTAVI-OfficialScreenshot-UltimateEdition-SafehouseVehicles01.png), uploaded by Monkeypolice188
 - '72 Picador (`picador-320.webp`, picador): [File:Picador-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Picador-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
-- '72 Tulip (`tulip-320.webp`, tulip): [File:Jason%27sTulip1972-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Jason%27sTulip1972-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- '72 Tulip (`tulip-320.webp`, tulip): [File:Jason'sTulip1972-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Jason%27sTulip1972-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '74 Youga (`youga2-320.webp`, youga2): [File:YougaClassicLivery-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:YougaClassicLivery-GTAVI-FrontQuarter.png), uploaded by Boris1966
 - '77 Manana (`manana-320.webp`, manana): [File:Marketing-GTAVI-WestCoastCustoms-Manana-InGame-FrontQuarter.png](https://gta.wiki/w/File:Marketing-GTAVI-WestCoastCustoms-Manana-InGame-FrontQuarter.png), uploaded by Monkeypolice188
 - '77 Phoenix (`phoenix-320.webp`, phoenix): [File:Phoenix1977-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Phoenix1977-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
@@ -129,7 +129,7 @@ links to its file page and names its uploader.
 - '83 Moocher (`moocher-320.webp`, moocher): [File:Moocher1983-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Moocher1983-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '84 Bobcat XL (`bobcatxl-320.webp`, bobcatxl): [File:BobcatXL1984-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:BobcatXL1984-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - '84 Rebel (`rebel-320.webp`, rebel): [File:Rebel-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Rebel-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
-- '85 Blista (`blista2-320.webp`, blista2): [File:Donnie%27sBlista1985-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Donnie%27sBlista1985-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- '85 Blista (`blista2-320.webp`, blista2): [File:Donnie'sBlista1985-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Donnie%27sBlista1985-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '85 Emperor (`emperor-320.webp`, emperor): [File:Emperor1985-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Emperor1985-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - '85 Futo (`futo-320.webp`, futo): [File:Futo-GTAVI-AnExtendedLook-2.png](https://gta.wiki/w/File:Futo-GTAVI-AnExtendedLook-2.png), uploaded by Bmxm
 - '86 Rancher (`rancher-320.webp`, rancher): [File:Rancher1986-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Rancher1986-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
