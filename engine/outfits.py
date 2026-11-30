@@ -18,7 +18,10 @@ WHERE THEY ARE (PlayerAppearance section 9653b39d)
 THE OUTFITS (outfitdata.OUTFITS)
   The mega save's 11 named outfits a character (thanks to slaysohard on Discord for the save); 9 a character are the same
   record in the same slot in the "100%" save. Most of their garments are costume pieces that no save holds as an item,
-  the two source saves included: their outfits reference them and nobody owns them.
+  the two source saves included: their outfits reference them and nobody owns them. Plus three editor-made outfits from a
+  community save (src 'modded', 2 for Jason and 1 for Lucia): no readable name (the page shows them as "Outfit N"), and
+  every garment a real item-catalogue garment or piercing. Jason and Lucia already use all 11 outfit slots, so a 'modded'
+  outfit shares a slot with a bundled one; _dedupe writes at most one outfit a slot (the bundled one, listed first, wins).
 
 WHAT IT CHANGES
   1. The chosen outfits' garments that are item catalogue clothing for that character and that it lacks go into its
@@ -203,10 +206,23 @@ def _choice(choice):
     return out
 
 
+def _dedupe(entries):
+    """At most one outfit a (who, slot): keep the first in outfitdata order. Jason and Lucia use all 11 outfit slots, so
+    a 'modded' outfit shares a slot with a bundled one; this stops both being written into the one slot (the bundled
+    outfit, listed first, wins) and keeps 'add all' safe."""
+    seen, out = set(), []
+    for who, i in entries:
+        key = (who, BY_ID[i]['slot'])
+        if key not in seen:
+            seen.add(key)
+            out.append((who, i))
+    return out
+
+
 def classify(b, choice):
     """What applying `choice` to save `b` would do with each outfit: 'add', 'has' or 'slot_in_use', nothing written
     (copyedits.py keeps the outfits another save can take). outfits_layout for a save that can't take any."""
-    entries = _choice(choice)
+    entries = _dedupe(_choice(choice))
     if not entries:
         return entries, []
     t = fl.Save(b).text(SEC)
@@ -233,7 +249,7 @@ def _verify(t, t2, plan):
 def apply(b, choice):
     """choice: {'lucia': [outfit ids] | 'all', 'jason': [...] | 'all'} -> (new bytes, log). Each chosen outfit whose slot
     is empty is written there, after its catalogue garments the character lacks are added; the rest is left as it is."""
-    entries = _choice(choice)
+    entries = _dedupe(_choice(choice))
     if not entries:
         return b, []
     t0 = fl.Save(b).text(SEC)
