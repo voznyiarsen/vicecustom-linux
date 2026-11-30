@@ -26,8 +26,8 @@ From Rockstar Games' GTA VI website, resized and re-encoded as WebP. GTA VI artw
 
 From GTA Wiki (https://gta.wiki), resized and re-encoded as WebP. The wiki's CC BY-NC-SA 3.0 licence covers its
 text, not these files. Each one is an image of GTA VI, a copyrighted game by Rockstar Games, used as fair use under
-the wiki's own "Gtavi screenshot" tag, which asks that re-use links back to the file page; the one marked
-"public domain" was tagged so by its uploader (the game content in it is still (c) Rockstar Games). Each entry
+the wiki's own "Gtavi screenshot" tag, which asks that re-use links back to the file page; the ones marked
+"public domain" were tagged so by their uploader (the game content in them is still (c) Rockstar Games). Each entry
 links to its file page and names its uploader.
 
 ### Weapons
@@ -84,19 +84,27 @@ links to its file page and names its uploader.
 - '19 Buffalo (`buffalo6-320.webp`, buffalo6): [File:19Buffalo-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:19Buffalo-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - '20 Impaler (`meritlx-320.webp`, meritlx): [File:20Impaler-GTAVI-FrontQuarter.jpg](https://gta.wiki/w/File:20Impaler-GTAVI-FrontQuarter.jpg), uploaded by Crazyguy385
 - '32 Hustler (`hustler-320.webp`, hustler): [File:Hustler1932-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Hustler1932-GTAVI-FrontQuarter.png), uploaded by Grade Echo
+- '55 Stanier (`stanier55-320.webp`, stanier55): [File:OfficialScreenshots-GTAVI-PromotionalWebsite-VintageViceCityPack-VapidStanier01.jpg](https://gta.wiki/w/File:OfficialScreenshots-GTAVI-PromotionalWebsite-VintageViceCityPack-VapidStanier01.jpg), uploaded by Grade Echo
 - '61 Sungrazer (`sungrazer-320.webp`, sungrazer): [File:Sungrazer1961-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Sungrazer1961-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '64 Coquette (`coquette2-320.webp`, coquette2): [File:64Coquette-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:64Coquette-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - '65 Buccaneer (`buccaneer-320.webp`, buccaneer): [File:Marketing-GTAVI-WestCoastCustoms-Buccaneer-InGame-FrontQuarter.png](https://gta.wiki/w/File:Marketing-GTAVI-WestCoastCustoms-Buccaneer-InGame-FrontQuarter.png), uploaded by Monkeypolice188
 - '65 Dominator (`dominatorclassic-320.webp`, dominatorclassic): [File:Vicki%27sDominator1965-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Vicki%27sDominator1965-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '67 Dominator Buggy (`dominatorbuggy-320.webp`, dominatorbuggy): [File:DominatorBuggy-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:DominatorBuggy-GTAVI-FrontQuarter.png), uploaded by DocVM
+- '70 Ganado (`ganado-320.webp`, ganado): [File:Ganado-GTAVI-Jasons.jpeg](https://gta.wiki/w/File:Ganado-GTAVI-Jasons.jpeg), uploaded by Zacktv
 - '70 Reclaimer (`reclaimerclassic-320.webp`, reclaimerclassic): [File:Reclaimer1970-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Reclaimer1970-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- '70 Reclaimer Tow (`6e7590fc-320.webp`, 6e7590fc): [File:Reclaimer1970-GTAVI-FrontQuarter-TowTruck.png](https://gta.wiki/w/File:Reclaimer1970-GTAVI-FrontQuarter-TowTruck.png), uploaded by Monkeypolice188
+- '72 Deviant (`deviant-320.webp`, deviant): [File:Deviant-GTAVI-OfficialScreenshot-UltimateEdition-WymanCarCollection01.png](https://gta.wiki/w/File:Deviant-GTAVI-OfficialScreenshot-UltimateEdition-WymanCarCollection01.png), uploaded by Monkeypolice188
+- '72 Enduro (`enduro-320.webp`, enduro): [File:Enduro-GTAVI-OfficialScreenshot-UltimateEdition-SafehouseVehicles01.png](https://gta.wiki/w/File:Enduro-GTAVI-OfficialScreenshot-UltimateEdition-SafehouseVehicles01.png), uploaded by Monkeypolice188
 - '72 Picador (`picador-320.webp`, picador): [File:Picador-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Picador-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - '72 Tulip (`tulip-320.webp`, tulip): [File:Jason%27sTulip1972-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Jason%27sTulip1972-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '74 Youga (`youga2-320.webp`, youga2): [File:YougaClassicLivery-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:YougaClassicLivery-GTAVI-FrontQuarter.png), uploaded by Boris1966
 - '77 Manana (`manana-320.webp`, manana): [File:Marketing-GTAVI-WestCoastCustoms-Manana-InGame-FrontQuarter.png](https://gta.wiki/w/File:Marketing-GTAVI-WestCoastCustoms-Manana-InGame-FrontQuarter.png), uploaded by Monkeypolice188
 - '77 Phoenix (`phoenix-320.webp`, phoenix): [File:Phoenix1977-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Phoenix1977-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - '78 Journey (`journey-320.webp`, journey): [File:Journey1978-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Journey1978-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- '78 Tulip M-100 (`tulip2-320.webp`, tulip2): [File:TulipM100-GTAVI-Trailer1.png](https://gta.wiki/w/File:TulipM100-GTAVI-Trailer1.png), uploaded by Bmxm
 - '79 Youga XL (`yougaxl-320.webp`, yougaxl): [File:YougaXL1979-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:YougaXL1979-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- '80 Impaler (`impaler6-320.webp`, impaler6): [File:Impaler1980-GTAVI-OfficialScreenshot-ViceCity09.png](https://gta.wiki/w/File:Impaler1980-GTAVI-OfficialScreenshot-ViceCity09.png), uploaded by BolbiiS
+- '81 Phantom Custom (`phantom3-320.webp`, phantom3): [File:PhantomCustom1981-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:PhantomCustom1981-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '81 Walton (`walton-320.webp`, walton): [File:Walton1981-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Walton1981-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '82 Crawler (`crawler-320.webp`, crawler): [File:Crawler1982-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Crawler1982-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '82 Ruiner (`ruiner-320.webp`, ruiner): [File:Ruiner1982-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Ruiner1982-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
@@ -105,6 +113,7 @@ links to its file page and names its uploader.
 - '84 Rebel (`rebel-320.webp`, rebel): [File:Rebel-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Rebel-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '85 Blista (`blista2-320.webp`, blista2): [File:Donnie%27sBlista1985-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Donnie%27sBlista1985-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '85 Emperor (`emperor-320.webp`, emperor): [File:Emperor1985-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Emperor1985-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
+- '85 Futo (`futo-320.webp`, futo): [File:Futo-GTAVI-AnExtendedLook-2.png](https://gta.wiki/w/File:Futo-GTAVI-AnExtendedLook-2.png), uploaded by Bmxm
 - '86 Rancher (`rancher-320.webp`, rancher): [File:Rancher1986-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Rancher1986-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - 8F Drafter (`drafter-320.webp`, drafter): [File:8FDrafter-GTAVI-FrontQuarter.jpg](https://gta.wiki/w/File:8FDrafter-GTAVI-FrontQuarter.jpg), uploaded by Crazyguy385
 - '92 Grouse (`grouse-320.webp`, grouse): [File:Grouse-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Grouse-GTAVI-FrontQuarter.png), uploaded by DocVM
@@ -112,10 +121,14 @@ links to its file page and names its uploader.
 - '95 Cheetah (`cheetah2-320.webp`, cheetah2): [File:Marketing-GTAVI-WestCoastCustoms-Cheetah-InGame-FrontQuarter.png](https://gta.wiki/w/File:Marketing-GTAVI-WestCoastCustoms-Cheetah-InGame-FrontQuarter.png), uploaded by Monkeypolice188
 - '95 Hellion (`hellion-320.webp`, hellion): [File:Hellion1995-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Hellion1995-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '95 Trotter (`trotter-320.webp`, trotter): [File:Trotter1995-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Trotter1995-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- '97 Benson (`benson-320.webp`, benson): [File:Benson1997-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Benson1997-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '98 Burrito (`burrito-320.webp`, burrito): [File:Burrito1998-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Burrito1998-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '98 Feroci (`feroci-320.webp`, feroci): [File:Feroci1998-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Feroci1998-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - '98 Stanier (`stanier-320.webp`, stanier): [File:Stanier1998-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Stanier1998-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- '99 Stockade (`stockade-320.webp`, stockade): [File:Stockade-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Stockade-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Aerobike (`tribike-320.webp`, tribike): [File:Aerobike-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Aerobike-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Airboat 09 (`airgator-320.webp`, airgator): [File:Airboat09-GTAVI-OfficialScreenshot-EdgeMagazine06.png](https://gta.wiki/w/File:Airboat09-GTAVI-OfficialScreenshot-EdgeMagazine06.png), uploaded by Monkeypolice188
+- Airport Bus (`airbus-320.webp`, airbus): [File:AirportBus-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:AirportBus-GTAVI-FrontQuarter.png), uploaded by Civicferret8403, public domain
 - Airtug (`airtug-320.webp`, airtug): [File:Airtug-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Airtug-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Akane (`akane-320.webp`, akane): [File:Akane-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Akane-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Aleutian (`aleutian-320.webp`, aleutian): [File:Aleutian-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Aleutian-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
@@ -125,61 +138,91 @@ links to its file page and names its uploader.
 - Asterope GZ (`asterope2-320.webp`, asterope2): [File:AsteropeGZ-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:AsteropeGZ-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - Astron (`astron-320.webp`, astron): [File:Astron-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Astron-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Azure (`azure-320.webp`, azure): [File:Azure-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Azure-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- B3000 Excavator (`digger-320.webp`, digger): [File:B3000Excavator-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:B3000Excavator-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Baller (`baller2-320.webp`, baller2): [File:13Baller-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:13Baller-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
+- Baller ST-D (`baller8-320.webp`, baller8): [File:BallerSTD-GTAVI-AnExtendedLook.png](https://gta.wiki/w/File:BallerSTD-GTAVI-AnExtendedLook.png), uploaded by Monkeypolice188
 - Banshee (`banshee-320.webp`, banshee): [File:Banshee-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Banshee-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
+- Biff (`biff-320.webp`, biff): [File:Biff-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Biff-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Bison (`bison-320.webp`, bison): [File:Bison-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Bison-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Bison 1800 (`bison1800-320.webp`, bison1800): [File:Bison1800-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Bison1800-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Bison 3800 (`bison3800-320.webp`, bison3800): [File:Bison3800-GTAVI-FrontQuarter.jpg](https://gta.wiki/w/File:Bison3800-GTAVI-FrontQuarter.jpg), uploaded by Crazyguy385
+- Blast (`blast-320.webp`, blast): [File:Blast-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Blast-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Bogan (`bogan-320.webp`, bogan): [File:Bogan-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Bogan-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Boomazoom (`mobilityscooter-320.webp`, mobilityscooter): [File:Boomazoom-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Boomazoom-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Boxville (`boxville-320.webp`, boxville): [File:Boxville-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Boxville-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Bus (`bus2-320.webp`, bus2): [File:Bus-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Bus-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Caddy (`caddy-320.webp`, caddy): [File:Caddy-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Caddy-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Caracara 4x4 (`caracara4x4-320.webp`, caracara4x4): [File:Caracara4x4-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Caracara4x4-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Carbonizzare (`carbonizzare-320.webp`, carbonizzare): [File:Carbonizzare-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Carbonizzare-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Cargobob (`cargobob-320.webp`, cargobob): [File:Cargobob-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Cargobob-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Cavalcade XL (`cavalcade3-320.webp`, cavalcade3): [File:CavalcadeXL-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:CavalcadeXL-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - Chavos XS (`chavosxs-320.webp`, chavosxs): [File:ChavosXS-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:ChavosXS-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Clarion (`clarion-320.webp`, clarion): [File:Clarion-GTAVI-Trailer1.png](https://gta.wiki/w/File:Clarion-GTAVI-Trailer1.png), uploaded by Bmxm
 - Comet S2 (`comet7-320.webp`, comet7): [File:CometS2-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:CometS2-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Contender (`contender-320.webp`, contender): [File:Contender-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Contender-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Coquette (`coquette-320.webp`, coquette): [File:Coquette-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Coquette-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - Coquette D10 (`coquette4-320.webp`, coquette4): [File:Marketing-GTAVI-WestCoastCustoms-CoquetteD10-InGame-FrontQuarter.png](https://gta.wiki/w/File:Marketing-GTAVI-WestCoastCustoms-CoquetteD10-InGame-FrontQuarter.png), uploaded by Monkeypolice188
+- CR5013 (`crane-320.webp`, crane): [File:CR5013-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:CR5013-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Cypher (`cypher-320.webp`, cypher): [File:Cypher-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Cypher-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Dashound (`coach-320.webp`, coach): [File:Dashound-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Dashound-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Dibnah (`dibnah-320.webp`, dibnah): [File:Dibnah-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Dibnah-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Dodo (`dodo-320.webp`, dodo): [File:Dodo-GTAVI-OfficialScreenshot-LeonidaKeys01.png](https://gta.wiki/w/File:Dodo-GTAVI-OfficialScreenshot-LeonidaKeys01.png), uploaded by Bmxm
 - Dominator (`dominator-320.webp`, dominator): [File:Dominator-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Dominator-GTAVI-FrontQuarter.png), uploaded by DocVM
 - Dominator ASP (`dominator7-320.webp`, dominator7): [File:DominatorASP-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:DominatorASP-GTAVI-FrontQuarter.png), uploaded by Bmxm
+- Dominator GT (`dominator9-320.webp`, dominator9): [File:DominatorGT-GTAVI-AnExtendedLook-1.png](https://gta.wiki/w/File:DominatorGT-GTAVI-AnExtendedLook-1.png), uploaded by Bmxm
 - Dubsta (`dubsta-320.webp`, dubsta): [File:Dubsta-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Dubsta-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
+- Duster (`duster-320.webp`, duster): [File:Duster-GTAVI-LaunchTrailer.png](https://gta.wiki/w/File:Duster-GTAVI-LaunchTrailer.png), uploaded by Bmxm
 - Emerus (`emerus-320.webp`, emerus): [File:Marketing-GTAVI-WestCoastCustoms-Emerus-InGame-FrontQuarter.png](https://gta.wiki/w/File:Marketing-GTAVI-WestCoastCustoms-Emerus-InGame-FrontQuarter.png), uploaded by Monkeypolice188
 - Erode (`erode-320.webp`, erode): [File:Erode-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Erode-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - FAN-E (`eboost-320.webp`, eboost): [File:FanE-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:FanE-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Flatdeck (`flatdeck-320.webp`, flatdeck): [File:Flatdeck-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Flatdeck-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Furia (`furia-320.webp`, furia): [File:Furia-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Furia-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Garda (`coastguard-320.webp`, coastguard): [File:Garda-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Garda-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Gauntlet Hellfire (`gauntlet4-320.webp`, gauntlet4): [File:GauntletHellfire-GTAVI-AnExtendedLook.png](https://gta.wiki/w/File:GauntletHellfire-GTAVI-AnExtendedLook.png), uploaded by Bmxm
 - Granger (`granger-320.webp`, granger): [File:Granger-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Granger-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - Granger 3600LX (`granger3600lx-320.webp`, granger3600lx): [File:Granger3600LX-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Granger3600LX-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - Gresley XT (`gresleyxt-320.webp`, gresleyxt): [File:GresleyXT-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:GresleyXT-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Greta (`greta-320.webp`, greta): [File:Greta-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Greta-GTAVI-FrontQuarter.png), uploaded by Boris1966
 - Growler (`growler-320.webp`, growler): [File:Growler-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Growler-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Guardian TX2 (`guardiantx2-320.webp`, guardiantx2): [File:GuardianTX2-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:GuardianTX2-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Hauler (`hauler-320.webp`, hauler): [File:Hauler-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Hauler-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Hydroblast (`seashark-320.webp`, seashark): [File:Hydroblast-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Hydroblast-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Intruder (`intruder-320.webp`, intruder): [File:Intruder-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Intruder-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Iota (`iota-320.webp`, iota): [File:Iota-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Iota-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Itali RSX (`italirsx-320.webp`, italirsx): [File:ItaliRSX-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:ItaliRSX-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Jugular (`jugular-320.webp`, jugular): [File:Jugular-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Jugular-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Kamacho (`kamacho-320.webp`, kamacho): [File:OfficialScreenshots-GTAVI-PromotionalWebsite-UltimateEdition-OneEyedWillie01.jpg](https://gta.wiki/w/File:OfficialScreenshots-GTAVI-PromotionalWebsite-UltimateEdition-OneEyedWillie01.jpg), uploaded by Grade Echo
 - Kayak (`kayak-320.webp`, kayak): [File:Kayak-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Kayak-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - L20S (`skivvy-320.webp`, skivvy): [File:L20S-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:L20S-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - L35P (`lurepredator-320.webp`, lurepredator): [File:L35P-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:L35P-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Landstalker XL (`landstalker2-320.webp`, landstalker2): [File:LandstalkerXL-GTAVI-AnExtendedLook.png](https://gta.wiki/w/File:LandstalkerXL-GTAVI-AnExtendedLook.png), uploaded by Vorg
 - Lifta (`forklift-320.webp`, forklift): [File:Lifta-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Lifta-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Lowline (`lowline-320.webp`, lowline): [File:Lowline-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Lowline-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Marquis (`marquis-320.webp`, marquis): [File:Marquis-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Marquis-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Maverick (`maverick-320.webp`, maverick): [File:Maverick-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Maverick-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- MB2-10 (`mb210-320.webp`, mb210): [File:MB210-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:MB210-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Montagne (`montagne-320.webp`, montagne): [File:Montagne-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Montagne-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Montagne Pickup (`montagnepu-320.webp`, montagnepu): [File:MontagnePickup-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:MontagnePickup-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Montagne XL (`montagnexl-320.webp`, montagnexl): [File:MontagneXL-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:MontagneXL-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Mule (`mule-320.webp`, mule): [File:Mule-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Mule-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Nepa (`nepa-320.webp`, nepa): [File:Nepa-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Nepa-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- P-996 LAZER (`lazer-320.webp`, lazer): [File:P996LAZER-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:P996LAZER-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Packer (`packer-320.webp`, packer): [File:Packer-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Packer-GTAVI-FrontQuarter.png), uploaded by Zacktv
 - Penumbra (`penumbra-320.webp`, penumbra): [File:Penumbra-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Penumbra-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - PMP 700 (`pmp700-320.webp`, pmp700): [File:PMP700-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:PMP700-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Police Lowline (`7fc98542-320.webp`, 7fc98542): [File:PoliceLowline-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:PoliceLowline-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Police Maverick (`polmav-320.webp`, polmav): [File:PoliceMaverick-GTAVI-OfficialScreenshot-JasonandLucia09.png](https://gta.wiki/w/File:PoliceMaverick-GTAVI-OfficialScreenshot-JasonandLucia09.png), uploaded by Monkeypolice188
+- Police Montagne (`9d45fc69-320.webp`, 9d45fc69): [File:PoliceMontagne-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:PoliceMontagne-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Primo (`primo-320.webp`, primo): [File:Primo-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Primo-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
+- Pumper (`firetruk2-320.webp`, firetruk2): [File:Pumper-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Pumper-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Ragno (`ragno-320.webp`, ragno): [File:Ragno-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Ragno-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Raiden (`raiden-320.webp`, raiden): [File:Raiden-GTAVI-PreLoadTrailer.png](https://gta.wiki/w/File:Raiden-GTAVI-PreLoadTrailer.png), uploaded by Bmxm
 - Rebla GTS (`reblagts-320.webp`, reblagts): [File:ReblaGTS-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:ReblaGTS-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Reclaimer (`reclaimer-320.webp`, reclaimer): [File:Reclaimer-GTAVI-FrontQuarter.jpg](https://gta.wiki/w/File:Reclaimer-GTAVI-FrontQuarter.jpg), uploaded by Crazyguy385
+- Rental Bus (`rentalbus-320.webp`, rentalbus): [File:RentalBus-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:RentalBus-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Rhode (`rhode-320.webp`, rhode): [File:Rhode-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Rhode-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Ripley (`ripley-320.webp`, ripley): [File:Ripley-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Ripley-GTAVI-FrontQuarter.png), uploaded by Civicferret8403, public domain
+- Rubble (`rubble-320.webp`, rubble): [File:Rubble-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Rubble-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Rumpo (`rumpo-320.webp`, rumpo): [File:Rumpo-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Rumpo-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - S23 CCS (`bombora-320.webp`, bombora): [File:S23CCS-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:S23CCS-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Sandking XL (`sandking_4dr-320.webp`, sandking_4dr): [File:SandkingXL-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:SandkingXL-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
@@ -187,7 +230,9 @@ links to its file page and names its uploader.
 - Schafter S (`schafters-320.webp`, schafters): [File:SchafterS-GTAVI-FrontQuarter.jpg](https://gta.wiki/w/File:SchafterS-GTAVI-FrontQuarter.jpg), uploaded by Crazyguy385
 - Schafter V12 (`schafter3-320.webp`, schafter3): [File:SchafterV12-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:SchafterV12-GTAVI-FrontQuarter.png), uploaded by Crazyguy385
 - Sea Enchantress (`seaenchantress-320.webp`, seaenchantress): [File:SeaEnchantress-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:SeaEnchantress-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Seacab (`seacab-320.webp`, seacab): [File:Seacab-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Seacab-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - SFB 1000 (`sfb1000-320.webp`, sfb1000): [File:SFB1000-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:SFB1000-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Shamal (`shamal-320.webp`, shamal): [File:Shamal-GTAVI-OfficialScreenshot-ViceCity01.png](https://gta.wiki/w/File:Shamal-GTAVI-OfficialScreenshot-ViceCity01.png), uploaded by Bmxm
 - Shasa (`shasa-320.webp`, shasa): [File:Shasa-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Shasa-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Shifter (`shifter-320.webp`, shifter): [File:Shifter-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Shifter-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Shuttle (`shuttle-320.webp`, shuttle): [File:Shuttle-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Shuttle-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
@@ -196,15 +241,25 @@ links to its file page and names its uploader.
 - Speedo (`speedo-320.webp`, speedo): [File:Speedo-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Speedo-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Squalo (`squalo-320.webp`, squalo): [File:Squalo-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Squalo-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Stanier G2 (`stanierg2-320.webp`, stanierg2): [File:StanierG2-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:StanierG2-GTAVI-FrontQuarter.png), uploaded by DocVM
+- Sugoi (`sugoi-320.webp`, sugoi): [File:Sugoi-GTAVI-WebsiteBackground-Music01.png](https://gta.wiki/w/File:Sugoi-GTAVI-WebsiteBackground-Music01.png), uploaded by Monkeypolice188
 - Sultan (`sultan-320.webp`, sultan): [File:Sultan-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Sultan-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- SuperVolito (`supervolito-320.webp`, supervolito): [File:SuperVolito-GTAVI-OfficialScreenshot-ViceCity11.png](https://gta.wiki/w/File:SuperVolito-GTAVI-OfficialScreenshot-ViceCity11.png), uploaded by Monkeypolice188
 - Swift (`swift-320.webp`, swift): [File:Swift-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Swift-GTAVI-FrontQuarter.png), uploaded by Civicferret8403
+- Tailgater S (`tailgater2-320.webp`, tailgater2): [File:TailgaterS-GTAVI-AnExtendedLook.png](https://gta.wiki/w/File:TailgaterS-GTAVI-AnExtendedLook.png), uploaded by Monkeypolice188
 - Tao (`tao-320.webp`, tao): [File:Tao-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Tao-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Thrax (`thrax-320.webp`, thrax): [File:Thrax-GTAVI-LaunchTrailer.png](https://gta.wiki/w/File:Thrax-GTAVI-LaunchTrailer.png), uploaded by Bmxm
 - Torlan (`torlan-320.webp`, torlan): [File:Torlan-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Torlan-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - V-STR (`vstr-320.webp`, vstr): [File:VSTR-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:VSTR-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Valkyrie (`valkyrie-320.webp`, valkyrie): [File:Valkyrie-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Valkyrie-GTAVI-FrontQuarter.png), uploaded by Civicferret8403, public domain
+- Verus (`verus-320.webp`, verus): [File:Verus-GTAVI-PhilJrsVerus.png](https://gta.wiki/w/File:Verus-GTAVI-PhilJrsVerus.png), uploaded by Kamikatsu
 - Vigero ZX (`vigero3-320.webp`, vigero3): [File:VigeroZXConvertible-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:VigeroZXConvertible-GTAVI-FrontQuarter.png), uploaded by Boris1966
+- Vivanite (`vivanite-320.webp`, vivanite): [File:Vivanite-GTAVI-AnExtendedLook.png](https://gta.wiki/w/File:Vivanite-GTAVI-AnExtendedLook.png), uploaded by Bmxm
 - Volatus (`volatus-320.webp`, volatus): [File:Volatus-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Volatus-GTAVI-FrontQuarter.png), uploaded by Civicferret8403
+- Wastelander (`wastelander-320.webp`, wastelander): [File:Wastelander-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Wastelander-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- XLS (`xls-320.webp`, xls): [File:XLS-GTAVI-AnExtendedLook.png](https://gta.wiki/w/File:XLS-GTAVI-AnExtendedLook.png), uploaded by Bmxm
 - Yakuruna (`yakuruna-320.webp`, yakuruna): [File:Yakuruna-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Yakuruna-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 - Yosemite 1500 (`yosemite1500-320.webp`, yosemite1500): [File:Yosemite1500-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Yosemite1500-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
+- Zombie Bobber (`zombieb-320.webp`, zombieb): [File:Zombie-GTAVI-OfficialScreenshot-EdgeMagazine07.png](https://gta.wiki/w/File:Zombie-GTAVI-OfficialScreenshot-EdgeMagazine07.png), uploaded by Monkeypolice188
 - Zorrusso (`zorrusso-320.webp`, zorrusso): [File:Zorrusso-GTAVI-FrontQuarter.png](https://gta.wiki/w/File:Zorrusso-GTAVI-FrontQuarter.png), uploaded by Monkeypolice188
 
 ## Our own drawings

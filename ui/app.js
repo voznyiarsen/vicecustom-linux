@@ -2335,7 +2335,9 @@
   const gaTagChip = t => `<span class="wd-tag ga-tag--${esc(t)}">${GA_TAG[t] || esc(t)}</span>`;
   // what a car gets without asking: the donor record, unless it carries upgrade words (garage.py's "auto")
   const gaAutoRecord = m => m?.donor && !(m.donor.upgrades || []).length ? 'donor' : 'none';
-  const gaPic = (m, cls = 'pic') => { const x = m && ART.vehicles[m.name]; return `<span class="${cls}">${x ? `<img src="art/vehicles/${esc(x[1])}" alt="" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async">` : ic('car')}</span>`; };
+  // a model's picture, by its model name, or by its hash for the few models known only by their hash
+  const gaArt = m => m && (ART.vehicles[m.name] || ART.vehicles[m.model]);
+  const gaPic = (m, cls = 'pic') => { const x = gaArt(m); return `<span class="${cls}">${x ? `<img src="art/vehicles/${esc(x[1])}" alt="" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async">` : ic('car')}</span>`; };
   const gaVehicles = (file, plan) => (S.garage[file].vehicles || []).length + Object.keys(gaDraft(file).add).length;
 
   function panelGarage(s) {
@@ -2591,7 +2593,7 @@
         <span class="txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span><span class="sub"><span>${esc(gaClass(m.class))}</span>${m.edition ? `<span data-no-i18n> · ${esc(m.edition)}</span>` : ''}</span></span>
         <span class="tags">${gaTagChip(m.tag)}${gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>' : ''}${m.owned ? '<span class="wd-tag">In this save</span>' + gaParked(s.file, plan, m.model) : ''}${n[m.model] ? `<span class="wd-tag ga-tag--picked">${esc(`${nf.format(n[m.model])} picked`)}</span>` : ''}</span>
         <button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button></div></li>`).join('');
-    return `<ul class="ga-list${shown.some(m => ART.vehicles[m.name]) ? ' with-pics' : ''}">${rows}</ul>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="ga-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : ''}`;
+    return `<ul class="ga-list${shown.some(gaArt) ? ' with-pics' : ''}">${rows}</ul>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="ga-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : ''}`;
   }
 
   // the GTA+ Elegy, the Ultimate Edition Dominator Buggy and the Vintage Vice City '55 Stanier: waiting for delivery
