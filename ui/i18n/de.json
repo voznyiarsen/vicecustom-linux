@@ -2390,5 +2390,11 @@
 "Mark the post read": "Den Post als gelesen markieren",
 "Writes the value the forum method uses (recommended).": "Schreibt den Wert, den die Forenmethode verwendet (empfohlen).",
 "Deliver it to both characters": "An beide Figuren ausliefern",
-"Writes the value the game itself uses for a delivered, read post.": "Schreibt den Wert, den das Spiel selbst für einen ausgelieferten, gelesenen Post verwendet."
+"Writes the value the game itself uses for a delivered, read post.": "Schreibt den Wert, den das Spiel selbst für einen ausgelieferten, gelesenen Post verwendet.",
+"Wear the vest": "Schutzweste anlegen",
+"Will be put on.": "Wird angelegt.",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "Gibt der Schutzweste {0} von {1} Panzerung und legt sie im Spielstand an, sodass die Panzerungsanzeige ohne Besuch eines Kleiderschranks erscheint.",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "Legt die Schutzweste im Spielstand an, sodass die für sie aufbewahrte Panzerung ohne Besuch eines Kleiderschranks erscheint.",
+"It writes the vest the way the game marks one that is worn.": "Sie wird so eingetragen, wie das Spiel eine angelegte Schutzweste markiert.",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "Das Anlegen im Spielstand statt an einem Kleiderschrank ist noch nicht auf einer PS5 getestet, daher kann es sein, dass das Spiel trotzdem einmal das Öffnen eines Kleiderschranks verlangt."
 }

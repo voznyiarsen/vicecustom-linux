@@ -61,7 +61,12 @@ WORN = dict(armour=150.0, top=150.0, cached=True)
 
 
 def states(b):
-    return {c['key']: c['vest'] for c in P.read(b)['characters']}
+    # the vest's state, armour and ownership; canWear (whether 'wear the vest' is offered) is checked on its own below
+    return {c['key']: {k: v for k, v in c['vest'].items() if k != 'canWear'} for c in P.read(b)['characters']}
+
+
+def vest_of(b, who):
+    return next(c['vest'] for c in P.read(b)['characters'] if c['key'] == who)
 
 
 class Read(unittest.TestCase):
@@ -144,6 +149,76 @@ class Apply(unittest.TestCase):
             with self.subTest(code), self.assertRaises(fl.FeatureError) as e:
                 P.apply(b, edit)
             self.assertEqual(str(e.exception), code)
+
+
+class Wear(unittest.TestCase):
+    """'Wear the vest' puts the vest on in the save, so a can_add or stored vest reads 'worn'. It writes the two marks the
+    game sets for a worn vest - the vest appended to the outfit's IncludedKits, and its wardrobe row's EquippedFlags true -
+    and fills a bare vest's armour first. The marks here are compared byte for byte with a save the synth shapes the way the
+    game writes a worn vest; the one thing a real worn save also holds and this does not is $0xcabbe057 (the resolved
+    per-component render cache), which the synth leaves empty for worn and stored alike, so matching it here does not prove
+    the game shows the armour without a wardrobe visit - that is the experimental part the owner must test on a PS5."""
+
+    def test_the_vest_kit_is_the_exact_entry_a_worn_save_holds(self):
+        # the KitName is the vest garment and the StateName is BASE; the bytes are what every game-written worn save holds
+        self.assertEqual(P._vest_kit('lucia'), b'{"$0x65121749":{"$data":"0xaa9decef"},"$0x3eaddcd7":{"$data":"0x44e21c90"}}')
+        self.assertEqual(P._vest_kit('jason'), b'{"$0x65121749":{"$data":"0x63eebfa8"},"$0x3eaddcd7":{"$data":"0x44e21c90"}}')
+        self.assertEqual(J('garment_s01_armortorsomilitary_fr1_000_001'), P.VEST['lucia'])
+
+    def test_can_wear_is_offered_only_when_the_vest_can_be_put_on(self):
+        # stored and can_add with a wardrobe row can be worn; worn cannot (already on)
+        b = save(character('lucia', armour=150.0, top=150.0, cached=True), character('jason'), [vest_row('lucia')], [vest_row('jason')])
+        self.assertEqual({who: vest_of(b, who)['canWear'] for who in ('lucia', 'jason')}, {'lucia': True, 'jason': True})
+        self.assertEqual({who: vest_of(b, who)['state'] for who in ('lucia', 'jason')}, {'lucia': 'stored', 'jason': 'can_add'})
+        b = save(character('lucia', outfit=[P.VEST['lucia']], **WORN), character('jason'), [vest_row('lucia', True)], [vest_row('jason')])
+        self.assertIs(vest_of(b, 'lucia')['canWear'], False)
+        # a vest kept only in the locker is owned (can_add) but has no wardrobe row to equip
+        b = save(character('lucia'), character('jason'), [(P.VEST['lucia'], LOCKER, False)], [vest_row('jason')])
+        self.assertEqual((vest_of(b, 'lucia')['state'], vest_of(b, 'lucia')['owned'], vest_of(b, 'lucia')['canWear']), ('can_add', True, False))
+        # no vest at all
+        b = save(character('lucia'), character('jason'), [(SHIRT['lucia'], J('slotid_wardrobe'), True)], [])
+        self.assertIs(vest_of(b, 'lucia')['canWear'], False)
+
+    def test_wearing_a_stored_vest_matches_a_game_written_worn_save(self):
+        # a stored vest and the same save with the vest worn differ only by the two marks; wearing writes exactly those
+        stored = save(character('lucia', armour=150.0, top=150.0, cached=True), character('jason'), [vest_row('lucia')], [vest_row('jason')])
+        worn = save(character('lucia', outfit=[P.VEST['lucia']], armour=150.0, top=150.0, cached=True), character('jason'),
+                    [vest_row('lucia', True)], [vest_row('jason')])
+        out, log = P.apply(stored, {'lucia': {'wearVest': True}})
+        self.assertEqual(log, [{'what': 'world', 'label': 'Wear the vest (Lucia)', 'from': 'stored', 'to': 'worn'}])
+        got, ref = synth.sections(out), synth.sections(worn)
+        self.assertEqual(got[P.LOOKS], ref[P.LOOKS])          # the vest appended to the outfit, byte for byte
+        self.assertEqual(got[M.SEC_INV], ref[M.SEC_INV])      # EquippedFlags true on the vest's wardrobe row
+        self.assertEqual(got[P.CHAR], ref[P.CHAR])
+        self.assertEqual(states(out)['lucia'], {'state': 'worn', 'armour': 150.0, 'max': 150.0, 'owned': True})
+        self.assertEqual(P.apply(out, {'lucia': {'wearVest': True}}), (out, []))     # the same edit again: nothing to do
+
+    def test_wearing_a_bare_vest_fills_its_armour_and_puts_it_on(self):
+        base = save(character('lucia'), character('jason'), [vest_row('lucia')], [vest_row('jason')])
+        out, log = P.apply(base, {'lucia': {'wearVest': True}})
+        self.assertEqual(log, [{'what': 'world', 'label': 'Vest (Lucia)', 'from': 0.0, 'to': 150.0},
+                               {'what': 'world', 'label': 'Wear the vest (Lucia)', 'from': 'can_add', 'to': 'worn'}])
+        self.assertEqual(states(out)['lucia'], {'state': 'worn', 'armour': 150.0, 'max': 150.0, 'owned': True})
+        worn = save(character('lucia', outfit=[P.VEST['lucia']], **WORN), character('jason'), [vest_row('lucia', True)], [vest_row('jason')])
+        self.assertEqual(synth.sections(out)[P.LOOKS], synth.sections(worn)[P.LOOKS])   # armour filled and the vest put on
+        self.assertEqual(synth.sections(out)[M.SEC_INV], synth.sections(worn)[M.SEC_INV])
+
+    def test_wearing_both_characters_at_once(self):
+        base = save(character('lucia'), character('jason', armour=150.0, top=150.0, cached=True), [vest_row('lucia')], [vest_row('jason')])
+        out, _ = P.apply(base, {'lucia': {'wearVest': True}, 'jason': {'wearVest': True}})
+        self.assertEqual({k: v['state'] for k, v in states(out).items()}, {'lucia': 'worn', 'jason': 'worn'})
+
+    def test_wear_refuses_a_vest_it_cannot_put_on(self):
+        # no vest at all, and a vest kept only in the locker (owned but no wardrobe row): both refused, save untouched
+        for rows in ([(SHIRT['lucia'], J('slotid_wardrobe'), True)], [(P.VEST['lucia'], LOCKER, False)]):
+            b = save(character('lucia'), character('jason'), rows, [vest_row('jason')])
+            with self.subTest(rows=rows[0][1]), self.assertRaises(fl.FeatureError) as e:
+                P.apply(b, {'lucia': {'wearVest': True}})
+            self.assertEqual(str(e.exception), 'no_vest')
+
+    def test_wearing_a_worn_vest_does_nothing(self):
+        b = save(character('lucia', outfit=[P.VEST['lucia']], **WORN), character('jason'), [vest_row('lucia', True)], [vest_row('jason')])
+        self.assertEqual(P.apply(b, {'lucia': {'wearVest': True}}), (b, []))
 
 
 if __name__ == '__main__':

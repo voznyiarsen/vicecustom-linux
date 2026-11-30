@@ -2393,5 +2393,11 @@
 "Mark the post read": "将帖子标记为已读",
 "Writes the value the forum method uses (recommended).": "写入论坛方法所用的值（推荐）。",
 "Deliver it to both characters": "发送给两名角色",
-"Writes the value the game itself uses for a delivered, read post.": "写入游戏本身用于已送达并已读帖子的值。"
+"Writes the value the game itself uses for a delivered, read post.": "写入游戏本身用于已送达并已读帖子的值。",
+"Wear the vest": "穿上防弹背心",
+"Will be put on.": "将会穿上。",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "给防弹背心 {0}/{1} 的护甲并在存档中穿上它，这样无需前往衣柜即可显示护甲条。",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "在存档中穿上防弹背心，这样为它保留的护甲无需前往衣柜即可显示。",
+"It writes the vest the way the game marks one that is worn.": "按照游戏标记已穿着防弹背心的方式写入。",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "在存档中穿上（而非在衣柜处）尚未在 PS5 上测试，因此游戏可能仍需要你打开一次衣柜。"
 }

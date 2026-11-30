@@ -2390,5 +2390,11 @@
 "Mark the post read": "De post als gelezen markeren",
 "Writes the value the forum method uses (recommended).": "Schrijft de waarde die de forummethode gebruikt (aanbevolen).",
 "Deliver it to both characters": "Aan beide personages bezorgen",
-"Writes the value the game itself uses for a delivered, read post.": "Schrijft de waarde die de game zelf gebruikt voor een bezorgde, gelezen post."
+"Writes the value the game itself uses for a delivered, read post.": "Schrijft de waarde die de game zelf gebruikt voor een bezorgde, gelezen post.",
+"Wear the vest": "Vest aantrekken",
+"Will be put on.": "Wordt aangetrokken.",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "Geeft het vest {0} van {1} pantser en trekt het aan in de save, zodat de pantserbalk zonder bezoek aan een garderobe verschijnt.",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "Trekt het vest aan in de save, zodat het ervoor bewaarde pantser zonder bezoek aan een garderobe verschijnt.",
+"It writes the vest the way the game marks one that is worn.": "Het wordt weggeschreven zoals de game een gedragen vest markeert.",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "Het aantrekken in de save in plaats van bij een garderobe is nog niet op een PS5 getest, dus het kan zijn dat de game je toch één keer een garderobe laat openen."
 }

@@ -2390,5 +2390,11 @@
 "Mark the post read": "علّم المنشور كمقروء",
 "Writes the value the forum method uses (recommended).": "يكتب القيمة التي تستخدمها طريقة المنتدى (موصى بها).",
 "Deliver it to both characters": "سلّمه إلى الشخصيتين معًا",
-"Writes the value the game itself uses for a delivered, read post.": "يكتب القيمة التي تستخدمها اللعبة نفسها لمنشور مُسلَّم ومقروء."
+"Writes the value the game itself uses for a delivered, read post.": "يكتب القيمة التي تستخدمها اللعبة نفسها لمنشور مُسلَّم ومقروء.",
+"Wear the vest": "ارتداء السترة الواقية",
+"Will be put on.": "سيتم ارتداؤها.",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "تمنح السترة درعًا قدره {0} من {1} وتُلبِسها في ملف الحفظ، بحيث يظهر شريط الدرع دون زيارة خزانة ملابس.",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "تُلبِس السترة في ملف الحفظ، بحيث يظهر الدرع المحفوظ لها دون زيارة خزانة ملابس.",
+"It writes the vest the way the game marks one that is worn.": "تُكتَب السترة بالطريقة التي تُعلِّم بها اللعبة سترةً مُرتداة.",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "لم يُختبَر ارتداؤها في ملف الحفظ بدلًا من خزانة الملابس على PS5 بعد، لذا قد تظل اللعبة بحاجة إلى فتح خزانة ملابس مرة واحدة."
 }

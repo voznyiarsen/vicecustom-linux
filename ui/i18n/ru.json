@@ -2390,5 +2390,11 @@
 "Mark the post read": "Отметить пост как прочитанный",
 "Writes the value the forum method uses (recommended).": "Записывает значение, которое использует форумный способ (рекомендуется).",
 "Deliver it to both characters": "Доставить его обоим персонажам",
-"Writes the value the game itself uses for a delivered, read post.": "Записывает значение, которое сама игра использует для доставленного и прочитанного поста."
+"Writes the value the game itself uses for a delivered, read post.": "Записывает значение, которое сама игра использует для доставленного и прочитанного поста.",
+"Wear the vest": "Надеть бронежилет",
+"Will be put on.": "Будет надет.",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "Даёт бронежилету {0} из {1} брони и надевает его в сохранении, чтобы шкала брони отображалась без похода к гардеробу.",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "Надевает бронежилет в сохранении, чтобы хранимая для него броня отображалась без похода к гардеробу.",
+"It writes the vest the way the game marks one that is worn.": "Он записывается так, как игра отмечает надетый бронежилет.",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "Надевание в сохранении, а не у гардероба, ещё не проверено на PS5, поэтому игре всё же может потребоваться один раз открыть гардероб."
 }

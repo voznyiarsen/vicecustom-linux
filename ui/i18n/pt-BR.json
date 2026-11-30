@@ -2390,5 +2390,11 @@
 "Mark the post read": "Marcar a publicação como lida",
 "Writes the value the forum method uses (recommended).": "Escreve o valor que o método do fórum usa (recomendado).",
 "Deliver it to both characters": "Entregar aos dois personagens",
-"Writes the value the game itself uses for a delivered, read post.": "Escreve o valor que o próprio jogo usa para uma publicação entregue e lida."
+"Writes the value the game itself uses for a delivered, read post.": "Escreve o valor que o próprio jogo usa para uma publicação entregue e lida.",
+"Wear the vest": "Vestir o colete",
+"Will be put on.": "Será vestido.",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "Dá ao colete {0} de {1} de proteção e o veste no save, para que a barra de proteção apareça sem passar por um guarda-roupa.",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "Veste o colete no save, para que a proteção guardada para ele apareça sem passar por um guarda-roupa.",
+"It writes the vest the way the game marks one that is worn.": "Ele é gravado do jeito que o jogo marca um colete vestido.",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "Vesti-lo no save em vez de num guarda-roupa ainda não foi testado no PS5, então o jogo pode ainda exigir que você abra um guarda-roupa uma vez."
 }
