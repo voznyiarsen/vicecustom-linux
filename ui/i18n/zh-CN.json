@@ -2378,5 +2378,8 @@
 "Try again after that.": "请在那之后再试。",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves 正在限制你登录的请求，大约 {0} 分钟。请在那之后再试。你的 PS5 和 Save Garage 都没有问题。",
 "Saved": "保存于",
-"Newest": "最新"
+"Newest": "最新",
+"A plate for a car you add isn’t working yet: when you first call the car with the phone, the game gives it a plate of its own. Once the car is parked in one of your garages you can set its plate like any car already there.": "你添加的车辆的车牌暂时无效：当你第一次用手机呼叫该车时，游戏会给它一个自己的车牌。等该车停进你的某个车库后，你就可以像设置已停放的任何车辆一样设置它的车牌。",
+"Special vehicles": "特殊载具",
+"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "游戏在剧情中完全无法拥有的军用、紧急和勤务载具。每辆都像普通车辆一样添加，并带有记录，以便游戏能够交付。只有 Rhino Tank 在 PS5 上完成过交付；其余采用相同方式，但还没有任何 PS5 展示过它们。"
 }
