@@ -10,9 +10,10 @@ WHAT IT CHANGES (each value is replaced in place after its old token is checked;
   and relationshipLocked $0x5a51aa09.
   PlayerAppearance section 9653b39d: PlayerSavedOutfits $0x32fe6867 holds one entry per character, found by its $key
   (joaat 'player_lucia' or 'player_jason'; Jason's comes first in every save), with ArmourParts $0x5e8a4ee1 (6 parts
-  of fArmour $0x45b925e3, fMaxArmour $0x9f8e2fa0 and $0x8034969a) and bCachedArmourValues $0x65be54f8. Only read: the
-  entry's ActiveOutfitSlot $0x6a7e136d and SavedOutfits $0x05d6ce7c (the record of that slot lists the outfit's
-  IncludedKits $0xfb5bb20d by KitName $0x65121749), and each character's vest row and its EquippedFlags in Inventory.
+  of fArmour $0x45b925e3, fMaxArmour $0x9f8e2fa0 and $0x8034969a) and bCachedArmourValues $0x65be54f8. The entry's
+  ActiveOutfitSlot $0x6a7e136d and SavedOutfits $0x05d6ce7c (the record of that slot lists the outfit's IncludedKits
+  $0xfb5bb20d by KitName $0x65121749 and StateName $0x3eaddcd7), and each character's vest row and its EquippedFlags in
+  Inventory, are read for the vest state and written only by 'wear the vest'.
 
   * Special meter: attribute slot 24 raised to 100. Raise only.
   * Skills: attribute slots 9, 10, 13, 14, 15, 19, 20 and 35 raised to a chosen value up to 99. Raise only.
@@ -23,6 +24,13 @@ WHAT IT CHANGES (each value is replaced in place after its old token is checked;
     and bCachedArmourValues true: the armour the game keeps for the vest. The vest isn't put on (its EquippedFlags and
     the outfit stay as they are), and the game shows armour only while the vest is worn, so the player puts it on at a
     wardrobe in the game. A vest with armour already, worn or not, is left as is (Fill armour tops it up).
+  * Wear the vest: puts the vest on in the save, so a 'can_add' or 'stored' vest reads 'worn'. It writes the two marks the
+    game sets for a worn vest - EquippedFlags true on the vest's wardrobe row (slotid_wardrobe_armor_torso), and the vest
+    appended to the IncludedKits of the outfit the character has on, {KitName: the vest, StateName: BASE 0x44e21c90}, the
+    entry every game-written worn save holds - and gives a bare vest its 150/150 armour first. What it does NOT write is
+    $0xcabbe057, the entry's resolved per-component render cache: the game rebuilds that at a wardrobe, and whether it
+    rebuilds it from the outfit on load (showing the armour) or needs a wardrobe visit first is the open PS5 question. A
+    vest kept only in the locker (no wardrobe row) can't be equipped here and is refused (no_vest).
 
 EVIDENCE FROM THE SAVES (15 game-written saves, 30 character states)
   * attributes has 37 ints in every save. Slots 9, 10, 13, 15, 19, 20 and 35 are 50 in every state and slot 14 is 40
@@ -53,6 +61,8 @@ REFUSED (FeatureError, nothing written): attributes_layout (not exactly one attr
 
 RISK: the special meter caution; skills, criminal profile and relationship experimental, none tested on a PS5 yet. The vest
 tested on a PS5 after title update 930.087.001 (30 Nov 2026): with the vest put on at a wardrobe, the armour showed.
+'Wear the vest' experimental: it writes the two marks a game-written worn vest has, but equipping in the save (rather than
+at a wardrobe) hasn't been PS5-tested, so the game may still need a wardrobe visit to show the armour.
 """
 import json
 import math
@@ -71,6 +81,7 @@ K_OUTFITS, K_PARTS, K_ARMOUR, K_MAX, K_PART_FLAG, K_CACHED = ('$0x32fe6867', '$0
                                                               '$0x8034969a', '$0x65be54f8')
 # ActiveOutfitSlot, SavedOutfits, IncludedKits and KitName: the kits of the outfit a character has on
 K_ACTIVE, K_SAVED, K_KITS, K_KIT = '$0x6a7e136d', '$0x05d6ce7c', '$0xfb5bb20d', '$0x65121749'
+K_KIT_STATE, KIT_BASE = '$0x3eaddcd7', 0x44e21c90          # a kit's StateName; BASE is the state a worn garment's kit has
 K_INVENTORIES, K_INVENTORY_ID, K_WARDROBE = '$0x789bdd41', '$0x3e226822', money.K_SUBLISTS[2]
 CHARACTERS = (('lucia', 'Lucia'), ('jason', 'Jason'))
 NAME = dict(CHARACTERS)
@@ -92,7 +103,7 @@ NEVER = CAPACITY_SLOTS + METER_SLOTS
 PROFILE_MIN, PROFILE_MAX, PROFILE_NEW_GAME = -100.0, 0.25, -25.0
 N_PARTS, VEST_PART, VEST_ARMOUR = 6, 1, 150.0
 KEYS = ('lucia', 'jason', 'relationship')                      # the World tab's edits handled here
-CHAR_KEYS = ('meter', 'skills', 'profile', 'vest')
+CHAR_KEYS = ('meter', 'skills', 'profile', 'vest', 'wearVest')
 # why the Save data browser keeps the relationship's own fields read-only (see raw_rules)
 STORY_LIMIT = 'set by the story to limit the relationship'
 CAPACITY_SET = 'use the World tab'                              # ... and the attributes' capacity bars and running meters
@@ -288,6 +299,68 @@ def _vests(inv_txt):
     return out
 
 
+def _vest_rows(inv_txt):
+    """{character: (index of its Inventory in PlayerInventories, index of its vest's wardrobe row at
+    slotid_wardrobe_armor_torso)}; None when there is no such row (a vest kept only in the locker, or none) or it can't be
+    read. This is the row whose EquippedFlags 'wear the vest' sets; the game puts the vest on from the wardrobe row, so a
+    vest with only a locker copy has no row to equip here."""
+    out = dict.fromkeys(INVENTORY_ID, None)
+    try:
+        invs = json.loads(inv_txt)[fl.CODE][fl.key(money.SEC_INV)][K_INVENTORIES]
+    except (KeyError, ValueError, TypeError):
+        return out
+    for nth, inv in enumerate(invs):
+        iid = inv.get(K_INVENTORY_ID) if isinstance(inv, dict) else None
+        who = next((w for w, i in INVENTORY_ID.items() if isinstance(iid, int) and iid & fl.M32 == i), None)
+        if who is None:
+            continue
+        w = inv.get(K_WARDROBE) or {}
+        items, slots, flags = (money._data(w.get(k)) for k in (money.K_ITEM, money.K_SLOT, money.K_FLAG))
+        for i, x in enumerate(items):
+            if (isinstance(x, int) and x & fl.M32 == VEST[who] and i < len(slots) and isinstance(slots[i], int)
+                    and slots[i] & fl.M32 == VEST_SLOT and i < len(flags) and isinstance(flags[i], bool)):
+                out[who] = (nth, i)
+                break
+    return out
+
+
+def _vest_kit(who):
+    """The IncludedKits entry the game writes for a worn vest: the vest garment as KitName and StateName BASE. Byte for
+    byte what every game-written worn save holds, so inserting it matches the game's own outfit record."""
+    return ('{"%s":{"$data":"0x%08x"},"%s":{"$data":"0x%08x"}}' % (K_KIT, VEST[who], K_KIT_STATE, KIT_BASE)).encode()
+
+
+def _active_kits(t, who):
+    """((start, end) span of the IncludedKits array of the outfit `who` has on, the vest already among them); None when
+    the entry or that outfit can't be located, so nothing is inserted."""
+    try:
+        s, _ = fl.walk(t, fl.CODE, fl.key(LOOKS), K_OUTFITS)
+        if t[s] != ord('['):
+            return None
+        for es, _ in fl.elements(t, s):
+            if t[es] != ord('{'):
+                return None
+            m = _spans(t, es)
+            if '$key' not in m or _hash_of(t, m['$key']) != OUTFIT_KEY[who]:
+                continue
+            if K_ACTIVE not in m or K_SAVED not in m:
+                return None
+            active = _hash_of(t, m[K_ACTIVE])
+            recs = [r for r in (_spans(t, rs) for rs, _ in fl.elements(t, m[K_SAVED][0]))
+                    if '$key' in r and _hash_of(t, r['$key']) == active]
+            if active is None or len(recs) != 1 or K_KITS not in recs[0]:
+                return None
+            ks, ke = recs[0][K_KITS]
+            if t[ks] != ord('['):
+                return None
+            present = any(K_KIT in k and _hash_of(t, k[K_KIT]) == VEST[who]
+                          for k in (_spans(t, e) for e, _ in fl.elements(t, ks)))
+            return (ks, ke), present
+        return None
+    except fl.FeatureError:
+        return None
+
+
 # ---------------------------------------------------------------- read
 def read(b):
     s = fl.Save(b)
@@ -303,9 +376,10 @@ def read(b):
     except fl.FeatureError:
         outfits = {}
     try:
-        vests = _vests(s.text(money.SEC_INV))
+        inv_txt = s.text(money.SEC_INV)
+        vests, rows = _vests(inv_txt), _vest_rows(inv_txt)
     except (KeyError, ValueError, TypeError, IndexError, AttributeError):
-        vests = {}
+        vests, rows = {}, {}
     chars = []
     for who, name in CHARACTERS:
         c = {'key': who, 'name': name, 'meter': None, 'skills': None, 'profile': None, 'attributesProblem': set_problem}
@@ -322,7 +396,10 @@ def read(b):
                 pass
         owns, on = vests.get(who, (None, None))
         state, armour, top = _vest_state(lt, outfits.get(who), bool(owns), on)
-        c['vest'] = {'state': state, 'armour': armour, 'max': top, 'owned': owns}
+        # 'wear the vest' can put it on in the save only when it is off with its armour known (can_add or stored) and there
+        # is a wardrobe row to equip (not a vest kept only in the locker)
+        can_wear = state in ('can_add', 'stored') and rows.get(who) is not None
+        c['vest'] = {'state': state, 'armour': armour, 'max': top, 'owned': owns, 'canWear': can_wear}
         chars.append(c)
     rel = {'problem': 'layout_changed'}
     if root is not None:
@@ -336,7 +413,7 @@ def read(b):
             'skillMax': SKILL_MAX, 'skillChoices': list(SKILL_CHOICES), 'profileMin': PROFILE_MIN,
             'profileMax': PROFILE_MAX, 'profileNewGame': PROFILE_NEW_GAME, 'vestArmour': VEST_ARMOUR,
             'risk': {'meter': 'caution', 'skills': 'experimental', 'profile': 'experimental', 'relationship': 'experimental',
-                     'vest': 'tested'}}
+                     'vest': 'tested', 'wearVest': 'experimental'}}
 
 
 # ---------------------------------------------------------------- apply
@@ -378,6 +455,10 @@ def _checked(edit):
             if c['vest'] is not True:
                 raise fl.FeatureError('bad_request')
             cc['vest'] = True
+        if c.get('wearVest') is not None:
+            if c['wearVest'] is not True:
+                raise fl.FeatureError('bad_request')
+            cc['wearVest'] = True
         out[who] = cc
     if edit.get('relationship') is not None:
         out['relationship'] = _number(edit['relationship'], True)
@@ -440,27 +521,50 @@ def apply(b, edit):
             log.append({'what': 'world', 'label': 'Relationship', 'from': rel['value'], 'to': v})
     if t != s.text(CHAR):
         s.set_text(CHAR, t)
-    wanted = [who for who, _ in CHARACTERS if (edit.get(who) or {}).get('vest')]
-    if wanted:
-        lt = s.text(LOOKS)
-        outfits, vests = _outfits(lt), _vests(s.text(money.SEC_INV))
-        swaps = []
-        for who in wanted:
-            state, _, _ = _vest_state(lt, outfits.get(who), *vests[who])
-            if state in ('worn', 'stored'):      # the vest has its armour already (a second run, too): nothing to do
+    vest_want = {who for who, _ in CHARACTERS if (edit.get(who) or {}).get('vest')}
+    wear_want = {who for who, _ in CHARACTERS if (edit.get(who) or {}).get('wearVest')}
+    if vest_want or wear_want:
+        lt, inv_txt = s.text(LOOKS), s.text(money.SEC_INV)
+        outfits, vests, rows = _outfits(lt), _vests(inv_txt), _vest_rows(inv_txt)
+        swaps, flags = [], []                                                # LOOKS edits, then EquippedFlags in Inventory
+        for who, _ in CHARACTERS:
+            if who not in vest_want and who not in wear_want:
                 continue
-            if state != 'can_add':
+            wear = who in wear_want
+            state, _, _ = _vest_state(lt, outfits.get(who), *vests[who])
+            if state == 'can_add':                                           # give the vest the armour the game keeps for it
+                part = outfits[who]['parts'][VEST_PART]
+                swaps += [(part[K_ARMOUR], _zero, b'%.6f' % VEST_ARMOUR), (part[K_MAX], _zero, b'%.6f' % VEST_ARMOUR),
+                          (outfits[who]['cached'], lambda tok: tok == b'false', b'true')]
+                log.append({'what': 'world', 'label': 'Vest (%s)' % NAME[who], 'from': 0.0, 'to': VEST_ARMOUR})
+            elif state not in ('worn', 'stored'):    # worn/stored already have the kept armour (a second run, too)
                 raise fl.FeatureError('no_vest' if state == 'no_vest' else 'layout_changed')
-            part = outfits[who]['parts'][VEST_PART]
-            swaps += [(part[K_ARMOUR], _zero, b'%.6f' % VEST_ARMOUR), (part[K_MAX], _zero, b'%.6f' % VEST_ARMOUR),
-                      (outfits[who]['cached'], lambda tok: tok == b'false', b'true')]
-            log.append({'what': 'world', 'label': 'Vest (%s)' % NAME[who], 'from': 0.0, 'to': VEST_ARMOUR})
+            if wear and state != 'worn':             # put the vest on: the two marks the game sets for a worn vest
+                if rows.get(who) is None:            # no vest row in the wardrobe to equip (kept only in the locker)
+                    raise fl.FeatureError('no_vest')
+                kits = _active_kits(lt, who)
+                if kits is None:
+                    raise fl.FeatureError('layout_changed')
+                (ks, ke), present = kits
+                if not present:                      # append the vest to the IncludedKits of the outfit it has on
+                    orig = lt[ks:ke]
+                    new = orig[:-1] + (b',' if orig != b'[]' else b'') + _vest_kit(who) + b']'
+                    swaps.append(((ks, ke), lambda cur, o=orig: cur == o, new))
+                flags.append(rows[who])
+                log.append({'what': 'world', 'label': 'Wear the vest (%s)' % NAME[who], 'from': state, 'to': 'worn'})
         for (vs, ve), was, new in sorted(swaps, key=lambda x: -x[0][0]):     # the last span first keeps the others valid
-            if not was(lt[vs:ve]):                                           # the old token is still the bare value
+            if not was(lt[vs:ve]):                                           # the old token is still the value the edit expects
                 raise fl.FeatureError('verify_failed')
             lt = lt[:vs] + new + lt[ve:]
         if swaps:
             s.set_text(LOOKS, lt)
+        for nth, idx in flags:                       # EquippedFlags true on each equipped vest's wardrobe row
+            path = [fl.CODE, fl.key(money.SEC_INV), K_INVENTORIES, nth, K_WARDROBE, money.K_FLAG, idx]
+            if je.get(inv_txt, path) != b'false':
+                raise fl.FeatureError('verify_failed')
+            inv_txt = je.put(inv_txt, path, b'true')
+        if flags:
+            s.set_text(money.SEC_INV, inv_txt)
     if not log:
         return b, []
     return s.build(), log
