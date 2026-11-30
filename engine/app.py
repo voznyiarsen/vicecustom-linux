@@ -378,7 +378,7 @@ def run_tool(args, timeout=120):
 # was cancelled or replaced changes nothing when it ends.
 SIGNIN = {'run': 0, 'status': 'idle', 'code': None, 'link': None, 'until': None, 'error': None, 'http': None, 'stop': None}
 # the jobs that go through GarlicSaves (the key relay, decrypt, encrypt): refused with not_signed_in without a key
-NEEDS_SIGNIN = ('/api/pair', '/api/download', '/api/patch', '/api/patch-many', '/api/upload')
+NEEDS_SIGNIN = ('/api/pair', '/api/download', '/api/retry-decrypt', '/api/patch', '/api/patch-many', '/api/upload')
 
 
 def signin_start():
@@ -1140,6 +1140,176 @@ def saved_edits(sess, name):
     return kept(SAVED_EDITS[0], dict), kept(SAVED_EDITS[1], list) or []
 
 
+def _session_download_entry(sess):
+    """The downloaded GTA VI entry of `sess`: (entry_id, owner, title, user_name), or None. Uses download-entry.txt
+    written for the chosen PS5 account; without that file, only matches when there is unambiguously one GTA entry
+    with downloaded files."""
+    lib = sess / 'lib'
+    meta = lib / 'Transfer-Metadata' / 'metadata.db'
+    if not meta.is_file():
+        return None
+    try:
+        db = sqlite3.connect(meta.as_uri() + '?mode=ro', uri=True)
+        try:
+            rows = db.execute('SELECT id, path FROM dir_entry_info_tbl ORDER BY id').fetchall()
+            names = {'%08x' % u: n or l or o for u, n, l, o in db.execute('SELECT user_id, user_name, login_id, online_id FROM user_info_tbl')}
+        finally:
+            db.close()
+    except sqlite3.Error:
+        return None
+    candidates = []
+    for entry_id, path in rows:
+        parts = path.strip('/').split('/')
+        if len(parts) > 2 and parts[-1] in GTA_TITLES and (lib / 'Saves' / parts[2] / parts[-1]).is_dir():
+            candidates.append((entry_id, parts[2], parts[-1]))
+    selected = sess / 'download-entry.txt'
+    if selected.is_file():
+        try:
+            picked = selected.read_text('utf-8').strip()
+        except OSError:
+            return None
+        candidates = [c for c in candidates if str(c[0]) == picked]
+    elif len(candidates) != 1:
+        return None                             # multiple accounts without download-entry.txt: never guess
+    if not candidates:
+        return None
+    entry_id, owner, title = candidates[0]
+    return entry_id, owner, title, names.get(owner.lower(), 'user')
+
+
+def _pending_decrypt():
+    """Latest restorable download for the selected PS5 that still has undecrypted story saves (e.g. after a GarlicSaves
+    outage), using the account the download was made for. Runs on demand outside LOCK, never in public_state()."""
+    with LOCK:
+        console = dict(STATE['console']) if STATE.get('console') else None
+        active = STATE.get('session')
+        local_edit = bool(STATE.get('localEdit'))
+    if not console or local_edit:
+        return None
+    sess_root = DATA / 'consoles' / console['hostId'] / 'sessions'
+    if not sess_root.is_dir():
+        return None
+    active_snap = source_snapshot(Path(active)) if active else None
+    sessions = sorted(p for p in sess_root.glob('*') if p.is_dir() and re.fullmatch(r'[0-9]{8}-[0-9]{6}', p.name))
+    for sess in reversed(sessions):
+        try:
+            made = time.mktime(time.strptime(sess.name, '%Y%m%d-%H%M%S'))
+        except ValueError:
+            continue
+        if time.time() - made > RESTORE_HOURS * 3600:
+            break
+        if time.time() < made:
+            continue
+        if not (sess / 'orig').is_dir():
+            continue                            # aborted attempt before transfer finished
+        if (sess / 'uploaded').exists() or (sess / 'reused-from.txt').exists():
+            return None                         # a newer download was already sent back or reused
+        if active_snap and active_snap == sess:
+            return None
+        found = _session_download_entry(sess)
+        if not found:
+            continue
+        entry_id, owner, title, uname = found
+        save_dir = sess / 'lib' / 'Saves' / owner / title
+        imgs = transfer_files(save_dir) if save_dir.is_dir() else []
+        slot_imgs = [f for f in imgs if SLOT_RE.fullmatch(f.name)]
+        if not slot_imgs:
+            continue
+        already_ok = sum(1 for f in slot_imgs if (sess / 'dec' / f.name).is_dir() and not damaged(f.name, sess / 'dec' / f.name))
+        if already_ok == len(slot_imgs):
+            return None                         # newest completed download is already fully decrypted
+        return {'session': sess, 'date': sess.name, 'entryId': entry_id, 'owner': owner, 'userName': uname,
+                'title': title, 'imgs': imgs, 'slotImgs': slot_imgs, 'decryptedCount': already_ok}
+    return None
+
+
+def pending_decrypt_public():
+    """What GET /api/pending-decrypt returns for the Download page: no local paths, hex IDs or section names."""
+    p = _pending_decrypt()
+    if not p:
+        return None
+    return {'date': p['date'], 'user': p['userName'], 'slotCount': len(p['slotImgs']), 'decryptedCount': p['decryptedCount']}
+
+
+def _decrypt_download(sess, lib, entry_id, owner, uname, title, imgs, reuse_source=None, local_group=False):
+    """Decrypt every story slot of a downloaded session (reusing already-decrypted valid copies and the slotreuse cache),
+    fill save timestamps, publish the session in STATE and end at stage 'ready'."""
+    reused = 0
+    stage('decrypting')
+    slots, skipped = [], []
+    for f in imgs:
+        if SLOT_RE.fullmatch(f.name):
+            try:
+                cache = slotreuse.scope(console_dir(), owner, title, f.name)
+                dest = sess / 'dec' / f.name
+                if dest.is_dir() and not damaged(f.name, dest):
+                    try:
+                        slots.append(read_slot(f.name, dest))
+                        reused += 1
+                        continue
+                    except Exception as exc:
+                        log('Reading the already-decrypted slot failed; retrying the downloaded image: %r' % exc)
+                try:
+                    if slotreuse.cached_dec(cache, f, dest) and not damaged(f.name, dest):
+                        slots.append(read_slot(f.name, dest))
+                        reused += 1
+                        continue
+                except Exception as exc:
+                    log('Reading the cached slot failed; retrying the downloaded image: %r' % exc)
+                if dest.exists():
+                    shutil.rmtree(dest)
+                slot = load_slot(sess, f.name, f)
+                slots.append(slot)
+                try:
+                    slotreuse.remember_pair(cache, f, Path(slot['dir']), slot['account'])
+                except (OSError, ValueError):
+                    log('Could not cache the decrypted slot.')
+            except Unreadable as u:             # left as it is: the PS5 gets its own copy back unchanged
+                log('%s: left out, it can\'t be read (%s)' % (f.name, u))
+                skipped.append(skipped_slot(sess, f.name, u.why))
+    if not slots:
+        if skipped:
+            raise Fail('decrypt_bad' if any(s['why'] == 'damaged' for s in skipped) else 'save_layout_changed',
+                       ', '.join(s['file'] for s in skipped))
+        raise Fail('no_story_slot')
+    slots.sort(key=lambda s: s['file'])
+    try:                                        # a time param.sfo couldn't give: the PS5's header of the file
+        savetimes.fill_from_headers(slots + skipped, lib, entry_id)
+    except Exception as exc:                    # never a reason to fail the download
+        log('Could not read when the saves were written: %r' % exc)
+    with LOCK:
+        STATE['reuseSummary'] = {'decrypted': reused, 'total': len(slots) + len(skipped),
+                                 'sourceDate': reuse_source, 'localGroup': bool(local_group)}
+        STATE.update(selectionId=secrets.token_hex(12), session=str(sess), user={'id': owner, 'name': uname}, entryId=entry_id, title=title, slots=slots, skipped=skipped,
+                     users=ps5_users(lib), readyToUpload=False, fileCount=len(imgs))
+    remember_recovery(None)
+    stage('ready')
+
+
+def job_retry_decrypt():
+    """Retry GarlicSaves decryption on the latest already-downloaded session without reconnecting to the PS5."""
+    if not G.reachable():
+        raise Fail('garlic_unreachable')
+    p = _pending_decrypt()
+    if not p:
+        raise Fail('no_pending_download')
+    sess, lib, imgs = p['session'], p['session'] / 'lib', p['imgs']
+    log('Retrying decryption of the downloaded save')
+    orig = sess / 'orig'
+    orig.mkdir(exist_ok=True)
+    for f in imgs:
+        dst = orig / f.name
+        if not dst.is_file():
+            shutil.copyfile(f, dst)
+    if not (orig / 'hashes.json').is_file():
+        (orig / 'hashes.json').write_text(json.dumps({f.name: backup_digest(orig / f.name) for f in imgs}), 'utf-8')
+    if not (orig / 'sizes.json').is_file():
+        (orig / 'sizes.json').write_text(json.dumps({f.name: f.stat().st_size for f in imgs}), 'utf-8')
+    if not (sess / 'download-entry.txt').is_file():
+        (sess / 'download-entry.txt').write_text(str(p['entryId']), 'utf-8')
+    _decrypt_download(sess, lib, p['entryId'], p['owner'], p['userName'], p['title'], imgs)
+
+
 def restore_session(selected_session=None):
     """After a restart, pick up the latest download so the power button doesn't have to be pressed again, or the recovery
     made from one that was in use (active-recovery.txt). Reads local files only. That automatic restore skips what
@@ -1405,49 +1575,9 @@ def job_download(reuse=False):
             (sess / 'reused-from.txt').write_text(r['reuseDates'][e['id']], 'ascii')
     except (OSError, ValueError, KeyError, sqlite3.Error):
         log('This download has no reusable metadata snapshot.')
-    reused = 0
-    stage('decrypting')
-    slots, skipped = [], []
-    for f in imgs:
-        if SLOT_RE.fullmatch(f.name):
-            try:
-                cache = slotreuse.scope(console_dir(), owner, e['title'], f.name)
-                dest = sess / 'dec' / f.name
-                try:
-                    if slotreuse.cached_dec(cache, f, dest) and not damaged(f.name, dest):
-                        slots.append(read_slot(f.name, dest))
-                        reused += 1
-                        continue
-                except Exception as exc:
-                    log('Reading the cached slot failed; retrying the downloaded image: %r' % exc)
-                if dest.exists():
-                    shutil.rmtree(dest)
-                slot = load_slot(sess, f.name, f)
-                slots.append(slot)
-                try:
-                    slotreuse.remember_pair(cache, f, Path(slot['dir']), slot['account'])
-                except (OSError, ValueError):
-                    log('Could not cache the decrypted slot.')
-            except Unreadable as u:             # left as it is: the PS5 gets its own copy back unchanged
-                log('%s: left out, it can\'t be read (%s)' % (f.name, u))
-                skipped.append(skipped_slot(sess, f.name, u.why))
-    if not slots:
-        if skipped:
-            raise Fail('decrypt_bad' if any(s['why'] == 'damaged' for s in skipped) else 'save_layout_changed',
-                       ', '.join(s['file'] for s in skipped))
-        raise Fail('no_story_slot')
-    slots.sort(key=lambda s: s['file'])
-    try:                                        # a time param.sfo couldn't give: the PS5's header of the file
-        savetimes.fill_from_headers(slots + skipped, lib, e['id'])
-    except Exception as exc:                    # never a reason to fail the download
-        log('Could not read when the saves were written: %r' % exc)
-    with LOCK:
-        STATE['reuseSummary'] = {'decrypted': reused, 'total': len(slots) + len(skipped),
-                                'sourceDate': r.get('reuseDates', {}).get(e['id']), 'localGroup': e['id'] in r.get('reusedEntries', [])}
-        STATE.update(selectionId=secrets.token_hex(12), session=str(sess), user={'id': owner, 'name': uname}, entryId=e['id'], title=e['title'], slots=slots, skipped=skipped,
-                     users=ps5_users(lib), readyToUpload=False, fileCount=len(imgs))
-    remember_recovery(None)
-    stage('ready')
+    _decrypt_download(sess, lib, e['id'], owner, uname, e['title'], imgs,
+                      reuse_source=r.get('reuseDates', {}).get(e['id']),
+                      local_group=e['id'] in r.get('reusedEntries', []))
 
 
 def choose_account(owner):
@@ -3015,6 +3145,8 @@ class H(BaseHTTPRequestHandler):
                                   for date in sorted(history, reverse=True) for copy in recovery_copies(history[date])]
                 return self._send(200, {'sessions': sorted(history, reverse=True), 'recoveries': recoveries,
                                             'sent': [k for k, p in history.items() if (p / 'uploaded').exists()]})
+        if path == '/api/pending-decrypt':
+            return self._send(200, {'pending': pending_decrypt_public()})
         if path == '/api/state':
             LAST_SEEN['t'] = time.time()
             return self._send(200, public_state(polling=parse_qs(url.query).get('verifyBackup') != ['1']))
@@ -3278,6 +3410,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, {'job': start_job('pair', job_pair)})
             if path == '/api/download':
                 return self._send(200, {'job': start_job('download', lambda: job_download(body.get('reuse') is True))})
+            if path == '/api/retry-decrypt':
+                return self._send(200, {'job': start_job('download', job_retry_decrypt)})
             if path == '/api/choose-account':
                 choose_account(body.get('owner'))
                 return self._send(200, {'ok': True})
