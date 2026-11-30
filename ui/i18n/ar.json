@@ -2358,5 +2358,7 @@
 "Saved outfits added (Jason)": "أزياء محفوظة مضافة (Jason)",
 "The saved outfits in this save don’t look the way Save Garage expects, so none are added.": "الأزياء المحفوظة في ملف الحفظ هذا لا تبدو كما يتوقع Save Garage، لذا لن يُضاف أي منها.",
 "Copies the saved outfits of two finished saves from other players into Lucia’s and Jason’s empty outfit slots. Each outfit goes into the slot it has in those saves, and only if that slot is empty, so your own outfits stay as they are.": "ينسخ الأزياء المحفوظة من ملفي حفظ مكتملين للاعبين آخرين إلى خانات الأزياء الفارغة لدى Lucia وJason. يذهب كل زي إلى الخانة التي يشغلها في ملفي الحفظ هذين، وفقط إذا كانت تلك الخانة فارغة، لذا تبقى أزياؤك الخاصة كما هي.",
-"Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.": "معظم ملابسها قطع أزياء لا يحفظها أي ملف حفظ كعنصر. لا يمكن إضافة هذه القطع إلى خزانة الملابس، لذا تحتفظ بها الأزياء كما في ملفي الحفظ. أما الملابس التي هي عناصر في خزانة الملابس فتُضاف أولًا إذا لم تكن لدى الشخصية."
+"Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.": "معظم ملابسها قطع أزياء لا يحفظها أي ملف حفظ كعنصر. لا يمكن إضافة هذه القطع إلى خزانة الملابس، لذا تحتفظ بها الأزياء كما في ملفي الحفظ. أما الملابس التي هي عناصر في خزانة الملابس فتُضاف أولًا إذا لم تكن لدى الشخصية.",
+"Saved": "تم الحفظ في",
+"Newest": "الأحدث"
 }

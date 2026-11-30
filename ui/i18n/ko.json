@@ -2358,5 +2358,7 @@
 "Saved outfits added (Jason)": "추가한 저장된 의상(Jason)",
 "The saved outfits in this save don’t look the way Save Garage expects, so none are added.": "이 세이브의 저장된 의상이 Save Garage가 예상한 모습과 달라서 아무것도 추가하지 않아요.",
 "Copies the saved outfits of two finished saves from other players into Lucia’s and Jason’s empty outfit slots. Each outfit goes into the slot it has in those saves, and only if that slot is empty, so your own outfits stay as they are.": "다른 플레이어가 클리어한 세이브 두 개의 저장된 의상을 Lucia와 Jason의 빈 의상 슬롯에 복사해요. 각 의상은 그 세이브에서와 같은 슬롯에, 그 슬롯이 비어 있을 때만 들어가므로 내 의상은 그대로 남아요.",
-"Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.": "이 의상들의 옷은 대부분 어떤 세이브에도 아이템으로 들어 있지 않은 코스튬 파츠예요. 이런 파츠는 옷장에 추가할 수 없어서, 의상에는 두 세이브와 똑같이 그대로 들어가요. 옷장 아이템인 옷은 캐릭터에게 없으면 먼저 추가돼요."
+"Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.": "이 의상들의 옷은 대부분 어떤 세이브에도 아이템으로 들어 있지 않은 코스튬 파츠예요. 이런 파츠는 옷장에 추가할 수 없어서, 의상에는 두 세이브와 똑같이 그대로 들어가요. 옷장 아이템인 옷은 캐릭터에게 없으면 먼저 추가돼요.",
+"Saved": "저장 일시",
+"Newest": "최신"
 }

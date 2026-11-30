@@ -2361,5 +2361,7 @@
 "Saved outfits added (Jason)": "已添加的已保存服装（Jason）",
 "The saved outfits in this save don’t look the way Save Garage expects, so none are added.": "此存档中的已保存服装与 Save Garage 预期的不一致，因此不会添加任何服装。",
 "Copies the saved outfits of two finished saves from other players into Lucia’s and Jason’s empty outfit slots. Each outfit goes into the slot it has in those saves, and only if that slot is empty, so your own outfits stay as they are.": "将其他玩家两个已通关存档中的已保存服装复制到 Lucia 和 Jason 的空服装槽位。每套服装都会放入它在那些存档中所在的槽位，且仅在该槽位为空时放入，因此你自己的服装会保持不变。",
-"Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.": "这些服装中的衣物大多是套装部件，任何存档都没有将其作为物品保存。它们无法加入衣柜，因此服装会像那两个存档一样保留它们。角色还没有的、属于衣柜物品的衣物会先添加。"
+"Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.": "这些服装中的衣物大多是套装部件，任何存档都没有将其作为物品保存。它们无法加入衣柜，因此服装会像那两个存档一样保留它们。角色还没有的、属于衣柜物品的衣物会先添加。",
+"Saved": "保存于",
+"Newest": "最新"
 }
