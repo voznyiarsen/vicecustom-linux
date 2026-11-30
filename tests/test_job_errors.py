@@ -60,13 +60,19 @@ class Answers:
 
     def __call__(self, args, **kw):
         self.asked += 1
-        status, body = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        if answer is SILENT:                # curl got no answer: on a result download, after writing part of the file
+            if '-o' in args:
+                Path(args[args.index('-o') + 1]).write_bytes(b'PK\x03\x04 part')
+            raise garlic.NetworkError('network: curl: (28) Operation timed out after 50000 milliseconds with 0 bytes received')
+        status, body = answer
         if '-o' in args:                    # a result download: the body goes to the file
             Path(args[args.index('-o') + 1]).write_bytes(body)
         return status, {'content-type': 'text/html' if body[:1] == b'<' else 'application/json'}, body
 
 
 DOWN = (503, b'<html>Service Unavailable</html>')
+SILENT = object()                       # no answer at all: curl fails (issue: a status check timed out mid-download)
 
 
 class Outage(unittest.TestCase):
@@ -111,6 +117,46 @@ class Outage(unittest.TestCase):
             self.answers((504, b'<html>Gateway Timeout</html>'))
             self.assertRaises(garlic.Unavailable, self.g._result, 'j1', str(out))
             self.assertFalse(out.exists())
+
+    def test_a_status_check_without_an_answer_is_asked_again_and_then_given_up(self):
+        notes = []
+        self.answers(*[SILENT] * (garlic.DOWN_TRIES - 1) + [(200, b'{"status": "done"}')])
+        self.assertEqual(self.g._wait('j1', on_status=notes.append)['status'], 'done')
+        self.assertEqual(notes, ['no answer from GarlicSaves, asking again'] * (garlic.DOWN_TRIES - 1) + ['done'])
+        self.answers(SILENT, DOWN, SILENT, (200, b'{"status": "done"}'))    # a 5xx and no answer count together
+        self.assertEqual(self.g._wait('j1')['status'], 'done')
+        curl = self.answers(SILENT)
+        with self.assertRaises(garlic.NetworkError) as e:
+            self.g._wait('j1')
+        self.assertEqual(curl.asked, garlic.DOWN_TRIES)
+        self.assertTrue(str(e.exception).startswith('network: curl: (28)'))
+        self.assertIsInstance(e.exception, garlic.GarlicError)              # what callers that catch GarlicError expect
+
+    def test_a_result_download_is_tried_again_and_leaves_no_part(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / 'result.zip'
+            curl = self.answers(SILENT, DOWN, (200, b'PK whole result'))
+            self.g._result('j1', str(out))
+            self.assertEqual((out.read_bytes(), curl.asked), (b'PK whole result', 3))
+            out.unlink()
+            curl = self.answers(SILENT)
+            self.assertRaises(garlic.NetworkError, self.g._result, 'j1', str(out))
+            self.assertEqual(curl.asked, garlic.DOWN_TRIES)
+            self.assertFalse(out.exists())
+            curl = self.answers((404, b'{"error": "no such job"}'))           # not a 5xx: no second try
+            self.assertRaises(garlic.GarlicError, self.g._result, 'j1', str(out))
+            self.assertEqual(curl.asked, 1)
+            self.assertFalse(out.exists())
+
+    def test_the_job_ends_with_garlic_unreachable(self):
+        def decrypt():
+            raise garlic.NetworkError('network: curl: (28) Operation timed out after 50000 milliseconds with 0 bytes received')
+        with patch.dict(app.JOB), patch.object(app, 'kill_proc'):
+            job = run_job(decrypt, 'download')
+            self.assertEqual((job['status'], job['error']['code']), ('error', 'garlic_unreachable'))
+            self.assertTrue(job['error']['detail'].startswith('network: curl: (28)'))
+            self.assertNotIn('Traceback', ''.join(x['m'] for x in job['log']))
 
     def test_the_job_ends_with_garlic_unavailable(self):
         def decrypt():

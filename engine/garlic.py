@@ -120,7 +120,13 @@ class Unavailable(GarlicError):
         super().__init__('GarlicSaves is unavailable (HTTP %d)' % status)
 
 
-DOWN_TRIES = 4      # answers in a row a job's request (_submit) or status check (_wait) may get with a 5xx before Unavailable
+class NetworkError(GarlicError):
+    """No answer from GarlicSaves at all: curl failed (no connection, a timeout with nothing received, a DNS or proxy
+    failure). Its text starts with 'network: ' and never holds the worker key."""
+
+
+DOWN_TRIES = 4      # tries in a row of a job's request (_submit), status check (_wait) or result download (_result) that may
+                    # get a 5xx, or no answer at all, before Unavailable or NetworkError ends it
 
 
 def retry_after(value):
@@ -321,7 +327,7 @@ class Garlic:
         The worker key (sent unless key is False: the sign-in's own requests) and a request body (data) go to curl on its
         standard input (-K -), never on its command line, which other users of the computer can read; -q keeps a
         ~/.curlrc out. Without a key NotSignedIn is raised before anything is sent. A curl failure raises
-        GarlicError('network: ...')."""
+        NetworkError('network: ...')."""
         conf, k = [], None
         if key:
             k = self.key
@@ -338,7 +344,7 @@ class Garlic:
                            creationflags=NOWIN)
         if r.returncode != 0:
             err = r.stderr.decode('utf-8', 'replace').strip()
-            raise GarlicError('network: ' + (err.replace(k, '<worker key>') if k else err)[:200])
+            raise NetworkError('network: ' + (err.replace(k, '<worker key>') if k else err)[:200])
         out, _, code = r.stdout.rpartition(b'\n')
         headers, m = {}, self.HEAD.match(out)
         while m:                                # the last response's headers count
@@ -400,10 +406,12 @@ class Garlic:
         while time.time() - t0 < timeout:
             try:
                 j = self._json([self.server + '/api/v1/jobs/' + job_id], timeout=60)
-            except Unavailable:                 # the job may still be running: asked again, as _submit asks
+            except (Unavailable, NetworkError) as e:    # the job may still be running: asked again, as _submit asks
                 down += 1
                 if down == DOWN_TRIES:
                     raise
+                if on_status and isinstance(e, NetworkError):
+                    on_status('no answer from GarlicSaves, asking again')
                 time.sleep(3 * down)
                 continue
             down = 0
@@ -439,9 +447,27 @@ class Garlic:
         raise last
 
     def _result(self, job_id, path):
-        """Download a finished job's result to path. An HTTP error raises (a refusal as its GarlicRefused, a 5xx as
-        Unavailable) and leaves no file."""
-        status, headers, _ = self._curl([self.server + '/api/v1/jobs/%s/result' % job_id, '-o', path])
+        """Download a finished job's result to path. A 5xx or no answer at all is tried again, up to DOWN_TRIES tries in
+        all, as a status check is; then, or at any other HTTP error, it raises (a refusal as its GarlicRefused, a 5xx as
+        Unavailable, no answer as NetworkError) and leaves no file."""
+        for attempt in range(1, DOWN_TRIES + 1):
+            try:
+                return self._fetch_result(job_id, path)
+            except (Unavailable, NetworkError):
+                if attempt == DOWN_TRIES:
+                    raise
+                time.sleep(3 * attempt)
+
+    def _fetch_result(self, job_id, path):
+        """One try of _result."""
+        try:
+            status, headers, _ = self._curl([self.server + '/api/v1/jobs/%s/result' % job_id, '-o', path])
+        except NetworkError:
+            try:
+                os.remove(path)                 # a part of the file curl had written
+            except OSError:
+                pass
+            raise
         if 200 <= status < 300:
             self.refused_key = None
             return

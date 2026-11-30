@@ -284,7 +284,8 @@ class Fail(Exception):
 
 
 # A decrypt or encrypt job GarlicSaves turned down (garlic.GarlicRefused) ends with these codes; an invalid request is 'internal'.
-# One it couldn't take, a 5xx (garlic.Unavailable), ends with garlic_unavailable.
+# One it couldn't take, a 5xx (garlic.Unavailable), ends with garlic_unavailable; no answer at all (garlic.NetworkError),
+# after the tries garlic.py makes, with garlic_unreachable.
 GARLIC_REFUSED = {'rate_limited': 'garlic_rate_limited', 'key_disabled': 'garlic_key_disabled'}
 
 
@@ -314,6 +315,8 @@ def start_job(kind, fn):
             failed(GARLIC_REFUSED.get(e.reason, 'internal'), e)
         except garlic.Unavailable as e:         # a 5xx: GarlicSaves (or Cloudflare in front of it) is down or overloaded
             failed('garlic_unavailable', e)
+        except garlic.NetworkError as e:        # no answer at all, after the tries garlic.py makes: the connection or GarlicSaves
+            failed('garlic_unreachable', e)
         except Exception as e:
             log_traceback(e)
             with LOCK:
@@ -740,7 +743,7 @@ def copy_to_user(sess, lib, entry_id, target):
                 log('resign %s: GarlicSaves is limiting requests, trying again in %d s' % (src.name, wait))
                 if pause(wait):
                     raise Fail('cancelled')
-            except (garlic.GarlicRefused, garlic.Unavailable):
+            except (garlic.GarlicRefused, garlic.Unavailable, garlic.NetworkError):
                 raise
             except garlic.GarlicError as e:
                 raise Fail('resign_failed', '%s: %s' % (src.name, e))
