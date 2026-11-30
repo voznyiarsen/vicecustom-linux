@@ -2,11 +2,11 @@
 
 If the command connection opens repeatedly but no data connection arrives on TCP port 1005, check that the computer and PS5 are on the same home network and that client isolation is disabled. Guest Wi-Fi may isolate devices. IPv6 must be enabled on the adapter connected to the console.
 
-On a trusted Windows home network using the Private profile, a firewall rule can allow the portable copy of Save Garage to receive data from the local subnet. If Windows Firewall is blocking this connection, open PowerShell as administrator in the extracted Save Garage folder and run:
+On a trusted Windows home network using the Private profile, a firewall rule can allow Save Garage to receive the PS5's connections from the local subnet: its control connection on TCP port 1004 and its data on TCP port 1005. If Windows Firewall is blocking this connection, open PowerShell as administrator in the extracted Save Garage folder and run:
 
 ~~~powershell
 $program = (Resolve-Path -LiteralPath '.\app\python\python.exe' -ErrorAction Stop).Path
-New-NetFirewallRule -DisplayName 'Save Garage PS5 data TCP 1005' -Direction Inbound -Action Allow -Program $program -Profile Private -Protocol TCP -LocalPort 1005 -RemoteAddress LocalSubnet
+New-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005' -Direction Inbound -Action Allow -Program $program -Profile Private -Protocol TCP -LocalPort 1004-1005 -RemoteAddress LocalSubnet
 ~~~
 
 Keep Save Garage open, then search again on the console. A line containing `[data] connection from` in the transfer log indicates that the connection reached the data listener.
@@ -14,5 +14,11 @@ Keep Save Garage open, then search again on the console. A line containing `[dat
 To remove the rule:
 
 ~~~powershell
-Remove-NetFirewallRule -DisplayName 'Save Garage PS5 data TCP 1005'
+Remove-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005', 'Save Garage PS5 data TCP 1005' -ErrorAction SilentlyContinue
 ~~~
+
+The rule in versions before 1.37.2 covered TCP 1005 only; the command above removes that one too.
+
+# The PS5 shows a network error as soon as Save Garage is picked
+
+Some PS5s (so far hardware-3 consoles on system software 14.23, such as the PS5 Pro and Slim) ask to get the save over IPv6. Save Garage then gives them the computer's link-local IPv6 address for the data, which some home networks, often on Wi-Fi, don't carry. Versions before 1.31.0 gave every PS5 the IPv4 answer instead. To try that, turn on **Send over IPv4** on the Send back step (Experimental). Show details lists how far the PS5 got: that it searched for Save Garage, its control connection, which answer it got, and its data connection.
