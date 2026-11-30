@@ -97,20 +97,27 @@ ACCOUNT = {'signin': stored_signin(CFG)}                     # the stored sign-i
 G = garlic.Garlic(CFG.get('serverUrl'), DEV_KEY or (ACCOUNT['signin'] or {}).get('key'), CFG.get('proxy'))
 
 
-def _local_worker():
-    """A localworker.LocalWorker for key failover when config.json sets "worker" (host, keyPort, jobPort), else None.
-    Private: GarlicSaves stays primary; this only serves keys when GarlicSaves is rate limited, busy or too slow."""
+def _failover_backend():
+    """The backend that serves transfer keys when GarlicSaves is rate limited, busy or too slow. In order:
+    a worker console on the user's own network (config.json "worker": host/keyPort/jobPort), else Save Garage's own relay
+    at savegarage.dev when this is an official build (it carries a signing token; a source build or fork has none and
+    gets None). GarlicSaves stays primary; this only steps in. Keys only — no save or account ID ever goes to it."""
     w = CFG.get('worker') if isinstance(CFG, dict) else None
-    if not isinstance(w, dict) or not w.get('host'):
-        return None
+    if isinstance(w, dict) and w.get('host'):
+        try:
+            import localworker
+            return localworker.LocalWorker(w['host'], w.get('keyPort', localworker.KEY_PORT), w.get('jobPort', localworker.JOB_PORT))
+        except Exception:
+            return None
     try:
-        import localworker
-        return localworker.LocalWorker(w['host'], w.get('keyPort', localworker.KEY_PORT), w.get('jobPort', localworker.JOB_PORT))
+        import relayworker
+        r = relayworker.RelayWorker(version=VERSION)
+        return r if r.available() else None
     except Exception:
         return None
 
 
-LOCAL_WORKER = _local_worker()
+LOCAL_WORKER = _failover_backend()
 
 
 def write_private(path, text):
@@ -505,8 +512,9 @@ def failover_state():
     if LOCAL_WORKER is None:
         return None
     r = RELAY['r']
-    return {'worker': True, 'localKeys': getattr(r, 'local_keys', 0) if r else 0,
-            'garlic': garlic_health(), 'host': (CFG.get('worker') or {}).get('host')}
+    kind = 'relay' if getattr(LOCAL_WORKER, 'SERVICE', '') == 'the Save Garage relay' else 'worker'
+    return {'worker': True, 'kind': kind, 'localKeys': getattr(r, 'local_keys', 0) if r else 0,
+            'garlic': garlic_health(), 'host': (CFG.get('worker') or {}).get('host') if kind == 'worker' else None}
 
 
 # ---------------- steps ----------------
