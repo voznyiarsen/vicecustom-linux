@@ -2375,5 +2375,11 @@
 "Try again after that.": "Vuelve a intentarlo después.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves está limitando las solicitudes de tu inicio de sesión durante unos {0} minutos. Vuelve a intentarlo después. No hay ningún problema con tu PS5 ni con Save Garage.",
 "Saved": "Guardada el",
-"Newest": "La más reciente"
+"Newest": "La más reciente",
+"Wear the vest": "Ponerse el chaleco",
+"Will be put on.": "Se pondrá.",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "Le da al chaleco {0} de {1} de blindaje y se lo pone en la partida, para que la barra de blindaje se muestre sin pasar por un vestuario.",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "Se pone el chaleco en la partida, para que el blindaje guardado para él se muestre sin pasar por un vestuario.",
+"It writes the vest the way the game marks one that is worn.": "Se escribe como el juego marca un chaleco puesto.",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "Ponérselo en la partida en lugar de en un vestuario aún no se ha probado en una PS5, así que puede que el juego todavía necesite que abras un vestuario una vez."
 }

@@ -2375,5 +2375,11 @@
 "Try again after that.": "그 뒤에 다시 시도하세요.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves가 로그인의 요청을 약 {0}분 동안 제한하고 있어요. 그 뒤에 다시 시도하세요. PS5나 Save Garage에는 아무 문제가 없어요.",
 "Saved": "저장 일시",
-"Newest": "최신"
+"Newest": "최신",
+"Wear the vest": "방탄조끼 입기",
+"Will be put on.": "입혀질 예정이에요.",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "방탄조끼에 방탄복 {0}/{1}을 주고 세이브에서 입혀서, 옷장에 가지 않아도 방탄복 게이지가 표시돼요.",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "세이브에서 방탄조끼를 입혀서, 방탄조끼에 보관된 방탄복이 옷장에 가지 않아도 표시돼요.",
+"It writes the vest the way the game marks one that is worn.": "게임이 착용 중인 방탄조끼를 표시하는 방식 그대로 기록해요.",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "옷장이 아니라 세이브에서 입히는 방식은 아직 PS5에서 테스트되지 않아서, 게임에서 옷장을 한 번 열어야 할 수도 있어요."
 }

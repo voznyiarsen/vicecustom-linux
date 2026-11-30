@@ -2375,5 +2375,11 @@
 "Try again after that.": "Versuch es danach noch einmal.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves begrenzt die Anfragen deiner Anmeldung für etwa {0} Minuten. Versuch es danach noch einmal. Mit deiner PS5 und mit Save Garage ist alles in Ordnung.",
 "Saved": "Gespeichert am",
-"Newest": "Neueste"
+"Newest": "Neueste",
+"Wear the vest": "Schutzweste anlegen",
+"Will be put on.": "Wird angelegt.",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "Gibt der Schutzweste {0} von {1} Panzerung und legt sie im Spielstand an, sodass die Panzerungsanzeige ohne Besuch eines Kleiderschranks erscheint.",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "Legt die Schutzweste im Spielstand an, sodass die für sie aufbewahrte Panzerung ohne Besuch eines Kleiderschranks erscheint.",
+"It writes the vest the way the game marks one that is worn.": "Sie wird so eingetragen, wie das Spiel eine angelegte Schutzweste markiert.",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "Das Anlegen im Spielstand statt an einem Kleiderschrank ist noch nicht auf einer PS5 getestet, daher kann es sein, dass das Spiel trotzdem einmal das Öffnen eines Kleiderschranks verlangt."
 }

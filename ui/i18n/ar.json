@@ -2375,5 +2375,11 @@
 "Try again after that.": "حاول مرة أخرى بعد ذلك.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "يحدّ GarlicSaves من الطلبات الواردة من تسجيل دخولك لمدة {0} دقيقة تقريبًا. حاول مرة أخرى بعد ذلك. لا توجد أي مشكلة في جهاز PS5 لديك أو في Save Garage.",
 "Saved": "تم الحفظ في",
-"Newest": "الأحدث"
+"Newest": "الأحدث",
+"Wear the vest": "ارتداء السترة الواقية",
+"Will be put on.": "سيتم ارتداؤها.",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "تمنح السترة درعًا قدره {0} من {1} وتُلبِسها في ملف الحفظ، بحيث يظهر شريط الدرع دون زيارة خزانة ملابس.",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "تُلبِس السترة في ملف الحفظ، بحيث يظهر الدرع المحفوظ لها دون زيارة خزانة ملابس.",
+"It writes the vest the way the game marks one that is worn.": "تُكتَب السترة بالطريقة التي تُعلِّم بها اللعبة سترةً مُرتداة.",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "لم يُختبَر ارتداؤها في ملف الحفظ بدلًا من خزانة الملابس على PS5 بعد، لذا قد تظل اللعبة بحاجة إلى فتح خزانة ملابس مرة واحدة."
 }

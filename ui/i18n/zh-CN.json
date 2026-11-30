@@ -2378,5 +2378,11 @@
 "Try again after that.": "请在那之后再试。",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves 正在限制你登录的请求，大约 {0} 分钟。请在那之后再试。你的 PS5 和 Save Garage 都没有问题。",
 "Saved": "保存于",
-"Newest": "最新"
+"Newest": "最新",
+"Wear the vest": "穿上防弹背心",
+"Will be put on.": "将会穿上。",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "给防弹背心 {0}/{1} 的护甲并在存档中穿上它，这样无需前往衣柜即可显示护甲条。",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "在存档中穿上防弹背心，这样为它保留的护甲无需前往衣柜即可显示。",
+"It writes the vest the way the game marks one that is worn.": "按照游戏标记已穿着防弹背心的方式写入。",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "在存档中穿上（而非在衣柜处）尚未在 PS5 上测试，因此游戏可能仍需要你打开一次衣柜。"
 }

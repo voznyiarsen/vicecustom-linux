@@ -2375,5 +2375,11 @@
 "Try again after that.": "Probeer het daarna opnieuw.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves beperkt de verzoeken van je aanmelding voor ongeveer {0} minuten. Probeer het daarna opnieuw. Er is niets mis met je PS5 of met Save Garage.",
 "Saved": "Opgeslagen op",
-"Newest": "Nieuwste"
+"Newest": "Nieuwste",
+"Wear the vest": "Vest aantrekken",
+"Will be put on.": "Wordt aangetrokken.",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "Geeft het vest {0} van {1} pantser en trekt het aan in de save, zodat de pantserbalk zonder bezoek aan een garderobe verschijnt.",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "Trekt het vest aan in de save, zodat het ervoor bewaarde pantser zonder bezoek aan een garderobe verschijnt.",
+"It writes the vest the way the game marks one that is worn.": "Het wordt weggeschreven zoals de game een gedragen vest markeert.",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "Het aantrekken in de save in plaats van bij een garderobe is nog niet op een PS5 getest, dus het kan zijn dat de game je toch één keer een garderobe laat openen."
 }

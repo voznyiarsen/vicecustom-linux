@@ -2375,5 +2375,11 @@
 "Try again after that.": "Попробуй снова после этого.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves ограничивает запросы с твоего входа примерно на {0} мин. Попробуй снова после этого. С твоей PS5 и с Save Garage всё в порядке.",
 "Saved": "Сохранено",
-"Newest": "Самое новое"
+"Newest": "Самое новое",
+"Wear the vest": "Надеть бронежилет",
+"Will be put on.": "Будет надет.",
+"Gives the vest {0} of {1} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.": "Даёт бронежилету {0} из {1} брони и надевает его в сохранении, чтобы шкала брони отображалась без похода к гардеробу.",
+"Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.": "Надевает бронежилет в сохранении, чтобы хранимая для него броня отображалась без похода к гардеробу.",
+"It writes the vest the way the game marks one that is worn.": "Он записывается так, как игра отмечает надетый бронежилет.",
+"Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "Надевание в сохранении, а не у гардероба, ещё не проверено на PS5, поэтому игре всё же может потребоваться один раз открыть гардероб."
 }
