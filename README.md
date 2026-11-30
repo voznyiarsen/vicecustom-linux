@@ -463,9 +463,15 @@ credited in [CREDITS.md](CREDITS.md).
 Save Garage, Copyright (C) 2026 NotHGM. It is free software under the [GNU GPL v3](LICENSE), with the additional terms in
 [NOTICE](NOTICE) that section 7 of the licence allows. In short, for the parts written by NotHGM:
 
-- a copy or modified version must keep the credit "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)";
+- a copy or modified version must keep the credit "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)",
+  visible and as it is: the link to this repository may not be removed, shortened or pointed anywhere else;
 - a modified version must say clearly that it is modified and not the official Save Garage;
+- nobody may use the names "Save Garage" or "NotHGM" to ask for money for anyone else, or point Save Garage's own
+  support buttons and links to another payment page;
 - a modified version you distribute must use its own name and logo.
+
+A request, not a licence term: if you publish a version based on Save Garage, please keep a link to
+[savegarage.dev/support](https://savegarage.dev/support) next to the credit, so people can support the original.
 
 Save Garage is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive or Sony Interactive
 Entertainment. Grand Theft Auto and PlayStation are trademarks of their owners. Use it on your own single-player saves.
