@@ -4,10 +4,12 @@
 An edit names a place in its own save: a money row, an ammo row, a stat's row and table indices. The same thing sits
 somewhere else in another save, so each edit is matched by what it is, not where it was:
 
-  * money: the same account or wallet (bank, Family Savings, a character's cash), set to the same amount, at most what
-    that save allows. The bank's extra stacks and the BuckMe limit fix go along only where that save has them.
+  * money: the same account or wallet (bank, Family Savings, bed stash, a character's cash), set to the same amount, at
+    most what that save allows. The bank's extra stacks and the BuckMe limit fix go along only where that save has them.
   * ammo: the same ammo type for the same character, at most its full load in that save. A type the character doesn't
     carry there is left out.
+  * missingAmmo (the Ammo tab): ordinary ammo types that save's characters don't carry yet; types already carried there
+    are dropped, and a character whose inventory that save can't change is left out with the reason.
   * stats: the same stat (its base, qualifier and owner hashes), set to the same value.
   * World and Completion choices ("12:00", "full", "all", a level) and guns the other save can still take (by id) are
     copied as they are; a part that save can't take is left out.
@@ -34,7 +36,7 @@ from collections import Counter
 import money
 import savedit
 
-PARTS = ('money', 'ammo', 'stats', 'world', 'completion', 'guns', 'items', 'consumables', 'outfits', 'garage')
+PARTS = ('money', 'ammo', 'stats', 'world', 'completion', 'guns', 'items', 'consumables', 'missingAmmo', 'outfits', 'garage')
 
 
 def _stat_index(b):
@@ -180,6 +182,30 @@ def _consumables(dst, choice, skipped):
     return out
 
 
+def _missing_ammo(dst, choice, skipped):
+    """A missingAmmo choice as that save can take it: per character, the ordinary ammo types it doesn't carry yet
+    ('all' as those ids); types already carried there are dropped, as ammo.py would leave them."""
+    if not choice:
+        return {}
+    import ammo as ammo_add
+    if not isinstance(choice, dict):
+        skipped.append({'part': 'missingAmmo', 'label': 'Missing ammo', 'why': 'bad_request'})
+        return {}
+    out = {}
+    for c in ammo_add.read(dst)['characters']:
+        want = choice.get(c['key'])
+        if not want:
+            continue
+        if c['problem']:
+            skipped.append({'part': 'missingAmmo', 'label': 'Missing ammo (%s)' % c['name'], 'why': c['problem']})
+            continue
+        ids = None if want == 'all' else {str(x).lower().replace('0x', '') for x in want} if isinstance(want, list) else set()
+        keep = [x['id'] for x in c['missing'] if ids is None or x['id'] in ids]
+        if keep:
+            out[c['key']] = keep
+    return out
+
+
 def _outfits(dst, choice, skipped):
     """An outfits choice as that save can take it: per character, the outfits whose slot is empty there ('all' as those
     ids); one it has already is dropped, one whose slot holds another outfit is left out with the reason."""
@@ -277,6 +303,9 @@ def translate(src, dst, edits, limit=None):
     co = _consumables(dst, edits.get('consumables'), skipped)
     if co:
         out['consumables'] = co
+    ma = _missing_ammo(dst, edits.get('missingAmmo'), skipped)
+    if ma:
+        out['missingAmmo'] = ma
     of = _outfits(dst, edits.get('outfits'), skipped)
     if of:
         out['outfits'] = of
@@ -294,6 +323,7 @@ def translate(src, dst, edits, limit=None):
     pieces += [('guns', None)] if out.get('guns') else []
     pieces += [('items', None)] if out.get('items') else []
     pieces += [('consumables', None)] if out.get('consumables') else []
+    pieces += [('missingAmmo', None)] if out.get('missingAmmo') else []
     pieces += [('outfits', None)] if out.get('outfits') else []
     pieces += [('garage', None)] if out.get('garage') else []
     bad = []
@@ -315,7 +345,7 @@ def translate(src, dst, edits, limit=None):
             out[part].pop(k, None)
             skipped.append({'part': part, 'label': k, 'why': why})
         else:
-            out.pop(part, None) if part in ('guns', 'items', 'consumables', 'outfits', 'garage') else out.__setitem__(part, [])
+            out.pop(part, None) if part in ('guns', 'items', 'consumables', 'missingAmmo', 'outfits', 'garage') else out.__setitem__(part, [])
             skipped.append({'part': part, 'label': part, 'why': why})
     for part in ('world', 'completion'):
         if part in out and not out[part]:
@@ -335,6 +365,7 @@ def count(edits):
     n += sum(len(v or []) for v in (edits.get('guns') or {}).values())
     n += len((edits.get('items') or {}).get('add') or [])
     n += sum(len(v) for v in (edits.get('consumables') or {}).values() if isinstance(v, list))
+    n += sum(len(v) for v in (edits.get('missingAmmo') or {}).values() if isinstance(v, list))
     n += sum(len(v) for v in (edits.get('outfits') or {}).values() if isinstance(v, list))
     ga = edits.get('garage') or {}
     n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or []) + len(ga.get('plates') or [])

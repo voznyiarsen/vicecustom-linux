@@ -47,10 +47,10 @@ GROUP_TYPES = {
 # Values are kept non-negative: no stat in a real save is negative, and counters below zero make no sense.
 TYPE_RANGE = {'int32': (0, 2**31 - 1), 'u32': (0, 2**32 - 1), 'int64': (0, 2**63 - 1), 'int16': (0, 2**15 - 1),
               'u8': (0, 127), 'float': (0.0, 1e12)}
-# Rows that money.py keeps in sync with the bank, savings and cash balances: never edited here. A save's base-name table
-# says which they are (money.money_bases, by name); MONEY_BASES are their indexes where a save doesn't say.
+# Rows that money.py keeps in sync with the bank, savings, stash and cash balances: never edited here. A save's base-name
+# table says which they are (money.money_bases / money.stash_base, by name); MONEY_BASES are their indexes where a save doesn't say.
 MONEY_GROUP = '$0x97232209'
-MONEY_BASES = (money.STAT_CHECKING, money.STAT_CASH_PLUS_CHECKING, money.STAT_SAVINGS, money.STAT_CASH)
+MONEY_BASES = (money.STAT_CHECKING, money.STAT_CASH_PLUS_CHECKING, money.STAT_SAVINGS, money.STAT_CASH, money.STAT_STASH)
 VAL_RE = re.compile(rb'"\$0x450ce2f0":(?:\{"\$content":"[a-z0-9_]+","\$data":)?\[')
 
 _BASE_NAMES = {joaat(n): n for n in statnames.BASE_NAMES}
@@ -95,7 +95,8 @@ def money_bases(names=None):
     found by name, as money.py finds them; MONEY_BASES without the table."""
     if names is None:
         return MONEY_BASES
-    return tuple(i for i in money.money_bases(names).values() if i is not None)
+    sb = money.stash_base(names)
+    return tuple(i for i in (*money.money_bases(names).values(), sb) if i is not None)
 
 
 def is_protected(group, base_index, bases=MONEY_BASES):
@@ -317,9 +318,10 @@ def _apply_ammo(txt, changes):
 # ---------------------------------------------------------------- whole-file
 def apply(b, edits):
     """edits: {'money': [...], 'ammo': [...], 'stats': [...], 'guns': {...}, 'items': {...}, 'consumables': {...},
-    'outfits': {...}, 'completion': {...}, 'world': {...}} applied to the original file -> (bytes, log). 'guns' is guns.py's
-    choice ({'lucia': [...], 'jason': [...]}); 'items' is items.py's ({'add': [{'owner', 'item', 'gun'}]}, the Wardrobe and
-    gear section); 'consumables' is consumables.py's ({'lucia': [...] | 'all', 'jason': ...}, the Ammo tab); 'outfits' is
+    'missingAmmo': {...}, 'outfits': {...}, 'completion': {...}, 'world': {...}} applied to the original file -> (bytes, log).
+    'guns' is guns.py's choice ({'lucia': [...], 'jason': [...]}); 'items' is items.py's ({'add': [{'owner', 'item', 'gun'}]},
+    the Wardrobe and gear section); 'consumables' is consumables.py's ({'lucia': [...] | 'all', 'jason': ...}, the Ammo tab);
+    'missingAmmo' is ammo.py's ({'lucia': [...] | 'all', 'jason': ...}, missing ordinary ammo on the Ammo tab); 'outfits' is
     outfits.py's ({'lucia': [outfit ids] | 'all', 'jason': ...}, the Wardrobe's Saved outfits); 'completion' holds
     one choice per Completion part, 'cheats' (challenges.apply_cheats: {'cheats': 'all' | [ids], 'story_flag': bool}, or
     the older {'trackers': ...}) among them; 'world' holds world.py's time, health
@@ -373,6 +375,15 @@ def apply(b, edits):
         except (KeyError, ValueError, TypeError, IndexError) as e:
             raise SaveError('bad_request') from e
         log += clog
+    if edits.get('missingAmmo'):                     # missing ordinary ammo types, at a full load (ammo.py, experimental)
+        import ammo as ammo_add
+        try:
+            b, mlog = ammo_add.apply(b, edits['missingAmmo'])
+        except SaveError:
+            raise
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            raise SaveError('bad_request') from e
+        log += mlog
     if edits.get('outfits'):                         # saved outfits from two finished saves into empty outfit slots (experimental);
         import outfits                               # after the Wardrobe items, so it adds only the garments still missing
         try:

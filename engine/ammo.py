@@ -1,0 +1,203 @@
+# Save Garage - Copyright (C) 2026 Save Garage contributors - GNU GPL v3; see LICENSE.
+"""Add missing ordinary ammo types for Lucia and Jason, built the way the game writes a character's ammo rows
+(Save Garage feature module, shown on the Ammo tab).
+
+WHERE AMMO LIVES (inventory section d3f59a5e, Lucia's inventory 0 and Jason's inventory 1)
+  Every ordinary ammo type a character carries is one main-list row at slotid_ammo under the character's own
+  `character` row (list 5, slotid_character_0 or _1): ItemIds ammo_<type>, Quantities the round count, EquippedFlags
+  false. A character who hasn't picked up or bought an ammo type has no row for it.
+
+WHAT IS OFFERED (STANDARD below)
+  Only the ten ordinary ammo types whose full loads are known (savedit.AMMO_FULL): pistol, revolver, SMG, assault
+  rifle, shotgun, sniper rifle, tactical rifle, machine gun, minigun and small game rifle. Grenades and sticky bombs
+  are added together with their weapons by guns.py (adding their ammo alone leaves an ammo-only state no game save
+  shows), and RPG / speargun full loads aren't known yet.
+
+WHAT IT CHANGES (the inventory section only: no stat, no money, no existing row)
+  For each chosen ordinary ammo type the character doesn't carry yet, appends one main-list row under the character's
+  row at slotid_ammo holding a full load (savedit.AMMO_FULL[kind]), not equipped, registered in Items as (row << 4) | 1,
+  with a GUID of the console's (items.py's way: the console's high 32 bits, counting up from the highest GUID of that
+  console). Types the character already carries are left alone, so applying the same edit again changes nothing. The
+  section's text is edited in place column by column, never re-serialised.
+
+CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
+  inventory_damaged (guns._view's rules), ammo_layout (the inventory isn't shaped as guns._view needs, or a standard
+  ammo row isn't one main-list row under the character's row holding at least 1), item_limit (Items would pass
+  money.ITEM_MAX), not_offered (not one of STANDARD), bad_request, guid_overflow, verify_failed (the inventory isn't
+  the old one plus exactly those new rows).
+
+RISK: experimental. Not tested on a PS5 yet.
+"""
+import featurelib as fl
+import guns
+import items
+import money
+import savedit
+
+FEATURE = 'missing_ammo'
+SEC = money.SEC_INV
+J = money.joaat
+M32 = fl.M32
+Q = money.K_QTY
+SLOT_AMMO = guns.AMMO_SLOT
+CHARACTERS, NTH, NAME = guns.CHARACTERS, guns.NTH, guns.NAME
+ITEM_LIMIT, ITEM_MAX = money.ITEM_LIMIT, money.ITEM_MAX
+
+# The ten ordinary ammo types with known full loads, in savedit.AMMO_TYPES order.
+STANDARD = tuple(t for t in savedit.AMMO_TYPES if t in savedit.AMMO_FULL)
+ORDER = [J('ammo_' + t) for t in STANDARD]
+BY_HASH = {J('ammo_' + t): t for t in STANDARD}
+FULL = {J('ammo_' + t): savedit.AMMO_FULL[t] for t in STANDARD}
+LABEL = {J('ammo_' + t): savedit.AMMO_LABELS[t] for t in STANDARD}
+
+
+class _State:
+    """One character's inventory, checked with guns._view's rules, and its existing ordinary ammo rows."""
+
+    def __init__(self, inv, who):
+        try:
+            self.view = guns._view(inv, who)
+        except fl.FeatureError as e:
+            raise fl.FeatureError('ammo_layout' if str(e) == 'guns_layout' else str(e)) from e
+        qty = guns._column(inv[money.K_MAIN][Q], False)
+        self.rows = {}                                           # item -> {'pos', 'guid', 'qty'}
+        for r in self.view['rows']:
+            if r['item'] not in FULL or r['slot'] != SLOT_AMMO:
+                continue
+            if r['list'] != 1 or r['parent_guid'] != self.view['root'] or r['item'] in self.rows or qty[r['pos']] < 1:
+                raise fl.FeatureError('ammo_layout')
+            self.rows[r['item']] = {'pos': r['pos'], 'guid': r['guid'], 'qty': qty[r['pos']]}
+
+
+# ---------------------------------------------------------------- read
+def read(b):
+    """Ordinary ammo types each character doesn't carry yet (GET /api/slot's 'missingAmmo'), with each type's full load,
+    and the inventory's Items count and free slots under ITEM_MAX."""
+    t = fl.Save(b).text(SEC)
+    try:
+        _, invs = guns._inventories(t)
+    except (fl.FeatureError, ValueError, KeyError, TypeError):
+        invs = None
+    chars = []
+    for who, name, nth in CHARACTERS:
+        c = {'key': who, 'name': name, 'problem': None, 'items': None, 'itemsFree': None, 'missing': []}
+        try:
+            if invs is None:
+                raise fl.FeatureError('ammo_layout')
+            st = _State(invs[nth], who)
+        except fl.FeatureError as e:
+            c['problem'] = str(e)
+            chars.append(c)
+            continue
+        c['items'] = len(st.view['items'])
+        c['itemsFree'] = max(0, ITEM_MAX - c['items'])
+        for kind in STANDARD:
+            h = J('ammo_' + kind)
+            if h not in st.rows:
+                c['missing'].append({'id': fl.hexid(h), 'type': kind, 'name': 'ammo_' + kind,
+                                     'label': LABEL[h], 'full': FULL[h]})
+        chars.append(c)
+    return {'feature': FEATURE, 'characters': chars, 'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX, 'risk': 'experimental'}
+
+
+# ---------------------------------------------------------------- apply
+def _choice(choice):
+    """{who: [items, in STANDARD order]} from {'lucia': [ids (8 hex digits)] | 'all', 'jason': ...}."""
+    if not isinstance(choice, dict) or set(choice) - set(NTH):
+        raise fl.FeatureError('bad_request')
+    out = {}
+    for who in NTH:
+        want = choice.get(who)
+        if want is None:
+            continue
+        if want == 'all':
+            out[who] = list(ORDER)
+            continue
+        if not isinstance(want, list):
+            raise fl.FeatureError('bad_request')
+        ids = {items._hex(x) for x in want}                     # bad_request for anything but 8 hex digits
+        if ids - set(FULL):
+            raise fl.FeatureError('not_offered')
+        out[who] = [h for h in ORDER if h in ids]
+    return out
+
+
+class _NewRows:
+    """The rows a character gets, in the form items._layout takes: one main-list ammo row per missing type."""
+
+    def __init__(self, st, add):
+        self.rows = [{'list': 1, 'item': h, 'slot': SLOT_AMMO, 'parent': ('old', st.view['root']), 'qty': FULL[h],
+                      'eq': False, 'extra': {}} for h in add]
+
+
+def _guids(invs):
+    """Next GUID of the console, as items.apply does: sp_player's high 32 bits, low 32 bits counting up above every
+    GUID of that console in any inventory, skipping any value already in use."""
+    high, used, low = items._console(invs)
+    at = [low]
+
+    def next_guid():
+        while True:
+            at[0] += 1
+            if at[0] > M32:
+                raise fl.FeatureError('guid_overflow')
+            u = (high << 32) | at[0]
+            if u not in used:
+                used.add(u)
+                return items._signed(u)
+    return next_guid
+
+
+def apply(b, choice):
+    """choice: {'lucia': [ammo ids] | 'all', 'jason': [...] | 'all'} -> (new bytes, log). Each chosen ordinary ammo type
+    a character doesn't carry yet is added under the character's row at a full load; types already carried are skipped."""
+    want = _choice(choice)
+    if not any(want.values()):
+        return b, []
+    s = fl.Save(b)
+    t = s.text(SEC)
+    top, invs = guns._inventories(t)
+    plans = {}
+    for who, wanted in want.items():
+        st = _State(invs[NTH[who]], who)                         # a damaged inventory or another layout: refused, nothing written
+        add = [h for h in wanted if h not in st.rows]
+        if add:
+            if len(st.view['items']) + len(add) > ITEM_MAX:
+                raise fl.FeatureError('item_limit')
+            plans[who] = (st, add)
+    if not plans:
+        return b, []
+    laid, t1 = {}, t
+    try:
+        next_guid = _guids(invs)
+        for who in sorted(plans, key=lambda w: NTH[w]):          # Lucia's GUIDs first, then Jason's
+            st, add = plans[who]
+            laid[who] = items._layout(_NewRows(st, add), invs[NTH[who]], next_guid)
+        for who in sorted(laid, key=lambda w: -NTH[w]):          # Jason's inventory comes later in the text: it goes first
+            values, new_parents, new_items, _ = laid[who]
+            t1 = items._edit(t1, NTH[who], invs[NTH[who]], values, new_parents, new_items, [])
+    except fl.FeatureError as e:
+        raise fl.FeatureError('ammo_layout' if str(e) == 'items_layout' else str(e)) from e
+    top1, invs1 = guns._inventories(t1)
+    if len(invs1) != len(invs) or {k: v for k, v in top1.items() if k != guns.K_INVS} != {k: v for k, v in top.items() if k != guns.K_INVS}:
+        raise fl.FeatureError('verify_failed')
+    log = []
+    for i, (a, z) in enumerate(zip(invs, invs1)):
+        who = next((w for w in plans if NTH[w] == i), None)
+        if who is None:
+            if a != z:
+                raise fl.FeatureError('verify_failed')
+            continue
+        st, add = plans[who]
+        values, new_parents, new_items, _ = laid[who]
+        items._verify(a, z, who, values, new_parents, new_items, [], None)
+        after = _State(z, who)
+        for h in add:
+            if h not in after.rows or after.rows[h]['qty'] != FULL[h]:
+                raise fl.FeatureError('verify_failed')
+        n_items = len(st.view['items'])
+        for h in add:
+            log.append({'what': 'missing_ammo', 'label': '%s (%s)' % (LABEL[h], NAME[who]), 'from': 0, 'to': FULL[h],
+                        'character': who, 'type': BY_HASH[h], 'item': fl.hexid(h), 'items': [n_items, n_items + len(add)]})
+    s.set_text(SEC, t1)
+    return s.build(), log

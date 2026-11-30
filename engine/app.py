@@ -1014,6 +1014,18 @@ def slot_consumables(slot):
     return cached(('consumables', slot['file']), build)
 
 
+def slot_missing_ammo(slot):
+    """Ordinary ammo types each character doesn't carry yet (ammo.py, experimental), or None with the reason when the
+    save can't show them, for the Ammo tab."""
+    def build():
+        import ammo as ammo_add
+        try:
+            return ammo_add.read(slot_bytes(slot)), None
+        except Exception as e:                  # a save this can't read leaves the rest of the Ammo tab working
+            return None, repr(e)[:200]
+    return cached(('missingAmmo', slot['file']), build)
+
+
 def slot_items(slot):
     """What each character has of the item catalogue (items.py), for the Wardrobe and gear section, and the saved outfits
     each can be given (outfits.py, its Saved outfits part: None with the reason in errors when this save can't show them)."""
@@ -1056,9 +1068,10 @@ def item_catalog():
 def slot_detail(slot):
     guns, err = slot_guns(slot)
     cons, cerr = slot_consumables(slot)
-    errors = {k: v for k, v in (('guns', err), ('consumables', cerr)) if v}
+    mammo, merr = slot_missing_ammo(slot)
+    errors = {k: v for k, v in (('guns', err), ('consumables', cerr), ('missingAmmo', merr)) if v}
     return {'file': slot['file'], 'featured': slot_featured(slot), 'ammo': slot.get('ammo') or [], 'weapons': slot_weapons(slot),
-            'guns': guns, 'consumables': cons, 'errors': errors, 'applied': slot.get('applied'), 'modified': slot['modified']}
+            'guns': guns, 'consumables': cons, 'missingAmmo': mammo, 'errors': errors, 'applied': slot.get('applied'), 'modified': slot['modified']}
 
 
 def slot_stats(slot):
@@ -1095,7 +1108,7 @@ def summarize(plog):
         elif w == 'ammo':
             out.append({'kind': 'ammo', 'label': '%s (%s)' % (x.get('label') or x['type'] + ' ammo', 'Lucia' if x['inv'] == 0 else 'Jason'),
                         'from': x['from'], 'to': x['to']})
-        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'outfits', 'garage'):
+        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'garage'):
             label = str(x.get('label') or _completion_label(x))
             same = next((c for c in out if c.get('kind') == 'stat' and c['label'] == label), None)
             if same and w == 'completion':
@@ -1490,6 +1503,10 @@ def patch_edits(body):
         if not isinstance(body['consumables'], dict):
             raise ValueError('consumables must be an object')
         edits['consumables'] = body['consumables']
+    if body.get('missingAmmo'):                 # missing ordinary ammo types, at a full load (ammo.py, experimental)
+        if not isinstance(body['missingAmmo'], dict):
+            raise ValueError('missingAmmo must be an object')
+        edits['missingAmmo'] = body['missingAmmo']
     if body.get('outfits'):                     # the Wardrobe's saved outfits, into empty outfit slots (outfits.py, experimental)
         if not isinstance(body['outfits'], dict):
             raise ValueError('outfits must be an object')
