@@ -26,6 +26,9 @@ copy_app() {   # copy the app source into $1, without caches
   mkdir -p "$1"
   for f in "${APP_FILES[@]}"; do cp -R "$ROOT/$f" "$1/"; done
   find "$1" -name __pycache__ -prune -exec rm -rf {} +
+  # official builds carry the key-relay token so the savegarage.dev failover accepts them; a source build or fork has no
+  # token file and ships none, so engine/relayworker.py stays off for it. The token itself is never in the source tree.
+  [ -f "$HOME/.config/savegarage-relay/token.hex" ] && cp "$HOME/.config/savegarage-relay/token.hex" "$1/relay.token" || true
 }
 
 zip_dir() {    # zip_dir <parent> <folder> <archive>; keeps the executable bit of launchers and binaries
