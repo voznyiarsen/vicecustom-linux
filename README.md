@@ -3,7 +3,7 @@
 <p align="center">
   <a href="../../releases/latest"><b>Download the latest release</b></a>
   &nbsp;&nbsp;|&nbsp;&nbsp; <a href="https://savegarage.dev"><b>savegarage.dev</b></a>
-  &nbsp;&nbsp;|&nbsp;&nbsp; <a href="https://github.com/sponsors/NotHGM">Sponsor</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp; <a href="https://savegarage.dev/support">Support</a>
   &nbsp;&nbsp;|&nbsp;&nbsp; Windows, macOS and Linux &nbsp;&nbsp;|&nbsp;&nbsp; Free and open source (GPL-3.0)
 </p>
 
@@ -12,15 +12,32 @@
 > The website, [savegarage.dev](https://savegarage.dev), links only to those releases and shows
 > [how to check a download](https://savegarage.dev/safety#verify).
 
-Save Garage edits your **GTA VI story-mode save on PS5**: money, ammo, consumables and guns, stats, levels, the 100% checklist and
-more. It needs no jailbreak and installs nothing on the console. Your PS5 sends the save to your computer through its
-own Data Transfer feature, you edit it in your browser, and the PS5 takes it back the same way.
+Save Garage edits your **GTA VI story-mode saves**: money, ammo, consumables and guns, stats, levels, the 100% checklist
+and more.
+
+- **PS5:** no jailbreak, and nothing is installed on the console. Your PS5 sends the save to your computer through its
+  own Data Transfer feature, you edit it in Save Garage, and the PS5 takes it back the same way.
+- **Xbox Series, VIctory and Whiplash (experimental):** Save Garage also opens and edits story saves from these, and can
+  write them back for VIctory and Whiplash or move them to a PS5. None of it has been tested yet, so the app marks it
+  "Experimental, not tested yet", and saves can't go back onto an Xbox console yet. See
+  [Other platforms](#other-platforms-experimental).
+
+Run it on your own computer in one of two ways: **in your web browser** (the web-based downloads, for Windows, macOS and
+Linux) or as a **desktop app** in its own window (an installer for Windows 10 and 11, and a .dmg for macOS, notarised by
+Apple).
 
 **Website: [savegarage.dev](https://savegarage.dev)**, with the [step-by-step guide](https://savegarage.dev/guide),
 [answers to common questions](https://savegarage.dev/faq), [what's safe and how to check a
 download](https://savegarage.dev/safety) and the [changelog](https://savegarage.dev/changelog).
 
 <p align="center"><img src="assets/screens/editor-overview.png" alt="The Overview of a save: Lucia and Jason with their strength, cardio and focus levels as rings and the cash they carry, and the BuckMe bank card" width="88%"></p>
+
+## Support Save Garage
+
+Save Garage is free and made in spare time. Tips keep it going: fixes after GTA VI updates, new features and testing on
+a PS5. If it has saved you some time, you can leave a tip on **[savegarage.dev/support](https://savegarage.dev/support)**,
+or with the **Support** button next to Help in the app. Tips are optional and unlock nothing: every feature is in the
+free download, for everyone.
 
 ## What you can change
 
@@ -86,16 +103,24 @@ those platforms yet, nor a save from one of them on a PS5, so the app marks it "
 The same steps with pictures, and a fix for every error message, are in the
 [guide on savegarage.dev](https://savegarage.dev/guide).
 
-1. **Download and start Save Garage** from [Releases](../../releases/latest). Your browser opens the editor at
-   `http://127.0.0.1:7283`. Keep the small Save Garage window open while you use it.
-   - **Windows:** unzip `SaveGarage-…-windows-x64.zip` and double-click **Start Save Garage.bat**. Everything it
-     needs is inside the folder. If SmartScreen appears, click More info, then Run anyway. When Windows Firewall asks
-     about Python, allow it on private networks: the PS5 needs to reach your PC.
-   - **Mac:** unzip `SaveGarage-…-macos.zip` and double-click **Start Save Garage.command**. The first time, macOS blocks it:
-     open System Settings, then Privacy & Security, and click Open Anyway (on macOS 14 and older, right-click it and
-     choose Open instead). It needs Python 3.9 or newer ([python.org](https://www.python.org/downloads/macos/)) and sets
-     itself up on the first start. Allow access to devices on your local network when asked.
+1. **Download and start Save Garage** from [Releases](../../releases/latest). The web-based downloads open the editor
+   in your browser at `http://127.0.0.1:7283`; keep the small Save Garage window open while you use it. The desktop
+   apps open it in their own window.
+   - **Windows (web-based):** unzip `SaveGarage-…-windows-x64.zip` and double-click **Start Save Garage.bat**.
+     Everything it needs is inside the folder. If SmartScreen appears, click More info, then Run anyway. When Windows
+     Firewall asks about Python, allow it on private networks: the PS5 needs to reach your PC.
+   - **Mac (web-based):** unzip `SaveGarage-…-macos.zip` and double-click **Start Save Garage.command**. The first
+     time, macOS blocks it: open System Settings, then Privacy & Security, and click Open Anyway (on macOS 14 and older,
+     right-click it and choose Open instead). It needs Python 3.9 or newer
+     ([python.org](https://www.python.org/downloads/macos/)) and sets itself up on the first start. Allow access to
+     devices on your local network when asked.
    - **Linux:** unpack `SaveGarage-…-linux-x64.tar.gz` and run `./SaveGarage --open`. See [Linux notes](#linux-notes).
+   - **Windows desktop app:** run `SaveGarage-…-windows-x64-setup.exe`. It installs Save Garage for your Windows
+     account only, without administrator rights. If SmartScreen appears, click More info, then Run anyway. When Windows
+     Firewall asks, allow it on private networks: the PS5 needs to reach your PC.
+   - **Mac desktop app:** open `SaveGarage-…-macos.dmg` and drag Save Garage into your Applications folder. It is
+     notarised by Apple, so the first time macOS only asks whether to open it, and it brings its own Python. Allow
+     access to devices on your local network when asked.
 2. **Connect.** Click Find my PS5, or type its IP address.
 3. **Sign in to GarlicSaves (once per computer).** Click Sign in to GarlicSaves. Save Garage shows a code; click Open
    GarlicSaves (or open the address it shows on your phone), sign in to your GarlicSaves account there and enter the
@@ -373,8 +398,8 @@ signs `SHA256SUMS.txt` with the release key and checks the signature the way the
 
 ## Support, contributing and citing
 
-- **Sponsor:** Save Garage is free and stays free. If it saved you hours, you can support its development through
-  [GitHub Sponsors](https://github.com/sponsors/NotHGM).
+- **Tips:** Save Garage is free and stays free. If it saved you hours, you can support its development with a tip on
+  [savegarage.dev/support](https://savegarage.dev/support).
 - **Problems and ideas:** open an [issue](../../issues/new/choose); the form asks for what helps. Never attach a save
   file: it contains your PlayStation account ID. Security or privacy problems go privately to the address on
   [savegarage.dev/safety](https://savegarage.dev/safety#report).
