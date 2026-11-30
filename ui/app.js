@@ -1510,10 +1510,13 @@
     const known = !!(C && !C.problem && C.cheats?.length), all = known && C.cheats.every(c => c.unlocked && c.trackerDone);
     return [p.cheats === 'all' ? !all : (p.cheats || []).length > 0, !!p.story_flag && !(known && C.storyFlag?.set)];
   }
-  // Completion picks as changes: one per part, and the cheats up to two (unlocking them, using them before the ending)
-  const compCount = (c, file) => partCount(c) + cheatPick(c?.cheats, S.comp[file]?.cheats).filter(Boolean).length;
-  // what the checklist preview works with: the cheats change no 100% line, so they're left out of it
-  const checklistPicks = c => Object.fromEntries(Object.entries(c || {}).filter(([k]) => k !== 'cheats'));
+  // the Missed events picks (socialposts.py): one change per event turned on
+  const meCount = c => Object.values(c?.missedEvents || {}).filter(Boolean).length;
+  // Completion picks as changes: one per part, the cheats up to two (unlocking them, using them before the ending), and
+  // each missed event re-offered
+  const compCount = (c, file) => partCount(c) + meCount(c) + cheatPick(c?.cheats, S.comp[file]?.cheats).filter(Boolean).length;
+  // what the checklist preview works with: the cheats and the missed events change no 100% line, so they're left out of it
+  const checklistPicks = c => Object.fromEntries(Object.entries(c || {}).filter(([k]) => k !== 'cheats' && k !== 'missedEvents'));
   // World edits: each key is one change, except a character's object ({meter, skills, profile, vest}), where each counts,
   // and the levels and capacities ({lucia: {muscle, cardio, focus}, jason: {...}}), where each value counts
   const worldCount = w => Object.entries(w || {}).reduce((n, [k, v]) => n + (k === 'lucia' || k === 'jason' ? Object.keys(v || {}).length
@@ -3297,6 +3300,40 @@
         <div class="fields">${c.groups.map(row).join('')}</div></div>`;
   }
 
+  // ---- missed events (engine/socialposts.py, experimental): re-offer a time-limited side activity that can no longer
+  // be started, by marking its announcement post read in the save. GET /api/completion carries 'missedEvents'; picks go
+  // in draftOf(file).completion.missedEvents as {event key: 'read' | 'delivered'}, and change no 100% line.
+  const ME_HELP = {collab1010: 'A Chapter 3 side task: photograph five murals, enter the code 1010 at the garage behind Slator Towing, and win a one-off ’95 Grotti Cheetah and its garage.'};
+  const ME_MODE = {read: ['Mark the post read', 'Writes the value the forum method uses (recommended).'],
+                   delivered: ['Deliver it to both characters', 'Writes the value the game itself uses for a delivered, read post.']};
+  function meMode(ev, m, cur) {
+    const id = `me-${ev.key}-${m}`;
+    return `<label class="opt-row" for="${id}"><input type="radio" id="${id}" name="me-${esc(ev.key)}" data-act="me-mode" data-event="${esc(ev.key)}" data-mode="${m}" ${cur === m ? 'checked' : ''}>
+        <span class="opt-text"><span>${esc(ME_MODE[m][0])}</span><small>${esc(ME_MODE[m][1])}</small></span></label>`;
+  }
+  function missedEvents(s) {
+    const C = S.comp[s.file].missedEvents;
+    if (!C) return '<p class="note">This part of the save can’t be read yet.</p>';
+    if (C.problem) return `<div class="callout">${esc(ERR['save_' + C.problem] || ERR.save_layout_changed)}</div>`;
+    const d = draftOf(s.file).completion.missedEvents || {};
+    const card = ev => {
+      const picked = !!d[ev.key], mode = d[ev.key] || C.default;
+      let body;
+      if (!ev.present) body = '<span class="why">The post hasn’t appeared in this save yet, so there’s nothing to re-offer.</span>';
+      else body = `<label class="toggle"><input type="checkbox" role="switch" data-act="me-pick" data-event="${esc(ev.key)}" ${picked ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Re-offer this event</label>`
+        + (picked ? `<fieldset class="me-modes"><legend class="vh">Which value to write</legend>${meMode(ev, 'read', mode)}${meMode(ev, 'delivered', mode)}</fieldset>
+          <span class="note">Will be re-offered. Save edits to apply it.</span>`
+          : ev.alreadyOn ? '<span class="note">This post is already marked read in this save.</span>' : '');
+      return `<div class="field me-event"><div class="name"><span data-no-i18n>${esc(ev.name)}</span><span class="help">${esc(ME_HELP[ev.key] || '')}</span></div>
+          <div class="inputs">${body}</div></div>`;
+    };
+    return `<div class="group"><div class="section-head"><h3>Missed events</h3>${riskTag('experimental')}
+        <p>Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.</p>
+        <p class="note">This hasn’t been tested on a PS5 on a save already in Chapter 4 or later, where the activity normally can’t begin. Reported by eversi1ver, from a GTA forum post.</p></div>
+        <div class="fields">${C.events.map(card).join('')}</div>
+        <p class="note">Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.</p></div>`;
+  }
+
   function panelCompletion(s) {
     const C = S.comp[s.file];
     const missing = Object.keys(C.errors || {});
@@ -3309,6 +3346,7 @@
       <details class="more-opts" data-keep="compMore" ${S.keep.compMore ? 'open' : ''}><summary>Every option, part by part</summary>
         <p class="note">The same edits in finer steps, plus extras the checklist doesn’t count: map discoveries, gym memberships, convenience-store robberies, single challenge categories, and the experiments.</p>
         ${stuntGroups(s)}${compParts(s)}</details>
+      <details class="more-opts" data-keep="compMissed" ${S.keep.compMissed ? 'open' : ''}><summary>Missed events</summary>${missedEvents(s)}</details>
       <details class="more-opts" data-keep="compCheats" ${S.keep.compCheats ? 'open' : ''}><summary>Cheats</summary>${cheatParts(s)}</details>
       <details class="more-opts" data-keep="compLeft" ${S.keep.compLeft ? 'open' : ''}><summary>What’s left to play in the game</summary>${leftToPlay(s) || '<p class="note">Not available for this save.</p>'}</details>`;
   }
@@ -4931,6 +4969,19 @@
       else delete d.cheats;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       $(`[data-act="${a === 'cheats-add' ? 'cheats-undo' : 'cheats-add'}"]`)?.focus({preventScroll: true});   // the keyboard stays on the pick
+      return;
+    }
+    if (a === 'me-pick') {                      // re-offer a missed event, or take it back (socialposts.py)
+      const d = draftOf(S.slot).completion, key = b.dataset.event, me = d.missedEvents || (d.missedEvents = {});
+      if (b.checked) me[key] = me[key] || 'read'; else delete me[key];
+      if (!Object.keys(me).length) delete d.missedEvents;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
+    if (a === 'me-mode') {                      // which value to write: 'read' (the forum method) or 'delivered'
+      const d = draftOf(S.slot).completion, key = b.dataset.event, me = d.missedEvents || (d.missedEvents = {});
+      me[key] = b.dataset.mode;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
     if (a.startsWith('cons-')) { onCons(a, b); return; }

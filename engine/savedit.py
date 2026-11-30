@@ -395,13 +395,13 @@ def apply(b, edits):
         log += olog
     comp = edits.get('completion') or {}
     if comp:
-        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium
+        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts
         import collectibles2 as collectibles
         steps = [(compendium.apply, comp.get('compendium')), (discovery.apply, comp.get('discovery')), (challenges.apply, comp.get('challenges')),
                  (challenges.apply_cheats, comp.get('cheats')), (gyms.apply, comp.get('gyms')),
                  (activities.apply, comp.get('activities')), (robberies.apply, comp.get('robberies')), (fencing.apply, comp.get('fencing')),
                  (activities2.apply, comp.get('activities2')), (hoops.apply, comp.get('hoops')), (vehicles_compendium.apply, comp.get('vehicles')),
-                 (collectibles.apply, comp.get('collectibles'))]
+                 (collectibles.apply, comp.get('collectibles')), (socialposts.apply, comp.get('missedEvents'))]
         if comp.get('stuntDiscovery'):         # the stunt categories in the map's Discovery section follow the stunts
             steps.append((discovery.apply, {'categories': [STUNT_DISCOVERY[i] for g in comp['stuntDiscovery'] for i in STUNT_DISCOVERY_IDS.get(g, ())],
                                             'allow_stunt': True}))
@@ -733,7 +733,9 @@ STUNTS_FOR_100 = 300            # the 100% checklist asks for any 300 of the gam
 COMPLETION_PARTS = ('compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles')
 # Every key a Completion edit may hold. No 100% line counts the cheats (their trackers, unlock states or the story
 # marker), so 'cheats' alone doesn't make the 100% figure be worked out again (COMPLETION_PARTS and the stunts do).
-COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats')
+# 'missedEvents' (socialposts.py) is the same: a social-media post flag changes no 100% line, so it is a Completion key
+# but not a Completion part.
+COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats', 'missedEvents')
 # Discovery section categories for each stunt type (their found bits mirror numfound.<type> in every game save)
 STUNT_DISCOVERY = {'jumps': 0x07b59c95, 'base': 0xec841e35, 'bridges': 0x0f25b442, 'knife': 0xc8c1866f}
 STUNT_DISCOVERY_IDS = {'jumps': ('jumps',), 'base': ('base',), 'bridges': ('bridges', 'knife')}

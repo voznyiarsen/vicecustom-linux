@@ -1486,6 +1486,8 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .opt-row:has(input:checked) { border-color: rgb(253 93 98 / .5); background: rgb(253 93 98 / .07); }
 .opt-row:has(input:disabled) { opacity: .42; cursor: not-allowed; }
 @media (hover: hover) and (pointer: fine) { .opt-row:hover:not(:has(input:checked)) { background: var(--sg-surface-2); } }
+/* Missed events (Completion tab): the "read" / "delivered" value is a pair of opt-rows, stacked full width under the toggle */
+.me-modes { flex-basis: 100%; display: grid; gap: var(--sg-space-2); margin: .2rem 0 0; padding: 0; border: 0; }
 /* the key file */
 .keys-in { display: grid; gap: var(--sg-space-3); }
 .keys-body { display: grid; gap: var(--sg-space-3); max-width: var(--sg-measure); }

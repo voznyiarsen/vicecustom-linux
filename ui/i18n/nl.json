@@ -2375,5 +2375,20 @@
 "Try again after that.": "Probeer het daarna opnieuw.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves beperkt de verzoeken van je aanmelding voor ongeveer {0} minuten. Probeer het daarna opnieuw. Er is niets mis met je PS5 of met Save Garage.",
 "Saved": "Opgeslagen op",
-"Newest": "Nieuwste"
+"Newest": "Nieuwste",
+"Missed events": "Gemiste gebeurtenissen",
+"Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.": "Bied een tijdelijke nevenactiviteit die niet meer gestart kan worden opnieuw aan door de aankondigingspost ervan in de savegame als gelezen te markeren.",
+"This hasn’t been tested on a PS5 on a save already in Chapter {0} or later, where the activity normally can’t begin.": "Dit is nog niet op een PS5 getest met een savegame die al in hoofdstuk {0} of later is, waar de activiteit normaal niet meer kan beginnen.",
+"Reported by eversi1ver, from a GTA forum post.": "Gemeld door eversi1ver, uit een GTA-forumbericht.",
+"Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.": "Alleen de staat van de post wordt gewijzigd, niet de muurschilderingen, de code, de auto of de garage: de activiteit speel je in de game.",
+"A Chapter {0} side task: photograph five murals, enter the code {1} at the garage behind Slator Towing, and win a one-off ’{2} Grotti Cheetah and its garage.": "Een nevenopdracht uit hoofdstuk {0}: fotografeer vijf muurschilderingen, voer de code {1} in bij de garage achter Slator Towing en win een unieke Grotti Cheetah uit ’{2} met garage.",
+"The post hasn’t appeared in this save yet, so there’s nothing to re-offer.": "De post is in deze savegame nog niet verschenen, dus er is niets om opnieuw aan te bieden.",
+"Re-offer this event": "Deze gebeurtenis opnieuw aanbieden",
+"Will be re-offered.": "Wordt opnieuw aangeboden.",
+"This post is already marked read in this save.": "Deze post is in deze savegame al als gelezen gemarkeerd.",
+"Which value to write": "Welke waarde wordt geschreven",
+"Mark the post read": "De post als gelezen markeren",
+"Writes the value the forum method uses (recommended).": "Schrijft de waarde die de forummethode gebruikt (aanbevolen).",
+"Deliver it to both characters": "Aan beide personages bezorgen",
+"Writes the value the game itself uses for a delivered, read post.": "Schrijft de waarde die de game zelf gebruikt voor een bezorgde, gelezen post."
 }

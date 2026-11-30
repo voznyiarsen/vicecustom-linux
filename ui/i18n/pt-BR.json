@@ -2375,5 +2375,20 @@
 "Try again after that.": "Tente de novo depois disso.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "O GarlicSaves está limitando as solicitações do seu login por cerca de {0} minutos. Tente de novo depois disso. Não há nada de errado com o seu PS5 nem com o Save Garage.",
 "Saved": "Salvo em",
-"Newest": "Mais recente"
+"Newest": "Mais recente",
+"Missed events": "Eventos perdidos",
+"Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.": "Ofereça novamente uma atividade secundária por tempo limitado que não pode mais ser iniciada, marcando a publicação de anúncio dela como lida no save.",
+"This hasn’t been tested on a PS5 on a save already in Chapter {0} or later, where the activity normally can’t begin.": "Isso ainda não foi testado em um PS5 com um save que já está no capítulo {0} ou depois, onde a atividade normalmente não pode mais começar.",
+"Reported by eversi1ver, from a GTA forum post.": "Relatado por eversi1ver, a partir de uma publicação em um fórum de GTA.",
+"Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.": "Só o estado da publicação é alterado, não os murais, o código, o carro nem a garagem: a atividade você joga no jogo.",
+"A Chapter {0} side task: photograph five murals, enter the code {1} at the garage behind Slator Towing, and win a one-off ’{2} Grotti Cheetah and its garage.": "Uma missão secundária do capítulo {0}: fotografe cinco murais, digite o código {1} na garagem atrás da Slator Towing e ganhe um Grotti Cheetah único de ’{2} com a garagem.",
+"The post hasn’t appeared in this save yet, so there’s nothing to re-offer.": "A publicação ainda não apareceu neste save, então não há nada para oferecer novamente.",
+"Re-offer this event": "Oferecer este evento novamente",
+"Will be re-offered.": "Será oferecido novamente.",
+"This post is already marked read in this save.": "Esta publicação já está marcada como lida neste save.",
+"Which value to write": "Qual valor escrever",
+"Mark the post read": "Marcar a publicação como lida",
+"Writes the value the forum method uses (recommended).": "Escreve o valor que o método do fórum usa (recomendado).",
+"Deliver it to both characters": "Entregar aos dois personagens",
+"Writes the value the game itself uses for a delivered, read post.": "Escreve o valor que o próprio jogo usa para uma publicação entregue e lida."
 }

@@ -2375,5 +2375,20 @@
 "Try again after that.": "Versuch es danach noch einmal.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves begrenzt die Anfragen deiner Anmeldung für etwa {0} Minuten. Versuch es danach noch einmal. Mit deiner PS5 und mit Save Garage ist alles in Ordnung.",
 "Saved": "Gespeichert am",
-"Newest": "Neueste"
+"Newest": "Neueste",
+"Missed events": "Verpasste Ereignisse",
+"Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.": "Biete eine zeitlich begrenzte Nebenaktivität, die sich nicht mehr starten lässt, erneut an, indem du ihren Ankündigungs-Post im Spielstand als gelesen markierst.",
+"This hasn’t been tested on a PS5 on a save already in Chapter {0} or later, where the activity normally can’t begin.": "Das wurde noch nicht auf einer PS5 mit einem Spielstand getestet, der bereits in Kapitel {0} oder später ist, wo sich die Aktivität normalerweise nicht mehr starten lässt.",
+"Reported by eversi1ver, from a GTA forum post.": "Gemeldet von eversi1ver, aus einem GTA-Forenbeitrag.",
+"Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.": "Nur der Zustand des Posts wird geändert, nicht die Wandbilder, der Code, das Auto oder die Garage: Die Aktivität spielst du im Spiel.",
+"A Chapter {0} side task: photograph five murals, enter the code {1} at the garage behind Slator Towing, and win a one-off ’{2} Grotti Cheetah and its garage.": "Eine Nebenaufgabe aus Kapitel {0}: Fotografiere fünf Wandbilder, gib den Code {1} an der Garage hinter Slator Towing ein und gewinne einen einzigartigen Grotti Cheetah von ’{2} samt Garage.",
+"The post hasn’t appeared in this save yet, so there’s nothing to re-offer.": "Der Post ist in diesem Spielstand noch nicht aufgetaucht, also gibt es nichts erneut anzubieten.",
+"Re-offer this event": "Dieses Ereignis erneut anbieten",
+"Will be re-offered.": "Wird erneut angeboten.",
+"This post is already marked read in this save.": "Dieser Post ist in diesem Spielstand bereits als gelesen markiert.",
+"Which value to write": "Welcher Wert geschrieben wird",
+"Mark the post read": "Den Post als gelesen markieren",
+"Writes the value the forum method uses (recommended).": "Schreibt den Wert, den die Forenmethode verwendet (empfohlen).",
+"Deliver it to both characters": "An beide Figuren ausliefern",
+"Writes the value the game itself uses for a delivered, read post.": "Schreibt den Wert, den das Spiel selbst für einen ausgelieferten, gelesenen Post verwendet."
 }

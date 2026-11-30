@@ -96,6 +96,7 @@ The reports, investigations and tests that went into a release.
 | **[Houtic](https://github.com/Houtic)** | The report and logs behind sending back to a Japan-only PS5 (1.37.0). | [#43](https://github.com/NotHGM/save-garage/issues/43) |
 | **[Cy9oz](https://github.com/Cy9oz)** | Asked for Consumables on the Ammo tab (1.37.0). | [#44](https://github.com/NotHGM/save-garage/issues/44) |
 | **[EizoVoid](https://github.com/Eizovoid)** | Tested the story cheat unlock on a PS5. | [GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker) |
+| **[eversi1ver](https://github.com/eversi1ver)** | Reported that marking SocialMediaPostSaveData entry 89 read re-offers the Chapter 3 "1010 x Grotti Collab", behind the experimental Missed events option; the "entry 89, 0 to 1" method comes from a GTA forum post (1.38.0). | [#29](https://github.com/NotHGM/save-garage/issues/29) |
 
 ## Art, fonts and icons
 
@@ -185,3 +186,8 @@ Modified from the projects above, November 2026:
   Cigars.
 - A new interface design with GTA VI artwork, character cards, skill rings and weapon and vehicle pictures (see
   [Art, fonts and icons](#art-fonts-and-icons)).
+- **1.38.0:** an experimental "Missed events" control in the Completion tab that re-offers the Chapter 3 "1010 x Grotti
+  Collab" (issue #29), by marking its announcement post read in SocialMediaPostSaveData (entry 89): "Mark the post read"
+  writes the value the forum method uses, "Deliver it to both characters" writes the game's own delivered-and-read
+  value. Reported by eversi1ver, from a GTA forum post. Story mode only; not tested on a PS5 on a save past Chapter 4
+  yet, where the activity normally can no longer be started.
