@@ -265,7 +265,7 @@
   const mustSignIn = st => !!(!st?.localEdit && st?.garlic && !st.garlic.signedIn);
 
   // views outside the steps, opened from the masthead, the footer or a Help link; the steps stay as they are under them
-  const SIDE = ['credits', 'help'];
+  const SIDE = ['credits', 'help', 'usage'];
   // the screen to show: Credits or Help when one was opened, else the step the flow is at
   const viewFor = st => SIDE.includes(S.manualView) ? S.manualView : flowView(st);
   function flowView(st) {
@@ -535,7 +535,7 @@
     const had = main.contains(document.activeElement) && document.activeElement !== main ? focusKey(document.activeElement) : null;
     S.mainKey = key; S.shownView = view;
     const scroll = window.scrollY;
-    main.innerHTML = ({connect: viewConnect, signin: viewSignin, pair: viewPair, download: viewDownload, edit: viewEdit, send: viewSend, credits: viewCredits, help: viewHelp})[view]();
+    main.innerHTML = ({connect: viewConnect, signin: viewSignin, pair: viewPair, download: viewDownload, edit: viewEdit, send: viewSend, credits: viewCredits, help: viewHelp, usage: viewUsage})[view]();
     const recent = main.querySelector('[data-local-recent]');
     if (recent && !recent.closest('details:not([open])')) showRecent(recent);
     if (newView && motionOK()) { main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering'); }   // a new screen rises in
@@ -4051,6 +4051,30 @@
         + `<div class="row"><button class="btn small" type="button" data-act="support" aria-haspopup="dialog">${ic('heart')}Support Save Garage</button></div>`
         + para('Tipping is up to you, and every feature stays free. Reporting a problem or telling a friend about Save Garage helps too.')]]]];
 
+  // Usage view (owner tool, not linked anywhere): open #usage in the address bar. Shows how the decryption service is
+  // answering and, when a personal worker is set, how often it has stepped in. Reads state only; no controls.
+  function viewUsage() {
+    const st = S.state || {};
+    const gh = st.garlicHealth, fo = st.failover;
+    const GSTATE = {ok: 'answering normally', slow: 'slow', busy: 'busy / overloaded', limited: 'rate-limiting this sign-in'};
+    const gline = !gh ? 'No recent activity yet.'
+      : gh.state === 'limited' ? `Rate-limiting this sign-in${gh.minutes ? ` for about ${gh.minutes} min` : ''}.`
+      : `${GSTATE[gh.state] || gh.state}${gh.seconds != null ? ` — last ${gh.kind === 'keys' ? 'keys' : 'job'} took ${gh.seconds}s` : ''}.`;
+    const foBlock = !fo ? `<p class="detail">No personal worker is set on this install, so the decryption service does everything.</p>`
+      : `<div class="panel"><h2 class="h3">Your worker</h2>
+          <dl class="kv"><dt>Worker</dt><dd data-no-i18n>${esc(fo.host || 'set')}</dd>
+            <dt>Keys it has served</dt><dd>${nf.format(fo.localKeys || 0)}</dd>
+            <dt>Decryption service now</dt><dd>${esc(gline)}</dd></dl>
+          <p class="detail">Your worker answers key requests only when the decryption service is rate-limiting, busy or too slow. Everything else still goes to the service.</p></div>`;
+    return `<section class="title-card"><span class="chip">Usage</span><h1>Service and failover</h1>
+        <p>How the decryption service is answering this computer right now. Timings only — nothing about a save or an account.</p></section>
+      <div class="stack">
+        <div class="panel"><h2 class="h3">Decryption service</h2><p data-no-i18n>${esc(gline)}</p></div>
+        ${foBlock}
+        <div class="row"><button class="btn" data-act="go" data-view="connect">Back</button></div>
+      </div>`;
+  }
+
   function viewHelp() {
     const toc = HELP.map(([g, name, icon, flip]) => `<li><a href="#help-${g}">${ic(icon, flip)}<span>${name}</span></a></li>`).join('');
     const groups = HELP.map(([g, name, icon, flip, list]) => `
@@ -5152,6 +5176,9 @@
   });
 
   // ------------------------------------------------------------ start
+  const openHash = () => { if (location.hash === '#usage') { S.manualView = 'usage'; S.mainKey = ''; renderMain(); renderStatus?.(); } };
+  window.addEventListener('hashchange', openHash);
   api('/api/network', {}).catch(() => {});
   poll();
+  openHash();
 })();
