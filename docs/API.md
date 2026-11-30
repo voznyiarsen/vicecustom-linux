@@ -379,6 +379,7 @@ World tab sets the levels in it).
 | `/api/console` | `{"host": "192.168.1.20"}` | Selects a console |
 | `/api/pair` | none | Starts pairing (once per console) |
 | `/api/download` | optional `{"reuse": true}` | Downloads, backs up and decrypts the GTA VI saves (`reuse`: see [Download reuse](#download-reuse)) |
+| `/api/retry-decrypt` | none | Retries GarlicSaves decryption on the latest restorable download for the selected PS5 that still has undecrypted story saves (matching the account recorded in `download-entry.txt`), without reconnecting to the PS5. Refused with `no_pending_download` when none is waiting |
 | `/api/choose-account` | `{"owner": "<account id>"}` | Answers the download's question when several PS5 accounts have a GTA VI save: while the job's stage is `choose_account`, `job.accounts` lists `{id, name, saves}` and only those ids are accepted |
 | `/api/stunt-edits` | `{"file": "…", "groups": ["jumps", "base", "bridges"]}` | The stat edits that mark those stunt types found and completed, for the page to add to `stats` |
 | `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}, "items": {...}, "garage": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns`, `items` and `garage` among them). Garage cars a compendium doesn't list yet are added to it, which can move the figure |
@@ -417,9 +418,15 @@ checking), a Family Savings edit `moneyownednowsavings`, and a cash edit the cha
 are found by these names in the save's stats; a save that doesn't name them has them at 262, 274, 275 and 265. An
 `idx` is always the row as the save was downloaded: the ammo edits and the cash edits go in before the bank and Family
 Savings edits, since the BuckMe limit fix takes rows out of the inventory and the rows after them move. Errors
-come back as HTTP 409 `{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/patch`,
+come back as HTTP 409 `{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/retry-decrypt`, `/api/patch`,
 `/api/patch-many` and `/api/upload` go through GarlicSaves and are refused with `not_signed_in` until Save Garage is
 signed in.
+
+### GET /api/pending-decrypt
+
+Asked for by the Download page (not polled in `/api/state`): checks whether the latest restorable download for the
+selected PS5 still has undecrypted story saves for the account that download was made for. Answers
+`{"pending": {"date": "20261129-170408", "user": "Name", "slotCount": 2, "decryptedCount": 0}}` or `{"pending": null}`.
 
 ### Download reuse
 

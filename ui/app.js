@@ -89,6 +89,7 @@
     console_rejected: 'The PS5 refused the request. Sign in with the account you paired with, or pair again.',
     no_gta_save: 'No GTA VI save was found on the PS5. Save once in the game, then try again.',
     no_story_slot: 'No story save was found. Save once in story mode, then try again.',
+    no_pending_download: 'No downloaded save is waiting to be decrypted. Click Download save to copy your saves from the PS5.',
     // sending to another account on the PS5: GarlicSaves' resign failed, or the copy didn't check out (nothing was sent)
     resign_failed: 'GarlicSaves couldn’t sign the saves for the other account, so nothing was sent. Try again in a minute.',
     // GarlicSaves kept sending back a damaged copy of every story save in the download (issue #11)
@@ -196,7 +197,7 @@
     internal: 'Something went wrong while signing in. Try again.'};
   const signinError = s => (SIGNIN_ERR[s.error] || SIGNIN_ERR.internal).replace('{0}', Number.isInteger(s.http) ? s.http : '?');
   // the step to come back to after signing in, for a job that needs the sign-in
-  const SIGNIN_BACK = {pair: 'pair', download: 'download', patch: 'edit', upload: 'send', restore: 'send'};
+  const SIGNIN_BACK = {pair: 'pair', download: 'download', 'retry-decrypt': 'download', patch: 'edit', upload: 'send', restore: 'send'};
   // a sign-in link GarlicSaves gave (the server only passes on http and https addresses; checked again here)
   const webLink = v => typeof v === 'string' && /^https?:\/\/[!-~]+$/i.test(v) ? v : null;
 
@@ -329,6 +330,7 @@
     if (supportDlg?.dataset.mode === 'ask' && job.status === 'running') supportClose();   // never during a job
     if (prevJob && prevJob !== jobKey && job.status === 'done') jobDone(job);
     if (prevJob && prevJob !== jobKey && job.status === 'error') S.localError = null;
+    const downloadFailed = !!(prevJob && prevJob !== jobKey && job.kind === 'download' && job.status === 'error');
     S.lastJob = jobKey;
     const signin = st.garlic?.signin?.status;
     if (S.lastSignin && S.lastSignin !== 'done' && signin === 'done') signedIn();
@@ -342,6 +344,8 @@
     renderFoot();
     renderRoute();
     renderMain();
+    if (downloadFailed) showPendingDecrypt(main.querySelector('[data-pending-decrypt]'));
+    for (const btn of $$('[data-act="retry-decrypt"]')) btn.disabled = running();
     renderSigninLeft();
     renderJob();
     renderPending();
@@ -538,6 +542,8 @@
     main.innerHTML = ({connect: viewConnect, signin: viewSignin, pair: viewPair, download: viewDownload, edit: viewEdit, send: viewSend, credits: viewCredits, help: viewHelp})[view]();
     const recent = main.querySelector('[data-local-recent]');
     if (recent && !recent.closest('details:not([open])')) showRecent(recent);
+    const pendingDec = main.querySelector('[data-pending-decrypt]');
+    if (pendingDec) showPendingDecrypt(pendingDec);
     if (newView && motionOK()) { main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering'); }   // a new screen rises in
     if (view === 'edit') {                       // the save chosen stays in view in its row, which scrolls sideways on phones
       afterEdit(); main.querySelector('.saves .save[aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'}); window.scrollTo(0, scroll);
@@ -1268,6 +1274,22 @@
       </div>`;
   }
 
+  // a recent download for this PS5 that still needs decryption (asked for on the Download step, never in /api/state)
+  async function showPendingDecrypt(box) {
+    if (!box || box.dataset.busy) return;
+    box.dataset.busy = '1';
+    try {
+      const res = await api('/api/pending-decrypt');
+      if (!box.isConnected) return;
+      const p = res?.pending;
+      box.innerHTML = p ? `<div class="callout info"><div><strong>Downloaded save waiting to be decrypted</strong>
+          <div>The download from ${when(p.date)} (${p.slotCount === 1 ? '1 story save' : `${nf.format(p.slotCount)} story saves`}${p.user ? ` for ${esc(p.user)}` : ''}) is already on this computer. Retry decrypting it here without connecting to the PS5 again.</div>
+          <div class="row"><button class="btn primary" type="button" data-act="retry-decrypt" ${running() ? 'disabled' : ''}>${ic('refresh')}Retry decrypting</button></div></div></div>` : '';
+    } catch {
+      if (box.isConnected) box.innerHTML = '';
+    } finally { delete box.dataset.busy; }
+  }
+
   function viewDownload() {
     const again = S.state.hasSession;
     return `
@@ -1275,6 +1297,7 @@
         <p>The PS5 restarts into transfer mode during the download and restarts again when it’s done.</p></section>
       <div class="stack">
         ${signinFirst('download')}
+        <div data-pending-decrypt></div>
         ${again ? '<div class="callout">You already have a save downloaded. Downloading again replaces it here, and edits you haven’t sent are lost.</div>' : ''}
         <ol class="how">
           <li><strong>In GTA VI, save your game, then go back to the PS5 home screen.</strong></li>
@@ -4631,7 +4654,7 @@
       return;
     }
     // pairing, downloading, saving edits and sending need the GarlicSaves sign-in: without it, the sign-in step comes first
-    if (['pair', 'download', 'upload'].includes(a) && mustSignIn(S.state)) { goSignIn(SIGNIN_BACK[a]); return; }
+    if (['pair', 'download', 'retry-decrypt', 'upload'].includes(a) && mustSignIn(S.state)) { goSignIn(SIGNIN_BACK[a]); return; }
     if (a === 'pair') { act('/api/pair'); return; }
     if (['local-export','local-close','local-return'].includes(a)) { localFileAction(a); return; }
     if (a === 'saved-edit') { openLocalSave('/api/local-reopen', {id: b.dataset.id}); return; }
@@ -4673,6 +4696,7 @@
       return;
     }
     if (a === 'download') { act('/api/download', {reuse: S.reuse === true}); return; }
+    if (a === 'retry-decrypt') { act('/api/retry-decrypt'); return; }
     if (a === 'choose-account') { act('/api/choose-account', {owner: b.dataset.owner}); return; }
     if (a === 'cancel') { act('/api/cancel'); return; }
     if (a === 'update-check') {
