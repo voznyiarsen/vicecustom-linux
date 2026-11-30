@@ -124,18 +124,49 @@ def _stats(src, dst, changes, skipped):
 
 
 def _guns(dst, choice, skipped):
-    if not choice:
+    if not choice or not isinstance(choice, dict):
         return {}
     import guns
-    offered = {c['key']: {g['id'] for g in c.get('offered') or []} for c in (guns.read(dst).get('characters') or [])}
+    chars = {c['key']: c for c in (guns.read(dst).get('characters') or [])}
     out = {}
-    for who, ids in choice.items():
-        keep = [i for i in (ids or []) if i in offered.get(who, set())]
-        if len(keep) < len(ids or []):
-            skipped.append({'part': 'guns', 'label': 'Guns (%s)' % who.capitalize(), 'why': 'not_offered',
-                            'count': len(ids) - len(keep)})
-        if keep:
-            out[who] = keep
+    seen = {'lucia': set(), 'jason': set()}
+
+    def filter_bucket(src_map, field, label_fmt, why):
+        res = {}
+        for who in ('lucia', 'jason'):
+            want = (src_map or {}).get(who)
+            if not want:
+                continue
+            c = chars.get(who) or {}
+            avail = [g['id'] for g in c.get(field) or [] if g['id'] not in seen[who]]
+            avail_set = set(avail)
+            if want == 'all':
+                if avail:
+                    res[who] = avail
+                    seen[who].update(avail)
+                continue
+            ids = want if isinstance(want, list) else []
+            keep = []
+            for i in ids:
+                if i in avail_set and i not in seen[who]:
+                    keep.append(i)
+                    seen[who].add(i)
+            dropped = len([i for i in ids if i not in seen[who]])
+            if dropped:
+                skipped.append({'part': 'guns', 'label': label_fmt % who.capitalize(), 'why': why, 'count': dropped})
+            if keep:
+                res[who] = keep
+        return res
+
+    # Copy first (preserves the other character's customized gun), then verified, then experimental recipes.
+    copied = filter_bucket(choice.get('copy'), 'copyable', 'Copied guns (%s)', 'not_in_save')
+    verified = filter_bucket(choice, 'offered', 'Guns (%s)', 'not_offered')
+    exp = filter_bucket(choice.get('experimental'), 'experimental', 'Experimental guns (%s)', 'not_offered')
+    out.update(verified)
+    if exp:
+        out['experimental'] = exp
+    if copied:
+        out['copy'] = copied
     return out
 
 
@@ -332,7 +363,10 @@ def count(edits):
         n += sum(len(c or {}) for c in v.values()) if k in ('levels', 'growth') and isinstance(v, dict) else \
             len(v or {}) if k in ('lucia', 'jason') and isinstance(v, dict) else 1
     n += len(edits.get('completion') or {})
-    n += sum(len(v or []) for v in (edits.get('guns') or {}).values())
+    g = edits.get('guns') or {}
+    n += sum(len(g.get(w) or []) for w in ('lucia', 'jason') if isinstance(g.get(w), list))
+    for sub in ('experimental', 'copy'):
+        n += sum(len(v) for v in (g.get(sub) or {}).values() if isinstance(v, list))
     n += len((edits.get('items') or {}).get('add') or [])
     n += sum(len(v) for v in (edits.get('consumables') or {}).values() if isinstance(v, list))
     n += sum(len(v) for v in (edits.get('outfits') or {}).values() if isinstance(v, list))

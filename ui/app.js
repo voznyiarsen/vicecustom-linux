@@ -1492,14 +1492,23 @@
   // and the levels and capacities ({lucia: {muscle, cardio, focus}, jason: {...}}), where each value counts
   const worldCount = w => Object.entries(w || {}).reduce((n, [k, v]) => n + (k === 'lucia' || k === 'jason' ? Object.keys(v || {}).length
     : k === 'levels' || k === 'growth' ? Object.values(v || {}).reduce((m, c) => m + Object.keys(c || {}).length, 0) : 1), 0);
-  // guns to add: {lucia: [weapon ids], jason: [...]}, each gun one change
-  const gunCount = g => Object.values(g || {}).reduce((n, v) => n + (v || []).length, 0);
+  // guns to add or copy: {lucia?: [ids], jason?: [ids], experimental?: {lucia?: [...], jason?: [...]}, copy?: {lucia?: [...], jason?: [...]}}
+  const gunPicksOf = (g, who) => [...(Array.isArray(g?.[who]) ? g[who] : []),
+    ...(Array.isArray(g?.experimental?.[who]) ? g.experimental[who] : []),
+    ...(Array.isArray(g?.copy?.[who]) ? g.copy[who] : [])];
+  const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + gaCount(d.garage)
                          + consCount(d.consumables) + consCount(d.outfits);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
-  const gunsKey = g => stable(Object.fromEntries(Object.entries(g || {}).filter(([, v]) => (v || []).length).map(([k, v]) => [k, [...v].sort()])));
+  const mapListKey = m => Object.fromEntries(Object.entries(m || {}).filter(([, v]) => Array.isArray(v) && v.length).map(([k, v]) => [k, [...v].sort()]));
+  const gunsKey = g => {
+    const out = {};
+    for (const w of ['lucia', 'jason']) if (Array.isArray(g?.[w]) && g[w].length) out[w] = [...g[w]].sort();
+    for (const k of ['experimental', 'copy']) { const sub = mapListKey(g?.[k]); if (Object.keys(sub).length) out[k] = sub; }
+    return stable(out);
+  };
   const itemsKey = it => (it?.add || []).map(p => wdKey(p.owner, p.item, p.gun)).sort().join(',');
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
     + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + gaSig(e?.garage)
@@ -1701,20 +1710,30 @@
     next?.focus({preventScroll: true});
   }
 
-  // ---- guns: add the guns a character doesn't have yet, built as the game builds a gun you buy (guns.py)
+  // ---- guns: add the guns a character doesn't have yet (guns.py), copy a gun between characters, and experimental recipes
   // a gun as a tile: its picture (or the gun icon), its name and its kind; the names are the game's, never translated
   const gunTile = g => `<li><span class="pic">${weaponPic(g.name, g.label)}</span><span class="nm">${esc(g.label)}</span>${g.kind ? `<span class="kind">${esc(g.kind)}</span>` : ''}</li>`;
-  const gunItem = (who, g, on) => `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-gun="${who}" data-id="${esc(g.id)}" ${on ? 'checked' : ''}>
-    <span class="pic">${weaponPic(g.name, g.label)}</span><span class="nm">${esc(g.label)}</span><span class="kind">${esc([g.kind, g.ammo ? `×${nf.format(g.ammo)}` : ''].filter(Boolean).join(' '))}</span></label></li>`;
+  const gunItem = (who, g, on, mode = 'verified') => `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-gun="${who}" data-gun-mode="${mode}" data-id="${esc(g.id)}" ${on ? 'checked' : ''}>
+    <span class="pic">${weaponPic(g.name, g.label)}</span><span class="nm">${esc(g.label)}</span><span class="kind">${esc([g.kind, g.ammo ? `×${nf.format(g.ammo)}` : '', mode === 'copy' && g.parts ? `${nf.format(g.parts)} ${g.parts === 1 ? 'part' : 'parts'}` : ''].filter(Boolean).join(' '))}</span></label></li>`;
   // Lucia or Jason in a heading: their round avatar, then the name
   const person = (key, name) => `<span class="who" style="--tube: var(--sg-tube-${key})"><img src="art/${key}-avatar-256.webp" alt="" width="256" height="256" decoding="async">${esc(name)}</span>`;
-  const gunSum = (c, picked) => {
-    const slots = c.offered.filter(g => picked.has(g.id)).reduce((a, g) => a + g.rows, 0);
-    return picked.size ? `${picked.size} picked, using ${nf.format(slots)} of the ${nf.format(c.itemsFree)} free inventory slots.` : 'None picked yet.';
+  const gunModeList = (picks, mode, who) => mode === 'verified' ? (picks?.[who] || []) : (picks?.[mode]?.[who] || []);
+  const gunTotalSlots = (c, picks) => {
+    const v = new Set(gunModeList(picks, 'verified', c.key)), ex = new Set(gunModeList(picks, 'experimental', c.key)), cp = new Set(gunModeList(picks, 'copy', c.key));
+    return (c.offered || []).filter(g => v.has(g.id)).reduce((a, g) => a + g.rows, 0)
+      + (c.experimental || []).filter(g => ex.has(g.id)).reduce((a, g) => a + g.rows, 0)
+      + (c.copyable || []).filter(g => cp.has(g.id)).reduce((a, g) => a + g.rows, 0);
+  };
+  const gunSum = (c, picks, mode = 'verified') => {
+    const picked = new Set(gunModeList(picks, mode, c.key));
+    const list = mode === 'verified' ? (c.offered || []) : mode === 'experimental' ? (c.experimental || []) : (c.copyable || []);
+    const slots = list.filter(g => picked.has(g.id)).reduce((a, g) => a + g.rows, 0);
+    const total = gunTotalSlots(c, picks);
+    return picked.size ? `${picked.size} picked, using ${nf.format(slots)} of the ${nf.format(c.itemsFree)} free inventory slots${total > slots ? ` (${nf.format(total)} in all)` : ''}.` : 'None picked yet.';
   };
   function gunsSection(s, d) {
     const G = d.guns, picks = draftOf(s.file).guns || {};
-    const known = (G?.characters || []).flatMap(c => [...c.offered, ...c.owned]);
+    const known = (G?.characters || []).flatMap(c => [...c.offered, ...c.owned, ...(c.experimental || []), ...(c.experimentalOwned || [])]);
     const amount = kind => known.find(g => g.name === `weaponspec_thrown_${kind}_default`)?.ammo;
     const amounts = [amount('grenade'), amount('bomb')].filter(x => x != null);
     const head = `<div class="group guns"><div class="section-head"><h2>Guns</h2>${riskTag('tested')}
@@ -1722,39 +1741,105 @@
         <p>Guns come without ammo: buy some in the game, or pick some up, and refill it here next time.${amounts.length === 2 ? ` Grenades and sticky bombs come with ${nf.format(amounts[0])} and ${nf.format(amounts[1])}, as many as the game gave when they were bought.` : ''} A gun the compendium doesn’t list yet is added to it too, as the game does, which can raise STANDARD ISSUE WEAPONS and the 100% figure.</p></div>`;
     if (!G) return head + '<div class="callout">This part of the save can’t be read yet.</div></div>';
     const rows = G.characters.map(c => {
-      const picked = new Set(picks[c.key] || []);
+      const picked = new Set(gunModeList(picks, 'verified', c.key));
       let help, ctl = '';
       if (c.problem) help = esc(ERR['save_' + c.problem] || ERR.save_layout_changed);
       else if (!c.offered.length) help = c.owned.length ? `Already has all ${nf.format(c.owned.length)} guns Save Garage can add.` : 'No guns can be added to this character.';
       else {
-        help = `${c.offered.length === 1 ? '1 gun can be added.' : `${nf.format(c.offered.length)} guns can be added.`} <span data-gun-sum="${c.key}">${gunSum(c, picked)}</span>`;
-        ctl = `<ul class="weapons guns">${c.offered.map(g => gunItem(c.key, g, picked.has(g.id))).join('')}</ul>
-          <div class="row"><button class="btn small" data-act="guns-all" data-who="${c.key}" ${picked.size === c.offered.length ? 'disabled' : ''}>Pick all</button>
-            <button class="btn small quiet" data-act="guns-none" data-who="${c.key}" ${picked.size ? '' : 'disabled'}>Clear</button></div>`;
+        help = `${c.offered.length === 1 ? '1 gun can be added.' : `${nf.format(c.offered.length)} guns can be added.`} <span data-gun-sum="verified:${c.key}">${gunSum(c, picks, 'verified')}</span>`;
+        ctl = `<ul class="weapons guns">${c.offered.map(g => gunItem(c.key, g, picked.has(g.id), 'verified')).join('')}</ul>
+          <div class="row"><button class="btn small" data-act="guns-all" data-gun-mode="verified" data-who="${c.key}" ${picked.size === c.offered.length ? 'disabled' : ''}>Pick all</button>
+            <button class="btn small quiet" data-act="guns-none" data-gun-mode="verified" data-who="${c.key}" ${picked.size ? '' : 'disabled'}>Clear</button></div>`;
       }
       if (c.left?.length) help += ` ${c.left.length === 1 ? '1 is' : `${nf.format(c.left.length)} are`} left alone: the character has its ammo without the weapon, which no save has shown.`;
       if (c.items > (G.itemLimit ?? 4095)) help += ` ${esc(`More than the ${nf.format(G.itemLimit ?? 4095)} slots most saves stay under. The game itself has saved up to ${nf.format(G.itemMax ?? 4422)}, but it hasn’t been tested on a PS5.`)}`;   // a long Items array: over the usual size, not damaged
       return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}<span class="help">${help}</span></div><div class="inputs">${ctl}</div></div>`;
     }).join('');
+    // Copy guns between Lucia and Jason (experimental)
+    const anyCopy = G.characters.some(c => (c.copyable || []).length);
+    const copyRows = G.characters.map(c => {
+      const otherName = c.key === 'lucia' ? 'Jason' : 'Lucia';
+      if (c.problem) return '';
+      const list = c.copyable || [];
+      if (!list.length) return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}<span class="help">Already carries every gun ${otherName} has that can be copied.</span></div><div class="inputs"></div></div>`;
+      const picked = new Set(gunModeList(picks, 'copy', c.key));
+      const help = `${list.length === 1 ? `1 gun can be copied from ${otherName}.` : `${nf.format(list.length)} guns can be copied from ${otherName}.`} <span data-gun-sum="copy:${c.key}">${gunSum(c, picks, 'copy')}</span>`;
+      const ctl = `<ul class="weapons guns">${list.map(g => gunItem(c.key, g, picked.has(g.id), 'copy')).join('')}</ul>
+        <div class="row"><button class="btn small" data-act="guns-all" data-gun-mode="copy" data-who="${c.key}" ${picked.size === list.length ? 'disabled' : ''}>Pick all</button>
+          <button class="btn small quiet" data-act="guns-none" data-gun-mode="copy" data-who="${c.key}" ${picked.size ? '' : 'disabled'}>Clear</button></div>`;
+      return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}<span class="help">${help}</span></div><div class="inputs">${ctl}</div></div>`;
+    }).join('');
+    const copySection = `<div class="group guns-copy"><div class="section-head"><h3>Copy guns between Lucia and Jason</h3>${riskTag('experimental')}
+        <p>Copies a gun the other character carries, along with its kit and parts, to the character who doesn’t have it yet. The first character keeps theirs.</p></div>
+        ${anyCopy ? `<div class="fields">${copyRows}</div>` : '<p class="note">Lucia and Jason carry the same guns in this save.</p>'}</div>`;
+    // Experimental recipes (game-written default parts not tested on a PS5 yet, plus cross-character verified recipes)
+    const expRows = G.characters.map(c => {
+      if (c.problem) return '';
+      const list = c.experimental || [];
+      const picked = new Set(gunModeList(picks, 'experimental', c.key));
+      let help, ctl = '';
+      if (!list.length) help = 'Already carries every additional gun offered here.';
+      else {
+        help = `${list.length === 1 ? '1 additional gun can be added.' : `${nf.format(list.length)} additional guns can be added.`} <span data-gun-sum="experimental:${c.key}">${gunSum(c, picks, 'experimental')}</span>`;
+        ctl = `<ul class="weapons guns">${list.map(g => gunItem(c.key, g, picked.has(g.id), 'experimental')).join('')}</ul>
+          <div class="row"><button class="btn small" data-act="guns-all" data-gun-mode="experimental" data-who="${c.key}" ${picked.size === list.length ? 'disabled' : ''}>Pick all</button>
+            <button class="btn small quiet" data-act="guns-none" data-gun-mode="experimental" data-who="${c.key}" ${picked.size ? '' : 'disabled'}>Clear</button></div>`;
+      }
+      if (c.experimentalLeft?.length) help += ` ${c.experimentalLeft.length === 1 ? '1 is' : `${nf.format(c.experimentalLeft.length)} are`} left alone: the character has its ammo without the weapon.`;
+      return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}<span class="help">${help}</span></div><div class="inputs">${ctl}</div></div>`;
+    }).join('');
+    const expPicked = ['lucia', 'jason'].reduce((n, w) => n + gunModeList(picks, 'experimental', w).length, 0);
+    const expSection = `<details class="plat-more guns-exp" data-keep="expGuns" ${S.keep.expGuns || expPicked ? 'open' : ''}><summary><span class="pm-text"><span>More guns</span>${riskTag('experimental')}</span></summary>
+        <div class="plat-more-body"><p class="note">Additional guns whose default parts come from game-written saves, plus verified guns not yet checked on the other character. Not tested on a PS5 yet.</p>
+        <div class="fields">${expRows}</div></div></details>`;
     const offered = new Set(known.map(g => g.id));       // a gun one character can't be given but the other can isn't listed
     const no = [...new Map(Object.values(G.notOffered || {}).flat().filter(g => !offered.has(g.id)).map(g => [g.id, g])).values()];
-    const left = no.length ? `<p class="note">Can’t be added yet, because no game save shows their default parts:</p>
+    const left = no.length ? `<p class="note">Can’t be added by recipe yet, because no game save shows their default parts:</p>
       <ul class="weapons">${no.map(g => gunTile(g)).join('')}</ul>` : '';
-    return head + `<div class="fields">${rows}</div>${left}</div>`;
+    return head + `<div class="fields">${rows}</div>${copySection}${expSection}${left}</div>`;
   }
 
+  function setGunPick(d, mode, who, ids) {
+    if (mode === 'verified') {
+      if (ids.length) d.guns[who] = ids; else delete d.guns[who];
+    } else {
+      d.guns[mode] ||= {};
+      if (ids.length) d.guns[mode][who] = ids; else delete d.guns[mode][who];
+      if (!Object.keys(d.guns[mode]).length) delete d.guns[mode];
+    }
+  }
   function onGun(el) {
     const s = slotOf(S.slot);
     if (!s) return;
-    const d = draftOf(s.file), who = el.dataset.gun, cur = new Set(d.guns[who] || []);
-    if (el.checked) cur.add(el.dataset.id); else cur.delete(el.dataset.id);
-    if (cur.size) d.guns[who] = [...cur]; else delete d.guns[who];
+    const d = draftOf(s.file), who = el.dataset.gun, mode = el.dataset.gunMode || 'verified', id = el.dataset.id;
+    const cur = new Set(gunModeList(d.guns, mode, who));
+    if (el.checked) {
+      cur.add(id);
+      // Avoid picking the same gun in two modes for the same character
+      for (const other of ['verified', 'experimental', 'copy']) {
+        if (other === mode) continue;
+        const o = gunModeList(d.guns, other, who);
+        if (o.includes(id)) {
+          setGunPick(d, other, who, o.filter(x => x !== id));
+          const oel = $(`input[data-gun="${who}"][data-gun-mode="${other}"][data-id="${CSS.escape(id)}"]`);
+          if (oel) { oel.checked = false; oel.closest('li')?.classList.remove('on'); }
+        }
+      }
+    } else cur.delete(id);
+    setGunPick(d, mode, who, [...cur]);
     el.closest('li')?.classList.toggle('on', el.checked);
-    const c = S.detail[s.file]?.guns?.characters?.find(x => x.key === who), sum = $(`[data-gun-sum="${who}"]`);
-    if (c && sum) sum.textContent = gunSum(c, cur);
-    const all = $(`[data-act="guns-all"][data-who="${who}"]`), none = $(`[data-act="guns-none"][data-who="${who}"]`);
-    if (all && c) all.disabled = cur.size === c.offered.length;
-    if (none) none.disabled = !cur.size;
+    const c = S.detail[s.file]?.guns?.characters?.find(x => x.key === who);
+    if (c) {
+      for (const m of ['verified', 'experimental', 'copy']) {
+        const sum = $(`[data-gun-sum="${m}:${who}"]`);
+        if (sum) sum.textContent = gunSum(c, d.guns, m);
+        const list = m === 'verified' ? (c.offered || []) : m === 'experimental' ? (c.experimental || []) : (c.copyable || []);
+        const sz = gunModeList(d.guns, m, who).length;
+        const all = $(`[data-act="guns-all"][data-gun-mode="${m}"][data-who="${who}"]`), none = $(`[data-act="guns-none"][data-gun-mode="${m}"][data-who="${who}"]`);
+        if (all) all.disabled = sz === list.length;
+        if (none) none.disabled = !sz;
+      }
+    }
     renderPending(); renderCounts();
   }
 
@@ -1819,7 +1904,7 @@
   function wdGuns(file, who) {
     const c = wdChar(file, who), out = new Set(Object.keys(c?.guns || {}));
     for (const p of wdPicks(file, who)) if (WDX.byId.get(p.item)?.k === 'weapon') out.add(p.item);
-    for (const id of draftOf(file).guns?.[who] || []) out.add(id);
+    for (const id of gunPicksOf(draftOf(file).guns, who)) out.add(id);
     return out;
   }
   // gear one gun can still take: its parts, camos, finishes and editions; the base kit only while the gun lacks one
@@ -1862,7 +1947,7 @@
     const parent = () => { out.bytes += R.guidDigits + 1; return String(parents++).length; };   // a new ParentGuids entry, and its index's digits
     const guns = {};
     for (const [w, h] of Object.entries(c.guns || {})) guns[w] = {base: h.base, parts: new Set(h.parts), kits: new Set(h.kits), old: true};
-    for (const w of draftOf(file).guns?.[who] || []) {   // picked on the Ammo tab: guns.py adds it with its kit and default parts
+    for (const w of gunPicksOf(draftOf(file).guns, who)) {   // picked on the Ammo tab: guns.py adds or copies it with its kit and parts
       const g = WDX.guns[w];
       if (g && !guns[w]) guns[w] = {base: !!g.kit, parts: new Set(g.p.map(x => x[0])), kits: new Set(g.kit ? [g.kit] : [])};
     }
@@ -1984,7 +2069,7 @@
   }
   // a page of the category's items that match the search
   function wdList(s, list) {
-    const W = S.wd, who = W.who, d = draftOf(s.file), ammoTab = new Set(d.guns?.[who] || []);
+    const W = S.wd, who = W.who, d = draftOf(s.file), ammoTab = new Set(gunPicksOf(d.guns, who));
     list ||= wdFiltered(s.file, who, W.cat, W.gun);
     if (!list.length) return `<div class="empty"><p>No items match. Clear the search.</p></div>`;
     const shown = list.slice(0, W.limit);
@@ -4390,7 +4475,16 @@
       else d.world[k] = v;
     }
     d.completion = {...(d.completion || {}), ...(e.completion || {})};
-    for (const [who, ids] of Object.entries(e.guns || {})) d.guns[who] = [...new Set([...(d.guns[who] || []), ...ids])];
+    for (const [mode, src] of [['verified', e.guns], ['experimental', e.guns?.experimental], ['copy', e.guns?.copy]]) {
+      for (const who of ['lucia', 'jason']) {
+        const ids = src?.[who];
+        if (!Array.isArray(ids) || !ids.length) continue;
+        setGunPick(d, mode, who, [...new Set([...gunModeList(d.guns, mode, who), ...ids])]);
+        for (const other of ['verified', 'experimental', 'copy']) {
+          if (other !== mode) setGunPick(d, other, who, gunModeList(d.guns, other, who).filter(x => !ids.includes(x)));
+        }
+      }
+    }
     d.items ||= {};
     for (const p of e.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     d.consumables ||= {};
@@ -4446,8 +4540,13 @@
       cp.vehicles && {label: 'Vehicle compendium: up to 200 base models', value: '', newValue: 'discovered'},
       cp.collectibles && {label: 'Collectibles: ' + cp.collectibles.categories.join(', '), value: '', newValue: 'found'},
       ...cheatReview(cp.cheats, S.comp[s.file]?.cheats)].filter(Boolean);
-    const gunList = Object.entries(d.guns || {}).filter(([, v]) => (v || []).length)
-      .map(([k, v]) => ({label: `Guns added (${k === 'lucia' ? 'Lucia' : 'Jason'})`, value: '', newValue: v.length}));
+    const gunList = ['lucia', 'jason'].flatMap(k => {
+      const added = (Array.isArray(d.guns?.[k]) ? d.guns[k].length : 0) + (Array.isArray(d.guns?.experimental?.[k]) ? d.guns.experimental[k].length : 0);
+      const copied = Array.isArray(d.guns?.copy?.[k]) ? d.guns.copy[k].length : 0;
+      const nm = k === 'lucia' ? 'Lucia' : 'Jason';
+      return [added ? {label: `Guns added (${nm})`, value: '', newValue: added} : null,
+              copied ? {label: `Guns copied to ${nm}`, value: '', newValue: copied} : null];
+    }).filter(Boolean);
     const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
       .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}));
     // a consumable as the engine's log names it, "Adrenaline (Lucia)", from what it carries to the most (once the Ammo tab has read it)
@@ -4844,9 +4943,19 @@
     if (a.startsWith('cons-')) { onCons(a, b); return; }
     if (a.startsWith('of-')) { onOutfits(a, b); return; }
     if (a === 'guns-all' || a === 'guns-none') {
-      const s = slotOf(S.slot), d = draftOf(s.file), who = b.dataset.who;
+      const s = slotOf(S.slot), d = draftOf(s.file), who = b.dataset.who, mode = b.dataset.gunMode || 'verified';
       const c = S.detail[s.file]?.guns?.characters?.find(x => x.key === who);
-      if (a === 'guns-all' && c?.offered?.length) d.guns[who] = c.offered.map(g => g.id); else delete d.guns[who];
+      const list = mode === 'verified' ? (c?.offered || []) : mode === 'experimental' ? (c?.experimental || []) : (c?.copyable || []);
+      if (a === 'guns-all' && list.length) {
+        const ids = list.map(g => g.id);
+        setGunPick(d, mode, who, ids);
+        // Remove any overlapping IDs from the other modes for this character
+        for (const other of ['verified', 'experimental', 'copy']) {
+          if (other === mode) continue;
+          const kept = gunModeList(d.guns, other, who).filter(x => !ids.includes(x));
+          setGunPick(d, other, who, kept);
+        }
+      } else setGunPick(d, mode, who, []);
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
