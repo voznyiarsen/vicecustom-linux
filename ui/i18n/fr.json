@@ -2373,5 +2373,7 @@
 "Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.": "Garde cette page ouverte, attends quelques minutes, puis sélectionne à nouveau Save Garage sur la PS5. « Afficher les détails » liste chaque tentative.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes.": "GarlicSaves limite les requêtes de ta connexion pendant environ {0} minutes.",
 "Try again after that.": "Réessaie ensuite.",
-"GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves limite les requêtes de ta connexion pendant environ {0} minutes. Réessaie ensuite. Il n’y a aucun problème avec ta PS5 ni avec Save Garage."
+"GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves limite les requêtes de ta connexion pendant environ {0} minutes. Réessaie ensuite. Il n’y a aucun problème avec ta PS5 ni avec Save Garage.",
+"Saved": "Sauvegardée le",
+"Newest": "La plus récente"
 }

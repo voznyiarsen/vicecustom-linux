@@ -1147,6 +1147,16 @@
 
   const fw = f => /^[0-9a-f]{8}$/i.test(f || '') ? `${Number(f.slice(0, 2))}.${f.slice(2, 4)}` : (f || 'unknown');
 
+  // the page's language for dates, in this computer's own variant of it when the browser has one (en-GB, en-NZ, de-CH):
+  // 30 Nov 2026 rather than Nov 30, 2026 on an English page in Britain. A language the page names with its region
+  // (pt-BR, zh-CN) stays as it is.
+  function dateLang() {
+    const page = document.documentElement.lang || 'en';
+    if (page.includes('-')) return page;
+    return [...(navigator.languages || []), navigator.language].find(l => typeof l === 'string' && l.toLowerCase().startsWith(page + '-')) || page;
+  }
+  const ymdhm = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+
   // a download's date, from its folder name ("20261128-120000", this computer's time), or a Unix time ("@1795651200": when
   // a recovery was made or a file was edited on this computer), in the page's language as monthName does it; when(): the
   // same in a span the translator leaves alone, formatted again when the language changes
@@ -1154,11 +1164,30 @@
     const v = String(id || ''), m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})$/.exec(v.split('/').pop());
     const d = v.startsWith('@') ? new Date(1000 * Number(v.slice(1))) : m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;
     if (!d || isNaN(d)) return '';
-    try { return new Intl.DateTimeFormat(document.documentElement.lang || 'en', {dateStyle: 'long', timeStyle: 'short'}).format(d); }
-    catch { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+    try { return new Intl.DateTimeFormat(dateLang(), {dateStyle: 'long', timeStyle: 'short'}).format(d); }
+    catch { return ymdhm(d); }
   }
   const when = id => `<span class="when" data-no-i18n data-when="${esc(id)}">${esc(dateOf(id))}</span>`;
   new MutationObserver(() => { for (const el of $$('[data-when]')) el.textContent = dateOf(el.dataset.when); })
+    .observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+
+  // when the PS5 last wrote a save (its savedAt: ISO 8601 in UTC, docs/API.md), as "30 Nov 2026, 14:32" in the page's
+  // language and this computer's time zone; '' when it isn't known
+  function savedOf(iso) {
+    const d = new Date(typeof iso === 'string' ? iso : NaN);
+    if (isNaN(d)) return '';
+    try { return new Intl.DateTimeFormat(dateLang(), {dateStyle: 'medium', timeStyle: 'short'}).format(d); }
+    catch { return ymdhm(d); }
+  }
+  // the newest savedAt of a list of saves, when two or more of them have one: the save with it is tagged Newest
+  const newestOf = list => { const t = list.map(x => x?.savedAt).filter(v => savedOf(v)); return t.length > 1 ? t.reduce((a, b) => (b > a ? b : a)) : null; };
+  // "Saved 30 Nov 2026, 14:32" under a save's mission title, and Newest on the newest save of the list (newest: that
+  // time). Drawn in the page's language (so it works in lists the translation leaves alone too) and drawn again when the
+  // language changes. Nothing when the time isn't known.
+  const savedBody = (iso, isNewest) => `<span class="sv">${esc(T('Saved'))} <time class="when" datetime="${esc(iso)}">${esc(savedOf(iso))}</time></span>`
+    + (isNewest ? `<span class="newest">${esc(T('Newest'))}</span>` : '');
+  const saved = (iso, newest) => savedOf(iso) ? `<span class="saved" data-no-i18n data-saved="${esc(iso)}"${iso === newest ? ' data-newest' : ''}>${savedBody(iso, iso === newest)}</span>` : '';
+  new MutationObserver(() => { for (const el of $$('[data-saved]')) el.innerHTML = savedBody(el.dataset.saved, el.hasAttribute('data-newest')); })
     .observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
 
   // ---- signing in to GarlicSaves (state.garlic): the code to enter on GarlicSaves, the wait, the result
@@ -1292,13 +1321,14 @@
     const s = slotOf(S.slot);
     if (!s) return empty('No story saves were found in this download.', 'save');
     const sel = SECTIONS.some(([id]) => id === S.tab) ? S.tab : 'overview';
+    const newest = newestOf(st.slots || []);
     return `
       <section class="title-card"><span class="chip">${label(s)}</span><h1 data-no-i18n>${esc(missionName(s))}</h1>
         ${st.user?.name ? `<p>PS5 account: <strong>${esc(st.user.name)}</strong></p>` : ''}
         <p>${moneySummary(s) || 'No money balances in this save'}.${overallOf(s) != null ? ` 100% completion: <strong>${nf2.format(overallOf(s))}%</strong>${afterOf(s) != null ? `, <strong class="gold">${nf2.format(afterOf(s))}%</strong> after your edits` : ''}.` : ''}${s.file === 'sdimg_sce_sdmemory' ? ' Continue in the game loads this save.' : ''}${s.modified && !st.localEdit ? ' This save has edits waiting to be sent.' : ''}</p></section>
       <div class="saves" role="group" aria-label="Choose a save">${sortedSlots(st).map(x => `
         <button class="save" data-act="slot" data-file="${esc(x.file)}" aria-pressed="${x.file === s.file}">
-          <span class="k">${label(x)}</span><span class="t" data-no-i18n>${esc(missionName(x))}</span>${x.modified ? '<span class="m">Edited</span>' : ''}</button>`).join('')}</div>
+          <span class="k">${label(x)}</span><span class="t" data-no-i18n>${esc(missionName(x))}</span>${saved(x.savedAt, newest)}${x.modified ? '<span class="m">Edited</span>' : ''}</button>`).join('')}</div>
       ${st.reuseSummary?.localGroup ? `<div class="callout info reused">Save Garage used an earlier download again instead of copying the saves from the PS5.${st.reuseSummary.sourceDate ? ` Download date: ${when(st.reuseSummary.sourceDate)}` : ''}</div>` : ''}
       ${snapshotNote(st)}
       ${st.localEdit ? localPanel(s) : `
@@ -1306,7 +1336,7 @@
       ${s.recovered && !returnFile ? `<div class="callout info recovered">This save holds your file from this computer now, and it goes to the PS5 with the rest of this download. It keeps its own mission title on the PS5.</div>${S.journeyFrom && st.recoveredSlot === s.file ? `<div class="plat-journey">${journey('send', S.journeyFrom, true)}</div>` : ''}` : ''}
       ${onThisComputer() ? `<details class="other-save" data-keep="otherSave" ${S.keep.otherSave ? 'open' : ''}><summary>${ic('chevron-down')}Open another save</summary>${openLocal()}</details>${downloadOut()}` : ''}`}
       ${(st.skipped || []).length ? `<div class="callout skipped"><div>Save Garage couldn’t read these saves, so they can’t be edited this time. They stay on the PS5 as they are, and you can edit the other saves as usual. Downloading again later may help.<ul class="skipped-list">${st.skipped.map(x => `
-        <li><span>${label(x)}</span>: <span data-no-i18n>${esc(skippedName(x))}</span></li>`).join('')}</ul></div></div>` : ''}
+        <li><span>${label(x)}</span>: <span data-no-i18n>${esc(skippedName(x))}</span>${saved(x.savedAt)}</li>`).join('')}</ul></div></div>` : ''}
       <div class="sections" role="tablist" aria-label="What to edit">${SECTIONS.map(([id, name, icon]) => `
         <button class="round" role="tab" id="tab-${id}" aria-selected="${sel === id}" aria-controls="panel" tabindex="${sel === id ? 0 : -1}" data-act="tab" data-tab="${id}"><span class="disc">${ic(icon)}<span class="tag" data-count="${id}"></span></span><span class="lbl">${name}</span></button>`).join('')}</div>
       <section role="tabpanel" id="panel" aria-labelledby="tab-${sel}">${panel(s)}</section>`;

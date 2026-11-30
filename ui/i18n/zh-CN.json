@@ -2376,5 +2376,7 @@
 "Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.": "保持本页打开，等几分钟，然后在 PS5 上再次选择 Save Garage。「显示详情」会列出每一次尝试。",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes.": "GarlicSaves 正在限制你登录的请求，大约 {0} 分钟。",
 "Try again after that.": "请在那之后再试。",
-"GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves 正在限制你登录的请求，大约 {0} 分钟。请在那之后再试。你的 PS5 和 Save Garage 都没有问题。"
+"GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves 正在限制你登录的请求，大约 {0} 分钟。请在那之后再试。你的 PS5 和 Save Garage 都没有问题。",
+"Saved": "保存于",
+"Newest": "最新"
 }

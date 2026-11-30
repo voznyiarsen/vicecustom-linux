@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import money, garlic, savedit, updater, slotreuse
+import money, garlic, savedit, updater, slotreuse, savetimes
 
 MAX_RECOVERY = 32 * 1024 * 1024
 
@@ -652,12 +652,15 @@ def load_slot(sess, name, enc_path):
 
 
 def skipped_slot(sess, name, why):
-    """How the page lists a slot left out: its file, and its title when the copy's param.sfo can be read."""
+    """How the page lists a slot left out: its file, and its title and when it was saved (savedAt) when the copy's
+    param.sfo can be read. Without one, job_download and restore_session take the time from the download's headers."""
     try:
-        subtitle = sfo_fields(sess / 'dec' / name / 'sce_sys' / 'param.sfo').get('SUBTITLE', '')
+        sfo = sfo_fields(sess / 'dec' / name / 'sce_sys' / 'param.sfo')
     except Exception:
-        subtitle = ''
-    return {'file': name, 'subtitle': subtitle if isinstance(subtitle, str) else '', 'why': why}
+        sfo = {}
+    subtitle = sfo.get('SUBTITLE', '')
+    return {'file': name, 'subtitle': subtitle if isinstance(subtitle, str) else '', 'why': why,
+            'savedAt': savetimes.from_params(sfo.get('PARAMS'))}
 
 
 
@@ -864,7 +867,8 @@ SLOT_RE = re.compile(r'sdimg_(SAVEDATASARC\d+|sce_sdmemory)')
 
 
 def read_slot(name, top, standalone=False):
-    """Read a save slot's balances from its decrypted folder."""
+    """Read a save slot's balances from its decrypted folder, and when the PS5 last wrote it (savedAt, from its param.sfo:
+    savetimes.py; None for a file on its own, which has none)."""
     inner = inner_name(name)
     f = top / inner
     if not f.is_file():
@@ -879,7 +883,7 @@ def read_slot(name, top, standalone=False):
     return {'file': name, 'inner': inner, 'subtitle': sfo.get('SUBTITLE', ''), 'revision': sfo.get('SAVEDATA_REVISION', b'').hex() if isinstance(sfo.get('SAVEDATA_REVISION'), bytes) else '',
             'dir': str(top), 'account': sfo['_account'], 'items': info['items'], 'ledger': info['ledger'], 'ammo': ammo,
             'size': len(data), 'sizeLimit': savedit.AUTOSAVE_MAX if name == savedit.AUTOSAVE_FILE else None,
-            'modified': False, 'changes': [], 'applied': None}
+            'savedAt': savetimes.from_params(sfo.get('PARAMS')), 'modified': False, 'changes': [], 'applied': None}
 
 
 # ---------------- detail data for the editor ----------------
@@ -1198,6 +1202,10 @@ def restore_session(selected_session=None):
             slots.append(s)
     if not slots:
         return
+    try:                                        # as job_download: a time param.sfo couldn't give, from the PS5's headers
+        savetimes.fill_from_headers(slots + skipped, lib, entry_id)
+    except Exception as exc:
+        log('Could not read when the saves were written: %r' % exc)
     with LOCK:
         STATE.update(selectionId=secrets.token_hex(12), session=str(sess), user={'id': owner, 'name': names.get(owner.lower(), 'user')}, entryId=entry_id, title=title,
                      slots=slots, skipped=skipped, users=ps5_users(lib), readyToUpload=any(s['modified'] for s in slots),
@@ -1417,6 +1425,10 @@ def job_download(reuse=False):
                        ', '.join(s['file'] for s in skipped))
         raise Fail('no_story_slot')
     slots.sort(key=lambda s: s['file'])
+    try:                                        # a time param.sfo couldn't give: the PS5's header of the file
+        savetimes.fill_from_headers(slots + skipped, lib, e['id'])
+    except Exception as exc:                    # never a reason to fail the download
+        log('Could not read when the saves were written: %r' % exc)
     with LOCK:
         STATE['reuseSummary'] = {'decrypted': reused, 'total': len(slots) + len(skipped),
                                 'sourceDate': r.get('reuseDates', {}).get(e['id']), 'localGroup': e['id'] in r.get('reusedEntries', [])}
@@ -1553,15 +1565,17 @@ def job_patch(slot_file, edits):
 
 
 LOCAL_PREVIOUS = {}
+SAVED_AT = 'saved-at.txt'                       # in a decrypted-edits folder: when the PS5 wrote the save (open_decrypted)
 SESSION_FIELDS = ('session', 'slots', 'user', 'users', 'title', 'fileCount', 'selectionId',
                   'entryId', 'readyToUpload', 'skipped', 'reuseSummary', 'platform')
 
 
-def open_decrypted(filename, data, subtitle='', platform=None):
+def open_decrypted(filename, data, subtitle='', platform=None, saved_at=None):
     """Open a decrypted save on its own (localEdit). platform, for a save that came from another platform or with its
     container (docs/API.md, "Saves from other platforms"): {'info': what state.platform shows, 'container': the ASAV it
     came in or None, 'base': the profile zip it came from or None}; kept in the session's platform/ folder, so the
-    edited save can go back the way it came."""
+    edited save can go back the way it came. saved_at: when the PS5 wrote the save (savedAt), for one from a download
+    on this computer; kept in saved-at.txt, so the list of saves edited here and opening one again have it too."""
     if not re.fullmatch(r'SARC[0-9]{4}|memory\.dat', filename):
         raise Fail('invalid_recovery_file')
     validate_recovery(data)
@@ -1576,6 +1590,12 @@ def open_decrypted(filename, data, subtitle='', platform=None):
         slot = read_slot(name, folder, standalone=True)
         if subtitle:
             slot['subtitle'] = subtitle
+        slot['savedAt'] = savetimes.checked(saved_at)
+        if slot['savedAt']:
+            try:
+                (dest / SAVED_AT).write_text(slot['savedAt'], 'ascii')
+            except OSError:                     # the list of edited saves goes without it
+                pass
         public = platform_keep(dest, filename, data, platform) if platform else None
         LOCAL_PREVIOUS.update({key: STATE.get(key) for key in SESSION_FIELDS})
         STATE.update(localEdit=True, session=str(dest), slots=[slot], user=None, users=[], title=None, fileCount=1,
@@ -1594,8 +1614,10 @@ def offline_backups():
     return sessions
 
 
-def backup_slots(session):
-    slots = {}
+def backup_saves(session):
+    """A download's decrypted story saves: {file name (SARC0001, memory.dat): {'title', 'savedAt'}}, savedAt as
+    job_download gives it (the save's param.sfo, else the download's headers), or None."""
+    saves = {}
     for folder in sorted((session / 'dec').glob('sdimg_*')):
         if not re.fullmatch(r'sdimg_(?:SAVEDATASARC[0-9]{4}|sce_sdmemory)', folder.name):
             continue
@@ -1603,16 +1625,28 @@ def backup_slots(session):
         if not (folder / name).is_file():
             continue
         try:
-            title = sfo_fields(folder / 'sce_sys/param.sfo').get('SUBTITLE', '')
+            sfo = sfo_fields(folder / 'sce_sys/param.sfo')
         except (OSError, ValueError, IndexError, struct.error):
-            title = ''
-        slots[name] = title if isinstance(title, str) else ''
-    return slots
+            sfo = {}
+        title = sfo.get('SUBTITLE', '')
+        saves[name] = {'file': folder.name, 'title': title if isinstance(title, str) else '',
+                       'savedAt': savetimes.from_params(sfo.get('PARAMS'))}
+    try:
+        savetimes.fill_from_headers(list(saves.values()), session / 'lib', (session / 'download-entry.txt').read_text('utf-8').strip())
+    except (OSError, ValueError):                # a download from before 1.37.0 names no entry: param.sfo's time only
+        pass
+    return {name: {'title': s['title'], 'savedAt': s['savedAt']} for name, s in saves.items()}
+
+
+def backup_slots(session):
+    """A download's decrypted story saves: {file name: mission title}."""
+    return {name: s['title'] for name, s in backup_saves(session).items()}
 
 
 def local_edit_files():
-    """The files edited on their own: {'id', 'name', 'modified', 'platform'}, platform being where a save opened from
-    another platform came from (its platform/info.json), else None."""
+    """The files edited on their own: {'id', 'name', 'modified', 'platform', 'savedAt'}, platform being where a save
+    opened from another platform came from (its platform/info.json), else None, and savedAt when the PS5 wrote the save
+    it was opened from (its saved-at.txt), else None."""
     entries = []
     for f in (DATA / 'decrypted-edits').glob('*/edited/*'):
         if re.fullmatch(r'SARC[0-9]{4}|memory\.dat', f.name) and re.fullmatch('[0-9a-f]{24}', f.parents[1].name):
@@ -1620,8 +1654,12 @@ def local_edit_files():
                 source = json.loads((f.parents[1] / 'platform' / 'info.json').read_text('utf-8')).get('source')
             except (OSError, ValueError, AttributeError):
                 source = None
+            try:
+                saved = savetimes.checked((f.parents[1] / SAVED_AT).read_text('ascii').strip())
+            except (OSError, ValueError):
+                saved = None
             entries.append({'id': f.parents[1].name, 'name': f.name, 'modified': int(f.stat().st_mtime),
-                            'platform': source if source in ('ps5', 'xbox', 'victory', 'whiplash') else None})
+                            'platform': source if source in ('ps5', 'xbox', 'victory', 'whiplash') else None, 'savedAt': saved})
     return sorted(entries, key=lambda e: e['modified'], reverse=True)
 
 
@@ -2951,7 +2989,9 @@ class H(BaseHTTPRequestHandler):
                 session = backups.get(query['backup'][0])
                 if session is None:
                     return self._send(404, {'error': 'bad_slot'})
-                return self._send(200, {'slots': backup_slots(session)})
+                saves = backup_saves(session)
+                return self._send(200, {'slots': {name: s['title'] for name, s in saves.items()},
+                                        'savedAt': {name: s['savedAt'] for name, s in saves.items()}})
             return self._send(200, {'backups': sorted(backups, key=lambda key: (key.split('/')[1], key), reverse=True)})
         if path == '/api/local-library':
             return self._send(200, {'files': local_edit_files()})
@@ -3100,13 +3140,15 @@ class H(BaseHTTPRequestHandler):
                 backup = body.get('backup')
                 session = offline_backups().get(backup) if isinstance(backup, str) else None
                 name = body.get('name')
-                slots = backup_slots(session) if session is not None else {}
-                if not isinstance(name, str) or name not in slots:
+                saves = backup_saves(session) if session is not None else {}
+                if not isinstance(name, str) or name not in saves:
                     raise Fail('bad_slot')
                 folder = 'sdimg_sce_sdmemory' if name == 'memory.dat' else 'sdimg_SAVEDATA' + name
                 with (session / 'dec' / folder / name).open('rb') as source:
                     data = source.read(MAX_RECOVERY + 1)
-                open_decrypted(name, data, slots[name], platform_from_backup(session / 'dec' / folder, name, data, slots[name]))
+                title = saves[name]['title']
+                open_decrypted(name, data, title, platform_from_backup(session / 'dec' / folder, name, data, title),
+                               saved_at=saves[name]['savedAt'])
                 return self._send(200, public_state())
             if path == '/api/local-reopen':
                 entry = next((e for e in local_edit_files() if e['id'] == body.get('id')), None)
@@ -3116,7 +3158,8 @@ class H(BaseHTTPRequestHandler):
                 if not 0 < saved.stat().st_size <= MAX_RECOVERY:
                     raise Fail('invalid_recovery_file')
                 kept = platform_reload(DATA / 'decrypted-edits' / entry['id'])
-                open_decrypted(entry['name'], saved.read_bytes(), (kept or {}).get('info', {}).get('title') or '', kept)
+                open_decrypted(entry['name'], saved.read_bytes(), (kept or {}).get('info', {}).get('title') or '', kept,
+                               saved_at=entry['savedAt'])
                 return self._send(200, public_state())
             if path == '/api/open-history':
                 name = body.get('session')

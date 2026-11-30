@@ -2373,5 +2373,7 @@
 "Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.": "이 페이지를 열어 둔 채로 몇 분 기다린 뒤 PS5에서 다시 Save Garage를 선택하세요. ‘자세히 보기’에 시도할 때마다 기록이 표시돼요.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes.": "GarlicSaves가 로그인의 요청을 약 {0}분 동안 제한하고 있어요.",
 "Try again after that.": "그 뒤에 다시 시도하세요.",
-"GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves가 로그인의 요청을 약 {0}분 동안 제한하고 있어요. 그 뒤에 다시 시도하세요. PS5나 Save Garage에는 아무 문제가 없어요."
+"GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves가 로그인의 요청을 약 {0}분 동안 제한하고 있어요. 그 뒤에 다시 시도하세요. PS5나 Save Garage에는 아무 문제가 없어요.",
+"Saved": "저장 일시",
+"Newest": "최신"
 }

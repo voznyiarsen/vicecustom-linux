@@ -43,6 +43,7 @@ The whole app state, polled about once a second by the UI.
     "ammo": [{"inv": 0, "idx": 120, "type": "rifle", "label": "Assault rifle ammo", "value": 280, "full": 300, "max": 300}],
     "size": 1303232,                                  // the decrypted save's bytes (memory.dat or SARC000n)
     "sizeLimit": 2080000 | null,                      // the Autosave's limit (null for a manual save): see below
+    "savedAt": "2026-11-27T14:02:34Z" | null,         // when the PS5 last wrote the save, in UTC: see below
     "modified": false,
     "recovered": false,                               // holds a file from this computer (a recovery)
     "changes": [{"kind": "bank", "from": 5000, "to": 85000}],
@@ -50,7 +51,7 @@ The whole app state, polled about once a second by the UI.
   }],
   "job": {"id": 3, "kind": "download", "status": "running", "stage": "need_power", "needPower": true,
           "progress": {"files": 2, "total": 5} | null, "hint": null, "error": null, "wait": null, "log": []},
-  "skipped": [{"file": "sdimg_SAVEDATASARC0003", "subtitle": "Mission name", "why": "damaged"}],   // story saves left out: "damaged" or "layout"
+  "skipped": [{"file": "sdimg_SAVEDATASARC0003", "subtitle": "Mission name", "why": "damaged", "savedAt": "2026-11-23T16:50:01Z" | null}],   // story saves left out: "damaged" or "layout"
   "users": [{"id": "1447854d", "name": "Name"}],   // the users of the PS5 the session came from (its transfer data)
   "fileCount": 11,                                    // saves of the downloaded account, all of which go back to the PS5
   "version": "1.37.1",
@@ -75,6 +76,17 @@ after a restart has both; putting the save's original back (`/api/restore`) remo
 compression (as GarlicSaves has done for some manual saves, about 0.4% over the save) would not fit much past that, so
 `/api/patch` refuses any Autosave edit whose result is bigger, with `save_autosave_too_big`. Manual saves have no such
 slot, so `sizeLimit` is `null` for them.
+
+`savedAt` is when the PS5 last wrote the save, the time its own list of saved data shows: ISO 8601 in UTC, to the
+second (the page shows it in the computer's time zone), or `null` when it isn't known (engine/savetimes.py).
+
+- It comes from the save's `param.sfo`: `PARAMS` holds it at 0x68 as a 64-bit Unix time.
+- When that can't be read, it comes from the header the PS5 sent the file with in the download: the file's
+  modification time at 0xD0, kept in the entry's `manifest.json`. Both always agree, so this also gives a time to a
+  save in `skipped`.
+- A save Save Garage edited and sent back keeps its time. The PS5 writes it back with the time in its header, so the
+  time is when the game wrote the save, not when it was edited.
+- A file opened on its own has none (`null`), unless it was opened from a download on this computer.
 
 ## GET /api/slot?file=…
 
@@ -1208,12 +1220,14 @@ while a file is open on its own every other client is refused.
   whatever its age (the page warns first about an older one, or one sent back before), after checking its backup
   (`incomplete_backup`).
 - `GET /api/offline-backups`, before a PS5 is chosen: every download on this computer, as `<console>/<date>`; with
-  `?backup=<id>`, its decrypted story saves, `{"slots": {"SARC0001": "<mission title>", "memory.dat": "…"}}`.
-  `POST /api/open-backup-slot` with `{"backup", "name"}` opens one of them on its own.
+  `?backup=<id>`, its decrypted story saves, `{"slots": {"SARC0001": "<mission title>", "memory.dat": "…"}, "savedAt":
+  {"SARC0001": "2026-11-20T16:27:05Z", "memory.dat": null}}` (each save's `savedAt`, see the state's `slots`).
+  `POST /api/open-backup-slot` with `{"backup", "name"}` opens one of them on its own, with its `savedAt`.
 - `POST /api/local-open?name=SARC0001` (or `memory.dat`) with the decrypted file as `application/octet-stream`, up to
   32 MiB, opens a file on its own. `GET /api/local-library` lists the files saved that way
-  (`{"files": [{"id", "name", "modified", "platform"}]}`, `platform` being where a save opened from another platform
-  came from, or null), and `POST /api/local-reopen` with `{"id"}` opens one again, with its platform.
+  (`{"files": [{"id", "name", "modified", "platform", "savedAt"}]}`, `platform` being where a save opened from another
+  platform came from, or null, and `savedAt` when the PS5 wrote the save it was opened from, for one opened from a
+  download on this computer, or null), and `POST /api/local-reopen` with `{"id"}` opens one again, with its platform.
 
 While a file is open on its own, `localEdit` is true and `slots` holds just it. `/api/patch` (with the state's
 `selectionId`) saves the edited file on this computer, without GarlicSaves (stage `local_saved`): it ends where its JSON
