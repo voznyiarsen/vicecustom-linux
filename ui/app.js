@@ -4256,6 +4256,8 @@
               <div class="row">${job.accounts.map(a => `<button class="btn primary" data-act="choose-account" data-owner="${esc(a.id)}">${ic('user')}<span data-no-i18n>${esc(a.name)}</span></button>`).join('')}</div>
               <div class="detail">These accounts each have a GTA VI save on this PS5.</div></div>` : ''}
             ${uploadNetworkHelp(job.hint)}
+            ${job.kind === 'upload' && job.keyBusy ? `<div class="callout"><div>GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-102254-4. Nothing is wrong with your PS5 or Save Garage.</div>
+              <div>Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.</div></div>` : ''}
             ${['upload_no_files_yet', 'upload_no_files_unsupported'].includes(job.hint) ? `<div class="callout"><div>The PS5 stopped before any file arrived. If it’s still transferring, wait. Otherwise start Data Transfer again.</div>
               ${job.hint === 'upload_no_files_unsupported' ? '<div>The PS5 requested information this version could not supply. Show details lists the request.</div>' : ''}
               <div class="row">${helpLink('send', 'nothing', 'More help')}</div></div>` : ''}

@@ -114,7 +114,7 @@ class LocalIPv6Tests(unittest.TestCase):
                  '[data] GFP5 file complete id=1 bytes=8 path=save0', '[cmd] response complete cmd=0xb3',
                  '[cmd] response complete cmd=0x94']
         calls = self.upload_stages(lines)
-        self.assertTrue(any(c.args == ('transferring',) and c.kwargs == {'hint': None} for c in calls))
+        self.assertTrue(any(c.args == ('transferring',) and c.kwargs == {'hint': None, 'keyBusy': False} for c in calls))
         self.assertEqual(calls[-1].args, ('uploaded',))
 
     def test_repeated_control_disconnects_then_data_connection(self):
@@ -203,7 +203,7 @@ class LocalIPv6Tests(unittest.TestCase):
         calls = self.upload_stages(['response complete cmd=0xb3', 'response complete cmd=0x94',
                                     'GFP5 file complete id=1 bytes=8 path=save0'])
         hint = next(i for i, c in enumerate(calls) if c.kwargs.get('hint') == 'upload_no_files_yet')
-        self.assertEqual([(c.args, c.kwargs) for c in calls[hint + 1:]], [(('transferring',), {'hint': None}), (('uploaded',), {})])
+        self.assertEqual([(c.args, c.kwargs) for c in calls[hint + 1:]], [(('transferring',), {'hint': None, 'keyBusy': False}), (('uploaded',), {})])
 
     # pull request #40, from Isaac吃人's report (GitHub issue #43): a request the transfer code had no answer for, then a
     # close before any file. The source ends the control connection after a control request it doesn't support, so the

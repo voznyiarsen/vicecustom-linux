@@ -2365,5 +2365,10 @@
 "If it still fails, turn on Send over IPv4 on the Send back step and try again.": "إذا استمر الفشل، ففعّل «الإرسال عبر IPv4» في خطوة الإرجاع ثم حاول مرة أخرى.",
 "This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "بهذا يتلقى PS5 الرد الذي كانت تعطيه الإصدارات الأقدم، ويصل ملف الحفظ عبر IPv4.",
 "Try this if the PS5 shows a network error right after you pick Save Garage. Some PS5s ask to get the save over IPv6, which some home networks block.": "جرّب هذا إذا عرض PS5 خطأً في الشبكة مباشرةً بعد اختيارك Save Garage. بعض أجهزة PS5 تطلب استلام ملف الحفظ عبر IPv6، وبعض الشبكات المنزلية تحظر ذلك.",
-"Some PS5s ask to get the save over IPv6, which some home networks block. This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "بعض أجهزة PS5 تطلب استلام ملف الحفظ عبر IPv6، وبعض الشبكات المنزلية تحظر ذلك. بهذا يتلقى PS5 الرد الذي كانت تعطيه الإصدارات الأقدم، ويصل ملف الحفظ عبر IPv4."
+"Some PS5s ask to get the save over IPv6, which some home networks block. This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "بعض أجهزة PS5 تطلب استلام ملف الحفظ عبر IPv6، وبعض الشبكات المنزلية تحظر ذلك. بهذا يتلقى PS5 الرد الذي كانت تعطيه الإصدارات الأقدم، ويصل ملف الحفظ عبر IPv4.",
+"GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-{0}-{1}.": "خدمة المفاتيح في GarlicSaves بطيئة أو مشغولة الآن، لذلك قد يتوقف PS5 ويعرض NW-{0}-{1}.",
+"Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again.": "أبقِ هذه الصفحة مفتوحة، وانتظر بضع دقائق، ثم اختر Save Garage على جهاز PS5 مجددًا.",
+"Show details lists each try.": "يعرض «إظهار التفاصيل» كل محاولة.",
+"GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-{0}-{1}. Nothing is wrong with your PS5 or Save Garage.": "خدمة المفاتيح في GarlicSaves بطيئة أو مشغولة الآن، لذلك قد يتوقف PS5 ويعرض NW-{0}-{1}. لا توجد أي مشكلة في جهاز PS5 لديك أو في Save Garage.",
+"Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.": "أبقِ هذه الصفحة مفتوحة، وانتظر بضع دقائق، ثم اختر Save Garage على جهاز PS5 مجددًا. يعرض «إظهار التفاصيل» كل محاولة."
 }

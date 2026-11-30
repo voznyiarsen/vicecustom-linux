@@ -2365,5 +2365,10 @@
 "If it still fails, turn on Send over IPv4 on the Send back step and try again.": "그래도 실패하면 보내기 단계에서 ‘이전 버전처럼 IPv4로 보내기’를 켜고 다시 시도하세요.",
 "This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "그러면 PS5가 이전 버전이 주던 응답을 받고, 세이브는 IPv4로 전송됩니다.",
 "Try this if the PS5 shows a network error right after you pick Save Garage. Some PS5s ask to get the save over IPv6, which some home networks block.": "Save Garage를 고른 직후 PS5에 네트워크 오류가 뜨면 이 옵션을 써 보세요. 일부 PS5는 세이브를 IPv6로 받으려고 하는데, 이를 막는 가정용 네트워크가 있습니다.",
-"Some PS5s ask to get the save over IPv6, which some home networks block. This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "일부 PS5는 세이브를 IPv6로 받으려고 하는데, 이를 막는 가정용 네트워크가 있습니다. 그러면 PS5가 이전 버전이 주던 응답을 받고, 세이브는 IPv4로 전송됩니다."
+"Some PS5s ask to get the save over IPv6, which some home networks block. This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "일부 PS5는 세이브를 IPv6로 받으려고 하는데, 이를 막는 가정용 네트워크가 있습니다. 그러면 PS5가 이전 버전이 주던 응답을 받고, 세이브는 IPv4로 전송됩니다.",
+"GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-{0}-{1}.": "GarlicSaves의 키 서비스가 지금 느리거나 바빠서 PS5가 중간에 포기하고 NW-{0}-{1} 오류를 표시할 수 있어요.",
+"Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again.": "이 페이지를 열어 둔 채로 몇 분 기다린 뒤 PS5에서 다시 Save Garage를 선택하세요.",
+"Show details lists each try.": "‘자세히 보기’에 시도할 때마다 기록이 표시돼요.",
+"GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-{0}-{1}. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves의 키 서비스가 지금 느리거나 바빠서 PS5가 중간에 포기하고 NW-{0}-{1} 오류를 표시할 수 있어요. PS5나 Save Garage에는 아무 문제가 없어요.",
+"Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.": "이 페이지를 열어 둔 채로 몇 분 기다린 뒤 PS5에서 다시 Save Garage를 선택하세요. ‘자세히 보기’에 시도할 때마다 기록이 표시돼요."
 }

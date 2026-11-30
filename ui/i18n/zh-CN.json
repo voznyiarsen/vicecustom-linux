@@ -2368,5 +2368,10 @@
 "If it still fails, turn on Send over IPv4 on the Send back step and try again.": "如果仍然失败，请在“传回”这一步打开“像旧版本那样通过 IPv4 发送”，然后再试一次。",
 "This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "这样 PS5 收到的是旧版本给出的应答，存档会通过 IPv4 传过来。",
 "Try this if the PS5 shows a network error right after you pick Save Garage. Some PS5s ask to get the save over IPv6, which some home networks block.": "如果选择 Save Garage 后 PS5 立刻显示网络错误，请试试这个选项。有些 PS5 会要求通过 IPv6 接收存档，而有些家庭网络会拦截 IPv6。",
-"Some PS5s ask to get the save over IPv6, which some home networks block. This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "有些 PS5 会要求通过 IPv6 接收存档，而有些家庭网络会拦截 IPv6。这样 PS5 收到的是旧版本给出的应答，存档会通过 IPv4 传过来。"
+"Some PS5s ask to get the save over IPv6, which some home networks block. This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "有些 PS5 会要求通过 IPv6 接收存档，而有些家庭网络会拦截 IPv6。这样 PS5 收到的是旧版本给出的应答，存档会通过 IPv4 传过来。",
+"GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-{0}-{1}.": "GarlicSaves 的密钥服务现在很慢或很忙，PS5 可能会中途放弃并显示 NW-{0}-{1}。",
+"Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again.": "保持本页打开，等几分钟，然后在 PS5 上再次选择 Save Garage。",
+"Show details lists each try.": "「显示详情」会列出每一次尝试。",
+"GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-{0}-{1}. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves 的密钥服务现在很慢或很忙，PS5 可能会中途放弃并显示 NW-{0}-{1}。你的 PS5 和 Save Garage 都没有问题。",
+"Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.": "保持本页打开，等几分钟，然后在 PS5 上再次选择 Save Garage。「显示详情」会列出每一次尝试。"
 }

@@ -213,6 +213,17 @@ def log(msg):
         del JOB['log'][:-200]
 
 
+def key_line(msg):
+    """The transfer-key relay's line for the job log. A key that came too late or not at all during a send-back also
+    marks the job (keyBusy), for the Send back step's note (issue #48): the PS5 gives up after about 30 seconds and can
+    show NW-102254-4 while GarlicSaves' key service is busy. The first file that moves clears it."""
+    log(msg)
+    if msg.startswith('Key service:') and not msg.startswith('Key service: answered in'):
+        with LOCK:
+            if JOB.get('kind') == 'upload' and JOB.get('status') == 'running':
+                JOB['keyBusy'] = True
+
+
 TRACE_PART = 2000           # the most the job log keeps of one part of a traceback: a frame, or the exception's text
 
 
@@ -229,7 +240,7 @@ def log_traceback(e):
 
 def relay():
     if RELAY['r'] is None:
-        RELAY['r'] = garlic.OracleRelay(G, log, wait=KEY_WAIT)
+        RELAY['r'] = garlic.OracleRelay(G, key_line, wait=KEY_WAIT)
     return RELAY['r']
 
 
@@ -294,7 +305,7 @@ def start_job(kind, fn):
         if JOB['status'] == 'running' or RESTART.is_set():      # nothing new starts while Save Garage restarts
             raise Fail('busy')
         JOB.update(id=JOB['id'] + 1, kind=kind, status='running', stage='starting', needPower=False, progress=None, error=None, hint=None, accounts=None,
-                   wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None)
+                   wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False)
         CANCEL.clear()
 
     def failed(code, detail):
@@ -2180,7 +2191,7 @@ def job_upload(target=None, ipv4=False):
                 stage('console_connected', hint=None)
         elif 'gfp5 id=' in low and ' path=' in low and files == 0:
             unsupported = False
-            stage('transferring', hint=None)
+            stage('transferring', hint=None, keyBusy=False)
         elif drain_until is not None and '[data] gfp5 chunk' in low:
             drain_until = time.monotonic() + UPLOAD_RECEIPT_WAIT
         elif 'gfp5 file complete' in low:
@@ -2198,7 +2209,7 @@ def job_upload(target=None, ipv4=False):
                         stage('waiting_receipts', hint=None)
                     drain_until = time.monotonic() + UPLOAD_RECEIPT_WAIT
                 elif files == 1:
-                    stage('transferring', hint=None)
+                    stage('transferring', hint=None, keyBusy=False)
             with LOCK:
                 JOB['progress'] = {'files': files, 'total': total}
         elif 'response complete cmd=0xb3' in low:

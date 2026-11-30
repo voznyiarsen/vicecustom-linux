@@ -168,5 +168,37 @@ class Outage(unittest.TestCase):
             self.assertNotIn('Traceback', ''.join(x['m'] for x in job['log']))
 
 
+
+class KeyBusy(unittest.TestCase):
+    """A transfer key that came too late or not at all during a send-back marks the job for the Send back step's note
+    (issue #48: the PS5 gives up after about 30 s and can show NW-102254-4); a key in time, or another job, doesn't."""
+
+    def test_a_late_or_missing_key_marks_a_send_back(self):
+        with patch.dict(app.JOB, {'kind': 'upload', 'status': 'running', 'keyBusy': False, 'log': []}):
+            app.key_line('Key service: answered in 1.8 s (1 request)')
+            self.assertFalse(app.JOB['keyBusy'])
+            for line in ('Key service: answered too late, after 30.0 s (3 requests)',
+                         'Key service: no worker free after 42 s (3 requests queued)',
+                         'Key service: could not reach GarlicSaves (no keys after 42 s, 3 requests)'):
+                app.JOB['keyBusy'] = False
+                app.key_line(line)
+                self.assertTrue(app.JOB['keyBusy'], line)
+                self.assertEqual(app.JOB['log'][-1]['m'], line)
+
+    def test_other_jobs_and_other_lines_are_not_marked(self):
+        with patch.dict(app.JOB, {'kind': 'download', 'status': 'running', 'keyBusy': False, 'log': []}):
+            app.key_line('Key service: worker took too long (running after 42 s, 3 requests)')
+            self.assertFalse(app.JOB['keyBusy'])
+        with patch.dict(app.JOB, {'kind': 'upload', 'status': 'running', 'keyBusy': False, 'log': []}):
+            app.key_line('key relay: ConnectionResetError')
+            self.assertFalse(app.JOB['keyBusy'])
+
+    def test_a_new_job_starts_unmarked(self):
+        with patch.dict(app.JOB), patch.object(app, 'kill_proc'):
+            app.JOB['keyBusy'] = True
+            job = run_job(lambda: None, 'upload')
+            self.assertFalse(job['keyBusy'])
+
+
 if __name__ == '__main__':
     unittest.main()
