@@ -9,7 +9,8 @@ abstract: >-
   Save Garage is a free, open-source editor for GTA VI story-mode saves on PS5. It needs no jailbreak: the save moves
   between the PS5 and a computer through the console's own Data Transfer feature, and is decrypted and re-encrypted
   through GarlicSaves. It edits money, ammo and guns, stats, levels, the 100% checklist, the game's story cheats and
-  more, and documents what it learned about the save format.
+  more, and documents what it learned about the save format. It also opens saves from Xbox Series, VIctory and Whiplash
+  (experimental), and runs in a web browser or as a desktop app for Windows and macOS.
 version: 1.37.0
 date-released: 2026-11-30
 license: GPL-3.0-only
@@ -21,6 +22,7 @@ keywords:
   - "Grand Theft Auto VI"
   - "save editor"
   - "PS5"
+  - "Xbox Series"
   - "save game"
   - "reverse engineering"
 references:
