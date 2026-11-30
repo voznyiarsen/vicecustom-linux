@@ -2361,5 +2361,12 @@
 "Saved outfits added (Jason)": "已添加的已保存服装（Jason）",
 "The saved outfits in this save don’t look the way Save Garage expects, so none are added.": "此存档中的已保存服装与 Save Garage 预期的不一致，因此不会添加任何服装。",
 "Copies the saved outfits of two finished saves from other players into Lucia’s and Jason’s empty outfit slots. Each outfit goes into the slot it has in those saves, and only if that slot is empty, so your own outfits stay as they are.": "将其他玩家两个已通关存档中的已保存服装复制到 Lucia 和 Jason 的空服装槽位。每套服装都会放入它在那些存档中所在的槽位，且仅在该槽位为空时放入，因此你自己的服装会保持不变。",
-"Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.": "这些服装中的衣物大多是套装部件，任何存档都没有将其作为物品保存。它们无法加入衣柜，因此服装会像那两个存档一样保留它们。角色还没有的、属于衣柜物品的衣物会先添加。"
+"Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.": "这些服装中的衣物大多是套装部件，任何存档都没有将其作为物品保存。它们无法加入衣柜，因此服装会像那两个存档一样保留它们。角色还没有的、属于衣柜物品的衣物会先添加。",
+"Send over IPv4, the way older versions did": "像旧版本那样通过 IPv4 发送",
+"Try this if the PS5 shows a network error right after you pick Save Garage.": "如果选择 Save Garage 后 PS5 立刻显示网络错误，请试试这个选项。",
+"Some PS5s ask to get the save over IPv6, which some home networks block.": "有些 PS5 会要求通过 IPv6 接收存档，而有些家庭网络会拦截 IPv6。",
+"If it still fails, turn on Send over IPv4 on the Send back step and try again.": "如果仍然失败，请在“传回”这一步打开“像旧版本那样通过 IPv4 发送”，然后再试一次。",
+"This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "这样 PS5 收到的是旧版本给出的应答，存档会通过 IPv4 传过来。",
+"Try this if the PS5 shows a network error right after you pick Save Garage. Some PS5s ask to get the save over IPv6, which some home networks block.": "如果选择 Save Garage 后 PS5 立刻显示网络错误，请试试这个选项。有些 PS5 会要求通过 IPv6 接收存档，而有些家庭网络会拦截 IPv6。",
+"Some PS5s ask to get the save over IPv6, which some home networks block. This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "有些 PS5 会要求通过 IPv6 接收存档，而有些家庭网络会拦截 IPv6。这样 PS5 收到的是旧版本给出的应答，存档会通过 IPv4 传过来。"
 }

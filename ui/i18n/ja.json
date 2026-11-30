@@ -2358,5 +2358,12 @@
 "Saved outfits added (Jason)": "保存済みの衣装を追加（Jason）",
 "The saved outfits in this save don’t look the way Save Garage expects, so none are added.": "このセーブデータの保存済み衣装がSave Garageの想定と異なるため、何も追加されません。",
 "Copies the saved outfits of two finished saves from other players into Lucia’s and Jason’s empty outfit slots. Each outfit goes into the slot it has in those saves, and only if that slot is empty, so your own outfits stay as they are.": "他のプレイヤーのクリア済みセーブデータ2つにある保存済みの衣装を、LuciaとJasonの空いている衣装スロットにコピーします。各衣装はそれらのセーブデータと同じスロットに、そのスロットが空いている場合にのみ入るため、自分の衣装はそのまま残ります。",
-"Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.": "これらの衣装の服のほとんどは、どのセーブデータにもアイテムとして存在しないコスチュームパーツです。それらはワードローブに追加できないため、衣装には2つのセーブデータと同じ形でそのまま含まれます。ワードローブのアイテムである服は、キャラクターが持っていなければ先に追加されます。"
+"Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.": "これらの衣装の服のほとんどは、どのセーブデータにもアイテムとして存在しないコスチュームパーツです。それらはワードローブに追加できないため、衣装には2つのセーブデータと同じ形でそのまま含まれます。ワードローブのアイテムである服は、キャラクターが持っていなければ先に追加されます。",
+"Send over IPv4, the way older versions did": "古いバージョンと同じようにIPv4で送る",
+"Try this if the PS5 shows a network error right after you pick Save Garage.": "Save Garageを選んだ直後にPS5がネットワークエラーを表示するときは、これを試します。",
+"Some PS5s ask to get the save over IPv6, which some home networks block.": "一部のPS5はセーブデータをIPv6で受け取ろうとしますが、それをブロックする家庭用ネットワークもあります。",
+"If it still fails, turn on Send over IPv4 on the Send back step and try again.": "それでも失敗する場合は、「送り返す」のステップで「古いバージョンと同じようにIPv4で送る」をオンにして、もう一度試します。",
+"This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "これでPS5には古いバージョンと同じ応答が返り、セーブデータはIPv4で届きます。",
+"Try this if the PS5 shows a network error right after you pick Save Garage. Some PS5s ask to get the save over IPv6, which some home networks block.": "Save Garageを選んだ直後にPS5がネットワークエラーを表示するときは、これを試します。一部のPS5はセーブデータをIPv6で受け取ろうとしますが、それをブロックする家庭用ネットワークもあります。",
+"Some PS5s ask to get the save over IPv6, which some home networks block. This gives the PS5 the answer older versions gave, so the save comes over IPv4.": "一部のPS5はセーブデータをIPv6で受け取ろうとしますが、それをブロックする家庭用ネットワークもあります。これでPS5には古いバージョンと同じ応答が返り、セーブデータはIPv4で届きます。"
 }

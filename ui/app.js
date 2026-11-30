@@ -200,6 +200,7 @@
   // a sign-in link GarlicSaves gave (the server only passes on http and https addresses; checked again here)
   const webLink = v => typeof v === 'string' && /^https?:\/\/[!-~]+$/i.test(v) ? v : null;
 
+  const IPV4_KEY = 'save-garage-ipv4-send';     // IPv4 send-back (issue #48), on or off, kept across starts
   const S = {
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
@@ -207,6 +208,7 @@
     garage: {}, ga: {q: '', cls: '', seen: false, limit: 60, exp: false, target: null},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
     restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}, sideFrom: null, stall: null,
+    ipv4: (() => { try { return localStorage.getItem(IPV4_KEY) === '1'; } catch { return false; } })(),
     reuse: false, pick: null,
     found: null, plat: {}, keysBusy: null, keysError: null, journeyFrom: null};   // saves from other platforms: what a file holds, where a save goes, the key file, a save on its way to a PS5
 
@@ -3842,6 +3844,8 @@
         </ol>
         ${snapshotNote(st)}
         ${st.slots.some(slot => slot.recovered) ? '<div class="callout info">Saves that hold your file from this computer keep their own mission titles on the PS5.</div>' : ''}
+        <div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-ipv4-send aria-describedby="ipv4-help" ${S.ipv4 ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Send over IPv4, the way older versions did</label> ${riskTag('experimental')}
+          <p class="help" id="ipv4-help">Try this if the PS5 shows a network error right after you pick Save Garage. Some PS5s ask to get the save over IPv6, which some home networks block.</p></div>
         <div class="row"><button class="btn primary" data-act="upload" ${S.deleted && !running() ? '' : 'disabled'}>${ic('send', 1)}Send save to PS5</button>
           <button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Undo all edits</button></div>
         ${jobBox('upload restore')}${stallSlot}
@@ -3924,8 +3928,8 @@
     <pre id="${id}" dir="ltr" data-no-i18n>${esc(text)}</pre></div>`;
   // the firewall rule from docs/transfer-network.md, for an administrator PowerShell in the Windows download's folder
   const PS_RULE = "$program = (Resolve-Path -LiteralPath '.\\app\\python\\python.exe' -ErrorAction Stop).Path\n"
-    + "New-NetFirewallRule -DisplayName 'Save Garage PS5 data TCP 1005' -Direction Inbound -Action Allow -Program $program -Profile Private -Protocol TCP -LocalPort 1005 -RemoteAddress LocalSubnet";
-  const PS_UNDO = "Remove-NetFirewallRule -DisplayName 'Save Garage PS5 data TCP 1005'";
+    + "New-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005' -Direction Inbound -Action Allow -Program $program -Profile Private -Protocol TCP -LocalPort 1004-1005 -RemoteAddress LocalSubnet";
+  const PS_UNDO = "Remove-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005', 'Save Garage PS5 data TCP 1005' -ErrorAction SilentlyContinue";
   const LINUX_PORTS = 'sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1004\nsudo sysctl -w net.ipv4.ip_unprivileged_port_start=1024';
   const osSteps = () => `<dl class="os-steps">${[['Windows', IPV6_HOW.win32], ['Mac', IPV6_HOW.darwin], ['Linux', IPV6_HOW.linux]]
     .map(([os, how]) => `<div><dt data-no-i18n>${os}</dt><dd>${how}</dd></div>`).join('')}</dl>`;
@@ -3941,7 +3945,9 @@
     ['On Windows, set the network to Private and allow Python through the firewall.',
       para('When Windows Firewall asks about Python, allow it on private networks. Or add this rule: open PowerShell as administrator in the Save Garage folder, the one with Start Save Garage.bat, and run:')
       + codeBox('ps-rule', 'PowerShell', PS_RULE) + para('To remove the rule later, run:') + codeBox('ps-undo', 'PowerShell', PS_UNDO)],
-    ['If a security suite is installed, add an exception for Save Garage instead of turning it off.']];
+    ['If a security suite is installed, add an exception for Save Garage instead of turning it off.'],
+    ['If it still fails, turn on Send over IPv4 on the Send back step and try again.',
+      para('Some PS5s ask to get the save over IPv6, which some home networks block. This gives the PS5 the answer older versions gave, so the save comes over IPv4.')]];
   const AGAIN = 'Keep this page open. Search again on the PS5 and select Save Garage.';
   const AFTER_DELETE = `${PS5_DELETE}, then pick Grand Theft Auto VI.`;
   // [group, heading, icon, mirrored right to left, [[answer id, question, answer], ...]]
@@ -4645,7 +4651,7 @@
       const {snapshot} = S.state, why = snapshotWhy(snapshot);
       if (why && !confirm(T(`${why} Sending it replaces every GTA VI save on the PS5 with the versions from that download. Send it?`) + '\n' + dateOf(snapshot.date))) return;
       const to = sendTarget(S.state);
-      act('/api/upload', to ? {to: to.id} : {});
+      act('/api/upload', {...(to ? {to: to.id} : {}), ...(S.ipv4 ? {ipv4: true} : {})});
       return;
     }
     if (a === 'restore') {
@@ -5032,6 +5038,7 @@
     }
     if (el.dataset && el.dataset.copyTo !== undefined) { S.copyTo[el.dataset.copyTo] = el.checked; }
     if (el.hasAttribute('data-reuse-download')) S.reuse = el.checked;
+    if (el.hasAttribute('data-ipv4-send')) { S.ipv4 = el.checked; try { localStorage.setItem(IPV4_KEY, el.checked ? '1' : '0'); } catch {} }
     if (el.checked && el.nextElementSibling?.classList.contains('track')) ignite(el.nextElementSibling);   // a switch lights up when turned on
   });
 
