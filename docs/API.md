@@ -881,6 +881,7 @@ game delivered when asked; nothing else here is confirmed on a PS5 yet.
   ],
   "properties": {"give": ["3ce76600", "1d285cdb"], "ledger": true},
   "plates": [{"key": "958e300a", "from": "EN4  76T", "to": "JAS ON2"}],  // a parked car's plate, by its record id: JAS  ON2
+  "upgrades": [{"key": "958e300a", "add": ["turbo", "transmission", "nitrous"]}],  // experimental parked-car upgrades
   "experimental": false,                                // true to give safehouses, impound lots and the like, or park in a safehouse's parking
   "autosave": true                                      // optional: this file is the Autosave, so keep it within the size limit
 }
@@ -956,10 +957,17 @@ the stockyard are the ones the story gives in playthrough A), `edition` 3 (GTA+ 
 `safehouse` 5 (the story safehouses, which the story never lets coexist), `story` 1 (`398a64a7`, no garage), `impound` 11
 (every save has them) and `unavailable` 2 (garages no save shows on sale). Properties the save owns are skipped.
 
-**Not supported yet** (`not_supported_yet`): upgrades (`upgrades`, `engine`, `transmission`, `turbo`, `nitrous`,
-`boost`, `brakes`, `suspension`, `armour`, `stage`, `mods` in an add or at the top) and a `trunk` other than the model's own
-size (`read()` gives `trunk` per model; `null` when no game-written row shows it). Which item is which engine stage is
-not known yet: that needs a PS5 session.
+**Upgrades (experimental, not tested on a PS5 yet).** `upgrades` adds `turbo`, `transmission` and/or `nitrous` to a car
+parked in a garage spot whose record is in the garage form with a valid tag-1 word list, named by its record id (`key`).
+Those three have the same inventory item and record word across every vehicle class in the game-written saves and
+`garagedata.DONORS` (`slotid_vmod_<model>_base_induction` / `_transmission` / `_boost`, plus the matching 32-bit word
+appended to the record's tag-1 word stream with updated length and CRC-32). Upgrades the record already carries are
+skipped; a mod slot that already holds a different item is refused with `slot_in_use`.
+
+**Not supported yet** (`not_supported_yet`): engine stages, brakes, suspension, armour, KERS and other unmapped mods
+(engine hashes differ between car models and bikes, so those still need one-purchase-at-a-time PS5 captures), upgrades
+inside an `add` entry, and a `trunk` other than the model's own size (`read()` gives `trunk` per model; `null` when no
+game-written row shows it).
 
 **Idempotent.** A property the save owns, an edition car it has, a car named without `spot` whose model it has, and a spot
 that holds that model already are skipped, so the same edit applied again changes nothing; the same edit of the same
@@ -974,7 +982,7 @@ engine checks the same limit itself.
 
 Refused, with nothing written: `bad_request`, `bad_plate`, `plate_too_long`, `plate_characters` (a plate, as above),
 `read_only` (a plate the save doesn't hold as above),
-`stale_item` (a plate edit whose car or old plate isn't in the save), `unknown_model`, `unknown_property`, `experimental_only`,
+`stale_item` (a plate or upgrade edit whose car or old plate isn't in the save), `slot_in_use` (an upgrade slot that already holds another part), `unknown_model`, `unknown_property`, `experimental_only`,
 `not_supported_yet`, `no_edition_car`, `no_donor`, `no_free_spot`, `spot_taken`, `bad_spot`, `not_owned` (a spot of a
 property the save doesn't own or get), `garage_layout` (the inventory isn't shaped as the game writes it, or an owned
 property's rows don't match its layout), `inventory_damaged` (a Guid used twice, Items not listing every row once, a
@@ -983,7 +991,9 @@ dangling parent index, a ParentGuids entry without a child), `item_limit`, `vehi
 
 `garage.read(b)` (`GET /api/garage`) gives what the Garage section needs: `vehicles` (each with `model`, `label`, `where`:
 `garage`, `exclusive` (an edition car), `impound` (in an impound lot, or marked impounded) or `storage` (a personal
-car outside), `property`, `spot`, `spotId`: the spot it stands in as `spots` names it, or `null`, and `record`), `spots`
+car outside), `property`, `spot`, `spotId`: the spot it stands in as `spots` names it, or `null`, `record`, `key`,
+`plate`, `plateEdit`, `plateWhy`, `upgradeEdit`, `upgradeWhy`, and `upgrades`: `{"installed": [...], "canAdd": [...],
+"blocked": [...]}` when editable), `spots`
 (`id`, `property`, `label`, `garage`, `ambient`, `index`, `free`, `experimental`) and `freeSpots`,
 `properties` (all 39: `id`, `kind`, `label`, `name`, `owned`, `layoutOk`, `experimental`, `layout`, `garages`, `catalog`
 (the unlock state), `counted`, `sold`, `storyGiven`), `catalogue` (all 334: `model`, `name`, `label`, `class`, `tag`,

@@ -403,4 +403,5 @@ def count(edits):
     n += sum(len(v) for v in (edits.get('outfits') or {}).values() if isinstance(v, list))
     ga = edits.get('garage') or {}
     n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or []) + len(ga.get('plates') or [])
+    n += sum(len(u.get('add') or []) for u in (ga.get('upgrades') or []) if isinstance(u, dict))
     return n
