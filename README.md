@@ -1,19 +1,28 @@
-<p align="center"><img src="assets/banner.png" alt="Save Garage: edit your GTA VI story save on PS5" width="100%"></p>
+<h1 align="center">
+  <img src="assets/banner.png" alt="Save Garage: edit your GTA VI story save on PS5. No jailbreak." width="100%">
+</h1>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Download the latest release</b></a>
-  &nbsp;&nbsp;|&nbsp;&nbsp; <a href="https://savegarage.dev"><b>savegarage.dev</b></a>
-  &nbsp;&nbsp;|&nbsp;&nbsp; <a href="https://savegarage.dev/support">Support</a>
-  &nbsp;&nbsp;|&nbsp;&nbsp; Windows, macOS and Linux &nbsp;&nbsp;|&nbsp;&nbsp; Free and open source (GPL-3.0)
+  <a href="https://github.com/NotHGM/save-garage/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/NotHGM/save-garage?style=flat-square&labelColor=302b50&color=fa2889"></a>
+  <a href="https://savegarage.dev/download"><img alt="Downloads" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fsavegarage.dev%2Fapi%2Fstats&query=%24.downloads&label=downloads&style=flat-square&labelColor=302b50&color=fd5d62"></a>
+  <a href="https://github.com/NotHGM/save-garage"><img alt="GitHub stars" src="https://img.shields.io/github/stars/NotHGM/save-garage?style=flat-square&labelColor=302b50&color=ff943c"></a>
+  <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-7d2569?style=flat-square&labelColor=302b50"></a>
+  <br>
+  <a href="#other-platforms-experimental"><img alt="Platforms: PS5, and Xbox, VIctory and Whiplash (experimental)" src="https://img.shields.io/badge/platforms-PS5%20%7C%20Xbox%20%C2%B7%20VIctory%20%C2%B7%20Whiplash%20%28experimental%29-7d2569?style=flat-square&labelColor=302b50"></a>
+  <a href="https://savegarage.dev"><img alt="Website: savegarage.dev" src="https://img.shields.io/badge/website-savegarage.dev-fa2889?style=flat-square&labelColor=302b50"></a>
+  <a href="https://savegarage.dev/support"><img alt="Support: leave a tip" src="https://img.shields.io/badge/support-leave%20a%20tip-fd5d62?style=flat-square&labelColor=302b50"></a>
 </p>
 
-> **Official releases come only from this repository's [Releases](../../releases) page,** and every one since 1.30.0 is
-> signed with Save Garage's release key. Copies and builds published anywhere else are not made or checked by NotHGM.
-> The website, [savegarage.dev](https://savegarage.dev), links only to those releases and shows
-> [how to check a download](https://savegarage.dev/safety#verify).
+<p align="center">
+  <a href="https://savegarage.dev/download"><b>Download</b></a> &nbsp;·&nbsp;
+  <a href="https://savegarage.dev/guide"><b>Guide</b></a> &nbsp;·&nbsp;
+  <a href="https://savegarage.dev/faq"><b>FAQ</b></a> &nbsp;·&nbsp;
+  <a href="https://savegarage.dev/support"><b>Support</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/NotHGM/save-garage/issues/new/choose"><b>Report a problem</b></a>
+</p>
 
-Save Garage edits your **GTA VI story-mode saves**: money, ammo, consumables and guns, stats, levels, the 100% checklist
-and more.
+Save Garage is a free, open-source editor for **GTA VI story-mode saves**: money, ammo, consumables and guns, stats,
+levels, the 100% checklist and more.
 
 - **PS5:** no jailbreak, and nothing is installed on the console. Your PS5 sends the save to your computer through its
   own Data Transfer feature, you edit it in Save Garage, and the PS5 takes it back the same way.
@@ -22,13 +31,15 @@ and more.
   "Experimental, not tested yet", and saves can't go back onto an Xbox console yet. See
   [Other platforms](#other-platforms-experimental).
 
-Run it on your own computer in one of two ways: **in your web browser** (the web-based downloads, for Windows, macOS and
-Linux) or as a **desktop app** in its own window (an installer for Windows 10 and 11, and a .dmg for macOS, notarised by
-Apple).
+Run it on your own Windows, macOS or Linux computer in one of two ways: **in your web browser** (the web-based
+downloads, for all three) or as a **desktop app** in its own window (an installer for Windows 10 and 11, and a .dmg for
+macOS, notarised by Apple).
 
-**Website: [savegarage.dev](https://savegarage.dev)**, with the [step-by-step guide](https://savegarage.dev/guide),
-[answers to common questions](https://savegarage.dev/faq), [what's safe and how to check a
-download](https://savegarage.dev/safety) and the [changelog](https://savegarage.dev/changelog).
+> [!IMPORTANT]
+> Official releases come only from this repository's [Releases](https://github.com/NotHGM/save-garage/releases) page,
+> and every one since 1.30.0 is signed with Save Garage's release key. Copies and builds published anywhere else are
+> not made or checked by NotHGM. The website, [savegarage.dev](https://savegarage.dev), links only to those releases
+> and shows [how to check a download](https://savegarage.dev/safety#verify).
 
 <p align="center"><img src="assets/screens/editor-overview.png" alt="The Overview of a save: Lucia and Jason with their strength, cardio and focus levels as rings and the cash they carry, and the BuckMe bank card" width="88%"></p>
 
@@ -39,9 +50,20 @@ a PS5. If it has saved you some time, you can leave a tip on **[savegarage.dev/s
 or with the **Support** button next to Help in the app. Tips are optional and unlock nothing: every feature is in the
 free download, for everyone.
 
+## Contents
+
+- **Using it:** [What you can change](#what-you-can-change) · [Other platforms](#other-platforms-experimental) ·
+  [Before you start](#before-you-start) · [How to use it](#how-to-use-it)
+- **Privacy and updates:** [What leaves your computer](#what-leaves-your-computer) ·
+  [Signing in to GarlicSaves](#signing-in-to-garlicsaves) · [Updates](#updates)
+- **Help:** [Good to know](#good-to-know) · [Troubleshooting](#troubleshooting) · [Linux notes](#linux-notes) ·
+  [Run from source](#run-from-source)
+- **Project:** [Related](#related) · [Support, contributing and citing](#support-contributing-and-citing) ·
+  [Credits and licence](#credits-and-licence)
+
 ## What you can change
 
-| | What | Status |
+| Area | What | Status |
 |---|---|---|
 | **Money** | Bank account, Family Savings and cash for Lucia and Jason. Family Savings goes up to about $2,000,000. The bank goes up to what its own money boxes hold at your point in the story, because shops spend from those: $2,000,000 once BuckMe gives the Premium account. An experimental option goes past them with up to 100 extra $85,000 stacks ($8,500,000 more), but the game may not let you spend that money. Cash goes up to $20,000. | Tested on PS5; the $85,000 stacks are experimental, and a player couldn't spend them (issue #8) |
 | **Ammo** | Every ammo type each character is carrying, named the way the game names it, with one click to refill to a full load (for example 300 assault rifle rounds), the most the game keeps; where the full load isn't known yet (grenades, sticky bombs, RPG and speargun ammo), up to 9,999. Also lists the weapons each character carries, and adds guns a character doesn't have yet: 15 for Lucia plus the grenade and sticky bomb, and 16 for Jason, each with the kit and default parts the game gives a gun you buy. | Ammo tested on PS5: the game keeps up to a full load and cuts larger amounts back to it. Adding guns tested on PS5: they show up in the loadout, as bought guns do |
@@ -73,7 +95,7 @@ those platforms yet, nor a save from one of them on a PS5, so the app marks it "
   PS5 save, an Xbox cloud save download (its folder), an Xbox "Save Game Data" file, a VIctory save or the zip that
   F1, then EXPORT SAVE makes, or a Whiplash save or a backup of the game's `7952987A` folder: a file, a folder or a zip.
   It says which platform the save is from, and asks when the file alone can't tell.
-- **The key file.** These saves are encrypted by the game, and Save Garage doesn't include the values that unlock them.
+- **The key file:** these saves are encrypted by the game, and Save Garage doesn't include the values that unlock them.
   It reads them from `gta6_save_tool.py` in alfizari's [GTA-6-Save-decrypt](https://github.com/alfizari/GTA-6-Save-decrypt)
   and checks them against a fingerprint; nothing in the file is run, and only the values are kept. Click **Download the
   key file** (that one file, from GitHub, only when you click) or **Load the file myself**.
@@ -103,7 +125,7 @@ those platforms yet, nor a save from one of them on a PS5, so the app marks it "
 The same steps with pictures, and a fix for every error message, are in the
 [guide on savegarage.dev](https://savegarage.dev/guide).
 
-1. **Download and start Save Garage** from [Releases](../../releases/latest). The web-based downloads open the editor
+1. **Download and start Save Garage** from [Releases](https://github.com/NotHGM/save-garage/releases/latest). The web-based downloads open the editor
    in your browser at `http://127.0.0.1:7283`; keep the small Save Garage window open while you use it. The desktop
    apps open it in their own window.
    - **Windows (web-based):** unzip `SaveGarage-…-windows-x64.zip` and double-click **Start Save Garage.bat**.
@@ -211,8 +233,7 @@ for a folder called `SaveGarage`). The bottom of the page says what is happening
 files (GitHub passes downloads on to its file servers, such as `release-assets.githubusercontent.com`). The requests
 carry no account, token or cookie, and nothing about you, your PS5 or your saves: just a fixed User-Agent,
 `SaveGarage-update-check (+https://github.com/NotHGM/save-garage)`. GitHub sees your IP address, as it would for any
-web page. They go through the same proxy as
-the rest of Save Garage. A download only happens when there is a new version.
+web page. They go through the same proxy as the rest of Save Garage. A download only happens when there is a new version.
 
 **How to turn it off.** Untick **Update automatically** at the bottom of the page. Save Garage then contacts GitHub only
 when you click **Check for updates**, and only tells you that a new version is out; an update it had already downloaded
@@ -234,7 +255,7 @@ install anything the maintainer didn't sign. A release that fails a check is not
 You can check a release yourself with OpenSSL 3: save this public key as `savegarage-release.pem` (its fingerprint, the
 SHA-256 of the 32 key bytes, is `869f51ec785be3965a30092c9f9efab9a553096f3d6e95ed585ab691ab325e0a`)
 
-```
+```text
 -----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAbwv7xvlWMCQqZ/VVnNwiVN4Mx19Ss4UHWyHVbp6LP1E=
 -----END PUBLIC KEY-----
@@ -242,7 +263,7 @@ MCowBQYDK2VwAyEAbwv7xvlWMCQqZ/VVnNwiVN4Mx19Ss4UHWyHVbp6LP1E=
 
 and run, in the folder with the downloads:
 
-```
+```sh
 openssl pkeyutl -verify -pubin -inkey savegarage-release.pem -rawin -in SHA256SUMS.txt -sigfile SHA256SUMS.txt.sig
 sha256sum -c --ignore-missing SHA256SUMS.txt
 ```
@@ -256,14 +277,6 @@ never changes a file and only tells you a new version is out. It doesn't install
 copy of Save Garage is running. What it did is logged in `update/update.log` in the data folder. An update or a
 rollback changes only the app's own folder and its working files in `update` in the data folder, never your saves,
 backups or GarlicSaves sign-in.
-
-## Related
-
-- [savegarage.dev](https://savegarage.dev): the website, with the step-by-step guide, the FAQ, safety and how
-  to check a download, and the changelog.
-- [GTA 6 hash database](https://github.com/NotHGM/gta6-hash-database): every name Save Garage has decoded (stats, items,
-  vehicles, missions, save keys) with the evidence for each, plus 2.41 million GTA VI hashes from the community's name
-  lists, as searchable text tables.
 
 ## Good to know
 
@@ -357,15 +370,15 @@ More answers, named after the exact messages the app shows, are in the
 | Version 1.29.1 or older stops with "GarlicSaves isn't accepting key requests from Save Garage's shared key" | GarlicSaves revoked that key. Update to 1.30.0 or newer and sign in to GarlicSaves. |
 | A download stops with "The PS5 didn't answer" | Go back to the PS5 home screen, close any other save-transfer tool so Data Transfer is free, and try again. |
 | A download stops with "The power-button wait timed out" | Download again, and when the app asks, hold the PS5 power button for about one second within about 5 minutes, then let go. It beeps after you let go; holding it longer turns the PS5 off. |
-| The bottom of the page says "Update failed" | Nothing changed: Save Garage stays on the version you have. A download that didn't finish or failed a check is tried again at the next check (or click Check for updates); a version that didn't start isn't tried again. You can always download the new version yourself from [Releases](../../releases/latest). `update/update.log` in the data folder says what happened. |
+| The bottom of the page says "Update failed" | Nothing changed: Save Garage stays on the version you have. A download that didn't finish or failed a check is tried again at the next check (or click Check for updates); a version that didn't start isn't tried again. You can always download the new version yourself from [Releases](https://github.com/NotHGM/save-garage/releases/latest). `update/update.log` in the data folder says what happened. |
 | The Linux `SaveGarage` folder is gone after a power cut during an update | Rename `.SaveGarage.backup` (named after your folder), next to where it was, back to `SaveGarage`. |
 
 ## Linux notes
 
-Run from source (below). The PS5 protocol uses ports 1004 to 1006, which Linux keeps for root. Allow them while you
-use Save Garage, and set it back afterwards:
+With the Linux build, or when you run from source (below), Save Garage needs ports 1004 to 1006 for the PS5, and Linux
+keeps those for root. Allow them while you use Save Garage, and set it back afterwards:
 
-```
+```sh
 sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1004
 sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1024
 ```
@@ -377,7 +390,7 @@ To use the editor from another device on your network, start it with your comput
 
 Python 3.10 or newer and `curl` are required.
 
-```
+```sh
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt          # Windows: .venv\Scripts\pip install -r requirements.txt
 .venv/bin/python engine/main.py --open             # Windows: .venv\Scripts\python engine\main.py --open
@@ -396,11 +409,21 @@ Each holds a `build.json` that tells the updater what kind of build it is. [`scr
 signs `SHA256SUMS.txt` with the release key and checks the signature the way the app does.
 `scripts/build_windows.bat` and `scripts/build_macos.sh` make single-folder builds with PyInstaller on those systems.
 
+## Related
+
+- [savegarage.dev](https://savegarage.dev): the website, with the [step-by-step guide](https://savegarage.dev/guide),
+  [answers to common questions](https://savegarage.dev/faq),
+  [what's safe and how to check a download](https://savegarage.dev/safety) and the
+  [changelog](https://savegarage.dev/changelog).
+- [GTA 6 hash database](https://github.com/NotHGM/gta6-hash-database): every name Save Garage has decoded (stats, items,
+  vehicles, missions, save keys) with the evidence for each, plus 2.41 million GTA VI hashes from the community's name
+  lists, as searchable text tables.
+
 ## Support, contributing and citing
 
 - **Tips:** Save Garage is free and stays free. If it saved you hours, you can support its development with a tip on
   [savegarage.dev/support](https://savegarage.dev/support).
-- **Problems and ideas:** open an [issue](../../issues/new/choose); the form asks for what helps. Never attach a save
+- **Problems and ideas:** open an [issue](https://github.com/NotHGM/save-garage/issues/new/choose); the form asks for what helps. Never attach a save
   file: it contains your PlayStation account ID. Security or privacy problems go privately, as
   [SECURITY.md](SECURITY.md) explains.
 - **Pull requests:** one topic each, story mode only. [CONTRIBUTING.md](CONTRIBUTING.md) covers what a pull request
@@ -408,41 +431,41 @@ signs `SHA256SUMS.txt` with the release key and checks the signature the way the
 - **Citing:** if you use Save Garage or its findings about the save format in your own work, cite it from
   [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button gives APA and BibTeX).
 
-## Credits and license
+## Credits and licence
+
+### Built on
+
+| Project | By | Licence | What Save Garage uses |
+|---|---|---|---|
+| **[gta6-save-editor](https://github.com/CoreyLyu76/gta6-save-editor)** | [CoreyLyu76](https://github.com/CoreyLyu76) | GPL-3.0 | Save Garage started from it: the local service, the money editor and the GarlicSaves client. |
+| **[GarlicTransfer](https://github.com/earthonion/GarlicTransfer)** | [earthonion](https://github.com/earthonion) | GPL-3.0 | Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does. |
+| **[GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker)** | [EizoVoid](https://github.com/Eizovoid) | GPL-3.0 | Save Garage unlocks the 61 story cheats with its list of where the save keeps each one. |
+| **[gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory)** | [Noamb15](https://github.com/Noamb15) | MIT | Save Garage reads and writes the game's save container with code ported from it, for saves from an Xbox, VIctory and Whiplash. |
+
+The app also links to **[xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader)** by
+[ardax12](https://github.com/ardax12) (MIT), without including it.
+
+### Contributors
+
+| Contributor | What they did | Pull requests and issues |
+|---|---|---|
+| **[HelloMoon-1](https://github.com/HelloMoon-1)** | PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix, and the plate and spot-picker ideas. | [#10](https://github.com/NotHGM/save-garage/pull/10), [#14](https://github.com/NotHGM/save-garage/pull/14), [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23), [#35](https://github.com/NotHGM/save-garage/pull/35), [#31](https://github.com/NotHGM/save-garage/issues/31), [#32](https://github.com/NotHGM/save-garage/pull/32), [#33](https://github.com/NotHGM/save-garage/pull/33), [#34](https://github.com/NotHGM/save-garage/pull/34), [#40](https://github.com/NotHGM/save-garage/pull/40), [#42](https://github.com/NotHGM/save-garage/pull/42), [#41](https://github.com/NotHGM/save-garage/pull/41) |
+| **[ImNotTom](https://github.com/ImNotTom)** | The PS5 Pro findings behind the send-back fix. | [#10](https://github.com/NotHGM/save-garage/pull/10) |
+| **[NexusRisen](https://github.com/NexusRisen)** | Fixes for cash stats, edit ordering and GarlicSaves outages, and the plate idea. | [#38](https://github.com/NotHGM/save-garage/pull/38) |
+| **[ShujiJaeger](https://github.com/ShujiJaeger)** | The strength, cardio and focus levels and the capacity bars. | [HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4), [#22](https://github.com/NotHGM/save-garage/pull/22) |
+| **slaysohard** (on Discord) | The fully unlocked save used to research garages, clothing, properties, the bank tier and the full map. | |
+
+The research, saves, reports and tests behind Save Garage, and where its artwork, fonts and icons come from, are
+credited in [CREDITS.md](CREDITS.md).
+
+### Licence
 
 Save Garage, Copyright (C) 2026 NotHGM. It is free software under the [GNU GPL v3](LICENSE), with the additional terms in
-[NOTICE](NOTICE) that section 7 of the licence allows. In short, for the parts written by NotHGM: a copy or modified
-version must keep the credit "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)", a modified
-version must say clearly that it is modified and not the official Save Garage, and a modified version you distribute
-must use its own name and logo.
+[NOTICE](NOTICE) that section 7 of the licence allows. In short, for the parts written by NotHGM:
 
-Save Garage started from
-[gta6-save-editor](https://github.com/CoreyLyu76/gta6-save-editor) by CoreyLyu76 and includes PS5 Data Transfer code
-and the GarlicSaves sign-in flow from [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) by earthonion, and
-the cheat mapping from [GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker) by
-EizoVoid, all GPL-3.0. The experimental saves from other platforms use code ported from
-[gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory) by Noamb15 (MIT), and the app links to
-[xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) by ardax12 (MIT) without
-including it. Details in [CREDITS.md](CREDITS.md).
-
-Contributors:
-
-- **HelloMoon-1**: PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in
-  China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix,
-  and the plate and spot-picker ideas ([#10](https://github.com/NotHGM/save-garage/pull/10),
-  [#14](https://github.com/NotHGM/save-garage/pull/14), [#18](https://github.com/NotHGM/save-garage/pull/18),
-  [#23](https://github.com/NotHGM/save-garage/pull/23), [#35](https://github.com/NotHGM/save-garage/pull/35),
-  [#31](https://github.com/NotHGM/save-garage/issues/31), [#32](https://github.com/NotHGM/save-garage/pull/32),
-  [#33](https://github.com/NotHGM/save-garage/pull/33), [#34](https://github.com/NotHGM/save-garage/pull/34),
-  [#40](https://github.com/NotHGM/save-garage/pull/40), [#42](https://github.com/NotHGM/save-garage/pull/42),
-  [#41](https://github.com/NotHGM/save-garage/pull/41)).
-- **ImNotTom**: the PS5 Pro findings behind the send-back fix ([#10](https://github.com/NotHGM/save-garage/pull/10)).
-- **NexusRisen**: fixes for cash stats, edit ordering and GarlicSaves outages, and the plate idea
-  ([#38](https://github.com/NotHGM/save-garage/pull/38)).
-- **ShujiJaeger**: the strength, cardio and focus levels and the capacity bars
-  ([HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4),
-  [#22](https://github.com/NotHGM/save-garage/pull/22)).
-- **slaysohard** (on Discord): the fully unlocked save used to research garages, clothing, properties, the bank tier and the full map.
+- a copy or modified version must keep the credit "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)";
+- a modified version must say clearly that it is modified and not the official Save Garage;
+- a modified version you distribute must use its own name and logo.
 
 Save Garage is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive or Sony Interactive
 Entertainment. Grand Theft Auto and PlayStation are trademarks of their owners. Use it on your own single-player saves.
