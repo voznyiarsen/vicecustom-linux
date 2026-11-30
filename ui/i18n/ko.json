@@ -2375,5 +2375,21 @@
 "Try again after that.": "그 뒤에 다시 시도하세요.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves가 로그인의 요청을 약 {0}분 동안 제한하고 있어요. 그 뒤에 다시 시도하세요. PS5나 Save Garage에는 아무 문제가 없어요.",
 "Saved": "저장 일시",
-"Newest": "최신"
+"Newest": "최신",
+"Every GTA VI story trophy, and the save progress behind it.": "GTA VI 스토리 트로피 전부와 그 뒤의 세이브 진행도예요.",
+"Set the save progress, not the trophy": "트로피가 아니라 세이브 진행도를 설정해요",
+"Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state.": "아래 각 트로피에는 그 트로피에 반영되는 세이브 진행도가 나오고, 그 진행도를 완료 상태로 설정할 수 있어요.",
+"Trophies you can set here": "여기서 설정할 수 있는 트로피",
+"Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.": "하나를 설정하면 세이브에서 그 진행도가 게임 자체의 총량까지 올라가고, 다시 플레이할 때 게임이 트로피를 판단해요.",
+"Set done": "완료로 설정",
+"Set all that can be done": "가능한 것 모두 설정",
+"Trophies you can’t set here": "여기서 설정할 수 없는 트로피",
+"Platinum": "플래티넘",
+"A one-off moment you do in play, so the save keeps no progress value to set for it.": "플레이 중에 하는 일회성 순간이라, 세이브에 설정할 진행도 값이 남지 않아요.",
+"This needs the whole game completed, including the story and lines that can’t be set here.": "이건 스토리와 여기서 설정할 수 없는 항목까지 포함해 게임 전체를 완료해야 해요.",
+"The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.": "다른 트로피를 모두 얻으면 PS5가 주기 때문에, 세이브에서 설정할 것이 없어요.",
+"The save doesn’t record which spots are scanned, so this can’t be set here.": "어느 지점을 스캔했는지는 세이브에 기록되지 않아서, 여기서는 설정할 수 없어요.",
+"A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "갱단 소탕은 여러 곳에 기록되고 자체 보상을 주기 때문에, 여기서 설정하는 건 안전하지 않아요.",
+"The strength skill isn’t among the values Save Garage can set.": "근력 스킬은 Save Garage가 설정할 수 있는 값에 들어가지 않아요.",
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "이건 당신의 범죄 프로필을 추적하는데, Save Garage가 절대 편집하지 않는 트로피 거울처럼 보여요."
 }

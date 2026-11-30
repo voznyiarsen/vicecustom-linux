@@ -2375,5 +2375,21 @@
 "Try again after that.": "Probeer het daarna opnieuw.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves beperkt de verzoeken van je aanmelding voor ongeveer {0} minuten. Probeer het daarna opnieuw. Er is niets mis met je PS5 of met Save Garage.",
 "Saved": "Opgeslagen op",
-"Newest": "Nieuwste"
+"Newest": "Nieuwste",
+"Every GTA VI story trophy, and the save progress behind it.": "Elke verhaaltrofee van GTA VI, en de voortgang in de savegame erachter.",
+"Set the save progress, not the trophy": "Zet de voortgang in de savegame, niet de trofee",
+"Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state.": "Elke trofee hieronder toont de voortgang in je savegame die ervoor meetelt, en laat je die voortgang op de voltooide stand zetten.",
+"Trophies you can set here": "Trofeeën die je hier kunt zetten",
+"Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.": "Zet je er een, dan gaat de voortgang ervan in je savegame naar het eigen totaal van de game, en de game beslist over de trofee zodra je weer speelt.",
+"Set done": "Op klaar zetten",
+"Set all that can be done": "Alles zetten wat kan",
+"Trophies you can’t set here": "Trofeeën die je hier niet kunt zetten",
+"Platinum": "Platina",
+"A one-off moment you do in play, so the save keeps no progress value to set for it.": "Een eenmalig moment dat je al spelend doet, dus de savegame houdt geen voortgangswaarde bij om te zetten.",
+"This needs the whole game completed, including the story and lines that can’t be set here.": "Hiervoor moet de hele game voltooid zijn, inclusief het verhaal en de regels die hier niet te zetten zijn.",
+"The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.": "De PS5 kent deze toe zodra elke andere trofee is behaald, dus er valt in de savegame niets te zetten.",
+"The save doesn’t record which spots are scanned, so this can’t be set here.": "De savegame houdt niet bij welke plekken gescand zijn, dus dit is hier niet te zetten.",
+"A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "Een bendeklus wordt op meerdere plekken opgeslagen en geeft eigen beloningen, dus dit hier zetten is niet veilig.",
+"The strength skill isn’t among the values Save Garage can set.": "De krachtvaardigheid hoort niet bij de waarden die Save Garage kan zetten.",
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Dit telt je crimineel profiel, dat lijkt op de trofeespiegel die Save Garage nooit bewerkt."
 }

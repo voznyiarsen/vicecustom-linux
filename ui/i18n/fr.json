@@ -2375,5 +2375,21 @@
 "Try again after that.": "Réessaie ensuite.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves limite les requêtes de ta connexion pendant environ {0} minutes. Réessaie ensuite. Il n’y a aucun problème avec ta PS5 ni avec Save Garage.",
 "Saved": "Sauvegardée le",
-"Newest": "La plus récente"
+"Newest": "La plus récente",
+"Every GTA VI story trophy, and the save progress behind it.": "Chaque trophée de l’histoire de GTA VI, et la progression de la sauvegarde derrière.",
+"Set the save progress, not the trophy": "Régler la progression de la sauvegarde, pas le trophée",
+"Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state.": "Chaque trophée ci-dessous montre la progression de ta sauvegarde qui compte pour lui, et te laisse régler cette progression sur l’état terminé.",
+"Trophies you can set here": "Trophées que tu peux régler ici",
+"Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.": "En régler un amène sa progression au total propre au jeu dans ta sauvegarde, puis le jeu décide du trophée quand tu rejoues.",
+"Set done": "Marquer comme fait",
+"Set all that can be done": "Régler tout ce qui est possible",
+"Trophies you can’t set here": "Trophées que tu ne peux pas régler ici",
+"Platinum": "Platine",
+"A one-off moment you do in play, so the save keeps no progress value to set for it.": "Un moment unique que tu fais en jouant, donc la sauvegarde ne garde aucune valeur de progression à régler.",
+"This needs the whole game completed, including the story and lines that can’t be set here.": "Cela demande de terminer tout le jeu, y compris l’histoire et les lignes qui ne peuvent pas être réglées ici.",
+"The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.": "La PS5 l’accorde une fois tous les autres trophées obtenus, donc il n’y a rien à régler dans la sauvegarde.",
+"The save doesn’t record which spots are scanned, so this can’t be set here.": "La sauvegarde ne retient pas quels endroits sont scannés, donc cela ne peut pas être réglé ici.",
+"A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "Un nettoyage de gang est écrit à plusieurs endroits et donne ses propres récompenses, donc le régler ici n’est pas sûr.",
+"The strength skill isn’t among the values Save Garage can set.": "La compétence de force ne fait pas partie des valeurs que Save Garage peut régler.",
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Cela suit ton profil criminel, qui ressemble au miroir des trophées que Save Garage ne modifie jamais."
 }

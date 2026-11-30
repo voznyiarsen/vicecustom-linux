@@ -2375,5 +2375,21 @@
 "Try again after that.": "Riprova dopo.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves sta limitando le richieste del tuo accesso per circa {0} minuti. Riprova dopo. Non c’è nessun problema con la tua PS5 né con Save Garage.",
 "Saved": "Salvato il",
-"Newest": "Più recente"
+"Newest": "Più recente",
+"Every GTA VI story trophy, and the save progress behind it.": "Ogni trofeo della storia di GTA VI e i progressi del salvataggio dietro di esso.",
+"Set the save progress, not the trophy": "Imposta i progressi del salvataggio, non il trofeo",
+"Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state.": "Ogni trofeo qui sotto mostra i progressi del tuo salvataggio che contano per esso e ti lascia portare quei progressi allo stato completato.",
+"Trophies you can set here": "Trofei che puoi impostare qui",
+"Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.": "Impostarne uno porta i suoi progressi al totale del gioco nel tuo salvataggio, poi il gioco decide il trofeo quando giochi di nuovo.",
+"Set done": "Segna come fatto",
+"Set all that can be done": "Imposta tutto il possibile",
+"Trophies you can’t set here": "Trofei che non puoi impostare qui",
+"Platinum": "Platino",
+"A one-off moment you do in play, so the save keeps no progress value to set for it.": "Un momento unico che fai giocando, quindi il salvataggio non tiene alcun valore di progresso da impostare.",
+"This needs the whole game completed, including the story and lines that can’t be set here.": "Serve completare tutto il gioco, inclusa la storia e le righe che non si possono impostare qui.",
+"The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.": "La PS5 lo assegna una volta ottenuti tutti gli altri trofei, quindi nel salvataggio non c’è nulla da impostare.",
+"The save doesn’t record which spots are scanned, so this can’t be set here.": "Il salvataggio non registra quali punti sono stati scansionati, quindi questo non si può impostare qui.",
+"A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "La ripulitura di una gang viene scritta in più punti e dà le proprie ricompense, quindi impostarla qui non è sicuro.",
+"The strength skill isn’t among the values Save Garage can set.": "L’abilità di forza non è tra i valori che Save Garage può impostare.",
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Questo tiene traccia del tuo profilo criminale, che sembra lo specchio dei trofei che Save Garage non modifica mai."
 }

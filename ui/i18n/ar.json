@@ -2375,5 +2375,21 @@
 "Try again after that.": "حاول مرة أخرى بعد ذلك.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "يحدّ GarlicSaves من الطلبات الواردة من تسجيل دخولك لمدة {0} دقيقة تقريبًا. حاول مرة أخرى بعد ذلك. لا توجد أي مشكلة في جهاز PS5 لديك أو في Save Garage.",
 "Saved": "تم الحفظ في",
-"Newest": "الأحدث"
+"Newest": "الأحدث",
+"Every GTA VI story trophy, and the save progress behind it.": "كل تروفي في قصة GTA VI والتقدّم في الحفظ الذي وراءه.",
+"Set the save progress, not the trophy": "اضبط التقدّم في الحفظ، لا التروفي نفسه",
+"Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state.": "كل تروفي بالأسفل يُظهر التقدّم في حفظك الذي يُحتسب له، ويتيح لك ضبط ذلك التقدّم على الحالة المكتملة.",
+"Trophies you can set here": "تروفيات يمكنك ضبطها هنا",
+"Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.": "ضبط واحد يرفع تقدّمه إلى إجمالي اللعبة نفسها في حفظك، ثم تقرّر اللعبة بشأن التروفي عندما تلعب من جديد.",
+"Set done": "وضع علامة تم",
+"Set all that can be done": "اضبط كل ما يمكن",
+"Trophies you can’t set here": "تروفيات لا يمكنك ضبطها هنا",
+"Platinum": "بلاتينية",
+"A one-off moment you do in play, so the save keeps no progress value to set for it.": "لحظة لمرة واحدة تؤديها أثناء اللعب، لذا لا يحتفظ الحفظ بأي قيمة تقدّم يمكن ضبطها.",
+"This needs the whole game completed, including the story and lines that can’t be set here.": "يتطلّب هذا إكمال اللعبة بالكامل، بما في ذلك القصة والأسطر التي لا يمكن ضبطها هنا.",
+"The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.": "تمنحها PS5 بمجرد الحصول على كل التروفيات الأخرى، لذا لا شيء في الحفظ لضبطه.",
+"The save doesn’t record which spots are scanned, so this can’t be set here.": "لا يسجّل الحفظ أي الأماكن تم مسحها، لذا لا يمكن ضبط هذا هنا.",
+"A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "تُكتب تصفية العصابة في عدة أماكن وتمنح مكافآتها الخاصة، لذا ضبطها هنا ليس آمنًا.",
+"The strength skill isn’t among the values Save Garage can set.": "مهارة القوة ليست من القيم التي يستطيع Save Garage ضبطها.",
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "هذا يتتبّع ملفّك الإجرامي، الذي يشبه مرآة التروفيات التي لا يعدّلها Save Garage أبدًا."
 }
