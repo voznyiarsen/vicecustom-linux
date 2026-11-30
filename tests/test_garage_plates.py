@@ -142,7 +142,7 @@ class Plates(unittest.TestCase):
 
     def test_every_donor_takes_a_plate(self):
         donors = list(gd.DONORS.values()) + [e['donor'] for e in gd.EDITION_CARS.values() if e['donor']]
-        self.assertEqual(len(donors), 56)
+        self.assertEqual(len(donors), 59)
         for d in donors:
             tpl = bytes.fromhex(d['hex'])
             form, off, p = garage.record_plate(tpl)
