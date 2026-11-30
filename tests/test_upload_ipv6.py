@@ -1,6 +1,7 @@
 import io
 import ipaddress
 import json
+import os
 from pathlib import Path
 import socket
 import struct
@@ -317,3 +318,89 @@ class UnansweredRequestLineTests(unittest.TestCase):
         self.assertIn('[compat] no registry value cmd=0xb5 sub=30 key=0x8c0 type=1 size=3', lines)
         compat = [line for line in lines if line.startswith('[compat]')]
         self.assertFalse([line for line in compat if '%x' % self.USER in line.lower()])
+
+
+class IPv4SendBackTests(unittest.TestCase):
+    """IPv4 send-back (issue #48): with DT_FORCE_LEGACY=1 a PS5 that asks for the newer console info (01000000 at bytes
+    52-55 of its power request) gets the legacy one, the reply every console got in 1.30.0, so its data comes over IPv4;
+    without it the newer reply and the IPv6 data listener, as before."""
+    LINK_LOCAL = bytes.fromhex('fe80000000000000' + '0000000000000001')
+
+    @staticmethod
+    def power_request(extended=True):
+        body = bytearray(88)
+        struct.pack_into('<I', body, 44, 3)                 # hardware 3, as a PS5 Pro or Slim on 14.23
+        struct.pack_into('<I', body, 48, 0x292)
+        if extended:
+            body[52:56] = dt_source.EXTENDED_FLAG
+        struct.pack_into('<I', body, 76, 0x14230000)
+        struct.pack_into('<I', body, 84, 1)
+        return bytes(body)
+
+    def serve(self, env, extended=True):
+        """serve_command over a 0x93 power request and a 0x92 that ends it: what it sent, its lines, the IPv6 listener's
+        preparation and the link-local pick (both mocks)."""
+        records = [b'', struct.pack('<BBHIQ', 0x93, 5, 0x140, 0, 88), self.power_request(extended),
+                   struct.pack('<BBHIQ', 0x92, 6, 0x140, 0, 0)]
+        sent, out, prepare = [], io.StringIO(), Mock()
+        keep = lambda sock, key, nonce, sequence, data: sent.append(data)
+        environ = {k: v for k, v in os.environ.items() if k != 'DT_FORCE_LEGACY'}
+        environ.update(env)
+        with patch.dict(os.environ, environ, clear=True), \
+                patch.object(dt_source, 'recv_exact', return_value=bytes(64)), \
+                patch.object(dt_source, 'derive_session', return_value=(b'k', b'k', b'n', b'n')), \
+                patch.object(dt_source, 'recv_record', side_effect=lambda *args: records.pop(0)), \
+                patch.object(dt_source, 'send_command_record', side_effect=keep), \
+                patch.object(dt_source, 'select_link_local', return_value=self.LINK_LOCAL) as pick, redirect_stdout(out):
+            dt_source.serve_command(Mock(), 'oracle', 0, prepare, {})
+        self.assertEqual(records, [])
+        return sent, out.getvalue().splitlines(), prepare, pick
+
+    def test_forced_gives_the_legacy_console_info(self):
+        sent, lines, prepare, pick = self.serve({'DT_FORCE_LEGACY': '1'})
+        self.assertEqual(sent[0], struct.pack('<BBHIQ', 0x93, 5, 0x140, 0, 72))
+        info = sent[1]
+        self.assertEqual(struct.unpack_from('<I', info, 40)[0], 1)                 # the legacy layout
+        self.assertEqual(info[48:64], dt_source.DATA_ADDRESS)                       # the IPv4 data address
+        prepare.assert_not_called()
+        pick.assert_not_called()
+        self.assertIn('[compat] IPv4 send-back: the PS5 asked for the newer console info and gets the legacy one', lines)
+        self.assertNotIn('[compat] legacy console info and data listener', lines)
+
+    def test_not_forced_gives_the_newer_console_info(self):
+        sent, lines, prepare, pick = self.serve({})
+        self.assertEqual(sent[1][56:72], self.LINK_LOCAL)
+        prepare.assert_called_once()
+        pick.assert_called_once()
+        self.assertIn('[compat] the PS5 asked for the newer console info: IPv6 data, oracle keys', lines)
+
+    def test_a_console_that_asks_for_the_legacy_info_is_unchanged(self):
+        for env in ({}, {'DT_FORCE_LEGACY': '1'}):
+            sent, lines, prepare, pick = self.serve(env, extended=False)
+            self.assertEqual(sent[1][48:64], dt_source.DATA_ADDRESS)
+            self.assertIn('[compat] legacy console info and data listener', lines)
+            prepare.assert_not_called()
+
+
+class TransferPathNoteTests(unittest.TestCase):
+    """The Show details lines for how far the PS5 got (issue #48): it searched, and which answer it got."""
+
+    def test_the_answer_the_ps5_got(self):
+        note = app.transfer_path_note
+        self.assertEqual(note('[compat] the PS5 asked for the newer console info: IPv6 data, oracle keys'),
+                         'The PS5 asked for the newer kind of answer: its data comes over IPv6.')
+        self.assertEqual(note('[compat] IPv4 send-back: the PS5 asked for the newer console info and gets the legacy one'),
+                         'The PS5 asked for the newer kind of answer and got the older one (IPv4 send-back): '
+                         'its data comes over IPv4.')
+        self.assertEqual(note('[compat] legacy console info and data listener'),
+                         'The PS5 got the older kind of answer: its data comes over IPv4.')
+        for other in ('[cmd] 0x91 sub=1 version=0x140 body=88', '[compat] unsupported control request cmd=0xc0 sub=8 size=0',
+                      '[ddp] 192.168.1.20: SRCH', ''):
+            self.assertIsNone(note(other))
+
+    def test_the_search_line(self):
+        self.assertTrue(app.SEARCH_LINE.match('[ddp] 192.168.1.20: srch'))
+        self.assertTrue(app.SEARCH_LINE.match('[ddp] fe80::1%4: srch'))
+        self.assertFalse(app.SEARCH_LINE.match('[ddp] advertising data address 192.168.1.5 (route toward 192.168.1.20), '
+                                               'data port 1005'))
+        self.assertFalse(app.SEARCH_LINE.match('[ddp] 192.168.1.20: launch4'))

@@ -495,6 +495,10 @@ def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_att
             version_a = struct.unpack_from("<I", body, 76)[0]
             version_b = struct.unpack_from("<I", body, 84)[0]
             extended = wants_extended(body)
+            # IPv4 send-back (issue #48): the answer 1.30.0 gave every console, so the data comes over IPv4
+            forced = extended and os.environ.get("DT_FORCE_LEGACY") == "1"
+            if forced:
+                extended = False
             if extended:
                 address = select_link_local(sock, address_attempts, sub if cmd == 0x91 else None)
                 if prepare_ipv6 is None:
@@ -503,7 +507,8 @@ def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_att
                 print("[compat] the PS5 asked for the newer console info: IPv6 data, oracle keys", flush=True)
             else:
                 address = DATA_ADDRESS
-                print("[compat] legacy console info and data listener", flush=True)
+                print("[compat] IPv4 send-back: the PS5 asked for the newer console info and gets the legacy one" if forced
+                      else "[compat] legacy console info and data listener", flush=True)
             response_body = console_info(hardware, product_code, body[56:73], version_a, version_b, address, extended)
             result = 0
             if cmd == 0x91:

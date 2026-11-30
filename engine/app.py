@@ -2000,6 +2000,23 @@ def connection_note(line):
     return '[%s] connection from the PS5 over %s' % (m[1], 'IPv6' if ':' in host and not host.startswith('::ffff:') else 'IPv4')
 
 
+SEARCH_LINE = re.compile(r'\[ddp\] \S+: srch\b')       # dt_source's "[ddp] <address>: SRCH", lower-cased
+
+
+def transfer_path_note(line):
+    """The transfer tool's line for the answer the PS5 got to its console-info request, as a Show details line (issue
+    #48): whether its data was to come over IPv6 (the newer answer, which some PS5s ask for) or IPv4. With the PS5
+    searched line and connection_note's lines, a report shows how far the PS5 got. None for any other line."""
+    low = line.lower()
+    if low.startswith('[compat] the ps5 asked for the newer console info'):
+        return 'The PS5 asked for the newer kind of answer: its data comes over IPv6.'
+    if low.startswith('[compat] ipv4 send-back'):
+        return 'The PS5 asked for the newer kind of answer and got the older one (IPv4 send-back): its data comes over IPv4.'
+    if low.startswith('[compat] legacy console info'):
+        return 'The PS5 got the older kind of answer: its data comes over IPv4.'
+    return None
+
+
 def registry_note(line):
     """The transfer tool's line for an account registry value the PS5 asked for (0xB5) as a Show details line, without
     the PS5 user's ID: the key, its type and whether it went from the download or empty (issue #43). None for others."""
@@ -2065,7 +2082,7 @@ def upload_lines(stream, deadline):
         yield line
 
 
-def job_upload(target=None):
+def job_upload(target=None, ipv4=False):
     """Send the session's saves back to the PS5: to the account they came from, or, with target (another user on this PS5,
     an 8-hex user ID), as that account's saves, signed for it first (copy_to_user)."""
     c = STATE['console']; sess = Path(STATE['session']); lib = sess / 'lib'; up = sess / 'upload'; up.mkdir(exist_ok=True)
@@ -2093,6 +2110,9 @@ def job_upload(target=None):
     registry = account_registry(sess, user['id'])
     if registry:                # a PS5 that takes only accounts from Japan asks for one of them (issue #43)
         env['DT_USER_REGISTRY'] = str(registry)
+    if ipv4:                    # IPv4 send-back (issue #48): every PS5 gets the answer 1.30.0 gave, the data comes over IPv4
+        env['DT_FORCE_LEGACY'] = '1'
+        log('IPv4 send-back is on (Experimental): the PS5 gets the older kind of answer, with its data over IPv4.')
     t0 = time.monotonic()
     slotreuse.invalidate_group(console_dir() / 'sessions')
     p = spawn(['poc.dt_source'], env=env)
@@ -2104,6 +2124,7 @@ def job_upload(target=None):
     data_seen = False
     unsupported = False
     disconnects = 0
+    searched = False
     for line in upload_lines(p.stdout, lambda: drain_until):
         line = line.rstrip(); low = line.lower()
         if low.startswith(UNSUPPORTED_REQUEST):
@@ -2116,8 +2137,14 @@ def job_upload(target=None):
             stage('waiting_console', hint=hint)
             log('The console connection needs a local IPv6 address. Waiting for reconnection.')
             continue
+        if not searched and SEARCH_LINE.match(low):     # the first search only: the PS5 looks every few seconds
+            searched = True
+            log('The PS5 searched for Save Garage.')
         if 'srch' in low or not line:
             continue
+        note = transfer_path_note(line)
+        if note:
+            log(note)
         if '[data] connection from' in low or '[tcp] connection from' in low:
             log(connection_note(line))
         note = registry_note(line)
@@ -3242,7 +3269,8 @@ class H(BaseHTTPRequestHandler):
                         to = None
                 if not to and not STATE['readyToUpload']:
                     raise Fail('nothing_to_upload')
-                return self._send(200, {'job': start_job('upload', lambda: job_upload(to))})
+                ipv4 = isinstance(body, dict) and body.get('ipv4') is True     # IPv4 send-back (issue #48)
+                return self._send(200, {'job': start_job('upload', lambda: job_upload(to, ipv4))})
             self._send(404, {'error': 'not_found'})
         except Fail as e:
             self._send(409, {'error': e.code, 'detail': str(e.detail)})
