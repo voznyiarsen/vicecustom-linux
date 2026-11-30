@@ -12,8 +12,8 @@ body:
     id: version
     attributes:
       label: Save Garage version
-      description: Shown at the bottom right of the page, for example 1.36.0.
-      placeholder: "1.36.0"
+      description: Shown at the bottom right of the page, for example 1.37.0.
+      placeholder: "1.37.0"
     validations:
       required: true
   - type: dropdown
@@ -24,10 +24,24 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: runs
+    attributes:
+      label: How you run Save Garage
+      options: [In the browser (the zip or tar.gz), Windows desktop app (the installer), Mac desktop app (the .dmg), From source]
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where the save is from
+      options: [PS5, Xbox Series (experimental), VIctory (experimental), Whiplash (experimental), A file on this computer]
+    validations:
+      required: true
+  - type: dropdown
     id: step
     attributes:
       label: Which step
-      options: [Connect, Sign in, Pair, Download, Edit, Send back, After loading the save in the game, Updating Save Garage, Something else]
+      options: [Connect, Sign in, Pair, Download, Open a save on this computer, Edit, Send back, After loading the save in the game, Updating Save Garage, Something else]
     validations:
       required: true
   - type: textarea
