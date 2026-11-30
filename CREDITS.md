@@ -88,6 +88,9 @@ The reports, investigations and tests that went into a release.
 
 | Who | What they did | Where |
 |---|---|---|
+| **[NandoWalker](https://github.com/NandoWalker)** | Reported sending back failing on PS5 system software 14.23, the report behind the send-back fix for those consoles (1.31.0). | [#7](https://github.com/NotHGM/save-garage/issues/7) |
+| **[Squelette69](https://github.com/Squelette69)** | Reported the BuckMe limit problem behind the BuckMe limit repair, and followed it up. | [#19](https://github.com/NotHGM/save-garage/issues/19), [#26](https://github.com/NotHGM/save-garage/issues/26) |
+| **[davoL337](https://github.com/davoL337)** | Found that a VPN running on the computer can stop the send-back, now part of the troubleshooting. | [#30](https://github.com/NotHGM/save-garage/issues/30) |
 | **[spec8320](https://github.com/spec8320)** | Asked for picking shooting-range courses one by one, when reporting that gold is written as 4 (1.37.0). | [#37](https://github.com/NotHGM/save-garage/issues/37) |
 | **Isaac吃人** | The investigation of a Japanese PS5 behind the transfer diagnostic (1.37.0). | [#40](https://github.com/NotHGM/save-garage/pull/40) |
 | **[Houtic](https://github.com/Houtic)** | The report and logs behind sending back to a Japan-only PS5 (1.37.0). | [#43](https://github.com/NotHGM/save-garage/issues/43) |
