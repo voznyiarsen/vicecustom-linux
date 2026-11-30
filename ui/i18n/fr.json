@@ -2375,5 +2375,20 @@
 "Try again after that.": "Réessaie ensuite.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves limite les requêtes de ta connexion pendant environ {0} minutes. Réessaie ensuite. Il n’y a aucun problème avec ta PS5 ni avec Save Garage.",
 "Saved": "Sauvegardée le",
-"Newest": "La plus récente"
+"Newest": "La plus récente",
+"Missed events": "Événements manqués",
+"Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.": "Reproposez une activité annexe à durée limitée qui ne peut plus être lancée, en marquant comme lue sa publication d’annonce dans la sauvegarde.",
+"This hasn’t been tested on a PS5 on a save already in Chapter {0} or later, where the activity normally can’t begin.": "Cela n’a pas encore été testé sur une PS5 avec une sauvegarde déjà au chapitre {0} ou après, où l’activité ne peut normalement plus commencer.",
+"Reported by eversi1ver, from a GTA forum post.": "Signalé par eversi1ver, d’après une publication sur un forum GTA.",
+"Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.": "Seul l’état de la publication est changé, pas les fresques, le code, la voiture ni le garage : l’activité, tu la joues dans le jeu.",
+"A Chapter {0} side task: photograph five murals, enter the code {1} at the garage behind Slator Towing, and win a one-off ’{2} Grotti Cheetah and its garage.": "Une mission annexe du chapitre {0} : photographie cinq fresques, entre le code {1} au garage derrière Slator Towing et gagne une Grotti Cheetah unique de ’{2} avec son garage.",
+"The post hasn’t appeared in this save yet, so there’s nothing to re-offer.": "La publication n’est pas encore apparue dans cette sauvegarde, il n’y a donc rien à reproposer.",
+"Re-offer this event": "Reproposer cet événement",
+"Will be re-offered.": "Sera reproposé.",
+"This post is already marked read in this save.": "Cette publication est déjà marquée comme lue dans cette sauvegarde.",
+"Which value to write": "Quelle valeur écrire",
+"Mark the post read": "Marquer la publication comme lue",
+"Writes the value the forum method uses (recommended).": "Écrit la valeur utilisée par la méthode du forum (recommandé).",
+"Deliver it to both characters": "La distribuer aux deux personnages",
+"Writes the value the game itself uses for a delivered, read post.": "Écrit la valeur que le jeu utilise lui-même pour une publication distribuée et lue."
 }

@@ -2375,5 +2375,20 @@
 "Try again after that.": "Riprova dopo.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves sta limitando le richieste del tuo accesso per circa {0} minuti. Riprova dopo. Non c’è nessun problema con la tua PS5 né con Save Garage.",
 "Saved": "Salvato il",
-"Newest": "Più recente"
+"Newest": "Più recente",
+"Missed events": "Eventi persi",
+"Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.": "Riproponi un’attività secondaria a tempo limitato che non può più essere avviata, segnando come letto il suo post di annuncio nel salvataggio.",
+"This hasn’t been tested on a PS5 on a save already in Chapter {0} or later, where the activity normally can’t begin.": "Non è ancora stato testato su una PS5 con un salvataggio già al capitolo {0} o successivo, dove l’attività di norma non può più iniziare.",
+"Reported by eversi1ver, from a GTA forum post.": "Segnalato da eversi1ver, da un post su un forum di GTA.",
+"Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.": "Viene cambiato solo lo stato del post, non i murales, il codice, l’auto o il garage: l’attività la giochi nel gioco.",
+"A Chapter {0} side task: photograph five murals, enter the code {1} at the garage behind Slator Towing, and win a one-off ’{2} Grotti Cheetah and its garage.": "Una missione secondaria del capitolo {0}: fotografa cinque murales, inserisci il codice {1} al garage dietro Slator Towing e vinci una Grotti Cheetah unica del ’{2} con il garage.",
+"The post hasn’t appeared in this save yet, so there’s nothing to re-offer.": "Il post non è ancora comparso in questo salvataggio, quindi non c’è nulla da riproporre.",
+"Re-offer this event": "Riproponi questo evento",
+"Will be re-offered.": "Verrà riproposto.",
+"This post is already marked read in this save.": "Questo post è già segnato come letto in questo salvataggio.",
+"Which value to write": "Quale valore scrivere",
+"Mark the post read": "Segna il post come letto",
+"Writes the value the forum method uses (recommended).": "Scrive il valore usato dal metodo del forum (consigliato).",
+"Deliver it to both characters": "Consegnalo a entrambi i personaggi",
+"Writes the value the game itself uses for a delivered, read post.": "Scrive il valore che il gioco stesso usa per un post consegnato e letto."
 }

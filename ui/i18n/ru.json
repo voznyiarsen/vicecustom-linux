@@ -2375,5 +2375,20 @@
 "Try again after that.": "Попробуй снова после этого.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves ограничивает запросы с твоего входа примерно на {0} мин. Попробуй снова после этого. С твоей PS5 и с Save Garage всё в порядке.",
 "Saved": "Сохранено",
-"Newest": "Самое новое"
+"Newest": "Самое новое",
+"Missed events": "Пропущенные события",
+"Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.": "Предложите снова ограниченное по времени побочное задание, которое больше нельзя начать, отметив его пост-анонс в сохранении как прочитанный.",
+"This hasn’t been tested on a PS5 on a save already in Chapter {0} or later, where the activity normally can’t begin.": "Это ещё не проверяли на PS5 на сохранении, которое уже в главе {0} или позже, где задание обычно уже нельзя начать.",
+"Reported by eversi1ver, from a GTA forum post.": "Сообщил eversi1ver, по записи на форуме GTA.",
+"Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.": "Меняется только состояние поста, а не муралы, код, машина или гараж: само задание ты проходишь в игре.",
+"A Chapter {0} side task: photograph five murals, enter the code {1} at the garage behind Slator Towing, and win a one-off ’{2} Grotti Cheetah and its garage.": "Побочное задание из главы {0}: сфотографируй пять муралов, введи код {1} в гараже за Slator Towing и выиграй уникальный Grotti Cheetah ’{2} года вместе с гаражом.",
+"The post hasn’t appeared in this save yet, so there’s nothing to re-offer.": "Пост ещё не появился в этом сохранении, так что предлагать заново нечего.",
+"Re-offer this event": "Предложить это событие снова",
+"Will be re-offered.": "Будет предложено снова.",
+"This post is already marked read in this save.": "Этот пост в этом сохранении уже отмечен как прочитанный.",
+"Which value to write": "Какое значение записать",
+"Mark the post read": "Отметить пост как прочитанный",
+"Writes the value the forum method uses (recommended).": "Записывает значение, которое использует форумный способ (рекомендуется).",
+"Deliver it to both characters": "Доставить его обоим персонажам",
+"Writes the value the game itself uses for a delivered, read post.": "Записывает значение, которое сама игра использует для доставленного и прочитанного поста."
 }

@@ -2375,5 +2375,20 @@
 "Try again after that.": "그 뒤에 다시 시도하세요.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves가 로그인의 요청을 약 {0}분 동안 제한하고 있어요. 그 뒤에 다시 시도하세요. PS5나 Save Garage에는 아무 문제가 없어요.",
 "Saved": "저장 일시",
-"Newest": "최신"
+"Newest": "최신",
+"Missed events": "놓친 이벤트",
+"Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.": "더 이상 시작할 수 없는 기간 한정 사이드 활동을, 세이브 안의 공지 게시물을 읽음으로 표시해 다시 제안해요.",
+"This hasn’t been tested on a PS5 on a save already in Chapter {0} or later, where the activity normally can’t begin.": "이미 {0}장 이후로 진행된 세이브에서는 아직 PS5에서 테스트하지 않았어요. 이 시점에서는 보통 활동을 더 이상 시작할 수 없어요.",
+"Reported by eversi1ver, from a GTA forum post.": "eversi1ver가 GTA 포럼 글을 보고 제보했어요.",
+"Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.": "바뀌는 것은 게시물 상태뿐이고 벽화, 코드, 차, 차고는 주어지지 않아요. 활동은 게임에서 직접 플레이해요.",
+"A Chapter {0} side task: photograph five murals, enter the code {1} at the garage behind Slator Towing, and win a one-off ’{2} Grotti Cheetah and its garage.": "{0}장의 사이드 과제예요: 벽화 다섯 개를 촬영하고, Slator Towing 뒤 차고에서 코드 {1}을 입력하면, 단 하나뿐인 ’{2}년식 Grotti Cheetah와 그 차고를 받아요.",
+"The post hasn’t appeared in this save yet, so there’s nothing to re-offer.": "이 게시물은 이 세이브에 아직 나타나지 않아서, 다시 제안할 것이 없어요.",
+"Re-offer this event": "이 이벤트 다시 제안하기",
+"Will be re-offered.": "다시 제안돼요.",
+"This post is already marked read in this save.": "이 게시물은 이 세이브에서 이미 읽음으로 표시돼 있어요.",
+"Which value to write": "어떤 값을 쓸지",
+"Mark the post read": "게시물을 읽음으로 표시",
+"Writes the value the forum method uses (recommended).": "포럼 방법이 쓰는 값을 기록해요(권장).",
+"Deliver it to both characters": "두 캐릭터 모두에게 전달",
+"Writes the value the game itself uses for a delivered, read post.": "전달되어 읽은 게시물에 게임이 직접 쓰는 값을 기록해요."
 }

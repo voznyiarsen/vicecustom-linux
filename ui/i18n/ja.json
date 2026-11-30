@@ -2375,5 +2375,20 @@
 "Try again after that.": "その後でもう一度試してください。",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSavesは、あなたのサインインからのリクエストを約{0}分間制限しています。その後でもう一度試してください。PS5にもSave Garageにも問題はありません。",
 "Saved": "セーブ日時",
-"Newest": "最新"
+"Newest": "最新",
+"Missed events": "見逃したイベント",
+"Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.": "開始できなくなった期間限定のサブアクティビティを、その告知投稿をセーブデータ内で既読にすることで、もう一度出せるようにします。",
+"This hasn’t been tested on a PS5 on a save already in Chapter {0} or later, where the activity normally can’t begin.": "すでに第{0}章以降に進んだセーブデータではまだPS5で検証していません。この段階ではアクティビティは通常もう開始できません。",
+"Reported by eversi1ver, from a GTA forum post.": "eversi1ver による報告（GTAのフォーラム投稿より）。",
+"Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.": "変更されるのは投稿の状態だけで、壁画・コード・車・ガレージは付与されません。アクティビティ自体はゲーム内でプレイします。",
+"A Chapter {0} side task: photograph five murals, enter the code {1} at the garage behind Slator Towing, and win a one-off ’{2} Grotti Cheetah and its garage.": "第{0}章のサブタスク：5つの壁画を撮影し、Slator Towing 裏のガレージでコード{1}を入力すると、一点物の’{2}年式 Grotti Cheetah とそのガレージが手に入ります。",
+"The post hasn’t appeared in this save yet, so there’s nothing to re-offer.": "この投稿はこのセーブデータにまだ出ていないため、もう一度出せるものがありません。",
+"Re-offer this event": "このイベントをもう一度出す",
+"Will be re-offered.": "もう一度出されます。",
+"This post is already marked read in this save.": "この投稿はこのセーブデータですでに既読になっています。",
+"Which value to write": "書き込む値",
+"Mark the post read": "投稿を既読にする",
+"Writes the value the forum method uses (recommended).": "フォーラムの方法が使う値を書き込みます（推奨）。",
+"Deliver it to both characters": "両方のキャラクターに配信する",
+"Writes the value the game itself uses for a delivered, read post.": "配信済みで既読の投稿にゲーム自身が使う値を書き込みます。"
 }

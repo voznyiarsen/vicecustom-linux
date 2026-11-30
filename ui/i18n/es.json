@@ -2375,5 +2375,20 @@
 "Try again after that.": "Vuelve a intentarlo después.",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves está limitando las solicitudes de tu inicio de sesión durante unos {0} minutos. Vuelve a intentarlo después. No hay ningún problema con tu PS5 ni con Save Garage.",
 "Saved": "Guardada el",
-"Newest": "La más reciente"
+"Newest": "La más reciente",
+"Missed events": "Eventos perdidos",
+"Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.": "Vuelve a ofrecer una actividad secundaria por tiempo limitado que ya no se puede iniciar, marcando como leída su publicación de anuncio en la partida.",
+"This hasn’t been tested on a PS5 on a save already in Chapter {0} or later, where the activity normally can’t begin.": "Esto todavía no se ha probado en una PS5 con una partida que ya está en el capítulo {0} o posterior, donde la actividad normalmente ya no puede empezar.",
+"Reported by eversi1ver, from a GTA forum post.": "Informado por eversi1ver, a partir de una publicación en un foro de GTA.",
+"Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.": "Solo se cambia el estado de la publicación, no los murales, el código, el coche ni el garaje: la actividad la juegas en el juego.",
+"A Chapter {0} side task: photograph five murals, enter the code {1} at the garage behind Slator Towing, and win a one-off ’{2} Grotti Cheetah and its garage.": "Una misión secundaria del capítulo {0}: fotografía cinco murales, introduce el código {1} en el garaje detrás de Slator Towing y gana un Grotti Cheetah único del ’{2} con su garaje.",
+"The post hasn’t appeared in this save yet, so there’s nothing to re-offer.": "La publicación aún no ha aparecido en esta partida, así que no hay nada que volver a ofrecer.",
+"Re-offer this event": "Volver a ofrecer este evento",
+"Will be re-offered.": "Se volverá a ofrecer.",
+"This post is already marked read in this save.": "Esta publicación ya está marcada como leída en esta partida.",
+"Which value to write": "Qué valor escribir",
+"Mark the post read": "Marcar la publicación como leída",
+"Writes the value the forum method uses (recommended).": "Escribe el valor que usa el método del foro (recomendado).",
+"Deliver it to both characters": "Entregarla a ambos personajes",
+"Writes the value the game itself uses for a delivered, read post.": "Escribe el valor que el propio juego usa para una publicación entregada y leída."
 }

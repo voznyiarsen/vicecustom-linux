@@ -2378,5 +2378,20 @@
 "Try again after that.": "请在那之后再试。",
 "GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "GarlicSaves 正在限制你登录的请求，大约 {0} 分钟。请在那之后再试。你的 PS5 和 Save Garage 都没有问题。",
 "Saved": "保存于",
-"Newest": "最新"
+"Newest": "最新",
+"Missed events": "错过的活动",
+"Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.": "通过把公告帖子在存档中标记为已读，重新提供一项已无法再开始的限时支线活动。",
+"This hasn’t been tested on a PS5 on a save already in Chapter {0} or later, where the activity normally can’t begin.": "尚未在已进入第 {0} 章或之后的存档上用 PS5 测试过，在该阶段该活动通常已无法开始。",
+"Reported by eversi1ver, from a GTA forum post.": "由 eversi1ver 报告，来自一篇 GTA 论坛帖子。",
+"Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.": "只更改帖子的状态，不会给予壁画、密码、车辆或车库：活动需要你在游戏中进行。",
+"A Chapter {0} side task: photograph five murals, enter the code {1} at the garage behind Slator Towing, and win a one-off ’{2} Grotti Cheetah and its garage.": "第 {0} 章的一项支线任务：拍摄五处壁画，在 Slator Towing 后面的车库输入密码 {1}，即可赢得一辆独一无二的 ’{2} 年款 Grotti Cheetah 及其车库。",
+"The post hasn’t appeared in this save yet, so there’s nothing to re-offer.": "该帖子尚未在此存档中出现，因此没有可重新提供的内容。",
+"Re-offer this event": "重新提供此活动",
+"Will be re-offered.": "将会重新提供。",
+"This post is already marked read in this save.": "此帖子在该存档中已被标记为已读。",
+"Which value to write": "将写入哪个值",
+"Mark the post read": "将帖子标记为已读",
+"Writes the value the forum method uses (recommended).": "写入论坛方法所用的值（推荐）。",
+"Deliver it to both characters": "发送给两名角色",
+"Writes the value the game itself uses for a delivered, read post.": "写入游戏本身用于已送达并已读帖子的值。"
 }
