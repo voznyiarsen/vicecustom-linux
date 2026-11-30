@@ -98,13 +98,11 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     Autosave edit to by its slot. verify_failed: the result isn't the old save plus exactly the planned rows and values.
 
 NOT SUPPORTED YET (not_supported_yet)
-  Upgrades: the game writes each as a child row of the vehicle (slotid_vmod_<model>_base_engine / _transmission /
-  _boost ...) and as words in the record (587b20f4 with nitrous), but which item id is which stage, whether turbo has a
-  slot of its own and what the other words mean is not known, so no id is guessed. To add them, a PS5 session buys one
-  option at a time on one parked car (engine stages 1-4, transmission 1-3, turbo, nitrous, KERS, then the same on a
-  second model) and saves after each purchase; each pair of downloads gives the rows, slots, record words, stats and
-  ledger entry the purchase wrote. Trunk sizes: each model's is fixed (2, 4 or 6) and the game sells no other, so only
-  the size every game-written row of the model has is written.
+  Engine stages and other upgrades: turbo, transmission and nitrous have the same item id and record word across every
+  vehicle class in the game-written saves and garagedata.DONORS (see UPGRADES below), so parked cars can take those three
+  as experimental. Engine hashes differ between car models and bikes (and lower stages / brakes / suspension / KERS aren't
+  mapped yet), so those stay not_supported_yet until one-purchase-at-a-time PS5 saves map them. Trunk sizes: each model's
+  is fixed (2, 4 or 6) and the game sells no other, so only the size every game-written row of the model has is written.
 
 RISK: experimental. On a PS5 after title update 930.087.001 (30 Nov 2026) a car added with a donor record (a Rhino
 Tank) was there and the game delivered it when asked. On a second PS5 test the same day a parked car's changed plate
@@ -171,6 +169,16 @@ GUID_GAP = 1000                                          # new GUIDs start this 
 EXPERIMENTAL_KINDS = ('safehouse', 'story', 'impound', 'unavailable')
 UPGRADE_KEYS = {'upgrades', 'upgrade', 'engine', 'transmission', 'turbo', 'nitrous', 'boost', 'brakes', 'suspension',
                 'armour', 'armor', 'stage', 'mods', 'kers'}
+UPGRADE_KEYS_TOP = UPGRADE_KEYS - {'upgrades'}
+# Upgrades whose inventory item and record word are identical across every vehicle class (cars, SUVs, pickups, coupes,
+# sports, supercars, bikes) in the game-written saves and garagedata.DONORS. Not tested on a PS5 yet.
+UPGRADES = {
+    'turbo': {'label': 'Turbo', 'slot': 'induction', 'item': 0xd543d54b, 'word': 0x03b0dbd7},
+    'transmission': {'label': 'Transmission', 'slot': 'transmission', 'item': 0xd82793df, 'word': 0x20d4dd0a},
+    'nitrous': {'label': 'Nitrous', 'slot': 'boost', 'item': J('vehiclemod_nitrous_boost_basic'),
+                'word': J('nitrous_boost_basic')},
+}
+UPGRADE_ORDER = ('turbo', 'transmission', 'nitrous')
 _HEX = re.compile(r'(?:0x)?([0-9a-fA-F]{8})')
 _SPOT = re.compile(r'(?:0x)?([0-9a-fA-F]{8})(?::(ambient))?(?::([0-9]))?')
 
@@ -179,10 +187,8 @@ MODELS = {m[1]: dict(zip(('name', 'hash', 'item', 'label', 'class', 'gameClass',
 EDITIONS = {J(name): dict(e, model=name) for name, e in gd.EDITION_CARS.items()}
 PROPERTIES = {p[0]: dict(zip(('id', 'kind', 'name', 'label', 'storage', 'containers', 'layout', 'section', 'state', 'counted',
                               'sold', 'storyGiven'), p)) for p in gd.PROPERTIES}
-UPGRADES_NOT_SUPPORTED = ('Upgrades (engine stages, transmission, turbo, nitrous) are not supported yet: which item id '
-                          'is which stage is not known, and the vehicle record holds matching words that are not '
-                          'understood. A PS5 session that buys each stage on one car and saves after each purchase will '
-                          'map them.')
+UPGRADES_NOTE = ('Turbo, transmission and nitrous can be tried on parked garage cars (experimental, not tested on a PS5 '
+                 'yet). Engine stages and other upgrades vary by vehicle or aren\'t mapped yet.')
 # a record's plate: its tag-7 TLV, 8 bytes laid out as the game lays its plates out (PLATES in the module notes): a half
 # of up to PLATE_HALF characters, the PLATE_GAP positions the state emblem covers, the other half; a half shorter than 3
 # padded with spaces at its end. The characters the game's plates use; its placeholder plate, which it ends with a NUL
@@ -497,6 +503,42 @@ def record_plate(raw):
     return ('garage' if len(tlvs) == 1 else 'street'), off, raw[off:off + PLATE_LEN]
 
 
+def record_words(raw):
+    """The u32 mod words in the record's tag-1 TLV (at offset 26: tag 1, len 4*wc+4, flag 0, u32 wc, words), or None."""
+    if record_tlvs(raw) is None:
+        return None
+    tag, n, flag, wc = struct.unpack_from('<IIII', raw, 26)
+    if tag != 1 or flag != 0 or n != 4 * wc + 4 or 42 + 4 * wc > len(raw) - 12:
+        return None
+    return struct.unpack_from('<%dI' % wc, raw, 42)
+
+
+def record_add_words(raw, add_words):
+    """Append missing u32 words to a record's tag-1 word list and update total length, TLV-1 length, word count and CRC."""
+    words = record_words(raw)
+    plate0 = record_plate(raw)
+    if words is None or plate0 is None:
+        raise fl.FeatureError('verify_failed')
+    have = set(words)
+    extra = [w & M32 for w in add_words if (w & M32) not in have]
+    if not extra:
+        return raw, zlib.crc32(raw) & M32
+    wc = len(words)
+    wc2 = wc + len(extra)
+    if wc2 > 0xffff:
+        raise fl.FeatureError('verify_failed')
+    cut = 42 + 4 * wc
+    out = bytearray(raw[:cut]) + struct.pack('<%dI' % len(extra), *extra) + raw[cut:]
+    struct.pack_into('<I', out, 0, len(out))
+    struct.pack_into('<I', out, 30, 4 * wc2 + 4)
+    struct.pack_into('<I', out, 38, wc2)
+    res = bytes(out)
+    p2, w2 = record_plate(res), record_words(res)
+    if p2 is None or w2 != words + tuple(extra) or (p2[0], p2[2]) != (plate0[0], plate0[2]) or p2[1] != plate0[1] + 4 * len(extra):
+        raise fl.FeatureError('verify_failed')
+    return res, zlib.crc32(res) & M32
+
+
 def plate_text(b8):
     """A plate's 8 bytes as the game shows them (the padding off), or None for the placeholder and for bytes no plate has."""
     if b8.rstrip(b' \0') == PLACEHOLDER or not _PLATE_BYTES.fullmatch(b8):
@@ -639,6 +681,93 @@ def _write_plates(t, recs, plan):
     return t
 
 
+def _upgrades(v, recs, cars):
+    """Per-vehicle upgrade state for parked cars with a garage-form record and valid tag-1 word stream."""
+    kids_by = {}
+    for r in v['rows']:
+        kids_by.setdefault(r['parent_guid'], []).append(r)
+    by_item = {m['item']: m for m in MODELS.values()}
+    out = {}
+    for r in v['vehicles']:
+        car = cars.get(r['guid']) or {'key': None, 'index': None, 'why': 'layout'}
+        why = None if car['why'] in (None, 'no_plate') else car['why']
+        m = by_item.get(r['item'])
+        entry = {'key': car['key'], 'index': car['index'], 'model': m['name'] if m else None,
+                 'why': why, 'installed': [], 'canAdd': [], 'blocked': [], 'slots': {}}
+        out[r['guid']] = entry
+        if why is not None:
+            continue
+        raw = _record_raw(recs[car['index']])
+        words = record_words(raw) if raw is not None else None
+        if words is None or m is None or not m['name']:
+            entry['why'] = 'layout'
+            continue
+        wset = set(words)
+        kids = kids_by.get(r['guid'], ())
+        for uid in UPGRADE_ORDER:
+            u = UPGRADES[uid]
+            slot_h = J('slotid_vmod_%s_base_%s' % (m['name'], u['slot']))
+            items = [c['item'] for c in kids if c['slot'] == slot_h]
+            has_item = u['item'] in items
+            other = any(it != u['item'] for it in items)
+            has_word = u['word'] in wset
+            entry['slots'][uid] = (slot_h, has_item, has_word)
+            if other:
+                entry['blocked'].append(uid)
+            elif has_word:
+                entry['installed'].append(uid)
+            else:
+                entry['canAdd'].append(uid)
+    return out
+
+
+def _write_record_edits(t, recs, plates, upgrades):
+    """Apply plate changes and/or upgrade word appends in place to existing records in the Vehicles section."""
+    a, _ = fl.walk(t, fl.CODE, fl.key(SEC_VEH), K_RECORDS)
+    els = fl.elements(t, a)
+    if len(els) != len(recs):
+        raise fl.FeatureError('verify_failed')
+    by_idx = {}
+    for p in plates:
+        by_idx.setdefault(p['index'], {})['plate'] = p
+    for u in upgrades:
+        if u['words']:
+            by_idx.setdefault(u['index'], {})['upgrade'] = u
+    edits, results = [], {}
+    for idx, todo in by_idx.items():
+        ea, _ = els[idx]
+        mem = {k: (s, e) for k, s, e in fl.members(t, ea)}
+        old = recs[idx]
+        raw = bytearray(old[K_REC_BYTES]['$data'])
+        p = todo.get('plate')
+        if p is not None:
+            if bytes(raw[p['offset']:p['offset'] + PLATE_LEN]) != p['old']:
+                raise fl.FeatureError('verify_failed')
+            raw[p['offset']:p['offset'] + PLATE_LEN] = p['new']
+        raw_bytes = bytes(raw)
+        u = todo.get('upgrade')
+        if u is not None:
+            raw_bytes, crc = record_add_words(raw_bytes, u['words'])
+        else:
+            crc = zlib.crc32(raw_bytes) & M32
+        span, toks = fl.typed_values(t, mem[K_REC_BYTES][0])
+        if span is None or [int(x) for x in toks] != list(old[K_REC_BYTES]['$data']):
+            raise fl.FeatureError('verify_failed')
+        edits.append((span, b','.join(b'%d' % x for x in raw_bytes)))
+        cs, ce = mem[K_REC_CRC]
+        if int(t[cs:ce]) != old[K_REC_CRC]:
+            raise fl.FeatureError('verify_failed')
+        edits.append(((cs, ce), b'%d' % (_s32(crc) if old[K_REC_CRC] < 0 else crc)))
+        results[idx] = (raw_bytes, crc)
+        if p is not None:
+            p['raw'], p['crc'] = raw_bytes, crc
+        if u is not None:
+            u['raw'], u['crc'] = raw_bytes, crc
+    for (s, e), new in sorted(edits, key=lambda x: -x[0][0]):
+        t = t[:s] + new + t[e:]
+    return t, results
+
+
 # ---------------------------------------------------------------- the request
 def _hexid(x, code):
     if isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= M32:
@@ -652,9 +781,9 @@ def _hexid(x, code):
 def _choice(choice):
     if not isinstance(choice, dict):
         raise fl.FeatureError('bad_request')
-    if set(choice) & UPGRADE_KEYS:
+    if set(choice) & UPGRADE_KEYS_TOP:
         raise fl.FeatureError('not_supported_yet')
-    if set(choice) - {'add', 'properties', 'plates', 'experimental', 'autosave'}:
+    if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'experimental', 'autosave'}:
         raise fl.FeatureError('bad_request')
     plates = choice.get('plates')
     plates = [] if plates is None else plates
@@ -669,6 +798,30 @@ def _choice(choice):
             raise fl.FeatureError('bad_request')
         new = plate_bytes(x['to'])
         edits.append({'key': key, 'from': x['from'], 'to': plate_text(new), 'new': new})   # to: the plate as read() will show it
+    up_raw = choice.get('upgrades')
+    up_raw = [] if up_raw is None else up_raw
+    if not isinstance(up_raw, list):
+        raise fl.FeatureError('bad_request')
+    upgrades = []
+    for x in up_raw:
+        if not isinstance(x, dict) or set(x) != {'key', 'add'} or not isinstance(x['add'], list) or not x['add']:
+            raise fl.FeatureError('bad_request')
+        key = _hexid(x['key'], 'bad_request')
+        if not key or any(u['key'] == key for u in upgrades):
+            raise fl.FeatureError('bad_request')
+        want = []
+        for name in x['add']:
+            if not isinstance(name, str):
+                raise fl.FeatureError('bad_request')
+            low = name.lower()
+            if low in UPGRADES:
+                if low not in want:
+                    want.append(low)
+            elif low in UPGRADE_KEYS:
+                raise fl.FeatureError('not_supported_yet')
+            else:
+                raise fl.FeatureError('bad_request')
+        upgrades.append({'key': key, 'add': want})
     exp = choice.get('experimental', False)
     autosave = choice.get('autosave')
     if not isinstance(exp, bool) or not (autosave is None or isinstance(autosave, bool)):
@@ -731,7 +884,8 @@ def _choice(choice):
             if spot[1] and not exp:
                 raise fl.FeatureError('experimental_only')
         out.append({'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate})
-    return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave, 'plates': edits}
+    return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave, 'plates': edits,
+            'upgrades': upgrades}
 
 
 # ---------------------------------------------------------------- planning
@@ -916,6 +1070,51 @@ def _plan_plates(req, s, v):
     return plan
 
 
+def _plan_upgrades(req, s, v):
+    """Plan parked-car upgrade edits. Upgrades already in the record are skipped so re-applying is a no-op;
+    a slot holding another mod is refused with slot_in_use."""
+    if not req['upgrades']:
+        return []
+    try:
+        recs = fl.payload(s.text(SEC_VEH), SEC_VEH)[K_RECORDS]
+        if not isinstance(recs, list):
+            raise ValueError
+    except (KeyError, ValueError, TypeError, money.SaveError):
+        raise fl.FeatureError('garage_layout')
+    cars = _plates(v, recs)
+    ups = _upgrades(v, recs, cars)
+    plan = []
+    for e in req['upgrades']:
+        hk = fl.hexid(e['key'])
+        hits = [(g, u) for g, u in ups.items() if u['key'] == hk]
+        if not hits:
+            raise fl.FeatureError('stale_item')
+        g, up = hits[0]
+        if len(hits) != 1 or up['why']:
+            raise fl.FeatureError('read_only')
+        add, rows_spec, words = [], [], []
+        for uid in e['add']:
+            if uid in up['blocked']:
+                raise fl.FeatureError('slot_in_use')
+            if uid in up['installed']:
+                continue
+            slot_h, has_item, has_word = up['slots'][uid]
+            spec = UPGRADES[uid]
+            add.append(uid)
+            if not has_item:
+                rows_spec.append((spec['item'], slot_h))
+            if not has_word:
+                words.append(spec['word'])
+        if not add:
+            continue
+        r = v['by_guid'][g]
+        cont = v['by_guid'][v['by_guid'][r['parent_guid']]['parent_guid']]
+        plan.append({'guid': g, 'key': e['key'], 'index': up['index'], 'model': up['model'],
+                     'property': v['by_guid'][cont['parent_guid']]['item'], 'spot': SPOT_INDEX[r['slot']],
+                     'add': add, 'rows_spec': rows_spec, 'words': words})
+    return plan
+
+
 # ---------------------------------------------------------------- building the rows
 def _main_row(guid, parent_guid, item, slot, qty=1, eq=False):
     return {'list': 1, 'guid': guid, 'parent_guid': parent_guid, G: guid, I: item & M32, S: slot & M32, Q: qty, F: eq}
@@ -927,7 +1126,7 @@ def _vehicle_row(guid, parent_guid, item, slot, park, serial, key, bits, prop, p
             V_OWNER: 0, V_PROP: _s32(prop), V_REPAIR: 0, V_PRESET: _s32(preset), V_X95: True, V_RADIO: 0}
 
 
-def _build(v, ctx, gives, adds):
+def _build(v, ctx, gives, adds, upgrades=()):
     """The new rows (in writing order), records and the plan per object, with GUIDs, serials and record ids."""
     guids = _Guids(ctx['guids'], v['own_hi'])
     serial_taken = set(ctx['serials']) | set(ctx['tracked']) | {e['serial'] for e in EDITIONS.values()} | \
@@ -980,6 +1179,12 @@ def _build(v, ctx, gives, adds):
         if trunk:
             rows.append(_main_row(block[1], block[0], TRUNK_ITEM[trunk], S_TRUNK))
         objects.append({'what': 'vehicle', 'add': a, 'rows': rows[first:], 'key': key, 'spot': _spot_id(g['pid'], g['ambient'], k)})
+    for u in upgrades:
+        if not u['rows_spec']:
+            continue
+        block = guids.block(len(u['rows_spec']))
+        for i, (item, slot_h) in enumerate(u['rows_spec']):
+            rows.append(_main_row(block[i], u['guid'], item, slot_h))
     return rows, records, objects
 
 
@@ -1123,12 +1328,13 @@ def _verify_inventory(t_new, v, exp):
 def apply(b, choice):
     """choice: {'add': [{'model': hash, 'spot': id (optional), 'record': 'auto' | 'donor' | 'none', 'edition': bool,
     'trunk': n (optional), 'plate': text (optional, with a record)}], 'properties': {'give': [property ids], 'ledger':
-    bool}, 'plates': [{'key': record id, 'from': the plate read() gave, 'to': text}], 'experimental': bool,
-    'autosave': bool (optional)} -> (new bytes, log). A plate's text is laid out as the game lays plates out (PLATES).
-    Properties the save owns, edition cars it has, cars named without a spot whose model it has, spots already holding
-    that model and plates a car has already are skipped, so applying the result again changes nothing."""
+    bool}, 'plates': [{'key': record id, 'from': the plate read() gave, 'to': text}], 'upgrades': [{'key': record id,
+    'add': ['turbo' | 'transmission' | 'nitrous']}], 'experimental': bool, 'autosave': bool (optional)} -> (new bytes, log).
+    A plate's text is laid out as the game lays plates out (PLATES). Properties the save owns, edition cars it has, cars
+    named without a spot whose model it has, spots already holding that model, plates a car has already and upgrades it
+    has already are skipped, so applying the result again changes nothing."""
     req = _choice(choice)
-    if not req['add'] and not req['give'] and not req['plates']:
+    if not req['add'] and not req['give'] and not req['plates'] and not req['upgrades']:
         return b, []
     s = fl.Save(b)
     t = s.text(SEC_INV)
@@ -1136,9 +1342,10 @@ def apply(b, choice):
     ctx = _context(s, v)
     gives, adds = _plan(req, v, ctx)
     plates = _plan_plates(req, s, v)
-    if not gives and not adds and not plates:
+    upgrades = _plan_upgrades(req, s, v)
+    if not gives and not adds and not plates and not upgrades:
         return b, []
-    rows, records, objects = _build(v, ctx, gives, adds)
+    rows, records, objects = _build(v, ctx, gives, adds, upgrades)
     if len(v['items']) + len(rows) > ITEM_BUDGET and rows:
         raise fl.FeatureError('item_limit')
     if len(v['vehicles']) + sum(1 for r in rows if r['list'] == 2) > MAX_VEHICLES and rows:
@@ -1149,27 +1356,28 @@ def apply(b, choice):
         t2, new_parents, items, main, veh = _write_inventory(t, v, rows)
         _verify_inventory(t2, v, _expected_inventory(v, main, veh, new_parents, items))
         s.set_text(SEC_INV, t2)
-    # vehicle records: the plates changed in place, then the new records after the others
-    if records or plates:
+    # vehicle records: plate and upgrade edits in place, then new donor records
+    if records or plates or upgrades:
         vt = s.text(SEC_VEH)
         whole = fl.payload(vt, SEC_VEH)
         old = whole[K_RECORDS]
-        vt2 = _write_plates(vt, old, plates) if plates else vt
+        vt2, edited = _write_record_edits(vt, old, plates, upgrades) if (plates or upgrades) else (vt, {})
         vt2 = _write_records(vt2, records) if records else vt2
         whole2 = fl.payload(vt2, SEC_VEH)
         new = whole2[K_RECORDS]
         expect = list(old)
-        for p in plates:
-            expect[p['index']] = dict(old[p['index']], **{K_REC_CRC: _s32(p['crc']) if old[p['index']][K_REC_CRC] < 0 else p['crc'],
-                                                         K_REC_BYTES: {'$content': 'char_array', '$data': list(p['raw'])}})
+        for idx, (raw_bytes, crc) in edited.items():
+            expect[idx] = dict(old[idx], **{K_REC_CRC: _s32(crc) if old[idx][K_REC_CRC] < 0 else crc,
+                                            K_REC_BYTES: {'$content': 'char_array', '$data': list(raw_bytes)}})
         want = []
         for key, d, plate in records:
             raw, crc = _donor_raw(d, plate)
             want.append({K_REC_ID: key, K_REC_VER: 1, K_REC_CRC: crc, K_REC_BYTES: {'$content': 'char_array', '$data': list(raw)}})
-        changed = [new[p['index']] for p in plates] + new[len(old):]
+        changed = [new[idx] for idx in edited] + new[len(old):]
         if new != expect + want or {k: x for k, x in whole2.items() if k != K_RECORDS} != {k: x for k, x in whole.items() if k != K_RECORDS} \
                 or any(zlib.crc32(bytes(r[K_REC_BYTES]['$data'])) & M32 != r[K_REC_CRC] & M32 for r in changed) \
-                or any(record_plate(bytes(new[p['index']][K_REC_BYTES]['$data']))[2] != p['new'] for p in plates):
+                or any(record_plate(bytes(new[p['index']][K_REC_BYTES]['$data']))[2] != p['new'] for p in plates) \
+                or any(not set(u['words']).issubset(record_words(bytes(new[u['index']][K_REC_BYTES]['$data'])) or ()) for u in upgrades):
             raise fl.FeatureError('verify_failed')
         s.set_text(SEC_VEH, vt2)
         for p in plates:
@@ -1179,6 +1387,14 @@ def apply(b, choice):
                         'label': 'Plate: %s (%s, spot %d)' % (model_label(mh) if mh is not None else fl.hexid(r['item']),
                                                               property_label(p['property']), p['spot'] + 1),
                         'from': p['from'], 'to': p['to']})
+        for u in upgrades:
+            r = v['by_guid'][u['guid']]
+            mh = next((m['hash'] for m in MODELS.values() if m['item'] == r['item']), None)
+            log.append({'what': 'garage', 'step': 'upgrade', 'model': fl.hexid(mh) if mh is not None else None, 'key': fl.hexid(u['key']),
+                        'label': 'Upgrades: %s (%s, spot %d)' % (model_label(mh) if mh is not None else fl.hexid(r['item']),
+                                                                 property_label(u['property']), u['spot'] + 1),
+                        'from': '', 'to': ', '.join(UPGRADES[k]['label'] for k in u['add']),
+                        'upgrades': list(u['add']), 'experimental': True})
     # unlock lists, stats, ledger for the properties
     changes = {}
     prop_log = {}
@@ -1272,22 +1488,23 @@ def apply(b, choice):
     log += slog
     out = s.build()
     # the compendium: every owned model is discovered in game-written saves; add the ones it lacks, with their counters
-    import vehicles_compendium as vc
-    listed = vc._listed(fl.Save(out).text(vc.SEC))
-    names = []
-    for o in objects:
-        if o.get('add'):
-            n = MODELS[o['add']['model']]['name']
-            if n in vc.PAGE_OF and n not in vc.NOT_OFFERED and vc.key_of(n) not in listed and n not in names:
-                names.append(n)
-    if names:
-        import checklist
-        out, clog = vc.apply(out, {'count': 'all', 'models': names})
-        if not any(x.get('what') == 'compendium_vehicles' and x.get('added') == len(names) for x in clog):
-            raise fl.FeatureError('verify_failed')
-        log += [dict(x, what='completion', step=x.get('what')) if x.get('what') == 'compendium_vehicles' else x for x in clog]
-        out, klog = checklist.apply(out, {'overall': 'recompute'})
-        log += [dict(x, what='completion', step=x.get('what'), label='100% completion') for x in klog]
+    if any(o.get('add') for o in objects):
+        import vehicles_compendium as vc
+        listed = vc._listed(fl.Save(out).text(vc.SEC))
+        names = []
+        for o in objects:
+            if o.get('add'):
+                n = MODELS[o['add']['model']]['name']
+                if n in vc.PAGE_OF and n not in vc.NOT_OFFERED and vc.key_of(n) not in listed and n not in names:
+                    names.append(n)
+        if names:
+            import checklist
+            out, clog = vc.apply(out, {'count': 'all', 'models': names})
+            if not any(x.get('what') == 'compendium_vehicles' and x.get('added') == len(names) for x in clog):
+                raise fl.FeatureError('verify_failed')
+            log += [dict(x, what='completion', step=x.get('what')) if x.get('what') == 'compendium_vehicles' else x for x in clog]
+            out, klog = checklist.apply(out, {'overall': 'recompute'})
+            log += [dict(x, what='completion', step=x.get('what'), label='100% completion') for x in klog]
     if req['autosave'] and len(out) > AUTOSAVE_MAX:     # app.py checks every Autosave edit by its slot; a caller that has no
         raise fl.FeatureError('autosave_too_big')       # slot says "autosave": true to get the same check here
     return out, log
@@ -1300,7 +1517,9 @@ def read(b):
     s = fl.Save(b)
     out = {'feature': FEATURE, 'problem': None, 'risk': 'experimental', 'size': len(b), 'autosaveMax': AUTOSAVE_MAX,
            'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_BUDGET, 'maxVehicles': MAX_VEHICLES,
-           'upgrades': {'supported': False, 'why': UPGRADES_NOT_SUPPORTED},
+           'upgrades': {'supported': list(UPGRADE_ORDER),
+                        'items': [{'id': k, 'label': UPGRADES[k]['label']} for k in UPGRADE_ORDER],
+                        'experimental': True, 'tested': False, 'why': UPGRADES_NOTE},
            'trunks': {'supported': 'the model\'s own size only', 'why': 'No game-written row gives a model another trunk size.'},
            'plates': {'length': PLATE_LEN, 'half': PLATE_HALF, 'gap': PLATE_GAP, 'chars': PLATE_CHARS, 'donor': plate_text(DONOR_BYTES)}}
     try:
@@ -1318,9 +1537,11 @@ def read(b):
         main_garage = {(g['pid'], g['ambient']) for g in _garages(v)}
         try:
             recs = fl.payload(s.text(SEC_VEH), SEC_VEH)[K_RECORDS]
-            cars = _plates(v, recs if isinstance(recs, list) else [])
+            recs_list = recs if isinstance(recs, list) else []
+            cars = _plates(v, recs_list)
+            ups = _upgrades(v, recs_list, cars)
         except (KeyError, ValueError, TypeError, money.SaveError):
-            cars = {}
+            cars, ups = {}, {}
         for r in v['vehicles']:
             par = v['by_guid'].get(r['parent_guid'])
             mh = next((m['hash'] for m in MODELS.values() if m['item'] == r['item']), None)
@@ -1340,13 +1561,17 @@ def read(b):
             elif r['cols'][V_PROP] and (r['cols'][V_PARK] & M32) in SPOT_INDEX:
                 pid = r['cols'][V_PROP] & M32
                 spot_id = _spot_id(pid, (pid, False) not in main_garage and (pid, True) in main_garage, SPOT_INDEX[r['cols'][V_PARK] & M32])
+            up = ups.get(r['guid'])
             vehicles.append({'model': fl.hexid(mh) if mh is not None else None, 'item': fl.hexid(r['item']),
                              'label': model_label(mh) if mh is not None else fl.hexid(r['item']), 'where': where,
                              'property': fl.hexid(r['cols'][V_PROP]) if r['cols'][V_PROP] else None,
                              'spot': SPOT_INDEX.get(r['cols'][V_PARK] & M32), 'spotId': spot_id, 'record': bool(r['cols'][V_KEY]),
                              'key': (cars.get(r['guid']) or {}).get('key'), 'plate': (cars.get(r['guid']) or {}).get('plate'),
                              'plateEdit': bool(cars.get(r['guid'])) and not cars[r['guid']]['why'],
-                             'plateWhy': (cars.get(r['guid']) or {'why': 'layout'})['why']})
+                             'plateWhy': (cars.get(r['guid']) or {'why': 'layout'})['why'],
+                             'upgradeEdit': bool(up) and not up['why'],
+                             'upgradeWhy': (up or {'why': 'layout'})['why'],
+                             'upgrades': {'installed': up['installed'], 'canAdd': up['canAdd'], 'blocked': up['blocked']} if up and not up['why'] else None})
         out['vehicles'] = vehicles
         spots = []
         for g in _garages(v):

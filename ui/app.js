@@ -2218,9 +2218,11 @@
   const GA_PRIO = {garage: 0, unavailable: 0, safehouse: 1, story: 1, edition: 2};   // garage.py fills garages in this order
   // a class's name on the page: the catalogue's Sports reads Sports cars (Sports alone is a challenge category, translated so)
   const gaClass = c => c === 'Sports' ? 'Sports cars' : c;
-  // the picks: cars to add (add), properties to give (give), plate changes of the save's parked cars by record id (plates)
-  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, exp: false, seq: 0}); g.plates ||= {}; return g; };
-  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length;
+  // the picks: cars to add (add), properties to give (give), plate and upgrade edits on parked cars by record id
+  const GA_UP_LABELS = {turbo: 'Turbo', transmission: 'Transmission', nitrous: 'Nitrous'};
+  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; return g; };
+  const gaUpCount = u => Object.values(u || {}).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0);
+  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades);
   // a pick's key: its spot (one car a spot), its edition car, or a car copied without a spot; uid keeps a pick's place and
   // its controls' ids while its spot changes
   const gaKey = a => a.edition ? 'e:' + a.model : a.spot ? 's:' + a.spot : 'a:' + a.model + ':' + a.uid;
@@ -2228,8 +2230,8 @@
   // a garage edit (saved earlier, or copied from another save) into a draft's picks. A copy has no spots: its cars wait for
   // the first free spot, and copying the same edit again adds no more of them
   function gaMerge(d, e) {
-    const g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, exp: false, seq: 0}), had = {}, got = {};
-    g.plates ||= {};
+    const g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, exp: false, seq: 0}), had = {}, got = {};
+    g.plates ||= {}; g.upgrades ||= {};
     for (const a of Object.values(g.add)) if (!a.edition && !a.spot) had[a.model] = (had[a.model] || 0) + 1;
     for (const a of e.add || []) {
       const m = String(a.model || '').toLowerCase();
@@ -2244,6 +2246,11 @@
       const pl = typeof p?.to === 'string' ? gaParsePlate(p.to) : null;
       if (/^[0-9a-f]{8}$/.test(String(p?.key)) && pl && !pl.error) g.plates[p.key] = {key: p.key, from: String(p.from ?? ''), to: gaPlateText(pl.l, pl.r)};
     }
+    for (const u of e.upgrades || []) {
+      const k = String(u?.key || '').toLowerCase();
+      const ids = Array.isArray(u?.add) ? u.add.filter(x => x in GA_UP_LABELS) : [];
+      if (/^[0-9a-f]{8}$/.test(k) && ids.length) g.upgrades[k] = [...new Set([...(g.upgrades[k] || []), ...ids])];
+    }
     if (e.experimental) g.exp = true;
   }
   const gaCanAdd = (file, plan) => gaVehicles(file) < (S.garage[file].maxVehicles || 40) && !!(gaTarget(file, plan) || gaSpotFor(file, plan));
@@ -2256,12 +2263,14 @@
       .map(a => ({model: a.model, ...(a.edition ? {edition: true} : {}), ...(a.spot ? {spot: a.spot} : {}), ...(a.record ? {record: a.record} : {}),
                   ...(a.plate && a.record === 'donor' ? {plate: a.plate} : {})}));
     const give = Object.keys(g.give || {}), plates = Object.values(g.plates || {}).map(p => ({key: p.key, from: p.from, to: p.to}));
-    return {...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}), ...(g.exp ? {experimental: true} : {})};
+    const upgrades = Object.entries(g.upgrades || {}).filter(([, a]) => Array.isArray(a) && a.length).map(([key, add]) => ({key, add}));
+    return {...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
+            ...(upgrades.length ? {upgrades} : {}), ...(g.exp ? {experimental: true} : {})};
   }
   // a plate as read() will show it, however it was written ("NZT EST", "NZTEST"), so the same plate is the same edit
   const gaPlateNorm = t => { if (!t) return ''; const p = gaParsePlate(t); return p.error ? String(t) : gaPlateText(p.l, p.r); };
   const gaSig = e => e ? JSON.stringify([(e.add || []).map(a => [a.model, a.spot || '', a.record || '', !!a.edition, gaPlateNorm(a.plate)]).sort(), [...(e.properties?.give || [])].sort(), !!e.experimental,
-    (e.plates || []).map(p => [p.key, gaPlateNorm(p.to)]).sort()]) : '';
+    (e.plates || []).map(p => [p.key, gaPlateNorm(p.to)]).sort(), (e.upgrades || []).map(u => [u.key, [...(u.add || [])].sort()]).sort()]) : '';
   // the save's data, indexed once: the properties by id, the models by id with their search text, in list order
   function gaIndex(G) {
     if (G._ix) return G._ix;
@@ -2412,6 +2421,9 @@
       const o = a.spot && plan.spots.get(a.spot), gk = o ? o.garage.key : null;
       if (gk && !firstIn.has(gk) && !o.garage.spots.some(x => x.car?.v)) { firstIn.add(gk); out.bytes += 22; }   // the garage's first car
     }
+    for (const ids of Object.values(g.upgrades || {})) {
+      for (let i = 0; i < (ids || []).length; i++) { row(false); out.bytes += 16; }   // one main row plus 4 bytes in the vehicle record
+    }
     return out;
   }
   // the whole save after the Wardrobe and Garage picks: what they add, the size, and the Autosave's limit
@@ -2462,12 +2474,12 @@
       const what = !c ? `<span class="ga-free">Free</span>${on ? '<span class="ga-flag new">Next car goes here</span>' : ''}`
         : c.taken ? '<span class="ga-free">Taken</span>'
         : `${gaPic(m, 'ga-thumb')}<span class="ga-cartxt">${carName(m)}${c.pick ? '<span class="ga-flag new">Will be added</span>' : c.v && c.v.where === 'exclusive' && !c.v.record ? '<span class="ga-flag">Waiting for delivery</span>'
-          : c.v?.plateEdit && gaDraft(s.file).plates[c.v.key] ? '<span class="ga-flag new">Will be changed</span>' : ''}</span>`;
+          : (c.v?.plateEdit && gaDraft(s.file).plates[c.v.key]) || (c.v?.upgradeEdit && (gaDraft(s.file).upgrades[c.v.key] || []).length) ? '<span class="ga-flag new">Will be changed</span>' : ''}</span>`;
       // pick the garage, then the space (pull request #41 by HelloMoon-1): a free spot the page may fill takes the next car
       const here = !c && (!x.ambient || exp) && x.kind !== 'impound' ? `<button class="btn small quiet ga-here" data-act="ga-here" data-spot="${esc(o.id)}" aria-pressed="${on}"
           aria-describedby="${sid}-n ${gaGid(x.key)}" ${room ? '' : 'disabled'}>${ic('plus')}Add a car here</button>` : '';
       return `<li id="${sid}" tabindex="-1" class="${!c ? 'is-free' : c.pick ? 'is-new' : 'is-taken'}${on ? ' is-target' : ''}"><span class="ga-n" id="${sid}-n">${esc(`Spot ${o.index + 1}`)}</span>
-        <span class="ga-car">${what}${here}</span>${c?.v ? gaPlateCtl(s.file, c.v, sid) : ''}</li>`;
+        <span class="ga-car">${what}${here}</span>${c?.v ? gaPlateCtl(s.file, c.v, sid) + gaUpgradeCtl(s.file, c.v, sid) : ''}</li>`;
     };
     const cards = plan.garages.map(x => `<li class="ga-garage${x.planned ? ' is-new' : ''}${x.ambient ? ' is-parking' : ''}">
         <div class="ga-head" id="${gaGid(x.key)}">${gaPropTitle(x.prop)}<span class="ga-flags">${x.ambient ? '<span class="ga-flag">Parking</span>' : ''}${x.planned ? '<span class="ga-flag new">Will be given</span>' : ''}</span></div>
@@ -2480,7 +2492,8 @@
       + edLoose.map(a => `<li class="is-new">${gaPic(X.byId.get(a.model), 'ga-thumb')}${carName(X.byId.get(a.model))}<span class="ga-flag new">Will be added</span><span class="ga-flag">Waiting for delivery</span></li>`).join('');
     return `<div class="group ga-own"><div class="section-head"><h3>Your garages</h3>
         <p id="ga-plate-help">You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to 3 letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.</p>
-        <p id="ga-plate-tested">Tested on a PS5: the game shows the new plate.</p></div>
+        <p id="ga-plate-tested">Tested on a PS5: the game shows the new plate.</p>
+        <p id="ga-up-help">${riskTag('experimental')} You can also try adding turbo, transmission or nitrous to a parked garage car. Not tested on a PS5 yet; engine stages aren’t mapped yet.</p></div>
       ${plan.garages.length ? `<ul class="ga-garages">${cards}</ul>` : empty('This save has no garage yet. Give one under Garages and properties.', 'car')}
       ${looseList ? `<h4 class="ga-sub">Not in a garage</h4><ul class="ga-loose">${looseList}</ul>` : ''}</div>`;
   }
@@ -2546,6 +2559,19 @@
     return gaPlateField({id: `ga-plate-${k}`, data: `data-ga-plate="${k}"`, l: h.l, r: h.r, pic: p && !h.error ? gaLay(h.l, h.r) : v.plate || '',
       describe: `${sid}-n ga-plate-err-${k}`}) + gaPlateErr('ga-plate-err-' + k);
   }
+  function gaUpgradeCtl(file, v, sid) {
+    const G = S.garage[file], items = G?.upgrades?.items;
+    if (!v.upgradeEdit || !v.key || !v.upgrades || !items?.length) return '';
+    const k = esc(v.key), picked = new Set(gaDraft(file).upgrades[v.key] || []);
+    const have = new Set(v.upgrades.installed || []), blocked = new Set(v.upgrades.blocked || []);
+    const boxes = items.map(it => {
+      const isHave = have.has(it.id), isBlk = blocked.has(it.id), on = picked.has(it.id);
+      const cls = isHave ? 'is-have' : on ? 'is-on' : '';
+      const tip = isHave ? ' title="Already on this car"' : isBlk ? ' title="Already holds another part"' : '';
+      return `<label class="${cls}"${tip}><input type="checkbox" data-ga-up="${k}" data-ga-up-id="${esc(it.id)}" ${isHave || on ? 'checked' : ''} ${isHave || isBlk ? 'disabled' : ''}>${esc(it.label)}</label>`;
+    }).join('');
+    return `<div class="ga-up" role="group" aria-labelledby="ga-up-${k}-lbl"><span class="ga-up-lbl" id="ga-up-${k}-lbl">Upgrades</span>${boxes}</div>`;
+  }
   const gaPickPlate = (key, a) => {
     if (a.record !== 'donor') return '';
     const h = a.plate ? gaParsePlate(a.plate) : {l: '', r: ''};
@@ -2585,7 +2611,7 @@
         · <span>${esc(`Spot ${to.index + 1}`)}</span></span><button class="btn small quiet" data-act="ga-target-clear">First free spot</button></div>` : '';
     return `<div class="group ga-add"><div class="section-head"><h3>Add a car</h3>${riskTag('caution')}
         <p>Puts a car in a free spot, as the game parks one. Where a save holds a record of the model’s look and parts, the car comes with it. A car added with a record was tested on a PS5: the game delivered it when asked. Without one, the game has to make the record when the car first comes out, which a PS5 test still has to show.</p>
-        <p>Upgrades such as engine, transmission, turbo and nitrous aren’t supported yet.</p></div>
+        <p>Turbo, transmission and nitrous can be tried on parked cars under Your garages (experimental, not tested on a PS5 yet). Newly added cars and engine stages aren’t supported yet.</p></div>
       ${noSpot && !to ? '<div class="callout">No free spot. Give a garage under Garages and properties first.</div>' : ''}
       ${goes}${pickList}
       <div class="wd-layout ga-layout"><nav aria-label="Classes"><ul class="wd-cats">${cats}</ul></nav>
@@ -2716,6 +2742,11 @@
       if (a) { a.record = el.value === 'donor' ? 'donor' : 'none'; if (a.record !== 'donor') delete a.plate; }   // a car without a record has no plate
     } else if (d.gaGive !== undefined) gaGive(s.file, d.gaGive, el.checked);
     else if (d.gaExp !== undefined) { if (el.checked) S.ga.exp = true; else gaExpOff(s.file); }
+    else if (d.gaUp !== undefined) {
+      const k = d.gaUp, id = d.gaUpId, cur = new Set(g.upgrades[k] || []);
+      if (el.checked) cur.add(id); else cur.delete(id);
+      if (cur.size) g.upgrades[k] = [...cur]; else delete g.upgrades[k];
+    }
     gaTidy(s.file); gaRender();
   }
   // Add: the spot picked under Your garages, else the first free spot in garage.py's order, with the record garage.py
@@ -2774,8 +2805,9 @@
     if (pv) pv.innerHTML = gaPlatePic(none ? (v ? v.plate || '' : GA_DONOR) : gaLay(l, r));
     if (v) {                                    // Will be changed, beside the car's name
       const txt = box.closest('li')?.querySelector('.ga-cartxt'), flag = txt?.querySelector('.ga-flag.new');
-      if (g.plates[v.key] && !flag) txt?.insertAdjacentHTML('beforeend', '<span class="ga-flag new">Will be changed</span>');
-      else if (!g.plates[v.key] && flag) flag.remove();
+      const dirtyCar = !!(g.plates[v.key] || (g.upgrades?.[v.key] || []).length);
+      if (dirtyCar && !flag) txt?.insertAdjacentHTML('beforeend', '<span class="ga-flag new">Will be changed</span>');
+      else if (!dirtyCar && flag) flag.remove();
     }
     if (next) { R.focus(); R.select(); }
     if (typing) { renderPending(); renderCounts(); }
@@ -2833,8 +2865,8 @@
   }
   // the review list's lines for the garage picks (in English, as the review keeps the game's names)
   function gaReview(file) {
-    const G = S.garage[file], g = gaDraft(file), adds = Object.values(g.add), gives = Object.keys(g.give);
-    if (!G || G.failed || G.problem) return [adds.length && {label: 'Vehicles added', value: '', newValue: adds.length}, gives.length && {label: 'Properties given', value: '', newValue: gives.length}].filter(Boolean);
+    const G = S.garage[file], g = gaDraft(file), adds = Object.values(g.add), gives = Object.keys(g.give), ups = gaUpCount(g.upgrades);
+    if (!G || G.failed || G.problem) return [adds.length && {label: 'Vehicles added', value: '', newValue: adds.length}, gives.length && {label: 'Properties given', value: '', newValue: gives.length}, ups && {label: 'Vehicle upgrades', value: '', newValue: ups}].filter(Boolean);
     const X = gaIndex(G), name = id => X.byId.get(id)?.label || id, prop = id => gaPropName(X.props.get(id)) || id;
     const plate = a => a.record === 'donor' ? `, plate ${a.plate || GA_DONOR}` : '';
     return [...adds.map(a => {
@@ -2842,7 +2874,8 @@
       const [pid, x, y] = (a.spot || '').split(':');
       return {label: `Vehicle added: ${name(a.model)}${a.spot ? ` (${prop(pid)}${x === 'ambient' ? ', parking' : ''}, spot ${Number(y ?? x) + 1})` : ''}`, value: '', newValue: (a.spot ? 'added' : 'first free spot') + plate(a)};
     }), ...gives.map(pid => ({label: `Property given: ${prop(pid)}`, value: '', newValue: 'owned'})),
-    ...Object.values(g.plates || {}).map(p => { const v = (G.vehicles || []).find(x => x.key === p.key); return {label: `Plate: ${v ? name(v.model) : p.key}`, value: p.from, newValue: p.to}; })];
+    ...Object.values(g.plates || {}).map(p => { const v = (G.vehicles || []).find(x => x.key === p.key); return {label: `Plate: ${v ? name(v.model) : p.key}`, value: p.from, newValue: p.to}; }),
+    ...Object.entries(g.upgrades || {}).filter(([, a]) => a?.length).map(([k, a]) => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Upgrades: ${v ? name(v.model) : k}`, value: '', newValue: a.map(id => GA_UP_LABELS[id] || id).join(', ')}; })];
   }
 
   // what a value in All stats or Save data stands for: a game name (left as it is), or one of Save Garage's own words,
@@ -5121,7 +5154,7 @@
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
     }
     if (el.dataset.gaSpot !== undefined || el.dataset.gaRecord !== undefined || el.dataset.gaGive !== undefined || el.dataset.gaExp !== undefined
-        || el.dataset.gaSeen !== undefined) onGarage(el);
+        || el.dataset.gaSeen !== undefined || el.dataset.gaUp !== undefined) onGarage(el);
     if (el.dataset.stacks && el.type === 'checkbox') onStacks(el);
     if (el.dataset.edit && el.type === 'checkbox') onEdit(el);
     if (el.dataset.raw && el.type === 'checkbox') onRaw(el);

@@ -759,6 +759,13 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-pplate .ga-plate-lbl { line-height: 1.2; }
 .ga-pplate .ga-plate-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; }
 .ga-plate-err { grid-column: 2; color: var(--sg-sign-red-text); font-size: var(--sg-text-label); }
+.ga-up { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; font-size: var(--sg-text-label); color: var(--sg-text-2); }
+.ga-up-lbl { color: var(--sg-text-2); }
+.ga-up label { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .45rem; border-radius: var(--sg-radius-sm);
+  border: 1px solid var(--sg-input-border); background: var(--sg-input-bg); color: var(--sg-text-1); cursor: pointer; }
+.ga-up label.is-have { opacity: .65; cursor: default; }
+.ga-up label.is-on { border-color: var(--sg-sun-gold); background: rgb(255 196 92 / .12); }
+.ga-up input { margin: 0; accent-color: var(--sg-sun-gold); }
 .ga-picks .ga-plate-err { grid-column: 1 / -1; }
 .ga-ed .ga-plate-err { flex-basis: 100%; }
 .ga-target { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; margin-bottom: var(--sg-space-4); }
