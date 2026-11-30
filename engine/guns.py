@@ -82,16 +82,25 @@ ROOT_SLOT = {'lucia': J('slotid_character_0'), 'jason': J('slotid_character_1')}
 CONTAINER, CONTAINER_SLOT = J('weapon_container'), J('slotid_weapon_container')
 OWNED_SLOT, UNOWNED_SLOT, AMMO_SLOT = J('slotid_owned_weapons_0'), J('slotid_unowned_weapons_0'), J('slotid_ammo')
 OFFERED = {'lucia': gundata.LUCIA, 'jason': gundata.JASON}
+EXPERIMENTAL = gundata.EXPERIMENTAL
+OTHER = {'lucia': 'jason', 'jason': 'lucia'}
+UNARMED = J('weaponspec_unarmed_default')
+THROWN_BY_HASH = {J(sp): (sp, ammo, amt) for sp, (ammo, amt) in gundata.THROWN.items()}
+_ITEMS_BY_HASH = {J(n): n for n in itemnames.ITEM_NAMES}
 ITEM_LIMIT, ITEM_RESERVE, ITEM_MAX = money.ITEM_LIMIT, money.ITEM_RESERVE, money.ITEM_MAX
 _HEX = re.compile(r'(?:0x)?([0-9a-fA-F]{8})')
 _HIST = re.compile(r'0x[0-9a-f]{8}')
+
+
+def _h(x):
+    return J(x) if isinstance(x, str) else x
 
 
 def rows_of(spec):
     """Inventory rows one gun adds (each takes an Items entry)."""
     if spec in gundata.THROWN:
         return 2
-    return 2 + len(gundata.RECIPES[spec][2])
+    return 2 + len(gundata.ALL_RECIPES[spec][2])
 
 
 def _label(spec):
@@ -102,6 +111,15 @@ def _label(spec):
     if not label:
         return kind, ''
     return label, ('' if kind.split(' ')[0].lower() in label.lower().replace(' ', '') else kind)
+
+
+def _label_hash(h):
+    """(label, kind, spec or None) for a weapon hash; label is '' when the weapon isn't identified."""
+    spec = _ITEMS_BY_HASH.get(h)
+    if spec:
+        label, kind = _label(spec)
+        return label, kind, spec
+    return itemnames.ITEM_LABELS.get(h, ''), '', None
 
 
 # ---------------------------------------------------------------- reading and checking one inventory
@@ -194,6 +212,87 @@ def _state(spec, view):
     return 'can_add'
 
 
+def _plan_state(wp, view):
+    if wp['item'] in view['weapons']:
+        return 'owned'
+    if wp['thrown'] and wp['ammo'][0] in view['ammo']:
+        return 'ammo_only'
+    return 'can_add'
+
+
+def _recipe_plan(spec, mode):
+    """Uniform planned-weapon dict from a gundata recipe (verified or experimental)."""
+    label, kind = _label(spec)
+    if spec in gundata.THROWN:
+        ammo, amount = gundata.THROWN[spec]
+        return {'item': J(spec), 'name': spec, 'label': label, 'kind': kind, 'thrown': True,
+                'ammo': (J(ammo), amount), 'tree': (), 'rows': 2, 'parts': 0, 'mode': mode}
+    kit, kit_slot, mods = gundata.ALL_RECIPES[spec]
+    tree = [(-1, _h(kit), _h(kit_slot), 1, True)] + [(0, _h(m), _h(sl), 1, True) for m, sl in mods]
+    return {'item': J(spec), 'name': spec, 'label': label, 'kind': kind, 'thrown': False,
+            'ammo': None, 'tree': tuple(tree), 'rows': 1 + len(tree), 'parts': len(mods), 'mode': mode}
+
+
+def _copy_sources(inv, view):
+    """Weapons carried under this character's weapon container that can be copied to the other character:
+    {weapon hash: planned-weapon dict}, preserving each weapon's kit(s) and main-list parts/attachments."""
+    by_parent = {}
+    for r in view['rows']:
+        by_parent.setdefault(r['parent_guid'], []).append(r)
+    qty_col = _column(inv[money.K_MAIN][Q], False)
+    flag_col = _column(inv[money.K_MAIN][F], True)
+
+    def subtree(guid):
+        """BFS walk of main-list descendants -> list of (parent_idx, item, slot, qty, eq), or None if non-main/bad."""
+        tree = []
+        queue = [(-1, c) for c in by_parent.get(guid, ())]
+        while queue:
+            pidx, node = queue.pop(0)
+            if node['list'] != 1:
+                return None
+            q = qty_col[node['pos']]
+            if q < 1:
+                return None
+            idx = len(tree)
+            tree.append((pidx, node['item'], node['slot'], q, flag_col[node['pos']]))
+            for ch in by_parent.get(node['guid'], ()):
+                queue.append((idx, ch))
+        return tree
+
+    grouped = {}
+    for wr in view['rows']:
+        if wr['list'] == 3 and wr['parent_guid'] == view['container'] and wr['item'] != UNARMED:
+            grouped.setdefault(wr['item'], []).append(wr)
+    out = {}
+    for h, rows in grouped.items():
+        # Prefer the character's owned row over a trunk/locker copy, then the row with the most attachments/parts.
+        candidates = []
+        for wr in rows:
+            if wr['slot'] == UNOWNED_SLOT:
+                if h not in THROWN_BY_HASH:
+                    continue
+                sp, ammo, amount = THROWN_BY_HASH[h]
+                label, kind = _label(sp)
+                candidates.append((1, 0, -wr['pos'], {
+                    'item': h, 'name': sp, 'label': label, 'kind': kind, 'thrown': True,
+                    'ammo': (J(ammo), amount), 'tree': (), 'rows': 2, 'parts': 0, 'mode': 'copy'}))
+                continue
+            label, kind, spec = _label_hash(h)
+            if not label:
+                continue                                 # keep unidentified hex-only weapons off the UI
+            tree = subtree(wr['guid'])
+            if tree is None:
+                continue
+            parts = sum(1 for p, *_ in tree if p >= 0)
+            candidates.append((2 if wr['slot'] == OWNED_SLOT else 1, len(tree), -wr['pos'], {
+                'item': h, 'name': spec, 'label': label, 'kind': kind, 'thrown': False,
+                'ammo': None, 'tree': tuple(tree), 'rows': 1 + len(tree), 'parts': parts, 'mode': 'copy'}))
+        if candidates:
+            candidates.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
+            out[h] = candidates[0][3]
+    return out
+
+
 def _inventories(t):
     p = fl.payload(t, SEC)
     invs = p.get(K_INVS) if isinstance(p, dict) else None
@@ -215,17 +314,24 @@ def read(b):
         found = {h for h, _ in compendium._lists(s.text(compendium.SEC)).get(compendium.T_WEAPONS, [])}
     except Exception:
         found = None
-    chars = []
-    for who, name, nth in CHARACTERS:
-        c = {'key': who, 'name': name, 'problem': None, 'offered': [], 'owned': [], 'left': [], 'items': None, 'itemsFree': None}
+    views, problems = {}, {}
+    for who, _, nth in CHARACTERS:
         try:
             if invs is None:
                 raise fl.FeatureError('guns_layout')
-            view = _view(invs[nth], who)
+            views[who] = _view(invs[nth], who)
         except fl.FeatureError as e:
-            c['problem'] = str(e)
+            problems[who] = str(e)
+    sources = {who: _copy_sources(invs[NTH[who]], views[who]) for who in views}
+    chars = []
+    for who, name, nth in CHARACTERS:
+        c = {'key': who, 'name': name, 'problem': problems.get(who), 'offered': [], 'owned': [], 'left': [],
+             'experimental': [], 'experimentalOwned': [], 'experimentalLeft': [], 'copyable': [],
+             'items': None, 'itemsFree': None}
+        if who not in views:
             chars.append(c)
             continue
+        view = views[who]
         c['items'] = len(view['items'])
         c['itemsFree'] = max(0, ITEM_MAX - len(view['items']))
         for spec in OFFERED[who]:
@@ -235,6 +341,27 @@ def read(b):
                      'discovered': None if found is None else J(spec) in found}
             state = _state(spec, view)
             c['offered' if state == 'can_add' else 'owned' if state == 'owned' else 'left'].append(entry)
+        for spec in EXPERIMENTAL[who]:
+            label, kind = _label(spec)
+            entry = {'id': fl.hexid(J(spec)), 'name': spec, 'label': label, 'kind': kind, 'rows': rows_of(spec),
+                     'thrown': spec in gundata.THROWN, 'ammo': gundata.THROWN.get(spec, (None, None))[1],
+                     'discovered': None if found is None else J(spec) in found, 'experimental': True}
+            state = _state(spec, view)
+            c['experimental' if state == 'can_add' else 'experimentalOwned' if state == 'owned' else 'experimentalLeft'].append(entry)
+        other = OTHER[who]
+        if other in sources:
+            copy_list = []
+            for h, wp in sources[other].items():
+                if _plan_state(wp, view) != 'can_add':
+                    continue
+                copy_list.append({
+                    'id': fl.hexid(h), 'name': wp['name'], 'label': wp['label'], 'kind': wp['kind'],
+                    'rows': wp['rows'], 'parts': wp['parts'], 'thrown': wp['thrown'],
+                    'ammo': wp['ammo'][1] if wp['thrown'] else None,
+                    'from': other, 'fromName': NAME[other],
+                    'discovered': None if found is None else h in found, 'experimental': True})
+            copy_list.sort(key=lambda x: (x['label'].lower(), x['id']))
+            c['copyable'] = copy_list
         chars.append(c)
     return {'feature': FEATURE, 'characters': chars, 'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_MAX,
             'notOffered': {who: [dict(zip(('label', 'kind'), _label(sp)), id=fl.hexid(J(sp))) for sp in gundata.NOT_OFFERED[who]]
@@ -243,32 +370,75 @@ def read(b):
 
 
 # ---------------------------------------------------------------- apply
-def _choice(choice):
-    """{character: ([weapon names], named one by one)} from {'lucia': [hex ids] | 'all', 'jason': ...}."""
-    if not isinstance(choice, dict) or set(choice) - set(NTH):
+def _parse_specs(want, allowed):
+    """([specs], named) from 'all' or [hex ids] restricted to allowed."""
+    by_id = {J(sp): sp for sp in allowed}
+    if want == 'all':
+        return list(allowed), False
+    if not isinstance(want, list) or not all(isinstance(x, str) for x in want):
         raise fl.FeatureError('bad_request')
-    out = {}
-    for who in NTH:
-        want = choice.get(who)
-        if want is None:
-            continue
-        by_id = {J(sp): sp for sp in OFFERED[who]}
-        if want == 'all':
-            out[who] = (list(OFFERED[who]), False)
-            continue
-        if not isinstance(want, list) or not all(isinstance(x, str) for x in want):
+    specs = []
+    for x in want:
+        m = _HEX.fullmatch(x)
+        if not m:
             raise fl.FeatureError('bad_request')
-        specs = []
-        for x in want:
-            m = _HEX.fullmatch(x)
-            if not m:
+        sp = by_id.get(int(m.group(1), 16))
+        if sp is None:
+            raise fl.FeatureError('not_offered')
+        if sp not in specs:
+            specs.append(sp)
+    return [sp for sp in allowed if sp in specs], True
+
+
+def _parse_copy(want):
+    """('all' | [uint32 hashes], named) from 'all' or [hex ids]."""
+    if want == 'all':
+        return 'all', False
+    if not isinstance(want, list) or not all(isinstance(x, str) for x in want):
+        raise fl.FeatureError('bad_request')
+    hashes = []
+    for x in want:
+        m = _HEX.fullmatch(x)
+        if not m:
+            raise fl.FeatureError('bad_request')
+        h = int(m.group(1), 16)
+        if h not in hashes:
+            hashes.append(h)
+    return hashes, True
+
+
+def _choice(choice):
+    """{'verified': {who: ([specs], named)}, 'experimental': {who: ([specs], named)},
+    'copy': {who: ('all' | [hashes], named)}} from {'lucia': ..., 'jason': ..., 'experimental': {...}, 'copy': {...}}."""
+    if not isinstance(choice, dict) or set(choice) - (set(NTH) | {'experimental', 'copy'}):
+        raise fl.FeatureError('bad_request')
+    out = {'verified': {}, 'experimental': {}, 'copy': {}}
+    for who in NTH:
+        if choice.get(who) is not None:
+            out['verified'][who] = _parse_specs(choice[who], OFFERED[who])
+    for key, parser in (('experimental', lambda w, who: _parse_specs(w, EXPERIMENTAL[who])),
+                        ('copy', lambda w, who: _parse_copy(w))):
+        sub = choice.get(key)
+        if sub is None:
+            continue
+        if not isinstance(sub, dict) or set(sub) - set(NTH):
+            raise fl.FeatureError('bad_request')
+        for who in NTH:
+            if sub.get(who) is not None:
+                out[key][who] = parser(sub[who], who)
+    # Refuse explicit duplicate weapon IDs requested in more than one mode for the same target character.
+    for who in NTH:
+        seen = set()
+        for bucket in ('verified', 'experimental', 'copy'):
+            if who not in out[bucket]:
+                continue
+            items_, named = out[bucket][who]
+            if not named:
+                continue
+            hashes = {J(x) if isinstance(x, str) else x for x in items_}
+            if seen & hashes:
                 raise fl.FeatureError('bad_request')
-            sp = by_id.get(int(m.group(1), 16))
-            if sp is None:
-                raise fl.FeatureError('not_offered')
-            if sp not in specs:
-                specs.append(sp)
-        out[who] = ([sp for sp in OFFERED[who] if sp in specs], True)  # in a fixed order, whatever order was asked
+            seen |= hashes
     return out
 
 
@@ -316,45 +486,55 @@ def _add_history(t, nth, specs):
     return t
 
 
-def _add_gun(t, nth, who, spec, view):
-    """Append one gun's rows (money.py's helpers for the main list and ParentGuids); returns the text."""
+def _add_planned(t, nth, who, wp, view):
+    """Append one planned gun's rows (verified recipe, experimental recipe, or copy from the other character); returns the text."""
     t, cidx = money._parent_index(t, nth, view['container'])
     g = money._fresh_guid(money._inventory(t, nth))
-    thrown = spec in gundata.THROWN
+    thrown = wp['thrown']
     t, _ = _append_weapon_row(t, nth, {
-        G: g, P: cidx, I: J(spec), S: UNOWNED_SLOT if thrown else OWNED_SLOT, Q: 1, F: False, DAMAGE: 0, ATTACH: M32, X73: 0,
+        G: g, P: cidx, I: wp['item'], S: UNOWNED_SLOT if thrown else OWNED_SLOT, Q: 1, F: False, DAMAGE: 0, ATTACH: M32, X73: 0,
         LOCATIONS: INVENTORY_ID[who] if thrown else 0, SOURCES: 0 if thrown else INVENTORY_ID[who],
         FAVOURITE: True, X08: True, X59: False})
     if thrown:                                          # the grenades or sticky bombs themselves, under the character
-        ammo, amount = gundata.THROWN[spec]
+        ammo_h, amount = wp['ammo']
         t, ridx = money._parent_index(t, nth, view['root'])
-        t, _, _ = money._add_row(t, nth, money._inventory(t, nth), ridx, J(ammo), AMMO_SLOT, amount)
+        t, _, _ = money._add_row(t, nth, money._inventory(t, nth), ridx, ammo_h, AMMO_SLOT, amount)
         return t
-    kit, kit_slot, mods = gundata.RECIPES[spec]
-    t, widx = money._parent_index(t, nth, g)
-    t, _, kg = money._add_row(t, nth, money._inventory(t, nth), widx, J(kit), J(kit_slot), 1, equipped=True)
-    if mods:
-        t, kidx = money._parent_index(t, nth, kg)
-        for mod, slot in mods:
-            t, _, _ = money._add_row(t, nth, money._inventory(t, nth), kidx, J(mod), J(slot), 1, equipped=True)
+    node_guids = []
+    for pidx, item_h, slot_h, qty, eq in wp['tree']:
+        parent_guid = g if pidx < 0 else node_guids[pidx]
+        t, pi = money._parent_index(t, nth, parent_guid)
+        t, _, ng = money._add_row(t, nth, money._inventory(t, nth), pi, item_h, slot_h, qty, equipped=eq)
+        node_guids.append(ng)
     return t
 
 
-def _expected(specs):
-    """The new rows the edit must add, as (list, item, slot, what it hangs under), what it hangs under being the weapon
-    container, the character, or the item of a new row."""
+def _tree_sig_planned(tree):
+    """Canonical sorted signature of a planned weapon's main-list child tree."""
+    children = {}
+    for i, (pidx, item_h, slot_h, qty, eq) in enumerate(tree):
+        children.setdefault(pidx, []).append((i, item_h, slot_h, qty, eq))
+
+    def sig(parent):
+        out = []
+        for i, item_h, slot_h, qty, eq in children.get(parent, ()):
+            out.append((item_h, slot_h, qty, eq, sig(i)))
+        return tuple(sorted(out))
+    return sig(-1)
+
+
+def _tree_sig_actual(parent_guid, by_parent, main_qty, main_flag):
+    """Canonical sorted signature of the actual added main-list child tree under parent_guid."""
     out = []
-    for spec in specs:
-        if spec in gundata.THROWN:
-            out += [(3, J(spec), UNOWNED_SLOT, 'container'), (1, J(gundata.THROWN[spec][0]), AMMO_SLOT, 'root')]
-            continue
-        kit, kit_slot, mods = gundata.RECIPES[spec]
-        out += [(3, J(spec), OWNED_SLOT, 'container'), (1, J(kit), J(kit_slot), J(spec))]
-        out += [(1, J(m), J(sl), J(kit)) for m, sl in mods]
-    return sorted(out, key=repr)
+    for r in by_parent.get(parent_guid, ()):
+        if r['list'] != 1:
+            raise fl.FeatureError('verify_failed')
+        out.append((r['item'], r['slot'], main_qty[r['pos']], main_flag[r['pos']],
+                    _tree_sig_actual(r['guid'], by_parent, main_qty, main_flag)))
+    return tuple(sorted(out))
 
 
-def _verify(old_inv, new_inv, old_view, who, specs, history_add):
+def _verify(old_inv, new_inv, old_view, who, planned, history_add):
     """The new inventory is the old one plus exactly the new rows, Items entries, ParentGuids and history entries."""
     nv = _view(new_inv, who)                            # every rule still holds
     if set(new_inv) != set(old_inv) or list(new_inv) != list(old_inv):
@@ -379,55 +559,107 @@ def _verify(old_inv, new_inv, old_view, who, specs, history_add):
                 raise fl.FeatureError('verify_failed')
     if nv['items'][:len(old_view['items'])] != old_view['items'] or nv['parents'][:len(old_view['parents'])] != old_view['parents']:
         raise fl.FeatureError('verify_failed')
-    new_guids = {r['guid']: r for r in added}
-
-    def under(r):
-        if r['parent_guid'] == old_view['container']:
-            return 'container'
-        if r['parent_guid'] == old_view['root']:
-            return 'root'
-        return new_guids[r['parent_guid']]['item'] if r['parent_guid'] in new_guids else None
-    if sorted(((r['list'], r['item'], r['slot'], under(r)) for r in added), key=repr) != _expected(specs):
+    if len(added) != sum(wp['rows'] for wp in planned):
         raise fl.FeatureError('verify_failed')
-    for r in added:                                     # the other columns of the new rows
-        L = new_inv[LISTS[r['list'] - 1]]
-        val = {k: (v if isinstance(v, list) else v['$data'])[r['pos']] for k, v in L.items()}
-        if r['list'] == 1:
-            thrown_ammo = r['slot'] == AMMO_SLOT
-            want = {Q: next(a for sp, (it, a) in gundata.THROWN.items() if J(it) == r['item']) if thrown_ammo else 1, F: not thrown_ammo}
-        else:
-            thrown = r['slot'] == UNOWNED_SLOT
-            want = {Q: 1, F: False, DAMAGE: 0, ATTACH: M32, X73: 0, LOCATIONS: INVENTORY_ID[who] if thrown else 0,
-                    SOURCES: 0 if thrown else INVENTORY_ID[who], FAVOURITE: True, X08: True, X59: False}
+    added_w = [r for r in added if r['list'] == 3]
+    if len(added_w) != len(planned):
+        raise fl.FeatureError('verify_failed')
+    by_parent = {}
+    for r in added:
+        by_parent.setdefault(r['parent_guid'], []).append(r)
+    main_qty = _column(new_inv[money.K_MAIN][Q], False)
+    main_flag = _column(new_inv[money.K_MAIN][F], True)
+    w_by_item = {r['item']: r for r in added_w}
+    if len(w_by_item) != len(planned):
+        raise fl.FeatureError('verify_failed')
+    root_ammo_actual = []
+    for r in by_parent.get(old_view['root'], ()):
+        if r['list'] != 1 or r['slot'] != AMMO_SLOT:
+            raise fl.FeatureError('verify_failed')
+        root_ammo_actual.append((r['item'], main_qty[r['pos']], main_flag[r['pos']]))
+    root_ammo_expected = []
+    W = new_inv[K_WEAPONS]
+    for wp in planned:
+        wr = w_by_item.get(wp['item'])
+        if wr is None or wr['parent_guid'] != old_view['container']:
+            raise fl.FeatureError('verify_failed')
+        thrown = wp['thrown']
+        if wr['slot'] != (UNOWNED_SLOT if thrown else OWNED_SLOT):
+            raise fl.FeatureError('verify_failed')
+        val = {k: (v if isinstance(v, list) else v['$data'])[wr['pos']] for k, v in W.items()}
+        want = {Q: 1, F: False, DAMAGE: 0, ATTACH: M32, X73: 0, LOCATIONS: INVENTORY_ID[who] if thrown else 0,
+                SOURCES: 0 if thrown else INVENTORY_ID[who], FAVOURITE: True, X08: True, X59: False}
         if any(val[k] != v for k, v in want.items()):
             raise fl.FeatureError('verify_failed')
+        if thrown:
+            if by_parent.get(wr['guid']):
+                raise fl.FeatureError('verify_failed')
+            root_ammo_expected.append((wp['ammo'][0], wp['ammo'][1], False))
+        else:
+            if _tree_sig_actual(wr['guid'], by_parent, main_qty, main_flag) != _tree_sig_planned(wp['tree']):
+                raise fl.FeatureError('verify_failed')
+    if sorted(root_ammo_actual) != sorted(root_ammo_expected):
+        raise fl.FeatureError('verify_failed')
     if nv['history'] != sorted(set(old_view['history']) | set(history_add)) or len(nv['history']) != len(old_view['history']) + len(history_add):
         raise fl.FeatureError('verify_failed')
     return nv
 
 
 def apply(b, choice):
-    """choice: {'lucia': [weapon ids (hex)] | 'all', 'jason': [...]} -> (new bytes, log). Guns a character already has
-    are skipped, so applying the result again changes nothing."""
+    """choice: {'lucia': [verified ids] | 'all', 'jason': ..., 'experimental': {'lucia': ...}, 'copy': {'lucia': ...}}
+    -> (new bytes, log). Guns a character already has are skipped, so applying the result again changes nothing."""
     want = _choice(choice)
+    targets = {w for bucket in want.values() for w in bucket}
+    if not targets:
+        return b, []
     s = fl.Save(b)
     t = s.text(SEC)
     top, invs = _inventories(t)
-    log, discovered = [], []
+    need_views = set(targets) | {OTHER[w] for w in want['copy']}
+    views = {who: _view(invs[NTH[who]], who) for who in need_views}
+    sources = {OTHER[w]: _copy_sources(invs[NTH[OTHER[w]]], views[OTHER[w]]) for w in want['copy']}
+    log, discovered, any_experimental = [], [], False
     plan = {}
-    for who, (specs, named) in want.items():
-        nth = NTH[who]
-        view = _view(invs[nth], who)                    # refuse a layout or a damaged inventory before writing anything
-        add = []
-        for spec in specs:
-            state = _state(spec, view)
-            if state == 'ammo_only' and named:          # 'all' leaves it alone, as read() shows
-                raise fl.FeatureError('not_offered')
-            if state == 'can_add':
-                add.append(spec)
+    for who in sorted(targets, key=lambda w: NTH[w]):
+        view = views[who]
+        add, seen = [], set()
+        # 1. Copies from the other character first (preserves their customized kit/parts if 'all' overlaps recipes)
+        if who in want['copy']:
+            req, named = want['copy'][who]
+            src = sources[OTHER[who]]
+            hashes = sorted(src, key=lambda h: (src[h]['label'].lower(), h)) if req == 'all' else req
+            for h in hashes:
+                if h in view['weapons']:
+                    continue
+                wp = src.get(h)
+                if wp is None:
+                    if named:
+                        raise fl.FeatureError('not_offered')
+                    continue
+                state = _plan_state(wp, view)
+                if state == 'ammo_only' and named:
+                    raise fl.FeatureError('not_offered')
+                if state == 'can_add' and h not in seen:
+                    add.append(wp); seen.add(h); any_experimental = True
+        # 2. Verified recipes, then experimental recipes
+        for bucket, mode in (('verified', 'verified'), ('experimental', 'experimental')):
+            if who not in want[bucket]:
+                continue
+            specs, named = want[bucket][who]
+            for spec in specs:
+                h = J(spec)
+                if h in seen:
+                    continue
+                state = _state(spec, view)
+                if state == 'ammo_only' and named:          # 'all' leaves it alone, as read() shows
+                    raise fl.FeatureError('not_offered')
+                if state == 'can_add':
+                    add.append(_recipe_plan(spec, mode)); seen.add(h)
+                    if mode == 'experimental':
+                        any_experimental = True
         if not add:
             continue
-        if len(view['items']) + sum(rows_of(sp) for sp in add) > ITEM_MAX:
+        if len(view['items']) + sum(wp['rows'] for wp in add) > ITEM_MAX:
             raise fl.FeatureError('item_limit')
         plan[who] = (view, add)
     if not plan:
@@ -436,9 +668,9 @@ def apply(b, choice):
     history = {}
     for who, (view, add) in plan.items():
         nth = NTH[who]
-        for spec in add:
-            t2 = _add_gun(t2, nth, who, spec, view)
-        history[who] = [J(sp) for sp in add if sp not in gundata.THROWN and J(sp) not in view['history']]
+        for wp in add:
+            t2 = _add_planned(t2, nth, who, wp, view)
+        history[who] = [wp['item'] for wp in add if not wp['thrown'] and wp['item'] not in view['history']]
         if history[who]:
             t2 = _add_history(t2, nth, history[who])
     # read back: every inventory but the edited ones as it was, and those exactly the old one plus the new rows
@@ -454,20 +686,36 @@ def apply(b, choice):
         view, add = plan[who]
         hist = history[who]
         _verify(a, z, view, who, add, hist)
-        labels = [_label(sp)[0] for sp in add]
-        log.append({'what': 'guns', 'label': 'Guns added (%s)' % NAME[who], 'from': '', 'to': len(add), 'character': who,
-                    'guns': [fl.hexid(J(sp)) for sp in add], 'names': labels, 'rows': sum(rows_of(sp) for sp in add),
-                    'items': [len(view['items']), len(view['items']) + sum(rows_of(sp) for sp in add)], 'history': len(hist)})
-        discovered += [sp for sp in add if sp not in discovered]
+        added_recipes = [wp for wp in add if wp['mode'] != 'copy']
+        copied = [wp for wp in add if wp['mode'] == 'copy']
+        n_before = len(view['items'])
+        n_after = n_before + sum(wp['rows'] for wp in add)
+        if added_recipes:
+            log.append({'what': 'guns', 'label': 'Guns added (%s)' % NAME[who], 'from': '', 'to': len(added_recipes),
+                        'character': who, 'guns': [fl.hexid(wp['item']) for wp in added_recipes],
+                        'names': [wp['label'] for wp in added_recipes],
+                        'rows': sum(wp['rows'] for wp in added_recipes), 'items': [n_before, n_after],
+                        'history': len([wp for wp in added_recipes if wp['item'] in hist])})
+        if copied:
+            log.append({'what': 'guns', 'label': 'Guns copied to %s' % NAME[who], 'from': NAME[OTHER[who]],
+                        'to': len(copied), 'character': who, 'guns': [fl.hexid(wp['item']) for wp in copied],
+                        'names': [wp['label'] for wp in copied],
+                        'rows': sum(wp['rows'] for wp in copied), 'items': [n_before, n_after],
+                        'history': len([wp for wp in copied if wp['item'] in hist])})
+        discovered += [wp['item'] for wp in add if wp['item'] not in discovered]
     s.set_text(SEC, t2)
     out = s.build()
     # the compendium: an owned weapon is always discovered; add the new ones it lacks, with their counters
     import checklist
     import compendium
     found = {h for h, _ in compendium._lists(fl.Save(out).text(compendium.SEC)).get(compendium.T_WEAPONS, [])}
-    missing = [fl.hexid(J(sp)) for sp in discovered if J(sp) not in found]
+    known = {c['hash'] for c in compendium.CANDIDATES[compendium.T_WEAPONS]}
+    missing = [fl.hexid(h) for h in discovered if h not in found and h in known]
     if missing:
-        out, clog = compendium.apply(out, {'groups': ['weapons'], 'ids': missing})
+        req = {'groups': ['weapons'], 'ids': missing}
+        if any_experimental:
+            req['unverified_ok'] = True
+        out, clog = compendium.apply(out, req)
         if not any(x.get('what') == 'compendium' and x.get('added') == len(missing) for x in clog):
             raise fl.FeatureError('verify_failed')
         log += [dict(x, what='completion', step=x.get('what')) if x.get('what') == 'compendium' else x for x in clog]

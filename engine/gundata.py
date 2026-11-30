@@ -3,10 +3,12 @@
 RECIPES: weapon -> (kit, kit slot, ((mod, mod slot), ...)), the rows the game wrote under a newly bought gun: its
 weaponkit_<gun>_001 and one weaponmod_<gun>_<part>_regular_01 per part, all holding 1 and equipped. The grenade and
 sticky bomb have no kit; THROWN gives the ammo row the game added with them (item, amount), as written when bought.
-LUCIA, JASON: the weapons offered to each character, every one seen with exactly this shape for that character in
-a game save. NOT_OFFERED: the other weapons each character had in a game save (fists, tools and the fishing rod
-left out), which never had this shape there.
-EVIDENCE: weapon -> the saves where it had this shape (L = Lucia, J = Jason).
+LUCIA, JASON: the weapons offered to each character as verified, every one seen with exactly this shape for that
+character in a game save (matching its EVIDENCE line). EXPERIMENTAL_RECIPES: additional weapon recipes extracted from
+game-written saves (matching itemcatalog.GUNS entries with src == 'game'; not tested on a PS5 yet). EXPERIMENTAL:
+experimental guns offered per character (EXPERIMENTAL_RECIPES plus verified recipes evidenced only for the other
+character). NOT_OFFERED: the remaining weapons each character had in a game save that still have no game-written recipe.
+EVIDENCE: weapon -> the saves where it had this verified shape (L = Lucia, J = Jason).
 """
 RECIPES = {
     'weaponspec_melee_knife_default': ('weaponkit_melee_knife_001', 'slotid_weaponkit_melee_knife', ()),
@@ -144,31 +146,11 @@ JASON = (
 )
 NOT_OFFERED = {
     'lucia': (
-        'weaponspec_autorifle_assault_default', 'weaponspec_autorifle_assault_short',
-        'weaponspec_autorifle_battle_default', 'weaponspec_autorifle_carbine_default',
-        'weaponspec_autorifle_special_default', 'weaponspec_heavy_gpmg_default', 'weaponspec_melee_bat_metal',
-        'weaponspec_pistol_civilian_default', 'weaponspec_pistol_fiftycal_default',
-        'weaponspec_pistol_military_default', 'weaponspec_pistol_polymer_default',
-        'weaponspec_revolver_civilian_default', 'weaponspec_revolver_long_default',
-        'weaponspec_revolver_magnum_default', 'weaponspec_shotgun_double_short',
-        'weaponspec_shotgun_pumpaction_default', 'weaponspec_shotgun_pumpaction_short', 'weaponspec_shotgun_sbs_short',
-        'weaponspec_shotgun_semiauto_short', 'weaponspec_smg_micro_default', 'weaponspec_smg_tactical_default',
-        'weaponspec_sniper_country_default', 'weaponspec_sniper_hunter_default', 'weaponspec_tacrifle_carbine_default',
-        'weaponspec_tacrifle_hunting_default', 'weaponspec_tacrifle_sporting_default',
+        'weaponspec_heavy_gpmg_default', 'weaponspec_melee_bat_metal',
     ),
     'jason': (
-        'weaponspec_autorifle_assault_default', 'weaponspec_autorifle_assault_short',
-        'weaponspec_autorifle_battle_default', 'weaponspec_autorifle_carbine_default',
-        'weaponspec_autorifle_special_default', 'weaponspec_heavy_combatmg_default', 'weaponspec_heavy_gpmg_default',
-        'weaponspec_melee_bat_default', 'weaponspec_melee_bat_metal', 'weaponspec_pistol_fiftycal_default',
-        'weaponspec_pistol_military_default', 'weaponspec_pistol_polymer_default',
-        'weaponspec_revolver_civilian_default', 'weaponspec_revolver_long_default',
-        'weaponspec_revolver_magnum_default', 'weaponspec_shotgun_double_short',
-        'weaponspec_shotgun_pumpaction_default', 'weaponspec_shotgun_pumpaction_short', 'weaponspec_shotgun_sbs_short',
-        'weaponspec_shotgun_semiauto_short', 'weaponspec_smg_compact_short', 'weaponspec_smg_micro_default',
-        'weaponspec_smg_tactical_default', 'weaponspec_sniper_country_default', 'weaponspec_sniper_hunter_default',
-        'weaponspec_tacrifle_carbine_default', 'weaponspec_tacrifle_hunting_default',
-        'weaponspec_tacrifle_sporting_default',
+        'weaponspec_heavy_combatmg_default', 'weaponspec_heavy_gpmg_default',
+        'weaponspec_melee_bat_default', 'weaponspec_melee_bat_metal', 'weaponspec_smg_compact_short',
     ),
 }
 EVIDENCE = {
@@ -190,4 +172,235 @@ EVIDENCE = {
     'weaponspec_smg_machine_default': 'L A6a A6as A6b A6c_as; J A6a A6as A6b A6c_as',
     'weaponspec_thrown_bomb_default': 'L A4 A6a A6as A6b A6c_as',
     'weaponspec_thrown_grenade_default': 'L A6a A6as A6b A6c_as',
+}
+
+# Experimental recipes: game-written kits and default parts (matching itemcatalog.GUNS src == 'game', never editor rows).
+# Integer entries are game hashes whose string names are not cracked yet. Not tested on a PS5 yet.
+EXPERIMENTAL_RECIPES = {
+    'weaponspec_autorifle_assault_default': ('weaponkit_autorifle_assault_001', 'slotid_weaponkit_autorifle_assault', (
+        ('weaponmod_autorifle_assault_hguard_regular_01', 'slotid_weaponmod_autorifle_assault_hguard'),
+        ('weaponmod_autorifle_assault_trigger_regular_01', 'slotid_weaponmod_autorifle_assault_trigger'),
+        ('weaponmod_autorifle_assault_muzzle_regular_01', 'slotid_weaponmod_autorifle_assault_muzzle_default'),
+        ('weaponmod_autorifle_assault_frame_regular_01', 'slotid_weaponmod_autorifle_assault_frame'),
+        ('weaponmod_autorifle_assault_bolt_regular_01', 'slotid_weaponmod_autorifle_assault_bolt'),
+        ('weaponmod_autorifle_assault_sight_regular_01', 'slotid_weaponmod_autorifle_assault_sight_default'),
+        ('weaponmod_autorifle_assault_stock_regular_01', 'slotid_weaponmod_autorifle_assault_stock_default'),
+        ('weaponmod_autorifle_assault_barrel_regular_01', 'slotid_weaponmod_autorifle_assault_barrel'),
+        ('weaponmod_autorifle_assault_mag_regular_01', 'slotid_weaponmod_autorifle_assault_magazine'),
+        ('weaponmod_autorifle_assault_pgrip_regular_01', 'slotid_weaponmod_autorifle_assault_pgrip'),
+    )),
+    'weaponspec_autorifle_assault_short': ('weaponkit_autorifle_assault_short_001', 'slotid_weaponkit_autorifle_assault_short', (
+        ('weaponmod_autorifle_assault_trigger_regular_01', 'slotid_weaponmod_autorifle_assault_trigger'),
+        ('weaponmod_autorifle_assault_stock_null', 'slotid_weaponmod_autorifle_assault_stock_short'),
+        ('weaponmod_autorifle_assault_frame_regular_01', 'slotid_weaponmod_autorifle_assault_frame'),
+        ('weaponmod_autorifle_assault_bolt_regular_01', 'slotid_weaponmod_autorifle_assault_bolt'),
+        ('weaponmod_autorifle_assault_sight_regular_01', 'slotid_weaponmod_autorifle_assault_sight_short'),
+        ('weaponmod_autorifle_assault_hguard_regular_04', 'slotid_weaponmod_autorifle_assault_hguard_short'),
+        ('weaponmod_autorifle_assault_mag_regular_01', 'slotid_weaponmod_autorifle_assault_magazine'),
+        ('weaponmod_autorifle_assault_pgrip_regular_01', 'slotid_weaponmod_autorifle_assault_pgrip'),
+        ('weaponmod_autorifle_assault_barrel_regular_04', 'slotid_weaponmod_autorifle_assault_barrel_short'),
+        ('weaponmod_autorifle_assault_muzzle_regular_03', 'slotid_weaponmod_autorifle_assault_muzzle_short'),
+    )),
+    'weaponspec_autorifle_battle_default': ('weaponkit_autorifle_battle_001', 'slotid_weaponkit_autorifle_battle', (
+        ('weaponmod_autorifle_battle_sight_regular_01', 'slotid_weaponmod_autorifle_battle_sight'),
+        ('weaponmod_autorifle_battle_barrel_regular_01', 'slotid_weaponmod_autorifle_battle_barrel'),
+        ('weaponmod_autorifle_battle_stock_regular_01', 'slotid_weaponmod_autorifle_battle_stock'),
+        ('weaponmod_autorifle_battle_dcover_regular_01', 'slotid_weaponmod_autorifle_battle_dcover'),
+        ('weaponmod_autorifle_battle_bolt_regular_01', 'slotid_weaponmod_autorifle_battle_bolt'),
+        ('weaponmod_autorifle_battle_mag_regular_01', 'slotid_weaponmod_autorifle_battle_mag'),
+        ('weaponmod_autorifle_battle_hguard_regular_01', 'slotid_weaponmod_autorifle_battle_hguard'),
+        ('weaponmod_autorifle_battle_pgrip_regular_01', 'slotid_weaponmod_autorifle_battle_pgrip'),
+        ('weaponmod_autorifle_battle_trigger_regular_01', 'slotid_weaponmod_autorifle_battle_trigger'),
+        ('weaponmod_autorifle_battle_frame_regular_01', 'slotid_weaponmod_autorifle_battle_frame'),
+        ('weaponmod_autorifle_battle_muzzle_bespoke_01', 'slotid_weaponmod_autorifle_battle_muzzle'),
+    )),
+    'weaponspec_autorifle_carbine_default': ('weaponkit_autorifle_carbine_001', 'slotid_weaponkit_autorifle_carbine', (
+        ('weaponmod_autorifle_carbine_rcvr_regular_01', 'slotid_weaponmod_autorifle_carbine_rcvr'),
+        ('weaponmod_autorifle_carbine_frame_regular_01', 'slotid_weaponmod_autorifle_carbine_frame'),
+        ('weaponmod_autorifle_carbine_barrel_regular_01', 'slotid_weaponmod_autorifle_carbine_barrel'),
+        ('weaponmod_autorifle_carbine_mag_regular_01', 'slotid_weaponmod_autorifle_carbine_mag'),
+        ('weaponmod_autorifle_carbine_bolt_regular_01', 'slotid_weaponmod_autorifle_carbine_bolt'),
+        ('weaponmod_autorifle_carbine_stock_regular_01', 'slotid_weaponmod_autorifle_carbine_stock'),
+        ('weaponmod_autorifle_carbine_sight_regular_01', 'slotid_weaponmod_autorifle_carbine_sight'),
+        ('weaponmod_autorifle_carbine_muzzle_regular_01', 'slotid_weaponmod_autorifle_carbine_muzzle'),
+        ('weaponmod_autorifle_carbine_pgrip_regular_01', 'slotid_weaponmod_autorifle_carbine_pgrip'),
+        ('weaponmod_autorifle_carbine_hguard_regular_01', 'slotid_weaponmod_autorifle_carbine_hguard'),
+    )),
+    'weaponspec_autorifle_special_default': ('weaponkit_autorifle_special_001', 'slotid_weaponkit_autorifle_special', (
+        ('weaponmod_autorifle_special_frame_regular_01', 'slotid_weaponmod_autorifle_special_frame'),
+        ('weaponmod_autorifle_special_stock_regular_01', 'slotid_weaponmod_autorifle_special_stock'),
+        ('weaponmod_autorifle_special_mag_regular_02', 'slotid_weaponmod_autorifle_special_mag'),
+        ('weaponmod_autorifle_special_bolt_regular_01', 'slotid_weaponmod_autorifle_special_bolt'),
+        ('weaponmod_autorifle_special_sight_regular_01', 'slotid_weaponmod_autorifle_special_sight'),
+        ('weaponmod_autorifle_special_barrel_regular_01', 'slotid_weaponmod_autorifle_special_barrel'),
+        ('weaponmod_autorifle_special_trigger_regular_01', 'slotid_weaponmod_autorifle_special_trigger'),
+        ('weaponmod_autorifle_special_hguard_regular_01', 'slotid_weaponmod_autorifle_special_hguard'),
+        ('weaponmod_autorifle_special_pgrip_regular_01', 'slotid_weaponmod_autorifle_special_pgrip'),
+        ('weaponmod_autorifle_special_muzzle_bespoke_01', 'slotid_weaponmod_autorifle_special_muzzle'),
+    )),
+    'weaponspec_pistol_fiftycal_default': (0xf953c2db, 0xe21f83c8, (
+        (0x138eece5, 0xfe360a25),
+        (0x29967947, 0x9bf158ba),
+        (0x2c987931, 0x59beeb31),
+        (0x38326df1, 0x2cbbead1),
+        (0x53aee98b, 0x90c49724),
+        (0x896cea4d, 0xc2ce5bcb),
+        (0x9fada6fd, 0x09195d59),
+        (0xfdd6db0f, 0x098627d6),
+    )),
+    'weaponspec_pistol_military_default': ('weaponkit_pistol_military_001', 0x8fc3c407, (
+        ('weaponmod_pistol_military_frame_regular_01', 'slotid_weaponmod_pistol_military_frame_default'),
+        ('weaponmod_pistol_military_mag_regular_01', 'slotid_weaponmod_pistol_military_magazine'),
+        ('weaponmod_pistol_military_barrel_regular_01', 'slotid_weaponmod_pistol_military_barrel'),
+        ('weaponmod_pistol_military_sight_regular_01', 'slotid_weaponmod_pistol_military_sight'),
+        ('weaponmod_pistol_military_slide_regular_01', 'slotid_weaponmod_pistol_military_slide'),
+        ('weaponmod_pistol_military_trigger_regular_01', 'slotid_weaponmod_pistol_military_trigger'),
+        ('weaponmod_pistol_military_pgrip_regular_01', 'slotid_weaponmod_pistol_military_pgrip'),
+    )),
+    'weaponspec_pistol_polymer_default': ('weaponkit_pistol_polymer_001', 'slotid_weaponkit_pistol_polymer', (
+        ('weaponmod_pistol_polymer_barrel_regular_01', 'slotid_weaponmod_pistol_polymer_barrel'),
+        ('weaponmod_pistol_polymer_slide_regular_01', 'slotid_weaponmod_pistol_polymer_slide'),
+        ('weaponmod_pistol_polymer_sight_regular_01', 'slotid_weaponmod_pistol_polymer_sight'),
+        ('weaponmod_pistol_polymer_trigger_regular_01', 'slotid_weaponmod_pistol_polymer_trigger'),
+        ('weaponmod_pistol_polymer_mag_regular_01', 'slotid_weaponmod_pistol_polymer_mag_default'),
+        ('weaponmod_pistol_polymer_frame_regular_01', 'slotid_weaponmod_pistol_polymer_frame'),
+    )),
+    'weaponspec_revolver_civilian_default': ('weaponkit_revolver_civilian_001', 'slotid_weaponkit_revolver_civilian', (
+        ('weaponmod_revolver_civilian_barrel_regular_01', 'slotid_weaponmod_revolver_civilian_barrel'),
+        ('weaponmod_revolver_civilian_frame_regular_01', 'slotid_weaponmod_revolver_civilian_frame'),
+        ('weaponmod_revolver_civilian_trigger_regular_01', 'slotid_weaponmod_revolver_civilian_trigger'),
+        ('weaponmod_revolver_civilian_sight_regular_01', 'slotid_weaponmod_revolver_civilian_sight'),
+        ('weaponmod_revolver_civilian_pgrip_regular_01', 'slotid_weaponmod_revolver_civilian_pgrip'),
+    )),
+    'weaponspec_revolver_long_default': ('weaponkit_revolver_long_001', 'slotid_weaponkit_revolver_long', (
+        ('weaponmod_revolver_long_trigger_regular_01', 'slotid_weaponmod_revolver_long_trigger'),
+        (0x37d996e1, 0xa9c24858),
+        ('weaponmod_revolver_long_frame_engraved_01', 'slotid_weaponmod_revolver_long_frame'),
+        ('weaponmod_revolver_long_barrel_regular_01', 'slotid_weaponmod_revolver_long_barrel'),
+        ('weaponmod_revolver_long_sight_regular_01', 'slotid_weaponmod_revolver_long_sight'),
+        ('weaponmod_revolver_long_pgrip_regular_01', 'slotid_weaponmod_revolver_long_pgrip'),
+    )),
+    'weaponspec_revolver_magnum_default': ('weaponkit_revolver_magnum_001', 'slotid_weaponkit_revolver_magnum', (
+        (0x2337edd4, 0x9b4ac63a),
+        (0x3d1f543f, 0xd59b93a7),
+        ('weaponmod_revolver_magnum_trigger_regular_01', 'slotid_weaponmod_revolver_magnum_trigger'),
+        ('weaponmod_revolver_magnum_sight_regular_01', 'slotid_weaponmod_revolver_magnum_sight'),
+        (0xdb385b42, 0xac694091),
+    )),
+    'weaponspec_shotgun_double_short': ('weaponkit_shotgun_double_short_001', 'slotid_weaponkit_shotgun_double_short', (
+        ('weaponmod_shotgun_double_forend_regular_01', 'slotid_weaponmod_shotgun_double_forend'),
+        (0x47ea7db1, 'slotid_weaponmod_shotgun_double_stock_short'),
+        ('weaponmod_shotgun_double_frame_regular_01', 'slotid_weaponmod_shotgun_double_frame'),
+        ('weaponmod_shotgun_double_barrel_sawed_01', 'slotid_weaponmod_shotgun_double_barrel_short'),
+    )),
+    'weaponspec_shotgun_pumpaction_default': ('weaponkit_shotgun_pumpaction_001', 'slotid_weaponkit_shotgun_pumpaction', (
+        ('weaponmod_shotgun_pumpaction_mag_regular_01', 'slotid_weaponmod_shotgun_pumpaction_mag_default'),
+        ('weaponmod_shotgun_pumpaction_rcvr_regular_01', 0xc80b4e88),
+        ('weaponmod_shotgun_pumpaction_sight_regular_01', 'slotid_weaponmod_shotgun_pumpaction_sight'),
+        ('weaponmod_shotgun_pumpaction_barrel_regular_01', 'slotid_weaponmod_shotgun_pumpaction_barrel'),
+        ('weaponmod_shotgun_pumpaction_forend_regular_01', 'slotid_weaponmod_shotgun_pumpaction_forend'),
+        ('weaponmod_shotgun_pumpaction_follower_regular_01', 'slotid_weaponmod_shotgun_pumpaction_follower'),
+        ('weaponmod_shotgun_pumpaction_bolt_regular_01', 'slotid_weaponmod_shotgun_pumpaction_bolt'),
+        ('weaponmod_shotgun_pumpaction_stock_solid_01', 'slotid_weaponmod_shotgun_pumpaction_stock_default'),
+        ('weaponmod_shotgun_pumpaction_frame_regular_01', 'slotid_weaponmod_shotgun_pumpaction_frame'),
+    )),
+    'weaponspec_shotgun_pumpaction_short': ('weaponkit_shotgun_pumpaction_short_001', 'slotid_weaponkit_shotgun_pumpaction_short', (
+        ('weaponmod_shotgun_pumpaction_mag_regular_01', 'slotid_weaponmod_shotgun_pumpaction_mag_short'),
+        ('weaponmod_shotgun_pumpaction_rcvr_regular_01', 0xc80b4e88),
+        (0x9102221d, 'slotid_weaponmod_shotgun_pumpaction_stock_short'),
+        ('weaponmod_shotgun_pumpaction_sight_regular_01', 'slotid_weaponmod_shotgun_pumpaction_sight'),
+        ('weaponmod_shotgun_pumpaction_forend_regular_01', 'slotid_weaponmod_shotgun_pumpaction_forend'),
+        ('weaponmod_shotgun_pumpaction_barrel_regular_02', 0x181ea60f),
+        ('weaponmod_shotgun_pumpaction_follower_regular_01', 'slotid_weaponmod_shotgun_pumpaction_follower'),
+        ('weaponmod_shotgun_pumpaction_bolt_regular_01', 'slotid_weaponmod_shotgun_pumpaction_bolt'),
+        ('weaponmod_shotgun_pumpaction_frame_regular_01', 'slotid_weaponmod_shotgun_pumpaction_frame'),
+    )),
+    'weaponspec_shotgun_sbs_short': ('weaponkit_shotgun_sbs_short_001', 'slotid_weaponkit_shotgun_sbs_short', (
+        ('weaponmod_shotgun_sbs_frame_regular_01', 'slotid_weaponmod_shotgun_sbs_frame'),
+        ('weaponmod_shotgun_sbs_barrel_sawed_01', 'slotid_weaponmod_shotgun_sbs_barrel_short'),
+        (0xf3a33959, 'slotid_weaponmod_shotgun_sbs_stock_short'),
+        ('weaponmod_shotgun_sbs_hguard_regular_01', 'slotid_weaponmod_shotgun_sbs_hguard_short'),
+    )),
+    'weaponspec_shotgun_semiauto_short': ('weaponkit_shotgun_semiauto_short_001', 'slotid_weaponkit_shotgun_semiauto_short', (
+        ('weaponmod_shotgun_semiauto_sight_regular_01', 'slotid_weaponmod_shotgun_semiauto_sight'),
+        (0x22a082d6, 'slotid_weaponmod_shotgun_semiauto_stock_short'),
+        ('weaponmod_shotgun_semiauto_bolt_regular_01', 'slotid_weaponmod_shotgun_semiauto_bolt'),
+        ('weaponmod_shotgun_semiauto_trigger_regular_01', 'slotid_weaponmod_shotgun_semiauto_trigger'),
+        ('weaponmod_shotgun_semiauto_barrel_regular_03', 'slotid_weaponmod_shotgun_semiauto_barrel_short'),
+        ('weaponmod_shotgun_semiauto_mag_short_01', 0x20e28791),
+        ('weaponmod_shotgun_semiauto_follower_regular_01', 'slotid_weaponmod_shotgun_semiauto_follower'),
+        ('weaponmod_shotgun_semiauto_forend_regular_01', 'slotid_weaponmod_shotgun_semiauto_forend'),
+        ('weaponmod_shotgun_semiauto_frame_regular_01', 'slotid_weaponmod_shotgun_semiauto_frame'),
+    )),
+    'weaponspec_smg_micro_default': ('weaponkit_smg_micro_001', 'slotid_weaponkit_smg_micro', (
+        ('weaponmod_smg_micro_frame_regular_01', 'slotid_weaponmod_smg_micro_frame'),
+        ('weaponmod_smg_micro_pgrip_regular_01', 'slotid_weaponmod_smg_micro_pgrip'),
+        ('weaponmod_smg_micro_mag_regular_01', 'slotid_weaponmod_smg_micro_mag'),
+        ('weaponmod_smg_micro_stock_regular_01', 'slotid_weaponmod_smg_micro_stock'),
+        ('weaponmod_smg_micro_barrel_regular_01', 'slotid_weaponmod_smg_micro_barrel'),
+        ('weaponmod_smg_micro_trigger_regular_01', 'slotid_weaponmod_smg_micro_trigger'),
+        ('weaponmod_smg_micro_bolt_regular_01', 'slotid_weaponmod_smg_micro_bolt'),
+    )),
+    'weaponspec_smg_tactical_default': ('weaponkit_smg_tactical_001', 'slotid_weaponkit_smg_tactical', (
+        ('weaponmod_smg_tactical_stock_regular_01', 'slotid_weaponmod_smg_tactical_stock'),
+        ('weaponmod_smg_tactical_bolt_regular_01', 'slotid_weaponmod_smg_tactical_bolt'),
+        ('weaponmod_smg_tactical_mag_regular_01', 'slotid_weaponmod_smg_tactical_mag'),
+        ('weaponmod_smg_tactical_barrel_regular_01', 'slotid_weaponmod_smg_tactical_barrel'),
+        (0x998f165b, 0x943031fa),
+        ('weaponmod_smg_tactical_trigger_regular_01', 'slotid_weaponmod_smg_tactical_trigger'),
+        ('weaponmod_smg_tactical_frame_regular_01', 'slotid_weaponmod_smg_tactical_frame'),
+    )),
+    'weaponspec_sniper_country_default': ('weaponkit_sniper_country_001', 'slotid_weaponkit_sniper_country', (
+        ('weaponmod_sniper_country_stock_regular_01', 'slotid_weaponmod_sniper_country_stock'),
+        ('weaponmod_sniper_country_barrel_regular_01', 'slotid_weaponmod_sniper_country_barrel'),
+        ('weaponmod_sniper_country_frame_regular_01', 'slotid_weaponmod_sniper_country_frame'),
+        ('weaponmod_sniper_country_trigger_regular_01', 'slotid_weaponmod_sniper_country_trigger'),
+        (0xc9a22553, 0x1360b058),
+        ('weaponmod_sniper_country_bolt_regular_01', 'slotid_weaponmod_sniper_country_bolt'),
+    )),
+    'weaponspec_sniper_hunter_default': ('weaponkit_sniper_hunter_001', 'slotid_weaponkit_sniper_hunter', (
+        ('weaponmod_sniper_hunter_bolt_regular_01', 'slotid_weaponmod_sniper_hunter_bolt'),
+        ('weaponmod_sniper_hunter_barrel_regular_01', 'slotid_weaponmod_sniper_hunter_barrel'),
+        (0xdfb3d1e8, 0xb15a34ad),
+        ('weaponmod_sniper_hunter_frame_regular_01', 'slotid_weaponmod_sniper_hunter_frame_default'),
+    )),
+    'weaponspec_tacrifle_carbine_default': ('weaponkit_tacrifle_carbine_001', 'slotid_weaponkit_tacrifle_carbine', (
+        ('weaponmod_tacrifle_carbine_bolt_regular_01', 'slotid_weaponmod_tacrifle_carbine_bolt'),
+        ('weaponmod_tacrifle_carbine_stock_regular_01', 'slotid_weaponmod_tacrifle_carbine_stock'),
+        ('weaponmod_tacrifle_carbine_trigger_regular_01', 'slotid_weaponmod_tacrifle_carbine_trigger'),
+        ('weaponmod_tacrifle_carbine_frame_regular_01', 'slotid_weaponmod_tacrifle_carbine_frame'),
+        ('weaponmod_tacrifle_carbine_muzzle_bespoke_01', 'slotid_weaponmod_tacrifle_carbine_muzzle'),
+        ('weaponmod_tacrifle_carbine_sight_regular_01', 'slotid_weaponmod_tacrifle_carbine_sight'),
+        ('weaponmod_tacrifle_carbine_barrel_regular_01', 'slotid_weaponmod_tacrifle_carbine_barrel'),
+        ('weaponmod_tacrifle_carbine_mag_regular_01', 'slotid_weaponmod_tacrifle_carbine_mag'),
+        ('weaponmod_tacrifle_carbine_hguard_regular_01', 'slotid_weaponmod_tacrifle_carbine_hguard'),
+    )),
+    'weaponspec_tacrifle_hunting_default': ('weaponkit_tacrifle_hunting_001', 'slotid_weaponkit_tacrifle_hunting', (
+        ('weaponmod_tacrifle_hunting_sight_regular_01', 'slotid_weaponmod_tacrifle_hunting_sight'),
+        ('weaponmod_tacrifle_hunting_hguard_regular_01', 'slotid_weaponmod_tacrifle_hunting_hguard'),
+        ('weaponmod_tacrifle_hunting_pgrip_regular_01', 'slotid_weaponmod_tacrifle_hunting_pgrip'),
+        ('weaponmod_tacrifle_hunting_barrel_regular_01', 'slotid_weaponmod_tacrifle_hunting_barrel'),
+        ('weaponmod_tacrifle_hunting_mag_regular_01', 'slotid_weaponmod_tacrifle_hunting_mag'),
+        ('weaponmod_tacrifle_hunting_bolt_regular_01', 'slotid_weaponmod_tacrifle_hunting_bolt'),
+        ('weaponmod_tacrifle_hunting_frame_regular_01', 'slotid_weaponmod_tacrifle_hunting_frame'),
+        ('weaponmod_tacrifle_hunting_muzzle_bespoke_01', 'slotid_weaponmod_tacrifle_hunting_muzzle'),
+        ('weaponmod_tacrifle_hunting_trigger_regular_01', 'slotid_weaponmod_tacrifle_hunting_trigger'),
+        ('weaponmod_tacrifle_hunting_stock_regular_01', 'slotid_weaponmod_tacrifle_hunting_stock'),
+    )),
+    'weaponspec_tacrifle_sporting_default': (0xce281f65, 0xcc276ee2, (
+        (0x1824ee89, 0xbd834054),
+        (0x2478a314, 0x3f68abfd),
+        (0x470b460a, 0x3d7ce30b),
+        (0xbfe5b607, 0x62df0d38),
+        (0xc012f70d, 0x373e2346),
+        (0xd7c86cc8, 0x2e1de535),
+        (0xeef59e8f, 0x8d3765fe),
+    )),
+}
+ALL_RECIPES = {**RECIPES, **EXPERIMENTAL_RECIPES}
+# Experimental per-character lists: the game-written EXPERIMENTAL_RECIPES plus verified recipes whose EVIDENCE line only
+# covers the other character (civilian pistol for Lucia; grenade and sticky bomb for Jason).
+EXPERIMENTAL = {
+    'lucia': tuple(sorted(set(EXPERIMENTAL_RECIPES) | (set(JASON) - set(LUCIA)))),
+    'jason': tuple(sorted(set(EXPERIMENTAL_RECIPES) | (set(LUCIA) - set(JASON)))),
 }

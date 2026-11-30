@@ -134,8 +134,12 @@ label doesn't say it.
 `guns` lists the guns each character can be given (`null`, with the reason in `errors.guns`, when the save can't show
 them): `characters`, one per character (`key` `lucia` or `jason`, `name`), with `problem` (a refusal code, below, while
 no gun can be added), `items` (the inventory's Items entries) and `itemsFree` (entries left above the 300 kept free),
-and three lists of guns: `offered` (can be added), `owned` (already there) and `left` (a grenade or sticky bomb whose
-ammo the character has without the weapon, a state no save has shown, so it is left alone). Each gun is
+and three lists of verified guns: `offered` (can be added), `owned` (already there) and `left` (a grenade or sticky bomb whose
+ammo the character has without the weapon, a state no save has shown, so it is left alone), plus three experimental
+lists: `experimental` (additional guns from game-written default recipes, or verified recipes evidenced only for the
+other character, that the character doesn't carry yet), `experimentalOwned` / `experimentalLeft`, and `copyable` (guns
+the other character carries under its weapon container that this character doesn't own yet, ready to copy with their
+kits and parts; each entry adds `parts`, `from`, `fromName` and `experimental: true`). Each gun is
 `{"id": "5ea6e528", "name": "weaponspec_smg_heavy_default", "label": "BZI Vatra", "kind": "Heavy SMG", "rows": 11,
 "thrown": false, "ammo": null, "discovered": true}`: `rows` is the inventory entries it takes, `ammo` the grenades or
 sticky bombs that come with a thrown weapon, `discovered` whether the compendium lists it already. `notOffered` names,
@@ -605,8 +609,10 @@ same edits again changes nothing.
 
 ```jsonc
 "guns": {
-  "lucia": ["5ea6e528", "c24e18bf"],        // weapon ids from guns.characters[].offered, or "all"
-  "jason": "all"
+  "lucia": ["5ea6e528", "c24e18bf"],              // verified weapon ids from guns.characters[].offered, or "all"
+  "jason": "all",
+  "experimental": {"lucia": ["5dd5e66d"]},        // experimental recipes from guns.characters[].experimental, or "all"
+  "copy": {"jason": ["a4c51aae"]}                 // guns to copy from the other character (guns.characters[].copyable), or "all"
 }
 ```
 
@@ -614,9 +620,14 @@ Each gun a character doesn't have (no row of that weapon in its weapons list) is
 you buy, row for row as the game itself wrote bought guns in a save: the weapon row under the character's weapon
 container, its `_001` kit and default `regular_01` parts under it, their ParentGuids and Items entries, and the weapon in
 OwnedWeaponsHistory (not for the grenade and sticky bomb, which the game leaves out). The grenade and sticky bomb come
-with the ammo row the game added with them (5 and 4). A weapon the compendium doesn't list yet is added to it, with its
-counters, and the 100% figure is worked out again. Nothing a character has is changed: guns it has are skipped, so the
-same edit applied again changes nothing. No money is spent, and the purchase counters stay as they are.
+with the ammo row the game added with them (5 and 4). `experimental` adds additional weapons whose default kit and parts
+come from game-written saves (or verified recipes evidenced only for the other character); `copy` copies a weapon from
+the other character's weapon container together with its kit(s) and main-list parts/attachments (preserving quantities
+and equipped flags) into the target character's weapon container, without removing it from the first character. Both
+`experimental` and `copy` are experimental and not tested on a PS5 yet. A weapon the compendium knows and doesn't list
+yet is added to it, with its counters, and the 100% figure is worked out again. Nothing a character has is changed: guns
+it has are skipped, so the same edit applied again changes nothing. No money is spent, and the purchase counters stay as
+they are.
 
 Refused, with nothing written: `guns_layout` (the inventory isn't shaped as the game writes it: InventoryId, list
 columns, one character root with one weapon container, a sorted OwnedWeaponsHistory), `inventory_damaged` (a Guid used
