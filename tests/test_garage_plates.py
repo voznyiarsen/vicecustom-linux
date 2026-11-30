@@ -196,5 +196,61 @@ class InPlace(unittest.TestCase):
         self.assertEqual(str(e.exception), 'verify_failed')
 
 
+class AddedCarPlate(unittest.TestCase):
+    """A car the Garage adds carries its plate in the donor record it writes (the one place a plate lives). The game
+    re-rolls that plate on the first phone summon (see the module notes), so this only checks the bytes the save holds."""
+    def base(self):
+        return section([(0x958e300a, zlib.crc32(record()), record())])     # a Vehicles section with one record
+
+    def test_a_named_plate_goes_into_the_added_car_record(self):
+        d = gd.DONORS[0x2ea68690]                                           # the Rhino donor
+        key = 0x1a2b3c4d
+        t = garage._write_records(self.base(), [(key, d, garage.plate_bytes('HGM TST'))])
+        recs = fl.payload(t, garage.SEC_VEH)[garage.K_RECORDS]
+        self.assertEqual(len(recs), 2)                                      # the base record plus the added one
+        r = recs[1]
+        raw = bytes(r[garage.K_REC_BYTES]['$data'])
+        form, off, pb = garage.record_plate(raw)
+        self.assertEqual(r[garage.K_REC_ID] & M32, key)
+        self.assertEqual((form, pb), ('garage', b'HGM  TST'))              # the game's 3 + 2 + 3 layout
+        self.assertEqual(garage.plate_text(pb), 'HGM  TST')
+        self.assertEqual(r[garage.K_REC_CRC] & M32, zlib.crc32(raw))
+        json.loads(t)
+
+    def test_an_added_car_without_a_plate_gets_save_garages_own(self):
+        d = gd.DONORS[0x2ea68690]
+        t = garage._write_records(self.base(), [(0x44445555, d, None)])
+        raw = bytes(fl.payload(t, garage.SEC_VEH)[garage.K_RECORDS][1][garage.K_REC_BYTES]['$data'])
+        self.assertEqual(garage.record_plate(raw)[::2], ('garage', garage.DONOR_BYTES))
+        self.assertEqual(garage.plate_text(garage.DONOR_BYTES), garage.DONOR_PLATE)
+
+    def test_a_bad_plate_for_an_added_car_is_refused(self):
+        d = gd.DONORS[0x2ea68690]
+        with self.assertRaises(fl.FeatureError) as e:
+            garage._write_records(self.base(), [(0x66667777, d, b'TOO LONG!')])
+        self.assertEqual(str(e.exception), 'verify_failed')
+
+
+class SpecialVehicles(unittest.TestCase):
+    """The Experimental special-vehicle set: a curated, opt-in list, each with a donor record so it can be delivered the
+    way the Rhino Tank was (issue #45)."""
+    def test_the_list_builds_and_every_entry_has_a_donor_record(self):
+        self.assertTrue(garage.SPECIAL_VEHICLES)
+        self.assertEqual(len(set(garage.SPECIAL_VEHICLES)), len(garage.SPECIAL_VEHICLES))    # no duplicates
+        for mh in garage.SPECIAL_VEHICLES:
+            self.assertIn(mh, garage.MODELS, '%08x' % mh)                   # a known, addable model
+            self.assertTrue(garage.MODELS[mh]['item'], '%08x' % mh)         # has its own spec-item id
+            self.assertEqual(garage.MODELS[mh]['tag'], 'garage_unseen', '%08x' % mh)
+            self.assertIn(mh, gd.DONORS, '%08x' % mh)                       # has a donor record
+            raw, crc = garage._donor_raw(gd.DONORS[mh])                     # the donor writes a valid garage-form record
+            self.assertEqual(garage.record_plate(raw)[::2], ('garage', garage.DONOR_BYTES))
+            self.assertEqual(crc, zlib.crc32(raw))
+            self.assertEqual(garage._record_mode({'model': mh, 'edition': False, 'record': 'donor'}), 'donor')
+
+    def test_only_the_rhino_is_marked_ps5_tested(self):
+        self.assertEqual(set(garage.SPECIAL_PS5_TESTED), {0x2ea68690})      # the Rhino Tank
+        self.assertTrue(set(garage.SPECIAL_PS5_TESTED) <= set(garage.SPECIAL_VEHICLES))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -2379,7 +2379,7 @@
     if (G.problem) return head + `<div class="callout danger">${esc(ERR['save_' + G.problem] || ERR.save_layout_changed)}</div>`;
     const plan = gaPlan(s.file);
     return head + `<div class="wd-sum ga-sum" id="ga-sum">${gaSummary(s, plan)}</div>`
-      + gaGarages(s, plan) + gaAddCar(s, plan) + gaEditions(s, plan) + gaProperties(s);
+      + gaGarages(s, plan) + gaAddCar(s, plan) + gaEditions(s, plan) + gaSpecials(s, plan) + gaProperties(s);
   }
 
   // the cars, the bytes and inventory slots the picks add, as garage.py writes them (to within a few bytes a row)
@@ -2554,7 +2554,7 @@
   };
   // a plate for a car the Garage adds isn't working yet (PS5, 30 Nov 2026: a Banshee added with HGM  TST, called with the
   // phone, came with a plate of the game's own): said once above the plate fields; the field stays for a later fix
-  const gaPickPlateNote = id => `<p class="note ga-pplate-note" id="${id}">A plate for a car you add isn’t working yet: when you call the car with the phone, the game gives it a plate of its own.</p>`;
+  const gaPickPlateNote = id => `<p class="note ga-pplate-note" id="${id}">A plate for a car you add isn’t working yet: when you first call the car with the phone, the game gives it a plate of its own. Once the car is parked in one of your garages you can set its plate like any car already there.</p>`;
   function gaRecordSelect(key, a, m) {
     if (!m?.donor) return `<span class="ga-sel ga-none"><span>Record</span><span class="ga-val">Without a car record</span></span>`;
     const up = (m.donor.upgrades || []).length;
@@ -2573,8 +2573,9 @@
         <span class="ga-pick-ctl">${gaSpotSelect(s.file, plan, key, a)}${gaRecordSelect(key, a, m)}${gaPickPlate(key, a)}
         <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}</li>`;
     }).join('')}</ul>` : '';
-    const counts = {'': X.models.length};
-    for (const m of X.models) counts[m.class] = (counts[m.class] || 0) + 1;
+    const browse = X.models.filter(m => !m.special);                 // special vehicles have their own section
+    const counts = {'': browse.length};
+    for (const m of browse) counts[m.class] = (counts[m.class] || 0) + 1;
     const picked = c => picks.filter(([, a]) => !c || X.byId.get(a.model)?.class === c).length;
     const cats = [['', 'All vehicles'], ...GA_CLASSES.filter(c => counts[c]).map(c => [c, gaClass(c)])].map(([c, name]) => { const p = picked(c);
       return `<li><button class="wd-cat" data-act="ga-cls" data-cat="${esc(c)}" aria-pressed="${W.cls === c}"><span class="nm">${esc(name)}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(counts[c])}</span></button></li>`; }).join('');
@@ -2602,7 +2603,7 @@
     const X = gaIndex(S.garage[file]), W = S.ga, words = W.q.toLowerCase().split(/\s+/).filter(Boolean), cls = {};
     const squash = t => t.replace(/[\s\u2010-\u2015-]+/g, '');
     const text = m => m.text + ' ' + (cls[m.class] ??= String(T(gaClass(m.class))).toLowerCase());
-    return X.models.filter(m => (!W.cls || m.class === W.cls) && (!W.seen || m.tag === 'garage_seen')
+    return X.models.filter(m => !m.special && (!W.cls || m.class === W.cls) && (!W.seen || m.tag === 'garage_seen')
       && words.every(w => { const t = text(m); return t.includes(w) || squash(t).includes(squash(w)); }));
   }
   // where the save's own car of a model is: a link to its spot under Your garages, else what kind of car it is
@@ -2648,6 +2649,32 @@
     return `<div class="group ga-eds"><div class="section-head"><h3>Edition cars</h3>${riskTag('caution')}
         <p>Each as the game writes it: waiting for delivery, so the game delivers it, or delivered, together with its garage.</p></div>
       ${(G.editionCars || []).some(e => !e.owned && g.add['e:' + e.model]?.record === 'donor') ? gaPickPlateNote('ga-eplate-note') : ''}<ul class="ga-ed-list">${cards}</ul></div>`;
+  }
+
+  // Experimental: special vehicles the game gives no way to own in the story (military, emergency, service). Offered on
+  // their own — never in the normal car list — and added like any other car, with the donor record that lets the game
+  // deliver one, as it delivered the Rhino Tank (issue #45). Collapsed by default, so it stays opt-in.
+  function gaSpecials(s, plan) {
+    const G = S.garage[s.file], X = gaIndex(G), g = gaDraft(s.file);
+    const list = (G.special || []).map(x => ({tested: x.tested, m: X.byId.get(x.model)})).filter(x => x.m);
+    if (!list.length) return '';
+    const room = gaVehicles(s.file, plan) < (G.maxVehicles || 40), noSpot = !gaSpotFor(s.file, plan), can = room && !noSpot;
+    const n = {};
+    for (const a of Object.values(g.add)) if (!a.edition) n[a.model] = (n[a.model] || 0) + 1;
+    const cards = list.map(({m, tested}) => {
+      const picked = n[m.model] || 0;
+      const state = m.owned ? `<span class="ga-flag">In this save</span>${gaParked(s.file, plan, m.model)}`
+        : picked ? '<span class="ga-flag new">Will be added</span>'
+        : `<button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button>`;
+      return `<li class="ga-ed${picked ? ' is-new' : ''}">${gaPic(m)}<div class="ga-ed-txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span>
+          <span class="sub"><span>${esc(gaClass(m.class))}</span>${tested ? ` · ${riskTag('tested')}` : ''}</span></div>
+        <div class="ga-ed-act">${state}</div></li>`;
+    }).join('');
+    return `<details class="group ga-specials" data-keep="gaSpecials" ${S.keep.gaSpecials ? 'open' : ''}>
+        <summary class="section-head ga-specials-head">${ic('chevron-down')}<span class="ga-specials-title"><h3>Special vehicles</h3>${riskTag('experimental')}</span></summary>
+        <p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.</p>
+        ${noSpot ? '<div class="callout">No free spot. Give a garage under Garages and properties first.</div>' : ''}
+        <ul class="ga-ed-list">${cards}</ul></details>`;
   }
 
   // the garages and properties to give: the 17 garages and 3 edition garages; behind Experimental the story safehouses,
