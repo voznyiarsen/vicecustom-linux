@@ -200,5 +200,51 @@ class KeyBusy(unittest.TestCase):
             self.assertFalse(job['keyBusy'])
 
 
+
+class LongRateLimit(unittest.TestCase):
+    """Issue #49: GarlicSaves can ask a sign-in to wait an hour (Retry-After: 3600). While a limit it announced is on,
+    nothing more goes out to it, and the job's error says when the limit ends, so the page can say for about how long."""
+
+    def setUp(self):
+        self.g = garlic.Garlic('https://garlic.invalid', 'k' * 32, '')
+
+    def test_a_429_asking_for_an_hour_starts_the_limit(self):
+        self.g._curl = lambda args, **kw: (429, {'retry-after': '3600', 'content-type': 'application/json'}, b'{}')
+        with self.assertRaises(garlic.RateLimited) as e:
+            self.g._json(['https://garlic.invalid/api/v1/jobs'])
+        self.assertEqual(e.exception.retry_after, 3600)
+        self.assertTrue(self.g.limited())
+        self.assertTrue(3590 <= self.g.limit_left() <= 3600)
+
+    def test_nothing_goes_out_while_limited(self):
+        self.g.limited_until = time.monotonic() + 3600
+        curl = Answers((200, b'{"job_id": "j1"}'))
+        self.g._curl = curl
+        seen = []
+        with self.assertRaises(garlic.RateLimited) as e:
+            self.g.derive('00' * 16, '11' * 16, on_status=lambda n, s, r: seen.append((n, s, r)))
+        self.assertTrue(3590 <= e.exception.retry_after <= 3600)
+        self.assertEqual(seen[0][:2], (0, 'rate_limited'))
+        self.assertRaises(garlic.RateLimited, self.g._submit, {'operation': 'decrypt'}, __file__, 'f')
+        self.assertEqual(curl.asked, 0)
+
+    def test_the_limit_ends(self):
+        self.g.limited_until = time.monotonic() - 1
+        self.assertFalse(self.g.limited())
+        self.assertEqual(self.g.limit_left(), 0)
+
+    def test_the_error_says_when_the_limit_ends(self):
+        def refused():
+            raise app.Fail('key_rate_limited', 'Key service: rate limited by GarlicSaves (retry after 3600 s)')
+        with patch.dict(app.JOB), patch.object(app, 'kill_proc'), \
+                patch.object(app.G, 'limited_until', time.monotonic() + 3600):
+            job = run_job(refused, 'pair')
+            self.assertEqual(job['error']['code'], 'key_rate_limited')
+            self.assertTrue(time.time() + 3580 <= job['error']['until'] <= time.time() + 3601)
+        with patch.dict(app.JOB), patch.object(app, 'kill_proc'), patch.object(app.G, 'limited_until', 0.0):
+            job = run_job(refused, 'pair')
+            self.assertNotIn('until', job['error'])
+
+
 if __name__ == '__main__':
     unittest.main()

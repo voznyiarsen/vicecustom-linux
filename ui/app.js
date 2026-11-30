@@ -4043,6 +4043,15 @@
   }
 
   // a Help link: the Help view at a group, with one answer open; text: "Help" on an error, "More help" in a callout
+  // a job's error message. A rate limit GarlicSaves announced for longer than a minute or so (it can ask for an hour,
+  // issue #49) says how long, from the time the engine worked out (error.until), counting down as the page renders.
+  const LIMIT_CODES = ['key_rate_limited', 'garlic_rate_limited'];
+  function errMessage(e) {
+    const code = e?.code || 'internal';
+    const left = LIMIT_CODES.includes(code) && e.until ? Math.ceil((e.until * 1000 - Date.now()) / 60000) : 0;
+    if (left > 1) return `GarlicSaves is limiting requests from your sign-in for about ${left} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.`;
+    return ERR[code] || ERR.internal;
+  }
   const helpLink = (group, entry, text = 'Help') => `<button class="link help-link" type="button" data-act="go" data-view="help" data-help="${group}"${entry ? ` data-entry="${entry}"` : ''}>${ic('help', 1)}${text}</button>`;
   // the Help an error has: [group, answer], by its code (a permission error on Linux has its own)
   const HELP_ERR = {
@@ -4267,7 +4276,7 @@
           const code = job.error?.code || 'internal';
           const detail = job.error?.detail || '';
           const perm = /PermissionError/.test(detail);
-          html = `<div class="job err"><div class="stage">${esc(ERR[code] || ERR.internal)}</div>
+          html = `<div class="job err"><div class="stage">${esc(errMessage(job.error))}</div>
             ${perm ? '<div class="detail">This computer isn’t allowed to use ports 1004 to 1006. On Linux, run sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1004 in a terminal, then try again.</div>' : ''}
             ${detail && !perm ? `<div class="detail">${esc(detail)}</div>` : ''}${signinFix(code, job.kind)}${errHelp(code, perm)}${logBlock(job)}</div>`;
         } else if (job.status === 'done') {

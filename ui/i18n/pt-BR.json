@@ -2370,5 +2370,8 @@
 "Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again.": "Mantenha esta página aberta, espere alguns minutos e escolha o Save Garage no PS5 de novo.",
 "Show details lists each try.": "“Mostrar detalhes” lista cada tentativa.",
 "GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-{0}-{1}. Nothing is wrong with your PS5 or Save Garage.": "O serviço de chaves do GarlicSaves está lento ou ocupado agora, então o PS5 pode desistir e mostrar NW-{0}-{1}. Não há nada de errado com o seu PS5 nem com o Save Garage.",
-"Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.": "Mantenha esta página aberta, espere alguns minutos e escolha o Save Garage no PS5 de novo. “Mostrar detalhes” lista cada tentativa."
+"Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.": "Mantenha esta página aberta, espere alguns minutos e escolha o Save Garage no PS5 de novo. “Mostrar detalhes” lista cada tentativa.",
+"GarlicSaves is limiting requests from your sign-in for about {0} minutes.": "O GarlicSaves está limitando as solicitações do seu login por cerca de {0} minutos.",
+"Try again after that.": "Tente de novo depois disso.",
+"GarlicSaves is limiting requests from your sign-in for about {0} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.": "O GarlicSaves está limitando as solicitações do seu login por cerca de {0} minutos. Tente de novo depois disso. Não há nada de errado com o seu PS5 nem com o Save Garage."
 }

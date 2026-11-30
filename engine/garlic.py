@@ -376,6 +376,11 @@ class Garlic:
         """Whether a rate limit GarlicSaves announced is still on."""
         return time.monotonic() < self.limited_until
 
+    def limit_left(self):
+        """Whole seconds until that rate limit is over (at least 1), or 0 when none is on."""
+        left = self.limited_until - time.monotonic()
+        return max(1, int(left + 0.999)) if left > 0 else 0
+
     def refused(self):
         """Whether GarlicSaves turned down the worker key in use (HTTP 401, or a 403 from its API) in its latest answer
         to a request that carried it: the sign-in was turned off or has expired, or that job is turned off for it."""
@@ -426,6 +431,8 @@ class Garlic:
         raise GarlicError('job timed out')
 
     def _submit(self, fields, file_path, filename):
+        if self.limited():                      # a rate limit GarlicSaves announced is still on: nothing goes out (issue #49)
+            raise RateLimited(429, self.limit_left())
         args = ['-X', 'POST', self.server + '/api/v1/jobs']
         for k, v in fields.items():
             args += ['--form-string', '%s=%s' % (k, v)]
@@ -625,6 +632,11 @@ class Garlic:
         'key_disabled', 'bad_request'). Without a worker key it raises NotSignedIn and sends nothing."""
         if not self.key:
             raise NotSignedIn()
+        if self.limited():                      # a rate limit GarlicSaves announced is still on: nothing goes out (issue #49)
+            left = self.limit_left()
+            if on_status:
+                on_status(0, 'rate_limited', left)
+            raise RateLimited(429, left)
         result = {}; done = threading.Event(); lock = threading.Lock(); live = set()
 
         def tell(n, status, retry_after=None):

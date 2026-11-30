@@ -310,8 +310,11 @@ def start_job(kind, fn):
 
     def failed(code, detail):
         log('FAIL %s %s' % (code, detail))
+        error = {'code': code, 'detail': scrub(detail)[:300]}
+        if code in LIMIT_CODES and G.limited():  # when the rate limit ends (issue #49: GarlicSaves can ask for an hour)
+            error['until'] = round(time.time() + G.limit_left())
         with LOCK:
-            JOB.update(status='error', error={'code': code, 'detail': scrub(detail)[:300]}, needPower=False, accounts=None, wait=None)
+            JOB.update(status='error', error=error, needPower=False, accounts=None, wait=None)
 
     def run():
         try:
@@ -1215,6 +1218,7 @@ KEY_LIMIT_WAIT, KEY_LIMIT_MAX = garlic.RATE_WINDOW, 75
 # A key request GarlicSaves refused ends the download with the code for its reason. A refused invalid request has none:
 # the transfer code's own error gives the code then.
 KEY_REFUSED = {'key_disabled': 'key_disabled', 'rate_limited': 'key_rate_limited'}
+LIMIT_CODES = ('key_rate_limited', 'garlic_rate_limited')     # the error codes of a rate limit GarlicSaves announced
 
 
 def download_try(opts):
@@ -1350,8 +1354,8 @@ def job_download(reuse=False):
             log('The key service was slow, trying again')
             stage('key_retry')
             wait = KEY_RETRY_WAIT
-        elif again and code == 'key_rate_limited':
-            left = refused.limit_left(KEY_LIMIT_WAIT)
+        elif again and code == 'key_rate_limited' and (refused.limit_left(KEY_LIMIT_WAIT) or 0) <= KEY_LIMIT_MAX:
+            left = refused.limit_left(KEY_LIMIT_WAIT)      # a longer limit (GarlicSaves can ask for an hour) ends the job at once
             wait = min(KEY_LIMIT_WAIT if left is None else left, KEY_LIMIT_MAX)
             log('GarlicSaves is limiting requests, trying again in %d s' % math.ceil(wait))
             stage('key_rate_wait')
