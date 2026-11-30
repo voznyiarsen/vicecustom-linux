@@ -3556,6 +3556,17 @@
       || 'The armour in this save doesn’t look the way Save Garage expects, so it is left alone.';
     rows += worldField('Vest', 'tested', vhelp, V.state !== 'can_add' ? '' : dc.vest ? pending('vest', 'Will be added.')
       : `<button class="btn small" data-act="world-fill" data-what="vest" data-who="${c.key}">Add a vest</button>`);
+    // put the vest on in the save: writes the two marks a worn vest has (EquippedFlags and the vest in the outfit worn now)
+    // so the armour shows without a wardrobe visit. Experimental, and offered only when the vest is off and has a wardrobe
+    // row to equip (player.canWear); equipping in the save rather than at a wardrobe is the part the owner must PS5-test.
+    if (V.canWear) {
+      const wearHelp = (V.state === 'can_add'
+        ? `Gives the vest ${nf.format(P.vestArmour)} of ${nf.format(P.vestArmour)} armour and puts it on in the save, so the armour bar shows without a wardrobe visit.`
+        : `Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.`)
+        + ` It writes the vest the way the game marks one that is worn. Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.`;
+      rows += worldField('Wear the vest', 'experimental', wearHelp, dc.wearVest ? pending('wearVest', 'Will be put on.')
+        : `<button class="btn small" data-act="world-fill" data-what="wearVest" data-who="${c.key}">Wear the vest</button>`);
+    }
     return `<div class="group" id="who-${c.key}" style="--tube: var(--sg-tube-${c.key === 'jason' ? 'jason' : 'lucia'})"><div class="section-head"><h3>${person(c.key === 'jason' ? 'jason' : 'lucia', c.name)}</h3></div><div class="fields">${rows}</div></div>`;
   }
 
@@ -4422,7 +4433,8 @@
         return !e ? [] : [e.meter && {label: `Special meter (${name})`, value: c?.meter ?? '', newValue: P?.meterFull ?? 100},
           e.skills != null && {label: `Skills (${name})`, value: c?.skills ? Math.min(...c.skills) : '', newValue: e.skills},
           e.profile != null && {label: `Criminal profile (${name})`, value: c?.profile ?? '', newValue: e.profile},
-          e.vest && {label: `Vest (${name})`, value: c?.vest?.armour ?? '', newValue: P?.vestArmour ?? 150}];
+          e.vest && {label: `Vest (${name})`, value: c?.vest?.armour ?? '', newValue: P?.vestArmour ?? 150},
+          e.wearVest && {label: `Wear the vest (${name})`, value: '', newValue: 'on'}];
       }),
       ...Object.entries(w.levels || {}).flatMap(([k, ch]) => {
         const c = now?.levels?.characters?.find(x => x.key === k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
@@ -4928,7 +4940,7 @@
         const ch = d[who] || {}, c = w.player.characters.find(x => x.key === who);
         if (a === 'world-undo') delete ch[what];
         else if (what === 'skills') { const to = Number(b.dataset.to); if (to > Math.min(...c.skills)) ch.skills = to; else delete ch.skills; }
-        else ch[what] = what === 'meter' ? 'full' : true;
+        else { ch[what] = what === 'meter' ? 'full' : true; if (what === 'wearVest') delete ch.vest; else if (what === 'vest') delete ch.wearVest; }  // wear includes the armour the plain vest edit adds, so the two are one choice
         if (Object.keys(ch).length) d[who] = ch; else delete d[who];
       } else if (what === 'fog') { if (a === 'world-fill') d.fog = 'known'; else delete d.fog; }
       else if (what === 'health') d.health = w.healthMax;
