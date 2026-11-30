@@ -3258,6 +3258,15 @@ class H(BaseHTTPRequestHandler):
                     out[key], errors[key] = None, repr(e)[:200]
             out['errors'] = errors
             return self._send(200, out)
+        if path == '/api/trophies':                     # the Trophies tab: each story trophy's state and what can be set
+            slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
+            if not slot:
+                return self._send(404, {'error': 'no_slot'})
+            try:
+                import trophydata
+                return self._send(200, trophydata.read(slot_bytes(slot)))
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path == '/api/items/catalog':               # every item the Wardrobe and gear section can add (static)
             try:
                 return self._send(200, raw=item_catalog())

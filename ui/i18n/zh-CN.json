@@ -2402,5 +2402,21 @@
 "Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "在存档中穿上（而非在衣柜处）尚未在 PS5 上测试，因此游戏可能仍需要你打开一次衣柜。",
 "A plate for a car you add isn’t working yet: when you first call the car with the phone, the game gives it a plate of its own. Once the car is parked in one of your garages you can set its plate like any car already there.": "你添加的车辆的车牌暂时无效：当你第一次用手机呼叫该车时，游戏会给它一个自己的车牌。等该车停进你的某个车库后，你就可以像设置已停放的任何车辆一样设置它的车牌。",
 "Special vehicles": "特殊载具",
-"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "游戏在剧情中完全无法拥有的军用、紧急和勤务载具。每辆都像普通车辆一样添加，并带有记录，以便游戏能够交付。只有 Rhino Tank 在 PS5 上完成过交付；其余采用相同方式，但还没有任何 PS5 展示过它们。"
+"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "游戏在剧情中完全无法拥有的军用、紧急和勤务载具。每辆都像普通车辆一样添加，并带有记录，以便游戏能够交付。只有 Rhino Tank 在 PS5 上完成过交付；其余采用相同方式，但还没有任何 PS5 展示过它们。",
+"Every GTA VI story trophy, and the save progress behind it.": "GTA VI 的每个剧情奖杯，以及其背后的存档进度。",
+"Set the save progress, not the trophy": "设置的是存档进度，而不是奖杯本身",
+"Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state.": "下面每个奖杯都会显示你存档中计入它的进度，并让你把该进度设为已完成的状态。",
+"Trophies you can set here": "可以在这里设置的奖杯",
+"Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.": "设置一个会把它在存档中的进度提到游戏本身的总量，之后你再游玩时由游戏来判定奖杯。",
+"Set done": "设为完成",
+"Set all that can be done": "把能设置的全部设置",
+"Trophies you can’t set here": "无法在这里设置的奖杯",
+"Platinum": "白金",
+"A one-off moment you do in play, so the save keeps no progress value to set for it.": "这是你在游玩中完成的一次性时刻，所以存档没有可设置的进度值。",
+"This needs the whole game completed, including the story and lines that can’t be set here.": "这需要通关整个游戏，包括剧情和在这里无法设置的条目。",
+"The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.": "PS5 会在你获得其他所有奖杯后颁发它，所以存档里没有可设置的内容。",
+"The save doesn’t record which spots are scanned, so this can’t be set here.": "存档不会记录你扫描了哪些地点，所以这里无法设置。",
+"A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "清剿帮派会写入多个位置并发放各自的奖励，所以在这里设置并不安全。",
+"The strength skill isn’t among the values Save Garage can set.": "力量技能不在 Save Garage 能设置的数值之内。",
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "这会记录你的犯罪档案，它看起来像是 Save Garage 从不编辑的奖杯镜像。"
 }

@@ -2399,5 +2399,21 @@
 "Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "L’enfiler dans la sauvegarde plutôt que dans une garde-robe n’est pas encore testé sur une PS5, donc le jeu pourrait quand même demander d’ouvrir une garde-robe une fois.",
 "A plate for a car you add isn’t working yet: when you first call the car with the phone, the game gives it a plate of its own. Once the car is parked in one of your garages you can set its plate like any car already there.": "Une plaque pour une voiture que tu ajoutes ne fonctionne pas encore : quand tu appelles la voiture pour la première fois avec le téléphone, le jeu lui donne une plaque à lui. Une fois la voiture garée dans un de tes garages, tu peux définir sa plaque comme pour n’importe quelle voiture déjà présente.",
 "Special vehicles": "Véhicules spéciaux",
-"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "Des véhicules militaires, d’urgence et de service que le jeu ne te permet d’aucune façon de posséder dans l’histoire. Chacun s’ajoute comme n’importe quelle voiture, avec une fiche pour que le jeu puisse le livrer. Seul le Rhino Tank a été livré sur une PS5 ; les autres suivent le même chemin, mais aucune PS5 ne les a encore montrés."
+"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "Des véhicules militaires, d’urgence et de service que le jeu ne te permet d’aucune façon de posséder dans l’histoire. Chacun s’ajoute comme n’importe quelle voiture, avec une fiche pour que le jeu puisse le livrer. Seul le Rhino Tank a été livré sur une PS5 ; les autres suivent le même chemin, mais aucune PS5 ne les a encore montrés.",
+"Every GTA VI story trophy, and the save progress behind it.": "Chaque trophée de l’histoire de GTA VI, et la progression de la sauvegarde derrière.",
+"Set the save progress, not the trophy": "Régler la progression de la sauvegarde, pas le trophée",
+"Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state.": "Chaque trophée ci-dessous montre la progression de ta sauvegarde qui compte pour lui, et te laisse régler cette progression sur l’état terminé.",
+"Trophies you can set here": "Trophées que tu peux régler ici",
+"Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.": "En régler un amène sa progression au total propre au jeu dans ta sauvegarde, puis le jeu décide du trophée quand tu rejoues.",
+"Set done": "Marquer comme fait",
+"Set all that can be done": "Régler tout ce qui est possible",
+"Trophies you can’t set here": "Trophées que tu ne peux pas régler ici",
+"Platinum": "Platine",
+"A one-off moment you do in play, so the save keeps no progress value to set for it.": "Un moment unique que tu fais en jouant, donc la sauvegarde ne garde aucune valeur de progression à régler.",
+"This needs the whole game completed, including the story and lines that can’t be set here.": "Cela demande de terminer tout le jeu, y compris l’histoire et les lignes qui ne peuvent pas être réglées ici.",
+"The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.": "La PS5 l’accorde une fois tous les autres trophées obtenus, donc il n’y a rien à régler dans la sauvegarde.",
+"The save doesn’t record which spots are scanned, so this can’t be set here.": "La sauvegarde ne retient pas quels endroits sont scannés, donc cela ne peut pas être réglé ici.",
+"A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "Un nettoyage de gang est écrit à plusieurs endroits et donne ses propres récompenses, donc le régler ici n’est pas sûr.",
+"The strength skill isn’t among the values Save Garage can set.": "La compétence de force ne fait pas partie des valeurs que Save Garage peut régler.",
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Cela suit ton profil criminel, qui ressemble au miroir des trophées que Save Garage ne modifie jamais."
 }

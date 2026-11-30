@@ -2399,5 +2399,21 @@
 "Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "ワードローブではなくセーブデータ内で着せる方法はまだPS5で検証されていないため、ゲーム側で一度ワードローブを開く必要がある場合があります。",
 "A plate for a car you add isn’t working yet: when you first call the car with the phone, the game gives it a plate of its own. Once the car is parked in one of your garages you can set its plate like any car already there.": "追加した車のナンバープレートはまだ機能しません。電話で初めて車を呼ぶと、ゲームが独自のナンバープレートを付けます。車がいずれかのガレージに駐車されれば、すでにそこにある車と同じようにナンバープレートを設定できます。",
 "Special vehicles": "特殊車両",
-"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "ストーリーでは手に入れる方法がない軍用・緊急・作業車両です。どれも普通の車と同じように、ゲームが納車できるようデータ付きで追加します。PS5で納車が確認できたのは Rhino Tank だけで、残りも同じ方法ですが、まだどのPS5でも確認されていません。"
+"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "ストーリーでは手に入れる方法がない軍用・緊急・作業車両です。どれも普通の車と同じように、ゲームが納車できるようデータ付きで追加します。PS5で納車が確認できたのは Rhino Tank だけで、残りも同じ方法ですが、まだどのPS5でも確認されていません。",
+"Every GTA VI story trophy, and the save progress behind it.": "GTA VI のストーリートロフィーすべてと、その裏にあるセーブデータの進行。",
+"Set the save progress, not the trophy": "トロフィーではなく、セーブデータの進行を設定します",
+"Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state.": "下の各トロフィーには、それに数えられるセーブデータの進行が表示され、その進行を完了の状態に設定できます。",
+"Trophies you can set here": "ここで設定できるトロフィー",
+"Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.": "一つ設定すると、その進行がセーブデータ内でゲーム本来の合計まで引き上げられ、次に遊んだときにゲームがトロフィーを判断します。",
+"Set done": "済みにする",
+"Set all that can be done": "設定できるものをすべて設定",
+"Trophies you can’t set here": "ここでは設定できないトロフィー",
+"Platinum": "プラチナ",
+"A one-off moment you do in play, so the save keeps no progress value to set for it.": "プレイ中に行う一度きりの瞬間なので、設定できる進行の値はセーブデータに残りません。",
+"This needs the whole game completed, including the story and lines that can’t be set here.": "これにはストーリーや、ここでは設定できない項目を含め、ゲーム全体のクリアが必要です。",
+"The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.": "他のすべてのトロフィーを獲得すると PS5 が付与するので、セーブデータに設定するものはありません。",
+"The save doesn’t record which spots are scanned, so this can’t be set here.": "どの地点をスキャンしたかはセーブデータに記録されないため、ここでは設定できません。",
+"A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "ギャングの制圧は複数の場所に書き込まれ、独自の報酬を渡すため、ここで設定するのは安全ではありません。",
+"The strength skill isn’t among the values Save Garage can set.": "筋力のスキルは Save Garage が設定できる値には含まれません。",
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "これはあなたの犯罪プロフィールを数えるもので、Save Garage が決して編集しないトロフィーの鏡のようなものです。"
 }

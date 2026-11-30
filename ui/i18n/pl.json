@@ -2399,5 +2399,21 @@
 "Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "Założenie jej w zapisie zamiast przy garderobie nie zostało jeszcze przetestowane na PS5, więc gra może i tak wymagać jednorazowego otwarcia garderoby.",
 "A plate for a car you add isn’t working yet: when you first call the car with the phone, the game gives it a plate of its own. Once the car is parked in one of your garages you can set its plate like any car already there.": "Tablica rejestracyjna dla samochodu, który dodajesz, jeszcze nie działa: gdy pierwszy raz wezwiesz samochód telefonem, gra nadaje mu własną tablicę. Gdy samochód stanie w jednym z twoich garaży, możesz ustawić jego tablicę jak w każdym samochodzie, który już tam stoi.",
 "Special vehicles": "Pojazdy specjalne",
-"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "Pojazdy wojskowe, ratunkowe i usługowe, których gra w fabule nie pozwala posiadać w żaden sposób. Każdy dodaje się jak każdy samochód, z rekordem, żeby gra mogła go dostarczyć. Tylko Rhino Tank został dostarczony na PS5; reszta idzie tą samą drogą, ale żadna PS5 ich jeszcze nie pokazała."
+"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "Pojazdy wojskowe, ratunkowe i usługowe, których gra w fabule nie pozwala posiadać w żaden sposób. Każdy dodaje się jak każdy samochód, z rekordem, żeby gra mogła go dostarczyć. Tylko Rhino Tank został dostarczony na PS5; reszta idzie tą samą drogą, ale żadna PS5 ich jeszcze nie pokazała.",
+"Every GTA VI story trophy, and the save progress behind it.": "Każde fabularne trofeum z GTA VI i stojący za nim postęp w zapisie.",
+"Set the save progress, not the trophy": "Ustaw postęp w zapisie, a nie samo trofeum",
+"Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state.": "Każde trofeum poniżej pokazuje postęp w twoim zapisie, który się do niego liczy, i pozwala ustawić ten postęp na stan ukończony.",
+"Trophies you can set here": "Trofea, które możesz tu ustawić",
+"Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.": "Ustawienie jednego podnosi jego postęp do własnej sumy gry w twoim zapisie, a o trofeum decyduje gra, gdy znów zagrasz.",
+"Set done": "Oznacz jako zrobione",
+"Set all that can be done": "Ustaw wszystko, co się da",
+"Trophies you can’t set here": "Trofea, których nie możesz tu ustawić",
+"Platinum": "Platyna",
+"A one-off moment you do in play, so the save keeps no progress value to set for it.": "Jednorazowa chwila, którą robisz w grze, więc zapis nie trzyma żadnej wartości postępu do ustawienia.",
+"This needs the whole game completed, including the story and lines that can’t be set here.": "Wymaga ukończenia całej gry, łącznie z fabułą i pozycjami, których nie da się tu ustawić.",
+"The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.": "PS5 przyznaje je, gdy zdobędziesz wszystkie inne trofea, więc w zapisie nie ma czego ustawiać.",
+"The save doesn’t record which spots are scanned, so this can’t be set here.": "Zapis nie notuje, które miejsca zeskanowano, więc nie da się tego tu ustawić.",
+"A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "Rozbicie gangu zapisywane jest w kilku miejscach i daje własne nagrody, więc ustawianie tego tutaj nie jest bezpieczne.",
+"The strength skill isn’t among the values Save Garage can set.": "Umiejętność siły nie należy do wartości, które Save Garage potrafi ustawić.",
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "To śledzi twój profil przestępcy, który wygląda jak lustro trofeów, którego Save Garage nigdy nie zmienia."
 }

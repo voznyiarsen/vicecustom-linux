@@ -2399,5 +2399,21 @@
 "Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.": "Надевание в сохранении, а не у гардероба, ещё не проверено на PS5, поэтому игре всё же может потребоваться один раз открыть гардероб.",
 "A plate for a car you add isn’t working yet: when you first call the car with the phone, the game gives it a plate of its own. Once the car is parked in one of your garages you can set its plate like any car already there.": "Номер для машины, которую ты добавляешь, пока не работает: когда ты впервые вызываешь машину по телефону, игра даёт ей собственный номер. Как только машина встанет в одном из твоих гаражей, ты сможешь задать её номер, как у любой машины, которая уже там стоит.",
 "Special vehicles": "Особый транспорт",
-"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "Военный, экстренный и служебный транспорт, который игра никак не даёт получить в сюжете. Каждый добавляется как любая машина, с записью, чтобы игра могла его доставить. Только Rhino Tank был доставлен на PS5; остальные идут тем же путём, но ни одна PS5 их пока не показала."
+"Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. Only the Rhino Tank has been delivered on a PS5; the rest take the same route but no PS5 has shown them yet.": "Военный, экстренный и служебный транспорт, который игра никак не даёт получить в сюжете. Каждый добавляется как любая машина, с записью, чтобы игра могла его доставить. Только Rhino Tank был доставлен на PS5; остальные идут тем же путём, но ни одна PS5 их пока не показала.",
+"Every GTA VI story trophy, and the save progress behind it.": "Каждый сюжетный трофей GTA VI и стоящий за ним прогресс в сохранении.",
+"Set the save progress, not the trophy": "Задай прогресс в сохранении, а не сам трофей",
+"Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state.": "Каждый трофей ниже показывает прогресс в твоём сохранении, который на него засчитывается, и позволяет задать этот прогресс в завершённом состоянии.",
+"Trophies you can set here": "Трофеи, которые можно задать здесь",
+"Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.": "Если задать один, его прогресс в сохранении доводится до собственного итога игры, а трофей выдаёт сама игра, когда ты снова играешь.",
+"Set done": "Отметить сделанным",
+"Set all that can be done": "Задать всё, что возможно",
+"Trophies you can’t set here": "Трофеи, которые здесь задать нельзя",
+"Platinum": "Платина",
+"A one-off moment you do in play, so the save keeps no progress value to set for it.": "Разовый момент, который ты делаешь в игре, поэтому в сохранении нет значения прогресса, которое можно задать.",
+"This needs the whole game completed, including the story and lines that can’t be set here.": "Для этого нужно пройти всю игру целиком, включая сюжет и строки, которые здесь задать нельзя.",
+"The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.": "PS5 выдаёт её, когда получены все остальные трофеи, поэтому в сохранении нечего задавать.",
+"The save doesn’t record which spots are scanned, so this can’t be set here.": "Сохранение не хранит, какие места отсканированы, поэтому здесь это задать нельзя.",
+"A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "Зачистка банды записывается в нескольких местах и выдаёт свои награды, поэтому задавать её здесь небезопасно.",
+"The strength skill isn’t among the values Save Garage can set.": "Навык силы не входит в значения, которые Save Garage может задать.",
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Это отслеживает твой профиль преступника, который похож на зеркало трофеев, которое Save Garage никогда не меняет."
 }
