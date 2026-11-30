@@ -1,7 +1,7 @@
 # Save Garage - Copyright (C) 2026 CoreyLyu76 (gta6-save-editor) and NotHGM - GNU GPL v3; NotHGM's parts also carry
 # the additional terms in NOTICE. See LICENSE.
 """Save Garage local service. The web UI only talks to the /api endpoints here; see docs/API.md."""
-import json, os, sys, subprocess, threading, time, shutil, struct, zipfile, sqlite3, mimetypes, re, traceback, ipaddress, math, secrets, hashlib, queue, filecmp, tempfile
+import atexit, json, os, sys, subprocess, threading, time, shutil, struct, zipfile, sqlite3, mimetypes, re, traceback, ipaddress, math, secrets, hashlib, queue, filecmp, tempfile
 from functools import lru_cache
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
@@ -27,7 +27,12 @@ else:
     APP_SUPPORT = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
 DATA = APP_SUPPORT / 'SaveGarage' if DESKTOP else ROOT / 'data'
 # GarlicTransfer (Electron) user-data folder, used to reuse a pairing it already made.
-GT_DIR = Path.home() / 'Library' / 'Application Support' / 'garlic-transfer' if MAC else Path(os.environ.get('APPDATA', '')) / 'garlic-transfer'
+if MAC:
+    GT_DIR = Path.home() / 'Library' / 'Application Support' / 'garlic-transfer'
+elif os.name == 'nt':
+    GT_DIR = Path(os.environ.get('APPDATA', '')) / 'garlic-transfer'
+else:
+    GT_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'garlic-transfer'
 VERSION = '1.38.0'
 PORT = int(os.environ.get('SAVEGARAGE_PORT', '7283'))          # 7283 spells SAVE on a phone keypad
 # The UI listens on this computer only unless SAVEGARAGE_HOST says otherwise. SAVEGARAGE_ALLOW lists the client
@@ -128,7 +133,7 @@ def write_private(path, text):
     fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
     try:
         with os.fdopen(fd, 'wb') as f:
-            f.write(text.encode('utf-8'))
+            f.write(text if isinstance(text, bytes) else text.encode('utf-8'))
             f.flush()
             os.fsync(f.fileno())
         if os.name != 'nt':
@@ -205,7 +210,7 @@ UPDATER = updater.Updater(VERSION, updater.detect(ROOT, VERSION, DESKTOP), proxy
 RESTART = threading.Event()                                 # set by /api/update/restart: main() starts Save Garage again
 SRV = {'s': None}
 
-STATE = {'console': None, 'paired': False, 'session': None, 'user': None, 'entryId': None, 'title': None, 'fileCount': 0,
+STATE = {'console': None, 'paired': False, 'pairingStatus': 'unpaired', 'session': None, 'user': None, 'entryId': None, 'title': None, 'fileCount': 0,
          'slots': [], 'skipped': [], 'users': [], 'readyToUpload': False, 'network': None, 'reuseSummary': None,
          'platform': None}
 JOB = {'id': 0, 'kind': None, 'status': 'idle', 'stage': None, 'needPower': False, 'progress': None, 'error': None, 'hint': None, 'accounts': None,
@@ -274,13 +279,93 @@ def vendor_env(extra=None):
     return e
 
 
+PAIRING_TMP = {'dir': None}
+FW_PAIR_RE = re.compile(r'^pairing-([0-9a-fA-F]{8})\.bin$')
+GT_PAIR_RE = re.compile(r'^([0-9a-fA-F]{12})-([0-9a-fA-F]{8})$')
+
+
+def remember_pairing():
+    """Whether PS5 pairings are kept in the data folder across restarts (config.json rememberPairing, default True)."""
+    return CFG.get('rememberPairing', True) is not False
+
+
+def session_pairing_dir():
+    """Private temp folder for session-only pairings, created on first use and removed on exit."""
+    if PAIRING_TMP['dir'] is None:
+        d = Path(tempfile.mkdtemp(prefix='savegarage-pairing-'))
+        if os.name != 'nt':
+            os.chmod(str(d), 0o700)
+        PAIRING_TMP['dir'] = d
+    return PAIRING_TMP['dir']
+
+
+def cleanup_session_pairings():
+    d = PAIRING_TMP.get('dir')
+    PAIRING_TMP['dir'] = None
+    if d is not None:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+atexit.register(cleanup_session_pairings)
+
+
+def _valid_prefix(path):
+    try:
+        return path.exists() and not path.is_symlink() and path.is_file() and path.stat().st_size == 32
+    except OSError:
+        return False
+
+
 def console_dir():
     return DATA / 'consoles' / STATE['console']['hostId']
 
 
-def prefix_path():
+def prefix_path(persistent=None):
     c = STATE['console']
-    return console_dir() / ('pairing-%s.bin' % c['firmware'])
+    keep = remember_pairing() if persistent is None else persistent
+    if keep:
+        return console_dir() / ('pairing-%s.bin' % c['firmware'])
+    return session_pairing_dir() / c['hostId'] / ('pairing-%s.bin' % c['firmware'])
+
+
+def _existing_prefix(c, persistent=None):
+    keep = remember_pairing() if persistent is None else persistent
+    if keep:
+        p = DATA / 'consoles' / c['hostId'] / ('pairing-%s.bin' % c['firmware'])
+    else:
+        root = PAIRING_TMP.get('dir')
+        if root is None:
+            return None
+        p = root / c['hostId'] / ('pairing-%s.bin' % c['firmware'])
+    return p if _valid_prefix(p) else None
+
+
+def _has_previous_pairing(c):
+    """True if this console has a saved 32-byte pairing for a different firmware version."""
+    fw = c['firmware'].upper()
+    host = c['hostId'].upper()
+    keep = remember_pairing()
+    cdir = (DATA / 'consoles' / c['hostId']) if keep else (PAIRING_TMP['dir'] / c['hostId'] if PAIRING_TMP.get('dir') else None)
+    if cdir is not None and cdir.is_dir() and not cdir.is_symlink():
+        try:
+            for entry in cdir.iterdir():
+                m = FW_PAIR_RE.match(entry.name)
+                if m and m.group(1).upper() != fw and _valid_prefix(entry):
+                    return True
+        except OSError:
+            pass
+    if keep:
+        gt_root = GT_DIR / 'pairings'
+        if gt_root.is_dir() and not gt_root.is_symlink():
+            try:
+                for entry in gt_root.iterdir():
+                    m = GT_PAIR_RE.match(entry.name)
+                    if m and m.group(1).upper() == host and m.group(2).upper() != fw and not entry.is_symlink():
+                        if _valid_prefix(entry / 'pairing-prefix.bin'):
+                            return True
+            except OSError:
+                pass
+    return False
 
 
 def account_registry(sess, user_id):
@@ -302,13 +387,50 @@ def account_registry(sess, user_id):
 def refresh_paired():
     c = STATE['console']
     if not c:
-        STATE['paired'] = False; return
-    p = prefix_path()
-    if not p.is_file():                      # reuse a pairing GarlicTransfer already made on this computer
-        old = GT_DIR / 'pairings' / ('%s-%s' % (c['hostId'].upper(), c['firmware'].upper())) / 'pairing-prefix.bin'
-        if old.is_file() and old.stat().st_size == 32:
-            p.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(old, p)
-    STATE['paired'] = p.is_file() and p.stat().st_size == 32
+        STATE['paired'] = False
+        STATE['pairingStatus'] = 'unpaired'
+        return
+    if remember_pairing():
+        p = prefix_path(persistent=True)
+        if not _valid_prefix(p):                      # reuse a pairing GarlicTransfer already made on this computer
+            old = GT_DIR / 'pairings' / ('%s-%s' % (c['hostId'].upper(), c['firmware'].upper())) / 'pairing-prefix.bin'
+            if _valid_prefix(old) and not old.parent.is_symlink():
+                p.parent.mkdir(parents=True, exist_ok=True)
+                write_private(p, old.read_bytes())
+    paired = _existing_prefix(c) is not None
+    STATE['paired'] = paired
+    STATE['pairingStatus'] = 'paired' if paired else ('previous' if _has_previous_pairing(c) else 'unpaired')
+
+
+def set_remember_pairing(remember):
+    if not isinstance(remember, bool):
+        raise ValueError('remember must be true or false')
+    with LOCK:
+        if JOB['status'] == 'running':
+            raise Fail('busy')
+    save_config(rememberPairing=remember)
+    with LOCK:
+        refresh_paired()
+
+
+def forget_pairing():
+    with LOCK:
+        if JOB['status'] == 'running':
+            raise Fail('busy')
+        c = STATE['console']
+        if not c:
+            raise Fail('no_console')
+        for root in (DATA / 'consoles', PAIRING_TMP.get('dir')):
+            if root is None:
+                continue
+            p = root / c['hostId'] / ('pairing-%s.bin' % c['firmware'])
+            try:
+                if p.exists() or p.is_symlink():
+                    p.unlink()
+            except OSError:
+                pass
+        STATE['paired'] = False
+        STATE['pairingStatus'] = 'previous' if _has_previous_pairing(c) else 'unpaired'
 
 
 # ---------------- background jobs ----------------
@@ -2523,6 +2645,7 @@ def public_state(polling=False):
             s['console']['sameSubnet'] = same_subnet(s['console']['host'])
         s['job'] = json.loads(json.dumps(JOB)); s['job']['log'] = s['job']['log'][-40:]
         s['titles'] = GTA_TITLES
+        s['rememberPairing'] = remember_pairing()
         s['canQuit'] = DESKTOP
         s['shell'] = SHELL or None
         s['version'] = VERSION
@@ -3435,8 +3558,11 @@ class H(BaseHTTPRequestHandler):
                 if JOB['status'] == 'running' and JOB['stage'] in ('console_connected', 'transferring', 'waiting_receipts'):
                     raise Fail('busy')
                 self._send(200, {'ok': True})
-                threading.Thread(target=lambda: (time.sleep(0.3), kill_proc(), os._exit(0)), daemon=True).start()
+                threading.Thread(target=lambda: (time.sleep(0.3), kill_proc(), cleanup_session_pairings(), os._exit(0)), daemon=True).start()
                 return
+            if path == '/api/pair/settings':           # {"remember": false} keeps pairings for this session only
+                set_remember_pairing(body.get('remember'))
+                return self._send(200, public_state())
             if path == '/api/update/check':            # check GitHub for a new version now
                 UPDATER.check_now()
                 return self._send(200, update_state())
@@ -3468,6 +3594,9 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, garlic_state())
             if not STATE.get('localEdit') and not STATE['console']:
                 raise Fail('no_console')
+            if path == '/api/pair/forget':
+                forget_pairing()
+                return self._send(200, public_state())
             if not STATE.get('localEdit') and path in NEEDS_SIGNIN and not G.key:
                 raise Fail('not_signed_in')
             if path == '/api/pair':
@@ -3571,6 +3700,7 @@ def lifeline_watch():
     except OSError:
         pass
     kill_proc()
+    cleanup_session_pairings()
     os._exit(0)
 
 
@@ -3579,7 +3709,7 @@ def idle_watch():
     while True:
         time.sleep(30)
         if JOB['status'] != 'running' and time.time() - LAST_SEEN['t'] > 600:
-            kill_proc(); os._exit(0)
+            kill_proc(); cleanup_session_pairings(); os._exit(0)
 
 
 def main():
@@ -3608,6 +3738,7 @@ def main():
     if RESTART.is_set():                           # Restart now: free the port, then start again (installs the update)
         srv.server_close()
         kill_proc()
+        cleanup_session_pairings()
         print('Save Garage is restarting to install %s' % (UPDATER.public().get('latest') or 'the update'), flush=True)
         updater.restart_process()
 
