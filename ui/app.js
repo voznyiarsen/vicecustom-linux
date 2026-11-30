@@ -115,6 +115,7 @@
     save_not_offered: 'That item can’t be added to this character. Reload the page and try again.',
     save_items_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so no items are added.',
     save_consumables_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.',
+    save_ammo_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so missing ammo is left as it is.',
     save_outfits_layout: 'The saved outfits in this save don’t look the way Save Garage expects, so none are added.',
     save_gun_not_owned: 'A part or kit is for a gun this character doesn’t have. Pick the gun under Weapons too.',
     save_no_base_kit: 'A part is for a gun with no standard kit to fit it on. Pick the gun’s standard kit too.',
@@ -1432,7 +1433,7 @@
     const bv = shown(bank), changed = bank && bv !== bank.value;
     const bankCard = `<article class="bank${bank || sav ? '' : ' is-empty'}" aria-labelledby="ov-bank">
         <div class="bank-stack">${bankFace(bank, sav, shown, 'ov-bank')}</div>
-        <p class="bank-note">${bank ? esc(`Up to $${nf.format(bank.max)}: what the bank’s own money boxes hold at this point in the story.`) : esc('Balances of 0 aren’t stored in the save, so they don’t show here.')}</p>
+        <p class="bank-note">${bank ? (bank.empty ? esc(`Empty account (experimental). Up to $${nf.format(bank.max)}: what the bank’s own money boxes hold at this point in the story.`) : esc(`Up to $${nf.format(bank.max)}: what the bank’s own money boxes hold at this point in the story.`)) : esc('Balances of 0 aren’t stored in the save, so they don’t show here.')}</p>
         <footer class="bank-foot"><span class="was">${changed ? `was $${nf.format(bank.value)}` : ''}</span>
           <button class="btn small quiet go" id="ov-bank-go" aria-labelledby="ov-bank-go ov-bank" data-act="tab" data-tab="money">Edit${ic('chevron-right', 1)}</button></footer>
       </article>`;
@@ -1459,7 +1460,7 @@
   // ---- drafts: what the user wants each save to look like, always relative to the original save
   function seedDraft(s) {
     if (S.drafts[s.file]) return;
-    const d = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, consumables: {}, outfits: {}, stacksOn: {}, repairOn: {}};
+    const d = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, consumables: {}, missingAmmo: {}, outfits: {}, stacksOn: {}, repairOn: {}};
     const a = s.applied || {};
     for (const p of a.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     if (a.garage) gaMerge(d, a.garage);
@@ -1467,6 +1468,7 @@
     if (a.completion) d.completion = JSON.parse(JSON.stringify(a.completion));
     if (a.guns) d.guns = JSON.parse(JSON.stringify(a.guns));
     for (const [who, ids] of Object.entries(a.consumables || {})) if (Array.isArray(ids) && ids.length) d.consumables[who] = [...ids];
+    for (const [who, ids] of Object.entries(a.missingAmmo || {})) if (Array.isArray(ids) && ids.length) d.missingAmmo[who] = [...ids];
     for (const [who, ids] of Object.entries(a.outfits || {})) if (Array.isArray(ids) && ids.length) d.outfits[who] = [...ids];
     for (const c of a.raw || []) d.raw[rawKey(c.section, c.path)] = c;
     for (const c of a.money || []) {
@@ -1485,7 +1487,7 @@
   }
 
   const rawKey = (sec, path) => sec + ':' + JSON.stringify(path);
-  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, consumables: {}, outfits: {}, stacksOn: {}, repairOn: {}});
+  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, consumables: {}, missingAmmo: {}, outfits: {}, stacksOn: {}, repairOn: {}});
   // the bank's experimental extra stacks, ticked for this bank field ("inv:idx"); its changes then carry stacks: true
   const stacksOn = (file, key) => !!draftOf(file).stacksOn?.[key];
   // the BuckMe limit fix for this bank field: its change carries repair: true, and stays a change at the same amount
@@ -1494,6 +1496,7 @@
                            raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {})),
                            ...(wdCount(d.items) ? {items: {add: Object.values(d.items)}} : {}), ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
                            ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {}),
+                           ...(consCount(d.missingAmmo) ? {missingAmmo: JSON.parse(JSON.stringify(d.missingAmmo))} : {}),
                            ...(consCount(d.outfits) ? {outfits: JSON.parse(JSON.stringify(d.outfits))} : {})});
   // the Completion parts the 100% checklist counts, one change each
   const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles'];
@@ -1519,14 +1522,14 @@
   const gunCount = g => Object.values(g || {}).reduce((n, v) => n + (v || []).length, 0);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + gaCount(d.garage)
-                         + consCount(d.consumables) + consCount(d.outfits);
+                         + consCount(d.consumables) + consCount(d.missingAmmo) + consCount(d.outfits);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
   const gunsKey = g => stable(Object.fromEntries(Object.entries(g || {}).filter(([, v]) => (v || []).length).map(([k, v]) => [k, [...v].sort()])));
   const itemsKey = it => (it?.add || []).map(p => wdKey(p.owner, p.item, p.gun)).sort().join(',');
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
     + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + gaSig(e?.garage)
-    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.outfits);        // the consumables' and outfits' picks have the guns' shape: {who: [ids]}
+    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + gunsKey(e?.outfits);        // the consumables', missing ammo and outfits' picks have the guns' shape: {who: [ids]}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
   // a numeric input cell. kind: money|ammo|stat; init = value shown in the field
@@ -1576,7 +1579,7 @@
   const TIER = {standard: 'BuckMe tier: Standard', silver: 'BuckMe tier: Silver', gold: 'BuckMe tier: Gold', black: 'BuckMe tier: Premium'};
   function panelMoney(s) {
     const items = (s.items || []).filter(x => x.kind !== 'other');
-    const name = x => ({bank: 'Bank account', savings: 'Family Savings', cash: 'Cash, ' + (x.inv === 0 ? 'Lucia' : 'Jason')})[x.kind];
+    const name = x => ({bank: 'Bank account', savings: 'Family Savings', stash: 'Bed stash', cash: 'Cash, ' + (x.inv === 0 ? 'Lucia' : 'Jason')})[x.kind];
     // a bank already past its own boxes (versions 1.26 to 1.30 put the rest in extra stacks); stuck money has its own fix
     const over = x => x.kind === 'bank' && !(x.stuck > 0) && x.value > x.max;
     // Family Savings boxes an older version put under the bank raise BuckMe's limit even when empty (issue #19)
@@ -1588,8 +1591,12 @@
                           : over(x)
                           ? `$${nf.format(x.value - x.max)} of the $${nf.format(x.value)} in the bank sits in extra stacks the game may not let you spend. Setting the bank to $${nf.format(x.max)} or less keeps everything spendable.`
                             + ((x.stacks || 0) + (x.extraRows || 0) > (x.stackCap ?? 100) ? ' This many stacks can make the game nearly freeze when it pays.' : '')
+                          : x.empty
+                          ? `Your bank account is empty ($0). Adding money to an empty account creates new money entries in the save and hasn’t been tested on a PS5 yet. Up to $${nf.format(x.max)}: what the bank’s own money boxes hold at this point in the story.`
                           : `Up to $${nf.format(x.max)}: what the bank’s own money boxes hold at this point in the story. Shops can spend all of it. The limit grows as the story goes on.`,
-                        savings: `Up to $${nf.format(x.max)}.`, cash: `Up to $${nf.format(x.max)}, the size of the wallet.`})[x.kind];
+                        savings: `Up to $${nf.format(x.max)}.`,
+                        stash: `Cash hidden in your safehouse stash, up to $${nf.format(x.max)} across ${nf.format(x.boxes || 10)} stash spots. Not tested on a PS5 yet.`,
+                        cash: `Up to $${nf.format(x.max)}, the size of the wallet.`})[x.kind];
     const stacksOpt = (x, key, on) => `<div class="stacks-opt">
         <div class="row"><label class="toggle small"><input type="checkbox" role="switch" data-stacks="${key}" data-max="${x.max}" data-max-stacks="${x.maxStacks}" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Allow more than $${nf.format(x.max)} (experimental)</label>${riskTag('stacks')}</div>
         <span class="help">Up to $${nf.format(x.maxStacks)}. Amounts above $${nf.format(x.max)} go into extra stacks the game may not let you spend: a player couldn’t make a phone payment with them. Save Garage adds at most ${nf.format(x.stackCap ?? 100)} stacks: with thousands of them, the game nearly froze whenever it paid. Use it only if you’re fine with that.</span></div>`;
@@ -1599,7 +1606,7 @@
     const rows = items.map(x => {
         const key = `${x.inv}:${x.idx}`, exp = x.kind === 'bank' && x.maxStacks > x.max, on = exp && stacksOn(s.file, key), lim = on ? x.maxStacks : x.max;
         return `
-        <div class="field${x.kind === 'cash' ? ' cashfield' : ''}" style="--tube: var(--sg-tube-${x.inv === 0 ? 'lucia' : 'jason'})"><div class="name">${who(x)}${esc(name(x))}${x.kind === 'bank' && TIER[x.tier] ? `<span class="tier">${TIER[x.tier]}</span>` : ''}<span class="help${over(x) || extra(x) ? ' warn' : ''}">${esc(help(x) + fixNote(x))}</span></div>
+        <div class="field${x.kind === 'cash' ? ' cashfield' : ''}" style="--tube: var(--sg-tube-${x.inv === 0 ? 'lucia' : 'jason'})"><div class="name">${who(x)}${esc(name(x))}${x.kind === 'bank' && TIER[x.tier] ? `<span class="tier">${TIER[x.tier]}</span>` : ''}${x.experimental ? ` ${riskTag('experimental')}` : ''}<span class="help${over(x) || extra(x) ? ' warn' : ''}">${esc(help(x) + fixNote(x))}</span></div>
           <div class="inputs">${cell({kind: 'money', key, label: 'Amount in dollars', value: x.value, display: String(x.value), unit: 'money', type: 'int', max: lim, wide: true, money: true,
             attrs: `data-inv="${x.inv}" data-idx="${x.idx}" data-label="${esc(name(x))}"`, extra: `<button class="btn small quiet" data-act="fill" data-to="${lim}">Max</button>`
               + (x.stuck > 0 ? ` <button class="btn small primary" data-act="unstick" data-inv="${x.inv}" data-idx="${x.idx}" data-value="${x.value}" data-to="${Math.min(x.value, x.max)}">Make it spendable</button>` : '')
@@ -1610,7 +1617,7 @@
       }).join('');
     return `
       <div class="group"><div class="section-head"><h2>Money</h2>${riskTag('tested')}
-        <p>Balances of 0 aren’t stored in the save, so they don’t show here. Get a little money in the game, save, and download again to edit them.</p></div>
+        <p>Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here. Get a little money in the game, save, and download again to edit them. An empty bank account or bed stash can be filled below (experimental).</p></div>
       ${!items.length ? empty('This save has no money balances to edit.', 'cash')
         : bank || sav ? `<div class="money-top"><div class="bank-stack" aria-hidden="true">${bankFace(bank, sav, shown)}</div><div class="fields">${rows}</div></div>`
         : `<div class="fields">${rows}</div>`}</div>`;
@@ -1654,10 +1661,65 @@
         }).join('')}</div></div>`;
     };
     return `<div class="section-head"><h2>Ammo</h2>${riskTag('tested')}
-        <p>Only ammo a character is carrying is listed. To add a new type, pick some up in the game first. Tested on a PS5: the game keeps up to a full load and cuts larger amounts back to it.</p></div>
+        <p>Carried ammo is listed below. Tested on a PS5: the game keeps up to a full load and cuts larger amounts back to it. Missing ordinary ammo types can also be added below (experimental).</p></div>
       ${d.ammo.length ? block(0, 'Lucia') + block(1, 'Jason') : empty('Neither character is carrying ammo in this save.', 'ammo')}
+      ${missingAmmoSection(s, d)}
       ${consumablesSection(s, d)}
       ${gunsSection(s, d)}`;
+  }
+
+  // ---- missing ordinary ammo (ammo.py, experimental): add standard ammo types a character doesn't carry yet, at a full load
+  const missingAmmoRows = (file, who) => {
+    const c = S.detail[file]?.missingAmmo?.characters?.find(x => x.key === who);
+    if (!c || c.problem) return 0;
+    const ids = new Set(draftOf(file).missingAmmo?.[who] || []);
+    return c.missing.filter(x => ids.has(x.id)).length;
+  };
+  function missingAmmoSection(s, d) {
+    const M = d.missingAmmo, picks = draftOf(s.file).missingAmmo || {};
+    const open = (M?.characters || []).filter(c => !c.problem).flatMap(c => c.missing.map(x => [c.key, x.id]));
+    const left = open.filter(([who, id]) => !(picks[who] || []).includes(id)).length;
+    const head = `<div class="group consumables" id="missing-ammo"><div class="section-head"><h2>Missing ammo</h2>${riskTag('experimental')}
+        <p>Adds ordinary ammo types a character isn’t carrying yet, at a full load. Each type takes one inventory slot, up to ${nf.format(M?.itemMax ?? 4422)} in all. Grenades, sticky bombs and special launchers aren’t listed here.</p></div>`;
+    if (!M) return head + '<div class="callout">This part of the save can’t be read yet.</div></div>';
+    const acts = `<div class="row cons-acts"><button class="btn small" data-act="mammo-all" ${left ? '' : 'disabled'}>Add all missing</button>
+        <button class="btn small quiet" data-act="mammo-none" ${consCount(picks) ? '' : 'disabled'}>Clear</button></div>`;
+    const rows = M.characters.map(c => {
+      const who = `<span id="mammo-who-${c.key}">${person(c.key, c.name)}</span>`;
+      if (c.problem) return `<div class="field consfield"><div class="name">${who}<span class="help">${esc(ERR['save_' + c.problem] || ERR.save_layout_changed)}</span></div><div class="inputs"></div></div>`;
+      if (!c.missing.length) return `<div class="field consfield"><div class="name">${who}<span class="help">Carries every standard ammo type already.</span></div><div class="inputs"></div></div>`;
+      const mine = new Set(picks[c.key] || []), room = (c.itemsFree ?? 0) - missingAmmoRows(s.file, c.key) - consRows(s.file, c.key);
+      const cards = c.missing.map(x => {
+        const on = mine.has(x.id), id = `mammo-${c.key}-${x.id}`;
+        const btn = (act, text, cls, off) => `<button class="btn small${cls}" id="${id}-b" data-act="${act}" data-who="${c.key}" data-id="${x.id}" aria-labelledby="${id}-b ${id}-n mammo-who-${c.key}" ${off ? 'disabled' : ''}>${text}</button>`;
+        const ctl = on ? btn('mammo-undo', 'Undo', ' quiet') : btn('mammo-add', 'Add', '', room < 1);
+        return `<li class="${on ? 'on' : ''}"><span class="nm" id="${id}-n">${esc(x.label)}</span>
+          <span class="n">${nf.format(on ? x.full : 0)} of ${nf.format(x.full)}</span><span class="was">${on ? 'was 0' : ''}</span>${ctl}</li>`;
+      }).join('');
+      return `<div class="field consfield"><div class="name">${who}<span class="help">${c.missing.length === 1 ? '1 standard ammo type not carried yet.' : `${nf.format(c.missing.length)} standard ammo types not carried yet.`}</span></div><div class="inputs"><ul class="cons" aria-labelledby="mammo-who-${c.key}">${cards}</ul></div></div>`;
+    }).join('');
+    return head + acts + `<div class="fields">${rows}</div></div>`;
+  }
+  function onMissingAmmo(a, b) {
+    const s = slotOf(S.slot), d = draftOf(s.file), M = S.detail[s.file]?.missingAmmo;
+    d.missingAmmo ||= {};
+    if (a === 'mammo-all') {
+      for (const c of M?.characters || []) {
+        if (c.problem) continue;
+        let room = Math.max(0, (c.itemsFree ?? 0) - consRows(s.file, c.key));
+        const ids = c.missing.filter(() => room-- > 0).map(x => x.id);
+        if (ids.length) d.missingAmmo[c.key] = ids; else delete d.missingAmmo[c.key];
+      }
+    } else if (a === 'mammo-none') d.missingAmmo = {};
+    else {
+      const who = b.dataset.who, cur = new Set(d.missingAmmo[who] || []);
+      if (a === 'mammo-add') cur.add(b.dataset.id); else cur.delete(b.dataset.id);
+      if (cur.size) d.missingAmmo[who] = [...cur]; else delete d.missingAmmo[who];
+    }
+    S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+    const next = a === 'mammo-add' || a === 'mammo-undo' ? $(`#mammo-${b.dataset.who}-${b.dataset.id}-b`)
+      : $(`[data-act="${a === 'mammo-all' ? 'mammo-none' : 'mammo-all'}"]:not(:disabled)`) || $(`[data-act="${a}"]`);
+    next?.focus({preventScroll: true});
   }
 
   // ---- consumables (issue #44): Adrenaline, Zombix, Cigarettes and the Macizo Cigar, each to the most a character carries
@@ -1686,7 +1748,7 @@
     const rows = C.characters.map(c => {
       const who = `<span id="cons-who-${c.key}">${person(c.key, c.name)}</span>`;
       if (c.problem) return `<div class="field consfield"><div class="name">${who}<span class="help">${esc(ERR['save_' + c.problem] || ERR.save_layout_changed)}</span></div><div class="inputs"></div></div>`;
-      const mine = new Set(picks[c.key] || []), room = (c.itemsFree ?? 0) - consAdds(c, mine);
+      const mine = new Set(picks[c.key] || []), room = (c.itemsFree ?? 0) - consAdds(c, mine) - missingAmmoRows(s.file, c.key);
       const cards = c.consumables.map(x => {
         const on = mine.has(x.id), id = `cons-${c.key}-${x.id}`;
         const btn = (act, text, cls, off) => `<button class="btn small${cls}" id="${id}-b" data-act="${act}" data-who="${c.key}" data-id="${x.id}" aria-labelledby="${id}-b ${id}-n cons-who-${c.key}" ${off ? 'disabled' : ''}>${text}</button>`;
@@ -1707,7 +1769,7 @@
     if (a === 'cons-all') {
       for (const c of C?.characters || []) {
         if (c.problem) continue;
-        let room = c.itemsFree ?? 0;
+        let room = Math.max(0, (c.itemsFree ?? 0) - missingAmmoRows(s.file, c.key));
         const ids = c.consumables.filter(x => x.state === 'raise' || (x.state === 'add' && room-- > 0)).map(x => x.id);
         if (ids.length) d.consumables[c.key] = ids; else delete d.consumables[c.key];
       }
@@ -1972,7 +2034,7 @@
     const who = S.wd.who, c = wdChar(s.file, who), X = WDX;
     if (!c || c.problem) return '';
     // the whole save's size and Lucia's slots count the Garage's picks too: they go in her inventory, and in the same file
-    const e = wdEstimate(s.file, who), z = editSize(s.file), slots = who === 'lucia' ? luciaSlots(s.file) : c.items + e.rows + consRows(s.file, 'jason') + ofRows(s.file, 'jason');
+    const e = wdEstimate(s.file, who), z = editSize(s.file), slots = who === 'lucia' ? luciaSlots(s.file) : c.items + e.rows + consRows(s.file, 'jason') + missingAmmoRows(s.file, 'jason') + ofRows(s.file, 'jason');
     const parts = [`<span class="lbl">Picked</span> <b class="fig">${nf.format(wdPickCount(s.file, who))}</b>`,
       z.add ? `<span class="lbl">Size</span> <b class="wd-val">${esc(`About ${kb(z.add)} KB more, ${mb(z.size)} MB in all`)}</b>` : '',
       `<span class="lbl">Inventory slots</span> <b class="wd-val">${esc(`${nf.format(slots)} of ${nf.format(X.max)}`)}</b>`].filter(Boolean);   // words with numbers: not .fig, which runs left to right as a whole
@@ -2441,7 +2503,7 @@
   function editSize(file) {
     const R = S.items[file], G = S.garage[file], s = slotOf(file);
     const wd = R && WDX && !R.failed ? ['lucia', 'jason'].reduce((a, w) => a + wdEstimate(file, w).bytes, 0) : 0;
-    const add = wd + (G && !G.failed ? gaEstimate(file).bytes : 0) + CONS_ROW_BYTES * (consRows(file, 'lucia') + consRows(file, 'jason')) + ofBytes(file);
+    const add = wd + (G && !G.failed ? gaEstimate(file).bytes : 0) + CONS_ROW_BYTES * (consRows(file, 'lucia') + consRows(file, 'jason') + missingAmmoRows(file, 'lucia') + missingAmmoRows(file, 'jason')) + ofBytes(file);
     const base = R?.size || G?.size || s?.size || 0;
     return {add, size: base + add + (add ? 16 : 0), limit: R?.sizeLimit ?? G?.sizeLimit ?? s?.sizeLimit ?? null};
   }
@@ -2451,7 +2513,7 @@
     const base = c && !c.problem ? c.items : G && !G.failed && !G.problem ? G.items : null;
     if (base == null) return null;
     return base + (c && !c.problem && WDX ? wdEstimate(file, 'lucia').rows : 0) + (G && !G.failed && !G.problem ? gaEstimate(file).rows : 0) + consRows(file, 'lucia')
-      + ofRows(file, 'lucia');
+      + missingAmmoRows(file, 'lucia') + ofRows(file, 'lucia');
   }
 
   // the picks' count, the vehicles, free spots, size and inventory slots, with the limits
@@ -3821,7 +3883,7 @@
 
   function renderCounts() {
     const d = draftOf(S.slot);
-    const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns) + consCount(d.consumables), stats: 0, all: 0};
+    const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns) + consCount(d.consumables) + consCount(d.missingAmmo), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
     n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + consCount(d.outfits); n.garage = gaCount(d.garage);
@@ -4242,7 +4304,7 @@
     openSupport('ask');
   }
 
-  const changeLabel = c => c.label || ({bank: 'Bank account', savings: 'Family Savings', cash: 'Cash'})[c.kind] || c.kind;
+  const changeLabel = c => c.label || ({bank: 'Bank account', savings: 'Family Savings', stash: 'Bed stash', cash: 'Cash'})[c.kind] || c.kind;
   // a saved save's changes (slot.changes) as the Send back step lists them: the engine names each cheat it unlocked
   // ("Cheat unlocked: Drunk", docs/API.md), up to 61 lines, so those are one line with their count
   const CHEAT_LINES = [['Cheat unlocked: ', 'Cheats unlocked'], ['Cheat tracker completed: ', 'Cheat trackers completed']];
@@ -4418,6 +4480,8 @@
     for (const p of e.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     d.consumables ||= {};
     for (const [who, ids] of Object.entries(e.consumables || {})) if (Array.isArray(ids)) d.consumables[who] = [...new Set([...(d.consumables[who] || []), ...ids])];
+    d.missingAmmo ||= {};
+    for (const [who, ids] of Object.entries(e.missingAmmo || {})) if (Array.isArray(ids)) d.missingAmmo[who] = [...new Set([...(d.missingAmmo[who] || []), ...ids])];
     d.outfits ||= {};
     for (const [who, ids] of Object.entries(e.outfits || {})) if (Array.isArray(ids)) d.outfits[who] = [...new Set([...(d.outfits[who] || []), ...ids])];
     if (e.garage) { gaMerge(d, e.garage); if (S.garage[file] && !S.garage[file].failed && !S.garage[file].problem) gaTidy(file); }
@@ -4478,9 +4542,13 @@
       const x = S.detail[s.file]?.consumables?.characters?.find(c => c.key === k)?.consumables?.find(y => y.id === id);
       return {label: `${x?.label || id} (${whoName(k)})`, value: x ? x.value : '', newValue: x ? x.max : 'max'};
     }));
+    const mammoList = Object.entries(d.missingAmmo || {}).flatMap(([k, ids]) => (Array.isArray(ids) ? ids : []).map(id => {
+      const x = S.detail[s.file]?.missingAmmo?.characters?.find(c => c.key === k)?.missing?.find(y => y.id === id);
+      return {label: `${x?.label || 'Ammo'} (${whoName(k)})`, value: 0, newValue: x ? x.full : 'full'};
+    }));
     const outfitList = ['lucia', 'jason'].map(k => [k, (d.outfits?.[k] || []).length]).filter(([, n]) => n)
       .map(([k, n]) => ({label: k === 'lucia' ? 'Saved outfits added (Lucia)' : 'Saved outfits added (Jason)', value: '', newValue: n}));
-    const list = [...Object.values(d.money), ...Object.values(d.ammo), ...gunList, ...consList, ...itemList, ...outfitList, ...(gaCount(d.garage) ? gaReview(s.file) : []), ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
+    const list = [...Object.values(d.money), ...Object.values(d.ammo), ...mammoList, ...gunList, ...consList, ...itemList, ...outfitList, ...(gaCount(d.garage) ? gaReview(s.file) : []), ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
     const html = st.localEdit && !isDirty
       ? `<div class="sum"><span id="pending-title">Edits saved on this computer</span><small><span data-no-i18n>${esc(missionName(s))}.</span> Export the file, or prepare to send it to the PS5.</small></div>`
       : !n && s.modified && !isDirty
@@ -4866,6 +4934,7 @@
       return;
     }
     if (a.startsWith('cons-')) { onCons(a, b); return; }
+    if (a.startsWith('mammo-')) { onMissingAmmo(a, b); return; }
     if (a.startsWith('of-')) { onOutfits(a, b); return; }
     if (a === 'guns-all' || a === 'guns-none') {
       const s = slotOf(S.slot), d = draftOf(s.file), who = b.dataset.who;
@@ -5025,7 +5094,7 @@
     if (a === 'save') {
       const s = slotOf(S.slot);
       const d = draftList(draftOf(s.file));
-      const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage && !d.consumables && !d.outfits;
+      const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits;
       if (none && !s.modified) return;
       if (none) {
         // this save's original only: the other saves keep their edits, saved or not

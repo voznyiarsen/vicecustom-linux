@@ -51,6 +51,9 @@ MONEY_CAT = joaat('currency_cash')                      # 2084597891
 BOX_SLOT = joaat('slotid_currency_cash_container')      # slot a money box takes under an account
 CASH_SLOT = joaat('slotid_currency_cash_20000')         # 4163145158
 CASH_MAX = 20000
+PROPERTY_STORAGE = joaat('property_storage')            # holds the safehouse bed-stash cash boxes (10 x $20,000)
+# The box under property_storage seen holding stashed cash in game-written PS5 saves; filled first when starting empty.
+STASH_PREFERRED_BOX = 0xf03af3b9
 # The three large boxes (box item, money slot, capacity): Family Savings' third to fifth boxes, one numbered family with
 # its first two. Under checking they show in the BuckMe app but the game does not spend from them (issue #3).
 BIG_BOXES = ((0xa61b8949, joaat('slotid_currency_cash_400000'), 400000),
@@ -104,8 +107,10 @@ ACCOUNTS = {
 # own saves (research_scratch/megasave/notes/money-outfits-body.md). A save's base-name table says where each name is
 # (money_bases); the index here is the fallback for a save whose table doesn't name it.
 STAT_CASH, STAT_CHECKING, STAT_CASH_PLUS_CHECKING, STAT_SAVINGS = 265, 262, 274, 275
+STAT_STASH = 266
 MONEY_STATS = {'cash': ('moneyownednowpocket', STAT_CASH), 'checking': ('moneyownednowbank', STAT_CHECKING),
                'combined': ('moneyownednow', STAT_CASH_PLUS_CHECKING), 'savings': ('moneyownednowsavings', STAT_SAVINGS)}
+STASH_STAT = ('moneyownednowstash', STAT_STASH)
 K_STAT_NAMES = '$0x50983a95'                            # the stats' base-name table (joaat hashes)
 SEC_INV, SEC_STAT, SEC_LEDGER = 0xd3f59a5e, 0x0635cbd9, 0x6296c122
 K_MAIN, K_GUID, K_PARENT, K_ITEM, K_SLOT, K_QTY, K_FLAG = '$0xfc8f2620', '$0xb4bfeab1', '$0xc5730137', '$0xbe8e255c', '$0x12ae4287', '$0xe3fead7a', '$0x63b44f39'
@@ -236,6 +241,16 @@ def money_bases(names):
     return {k: at.get(joaat(name), usual if usual >= len(names) else None) for k, (name, usual) in MONEY_STATS.items()}
 
 
+def stash_base(names):
+    """Base index of moneyownednowstash in a save whose base-name table is names (same lookup rule as money_bases)."""
+    names = [h & 0xffffffff if isinstance(h, int) else None for h in names or ()]
+    at = {}
+    for i, h in enumerate(names):
+        at.setdefault(h, i)
+    name, usual = STASH_STAT
+    return at.get(joaat(name), usual if usual >= len(names) else None)
+
+
 def _inventory(sec_txt, nth):
     inv = json.loads(sec_txt)['$0x7a47cb05']['$0xd3f59a5e']['$0x789bdd41'][nth]
     f = inv.get(K_MAIN) or {}
@@ -276,6 +291,24 @@ def _account(v, kind):
                     'first': v['qty'][m] if m is not None else 0, 'cap': caps.get(v['item'][r]),
                     'foreign': kind == 'bank' and v['item'][r] in SAVINGS_BOXES})
     return out
+
+
+def _stash(v):
+    """Safehouse bed-stash money boxes under property_storage: [{box, box_row, money_row or None, rows, qty, first,
+    cap}], or None when property_storage has no cash boxes. Game-written saves hold ten $20,000 boxes here (each taking
+    currency_cash at slotid_currency_cash_20000)."""
+    if PROPERTY_STORAGE not in v['item']:
+        return None
+    out = []
+    for r in _children(v, v['item'].index(PROPERTY_STORAGE)):
+        if v['slot'][r] != BOX_SLOT:
+            continue
+        rows = [c for c in _children(v, r) if v['item'][c] == MONEY_CAT]
+        m = rows[0] if rows else None
+        first = v['qty'][m] if m is not None else 0
+        out.append({'box': v['item'][r], 'box_row': r, 'money_row': m, 'rows': rows, 'qty': sum(v['qty'][c] for c in rows),
+                    'first': first, 'cap': max(CASH_MAX, first)})
+    return out or None
 
 
 def _checking_caps(boxes):
@@ -342,11 +375,21 @@ def scan(b):
         for kind in ('bank', 'savings'):
             boxes = _account(v, kind)
             rows = [x['money_row'] for x in boxes or [] if x['money_row'] is not None]
-            if not rows:
+            empty_bank = kind == 'bank' and not rows and bool(boxes) and _own_limit(boxes) > 0
+            if not rows and not empty_bank:
                 continue
             seen |= {r for x in boxes for r in x['rows']}
-            item = {'inv': n, 'idx': rows[0], 'type': v['slot'][rows[0]], 'kind': kind, 'value': sum(x['qty'] for x in boxes),
+            if empty_bank:
+                first_own = next(x for x in boxes if x['cap'] is not None)
+                slot_by_box = {box: sl for box, sl, _ in CHECKING_BOXES}
+                idx, typ = first_own['box_row'], slot_by_box[first_own['box']]
+            else:
+                idx, typ = rows[0], v['slot'][rows[0]]
+            item = {'inv': n, 'idx': idx, 'type': typ, 'kind': kind, 'value': sum(x['qty'] for x in boxes),
                     'max': _own_limit(boxes) if kind == 'bank' else _limit(kind, boxes, v['items_n'])}
+            if empty_bank:
+                item['empty'] = True
+                item['experimental'] = True
             if kind == 'bank':      # value is what the BuckMe app shows; spendable is all but stuck, the Family Savings boxes
                 item['maxStacks'] = _limit(kind, boxes, v['items_n'])     # with extra 85,000 stacks, for a change that asks
                 item['spendable'] = sum(x['qty'] for x in boxes if not x['foreign'])
@@ -363,6 +406,14 @@ def scan(b):
                 item['foreignBoxes'] = len(foreign)
                 item['extraLimit'] = sum(caps.get(x['box'], 0) for x in foreign)   # what they add to BuckMe's limit
             items.append(item)
+        sboxes = _stash(v)
+        if sboxes:
+            seen |= {r for x in sboxes for r in x['rows']}
+            srows = [x['money_row'] for x in sboxes if x['money_row'] is not None]
+            items.append({'inv': n, 'idx': srows[0] if srows else sboxes[0]['box_row'],
+                          'type': v['slot'][srows[0]] if srows else CASH_SLOT, 'kind': 'stash',
+                          'value': sum(x['qty'] for x in sboxes), 'max': sum(x['cap'] for x in sboxes),
+                          'boxes': len(sboxes), 'empty': not srows, 'experimental': True})
         for k, q in enumerate(v['qty']):
             if v['item'][k] == MONEY_CAT and k not in seen:
                 cash = v['slot'][k] == CASH_SLOT
@@ -371,9 +422,11 @@ def scan(b):
     root = json.loads(secs[_sec(ents, SEC_STAT)])['$0x7a47cb05']['$0x0635cbd9']
     st = root['$0x97232209']
     stats, ids, chars = st['$0x450ce2f0']['$data'], st['$0x92f37a48']['$data'], st['$0x46be9d78']['$data']
-    bases = money_bases(_data(root.get(K_STAT_NAMES)))
+    stat_names = _data(root.get(K_STAT_NAMES))
+    bases = money_bases(stat_names)
     cash = [next((v for v, sid, o in zip(stats, ids, chars) if sid == bases['cash'] and o == owner), None) for owner in (1, 2)]
     info = {'items': items, 'stats': stats, 'statIds': ids, 'statChars': chars, 'statBases': bases,
+            'statStashBase': stash_base(stat_names),
             'statCash': cash,                               # Lucia's and Jason's cash stat (None where the save has none)
             'ledger': None, 'savings': None, 'ledgers': {}, 'ledger_last': None}
     try:
@@ -402,6 +455,8 @@ def _fresh_guid(v):
     g = max(v['guid']) + 1
     while g in v['used']:
         g += 1
+    if g >= 2 ** 63:
+        raise SaveError('out_of_range')
     v['used'].add(g)
     return g
 
@@ -437,6 +492,18 @@ def _set_account(txt, nth, kind, target):
     v = _inventory(txt, nth)
     zero = {r: (v['qty'][r], 0) for x in boxes if x['foreign'] for r in x['rows'] if v['qty'][r]}
     own = _checking_caps(boxes) if kind == 'bank' else None
+    need, rem = 0, left
+    for box, _, cap in table:
+        if own is not None:
+            if box not in own:
+                continue
+            cap = own[box]
+        amount = min(cap, rem); rem -= amount
+        cur = next((x for x in boxes if x['box'] == box), None)
+        if amount and (cur is None or cur['money_row'] is None):
+            need += 1 if cur else 2
+    if v['items_n'] + need > ITEM_MAX:
+        raise SaveError('item_limit')
     if own is not None:         # only a box's first row is spent: extra rows under an own box (not the 85,000 box's stacks) are emptied
         zero.update({r: (v['qty'][r], 0) for x in boxes if x['box'] in own and x['box'] != STACK_BOX
                      for r in x['rows'][1:] if v['qty'][r]})
@@ -465,6 +532,49 @@ def _set_account(txt, nth, kind, target):
         txt, _, _ = _add_row(txt, nth, _inventory(txt, nth), box_idx, MONEY_CAT, slot, amount)
     if kind == 'bank':
         txt, left = _fill_stacks(txt, nth, left)
+    if left:
+        raise SaveError('out_of_range')
+    return txt
+
+
+def _set_stash(txt, nth, target):
+    """Set the safehouse bed stash total under property_storage to target: update existing money rows first, then fill
+    the remaining existing boxes (starting with the box seen used in game-written PS5 saves) up to $20,000 each. Never
+    adds new boxes under property_storage."""
+    v = _inventory(txt, nth)
+    boxes = _stash(v)
+    if not boxes:
+        raise SaveError('layout_changed')
+    if target > sum(x['cap'] for x in boxes):
+        raise SaveError('out_of_range')
+    ordered = ([x for x in boxes if x['money_row'] is not None]
+               + [x for x in boxes if x['money_row'] is None and x['box'] == STASH_PREFERRED_BOX]
+               + [x for x in boxes if x['money_row'] is None and x['box'] != STASH_PREFERRED_BOX])
+    need, rem = 0, target
+    for x in ordered:
+        amount = min(x['cap'], rem); rem -= amount
+        if amount and x['money_row'] is None:
+            need += 1
+    if v['items_n'] + need > ITEM_MAX:
+        raise SaveError('item_limit')
+    zero = {r: (v['qty'][r], 0) for x in boxes for r in x['rows'][1:] if v['qty'][r]}
+    if zero:
+        txt = _set_many(txt, _qty_span(txt, nth), zero)
+    left = target
+    for x in ordered:
+        amount = min(x['cap'], left); left -= amount
+        v = _inventory(txt, nth)
+        cur = next((b for b in _stash(v) or () if b['box_row'] == x['box_row']), None)
+        if not cur:
+            raise SaveError('layout_changed')
+        if cur['money_row'] is not None:
+            if cur['first'] != amount:
+                txt = _set(txt, _qty_span(txt, nth), cur['money_row'], cur['first'], amount)
+            continue
+        if not amount:
+            continue
+        txt, box_idx = _parent_index(txt, nth, v['guid'][cur['box_row']])
+        txt, _, _ = _add_row(txt, nth, _inventory(txt, nth), box_idx, MONEY_CAT, CASH_SLOT, amount)
     if left:
         raise SaveError('out_of_range')
     return txt
@@ -656,7 +766,7 @@ def patch(b, changes):
 
     def account(ch):
         it = next((x for x in info['items'] if same_item(x, ch)), None)
-        return it is not None and it['kind'] in ACCOUNTS
+        return it is not None and (it['kind'] in ACCOUNTS or it['kind'] == 'stash')
 
     # A cash (or other) change names its row by index, as the save was read. An account change finds its boxes itself
     # and can take rows out (the bank's repair: _remove_foreign), which moves the rows after them, so it goes last.
@@ -688,6 +798,8 @@ def patch(b, changes):
                 if gone:
                     log.append({'what': 'inventory', 'kind': 'bank_repair', 'from': it.get('extraLimit', 0), 'to': 0,
                                 'label': 'BuckMe limit fixed', 'boxes': len(gone)})
+        elif it['kind'] == 'stash':
+            secs[i_inv] = _set_stash(secs[i_inv], it['inv'], nv)
         else:
             secs[i_inv] = _set(secs[i_inv], _qty_span(secs[i_inv], it['inv']), it['idx'], old, nv)
         log.append({'what': 'inventory', 'kind': it['kind'], 'from': old, 'to': nv})
@@ -717,6 +829,17 @@ def patch(b, changes):
                 i_led = _sec(ents, SEC_LEDGER)
                 secs[i_led] = _ledger_set(secs[i_led], LEDGER_SAVINGS, sav['entry'], sav['amount'], sav['balance'], sav['amount'] + nv - sav['balance'], nv)
                 log.append({'what': 'savings_ledger'})
+        elif it['kind'] == 'stash':
+            sbase = info.get('statStashBase')
+            for inv_i in (0, 1):
+                moved = False
+                for si in own_rows(sbase, inv_i):
+                    if vals[si] == old:
+                        stat(si, nv); moved = True; log.append({'what': 'stat_stash'})
+                if moved:   # moneyownednow (274) includes stash alongside checking and pocket cash
+                    for si in own_rows(bases['combined'], inv_i):
+                        if vals[si] >= old:
+                            stat(si, vals[si] - old + nv); log.append({'what': 'stat_stash'})
         elif it['kind'] == 'cash':      # this protagonist's cash stat, never the other's (they can hold the same amount)
             moved = False
             for si in own_rows(bases['cash'], it['inv']):
