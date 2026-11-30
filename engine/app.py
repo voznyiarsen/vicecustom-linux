@@ -470,6 +470,18 @@ def garlic_state():
                        'error': s['error'], 'http': s['http']}}
 
 
+def garlic_health():
+    """state.garlicHealth for the status pill (docs/API.md): how GarlicSaves has been answering Save Garage's own requests
+    lately (garlic.Health: nothing is sent to find out), or the rate limit it has put on this sign-in. Timings only.
+    None until there is something to say."""
+    if G.limited():
+        return {'state': 'limited', 'minutes': max(1, math.ceil(G.limit_left() / 60))}
+    h = G.health.state()
+    if not h:
+        return None
+    return {'state': h['state'], 'kind': h['kind'], 'seconds': h['seconds'], 'minutes': h['ago'] // 60}
+
+
 # ---------------- steps ----------------
 def local_ipv4s():
     """(IP, broadcast) for each local interface. On macOS gethostbyname_ex often returns only 127.0.0.1, so read ifconfig."""
@@ -2334,6 +2346,7 @@ def public_state(polling=False):
         s['version'] = VERSION
         s['update'] = update_state()
         s['garlic'] = garlic_state()
+        s['garlicHealth'] = garlic_health()
     # Polls snapshot the state under LOCK; hashing must not block other requests.
     s['backupReady'] = None if s['job']['status'] == 'running' else bool(verify and backup_ready(*verify, polling=polling))
     return s

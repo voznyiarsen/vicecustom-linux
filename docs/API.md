@@ -60,9 +60,17 @@ The whole app state, polled about once a second by the UI.
              "latest": "1.30.1", "error": null, "progress": null, "total": null, "checked": 1795651200, "installed": null,
              "notes": "https://github.com/NotHGM/save-garage/releases/tag/v1.30.1", "canRestart": true, "restarting": false},
   "garlic": {"signedIn": true, "username": "name", "stored": true, "devKey": false, "refused": false,
-             "signin": {"status": "idle", "code": null, "link": null, "expiresIn": null, "error": null, "http": null}}
+             "signin": {"status": "idle", "code": null, "link": null, "expiresIn": null, "error": null, "http": null}},
+  "garlicHealth": {"state": "busy", "kind": "keys", "seconds": 35, "minutes": 2} | {"state": "limited", "minutes": 58} | null
 }
 ```
+
+`garlicHealth` says how GarlicSaves has been answering lately, from Save Garage's own requests only (nothing is sent to
+find out): `state` is `ok`, `slow` (keys took 10 s or more, or a decrypt, encrypt or re-sign job waited a minute or more
+in GarlicSaves' queue) or `busy` (keys came too late or not at all, or a job waited 3 minutes or more, or was given up),
+for the worse of the newest set of keys and the newest job (`kind` `keys` or `job`), `seconds` long, `minutes` ago, within
+the last 15 minutes; `limited` while GarlicSaves is limiting this sign-in's requests, for about `minutes` more. `null` when
+there is nothing to say.
 
 `update` is the updater's state; see [Updates](#updates) below. `garlic` is the GarlicSaves sign-in; see
 [Signing in to GarlicSaves](#signing-in-to-garlicsaves).
@@ -440,7 +448,14 @@ it answered 429 (rate limited) and `key_disabled` when it answered 401, or 403 f
 doesn't count): the sign-in was turned off or has expired, or key requests are turned off for its key. Their `detail` is
 the derivation's line below rather than the closed connection the transfer code saw. Pairing and sending back end the
 same way when one of their key requests is turned down. Once a request is refused no more go out for that derivation,
-and while a rate limit is known (its Retry-After, else 60 s) no hedged request does.
+and while a rate limit is known (its Retry-After, else 60 s) none does.
+
+A set of transfer keys is one `ppr_derive` job, and at most one more: GarlicSaves gives queued jobs to its workers oldest
+first and can't call one off, so a second request goes out only when the first has been on a worker for 7 s or ended
+without keys (3 s later), never after 20 s, and never while the first is still queued. Its status is checked once a second,
+and asking stops when the transfer code stops waiting (after 30 s), at most 42 s on. When two derivations in a row gave no
+keys in time, the relay asks GarlicSaves nothing for 120 s and holds the PS5's next tries unsent. A decrypt, encrypt or
+re-sign job's status is checked every 1.5 s for its first 30 s, every 3 s until 2 minutes, then every 5 s.
 
 Otherwise a timeout gets its code from when it came and from what GarlicSaves' key service did: `power_timeout` while
 the power prompt was up (stage `need_power`), `key_timeout` when a transfer-key derivation didn't give the transfer code
