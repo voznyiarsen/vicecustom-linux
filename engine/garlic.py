@@ -185,6 +185,7 @@ class Derivation:
         self.statuses = {}                      # request number -> the last thing seen of it (Garlic.derive's on_status)
         self.retry_after = None                 # the wait GarlicSaves asked for when it rate limited a request, in seconds
         self.held_for = None                    # seconds the relay was to hold it without asking (OracleRelay's pause)
+        self.by_local = False                   # the local worker served this derivation (key failover)
         self.limited_at = None                  # when it did, a time.monotonic() value
         self.answered = None                    # True: answered, False: gave up, None: still waiting
         self.seconds = None                     # from the start until it answered or gave up
@@ -202,6 +203,8 @@ class Derivation:
                 self.retry_after, self.limited_at = retry_after, time.monotonic()
             elif status == 'held':
                 self.held_for = retry_after
+            elif status == 'local':
+                self.by_local = True
 
     # why a derivation gave no keys, from what its requests got, the first that applies: a refusal, a worker that took
     # the request and didn't finish it, a worker that failed it, requests nobody took, requests that got no answer, and
@@ -263,6 +266,8 @@ class Derivation:
             return '%d request%s' % (k, '' if k == 1 else 's')
         n = count(self.requests)
         secs = self.seconds if self.seconds is not None else time.monotonic() - self.started
+        if self.by_local and self.answered:
+            return 'Key service: your PS5 answered in %.1f s (GarlicSaves was busy)' % secs
         why = self._reason(wait)
         if self.answered:
             return 'Key service: %s %.1f s (%s)' % ('answered too late, after' if why == 'late' else 'answered in', secs, n)
@@ -848,11 +853,14 @@ class OracleRelay:
     meanwhile is held, unsent, until the pause is over (then asked for, if its asker still waits) or its asker gives up.
     A refusal (rate limit, key turned off) is handled by the client itself, and keys in time end the streak."""
     BUSY_IN_A_ROW, PAUSE = 2, 120
+    FAILOVER_PRIMARY_WAIT = 12       # with a local worker set, how long to wait on GarlicSaves before the local one takes over
 
-    def __init__(self, garlic, log=lambda m: None, wait=None):
+    def __init__(self, garlic, log=lambda m: None, wait=None, local=None):
         self.g = garlic; self.log = log; self.wait = wait
+        self.local = local                      # a localworker.LocalWorker for key failover, or None
         self.derivations = Derivations()
         self._lock = threading.Lock(); self._busy = 0; self._paused_until = 0.0
+        self.local_keys = 0                     # key requests the local worker served (for the usage view)
         self.sock = socket.socket(); self.sock.bind(('127.0.0.1', 0)); self.sock.listen(8)
         self.port = self.sock.getsockname()[1]
         threading.Thread(target=self._loop, daemon=True).start()
@@ -889,10 +897,7 @@ class OracleRelay:
                 d += x
             rec = self.derivations.start()
             try:
-                if not self._hold(c, rec):
-                    raise GarlicError('held while GarlicSaves was busy')
-                key = self.g.derive(d[:16].hex(), d[16:].hex(), on_request=rec.sent, on_status=rec.saw,
-                                    wanted=lambda: still_waiting(c))
+                key = self._keys(c, d, rec)
             except Exception:
                 if rec.end(False):
                     self.log(rec.summary())
@@ -907,10 +912,69 @@ class OracleRelay:
         finally:
             c.close()
 
+    def _degraded(self):
+        """Whether the primary (GarlicSaves) is in no state to serve keys in time: it has a rate limit on, or its latest
+        requests have been busy/slow. Used only to decide to go to the local worker first, when one is set."""
+        g = self.g
+        if g.limited():
+            return True
+        health = getattr(g, 'health', None)
+        state = health.state() if health is not None else None
+        return bool(state and state['state'] == 'busy')
+
+    def _derive_local(self, c, d, rec):
+        """Keys from the local worker (used when GarlicSaves can't). Its timings don't feed GarlicSaves' health; counted
+        for the usage view."""
+        rec.saw(0, 'local')
+        key = self.local.derive(d[:16].hex(), d[16:].hex(), wanted=lambda: still_waiting(c))
+        with self._lock:
+            self.local_keys += 1
+            self._busy = 0; self._paused_until = 0.0     # the local worker served it: GarlicSaves' streak is moot
+        return key
+
+    def _mark_busy(self, start):
+        """Tell GarlicSaves' health a key attempt took this long without keys, so _degraded() sends the next request to
+        the local worker first, instead of waiting FAILOVER_PRIMARY_WAIT on GarlicSaves again."""
+        health = getattr(self.g, 'health', None)
+        if health is not None:
+            health.keys(max(Health.KEYS_SLOW, time.monotonic() - start), in_time=False)
+
+    def _keys(self, c, d, rec):
+        """Transfer keys for one request. Without a local worker: GarlicSaves, holding while it is paused (1.37.2). With
+        one: the local worker when GarlicSaves is degraded (rate limited, busy, or the pause is on) or when a GarlicSaves
+        try gives no keys and the asker still waits; otherwise GarlicSaves, as normal."""
+        if self.local is None:
+            if not self._hold(c, rec):
+                raise GarlicError('held while GarlicSaves was busy')
+            return self.g.derive(d[:16].hex(), d[16:].hex(), on_request=rec.sent, on_status=rec.saw,
+                                 wanted=lambda: still_waiting(c))
+        if self.paused() or self._degraded():
+            try:
+                return self._derive_local(c, d, rec)
+            except Exception:
+                if not still_waiting(c):
+                    raise
+        start = time.monotonic()
+        try:
+            return self.g.derive(d[:16].hex(), d[16:].hex(), timeout=self.FAILOVER_PRIMARY_WAIT,
+                                 on_request=rec.sent, on_status=rec.saw, wanted=lambda: still_waiting(c))
+        except GarlicRefused:
+            self._mark_busy(start)              # a rate limit or refusal: the next request should go local first
+            if still_waiting(c):
+                return self._derive_local(c, d, rec)
+            raise
+        except Exception:
+            self._mark_busy(start)              # GarlicSaves was too slow or failed: mark it, so the next goes local first
+            if still_waiting(c):
+                return self._derive_local(c, d, rec)
+            raise
+
     def _after(self, rec, answered):
         """Note how this derivation went, in the client's health and in the busy streak (see above): keys in time or not.
         A refusal is about the sign-in, not how busy GarlicSaves is; neither is a derivation that sent nothing (held) or
         that was given up within seconds (a cancelled job)."""
+        if rec.by_local:
+            return                              # the local worker served it: not a GarlicSaves health or busy signal
         in_time = answered and (self.wait is None or rec.seconds < self.wait)
         busy = not in_time and (answered or rec.reason() not in NOT_CAPACITY + ('held',)) and rec.seconds >= Health.KEYS_SLOW
         health = getattr(self.g, 'health', None)

@@ -97,6 +97,22 @@ ACCOUNT = {'signin': stored_signin(CFG)}                     # the stored sign-i
 G = garlic.Garlic(CFG.get('serverUrl'), DEV_KEY or (ACCOUNT['signin'] or {}).get('key'), CFG.get('proxy'))
 
 
+def _local_worker():
+    """A localworker.LocalWorker for key failover when config.json sets "worker" (host, keyPort, jobPort), else None.
+    Private: GarlicSaves stays primary; this only serves keys when GarlicSaves is rate limited, busy or too slow."""
+    w = CFG.get('worker') if isinstance(CFG, dict) else None
+    if not isinstance(w, dict) or not w.get('host'):
+        return None
+    try:
+        import localworker
+        return localworker.LocalWorker(w['host'], w.get('keyPort', localworker.KEY_PORT), w.get('jobPort', localworker.JOB_PORT))
+    except Exception:
+        return None
+
+
+LOCAL_WORKER = _local_worker()
+
+
 def write_private(path, text):
     """Write a file so a reader never sees half of it and it survives a power cut once this returns, readable and
     writable by its owner only (mode 600; on Windows the per-user data folder keeps it to the user)."""
@@ -240,7 +256,7 @@ def log_traceback(e):
 
 def relay():
     if RELAY['r'] is None:
-        RELAY['r'] = garlic.OracleRelay(G, key_line, wait=KEY_WAIT)
+        RELAY['r'] = garlic.OracleRelay(G, key_line, wait=KEY_WAIT, local=LOCAL_WORKER)
     return RELAY['r']
 
 
@@ -480,6 +496,17 @@ def garlic_health():
     if not h:
         return None
     return {'state': h['state'], 'kind': h['kind'], 'seconds': h['seconds'], 'minutes': h['ago'] // 60}
+
+
+def failover_state():
+    """state.failover for the usage view (private): only present when a local worker is configured. How GarlicSaves is
+    answering, and how many key requests the local worker has served because GarlicSaves couldn't. Counts and timings
+    only; nothing about a save or an account."""
+    if LOCAL_WORKER is None:
+        return None
+    r = RELAY['r']
+    return {'worker': True, 'localKeys': getattr(r, 'local_keys', 0) if r else 0,
+            'garlic': garlic_health(), 'host': (CFG.get('worker') or {}).get('host')}
 
 
 # ---------------- steps ----------------
@@ -2494,6 +2521,9 @@ def public_state(polling=False):
         s['update'] = update_state()
         s['garlic'] = garlic_state()
         s['garlicHealth'] = garlic_health()
+        fo = failover_state()
+        if fo is not None:
+            s['failover'] = fo
     # Polls snapshot the state under LOCK; hashing must not block other requests.
     s['backupReady'] = None if s['job']['status'] == 'running' else bool(verify and backup_ready(*verify, polling=polling))
     return s
