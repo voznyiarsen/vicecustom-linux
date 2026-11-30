@@ -203,7 +203,7 @@
   const IPV4_KEY = 'save-garage-ipv4-send';     // IPv4 send-back (issue #48), on or off, kept across starts
   const S = {
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
-    slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
+    slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
     preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, wd: {who: 'lucia', cat: 'tops', q: '', gun: null, game: false, limit: 120, ofExp: false},
     garage: {}, ga: {q: '', cls: '', seen: false, limit: 60, exp: false, target: null},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
@@ -309,7 +309,7 @@
       S.copyOpen = false; S.copyTo = {}; S.deleted = false;
       const recovered = st.recoveredFrom && st.recoveredFrom === S.state?.draftSession;   // a recovery made from what was open
       const keepDrafts = recovered ? Object.fromEntries(Object.entries(S.drafts).filter(([file]) => file !== st.recoveredSlot)) : {};
-      S.sig = sig; S.detail = {}; S.stats = {}; S.comp = {}; S.world = {}; S.sd = {}; S.stuntSel = {}; S.stuntKeys = {}; S.drafts = keepDrafts; S.items = {}; S.garage = {}; S.preview = {};
+      S.sig = sig; S.detail = {}; S.stats = {}; S.comp = {}; S.trophies = {}; S.world = {}; S.sd = {}; S.stuntSel = {}; S.stuntKeys = {}; S.drafts = keepDrafts; S.items = {}; S.garage = {}; S.preview = {};
       const slots = sortedSlots(st);
       S.slot = recovered && slots.some(x => x.file === st.recoveredSlot) ? st.recoveredSlot : slots.length ? slots[0].file : null;
     }
@@ -1348,7 +1348,7 @@
 
   function panel(s) {
     if (!SECTIONS.some(([id]) => id === S.tab) || S.tab === 'overview') return panelOverview(s);
-    if (S.tab === 'trophies') return panelTrophies();
+    if (S.tab === 'trophies') return S.trophies[s.file]?.failed ? failed(S.trophies[s.file].failed) : S.trophies[s.file] ? panelTrophies(s) : loading('Reading this save…');
     if (S.tab === 'money') return panelMoney(s);
     if (S.tab === 'wardrobe') return S.catalog?.failed ? failed(S.catalog.failed) : S.items[s.file]?.failed ? failed(S.items[s.file].failed) : panelWardrobe(s);
     if (S.tab === 'garage') return S.garage[s.file]?.failed ? failed(S.garage[s.file].failed) : S.garage[s.file] ? panelGarage(s) : loading('Reading this save…');
@@ -3732,15 +3732,104 @@
     S.mainKey = ''; renderMain(); renderPending(); renderCounts();
   }
 
-  function panelTrophies() {
-    return `<div class="section-head"><h2>Trophies</h2><p>What a save edit can and can’t do for trophies on a PS5 without a jailbreak.</p></div>
-      <div class="facts">
+  // the grade's label (translated) and its dot colour
+  const TGRADE = {platinum: ['Platinum', '#dbe4f1'], gold: ['Gold', '#fbd26b'], silver: ['Silver', '#cbd0d8'], bronze: ['Bronze', '#cd8e63']};
+  // why a trophy can't be set from the save, by the kind trophydata sends (kept in step with trophydata.REASONS; a
+  // test checks the keys line up). story and money reuse sentences the page already has translated.
+  const TROPHY_REASON = {
+    story: 'Mission progress is spread across many unnamed values, and getting them wrong can lock a mission later.',
+    oneoff: 'A one-off moment you do in play, so the save keeps no progress value to set for it.',
+    money: 'Add money in the Money tab, send the save back, then spend it in the game.',
+    hundred: 'This needs the whole game completed, including the story and lines that can’t be set here.',
+    platinum: 'The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.',
+    waink: 'The save doesn’t record which spots are scanned, so this can’t be set here.',
+    gangs: 'A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.',
+    strength: 'The strength skill isn’t among the values Save Garage can set.',
+    mirror: 'This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.'};
+  const TROPHY_REASON_ORDER = ['story', 'oneoff', 'money', 'hundred', 'waink', 'gangs', 'strength', 'mirror', 'platinum'];
+  const gradeBadge = g => { const [label, color] = TGRADE[g] || TGRADE.bronze;
+    return `<span class="tgrade" style="display:inline-flex;align-items:center;gap:.3rem;font-size:var(--sg-text-label);font-weight:600;color:var(--sg-text-3)"><i aria-hidden="true" style="display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:${color}"></i>${label}</span>`; };
+  const trophyProg = d => d && d.value != null ? (d.unit === 'dollars' ? `$${nf.format(d.value)} of $${nf.format(d.of)}` : `${nf.format(d.value)} of ${nf.format(d.of)}`) : '';
+  const trophyPct = d => d && d.value != null && d.of ? Math.max(0, Math.min(100, d.value / d.of * 100)) : 0;
+
+  // whether this save could read the parts a settable trophy needs (so its pick can be applied). Fog needs nothing;
+  // lines and stunts need the Completion data, which loads alongside the trophies (not ready -> the row waits).
+  function trophyReady(file, t) {
+    const p = t.plan; if (!p) return false;
+    if (p.fog) return true;
+    if (!S.comp[file] || S.comp[file].failed) return false;
+    if (p.stunts) return !!S.comp[file].stunts;
+    return p.lines.every(k => lineReady(file, k));
+  }
+  // whether this trophy's backing progress is already picked in the draft (also reflects the Completion tab's picks)
+  function trophyPicked(file, t) {
+    const p = t.plan; if (!p) return false;
+    if (p.fog) return !!draftOf(file).world.fog;
+    if (!S.comp[file] || S.comp[file].failed) return false;
+    if (p.stunts) { const open = openStunts(file), sel = S.stuntSel[file] || new Set(); return open.length > 0 && open.every(g => sel.has(g)); }
+    return p.lines.length > 0 && p.lines.every(k => linePicked(file, k));
+  }
+  // set (or unset) the save progress behind one trophy, through the same draft picks the Completion and World tabs use
+  async function setTrophy(file, t, on) {
+    const p = t.plan; if (!p || !trophyReady(file, t)) return;
+    if (p.stunts) { await setStunts(file, on ? openStunts(file) : []); return; }   // setStunts re-renders
+    for (const k of p.lines) setLine(file, k, on);
+    if (p.fog) { const w = draftOf(file).world; if (on) w.fog = 'known'; else delete w.fog; }
+    S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+  }
+  // set every trophy that can be done and isn't done already
+  async function setAllTrophies(file) {
+    const list = (S.trophies[file]?.trophies || []).filter(t => t.settable && t.state !== 'done' && trophyReady(file, t));
+    let stunts = false;
+    for (const t of list) {
+      if (t.plan.stunts) { stunts = true; continue; }
+      for (const k of t.plan.lines) setLine(file, k, true);
+      if (t.plan.fog) draftOf(file).world.fog = 'known';
+    }
+    if (stunts) await setStunts(file, openStunts(file));          // re-renders
+    else { S.mainKey = ''; renderMain(); renderPending(); renderCounts(); }
+  }
+
+  function trophyRow(s, t) {
+    const file = s.file, settable = t.settable, picked = settable && trophyPicked(file, t);
+    const done = settable && t.state === 'done' && !picked, ready = settable && trophyReady(file, t);
+    const pctNow = trophyPct(t.detail), pctAfter = picked ? 100 : pctNow;
+    let act = '';
+    if (settable && done) act = '';                                   // the "In this save" column already shows Done
+    else if (settable && picked) act = `<span class="note">Marked done. Save edits to apply it.</span> <button class="btn small" data-act="trophy-set" data-id="${esc(t.id)}">Undo</button>`;
+    else if (settable && !ready) act = '<span class="why">This part of the save can’t be read yet.</span>';
+    else if (settable) act = `<button class="btn small pick" data-act="trophy-set" data-id="${esc(t.id)}">Set done</button><small class="tested">Tested on PS5</small>`;
+    const prog = settable && !done ? trophyProg(t.detail) : '';
+    return `<tr class="${picked ? 'picked' : ''}${done ? ' full' : ''}">
+        <td class="key"><span data-no-i18n>${esc(t.name)}</span> ${gradeBadge(t.grade)}<small data-no-i18n>${esc(t.req)}</small>${settable
+          ? `<span class="mini" aria-hidden="true"><span style="width:${pctNow}%"></span>${pctAfter > pctNow ? `<span class="add" style="inset-inline-start:${pctNow}%;width:${pctAfter - pctNow}%"></span>` : ''}</span>` : ''}</td>
+        <td class="num">${settable ? (done ? '<span class="done-mark">Done</span>' : prog) : ''}</td>
+        <td class="act">${act}</td></tr>`;
+  }
+
+  function panelTrophies(s) {
+    const data = S.trophies[s.file], list = data.trophies || [];
+    const settable = list.filter(t => t.settable);
+    const canSet = settable.filter(t => t.state !== 'done' && trophyReady(s.file, t) && !trophyPicked(s.file, t)).length;
+    const notice = `<div class="facts">
+        <div class="fact maybe"><svg class="mark" aria-hidden="true"><use href="#i-sign-caution"/></svg><div><h3>Set the save progress, not the trophy</h3><p>Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state. Nobody has tested this on GTA VI yet, and the game may only award a trophy at the moment the real thing happens.</p></div></div>
         <div class="fact no"><svg class="mark" aria-hidden="true"><use href="#i-sign-danger"/></svg><div><h3>Trophies can’t be edited directly</h3><p>The PS5 keeps trophies outside the game save and syncs them to PSN. No public tool can write them on system software 14.23, and any “no jailbreak trophy unlocker” is a scam or malware.</p></div></div>
-        <div class="fact yes"><svg class="mark" aria-hidden="true"><use href="#i-sign-tested"/></svg><div><h3>Money can help with two trophies the normal way</h3><p>Treat Yo Self needs $100,000 spent, and Little Boxes needs all eight garages, about $160,000. Add money in the Money tab, send the save back, then spend it in the game. The game awards these itself.</p></div></div>
-        <div class="fact maybe"><svg class="mark" aria-hidden="true"><use href="#i-sign-caution"/></svg><div><h3>Counter trophies might pop after an edit</h3><p>About 16 trophies count things like collectibles, stunts, challenges and vehicles, and the Completion tab can now set many of those counters. If GTA VI re-checks its counters, one pushed past its target could unlock the next time it goes up in play. Nobody has tested this on GTA VI yet, and the game may only award a trophy at the moment the real thing happens.</p></div></div>
-        <div class="fact maybe"><svg class="mark" aria-hidden="true"><use href="#i-sign-caution"/></svg><div><h3>Story trophies need missions, and the Platinum needs play</h3><p>Mission progress is spread across many unnamed values, and getting them wrong can lock a mission later. About 18 trophies are one-off moments you have to play, so editing can’t finish the Platinum.</p></div></div>
         <div class="fact no"><svg class="mark" aria-hidden="true"><use href="#i-sign-danger"/></svg><div><h3>Trophy sites can flag save edits</h3><p>PSNProfiles’ rules list save editors as a reason to flag a trophy list, even when the game itself awarded the trophy. Sony’s terms forbid modifying game data, though no ban for single-player save edits has been reported. Never give your PSN login to a trophy service.</p></div></div>
       </div>`;
+    const setBlock = `<div class="group"><div class="section-head"><h2>Trophies you can set here</h2>
+        ${canSet > 1 ? '<button class="btn small" data-act="trophy-set-all">Set all that can be done</button>' : ''}
+        <p>Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.</p></div>
+        <table class="raw ck"><thead><tr><th>Trophy</th><th class="num">In this save</th><th><span class="vh">Set done</span></th></tr></thead>
+          <tbody>${settable.map(t => trophyRow(s, t)).join('')}</tbody></table></div>`;
+    const groups = TROPHY_REASON_ORDER.map(kind => {
+      const rows = list.filter(t => !t.settable && t.reason === kind);
+      if (!rows.length) return '';
+      return `<div class="group"><div class="section-head"><p class="note">${TROPHY_REASON[kind]}</p></div>
+          <table class="raw ck"><tbody>${rows.map(t => trophyRow(s, t)).join('')}</tbody></table></div>`;
+    }).join('');
+    const notBlock = `<div class="section-head"><h2>Trophies you can’t set here</h2></div>${groups}`;
+    return `<div class="section-head"><h2>Trophies</h2><p>Every GTA VI story trophy, and the save progress behind it.</p></div>
+      ${notice}${setBlock}${notBlock}`;
   }
 
   // ---- after the edit view renders: load what it needs
@@ -3760,6 +3849,11 @@
         }
       }
       renderCounts();
+      return;
+    }
+    if (S.tab === 'trophies') {                                       // the Completion data its picks go through, then each trophy's state
+      if (!S.comp[file]) { try { S.comp[file] = await api('/api/completion?file=' + encodeURIComponent(file)); } catch (e) { S.comp[file] = {failed: e.code || 'request_failed'}; } S.mainKey = ''; renderMain(); }
+      if (!S.trophies[file]) { try { S.trophies[file] = await api('/api/trophies?file=' + encodeURIComponent(file)); } catch (e) { S.trophies[file] = {failed: e.code || 'request_failed'}; } S.mainKey = ''; renderMain(); }
       return;
     }
     if (S.tab === 'wardrobe' && (!S.catalog || !S.items[file])) {      // the catalogue once, then what this save has
@@ -4771,6 +4865,12 @@
     }
     if (a === 'pick-all') { pickEverything(S.slot, !!S.compExp[S.slot]); return; }
     if (a === 'pick-none') { clearPicks(S.slot); return; }
+    if (a === 'trophy-set') {
+      const file = S.slot, t = (S.trophies[file]?.trophies || []).find(x => x.id === b.dataset.id);
+      if (t) setTrophy(file, t, !trophyPicked(file, t));
+      return;
+    }
+    if (a === 'trophy-set-all') { setAllTrophies(S.slot); return; }
     if (a === 'coll-add' || a === 'coll-undo') {
       const s = slotOf(S.slot), d = draftOf(s.file).completion, v = b.dataset.value;
       const cur = new Set(d.collectibles?.categories || []);
