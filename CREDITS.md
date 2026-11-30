@@ -64,6 +64,7 @@ and issues.
 | Who | Source | What it gave Save Garage |
 |---|---|---|
 | **slaysohard** (on Discord) | A GTA VI save with nearly everything in the game unlocked: full garages with upgraded vehicles, every clothing item, all properties and the bank's top tier | Decrypting and studying it shows where the game keeps these, which is what editing them in Save Garage builds on: the Premium tier's fourth money box ($2,000,000), and the last 167 of the map's 889 regions, which its game-written map list holds. |
+| **A community save** (shared for research; no handle recorded) | A modded GTA VI save whose PlayerSavedOutfits holds saved outfits an editor stored under the game's generic "Outfit" name | Three of its saved outfits (two for Jason, one for Lucia) are offered in the Wardrobe's Saved outfits as experimental, unnamed "Outfit N" presets, each built from real item-catalogue garments and piercings. Only the garment hashes and their colours are kept, never account data. |
 | **[alfizari](https://github.com/alfizari)** | [GTA-6-Save-decrypt](https://github.com/alfizari/GTA-6-Save-decrypt) | Worked out the save container's encryption, integrity trailer and header checksum. |
 | **[earthonion](https://github.com/earthonion)** | | Checksum fixes for that work. |
 | **[LilBigJP](https://github.com/LilBigJP)** | [ztrx-ps5-save-import](https://github.com/LilBigJP/ztrx-ps5-save-import) (GPL-3.0) | First documented the Xbox "Save Game Header". |
