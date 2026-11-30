@@ -9,7 +9,7 @@
 
 ## Checklist
 
-- [ ] It's one topic. Larger changes were discussed in an issue first.
+- [ ] I read [CONTRIBUTING.md](../CONTRIBUTING.md). It's one topic, and larger changes were discussed in an issue first.
 - [ ] Story mode only: nothing for GTA Online, trophies or PSN data.
 - [ ] No save files, backups, account names or IDs in the code, tests, screenshots or this description.
 - [ ] New text in the page is in English at least. (The 12 translations can be left to the maintainer.)

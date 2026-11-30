@@ -401,9 +401,10 @@ signs `SHA256SUMS.txt` with the release key and checks the signature the way the
 - **Tips:** Save Garage is free and stays free. If it saved you hours, you can support its development with a tip on
   [savegarage.dev/support](https://savegarage.dev/support).
 - **Problems and ideas:** open an [issue](../../issues/new/choose); the form asks for what helps. Never attach a save
-  file: it contains your PlayStation account ID. Security or privacy problems go privately to the address on
-  [savegarage.dev/safety](https://savegarage.dev/safety#report).
-- **Pull requests:** one topic each, story mode only; the template has the checklist.
+  file: it contains your PlayStation account ID. Security or privacy problems go privately, as
+  [SECURITY.md](SECURITY.md) explains.
+- **Pull requests:** one topic each, story mode only. [CONTRIBUTING.md](CONTRIBUTING.md) covers what a pull request
+  needs, and the template has the checklist.
 - **Citing:** if you use Save Garage or its findings about the save format in your own work, cite it from
   [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button gives APA and BibTeX).
 
