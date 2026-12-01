@@ -28,11 +28,12 @@
   // weapon and vehicle pictures (art/pictures.js, from the art manifests; credited in the Credits view and art/CREDITS.md)
   const ART = window.SG_ART || {weapons: {}, vehicles: {}, credits: {weapons: [], vehicles: []}};
   const WEAPON_BY_NAME = Object.fromEntries(Object.values(ART.weapons).map(w => [w[0].toLowerCase(), w]));
-  // a weapon's picture, by its weaponspec or else by the name the page shows; without one, the gun icon
+  const weaponArt = (spec, label) => ART.weapons[spec] || WEAPON_BY_NAME[String(label || '').toLowerCase()];
+  // a weapon's picture, by its weaponspec or else by the name the page shows; without one, a matching class icon
+  const weaponIcon = spec => /^weaponspec_melee_/.test(spec || '') ? 'knife' : /^weaponspec_thrown_/.test(spec || '') ? 'grenade' : 'gun';
   const weaponPic = (spec, label) => {
-    const w = ART.weapons[spec] || WEAPON_BY_NAME[String(label || '').toLowerCase()];
-    return w ? `<img src="art/weapons/${esc(w[1])}" width="${w[2]}" height="${w[3]}" alt="" loading="lazy" decoding="async">`
-      : /^weaponspec_(pistol|revolver|smg|shotgun|autorifle|tacrifle|sniper|heavy)_/.test(spec || '') || !spec ? ic('gun') : '';
+    const w = weaponArt(spec, label);
+    return w ? `<img src="art/weapons/${esc(w[1])}" width="${w[2]}" height="${w[3]}" alt="" loading="lazy" decoding="async">` : ic(weaponIcon(spec));
   };
   const OWNER = {0: 'Total', 1: 'Lucia', 2: 'Jason'};
   const MONEY_GROUP = '$0x97232209';
@@ -208,7 +209,7 @@
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
     preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, wd: {who: 'lucia', cat: 'tops', q: '', gun: null, game: false, limit: 120, ofExp: false},
-    garage: {}, ga: {q: '', cls: '', seen: false, limit: 60, exp: false, target: null},
+    garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: false, target: null},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
     restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}, sideFrom: null, stall: null,
     ipv4: (() => { try { return localStorage.getItem(IPV4_KEY) === '1'; } catch { return false; } })(),
@@ -1808,10 +1809,20 @@
   }
 
   // ---- guns: add the guns a character doesn't have yet (guns.py), copy a gun between characters, and experimental recipes
-  // a gun as a tile: its picture (or the gun icon), its name and its kind; the names are the game's, never translated
-  const gunTile = g => `<li><span class="pic">${weaponPic(g.name, g.label)}</span><span class="nm">${esc(g.label)}</span>${g.kind ? `<span class="kind">${esc(g.kind)}</span>` : ''}</li>`;
-  const gunItem = (who, g, on, mode = 'verified') => `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-gun="${who}" data-gun-mode="${mode}" data-id="${esc(g.id)}" ${on ? 'checked' : ''}>
-    <span class="pic">${weaponPic(g.name, g.label)}</span><span class="nm">${esc(g.label)}</span><span class="kind">${esc([g.kind, g.ammo ? `×${nf.format(g.ammo)}` : '', mode === 'copy' && g.parts ? `${nf.format(g.parts)} ${g.parts === 1 ? 'part' : 'parts'}` : ''].filter(Boolean).join(' '))}</span></label></li>`;
+  // a gun as a tile: its picture (or class icon), its name and its kind; the names are the game's, never translated
+  const gunTile = g => {
+    const w = weaponArt(g.name, g.label);
+    const pic = w
+      ? `<button type="button" class="pic pic-btn" data-act="art-preview" data-kind="weapon" data-src="art/weapons/${esc(w[1])}" data-title="${esc(g.label)}" data-sub="${esc(g.kind || '')}" aria-label="${esc(T(`Preview ${g.label}`))}">${weaponPic(g.name, g.label)}</button>`
+      : `<span class="pic is-fallback">${weaponPic(g.name, g.label)}</span>`;
+    return `<li>${pic}<span class="nm">${esc(g.label)}</span>${g.kind ? `<span class="kind">${esc(g.kind)}</span>` : ''}</li>`;
+  };
+  const gunItem = (who, g, on, mode = 'verified') => {
+    const w = weaponArt(g.name, g.label);
+    const zoom = w ? `<button type="button" class="pic-zoom" data-act="art-preview" data-kind="weapon" data-src="art/weapons/${esc(w[1])}" data-title="${esc(g.label)}" data-sub="${esc(g.kind || '')}" title="Preview" aria-label="${esc(T(`Preview ${g.label}`))}">${ic('zoom')}</button>` : '';
+    return `<li class="${on ? 'on' : ''}">${zoom}<label><input type="checkbox" data-gun="${who}" data-gun-mode="${mode}" data-id="${esc(g.id)}" ${on ? 'checked' : ''}>
+    <span class="pic${w ? '' : ' is-fallback'}">${weaponPic(g.name, g.label)}</span><span class="nm">${esc(g.label)}</span><span class="kind">${esc([g.kind, g.ammo ? `×${nf.format(g.ammo)}` : '', mode === 'copy' && g.parts ? `${nf.format(g.parts)} ${g.parts === 1 ? 'part' : 'parts'}` : ''].filter(Boolean).join(' '))}</span></label></li>`;
+  };
   // Lucia or Jason in a heading: their round avatar, then the name
   const person = (key, name) => `<span class="who" style="--tube: var(--sg-tube-${key})"><img src="art/${key}-avatar-256.webp" alt="" width="256" height="256" decoding="async">${esc(name)}</span>`;
   const gunModeList = (picks, mode, who) => mode === 'verified' ? (picks?.[who] || []) : (picks?.[mode]?.[who] || []);
@@ -2157,7 +2168,7 @@
     const pickedHere = list.filter(e => d.items[key(e)]).length;
     const picker = W.cat === 'gear' ? `<label class="wd-gun"><span>Gun</span><select data-wd-gunpick>${gunsHere.map(g =>
       `<option value="${esc(g)}" ${g === W.gun ? 'selected' : ''} data-no-i18n>${esc(X.byId.get(g)?.name || g)}</option>`).join('')}</select></label>` : '';
-    const tools = `${picker}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search this category" aria-label="Search items" value="${esc(W.q)}" data-wd-q></span>
+    const tools = `${picker}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search this category" aria-label="Search items" value="${esc(W.q)}" data-wd-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
       <div class="row"><button class="btn small primary" data-act="wd-all" ${list.length && pickedHere < list.length ? '' : 'disabled'}>Add all in this category</button>
         <button class="btn small quiet" data-act="wd-none" ${pickedHere ? '' : 'disabled'}>Clear</button></div>
       <label class="toggle"><input type="checkbox" role="switch" data-wd-game ${W.game ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only items seen in a game-written save</label></div>
@@ -2558,9 +2569,16 @@
   const gaTagChip = t => `<span class="wd-tag ga-tag--${esc(t)}">${GA_TAG[t] || esc(t)}</span>`;
   // what a car gets without asking: the donor record, unless it carries upgrade words (garage.py's "auto")
   const gaAutoRecord = m => m?.donor && !(m.donor.upgrades || []).length ? 'donor' : 'none';
-  // a model's picture, by its model name, or by its hash for the few models known only by their hash
+  // a model's picture, by its model name, or by its hash for the few models known only by their hash; without one, a class icon
+  const GA_TRUCK_CLASSES = new Set(['Trucks', 'Pickups', 'Vans', 'Industrial', 'Utility', 'Trailers', 'Transport Vehicles']);
+  const gaIcon = m => !m?.class ? 'car' : m.class === 'Bikes' ? 'bike' : m.class === 'Aircraft' ? 'plane' : m.class === 'Watercraft' ? 'boat' : GA_TRUCK_CLASSES.has(m.class) ? 'truck' : 'car';
   const gaArt = m => m && (ART.vehicles[m.name] || ART.vehicles[m.model]);
-  const gaPic = (m, cls = 'pic') => { const x = gaArt(m); return `<span class="${cls}">${x ? `<img src="art/vehicles/${esc(x[1])}" alt="" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async">` : ic('car')}</span>`; };
+  const gaPic = (m, cls = 'pic') => {
+    const x = gaArt(m);
+    if (!x) return `<span class="${cls} is-fallback">${ic(gaIcon(m))}</span>`;
+    const title = m.label || m.name || x[0], sub = m.class ? gaClass(m.class) : '';
+    return `<button type="button" class="${cls} pic-btn" data-act="art-preview" data-kind="vehicle" data-src="art/vehicles/${esc(x[1])}" data-title="${esc(title)}" data-sub="${esc(sub)}" aria-label="${esc(T(`Preview ${title}`))}"><img src="art/vehicles/${esc(x[1])}" alt="" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async"></button>`;
+  };
   const gaVehicles = (file, plan) => (S.garage[file].vehicles || []).length + Object.keys(gaDraft(file).add).length;
 
   function panelGarage(s) {
@@ -2663,9 +2681,13 @@
       return `<li id="${sid}" tabindex="-1" class="${!c ? 'is-free' : c.pick ? 'is-new' : 'is-taken'}${on ? ' is-target' : ''}"><span class="ga-n" id="${sid}-n">${esc(`Spot ${o.index + 1}`)}</span>
         <span class="ga-car">${what}${here}</span>${c?.v ? gaPlateCtl(s.file, c.v, sid) + gaUpgradeCtl(s.file, c.v, sid) : ''}</li>`;
     };
-    const cards = plan.garages.map(x => `<li class="ga-garage${x.planned ? ' is-new' : ''}${x.ambient ? ' is-parking' : ''}">
-        <div class="ga-head" id="${gaGid(x.key)}">${gaPropTitle(x.prop)}<span class="ga-flags">${x.ambient ? '<span class="ga-flag">Parking</span>' : ''}${x.planned ? '<span class="ga-flag new">Will be given</span>' : ''}</span></div>
-        <ol class="ga-spots">${[...x.spots].sort((a, b) => a.index - b.index).map(o => spotLine(x, o)).join('')}</ol></li>`).join('');
+    const cards = plan.garages.map(x => {
+      const freeN = x.spots.filter(o => !o.car).length, totalN = x.spots.length;
+      const capFlag = x.kind !== 'impound' && totalN ? `<span class="ga-flag${freeN ? ' free' : ''}">${freeN ? esc(`${nf.format(freeN)} / ${nf.format(totalN)} free`) : 'Full'}</span>` : '';
+      return `<li class="ga-garage${x.planned ? ' is-new' : ''}${x.ambient ? ' is-parking' : ''}">
+        <div class="ga-head" id="${gaGid(x.key)}">${gaPropTitle(x.prop)}<span class="ga-flags">${capFlag}${x.ambient ? '<span class="ga-flag">Parking</span>' : ''}${x.planned ? '<span class="ga-flag new">Will be given</span>' : ''}</span></div>
+        <ol class="ga-spots">${[...x.spots].sort((a, b) => a.index - b.index).map(o => spotLine(x, o)).join('')}</ol></li>`;
+    }).join('');
     const placed = new Set([...plan.spots.values()].filter(o => o.car?.v).map(o => o.car.v));
     const loose = (G.vehicles || []).filter(v => !placed.has(v));
     const where = v => v.where === 'impound' ? 'Impounded' : v.where === 'exclusive' ? (v.record ? 'Edition car' : 'Waiting for delivery') : 'Personal vehicle';
@@ -2799,7 +2821,11 @@
       ${goes}${pickList}
       <div class="wd-layout ga-layout"><nav aria-label="Classes"><ul class="wd-cats">${cats}</ul></nav>
         <div class="wd-main" id="ga-main">
-          <div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" id="ga-q" placeholder="Search vehicles" aria-label="Search vehicles" value="${esc(W.q)}" data-ga-q></span>
+          <div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" id="ga-q" placeholder="Search vehicles" aria-label="Search vehicles" value="${esc(W.q)}" data-ga-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
+            <div class="ga-view" role="group" aria-label="View">
+              <button type="button" class="ga-vbtn" data-act="ga-view" data-value="grid" aria-pressed="${W.view !== 'list'}">${ic('grid')}Grid</button>
+              <button type="button" class="ga-vbtn" data-act="ga-view" data-value="list" aria-pressed="${W.view === 'list'}">${ic('list')}List</button>
+            </div>
             <label class="toggle"><input type="checkbox" role="switch" id="ga-seen" data-ga-seen ${W.seen ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only models seen in a game garage</label></div>
           <div id="ga-models">${gaModelList(s, plan, room && !noSpot)}</div></div></div>
       <dl class="wd-legend">${['garage_seen', 'garage_unseen', 'edition'].map(t => `<div><dt>${gaTagChip(t)}</dt><dd>${GA_LEGEND[t]}</dd></div>`).join('')}
@@ -2823,18 +2849,38 @@
     if (o) return `<button class="ga-where" data-act="ga-goto" data-spot="${esc(o.id)}">${ic('arrow-right', true)}${gaPropIn(o.garage.prop)}${o.garage.ambient ? ' · <span>Parking</span>' : ''} · <span>${esc(`Spot ${o.index + 1}`)}</span></button>`;
     return `<span class="wd-tag">${v[0].where === 'impound' ? 'Impounded' : v[0].where === 'exclusive' ? (v[0].record ? 'Edition car' : 'Waiting for delivery') : 'Personal vehicle'}</span>`;
   }
-  // a page of the models the class and search leave, each with its tags and an Add button
+  // a page of the models the class and search leave, in a visual card grid or compact list, each with its tags and an Add button
   function gaModelList(s, plan, can) {
-    const g = gaDraft(s.file), list = gaFiltered(s.file);
+    const g = gaDraft(s.file), list = gaFiltered(s.file), W = S.ga;
     if (!list.length) return `<div class="empty"><p>No vehicles match. Clear the search.</p></div>`;
     const n = {};
     for (const a of Object.values(g.add)) if (!a.edition) n[a.model] = (n[a.model] || 0) + 1;
-    const shown = list.slice(0, S.ga.limit);
+    const shown = list.slice(0, W.limit);
+    const meta = `<div class="ga-meta"><span class="ga-count">${esc(list.length === 1 ? '1 vehicle' : `${nf.format(list.length)} vehicles`)}${shown.length < list.length ? esc(` · showing ${nf.format(shown.length)}`) : ''}</span></div>`;
+    const more = list.length > shown.length ? `<div class="more"><button class="btn small" data-act="ga-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : '';
+    if (W.view !== 'list') {
+      const cards = shown.map(m => {
+        const picked = n[m.model] || 0;
+        const badges = [picked ? `<span class="wd-tag ga-tag--picked">${esc(`${nf.format(picked)} picked`)}</span>` : '',
+          m.owned ? '<span class="wd-tag ga-tag--owned">In this save</span>' : ''].filter(Boolean).join('');
+        const parked = m.owned ? gaParked(s.file, plan, m.model) : '';
+        return `<li class="ga-card${picked ? ' on' : ''}">
+          <div class="ga-card-media">${gaPic(m, 'ga-card-pic')}${badges ? `<div class="ga-card-badges">${badges}</div>` : ''}</div>
+          <div class="ga-card-body">
+            <span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span>
+            <span class="sub"><span>${esc(gaClass(m.class))}</span>${m.edition ? `<span data-no-i18n> · ${esc(m.edition)}</span>` : ''}</span>
+            <div class="ga-card-tags">${gaTagChip(m.tag)}${gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>' : ''}${parked}</div>
+          </div>
+          <div class="ga-card-foot"><button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button></div>
+        </li>`;
+      }).join('');
+      return `${meta}<ul class="ga-grid">${cards}</ul>${more}`;
+    }
     const rows = shown.map(m => `<li class="${n[m.model] ? 'on' : ''}"><div class="ga-mrow">${gaPic(m)}
         <span class="txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span><span class="sub"><span>${esc(gaClass(m.class))}</span>${m.edition ? `<span data-no-i18n> · ${esc(m.edition)}</span>` : ''}</span></span>
         <span class="tags">${gaTagChip(m.tag)}${gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>' : ''}${m.owned ? '<span class="wd-tag">In this save</span>' + gaParked(s.file, plan, m.model) : ''}${n[m.model] ? `<span class="wd-tag ga-tag--picked">${esc(`${nf.format(n[m.model])} picked`)}</span>` : ''}</span>
         <button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button></div></li>`).join('');
-    return `<ul class="ga-list${shown.some(gaArt) ? ' with-pics' : ''}">${rows}</ul>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="ga-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : ''}`;
+    return `${meta}<ul class="ga-list${shown.some(gaArt) ? ' with-pics' : ''}">${rows}</ul>${more}`;
   }
 
   // the GTA+ Elegy, the Ultimate Edition Dominator Buggy and the Vintage Vice City '55 Stanier: waiting for delivery
@@ -3161,7 +3207,7 @@
     return `<div class="section-head"><h2>All stats</h2>${riskTag('danger')}
         <p>Every stat in this save, ${nf.format(statIndex(s.file).length)} in all. Stats the game shows on its stats screens use the game’s own wording; other names were matched by their hash and are very likely right. Where the real name is still unknown but the saves show what a stat holds, it gets a plain description in italics. The rest are shown as numbers.
         Stats the game uses usually change between your saves, so that filter is on by default. Change one thing at a time.</p></div>
-      <div class="finder"><span class="search">${ic('search')}<input type="search" placeholder="Search, for example kills, time running, or #103" value="${esc(f.q)}" data-find="q" aria-label="Search stats"></span>
+      <div class="finder"><span class="search">${ic('search')}<input type="search" placeholder="Search, for example kills, time running, or #103" value="${esc(f.q)}" data-find="q" aria-label="Search stats"><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
         <label class="toggle"><input type="checkbox" role="switch" data-find="varies" ${f.varies ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only stats that change between my saves</label>
         <label class="toggle"><input type="checkbox" role="switch" data-find="named" ${f.named ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only named stats</label>
         <label class="toggle"><input type="checkbox" role="switch" data-find="game" ${f.game ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only stats the game shows</label></div>
@@ -3664,7 +3710,7 @@
       const x = ART.vehicles[c.model];
       if (x && !seen.has(c.model)) { seen.add(c.model); list.push(x); }
     }
-    return list.length ? `<div class="vlist" role="region" tabindex="0" aria-label="Vehicle compendium"><ul class="vehicles">${list.map(x => `<li><img src="art/vehicles/${esc(x[1])}" width="${x[2]}" height="${x[3]}" alt="" loading="lazy" decoding="async"><span data-no-i18n>${esc(x[0])}</span></li>`).join('')}</ul></div>` : '';
+    return list.length ? `<div class="vlist" role="region" tabindex="0" aria-label="Vehicle compendium"><ul class="vehicles">${list.map(x => `<li><button type="button" class="pic-btn" data-act="art-preview" data-kind="vehicle" data-src="art/vehicles/${esc(x[1])}" data-title="${esc(x[0])}" aria-label="${esc(T(`Preview ${x[0]}`))}"><img src="art/vehicles/${esc(x[1])}" width="${x[2]}" height="${x[3]}" alt="" loading="lazy" decoding="async"></button><span data-no-i18n>${esc(x[0])}</span></li>`).join('')}</ul></div>` : '';
   }
 
   // robberies and fencing: lines of the checklist, each marked as the game records it
@@ -4619,6 +4665,43 @@
     clearTimeout(supportSoon.t);
     if (supportMay()) supportSoon.t = setTimeout(supportAsk, SUPPORT_WAIT);
   }
+
+  // Enlarged picture preview (vehicles and weapons): native modal <dialog> matching Support's keyboard/backdrop behavior
+  let lightboxDlg = null, lightboxFrom = null;
+  function openLightbox(info, from) {
+    if (!info?.src) return;
+    if (lightboxDlg) lightboxDlg.close();
+    lightboxFrom = from || (document.activeElement !== document.body ? document.activeElement : null);
+    const kind = info.kind === 'weapon' ? 'weapon' : 'vehicle';
+    const d = lightboxDlg = document.createElement('dialog');
+    d.className = `dialog lightbox lightbox--${kind}`;
+    d.setAttribute('aria-labelledby', 'lb-title');
+    d.innerHTML = `<div class="dialog-box lightbox-box">
+      <div class="lightbox-head">
+        <div class="lightbox-txt"><h2 id="lb-title" tabindex="-1" data-no-i18n>${esc(info.title || '')}</h2>${info.sub ? `<p class="lightbox-sub">${esc(info.sub)}</p>` : ''}</div>
+        <button type="button" class="btn small quiet" data-act="lightbox-close">Close</button>
+      </div>
+      <div class="lightbox-stage"><img src="${esc(info.src)}" alt="${esc(info.title || '')}" decoding="async"></div>
+    </div>`;
+    d.addEventListener('close', () => {
+      const back = lightboxFrom;
+      lightboxFrom = null; lightboxDlg = null;
+      d.remove();
+      if (back?.isConnected) back.focus({preventScroll: true});
+    });
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });
+    d.addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return;
+      const stops = $$('button:not(:disabled)', d);
+      if (!stops.length) return;
+      const i = stops.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); stops[stops.length - 1].focus(); }
+      else if (!e.shiftKey && i === stops.length - 1) { e.preventDefault(); stops[0].focus(); }
+    });
+    document.body.append(d);
+    d.showModal();
+    d.querySelector('[data-act="lightbox-close"]')?.focus();
+  }
   function supportAsk() {
     // only from the Done screen (its card is there), never while a job runs or another dialog is open
     if (!supportMay() || running() || supportDlg || !main.querySelector('.support-card')) return;
@@ -5022,6 +5105,8 @@
     if (a === 'support-open') { supportPanel(); return; }       // the question's Support Save Garage: the tip choices
     if (a === 'support-later' || a === 'support-close') { supportClose(); return; }
     if (a === 'support-never') { savePrefs({...prefs(), never: true}); supportClose(); return; }
+    if (a === 'art-preview') { openLightbox(b.dataset, b); return; }
+    if (a === 'lightbox-close') { lightboxDlg?.close(); return; }
     if (a === 'go') {
       const v = b.dataset.view;
       // Send back opens at once, and a full check of the backup follows (about a second for a whole download), which
@@ -5346,6 +5431,14 @@
         return;
       }
       if (a === 'ga-cls') { S.ga.cls = b.dataset.cat; S.ga.limit = GA_PAGE; S.ga.q = ''; gaRender(); return; }
+      if (a === 'ga-view') {
+        const v = b.dataset.value === 'list' ? 'list' : 'grid';
+        if (S.ga.view === v) return;
+        S.ga.view = v;
+        $$('[data-act="ga-view"]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.value === v)));
+        list();
+        return;
+      }
       if (a === 'ga-here') {                    // the next car goes to this spot (again: the first free spot); the keyboard goes to the search
         const spot = b.dataset.spot, on = S.ga.target?.file === s.file && S.ga.target.spot === spot;
         S.ga.target = on ? null : {file: s.file, spot};
@@ -5488,6 +5581,14 @@
   $('#passed').addEventListener('click', () => { $('#passed').hidden = true; });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('#passed').hidden) { $('#passed').hidden = true; return; }   // "Edits saved" closes on Escape too
+    if (e.key === 'Escape' && e.target.type === 'search' && !e.target.value) { e.target.blur(); return; }
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !$('dialog[open]')) {
+      const tag = e.target.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !e.target.isContentEditable) {
+        const box = $('input[type="search"]', main);
+        if (box && box.offsetParent !== null) { e.preventDefault(); box.focus(); box.select(); return; }
+      }
+    }
     if (e.target.dataset?.half) { gaPlateKey(e); return; }                                      // between a plate's halves
     // the section buttons are tabs: the arrow keys, Home and End move between them, Enter or Space opens one
     const t = e.target.closest?.('.round[role="tab"]');
