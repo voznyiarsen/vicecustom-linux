@@ -2168,8 +2168,9 @@
       <div class="wd-layout"><nav aria-label="Categories"><ul class="wd-cats">${cats}</ul></nav>
         <div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div></div>
       <div class="wd-foot"><div class="row"><button class="btn" data-act="wd-everything" data-who="${who}">${ic('plus')}${who === 'jason' ? 'Add everything for Jason' : 'Add everything for Lucia'}</button>
+        <button class="btn" data-act="wd-clothing">${ic('plus')}Unlock all clothing for both</button>
         <button class="btn quiet" data-act="wd-clear-all" data-who="${who}" ${wdPickCount(s.file, who) ? '' : 'disabled'}>Clear all categories</button></div>
-        <p class="note">Picks every item in every category, and every part for the guns the character has or gets.</p></div>
+        <p class="note">Add everything picks every item in every category, and every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.</p></div>
       <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
   }
   const wdTag = t => `<span class="wd-tag wd-tag--${t}">${WD_TAG[t]}</span>`;
@@ -2256,6 +2257,12 @@
     add('weapons');
     for (const g of wdGuns(file, who)) add('gear', g);
     for (const [c] of WD_CATS) if (c !== 'weapons' && c !== 'gear') add(c);
+  }
+  // every garment the catalogue has for each character (the wardrobe list: clothing, accessories and the game's piercings; engine items.clothing_ids)
+  function wdAddClothing(file) {
+    for (const who of ['lucia', 'jason'])
+      for (const [c, , clothing] of WD_CATS)
+        if (clothing || c === 'piercings') for (const e of wdOffered(file, who, c)) if (e.l === 4) wdSet(file, who, e, '', true);
   }
   // re-render the section after a change of picks; a click on a single box only touches its row and the counts
   function wdRender(full) {
@@ -5528,6 +5535,7 @@
       if (a === 'wd-more') { W.limit += WD_PAGE * 3; const m = $('#wd-items'); if (m) m.innerHTML = wdList(s); return; }
       if (a === 'wd-all') { wdAddAll(s.file, W.who, W.cat, W.gun); wdRender(true); return; }
       if (a === 'wd-everything') { wdAddAll(s.file, b.dataset.who, 'all'); wdRender(true); return; }
+      if (a === 'wd-clothing') { wdAddClothing(s.file); wdRender(true); return; }
       const drop = p => { for (const [k, x] of Object.entries(d.items || {})) if (p(x)) delete d.items[k]; };
       if (a === 'wd-none') {
         const ids = new Set(wdFiltered(s.file, W.who, W.cat, W.gun).map(e => e.id));

@@ -105,6 +105,42 @@ def catalog():
             'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX}
 
 
+def clothing_ids(who):
+    """Every garment the catalogue has for this character, in catalogue order: its wardrobe-list items (list 4: clothing,
+    accessories and the game's own piercings). Owning a garment is only this: a row for the item under the character's
+    wardrobe container, as add puts it there. No other section marks a garment as unlocked: the saves sold as clothing and
+    outfit unlocks hold no more than that (127 to 408 of these for Lucia, 116 to 117 for Jason, plus the body rows every
+    save has), and the one other list that names garments, UnlocksMarkedNew, only drives the "new" badge."""
+    code = WHO_CODE[who]
+    return [e['id'] for e in itemcatalog.ITEMS if e['l'] == 4 and code in e['c']]
+
+
+def clothing_choice(who=None):
+    """The apply choice that gives one character (or both, who None) every catalogue garment: {'add': [{'owner', 'item'}]}.
+    apply skips what a character has, so this is safe on any save."""
+    return {'add': [{'owner': w, 'item': i} for w, _, _ in CHARACTERS if who in (None, w) for i in clothing_ids(w)]}
+
+
+def clothing_status(b):
+    """What each character has of its catalogue garments in save b: {who: {'total', 'owned', 'missing'}}, or {'problem':
+    code} for a character whose inventory can't be read. Read only."""
+    try:
+        _, invs = guns._inventories(fl.Save(b).text(money.SEC_INV))
+    except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, IndexError):
+        return {w: {'problem': 'items_layout'} for w, _, _ in CHARACTERS}
+    out = {}
+    for who, _, nth in CHARACTERS:
+        try:
+            have = _State(invs[nth], who).have
+        except (fl.FeatureError, IndexError, KeyError, TypeError):
+            out[who] = {'problem': 'items_layout'}
+            continue
+        ids = clothing_ids(who)
+        owned = sum(1 for i in ids if int(i, 16) in have)
+        out[who] = {'total': len(ids), 'owned': owned, 'missing': len(ids) - owned}
+    return out
+
+
 # ---------------------------------------------------------------- one character's inventory
 def _column(x):
     return x if isinstance(x, list) else (x or {}).get('$data', [])
