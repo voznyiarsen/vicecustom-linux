@@ -69,6 +69,8 @@ if rest:
         with open(rt, 'rb') as f:
             b['runtime'] = hashlib.sha256(f.read()).hexdigest()
     b['files'] = os.environ['APP_LIST'].split()
+    if os.path.isfile(os.path.join(os.path.dirname(path) or '.', 'relay.token')) and 'relay.token' not in b['files']:
+        b['files'].append('relay.token')
     b['top'] = top
 else:
     b['files'] = sorted(set(os.listdir(os.path.dirname(path) or '.')) | {'build.json'})

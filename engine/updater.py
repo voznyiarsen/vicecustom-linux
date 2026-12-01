@@ -138,15 +138,32 @@ def read_json(path):
         return None
 
 
+def _win_retry(fn, *args, tries=8, step=0.05):
+    for i in range(tries):
+        try:
+            return fn(*args)
+        except PermissionError:                 # Windows: a virus scanner or reader can hold a file briefly
+            if os.name != 'nt' or i == tries - 1:
+                raise
+            time.sleep(step * (i + 1))
+
+
 def write_json(path, obj):
     """Write a JSON file so a reader never sees half of it, and so it survives a power cut once this returns."""
     path = Path(path)
     tmp = path.with_name(path.name + '.%s.tmp' % secrets.token_hex(4))
-    with open(tmp, 'w', encoding='utf-8') as f:
-        f.write(json.dumps(obj, indent=1))
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            f.write(json.dumps(obj, indent=1))
+            f.flush()
+            os.fsync(f.fileno())
+        _win_retry(os.replace, tmp, path)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
     if os.name != 'nt':                         # the rename itself, too
         try:
             fd = os.open(str(path.parent), os.O_RDONLY)
@@ -716,6 +733,8 @@ def staged_info(update_dir, layout):
         return None
     if layout.flavour != 'linux' and (st.get('build') or {}).get('runtime') != layout.build.get('runtime'):
         return None                             # staged by a copy with another Python runtime (they share the data folder)
+    if shell_install(layout) and not shell_ok(st.get('build') or {}):
+        return None                             # staged by the zip or a newer desktop app: needs a newer shell
     files = st.get('files')
     return st if isinstance(files, dict) and files else None
 
@@ -775,9 +794,19 @@ def stage(fetch, source, layout, rel, update_dir, progress=None, key=None, stop=
         write_json(tree / 'staged.json', {'version': v, 'flavour': flavour, 'asset': name, 'sha256': listed[name],
                                           'build': build, 'files': files, 'staged': int(time.time()), 'attempts': 0})
         old = upd / 'staged'
+        prev = None
         if old.exists():
-            shutil.rmtree(old)
-        os.rename(tree, old)
+            prev = work / 'old-staged'
+            _win_retry(os.rename, old, prev, tries=12, step=0.25)
+        try:
+            _win_retry(os.rename, tree, old, tries=12, step=0.25)
+        except Exception:
+            if prev and prev.exists() and not old.exists():
+                try:
+                    _win_retry(os.rename, prev, old, tries=12, step=0.25)
+                except OSError:
+                    pass
+            raise
         return 'ready'
     finally:
         shutil.rmtree(work, ignore_errors=True)
