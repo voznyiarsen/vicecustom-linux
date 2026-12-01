@@ -659,7 +659,7 @@ def _plates(v, recs):
     out = {}
     for r in v['vehicles']:
         key = r['cols'][V_KEY] & M32
-        car = {'key': fl.hexid(key) if key else None, 'index': None, 'plate': None, 'why': None, 'offset': None, 'old': None}
+        car = {'key': fl.hexid(key) if key else None, 'index': None, 'plate': None, 'why': None, 'offset': None, 'old': None, 'reverts': False}
         out[r['guid']] = car
         par = v['by_guid'].get(r['parent_guid'])
         cont = v['by_guid'].get(par['parent_guid']) if par is not None and par['slot'] == S_GARAGE else None
@@ -684,6 +684,9 @@ def _plates(v, recs):
         form, car['offset'], car['old'] = p
         car['plate'] = plate_text(car['old'])
         car['why'] = 'street_record' if form != 'garage' else 'no_plate' if car['plate'] is None else None
+        # a plate the editor can change but whose last position is blank: the game reads that as "no plate" and keeps the
+        # car's registered plate (plate_halves refuses to write one now, but an older version or another editor could)
+        car['reverts'] = car['why'] is None and car['old'][PLATE_LEN - 1:PLATE_LEN] in (b' ', b'\x00')
     return out
 
 
@@ -1941,6 +1944,7 @@ def read(b):
                              'key': (cars.get(r['guid']) or {}).get('key'), 'plate': (cars.get(r['guid']) or {}).get('plate'),
                              'plateEdit': bool(cars.get(r['guid'])) and not cars[r['guid']]['why'],
                              'plateWhy': (cars.get(r['guid']) or {'why': 'layout'})['why'],
+                             'plateReverts': (cars.get(r['guid']) or {}).get('reverts', False),
                              'upgradeEdit': bool(up) and not up['why'],
                              'upgradeWhy': (up or {'why': 'layout'})['why'],
                              'upgrades': {'installed': up['installed'], 'canAdd': up['canAdd'], 'blocked': up['blocked']} if up and not up['why'] else None})
