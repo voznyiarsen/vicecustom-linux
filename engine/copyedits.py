@@ -4,7 +4,7 @@
 An edit names a place in its own save: a money row, an ammo row, a stat's row and table indices. The same thing sits
 somewhere else in another save, so each edit is matched by what it is, not where it was:
 
-  * money: the same account or wallet (bank, Family Savings, bed stash, a character's cash), set to the same amount, at
+  * money: the same account or wallet (bank, BuckMe pending, Family Savings, bed stash, a character's cash), set to the same amount, at
     most what that save allows. The bank's extra stacks and the BuckMe limit fix go along only where that save has them.
   * ammo: the same ammo type for the same character, at most its full load in that save. A type the character doesn't
     carry there is left out.
