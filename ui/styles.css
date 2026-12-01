@@ -571,25 +571,41 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .money-top .bank-face { max-width: 22rem; }
 
 /* Ammo: the guns they carry, as pictures, lit like a display case */
-.weapons { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--sg-space-2); list-style: none; padding: 0; margin: .5rem 0 var(--sg-space-5); }
+.weapons { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr)); gap: var(--sg-space-2); list-style: none; padding: 0; margin: .5rem 0 var(--sg-space-5); }
 .weapons li {
-  position: relative; display: grid; grid-template-rows: 3.75rem auto auto; align-content: start; gap: .1rem; padding: .35rem .65rem .6rem; border-radius: var(--sg-radius-sm);
+  position: relative; display: grid; grid-template-rows: 4.15rem auto auto; align-content: start; gap: .15rem; padding: .4rem .65rem .65rem; border-radius: var(--sg-radius-sm);
   background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); font-size: var(--sg-text-label); color: var(--sg-text-1); min-width: 0;
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), background-color var(--sg-dur-fast) var(--sg-ease-out), transform var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out);
 }
-.weapons .pic { display: grid; place-items: center; height: 3.75rem; margin-bottom: .2rem; color: var(--sg-text-3);
-  background: radial-gradient(60% 55% at 50% 55%, rgb(255 255 255 / .09), transparent 75%); }
-.weapons .pic img { width: 100%; max-width: 8.5rem; height: 3.25rem; object-fit: contain; filter: drop-shadow(0 3px 5px rgb(3 2 14 / .7)); }
-.weapons .pic .icon { width: 1.5rem; height: 1.5rem; opacity: .7; }
+.weapons .pic { display: grid; place-items: center; width: 100%; height: 4.15rem; margin-bottom: .2rem; border-radius: var(--sg-radius-xs); color: var(--sg-text-3);
+  background: radial-gradient(68% 60% at 50% 55%, rgb(255 255 255 / .11), transparent 76%); }
+.weapons .pic.is-fallback { background: radial-gradient(56% 52% at 50% 50%, rgb(255 255 255 / .05), transparent 76%); }
+.weapons .pic img { width: 100%; max-width: 8.75rem; height: 3.55rem; object-fit: contain; filter: drop-shadow(0 4px 7px rgb(3 2 14 / .78)); transition: transform var(--sg-dur-fast) var(--sg-ease-out); }
+.weapons .pic .icon { width: 1.55rem; height: 1.55rem; opacity: .72; }
 .weapons .nm { font-weight: 600; line-height: 1.25; overflow-wrap: break-word; }
 .weapons .kind { color: var(--sg-text-3); font-size: .75rem; line-height: 1.25; }
 .weapons .kind:empty { display: none; }
 .weapons li.more { display: flex; align-items: center; justify-content: center; grid-template-rows: none; min-height: 5rem; color: var(--sg-text-3); text-align: center; }
-.weapons.guns { margin: 0; width: 100%; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
-.weapons.guns li { padding: 0; display: block; transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }
-.weapons.guns label { position: relative; display: grid; grid-template-rows: 3.75rem auto auto; gap: .1rem; padding: .35rem .65rem .6rem; cursor: pointer; border-radius: inherit; }
+.weapons.guns { margin: 0; width: 100%; grid-template-columns: repeat(auto-fill, minmax(9.75rem, 1fr)); }
+.weapons.guns li { padding: 0; display: block; }
+.weapons.guns label { position: relative; display: grid; grid-template-rows: 4.15rem auto auto; gap: .15rem; padding: .4rem .65rem .65rem; cursor: pointer; border-radius: inherit; }
 .weapons.guns input { position: absolute; top: .55rem; inset-inline-start: .55rem; z-index: 1; width: 1.1rem; height: 1.1rem; margin: 0; }
-@media (hover: hover) and (pointer: fine) { .weapons.guns li:hover { border-color: rgb(255 255 255 / .3); background: var(--sg-surface-2); } }
-.weapons.guns li.on { border-color: rgb(253 93 98 / .7); background: rgb(253 93 98 / .1); }
+.pic-zoom {
+  position: absolute; top: .4rem; inset-inline-end: .4rem; z-index: 2; display: grid; place-items: center; width: 1.65rem; height: 1.65rem; padding: 0;
+  border-radius: var(--sg-radius-xs); border: 1px solid var(--sg-line-2); background: rgb(16 15 39 / .78); color: var(--sg-text-2); cursor: pointer;
+  opacity: .55; transition: opacity var(--sg-dur-fast), color var(--sg-dur-fast), border-color var(--sg-dur-fast), background-color var(--sg-dur-fast);
+}
+.pic-zoom .icon { width: .85rem; height: .85rem; }
+.pic-zoom:focus-visible { opacity: 1; outline: 2px solid var(--sg-focus); outline-offset: 2px; color: var(--sg-text-1); }
+@media (hover: hover) and (pointer: fine) {
+  .pic-zoom { opacity: 0; }
+  .weapons.guns li:hover .pic-zoom, .weapons.guns li:focus-within .pic-zoom { opacity: 1; }
+  .pic-zoom:hover { color: var(--sg-text-1); border-color: rgb(255 255 255 / .42); background: var(--sg-surface-2); }
+  .weapons li:not(.more):hover { border-color: rgb(255 255 255 / .24); background: var(--sg-surface-2); transform: translateY(-1px); }
+  .weapons.guns li:hover { border-color: rgb(255 255 255 / .34); background: var(--sg-surface-2); transform: translateY(-2px); box-shadow: var(--sg-elev-1); }
+  .weapons li:hover .pic img { transform: scale(1.04); }
+}
+.weapons.guns li.on { border-color: rgb(253 93 98 / .75); background: rgb(253 93 98 / .11); box-shadow: 0 0 0 1px rgb(253 93 98 / .25), 0 8px 18px -12px rgb(250 40 137 / .65); }
 .weapons.guns li:has(input:focus-visible) { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
 .field.gunfield { align-items: start; }
 .field.gunfield .inputs { flex-direction: column; align-items: stretch; gap: var(--sg-space-3); }
@@ -706,7 +722,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-sub { margin: var(--sg-space-6) 0 var(--sg-space-3); font-size: calc(var(--sg-display-scale) * 1.25rem); }
 .ga-garages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: var(--sg-space-3); }
 .ga-garage { display: grid; align-content: start; gap: var(--sg-space-2); padding: var(--sg-space-3) var(--sg-space-4) var(--sg-space-4); border-radius: var(--sg-radius-md);
-  background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); min-width: 0; }
+  background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); box-shadow: var(--sg-elev-1); min-width: 0; }
 .ga-garage.is-new { border-color: rgb(253 93 98 / .55); border-style: dashed; }
 .ga-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .6rem; }
 .ga-head .nm, .ga-prop-list .nm, .ga-ed-txt .nm { font-weight: 650; overflow-wrap: anywhere; }
@@ -715,9 +731,11 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-flag { display: inline-flex; align-items: center; min-height: 1.35rem; padding: .05rem .5rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2);
   color: var(--sg-text-2); font-size: .75rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
 .ga-flag.new { color: var(--sg-text-projected); border-color: rgb(255 196 92 / .45); }
-.ga-spots { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.ga-spots li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); align-items: center; gap: .5rem; min-height: 2.6rem; padding: .25rem .5rem;
-  border-radius: var(--sg-radius-sm); background: var(--sg-surface-sunken); }
+.ga-flag.free { color: var(--sg-lagoon); border-color: rgb(70 222 214 / .38); }
+.ga-spots { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.ga-spots li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); align-items: center; gap: .5rem; min-height: 2.75rem; padding: .28rem .5rem;
+  border-radius: var(--sg-radius-sm); background: var(--sg-surface-sunken); transition: background-color var(--sg-dur-fast); }
+@media (hover: hover) and (pointer: fine) { .ga-spots li.is-free:hover { background: color-mix(in oklab, var(--sg-surface-sunken) 70%, var(--sg-surface-2)); } }
 .ga-spots li.is-new { background: rgb(255 196 92 / .08); box-shadow: inset 2px 0 0 var(--sg-sun-gold); }
 [dir="rtl"] .ga-spots li.is-new { box-shadow: inset -2px 0 0 var(--sg-sun-gold); }
 /* the spot picked for the next car ("Add a car here"), a parked car's plate, and a model's "parked here" link (pull
@@ -782,9 +800,9 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-cartxt { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; min-width: 0; }
 .ga-car .nm { font-weight: 600; overflow-wrap: anywhere; }
 .ga-free { color: var(--sg-text-3); }
-.ga-thumb { display: inline-grid; place-items: center; flex: none; width: 3.25rem; height: 1.85rem; color: var(--sg-text-3); }
-.ga-thumb img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 4px rgb(3 2 14 / .7)); }
-.ga-thumb .icon { width: 1.1rem; height: 1.1rem; opacity: .7; }
+.ga-thumb { display: inline-grid; place-items: center; flex: none; width: 3.75rem; height: 2.1rem; border-radius: var(--sg-radius-xs); overflow: hidden; color: var(--sg-text-3); background: var(--sg-surface-sunken); }
+.ga-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; outline: 1px solid var(--sg-image-outline); outline-offset: -1px; border-radius: inherit; }
+.ga-thumb .icon { width: 1.15rem; height: 1.15rem; opacity: .68; }
 .ga-loose { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sg-space-2); }
 .ga-loose li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .55rem; padding: .35rem .75rem .35rem .45rem; border-radius: var(--sg-radius-pill);
   border: 1px solid var(--sg-line-1); background: var(--sg-surface-1); font-size: var(--sg-text-small); }
@@ -810,14 +828,54 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-sel select:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
 [dir="rtl"] .ga-sel select { padding: 0 .75rem 0 2.2rem; background-position: 10px 52%, 16px 52%; }
 .ga-sel.ga-none .ga-val { min-height: var(--sg-control-h-sm); display: flex; align-items: center; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+/* Garage view switcher (Grid / List), result count, and visual vehicle card grid */
+.ga-view { display: inline-flex; align-items: center; padding: 3px; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-control); background: var(--sg-input-bg); gap: 2px; flex: none; }
+.ga-vbtn {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem; padding: 0 .75rem; border: 1px solid transparent; border-radius: var(--sg-radius-pill);
+  background: transparent; color: var(--sg-text-2); font: 600 var(--sg-text-label)/1 var(--sg-font-text); cursor: pointer;
+  transition: background-color var(--sg-dur-fast), color var(--sg-dur-fast), border-color var(--sg-dur-fast);
+}
+.ga-vbtn .icon { width: .95rem; height: .95rem; }
+.ga-vbtn[aria-pressed="true"] { background: rgb(253 93 98 / .16); border-color: rgb(253 93 98 / .65); color: var(--sg-text-1); }
+.ga-vbtn:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .ga-vbtn:not([aria-pressed="true"]):hover { color: var(--sg-text-1); background: rgb(255 255 255 / .06); } }
+.ga-meta { display: flex; align-items: center; justify-content: space-between; margin: 0 0 var(--sg-space-3); }
+.ga-count { font-size: var(--sg-text-label); font-weight: 600; color: var(--sg-text-3); font-variant-numeric: tabular-nums; }
+.ga-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: var(--sg-space-3); }
+.ga-card {
+  display: grid; grid-template-rows: auto 1fr auto; min-width: 0; border-radius: var(--sg-radius-md); overflow: hidden;
+  background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); box-shadow: var(--sg-elev-1);
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), transform var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out);
+}
+.ga-card.on { border-color: rgb(255 196 92 / .6); background: linear-gradient(rgb(255 196 92 / .05), rgb(255 196 92 / .05)), var(--sg-surface-1); }
+@media (hover: hover) and (pointer: fine) {
+  .ga-card:hover { border-color: rgb(255 255 255 / .28); transform: translateY(-2px); box-shadow: var(--sg-elev-2); }
+  .ga-card.on:hover { border-color: rgb(255 196 92 / .85); }
+}
+.ga-card-media { position: relative; aspect-ratio: 16 / 9; background: var(--sg-surface-sunken); overflow: hidden; }
+.ga-card-pic { display: grid; place-items: center; width: 100%; height: 100%; color: var(--sg-text-3); }
+.ga-card-pic.is-fallback { background: radial-gradient(70% 70% at 50% 50%, rgb(255 255 255 / .05), transparent 76%), var(--sg-surface-sunken); }
+.ga-card-pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform var(--sg-dur-base) var(--sg-ease-out); }
+.ga-card-pic .icon { width: 2.1rem; height: 2.1rem; opacity: .55; }
+@media (hover: hover) and (pointer: fine) { .ga-card:hover .ga-card-pic img { transform: scale(1.045); } }
+.ga-card-badges { position: absolute; top: .45rem; inset-inline-end: .45rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; pointer-events: none; }
+.ga-card-badges .wd-tag { background: rgb(16 15 39 / .86); backdrop-filter: blur(4px); }
+.ga-card-body { display: grid; align-content: start; gap: .15rem; padding: .6rem .75rem .45rem; min-width: 0; }
+.ga-card-body .nm { font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.ga-card-body .sub { color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.ga-card-tags { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .35rem; }
+.ga-card-tags .wd-tag { min-height: 1.3rem; padding: .05rem .45rem; font-size: .7rem; }
+.ga-card-foot { display: flex; align-items: center; justify-content: flex-end; padding: .35rem .75rem .65rem; }
+.ga-card-foot .btn { width: 100%; justify-content: center; }
+
 .ga-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--sg-line-1); }
 .ga-list li { border-bottom: 1px solid var(--sg-line-1); transition: background-color var(--sg-dur-fast); }
 .ga-list li.on { background: rgb(253 93 98 / .06); }
 @media (hover: hover) and (pointer: fine) { .ga-list li:hover { background: var(--sg-surface-1); } }
-.ga-mrow { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto auto; align-items: center; gap: .3rem var(--sg-space-4); min-height: 3.25rem; padding: .4rem .5rem; }
-.ga-mrow .pic { display: grid; place-items: center; height: 2.5rem; color: var(--sg-text-3); }
-.ga-mrow .pic img { width: 4.5rem; height: 2.5rem; object-fit: contain; filter: drop-shadow(0 3px 5px rgb(3 2 14 / .7)); }
-.ga-mrow .pic .icon { width: 1.25rem; height: 1.25rem; opacity: .6; }
+.ga-mrow { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto auto; align-items: center; gap: .3rem var(--sg-space-4); min-height: 3.35rem; padding: .42rem .5rem; }
+.ga-mrow .pic { display: grid; place-items: center; width: 5rem; height: 2.8rem; border-radius: var(--sg-radius-xs); overflow: hidden; background: var(--sg-surface-sunken); color: var(--sg-text-3); }
+.ga-mrow .pic img { width: 100%; height: 100%; object-fit: cover; display: block; outline: 1px solid var(--sg-image-outline); outline-offset: -1px; border-radius: inherit; }
+.ga-mrow .pic .icon { width: 1.25rem; height: 1.25rem; opacity: .62; }
 .ga-mrow .txt { display: grid; min-width: 0; }
 .ga-mrow .nm { font-weight: 600; overflow-wrap: anywhere; }
 .ga-mrow .tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; }
@@ -828,12 +886,12 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-tag--picked { color: var(--sg-text-projected); border-color: rgb(255 196 92 / .45); }
 .ga-tag--owned { color: var(--sg-text-1); background: var(--sg-surface-2); }
 .ga-ed-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: var(--sg-space-3); }
-.ga-ed { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: .6rem var(--sg-space-4); padding: var(--sg-space-3) var(--sg-space-4);
-  border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); }
+.ga-ed { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; gap: .6rem var(--sg-space-4); padding: var(--sg-space-3) var(--sg-space-4);
+  border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); box-shadow: var(--sg-elev-1); }
 .ga-ed.is-new { border-color: rgb(255 196 92 / .45); }
-.ga-ed > .pic { display: grid; place-items: center; height: 3rem; color: var(--sg-text-3); }
-.ga-ed > .pic img { width: 5.5rem; height: 3rem; object-fit: contain; filter: drop-shadow(0 3px 5px rgb(3 2 14 / .7)); }
-.ga-ed > .pic .icon { width: 1.4rem; height: 1.4rem; opacity: .6; }
+.ga-ed > .pic { display: grid; place-items: center; width: 6rem; height: 3.375rem; border-radius: var(--sg-radius-xs); overflow: hidden; background: var(--sg-surface-sunken); color: var(--sg-text-3); }
+.ga-ed > .pic img { width: 100%; height: 100%; object-fit: cover; display: block; outline: 1px solid var(--sg-image-outline); outline-offset: -1px; border-radius: inherit; }
+.ga-ed > .pic .icon { width: 1.45rem; height: 1.45rem; opacity: .62; }
 .ga-ed-txt { display: grid; gap: .1rem; min-width: 0; }
 .ga-ed-act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .ga-prop-list .nm { display: inline; }
@@ -844,6 +902,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-exp-risk { margin-top: var(--sg-space-2); }
 @media (max-width: 600px) {
   .ga-garages, .ga-ed-list { grid-template-columns: minmax(0, 1fr); }
+  .ga-grid { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: var(--sg-space-2); }
   .ga-picks li { grid-template-columns: auto minmax(0, 1fr); }
   .ga-pick-ctl { grid-column: 1 / -1; justify-content: flex-start; }
   .ga-mrow { grid-template-columns: minmax(0, 1fr) auto; }
@@ -885,8 +944,9 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 /* vehicle compendium: the vehicles still missing, as pictures */
 .vlist { overflow-x: auto; margin-top: var(--sg-space-2); padding: 4px 2px 8px; border-radius: var(--sg-radius-sm); scrollbar-width: thin; scrollbar-color: var(--sg-night-700) transparent; }
 .vehicles { display: flex; gap: var(--sg-space-2); list-style: none; margin: 0; padding: 0; }
-.vehicles li { flex: none; display: grid; gap: .3rem; width: 9rem; padding: .4rem .4rem .55rem; border-radius: var(--sg-radius-sm); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); }
-.vehicles img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; display: block; }
+.vehicles li { flex: none; display: grid; gap: .3rem; width: 9.25rem; padding: .4rem .4rem .55rem; border-radius: var(--sg-radius-sm); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); }
+.vehicles .pic-btn { display: block; width: 100%; border-radius: var(--sg-radius-xs); overflow: hidden; }
+.vehicles img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: var(--sg-radius-xs); outline: 1px solid var(--sg-image-outline); outline-offset: -1px; }
 .vehicles span { font-size: .8125rem; font-weight: 600; line-height: 1.25; padding-inline: .2rem; overflow-wrap: anywhere; }
 .field.vfield { align-items: start; }
 .field.vfield .vlist { grid-column: 1 / -1; min-width: 0; }
@@ -895,7 +955,14 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .finder { display: flex; flex-wrap: wrap; gap: var(--sg-space-2) var(--sg-space-5); align-items: center; margin-bottom: var(--sg-space-4); }
 .search { position: relative; display: flex; align-items: center; flex: 1 1 20rem; }
 .search .icon { position: absolute; inset-inline-start: .9rem; color: var(--sg-text-3); width: 1.15rem; height: 1.15rem; pointer-events: none; }
-.finder input[type="search"] { width: 100%; padding-inline-start: 2.6rem; font-weight: 400; font-size: var(--sg-text-body); }
+.finder input[type="search"] { width: 100%; padding-inline-start: 2.6rem; padding-inline-end: 2.3rem; font-weight: 400; font-size: var(--sg-text-body); }
+.search .kbd {
+  position: absolute; inset-inline-end: .75rem; display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem;
+  border-radius: var(--sg-radius-xs); border: 1px solid var(--sg-line-2); background: var(--sg-surface-2); color: var(--sg-text-3);
+  font: 600 .75rem/1 var(--sg-font-mono); pointer-events: none; transition: opacity var(--sg-dur-fast);
+}
+.search:focus-within .kbd, .search:has(input:not(:placeholder-shown)) .kbd { opacity: 0; }
+@media (hover: none) and (pointer: coarse) { .search .kbd { display: none; } }
 .finder .toggle { font-size: var(--sg-text-small); color: var(--sg-text-2); min-height: 2.5rem; }
 .raw { width: 100%; border-collapse: collapse; font-size: var(--sg-text-small); }
 .raw th { text-align: start; padding: .55rem .75rem; font-size: .75rem; font-weight: 600; color: var(--sg-text-3); border-bottom: 1px solid var(--sg-line-2); }
@@ -1616,6 +1683,36 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .dialog-actions > .btn { flex: 1 1 100%; }
   .support-head { gap: var(--sg-space-3); }
 }
+/* Clickable vehicle/weapon pictures and enlarged art preview lightbox */
+.pic-btn {
+  padding: 0; border: 0; background: transparent; cursor: zoom-in; text-align: inherit; color: inherit; font: inherit;
+}
+.pic-btn:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.pic-btn img { transition: transform var(--sg-dur-fast) var(--sg-ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .pic-btn:hover img { transform: scale(1.045); }
+}
+.lightbox { width: min(38rem, 100% - 2 * var(--sg-space-4)); }
+.lightbox-box { gap: var(--sg-space-3); }
+.lightbox-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sg-space-3); }
+.lightbox-txt { display: grid; gap: .15rem; min-width: 0; }
+.lightbox-sub { margin: 0; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.lightbox-stage {
+  display: grid; place-items: center; border-radius: var(--sg-radius-md); overflow: hidden;
+  border: 1px solid var(--sg-line-2); background: var(--sg-surface-sunken);
+}
+.lightbox--vehicle .lightbox-stage { aspect-ratio: 16 / 9; }
+.lightbox--vehicle .lightbox-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lightbox--weapon .lightbox-stage {
+  min-height: 12.5rem; padding: var(--sg-space-6) var(--sg-space-5);
+  background: radial-gradient(65% 60% at 50% 52%, rgb(255 255 255 / .12), transparent 76%), var(--sg-surface-sunken);
+}
+.lightbox--weapon .lightbox-stage img {
+  width: min(100%, 24rem); height: auto; max-height: 11rem; object-fit: contain;
+  filter: drop-shadow(0 8px 18px rgb(3 2 14 / .85));
+}
 @media (prefers-reduced-motion: reduce) {
   .dialog[open], .dialog[open]::backdrop { animation: none; }
+  .weapons li, .weapons .pic img, .pic-zoom, .ga-card, .ga-card-pic img, .pic-btn img { transition: none; transform: none; }
+  .weapons li:not(.more):hover, .weapons.guns li:hover, .ga-card:hover, .weapons li:hover .pic img, .ga-card:hover .ga-card-pic img, .pic-btn:hover img { transform: none; }
 }
