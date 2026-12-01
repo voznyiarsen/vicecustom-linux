@@ -4792,9 +4792,8 @@
   // page makes no request of its own for any of this: it only shows links, which open in the player's browser
   // (target=_blank: both desktop apps hand those to the system browser). The Support pill in the masthead, the footer link
   // and the Help answer open the Support dialog; the Done screen after a send-back shows a quiet card; and after a
-  // send-back this page saw succeed, the dialog asks once per version: never on the first run, never while a job runs, and
-  // never again after "Don't show this again". It remembers that in this browser's localStorage, as the language is kept
-  // (save-garage-support: {"since": first seen, "asked": the version it last asked in, "never": true}).
+  // send-back this page saw succeed, the dialog asks, not while a job runs. It keeps a little in this browser's
+  // localStorage, as the language is kept (save-garage-support: {"since": first seen, "asked": the version last seen}).
   const SUPPORT_URL = 'https://savegarage.dev/support';
   const TIPS = [1, 5, 10];                         // the website's ?a= amounts, in US dollars: "$5" in every language
   const SUPPORT_KEY = 'save-garage-support';
@@ -4818,8 +4817,8 @@
   })();
   // ... and a Save Garage that has just installed an update ran here before
   const firstRun = () => FIRST_RUN && !S.state?.update?.installed;
-  // the dialog may ask: the version is known, it hasn't asked in this one, it wasn't turned off, and this isn't the first run
-  const supportMay = () => { const p = prefs(); return !!(p && !p.never); };
+  // the dialog may ask whenever this browser keeps its settings (it only comes up after a send-back this page saw succeed)
+  const supportMay = () => !!prefs();
   // the player has seen it in this version (opened Support, or followed a tip link), so the dialog won't ask in it
   const supportSeen = () => { const v = S.state?.version, p = prefs(); if (v && p && p.asked !== v) savePrefs({...p, asked: v}); };
 
@@ -4844,8 +4843,7 @@
     if (mode === 'ask') return `<div class="dialog-box">
         <p class="support-done">${ic('check-circle')}<span>Your save is back on the PS5</span></p>${head}
         <div class="dialog-actions"><button class="btn primary" type="button" data-act="support-open">${ic('heart')}Support Save Garage</button>
-          <button class="btn" type="button" data-act="support-later" data-first>Not now</button>
-          <button class="btn quiet" type="button" data-act="support-never">Don’t show this again</button></div></div>`;
+          <button class="btn" type="button" data-act="support-later" data-first>Not now</button></div></div>`;
     return `<div class="dialog-box">${head}${tipChoices('tip-label-dialog')}
         <div class="dialog-actions"><button class="btn" type="button" data-act="support-close">Close</button></div></div>`;
   }
@@ -5230,7 +5228,7 @@
     const review = S.reviewOpen ? `<ul class="review">${list.map(c => `<li><span>${esc(c.label || 'Change')}</span><span>${esc(fmtChange(c.value))} to ${esc(fmtChange(c.newValue))}</span></li>`).join('')}</ul>` : '';
     const job = st.job || {};
     const jobLine = job.kind === 'patch' && job.status !== 'idle' && !(job.status === 'done' && !isDirty)
-      ? `<div class="job-line">${job.status === 'error' ? `<span class="risk danger">${sign('danger')}${esc(ERR[job.error?.code] || ERR.internal)}</span>${signinFix(job.error?.code, 'patch')}` : `<span class="pill"><span class="dot ${job.status === 'done' ? 'ok' : 'wait'}"></span>${esc(STAGE[job.stage] || job.stage)}</span>${job.slotCount > 1 && job.slotIndex ? ` <small>Save ${job.slotIndex} of ${job.slotCount}</small>` : ''}`}</div>` : '';
+      ? `<div class="job-line">${job.status === 'error' ? `<span class="risk danger">${sign('danger')}${esc(ERR[job.error?.code] || ERR.internal)}</span>${signinFix(job.error?.code, 'patch')}${job.error?.detail ? `<div class="detail">${esc(job.error.detail)}</div>` : ''}${logBlock(job)}` : `<span class="pill"><span class="dot ${job.status === 'done' ? 'ok' : 'wait'}"></span>${esc(STAGE[job.stage] || job.stage)}</span>${job.slotCount > 1 && job.slotIndex ? ` <small>Save ${job.slotIndex} of ${job.slotCount}</small>` : ''}`}</div>` : '';
     const full = html + jobLine + (S.copyOpen ? copyPanel(st, s) : '') + review;
     if (pendingEl.dataset.html !== full) { pendingEl.innerHTML = full; pendingEl.dataset.html = full; }
     const rising = pendingEl.hidden || pendingEl.classList.contains('is-leaving');
@@ -5348,7 +5346,6 @@
     if (a === 'support') { openSupport('panel', b); return; }   // the masthead pill, the footer link, Help's button
     if (a === 'support-open') { supportPanel(); return; }       // the question's Support Save Garage: the tip choices
     if (a === 'support-later' || a === 'support-close') { supportClose(); return; }
-    if (a === 'support-never') { savePrefs({...prefs(), never: true}); supportClose(); return; }
     if (a === 'art-preview') { openLightbox(b.dataset, b); return; }
     if (a === 'lightbox-close') { lightboxDlg?.close(); return; }
     if (a === 'go') {
