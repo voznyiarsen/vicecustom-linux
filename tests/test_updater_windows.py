@@ -129,6 +129,7 @@ class StagedShellMinTests(unittest.TestCase):
                 self.assertEqual(st['version'], '1.38.1')
 
 
+@unittest.skipUnless(os.name == 'nt', 'exercises Windows os.replace/path retry behaviour; runs on Windows only')
 class WindowsRetryTests(unittest.TestCase):
     def test_write_json_retries_transient_permission_error(self):
         with tempfile.TemporaryDirectory() as td:
