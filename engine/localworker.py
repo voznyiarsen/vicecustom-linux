@@ -31,7 +31,7 @@ MAX_ARCHIVE bytes, and a result is used only after "done": at most MAX_ENTRIES e
 names that pass the path guard Garlic.decrypt uses. A job that fails leaves no file behind, and an error never names
 the helper's address (job details end up in bug reports).
 """
-import ipaddress, json, os, re, shutil, socket, stat, struct, time, uuid, zipfile, zlib
+import ipaddress, json, os, re, shutil, socket, stat, struct, tempfile, time, uuid, zipfile, zlib
 
 import garlic
 
@@ -472,16 +472,83 @@ def _repack(src, dest):
                     shutil.copyfileobj(r, w, CHUNK)
 
 
+def _slayer_wrap(name, data):
+    """A GarlicSaves chives.dat: the one inner file (the PS5 save as the game wrote it, in the native ASAV container) in
+    the SLAYER1 wrapper, so the send-back re-encode has the original ASAV as its template, exactly where xboxsave.encode
+    and GarlicSaves both keep it."""
+    n = name.encode('ascii')
+    return b'SLAYER1\0' + struct.pack('<II', 1, len(n)) + n + struct.pack('<Q', len(data)) + data
+
+
+def _decode_dir(top, keys):
+    """The helper unseals the PFS into `top` as the raw inner files, where the save file is the game's native ASAV
+    container. Turn that folder into the shape Save Garage reads, the same as garlic.Garlic.decrypt returns: the save
+    file becomes its JSAV (xboxsave.decode), and the original ASAV is kept as chives.dat (the re-encode's template).
+    Only a file whose first bytes are the ASAV magic is touched; sce_sys and anything else is left as it is."""
+    import xboxsave
+    for name in sorted(os.listdir(top)):
+        p = os.path.join(top, name)
+        if not os.path.isfile(p):
+            continue
+        with open(p, 'rb') as f:
+            if f.read(4) != b'ASAV':
+                continue
+        with open(p, 'rb') as f:
+            raw = f.read()
+        jsav, _ = xboxsave.decode(raw, keys)
+        with open(p, 'wb') as f:
+            f.write(jsav)
+        with open(os.path.join(top, 'chives.dat'), 'wb') as f:
+            f.write(_slayer_wrap(name, raw))
+    return top
+
+
+def _encode_dir(ws_dir, keys):
+    """The reverse, before the helper reseals the PFS: the edited save file is a JSAV, so turn it back into the native
+    ASAV (xboxsave.encode) using the original ASAV in chives.dat as the template, then drop chives.dat, which is Save
+    Garage's own carrier and not a PFS file. The helper is given the raw inner files, as its own decrypt produced them."""
+    import xboxsave
+    chives = os.path.join(ws_dir, 'chives.dat')
+    template = None
+    if os.path.isfile(chives):
+        with open(chives, 'rb') as f:
+            template = xboxsave.unwrap_slayer(f.read())    # the original ASAV (or None), the re-encode's template
+    for name in sorted(os.listdir(ws_dir)):
+        p = os.path.join(ws_dir, name)
+        if not os.path.isfile(p):
+            continue
+        with open(p, 'rb') as f:
+            if f.read(4) != b'JSAV':
+                continue
+        if template is None:
+            raise LocalWorkerError('local worker: no original save to re-encode against (chives.dat is missing)')
+        with open(p, 'rb') as f:
+            jsav = f.read()
+        asav = xboxsave.encode(jsav, template, keys, version=1)
+        with open(p, 'wb') as f:
+            f.write(asav)
+    if os.path.isfile(chives):
+        os.remove(chives)
+    return ws_dir
+
+
 class LocalWorker:
     """The local worker at host, used as engine/app.py uses a garlic.Garlic: derive (through garlic.OracleRelay),
     decrypt, encrypt, resign and reachable take the same arguments and give the same answers and errors
     (garlic.GarlicError, and garlic.NetworkError for no connection). No sign-in, no worker key, no proxy: the helper is
     on the home network. `problem` says why config.json's setting can't be used; every job then fails with it and
-    nothing is sent anywhere."""
+    nothing is sent anywhere.
+
+    The helper does only the PS5-only part, the PFS seal and unseal, and returns the save in its native ASAV container.
+    `keys` (the GTA VI save keys, as xboxsave uses them) lets this class do the rest of what GarlicSaves does on its
+    side, the ASAV<->JSAV codec, on this computer: decrypt gives back the JSAV the editor reads and encrypt takes it.
+    With keys None decrypt and encrypt do only the transfer, leaving the save in its native ASAV container; the app
+    routes the save crypto to a worker only when it has keys (an official build), so a worker without them is keys-only."""
     SERVICE = 'the local worker'                # how the key relay's log names it (garlic.Derivation)
 
-    def __init__(self, host, key_port=KEY_PORT, job_port=JOB_PORT, problem=None):
+    def __init__(self, host, key_port=KEY_PORT, job_port=JOB_PORT, problem=None, keys=None):
         self.host, self.key_port, self.job_port, self.problem = host, key_port, job_port, problem
+        self.keys = keys                            # GTA VI save keys for the ASAV<->JSAV codec, or None (crypto off)
         self.connect_timeout, self.job_timeout = CONNECT_TIMEOUT, JOB_TIMEOUT      # seconds, as run_job takes them
 
     def public(self):
@@ -551,14 +618,40 @@ class LocalWorker:
         try:
             _pack(image_path, packed)
             self._run('decrypt', {}, packed, result, on_status)
-            return _extract(result, out_dir, staged)
+            top = _extract(result, out_dir, staged)
+            return _decode_dir(top, self.keys) if self.keys is not None else top
         finally:
             _remove(packed, result, staged)
 
     def encrypt(self, workspace_zip, account_id_hex, out_path, on_status=None):
         """The workspace ZIP of a decrypted save's folder -> the encrypted save image for account_id_hex, written to
-        out_path (as Garlic.encrypt). The workspace goes to the helper packed again without compression."""
-        return self._image('encrypt', account_id_hex, out_path, on_status, lambda dest: _repack(workspace_zip, dest))
+        out_path (as Garlic.encrypt). Every JSAV in it is turned back into the native ASAV first, then the raw inner
+        files go to the helper, which reseals the PFS."""
+        pack = (lambda dest: self._encode_pack(workspace_zip, dest)) if self.keys is not None \
+            else (lambda dest: _repack(workspace_zip, dest))
+        return self._image('encrypt', account_id_hex, out_path, on_status, pack)
+
+    def _encode_pack(self, workspace_zip, dest):
+        """The edit's workspace ZIP (its save file a JSAV) -> the stored ZIP the helper takes: each JSAV turned back into
+        the native ASAV (xboxsave.encode, chives.dat as template) and chives.dat dropped, so the helper gets the raw
+        inner files its own decrypt gave, resealed into the PFS."""
+        with tempfile.TemporaryDirectory() as tmp:
+            with zipfile.ZipFile(workspace_zip) as z:
+                for i in z.infolist():                      # guard against path traversal
+                    n = i.filename.replace('\\', '/')
+                    if n.startswith('/') or '..' in n.split('/') or ':' in n:
+                        raise LocalWorkerError('local worker: unsafe workspace archive')
+                z.extractall(tmp)
+            for d in sorted(os.listdir(tmp)):
+                dp = os.path.join(tmp, d)
+                if os.path.isdir(dp):
+                    _encode_dir(dp, self.keys)
+            with zipfile.ZipFile(dest, 'x', zipfile.ZIP_STORED, allowZip64=False) as zout:
+                for root, ds, fs in os.walk(tmp):
+                    ds.sort()
+                    for f in sorted(fs):
+                        fp = os.path.join(root, f)
+                        zout.write(fp, os.path.relpath(fp, tmp).replace(os.sep, '/'))
 
     def resign(self, image_path, account_id_hex, out_path, on_status=None):
         """An encrypted save image -> the same save signed for another PSN account, written to out_path (as Garlic.resign).

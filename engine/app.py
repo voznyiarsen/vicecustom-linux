@@ -102,16 +102,30 @@ ACCOUNT = {'signin': stored_signin(CFG)}                     # the stored sign-i
 G = garlic.Garlic(CFG.get('serverUrl'), DEV_KEY or (ACCOUNT['signin'] or {}).get('key'), CFG.get('proxy'))
 
 
+def _codec_keys():
+    """The GTA VI save keys (data/xbox/keys.json, as the Xbox import feature stores them) the local worker needs for the
+    ASAV<->JSAV codec, so it can do the whole save crypto on this computer, or None when they aren't there."""
+    try:
+        import xboxsave
+        return xboxsave.parse_keys((DATA / 'xbox' / 'keys.json').read_bytes())
+    except Exception:
+        return None
+
+
 def _failover_backend():
-    """The backend that serves transfer keys when GarlicSaves is rate limited, busy or too slow. In order:
-    a worker console on the user's own network (config.json "worker": host/keyPort/jobPort), else Save Garage's own relay
-    at savegarage.dev when this is an official build (it carries a signing token; a source build or fork has none and
-    gets None). GarlicSaves stays primary; this only steps in. Keys only — no save or account ID ever goes to it."""
+    """The backend that steps in when GarlicSaves is rate limited, busy or too slow. In order: a worker console on the
+    user's own network (config.json "worker": host/keyPort/jobPort), else Save Garage's own relay at savegarage.dev when
+    this is an official build (it carries a signing token; a source build or fork has none and gets None). GarlicSaves
+    stays primary; this only steps in. The relay is keys only, and nothing of a save ever goes to it. The local worker,
+    on the user's own console, also does the save crypto when this is an official build and the codec keys are present;
+    with no keys or token it still serves transfer keys, and the crypto stays with GarlicSaves."""
     w = CFG.get('worker') if isinstance(CFG, dict) else None
     if isinstance(w, dict) and w.get('host'):
         try:
-            import localworker
-            return localworker.LocalWorker(w['host'], w.get('keyPort', localworker.KEY_PORT), w.get('jobPort', localworker.JOB_PORT))
+            import localworker, relayworker
+            keys = _codec_keys() if relayworker.load_token() else None      # the codec only in official builds
+            return localworker.LocalWorker(w['host'], w.get('keyPort', localworker.KEY_PORT),
+                                           w.get('jobPort', localworker.JOB_PORT), keys=keys)
         except Exception:
             return None
     try:
@@ -123,6 +137,11 @@ def _failover_backend():
 
 
 LOCAL_WORKER = _failover_backend()
+# GarlicSaves stays the primary for the save crypto. A local worker that can run the codec (official build, codec keys,
+# own console) is a fallback for decrypt/encrypt/resign when GarlicSaves is busy, down or unreachable; otherwise W is G,
+# byte for byte the same as before.
+_CRYPTO_FALLBACK = LOCAL_WORKER if getattr(LOCAL_WORKER, 'keys', None) is not None else None
+W = garlic.FailoverGarlic(G, _CRYPTO_FALLBACK) if _CRYPTO_FALLBACK is not None else G
 
 
 def write_private(path, text):
@@ -807,7 +826,7 @@ def load_slot(sess, name, enc_path):
     raises Unreadable when the slot still can't be read."""
     dec_root = sess / 'dec'
     for n in range(1, DECRYPT_TRIES + 1):
-        top = Path(G.decrypt(str(enc_path), str(dec_root), on_status=lambda s: log('decrypt %s: %s' % (name, s))))
+        top = Path(W.decrypt(str(enc_path), str(dec_root), on_status=lambda s: log('decrypt %s: %s' % (name, s))))
         problem = damaged(name, top)
         if not problem:
             try:
@@ -920,7 +939,7 @@ def copy_to_user(sess, lib, entry_id, target):
             pass
         for attempt in range(RESIGN_TRIES + 1):
             try:
-                G.resign(str(src), account, str(dest), on_status=lambda s, n=src.name: log('resign %s: %s' % (n, s)))
+                W.resign(str(src), account, str(dest), on_status=lambda s, n=src.name: log('resign %s: %s' % (n, s)))
                 break
             except garlic.RateLimited as e:
                 if attempt == RESIGN_TRIES:
@@ -942,7 +961,7 @@ def copy_to_user(sess, lib, entry_id, target):
         created = [src for src, _ in fresh]
         probe = min((d for d in created if SLOT_RE.fullmatch(d.name)), key=lambda d: d.stat().st_size, default=created[0])
         stage('resign_check')
-        top = Path(G.decrypt(str(probe), str(work / 'check'), on_status=lambda s: log('check %s: %s' % (probe.name, s))))
+        top = Path(W.decrypt(str(probe), str(work / 'check'), on_status=lambda s: log('check %s: %s' % (probe.name, s))))
         got = sfo_fields(top / 'sce_sys' / 'param.sfo').get('_account')
         if got != account:
             raise Fail('resign_failed', 'the copy is still signed for another account')
@@ -2017,7 +2036,7 @@ def encrypt_and_import(sess, slot, mod):
                 zf.write(fp, fp.relative_to(mod.parent).as_posix())
     stage('encrypting')
     enc = sess / 'enc'; enc.mkdir(exist_ok=True)
-    out = G.encrypt(str(z), slot['account'], str(enc / slot['file']), on_status=lambda s: log('encrypt: ' + s))
+    out = W.encrypt(str(z), slot['account'], str(enc / slot['file']), on_status=lambda s: log('encrypt: ' + s))
     stage('importing')
     run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(STATE['entryId']), slot['file'], out])
     try:

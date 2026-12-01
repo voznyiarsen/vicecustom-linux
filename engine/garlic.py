@@ -989,3 +989,36 @@ class OracleRelay:
                     self._busy, self._paused_until = 0, time.monotonic() + self.PAUSE
                     self.log('Key service: GarlicSaves was too busy for %d tries in a row, so Save Garage asks it nothing '
                              'for %d s' % (self.BUSY_IN_A_ROW, self.PAUSE))
+
+
+class FailoverGarlic:
+    """GarlicSaves with a fallback for the save crypto. decrypt, encrypt and resign try GarlicSaves first and, only when
+    it is too busy, down or unreachable (RETRYABLE, never a refusal about the save itself, which the fallback would turn
+    down too), run again on the fallback, a worker that does the same crypto on the user's own console. Every other
+    attribute is GarlicSaves' own, so this stands in for it everywhere. .failovers counts when the fallback was used."""
+    RETRYABLE = (RateLimited, Unavailable, NetworkError)        # busy, down or no connection; not BadRequest/KeyDisabled
+
+    def __init__(self, primary, fallback):
+        self.primary, self.fallback = primary, fallback
+        self.failovers = {'decrypt': 0, 'encrypt': 0, 'resign': 0}
+
+    def _run(self, op, args, kw):
+        try:
+            return getattr(self.primary, op)(*args, **kw)
+        except self.RETRYABLE:
+            if self.fallback is None:
+                raise
+            self.failovers[op] += 1
+            return getattr(self.fallback, op)(*args, **kw)
+
+    def decrypt(self, *a, **k):
+        return self._run('decrypt', a, k)
+
+    def encrypt(self, *a, **k):
+        return self._run('encrypt', a, k)
+
+    def resign(self, *a, **k):
+        return self._run('resign', a, k)
+
+    def __getattr__(self, name):                               # everything else (sign_in, health, reachable, key, ...)
+        return getattr(self.primary, name)
