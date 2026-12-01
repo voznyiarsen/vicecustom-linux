@@ -795,6 +795,17 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-up input { margin: 0; accent-color: var(--sg-sun-gold); }
 .ga-picks .ga-plate-err { grid-column: 1 / -1; }
 .ga-ed .ga-plate-err { flex-basis: 100%; }
+/* Remove / Replace a parked car: the buttons flow under the car's name, in the car column */
+.ga-car-acts { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.ga-car-acts .btn { min-height: 1.9rem; }
+.ga-danger { color: var(--sg-sign-red-text); }
+@media (hover: hover) and (pointer: fine) { .ga-danger:hover { border-color: rgb(253 93 98 / .5); } }
+.ga-repl.is-on { border-color: var(--sg-lagoon); color: var(--sg-lagoon); }
+.ga-flag.warn { color: var(--sg-sign-red-text); border-color: rgb(253 93 98 / .45); }
+.ga-repl-to { display: inline-flex; align-items: center; gap: .2rem; color: var(--sg-text-2); font-weight: 600; }
+.ga-repl-to .icon { width: .8rem; height: .8rem; flex: none; }
+.ga-spots li.is-removing { background: rgb(253 93 98 / .07); box-shadow: inset 2px 0 0 rgb(253 93 98 / .7); }
+[dir="rtl"] .ga-spots li.is-removing { box-shadow: inset -2px 0 0 rgb(253 93 98 / .7); }
 .ga-target { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; margin-bottom: var(--sg-space-4); }
 .ga-target .ga-where-to { font-weight: 600; }
 .ga-target .btn { margin-inline-start: auto; }

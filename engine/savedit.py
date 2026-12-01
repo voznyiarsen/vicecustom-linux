@@ -340,7 +340,7 @@ def apply(b, edits):
             raise SaveError('stale_item') from e
         log += rlog
     if edits.get('garage'):                          # vehicles and properties, garage.py's choice ({'add': [...], 'properties':
-        import garage                                # {'give': [...]}, 'experimental': bool}); before the Completion parts too
+        import garage                                # {'give': [...]}, 'remove': [...], 'replace': [...], 'experimental': bool}); before Completion
         try:
             b, glog = garage.apply(b, edits['garage'])
         except SaveError:
