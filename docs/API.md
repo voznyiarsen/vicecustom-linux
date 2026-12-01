@@ -108,7 +108,13 @@ has one or more of its own boxes but holds $0 (no money rows yet), it is still l
 `experimental: true` (experimental, not tested on a PS5 yet); editing it adds the needed money rows under its existing own
 boxes. The safehouse bed stash under `property_storage` (ten $20,000 cash boxes in game-written saves, $200,000 max) is
 listed as `kind: "stash"` with `boxes`, `empty` and `experimental: true` (also experimental, not tested on a PS5 yet),
-kept separate from Lucia's wallet `cash`. The game adds one own box per
+kept separate from Lucia's wallet `cash`. BuckMe's pending deposits account (`0x72151ac3` under `slotid_banks`, holding
+a single `currency_cash` row at `slotid_currency` paired with the pending queue `$0x92a8e532` in `ScriptBankLedger`) is
+listed as `kind: "pending"` with `chunkSize` (half the checking account's own-box `max`), `maxEntries` (100),
+`entries` (active queued ledger entries), `empty` and `experimental: true` (experimental, not tested on a PS5 yet):
+editing it stores the total in one inventory slot, splits the ledger queue into `Balance: -1` chunks of `chunkSize` so
+each clears automatically as checking room opens up, and moves `moneyownednowbank` and `moneyownednow` by the same
+delta. The game adds one own box per
 BuckMe tier, and `tier` names the highest the save has: `standard` ($15,000), `silver` ($100,000), `gold` ($500,000)
 or `black` ($2,000,000, the tier the game calls Premium and its own top limit: 15,000 + 85,000 + 400,000 + 1,500,000,
 one money row in each box).

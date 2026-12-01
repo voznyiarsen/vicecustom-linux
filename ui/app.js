@@ -1601,7 +1601,7 @@
   const TIER = {standard: 'BuckMe tier: Standard', silver: 'BuckMe tier: Silver', gold: 'BuckMe tier: Gold', black: 'BuckMe tier: Premium'};
   function panelMoney(s) {
     const items = (s.items || []).filter(x => x.kind !== 'other');
-    const name = x => ({bank: 'Bank account', savings: 'Family Savings', stash: 'Bed stash', cash: 'Cash, ' + (x.inv === 0 ? 'Lucia' : 'Jason')})[x.kind];
+    const name = x => ({bank: 'Bank account', pending: 'BuckMe pending', savings: 'Family Savings', stash: 'Bed stash', cash: 'Cash, ' + (x.inv === 0 ? 'Lucia' : 'Jason')})[x.kind];
     // a bank already past its own boxes (versions 1.26 to 1.30 put the rest in extra stacks); stuck money has its own fix
     const over = x => x.kind === 'bank' && !(x.stuck > 0) && x.value > x.max;
     // Family Savings boxes an older version put under the bank raise BuckMe's limit even when empty (issue #19)
@@ -1617,6 +1617,7 @@
                           ? `Your bank account is empty ($0). Adding money to an empty account creates new money entries in the save and hasn’t been tested on a PS5 yet. Up to $${nf.format(x.max)}: what the bank’s own money boxes hold at this point in the story.`
                           : `Up to $${nf.format(x.max)}: what the bank’s own money boxes hold at this point in the story. Shops can spend all of it. The limit grows as the story goes on.`,
                         savings: `Up to $${nf.format(x.max)}.`,
+                        pending: `Queued BuckMe deposits (up to $${nf.format(x.max)}), stored in one inventory slot and split into $${nf.format(x.chunkSize || 0)} ledger chunks so each clears automatically as checking space opens up. Not tested on a PS5 yet.`,
                         stash: `Cash hidden in your safehouse stash, up to $${nf.format(x.max)} across ${nf.format(x.boxes || 10)} stash spots. Not tested on a PS5 yet.`,
                         cash: `Up to $${nf.format(x.max)}, the size of the wallet.`})[x.kind];
     const stacksOpt = (x, key, on) => `<div class="stacks-opt">
@@ -4711,7 +4712,7 @@
     openSupport('ask');
   }
 
-  const changeLabel = c => c.label || ({bank: 'Bank account', savings: 'Family Savings', stash: 'Bed stash', cash: 'Cash'})[c.kind] || c.kind;
+  const changeLabel = c => c.label || ({bank: 'Bank account', pending: 'BuckMe pending', savings: 'Family Savings', stash: 'Bed stash', cash: 'Cash'})[c.kind] || c.kind;
   // a saved save's changes (slot.changes) as the Send back step lists them: the engine names each cheat it unlocked
   // ("Cheat unlocked: Drunk", docs/API.md), up to 61 lines, so those are one line with their count
   const CHEAT_LINES = [['Cheat unlocked: ', 'Cheats unlocked'], ['Cheat tracker completed: ', 'Cheat trackers completed']];
