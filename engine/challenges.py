@@ -669,20 +669,31 @@ def _apply_trackers(b, want):
 # ---------------------------------------------------------------- profile awards (the Trophies tab)
 AWARD_SET = 0x348d4be2
 AWARD_COUNT = 54                  # every game-written save holds exactly these 54, one per trophy but the Platinum
-# An incomplete award holds either the empty parameter or a stat condition (type 3423802967: threshold + stat source);
-# a complete one holds the empty parameter in every record of the 100% reference saves. Any other shape is left alone.
-_CONDITION = b'{"$type":3423802967,'
+# A complete award holds the empty parameter (so does every one of the 54 records in a 100% save). An incomplete award
+# holds the empty parameter or an unmet progress condition, in one of the two shapes the game writes: a single stat
+# threshold (type 3423802967: threshold + stat source) or an all-of list of such sub-conditions (type 4011723164,
+# carried by the one award that needs several stats at once). Across every real played save checked these were the only
+# non-empty shapes and no complete award ever carried one. Completing an award writes the empty parameter whatever shape
+# it held; an incomplete award in any other shape is one this version doesn't understand, so it is refused and nothing
+# is written. The 100% reference saves this was first built against are all complete, so they never showed a condition.
+_CONDITIONS = (b'{"$type":3423802967,', b'{"$type":4011723164,')
 
 
 def _awards(t):
-    """The profile-award records in order, or layout_changed when the set isn't the 54 records this expects."""
+    """The profile-award records in text order. Raises layout_changed when the set isn't the 54 unique records this
+    expects or a complete award isn't empty, and award_condition when an incomplete award carries a progress condition
+    in a shape this version doesn't recognize (so a real save is refused rather than completed on an unknown layout)."""
     aw = [r for r in _records(t) if r['set'] == AWARD_SET]
     if len(aw) != AWARD_COUNT or len({r['id'] for r in aw}) != AWARD_COUNT:
         raise fl.FeatureError('layout_changed')
     for r in aw:
         p = t[r['param'][0]:r['param'][1]]
-        if p != EMPTY_PARAM and not (not r['done'] and p.startswith(_CONDITION)):
-            raise fl.FeatureError('layout_changed')
+        if p == EMPTY_PARAM:
+            continue
+        if r['done']:
+            raise fl.FeatureError('layout_changed')                # a complete award always holds the empty parameter
+        if not any(p.startswith(c) for c in _CONDITIONS):
+            raise fl.FeatureError('award_condition')               # incomplete award, a progress condition we don't know
     return aw
 
 

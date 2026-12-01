@@ -25,6 +25,15 @@ EMPTY = {'$type': '0x209f39e2'}
 COND = {'$type': 3423802967, '$0x7f35e4f5': 1,
         '$0x371c022c': {'$0xf489d8ba': {'$data': '0x25e86353'}, '$0xf50c1b43': {'$data': '0x00000000'},
                         '$0x24d122e8': {'$data': '0x00000000'}}}
+# The compound ("all of these stats") progress condition a real played save carries on its one multi-stat award: an
+# $0xa0f018c6 list of single sub-conditions. Completing it means the empty parameter, just like the single condition.
+MULTI = {'$type': 4011723164, '$0xa0f018c6': [
+    {'$type': 1108273321, '$0x7f35e4f5': True,
+     '$0x371c022c': {'$0xf489d8ba': {'$data': '0x5d5f4749'}, '$0xf50c1b43': {'$data': '0x00000000'},
+                     '$0x24d122e8': {'$data': '0x00000000'}}},
+    {'$type': 1108273321, '$0x7f35e4f5': True,
+     '$0x371c022c': {'$0xf489d8ba': {'$data': '0x88e9723e'}, '$0xf50c1b43': {'$data': '0x00000000'},
+                     '$0x24d122e8': {'$data': '0x00000000'}}}]}
 
 
 def _rec(i, done, param):
@@ -32,9 +41,16 @@ def _rec(i, done, param):
             fl.key('isComplete'): done}
 
 
-def awards_save(done=2, n=54, cond_at=(53,), extra_stats=()):
-    """A save with the challenges section (54 awards, the first `done` complete) and a stats section."""
-    recs = [_rec(i, i < done, EMPTY if (i < done or i not in cond_at) else COND) for i in range(n)]
+def awards_save(done=2, n=54, cond_at=(53,), multi_at=(), extra_stats=()):
+    """A save with the challenges section (54 awards, the first `done` complete) and a stats section. An incomplete
+    award carries a single stat condition if its index is in cond_at, the compound condition if it is in multi_at."""
+    def _param(i):
+        if i < done:
+            return EMPTY
+        if i in multi_at:
+            return MULTI
+        return COND if i in cond_at else EMPTY
+    recs = [_rec(i, i < done, _param(i)) for i in range(n)]
     other = [_rec(500 + i, False, EMPTY) for i in range(3)]
     sets = [{fl.key('challengeSetId'): {'$data': '0x%08x' % challenges.AWARD_SET}, fl.key('savedChallenges'): recs},
             {fl.key('challengeSetId'): {'$data': '0x%08x' % challenges.CHEAT_SET}, fl.key('savedChallenges'): other}]
@@ -94,6 +110,38 @@ class Awards(unittest.TestCase):
         self.assertTrue(rec['done'])
         self.assertEqual(t[rec['param'][0]:rec['param'][1]], challenges.EMPTY_PARAM)
 
+    def test_real_played_save_layout_with_the_compound_condition(self):
+        # A real played save (SARC0006): part of the set complete, the rest incomplete with two single stat conditions
+        # and one compound ("all of these stats") condition. The old code refused the whole set on the compound shape.
+        b = awards_save(done=23, cond_at=(46, 53), multi_at=(30,))
+        r = challenges.read_awards(b)
+        self.assertEqual((r['done'], r['of'], r['problem']), (23, 54, None))       # recognized, not layout_changed
+        out, log = challenges.apply_awards(b, {'awards': 'all'})
+        self.assertEqual(len(log), 54 - 23)
+        self.assertEqual(challenges.read_awards(out)['done'], 54)
+        t = fl.Save(out).text(SEC)
+        for rec in challenges._records(t):                                         # every award ends done + empty
+            if rec['set'] == challenges.AWARD_SET:
+                self.assertTrue(rec['done'])
+                self.assertEqual(t[rec['param'][0]:rec['param'][1]], challenges.EMPTY_PARAM)
+        self.assertEqual(challenges.apply_awards(out, {'awards': 'all'})[0], out)  # idempotent, byte-identical
+
+    def test_compound_condition_record_is_completed_with_the_empty_parameter(self):
+        out, _ = challenges.apply_awards(awards_save(done=0, cond_at=(), multi_at=(10,)), {'awards': ['0000100a']})
+        t = fl.Save(out).text(SEC)
+        rec = next(r for r in challenges._records(t) if r['id'] == 0x1000 + 10)
+        self.assertTrue(rec['done'])
+        self.assertEqual(t[rec['param'][0]:rec['param'][1]], challenges.EMPTY_PARAM)
+
+    def test_completed_award_with_a_leftover_condition_is_refused(self):
+        # A complete award always holds the empty parameter; a done record carrying a condition is a real surprise.
+        recs = [_rec(i, True, COND if i == 0 else EMPTY) for i in range(54)]
+        sets = [{fl.key('challengeSetId'): {'$data': '0x%08x' % challenges.AWARD_SET}, fl.key('savedChallenges'): recs}]
+        b = synth.container([(SEC, synth.code_section(SEC, {fl.key('savedChallengeSets'): sets}))])
+        with self.assertRaises(fl.FeatureError) as cm:
+            challenges.apply_awards(b, {'awards': 'all'})
+        self.assertEqual(str(cm.exception), 'layout_changed')
+
     def test_refusals(self):
         b = awards_save()
         for bad in (None, {}, {'awards': 3}, {'awards': ['zz']}, {'awards': 'all', 'x': 1}, 'all'):
@@ -111,8 +159,10 @@ class Awards(unittest.TestCase):
         recs = [_rec(i, False, weird if i == 3 else EMPTY) for i in range(54)]
         sets = [{fl.key('challengeSetId'): {'$data': '0x%08x' % challenges.AWARD_SET}, fl.key('savedChallenges'): recs}]
         b = synth.container([(SEC, synth.code_section(SEC, {fl.key('savedChallengeSets'): sets}))])
-        with self.assertRaises(fl.FeatureError):
+        with self.assertRaises(fl.FeatureError) as cm:
             challenges.apply_awards(b, {'awards': 'all'})
+        self.assertEqual(str(cm.exception), 'award_condition')     # a clear, specific error, not a blanket layout_changed
+        self.assertEqual(challenges.read_awards(b)['problem'], 'award_condition')
 
     def test_through_savedit_apply(self):
         self.assertIn('awards', savedit.COMPLETION_KEYS)
