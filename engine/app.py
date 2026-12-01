@@ -144,6 +144,13 @@ _CRYPTO_FALLBACK = LOCAL_WORKER if getattr(LOCAL_WORKER, 'keys', None) is not No
 W = garlic.FailoverGarlic(G, _CRYPTO_FALLBACK) if _CRYPTO_FALLBACK is not None else G
 
 
+def backend_reachable():
+    """Whether a download or a decrypt can go ahead: GarlicSaves is reachable, or a worker on the user's own console
+    can do the whole flow (its transfer keys and its crypto) in its place. Without a crypto-capable worker this is just
+    G.reachable(), so a GarlicSaves outage blocks exactly as before."""
+    return G.reachable() or (_CRYPTO_FALLBACK is not None and _CRYPTO_FALLBACK.reachable())
+
+
 def write_private(path, text):
     """Write a file so a reader never sees half of it and it survives a power cut once this returns, readable and
     writable by its owner only (mode 600; on Windows the per-user data folder keeps it to the user)."""
@@ -654,8 +661,11 @@ def failover_state():
         return None
     r = RELAY['r']
     kind = 'relay' if getattr(LOCAL_WORKER, 'SERVICE', '') == 'the Save Garage relay' else 'worker'
-    return {'worker': True, 'kind': kind, 'localKeys': getattr(r, 'local_keys', 0) if r else 0,
-            'garlic': garlic_health(), 'host': (CFG.get('worker') or {}).get('host') if kind == 'worker' else None}
+    out = {'worker': True, 'kind': kind, 'localKeys': getattr(r, 'local_keys', 0) if r else 0,
+           'garlic': garlic_health(), 'host': (CFG.get('worker') or {}).get('host') if kind == 'worker' else None}
+    if isinstance(W, garlic.FailoverGarlic):            # decrypt/encrypt/resign the worker did because GarlicSaves couldn't
+        out['saveJobs'] = dict(W.failovers)
+    return out
 
 
 # ---------------- steps ----------------
@@ -1477,7 +1487,7 @@ def _decrypt_download(sess, lib, entry_id, owner, uname, title, imgs, reuse_sour
 
 def job_retry_decrypt():
     """Retry GarlicSaves decryption on the latest already-downloaded session without reconnecting to the PS5."""
-    if not G.reachable():
+    if not backend_reachable():
         raise Fail('garlic_unreachable')
     p = _pending_decrypt()
     if not p:
@@ -1692,7 +1702,7 @@ def job_download(reuse=False):
     c = STATE['console']
     if not STATE['paired']:
         raise Fail('not_paired')
-    if not G.reachable():
+    if not backend_reachable():
         raise Fail('garlic_unreachable')
     timestamp = time.time()
     while True:

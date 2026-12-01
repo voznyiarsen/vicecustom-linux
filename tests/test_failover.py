@@ -203,5 +203,25 @@ def _dummy_keys():
     return object()
 
 
+class PreflightReachable(unittest.TestCase):
+    """A download or decrypt may go ahead when GarlicSaves is down but a crypto-capable worker can do the whole flow."""
+
+    def test_backend_reachable(self):
+        import app
+        from unittest.mock import patch
+
+        class R:
+            def __init__(self, ok):
+                self.ok = ok
+
+            def reachable(self):
+                return self.ok
+
+        cases = [((True, None), True), ((False, None), False), ((False, R(True)), True), ((False, R(False)), False)]
+        for (g_ok, worker), expected in cases:
+            with patch.object(app, 'G', R(g_ok)), patch.object(app, '_CRYPTO_FALLBACK', worker):
+                self.assertEqual(app.backend_reachable(), expected, (g_ok, worker))
+
+
 if __name__ == '__main__':
     unittest.main()
