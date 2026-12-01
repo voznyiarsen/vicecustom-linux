@@ -50,6 +50,7 @@ Changes made for Save Garage:
   `DT_ADVERTISE=global` makes the extended (IPv6) console info advertise a global IPv6 address on the peer's prefix
   instead of the PC's link-local one (`local_global_ipv6()`), for a console that won't open the data connection to a
   link-local target; it falls back to the link-local address when no global one is available. Experimental, off by
-  default.
+  default. `global` is accepted as a keyword by `--advertise-address` / `DT_ADVERTISE` (`advertise_setting()`), so it
+  no longer fails the literal-IP check at startup. Confirmed to fix send-back on a CFI-7121 PS5 Pro (GitHub issue #56).
 - Modules this app doesn't use (`dt_export_zip.py`, `dt_ftp_server.py`, `dt_save_editor.py`) and the `local_worker`
   and `ncdt_oracle` folders for jailbroken consoles are not included.

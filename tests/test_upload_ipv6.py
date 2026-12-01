@@ -406,6 +406,28 @@ class TransferPathNoteTests(unittest.TestCase):
         self.assertFalse(app.SEARCH_LINE.match('[ddp] 192.168.1.20: launch4'))
 
 
+class AdvertiseSettingTests(unittest.TestCase):
+    """--advertise-address / DT_ADVERTISE parsing (issue #56): 'global' is a keyword, not a literal IP."""
+
+    def test_global_keyword_is_not_pinned(self):
+        self.assertEqual(dt_source.advertise_setting('global'), ('global', None))
+        self.assertEqual(dt_source.advertise_setting('  GLOBAL '), ('global', None))
+
+    def test_empty_means_auto(self):
+        self.assertEqual(dt_source.advertise_setting(''), ('auto', None))
+        self.assertEqual(dt_source.advertise_setting(None), ('auto', None))
+
+    def test_a_literal_ip_is_pinned(self):
+        mode, packed = dt_source.advertise_setting('192.168.0.5')
+        self.assertEqual(mode, 'pin')
+        self.assertEqual(packed, ipaddress.ip_address('::ffff:192.168.0.5').packed)
+        self.assertEqual(dt_source.advertise_setting('fe80::1')[0], 'pin')
+
+    def test_a_bad_value_raises(self):
+        with self.assertRaises(ValueError):
+            dt_source.advertise_setting('notanip')
+
+
 class LocalGlobalIPv6Tests(unittest.TestCase):
     """The experimental DT_ADVERTISE=global send-back path (issue #56): advertise a global IPv6 on the peer's
     prefix instead of the PC's link-local address."""

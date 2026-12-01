@@ -170,6 +170,19 @@ def packed_address(text):
     return addr.packed
 
 
+def advertise_setting(value):
+    """Interpret --advertise-address / DT_ADVERTISE (issue #56). 'global' is the experimental send-back keyword
+    (advertise a global IPv6 on the console's prefix instead of the PC's link-local address, handled per connection in
+    serve_command); any other non-empty value is a literal IP to pin; empty means auto-detect per connection. Returns
+    (mode, packed) where mode is 'global', 'pin' or 'auto'. Raises ValueError for a value that is neither 'global' nor a
+    valid IP, so main() can report it the same way it always has."""
+    if not value:
+        return 'auto', None
+    if value.strip().lower() == 'global':
+        return 'global', None
+    return 'pin', packed_address(value)
+
+
 def derive_session(sock, oracle_host, oracle_port, client_value, server_value):
     return derive_with_oracle(oracle_host, oracle_port, client_value, server_value)
 
@@ -771,11 +784,17 @@ def main():
         parser.error("--ipv6 requires --advertise-address")
     if args.advertise_address:
         try:
-            DATA_ADDRESS = packed_address(args.advertise_address)
+            mode, pinned = advertise_setting(args.advertise_address)
         except ValueError as exc:
             parser.error(f"--advertise-address is not a valid IP address: {exc}")
-        ADDRESS_PINNED = True
-        print(f"[ddp] advertising the pinned data address {args.advertise_address}", flush=True)
+        if mode == 'global':
+            # the experimental keyword, not a literal to pin; serve_command advertises a global IPv6 per connection
+            os.environ["DT_ADVERTISE"] = "global"
+            print("[compat] DT_ADVERTISE=global: advertising a global IPv6 data address for send-back (issue #56)", flush=True)
+        else:
+            DATA_ADDRESS = pinned
+            ADDRESS_PINNED = True
+            print(f"[ddp] advertising the pinned data address {args.advertise_address}", flush=True)
     print(f"[oracle] deriving command and data keys via {args.oracle_host}:{args.oracle_port}", flush=True)
     family = socket.AF_INET6 if args.ipv6 else socket.AF_INET
     bind_address = "::" if args.ipv6 else "0.0.0.0"
