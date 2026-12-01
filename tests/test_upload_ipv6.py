@@ -406,6 +406,37 @@ class TransferPathNoteTests(unittest.TestCase):
         self.assertFalse(app.SEARCH_LINE.match('[ddp] 192.168.1.20: launch4'))
 
 
+class LocalGlobalIPv6Tests(unittest.TestCase):
+    """The experimental DT_ADVERTISE=global send-back path (issue #56): advertise a global IPv6 on the peer's
+    prefix instead of the PC's link-local address."""
+
+    def setUp(self):
+        self.sock = Mock()
+        self.sock.getsockname.return_value = ('192.0.2.1', 1234)
+
+    def test_prefers_a_global_address_on_the_peers_prefix(self):
+        self.sock.getpeername.return_value = ('2001:db8:1::5', 41234)
+        adapters = {'Wi-Fi': ['192.0.2.1', 'fe80::2%5', '2001:db8:9::a', '2001:db8:1::b'],
+                    'VPN': ['2001:db8:1::c']}
+        with patch.object(dt_source, 'adapter_addresses', return_value=adapters):
+            self.assertEqual(dt_source.local_global_ipv6(self.sock),
+                             ipaddress.IPv6Address('2001:db8:1::b').packed)
+
+    def test_falls_back_to_any_global_when_no_prefix_match(self):
+        self.sock.getpeername.return_value = ('198.51.100.9', 41234)   # IPv4 peer: no prefix to match
+        adapters = {'Wi-Fi': ['192.0.2.1', 'fe80::2%5', '2001:db8:9::a']}
+        with patch.object(dt_source, 'adapter_addresses', return_value=adapters):
+            self.assertEqual(dt_source.local_global_ipv6(self.sock),
+                             ipaddress.IPv6Address('2001:db8:9::a').packed)
+
+    def test_raises_when_only_link_local_is_available(self):
+        self.sock.getpeername.return_value = ('2001:db8:1::5', 41234)
+        adapters = {'Wi-Fi': ['192.0.2.1', 'fe80::2%5']}
+        with patch.object(dt_source, 'adapter_addresses', return_value=adapters):
+            with self.assertRaises(dt_source.LocalIPv6Unavailable):
+                dt_source.local_global_ipv6(self.sock)
+
+
 class FormatDataAddressTests(unittest.TestCase):
     """The send-back diagnostic that logs the data address the console is told to use (issue #56)."""
 

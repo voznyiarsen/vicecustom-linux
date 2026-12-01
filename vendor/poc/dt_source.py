@@ -478,6 +478,34 @@ def select_link_local(sock, attempts, retry=None):
     return local_link_local(sock, attempts.get(peer, 0))
 
 
+def local_global_ipv6(sock):
+    """A global (routable) IPv6 on the interface carrying this command connection, preferring one that shares the
+    peer's /64 prefix. For the experimental DT_ADVERTISE=global send-back path (issue #56): a console that will not
+    open the data connection to the PC's link-local address may accept a global one on the same prefix."""
+    local = ipaddress.ip_address(sock.getsockname()[0].split("%")[0])
+    local = getattr(local, "ipv4_mapped", None) or local
+    try:
+        peer = ipaddress.ip_address(sock.getpeername()[0].split("%")[0])
+    except (ValueError, OSError):
+        peer = None
+    adapter = None
+    for name, addresses in adapter_addresses().items():
+        ips = [ipaddress.ip_address(address.split("%")[0]) for address in addresses]
+        if local not in ips:
+            continue
+        adapter = name
+        routable = sorted({a for a in ips if a.version == 6 and not a.is_link_local
+                           and not a.is_loopback and not a.is_unspecified and not a.is_multicast}, key=int)
+        if peer is not None and peer.version == 6:
+            same_prefix = [a for a in routable if (int(a) >> 64) == (int(peer) >> 64)]
+            if same_prefix:
+                return same_prefix[0].packed
+        if routable:
+            return routable[0].packed
+        break
+    raise LocalIPv6Unavailable(adapter)
+
+
 def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_attempts=None):
     if address_attempts is None:
         address_attempts = {}
@@ -516,7 +544,15 @@ def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_att
             if forced:
                 extended = False
             if extended:
-                address = select_link_local(sock, address_attempts, sub if cmd == 0x91 else None)
+                if os.environ.get("DT_ADVERTISE", "").lower() == "global":
+                    try:
+                        address = local_global_ipv6(sock)
+                        print("[compat] DT_ADVERTISE=global: advertising a global IPv6 data address", flush=True)
+                    except LocalIPv6Unavailable:
+                        address = select_link_local(sock, address_attempts, sub if cmd == 0x91 else None)
+                        print("[compat] DT_ADVERTISE=global: no global IPv6 found, using link-local", flush=True)
+                else:
+                    address = select_link_local(sock, address_attempts, sub if cmd == 0x91 else None)
                 if prepare_ipv6 is None:
                     raise ValueError("IPv6 data listener was not configured")
                 prepare_ipv6()
