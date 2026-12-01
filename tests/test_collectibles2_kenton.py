@@ -70,7 +70,7 @@ class Kenton(unittest.TestCase):
         self.assertEqual((k['counter'], k['counterMatches']), (6, True))
         self.assertEqual(k['treasures'], {'entries': 30, 'found': 30, 'returned': 30})
         self.assertEqual(k['doubloonPickupsOcio']['doubloons'], 10)
-        self.assertEqual((k['found'], k['entries'], k['state']), (34, 34, 'refused'))
+        self.assertEqual((k['found'], k['entries'], k['state']), (34, 34, 'experimental'))
         ln = next(x for x in checklist.read(b)['lines'] if x['key'] == 'kenton')
         self.assertEqual((ln['source'], ln['value'], ln['shown'], ln['counterMatchesPercent']), ('counter', 6, 5, True))
 
@@ -80,10 +80,10 @@ class Kenton(unittest.TestCase):
         ln = next(x for x in checklist.read(b)['lines'] if x['key'] == 'kenton')
         self.assertIs(ln['counterMatchesPercent'], False)
 
-    def test_not_offered(self):
+    def test_needs_the_experimental_opt_in(self):
         with self.assertRaises(fl.FeatureError) as e:
             K.apply(save(), {'categories': ['kenton']})
-        self.assertEqual(str(e.exception), 'not_offered')
+        self.assertEqual(str(e.exception), 'unproven_format')
 
     def test_treasures_are_identified(self):
         self.assertTrue(set(K.KENTON_TREASURES) <= K._known_sets()[0])

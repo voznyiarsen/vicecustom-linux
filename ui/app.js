@@ -1509,7 +1509,7 @@
                            ...(consCount(d.missingAmmo) ? {missingAmmo: JSON.parse(JSON.stringify(d.missingAmmo))} : {}),
                            ...(consCount(d.outfits) ? {outfits: JSON.parse(JSON.stringify(d.outfits))} : {})});
   // the Completion parts the 100% checklist counts, one change each
-  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles'];
+  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs'];
   const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
   // the cheats pick (challenges.apply_cheats): {cheats: 'all' | [ids], story_flag: true}, or the older {trackers}, as
   // [unlocks cheats, sets the story flag]. On a save whose cheats are read, what it has already isn't a change (a pick
@@ -3260,21 +3260,22 @@
     meditation: ['feat', 'activities'], hoops: ['feat', 'hoops'], vehicles: ['feat', 'vehicles'], challenges: ['feat', 'challenges'],
     animals: ['comp', 'animals'], weapons: ['comp', 'weapons'], stunts: ['stunts'],
     races: ['act', 'races'], racechallenges: ['act', 'racechallenges'], shootingranges: ['act', 'shootingranges'], videogames: ['act', 'videogames'],
-    pool: ['act', 'pool'], minigolf: ['act', 'minigolf'], drones: ['act', 'drones'], bret: ['act', 'bret']};
+    pool: ['act', 'pool'], minigolf: ['act', 'minigolf'], drones: ['act', 'drones'], bret: ['act', 'bret'],
+    // experiments from the 100% saves: tables marked found as a bulk edit leaves them, counters set with no items behind them
+    waink: ['coll', 'scantargets'], underwater: ['coll', 'scantargets'], kenton: ['coll', 'kenton'],
+    flamingos_or_playlists_1: ['coll', 'flamingoplaylists'], flamingos_or_playlists_2: ['coll', 'flamingoplaylists'],
+    optionaltasks: ['cnt', 'tasks'], gangs: ['cnt', 'gangs']};
   // why the other lines have to be played
   const LINE_WHY = {
     story: 'Play the missions.', optionaltasks: 'Play them. The game records a task only once it’s played.',
-    gangs: 'Play them. A clear is written in three places and hands out its own weapons, vehicles and safes.',
-    kenton: 'A set is found, handed to Kenton and paid for in play; Save Garage shows it but can’t do it.', waink: 'Not possible yet: the save doesn’t show which locations they are.',
-    underwater: 'Not possible yet: the save doesn’t show which discoveries they are.',
-    flamingos_or_playlists_1: 'Cocaine flamingos can be tried as an experiment below. Playlists aren’t possible yet.',
-    flamingos_or_playlists_2: 'Cocaine flamingos can be tried as an experiment below. Playlists aren’t possible yet.'};
-  const EXP_LINES = new Set(['bret']);                                         // lines only offered as experiments
+    gangs: 'Play them. A clear is written in three places and hands out its own weapons, vehicles and safes.'};
+  const EXP_LINES = new Set(['bret', 'waink', 'underwater', 'kenton', 'flamingos_or_playlists_1', 'flamingos_or_playlists_2', 'optionaltasks', 'gangs']);                                         // lines only offered as experiments
   // seen in the game's stats (27 Nov) or on its 100% screen (30 Nov, title update 930.087.001) after a PS5 test
   const TESTED_LINES = new Set(['bankjobs', 'paydayloans', 'smashngrabs', 'stickups', 'vaults', 'narcotics', 'jewelry', 'markedbills', 'vehiclesfenced',
     'cardsets', 'magazines', 'meditation', 'styles', 'races', 'racechallenges', 'shootingranges', 'videogames', 'pool', 'minigolf', 'hoops', 'drones',
     'stunts', 'challenges', 'bret', 'vehicles', 'weapons', 'animals']);
-  const EXP_COLL = ['bookswaps', 'magazinestyles', 'flamingos'];               // collectibles only offered as experiments
+  const EXP_COLL = ['bookswaps', 'magazinestyles', 'flamingos', 'scantargets', 'unidentified', 'kenton', 'extras'];   // collectibles only offered as experiments
+  const EXP_PICK = EXP_COLL.concat(['flamingoplaylists']);                    // what a pick may name (flamingoplaylists = flamingos + the unnamed 112)
   const FEAT_ALL = {discovery: {categories: 'all'}, gyms: {gyms: 'all'}, activities: {spots: 'all', character: 'lucia'},
     hoops: {hoops: 'all', scored: true, county_counters: 'update'}, vehicles: {count: 'min'}, challenges: {categories: 'all'}};
   // the game's checklist lines are in capitals: shown in sentence case, keeping the names that have their own spelling
@@ -3292,7 +3293,7 @@
   function pickColl(file, key, on) {
     const d = draftOf(file).completion, cur = new Set(d.collectibles?.categories || []);
     if (on) cur.add(key); else cur.delete(key);
-    const exp = [...cur].filter(k => EXP_COLL.includes(k));
+    const exp = [...cur].filter(k => EXP_PICK.includes(k));
     if (cur.size) d.collectibles = {categories: [...cur], card_items: 'skip', watch_items: 'skip', ...(exp.length ? {experimental: exp} : {})};
     else delete d.collectibles;
   }
@@ -3335,6 +3336,11 @@
     if (on) g.add(group); else g.delete(group);
     if (g.size) d.compendium = {groups: [...g]}; else delete d.compendium;
   }
+  // counter-only parts (optional tasks, gang operations): the counter and the percentage, no records (tasks.py, gangs.py)
+  function pickCnt(file, part, on) {
+    const d = draftOf(file).completion;
+    if (on) d[part] = {counter_only: true}; else delete d[part];
+  }
   function pickFeat(file, feat, on) {
     const d = draftOf(file).completion;
     if (on) d[feat] = JSON.parse(JSON.stringify(FEAT_ALL[feat])); else delete d[feat];
@@ -3348,6 +3354,7 @@
     if (p[0] === 'coll') return !!d.collectibles?.categories?.includes(p[1]);
     if (p[0] === 'act') return !!d.activities2?.lines?.includes(p[1]);
     if (p[0] === 'comp') return !!d.compendium?.groups?.includes(p[1]);
+    if (p[0] === 'cnt') return !!d[p[1]];
     if (p[0] === 'feat') return p[1] === 'challenges' ? d.challenges?.categories === 'all' : !!d[p[1]];
     return (S.stuntSel[file] || new Set()).size > 0;
   }
@@ -3355,7 +3362,7 @@
   const lineReady = (file, key) => {
     const p = LINE_PICK[key], C = S.comp[file];
     if (!p) return false;
-    const need = {rob: p[1], coll: 'collectibles', act: 'activities2', comp: 'compendium', stunts: 'stunts'}[p[0]] || p[1];
+    const need = {rob: p[1], coll: 'collectibles', act: 'activities2', comp: 'compendium', stunts: 'stunts', cnt: p[1]}[p[0]] || p[1];
     return !!C[need];
   };
 
@@ -3367,6 +3374,7 @@
     else if (p[0] === 'act') pickAct(file, p[1], on);
     else if (p[0] === 'comp') pickComp(file, p[1], on);
     else if (p[0] === 'feat') pickFeat(file, p[1], on);
+    else if (p[0] === 'cnt') pickCnt(file, p[1], on);
   }
 
   // every line that can be done, plus the extras that go with them (map discoveries, gyms, convenience stores);
@@ -3439,6 +3447,7 @@
           <label class="toggle small"><input type="checkbox" role="switch" data-act="pick-exp" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include experiments (Bret’s decks, book swaps, magazine styles, cocaine flamingos)</label>
         </div>
         ${failed.length ? `<div class="callout danger">These picks don’t work on this save, so saving would fail: ${failed.map(esc).join(', ')}. Undo them, or reload the save.</div>` : ''}
+        <p class="note">Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</p>
         <p class="note">Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</p>
         <p class="note">Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</p>
       </div>`;

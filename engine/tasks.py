@@ -1,7 +1,8 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""Optional tasks: the 100% checklist line 'OPTIONAL TASKS COMPLETED x / 100' (Save Garage feature module, READ-ONLY).
+"""Optional tasks: the 100% checklist line 'OPTIONAL TASKS COMPLETED x / 100' (Save Garage feature module; apply() is a COUNTER-ONLY experiment).
 
-There is deliberately no apply(): completing optional tasks by editing the save is not offered (see WHY NOT EDITABLE).
+Completing optional tasks for real (their records) is not offered (see WHY NOT EDITABLE); apply() at the end only sets the
+counter and the percentage, as the 100% saves show.
 read() shows what is done and what the save can say about what is missing, so the tasks can be played.
 
 WHERE THE LINE LIVES
@@ -355,3 +356,34 @@ def read(b):
                       'sideMissions: side missions whose content id is known before they are played (likely).',
                       'notPassed: missions with stats rows that were never passed; countsAs says what the guides make of them. '
                       'strandDone gives the types of the missions already done in the same strand.']}
+
+
+def apply(b, choice=None):
+    """COUNTER-ONLY, EXPERIMENTAL: choice = {'counter_only': True} raises sidetaskscompleted/story000 to THRESHOLD (102) and
+    totalprogressmade.optionaltasks to 100, then recomputes the overall figure. -> (new bytes, log).
+
+    No record is written: the line reads 100 / 100 and the 6 points count, but the tasks are not done (nothing is given,
+    the ambient objectives stay open), read() reports the counter as ahead of the records, and the game sets the counter
+    back to the number of records when the next task completes. This is what the 100% saves show (counters set with no
+    item state behind them, kept by the game through later saves), and the same edit the 25 Nov PS5 test made (97).
+    Needs choice['counter_only'] = True, otherwise FeatureError('counter_only_required'). A counter already at
+    THRESHOLD or above is left alone."""
+    choice = choice or {}
+    if choice.get('counter_only') is not True:
+        raise fl.FeatureError('counter_only_required')
+    s = fl.Save(b)
+    st = fl.Stats(s.text(fl.STATS))
+    cur = st.value(*COUNTER)
+    if cur is None or st.value(*PCT) is None:
+        raise fl.FeatureError('layout_changed')
+    if cur < THRESHOLD:
+        st.set(COUNTER[0], COUNTER[1], THRESHOLD, 'Optional tasks completed (counter only)')
+    st.set(PCT[0], PCT[1], percent_for(max(cur, THRESHOLD)), 'Optional tasks, part of 100% completion')
+    if checklist.refresh_overall(st) is None:
+        raise fl.FeatureError('layout_changed')
+    txt, log = st.apply()
+    if not log:
+        return b, []
+    s.set_text(fl.STATS, txt)
+    return s.build(), log + [{'what': 'counter_only', 'note': 'no task record written; the game resets the counter to the number '
+                                                              'of records when the next task completes'}]

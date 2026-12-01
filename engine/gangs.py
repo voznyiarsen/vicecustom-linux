@@ -1,8 +1,9 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Gang operations: the 100% checklist line 'GANG OPERATIONS CLEARED x / 39' and the PROGRESS / GANGS pages
-(Save Garage feature module, READ-ONLY).
+(Save Garage feature module; apply() is a COUNTER-ONLY experiment).
 
-There is deliberately no apply(): clearing gang operations by editing the save is not offered (see WHY NOT EDITABLE).
+Clearing gang operations for real is not offered (see WHY NOT EDITABLE); apply() at the end only sets the counter and the
+percentage, as the 100% saves show.
 read() maps every operation, what is done and what is left, so they can be played.
 
 WHERE IT LIVES (three sections that agree in every one of the 20 saves)
@@ -387,3 +388,33 @@ def read(b):
                       'Locations are listed in the game\'s menu order under their map names; the five stats owners that are '
                       'not among the 39 come last, with the reason in their hint.',
                       'Hints are from the game\'s own descriptions, matched by place words; check them in game.']}
+
+
+def apply(b, choice=None):
+    """COUNTER-ONLY, EXPERIMENTAL: choice = {'counter_only': True} sets ganglocationscleared.allgangs/story000 to 39 and
+    totalprogressmade.allgangs to 100, then recomputes the overall figure. -> (new bytes, log).
+
+    Nothing else changes: not the per-gang counters, the 44 locations' stats, Enterprises or the map. The checklist line
+    and its 3 points read complete; the operations are not cleared (no items are given, the map still shows them) and a
+    real clear later would count again. The 100% saves show the same thing (allgangs 39 with 15 locations flagged in stats
+    only), kept by the game through later saves. read() reports the mismatch (sectionsInSync / countersMatchLocations).
+    Needs choice['counter_only'] = True, otherwise FeatureError('counter_only_required'). A counter already >= 39 stays."""
+    choice = choice or {}
+    if choice.get('counter_only') is not True:
+        raise fl.FeatureError('counter_only_required')
+    import checklist
+    s = fl.Save(b)
+    st = fl.Stats(s.text(fl.STATS))
+    cur = st.value('ganglocationscleared', 'allgangs', STORY)
+    if cur is None or st.value('totalprogressmade', 'allgangs') is None:
+        raise fl.FeatureError('layout_changed')
+    if cur < OF:
+        st.set('ganglocationscleared', 'allgangs', OF, 'Gang operations cleared (counter only)')
+    st.set('totalprogressmade', 'allgangs', fl.pct32(OF, OF), 'Gang operations, part of 100% completion')
+    if checklist.refresh_overall(st) is None:
+        raise fl.FeatureError('layout_changed')
+    txt, log = st.apply()
+    if not log:
+        return b, []
+    s.set_text(fl.STATS, txt)
+    return s.build(), log + [{'what': 'counter_only', 'note': 'no location was cleared; only the counter and the percentage'}]
