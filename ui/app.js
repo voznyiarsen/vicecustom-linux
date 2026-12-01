@@ -2817,6 +2817,7 @@
     return `<div class="group ga-add"><div class="section-head"><h3>Add a car</h3>${riskTag('caution')}
         <p>Puts a car in a free spot, as the game parks one. Where a save holds a record of the model’s look and parts, the car comes with it. A car added with a record was tested on a PS5: the game delivered it when asked. Without one, the game has to make the record when the car first comes out, which a PS5 test still has to show.</p>
         <p>Turbo, transmission and nitrous can be tried on parked cars under Your garages (experimental, not tested on a PS5 yet). Newly added cars and engine stages aren’t supported yet.</p></div>
+      <div class="callout">${esc('A few vehicles aren’t normally kept in a garage — aircraft, boats, construction machines and other special vehicles. Adding one can make GTA VI refuse to load the save. Save Garage keeps a backup, but add one at a time and load the game to check before you rely on it.')}</div>
       ${noSpot && !to ? '<div class="callout">No free spot. Give a garage under Garages and properties first.</div>' : ''}
       ${goes}${pickList}
       <div class="wd-layout ga-layout"><nav aria-label="Classes"><ul class="wd-cats">${cats}</ul></nav>
