@@ -26,10 +26,10 @@ WHAT IT WRITES (that one slot's PostStateFlags, nothing else)
   the section outside that integer are left exactly as the game wrote them. Applying the same choice twice changes
   nothing (a slot already at the chosen value is left alone).
 
-RISK: experimental, UNTESTED on a PS5. The forum method is reported to work on a Chapter 3 save (eversi1ver is running
-that play-through); whether the edit re-opens the activity on a save already in Chapter 4 or later is the owner's PS5
-test (card gta-main-11, issue #29). Credit: eversi1ver and the GTA forum post whose author described the "entry 89,
-0 -> 1" method.
+RISK: tested in game. A user confirmed the edit re-opens the activity on a save already past the story (Chapter 4 or
+later), where it normally can no longer be started; the forum method was reported on a Chapter 3 save (eversi1ver's
+play-through). Card gta-main-11, issues #29 and #68. Credit: eversi1ver and the GTA forum post whose author described
+the "entry 89, 0 -> 1" method, and Kumima who wrote the steps up in issue #68.
 """
 import featurelib as fl
 
@@ -108,7 +108,7 @@ def read(b):
     try:
         _, els = _posts(t)
     except (fl.FeatureError, ValueError, KeyError, IndexError):
-        return {'feature': FEATURE, 'events': [], 'problem': 'layout_changed', 'risk': 'experimental'}
+        return {'feature': FEATURE, 'events': [], 'problem': 'layout_changed', 'risk': 'tested'}
     events = []
     for ev in EVENTS:
         idx, _, flags = _state(t, els, ev)
@@ -116,7 +116,7 @@ def read(b):
         events.append({'key': ev['key'], 'name': ev['name'], 'post': fl.hexid(ev['post']), 'account': fl.hexid(ev['account']),
                        'slot': idx if present else ev['slot'], 'present': present, 'flags': flags if present else None,
                        'alreadyOn': bool(present and flags in MODES.values())})
-    return {'feature': FEATURE, 'events': events, 'values': dict(MODES), 'default': DEFAULT_MODE, 'risk': 'experimental'}
+    return {'feature': FEATURE, 'events': events, 'values': dict(MODES), 'default': DEFAULT_MODE, 'risk': 'tested'}
 
 
 # ---------------------------------------------------------------- writing

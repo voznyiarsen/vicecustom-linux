@@ -3738,9 +3738,9 @@
       return `<div class="field me-event"><div class="name"><span data-no-i18n>${esc(ev.name)}</span><span class="help">${esc(ME_HELP[ev.key] || '')}</span></div>
           <div class="inputs">${body}</div></div>`;
     };
-    return `<div class="group"><div class="section-head"><h3>Missed events</h3>${riskTag('experimental')}
+    return `<div class="group"><div class="section-head"><h3>Missed events</h3>${riskTag('tested')}
         <p>Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.</p>
-        <p class="note">This hasn’t been tested on a PS5 on a save already in Chapter 4 or later, where the activity normally can’t begin. Reported by eversi1ver, from a GTA forum post.</p></div>
+        <p class="note">Confirmed in game, including on a save already past the story, where the activity normally can’t be started again. The method was found by eversi1ver on a GTA forum, and Kumima wrote up the steps in issue #68.</p></div>
         <div class="fields">${C.events.map(card).join('')}</div>
         <p class="note">Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.</p></div>`;
   }

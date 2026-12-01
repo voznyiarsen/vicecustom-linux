@@ -51,7 +51,7 @@ class Read(unittest.TestCase):
     def test_present_with_the_collab_post(self):
         r = S.read(save())
         self.assertEqual(r['feature'], 'missedEvents')
-        self.assertEqual(r['risk'], 'experimental')
+        self.assertEqual(r['risk'], 'tested')
         self.assertEqual(r['values'], {'read': 1, 'delivered': 131075})
         ev = r['events'][0]
         self.assertEqual((ev['key'], ev['present'], ev['slot'], ev['flags'], ev['alreadyOn']),
