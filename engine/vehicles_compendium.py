@@ -68,6 +68,15 @@ WHICH MODELS ARE OFFERED (the key and membership risks)
   save at 163 it adds 37 models from the car and utility pages (2 with a likely key); an early save (playthrough B,
   4 base models) reaches 200 using the new pages (5 with a likely key).
 
+ALL CARS DISCOVERED (count 'all'; reference saves, 3 identical PS5 saves of the "All Cars Discovered" 100%)
+  A vehicle is discovered when its key is in DiscoverableType 3's NameHashes (Flags 1, or 3: 388 of the reference's 389
+  hold 3) and the counters follow: studied.vehicles and the base counter (273 in the reference), the page counter. No
+  per-vehicle stat differs between those saves and a normal one (driven, owned and spawned rows are not what discovery
+  reads). The reference lists 389 vehicles: every one of the 334 catalogue models that has a name, 60 standout presets
+  (not added) and the Police Lowline (added, counted by no page). EXTRA_PAGES adds Emergency, Military, Trucks,
+  Industrial and Off-Road, with CAPS (the reference's counters) so no counter passes the value a full save holds.
+  'held': true also adds the models in NOT_OFFERED, whose keys the reference confirms.
+
 RISK: medium. The page mapping rests on exact series matches; the category list is third-party; 6 of the offered keys
 are inferred from the game text alone (likely) and 69 come from the game's vehicle data, not from a save; nothing has
 been loaded on a PS5. The game shows the added models as discovered but never driven (no stats beyond the counters).
@@ -156,8 +165,37 @@ OTHER_PAGES = {'Emergency': (0x32f90aa2,), 'Military': (0x0085e736,), 'Trucks': 
                'Transport Vehicles': (0x8b30431d, 0x704b9a5f), 'Industrial': (0xbd646822, 0x8bd2aa53),
                'Off-Road Vehicles': (0xacc5c529, 0x7ac90154),
                'base model 865b7f60 (name unknown) and one more entry': (0x127d7901,)}
+# The "all cars discovered" reference saves (three PS5 saves holding the same 389 listed vehicles, 273 base models, 314
+# vehicles studied) settle the pages the earlier saves left open. Each of these pages' counters equals the number of
+# its listed models in every game-written save (Emergency 7, Military 8, Trucks 11 and Industrial 6 of 7, 8, 11, 6; the
+# older saves 4/4, 1/1, 5/5 and 1/1), and Off-Road's first counter reads 7 of 8 listed (5 of 5 in the older save).
+# 'cap' is the counter's value in the reference save: a counter is never raised past it, so a model the game lists but
+# does not count (the 8th off-road one) is listed without moving the counter. Transport Vehicles is left out: its two
+# counters read 4 and 1 for 5 listed models (1 and 0 for none in the 227-vehicle save), so no counter is known to be
+# its own. Every model's key is joaat(model) and is in the reference save's list.
+EXTRA_PAGES = (
+    ('Emergency', 0x32f90aa2, 7, ('ambulance', 'ambulance2', 'brigade', 'coastguard', 'firetruk2', 'riot', 'stockade')),
+    ('Military', 0x0085e736, 8, ('apc', 'buzzard', 'cargobob', 'lazer', 'patriot3', 'rhino', 'ridgway', 'valkyrie')),
+    ('Trucks', 0xadeae663, 11, ('benson', 'biff', 'guardiantx2', 'hauler', 'iota', 'mb210', 'mule', 'packer', 'phantom3',
+                                'rubble', 'tiptruck')),
+    ('Industrial', 0xbd646822, 6, ('bulldozer', 'crane', 'digger', 'dump', 'furrowtc2350', 'tractor2')),
+    ('Off-Road Vehicles', 0xacc5c529, 7, ('bandito', 'bfinjection4', 'blast', 'dominatorbuggy', 'marshall', 'outlaw', 'swamp',
+                                          'wastelander')),
+)
+# models of a page the reference save lists but whose page this tool cannot name (no counter moves for them)
+UNCOUNTED_PAGES = {'Transport Vehicles': ('airbus', 'bus2', 'coach', 'rentalbus', 'seacab')}
+# listed in the reference save, counted by no page: the Police Lowline (model hash 7fc98542, no model name known)
+UNCOUNTED_KEYS = (0x7fc98542,)
+# every page counter's value in the reference save (the most it is ever raised to)
+CAPS = {0xee17db65: 18, 0x97f2e8d3: 23, 0xc82e2dbe: 17, 0x9ef3195e: 13, 0x37a38f02: 9, 0x5f3ef66d: 14, 0x7fe14bbb: 9,
+        0x797cf81e: 25, 0xb34a29b2: 29, 0x8e0937f5: 29, 0x1022c6ab: 27, 0x436bbda1: 15}
+CAPS.update({q: cap for _, q, cap, _ in EXTRA_PAGES})
 PAGE_OF = {m: (cat, q) for cat, q, models in PAGES for m in models}
-ORDER = [m for _, _, models in PAGES for m in models if m not in NOT_OFFERED]
+PAGE_OF.update({m: (cat, q) for cat, q, _, models in EXTRA_PAGES for m in models})
+EXTRA_MODELS = [m for _, _, _, models in EXTRA_PAGES for m in models]
+ORDER = [m for _, _, models in PAGES for m in models if m not in NOT_OFFERED] + EXTRA_MODELS
+HELD_ORDER = [m for _, _, models in PAGES for m in models if m in NOT_OFFERED]   # added only with "held": true
+FLAGS = (1, 3)                          # 1 discovered (what every added model gets by default); 3 is what 388 of the reference's 389 hold
 
 
 def grade(model):
@@ -197,11 +235,21 @@ def read(b):
                       'candidates': [{'model': m, 'key': fl.hexid(key_of(m)), 'grade': grade(m)} for m in missing],
                       'heldBack': [{'model': m, 'why': NOT_OFFERED[m]} for m in models if key_of(m) not in listed and m in NOT_OFFERED],
                       'minAdds': sum(1 for m in take if PAGE_OF[m][0] == cat)})
+    extra = []
+    for cat, q, cap, models in EXTRA_PAGES:
+        val = st.value(STUDIED, q)
+        extra.append({'category': cat, 'counter': fl.hexid(q), 'value': val, 'cap': cap, 'models': len(models),
+                      'listed': sum(1 for m in models if key_of(m) in listed),
+                      'missing': [m for m in models if key_of(m) not in listed]})
+    held_pool = [m for m in HELD_ORDER if key_of(m) not in listed]
     allpages = _studied_pages(st)
     tools = len(compendium._lists(s.text(SEC)).get(compendium.T_EQUIPMENT, []))
     return {'feature': FEATURE, 'checklist': {'label': 'BASE MODEL VEHICLES', 'value': base, 'of': FOR_100},
             'percent': st.value(*PCT), 'studiedVehicles': st.value(STUDIED, C_VEHICLES), 'listed': len(listed),
-            'pages': pages, 'candidates': len(pool), 'needed': need,
+            'pages': pages, 'extraPages': extra, 'candidates': len(pool), 'needed': need,
+            'all': {'adds': len(pool) + sum(1 for k in UNCOUNTED_KEYS if k not in listed), 'held': held_pool,
+                    'uncountedPages': {c: [m for m in ms if key_of(m) not in listed] for c, ms in UNCOUNTED_PAGES.items()},
+                    'flag': FLAG, 'flags': list(FLAGS)},
             'min': {'adds': len(take), 'reaches': (base or 0) + len(take), 'short': need - len(take),
                     'likelyKeys': sum(1 for m in take if m in LIKELY),
                     'byPage': {p['category']: p['minAdds'] for p in pages if p['minAdds']}},
@@ -210,21 +258,29 @@ def read(b):
             'pagesConsistent': all(p['consistent'] for p in pages),
             'possible': pool, 'risk': 'medium',
             'notes': ['Adds base models from twelve pages whose page counters match the saves exactly, with their page counters, so '
-                      "'COUPES 13 / 18' and the other pages stay right. Boats, aircraft, bikes and sedans are included since round 16.",
-                      'Keys are joaat(gameName): seen in a save (confirmed) or inferred from the game text (likely). Weak keys, '
-                      'Emergency, Military, the four pages with two possible counters and Ultimate Edition / pack vehicles are left out.',
-                      'The models show as discovered but never driven.']}
+                      "'COUPES 13 / 18' and the other pages stay right. Boats, aircraft, bikes and sedans are included since round 16. "
+                      'With count all it also adds the Emergency, Military, Trucks, Industrial and Off-Road pages, which the all-cars-discovered '
+                      'reference saves settled, and no counter is raised past that reference value.',
+                      'Keys are joaat(gameName): seen in a save (confirmed) or inferred from the game text (likely). Transport Vehicles '
+                      '(two possible counters) is left out, and so are the weak-key and Ultimate Edition / pack vehicles unless held is set.',
+                      'The models show as discovered but never driven. The game lists the standout vehicles (unique presets) too: 60 of them are in the reference save and are not added.']}
 
 
 def apply(b, choice=None):
-    """choice: {'count': 'min' | 'all' | int, 'models': [model names] (optional filter)} -> (new bytes, log)."""
+    """choice: {'count': 'min' | 'all' | int, 'models': [model names] (optional filter), 'held': bool (also the models
+    held back: their keys are in the reference save; the Ultimate Edition and pack vehicles), 'flag': 1 | 3} -> (new bytes, log).
+    'all' adds every offered model, the extra pages' models and the Police Lowline."""
     choice = choice or {}
     count = choice.get('count', 'min')
     want = choice.get('models')
+    held = choice.get('held', False)
+    flag = choice.get('flag', FLAG)
+    if not isinstance(held, bool) or flag not in FLAGS or isinstance(flag, bool):
+        raise fl.FeatureError('bad_request')
     if want is not None:
         if isinstance(want, (str, bytes)) or any(m not in PAGE_OF for m in want):
             raise fl.FeatureError('unknown_model')
-        if any(m in NOT_OFFERED for m in want):
+        if any(m in NOT_OFFERED for m in want) and not held:
             raise fl.FeatureError('not_offered')
     if not (count in ('min', 'all') or (isinstance(count, int) and not isinstance(count, bool) and count >= 0)):
         raise fl.FeatureError('bad_request')
@@ -235,15 +291,19 @@ def apply(b, choice=None):
     base = st.value(STUDIED, C_BASE)
     if base is None:
         raise fl.FeatureError('layout_changed')
-    pool = [m for m in ORDER if key_of(m) not in listed and (want is None or m in want)]
+    order = ORDER + (HELD_ORDER if held else [])
+    pool = [m for m in order if key_of(m) not in listed and (want is None or m in want)]
     n = len(pool) if count == 'all' else (max(0, FOR_100 - base) if count == 'min' else count)
     add = pool[:n]
+    keys = [key_of(m) for m in add]
+    if count == 'all' and want is None:
+        keys += [k for k in UNCOUNTED_KEYS if k not in listed]
     log = []
     if count == 'min' and len(add) < FOR_100 - base:
         log.append({'what': 'short_of_target', 'base': base, 'added': len(add), 'needed': FOR_100 - base})
-    if not add:
+    if not keys:
         return b, log
-    t = compendium._append(t, T_VEHICLES, [key_of(m) for m in add], FLAG)
+    t = compendium._append(t, T_VEHICLES, keys, flag)
     s.set_text(SEC, t)
     moved = {}
 
@@ -251,21 +311,31 @@ def apply(b, choice=None):
         old = st.value(STUDIED, q)
         if old is None:
             raise fl.FeatureError('layout_changed')
-        st.set(STUDIED, q, old + k, label)
-        moved[(fl.joaat(STUDIED), fl.h(q), fl.joaat('story000'))] = (old, old + k)
+        if k:
+            st.set(STUDIED, q, old + k, label)
+            moved[(fl.joaat(STUDIED), fl.h(q), fl.joaat('story000'))] = (old, old + k)
+        return old
 
-    bump(C_VEHICLES, len(add), 'Vehicles discovered')
-    bump(C_BASE, len(add), 'Base model vehicles discovered')
     per = {}
     for m in add:
         cat, q = PAGE_OF[m]
         per[(cat, q)] = per.get((cat, q), 0) + 1
+    counted = {}
     for (cat, q), k in per.items():
+        old = st.value(STUDIED, q)
+        if old is None:
+            raise fl.FeatureError('layout_changed')
+        counted[(cat, q)] = max(0, min(k, CAPS.get(q, old + k) - old))      # never past the reference save's value
+    total = sum(counted.values())
+    bump(C_VEHICLES, total, 'Vehicles discovered')
+    bump(C_BASE, total, 'Base model vehicles discovered')
+    for (cat, q), k in counted.items():
         bump(q, k, 'Vehicle compendium page: ' + cat)
-    st.set(PCT[0], PCT[1], fl.pct32(base + len(add), FOR_100), 'Vehicles, part of 100% completion')
+    st.set(PCT[0], PCT[1], fl.pct32(base + total, FOR_100), 'Vehicles, part of 100% completion')
     checklist.refresh_overall(st)
-    log.append({'what': 'compendium_vehicles', 'added': len(add), 'flag': FLAG, 'models': add,
-                'likelyKeys': [m for m in add if m in LIKELY], 'pages': {cat: k for (cat, _), k in per.items()}})
+    log.append({'what': 'compendium_vehicles', 'added': len(keys), 'flag': flag, 'models': add, 'counted': total,
+                'uncounted': len(keys) - total, 'likelyKeys': [m for m in add if m in LIKELY],
+                'pages': {cat: k for (cat, _), k in counted.items()}})
     import activities2
     ct = s.text(challenges.SEC)
     ct2, tlog = activities2.mirror_trackers(ct, moved)

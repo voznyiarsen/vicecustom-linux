@@ -1639,3 +1639,30 @@ def read(b):
     out['editionCars'] = eds
     out['tags'] = dict(Counter(m['tag'] for m in MODELS.values()))
     return out
+
+
+def fill_plan(b, models=None, unseen=False):
+    """The "own every vehicle" request the game can hold: {'add': [{'model': hex}, ...], 'left': n, 'skipped': [...]} for
+    apply(), listing the catalogue's models the save doesn't own, up to the free garage spots (the first free spot of
+    each is picked by apply) and the phone's 40-vehicle limit. Models with a donor record come first (they are the cars
+    the game can deliver), then the garage_seen models without one (added without a record, as a car never spawned), and
+    with unseen=True the rest that no game-written garage shows. Edition cars, special vehicles and cars the save already
+    owns are left out; models limits it to those hashes. Nothing is written: read the plan, then call apply() with it."""
+    r = read(b)
+    if r.get('problem'):
+        raise fl.FeatureError(r['problem'])
+    want = None if models is None else {_hexid(x, 'bad_request') for x in models}
+    owned = {c['model'] for c in r['catalogue'] if c['owned']}
+    room = min(r['freeSpots'], MAX_VEHICLES - len(r['vehicles']))
+    ranked = []
+    for c in r['catalogue']:
+        mh = int(c['model'], 16)
+        if c['owned'] or c['special'] or c['tag'] == 'edition' or (want is not None and mh not in want):
+            continue
+        if c['tag'] == 'garage_unseen' and not unseen:
+            continue
+        ranked.append((0 if c['donor'] and not c['donor']['upgrades'] else 1 if c['donor'] else 2, c['label'], c['model']))
+    ranked.sort()
+    picks = ranked[:max(0, room)]
+    return {'add': [{'model': m} for _, _, m in picks], 'left': len(ranked) - len(picks), 'room': max(0, room),
+            'withRecord': sum(1 for k, _, _ in picks if k < 2), 'owned': len(owned)}
