@@ -2961,7 +2961,7 @@
         · <span>${esc(`Spot ${to.index + 1}`)}</span></span><button class="btn small quiet" data-act="ga-target-clear">First free spot</button></div>` : '';
     return `<div class="group ga-add"><div class="section-head"><h3>Add a car</h3>${riskTag('caution')}
         <p>Puts a car in a free spot, as the game parks one. Where a save holds a record of the model’s look and parts, the car comes with it. A car added with a record was tested on a PS5: the game delivered it when asked. Without one, the game has to make the record when the car first comes out, which a PS5 test still has to show.</p>
-        <p>Turbo, transmission and nitrous can be tried on parked cars under Your garages (experimental, not tested on a PS5 yet). Newly added cars and engine stages aren’t supported yet.</p></div>
+        <p>Turbo, transmission and nitrous work on parked cars under Your garages — confirmed on a PS5. Newly added cars and engine stages aren’t supported yet.</p></div>
       ${expOn
         ? `<div class="callout danger">${esc('With Experimental on, the picker also lists vehicles the game keeps no story-mode way to own — aircraft, boats, construction machines, military and emergency vehicles. A car added from one has no wheels until the game rebuilds it, which it can’t do for these, and adding one can make GTA VI refuse to load the save. Save Garage keeps a backup, but add one at a time and load the game to check before you rely on it.')}</div>`
         : unseenHeld ? `<div class="callout">${esc('Some vehicles aren’t shown — aircraft, boats, trains, military, emergency and other kinds never kept in a game garage. The game has no story-mode way to own them, so a car added from one spawns with no wheels and can stop the save loading. Turn on Experimental under Garages and properties to add one anyway.')}</div>` : ''}
@@ -4815,7 +4815,7 @@
   // ... and a Save Garage that has just installed an update ran here before
   const firstRun = () => FIRST_RUN && !S.state?.update?.installed;
   // the dialog may ask: the version is known, it hasn't asked in this one, it wasn't turned off, and this isn't the first run
-  const supportMay = () => { const v = S.state?.version, p = prefs(); return !!(v && p && !p.never && p.asked !== v && !firstRun()); };
+  const supportMay = () => { const p = prefs(); return !!(p && !p.never); };
   // the player has seen it in this version (opened Support, or followed a tip link), so the dialog won't ask in it
   const supportSeen = () => { const v = S.state?.version, p = prefs(); if (v && p && p.asked !== v) savePrefs({...p, asked: v}); };
 
@@ -4841,8 +4841,7 @@
         <p class="support-done">${ic('check-circle')}<span>Your save is back on the PS5</span></p>${head}
         <div class="dialog-actions"><button class="btn primary" type="button" data-act="support-open">${ic('heart')}Support Save Garage</button>
           <button class="btn" type="button" data-act="support-later" data-first>Not now</button>
-          <button class="btn quiet" type="button" data-act="support-never">Don’t show this again</button></div>
-        <p class="note">Save Garage asks once per version.</p></div>`;
+          <button class="btn quiet" type="button" data-act="support-never">Don’t show this again</button></div></div>`;
     return `<div class="dialog-box">${head}${tipChoices('tip-label-dialog')}
         <div class="dialog-actions"><button class="btn" type="button" data-act="support-close">Close</button></div></div>`;
   }

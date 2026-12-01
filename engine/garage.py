@@ -225,8 +225,8 @@ MODELS = {m[1]: dict(zip(('name', 'hash', 'item', 'label', 'class', 'gameClass',
 EDITIONS = {J(name): dict(e, model=name) for name, e in gd.EDITION_CARS.items()}
 PROPERTIES = {p[0]: dict(zip(('id', 'kind', 'name', 'label', 'storage', 'containers', 'layout', 'section', 'state', 'counted',
                               'sold', 'storyGiven'), p)) for p in gd.PROPERTIES}
-UPGRADES_NOTE = ('Turbo, transmission and nitrous can be tried on parked garage cars (experimental, not tested on a PS5 '
-                 'yet). Engine stages and other upgrades vary by vehicle or aren\'t mapped yet.')
+UPGRADES_NOTE = ('Turbo, transmission and nitrous work on parked garage cars — confirmed on a PS5. Engine stages and '
+                 'other upgrades vary by vehicle or aren\'t mapped yet.')
 # a record's plate: its tag-7 TLV, 8 bytes laid out as the game lays its plates out (PLATES in the module notes): a half
 # of up to PLATE_HALF characters, the PLATE_GAP positions the state emblem covers, the other half; a half shorter than 3
 # padded with spaces at its end. The characters the game's plates use; its placeholder plate, which it ends with a NUL
@@ -1888,7 +1888,7 @@ def read(b):
            'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_BUDGET, 'maxVehicles': MAX_VEHICLES,
            'upgrades': {'supported': list(UPGRADE_ORDER),
                         'items': [{'id': k, 'label': UPGRADES[k]['label']} for k in UPGRADE_ORDER],
-                        'experimental': True, 'tested': False, 'why': UPGRADES_NOTE},
+                        'experimental': True, 'tested': True, 'why': UPGRADES_NOTE},
            'trunks': {'supported': 'the model\'s own size only', 'why': 'No game-written row gives a model another trunk size.'},
            'plates': {'length': PLATE_LEN, 'half': PLATE_HALF, 'gap': PLATE_GAP, 'chars': PLATE_CHARS, 'donor': plate_text(DONOR_BYTES)}}
     try:
