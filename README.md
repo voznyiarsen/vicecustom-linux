@@ -11,6 +11,7 @@
   <a href="#other-platforms-experimental"><img alt="Platforms: PS5, and Xbox, VIctory and Whiplash (experimental)" src="https://img.shields.io/badge/platforms-PS5%20%7C%20Xbox%20%C2%B7%20VIctory%20%C2%B7%20Whiplash%20%28experimental%29-7d2569?style=flat-square&labelColor=302b50"></a>
   <a href="https://savegarage.dev"><img alt="Website: savegarage.dev" src="https://img.shields.io/badge/website-savegarage.dev-fa2889?style=flat-square&labelColor=302b50"></a>
   <a href="https://savegarage.dev/support"><img alt="Support: leave a tip" src="https://img.shields.io/badge/support-leave%20a%20tip-fd5d62?style=flat-square&labelColor=302b50"></a>
+  <a href="https://discord.gg/7EMQKtMX48"><img alt="Discord: join the community" src="https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=flat-square&labelColor=302b50&logo=discord&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -19,6 +20,11 @@
   <a href="https://savegarage.dev/faq"><b>FAQ</b></a> &nbsp;·&nbsp;
   <a href="https://savegarage.dev/support"><b>Support</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/NotHGM/save-garage/issues/new/choose"><b>Report a problem</b></a>
+</p>
+
+<p align="center">
+  <a href="https://discord.gg/7EMQKtMX48"><b>Join the official Save Garage Discord</b></a> &nbsp;—&nbsp; ask for help, share
+  saves and findings, and hear about new releases first.
 </p>
 
 Save Garage is a free, open-source editor for **GTA VI story-mode saves**: money, ammo, consumables and guns, stats,
@@ -69,6 +75,36 @@ Short recordings of version 1.37.0, made with a test save. Click one to see it f
   </tr>
 </table>
 
+## See the results in game
+
+Captured on a real PS5, after Save Garage took one save to **100% completion**, maxed its money, filled the garage and
+the compendium, and unlocked every outfit for both characters. Click any shot to see it full size.
+
+<p align="center">
+  <img src="docs/media/100pct-completion.jpg" alt="The game's own Progress and Stats screen reading 100.0% completion: story 100%, optional tasks 100 of 100, gang operations 39 of 39, and every heist category completed" width="88%">
+  <br><b>100% completion</b> on the game's own Stats screen — story, optional tasks, gang operations and every heist category.
+</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/lucia-outfits-clean.gif" alt="Lucia cycling through her saved outfits one after another: police, diver, jumpsuit, officer and dirt-bike gear" width="100%"><br><b>Lucia's saved outfits</b>, dropped straight into her slots.</td>
+    <td width="50%" valign="top"><img src="docs/media/jason-outfits-clean.gif" alt="Jason cycling through his saved outfits one after another: police, costume party, mascot, SWAT, diver and football kit" width="100%"><br><b>Jason's saved outfits</b>, dropped straight into his slots.</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/media/money-2million.jpg" alt="The in-game HUD showing a bank balance of $2,000,000" width="100%"><br><b>Money maxed</b> — $2,000,000 in the bank.</td>
+    <td width="33%" valign="top"><img src="docs/media/vehicles-compendium.jpg" alt="The vehicle compendium pages filled in" width="100%"><br><b>Vehicle compendium</b> filled in.</td>
+    <td width="33%" valign="top"><img src="docs/media/rhino-tank-ocean-drive.jpg" alt="A Rhino Tank parked on Ocean Drive at the waterfront" width="100%"><br><b>A Rhino Tank</b> parked on Ocean Drive.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/media/collectibles-cards-24.jpg" alt="The collectible card screen showing the full set, 24 of 24 found" width="100%"><br><b>Collectible cards</b>, the full set 24/24.</td>
+    <td width="33%" valign="top"><img src="docs/media/activities-72-medals.jpg" alt="Shooting ranges showing every medal earned, 72 of 72 across 6 ranges" width="100%"><br><b>Shooting ranges</b>, every medal (72/72).</td>
+    <td width="33%" valign="top"><img src="docs/media/challenges-complete.jpg" alt="The combat challenges screen with every challenge complete" width="100%"><br><b>Combat challenges</b>, all complete.</td>
+  </tr>
+</table>
+
 ## Contents
 
 - **Using it:** [What you can change](#what-you-can-change) · [Other platforms](#other-platforms-experimental) ·
@@ -81,6 +117,38 @@ Short recordings of version 1.37.0, made with a test save. Click one to see it f
   [Credits and licence](#credits-and-licence)
 
 ## What you can change
+
+Save Garage is a complete editor for **GTA VI story-mode saves** — the autosave and every manual slot — and most of what
+it does takes a single click. The headline features:
+
+- **Reach 100% game completion in one pass.** The **Completion** tab marks every stunt, discovers every animal, weapon
+  and vehicle in the compendium, finishes challenges, races, ranges, video games and collectibles, reveals the whole
+  map, unlocks the 61 story cheats, and works out the 100% figure the way the game does. A PS5 test with every option in
+  one go made the game's own Stats screen read **100.0% completion**.
+- **Fill your garage from more than 330 vehicles.** The **Garage** editor parks any of the game's cars and bikes, plus
+  the three edition cars, into the free spots of the garages your save owns, up to the game's limit of 40, and a
+  **Discover all** reaches every vehicle in the compendium. Change the **licence plate** of a car already parked in your
+  garage. Nothing is bought and no money is spent.
+- **Unlock all clothing, and the saved outfits.** The **Wardrobe** adds every garment, in every colour, for Lucia and
+  Jason, and **Unlock all clothing for both** picks the lot in one click. An experimental **Saved outfits** option drops
+  ready-made outfits into each character's empty outfit slots (PS5-tested for both: the game lists them and they can be
+  worn).
+- **Max your money.** Set the bank, Family Savings and cash for both characters to what the game allows, with **Make it
+  spendable** to keep it so. An experimental **BuckMe** option pushes money past the tier cap, for players who want to
+  try spendable money beyond what the game normally stores — not yet confirmed spendable on a PS5.
+- **Every weapon, with its finishes and parts.** Add the guns a character doesn't carry yet, each built the way the game
+  builds a gun you buy. An experimental panel then gives a character's guns every finish (camo or kit) and extra part
+  seen in the reference saves, and fills in the weapons compendium.
+- **Set all 54 profile awards, and max every stat.** Mark all 54 profile awards done and set the save progress behind 14
+  of the 55 trophies — the game still decides whether to award a trophy — while **Max all stats** raises every stat that
+  has a limit. Both are experimental.
+- **Stats, trophies, the world and more.** 90 named stats, the trophy counters, the four capacity bars, health and
+  armour, the time of day, a full map reveal across all 889 regions, relationships, skills and character levels — each
+  one labelled by how far it has been tested.
+
+Each area is labelled by how far it has been tested, and you can see it all working on a real PS5 in
+[See the results in game](#see-the-results-in-game). The full breakdown — exactly what each area sets, and how safe it
+is — is in the table below.
 
 | Area | What | Status |
 |---|---|---|
