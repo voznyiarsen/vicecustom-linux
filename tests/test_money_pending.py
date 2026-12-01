@@ -7,9 +7,9 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
 
+import synth
 import copyedits
 import money as M
-import synth
 
 BOXES = [box for box, _, _ in M.CHECKING_BOXES]
 SLOTS = {box: slot for box, slot, _ in M.CHECKING_BOXES}
@@ -183,6 +183,35 @@ class PendingMoney(unittest.TestCase):
         self.assertEqual([e[M.K_DELTA] for e in entries], [79200, 50000, 50000, 20800])
         st = M.scan(out)['stats']
         self.assertEqual((st[10], st[11]), (48609 + 200000, 48609 + 200000))
+
+    def test_preserves_completed_nonactive_entry_when_raising(self):
+        completed = {   # a deposit that already cleared: balance isn't -1, so it is not an active pending entry
+            M.K_ENTRY: 250, M.K_OWNER: 0xc0000002,
+            '$0xf0e40798': {'$data': '0x11111111'}, '$0x37f7ebed': {'$data': '0x22222222'},
+            '$0xd876c338': {'$data': '0x00000000'}, '$0xcfcdc72c': 0, '$0x706a1287': 0,
+            M.K_DELTA: 5000, M.K_BALANCE: 90000,
+            M.K_PENDING_UUID: {'$data': 'aaaaaaaa-0000-0000-0000-000000000001'},
+        }
+        active = {
+            M.K_ENTRY: 260, M.K_OWNER: 0xc0000003,
+            '$0xf0e40798': {'$data': '0x72835a4a'}, '$0x37f7ebed': {'$data': '0x07ff023d'},
+            '$0xd876c338': {'$data': '0x00000000'}, '$0xcfcdc72c': 0, '$0x706a1287': 0,
+            M.K_DELTA: 79200, M.K_BALANCE: -1,
+            M.K_PENDING_UUID: {'$data': 'b8080dcc-8027-11dd-a594-719b49cfc845'},
+        }
+        b = make_save(tier=2, bank_vals={0: 5983, 1: 42626}, pending_qty=79200, pending_entries=[completed, active])
+        p = item_of(b, 'pending')
+        self.assertEqual((p['value'], p['entries']), (79200, 1))      # only the active entry counts as pending
+
+        out, _ = M.patch(b, [{'inv': p['inv'], 'idx': p['idx'], 'value': 79200, 'newValue': 200000}])
+        entries = ledger_pending(out)
+        self.assertIn(completed, entries)                            # the cleared deposit is kept verbatim, not dropped
+        self.assertIn(active, entries)                               # the real active entry kept verbatim
+        actives = [e for e in entries if e.get(M.K_BALANCE) == -1 and e.get(M.K_DELTA, 0) > 0]
+        self.assertEqual(sum(e[M.K_DELTA] for e in actives), 200000)
+
+        out2, _ = M.patch(b, [{'inv': p['inv'], 'idx': p['idx'], 'value': 79200, 'newValue': 200000}])
+        self.assertEqual(out, out2)                                  # deterministic: byte-identical on re-apply
 
     def test_clear_to_zero_writes_zero_placeholder(self):
         existing = [{

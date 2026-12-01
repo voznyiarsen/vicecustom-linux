@@ -254,8 +254,9 @@ def _pending_chunks(amount, chunk_size, max_entries=PENDING_MAX_ENTRIES):
 def _ledger_set_pending(txt, target, chunk_size, pend_info):
     """Replace the ScriptBankLedger pending queue ($0x92a8e532) in place so its chunks sum to target.
     When target is 0, writes the single all-zero placeholder entry the game keeps in an empty queue.
-    When raising above an active queue whose entries already match old, appends new chunks after the existing ones
-    when they fit within PENDING_MAX_ENTRIES; otherwise rebuilds the queue in chunks of chunk_size."""
+    When raising above an active queue whose active entries already sum to old, keeps the existing queue verbatim
+    (its completed and placeholder entries included) and appends new chunks after it when they fit within
+    PENDING_MAX_ENTRIES; otherwise rebuilds the queue in chunks of chunk_size."""
     prefix = b'"%s":[' % LEDGER_PENDING.encode()
     s = txt.find(prefix)
     if s < 0:
@@ -273,10 +274,7 @@ def _ledger_set_pending(txt, target, chunk_size, pend_info):
     if existing and target > existing_sum and existing_sum == pend_info.get('old', -1):
         extra = _pending_chunks(target - existing_sum, chunk_size, PENDING_MAX_ENTRIES)
         if len(existing) + len(extra) <= PENDING_MAX_ENTRIES:
-            if pend_info.get('all_active'):
-                keep_raw = txt[inner_s:e]
-            else:
-                keep_raw = b','.join(json.dumps(x, separators=(',', ':')).encode('utf-8') for x in existing)
+            keep_raw = txt[inner_s:e]           # the whole existing queue verbatim: completed/placeholder entries too
             chunks = extra
             rem = 0
     if rem:
@@ -488,8 +486,9 @@ def scan(b):
             items.append(item)
         bank_it = next((x for x in items if x['inv'] == n and x['kind'] == 'bank'), None)
         pend = _pending(v)
+        if pend is not None:
+            seen |= set(pend['rows'])           # account for the pending currency row so it is never an 'other' row
         if pend is not None and bank_it is not None:
-            seen |= set(pend['rows'])
             chunk = max(1, bank_it['max'] // 2)
             cap = min(BANK_CEILING, chunk * PENDING_MAX_ENTRIES)
             items.append({'inv': n, 'idx': pend['money_row'] if pend['money_row'] is not None else pend['root_row'],
