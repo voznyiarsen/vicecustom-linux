@@ -138,8 +138,12 @@ def _run(root):
             if not auto_on(layout):
                 _rmtree(upd / 'staged', quiet=True)
                 updater.log(upd, '%s not installed: automatic updates are off' % st['version'])
-            elif updater.others_running(upd) or not port_free(*address()):
+            elif updater.others_running(upd):
                 say('%s is ready and installs when no other Save Garage is running.' % st['version'])
+                updater.log(upd, '%s waiting: another Save Garage is running' % st['version'])
+            elif not port_free(*address()):
+                say('%s is ready and installs when no other Save Garage is running.' % st['version'])
+                updater.log(upd, '%s waiting: web UI port is busy' % st['version'])
             else:
                 _install(layout, upd, st, lock)
         updater.hold_run_lock(upd)
@@ -156,6 +160,28 @@ def address():
 
 
 def port_free(host, port):
+    if os.name == 'nt':
+        # On Windows, connect() to an unused loopback port retries SYN for ~2 s before raising
+        # ConnectionRefusedError, so a 1.5 s connect timeout always looks busy. Bind without
+        # SO_REUSEADDR first, then do a short connect() to catch a 0.0.0.0 listener with SO_REUSEADDR.
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            s.bind((host, port))
+        except OSError:
+            return False
+        finally:
+            s.close()
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(0.25)
+        try:
+            s.connect((host, port))
+            return False
+        except (ConnectionRefusedError, socket.timeout, TimeoutError):
+            return True
+        except OSError:
+            return False
+        finally:
+            s.close()
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.settimeout(1.5)
     try:
