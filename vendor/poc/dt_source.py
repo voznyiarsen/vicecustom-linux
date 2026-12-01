@@ -189,6 +189,9 @@ def derive_session(sock, oracle_host, oracle_port, client_value, server_value):
 
 LAST_SEARCH = [None, 0.0]           # (address, monotonic time) of the console's latest SRCH
 BUSY = threading.Event()            # set while a command connection is being served
+POWER_REQUESTS = {}                 # peer IP -> power requests this send-back (issue #56 global-IPv6 auto-fallback)
+DATA_SEEN = set()                   # peer IPs that have opened a data connection, so a working console is left alone
+AUTO_GLOBAL_AFTER = 2               # advertise a global IPv6 instead of link-local after this many power requests with no data
 
 
 def srch_response():
@@ -519,6 +522,19 @@ def local_global_ipv6(sock):
     raise LocalIPv6Unavailable(adapter)
 
 
+def should_advertise_global(peer_ip):
+    """Whether the extended (IPv6) send-back should advertise a global IPv6 for this peer instead of the PC's
+    link-local address (issue #56). True when DT_ADVERTISE=global forces it, or (unless DT_NO_AUTO_GLOBAL=1) when the
+    console has sent AUTO_GLOBAL_AFTER power requests without ever opening a data connection — the signature of a
+    console that can't reach the link-local address. Returns (want, why)."""
+    if os.environ.get("DT_ADVERTISE", "").lower() == "global":
+        return True, "DT_ADVERTISE=global"
+    if (os.environ.get("DT_NO_AUTO_GLOBAL") != "1" and peer_ip not in DATA_SEEN
+            and POWER_REQUESTS.get(peer_ip, 0) >= AUTO_GLOBAL_AFTER):
+        return True, "the console hasn't opened the data connection after %d tries" % POWER_REQUESTS.get(peer_ip, 0)
+    return False, None
+
+
 def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_attempts=None):
     if address_attempts is None:
         address_attempts = {}
@@ -557,13 +573,20 @@ def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_att
             if forced:
                 extended = False
             if extended:
-                if os.environ.get("DT_ADVERTISE", "").lower() == "global":
+                peer_ip = sock.getpeername()[0]
+                if cmd in (0x91, 0x93):
+                    POWER_REQUESTS[peer_ip] = POWER_REQUESTS.get(peer_ip, 0) + 1
+                # Advertise a global IPv6 instead of link-local when forced (DT_ADVERTISE=global) or after the console
+                # has re-sent the power request a couple of times without opening a data connection (issue #56). A
+                # working console opens its data connection after the first answer (DATA_SEEN), so it stays on link-local.
+                want_global, why = should_advertise_global(peer_ip)
+                if want_global:
                     try:
                         address = local_global_ipv6(sock)
-                        print("[compat] DT_ADVERTISE=global: advertising a global IPv6 data address", flush=True)
+                        print("[compat] advertising a global IPv6 data address (%s)" % why, flush=True)
                     except LocalIPv6Unavailable:
                         address = select_link_local(sock, address_attempts, sub if cmd == 0x91 else None)
-                        print("[compat] DT_ADVERTISE=global: no global IPv6 found, using link-local", flush=True)
+                        print("[compat] wanted a global IPv6 data address but found none; using link-local", flush=True)
                 else:
                     address = select_link_local(sock, address_attempts, sub if cmd == 0x91 else None)
                 if prepare_ipv6 is None:
@@ -632,6 +655,7 @@ def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_att
 def data_server(listener, oracle_host, oracle_port):
     while True:
         client, address = listener.accept()
+        DATA_SEEN.add(address[0])        # a data connection opened: this console works, leave it on link-local (#56)
         print(f"[data] connection from {address}", flush=True)
         with client:
             try:

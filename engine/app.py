@@ -2451,7 +2451,7 @@ def upload_lines(stream, deadline):
         yield line
 
 
-def job_upload(target=None, ipv4=False):
+def job_upload(target=None, ipv4=False, global_ipv6=False):
     """Send the session's saves back to the PS5: to the account they came from, or, with target (another user on this PS5,
     an 8-hex user ID), as that account's saves, signed for it first (copy_to_user)."""
     c = STATE['console']; sess = Path(STATE['session']); lib = sess / 'lib'; up = sess / 'upload'; up.mkdir(exist_ok=True)
@@ -2482,6 +2482,9 @@ def job_upload(target=None, ipv4=False):
     if ipv4:                    # IPv4 send-back (issue #48): every PS5 gets the answer 1.30.0 gave, the data comes over IPv4
         env['DT_FORCE_LEGACY'] = '1'
         log('IPv4 send-back is on (Experimental): the PS5 gets the older kind of answer, with its data over IPv4.')
+    if global_ipv6:             # global IPv6 send-back (issue #56): advertise a global IPv6 data address, not link-local
+        env['DT_ADVERTISE'] = 'global'
+        log('Send over global IPv6 is on (Experimental): the PS5 is pointed at this computer’s global IPv6 address for the save data.')
     t0 = time.monotonic()
     slotreuse.invalidate_group(console_dir() / 'sessions')
     p = spawn(['poc.dt_source'], env=env)
@@ -3668,7 +3671,8 @@ class H(BaseHTTPRequestHandler):
                 if not to and not STATE['readyToUpload']:
                     raise Fail('nothing_to_upload')
                 ipv4 = isinstance(body, dict) and body.get('ipv4') is True     # IPv4 send-back (issue #48)
-                return self._send(200, {'job': start_job('upload', lambda: job_upload(to, ipv4))})
+                global_ipv6 = isinstance(body, dict) and body.get('globalIpv6') is True  # global IPv6 send-back (issue #56)
+                return self._send(200, {'job': start_job('upload', lambda: job_upload(to, ipv4, global_ipv6))})
             self._send(404, {'error': 'not_found'})
         except Fail as e:
             self._send(409, {'error': e.code, 'detail': str(e.detail)})

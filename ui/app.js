@@ -203,6 +203,7 @@
   const webLink = v => typeof v === 'string' && /^https?:\/\/[!-~]+$/i.test(v) ? v : null;
 
   const IPV4_KEY = 'save-garage-ipv4-send';     // IPv4 send-back (issue #48), on or off, kept across starts
+  const GLOBAL_IPV6_KEY = 'save-garage-global-ipv6';   // global IPv6 send-back (issue #56), on or off, kept across starts
   const S = {
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
@@ -211,6 +212,7 @@
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
     restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}, sideFrom: null, stall: null,
     ipv4: (() => { try { return localStorage.getItem(IPV4_KEY) === '1'; } catch { return false; } })(),
+    globalIpv6: (() => { try { return localStorage.getItem(GLOBAL_IPV6_KEY) === '1'; } catch { return false; } })(),
     reuse: false, pick: null,
     found: null, plat: {}, keysBusy: null, keysError: null, journeyFrom: null};   // saves from other platforms: what a file holds, where a save goes, the key file, a save on its way to a PS5
 
@@ -4256,6 +4258,8 @@
         ${st.slots.some(slot => slot.recovered) ? '<div class="callout info">Saves that hold your file from this computer keep their own mission titles on the PS5.</div>' : ''}
         <div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-ipv4-send aria-describedby="ipv4-help" ${S.ipv4 ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Send over IPv4, the way older versions did</label> ${riskTag('experimental')}
           <p class="help" id="ipv4-help">Try this if the PS5 shows a network error right after you pick Save Garage. Some PS5s ask to get the save over IPv6, which some home networks block.</p></div>
+        <div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-global-ipv6 aria-describedby="global-ipv6-help" ${S.globalIpv6 ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Send over your main IPv6 address</label> ${riskTag('experimental')}
+          <p class="help" id="global-ipv6-help">For a PS5 Pro that never opens the save connection (it reaches the native transfer screen but the send-back stalls). It points the PS5 at this computer’s main IPv6 address instead of its link-local one. Save Garage already switches to this on its own if the first tries don’t connect; this just forces it from the start.</p></div>
         <div class="row"><button class="btn primary" data-act="upload" ${S.deleted && !running() ? '' : 'disabled'}>${ic('send', 1)}Send save to PS5</button>
           <button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Undo all edits</button></div>
         ${jobBox('upload restore')}${stallSlot}
@@ -5123,7 +5127,7 @@
       const {snapshot} = S.state, why = snapshotWhy(snapshot);
       if (why && !confirm(T(`${why} Sending it replaces every GTA VI save on the PS5 with the versions from that download. Send it?`) + '\n' + dateOf(snapshot.date))) return;
       const to = sendTarget(S.state);
-      act('/api/upload', {...(to ? {to: to.id} : {}), ...(S.ipv4 ? {ipv4: true} : {})});
+      act('/api/upload', {...(to ? {to: to.id} : {}), ...(S.ipv4 ? {ipv4: true} : {}), ...(S.globalIpv6 ? {globalIpv6: true} : {})});
       return;
     }
     if (a === 'restore') {
@@ -5541,6 +5545,7 @@
     if (el.dataset && el.dataset.copyTo !== undefined) { S.copyTo[el.dataset.copyTo] = el.checked; }
     if (el.hasAttribute('data-reuse-download')) S.reuse = el.checked;
     if (el.hasAttribute('data-ipv4-send')) { S.ipv4 = el.checked; try { localStorage.setItem(IPV4_KEY, el.checked ? '1' : '0'); } catch {} }
+    if (el.hasAttribute('data-global-ipv6')) { S.globalIpv6 = el.checked; try { localStorage.setItem(GLOBAL_IPV6_KEY, el.checked ? '1' : '0'); } catch {} }
     if (el.checked && el.nextElementSibling?.classList.contains('track')) ignite(el.nextElementSibling);   // a switch lights up when turned on
   });
 

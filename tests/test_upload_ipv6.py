@@ -326,6 +326,10 @@ class IPv4SendBackTests(unittest.TestCase):
     without it the newer reply and the IPv6 data listener, as before."""
     LINK_LOCAL = bytes.fromhex('fe80000000000000' + '0000000000000001')
 
+    def setUp(self):
+        dt_source.POWER_REQUESTS.clear()
+        dt_source.DATA_SEEN.clear()
+
     @staticmethod
     def power_request(extended=True):
         body = bytearray(88)
@@ -352,7 +356,10 @@ class IPv4SendBackTests(unittest.TestCase):
                 patch.object(dt_source, 'recv_record', side_effect=lambda *args: records.pop(0)), \
                 patch.object(dt_source, 'send_command_record', side_effect=keep), \
                 patch.object(dt_source, 'select_link_local', return_value=self.LINK_LOCAL) as pick, redirect_stdout(out):
-            dt_source.serve_command(Mock(), 'oracle', 0, prepare, {})
+            sock = Mock()
+            sock.getpeername.return_value = ('fe80::abcd%3', 1234)
+            sock.getsockname.return_value = ('fe80::1%3', 1005)
+            dt_source.serve_command(sock, 'oracle', 0, prepare, {})
         self.assertEqual(records, [])
         return sent, out.getvalue().splitlines(), prepare, pick
 
@@ -373,6 +380,26 @@ class IPv4SendBackTests(unittest.TestCase):
         prepare.assert_called_once()
         pick.assert_called_once()
         self.assertIn('[compat] the PS5 asked for the newer console info: IPv6 data, oracle keys', lines)
+
+    def test_auto_fallback_advertises_global_after_repeated_power_requests(self):
+        # issue #56: after the console has re-sent the power request without opening a data connection, advertise a
+        # global IPv6 instead of link-local. Pre-seed one below the threshold so this request crosses it.
+        GLOBAL = bytes.fromhex('20010db8000000000000000000000abc')
+        dt_source.POWER_REQUESTS['fe80::abcd%3'] = dt_source.AUTO_GLOBAL_AFTER - 1
+        with patch.object(dt_source, 'local_global_ipv6', return_value=GLOBAL) as glob:
+            sent, lines, prepare, pick = self.serve({})
+        glob.assert_called_once()
+        pick.assert_not_called()
+        self.assertEqual(sent[1][56:72], GLOBAL)
+        self.assertTrue(any('advertising a global IPv6 data address' in l for l in lines))
+
+    def test_a_working_console_with_a_data_connection_stays_on_link_local(self):
+        # a console that already opened a data connection is never auto-switched, even past the threshold
+        dt_source.POWER_REQUESTS['fe80::abcd%3'] = dt_source.AUTO_GLOBAL_AFTER + 5
+        dt_source.DATA_SEEN.add('fe80::abcd%3')
+        sent, lines, prepare, pick = self.serve({})
+        pick.assert_called_once()
+        self.assertEqual(sent[1][56:72], self.LINK_LOCAL)
 
     def test_a_console_that_asks_for_the_legacy_info_is_unchanged(self):
         for env in ({}, {'DT_FORCE_LEGACY': '1'}):
@@ -404,6 +431,48 @@ class TransferPathNoteTests(unittest.TestCase):
         self.assertFalse(app.SEARCH_LINE.match('[ddp] advertising data address 192.168.1.5 (route toward 192.168.1.20), '
                                                'data port 1005'))
         self.assertFalse(app.SEARCH_LINE.match('[ddp] 192.168.1.20: launch4'))
+
+
+class ShouldAdvertiseGlobalTests(unittest.TestCase):
+    """The send-back global-IPv6 decision (issue #56): forced by DT_ADVERTISE=global, or auto after repeated power
+    requests with no data connection; never when the console has already opened a data connection."""
+
+    def setUp(self):
+        dt_source.POWER_REQUESTS.clear()
+        dt_source.DATA_SEEN.clear()
+        for k in ('DT_ADVERTISE', 'DT_NO_AUTO_GLOBAL'):
+            os.environ.pop(k, None)
+
+    tearDown = setUp
+
+    def test_off_by_default(self):
+        self.assertEqual(dt_source.should_advertise_global('2001:db8::5'), (False, None))
+
+    def test_forced_by_env(self):
+        os.environ['DT_ADVERTISE'] = 'global'
+        want, why = dt_source.should_advertise_global('2001:db8::5')
+        self.assertTrue(want); self.assertEqual(why, 'DT_ADVERTISE=global')
+
+    def test_auto_after_threshold_with_no_data(self):
+        ip = '2001:db8::5'
+        dt_source.POWER_REQUESTS[ip] = dt_source.AUTO_GLOBAL_AFTER - 1
+        self.assertEqual(dt_source.should_advertise_global(ip)[0], False)
+        dt_source.POWER_REQUESTS[ip] = dt_source.AUTO_GLOBAL_AFTER
+        self.assertTrue(dt_source.should_advertise_global(ip)[0])
+
+    def test_never_once_a_data_connection_opened(self):
+        ip = '2001:db8::5'
+        dt_source.POWER_REQUESTS[ip] = dt_source.AUTO_GLOBAL_AFTER + 5
+        dt_source.DATA_SEEN.add(ip)
+        self.assertEqual(dt_source.should_advertise_global(ip)[0], False)
+
+    def test_auto_can_be_disabled_but_force_still_wins(self):
+        ip = '2001:db8::5'
+        dt_source.POWER_REQUESTS[ip] = dt_source.AUTO_GLOBAL_AFTER + 1
+        os.environ['DT_NO_AUTO_GLOBAL'] = '1'
+        self.assertEqual(dt_source.should_advertise_global(ip)[0], False)
+        os.environ['DT_ADVERTISE'] = 'global'
+        self.assertTrue(dt_source.should_advertise_global(ip)[0])
 
 
 class AdvertiseSettingTests(unittest.TestCase):

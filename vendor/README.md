@@ -52,5 +52,9 @@ Changes made for Save Garage:
   link-local target; it falls back to the link-local address when no global one is available. Experimental, off by
   default. `global` is accepted as a keyword by `--advertise-address` / `DT_ADVERTISE` (`advertise_setting()`), so it
   no longer fails the literal-IP check at startup. Confirmed to fix send-back on a CFI-7121 PS5 Pro (GitHub issue #56).
+  It also happens on its own: when a console re-sends the power request `AUTO_GLOBAL_AFTER` times without ever opening a
+  data connection (`DATA_SEEN`), `should_advertise_global()` switches that console to a global IPv6 with no switch set;
+  a console that opens its data connection stays on link-local. `DT_NO_AUTO_GLOBAL=1` turns the automatic switch off.
+  The app exposes the forced form as the "Send over your main IPv6 address" option (`job_upload`'s `global_ipv6`).
 - Modules this app doesn't use (`dt_export_zip.py`, `dt_ftp_server.py`, `dt_save_editor.py`) and the `local_worker`
   and `ncdt_oracle` folders for jailbroken consoles are not included.
