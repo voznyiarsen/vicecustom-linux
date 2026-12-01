@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://savegarage.dev/download"><b>Download</b></a> &nbsp;·&nbsp;
-  <a href="https://savegarage.dev/guide"><b>Guide</b></a> &nbsp;·&nbsp;
+  <a href="https://savegarage.dev/guides"><b>Guides</b></a> &nbsp;·&nbsp;
   <a href="https://savegarage.dev/faq"><b>FAQ</b></a> &nbsp;·&nbsp;
   <a href="https://savegarage.dev/support"><b>Support</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/NotHGM/save-garage/issues/new/choose"><b>Report a problem</b></a>
