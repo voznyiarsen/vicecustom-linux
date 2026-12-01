@@ -20,8 +20,16 @@ HOW A TROPHY MAPS TO EDITABLE DATA (no new save writes; only existing primitives
                                satisfies it. need is the trophy's own threshold for the progress readout (None = the
                                whole line). Applied in the UI with the same setLine() the Completion tab uses.
     ('stunts', need)           mark every stunt group done (savedit.stunt_edits), as the Completion tab's stunts do.
+    ('levels', attr, level)    both characters' strength level to the top (levels.py, the World tab's levels). Experimental:
+                               the save holds the level, but no 100% reference save shows the trophy's own check.
     ('fog',)                   reveal the whole map (fog.py; the World tab's "Reveal the map").
     None                       not settable here; reason holds why (the UI shows the text for the reason kind).
+  PROFILE AWARDS (the whole list at once, challenges.apply_awards)
+    The challenges section holds 54 profile-wide awards that follow the console profile (a new playthrough starts with
+    the old one's): 54 is the 55 trophies without the Platinum, and all three 100% reference saves hold all 54 complete
+    (a fresh story save holds 2). Their ids are unnamed, so which award is which trophy is not known: they are set
+    together, never one per trophy, and read() reports how many are done in 'awards'. Same save-side-only rule: nothing
+    here touches the console's trophy system.
   Every line key below is a real checklist line that a feature module can complete; tests check that, and that the
   UI can apply each one. Nothing here writes trophy/PSN data, money-spend counters, or story-mission progress.
 """
@@ -42,7 +50,6 @@ REASONS = (
     'money',     # spend or buy it in the game (the Money tab helps)
     'waink',     # the save doesn't record which WAiNK spots are scanned
     'gangs',     # a gang clear is written in several places and hands out rewards
-    'strength',  # no strength skill value is matched in the save
     'mirror',    # the Criminal Profile looks like the trophy mirror, never edited
 )
 
@@ -57,7 +64,7 @@ def _n(id, name, grade, req, reason, hidden=False):
     return Trophy(id, name, grade, hidden, req, None, reason)
 
 
-# The 55 launch trophies, in the game's list order. Settable ones (13) map to an existing edit; the rest give a reason.
+# The 55 launch trophies, in the game's list order. Settable ones (14) map to an existing edit; the rest give a reason.
 TROPHIES = (
     _n('vice_got_a_price', 'Vice Got a Price!', PLATINUM, 'Earn every other trophy in the game.', 'platinum'),
     _n('just_like_paradise', 'Just Like Paradise', BRONZE, 'Finish the opening mission, Gone Fishing.', 'story', hidden=True),
@@ -105,7 +112,7 @@ TROPHIES = (
     _n('in_the_beginning', 'In The Beginning…', BRONZE, 'Order a cocktail overlooking Ocean Beach.', 'oneoff', hidden=True),
     _n('capital_offense', 'Capital Offense', BRONZE, 'Drive a car through a showroom window.', 'oneoff', hidden=True),
     _n('lets_go_bowling', "Let's Go Bowling", BRONZE, 'Rob the Kolt & Associates bowling alley and escape.', 'oneoff', hidden=True),
-    _n('personal_best', 'Personal Best', BRONZE, 'Max out Strength for both Jason and Lucia.', 'strength', hidden=True),
+    _s('personal_best', 'Personal Best', BRONZE, 'Max out Strength for both Jason and Lucia.', ('levels', 'muscle', 4), hidden=True),
     _n('actions_speak_louder', 'Actions Speak Louder', BRONZE, 'Reach 500 actions that change your Criminal Profile.', 'mirror', hidden=True),
     _n('bad_luck_i_guess', 'Bad Luck, I Guess', BRONZE, 'Succeed at something on a second attempt.', 'oneoff', hidden=True),
     _n('the_truth_is_out_there', 'The Truth Is Out There', BRONZE, 'Find a strange event in Leonida.', 'oneoff', hidden=True),
@@ -125,11 +132,13 @@ def _plan(back):
     if not back:
         return None
     if back[0] == 'line':
-        return {'lines': [back[1]], 'stunts': False, 'fog': False}
+        return {'lines': [back[1]], 'stunts': False, 'fog': False, 'levels': None}
     if back[0] == 'stunts':
-        return {'lines': [], 'stunts': True, 'fog': False}
+        return {'lines': [], 'stunts': True, 'fog': False, 'levels': None}
     if back[0] == 'fog':
-        return {'lines': [], 'stunts': False, 'fog': True}
+        return {'lines': [], 'stunts': False, 'fog': True, 'levels': None}
+    if back[0] == 'levels':
+        return {'lines': [], 'stunts': False, 'fog': False, 'levels': {w: {back[1]: back[2]} for w in ('lucia', 'jason')}}
     raise ValueError('unknown backing %r' % (back,))
 
 
@@ -165,7 +174,7 @@ def read(b):
     comes from the Completion checklist, the stunt counter and the map (each read on its own, so one that can't be read
     yet just leaves that trophy's state 'unknown'). A dict ready to serialise for /api/trophies."""
     import money
-    lines, stunts, fog_state, overall = {}, None, None, None
+    lines, stunts, fog_state, overall, lv, awards = {}, None, None, None, None, None
     try:
         import checklist
         ck = checklist.read(b, items=False)
@@ -184,11 +193,24 @@ def read(b):
     except Exception:
         fog_state = None
 
+    try:
+        import levels
+        lv = levels.read(b)
+        if lv.get('problem'):
+            lv = None
+    except Exception:
+        lv = None
+    try:
+        import challenges
+        awards = challenges.read_awards(b)
+    except Exception:
+        awards = None
+
     out = []
     for t in TROPHIES:
         row = {'id': t.id, 'name': t.name, 'grade': t.grade, 'hidden': t.hidden, 'req': t.req,
                'settable': t.back is not None, 'plan': _plan(t.back), 'reason': t.reason,
-               'state': None, 'detail': None}
+               'state': None, 'detail': None, 'tested': t.back is not None and t.back[0] != 'levels'}
         if t.back and t.back[0] == 'line':
             _, key, need, unit = t.back
             row['state'], row['detail'] = _line_state(lines.get(key), need)
@@ -202,6 +224,15 @@ def read(b):
                 u = stunts['uniqueTotal']
                 row['state'] = 'done' if u >= need else ('partial' if u > 0 else 'none')
                 row['detail'] = {'value': u, 'of': need, 'unit': 'count'}
+        elif t.back and t.back[0] == 'levels':
+            _, attr, top = t.back
+            vals = [c['levels'][attr]['value'] for c in lv['characters']] if lv else []
+            if len(vals) != 2:
+                row['state'] = 'unknown'
+            else:
+                got = sum(min(v, top) for v in vals)
+                row['state'] = 'done' if min(vals) >= top else ('partial' if got > 0 else 'none')
+                row['detail'] = {'value': got, 'of': 2 * top, 'unit': 'count'}
         elif t.back and t.back[0] == 'fog':
             if not fog_state:
                 row['state'] = 'unknown'
@@ -221,4 +252,4 @@ def read(b):
     summary = {'total': len(out), 'settable': len(settable),
                'settableDone': sum(1 for r in settable if r['state'] == 'done'),
                'byGrade': {g: sum(1 for t in TROPHIES if t.grade == g) for g in (PLATINUM, GOLD, SILVER, BRONZE)}}
-    return {'trophies': out, 'summary': summary, 'overall': overall}
+    return {'trophies': out, 'summary': summary, 'overall': overall, 'awards': awards}

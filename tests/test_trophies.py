@@ -77,8 +77,8 @@ class TrophyData(unittest.TestCase):
     def test_settable_split(self):
         settable = [t for t in trophydata.TROPHIES if t.back]
         notset = [t for t in trophydata.TROPHIES if not t.back]
-        self.assertEqual(len(settable), 13)
-        self.assertEqual(len(notset), 42)
+        self.assertEqual(len(settable), 14)
+        self.assertEqual(len(notset), 41)
 
     def test_every_settable_uses_an_existing_primitive(self):
         """A settable trophy maps only to: a checklist line the module layer can complete AND the UI can pick, the
@@ -87,7 +87,7 @@ class TrophyData(unittest.TestCase):
             if not t.back:
                 continue
             kind = t.back[0]
-            self.assertIn(kind, ('line', 'stunts', 'fog'), t.id)
+            self.assertIn(kind, ('line', 'stunts', 'fog', 'levels'), t.id)
             if kind == 'line':
                 key = t.back[1]
                 # a real checklist line, completable by a feature module (grade a/done/partial with a module)
@@ -102,16 +102,19 @@ class TrophyData(unittest.TestCase):
                 self.assertTrue(savedit.STUNT_GROUPS)                  # the stunt edits exist
             elif kind == 'fog':
                 __import__('fog')                                     # the map-reveal module exists
+            elif kind == 'levels':
+                self.assertIn(t.back[1], __import__('levels').LEVEL_MAX)   # a level the World tab can set
+                self.assertLessEqual(t.back[2], __import__('levels').LEVEL_MAX[t.back[1]])
 
     def test_plan_vocabulary(self):
-        """plan_for speaks only lines / stunts / fog, and a settable trophy has exactly one lever."""
+        """plan_for speaks only lines / stunts / fog / levels, and a settable trophy has exactly one lever."""
         for t in trophydata.TROPHIES:
             plan = trophydata.plan_for(t)
             if not t.back:
                 self.assertIsNone(plan, t.id)
                 continue
-            self.assertEqual(set(plan), {'lines', 'stunts', 'fog'}, t.id)
-            levers = (1 if plan['lines'] else 0) + (1 if plan['stunts'] else 0) + (1 if plan['fog'] else 0)
+            self.assertEqual(set(plan), {'lines', 'stunts', 'fog', 'levels'}, t.id)
+            levers = (1 if plan['lines'] else 0) + (1 if plan['stunts'] else 0) + (1 if plan['fog'] else 0) + (1 if plan['levels'] else 0)
             self.assertEqual(levers, 1, (t.id, plan))
             if plan['lines']:
                 self.assertEqual(len(plan['lines']), 1, t.id)          # each settable trophy backs one line
@@ -135,7 +138,7 @@ class TrophyData(unittest.TestCase):
     def test_read_shape_on_synth(self):
         out = trophydata.read(synth_save())
         self.assertEqual(out['summary']['total'], 55)
-        self.assertEqual(out['summary']['settable'], 13)
+        self.assertEqual(out['summary']['settable'], 14)
         self.assertEqual(out['summary']['byGrade'], {'platinum': 1, 'gold': 2, 'silver': 6, 'bronze': 46})
         self.assertEqual(len(out['trophies']), 55)
         for r in out['trophies']:
@@ -171,7 +174,7 @@ class TrophyDataRealSave(unittest.TestCase):
     def test_read_a_real_save(self):
         out = trophydata.read(open(REAL, 'rb').read())
         self.assertEqual(out['summary']['total'], 55)
-        self.assertEqual(out['summary']['settable'], 13)
+        self.assertEqual(out['summary']['settable'], 14)
         # the stunt and map trophies read a real value on a real save (not 'unknown')
         by = {r['id']: r for r in out['trophies']}
         self.assertIn(by['cunning_stunts']['state'], ('none', 'partial', 'done'))

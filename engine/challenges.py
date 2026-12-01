@@ -664,3 +664,85 @@ def _apply_trackers(b, want):
     s.set_text(SEC, new)
     log = [{'what': 'cheat', 'id': fl.hexid(r['id']), 'label': 'Cheat tracker completed', 'cheat': _cheat_of(r['id'])} for r in targets]
     return s.build(), log
+
+
+# ---------------------------------------------------------------- profile awards (the Trophies tab)
+AWARD_SET = 0x348d4be2
+AWARD_COUNT = 54                  # every game-written save holds exactly these 54, one per trophy but the Platinum
+# An incomplete award holds either the empty parameter or a stat condition (type 3423802967: threshold + stat source);
+# a complete one holds the empty parameter in every record of the 100% reference saves. Any other shape is left alone.
+_CONDITION = b'{"$type":3423802967,'
+
+
+def _awards(t):
+    """The profile-award records in order, or layout_changed when the set isn't the 54 records this expects."""
+    aw = [r for r in _records(t) if r['set'] == AWARD_SET]
+    if len(aw) != AWARD_COUNT or len({r['id'] for r in aw}) != AWARD_COUNT:
+        raise fl.FeatureError('layout_changed')
+    for r in aw:
+        p = t[r['param'][0]:r['param'][1]]
+        if p != EMPTY_PARAM and not (not r['done'] and p.startswith(_CONDITION)):
+            raise fl.FeatureError('layout_changed')
+    return aw
+
+
+def read_awards(b):
+    """{'done', 'of', 'awards': [{'id', 'done'}], 'problem'}: the 54 profile-wide awards, which follow the console
+    profile (a new playthrough starts with the old one's) and are very likely the in-save mirror of the trophy list.
+    Read only."""
+    try:
+        aw = _awards(fl.Save(b).text(SEC))
+    except (fl.FeatureError, KeyError, ValueError, IndexError) as e:
+        return {'done': None, 'of': AWARD_COUNT, 'awards': [], 'problem': str(e)}
+    return {'done': sum(1 for r in aw if r['done']), 'of': AWARD_COUNT,
+            'awards': [{'id': fl.hexid(r['id']), 'done': r['done']} for r in aw], 'problem': None}
+
+
+def apply_awards(b, choice):
+    """choice: {'awards': 'all' | [hex ids]} -> (new bytes, log). Each chosen award that isn't complete gets isComplete
+    true and the empty parameter, exactly what the 100% reference saves hold for all 54. No stat counts them, so nothing
+    else changes; applying the result again changes nothing. Only the 54 records of the awards set are touched: any
+    other layout is refused, and the result is checked section by section against what it must parse to."""
+    if not isinstance(choice, dict) or set(choice) != {'awards'}:
+        raise fl.FeatureError('bad_request')
+    want = choice['awards']
+    s = fl.Save(b)
+    t = s.text(SEC)
+    aw = _awards(t)
+    if want == 'all':
+        ids = {r['id'] for r in aw}
+    else:
+        if not isinstance(want, list) or not all(isinstance(x, str) for x in want):
+            raise fl.FeatureError('bad_request')
+        ids = set()
+        for x in want:
+            m = _HEX8.fullmatch(x)
+            if not m:
+                raise fl.FeatureError('bad_request')
+            ids.add(int(m.group(1), 16))
+        if ids - {r['id'] for r in aw}:
+            raise fl.FeatureError('unknown_challenge')
+    targets = sorted((r for r in aw if r['id'] in ids and not r['done']), key=lambda r: r['rec'][0])
+    if not targets:
+        return b, []
+    edits = []
+    for r in targets:
+        edits += [(r['done_span'][0], r['done_span'][1], b'true'), (r['param'][0], r['param'][1], EMPTY_PARAM)]
+    new = t
+    for a, z, rep in sorted(edits, key=lambda x: -x[0]):
+        new = new[:a] + rep + new[z:]
+    expect, done = json.loads(t), {r['id'] for r in targets}
+    for st in expect[fl.CODE][fl.key(SEC)][K_SETS]:
+        if int(st[K_SETID]['$data'], 16) == AWARD_SET:
+            for rec in st[K_LIST]:
+                if int(rec[K_ID]['$data'], 16) in done:
+                    rec[K_DONE] = True
+                    rec[K_PARAM] = json.loads(EMPTY_PARAM)
+    s.set_text(SEC, new)
+    out = s.build()
+    _verify(b, out, {s.index(SEC): expect})
+    after = _awards(fl.Save(out).text(SEC))           # read back: the chosen ones complete, the others as they were
+    was = {r['id']: r['done'] for r in aw}
+    if [r['id'] for r in after] != [r['id'] for r in aw] or any(r['done'] != (was[r['id']] or r['id'] in done) for r in after):
+        raise fl.FeatureError('verify_failed')
+    return out, [{'what': 'award', 'id': fl.hexid(r['id']), 'label': 'Profile award completed'} for r in targets]

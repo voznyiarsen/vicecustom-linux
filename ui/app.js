@@ -1524,9 +1524,9 @@
   const meCount = c => Object.values(c?.missedEvents || {}).filter(Boolean).length;
   // Completion picks as changes: one per part, the cheats up to two (unlocking them, using them before the ending), and
   // each missed event re-offered
-  const compCount = (c, file) => partCount(c) + meCount(c) + cheatPick(c?.cheats, S.comp[file]?.cheats).filter(Boolean).length;
+  const compCount = (c, file) => partCount(c) + meCount(c) + (c?.awards ? 1 : 0) + cheatPick(c?.cheats, S.comp[file]?.cheats).filter(Boolean).length;
   // what the checklist preview works with: the cheats and the missed events change no 100% line, so they're left out of it
-  const checklistPicks = c => Object.fromEntries(Object.entries(c || {}).filter(([k]) => k !== 'cheats' && k !== 'missedEvents'));
+  const checklistPicks = c => Object.fromEntries(Object.entries(c || {}).filter(([k]) => k !== 'cheats' && k !== 'missedEvents' && k !== 'awards'));
   // World edits: each key is one change, except a character's object ({meter, skills, profile, vest}), where each counts,
   // and the levels and capacities ({lucia: {muscle, cardio, focus}, jason: {...}}), where each value counts
   const worldCount = w => Object.entries(w || {}).reduce((n, [k, v]) => n + (k === 'lucia' || k === 'jason' ? Object.keys(v || {}).length
@@ -3165,7 +3165,30 @@
       const worst = list.every(f => f.risk === 'danger') ? 'danger' : list.every(f => f.risk === 'tested') ? 'tested' : 'caution';
       return `<div class="group"><div class="section-head"><h2>${name}</h2>${riskTag(worst)}<p>${esc(help)}</p></div><div class="fields">${list.map(rows).join('')}</div></div>`;
     }).join('');
-    return `<div class="callout" style="margin-bottom:24px">Almost every stat here has been tested on a PS5: the game showed the edited values on its stats screens, kept them when it saved, and went on counting from them. Labels follow the game’s own stats screens. The times, distances, story and styles percentages and two gadget flags haven’t been tried yet: change a few, send the save, and check it loads before changing more.</div>${cats}`;
+    return `<div class="callout" style="margin-bottom:24px">Almost every stat here has been tested on a PS5: the game showed the edited values on its stats screens, kept them when it saved, and went on counting from them. Labels follow the game’s own stats screens. The times, distances, story and styles percentages and two gadget flags haven’t been tried yet: change a few, send the save, and check it loads before changing more.</div>${boostBar(s.file)}${cats}`;
+  }
+
+  // Max all: every stat below that has a limit goes up to it (the game’s own total where it has one). It never lowers a
+  // value, leaves the Progress percentages to the Completion tab, and leaves each game-wide total to update itself.
+  function boostPlan(file) {
+    const out = [];
+    for (const f of S.detail[file]?.featured || []) {
+      if (f.category === 'progress' || f.max == null) continue;
+      for (const e of f.entries) {
+        if (e.type === 'bool' || (e.owner === 0 && f.entries.some(x => x.owner !== 0)) || typeof e.value !== 'number') continue;
+        out.push({f, e});
+      }
+    }
+    return out;
+  }
+  function boostBar(file) {
+    const plan = boostPlan(file), d = draftOf(file).stats;
+    const raise = plan.filter(x => x.e.value < x.f.max && d[`${x.e.group}:${x.e.row}`]?.newValue !== x.f.max).length;
+    const undo = plan.some(x => d[`${x.e.group}:${x.e.row}`]?.newValue === x.f.max && x.e.value < x.f.max);
+    if (!plan.length) return '';
+    return `<div class="row cons-acts" style="margin-bottom:24px"><button class="btn small" data-act="stats-max" ${raise ? '' : 'disabled'}>Max all stats</button>
+      ${undo ? '<button class="btn small quiet" data-act="stats-max-undo">Undo</button>' : ''}
+      <span class="help">Raises every stat below that has a limit up to it, in one step: ${raise ? `${nf.format(raise)} to raise` : 'all are already at their limit'}. A value above its limit stays as it is. Check the new values, then save the edits.</span></div>`;
   }
 
   // ---- all stats browser
@@ -3397,8 +3420,8 @@
   }
   // Clear picks: the checklist's picks; the cheats pick has its own Undo
   async function clearPicks(file) {
-    const d = draftOf(file), cheats = d.completion?.cheats;
-    d.completion = cheats ? {cheats} : {};
+    const d = draftOf(file), cheats = d.completion?.cheats, awards = d.completion?.awards;
+    d.completion = {...(cheats ? {cheats} : {}), ...(awards ? {awards} : {})};
     await setStunts(file, []);
   }
 
@@ -4088,9 +4111,8 @@
     platinum: 'The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.',
     waink: 'The save doesn’t record which spots are scanned, so this can’t be set here.',
     gangs: 'A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.',
-    strength: 'The strength skill isn’t among the values Save Garage can set.',
     mirror: 'This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.'};
-  const TROPHY_REASON_ORDER = ['story', 'oneoff', 'money', 'hundred', 'waink', 'gangs', 'strength', 'mirror', 'platinum'];
+  const TROPHY_REASON_ORDER = ['story', 'oneoff', 'money', 'hundred', 'waink', 'gangs', 'mirror', 'platinum'];
   const gradeBadge = g => { const [label, color] = TGRADE[g] || TGRADE.bronze;
     return `<span class="tgrade" style="display:inline-flex;align-items:center;gap:.3rem;font-size:var(--sg-text-label);font-weight:600;color:var(--sg-text-3)"><i aria-hidden="true" style="display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:${color}"></i>${label}</span>`; };
   const trophyProg = d => d && d.value != null ? (d.unit === 'dollars' ? `$${nf.format(d.value)} of $${nf.format(d.of)}` : `${nf.format(d.value)} of ${nf.format(d.of)}`) : '';
@@ -4100,7 +4122,7 @@
   // lines and stunts need the Completion data, which loads alongside the trophies (not ready -> the row waits).
   function trophyReady(file, t) {
     const p = t.plan; if (!p) return false;
-    if (p.fog) return true;
+    if (p.fog || p.levels) return true;
     if (!S.comp[file] || S.comp[file].failed) return false;
     if (p.stunts) return !!S.comp[file].stunts;
     return p.lines.every(k => lineReady(file, k));
@@ -4109,6 +4131,7 @@
   function trophyPicked(file, t) {
     const p = t.plan; if (!p) return false;
     if (p.fog) return !!draftOf(file).world.fog;
+    if (p.levels) return Object.entries(p.levels).every(([who, a]) => Object.entries(a).every(([k, v]) => draftOf(file).world.levels?.[who]?.[k] === v));
     if (!S.comp[file] || S.comp[file].failed) return false;
     if (p.stunts) { const open = openStunts(file), sel = S.stuntSel[file] || new Set(); return open.length > 0 && open.every(g => sel.has(g)); }
     return p.lines.length > 0 && p.lines.every(k => linePicked(file, k));
@@ -4119,7 +4142,19 @@
     if (p.stunts) { await setStunts(file, on ? openStunts(file) : []); return; }   // setStunts re-renders
     for (const k of p.lines) setLine(file, k, on);
     if (p.fog) { const w = draftOf(file).world; if (on) w.fog = 'known'; else delete w.fog; }
+    if (p.levels) setTrophyLevels(file, p.levels, on);
     S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+  }
+  // a trophy's level picks go in the World draft's levels, as the World tab's Max all does; undo takes them out again
+  function setTrophyLevels(file, levels, on) {
+    const w = draftOf(file).world;
+    for (const [who, a] of Object.entries(levels)) {
+      for (const [k, v] of Object.entries(a)) {
+        if (on) ((w.levels ??= {})[who] ??= {})[k] = v;
+        else if (w.levels?.[who]) { delete w.levels[who][k]; if (!Object.keys(w.levels[who]).length) delete w.levels[who]; }
+      }
+    }
+    if (w.levels && !Object.keys(w.levels).length) delete w.levels;
   }
   // set every trophy that can be done and isn't done already
   async function setAllTrophies(file) {
@@ -4129,6 +4164,7 @@
       if (t.plan.stunts) { stunts = true; continue; }
       for (const k of t.plan.lines) setLine(file, k, true);
       if (t.plan.fog) draftOf(file).world.fog = 'known';
+      if (t.plan.levels) setTrophyLevels(file, t.plan.levels, true);
     }
     if (stunts) await setStunts(file, openStunts(file));          // re-renders
     else { S.mainKey = ''; renderMain(); renderPending(); renderCounts(); }
@@ -4142,7 +4178,7 @@
     if (settable && done) act = '';                                   // the "In this save" column already shows Done
     else if (settable && picked) act = `<span class="note">Marked done. Save edits to apply it.</span> <button class="btn small" data-act="trophy-set" data-id="${esc(t.id)}">Undo</button>`;
     else if (settable && !ready) act = '<span class="why">This part of the save can’t be read yet.</span>';
-    else if (settable) act = `<button class="btn small pick" data-act="trophy-set" data-id="${esc(t.id)}">Set done</button><small class="tested">Tested on PS5</small>`;
+    else if (settable) act = `<button class="btn small pick" data-act="trophy-set" data-id="${esc(t.id)}">Set done</button><small class="${t.tested === false ? 'untested' : 'tested'}">${t.tested === false ? 'Not tested on a PS5 yet' : 'Tested on PS5'}</small>`;
     const prog = settable && !done ? trophyProg(t.detail) : '';
     return `<tr class="${picked ? 'picked' : ''}${done ? ' full' : ''}">
         <td class="key"><span data-no-i18n>${esc(t.name)}</span> ${gradeBadge(t.grade)}<small data-no-i18n>${esc(t.req)}</small>${settable
@@ -4165,6 +4201,12 @@
         <p>Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.</p></div>
         <table class="raw ck"><thead><tr><th>Trophy</th><th class="num">In this save</th><th><span class="vh">Set done</span></th></tr></thead>
           <tbody>${settable.map(t => trophyRow(s, t)).join('')}</tbody></table></div>`;
+    const A = data.awards, picked = !!draftOf(s.file).completion.awards;
+    const awardsBlock = !A || A.problem || A.done == null ? '' : `<div class="group"><div class="section-head"><h2>Profile awards</h2>
+        ${A.done >= A.of ? '' : picked ? '<button class="btn small" data-act="awards-undo">Undo</button>'
+          : `<button class="btn small pick" data-act="awards-add">Set all ${nf.format(A.of)} awards</button>`}
+        <p>Your save holds ${nf.format(A.of)} profile-wide awards, one fewer than the trophy list, and they carry over to a new playthrough the way trophies do. They are very likely the save’s copy of the trophy list, but their names are unknown, so they can only be set all together, not one per trophy. Done in this save: <strong>${nf.format(A.done)} of ${nf.format(A.of)}</strong>${picked ? '. Marked to be set. Save edits to apply it' : ''}.
+        A 100% completion save has all of them. Nobody has tested whether the game then awards trophies, and it can’t edit the trophies themselves.</p></div></div>`;
     const groups = TROPHY_REASON_ORDER.map(kind => {
       const rows = list.filter(t => !t.settable && t.reason === kind);
       if (!rows.length) return '';
@@ -4173,7 +4215,7 @@
     }).join('');
     const notBlock = `<div class="section-head"><h2>Trophies you can’t set here</h2></div>${groups}`;
     return `<div class="section-head"><h2>Trophies</h2><p>Every GTA VI story trophy, and the save progress behind it.</p></div>
-      ${notice}${setBlock}${notBlock}`;
+      ${notice}${setBlock}${awardsBlock}${notBlock}`;
   }
 
   // ---- after the edit view renders: load what it needs
@@ -4958,6 +5000,7 @@
       cp.hoops && {label: 'Basketball hoops: all', value: '', newValue: 'scored'},
       cp.vehicles && {label: 'Vehicle compendium: up to 200 base models', value: '', newValue: 'discovered'},
       cp.collectibles && {label: 'Collectibles: ' + cp.collectibles.categories.join(', '), value: '', newValue: 'found'},
+      cp.awards && {label: 'Profile awards: all ' + (S.trophies[s.file]?.awards?.of ?? 54), value: S.trophies[s.file]?.awards?.done ?? '', newValue: 'completed'},
       ...cheatReview(cp.cheats, S.comp[s.file]?.cheats)].filter(Boolean);
     const gunList = ['lucia', 'jason'].flatMap(k => {
       const added = (Array.isArray(d.guns?.[k]) ? d.guns[k].length : 0) + (Array.isArray(d.guns?.experimental?.[k]) ? d.guns.experimental[k].length : 0);
@@ -5365,6 +5408,22 @@
           if (left.length) d.challenges = {categories: left}; else delete d.challenges;
         } else delete d[feat];
       }
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
+    if (a === 'stats-max' || a === 'stats-max-undo') {
+      const d = draftOf(S.slot).stats;
+      for (const {f, e} of boostPlan(S.slot)) {
+        const k = `${e.group}:${e.row}`;
+        if (a === 'stats-max-undo') { if (d[k]?.newValue === f.max) delete d[k]; }
+        else if (e.value < f.max) d[k] = {group: e.group, row: e.row, base: e.base, qual: e.qual, owner: e.owner, value: e.value, newValue: f.max, label: `${f.label} (${OWNER[e.owner]})`};
+      }
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
+    if (a === 'awards-add' || a === 'awards-undo') {   // every profile award at once (challenges.apply_awards)
+      const d = draftOf(S.slot).completion;
+      if (a === 'awards-add') d.awards = {awards: 'all'}; else delete d.awards;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
