@@ -222,7 +222,9 @@ class RealSave(unittest.TestCase):
         self.assertEqual(garage.apply(out, {'remove': [target['key']]}), (out, []))   # idempotent
 
     def test_add_then_remove_restores_the_inventory_and_records(self):
-        addout, _ = garage.apply(self.b, {'add': [{'model': self.model}]})
+        # self.model is garage_seen, so auto now writes no record (the game rebuilds the car); ask for the donor record
+        # explicitly so this still exercises the record round trip -- add writes the record, remove takes it back out
+        addout, _ = garage.apply(self.b, {'add': [{'model': self.model, 'record': 'donor'}]})
         added = [v['key'] for v in garage.read(addout)['vehicles'] if v['key'] not in [x['key'] for x in self.r['vehicles']]]
         self.assertEqual(len(added), 1)
         rmout, _ = garage.apply(addout, {'remove': [added[0]]})

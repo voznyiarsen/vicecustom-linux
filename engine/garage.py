@@ -99,7 +99,10 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     4,095 less the 300 kept free. vehicle_limit: more than 40 vehicles (the phone lists 40). no_free_spot, spot_taken, bad_spot,
     not_owned: the spot asked for. experimental_only: a story safehouse, story property, impound lot, unavailable
     garage or ambient spot without "experimental": true. unknown_model, unknown_property, no_edition_car, no_donor,
-    bad_request. not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the
+    bad_request. model_not_garageable: a per-car add of a non-edition "garage_unseen" model (aircraft, boat, train,
+    military, emergency, industrial, off-road -- the game gives no story-mode way to own one, so it can't build the
+    car's component subtree and the car spawns with no tyres and unregistered) without "experimental": true; the curated
+    SPECIAL_VEHICLES keep their own opt-in path. not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the
     model's own. Plates (PLATES above): plate_characters, a character other than A-Z, 0-9 and the spaces between the
     halves (lower case too); plate_too_long, more than 3 characters on a side of the emblem (or more than 6 without a
     space); bad_plate, any other plate that doesn't fit the layout: not a string, nothing left of the emblem, a space at
@@ -931,6 +934,11 @@ def _choice(choice):
             own = MODELS[mh]['trunk'] or None
         if trunk is not None and trunk != own:
             raise fl.FeatureError('not_supported_yet')  # a trunk size the game never gave the model
+        if not edition and MODELS[mh]['tag'] == 'garage_unseen' and mh not in SPECIAL_VEHICLES and not exp:
+            raise fl.FeatureError('model_not_garageable')   # aircraft/boat/train/military/emergency/...: no story-mode way to
+            # own one, so the game can't build its subtree -- it spawns incomplete (no tyres) and unregistered, and some crash
+            # save-load. Allowed only with experimental: true (as fill_plan gates the same models behind unseen=True). The
+            # curated SPECIAL_VEHICLES keep their own opt-in path (the Rhino was PS5-confirmed), as do edition cars.
         if spot is not None:
             m = _SPOT.fullmatch(spot)
             if not m:
@@ -1024,8 +1032,13 @@ def _donor(mh, edition):
 
 
 def _record_mode(a):
-    """'donor' or 'none' for one add: auto uses a donor that carries no upgrade words, and for an edition car none (the
-    car before delivery, which the game delivers itself)."""
+    """'donor' or 'none' for one add. An explicit 'donor' or 'none' is honoured as asked. For 'auto': an edition car gets
+    none (the car before delivery, which the game delivers itself); a garage_seen civilian model gets none too, so the
+    game treats it as undelivered and REBUILDS it -- the component subtree (wheels/tyres, kit and the registration an
+    owned car carries) the game only builds for a model it has a story-mode ownership path for. Adding a donor record
+    instead makes the game spawn FROM the record and skip that rebuild, leaving the car with no tyres and unregistered
+    (red/WANTED). garage_unseen and SPECIAL models keep the old auto (a donor record when one carries no upgrade words),
+    the route the Rhino Tank was PS5-confirmed on."""
     d = _donor(a['model'], a['edition'])
     if a['record'] == 'donor':
         if d is None:
@@ -1034,6 +1047,8 @@ def _record_mode(a):
     if a['record'] == 'none':
         return 'none'
     if a['edition']:
+        return 'none'
+    if MODELS[a['model']]['tag'] == 'garage_seen':
         return 'none'
     return 'donor' if d is not None and not d['upgrades'] else 'none'
 
