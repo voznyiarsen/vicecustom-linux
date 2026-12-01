@@ -400,7 +400,9 @@ def count(edits):
     n += len((edits.get('items') or {}).get('add') or [])
     n += sum(len(v) for v in (edits.get('consumables') or {}).values() if isinstance(v, list))
     n += sum(len(v) for v in (edits.get('missingAmmo') or {}).values() if isinstance(v, list))
-    n += sum(len(v) for v in (edits.get('outfits') or {}).values() if isinstance(v, list))
+    n += sum(len(v) if isinstance(v, list) else                                                         # [ids] | 'all', or
+             (len(v.get('add')) if isinstance(v.get('add'), list) else 0) + len(v.get('clear') or [])   # {'add': [ids] | 'all', 'clear': [...]}
+             for v in (edits.get('outfits') or {}).values() if isinstance(v, (list, dict)))
     ga = edits.get('garage') or {}
     n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or []) + len(ga.get('plates') or [])
     n += sum(len(u.get('add') or []) for u in (ga.get('upgrades') or []) if isinstance(u, dict))

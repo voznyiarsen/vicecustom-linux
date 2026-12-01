@@ -1,6 +1,6 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""Copy the saved outfits of two finished third-party saves into Lucia's and Jason's empty outfit slots (Save Garage
-feature module, the Wardrobe and gear section's Saved outfits part, behind its Experimental switch).
+"""Copy the saved outfits of two finished third-party saves into Lucia's and Jason's outfit slots, and clear or replace
+an outfit slot (Save Garage feature module, the Wardrobe and gear section's Saved outfits part).
 
 WHERE THEY ARE (PlayerAppearance section 9653b39d)
   CodeSaveBlock / $0x9653b39d / PlayerSavedOutfits $0x32fe6867: two entries, Jason ($key 0x072b3ff4) then Lucia
@@ -27,11 +27,13 @@ WHAT IT CHANGES
   1. The chosen outfits' garments that are item catalogue clothing for that character and that it lacks go into its
      wardrobe first, through items.apply (the Wardrobe and gear section's own add path, within money.ITEM_MAX). A garment
      that isn't a catalogue item can't be owned: the outfit holds it as the source save does.
-  2. Each chosen outfit is written into the slot it has in the source save, and only when that slot holds the empty record
-     exactly: the record's text is replaced by the source record's (the same slot key), nothing re-serialised, the rest
-     of the section byte for byte as it was. A slot holding anything else (the player's own outfit, this outfit copied
-     before) is left as it is and the outfit skipped, so the same edit again changes nothing. ActiveOutfitSlot, what the
-     characters wear and the other 20 slots are never touched.
+  2. A cleared outfit slot (one of outfitdata.OUTFIT_SLOTS, named explicitly) has the empty record written back into it
+     (no kits, WardrobeName 0, flag 0). Clearing a slot that already holds the empty record writes nothing (idempotent).
+  3. Each chosen outfit is written into the slot it has in the source save when that slot holds the empty record exactly,
+     or is being cleared in the same edit (clear + add of that slot's outfit = replace): the record's text is replaced by
+     the source record's (the same slot key), nothing re-serialised, the rest of the section byte for byte as it was. A
+     slot holding another outfit that isn't being cleared is left as it is and the outfit skipped, so the same edit again
+     changes nothing. ActiveOutfitSlot, what the characters wear and the other 20 slots are never touched.
 
 CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   outfits_layout (PlayerSavedOutfits isn't laid out exactly as above: not the two entries in that order with their 11
@@ -40,8 +42,10 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   (item_limit, items_layout, inventory_damaged, guid_overflow), verify_failed (the section read back isn't the old one
   with exactly the chosen records replaced, or step 1 changed it).
 
-RISK: experimental (behind its own switch). Tested on a PS5 after title update 930.087.001 (30 Nov 2026, the owner's
-SARC0006): the outfits copied for Lucia and for Jason were listed in the game and could be worn.
+RISK: shown in the Wardrobe (no switch). The copied outfits were tested on a PS5 after title update 930.087.001 (30 Nov
+2026, the owner's SARC0006): they were listed in the game and could be worn. Clearing writes the game's own empty record
+and replacing writes one of those same proven records, each only into the one named slot; clear/replace on a full slot
+has not been re-tested on a console yet.
 """
 import json
 import re
@@ -140,9 +144,11 @@ def read(b):
     outfits, where it comes from ('both' saves or the 'mega' save only), what an edit would do ('state': 'add',
     'has' or 'slot_in_use') and its garments, each with 'catalog' (clothing the Wardrobe can add to this character),
     'owned' (in its inventory; None when the inventory can't be read) and the name a hash search found ('n', for
-    garments the catalogue doesn't name). Per character also the outfit slots free and in use, the inventory's Items
-    and those left under ITEM_MAX; 'problem' when PlayerSavedOutfits can't be changed (outfits_layout), 'itemsProblem'
-    when the inventory can't (then no garment can be added)."""
+    garments the catalogue doesn't name). Per character also the outfit slots free and in use, each of the 11 outfit
+    slots in turn ('outfitSlots': [{'slot', 'empty', 'has': the id of a bundled outfit that fills it, or None}], None
+    when the section can't be read, for the Wardrobe's clear/replace controls), the inventory's Items and those left
+    under ITEM_MAX; 'problem' when PlayerSavedOutfits can't be changed (outfits_layout), 'itemsProblem' when the
+    inventory can't (then no garment can be added)."""
     s = fl.Save(b)
     try:
         t = s.text(SEC)
@@ -157,7 +163,7 @@ def read(b):
     chars = []
     for who, name, nth in guns.CHARACTERS:
         c = {'key': who, 'name': name, 'problem': problem, 'itemsProblem': None, 'items': None, 'itemsFree': None,
-             'free': None, 'inUse': None, 'outfits': []}
+             'free': None, 'inUse': None, 'outfitSlots': None, 'outfits': []}
         have = None
         try:
             if invs is None:
@@ -168,8 +174,9 @@ def read(b):
             c['itemsFree'] = max(0, ITEM_MAX - c['items'])
         except fl.FeatureError as e:
             c['itemsProblem'] = str(e)
+        empty = set()
         if spans:
-            empty = [slot for slot in sorted(OUTFIT_SLOTS) if t[spans[who][slot][0]:spans[who][slot][1]] == empty_text(slot)]
+            empty = {slot for slot in OUTFIT_SLOTS if t[spans[who][slot][0]:spans[who][slot][1]] == empty_text(slot)}
             c['free'], c['inUse'] = len(empty), len(OUTFIT_SLOTS) - len(empty)
         for n, oid in enumerate(ORDER[who], 1):
             o = BY_ID[oid]
@@ -180,6 +187,10 @@ def read(b):
                                  'n': D.NAMES.get(g)})
             c['outfits'].append({'id': oid, 'name': o['name'], 'number': n, 'label': o['label'], 'slot': o['slot'], 'src': o['src'],
                                  'state': _state(t, spans[who], o) if spans else None, 'garments': garments})
+        if spans:                                           # each outfit slot's occupancy, for the clear/replace controls
+            has_by_slot = {int(o['slot'], 16): o['id'] for o in c['outfits'] if o['state'] == 'has'}
+            c['outfitSlots'] = [{'slot': '%08x' % slot, 'empty': slot in empty, 'has': has_by_slot.get(slot)}
+                                for slot in sorted(OUTFIT_SLOTS)]
         chars.append(c)
     return {'feature': FEATURE, 'characters': chars, 'types': D.TYPES, 'slots': len(OUTFIT_SLOTS), 'itemLimit': ITEM_LIMIT,
             'itemMax': ITEM_MAX, 'risk': 'experimental'}
@@ -187,23 +198,48 @@ def read(b):
 
 # ---------------------------------------------------------------- apply
 def _choice(choice):
-    """[(who, outfit id)] in outfitdata's order, from {'lucia': [ids] | 'all', 'jason': [ids] | 'all'}."""
+    """The Saved-outfits edit -> ([(who, outfit id)] in outfitdata's order, {who: [slot int to clear]}). Per character
+    ('lucia', 'jason') the value is one of:
+        [outfit ids] | 'all'                           the outfits to add (into their own slot, only while it is empty)
+        {'add': [ids] | 'all', 'clear': [slot keys]}   the same add, and/or the outfit slots to empty first
+    A bare list or 'all' is the add on its own, so the older {'lucia': [ids]} / 'all' shape still parses. A slot key is
+    one of outfitdata.OUTFIT_SLOTS (8 hex digits, '0x' optional)."""
     if not isinstance(choice, dict) or set(choice) - set(ORDER):
         raise fl.FeatureError('bad_request')
-    out = []
+    adds, clears = [], {}
     for who, _ in sorted(ENTRIES, key=lambda x: NTH[x[0]]):       # Lucia, then Jason
-        want = choice.get(who)
-        if want is None:
+        spec = choice.get(who)
+        if spec is None:
             continue
-        if want == 'all':
-            out += [(who, i) for i in ORDER[who]]
-            continue
-        if not isinstance(want, list) or not all(isinstance(x, str) for x in want):
-            raise fl.FeatureError('bad_request')
-        if any(BY_ID.get(x, {}).get('who') != who for x in want):
-            raise fl.FeatureError('not_offered')
-        out += [(who, i) for i in ORDER[who] if i in set(want)]
-    return out
+        if isinstance(spec, dict):
+            if set(spec) - {'add', 'clear'}:
+                raise fl.FeatureError('bad_request')
+            add, clear = spec.get('add'), spec.get('clear')
+        else:
+            add, clear = spec, None
+        if add == 'all':
+            adds += [(who, i) for i in ORDER[who]]
+        elif add is not None:
+            if not isinstance(add, list) or not all(isinstance(x, str) for x in add):
+                raise fl.FeatureError('bad_request')
+            if any(BY_ID.get(x, {}).get('who') != who for x in add):
+                raise fl.FeatureError('not_offered')
+            adds += [(who, i) for i in ORDER[who] if i in set(add)]
+        if clear is not None:
+            if not isinstance(clear, list) or not all(isinstance(x, str) for x in clear):
+                raise fl.FeatureError('bad_request')
+            slots = []
+            for sk in clear:
+                try:
+                    si = int(sk, 16)
+                except ValueError as e:
+                    raise fl.FeatureError('bad_request') from e
+                if si not in OUTFIT_SLOTS:
+                    raise fl.FeatureError('not_offered')
+                slots.append(si)
+            if slots:
+                clears[who] = slots
+    return adds, clears
 
 
 def _dedupe(entries):
@@ -220,9 +256,11 @@ def _dedupe(entries):
 
 
 def classify(b, choice):
-    """What applying `choice` to save `b` would do with each outfit: 'add', 'has' or 'slot_in_use', nothing written
-    (copyedits.py keeps the outfits another save can take). outfits_layout for a save that can't take any."""
-    entries = _dedupe(_choice(choice))
+    """What applying `choice` to save `b` would do with each outfit to add: 'add', 'has' or 'slot_in_use', nothing
+    written (copyedits.py keeps the outfits another save can take; clears are a save's own thing and aren't copied).
+    outfits_layout for a save that can't take any."""
+    adds, _clears = _choice(choice)
+    entries = _dedupe(adds)
     if not entries:
         return entries, []
     t = fl.Save(b).text(SEC)
@@ -230,38 +268,69 @@ def classify(b, choice):
     return entries, [_state(t, spans[who], BY_ID[i]) for who, i in entries]
 
 
-def _verify(t, t2, plan):
-    """The section read back: laid out as before, and the old one with exactly the planned records replaced."""
+def _verify(t, t2, writes):
+    """The section read back: laid out as before, and the old one with exactly the planned slot records replaced
+    (outfits written and slots cleared alike), nothing else changed. writes is {who: {slot int: record bytes}}."""
     spans = _layout(t2)
     old, new = json.loads(t), json.loads(t2)
     entries = old[fl.CODE][fl.key(SEC)][K_PLAYERS]
     for who, h in ENTRIES:
         e = next(x for x in entries if x['$key'] == '0x%08x' % h)
-        for o in plan.get(who, []):
-            k = SLOTS.index(int(o['slot'], 16))
-            e[K_OUTFITS][k] = json.loads(outfit_text(o))
-            if t2[spans[who][SLOTS[k]][0]:spans[who][SLOTS[k]][1]] != outfit_text(o):
+        for slot, rec in writes.get(who, {}).items():
+            e[K_OUTFITS][SLOTS.index(slot)] = json.loads(rec)
+            if t2[spans[who][slot][0]:spans[who][slot][1]] != rec:
                 raise fl.FeatureError('verify_failed')
     if new != old:
         raise fl.FeatureError('verify_failed')
 
 
 def apply(b, choice):
-    """choice: {'lucia': [outfit ids] | 'all', 'jason': [...] | 'all'} -> (new bytes, log). Each chosen outfit whose slot
-    is empty is written there, after its catalogue garments the character lacks are added; the rest is left as it is."""
-    entries = _dedupe(_choice(choice))
-    if not entries:
+    """choice: per character ('lucia', 'jason') one of
+        [outfit ids] | 'all'                           add those saved outfits (into their own slot, only while empty)
+        {'add': [ids] | 'all', 'clear': [slot keys]}   add those, and/or empty those outfit slots first
+    -> (new bytes, log). The older {'lucia': [ids]} / 'all' shape still works (a bare list or 'all' is the add on its
+    own). Clears are applied before adds, so clearing a slot and adding the outfit whose slot is that one replaces it.
+    Each chosen outfit's catalogue garments the character lacks are added first (items.apply); then, for every slot
+    whose record must change (clearing an already-empty slot or adding an outfit the slot already holds writes nothing),
+    the one record is rewritten in place and the section is re-parsed and verified to be the original with exactly those
+    records changed. A slot holding another outfit that isn't being cleared is left as it is and its outfit skipped."""
+    adds, clears = _choice(choice)
+    entries = _dedupe(adds)
+    if not entries and not clears:
         return b, []
     t0 = fl.Save(b).text(SEC)
     spans0 = _layout(t0)
-    plan = {}
+    rec0 = lambda who, slot: t0[spans0[who][slot][0]:spans0[who][slot][1]]
+    # what each named slot should end up holding: a cleared slot the empty record, a slot an outfit is added to that
+    # outfit's record. An add into a slot that is also cleared wins (clear + add of that slot = replace), and an add
+    # only lands in a slot that is empty or being cleared. _dedupe already left at most one outfit a (who, slot).
+    clear_target, add_target = {}, {}
+    for who, slots in clears.items():
+        for slot in slots:
+            clear_target.setdefault(who, {})[slot] = empty_text(slot)
     for who, i in entries:
-        if _state(t0, spans0[who], BY_ID[i]) == 'add':
-            plan.setdefault(who, []).append(BY_ID[i])
-    if not plan:
+        o = BY_ID[i]
+        slot = int(o['slot'], 16)
+        if rec0(who, slot) == empty_text(slot) or slot in clear_target.get(who, {}):
+            add_target.setdefault(who, {})[slot] = o
+    # the records to actually rewrite, {who: {slot: new bytes}}: the add wins over the clear on a shared slot, and a
+    # write whose target equals the record already there is dropped (clearing an empty slot or re-adding an outfit the
+    # slot holds changes nothing)
+    writes, added = {}, []
+    for who in sorted(set(clear_target) | set(add_target), key=lambda w: NTH[w]):
+        for slot, rec in clear_target.get(who, {}).items():
+            if slot not in add_target.get(who, {}) and rec != rec0(who, slot):
+                writes.setdefault(who, {})[slot] = rec
+        for slot, o in add_target.get(who, {}).items():
+            if outfit_text(o) != rec0(who, slot):
+                writes.setdefault(who, {})[slot] = outfit_text(o)
+                added.append((who, o))
+    if not writes:
         return b, []
-    # 1. the garments the Wardrobe can add, through its own add path; refused there, nothing is written
-    need, lacking = {}, {}
+    # 1. the garments the Wardrobe can add for the outfits being written, through its own add path; refused, nothing written
+    plan, need, lacking = {}, {}, {}
+    for who, o in added:
+        plan.setdefault(who, []).append(o)
     for who, os_ in plan.items():
         gs = []
         for o in os_:
@@ -283,27 +352,33 @@ def apply(b, choice):
                 if x.get('what') == 'items':
                     x['label'] = 'Items added for saved outfits (%s)' % NAME[x['character']]
             log += ilog
-    # 2. the records, replaced in the section's text from the last to the first, so every span found stays put
+    # 2. the records, rewritten in the section's text from the last to the first, so every span found stays put
     s = fl.Save(b1)
     t = s.text(SEC)
     if t != t0:
         raise fl.FeatureError('verify_failed')
     spans = _layout(t)
     t2 = t
-    for a, z, new in sorted(((spans[who][int(o['slot'], 16)] + (outfit_text(o),)) for who, os_ in plan.items() for o in os_),
+    for a, z, new in sorted(((spans[who][slot] + (rec,)) for who, w in writes.items() for slot, rec in w.items()),
                             key=lambda x: -x[0]):
         t2 = t2[:a] + new + t2[z:]
-    _verify(t, t2, plan)
+    _verify(t, t2, writes)
     s.set_text(SEC, t2)
     out = s.build()
     first = True
-    for who in sorted(plan, key=lambda w: NTH[w]):
-        os_ = plan[who]
-        notitems = sum(1 for o in os_ for g, _ in o['kits'] if not _catalog(g, who))
-        log.append({'what': 'outfits', 'label': 'Saved outfits added (%s)' % NAME[who], 'from': '', 'to': len(os_),
-                    'character': who, 'outfits': [o['id'] for o in os_], 'names': [o['name'] for o in os_],
-                    'slots': [o['slot'] for o in os_], 'garments': sum(len(o['kits']) for o in os_),
-                    'itemsAdded': len(lacking.get(who, [])), 'notItems': notitems,
-                    **({'bytes': len(t2) - len(t)} if first else {})})
-        first = False
+    for who in sorted(set(writes) | set(plan), key=lambda w: NTH[w]):
+        cleared = sorted('%08x' % slot for slot, rec in writes.get(who, {}).items() if rec == empty_text(slot))
+        if cleared:
+            log.append({'what': 'outfits', 'label': 'Saved outfit slots cleared (%s)' % NAME[who], 'from': '',
+                        'to': len(cleared), 'character': who, 'cleared': cleared, **({'bytes': len(t2) - len(t)} if first else {})})
+            first = False
+        os_ = plan.get(who, [])
+        if os_:
+            notitems = sum(1 for o in os_ for g, _ in o['kits'] if not _catalog(g, who))
+            log.append({'what': 'outfits', 'label': 'Saved outfits added (%s)' % NAME[who], 'from': '', 'to': len(os_),
+                        'character': who, 'outfits': [o['id'] for o in os_], 'names': [o['name'] for o in os_],
+                        'slots': [o['slot'] for o in os_], 'garments': sum(len(o['kits']) for o in os_),
+                        'itemsAdded': len(lacking.get(who, [])), 'notItems': notitems,
+                        **({'bytes': len(t2) - len(t)} if first else {})})
+            first = False
     return out, log

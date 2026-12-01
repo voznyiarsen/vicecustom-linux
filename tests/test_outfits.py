@@ -155,6 +155,11 @@ class Read(unittest.TestCase):
         b = save(lucia=own_outfit(), lucia_owned=OWN)
         c = chars(b)
         self.assertEqual((c['lucia']['free'], c['lucia']['inUse'], c['jason']['free'], c['jason']['inUse']), (10, 1, 11, 0))
+        ls = c['lucia']['outfitSlots']                                           # the 11 outfit slots, for the clear/replace controls
+        self.assertEqual([s['slot'] for s in ls], sorted('%08x' % s for s in O.OUTFIT_SLOTS))
+        self.assertEqual([(s['empty'], s['has']) for s in ls if not s['empty']], [(False, None)])   # only e251a9c6, her own outfit
+        self.assertEqual(next(s for s in ls if s['slot'] == 'e251a9c6'), {'slot': 'e251a9c6', 'empty': False, 'has': None})
+        self.assertTrue(all(s['empty'] and s['has'] is None for s in c['jason']['outfitSlots']))     # Jason's are all empty
         states = {o['id']: o['state'] for o in c['lucia']['outfits']}
         self.assertEqual(states['l-e251a9c6'], 'slot_in_use')                    # the bundled Nudist: e251a9c6 holds her own outfit
         self.assertEqual(states['l-e251a9c6-m'], 'slot_in_use')                  # the modded outfit shares that slot
@@ -179,6 +184,7 @@ class Read(unittest.TestCase):
         c = chars(bad)
         self.assertEqual(c['lucia']['problem'], 'outfits_layout')
         self.assertTrue(all(o['state'] is None for o in c['lucia']['outfits']))
+        self.assertIsNone(c['lucia']['outfitSlots'])                             # unreadable: no per-slot occupancy
 
 
 class Apply(unittest.TestCase):
@@ -332,6 +338,85 @@ class Apply(unittest.TestCase):
         self.assertEqual(code(lambda: O.apply(s.build(), {'jason': 'all'})), 'outfits_layout')
         s.set_text(O.SEC, t.replace(b'{"$data":"0x00000000"}', b'{"$data":"0X00000000"}', 1))
         self.assertEqual(code(lambda: O.apply(s.build(), {'jason': 'all'})), 'outfits_layout')
+
+
+class ClearReplace(unittest.TestCase):
+    """Clearing an outfit slot (write the empty record back) and replacing one (clear it, then add an outfit into it).
+    Only the named slot's record is rewritten, clearing is idempotent, and an unexpected layout is refused."""
+    def setUp(self):
+        self.b = save(lucia=own_outfit(), lucia_owned=OWN)                   # Lucia's own outfit fills slot e251a9c6
+        self.nud = by('lucia', 'Nudist')                                     # the bundled Nudist wants that same slot
+        self.assertEqual(self.nud['slot'], 'e251a9c6')
+
+    def test_clear_empties_slot(self):
+        c0 = chars(self.b)['lucia']
+        self.assertEqual((c0['free'], c0['inUse']), (10, 1))                 # the slot is in use to begin with
+        self.assertFalse(next(s for s in c0['outfitSlots'] if s['slot'] == 'e251a9c6')['empty'])
+        out, log = savedit.apply(self.b, {'outfits': {'lucia': {'clear': ['e251a9c6']}}})
+        c = chars(out)['lucia']
+        self.assertEqual((c['free'], c['inUse']), (11, 0))                   # one more empty slot now
+        slot = next(s for s in c['outfitSlots'] if s['slot'] == 'e251a9c6')
+        self.assertEqual((slot['empty'], slot['has']), (True, None))
+        t0, t1 = fl.Save(self.b).text(O.SEC), fl.Save(out).text(O.SEC)
+        a0, z0 = O._layout(t0)['lucia'][0xe251a9c6]
+        self.assertEqual(t1[O._layout(t1)['lucia'][0xe251a9c6][0]:O._layout(t1)['lucia'][0xe251a9c6][1]], O.empty_text(0xe251a9c6))
+        self.assertEqual(t1, t0[:a0] + O.empty_text(0xe251a9c6) + t0[z0:])   # exactly that one record changed, nothing else
+        self.assertEqual(synth.sections(out)[M.SEC_INV], synth.sections(self.b)[M.SEC_INV])   # the inventory is untouched
+        self.assertEqual([(x['what'], x['label'], x['to'], x['cleared']) for x in log],
+                         [('outfits', 'Saved outfit slots cleared (Lucia)', 1, ['e251a9c6'])])
+
+    def test_clear_idempotent(self):
+        once, _ = savedit.apply(self.b, {'outfits': {'lucia': {'clear': ['e251a9c6']}}})
+        twice, log = savedit.apply(once, {'outfits': {'lucia': {'clear': ['e251a9c6']}}})
+        self.assertEqual((twice, log), (once, []))                           # clearing an empty slot writes nothing
+        fresh = save()                                                       # every outfit slot already empty
+        self.assertEqual(O.apply(fresh, {'lucia': {'clear': ['563e915a', 'fd375f91']}}), (fresh, []))
+
+    def test_clear_then_add(self):
+        """Once a slot is cleared, a different outfit applies into it (two separate edits)."""
+        self.assertEqual(next(o for o in chars(self.b)['lucia']['outfits'] if o['id'] == self.nud['id'])['state'], 'slot_in_use')
+        cleared, _ = savedit.apply(self.b, {'outfits': {'lucia': {'clear': [self.nud['slot']]}}})
+        self.assertEqual(next(o for o in chars(cleared)['lucia']['outfits'] if o['id'] == self.nud['id'])['state'], 'add')
+        done, log = savedit.apply(cleared, {'outfits': {'lucia': [self.nud['id']]}})
+        self.assertEqual(next(o for o in chars(done)['lucia']['outfits'] if o['id'] == self.nud['id'])['state'], 'has')
+        t = fl.Save(done).text(O.SEC)
+        a, z = O._layout(t)['lucia'][int(self.nud['slot'], 16)]
+        self.assertEqual(t[a:z], O.outfit_text(self.nud))                    # the slot holds the chosen outfit, byte for byte
+        self.assertEqual([x['label'] for x in log if x['what'] == 'outfits'], ['Saved outfits added (Lucia)'])
+
+    def test_replace_round_trips(self):
+        """A replace (clear + add of that slot's outfit in one edit) equals clearing then adding in turn, and applying
+        it again changes nothing."""
+        rep, log = savedit.apply(self.b, {'outfits': {'lucia': {'clear': [self.nud['slot']], 'add': [self.nud['id']]}}})
+        c = chars(rep)['lucia']
+        self.assertEqual(next(o for o in c['outfits'] if o['id'] == self.nud['id'])['state'], 'has')
+        slot = next(s for s in c['outfitSlots'] if s['slot'] == self.nud['slot'])
+        self.assertEqual((slot['empty'], slot['has']), (False, self.nud['id']))
+        t = fl.Save(rep).text(O.SEC)
+        a, z = O._layout(t)['lucia'][int(self.nud['slot'], 16)]
+        self.assertEqual(t[a:z], O.outfit_text(self.nud))
+        step1, _ = savedit.apply(self.b, {'outfits': {'lucia': {'clear': [self.nud['slot']]}}})
+        step2, _ = savedit.apply(step1, {'outfits': {'lucia': [self.nud['id']]}})
+        self.assertEqual(rep, step2)                                         # the replace round-trips to the two edits
+        self.assertEqual([x['label'] for x in log if x['what'] == 'outfits'], ['Saved outfits added (Lucia)'])
+        self.assertEqual(savedit.apply(rep, {'outfits': {'lucia': {'clear': [self.nud['slot']], 'add': [self.nud['id']]}}}), (rep, []))
+
+    def test_unexpected_layout_refused(self):
+        """A PlayerSavedOutfits laid out otherwise is refused (outfits_layout) with nothing written, clear or replace."""
+        bad = save(app=appearance(lucia={0x563e915a: ([(1, 2)], 0, 0)}))     # an outfit slot holding unnamed garments
+        for choice in ({'lucia': {'clear': ['e251a9c6']}},
+                       {'lucia': {'clear': ['e251a9c6'], 'add': [self.nud['id']]}}):
+            self.assertEqual(code(lambda: O.apply(bad, choice)), 'outfits_layout', choice)
+        with self.assertRaises(savedit.SaveError):
+            savedit.apply(bad, {'outfits': {'lucia': {'clear': ['e251a9c6']}}})
+
+    def test_clear_refusals(self):
+        b = self.b
+        for bad in ({'lucia': {'clear': 'e251a9c6'}}, {'lucia': {'clear': [123]}}, {'lucia': {'clear': ['zzzzzzzz']}},
+                    {'lucia': {'bogus': []}}, {'lucia': {'add': 'nope'}}):
+            self.assertEqual(code(lambda: O.apply(b, bad)), 'bad_request', bad)
+        self.assertEqual(code(lambda: O.apply(b, {'lucia': {'clear': ['1116fccb']}})), 'not_offered')   # a game slot, not an outfit slot
+        self.assertEqual(code(lambda: O.apply(b, {'lucia': {'clear': ['00000000']}})), 'not_offered')
 
 
 class Copy(unittest.TestCase):

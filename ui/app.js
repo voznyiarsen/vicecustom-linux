@@ -208,7 +208,7 @@
   const S = {
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
-    preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, wd: {who: 'lucia', cat: 'tops', q: '', gun: null, game: false, limit: 120, ofExp: false},
+    preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, wd: {who: 'lucia', cat: 'tops', q: '', gun: null, game: false, limit: 120},
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: false, target: null},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
     restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}, sideFrom: null, stall: null,
@@ -1479,7 +1479,7 @@
     if (a.guns) d.guns = JSON.parse(JSON.stringify(a.guns));
     for (const [who, ids] of Object.entries(a.consumables || {})) if (Array.isArray(ids) && ids.length) d.consumables[who] = [...ids];
     for (const [who, ids] of Object.entries(a.missingAmmo || {})) if (Array.isArray(ids) && ids.length) d.missingAmmo[who] = [...ids];
-    for (const [who, ids] of Object.entries(a.outfits || {})) if (Array.isArray(ids) && ids.length) d.outfits[who] = [...ids];
+    for (const [who, v] of Object.entries(a.outfits || {})) { const w = ofWho(v); if (w.add.length || w.clear.length) d.outfits[who] = w.clear.length ? {add: [...w.add], clear: [...w.clear]} : [...w.add]; }
     for (const c of a.raw || []) d.raw[rawKey(c.section, c.path)] = c;
     for (const c of a.money || []) {
       d.money[`${c.inv}:${c.idx}`] = c;
@@ -1502,12 +1502,23 @@
   const stacksOn = (file, key) => !!draftOf(file).stacksOn?.[key];
   // the BuckMe limit fix for this bank field: its change carries repair: true, and stays a change at the same amount
   const repairOn = (file, key) => !!draftOf(file).repairOn?.[key];
+  // Saved outfits (outfits.py) draft: d.outfits[who] is [outfit ids] to add, or {add: [ids], clear: [slot hexes]} once a
+  // slot is cleared or replaced; the engine takes either shape. These read and write it either way.
+  const ofWho = v => Array.isArray(v) ? {add: v, clear: []} : (v && typeof v === 'object') ? {add: v.add || [], clear: v.clear || []} : {add: [], clear: []};
+  const ofPicks = (file, who) => ofWho(draftOf(file).outfits?.[who]).add;             // the outfit ids to add for a character
+  const ofClears = (file, who) => ofWho(draftOf(file).outfits?.[who]).clear;          // the outfit slots (hex) to empty
+  const ofCount = o => Object.values(o || {}).reduce((n, v) => { const w = ofWho(v); return n + w.add.length + w.clear.length; }, 0);
+  const ofEdit = o => { const out = {}; for (const w of ['lucia', 'jason']) { const x = ofWho(o?.[w]); if (x.add.length || x.clear.length) out[w] = x.clear.length ? {add: [...x.add], clear: [...x.clear]} : [...x.add]; } return out; };
+  const ofKey = o => stable(Object.fromEntries(['lucia', 'jason'].map(w => { const x = ofWho(o?.[w]); return [w, {add: [...x.add].sort(), clear: [...x.clear].sort()}]; }).filter(([, v]) => v.add.length || v.clear.length)));
+  // write a character's outfit draft from an add list and a clear list, in the engine shape (a plain array when no clears)
+  const ofSetDraft = (file, who, add, clear) => { const d = draftOf(file); d.outfits ||= {}; const a = [...new Set(add)], c = [...new Set(clear)];
+    if (!a.length && !c.length) delete d.outfits[who]; else d.outfits[who] = c.length ? {add: a, clear: c} : a; };
   const draftList = d => ({money: Object.values(d.money), ammo: Object.values(d.ammo), stats: Object.values(d.stats), world: {...(d.world || {})},
                            raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {})),
                            ...(wdCount(d.items) ? {items: {add: Object.values(d.items)}} : {}), ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
                            ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {}),
                            ...(consCount(d.missingAmmo) ? {missingAmmo: JSON.parse(JSON.stringify(d.missingAmmo))} : {}),
-                           ...(consCount(d.outfits) ? {outfits: JSON.parse(JSON.stringify(d.outfits))} : {})});
+                           ...(ofCount(d.outfits) ? {outfits: ofEdit(d.outfits)} : {})});
   // the Completion parts the 100% checklist counts, one change each
   const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs'];
   const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
@@ -1542,7 +1553,7 @@
   const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + gaCount(d.garage)
-                         + consCount(d.consumables) + consCount(d.missingAmmo) + consCount(d.outfits);
+                         + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
   const mapListKey = m => Object.fromEntries(Object.entries(m || {}).filter(([, v]) => Array.isArray(v) && v.length).map(([k, v]) => [k, [...v].sort()]));
@@ -1556,7 +1567,7 @@
   const itemsKey = it => (it?.add || []).map(p => wdKey(p.owner, p.item, p.gun)).sort().join(',');
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
     + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + gaSig(e?.garage)
-    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + gunsKey(e?.outfits);        // the consumables', missing ammo and outfits' picks have the guns' shape: {who: [ids]}
+    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits);          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
   // a numeric input cell. kind: money|ammo|stat; init = value shown in the field
@@ -2309,35 +2320,46 @@
     wdButtons(s);
   }
 
-  // ---- Saved outfits (engine/outfits.py, experimental): the saved outfits of two finished saves from other players, into
-  // Lucia's and Jason's empty outfit slots, each into the slot it has there. A part of Wardrobe and gear (WD_MORE), behind
-  // its own Experimental switch; GET /api/items carries what each character can take ('outfits'). Picks are
-  // {lucia: [ids], jason: [ids]} in d.outfits, each outfit one change. Outfit and garment names are the game's, kept as they are
+  // ---- Saved outfits (engine/outfits.py): the saved outfits of two finished saves from other players copied into Lucia's
+  // and Jason's outfit slots, and clearing or replacing a slot already in use. A part of Wardrobe and gear (WD_MORE); GET
+  // /api/items carries what each character can take and each outfit slot's occupancy ('outfits'). The draft is
+  // d.outfits[who] = [ids] to add, or {add: [ids], clear: [slot hexes]} once a slot is cleared or replaced (ofPicks,
+  // ofClears and ofSetDraft read and write it). Outfit and garment names are the game's, kept as they are
   const OF_KIT_BYTES = 73, OF_ROW_BYTES = 70;         // an outfit's garment in its record ({KitName, StateName} and a comma); a wardrobe row
   const ofData = file => { const R = S.items[file]; return R && !R.failed ? R.outfits || null : null; };
   const ofChar = (file, who) => ofData(file)?.characters?.find(c => c.key === who) || null;
-  const ofPicks = (file, who) => draftOf(file).outfits?.[who] || [];
-  const ofExpOn = file => S.wd.ofExp || consCount(draftOf(file).outfits) > 0;
-  // an outfit a character can take: its slot is empty, and its garments can be added (the inventory read)
-  const ofCan = (c, o) => o.state === 'add' && !(c.itemsProblem && o.garments.some(g => g.catalog));
+  // an outfit's garments can be added (the inventory read, or it holds no catalogue garment)
+  const ofItemsOk = (c, o) => !(c.itemsProblem && o.garments.some(g => g.catalog));
+  // an offered outfit a character can add now: its slot is empty and its garments can be added
+  const ofCan = (c, o) => o.state === 'add' && ofItemsOk(c, o);
   const ofOpen = (file, who) => { const c = ofChar(file, who); return c && !c.problem ? c.outfits.filter(o => ofCan(c, o)) : []; };
+  // the occupied outfit slots (the character's own outfits, or ones copied before), for the clear/replace controls
+  const ofOccupied = (file, who) => { const c = ofChar(file, who); return c && !c.problem ? (c.outfitSlots || []).filter(sl => !sl.empty) : []; };
+  // the picked outfits that will actually be written: a plain add into an empty slot, or a replace into a slot being cleared
+  const ofWritten = (file, who) => { const c = ofChar(file, who); if (!c || c.problem) return [];
+    const picked = new Set(ofPicks(file, who)), clears = new Set(ofClears(file, who));
+    return c.outfits.filter(o => picked.has(o.id) && ofItemsOk(c, o) && (o.state === 'add' || (o.state === 'slot_in_use' && clears.has(o.slot)))); };
+  // the slot control's value: 'replace:<id>' when an outfit of this slot is picked, else 'remove' when it is cleared, else 'keep'
+  const ofSlotChoice = (file, who, slot) => { const c = ofChar(file, who), adds = new Set(ofPicks(file, who));
+    const rep = (c?.outfits || []).find(o => o.slot === slot && adds.has(o.id));
+    return rep ? 'replace:' + rep.id : ofClears(file, who).includes(slot) ? 'remove' : 'keep'; };
   // the catalogue garments the picked outfits add to a character's wardrobe: the ones it lacks, each once, and not one the
   // Wardrobe adds already
   function ofAdds(file, who) {
     const c = ofChar(file, who), out = new Set();
     if (!c || c.problem) return out;
-    const items = new Set(wdPicks(file, who).map(p => p.item)), picked = new Set(ofPicks(file, who));
-    for (const o of c.outfits) if (picked.has(o.id) && ofCan(c, o)) for (const g of o.garments) if (g.catalog && !g.owned && !items.has(g.id)) out.add(g.id);
+    const items = new Set(wdPicks(file, who).map(p => p.item));
+    for (const o of ofWritten(file, who)) for (const g of o.garments) if (g.catalog && !g.owned && !items.has(g.id)) out.add(g.id);
     return out;
   }
   const ofRows = (file, who) => ofAdds(file, who).size;
-  // what the picks add to the save: each outfit's garments in its record, and the wardrobe rows of the garments it adds
+  // what the picks add to the save: each written outfit's garments in its record, and the wardrobe rows of the garments it adds
   function ofBytes(file) {
     let n = 0;
     for (const who of ['lucia', 'jason']) {
-      const c = ofChar(file, who), picked = new Set(ofPicks(file, who));
+      const c = ofChar(file, who);
       if (!c || c.problem) continue;
-      for (const o of c.outfits) if (picked.has(o.id) && ofCan(c, o)) n += OF_KIT_BYTES * o.garments.length - 1;
+      for (const o of ofWritten(file, who)) n += OF_KIT_BYTES * o.garments.length - 1;
       n += OF_ROW_BYTES * ofRows(file, who);
     }
     return n;
@@ -2350,88 +2372,116 @@
     return m ? S.catalog?.types?.[m[1]] || ofData(S.slot)?.types?.[m[1]] || m[1] : null;
   }
   // an outfit as a card: its box, its name (the game's) or number, where it was found, a short list of its garments (the
-  // catalogue's names; costume pieces no save holds as an item are counted) and what picking it does, or why it can't be
-  function ofCard(c, o, title, on) {
+  // catalogue's names; costume pieces no save holds as an item are counted) and what picking it does, or why it can't be.
+  // replacing: this outfit is the chosen replacement for the (in-use) slot it belongs to, so it will be written there
+  function ofCard(c, o, title, on, replacing) {
     const can = ofCan(c, o), names = [], adds = [];
     let pieces = 0;
     for (const g of o.garments) {
-      const name = ofGarmentName(g), add = can && g.catalog && !g.owned;
+      const name = ofGarmentName(g), add = (can || replacing) && g.catalog && !g.owned;
       if (name) names.push(`<li${add ? ' class="add"' : ''}><span data-no-i18n>${esc(name)}</span></li>`); else pieces++;   // the name isolated, the item in the page's direction
       if (add) adds.push(g.id);
     }
     if (pieces) names.push(`<li class="of-pieces">${pieces === 1 ? '1 costume piece' : `${nf.format(pieces)} costume pieces`}</li>`);
-    const note = o.state === 'has' ? 'Already in this save.' : o.state === 'slot_in_use' ? 'Its slot holds another outfit, which is left as it is.'
+    const note = o.state === 'has' ? 'Already in this save.'
+      : o.state === 'slot_in_use' ? (replacing ? 'Will replace the outfit in its slot.' : 'Its slot holds another outfit. Use “Your outfit slots” below to put this one in.')
       : !can ? 'Its wardrobe items can’t be added to this inventory.'
       : adds.length === 1 ? 'Adds 1 garment to the wardrobe.' : adds.length ? `Adds ${nf.format(adds.length)} garments to the wardrobe.` : '';
-    const id = `of-${c.key}-${o.id}`, has = o.state === 'has';
-    return `<li class="of-card${on ? ' on' : ''}${can ? '' : ' off'}"><label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${on || has ? 'checked' : ''} ${can ? '' : 'disabled'}
+    const id = `of-${c.key}-${o.id}`, checked = (can && on) || o.state === 'has' || replacing;
+    return `<li class="of-card${checked ? ' on' : ''}${can ? '' : ' off'}"><label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${can ? '' : 'disabled'}
           aria-describedby="${id}-g${note ? ` ${id}-note` : ''}">
         <span class="txt"><span class="nm"${title ? ' data-no-i18n' : ''}>${esc(title || `Outfit ${o.number}`)}</span>
         <span class="wd-tag">${o.src === 'both' ? 'In both saves' : 'In one save only'}</span></span></label>
       <ul class="of-garments" id="${id}-g">${names.join('')}</ul>${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}</li>`;
   }
-  // the part's page: the switch, then (once it is on) the character's outfits, its empty outfit slots and the actions
+  // one occupied outfit slot's control: keep it, empty it, or replace it with a saved outfit that belongs in that slot
+  function ofSlotRow(c, file, sl, titleDisp) {
+    const who = c.key, choice = ofSlotChoice(file, who, sl.slot);
+    const held = sl.has ? c.outfits.find(o => o.id === sl.has) : null;
+    const label = held ? `Holds <span data-no-i18n>${esc(titleDisp(held))}</span>` : 'An outfit you saved in the game';
+    const reps = c.outfits.filter(o => o.slot === sl.slot && ofItemsOk(c, o));
+    const opts = [`<option value="keep"${choice === 'keep' ? ' selected' : ''}>Keep it</option>`,
+                  `<option value="remove"${choice === 'remove' ? ' selected' : ''}>Remove (empty the slot)</option>`]
+      .concat(reps.map(o => `<option value="replace:${esc(o.id)}"${choice === 'replace:' + o.id ? ' selected' : ''}>Replace with ${esc(titleDisp(o))}</option>`));
+    return `<li class="of-slot${choice === 'keep' ? '' : ' on'}"><span class="of-slot-held">${label}</span>
+      <label class="of-slot-ctl"><span class="vh">What to do with this outfit slot</span>
+        <select data-of-slot="${who}|${sl.slot}">${opts.join('')}</select></label></li>`;
+  }
+  // the part's page: the character's outfits, the occupied slots' clear/replace controls, the empty-slot count and the actions
   function ofMain(s, who) {
-    const O = ofData(s.file), on = ofExpOn(s.file);
+    const O = ofData(s.file);
     const head = `<div class="section-head of-head"><h3>Saved outfits</h3>${riskTag('tested')}
-        <p>Copies the saved outfits of two finished saves from other players into Lucia’s and Jason’s empty outfit slots. Each outfit goes into the slot it has in those saves, and only if that slot is empty, so your own outfits stay as they are.</p></div>
-      <div class="of-exp"><label class="toggle"><input type="checkbox" role="switch" id="of-exp" data-of-exp aria-describedby="of-exp-help" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Experimental: saved outfits from other saves</label>
-        <p class="note" id="of-exp-help">Tested on a PS5 for Lucia and Jason: the game lists the outfits and they can be worn. They come from other players’ saves, so they stay hidden until this is on.</p></div>`;
-    if (!on) return head;
+        <p>Copies the saved outfits of two finished saves from other players into Lucia’s and Jason’s outfit slots. Each outfit goes into the slot it has in those saves: an empty slot is filled, and a slot you already use can be emptied or replaced below.</p></div>`;
     if (!O) return head + '<div class="callout">This part of the save can’t be read yet.</div>';
     const c = O.characters.find(x => x.key === who);
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'outfits_layout')] || ERR.save_outfits_layout)}</div>`;
-    const picks = new Set(ofPicks(s.file, who)), open = c.outfits.filter(o => ofCan(c, o));
-    const left = open.filter(o => !picks.has(o.id)).length, taken = open.length - left;
+    const picks = new Set(ofPicks(s.file, who)), clears = new Set(ofClears(s.file, who)), open = c.outfits.filter(o => ofCan(c, o));
+    const left = open.filter(o => !picks.has(o.id)).length;
     const leftAll = ['lucia', 'jason'].reduce((n, w) => n + ofOpen(s.file, w).filter(o => !ofPicks(s.file, w).includes(o.id)).length, 0);
-    const count = {}, seen = {};
-    for (const o of c.outfits) if (o.name) count[o.name] = (count[o.name] || 0) + 1;
-    const cards = c.outfits.map(o => {                // two outfits with one name (Lucia's Nudist) are numbered
-      const title = o.name ? o.name + (count[o.name] > 1 ? ` (${seen[o.name] = (seen[o.name] || 0) + 1})` : '') : null;
-      return ofCard(c, o, title, picks.has(o.id) && ofCan(c, o));
+    const written = ofWritten(s.file, who);              // empty-slot adds lower the free count, pure clears raise it, replaces are net zero
+    const plainAdds = written.filter(o => o.state === 'add').length;
+    const replaced = new Set(written.filter(o => o.state === 'slot_in_use').map(o => o.slot));
+    const pureClears = [...clears].filter(sl => !replaced.has(sl)).length;
+    const projFree = Math.max(0, Math.min(O.slots || 11, c.free - plainAdds + pureClears));
+    const num = {}; for (const o of c.outfits) if (o.name) num[o.name] = (num[o.name] || 0) + 1;
+    const seen = {}, titleGame = {};                     // two outfits with one name (Lucia's Nudist) are numbered
+    for (const o of c.outfits) titleGame[o.id] = o.name ? o.name + (num[o.name] > 1 ? ` (${seen[o.name] = (seen[o.name] || 0) + 1})` : '') : null;
+    const titleDisp = o => titleGame[o.id] || `Outfit ${o.number}`;
+    const cards = c.outfits.map(o => {
+      const replacing = o.state === 'slot_in_use' && picks.has(o.id) && clears.has(o.slot);
+      return ofCard(c, o, titleGame[o.id], picks.has(o.id), replacing);
     }).join('');
+    const occupied = ofOccupied(s.file, who);
+    const slots = occupied.length ? `<div class="of-slots"><h4>Your outfit slots</h4>
+        <p class="note">Each outfit slot this save already uses. Empty one to free it, or replace it with a saved outfit that belongs in that slot.</p>
+        <ul class="of-slot-list" aria-label="Your outfit slots">${occupied.map(sl => ofSlotRow(c, s.file, sl, titleDisp)).join('')}</ul></div>` : '';
     return head + `<div class="callout">Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.</div>
       ${c.itemsProblem ? `<p class="note">${esc(ERR['save_' + c.itemsProblem] || ERR.save_items_layout)}</p>` : ''}
-      <div class="wd-stats of-stats"><span><span class="lbl">Empty outfit slots left</span> <b class="wd-val">${esc(`${nf.format(Math.max(0, c.free - taken))} of ${nf.format(O.slots || 11)}`)}</b></span></div>
+      <div class="wd-stats of-stats"><span><span class="lbl">Empty outfit slots left</span> <b class="wd-val">${esc(`${nf.format(projFree)} of ${nf.format(O.slots || 11)}`)}</b></span></div>
       <div class="row of-acts"><button class="btn small primary" data-act="of-these" data-who="${who}" ${left ? '' : 'disabled'}>Add these outfits</button>
         <button class="btn small" data-act="of-all" ${leftAll ? '' : 'disabled'}>Add all saved outfits</button>
-        <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size ? '' : 'disabled'}>Clear</button></div>
-      <p class="note of-note-all">Add all saved outfits picks every outfit Lucia and Jason can take.</p>
-      ${open.length || picks.size ? '' : empty('Nothing to add: each outfit is in this save already, or its slot holds another outfit.', 'check')}
+        <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size || clears.size ? '' : 'disabled'}>Clear picks</button></div>
+      <p class="note of-note-all">Add all saved outfits picks every outfit Lucia and Jason can add to an empty slot.</p>
+      ${open.length || picks.size || occupied.length ? '' : empty('Nothing to add: each outfit is in this save already, or its slot holds another outfit.', 'check')}
+      ${slots}
       <ul class="of-list" aria-label="Saved outfits">${cards}</ul>`;
   }
-  // Add these outfits (the character shown), Add all saved outfits (both characters) and Clear (the character shown)
+  // Add these outfits (the character shown), Add all saved outfits (both characters) and Clear picks (the character shown).
+  // Adding keeps any clears/replaces already chosen; Clear picks resets both for that character
   function onOutfits(a, b) {
     const s = slotOf(S.slot);
     if (!s || !ofData(s.file)) return;
-    const d = draftOf(s.file);
-    d.outfits ||= {};
-    const pick = who => { const ids = ofOpen(s.file, who).map(o => o.id); if (ids.length) d.outfits[who] = ids; else delete d.outfits[who]; };
+    const pick = who => ofSetDraft(s.file, who, [...ofPicks(s.file, who), ...ofOpen(s.file, who).map(o => o.id)], ofClears(s.file, who));
     if (a === 'of-these') pick(b.dataset.who);
     else if (a === 'of-all') { pick('lucia'); pick('jason'); }
-    else if (a === 'of-none') delete d.outfits[b.dataset.who];
+    else if (a === 'of-none') ofSetDraft(s.file, b.dataset.who, [], []);
     wdRender(true);
-    const next = $(`[data-act="${a === 'of-none' ? 'of-these' : 'of-none'}"]:not(:disabled)`) || $(`[data-act="${a}"]:not(:disabled)`) || $('#of-exp');
+    const next = $(`[data-act="${a === 'of-none' ? 'of-these' : 'of-none'}"]:not(:disabled)`) || $(`[data-act="${a}"]:not(:disabled)`);
     next?.focus({preventScroll: true});
   }
-  // one outfit's box, or the Experimental switch: off, the picks of this save go
+  // one offered outfit's box: add it to, or drop it from, the empty-slot adds (replaces are driven by the slot control)
   function onOutfitBox(el) {
     const s = slotOf(S.slot);
     if (!s) return;
-    const d = draftOf(s.file);
-    d.outfits ||= {};
-    if (el.dataset.ofExp !== undefined) {
-      S.wd.ofExp = el.checked;
-      if (!el.checked) d.outfits = {};
-      wdRender(true);
-      $('#of-exp')?.focus({preventScroll: true});
-      return;
-    }
-    const who = el.dataset.of, cur = new Set(d.outfits[who] || []);
+    const who = el.dataset.of, cur = new Set(ofPicks(s.file, who));
     if (el.checked) cur.add(el.dataset.id); else cur.delete(el.dataset.id);
-    if (cur.size) d.outfits[who] = [...cur]; else delete d.outfits[who];
+    ofSetDraft(s.file, who, [...cur], ofClears(s.file, who));
     wdRender(true);
     document.getElementById(el.id)?.focus({preventScroll: true});
+  }
+  // one occupied slot's control (a select): keep it, remove (clear) it, or replace it with an outfit that belongs there
+  function onOutfitSlot(el) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    const [who, slot] = el.dataset.ofSlot.split('|'), c = ofChar(s.file, who), v = el.value;
+    const adds = new Set(ofPicks(s.file, who)), clears = new Set(ofClears(s.file, who));
+    for (const o of (c?.outfits || [])) if (o.slot === slot) adds.delete(o.id);   // at most one outfit a slot
+    clears.delete(slot);
+    if (v === 'remove') clears.add(slot);
+    else if (v.startsWith('replace:')) { adds.add(v.slice('replace:'.length)); clears.add(slot); }
+    ofSetDraft(s.file, who, [...adds], [...clears]);
+    wdRender(true);
+    $(`[data-of-slot="${who}|${slot}"]`)?.focus({preventScroll: true});
   }
 
   // ---- Garage: cars in free spots of the garages a save owns, the three edition cars, and garages and properties
@@ -4326,7 +4376,7 @@
     const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns) + consCount(d.consumables) + consCount(d.missingAmmo), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
-    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + consCount(d.outfits); n.garage = gaCount(d.garage);
+    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + ofCount(d.outfits); n.garage = gaCount(d.garage);
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
   }
@@ -4997,7 +5047,11 @@
     d.missingAmmo ||= {};
     for (const [who, ids] of Object.entries(e.missingAmmo || {})) if (Array.isArray(ids)) d.missingAmmo[who] = [...new Set([...(d.missingAmmo[who] || []), ...ids])];
     d.outfits ||= {};
-    for (const [who, ids] of Object.entries(e.outfits || {})) if (Array.isArray(ids)) d.outfits[who] = [...new Set([...(d.outfits[who] || []), ...ids])];
+    for (const [who, v] of Object.entries(e.outfits || {})) {         // merge the added outfits and cleared slots, either shape
+      const inc = ofWho(v), cur = ofWho(d.outfits[who]);
+      const add = [...new Set([...cur.add, ...inc.add])], clear = [...new Set([...cur.clear, ...inc.clear])];
+      if (add.length || clear.length) d.outfits[who] = clear.length ? {add, clear} : add;
+    }
     if (e.garage) { gaMerge(d, e.garage); if (S.garage[file] && !S.garage[file].failed && !S.garage[file].problem) gaTidy(file); }
   }
 
@@ -5068,8 +5122,13 @@
       const x = S.detail[s.file]?.missingAmmo?.characters?.find(c => c.key === k)?.missing?.find(y => y.id === id);
       return {label: `${x?.label || 'Ammo'} (${whoName(k)})`, value: 0, newValue: x ? x.full : 'full'};
     }));
-    const outfitList = ['lucia', 'jason'].map(k => [k, (d.outfits?.[k] || []).length]).filter(([, n]) => n)
-      .map(([k, n]) => ({label: k === 'lucia' ? 'Saved outfits added (Lucia)' : 'Saved outfits added (Jason)', value: '', newValue: n}));
+    const outfitList = ['lucia', 'jason'].flatMap(k => {             // added outfits, and slots cleared (not the ones a replace refills)
+      const w = ofWho(d.outfits?.[k]), nm = k === 'lucia' ? 'Lucia' : 'Jason', adds = new Set(w.add);
+      const replaced = new Set((ofChar(s.file, k)?.outfits || []).filter(o => adds.has(o.id)).map(o => o.slot));
+      const cleared = w.clear.filter(sl => !replaced.has(sl)).length;
+      return [w.add.length ? {label: `Saved outfits added (${nm})`, value: '', newValue: w.add.length} : null,
+              cleared ? {label: `Saved outfit slots cleared (${nm})`, value: '', newValue: cleared} : null].filter(Boolean);
+    });
     const list = [...Object.values(d.money), ...Object.values(d.ammo), ...mammoList, ...gunList, ...consList, ...itemList, ...outfitList, ...(gaCount(d.garage) ? gaReview(s.file) : []), ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
     const html = st.localEdit && !isDirty
       ? `<div class="sum"><span id="pending-title">Edits saved on this computer</span><small><span data-no-i18n>${esc(missionName(s))}.</span> Export the file, or prepare to send it to the PS5.</small></div>`
@@ -5808,7 +5867,8 @@
     if (el.dataset.gun && el.type === 'checkbox') onGun(el);
     if (el.dataset.arm && el.type === 'checkbox') onArmory(el);
     if (el.dataset.wdItem !== undefined && el.type === 'checkbox') onWardrobe(el);
-    if ((el.dataset.of !== undefined || el.dataset.ofExp !== undefined) && el.type === 'checkbox') onOutfitBox(el);
+    if (el.dataset.of !== undefined && el.type === 'checkbox') onOutfitBox(el);
+    if (el.dataset.ofSlot !== undefined) onOutfitSlot(el);
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
     if (el.id === 'cheat-flag') onCheatFlag(el);
