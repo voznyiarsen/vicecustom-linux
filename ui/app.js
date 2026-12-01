@@ -4449,7 +4449,8 @@
     const people = PEOPLE.map(([name, where, what]) => `<li><b data-no-i18n>${esc(name)}</b>${where ? ` <span>${where}</span>` : ''}<span class="what">${what}</span></li>`).join('');
     return `
       <section class="title-card"><h1>Credits</h1>
-        <p>Save Garage builds on the work of the projects and people below.</p></section>
+        <p>Save Garage builds on the work of the projects and people below.</p>
+        <p class="note">Come say hello in the Save Garage community: ${outLink('https://discord.gg/7EMQKtMX48', 'Join our Discord')}</p></section>
       <div class="credits">
         <section aria-labelledby="cr-code"><h2 id="cr-code">Built on</h2>
           <ul class="made">${made}</ul></section>

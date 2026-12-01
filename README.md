@@ -77,7 +77,7 @@ Short recordings of version 1.37.0, made with a test save. Click one to see it f
   [Signing in to GarlicSaves](#signing-in-to-garlicsaves) · [Updates](#updates)
 - **Help:** [Good to know](#good-to-know) · [Troubleshooting](#troubleshooting) · [Linux notes](#linux-notes) ·
   [Run from source](#run-from-source)
-- **Project:** [Related](#related) · [Support, contributing and citing](#support-contributing-and-citing) ·
+- **Project:** [Related](#related) · [Community](#community) · [Support, contributing and citing](#support-contributing-and-citing) ·
   [Credits and licence](#credits-and-licence)
 
 ## What you can change
@@ -448,6 +448,11 @@ signs `SHA256SUMS.txt` with the release key and checks the signature the way the
 - [GTA 6 hash database](https://github.com/NotHGM/gta6-hash-database): every name Save Garage has decoded (stats, items,
   vehicles, missions, save keys) with the evidence for each, plus 2.41 million GTA VI hashes from the community's name
   lists, as searchable text tables.
+
+## Community
+
+Save Garage has an official Discord: a place to ask for help, share saves and findings, and hear about new releases.
+Everyone's welcome — **[discord.gg/7EMQKtMX48](https://discord.gg/7EMQKtMX48)**.
 
 ## Support, contributing and citing
 
