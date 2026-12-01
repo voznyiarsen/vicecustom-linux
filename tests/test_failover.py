@@ -10,6 +10,10 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'engine'))
 import garlic
+import localworker
+import xboxsave
+import os
+import tempfile
 
 LOCAL = b'L' * 40
 REMOTE = b'R' * 40
@@ -91,6 +95,132 @@ class Failover(unittest.TestCase):
                 out += b
             c.close()
         self.assertEqual(out, REMOTE)
+
+
+class Recorder:
+    """Stands in for GarlicSaves or a worker: each op returns a tag, or raises what it was told to."""
+
+    def __init__(self, tag, raise_on=None):
+        self.tag, self.raise_on, self.calls = tag, raise_on or {}, []
+
+    def _do(self, op, a, k):
+        self.calls.append((op, a, k))
+        if op in self.raise_on:
+            raise self.raise_on[op]
+        return '%s:%s' % (self.tag, op)
+
+    def decrypt(self, *a, **k):
+        return self._do('decrypt', a, k)
+
+    def encrypt(self, *a, **k):
+        return self._do('encrypt', a, k)
+
+    def resign(self, *a, **k):
+        return self._do('resign', a, k)
+
+    def reachable(self):
+        return True
+
+    greeting = 'hello'                                    # a passthrough attribute
+
+
+class FailoverRouting(unittest.TestCase):
+    def test_primary_used_when_it_works(self):
+        g, w = Recorder('G'), Recorder('W')
+        f = garlic.FailoverGarlic(g, w)
+        self.assertEqual(f.decrypt('img', 'out'), 'G:decrypt')
+        self.assertEqual(w.calls, [])                     # the worker was never touched
+        self.assertEqual(f.failovers, {'decrypt': 0, 'encrypt': 0, 'resign': 0})
+
+    def test_fails_over_on_busy_down_or_unreachable(self):
+        for err in (garlic.RateLimited(429, 30), garlic.Unavailable(503), garlic.NetworkError('none')):
+            g = Recorder('G', {'decrypt': err})
+            w = Recorder('W')
+            f = garlic.FailoverGarlic(g, w)
+            self.assertEqual(f.decrypt('img', 'out', on_status=None), 'W:decrypt')
+            self.assertEqual(len(w.calls), 1)
+            self.assertEqual(f.failovers['decrypt'], 1)
+
+    def test_bad_save_errors_never_fail_over(self):
+        for err in (garlic.BadRequest(400), garlic.KeyDisabled(403)):
+            g = Recorder('G', {'encrypt': err})
+            w = Recorder('W')
+            f = garlic.FailoverGarlic(g, w)
+            with self.assertRaises(type(err)):
+                f.encrypt('ws', 'acct', 'out')
+            self.assertEqual(w.calls, [])                 # a bad save is not retried on the worker
+            self.assertEqual(f.failovers['encrypt'], 0)
+
+    def test_no_fallback_reraises(self):
+        g = Recorder('G', {'resign': garlic.Unavailable(503)})
+        f = garlic.FailoverGarlic(g, None)
+        with self.assertRaises(garlic.Unavailable):
+            f.resign('img', 'acct', 'out')
+
+    def test_other_attributes_pass_through_to_primary(self):
+        f = garlic.FailoverGarlic(Recorder('G'), Recorder('W'))
+        self.assertEqual(f.greeting, 'hello')
+        self.assertTrue(f.reachable())
+
+    def test_args_and_kwargs_reach_the_fallback_unchanged(self):
+        g = Recorder('G', {'decrypt': garlic.NetworkError('none')})
+        w = Recorder('W')
+        garlic.FailoverGarlic(g, w).decrypt('image', 'outdir', on_status='cb')
+        self.assertEqual(w.calls, [('decrypt', ('image', 'outdir'), {'on_status': 'cb'})])
+
+
+class SlayerCarrier(unittest.TestCase):
+    """chives.dat keeps the original ASAV as the re-encode's template; the wrap must round-trip through xboxsave."""
+
+    def test_wrap_round_trips(self):
+        asav = b'ASAV' + bytes(500)                       # any blob starting with the ASAV magic
+        chives = localworker._slayer_wrap('SARC0000', asav)
+        self.assertTrue(chives.startswith(b'SLAYER1\0'))
+        self.assertEqual(xboxsave.unwrap_slayer(chives), asav)
+
+    def test_wrap_matches_the_name_and_size(self):
+        asav = b'ASAV' + os.urandom(1234)
+        chives = localworker._slayer_wrap('SARC0003', asav)
+        self.assertIn(b'SARC0003', chives)
+        self.assertEqual(xboxsave.unwrap_slayer(chives), asav)
+
+
+class KeylessWorkerIsTransport(unittest.TestCase):
+    """A worker with no codec keys leaves a decrypt folder as the helper gave it (the app never routes crypto to it)."""
+
+    def test_decode_dir_is_skipped_without_the_magic(self):
+        with tempfile.TemporaryDirectory() as d:
+            # a folder with no ASAV file: _decode_dir must leave it untouched and add no chives.dat
+            Path(d, 'SARC0000').write_bytes(b'JSAV' + bytes(40))
+            Path(d, 'other').write_bytes(b'not a save')
+            localworker._decode_dir(d, None if False else _dummy_keys())
+            self.assertFalse(Path(d, 'chives.dat').exists())
+            self.assertEqual(Path(d, 'SARC0000').read_bytes()[:4], b'JSAV')
+
+
+def _dummy_keys():
+    """A non-None keys object; _decode_dir only hands it to xboxsave for a real ASAV, so its value is never read here."""
+    return object()
+
+
+class PreflightReachable(unittest.TestCase):
+    """A download or decrypt may go ahead when GarlicSaves is down but a crypto-capable worker can do the whole flow."""
+
+    def test_backend_reachable(self):
+        import app
+        from unittest.mock import patch
+
+        class R:
+            def __init__(self, ok):
+                self.ok = ok
+
+            def reachable(self):
+                return self.ok
+
+        cases = [((True, None), True), ((False, None), False), ((False, R(True)), True), ((False, R(False)), False)]
+        for (g_ok, worker), expected in cases:
+            with patch.object(app, 'G', R(g_ok)), patch.object(app, '_CRYPTO_FALLBACK', worker):
+                self.assertEqual(app.backend_reachable(), expected, (g_ok, worker))
 
 
 if __name__ == '__main__':
