@@ -1535,7 +1535,11 @@
   const gunPicksOf = (g, who) => [...(Array.isArray(g?.[who]) ? g[who] : []),
     ...(Array.isArray(g?.experimental?.[who]) ? g.experimental[who] : []),
     ...(Array.isArray(g?.copy?.[who]) ? g.copy[who] : [])];
-  const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0);
+  // the armory switches (finishes, extra parts, discovery) are not picks of guns: variants/mods = {lucia: 'all', jason: 'all'}, discover and named = true
+  const ARMORY = ['variants', 'mods', 'discover', 'named'];
+  const armoryOn = (g, k) => k === 'variants' || k === 'mods' ? Object.keys(g?.[k] || {}).length > 0 : g?.[k] === true;
+  const armoryCount = g => ARMORY.filter(k => k !== 'named' && armoryOn(g, k)).length;
+  const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + gaCount(d.garage)
                          + consCount(d.consumables) + consCount(d.missingAmmo) + consCount(d.outfits);
@@ -1546,6 +1550,7 @@
     const out = {};
     for (const w of ['lucia', 'jason']) if (Array.isArray(g?.[w]) && g[w].length) out[w] = [...g[w]].sort();
     for (const k of ['experimental', 'copy']) { const sub = mapListKey(g?.[k]); if (Object.keys(sub).length) out[k] = sub; }
+    for (const k of ARMORY) if (armoryOn(g, k)) out[k] = g[k];
     return stable(out);
   };
   const itemsKey = it => (it?.add || []).map(p => wdKey(p.owner, p.item, p.gun)).sort().join(',');
@@ -1900,11 +1905,43 @@
     const expSection = `<details class="plat-more guns-exp" data-keep="expGuns" ${S.keep.expGuns || expPicked ? 'open' : ''}><summary><span class="pm-text"><span>More guns</span>${riskTag('experimental')}</span></summary>
         <div class="plat-more-body"><p class="note">Additional guns whose default parts come from game-written saves, plus verified guns not yet checked on the other character. Not tested on a PS5 yet.</p>
         <div class="fields">${expRows}</div></div></details>`;
+    const armory = armorySection(G, picks);
     const offered = new Set(known.map(g => g.id));       // a gun one character can't be given but the other can isn't listed
     const no = [...new Map(Object.values(G.notOffered || {}).flat().filter(g => !offered.has(g.id)).map(g => [g.id, g])).values()];
     const left = no.length ? `<p class="note">Can’t be added by recipe yet, because no game save shows their default parts:</p>
       <ul class="weapons">${no.map(g => gunTile(g)).join('')}</ul>` : '';
-    return head + `<div class="fields">${rows}</div>${copySection}${expSection}${left}</div>`;
+    return head + `<div class="fields">${rows}</div>${copySection}${expSection}${armory}${left}</div>`;
+  }
+
+  // ---- the armory: every finish and extra part on the guns a character has, and every weapon and finish discovered
+  // (guns.py: variants, mods, discover, named; "Everything" also picks every gun above)
+  function armorySection(G, picks) {
+    const ch = (G?.characters || []).filter(c => !c.problem);
+    if (!ch.length) return '';
+    const sum = k => ch.reduce((n, c) => n + (c.finishes?.[k] || 0), 0);
+    const on = k => armoryOn(picks, k);
+    const sw = (k, label, help) => `<div class="row"><label class="toggle small"><input type="checkbox" role="switch" data-arm="${k}" ${on(k) ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${esc(label)}</label><span class="help">${esc(help)}</span></div>`;
+    const disc = G.discover;
+    const body = `<p class="note">${esc(`The guns in the lists above are added first. Then, for every gun a character has: ${nf.format(sum('variants'))} finishes and ${nf.format(sum('mods'))} extra parts can be added now (each is one inventory slot, so check the free slots shown above).`)}</p>
+      ${sw('variants', 'Every finish on the guns they have', 'Adds each finish (camo or kit) the reference saves show for that gun.')}
+      ${sw('mods', 'Every extra part on the guns they have', 'Adds the parts, owned but not fitted, that the reference saves show for that gun.')}
+      ${sw('discover', 'Mark every weapon and finish as discovered', disc ? `${nf.format(disc.missing)} not yet in the compendium. Guns the compendium never lists are left out.` : 'Adds them to the weapons compendium.')}
+      ${sw('named', 'Also the finishes only named in the game’s text', disc ? `${nf.format(sum('named'))} finishes no save has shown yet. Riskier: they have never been seen in a save.` : 'No save has shown them yet.')}
+      <div class="row"><button class="btn small" data-act="guns-complete">Everything: every gun, finish and part</button>
+        <button class="btn small quiet" data-act="guns-complete-clear">Clear these</button></div>`;
+    return `<details class="plat-more guns-exp" data-keep="armory" ${S.keep.armory || armoryCount(picks) ? 'open' : ''}><summary><span class="pm-text"><span>Finishes, extra parts and discovery</span>${riskTag('experimental')}</span></summary>
+        <div class="plat-more-body">${body}</div></details>`;
+  }
+  function setArmory(d, k, on) {
+    if (k === 'variants' || k === 'mods') {
+      if (on) d.guns[k] = {lucia: 'all', jason: 'all'}; else delete d.guns[k];
+    } else if (on) d.guns[k] = true; else delete d.guns[k];
+  }
+  function onArmory(el) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    setArmory(draftOf(s.file), el.dataset.arm, el.checked);
+    S.mainKey = ''; renderMain(); renderPending(); renderCounts();
   }
 
   function setGunPick(d, mode, who, ids) {
@@ -4943,6 +4980,7 @@
         }
       }
     }
+    for (const k of ARMORY) if (armoryOn(e.guns, k)) setArmory(d, k, true);
     d.items ||= {};
     for (const p of e.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     d.consumables ||= {};
@@ -5008,7 +5046,8 @@
       const nm = k === 'lucia' ? 'Lucia' : 'Jason';
       return [added ? {label: `Guns added (${nm})`, value: '', newValue: added} : null,
               copied ? {label: `Guns copied to ${nm}`, value: '', newValue: copied} : null];
-    }).filter(Boolean);
+    }).filter(Boolean).concat([['variants', 'Gun finishes added'], ['mods', 'Gun extra parts added'], ['discover', 'Weapons and finishes discovered'], ['named', 'Finishes only named in the game’s text']]
+      .filter(([k]) => armoryOn(d.guns, k)).map(([, label]) => ({label, value: '', newValue: 'all'})));
     const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
       .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}));
     // a consumable as the engine's log names it, "Adrenaline (Lucia)", from what it carries to the most (once the Ammo tab has read it)
@@ -5452,6 +5491,18 @@
     if (a.startsWith('cons-')) { onCons(a, b); return; }
     if (a.startsWith('mammo-')) { onMissingAmmo(a, b); return; }
     if (a.startsWith('of-')) { onOutfits(a, b); return; }
+    if (a === 'guns-complete' || a === 'guns-complete-clear') {
+      const s = slotOf(S.slot), d = draftOf(s.file), chars = S.detail[s.file]?.guns?.characters || [];
+      for (const k of ARMORY) setArmory(d, k, a === 'guns-complete' && k !== 'named');
+      for (const c of chars) {
+        if (c.problem) continue;
+        setGunPick(d, 'verified', c.key, a === 'guns-complete' ? (c.offered || []).map(g => g.id) : []);
+        setGunPick(d, 'experimental', c.key, a === 'guns-complete' ? (c.experimental || []).map(g => g.id) : []);
+        if (a === 'guns-complete') setGunPick(d, 'copy', c.key, []);
+      }
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
     if (a === 'guns-all' || a === 'guns-none') {
       const s = slotOf(S.slot), d = draftOf(s.file), who = b.dataset.who, mode = b.dataset.gunMode || 'verified';
       const c = S.detail[s.file]?.guns?.characters?.find(x => x.key === who);
@@ -5745,6 +5796,7 @@
   document.addEventListener('change', e => {
     const el = e.target;
     if (el.dataset.gun && el.type === 'checkbox') onGun(el);
+    if (el.dataset.arm && el.type === 'checkbox') onArmory(el);
     if (el.dataset.wdItem !== undefined && el.type === 'checkbox') onWardrobe(el);
     if ((el.dataset.of !== undefined || el.dataset.ofExp !== undefined) && el.type === 'checkbox') onOutfitBox(el);
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }

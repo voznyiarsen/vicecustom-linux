@@ -151,6 +151,18 @@ is known to have written for one character: adding guns (and items, below) may f
 over the usual size, not damaged, and the page says so. `itemReserve` (300) is kept for compatibility; only the bank's
 extra stacks still keep it free.
 
+`guns` also reports, per character, `finishes`: what could still go under the guns it has, as `{guns, variants, mods,
+named, rows, rowsWithNamed}` (`variants` finishes the reference saves show, `mods` extra parts, `named` finishes the game
+only names, `rows` the inventory entries they take), and, at the top level, `discover`: `{missing, missingNamedFinishes}`,
+the weapon entries the compendium lacks. The guns edit (`guns` in the edits body) takes, besides the lists above,
+`"variants": {"lucia": "all" | [gun ids], "jason": ...}` (the finishes missing under guns the character has: kit rows in
+the gun's kit slot, 1, not equipped), `"mods"` (the same for extra parts under the gun's default kit), `"named": true`
+(also the finishes no save shows), `"discover": true` (every weapon and finish the saves list as discovered, never a gun
+no compendium lists) and `"complete": true`, all of it for both characters (every gun with a recipe, as experimental,
+every finish, every extra part, everything discovered). Applying twice changes nothing; a gun whose kit rows sit in another
+slot is left alone; `item_limit` and `verify_failed` refuse as for guns. The data is `engine/gunvariants.py` (hashes only),
+made by `scripts/gen_gunvariants.py`.
+
 `consumables` lists each character's consumables (`null`, with the reason in `errors.consumables`, when the save can't
 show them): `characters`, one per character (`key`, `name`), with `problem` (a refusal code, below, while nothing can
 be changed), `items` and `itemsFree` (the inventory's Items entries, and those left under 4,422), and `consumables`,

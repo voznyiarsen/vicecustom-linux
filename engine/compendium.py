@@ -60,6 +60,7 @@ RISK: medium for animals and seen weapons; high for vehicles and unverified weap
 """
 import featurelib as fl
 import gamelabels
+import gunvariants
 import itemnames
 import statnames
 
@@ -114,6 +115,7 @@ SEEN = {
         0xf238661c, 0xf2abae5d, 0xf2fb85f4, 0xf59f9d17, 0xf6a49c8c)),
     T_EQUIPMENT: frozenset((0xd17e2826,)),
 }
+SEEN[T_WEAPONS] = SEEN[T_WEAPONS] | gunvariants.DISCOVERED     # the weapons and finishes the 'all weapons discovered' and other saves list
 # Seen hashes with no known name, with the game's text and what the counters showed they are.
 UNNAMED = {
     0x39f29f10: ('Whitetail Doe', 'uncounted'), 0xdabd068c: ('Cheddar Biscuit', 'uncounted'), 0xbf2b065a: ('Peaches', 'uncounted'),
@@ -173,6 +175,9 @@ def _candidates():
     for hh, (label, role) in UNNAMED.items():
         if hh in SEEN[T_WEAPONS]:
             out[T_WEAPONS].append({'hash': hh, 'name': None, 'label': label, 'grade': 'seen', 'counts': ()})
+    have = {c['hash'] for c in out[T_WEAPONS]}
+    for hh in sorted(SEEN[T_WEAPONS] - have):               # listed by the game in a save, no name known: counted nowhere
+        out[T_WEAPONS].append({'hash': hh, 'name': None, 'label': _labels(hh), 'grade': 'seen', 'counts': ()})
     return out
 
 

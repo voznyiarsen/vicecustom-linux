@@ -199,8 +199,8 @@ class ExperimentalRecipes(unittest.TestCase):
         r = guns.read(out)
         self.assertEqual(r['characters'][0]['offered'], [])
         self.assertEqual(r['characters'][1]['offered'], [])
-        self.assertEqual(len(r['characters'][0]['experimental']), len(gundata.EXPERIMENTAL['lucia']))
-        self.assertEqual(len(r['characters'][1]['experimental']), len(gundata.EXPERIMENTAL['jason']))
+        self.assertEqual(len(r['characters'][0]['experimental']), len(guns.EXPERIMENTAL['lucia']))
+        self.assertEqual(len(r['characters'][1]['experimental']), len(guns.EXPERIMENTAL['jason']))
 
     def test_apply_experimental_recipes_and_idempotency(self):
         choice = {'experimental': {

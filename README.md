@@ -331,6 +331,13 @@ backups or GarlicSaves sign-in.
   added to it too, as the game does, which can raise STANDARD ISSUE WEAPONS and the 100% figure. Nothing a character
   has is changed, each gun takes a few inventory slots (300 are always left free), and an inventory that already
   breaks one of the game's rules is left alone. Tested on a PS5: the guns show up in the loadout, as guns you buy do.
+- **Finishes, extra parts and discovery (experimental).** Guns a character has can be given every finish (camo or kit)
+  and every extra part the reference saves show for that gun, and the weapons compendium can be filled in with every
+  weapon and finish those saves list as discovered. The data (`engine/gunvariants.py`, hashes only) comes from decrypted
+  game saves through `scripts/gen_gunvariants.py`: about 90 finishes seen under guns, 40 more that the game's text names but
+  no save shows (a separate switch), about 300 extra parts, and recipes for 23 more guns (some as the one-finish shape the
+  game writes for a gun the story gives you, some as a bare weapon row). Written only where the layout matches and read back
+  and checked; not tested on a PS5 yet.
 - **Consumables go up to the most the game has been seen to save.** The save keeps no limit for them, so Save Garage
   writes the highest amounts the game wrote itself, never more: 3 Adrenaline, 5 Zombix, 40 cigarettes (two packs) and
   3 Macizo Cigars, the same for both characters in our own game saves, from the earliest on, and in two finished saves

@@ -55,7 +55,9 @@ import re
 from collections import Counter
 
 import featurelib as fl
+import gamelabels
 import gundata
+import gunvariants
 import itemnames
 import money
 import savedit
@@ -82,8 +84,11 @@ ROOT_SLOT = {'lucia': J('slotid_character_0'), 'jason': J('slotid_character_1')}
 CONTAINER, CONTAINER_SLOT = J('weapon_container'), J('slotid_weapon_container')
 OWNED_SLOT, UNOWNED_SLOT, AMMO_SLOT = J('slotid_owned_weapons_0'), J('slotid_unowned_weapons_0'), J('slotid_ammo')
 OFFERED = {'lucia': gundata.LUCIA, 'jason': gundata.JASON}
-EXPERIMENTAL = gundata.EXPERIMENTAL
+ALL_RECIPES = {**gundata.ALL_RECIPES, **gunvariants.RECIPES}        # gunvariants.RECIPES: guns the reference saves add
+EXPERIMENTAL = {who: tuple(sorted(set(gundata.EXPERIMENTAL[who]) | set(gunvariants.RECIPES))) for who in gundata.EXPERIMENTAL}
 OTHER = {'lucia': 'jason', 'jason': 'lucia'}
+# guns the saves hold but no compendium lists (flare gun, stun gun, spades, baton, speargun): the game doesn't discover them
+UNLISTED = {J(n) for n in gunvariants.RECIPES} - gunvariants.DISCOVERED
 UNARMED = J('weaponspec_unarmed_default')
 THROWN_BY_HASH = {J(sp): (sp, ammo, amt) for sp, (ammo, amt) in gundata.THROWN.items()}
 _ITEMS_BY_HASH = {J(n): n for n in itemnames.ITEM_NAMES}
@@ -100,14 +105,15 @@ def rows_of(spec):
     """Inventory rows one gun adds (each takes an Items entry)."""
     if spec in gundata.THROWN:
         return 2
-    return 2 + len(gundata.ALL_RECIPES[spec][2])
+    kit, _, mods = ALL_RECIPES[spec]
+    return 1 + (1 + len(mods) if kit is not None else 0)
 
 
 def _label(spec):
     """(what the game calls the weapon, its kind when the name doesn't say it), as the Ammo tab shows weapons."""
     h = J(spec)
     kind = savedit.weapon_label(spec)
-    label = itemnames.ITEM_LABELS.get(h)
+    label = itemnames.ITEM_LABELS.get(h) or gamelabels.QUALIFIER_LABELS.get(h)
     if not label:
         return kind, ''
     return label, ('' if kind.split(' ')[0].lower() in label.lower().replace(' ', '') else kind)
@@ -227,7 +233,10 @@ def _recipe_plan(spec, mode):
         ammo, amount = gundata.THROWN[spec]
         return {'item': J(spec), 'name': spec, 'label': label, 'kind': kind, 'thrown': True,
                 'ammo': (J(ammo), amount), 'tree': (), 'rows': 2, 'parts': 0, 'mode': mode}
-    kit, kit_slot, mods = gundata.ALL_RECIPES[spec]
+    kit, kit_slot, mods = ALL_RECIPES[spec]
+    if kit is None:                                      # a bare weapon row, as the game writes a tool or a plain melee weapon
+        return {'item': J(spec), 'name': spec, 'label': label, 'kind': kind, 'thrown': False,
+                'ammo': None, 'tree': (), 'rows': 1, 'parts': 0, 'mode': mode}
     tree = [(-1, _h(kit), _h(kit_slot), 1, True)] + [(0, _h(m), _h(sl), 1, True) for m, sl in mods]
     return {'item': J(spec), 'name': spec, 'label': label, 'kind': kind, 'thrown': False,
             'ammo': None, 'tree': tuple(tree), 'rows': 1 + len(tree), 'parts': len(mods), 'mode': mode}
@@ -302,6 +311,18 @@ def _inventories(t):
 
 
 # ---------------------------------------------------------------- read
+def _weapon_candidates():
+    """{hash: 'seen' | 'named-finish'} for the weapon entries 'discover' can add (never the guns no save shows)."""
+    import compendium
+    out = {}
+    for c in compendium.CANDIDATES[compendium.T_WEAPONS]:
+        if c['grade'] == 'seen':
+            out[c['hash']] = 'seen'
+        elif (c['name'] or '').startswith('weaponkit_') and not c['name'].endswith('_001'):
+            out[c['hash']] = 'named-finish'
+    return out
+
+
 def read(b):
     s = fl.Save(b)
     t = s.text(SEC)
@@ -334,6 +355,11 @@ def read(b):
         view = views[who]
         c['items'] = len(view['items'])
         c['itemsFree'] = max(0, ITEM_MAX - len(view['items']))
+        full = _ext_plan(view, who, 'all', 'all', True)             # what finishes and parts could still go under the guns it has
+        plain = _ext_plan(view, who, 'all', 'all', False)
+        c['finishes'] = {'guns': len(plain['guns']), 'variants': len(plain['seen']), 'named': len(full['named']),
+                         'mods': sum(1 for r in plain['rows'] if r[3] == 'mod'), 'rows': len(plain['rows']),
+                         'rowsWithNamed': len(full['rows'])}
         for spec in OFFERED[who]:
             label, kind = _label(spec)
             entry = {'id': fl.hexid(J(spec)), 'name': spec, 'label': label, 'kind': kind, 'rows': rows_of(spec),
@@ -363,7 +389,10 @@ def read(b):
             copy_list.sort(key=lambda x: (x['label'].lower(), x['id']))
             c['copyable'] = copy_list
         chars.append(c)
-    return {'feature': FEATURE, 'characters': chars, 'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_MAX,
+    cands = _weapon_candidates()
+    disc = None if found is None else {'missing': sum(1 for h, g in cands.items() if g == 'seen' and h not in found),
+                                       'missingNamedFinishes': sum(1 for h, g in cands.items() if g == 'named-finish' and h not in found)}
+    return {'feature': FEATURE, 'characters': chars, 'discover': disc, 'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_MAX,
             'notOffered': {who: [dict(zip(('label', 'kind'), _label(sp)), id=fl.hexid(J(sp))) for sp in gundata.NOT_OFFERED[who]]
                            for who, _, _ in CHARACTERS},
             'risk': 'experimental'}
@@ -605,13 +634,12 @@ def _verify(old_inv, new_inv, old_view, who, planned, history_add):
     return nv
 
 
-def apply(b, choice):
-    """choice: {'lucia': [verified ids] | 'all', 'jason': ..., 'experimental': {'lucia': ...}, 'copy': {'lucia': ...}}
-    -> (new bytes, log). Guns a character already has are skipped, so applying the result again changes nothing."""
-    want = _choice(choice)
+def _add_guns(b, want):
+    """The guns of 'want' ({'verified': ..., 'experimental': ..., 'copy': ...}) added to the characters:
+    (new bytes, log, discovered weapon hashes, whether any is experimental). Nothing to add: (b, [], [], False)."""
     targets = {w for bucket in want.values() for w in bucket}
     if not targets:
-        return b, []
+        return b, [], [], False
     s = fl.Save(b)
     t = s.text(SEC)
     top, invs = _inventories(t)
@@ -663,7 +691,7 @@ def apply(b, choice):
             raise fl.FeatureError('item_limit')
         plan[who] = (view, add)
     if not plan:
-        return b, []
+        return b, [], [], False
     t2 = t
     history = {}
     for who, (view, add) in plan.items():
@@ -704,21 +732,215 @@ def apply(b, choice):
                         'history': len([wp for wp in copied if wp['item'] in hist])})
         discovered += [wp['item'] for wp in add if wp['item'] not in discovered]
     s.set_text(SEC, t2)
-    out = s.build()
-    # the compendium: an owned weapon is always discovered; add the new ones it lacks, with their counters
+    return s.build(), log, discovered, any_experimental
+
+
+# ---------------------------------------------------------------- finishes (variants) and extra parts, on guns a character has
+EXTRA_KEYS = ('variants', 'mods', 'named', 'discover', 'complete')
+
+
+def _parse_owned(want):
+    """'all' or the set of weapon hashes from [hex ids]; the guns are then matched against what the character has."""
+    if want == 'all':
+        return 'all'
+    if not isinstance(want, list) or not all(isinstance(x, str) for x in want):
+        raise fl.FeatureError('bad_request')
+    out = set()
+    for x in want:
+        m = _HEX.fullmatch(x)
+        if not m:
+            raise fl.FeatureError('bad_request')
+        out.add(int(m.group(1), 16))
+    return out
+
+
+def _extras(choice):
+    """{'variants': {who: 'all' | {hashes}}, 'mods': {...}, 'named': bool, 'discover': bool} from the choice's extra keys.
+    'complete': true is all of it for both characters (every gun, every finish, every extra part, everything discovered);
+    'named': true also adds the finishes the game names that no save shows yet (not seen in any save)."""
+    out = {'variants': {}, 'mods': {}, 'named': False, 'discover': False}
+    if not isinstance(choice, dict):
+        raise fl.FeatureError('bad_request')
+    for k in ('named', 'discover', 'complete'):
+        if k in choice and not isinstance(choice[k], bool):
+            raise fl.FeatureError('bad_request')
+    for key in ('variants', 'mods'):
+        sub = choice.get(key)
+        if sub is None:
+            continue
+        if not isinstance(sub, dict) or set(sub) - set(NTH):
+            raise fl.FeatureError('bad_request')
+        for who in NTH:
+            if sub.get(who) is not None:
+                out[key][who] = _parse_owned(sub[who])
+    out['named'] = bool(choice.get('named'))
+    out['discover'] = bool(choice.get('discover'))
+    if choice.get('complete'):
+        for who in NTH:
+            out['variants'][who] = out['mods'][who] = 'all'
+        out['discover'] = True
+    return out
+
+
+def _ext_plan(view, who, variants, mods, named):
+    """Rows to add under guns the character already has (its weapons-list row at slotid_owned_weapons_0):
+    the finishes missing under the weapon row (kit rows in the gun's kit slot, 1, not equipped) and the extra parts
+    missing under the gun's default kit (1, not equipped). {'rows': [(parent guid, item, slot, kind)], 'guns': [...]}."""
+    by_parent = {}
+    for r in view['rows']:
+        by_parent.setdefault(r['parent_guid'], []).append(r)
+    owned = {}
+    for r in view['rows']:
+        if r['list'] == 3 and r['parent_guid'] == view['container'] and r['slot'] == OWNED_SLOT:
+            owned.setdefault(r['item'], r)
+    rows, touched, kits_seen, kits_named = [], set(), [], []
+    for h, wr in sorted(owned.items()):
+        kids = [c for c in by_parent.get(wr['guid'], ()) if c['list'] == 1]
+        have = {c['item'] for c in kids}
+        ks = gunvariants.KIT_SLOT.get(h)
+        if variants is not None and (variants == 'all' or h in variants) and ks is not None and all(c['slot'] == ks for c in kids):
+            seen_k = gunvariants.VARIANTS.get(h, (None, ()))[1]
+            named_k = gunvariants.NAMED_VARIANTS.get(h, ()) if named else ()
+            for k in tuple(seen_k) + tuple(named_k):
+                if k not in have:
+                    have.add(k)
+                    rows.append((wr['guid'], k, ks, 'variant'))
+                    touched.add(h)
+                    (kits_seen if k in seen_k else kits_named).append(k)
+        em = gunvariants.EXTRA_MODS.get(h)
+        if mods is not None and (mods == 'all' or h in mods) and em:
+            kit_row = next((c for c in kids if c['item'] == em[0]), None)
+            if kit_row is not None:
+                mhave = {c['item'] for c in by_parent.get(kit_row['guid'], ())}
+                for m, sl in em[1]:
+                    if m not in mhave:
+                        mhave.add(m)
+                        rows.append((kit_row['guid'], m, sl, 'mod'))
+                        touched.add(h)
+    return {'rows': rows, 'guns': sorted(touched), 'seen': kits_seen, 'named': kits_named}
+
+
+def _verify_ext(old_inv, new_inv, old_view, who, plan):
+    """The new inventory is the old one plus exactly the planned kit and part rows (and their Items and ParentGuids entries)."""
+    nv = _view(new_inv, who)
+    if list(new_inv) != list(old_inv):
+        raise fl.FeatureError('verify_failed')
+    for k in new_inv:
+        if k not in (money.K_MAIN, money.K_ITEMS, money.K_PARENTS) and new_inv[k] != old_inv[k]:
+            raise fl.FeatureError('verify_failed')          # every other list, the weapons list and the history, untouched
+    for k, v in old_inv[money.K_MAIN].items():              # the main list: every old value and its column type
+        nvals = new_inv[money.K_MAIN][k] if isinstance(v, list) else new_inv[money.K_MAIN][k].get('$data', [])
+        ovals = v if isinstance(v, list) else v.get('$data', [])
+        if nvals[:len(ovals)] != ovals or (isinstance(v, dict) and v.get('$content') != new_inv[money.K_MAIN][k].get('$content')):
+            raise fl.FeatureError('verify_failed')
+    if nv['items'][:len(old_view['items'])] != old_view['items'] or nv['parents'][:len(old_view['parents'])] != old_view['parents']:
+        raise fl.FeatureError('verify_failed')
+    old_rows = {(r['list'], r['pos']) for r in old_view['rows']}
+    added = [r for r in nv['rows'] if (r['list'], r['pos']) not in old_rows]
+    if len(added) != len(plan['rows']) or any(r['list'] != 1 for r in added):
+        raise fl.FeatureError('verify_failed')
+    qty = _column(new_inv[money.K_MAIN][Q], False)
+    flag = _column(new_inv[money.K_MAIN][F], True)
+    if any(qty[r['pos']] != 1 or flag[r['pos']] is not False for r in added):
+        raise fl.FeatureError('verify_failed')
+    want = Counter((p, i, sl) for p, i, sl, _ in plan['rows'])
+    got = Counter((r['parent_guid'], r['item'], r['slot']) for r in added)
+    if want != got:
+        raise fl.FeatureError('verify_failed')
+    return nv
+
+
+def _extend(b, extra):
+    """Finishes and extra parts under the guns the characters have: (new bytes, log, finishes seen, named finishes added)."""
+    who_list = sorted(set(extra['variants']) | set(extra['mods']), key=NTH.get)
+    if not who_list:
+        return b, [], [], []
+    s = fl.Save(b)
+    t = s.text(SEC)
+    top, invs = _inventories(t)
+    plans = {}
+    for who in who_list:
+        view = _view(invs[NTH[who]], who)
+        plan = _ext_plan(view, who, extra['variants'].get(who), extra['mods'].get(who), extra['named'])
+        if not plan['rows']:
+            continue
+        if len(view['items']) + len(plan['rows']) > ITEM_MAX:
+            raise fl.FeatureError('item_limit')
+        plans[who] = (view, plan)
+    if not plans:
+        return b, [], [], []
+    t2 = t
+    for who, (view, plan) in plans.items():
+        nth = NTH[who]
+        for parent_guid, item, slot, _ in plan['rows']:
+            t2, pi = money._parent_index(t2, nth, parent_guid)
+            t2, _, _ = money._add_row(t2, nth, money._inventory(t2, nth), pi, item, slot, 1, equipped=False)
+    top2, invs2 = _inventories(t2)
+    if len(invs2) != len(invs) or {k: v for k, v in top2.items() if k != K_INVS} != {k: v for k, v in top.items() if k != K_INVS}:
+        raise fl.FeatureError('verify_failed')
+    log, seen, named = [], [], []
+    for i, (a, z) in enumerate(zip(invs, invs2)):
+        who = next((w for w, n in NTH.items() if n == i), None)
+        if who not in plans:
+            if a != z:
+                raise fl.FeatureError('verify_failed')
+            continue
+        view, plan = plans[who]
+        _verify_ext(a, z, view, who, plan)
+        nv = sum(1 for r in plan['rows'] if r[3] == 'variant')
+        log.append({'what': 'guns', 'label': 'Gun finishes and parts added (%s)' % NAME[who], 'from': '', 'to': len(plan['rows']),
+                    'character': who, 'variants': nv, 'mods': len(plan['rows']) - nv, 'guns': [fl.hexid(h) for h in plan['guns']],
+                    'rows': len(plan['rows']), 'items': [len(view['items']), len(view['items']) + len(plan['rows'])]})
+        seen += plan['seen']
+        named += plan['named']
+    s.set_text(SEC, t2)
+    return s.build(), log, seen, named
+
+
+def _discover(out, log, hashes, everything, named_kits):
+    """The compendium: every weapon the characters have is discovered, so add what it lacks (and, with 'everything', every
+    weapon and finish the saves list as discovered); the 100% figure is worked out again."""
+    if not hashes and not everything:
+        return out, log
     import checklist
     import compendium
     found = {h for h, _ in compendium._lists(fl.Save(out).text(compendium.SEC)).get(compendium.T_WEAPONS, [])}
-    known = {c['hash'] for c in compendium.CANDIDATES[compendium.T_WEAPONS]}
-    missing = [fl.hexid(h) for h in discovered if h not in found and h in known]
-    if missing:
-        req = {'groups': ['weapons'], 'ids': missing}
-        if any_experimental:
-            req['unverified_ok'] = True
-        out, clog = compendium.apply(out, req)
-        if not any(x.get('what') == 'compendium' and x.get('added') == len(missing) for x in clog):
-            raise fl.FeatureError('verify_failed')
-        log += [dict(x, what='completion', step=x.get('what')) if x.get('what') == 'compendium' else x for x in clog]
-        out, klog = checklist.apply(out, {'overall': 'recompute'})
-        log += [dict(x, what='completion', step=x.get('what'), label='100% completion') for x in klog]
+    cands = {c['hash']: c for c in compendium.CANDIDATES[compendium.T_WEAPONS]}
+    ids = set(hashes) - UNLISTED
+    if everything:
+        ids |= {h for h, c in cands.items() if c['grade'] == 'seen'}
+        if named_kits:                                   # the finishes the game names but no save shows (never the unseen guns)
+            ids |= {h for h, c in cands.items() if (c['name'] or '').startswith('weaponkit_') and not c['name'].endswith('_001')}
+    missing = sorted(h for h in ids if h not in found and h in cands)
+    if not missing:
+        return out, log
+    req = {'groups': ['weapons'], 'ids': [fl.hexid(h) for h in missing]}
+    if any(cands[h]['grade'] != 'seen' for h in missing):
+        req['unverified_ok'] = True
+    out, clog = compendium.apply(out, req)
+    if not any(x.get('what') == 'compendium' and x.get('added') == len(missing) for x in clog):
+        raise fl.FeatureError('verify_failed')
+    log += [dict(x, what='completion', step=x.get('what')) if x.get('what') == 'compendium' else x for x in clog]
+    out, klog = checklist.apply(out, {'overall': 'recompute'})
+    log += [dict(x, what='completion', step=x.get('what'), label='100% completion') for x in klog]
+    return out, log
+
+
+def apply(b, choice):
+    """choice: {'lucia': [verified ids] | 'all', 'jason': ..., 'experimental': {'lucia': ...}, 'copy': {'lucia': ...},
+    'variants': {'lucia': 'all' | [gun ids]}, 'mods': {...}, 'named': bool, 'discover': bool, 'complete': bool}
+    -> (new bytes, log). Guns a character already has are skipped, so applying the result again changes nothing.
+    variants / mods add the missing finishes / extra parts under guns the character has (after the guns above are added);
+    discover marks every weapon and finish the reference saves list as discovered in the compendium; complete is all of it
+    for both characters (every gun with a recipe, as experimental, every finish, every extra part, everything discovered)."""
+    extra = _extras(choice)
+    want = _choice({k: v for k, v in choice.items() if k not in EXTRA_KEYS})
+    if choice.get('complete'):
+        for who in NTH:
+            want['verified'][who] = _parse_specs('all', OFFERED[who])
+            want['experimental'][who] = _parse_specs('all', EXPERIMENTAL[who])
+    out, log, discovered, _ = _add_guns(b, want)
+    out, xlog, seen, named = _extend(out, extra)
+    log += xlog
+    out, log = _discover(out, log, list(discovered) + list(seen) + list(named), extra['discover'], extra['named'])
     return out, log
