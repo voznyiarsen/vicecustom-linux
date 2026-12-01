@@ -131,6 +131,7 @@
     save_bad_plate: 'A plate needs 1 to 3 letters or numbers left of the state emblem, and takes up to 3 right of it.',
     save_plate_too_long: 'A plate takes up to 3 letters or numbers on each side of the state emblem.',
     save_plate_characters: 'A plate takes only the letters A to Z and the numbers 0 to 9.',
+    save_plate_right_short: 'To stay on the car in game, a plate needs 3 letters or numbers on the right of the state emblem (the left side can be shorter). For example “AB CDE”, not “ABC DE”.',
     // the Autosave goes back into a fixed 2 MiB file: an edit that makes it bigger than this is refused (app.py)
     save_autosave_too_big: 'The Autosave would get too big to send back: at most 2,080,000 bytes fit. Make these edits on a manual save instead, or add fewer items.',
     save_cheats_layout: 'This save’s cheat lists don’t look the way Save Garage expects, so they are left alone.',

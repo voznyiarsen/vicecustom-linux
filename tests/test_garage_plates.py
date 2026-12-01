@@ -89,31 +89,38 @@ class Plates(unittest.TestCase):
         self.assertEqual(garage.plate_layout('EN4', '76T'), b'EN4  76T')
 
     def test_the_halves_a_player_writes(self):
-        # the halves with spaces between them, the plate as read() shows it, or up to 6 without a space, split after 3
+        # the halves with spaces between them, the plate as read() shows it, or up to 6 without a space: a spaceless
+        # plate fills the RIGHT half first, so its last up-to-3 characters go right of the emblem (the left may be short)
         for t, halves, b8 in (('NZT EST', ('NZT', 'EST'), b'NZT  EST'), ('NZT  EST', ('NZT', 'EST'), b'NZT  EST'),
                               ('NZT     EST', ('NZT', 'EST'), b'NZT  EST'), ('NZTEST', ('NZT', 'EST'), b'NZT  EST'),
                               ('HGM TST', ('HGM', 'TST'), b'HGM  TST'), ('J26 4B7', ('J26', '4B7'), b'J26  4B7'),
-                              ('0 0', ('0', '0'), b'0    0  '), ('ABC123', ('ABC', '123'), b'ABC  123'), ('ABC', ('ABC', ''), b'ABC     ')):
+                              ('ABC123', ('ABC', '123'), b'ABC  123'), ('ABCDE', ('AB', 'CDE'), b'AB   CDE'),
+                              ('HGM67', ('HG', 'M67'), b'HG   M67')):
             self.assertEqual(garage.plate_halves(t), halves, t)
             self.assertEqual(garage.plate_bytes(t), b8, t)
+            self.assertNotEqual(garage.plate_bytes(t)[7], 0x20, t)      # position 8 filled, so GTA VI keeps the plate
 
-    def test_a_short_half_starts_at_its_first_position_and_ends_in_spaces(self):
-        # as the game's own short half: the placeholder's RU in positions 6 and 7, position 8 blank (BOB  RU )
-        for t, b8 in (('AB CDE', b'AB   CDE'), ('A CDE', b'A    CDE'), ('ABC DE', b'ABC  DE '), ('ABC D', b'ABC  D  '), ('AB CD', b'AB   CD '),
-                      ('A B', b'A    B  '), ('ABC', b'ABC     '), ('AB', b'AB      '), ('A', b'A       '), ('ABCD', b'ABC  D  '), ('ABCDE', b'ABC  DE '),
-                      ('AB   CDE', b'AB   CDE'), ('ABC  DE', b'ABC  DE')):
-            self.assertEqual(garage.plate_bytes(t), b8.ljust(8), t)
+    def test_a_short_half_is_the_left_one_and_the_right_stays_full(self):
+        # a player's short half is the LEFT one (it starts at position 1, padded to the emblem); the RIGHT half is always
+        # a full 3, so position 8 is never blank and GTA VI keeps the plate (a spaceless plate fills the right half first)
+        for t, b8 in (('AB CDE', b'AB   CDE'), ('A CDE', b'A    CDE'), ('A BCD', b'A    BCD'), ('ABCD', b'A    BCD'),
+                      ('ABCDE', b'AB   CDE'), ('AB   CDE', b'AB   CDE'), ('HGM TST', b'HGM  TST')):
+            self.assertEqual(garage.plate_bytes(t), b8, t)
             got = garage.plate_bytes(t)
             self.assertEqual(got[3:5], b'  ', t)                               # the emblem's two positions stay blank
             self.assertNotEqual(got[:1], b' ', t)                              # the first position is never blank
+            self.assertNotEqual(got[7], 0x20, t)                               # position 8 is filled, so the game keeps it
             self.assertEqual(garage.plate_bytes(garage.plate_text(got)), got, t)   # read back and written again: the same
         self.assertEqual(garage.plate_layout('RU', ''), b'RU      ')
-        self.assertEqual(garage.plate_layout('BOB', 'RU'), b'BOB  RU ')        # the placeholder's own layout
+        self.assertEqual(garage.plate_layout('BOB', 'RU'), b'BOB  RU ')        # the game's own short half: the placeholder
 
     def test_refusals(self):
         cases = {'plate_characters': ('nzt est', 'Nzt', 'NZT-EST', 'A.B', 'ÄB', 'Ａ1', 'AB\tCD', 'AB\nCD', 'AB_CD', 'AB/CD'),
                  'plate_too_long': ('NZTEST1', 'HGMTEST', 'SGARAGE', 'LUCIA 1', 'ABCD EF', 'AB CDEF', 'ABCDEFG', 'ABCDEFGH', 'VBFIGHTR', 'A BCDE'),
-                 'bad_plate': ('', ' ', '  ', ' AB', 'AB ', ' AB CD', 'AB CD ', 'A B C', 'AB CD EF', 'BOB RU', 'BOB  RU', 'BOBRU',
+                 # the right half (a spaceless plate's last up-to-3 characters) must be a full 3 or GTA VI drops the plate;
+                 # the placeholder's own "RU" half is too short to be written as a player plate
+                 'plate_right_short': ('HGM 67', 'ABC DE', 'AB CD', 'A B', '0 0', 'ABC', 'AB', 'A', 'LUC 1', 'VVC 55', 'BOB RU', 'BOB  RU'),
+                 'bad_plate': ('', ' ', '  ', ' AB', 'AB ', ' AB CD', 'AB CD ', 'A B C', 'AB CD EF',
                                7, None, b'AB', ['AB', 'CD'], {'left': 'AB'})}
         for code, texts in cases.items():
             for t in texts:
@@ -123,8 +130,8 @@ class Plates(unittest.TestCase):
 
     def test_only_the_game_characters(self):
         self.assertEqual(garage.PLATE_CHARS, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')
-        for c in garage.PLATE_CHARS:
-            self.assertEqual(garage.plate_bytes(c), c.encode() + b' ' * 7)
+        for c in garage.PLATE_CHARS:                                            # every game character is accepted in a plate
+            self.assertEqual(garage.plate_bytes('A ' + c * 3), b'A    ' + (c * 3).encode())
         for c in map(chr, range(0x20, 0x7f)):
             if c not in garage.PLATE_CHARS and c != ' ':
                 with self.assertRaises(fl.FeatureError) as e:
@@ -151,8 +158,8 @@ class Plates(unittest.TestCase):
             self.assertEqual(raw0, tpl[:off] + b'SAV  GAR' + tpl[off + 8:])
             self.assertEqual(crc0, zlib.crc32(raw0))
             self.assertEqual(garage.record_plate(raw0), ('garage', off, b'SAV  GAR'))
-            raw, crc = garage._donor_raw(d, garage.plate_bytes('LUC 1'))
-            self.assertEqual(raw, tpl[:off] + b'LUC  1  ' + tpl[off + 8:])
+            raw, crc = garage._donor_raw(d, garage.plate_bytes('LUC 123'))
+            self.assertEqual(raw, tpl[:off] + b'LUC  123' + tpl[off + 8:])
             self.assertEqual(crc, zlib.crc32(raw))
             for bad in (b'SHORT', b'TOO LONG!', 'LUC  1  '):
                 with self.assertRaises(fl.FeatureError) as e:
@@ -168,7 +175,7 @@ class InPlace(unittest.TestCase):
         t = section(recs)
         old = fl.payload(t, garage.SEC_VEH)[garage.K_RECORDS]
         plan = [{'index': 0, 'offset': 62, 'old': b'EN4  76T', 'new': garage.plate_bytes('LUC IA1')},
-                {'index': 2, 'offset': 62, 'old': b'TH3  0VH', 'new': garage.plate_bytes('VVC 55')}]
+                {'index': 2, 'offset': 62, 'old': b'TH3  0VH', 'new': garage.plate_bytes('VVC 155')}]
         t2 = garage._write_plates(t, old, plan)
         new = fl.payload(t2, garage.SEC_VEH)[garage.K_RECORDS]
         self.assertEqual(new[1], old[1])
@@ -184,7 +191,7 @@ class InPlace(unittest.TestCase):
         rest = lambda x: x.replace(b' ', b'')
         self.assertEqual(len(rest(t2)) - len(rest(t)), len(str(new[0][garage.K_REC_CRC])) - len(str(old[0][garage.K_REC_CRC]))
                          + len(str(new[2][garage.K_REC_CRC])) - len(str(old[2][garage.K_REC_CRC]))
-                         + sum(len(str(x)) for x in b'LUC  IA1VVC  55 ') - sum(len(str(x)) for x in b'EN4  76TTH3  0VH'))
+                         + sum(len(str(x)) for x in b'LUC  IA1VVC  155') - sum(len(str(x)) for x in b'EN4  76TTH3  0VH'))
         json.loads(t2)
 
     def test_a_changed_record_is_refused(self):

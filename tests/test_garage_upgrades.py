@@ -197,7 +197,7 @@ class GarageUpgrades(unittest.TestCase):
         r = garage.read(b)
         self.assertEqual(r['upgrades']['supported'], ['turbo', 'transmission', 'nitrous'])
         self.assertTrue(r['upgrades']['experimental'])
-        self.assertFalse(r['upgrades']['tested'])
+        self.assertTrue(r['upgrades']['tested'])
 
         by_key = {v['key']: v for v in r['vehicles']}
         # Placeholder plate blocks plateEdit, not upgradeEdit

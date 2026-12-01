@@ -598,12 +598,15 @@ def plate_halves(text):
     if not m:
         raise fl.FeatureError('bad_plate')            # empty, a space at the start or the end, or a third group
     left, right = m.group(1), m.group(2)
-    if right is None:
-        if len(left) > 2 * PLATE_HALF:
-            raise fl.FeatureError('plate_too_long')
-        left, right = left[:PLATE_HALF], left[PLATE_HALF:]
+    if right is None:                                 # no space: fill the RIGHT half (GTA VI drops a plate whose
+        if len(left) > 2 * PLATE_HALF:                # last position is blank, reverting to the car's registered plate),
+            raise fl.FeatureError('plate_too_long')   # so the last up-to-3 characters go right of the emblem, not left
+        s = left
+        left, right = s[:-PLATE_HALF], s[-PLATE_HALF:]
     if len(left) > PLATE_HALF or len(right) > PLATE_HALF:
         raise fl.FeatureError('plate_too_long')
+    if len(right) < PLATE_HALF or not left:           # the right half must be a full 3 (last byte non-blank) or the game
+        raise fl.FeatureError('plate_right_short')     # reads it as "no plate" and keeps the registered one
     return left, right
 
 
