@@ -43,6 +43,15 @@ UNIQUE RACES WON 1/30 (races; group sizes from guides)
               uniqueracescompleted are left alone (no prize table; uniqueracescompleted/story000 = 4 does not follow
               any other row).
 
+HIT 'N' RUN VC (vc; separate from the checklist line)
+  writes      Stats for the nine VC races, the VC group and the corresponding increase in the story race counter.
+              Best finishes go in ContentPools (pool 84f50707) and ScriptContentPersistent. On one PS5 save,
+              writing the stats and both records unlocked Front & Rear Underglow and it stayed unlocked after
+              reloading. The game must already have created the VC pool.
+  limits      Seven ContentIds and seven int keys could be attributed to VC. Three older first-place ContentIds
+              (two VC and one of uncertain origin) and one int are left alone. Saves missing those two finishes
+              may still need them played in-game. The IDs have only been seen in one save.
+
 THE MEDAL SCALE (highestmedal, u8; shooting ranges and race challenges share it)
   0 none, 1 passed (completed without a medal), 2 bronze, 3 silver, 4 gold. A course or challenge holds the best
   medal won; the medal counters count cumulatively, so a course at 4 counts once each in bronze, silver and gold, and
@@ -147,9 +156,12 @@ LEVELS AND RISK
 RISK: low for videogames; medium for the rest (counters are what the screen reads; shooting ranges' rows are what a
 genuine completion holds, without its scores; the other per-item encodings are inferred).
 """
+import json
+
 import challenges
 import checklist
 import featurelib as fl
+import money
 
 FEATURE = 'activities2'
 ST = 'story000'
@@ -177,6 +189,13 @@ KNOWN_RACE_GROUP = {0xc85c8052: 'vcgroup'}            # A0 -> A1 (won once, 5 of
 RACE_GROUPS = (('vcgroup', "Hit 'n' Run VC", 9, 'stats screen'), ('thrillbillymudclubgroup', 'Thrillbilly Mud Club', 8, 'guides'),
                ('gellhornracewaygroup', 'Gellhorn Raceway', 11, 'guides'), ('hamletboonespeedwaygroup', 'Boone Speedway', 2, 'guides'),
                ('ambrosiagroup', 'Ambrosia Raceway', 2, 'guides'), ('lcgroup', 'Animal Crackers (by elimination)', 8, 'guides'))
+VC_RACES = (0x3cb1207f, 0xba1e9b50, 0xc85c8052, 0x62fc6d09, 0xc84cb7ac, 0x45ed32eb, 0xd88ca927, 0x1cd960c4, 0x35dfe3cc)
+POOLS, SCRIPT_PERSISTENT = 0xba7a26ca, 0xc5c89169
+VC_POOL = b'"0x84f50707"'
+FINISHED, FIRST, SECOND, THIRD = 0x5bf7f75e, 0x6d65fff1, 0x7437b693, 0xafe8c284
+VC_CONTENT = (6334385001094751131, 521774534752102351, 3380810845478347079, 373054022393986083, 3450806930772571095,
+              2413104552787650522, 5902656830207047447)
+VC_BEST = (0x7a5097fc, 0x46c130e2, 0xa798728b, 0x6ad2f905, 0x6fcc02f7, 0xb4c441aa, 0x13977f4f)
 
 RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (0x9caae678, None), (0xf1ce4060, None),
                    ('gellhornracewaydragstrip', 'Gellhorn Raceway drag strip'), ('mountkalagadownhillmtb', 'Mount Kalaga downhill MTB'),
@@ -418,7 +437,7 @@ def read(b):
                           percent=pct, percentConsistent=None if cnt is None or pct is None else abs(fl.pct32(cnt, total) - pct) <= 2e-6,
                           confidence=conf, levels=['counter'] if key == 'bret' else list(LEVELS),
                           done_line=bool(pct is not None and pct >= 100.0)))
-    return {'feature': FEATURE, 'lines': lines, 'overall': st.value(*checklist.OVERALL),
+    return {'feature': FEATURE, 'lines': lines, 'vc': _read_vc(s, st), 'overall': st.value(*checklist.OVERALL),
             'possible': [x['key'] for x in lines if not x['done_line']], 'risk': 'medium',
             'notes': ['Video games: the started flags and the games-played counter (verified in every save).',
                       'Shooting ranges: highestmedal 0 none, 1 passed, 2 bronze, 3 silver, 4 gold, and the medal and unlock '
@@ -467,6 +486,98 @@ def _apply_races(ed, level):
                            ('firstplacereached', 'first places')):
             ed.add(base, g, ST, k, '%s: %s' % (lab, what))
     return _counter(ed, 'races', new_rows), new_rows
+
+
+def _apply_vc(ed):
+    """Wins the nine VC races and updates the VC group and the story counter."""
+    new = 0
+    for r in VC_RACES:
+        if not ed.get('raceswon', r):
+            new += 1
+            ed.put('raceswon', r, ST, 1, 'Race %s won' % fl.hexid(r))
+            ed.add('racesplayed', r, ST, 1, 'Race %s played' % fl.hexid(r))
+    lab = "Hit 'n' Run VC"
+    total = len(VC_RACES)
+    group_new = max(0, total - ed.get('uniqueraceswon', 'vcgroup'))
+    _raise_to(ed, 'uniqueracesplayed', 'vcgroup', ST, total, lab + ': unique races entered')
+    for base, what in (('uniqueraceswon', 'unique races won'), ('raceswon', 'races won'), ('racesplayed', 'races entered'),
+                       ('racescompleted', 'races completed'), ('firstplacereached', 'first places')):
+        ed.add(base, 'vcgroup', ST, group_new, '%s: %s' % (lab, what))
+    if new:
+        _counter(ed, 'races', new)
+    return new
+
+
+def _append(t, arr, items):
+    """t with the JSON items added at the end of the array that starts at arr."""
+    rows = fl.elements(t, arr)
+    end = rows[-1][1] if rows else arr + 1
+    return t[:end] + (b',' if rows else b'') + b','.join(items) + t[end:]
+
+
+def _vc_content(t):
+    """ContentPools text with the (ContentId, unlock) pairs the VC pool lacks; layout_changed when it has no VC pool."""
+    states = fl.walk(t, fl.CODE, fl.key(POOLS), fl.key(0x86ed7191))[0]
+    for a, _ in fl.elements(t, states):
+        if t[slice(*fl.member(t, a, '$key'))] == VC_POOL:
+            break
+    else:
+        raise fl.FeatureError('layout_changed')
+    arr = fl.member(t, a, fl.key(0xee18971a))[0]
+    have = set()
+    for x, _ in fl.elements(t, arr):
+        content = int(t[slice(*fl.member(t, x, fl.key(0x7ba4461c)))])
+        unlock = json.loads(t[slice(*fl.member(t, x, fl.key(0x98bab591)))])['$data']
+        have.add((content, int(unlock, 16)))
+    new = [b'{"$0x7ba4461c":%d,"$0x98bab591":{"$data":"0x%08x"}}' % (c, u)
+           for c in VC_CONTENT for u in (FINISHED, FIRST, SECOND, THIRD) if (c, u) not in have]
+    return _append(t, arr, new) if new else t
+
+
+def _vc_best(t):
+    """ScriptContentPersistent text with the VC races' best-finish ints raised to first, and the missing ones added."""
+    arr = fl.walk(t, fl.key(0x24d043f2), fl.key(SCRIPT_PERSISTENT), fl.key(0x45a134ec), fl.key(0x0924889d))[0]
+    found, lower = set(), []
+    for x, _ in fl.elements(t, arr):
+        key = int(json.loads(t[slice(*fl.member(t, x, fl.key(0x6098a50e)))])['$data'], 16)
+        if key in VC_BEST:
+            found.add(key)
+            vs, ve = fl.member(t, x, fl.key(0xf4e53011))
+            if int(t[vs:ve]) & fl.M32 in (FINISHED, SECOND, THIRD):
+                lower.append((vs, ve))
+    new = [b'{"$0x6098a50e":{"$data":"0x%08x"},"$0xf4e53011":%d}' % (k, FIRST) for k in VC_BEST if k not in found]
+    if new:
+        t = _append(t, arr, new)
+    for vs, ve in reversed(lower):
+        t = t[:vs] + b'%d' % FIRST + t[ve:]
+    return t
+
+
+def _vc_records(s):
+    """The sections with VC best finishes to write. The pool must already exist."""
+    changed = {}
+    for sec, complete in ((POOLS, _vc_content), (SCRIPT_PERSISTENT, _vc_best)):
+        t = s.text(sec)
+        try:
+            new = complete(t)
+        except (KeyError, TypeError, ValueError) as e:
+            raise fl.FeatureError('layout_changed') from e
+        if new != t:
+            changed[sec] = new
+    return changed
+
+
+def _read_vc(s, st):
+    """The VC race count and whether the known records can be completed."""
+    won = sum(1 for r in VC_RACES if st.value('raceswon', r))
+    total = len(VC_RACES)
+    try:
+        records = _vc_records(s)
+    except money.SaveError:
+        records = None
+    group_ready = all((st.value(base, 'vcgroup') or 0) >= total for base in ('uniqueraceswon', 'uniqueracesplayed'))
+    return {'label': "Hit 'n' Run VC", 'reward': 'Front & Rear Underglow', 'counter': won, 'of': total,
+            'available': records is not None, 'done_line': records == {} and won == total and group_ready}
 
 
 def _raise_to(ed, base, qual, owner, target, label):
@@ -666,19 +777,23 @@ def apply(b, choice=None):
     'courses': [course ids] (optional)} -> (new bytes, log). 'full' on an inferred line, and bret at any level, need
     unverified_ok. 'courses' limits the shooting ranges' full write to those courses ('<range>/<tier>', as read() names
     them; GitHub issue #37): each gets gold, its unlock and one completion, every other course keeps its values, and the
-    medal and unlock counters are recounted from all 42, never lowered."""
+    medal and unlock counters are recounted from all 42, never lowered. The separate 'vc' pick takes 'full' and
+    requires unverified_ok and the game's VC pool."""
     choice = choice or {}
     want = choice.get('lines', 'all')
     keys = [x[0] for x in LINES] if want == 'all' else want
     if isinstance(keys, (str, bytes)) or not hasattr(keys, '__iter__'):
         raise fl.FeatureError('bad_request')
     keys = list(dict.fromkeys(keys))
-    if any(k not in LINE for k in keys):
+    if any(k not in LINE and k != 'vc' for k in keys):
         raise fl.FeatureError('unknown_line')
     lv = choice.get('level', 'full')
     levels = {k: (lv.get(k, 'full') if isinstance(lv, dict) else lv) for k in keys}
-    if any(v not in LEVELS for v in levels.values()):
+    if any(v not in LEVELS for v in levels.values()) or levels.get('vc', 'full') != 'full':
         raise fl.FeatureError('bad_request')
+    vc = 'vc' in levels
+    if vc:
+        keys.remove('vc')    # apply VC first so its wins count toward a simultaneous races counter pick
     levels['bret'] = 'counter' if 'bret' in levels else None
     only = choice.get('courses')
     if only is not None:
@@ -688,12 +803,22 @@ def apply(b, choice=None):
         only = set(only)
     unverified = bool(choice.get('unverified_ok'))
     blocked = [k for k in keys if (LINE[k][5] == 'inferred' and levels[k] == 'full') or LINE[k][5] == 'counter_only']
-    if blocked and not unverified:
+    if (blocked or vc) and not unverified:
         raise fl.FeatureError('unverified')
     s = fl.Save(b)
     st = fl.Stats(s.text(fl.STATS))
     ed = Edit(st)
     log = []
+    records = _vc_records(s) if vc else {}
+    if vc:
+        new = _apply_vc(ed)
+        if ed.moved:
+            log.append({'what': 'line', 'line': 'vc', 'level': 'full', 'added': new, 'counter': len(VC_RACES),
+                        'of': len(VC_RACES), 'confidence': 'inferred'})
+        for sec, text in records.items():
+            s.set_text(sec, text)
+        if records:
+            log.append({'what': 'vc_records'})
     for k in keys:
         value, new = _apply_shootingranges(ed, levels[k], only) if k == 'shootingranges' else WRITERS[k](ed, levels[k])
         if new:
@@ -701,4 +826,6 @@ def apply(b, choice=None):
                         'confidence': LINE[k][5]})
     if not log:
         return b, []
+    if records and len(log) == 1 and not ed.moved:
+        return s.build(), log
     return finish(s, st, ed.moved, log)
