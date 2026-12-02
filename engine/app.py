@@ -1287,6 +1287,7 @@ def _completion_label(x):
 
 def summarize(plog):
     out = []
+    overall = None
     for x in plog:
         w = x.get('what')
         if w == 'money':
@@ -1296,6 +1297,14 @@ def summarize(plog):
                         'from': x['from'], 'to': x['to']})
         elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'garage'):
             label = str(x.get('label') or _completion_label(x))
+            if w == 'completion' and x.get('step') == 'stat' and label in ('100% completion (overall figure)', '100% completion'):
+                # The feature modules and the final checklist refresh use different labels for the same figure.
+                if overall is None:
+                    overall = {'kind': 'stat', 'label': label, 'from': x['from'], 'to': x['to']}
+                    out.append(overall)
+                else:
+                    overall['to'] = x['to']
+                continue
             same = next((c for c in out if c.get('kind') == 'stat' and c['label'] == label), None)
             if same and w == 'completion':
                 same['count'] = same.get('count', 1) + 1

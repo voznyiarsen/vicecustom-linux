@@ -11,6 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, wh
 import unittest
 
 import synth
+import app
 import checklist
 import collectibles2 as K
 import featurelib as fl
@@ -182,6 +183,29 @@ class CounterOnly(unittest.TestCase):
         self.assertEqual((st.value(*tasks.COUNTER), st.value('ganglocationscleared', 'allgangs')), (102, 39))
         self.assertIn('tasks', savedit.COMPLETION_KEYS)
         self.assertIn('gangs', savedit.COMPLETION_PARTS)
+
+
+class Summary(unittest.TestCase):
+    def test_summary_reports_the_saved_overall_after_two_features(self):
+        out, log = savedit.apply(stats_save(sidetasks=10, cleared=2), {'completion': {'tasks': {'counter_only': True},
+                                                                                       'gangs': {'counter_only': True}}})
+        label = '100% completion (overall figure)'
+        writes = [x for x in log if x.get('label') == label]
+        self.assertEqual(len(writes), 2)
+        saved = synth.stats_of(out).value(*checklist.OVERALL)
+        self.assertNotEqual(writes[0]['to'], saved)
+        lines = [x for x in app.summarize(log) if x.get('label') == label]
+        self.assertEqual(lines, [{'kind': 'stat', 'label': label, 'from': 0.0, 'to': saved}])
+
+    def test_the_checklist_refresh_continues_the_same_summary_line(self):
+        log = [{'what': 'completion', 'step': 'stat', 'label': '100% completion (overall figure)', 'from': 20, 'to': 30},
+               {'what': 'completion', 'step': 'stat', 'label': '100% completion', 'from': 30, 'to': 35}]
+        self.assertEqual(app.summarize(log), [{'kind': 'stat', 'label': log[0]['label'], 'from': 20, 'to': 35}])
+
+    def test_distinct_stats_with_a_shared_label_still_count(self):
+        log = [{'what': 'completion', 'step': 'stat', 'label': 'Progress', 'row': 1, 'from': 20, 'to': 30},
+               {'what': 'completion', 'step': 'stat', 'label': 'Progress', 'row': 2, 'from': 30, 'to': 35}]
+        self.assertEqual(app.summarize(log), [{'kind': 'stat', 'label': 'Progress', 'from': 20, 'to': 30, 'count': 2}])
 
 
 if __name__ == '__main__':
