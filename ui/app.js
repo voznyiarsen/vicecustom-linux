@@ -4968,7 +4968,7 @@
   // send-back this page saw succeed, the dialog asks, not while a job runs. It keeps a little in this browser's
   // localStorage, as the language is kept (save-garage-support: {"since": first seen, "asked": the version last seen}).
   const SUPPORT_URL = 'https://savegarage.dev/support';
-  const TIPS = [1, 5, 10];                         // the website's ?a= amounts, in US dollars: "$5" in every language
+  const TIPS = [1, 5, 10];                         // the website’s ?a= amounts, in pounds: "£5" in every language
   const SUPPORT_KEY = 'save-garage-support';
   const SUPPORT_WAIT = 3800;                       // after a send-back: the "Save delivered" moment (2.6 s), then a breath
   // what it remembers, or null where this browser keeps nothing (then it never asks)
@@ -4997,9 +4997,9 @@
 
   const heartMark = `<span class="porthole heart" aria-hidden="true">${ic('heart')}</span>`;
   const LINK_OUT = 'target="_blank" rel="noopener noreferrer"';   // a new window: the player's browser
-  // the tip choices, each a link to the website: $1, $5 and $10, and another amount (id: the label's)
+  // the tip choices, each a link to the website: £1, £5 and £10, and another amount (id: the label's)
   const tipChoices = id => `<div class="tip-pick"><p class="tip-label" id="${id}">Leave a tip</p>
-      <div class="tips" role="group" aria-labelledby="${id}">${TIPS.map(a => `<a class="btn small tip" href="${SUPPORT_URL}?a=${a}" ${LINK_OUT} data-act="tip" data-value="${a}"><span data-no-i18n>$${a}</span></a>`).join('')}<a class="btn small tip" href="${SUPPORT_URL}" ${LINK_OUT} data-act="tip" data-value="other">Another amount</a></div>
+      <div class="tips" role="group" aria-labelledby="${id}">${TIPS.map(a => `<a class="btn small tip" href="${SUPPORT_URL}?a=${a}" ${LINK_OUT} data-act="tip" data-value="${a}"><span data-no-i18n>£${a}</span></a>`).join('')}<a class="btn small tip" href="${SUPPORT_URL}" ${LINK_OUT} data-act="tip" data-value="other">Another amount</a></div>
       <p class="note">Each choice opens savegarage.dev in your browser.</p></div>`;
   const SUPPORT_LEAD = 'Save Garage is free and made in spare time. Tips keep it going: fixes after GTA VI updates, new features and testing on a PS5.';
   // the Done screen's card, under the success message: quiet (no primary button, nothing lit), and it blocks nothing
