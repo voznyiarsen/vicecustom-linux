@@ -2162,7 +2162,7 @@
     if (!X || !R) return loading('Reading this save…');
     const who = W.who, c = wdChar(s.file, who), d = draftOf(s.file);
     const head = `<div class="section-head"><h2>Wardrobe and gear</h2>${riskTag('caution')}
-        <p>Adds clothing in every colour, makeup, piercings, hair, tattoos, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory. Everything listed was seen in a save, most of it only in saves another tool had edited, so the game may drop some items. Nothing a character has already is added again, and nothing is worn or fitted: do that in the game. Tested on a PS5 for clothing: it shows in the wardrobe once the save loads. Not checked yet: the other items, and whether everything stays after the game saves and loads again.</p></div>
+        <p>Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory. It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those and filling them in breaks the shops — add those one at a time from their lists if you want them. Everything listed was seen in a save, most of it only in saves another tool had edited, so the game may drop some items. Nothing a character has already is added again, and nothing is worn or fitted: do that in the game. Tested on a PS5 for clothing: it shows in the wardrobe once the save loads. Not checked yet: the other items, and whether everything stays after the game saves and loads again.</p></div>
       <div class="saves wd-who" role="group" aria-label="Whose inventory">${['lucia', 'jason'].map(k => {
         const n = wdPickCount(s.file, k);
         return `<button class="save" data-act="wd-who" data-who="${k}" aria-pressed="${who === k}">${person(k, whoName(k))}${n ? `<span class="m fig">${nf.format(n)}</span>` : ''}</button>`;
@@ -2188,7 +2188,7 @@
       <div class="wd-foot"><div class="row"><button class="btn" data-act="wd-everything" data-who="${who}">${ic('plus')}${who === 'jason' ? 'Add everything for Jason' : 'Add everything for Lucia'}</button>
         <button class="btn" data-act="wd-clothing">${ic('plus')}Unlock all clothing for both</button>
         <button class="btn quiet" data-act="wd-clear-all" data-who="${who}" ${wdPickCount(s.file, who) ? '' : 'disabled'}>Clear all categories</button></div>
-        <p class="note">Add everything picks every item in every category, and every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.</p></div>
+        <p class="note">Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.</p></div>
       <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
   }
   const wdTag = t => `<span class="wd-tag wd-tag--${t}">${WD_TAG[t]}</span>`;
@@ -2269,12 +2269,16 @@
       for (const [k, p] of Object.entries(d.items)) if (p.owner === who && p.gun === gun && WD_PART.includes(WDX.byId.get(p.item)?.k)) delete d.items[k];
   }
   // what one category lists (one gun's gear), or every item of every category (gear for every gun the character has or gets)
+  // Add everything skips the categories the game's own shops manage — hair (barber), makeup/nails/grillz (salon) and
+  // tattoos (tattoo parlour). Dumping the whole catalogue of those into the save breaks those shops (you could no longer
+  // change your hairstyle at a barber), so they stay out of the bulk button; add them one at a time if you want to.
+  const WD_ADD_ALL_SKIP = new Set(['weapons', 'gear', 'hair', 'cosmetics', 'tattoos']);
   function wdAddAll(file, who, cat, gun) {
     const add = (c, g, shown) => { for (const e of (shown ? wdFiltered : wdOffered)(file, who, c, g)) wdSet(file, who, e, c === 'gear' ? g : e.k === 'weapon_kit' ? e.g?.[0] : '', true); };
     if (cat !== 'all') { add(cat, gun, true); return; }
     add('weapons');
     for (const g of wdGuns(file, who)) add('gear', g);
-    for (const [c] of WD_CATS) if (c !== 'weapons' && c !== 'gear') add(c);
+    for (const [c] of WD_CATS) if (!WD_ADD_ALL_SKIP.has(c)) add(c);
   }
   // every garment the catalogue has for each character (the wardrobe list: clothing, accessories and the game's piercings; engine items.clothing_ids)
   function wdAddClothing(file) {
