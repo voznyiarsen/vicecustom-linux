@@ -186,6 +186,14 @@ class Read(unittest.TestCase):
         self.assertTrue(all(o['state'] is None for o in c['lucia']['outfits']))
         self.assertIsNone(c['lucia']['outfitSlots'])                             # unreadable: no per-slot occupancy
 
+    def test_accepts_a_flag_other_than_0_or_1(self):
+        # GTA VI writes outfit flags other than 0 or 1 (8 seen in a real save); a named outfit slot that carries one must
+        # still read, not be rejected as an unknown layout
+        ok = save(app=appearance(jason={0x563e915a: ([(0x239be3cc, 0x44e21c90)], 0xcbe62f7c, 8)}))
+        c = chars(ok)
+        self.assertIsNone(c['jason']['problem'])
+        self.assertIsNotNone(c['jason']['outfitSlots'])
+
 
 class Apply(unittest.TestCase):
     def setUp(self):
