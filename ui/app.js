@@ -3897,7 +3897,7 @@
         <p class="help" id="cheat-flag-help">This also turns on a flag the game uses after the ending, so some menus meant for after the story may show early.</p></div>`;
     const card = c => `<li class="cheat"><div class="cheat-top"><span class="nm" data-no-i18n>${esc(c.name)}</span>${c.unlocked ? '<span class="done-mark">Unlocked</span>' : all ? '<span class="will">Will be unlocked</span>' : ''}</div>
       ${c.effect ? `<p class="fx">${esc(c.effect)}</p>` : ''}${dpad(c.buttons)}${c.condition ? `<p class="cond"><b>To unlock:</b> ${esc(c.condition)}</p>` : ''}</li>`;
-    return `<div class="group cheats-part"><div class="section-head"><h3>Cheat unlocks</h3>${riskTag('caution')}
+    return `<div class="group cheats-part"><div class="section-head"><h3>Cheat unlocks</h3>${riskTag('tested')}
         <p>Unlocks the story cheats as if you had met each one’s condition in the game. EizoVoid tested the same edit on a PS5. ${nf.format(C.unlocked)} of ${nf.format(n)} are unlocked in this save.</p></div>
       <div class="cheat-acts"><div class="row">${act}</div>${flag}</div>
       <div class="callout">Using a cheat in the game turns off trophies and saving for the rest of that session. The game warns about this when you use one. Unlocking a cheat here doesn’t use it.</div>
@@ -4234,7 +4234,7 @@
     if (R.problem) {
       help = (R.value != null ? `Now ${R.value}. ` : '') + (ERR['save_' + R.problem] || ERR.save_layout_changed);
       if (canForce) {
-        help += ` Experimental: Save Garage can override that and max the relationship out to ${lvl}/${lvl}. It hasn’t been tested on a PS5, so the game might reset it on load — try it only if you don’t mind that.`;
+        help += ` Save Garage can override that and max the relationship out to ${lvl}/${lvl}. Confirmed working on a PS5 — it stays unlocked until the game re-locks it (replaying the final mission locks it back in).`;
         ctl = d.relationshipForce
           ? `<span class="note">Will be maxed out to ${lvl}/${lvl}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="relationshipForce">Undo</button>`
           : `<button class="btn small" data-act="world-fill" data-what="relationshipForce">Max it out (${lvl}/${lvl})</button>`;
@@ -4243,7 +4243,7 @@
       help = `Now ${R.value}. At this point in the story the game keeps it from ${R.lowerCap} to ${R.cap}, so that is the range here. The relationship level the game shows is stored on its own and isn’t changed.`;
       ctl = worldCell({what: 'relationship', label: 'Score', min: R.lowerCap, max: R.cap, step: 1, value: d.relationship ?? R.value, init: R.value, was: String(R.value), changed: d.relationship != null});
     }
-    return `<div class="group"><div class="section-head"><h3>Jason and Lucia</h3></div><div class="fields">${worldField('Relationship', 'experimental', help, ctl)}</div></div>`;
+    return `<div class="group"><div class="section-head"><h3>Jason and Lucia</h3></div><div class="fields">${worldField('Relationship', 'tested', help, ctl)}</div></div>`;
   }
 
   function onWorld(el) {

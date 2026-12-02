@@ -512,7 +512,7 @@ def read_cheats(b):
     marker = found.get(MARKER)
     return {'feature': 'cheats', 'set': fl.hexid(CHEAT_SET), 'records': len(recs), 'of': CHEAT_RECORDS,
             'done': sum(1 for r in recs.values() if r['done']), 'entries': entries, 'problem': problem,
-            'matched': len(CHEATS) + 2 * len(CHEAT_PAIRS), 'risk': 'experimental',
+            'matched': len(CHEATS) + 2 * len(CHEAT_PAIRS), 'risk': 'tested',
             'cheats': cheats, 'unlocked': sum(1 for c in cheats if c['unlocked']),
             'storyFlag': None if marker is None else {'id': fl.hexid(MARKER), 'state': marker[2], 'set': bool(marker[2] & UNLOCKED)}}
 
