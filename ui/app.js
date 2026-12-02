@@ -616,6 +616,12 @@
           <p class="detail">${st.console ? 'Your downloads from this PS5 stay on this computer, so you can open one again.'
             : 'Your downloads stay on this computer. Open a save from one, or a decrypted save file, to edit it without the PS5.'}</p></div>
         ${returnFile && !st.hasSession ? returnNote() : ''}
+        ${returnFile ? '' : `<div class="file-pick send-have">
+          <span class="porthole" aria-hidden="true">${ic('send')}</span>
+          <div class="fp-text"><strong>Already have a save for your PS5?</strong>
+            <p class="note">Put a save you already have — one you edited, or got from somewhere — straight onto your PS5, in place of one of your saves. You don’t have to edit it first.</p>
+            ${journey('open', 'ps5', true)}</div>
+          <div class="row fp-acts"><label class="btn small primary file-btn">${ic('upload')}<span>Choose your save file</span><input type="file" data-send-open ${busy}></label></div></div>`}
         <div class="local-recent" data-local-recent><p class="loading" role="status">Reading the saves on this computer…</p></div>
         <div class="file-pick"><span class="porthole" aria-hidden="true">${ic('pc')}</span>
           <div class="fp-text"><strong>Open a save file</strong>
@@ -629,8 +635,8 @@
       </section>`;
   }
   // an edited file waiting for a download of its PS5 to go back in (Prepare to send to the PS5, with no download open)
-  const returnNote = () => `<div class="callout info return-note"><span>Your edited file is ready to send. Open a download of the PS5 it goes to, then choose the save it replaces.</span>
-      <button class="link" type="button" data-act="return-cancel">Cancel</button></div>${otherPlatform(returnFrom) ? journey('pick', returnFrom) : ''}`;
+  const returnNote = () => `<div class="callout info return-note"><span>Your save is ready to send to your PS5. Connect to your PS5 below and download from it, then choose the save your file replaces.</span>
+      <button class="link" type="button" data-act="return-cancel">Cancel</button></div>${journey('pick', otherPlatform(returnFrom) ? returnFrom : 'ps5', true)}`;
 
   // the picker's list: the latest download, then earlier ones, the copies recovered into them and the saves edited on this
   // computer, each a card with its date in the page's language
@@ -757,7 +763,7 @@
     if (f.error && !saves.length) return `<div class="callout danger" role="alert" tabindex="-1">${esc(platErr(f.error))}</div>`;
     const locked = ok.some(x => x.encrypted) && !keysReady();
     const froms = XBOX_FORMAT.filter(p => (f.platforms || []).includes(p));
-    const chip = x => `<button class="save" type="button" id="pf-save-${x.id}" data-act="plat-open" data-save="${x.id}" ${locked || running() ? 'disabled' : ''}>
+    const chip = x => `<button class="save" type="button" id="pf-save-${x.id}" data-act="${S.sendIntent ? 'plat-send' : 'plat-open'}" data-save="${x.id}" ${locked || running() ? 'disabled' : ''}>
         <span class="k">${slotText(x.slot) || `<span data-no-i18n>${esc(x.name || '')}</span>`}</span><span class="t" data-no-i18n>${esc(x.title ? missionName({subtitle: x.title}) : x.path || x.name || x.slot || '')}</span>
         ${x.percent != null ? `<span class="pct" data-no-i18n>${esc(nf2.format(x.percent))}%</span>` : ''}</button>`;
     const why = saves.filter(x => !x.supported);
@@ -768,7 +774,7 @@
           <div class="plat-picks">${froms.map(p => `<label class="plat-pick"><input type="radio" name="plat-from" id="pf-from-${p}" value="${p}" data-plat-from ${p === from ? 'checked' : ''}>${platTag(p)}</label>`).join('')}</div>
           <p class="note">The file alone can’t tell. You can still send the edited save to any platform.</p></fieldset>` : ''}
         ${locked ? `<div class="callout">These saves are encrypted by the game. Set up the key file to open them.</div><div class="keys-in" data-keys>${keysBody()}</div>` : ''}
-        ${ok.length ? `<div class="found-saves"><p class="note">Choose the save to edit.</p><div class="saves wrap">${ok.map(chip).join('')}</div></div>` : ''}
+        ${ok.length ? `<div class="found-saves"><p class="note">${S.sendIntent ? 'Choose the save to send to your PS5.' : 'Choose the save to edit.'}</p><div class="saves wrap">${ok.map(chip).join('')}</div></div>` : ''}
         ${why.length ? `<ul class="found-why">${why.map(x => `<li><b>${slotText(x.slot) || `<span data-no-i18n>${esc(x.path || x.name || '')}</span>`}</b> <span>${esc(platErr(x.why || 'xbox_not_a_save'))}</span></li>`).join('')}</ul>` : ''}
       </div>`;
   }
@@ -785,7 +791,7 @@
       S.found = Object.assign(info, {from: info.platform});
       if (!info.supported) info.error = info.why || 'platform_no_saves';
       else if (ok.some(x => x.encrypted) && !keysReady()) platLoad(true);
-      else if (ok.length === 1 && XBOX_FORMAT.filter(p => (info.platforms || []).includes(p)).length < 2) { platSay(''); platOpen(ok[0].id); return; }
+      else if (ok.length === 1 && XBOX_FORMAT.filter(p => (info.platforms || []).includes(p)).length < 2) { platSay(''); (S.sendIntent ? platOpenForSend : platOpen)(ok[0].id); return; }
     } catch (e) { S.found = {error: e.code || 'request_failed'}; }
     platSay(''); platRedraw();
     platFocus(S.found?.saves?.length ? '[data-found] .found' : '[data-found] [role="alert"]');
@@ -865,6 +871,16 @@
     }
   }
 
+  // "Send a save I already have": open the chosen save on this computer, then turn it straight into the file waiting to go
+  // to the PS5 (the same as opening it and choosing Prepare to send), so the next thing the player sees is the step guide
+  // to connect their PS5 and choose the save it replaces. No editing step in between.
+  async function platOpenForSend(save) {
+    await platOpen(save);                                  // opens the file into the Edit step (catches its own errors)
+    S.sendIntent = false;
+    if (S.manualView !== 'edit' || !S.state?.platform) return;   // the open didn't take: leave the player on the picker
+    await localFileAction('local-return');                 // -> returnFile is set, the local edit closes, returnNote shows
+  }
+
   // the key file: what it is and where it comes from, then the two ways to give it (download it, or load a copy)
   const keysPill = () => keysReady() ? '<span class="pill"><span class="dot ok"></span>Key file ready</span>' : '';
   function keysBody() {
@@ -907,7 +923,7 @@
         `<a href="${XBOX_TOOL}" target="_blank" rel="noopener noreferrer" data-no-i18n>ardax12/xbox-cloud-save-downloader${ic('external', 1)}</a>`],
       ['open', 'Open the save here', [xbox ? 'Choose a folder, then the folder the tool made for GTA VI, and choose the save. Edit it if you like, and save your edits.'
         : 'Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.']],
-      ['pick', 'Choose the PS5 save it replaces', ['Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.']],
+      ['pick', 'Choose the PS5 save it replaces', ['Connect to your PS5 and download from it, then choose the save your file replaces. It keeps that save’s mission title on the PS5.']],
       ['send', 'Send the download back to the PS5', ['Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.']]].filter(Boolean);
     const now = steps.findIndex(x => x[0] === at);
     return `<ol class="how journey${compact ? ' compact' : ''}">${steps.map(([, title, lines, extra], i) => `<li class="${i < now ? 'done' : i === now ? 'now' : ''}"${i === now ? ' aria-current="step"' : ''}>
@@ -5562,9 +5578,10 @@
     if (a === 'backup-slot') { openLocalSave('/api/open-backup-slot', {backup: b.dataset.id, name: b.dataset.name}); return; }
     // saves from other platforms: open one save of what a file holds, the key file, and a save written for a platform
     if (a === 'plat-open') { platOpen(Number(b.dataset.save)); return; }
+    if (a === 'plat-send') { platOpenForSend(Number(b.dataset.save)); return; }
     if (a === 'keys-fetch' || a === 'keys-forget') { keysAction(a === 'keys-fetch' ? 'fetch' : 'forget'); return; }
     if (a === 'plat-export') { platExport(b.dataset.where); return; }
-    if (a === 'return-cancel') { returnFile = null; returnTarget = null; returnFrom = null; pickSay(null); S.mainKey = ''; renderMain(); renderPending(); return; }
+    if (a === 'return-cancel') { returnFile = null; returnTarget = null; returnFrom = null; S.sendIntent = false; pickSay(null); S.mainKey = ''; renderMain(); renderPending(); return; }
     if (a === 'attach-local' && returnFile) {
       if (mustSignIn(S.state)) { goSignIn('edit'); return; }
       const target = slotOf(returnTarget);
@@ -6097,7 +6114,14 @@
     }
     if (el.hasAttribute('data-local-open')) {        // a file of any platform, or a zip
       const file = el.files[0]; el.value = '';
+      S.sendIntent = false;
       if (file) openAnyFile(file, file.name);
+      return;
+    }
+    if (el.hasAttribute('data-send-open')) {         // "Already have a save for your PS5?": open it straight to Send back
+      const file = el.files[0]; el.value = '';
+      S.sendIntent = true;
+      if (file) openAnyFile(file, file.name); else S.sendIntent = false;
       return;
     }
     // saves from other platforms: the key file, where a file comes from, and where an edited save goes
