@@ -1,24 +1,25 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 #
-# The cheat mapping below (each cheat's name, its id in the save's unlock lists, its challenge tracker and its button
-# sequence) is from EizoVoid's GTA-VI-61-CheatCodes-Unlocker (formerly GTA-VI-Early-Cheats),
+# The cheat mapping below (61 of the 62 rows: each cheat's name, its id in the save's unlock lists, its challenge
+# tracker and its button sequence) is from EizoVoid's GTA-VI-61-CheatCodes-Unlocker (formerly GTA-VI-Early-Cheats),
 # https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker (GPL-3.0),
 # cheats.csv at commit 69df6155. Its author tested the unlock it makes on a real PS5: GTA VI PPSA38500, game version
-# 01.002.001, PS5 firmware 13.60. Thanks to EizoVoid for finding and testing it.
-"""GTA VI's 61 story-mode cheats (data for challenges.read_cheats and challenges.apply_cheats).
+# 01.002.001, PS5 firmware 13.60. Thanks to EizoVoid for finding and testing it. The 62nd cheat, Super Jump
+# (tracker 0c7d4ae2), uses unlock_cheat_player_jump_super (0x5469bc9c), recovered from Rockstar's unlock_cheat_* JOAAT
+# naming convention and present in section 7f587594 of every save checked (not tested on a PS5 yet).
+"""GTA VI's 62 story-mode cheats (data for challenges.read_cheats and challenges.apply_cheats).
 
 Each row is (name, unlock id, tracker id, buttons):
   * unlock id: the cheat's entry in the save's unlock lists. Those are the CodeSaveBlocks sections that hold an
     UnlockItemHashArray (int_array of ids, $0xc17a88eb) and an UnlockItemPackedDataArray (char_array, $0xd681b464, one
-    state per id): 6df5d2cf and 7f587594 in every save (36 and 25 of the cheats), 038b7dfc and 84ca8078 empty. The game
+    state per id): 6df5d2cf and 7f587594 in every save (36 and 26 of the cheats), 038b7dfc and 84ca8078 empty. The game
     unlocks a cheat by setting bit 2 of its state (0 -> 2): in every save checked a cheat's state has bit 2 exactly when
     its tracker is complete.
   * tracker id: the cheat's record in challenge set d6d53427 (challenges.py, CHEATS).
   * buttons: the D-pad sequence. In the game: press up to take out the phone, hold L1 + R1 and press the sequence (the
     game's own help text: 'press ~INPUT_GAME_MENU_UP~ to use your phone, then hold ~INPUT_OPEN_WHEEL_MENU~ and
-    ~INPUT_COVER~ and press: ...'). The game's 62 cheat help texts give these same 61 sequences, each with the effect
-    that goes with the name, plus Super Jump's (DOWN UP UP DOWN UP DOWN UP DOWN UP UP), which isn't in the mapping: its
-    tracker is 0c7d4ae2, its unlock id isn't known, so it isn't unlocked here.
+    ~INPUT_COVER~ and press: ...'). The game's 62 cheat help texts give these same 62 sequences, each with the effect
+    that goes with the name.
 
 STORY_MARKER is the story unlock marker in the same lists (state 0 before the story ends, 15 after): bit 2 of it lets
 the cheats be used before the story ends, and as it is shared, it can also show menus the game keeps for after the
@@ -33,6 +34,7 @@ CHEATS = (
     ('Drunk', 0x1dbf68a3, 0x731194da, ('UP', 'LEFT', 'RIGHT', 'UP', 'UP', 'LEFT', 'RIGHT', 'UP', 'LEFT', 'RIGHT')),
     ('Raise Heat Level', 0x008ed056, 0xeb403ceb, ('LEFT', 'DOWN', 'RIGHT', 'DOWN', 'UP', 'DOWN', 'UP')),
     ('Raise Wanted Level', 0xb4d6e48e, 0x6ea8045f, ('LEFT', 'DOWN', 'RIGHT', 'DOWN', 'UP', 'RIGHT', 'UP')),
+    ('Super Jump', 0x5469bc9c, 0x0c7d4ae2, ('DOWN', 'UP', 'UP', 'DOWN', 'UP', 'DOWN', 'UP', 'DOWN', 'UP', 'UP')),
     ('Unlimited Focus', 0xc8ebd173, 0x1c461386, ('DOWN', 'UP', 'UP', 'DOWN', 'UP', 'DOWN', 'UP', 'DOWN', 'UP', 'RIGHT')),
     ('No Fall Damage', 0x19129ec4, 0x91a70a6b, ('DOWN', 'UP', 'UP', 'UP', 'UP', 'UP', 'UP', 'UP', 'DOWN')),
     ('Parachute', 0x469e81ec, 0xe29bc6d2, ('RIGHT', 'UP', 'LEFT', 'UP', 'RIGHT', 'UP', 'LEFT', 'UP', 'RIGHT')),

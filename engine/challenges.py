@@ -65,16 +65,17 @@ CHEATS (read_cheats, apply_cheats: the Completion tab's cheat list)
   every save), so the checklist is unchanged. Tested on a PS5, a completed tracker alone doesn't unlock its cheat.
   Using a cheat in the game turns off trophies and saving for that session (the game's own warning).
 
-  UNLOCKING (cheatdata.py: EizoVoid's GTA-VI-61-CheatCodes-Unlocker, GPL-3.0, tested by its author on a PS5). The game also keeps
+  UNLOCKING (cheatdata.py: 61 cheats from EizoVoid's GTA-VI-61-CheatCodes-Unlocker, GPL-3.0, tested by its author on a
+  PS5, plus Super Jump's recovered unlock id 0x5469bc9c). The game also keeps
   each cheat's unlock state in the save's unlock lists: the CodeSaveBlocks sections holding an UnlockItemHashArray
   (int_array of ids) and an UnlockItemPackedDataArray (char_array, one state per id), 6df5d2cf and 7f587594 (038b7dfc
   and 84ca8078 are empty). It sets bit 2 of the state (0 -> 2) in the same step as it completes the tracker: in every
   save checked bit 2 is set exactly for the cheats whose tracker is complete (up to 4 a save; the earlier finding that
-  only 6df5d2cf flips missed 7f587594, which holds 25 of the 61). A marker in the same lists, ca39875f, is 0 before the
+  only 6df5d2cf flips missed 7f587594, which holds 26 of the 62). A marker in the same lists, ca39875f, is 0 before the
   story ends and 15 after; bit 2 of it lets the cheats be used before the ending, and as it is shared it can also show
-  menus kept for after the story. The mapping gives all 61 cheats their unlock id, tracker and buttons, and agrees with
+  menus kept for after the story. The mapping gives all 62 cheats their unlock id, tracker and buttons, and agrees with
   every match above: the pairs and the 23 unmatched are now told apart (CHEAT_TEXT), and the names are the game's (its
-  help texts give each effect with the same buttons). Super Jump (0c7d4ae2) isn't in it, so it can't be unlocked here.
+  help texts give each effect with the same buttons).
   apply_cheats({'cheats': 'all' | [unlock or tracker ids], 'story_flag': bool}): each chosen cheat gets state |= 2 and
   its tracker completed as above; the marker gets |= 2 only with story_flag. The states are spliced into the lists'
   text (a state whose width changes, 9 -> 11, is handled the same way). Checked after: every changed section parses to
@@ -82,9 +83,10 @@ CHEATS (read_cheats, apply_cheats: the Completion tab's cheat list)
   changes nothing. The older {'trackers': ...} completes trackers only, as before.
   REFUSED: cheats_layout (the set isn't the 62 known trackers, or a record has keys other than the game writes, or a
   parameter that isn't an object; or the unlock lists aren't two typed arrays of the same length at the top of a
-  CodeSaveBlocks section, or one of the 61 ids or the marker isn't in them exactly once), not_editable (a record of
-  another set, or Super Jump's tracker in 'cheats'), unknown_challenge, bad_request, verify_failed.
-  RISK: experimental; the unlock is the one EizoVoid tested on a PS5, not tested on ours yet.
+  CodeSaveBlocks section, or one of the 62 ids or the marker isn't in them exactly once), not_editable (a record of
+  another set in 'cheats'), unknown_challenge, bad_request, verify_failed.
+  RISK: experimental; EizoVoid tested the 61-cheat unlock on a PS5, while Super Jump (0x5469bc9c,
+  unlock_cheat_player_jump_super) and Save Garage's own run haven't been tested on a PS5 yet.
 """
 import json
 import re
@@ -394,7 +396,7 @@ BY_TRACKER = {c[2]: c for c in cheatdata.CHEATS}
 
 
 def _cheat_texts():
-    """{tracker id: (what it does, how to unlock it)} for the 61 cheats, from the tables above: CHEATS by its tracker,
+    """{tracker id: (what it does, how to unlock it)} for the 62 cheats, from the tables above: CHEATS by its tracker,
     else the text of the cheat's pair or of the unmatched that has the cheat's name or spawns its vehicle."""
     out = {}
     for name, _, tr, _ in cheatdata.CHEATS:
@@ -437,10 +439,10 @@ def _typed(t, i, content):
 
 
 def _unlock_lists(s):
-    """Where the 61 cheats and the story marker sit in the unlock lists, after checking the lists:
+    """Where the 62 cheats and the story marker sit in the unlock lists, after checking the lists:
     ({id: (section index, position, state)}, {section index: (span of the states' "$data" inside, [state tokens])}).
     Every section naming either key must hold both, once each, at the top of its CodeSaveBlocks payload; the two must
-    be an int_array and a char_array of the same length; and each of the 61 ids and the marker must be in them exactly
+    be an int_array and a char_array of the same length; and each of the 62 ids and the marker must be in them exactly
     once, with a state from 0 to 255. Raises FeatureError('cheats_layout')."""
     want = set(BY_UNLOCK) | {MARKER}
     found, lists = {}, {}
@@ -560,7 +562,7 @@ def _chosen_cheats(want, t):
             raise fl.FeatureError('bad_request')
         i = int(m.group(1), 16)
         c = BY_UNLOCK.get(i) or BY_TRACKER.get(i)
-        if c is None:                   # Super Jump's tracker, a menu challenge, an award: not one of the 61
+        if c is None:                   # a menu challenge or an award: not one of the 62
             others = others or {r['id'] for r in _records(t)}
             raise fl.FeatureError('not_editable' if i in others else 'unknown_challenge')
         pick.add(c[1])

@@ -3876,8 +3876,9 @@
       <details class="more-opts" data-keep="compLeft" ${S.keep.compLeft ? 'open' : ''}><summary>What’s left to play in the game</summary>${leftToPlay(s) || '<p class="note">Not available for this save.</p>'}</details>`;
   }
 
-  // ---- cheats: GTA VI's 61 story cheats (challenges.read_cheats; engine/cheatdata.py is EizoVoid's mapping from
-  // GTA-VI-61-CheatCodes-Unlocker, whose author tested the unlock on a PS5). One pick unlocks them all the way the game
+  // ---- cheats: GTA VI's 62 story cheats (challenges.read_cheats; engine/cheatdata.py holds EizoVoid's 61 from
+  // GTA-VI-61-CheatCodes-Unlocker, whose author tested the unlock on a PS5, plus Super Jump's recovered unlock ID). One
+  // pick unlocks them all the way the game
   // unlocks one ({cheats: 'all'}); the option also sets the story marker, which lets them be used before the ending
   // (story_flag, offered only while the save's marker isn't set). What the save has already isn't a change. The names
   // are the game's own, never translated; each cheat's buttons are drawn as D-pad arrows.
@@ -3897,7 +3898,7 @@
     const card = c => `<li class="cheat"><div class="cheat-top"><span class="nm" data-no-i18n>${esc(c.name)}</span>${c.unlocked ? '<span class="done-mark">Unlocked</span>' : all ? '<span class="will">Will be unlocked</span>' : ''}</div>
       ${c.effect ? `<p class="fx">${esc(c.effect)}</p>` : ''}${dpad(c.buttons)}${c.condition ? `<p class="cond"><b>To unlock:</b> ${esc(c.condition)}</p>` : ''}</li>`;
     return `<div class="group cheats-part"><div class="section-head"><h3>Cheat unlocks</h3>${riskTag('caution')}
-        <p>Unlocks the story cheats as if you had met each one’s condition in the game. EizoVoid tested the same edit on a PS5. ${nf.format(C.unlocked)} of ${nf.format(n)} are unlocked in this save. The game has one more, Super Jump, that can’t be unlocked here yet.</p></div>
+        <p>Unlocks the story cheats as if you had met each one’s condition in the game. EizoVoid tested the same edit on a PS5. ${nf.format(C.unlocked)} of ${nf.format(n)} are unlocked in this save.</p></div>
       <div class="cheat-acts"><div class="row">${act}</div>${flag}</div>
       <div class="callout">Using a cheat in the game turns off trophies and saving for the rest of that session. The game warns about this when you use one. Unlocking a cheat here doesn’t use it.</div>
       <p class="note cheat-how">To use a cheat, press up on the D-pad to take out the phone, then hold L1 and R1 and press its buttons.</p>
@@ -3917,7 +3918,7 @@
   // the cheats pick in the review list, a line for each part that changes the save (the older {trackers} pick as before)
   function cheatReview(p, C) {
     if (p?.trackers) return [{label: 'Cheat trackers', value: '', newValue: `${p.trackers === 'all' ? 'all' : p.trackers.length} completed`}];
-    const [unlock, flag] = cheatPick(p, C), known = !!(C && !C.problem && C.cheats?.length), n = known ? C.cheats.length : 61;
+    const [unlock, flag] = cheatPick(p, C), known = !!(C && !C.problem && C.cheats?.length), n = known ? C.cheats.length : 62;
     return [unlock && (p.cheats === 'all' ? {label: `Cheats: ${n} unlocked`, value: known ? C.unlocked : '', newValue: n} : {label: 'Cheats to unlock', value: '', newValue: p.cheats.length}),
       flag && {label: 'Cheats usable before the ending', value: false, newValue: true}].filter(Boolean);
   }
@@ -4807,9 +4808,9 @@
         + howList([['Click Copy to other saves in the bar at the bottom of the page.'], ['Tick the saves you want, or click Pick all, then click Copy edits.'], ['Save them all in one go.']])
         + para('Each edit goes to the same thing in each save, up to what that save allows.')],
       ['cheats', 'How do I use the cheats?',
-        para('On the Completion tab, open Cheats and click Unlock all 61 cheats. Then save your edits and send the save back. The list there shows each cheat’s buttons, and an option lets you use them before the story ends.',
+        para('On the Completion tab, open Cheats and click Unlock all 62 cheats. Then save your edits and send the save back. The list there shows each cheat’s buttons, and an option lets you use them before the story ends.',
           'To use a cheat, press up on the D-pad to take out the phone, then hold L1 and R1 and press its buttons.',
-          'Using a cheat in the game turns off trophies and saving for the rest of that session. The game has one more, Super Jump, that can’t be unlocked here yet.')],
+          'Using a cheat in the game turns off trophies and saving for the rest of that session.')],
       ['zero', 'A balance of 0 can’t be edited', para('The game doesn’t store an empty balance. Get a little money in the game, save, and download again.')],
       ['ammo', 'An ammo type isn’t listed', para('Only ammo a character is carrying is listed. Pick some up in the game, save, and download again.')],
       ['spend', 'Money I added can’t be spent, or the game nearly freezes when it pays',
@@ -5072,7 +5073,7 @@
 
   const changeLabel = c => c.label || ({bank: 'Bank account', pending: 'BuckMe pending', savings: 'Family Savings', stash: 'Bed stash', cash: 'Cash'})[c.kind] || c.kind;
   // a saved save's changes (slot.changes) as the Send back step lists them: the engine names each cheat it unlocked
-  // ("Cheat unlocked: Drunk", docs/API.md), up to 61 lines, so those are one line with their count
+  // ("Cheat unlocked: Drunk", docs/API.md), up to 62 lines, so those are one line with their count
   const CHEAT_LINES = [['Cheat unlocked: ', 'Cheats unlocked'], ['Cheat tracker completed: ', 'Cheat trackers completed']];
   function sentChanges(list) {
     const out = [], group = {};
