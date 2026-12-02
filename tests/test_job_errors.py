@@ -1,5 +1,6 @@
 """How a job that fails ends (pull request #38): an unexpected error leaves its whole traceback in the job log,
 scrubbed as every log entry is, and a GarlicSaves outage (an HTTP 5xx) ends it with garlic_unavailable."""
+import os
 import sys
 import time
 import unittest
@@ -39,7 +40,7 @@ class FullTraceback(unittest.TestCase):
             self.assertEqual((job['status'], job['error']['code']), ('error', 'internal'))
         self.assertTrue(entry.startswith('Traceback (most recent call last):'), entry[:80])
         self.assertEqual(entry.count(', in frame'), 31)                    # every frame, the first one too
-        self.assertTrue(entry.endswith('cannot read <data>/consoles/<console>/sessions/x ' + 'y' * 700), entry[-80:])
+        self.assertTrue(entry.endswith('cannot read ' + os.sep.join(('<data>', 'consoles', '<console>', 'sessions')) + '/x ' + 'y' * 700), entry[-80:])
         self.assertNotIn(str(app.DATA), entry)
         if len(app.HOME) > 3:
             self.assertNotIn(app.HOME, entry)

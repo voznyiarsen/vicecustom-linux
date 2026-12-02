@@ -3,6 +3,7 @@ garlic-local-v1 as GarlicTransfer's electron/local_worker.cjs and its tests expe
 resign round trips with stored ZIPs, and the frames, sizes, timeouts and archives it must turn down without leaving a
 file behind."""
 import os
+import socket
 import struct
 import sys
 import tempfile
@@ -12,7 +13,7 @@ import unittest
 import uuid
 import zipfile
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # fake_helper.py, when run on its own
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'engine'))
@@ -504,11 +505,34 @@ class Check(unittest.TestCase):
 
     def test_what_does_not_answer(self):
         helper = Helper(self, lambda peer: (peer.send(dict(HELLO, protocol='other')), peer.wait_for_close()))
-        self.assertEqual(localworker.check('127.0.0.1', closed_port(), helper.job_port, timeout=0.5),
-                         {'ok': False, 'jobs': False, 'keys': False, 'error': localworker.NOT_HELPER})
-        got = localworker.check('127.0.0.1', helper.key_port, closed_port(), timeout=0.5)
+        with socket.socket() as unused:                        # bound, never listening: nobody else can be given this port
+            unused.bind(('127.0.0.1', 0))
+            port = unused.getsockname()[1]
+            self.assertEqual(localworker.check('127.0.0.1', port, helper.job_port, timeout=0.5),
+                             {'ok': False, 'jobs': False, 'keys': False, 'error': localworker.NOT_HELPER})
+            got = localworker.check('127.0.0.1', helper.key_port, port, timeout=0.5)
         self.assertEqual((got['ok'], got['jobs'], got['keys']), (False, False, True))
-        self.assertIn('connection refused', got['error'])
+        self.assertIn(got['error'], ("network: no connection to the local worker's job port (connection refused)",
+                                     "network: the local worker's job port didn't answer within 0.5 s"))
+
+    def test_a_job_port_that_cannot_be_reached(self):
+        for exc, error in ((ConnectionRefusedError(), "no connection to the local worker's job port (connection refused)"),
+                           (socket.timeout(), "the local worker's job port didn't answer within 0.5 s"),
+                           (socket.gaierror(), "no connection to the local worker's job port (address not found)"),
+                           (OSError(101, 'Network is unreachable'),
+                            "no connection to the local worker's job port (Network is unreachable)"),
+                           (OSError(), "no connection to the local worker's job port (OSError)")):
+            with self.subTest(exc=exc), patch.object(localworker.socket, 'create_connection',
+                                                     side_effect=[exc, MagicMock()]):
+                self.assertEqual(localworker.check('127.0.0.1', 1, 2, timeout=0.5),
+                                 {'ok': False, 'jobs': False, 'keys': True, 'error': 'network: ' + error})
+
+    def test_the_job_port_error_comes_first(self):
+        with patch.object(localworker.socket, 'create_connection',
+                          side_effect=[ConnectionRefusedError(), socket.timeout()]):
+            got = localworker.check('127.0.0.1', 1, 2, timeout=0.5)
+        self.assertEqual(got, {'ok': False, 'jobs': False, 'keys': False,
+                               'error': "network: no connection to the local worker's job port (connection refused)"})
 
     def test_a_silent_job_port(self):
         helper = Helper(self, lambda peer: peer.wait_for_close())
