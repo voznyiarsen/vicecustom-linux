@@ -59,7 +59,7 @@ CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" c
 GTA_TITLES = ['PPSA01547', 'PPSA38500', 'PPSA29660']   # GTA VI title IDs (regions); PPSA29660: GarlicSaves treats it as GTA VI too
 # the World tab's edits: world.py (time, health, armour), player.py (each character and the relationship), levels.py
 # (strength, cardio and focus), growth.py (the four capacity bars), fog.py (the map)
-WORLD_KEYS = ('time', 'health', 'armour', 'lucia', 'jason', 'relationship', 'levels', 'growth', 'fog')
+WORLD_KEYS = ('time', 'health', 'armour', 'lucia', 'jason', 'relationship', 'relationshipForce', 'levels', 'growth', 'fog')
 NOWIN = 0x08000000 if os.name == 'nt' else 0
 PY = sys.executable
 LAST_SEEN = {'t': time.time()}

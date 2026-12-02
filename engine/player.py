@@ -20,6 +20,10 @@ WHAT IT CHANGES (each value is replaced in place after its old token is checked;
   * Criminal profile: set to a value from -100 to 0.25, written as the game writes it (float32, six decimals).
   * Relationship: set within relationshipScriptLowerCap..relationshipScriptCap, only while relationshipLocked and
     relationshipDisabled are false. relationshipLevel is left as it is.
+  * Relationship override ('relationshipForce'): for a save where the story has locked or switched the relationship off
+    (so the value above can't be set), clears relationshipLocked and relationshipDisabled, sets the value to the save's
+    own cap and relationshipLevel to REL_FORCE_LEVEL, the top level the game shows (4 of 4). Experimental and not tested
+    on a PS5: the game may reset the relationship on load, so it's offered only as a last resort.
   * Vest: for a character whose six armour parts are all 0/0 and who owns the vest garment, part 1 becomes 150/150
     and bCachedArmourValues true: the armour the game keeps for the vest. The vest isn't put on (its EquippedFlags and
     the outfit stay as they are), and the game shows armour only while the vest is worn, so the player puts it on at a
@@ -101,8 +105,9 @@ SKILL_CHOICES = (60, 99)         # the most the game wrote in any save checked; 
 CAPACITY_SLOTS, METER_SLOTS = (0, 1, 2, 3, 30, 31, 32, 33), (17, 23)
 NEVER = CAPACITY_SLOTS + METER_SLOTS
 PROFILE_MIN, PROFILE_MAX, PROFILE_NEW_GAME = -100.0, 0.25, -25.0
+REL_FORCE_LEVEL = 4            # the top relationship level the game shows (4 of 4); the override maxes the value to the cap
 N_PARTS, VEST_PART, VEST_ARMOUR = 6, 1, 150.0
-KEYS = ('lucia', 'jason', 'relationship')                      # the World tab's edits handled here
+KEYS = ('lucia', 'jason', 'relationship', 'relationshipForce')  # the World tab's edits handled here
 CHAR_KEYS = ('meter', 'skills', 'profile', 'vest', 'wearVest')
 # why the Save data browser keeps the relationship's own fields read-only (see raw_rules)
 STORY_LIMIT = 'set by the story to limit the relationship'
@@ -412,6 +417,7 @@ def read(b):
             'meterSlot': METER_SLOT, 'meterFull': METER_FULL, 'skillSlots': list(SKILL_SLOTS), 'skillMin': SKILL_MIN,
             'skillMax': SKILL_MAX, 'skillChoices': list(SKILL_CHOICES), 'profileMin': PROFILE_MIN,
             'profileMax': PROFILE_MAX, 'profileNewGame': PROFILE_NEW_GAME, 'vestArmour': VEST_ARMOUR,
+            'relationshipForceLevel': REL_FORCE_LEVEL,
             'risk': {'meter': 'caution', 'skills': 'experimental', 'profile': 'experimental', 'relationship': 'experimental',
                      'vest': 'tested', 'wearVest': 'experimental'}}
 
@@ -460,6 +466,12 @@ def _checked(edit):
                 raise fl.FeatureError('bad_request')
             cc['wearVest'] = True
         out[who] = cc
+    if edit.get('relationship') is not None and edit.get('relationshipForce') is not None:
+        raise fl.FeatureError('bad_request')             # setting a value and the override are two different edits
+    if edit.get('relationshipForce') is not None:
+        if edit['relationshipForce'] is not True:
+            raise fl.FeatureError('bad_request')
+        out['relationshipForce'] = True
     if edit.get('relationship') is not None:
         out['relationship'] = _number(edit['relationship'], True)
     return out
@@ -507,7 +519,26 @@ def apply(b, edit):
             if new != tok:
                 t = t[:vs] + new + t[ve:]
                 log.append({'what': 'world', 'label': 'Criminal profile (%s)' % name, 'from': float(tok), 'to': float(new)})
-    if edit.get('relationship') is not None:
+    if edit.get('relationshipForce'):
+        root = _root(t)
+        rel, _ = _relationship(t, root)
+        value = rel['cap']                               # the most the save's own cap allows (100 late in the story)
+        targets = ((K_REL_LOCKED, b'true' if rel['locked'] else b'false', b'false'),
+                   (K_REL_OFF, b'true' if rel['disabled'] else b'false', b'false'),
+                   (K_REL, b'%d' % rel['value'], b'%d' % value),
+                   (K_REL_LEVEL, b'%d' % rel['level'], b'%d' % REL_FORCE_LEVEL))
+        spans = []
+        for k, old, new in targets:
+            ks, ke = root[k]
+            if t[ks:ke] != old:                          # the field still holds the value the override read
+                raise fl.FeatureError('verify_failed')
+            if old != new:
+                spans.append((ks, ke, new))
+        for ks, ke, new in sorted(spans, key=lambda x: -x[0]):   # write the last span first so the earlier ones stay valid
+            t = t[:ks] + new + t[ke:]
+        if spans:
+            log.append({'what': 'world', 'label': 'Relationship', 'from': rel['value'], 'to': value, 'forced': True})
+    elif edit.get('relationship') is not None:
         rel, (vs, ve) = _relationship(t, _root(t))
         if _rel_problem(rel):
             raise fl.FeatureError(_rel_problem(rel))

@@ -4208,9 +4208,19 @@
 
   function relationshipGroup(P, d) {
     const R = P.relationship || {};
+    const lvl = P.relationshipForceLevel ?? 4;
+    // when the story has locked or switched the relationship off, the value can't be set, but the override can max it out
+    const canForce = (R.problem === 'relationship_locked' || R.problem === 'relationship_disabled') && R.value != null;
     let help, ctl = '';
-    if (R.problem) help = (R.value != null ? `Now ${R.value}. ` : '') + (ERR['save_' + R.problem] || ERR.save_layout_changed);
-    else {
+    if (R.problem) {
+      help = (R.value != null ? `Now ${R.value}. ` : '') + (ERR['save_' + R.problem] || ERR.save_layout_changed);
+      if (canForce) {
+        help += ` Experimental: Save Garage can override that and max the relationship out to ${lvl}/${lvl}. It hasn’t been tested on a PS5, so the game might reset it on load — try it only if you don’t mind that.`;
+        ctl = d.relationshipForce
+          ? `<span class="note">Will be maxed out to ${lvl}/${lvl}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="relationshipForce">Undo</button>`
+          : `<button class="btn small" data-act="world-fill" data-what="relationshipForce">Max it out (${lvl}/${lvl})</button>`;
+      }
+    } else {
       help = `Now ${R.value}. At this point in the story the game keeps it from ${R.lowerCap} to ${R.cap}, so that is the range here. The relationship level the game shows is stored on its own and isn’t changed.`;
       ctl = worldCell({what: 'relationship', label: 'Score', min: R.lowerCap, max: R.cap, step: 1, value: d.relationship ?? R.value, init: R.value, was: String(R.value), changed: d.relationship != null});
     }
@@ -5925,6 +5935,7 @@
         else { ch[what] = what === 'meter' ? 'full' : true; if (what === 'wearVest') delete ch.vest; else if (what === 'vest') delete ch.wearVest; }  // wear includes the armour the plain vest edit adds, so the two are one choice
         if (Object.keys(ch).length) d[who] = ch; else delete d[who];
       } else if (what === 'fog') { if (a === 'world-fill') d.fog = 'known'; else delete d.fog; }
+      else if (what === 'relationshipForce') { if (a === 'world-fill') d.relationshipForce = true; else delete d.relationshipForce; }
       else if (what === 'health') d.health = w.healthMax;
       else if (a === 'world-fill') d.armour = 'full';
       else delete d.armour;
