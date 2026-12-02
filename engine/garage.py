@@ -221,7 +221,11 @@ EXPERIMENTAL_KINDS = ('safehouse', 'story', 'impound', 'unavailable')
 # holds a record for are listed, so the game can be asked to deliver one as it delivered the Rhino Tank (the one
 # PS5-tested case, issue #45); the Pumper and the '99 Stockade take the same record route but no PS5 has shown them yet.
 # Kept out of the normal car list (the UI shows them in a section of their own). read() drops any that lose their donor.
-SPECIAL_VEHICLES = (0x2ea68690, 0x65bca221, 0x6827cf72)   # rhino (Rhino Tank), firetruk2 (Pumper), stockade ('99 Stockade)
+SPECIAL_VEHICLES = (0x2ea68690, 0x65bca221, 0x6827cf72,   # rhino (Rhino Tank), firetruk2 (Pumper), stockade ('99 Stockade)
+                    # aircraft/service/military seen parked in a garage in a donor save (spawned on a jailbroken PS5); each
+                    # has a native garagestock build, so it adds like the Rhino. Experimental until PS5-load-confirmed.
+                    0xb39b0ae6, 0x2f03547b, 0xfcfcb68b, 0x1517d4d9, 0x5a9ec131, 0x49863e9c)
+# P-996 LAZER, Buzzard, Cargobob, Police Maverick, Brigade, '20 Marshall (Schutzen is garage_seen, already addable)
 SPECIAL_PS5_TESTED = frozenset({0x2ea68690})              # only the Rhino Tank has been delivered on a PS5
 UPGRADE_KEYS = {'upgrades', 'upgrade', 'engine', 'transmission', 'turbo', 'nitrous', 'boost', 'brakes', 'suspension',
                 'armour', 'armor', 'stage', 'mods', 'kers'}
@@ -1122,7 +1126,7 @@ def _donor(mh, edition):
     if edition:
         return EDITIONS[mh]['donor']
     if mh in SPECIAL_VEHICLES:
-        return gd.DONORS.get(mh)
+        return gd.DONORS.get(mh) or gs.STOCK.get(mh)   # a curated donor (the Rhino route), else a native stock build
     stock = gs.STOCK.get(mh)
     donor = gd.DONORS.get(mh)
     if stock is not None and stock['source'] == 'native':
@@ -2135,7 +2139,7 @@ def read(b):
         child_rows = _vehicle_child_rows(mh)
         cat.append({'model': fl.hexid(mh), 'name': m['name'], 'label': m['label'], 'class': m['class'], 'tag': m['tag'],
                     'seen': m['seen'], 'trunk': m['trunk'], 'edition': m['edition'] or None, 'reason': m['reason'],
-                    'owned': mh in owned_models, 'special': mh in SPECIAL_VEHICLES and mh in gd.DONORS,
+                    'owned': mh in owned_models, 'special': mh in SPECIAL_VEHICLES and d is not None,
                     'childRows': len(child_rows),
                     'registered': any(slot == S_REGISTRATION for _, slot, _ in child_rows),
                     'donor': {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']),
@@ -2145,7 +2149,7 @@ def read(b):
     # the Experimental special-vehicle set, in a fixed curated order: only the ones that still have a donor record, each
     # flagged with whether a PS5 has shown it. The UI offers these on their own, never mixed into the normal car list.
     out['special'] = [{'model': fl.hexid(mh), 'tested': mh in SPECIAL_PS5_TESTED}
-                      for mh in SPECIAL_VEHICLES if mh in gd.DONORS]
+                      for mh in SPECIAL_VEHICLES if _donor(mh, False) is not None]
     eds = []
     for mh, e in EDITIONS.items():
         have = v is not None and any(r['slot'] == e['slot'] and v['by_guid'].get(r['parent_guid']) is v['exclusive'] for r in v['vehicles'])
