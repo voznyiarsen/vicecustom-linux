@@ -3593,7 +3593,11 @@ class H(BaseHTTPRequestHandler):
         f = (base / (rel or 'index.html')).resolve()
         if base.resolve() not in f.parents or not f.is_file():
             return self._send(404, {'error': 'not_found'})
-        self._send(200, raw=f.read_bytes(), ctype=(mimetypes.guess_type(str(f))[0] or 'application/octet-stream') + ('; charset=utf-8' if f.suffix in ('.html', '.js', '.css') else ''))
+        data = f.read_bytes()
+        if f.name == 'index.html':      # version the script and stylesheet URLs so an update is never served from a stale
+            data = re.sub(rb'(src|href)="([^"?]+\.(?:js|css))"',           # browser cache (some WebViews keep app.js past no-store)
+                          rb'\1="\2?v=' + VERSION.encode() + rb'"', data)
+        self._send(200, raw=data, ctype=(mimetypes.guess_type(str(f))[0] or 'application/octet-stream') + ('; charset=utf-8' if f.suffix in ('.html', '.js', '.css') else ''))
 
     def do_POST(self):
         if not self._local_only():

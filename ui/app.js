@@ -4870,7 +4870,7 @@
       d.remove();
       if (back?.isConnected) back.focus({preventScroll: true});
     });
-    d.addEventListener('click', e => { if (e.target === d) d.close(); });   // the backdrop: the box fills the dialog
+    d.addEventListener('click', e => { if (e.target === d && mode !== 'ask') d.close(); });   // the backdrop closes it, except the send-back ask, so a tap outside doesn't miss it
     // Tab and Shift+Tab go round the dialog's controls, never out of it
     d.addEventListener('keydown', e => {
       if (e.key !== 'Tab') return;
