@@ -42,6 +42,16 @@ UNIQUE RACES WON 1/30 (races; group sizes from guides)
               rows, the rule the one example shows) while the groups sum to 40. cashwon, raceslost and
               uniqueracescompleted are left alone (no prize table; uniqueracescompleted/story000 = 4 does not follow
               any other row).
+  records     VC only: the game also keeps each race's best finish in ContentPools (pool 84f50707: ContentId + unlock
+              pairs, cumulative FINISHED, FIRST, Second, Third) and in ScriptContentPersistent (int key -> unlock hash).
+              On one PS5 save, writing these records with the stats put all nine races in first place and unlocked the
+              front and rear neons, which stayed unlocked after loading again; which of the three is needed was not
+              tested. 'full' adds the missing pairs for 7 ContentIds and the missing ints for 7 keys, and raises a lower
+              finish to first; nothing else is touched. A save without the pool (it comes with the first race)
+              or without those sections gets only the stats. The save the ids come from held three more
+              first-place ContentIds (and one more int) from before the VC races; two belong to VC races and one to
+              something else, and which is which is unknown, so none is written: a save without those two VC races
+              recorded still lacks them. The ids were seen in one save only; they are not shown to be the same in others.
 
 THE MEDAL SCALE (highestmedal, u8; shooting ranges and race challenges share it)
   0 none, 1 passed (completed without a medal), 2 bronze, 3 silver, 4 gold. A course or challenge holds the best
@@ -147,9 +157,12 @@ LEVELS AND RISK
 RISK: low for videogames; medium for the rest (counters are what the screen reads; shooting ranges' rows are what a
 genuine completion holds, without its scores; the other per-item encodings are inferred).
 """
+import json
+
 import challenges
 import checklist
 import featurelib as fl
+import money
 
 FEATURE = 'activities2'
 ST = 'story000'
@@ -177,6 +190,12 @@ KNOWN_RACE_GROUP = {0xc85c8052: 'vcgroup'}            # A0 -> A1 (won once, 5 of
 RACE_GROUPS = (('vcgroup', "Hit 'n' Run VC", 9, 'stats screen'), ('thrillbillymudclubgroup', 'Thrillbilly Mud Club', 8, 'guides'),
                ('gellhornracewaygroup', 'Gellhorn Raceway', 11, 'guides'), ('hamletboonespeedwaygroup', 'Boone Speedway', 2, 'guides'),
                ('ambrosiagroup', 'Ambrosia Raceway', 2, 'guides'), ('lcgroup', 'Animal Crackers (by elimination)', 8, 'guides'))
+POOLS, SCRIPT_PERSISTENT = 0xba7a26ca, 0xc5c89169
+VC_POOL = b'"0x84f50707"'
+FINISHED, FIRST, SECOND, THIRD = 0x5bf7f75e, 0x6d65fff1, 0x7437b693, 0xafe8c284
+VC_CONTENT = (6334385001094751131, 521774534752102351, 3380810845478347079, 373054022393986083, 3450806930772571095,
+              2413104552787650522, 5902656830207047447)
+VC_BEST = (0x7a5097fc, 0x46c130e2, 0xa798728b, 0x6ad2f905, 0x6fcc02f7, 0xb4c441aa, 0x13977f4f)
 
 RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (0x9caae678, None), (0xf1ce4060, None),
                    ('gellhornracewaydragstrip', 'Gellhorn Raceway drag strip'), ('mountkalagadownhillmtb', 'Mount Kalaga downhill MTB'),
@@ -414,12 +433,14 @@ def read(b):
         cnt = st.value(cb, cq, co)
         pct = st.value(TP, q)
         r = READERS[key](st)
+        if key == 'races':
+            r['records'] = _vc_records(s) is not None       # VC best finishes still to complete (apply 'full')
         lines.append(dict(r, key=key, label=label, counter=cnt, of=total, shown=None if cnt is None else min(cnt, total),
                           percent=pct, percentConsistent=None if cnt is None or pct is None else abs(fl.pct32(cnt, total) - pct) <= 2e-6,
                           confidence=conf, levels=['counter'] if key == 'bret' else list(LEVELS),
                           done_line=bool(pct is not None and pct >= 100.0)))
     return {'feature': FEATURE, 'lines': lines, 'overall': st.value(*checklist.OVERALL),
-            'possible': [x['key'] for x in lines if not x['done_line']], 'risk': 'medium',
+            'possible': [x['key'] for x in lines if not x['done_line'] or x.get('records')], 'risk': 'medium',
             'notes': ['Video games: the started flags and the games-played counter (verified in every save).',
                       'Shooting ranges: highestmedal 0 none, 1 passed, 2 bronze, 3 silver, 4 gold, and the medal and unlock '
                       "counters, as a genuinely completed save holds them; 'full' writes gold, the unlocks and the counters, "
@@ -467,6 +488,62 @@ def _apply_races(ed, level):
                            ('firstplacereached', 'first places')):
             ed.add(base, g, ST, k, '%s: %s' % (lab, what))
     return _counter(ed, 'races', new_rows), new_rows
+
+
+def _append(t, arr, items):
+    """t with the JSON items added at the end of the array that starts at arr."""
+    rows = fl.elements(t, arr)
+    end = rows[-1][1] if rows else arr + 1
+    return t[:end] + (b',' if rows else b'') + b','.join(items) + t[end:]
+
+
+def _vc_content(t):
+    """ContentPools text with the (ContentId, unlock) pairs the VC pool lacks; layout_changed when it has no VC pool."""
+    states = fl.walk(t, fl.CODE, fl.key(POOLS), fl.key(0x86ed7191))[0]
+    for a, _ in fl.elements(t, states):
+        if t[slice(*fl.member(t, a, '$key'))] == VC_POOL:
+            break
+    else:
+        raise fl.FeatureError('layout_changed')
+    arr = fl.member(t, a, fl.key(0xee18971a))[0]
+    have = set()
+    for x, _ in fl.elements(t, arr):
+        content = int(t[slice(*fl.member(t, x, fl.key(0x7ba4461c)))])
+        unlock = json.loads(t[slice(*fl.member(t, x, fl.key(0x98bab591)))])['$data']
+        have.add((content, int(unlock, 16)))
+    new = [b'{"$0x7ba4461c":%d,"$0x98bab591":{"$data":"0x%08x"}}' % (c, u)
+           for c in VC_CONTENT for u in (FINISHED, FIRST, SECOND, THIRD) if (c, u) not in have]
+    return _append(t, arr, new) if new else t
+
+
+def _vc_best(t):
+    """ScriptContentPersistent text with the VC races' best-finish ints raised to first, and the missing ones added."""
+    arr = fl.walk(t, fl.key(0x24d043f2), fl.key(SCRIPT_PERSISTENT), fl.key(0x45a134ec), fl.key(0x0924889d))[0]
+    found, lower = set(), []
+    for x, _ in fl.elements(t, arr):
+        key = int(json.loads(t[slice(*fl.member(t, x, fl.key(0x6098a50e)))])['$data'], 16)
+        if key in VC_BEST:
+            found.add(key)
+            vs, ve = fl.member(t, x, fl.key(0xf4e53011))
+            if int(t[vs:ve]) & fl.M32 in (FINISHED, SECOND, THIRD):
+                lower.append((vs, ve))
+    new = [b'{"$0x6098a50e":{"$data":"0x%08x"},"$0xf4e53011":%d}' % (k, FIRST) for k in VC_BEST if k not in found]
+    if new:
+        t = _append(t, arr, new)
+    for vs, ve in reversed(lower):
+        t = t[:vs] + b'%d' % FIRST + t[ve:]
+    return t
+
+
+def _vc_records(s):
+    """The ContentPools and ScriptContentPersistent texts with the VC best finishes completed; None when there is
+    nothing to add, or the save has no VC pool (the game makes it with the first race) or the layout isn't the game's."""
+    try:
+        pools, ints = s.text(POOLS), s.text(SCRIPT_PERSISTENT)
+        new = _vc_content(pools), _vc_best(ints)
+    except money.SaveError:
+        return None
+    return new if new != (pools, ints) else None
 
 
 def _raise_to(ed, base, qual, owner, target, label):
@@ -646,15 +723,15 @@ def mirror_trackers(t, moved):
     return t, log
 
 
-def finish(s, st, moved, log):
-    """Recompute the overall figure, mirror trackers, write both sections; -> (bytes, log)."""
+def finish(s, st, moved, log, edited=False):
+    """Recompute the overall figure, mirror trackers, write both sections; -> (bytes, log). edited: other sections of s changed."""
     checklist.refresh_overall(st)
     t = s.text(challenges.SEC)
     t2, tlog = mirror_trackers(t, moved)
     if t2 != t:
         s.set_text(challenges.SEC, t2)
     txt, slog = st.apply()
-    if not slog and t2 == t:
+    if not slog and t2 == t and not edited:
         return s.orig, log + tlog
     s.set_text(fl.STATS, txt)
     return s.build(), log + tlog + slog
@@ -699,6 +776,11 @@ def apply(b, choice=None):
         if new:
             log.append({'what': 'line', 'line': k, 'level': levels[k], 'added': new, 'counter': value, 'of': LINE[k][4],
                         'confidence': LINE[k][5]})
+    records = _vc_records(s) if levels.get('races') == 'full' else None
+    if records:
+        s.set_text(POOLS, records[0])
+        s.set_text(SCRIPT_PERSISTENT, records[1])
+        log.append({'what': 'vc_records'})
     if not log:
         return b, []
-    return finish(s, st, ed.moved, log)
+    return finish(s, st, ed.moved, log, bool(records))
