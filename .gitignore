@@ -14,3 +14,4 @@ backups/
 screenshots/
 # the build marker scripts/package_release.sh writes into each package: a checkout never has one
 /build.json
+relay.token
