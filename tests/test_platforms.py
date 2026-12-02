@@ -573,5 +573,25 @@ class RealPlatforms(unittest.TestCase):
                 self.assertEqual(self.edit(P.extract('0', xbox, 0, self.keys)['jsav']), edited)
 
 
+class ProfilePaths(unittest.TestCase):
+    def test_collisions_after_resolving_the_profile_root_are_rejected(self):
+        full = P.SAVES + 'marker.txt'
+        for suffix in ('marker.txt', 'Marker.txt', 'marker.txt/', 'Marker.txt/child'):
+            short = P.SCID + '/' + suffix
+            for first, second in ((full, short), (short, full)):
+                with self.subTest(first=first, second=second):
+                    z, members = P.zip_members(zip_of({}, extra=[(first, b''), (second, b'')]))
+                    with self.assertRaises(X.XboxSaveError) as e:
+                        P.read_profile(z, members)
+                    self.assertEqual(e.exception.code, 'platform_bad_zip')
+
+    def test_full_and_abbreviated_paths_can_share_a_folder(self):
+        folder = P.SAVES + 'markers/'
+        data = zip_of({folder: b'', P.SCID + '/markers/first.txt': b'first', folder + 'second.txt': b'second'})
+        profile = P.read_profile(*P.zip_members(data))
+        self.assertEqual(list(profile['entries'].items()),
+                         [(folder, b''), (folder + 'first.txt', b'first'), (folder + 'second.txt', b'second')])
+
+
 if __name__ == '__main__':
     unittest.main()

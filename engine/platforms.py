@@ -271,6 +271,7 @@ def read_profile(z, members, reader=None):
     'skipped': how many other entries were left unread}. All the members that are part of a save need one wrapper."""
     reader = reader or _Reader(z)
     entries, wrapper, skipped = OrderedDict(), None, 0
+    placed_members, seen, files = [], set(), set()
     for parts, info in members:
         placed = _profile_place(parts)
         if placed is None:
@@ -282,9 +283,22 @@ def read_profile(z, members, reader=None):
             wrapper = w
         elif w.casefold() != wrapper.casefold():
             raise PlatformError('platform_bad_zip', 'saves in two places in one zip')
-        key = '/'.join(path) + ('/' if info.is_dir() else '')
-        if key.rstrip('/') in PARTS and not info.is_dir():
+        key = '/'.join(path)
+        is_dir = info.is_dir()
+        if key in PARTS and not is_dir:
             raise PlatformError('platform_bad_zip', 'a file named %s' % key)
+        folded = key.casefold()
+        if folded in seen:
+            raise PlatformError('platform_bad_zip', 'two entries for one path: %r' % key[:120])
+        seen.add(folded)
+        if not is_dir:
+            files.add(folded)
+        placed_members.append((path, key + ('/' if is_dir else ''), info))
+    # An abbreviated path can put a file where another member needs a folder.
+    for path, key, info in placed_members:
+        for i in range(1, len(path)):
+            if '/'.join(path[:i]).casefold() in files:
+                raise PlatformError('platform_bad_zip', 'a file where a folder is: %r' % key[:120])
         entries[key] = reader.read(info)
     if not any(k.startswith(SAVES) for k in entries):
         raise PlatformError('platform_no_saves', 'no saves/ folder of GTA VI in the zip')
