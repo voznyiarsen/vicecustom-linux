@@ -19,7 +19,7 @@ import savedit
 J = M.joaat
 ADRENALINE, ZOMBIX, CIGARETTES, CIGAR = (J(n) for n in ('consumable_pocket_bullshark_001', 'consumable_pocket_pills_001',
                                                          'consumable_pocket_cigarettes_001', 'consumable_pocket_cigars_001'))
-VAPE, CARD = J('consumable_pocket_vape_001'), 0x86c4f67d          # a pocket item not offered, and another pocket item
+CARD = 0x86c4f67d                                                 # a pocket item that isn't a consumable (not offered)
 HIGH = 0x5eed0001                                                  # the console's high 32 bits
 SP = (HIGH << 32) | 1
 
@@ -79,11 +79,13 @@ def main_rows(b, n):
 class Read(unittest.TestCase):
     def test_states(self):
         b = save({ZOMBIX: 2, CIGARETTES: 40, CIGAR: 9}, {ADRENALINE: 3})
-        self.assertEqual(state(b), {'lucia': {'adrenaline': (0, 'add'), 'zombix': (2, 'raise'), 'cigarettes': (40, 'full'), 'cigar': (9, 'over')},
-                                    'jason': {'adrenaline': (3, 'full'), 'zombix': (0, 'add'), 'cigarettes': (0, 'add'), 'cigar': (0, 'add')}})
+        new = {'vape': (0, 'add'), 'joint': (0, 'add'), 'manifestick': (0, 'add'), 'manifestick_pure': (0, 'add')}
+        self.assertEqual(state(b), {'lucia': {'adrenaline': (0, 'add'), 'zombix': (2, 'raise'), 'cigarettes': (40, 'full'), 'cigar': (9, 'over'), **new},
+                                    'jason': {'adrenaline': (3, 'full'), 'zombix': (0, 'add'), 'cigarettes': (0, 'add'), 'cigar': (0, 'add'), **new}})
         r = C.read(b)
-        self.assertEqual([x['max'] for x in r['characters'][0]['consumables']], [3, 5, 40, 3])
-        self.assertEqual([x['label'] for x in r['characters'][0]['consumables']], ['Adrenaline', 'Zombix', 'Cigarettes', 'Macizo Cigar'])
+        self.assertEqual([x['max'] for x in r['characters'][0]['consumables']], [3, 5, 40, 3, 2, 1, 5, 5])
+        self.assertEqual([x['label'] for x in r['characters'][0]['consumables']],
+                         ['Adrenaline', 'Zombix', 'Cigarettes', 'Macizo Cigar', 'Driip Vape', 'Joint', 'Vitality Manifestick', 'Pure Manifestick'])
         self.assertEqual(r['characters'][0]['items'], 7)                # 6 main rows and the character's row
         self.assertEqual(r['itemMax'], 4422)
 
@@ -98,8 +100,11 @@ class Apply(unittest.TestCase):
         self.assertEqual(state(out), {w: {k: (m, 'full') for k, m in most.items()} for w in ('lucia', 'jason')})
         self.assertEqual([(x['label'], x['from'], x['to'], x['added']) for x in log],
                          [('Adrenaline (Lucia)', 0, 3, True), ('Zombix (Lucia)', 2, 5, False), ('Cigarettes (Lucia)', 0, 40, True),
-                          ('Macizo Cigar (Lucia)', 0, 3, True), ('Adrenaline (Jason)', 1, 3, False), ('Zombix (Jason)', 0, 5, True),
-                          ('Macizo Cigar (Jason)', 0, 3, True)])
+                          ('Macizo Cigar (Lucia)', 0, 3, True), ('Driip Vape (Lucia)', 0, 2, True), ('Joint (Lucia)', 0, 1, True),
+                          ('Vitality Manifestick (Lucia)', 0, 5, True), ('Pure Manifestick (Lucia)', 0, 5, True),
+                          ('Adrenaline (Jason)', 1, 3, False), ('Zombix (Jason)', 0, 5, True), ('Macizo Cigar (Jason)', 0, 3, True),
+                          ('Driip Vape (Jason)', 0, 2, True), ('Joint (Jason)', 0, 1, True), ('Vitality Manifestick (Jason)', 0, 5, True),
+                          ('Pure Manifestick (Jason)', 0, 5, True)])
         again, log2 = savedit.apply(out, {'consumables': {'lucia': 'all', 'jason': 'all'}})
         self.assertEqual((again, log2), (out, []))                    # the same edit again changes nothing
         self.assertEqual(savedit.apply(self.b, {'consumables': {'lucia': 'all', 'jason': 'all'}})[0], out)
@@ -134,7 +139,7 @@ class Apply(unittest.TestCase):
                 fn()
             return str(e.exception)
         b = self.b
-        self.assertEqual(code(lambda: C.apply(b, {'lucia': [fl.hexid(VAPE)]})), 'not_offered')
+        self.assertEqual(code(lambda: C.apply(b, {'lucia': [fl.hexid(CARD)]})), 'not_offered')
         for bad in ({'lucia': 'some'}, {'lucia': ['xyz']}, {'franklin': 'all'}, ['lucia'], {'lucia': [11]}):
             self.assertEqual(code(lambda: C.apply(b, bad)), 'bad_request', bad)
         two = save({ZOMBIX: 2}, {}, lucia_extra=[(ZOMBIX, J('slotid_pocket'), 1, 'root')])
@@ -159,7 +164,7 @@ class Apply(unittest.TestCase):
         s.set_text(M.SEC_INV, t[:i] + b'"$data":[513,' + t[i + len(b'"$data":[1,'):])  # now a row that doesn't exist
         self.assertEqual(code(lambda: C.apply(s.build(), {'lucia': 'all'})), 'inventory_damaged')
         with self.assertRaises(savedit.SaveError):
-            savedit.apply(b, {'consumables': {'lucia': [fl.hexid(VAPE)]}})
+            savedit.apply(b, {'consumables': {'lucia': [fl.hexid(CARD)]}})
 
 
 if __name__ == '__main__':

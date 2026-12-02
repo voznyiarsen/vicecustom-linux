@@ -15,10 +15,12 @@ THE MOST A CHARACTER CARRIES (CONSUMABLES below)
   like ammo's full load, and the same for both characters from the first story save on (Jason carries 40 cigarettes and
   3 cigars in the earliest one). Each figure is the highest the game wrote on any game-made row, never exceeded, in the
   owner's game-written saves and on two more consoles (the "100%" save, and the mega save shared by slaysohard on
-  Discord): Adrenaline 3, Zombix 5, Cigarettes 40 (two packs of 20), Macizo Cigar 3.
-  Not offered, as the game hasn't been seen writing their most: the Driip Vape (2 on game-made rows; 3 only on
-  editor-made ones), the Joint and the Coke Baggie (1; 3 and 5 only on editor-made rows), the two Manifesticks (5, on
-  one console only), and the kits, packs and snacks only the mega save holds (1 each, on editor-made or copied rows).
+  Discord): Adrenaline 3, Zombix 5, Cigarettes 40 (two packs of 20), Macizo Cigar 3, the Driip Vape 2, the Joint 1 and
+  the two Manifesticks 5 (the last three asked for in Discord). Each is filled only to the most the game itself has been
+  seen to write, so no row goes past a game-made value.
+  Not offered, as no confirmed game-made row is known: the Coke Baggie (1 on game rows; its item id isn't in the names
+  yet), the higher editor-only figures (Vape 3, Joint 3, Coke Baggie 5), and the kits, packs and snacks only the mega
+  save holds (1 each, on editor-made or copied rows).
   Food and drinks are kept at the safehouse (slotid_safehouse_storage), not carried, and are left alone.
 
 WHAT IT CHANGES (the inventory section only: no stat, no money, no other row)
@@ -56,7 +58,11 @@ ITEM_LIMIT, ITEM_MAX = money.ITEM_LIMIT, money.ITEM_MAX
 CONSUMABLES = (('adrenaline', 'consumable_pocket_bullshark_001', 3),
                ('zombix', 'consumable_pocket_pills_001', 5),
                ('cigarettes', 'consumable_pocket_cigarettes_001', 40),
-               ('cigar', 'consumable_pocket_cigars_001', 3))
+               ('cigar', 'consumable_pocket_cigars_001', 3),
+               ('vape', 'consumable_pocket_vape_001', 2),
+               ('joint', 'consumable_pocket_weed_420', 1),
+               ('manifestick', 'consumable_pocket_manifestick_001', 5),
+               ('manifestick_pure', 'consumable_pocket_manifestick_002', 5))
 ORDER = [J(name) for _, name, _ in CONSUMABLES]
 MOST = {J(name): most for _, name, most in CONSUMABLES}
 LABEL = {J(name): itemnames.ITEM_LABELS.get(J(name), name) for _, name, _ in CONSUMABLES}   # the game's names
