@@ -343,7 +343,8 @@ page counters' sum is studied.vehicles plus the tools only in older saves, so `p
 location cleared in all three places with no successful hit counted is in step (`inSync`). In `fencing`, Tyrone is
 among the jewelry `buyers`.
 
-`cheats` is GTA VI's 61 story-mode cheats (engine/cheatdata.py, the mapping from EizoVoid's GTA-VI-61-CheatCodes-Unlocker).
+`cheats` is GTA VI's 62 story-mode cheats (`engine/cheatdata.py`: 61 from EizoVoid's GTA-VI-61-CheatCodes-Unlocker plus
+Super Jump's `0x5469bc9c`).
 `cheats.cheats` lists them in that order, each `{"name": "Drunk", "id": "1dbf68a3", "tracker": "731194da", "buttons":
 ["UP", "LEFT", "RIGHT", "UP", "UP", "LEFT", "RIGHT", "UP", "LEFT", "RIGHT"], "effect": "Instantly makes you and your
 partner drunk.", "condition": "Spend $2,500 on alcohol.", "state": 0, "unlocked": false, "trackerDone": false}`: `id` is
@@ -355,8 +356,8 @@ is the story unlock marker in the same lists, `{"id": "ca39875f", "state": 0, "s
 ends, 15 after; `set` is bit 2, which lets the cheats be used before the ending). `problem` is a refusal code; then
 `cheats` and `entries` are empty and `storyFlag` is `null`.
 
-Kept, though the page now lists `cheats.cheats`: `done` of `of` trackers complete (62 records: the 61 cheats' and
-Super Jump's) and `entries` in the order the tab lists them. Each entry is one pick:
+Kept, though the page now lists `cheats.cheats`: `done` of `of` trackers complete (62 records, one per cheat) and
+`entries` in the order the tab lists them. Each entry is one pick:
 `{"key": "0c7d4ae2", "kind": "single" | "pair" | "unmatched", "ids": ["0c7d4ae2"], "done": 0, "of": 1, "cheats":
 [{"name": "Super Jump", "effect": "Increases the height of your jump by 10x with no fall damage.", "unlock": "Jump a
 vehicle 15 meters or more over a drawbridge 50 times."}]}`. `effect` and `unlock` are the game's words; `name` is the
@@ -848,34 +849,34 @@ that is also marked fully hit gets both. Kiosks, delis and gun shops are read on
 "completion": {"cheats": {"cheats": ["1dbf68a3", "93c167e8"]}}     // unlock or tracker ids; story_flag is optional (false)
 ```
 
-The Completion tab sends `{"cheats": "all"}` for Unlock all 61 cheats, with `"story_flag": true` when "Let me use them
+The Completion tab sends `{"cheats": "all"}` for Unlock all 62 cheats, with `"story_flag": true` when "Let me use them
 before the story ends" is on (offered only while the save's marker isn't set), and `{"cheats": [], "story_flag": true}`
 for that option on its own. It counts each part that changes the save as one change (a cheat the save has unlocked
 already, or the marker on a save past the ending, isn't one), and leaves the cheats out of the checklist preview.
 
-Unlocks the chosen cheats the way the game unlocks one (the edit EizoVoid's GTA-VI-61-CheatCodes-Unlocker makes, tested by its
-author on a PS5, game 01.002.001). Each chosen cheat gets bit 2 of its state in the unlock lists (the `UnlockItemHashArray`
+Unlocks the chosen cheats the way the game unlocks one (61 from EizoVoid's GTA-VI-61-CheatCodes-Unlocker, tested by its
+author on a PS5, game 01.002.001, plus Super Jump's `0x5469bc9c`, `unlock_cheat_player_jump_super`). Each chosen cheat gets bit 2 of its state in the unlock lists (the `UnlockItemHashArray`
 and `UnlockItemPackedDataArray` of CodeSaveBlocks sections 6df5d2cf and 7f587594; 0 becomes 2) and its tracker
 completed (`isComplete` true and the empty parameter), the two things the game writes when a cheat's condition is met.
 With `story_flag` true the story unlock marker (`ca39875f`, in the same lists) gets bit 2 too, which lets the cheats be
 used before the story ends; the game shares that marker, so it can also show menus meant for after the story. After
 the ending it is set already. Nothing else changes: each changed section must parse to the original with exactly those
 values changed and every other section stays byte for byte the same, or the edit is refused. Applying it again changes
-nothing. No counter or 100% line counts the cheats, so the checklist and the 100% figure stay as they are. Super Jump
-isn't among the 61 (its unlock entry isn't known), and using a cheat in the game turns off trophies and saving for that
-session (the game's own warning). Save Garage hasn't tested this on its own PS5 yet.
+nothing. No counter or 100% line counts the cheats, so the checklist and the 100% figure stay as they are. Using a cheat
+in the game turns off trophies and saving for that session (the game's own warning). Super Jump's unlock entry and Save
+Garage's own run haven't been tested on a PS5 yet.
 
 Each cheat that changed is a line of its own in the slot's `changes`, naming it: `{"kind": "stat", "label": "Cheat
 unlocked: Drunk", "from": "", "to": "done"}` ("Cheat tracker completed: …" when only the tracker was left), plus
 "Cheats usable before the story ends" for the marker. The engine's log entry (step `cheat` or `story_flag`) also
 carries `cheat`, `id`, `tracker`, `state` (`[0, 2]`: before and after) and `trackerCompleted`. The Send back step
-shows the "Cheat unlocked: …" lines of a save as one line with their count ("Cheats unlocked", 61 changes), and the
+shows the "Cheat unlocked: …" lines of a save as one line with their count ("Cheats unlocked", 62 changes), and the
 same for "Cheat tracker completed: …".
 
 Refused, with nothing written: `cheats_layout` (the set isn't the 62 known trackers or a record isn't shaped as the game
 writes it; or the unlock lists aren't an int_array and a char_array of the same length at the top of a CodeSaveBlocks
-section, or one of the 61 ids or the marker isn't in them exactly once), `not_editable` (an id of another challenge, or
-Super Jump's tracker), `unknown_challenge` (an id that is neither), `bad_request` (another key, `story_flag` not true or
+section, or one of the 62 ids or the marker isn't in them exactly once), `not_editable` (an id of another challenge),
+`unknown_challenge` (an id that is neither), `bad_request` (another key, `story_flag` not true or
 false, `cheats` not `"all"` or a list of 8-digit hex ids), `verify_failed`. Errors carry the `save_` prefix in the
 job's error.
 
