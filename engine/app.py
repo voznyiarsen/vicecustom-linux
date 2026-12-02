@@ -33,7 +33,7 @@ elif os.name == 'nt':
     GT_DIR = Path(os.environ.get('APPDATA', '')) / 'garlic-transfer'
 else:
     GT_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'garlic-transfer'
-VERSION = '1.43.3'
+VERSION = '1.43.4'
 PORT = int(os.environ.get('SAVEGARAGE_PORT', '7283'))          # 7283 spells SAVE on a phone keypad
 # The UI listens on this computer only unless SAVEGARAGE_HOST says otherwise. SAVEGARAGE_ALLOW lists the client
 # networks that may use the UI and API (default: this computer). The Host and Origin checks below also accept
@@ -1220,6 +1220,7 @@ def slot_items(slot):
         b = slot_bytes(slot)
         out = items.read(b)
         out['sizeLimit'] = slot.get('sizeLimit')
+        out['removable'] = items.removable_status(b)       # shop cosmetics (hair, make-up, tattoos) the Remove button can take out
         try:
             import outfits
             out['outfits'], out['errors'] = outfits.read(b), {}
@@ -1824,6 +1825,10 @@ def patch_edits(body):
         if not isinstance(body['items'], dict):
             raise ValueError('items must be an object')
         edits['items'] = body['items']
+    if body.get('removeItems'):                 # take out the shop cosmetics that break the hair/make-up/tattoo shops (items.remove)
+        if not isinstance(body['removeItems'], dict):
+            raise ValueError('removeItems must be an object')
+        edits['removeItems'] = body['removeItems']
     if body.get('consumables'):                 # the Ammo tab's consumables, to the most a character carries (consumables.py)
         if not isinstance(body['consumables'], dict):
             raise ValueError('consumables must be an object')

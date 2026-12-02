@@ -366,6 +366,15 @@ def apply(b, edits):
         except (KeyError, ValueError, TypeError, IndexError) as e:
             raise SaveError('bad_request') from e
         log += ilog
+    if edits.get('removeItems'):                      # take out the shop cosmetics (hair, make-up, tattoos) that break the shops
+        import items
+        try:
+            b, rlog = items.remove(b, edits['removeItems'])
+        except SaveError:
+            raise
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            raise SaveError('bad_request') from e
+        log += rlog
     if edits.get('consumables'):                     # Lucia's and Jason's consumables, to the most a character carries (issue #44)
         import consumables
         try:
