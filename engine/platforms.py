@@ -55,6 +55,7 @@ import struct
 import time
 import uuid
 import zipfile
+import zlib
 from collections import OrderedDict
 
 import xboxsave as X
@@ -162,6 +163,22 @@ def _bad_part(part):
             or any(ord(c) < 32 or c in '\\:<>"|?*' for c in part))
 
 
+def _bad_unicode_path(info):
+    """Check Unicode Path names before zipfile can replace backslashes or cut them at a NUL."""
+    extra = info.extra
+    while len(extra) >= 4:
+        tag, size = struct.unpack_from('<HH', extra)
+        field, extra = extra[4:4 + size], extra[4 + size:]
+        if tag == 0x7075 and len(field) > 5 and field[0] == 1:
+            name = field[5:]
+            if b'\\' in name or b'\0' in name:
+                encoding = 'utf-8' if info.flag_bits & 0x800 else 'cp437'
+                crc, = struct.unpack_from('<I', field, 1)
+                if crc == zlib.crc32(info.orig_filename.encode(encoding)):
+                    return True
+    return False
+
+
 def zip_members(data):
     """The members of a zip, checked: no name that could leave the folder or that Windows can't hold, no link, no
     encryption, stored or deflated only, at most MAX_ENTRIES, no name twice (in any case) and no file where a folder
@@ -179,7 +196,8 @@ def zip_members(data):
     for info in infos:
         name = info.filename
         parts = name.rstrip('/').split('/')
-        if ('\0' in info.orig_filename or name.startswith('/') or any(_bad_part(p) for p in parts)
+        if ('\0' in info.orig_filename or '\\' in info.orig_filename or _bad_unicode_path(info)
+                or name.startswith('/') or any(_bad_part(p) for p in parts)
                 or stat.S_ISLNK(info.external_attr >> 16) or info.flag_bits & 1
                 or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)):
             raise PlatformError('platform_bad_zip', 'an entry Save Garage does not open: %r' % name[:120])

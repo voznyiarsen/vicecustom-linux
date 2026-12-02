@@ -16,6 +16,7 @@ import os
 import struct
 import unittest
 import zipfile
+import zlib
 from collections import OrderedDict
 
 import synth  # noqa: F401  (puts engine/ on the path)
@@ -85,6 +86,20 @@ def zip_of(entries, prefix='', extra=()):
     return buf.getvalue()
 
 
+def raw_zip(name, data=b'bad', unicode_name=None, matching_crc=True):
+    """Set the name after ZipInfo's constructor so the fixture keeps the original characters."""
+    buf = io.BytesIO()
+    info = zipfile.ZipInfo('placeholder')
+    info.filename = name
+    if unicode_name is not None:
+        crc = zlib.crc32(name.encode('utf-8'))
+        field = struct.pack('<BL', 1, crc if matching_crc else crc ^ 1) + unicode_name.encode('utf-8')
+        info.extra = struct.pack('<HH', 0x7075, len(field)) + field
+    with zipfile.ZipFile(buf, 'w') as z:
+        z.writestr(info, data)
+    return buf.getvalue()
+
+
 def entries_of(zbytes):
     z = zipfile.ZipFile(io.BytesIO(zbytes))
     return {i.filename: z.read(i) for i in z.infolist() if not i.is_dir()}
@@ -149,10 +164,14 @@ class Zips(unittest.TestCase):
 
     def test_what_a_zip_may_not_hold(self):
         good = dict(self.entries)
-        for name in ('saves/../escape', 'storage/CON', 'saves/a:b', 'saves/trailing.', 'saves/x\\y', '/abs/path'):
-            with self.subTest(name=name), self.assertRaises(X.XboxSaveError) as e:
-                P.zip_members(zip_of(good, extra=[(name, b'bad')]))
-            self.assertEqual(e.exception.code, 'platform_bad_zip')
+        for name in ('saves/../escape', 'storage/CON', 'saves/a:b', 'saves/trailing.', '/abs/path'):
+            with self.subTest(name=name):
+                self.assert_bad_zip(zip_of(good, extra=[(name, b'bad')]))
+        for name in ('saves/x\\y', 'saves/a\0.txt'):
+            with self.subTest(name=name):
+                zb = raw_zip(name)
+                self.assertEqual(zipfile.ZipFile(io.BytesIO(zb)).infolist()[0].orig_filename, name)   # the fixture kept it
+                self.assert_bad_zip(zb)
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, 'w') as z:
             z.writestr('saves/a', b'1')
@@ -167,6 +186,34 @@ class Zips(unittest.TestCase):
             P.read_profile(*P.zip_members(zip_of({'readme.txt': b'hi'})))
         self.assertEqual(e.exception.code, 'platform_no_saves')
         self.assertEqual(P.inspect('x.zip', b'PK\x03\x04 not really')['why'], 'platform_bad_zip')
+
+    def assert_bad_zip(self, data):
+        with self.assertRaises(X.XboxSaveError) as e:
+            P.zip_members(data)
+        self.assertEqual(e.exception.code, 'platform_bad_zip')
+
+    def test_a_second_name_in_the_zip_does_not_get_past_the_checks(self):
+        for unicode_name in ('saves/folder\\marker.txt', 'saves/a\0.txt'):
+            with self.subTest(unicode_name=unicode_name):
+                self.assert_bad_zip(raw_zip('saves/legacy.txt', unicode_name=unicode_name))
+        self.assert_bad_zip(raw_zip('saves/caf\u00e9.txt', unicode_name='saves/a\0.txt'))
+
+    def test_names_that_are_fine_still_open(self):
+        for name, unicode_name in (('saves/folder/marker.txt', None),                     # slashes, no extra field
+                                   ('saves/legacy.txt', 'saves/caf\u00e9.txt'),           # a conforming Unicode name
+                                   ('saves/plain.txt', 'saves/plain.txt'),
+                                   ('saves/caf\u00e9.txt', None)):
+            with self.subTest(name=name, unicode_name=unicode_name):
+                z, members = P.zip_members(raw_zip(name, b'ok', unicode_name))
+                self.assertEqual(len(members), 1)
+                self.assertEqual(z.read(members[0][1]), b'ok')
+                self.assertEqual(members[0][0][0], 'saves')
+
+    def test_a_unicode_path_with_a_different_crc_is_ignored(self):
+        data = raw_zip('saves/marker.txt', b'ok', 'saves/folder\\marker.txt', matching_crc=False)
+        z, members = P.zip_members(data)
+        self.assertEqual(members[0][0], ['saves', 'marker.txt'])
+        self.assertEqual(z.read(members[0][1]), b'ok')
 
     def test_a_damaged_slot_is_named_and_the_rest_still_open(self):
         e = dict(self.entries)
