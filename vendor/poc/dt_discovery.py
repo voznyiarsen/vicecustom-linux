@@ -35,6 +35,14 @@ def discover_routes(routes, timeout, port=1006):
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             try:
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+                # Windows surfaces an ICMP "port unreachable" from an earlier broadcast as a ConnectionResetError
+                # (WinError 10054) on a later recvfrom, which would crash discovery. Turn that off so a stray ICMP
+                # reply (a device on the LAN that isn't a PS5) can't kill the search.
+                if hasattr(socket, "SIO_UDP_CONNRESET"):
+                    try:
+                        sock.ioctl(socket.SIO_UDP_CONNRESET, False)
+                    except OSError:
+                        pass
                 if bind:
                     sock.bind((bind, 0))
                 sock.setblocking(False)
@@ -53,6 +61,10 @@ def discover_routes(routes, timeout, port=1006):
                     try:
                         response, address = sock.recvfrom(4096)
                     except BlockingIOError:
+                        break
+                    except OSError:
+                        # a stray ICMP reply (e.g. WinError 10054 on Windows) or other non-fatal recv error: stop
+                        # reading this socket for now and let the other routes and the timeout carry on
                         break
                     if response.startswith(b"HTTP/1.1"):
                         console = parse_response(response, address)
