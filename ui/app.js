@@ -2336,12 +2336,15 @@
   const ofChar = (file, who) => ofData(file)?.characters?.find(c => c.key === who) || null;
   // an outfit's garments can be added (the inventory read, or it holds no catalogue garment)
   const ofItemsOk = (c, o) => !(c.itemsProblem && o.garments.some(g => g.catalog));
-  // an offered outfit a character can add now: its slot is empty and its garments can be added
+  // an offered outfit a character can add into an empty slot now (drives the bulk Add all / Add these); garments can be added
   const ofCan = (c, o) => o.state === 'add' && ofItemsOk(c, o);
+  // an outfit the checkbox can pick: an empty-slot add, or a replace that overwrites the outfit its slot already holds
+  const ofPickable = (c, o) => (o.state === 'add' || o.state === 'slot_in_use') && ofItemsOk(c, o);
   const ofOpen = (file, who) => { const c = ofChar(file, who); return c && !c.problem ? c.outfits.filter(o => ofCan(c, o)) : []; };
   // the occupied outfit slots (the character's own outfits, or ones copied before), for the clear/replace controls
   const ofOccupied = (file, who) => { const c = ofChar(file, who); return c && !c.problem ? (c.outfitSlots || []).filter(sl => !sl.empty) : []; };
-  // the picked outfits that will actually be written: a plain add into an empty slot, or a replace into a slot being cleared
+  // the picked outfits that will actually be written: a plain add into an empty slot, or a replace into a slot being
+  // cleared (ticking a full slot's outfit clears it too, so the add overwrites what was there)
   const ofWritten = (file, who) => { const c = ofChar(file, who); if (!c || c.problem) return [];
     const picked = new Set(ofPicks(file, who)), clears = new Set(ofClears(file, who));
     return c.outfits.filter(o => picked.has(o.id) && ofItemsOk(c, o) && (o.state === 'add' || (o.state === 'slot_in_use' && clears.has(o.slot)))); };
@@ -2381,20 +2384,21 @@
   // catalogue's names; costume pieces no save holds as an item are counted) and what picking it does, or why it can't be.
   // replacing: this outfit is the chosen replacement for the (in-use) slot it belongs to, so it will be written there
   function ofCard(c, o, title, on, replacing) {
-    const can = ofCan(c, o), names = [], adds = [];
+    const can = ofCan(c, o), pickable = ofPickable(c, o), names = [], adds = [];
     let pieces = 0;
     for (const g of o.garments) {
-      const name = ofGarmentName(g), add = (can || replacing) && g.catalog && !g.owned;
+      const name = ofGarmentName(g), add = pickable && g.catalog && !g.owned;
       if (name) names.push(`<li${add ? ' class="add"' : ''}><span data-no-i18n>${esc(name)}</span></li>`); else pieces++;   // the name isolated, the item in the page's direction
       if (add) adds.push(g.id);
     }
     if (pieces) names.push(`<li class="of-pieces">${pieces === 1 ? '1 costume piece' : `${nf.format(pieces)} costume pieces`}</li>`);
     const note = o.state === 'has' ? 'Already in this save.'
-      : o.state === 'slot_in_use' ? (replacing ? 'Will replace the outfit in its slot.' : 'Its slot holds another outfit. Use “Your outfit slots” below to put this one in.')
+      : o.state === 'slot_in_use' ? (!pickable ? 'Its slot holds another outfit, and its wardrobe items can’t be added to this inventory.'
+        : replacing ? 'Will replace the outfit in its slot.' : 'Adding it replaces the outfit its slot holds.')
       : !can ? 'Its wardrobe items can’t be added to this inventory.'
       : adds.length === 1 ? 'Adds 1 garment to the wardrobe.' : adds.length ? `Adds ${nf.format(adds.length)} garments to the wardrobe.` : '';
-    const id = `of-${c.key}-${o.id}`, checked = (can && on) || o.state === 'has' || replacing;
-    return `<li class="of-card${checked ? ' on' : ''}${can ? '' : ' off'}"><label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${can ? '' : 'disabled'}
+    const id = `of-${c.key}-${o.id}`, checked = (pickable && on) || o.state === 'has';
+    return `<li class="of-card${checked ? ' on' : ''}${pickable ? '' : ' off'}"><label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${pickable ? '' : 'disabled'}
           aria-describedby="${id}-g${note ? ` ${id}-note` : ''}">
         <span class="txt"><span class="nm"${title ? ' data-no-i18n' : ''}>${esc(title || `Outfit ${o.number}`)}</span>
         <span class="wd-tag">${o.src === 'both' ? 'In both saves' : 'In one save only'}</span></span></label>
@@ -2465,13 +2469,21 @@
     const next = $(`[data-act="${a === 'of-none' ? 'of-these' : 'of-none'}"]:not(:disabled)`) || $(`[data-act="${a}"]:not(:disabled)`);
     next?.focus({preventScroll: true});
   }
-  // one offered outfit's box: add it to, or drop it from, the empty-slot adds (replaces are driven by the slot control)
+  // one offered outfit's box: add it, or drop it. Ticking an outfit whose slot is already full also clears that slot, so
+  // the add overwrites the outfit there (the same clear-then-add replace the slot control does); at most one a slot.
   function onOutfitBox(el) {
     const s = slotOf(S.slot);
     if (!s) return;
-    const who = el.dataset.of, cur = new Set(ofPicks(s.file, who));
-    if (el.checked) cur.add(el.dataset.id); else cur.delete(el.dataset.id);
-    ofSetDraft(s.file, who, [...cur], ofClears(s.file, who));
+    const who = el.dataset.of, c = ofChar(s.file, who), cur = new Set(ofPicks(s.file, who)), clears = new Set(ofClears(s.file, who));
+    const o = (c?.outfits || []).find(x => x.id === el.dataset.id);
+    if (el.checked) {
+      if (o) {
+        for (const x of c.outfits) if (x.slot === o.slot) cur.delete(x.id);   // at most one outfit a slot
+        if (o.state === 'slot_in_use') clears.add(o.slot);                    // overwrite the outfit the slot already holds
+      }
+      cur.add(el.dataset.id);
+    } else { cur.delete(el.dataset.id); if (o) clears.delete(o.slot); }
+    ofSetDraft(s.file, who, [...cur], [...clears]);
     wdRender(true);
     document.getElementById(el.id)?.focus({preventScroll: true});
   }
