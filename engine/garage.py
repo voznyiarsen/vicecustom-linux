@@ -222,11 +222,14 @@ EXPERIMENTAL_KINDS = ('safehouse', 'story', 'impound', 'unavailable')
 # PS5-tested case, issue #45); the Pumper and the '99 Stockade take the same record route but no PS5 has shown them yet.
 # Kept out of the normal car list (the UI shows them in a section of their own). read() drops any that lose their donor.
 SPECIAL_VEHICLES = (0x2ea68690, 0x65bca221, 0x6827cf72,   # rhino (Rhino Tank), firetruk2 (Pumper), stockade ('99 Stockade)
-                    # aircraft/service/military seen parked in a garage in a donor save (spawned on a jailbroken PS5); each
-                    # has a native garagestock build, so it adds like the Rhino. Experimental until PS5-load-confirmed.
-                    0xb39b0ae6, 0x2f03547b, 0xfcfcb68b, 0x1517d4d9, 0x5a9ec131, 0x49863e9c)
-# P-996 LAZER, Buzzard, Cargobob, Police Maverick, Brigade, '20 Marshall (Schutzen is garage_seen, already addable)
-SPECIAL_PS5_TESTED = frozenset({0x2ea68690})              # only the Rhino Tank has been delivered on a PS5
+                    # big ground vehicles seen parked in a garage in a donor save; each has a native garagestock build, so it
+                    # adds like the Rhino. PS5-confirmed: show in the ScooterBrothers app and are callable from it. Too large to
+                    # drive out of a garage, so they must be retrieved via the app, not spawned in the garage.
+                    0x5a9ec131, 0x49863e9c)              # Brigade, '20 Marshall
+# Aircraft (LAZER b39b0ae6, Buzzard 2f03547b, Cargobob fcfcb68b, Police Maverick 1517d4d9) were tried too and DO NOT work from a
+# car garage: the jet spawns inside the garage with no airspace and clips/glitches, and they never list in ScooterBrothers.
+# They need an aircraft storage spot (airstrip/hangar/helipad) we don't place into yet, so they stay out until that exists.
+SPECIAL_PS5_TESTED = frozenset({0x2ea68690, 0x5a9ec131, 0x49863e9c})   # Rhino Tank, Brigade, '20 Marshall — PS5-confirmed
 UPGRADE_KEYS = {'upgrades', 'upgrade', 'engine', 'transmission', 'turbo', 'nitrous', 'boost', 'brakes', 'suspension',
                 'armour', 'armor', 'stage', 'mods', 'kers'}
 UPGRADE_KEYS_TOP = UPGRADE_KEYS - {'upgrades'}

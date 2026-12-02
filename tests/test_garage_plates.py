@@ -255,8 +255,9 @@ class SpecialVehicles(unittest.TestCase):
             self.assertEqual(crc, zlib.crc32(raw))
             self.assertEqual(garage._record_mode({'model': mh, 'edition': False, 'record': 'donor'}), 'donor')
 
-    def test_only_the_rhino_is_marked_ps5_tested(self):
-        self.assertEqual(set(garage.SPECIAL_PS5_TESTED), {0x2ea68690})      # the Rhino Tank
+    def test_ps5_tested_specials_are_a_subset(self):
+        # Rhino Tank, Brigade and '20 Marshall are PS5-confirmed (they list in ScooterBrothers and are callable).
+        self.assertEqual(set(garage.SPECIAL_PS5_TESTED), {0x2ea68690, 0x5a9ec131, 0x49863e9c})
         self.assertTrue(set(garage.SPECIAL_PS5_TESTED) <= set(garage.SPECIAL_VEHICLES))
 
 
