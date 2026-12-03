@@ -2513,5 +2513,13 @@
 "This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "To nadaje każdemu stan, który gra nadaje posiadanemu wariantowi, dla Lucii i Jasona; warianty dodane od teraz dostają go od razu.",
 "Confirmed on a PS5 by Necrul.": "Potwierdzone na PS5 przez Necrula.",
 "Weapon variants made equippable": "Warianty broni można wyposażyć",
-"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "Listy odblokowań w tym zapisie nie wyglądają tak, jak oczekuje Save Garage, więc warianty broni pozostają bez zmian."
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "Listy odblokowań w tym zapisie nie wyglądają tak, jak oczekuje Save Garage, więc warianty broni pozostają bez zmian.",
+"Remove body armour": "Usuń kamizelkę kuloodporną",
+"Will be removed.": "Zostanie usunięta.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "Usuwa z zapisu kamizelki kuloodporne tej postaci (łącznie {0}): tę z garderoby, założoną lub nie, oraz zapasowe w szafce.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "Pancerz zapisany dla kamizelki zostaje wyzerowany, a założona kamizelka zostaje zdjęta, jak w zapisie sprzed pierwszej kamizelki.",
+"Then buy a new vest in the game and pick its colour.": "Potem kup w grze nową kamizelkę i wybierz jej kolor.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "To na błąd gry, przez który nie da się zmienić koloru kamizelki (issue #{0}).",
+"Not tested on a PS5 yet.": "Jeszcze nie przetestowano na PS5.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Kamizelka kuloodporna tej postaci nie wygląda tak, jak oczekuje Save Garage, więc zostaje bez zmian."
 }

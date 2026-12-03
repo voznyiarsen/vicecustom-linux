@@ -2513,5 +2513,13 @@
 "This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "각 변형에 게임이 소유한 변형에 주는 상태를 루시아와 제이슨 모두에게 설정합니다. 앞으로 추가하는 변형은 바로 이 상태를 받습니다.",
 "Confirmed on a PS5 by Necrul.": "Necrul이 PS5에서 확인했습니다.",
 "Weapon variants made equippable": "무기 변형을 장착 가능하게 함",
-"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "이 세이브의 잠금 해제 목록이 Save Garage가 예상한 형태가 아니어서 무기 변형은 그대로 둡니다."
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "이 세이브의 잠금 해제 목록이 Save Garage가 예상한 형태가 아니어서 무기 변형은 그대로 둡니다.",
+"Remove body armour": "방탄조끼 제거",
+"Will be removed.": "제거될 예정이에요.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "이 캐릭터의 방탄조끼를 세이브에서 빼요(모두 {0}개): 옷장에 있는 것(입었든 안 입었든)과 사물함의 여분이에요.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "조끼에 저장된 방어력은 지워지고 입고 있던 조끼는 벗겨져요. 첫 조끼를 얻기 전의 세이브와 같은 상태예요.",
+"Then buy a new vest in the game and pick its colour.": "그다음 게임에서 새 조끼를 사서 색을 고르세요.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "조끼 색을 바꿀 수 없는 게임 버그를 위한 기능이에요(issue #{0}).",
+"Not tested on a PS5 yet.": "아직 PS5에서 테스트되지 않았어요.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "이 캐릭터의 방탄조끼가 Save Garage가 예상한 모습과 달라서 그대로 둬요."
 }

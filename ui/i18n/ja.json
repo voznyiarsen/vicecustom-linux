@@ -2513,5 +2513,13 @@
 "This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "それぞれに、所持しているバリエーションにゲームが与える状態を、ルシアとジェイソンの両方に設定します。今後追加するバリエーションには最初から設定されます。",
 "Confirmed on a PS5 by Necrul.": "Necrul が PS5 で確認済みです。",
 "Weapon variants made equippable": "武器バリエーションを装備可能にしました",
-"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "このセーブのアンロックリストが Save Garage の想定と違うため、武器バリエーションはそのままにします。"
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "このセーブのアンロックリストが Save Garage の想定と違うため、武器バリエーションはそのままにします。",
+"Remove body armour": "防弾ベストを削除",
+"Will be removed.": "削除されます。",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "このキャラクターの防弾ベストをセーブから取り除きます（計{0}着）：ワードローブのもの（着用中かどうかに関係なく）と、ロッカーの予備です。",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "ベスト用に保存されたアーマーは消去され、着用中のベストは脱がされます。最初のベストを手に入れる前のセーブと同じ状態です。",
+"Then buy a new vest in the game and pick its colour.": "そのあとゲーム内で新しいベストを買い、色を選んでください。",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "ベストの色を変えられないゲームのバグへの対策です（issue #{0}）。",
+"Not tested on a PS5 yet.": "PS5ではまだテストされていません。",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "このキャラクターの防弾ベストがSave Garageの想定と異なるため、そのままにします。"
 }

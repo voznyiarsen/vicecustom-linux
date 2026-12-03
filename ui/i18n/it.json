@@ -2513,5 +2513,13 @@
 "This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "Questo dà a ognuna lo stato che il gioco dà a una variante che possiedi, per Lucia e Jason; le varianti aggiunte da ora in poi lo ricevono subito.",
 "Confirmed on a PS5 by Necrul.": "Confermato su una PS5 da Necrul.",
 "Weapon variants made equippable": "Varianti d’arma rese equipaggiabili",
-"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "Le liste di sblocco di questo salvataggio non sono come Save Garage si aspetta, quindi le varianti d’arma restano come sono."
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "Le liste di sblocco di questo salvataggio non sono come Save Garage si aspetta, quindi le varianti d’arma restano come sono.",
+"Remove body armour": "Rimuovi il giubbotto antiproiettile",
+"Will be removed.": "Verrà rimosso.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "Toglie dal salvataggio i giubbotti antiproiettile di questo personaggio ({0} in tutto): quello nel guardaroba, indossato o no, e quelli di riserva nell’armadietto.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "La protezione conservata per il giubbotto viene azzerata e un giubbotto indossato viene tolto, come in un salvataggio di prima del primo giubbotto.",
+"Then buy a new vest in the game and pick its colour.": "Poi compra un nuovo giubbotto nel gioco e scegline il colore.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Serve per il bug del gioco che non permette di cambiare il colore di un giubbotto (issue #{0}).",
+"Not tested on a PS5 yet.": "Non ancora testato su una PS5.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Il giubbotto antiproiettile di questo personaggio non è come Save Garage si aspetta, quindi resta com’è."
 }

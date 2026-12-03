@@ -2513,5 +2513,13 @@
 "This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "Isto dá a cada uma o estado que o jogo dá a uma variante que você tem, para Lucia e Jason; as variantes adicionadas a partir de agora já o recebem na hora.",
 "Confirmed on a PS5 by Necrul.": "Confirmado em um PS5 por Necrul.",
 "Weapon variants made equippable": "Variantes de armas tornadas equipáveis",
-"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "As listas de desbloqueio deste save não estão como o Save Garage espera, então as variantes de armas ficam como estão."
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "As listas de desbloqueio deste save não estão como o Save Garage espera, então as variantes de armas ficam como estão.",
+"Remove body armour": "Remover o colete à prova de balas",
+"Will be removed.": "Será removido.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "Tira do save os coletes à prova de balas deste personagem ({0} no total): o do guarda-roupa, vestido ou não, e os reservas no armário.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "A blindagem guardada para o colete é zerada e um colete vestido é tirado, como em um save de antes do primeiro colete.",
+"Then buy a new vest in the game and pick its colour.": "Depois compre um colete novo no jogo e escolha a cor dele.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Isto é para o bug do jogo que impede mudar a cor de um colete (issue #{0}).",
+"Not tested on a PS5 yet.": "Ainda não testado em um PS5.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "O colete à prova de balas deste personagem não está como o Save Garage espera, então ele fica como está."
 }

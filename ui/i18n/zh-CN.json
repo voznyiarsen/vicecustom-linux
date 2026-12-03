@@ -2516,5 +2516,13 @@
 "This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "这会为每个变体设置游戏给已拥有变体的状态，露西亚和杰森都适用；今后添加的变体会立即获得该状态。",
 "Confirmed on a PS5 by Necrul.": "已由 Necrul 在 PS5 上确认。",
 "Weapon variants made equippable": "已让武器变体可以装备",
-"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "此存档的解锁列表与 Save Garage 预期的不同，因此武器变体保持不变。"
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "此存档的解锁列表与 Save Garage 预期的不同，因此武器变体保持不变。",
+"Remove body armour": "移除防弹背心",
+"Will be removed.": "将被移除。",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "从存档中移除此角色的防弹背心（共 {0} 件）：衣柜里的那件（无论是否穿着）以及储物柜里的备用背心。",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "为背心保存的护甲会被清空，穿着的背心会被脱下，就像获得第一件背心之前的存档一样。",
+"Then buy a new vest in the game and pick its colour.": "然后在游戏中买一件新背心并选择它的颜色。",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "这是针对游戏中背心颜色无法更改的漏洞（issue #{0}）。",
+"Not tested on a PS5 yet.": "尚未在 PS5 上测试。",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "此角色的防弹背心与 Save Garage 预期的不一致，因此保持不变。"
 }

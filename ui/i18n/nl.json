@@ -2513,5 +2513,13 @@
 "This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "Dit geeft elke variant de status die het spel geeft aan een variant die je bezit, voor Lucia en Jason; varianten die je vanaf nu toevoegt krijgen die meteen.",
 "Confirmed on a PS5 by Necrul.": "Bevestigd op een PS5 door Necrul.",
 "Weapon variants made equippable": "Wapenvarianten uitrustbaar gemaakt",
-"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "De ontgrendellijsten van deze save zien er niet uit zoals Save Garage verwacht, dus de wapenvarianten blijven zoals ze zijn."
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "De ontgrendellijsten van deze save zien er niet uit zoals Save Garage verwacht, dus de wapenvarianten blijven zoals ze zijn.",
+"Remove body armour": "Kogelwerend vest verwijderen",
+"Will be removed.": "Wordt verwijderd.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "Haalt de kogelwerende vesten van dit personage uit de save ({0} in totaal): het vest in de kledingkast, gedragen of niet, en de reservevesten in de kluis.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "Het pantser dat voor het vest is bewaard wordt gewist en een gedragen vest gaat uit, zoals in een save van voor het eerste vest.",
+"Then buy a new vest in the game and pick its colour.": "Koop daarna in de game een nieuw vest en kies de kleur.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Dit is voor de bug in de game waardoor de kleur van een vest niet te veranderen is (issue #{0}).",
+"Not tested on a PS5 yet.": "Nog niet getest op een PS5.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Het kogelwerende vest van dit personage ziet er niet uit zoals Save Garage verwacht, dus het blijft zoals het is."
 }
