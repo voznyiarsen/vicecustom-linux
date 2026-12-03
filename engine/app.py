@@ -1318,7 +1318,7 @@ def summarize(plog):
         elif w == 'ammo':
             out.append({'kind': 'ammo', 'label': '%s (%s)' % (x.get('label') or x['type'] + ' ammo', 'Lucia' if x['inv'] == 0 else 'Jason'),
                         'from': x['from'], 'to': x['to']})
-        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'garage'):
+        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'equip', 'garage'):
             label = str(x.get('label') or _completion_label(x))
             if w == 'completion' and x.get('step') == 'stat' and label in ('100% completion (overall figure)', '100% completion'):
                 # The feature modules and the final checklist refresh use different labels for the same figure.
@@ -1872,6 +1872,10 @@ def patch_edits(body):
         if not isinstance(body['outfitEditor'], dict):
             raise ValueError('outfitEditor must be an object')
         edits['outfitEditor'] = body['outfitEditor']
+    if body.get('equip'):                       # equip/unequip an item by hash (equip.py, experimental)
+        if not isinstance(body['equip'], dict):
+            raise ValueError('equip must be an object')
+        edits['equip'] = body['equip']
     if body.get('garage'):                      # the Garage section's cars and properties (garage.py)
         if not isinstance(body['garage'], dict):
             raise ValueError('garage must be an object')
@@ -4079,14 +4083,25 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
                 return self._send(400 if code != 'internal' else 500, {'error': code, 'detail': repr(e)[:300]})
-        if path == '/api/equip':                       # look a garment's hash up for one character (equip.py, nothing written)
+        if path == '/api/equip':                       # look an item hash up for one character, and preview equipping it (equip.py)
             q = parse_qs(url.query)
             slot = slot_by_file((q.get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
                 return self._send(404, {'error': 'no_slot'})
             try:
                 import equip
-                return self._send(200, {'item': equip.inspect(slot_bytes(slot), (q.get('who') or [''])[0], (q.get('hash') or [''])[0])})
+                import featurelib as _fl
+                who, h = (q.get('who') or [''])[0], (q.get('hash') or [''])[0]
+                out = {'item': equip.inspect(slot_bytes(slot), who, h)}
+                mode = (q.get('mode') or [''])[0]
+                if mode in ('equip', 'unequip'):          # what applying it would do (nothing is written)
+                    edit = {who: {mode: [h], 'addIfMissing': (q.get('add') or [''])[0] == '1',
+                                  'acknowledgeUnverified': (q.get('ack') or [''])[0] == '1'}}
+                    try:
+                        out['preview'] = equip.preview(slot_bytes(slot), edit)
+                    except _fl.FeatureError as e:
+                        out['refused'] = str(e)
+                return self._send(200, out)
             except Exception as e:
                 code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
                 return self._send(400 if code != 'internal' else 500, {'error': code, 'detail': repr(e)[:300]})
