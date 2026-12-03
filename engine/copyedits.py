@@ -295,7 +295,9 @@ def _garage(dst, choice, skipped):
         out['add'] = adds
     if give:
         out['properties'] = dict(choice.get('properties') or {}, give=give)
-    if out and any(p in exp_props for p in give):
+    # a police look is added only with experimental (garage.py POLICE LOOK); the red-tag repair (untag) names one save's
+    # own cars by record id, so like plates it is not copied
+    if out and (any(p in exp_props for p in give) or any(a.get('police') is True for a in adds)):
         out['experimental'] = True
     return out
 

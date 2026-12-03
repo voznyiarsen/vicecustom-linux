@@ -17,7 +17,7 @@ app's Credits view lists the same projects and contributors.
 | **[GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker)** | [EizoVoid](https://github.com/Eizovoid) | GPL-3.0 | Save Garage unlocks the 61 story cheats with its list of where the save keeps each one. |
 | **[gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory)** | [Noamb15](https://github.com/Noamb15) | MIT | Save Garage reads and writes the game's save container with code ported from it, for saves from an Xbox, VIctory and Whiplash. |
 | **[SaveRift native vehicle catalog](https://github.com/Joshhooger/HTOS-web/tree/main/static/gta6-cars/native)** | SaveRift contributors | Apache-2.0 | Stock vehicle part lists and configuration hashes (`engine/garagestock.py`) so added garage cars spawn complete with wheels, tyres, doors and bodywork. |
-| **[Neon Tide](https://github.com/NeonTideVI/neon-tide)** | [NeonTideVI](https://github.com/NeonTideVI) | GPL-3.0-or-later | Registration (`slotid_registration`) and base wear-row findings, plus shared community vehicle part lists for `garage_seen` models absent from the native catalog and `garagedata.DONORS`. |
+| **[Neon Tide](https://github.com/NeonTideVI/neon-tide)** | [NeonTideVI](https://github.com/NeonTideVI) | GPL-3.0-or-later | Base wear-row findings, shared community vehicle part lists for `garage_seen` models absent from the native catalog and `garagedata.DONORS`, and the police look: the patrol Tempesta's and '19 Buffalo's part lists, the rows of a game-made Tempesta and the record number in bytes 24-25 (`engine/garagepolice.py`). |
 
 In detail:
 
@@ -48,6 +48,13 @@ In detail:
   base wear-row, `VehicleBitSets` (`48`) and omitted-part (`0xbcd8a25f`) findings, plus shared community vehicle part
   lists (`neon-save-editor/src/builds.rs`) for `garage_seen` models absent from both the SaveRift native catalog and
   `garagedata.DONORS`. Only part-hash, configuration and preset hashes are kept, never account or console data.
+  Since 1.44.2 Save Garage no longer writes the registration row or `VehicleBitSets` 48 for added cars: the owner's
+  game-written saves show neither on a car the game sold, registered or gave (see RED TAG in `engine/garage.py`).
+  `engine/garagepolice.py` adapts its police look (Neon Tide 0.5.17 and 0.5.18, commit a0e5b85): the part lists of a
+  patrol Tempesta and a patrol '19 Buffalo (`builds.rs` `POLICE`), the rows under a game-made Tempesta (`MOD_ROWS`),
+  its list of models with a police spec (`vehicles.rs` `SERVICE`), the `vehiclespec_<model>_police_spec_item` naming
+  that identifies `0x4e72e665` as the police Gauntlet Hellfire, and the way it numbers a built record (bytes 24-25).
+  Its code was read, never run.
 
 ### Services and libraries
 

@@ -22,20 +22,22 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
   Adding a car to a garage spot (add):
   * the vehicles list (list 2, 19 columns): one row under the garage_0N row, at slotid_vehicle_<k>: ItemIds
     vehiclespec_<model>_base_spec_item, Quantities 1, not equipped, impound lot 0, ParkingSpots = SlotIds,
-    SerialNumbers the stock configuration hash (when unused in the save) or a fresh value no row or tracked vehicle has,
-    SaveKeys the record id (0 without a record), VehicleBitSets 48 with a record (0x30, parked and registered) or 0
-    without one, Owners 0, Properties the property, RepairCosts 0, OriginalPresets the build's preset or 0,
-    $0x953769aa true, LastRadioStations 0; Items (row << 4) | 2; signed and unsigned columns as the game writes them;
-  * its child rows under it (main list): registration (item 0x1b0f3a0e at slotid_registration, equipped) for motorised
-    road vehicles so the car spawns registered instead of red/WANTED; the five base wear rows (bodywork, engine,
-    interior, wheels, tires at slotid_vmod_<model>_base_wear_<kind>, not equipped) for four-wheeled civilian road
-    vehicles; and its trunk (vehicle_trunk_storage_<n> at slotid_trunk, not equipped) when every game-written row of
-    the model has that size (garagedata.MODELS trunk);
+    SerialNumbers a fresh value no row or tracked vehicle has (never a configuration hash, which no game-written row
+    uses), SaveKeys the record id (0 without a record), VehicleBitSets 32 with a record (PARKED_BITS, what the game
+    writes for its own parked cars; RED TAG below) or 0 without one, Owners 0, Properties the property, RepairCosts 0,
+    OriginalPresets the build's preset or 0, $0x953769aa true, LastRadioStations 0; Items (row << 4) | 2; signed and
+    unsigned columns as the game writes them;
+  * its child rows under it (main list): the five base wear rows (bodywork, engine, interior, wheels, tires at
+    slotid_vmod_<model>_base_wear_<kind>, not equipped) for four-wheeled civilian road vehicles, and its trunk
+    (vehicle_trunk_storage_<n> at slotid_trunk, not equipped) when every game-written row of the model has that size
+    (garagedata.MODELS trunk); a police look of the Tempesta gets the rows of a game-made Tempesta instead (POLICE
+    LOOK below). No registration row: the game writes one only under edition cars (RED TAG below);
   * the record (Vehicles section 7e56d644): a complete garage-form vehicle record built from garagestock.STOCK (native
-    stock part lists from the SaveRift catalog, or shared community builds) or a donor record of the same model from
-    garagedata.DONORS, written as {id, version 1, crc = zlib CRC-32 of the bytes, bytes}, with the plate the add names
-    ("plate") or else Save Garage's own, "SAV  GAR" (see PLATES below), or none: SaveKey 0 when no build exists or
-    none is asked for;
+    stock part lists from the SaveRift catalog, or shared community builds), a police look (garagepolice) or a donor
+    record of the same model from garagedata.DONORS, written as {id, version 1, crc = zlib CRC-32 of the bytes,
+    bytes}, with the plate the add names ("plate") or else Save Garage's own, "SAV  GAR" (see PLATES below), or none:
+    SaveKey 0 when no build exists or none is asked for. A record built here carries a number in its bytes 24-25
+    (_record_number), as every record the game wrote does; a donor record keeps the game's;
   * stats: ownednow.<model>_base_spec true (every owned model reads true in game-written saves; nothing is bought, so
     the purchase counters stay); the compendium lists the model when it doesn't yet (vehicles_compendium.py, with its
     page counters), and the 100% figure is worked out again.
@@ -117,8 +119,10 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     SPECIAL_VEHICLES keep their own opt-in path. no_parts_record: a non-edition car that would go in without a record
     (SaveKey 0: a model no save or stock build has a record for, like the Jugular, or an explicit "record": "none")
     without "experimental": true (CARS WITHOUT A RECORD below). edition_not_delivered: the GTA+ Elegy without
-    "experimental": true (GTA+ ELEGY below). not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the
-    model's own. Plates (PLATES above): plate_characters, a character other than A-Z, 0-9 and the spaces between the
+    "experimental": true (GTA+ ELEGY below). no_police_build: "police": true on a model with no police look (POLICE
+    LOOK below); experimental_only too without "experimental": true. untag (RED TAG below): stale_item, a record id no
+    car has; read_only, a car with the tag that isn't one an editor added (or isn't parked, or is an edition car).
+    not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the model's own. Plates (PLATES above): plate_characters, a character other than A-Z, 0-9 and the spaces between the
     halves (lower case too); plate_too_long, more than 3 characters on a side of the emblem (or more than 6 without a
     space); bad_plate, any other plate that doesn't fit the layout: not a string, nothing left of the emblem, a space at
     the start or the end, a third group, or the game's placeholder "BOB  RU".
@@ -156,12 +160,56 @@ CARS WITHOUT A RECORD (no_parts_record; 3 Dec 2026, the Discord "Jugular gifted"
   Jugular, Sojourn, Nimbe, Ragno, '86 Rancher, '70 Reclaimer, '82 Ruiner, Transient) are flagged noRecord by read().
   What would make one addable: a game-written save (not one an editor touched) with that model bought or delivered and
   PARKED in a garage spot, so its record is in the Vehicles section; gen_garagedata.py then takes it as a donor.
-  The red "tagged" mark some added cars show is NOT explained here: the game writes no per-vehicle stolen field, no
-  game-written garage or street car has a registration row (only the three edition cars in vehicle_storage_exclusive
-  do: 38 of 38 such rows in the owner's game-only saves, 0 of the 69 other vehicle rows), and VehicleBitSets 0x10 (in
-  the 48 an added car with a record gets) is on just 2 of the owner's 10 non-edition cars (a Comet S2 and a Baller
-  ST-D found on the street) against 32 on every other parked car. Unproven; a PS5 A/B test (the same model added once
-  with VehicleBitSets 32 and once with 48) would settle the 0x10 question.
+  The red "tagged" mark is a separate problem: RED TAG below.
+
+RED TAG (Discord "Jugular gifted", 1 and 3 Dec 2026: "can't customize because of the tag"; 1.44.2)
+  Reports: a car Save Garage added shows a red tag and can't be customised. Neon Tide's players report the same of the
+  cars it adds ("cannot be modded or used at a gas station"). The game-written data was read again, column by column:
+  the owner's 15 game-only saves (A0-A6, B7; 107 vehicle rows, 69 of them non-edition, 140 records), the owner's later
+  game-written downloads (Leonida JB PS5 saves, 2 Dec; the SARC0006 garage slot the game re-saved after 1.38-1.41
+  adds), with the stats (lifetimemoneyspent/numpurchased vehicleregistration, stolen.<model>, numpurchased.<model>,
+  spendvehiclemods.<model>, nummods.<model>) and the checking ledger. Third-party saves only as weak support.
+  PROVEN from game-written data:
+  * Registering a car in the game writes no registration row. The owner registered two stolen cars (stats and ledger
+    agree): the '80 Impaler between A3 and A4 (stolen.impaler6 1 -> 2, numpurchased.impaler6 0 -> 1, VEHICLE
+    REGISTRATION COSTS 0 -> 1,050, a -1,050 checking entry) and the Allander between A5 and A6a (2,650). Neither got a
+    row at slotid_registration; that row (item 0x1b0f3a0e) is under the three edition cars only, 38 of 38, and under
+    0 of the 69 other vehicle rows. So the registration row 1.42.2 to 1.44.1 added "so the car spawns registered
+    instead of red/WANTED" is not how the game registers a car, and Neon Tide found on a PS5 that the game keeps such
+    rows but a gas station still won't serve the car (VEHICLE_BASICS, 0.5.17). No longer written (ADD_REGISTRATION_ROW).
+  * VehicleBitSets 0x10 (TAG_BIT) is on 2 cars of the owner's, never on a bought, registered or story car: the Comet S2
+    and the Baller ST-D, which the game gave Lucia and Jason together between A1 and A2 (GUIDs written together,
+    0x402c01da and 0x402c020e; acquired stat 2395b4b5 set, stolen 0, numpurchased 0). Every other owned car parked in
+    a garage carries 0x20 without 0x10: 32 (18 rows), or 32 with the transient 0x400/0x800/0x1000 bits a car out or at
+    a shop has (two cars the game parked without owning them carry 0x2000 alone). 1.42.2 to 1.44.1 wrote 48 (0x30)
+    for every added car with a record: the value SaveRift's generator and Neon Tide write, never the game's for a car
+    it bought, registered or gave in the story.
+  * No game-written vehicle row uses a configuration hash as its serial (0 of 69), and every record the game wrote has
+    a nonzero number in its bytes 24-25 (140 of 140). 1.42.2 to 1.44.1 used the stock build's configuration as the
+    serial and wrote 0 there.
+  * ScriptVehicleTracking (39f9d084) holds no stolen or wanted state for a garage car: it keys only the cars out on the
+    street by serial (position, repair cost, two flags that don't follow 0x10). No other per-vehicle field differs.
+  INFERRED, not proven (needs a PS5): that 0x10 IS the red tag. For it: the Comet S2 kept 0x10 in every later save (to
+    the 2 Dec downloads) and never had a single mod bought (spendvehiclemods.comet7 and nummods.comet7 stay 0) although
+    from A4 on it has the value of the column Neon Tide calls ModShops ($0x3ac987de, V_IMPOUND here) that the modded
+    Allander has; the Baller ST-D lost 0x10 between A3 and A4 and only then had its first mod bought ($90, A5); cars
+    without it took mods (the Allander, $400). Against it: 1.38 to 1.41 wrote 32 and
+    some red tags were reported then too (those versions also added cars without any record; the game re-saved such
+    cars unchanged at 0 or 32 and never set 0x10 on them), and in the third-party 100% save cars with 0x10 had mods
+    bought (when is not known). So 0x10 explains the tag on cars added by 1.42.2 to 1.44.1 at best, not every report.
+  WHAT 1.44.2 DOES: new adds are written the game's way: VehicleBitSets 32, a fresh serial, a numbered record, no
+    registration row. A repair ("untag") clears 0x10 on cars an editor added (a registration row under a non-edition
+    car, or a record numbered 0: shapes no game-written car has, _untag_state), one number each, nothing else; a car
+    the game itself marked (the Comet S2) is left alone. Experimental and not tested on a PS5. The test that settles
+    it: clear the tag on one added car only, load the save, and see whether the mark goes and a mod shop takes it.
+
+POLICE LOOK (add with "police": true; Neon Tide's method, GPL-3.0-or-later; garagepolice.py has the details)
+  The patrol car's parts (light bar where it has one, markings, police parts) under the model's NORMAL spec, item and
+  configuration, parked in a garage spot as any added car: offered for the Tempesta and the '19 Buffalo, the two
+  models Neon Tide read a patrol car's part list for. Neon Tide tried this on a PS5: delivered, takes fuel, can be
+  modded. Its other way, the police build (the record naming <model>_police_spec), was delivered and driven but takes
+  no fuel and no mods, and its row item is a guess for most models, so it isn't offered. Only with "experimental": true
+  (experimental_only); a model without a police list is no_police_build. Untested by Save Garage on a PS5.
 
 GTA+ ELEGY (edition_not_delivered; GitHub issue #85, 2 Dec 2026, 1.43.7)
   An Elegy added to the GTA+ (Caledonia Boulevard / Crosstown) garage showed on the map as parked there, but the
@@ -208,6 +256,7 @@ from collections import Counter
 
 import featurelib as fl
 import garagedata as gd
+import garagepolice as gp
 import garagestock as gs
 import money
 import savedit
@@ -255,9 +304,20 @@ SPOT = [J('slotid_vehicle_%d' % k) for k in range(3)]
 SPOT_INDEX = {h: k for k, h in enumerate(SPOT)}
 SPOT_ORDER = {(1, False): (0,), (2, False): (1, 0), (3, False): (0, 1, 2), (1, True): (0,), (2, True): (0, 1), (3, True): (0, 1, 2)}
 TRUNK_ITEM = {n: J('vehicle_trunk_storage_%d' % n) for n in (2, 4, 6)}
-PARKED_BITS = 32                                         # VehicleBitSets of a parked car with a record (33 of 60 game rows)
-REGISTERED_BITS = 48                                     # VehicleBitSets (32 | 16) of a newly added parked car with a record
-REGISTRATION_ITEM = 0x1b0f3a0e                           # item held in slotid_registration (eq=True) on owned road vehicles
+# VehicleBitSets (RED TAG in the module notes). PARKED_BITS: what the game writes for an owned car parked in a garage spot
+# (every registered, bought or story car of the owner's game-only saves), and what an added car with a record gets.
+# REGISTERED_BITS: what 1.42.2 to 1.44.1 wrote instead (32 | 16, the value Neon Tide and SaveRift's generator write); kept
+# only to recognise those cars. TAG_BIT (0x10): set by the game on just two owned cars of the owner's saves, never
+# bought or registered, the one that kept it never modded; the likeliest save-side form of the red tag (INFERRED).
+PARKED_BITS = 32
+REGISTERED_BITS = 48
+TAG_BIT = 0x10
+REGISTRATION_ITEM = 0x1b0f3a0e                           # item held in slotid_registration (eq=True) under the 3 edition cars
+# 1.42.2 to 1.44.1 put a registration row under every added road vehicle. The game writes one only under the three edition
+# cars (38 of 38 such rows in the owner's game-only saves, 0 of the other 69 vehicle rows), and registering a car in the
+# game (paying VEHICLE REGISTRATION COSTS for a stolen one) writes none (RED TAG). Off: an added car gets the rows a
+# game-made car of its kind has. Kept as a switch, with the code, in case a PS5 test shows otherwise.
+ADD_REGISTRATION_ROW = False
 WEAR_ROWS = (                                            # base wear items held under four-wheeled owned road vehicles (eq=False)
     ('bodywork', 0x7521f812),
     ('engine', 0xf976a238),
@@ -1052,7 +1112,23 @@ def _choice(choice):
         raise fl.FeatureError('bad_request')
     if set(choice) & UPGRADE_KEYS_TOP:
         raise fl.FeatureError('not_supported_yet')
-    if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'remove', 'replace', 'experimental', 'autosave'}:
+    if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'remove', 'replace', 'untag', 'experimental', 'autosave'}:
+        raise fl.FeatureError('bad_request')
+    # untag: "all", or the record ids of cars added by an editor whose VehicleBitSets carry TAG_BIT (_plan_untag)
+    untag_raw = choice.get('untag')
+    if untag_raw is None:
+        untag = []
+    elif untag_raw == 'all':
+        untag = 'all'
+    elif isinstance(untag_raw, list):
+        untag = []
+        for x in untag_raw:
+            key = _hexid(x, 'bad_request')
+            if not key:
+                raise fl.FeatureError('bad_request')
+            if key not in untag:
+                untag.append(key)
+    else:
         raise fl.FeatureError('bad_request')
     plates = choice.get('plates')
     plates = [] if plates is None else plates
@@ -1121,7 +1197,7 @@ def _choice(choice):
             raise fl.FeatureError('bad_request')
         if set(a) & UPGRADE_KEYS:
             raise fl.FeatureError('not_supported_yet')
-        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate'}:
+        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate', 'police'}:
             raise fl.FeatureError('bad_request')
         mh = _hexid(a['model'], 'bad_request')
         if mh not in MODELS:
@@ -1135,6 +1211,18 @@ def _choice(choice):
             raise fl.FeatureError('bad_request')
         if trunk is not None and (isinstance(trunk, bool) or not isinstance(trunk, int)):
             raise fl.FeatureError('bad_request')
+        police = a.get('police', False)
+        if not isinstance(police, bool):
+            raise fl.FeatureError('bad_request')
+        if police:
+            # the police look (POLICE LOOK in the module notes): a patrol car's parts on the normal car, Neon Tide's
+            # method; only for a model with a police list and a known normal spec, with its record, and only on request
+            if edition or record == 'none':
+                raise fl.FeatureError('bad_request')
+            if _police_build(mh) is None:
+                raise fl.FeatureError('no_police_build')
+            if not exp:
+                raise fl.FeatureError('experimental_only')
         if edition:
             if mh not in EDITIONS:
                 raise fl.FeatureError('no_edition_car')
@@ -1157,7 +1245,7 @@ def _choice(choice):
             spot = (int(m.group(1), 16), bool(m.group(2)), None if m.group(3) is None else int(m.group(3)))
             if spot[1] and not exp:
                 raise fl.FeatureError('experimental_only')
-        out.append({'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate})
+        out.append({'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate, 'police': police})
     # remove: cars to take out of the save (a record id or a spot id each). replace: a car to take out and a model to
     # put in the freed spot (the add path fills it). A car named more than once, by remove or replace, is one target.
     remove_raw = choice.get('remove')
@@ -1191,7 +1279,7 @@ def _choice(choice):
         plate = plate_bytes(x['plate']) if x.get('plate') is not None else None
         replace.append({'tid': tid, 'target': {'kind': kind, 'val': val}, 'model': mh, 'record': rec, 'plate': plate})
     return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave, 'plates': edits,
-            'upgrades': upgrades, 'remove': remove, 'replace': replace}
+            'upgrades': upgrades, 'remove': remove, 'replace': replace, 'untag': untag}
 
 
 # ---------------------------------------------------------------- planning
@@ -1235,16 +1323,25 @@ def _fresh32(seed, taken):
         k += 1
 
 
-def _vehicle_child_rows(mh):
-    """Child rows (item, slot, eq) a newly added non-edition garage vehicle carries under its vehicle row:
-    registration (item 0x1b0f3a0e at slotid_registration, eq=True) for motorised road vehicles so the car
-    spawns registered instead of red/WANTED; the five base wear rows (eq=False) for four-wheeled civilian
-    road vehicles whose model name is known; and the model's own trunk row (eq=False) when garagedata.MODELS
-    records one. Bicycles, aircraft, watercraft, trains and trailers carry no registration or wear rows."""
+def _vehicle_child_rows(mh, police=False):
+    """Child rows (item, slot, eq) a newly added non-edition garage vehicle carries under its vehicle row.
+
+    A police look (police=True) of a model whose game-made rows are known (garagepolice.mod_rows: the Tempesta's, as Neon
+    Tide read them from a Tempesta the game made) gets exactly those, trunk included. Any other car gets: the five base
+    wear rows (eq=False) for four-wheeled civilian road vehicles whose model name is known (the game writes them under
+    some of its own cars, the Comet S2 and the '70 Ganado among them), and the model's own trunk row (eq=False) when
+    garagedata.MODELS records one. Bicycles, aircraft, watercraft, trains and trailers carry no wear rows.
+
+    No registration row (ADD_REGISTRATION_ROW is off): the game writes one only under the three edition cars, and its own
+    registration of a car adds none (RED TAG in the module notes). 1.42.2 to 1.44.1 wrote one (item 0x1b0f3a0e at
+    slotid_registration, eq=True) under every motorised road vehicle on the untested belief that it stops the red tag."""
+    if police and gp.mod_rows(mh):
+        return list(gp.mod_rows(mh))
     m = MODELS[mh]
     rows = []
     if m['class'] not in NO_REG_CLASSES and m['gameClass'] != 'VC_CYCLE':
-        rows.append((REGISTRATION_ITEM, S_REGISTRATION, True))
+        if ADD_REGISTRATION_ROW:
+            rows.append((REGISTRATION_ITEM, S_REGISTRATION, True))
         if m['class'] in WEAR_CLASSES and m['name']:
             for kind, item in WEAR_ROWS:
                 rows.append((item, J('slotid_vmod_%s_base_wear_%s' % (m['name'], kind)), False))
@@ -1274,6 +1371,31 @@ def _donor(mh, edition):
     return donor
 
 
+def _police_build(mh):
+    """The police look of a model as a build _stock_record_raw takes (POLICE LOOK in the module notes): the model's NORMAL
+    spec (its stock build's or donor record's, which is joaat(<model>_base_spec) for both models offered) and the patrol
+    car's part list from garagepolice (Neon Tide's), less the parts no record Save Garage builds carries (OMITTED_PARTS).
+    None for a model without a police list or without a known normal spec. 'config' 0: the car gets a serial of its own."""
+    parts = gp.police_parts(mh)
+    m = MODELS.get(mh)
+    if not parts or not m or not m['name']:
+        return None
+    src = gs.STOCK.get(mh) or gd.DONORS.get(mh)
+    spec = J(m['name'] + '_base_spec')
+    if src is None or src['spec'] & M32 != spec:
+        return None
+    words = [p for p in parts if p not in OMITTED_PARTS]
+    return {'kind': 'stock', 'model': mh, 'spec': spec, 'config': 0, 'preset': 0, 'source': 'police', 'words': len(words),
+            'bytes': 42 + 4 * len(words) + 12 + PLATE_LEN + 12, 'upgrades': (),
+            'note': 'police look: a patrol car\'s parts on the normal car (Neon Tide)',
+            'parts_hex': struct.pack('<%dI' % len(words), *words).hex()}
+
+
+def police_models():
+    """The models the Garage adds with a police look: those _police_build can build, in catalogue order."""
+    return [mh for mh in MODELS if _police_build(mh) is not None]
+
+
 def _record_mode(a):
     """'donor' or 'none' for one add. An explicit 'donor' or 'none' is honoured as asked. For 'auto': an edition car
     gets none (the car before delivery, which the game delivers itself); a garage_seen civilian model gets 'donor'
@@ -1283,6 +1405,8 @@ def _record_mode(a):
     stock build or clean (un-upgraded) donor record exists (keeping the Rhino Tank's PS5-confirmed route). A
     non-edition 'none' is only written with experimental (no_parts_record, checked in _plan): see CARS WITHOUT A RECORD
     in the module notes."""
+    if a.get('police'):
+        return 'donor'                                  # a police look is its record (_police_build)
     d = _donor(a['model'], a['edition'])
     if a['record'] == 'donor':
         if d is None:
@@ -1470,6 +1594,106 @@ def _plan_upgrades(req, s, v):
     return plan
 
 
+def _record_numbers(s):
+    """{record id: the number in its bytes 24-25} of every vehicle record of the save that is in the known layout."""
+    try:
+        recs = fl.payload(s.text(SEC_VEH), SEC_VEH)[K_RECORDS]
+    except (KeyError, ValueError, TypeError, money.SaveError):
+        return {}
+    out = {}
+    for rec in recs if isinstance(recs, list) else ():
+        raw = _record_raw(rec)
+        if raw is not None and record_tlvs(raw) is not None:
+            out[rec[K_REC_ID] & M32] = struct.unpack_from('<H', raw, 24)[0]
+    return out
+
+
+def _untag_state(v, nums):
+    """{vehicle row GUID: None (its tag can be cleared) or why not} for every vehicle row that carries TAG_BIT.
+
+    Only a car an editor added is offered (RED TAG in the module notes): a non-edition car (not in
+    vehicle_storage_exclusive) with a record, parked in a garage spot, that carries either a registration row under it
+    (which the game writes only under the three edition cars, so 1.42.2 to 1.44.1 or Neon Tide wrote it) or a record whose
+    bytes 24-25 are 0 (every record the game wrote has a number there; Save Garage's stock records before 1.44.2 and
+    Neon Tide's did not). A car the game itself marked (the owner's Comet S2) is left alone: 'game'. Others: 'edition',
+    'no_record', 'not_parked'."""
+    out = {}
+    for r in v['vehicles']:
+        if not r['cols'][V_BITS] & TAG_BIT:
+            continue
+        par = v['by_guid'].get(r['parent_guid'])
+        key = r['cols'][V_KEY] & M32
+        kids = v['kids'].get(r['guid'], [])
+        if par is v['exclusive']:
+            out[r['guid']] = 'edition'
+        elif not key:
+            out[r['guid']] = 'no_record'
+        elif par is None or par['slot'] != S_GARAGE or r['slot'] not in SPOT_INDEX:
+            out[r['guid']] = 'not_parked'
+        elif any(k['slot'] == S_REGISTRATION for k in kids) or nums.get(key) == 0:
+            out[r['guid']] = None
+        else:
+            out[r['guid']] = 'game'
+    return out
+
+
+def _plan_untag(req, s, v):
+    """The cars whose TAG_BIT to clear: [(row, old bits, new bits)]. "all" takes every car _untag_state offers; a list
+    names cars by record id, each of which must be one of them (stale_item: no car has that record id; read_only: the
+    car has the bit but isn't one Save Garage may clear). A named car without the bit is skipped, so applying the edit
+    again changes nothing."""
+    if not req['untag']:
+        return []
+    state = _untag_state(v, _record_numbers(s))
+    if req['untag'] == 'all':
+        rows = [r for r in v['vehicles'] if state.get(r['guid'], 'x') is None]
+    else:
+        rows = []
+        for key in req['untag']:
+            hits = [r for r in v['vehicles'] if r['cols'][V_KEY] & M32 == key]
+            if not hits:
+                raise fl.FeatureError('stale_item')
+            if len(hits) != 1:
+                raise fl.FeatureError('record_shared')
+            r = hits[0]
+            if r['guid'] not in state:
+                continue                                # no tag bit: nothing to clear (applying again is a no-op)
+            if state[r['guid']] is not None:
+                raise fl.FeatureError('read_only')
+            if r not in rows:
+                rows.append(r)
+    return [(r, r['cols'][V_BITS], r['cols'][V_BITS] & ~TAG_BIT) for r in rows]
+
+
+def _write_untag(t, v, plan):
+    """Clear TAG_BIT in the VehicleBitSets cell of each planned car, in place (one number each, nothing else), and check
+    that the inventory reads back as before with exactly those cells changed."""
+    k = b'"%s":' % K_VEH.encode()
+    for r, old, new in plan:
+        vs = t.index(k, money._main(t, 0)) + len(k)
+        cols = {kk: a for kk, a, _z in fl.members(t, vs)}
+        if tuple(cols) != VEH_COLUMNS:
+            raise fl.FeatureError('garage_layout')
+        t = fl.typed_set(t, cols[V_BITS], r['pos'], _tok(old), _tok(new))
+    v2 = _view(t)
+    want = {r['guid']: new for r, _old, new in plan}
+    if len(v2['rows']) != len(v['rows']):
+        raise fl.FeatureError('verify_failed')
+    for a, b in zip(v['rows'], v2['rows']):
+        if a['list'] != b['list'] or a['guid'] != b['guid'] or a['parent_guid'] != b['parent_guid'] or a['item'] != b['item'] \
+                or a['slot'] != b['slot']:
+            raise fl.FeatureError('verify_failed')
+        if a['list'] == 2:
+            exp = dict(a['cols'], **({V_BITS: want[a['guid']]} if a['guid'] in want else {}))
+            if b['cols'] != exp:
+                raise fl.FeatureError('verify_failed')
+        elif (a['qty'], a['eq']) != (b['qty'], b['eq']):
+            raise fl.FeatureError('verify_failed')
+    if v2['items'] != v['items'] or v2['parents'] != v['parents']:
+        raise fl.FeatureError('verify_failed')
+    return t, v2
+
+
 # ---------------------------------------------------------------- building the rows
 def _main_row(guid, parent_guid, item, slot, qty=1, eq=False):
     return {'list': 1, 'guid': guid, 'parent_guid': parent_guid, G: guid, I: item & M32, S: slot & M32, Q: qty, F: eq}
@@ -1521,23 +1745,21 @@ def _build(v, ctx, gives, adds, upgrades=()):
             objects.append({'what': 'edition_car', 'add': a, 'rows': rows[first:], 'key': key})
             continue
         g, k = a['garage'], a['k']
-        child_specs = _vehicle_child_rows(mh)
+        police = bool(a.get('police'))
+        child_specs = _vehicle_child_rows(mh, police)
         block = guids.block(1 + len(child_specs))
         gguid = g['row']['guid'] if g['row'] is not None else garage_guid[(g['pid'], g['ambient'])]
-        rec_src = _donor(mh, False) if a['mode'] == 'donor' else None
-        config = rec_src.get('config', 0) if rec_src else 0
-        if config and config not in serial_taken and config != M32:
-            serial_taken.add(config)
-            serial = config
-        else:
-            serial = _fresh32('sgarage/serial/%08x/%d' % (mh, block[0] & M32), serial_taken)
+        rec_src = (_police_build(mh) if police else _donor(mh, False)) if a['mode'] == 'donor' else None
+        # a serial of its own, never the build's configuration hash: no row of the owner's game-written saves has a
+        # configuration hash as its serial (1.42.2 to 1.44.1 used the stock build's when free; RED TAG in the notes)
+        serial = _fresh32('sgarage/serial/%08x/%d' % (mh, block[0] & M32), serial_taken)
         preset = rec_src.get('preset', 0) if rec_src else 0
         key = 0
         if a['mode'] == 'donor':
             key = _fresh32('sgarage/record/%08x/%d' % (mh, block[0] & M32), key_taken)
             records.append((key, rec_src, a['plate']))
         rows.append(_vehicle_row(block[0], gguid, MODELS[mh]['item'], SPOT[k], SPOT[k], serial, key,
-                                 REGISTERED_BITS if key else 0, g['pid'], preset))
+                                 PARKED_BITS if key else 0, g['pid'], preset))
         for idx, (item, slot_h, eq) in enumerate(child_specs, 1):
             rows.append(_main_row(block[idx], block[0], item, slot_h, eq=eq))
         objects.append({'what': 'vehicle', 'add': a, 'rows': rows[first:], 'key': key, 'spot': _spot_id(g['pid'], g['ambient'], k)})
@@ -1606,9 +1828,19 @@ def _record_footer(recs):
     return DEFAULT_FOOTER
 
 
-def _stock_record_raw(d, plate=None, footer=DEFAULT_FOOTER):
+def _record_number(key):
+    """The 16-bit number a record Save Garage builds carries in its bytes 24-25: the two halves of its record id XORed
+    together (never 0). Every record of the owner's game-written saves has a nonzero number there (meaning unknown), and
+    1.42.2 to 1.44.1 wrote 0 in every record they built; Neon Tide 0.5.18 sets it the same way for the Tempestas it says
+    can be tuned. Aligning with the game, not a proven cure (RED TAG in the module notes)."""
+    return (((key >> 16) ^ key) & 0xffff) or 1
+
+
+def _stock_record_raw(d, plate=None, footer=DEFAULT_FOOTER, key=None):
     """Build a garage-form packed vehicle record (header + tag-1 parts + tag-7 plate + terminator)
-    from a garagestock.STOCK entry and return (bytes, CRC-32)."""
+    from a garagestock.STOCK entry (or a police look, _police_build) and return (bytes, CRC-32). With the record id
+    (key) the header's bytes 24-25 get _record_number(key), as the game's own records have a number there; without one
+    (a check of the build alone) they stay 0."""
     plate = DONOR_BYTES if plate is None else plate
     if not isinstance(plate, bytes) or len(plate) != PLATE_LEN:
         raise fl.FeatureError('verify_failed')
@@ -1622,7 +1854,7 @@ def _stock_record_raw(d, plate=None, footer=DEFAULT_FOOTER):
     total = 42 + len(parts_bytes) + 12 + PLATE_LEN + 12
     out = bytearray(total)
     struct.pack_into('<IIIIII', out, 0, total, 0, 10, 1, d['spec'] & M32, d['model'] & M32)
-    struct.pack_into('<H', out, 24, 0)
+    struct.pack_into('<H', out, 24, _record_number(key & M32) if key else 0)
     struct.pack_into('<IIII', out, 26, 1, parts_len, 0, wc)
     out[42:42 + len(parts_bytes)] = parts_bytes
     p_at = 42 + len(parts_bytes)
@@ -1651,10 +1883,11 @@ def _donor_raw(d, plate=None):
     return raw, zlib.crc32(raw) & M32
 
 
-def _record_raw_bytes(d, plate=None, footer=DEFAULT_FOOTER):
-    """(bytes, CRC-32) for either a garagestock stock build or a pre-packed garagedata donor record."""
+def _record_raw_bytes(d, plate=None, footer=DEFAULT_FOOTER, key=None):
+    """(bytes, CRC-32) for either a garagestock stock build (or a police look) or a pre-packed garagedata donor record.
+    A donor record keeps the number the game gave it; a built one gets the record id's (_record_number)."""
     if d.get('kind') == 'stock':
-        return _stock_record_raw(d, plate, footer)
+        return _stock_record_raw(d, plate, footer, key)
     return _donor_raw(d, plate)
 
 
@@ -1662,7 +1895,7 @@ def _write_records(t, records, footer=DEFAULT_FOOTER):
     a, z = fl.walk(t, fl.CODE, fl.key(SEC_VEH), K_RECORDS)
     toks = []
     for key, d, plate in records:
-        raw, crc = _record_raw_bytes(d, plate, footer)
+        raw, crc = _record_raw_bytes(d, plate, footer, key)
         toks.append(b'{"%s":%d,"%s":1,"%s":%d,"%s":{"$content":"char_array","$data":[%s]}}' % (
             K_REC_ID.encode(), key, K_REC_VER.encode(), K_REC_CRC.encode(), crc, K_REC_BYTES.encode(),
             b','.join(b'%d' % x for x in raw)))
@@ -2095,7 +2328,8 @@ def _replace_add(rep, spot, experimental):
 # ---------------------------------------------------------------- apply
 def apply(b, choice):
     """choice: {'add': [{'model': hash, 'spot': id (optional), 'record': 'auto' | 'donor' | 'none', 'edition': bool,
-    'trunk': n (optional), 'plate': text (optional, with a record)}], 'properties': {'give': [property ids], 'ledger':
+    'trunk': n (optional), 'plate': text (optional, with a record), 'police': bool (optional, the police look, with
+    experimental)}], 'untag': 'all' | [record id ...] (optional, RED TAG), 'properties': {'give': [property ids], 'ledger':
     bool}, 'plates': [{'key': record id, 'from': the plate read() gave, 'to': text}], 'upgrades': [{'key': record id,
     'add': ['turbo' | 'transmission' | 'nitrous']}], 'remove': [car ...], 'replace': [{'key': car, 'model': hash,
     'record': 'auto' | 'donor' | 'none' (optional), 'plate': text (optional)}], 'experimental': bool,
@@ -2131,17 +2365,31 @@ def apply(b, choice):
             status, spot = freed.get(rep['tid'], ('absent', None))
             if status == 'ok':                          # the car was there and in a garage spot; fill the freed spot
                 req['add'].append(_replace_add(rep, spot, req['experimental']))
-    if not req['add'] and not req['give'] and not req['plates'] and not req['upgrades']:
+    if not req['add'] and not req['give'] and not req['plates'] and not req['upgrades'] and not req['untag']:
         return b, log
     s = fl.Save(b)
     t = s.text(SEC_INV)
     v = _view(t)
+    # the red tag of cars an editor added: one bit of their VehicleBitSets, cleared first, in place (RED TAG)
+    untag = _plan_untag(req, s, v)
+    if untag:
+        t, v = _write_untag(t, v, untag)
+        s.set_text(SEC_INV, t)
+        for r, old, new in untag:
+            par = v['by_guid'][r['parent_guid']]
+            cont = v['by_guid'][par['parent_guid']]
+            mh = next((m['hash'] for m in MODELS.values() if m['item'] == r['item']), None)
+            log.append({'what': 'garage', 'step': 'untag', 'model': fl.hexid(mh) if mh is not None else None,
+                        'key': fl.hexid(r['cols'][V_KEY]), 'from': old, 'to': new, 'experimental': True,
+                        'label': 'Red tag cleared: %s (%s, spot %d)' % (model_label(mh) if mh is not None else fl.hexid(r['item']),
+                                                                       property_label(v['by_guid'][cont['parent_guid']]['item']),
+                                                                       SPOT_INDEX[r['slot']] + 1)})
     ctx = _context(s, v)
     gives, adds = _plan(req, v, ctx)
     plates = _plan_plates(req, s, v)
     upgrades = _plan_upgrades(req, s, v)
     if not gives and not adds and not plates and not upgrades:
-        return b, log
+        return (s.build() if untag else b), log
     rows, records, objects = _build(v, ctx, gives, adds, upgrades)
     if len(v['items']) + len(rows) > ITEM_BUDGET and rows:
         raise fl.FeatureError('item_limit')
@@ -2168,7 +2416,7 @@ def apply(b, choice):
                                             K_REC_BYTES: {'$content': 'char_array', '$data': list(raw_bytes)}})
         want = []
         for key, d, plate in records:
-            raw, crc = _record_raw_bytes(d, plate, footer=footer)
+            raw, crc = _record_raw_bytes(d, plate, footer=footer, key=key)
             want.append({K_REC_ID: key, K_REC_VER: 1, K_REC_CRC: crc, K_REC_BYTES: {'$content': 'char_array', '$data': list(raw)}})
         changed = [new[idx] for idx in edited] + new[len(old):]
         if new != expect + want or {k: x for k, x in whole2.items() if k != K_RECORDS} != {k: x for k, x in whole.items() if k != K_RECORDS} \
@@ -2262,7 +2510,7 @@ def apply(b, choice):
             continue
         mh = a['model']
         m = MODELS[mh]
-        d = _donor(mh, a['edition']) if a['mode'] == 'donor' else None
+        d = (_police_build(mh) if a.get('police') else _donor(mh, a['edition'])) if a['mode'] == 'donor' else None
         rec = {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']), 'note': d['note']} if d else None
         plate = plate_text(a['plate'] or DONOR_BYTES) if d else None
         if o['what'] == 'edition_car':
@@ -2274,11 +2522,13 @@ def apply(b, choice):
         else:
             g = a['garage']
             log.append({'what': 'garage', 'step': 'vehicle', 'model': fl.hexid(mh), 'name': m['name'], 'tag': m['tag'],
-                        'label': 'Vehicle added: %s (%s%s, spot %d of %d)' % (
-                            model_label(mh), property_label(g['pid']), ', parking' if g['ambient'] else '', a['k'] + 1, g['capacity']),
+                        'label': 'Vehicle added: %s%s (%s%s, spot %d of %d)' % (
+                            model_label(mh), ' (police look)' if a.get('police') else '', property_label(g['pid']),
+                            ', parking' if g['ambient'] else '', a['k'] + 1, g['capacity']),
                         'from': '', 'to': 'added', 'spot': o['spot'], 'property': fl.hexid(g['pid']), 'record': a['mode'],
                         'donor': rec, 'plate': plate, 'trunk': m['trunk'] or None, 'rows': len(o['rows']),
-                        'experimental': g['ambient'] or PROPERTIES[g['pid']]['kind'] in EXPERIMENTAL_KINDS})
+                        'police': bool(a.get('police')),
+                        'experimental': bool(a.get('police')) or g['ambient'] or PROPERTIES[g['pid']]['kind'] in EXPERIMENTAL_KINDS})
     txt, slog = st.apply()
     if slog:
         s.set_text(fl.STATS, txt)
@@ -2344,11 +2594,15 @@ def read(b):
         for i, rec in enumerate(recs_list):
             if isinstance(rec, dict) and isinstance(rec.get(K_REC_ID), int):
                 rec_by_id.setdefault(rec[K_REC_ID] & M32, []).append(i)
+        tags = _untag_state(v, _record_numbers(s))
         for r in v['vehicles']:
             par = v['by_guid'].get(r['parent_guid'])
             mh_inv = next((m['hash'] for m in MODELS.values() if m['item'] == r['item']), None)
             owned_models.add(mh_inv)
             mh, modded, slot_model = _display_model(r, recs_list, rec_by_id)
+            # a police car the game parked under its police spec item (0x4e72e665 is the Gauntlet Hellfire's): named
+            # after its model, "(police)"; its model stays unknown to the rest (it is not that model's own item)
+            police_of = J(gp.POLICE_ITEMS[r['item']]) if mh_inv is None and r['item'] in gp.POLICE_ITEMS else None
             where = 'garage' if par is not None and par['slot'] == S_GARAGE else \
                 'exclusive' if par is v['exclusive'] else 'impound' if r['cols'][V_IMPOUND] else 'storage'
             # the spot it stands in: a garage car's own garage_0N (an impound lot's is no spot), an edition car's property
@@ -2375,10 +2629,17 @@ def read(b):
             up = ups.get(r['guid'])
             m_info = MODELS.get(mh_inv) if mh_inv is not None else None
             installed_parts = _installed_parts(m_info['name'] if m_info else None, v['kids'].get(r['guid'], ()))
+            label = (model_label(police_of) if police_of in MODELS else gp.POLICE_ITEMS[r['item']]) + ' (police)' \
+                if police_of is not None else model_label(mh) if mh is not None else fl.hexid(r['item'])
             vehicles.append({'model': fl.hexid(mh) if mh is not None else None, 'item': fl.hexid(r['item']),
-                             'label': model_label(mh) if mh is not None else fl.hexid(r['item']), 'where': where,
+                             'label': label, 'where': where,
                              'storage': storage, 'guid': '%016x' % (r['guid'] & M64), 'tracked': tracked,
                              'modded': modded, 'slotModel': slot_model, 'owner': owner,
+                             'policeOf': fl.hexid(police_of) if police_of is not None else None,
+                             # the red tag (RED TAG in the module notes): TAG_BIT in its VehicleBitSets, and whether Save
+                             # Garage may clear it (a car an editor added) or why not
+                             'tagged': r['guid'] in tags, 'untagEdit': tags.get(r['guid'], 'x') is None,
+                             'untagWhy': tags.get(r['guid']) if r['guid'] in tags else None,
                              'property': fl.hexid(r['cols'][V_PROP]) if r['cols'][V_PROP] else None,
                              'spot': SPOT_INDEX.get(r['cols'][V_PARK] & M32), 'spotId': spot_id, 'record': bool(r['cols'][V_KEY]),
                              'key': (cars.get(r['guid']) or {}).get('key'), 'plate': (cars.get(r['guid']) or {}).get('plate'),
@@ -2390,6 +2651,7 @@ def read(b):
                              'upgrades': {'installed': up['installed'], 'canAdd': up['canAdd'], 'blocked': up['blocked']} if up and not up['why'] else None,
                              'installedParts': installed_parts})
         out['vehicles'] = vehicles
+        out['untag'] = {'count': sum(1 for x in tags.values() if x is None), 'experimental': True, 'tested': False}
         spots = []
         for g in _garages(v):
             for k in range(g['capacity']):
@@ -2416,6 +2678,7 @@ def read(b):
                       'storyGiven': p['storyGiven']})
     out['properties'] = props
     cat = []
+    police = set(police_models())
     for mh, m in MODELS.items():
         d = _donor(mh, False)
         child_rows = _vehicle_child_rows(mh)
@@ -2426,6 +2689,11 @@ def read(b):
                     # (no_parts_record), as it spawns without wheels (CARS WITHOUT A RECORD in the module notes)
                     'noRecord': _record_mode({'model': mh, 'edition': False, 'record': 'auto'}) == 'none',
                     'childRows': len(child_rows),
+                    # the police look (POLICE LOOK in the module notes): added with "police": true, experimental only;
+                    # the rows and record bytes it writes, for the page's estimate
+                    'policeLook': mh in police,
+                    'policeRows': len(_vehicle_child_rows(mh, True)) if mh in police else None,
+                    'policeBytes': _police_build(mh)['bytes'] if mh in police else None,
                     'registered': any(slot == S_REGISTRATION for _, slot, _ in child_rows),
                     'donor': {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']),
                               'note': d['note']} if d else None,
