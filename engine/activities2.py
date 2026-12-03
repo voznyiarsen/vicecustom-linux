@@ -19,7 +19,11 @@ VIDEO GAMES PLAYED 2/4 (videogames; verified)
               mirrors the games (totalplayingtimems.arcadegameany = sum of the games' times, 605177 = 318860 + 286317
               at A0, 2027723 = 1741406 + 286317 at A5; A4 -> A5 completed.survivor -> <57e18f3a>.arcadegameany 0 -> 1
               is the games-completed count, not this line). The GAMES page showed 2 of 4 games, the two started.
-  not touched completed.* and <57e18f3a> (games finished), play times, high scores, ScriptArcadeGames (8f773abc).
+  unlocks     'full' also raises unlock_arcade_<game>_unlocked (bang_for_your_buck 016d229f, survivor 2e3041c2,
+              tenebrae cc1652c7, time_jackers_rewind ee48ebc0) to state | 2: THE UNLOCK LISTS. A player's save had
+              exactly the two games its menu showed locked at 0.
+  not touched completed.* and <57e18f3a> (games finished), the menu pages' entries and play times unless the extras
+              'gamecompletion' / 'gamestats' are chosen (EXTRAS); high scores, ScriptArcadeGames (8f773abc).
 
 UNIQUE RACES WON 1/30 (races; group sizes from guides)
   item rows   raceswon.<race>, racesplayed.<race> (u32) for 41 race qualifiers (racescompleted/raceslost/cashwon per
@@ -99,8 +103,9 @@ SHOOTING RANGE GOLD MEDALS 0/42 (shootingranges; verified against VIC's genuine 
 
 POOL OPPONENTS DEFEATED 0/5 (pool; per-venue flag meaning inferred)
   rows        <68ea5b9f>.pool<venue> (bool) and gameswon.pool<venue> (int32) at 7 venues (delights, kowaachobee,
-              rustyanchor, skeetersbar, thethirstywolf, zoticos, <02ee1e5a>); <fcc85334> ('tablecompleted', weak) at
-              17 tables (+poolflemingkey, poolfleamarket cracked here); gameswon/gameslost/gamesstarted/
+              rustyanchor, skeetersbar, thethirstywolf, zoticos, <02ee1e5a>); tablecompleted (fcc85334 =
+              joaat('tablecompleted')) at 17 tables (+poolflemingkey, poolfleamarket cracked here; the menu's 'tables
+              played x / 17', written only by the extra 'pooltables'); gameswon/gameslost/gamesstarted/
               gameswithpartner.pool, <4a9631c8>.pool, <fc9aa40d>.pool.
   counter     opponentsdefeated.pool (int32; text 'Pool Opponents Defeated'); percent totalprogressmade.pool.
   evidence    never played (gamesstarted.pool = 1 since A0, nothing won or lost). Seven venues carry an opponent
@@ -111,7 +116,8 @@ POOL OPPONENTS DEFEATED 0/5 (pool; per-venue flag meaning inferred)
 
 MINI GOLF LOCATIONS PLAYED 0/2 (minigolf; meaning of coursecompleted inferred)
   rows        owners frontieradventuregolf and kinggatoradventuregolf (the two 'Adventure Golf' mini golf courses;
-              dinogolf, leaflinksgolf, mounthailesgolf are golf challenges): coursecompleted (bool),
+              dinogolf, leaflinksgolf, mounthailesgolf are golf challenges: the extra 'golfchallenges'):
+              coursecompleted (bool),
               gamescompleted.holes18/holes09 (holes09 = feaaaa45, cracked here), gameswon, gameslost,
               gameswithinpar, gameswithpartner, per-hole bestscore and holesinone; story000 gamescompleted and
               gamesstarted .holes18/.holes09 and <02076db6>.holes18/.holes09.
@@ -130,7 +136,13 @@ DRONE TIME TRIALS COMPLETED 0/42 (drones; completionstate value inferred)
   evidence    never played. completionstate is the base the stunts use, where 1 = completed (10 game-written stunt
               completions, 3 = completed with its challenge).
   writes      found = true; completionstate = 1 where 0; attempts >= 1; routescompleted per venue and the two
-              story counters += what was newly set. Best times are left at 0.
+              story counters += what was newly set. Best times are left at 0. The venue fees as paid:
+              unlock_story000_drone_racing_payment_<venue>_paid -> state | 2 for the 14 venues (THE UNLOCK LISTS).
+  limits      A route the game counts as flown has a ContentPools entry whose ids can't be derived, and the next route
+              opens only after the one before was flown under its time (a player's test with invented best times kept
+              route B locked), so the routes themselves stay the game's. The venues' map entries are not written: a
+              PS5 load turned Discovery FlagState 0xC0 back to 0x80 and dropped the Discovered names, though all 14
+              venues stayed on the map; the venues run on found.<venue>.
 
 BRET'S TARGET DECKS 0/15 (bret; counter only)
   rows        <a49f352b>.cs_bret_vogel (per contact: the CONTACTS page 'TARGET DECKS COMPLETED 0 / 15') and
@@ -141,6 +153,75 @@ BRET'S TARGET DECKS 0/15 (bret; counter only)
               deck contents (15 decks x 3 animals) are only in the game text. A save before and after one completed
               deck would show where the game keeps it.
   writes      both counters (the story-wide one only where it equalled the per-contact one) = 15, percent 100.
+
+THE UNLOCK LISTS (CodeSaveBlocks 6df5d2cf / 7f587594, read with weaponunlocks._lists: one state per id, bit flags)
+  0 locked, 2 unlocked or paid (the bit a cheat is unlocked by, challenges.py), 14 / 15 got. 32 activity entries,
+  names joaat-checked; all 32 are in the lists of every save checked (24, an early game-written one with all at 0):
+    unlock_arcade_<game>_unlocked (4)                       videogames
+    unlock_racing_<series> (5: boone_speedway, gellhorn_raceyway (the game's spelling), illegal_offroad_racing,
+      illegal_street_racing, thrillbilly)                   races
+    unlock_race_challenge_<name> (9)                        racechallenges
+    unlock_story000_drone_racing_payment_<venue>_paid (14)  drones
+  evidence    a game-written save at story 97 % holds 29 of the 32 at 2, both arcade games it never started included;
+              its three at 0 (illegal_offroad_racing, thrillbilly, tmc_mx_time_trials) are 2 in a player's save.
+              Paying a drone venue's fee in the game turned its entry 0 -> 2 (vice_beach 42cf9475, before and after;
+              the other 31 unchanged). An edit that set 10 of these 0 -> 2 (and the five under 'left out') was loaded
+              and saved on a PS5 (German) and the game kept them all; afterwards the player's menu photos showed Time
+              Jackers Rewind's open challenges (likely the lock; not confirmed on its own).
+  left out    entries the story may set, so that an edit ahead of the story can't keep a task from starting:
+              - every unlock_flow_story000_<name> entry (streetart_1010, streetart_ahol, meditation, hunting,
+                wyman_cars, kenton_treasure_charter, story_complete, ...): the story and its social posts set them.
+                streetart_1010 set 0 -> 2 ahead of the story (the value the save at story 97 % holds) likely kept the
+                1010 murals' task (Southside Storage keypad) from starting in that player's game.
+              - unlock_racing_ambrosia, unlock_racing_others, unlock_race_challenge_hamlet_bmx_stunt_run and
+                unlock_race_challenge_waning_sands_challenge: 0 in every game-written save of the player before an
+                edit set them, 2 only in the save at story 97 %, so possibly set by the story as well.
+  writes      'full' on a line raises that line's entries, the extra 'unlocks' all 32: state | 2 where bit 2 is clear;
+              only those state tokens change, checked as weaponunlocks.apply checks its edit. An entry in neither list
+              is left out and logged as unlisted (the game decides where an id goes).
+
+EXTRAS (choice['extras']: off unless named; all but 'unlocks' need unverified_ok)
+  Rows behind menu entries that no checklist line counts, found from before/after saves and a player's menu photos
+  (PS5, German). No game-written save shows any of them finished, so they are 'inferred'.
+  unlocks         all 32 entries of THE UNLOCK LISTS ('verified': the values game-written saves hold).
+  gamecompletion  also writes the video games line at 'full'. Per game the entries its menu page ticks off, then
+                  completed.<game>:
+                  Street Trash III  challengecompleted (<5f1c67fb>) .successfulextraction and 5 more, extractions >= 1,
+                                    corecardsunlocked >= 66 and obsidiancardsunlocked >= 6 (the page's 'core cards
+                                    x / 66' and 'obsidian cards x / 6')
+                  Tenebrae Lux      endseen, completewithoutfailingpuzzle, notebookpagediscovered.page1-11,
+                                    puzzlesolved (12), <7d03fcf4>.shadowcreature1-20, <1e0053aa> (33), <09198816> and
+                                    <b47f2eae> (the two achievements shown in German as 'Vierte Wand durchgebrochen' and
+                                    'Tür zum Jenseits durchschritten')
+                  Bang For Your Buck stagecompleted, <1f82b353>, <42c73302>, <ccede0ac> per stage (3), <35818f7b>,
+                                    stagescompleted >= 3 (completed 362e5b2f, started d7a1767d and stagescompleted
+                                    0ecb9857 are these plain names)
+                  Time Jackers Rewind completewithin20minutes, <95e6fabe> (7), <27b68360>, <8b6a3776>, <abaacd47>
+                                    (the three challenges its page listed open)
+                  then completed/arcadegameany (any completed) and <57e18f3a>/arcadegameany raised to the games
+                  completed. evidence: completed.<game> -> <57e18f3a> + 1 is game-written (A4 -> A5 above). After a
+                  PS5 load, Tenebrae Lux's page read every entry done but the two achievements, and Street Trash III's
+                  cards read 14 / 66 and 0 / 6; both were written next. The game kept all of these rows in every save
+                  it wrote after them (two after the first rows, one after the cards and achievements); the Time
+                  Jackers three were loaded once, not yet read back.
+                  not written: <28c2ae44>/arcadegamesurvivor (a bool, false in every save, meaning unknown); Bang For
+                  Your Buck's '1st place on all machines x / 15': no game-written example, its candidates <52e54a72>
+                  and <561cf308>.total are 0 in every save, and ScriptArcadeGames list <6b07e995> holds a placeholder.
+  pooltables      tablecompleted.<table> = true at the 17 tables. All 17 were false in a save where 6 tables had been
+                  played, so the game may set them only for a finished game.
+  golfchallenges  coursecompleted and <81ec0283> = true for dinogolf, leaflinksgolf and mounthailesgolf (both false in
+                  every save before the edit; the Adventure Golf courses have coursecompleted only).
+  eris            challengescompleted.basketball (bool) = true: the basketball page's Eris challenge.
+                  pooltables, golfchallenges and eris were loaded on a PS5 once, not yet read back.
+  gamestats       experimental, invented values: play times raised to 65 / 22 / 19 minutes (Tenebrae Lux, Bang For Your
+                  Buck, Time Jackers Rewind; under 20 for its challenge), totalplayingtimems/arcadegameany to their
+                  sum; on a game with no kills or shots recorded, a consistent set: Time Jackers kills and held time per
+                  weapon (summing to its play time), kills and kills.enemy, and the favourite weapon as the game writes
+                  it for Street Trash III (favoriteid = favoritelabel = the weapon's hash, favoritekills and
+                  favoriteheldduration its values); Bang For Your Buck kills per animal and weapon, shots, hits,
+                  headshots, averageaccuracy = hits / shots, crates and earnings. Real values are never lowered.
+  never written   map entries of activities (Discovery FlagState 0xC0 and a Discovered name for golf, races, trials,
+                  stunt routes, pool tables and drone venues): a PS5 load reset them to 0x80 and dropped the names.
 
 LEVELS AND RISK
   choice['level'][line] = 'full' (the default) writes the rows above; 'counter' writes only the line counter and
@@ -229,6 +310,73 @@ DRONE_ROUTES = ('routea', 'routeb', 'routec')
 
 B_DECKS = 0xa49f352b
 BRET = 'cs_bret_vogel'
+
+# THE UNLOCK LISTS: (entry name, the line whose 'full' write raises it); names joaat-checked against the lists
+UNLOCKED = 2                                              # the state bit of an unlocked or paid entry
+ARCADE_UNLOCKS = ('bang_for_your_buck', 'survivor', 'tenebrae', 'time_jackers_rewind')
+RACE_SERIES = ('boone_speedway', 'gellhorn_raceyway', 'illegal_offroad_racing', 'illegal_street_racing',
+               'thrillbilly')                             # 'raceyway' as the game spells it; not ambrosia / others
+RACE_CHALLENGE_UNLOCKS = ('gir_drag_strip', 'gir_time_trial', 'kalaga_cycling_trial', 'tmc_air_time', 'tmc_drag_strip',
+                          'tmc_hillclimb_trial', 'tmc_mx_time_trials', 'tmc_oval_trials',
+                          'tmc_swamp_run')                # not hamlet_bmx_stunt_run / waning_sands_challenge
+DRONE_FEES = ('ambrosia', 'balsero', 'buckskin_swamp', 'capri', 'dalton_island', 'downtown', 'draper_island', 'hamlet',
+              'millport', 'moreau', 'port_gellhorn', 'vice_beach', 'waning_sands', 'watson_bay')
+UNLOCKS = tuple([('unlock_arcade_%s_unlocked' % x, 'videogames') for x in ARCADE_UNLOCKS]
+                + [('unlock_racing_%s' % x, 'races') for x in RACE_SERIES]
+                + [('unlock_race_challenge_%s' % x, 'racechallenges') for x in RACE_CHALLENGE_UNLOCKS]
+                + [('unlock_story000_drone_racing_payment_%s_paid' % x, 'drones') for x in DRONE_FEES])
+UNLOCK_NAME = {fl.h(n): n for n, _ in UNLOCKS}
+
+# EXTRAS: the rows behind menu entries no checklist line counts (EXTRAS in the docstring)
+SURVIVOR, TENEBRAE, BUCK, JACKERS = (g for g, _ in ARCADE)
+STAGES = (0x51a189a1, 0x6d3e40da, 0x7ee3e425)             # Bang For Your Buck's three stages
+GAME_DONE = {                                             # game -> [(bool base, [qualifiers; 0 = none])]
+    SURVIVOR: [('challengecompleted', ['successfulextraction', 0x0cb9724c, 0x5f9717e2, 0x9f9b6344, 0xe35c2fcd,
+                                       0xf90bea73])],
+    TENEBRAE: [('endseen', [0]), ('completewithoutfailingpuzzle', [0]), (0x09198816, [0]), (0xb47f2eae, [0]),
+               ('notebookpagediscovered', ['page%d' % i for i in range(1, 12)]),
+               ('puzzlesolved', ['archespuzzle', 'beachslidingpuzzle0', 'beachslidingpuzzle1', 'beachslidingpuzzle2',
+                                 'bunkerpuzzle', 'voidpuzzle', 0x15598837, 0x430dfe47, 0x49fcfa83, 0xaa1a624b,
+                                 0xd1e5c2cd, 0xdc865345]),
+               (0x7d03fcf4, ['shadowcreature%d' % i for i in range(1, 21)]),
+               (0x1e0053aa, [0x1012b3dc, 0x26d9e775, 0x367d059f, 0x3a218aac, 0x3cd215a1, 0x4bb52dd3, 0x4e90391d,
+                             0x50b63a11, 0x6360df66, 0x722c001c, 0x7b7190a7, 0x88452936, 0x89baad39, 0x8ff13393,
+                             0x96f0c196, 0x9a82cdb1, 0x9c5a4c65, 0x9e8cd385, 0xa1e55f8e, 0xaa806dac, 0xaa8ce8ca,
+                             0xab43ea3c, 0xafd9761e, 0xb4fe83c0, 0xb98006b8, 0xc38c9fc4, 0xc80fa3d7, 0xcccfb24a,
+                             0xdcda525f, 0xdf26d810, 0xe5f75fa6, 0xed6cf49c, 0xef14f6d4])],
+    BUCK: [('stagecompleted', list(STAGES)), (0x1f82b353, list(STAGES)), (0x42c73302, list(STAGES)),
+           (0xccede0ac, list(STAGES)), (0x35818f7b, [0])],
+    JACKERS: [('completewithin20minutes', [0]), (0x27b68360, [0]), (0x8b6a3776, [0]), (0xabaacd47, [0]),
+              (0x95e6fabe, [0x2b2ee533, 0x2f59d238, 0x39b1807e, 0x3b30477e, 0x4ce2f7e6, 0x98a297ba, 0xabfc87e8])],
+}
+GAME_AT_LEAST = {SURVIVOR: [('corecardsunlocked', 66, 'core cards'), ('obsidiancardsunlocked', 6, 'obsidian cards'),
+                            ('extractions', 1, 'extractions')],
+                 BUCK: [('stagescompleted', len(STAGES), 'stages completed')]}
+B_GAMES_DONE = 0x57e18f3a                                 # <57e18f3a>/arcadegameany: video games completed
+POOL_TABLES = ('poolbillionairepenthouse', 'pooldaltonisland', 'pooldelights', 'poolfleamarket', 'poolflemingkey',
+               'poolgrandmajestic', 'poolislatropical', 'pooljacobstavernbar', 'poolkowaachobee', 'poolrustyanchor',
+               'poolsandsoftime', 'poolskeetersbar', 'poolthethirstywolf', 'pooltikitouchdownbar', 'poolwhiteclam',
+               'poolzoticos', 0xc99909b7)
+B_TABLE = 'tablecompleted'                                # fcc85334
+GOLF_CHALLENGES = (('dinogolf', 'Dino Golf'), ('leaflinksgolf', 'Leaf Links'), ('mounthailesgolf', 'Mount Hailes'))
+B_GOLF2 = 0x81ec0283
+ERIS = ('challengescompleted', 'basketball', ST)
+# gamestats (experimental, invented): play-time floors in ms, Time Jackers' weapons (kills, held ms; sums = its floor),
+# Bang For Your Buck's kills per qualifier and totals
+PLAYTIME_FLOOR = {TENEBRAE: 3900000, BUCK: 1320000, JACKERS: 1140000}
+JACKERS_WEAPONS = {0x7f0243fe: (142, 351000), 0xa13bcf8e: (236, 597000), 0xe33bf980: (98, 192000)}
+BUCK_KILLS = {'buck': 64, 'doe': 58, 'critter': 22, 'trophy': 9, 'rifle': 97, 'shotgun': 38, 'minigun': 18, 'crate': 12}
+BUCK_TOTALS = {'shots': 240, 'hits': 214, 'headshots': 71, 'cratesdiscovered': 12, 'totalearnings': 18450}
+# key, label, line pulled in at 'full', confidence
+EXTRAS = (
+    ('unlocks', 'Activity menus unlocked', None, 'verified'),
+    ('gamecompletion', 'Video games completed', 'videogames', 'inferred'),
+    ('pooltables', 'Pool tables played', None, 'inferred'),
+    ('golfchallenges', 'Golf challenges completed', None, 'inferred'),
+    ('eris', 'Basketball: Eris challenge', None, 'inferred'),
+    ('gamestats', 'Video game stats (invented)', 'videogames', 'experimental'),
+)
+EXTRA = {x[0]: x for x in EXTRAS}
 
 # key, checklist label, counter (base, qual, owner), percent qualifier, total for 100%, confidence
 LINES = (
@@ -425,14 +573,71 @@ READERS = {'videogames': _read_videogames, 'races': _read_races, 'racechallenges
            'bret': _read_bret}
 
 
+def _unlock_states(s):
+    """({unlock id: state} for the UNLOCKS the save's unlock lists hold, None), or ({}, refusal code) when the lists
+    aren't as weaponunlocks._lists expects them."""
+    import weaponunlocks                                  # here, not at the top: it imports guns, which imports savedit
+    try:
+        found, _ = weaponunlocks._lists(s)
+    except fl.FeatureError as e:
+        return {}, str(e)
+    return {u: found[u][2] for u in UNLOCK_NAME if u in found}, None
+
+
+def _read_unlocks(states, line=None):
+    """The UNLOCKS of one line (all of them for line None): unlocked of listed, the names still locked and unlisted."""
+    ids = [fl.h(n) for n, ln in UNLOCKS if line is None or ln == line]
+    listed = [u for u in ids if u in states]
+    locked = [UNLOCK_NAME[u] for u in listed if not states[u] & UNLOCKED]
+    return {'done': len(listed) - len(locked), 'of': len(listed), 'locked': locked,
+            'unlisted': [UNLOCK_NAME[u] for u in ids if u not in states]}
+
+
+def _game_rows(g):
+    return [(base, q) for base, quals in GAME_DONE.get(g, ()) for q in quals]
+
+
+def _read_extras(st, states, problem):
+    games = []
+    for g, lab in ARCADE:
+        rows = _game_rows(g)
+        games.append({'id': g, 'label': lab, 'completed': bool(st.value('completed', 0, g)),
+                      'rows': len(rows), 'rowsDone': sum(1 for base, q in rows if st.value(base, q, g)),
+                      'below': [base for base, n, _ in GAME_AT_LEAST.get(g, ()) if (st.value(base, 0, g) or 0) < n]})
+    done = {
+        'unlocks': None,
+        'gamecompletion': (sum(1 for x in games if x['completed'] and x['rowsDone'] == x['rows'] and not x['below']),
+                           len(games)),
+        'pooltables': (sum(1 for t in POOL_TABLES if st.value(B_TABLE, t)), len(POOL_TABLES)),
+        'golfchallenges': (sum(1 for o, _ in GOLF_CHALLENGES
+                               if st.value('coursecompleted', 0, o) and st.value(B_GOLF2, 0, o)), len(GOLF_CHALLENGES)),
+        'eris': (int(bool(st.value(*ERIS))), 1),
+        'gamestats': (int(bool(st.value('kills', 0, JACKERS))) + int(bool(st.value('shots', 0, BUCK))), 2),
+    }
+    out = []
+    for key, label, line, conf in EXTRAS:
+        x = {'key': key, 'label': label, 'line': line, 'confidence': conf}
+        if key == 'unlocks':
+            x.update(_read_unlocks(states), problem=problem)
+        else:
+            x['done'], x['of'] = done[key]
+        if key == 'gamecompletion':
+            x['games'] = games
+        out.append(x)
+    return out
+
+
 def read(b):
     s = fl.Save(b)
     st = fl.Stats(s.text(fl.STATS))
+    states, problem = _unlock_states(s)
     lines = []
     for key, label, (cb, cq, co), q, total, conf in LINES:
         cnt = st.value(cb, cq, co)
         pct = st.value(TP, q)
         r = READERS[key](st)
+        if any(ln == key for _, ln in UNLOCKS):
+            r['unlocks'] = _read_unlocks(states, key)
         lines.append(dict(r, key=key, label=label, counter=cnt, of=total, shown=None if cnt is None else min(cnt, total),
                           percent=pct, percentConsistent=None if cnt is None or pct is None else abs(fl.pct32(cnt, total) - pct) <= 2e-6,
                           confidence=conf, levels=['counter'] if key == 'bret' else list(LEVELS),
@@ -446,7 +651,15 @@ def read(b):
                       'Races, race challenges, pool, mini golf and drones were never played in these saves: '
                       "the counters are what the 100% screen reads; 'full' also writes the per-item rows with inferred "
                       "values (gold = 4 as on the shooting ranges, completed = 1) and needs unverified_ok.",
-                      "Bret's target decks: only the counters; the deck progress is not in any save."]}
+                      "Bret's target decks: only the counters; the deck progress is not in any save.",
+                      "Unlocks: the activity entries of the unlock lists (2 = unlocked or paid, as the game writes "
+                      "them); 'full' on a line raises that line's entries, the extra 'unlocks' all of them. Entries "
+                      "the story may set are left alone: the flow entries (unlock_flow_story000_*), the Ambrosia and "
+                      "'others' race series and the Hamlet BMX and Waning Sands race challenges.",
+                      "Extras: rows behind menu entries no checklist line counts (games completed, pool tables, golf "
+                      "challenges, Eris), inferred from before/after saves and menu photos, and invented video game "
+                      "stats (experimental); off unless chosen, and all but 'unlocks' need unverified_ok."],
+            'extras': _read_extras(st, states, problem)}
 
 
 # ---------------------------------------------------------------------------------------------- per-line writers
@@ -732,6 +945,109 @@ WRITERS = {'videogames': _apply_videogames, 'races': _apply_races, 'racechalleng
            'bret': _apply_bret}
 
 
+# ---------------------------------------------------------------------------------------------- extras
+def _true_rows(ed, owner, rows, label):
+    """Set the bool rows [(base, qual)] of owner true where false; returns how many changed."""
+    return sum(1 for base, q in rows if not ed.get(base, q, owner) and ed.put(base, q, owner, True, label))
+
+
+def _extra_gamecompletion(ed):
+    n = 0
+    for g, lab in ARCADE:
+        n += _true_rows(ed, g, _game_rows(g), lab + ': game page entries done')
+        for base, target, what in GAME_AT_LEAST.get(g, ()):
+            n += bool(_raise_to(ed, base, 0, g, target, '%s: %s' % (lab, what)))
+        n += _true_rows(ed, g, [('completed', 0)], lab + ': completed')
+    done = sum(1 for g, _ in ARCADE if ed.get('completed', 0, g))
+    if done:
+        n += _true_rows(ed, ARCADE_ANY, [('completed', 0)], 'Video games: any completed')
+    return n + bool(_raise_to(ed, B_GAMES_DONE, 0, ARCADE_ANY, done, 'Video games completed'))
+
+
+def _extra_pooltables(ed):
+    return _true_rows(ed, ST, [(B_TABLE, t) for t in POOL_TABLES], 'Pool tables played')
+
+
+def _extra_golfchallenges(ed):
+    return sum(_true_rows(ed, o, [('coursecompleted', 0), (B_GOLF2, 0)], 'Golf challenge completed: ' + lab)
+               for o, lab in GOLF_CHALLENGES)
+
+
+def _extra_eris(ed):
+    base, q, owner = ERIS
+    return _true_rows(ed, owner, [(base, q)], 'Basketball: Eris challenge')
+
+
+def _extra_gamestats(ed):
+    """Experimental, invented: play-time floors, and on a game with no recorded kills or shots a consistent set of them
+    (EXTRAS in the docstring). Real values are never lowered or replaced."""
+    n = 0
+    for g, lab in ARCADE:
+        if g in PLAYTIME_FLOOR:
+            n += bool(_raise_to(ed, 'totalplayingtimems', 0, g, PLAYTIME_FLOOR[g], lab + ': play time (invented)'))
+    total = sum(ed.get('totalplayingtimems', 0, g) for g, _ in ARCADE)
+    n += bool(_raise_to(ed, 'totalplayingtimems', 0, ARCADE_ANY, total, 'Video games: play time'))
+    lab = dict(ARCADE)[JACKERS] + ': stats (invented)'
+    if not ed.get('kills', 0, JACKERS) and not any(ed.get('kills', w, JACKERS) for w in JACKERS_WEAPONS):
+        fav = max(JACKERS_WEAPONS, key=lambda w: JACKERS_WEAPONS[w][0])
+        rows = [('kills', w, k) for w, (k, _) in JACKERS_WEAPONS.items()]
+        rows += [('heldduration', w, held) for w, (_, held) in JACKERS_WEAPONS.items()]
+        kills = sum(k for k, _ in JACKERS_WEAPONS.values())
+        rows += [('kills', 0, kills), ('kills', 'enemy', kills), ('favoritekills', 'weapon', JACKERS_WEAPONS[fav][0]),
+                 ('favoriteheldduration', 'weapon', JACKERS_WEAPONS[fav][1]), ('favoriteid', 'weapon', fav),
+                 ('favoritelabel', 'weapon', fav)]
+        n += sum(1 for base, q, v in rows if ed.put(base, q, JACKERS, v, lab))
+    lab = dict(ARCADE)[BUCK] + ': stats (invented)'
+    if not ed.get('shots', 0, BUCK) and not ed.get('hits', 0, BUCK):
+        rows = [('kills', q, v) for q, v in BUCK_KILLS.items()] + [(base, 0, v) for base, v in BUCK_TOTALS.items()]
+        rows.append(('averageaccuracy', 0, fl.f32(fl.f32(BUCK_TOTALS['hits'] / BUCK_TOTALS['shots']) * 100.0)))
+        n += sum(1 for base, q, v in rows if ed.put(base, q, BUCK, v, lab))
+    return n
+
+
+EXTRA_WRITERS = {'gamecompletion': _extra_gamecompletion, 'pooltables': _extra_pooltables,
+                 'golfchallenges': _extra_golfchallenges, 'eris': _extra_eris, 'gamestats': _extra_gamestats}
+
+
+def _raise_unlocks(b, ids):
+    """(new bytes, log): each of ids (unlock ids) the lists hold gets state | UNLOCKED where that bit is clear, as the
+    game marks an activity it unlocks or a fee paid (THE UNLOCK LISTS). Only those state tokens change; checked as
+    weaponunlocks.apply checks its edit (challenges._verify, then read back). Raises FeatureError('unlock_layout')."""
+    import weaponunlocks
+    s = fl.Save(b)
+    found, lists = weaponunlocks._lists(s)
+    todo = {u: found[u] for u in ids if u in found and not found[u][2] & UNLOCKED}
+    if not todo:
+        return b, []
+    per = {}
+    for u, (n, pos, old) in todo.items():
+        per.setdefault(n, []).append((pos, old))
+    expect = {}
+    for n, edits in per.items():
+        txt = s.secs[n]
+        span, toks = lists[n]
+        if span is None:
+            raise fl.FeatureError('verify_failed')
+        toks = list(toks)
+        doc = json.loads(txt)
+        data = doc[fl.CODE][fl.key(s.ents[n][0])][weaponunlocks.K_STATES]['$data']
+        for pos, old in edits:
+            if toks[pos] != b'%d' % old or data[pos] != old:
+                raise fl.FeatureError('verify_failed')
+            toks[pos], data[pos] = b'%d' % (old | UNLOCKED), old | UNLOCKED
+        s.secs[n] = txt[:span[0]] + b','.join(toks) + txt[span[1]:]
+        expect[n] = doc
+    out = s.build()
+    challenges._verify(b, out, expect)
+    found2, _ = weaponunlocks._lists(fl.Save(out))
+    if any(found2[u][2] != old | UNLOCKED for u, (_, _, old) in todo.items()):
+        raise fl.FeatureError('verify_failed')
+    return out, [{'what': 'unlocks', 'label': 'Activity menus unlocked', 'from': '', 'to': len(todo),
+                  'ids': {fl.hexid(u): UNLOCK_NAME[u] for u in todo},
+                  'states': {fl.hexid(u): [old, old | UNLOCKED] for u, (_, _, old) in todo.items()},
+                  'unlisted': [UNLOCK_NAME[u] for u in ids if u not in found]}]
+
+
 # ---------------------------------------------------------------------------------------------- mirrors
 def mirror_trackers(t, moved):
     """Incomplete challenge trackers whose score points at a moved stat row and equals its old value get the new value.
@@ -774,13 +1090,20 @@ def finish(s, st, moved, log):
 # ---------------------------------------------------------------------------------------------- apply
 def apply(b, choice=None):
     """choice: {'lines': 'all' | [line keys], 'level': 'full' | 'counter' | {line: level}, 'unverified_ok': False,
-    'courses': [course ids] (optional)} -> (new bytes, log). 'full' on an inferred line, and bret at any level, need
-    unverified_ok. 'courses' limits the shooting ranges' full write to those courses ('<range>/<tier>', as read() names
-    them; GitHub issue #37): each gets gold, its unlock and one completion, every other course keeps its values, and the
-    medal and unlock counters are recounted from all 42, never lowered. The separate 'vc' pick takes 'full' and
-    requires unverified_ok and the game's VC pool."""
+    'courses': [course ids] (optional), 'extras': [extra keys] (optional)} -> (new bytes, log). 'full' on an inferred
+    line, and bret at any level, need unverified_ok. 'courses' limits the shooting ranges' full write to those courses
+    ('<range>/<tier>', as read() names them; GitHub issue #37): each gets gold, its unlock and one completion, every
+    other course keeps its values, and the medal and unlock counters are recounted from all 42, never lowered. The
+    separate 'vc' pick takes 'full' and requires unverified_ok and the game's VC pool. 'full' on a line also raises that
+    line's entries in the unlock lists. 'extras' (EXTRAS in the docstring) are off unless named; every one but 'unlocks'
+    needs unverified_ok, and 'gamecompletion' and 'gamestats' also write the video games line at 'full' (with a level
+    'counter' for it they are bad_request). With 'extras' and no 'lines', no line is written."""
     choice = choice or {}
-    want = choice.get('lines', 'all')
+    extras = choice.get('extras', [])
+    if not isinstance(extras, list) or any(not isinstance(x, str) or x not in EXTRA for x in extras):
+        raise fl.FeatureError('bad_request')
+    extras = list(dict.fromkeys(extras))
+    want = choice.get('lines', [] if extras else 'all')
     keys = [x[0] for x in LINES] if want == 'all' else want
     if isinstance(keys, (str, bytes)) or not hasattr(keys, '__iter__'):
         raise fl.FeatureError('bad_request')
@@ -791,6 +1114,14 @@ def apply(b, choice=None):
     levels = {k: (lv.get(k, 'full') if isinstance(lv, dict) else lv) for k in keys}
     if any(v not in LEVELS for v in levels.values()) or levels.get('vc', 'full') != 'full':
         raise fl.FeatureError('bad_request')
+    for x in extras:                    # completing a game also starts it: its line comes along at 'full'
+        line = EXTRA[x][2]
+        if line:
+            if levels.get(line, 'full') != 'full':
+                raise fl.FeatureError('bad_request')
+            if line not in keys:
+                keys.append(line)
+            levels[line] = 'full'
     vc = 'vc' in levels
     if vc:
         keys.remove('vc')    # apply VC first so its wins count toward a simultaneous races counter pick
@@ -803,6 +1134,7 @@ def apply(b, choice=None):
         only = set(only)
     unverified = bool(choice.get('unverified_ok'))
     blocked = [k for k in keys if (LINE[k][5] == 'inferred' and levels[k] == 'full') or LINE[k][5] == 'counter_only']
+    blocked += [x for x in extras if EXTRA[x][3] != 'verified']
     if (blocked or vc) and not unverified:
         raise fl.FeatureError('unverified')
     s = fl.Save(b)
@@ -824,8 +1156,23 @@ def apply(b, choice=None):
         if new:
             log.append({'what': 'line', 'line': k, 'level': levels[k], 'added': new, 'counter': value, 'of': LINE[k][4],
                         'confidence': LINE[k][5]})
-    if not log:
-        return b, []
-    if records and len(log) == 1 and not ed.moved:
-        return s.build(), log
-    return finish(s, st, ed.moved, log)
+    for x in extras:
+        n = EXTRA_WRITERS[x](ed) if x in EXTRA_WRITERS else 0
+        if n:
+            log.append({'what': 'extra', 'extra': x, 'label': EXTRA[x][1], 'rows': n, 'confidence': EXTRA[x][3]})
+    out = b
+    if log:
+        if records and len(log) == 1 and not ed.moved:
+            out = s.build()
+        else:
+            out, log = finish(s, st, ed.moved, log)
+    ids = [fl.h(n) for n, line in UNLOCKS if 'unlocks' in extras or (line in keys and levels.get(line) == 'full')]
+    if ids:
+        try:
+            out, ulog = _raise_unlocks(out, ids)
+        except fl.FeatureError as e:
+            if str(e) != 'unlock_layout' or 'unlocks' in extras:
+                raise
+            ulog = []                   # a line's own write stands; read() reports the lists' problem
+        log += ulog
+    return (out, log) if log else (b, [])
