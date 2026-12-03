@@ -1702,6 +1702,18 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 [dir="rtl"] .plat-slot select { padding: 0 .9rem 0 2.4rem; background-position: 12px 52%, 18px 52%; }
 .plat-steps { gap: var(--sg-space-3); }
 .plat-done .link { font-size: inherit; }
+/* an encrypted PS5 save (jailbroken PS5 or no Data Transfer): the way in on the picker, then its export on the Edit step */
+.enc-pick .fp-text > p, .enc-pick .fp-text > ol { margin: 0; }
+.enc-pick .fp-text > ol { margin-block: .4rem .2rem; }
+.enc-pick .callout.signin-first { margin-top: .3rem; }
+.enc-steps .path { overflow-wrap: anywhere; }
+.enc-out { display: grid; gap: var(--sg-space-3); padding: var(--sg-space-4); border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-control); }
+.enc-out > *, .enc-done > * { margin: 0; min-width: 0; }
+.enc-out h3 { margin: 0 auto 0 0; font-size: var(--sg-text-body); font-weight: 600; }
+[dir="rtl"] .enc-out h3 { margin: 0 0 0 auto; }
+.enc-acct { max-width: 20rem; }
+.enc-acct input { width: 100%; font-family: var(--sg-font-mono); letter-spacing: .04em; }
+.enc-done { display: grid; gap: var(--sg-space-3); }
 /* a save of the PS5 download for another platform: under "Open another save", the same panel as a file's */
 .other-save + .other-save { margin-top: calc(-1 * var(--sg-space-5)); }
 .other-save > .plat-panel { margin: var(--sg-space-2) 0 0; }

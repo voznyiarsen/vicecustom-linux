@@ -1277,6 +1277,69 @@ Whiplash backup without the player's zip), `platform_bad_slot`, `platform_no_upl
 `platform_no_export`, `selection_changed`, `no_slot`, `busy`, `bad_request`, and the `xbox_*` codes of "Xbox saves" above
 (`xbox_keys_missing` when an encrypted save needs the key file).
 
+## Encrypted PS5 saves (experimental: jailbroken PS5, or no Data Transfer)
+
+For a PS5 that can't pair or use Data Transfer (a jailbroken console above all). The player copies a GTA VI save off
+the PS5 over FTP, from `/user/home/<user>/savedata_prospero/<TITLE>/`: the encrypted image of one save
+(`sdimg_SAVEDATASARC0000` to `sdimg_SAVEDATASARC0014` for the manual saves, `sdimg_sce_sdmemory` for the Autosave), the
+folder, or a zip of it. Save Garage decrypts it with the player's own GarlicSaves sign-in (with the local worker stepping
+in when GarlicSaves is busy or down, as for a download; the local worker alone when there is no sign-in and it does the
+save crypto), opens it in the editor as a file on this computer (`localEdit`, as in "Saves on this computer"), and on
+export encrypts the saved edits again, for the same account, as an image of the same name and size that the player
+copies back over the original with the game closed. No pairing, no Data Transfer, and nothing is sent to the PS5.
+engine/encsave.py holds the checks; engine/app.py the endpoints, which answer this computer only (loopback clients).
+The page marks it "Experimental, not tested on a PS5 yet".
+
+What a PS5 needs from the image (seen on a jailbroken PS5, 2 December 2026):
+
+- **The save's whole `sce_sys`.** The image must hold `param.sfo`, the 96-byte `keystone` and `icon0.png` (when the save
+  has one): without the keystone the game says the data is corrupted and deletes it. The decrypt asks for the whole
+  `sce_sys` (GarlicSaves' `include_sce_sys`, and the local worker's job parameters `{"include_sce_sys": true}`), the
+  open refuses a copy without them (`enc_no_keystone`, `enc_no_sfo`), and the export copies the source image's whole
+  decrypted folder (`sce_sys`, `chives.json`, `chives.dat`) and changes only the save file and the header time.
+- **The account.** The image is encrypted for param.sfo's `ACCOUNT_ID`, 8 bytes, as 16 hex digits in the order param.sfo
+  keeps them. A user never activated for PSN, common on a jailbroken PS5, has `0000000000000000` there, and that is the
+  right account for them. The export may name another account (`account`); param.sfo's `ACCOUNT_ID` is then set to it
+  too. (`sfo_fields`' `_account` is never used here: it reads an all-zero `ACCOUNT_ID` as `5341564544415441`.)
+- **The newest save.** The game's Continue loads the save with the newest time in its ASAV header (0x20, a 64-bit Unix
+  time). The re-encode copies the header of the template in `chives.dat`, so the export sets the current time there
+  (never earlier than the save's own) and works out the header checksum (0x160) again. A template whose checksum is
+  already wrong is refused (`enc_bad_checksum`).
+- **The size.** `chives.json` (kept) says the image's layout; the image that comes back must have the size of the one
+  the player opened (8 MiB for a manual save, 20 MiB for the Autosave), else `enc_size_changed`. The Autosave keeps its
+  2,080,000-byte limit (`save_autosave_too_big`), and the local worker pads `memory.dat` to its fixed 2 MiB.
+
+Endpoints:
+
+- `POST /api/local-enc/inspect?name=<file name>`, the image or a zip as `application/octet-stream`, up to 192 MiB:
+  keeps it in the data folder's `encrypted/uploads/` (the newest 6) and answers `{"id", "fileName", "created", "saves":
+  [{"name": "sdimg_SAVEDATASARC0001", "inner": "SARC0001", "size": 8388608, "autosave": false}]}`. An image is checked to
+  be a PFS image (its magic at 0x08, whole 64 KiB blocks) under the name the PS5 gave it (a folder pick sends
+  `PPSA01547/sdimg_…`; only the last part counts). A zip's story images are found at any depth; the other images of the
+  title (`sdimg_SAVEDATAPlayer` and the like) are left out.
+- `POST /api/local-enc/open` with `{"id", "name"}` starts an `enc-open` job (stages `enc_decrypting`, `enc_checking`,
+  `enc_opened`): the decrypt (a damaged copy is asked for again, as for a download), the checks above, then the save
+  opens as a file on this computer, with its mission title and `savedAt` from param.sfo. Its session keeps
+  `encrypted/image/<name>` (the image as chosen), `encrypted/source/<name>/` (the decrypted folder) and
+  `encrypted/info.json`; opening the save again from the list of saves edited here keeps them.
+- `POST /api/local-enc/export` with `{"selectionId", "account": "<16 hex digits>" | null}` starts an `enc-export` job
+  (stages `enc_preparing`, `encrypting`, `enc_checking`, `enc_exported`) on the save as last saved.
+- `GET /api/local-enc/download?selectionId=…` answers the last export, named as the image it came from.
+
+In `state`: `encryptedCrypto` says whether an encrypted save can be decrypted and encrypted now (a GarlicSaves sign-in,
+or a local worker that does the save crypto). While a save opened this way is open, `encrypted` is
+`{"name", "inner", "size", "account", "titleId", "fileName", "experimental": true, "tested": false, "export": null |
+{"name", "size", "account", "accountChanged", "time", "created", "upToDate"}}`, `upToDate` false once the edits are
+saved again after the export; otherwise null. `GET /api/local-library` gives each file `"encrypted": true` when it was
+opened this way.
+
+Errors, HTTP 409 or a job's `error.code`: `enc_not_image`, `enc_bad_name` (renamed, so the save can't be told),
+`enc_decrypted` (a decrypted save: Open a save file takes it), `enc_none`, `enc_too_big`, `enc_two_copies`,
+`enc_no_upload`, `enc_decrypt_bad`, `save_layout_changed`, `enc_no_keystone`, `enc_no_sfo`, `enc_no_template`,
+`enc_no_layout`, `enc_bad_template`, `enc_bad_sfo`, `enc_no_account`, `enc_bad_account`, `enc_bad_checksum`,
+`enc_size_changed`, `save_autosave_too_big`, `enc_not_open`, `enc_no_export`, `not_signed_in`, `selection_changed`,
+`bad_slot`, `busy`, and the GarlicSaves codes of a download's decrypt.
+
 ## Signing in to GarlicSaves
 
 GarlicSaves authorises each installation with the user's own GarlicSaves account (device authorisation, as GarlicTransfer

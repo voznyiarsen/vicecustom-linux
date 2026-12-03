@@ -200,6 +200,24 @@ those platforms yet, nor a save from one of them on a PS5, so the app marks it "
   click Prepare to send to the PS5, open a download of your PS5, choose the save it replaces and send it back as usual.
   The same goes for a save from VIctory or Whiplash. Put the originals back undoes it.
 
+### Jailbroken PS5, or no Data Transfer (experimental)
+
+If your PS5 can't pair or use Data Transfer (a jailbroken console, for example), Save Garage can edit a save you copy
+off the console yourself over FTP. It still needs your GarlicSaves sign-in, which decrypts the save and encrypts it again
+for the same PS5 user. Nothing is sent to the PS5 by Save Garage. Not tested in game through the app yet, so the app
+marks it "Experimental, not tested on a PS5 yet".
+
+1. With FTP, copy the save off the PS5, from `/user/home/<user>/savedata_prospero/<TITLE>/`: `sdimg_SAVEDATASARC0000` to
+   `sdimg_SAVEDATASARC0014` are the manual saves, `sdimg_sce_sdmemory` is the Autosave. Keep the file's name.
+2. In Save Garage, under "Open a save on this computer", click **Choose the encrypted file** (or choose the folder, or a
+   zip of it) under "Jailbroken PS5 or no Data Transfer? Open an encrypted save". Edit the save and click Save edits.
+3. Click **Encrypt the save**, then **Download the encrypted file**. It has the same name and size as the original and
+   is signed for the account in the save's own param.sfo (all zeros for a PS5 user never signed in to PSN, which is
+   usual on a jailbroken PS5 and right for it); you can type another account ID if you want.
+4. Close GTA VI, then copy the file back over the original with FTP, under the same name. Keep a copy of the original.
+5. Load it from Load Game, or with Continue for the Autosave: the edited save gets the current time, so it counts as
+   the newest.
+
 ## Before you start
 
 - A PS5 with GTA VI (PPSA01547, PPSA38500 or PPSA29660). Tested on system software 14.23.

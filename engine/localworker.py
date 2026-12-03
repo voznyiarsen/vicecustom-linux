@@ -38,6 +38,8 @@ import garlic
 KEY_PORT, JOB_PORT = 9022, 9023             # the helper's ports
 PROTOCOL = 'garlic-local-v1'
 OPERATIONS = ('decrypt', 'encrypt', 'resign')
+# a decrypt job's parameters: the whole sce_sys back (param.sfo, keystone, icon0.png), not param.sfo alone
+DECRYPT_PARAMS = {'include_sce_sys': True}
 KEY_REQUEST, KEY_ANSWER = 32, 40            # the bytes of a key request and of its answer
 MAX_FRAME = 64 * 1024                       # bytes of JSON in one frame, either way (GarlicTransfer refuses 128 KiB)
 MAX_ARCHIVE = 256 * 1024 * 1024             # bytes of an input or a result archive (a save image is at most 20 MiB)
@@ -525,6 +527,14 @@ def _encode_dir(ws_dir, keys):
         with open(p, 'rb') as f:
             jsav = f.read()
         asav = xboxsave.encode(jsav, template, keys, version=1)
+        if name == 'memory.dat':
+            # the Autosave's memory.dat is a fixed 2 MiB file, as the game writes it and the helper's own decrypt gives
+            # it: the container, then what the old file held past it (xboxsave.to_ps5_autosave_file). One that can't
+            # fit is refused here rather than sealed.
+            try:
+                asav = xboxsave.to_ps5_autosave_file(asav, template)
+            except xboxsave.XboxSaveError:
+                raise LocalWorkerError('local worker: the edited Autosave is too big for its 2 MiB memory.dat') from None
         with open(p, 'wb') as f:
             f.write(asav)
     if os.path.isfile(chives):
@@ -610,14 +620,18 @@ class LocalWorker:
 
     def decrypt(self, image_path, out_dir, on_status=None):
         """Encrypted image -> extracted into out_dir; returns the top-level folder (as Garlic.decrypt). The image goes to
-        the helper in a stored ZIP, under its own name, and its folder comes back in a ZIP."""
+        the helper in a stored ZIP, under its own name, and its folder comes back in a ZIP.
+
+        The job asks for the whole sce_sys (DECRYPT_PARAMS), as Garlic.decrypt asks GarlicSaves: without it the helper
+        sends only param.sfo, and a folder without its keystone, encrypted again, is an image the PS5 calls corrupted
+        and deletes (seen on a jailbroken PS5 on 2 Dec 2026)."""
         self._usable()
         os.makedirs(out_dir, exist_ok=True)
         base = os.path.join(out_dir, '.%s.local-%s' % (os.path.basename(image_path), uuid.uuid4().hex))
         packed, result, staged = base + '.in.zip', base + '.zip', base + '.d'
         try:
             _pack(image_path, packed)
-            self._run('decrypt', {}, packed, result, on_status)
+            self._run('decrypt', dict(DECRYPT_PARAMS), packed, result, on_status)
             top = _extract(result, out_dir, staged)
             return _decode_dir(top, self.keys) if self.keys is not None else top
         finally:

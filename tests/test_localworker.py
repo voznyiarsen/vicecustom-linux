@@ -123,7 +123,9 @@ class RoundTrips(Folder):
                 peer.write(part)
                 time.sleep(0.01)
             job = peer.message()
-            self.assertEqual((job['type'], job['operation'], job['params']), ('job', 'decrypt', {}))
+            # the whole sce_sys back: without include_sce_sys the helper drops the keystone, and a PS5 deletes an image
+            # sealed without it as corrupted (seen on a jailbroken PS5, 2 Dec 2026)
+            self.assertEqual((job['type'], job['operation'], job['params']), ('job', 'decrypt', {'include_sce_sys': True}))
             self.assertEqual(str(uuid.UUID(job['id'])), job['id'])
             peer.write(frame({'type': 'log', 'job_id': job['id'], 'msg': 'Processing locally'})
                        + frame({'type': 'file_request', 'job_id': job['id']}))
