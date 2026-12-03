@@ -2490,5 +2490,18 @@
 "The save’s header doesn’t add up, so Save Garage won’t write it back.": "セーブデータのヘッダーが整合しないため、Save Garageは書き戻しません。",
 "The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.": "暗号化されたセーブデータが、開いたものと違うサイズで戻ってきたため、保存しませんでした。もう一度お試しください。",
 "No encrypted save is open. Open one first.": "暗号化されたセーブデータが開かれていません。先に開いてください。",
-"There’s no encrypted file to download yet. Encrypt the save first.": "ダウンロードできる暗号化ファイルはまだありません。先にセーブデータを暗号化してください。"
+"There’s no encrypted file to download yet. Encrypt the save first.": "ダウンロードできる暗号化ファイルはまだありません。先にセーブデータを暗号化してください。",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "保存済みの衣装をLuciaとJasonの衣装スロットにコピーします。ほかのプレイヤーがクリアした2つのセーブデータの衣装と、PS5で検証済みのLuciaの衣装9着です。",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "各衣装は空いている衣装スロットに入ります。すでに使っているスロットは、下で空にするか、これらの衣装のどれかに置き換えられます。",
+"Each outfit slot this save already uses.": "このセーブデータですでに使われている衣装スロットです。",
+"Empty one to free it, or replace it with any of the saved outfits below.": "空にしてスロットを空けるか、下の保存済みの衣装のどれかに置き換えてください。",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "「保存済みの衣装をすべて追加」は、LuciaとJasonの空いている衣装スロットを一覧の順に埋めます。",
+"Will replace one of your outfits.": "あなたの衣装の1つと置き換えます。",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "空いている衣装スロットがもうありません。「あなたの衣装スロット」でどれかを空にするか置き換えてください。",
+"(hood up)": "（フードをかぶる）",
+"(hood down)": "（フードを下ろす）",
+"Your outfit slots": "あなたの衣装スロット",
+"An outfit you saved in the game": "ゲーム内で保存した衣装",
+"Holds": "現在の衣装：",
+"What to do with this outfit slot": "この衣装スロットをどうするか"
 }

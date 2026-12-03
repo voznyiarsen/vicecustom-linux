@@ -2490,5 +2490,18 @@
 "The save’s header doesn’t add up, so Save Garage won’t write it back.": "La cabecera de la partida no cuadra, así que Save Garage no la volverá a escribir.",
 "The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.": "La partida cifrada volvió con un tamaño distinto del que abriste, así que no se guardó. Vuelve a intentarlo.",
 "No encrypted save is open. Open one first.": "No hay ninguna partida cifrada abierta. Abre una primero.",
-"There’s no encrypted file to download yet. Encrypt the save first.": "Todavía no hay ningún archivo cifrado para descargar. Cifra primero la partida."
+"There’s no encrypted file to download yet. Encrypt the save first.": "Todavía no hay ningún archivo cifrado para descargar. Cifra primero la partida.",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "Copia atuendos guardados ya preparados en los huecos de atuendo de Lucia y Jason: los atuendos de dos partidas terminadas de otros jugadores y nueve de Lucia que se probaron en una PS5.",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "Cada atuendo va a un hueco de atuendo vacío, y un hueco que ya usas se puede vaciar o sustituir por cualquiera de ellos abajo.",
+"Each outfit slot this save already uses.": "Cada hueco de atuendo que esta partida ya usa.",
+"Empty one to free it, or replace it with any of the saved outfits below.": "Vacía uno para liberarlo o sustitúyelo por cualquiera de los atuendos guardados de abajo.",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "El botón «Añadir todos los atuendos guardados» llena los huecos de atuendo vacíos de Lucia y Jason, en el orden de la lista.",
+"Will replace one of your outfits.": "Sustituirá uno de tus atuendos.",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "No queda ningún hueco de atuendo vacío. Vacía o sustituye uno en Tus huecos de atuendo.",
+"(hood up)": "(capucha puesta)",
+"(hood down)": "(capucha bajada)",
+"Your outfit slots": "Tus huecos de atuendo",
+"An outfit you saved in the game": "Un atuendo que guardaste en el juego",
+"Holds": "Contiene",
+"What to do with this outfit slot": "Qué hacer con este hueco de atuendo"
 }

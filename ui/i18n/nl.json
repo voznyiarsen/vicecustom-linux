@@ -2490,5 +2490,18 @@
 "The save’s header doesn’t add up, so Save Garage won’t write it back.": "De header van de savegame klopt niet, dus Save Garage schrijft hem niet terug.",
 "The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.": "De versleutelde savegame kwam terug met een andere grootte dan het bestand dat je opende, dus hij is niet bewaard. Probeer het opnieuw.",
 "No encrypted save is open. Open one first.": "Er is geen versleutelde savegame geopend. Open er eerst een.",
-"There’s no encrypted file to download yet. Encrypt the save first.": "Er is nog geen versleuteld bestand om te downloaden. Versleutel eerst de savegame."
+"There’s no encrypted file to download yet. Encrypt the save first.": "Er is nog geen versleuteld bestand om te downloaden. Versleutel eerst de savegame.",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "Kopieert kant-en-klare opgeslagen outfits naar de outfitplekken van Lucia en Jason: de outfits uit twee uitgespeelde savegames van andere spelers, en negen van Lucia die op een PS5 zijn getest.",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "Elke outfit gaat naar een lege outfitplek, en een plek die je al gebruikt, kun je hieronder leegmaken of vervangen door een van deze outfits.",
+"Each outfit slot this save already uses.": "Elke outfitplek die deze savegame al gebruikt.",
+"Empty one to free it, or replace it with any of the saved outfits below.": "Maak er een leeg om hem vrij te maken, of vervang hem door een van de opgeslagen outfits hieronder.",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "Met “Alle opgeslagen outfits toevoegen” vul je de lege outfitplekken van Lucia en Jason, in de volgorde van de lijst.",
+"Will replace one of your outfits.": "Vervangt een van je outfits.",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "Geen lege outfitplek meer over. Maak er een leeg of vervang er een onder Jouw outfitplekken.",
+"(hood up)": "(capuchon op)",
+"(hood down)": "(capuchon af)",
+"Your outfit slots": "Jouw outfitplekken",
+"An outfit you saved in the game": "Een outfit die je in de game hebt opgeslagen",
+"Holds": "Bevat",
+"What to do with this outfit slot": "Wat er met deze outfitplek moet gebeuren"
 }

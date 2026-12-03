@@ -2490,5 +2490,18 @@
 "The save’s header doesn’t add up, so Save Garage won’t write it back.": "ترويسة ملف الحفظ غير متطابقة، لذلك لن يكتبه Save Garage مجددًا.",
 "The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.": "عاد ملف الحفظ المشفّر بحجم مختلف عن الملف الذي فتحته، لذلك لم يُحتفظ به. حاول مجددًا.",
 "No encrypted save is open. Open one first.": "لا يوجد ملف حفظ مشفّر مفتوح. افتح واحدًا أولًا.",
-"There’s no encrypted file to download yet. Encrypt the save first.": "لا يوجد ملف مشفّر للتنزيل بعد. شفّر ملف الحفظ أولًا."
+"There’s no encrypted file to download yet. Encrypt the save first.": "لا يوجد ملف مشفّر للتنزيل بعد. شفّر ملف الحفظ أولًا.",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "ينسخ أزياء محفوظة جاهزة إلى خانات الأزياء لدى Lucia وJason: أزياء ملفي حفظ مكتملين من لاعبين آخرين، وتسعة أزياء لـLucia جرى اختبارها على PS5.",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "يذهب كل زي إلى خانة أزياء فارغة، ويمكنك أدناه إفراغ خانة تستخدمها بالفعل أو استبدالها بأي منها.",
+"Each outfit slot this save already uses.": "كل خانة أزياء يستخدمها ملف الحفظ هذا بالفعل.",
+"Empty one to free it, or replace it with any of the saved outfits below.": "أفرغ إحداها لتحريرها، أو استبدلها بأي من الأزياء المحفوظة أدناه.",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "زر «إضافة كل الأزياء المحفوظة» يملأ خانات الأزياء الفارغة لدى Lucia وJason بترتيب القائمة.",
+"Will replace one of your outfits.": "سيحل محل أحد أزيائك.",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "لم تبقَ أي خانة أزياء فارغة. أفرغ خانة أو استبدلها من «خانات أزيائك».",
+"(hood up)": "(القلنسوة مرفوعة)",
+"(hood down)": "(القلنسوة منزلة)",
+"Your outfit slots": "خانات أزيائك",
+"An outfit you saved in the game": "زي حفظته في اللعبة",
+"Holds": "تحتوي على",
+"What to do with this outfit slot": "ماذا تفعل بخانة الأزياء هذه"
 }

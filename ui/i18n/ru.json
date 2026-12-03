@@ -2490,5 +2490,18 @@
 "The save’s header doesn’t add up, so Save Garage won’t write it back.": "Заголовок сохранения не сходится, поэтому Save Garage не будет записывать его обратно.",
 "The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.": "Зашифрованное сохранение вернулось другого размера, чем открытое, поэтому оно не сохранено. Попробуй снова.",
 "No encrypted save is open. Open one first.": "Зашифрованное сохранение не открыто. Сначала открой его.",
-"There’s no encrypted file to download yet. Encrypt the save first.": "Зашифрованного файла для скачивания пока нет. Сначала зашифруй сохранение."
+"There’s no encrypted file to download yet. Encrypt the save first.": "Зашифрованного файла для скачивания пока нет. Сначала зашифруй сохранение.",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "Копирует готовые сохранённые наряды в слоты нарядов Lucia и Jason: наряды из двух пройденных сохранений других игроков и девять нарядов Lucia, проверенных на PS5.",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "Каждый наряд попадает в пустой слот нарядов, а слот, который ты уже используешь, можно ниже очистить или заменить любым из них.",
+"Each outfit slot this save already uses.": "Каждый слот нарядов, который это сохранение уже использует.",
+"Empty one to free it, or replace it with any of the saved outfits below.": "Очисти слот, чтобы освободить его, или замени его любым из сохранённых нарядов ниже.",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "Кнопка «Добавить все сохранённые наряды» заполняет пустые слоты нарядов Lucia и Jason в порядке списка.",
+"Will replace one of your outfits.": "Заменит один из твоих нарядов.",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "Пустых слотов нарядов не осталось. Очисти или замени один в разделе «Твои слоты нарядов».",
+"(hood up)": "(капюшон надет)",
+"(hood down)": "(капюшон снят)",
+"Your outfit slots": "Твои слоты нарядов",
+"An outfit you saved in the game": "Наряд, который ты сохранил в игре",
+"Holds": "Содержит",
+"What to do with this outfit slot": "Что сделать с этим слотом нарядов"
 }

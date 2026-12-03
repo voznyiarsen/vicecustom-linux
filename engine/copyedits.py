@@ -17,8 +17,9 @@ somewhere else in another save, so each edit is matched by what it is, not where
     dropped, and an entry it refuses (a part for a gun it hasn't got, say) is left out with the reason.
   * consumables (the Ammo tab): the consumables that save's characters have fewer of than the most; the ones they carry
     in full there are dropped, and a character whose inventory that save can't change is left out with the reason.
-  * outfits (the Wardrobe's Saved outfits): the outfits whose slot is empty in that save; one it has already is dropped,
-    one whose slot holds another outfit there is left out (slot_in_use), and all of them when that save can't take any.
+  * outfits (the Wardrobe's Saved outfits): as many outfits as that save has empty outfit slots, placed as outfits.py
+    places them (never a slot the player chose: places and clears are one save's own); one it has already is dropped,
+    one left without an empty slot there is left out (slot_in_use), and all of them when that save can't take any.
   * garage (the Garage section): the cars, edition cars and properties, never a spot: a spot belongs to one save's
     garages, so each car goes to the first free spot of the other save's garages (garage.py picks it). A property or an
     edition car that save has, and a car whose model it has, are dropped, as garage.py would skip them. Experimental
@@ -238,8 +239,8 @@ def _missing_ammo(dst, choice, skipped):
 
 
 def _outfits(dst, choice, skipped):
-    """An outfits choice as that save can take it: per character, the outfits whose slot is empty there ('all' as those
-    ids); one it has already is dropped, one whose slot holds another outfit is left out with the reason."""
+    """An outfits choice as that save can take it: per character, the outfits that find an empty outfit slot there ('all'
+    as those ids); one it has already is dropped, one left without a slot is left out with the reason."""
     if not choice:
         return {}
     import outfits

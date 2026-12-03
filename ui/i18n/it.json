@@ -2490,5 +2490,18 @@
 "The save’s header doesn’t add up, so Save Garage won’t write it back.": "L’intestazione del salvataggio non torna, quindi Save Garage non lo riscriverà.",
 "The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.": "Il salvataggio cifrato è tornato con una dimensione diversa da quello che hai aperto, quindi non è stato tenuto. Riprova.",
 "No encrypted save is open. Open one first.": "Nessun salvataggio cifrato è aperto. Aprine prima uno.",
-"There’s no encrypted file to download yet. Encrypt the save first.": "Non c’è ancora un file cifrato da scaricare. Prima cifra il salvataggio."
+"There’s no encrypted file to download yet. Encrypt the save first.": "Non c’è ancora un file cifrato da scaricare. Prima cifra il salvataggio.",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "Copia outfit salvati già pronti negli slot per gli outfit di Lucia e Jason: gli outfit di due salvataggi completati di altri giocatori e nove di Lucia testati su una PS5.",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "Ogni outfit va in uno slot vuoto, e uno slot che usi già si può svuotare o sostituire con uno di questi qui sotto.",
+"Each outfit slot this save already uses.": "Ogni slot per gli outfit che questo salvataggio usa già.",
+"Empty one to free it, or replace it with any of the saved outfits below.": "Svuotane uno per liberarlo, oppure sostituiscilo con uno degli outfit salvati qui sotto.",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "Il pulsante Aggiungi tutti gli outfit salvati riempie gli slot vuoti per gli outfit di Lucia e Jason, nell’ordine dell’elenco.",
+"Will replace one of your outfits.": "Sostituirà uno dei tuoi outfit.",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "Non resta nessuno slot vuoto per gli outfit. Svuotane o sostituiscine uno in I tuoi slot per gli outfit.",
+"(hood up)": "(cappuccio alzato)",
+"(hood down)": "(cappuccio abbassato)",
+"Your outfit slots": "I tuoi slot per gli outfit",
+"An outfit you saved in the game": "Un outfit che hai salvato nel gioco",
+"Holds": "Contiene",
+"What to do with this outfit slot": "Cosa fare con questo slot per gli outfit"
 }
