@@ -741,6 +741,8 @@ def stats_table(sec_txt):
 
 
 # ---------------------------------------------------------------- stunts (Completion tab)
+import random
+
 import completiondata
 
 # (id, label, stunt hashes, unique-counter qualifiers with the game's total for each, game total)
@@ -761,6 +763,44 @@ COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats', 'missedEvents'
 STUNT_DISCOVERY = {'jumps': 0x07b59c95, 'base': 0xec841e35, 'bridges': 0x0f25b442, 'knife': 0xc8c1866f}
 STUNT_DISCOVERY_IDS = {'jumps': ('jumps',), 'base': ('base',), 'bridges': ('bridges', 'knife')}
 
+# Progress > Stunts lists each county with its own counters: uniquestuntscompleted.<kind><county>countylocations and,
+# for stunt jumps, stuntjumpchallengescompleted.<same>. The totals are the ones the game's menu shows (130 jumps and 202
+# under-the-bridge flights). Base jumps and knife flights have no county rows. Which stunt lies in which county isn't
+# known, so these are only set when every stunt of the kind is done (and, for the challenges, done with its challenge).
+# A story save has them per county, adding up to the per-type counters (7 unique jumps = 2+3+0+0+2, 3 challenges).
+STUNT_COUNTIES = {
+    'stuntjumps': ('stuntjump', {'vicedale': 55, 'mariana': 17, 'leonard': 13, 'lummox': 16, 'kelly': 29}),
+    'underthebridge': ('underthebridge', {'vicedale': 67, 'mariana': 35, 'leonard': 32, 'lummox': 17, 'kelly': 51}),
+}
+# stunt_edits options, each off unless asked for (True):
+#   challenges     the stunt jumps done with their challenge, completionstate 3 (every jump has one: the menu shows
+#                  "challenges x / 130", and the map list puts the jumps at 3 under Completed). Sets
+#                  stuntjumpchallengescompleted.stuntjumps to the jumps at 3, and the county ones once all 130 are.
+#                  Game-written: a story save has 3 jumps at 3 and the counter at 3. The game records the jump's best
+#                  run with it; those rows stay as they are (0 for a jump never played) unless derivedValues is on.
+#   basePar        the base jumps done under their par time: completionstate 3 and partimecompleted true, and
+#                  partimescompleted.basejumps = the base jumps with the tick. Game-written: a player's 4 played base
+#                  jumps (3, true, counter 4; partimescompleted.totalstunts stayed 0). No time is written unless
+#                  derivedValues is on.
+#   derivedValues  experimental: best-run rows for the marked stunts the game hasn't measured, derived from the jumps
+#                  this save has measured (see _stunt_measures). They are made up, not played. A PS5 loaded a save
+#                  with 112 derived jumps and 21 derived base jumps and kept them; one of those jumps played afterwards
+#                  had its rows raised by the game where the new run was better (distance, height, airtime).
+# Bridge and knife flights never have a 3 in any save seen, so they stay at 1.
+STUNT_OPTIONS = ('challenges', 'basePar', 'derivedValues')
+STUNT_EXTRA_OPTION = {'jumps': 'challenges', 'base': 'basePar'}     # the option that gives a stunt type its 3
+
+# derivedValues. What one player's 18 measured jumps and 4 base jumps show: maxairtime is the longest airtime in ms,
+# activity_distance_in the last try's (the same after one try); farthestdist is 0.75-0.95 x fastestspeed (m/s) x
+# airtime; fastestspeed is above the speed a speed challenge asks for; 0x29dd3497 grows with the distance;
+# mostheightgained is 0.2-16 m; mostflips and mostrolls don't follow the challenge (backflip jumps with 0) and are
+# left alone. A base jump's maxairtime is its time (27-71 s), farthestdist 300-900 m; par times run from 0:30 to 1:10
+# and which base jump has which isn't known, so a derived time is under 0:30.
+STUNT_MEASURES = ('farthestdist', 'fastestspeed', 0x29dd3497, 'mostheightgained', 'maxairtime', 'activity_distance_in')
+STUNT_TEMPLATES_MIN = 10        # measured jumps a save needs before any jump is derived from them (tested with 18)
+BASE_PAR_MIN_MS = 30000         # the shortest base-jump par time
+STUNT_KPH = re.compile(r'over (\d+)kph')     # the speed in a challenge's text ('Land the jump going over 112kph ...')
+
 
 def _stunt_index(sec_txt):
     groups, tables = stat_rows(sec_txt)
@@ -775,14 +815,16 @@ def _stunt_index(sec_txt):
 
 
 def stunts(sec_txt):
-    """How many stunts of each type are done, out of the stunts in this save and the game's total."""
+    """How many stunts of each type are done, out of the stunts in this save and the game's total. doneExtra: how many
+    are done with their extra (completionstate 3: a stunt jump's challenge, a base jump's par time)."""
     ref = _stunt_index(sec_txt)
     out = []
     for gid, label, hashes, _, game_total in STUNT_GROUPS:
         states = [ref('completionstate', h) for h in hashes]
         states = [s for s in states if s]
         out.append({'id': gid, 'label': label, 'count': len(states), 'gameTotal': game_total,
-                    'done': sum(1 for s in states if s['value'])})
+                    'done': sum(1 for s in states if s['value']),
+                    'doneExtra': sum(1 for s in states if s['value'] & 2)})
     pct = ref('totalprogressmade', 'totalstunts')
     unique = ref('uniquestuntscompleted', 'totalstunts')
     return {'groups': out, 'uniqueTotal': unique['value'] if unique else None, 'pct': pct['value'] if pct else None,
@@ -802,10 +844,68 @@ def _split(n, totals):
     return parts
 
 
-def stunt_edits(sec_txt, ids):
+def _stunt_templates(ref):
+    """The stunt jumps this save has a measured best run for, in STUNT_JUMPS order:
+    [(farthestdist, fastestspeed, 0x29dd3497, mostheightgained, maxairtime)]."""
+    out = []
+    for h in completiondata.STUNT_JUMPS:
+        v = [(ref(f, h) or {}).get('value') or 0 for f in STUNT_MEASURES[:5]]
+        if v[0] and v[1] and v[4]:
+            out.append(v)
+    return out
+
+
+def _derive_jump(h, text, templates, challenge):
+    """A best run for stunt jump h: one measured jump (picked by h) with airtime x 0.85-1.15 and speed x 0.95-1.05, the
+    distance following from them as in that jump; with its challenge done (challenge), the speed at least 3% above
+    the one the challenge's text asks for. Height and 0x29dd3497 get a little spread of their own."""
+    rnd = random.Random('stunt/%08x' % h)           # the same values for a jump every time
+    dist0, speed0, b29, height, air0 = templates[rnd.randrange(len(templates))]
+    air = air0 * rnd.uniform(0.85, 1.15)
+    speed = speed0 * rnd.uniform(0.95, 1.05)
+    m = STUNT_KPH.search(text or '') if challenge else None
+    if m:
+        need = int(m.group(1)) / 3.6 * 1.03
+        if speed < need:
+            speed = need * rnd.uniform(1.0, 1.06)
+    ratio = dist0 / (speed0 * air0 / 1000.0)
+    dist = ratio * speed * air / 1000.0
+    return {'farthestdist': round(dist, 6), 'fastestspeed': round(speed, 6),
+            0x29dd3497: round(b29 * dist / dist0 * rnd.uniform(0.9, 1.1), 6),
+            'mostheightgained': round(height * rnd.uniform(0.8, 1.2), 6),
+            'maxairtime': int(round(air)), 'activity_distance_in': int(round(air))}
+
+
+def _derive_base(h):
+    """A run for base jump h under the shortest par time: 80-97% of 0:30, 8-13 m covered per second, 22-30 m/s."""
+    rnd = random.Random('basejump/%08x' % h)
+    t = int(BASE_PAR_MIN_MS * rnd.uniform(0.80, 0.97))
+    return {'maxairtime': t, 'activity_distance_in': t, 'farthestdist': round(t / 1000.0 * rnd.uniform(8.0, 13.0), 6),
+            'fastestspeed': round(rnd.uniform(22.0, 30.0), 6)}
+
+
+def _stunt_measures(gid, h, ref, templates, extra_done):
+    """Derived best-run values for stunt h of type gid (derivedValues), or None. Only for a stunt the game hasn't
+    measured (farthestdist and maxairtime 0); a stunt jump only when the save has STUNT_TEMPLATES_MIN measured ones,
+    a base jump only once its par time is beaten (extra_done), since a derived time beats every par. Bridge and
+    knife flights get none: no played one has been looked at."""
+    if (ref('farthestdist', h) or {}).get('value') or (ref('maxairtime', h) or {}).get('value'):
+        return None
+    if gid == 'jumps' and len(templates) >= STUNT_TEMPLATES_MIN:
+        return _derive_jump(h, gamelabels.QUALIFIER_LABELS.get(h), templates, extra_done)
+    if gid == 'base' and extra_done:
+        return _derive_base(h)
+    return None
+
+
+def stunt_edits(sec_txt, ids, options=None):
     """Stat edits that mark every stunt of the given types found and completed, with the game's counters to match:
-    the unique counts per type and in total (the 100% checklist reads these), the repeat counts, and the cached
-    completion percentage for stunts."""
+    the unique counts per type, per county (STUNT_COUNTIES) and in total (the 100% checklist reads these), the repeat
+    counts, and the cached completion percentage for stunts. options: any of STUNT_OPTIONS set to True (the stunt
+    jumps' challenges, the base jumps' par times, derived best runs); each is off unless set."""
+    opts = {} if options is None else options
+    if not isinstance(opts, dict) or set(opts) - set(STUNT_OPTIONS) or any(type(v) is not bool for v in opts.values()):
+        raise SaveError('bad_request')
     ref = _stunt_index(sec_txt)
     edits = {}
 
@@ -813,32 +913,64 @@ def stunt_edits(sec_txt, ids):
         if r and not _same(r['type'], r['value'], nv):
             edits[(r['group'], r['row'])] = dict({k: r[k] for k in ('group', 'row', 'base', 'qual', 'owner')}, value=r['value'], newValue=nv, label=label)
 
+    def now(r):                                     # a row's value with the edits so far
+        e = edits.get((r['group'], r['row'])) if r else None
+        return e['newValue'] if e else r['value'] if r else None
+
+    templates = _stunt_templates(ref) if opts.get('derivedValues') else []
     unique_now = {}
     for gid, label, hashes, counters, _ in STUNT_GROUPS:
-        rows = [(ref('found', h), ref('completionstate', h), ref('numtimescompleted', h)) for h in hashes]
-        rows = [x for x in rows if x[1]]
+        rows = [(h, ref('found', h), ref('completionstate', h), ref('numtimescompleted', h)) for h in hashes]
+        rows = [x for x in rows if x[2]]
         if gid in ids:
-            for found, state, times in rows:
+            extra = opts.get(STUNT_EXTRA_OPTION.get(gid)) is True
+            for h, found, state, times in rows:
                 put(found, True, label + ': found')
-                if not state['value']:
+                if extra:
+                    put(state, state['value'] | 3,
+                        label + (': completed with its challenge' if gid == 'jumps' else ': completed under par time'))
+                    if gid == 'base':
+                        put(ref('partimecompleted', h), True, label + ': par time beaten')
+                elif not state['value']:
                     put(state, 1, label + ': completed')
                 if times and not times['value']:
                     put(times, 1, label + ': times completed')
+                if opts.get('derivedValues'):
+                    extra_done = bool(now(state) & 2) if gid == 'jumps' else now(ref('partimecompleted', h)) is True
+                    for f, v in (_stunt_measures(gid, h, ref, templates, extra_done) or {}).items():
+                        put(ref(f, h), v, '%s: best run, derived (experimental): %s'
+                            % (label, f if isinstance(f, str) else '%08x' % f))
             share = _split(len(rows), [t for _, t in counters])   # every stunt of the type in this save is now done
             for (q, _), n in zip(counters, share):
                 unique_now[q] = n
+            if gid == 'jumps' and extra:
+                done = sum(1 for _, _, state, _ in rows if now(state) & 2)
+                put(ref('stuntjumpchallengescompleted', 'stuntjumps'), done, 'Stunt jump challenges completed')
+                if done == counters[0][1]:
+                    kind, totals = STUNT_COUNTIES['stuntjumps']
+                    for c, n in totals.items():
+                        put(ref('stuntjumpchallengescompleted', '%s%scountylocations' % (kind, c)), n,
+                            'Stunt jump challenges completed: %s county' % c)
+            if gid == 'base' and extra:
+                par = sum(1 for h, *_ in rows if now(ref('partimecompleted', h)) is True)
+                put(ref('partimescompleted', 'basejumps'), par, 'Base jumps under par time')
         else:
             for q, _ in counters:
                 r = ref('uniquestuntscompleted', q)
                 unique_now[q] = r['value'] if r else 0
     for gid, label, hashes, counters, _ in STUNT_GROUPS:
         if gid in ids:
-            for q, _ in counters:
+            for q, total in counters:
                 put(ref('uniquestuntscompleted', q), unique_now[q], 'Unique stunts completed: ' + q)
                 put(ref('numfound', q), unique_now[q], 'Stunts discovered: ' + q)
                 r = ref('stuntscompleted', q)
                 if r:
                     put(r, max(r['value'], unique_now[q]), 'Stunts completed, repeats included: ' + q)
+                if q in STUNT_COUNTIES and unique_now[q] == total:     # all of the kind done: each county's total
+                    kind, totals = STUNT_COUNTIES[q]
+                    for c, n in totals.items():
+                        put(ref('uniquestuntscompleted', '%s%scountylocations' % (kind, c)), n,
+                            'Unique stunts completed: %s, %s county' % (q, c))
     total_unique = sum(unique_now.values())
     put(ref('uniquestuntscompleted', 'totalstunts'), total_unique, 'Unique stunts completed')
     r = ref('stuntscompleted', 'totalstunts')
