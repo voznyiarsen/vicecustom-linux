@@ -46,7 +46,7 @@ cracked, grouped by inverting joaat over the numeric suffix)
     480 keys without numeric suffix ......... 480  COLLECTIBLE CARDS
     golddoubloonlocation001..099 ............. 99  Gold Doubloons pickups (none found in these saves)
     # f69a5e42 + %d 0..3 ...................... 4  N.S. del Ocio doubloon pickups (3 found x foundCount 3 = 9 / 10)
-    # d693c97f + %03d 001..303 .............. 303  not identified (bb37d528 = #269 is listed twice)
+    # d693c97f + %03d 001..303 .............. 303  METEORITES (bb37d528 = #269 is listed twice; see PICKUPS)
 
 WHAT apply() WRITES
   magazines  (proven)  8 named + bddb04f2: (0, 0) -> (1, 5), the game's two examples (A0, A1).
@@ -70,8 +70,42 @@ WHAT apply() WRITES
              magazines with WAiNK to unlock new styles at selected stores') is either derived from the entry or
              stored somewhere not identified.
   flamingos  (EXPERIMENTAL) as in collectibles.py: (save time, 5), no stats row.
+  extras     (EXPERIMENTAL) Ahol street art (save time, 5); gold doubloons and meteorites as the game writes a pickup
+             (save time, 5, 1), with numcollected.collectibles and the Ahol map category of PICKUPS below.
   then checklist.refresh_overall(). Entries already found are kept; an entry in any other state is kept and logged.
-  Column lengths never change; no other section is touched.
+  Column lengths never change; apart from what extras names, no other section is touched.
+
+PICKUPS (gold doubloons, meteorites, Ahol; a player's saves, PS5, 3 Dec 2026)
+  * Proven, one gold doubloon (#16) and one meteorite (#293) picked up between two game-written saves: each entry
+    went from (0, 0, 0, 0) to (real time, 5, 1, 0); numcollected.collectibles went up by 1 for each (627 -> 629);
+    the stats row 0x09544ec5 (story000, no qualifier) went up by 1 for the doubloon (3 -> 4) and has no meteorite
+    counterpart. Each piece went into the character's pocket (main list, slot 0xdfb35a06) as doubloon 0xfceaca6e or
+    meteorite 0x11fc3a9d: the first piece made a new row (Guid, ParentGuidIndex, SlotId, EquippedFlags, an Items
+    entry and AwardIds), further pieces only raise its quantity (Lucia: 3 doubloons and 4 meteorites in one row
+    each). Both sell at Kenton and pawn shops (fenced.doubloons / fenced.meteorites count the sales).
+  * 0x09544ec5 may be DOUBLOONS_COLLECTED (the PR's reading; not written, see below): in that player's saves it
+    equals the gold doubloons found (3, then 4). A game-written save of another player with no gold doubloon and
+    three N.S. del Ocio pickups has 3, so it may count doubloon pickups of both kinds.
+  * The 303 family is the meteorites: the one meteorite picked up was #293 of it, and nothing else in the save
+    moved with it.
+  * What extras writes: every gold doubloon and meteorite entry still all zero -> (save time, 5, 1, 0) (the second
+    listing of bb37d528 stays empty, as in the 100% saves); numcollected.collectibles += pieces. fenced.* and
+    Kenton's payments are never written. Ahol pieces are (save time, 5) with no counter: no Ahol scan was seen
+    between two saves.
+  * Left out on merge of pull request #96: (1) 0x09544ec5 += gold doubloons. It doesn't follow the gold doubloons in
+    the owner's saves: 1 in game-written saves with no gold doubloon (and 3 N.S. del Ocio doubloons), 0 in another
+    with 4 N.S. del Ocio doubloons, and 7 in the VIC save with all 99; one pickup moving it 3 -> 4 doesn't say what
+    it counts. (2) Raising the pocket stacks (the PR's 'pickup_items'): the game was seen adding one piece to a
+    stack of 3 or 4, but no game-written stack near the 50 to 150 a full edit makes, and no limit for these items is
+    known. Both wait for a game-written save (the PR's PS5 test of 150 + 150 has none read back yet).
+    So the pieces this marks found are not in the pockets, as before.
+  * Map (discovery.py): with all 112 Ahol pieces found, the category streetartahol (0x570bff9c, 112 bits) is
+    completed the way the game ends a category, also when no piece is new. In the player's save with all 112 found
+    in this table the category still had only the bit of the one piece really scanned, so the map likely follows
+    the category, as for the hoops. The completed category stayed through two PS5 saves; whether the markers then
+    went was not checked yet.
+  * Not confirmed: a save with all 99 gold doubloons and 303 meteorites written this way (stacks 50 + 49 and
+    150 + 150) loaded on the PS5, but no game-written save after it has been read yet, so this stays experimental.
 
 READ
   read() reports every category (entries, found, line value and percentage row, state, reason), the other groups
@@ -102,6 +136,7 @@ high for the experimental ones. Keep the backup.
 """
 import featurelib as fl
 import checklist
+import discovery
 
 FEATURE = 'collectibles'
 SEC = 0xe4fcc5fa
@@ -174,6 +209,8 @@ UNDERWATER_KNOWN = (0xe1551980,)                           # #046, found at A0 t
 DOUBLOONS_OCIO = _family(0xf69a5e42, '%d', range(0, 4))
 GOLD_DOUBLOONS = [fl.joaat('golddoubloonlocation%03d' % n) for n in range(1, 100)]
 INF303 = _family(0xd693c97f, '%03d', range(1, 304))
+METEORITES = INF303                                        # the 303 family are the meteorites (see PICKUPS)
+AHOL_MAP = 0x570bff9c                                      # the Discovery category streetartahol (discovery.py)
 # The treasures of Kenton's five other wrecks (6 sets with the N.S. del Ocio doubloons): the only entries ever in state
 # 7, all 30 of them in the owner's completed playthrough; in VIC found in one dive session (stateFlags 5 there).
 KENTON_TREASURES = (0x82c98b2b, 0x6582624d, 0xee45df9f, 0xd6057100, 0xdf7ca845, 0x97b48f8b, 0x691fe532, 0xc138c2c1,
@@ -236,7 +273,7 @@ CATEGORIES = (
     ('scantargets', 'waink', 'experimental', 'unproven_format'),       # the 146-key family: underwater + WAiNK, not split
     ('unidentified', None, 'experimental', 'unproven_format'),         # the 112 unnamed unique keys (the 5 posters among them)
     ('kenton', 'kenton', 'experimental', 'unproven_format'),
-    ('extras', None, 'experimental', 'unproven_format'),               # Ahol street art, gold doubloons, the 303 family
+    ('extras', None, 'experimental', 'unproven_format'),               # Ahol street art, gold doubloons, meteorites
     ('underwater', 'underwater', 'alias', None),
     ('waink', 'waink', 'alias', None),
     ('playlists', None, 'alias', None),
@@ -261,7 +298,8 @@ REASONS = {
     'scantargets': 'The 146 keys of the numbered family (prefix state 73eb3813) hold the 33 underwater discoveries and the '
                    'WAiNK locations; nothing in a save says which numbers are which, so every one of them is marked found '
                    '(the 100% saves have all 146) and both lines are set to 100. In two 100% saves all 146 were written '
-                   'by a bulk edit and the game kept them; no 146-key scan was ever played in the saves here. Experimental.',
+                   'by a bulk edit and the game kept them; no 146-key scan was ever played in the saves here. Their '
+                   'map category is probably 0xa452f0bf (discovery.py, unknown), which is left alone. Experimental.',
     'unidentified': 'The 112 unique keys no group names (the 5 playlist posters, 6 of Jason\'s styles and some magazines, '
                     'books and comics are among them). Every one is found in both 100% saves. Experimental.',
     'kenton': 'The 30 treasures of the five other wrecks (stateFlags 7 once returned, as the game writes it) and the four '
@@ -269,8 +307,10 @@ REASONS = {
               'at 100. Kenton\'s payment (lifetimemoneyearned.soldkentontreasures) is not written: no money is made up. '
               'The sets show as completed; whether the game also wants them handed over is not known. Experimental.',
     'extras': 'Collectibles with no checklist line: the 112 Ahol street-art spots, the 99 gold doubloon pickups and the 303 '
-              'numbered entries of the infinite table (the second listing of bb37d528 stays empty, as in the 100% saves). '
-              'The five Ultimate Edition Wyman cars and the hoops (hoops.py) are left alone. Experimental.',
+              'meteorites (the second listing of bb37d528 stays empty, as in the 100% saves), written as the game '
+              'writes a pickup, with numcollected.collectibles and the Ahol map category (see PICKUPS); they are not '
+              'put in the pockets. The five Ultimate Edition Wyman cars and the hoops (hoops.py) are left alone. '
+              'Experimental.',
 }
 LINE_SETS = {'magazines': ('magazines', 'bookswaps'), 'styles': ('watches', 'magazinestyles')}
 LINE_LABELS = {'magazines': 'Magazines, books & comics, part of 100% completion',
@@ -335,6 +375,17 @@ def _line(st, key):
 
 def _unnamed_pct(st):
     return {'66d7b9dd': st.value(TP, 0x66d7b9dd), '69ed6abb': st.value(TP, 0x69ed6abb)}
+
+
+def _ahol_map(s):
+    """'complete' | 'not_started' | [bits set, bits] of the Ahol map category (discovery.py), or None when the save has
+    no Discovery section."""
+    if not any(e[0] == discovery.SEC for e in s.ents):
+        return None
+    names, recs = discovery._state(s.text(discovery.SEC))
+    if AHOL_MAP in names:
+        return 'complete'
+    return [recs[AHOL_MAP]['found'], recs[AHOL_MAP]['bits']] if AHOL_MAP in recs else 'not_started'
 
 
 # ---------------------------------------------------------------------------------------------- read
@@ -425,8 +476,10 @@ def read(b):
         _found(tabs, U, unk_keys), {'label': 'UNIQUE PLAYLISTS COMPLETED', 'of': 2, 'percentRowCandidates': _unnamed_pct(st)})
     ex_u, ex_i = list(AHOL), list(GOLD_DOUBLOONS) + list(INF303)
     fx_u, fx_i = _found(tabs, U, ex_u), _found(tabs, I, ex_i)
-    cat('extras', 'EXTRA COLLECTIBLES (Ahol street art, gold doubloons, the 303 family)', len(ex_u) + len(set(ex_i)),
-        (fx_u[0] + fx_i[0], fx_u[1] + fx_i[1], fx_u[2] + fx_i[2]), None)
+    cat('extras', 'EXTRA COLLECTIBLES (Ahol street art, gold doubloons, meteorites)', len(ex_u) + len(set(ex_i)),
+        (fx_u[0] + fx_i[0], fx_u[1] + fx_i[1], fx_u[2] + fx_i[2]), None,
+        {'ahol': fx_u[0], 'goldDoubloons': _found(tabs, I, GOLD_DOUBLOONS)[0],
+         'meteorites': _found(tabs, I, list(dict.fromkeys(METEORITES)))[0], 'aholMap': _ahol_map(s)})
     cat('underwater', 'UNDERWATER DISCOVERIES FOUND', 33, _found(tabs, U, UNDERWATER_KNOWN), _line(st, 'underwater'),
         {'identified': len(UNDERWATER_KNOWN), 'family146Found': _found(tabs, U, SCAN146)[0]})
     cat('waink', 'WAiNK LOCATIONS SCANNED', 108, (0, 0, 0), _line(st, 'waink'), {'identified': 0, 'needed': 100})
@@ -456,7 +509,8 @@ def read(b):
         'scanFamily146': {'entries': 146, 'found': _found(tabs, U, SCAN146)[0],
                           'foundNumbers': [n for n, k in enumerate(SCAN146, 1) if _entry(tabs, U, tabs[U]['pos'][k][0])[1] == DONE]},
         'goldDoubloons': {'entries': 99, 'found': sum(1 for e in gd if e[1] == DONE), 'doubloons': sum(e[2] for e in gd)},
-        'infinite303': {'entries': 303, 'found': _found(tabs, I, INF303)[0], 'listedTwice': 'bb37d528'},
+        'infinite303': {'entries': 303, 'found': _found(tabs, I, INF303)[0], 'listedTwice': 'bb37d528',
+                        'what': 'meteorites'},
     }
     known_u, known_i = _known_sets()
     unk_u = [k for k in tabs[U]['pos'] if k not in known_u]
@@ -480,6 +534,8 @@ def read(b):
                       'Cards a player turned in (turnedIn) are reported; the card-set percentage may follow sets '
                       'turned in rather than cards found, which no save settles.',
                       'DISCOVERED STYLES reaches 70 / 70 only with the watches and the experimental magazine styles (73 keys).',
+                      'Extras (experimental) write gold doubloons and meteorites the way the game writes a pickup '
+                      '(with numcollected.collectibles, not in the pockets) and complete the Ahol map category.',
                       'Marking pickups found may stop them spawning in the world; keep the backup.']}
 
 
@@ -525,6 +581,12 @@ def _mark(tabs, name, keys, new, edits, log, what):
     return n
 
 
+def _newly(tabs, edits, name, keys):
+    """How many of keys this edit marks (their first entry is among the queued edits)."""
+    queued = edits.get((name, K_FLAGS), {})
+    return sum(1 for k in dict.fromkeys(keys) if (tabs[name]['pos'].get(k & M32) or [None])[0] in queued)
+
+
 def _write(t, tabs, edits):
     spans = []
     for (name, col), changes in edits.items():
@@ -552,6 +614,7 @@ def _categories(choice):
     return list(dict.fromkeys(out))
 
 
+NO_SELECT = ('kenton', 'extras')                          # categories with a fixed set of keys (no selection)
 SEL_CODES = {'magazines': 'unknown_magazine', 'bookswaps': 'unknown_bookswap', 'cards': 'unknown_card',
              'watches': 'unknown_watch', 'magazinestyles': 'unknown_style', 'flamingos': 'unknown_flamingo',
              'scantargets': 'unknown_scan', 'unidentified': 'unknown_collectible', 'kenton': 'unknown_kenton',
@@ -626,7 +689,7 @@ def apply(b, choice=None):
     tabs = _tables(t)
     now = _save_time(s)
     st = fl.Stats(s.text(fl.STATS))
-    sels = {c: (_select(choice.get(c, 'all'), _universe(c, tabs), SEL_CODES[c]) if c not in ('kenton', 'extras') else None)
+    sels = {c: (_select(choice.get(c, 'all'), _universe(c, tabs), SEL_CODES[c]) if c not in NO_SELECT else None)
             for c in cats}
     edits, log, marked = {}, [], {}
     for c in cats:
@@ -637,7 +700,7 @@ def apply(b, choice=None):
         item = {'what': c, 'marked': marked[c]}
         if BY_CAT[c][2] == 'experimental':
             item['experimental'] = True
-        if c not in ('kenton', 'extras'):
+        if c not in NO_SELECT:
             table, shape = SHAPES[c]
             item['entry'] = [1 if shape == 'one' else now, DONE] + ([1, 0] if table == 'I' else [])
         log.append(item)
@@ -650,7 +713,12 @@ def apply(b, choice=None):
             if ln['percent'] is None:
                 raise fl.FeatureError('layout_changed')
             st.set(TP, checklist.BY_KEY[line]['qual'], fl.pct32(ln['value'] + n, ln['of']), LINE_LABELS[line])
-    n_coll = marked.get('cards', 0) + marked.get('watches', 0) + marked.get('magazinestyles', 0)
+    # extras: the pickups as the game counts them on numcollected.collectibles (PICKUPS); Ahol has no counter
+    picked = {}
+    if 'extras' in cats:
+        picked = {'doubloons': _newly(tabs, edits, 'I', GOLD_DOUBLOONS), 'meteorites': _newly(tabs, edits, 'I', METEORITES)}
+        next(x for x in log if x.get('what') == 'extras').update(ahol=_newly(tabs, edits, 'U', AHOL), **picked)
+    n_coll = marked.get('cards', 0) + marked.get('watches', 0) + marked.get('magazinestyles', 0) + sum(picked.values())
     if n_coll:
         cur = st.value(NC, 'collectibles')
         if cur is None:
@@ -708,7 +776,14 @@ def apply(b, choice=None):
     if checklist.refresh_overall(st) is None:
         raise fl.FeatureError('layout_changed')
     txt, slog = st.apply()
-    if not edits and not slog:
-        return b, []
-    s.set_text(fl.STATS, txt)
-    return s.build(), log + slog
+    if edits or slog:
+        s.set_text(fl.STATS, txt)
+        out, log = s.build(), log + slog
+    else:
+        out, log = b, []
+    # the Ahol map category follows the table after the edit, also when no piece was new
+    if 'extras' in cats and _all_found(tabs, edits, 'U', AHOL) \
+            and discovery.writable_collectible(discovery.collectible_state(out, AHOL_MAP), AHOL_MAP):
+        out, mlog = discovery.complete_collectible(out, [AHOL_MAP])
+        log += mlog
+    return out, log

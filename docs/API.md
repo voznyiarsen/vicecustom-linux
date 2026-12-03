@@ -350,6 +350,20 @@ has this counter too. The `cards` category adds `turnedIn` and `turnedInSum` (ca
 fifth column, `turnedInCounts`), `setsTurnedIn` and `soldDollars`; `tables.turnedIn` counts turned-in entries in the
 whole table. Turned-in entries are never changed, and the column is never written.
 
+In `discovery`, six categories have a name and the kind `collectible`: the hoops of each county,
+`basketball_<county>county` (`7cb6fc16` Vice-Dale 49, `3b81b871` Mariana 18, `007b0d05` Kelly 14, `d6327067` Leonard 14,
+`08957af2` Lummox 5), and Ahol street art, `streetartahol` (`570bff9c`, 112). They are shown like stunt and gang
+categories and not edited from there: naming one is refused with `blocked_collectible`, and `"all"` leaves them out.
+The `hoops` and `collectibles` choices complete them once all their items are done. Kelly, Leonard and Lummox are the
+name pattern's guess (no save has shown them), so they are only completed once the game has made their record in the
+save. `a452f0bf` (122) has a label (probably WAiNK scans and underwater discoveries, not confirmed) and stays `unknown`.
+In `hoops`, `map` has one entry per county label: `category` (the hash), `state` (`complete`, `partial` or
+`not_started`), `bits` (`[set, of]` while partial, else `null`) and `confirmed` (`false` for Kelly, Leonard and Lummox
+until the game has made their record); `mapToComplete` counts the counties whose hoops are all scored and whose
+category can be completed. In `collectibles`, the experimental `extras` category also has `ahol`, `goldDoubloons` and
+`meteorites` (found) and `aholMap` (`complete`, `not_started` or `[set, of]`); `other.infinite303.what` is
+`"meteorites"`.
+
 `compendium.counters.animals` and `.weapons` have `listedCounting` (listed entries known to count), `listed` and
 `consistent` (the counter is between the two: a complete save counts a few entries no table names). The two animal
 counters aren't always equal: a complete save has 255 and 232, and 232 (`animals.tabs`) is the total of the
@@ -853,6 +867,21 @@ order with their usual keys, not the 31 slots in order, a record of another shap
 holding garments without a name), `not_offered` (not one of that character's outfits), `bad_request`, `verify_failed`,
 and the items' refusals for the garments it adds (`item_limit`, `items_layout`, `inventory_damaged`, `guid_overflow`).
 In the job's error they carry the `save_` prefix.
+
+### Hoops and extra collectibles (Completion tab)
+
+```jsonc
+"completion": {"hoops": {"hoops": "all", "scored": true, "county_counters": "update", "map": "complete"}}
+"completion": {"collectibles": {"categories": ["extras"], "experimental": ["extras"]}}
+```
+
+`map` (hoops) is `"complete"` (the default) or `"skip"`; anything else is `bad_request`. With `complete`, every county
+whose hoops are all scored gets its map category completed the way the game ends a category (the record is removed and
+the name goes into Discovered), also when no hoop is new; a county with some hoops scored is left as it is, and so are
+Kelly, Leonard and Lummox while the save has no record of theirs. The experimental `extras` writes each gold doubloon
+and meteorite still at zero as the game writes a pickup, (save time, 5, 1, 0), with `numcollected.collectibles` +1 per
+piece, and with all 112 Ahol pieces found completes `streetartahol`. The pieces are not put in the pockets, and
+`fenced.*` is never written. The log has `discovery_move` / `discovery_add` for each completed map category.
 
 ### Robberies (Completion tab)
 
