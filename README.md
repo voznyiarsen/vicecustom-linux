@@ -312,7 +312,8 @@ sign-in refused", and a **Sign in again** button gets you a new key.
 From version 1.30.0, Save Garage keeps itself up to date. When it starts, and every 6 hours while it runs, it asks
 GitHub for the latest release. When there is a newer version, it downloads it in the background, checks it (below) and
 installs it the next time you start Save Garage. **Restart now**, at the bottom of the page, does that straight away;
-it can't be used while a download, an edit or a send is running. If the new version doesn't start within 90 seconds,
+it can't be used while a download, an edit or a send is running. The page then reloads itself on the new version and
+keeps the edits you haven't saved yet. If the new version doesn't start within 90 seconds,
 or stops before it does, Save Garage puts the old version back by itself and stays on it. The previous version is kept:
 in `SaveGarage/.update/previous` on Windows and macOS, and next to the folder with the Linux build (`.SaveGarage.previous`
 for a folder called `SaveGarage`). The bottom of the page says what is happening and links to the release notes.

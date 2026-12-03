@@ -6,6 +6,9 @@
   const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const T = s => window.SGI18N?.tr(s) ?? s;          // text shown outside the page (dialogs) in the chosen language
+  // the version this page's files are from: engine/app.py serves this script as app.js?v=<its version>. Read here, while
+  // the script runs (document.currentScript is null later); null from an engine that doesn't add it. See onState.
+  const PAGE_VERSION = (() => { try { return new URL(document.currentScript.src).searchParams.get('v') || null; } catch { return null; } })();
   const nf = new Intl.NumberFormat('en-US');
   const nf2 = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
   const main = $('#main'), routeEl = $('#route'), statusEl = $('#status'), pendingEl = $('#pending'), toastEl = $('#toast');
@@ -298,7 +301,43 @@
     return {connect: true, signin: !!st.garlic, pair: !!st.console, download: !!(st.console && st.paired), edit: !!st.hasSession, send: !!st.hasSession}[id];
   }
 
+  // ---- a new version under an open page (issue #84). "Restart now" installs an update while this page stays open, and
+  // the page used to carry on as it was: the old app.js, i18n.js and stylesheets against the new engine, so the new
+  // version's data showed in the old layout (1.43.7's own Consumables tab never appeared; its picks still counted on
+  // Ammo) until Save Garage was closed and opened again. The ?v= on the script and style URLs (engine/app.py) only
+  // helps once the page loads again. So when /api/state reports another version than this page is from, the page
+  // reloads itself, once per version, and carries over in sessionStorage what the reload would otherwise lose: the edits
+  // that weren't saved, the open save and tab, and the PS5 to pick again (as Restart now does without a reload).
+  const CARRY_KEY = 'save-garage-reload';       // {sig, drafts, slot, tab, host}, read back by takeCarry at start
+  let pageVersion = PAGE_VERSION, reloading = false;
+  // reload for st.version; false (stay on this page) when it already reloaded for that version, so a page that still
+  // comes back old never loops, or when this browser keeps nothing in sessionStorage, so no edit is lost
+  function reloadForVersion(st) {
+    try {
+      if (sessionStorage.getItem(CARRY_KEY + '-for') === st.version) return false;
+      const keep = S.restartDrafts || {sig: S.sig, drafts: S.drafts, slot: S.slot};      // Restart now kept them already
+      sessionStorage.setItem(CARRY_KEY, JSON.stringify({sig: keep.sig, drafts: keep.drafts, slot: keep.slot, tab: S.tab,
+        host: S.restarting?.host || null}));
+      sessionStorage.setItem(CARRY_KEY + '-for', st.version);
+    } catch { return false; }                    // private mode, or no room for the drafts
+    reloading = true;                            // the edits are carried over, so beforeunload doesn't ask
+    location.reload();
+    return true;
+  }
+  // after reloadForVersion: what the page before the reload had. The drafts come back through restartDrafts (only onto
+  // the same download, see onState) and the PS5 through restarting, as after Restart now.
+  function takeCarry() {
+    let c = null;
+    try { c = JSON.parse(sessionStorage.getItem(CARRY_KEY) || 'null'); sessionStorage.removeItem(CARRY_KEY); } catch { return; }
+    if (!c || typeof c !== 'object') return;
+    if (c.drafts && typeof c.drafts === 'object') S.restartDrafts = {sig: c.sig, drafts: c.drafts, slot: c.slot};
+    if (SECTIONS.some(([id]) => id === c.tab)) S.tab = c.tab;
+    if (typeof c.host === 'string' && c.host) S.restarting = {from: null, host: c.host, down: true, at: Date.now()};
+  }
+
   function onState(st) {
+    pageVersion ||= st.version;                  // an engine that doesn't version the URLs: the first version this page saw
+    if (st.version && st.version !== pageVersion && !st.update?.restarting && reloadForVersion(st)) return;
     if (S.restarting && (S.restarting.down || st.version !== S.restarting.from) && !st.update?.restarting) {
       const host = S.restarting.host;           // Save Garage is back after Restart now: check the service, pick the PS5 again
       S.restarting = null;
@@ -6253,6 +6292,7 @@
   });
 
   window.addEventListener('beforeunload', e => {
+    if (reloading) return;                       // reloadForVersion: the edits come back after the reload
     const s = S.state?.slots?.find(x => editCount(draftOf(x.file), x.file) && dirty(x));
     if (s) { e.preventDefault(); e.returnValue = ''; }
   });
@@ -6260,6 +6300,7 @@
   // ------------------------------------------------------------ start
   const openHash = () => { if (location.hash === '#usage') { S.manualView = 'usage'; S.mainKey = ''; renderMain(); renderStatus?.(); } };
   window.addEventListener('hashchange', openHash);
+  takeCarry();                                   // after a reload for a new version: the edits, save, tab and PS5 it had
   api('/api/network', {}).catch(() => {});
   poll();
   openHash();

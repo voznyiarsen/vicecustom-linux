@@ -3608,8 +3608,11 @@ class H(BaseHTTPRequestHandler):
         if base.resolve() not in f.parents or not f.is_file():
             return self._send(404, {'error': 'not_found'})
         data = f.read_bytes()
-        if f.name == 'index.html':      # version the script and stylesheet URLs so an update is never served from a stale
-            data = re.sub(rb'(src|href)="([^"?]+\.(?:js|css))"',           # browser cache (some WebViews keep app.js past no-store)
+        # version the script and stylesheet URLs so an update is never served from a stale browser cache. This covers a
+        # page that loads; a page left open across Restart now reloads itself when /api/state reports another version
+        # (ui/app.js, onState, issue #84), and reads the version it is from out of app.js's own ?v=.
+        if f.name == 'index.html':
+            data = re.sub(rb'(src|href)="([^"?]+\.(?:js|css))"',
                           rb'\1="\2?v=' + VERSION.encode() + rb'"', data)
         self._send(200, raw=data, ctype=(mimetypes.guess_type(str(f))[0] or 'application/octet-stream') + ('; charset=utf-8' if f.suffix in ('.html', '.js', '.css') else ''))
 
