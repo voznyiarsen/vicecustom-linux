@@ -5,16 +5,17 @@ industrial, off-road -- is refused with model_not_garageable unless the request 
 garage_seen models stay freely addable, edition cars keep their own path, and the curated SPECIAL_VEHICLES
 (Rhino/Pumper/Stockade) stay exempt (their own opt-in section).
 
-Part 2 (registration, wear rows and stock records):
-- Motorised road vehicles added to a garage receive slotid_registration (0x1b0f3a0e, eq=True) so they spawn
-  registered instead of red/WANTED; four-wheeled civilian road vehicles also receive the 5 base wear rows
-  (bodywork, engine, interior, wheels, tires, eq=False); bicycles, aircraft, watercraft, trains and trailers get none.
+Part 2 (wear rows and stock records; since 1.44.2 written the game's way, RED TAG in garage.py's notes):
+- Four-wheeled civilian road vehicles added to a garage receive the 5 base wear rows (bodywork, engine, interior,
+  wheels, tires, eq=False); no added car gets a registration row any more (the game writes one only under the three
+  edition cars, and its own registration of a car adds none), so a motorcycle or a bicycle gets no row at all.
 - For record: 'auto', a garage_seen civilian model resolves to 'donor' whenever a verified stock build
   (garagestock.STOCK) or donor record (garagedata.DONORS) exists, writing a complete garage-form vehicle record
-  (wheels, tyres, doors, bodywork) with VehicleBitSets 48 (REGISTERED_BITS) and the stock config hash when unused;
-  the remaining models without a build (e.g. Jugular) fall back to 'none' (SaveKey 0, VehicleBitSets 0) while still
-  carrying registration and wear rows -- written only with experimental: true (no_parts_record; see
-  test_garage_85_jugular.py). Explicit 'donor' / 'none', edition cars, and SPECIAL_VEHICLES keep their paths.
+  (wheels, tyres, doors, bodywork) with VehicleBitSets 32 (PARKED_BITS, never the tag bit 0x10), a serial of its own
+  (never the configuration hash) and a nonzero record number in bytes 24-25; the remaining models without a build
+  (e.g. Jugular) fall back to 'none' (SaveKey 0, VehicleBitSets 0) with the wear rows -- written only with
+  experimental: true (no_parts_record; see test_garage_85_jugular.py). Explicit 'donor' / 'none', edition cars, and
+  SPECIAL_VEHICLES keep their paths.
 
 Synthetic saves for the mechanics and refusals; the real decrypted save (when present) for the whole-save add/replace."""
 import os
@@ -163,29 +164,34 @@ class Gate(unittest.TestCase):
 
 
 class BuildShape(unittest.TestCase):
-    """Part 2 at the inventory & record level: registration, base wear rows, VehicleBitSets 48 and stock records."""
+    """Part 2 at the inventory & record level: base wear rows, VehicleBitSets 32, own serials and numbered records."""
     def setUp(self):
         self.base = tu._make_garage_save([{'model': 'chavosxs', 'spot': 0, 'key': 0x1001}])
 
-    def test_garage_seen_with_build_writes_record_registration_wear_and_bits_48(self):
+    def test_garage_seen_with_build_writes_record_wear_and_bits_32(self):
+        configs = {d['config'] & M32 for d in gs.STOCK.values()}
         for mh in (GS_DONOR, GS_NATIVE, GS_SHARED):
             mode, out, nrec, nv, kids = _add_rows(self.base, '%08x' % mh)
             self.assertEqual(mode, 'donor', '%08x' % mh)
             self.assertEqual(nrec, 1, '%08x' % mh)
-            self.assertNotEqual(nv['cols'][garage.V_KEY] & M32, 0)
-            self.assertEqual(nv['cols'][garage.V_BITS], garage.REGISTERED_BITS)
+            key = nv['cols'][garage.V_KEY] & M32
+            self.assertNotEqual(key, 0)
+            self.assertEqual(nv['cols'][garage.V_BITS], garage.PARKED_BITS)
+            self.assertFalse(nv['cols'][garage.V_BITS] & garage.TAG_BIT)
             stock = gs.STOCK[mh]
-            self.assertEqual(nv['cols'][garage.V_SERIAL] & M32, stock['config'])
+            self.assertNotIn(nv['cols'][garage.V_SERIAL] & M32, configs)       # no game row uses a configuration hash
             self.assertEqual(nv['cols'][garage.V_PRESET] & M32, stock['preset'])
-            # Registration row (eq=True) + 5 base wear rows (eq=False)
+            nums = garage._record_numbers(fl.Save(out))
+            self.assertNotEqual(nums[key], 0)                                   # every game record has a number there
+            # no registration row; the 5 base wear rows (eq=False)
             kid_map = {r['slot']: (r['item'], r['qty'], r['eq']) for r in kids}
-            self.assertEqual(kid_map.get(garage.S_REGISTRATION), (garage.REGISTRATION_ITEM, 1, True))
+            self.assertNotIn(garage.S_REGISTRATION, kid_map)
             mname = garage.MODELS[mh]['name']
             for kind, item in garage.WEAR_ROWS:
                 slot = garage.J('slotid_vmod_%s_base_wear_%s' % (mname, kind))
                 self.assertEqual(kid_map.get(slot), (item, 1, False))
 
-    def test_garage_seen_without_build_and_explicit_none_still_register(self):
+    def test_garage_seen_without_build_and_explicit_none_get_wear_rows(self):
         # a car without a record is experimental-only since the Jugular report (no_parts_record, test_garage_85_jugular)
         for mh, rec in ((GS_NODONOR, None), (GS_DONOR, 'none')):
             mode, _out, nrec, nv, kids = _add_rows(self.base, '%08x' % mh, record=rec, experimental=True)
@@ -194,19 +200,17 @@ class BuildShape(unittest.TestCase):
             self.assertEqual(nv['cols'][garage.V_KEY] & M32, 0)
             self.assertEqual(nv['cols'][garage.V_BITS], 0)
             kid_map = {r['slot']: (r['item'], r['qty'], r['eq']) for r in kids}
-            self.assertEqual(kid_map.get(garage.S_REGISTRATION), (garage.REGISTRATION_ITEM, 1, True))
+            self.assertNotIn(garage.S_REGISTRATION, kid_map)
             mname = garage.MODELS[mh]['name']
             for kind, item in garage.WEAR_ROWS:
                 slot = garage.J('slotid_vmod_%s_base_wear_%s' % (mname, kind))
                 self.assertEqual(kid_map.get(slot), (item, 1, False))
 
-    def test_motorcycle_gets_registration_only_and_bicycle_gets_none(self):
+    def test_motorcycle_and_bicycle_get_no_rows(self):
         mode, _out, nrec, nv, kids = _add_rows(self.base, '%08x' % GS_MOTO)
         self.assertEqual(mode, 'donor')
         self.assertEqual(nrec, 1)
-        self.assertEqual(len(kids), 1)
-        self.assertEqual((kids[0]['slot'], kids[0]['item'], kids[0]['eq']),
-                         (garage.S_REGISTRATION, garage.REGISTRATION_ITEM, True))
+        self.assertEqual(kids, [])                                              # no registration row (RED TAG)
 
         _mode2, _out2, _nrec2, _nv2, kids2 = _add_rows(self.base, '%08x' % GS_BIKE)
         self.assertEqual(kids2, [])
@@ -223,7 +227,8 @@ class BuildShape(unittest.TestCase):
         gives, adds = garage._plan(req, v, ctx)
         rows, _recs, _objs = garage._build(v, ctx, gives, adds)
         nv2 = next(r for r in rows if r['list'] == 2)
-        self.assertEqual(nv1['cols'][garage.V_SERIAL] & M32, gs.STOCK[GS_NATIVE]['config'])
+        self.assertNotEqual(nv1['cols'][garage.V_SERIAL] & M32, gs.STOCK[GS_NATIVE]['config'])
+        self.assertNotEqual(nv2[garage.V_SERIAL] & M32, gs.STOCK[GS_NATIVE]['config'])
         self.assertNotEqual(nv2[garage.V_SERIAL] & M32, nv1['cols'][garage.V_SERIAL] & M32)
 
     def test_stock_car_supports_plate_edit_upgrades_and_exact_remove_round_trip(self):

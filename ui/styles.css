@@ -807,6 +807,10 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-mod-chip.is-new { color: var(--sg-text-projected); border-color: rgb(251 210 107 / .5); background: rgb(251 210 107 / .12); }
 .ga-mod-chip.is-stock { color: var(--sg-text-3); border-color: var(--sg-line-1); }
 .ga-mod-chip.is-part { color: var(--sg-text-2); border-color: var(--sg-line-2); background: var(--sg-surface-1); }
+/* the red tag flag on a car (garage.py RED TAG), and the bar that clears it on the cars an editor added */
+.ga-mod-chip.is-tag { color: var(--sg-sign-red-text); border-color: rgb(243 65 60 / .6); background: rgb(243 65 60 / .12); }
+.ga-tag-bar { margin-bottom: var(--sg-space-4); }
+.ga-tag-bar p { margin: 0 0 .5rem; }
 /* Customize workshop toggle button + expandable workshop drawer */
 .ga-cust-btn { gap: .35rem; }
 .ga-cust-btn .icon:last-child { width: .85rem; height: .85rem; transition: transform var(--sg-dur-fast) var(--sg-ease-out); }

@@ -915,11 +915,13 @@ game delivered when asked; nothing else here is confirmed on a PS5 yet.
     {"model": "9d0450ca", "record": "none"},            // a Maverick: never seen in a game-written garage
     {"model": "2bd3b846", "edition": true},             // the Vintage Vice City '55 Stanier, as the game writes it before delivery
     {"model": "0bba2261", "edition": true, "record": "donor"},  // the GTA+ Elegy, delivered (its garage comes with it)
-    {"model": "16186345", "spot": "3ce76600:0", "record": "donor", "plate": "LUC IA1"}   // a Chavos XS with the plate LUC  IA1
+    {"model": "16186345", "spot": "3ce76600:0", "record": "donor", "plate": "LUC IA1"},  // a Chavos XS with the plate LUC  IA1
+    {"model": "1044926f", "police": true}               // a Tempesta with the police look (needs "experimental": true)
   ],
   "properties": {"give": ["3ce76600", "1d285cdb"], "ledger": true},
   "plates": [{"key": "958e300a", "from": "EN4  76T", "to": "JAS ON2"}],  // a parked car's plate, by its record id: JAS  ON2
   "upgrades": [{"key": "958e300a", "add": ["turbo", "transmission", "nitrous"]}],  // experimental parked-car upgrades
+  "untag": "all",                                       // experimental: clear the red tag flag on cars an editor added (or a list of record ids)
   "experimental": false,                                // true to give safehouses, impound lots and the like, or park in a safehouse's parking
   "autosave": true                                      // optional: this file is the Autosave, so keep it within the size limit
 }
@@ -973,8 +975,31 @@ spots. A spot is taken when a car under that garage uses it, or an edition car n
 `spot` the first free spot of the garages the save owns (or gets in the same edit) is used: garages first, then a story
 safehouse's own garage, then edition garages, `garage_02` from spot 1 as the game parks; parking spots only with
 `experimental`, and impound lots never (`bad_spot`). The car's row goes in Lucia's vehicles list under the `garage_0N`
-row, with its trunk (`vehicle_trunk_storage_<n>`) when every game-written row of the model has that size; ParkingSpots,
-Properties, a new serial, VehicleBitSets 32 with a record and 0 without, and the rest as the game writes a parked car.
+row, with its trunk (`vehicle_trunk_storage_<n>`) when every game-written row of the model has that size and the five
+base wear rows for a four-wheeled road car; ParkingSpots, Properties, a serial of its own (never a configuration hash),
+VehicleBitSets 32 with a record and 0 without, and the rest as the game writes a parked car. No registration row (the
+game writes one only under edition cars), and a record built from a stock list gets a number in its bytes 24-25 as
+every record the game wrote has. 1.42.2 to 1.44.1 wrote VehicleBitSets 48, the build's configuration as the serial, a
+record numbered 0 and a registration row, none of which the game writes for a car it bought, registered or gave in the
+story (see Red tag).
+
+**Red tag (experimental, not tested on a PS5 yet).** `untag` clears bit `0x10` of VehicleBitSets, and nothing else, on
+cars an editor added: a non-edition car with a record, parked in a garage spot, with a registration row under it or a
+record numbered 0 (shapes no game-written car has). `"all"` takes every such car; a list names cars by record id
+(`stale_item`: no car has it; `read_only`: the car has the bit but isn't one of those, such as a car the game itself
+marked; a car without the bit is skipped). The game sets the bit on its own cars only on two of the owner's, never on a
+car it sold or registered, and the one that kept it never had a mod bought: the likeliest cause of the red tag that
+stops an added car being customised, but not proven (engine/garage.py RED TAG has the evidence). `read()` gives each
+vehicle `tagged`, `untagEdit` and `untagWhy` (`game`, `edition`, `no_record` or `not_parked`), and `untag`:
+`{"count", "experimental", "tested"}`.
+
+**Police look (experimental).** `"police": true` on an add (with `"experimental": true`, `experimental_only` otherwise)
+builds the car with a patrol car's part list, markings and light bar included, under the model's normal spec, item and
+configuration: Neon Tide's method (GPL-3.0-or-later, `engine/garagepolice.py`), which it reports delivered, fuelled and
+modded on a PS5. Offered for the Tempesta and the '19 Buffalo (`policeLook` in the catalogue, with `policeRows` and
+`policeBytes` for the page's estimate; `no_police_build` for any other model); a police Tempesta also gets the rows a game-made Tempesta has under it. Not tested on a PS5 by Save
+Garage. A row the game wrote under a police spec item (`vehiclespec_<model>_police_spec_item`, such as `4e72e665`, the
+police Gauntlet Hellfire) is named `<model> (police)` by `read()`, with `policeOf`.
 
 **Edition cars.** `"edition": true` (models `fe6d9e0b` Dominator Buggy, `0bba2261` Elegy, `2bd3b846` '55 Stanier) adds
 the Ultimate Edition Dominator Buggy, the GTA+ Elegy or the Vintage Vice City '55 Stanier the way the game writes them: in
@@ -1021,7 +1046,7 @@ engine checks the same limit itself.
 Refused, with nothing written: `bad_request`, `bad_plate`, `plate_too_long`, `plate_characters` (a plate, as above),
 `read_only` (a plate the save doesn't hold as above),
 `stale_item` (a plate or upgrade edit whose car or old plate isn't in the save), `slot_in_use` (an upgrade slot that already holds another part), `unknown_model`, `unknown_property`, `experimental_only`,
-`not_supported_yet`, `no_edition_car`, `no_donor`, `no_parts_record` (a car that would go in without a record, which
+`not_supported_yet`, `no_edition_car`, `no_donor`, `no_police_build`, `no_parts_record` (a car that would go in without a record, which
 spawns without wheels: a model no save or stock build has a record for, such as the Jugular, or `"record": "none"`,
 without `"experimental": true`), `edition_not_delivered` (the GTA+ Elegy without `"experimental": true`: one added to
 the GTA+ garage showed on the map but not in the garage, issue #85), `no_free_spot`, `spot_taken`, `bad_spot`, `not_owned` (a spot of a
