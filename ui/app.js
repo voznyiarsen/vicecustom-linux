@@ -141,9 +141,13 @@
     save_kept_elsewhere: 'The game keeps what is worn at that item’s slot outside the outfit in this save (as for hats and glasses), so it wasn’t equipped.',
     save_same_slot: 'Two items for the same slot were staged under Equip item by hash; only one can be worn.',
     // the Outfit editor (outfiteditor.py): the editor's own check shows these per slot before saving
-    save_unverified_garment: 'An edited outfit holds a garment the game hasn’t written for this character. Tick “Write unverified …” in the Outfit editor, or remove it.',
-    save_unknown_label: 'An edited outfit has a name the game doesn’t use. Pick another name in the Outfit editor, or tick “Write unverified …”.',
-    save_unverified_flag: 'An edited outfit’s flag has a value no game-written record shows. Set it back, or tick “Write unverified …” in the Outfit editor.',
+    save_unverified_garment: 'An edited outfit holds a garment the game hasn’t written for this character. Remove it in the Outfit editor.',
+    save_unknown_label: 'An edited outfit has a name the game doesn’t use for it. Pick another name in the Outfit editor, or tick “Write unverified …”.',
+    save_unverified_flag: 'An edited outfit’s flag has a value no game-written record shows. Set it back in the Outfit editor.',
+    save_bad_label: 'An edited outfit has a name the game has no text for. Pick another name in the Outfit editor.',
+    save_bad_state: 'How a garment is worn (StateName) is a value the game never writes, so nothing was written.',
+    save_hides_outfit: 'A garment in the edit made the game hide a whole outfit on a PS5, so nothing was written. Remove it.',
+    save_slot_clash: 'An edited outfit has two garments for the same part of the body, which hides it in the game. Keep one of them.',
     save_unnamed_outfit: 'An edited outfit with garments has no name. Pick a name in the Outfit editor.',
     save_too_many_kits: 'An edited outfit has too many garments.',
     save_slot_worn: 'That outfit slot is the one the character is wearing, so the Outfit editor won’t change it.',
@@ -2749,6 +2753,7 @@
     unknown_state: 'Garments in this slot are worn in states other than the usual one, and this save doesn’t show which one this item uses, so it won’t be written.',
     kept_elsewhere: 'In this save the game keeps what is worn at this slot outside the outfit (as it does for hats and glasses), so Equip item by hash won’t write it. Use a saved outfit and an in-game wardrobe instead.',
     same_slot: 'Two items for the same slot are staged; only one can be worn.',
+    hides_outfit: 'On a PS5 this item made the game hide a whole saved outfit, and didn’t show when put on this way, so Save Garage won’t put it on.',
     equip_layout: 'This save’s wardrobe or worn outfit isn’t laid out the way Save Garage expects, so nothing can be equipped.', verify_failed: 'The change did not read back as planned, so nothing was written.'};
   function eqMain(s, who) {
     const r = EQ.r[s.file], d = draftOf(s.file).equip?.[who] || {}, mine = r && r.who === who ? r : null, it = mine?.item;
@@ -2766,8 +2771,8 @@
         ${it.conflicts.rows.length || it.conflicts.kits.length ? `<li>Equipping takes off ${nf.format(new Set([...it.conflicts.rows, ...it.conflicts.kits]).size)} other item(s) at the same slot.</li>` : ''}</ul>` : `<p class="note">Not in the item catalogue.</p>`}
       ${mine.refused ? `<p class="note">Can’t be applied yet: ${esc(eqErr[mine.refused] || mine.refused)}</p>` : mine.preview?.length ? `<p class="note">Preview: ${mine.preview.map(p => esc(p.label)).join('; ')}</p>` : ''}</div>`;
     const err = mine?.error ? `<div class="callout danger">${esc(eqErr[mine.error] || 'Couldn’t look this up (' + mine.error + ').')}</div>` : '';
-    return `<div class="section-head of-head"><h3>Equip item by hash</h3>${riskTag('caution')}
-        <p>Equips or unequips one wardrobe item for ${whoName(who)} by its hash, for items the in-game wardrobe doesn’t list (gloves, bags and so on). Experimental: only the armour vest’s worn state is verified against game-written saves. In a test on a PS5, Jason’s sports gloves 0xD63D6549 didn’t show when put on this way. Nothing is written until you save the changes.</p></div>
+    return `<div class="section-head of-head"><h3>Equip item by hash</h3>${riskTag('experimental')}
+        <p>Equips or unequips one wardrobe item for ${whoName(who)} by its hash, for items the in-game wardrobe doesn’t list (gloves, bags and so on). It writes the two marks the game writes for a worn garment, and only the armour vest’s are checked against game-written saves. In the only PS5 test, Jason’s sports gloves 0xD63D6549 didn’t show when put on this way; they also hide any saved outfit that holds them, so they are refused. Nothing is written until you save the changes.</p></div>
       <form class="row" data-eq-form onsubmit="return false"><label class="vh" for="eq-hash">Item hash</label>
         <input id="eq-hash" class="in" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="0xD63D6549" value="${esc(mine?.hash || '')}" data-eq-hash>
         <button class="btn small primary" type="submit" data-act="eq-look" ${EQ.busy ? 'disabled' : ''}>Look up</button></form>
@@ -2837,9 +2842,11 @@
     if (file) { delete OE.data[file]; delete OE.sel[file]; delete OE.check[file]; delete OE.hist[file]; }
     else { OE.data = {}; OE.sel = {}; OE.check = {}; OE.hist = {}; OE.q = ''; }
   }
-  const oeErr = {not_compatible: 'A garment in it is for the other character.', unverified_garment: 'It holds a garment the game hasn’t written for this character and that isn’t in the catalogue.',
+  const oeErr = {not_compatible: 'A garment in it is for the other character.', unverified_garment: 'It holds a garment the game hasn’t written for this character and that isn’t in the catalogue, so Save Garage won’t write it.',
+    hides_outfit: 'It holds a garment that made the game hide a whole outfit on a PS5. Remove it.', slot_clash: 'Two of its garments are for the same part of the body, which hides the outfit in the game. Keep one of them.',
+    bad_state: 'A garment’s StateName is a value the game never writes.', bad_label: 'The name is a value the game has no text for.',
     unknown_state: 'A garment’s StateName (how it’s worn) isn’t one the game has used for it.', unknown_label: 'The name isn’t one of the game’s outfit names this save or the bundled outfits use.',
-    unverified_flag: 'The flag has a value no game-written record shows here.', unnamed_outfit: 'An outfit with garments needs a name.', too_many_kits: 'Too many garments for one outfit.',
+    unverified_flag: 'The flag has a value no game-written record shows here. Set it back to 0.', unnamed_outfit: 'An outfit with garments needs a name.', too_many_kits: 'Too many garments for one outfit.',
     outfits_layout: 'The saved outfits in this save aren’t laid out the way Save Garage expects.', bad_export: 'That isn’t an outfit exported by Save Garage.', not_offered: 'That isn’t an outfit slot.',
     bad_hash: 'That isn’t a valid hash.', bad_request: 'The outfit isn’t valid (each garment once, hashes in hex, no flag without garments).',
     slot_worn: 'That slot is the outfit the character is wearing; it can’t be edited here.'};
@@ -2886,8 +2893,9 @@
     return `${t ? `${lab || 'Outfit'} (${t.kits.length})` : 'Empty'}${edited ? ' • edited' : ''}`;
   };
   function oeMain(s, who) {
-    const head = `<div class="section-head of-head"><h3>Outfit editor</h3>${riskTag('caution')}
-        <p>Edit ${whoName(who)}’s 11 saved-outfit slots: garments, name and flag. Wear an edited outfit by choosing it at a wardrobe in the game. Only what the game itself has written (or the item catalogue holds) is accepted unless you tick the box below.</p></div>`;
+    const head = `<div class="section-head of-head"><h3>Outfit editor</h3>${riskTag('experimental')}
+        <p>Edit ${whoName(who)}’s 11 saved-outfit slots: garments, name and flag. Wear an edited outfit by choosing it at a wardrobe in the game. Only garments, names and flags the game itself has written (or the item catalogue holds) are written. A garment that hid an outfit on a PS5, or two garments for the same part of the body, are refused, because one bad piece hides the whole outfit in the game.</p>
+        <p class="note">Outfits written by the contributor’s first version showed in a PS5 wardrobe and could be worn; this version hasn’t been tested on a PS5 yet.</p></div>`;
     const D_ = OE.data[s.file];
     if (!D_) { oeLoad(s.file); return head + '<div class="callout">Reading the outfits…</div>'; }
     if (D_.loading) return head + '<div class="callout">Reading the outfits…</div>';
@@ -2918,7 +2926,7 @@
       const saves = (S.state?.slots || []).filter(x => x.file !== s.file);
       body = `<ul class="oe-kits">${kits.length ? kits.map(([id, st]) => comp({...oeKitInfo(c, id), state: st}, true)).join('') : '<li class="note">No garments.</li>'}</ul>
         <div class="row"><label>Name <select data-oe="label"><option value="00000000" ${!t || t.label === '00000000' ? 'selected' : ''}>(none: empty slot)</option>${labels}</select></label>
-          <label class="oe-flag">Flag <span class="with-unit"><input type="number" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></span> <span class="note" id="oe-flag-help">(meaning unknown; the game writes 0, or 1-3 on outfits a player saved)</span></label></div>
+          <label class="oe-flag">Flag <span class="with-unit"><input type="number" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></span> <span class="note" id="oe-flag-help">(meaning unknown; only 0, or the value the game already wrote for this outfit, is written)</span></label></div>
         <search><form class="row" onsubmit="return false"><label class="vh" for="oe-q">Search the catalogue</label><input id="oe-q" type="search" class="in" data-oe="q" placeholder="Search garments, or a hash" value="${esc(OE.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
           <button class="btn small" type="submit" data-act="oe-add-hash">Add this hash</button></form></search>
         ${found.length ? `<ul class="oe-found">${found.map(e => `<li><button class="btn small quiet" data-act="oe-add" data-id="${e.id}">Add</button> <span data-no-i18n>${esc(wdName(e, S.catalog.types))}</span> <span class="fig" data-no-i18n>0x${e.id.toUpperCase()}</span> <span class="note">${esc(e.cat)}</span></li>`).join('')}</ul>` : ''}
@@ -2936,7 +2944,7 @@
          <p class="note">Preview: ${(ch.preview || []).map(p => esc(p.label)).join('; ') || 'nothing to change'}</p></div>`;
     const n = Object.keys(dr.slots).length;
     return head + `<div class="row"><label>Outfit slot <select data-oe="slot">${opts}</select></label></div>${body}
-      <div class="row"><label><input type="checkbox" data-oe="ack" ${dr.acknowledgeUnverified ? 'checked' : ''}> Write unverified garments, states, names or flags too</label></div>
+      <div class="row"><label><input type="checkbox" data-oe="ack" ${dr.acknowledgeUnverified ? 'checked' : ''}> Write unverified states or names too (a way of wearing or a game title not yet seen on this garment or outfit)</label></div>
       <div class="row of-acts"><button class="btn small primary" data-act="oe-check" ${n ? '' : 'disabled'}>Check the changes</button>
         <button class="btn small quiet" data-act="oe-undo" ${(OE.hist[s.file] || []).length ? '' : 'disabled'}>Undo</button>
         <span class="note">${n ? `${nf.format(n)} slot(s) edited, saved with “Save edits”.` : 'No slot edited.'}</span></div>${checkOut}`;
@@ -2953,7 +2961,7 @@
     const t = oeNow(s.file, who, c, slot) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
     if (t.kits.some(k => k[0] === id)) return;
     oeSet(s.file, who, slot, {...t, kits: [...t.kits, [id, state]]});
-    if (!known.name && !st) toast('Unknown hash: it will be refused unless you tick “Write unverified”.');
+    if (!known.name && !st) toast('Unknown hash: Save Garage won’t write a garment the game hasn’t written for this character.');
     wdRender(true);
   }
   async function onOutfitEditor(a, b) {
@@ -5530,6 +5538,7 @@
   const PEOPLE = [
     ['HelloMoon-1', '', 'PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix, and the plate and spot-picker ideas.'],
     ['ImNotTom', '', 'the PS5 Pro findings behind the send-back fix.'],
+    ['marczukmichal', '', 'the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.'],
     ['NexusRisen', '', 'fixes for cash stats, edit ordering and GarlicSaves outages, and the plate idea.'],
     ['ShujiJaeger', '', 'the strength, cardio and focus levels and the capacity bars.'],
     ['slaysohard', '(on Discord)', 'the fully unlocked save used to research garages, clothing, properties, the bank tier and the full map.']];

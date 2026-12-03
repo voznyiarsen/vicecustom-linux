@@ -1637,7 +1637,8 @@ is not tried again; the other failures are retried at the next check.
 change would produce, `refused` the engine's refusal code. Nothing is written. The change itself is the `equip` edit of the save job:
 `{"equip": {"jason": {"equip": ["0xD63D6549"], "unequip": [], "addIfMissing": false, "acknowledgeUnverified": true}}}`.
 Refusals include `kept_elsewhere` (the game keeps what is worn at that slot outside the outfit's kits in this save, as for Lucia's hat and
-glasses) and `same_slot` (two equips at one slot in one edit). In a save job the StateName evidence is the save before the job's outfit parts.
+glasses), `same_slot` (two equips at one slot in one edit) and `hides_outfit` (a piece in `equip.HIDES`, which a PS5 showed hiding a whole
+saved outfit, even acknowledged; Jason's sports gloves `0xD63D6549` are one). In a save job the StateName evidence is the save before the job's outfit parts.
 
 ## Outfit editor (experimental)
 
@@ -1645,6 +1646,9 @@ glasses) and `same_slot` (two equips at one slot in one edit). In a save job the
 - `GET /api/outfit-editor/export?file=&who=&slot=` returns one slot as `{"format": "save-garage-outfit", "version": 1, "character", "slot", "label", "labelName", "flag", "kits": [[garment, state]]}`.
 - `POST /api/outfit-editor/import {"data": <export>}` returns `{character, slot, target}` or `{refused}`. `POST /api/outfit-editor/check {"file", "edit"}` returns `{problems, preview}` or `{refused, detail}`. Neither writes anything.
 - The change is the `outfitEditor` edit of the save job: `{"outfitEditor": {"lucia": {"slots": {"563e915a": {"kits": [["51a1206f", "44e21c90"]], "label": "cbe62f7c", "flag": 0}}, "acknowledgeUnverified": false}}}` (a slot set to `null` is emptied).
-  `flag` is 0-999 (the game writes 0, and 1-3 on outfits a player saved), and must be 0 on a record without garments. Refusals add `slot_worn`
-  (the character's ActiveOutfitSlot). In a save job the Outfit editor runs before Saved outfits, so a copy skips a slot the editor set; a slot
+  `flag` is 0-999 in shape, and must be 0 on a record without garments. `acknowledgeUnverified` lets through only `unknown_state` (a known
+  StateName word on a garment it wasn't seen on) and `unknown_label` (a game mission title no outfit uses). Never written, acknowledged or
+  not: `unverified_garment` (a garment no catalogue entry or game-written record shows for the character), `unverified_flag` (a flag
+  other than 0, the slot's own, or an exact copy's), `bad_state`, `bad_label`, `hides_outfit` (`equip.HIDES`) and `slot_clash` (two
+  garments at one wardrobe slot). Refusals add `slot_worn` (the character's ActiveOutfitSlot). In a save job the Outfit editor runs before Saved outfits, so a copy skips a slot the editor set; a slot
   both set here and cleared under Saved outfits is refused with `outfit_slot_twice`.

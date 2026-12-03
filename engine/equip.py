@@ -401,7 +401,7 @@ def apply(b, edit, evidence=None):
             r = resolve(h)
             if not did:
                 continue
-            log.append({'what': 'equip', 'label': '%s %s (%s)' % ('Equip' if on else 'Unequip', r.get('name') or '%08x' % h, P.NAME[who]),
+            log.append({'what': 'equip', 'label': 'Garment %s (%s): %s' % ('put on' if on else 'taken off', P.NAME[who], r.get('name') or '%08x' % h),
                         'from': 'worn' if not on else 'off', 'to': 'worn' if on else 'off', 'character': who, 'hash': '%08x' % h,
                         'slot': r.get('slotName') or r.get('slot'), 'verified': r['verified'],
                         'replaced': ['%08x' % k for k in gone if k != h]})

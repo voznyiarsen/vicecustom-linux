@@ -16,6 +16,8 @@ How each finding is known:
 
 - **Save:** a named outfit can have no garments: an outfit the player saved while undressed, named `cbe62f7c` ("Outfit").
 - **Save:** the flag `$0xd690d968` is a small number, not only 0 or 1. Three of Lucia's "Outfit"s have 1, 2 and 3.
+  (Maintainer's note: the owner's 23 game-written saves hold only 0, and the bundled outfits 0 and 1, so the editor
+  writes only 0 or a value the game already wrote for that record.)
   **Guess:** the number the game shows after "Outfit".
 - **Save:** `ActiveOutfitSlot` is usually one of the game's own slots, but it can be one of the 11 saved-outfit slots. The game
   then wears that record itself, so the editor refuses to change it.
