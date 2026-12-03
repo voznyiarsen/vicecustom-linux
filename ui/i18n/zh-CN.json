@@ -2520,6 +2520,5 @@
 "Each gun takes a few inventory slots, up to {0} in all.": "每把武器占用几个物品栏位，总共最多 {0} 个。",
 "Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: they show up in the loadout, as guns you buy do. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "添加角色还没有的武器，每把都带有游戏随购买的武器附送的套件和原厂部件。已在 PS5 上测试：它们会像购买的枪械一样出现在装备中。只提供 Save Garage 见过游戏写入其部件的武器，角色已有的东西一概不会改动。每把武器占用几个物品栏位，总共最多 {0} 个。",
 "The editor limit is {0}.": "修改器上限为 {0} 格。",
-"Retention at that limit has not been verified on PS5.": "尚未在 PS5 上验证游戏能否保留达到该上限的物品。",
-"More than the {0} slots most saves stay under. The editor limit is {1}. Retention at that limit has not been verified on PS5.": "已超过多数存档的 {0} 格。修改器上限为 {1} 格，尚未在 PS5 上验证游戏能否保留达到该上限的物品。"
+"More than the {0} slots most saves stay under. The editor limit is {1}.": "已超过多数存档的 {0} 格。修改器上限为 {1} 格。"
 }

@@ -95,7 +95,7 @@ STACK_BOX, STACK_SLOT, STACK_MAX = 0x33894998, 0x81cc2559, 85000
 STACK_CAP = 100
 ITEM_LIMIT, ITEM_RESERVE = 4095, 300
 # Per-character editor budget. A PS5 save contained 4,850 rows after in-game purchases. Adding the missing weapon
-# equipment to that inventory reached 5,328 and round-tripped in the editor. Retention at 5,328 on PS5 is unverified.
+# equipment reached 5,328 in the editor. The player also confirmed that the resulting save worked on their PS5.
 # Extra bank stacks still keep to ITEM_LIMIT less ITEM_RESERVE.
 ITEM_MAX = 5328
 BANK_CEILING = 999999999

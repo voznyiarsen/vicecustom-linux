@@ -152,8 +152,8 @@ kits and parts; each entry adds `parts`, `from`, `fromName` and `experimental: t
 "thrown": false, "ammo": null, "discovered": true}`: `rows` is the inventory entries it takes, `ammo` the grenades or
 sticky bombs that come with a thrown weapon, `discovered` whether the compendium lists it already. `notOffered` names,
 per character, the guns seen in game saves that can't be added yet. `itemMax` is the editor's 5,328-entry budget per
-character. A PS5 save contained 4,850 entries after in-game purchases. Adding parts up to 5,328 was verified in the
-editor only. `itemsFree` is the remaining budget. `itemLimit` (4,095) is the size most saves stay under: an inventory past it is
+character. A PS5 save contained 4,850 entries after in-game purchases. After the editor added parts up to 5,328,
+the player confirmed the resulting save worked on their PS5. `itemsFree` is the remaining budget. `itemLimit` (4,095) is the size most saves stay under: an inventory past it is
 over the usual size, not damaged, and the page says so. `itemReserve` (300) is kept for compatibility; only the bank's
 extra stacks still keep it free.
 
