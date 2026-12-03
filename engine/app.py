@@ -1274,6 +1274,14 @@ def item_catalog():
     return ITEM_CATALOG['b']
 
 
+def garment_catalog():
+    """The clothing catalogue (garments.py, read only: names, categories, outfits, links) as JSON bytes, built once."""
+    if 'g' not in ITEM_CATALOG:
+        import garments
+        ITEM_CATALOG['g'] = json.dumps(garments.build(), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    return ITEM_CATALOG['g']
+
+
 def slot_detail(slot):
     guns, err = slot_guns(slot)
     cons, cerr = slot_consumables(slot)
@@ -4060,6 +4068,11 @@ class H(BaseHTTPRequestHandler):
         if path == '/api/items/catalog':               # every item the Wardrobe and gear section can add (static)
             try:
                 return self._send(200, raw=item_catalog())
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/garments':                    # the clothing catalogue (static, no save needed, nothing written)
+            try:
+                return self._send(200, raw=garment_catalog())
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path == '/api/items':                       # what each character of this save has of the catalogue
