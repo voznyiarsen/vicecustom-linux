@@ -1,6 +1,7 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""Make weapon variants a character owns equippable: their state in the save's unlock lists (Save Garage feature module,
-used by items.apply, guns.apply and the Wardrobe and gear section's "Make added weapon variants equippable").
+"""Make weapon variants a character owns equippable, and garments a character owns visible: their state in the save's
+unlock lists (Save Garage feature module, used by items.apply, guns.apply and the Wardrobe and gear section's "Make
+added weapon variants equippable").
 
 THE BUG (1.44.0 and earlier)
   A weapon variant (an edition, character or reward kit such as "Donnie's H&L .38") added by Save Garage got its
@@ -36,22 +37,42 @@ from dev_scratch/testdata, backups/*/decrypted-original, research_scratch/leonid
     challenges.py), so an owned variant gets state | 15: 0 and 1 become 15, and any higher bit stays as it is.
   Third-party edited saves (weak evidence only) hold exactly this bug: 132 owned variants at 0 next to 202 at 15.
 
+GARMENTS (1.44.1 and earlier)
+  A garment Save Garage adds gets its wardrobe row only. Where the garment's id is in an unlock list at state 0, the
+  game doesn't show it: a player's 13 watches with a wardrobe row and state 0 (added by an editor) were missing on a
+  PS5, and after earlier edits and 1.44.1's "add every garment" 138 owned garments of that save were at 0, which
+  1.44.1 leaves as they are. What the saves show (one player's saves and an unrelated game-written save, story 97 %):
+  * In the game-written save no owned garment is at 0: 89 of its 219 owned garments are listed, at 14 (7), 15 (81)
+    and 31 (1); the other 130 are in neither list. Garments nobody owns are at 0, 2, 14 or 15 there. So an owned
+    garment is often unlisted (nothing to do: the game decides where an id goes), but never listed at 0.
+  * The game itself writes 0 -> 15 when it hands out a garment: the basketball reward (100 hoops) moved tank top,
+    shorts and sneakers of both characters 0 -> 15 between two saves of the same player.
+  * The same 0 -> 15 written for those 138 garments: the game loaded and wrote the save on a PS5 again and kept all
+    138 as they were (129 at 15), except 9 it moved on to 14 itself (5 of them watches), as it did with 7 other
+    garments and a piercing that were at 15; nothing else in the lists changed.
+  So an owned garment (the catalogue's clothing, a row of it anywhere in a character's inventory) at state 0 becomes 15,
+  as the game hands one out. Other states of garments are left alone (14 and 31 are owned states the game writes, and
+  no owned garment at 1 or 2 has been seen), and a garment in neither list stays unlisted.
+
 WHAT IT CHANGES
   apply(b): for every weapon variant either character owns (VARIANT_KITS: a row of the kit anywhere in Lucia's or
-  Jason's inventory) whose state isn't 15 yet, the state becomes state | 15. Only those state tokens are rewritten in
-  the lists' text; nothing is added, moved or lowered. A variant in neither list is left alone (the game decides
-  where an id goes and its owned variants are always listed), and named in the log as unlisted.
+  Jason's inventory) whose state isn't 15 yet, the state becomes state | 15; for every garment either character owns
+  (GARMENTS) at state 0, the state becomes 15. Only those state tokens are rewritten in the lists' text; nothing is
+  added, moved or lowered. A variant in neither list is left alone (the game decides where an id goes and its owned
+  variants are always listed), and named in the log as unlisted; a garment in neither list is left alone silently.
   Checked after: every changed section parses to the original with exactly those states changed, every other section
   is byte for byte the same (challenges._verify), and reading the save again finds nothing left to raise; applying
   it again changes nothing. items.apply and guns.apply call it after their own edit, so a variant they add (and any
-  added earlier) is equippable straight away; the Wardrobe and gear section offers it on its own for saves edited
-  by an older version (savedit edit 'fixVariants').
+  added earlier) is equippable straight away, and a garment items.apply adds is shown; the Wardrobe and gear section
+  offers it on its own for saves edited by an older version (savedit edit 'fixVariants', which raises the garments
+  too).
 
 REFUSED (FeatureError): unlock_layout (a section naming either key doesn't hold both once at the top of its payload,
 as an int_array and a char_array of the same length; an id twice; a state that isn't 0-255), verify_failed.
 A save with no unlock lists, or no inventory Save Garage can read, has nothing to raise.
 
 RISK: PS5-confirmed by Necrul for the 0 -> 15 of two variants; the state the game itself gives every owned variant.
+Garments: the 0 -> 15 the game writes when it hands one out, kept by the game for 138 garments on a PS5 (see GARMENTS).
 """
 import json
 from collections import defaultdict
@@ -67,9 +88,13 @@ OWNED = 15                                                      # the state of e
 K_IDS, K_STATES = challenges.K_UNLOCK_IDS, challenges.K_UNLOCK_STATES     # c17a88eb, d681b464
 _KEYS = challenges._UNLOCK_KEYS
 LABEL = 'Weapon variants made equippable'
+GARMENT_LABEL = 'Owned garments shown in the wardrobe'
 # weapon kits that aren't a gun's base kit: editions, bonus, character, reward and shop kits (the catalogue's
 # weapon_kit items without 'b'); this covers every kit gunvariants.VARIANTS, NAMED_VARIANTS and the gun recipes add
 VARIANT_KITS = frozenset(int(e['id'], 16) for e in itemcatalog.ITEMS if e['k'] == 'weapon_kit' and not e.get('b'))
+# garments: the catalogue's clothing (the wardrobe list's items, not the game's own piercings); owned ones at state 0
+# are hidden in the wardrobe (see GARMENTS)
+GARMENTS = frozenset(int(e['id'], 16) for e in itemcatalog.ITEMS if e['k'] == 'clothing')
 
 
 def _lists(s):
@@ -101,8 +126,8 @@ def _lists(s):
 
 
 def owned(s):
-    """{variant kit id: (characters who own it)}: a row of it anywhere in a character's inventory. A character whose
-    inventory Save Garage can't read counts for nothing."""
+    """{variant kit or garment id: (characters who own it)}: a row of it anywhere in a character's inventory. A
+    character whose inventory Save Garage can't read counts for nothing."""
     out = defaultdict(list)
     try:
         _, invs = guns._inventories(s.text(money.SEC_INV))
@@ -113,13 +138,14 @@ def owned(s):
             rows = guns._view(invs[nth], who)['rows']
         except (fl.FeatureError, IndexError, KeyError, TypeError):
             continue
-        for k in sorted({r['item'] for r in rows} & VARIANT_KITS):
+        for k in sorted({r['item'] for r in rows} & (VARIANT_KITS | GARMENTS)):
             out[k].append(who)
     return {k: tuple(v) for k, v in out.items()}
 
 
 def _plan(s):
-    """(owned variants, {id: (section index, position, old, new)} to raise, [unlisted ids], lists)."""
+    """(owned variants and garments, {id: (section index, position, old, new)} to raise, [unlisted variant ids],
+    lists)."""
     have = owned(s)
     if not have:
         return have, {}, [], {}
@@ -127,31 +153,38 @@ def _plan(s):
     todo, unlisted = {}, []
     for k in sorted(have):
         if k not in found:
-            unlisted.append(k)
+            if k in VARIANT_KITS:                   # an unlisted garment is normal (see GARMENTS)
+                unlisted.append(k)
             continue
         n, pos, old = found[k]
-        if old | OWNED != old:
-            todo[k] = (n, pos, old, old | OWNED)
+        new = old | OWNED if k in VARIANT_KITS else (OWNED if old == 0 else old)
+        if new != old:
+            todo[k] = (n, pos, old, new)
     return have, todo, unlisted, lists
 
 
 def status(b):
     """What the Wardrobe and gear section shows: {'count': owned variants not yet equippable, 'ids': [hex], 'owned':
-    owned variants, 'unlisted': owned variants in neither list, 'problem': None or a refusal code}. Read only."""
+    owned variants, 'unlisted': owned variants in neither list, 'garments': owned garments hidden at state 0,
+    'problem': None or a refusal code}. Read only."""
+    empty = {'count': 0, 'ids': [], 'owned': 0, 'unlisted': 0, 'garments': 0}
     try:
         s = fl.Save(b)
         have, todo, unlisted, _ = _plan(s)
     except fl.FeatureError as e:
-        return {'count': 0, 'ids': [], 'owned': 0, 'unlisted': 0, 'problem': str(e)}
+        return dict(empty, problem=str(e))
     except (money.SaveError, ValueError, KeyError, TypeError, IndexError):
-        return {'count': 0, 'ids': [], 'owned': 0, 'unlisted': 0, 'problem': 'unlock_layout'}
-    return {'count': len(todo), 'ids': [fl.hexid(k) for k in todo], 'owned': len(have), 'unlisted': len(unlisted),
-            'problem': None}
+        return dict(empty, problem='unlock_layout')
+    variants = [k for k in todo if k in VARIANT_KITS]
+    return {'count': len(variants), 'ids': [fl.hexid(k) for k in variants],
+            'owned': sum(1 for k in have if k in VARIANT_KITS), 'unlisted': len(unlisted),
+            'garments': len(todo) - len(variants), 'problem': None}
 
 
 def apply(b, choice=True):
     """choice: true (or {'variants': 'owned'}) -> (new bytes, log). Every weapon variant a character owns gets
-    state | 15 in the unlock lists; nothing else changes, and applying it again changes nothing."""
+    state | 15 in the unlock lists, and every garment a character owns at state 0 gets 15; nothing else changes, and
+    applying it again changes nothing."""
     if choice is not True and choice != {'variants': 'owned'}:
         raise fl.FeatureError('bad_request')
     s = fl.Save(b)
@@ -183,10 +216,16 @@ def apply(b, choice=True):
     _, todo2, _, _ = _plan(s2)
     if todo2 or any(found2.get(k, (None, None, None))[2] != new for k, (_, _, _, new) in todo.items()):
         raise fl.FeatureError('verify_failed')
-    return out, [{'what': 'items', 'step': FEATURE, 'label': LABEL, 'from': '', 'to': len(todo),
-                  'ids': [fl.hexid(k) for k in todo], 'states': {fl.hexid(k): [v[2], v[3]] for k, v in todo.items()},
-                  'owners': {fl.hexid(k): list(have[k]) for k in todo},
-                  'unlisted': [fl.hexid(k) for k in unlisted], 'bytes': len(out) - len(b)}]
+    log = []
+    for label, part in ((LABEL, [k for k in todo if k in VARIANT_KITS]),
+                        (GARMENT_LABEL, [k for k in todo if k not in VARIANT_KITS])):
+        if part:
+            log.append({'what': 'items', 'step': FEATURE, 'label': label, 'from': '', 'to': len(part),
+                        'ids': [fl.hexid(k) for k in part], 'states': {fl.hexid(k): list(todo[k][2:]) for k in part},
+                        'owners': {fl.hexid(k): list(have[k]) for k in part}})
+    log[0]['unlisted'] = [fl.hexid(k) for k in unlisted]
+    log[0]['bytes'] = len(out) - len(b)
+    return out, log
 
 
 def after_edit(b):

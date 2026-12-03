@@ -140,7 +140,8 @@ class AddingVariants(unittest.TestCase):
         b = make_save()
         out, log = items.apply(b, ADD_K17)
         self.assertFalse(any(x.get('step') == 'variant_unlock' for x in log))
-        self.assertEqual(wu.status(out), {'count': 0, 'ids': [], 'owned': 4, 'unlisted': 4, 'problem': None})
+        self.assertEqual(wu.status(out), {'count': 0, 'ids': [], 'owned': 4, 'unlisted': 4, 'garments': 0,
+                                          'problem': None})
 
 
 class RepairingOlderSaves(unittest.TestCase):
