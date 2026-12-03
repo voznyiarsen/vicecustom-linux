@@ -61,6 +61,8 @@ In detail:
 | Name | What it is | What it does for Save Garage |
 |---|---|---|
 | **[GarlicSaves](https://garlicsaves.com)** | Online service | Decrypts and re-encrypts saves and derives Data Transfer keys. Save Garage signs in to it with your own GarlicSaves account and sends the worker key GarlicSaves gives that sign-in. |
+| **[GTA VI Explorer](https://six.mics.dev)** | Fan website about the game's files | Its data for the game's own outfits gave the model, colour and hash of unnamed costume pieces (`docs/outfit-notes.md`). Nothing from it is bundled. |
+| **[GTA Fits](https://gtafits.com)** | Fan website about the game's clothes | Its pictures, named by garment hash, showed which garments exist as items and what colour they are (`docs/outfit-notes.md`). Nothing from it is bundled. |
 | **[psutil](https://github.com/giampaolo/psutil)** | Python library by Giampaolo Rodola, BSD 3-Clause License (its licence is in the package) | Finds the IPv6 address of the network adapter a PS5 uses when it asks for IPv6 data. |
 
 ## Contributors

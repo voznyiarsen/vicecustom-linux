@@ -1594,3 +1594,14 @@ this build, or files missing), `network` (the download didn't finish), `disk`, `
 `start_failed` (the new version didn't answer `/api/state` within 90 s, or stopped before it did, so the old version
 was put back) or `internal`. A version that didn't start or couldn't be installed (`start_failed`, `install_failed`)
 is not tried again; the other failures are retried at the next check.
+
+## Outfit editor (experimental)
+
+- `GET /api/outfit-editor?file=` returns `outfiteditor.read`: per character the outfit worn, the 11 outfit slots, the labels it may use, the StateNames (`states`: hash and word, where known), `shown` (each garment's StateNames in the evidence) and `problem`/`problemDetail`.
+- `GET /api/outfit-editor/export?file=&who=&slot=` returns one slot as `{"format": "save-garage-outfit", "version": 1, "character", "slot", "label", "labelName", "flag", "kits": [[garment, state]]}`.
+- `POST /api/outfit-editor/import {"data": <export>}` returns `{character, slot, target}` or `{refused}`. `POST /api/outfit-editor/check {"file", "edit"}` returns `{problems, preview}` or `{refused, detail}`. Neither writes anything.
+- `GET /api/equip?file=&who=jason|lucia&hash=` returns `{item}`: what the catalogue and the save say of one garment (name, slot, category, compatibility, ownership, worn state, and the StateName the editor would use). Nothing is written.
+- The change is the `outfitEditor` edit of the save job: `{"outfitEditor": {"lucia": {"slots": {"563e915a": {"kits": [["51a1206f", "44e21c90"]], "label": "cbe62f7c", "flag": 0}}, "acknowledgeUnverified": false}}}` (a slot set to `null` is emptied).
+  `flag` is 0-999 (the game writes 0, and 1-3 on outfits a player saved), and must be 0 on a record without garments. Refusals add `slot_worn`
+  (the character's ActiveOutfitSlot). In a save job the Outfit editor runs before Saved outfits, so a copy skips a slot the editor set; a slot
+  both set here and cleared under Saved outfits is refused with `outfit_slot_twice`.
