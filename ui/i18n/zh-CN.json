@@ -2578,5 +2578,18 @@
 "Then buy a new vest in the game and pick its colour.": "然后在游戏中买一件新背心并选择它的颜色。",
 "This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "这是针对游戏中背心颜色无法更改的漏洞（issue #{0}）。",
 "Not tested on a PS5 yet.": "尚未在 PS5 上测试。",
-"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "此角色的防弹背心与 Save Garage 预期的不一致，因此保持不变。"
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "此角色的防弹背心与 Save Garage 预期的不一致，因此保持不变。",
+"Liquor stores: locations fully hit": "酒类商店：已彻底洗劫的地点",
+"A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map.": "所有篮筐都已投进的县，也会按游戏的记录方式完成其地图类别，因此该县的篮筐标记应会从地图上消失。",
+"Kelly, Leonard and Lummox only once one of their hoops was shot in the game.": "凯利、伦纳德和拉莫克斯县，仅在游戏中对其中一个篮筐投过篮之后才会完成。",
+"Counties whose map is still to complete: {0}.": "地图仍待完成的县：{0}。",
+"Complete the map": "完成地图",
+"Show owned garments in the wardrobe ({0})": "在衣柜中显示已拥有的服装（{0}）",
+"Leave the garments as they are": "保持服装不变",
+"One garment in this save is in the wardrobe list but at unlock state {0}, which the game doesn’t show.": "此存档中有 1 件服装在衣柜列表里，但解锁状态为 {0}，游戏不会显示它。",
+"{0} garments in this save are in the wardrobe list but at unlock state {1}, which the game doesn’t show.": "此存档中有 {0} 件服装在衣柜列表里，但解锁状态为 {1}，游戏不会显示它们。",
+"This gives each one the state the game gives a garment it hands out, as any wardrobe edit now does.": "这会给每件服装设置游戏发放服装时给予的状态，现在任何衣柜编辑都会这样做。",
+"A contributor’s PS5 kept this for {0} garments; that they then show in the wardrobe isn’t confirmed yet.": "一位贡献者的 PS5 为 {0} 件服装保留了这一更改；之后它们是否会显示在衣柜中尚未确认。",
+"Owned garments shown in the wardrobe": "已在衣柜中显示已拥有的服装",
+"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Not tested on a PS5 yet.": "{0} 完成度清单需要游戏中 {2} 个篮筐里的 {1} 个。已找到 {3} 个，已投进 {4} 个。所有篮筐都会标为已找到并已投进，并设置各县的数量（{5}，依据公开地图上游戏自身的篮筐编号）。所有篮筐都已投进的县，也会按游戏的记录方式完成其地图类别，因此该县的篮筐标记应会从地图上消失。凯利、伦纳德和拉莫克斯县，仅在游戏中对其中一个篮筐投过篮之后才会完成。尚未在 PS5 上测试。"
 }

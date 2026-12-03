@@ -2575,5 +2575,18 @@
 "Then buy a new vest in the game and pick its colour.": "Potem kup w grze nową kamizelkę i wybierz jej kolor.",
 "This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "To na błąd gry, przez który nie da się zmienić koloru kamizelki (issue #{0}).",
 "Not tested on a PS5 yet.": "Jeszcze nie przetestowano na PS5.",
-"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Kamizelka kuloodporna tej postaci nie wygląda tak, jak oczekuje Save Garage, więc zostaje bez zmian."
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Kamizelka kuloodporna tej postaci nie wygląda tak, jak oczekuje Save Garage, więc zostaje bez zmian.",
+"Liquor stores: locations fully hit": "Sklepy monopolowe: lokalizacje obrobione w całości",
+"A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map.": "Hrabstwo, w którym trafiono do wszystkich koszy, dostaje też ukończoną kategorię mapy, tak jak zapisuje ją gra, więc jego znaczniki koszy powinny zniknąć z mapy.",
+"Kelly, Leonard and Lummox only once one of their hoops was shot in the game.": "Kelly, Leonard i Lummox dopiero wtedy, gdy w grze rzucono do jednego z ich koszy.",
+"Counties whose map is still to complete: {0}.": "Hrabstwa, których mapę trzeba jeszcze ukończyć: {0}.",
+"Complete the map": "Ukończ mapę",
+"Show owned garments in the wardrobe ({0})": "Pokaż posiadane ubrania w garderobie ({0})",
+"Leave the garments as they are": "Zostaw ubrania bez zmian",
+"One garment in this save is in the wardrobe list but at unlock state {0}, which the game doesn’t show.": "Jedno ubranie w tym zapisie jest na liście garderoby, ale ze stanem odblokowania {0}, którego gra nie pokazuje.",
+"{0} garments in this save are in the wardrobe list but at unlock state {1}, which the game doesn’t show.": "Ubrania w tym zapisie ({0}) są na liście garderoby, ale ze stanem odblokowania {1}, którego gra nie pokazuje.",
+"This gives each one the state the game gives a garment it hands out, as any wardrobe edit now does.": "To daje każdemu stan, jaki gra daje ubraniu, które ci przekazuje, jak teraz robi każda zmiana w garderobie.",
+"A contributor’s PS5 kept this for {0} garments; that they then show in the wardrobe isn’t confirmed yet.": "PS5 jednego ze współtwórców zachowało to dla {0} ubrań; że potem widać je w garderobie, nie jest jeszcze potwierdzone.",
+"Owned garments shown in the wardrobe": "Posiadane ubrania pokazane w garderobie",
+"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Not tested on a PS5 yet.": "Lista kontrolna {0} wymaga {1} z {2} koszy w grze. Znalezione: {3}, zaliczone: {4}. Każdy kosz zostaje oznaczony jako znaleziony i zaliczony, z liczbą dla każdego hrabstwa ({5}, według numerów koszy z samej gry na publicznych mapach). Hrabstwo, w którym trafiono do wszystkich koszy, dostaje też ukończoną kategorię mapy, tak jak zapisuje ją gra, więc jego znaczniki koszy powinny zniknąć z mapy. Kelly, Leonard i Lummox dopiero wtedy, gdy w grze rzucono do jednego z ich koszy. Jeszcze nie przetestowano na PS5."
 }

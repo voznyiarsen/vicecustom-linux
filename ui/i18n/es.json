@@ -2575,5 +2575,18 @@
 "Then buy a new vest in the game and pick its colour.": "Después compra un chaleco nuevo en el juego y elige su color.",
 "This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Esto es para el error del juego que no deja cambiar el color de un chaleco (issue #{0}).",
 "Not tested on a PS5 yet.": "Aún no se ha probado en una PS5.",
-"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "El chaleco antibalas de este personaje no es como Save Garage espera, así que se deja como está."
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "El chaleco antibalas de este personaje no es como Save Garage espera, así que se deja como está.",
+"Liquor stores: locations fully hit": "Licorerías: ubicaciones asaltadas por completo",
+"A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map.": "Un condado con todos sus aros encestados también recibe su categoría del mapa completada, como la guarda el juego, así que sus marcadores de aros deberían desaparecer del mapa.",
+"Kelly, Leonard and Lummox only once one of their hoops was shot in the game.": "Kelly, Leonard y Lummox solo cuando se haya lanzado a uno de sus aros en el juego.",
+"Counties whose map is still to complete: {0}.": "Condados cuyo mapa falta completar: {0}.",
+"Complete the map": "Completar el mapa",
+"Show owned garments in the wardrobe ({0})": "Mostrar en el armario la ropa que tienes ({0})",
+"Leave the garments as they are": "Dejar la ropa como está",
+"One garment in this save is in the wardrobe list but at unlock state {0}, which the game doesn’t show.": "Una prenda de esta partida está en la lista del armario, pero con el estado de desbloqueo {0}, que el juego no muestra.",
+"{0} garments in this save are in the wardrobe list but at unlock state {1}, which the game doesn’t show.": "{0} prendas de esta partida están en la lista del armario, pero con el estado de desbloqueo {1}, que el juego no muestra.",
+"This gives each one the state the game gives a garment it hands out, as any wardrobe edit now does.": "Esto le da a cada una el estado que el juego da a una prenda que te entrega, como ya hace cualquier cambio del armario.",
+"A contributor’s PS5 kept this for {0} garments; that they then show in the wardrobe isn’t confirmed yet.": "La PS5 de un colaborador mantuvo esto en {0} prendas; aún no está confirmado que luego aparezcan en el armario.",
+"Owned garments shown in the wardrobe": "Ropa que tienes mostrada en el armario",
+"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Not tested on a PS5 yet.": "La lista del {0} pide {1} de los {2} aros del juego. Encontrados: {3}; encestados: {4}. Todos los aros se marcan como encontrados y encestados, con el recuento de cada condado ({5}, según los números de aros del propio juego en mapas públicos). Un condado con todos sus aros encestados también recibe su categoría del mapa completada, como la guarda el juego, así que sus marcadores de aros deberían desaparecer del mapa. Kelly, Leonard y Lummox solo cuando se haya lanzado a uno de sus aros en el juego. Aún no se ha probado en una PS5."
 }

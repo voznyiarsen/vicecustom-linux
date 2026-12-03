@@ -2575,5 +2575,18 @@
 "Then buy a new vest in the game and pick its colour.": "そのあとゲーム内で新しいベストを買い、色を選んでください。",
 "This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "ベストの色を変えられないゲームのバグへの対策です（issue #{0}）。",
 "Not tested on a PS5 yet.": "PS5ではまだテストされていません。",
-"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "このキャラクターの防弾ベストがSave Garageの想定と異なるため、そのままにします。"
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "このキャラクターの防弾ベストがSave Garageの想定と異なるため、そのままにします。",
+"Liquor stores: locations fully hit": "酒屋：完全に襲撃した店舗",
+"A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map.": "すべてのゴールでシュートを決めた郡は、ゲームの記録と同じようにマップカテゴリーも完了になるため、その郡のゴールのマーカーはマップから消えるはずです。",
+"Kelly, Leonard and Lummox only once one of their hoops was shot in the game.": "ケリー、レナード、ラモックスは、ゲーム内でそのいずれかのゴールにシュートした後に限ります。",
+"Counties whose map is still to complete: {0}.": "マップがまだ完了していない郡：{0}。",
+"Complete the map": "マップを完了する",
+"Show owned garments in the wardrobe ({0})": "所持している衣服をワードローブに表示する（{0}）",
+"Leave the garments as they are": "衣服をそのままにする",
+"One garment in this save is in the wardrobe list but at unlock state {0}, which the game doesn’t show.": "このセーブの衣服 1 点はワードローブのリストにありますが、アンロック状態が {0} で、ゲームでは表示されません。",
+"{0} garments in this save are in the wardrobe list but at unlock state {1}, which the game doesn’t show.": "このセーブの衣服 {0} 点はワードローブのリストにありますが、アンロック状態が {1} で、ゲームでは表示されません。",
+"This gives each one the state the game gives a garment it hands out, as any wardrobe edit now does.": "それぞれに、ゲームが衣服を渡すときに与える状態を設定します。今後はワードローブの編集でも自動で設定されます。",
+"A contributor’s PS5 kept this for {0} garments; that they then show in the wardrobe isn’t confirmed yet.": "協力者の PS5 では {0} 点の衣服でこの変更が保持されました。その後ワードローブに表示されるかはまだ確認されていません。",
+"Owned garments shown in the wardrobe": "所持している衣服をワードローブに表示しました",
+"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Not tested on a PS5 yet.": "{0}達成チェックリストには、ゲーム内の{2}個のゴールのうち{1}個が必要です。発見{3}、シュート成功{4}。すべてのゴールが発見済み・シュート成功として記録され、郡ごとの数も設定されます（{5}。公開マップにあるゲーム内のゴール番号に基づく）。すべてのゴールでシュートを決めた郡は、ゲームの記録と同じようにマップカテゴリーも完了になるため、その郡のゴールのマーカーはマップから消えるはずです。ケリー、レナード、ラモックスは、ゲーム内でそのいずれかのゴールにシュートした後に限ります。PS5ではまだテストされていません。"
 }

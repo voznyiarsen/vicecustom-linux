@@ -2575,5 +2575,18 @@
 "Then buy a new vest in the game and pick its colour.": "그다음 게임에서 새 조끼를 사서 색을 고르세요.",
 "This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "조끼 색을 바꿀 수 없는 게임 버그를 위한 기능이에요(issue #{0}).",
 "Not tested on a PS5 yet.": "아직 PS5에서 테스트되지 않았어요.",
-"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "이 캐릭터의 방탄조끼가 Save Garage가 예상한 모습과 달라서 그대로 둬요."
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "이 캐릭터의 방탄조끼가 Save Garage가 예상한 모습과 달라서 그대로 둬요.",
+"Liquor stores: locations fully hit": "주류 판매점: 완전히 턴 장소",
+"A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map.": "모든 골대에서 득점한 카운티는 게임이 기록하는 방식대로 지도 카테고리도 완료되므로, 그 카운티의 골대 표시는 지도에서 사라져야 해요.",
+"Kelly, Leonard and Lummox only once one of their hoops was shot in the game.": "켈리, 레너드, 러먹스는 게임에서 그 카운티 골대 중 하나에 슛을 한 뒤에만 해당돼요.",
+"Counties whose map is still to complete: {0}.": "아직 지도를 완료해야 하는 카운티: {0}.",
+"Complete the map": "지도 완료",
+"Show owned garments in the wardrobe ({0})": "가진 옷을 옷장에 표시 ({0})",
+"Leave the garments as they are": "옷을 그대로 두기",
+"One garment in this save is in the wardrobe list but at unlock state {0}, which the game doesn’t show.": "이 세이브의 옷 1벌이 옷장 목록에 있지만 잠금 해제 상태가 {0}이라 게임에 표시되지 않아요.",
+"{0} garments in this save are in the wardrobe list but at unlock state {1}, which the game doesn’t show.": "이 세이브의 옷 {0}벌이 옷장 목록에 있지만 잠금 해제 상태가 {1}이라 게임에 표시되지 않아요.",
+"This gives each one the state the game gives a garment it hands out, as any wardrobe edit now does.": "각 옷에 게임이 옷을 건네줄 때 주는 상태를 설정해요. 이제 옷장을 수정할 때마다 이렇게 돼요.",
+"A contributor’s PS5 kept this for {0} garments; that they then show in the wardrobe isn’t confirmed yet.": "한 기여자의 PS5에서 옷 {0}벌에 대해 이 변경이 유지됐어요. 그 뒤 옷장에 표시되는지는 아직 확인되지 않았어요.",
+"Owned garments shown in the wardrobe": "가진 옷을 옷장에 표시함",
+"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Not tested on a PS5 yet.": "{0} 체크리스트에는 게임 속 농구 골대 {2}개 중 {1}개가 필요해요. 찾음 {3}, 득점 {4}. 모든 농구 골대를 찾음·득점으로 표시하고, 카운티별 개수도 맞춰요({5}, 공개 지도에 나온 게임 자체 골대 번호 기준). 모든 골대에서 득점한 카운티는 게임이 기록하는 방식대로 지도 카테고리도 완료되므로, 그 카운티의 골대 표시는 지도에서 사라져야 해요. 켈리, 레너드, 러먹스는 게임에서 그 카운티 골대 중 하나에 슛을 한 뒤에만 해당돼요. 아직 PS5에서 테스트되지 않았어요."
 }

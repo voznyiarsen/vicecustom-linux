@@ -2575,5 +2575,18 @@
 "Then buy a new vest in the game and pick its colour.": "Затем купите в игре новый жилет и выберите его цвет.",
 "This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Это для ошибки игры, из-за которой нельзя сменить цвет жилета (issue #{0}).",
 "Not tested on a PS5 yet.": "Ещё не проверено на PS5.",
-"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Бронежилет этого персонажа выглядит не так, как ожидает Save Garage, поэтому он остаётся как есть."
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Бронежилет этого персонажа выглядит не так, как ожидает Save Garage, поэтому он остаётся как есть.",
+"Liquor stores: locations fully hit": "Винные магазины: полностью ограбленные точки",
+"A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map.": "Округ, где забиты все кольца, также получает завершённую категорию карты, как её записывает игра, поэтому его метки колец должны исчезнуть с карты.",
+"Kelly, Leonard and Lummox only once one of their hoops was shot in the game.": "Келли, Леонард и Ламмокс только после того, как в игре был бросок в одно из их колец.",
+"Counties whose map is still to complete: {0}.": "Округа, чью карту ещё нужно завершить: {0}.",
+"Complete the map": "Завершить карту",
+"Show owned garments in the wardrobe ({0})": "Показать имеющуюся одежду в гардеробе ({0})",
+"Leave the garments as they are": "Оставить одежду как есть",
+"One garment in this save is in the wardrobe list but at unlock state {0}, which the game doesn’t show.": "Один предмет одежды в этом сохранении есть в списке гардероба, но с состоянием разблокировки {0}, которое игра не показывает.",
+"{0} garments in this save are in the wardrobe list but at unlock state {1}, which the game doesn’t show.": "Предметы одежды в этом сохранении ({0}) есть в списке гардероба, но с состоянием разблокировки {1}, которое игра не показывает.",
+"This gives each one the state the game gives a garment it hands out, as any wardrobe edit now does.": "Это даёт каждому состояние, которое игра даёт одежде, когда выдаёт её вам, как теперь делает любое изменение гардероба.",
+"A contributor’s PS5 kept this for {0} garments; that they then show in the wardrobe isn’t confirmed yet.": "PS5 одного из участников сохранила это для {0} предметов одежды; что они потом видны в гардеробе, пока не подтверждено.",
+"Owned garments shown in the wardrobe": "Имеющаяся одежда показана в гардеробе",
+"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Not tested on a PS5 yet.": "Для чек-листа {0} нужно засчитать кольца: {1} из {2} в игре. Найдено: {3}, засчитано: {4}. Каждое кольцо отмечается найденным и засчитанным, с количеством по каждому округу ({5}, по номерам колец из самой игры на публичных картах). Округ, где забиты все кольца, также получает завершённую категорию карты, как её записывает игра, поэтому его метки колец должны исчезнуть с карты. Келли, Леонард и Ламмокс только после того, как в игре был бросок в одно из их колец. Ещё не проверено на PS5."
 }

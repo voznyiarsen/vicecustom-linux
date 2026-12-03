@@ -2576,5 +2576,17 @@
 "Then buy a new vest in the game and pick its colour.": "Kauf dann im Spiel eine neue Weste und wähle ihre Farbe.",
 "This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Das ist für den Fehler im Spiel, durch den sich die Farbe einer Weste nicht ändern lässt (Issue #{0}).",
 "Not tested on a PS5 yet.": "Noch nicht auf einer PS5 getestet.",
-"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Die Schutzweste dieser Figur sieht nicht so aus, wie Save Garage es erwartet, deshalb bleibt sie, wie sie ist."
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Die Schutzweste dieser Figur sieht nicht so aus, wie Save Garage es erwartet, deshalb bleibt sie, wie sie ist.",
+"A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map.": "Bei einem County, dessen Körbe alle getroffen sind, wird auch die Kartenkategorie abgeschlossen, wie das Spiel es speichert, sodass seine Korb-Markierungen von der Karte verschwinden sollten.",
+"Kelly, Leonard and Lummox only once one of their hoops was shot in the game.": "Kelly, Leonard und Lummox erst, wenn im Spiel auf einen ihrer Körbe geworfen wurde.",
+"Counties whose map is still to complete: {0}.": "Countys, deren Karte noch abzuschließen ist: {0}.",
+"Complete the map": "Karte abschließen",
+"Show owned garments in the wardrobe ({0})": "Eigene Kleidungsstücke im Kleiderschrank zeigen ({0})",
+"Leave the garments as they are": "Kleidungsstücke so lassen, wie sie sind",
+"One garment in this save is in the wardrobe list but at unlock state {0}, which the game doesn’t show.": "Ein Kleidungsstück in diesem Spielstand steht in der Kleiderschrank-Liste, aber mit Freischaltzustand {0}, den das Spiel nicht anzeigt.",
+"{0} garments in this save are in the wardrobe list but at unlock state {1}, which the game doesn’t show.": "{0} Kleidungsstücke in diesem Spielstand stehen in der Kleiderschrank-Liste, aber mit Freischaltzustand {1}, den das Spiel nicht anzeigt.",
+"This gives each one the state the game gives a garment it hands out, as any wardrobe edit now does.": "Das gibt jedem den Zustand, den das Spiel einem Kleidungsstück gibt, das es dir überlässt, wie es jetzt jede Kleiderschrank-Änderung tut.",
+"A contributor’s PS5 kept this for {0} garments; that they then show in the wardrobe isn’t confirmed yet.": "Die PS5 eines Mitwirkenden hat das für {0} Kleidungsstücke behalten; dass sie dann im Kleiderschrank erscheinen, ist noch nicht bestätigt.",
+"Owned garments shown in the wardrobe": "Eigene Kleidungsstücke im Kleiderschrank gezeigt",
+"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Not tested on a PS5 yet.": "Die {0}-Checkliste braucht {1} der {2} Basketballkörbe im Spiel. Gefunden: {3}, getroffen: {4}. Jeder Korb wird als gefunden und getroffen markiert, mit der Anzahl pro County ({5}, nach den spieleigenen Korbnummern auf öffentlichen Karten). Bei einem County, dessen Körbe alle getroffen sind, wird auch die Kartenkategorie abgeschlossen, wie das Spiel es speichert, sodass seine Korb-Markierungen von der Karte verschwinden sollten. Kelly, Leonard und Lummox erst, wenn im Spiel auf einen ihrer Körbe geworfen wurde. Noch nicht auf einer PS5 getestet."
 }

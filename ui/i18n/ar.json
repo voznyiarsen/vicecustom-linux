@@ -2575,5 +2575,18 @@
 "Then buy a new vest in the game and pick its colour.": "ثم اشترِ سترة جديدة في اللعبة واختر لونها.",
 "This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "هذا لخلل اللعبة الذي يمنع تغيير لون السترة (issue #{0}).",
 "Not tested on a PS5 yet.": "لم يُختبر على PS5 بعد.",
-"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "السترة الواقية لهذه الشخصية لا تبدو كما يتوقع Save Garage، لذا تبقى كما هي."
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "السترة الواقية لهذه الشخصية لا تبدو كما يتوقع Save Garage، لذا تبقى كما هي.",
+"Liquor stores: locations fully hit": "متاجر المشروبات الكحولية: المواقع المنهوبة بالكامل",
+"A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map.": "المقاطعة التي سُجّلت كل سلالها تُكمَل فئة خريطتها أيضًا كما تسجّلها اللعبة، فيُفترض أن تختفي علامات سلالها من الخريطة.",
+"Kelly, Leonard and Lummox only once one of their hoops was shot in the game.": "كيلي وليونارد ولوموكس فقط بعد رمي الكرة على إحدى سلالها في اللعبة.",
+"Counties whose map is still to complete: {0}.": "المقاطعات التي ما زالت خريطتها بحاجة إلى إكمال: {0}.",
+"Complete the map": "أكمل الخريطة",
+"Show owned garments in the wardrobe ({0})": "أظهر الملابس المملوكة في خزانة الملابس ({0})",
+"Leave the garments as they are": "اترك الملابس كما هي",
+"One garment in this save is in the wardrobe list but at unlock state {0}, which the game doesn’t show.": "قطعة ملابس واحدة في هذا الحفظ موجودة في قائمة خزانة الملابس لكن بحالة فتح {0}، وهي حالة لا تعرضها اللعبة.",
+"{0} garments in this save are in the wardrobe list but at unlock state {1}, which the game doesn’t show.": "قطع الملابس في هذا الحفظ ({0}) موجودة في قائمة خزانة الملابس لكن بحالة فتح {1}، وهي حالة لا تعرضها اللعبة.",
+"This gives each one the state the game gives a garment it hands out, as any wardrobe edit now does.": "يمنح هذا كل قطعة الحالة التي تمنحها اللعبة لقطعة ملابس تسلّمها لك، كما يفعل الآن أي تعديل لخزانة الملابس.",
+"A contributor’s PS5 kept this for {0} garments; that they then show in the wardrobe isn’t confirmed yet.": "أبقى جهاز PS5 لدى أحد المساهمين هذا التغيير لـ {0} قطعة؛ ولم يتأكد بعد أنها تظهر بعد ذلك في خزانة الملابس.",
+"Owned garments shown in the wardrobe": "الملابس المملوكة معروضة في خزانة الملابس",
+"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Not tested on a PS5 yet.": "تتطلب قائمة إكمال {0} إنجاز {1} من سلال اللعبة الـ{2}. عُثر على {3}، وسُجّل في {4}. تُعلَّم كل السلال كمعثور عليها ومُسجَّل فيها، مع عدد كل مقاطعة ({5}، وفق أرقام السلال الخاصة باللعبة على الخرائط المنشورة). المقاطعة التي سُجّلت كل سلالها تُكمَل فئة خريطتها أيضًا كما تسجّلها اللعبة، فيُفترض أن تختفي علامات سلالها من الخريطة. كيلي وليونارد ولوموكس فقط بعد رمي الكرة على إحدى سلالها في اللعبة. لم يُختبر على PS5 بعد."
 }
