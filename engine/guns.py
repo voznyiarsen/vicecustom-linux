@@ -47,8 +47,8 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   inventory_damaged: the save already breaks a rule the game keeps (a Guid used twice, Items not listing every row
     exactly once, a parent index that dangles, a ParentGuids entry with no child): the "Slam Dunk" case. An inventory
     with more Items entries than money.ITEM_LIMIT (4,095) isn't damaged, only over the usual size: the game itself
-    wrote 4,422 for one character.
-  item_limit: Items would pass money.ITEM_MAX (4,422, the most the game is known to have written for one character).
+    wrote 4,850 for one character.
+  item_limit: Items would pass money.ITEM_MAX (the editor's per-character budget).
   not_offered: a gun that can't be added to that character. bad_request: a choice that isn't understood.
   verify_failed: the result isn't the old inventory plus exactly the new rows.
 

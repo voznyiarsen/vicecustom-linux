@@ -45,7 +45,7 @@ research_scratch/megasave/notes/inventory.md section 9 describes it:
   when it isn't exactly the old one plus the new rows.
 
 SIZE
-  Items may go up to money.ITEM_MAX (4,422, the most the game is known to have written for one character); past
+  Items may go up to money.ITEM_MAX (the editor's per-character budget); past
   money.ITEM_LIMIT (4,095) the page warns. The Autosave's size is checked for every edit in app.py (savedit.AUTOSAVE_MAX).
 
 CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)

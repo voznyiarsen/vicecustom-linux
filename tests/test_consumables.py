@@ -87,7 +87,7 @@ class Read(unittest.TestCase):
         self.assertEqual([x['label'] for x in r['characters'][0]['consumables']],
                          ['Adrenaline', 'Zombix', 'Cigarettes', 'Macizo Cigar', 'Driip Vape', 'Joint', 'Vitality Manifestick', 'Pure Manifestick'])
         self.assertEqual(r['characters'][0]['items'], 7)                # 6 main rows and the character's row
-        self.assertEqual(r['itemMax'], 4422)
+        self.assertEqual(r['itemMax'], 5328)
 
 
 class Apply(unittest.TestCase):
