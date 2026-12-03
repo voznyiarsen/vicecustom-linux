@@ -2414,5 +2414,18 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "O save não registra quais pontos foram escaneados, então isso não dá para definir aqui.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "A limpeza de uma gangue é gravada em vários lugares e dá as próprias recompensas, então defini-la aqui não é seguro.",
 "The strength skill isn’t among the values Save Garage can set.": "A habilidade de força não está entre os valores que o Save Garage pode definir.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Isso acompanha o seu perfil criminal, que parece o espelho de troféus que o Save Garage nunca edita."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Isso acompanha o seu perfil criminal, que parece o espelho de troféus que o Save Garage nunca edita.",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "Copia trajes salvos prontos para os espaços de traje de Lucia e Jason: os trajes de dois saves concluídos de outros jogadores e nove da Lucia que foram testados em um PS5.",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "Cada traje vai para um espaço de traje vazio, e um espaço que você já usa pode ser esvaziado ou substituído por qualquer um deles abaixo.",
+"Each outfit slot this save already uses.": "Cada espaço de traje que este save já usa.",
+"Empty one to free it, or replace it with any of the saved outfits below.": "Esvazie um para liberá-lo ou substitua-o por qualquer um dos trajes salvos abaixo.",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "O botão Adicionar todos os trajes salvos preenche os espaços de traje vazios de Lucia e Jason, na ordem da lista.",
+"Will replace one of your outfits.": "Vai substituir um dos seus trajes.",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "Não resta nenhum espaço de traje vazio. Esvazie ou substitua um em Seus espaços de traje.",
+"(hood up)": "(capuz levantado)",
+"(hood down)": "(capuz abaixado)",
+"Your outfit slots": "Seus espaços de traje",
+"An outfit you saved in the game": "Um traje que você salvou no jogo",
+"Holds": "Contém",
+"What to do with this outfit slot": "O que fazer com este espaço de traje"
 }

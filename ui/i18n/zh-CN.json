@@ -2417,5 +2417,18 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "存档不会记录你扫描了哪些地点，所以这里无法设置。",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "清剿帮派会写入多个位置并发放各自的奖励，所以在这里设置并不安全。",
 "The strength skill isn’t among the values Save Garage can set.": "力量技能不在 Save Garage 能设置的数值之内。",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "这会记录你的犯罪档案，它看起来像是 Save Garage 从不编辑的奖杯镜像。"
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "这会记录你的犯罪档案，它看起来像是 Save Garage 从不编辑的奖杯镜像。",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "将现成的已保存服装复制到 Lucia 和 Jason 的服装槽位：其他玩家两个已通关存档中的服装，以及 9 套已在 PS5 上测试过的 Lucia 服装。",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "每套服装会放入一个空服装槽位；已在使用的槽位可以在下方清空，或换成其中任意一套。",
+"Each outfit slot this save already uses.": "此存档已在使用的每个服装槽位。",
+"Empty one to free it, or replace it with any of the saved outfits below.": "清空一个即可腾出位置，也可以换成下方任意一套已保存的服装。",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "“添加全部已保存的服装”会按列表顺序填满 Lucia 和 Jason 的空服装槽位。",
+"Will replace one of your outfits.": "将替换你的一套服装。",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "已没有空服装槽位。请在“你的服装槽位”中清空或替换一个。",
+"(hood up)": "（戴上兜帽）",
+"(hood down)": "（摘下兜帽）",
+"Your outfit slots": "你的服装槽位",
+"An outfit you saved in the game": "你在游戏中保存的服装",
+"Holds": "当前：",
+"What to do with this outfit slot": "如何处理此服装槽位"
 }

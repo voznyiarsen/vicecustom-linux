@@ -2414,5 +2414,18 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "La sauvegarde ne retient pas quels endroits sont scannés, donc cela ne peut pas être réglé ici.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "Un nettoyage de gang est écrit à plusieurs endroits et donne ses propres récompenses, donc le régler ici n’est pas sûr.",
 "The strength skill isn’t among the values Save Garage can set.": "La compétence de force ne fait pas partie des valeurs que Save Garage peut régler.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Cela suit ton profil criminel, qui ressemble au miroir des trophées que Save Garage ne modifie jamais."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Cela suit ton profil criminel, qui ressemble au miroir des trophées que Save Garage ne modifie jamais.",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "Copie des tenues enregistrées toutes prêtes dans les emplacements de tenue de Lucia et Jason : les tenues de deux sauvegardes terminées d’autres joueurs, et neuf tenues de Lucia testées sur une PS5.",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "Chaque tenue va dans un emplacement de tenue vide, et tu peux vider un emplacement déjà utilisé ou le remplacer par l’une d’elles ci-dessous.",
+"Each outfit slot this save already uses.": "Chaque emplacement de tenue que cette sauvegarde utilise déjà.",
+"Empty one to free it, or replace it with any of the saved outfits below.": "Vides-en un pour le libérer, ou remplace-le par l’une des tenues enregistrées ci-dessous.",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "Le bouton « Ajouter toutes les tenues enregistrées » remplit les emplacements de tenue vides de Lucia et Jason, dans l’ordre de la liste.",
+"Will replace one of your outfits.": "Remplacera l’une de tes tenues.",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "Plus aucun emplacement de tenue vide. Vides-en un ou remplace-en un sous Tes emplacements de tenue.",
+"(hood up)": "(capuche relevée)",
+"(hood down)": "(capuche baissée)",
+"Your outfit slots": "Tes emplacements de tenue",
+"An outfit you saved in the game": "Une tenue que tu as enregistrée dans le jeu",
+"Holds": "Contient",
+"What to do with this outfit slot": "Que faire de cet emplacement de tenue"
 }

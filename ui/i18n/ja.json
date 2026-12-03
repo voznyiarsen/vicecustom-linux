@@ -2414,5 +2414,18 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "どの地点をスキャンしたかはセーブデータに記録されないため、ここでは設定できません。",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "ギャングの制圧は複数の場所に書き込まれ、独自の報酬を渡すため、ここで設定するのは安全ではありません。",
 "The strength skill isn’t among the values Save Garage can set.": "筋力のスキルは Save Garage が設定できる値には含まれません。",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "これはあなたの犯罪プロフィールを数えるもので、Save Garage が決して編集しないトロフィーの鏡のようなものです。"
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "これはあなたの犯罪プロフィールを数えるもので、Save Garage が決して編集しないトロフィーの鏡のようなものです。",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "保存済みの衣装をLuciaとJasonの衣装スロットにコピーします。ほかのプレイヤーがクリアした2つのセーブデータの衣装と、PS5で検証済みのLuciaの衣装9着です。",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "各衣装は空いている衣装スロットに入ります。すでに使っているスロットは、下で空にするか、これらの衣装のどれかに置き換えられます。",
+"Each outfit slot this save already uses.": "このセーブデータですでに使われている衣装スロットです。",
+"Empty one to free it, or replace it with any of the saved outfits below.": "空にしてスロットを空けるか、下の保存済みの衣装のどれかに置き換えてください。",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "「保存済みの衣装をすべて追加」は、LuciaとJasonの空いている衣装スロットを一覧の順に埋めます。",
+"Will replace one of your outfits.": "あなたの衣装の1つと置き換えます。",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "空いている衣装スロットがもうありません。「あなたの衣装スロット」でどれかを空にするか置き換えてください。",
+"(hood up)": "（フードをかぶる）",
+"(hood down)": "（フードを下ろす）",
+"Your outfit slots": "あなたの衣装スロット",
+"An outfit you saved in the game": "ゲーム内で保存した衣装",
+"Holds": "現在の衣装：",
+"What to do with this outfit slot": "この衣装スロットをどうするか"
 }

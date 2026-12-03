@@ -2414,5 +2414,18 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "La partida no registra qué puntos se han escaneado, así que esto no se puede ajustar aquí.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "Una limpieza de banda se escribe en varios sitios y da sus propias recompensas, así que ajustarla aquí no es seguro.",
 "The strength skill isn’t among the values Save Garage can set.": "La habilidad de fuerza no está entre los valores que Save Garage puede ajustar.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Esto registra tu perfil criminal, que parece el espejo de trofeos que Save Garage nunca edita."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Esto registra tu perfil criminal, que parece el espejo de trofeos que Save Garage nunca edita.",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "Copia atuendos guardados ya preparados en los huecos de atuendo de Lucia y Jason: los atuendos de dos partidas terminadas de otros jugadores y nueve de Lucia que se probaron en una PS5.",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "Cada atuendo va a un hueco de atuendo vacío, y un hueco que ya usas se puede vaciar o sustituir por cualquiera de ellos abajo.",
+"Each outfit slot this save already uses.": "Cada hueco de atuendo que esta partida ya usa.",
+"Empty one to free it, or replace it with any of the saved outfits below.": "Vacía uno para liberarlo o sustitúyelo por cualquiera de los atuendos guardados de abajo.",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "El botón «Añadir todos los atuendos guardados» llena los huecos de atuendo vacíos de Lucia y Jason, en el orden de la lista.",
+"Will replace one of your outfits.": "Sustituirá uno de tus atuendos.",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "No queda ningún hueco de atuendo vacío. Vacía o sustituye uno en Tus huecos de atuendo.",
+"(hood up)": "(capucha puesta)",
+"(hood down)": "(capucha bajada)",
+"Your outfit slots": "Tus huecos de atuendo",
+"An outfit you saved in the game": "Un atuendo que guardaste en el juego",
+"Holds": "Contiene",
+"What to do with this outfit slot": "Qué hacer con este hueco de atuendo"
 }

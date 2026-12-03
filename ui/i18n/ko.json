@@ -2414,5 +2414,18 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "어느 지점을 스캔했는지는 세이브에 기록되지 않아서, 여기서는 설정할 수 없어요.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "갱단 소탕은 여러 곳에 기록되고 자체 보상을 주기 때문에, 여기서 설정하는 건 안전하지 않아요.",
 "The strength skill isn’t among the values Save Garage can set.": "근력 스킬은 Save Garage가 설정할 수 있는 값에 들어가지 않아요.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "이건 당신의 범죄 프로필을 추적하는데, Save Garage가 절대 편집하지 않는 트로피 거울처럼 보여요."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "이건 당신의 범죄 프로필을 추적하는데, Save Garage가 절대 편집하지 않는 트로피 거울처럼 보여요.",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "다른 플레이어가 끝까지 진행한 세이브 두 개의 의상과 PS5에서 테스트한 Lucia의 의상 아홉 벌을 Lucia와 Jason의 의상 슬롯에 복사해요.",
+"Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "각 의상은 빈 의상 슬롯에 들어가요. 이미 쓰고 있는 슬롯은 아래에서 비우거나 이 의상 중 하나로 바꿀 수 있어요.",
+"Each outfit slot this save already uses.": "이 세이브가 이미 쓰고 있는 의상 슬롯이에요.",
+"Empty one to free it, or replace it with any of the saved outfits below.": "하나를 비워서 자리를 만들거나, 아래 저장된 의상 중 하나로 바꾸세요.",
+"Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.": "‘저장된 의상 모두 추가’는 Lucia와 Jason의 빈 의상 슬롯을 목록 순서대로 채워요.",
+"Will replace one of your outfits.": "내 의상 하나를 대신해요.",
+"No empty outfit slot left. Empty or replace one under Your outfit slots.": "남은 빈 의상 슬롯이 없어요. ‘내 의상 슬롯’에서 하나를 비우거나 바꾸세요.",
+"(hood up)": "(후드 씀)",
+"(hood down)": "(후드 벗음)",
+"Your outfit slots": "내 의상 슬롯",
+"An outfit you saved in the game": "게임에서 저장한 의상",
+"Holds": "들어 있는 의상:",
+"What to do with this outfit slot": "이 의상 슬롯을 어떻게 할지"
 }
