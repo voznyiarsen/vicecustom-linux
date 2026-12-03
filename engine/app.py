@@ -745,6 +745,25 @@ def probe_host(host):
     return cons[0] if cons else None
 
 
+def _select_console(c):
+    """Make c (probe_host's answer) the console in use: what POST /api/console and /api/console/last do. Picks up its
+    latest download only as restore_session() does after a restart (restorable(): at most RESTORE_HOURS old and never
+    sent back), so a save sent back since, or one the player may have played on since, is never opened without asking:
+    sending it would put every save of that old download back on the PS5. An older download is opened from the list,
+    where the page warns first."""
+    with LOCK:
+        STATE['console'] = {'host': c['host'], 'name': c['name'], 'hostId': c['hostId'], 'firmware': c['firmware']}
+        STATE.update(session=None, slots=[], skipped=[], users=[], readyToUpload=False, user=None, entryId=None, reuseSummary=None)
+        refresh_paired()
+        try:
+            restore_session()
+        except Exception as e:
+            log('restore skipped: %r' % e)
+        if JOB['status'] != 'running':      # what a recovery cut short by closing Save Garage left
+            sweep_recoveries(console_dir() / 'sessions')
+        (DATA / 'last_console.json').write_text(json.dumps({'host': c['host']}), 'utf-8')
+
+
 def refused_key_request(t0):
     """Pairing and sending back can't go on without the keys of a transfer-key request either: when one GarlicSaves
     turned down (KEY_REFUSED) has ended since t0, a time.monotonic() value, raise its code, with its line as the detail."""
@@ -2336,8 +2355,15 @@ def job_recover(name, selection_id, data):
         recovered = read_slot(name, folder)
         output = encrypt_and_import(dest, recovered, folder)
         image = dest / 'lib/Saves' / owner / title / name
-        if (not 0 < output.stat().st_size <= (sess / 'orig' / name).stat().st_size
-                or not filecmp.cmp(output, image, shallow=False) or not backup_ready(dest, owner, title, entry_id)):
+        # The encrypted image may be larger than the one downloaded: GarlicSaves packs a GarlicSaves-made 8 MiB manual save
+        # into a ~10.2 MiB PFS image (pull request #87, NexusRisen, Windows and PS5). job_patch has no such bound at all;
+        # here it stays a sanity limit, MAX_RECOVERY (32 MiB), the most a recovered file may be.
+        max_out = max((sess / 'orig' / name).stat().st_size, MAX_RECOVERY)
+        out_size = output.stat().st_size
+        if not 0 < out_size <= max_out:
+            log('recovery import rejected: encrypted image size %d out of range (max %d)' % (out_size, max_out))
+            raise Fail('recovery_import_failed')
+        if not filecmp.cmp(output, image, shallow=False) or not backup_ready(dest, owner, title, entry_id):
             raise Fail('recovery_import_failed')
         with LOCK:
             if CANCEL.is_set() or selection_id != STATE.get('selectionId'):
@@ -4048,18 +4074,18 @@ class H(BaseHTTPRequestHandler):
                 c = probe_host(body['host'])
                 if not c:
                     raise Fail('console_not_found')
-                with LOCK:
-                    STATE['console'] = {'host': c['host'], 'name': c['name'], 'hostId': c['hostId'], 'firmware': c['firmware']}
-                    STATE.update(session=None, slots=[], skipped=[], users=[], readyToUpload=False, user=None, entryId=None, reuseSummary=None)
-                    refresh_paired()
-                    try:
-                        restore_session()
-                    except Exception as e:
-                        log('restore skipped: %r' % e)
-                    if JOB['status'] != 'running':      # what a recovery cut short by closing Save Garage left
-                        sweep_recoveries(console_dir() / 'sessions')
-                    (DATA / 'last_console.json').write_text(json.dumps({'host': c['host']}), 'utf-8')
+                _select_console(c)
                 return self._send(200, public_state())
+            if path == '/api/console/last':            # the PS5 used last (last_console.json), for Send to PS5 (#87)
+                try:
+                    host = json.loads((DATA / 'last_console.json').read_text('utf-8')).get('host')
+                except (OSError, ValueError, AttributeError):
+                    host = None
+                c = probe_host(host) if isinstance(host, str) and host else None
+                if not c:
+                    return self._send(200, {'found': False})
+                _select_console(c)
+                return self._send(200, {'found': True, 'state': public_state()})
             if path == '/api/network':
                 ok = G.reachable()
                 with LOCK:
