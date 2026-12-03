@@ -2541,9 +2541,8 @@
   function wdAddClothing(file) {
     let left = 0;
     for (const who of ['lucia', 'jason']) {
-      const used = wdClothingSlots(file, who);
-      if (used == null) continue;
-      let room = Math.max(0, (WDX.limit ?? 4095) - used);
+      const used = wdClothingSlots(file, who);   // null: the inventory's size isn't known, so no cap (as before)
+      let room = used == null ? Infinity : Math.max(0, (WDX.limit ?? 4095) - used);
       const keys = new Set(wdPicks(file, who).map(p => p.item));
       for (const [c, , clothing] of WD_CATS)
         if (clothing || c === 'piercings') for (const e of wdOffered(file, who, c)) {
