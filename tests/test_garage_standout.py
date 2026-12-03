@@ -48,8 +48,25 @@ class Standout(unittest.TestCase):
             self.assertEqual(g._plan(req, stored, stored_ctx), ([], []))
             self.assertEqual(stored['vehicles'][0]['cols'][g.V_KEY] & g.M32, key)
             self.assertEqual(stored['vehicles'][0]['cols'][g.V_PRESET] & g.M32, PRESET)
-            with patch.object(standout, 'recipes', return_value={(MODEL, PRESET): dict(RECIPE, spec=0x33334444)}):
-                with self.assertRaisesRegex(fl.FeatureError, '^spot_taken$'):
-                    g._plan(g._choice({'add': [pick]}), stored, stored_ctx)
+            for other in (dict(RECIPE, spec=0x33334444), dict(RECIPE, parts_hex='70563412')):
+                with patch.object(standout, 'recipes', return_value={(MODEL, PRESET): other}):
+                    with self.assertRaisesRegex(fl.FeatureError, '^spot_taken$'):
+                        g._plan(g._choice({'add': [pick]}), stored, stored_ctx)
             normal = g._choice({'add': [{'model': fl.hexid(MODEL), 'spot': spot}]})
             self.assertEqual(g._plan(normal, stored, stored_ctx), ([], []))
+
+    def test_local_recipe_can_keep_zero_saved_preset_and_its_own_plate(self):
+        base = fixtures._make_garage_save([])
+        save = fl.Save(base)
+        view = g._view(save.text(g.SEC_INV))
+        ctx = g._context(save, view)
+        spot = next(o['id'] for o in g.read(base)['spots'] if o['free'] and not o['experimental'])
+        pick = {'model': fl.hexid(MODEL), 'standout': fl.hexid(PRESET), 'spot': spot}
+        recipe = dict(RECIPE, original_presets=0, plate='EXP  123')
+        with patch.object(standout, 'recipes', return_value={(MODEL, PRESET): recipe}):
+            req = g._choice({'add': [pick]})
+            gives, adds = g._plan(req, view, ctx)
+            rows, recs, _ = g._build(view, ctx, gives, adds)
+            self.assertEqual(recs[0][2], b'EXP  123')
+            text, *_ = g._write_inventory(save.text(g.SEC_INV), view, rows)
+            self.assertEqual(g._view(text)['vehicles'][0]['cols'][g.V_PRESET], 0)

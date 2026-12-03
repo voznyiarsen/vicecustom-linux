@@ -1085,6 +1085,8 @@ def _choice(choice):
             if spot is None or spot[1] or spot[2] is None:
                 raise fl.FeatureError('bad_spot')
             pick.update(standout=recipe, record='donor')
+            if plate is None and recipe.get('plate'):
+                pick['plate'] = plate_bytes(recipe['plate'])
         out.append(pick)
     # remove: cars to take out of the save (a record id or a spot id each). replace: a car to take out and a model to
     # put in the freed spot (the add path fills it). A car named more than once, by remove or replace, is one target.
@@ -1311,9 +1313,12 @@ def _plan(req, v, ctx):
                     cols = here[0]['cols']
                     entry = ctx['records'].get(cols[V_KEY] & M32)
                     raw = _record_raw(entry) if entry else None
-                    if cols[V_PRESET] & M32 == variant['preset'] and raw and record_words(raw) \
-                            and struct.unpack_from('<II', raw, 16) == (variant['spec'], a['model']):
-                        continue
+                    saved_preset = variant.get('original_presets', variant['preset'])
+                    if cols[V_PRESET] & M32 == saved_preset and raw:
+                        expected, _ = _record_raw_bytes(variant)
+                        words = record_words(raw)
+                        if words and words == record_words(expected) and raw[16:24] == expected[16:24]:
+                            continue
                 raise fl.FeatureError('spot_taken')
             pick = (g, k)
         if mode == 'none' and not req['experimental']:
@@ -1468,7 +1473,7 @@ def _build(v, ctx, gives, adds, upgrades=()):
             serial = config
         else:
             serial = _fresh32('sgarage/serial/%08x/%d' % (mh, block[0] & M32), serial_taken)
-        preset = rec_src.get('preset', 0) if rec_src else 0
+        preset = rec_src.get('original_presets', rec_src.get('preset', 0)) if rec_src else 0
         key = 0
         if a['mode'] == 'donor':
             key = _fresh32('sgarage/record/%08x/%d' % (mh, block[0] & M32), key_taken)
@@ -1942,7 +1947,7 @@ def apply(b, choice):
     has already are skipped, so applying the result again changes nothing.
 
     An add with 'standout' names a preset from the local catalogue for that model and requires an explicit garage spot.
-    Adding it again skips an occupied spot only when the existing vehicle has the same model, preset and spec."""
+    Adding it again skips an occupied spot only when the existing vehicle has the same model, preset, spec and parts."""
     req = _choice(choice)
     log = []
     if req['remove'] or req['replace']:
@@ -2143,7 +2148,8 @@ def read(b):
            'trunks': {'supported': 'the model\'s own size only', 'why': 'No game-written row gives a model another trunk size.'},
            'plates': {'length': PLATE_LEN, 'half': PLATE_HALF, 'gap': PLATE_GAP, 'chars': PLATE_CHARS, 'donor': plate_text(DONOR_BYTES)}}
     out['standouts'] = [{'model': fl.hexid(mh), 'preset': fl.hexid(preset), 'name': row['name'],
-                         'bytes': row['bytes'], 'children': len(row['children'])}
+                         'bytes': row['bytes'], 'children': len(row['children']), 'status': row.get('status', 'READY'),
+                         'plate': row.get('plate'), 'image': standout.picture(mh, preset)}
                         for (mh, preset), row in standout.recipes().items()]
     try:
         v = _view(s.text(SEC_INV))
