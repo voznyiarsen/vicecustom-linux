@@ -2567,5 +2567,13 @@
 "Police look": "مظهر الشرطة",
 "Can be added with a patrol car’s markings and light bar, as Neon Tide adds it.": "يمكن إضافتها بطلاء سيارة دورية وشريط أضوائها، كما يضيفها Neon Tide.",
 "Pick the car, then choose the police look.": "اختر السيارة، ثم اختر مظهر الشرطة.",
-"Not tested on a PS5 by Save Garage.": "لم يختبره Save Garage على PS5."
+"Not tested on a PS5 by Save Garage.": "لم يختبره Save Garage على PS5.",
+"Remove body armour": "إزالة السترة الواقية",
+"Will be removed.": "ستتم إزالتها.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "يزيل السترات الواقية لهذه الشخصية من الحفظ ({0} إجمالًا): التي في خزانة الملابس، مرتداة أو لا، والاحتياطية في الخزانة الشخصية.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "تُمسح الحماية المحفوظة للسترة وتُخلع السترة المرتداة، كما في حفظ من قبل أول سترة.",
+"Then buy a new vest in the game and pick its colour.": "ثم اشترِ سترة جديدة في اللعبة واختر لونها.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "هذا لخلل اللعبة الذي يمنع تغيير لون السترة (issue #{0}).",
+"Not tested on a PS5 yet.": "لم يُختبر على PS5 بعد.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "السترة الواقية لهذه الشخصية لا تبدو كما يتوقع Save Garage، لذا تبقى كما هي."
 }

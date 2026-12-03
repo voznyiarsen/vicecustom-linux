@@ -2567,5 +2567,13 @@
 "Police look": "Look della polizia",
 "Can be added with a patrol car’s markings and light bar, as Neon Tide adds it.": "Si può aggiungere con la livrea e la barra luminosa di un’auto di pattuglia, come la aggiunge Neon Tide.",
 "Pick the car, then choose the police look.": "Scegli l’auto, poi il look della polizia.",
-"Not tested on a PS5 by Save Garage.": "Non testato su PS5 da Save Garage."
+"Not tested on a PS5 by Save Garage.": "Non testato su PS5 da Save Garage.",
+"Remove body armour": "Rimuovi il giubbotto antiproiettile",
+"Will be removed.": "Verrà rimosso.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "Toglie dal salvataggio i giubbotti antiproiettile di questo personaggio ({0} in tutto): quello nel guardaroba, indossato o no, e quelli di riserva nell’armadietto.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "La protezione conservata per il giubbotto viene azzerata e un giubbotto indossato viene tolto, come in un salvataggio di prima del primo giubbotto.",
+"Then buy a new vest in the game and pick its colour.": "Poi compra un nuovo giubbotto nel gioco e scegline il colore.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Serve per il bug del gioco che non permette di cambiare il colore di un giubbotto (issue #{0}).",
+"Not tested on a PS5 yet.": "Non ancora testato su una PS5.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Il giubbotto antiproiettile di questo personaggio non è come Save Garage si aspetta, quindi resta com’è."
 }

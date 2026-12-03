@@ -2567,5 +2567,13 @@
 "Police look": "Polizei-Look",
 "Can be added with a patrol car’s markings and light bar, as Neon Tide adds it.": "Kann mit der Lackierung und dem Lichtbalken eines Streifenwagens hinzugefügt werden, so wie Neon Tide es hinzufügt.",
 "Pick the car, then choose the police look.": "Wähle das Auto und dann den Polizei-Look.",
-"Not tested on a PS5 by Save Garage.": "Von Save Garage nicht auf einer PS5 getestet."
+"Not tested on a PS5 by Save Garage.": "Von Save Garage nicht auf einer PS5 getestet.",
+"Remove body armour": "Schutzweste entfernen",
+"Will be removed.": "Wird entfernt.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "Nimmt die Schutzwesten dieser Figur aus dem Spielstand ({0} insgesamt): die im Kleiderschrank, getragen oder nicht, und die Ersatzwesten im Spind.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "Die für die Weste gespeicherte Panzerung wird gelöscht und eine getragene Weste wird ausgezogen, wie in einem Spielstand vor der ersten Weste.",
+"Then buy a new vest in the game and pick its colour.": "Kauf dann im Spiel eine neue Weste und wähle ihre Farbe.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Das ist für den Fehler im Spiel, durch den sich die Farbe einer Weste nicht ändern lässt (Issue #{0}).",
+"Not tested on a PS5 yet.": "Noch nicht auf einer PS5 getestet.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Die Schutzweste dieser Figur sieht nicht so aus, wie Save Garage es erwartet, deshalb bleibt sie, wie sie ist."
 }

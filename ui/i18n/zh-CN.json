@@ -2570,5 +2570,13 @@
 "Police look": "警车外观",
 "Can be added with a patrol car’s markings and light bar, as Neon Tide adds it.": "可以像 Neon Tide 那样，带着巡逻车的涂装和警灯添加。",
 "Pick the car, then choose the police look.": "先选车，再选择警车外观。",
-"Not tested on a PS5 by Save Garage.": "Save Garage 尚未在 PS5 上测试。"
+"Not tested on a PS5 by Save Garage.": "Save Garage 尚未在 PS5 上测试。",
+"Remove body armour": "移除防弹背心",
+"Will be removed.": "将被移除。",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "从存档中移除此角色的防弹背心（共 {0} 件）：衣柜里的那件（无论是否穿着）以及储物柜里的备用背心。",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "为背心保存的护甲会被清空，穿着的背心会被脱下，就像获得第一件背心之前的存档一样。",
+"Then buy a new vest in the game and pick its colour.": "然后在游戏中买一件新背心并选择它的颜色。",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "这是针对游戏中背心颜色无法更改的漏洞（issue #{0}）。",
+"Not tested on a PS5 yet.": "尚未在 PS5 上测试。",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "此角色的防弹背心与 Save Garage 预期的不一致，因此保持不变。"
 }

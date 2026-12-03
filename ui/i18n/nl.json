@@ -2567,5 +2567,13 @@
 "Police look": "Politielook",
 "Can be added with a patrol car’s markings and light bar, as Neon Tide adds it.": "Kan worden toegevoegd met de striping en lichtbalk van een politieauto, zoals Neon Tide hem toevoegt.",
 "Pick the car, then choose the police look.": "Kies de auto en daarna de politielook.",
-"Not tested on a PS5 by Save Garage.": "Niet getest op een PS5 door Save Garage."
+"Not tested on a PS5 by Save Garage.": "Niet getest op een PS5 door Save Garage.",
+"Remove body armour": "Kogelwerend vest verwijderen",
+"Will be removed.": "Wordt verwijderd.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "Haalt de kogelwerende vesten van dit personage uit de save ({0} in totaal): het vest in de kledingkast, gedragen of niet, en de reservevesten in de kluis.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "Het pantser dat voor het vest is bewaard wordt gewist en een gedragen vest gaat uit, zoals in een save van voor het eerste vest.",
+"Then buy a new vest in the game and pick its colour.": "Koop daarna in de game een nieuw vest en kies de kleur.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Dit is voor de bug in de game waardoor de kleur van een vest niet te veranderen is (issue #{0}).",
+"Not tested on a PS5 yet.": "Nog niet getest op een PS5.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Het kogelwerende vest van dit personage ziet er niet uit zoals Save Garage verwacht, dus het blijft zoals het is."
 }

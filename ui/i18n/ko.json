@@ -2567,5 +2567,13 @@
 "Police look": "경찰 외형",
 "Can be added with a patrol car’s markings and light bar, as Neon Tide adds it.": "Neon Tide처럼 순찰차의 도색과 경광등을 달고 추가할 수 있어요.",
 "Pick the car, then choose the police look.": "차를 고른 뒤 경찰 외형을 선택하세요.",
-"Not tested on a PS5 by Save Garage.": "Save Garage가 PS5에서 테스트하지 않았어요."
+"Not tested on a PS5 by Save Garage.": "Save Garage가 PS5에서 테스트하지 않았어요.",
+"Remove body armour": "방탄조끼 제거",
+"Will be removed.": "제거될 예정이에요.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "이 캐릭터의 방탄조끼를 세이브에서 빼요(모두 {0}개): 옷장에 있는 것(입었든 안 입었든)과 사물함의 여분이에요.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "조끼에 저장된 방어력은 지워지고 입고 있던 조끼는 벗겨져요. 첫 조끼를 얻기 전의 세이브와 같은 상태예요.",
+"Then buy a new vest in the game and pick its colour.": "그다음 게임에서 새 조끼를 사서 색을 고르세요.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "조끼 색을 바꿀 수 없는 게임 버그를 위한 기능이에요(issue #{0}).",
+"Not tested on a PS5 yet.": "아직 PS5에서 테스트되지 않았어요.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "이 캐릭터의 방탄조끼가 Save Garage가 예상한 모습과 달라서 그대로 둬요."
 }

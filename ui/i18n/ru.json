@@ -2567,5 +2567,13 @@
 "Police look": "Полицейский вид",
 "Can be added with a patrol car’s markings and light bar, as Neon Tide adds it.": "Можно добавить с раскраской и световой балкой патрульной машины, как это делает Neon Tide.",
 "Pick the car, then choose the police look.": "Выбери машину, затем полицейский вид.",
-"Not tested on a PS5 by Save Garage.": "Save Garage не проверял это на PS5."
+"Not tested on a PS5 by Save Garage.": "Save Garage не проверял это на PS5.",
+"Remove body armour": "Убрать бронежилет",
+"Will be removed.": "Будет убран.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "Убирает из сохранения бронежилеты этого персонажа (всего {0}): тот, что в гардеробе, надетый или нет, и запасные в шкафчике.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "Броня, сохранённая для жилета, обнуляется, а надетый жилет снимается, как в сохранении до первого жилета.",
+"Then buy a new vest in the game and pick its colour.": "Затем купите в игре новый жилет и выберите его цвет.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Это для ошибки игры, из-за которой нельзя сменить цвет жилета (issue #{0}).",
+"Not tested on a PS5 yet.": "Ещё не проверено на PS5.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "Бронежилет этого персонажа выглядит не так, как ожидает Save Garage, поэтому он остаётся как есть."
 }

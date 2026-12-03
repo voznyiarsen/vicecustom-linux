@@ -125,6 +125,7 @@
     save_relationship_locked: 'The game has locked the relationship at this point in the story, so it can’t be changed.',
     save_relationship_disabled: 'The game has switched the relationship off at this point in the story, so it can’t be changed.',
     save_no_vest: 'This character wears no armour and has no vest in the wardrobe to put on.',
+    save_armour_layout: 'This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.',
     save_guns_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so no guns are added.',
     save_inventory_damaged: 'This character’s inventory already breaks a rule the game keeps, such as an item listed twice, so it is left alone to keep it safe.',
     save_item_limit: 'There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to 5,328 slots, the most a save has been tested with on a PS5. Pick fewer.',
@@ -4709,6 +4710,22 @@
       rows += worldField('Wear the vest', 'experimental', wearHelp, dc.wearVest ? pending('wearVest', 'Will be put on.')
         : `<button class="btn small" data-act="world-fill" data-what="wearVest" data-who="${c.key}">Wear the vest</button>`);
     }
+    // remove body armour (issue #95): the game keeps a vest as a permanent wardrobe item, so its colour can't be changed.
+    // This takes the character's vests out (the wardrobe's, worn or not, and the locker's spares), clears the armour kept
+    // for them and takes a worn vest out of the outfit on now, so a new vest can be bought in the game and its colour
+    // picked (player.py removeVest, items.remove_vests). Experimental: not tested on a PS5 yet. Offered whenever there is
+    // a vest row, kept armour or a worn vest to clear (canRemove); a layout the game doesn't write is shown, not offered.
+    if (V.canRemove || V.removeProblem) {
+      const rmHelp = V.removeProblem ? (ERR['save_' + V.removeProblem] || ERR.save_layout_changed)
+        : `Takes this character’s armour vests out of the save (${nf.format(V.vests || 0)} in all): the one in the wardrobe, worn or not, and the spares in the locker.`
+          + ' The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.'
+          + ' Then buy a new vest in the game and pick its colour.'
+          + ' This is for the game’s bug that keeps a vest’s colour from changing (issue #95).'
+          + ' Not tested on a PS5 yet.';
+      rows += worldField('Remove body armour', 'experimental', rmHelp, V.removeProblem ? ''
+        : dc.removeVest ? pending('removeVest', 'Will be removed.')
+        : `<button class="btn small" data-act="world-fill" data-what="removeVest" data-who="${c.key}">Remove body armour</button>`);
+    }
     return `<div class="group" id="who-${c.key}" style="--tube: var(--sg-tube-${c.key === 'jason' ? 'jason' : 'lucia'})"><div class="section-head"><h3>${person(c.key === 'jason' ? 'jason' : 'lucia', c.name)}</h3></div><div class="fields">${rows}</div></div>`;
   }
 
@@ -5791,7 +5808,8 @@
           e.skills != null && {label: `Skills (${name})`, value: c?.skills ? Math.min(...c.skills) : '', newValue: e.skills},
           e.profile != null && {label: `Criminal profile (${name})`, value: c?.profile ?? '', newValue: e.profile},
           e.vest && {label: `Vest (${name})`, value: c?.vest?.armour ?? '', newValue: P?.vestArmour ?? 150},
-          e.wearVest && {label: `Wear the vest (${name})`, value: '', newValue: 'on'}];
+          e.wearVest && {label: `Wear the vest (${name})`, value: '', newValue: 'on'},
+          e.removeVest && {label: `Remove body armour (${name})`, value: c?.vest?.vests ?? '', newValue: 'removed'}];
       }),
       ...Object.entries(w.levels || {}).flatMap(([k, ch]) => {
         const c = now?.levels?.characters?.find(x => x.key === k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
@@ -6495,7 +6513,12 @@
         const ch = d[who] || {}, c = w.player.characters.find(x => x.key === who);
         if (a === 'world-undo') delete ch[what];
         else if (what === 'skills') { const to = Number(b.dataset.to); if (to > Math.min(...c.skills)) ch.skills = to; else delete ch.skills; }
-        else { ch[what] = what === 'meter' ? 'full' : true; if (what === 'wearVest') delete ch.vest; else if (what === 'vest') delete ch.wearVest; }  // wear includes the armour the plain vest edit adds, so the two are one choice
+        else {
+          ch[what] = what === 'meter' ? 'full' : true;
+          if (what === 'wearVest') delete ch.vest; else if (what === 'vest') delete ch.wearVest;   // wear includes the armour the plain vest edit adds, so the two are one choice
+          if (what === 'removeVest') { delete ch.vest; delete ch.wearVest; }                     // removing the vest and adding or wearing it contradict
+          else if (what === 'vest' || what === 'wearVest') delete ch.removeVest;
+        }
         if (Object.keys(ch).length) d[who] = ch; else delete d[who];
       } else if (what === 'fog') { if (a === 'world-fill') d.fog = 'known'; else delete d.fog; }
       else if (what === 'relationshipForce') { if (a === 'world-fill') d.relationshipForce = true; else delete d.relationshipForce; }

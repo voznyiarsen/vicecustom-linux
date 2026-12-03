@@ -2567,5 +2567,13 @@
 "Police look": "Visual de polícia",
 "Can be added with a patrol car’s markings and light bar, as Neon Tide adds it.": "Pode ser adicionado com a pintura e a barra de luzes de uma viatura, como o Neon Tide adiciona.",
 "Pick the car, then choose the police look.": "Escolha o carro e depois o visual de polícia.",
-"Not tested on a PS5 by Save Garage.": "Não testado no PS5 pelo Save Garage."
+"Not tested on a PS5 by Save Garage.": "Não testado no PS5 pelo Save Garage.",
+"Remove body armour": "Remover o colete à prova de balas",
+"Will be removed.": "Será removido.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "Tira do save os coletes à prova de balas deste personagem ({0} no total): o do guarda-roupa, vestido ou não, e os reservas no armário.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "A blindagem guardada para o colete é zerada e um colete vestido é tirado, como em um save de antes do primeiro colete.",
+"Then buy a new vest in the game and pick its colour.": "Depois compre um colete novo no jogo e escolha a cor dele.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Isto é para o bug do jogo que impede mudar a cor de um colete (issue #{0}).",
+"Not tested on a PS5 yet.": "Ainda não testado em um PS5.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "O colete à prova de balas deste personagem não está como o Save Garage espera, então ele fica como está."
 }

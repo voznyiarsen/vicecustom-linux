@@ -35,6 +35,21 @@ WHAT IT CHANGES (each value is replaced in place after its old token is checked;
     $0xcabbe057, the entry's resolved per-component render cache: the game rebuilds that at a wardrobe, and whether it
     rebuilds it from the outfit on load (showing the armour) or needs a wardrobe visit first is the open PS5 question. A
     vest kept only in the locker (no wardrobe row) can't be equipped here and is refused (no_vest).
+  * Remove body armour ('removeVest', issue #95): the game treats the vest as a permanent wardrobe item, so its colour
+    can't be changed. This takes the character back to the state of a save from before its first vest, so the player
+    can get a new vest in the game and pick its colour. Three parts, all checked and verified before anything is kept:
+      - Inventory: every vest row, worn or stored in the locker, is taken out (items.remove_vests; the evidence and
+        the byte-exact row removal are described there). Nothing else in any inventory changes.
+      - The outfit the character has on: a vest among its IncludedKits (the second mark of a worn vest, which 'wear the
+        vest' appends) is taken out, so no outfit is left wearing a vest that no longer exists. Every other kit stays
+        byte for byte. Other saved outfits are left alone: the game's saved outfits and ScriptOutfits name garments
+        the character doesn't own all the time (the game's costume outfits; ScriptOutfits in 21 of 22 saves).
+      - The armour: every ArmourParts fArmour and fMaxArmour becomes 0.000000 and bCachedArmourValues false, the state
+        every game-written save without a vest has (8 of 8 character states). The armour belongs to the vest, so none
+        is left on a vest that no longer exists. $0x8034969a must be false on every part (it always is), or the edit
+        is refused. $0xcabbe057, the outfit's render cache, is left as the game wrote it (as 'wear the vest' does).
+    A character with no vest rows, no armour and no vest in its outfit is left as it is, so a second run changes
+    nothing. It can't be combined with 'vest' or 'wear the vest' for the same character (bad_request).
 
 EVIDENCE FROM THE SAVES (15 game-written saves, 30 character states)
   * attributes has 37 ints in every save. Slots 9, 10, 13, 15, 19, 20 and 35 are 50 in every state and slot 14 is 40
@@ -61,12 +76,15 @@ EVIDENCE FROM THE SAVES (15 game-written saves, 30 character states)
 
 REFUSED (FeatureError, nothing written): attributes_layout (not exactly one attribute set per character, or not 37
   ints), relationship_locked, relationship_disabled, no_vest (no vest garment for the armour), out_of_range, bad_value,
-  bad_request, layout_changed, verify_failed.
+  bad_request, layout_changed, verify_failed; for removing body armour also armour_layout (a vest row, the armour or
+  the outfit worn now isn't laid out as the game writes it) and inventory_damaged.
 
 RISK: the special meter caution; skills, criminal profile and relationship experimental, none tested on a PS5 yet. The vest
 tested on a PS5 after title update 930.087.001 (30 Nov 2026): with the vest put on at a wardrobe, the armour showed.
 'Wear the vest' experimental: it writes the two marks a game-written worn vest has, but equipping in the save (rather than
-at a wardrobe) hasn't been PS5-tested, so the game may still need a wardrobe visit to show the armour.
+at a wardrobe) hasn't been PS5-tested, so the game may still need a wardrobe visit to show the armour. 'Remove body
+armour' experimental and not tested on a PS5 yet: the result matches the no-vest state of the game's own saves, but
+whether the game then sells a new vest and lets its colour be picked (the point of issue #95) is unproven.
 """
 import json
 import math
@@ -108,7 +126,7 @@ PROFILE_MIN, PROFILE_MAX, PROFILE_NEW_GAME = -100.0, 0.25, -25.0
 REL_FORCE_LEVEL = 4            # the top relationship level the game shows (4 of 4); the override maxes the value to the cap
 N_PARTS, VEST_PART, VEST_ARMOUR = 6, 1, 150.0
 KEYS = ('lucia', 'jason', 'relationship', 'relationshipForce')  # the World tab's edits handled here
-CHAR_KEYS = ('meter', 'skills', 'profile', 'vest', 'wearVest')
+CHAR_KEYS = ('meter', 'skills', 'profile', 'vest', 'wearVest', 'removeVest')
 # why the Save data browser keeps the relationship's own fields read-only (see raw_rules)
 STORY_LIMIT = 'set by the story to limit the relationship'
 CAPACITY_SET = 'use the World tab'                              # ... and the attributes' capacity bars and running meters
@@ -366,6 +384,156 @@ def _active_kits(t, who):
         return None
 
 
+# ---------------------------------------------------------------- removing body armour (issue #95)
+def _vest_garments():
+    import items                                     # the vest garments and the row removal live with the inventory code
+    return items.VEST_GARMENTS
+
+
+def _active_outfit_kits(t, who):
+    """((start, end) of the IncludedKits array of the outfit `who` has on, [(start, end) of each kit in it], [the KitName
+    of each kit, None when it has none]); None when the entry or that outfit can't be located."""
+    try:
+        s, _ = fl.walk(t, fl.CODE, fl.key(LOOKS), K_OUTFITS)
+        if t[s] != ord('['):
+            return None
+        for es, _ in fl.elements(t, s):
+            if t[es] != ord('{'):
+                return None
+            m = _spans(t, es)
+            if '$key' not in m or _hash_of(t, m['$key']) != OUTFIT_KEY[who]:
+                continue
+            if K_ACTIVE not in m or K_SAVED not in m or t[m[K_SAVED][0]] != ord('['):
+                return None
+            active = _hash_of(t, m[K_ACTIVE])
+            recs = [r for r in (_spans(t, rs) for rs, _ in fl.elements(t, m[K_SAVED][0]))
+                    if '$key' in r and _hash_of(t, r['$key']) == active]
+            if active is None or len(recs) != 1 or K_KITS not in recs[0] or t[recs[0][K_KITS][0]] != ord('['):
+                return None
+            ks, ke = recs[0][K_KITS]
+            els = fl.elements(t, ks)
+            names = []
+            for a, _ in els:
+                if t[a] != ord('{'):
+                    return None
+                km = _spans(t, a)
+                names.append(_hash_of(t, km[K_KIT]) if K_KIT in km else None)
+            return (ks, ke), els, names
+        return None
+    except fl.FeatureError:
+        return None
+
+
+def _armour_off(lt, who, outfit):
+    """The LOOKS edits that take `who` back to the no-vest state: [((start, end), old token, new token)] and what they
+    do {'armour': kept armour before, 'inOutfit': a vest was in the outfit worn now}. outfit is _outfits()[who]. Refuses
+    armour_layout when the armour parts or the outfit worn now aren't as every game-written save has them."""
+    if not outfit or len(outfit['parts']) != N_PARTS:
+        raise fl.FeatureError('armour_layout')
+    swaps, armour = [], 0.0
+    zero = b'%.6f' % 0.0
+    for pm in outfit['parts']:
+        if lt[slice(*pm[K_PART_FLAG])] != b'false':
+            raise fl.FeatureError('armour_layout')           # $0x8034969a is false on every part of every game save
+        for k in (K_ARMOUR, K_MAX):
+            tok = lt[slice(*pm[k])]
+            if not _FLOAT.fullmatch(tok):
+                raise fl.FeatureError('armour_layout')
+            if k == K_ARMOUR:
+                armour += float(tok)
+            if float(tok) != 0.0:
+                swaps.append((pm[k], tok, zero))
+    cached = lt[slice(*outfit['cached'])]
+    if cached not in (b'true', b'false'):
+        raise fl.FeatureError('armour_layout')
+    if cached == b'true':
+        swaps.append((outfit['cached'], cached, b'false'))
+    kits = _active_outfit_kits(lt, who)
+    if kits is None:
+        raise fl.FeatureError('armour_layout')
+    (ks, ke), els, names = kits
+    vests = _vest_garments()
+    in_outfit = any(n in vests for n in names)
+    if in_outfit:                                          # the kits of the outfit worn now, without the vest, each byte for byte
+        kept = [lt[a:z] for (a, z), n in zip(els, names) if n not in vests]
+        swaps.append(((ks, ke), lt[ks:ke], b'[' + b','.join(kept) + b']'))
+    return swaps, {'armour': armour, 'inOutfit': in_outfit}
+
+
+def _parsed_hash(x):
+    if isinstance(x, dict):
+        x = x.get('$data')
+    if isinstance(x, str) and x[:2] == '0x':
+        return int(x, 16)
+    return x & fl.M32 if isinstance(x, int) else None
+
+
+def _looks_expected(old_lt, whos):
+    """The parsed PlayerAppearance payload removing body armour must produce, worked out from the parsed old one (not from
+    the text edits): for each character in whos every armour part 0 of 0, bCachedArmourValues false, and no vest among
+    the IncludedKits of the outfit it has on. Everything else as it was."""
+    import copy
+    exp = copy.deepcopy(fl.payload(old_lt, LOOKS))
+    vests = _vest_garments()
+    for ent in exp[K_OUTFITS]:
+        who = next((w for w, h in OUTFIT_KEY.items() if _parsed_hash(ent.get('$key')) == h), None)
+        if who not in whos:
+            continue
+        for part in ent[K_PARTS]:
+            part[K_ARMOUR] = 0.0
+            part[K_MAX] = 0.0
+        ent[K_CACHED] = False
+        active = _parsed_hash(ent[K_ACTIVE])
+        for rec in ent[K_SAVED]:
+            if _parsed_hash(rec.get('$key')) == active:
+                rec[K_KITS] = [k for k in rec[K_KITS] if _parsed_hash(k.get(K_KIT)) not in vests]
+    return exp
+
+
+def _remove_vests(s, whos, log):
+    """Remove body armour for the characters in whos, in the Save s (its Inventory and PlayerAppearance sections), and log
+    it. Inventory first (items.remove_vests, verified there), then the armour and the outfit worn now, each old token
+    checked as it is replaced; then the whole PlayerAppearance payload is checked against _looks_expected and every
+    character's vest must read no_vest. Nothing is kept unless all of it passes."""
+    import items
+    inv_txt, lt = s.text(money.SEC_INV), s.text(LOOKS)
+    try:
+        outfits = _outfits(lt)
+    except fl.FeatureError as e:
+        raise fl.FeatureError('armour_layout') from e
+    swaps, info = [], {}
+    for who in whos:
+        sw, info[who] = _armour_off(lt, who, outfits.get(who))
+        info[who]['changes'] = len(sw)
+        swaps += sw
+    inv2, removed = items.remove_vests(inv_txt, whos)
+    lt2 = lt
+    for (vs, ve), old, new in sorted(swaps, key=lambda x: -x[0][0]):   # the last span first keeps the others valid
+        if lt2[vs:ve] != old:
+            raise fl.FeatureError('verify_failed')
+        lt2 = lt2[:vs] + new + lt2[ve:]
+    if lt2 != lt:
+        if fl.payload(lt2, LOOKS) != _looks_expected(lt, whos):
+            raise fl.FeatureError('verify_failed')
+    outfits2, vests2 = _outfits(lt2), _vests(inv2)
+    for who in whos:
+        if _vest_state(lt2, outfits2.get(who), *vests2[who])[0] != 'no_vest':
+            raise fl.FeatureError('verify_failed')
+    for who, name in CHARACTERS:
+        if who not in whos:
+            continue
+        r = removed.get(who, {})
+        if not r and not info[who]['changes']:
+            continue                                       # nothing of a vest here (a second run): nothing to log
+        log.append({'what': 'world', 'label': 'Body armour removed (%s)' % name, 'from': r.get('vests', 0), 'to': 0,
+                    'character': who, 'vests': r.get('vests', 0), 'worn': bool(r.get('worn')) or info[who]['inOutfit'],
+                    'locker': r.get('locker', 0), 'armour': info[who]['armour'], 'items': r.get('items')})
+    if inv2 != inv_txt:
+        s.set_text(money.SEC_INV, inv2)
+    if lt2 != lt:
+        s.set_text(LOOKS, lt2)
+
+
 # ---------------------------------------------------------------- read
 def read(b):
     s = fl.Save(b)
@@ -384,7 +552,12 @@ def read(b):
         inv_txt = s.text(money.SEC_INV)
         vests, rows = _vests(inv_txt), _vest_rows(inv_txt)
     except (KeyError, ValueError, TypeError, IndexError, AttributeError):
-        vests, rows = {}, {}
+        vests, rows, inv_txt = {}, {}, None
+    try:
+        import items
+        vest_rows = items.vest_status(inv_txt) if inv_txt is not None else {}
+    except (fl.FeatureError, KeyError, ValueError, TypeError, IndexError, AttributeError):
+        vest_rows = {}
     chars = []
     for who, name in CHARACTERS:
         c = {'key': who, 'name': name, 'meter': None, 'skills': None, 'profile': None, 'attributesProblem': set_problem}
@@ -405,6 +578,20 @@ def read(b):
         # is a wardrobe row to equip (not a vest kept only in the locker)
         can_wear = state in ('can_add', 'stored') and rows.get(who) is not None
         c['vest'] = {'state': state, 'armour': armour, 'max': top, 'owned': owns, 'canWear': can_wear}
+        # remove body armour (issue #95): offered when the character has a vest row, kept armour or a vest in the outfit
+        # worn now, and the vests, the armour and that outfit are laid out as the game writes them
+        vr = vest_rows.get(who) or {'problem': 'armour_layout'}
+        problem = vr.get('problem')
+        if problem is None:
+            try:
+                sw, _ = _armour_off(lt, who, outfits.get(who))
+                anything = vr['vests'] or sw                        # a vest row, or armour or an outfit mark to clear
+            except fl.FeatureError as e:
+                problem, anything = str(e), state != 'no_vest'
+        else:
+            anything = state != 'no_vest'                       # a layout problem is shown only where there is a vest to remove
+        c['vest'].update({'vests': vr.get('vests'), 'locker': vr.get('locker'), 'worn': vr.get('worn'),
+                          'canRemove': problem is None and bool(anything), 'removeProblem': problem if anything else None})
         chars.append(c)
     rel = {'problem': 'layout_changed'}
     if root is not None:
@@ -419,7 +606,7 @@ def read(b):
             'profileMax': PROFILE_MAX, 'profileNewGame': PROFILE_NEW_GAME, 'vestArmour': VEST_ARMOUR,
             'relationshipForceLevel': REL_FORCE_LEVEL,
             'risk': {'meter': 'caution', 'skills': 'experimental', 'profile': 'experimental', 'relationship': 'tested',
-                     'vest': 'tested', 'wearVest': 'experimental'}}
+                     'vest': 'tested', 'wearVest': 'experimental', 'removeVest': 'experimental'}}
 
 
 # ---------------------------------------------------------------- apply
@@ -465,6 +652,10 @@ def _checked(edit):
             if c['wearVest'] is not True:
                 raise fl.FeatureError('bad_request')
             cc['wearVest'] = True
+        if c.get('removeVest') is not None:
+            if c['removeVest'] is not True or cc.get('vest') or cc.get('wearVest'):
+                raise fl.FeatureError('bad_request')        # removing the vest and giving it armour or putting it on contradict
+            cc['removeVest'] = True
         out[who] = cc
     if edit.get('relationship') is not None and edit.get('relationshipForce') is not None:
         raise fl.FeatureError('bad_request')             # setting a value and the override are two different edits
@@ -596,6 +787,9 @@ def apply(b, edit):
             inv_txt = je.put(inv_txt, path, b'true')
         if flags:
             s.set_text(money.SEC_INV, inv_txt)
+    remove_want = [who for who, _ in CHARACTERS if (edit.get(who) or {}).get('removeVest')]
+    if remove_want:                                  # remove body armour (issue #95): inventory rows, armour, the outfit worn now
+        _remove_vests(s, remove_want, log)
     if not log:
         return b, []
     return s.build(), log

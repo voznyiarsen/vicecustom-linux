@@ -2567,5 +2567,13 @@
 "Police look": "Aspecto de policía",
 "Can be added with a patrol car’s markings and light bar, as Neon Tide adds it.": "Se puede añadir con la rotulación y la barra de luces de un coche patrulla, como lo añade Neon Tide.",
 "Pick the car, then choose the police look.": "Elige el coche y luego el aspecto de policía.",
-"Not tested on a PS5 by Save Garage.": "Save Garage no lo ha probado en una PS5."
+"Not tested on a PS5 by Save Garage.": "Save Garage no lo ha probado en una PS5.",
+"Remove body armour": "Quitar el chaleco antibalas",
+"Will be removed.": "Se quitará.",
+"Takes this character’s armour vests out of the save ({0} in all): the one in the wardrobe, worn or not, and the spares in the locker.": "Saca de la partida los chalecos antibalas de este personaje ({0} en total): el del armario, puesto o no, y los de repuesto en la taquilla.",
+"The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.": "El blindaje guardado para el chaleco se borra y un chaleco puesto se quita, como en una partida de antes del primer chaleco.",
+"Then buy a new vest in the game and pick its colour.": "Después compra un chaleco nuevo en el juego y elige su color.",
+"This is for the game’s bug that keeps a vest’s colour from changing (issue #{0}).": "Esto es para el error del juego que no deja cambiar el color de un chaleco (issue #{0}).",
+"Not tested on a PS5 yet.": "Aún no se ha probado en una PS5.",
+"This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.": "El chaleco antibalas de este personaje no es como Save Garage espera, así que se deja como está."
 }
