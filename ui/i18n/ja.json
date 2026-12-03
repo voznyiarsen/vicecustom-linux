@@ -2423,5 +2423,16 @@
 "Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "PS5の電源ボタンが必要なのはダウンロードのときだけです。そのときはPS5が送る側だからです。",
 "This page tells you when.": "タイミングはこのページが知らせます。",
 "If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "押してしまった場合は、PS5の電源を入れ直し、データ転送を開いて、もう一度Save Garageを選んでください。",
-"If this page no longer waits for the PS5, click Send save to PS5 first.": "このページがPS5を待っていない場合は、先に「セーブデータをPS5に送る」をクリックしてください。"
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "このページがPS5を待っていない場合は、先に「セーブデータをPS5に送る」をクリックしてください。",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "この車のパーツ記録を持つセーブデータはまだないため、ホイールなしで届きます。",
+"Turn on Experimental to add it anyway.": "それでも追加するには「実験的」をオンにしてください。",
+"The game delivers the GTA+ Elegy itself.": "GTA+ Elegy はゲームが自ら納車します。",
+"One added here showed on the map but not in its garage.": "ここで追加したものはマップには表示されましたが、ガレージにはありませんでした。",
+"No game save has a parts record for it yet, so it arrives without wheels.": "この車のパーツ記録を持つセーブデータはまだないため、ホイールなしで届きます。",
+"Only with Experimental on.": "「実験的」がオンのときのみ。",
+"No parts record": "パーツ記録なし",
+"The game delivers this car itself.": "この車はゲームが自ら納車します。",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "ここで追加したものはマップには表示されましたが、ガレージにはなく、その枠も埋まったままでした。",
+"May not appear in its garage.": "ガレージに表示されない場合があります。",
+"If it doesn’t, remove it from its spot under Your garages.": "表示されない場合は、「あなたのガレージ」でその枠から外してください。"
 }

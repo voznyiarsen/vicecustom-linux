@@ -2423,5 +2423,16 @@
 "Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "Seul un téléchargement a besoin du bouton d’alimentation de ta PS5, car c’est alors ta PS5 qui envoie.",
 "This page tells you when.": "Cette page te dit quand.",
 "If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "Si tu as appuyé dessus, rallume la PS5, ouvre Transfert de données et choisis à nouveau Save Garage.",
-"If this page no longer waits for the PS5, click Send save to PS5 first.": "Si cette page n’attend plus la PS5, clique d’abord sur Envoyer la sauvegarde à la PS5."
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "Si cette page n’attend plus la PS5, clique d’abord sur Envoyer la sauvegarde à la PS5.",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "Aucune sauvegarde n’a encore de fiche de pièces pour cette voiture, elle arriverait donc sans roues.",
+"Turn on Experimental to add it anyway.": "Active Expérimental pour l’ajouter quand même.",
+"The game delivers the GTA+ Elegy itself.": "Le jeu livre lui-même la GTA+ Elegy.",
+"One added here showed on the map but not in its garage.": "Une voiture ajoutée ici est apparue sur la carte, mais pas dans son garage.",
+"No game save has a parts record for it yet, so it arrives without wheels.": "Aucune sauvegarde n’a encore de fiche de pièces pour elle, elle arrive donc sans roues.",
+"Only with Experimental on.": "Seulement avec Expérimental activé.",
+"No parts record": "Pas de fiche de pièces",
+"The game delivers this car itself.": "Le jeu livre lui-même cette voiture.",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "Une voiture ajoutée ici est apparue sur la carte, mais pas dans son garage, et sa place est restée occupée.",
+"May not appear in its garage.": "Peut ne pas apparaître dans son garage.",
+"If it doesn’t, remove it from its spot under Your garages.": "Sinon, retire-la de sa place dans Tes garages."
 }

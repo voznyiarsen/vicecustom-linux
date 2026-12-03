@@ -2423,5 +2423,16 @@
 "Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "Nur beim Herunterladen brauchst du die Power-Taste deiner PS5, denn dann sendet deine PS5.",
 "This page tells you when.": "Diese Seite sagt dir, wann.",
 "If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "Wenn du sie gedrückt hast, schalte die PS5 wieder ein, öffne Datenübertragung und wähle Save Garage erneut aus.",
-"If this page no longer waits for the PS5, click Send save to PS5 first.": "Wenn diese Seite nicht mehr auf die PS5 wartet, klicke zuerst auf „Spielstand an PS5 senden“."
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "Wenn diese Seite nicht mehr auf die PS5 wartet, klicke zuerst auf „Spielstand an PS5 senden“.",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "Noch kein Spielstand enthält einen Teile-Datensatz für dieses Auto, also käme es ohne Räder an.",
+"Turn on Experimental to add it anyway.": "Schalte Experimentell ein, um es trotzdem hinzuzufügen.",
+"The game delivers the GTA+ Elegy itself.": "Das Spiel liefert den GTA+ Elegy selbst.",
+"One added here showed on the map but not in its garage.": "Einer, der hier hinzugefügt wurde, erschien auf der Karte, aber nicht in seiner Garage.",
+"No game save has a parts record for it yet, so it arrives without wheels.": "Noch kein Spielstand enthält einen Teile-Datensatz dafür, also kommt es ohne Räder an.",
+"Only with Experimental on.": "Nur mit eingeschaltetem Experimentell.",
+"No parts record": "Kein Teile-Datensatz",
+"The game delivers this car itself.": "Das Spiel liefert dieses Auto selbst.",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "Eines, das hier hinzugefügt wurde, erschien auf der Karte, aber nicht in seiner Garage, und sein Platz blieb belegt.",
+"May not appear in its garage.": "Erscheint vielleicht nicht in seiner Garage.",
+"If it doesn’t, remove it from its spot under Your garages.": "Wenn nicht, entferne es von seinem Platz unter Deine Garagen."
 }

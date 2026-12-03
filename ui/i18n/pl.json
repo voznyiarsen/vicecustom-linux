@@ -2423,5 +2423,16 @@
 "Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "Przycisk zasilania PS5 jest potrzebny tylko przy pobieraniu, bo wtedy to twoja PS5 wysyła.",
 "This page tells you when.": "Ta strona powie ci, kiedy.",
 "If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "Jeśli przycisk został naciśnięty, włącz PS5 ponownie, otwórz Przenoszenie danych i znowu wybierz Save Garage.",
-"If this page no longer waits for the PS5, click Send save to PS5 first.": "Jeśli ta strona już nie czeka na PS5, najpierw kliknij „Wyślij zapis na PS5”."
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "Jeśli ta strona już nie czeka na PS5, najpierw kliknij „Wyślij zapis na PS5”.",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "Żaden zapis nie ma jeszcze rekordu części tego samochodu, więc pojawiłby się bez kół.",
+"Turn on Experimental to add it anyway.": "Włącz Eksperymentalne, żeby i tak go dodać.",
+"The game delivers the GTA+ Elegy itself.": "Gra sama dostarcza GTA+ Elegy.",
+"One added here showed on the map but not in its garage.": "Ten dodany tutaj pojawił się na mapie, ale nie w swoim garażu.",
+"No game save has a parts record for it yet, so it arrives without wheels.": "Żaden zapis nie ma jeszcze rekordu jego części, więc pojawia się bez kół.",
+"Only with Experimental on.": "Tylko z włączonym Eksperymentalne.",
+"No parts record": "Brak rekordu części",
+"The game delivers this car itself.": "Gra sama dostarcza ten samochód.",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "Ten dodany tutaj pojawił się na mapie, ale nie w swoim garażu, a jego miejsce zostało zajęte.",
+"May not appear in its garage.": "Może się nie pojawić w swoim garażu.",
+"If it doesn’t, remove it from its spot under Your garages.": "Jeśli się nie pojawi, usuń go z jego miejsca w sekcji Twoje garaże."
 }

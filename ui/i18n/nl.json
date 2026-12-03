@@ -2423,5 +2423,16 @@
 "Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "Alleen bij het downloaden heb je de aan/uit-knop van je PS5 nodig, want dan verstuurt je PS5.",
 "This page tells you when.": "Deze pagina zegt je wanneer.",
 "If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "Heb je erop gedrukt, zet de PS5 dan weer aan, open Dataoverdracht en kies Save Garage opnieuw.",
-"If this page no longer waits for the PS5, click Send save to PS5 first.": "Wacht deze pagina niet meer op de PS5, klik dan eerst op “Savegame naar PS5 sturen”."
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "Wacht deze pagina niet meer op de PS5, klik dan eerst op “Savegame naar PS5 sturen”.",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "Nog geen savegame heeft een onderdelenrecord voor die auto, dus hij zou zonder wielen aankomen.",
+"Turn on Experimental to add it anyway.": "Zet Experimenteel aan om hem toch toe te voegen.",
+"The game delivers the GTA+ Elegy itself.": "De game levert de GTA+ Elegy zelf.",
+"One added here showed on the map but not in its garage.": "Eén die hier werd toegevoegd stond op de kaart, maar niet in zijn garage.",
+"No game save has a parts record for it yet, so it arrives without wheels.": "Nog geen savegame heeft er een onderdelenrecord voor, dus hij komt zonder wielen aan.",
+"Only with Experimental on.": "Alleen met Experimenteel aan.",
+"No parts record": "Geen onderdelenrecord",
+"The game delivers this car itself.": "De game levert deze auto zelf.",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "Eén die hier werd toegevoegd stond op de kaart, maar niet in zijn garage, en zijn plek bleef bezet.",
+"May not appear in its garage.": "Verschijnt misschien niet in zijn garage.",
+"If it doesn’t, remove it from its spot under Your garages.": "Zo niet, verwijder hem dan van zijn plek onder Je garages."
 }

@@ -2423,5 +2423,16 @@
 "Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "Кнопка питания PS5 нужна только при скачивании, потому что тогда отправляет именно твоя PS5.",
 "This page tells you when.": "Эта страница подскажет когда.",
 "If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "Если кнопка уже нажата, снова включи PS5, открой Перенос данных и опять выбери Save Garage.",
-"If this page no longer waits for the PS5, click Send save to PS5 first.": "Если эта страница больше не ждёт PS5, сначала нажми «Отправить сохранение на PS5»."
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "Если эта страница больше не ждёт PS5, сначала нажми «Отправить сохранение на PS5».",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "Пока ни в одном сохранении нет записи деталей этой машины, поэтому она появилась бы без колёс.",
+"Turn on Experimental to add it anyway.": "Включи «Экспериментально», чтобы всё равно её добавить.",
+"The game delivers the GTA+ Elegy itself.": "Игра сама доставляет GTA+ Elegy.",
+"One added here showed on the map but not in its garage.": "Добавленная здесь машина была видна на карте, но не в своём гараже.",
+"No game save has a parts record for it yet, so it arrives without wheels.": "Пока ни в одном сохранении нет записи её деталей, поэтому она появляется без колёс.",
+"Only with Experimental on.": "Только с включённым «Экспериментально».",
+"No parts record": "Нет записи деталей",
+"The game delivers this car itself.": "Игра сама доставляет эту машину.",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "Добавленная здесь машина была видна на карте, но не в своём гараже, а её место осталось занятым.",
+"May not appear in its garage.": "Может не появиться в своём гараже.",
+"If it doesn’t, remove it from its spot under Your garages.": "Если её нет, убери её с места в разделе «Твои гаражи»."
 }

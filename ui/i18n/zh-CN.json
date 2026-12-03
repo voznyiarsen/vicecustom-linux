@@ -2426,5 +2426,16 @@
 "Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "只有下载时才需要按 PS5 的电源键，因为那时由你的 PS5 发送。",
 "This page tells you when.": "本页会提示你何时按。",
 "If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "如果已经按了，请重新打开 PS5，进入数据传输，再次选择 Save Garage。",
-"If this page no longer waits for the PS5, click Send save to PS5 first.": "如果本页已不再等待 PS5，请先点击“将存档传回 PS5”。"
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "如果本页已不再等待 PS5，请先点击“将存档传回 PS5”。",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "还没有任何存档包含这辆车的零件记录，所以它会没有轮子。",
+"Turn on Experimental to add it anyway.": "开启“实验性”即可照样添加。",
+"The game delivers the GTA+ Elegy itself.": "GTA+ Elegy 由游戏自己交付。",
+"One added here showed on the map but not in its garage.": "在这里添加的一辆在地图上显示了，但没有出现在它的车库里。",
+"No game save has a parts record for it yet, so it arrives without wheels.": "还没有任何存档包含它的零件记录，所以它到达时没有轮子。",
+"Only with Experimental on.": "仅在开启“实验性”时。",
+"No parts record": "无零件记录",
+"The game delivers this car itself.": "这辆车由游戏自己交付。",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "在这里添加的一辆在地图上显示了，但没有出现在它的车库里，车位也一直被占着。",
+"May not appear in its garage.": "可能不会出现在它的车库里。",
+"If it doesn’t, remove it from its spot under Your garages.": "如果没有出现，请在“你的车库”中把它从车位上移除。"
 }

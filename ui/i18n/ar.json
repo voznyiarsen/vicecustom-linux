@@ -2423,5 +2423,16 @@
 "Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "التنزيل وحده يحتاج إلى زر التشغيل في جهاز PS5، لأن جهاز PS5 حينها هو الذي يرسل.",
 "This page tells you when.": "ستخبرك هذه الصفحة بالوقت المناسب.",
 "If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "إذا ضغطت عليه، فشغّل جهاز PS5 مجددًا، وافتح نقل البيانات واختر Save Garage مرة أخرى.",
-"If this page no longer waits for the PS5, click Send save to PS5 first.": "إذا لم تعد هذه الصفحة تنتظر جهاز PS5، فانقر أولًا على «إرسال ملف الحفظ إلى PS5»."
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "إذا لم تعد هذه الصفحة تنتظر جهاز PS5، فانقر أولًا على «إرسال ملف الحفظ إلى PS5».",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "لا يحتوي أي حفظ بعد على سجل قطع لهذه السيارة، لذا ستصل بلا عجلات.",
+"Turn on Experimental to add it anyway.": "شغّل التجريبي لإضافتها رغم ذلك.",
+"The game delivers the GTA+ Elegy itself.": "اللعبة تسلّم GTA+ Elegy بنفسها.",
+"One added here showed on the map but not in its garage.": "سيارة أُضيفت هنا ظهرت على الخريطة لكن ليس في مرآبها.",
+"No game save has a parts record for it yet, so it arrives without wheels.": "لا يحتوي أي حفظ بعد على سجل قطع لها، لذا تصل بلا عجلات.",
+"Only with Experimental on.": "فقط مع تشغيل التجريبي.",
+"No parts record": "لا يوجد سجل قطع",
+"The game delivers this car itself.": "اللعبة تسلّم هذه السيارة بنفسها.",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "سيارة أُضيفت هنا ظهرت على الخريطة لكن ليس في مرآبها، وبقي مكانها مشغولًا.",
+"May not appear in its garage.": "قد لا تظهر في مرآبها.",
+"If it doesn’t, remove it from its spot under Your garages.": "إن لم تظهر، أزلها من مكانها ضمن مرائبك."
 }

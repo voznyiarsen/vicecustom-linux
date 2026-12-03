@@ -13,7 +13,8 @@ Part 2 (registration, wear rows and stock records):
   (garagestock.STOCK) or donor record (garagedata.DONORS) exists, writing a complete garage-form vehicle record
   (wheels, tyres, doors, bodywork) with VehicleBitSets 48 (REGISTERED_BITS) and the stock config hash when unused;
   the remaining models without a build (e.g. Jugular) fall back to 'none' (SaveKey 0, VehicleBitSets 0) while still
-  carrying registration and wear rows. Explicit 'donor' / 'none', edition cars, and SPECIAL_VEHICLES keep their paths.
+  carrying registration and wear rows -- written only with experimental: true (no_parts_record; see
+  test_garage_85_jugular.py). Explicit 'donor' / 'none', edition cars, and SPECIAL_VEHICLES keep their paths.
 
 Synthetic saves for the mechanics and refusals; the real decrypted save (when present) for the whole-save add/replace."""
 import os
@@ -185,8 +186,9 @@ class BuildShape(unittest.TestCase):
                 self.assertEqual(kid_map.get(slot), (item, 1, False))
 
     def test_garage_seen_without_build_and_explicit_none_still_register(self):
+        # a car without a record is experimental-only since the Jugular report (no_parts_record, test_garage_85_jugular)
         for mh, rec in ((GS_NODONOR, None), (GS_DONOR, 'none')):
-            mode, _out, nrec, nv, kids = _add_rows(self.base, '%08x' % mh, record=rec)
+            mode, _out, nrec, nv, kids = _add_rows(self.base, '%08x' % mh, record=rec, experimental=True)
             self.assertEqual(mode, 'none', '%08x' % mh)
             self.assertEqual(nrec, 0, '%08x' % mh)
             self.assertEqual(nv['cols'][garage.V_KEY] & M32, 0)
@@ -298,7 +300,11 @@ class RealSave(unittest.TestCase):
         self.assertTrue(new[0]['record'] and new[0]['key'])
 
     def test_explicit_none_add_still_writes_no_record(self):
-        out, _ = garage.apply(self.b, {'add': [{'model': self.model, 'record': 'none'}]})
+        # experimental-only since the Jugular report (no_parts_record): refused without it, written as asked with it
+        with self.assertRaises(fl.FeatureError) as e:
+            garage.apply(self.b, {'add': [{'model': self.model, 'record': 'none'}]})
+        self.assertEqual(str(e.exception), 'no_parts_record')
+        out, _ = garage.apply(self.b, {'add': [{'model': self.model, 'record': 'none'}], 'experimental': True})
         self.assertEqual(records(out), records(self.b))
         new = [v for v in garage.read(out)['vehicles'] if v['model'] == self.model]
         self.assertEqual(len(new), 1)
