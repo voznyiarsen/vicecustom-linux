@@ -8,6 +8,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import json
 import unittest
+from unittest import mock
 
 import synth
 import equip as E
@@ -84,8 +85,27 @@ class Inspect(unittest.TestCase):
         self.assertEqual(code(lambda: E.inspect(s.build(), 'jason', GLOVES)), 'equip_layout')
 
 
+class HidesOutfit(unittest.TestCase):
+    def test_a_piece_that_hid_an_outfit_on_a_ps5_is_never_equipped(self):
+        """Jason's sports gloves hid a saved outfit, and didn't show when worn this way, on marczukmichal's PS5 (#104):
+        refused even acknowledged; taking them off stays possible."""
+        b = make([(GLOVES, GLOVE_SLOT, False)])
+        self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [GLOVES], 'acknowledgeUnverified': True}})), 'hides_outfit')
+        on = make([(GLOVES, GLOVE_SLOT, True)], jason_outfit=(GLOVES,))
+        off, log = E.apply(on, {'jason': {'unequip': [GLOVES]}})
+        self.assertEqual(E.inspect(off, 'jason', GLOVES)['status'], 'owned')
+        self.assertEqual(set(E.HIDES), {'jason', 'lucia'})
+
+
 class Apply(unittest.TestCase):
+    """The mechanics, with Jason's sports gloves standing in for any catalogue garment at an unverified slot (the only
+    gloves he has in the catalogue): HIDES is emptied for these tests, HidesOutfit checks the refusal itself."""
     ROWS = [(GLOVES, GLOVE_SLOT, False), (LEG_A, LEG_SLOT, True), (LEG_B, LEG_SLOT, False)]
+
+    def setUp(self):
+        patcher = mock.patch.object(E, 'HIDES', {'jason': {}, 'lucia': {}})
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_unverified_slot_is_refused_by_default(self):
         b = make(self.ROWS)

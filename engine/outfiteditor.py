@@ -15,7 +15,7 @@ WHAT IS EDITABLE, AND WHAT COUNTS AS EVIDENCE
     for this character (outfitdata). Anything else is 'unverified_garment', never written: a hash nothing shows the game
     writing is a value the game never wrote, and one piece the game rejects hides the whole outfit (below). A catalogue
     item for the other character is 'not_compatible' (never written).
-  * Garments a PS5 showed hiding a whole saved outfit for that character (HIDES) are 'hides_outfit', never written.
+  * Garments a PS5 showed hiding a whole saved outfit for that character (equip.HIDES) are 'hides_outfit', never written.
   * Two garments at one wardrobe slot are 'slot_clash', never written: in the owner's 23 game-written saves (dev_scratch,
     backups, research_scratch/leonida, timestamps, ps5test-145) none of the 1,431 records (outfit and game slots, 6,204
     kits) and none of the 34 bundled outfits has two garments at one slot, and on a PS5 two lower-body pieces in one
@@ -78,17 +78,12 @@ for _o in D.OUTFITS:
     if _o['name']:
         BUNDLED_LABELS.setdefault(int(_o['label'], 16), _o['name'])
 BUNDLED = {w: [o for o in D.OUTFITS if o['who'] == w] for w in WHO}
-# garment and StateName pairs seen in a saved outfit on a PS5, kept by the game after a save and load (3 Dec 2026), that the
+# garment and StateName pairs seen in a saved outfit on marczukmichal's PS5 (issue #104), kept by the game after a save and load (3 Dec 2026), that the
 # bundled outfits don't have: a tucked long-sleeved top and T-shirt, the black surgical mask, black tactical and sports gloves
 PS5_SEEN = {'jason': {(0xf8511dd0, 0x7374b376), (0xfbb41b17, 0xcf0f312f), (0x6fa0a94b, 0x44e21c90), (0x7b3dc03d, 0x44e21c90),
                       (0xbe0ca13f, 0x44e21c90)}, 'lucia': set()}
 ACK_CODES = ('unknown_state', 'unknown_label')
 HARD_CODES = ('not_compatible', 'hides_outfit', 'bad_state', 'unverified_garment')       # one garment's, never written
-# garments a PS5 showed hiding a whole saved outfit for that character (the game leaves the outfit out of the wardrobe
-# when any one piece is one it rejects; taking that piece out brought it back). Lucia: the owner's PS5, 2-3 Dec 2026
-# (research_scratch/leonida/notes/garments-ps5.md, issue #104); Jason: marczukmichal's PS5 (issue #104). Never written.
-HIDES = {'lucia': {0x39fc8baa: 'the vest Armor Torso Military 000 002', 0xe54125f5: 'work boots'},
-         'jason': {0xd63d6549: 'sports gloves'}}
 
 
 def _hex(v):
@@ -156,7 +151,7 @@ class _Evidence:
 
     def garment(self, g, s):
         """[problem codes] for one garment in an outfit of this character."""
-        if g in HIDES[self.who]:
+        if g in equip.HIDES.get(self.who, {}):          # never written (equip.HIDES)
             return ['hides_outfit']
         if s not in self.known_states:
             return ['bad_state']

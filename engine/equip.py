@@ -27,7 +27,7 @@ WHAT IT CHANGES (per character, only what the plan lists)
 
 REFUSED (FeatureError, nothing written)
   bad_hash (not 1 to 0xFFFFFFFF), unknown_item (not in the catalogue: manual hashes are never written), not_compatible
-  (the character can't have it), not_owned, unverified_slot, kept_elsewhere (in this save the game keeps what is worn
+  (the character can't have it), hides_outfit (HIDES: a piece a PS5 showed hiding a whole outfit, equip only), not_owned, unverified_slot, kept_elsewhere (in this save the game keeps what is worn
   at that slot outside the outfit's kits: a wardrobe row at the slot is flagged worn but its item isn't among the active
   kits, as Lucia's hat and glasses are, held in the entry's $0xcabbe057 head props, which this never writes),
   same_slot (two items to equip at one slot in one edit), equip_layout (a section isn't laid out as above, the active
@@ -70,6 +70,12 @@ STATE_WORDS = ('base', 'down', 'raised', 'open', 'hooddown', 'hatcapbackwards', 
                'tucked_short_tshirt', 'tucked_long_tshirt', 'holster_right_alt', 'no_belt',
                'tucked_mid_tshirt', 'hoodup', 'gloves_alt')
 STATES = {fl.joaat(w): w for w in STATE_WORDS}
+# garments a PS5 showed hiding a whole saved outfit for that character (the game leaves an outfit out when any one piece
+# is one it rejects). Lucia: the owner's PS5, 2-3 Dec 2026 (research_scratch/leonida/notes/garments-ps5.md, issue #104);
+# Jason: marczukmichal's PS5 (issue #104), where the same gloves put on through this module didn't show either. The worn
+# outfit is an outfit record too, so these are never equipped ('hides_outfit'), and the Outfit editor never writes them.
+HIDES = {'lucia': {0x39fc8baa: 'the vest Armor Torso Military 000 002', 0xe54125f5: 'work boots'},
+         'jason': {0xd63d6549: 'sports gloves'}}
 # slots a game-written save shows worn, with what shows it (nothing else is verified)
 VERIFIED_SLOTS = {P.VEST_SLOT: 'the armour vest: worn in 3 game-written saves, both marks, 34 saves agree'}
 # state names a catalogue slot's kits have in the bundled outfits (the evidence for StateName, not a rule)
@@ -270,13 +276,15 @@ def _items_path(nth, idx):
 
 
 def _plan(b, who, h, equip, ack, evidence=None):
-    """inspect() for one item of the edit, after its refusals (unknown_item, not_compatible, kept_elsewhere,
-    unverified_slot)."""
+    """inspect() for one item of the edit, after its refusals (unknown_item, not_compatible, hides_outfit (equip only:
+    taking such a piece off is fine), kept_elsewhere, unverified_slot)."""
     r = inspect(b, who, h, evidence)
     if not r['known']:
         raise fl.FeatureError('unknown_item')
     if not r['compatible']:
         raise fl.FeatureError('not_compatible')
+    if equip and h in HIDES.get(who, {}):
+        raise fl.FeatureError('hides_outfit')
     if r['keptElsewhere']:
         raise fl.FeatureError('kept_elsewhere')
     if equip and not r['verified'] and not ack:
