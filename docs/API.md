@@ -1029,13 +1029,20 @@ the GTA+ garage showed on the map but not in the garage, issue #85), `no_free_sp
 property the save doesn't own or get), `garage_layout` (the inventory isn't shaped as the game writes it, or an owned
 property's rows don't match its layout), `inventory_damaged` (a Guid used twice, Items not listing every row once, a
 dangling parent index, a ParentGuids entry without a child), `item_limit`, `vehicle_limit`, `guid_overflow`,
-`autosave_too_big`, `verify_failed`. In a job's error they carry the `save_` prefix.
+`autosave_too_big`, `verify_failed`, and for `remove` `record_shared`, `remove_unsupported` and `vehicle_active` (the
+car is a character's only personal vehicle in `ScriptVehicleTracking`: switch cars in the game first). In a job's error
+they carry the `save_` prefix.
 
 `garage.read(b)` (`GET /api/garage`) gives what the Garage section needs: `vehicles` (each with `model`, `label`, `where`:
-`garage`, `exclusive` (an edition car), `impound` (in an impound lot, or marked impounded) or `storage` (a personal
-car outside), `property`, `spot`, `spotId`: the spot it stands in as `spots` names it, or `null`, `record`, `key`,
-`plate`, `plateEdit`, `plateWhy`, `upgradeEdit`, `upgradeWhy`, and `upgrades`: `{"installed": [...], "canAdd": [...],
-"blocked": [...]}` when editable), `spots`
+`garage`, `exclusive` (an edition car), `impound` (in an impound lot, or marked impounded) or `storage` (a personal or
+phone-list car outside), `storage` (`personal`, `pool`, `other` or `null`), `guid` (the vehicle row's 16-hex GUID;
+`remove` accepts `"guid:<16 hex>"` to remove non-garage, phone-list or record-free vehicles; where `ScriptVehicleTracking`
+names the car, its entries go the way the game empties them: out of the personal-vehicle, impound and world-position
+lists, -1 in the last-driven list, all zero in a one-entry list), `tracked` (whether `ScriptVehicleTracking` currently references its serial), `owner` (`jason`,
+`lucia` or `null`), `modded` (true when its `0x7e56d644` record holds a different model hash than its inventory slot),
+`slotModel` (the inventory slot's model label when `modded`), `property`, `spot`, `spotId`: the spot it stands in as
+`spots` names it, or `null`, `record`, `key`, `plate`, `plateEdit`, `plateWhy`, `upgradeEdit`, `upgradeWhy`, and
+`upgrades`: `{"installed": [...], "canAdd": [...], "blocked": [...]}` when editable), `spots`
 (`id`, `property`, `label`, `garage`, `ambient`, `index`, `free`, `experimental`) and `freeSpots`,
 `properties` (all 39: `id`, `kind`, `label`, `name`, `owned`, `layoutOk`, `experimental`, `layout`, `garages`, `catalog`
 (the unlock state), `counted`, `sold`, `storyGiven`), `catalogue` (all 334: `model`, `name`, `label`, `class`, `tag`,
