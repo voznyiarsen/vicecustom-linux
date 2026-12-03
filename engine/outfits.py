@@ -25,16 +25,18 @@ THE OUTFITS (outfitdata.OUTFITS)
   That is 21 outfits for Lucia and 13 for Jason, for 11 slots each.
 
 WHERE AN OUTFIT GOES
-  A record's slot is only where the game keeps it: the slot key is the record's $key, and nothing else in the record
-  or elsewhere in the save refers to it. The same label sits in different slots in different saves (the Jumpsuit label
-  30005f6d in slot 9dc7a0b3 of the mega save and 9c0b9d3b of the PS5-tested Leonida save), and the PS5 test of the
-  'leonida' outfits listed outfits moved between slots from one test save to the next (The Cartel Heist from a1205245 to
-  e251a9c6, Bird in the Hand from e251a9c6 to fd375f91). So an outfit is written into an empty outfit slot:
+  A record's slot is only where the game keeps it: the slot key is the record's $key, and nothing in the record
+  depends on it. The same label sits in different slots in different saves (the Jumpsuit label 30005f6d in Lucia's
+  slot 9dc7a0b3 and Jason's 880274e1 in the mega save, and in Lucia's 9c0b9d3b in the PS5-tested Leonida save), and the
+  'leonida' outfits were listed on the PS5 from slots chosen for the test, not ones of their own (The Cartel Heist from
+  e251a9c6 after an earlier test save had it in a1205245, Bird in the Hand from fd375f91 after e251a9c6). So an outfit
+  is written into an empty outfit slot:
     * explicitly, when the edit names the slot ('place', the page's "Replace with" on a slot in use, which also clears
       that slot);
     * otherwise its own slot (outfitdata's 'slot', the one it has in its source save) when that is empty or being
-      cleared, else the first other empty outfit slot in the save's slot order. Outfits are placed in outfitdata's
-      order (explicit places first), so 'add all' fills the empty slots with the first outfits listed and leaves the rest.
+      cleared and no place names it; the outfits that can't have their own go, in outfitdata's order, into the first
+      other empty outfit slot in the save's slot order. So 'add all' on an empty save gives the bundled outfits their
+      own slots, record for record as before, and an outfit is skipped once no empty slot is left.
   The record written is the source record with its $key set to the slot it goes into: the kits, label and flag text
   exactly as the source save has them; in its own slot, the source record byte for byte. An outfit counts as in a save
   ('has') when any outfit slot holds that record whatever its key, so the same outfit is never written twice.
