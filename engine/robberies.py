@@ -1,6 +1,7 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Robbery lines of the 100% checklist: BANK JOBS / PAYDAY LOAN JOBS / SMASH 'N' GRABS / STICK UPS FULLY COMPLETED,
-VAULTS HIT, and the Robberies page's CONVENIENCE STORES: LOCATIONS FULLY HIT (Save Garage feature module).
+VAULTS HIT, and the Robberies page's CONVENIENCE STORES / LIQUOR STORES: LOCATIONS FULLY HIT (Save Garage feature
+module). Fast food joints are read, not written (see LIMITS).
 
 WHERE THE GAME KEEPS A LOCATION'S ROBBERY STATE (worked out from 20 saves; see research_notes/checklist-robberies.md)
   Per location: Discovery section 940e954d, list FlagState [{Name: location hash, StateFlags: int}]. Name is the same
@@ -20,9 +21,14 @@ WHERE THE GAME KEEPS A LOCATION'S ROBBERY STATE (worked out from 20 saves; see r
       paydayloanrobbery  = paydayloanrobberylocations                       PAYDAY LOAN JOBS ...       x / 7
       smashngrabsrobbery = jewelrystorerobberylocations + pawnstorerobberylocations
                                                                             SMASH 'N' GRABS ...        x / 34
-      holdupsrobbery     = stick ups: convenience and liquor stores count   STICK UPS ...              x / 50
+      holdupsrobbery     = stick ups: convenience, liquor, fast food count  STICK UPS ...              x / 50
       robbedvaultsunique (no qualifier) = sum of robbedvaultsunique.<type>  VAULTS HIT                 x / 8
       conveniencestorerobberylocations                  Robberies page, CONVENIENCE STORES: LOCATIONS FULLY HIT x / 72
+      liquorstorerobberylocations                       Robberies page, liquor stores fully hit                 x / 14
+      fastfoodjointrobberylocations                     Robberies page, fast food joints (read only here)       x / 23
+  (The totals 14 and 23 and the fact that the page reads these counters come from a German PS5 screen: 'Spirituosen-
+  laeden 13 von 14' with all 14 liquor stores flagged 0x80 but the counter at 13, 'Fastfood-Laeden 1 von 23'. The
+  English wording of these two lines is not known; the labels below follow the convenience line.)
   The first three sums hold in all 20 saves. Each line's cached percentage totalprogressmade.<line> is
   float32(min(n, total) / total) * 100 (checklist.py), and the overall figure is their weighted sum.
 
@@ -60,14 +66,37 @@ EVIDENCE (game-written before -> after; the rules above hold in A0..A6c_as, B7as
     SMASH 3 -> 4), Payday Loans Store - Little Cuba - -> 0x80680 (PAYDAY 3 -> 4); 30 -> 33.
   * Totals: the location table below has exactly 22 banks (the 22 'Large/Small bank ... dye pack jammer' locations)
     and 7 payday loan stores, matching the checklist; jewelry 20 + pawn 15 = 35 for SMASH 'N' GRABS x / 34 (which one
-    the game leaves out is unknown); convenience 70 by description + 2 robbery-only stores of unknown type (Dutch
-    Courage, Sugar Shack, marked 'inferred') = the Robberies page's 72.
-  * Stick ups: A0 had holdupsrobbery 3 = convenience 2 + liquor 1, so both are stick-up types. In A0 -> A1 holdups went
-    3 -> 7 (+4) while five candidates were newly fully hit (convenience +3, clothing +1, fast food +1); which one did
-    not count (or whether a store looted without a hold-up counts: Globe Oil was fully hit with robbed = 0) is not
-    settled. The clothing and fast food ones are the story's stick-up montage (Hamlet Thrift, Hank's Waffles: counted,
-    no FlagState entry), and in every save since holdupsrobbery = convenience + liquor + 1. This module counts the
-    convenience (and, if asked, liquor) stores it marks.
+    the game leaves out is unknown); convenience 70 by description + Sugar Shack (robbery-only, type 'inferred') = 71
+    of the Robberies page's 72 (the 72nd is not known; until 1.45.0 Dutch Courage filled it, see liquor stores).
+  * Liquor stores: 14. The Discovery category 'liquor' (f2d189b2) has 14 places; the table had 13 and listed Dutch
+    Courage (0xcbcf59dd) as an inferred convenience store. meowdb.com/gta6/stick-ups lists Dutch Courage under
+    'Liquor store', and a save edited with 1.44.1 (all 13 table liquor stores and Dutch Courage flagged 0x80080, Dutch
+    Courage counted on the convenience counter) showed 'liquor stores 13 / 14' in game. So Dutch Courage is the 14th.
+    Saves marked by 1.45.0 or earlier have that one count on the convenience stores: apply() moves it back when
+    Dutch Courage is among the locations chosen (the liquor stores line, stickups 'convenience_liquor', its id).
+    Checked on the owner's saves: a save an earlier Save Garage marked has Dutch Courage 0x80080, the convenience
+    counter at 72 (71 table stores + Dutch Courage) and the liquor counter at 13 with 14 flagged, exactly this miscount;
+    every game-written save has each counter equal to its flagged stores.
+  * Fast food joints: 23 on the Robberies page. 21 are the places of the Discovery categories 'fastfood' (a3855b81, 5)
+    and 'fastfooddrivethru' (e69efb52, 16); their qualifier names are cracked (fastfood_<area>_<nn>_sg<id> /
+    fastfooddrivethru_..., listed below), each has a robbed.<location> row and they match the fast food maps of
+    powerpyx and mapmaster. The 22nd is Hank's Waffles (0x04ceda3c), robbed in the story's stick-up montage: the
+    game counts it on fastfoodjointrobberylocations without a FlagState entry (robbed.<Hank's Waffles> 2 =
+    robbed.fastfoodjointrobberylocations 2 with no fast food flags set). The 23rd is not known: no other robbed.<x>
+    row cracks to the fast food name patterns (meet-in-the-middle over all known <area>_<nn> blocks, sg ids up to
+    130000; the 21 came back, nothing else above the expected chance hits). The module reads them and doesn't mark
+    them (LIMITS). In the owner's game-written saves the counter is 1 with no fast food flag set and robbed.<Hank's
+    Waffles> 1 = robbed.fastfoodjointrobberylocations 1, as the montage rule says.
+  * Stick ups: holdupsrobbery = convenience + liquor + fast food. A0 had holdupsrobbery 3 = convenience 2 + liquor 1;
+    in A0 -> A1 holdups went 3 -> 7 (+4) while convenience +3, clothing +1 and fast food +1 (Hank's Waffles) were
+    newly fully hit, so one of clothing / fast food counts. A player's save outside the 20 with
+    clothingstorerobberylocations 3 (clothing never edited; convenience and liquor stores marked with this module,
+    which raises holdupsrobbery by the same amount) has holdupsrobbery = convenience + liquor + fast food exactly
+    (77 = 74 + 2 + 1, later 88 = 74 + 13 + 1), never + clothing (79 / 90): fast food counts, clothing does not.
+    (The owner's game-written saves agree, 7 = 5 + 1 + 1, but there clothing and fast food are both 1, so they don't
+    decide it on their own.)
+    (Hamlet Thrift is still counted on clothingstorerobberylocations and in 85209c63.) This module adds the
+    convenience and liquor stores it marks to holdupsrobbery.
   * The 100% save (VIC, see VAULTS) has five hit locations of types the table did not have, now listed read only:
     Vice City Gun & Pawn 0x80280 and Pawn & Gun - Port Gellhorn 0x80200 (gun shops,
     85209c63.ammunationrobberylocations 1), Asian Fusion and La Madre Cafeteria 0x80280 (delis,
@@ -79,10 +108,12 @@ EVIDENCE (game-written before -> after; the rules above hold in A0..A6c_as, B7as
 LINE CHECKS (read: lines[*].typesMin / typesMax / typesConsistent, locationsConsistent, itemsAgree)
   * Each checklist line against its per-type counters: bankrobbery = the four bank types, paydayloanrobbery = payday,
     smashngrabsrobbery = jewelry + pawn, robbedvaultsunique = the four banks' robbedvaultsunique; STICK UPS between
-    convenience + liquor + the smaller and convenience + liquor + the larger of clothing / fast food plus the types that
-    are 0 in every game-written save (delis, gun shops, electronics, bars, barbers, tattoo parlours, ATMs). All of them
+    convenience + liquor + fast food and that plus the types that are 0 in every game-written save (delis, gun shops,
+    electronics, bars, barbers, tattoo parlours, ATMs). All of them
     hold in the owner's 25 distinct saves (game-written and Save Garage edits), the 20 research saves and the mega
-    save. The 100% save fails four (22 for 2, 7 for 2, 34 for 4, 50 for 8 to 11) and VAULTS HIT (8 for 5): its lines
+    save. (Up to 1.45.0 the STICK UPS range allowed clothing instead of fast food; the narrower range is checked on
+    a 62% game-written save and the saves of one player, not yet on the research saves.) The 100% save fails four
+    (22 for 2, 7 for 2, 34 for 4, 50 for 8 to 11) and VAULTS HIT (8 for 5): its lines
     were set without the locations behind them.
   * locationsConsistent: the line's per-type counters against the flagged table locations (FlagState bit 0x80, 0x800
     for vaults; kiosks with the convenience stores). A hit location of these types missing from the table would show
@@ -102,10 +133,17 @@ LIMITS / UNCERTAIN
   * Flags: a vault on its own is written 0x80800, the value of the game's vault jobs. With BANK JOBS also chosen the
     bank gets the fully-hit mark too, 0x80880 (the module's 0x80080 plus the vault; on a bank the player fully hit
     already, 0x80680, it becomes 0x80e80, the value the game wrote for its fully completed vault bank).
-  * Counters above the total: STICK UPS reads 74 (convenience only) and SMASH 'N' GRABS 35 after the default edit;
+  * Counters above the total: STICK UPS reads 86 (71 convenience + 14 liquor + Hank's Waffles; more with fast food
+    joints the player robbed) and SMASH 'N' GRABS 35 after the default edit;
     the percentage rows cap at 100 and the screen is expected to cap the counter as it did for weapons.
   * FlagState grows by up to 136 entries (447 -> 555 in A6b with the defaults). The game's limit, if any, is unknown;
     a full playthrough must hold most of them.
+  * Fast food joints are read only (OTHER_TYPES; changed on merge of pull request #102). No game-written save has a
+    fully hit fast food joint with a FlagState entry (Hank's Waffles has none), so the value the game writes for one
+    isn't known. The contributor's test wrote the 21 at 0x80080 (the convenience stores' value) with the counter at
+    22: the PS5 kept the counter but removed 3 of the 21 entries (fastfood_sb_27_sg5511, fastfood_ky_28_sg8563,
+    fastfood_ds_11_sg11640) on its next save, so 0x80080 isn't how the game records them and the counter would no
+    longer match the map. Their counter and row are still read, and STICK UPS counts them.
   * No reward or loot: no cash, marked bills or jewelry is added, robbery counts and CASH STOLEN stay as they were,
     and the bank balance is untouched.
 
@@ -138,6 +176,12 @@ TYPES = {
     'liquor': ('liquorstorerobberylocations', 'holdupsrobbery', 'Liquor stores'),
 }
 BANK_TYPES = ('fleeca', 'lombank', 'shorefront', 'otherbank')
+# Counted by the game without a FlagState entry (the story's stick-up montage): type -> (location, label). The type's
+# counter may then be one above its flagged locations.
+MONTAGE = {'fastfood': (0x04ceda3c, "Hank's Waffles")}
+# Up to 1.45.0 Dutch Courage was an inferred convenience store, so marking it raised the convenience stores' counter
+# instead of the liquor stores'. apply() moves that one count back when it marks liquor stores (see _dc_miscounted).
+DUTCH_COURAGE = 0xcbcf59dd
 # Types read but never written: no checklist line is known to count them (STICK UPS may count delis and gun shops,
 # see LINE CHECKS). A fully hit kiosk is counted on the convenience stores' counter (VIC: 5 = 4 stores + Brodies
 # Snack Bar), but there are about 80 kiosk locations, so kiosks are not among the line's 72 stores and are never marked.
@@ -145,6 +189,8 @@ OTHER_TYPES = {
     'deli': ('delistorerobberylocations', None, 'Delis'),
     'ammunation': ('ammunationrobberylocations', None, 'Gun shops'),
     'kiosk': ('conveniencestorerobberylocations', None, 'Kiosks'),
+    # counted on STICK UPS, but the game's value for a fully hit joint isn't known (see LIMITS)
+    'fastfood': ('fastfoodjointrobberylocations', 'holdupsrobbery', 'Fast food joints'),
 }
 ALL_TYPES = dict(TYPES, **OTHER_TYPES)
 
@@ -156,11 +202,10 @@ LINE_SUMS = {
     'smashngrabs': (FULLYHIT, (TYPES['jewelry'][0], TYPES['pawn'][0])),
     'vaults': ('robbedvaultsunique', _BANK_QUALS),
 }
-# STICK UPS: convenience + liquor, one of the two shops the story's stick-up montage robs (Hamlet Thrift, clothing;
-# Hank's Waffles, fast food: both counted, neither has a FlagState entry), and possibly the types that are 0 in every
-# game-written save. So it is checked as a range.
-STICKUP_SURE = (TYPES['convenience'][0], TYPES['liquor'][0])
-STICKUP_ONE_OF = ('clothingstorerobberylocations', 'fastfoodjointrobberylocations')
+# STICK UPS: convenience + liquor + fast food (Hank's Waffles from the story's montage included; clothing is not
+# counted, see the docstring), and possibly the types that are 0 in every game-written save. So it is checked as a range.
+STICKUP_TYPES = ('convenience', 'liquor', 'fastfood')
+STICKUP_SURE = tuple(ALL_TYPES[t][0] for t in STICKUP_TYPES)
 STICKUP_MAYBE = ('delistorerobberylocations', 'ammunationrobberylocations', 'electronicsstorerobberylocations',
                  'barrobberylocations', 'barberrobberylocations', 'tattoorobberylocations', 'atmrobberylocations')
 
@@ -172,8 +217,9 @@ LINES = {
     'stickups': ('STICK UPS FULLY COMPLETED', 50, (FULLYHIT, 'holdupsrobbery'), 'holdupsrobbery', ('convenience',), '100% checklist'),
     'vaults': ('VAULTS HIT', 8, ('robbedvaultsunique', 0), 'bankvaultrobbed', (), '100% checklist'),
     'convenience': ('CONVENIENCE STORES: LOCATIONS FULLY HIT', 72, (FULLYHIT, 'conveniencestorerobberylocations'), None, ('convenience',), 'Robberies page'),
+    'liquor': ('LIQUOR STORES: LOCATIONS FULLY HIT', 14, (FULLYHIT, 'liquorstorerobberylocations'), None, ('liquor',), 'Robberies page'),
 }
-LINE_ORDER = ('bankjobs', 'paydayloans', 'smashngrabs', 'stickups', 'vaults', 'convenience')
+LINE_ORDER = ('bankjobs', 'paydayloans', 'smashngrabs', 'stickups', 'vaults', 'convenience', 'liquor')
 
 # (location hash = stats qualifier = FlagState Name, type, label, cracked qualifier name or None, flags)
 # 'large' / 'small' from the game's own description of each bank; 'inferred' = type taken from the total (see above).
@@ -312,11 +358,11 @@ LOCATIONS = (
     (0xec919f83, 'convenience', 'Xero Food Mart - Tequesta', 'convenience_ds_01_sg10888', ()),
     (0xdfb782a4, 'convenience', 'Xero Food Mart - Waning Sands', None, ()),
     (0x16703b0b, 'convenience', '¡Superprecios! Market', 'convenience_sb_33_sg11200', ()),
-    (0xcbcf59dd, 'convenience', 'Dutch Courage', None, ('inferred',)),
     (0xed282625, 'convenience', 'Sugar Shack', None, ('inferred',)),
     (0xe84c867e, 'liquor', 'Ambrosia Liquors', 'liquor_tw3_06_sg10730', ()),
     (0xc36b9e22, 'liquor', 'Corked Wine Bank', 'liquor_sb_49_sg11220', ()),
     (0xada38d42, 'liquor', 'Discount Liquors', 'liquor_ss_68_sg11347', ()),
+    (0xcbcf59dd, 'liquor', 'Dutch Courage', None, ()),          # was an inferred convenience store up to 1.45.0
     (0x66766cdb, 'liquor', 'Liquor Store', None, ()),
     (0x7927fc97, 'liquor', 'Ocean Beach Liquor', None, ()),
     (0x7ce0aade, 'liquor', 'One Stop Liquor - Key Lento', 'liquor_ky_23_sg10994', ()),
@@ -327,6 +373,30 @@ LOCATIONS = (
     (0x6f11c9d9, 'liquor', "Uncle Jack's Liquor - Port Gellhorn", 'liquor_tw10_05e_sg10601', ()),
     (0x75489175, 'liquor', "Uncle Jack's Liquor - Tequesta", 'liquor_ds_05_sg10896', ()),
     (0xd8d1e843, 'liquor', "Zak's Liquor", 'liquor_sn_05_sg11236', ()),
+    # fast food joints, read only (OTHER_TYPES): the 21 places of the Discovery categories 'fastfood' and
+    # 'fastfooddrivethru' (Hank's Waffles, the 22nd, is counted by the story without a FlagState entry: MONTAGE; the
+    # 23rd is not known)
+    (0xe94367ce, 'fastfood', "Frank's Waffles", 'fastfood_ds_11_sg11640', ()),
+    (0xbc291d78, 'fastfood', 'Marbles - Key Lento', 'fastfood_ky_28_sg8563', ()),
+    (0xfea7bb55, 'fastfood', 'Burger Shot - Ocean Beach', 'fastfood_sb_27_sg10617', ()),
+    (0xebde8fce, 'fastfood', "Chacey's - Ocean Beach", 'fastfood_sb_27_sg5508', ()),
+    (0xb11f8471, 'fastfood', 'Pollo Diablo - Ocean Beach', 'fastfood_sb_27_sg5511', ()),
+    (0xd6237945, 'fastfood', 'Taco Bomb - West Kalaga', 'fastfooddrivethru_fh_shl_05_sg84234', ()),
+    (0x4cb2501f, 'fastfood', 'Taco Bomb - Gellhorn', 'fastfooddrivethru_lo_int1_02_sg13191', ()),
+    (0x1a6ee210, 'fastfood', 'Marbles - West Vice-Dale County', 'fastfooddrivethru_ma_cnw_02_sg11912', ()),
+    (0x973c2c49, 'fastfood', 'Pollo Diablo - Waning Sands', 'fastfooddrivethru_nb_lel01_sg81522', ()),
+    (0xb6f080e3, 'fastfood', 'Taco Bomb - Waning Sands', 'fastfooddrivethru_nb_lel_01_sg94031', ()),
+    (0x09a89abc, 'fastfood', 'Pollo Diablo - Millport', 'fastfooddrivethru_nb_tpk_05_sg64454', ()),
+    (0x677722e1, 'fastfood', 'Peewees - Rockridge', 'fastfooddrivethru_sn_47_sg10621', ()),
+    (0xd4764cc9, 'fastfood', "Chacey's - Salton", 'fastfooddrivethru_ss_01_sg24008', ()),
+    (0xc6160d96, 'fastfood', 'Pollo Diablo - VCIA', 'fastfooddrivethru_ss_30_sg12395', ()),
+    (0x40133175, 'fastfood', 'Marbles - Salton', 'fastfooddrivethru_ss_43_sg11951', ()),
+    (0x3ab1ff72, 'fastfood', 'Peewees - Southside', 'fastfooddrivethru_ss_72_sg24053', ()),
+    (0x6376511e, 'fastfood', "Chacey's - Southside", 'fastfooddrivethru_ss_72_sg24054', ()),
+    (0x69f05d99, 'fastfood', 'Pollo Diablo - Hamlet', 'fastfooddrivethru_tw2_08_sg11398', ()),
+    (0x3f25a897, 'fastfood', 'Marbles - Ambrosia', 'fastfooddrivethru_tw3_06_sg11429', ()),
+    (0x91475d35, 'fastfood', 'Peewees - Belville', 'fastfooddrivethru_tw5_05_sg24168', ()),
+    (0xb2d46cfc, 'fastfood', 'Taco Bomb - Belville', 'fastfooddrivethru_tw5_11_sg81020', ()),
     # hit in the 100% save (VIC) and missing before: read only (OTHER_TYPES); they explain its deli 2, gun shop 1 and
     # convenience 5 counters
     (0xb489bb73, 'ammunation', 'Vice City Gun & Pawn', 'ammunation_sn_45_sg11284', ()),
@@ -378,6 +448,19 @@ def _entry(h, flags):
     return b'{"%s":{"$data":"0x%08x"},"%s":%d}' % (K_NAME.encode(), h, K_FLAGS.encode(), flags)
 
 
+def _dc_miscounted(st, fs):
+    """True when Dutch Courage is fully hit but its count sits on the convenience stores' counter, as 1.45.0 and
+    earlier wrote it: the liquor stores' counter is exactly one below its fully hit locations (Dutch Courage among them)
+    and the convenience stores' counter is not 0. The game counts a liquor store it records fully hit on the liquor
+    counter, so a game-written save never reads like this."""
+    f = fs.get(DUTCH_COURAGE)
+    if not f or not f[2] & FULL:
+        return False
+    liq, conv = st.value(FULLYHIT, TYPES['liquor'][0]), st.value(FULLYHIT, TYPES['convenience'][0])
+    full = sum(1 for x in LOCATIONS if x[1] == 'liquor' and x[0] in fs and fs[x[0]][2] & FULL)
+    return liq is not None and conv is not None and conv >= 1 and liq == full - 1
+
+
 # ---------------------------------------------------------------- read
 def _line_state(st, key):
     label, total, (base, qual), pq, _, where = LINES[key]
@@ -399,12 +482,11 @@ def _types_range(st, key):
         return sum(vals), sum(vals)
     if key == 'stickups':
         sure = [st.value(FULLYHIT, q) for q in STICKUP_SURE]
-        one = [st.value(FULLYHIT, q) for q in STICKUP_ONE_OF]
         maybe = [st.value(FULLYHIT, q) for q in STICKUP_MAYBE]
-        if None in sure + one + maybe:
+        if None in sure + maybe:
             return None
-        return sum(sure) + min(one), sum(sure) + max(one) + sum(maybe)
-    return None                                             # the convenience line is a per-type counter itself
+        return sum(sure), sum(sure) + sum(maybe)
+    return None                                             # the Robberies page lines are per-type counters themselves
 
 
 def _line_checks(line, key, st, rows):
@@ -417,7 +499,7 @@ def _line_checks(line, key, st, rows):
     if key == 'vaults':
         checks = [rows[t]['vaultConsistent'] for t in BANK_TYPES]
     else:
-        checks = [rows[t]['consistent'] for t in LINES[key][4] + (('liquor',) if key == 'stickups' else ())]
+        checks = [rows[t]['consistent'] for t in (STICKUP_TYPES if key == 'stickups' else LINES[key][4])]
     line['locationsConsistent'] = all(checks) if checks else None
     known = [x for x in (line['typesConsistent'], line['locationsConsistent']) if x is not None]
     line['itemsAgree'] = all(known) if known else None
@@ -450,6 +532,12 @@ def read(b):
             kiosks = full_of['kiosk']
             row.update({'kiosks': sum(1 for x in locs if x['type'] == 'kiosk'), 'kiosksFullyHit': kiosks,
                         'consistent': counter == full + kiosks})
+        if typ in MONTAGE:                                  # counted by the story without a FlagState entry
+            h, mlabel = MONTAGE[typ]
+            row.update({'montage': mlabel, 'montageRobberies': st.value('robbed', h),
+                        'consistent': counter is not None and counter - full in (0, 1)})
+        if typ == 'liquor':                                 # marked by 1.45.0 or earlier: counted as a convenience store
+            row['dutchCourageOnConvenience'] = _dc_miscounted(st, fs)
         if typ in BANK_TYPES:
             vb = sum(1 for x in mine if x['vault'])
             vc = st.value('robbedvaultsunique', q)
@@ -480,7 +568,11 @@ def read(b):
                       'without the locations behind it, reads false.',
                       'Kiosks, delis and gun shops are read only: a kiosk counts on the convenience stores\' counter, but it is '
                       'not one of the 72 stores.',
-                      'STICK UPS and SMASH \'N\' GRABS end above their totals (74 / 50, 35 / 34); the percentages cap at 100.']}
+                      'Liquor stores: 14 with Dutch Courage (listed as a convenience store up to 1.45.0; completing the liquor '
+                      'stores moves its count from the convenience stores if 1.45.0 or earlier marked it). Fast food joints are '
+                      'read only: the value the game writes for a fully hit one isn\'t known yet.',
+                      'STICK UPS (convenience + liquor + fast food) and SMASH \'N\' GRABS end above their totals (86 / 50, '
+                      '35 / 34); the percentages cap at 100.']}
 
 
 # ---------------------------------------------------------------- apply
@@ -538,14 +630,17 @@ def targets(choice):
 
 def apply(b, choice=None):
     """choice (all optional):
-         'lines':     'all' (default) or a list of 'bankjobs', 'paydayloans', 'smashngrabs', 'stickups', 'vaults', 'convenience';
-         'stickups':  'convenience' (default) or 'convenience_liquor' (also mark the 13 liquor stores);
+         'lines':     'all' (default) or a list of 'bankjobs', 'paydayloans', 'smashngrabs', 'stickups', 'vaults', 'convenience',
+                      'liquor';
+         'stickups':  'convenience' (default) or 'convenience_liquor' (also mark the 14 liquor stores);
          'vaults':    'likely' (default: the five known vault banks and the other large banks, 13), 'known' (the five),
                       'large' (the name 1.36 and earlier used, now the same as 'likely'), 'none', or a list of bank ids;
          'locations': a list of location ids to mark fully hit instead of whole lines (vaults only if 'vaults' is given);
-                      kiosks, delis and gun shops are read only ('not_offered').
+                      kiosks, delis, gun shops and fast food joints are read only ('not_offered').
        -> (new bytes, log). Unchanged bytes when everything chosen is already marked.
-    A vault on a bank not otherwise marked is written 0x80800 (hit + vault), the value of the game's own vault jobs."""
+    A vault on a bank not otherwise marked is written 0x80800 (hit + vault), the value of the game's own vault jobs.
+    When Dutch Courage is chosen and was marked by 1.45.0 or earlier (counted on the convenience stores, see
+    _dc_miscounted), that count is moved to the liquor stores; the log then has a 'counter' entry."""
     full, vault = targets(choice)
     s = fl.Save(b)
     t = s.text(SEC_DISC)
@@ -577,7 +672,8 @@ def apply(b, choice=None):
             edits.append((fs[h][0], fs[h][1], b'%d' % nv))
         log.append({'what': 'location', 'id': fl.hexid(h), 'label': label, 'type': typ,
                     'from': None if old is None else '0x%x' % old, 'to': '0x%x' % nv})
-    if not log:
+    dc_fix = DUTCH_COURAGE in want and _dc_miscounted(st, fs)       # read before any counter moves
+    if not log and not dc_fix:
         return b, []
 
     def bump(base, qual, n, label):
@@ -596,6 +692,11 @@ def apply(b, choice=None):
         line_n[line_q] = line_n.get(line_q, 0) + n
     for line_q, n in line_n.items():
         bump(FULLYHIT, line_q, n, 'Locations fully hit: %s' % line_q)
+    if dc_fix:                                              # both count on STICK UPS, so that line stays as it is
+        bump(FULLYHIT, TYPES['convenience'][0], -1, 'Convenience stores: locations fully hit (Dutch Courage moved out)')
+        bump(FULLYHIT, TYPES['liquor'][0], 1, 'Liquor stores: locations fully hit (Dutch Courage moved in)')
+        log.append({'what': 'counter', 'id': fl.hexid(DUTCH_COURAGE), 'label': 'Dutch Courage', 'type': 'liquor',
+                    'from': 'counted as a convenience store', 'to': 'counted as a liquor store'})
     if new_vault:
         for typ, n in new_vault.items():
             q = TYPES[typ][0]

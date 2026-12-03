@@ -326,14 +326,18 @@ medal and unlock counters are recounted from all 42 courses and never lowered. `
 the shooting ranges among the lines, or naming a course that isn't one of the 42 is `bad_request`.
 
 In `robberies`, each of the `lines` is checked against the counters it is the sum of: `typesMin` and `typesMax` (the
-same number, except for STICK UPS, which counts convenience and liquor stores, one of the story's two montage shops and
-maybe types the game-written saves never show, so it is a range), `typesConsistent` (the line within them),
-`locationsConsistent` (those counters equal the locations flagged on the map) and `itemsAgree` (both; `null` where
-neither can be told). A line set on its own, as third-party edits do, reads `false`. `itemsAgree` at the top is all
-the lines together. `vaultBanks` lists the five banks whose vault the game itself marked in a save (Fleeca - Tequesta,
-a small bank, among them) and `likelyVaults` the 13 the default marks. `locations` now also holds two gun shops, two
-delis and a kiosk (`writable` false: read only); the convenience stores' row of `types` counts fully hit kiosks
-(`kiosks`, `kiosksFullyHit`), as the game does, though a kiosk isn't one of the line's 72 stores.
+same number, except for STICK UPS, which counts convenience stores, liquor stores and fast food joints (Hank's Waffles
+from the story's montage among them) and maybe types the game-written saves never show, so it is a range),
+`typesConsistent` (the line within them), `locationsConsistent` (those counters equal the locations flagged on the map)
+and `itemsAgree` (both; `null` where neither can be told). A line set on its own, as third-party edits do, reads
+`false`. `itemsAgree` at the top is all the lines together. `vaultBanks` lists the five banks whose vault the game
+itself marked in a save (Fleeca - Tequesta, a small bank, among them) and `likelyVaults` the 13 the default marks.
+`locations` now also holds two gun shops, two delis and a kiosk (`writable` false: read only); the convenience stores'
+row of `types` counts fully hit kiosks (`kiosks`, `kiosksFullyHit`), as the game does, though a kiosk isn't one of the
+line's 72 stores. The fast food joints' row has `montage` (Hank's Waffles, counted by the story without a map entry) and
+`montageRobberies`, and is consistent when its counter is its flagged joints or one more. The liquor stores' row has
+`dutchCourageOnConvenience`: Dutch Courage, the 14th liquor store, is fully hit but counted on the convenience stores,
+as 1.45.0 and earlier marked it.
 
 In `collectibles`, the `kenton` category reads the line's counter, `numcollected.collectiblesetscompleted` (`counter`,
 `counterRow`, and `counterMatches`: whether the KENTON percentage is what that counter gives), the 30 `treasures`
@@ -854,14 +858,18 @@ In the job's error they carry the `save_` prefix.
 "completion": {"robberies": {"locations": ["63149819"], "vaults": ["22c7ce5a"]}}   // single locations and banks
 ```
 
-`lines` is `"all"` or a list of `bankjobs`, `paydayloans`, `smashngrabs`, `stickups`, `vaults` and `convenience`;
-`stickups` is `"convenience"` (the default) or `"convenience_liquor"`. `vaults` says which banks get their vault marked:
-`"likely"` (the default: the five banks with a vault seen in game-written saves and the other large banks, 13 in all,
-so VAULTS HIT reads 13 and the game should show 8 / 8), `"known"` (only the five), `"large"` (the name versions 1.36 and
-earlier used, now the same as `"likely"`: the large banks alone missed Fleeca - Tequesta), `"none"`, or a list of bank
-ids. A vault on its own is written as the game writes a vault job, hit and vault without the fully-hit mark; a bank
-that is also marked fully hit gets both. Kiosks, delis and gun shops are read only: asking for one is refused with
-`not_offered`.
+`lines` is `"all"` or a list of `bankjobs`, `paydayloans`, `smashngrabs`, `stickups`, `vaults`, `convenience` and
+`liquor` (LIQUOR STORES, 14, Dutch Courage among them); `stickups` is `"convenience"` (the default) or
+`"convenience_liquor"`. Choosing Dutch Courage (the liquor line, `"convenience_liquor"` or its id) on a save where
+1.45.0 or earlier counted it as a convenience store moves that one count to the liquor stores; STICK UPS stays as it
+is. Fast food joints are read only (the value the game writes for a fully hit one isn't known yet); STICK UPS still
+counts them. `vaults` says which banks
+get their vault marked: `"likely"` (the default: the five banks with a vault seen in game-written saves and the other
+large banks, 13 in all, so VAULTS HIT reads 13 and the game should show 8 / 8), `"known"` (only the five), `"large"`
+(the name versions 1.36 and earlier used, now the same as `"likely"`: the large banks alone missed Fleeca - Tequesta),
+`"none"`, or a list of bank ids. A vault on its own is written as the game writes a vault job, hit and vault without the
+fully-hit mark; a bank that is also marked fully hit gets both. Kiosks, delis, gun shops and fast food joints are read
+only: asking for one is refused with `not_offered`.
 
 ### Cheats (Completion tab)
 
