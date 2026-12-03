@@ -216,7 +216,9 @@ colour of the same model named too, or not), or from the hand-checked notes `con
 reading for has no `grade` and the label "Costume piece". `model` and `colour` are the two
 numbers of the name; `who` the characters that can have it (the catalogue's, else the bundled outfits', else the name's
 body code). `outfits` lists the bundled outfits that hold the garment and `states` the StateNames they use.
-`candidates` (on a few costume pieces) are model files it may be, never shown as its own. An outfit's `explorer` is
+`candidates` (on a few costume pieces) are model files it may be, never shown as its own. `hidesOutfit` lists the
+characters for whom a PS5 showed the garment hiding a whole saved outfit (`equip.HIDES`); the Outfit editor and Equip
+item by hash refuse it for them (`hides_outfit`). An outfit's `explorer` is
 [the game outfit number on GTA VI Explorer whose models include every named garment of it, the named garments, all its
 garments]: a candidate, as unnamed pieces are not compared.
 

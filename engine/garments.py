@@ -214,7 +214,8 @@ def build():
             if s not in st:
                 st.append(s)
     extra = {'%08x' % h: n for h, n in equip.EXTRA_NAMES.items()}
-    ids = sorted(set(cat) | set(in_outfits) | set(G.FOUND) | set(EVIDENCE))
+    hides = {'%08x' % g: [w for w in ('lucia', 'jason') if g in equip.HIDES.get(w, {})] for x in equip.HIDES.values() for g in x}
+    ids = sorted(set(cat) | set(in_outfits) | set(G.FOUND) | set(EVIDENCE) | set(hides))
     who_of = {o['id']: o['who'] for o in D.OUTFITS}
     out = []
     for h in ids:
@@ -237,7 +238,7 @@ def build():
         elif h in in_outfits:
             who = sorted({who_of[o] for o in in_outfits[h]}, key=('lucia', 'jason').index)
         else:
-            who = [ev['who']] if ev.get('who') else [BODY_WHO[body]] if body in BODY_WHO else []
+            who = [ev['who']] if ev.get('who') else [BODY_WHO[body]] if body in BODY_WHO else hides.get(h, [])
         if e:
             category = e['cat']
         elif t:
@@ -252,7 +253,8 @@ def build():
              'slot': e['s'] if e else None,
              'tags': list(e.get('tg', [])) if e else [], 'inCatalogue': bool(e), 'outfits': in_outfits.get(h, []),
              'states': states.get(h, []), 'note': ev.get('note'), 'link': _link(name),
-             'candidates': [G.LINKS[k] for k in ev.get('models', []) if k in G.LINKS]}
+             'candidates': [G.LINKS[k] for k in ev.get('models', []) if k in G.LINKS],
+             'hidesOutfit': hides.get(h, [])}                    # equip.HIDES: never written by the editors
         out.append({k: v for k, v in g.items() if v not in (None, [], False) or k in ('who', 'inCatalogue')})
     outfits = [{'id': o['id'], 'who': o['who'], 'name': o['name'], 'slot': o['slot'], 'kits': o['kits'],
                 'explorer': G.OUTFIT_LINKS.get(o['id'])} for o in D.OUTFITS]

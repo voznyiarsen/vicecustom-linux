@@ -75,6 +75,14 @@ class Priority(unittest.TestCase):
         self.assertEqual(self.g['d63d6549']['name'], 'garment_s01_glovessports_mr1_001_002')
         self.assertFalse(self.g['ba4d4518']['inCatalogue'])
 
+    def test_pieces_that_hide_an_outfit_are_marked(self):
+        by = {g['id']: g for g in GM.build()['garments']}
+        for who, x in equip.HIDES.items():
+            for g in x:
+                self.assertIn(who, by['%08x' % g]['hidesOutfit'])
+        self.assertEqual(by['d63d6549']['hidesOutfit'], ['jason'])
+        self.assertNotIn('hidesOutfit', by['51a1206f'])                          # Lucia's gloves: nothing seen
+
     def test_costume_pieces(self):
         bag = self.g['bb95c020']
         self.assertEqual((bag['label'], bag['grade'], bag['cat']), ('Yellow waist bag', 'ps5', 'costume'))
