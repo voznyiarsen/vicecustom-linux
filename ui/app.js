@@ -2171,6 +2171,7 @@
       ${sw('mods', 'Every extra part on the guns they have', 'Adds the parts, owned but not fitted, that the reference saves show for that gun.')}
       ${sw('discover', 'Mark every weapon and finish as discovered', disc ? `${nf.format(disc.missing)} not yet in the compendium. Guns the compendium never lists are left out.` : 'Adds them to the weapons compendium.')}
       ${sw('named', 'Also the finishes only named in the game’s text', disc ? `${nf.format(sum('named'))} finishes no save has shown yet. Riskier: they have never been seen in a save.` : 'No save has shown them yet.')}
+      <p class="note">${esc('Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.')}</p>
       <div class="row"><button class="btn small" data-act="guns-complete">Everything: every gun, finish and part</button>
         <button class="btn small quiet" data-act="guns-complete-clear">Clear these</button></div>`;
     return `<details class="plat-more guns-exp" data-keep="armory" ${S.keep.armory || armoryCount(picks) ? 'open' : ''}><summary><span class="pm-text"><span>Finishes, extra parts and discovery</span>${riskTag('experimental')}</span></summary>
@@ -2527,10 +2528,31 @@
     for (const [c] of WD_CATS) if (!WD_ADD_ALL_SKIP.has(c)) add(c);
   }
   // every garment the catalogue has for each character (the wardrobe list: clothing, accessories and the game's piercings; engine items.clothing_ids)
+  // A garment is one inventory row, so the picks stop where the character's inventory would pass the slots most saves
+  // stay under (WDX.limit, 4,095): on a nearly full save, for example a 100% save, everything that fits goes in, in
+  // catalogue order (the long-known garments first, the ones confirmed later on a PS5 after them), and the toast says
+  // how many were left out, instead of the whole edit being refused for going over the limit.
+  function wdClothingSlots(file, who) {
+    const c = wdChar(file, who);
+    if (!c || c.problem) return null;
+    return who === 'lucia' ? luciaSlots(file)
+      : c.items + wdEstimate(file, who).rows + consRows(file, who) + missingAmmoRows(file, who) + ofRows(file, who);
+  }
   function wdAddClothing(file) {
-    for (const who of ['lucia', 'jason'])
+    let left = 0;
+    for (const who of ['lucia', 'jason']) {
+      const used = wdClothingSlots(file, who);
+      if (used == null) continue;
+      let room = Math.max(0, (WDX.limit ?? 4095) - used);
+      const keys = new Set(wdPicks(file, who).map(p => p.item));
       for (const [c, , clothing] of WD_CATS)
-        if (clothing || c === 'piercings') for (const e of wdOffered(file, who, c)) if (e.l === 4) wdSet(file, who, e, '', true);
+        if (clothing || c === 'piercings') for (const e of wdOffered(file, who, c)) {
+          if (e.l !== 4 || keys.has(e.id)) continue;
+          if (room <= 0) { left++; continue; }
+          wdSet(file, who, e, '', true); keys.add(e.id); room--;
+        }
+    }
+    if (left) toast(`${nf.format(left)} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within ${nf.format(WDX.limit ?? 4095)} slots.`);
   }
   // re-render the section after a change of picks; a click on a single box only touches its row and the counts
   function wdRender(full) {

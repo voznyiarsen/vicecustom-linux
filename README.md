@@ -130,7 +130,8 @@ it does takes a single click. The headline features:
   **Discover all** reaches every vehicle in the compendium. Change the **licence plate** of a car already parked in your
   garage. Nothing is bought and no money is spent.
 - **Unlock all clothing, and the saved outfits.** The **Wardrobe** adds every garment, in every colour, for Lucia and
-  Jason, and **Unlock all clothing for both** picks the lot in one click. **Saved outfits** drops ready-made outfits,
+  Jason, and **Unlock all clothing for both** picks the lot in one click (on a nearly full save it picks as many as fit
+  within 4,095 inventory slots and says how many were left out). **Saved outfits** drops ready-made outfits,
   nine more of Lucia's among them, into each character's outfit slots (PS5-tested for both: the game lists them and they
   can be worn).
 - **Max your money.** Set the bank, Family Savings and cash for both characters to what the game allows, with **Make it
@@ -423,7 +424,8 @@ backups or GarlicSaves sign-in.
   breaks one of the game's rules is left alone. Tested on a PS5: the guns show up in the loadout, as guns you buy do.
 - **Finishes, extra parts and discovery (experimental).** Guns a character has can be given every finish (camo or kit)
   and every extra part the reference saves show for that gun, and the weapons compendium can be filled in with every
-  weapon and finish those saves list as discovered. The data (`engine/gunvariants.py`, hashes only) comes from decrypted
+  weapon and finish those saves list as discovered. Marking them as discovered only ticks them off in the compendium
+  (the Completion tab counts it); it doesn't give them to anyone, so turn on the finishes switch to own them. The data (`engine/gunvariants.py`, hashes only) comes from decrypted
   game saves through `scripts/gen_gunvariants.py`: about 90 finishes seen under guns, 40 more that the game's text names but
   no save shows (a separate switch), about 300 extra parts, and recipes for 23 more guns (some as the one-finish shape the
   game writes for a gun the story gives you, some as a bare weapon row). Written only where the layout matches and read back

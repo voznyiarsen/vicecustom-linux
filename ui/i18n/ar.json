@@ -2503,5 +2503,7 @@
 "Your outfit slots": "خانات أزيائك",
 "An outfit you saved in the game": "زي حفظته في اللعبة",
 "Holds": "تحتوي على",
-"What to do with this outfit slot": "ماذا تفعل بخانة الأزياء هذه"
+"What to do with this outfit slot": "ماذا تفعل بخانة الأزياء هذه",
+"{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "لم تتسع {0} من قطع الملابس: المخزون ممتلئ تقريبًا، لذا أضاف Save Garage ما يتسع ضمن {0} خانة.",
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "وضع علامة «مُكتشف» يضع علامة على الأسلحة والتشطيبات في الموسوعة فقط، والتي يحسبها تبويب الإكمال. لا يمنحها لأحد: لامتلاك التشطيبات، فعّل «Every finish on the guns they have»."
 }

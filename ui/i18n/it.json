@@ -2503,5 +2503,7 @@
 "Your outfit slots": "I tuoi slot per gli outfit",
 "An outfit you saved in the game": "Un outfit che hai salvato nel gioco",
 "Holds": "Contiene",
-"What to do with this outfit slot": "Cosa fare con questo slot per gli outfit"
+"What to do with this outfit slot": "Cosa fare con questo slot per gli outfit",
+"{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "{0} capi non ci stavano: l’inventario è quasi pieno, quindi Save Garage ne ha aggiunti quanti ne entrano in {0} slot.",
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Segnarli come scoperti spunta soltanto armi e finiture nel compendio, che la scheda Completamento conta. Non li dà a nessuno: per possedere le finiture, attiva «Every finish on the guns they have»."
 }

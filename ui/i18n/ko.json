@@ -2503,5 +2503,7 @@
 "Your outfit slots": "내 의상 슬롯",
 "An outfit you saved in the game": "게임에서 저장한 의상",
 "Holds": "들어 있는 의상:",
-"What to do with this outfit slot": "이 의상 슬롯을 어떻게 할지"
+"What to do with this outfit slot": "이 의상 슬롯을 어떻게 할지",
+"{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "의류 {0}개가 들어가지 않았습니다. 인벤토리가 거의 가득 차서 Save Garage가 {0}칸 안에 들어가는 만큼만 추가했습니다.",
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "발견으로 표시하면 도감에서 무기와 마감이 체크될 뿐이며, 달성도 탭에서 집계됩니다. 누구에게도 지급되지 않습니다. 마감을 소유하려면 'Every finish on the guns they have'를 켜세요."
 }

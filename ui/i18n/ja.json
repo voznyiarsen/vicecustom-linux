@@ -2503,5 +2503,7 @@
 "Your outfit slots": "あなたの衣装スロット",
 "An outfit you saved in the game": "ゲーム内で保存した衣装",
 "Holds": "現在の衣装：",
-"What to do with this outfit slot": "この衣装スロットをどうするか"
+"What to do with this outfit slot": "この衣装スロットをどうするか",
+"{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "{0} 着の服が入りきりませんでした。インベントリがほぼ満杯のため、Save Garage は {0} スロットに収まるだけ追加しました。",
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "発見済みにすると、図鑑で武器と仕上げにチェックが付くだけです（達成率タブで数えられます）。誰にも与えられません。仕上げを所持するには「Every finish on the guns they have」をオンにしてください。"
 }

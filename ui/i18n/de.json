@@ -2503,5 +2503,7 @@
 "Your outfit slots": "Deine Outfitplätze",
 "An outfit you saved in the game": "Ein Outfit, das du im Spiel gespeichert hast",
 "Holds": "Enthält",
-"What to do with this outfit slot": "Was mit diesem Outfitplatz geschehen soll"
+"What to do with this outfit slot": "Was mit diesem Outfitplatz geschehen soll",
+"{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "{0} Kleidungsstücke passten nicht mehr: Das Inventar ist fast voll, daher hat Save Garage so viele hinzugefügt, wie in {0} Plätze passen.",
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Als entdeckt markieren hakt die Waffen und Lackierungen nur im Kompendium ab, das der Tab Komplettierung zählt. Es gibt sie niemandem: Damit sie dir gehören, schalte „Every finish on the guns they have“ ein."
 }

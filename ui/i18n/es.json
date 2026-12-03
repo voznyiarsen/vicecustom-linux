@@ -2503,5 +2503,7 @@
 "Your outfit slots": "Tus huecos de atuendo",
 "An outfit you saved in the game": "Un atuendo que guardaste en el juego",
 "Holds": "Contiene",
-"What to do with this outfit slot": "Qué hacer con este hueco de atuendo"
+"What to do with this outfit slot": "Qué hacer con este hueco de atuendo",
+"{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "{0} prendas no cupieron: el inventario está casi lleno, así que Save Garage añadió todas las que caben dentro de {0} espacios.",
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Marcarlos como descubiertos solo los tacha en el compendio, que cuenta la pestaña Completado. No se los da a nadie: para tener los acabados, activa «Every finish on the guns they have»."
 }

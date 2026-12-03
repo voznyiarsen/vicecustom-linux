@@ -2503,5 +2503,7 @@
 "Your outfit slots": "Jouw outfitplekken",
 "An outfit you saved in the game": "Een outfit die je in de game hebt opgeslagen",
 "Holds": "Bevat",
-"What to do with this outfit slot": "Wat er met deze outfitplek moet gebeuren"
+"What to do with this outfit slot": "Wat er met deze outfitplek moet gebeuren",
+"{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "{0} kledingstukken pasten niet: de inventaris is bijna vol, dus Save Garage heeft er zoveel toegevoegd als binnen {0} plaatsen passen.",
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Als ontdekt markeren vinkt de wapens en afwerkingen alleen af in het compendium, dat het tabblad Voltooiing telt. Het geeft ze aan niemand: zet „Every finish on the guns they have” aan om de afwerkingen te bezitten."
 }

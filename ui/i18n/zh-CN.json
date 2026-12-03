@@ -2506,5 +2506,7 @@
 "Your outfit slots": "你的服装槽位",
 "An outfit you saved in the game": "你在游戏中保存的服装",
 "Holds": "当前：",
-"What to do with this outfit slot": "如何处理此服装槽位"
+"What to do with this outfit slot": "如何处理此服装槽位",
+"{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "有 {0} 件服装放不下：库存快满了，所以 Save Garage 只添加了 {0} 个栏位内能放下的数量。",
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "标记为已发现只会在图鉴中勾选武器和涂装，完成度标签页会计入。它不会把它们给任何人：要拥有涂装，请打开“Every finish on the guns they have”。"
 }
