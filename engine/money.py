@@ -98,7 +98,9 @@ ITEM_LIMIT, ITEM_RESERVE = 4095, 300
 # the game itself wrote 4,850 for Lucia (a PS5 manual save and Autosave after in-game weapon purchases, in a playthrough
 # edited before; the game read and wrote them again), and a save the editor filled to 5,328 with the missing weapon
 # equipment loaded and played on that player's PS5. Before 1.45.0 this was 4,422, the most then seen in a game-written
-# save. Past ITEM_LIMIT an inventory is over the usual size, not damaged; the Wardrobe's "Unlock all clothing" still stops
+# save. A second player's PS5 agrees (pull request #103, Flailes, superseded by #89): a save filled to 5,198 Items
+# entries for Lucia and 4,927 for Jason with every catalogue garment was loaded, played and written by the game twice,
+# keeping every garment (5,198 / 4,929, then 5,198 / 4,931). Past ITEM_LIMIT an inventory is over the usual size, not damaged; the Wardrobe's "Unlock all clothing" still stops
 # at ITEM_LIMIT, and the extra bank stacks keep to ITEM_LIMIT less ITEM_RESERVE.
 ITEM_MAX = 5328
 BANK_CEILING = 999999999
