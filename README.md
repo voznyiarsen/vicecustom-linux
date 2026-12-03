@@ -58,20 +58,20 @@ free download, for everyone.
 
 ## See it in action
 
-Short recordings of version 1.37.0, made with a test save. Click one to see it full size.
+Short recordings of version 1.44.0, made with a test save. Click one to see it full size.
 
 <table>
   <tr>
     <td width="50%" valign="top"><img src="assets/screens/flow.gif" alt="Clicking along Save Garage's step bar from Connect through Sign in, Pair, Download and Edit to Send back, each step's screen rising in as the picture above it changes" width="100%"><br><b>The steps:</b> from Connect to Send back.</td>
-    <td width="50%" valign="top"><img src="assets/screens/editor-wardrobe.gif" alt="The Wardrobe and gear tab: dress typed into the search, a cocktail dress picked for Lucia, then Add all in this category on Shoes, and the bar below counting 138 changes not saved yet" width="100%"><br><b>Wardrobe and gear:</b> search, pick, or add a category.</td>
+    <td width="50%" valign="top"><img src="assets/screens/editor-wardrobe.gif" alt="The Wardrobe and gear tab: dress typed into the search and a cocktail dress picked for Lucia, then Saved outfits, where Mall Rats, Dealer's Choice and The Cartel Heist are picked among Lucia's outfits tested on PS5" width="100%"><br><b>Wardrobe and gear:</b> search and pick, or add saved outfits.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="assets/screens/editor-garage.gif" alt="The Garage tab: GTA VI typed into the two plate boxes of a parked '72 Tulip, with the plate drawn as the game shows it, then Add a car here on a free spot and a Banshee added to that spot" width="100%"><br><b>Garage:</b> a parked car's plate, then Add a car here.</td>
-    <td width="50%" valign="top"><img src="assets/screens/editor-ammo.gif" alt="The Ammo tab: Max all consumables fills Adrenaline, Zombix, Cigarettes and Macizo Cigars for Lucia and Jason, then Save edits to this save and the Edits saved sign" width="100%"><br><b>Ammo:</b> Max all consumables, then save.</td>
+    <td width="50%" valign="top"><img src="assets/screens/editor-garage.gif" alt="The Garage tab: Customize on a parked '72 Tulip, Turbo and Nitrous ticked and GTA VI typed into its two plate boxes, with the plate drawn as the game shows it, then Add a car here on the free spot of the same garage and a Banshee added to it" width="100%"><br><b>Garage:</b> upgrades and a plate, then Add a car here.</td>
+    <td width="50%" valign="top"><img src="assets/screens/editor-ammo.gif" alt="The Consumables tab: Max all consumables fills Adrenaline, Zombix, Cigarettes, Macizo Cigars, the Drip Vape, the Joint and both Manifesticks for Lucia and Jason, then Save edits to this save and the Edits saved sign" width="100%"><br><b>Consumables:</b> Max all consumables, then save.</td>
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="assets/screens/editor-completion.gif" alt="The Completion tab: Pick courses opened under Shooting range gold medals, three 3-Point Range courses ticked one by one, then Pick all for all 42" width="100%"><br><b>Completion:</b> shooting-range courses raised to gold.</td>
-    <td width="50%" valign="top"><img src="assets/screens/support.gif" alt="The Support heart next to Help opening a dialog with $1, $5, $10 and Another amount, each of which opens savegarage.dev, then Close" width="100%"><br><b>Support:</b> the heart next to Help.</td>
+    <td width="50%" valign="top"><img src="assets/screens/support.gif" alt="The Support heart next to Help opening a dialog with £1, £5, £10 and Another amount, each of which opens savegarage.dev, then Close" width="100%"><br><b>Support:</b> the heart next to Help.</td>
   </tr>
 </table>
 
