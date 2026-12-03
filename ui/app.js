@@ -727,7 +727,7 @@
       </section>`;
   }
   // an edited file waiting for a download of its PS5 to go back in (Send to PS5, with no download open)
-  const returnNote = () => `<div class="callout info return-note"><span>Your save (${slotLabel(returnFile.name)}) is ready to send to your PS5. ${S.state?.console ? 'Download from your PS5 below, or open an earlier download below, then pack and send your save.' : 'Find your PS5 below. A download from it in the last 6 hours that wasn’t sent back opens by itself.'}</span>
+  const returnNote = () => `<div class="callout info return-note"><span><span>${slotLabel(returnFile.name)}</span>: <span>${S.state?.console ? 'Your save is ready to send to your PS5. Download from it below, or open an earlier download, then choose the save your file replaces.' : 'Your save is ready to send to your PS5. Find your PS5 below: a recent download from it that wasn’t sent back opens by itself.'}</span></span>
       <button class="link" type="button" data-act="return-cancel">Cancel</button></div>${journey('pick', otherPlatform(returnFrom) ? returnFrom : 'ps5', true)}`;
 
   // the picker's list: the latest download, then earlier ones, the copies recovered into them and the saves edited on this
@@ -1412,7 +1412,7 @@
       <dl class="from-to"><div><dt>Your file</dt><dd><span>${slotLabel(returnFile.name)}</span> <span data-no-i18n>(${esc(returnFile.name)})</span></dd></div>
         <div><dt>Replaces</dt><dd>${target ? `<span>${slotLabel(target.inner)}</span>: <span data-no-i18n>${esc(missionName(target))}</span>` : '<span>Choose a save above.</span>'}</dd></div></dl>
       ${cross ? '<div class="callout">This moves progress between the Autosave and a manual save. Continue in the game loads the Autosave.</div>' : ''}
-      <div class="row"><button class="btn${first ? ' primary' : ''}" data-act="attach-local" ${!target || running() ? 'disabled' : ''}>${ic('send', 1)}Pack &amp; go to Send back</button>
+      <div class="row"><button class="btn${first ? ' primary' : ''}" data-act="attach-local" ${!target || running() ? 'disabled' : ''}>${ic('send', 1)}Use your file in this save</button>
         <button class="btn quiet" data-act="return-cancel">Cancel</button></div>
       ${jobBox('recover')}</section>`;
   }
