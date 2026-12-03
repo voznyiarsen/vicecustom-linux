@@ -100,7 +100,7 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     column lengths, one property_storage / property_storage_impound / vehicle_storage_exclusive), or an owned property's
     rows don't match its known layout. inventory_damaged: a Guid used twice, Items not listing each row once, a parent
     index that dangles, a ParentGuids entry without a child (a long Items array is large, not damaged). item_limit:
-    Items would pass money.ITEM_MAX as guns.py and items.py keep it (4,422), or, with a money.py that has no ITEM_MAX,
+    Items would pass money.ITEM_MAX as guns.py and items.py keep it (5,328), or, with a money.py that has no ITEM_MAX,
     4,095 less the 300 kept free. vehicle_limit: more than 40 vehicles (the phone lists 40). no_free_spot, spot_taken, bad_spot,
     not_owned: the spot asked for. experimental_only: a story safehouse, story property, impound lot, unavailable
     garage or ambient spot without "experimental": true. unknown_model, unknown_property, no_edition_car, no_donor,
@@ -251,9 +251,9 @@ WEAR_CLASSES = frozenset({'Coupes', 'Muscle Cars', 'Pickups', 'SUVs', 'Sedans', 
 OMITTED_PARTS = frozenset({0x41c9fac3, 0xbcd8a25f})      # non-spawnable marker hashes excluded from built stock records
 DEFAULT_FOOTER = 2                                       # fallback terminator footer when a save has no existing vehicle record
 MAX_VEHICLES = 40
-# The Items budget, as guns.py and items.py keep it: up to money.ITEM_MAX (the most the game is known to have written for
-# one character) where money.py has it, else money.py's ITEM_LIMIT less the ITEM_RESERVE always left free. Past
-# ITEM_LIMIT an inventory is over the usual size, not damaged.
+# The Items budget, as guns.py and items.py keep it: up to money.ITEM_MAX (5,328; see money.py for what it rests on)
+# where money.py has it, else money.py's ITEM_LIMIT less the ITEM_RESERVE always left free. Past ITEM_LIMIT an
+# inventory is over the usual size, not damaged.
 ITEM_LIMIT, ITEM_RESERVE = money.ITEM_LIMIT, money.ITEM_RESERVE
 ITEM_MAX = getattr(money, 'ITEM_MAX', None)
 ITEM_BUDGET = ITEM_MAX if isinstance(ITEM_MAX, int) else ITEM_LIMIT - ITEM_RESERVE
