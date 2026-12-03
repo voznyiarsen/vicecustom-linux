@@ -27,6 +27,10 @@ def save(flags=None, counters=None, vaults=None):
     bank_q = [R.TYPES[t][0] for t in R.BANK_TYPES]
     for base in ('robbedvaultsunique', 'robbedvaults'):
         rows += [('int32', base, 0, ST, sum(vaults.values()))] + [('int32', base, q, ST, vaults.get(q, 0)) for q in bank_q]
+    # registers and safes: every game-written save has these rows, at 0 before the first one is taken
+    type_q = sorted({x[0] for x in R.TYPES.values()})
+    for base in ('robbedtillsunique', 'robbedtills', 'robbedsafesunique', 'robbedsafes'):
+        rows += [('int32', base, 0, ST, 0)] + [('int32', base, q, ST, 0) for q in type_q]
     rows += [('float', 'totalprogressmade', pq, ST, 0.0) for _, _, _, pq, _, _ in R.LINES.values() if pq]
     rows += [('float', 'totalprogressmade', 0, ST, 0.0)]
     return synth.container([(R.SEC_DISC, disc), (fl.STATS, synth.stats_section(rows))])
@@ -122,7 +126,7 @@ class LineChecks(unittest.TestCase):
         out, _ = R.apply(save(), {})
         self.assertTrue(R.read(out)['itemsAgree'])
         f = flags_of(out)
-        self.assertEqual({f[fl.hexid(h)] for h in R.LIKELY_VAULTS}, {'0x80880'})
+        self.assertEqual({f[fl.hexid(h)] for h in R.LIKELY_VAULTS}, {'0x80e80'})    # registers and safe taken too
 
 
 if __name__ == '__main__':

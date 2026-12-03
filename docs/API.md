@@ -333,7 +333,10 @@ row of `types` counts fully hit kiosks (`kiosks`, `kiosksFullyHit`), as the game
 line's 72 stores. The fast food joints' row has `montage` (Hank's Waffles, counted by the story without a map entry) and
 `montageRobberies`, and is consistent when its counter is its flagged joints or one more. The liquor stores' row has
 `dutchCourageOnConvenience`: Dutch Courage, the 14th liquor store, is fully hit but counted on the convenience stores,
-as 1.44.1 and earlier marked it.
+as 1.44.1 and earlier marked it. The rows of the banks and payday loan stores also have `registersTaken` /
+`registersCounter` and `safesTaken` / `safesCounter` (the flagged 0x200 / 0x400 bits against `robbedtillsunique` /
+`robbedsafesunique`), `registersConsistent`, and `fullWithoutRegisters`: locations fully hit without registers and safe,
+as 1.44.1 and earlier wrote them.
 
 In `collectibles`, the `kenton` category reads the line's counter, `numcollected.collectiblesetscompleted` (`counter`,
 `counterRow`, and `counterMatches`: whether the KENTON percentage is what that counter gives), the 30 `treasures`
@@ -861,9 +864,12 @@ as a convenience store moves that one count to the liquor stores; STICK UPS stay
 get their vault marked: `"likely"` (the default: the five banks with a vault seen in game-written saves and the other
 large banks, 13 in all, so VAULTS HIT reads 13 and the game should show 8 / 8), `"known"` (only the five), `"large"`
 (the name versions 1.36 and earlier used, now the same as `"likely"`: the large banks alone missed Fleeca - Tequesta),
-`"none"`, or a list of bank ids. A vault on its own is written as the game writes a vault job, hit and vault without the
-fully-hit mark; a bank that is also marked fully hit gets both. Kiosks, delis and gun shops are read only: asking for
-one is refused with `not_offered`.
+`"none"`, or a list of bank ids. Banks and payday loan stores are marked 0x80680 (fully hit with registers and safe
+taken, as the game writes every one it fully hits), with `robbedtillsunique` / `robbedsafesunique` raised to match and
+`robbedtills` / `robbedsafes` never left below them; one already fully hit without them gets them when its line is
+chosen. A vault on its own is written as the game writes a vault job, hit and vault without the fully-hit mark; a bank
+that is also marked fully hit gets both. Kiosks, delis and gun shops are read only: asking for one is refused with
+`not_offered`.
 
 ### Cheats (Completion tab)
 

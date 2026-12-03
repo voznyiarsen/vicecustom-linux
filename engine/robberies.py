@@ -37,17 +37,22 @@ WHAT IT CHANGES (apply)
     * Discovery FlagState: StateFlags |= 0x80080 (hit + fully hit), and | 0x800 for a chosen vault. A location with
       no FlagState entry gets one appended: {"Name": "0x<hash>", "StateFlags": 0x80080} (the exact value the game
       wrote for Jim's Mini Mart, a fully hit store with no register or safe bit). Existing bits are kept.
+    * Banks and payday loan stores get 0x80680 instead (hit, fully hit, registers 0x200 and safe 0x400): every one the
+      game fully hit itself has both bits (see TILLS AND SAFES). A bank or store marked fully hit without them, as
+      1.44.1 and earlier wrote it (0x80080, or 0x80880 with its vault), gets them when its line is chosen again.
   Stats, by what changed (counters move by the number of locations newly flagged, so values edited earlier are kept):
     * 85209c63 (no qualifier) += locations newly given 0x80000;
     * 85209c63.<type> and its line counter (bankrobbery / paydayloanrobbery / smashngrabsrobbery / holdupsrobbery)
       += locations of that type newly given 0x80;
     * robbedvaultsunique.<bank type>, robbedvaultsunique, robbedvaults.<bank type>, robbedvaults += vaults newly
       given 0x800 (a vault hit is also a vault robbery: robbedvaults never falls below robbedvaultsunique in the saves);
+    * robbedtillsunique.<type> / robbedsafesunique.<type> and their totals += locations newly given 0x200 / 0x400;
+      robbedtills / robbedsafes (repeats included) are raised only where they would fall below the unique count;
     * totalprogressmade.bankrobbery / paydayloanrobbery / smashngrabsrobbery / holdupsrobbery / bankvaultrobbed =
       pct32(counter, total), then the overall figure through checklist.refresh_overall.
   Not changed: robbed.<location> and robbed.<type> (TOTAL ROBBERIES / ROBBERIES COMMITTED count hold-ups, and the
   game itself fully hit Globe Oil Food Center - Hamlet without one), cash (CASH STOLEN, TOTAL ROBBERY TAKE, the bank
-  balance), the register/safe bits and their 'unique' counters, the Robbery section 3a4cbf5d (History, LocationRecords,
+  balance), the register/safe bits of other types, the Robbery section 3a4cbf5d (History, LocationRecords,
   KeyCodes), wanted level, heat and cooldowns, ScriptFlow, ScriptHeist, contacts and every other section.
 
 EVIDENCE (game-written before -> after; the rules above hold in A0..A6c_as, B7as_a..B7b and the five edited saves)
@@ -97,6 +102,16 @@ EVIDENCE (game-written before -> after; the rules above hold in A0..A6c_as, B7as
     conveniencestorerobberylocations is 5 for 4 table stores fully hit, so the game counts a fully hit kiosk with the
     convenience stores. Kiosks are still not among the line's 72 (about 80 kiosk locations exist by name), so the
     module never marks one and its convenience line stays the 72 table stores.
+
+TILLS AND SAFES (banks and payday loan stores)
+  * Every bank and payday loan store the game fully hit itself has registers and safe taken: Fleeca - Ocean Beach and
+    ShoreFront - Rockridge 0x80680, Lombank - Ocean Beach 0x80e80, Quick Buck - Hamlet and three Payday Loans Stores
+    0x80680 (A1..A6as), and two Fleeca banks 0x80680 in another game-written save (story 97 %). No game-written save
+    has a fully hit bank or payday store without them, and in all of them robbedtillsunique.<type> /
+    robbedsafesunique.<type> equal the flagged bits (robbedtills / robbedsafes, repeats included, are never below).
+  * 1.44.1 and earlier wrote 0x80080. A player's save edited that way got 0x600 on its fully hit banks with the
+    counters raised to match; the game kept the bits and counters through later loads and saves on a PS5. read()
+    shows such locations per type as fullWithoutRegisters, and registersConsistent compares bits and counters.
 
 LINE CHECKS (read: lines[*].typesMin / typesMax / typesConsistent, locationsConsistent, itemsAgree)
   * Each checklist line against its per-type counters: bankrobbery = the four bank types, paydayloanrobbery = payday,
@@ -152,6 +167,7 @@ FULLYHIT = 0x85209c63                    # stats base behind 'LOCATIONS FULLY HI
 TP = 'totalprogressmade'
 HIT, FULL, TILLS, SAFE, VAULT = 0x80000, 0x80, 0x200, 0x400, 0x800
 NEW_FLAGS = HIT | FULL                   # 0x80080
+JOB_FLAGS = HIT | FULL | TILLS | SAFE     # 0x80680: banks and payday loan stores, as the game fully hits them
 
 # type: (stats qualifier, line counter qualifier, label)
 TYPES = {
@@ -167,6 +183,7 @@ TYPES = {
     'fastfood': ('fastfoodjointrobberylocations', 'holdupsrobbery', 'Fast food joints'),
 }
 BANK_TYPES = ('fleeca', 'lombank', 'shorefront', 'otherbank')
+JOB_TYPES = BANK_TYPES + ('payday',)        # fully hit with registers and safe taken (JOB_FLAGS)
 # Counted by the game without a FlagState entry (the story's stick-up montage): type -> (location, label). The type's
 # counter may then be one above its flagged locations.
 MONTAGE = {'fastfood': (0x04ceda3c, "Hank's Waffles")}
@@ -531,6 +548,12 @@ def read(b):
             vb = sum(1 for x in mine if x['vault'])
             vc = st.value('robbedvaultsunique', q)
             row.update({'vaultsHit': vb, 'vaultCounter': vc, 'vaultConsistent': vc == vb})
+        if typ in JOB_TYPES:                                # registers and safe: taken with every full hit of these
+            th, sh = sum(1 for x in mine if x['registers']), sum(1 for x in mine if x['safe'])
+            tc, sc = st.value('robbedtillsunique', q), st.value('robbedsafesunique', q)
+            bare = sum(1 for x in mine if x['fullyHit'] and not (x['registers'] and x['safe']))
+            row.update({'registersTaken': th, 'registersCounter': tc, 'safesTaken': sh, 'safesCounter': sc,
+                        'registersConsistent': tc == th and sc == sh, 'fullWithoutRegisters': bare})
         types.append(row)
         rows[typ] = row
     hit_bits = sum(1 for _, _, v in fs.values() if v & HIT)
@@ -640,11 +663,12 @@ def apply(b, choice=None):
     _, arr_e, fs = _flagstate(t)
     want = {}
     for h in full:
-        want[h] = want.get(h, 0) | NEW_FLAGS
+        want[h] = want.get(h, 0) | (JOB_FLAGS if BY_ID[h][1] in JOB_TYPES else NEW_FLAGS)
     for h in vault:
         want[h] = want.get(h, 0) | HIT | VAULT
     st = fl.Stats(s.text(fl.STATS))
     new_hit, new_full, new_vault, edits, appends, log = 0, {}, {}, [], [], []
+    new_tills, new_safes = {}, {}
     for h, typ, label, _, _ in LOCATIONS:              # table order keeps the output deterministic
         if h not in want:
             continue
@@ -659,6 +683,10 @@ def apply(b, choice=None):
             new_full[typ] = new_full.get(typ, 0) + 1
         if nv & VAULT and not cur & VAULT:
             new_vault[typ] = new_vault.get(typ, 0) + 1
+        if nv & TILLS and not cur & TILLS:
+            new_tills[typ] = new_tills.get(typ, 0) + 1
+        if nv & SAFE and not cur & SAFE:
+            new_safes[typ] = new_safes.get(typ, 0) + 1
         if old is None:
             appends.append(_entry(h, nv))
         else:
@@ -698,6 +726,23 @@ def apply(b, choice=None):
         total = sum(new_vault.values())
         bump('robbedvaultsunique', 0, total, 'Vaults hit')
         bump('robbedvaults', 0, total, 'Vaults robbed')
+    for added, uniq, plain, what in ((new_tills, 'robbedtillsunique', 'robbedtills', 'registers'),
+                                     (new_safes, 'robbedsafesunique', 'robbedsafes', 'safes')):
+        if not added:
+            continue
+        raised = 0
+        for typ, n in added.items():
+            q, label = TYPES[typ][0], TYPES[typ][2]
+            u = bump(uniq, q, n, '%s: %s taken' % (label, what))
+            p = st.value(plain, q)
+            if p is None:
+                raise fl.FeatureError('layout_changed')
+            if p < u:                                       # repeats included, so never below the unique count
+                st.set(plain, q, u, '%s: %s robbed' % (label, what))
+                raised += u - p
+        bump(uniq, 0, sum(added.values()), 'Locations with %s taken' % what)
+        if raised:
+            bump(plain, 0, raised, '%s robbed' % what.capitalize())
     for key in LINE_ORDER:                                  # cached 100% rows of the checklist lines
         label, of, (base, qual), pq, _, _ = LINES[key]
         if pq is None:
