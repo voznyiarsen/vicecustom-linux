@@ -162,6 +162,7 @@
     recovery_import_failed: 'Your file couldn’t be checked once it was in the save, so nothing changed. Try again.',
     recovery_interrupted: 'Putting your file into the save was stopped, so nothing changed.',
     bad_slot: 'That save isn’t there any more. Reload the page, then choose again.',
+    delete_failed: 'Could not delete that item right now. Close anything using it and try again.',
     selection_changed: 'What’s open here changed, in another tab or after a restart. Reload the page, then try again.',
     // an encrypted PS5 save (jailbroken PS5 or no Data Transfer; engine/encsave.py)
     enc_not_image: 'That isn’t an encrypted PS5 save as it comes off the PS5. Choose a file such as sdimg_SAVEDATASARC0001 or sdimg_sce_sdmemory, the folder it is in, or a zip of that folder.',
@@ -735,24 +736,34 @@
   }
   function recentList(st, history, files) {
     const downloads = history.sessions || history.backups || [], sent = new Set(history.sent || []), latest = downloads[0];
+    const latestDate = latest ? latest.split('/').pop() : null;
     const consoles = new Set(downloads.map(id => id.includes('/') ? id.split('/')[0] : ''));
     const open = !st.localEdit && !st.recoveredSlot ? st.snapshot?.date : null;       // the download open now
+    const openRec = !st.localEdit ? st.snapshot?.recovery || null : null;            // the recovered copy open now
     const n = k => ` <span class="n" data-no-i18n>${nf.format(k)}</span>`;
-    const card = ({act, id, icon, title = '', date, tags = [], sub = '', data = '', now = false, slots = false}) => `<li>
-        <button class="dl-card" type="button" data-act="${act}" data-id="${esc(id)}"${data}${now ? ' disabled' : ''}>
+    const card = ({act, id, icon, title = '', date, tags = [], sub = '', data = '', now = false, openDel = false, slots = false, delKind, delLabel}) => `<li>
+        <div class="dl-row"><button class="dl-card" type="button" data-act="${act}" data-id="${esc(id)}"${data}${now ? ' disabled' : ''}>
           <span class="porthole" aria-hidden="true">${ic(icon)}</span>
           <span class="dl-text">${title ? `<span class="dl-title">${title}</span>` : ''}${when(date)}${sub}${tags.length ? `<span class="dl-tags">${tags.join('')}</span>` : ''}</span>
-          ${now ? '' : ic('chevron-right', 1)}</button>${slots ? `<div class="dl-slots" data-backup-slots="${esc(id)}" aria-live="polite"></div>` : ''}</li>`;
+          ${now ? '' : ic('chevron-right', 1)}</button>
+          <button class="dl-del" type="button" data-act="local-delete" data-kind="${delKind}" data-id="${esc(id)}" data-open="${now || openDel ? '1' : ''}" data-label="${esc(delLabel)}" title="Delete from this computer" aria-label="${esc(T('Delete') + ' ' + delLabel)}" ${running() ? 'disabled' : ''}>${ic('trash')}</button></div>${slots ? `<div class="dl-slots" data-backup-slots="${esc(id)}" aria-live="polite"></div>` : ''}</li>`;
     const tags = (date, id, now) => [now && '<span class="dl-tag now">Open now</span>', sent.has(date) && '<span class="dl-tag sent">Sent to the PS5</span>',
       consoles.size > 1 && id.includes('/') && `<span class="dl-tag" data-no-i18n>PS5 · ${esc(id.split('/')[0].slice(-4))}</span>`].filter(Boolean);
     const download = (id, i) => {
       const date = id.split('/').pop(), now = date === open && !id.includes('/');
-      return card({act: 'choose-backup', id, icon: 'download', title: i ? '' : 'Latest download', date, tags: tags(date, id, now), now, slots: !st.console,
+      const openDel = !st.localEdit && !id.includes('/') && st.snapshot?.date === date;
+      return card({act: 'choose-backup', id, icon: 'download', title: i ? '' : 'Latest download', date, tags: tags(date, id, now), now, openDel, slots: !st.console,
+        delKind: 'download', delLabel: `${i ? 'download' : 'latest download'} (${dateOf(date)})`,
         data: ` data-latest="${!i}" data-sent="${sent.has(date)}"`});
     };
-    const recovered = r => card({act: 'choose-backup', id: r.id, icon: 'restore', title: 'Recovered copy', date: '@' + r.created, tags: tags(r.date, r.id),
-      sub: `<span class="dl-sub">Download date: ${when(r.date)}</span>`, data: ` data-latest="${r.date === latest}" data-sent="${sent.has(r.date)}"`});
+    const recovered = r => {
+      const now = !!openRec && r.id === openRec;
+      return card({act: 'choose-backup', id: r.id, icon: 'restore', title: 'Recovered copy', date: '@' + r.created, tags: tags(r.date, r.id, now), now, slots: !st.console,
+        delKind: 'recovery', delLabel: `recovered copy (${dateOf('@' + r.created)})`,
+        sub: `<span class="dl-sub">Download date: ${when(r.date)}</span>`, data: ` data-latest="${r.date === latestDate}" data-sent="${sent.has(r.date)}"`});
+    };
     const edited = f => card({act: 'saved-edit', id: f.id, icon: 'pc', title: slotLabel(f.name), date: '@' + f.modified,
+      delKind: 'edited', delLabel: `${slotLabel(f.name)} (${dateOf('@' + f.modified)})`,
       tags: otherPlatform(f.platform) ? [platTag(f.platform)] : []});
     const more = (key, summary, list, open) => `<details class="dl-more" data-keep="${key}" ${S.keep[key] ?? open ? 'open' : ''}><summary>${summary}${n(list.length)}</summary>
         <ul class="dl-list">${list.join('')}</ul></details>`;
@@ -761,6 +772,37 @@
       downloads.length > 1 ? more('dlEarlier', 'Earlier downloads', downloads.slice(1).map((id, i) => download(id, i + 1)), false) : '',
       recs.length ? more('dlRecovered', 'Recovered copies', recs.map(recovered), false) : '',
       files.length ? more('dlEdited', 'Saves edited on this computer', files.map(edited), !downloads.length) : ''].join('');
+  }
+
+  // permanently delete a download, recovered copy or saved local edit from this computer
+  async function deleteLocalItem(b) {
+    if (running()) return;
+    const kind = b.dataset.kind, id = b.dataset.id, isOpen = b.dataset.open === '1', name = b.dataset.label || '';
+    const msg = kind === 'download'
+      ? (isOpen
+        ? 'Delete this download from this computer? It is open right now, so Save Garage will close it. Its original backup and any recovered copies inside it will be permanently removed.'
+        : 'Delete this download from this computer? Its original backup and any recovered copies inside it will be permanently removed.')
+      : kind === 'recovery'
+        ? (isOpen
+          ? 'Delete this recovered copy from this computer? It is open right now, so Save Garage will close it. This cannot be undone.'
+          : 'Delete this recovered copy from this computer? This cannot be undone.')
+        : 'Delete this saved edit from this computer? This cannot be undone.';
+    if (!confirm(T(msg) + (name ? '\n' + name : ''))) return;
+    pickSay(null);
+    b.disabled = true;
+    try {
+      const hadSession = !!S.state?.hasSession;
+      const res = await api('/api/local-delete', {kind, id});
+      if (res?.state) {
+        if (hadSession && !res.state.hasSession) { S.manualView = null; S.mainKey = ''; }
+        onState(res.state);
+      }
+      for (const box of $$('[data-local-recent]')) { delete box.dataset.filled; showRecent(box); }
+      toast('Removed from this computer.', 'ok');
+    } catch (e) {
+      b.disabled = false;
+      pickError(e);
+    }
   }
 
   // open a save of an earlier download, a save edited on this computer or a decrypted file, in place of what is open
@@ -5877,6 +5919,7 @@
     if (a === 'enc-pick') { encOpen(b.dataset.name); return; }           // an encrypted save of a folder or zip
     if (a === 'enc-export') { encExport(); return; }                    // the edited save encrypted again for the PS5
     if (a === 'saved-edit') { openLocalSave('/api/local-reopen', {id: b.dataset.id}); return; }
+    if (a === 'local-delete') { deleteLocalItem(b); return; }
     if (a === 'choose-backup') {                 // a download, or a copy recovered into one
       if (running()) return;
       pickSay(null);

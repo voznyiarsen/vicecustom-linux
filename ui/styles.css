@@ -1490,6 +1490,7 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .local-recent { display: grid; gap: var(--sg-space-3); min-width: 0; }
 .dl-list { display: grid; gap: var(--sg-space-2); margin: 0; padding: 0; list-style: none; min-width: 0; }
 .dl-list > li { display: grid; gap: var(--sg-space-2); min-width: 0; }
+.dl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sg-space-2); align-items: stretch; min-width: 0; }
 .dl-card {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sg-space-4); width: 100%; min-height: 4rem;
   padding: .7rem 1rem; text-align: start; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-2); background: var(--sg-surface-2);
@@ -1512,6 +1513,18 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 @media (hover: hover) and (pointer: fine) { .dl-card:hover:not(:disabled) { border-color: rgb(255 255 255 / .32); background: var(--sg-surface-3); } }
 .dl-card:active:not(:disabled) { transform: scale(var(--sg-press)); }
 .dl-card:disabled { cursor: default; background: var(--sg-surface-1); }
+.dl-del {
+  display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; min-height: 4rem; padding: 0;
+  border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-2); background: var(--sg-surface-2);
+  color: var(--sg-text-3); cursor: pointer;
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), background-color var(--sg-dur-fast) var(--sg-ease-out), color var(--sg-dur-fast) var(--sg-ease-out), transform var(--sg-dur-instant) var(--sg-ease-out);
+}
+.dl-del .icon { width: 1.1rem; height: 1.1rem; }
+@media (hover: hover) and (pointer: fine) {
+  .dl-del:hover:not(:disabled) { color: var(--sg-sign-red-text); border-color: var(--sg-sign-red); background: rgb(243 65 60 / .14); }
+}
+.dl-del:active:not(:disabled) { transform: scale(var(--sg-press)); }
+.dl-del:disabled { opacity: .4; cursor: not-allowed; }
 .dl-slots:empty { display: none; }
 .dl-slots { display: grid; gap: var(--sg-space-2); padding-inline-start: calc(2.75rem + var(--sg-space-4) + 1rem); }
 .saves.wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
