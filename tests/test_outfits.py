@@ -178,7 +178,7 @@ class Read(unittest.TestCase):
         self.assertTrue(all(st == 'add' for st in states.values()) and len(states) == 21)
         self.assertTrue(all(o['at'] is None for o in c['lucia']['outfits']))
         self.assertTrue(all(o['state'] == 'add' for o in c['jason']['outfits']))
-        self.assertEqual([o['number'] for o in c['jason']['outfits']], list(range(1, 14)))
+        self.assertEqual([o['number'] for o in c['jason']['outfits']], list(range(1, 21)))      # 11 + 2 'modded' + 7 'leonida'
         self.assertEqual([o['number'] for o in c['lucia']['outfits']], list(range(1, 22)))
         modded = [o for o in c['jason']['outfits'] if o['src'] == 'modded']       # shown as "Outfit N" (no name)
         self.assertEqual([(o['number'], o['name']) for o in modded], [(12, None), (13, None)])
@@ -235,8 +235,8 @@ class Apply(unittest.TestCase):
         c = chars(out)
         # the bundled outfits fill every empty slot, each its own (outfits whose own slot is free go first); the others
         # (the 'modded' and 'leonida' ones, and Lucia's Nudist, whose slot holds her outfit) find none left: slot_in_use
-        self.assertTrue(all(o['state'] == 'has' for o in c['jason']['outfits'] if o['src'] != 'modded'))
-        self.assertTrue(all(o['state'] == 'slot_in_use' for o in c['jason']['outfits'] if o['src'] == 'modded'))
+        self.assertTrue(all(o['state'] == 'has' for o in c['jason']['outfits'] if o['src'] in ('both', 'mega')))
+        self.assertTrue(all(o['state'] == 'slot_in_use' for o in c['jason']['outfits'] if o['src'] in ('modded', 'leonida')))
         self.assertEqual(sum(o['state'] == 'has' for o in c['lucia']['outfits']), 10)
         self.assertEqual((c['lucia']['free'], c['jason']['free']), (0, 0))
         # Lucia's own outfit as it was, every record but the chosen ones' as it was, the rest of the section byte for byte;

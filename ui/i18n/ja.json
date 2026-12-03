@@ -2490,7 +2490,7 @@
 "The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.": "暗号化されたセーブデータが、開いたものと違うサイズで戻ってきたため、保存しませんでした。もう一度お試しください。",
 "No encrypted save is open. Open one first.": "暗号化されたセーブデータが開かれていません。先に開いてください。",
 "There’s no encrypted file to download yet. Encrypt the save first.": "ダウンロードできる暗号化ファイルはまだありません。先にセーブデータを暗号化してください。",
-"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5.": "保存済みの衣装をLuciaとJasonの衣装スロットにコピーします。ほかのプレイヤーがクリアした2つのセーブデータの衣装と、PS5で検証済みのLuciaの衣装9着です。",
+"Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s and seven of Jason’s that were tested on a PS5.": "保存済みの衣装をLuciaとJasonの衣装スロットにコピーします。ほかのプレイヤーがクリアした2つのセーブデータの衣装と、PS5で検証済みのLuciaの衣装9着とJasonの衣装7着です。",
 "Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.": "各衣装は空いている衣装スロットに入ります。すでに使っているスロットは、下で空にするか、これらの衣装のどれかに置き換えられます。",
 "Each outfit slot this save already uses.": "このセーブデータですでに使われている衣装スロットです。",
 "Empty one to free it, or replace it with any of the saved outfits below.": "空にしてスロットを空けるか、下の保存済みの衣装のどれかに置き換えてください。",

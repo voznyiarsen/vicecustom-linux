@@ -27,9 +27,9 @@ THE OUTFITS (outfitdata.OUTFITS)
   record in the same slot in the "100%" save. Most of their garments are costume pieces that no save holds as an item,
   the two source saves included: their outfits reference them and nobody owns them. Three editor-made outfits from a
   community save (src 'modded', 2 for Jason and 1 for Lucia): no readable name (the page shows them as "Outfit N"), and
-  every garment a real item-catalogue garment or piercing. And nine of Lucia's captured with the Leonida mod menu and
-  tested on the owner's PS5 (src 'leonida': listed under Saved Outfits with the game's own names, and wearable).
-  That is 21 outfits for Lucia and 13 for Jason, for 11 slots each.
+  every garment a real item-catalogue garment or piercing. And nine of Lucia's and seven of Jason's captured with the
+  Leonida mod menu and tested on the owner's PS5 (src 'leonida': listed under Saved Outfits with the game's own names,
+  and wearable). That is 21 outfits for Lucia and 20 for Jason, for 11 slots each.
 
 WHERE AN OUTFIT GOES
   A record's slot is only where the game keeps it: the slot key is the record's $key, and nothing in the record
@@ -68,8 +68,9 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
 
 RISK: shown in the Wardrobe (no switch). The bundled outfits were tested on a PS5 after title update 930.087.001 (30 Nov
 2026, the owner's SARC0006), each in its own slot: they were listed in the game and could be worn. The nine 'leonida'
-outfits were tested on the owner's PS5 on 2-3 Dec 2026 in the slots outfitdata gives them, two of them in a slot other
-than an earlier test save had them in. A bundled outfit placed in a slot other than its own, and clear/replace on a
+outfits of Lucia's were tested on the owner's PS5 on 2-3 Dec 2026 in the slots outfitdata gives them, two of them in a
+slot other than an earlier test save had them in; the seven of Jason's on 3 Dec 2026, in the slots outfitdata gives
+them. A bundled outfit placed in a slot other than its own, and clear/replace on a
 full slot, have not been re-tested on a console yet; clearing writes the game's own empty record.
 """
 import json
