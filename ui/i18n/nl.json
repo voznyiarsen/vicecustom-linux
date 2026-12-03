@@ -2541,5 +2541,8 @@
 "Your save is ready to send to your PS5. Find your PS5 below: a recent download from it that wasn’t sent back opens by itself.": "Je save is klaar om naar je PS5 te sturen. Zoek hieronder je PS5: een recente download ervan die niet is teruggestuurd, opent vanzelf.",
 "Send to PS5": "Naar PS5 sturen",
 "Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: they show up in the loadout, as guns you buy do. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Voegt wapens toe die een personage nog niet heeft, elk met de kit en de standaardonderdelen die de game meegeeft aan een gekocht wapen. Getest op een PS5: ze verschijnen in de loadout, net als gekochte wapens. Alleen wapens waarvan Save Garage de game de onderdelen heeft zien schrijven worden aangeboden, en niets wat een personage al heeft wordt veranderd. Elk wapen neemt een paar inventarisplekken in, tot {0} in totaal.",
-"There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to {0} slots, the most a save has been tested with on a PS5. Pick fewer.": "Er is geen ruimte in de inventaris voor dit alles. Save Garage vult de inventaris van een personage tot {0} plekken, het meeste waarmee een save op een PS5 is getest. Kies er minder."
+"There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to {0} slots, the most a save has been tested with on a PS5. Pick fewer.": "Er is geen ruimte in de inventaris voor dit alles. Save Garage vult de inventaris van een personage tot {0} plekken, het meeste waarmee een save op een PS5 is getest. Kies er minder.",
+"Keep this car": "Deze auto houden",
+"Will be removed": "Wordt verwijderd",
+"Removed": "Verwijderd"
 }

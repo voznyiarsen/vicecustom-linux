@@ -2544,5 +2544,8 @@
 "Your save is ready to send to your PS5. Download from it below, or open an earlier download, then choose the save your file replaces.": "你的存档已准备好发送到 PS5。请在下方从 PS5 下载，或打开较早的下载，然后选择你的文件要替换的存档。",
 "Your save is ready to send to your PS5. Find your PS5 below: a recent download from it that wasn’t sent back opens by itself.": "你的存档已准备好发送到 PS5。请在下方找到你的 PS5：最近一次未发回的下载会自动打开。",
 "Send to PS5": "发送到 PS5",
-"There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to {0} slots, the most a save has been tested with on a PS5. Pick fewer.": "物品栏中没有足够空间放下这些物品。Save Garage 最多把角色的物品栏填到 {0} 个栏位，这是已在 PS5 上用存档测试过的最大数量。请少选一些。"
+"There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to {0} slots, the most a save has been tested with on a PS5. Pick fewer.": "物品栏中没有足够空间放下这些物品。Save Garage 最多把角色的物品栏填到 {0} 个栏位，这是已在 PS5 上用存档测试过的最大数量。请少选一些。",
+"Keep this car": "保留这辆车",
+"Will be removed": "将被移除",
+"Removed": "已移除"
 }

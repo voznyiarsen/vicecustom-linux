@@ -2541,5 +2541,8 @@
 "Your save is ready to send to your PS5. Find your PS5 below: a recent download from it that wasn’t sent back opens by itself.": "Ta sauvegarde est prête à être envoyée sur ta PS5. Trouve ta PS5 ci-dessous : un téléchargement récent depuis celle-ci qui n’a pas été renvoyé s’ouvre tout seul.",
 "Send to PS5": "Envoyer sur la PS5",
 "Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: they show up in the loadout, as guns you buy do. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Ajoute les armes qu’un personnage n’a pas encore, chacune avec le kit et les pièces d’origine que le jeu donne avec une arme achetée. Testé sur une PS5 : elles apparaissent dans l’équipement, comme les armes achetées. Seules les armes dont Save Garage a vu le jeu écrire les pièces sont proposées, et rien de ce qu’un personnage possède déjà n’est modifié. Chaque arme occupe quelques emplacements d’inventaire, jusqu’à {0} au total.",
-"There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to {0} slots, the most a save has been tested with on a PS5. Pick fewer.": "Il n’y a pas de place dans l’inventaire pour tout ça. Save Garage remplit l’inventaire d’un personnage jusqu’à {0} emplacements, le maximum testé avec une sauvegarde sur une PS5. Choisis-en moins."
+"There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to {0} slots, the most a save has been tested with on a PS5. Pick fewer.": "Il n’y a pas de place dans l’inventaire pour tout ça. Save Garage remplit l’inventaire d’un personnage jusqu’à {0} emplacements, le maximum testé avec une sauvegarde sur une PS5. Choisis-en moins.",
+"Keep this car": "Garder ce véhicule",
+"Will be removed": "Sera retiré",
+"Removed": "Retiré"
 }

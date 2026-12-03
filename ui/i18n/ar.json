@@ -2541,5 +2541,8 @@
 "Your save is ready to send to your PS5. Find your PS5 below: a recent download from it that wasn’t sent back opens by itself.": "حفظك جاهز للإرسال إلى جهاز PS5. ابحث عن جهازك أدناه: يُفتح تلقائيًا تنزيل حديث منه لم يُرسَل مرة أخرى.",
 "Send to PS5": "أرسل إلى PS5",
 "Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: they show up in the loadout, as guns you buy do. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "يضيف الأسلحة التي لا تملكها الشخصية بعد، كلٌّ منها مع الطقم والقطع الأصلية التي تعطيها اللعبة مع السلاح المشترى. مُختبَر على PS5: تظهر في العتاد، مثل الأسلحة التي تشتريها. لا تُعرض إلا الأسلحة التي رأى Save Garage اللعبة تكتب قطعها، ولا يتغيّر أي شيء تملكه الشخصية أصلًا. يشغل كل سلاح بضع خانات في المخزون، حتى {0} في المجموع.",
-"There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to {0} slots, the most a save has been tested with on a PS5. Pick fewer.": "لا يوجد مكان في المخزون لكل هذه العناصر. يملأ Save Garage مخزون الشخصية حتى {0} خانة، وهو أكبر عدد جُرِّب في حفظ على PS5. اختر عددًا أقل."
+"There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to {0} slots, the most a save has been tested with on a PS5. Pick fewer.": "لا يوجد مكان في المخزون لكل هذه العناصر. يملأ Save Garage مخزون الشخصية حتى {0} خانة، وهو أكبر عدد جُرِّب في حفظ على PS5. اختر عددًا أقل.",
+"Keep this car": "أبقِ هذه السيارة",
+"Will be removed": "ستُزال",
+"Removed": "أُزيلت"
 }
