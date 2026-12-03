@@ -246,8 +246,10 @@ the weapon (left alone, as on the Ammo tab). `problem` is a refusal code (below)
 
 `variantStates` (`engine/weaponunlocks.py`) says how many weapon variants the characters own that the weapon locker won't
 equip yet, because their state in the save's unlock lists isn't the owned one (15): `{"count": 2, "ids": ["520e3438",
-…], "owned": 18, "unlisted": 0, "problem": null}` (`unlisted`: owned variants in neither list, left alone; `problem`:
-`unlock_layout` when the lists can't be read). The page offers the `fixVariants` edit when `count` isn't 0.
+…], "owned": 18, "unlisted": 0, "garments": 138, "problem": null}` (`unlisted`: owned variants in neither list, left
+alone; `garments`: owned garments listed at state 0, which the wardrobe doesn't show; `problem`: `unlock_layout` when
+the lists can't be read). The page offers the `fixVariants` edit when `count` isn't 0; it raises those garments to 15
+too.
 
 It also carries `outfits`, the saved outfits each character can be given ([Saved outfits](#saved-outfits-wardrobe-and-gear-experimental)),
 or `null` with the reason in `errors.outfits` when this save can't show them:
@@ -735,8 +737,10 @@ describe the game writing it, in the inventory section only (and the compendium 
   variant you own, so the weapon locker equips it. Only those state tokens change; an id is never added, moved or
   lowered, and guns, standard kits, parts, camos and metal finishes keep their state (for them it doesn't follow
   ownership). The lists hold one state per id for the whole save, not one per character. The Ammo tab's guns and armory
-  switches do the same. PS5-confirmed by Necrul (0 to 15 made two added variants equippable). Lists that aren't as
-  expected are left alone.
+  switches do the same. PS5-confirmed by Necrul (0 to 15 made two added variants equippable). Every garment the
+  characters own that is listed at state 0 gets 15, the state the game gives a garment it hands out; at 0 the wardrobe
+  doesn't show it. A garment in neither list, or at another state, is left alone. Lists that aren't as expected are
+  left alone.
 
 Each new row is registered in Items as `(row << 4) | list`, and a new parent (a new gun or kit) goes into ParentGuids
 with its first child. New GUIDs keep the console's high 32 bits (those of the save's `sp_player` row) and count up from
