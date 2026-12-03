@@ -45,6 +45,7 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
   under it (GUIDs g+1, g+2, g+3, all equipped). Without a record it is the car before delivery (SaveKey 0,
   VehicleBitSets 0), exactly as the game writes it; with the donor record it is the delivered car (the game's bits
   and preset), and its edition garage is given with it when the save lacks it, as the game delivers them together.
+  The GTA+ Elegy is added only with "experimental": true (edition_not_delivered; GTA+ ELEGY below says why).
   Changing a parked car's plate (plates; built on NexusRisen's pull request #38 and HelloMoon-1's pull request #41,
   written for this module): the 8 bytes of the record's plate TLV (tag 7) and the record's CRC-32, nothing else. Every
   one of the 839 records of the owner's game-written saves has exactly one plate TLV of 8 bytes. Only a car parked in
@@ -106,7 +107,10 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     bad_request. model_not_garageable: a per-car add of a non-edition "garage_unseen" model (aircraft, boat, train,
     military, emergency, industrial, off-road -- the game gives no story-mode way to own one, so it can't build the
     car's component subtree and the car spawns with no tyres and unregistered) without "experimental": true; the curated
-    SPECIAL_VEHICLES keep their own opt-in path. not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the
+    SPECIAL_VEHICLES keep their own opt-in path. no_parts_record: a non-edition car that would go in without a record
+    (SaveKey 0: a model no save or stock build has a record for, like the Jugular, or an explicit "record": "none")
+    without "experimental": true (CARS WITHOUT A RECORD below). edition_not_delivered: the GTA+ Elegy without
+    "experimental": true (GTA+ ELEGY below). not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the
     model's own. Plates (PLATES above): plate_characters, a character other than A-Z, 0-9 and the spaces between the
     halves (lower case too); plate_too_long, more than 3 characters on a side of the emblem (or more than 6 without a
     space); bad_plate, any other plate that doesn't fit the layout: not a string, nothing left of the emblem, a space at
@@ -127,6 +131,45 @@ NOT SUPPORTED YET (not_supported_yet)
   as experimental. Engine hashes differ between car models and bikes (and lower stages / brakes / suspension / KERS aren't
   mapped yet), so those stay not_supported_yet until one-purchase-at-a-time PS5 saves map them. Trunk sizes: each model's
   is fixed (2, 4 or 6) and the game sells no other, so only the size every game-written row of the model has is written.
+
+CARS WITHOUT A RECORD (no_parts_record; 3 Dec 2026, the Discord "Jugular gifted" report)
+  A car added with no record (SaveKey 0, VehicleBitSets 0) spawns on its brake discs with no wheels or tyres and sinks
+  once it moves. Proven three ways: (1) the Jugular has no record anywhere -- no donor in any save (59 distinct
+  decrypted saves read, owner, community, mega, 100%, Leonida), no SaveRift native or Neon Tide shared build -- so
+  every Save Garage version since 1.37.0 has added it on this path, and nassct's screenshots of it (1 and 2 Dec 2026,
+  before and after 1.40.2) show it without wheels each time; (2) 1.40.2 sent every garage_seen car down this path and
+  the 1.41.1 PS5 test (NexusRisen, pull request #74) saw added cars without wheels, which 1.42.2's stock records fixed
+  for the models that have one; (3) the game itself never writes it: across the owner's 15 game-only saves (A0-A6, B7)
+  every owned non-edition car carries a record, and SaveKey 0 is only ever an edition car waiting for delivery.
+  1.40.2's premise that the Jugular came out complete this way was a misreading: its first screenshot (1 Dec, 16:05)
+  already shows it on its discs. So a car that would go in without a record is refused unless "experimental": true.
+  The 14 garage_seen models with no build (Asterope GZ, Street Blazer, FAN-E, '85 Emperor, Esskey, '78 Journey,
+  Jugular, Sojourn, Nimbe, Ragno, '86 Rancher, '70 Reclaimer, '82 Ruiner, Transient) are flagged noRecord by read().
+  What would make one addable: a game-written save (not one an editor touched) with that model bought or delivered and
+  PARKED in a garage spot, so its record is in the Vehicles section; gen_garagedata.py then takes it as a donor.
+  The red "tagged" mark some added cars show is NOT explained here: the game writes no per-vehicle stolen field, no
+  game-written garage or street car has a registration row (only the three edition cars in vehicle_storage_exclusive
+  do: 38 of 38 such rows in the owner's game-only saves, 0 of the 69 other vehicle rows), and VehicleBitSets 0x10 (in
+  the 48 an added car with a record gets) is on just 2 of the owner's 10 non-edition cars (a Comet S2 and a Baller
+  ST-D found on the street) against 32 on every other parked car. Unproven; a PS5 A/B test (the same model added once
+  with VehicleBitSets 32 and once with 48) would settle the 0x10 question.
+
+GTA+ ELEGY (edition_not_delivered; GitHub issue #85, 2 Dec 2026, 1.43.7)
+  An Elegy added to the GTA+ (Caledonia Boulevard / Crosstown) garage showed on the map as parked there, but the
+  garage was empty and its one spot stayed taken. What the game-written saves prove: (1) the game writes this car in
+  one of two states only: waiting for delivery (SaveKey 0, parked at a5e222d4 spot 0, and the garage NOT owned: 8
+  files, all of the owner's playthrough B) or delivered (its record, bits 32, preset elegy_pv_preset1, the garage
+  owned with unlock state 6, AND the delivery task 8c9379f4 "Collect your Venturas BLVD Elegy" (ft_gta_plus_garage)
+  done in ScriptGameCompletion and Discovery: every one of the 41 files with it delivered, from 3 separate
+  playthroughs); (2) the record the game builds for it names model 0x88093e1b, a GTA+ variant that is not one of the
+  game's 334 vehicle models, unlike the other two edition cars, whose records name their own model; (3) no save holds
+  the delivered Elegy at a5e222d4 (it is always where the player last parked it), while ordinary cars park in that
+  garage fine (a Comet S2, a Vitello, a Thrax, all game-written). Save Garage writes neither the delivery task nor, of
+  course, the GTA+ membership, so what it writes (the garage owned plus the Elegy at its spot 0, delivered or waiting)
+  is a state no game-written save has. Inferred, not proven: the game only spawns the GTA+ variant through its own
+  delivery for a GTA+ account, so the row reserves the spot and shows a map blip but no car appears. Kept behind
+  "experimental": true until a PS5 shows otherwise; a car added this way is taken out by removing it by its spot
+  ("a5e222d4:0"), which frees the spot. Writing the delivery task is not offered (paid content).
 
 RISK: experimental. On a PS5 after title update 930.087.001 (30 Nov 2026) a car added with a donor record (a Rhino
 Tank) was there and the game delivered it when asked. On a second PS5 test the same day a parked car's changed plate
@@ -230,6 +273,12 @@ SPECIAL_VEHICLES = (0x2ea68690, 0x65bca221, 0x6827cf72,   # rhino (Rhino Tank), 
 # car garage: the jet spawns inside the garage with no airspace and clips/glitches, and they never list in ScooterBrothers.
 # They need an aircraft storage spot (airstrip/hangar/helipad) we don't place into yet, so they stay out until that exists.
 SPECIAL_PS5_TESTED = frozenset({0x2ea68690, 0x5a9ec131, 0x49863e9c})   # Rhino Tank, Brigade, '20 Marshall — PS5-confirmed
+# Edition cars added only with "experimental": true (edition_not_delivered). The GTA+ Elegy: on a PS5 one added to the
+# GTA+ garage showed on the map but never in the garage, and its spot stayed taken (issue #85, GTA+ ELEGY in the module
+# notes). Its record names the GTA+ variant model 0x88093e1b, which the game delivers itself (delivery task 8c9379f4).
+# The Ultimate Edition Dominator Buggy and the Vintage Vice City '55 Stanier are left as they were: no report either
+# way yet, and their records name their own catalogue models.
+EDITION_EXPERIMENTAL = frozenset({J('elegy')})
 UPGRADE_KEYS = {'upgrades', 'upgrade', 'engine', 'transmission', 'turbo', 'nitrous', 'boost', 'brakes', 'suspension',
                 'armour', 'armor', 'stage', 'mods', 'kers'}
 UPGRADE_KEYS_TOP = UPGRADE_KEYS - {'upgrades'}
@@ -1147,7 +1196,9 @@ def _record_mode(a):
     whenever a complete stock build (garagestock.STOCK) or donor record (garagedata.DONORS) exists so the game spawns
     it with all parts (wheels, tyres, doors, bodywork) instead of a stripped shell, falling back to 'none' only for
     the few models without a build (like the Jugular); garage_unseen and SPECIAL models get 'donor' when a native
-    stock build or clean (un-upgraded) donor record exists (keeping the Rhino Tank's PS5-confirmed route)."""
+    stock build or clean (un-upgraded) donor record exists (keeping the Rhino Tank's PS5-confirmed route). A
+    non-edition 'none' is only written with experimental (no_parts_record, checked in _plan): see CARS WITHOUT A RECORD
+    in the module notes."""
     d = _donor(a['model'], a['edition'])
     if a['record'] == 'donor':
         if d is None:
@@ -1176,6 +1227,10 @@ def _plan(req, v, ctx):
         e = EDITIONS[a['model']]
         if e['slot'] in have_slots:
             continue                                    # the save has this edition car already
+        if a['model'] in EDITION_EXPERIMENTAL and not req['experimental']:
+            # the GTA+ Elegy: the game delivers it itself (task 8c9379f4) and an added one stayed invisible in its
+            # garage on a PS5, holding the spot (issue #85; GTA+ ELEGY in the module notes), so only on request
+            raise fl.FeatureError('edition_not_delivered')
         mode = _record_mode(a)
         if a['plate'] is not None and mode != 'donor':
             raise fl.FeatureError('bad_request')        # a plate goes in a record: a car without one has none
@@ -1241,6 +1296,11 @@ def _plan(req, v, ctx):
                     continue                            # that very car is there: applying the edit again changes nothing
                 raise fl.FeatureError('spot_taken')
             pick = (g, k)
+        if mode == 'none' and not req['experimental']:
+            # no record (SaveKey 0): a shape the game never writes for an owned car, which spawns on its brake discs with
+            # no wheels (the Jugular, 1.40.2-1.43.7; CARS WITHOUT A RECORD in the module notes), so only on request. Checked
+            # after the no-op cases above, so applying an experimental edit again without the flag still changes nothing.
+            raise fl.FeatureError('no_parts_record')
         g, k = pick
         taken.add((g['pid'], g['ambient'], k))
         adds.append(dict(a, mode=mode, kind='garage', garage=g, k=k))
@@ -2143,6 +2203,9 @@ def read(b):
         cat.append({'model': fl.hexid(mh), 'name': m['name'], 'label': m['label'], 'class': m['class'], 'tag': m['tag'],
                     'seen': m['seen'], 'trunk': m['trunk'], 'edition': m['edition'] or None, 'reason': m['reason'],
                     'owned': mh in owned_models, 'special': mh in SPECIAL_VEHICLES and d is not None,
+                    # added on its own (record 'auto') it would go in without a record: refused unless experimental
+                    # (no_parts_record), as it spawns without wheels (CARS WITHOUT A RECORD in the module notes)
+                    'noRecord': _record_mode({'model': mh, 'edition': False, 'record': 'auto'}) == 'none',
                     'childRows': len(child_rows),
                     'registered': any(slot == S_REGISTRATION for _, slot, _ in child_rows),
                     'donor': {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']),
@@ -2158,7 +2221,9 @@ def read(b):
         have = v is not None and any(r['slot'] == e['slot'] and v['by_guid'].get(r['parent_guid']) is v['exclusive'] for r in v['vehicles'])
         eds.append({'model': fl.hexid(mh), 'name': e['model'], 'label': model_label(mh), 'edition': e['edition'],
                     'garage': fl.hexid(e['garage']), 'garageLabel': property_label(e['garage']), 'owned': have,
-                    'donor': bool(e['donor'])})
+                    'donor': bool(e['donor']),
+                    # added only with experimental (edition_not_delivered): the GTA+ Elegy, issue #85
+                    'experimental': mh in EDITION_EXPERIMENTAL})
     out['editionCars'] = eds
     out['tags'] = dict(Counter(m['tag'] for m in MODELS.values()))
     return out
@@ -2168,9 +2233,10 @@ def fill_plan(b, models=None, unseen=False):
     """The "own every vehicle" request the game can hold: {'add': [{'model': hex}, ...], 'left': n, 'skipped': [...]} for
     apply(), listing the catalogue's models the save doesn't own, up to the free garage spots (the first free spot of
     each is picked by apply) and the phone's 40-vehicle limit. Models with a donor record come first (they are the cars
-    the game can deliver), then the garage_seen models without one (added without a record, as a car never spawned), and
-    with unseen=True the rest that no game-written garage shows. Edition cars, special vehicles and cars the save already
-    owns are left out; models limits it to those hashes. Nothing is written: read the plan, then call apply() with it."""
+    the game can deliver), then the ones with an upgraded donor; with unseen=True also the models that would go in
+    without a record (they spawn without wheels, so apply() takes them only with experimental: no_parts_record) and the
+    rest that no game-written garage shows. Edition cars, special vehicles and cars the save already owns are left out;
+    models limits it to those hashes. Nothing is written: read the plan, then call apply() with it."""
     r = read(b)
     if r.get('problem'):
         raise fl.FeatureError(r['problem'])
@@ -2182,8 +2248,8 @@ def fill_plan(b, models=None, unseen=False):
         mh = int(c['model'], 16)
         if c['owned'] or c['special'] or c['tag'] == 'edition' or (want is not None and mh not in want):
             continue
-        if c['tag'] == 'garage_unseen' and not unseen:
-            continue
+        if (c['tag'] == 'garage_unseen' or c['noRecord']) and not unseen:
+            continue                                    # experimental only: never in a game garage, or no record to add
         ranked.append((0 if c['donor'] and (c['donor']['source'] == 'native' or not c['donor']['upgrades']) else 1 if c['donor'] else 2, c['label'], c['model']))
     ranked.sort()
     picks = ranked[:max(0, room)]

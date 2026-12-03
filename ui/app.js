@@ -125,6 +125,8 @@
     save_vehicle_limit: 'More than the 40 vehicles the phone lists. Pick fewer cars.',
     save_no_free_spot: 'No free spot. Give a garage under Garages and properties first.',
     save_model_not_garageable: 'That vehicle isn’t one the game keeps in a garage — an aircraft, boat, train, or a military, emergency or service vehicle. The game has no story-mode way to own one, so a car added from it has no wheels and can stop the save loading. Turn on Experimental to add it anyway, then load the game to check.',
+    save_no_parts_record: 'No game save has a parts record for that car yet, so it would arrive without wheels. Turn on Experimental to add it anyway.',
+    save_edition_not_delivered: 'The game delivers the GTA+ Elegy itself. One added here showed on the map but not in its garage. Turn on Experimental to add it anyway.',
     save_record_shared: 'That car shares its record with another vehicle, so Save Garage won’t remove it. Reload the page and try again.',
     save_remove_unsupported: 'That car has parts Save Garage doesn’t recognise, so it won’t remove it rather than risk the save. Reload the page and try again.',
     save_bad_spot: 'That spot isn’t one a car can go in. Reload the page and try again.',
@@ -2562,7 +2564,11 @@
   const GA_PAGE = 60;
   const GA_TAG = {garage_seen: 'Seen in a game garage', garage_unseen: 'Never in a game garage', edition: 'Edition, GTA+ or pack'};
   const GA_LEGEND = {garage_seen: 'Its kind of vehicle is parked in garages the game wrote.', garage_unseen: 'Never seen in a garage the game wrote: it may not spawn.',
-    edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a complete stock or saved parts record so the car spawns with wheels, doors and bodywork.'};
+    edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a complete stock or saved parts record so the car spawns with wheels, doors and bodywork.',
+    norecord: 'No game save has a parts record for it yet, so it arrives without wheels. Only with Experimental on.'};
+  // a model the engine adds only with experimental (garage.py no_parts_record): it would go in without a record, which
+  // spawns without wheels (the Jugular, Discord "Jugular gifted"); the curated special vehicles keep their own section
+  const gaBare = m => !!m && !!m.noRecord && !m.special;
   // the catalogue's classes: the road classes seen in game garages first
   const GA_CLASSES = ['Sports', 'Supercars', 'Muscle Cars', 'Coupes', 'Sedans', 'SUVs', 'Pickups', 'Vans', 'Bikes', 'Off-Road Vehicles', 'Trucks', 'Utility',
     'Industrial', 'Transport Vehicles', 'Emergency', 'Military', 'Other land vehicles', 'Aircraft', 'Watercraft', 'Trains', 'Trailers', 'Unclassified'];
@@ -2665,6 +2671,10 @@
     // a per-car add of an ungaragerable (garage_unseen) model needs the engine's experimental opt-in (model_not_garageable
     // without it); the curated special vehicles keep their own section and path, so they don't force it here
     if (Object.values(g.add).some(a => { const m = !a.edition && X.byId.get(a.model); return m && m.tag === 'garage_unseen' && !m.special; })) return true;
+    // a car without a record (no_parts_record), picked or chosen as a replacement, and the GTA+ Elegy (edition_not_delivered)
+    if (Object.values(g.add).some(a => !a.edition && gaBare(X.byId.get(a.model)))) return true;
+    if (Object.values(g.replace || {}).some(r => gaBare(X.byId.get(r.model)))) return true;
+    if (Object.values(g.add).some(a => a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental)) return true;
     return Object.keys(g.give).some(pid => GA_EXP.has(X.props.get(pid)?.kind));
   }
   const gaCap = garage => Number(String(garage || '').slice(-1)) || 1;
@@ -2741,6 +2751,9 @@
     g.exp = gaNeedsExp(file);
   }
   const gaTagChip = t => `<span class="wd-tag ga-tag--${esc(t)}">${GA_TAG[t] || esc(t)}</span>`;
+  // the record a model is added with: "Car record", or a warning that it has none (it arrives without wheels)
+  const gaRecordChip = m => gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>'
+    : gaBare(m) ? `<span class="wd-tag ga-tag--exp" title="${esc(GA_LEGEND.norecord)}">No parts record</span>` : '';
   // what a car gets without asking (garage.py's "auto"): a garage_seen civilian car takes its stock or donor record
   // whenever one is available so it spawns complete (wheels, doors and bodywork) and registered; any other car keeps
   // a native stock record or a clean donor record. Mirrors garage._record_mode so the picker sends what the engine resolves.
@@ -3127,7 +3140,8 @@
             <label class="toggle"><input type="checkbox" role="switch" id="ga-seen" data-ga-seen ${W.seen ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only models seen in a game garage</label></div>
           <div id="ga-models">${gaModelList(s, plan, repFor ? true : room && !noSpot)}</div></div></div>
       <dl class="wd-legend">${['garage_seen', 'garage_unseen', 'edition'].map(t => `<div><dt>${gaTagChip(t)}</dt><dd>${GA_LEGEND[t]}</dd></div>`).join('')}
-        <div><dt><span class="wd-tag ga-tag--record">Car record</span></dt><dd>${GA_LEGEND.record}</dd></div></dl></div>`;
+        <div><dt><span class="wd-tag ga-tag--record">Car record</span></dt><dd>${GA_LEGEND.record}</dd></div>
+        ${gaExpOn(s.file) ? `<div><dt><span class="wd-tag ga-tag--exp">No parts record</span></dt><dd>${GA_LEGEND.norecord}</dd></div>` : ''}</dl></div>`;
   }
   // the models the class, the filter and the search leave: the search reads the class in the page's language too, and
   // skips spaces and dashes, so 300h finds the 300-H (as pull request #41's search does)
@@ -3136,7 +3150,7 @@
     const expOn = gaExpOn(file);
     const squash = t => t.replace(/[\s\u2010-\u2015-]+/g, '');
     const text = m => m.text + ' ' + (cls[m.class] ??= String(T(gaClass(m.class))).toLowerCase());
-    return X.models.filter(m => !m.special && (expOn || m.tag !== 'garage_unseen') && (!W.cls || m.class === W.cls) && (!W.seen || m.tag === 'garage_seen')
+    return X.models.filter(m => !m.special && (expOn || (m.tag !== 'garage_unseen' && !gaBare(m))) && (!W.cls || m.class === W.cls) && (!W.seen || m.tag === 'garage_seen')
       && words.every(w => { const t = text(m); return t.includes(w) || squash(t).includes(squash(w)); }));
   }
   // where the save's own car of a model is: a link to its spot under Your garages, else what kind of car it is
@@ -3170,7 +3184,7 @@
           <div class="ga-card-body">
             <span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span>
             <span class="sub"><span>${esc(gaClass(m.class))}</span>${m.edition ? `<span data-no-i18n> · ${esc(m.edition)}</span>` : ''}</span>
-            <div class="ga-card-tags">${gaTagChip(m.tag)}${gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>' : ''}${parked}</div>
+            <div class="ga-card-tags">${gaTagChip(m.tag)}${gaRecordChip(m)}${parked}</div>
           </div>
           <div class="ga-card-foot"><button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button></div>
         </li>`;
@@ -3179,11 +3193,15 @@
     }
     const rows = shown.map(m => `<li class="${n[m.model] ? 'on' : ''}"${why(m)}><div class="ga-mrow">${gaPic(m)}
         <span class="txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span><span class="sub"><span>${esc(gaClass(m.class))}</span>${m.edition ? `<span data-no-i18n> · ${esc(m.edition)}</span>` : ''}</span></span>
-        <span class="tags">${gaTagChip(m.tag)}${gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>' : ''}${m.owned ? '<span class="wd-tag">In this save</span>' + gaParked(s.file, plan, m.model) : ''}${n[m.model] ? `<span class="wd-tag ga-tag--picked">${esc(`${nf.format(n[m.model])} picked`)}</span>` : ''}</span>
+        <span class="tags">${gaTagChip(m.tag)}${gaRecordChip(m)}${m.owned ? '<span class="wd-tag">In this save</span>' + gaParked(s.file, plan, m.model) : ''}${n[m.model] ? `<span class="wd-tag ga-tag--picked">${esc(`${nf.format(n[m.model])} picked`)}</span>` : ''}</span>
         <button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button></div></li>`).join('');
     return `${meta}<ul class="ga-list${shown.some(gaArt) ? ' with-pics' : ''}">${rows}</ul>${more}`;
   }
 
+  // the GTA+ Elegy (garage.py EDITION_EXPERIMENTAL): the game delivers it itself, and one added here showed on the map but
+  // never in its garage, its spot taken (issue #85), so it is offered only with Experimental on, with the reason
+  const GA_ED_EXP = 'The game delivers this car itself. One added here showed on the map but not in its garage, and its spot stayed taken. Turn on Experimental to add it anyway.';
+  const GA_ED_EXP_ON = 'May not appear in its garage. If it doesn’t, remove it from its spot under Your garages.';
   // the GTA+ Elegy, the Ultimate Edition Dominator Buggy and the Vintage Vice City '55 Stanier: waiting for delivery
   // (no record: the game delivers it) or delivered (the record, and its garage with it)
   function gaEditions(s, plan) {
@@ -3196,8 +3214,10 @@
       else if (a) state = `<span class="note">${a.record === 'donor' ? 'Will be added, delivered with its garage.' : 'Will be added, waiting for delivery.'} Save edits to apply it.</span>
         ${gaPickPlate('e:' + e.model, a)}<button class="btn small" data-act="ga-ed-undo" data-id="${esc(e.model)}">Undo</button>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}`;
       else if (plan.edBlocked[e.model]) state = '<span class="note">Its garage’s first spot is taken.</span>';
+      else if (e.experimental && !gaExpOn(s.file)) state = `<span class="note">${GA_ED_EXP}</span>`;
       else state = `<button class="btn small" data-act="ga-ed" data-id="${esc(e.model)}" data-value="none" ${room ? '' : 'disabled'}>Add, waiting for delivery</button>
         <button class="btn small" data-act="ga-ed" data-id="${esc(e.model)}" data-value="donor" ${room && e.donor ? '' : 'disabled'}>Add, delivered</button>`;
+      if (e.experimental && !e.owned && gaExpOn(s.file)) state = `${riskTag('experimental')}<span class="note">${GA_ED_EXP_ON}</span>${state}`;
       return `<li class="ga-ed${a ? ' is-new' : ''}">${gaPic(m)}<div class="ga-ed-txt"><span class="nm" data-no-i18n>${esc(e.label)}</span>
           <span class="sub"><span data-no-i18n>${esc(e.edition)}</span> · ${gaPropTitle(garage)}</span></div><div class="ga-ed-act">${state}</div></li>`;
     }).join('');
@@ -3444,14 +3464,17 @@
     if (on) g.give[pid] = true; else delete g.give[pid];
     gaTidy(file);
   }
-  // Experimental off: its properties, the cars in parking spots, and any ungaragerable (garage_unseen) picks go
+  // Experimental off: its properties, the cars in parking spots, any ungaragerable (garage_unseen) picks, cars without a
+  // record (picked or as a replacement) and the GTA+ Elegy go
   function gaExpOff(file) {
     const G = S.garage[file], g = gaDraft(file), X = gaIndex(G), P = X.props;
     for (const pid of Object.keys(g.give)) if (GA_EXP.has(P.get(pid)?.kind)) delete g.give[pid];
     for (const [k, a] of Object.entries(g.add)) {
       const m = !a.edition && X.byId.get(a.model);
-      if (/:ambient:/.test(a.spot || '') || (m && m.tag === 'garage_unseen' && !m.special)) delete g.add[k];
+      if (/:ambient:/.test(a.spot || '') || (m && m.tag === 'garage_unseen' && !m.special) || gaBare(m)) delete g.add[k];
+      else if (a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental) delete g.add[k];
     }
+    for (const [spot, r] of Object.entries(g.replace || {})) if (gaBare(X.byId.get(r.model))) delete g.replace[spot];
     S.ga.exp = false;
     gaTidy(file);
   }

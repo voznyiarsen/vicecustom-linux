@@ -2414,5 +2414,16 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "どの地点をスキャンしたかはセーブデータに記録されないため、ここでは設定できません。",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "ギャングの制圧は複数の場所に書き込まれ、独自の報酬を渡すため、ここで設定するのは安全ではありません。",
 "The strength skill isn’t among the values Save Garage can set.": "筋力のスキルは Save Garage が設定できる値には含まれません。",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "これはあなたの犯罪プロフィールを数えるもので、Save Garage が決して編集しないトロフィーの鏡のようなものです。"
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "これはあなたの犯罪プロフィールを数えるもので、Save Garage が決して編集しないトロフィーの鏡のようなものです。",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "この車のパーツ記録を持つセーブデータはまだないため、ホイールなしで届きます。",
+"Turn on Experimental to add it anyway.": "それでも追加するには「実験的」をオンにしてください。",
+"The game delivers the GTA+ Elegy itself.": "GTA+ Elegy はゲームが自ら納車します。",
+"One added here showed on the map but not in its garage.": "ここで追加したものはマップには表示されましたが、ガレージにはありませんでした。",
+"No game save has a parts record for it yet, so it arrives without wheels.": "この車のパーツ記録を持つセーブデータはまだないため、ホイールなしで届きます。",
+"Only with Experimental on.": "「実験的」がオンのときのみ。",
+"No parts record": "パーツ記録なし",
+"The game delivers this car itself.": "この車はゲームが自ら納車します。",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "ここで追加したものはマップには表示されましたが、ガレージにはなく、その枠も埋まったままでした。",
+"May not appear in its garage.": "ガレージに表示されない場合があります。",
+"If it doesn’t, remove it from its spot under Your garages.": "表示されない場合は、「あなたのガレージ」でその枠から外してください。"
 }

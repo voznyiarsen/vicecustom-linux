@@ -2414,5 +2414,16 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "Сохранение не хранит, какие места отсканированы, поэтому здесь это задать нельзя.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "Зачистка банды записывается в нескольких местах и выдаёт свои награды, поэтому задавать её здесь небезопасно.",
 "The strength skill isn’t among the values Save Garage can set.": "Навык силы не входит в значения, которые Save Garage может задать.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Это отслеживает твой профиль преступника, который похож на зеркало трофеев, которое Save Garage никогда не меняет."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Это отслеживает твой профиль преступника, который похож на зеркало трофеев, которое Save Garage никогда не меняет.",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "Пока ни в одном сохранении нет записи деталей этой машины, поэтому она появилась бы без колёс.",
+"Turn on Experimental to add it anyway.": "Включи «Экспериментально», чтобы всё равно её добавить.",
+"The game delivers the GTA+ Elegy itself.": "Игра сама доставляет GTA+ Elegy.",
+"One added here showed on the map but not in its garage.": "Добавленная здесь машина была видна на карте, но не в своём гараже.",
+"No game save has a parts record for it yet, so it arrives without wheels.": "Пока ни в одном сохранении нет записи её деталей, поэтому она появляется без колёс.",
+"Only with Experimental on.": "Только с включённым «Экспериментально».",
+"No parts record": "Нет записи деталей",
+"The game delivers this car itself.": "Игра сама доставляет эту машину.",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "Добавленная здесь машина была видна на карте, но не в своём гараже, а её место осталось занятым.",
+"May not appear in its garage.": "Может не появиться в своём гараже.",
+"If it doesn’t, remove it from its spot under Your garages.": "Если её нет, убери её с места в разделе «Твои гаражи»."
 }

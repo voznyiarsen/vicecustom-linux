@@ -2417,5 +2417,16 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "存档不会记录你扫描了哪些地点，所以这里无法设置。",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "清剿帮派会写入多个位置并发放各自的奖励，所以在这里设置并不安全。",
 "The strength skill isn’t among the values Save Garage can set.": "力量技能不在 Save Garage 能设置的数值之内。",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "这会记录你的犯罪档案，它看起来像是 Save Garage 从不编辑的奖杯镜像。"
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "这会记录你的犯罪档案，它看起来像是 Save Garage 从不编辑的奖杯镜像。",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "还没有任何存档包含这辆车的零件记录，所以它会没有轮子。",
+"Turn on Experimental to add it anyway.": "开启“实验性”即可照样添加。",
+"The game delivers the GTA+ Elegy itself.": "GTA+ Elegy 由游戏自己交付。",
+"One added here showed on the map but not in its garage.": "在这里添加的一辆在地图上显示了，但没有出现在它的车库里。",
+"No game save has a parts record for it yet, so it arrives without wheels.": "还没有任何存档包含它的零件记录，所以它到达时没有轮子。",
+"Only with Experimental on.": "仅在开启“实验性”时。",
+"No parts record": "无零件记录",
+"The game delivers this car itself.": "这辆车由游戏自己交付。",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "在这里添加的一辆在地图上显示了，但没有出现在它的车库里，车位也一直被占着。",
+"May not appear in its garage.": "可能不会出现在它的车库里。",
+"If it doesn’t, remove it from its spot under Your garages.": "如果没有出现，请在“你的车库”中把它从车位上移除。"
 }

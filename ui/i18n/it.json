@@ -2414,5 +2414,16 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "Il salvataggio non registra quali punti sono stati scansionati, quindi questo non si può impostare qui.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "La ripulitura di una gang viene scritta in più punti e dà le proprie ricompense, quindi impostarla qui non è sicuro.",
 "The strength skill isn’t among the values Save Garage can set.": "L’abilità di forza non è tra i valori che Save Garage può impostare.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Questo tiene traccia del tuo profilo criminale, che sembra lo specchio dei trofei che Save Garage non modifica mai."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Questo tiene traccia del tuo profilo criminale, che sembra lo specchio dei trofei che Save Garage non modifica mai.",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "Nessun salvataggio ha ancora una scheda dei pezzi per quell’auto, quindi arriverebbe senza ruote.",
+"Turn on Experimental to add it anyway.": "Attiva Sperimentale per aggiungerla comunque.",
+"The game delivers the GTA+ Elegy itself.": "Il gioco consegna da sé la GTA+ Elegy.",
+"One added here showed on the map but not in its garage.": "Una aggiunta qui è comparsa sulla mappa, ma non nel suo garage.",
+"No game save has a parts record for it yet, so it arrives without wheels.": "Nessun salvataggio ha ancora una scheda dei pezzi per questa, quindi arriva senza ruote.",
+"Only with Experimental on.": "Solo con Sperimentale attivo.",
+"No parts record": "Nessuna scheda dei pezzi",
+"The game delivers this car itself.": "Il gioco consegna da sé quest’auto.",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "Una aggiunta qui è comparsa sulla mappa, ma non nel suo garage, e il suo posto è rimasto occupato.",
+"May not appear in its garage.": "Potrebbe non comparire nel suo garage.",
+"If it doesn’t, remove it from its spot under Your garages.": "Se non compare, rimuovila dal suo posto in I tuoi garage."
 }

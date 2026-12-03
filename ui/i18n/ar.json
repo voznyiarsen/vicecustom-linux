@@ -2414,5 +2414,16 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "لا يسجّل الحفظ أي الأماكن تم مسحها، لذا لا يمكن ضبط هذا هنا.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "تُكتب تصفية العصابة في عدة أماكن وتمنح مكافآتها الخاصة، لذا ضبطها هنا ليس آمنًا.",
 "The strength skill isn’t among the values Save Garage can set.": "مهارة القوة ليست من القيم التي يستطيع Save Garage ضبطها.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "هذا يتتبّع ملفّك الإجرامي، الذي يشبه مرآة التروفيات التي لا يعدّلها Save Garage أبدًا."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "هذا يتتبّع ملفّك الإجرامي، الذي يشبه مرآة التروفيات التي لا يعدّلها Save Garage أبدًا.",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "لا يحتوي أي حفظ بعد على سجل قطع لهذه السيارة، لذا ستصل بلا عجلات.",
+"Turn on Experimental to add it anyway.": "شغّل التجريبي لإضافتها رغم ذلك.",
+"The game delivers the GTA+ Elegy itself.": "اللعبة تسلّم GTA+ Elegy بنفسها.",
+"One added here showed on the map but not in its garage.": "سيارة أُضيفت هنا ظهرت على الخريطة لكن ليس في مرآبها.",
+"No game save has a parts record for it yet, so it arrives without wheels.": "لا يحتوي أي حفظ بعد على سجل قطع لها، لذا تصل بلا عجلات.",
+"Only with Experimental on.": "فقط مع تشغيل التجريبي.",
+"No parts record": "لا يوجد سجل قطع",
+"The game delivers this car itself.": "اللعبة تسلّم هذه السيارة بنفسها.",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "سيارة أُضيفت هنا ظهرت على الخريطة لكن ليس في مرآبها، وبقي مكانها مشغولًا.",
+"May not appear in its garage.": "قد لا تظهر في مرآبها.",
+"If it doesn’t, remove it from its spot under Your garages.": "إن لم تظهر، أزلها من مكانها ضمن مرائبك."
 }

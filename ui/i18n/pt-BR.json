@@ -2414,5 +2414,16 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "O save não registra quais pontos foram escaneados, então isso não dá para definir aqui.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "A limpeza de uma gangue é gravada em vários lugares e dá as próprias recompensas, então defini-la aqui não é seguro.",
 "The strength skill isn’t among the values Save Garage can set.": "A habilidade de força não está entre os valores que o Save Garage pode definir.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Isso acompanha o seu perfil criminal, que parece o espelho de troféus que o Save Garage nunca edita."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Isso acompanha o seu perfil criminal, que parece o espelho de troféus que o Save Garage nunca edita.",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "Nenhum save tem ainda um registro de peças desse carro, então ele chegaria sem rodas.",
+"Turn on Experimental to add it anyway.": "Ative Experimental para adicioná-lo mesmo assim.",
+"The game delivers the GTA+ Elegy itself.": "O jogo entrega o GTA+ Elegy por conta própria.",
+"One added here showed on the map but not in its garage.": "Um adicionado aqui apareceu no mapa, mas não na garagem dele.",
+"No game save has a parts record for it yet, so it arrives without wheels.": "Nenhum save tem ainda um registro de peças dele, então ele chega sem rodas.",
+"Only with Experimental on.": "Só com Experimental ativado.",
+"No parts record": "Sem registro de peças",
+"The game delivers this car itself.": "O jogo entrega este carro por conta própria.",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "Um adicionado aqui apareceu no mapa, mas não na garagem dele, e a vaga continuou ocupada.",
+"May not appear in its garage.": "Pode não aparecer na garagem dele.",
+"If it doesn’t, remove it from its spot under Your garages.": "Se não aparecer, remova-o da vaga em Suas garagens."
 }

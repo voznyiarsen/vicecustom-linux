@@ -2414,5 +2414,16 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "La sauvegarde ne retient pas quels endroits sont scannés, donc cela ne peut pas être réglé ici.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "Un nettoyage de gang est écrit à plusieurs endroits et donne ses propres récompenses, donc le régler ici n’est pas sûr.",
 "The strength skill isn’t among the values Save Garage can set.": "La compétence de force ne fait pas partie des valeurs que Save Garage peut régler.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Cela suit ton profil criminel, qui ressemble au miroir des trophées que Save Garage ne modifie jamais."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Cela suit ton profil criminel, qui ressemble au miroir des trophées que Save Garage ne modifie jamais.",
+"No game save has a parts record for that car yet, so it would arrive without wheels.": "Aucune sauvegarde n’a encore de fiche de pièces pour cette voiture, elle arriverait donc sans roues.",
+"Turn on Experimental to add it anyway.": "Active Expérimental pour l’ajouter quand même.",
+"The game delivers the GTA+ Elegy itself.": "Le jeu livre lui-même la GTA+ Elegy.",
+"One added here showed on the map but not in its garage.": "Une voiture ajoutée ici est apparue sur la carte, mais pas dans son garage.",
+"No game save has a parts record for it yet, so it arrives without wheels.": "Aucune sauvegarde n’a encore de fiche de pièces pour elle, elle arrive donc sans roues.",
+"Only with Experimental on.": "Seulement avec Expérimental activé.",
+"No parts record": "Pas de fiche de pièces",
+"The game delivers this car itself.": "Le jeu livre lui-même cette voiture.",
+"One added here showed on the map but not in its garage, and its spot stayed taken.": "Une voiture ajoutée ici est apparue sur la carte, mais pas dans son garage, et sa place est restée occupée.",
+"May not appear in its garage.": "Peut ne pas apparaître dans son garage.",
+"If it doesn’t, remove it from its spot under Your garages.": "Sinon, retire-la de sa place dans Tes garages."
 }
