@@ -18,6 +18,7 @@ app's Credits view lists the same projects and contributors.
 | **[gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory)** | [Noamb15](https://github.com/Noamb15) | MIT | Save Garage reads and writes the game's save container with code ported from it, for saves from an Xbox, VIctory and Whiplash. |
 | **[SaveRift native vehicle catalog](https://github.com/Joshhooger/HTOS-web/tree/main/static/gta6-cars/native)** | SaveRift contributors | Apache-2.0 | Stock vehicle part lists and configuration hashes (`engine/garagestock.py`) so added garage cars spawn complete with wheels, tyres, doors and bodywork. |
 | **[Neon Tide](https://github.com/NeonTideVI/neon-tide)** | [NeonTideVI](https://github.com/NeonTideVI) | GPL-3.0-or-later | Base wear-row findings, shared community vehicle part lists for `garage_seen` models absent from the native catalog and `garagedata.DONORS`, and the police look: the patrol Tempesta's and '19 Buffalo's part lists, the rows of a game-made Tempesta and the record number in bytes 24-25 (`engine/garagepolice.py`). |
+| **[gta6-hash-database](https://github.com/NotHGM/gta6-hash-database)** | [NotHGM](https://github.com/NotHGM) | MIT | The clothing data (`engine/garmentdata.py`) names garments by hashing over the game's model file names it lists, and links each garment to its model. |
 
 In detail:
 
@@ -55,12 +56,18 @@ In detail:
   its list of models with a police spec (`vehicles.rs` `SERVICE`), the `vehiclespec_<model>_police_spec_item` naming
   that identifies `0x4e72e665` as the police Gauntlet Hellfire, and the way it numbers a built record (bytes 24-25).
   Its code was read, never run.
+- **gta6-hash-database:** `tools/gen_garmentdata.py` reads the drawable (3D model file) names in its
+  `data/community/hashes_*.tsv` to find garment names by hashing, and to pick each garment model's file name for the
+  link to GTA VI Explorer. The names and links it found are bundled in `engine/garmentdata.py` (from commit ea9a3ac),
+  with the MIT licence's notice at its top.
 
 ### Services and libraries
 
 | Name | What it is | What it does for Save Garage |
 |---|---|---|
 | **[GarlicSaves](https://garlicsaves.com)** | Online service | Decrypts and re-encrypts saves and derives Data Transfer keys. Save Garage signs in to it with your own GarlicSaves account and sends the worker key GarlicSaves gives that sign-in. |
+| **[GTA VI Explorer](https://six.mics.dev)** | Fan website about the game's files | Its data for the game's own outfits gave the model, colour and hash of unnamed costume pieces (`docs/outfit-notes.md`). The clothing data links each garment to its model's page there, and some saved outfits to the game outfit with the same models. Only addresses are bundled: model file names and outfit numbers in `engine/garmentdata.py`. |
+| **[GTA Fits](https://gtafits.com)** | Fan website about the game's clothes | Its pictures, named by garment hash, showed which garments exist as items and what colour they are (`docs/outfit-notes.md`). Nothing from it is bundled. |
 | **[psutil](https://github.com/giampaolo/psutil)** | Python library by Giampaolo Rodola, BSD 3-Clause License (its licence is in the package) | Finds the IPv6 address of the network adapter a PS5 uses when it asks for IPv6 data. |
 
 ## Contributors
@@ -72,6 +79,7 @@ and issues.
 |---|---|---|
 | **[HelloMoon-1](https://github.com/HelloMoon-1)** | PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix, and the plate and spot-picker ideas. | [#10](https://github.com/NotHGM/save-garage/pull/10), [#14](https://github.com/NotHGM/save-garage/pull/14), [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23), [#35](https://github.com/NotHGM/save-garage/pull/35), [#31](https://github.com/NotHGM/save-garage/issues/31), [#32](https://github.com/NotHGM/save-garage/pull/32), [#33](https://github.com/NotHGM/save-garage/pull/33), [#34](https://github.com/NotHGM/save-garage/pull/34), [#40](https://github.com/NotHGM/save-garage/pull/40), [#42](https://github.com/NotHGM/save-garage/pull/42), [#41](https://github.com/NotHGM/save-garage/pull/41) |
 | **[ImNotTom](https://github.com/ImNotTom)** | The PS5 Pro findings behind the send-back fix. | [#10](https://github.com/NotHGM/save-garage/pull/10) |
+| **[marczukmichal](https://github.com/marczukmichal)** | The Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask's hash. | [#104](https://github.com/NotHGM/save-garage/issues/104), [#105](https://github.com/NotHGM/save-garage/pull/105), [#106](https://github.com/NotHGM/save-garage/pull/106), [#107](https://github.com/NotHGM/save-garage/pull/107) |
 | **[NexusRisen](https://github.com/NexusRisen)** | Fixes for cash stats, edit ordering and GarlicSaves outages, and the plate idea. | [#38](https://github.com/NotHGM/save-garage/pull/38) |
 | **[ShujiJaeger](https://github.com/ShujiJaeger)** | The strength, cardio and focus levels and the capacity bars. | [HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4), [#22](https://github.com/NotHGM/save-garage/pull/22) |
 | **slaysohard** (on Discord) | The fully unlocked save used to research garages, clothing, properties, the bank tier and the full map. | |
@@ -82,7 +90,7 @@ and issues.
 |---|---|---|
 | **slaysohard** (on Discord) | A GTA VI save with nearly everything in the game unlocked: full garages with upgraded vehicles, every clothing item, all properties and the bank's top tier | Decrypting and studying it shows where the game keeps these, which is what editing them in Save Garage builds on: the Premium tier's fourth money box ($2,000,000), and the last 167 of the map's 889 regions, which its game-written map list holds. |
 | **A community save** (shared for research; no handle recorded) | A modded GTA VI save whose PlayerSavedOutfits holds saved outfits an editor stored under the game's generic "Outfit" name | Three of its saved outfits (two for Jason, one for Lucia) are offered in the Wardrobe's Saved outfits as experimental, unnamed "Outfit N" presets, each built from real item-catalogue garments and piercings. Only the garment hashes and their colours are kept, never account data. |
-| **AlexZero** | The Leonida mod menu | Nine of Lucia's saved outfits in the Wardrobe's Saved outfits, and 1,466 more garments in the item catalogue, were captured with it on the owner's PS5 and confirmed there. The outfits and garments are the game's own data: only their hashes, the game's own outfit names and its internal garment names are kept, none of the menu's text. |
+| **AlexZero** | The Leonida mod menu | Nine of Lucia's and seven of Jason's saved outfits in the Wardrobe's Saved outfits, and 1,466 more garments in the item catalogue, were captured with it on the owner's PS5 and confirmed there. The outfits and garments are the game's own data: only their hashes, the game's own outfit names and its internal garment names are kept, none of the menu's text. |
 | **[alfizari](https://github.com/alfizari)** | [GTA-6-Save-decrypt](https://github.com/alfizari/GTA-6-Save-decrypt) | Worked out the save container's encryption, integrity trailer and header checksum. |
 | **[earthonion](https://github.com/earthonion)** | | Checksum fixes for that work. |
 | **[LilBigJP](https://github.com/LilBigJP)** | [ztrx-ps5-save-import](https://github.com/LilBigJP/ztrx-ps5-save-import) (GPL-3.0) | First documented the Xbox "Save Game Header". |

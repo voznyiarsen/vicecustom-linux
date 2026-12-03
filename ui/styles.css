@@ -706,6 +706,11 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .of-stats { margin: var(--sg-space-5) 0 var(--sg-space-3); }
 .of-acts { margin-bottom: var(--sg-space-2); }
 .of-note-all { margin: 0 0 var(--sg-space-4); }
+.oe-kits, .oe-found { display: grid; gap: var(--sg-space-1); list-style: none; padding: 0; margin: var(--sg-space-2) 0; }
+.oe-flag input { inline-size: 7ch; }
+.oe-kit, .oe-found li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; padding: .4rem .7rem; min-width: 0;
+  border-radius: var(--sg-radius-sm); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); overflow-wrap: anywhere; }
+.oe-kit .btn { margin-left: auto; }
 .of-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--sg-space-2); list-style: none; padding: 0; margin: 0; }
 .of-card { display: grid; align-content: start; gap: .35rem; min-width: 0; padding: .6rem .75rem .75rem; border-radius: var(--sg-radius-sm);
   background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }

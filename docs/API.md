@@ -56,7 +56,7 @@ The whole app state, polled about once a second by the UI.
   "skipped": [{"file": "sdimg_SAVEDATASARC0003", "subtitle": "Mission name", "why": "damaged", "savedAt": "2026-11-23T16:50:01Z" | null}],   // story saves left out: "damaged" or "layout"
   "users": [{"id": "1447854d", "name": "Name"}],   // the users of the PS5 the session came from (its transfer data)
   "fileCount": 11,                                    // saves of the downloaded account, all of which go back to the PS5
-  "version": "1.46.0",
+  "version": "1.47.0",
   "canQuit": false,                                   // true in the desktop builds
   "update": {"auto": true, "mode": "install", "why": null, "flavour": "windows", "status": "ready", "current": "1.30.0",
              "latest": "1.30.1", "error": null, "progress": null, "total": null, "checked": 1795651200, "installed": null,
@@ -186,6 +186,41 @@ left under 5,328), and `missing`, each entry
 `{"id": "0fbfda6f", "type": "sporting", "name": "ammo_sporting", "label": "Small game rifle ammo", "full": 200}`.
 Only the ten ordinary ammo types with known full loads are offered (`pistol`, `revolver`, `smg`, `rifle`, `shotgun`,
 `sniper`, `marksman`, `mg`, `minigun`, `sporting`). Experimental, not tested on a PS5 yet.
+
+## GET /api/garments
+
+Notes on garments, as data (engine/garments.py, read only, the same for every save): every garment the app knows, the bundled
+saved outfits with their garments, the StateName words and the categories. Nothing here is used to decide what an edit
+writes. A garment carries the name of one 3D model file (`link`) for a link to that model's page on GTA VI Explorer
+(`explorer.item` + `link`), which shows the model in a colour the site picked. No picture is bundled. The page doesn't show any of this yet.
+
+```jsonc
+{
+  "garments": [{"id": "5d61ba5b", "label": "Fishnet stockings", "name": "garment_s01_basebottomstights_fr1_002_001",
+                "nameFrom": "search", "grade": "confirmed", "type": "basebottomstights", "body": "fr1", "model": "002",
+                "colour": "001", "cat": "underwear", "kind": "clothing", "who": ["lucia"], "slot": "75eb6957",
+                "tags": ["edited"], "inCatalogue": true, "note": "…", "link": "basebottomstights_fr1_002_stockings_lw_long_full"}, …],
+  "outfits": [{"id": "j-880274e1", "who": "jason", "name": "Jumpsuit", "slot": "880274e1",
+               "kits": [["fe635241", "44e21c90"], …], "explorer": [169, 4, 4]}, …],
+  "states": {"44e21c90": "base", "026594cd": "down", …},
+  "slots": {"75eb6957": "slotid_wardrobe_undergarments_lower", …},
+  "categories": ["tops", …, "piercings", "costume"],
+  "explorer": {"item": "https://six.mics.dev/clothes?item=", "outfit": "https://six.mics.dev/customize?who={who}&outfit={n}"}
+}
+```
+
+`nameFrom`: `catalogue` (the item catalogue's name), `outfits` (outfitdata.NAMES) or `search` (engine/garmentdata.py,
+found by hashing the naming pattern over every real model). `grade`: `family` or `single` for a search name (another
+colour of the same model named too, or not), or from the hand-checked notes `confirmed` (two independent proofs),
+`ps5` (seen on a PS5) or `candidate` (a likely reading, not proven); a costume piece nobody has a
+reading for has no `grade` and the label "Costume piece". `model` and `colour` are the two
+numbers of the name; `who` the characters that can have it (the catalogue's, else the bundled outfits', else the name's
+body code). `outfits` lists the bundled outfits that hold the garment and `states` the StateNames they use.
+`candidates` (on a few costume pieces) are model files it may be, never shown as its own. `hidesOutfit` lists the
+characters for whom a PS5 showed the garment hiding a whole saved outfit (`equip.HIDES`); the Outfit editor and Equip
+item by hash refuse it for them (`hides_outfit`). An outfit's `explorer` is
+[the game outfit number on GTA VI Explorer whose models include every named garment of it, the named garments, all its
+garments]: a candidate, as unnamed pieces are not compared.
 
 ## GET /api/items/catalog
 
@@ -1600,3 +1635,26 @@ this build, or files missing), `network` (the download didn't finish), `disk`, `
 `start_failed` (the new version didn't answer `/api/state` within 90 s, or stopped before it did, so the old version
 was put back) or `internal`. A version that didn't start or couldn't be installed (`start_failed`, `install_failed`)
 is not tried again; the other failures are retried at the next check.
+
+## Equip item by hash (experimental)
+
+`GET /api/equip?file=<slot file>&who=jason|lucia&hash=0xD63D6549[&mode=equip|unequip&add=1&ack=1]` returns `{item, preview?, refused?}`:
+`item` is `equip.inspect` (name, slot, category, compatibility, ownership, worn state, conflicts, `verified`), `preview` the log lines applying the
+change would produce, `refused` the engine's refusal code. Nothing is written. The change itself is the `equip` edit of the save job:
+`{"equip": {"jason": {"equip": ["0xD63D6549"], "unequip": [], "addIfMissing": false, "acknowledgeUnverified": true}}}`.
+Refusals include `kept_elsewhere` (the game keeps what is worn at that slot outside the outfit's kits in this save, as for Lucia's hat and
+glasses), `same_slot` (two equips at one slot in one edit) and `hides_outfit` (a piece in `equip.HIDES`, which a PS5 showed hiding a whole
+saved outfit, even acknowledged; Jason's sports gloves `0xD63D6549` are one). In a save job the StateName evidence is the save before the job's outfit parts.
+
+## Outfit editor (experimental)
+
+- `GET /api/outfit-editor?file=` returns `outfiteditor.read`: per character the outfit worn, the 11 outfit slots, the labels it may use, the StateNames (`states`: hash and word, where known), `shown` (each garment's StateNames in the evidence) and `problem`/`problemDetail`.
+- `GET /api/outfit-editor/export?file=&who=&slot=` returns one slot as `{"format": "save-garage-outfit", "version": 1, "character", "slot", "label", "labelName", "flag", "kits": [[garment, state]]}`.
+- `POST /api/outfit-editor/import {"data": <export>}` returns `{character, slot, target}` or `{refused}`. `POST /api/outfit-editor/check {"file", "edit"}` returns `{problems, preview}` or `{refused, detail}`. Neither writes anything.
+- The change is the `outfitEditor` edit of the save job: `{"outfitEditor": {"lucia": {"slots": {"563e915a": {"kits": [["51a1206f", "44e21c90"]], "label": "cbe62f7c", "flag": 0}}, "acknowledgeUnverified": false}}}` (a slot set to `null` is emptied).
+  `flag` is 0-999 in shape, and must be 0 on a record without garments. `acknowledgeUnverified` lets through only `unknown_state` (a known
+  StateName word on a garment it wasn't seen on) and `unknown_label` (a game mission title no outfit uses). Never written, acknowledged or
+  not: `unverified_garment` (a garment no catalogue entry or game-written record shows for the character), `unverified_flag` (a flag
+  other than 0, the slot's own, or an exact copy's), `bad_state`, `bad_label`, `hides_outfit` (`equip.HIDES`) and `slot_clash` (two
+  garments at one wardrobe slot). Refusals add `slot_worn` (the character's ActiveOutfitSlot). In a save job the Outfit editor runs before Saved outfits, so a copy skips a slot the editor set; a slot
+  both set here and cleared under Saved outfits is refused with `outfit_slot_twice`.

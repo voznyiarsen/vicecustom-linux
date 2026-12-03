@@ -10,9 +10,16 @@ WHERE THEY ARE (PlayerAppearance section 9653b39d)
     <kit> = {"$0x65121749":{"$data":"0x<garment>"},"$0x3eaddcd7":{"$data":"0x<state>"}}
   IncludedKits: each garment's KitName (its item hash, as the inventory's ItemIds) and StateName (how it is worn, BASE
   for most); KitPedDefinitions, empty in every save; WardrobeName, the hash of one of the game's text labels (an outfit
-  a player saves in the game is named "Outfit"), or 0; and a flag (0, or 1 on one outfit) whose meaning is unknown.
-  11 of the 31 slots hold saved outfits (outfitdata.OUTFIT_SLOTS): in every save each holds either the empty record
-  (no kits, WardrobeName 0, flag 0) or a named outfit. The other 20 are the game's own (the outfit being worn, story
+  a player saves in the game is named "Outfit"), or 0; and a flag whose meaning is unknown: a small number, 0 mostly.
+  The owner's 23 game-written saves hold only 0, the bundled outfits 0 and 1 (Lucia's second "Nudist", so perhaps the
+  number the game shows after a name used twice); marczukmichal reports 1, 2 and 3 on three of Lucia's player-saved
+  "Outfit"s in saves his game wrote (issue #104).
+  11 of the 31 slots hold saved outfits (outfitdata.OUTFIT_SLOTS): each holds either the empty record (no kits,
+  WardrobeName 0, flag 0) or a named outfit. A named outfit may have no garments, so that is accepted (and counts as
+  in use, never overwritten): marczukmichal reads one from a save his game wrote after he saved an outfit undressed
+  (label 0xcbe62f7c, issue #104), and two of the owner's game-written saves have one too (Lucia's slot ca6379ea, label
+  0x3b325f58, in research_scratch/leonida saves-0002 and saves-2326, where the game emptied the record itself after a
+  load; main refused both saves with outfits_layout before). The other 20 are the game's own (the outfit being worn, story
   outfits, sets of dozens of garments) and are never named; they are never touched.
 
 THE OUTFITS (outfitdata.OUTFITS)
@@ -20,9 +27,9 @@ THE OUTFITS (outfitdata.OUTFITS)
   record in the same slot in the "100%" save. Most of their garments are costume pieces that no save holds as an item,
   the two source saves included: their outfits reference them and nobody owns them. Three editor-made outfits from a
   community save (src 'modded', 2 for Jason and 1 for Lucia): no readable name (the page shows them as "Outfit N"), and
-  every garment a real item-catalogue garment or piercing. And nine of Lucia's captured with the Leonida mod menu and
-  tested on the owner's PS5 (src 'leonida': listed under Saved Outfits with the game's own names, and wearable).
-  That is 21 outfits for Lucia and 13 for Jason, for 11 slots each.
+  every garment a real item-catalogue garment or piercing. And nine of Lucia's and seven of Jason's captured with the
+  Leonida mod menu and tested on the owner's PS5 (src 'leonida': listed under Saved Outfits with the game's own names,
+  and wearable). That is 21 outfits for Lucia and 20 for Jason, for 11 slots each.
 
 WHERE AN OUTFIT GOES
   A record's slot is only where the game keeps it: the slot key is the record's $key, and nothing in the record
@@ -55,14 +62,15 @@ WHAT IT CHANGES
 CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   outfits_layout (PlayerSavedOutfits isn't laid out exactly as above: not the two entries in that order with their 11
   keys, not the 31 slots in order, a record of any other shape, a game slot named or an outfit slot holding unnamed
-  garments, an empty record with a flag), not_offered, bad_request, items.apply's refusals for the garments
+  garments, an empty record (no garments, no name) with a flag), not_offered, bad_request, items.apply's refusals for the garments
   (item_limit, items_layout, inventory_damaged, guid_overflow), verify_failed (the section read back isn't the old one
   with exactly the planned outfit-slot records replaced, or step 1 changed it).
 
 RISK: shown in the Wardrobe (no switch). The bundled outfits were tested on a PS5 after title update 930.087.001 (30 Nov
 2026, the owner's SARC0006), each in its own slot: they were listed in the game and could be worn. The nine 'leonida'
-outfits were tested on the owner's PS5 on 2-3 Dec 2026 in the slots outfitdata gives them, two of them in a slot other
-than an earlier test save had them in. A bundled outfit placed in a slot other than its own, and clear/replace on a
+outfits of Lucia's were tested on the owner's PS5 on 2-3 Dec 2026 in the slots outfitdata gives them, two of them in a
+slot other than an earlier test save had them in; the seven of Jason's on 3 Dec 2026, in the slots outfitdata gives
+them. A bundled outfit placed in a slot other than its own, and clear/replace on a
 full slot, have not been re-tested on a console yet; clearing writes the game's own empty record.
 """
 import json
@@ -126,35 +134,61 @@ def _catalog(g, who):
 
 
 # ---------------------------------------------------------------- the layout
+def _bad(detail):
+    """outfits_layout, with `detail` saying which expectation the save broke (shown on the page, so a save this can't
+    edit says why instead of silently adding nothing)."""
+    e = fl.FeatureError('outfits_layout')
+    e.detail = detail
+    return e
+
+
 def _layout(t):
     """{who: {slot: (start, end) of its record}} in the section text t, after every check of the docstring
-    (outfits_layout otherwise)."""
+    (outfits_layout otherwise, with .detail naming the check that failed)."""
     try:
-        s, _ = fl.walk(t, fl.CODE, fl.key(SEC), K_PLAYERS)
+        try:
+            s, _ = fl.walk(t, fl.CODE, fl.key(SEC), K_PLAYERS)
+        except (fl.FeatureError, ValueError, IndexError, KeyError, TypeError) as e:
+            raise _bad('PlayerSavedOutfits ($0x32fe6867) is not in the PlayerAppearance section: this save has no saved-outfit data yet '
+                       '(or the game wrote it in another layout)') from e
         entries = fl.elements(t, s)
         if len(entries) != len(ENTRIES):
-            raise fl.FeatureError('outfits_layout')
+            raise _bad('PlayerSavedOutfits holds %d character entries, expected %d (Jason, Lucia)' % (len(entries), len(ENTRIES)))
         out = {}
         for (who, h), (a, _) in zip(ENTRIES, entries):
             mem = fl.members(t, a)
-            if tuple(k for k, _, _ in mem) != ENTRY_KEYS or t[mem[0][1]:mem[0][2]] != b'"0x%08x"' % h:
-                raise fl.FeatureError('outfits_layout')
+            keys = tuple(k for k, _, _ in mem)
+            if keys != ENTRY_KEYS:
+                raise _bad('%s: the entry has keys %s, expected %s' % (who, [k for k in keys if k not in ENTRY_KEYS] or 'in another order',
+                                                                       [k for k in ENTRY_KEYS if k not in keys] or 'the same keys'))
+            if t[mem[0][1]:mem[0][2]] != b'"0x%08x"' % h:
+                raise _bad('%s: the entries are not in the order Jason, Lucia' % who)
             recs = fl.elements(t, mem[1][1])
             if len(recs) != len(SLOTS):
-                raise fl.FeatureError('outfits_layout')
+                raise _bad('%s: %d saved-outfit slots, expected %d' % (who, len(recs), len(SLOTS)))
             spans = {}
             for slot, (ra, rz) in zip(SLOTS, recs):
                 m = RECORD.fullmatch(t[ra:rz])
-                if not m or int(m.group(1), 16) != slot:
-                    raise fl.FeatureError('outfits_layout')
+                if not m:
+                    raise _bad('%s: slot %08x is not a record of the expected shape (kits, WardrobeName, flag)' % (who, slot))
+                if int(m.group(1), 16) != slot:
+                    raise _bad('%s: slot %08x is where %s was expected (the slots are in another order)' % (who, int(m.group(1), 16), '%08x' % slot))
                 kits, named = bool(m.group(2)), m.group(3) != b'00000000'
-                if (slot in OUTFIT_SLOTS and kits != named) or (slot not in OUTFIT_SLOTS and named) or (not kits and m.group(4) != b'0'):
-                    raise fl.FeatureError('outfits_layout')
+                if slot in OUTFIT_SLOTS and kits and not named:      # a name without garments is a real outfit: a naked one the player saved
+                    raise _bad('%s: outfit slot %08x holds garments without a name' % (who, slot))
+                if slot not in OUTFIT_SLOTS and named:
+                    raise _bad('%s: game slot %08x is named (this save uses a slot Save Garage treats as the game\'s own)' % (who, slot))
+                if not kits and not named and m.group(4) != b'0':   # only a named record may carry the flag (1 is seen, 2-3 reported)
+                    raise _bad('%s: slot %08x is empty but its flag is set' % (who, slot))
                 spans[slot] = (ra, rz)
             out[who] = spans
         return out
     except (fl.FeatureError, ValueError, IndexError, KeyError, TypeError) as e:
-        raise fl.FeatureError('outfits_layout') from e
+        if isinstance(e, fl.FeatureError) and hasattr(e, 'detail'):
+            raise
+        err = fl.FeatureError('outfits_layout')
+        err.detail = 'the section could not be read (%s)' % type(e).__name__
+        raise err from e
 
 
 def _slots(t, spans):
@@ -236,19 +270,21 @@ def read(b):
     controls), the inventory's Items and those left under ITEM_MAX; 'problem' when PlayerSavedOutfits can't be changed
     (outfits_layout), 'itemsProblem' when the inventory can't (then no garment can be added)."""
     s = fl.Save(b)
+    detail = None
     try:
         t = s.text(SEC)
         spans = _layout(t)
         problem = None
-    except (fl.FeatureError, money.SaveError):
+    except (fl.FeatureError, money.SaveError) as e:
         t, spans, problem = None, None, 'outfits_layout'
+        detail = getattr(e, 'detail', 'the PlayerAppearance section (9653b39d) is missing from this save')
     try:
         _, invs = guns._inventories(s.text(money.SEC_INV))
     except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, IndexError):
         invs = None
     chars = []
     for who, name, nth in guns.CHARACTERS:
-        c = {'key': who, 'name': name, 'problem': problem, 'itemsProblem': None, 'items': None, 'itemsFree': None,
+        c = {'key': who, 'name': name, 'problem': problem, 'problemDetail': detail, 'itemsProblem': None, 'items': None, 'itemsFree': None,
              'free': None, 'inUse': None, 'outfitSlots': None, 'outfits': []}
         have = None
         try:

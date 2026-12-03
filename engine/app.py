@@ -33,7 +33,7 @@ elif os.name == 'nt':
     GT_DIR = Path(os.environ.get('APPDATA', '')) / 'garlic-transfer'
 else:
     GT_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'garlic-transfer'
-VERSION = '1.46.0'
+VERSION = '1.47.0'
 PORT = int(os.environ.get('SAVEGARAGE_PORT', '7283'))          # 7283 spells SAVE on a phone keypad
 # The UI listens on this computer only unless SAVEGARAGE_HOST says otherwise. SAVEGARAGE_ALLOW lists the client
 # networks that may use the UI and API (default: this computer). The Host and Origin checks below also accept
@@ -1274,6 +1274,14 @@ def item_catalog():
     return ITEM_CATALOG['b']
 
 
+def garment_catalog():
+    """The clothing catalogue (garments.py, read only: names, categories, outfits, links) as JSON bytes, built once."""
+    if 'g' not in ITEM_CATALOG:
+        import garments
+        ITEM_CATALOG['g'] = json.dumps(garments.build(), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    return ITEM_CATALOG['g']
+
+
 def slot_detail(slot):
     guns, err = slot_guns(slot)
     cons, cerr = slot_consumables(slot)
@@ -1318,7 +1326,7 @@ def summarize(plog):
         elif w == 'ammo':
             out.append({'kind': 'ammo', 'label': '%s (%s)' % (x.get('label') or x['type'] + ' ammo', 'Lucia' if x['inv'] == 0 else 'Jason'),
                         'from': x['from'], 'to': x['to']})
-        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'garage'):
+        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'equip', 'garage'):
             label = str(x.get('label') or _completion_label(x))
             if w == 'completion' and x.get('step') == 'stat' and label in ('100% completion (overall figure)', '100% completion'):
                 # The feature modules and the final checklist refresh use different labels for the same figure.
@@ -1868,6 +1876,14 @@ def patch_edits(body):
         if not isinstance(body['outfits'], dict):
             raise ValueError('outfits must be an object')
         edits['outfits'] = body['outfits']
+    if body.get('outfitEditor'):                # the Custom Outfit Editor's saved-outfit slots (outfiteditor.py, experimental)
+        if not isinstance(body['outfitEditor'], dict):
+            raise ValueError('outfitEditor must be an object')
+        edits['outfitEditor'] = body['outfitEditor']
+    if body.get('equip'):                       # equip/unequip an item by hash (equip.py, experimental)
+        if not isinstance(body['equip'], dict):
+            raise ValueError('equip must be an object')
+        edits['equip'] = body['equip']
     if body.get('garage'):                      # the Garage section's cars and properties (garage.py)
         if not isinstance(body['garage'], dict):
             raise ValueError('garage must be an object')
@@ -4060,6 +4076,11 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, raw=item_catalog())
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/garments':                    # the clothing catalogue (static, no save needed, nothing written)
+            try:
+                return self._send(200, raw=garment_catalog())
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path == '/api/items':                       # what each character of this save has of the catalogue
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
@@ -4068,6 +4089,41 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, slot_items(slot))
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path in ('/api/outfit-editor', '/api/outfit-editor/export'):   # the outfit editor's data, or one slot as JSON
+            q = parse_qs(url.query)
+            slot = slot_by_file((q.get('file') or [''])[0]) if STATE['session'] else None
+            if not slot:
+                return self._send(404, {'error': 'no_slot'})
+            try:
+                import outfiteditor
+                if path == '/api/outfit-editor':
+                    return self._send(200, outfiteditor.read(slot_bytes(slot)))
+                return self._send(200, outfiteditor.export(slot_bytes(slot), (q.get('who') or [''])[0], (q.get('slot') or [''])[0]))
+            except Exception as e:
+                code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
+                return self._send(400 if code != 'internal' else 500, {'error': code, 'detail': repr(e)[:300]})
+        if path == '/api/equip':                       # look an item hash up for one character, and preview equipping it (equip.py)
+            q = parse_qs(url.query)
+            slot = slot_by_file((q.get('file') or [''])[0]) if STATE['session'] else None
+            if not slot:
+                return self._send(404, {'error': 'no_slot'})
+            try:
+                import equip
+                import featurelib as _fl
+                who, h = (q.get('who') or [''])[0], (q.get('hash') or [''])[0]
+                out = {'item': equip.inspect(slot_bytes(slot), who, h)}
+                mode = (q.get('mode') or [''])[0]
+                if mode in ('equip', 'unequip'):          # what applying it would do (nothing is written)
+                    edit = {who: {mode: [h], 'addIfMissing': (q.get('add') or [''])[0] == '1',
+                                  'acknowledgeUnverified': (q.get('ack') or [''])[0] == '1'}}
+                    try:
+                        out['preview'] = equip.preview(slot_bytes(slot), edit)
+                    except _fl.FeatureError as e:
+                        out['refused'] = str(e)
+                return self._send(200, out)
+            except Exception as e:
+                code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
+                return self._send(400 if code != 'internal' else 500, {'error': code, 'detail': repr(e)[:300]})
         if path == '/api/garage':                      # the Garage section: vehicles, spots, properties, the model catalogue
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
@@ -4191,7 +4247,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, {'ok': True, 'state': public_state()})
             if STATE.get('localEdit'):
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
-                                '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart'):
+                                '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart',
+                                '/api/outfit-editor/check', '/api/outfit-editor/import'):     # these two write nothing
                     raise Fail('selection_changed')
                 if path in ('/api/patch', '/api/restore') and body.get('selectionId') != STATE['selectionId']:
                     raise Fail('selection_changed')
@@ -4303,6 +4360,25 @@ class H(BaseHTTPRequestHandler):
                 if not slot:
                     raise Fail('no_slot')
                 return self._send(200, completion_preview(slot, body))
+            if path in ('/api/outfit-editor/check', '/api/outfit-editor/import'):   # nothing written
+                import outfiteditor
+                import featurelib as _fl
+                if path == '/api/outfit-editor/import':
+                    try:
+                        who, sk, target = outfiteditor.from_export(body.get('data'))
+                    except _fl.FeatureError as e:
+                        return self._send(200, {'refused': str(e)})
+                    return self._send(200, {'character': who, 'slot': sk, 'target': target})
+                slot = slot_by_file(body.get('file') or '') if STATE['session'] else None
+                if not slot:
+                    raise Fail('bad_slot')
+                b = slot_bytes(slot)
+                try:
+                    problems = outfiteditor.check(b, body.get('edit'))
+                    _, plog = outfiteditor.apply(b, {w: {**v, 'acknowledgeUnverified': True} for w, v in (body.get('edit') or {}).items()})
+                    return self._send(200, {'problems': problems, 'preview': plog})
+                except _fl.FeatureError as e:
+                    return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None)})
             if path == '/api/patch':                   # every edit for one save in one request
                 slot = body['slot']
                 edits = patch_edits(body)

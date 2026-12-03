@@ -403,15 +403,41 @@ def apply(b, edits):
         except (KeyError, ValueError, TypeError, IndexError) as e:
             raise SaveError('bad_request') from e
         log += mlog
-    if edits.get('outfits'):                         # saved outfits from two finished saves into empty outfit slots (experimental);
+    looks0 = b                                       # the save before the outfit parts: equip's StateName evidence
+    saved_outfits = edits.get('outfits')
+    if edits.get('outfitEditor'):                    # the Custom Outfit Editor's saved-outfit slots (outfiteditor.py, experimental);
+        import outfiteditor                          # before the Saved outfits copies, which then go into the slots still empty. A
+        try:                                         # slot the editor sets or empties can't be cleared or replaced there as well
+            if saved_outfits:
+                import outfits
+                _adds, clears, places = outfits._choice(saved_outfits)
+                for who, (slots, _ack) in outfiteditor._norm(edits['outfitEditor']).items():
+                    if set(slots) & (set(clears.get(who, ())) | set(places.get(who, {}).values())):
+                        raise SaveError('outfit_slot_twice')
+            b, xlog = outfiteditor.apply(b, edits['outfitEditor'])
+        except SaveError:
+            raise
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            raise SaveError('bad_request') from e
+        log += xlog
+    if saved_outfits:                                # saved outfits from two finished saves into empty outfit slots (experimental);
         import outfits                               # after the Wardrobe items, so it adds only the garments still missing
         try:
-            b, olog = outfits.apply(b, edits['outfits'])
+            b, olog = outfits.apply(b, saved_outfits)
         except SaveError:
             raise
         except (KeyError, ValueError, TypeError, IndexError) as e:
             raise SaveError('bad_request') from e
         log += olog
+    if edits.get('equip'):                           # equip/unequip an item by hash (equip.py, experimental); after the items and
+        import equip                                 # outfits, so an item added above is there to be worn
+        try:
+            b, elog = equip.apply(b, edits['equip'], evidence=looks0)
+        except SaveError:
+            raise
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            raise SaveError('bad_request') from e
+        log += elog
     comp = edits.get('completion') or {}
     if comp:
         import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, tasks, gangs
