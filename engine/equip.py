@@ -1,20 +1,40 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""What the save and the item catalogue say of one garment hash (Save Garage feature module, read only; the Outfit editor,
-outfiteditor.py, uses it to look a garment up and to choose the state it is written with).
+"""Equip or unequip one wardrobe item by its hash (Save Garage feature module, the Wardrobe and gear section's
+"Equip item by hash" part, experimental).
 
-WHAT "WORN" IS IN THE SAVE (verified for the armour vest only; see docs/outfit-notes.md)
+WHAT "EQUIPPED" IS IN THE SAVE (verified for the armour vest only; see docs/outfit-notes.md)
   The game records a worn garment twice, in two sections:
     1. EquippedFlags true on the garment's row in the character's wardrobe list (inventory section d3f59a5e, list 4),
        at the garment's own slot (slotid_wardrobe_*);
     2. the garment among the IncludedKits of the SavedOutfits record the character has on (PlayerAppearance section
        9653b39d, the record whose $key is the entry's ActiveOutfitSlot): {KitName: garment, StateName: state}.
   player.py's "Wear the vest" writes exactly these two marks, and 34 game-written saves agree on them for the vest.
-  StateName is not always BASE (0x44e21c90): shoes 0x1e2f0834 and one top 0xcb0c56d7 are seen. A slot is 'verified' only
-  when a game-written save shows it worn (VERIFIED_SLOTS).
+  For any other garment this module writes the same two marks, but that is an inference: no game-written save in the
+  research set holds a worn glove, bag or mask, and StateName is not always BASE (0x44e21c90): shoes 0x1e2f0834 and
+  one top 0xcb0c56d7 are seen. So a slot is 'verified' only when a game-written save shows it worn (VERIFIED_SLOTS);
+  any other slot is refused ('unverified_slot') unless the request acknowledges it, and the preview says so.
+  Tested on a PS5 once (2 Dec 2026): Jason's sports gloves d63d6549, put on this way, didn't show.
 
-REFUSED (FeatureError)
-  bad_hash (not 1 to 0xFFFFFFFF), bad_request, equip_layout (a section isn't laid out as above, or the outfit being worn
-  can't be found or is one of the 11 saved-outfit slots).
+WHAT IT CHANGES (per character, only what the plan lists)
+  equip:   the item's wardrobe row gets EquippedFlags true; any other wardrobe row at the same slot loses it; the item's
+           kit is appended to the active outfit's IncludedKits (BASE state) and any other kit whose catalogue slot is
+           the same slot is removed from them. Kits the catalogue doesn't know (costume pieces) are never removed.
+  unequip: the item's rows get EquippedFlags false and its kit leaves the active outfit's IncludedKits.
+  A missing item is added to the wardrobe first through items.apply (catalogue items only, for the characters the
+  catalogue names), when the request says so; otherwise 'not_owned'.
+  Nothing else is touched: the two sections are edited in their own text (never re-serialised), re-parsed and compared
+  with the planned change; the same edit again changes nothing.
+
+REFUSED (FeatureError, nothing written)
+  bad_hash (not 1 to 0xFFFFFFFF), unknown_item (not in the catalogue: manual hashes are never written), not_compatible
+  (the character can't have it), not_owned, unverified_slot, kept_elsewhere (in this save the game keeps what is worn
+  at that slot outside the outfit's kits: a wardrobe row at the slot is flagged worn but its item isn't among the active
+  kits, as Lucia's hat and glasses are, held in the entry's $0xcabbe057 head props, which this never writes),
+  same_slot (two items to equip at one slot in one edit), equip_layout (a section isn't laid out as above, the active
+  outfit can't be found, or ActiveOutfitSlot is one of the 11 saved-outfit slots, which no game-written save shows and
+  whose records must stay named), bad_request, verify_failed, and items.apply's refusals when it has to add the item.
+  The StateName evidence is read from `evidence` (the save before the rest of the same patch) when given, so another
+  part of the patch (an outfit written with an unverified state) can't become evidence for this one.
 """
 import json
 import re
@@ -22,6 +42,7 @@ import re
 import featurelib as fl
 import itemnames
 import items
+import jsonedit as je
 import money
 import outfitdata as D
 import player as P
@@ -203,7 +224,7 @@ def state_for(t, who, h, slot, rowmap):
     return None, 'garments at this slot use states other than BASE'
 
 
-# ---------------------------------------------------------------- inspect
+# ---------------------------------------------------------------- inspect / preview
 def inspect(b, who, hash_in, evidence=None):
     """The page's lookup for one character and one hash, nothing written: resolve() plus, for this save, whether the
     character has the item ('owned', its wardrobe rows), whether it is worn ('equipped': the row flag, 'inOutfit': the
@@ -242,3 +263,222 @@ def inspect(b, who, hash_in, evidence=None):
     st, why = state_for(evidence or s.text(LOOKS), who, h, slot, rowmap) if slot is not None else (None, 'no slot')
     r['state'], r['stateWhy'] = ('%08x' % st if st is not None else None), why
     return r
+
+
+def _items_path(nth, idx):
+    return [fl.CODE, fl.key(money.SEC_INV), P.K_INVENTORIES, nth, P.K_WARDROBE, money.K_FLAG, idx]
+
+
+def _plan(b, who, h, equip, ack, evidence=None):
+    """inspect() for one item of the edit, after its refusals (unknown_item, not_compatible, kept_elsewhere,
+    unverified_slot)."""
+    r = inspect(b, who, h, evidence)
+    if not r['known']:
+        raise fl.FeatureError('unknown_item')
+    if not r['compatible']:
+        raise fl.FeatureError('not_compatible')
+    if r['keptElsewhere']:
+        raise fl.FeatureError('kept_elsewhere')
+    if equip and not r['verified'] and not ack:
+        raise fl.FeatureError('unverified_slot')
+    return r
+
+
+def preview(b, edit, evidence=None):
+    """What apply(b, edit) would do, as lines for the page, nothing written; the refusals are apply's."""
+    out, log = apply(b, edit, evidence)
+    return log
+
+
+def _norm(edit):
+    """edit {who: {'equip': [hash], 'unequip': [hash], 'addIfMissing': bool, 'acknowledgeUnverified': bool}} -> checked."""
+    if not isinstance(edit, dict) or set(edit) - set(WHO):
+        raise fl.FeatureError('bad_request')
+    out = {}
+    for who in WHO:
+        c = edit.get(who)
+        if c is None:
+            continue
+        if not isinstance(c, dict) or set(c) - {'equip', 'unequip', 'addIfMissing', 'acknowledgeUnverified'}:
+            raise fl.FeatureError('bad_request')
+        for k in ('addIfMissing', 'acknowledgeUnverified'):
+            if not isinstance(c.get(k, False), bool):
+                raise fl.FeatureError('bad_request')
+        lists = {}
+        for k in ('equip', 'unequip'):
+            v = c.get(k, [])
+            if not isinstance(v, list) or len(v) > 8:
+                raise fl.FeatureError('bad_request')
+            lists[k] = [parse_hash(x) for x in v]
+        if set(lists['equip']) & set(lists['unequip']) or len(set(lists['equip'])) != len(lists['equip']):
+            raise fl.FeatureError('bad_request')
+        slots = [resolve(h).get('slot') for h in lists['equip']]
+        if len({x for x in slots if x}) != len([x for x in slots if x]):
+            raise fl.FeatureError('same_slot')                   # the second would take the first off again
+        out[who] = {**lists, 'add': c.get('addIfMissing', False), 'ack': c.get('acknowledgeUnverified', False)}
+    return out
+
+
+def apply(b, edit, evidence=None):
+    """-> (new bytes, log). Equips and unequips as the module docstring says. A second run changes nothing. `evidence`:
+    the save the StateName evidence is read from (savedit passes the save before the patch's outfit parts), else b."""
+    edit = _norm(edit)
+    ev_t = fl.Save(evidence).text(LOOKS) if evidence is not None else fl.Save(b).text(LOOKS)
+    log = []
+    # 0. validate everything against the original save before writing anything
+    need, vest = {}, {}
+    for who, c in edit.items():
+        for h in c['equip']:
+            r = _plan(b, who, h, True, c['ack'], ev_t)
+            if not r['owned']:
+                if not c['add']:
+                    raise fl.FeatureError('not_owned')
+                if r['kind'] == 'vest':
+                    raise fl.FeatureError('no_vest')                 # a vest isn't a catalogue item: it can't be added here
+                need.setdefault(who, []).append('%08x' % h)
+            elif not r['wearable']:
+                raise fl.FeatureError('no_wardrobe_row')
+            if r['kind'] != 'vest' and r['owned'] and r['state'] is None:
+                raise fl.FeatureError('unknown_state')
+        for h in c['unequip']:
+            r = _plan(b, who, h, False, True, ev_t)
+            if r['kind'] == 'vest':
+                raise fl.FeatureError('unverified_slot')             # taking the vest off is not something a game-written save shows
+        vest[who] = any(resolve(h)['kind'] == 'vest' for h in c['equip'])
+    if any(vest.values()):
+        # the vest is player.py's 'wear the vest' (it seeds the armour record, flags only its wardrobe row): verified, not re-done here
+        b, vlog = P.apply(b, {w: {'wearVest': True} for w, v in vest.items() if v})
+        log += vlog
+        for who in edit:
+            edit[who]['equip'] = [h for h in edit[who]['equip'] if resolve(h)['kind'] != 'vest']
+    if need:                                                      # a missing item goes into the wardrobe first
+        b, ilog = items.apply(b, {'add': [{'owner': w, 'item': i} for w in WHO for i in need.get(w, [])]})
+        log += ilog
+    s = fl.Save(b)
+    lt, it = s.text(LOOKS), s.text(money.SEC_INV)
+    lt0, it0 = lt, it
+    wds = _wardrobes(it)
+    removed = {}
+    for who, c in edit.items():
+        nth, rows = wds[who]
+        rowmap = _row_slots(rows)
+        for h in c['equip'] + c['unequip']:
+            on = h in c['equip']
+            slot = int(resolve(h)['slot'], 16)
+            ks, kits = _active(lt, who)
+            want_rows = {i for i, (ih, sl, f) in enumerate(rows) if ih == h and sl == slot}      # the wardrobe row only
+            if on:
+                drop = {i for i, (ih, sl, f) in enumerate(rows) if sl == slot and ih != h and f}
+            else:
+                drop = set()
+            did = False
+            for i in sorted(want_rows | drop):
+                new = i in want_rows and on
+                if rows[i][2] != new:
+                    it = je.put(it, _items_path(nth, i), b'true' if new else b'false')
+                    rows[i] = (rows[i][0], rows[i][1], new)
+                    did = True
+            gone = [k for k, _ in kits if (k == h and not on) or (on and k != h and _kit_slot(k, rowmap) == slot)]
+            removed.setdefault(who, set()).update(gone)
+            have = any(k == h for k, _ in kits)
+            if gone or (on and not have):
+                keep = [lt[a:z] for k, (a, z) in kits if k not in gone]
+                if on and not have:
+                    st, _why = state_for(ev_t, who, h, slot, rowmap)
+                    if st is None:
+                        raise fl.FeatureError('unknown_state')
+                    keep.append(b'{"%s":{"$data":"0x%08x"},"%s":{"$data":"0x%08x"}}' % (K_KIT.encode(), h, K_STATE.encode(), st))
+                lt = lt[:ks[0]] + b'[' + b','.join(keep) + b']' + lt[ks[1]:]
+                did = True
+            r = resolve(h)
+            if not did:
+                continue
+            log.append({'what': 'equip', 'label': '%s %s (%s)' % ('Equip' if on else 'Unequip', r.get('name') or '%08x' % h, P.NAME[who]),
+                        'from': 'worn' if not on else 'off', 'to': 'worn' if on else 'off', 'character': who, 'hash': '%08x' % h,
+                        'slot': r.get('slotName') or r.get('slot'), 'verified': r['verified'],
+                        'replaced': ['%08x' % k for k in gone if k != h]})
+    if lt == lt0 and it == it0:
+        return b, log
+    _verify(lt0, lt, it0, it, edit, removed)
+    s.set_text(LOOKS, lt)
+    s.set_text(money.SEC_INV, it)
+    return s.build(), log
+
+
+def _verify(lt0, lt, it0, it, edit, removed):
+    """Both sections still parse, and differ from the old ones only in the planned places: the same row counts and
+    columns, flags only on the planned rows, and the active outfit's kits as planned."""
+    try:
+        a, z = json.loads(lt0), json.loads(lt)
+        ia, iz = json.loads(it0), json.loads(it)
+    except ValueError as e:
+        raise fl.FeatureError('verify_failed') from e
+    ka, kz = _kitsjson(a), _kitsjson(z)
+    for who in WHO:
+        c = edit.get(who)
+        old, new = ka[who], kz[who]
+        if c is None:
+            if old != new:
+                raise fl.FeatureError('verify_failed')
+            continue
+        touched = set(c['equip']) | set(c['unequip'])
+        gone = removed.get(who, set())
+        # every kit that is neither named nor planned to go (a same-slot conflict) survives, in order
+        if [k for k in old if k[0] not in touched and k[0] not in gone] != [k for k in new if k[0] not in touched]:
+            raise fl.FeatureError('verify_failed')
+        if any(h not in [k[0] for k in new] for h in c['equip']) or any(h in [k[0] for k in new] for h in c['unequip']):
+            raise fl.FeatureError('verify_failed')
+    # everything outside the two arrays is identical: blank the arrays out and compare
+    for doc in (a, z):
+        _blank(doc)
+    for doc in (ia, iz):
+        for inv in doc[fl.CODE][fl.key(money.SEC_INV)][P.K_INVENTORIES]:
+            if isinstance(inv, dict) and isinstance(inv.get(P.K_WARDROBE), dict):
+                inv[P.K_WARDROBE][money.K_FLAG] = None
+    if a != z or ia != iz:
+        raise fl.FeatureError('verify_failed')
+    ra, rz = _flags(json.loads(it0)), _flags(json.loads(it))
+    for who in WHO:
+        c = edit.get(who) or {}
+        touched = set(c.get('equip', [])) | set(c.get('unequip', []))
+        slots = {int(resolve(h)['slot'], 16) for h in c.get('equip', [])}
+        for (i, sl, _), (i2, sl2, _) in zip(ra[who], rz[who]):
+            if (i, sl) != (i2, sl2):
+                raise fl.FeatureError('verify_failed')
+        for (i, sl, f), (_, _, f2) in zip(ra[who], rz[who]):
+            if f != f2 and i not in touched and sl not in slots:
+                raise fl.FeatureError('verify_failed')
+
+
+def _kitsjson(doc):
+    """{who: [(kit, state)] of its active outfit}"""
+    out = {}
+    entries = doc[fl.CODE][fl.key(LOOKS)][K_OUTFITS]
+    for who in WHO:
+        e = next((x for x in entries if x['$key'] == '0x%08x' % P.OUTFIT_KEY[who]), None)
+        rec = e and next((r for r in e[K_SAVED] if r['$key'] == e[K_ACTIVE]['$data']), None)
+        if rec is None:
+            raise fl.FeatureError('equip_layout')                   # an entry or its active outfit is missing
+        out[who] = [(int(k[K_KIT]['$data'], 16), k[K_STATE]['$data']) for k in rec[K_KITS]]
+    return out
+
+
+def _blank(doc):
+    for e in doc[fl.CODE][fl.key(LOOKS)][K_OUTFITS]:
+        if e.get('$key') in ['0x%08x' % P.OUTFIT_KEY[w] for w in WHO]:
+            act = e[K_ACTIVE]['$data']
+            for r in e[K_SAVED]:
+                if r['$key'] == act:
+                    r[K_KITS] = None
+
+
+def _flags(doc):
+    out = {}
+    for inv in doc[fl.CODE][fl.key(money.SEC_INV)][P.K_INVENTORIES]:
+        iid = inv.get(P.K_INVENTORY_ID) if isinstance(inv, dict) else None
+        who = next((w for w, i in P.INVENTORY_ID.items() if isinstance(iid, int) and iid & fl.M32 == i), None)
+        if who:
+            w = inv[P.K_WARDROBE]
+            its, sl, fg = (money._data(w.get(k)) for k in (money.K_ITEM, money.K_SLOT, money.K_FLAG))
+            out[who] = [(i & fl.M32, s & fl.M32, f) for i, s, f in zip(its, sl, fg)]
+    return out

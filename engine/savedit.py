@@ -403,6 +403,7 @@ def apply(b, edits):
         except (KeyError, ValueError, TypeError, IndexError) as e:
             raise SaveError('bad_request') from e
         log += mlog
+    looks0 = b                                       # the save before the outfit parts: equip's StateName evidence
     saved_outfits = edits.get('outfits')
     if edits.get('outfitEditor'):                    # the Custom Outfit Editor's saved-outfit slots (outfiteditor.py, experimental);
         import outfiteditor                          # before the Saved outfits copies, which then go into the slots still empty. A
@@ -428,6 +429,15 @@ def apply(b, edits):
         except (KeyError, ValueError, TypeError, IndexError) as e:
             raise SaveError('bad_request') from e
         log += olog
+    if edits.get('equip'):                           # equip/unequip an item by hash (equip.py, experimental); after the items and
+        import equip                                 # outfits, so an item added above is there to be worn
+        try:
+            b, elog = equip.apply(b, edits['equip'], evidence=looks0)
+        except SaveError:
+            raise
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            raise SaveError('bad_request') from e
+        log += elog
     comp = edits.get('completion') or {}
     if comp:
         import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, tasks, gangs
