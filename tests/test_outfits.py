@@ -1,8 +1,9 @@
-"""outfits (the Wardrobe's Saved outfits, experimental): the saved outfits of two finished saves copied into empty outfit
-slots, on a small synthetic save shaped as the game writes PlayerSavedOutfits and the two characters' inventories
-(nothing here comes from a real save; the outfits are outfitdata's): each outfit written only into its own slot and only
-when that slot is empty, the player's own outfit left alone, the catalogue garments a character lacks added through the
-Wardrobe's add path first, nothing else touched, the same edit again changing nothing, and the refusals."""
+"""outfits (the Wardrobe's Saved outfits): the bundled saved outfits copied into empty outfit slots, on a small synthetic
+save shaped as the game writes PlayerSavedOutfits and the two characters' inventories (nothing here comes from a real
+save; the outfits are outfitdata's): each outfit into its own slot when that is empty, else into another empty outfit
+slot with only the record's key changed, never twice, the player's own outfit left alone, the catalogue garments a
+character lacks added through the Wardrobe's add path first, nothing else touched, the same edit again changing
+nothing, and the refusals. The nine PS5-tested 'leonida' outfits and placing outfits are in test_outfits_place.py."""
 import pathlib
 import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
@@ -100,6 +101,13 @@ def own_outfit():
     return {0xe251a9c6: ([(int(g, 16), 0x44e21c90) for g in OWN], OUTFIT, 0)}
 
 
+def full_outfits():
+    """Lucia's 11 outfit slots each holding an outfit of her own ("Outfit", two garments, a different second one each)."""
+    full = {s: ([(int(OWN[0], 16), 0x44e21c90), (0x1000 + k, 0x44e21c90)], OUTFIT, 0) for k, s in enumerate(sorted(O.OUTFIT_SLOTS))}
+    full.update(own_outfit())
+    return full
+
+
 def by(who, name):
     return next(o for o in D.OUTFITS if o['who'] == who and o['name'] == name)
 
@@ -122,7 +130,7 @@ class Data(unittest.TestCase):
         self.assertEqual(len(D.SLOTS), 31)
         self.assertEqual(sorted(D.SLOTS), list(D.SLOTS))
         self.assertTrue(set(D.OUTFIT_SLOTS) <= set(D.SLOTS) and len(D.OUTFIT_SLOTS) == 11)
-        named = [o for o in D.OUTFITS if o['src'] != 'modded']
+        named = [o for o in D.OUTFITS if o['src'] in ('both', 'mega')]
         modded = [o for o in D.OUTFITS if o['src'] == 'modded']
         for who in ('lucia', 'jason'):
             mine = [o for o in named if o['who'] == who]
@@ -139,10 +147,14 @@ class Data(unittest.TestCase):
             self.assertIn(o['slot'], D.OUTFIT_SLOTS)
             self.assertTrue(o['kits'] and all(O._catalog(g, o['who']) for g, _ in o['kits']))
         self.assertEqual(len({o['id'] for o in D.OUTFITS}), len(D.OUTFITS))              # ids unique though slots repeat
+        for who in ('lucia', 'jason'):                                                    # no two outfits hold the same record
+            self.assertEqual(len({O._body(O.outfit_text(o)) for o in D.OUTFITS if o['who'] == who}), len(O.ORDER[who]))
         for o in D.OUTFITS:
             self.assertTrue(o['kits'])
+            self.assertIn(o['src'], ('both', 'mega', 'modded', 'leonida'))
             self.assertEqual(bool(o['name']), o['src'] != 'modded')                      # named unless 'modded'
             self.assertEqual(int(o['label'], 16) == OUTFIT, o['src'] == 'modded')        # only 'modded' use the generic label
+            self.assertEqual(O._body(O.outfit_text(o, 0x563e915a)), O._body(O.outfit_text(o)))   # another slot: only the key
             self.assertTrue(O.RECORD.fullmatch(O.outfit_text(o)))
             self.assertEqual(json.loads(O.outfit_text(o)), record(int(o['slot'], 16), [(int(g, 16), int(s, 16)) for g, s in o['kits']],
                                                                  int(o['label'], 16), o['flag']))
@@ -161,11 +173,13 @@ class Read(unittest.TestCase):
         self.assertEqual(next(s for s in ls if s['slot'] == 'e251a9c6'), {'slot': 'e251a9c6', 'empty': False, 'has': None})
         self.assertTrue(all(s['empty'] and s['has'] is None for s in c['jason']['outfitSlots']))     # Jason's are all empty
         states = {o['id']: o['state'] for o in c['lucia']['outfits']}
-        self.assertEqual(states['l-e251a9c6'], 'slot_in_use')                    # the bundled Nudist: e251a9c6 holds her own outfit
-        self.assertEqual(states['l-e251a9c6-m'], 'slot_in_use')                  # the modded outfit shares that slot
-        self.assertEqual(sum(s == 'add' for s in states.values()), 10)
+        # e251a9c6 holds her own outfit, but ten outfit slots are empty: every outfit can go into one of them
+        self.assertEqual(states['l-e251a9c6'], 'add')
+        self.assertTrue(all(st == 'add' for st in states.values()) and len(states) == 21)
+        self.assertTrue(all(o['at'] is None for o in c['lucia']['outfits']))
         self.assertTrue(all(o['state'] == 'add' for o in c['jason']['outfits']))
         self.assertEqual([o['number'] for o in c['jason']['outfits']], list(range(1, 14)))
+        self.assertEqual([o['number'] for o in c['lucia']['outfits']], list(range(1, 22)))
         modded = [o for o in c['jason']['outfits'] if o['src'] == 'modded']       # shown as "Outfit N" (no name)
         self.assertEqual([(o['number'], o['name']) for o in modded], [(12, None), (13, None)])
         self.assertTrue(all(g['catalog'] for o in modded for g in o['garments']))
@@ -202,7 +216,8 @@ class Apply(unittest.TestCase):
     def test_all(self):
         out, log = savedit.apply(self.b, {'outfits': {'lucia': 'all', 'jason': 'all'}})
         c = chars(out)
-        # the bundled outfits fill every empty slot; the 'modded' ones share a filled slot, so they read slot_in_use
+        # the bundled outfits fill every empty slot, each its own (outfits whose own slot is free go first); the others
+        # (the 'modded' and 'leonida' ones, and Lucia's Nudist, whose slot holds her outfit) find none left: slot_in_use
         self.assertTrue(all(o['state'] == 'has' for o in c['jason']['outfits'] if o['src'] != 'modded'))
         self.assertTrue(all(o['state'] == 'slot_in_use' for o in c['jason']['outfits'] if o['src'] == 'modded'))
         self.assertEqual(sum(o['state'] == 'has' for o in c['lucia']['outfits']), 10)
@@ -213,11 +228,11 @@ class Apply(unittest.TestCase):
         want = t0
         spans = O._layout(t0)
         for a, z, new in sorted(((spans[o['who']][int(o['slot'], 16)] + (O.outfit_text(o),)) for o in D.OUTFITS
-                                 if o['src'] != 'modded' and not (o['who'] == 'lucia' and o['slot'] == 'e251a9c6')), key=lambda x: -x[0]):
+                                 if o['src'] in ('both', 'mega') and not (o['who'] == 'lucia' and o['slot'] == 'e251a9c6')), key=lambda x: -x[0]):
             want = want[:a] + new + want[z:]
         self.assertEqual(t1, want)
         # the catalogue garments each lacked, now in the wardrobe; the others aren't items and aren't added
-        need = {who: {g for o in D.OUTFITS if o['who'] == who and o['src'] != 'modded' and not (who == 'lucia' and o['slot'] == 'e251a9c6')
+        need = {who: {g for o in D.OUTFITS if o['who'] == who and o['src'] in ('both', 'mega') and not (who == 'lucia' and o['slot'] == 'e251a9c6')
                       for g, _ in o['kits'] if O._catalog(g, who)} - set(OWN if who == 'lucia' else ()) for who in ('lucia', 'jason')}
         have = {c2['key']: set(c2['have']) for c2 in items.read(out)['characters']}
         for who in ('lucia', 'jason'):
@@ -236,8 +251,8 @@ class Apply(unittest.TestCase):
         self.assertEqual(savedit.apply(self.b, {'outfits': {'lucia': 'all', 'jason': 'all'}})[0], out)
 
     def test_modded(self):
-        """The three community 'modded' outfits apply into an empty slot only; because each shares a slot with a bundled
-        outfit, 'add all' writes the bundled one (listed first) and skips the modded one (one outfit a slot)."""
+        """The three community 'modded' outfits go into an empty slot; each has the source slot of a bundled outfit, so
+        'add all' from empty gives the bundled outfits their own slots and leaves no slot for the modded ones."""
         b = save()                                                              # every outfit slot empty
         jm = O.BY_ID['j-e251a9c6-m']
         self.assertEqual((jm['who'], jm['slot'], jm['name'], jm['src']), ('jason', 'e251a9c6', None, 'modded'))
@@ -264,11 +279,19 @@ class Apply(unittest.TestCase):
     def test_some(self):
         dirt, nudist = by('jason', 'Dirt Bike'), by('lucia', 'Nudist')            # her first Nudist: its slot holds her outfit
         out, log = O.apply(self.b, {'jason': [dirt['id']], 'lucia': [nudist['id']]})
-        self.assertEqual([x['label'] for x in log], ['Saved outfits added (Jason)'])
+        self.assertEqual([x['label'] for x in log], ['Saved outfits added (Lucia)', 'Saved outfits added (Jason)'])
+        self.assertEqual(log[0]['slots'], ['563e915a'])                          # the first empty outfit slot, not her own
         c = chars(out)
         self.assertEqual([o['name'] for o in c['jason']['outfits'] if o['state'] == 'has'], ['Dirt Bike'])
+        n = next(o for o in c['lucia']['outfits'] if o['id'] == nudist['id'])
+        self.assertEqual((n['state'], n['at']), ('has', '563e915a'))
+        t0, t = fl.Save(self.b).text(O.SEC), fl.Save(out).text(O.SEC)
+        a, z = O._layout(t)['lucia'][0x563e915a]
+        self.assertEqual(t[a:z], O.outfit_text(nudist, 0x563e915a))              # the source record with that slot's key
+        a, z = O._layout(t)['lucia'][0xe251a9c6]
+        self.assertEqual(t[a:z], t0[slice(*O._layout(t0)['lucia'][0xe251a9c6])])   # her own outfit as it was
         self.assertEqual(synth.sections(out)[M.SEC_INV], synth.sections(self.b)[M.SEC_INV])   # no garment it can own: no item
-        self.assertEqual(O.apply(self.b, {'lucia': [nudist['id']]}), (self.b, []))
+        self.assertEqual(O.apply(out, {'lucia': [nudist['id']]}), (out, []))     # in the save already: written nowhere else
         self.assertEqual(O.apply(self.b, {'lucia': [], 'jason': []}), (self.b, []))
         self.assertEqual(O.apply(self.b, {}), (self.b, []))
 
@@ -381,8 +404,12 @@ class ClearReplace(unittest.TestCase):
         self.assertEqual(O.apply(fresh, {'lucia': {'clear': ['563e915a', 'fd375f91']}}), (fresh, []))
 
     def test_clear_then_add(self):
-        """Once a slot is cleared, a different outfit applies into it (two separate edits)."""
+        """With every outfit slot in use an outfit can't be added; once its slot is cleared it applies into it (two
+        separate edits)."""
+        self.b = save(lucia=full_outfits(), lucia_owned=OWN)                 # all 11 of Lucia's outfit slots in use
+        self.assertEqual(chars(self.b)['lucia']['free'], 0)
         self.assertEqual(next(o for o in chars(self.b)['lucia']['outfits'] if o['id'] == self.nud['id'])['state'], 'slot_in_use')
+        self.assertEqual(O.apply(self.b, {'lucia': [self.nud['id']]}), (self.b, []))   # no empty slot: nothing written
         cleared, _ = savedit.apply(self.b, {'outfits': {'lucia': {'clear': [self.nud['slot']]}}})
         self.assertEqual(next(o for o in chars(cleared)['lucia']['outfits'] if o['id'] == self.nud['id'])['state'], 'add')
         done, log = savedit.apply(cleared, {'outfits': {'lucia': [self.nud['id']]}})
@@ -434,17 +461,19 @@ class Copy(unittest.TestCase):
         choice = {'lucia': [o['id'] for o in D.OUTFITS if o['who'] == 'lucia'], 'jason': [by('jason', 'SWAT')['id']]}
         skipped = []
         out = copyedits._outfits(dst, choice, skipped)
-        self.assertEqual(len(out['lucia']), 10)                                   # her own outfit's slot is left out
+        # her ten empty slots take the ten bundled outfits whose own slot is free; the other eleven find no slot left
+        self.assertEqual(out['lucia'], [o['id'] for o in D.OUTFITS if o['who'] == 'lucia' and o['src'] in ('both', 'mega')
+                                        and o['slot'] != 'e251a9c6'])
         self.assertEqual(out['jason'], [by('jason', 'SWAT')['id']])
-        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 1}])
+        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 11}])
         self.assertEqual(copyedits.count({'outfits': out}), 11)
         done, _ = savedit.apply(dst, {'outfits': out})
         skipped = []
         self.assertEqual(copyedits._outfits(done, choice, skipped), {})          # what it has already is dropped
-        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 1}])
+        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 11}])
         skipped = []
         self.assertEqual(copyedits._outfits(dst, {'jason': 'all'}, skipped),
-                         {'jason': [o['id'] for o in D.OUTFITS if o['who'] == 'jason' and o['src'] != 'modded']})
+                         {'jason': [o['id'] for o in D.OUTFITS if o['who'] == 'jason' and o['src'] in ('both', 'mega')]})
         bad = save(app=appearance(lucia={0x563e915a: ([(1, 2)], 0, 0)}))
         skipped = []
         self.assertEqual(copyedits._outfits(bad, choice, skipped), {})
