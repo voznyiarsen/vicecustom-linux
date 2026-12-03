@@ -83,8 +83,8 @@ RISK: the special meter caution; skills, criminal profile and relationship exper
 tested on a PS5 after title update 930.087.001 (30 Nov 2026): with the vest put on at a wardrobe, the armour showed.
 'Wear the vest' experimental: it writes the two marks a game-written worn vest has, but equipping in the save (rather than
 at a wardrobe) hasn't been PS5-tested, so the game may still need a wardrobe visit to show the armour. 'Remove body
-armour' experimental and not tested on a PS5 yet: the result matches the no-vest state of the game's own saves, but
-whether the game then sells a new vest and lets its colour be picked (the point of issue #95) is unproven.
+armour' tested on a PS5 (3 Dec 2026, the owner's save): with Jason's vests removed, a new vest could be bought and its
+colour picked (the point of issue #95).
 """
 import json
 import math
@@ -606,7 +606,7 @@ def read(b):
             'profileMax': PROFILE_MAX, 'profileNewGame': PROFILE_NEW_GAME, 'vestArmour': VEST_ARMOUR,
             'relationshipForceLevel': REL_FORCE_LEVEL,
             'risk': {'meter': 'caution', 'skills': 'experimental', 'profile': 'experimental', 'relationship': 'tested',
-                     'vest': 'tested', 'wearVest': 'experimental', 'removeVest': 'experimental'}}
+                     'vest': 'tested', 'wearVest': 'experimental', 'removeVest': 'tested'}}
 
 
 # ---------------------------------------------------------------- apply

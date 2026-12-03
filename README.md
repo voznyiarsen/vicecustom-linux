@@ -471,7 +471,8 @@ backups or GarlicSaves sign-in.
   **Wear the vest** is experimental: it puts the vest on in the save (the two marks the game writes for a worn vest -
   EquippedFlags on the wardrobe row and the vest in the outfit worn now) so the armour shows without a wardrobe visit, but
   equipping in the save rather than at a wardrobe isn't PS5-tested yet, so the game may still need a wardrobe visit once.
-  **Remove body armour** is experimental and not tested on a PS5 yet (issue #95). The game treats the vest as a
+  **Remove body armour** is tested on a PS5: with a character's vests removed, a new vest could be bought and its colour
+  picked (issue #95). The game treats the vest as a
   permanent wardrobe item, so its colour can't be changed once you own one. This takes a character's vests out of the
   save, the one in the wardrobe (worn or not) and the up to three spares in the locker, clears the armour kept for them
   and takes a worn vest out of the outfit on now, leaving the character as the game's own saves from before the first

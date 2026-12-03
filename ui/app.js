@@ -2919,7 +2919,7 @@
   const GA_LEGEND = {garage_seen: 'Its kind of vehicle is parked in garages the game wrote.', garage_unseen: 'Never seen in a garage the game wrote: it may not spawn.',
     edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a complete stock or saved parts record so the car spawns with wheels, doors and bodywork.',
     norecord: 'No game save has a parts record for it yet, so it arrives without wheels. Only with Experimental on.',
-    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Not tested on a PS5 by Save Garage.'};
+    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.'};
   // a model the engine adds only with experimental (garage.py no_parts_record): it would go in without a record, which
   // spawns without wheels (the Jugular, Discord "Jugular gifted"); the curated special vehicles keep their own section
   const gaBare = m => !!m && !!m.noRecord && !m.special;
@@ -3247,8 +3247,8 @@
     if (extra && !open) pills.push(`<span class="ga-mod-chip is-part">${esc(extra === 1 ? '1 part' : `${extra} parts`)}</span>`);
     // the red tag (garage.py RED TAG): the bit the game sets on a car it hasn't registered to the player, which
     // Save Garage 1.42.2 to 1.44.1 wrote on every car it added; only an added car's can be cleared here
-    if (v.tagged) pills.push(v.key && g.untag[v.key] ? `<span class="ga-mod-chip is-new">${ic('restore')}Red tag cleared</span>`
-      : `<span class="ga-mod-chip is-tag" title="${esc(T(v.untagEdit ? GA_TAG_HELP.added : GA_TAG_HELP.game))}">Red tag</span>`);
+    // (1.46.0: no red tag chip. A PS5 test showed that bit doesn't cause the red tag: a car added the 1.44.1 way, with
+    // it set, had no tag and took mods. Cars added by 1.42.2 and later aren't tagged; see GA_TAG_NOTE.)
     return pills.length ? `<div class="ga-car-meta">${pills.join('')}</div>` : '';
   }
   function gaCarStagedCount(file, v) {
@@ -3269,7 +3269,7 @@
     const custBtn = canCustom
       ? `<button class="btn small quiet ga-cust-btn${open ? ' is-open' : ''}${staged ? ' has-edits' : ''}" data-act="ga-customize" data-spot="${spot}" aria-expanded="${open}" aria-controls="${sid}-mod" aria-describedby="${sid}-n">${ic('gauge')}Customize${staged ? `<span class="ga-cust-n">${staged}</span>` : ''}${ic('chevron-down')}</button>`
       : '';
-    const untagBtn = v.untagEdit && v.key
+    const untagBtn = false && v.untagEdit && v.key
       ? `<button class="btn small quiet ga-untag${g.untag[v.key] ? ' is-on' : ''}" data-act="ga-untag" data-key="${esc(v.key)}" aria-pressed="${!!g.untag[v.key]}" aria-describedby="${sid}-n">${ic('restore')}${g.untag[v.key] ? 'Keep the red tag' : 'Clear the red tag'}</button>`
       : '';
     return `<div class="ga-car-acts">${custBtn}${untagBtn}
@@ -3294,7 +3294,9 @@
       <span class="ga-up-bar-acts">${missing ? `<button type="button" class="btn small" data-act="ga-up-all">${ic('plus')}Upgrade all parked cars</button>` : ''}
       ${staged ? `<button type="button" class="btn small quiet" data-act="ga-up-clear">${ic('restore')}Undo upgrades</button>` : ''}</span></div>`;
   }
-  // the red-tag repair for every car an editor added with the tag (garage.py RED TAG): one bar above the garages
+  // the red tag, after the 1.45.0 PS5 test (a car added the 1.44.1 way had no tag and took mods): what to do about an
+  // old car that has one. The 1.45.0 bar and per-car button that cleared a save bit are gone: that bit isn't the cause.
+  const GA_TAG_NOTE = 'Cars added by Save Garage 1.42.2 or later don’t get the red tag. If a car added by an older version has one and can’t be customised, remove it here and add it again.';
   const GA_TAG_HELP = {
     added: 'Earlier Save Garage versions and other editors set a flag on the cars they added that the game sets only on a car it hasn’t registered to you. It is the likeliest cause of the red tag that stops a car being customised.',
     game: 'The game itself set this flag. Save Garage leaves it alone.'};
@@ -3364,7 +3366,7 @@
       + edLoose.map(a => `<li class="is-new">${gaPic(X.byId.get(a.model), 'ga-thumb')}${carName(X.byId.get(a.model))}<span class="ga-flag new">Will be added</span><span class="ga-flag">Waiting for delivery</span></li>`).join('');
     return `<div class="group ga-own"><div class="section-head"><h3>Your garages</h3>${riskTag('tested')}
         <p id="ga-plate-help">Select Customize on a parked car to change its plate or install Turbo, Transmission, and Nitrous — confirmed on a PS5. Plates take up to 3 letters or numbers on each side of the state emblem (3 on the right). Engine stages and visual mods vary by vehicle and aren’t editable yet.</p></div>
-      ${gaUpgradeBar(s.file, plan)}${gaTagBar(s.file, plan)}
+      ${gaUpgradeBar(s.file, plan)}<p class="note">${esc(T(GA_TAG_NOTE))}</p>
       ${plan.garages.length ? `<ul class="ga-garages">${cards}</ul>` : empty('This save has no garage yet. Give one under Garages and properties.', 'car')}
       ${looseList ? `<h4 class="ga-sub">Not in a garage</h4><p class="note ga-loose-note">Vehicles on your phone list, personal cars outside a garage, impounded cars, and edition cars waiting for delivery. Removing one frees its place among the 40 vehicles the phone lists, and leaves your completion as it is. Tested on a PS5 by NexusRisen for phone-list and modded cars; removing the car a character is driving is experimental.</p><ul class="ga-loose">${looseList}</ul>` : ''}</div>`;
   }
@@ -4727,8 +4729,8 @@
           + ' The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.'
           + ' Then buy a new vest in the game and pick its colour.'
           + ' This is for the game’s bug that keeps a vest’s colour from changing (issue #95).'
-          + ' Not tested on a PS5 yet.';
-      rows += worldField('Remove body armour', 'experimental', rmHelp, V.removeProblem ? ''
+          + ' Tested on a PS5: a new vest could be bought and its colour picked.';
+      rows += worldField('Remove body armour', 'tested', rmHelp, V.removeProblem ? ''
         : dc.removeVest ? pending('removeVest', 'Will be removed.')
         : `<button class="btn small" data-act="world-fill" data-what="removeVest" data-who="${c.key}">Remove body armour</button>`);
     }
