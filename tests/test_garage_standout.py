@@ -1,13 +1,16 @@
 """Standout picks use the selected recipe and keep the ordinary add route."""
 
+import struct
 import unittest
 from unittest.mock import patch
+import zlib
 
 import synth  # noqa: F401
 import featurelib as fl
 import garage as g
 import standout
 import test_garage_upgrades as fixtures
+from test_vehicles_all_discovered import veh_save
 
 
 MODEL = g.J('tempesta')
@@ -17,6 +20,7 @@ PARTS = (0x12345670, 0x12345671)
 RECIPE = {
     'model': MODEL, 'item': g.MODELS[MODEL]['item'], 'preset': PRESET, 'spec': SPEC,
     'kind': 'stock', 'parts_hex': '7056341271563412', 'children': g._vehicle_child_rows(MODEL),
+    'name': 'Test Tempesta', 'source': 'synthetic', 'upgrades': [], 'note': '',
 }
 
 
@@ -70,3 +74,27 @@ class Standout(unittest.TestCase):
             self.assertEqual(recs[0][2], b'EXP  123')
             text, *_ = g._write_inventory(save.text(g.SEC_INV), view, rows)
             self.assertEqual(g._view(text)['vehicles'][0]['cols'][g.V_PRESET], 0)
+
+    def test_standout_add_removes_trackers_from_both_donor_formats(self):
+        parts = (PARTS[0], 0x3a402c7e, PARTS[1], 0xbcd8a25f, PARTS[0])
+        stock = dict(RECIPE, parts_hex=struct.pack('<5I', *parts).hex())
+        raw, _ = g._stock_record_raw(stock, footer=0x12345678)
+        raw = raw[:24] + b'\x12\x34' + raw[26:]
+        donor = dict(RECIPE, kind='donor', hex=raw.hex(), crc=zlib.crc32(raw))
+        garage = fl.Save(fixtures._make_garage_save([]))
+        compendium = fl.Save(veh_save())
+        base = synth.container([(h, garage.text(h)) for h in (g.SEC_INV, g.SEC_VEH)] +
+                               [(entry[0], data) for entry, data in zip(compendium.ents, compendium.secs)])
+        spot = next(o['id'] for o in g.read(base)['spots'] if o['free'] and not o['experimental'])
+        pick = {'model': fl.hexid(MODEL), 'standout': fl.hexid(PRESET), 'spot': spot}
+        for recipe in (stock, donor):
+            with self.subTest(kind=recipe['kind']), patch.object(standout, 'recipes', return_value={(MODEL, PRESET): recipe}):
+                original, _ = g._record_raw_bytes(recipe)
+                saved, _ = g.apply(base, {'add': [pick]})
+                entries = fl.payload(fl.Save(saved).text(g.SEC_VEH), g.SEC_VEH)[g.K_RECORDS]
+                record, = (g._record_raw(entry) for entry in entries)
+                self.assertEqual(g.record_words(record), PARTS + (PARTS[0],))
+                self.assertEqual(record[4:30], original[4:30])
+                self.assertEqual(record[g.record_plate(record)[1] - 12:], original[g.record_plate(original)[1] - 12:])
+                self.assertEqual(g.record_words(g._record_raw_bytes(recipe)[0]), parts)
+                self.assertEqual(g.apply(saved, {'add': [pick]}), (saved, []))

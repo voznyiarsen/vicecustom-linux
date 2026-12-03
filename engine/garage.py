@@ -250,6 +250,7 @@ WEAR_ROWS = (                                            # base wear items held 
 NO_REG_CLASSES = frozenset({'Aircraft', 'Watercraft', 'Trains', 'Trailers'})
 WEAR_CLASSES = frozenset({'Coupes', 'Muscle Cars', 'Pickups', 'SUVs', 'Sedans', 'Sports', 'Supercars', 'Vans', 'Off-Road Vehicles'})
 OMITTED_PARTS = frozenset({0x41c9fac3, 0xbcd8a25f})      # non-spawnable marker hashes excluded from built stock records
+STANDOUT_TRACKERS = frozenset({0x3a402c7e, 0x499debec, 0x6cfddd3e, 0xbcd8a25f})  # integrated, aircraft, military, advanced
 DEFAULT_FOOTER = 2                                       # fallback terminator footer when a save has no existing vehicle record
 MAX_VEHICLES = 40
 # The Items budget, as guns.py and items.py keep it: up to money.ITEM_MAX (the most the game is known to have written for
@@ -1084,7 +1085,7 @@ def _choice(choice):
                 raise fl.FeatureError('bad_request')
             if spot is None or spot[1] or spot[2] is None:
                 raise fl.FeatureError('bad_spot')
-            pick.update(standout=recipe, record='donor')
+            pick.update(standout=_standout_donor(recipe), record='donor')
             if plate is None and recipe.get('plate'):
                 pick['plate'] = plate_bytes(recipe['plate'])
         out.append(pick)
@@ -1598,6 +1599,29 @@ def _record_raw_bytes(d, plate=None, footer=DEFAULT_FOOTER):
     if d.get('kind') == 'stock':
         return _stock_record_raw(d, plate, footer)
     return _donor_raw(d, plate)
+
+
+def _standout_donor(recipe):
+    """Remove tracker parts while keeping the rest of the Standout donor in its original form."""
+    raw, _ = _record_raw_bytes(recipe)
+    words = record_words(raw)
+    if not words:
+        raise fl.FeatureError('verify_failed')
+    parts = [word for word in words if word not in STANDOUT_TRACKERS]
+    if len(parts) == len(words):
+        return recipe
+    if not parts:
+        raise fl.FeatureError('verify_failed')
+    packed = struct.pack('<%dI' % len(parts), *parts)
+    recipe = dict(recipe, words=len(parts), bytes=len(raw) + 4 * (len(parts) - len(words)))
+    if recipe.get('kind') == 'stock':
+        return dict(recipe, parts_hex=packed.hex())
+    header = bytearray(raw[:42])
+    struct.pack_into('<I', header, 0, recipe['bytes'])
+    struct.pack_into('<I', header, 30, len(packed) + 4)
+    struct.pack_into('<I', header, 38, len(parts))
+    raw = bytes(header) + packed + raw[42 + 4 * len(words):]
+    return dict(recipe, hex=raw.hex(), crc=zlib.crc32(raw))
 
 
 def _write_records(t, records, footer=DEFAULT_FOOTER):
