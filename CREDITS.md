@@ -17,7 +17,7 @@ app's Credits view lists the same projects and contributors.
 | **[GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker)** | [EizoVoid](https://github.com/Eizovoid) | GPL-3.0 | Save Garage unlocks the 61 story cheats with its list of where the save keeps each one. |
 | **[gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory)** | [Noamb15](https://github.com/Noamb15) | MIT | Save Garage reads and writes the game's save container with code ported from it, for saves from an Xbox, VIctory and Whiplash. |
 | **[SaveRift native vehicle catalog](https://github.com/Joshhooger/HTOS-web/tree/main/static/gta6-cars/native)** | SaveRift contributors | Apache-2.0 | Stock vehicle part lists and configuration hashes (`engine/garagestock.py`) so added garage cars spawn complete with wheels, tyres, doors and bodywork. |
-| **[Neon Tide](https://github.com/NeonTideVI/neon-tide)** | [NeonTideVI](https://github.com/NeonTideVI) | GPL-3.0-or-later | Registration (`slotid_registration`) and base wear-row findings, plus shared community vehicle part lists for `garage_seen` models absent from the native catalog and `garagedata.DONORS`. |
+| **[Neon Tide](https://github.com/NeonTideVI/neon-tide)** | [NeonTideVI](https://github.com/NeonTideVI) | GPL-3.0-or-later | Base wear-row findings, shared community vehicle part lists for `garage_seen` models absent from the native catalog and `garagedata.DONORS`, and the police look: the patrol Tempesta's and '19 Buffalo's part lists, the rows of a game-made Tempesta and the record number in bytes 24-25 (`engine/garagepolice.py`). |
 
 In detail:
 
@@ -48,6 +48,13 @@ In detail:
   base wear-row, `VehicleBitSets` (`48`) and omitted-part (`0xbcd8a25f`) findings, plus shared community vehicle part
   lists (`neon-save-editor/src/builds.rs`) for `garage_seen` models absent from both the SaveRift native catalog and
   `garagedata.DONORS`. Only part-hash, configuration and preset hashes are kept, never account or console data.
+  Since 1.44.2 Save Garage no longer writes the registration row or `VehicleBitSets` 48 for added cars: the owner's
+  game-written saves show neither on a car the game sold, registered or gave (see RED TAG in `engine/garage.py`).
+  `engine/garagepolice.py` adapts its police look (Neon Tide 0.5.17 and 0.5.18, commit a0e5b85): the part lists of a
+  patrol Tempesta and a patrol '19 Buffalo (`builds.rs` `POLICE`), the rows under a game-made Tempesta (`MOD_ROWS`),
+  its list of models with a police spec (`vehicles.rs` `SERVICE`), the `vehiclespec_<model>_police_spec_item` naming
+  that identifies `0x4e72e665` as the police Gauntlet Hellfire, and the way it numbers a built record (bytes 24-25).
+  Its code was read, never run.
 
 ### Services and libraries
 
@@ -74,6 +81,7 @@ and issues.
 | Who | Source | What it gave Save Garage |
 |---|---|---|
 | **slaysohard** (on Discord) | A GTA VI save with nearly everything in the game unlocked: full garages with upgraded vehicles, every clothing item, all properties and the bank's top tier | Decrypting and studying it shows where the game keeps these, which is what editing them in Save Garage builds on: the Premium tier's fourth money box ($2,000,000), and the last 167 of the map's 889 regions, which its game-written map list holds. |
+| **drip.zk** | The original story-mode donor save for Dre’Quan’s Widebody Dubsta. | Its variant is in the Standout Vehicles catalogue. |
 | **A community save** (shared for research; no handle recorded) | A modded GTA VI save whose PlayerSavedOutfits holds saved outfits an editor stored under the game's generic "Outfit" name | Three of its saved outfits (two for Jason, one for Lucia) are offered in the Wardrobe's Saved outfits as experimental, unnamed "Outfit N" presets, each built from real item-catalogue garments and piercings. Only the garment hashes and their colours are kept, never account data. |
 | **AlexZero** | The Leonida mod menu | Nine of Lucia's saved outfits in the Wardrobe's Saved outfits, and 1,466 more garments in the item catalogue, were captured with it on the owner's PS5 and confirmed there. The outfits and garments are the game's own data: only their hashes, the game's own outfit names and its internal garment names are kept, none of the menu's text. |
 | **[alfizari](https://github.com/alfizari)** | [GTA-6-Save-decrypt](https://github.com/alfizari/GTA-6-Save-decrypt) | Worked out the save container's encryption, integrity trailer and header checksum. |

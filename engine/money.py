@@ -94,10 +94,13 @@ STACK_BOX, STACK_SLOT, STACK_MAX = 0x33894998, 0x81cc2559, 85000
 # and the rows it no longer needs are emptied.
 STACK_CAP = 100
 ITEM_LIMIT, ITEM_RESERVE = 4095, 300
-# The most Items entries a game-written inventory is known to hold: 4,422 (Lucia's, in a save the game loaded and wrote
-# again). Past ITEM_LIMIT an inventory is over the usual size, not damaged; adding guns and items (guns.py, items.py) may
-# fill it up to ITEM_MAX. The extra stacks above keep to ITEM_LIMIT less ITEM_RESERVE.
-ITEM_MAX = 4422
+# The most Items entries guns.py, items.py and garage.py fill one character's inventory to (pull request #89, xrb936):
+# the game itself wrote 4,850 for Lucia (a PS5 manual save and Autosave after in-game weapon purchases, in a playthrough
+# edited before; the game read and wrote them again), and a save the editor filled to 5,328 with the missing weapon
+# equipment loaded and played on that player's PS5. Before 1.45.0 this was 4,422, the most then seen in a game-written
+# save. Past ITEM_LIMIT an inventory is over the usual size, not damaged; the Wardrobe's "Unlock all clothing" still stops
+# at ITEM_LIMIT, and the extra bank stacks keep to ITEM_LIMIT less ITEM_RESERVE.
+ITEM_MAX = 5328
 BANK_CEILING = 999999999
 # Family Savings' boxes. Under checking (where only earlier versions of this editor put them) the game does not spend from them.
 SAVINGS_BOXES = {0xcfefdcf1, 0xb84a2da6} | {box for box, _, _ in BIG_BOXES}

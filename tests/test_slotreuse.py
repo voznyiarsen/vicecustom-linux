@@ -51,6 +51,25 @@ class SaveReuseTests(unittest.TestCase):
             saved.write_bytes(b'other')
             self.assertFalse(slotreuse.cached_dec(cache, saved, root / 'miss'))
 
+    def test_index_names_stay_short_and_old_ones_still_count(self):
+        # pull request #87: the index file is a 64-hex name (Windows MAX_PATH); one written before 1.45.0 under
+        # "<account_key>-<tree hash>" (129 characters) is still read
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'image').write_bytes(b'first')
+            dec = root / 'dec'
+            dec.mkdir()
+            (dec / 'SARC0001').write_bytes(b'payload')
+            (dec / 'chives.dat').write_bytes(b'packaging')
+            cache = root / 'cache'
+            slotreuse.remember_pair(cache, root / 'image', dec, 'account')
+            plain = slotreuse.tree_hash(dec)
+            new = cache / slotreuse.index_key('account', plain)
+            self.assertTrue(new.is_file())
+            self.assertEqual(len(new.name), 64)
+            new.rename(cache / (slotreuse.account_key('account') + '-' + plain))
+            self.assertEqual(slotreuse.cached_image(cache, dec, 'account').read_bytes(), b'first')
+
     def test_incomplete_service_result_is_not_cached(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

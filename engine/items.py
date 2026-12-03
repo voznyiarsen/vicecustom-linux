@@ -45,7 +45,7 @@ research_scratch/megasave/notes/inventory.md section 9 describes it:
   when it isn't exactly the old one plus the new rows.
 
 SIZE
-  Items may go up to money.ITEM_MAX (4,422, the most the game is known to have written for one character); past
+  Items may go up to money.ITEM_MAX (5,328: the game wrote 4,850, and 5,328 loaded on a PS5; see money.py); past
   money.ITEM_LIMIT (4,095) the page warns. The Autosave's size is checked for every edit in app.py (savedit.AUTOSAVE_MAX).
 
 CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
@@ -641,65 +641,124 @@ def _rewrite_array(t, vs, tokens):
     return t[:s] + b','.join(tokens) + t[e:]
 
 
-def _items_after_removal(tokens, del_pos):
-    """The Items tokens with the deleted main-list rows gone and the rest of the main list's indices closed up."""
+def _items_after_drop(tokens, drop):
+    """The Items tokens with the dropped rows' entries gone and the rest of each list's indices closed up. drop is
+    {list number: set of row positions}; entries of a list nothing is dropped from keep their exact token."""
     import bisect
-    dps = sorted(del_pos)
+    order = {li: sorted(ps) for li, ps in drop.items()}
     out = []
     for tok in tokens:
         e = int(tok)
         ln, idx = e & 0xf, e >> 4
-        if ln == 1:
-            if idx in del_pos:
+        if ln in drop:
+            if idx in drop[ln]:
                 continue
-            out.append(b'%d' % (((idx - bisect.bisect_left(dps, idx)) << 4) | 1))
+            out.append(b'%d' % (((idx - bisect.bisect_left(order[ln], idx)) << 4) | ln))
         else:
             out.append(tok)
     return out
 
 
-def _remove_edit(t, nth, inv, del_pos):
-    """Drop the main-list rows at del_pos from the nth inventory: each main-list column loses those positions, and Items
-    loses their entries and renumbers the rest. Written from the last member to the first so every span found stays put."""
+def _items_after_removal(tokens, del_pos):
+    """_items_after_drop for main-list rows only (the shop cosmetics)."""
+    return _items_after_drop(tokens, {1: set(del_pos)})
+
+
+def _drop_edit(t, nth, inv, drop, parent_drop=()):
+    """Drop rows from the nth inventory's text. drop is {list number: set of row positions}: each column of those lists
+    loses those positions, and Items loses their entries and renumbers the rest of each list. parent_drop is a set of
+    ParentGuids indices left with no row under them: those entries go, and every list's ParentIndices above them move
+    down to match (a ParentGuids entry with nothing under it is a layout no game save has). Each value is cut out of
+    the text the game wrote and the rest joined again, so every kept token stays byte for byte; written from the last
+    member to the first so every span found stays put."""
+    import bisect
     s, _ = fl.walk(t, fl.CODE, fl.key(SEC), K_INVS)
     a, _ = fl.elements(t, s)[nth]
     mem = fl.members(t, a)
     if [k for k, _, _ in mem] != list(inv):
         raise fl.FeatureError('items_layout')
-    dpset = set(del_pos)
-    L1 = LISTS[0]
+    pd = sorted(set(parent_drop))
     for k, vs, ve in reversed(mem):
-        if k == money.K_ITEMS:
-            t = _rewrite_array(t, vs, _items_after_removal(_array_tokens(t, vs), dpset))
-        elif k == L1:
+        if k == money.K_ITEMS and drop:
+            t = _rewrite_array(t, vs, _items_after_drop(_array_tokens(t, vs), drop))
+        elif k == money.K_PARENTS and pd:
+            t = _rewrite_array(t, vs, [tok for i, tok in enumerate(_array_tokens(t, vs)) if i not in pd])
+        elif k in LISTS:
+            dp = drop.get(LISTS.index(k) + 1, set())
+            if not dp and not pd:
+                continue
             for ck, cvs, cve in reversed(fl.members(t, vs)):
-                toks = _array_tokens(t, cvs)
-                t = _rewrite_array(t, cvs, [tok for i, tok in enumerate(toks) if i not in dpset])
+                if ck != P and not dp:
+                    continue
+                old_toks = _array_tokens(t, cvs)
+                if not old_toks:
+                    continue                                     # an empty column (a list with no rows): left as written
+                toks = [tok for i, tok in enumerate(old_toks) if i not in dp]
+                if ck == P and pd:                       # an index above a freed entry moves down; the rest keep their bytes
+                    toks = [b'%d' % (int(x) - n) if (n := bisect.bisect_left(pd, int(x))) else x for x in toks]
+                t = _rewrite_array(t, cvs, toks)
     return t
+
+
+def _remove_edit(t, nth, inv, del_pos):
+    """Drop the main-list rows at del_pos from the nth inventory (_drop_edit on the main list only)."""
+    return _drop_edit(t, nth, inv, {1: set(del_pos)})
+
+
+def _expected_after_drop(old_inv, drop, parent_drop=()):
+    """The parsed inventory _drop_edit must produce, worked out from the parsed old one (not from the text the edit
+    cuts), so the two are independent: the dropped rows gone from every column of their list, Items renumbered,
+    ParentGuids without the freed entries and every list's ParentIndices moved down to match."""
+    import bisect
+    import copy
+    exp = copy.deepcopy(old_inv)
+    pd = sorted(set(parent_drop))
+    for li, L in enumerate(LISTS, 1):
+        dp = drop.get(li, set())
+        if not dp and not pd:
+            continue
+        for ck, v in exp[L].items():
+            if isinstance(v, dict) and '$data' not in v:
+                continue                                         # an empty column, as the game writes one: nothing to move
+            vals = [x for i, x in enumerate(_column(v)) if i not in dp]
+            if ck == P:
+                vals = [x - bisect.bisect_left(pd, x) for x in vals]
+            if isinstance(v, list):
+                exp[L][ck] = vals
+            else:
+                v['$data'] = vals
+    def put(obj, k, vals):
+        if isinstance(obj[k], list):
+            obj[k] = vals
+        else:
+            obj[k]['$data'] = vals
+    put(exp, money.K_ITEMS, [int(x) for x in _items_after_drop([b'%d' % e for e in _column(old_inv[money.K_ITEMS])], drop)])
+    if pd:
+        put(exp, money.K_PARENTS, [g for i, g in enumerate(_column(old_inv[money.K_PARENTS])) if i not in pd])
+    return exp
+
+
+def _drop_verify(old_inv, new_inv, who, drop, parent_drop=()):
+    """The new inventory is exactly the old one with the dropped rows (and freed ParentGuids entries) gone: equal to
+    _expected_after_drop value for value and key for key, in the same order, and every rule guns._view checks (no
+    GUID twice, Items matching the rows, every row's parent there, every ParentGuids entry with a row under it) holds."""
+    exp = _expected_after_drop(old_inv, drop, parent_drop)
+    if new_inv != exp or list(new_inv) != list(exp):
+        raise fl.FeatureError('verify_failed')
+    for L in LISTS:
+        if list(new_inv[L]) != list(exp[L]):
+            raise fl.FeatureError('verify_failed')
+    try:
+        guns._view(new_inv, who)
+    except fl.FeatureError as e:
+        raise fl.FeatureError('verify_failed') from e
 
 
 def _remove_verify(old_inv, new_inv, who, del_pos):
     """The new inventory is the old one with exactly the main-list rows at del_pos gone: Items renumbered, every other
     list, ParentGuids, history and column untouched, and the game's own rules still hold."""
     guns._view(new_inv, who)
-    if list(new_inv) != list(old_inv):
-        raise fl.FeatureError('verify_failed')
-    L1 = LISTS[0]
-    for k in old_inv:
-        if k in (L1, money.K_ITEMS):
-            continue
-        if new_inv[k] != old_inv[k]:
-            raise fl.FeatureError('verify_failed')
-    dp = set(del_pos)
-    if list(old_inv[L1]) != list(new_inv[L1]):
-        raise fl.FeatureError('verify_failed')
-    for ck in old_inv[L1]:
-        ov, nv = _column(old_inv[L1][ck]), _column(new_inv[L1][ck])
-        if nv != [x for i, x in enumerate(ov) if i not in dp]:
-            raise fl.FeatureError('verify_failed')
-    oi, ni = _column(old_inv[money.K_ITEMS]), _column(new_inv[money.K_ITEMS])
-    if [int(x) for x in _items_after_removal([b'%d' % e for e in oi], dp)] != ni:
-        raise fl.FeatureError('verify_failed')
+    _drop_verify(old_inv, new_inv, who, {1: set(del_pos)})
 
 
 def removable_status(b):
@@ -795,6 +854,164 @@ def remove(b, choice):
     if log:
         log[0]['bytes'] = len(out) - len(b)
     return out, log
+
+
+# ---------------------------------------------------------------- removing body armour (issue #95)
+# The game treats the armour vest as a permanent wardrobe item, so a vest's colour can't be changed once it is owned
+# (Reddit: "can't change body armor color"). Taking the vest rows out of a character's inventory puts the character
+# back where a save from before the first vest is, so the player can get a new vest in the game and pick its colour.
+#
+# WHAT THE GAME WRITES (22 distinct game-written saves of the owner's, 44 character states: dev_scratch/testdata,
+# backups/*/decrypted-original, research_scratch/leonida/saves-*/dec and research_scratch/timestamps; the scan
+# scripts stay outside the repository, and nothing from a save is kept here):
+#   * A vest is a row of the wardrobe list (list 4) and nowhere else, always the garment
+#     garment_s01_armortorsomilitary_fr1_000_001 (0xaa9decef) for Lucia and ..._mr1_000_001 (0x63eebfa8) for Jason:
+#     at most one row at slotid_wardrobe_armor_torso under the wardrobe container (EquippedFlags true when worn, with
+#     WearStatusHashes BASE 0x44e21c90; off: false, with BASE or 0xeacfba90), and 0 to 3 more at slotid_locker_armor_01
+#     to 03 under container_locker (EquippedFlags false, WearStatusHashes 0). Every vest row holds 1 and has no row
+#     under it. A vest can be in the locker only (Jason in one save: one locker row, no wardrobe row).
+#   * The vest rows' GUIDs appear nowhere else in the save; the vest garment's hash appears only in these rows, in
+#     the IncludedKits of the outfit a character has on while the vest is worn (player.py handles that and the
+#     armour), and in ScriptOutfits' "recently picked" garments per category, which in 21 of the 22 saves names
+#     garments the character doesn't own: left as it is.
+#   * A character without a vest (the second playthrough, 4 distinct saves, 8 character states) has no vest row at all
+#     and armour 0 of 0. Its container_locker row is still there, in the main list, but with nothing under it, and
+#     its GUID is NOT in ParentGuids: the game keeps no ParentGuids entry without a row under it (guns._view refuses
+#     such an inventory as damaged). So taking out the last locker vest also takes container_locker's GUID out of
+#     ParentGuids and moves every ParentIndices above it down by one, as garage.py's car removal does for its rows.
+#   * Not seen: a save from just before and just after a vest is bought, so how a purchase writes its rows is read
+#     from the states above, not watched. Vest variants 000_002 to 000_004 (and two unnamed hashes at the vest slot)
+#     are only in edited saves; they are vests too and come out with the rest.
+# remove_vests() takes out exactly those rows and nothing else (_drop_edit: every kept token stays the bytes the game
+# wrote), checks the result value by value against the expected inventory (_drop_verify) and checks the bytes outside
+# the edited inventories are unchanged. It refuses (armour_layout, nothing written) when a vest is anywhere unexpected.
+VEST_GARMENTS = frozenset({J('garment_s01_armortorsomilitary_%s_000_%03d' % (g, v)) for g in ('fr1', 'mr1') for v in (1, 2, 3, 4)}
+                          | {0xc07229a3, 0x6ef3077f})        # the two unnamed vests at slotid_wardrobe_armor_torso (edited saves)
+VEST_SLOTS = frozenset(J(n) for n in ('slotid_wardrobe_armor_torso', 'slotid_locker_armor_01', 'slotid_locker_armor_02',
+                                      'slotid_locker_armor_03'))
+VEST_WORN_SLOT = J('slotid_wardrobe_armor_torso')
+LOCKER = J('container_locker')                                  # the locker the spare vests sit under (main list)
+
+
+def _vest_plan(inv, who):
+    """The vest rows of one character's inventory and what removing them takes: (drop {4: positions}, ParentGuids indices
+    left with nothing under them, [the vest rows, each with 'equipped' and 'locker']). Raises armour_layout when the
+    vests aren't laid out as the game writes them, or inventory_damaged (guns._view) for an inventory that already
+    breaks the game's rules."""
+    try:
+        v = guns._view(inv, who)
+    except fl.FeatureError as e:
+        raise fl.FeatureError('armour_layout' if str(e) == 'guns_layout' else str(e)) from e
+    wl = inv[K_WARDROBE]
+    if not isinstance(wl, dict) or tuple(wl) != WARDROBE_COLUMNS:
+        raise fl.FeatureError('armour_layout')
+    try:
+        for k in WARDROBE_COLUMNS:
+            guns._column(wl[k], k == F)
+    except fl.FeatureError as e:
+        raise fl.FeatureError('armour_layout') from e
+    flags = _column(wl[F])
+    by = v['by_guid']
+    parents_in_use = {r['parent_guid'] for r in v['rows'] if r['parent_guid'] != r['guid']}
+    rows = []
+    for r in v['rows']:
+        vest = r['item'] in VEST_GARMENTS
+        if not vest and r['slot'] not in VEST_SLOTS:
+            continue
+        if not vest or r['list'] != 4 or r['guid'] in parents_in_use:
+            raise fl.FeatureError('armour_layout')              # something else at a vest slot, a vest out of the wardrobe list, or with rows under it
+        parent = by.get(r['parent_guid'])
+        if parent is None or parent['list'] != 1 or parent['item'] not in (WARDROBE, LOCKER):
+            raise fl.FeatureError('armour_layout')              # a vest sits under the wardrobe or the locker, nowhere else
+        rows.append(dict(r, equipped=flags[r['pos']] is True, locker=parent['item'] == LOCKER))
+    if not rows:
+        return {}, set(), []
+    if len(_column(wl[G])) <= len(rows):
+        raise fl.FeatureError('armour_layout')                  # the wardrobe list always keeps the body and saved-outfit rows
+    gone = {(r['list'], r['pos']) for r in rows}
+    still = {r['parent'] for r in v['rows'] if (r['list'], r['pos']) not in gone}
+    freed = set(range(len(v['parents']))) - still
+    if any(by[v['parents'][i]]['item'] != LOCKER for i in freed):
+        raise fl.FeatureError('armour_layout')                  # only the locker may be left empty, as the game leaves it
+    return {4: {r['pos'] for r in rows}}, freed, rows
+
+
+def vest_status(inv_txt):
+    """{who: {'vests', 'worn', 'locker', 'wardrobe'} | {'problem': code}} from the Inventory section's text: how many vest
+    rows remove_vests would take out of each character's inventory. Read only."""
+    try:
+        _, invs = guns._inventories(inv_txt)
+    except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, IndexError):
+        return {w: {'problem': 'armour_layout'} for w, _, _ in CHARACTERS}
+    out = {}
+    for who, _, nth in CHARACTERS:
+        try:
+            _, _, rows = _vest_plan(invs[nth], who)
+        except fl.FeatureError as e:
+            out[who] = {'problem': str(e)}
+            continue
+        except (IndexError, KeyError, TypeError):
+            out[who] = {'problem': 'armour_layout'}
+            continue
+        out[who] = {'vests': len(rows), 'worn': sum(1 for r in rows if r['equipped']),
+                    'locker': sum(1 for r in rows if r['locker']), 'wardrobe': sum(1 for r in rows if not r['locker'])}
+    return out
+
+
+def _outside_unchanged(t, t2, edited):
+    """The Inventory section's text is byte for byte the same outside the inventories in `edited` (their indices in
+    PlayerInventories): before the first inventory, between them, after the last, and every other inventory."""
+    s1, _ = fl.walk(t, fl.CODE, fl.key(SEC), K_INVS)
+    s2, _ = fl.walk(t2, fl.CODE, fl.key(SEC), K_INVS)
+    e1, e2 = fl.elements(t, s1), fl.elements(t2, s2)
+    if len(e1) != len(e2) or not e1 or t[:e1[0][0]] != t2[:e2[0][0]] or t[e1[-1][1]:] != t2[e2[-1][1]:]:
+        return False
+    for i, ((a1, z1), (a2, z2)) in enumerate(zip(e1, e2)):
+        if i not in edited and t[a1:z1] != t2[a2:z2]:
+            return False
+        if i + 1 < len(e1) and t[z1:e1[i + 1][0]] != t2[z2:e2[i + 1][0]]:
+            return False
+    return True
+
+
+def remove_vests(inv_txt, whos):
+    """Take every armour vest row, worn or stored in the locker, out of the inventories of the characters in `whos`, in
+    the Inventory section's text -> (new text, {who: {'vests', 'worn', 'locker', 'wardrobe'}}) for the characters that
+    had any. A character with none is left alone, so a second run changes nothing. The armour the game keeps for the
+    vest and the outfit the character has on live in another section: player.py clears those in the same edit.
+    Refused (FeatureError, nothing changed): armour_layout, inventory_damaged, verify_failed."""
+    top, invs = guns._inventories(inv_txt)
+    plans = {}
+    for who in whos:
+        drop, freed, rows = _vest_plan(invs[NTH[who]], who)
+        if rows:
+            plans[who] = (drop, freed, rows)
+    if not plans:
+        return inv_txt, {}
+    t2 = inv_txt
+    for who in sorted(plans, key=lambda w: -NTH[w]):             # Jason's inventory comes later in the text: it goes first
+        drop, freed, _ = plans[who]
+        t2 = _drop_edit(t2, NTH[who], invs[NTH[who]], drop, freed)
+    top2, invs2 = guns._inventories(t2)
+    if len(invs2) != len(invs) or {k: v for k, v in top2.items() if k != K_INVS} != {k: v for k, v in top.items() if k != K_INVS}:
+        raise fl.FeatureError('verify_failed')
+    if not _outside_unchanged(inv_txt, t2, {NTH[w] for w in plans}):
+        raise fl.FeatureError('verify_failed')
+    out = {}
+    for i, (a, z) in enumerate(zip(invs, invs2)):
+        who = next((w for w, n in NTH.items() if n == i), None)
+        if who not in plans:
+            if a != z:
+                raise fl.FeatureError('verify_failed')
+            continue
+        drop, freed, rows = plans[who]
+        _drop_verify(a, z, who, drop, freed)
+        if _vest_plan(z, who)[2]:                                # nothing of the vest is left
+            raise fl.FeatureError('verify_failed')
+        out[who] = {'vests': len(rows), 'worn': sum(1 for r in rows if r['equipped']),
+                    'locker': sum(1 for r in rows if r['locker']), 'wardrobe': sum(1 for r in rows if not r['locker']),
+                    'items': [len(_column(a[money.K_ITEMS])), len(_column(z[money.K_ITEMS]))]}
+    return t2, out
 
 
 # ---------------------------------------------------------------- read

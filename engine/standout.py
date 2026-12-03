@@ -1,21 +1,26 @@
-"""Local, research-only Standout recipes. A checkout without the catalogue offers no variants."""
+"""Standout recipe checks and optional player captures."""
 
-from functools import lru_cache
 import json
 from pathlib import Path
+import zlib
+
+from money import joaat
+from standoutdata import RECIPES
+
+ART = Path(__file__).resolve().parents[1] / 'ui' / 'art' / 'standouts'
+PLATES = {(0x1044926f, 0x1f500350): 'VAL CIV'}
+TRACKER_PARTS = frozenset({0x3a402c7e, 0x499debec, 0x6cfddd3e, 0xbcd8a25f})
+TRACKER_ITEMS = frozenset({0x24532939, 0x2650b00f})
 
 
-CATALOGUE = Path(__file__).resolve().parents[1] / 'data' / 'standout.json'
-ART = CATALOGUE.parents[1] / 'ui' / 'art' / 'standouts'
+def tracker_slot(model):
+    return joaat(f'slotid_vmod_{model}_base_tracker')
 
 
-@lru_cache(maxsize=1)
-def recipes():
-    try:
-        rows = json.loads(CATALOGUE.read_text(encoding='utf-8'))
-    except FileNotFoundError:
-        return {}
-    return {(row['model'], row['preset']): row for row in rows}
+def checksum(model, preset, recipe):
+    # Bind the component words and child rows to the identity checked by the generator.
+    values = (model, preset, recipe['spec'], recipe['item'], recipe['saved_preset'], recipe['parts'], recipe['children'])
+    return zlib.crc32(json.dumps(values, separators=(',', ':')).encode('ascii'))
 
 
 def picture(model, preset):

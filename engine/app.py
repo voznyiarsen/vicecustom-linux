@@ -33,7 +33,7 @@ elif os.name == 'nt':
     GT_DIR = Path(os.environ.get('APPDATA', '')) / 'garlic-transfer'
 else:
     GT_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'garlic-transfer'
-VERSION = '1.44.1'
+VERSION = '1.45.0'
 PORT = int(os.environ.get('SAVEGARAGE_PORT', '7283'))          # 7283 spells SAVE on a phone keypad
 # The UI listens on this computer only unless SAVEGARAGE_HOST says otherwise. SAVEGARAGE_ALLOW lists the client
 # networks that may use the UI and API (default: this computer). The Host and Origin checks below also accept
@@ -743,6 +743,25 @@ def probe_host(host):
     out = run_tool(['poc.dt_discovery', '--broadcast', host, '--timeout', '3'], timeout=30)
     cons = json.loads(out.strip().splitlines()[-1])['consoles']
     return cons[0] if cons else None
+
+
+def _select_console(c):
+    """Make c (probe_host's answer) the console in use: what POST /api/console and /api/console/last do. Picks up its
+    latest download only as restore_session() does after a restart (restorable(): at most RESTORE_HOURS old and never
+    sent back), so a save sent back since, or one the player may have played on since, is never opened without asking:
+    sending it would put every save of that old download back on the PS5. An older download is opened from the list,
+    where the page warns first."""
+    with LOCK:
+        STATE['console'] = {'host': c['host'], 'name': c['name'], 'hostId': c['hostId'], 'firmware': c['firmware']}
+        STATE.update(session=None, slots=[], skipped=[], users=[], readyToUpload=False, user=None, entryId=None, reuseSummary=None)
+        refresh_paired()
+        try:
+            restore_session()
+        except Exception as e:
+            log('restore skipped: %r' % e)
+        if JOB['status'] != 'running':      # what a recovery cut short by closing Save Garage left
+            sweep_recoveries(console_dir() / 'sessions')
+        (DATA / 'last_console.json').write_text(json.dumps({'host': c['host']}), 'utf-8')
 
 
 def refused_key_request(t0):
@@ -1990,6 +2009,20 @@ def offline_backups():
     return sessions
 
 
+def _resolve_offline_recovery(key):
+    if not isinstance(key, str) or not re.fullmatch(r'[0-9a-fA-F]{12}/[0-9]{8}-[0-9]{6}/[0-9a-f]{24}', key):
+        return None
+    device, date, rec_id = key.split('/')
+    base = offline_backups().get(device + '/' + date)
+    return next((p for p in recovery_copies(base) if p.name == rec_id), None) if base else None
+
+
+def _resolve_offline_session(key):
+    if not isinstance(key, str):
+        return None
+    return offline_backups().get(key) or _resolve_offline_recovery(key)
+
+
 def backup_saves(session):
     """A download's decrypted story saves: {file name (SARC0001, memory.dat): {'title', 'savedAt'}}, savedAt as
     job_download gives it (the save's param.sfo, else the download's headers), or None."""
@@ -2051,6 +2084,116 @@ def close_decrypted(selection):
         LOCAL_PREVIOUS.clear()
         STATE['selectionId'] = secrets.token_hex(12)
         CACHE.clear()
+
+
+def _clear_session_fields(target):
+    target.update(session=None, slots=[], skipped=[], readyToUpload=False, user=None, entryId=None,
+                  title=None, fileCount=0, reuseSummary=None, selectionId=secrets.token_hex(12))
+
+
+def _inside(target, root):
+    """Whether the folder target is safe to delete as something kept under root (DATA's decrypted-edits or consoles):
+    neither it nor any folder between it and root is a symlink (or a Windows junction), and it resolves to a folder
+    strictly inside root. A link planted anywhere on that path would otherwise send shutil.rmtree outside the data."""
+    try:
+        rel = target.relative_to(root)
+        p = root
+        for part in rel.parts:
+            p = p / part
+            if p.is_symlink() or (hasattr(p, 'is_junction') and p.is_junction()):
+                return False
+        real, top = target.resolve(), root.resolve()
+        return real != top and real.is_relative_to(top) and real.is_dir()
+    except (OSError, ValueError):
+        return False
+
+
+def delete_local_item(kind, item_id):
+    """POST /api/local-delete (pull request #88, NexusRisen; loopback only, as every /api/local- path is): delete from
+    this computer a file edited on its own ('edited', its 24-hex id), a download ('download': "<date>" with a PS5
+    chosen, "<console>/<date>" before one is) with its backups and the recovered copies in it, or one recovered copy
+    ('recovery': "<date>/<copy>", or "<console>/<date>/<copy>"). The id must name an entry the lists offer
+    (local_edit_files, snapshot_history, offline_backups, recovery_copies: fixed-pattern names, symlinks left out),
+    and the folder must be inside DATA with no link on the way (_inside); else bad_slot. busy while a job runs. What
+    was open from it is closed first (the state, the copy a file opened on its own returns to, active-recovery.txt).
+    delete_failed when the folder can't be removed (a file in use on Windows): what was removed by then stays removed."""
+    if kind not in ('edited', 'download', 'recovery') or not isinstance(item_id, str):
+        raise Fail('bad_slot')
+    with LOCK:
+        if JOB['status'] == 'running':
+            raise Fail('busy')
+        device_dir = None
+        if kind == 'edited':
+            if not re.fullmatch(r'[0-9a-f]{24}', item_id) or not any(e['id'] == item_id for e in local_edit_files()):
+                raise Fail('bad_slot')
+            root = (DATA / 'decrypted-edits').resolve()
+            target = DATA / 'decrypted-edits' / item_id
+            if target.is_symlink() or not target.is_dir() or target.resolve().parent != root:
+                raise Fail('bad_slot')
+            if not _inside(target, DATA / ('decrypted-edits' if kind == 'edited' else 'consoles')):
+                raise Fail('bad_slot')
+            target_res = target.resolve()
+            if STATE.get('localEdit') and STATE.get('session') and Path(STATE['session']).resolve() == target_res:
+                STATE.update(LOCAL_PREVIOUS, localEdit=False)
+                LOCAL_PREVIOUS.clear()
+                STATE['selectionId'] = secrets.token_hex(12)
+                CACHE.clear()
+        elif kind == 'download':
+            target = None
+            if STATE.get('console') and re.fullmatch(r'[0-9]{8}-[0-9]{6}', item_id):
+                target = snapshot_history().get(item_id)
+                device_dir = console_dir()
+            elif re.fullmatch(r'[0-9a-fA-F]{12}/[0-9]{8}-[0-9]{6}', item_id):
+                target = offline_backups().get(item_id)
+                device_dir = target.parent.parent if target else None
+            if target is None or target.is_symlink() or target.resolve().parent != (device_dir / 'sessions').resolve():
+                raise Fail('bad_slot')
+            if not _inside(target, DATA / ('decrypted-edits' if kind == 'edited' else 'consoles')):
+                raise Fail('bad_slot')
+            target_res = target.resolve()
+            if not STATE.get('localEdit') and STATE.get('session') and source_snapshot(Path(STATE['session'])).resolve() == target_res:
+                _clear_session_fields(STATE)
+                JOB.update(id=JOB['id'] + 1, kind=None, stage=None, status='idle', progress=None,
+                           error=None, hint=None, log=[], needPower=False, accounts=None, wait=None)
+                CACHE.clear()
+            elif STATE.get('localEdit') and LOCAL_PREVIOUS.get('session') and source_snapshot(Path(LOCAL_PREVIOUS['session'])).resolve() == target_res:
+                _clear_session_fields(LOCAL_PREVIOUS)
+            ptr = device_dir / 'active-recovery.txt'
+            try:
+                if ptr.is_file() and ptr.read_text('ascii').strip().startswith(target.name + '/'):
+                    ptr.unlink(missing_ok=True)
+            except (OSError, UnicodeError):
+                pass
+        else:
+            target = None
+            if STATE.get('console') and re.fullmatch(r'[0-9]{8}-[0-9]{6}/[0-9a-f]{24}', item_id):
+                target = resolve_recovery(item_id, snapshot_history())
+                device_dir = console_dir()
+            elif re.fullmatch(r'[0-9a-fA-F]{12}/[0-9]{8}-[0-9]{6}/[0-9a-f]{24}', item_id):
+                target = _resolve_offline_recovery(item_id)
+                device_dir = source_snapshot(target).parent.parent if target else None
+            if target is None or target.is_symlink() or target.resolve().parent != (source_snapshot(target) / 'recoveries').resolve():
+                raise Fail('bad_slot')
+            if not _inside(target, DATA / ('decrypted-edits' if kind == 'edited' else 'consoles')):
+                raise Fail('bad_slot')
+            target_res = target.resolve()
+            if not STATE.get('localEdit') and STATE.get('session') and Path(STATE['session']).resolve() == target_res:
+                _clear_session_fields(STATE)
+                JOB.update(id=JOB['id'] + 1, kind=None, stage=None, status='idle', progress=None,
+                           error=None, hint=None, log=[], needPower=False, accounts=None, wait=None)
+                CACHE.clear()
+            elif STATE.get('localEdit') and LOCAL_PREVIOUS.get('session') and Path(LOCAL_PREVIOUS['session']).resolve() == target_res:
+                _clear_session_fields(LOCAL_PREVIOUS)
+            ptr = device_dir / 'active-recovery.txt'
+            try:
+                if ptr.is_file() and ptr.read_text('ascii').strip() == recovery_key(target):
+                    ptr.unlink(missing_ok=True)
+            except (OSError, UnicodeError):
+                pass
+        try:
+            shutil.rmtree(target)
+        except OSError as exc:
+            raise Fail('delete_failed', str(exc)) from exc
 
 
 def local_result(slot):
@@ -2336,8 +2479,15 @@ def job_recover(name, selection_id, data):
         recovered = read_slot(name, folder)
         output = encrypt_and_import(dest, recovered, folder)
         image = dest / 'lib/Saves' / owner / title / name
-        if (not 0 < output.stat().st_size <= (sess / 'orig' / name).stat().st_size
-                or not filecmp.cmp(output, image, shallow=False) or not backup_ready(dest, owner, title, entry_id)):
+        # The encrypted image may be larger than the one downloaded: GarlicSaves packs a GarlicSaves-made 8 MiB manual save
+        # into a ~10.2 MiB PFS image (pull request #87, NexusRisen, Windows and PS5). job_patch has no such bound at all;
+        # here it stays a sanity limit, MAX_RECOVERY (32 MiB), the most a recovered file may be.
+        max_out = max((sess / 'orig' / name).stat().st_size, MAX_RECOVERY)
+        out_size = output.stat().st_size
+        if not 0 < out_size <= max_out:
+            log('recovery import rejected: encrypted image size %d out of range (max %d)' % (out_size, max_out))
+            raise Fail('recovery_import_failed')
+        if not filecmp.cmp(output, image, shallow=False) or not backup_ready(dest, owner, title, entry_id):
             raise Fail('recovery_import_failed')
         with LOCK:
             if CANCEL.is_set() or selection_id != STATE.get('selectionId'):
@@ -2840,6 +2990,8 @@ def public_state(polling=False):
                 snapshot = source_snapshot(active)
                 s['snapshot'] = {'date': snapshot.name, 'sent': (snapshot / 'uploaded').exists(),
                                  'older': snapshot.name < max(snapshot_history(), default=snapshot.name)}
+                if active.parent.name == 'recoveries':
+                    s['snapshot']['recovery'] = recovery_key(active)
         s.pop('session', None)
         s['hasSession'] = bool(STATE['session'])
         if s['console']:
@@ -3810,13 +3962,17 @@ class H(BaseHTTPRequestHandler):
             backups = offline_backups()
             query = parse_qs(url.query)
             if 'backup' in query:
-                session = backups.get(query['backup'][0])
+                session = _resolve_offline_session(query['backup'][0])
                 if session is None:
                     return self._send(404, {'error': 'bad_slot'})
                 saves = backup_saves(session)
                 return self._send(200, {'slots': {name: s['title'] for name, s in saves.items()},
                                         'savedAt': {name: s['savedAt'] for name, s in saves.items()}})
-            return self._send(200, {'backups': sorted(backups, key=lambda key: (key.split('/')[1], key), reverse=True)})
+            ordered = sorted(backups, key=lambda key: (key.split('/')[1], key), reverse=True)
+            recoveries = [{'id': key + '/' + copy.name, 'date': key.split('/')[1], 'created': int(recovery_made(copy))}
+                          for key in ordered for copy in recovery_copies(backups[key])]
+            sent = [key.split('/')[1] for key in ordered if (backups[key] / 'uploaded').exists()]
+            return self._send(200, {'backups': ordered, 'recoveries': recoveries, 'sent': sent})
         if path == '/api/local-library':
             return self._send(200, {'files': local_edit_files()})
         if path == '/api/local-history':
@@ -3982,7 +4138,7 @@ class H(BaseHTTPRequestHandler):
             path = self.path.split('?')[0]
             if path == '/api/open-backup-slot':
                 backup = body.get('backup')
-                session = offline_backups().get(backup) if isinstance(backup, str) else None
+                session = _resolve_offline_session(backup)
                 name = body.get('name')
                 saves = backup_saves(session) if session is not None else {}
                 if not isinstance(name, str) or name not in saves:
@@ -4024,6 +4180,9 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/local-close':
                 close_decrypted(body.get('selectionId'))
                 return self._send(200, public_state())
+            if path == '/api/local-delete':
+                delete_local_item(body.get('kind'), body.get('id'))
+                return self._send(200, {'ok': True, 'state': public_state()})
             if STATE.get('localEdit'):
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
                                 '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart'):
@@ -4048,18 +4207,18 @@ class H(BaseHTTPRequestHandler):
                 c = probe_host(body['host'])
                 if not c:
                     raise Fail('console_not_found')
-                with LOCK:
-                    STATE['console'] = {'host': c['host'], 'name': c['name'], 'hostId': c['hostId'], 'firmware': c['firmware']}
-                    STATE.update(session=None, slots=[], skipped=[], users=[], readyToUpload=False, user=None, entryId=None, reuseSummary=None)
-                    refresh_paired()
-                    try:
-                        restore_session()
-                    except Exception as e:
-                        log('restore skipped: %r' % e)
-                    if JOB['status'] != 'running':      # what a recovery cut short by closing Save Garage left
-                        sweep_recoveries(console_dir() / 'sessions')
-                    (DATA / 'last_console.json').write_text(json.dumps({'host': c['host']}), 'utf-8')
+                _select_console(c)
                 return self._send(200, public_state())
+            if path == '/api/console/last':            # the PS5 used last (last_console.json), for Send to PS5 (#87)
+                try:
+                    host = json.loads((DATA / 'last_console.json').read_text('utf-8')).get('host')
+                except (OSError, ValueError, AttributeError):
+                    host = None
+                c = probe_host(host) if isinstance(host, str) and host else None
+                if not c:
+                    return self._send(200, {'found': False})
+                _select_console(c)
+                return self._send(200, {'found': True, 'state': public_state()})
             if path == '/api/network':
                 ok = G.reachable()
                 with LOCK:

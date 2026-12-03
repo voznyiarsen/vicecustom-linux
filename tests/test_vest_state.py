@@ -61,8 +61,9 @@ WORN = dict(armour=150.0, top=150.0, cached=True)
 
 
 def states(b):
-    # the vest's state, armour and ownership; canWear (whether 'wear the vest' is offered) is checked on its own below
-    return {c['key']: {k: v for k, v in c['vest'].items() if k != 'canWear'} for c in P.read(b)['characters']}
+    # the vest's state, armour and ownership; canWear (whether 'wear the vest' is offered) is checked on its own below, and
+    # what 'remove body armour' reads (vests, canRemove, ...) in test_remove_armour.py
+    return {c['key']: {k: v for k, v in c['vest'].items() if k in ('state', 'armour', 'max', 'owned')} for c in P.read(b)['characters']}
 
 
 def vest_of(b, who):
