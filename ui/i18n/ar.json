@@ -2414,5 +2414,14 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "لا يسجّل الحفظ أي الأماكن تم مسحها، لذا لا يمكن ضبط هذا هنا.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "تُكتب تصفية العصابة في عدة أماكن وتمنح مكافآتها الخاصة، لذا ضبطها هنا ليس آمنًا.",
 "The strength skill isn’t among the values Save Garage can set.": "مهارة القوة ليست من القيم التي يستطيع Save Garage ضبطها.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "هذا يتتبّع ملفّك الإجرامي، الذي يشبه مرآة التروفيات التي لا يعدّلها Save Garage أبدًا."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "هذا يتتبّع ملفّك الإجرامي، الذي يشبه مرآة التروفيات التي لا يعدّلها Save Garage أبدًا.",
+"Don’t press your PS5’s power button.": "لا تضغط على زر التشغيل في جهاز PS5 الخاص بك.",
+"When the PS5 asks you to press the power button on the other PS5, that’s Save Garage, and it does this by itself.": "عندما يطلب منك جهاز PS5 الضغط على زر التشغيل في جهاز PS5 الآخر، فالمقصود هو Save Garage، وهو يقوم بذلك بنفسه.",
+"Pressing your PS5’s power button puts it in rest mode and stops the transfer.": "الضغط على زر التشغيل في جهاز PS5 يضعه في وضع الراحة ويوقف النقل.",
+"The PS5 asks me to press the power button on the other PS5": "جهاز PS5 يطلب مني الضغط على زر التشغيل في جهاز PS5 الآخر",
+"When you send a save back, your PS5 receives it, and the other console is Save Garage.": "عندما ترسل ملف الحفظ مرة أخرى، يستقبله جهاز PS5 الخاص بك، والجهاز الآخر هو Save Garage.",
+"Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "التنزيل وحده يحتاج إلى زر التشغيل في جهاز PS5، لأن جهاز PS5 حينها هو الذي يرسل.",
+"This page tells you when.": "ستخبرك هذه الصفحة بالوقت المناسب.",
+"If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "إذا ضغطت عليه، فشغّل جهاز PS5 مجددًا، وافتح نقل البيانات واختر Save Garage مرة أخرى.",
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "إذا لم تعد هذه الصفحة تنتظر جهاز PS5، فانقر أولًا على «إرسال ملف الحفظ إلى PS5»."
 }

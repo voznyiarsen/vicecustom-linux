@@ -2414,5 +2414,14 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "Сохранение не хранит, какие места отсканированы, поэтому здесь это задать нельзя.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "Зачистка банды записывается в нескольких местах и выдаёт свои награды, поэтому задавать её здесь небезопасно.",
 "The strength skill isn’t among the values Save Garage can set.": "Навык силы не входит в значения, которые Save Garage может задать.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Это отслеживает твой профиль преступника, который похож на зеркало трофеев, которое Save Garage никогда не меняет."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Это отслеживает твой профиль преступника, который похож на зеркало трофеев, которое Save Garage никогда не меняет.",
+"Don’t press your PS5’s power button.": "Не нажимай кнопку питания своей PS5.",
+"When the PS5 asks you to press the power button on the other PS5, that’s Save Garage, and it does this by itself.": "Когда PS5 просит нажать кнопку питания на другой PS5, речь о Save Garage, и он делает это сам.",
+"Pressing your PS5’s power button puts it in rest mode and stops the transfer.": "Нажатие кнопки питания переводит PS5 в режим покоя и прерывает перенос.",
+"The PS5 asks me to press the power button on the other PS5": "PS5 просит нажать кнопку питания на другой PS5",
+"When you send a save back, your PS5 receives it, and the other console is Save Garage.": "Когда ты отправляешь сохранение обратно, твоя PS5 его принимает, а другой консолью выступает Save Garage.",
+"Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "Кнопка питания PS5 нужна только при скачивании, потому что тогда отправляет именно твоя PS5.",
+"This page tells you when.": "Эта страница подскажет когда.",
+"If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "Если кнопка уже нажата, снова включи PS5, открой Перенос данных и опять выбери Save Garage.",
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "Если эта страница больше не ждёт PS5, сначала нажми «Отправить сохранение на PS5»."
 }

@@ -2414,5 +2414,14 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "어느 지점을 스캔했는지는 세이브에 기록되지 않아서, 여기서는 설정할 수 없어요.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "갱단 소탕은 여러 곳에 기록되고 자체 보상을 주기 때문에, 여기서 설정하는 건 안전하지 않아요.",
 "The strength skill isn’t among the values Save Garage can set.": "근력 스킬은 Save Garage가 설정할 수 있는 값에 들어가지 않아요.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "이건 당신의 범죄 프로필을 추적하는데, Save Garage가 절대 편집하지 않는 트로피 거울처럼 보여요."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "이건 당신의 범죄 프로필을 추적하는데, Save Garage가 절대 편집하지 않는 트로피 거울처럼 보여요.",
+"Don’t press your PS5’s power button.": "PS5 전원 버튼을 누르지 마세요.",
+"When the PS5 asks you to press the power button on the other PS5, that’s Save Garage, and it does this by itself.": "PS5가 다른 PS5의 전원 버튼을 누르라고 하면, 그건 Save Garage를 말하는 것이고 Save Garage가 알아서 처리해요.",
+"Pressing your PS5’s power button puts it in rest mode and stops the transfer.": "PS5 전원 버튼을 누르면 휴식 모드로 들어가 전송이 멈춰요.",
+"The PS5 asks me to press the power button on the other PS5": "PS5가 다른 PS5의 전원 버튼을 누르라고 해요",
+"When you send a save back, your PS5 receives it, and the other console is Save Garage.": "세이브를 다시 보낼 때는 PS5가 받는 쪽이고, 다른 기기는 Save Garage예요.",
+"Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "PS5 전원 버튼이 필요한 건 다운로드할 때뿐이에요. 그때는 PS5가 보내는 쪽이니까요.",
+"This page tells you when.": "언제 누를지는 이 페이지가 알려 줘요.",
+"If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "이미 눌렀다면 PS5를 다시 켜고 데이터 전송을 열어 Save Garage를 다시 선택하세요.",
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "이 페이지가 더 이상 PS5를 기다리지 않으면 먼저 ‘PS5로 세이브 보내기’를 클릭하세요."
 }

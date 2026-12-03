@@ -2414,5 +2414,14 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "O save não registra quais pontos foram escaneados, então isso não dá para definir aqui.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "A limpeza de uma gangue é gravada em vários lugares e dá as próprias recompensas, então defini-la aqui não é seguro.",
 "The strength skill isn’t among the values Save Garage can set.": "A habilidade de força não está entre os valores que o Save Garage pode definir.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Isso acompanha o seu perfil criminal, que parece o espelho de troféus que o Save Garage nunca edita."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Isso acompanha o seu perfil criminal, que parece o espelho de troféus que o Save Garage nunca edita.",
+"Don’t press your PS5’s power button.": "Não aperte o botão liga/desliga do seu PS5.",
+"When the PS5 asks you to press the power button on the other PS5, that’s Save Garage, and it does this by itself.": "Quando o PS5 pedir para apertar o botão liga/desliga do outro PS5, ele se refere ao Save Garage, que faz isso sozinho.",
+"Pressing your PS5’s power button puts it in rest mode and stops the transfer.": "Apertar o botão liga/desliga do seu PS5 o coloca no modo de repouso e interrompe a transferência.",
+"The PS5 asks me to press the power button on the other PS5": "O PS5 pede para eu apertar o botão liga/desliga do outro PS5",
+"When you send a save back, your PS5 receives it, and the other console is Save Garage.": "Quando você envia um save de volta, o seu PS5 o recebe, e o outro console é o Save Garage.",
+"Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "Só um download precisa do botão liga/desliga do seu PS5, porque aí é o seu PS5 que envia.",
+"This page tells you when.": "Esta página avisa quando.",
+"If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "Se você apertou, ligue o PS5 de novo, abra o Transferência de dados e escolha o Save Garage outra vez.",
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "Se esta página não estiver mais esperando o PS5, clique primeiro em Enviar save para o PS5."
 }

@@ -2414,5 +2414,14 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "どの地点をスキャンしたかはセーブデータに記録されないため、ここでは設定できません。",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "ギャングの制圧は複数の場所に書き込まれ、独自の報酬を渡すため、ここで設定するのは安全ではありません。",
 "The strength skill isn’t among the values Save Garage can set.": "筋力のスキルは Save Garage が設定できる値には含まれません。",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "これはあなたの犯罪プロフィールを数えるもので、Save Garage が決して編集しないトロフィーの鏡のようなものです。"
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "これはあなたの犯罪プロフィールを数えるもので、Save Garage が決して編集しないトロフィーの鏡のようなものです。",
+"Don’t press your PS5’s power button.": "PS5の電源ボタンは押さないでください。",
+"When the PS5 asks you to press the power button on the other PS5, that’s Save Garage, and it does this by itself.": "PS5がもう一方のPS5の電源ボタンを押すよう求めてきても、それはSave Garageのことで、Save Garageが自動で行います。",
+"Pressing your PS5’s power button puts it in rest mode and stops the transfer.": "PS5の電源ボタンを押すとレストモードに入り、転送が止まります。",
+"The PS5 asks me to press the power button on the other PS5": "PS5にもう一方のPS5の電源ボタンを押すよう求められる",
+"When you send a save back, your PS5 receives it, and the other console is Save Garage.": "セーブデータを送り返すときは、PS5が受け取る側で、もう一方の機器はSave Garageです。",
+"Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "PS5の電源ボタンが必要なのはダウンロードのときだけです。そのときはPS5が送る側だからです。",
+"This page tells you when.": "タイミングはこのページが知らせます。",
+"If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "押してしまった場合は、PS5の電源を入れ直し、データ転送を開いて、もう一度Save Garageを選んでください。",
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "このページがPS5を待っていない場合は、先に「セーブデータをPS5に送る」をクリックしてください。"
 }

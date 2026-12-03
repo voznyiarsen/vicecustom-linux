@@ -2414,5 +2414,14 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "De savegame houdt niet bij welke plekken gescand zijn, dus dit is hier niet te zetten.",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "Een bendeklus wordt op meerdere plekken opgeslagen en geeft eigen beloningen, dus dit hier zetten is niet veilig.",
 "The strength skill isn’t among the values Save Garage can set.": "De krachtvaardigheid hoort niet bij de waarden die Save Garage kan zetten.",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Dit telt je crimineel profiel, dat lijkt op de trofeespiegel die Save Garage nooit bewerkt."
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "Dit telt je crimineel profiel, dat lijkt op de trofeespiegel die Save Garage nooit bewerkt.",
+"Don’t press your PS5’s power button.": "Druk niet op de aan/uit-knop van je PS5.",
+"When the PS5 asks you to press the power button on the other PS5, that’s Save Garage, and it does this by itself.": "Als de PS5 vraagt om op de aan/uit-knop van de andere PS5 te drukken, is dat Save Garage, en Save Garage doet dit zelf.",
+"Pressing your PS5’s power button puts it in rest mode and stops the transfer.": "Als je op de aan/uit-knop van je PS5 drukt, gaat hij in de rustmodus en stopt de overdracht.",
+"The PS5 asks me to press the power button on the other PS5": "De PS5 vraagt me op de aan/uit-knop van de andere PS5 te drukken",
+"When you send a save back, your PS5 receives it, and the other console is Save Garage.": "Als je een savegame terugstuurt, ontvangt je PS5 hem, en de andere console is Save Garage.",
+"Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "Alleen bij het downloaden heb je de aan/uit-knop van je PS5 nodig, want dan verstuurt je PS5.",
+"This page tells you when.": "Deze pagina zegt je wanneer.",
+"If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "Heb je erop gedrukt, zet de PS5 dan weer aan, open Dataoverdracht en kies Save Garage opnieuw.",
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "Wacht deze pagina niet meer op de PS5, klik dan eerst op “Savegame naar PS5 sturen”."
 }

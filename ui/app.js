@@ -42,6 +42,12 @@
   const MONEY_GROUP = '$0x97232209';
   const PS5_TRANSFER = 'Settings, then System, then System Software, then Data Transfer';
   const PS5_DELETE = 'Settings, then Saved Data and Game/App Settings, then Saved Data (PS5), then Upload or Delete from Console Storage, then Delete';
+  // Send back: the PS5 receives, so Data Transfer asks for the power button on the other console, the one sending. That
+  // is Save Garage, which does that step by itself. People pressed their PS5's own button, which puts it in rest mode
+  // and ends the transfer. Only a download, where the PS5 sends, needs its button (job.needPower). Shown on the Send
+  // back step, in the job box while it waits for Data Transfer, in the stall checklist and in Help ('send', 'no-power').
+  const NO_POWER = 'Don’t press your PS5’s power button.';
+  const NO_POWER_WHY = 'When the PS5 asks you to press the power button on the other PS5, that’s Save Garage, and it does this by itself. Pressing your PS5’s power button puts it in rest mode and stops the transfer.';
   // turning IPv6 on for the network adapter, by the computer's system (sys.platform): the send-back's IPv6 hint and Help
   const IPV6_HOW = {
     win32: 'Press Win + R, open ncpa.cpl, open the adapter properties and check Internet Protocol Version 6 (TCP/IPv6).',
@@ -4747,6 +4753,7 @@
           <li><strong>${target ? 'Switch the PS5 to that account and delete its GTA VI save.' : 'Delete the GTA VI save on the PS5.'}</strong><span class="path">${PS5_DELETE}, then pick Grand Theft Auto VI.</span>
             <label class="check"><input type="checkbox" data-act="deleted" ${S.deleted ? 'checked' : ''}><span>I deleted the GTA VI save on my PS5</span></label></li>
           <li><strong>Click Send save to PS5, then start the transfer on the PS5.</strong><span class="path">${PS5_TRANSFER}, then pick “Save Garage” and choose Start Transfer.</span></li>
+          <li><strong>${NO_POWER}</strong><span class="path">${NO_POWER_WHY}</span></li>
         </ol>
         ${snapshotNote(st)}
         ${st.slots.some(slot => slot.recovered) ? '<div class="callout info">Saves that hold your file from this computer keep their own mission titles on the PS5.</div>' : ''}
@@ -4912,6 +4919,10 @@
         para('The PS5 still has a GTA VI save, so it has nothing to receive. Delete the save on the PS5, then open Data Transfer again.') + `<p class="path">${AFTER_DELETE}</p>`
         + para('If PS Plus auto-sync is on for GTA VI, it can put the save back from cloud storage after you delete it. Turn off auto-sync for GTA VI until you know the edited save works.',
           'The Japan-only PS5 Digital Edition 日本語専用 can also refuse a send-back for another reason. It asks for a detail of your account, which Save Garage reads from the PS5 during a download. Download once, even if no GTA VI save is found, then send back again.')],
+      ['no-power', 'The PS5 asks me to press the power button on the other PS5',
+        para(NO_POWER + ' ' + NO_POWER_WHY,
+          'When you send a save back, your PS5 receives it, and the other console is Save Garage. Only a download needs your PS5’s power button, because then your PS5 is the one sending. This page tells you when.',
+          'If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again. If this page no longer waits for the PS5, click Send save to PS5 first.')],
       ['user-data', 'The PS5 asks what to transfer', para('Pick user data. It’s the right option for sending your saves back.')],
       ['wont-load', 'If the save won’t load',
         howList([['Delete the GTA VI save on the PS5 again.', AFTER_DELETE], ['On the Send back step, click Put the originals back.', 'This swaps your untouched saves back in.'], ['Send the saves to the PS5 again.']])
@@ -5201,6 +5212,7 @@
   function renderStall() {
     const on = !!S.stall && Date.now() - S.stall.since >= STALL_MS;
     const html = on ? `<div class="callout stall"><strong>The PS5 connected, but the transfer hasn’t started.</strong>
+        <div>${NO_POWER} ${NO_POWER_WHY}</div>
         <div>If the PS5 shows NW-102248-7 or NW-102264-5, check these, in this order:</div>
         <ol>${NW_CHECKS.map(([lead]) => `<li>${lead}</li>`).join('')}</ol>
         <div>${AGAIN}</div>
@@ -5233,6 +5245,8 @@
             ${job.stage === 'choose_account' && job.accounts ? `<div class="accounts"><strong>Which account’s save do you want to edit?</strong>
               <div class="row">${job.accounts.map(a => `<button class="btn primary" data-act="choose-account" data-owner="${esc(a.id)}">${ic('user')}<span data-no-i18n>${esc(a.name)}</span></button>`).join('')}</div>
               <div class="detail">These accounts each have a GTA VI save on this PS5.</div></div>` : ''}
+            ${job.kind === 'upload' && ['waiting_console', 'console_connected'].includes(job.stage) ? `<div class="callout"><strong>${NO_POWER}</strong>
+              <div>${NO_POWER_WHY}</div><div class="row">${helpLink('send', 'no-power', 'More help')}</div></div>` : ''}
             ${uploadNetworkHelp(job.hint)}
             ${job.kind === 'upload' && job.keyBusy ? `<div class="callout"><div>GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-102254-4. Nothing is wrong with your PS5 or Save Garage.</div>
               <div>Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.</div></div>` : ''}

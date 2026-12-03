@@ -2417,5 +2417,14 @@
 "The save doesn’t record which spots are scanned, so this can’t be set here.": "存档不会记录你扫描了哪些地点，所以这里无法设置。",
 "A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.": "清剿帮派会写入多个位置并发放各自的奖励，所以在这里设置并不安全。",
 "The strength skill isn’t among the values Save Garage can set.": "力量技能不在 Save Garage 能设置的数值之内。",
-"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "这会记录你的犯罪档案，它看起来像是 Save Garage 从不编辑的奖杯镜像。"
+"This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.": "这会记录你的犯罪档案，它看起来像是 Save Garage 从不编辑的奖杯镜像。",
+"Don’t press your PS5’s power button.": "不要按 PS5 的电源键。",
+"When the PS5 asks you to press the power button on the other PS5, that’s Save Garage, and it does this by itself.": "当 PS5 提示你按下另一台 PS5 的电源键时，指的是 Save Garage，它会自动完成这一步。",
+"Pressing your PS5’s power button puts it in rest mode and stops the transfer.": "按下 PS5 的电源键会让它进入待机模式，传输就会中断。",
+"The PS5 asks me to press the power button on the other PS5": "PS5 提示按下另一台 PS5 的电源键",
+"When you send a save back, your PS5 receives it, and the other console is Save Garage.": "传回存档时，你的 PS5 是接收方，另一台主机就是 Save Garage。",
+"Only a download needs your PS5’s power button, because then your PS5 is the one sending.": "只有下载时才需要按 PS5 的电源键，因为那时由你的 PS5 发送。",
+"This page tells you when.": "本页会提示你何时按。",
+"If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again.": "如果已经按了，请重新打开 PS5，进入数据传输，再次选择 Save Garage。",
+"If this page no longer waits for the PS5, click Send save to PS5 first.": "如果本页已不再等待 PS5，请先点击“将存档传回 PS5”。"
 }
