@@ -46,7 +46,7 @@ cracked, grouped by inverting joaat over the numeric suffix)
     480 keys without numeric suffix ......... 480  COLLECTIBLE CARDS
     golddoubloonlocation001..099 ............. 99  Gold Doubloons pickups (none found in these saves)
     # f69a5e42 + %d 0..3 ...................... 4  N.S. del Ocio doubloon pickups (3 found x foundCount 3 = 9 / 10)
-    # d693c97f + %03d 001..303 .............. 303  not identified (bb37d528 = #269 is listed twice)
+    # d693c97f + %03d 001..303 .............. 303  METEORITES (bb37d528 = #269 is listed twice; see PICKUPS)
 
 WHAT apply() WRITES
   magazines  (proven)  8 named + bddb04f2: (0, 0) -> (1, 5), the game's two examples (A0, A1).
@@ -70,8 +70,38 @@ WHAT apply() WRITES
              magazines with WAiNK to unlock new styles at selected stores') is either derived from the entry or
              stored somewhere not identified.
   flamingos  (EXPERIMENTAL) as in collectibles.py: (save time, 5), no stats row.
+  extras     (EXPERIMENTAL) Ahol street art (save time, 5); gold doubloons and meteorites as the game writes a pickup
+             (save time, 5, 1), with the stats rows, pocket stacks and map category of PICKUPS below.
   then checklist.refresh_overall(). Entries already found are kept; an entry in any other state is kept and logged.
-  Column lengths never change; no other section is touched.
+  Column lengths never change; apart from what extras names, no other section is touched.
+
+PICKUPS (gold doubloons, meteorites, Ahol; a player's saves, PS5, 3 Dec 2026)
+  * Proven, one gold doubloon (#16) and one meteorite (#293) picked up between two game-written saves: each entry
+    went from (0, 0, 0, 0) to (real time, 5, 1, 0); numcollected.collectibles went up by 1 for each (627 -> 629);
+    the stats row 0x09544ec5 (story000, no qualifier) went up by 1 for the doubloon (3 -> 4) and has no meteorite
+    counterpart. Each piece went into the character's pocket (main list, slot 0xdfb35a06) as doubloon 0xfceaca6e or
+    meteorite 0x11fc3a9d: the first piece made a new row (Guid, ParentGuidIndex, SlotId, EquippedFlags, an Items
+    entry and AwardIds), further pieces only raise its quantity (Lucia: 3 doubloons and 4 meteorites in one row
+    each). Both sell at Kenton and pawn shops (fenced.doubloons / fenced.meteorites count the sales).
+  * 0x09544ec5 is DOUBLOONS_COLLECTED: in that player's saves it equals the gold doubloons found (3, then 4). A
+    game-written save of another player with no gold doubloon and three N.S. del Ocio pickups has 3, so it may count
+    doubloon pickups of both kinds; only gold doubloons are written here, +1 each, which fits both readings.
+  * The 303 family is the meteorites: the one meteorite picked up was #293 of it, and nothing else in the save
+    moved with it.
+  * What extras writes: every gold doubloon and meteorite entry still all zero -> (save time, 5, 1, 0) (the second
+    listing of bb37d528 stays empty, as in the 100% saves); numcollected.collectibles += pieces; DOUBLOONS_COLLECTED
+    += gold doubloons. choice['pickup_items'] = 'pocket' (default) raises the pocket rows the game already made, one
+    per piece, the lowest stack first and none above STACK_MAX (150); no row is made (the game makes it with ids and
+    an award this module can't derive), so pieces with no row to go to are logged as not added. 'skip' leaves the
+    inventory alone. fenced.* and Kenton's payments are never written. Ahol pieces are (save time, 5) with no
+    counter: no Ahol scan was seen between two saves.
+  * Map (discovery.py): with all 112 Ahol pieces found, the category streetartahol (0x570bff9c, 112 bits) is
+    completed the way the game ends a category, also when no piece is new. In the player's save with all 112 found
+    in this table the category still had only the bit of the one piece really scanned, so the map likely follows
+    the category, as for the hoops. The completed category stayed through two PS5 saves; whether the markers then
+    went was not checked yet.
+  * Not confirmed: a save with all 99 gold doubloons and 303 meteorites written this way (stacks 50 + 49 and
+    150 + 150) loaded on the PS5, but no game-written save after it has been read yet, so this stays experimental.
 
 READ
   read() reports every category (entries, found, line value and percentage row, state, reason), the other groups
@@ -102,6 +132,7 @@ high for the experimental ones. Keep the backup.
 """
 import featurelib as fl
 import checklist
+import discovery
 
 FEATURE = 'collectibles'
 SEC = 0xe4fcc5fa
@@ -174,6 +205,14 @@ UNDERWATER_KNOWN = (0xe1551980,)                           # #046, found at A0 t
 DOUBLOONS_OCIO = _family(0xf69a5e42, '%d', range(0, 4))
 GOLD_DOUBLOONS = [fl.joaat('golddoubloonlocation%03d' % n) for n in range(1, 100)]
 INF303 = _family(0xd693c97f, '%03d', range(1, 304))
+METEORITES = INF303                                        # the 303 family are the meteorites (see PICKUPS)
+DOUBLOONS_COLLECTED = 0x09544ec5                           # stats row, story000, no qualifier (see PICKUPS)
+POCKET_SLOT = 0xdfb35a06                                   # a character's pocket, in the main inventory list
+DOUBLOON_ITEM, METEORITE_ITEM = 0xfceaca6e, 0x11fc3a9d     # what a gold doubloon / meteorite pickup puts there
+PICKUP_ITEMS = ((DOUBLOON_ITEM, 'doubloons'), (METEORITE_ITEM, 'meteorites'))
+PICKUP_LABELS = {'doubloons': 'gold doubloons', 'meteorites': 'meteorites'}
+STACK_MAX = 150                                            # the largest stack written (the game's limit is not known)
+AHOL_MAP = 0x570bff9c                                      # the Discovery category streetartahol (discovery.py)
 # The treasures of Kenton's five other wrecks (6 sets with the N.S. del Ocio doubloons): the only entries ever in state
 # 7, all 30 of them in the owner's completed playthrough; in VIC found in one dive session (stateFlags 5 there).
 KENTON_TREASURES = (0x82c98b2b, 0x6582624d, 0xee45df9f, 0xd6057100, 0xdf7ca845, 0x97b48f8b, 0x691fe532, 0xc138c2c1,
@@ -236,7 +275,7 @@ CATEGORIES = (
     ('scantargets', 'waink', 'experimental', 'unproven_format'),       # the 146-key family: underwater + WAiNK, not split
     ('unidentified', None, 'experimental', 'unproven_format'),         # the 112 unnamed unique keys (the 5 posters among them)
     ('kenton', 'kenton', 'experimental', 'unproven_format'),
-    ('extras', None, 'experimental', 'unproven_format'),               # Ahol street art, gold doubloons, the 303 family
+    ('extras', None, 'experimental', 'unproven_format'),               # Ahol street art, gold doubloons, meteorites
     ('underwater', 'underwater', 'alias', None),
     ('waink', 'waink', 'alias', None),
     ('playlists', None, 'alias', None),
@@ -261,7 +300,8 @@ REASONS = {
     'scantargets': 'The 146 keys of the numbered family (prefix state 73eb3813) hold the 33 underwater discoveries and the '
                    'WAiNK locations; nothing in a save says which numbers are which, so every one of them is marked found '
                    '(the 100% saves have all 146) and both lines are set to 100. In two 100% saves all 146 were written '
-                   'by a bulk edit and the game kept them; no 146-key scan was ever played in the saves here. Experimental.',
+                   'by a bulk edit and the game kept them; no 146-key scan was ever played in the saves here. Their '
+                   'map category is probably 0xa452f0bf (discovery.py, unknown), which is left alone. Experimental.',
     'unidentified': 'The 112 unique keys no group names (the 5 playlist posters, 6 of Jason\'s styles and some magazines, '
                     'books and comics are among them). Every one is found in both 100% saves. Experimental.',
     'kenton': 'The 30 treasures of the five other wrecks (stateFlags 7 once returned, as the game writes it) and the four '
@@ -269,8 +309,10 @@ REASONS = {
               'at 100. Kenton\'s payment (lifetimemoneyearned.soldkentontreasures) is not written: no money is made up. '
               'The sets show as completed; whether the game also wants them handed over is not known. Experimental.',
     'extras': 'Collectibles with no checklist line: the 112 Ahol street-art spots, the 99 gold doubloon pickups and the 303 '
-              'numbered entries of the infinite table (the second listing of bb37d528 stays empty, as in the 100% saves). '
-              'The five Ultimate Edition Wyman cars and the hoops (hoops.py) are left alone. Experimental.',
+              'meteorites (the second listing of bb37d528 stays empty, as in the 100% saves), written as the game '
+              'writes a pickup, with its counters, the pocket stacks the game already made and the Ahol map category '
+              '(see PICKUPS). The five Ultimate Edition Wyman cars and the hoops (hoops.py) are left alone. '
+              'Experimental.',
 }
 LINE_SETS = {'magazines': ('magazines', 'bookswaps'), 'styles': ('watches', 'magazinestyles')}
 LINE_LABELS = {'magazines': 'Magazines, books & comics, part of 100% completion',
@@ -335,6 +377,50 @@ def _line(st, key):
 
 def _unnamed_pct(st):
     return {'66d7b9dd': st.value(TP, 0x66d7b9dd), '69ed6abb': st.value(TP, 0x69ed6abb)}
+
+
+def _ahol_map(s):
+    """'complete' | 'not_started' | [bits set, bits] of the Ahol map category (discovery.py), or None when the save has
+    no Discovery section."""
+    if not any(e[0] == discovery.SEC for e in s.ents):
+        return None
+    names, recs = discovery._state(s.text(discovery.SEC))
+    if AHOL_MAP in names:
+        return 'complete'
+    return [recs[AHOL_MAP]['found'], recs[AHOL_MAP]['bits']] if AHOL_MAP in recs else 'not_started'
+
+
+def _pocket_rows(t):
+    """[(character, nth, position in the main list, item, quantity)] of the pickup items in the pockets."""
+    import guns
+    import items
+    _, invs = guns._inventories(t)
+    out = []
+    for who, _, nth in guns.CHARACTERS:
+        main = invs[nth].get(guns.LISTS[0]) if isinstance(invs[nth], dict) else None
+        if not isinstance(main, dict):
+            raise fl.FeatureError('layout_changed')
+        ids, slots, qty = (items._column(main.get(k)) for k in (guns.I, guns.S, guns.Q))
+        if not len(ids) == len(slots) == len(qty):
+            raise fl.FeatureError('layout_changed')
+        for i, (x, sl, q) in enumerate(zip(ids, slots, qty)):
+            if int(sl) & M32 == POCKET_SLOT and int(x) & M32 in dict(PICKUP_ITEMS):
+                out.append((who, nth, i, int(x) & M32, int(q)))
+    return out
+
+
+def _pocket_read(s):
+    """{character: {'doubloons': n, 'meteorites': n}} in the pockets, or None when the inventory can't be read."""
+    import money
+    try:
+        rows = _pocket_rows(s.text(money.SEC_INV))
+    except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, IndexError):
+        return None
+    out = {}
+    for who, _, _, item, q in rows:
+        d = out.setdefault(who, {})
+        d[dict(PICKUP_ITEMS)[item]] = d.get(dict(PICKUP_ITEMS)[item], 0) + q
+    return out
 
 
 # ---------------------------------------------------------------------------------------------- read
@@ -425,8 +511,11 @@ def read(b):
         _found(tabs, U, unk_keys), {'label': 'UNIQUE PLAYLISTS COMPLETED', 'of': 2, 'percentRowCandidates': _unnamed_pct(st)})
     ex_u, ex_i = list(AHOL), list(GOLD_DOUBLOONS) + list(INF303)
     fx_u, fx_i = _found(tabs, U, ex_u), _found(tabs, I, ex_i)
-    cat('extras', 'EXTRA COLLECTIBLES (Ahol street art, gold doubloons, the 303 family)', len(ex_u) + len(set(ex_i)),
-        (fx_u[0] + fx_i[0], fx_u[1] + fx_i[1], fx_u[2] + fx_i[2]), None)
+    cat('extras', 'EXTRA COLLECTIBLES (Ahol street art, gold doubloons, meteorites)', len(ex_u) + len(set(ex_i)),
+        (fx_u[0] + fx_i[0], fx_u[1] + fx_i[1], fx_u[2] + fx_i[2]), None,
+        {'ahol': fx_u[0], 'goldDoubloons': _found(tabs, I, GOLD_DOUBLOONS)[0],
+         'meteorites': _found(tabs, I, list(dict.fromkeys(METEORITES)))[0], 'aholMap': _ahol_map(s),
+         'doubloonsCollected': st.value(DOUBLOONS_COLLECTED), 'pocket': _pocket_read(s), 'stackMax': STACK_MAX})
     cat('underwater', 'UNDERWATER DISCOVERIES FOUND', 33, _found(tabs, U, UNDERWATER_KNOWN), _line(st, 'underwater'),
         {'identified': len(UNDERWATER_KNOWN), 'family146Found': _found(tabs, U, SCAN146)[0]})
     cat('waink', 'WAiNK LOCATIONS SCANNED', 108, (0, 0, 0), _line(st, 'waink'), {'identified': 0, 'needed': 100})
@@ -456,7 +545,8 @@ def read(b):
         'scanFamily146': {'entries': 146, 'found': _found(tabs, U, SCAN146)[0],
                           'foundNumbers': [n for n, k in enumerate(SCAN146, 1) if _entry(tabs, U, tabs[U]['pos'][k][0])[1] == DONE]},
         'goldDoubloons': {'entries': 99, 'found': sum(1 for e in gd if e[1] == DONE), 'doubloons': sum(e[2] for e in gd)},
-        'infinite303': {'entries': 303, 'found': _found(tabs, I, INF303)[0], 'listedTwice': 'bb37d528'},
+        'infinite303': {'entries': 303, 'found': _found(tabs, I, INF303)[0], 'listedTwice': 'bb37d528',
+                        'what': 'meteorites'},
     }
     known_u, known_i = _known_sets()
     unk_u = [k for k in tabs[U]['pos'] if k not in known_u]
@@ -480,6 +570,8 @@ def read(b):
                       'Cards a player turned in (turnedIn) are reported; the card-set percentage may follow sets '
                       'turned in rather than cards found, which no save settles.',
                       'DISCOVERED STYLES reaches 70 / 70 only with the watches and the experimental magazine styles (73 keys).',
+                      'Extras (experimental) write gold doubloons and meteorites the way the game writes a pickup '
+                      '(counters, the pocket stacks the game made) and complete the Ahol map category.',
                       'Marking pickups found may stop them spawning in the world; keep the backup.']}
 
 
@@ -525,6 +617,77 @@ def _mark(tabs, name, keys, new, edits, log, what):
     return n
 
 
+def _newly(tabs, edits, name, keys):
+    """How many of keys this edit marks (their first entry is among the queued edits)."""
+    queued = edits.get((name, K_FLAGS), {})
+    return sum(1 for k in dict.fromkeys(keys) if (tabs[name]['pos'].get(k & M32) or [None])[0] in queued)
+
+
+def _pocket(s, add, log):
+    """Raise the pocket stacks of the pickup items by add ({item: pieces}; see PICKUPS) in the inventory text of s.
+    Only rows the game made are raised, one piece at a time onto the lowest stack, none above STACK_MAX; no row is
+    made. Only those quantities change: the section is read back and compared."""
+    import copy
+    import guns
+    import items
+    import money
+    if not any(e[0] == money.SEC_INV for e in s.ents):
+        for item, what in PICKUP_ITEMS:
+            if add.get(item):
+                log.append({'what': 'pickup_items_not_added', 'item': what, 'pieces': add[item], 'from': '',
+                            'to': '%d not added' % add[item],
+                            'label': 'Pocket: %s (no inventory)' % PICKUP_LABELS[what],
+                            'note': 'the save has no inventory section'})
+        return
+    t = s.text(money.SEC_INV)
+    rows = _pocket_rows(t)
+    new = {}
+    for item, what in PICKUP_ITEMS:
+        n = add.get(item, 0)
+        mine = [r for r in rows if r[3] == item]
+        if not n:
+            continue
+        if not mine:
+            log.append({'what': 'pickup_items_not_added', 'item': what, 'pieces': n, 'from': '',
+                        'to': '%d not added' % n, 'label': 'Pocket: %s (no pocket row yet)' % PICKUP_LABELS[what],
+                        'note': 'no pocket row: the game makes it on a pickup in the world'})
+            continue
+        q = {r[:3]: r[4] for r in mine}
+        placed = 0
+        for _ in range(n):
+            free = [k for k in q if q[k] < STACK_MAX]
+            if not free:
+                break
+            k = min(free, key=lambda x: q[x])                # the lowest stack; Lucia's first when equal
+            q[k] += 1
+            placed += 1
+        for who, nth, pos, _, old in mine:
+            if q[(who, nth, pos)] != old:
+                new[(nth, pos)] = q[(who, nth, pos)]
+        log.append({'what': 'pickup_items', 'item': what, 'pieces': n, 'added': placed, 'notAdded': n - placed,
+                    'label': 'Pocket: %s' % PICKUP_LABELS[what], 'from': sum(r[4] for r in mine), 'to': sum(q.values()),
+                    'stacks': [{'character': who, 'from': old, 'to': q[(who, nth, pos)]}
+                               for who, nth, pos, _, old in mine]})
+    if not new:
+        return
+    payload, _ = guns._inventories(t)
+    expect = copy.deepcopy(payload)
+    for (nth, pos), v in new.items():
+        items._column(expect[guns.K_INVS][nth][guns.LISTS[0]][guns.Q])[pos] = v
+    for nth in sorted({x for x, _ in new}, reverse=True):
+        root, _ = fl.walk(t, fl.CODE, fl.key(money.SEC_INV), guns.K_INVS)
+        a, _ = fl.elements(t, root)[nth]
+        qs = fl.member(t, fl.member(t, a, guns.LISTS[0])[0], guns.Q)[0]
+        toks = list(items._array_tokens(t, qs))
+        for (x, pos), v in new.items():
+            if x == nth:
+                toks[pos] = b'%d' % v
+        t = items._rewrite_array(t, qs, toks)
+    if guns._inventories(t)[0] != expect:
+        raise fl.FeatureError('verify_failed')
+    s.set_text(money.SEC_INV, t)
+
+
 def _write(t, tabs, edits):
     spans = []
     for (name, col), changes in edits.items():
@@ -552,6 +715,7 @@ def _categories(choice):
     return list(dict.fromkeys(out))
 
 
+NO_SELECT = ('kenton', 'extras')                          # categories with a fixed set of keys (no selection)
 SEL_CODES = {'magazines': 'unknown_magazine', 'bookswaps': 'unknown_bookswap', 'cards': 'unknown_card',
              'watches': 'unknown_watch', 'magazinestyles': 'unknown_style', 'flamingos': 'unknown_flamingo',
              'scantargets': 'unknown_scan', 'unidentified': 'unknown_collectible', 'kenton': 'unknown_kenton',
@@ -601,6 +765,7 @@ def apply(b, choice=None):
                'card_items': 'skip',                    required for cards (no card items are added)
                'watch_items': 'skip',                   required for watches (no watch garments are added)
                'experimental': ['bookswaps', 'magazinestyles', 'flamingos'],   required for those
+               'pickup_items': 'pocket' | 'skip',       extras: raise the pocket stacks (default) or not (PICKUPS)
                '<category>': 'all' | [name | hex, ...]} -> (new bytes, log).
     Refused categories raise their code (see REASONS)."""
     choice = choice or {}
@@ -620,13 +785,16 @@ def apply(b, choice=None):
         raise fl.FeatureError('card_items_unknown')
     if 'watches' in cats and choice.get('watch_items') != 'skip':
         raise fl.FeatureError('watch_items_unknown')
+    pickup = choice.get('pickup_items', 'pocket')
+    if pickup not in ('pocket', 'skip'):
+        raise fl.FeatureError('bad_request')
 
     s = fl.Save(b)
     t = s.text(SEC)
     tabs = _tables(t)
     now = _save_time(s)
     st = fl.Stats(s.text(fl.STATS))
-    sels = {c: (_select(choice.get(c, 'all'), _universe(c, tabs), SEL_CODES[c]) if c not in ('kenton', 'extras') else None)
+    sels = {c: (_select(choice.get(c, 'all'), _universe(c, tabs), SEL_CODES[c]) if c not in NO_SELECT else None)
             for c in cats}
     edits, log, marked = {}, [], {}
     for c in cats:
@@ -637,7 +805,7 @@ def apply(b, choice=None):
         item = {'what': c, 'marked': marked[c]}
         if BY_CAT[c][2] == 'experimental':
             item['experimental'] = True
-        if c not in ('kenton', 'extras'):
+        if c not in NO_SELECT:
             table, shape = SHAPES[c]
             item['entry'] = [1 if shape == 'one' else now, DONE] + ([1, 0] if table == 'I' else [])
         log.append(item)
@@ -650,7 +818,21 @@ def apply(b, choice=None):
             if ln['percent'] is None:
                 raise fl.FeatureError('layout_changed')
             st.set(TP, checklist.BY_KEY[line]['qual'], fl.pct32(ln['value'] + n, ln['of']), LINE_LABELS[line])
-    n_coll = marked.get('cards', 0) + marked.get('watches', 0) + marked.get('magazinestyles', 0)
+    # extras: the pickups as the game counts them (PICKUPS); Ahol has no counter
+    picked = {}
+    if 'extras' in cats:
+        picked = {DOUBLOON_ITEM: _newly(tabs, edits, 'I', GOLD_DOUBLOONS),
+                  METEORITE_ITEM: _newly(tabs, edits, 'I', METEORITES)}
+        next(x for x in log if x.get('what') == 'extras').update(
+            ahol=_newly(tabs, edits, 'U', AHOL), doubloons=picked[DOUBLOON_ITEM], meteorites=picked[METEORITE_ITEM])
+        if picked[DOUBLOON_ITEM]:
+            cur = st.value(DOUBLOONS_COLLECTED)
+            if cur is None:
+                log.append({'what': 'counter_not_in_save', 'row': fl.hexid(DOUBLOONS_COLLECTED), 'from': '',
+                            'to': 'skipped', 'label': 'Doubloons collected: no row in this save'})
+            else:
+                st.set(DOUBLOONS_COLLECTED, 0, cur + picked[DOUBLOON_ITEM], 'Doubloons collected')
+    n_coll = marked.get('cards', 0) + marked.get('watches', 0) + marked.get('magazinestyles', 0) + sum(picked.values())
     if n_coll:
         cur = st.value(NC, 'collectibles')
         if cur is None:
@@ -705,10 +887,18 @@ def apply(b, choice=None):
 
     if edits:
         s.set_text(SEC, _write(t, tabs, edits))
+        if pickup == 'pocket' and any(picked.values()):
+            _pocket(s, picked, log)
     if checklist.refresh_overall(st) is None:
         raise fl.FeatureError('layout_changed')
     txt, slog = st.apply()
-    if not edits and not slog:
-        return b, []
-    s.set_text(fl.STATS, txt)
-    return s.build(), log + slog
+    if edits or slog:
+        s.set_text(fl.STATS, txt)
+        out, log = s.build(), log + slog
+    else:
+        out, log = b, []
+    # the Ahol map category follows the table after the edit, also when no piece was new
+    if 'extras' in cats and _all_found(tabs, edits, 'U', AHOL) and _ahol_map(fl.Save(out)) is not None:
+        out, mlog = discovery.complete_collectible(out, [AHOL_MAP])
+        log += mlog
+    return out, log

@@ -20,6 +20,20 @@ EVIDENCE FROM THE SAVES
   * Bit padding: in every record the bits at or above $bits are clear and the word count is ceil($bits / 32).
   * Categories are named by joaat of venue words (bar, deli, kiosk, gasstation, payandspray, ...: 28 'place'
     names cracked from a 258k-word vocabulary built from known names and game text).
+  * Collectible categories (a player's saves, PS5, 3 Dec 2026): basketball_<county>county is very likely the map
+    category of one county's hoops. A test shot at a Vice-Dale hoop created basketball_vicedalecounty (0x7cb6fc16) with
+    1 of 49 bits set; basketball_marianacounty (0x3b81b871) has 1 of 18 bits for an earlier real shot, in that player's
+    saves and in a game-written save of another player (hoop 96, Mariana). 49 and 18 are the hoops of those counties
+    (hoops.py); kelly 0x007b0d05 (14), leonard 0xd6327067 (14) and lummox 0x08957af2 (5) follow the same pattern and the
+    same county totals. streetartahol (0x570bff9c) has 112 bits, bit n-1 = streetartaholtrashloc00n (bit 7 was set for
+    the one piece really scanned, #8). With all 100 hoops scored in the stats and the collectibles table, the hoop
+    markers stayed on the map while these categories were incomplete; in the same save all 112 Ahol pieces were found in
+    the table while streetartahol had only that one bit. A save with all six completed ('move') was loaded and saved on
+    the PS5 twice: every name stayed in Discovered and no record came back. Whether the markers then went from the map
+    was not checked yet.
+  * 0xa452f0bf (122 bits) is probably WAiNK scans and underwater discoveries: that player's save had exactly 28 bits
+    set, the number of genuinely scanned targets of the scan family (collectibles2.SCAN146); the bit order is not the
+    number - 1. Not confirmed, so it stays 'unknown'.
 
 BLOCKED (never edited)
   * 'stunt' categories (130 stunt jumps, 202 under-the-bridge, 40 knife flights, 25 base jumps): their popcount
@@ -27,6 +41,10 @@ BLOCKED (never edited)
   * 'gang' categories (Kingfishers, San4San, Final Chapter, La Polilla Negra, Kolt & Associates, two unnamed gangs,
     Other criminals, Fronts): their popcount equals stats ganglocationsdiscovered.<gang> (the screen's 'OPERATIONS
     DISCOVERED 2 / 3' for Kingfishers); gang operations are out of scope.
+  * 'collectible' categories (the hoops of each county, Ahol street art): very likely the map categories of those
+    collectibles. They follow the items, so hoops.py and collectibles2.py complete them once every item of the
+    category is done (complete_collectible); a category that is complete while its items are not could hide markers
+    of pickups still in the world.
   * 'unknown' categories (31 unnamed or weakly named) are only edited with choice['allow_unknown'] = True; some
     small ones could be gang or story related.
 
@@ -53,14 +71,15 @@ CATEGORIES = {
     0xfab2dbe2: (None, 168, None, 'unknown'),
     0x07b59c95: (None, 130, 'Stunt jumps', 'stunt'),
     0x5a5d0eac: (None, 127, None, 'unknown'),
-    0xa452f0bf: (None, 122, None, 'unknown'),
+    0xa452f0bf: (None, 122, 'WAiNK scans and underwater discoveries? (likely, unconfirmed)', 'unknown'),
+    0x570bff9c: ('streetartahol', 112, 'Ahol street art', 'collectible'),
     0x200384af: (None, 99, None, 'unknown'),
     0x359a0e32: ('deli', 79, 'Delis', 'place'),
     0xfcc7049b: ('kiosk', 78, 'Kiosks', 'place'),
     0xe4c5d48d: (None, 75, 'Ambient bars? (barambient, unconfirmed)', 'unknown'),
     0x0a1d2e2d: ('convenience', 70, 'Convenience stores', 'place'),
     0x6a0bf12f: ('gasstation', 57, 'Gas stations', 'place'),
-    0x7cb6fc16: (None, 49, None, 'unknown'),
+    0x7cb6fc16: ('basketball_vicedalecounty', 49, 'Basketball hoops: Vice-Dale County', 'collectible'),
     0x71e580f6: (None, 48, None, 'unknown'),
     0x96ea6837: (None, 46, None, 'unknown'),
     0xaa91f7c1: ('foodtruck', 45, 'Food trucks', 'place'),
@@ -73,11 +92,14 @@ CATEGORIES = {
     0x3a15db98: ('bank', 22, 'Banks', 'place'),
     0xd85c6e4d: ('jewelry', 20, 'Jewelry stores', 'place'),
     0x3da6786c: ('payandspray', 19, "Pay 'n' Spray", 'place'),
+    0x3b81b871: ('basketball_marianacounty', 18, 'Basketball hoops: Mariana County', 'collectible'),
     0xb68e74bd: ('shoe', 17, 'Shoe stores', 'place'),
     0xc2286f01: ('clothing', 17, 'Clothing stores', 'place'),
     0x8c1a765c: ('drivethru', 16, 'Drive-thrus', 'place'),
     0xe69efb52: ('fastfooddrivethru', 16, 'Fast food drive-thrus', 'place'),
+    0x007b0d05: ('basketball_kellycounty', 14, 'Basketball hoops: Kelly County', 'collectible'),
     0x049177fe: ('electronics', 14, 'Electronics stores', 'place'),
+    0xd6327067: ('basketball_leonardcounty', 14, 'Basketball hoops: Leonard County', 'collectible'),
     0xf2d189b2: ('liquor', 14, 'Liquor stores', 'place'),
     0x6ddc7642: ('souvenir', 13, 'Souvenir shops', 'place'),
     0xae8a0040: ('pawn', 13, 'Pawn shops', 'place'),
@@ -93,6 +115,7 @@ CATEGORIES = {
     0x78f795d4: (None, 6, None, 'unknown'),
     0x83444fce: (None, 6, None, 'unknown'),
     0x9978380b: ('carwash', 6, 'Car washes', 'place'),
+    0x08957af2: ('basketball_lummoxcounty', 5, 'Basketball hoops: Lummox County', 'collectible'),
     0x15ec0179: ('koltandassociates', 5, 'Kolt & Associates', 'gang'),
     0x908033a2: (None, 5, 'Barbers and makeup? (barbermakeup, unconfirmed)', 'unknown'),
     0x973f529a: ('barber', 5, 'Barbers', 'place'),
@@ -116,7 +139,8 @@ CATEGORIES = {
     0xce2c423e: ('bargainstore', 2, 'Bargain stores', 'place'),
     0xff992f08: ('shootingrange', 2, 'Shooting ranges', 'place'),
 }
-BLOCKED = {'stunt': 'linked to the per-stunt stats; use the stunts feature', 'gang': 'gang operations are not edited'}
+BLOCKED = {'stunt': 'linked to the per-stunt stats; use the stunts feature', 'gang': 'gang operations are not edited',
+           'collectible': 'follows the collectibles; use the hoops or collectibles feature'}
 
 
 def _label(hh, n):
@@ -188,6 +212,7 @@ def read(b):
             'otherDiscovered': len(other), 'risk': 'medium',
             'notes': ["Completing a category marks all of its map locations discovered, the way the game records a finished category.",
                       'Stunt and gang categories are shown but never edited.',
+                      'Hoop and Ahol street-art categories are completed by the hoops and collectibles features.',
                       'Unnamed categories need allow_unknown.']}
 
 
@@ -208,7 +233,7 @@ def _resolve(c):
 def apply(b, choice):
     """choice: {'categories': 'all' | [name / hex id / int], 'mode': 'move' | 'bits', 'allow_unknown': False,
     'include_not_started': True} -> (new bytes, log). 'all' means every 'place' category (plus 'unknown' ones when
-    allow_unknown is set)."""
+    allow_unknown is set). 'allow_stunt' and 'allow_collectible' are for the features those categories follow."""
     choice = choice or {}
     mode = choice.get('mode', 'move')
     if mode not in ('move', 'bits'):
@@ -226,7 +251,8 @@ def apply(b, choice):
         for c in want:
             hh = _resolve(c)
             kind = CATEGORIES.get(hh, (None, 0, None, 'unknown'))[3]
-            if kind in BLOCKED and not (kind == 'stunt' and choice.get('allow_stunt')):
+            if kind in BLOCKED and not (kind == 'stunt' and choice.get('allow_stunt')) \
+                    and not (kind == 'collectible' and choice.get('allow_collectible')):
                 raise fl.FeatureError('blocked_' + kind)
             if kind == 'unknown' and not allow_unknown:
                 raise fl.FeatureError('unknown_category')
@@ -278,3 +304,12 @@ def apply(b, choice):
             log.append({'what': 'discovery_add', 'category': fl.hexid(hh), 'label': _label(hh, CATEGORIES[hh][1]), 'to': CATEGORIES[hh][1]})
     s.set_text(SEC, t)
     return s.build(), log
+
+
+def complete_collectible(b, ids):
+    """(new bytes, log): the 'collectible' categories ids (hashes) completed the way the game ends a category ('move':
+    record removed, Name in Discovered; a category with no record yet just gets its Name). For hoops.py and
+    collectibles2.py, once every item of a category is done; a category already complete is left alone."""
+    if any(CATEGORIES.get(hh, (None, 0, None, None))[3] != 'collectible' for hh in ids):
+        raise fl.FeatureError('bad_request')
+    return apply(b, {'categories': list(ids), 'mode': 'move', 'allow_collectible': True})
