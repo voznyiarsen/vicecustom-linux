@@ -2708,8 +2708,8 @@
   }
 
   // ---- Saved outfits (engine/outfits.py): ready-made saved outfits copied into Lucia's and Jason's outfit slots (the
-  // outfits of two finished saves from other players, and nine of Lucia's tested on a PS5), and clearing or replacing a
-  // slot already in use. A part of Wardrobe and gear (WD_MORE); GET /api/items carries what each character can take and
+  // outfits of two finished saves from other players, and nine of Lucia's and seven of Jason's tested on a PS5), and
+  // clearing or replacing a slot already in use. A part of Wardrobe and gear (WD_MORE); GET /api/items carries what each character can take and
   // each outfit slot's occupancy ('outfits'). There are more outfits than slots, so an outfit goes into any empty outfit
   // slot (the engine picks which: its own first) or replaces the outfit in a slot the player picks. The draft is
   // d.outfits[who] = [ids] to add, or {add: [ids], clear: [slot hexes], place: {id: slot hex}} once a slot is cleared or
@@ -2824,7 +2824,7 @@
   function ofMain(s, who) {
     const O = ofData(s.file);
     const head = `<div class="section-head of-head"><h3>Saved outfits</h3>${riskTag('tested')}
-        <p>Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5. Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.</p></div>`;
+        <p>Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s and seven of Jason’s that were tested on a PS5. Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.</p></div>`;
     if (!O) return head + '<div class="callout">This part of the save can’t be read yet.</div>';
     const c = O.characters.find(x => x.key === who);
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'outfits_layout')] || ERR.save_outfits_layout)}</div>`;
@@ -2835,7 +2835,7 @@
     const projFree = Math.max(0, Math.min(O.slots || 11, room));   // empty-slot adds lower it, pure clears raise it, replaces are net zero
     const key = o => o.name + '|' + (o.variant || '');
     const num = {}; for (const o of c.outfits) if (o.name) num[key(o)] = (num[key(o)] || 0) + 1;
-    const seen = {}, titleGame = {};                     // two outfits with one name (Lucia's Nudist, her Jumpsuit) are numbered
+    const seen = {}, titleGame = {};                     // two outfits with one name (Lucia's Jumpsuit, Jason's Police) are numbered
     for (const o of c.outfits) titleGame[o.id] = o.name ? o.name + (num[key(o)] > 1 ? ` (${seen[key(o)] = (seen[key(o)] || 0) + 1})` : '') : null;
     const titleDisp = o => (titleGame[o.id] || `Outfit ${o.number}`) + (o.variant && OF_VARIANT[o.variant] ? ' ' + OF_VARIANT[o.variant] : '');
     const titleOf = o => titleGame[o.id] ? ofTitleHtml(o, titleGame[o.id]) : `<span>${esc(`Outfit ${o.number}`)}</span>`;
