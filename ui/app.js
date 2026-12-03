@@ -412,7 +412,7 @@
     S.state = st;
     if (supportDlg?.dataset.mode === 'ask' && job.status === 'running') supportClose();   // never during a job
     if (prevJob && prevJob !== jobKey && job.status === 'done') jobDone(job);
-    if (prevJob && prevJob !== jobKey && job.status === 'error') S.localError = null;
+    if (prevJob && prevJob !== jobKey && job.status === 'error') { S.localError = null; pendingReturnAfterSave = false; }
     const downloadFailed = !!(prevJob && prevJob !== jobKey && job.kind === 'download' && job.status === 'error');
     S.lastJob = jobKey;
     const signin = st.garlic?.signin?.status;
@@ -439,6 +439,7 @@
     passed('Signed in', 'GarlicSaves approved Save Garage on this computer.');
     S.manualView = S.signinFor || null;
     S.signinFor = null; S.localError = null; S.mainKey = '';
+    if (returnFile) setTimeout(() => autoPackReturn(S.state), 0);
   }
 
   // show the sign-in step; back: the step that needed the sign-in, to return to once signed in; start: begin at once
@@ -464,14 +465,20 @@
     } else if (job.kind === 'enc-export') {
       passed('Save encrypted', 'Download it, then copy it back over the original');
       S.mainKey = '';
-    } else if (job.kind === 'patch' && S.state?.localEdit) passed('Edits saved', 'Edits saved on this computer');
-    else if (job.kind === 'recover') S.mainKey = '';
-    else if (job.kind === 'patch') passed('Edits saved', 'Ready to send back to your PS5');
+    } else if (job.kind === 'patch' && S.state?.localEdit) {
+      if (pendingReturnAfterSave) { pendingReturnAfterSave = false; setTimeout(() => localFileAction('local-return'), 0); }
+      else passed('Edits saved', 'Edits saved on this computer');
+    } else if (job.kind === 'recover') {
+      S.manualView = 'send'; S.mainKey = '';
+      api('/api/state?verifyBackup=1').then(st => { if (S.manualView === 'send') onState(st); }).catch(() => {});
+      passed('Ready to send to your PS5', 'Your edited save is packed and ready to send back');
+    } else if (job.kind === 'patch') passed('Edits saved', 'Ready to send back to your PS5');
     else if (job.kind === 'upload') passed('Save delivered', 'Load it in GTA VI to check your changes');
     else if (msg) toast(msg);
     if (job.kind === 'download') S.reuse = false;
     if (job.kind === 'pair' || job.kind === 'download') {   // on to the next step; under Help or Credits, once that is closed
       if (SIDE.includes(S.manualView)) S.sideFrom = null; else S.manualView = null;
+      if (returnFile) setTimeout(() => autoPackReturn(S.state), 0);
     }
     if (job.kind === 'upload') { S.deleted = false; S.journeyFrom = null; supportSoon(); }
   }
@@ -673,9 +680,10 @@
   const saveFilename = name => /^(SARC[0-9]{4}|memory\.dat)$/.test(name);
   // a decrypted file's save, numbered as the game numbers them: SARC0000 is Manual save 1
   const slotLabel = name => name === 'memory.dat' ? 'Autosave' : `Manual save ${Number(name.slice(4)) + 1}`;
-  let returnFile = null;                     // an edited file on its way to a PS5 (Prepare to send to the PS5), as a File
+  let returnFile = null;                     // an edited file on its way to a PS5 (Send to PS5), as a File
   let returnTarget = null;                   // the save of the open download it replaces
   let returnFrom = null;                     // the platform that file came from (state.platform.source), for the steps
+  let pendingReturnAfterSave = false;        // auto-continue into Send to PS5 once local edits finish saving
 
   // what the picker's last action came to, in the page rather than only in a toast: an error, or what to do next
   const pickNote = () => S.pick ? `<div class="callout ${S.pick.error ? 'danger' : 'info'}"${S.pick.error ? ' role="alert"' : ''}>${esc(S.pick.text)}</div>` : '';
@@ -694,7 +702,6 @@
         <div class="lp-head"><h2 class="h3" id="lp-h">Open a save on this computer</h2>
           <p class="detail">${st.console ? 'Your downloads from this PS5 stay on this computer, so you can open one again.'
             : 'Your downloads stay on this computer. Open a save from one, or a decrypted save file, to edit it without the PS5.'}</p></div>
-        ${returnFile && !st.hasSession ? returnNote() : ''}
         ${returnFile ? '' : `<div class="file-pick send-have">
           <span class="porthole" aria-hidden="true">${ic('send')}</span>
           <div class="fp-text"><strong>Already have a save for your PS5?</strong>
@@ -714,8 +721,8 @@
         ${platGuides()}
       </section>`;
   }
-  // an edited file waiting for a download of its PS5 to go back in (Prepare to send to the PS5, with no download open)
-  const returnNote = () => `<div class="callout info return-note"><span>Your save is ready to send to your PS5. Connect to your PS5 below and download from it, then choose the save your file replaces.</span>
+  // an edited file waiting for a download of its PS5 to go back in (Send to PS5, with no download open)
+  const returnNote = () => `<div class="callout info return-note"><span>Your save (${slotLabel(returnFile.name)}) is ready to send to your PS5. ${S.state?.console ? 'Download from your PS5 below, or open an earlier download below, then pack and send your save.' : 'Find your PS5 below — if you already have a download from it, Save Garage opens it automatically.'}</span>
       <button class="link" type="button" data-act="return-cancel">Cancel</button></div>${journey('pick', otherPlatform(returnFrom) ? returnFrom : 'ps5', true)}`;
 
   // the picker's list: the latest download, then earlier ones, the copies recovered into them and the saves edited on this
@@ -1049,8 +1056,8 @@
     if (!dest) return '<p class="note">Choose where you’ll play it.</p>';
     if (dest === 'ps5') {
       return `${otherPlatform(src) ? `<p class="plat-risk">${riskTag('caution')}<span>No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.</span></p>${journey('pick', src)}`
-          : '<p class="detail">Save your edits, then export the file, or send it to the PS5 in a save of one of its downloads.</p>'}
-        <div class="row"><button class="btn${dirty(s) ? '' : ' primary'}" type="button" data-act="local-return">${ic('send', 1)}Prepare to send to the PS5</button>
+          : '<p class="detail">Send your edited save straight to your PS5 (any unsaved edits are saved first), or export the file.</p>'}
+        <div class="row"><button class="btn primary" type="button" data-act="local-return">${ic('send', 1)}Send to PS5</button>
           <button class="btn" type="button" data-act="local-export">${ic('download')}Export the file</button></div>`;
     }
     const how = dest === 'xbox' ? 'blobs' : platHow(P), withBase = how === 'profile' || how === 'backup';
@@ -1152,16 +1159,15 @@
   new MutationObserver(() => { if (S.state) for (const el of $$('[data-plat-out]')) { el.dataset.html = ''; swap(el, destBody(el.dataset.platOut)); } })
     .observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
 
-  // the file from this computer into the save chosen in the open download, after saying what that does (pull request #34)
+  // the file from this computer into the save chosen in the open download (pull request #34)
   function recoverIntoSlot(file, slot, selectionId) {
     if (!slot || !saveFilename(file.name)) return;
     const cross = (file.name === 'memory.dat') !== (slot.inner === 'memory.dat');
     const pair = `\n${T(slotLabel(file.name))} (${file.name}) → ${T(slotLabel(slot.inner))}: ${missionName(slot)}`;
-    if (!confirm(T('Replace this save’s story progress with your file? It keeps its own mission title on the PS5.') + pair)) return;
     if (cross && !confirm(T('This moves progress between the Autosave and a manual save. Continue in the game loads the Autosave. Go on?') + pair)) return;
     const query = new URLSearchParams({file: slot.file, source: file.name, selectionId});
     if (cross) query.set('confirmTypeChange', '1');
-    act('/api/recover-slot?' + query, file);
+    act('/api/recover-slot?' + query, file, () => api('/api/state').then(onState).catch(() => {}));
   }
 
   // an earlier download, or one sent back already, opened again: what sending it does, with its date (pull request #34)
@@ -1171,11 +1177,25 @@
     return why ? `<div class="callout snapshot"><strong>${why}</strong> Sending it replaces every GTA VI save on the PS5 with the versions from that download. Download date: ${when(st.snapshot.date)}</div>` : '';
   }
 
+  // if an edited file is waiting for the PS5 and this download has the exact matching save slot, pack it at once so
+  // the player goes straight to Send back (another platform, a different slot, or not signed in/paired stops to choose)
+  function autoPackReturn(st) {
+    if (!returnFile || !st?.hasSession || !st.paired || mustSignIn(st) || running() || otherPlatform(returnFrom)) return false;
+    const exact = (st.slots || []).find(x => x.inner === returnFile.name);
+    if (!exact) return false;
+    recoverIntoSlot(returnFile, exact, st.selectionId);
+    return true;
+  }
   // a decrypted file open on its own (localEdit): export it, send it to a PS5 in a save of one of its downloads, or close it
   async function localFileAction(action) {
     const st = S.state, current = slotOf(S.slot);
     if (running() || !current) return;
+    if (action === 'local-return' && dirty(current)) {
+      if (saveCurrentSlot()) { pendingReturnAfterSave = true; return; }
+      return;
+    }
     if (dirty(current) && !confirm(T(action === 'local-close' ? 'Close the file? Edits you haven’t saved here are lost.' : 'Edits you haven’t saved yet are left out. Go on?'))) return;
+    pendingReturnAfterSave = false;
     pickSay(null);
     try {
       const response = await fetch('/api/local-file?' + new URLSearchParams({selectionId: st.selectionId}), {cache: 'no-store'});
@@ -1193,8 +1213,24 @@
       S.returnSession = null; returnTarget = null;
       let next;
       try { next = await api('/api/local-close', {selectionId: st.selectionId}); } catch (e) { returnFile = null; throw e; }
-      S.manualView = next.hasSession ? 'edit' : null; S.mainKey = '';
+      if (action === 'local-return' && !next.console) {
+        toast('Looking for your PS5…');
+        try {
+          const re = await api('/api/console/last', {reuseLatest: true});
+          if (re?.found && re.state) next = re.state;
+        } catch { /* fall back to Find your PS5 */ }
+      } else if (action === 'local-return' && next.console && !next.hasSession) {
+        try {
+          const re = await api('/api/open-history', {latest: true});
+          if (re?.found && re.state) next = re.state;
+        } catch { /* fall back to Download */ }
+      }
+      S.manualView = next.hasSession && next.paired && !mustSignIn(next) ? 'edit' : null; S.mainKey = '';
       onState(next);
+      if (action === 'local-return') {
+        window.scrollTo({top: 0});
+        autoPackReturn(next);
+      }
     } catch (e) { pickError(e); }
   }
   // the Edit step for a file open on its own: what it is and what can be done with it
@@ -1334,7 +1370,7 @@
       <dl class="from-to"><div><dt>Your file</dt><dd><span>${slotLabel(returnFile.name)}</span> <span data-no-i18n>(${esc(returnFile.name)})</span></dd></div>
         <div><dt>Replaces</dt><dd>${target ? `<span>${slotLabel(target.inner)}</span>: <span data-no-i18n>${esc(missionName(target))}</span>` : '<span>Choose a save above.</span>'}</dd></div></dl>
       ${cross ? '<div class="callout">This moves progress between the Autosave and a manual save. Continue in the game loads the Autosave.</div>' : ''}
-      <div class="row"><button class="btn${first ? ' primary' : ''}" data-act="attach-local" ${!target || running() ? 'disabled' : ''}>Use your file in this save</button>
+      <div class="row"><button class="btn${first ? ' primary' : ''}" data-act="attach-local" ${!target || running() ? 'disabled' : ''}>${ic('send', 1)}Pack &amp; go to Send back</button>
         <button class="btn quiet" data-act="return-cancel">Cancel</button></div>
       ${jobBox('recover')}</section>`;
   }
@@ -1345,6 +1381,7 @@
       <section class="title-card"><span class="chip">Step 1</span><h1>Find your PS5</h1>
         <p>Turn the PS5 on and leave it on the home screen. It has to be on the same home network as this computer.</p></section>
       <div class="stack">
+        ${returnFile ? returnNote() : ''}
         <div class="find">
           <button class="btn ${found ? '' : 'primary'}" data-act="discover" ${S.searching ? 'disabled aria-busy="true"' : ''}>${ic(S.searching ? 'spinner' : 'search')}${S.searching ? 'Searching…' : 'Find my PS5'}</button>
           <form data-form="ip"><label class="note" for="ip">Or type its IP address</label>
@@ -1356,7 +1393,7 @@
           <div class="inputs"><button class="btn primary small" data-act="pick" data-host="${esc(c.host)}">${ic('console')}Use this PS5</button></div></div>`).join('')}</div>`
           : empty('No PS5 answered. Check it is on and on the same network, or type its IP address.', 'console')) : ''}
         ${jobBox('connect')}
-        ${openLocal()}
+        ${returnFile ? '' : openLocal()}
       </div>
       <section class="caps" aria-labelledby="caps-h"><h2 id="caps-h">What you can change</h2>
         <p class="note">Story mode only. Every edit is made on a copy, checked against the value it replaces, and can be put back.</p>
@@ -1485,6 +1522,7 @@
       <section class="title-card"><span class="chip">Step ${stepNo('pair', st)}</span><h1>Pair your PS5</h1>
         <p>${keep ? 'You only do this once for each PS5.' : 'Pairing is kept for this session only.'} Pairing waits up to 5 minutes for you.</p></section>
       <div class="stack">
+        ${returnFile && (!S.state.hasSession || !S.state.paired) ? returnNote() : ''}
         ${signinFirst('pair')}
         ${prev ? '<div class="callout">This PS5 was paired on an earlier system software version. Pair it again for the new version.</div>' : ''}
         <ol class="how">
@@ -1524,6 +1562,7 @@
       <section class="title-card"><span class="chip">Step ${stepNo('download', S.state)}</span><h1>Download your save</h1>
         <p>The PS5 restarts into transfer mode during the download and restarts again when it’s done.</p></section>
       <div class="stack">
+        ${returnFile && (!S.state.hasSession || !S.state.paired) ? returnNote() : ''}
         ${signinFirst('download')}
         <div data-pending-decrypt></div>
         ${again ? '<div class="callout">You already have a save downloaded. Downloading again replaces it here, and edits you haven’t sent are lost.</div>' : ''}
@@ -5693,7 +5732,9 @@
     });
     const list = [...Object.values(d.money), ...Object.values(d.ammo), ...mammoList, ...gunList, ...consList, ...itemList, ...outfitList, ...(gaCount(d.garage) ? gaReview(s.file) : []), ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
     const html = st.localEdit && !isDirty
-      ? `<div class="sum"><span id="pending-title">Edits saved on this computer</span><small><span data-no-i18n>${esc(missionName(s))}.</span> Export the file, or prepare to send it to the PS5.</small></div>`
+      ? `<div class="sum"><span id="pending-title">Edits saved on this computer</span><small><span data-no-i18n>${esc(missionName(s))}.</span> Export the file or send it straight to your PS5.</small></div>
+         <div class="row"><button class="btn" data-act="local-export">${ic('download')}Export the file</button>
+           <button class="btn primary" data-act="local-return">${ic('send', 1)}Send to PS5</button></div>`
       : !n && s.modified && !isDirty
       ? `<div class="sum"><span id="pending-title">Edits waiting to be sent</span><small><span data-no-i18n>${esc(missionName(s))}.</span> They were saved earlier. Send them to the PS5, or undo them on the Send back step.</small></div>
          <div class="row"><button class="btn primary" data-act="go" data-view="send">${ic('send', 1)}Go to send back</button></div>`
@@ -5853,7 +5894,7 @@
       act('/api/discover', {}, out => { S.consoles = out.consoles || []; }).finally(() => { S.searching = false; S.mainKey = ''; renderMain(); renderJob(); });
       return;
     }
-    if (a === 'pick') { act('/api/console', {host: b.dataset.host}, st => { S.manualView = null; onState(st); }); return; }
+    if (a === 'pick') { act('/api/console', {host: b.dataset.host, ...(returnFile ? {reuseLatest: true} : {})}, st => { S.manualView = null; onState(st); autoPackReturn(st); }); return; }
     if (a === 'signin') { goSignIn(b.dataset.back, true); return; }
     if (a === 'signin-cancel') {
       act('/api/signin/cancel', {}, g => { if (S.state) S.state.garlic = g; S.mainKey = ''; renderMain(); renderSigninLeft(); });
@@ -6384,23 +6425,27 @@
       if (items.length) act('/api/patch-many', {items});
       return;
     }
-    if (a === 'save') {
-      const s = slotOf(S.slot);
-      const d = draftList(draftOf(s.file));
-      const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits;
-      if (none && !s.modified) return;
-      if (none) {
-        // this save's original only: the other saves keep their edits, saved or not
-        if (confirm(T('You removed every edit for this save. Put its original back instead?'))) act('/api/restore', {selectionId: S.state.selectionId, slot: s.file}, () => dropDrafts([s.file]));
-        return;
-      }
-      if (mustSignIn(S.state)) { goSignIn('edit'); return; }   // the drafts stay here while signing in
-      const stuntKeys = S.stuntKeys[s.file] || new Set();
-      const risky = d.stats.some(c => !stuntKeys.has(`${c.group}:${c.row}`) && !(S.detail[s.file]?.featured || []).some(f => f.entries.some(e => e.group === c.group && e.row === c.row)));
-      if (risky && !confirm(T('Some of these edits come from All stats, where most values have unknown meanings and can break the save. Keep the originals backed up and check the save loads. Continue?'))) return;
-      act('/api/patch', {slot: s.file, selectionId: S.state.selectionId, ...d});
-    }
+    if (a === 'save') { saveCurrentSlot(); }
   });
+
+  function saveCurrentSlot() {
+    const s = slotOf(S.slot);
+    if (!s) return false;
+    const d = draftList(draftOf(s.file));
+    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits;
+    if (none && !s.modified) return false;
+    if (none) {
+      // this save's original only: the other saves keep their edits, saved or not
+      if (confirm(T('You removed every edit for this save. Put its original back instead?'))) act('/api/restore', {selectionId: S.state.selectionId, slot: s.file}, () => dropDrafts([s.file]));
+      return false;
+    }
+    if (mustSignIn(S.state)) { goSignIn('edit'); return false; }   // the drafts stay here while signing in
+    const stuntKeys = S.stuntKeys[s.file] || new Set();
+    const risky = d.stats.some(c => !stuntKeys.has(`${c.group}:${c.row}`) && !(S.detail[s.file]?.featured || []).some(f => f.entries.some(e => e.group === c.group && e.row === c.row)));
+    if (risky && !confirm(T('Some of these edits come from All stats, where most values have unknown meanings and can break the save. Keep the originals backed up and check the save loads. Continue?'))) return false;
+    act('/api/patch', {slot: s.file, selectionId: S.state.selectionId, ...d});
+    return true;
+  }
 
   // the Garage's select options are translated as they are drawn (the page's translation leaves options alone): drawn
   // again when the language changes
@@ -6562,7 +6607,7 @@
     e.preventDefault();
     const host = $('#ip').value.trim();
     if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) { S.localError = {code: 'console_not_found', detail: ''}; renderJob(); return; }
-    act('/api/console', {host}, st => { S.manualView = null; onState(st); });
+    act('/api/console', {host, ...(returnFile ? {reuseLatest: true} : {})}, st => { S.manualView = null; onState(st); autoPackReturn(st); });
   });
 
   window.addEventListener('beforeunload', e => {

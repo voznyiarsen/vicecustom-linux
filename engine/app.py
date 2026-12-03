@@ -745,6 +745,35 @@ def probe_host(host):
     return cons[0] if cons else None
 
 
+def _restore_latest_session():
+    """Open the most recent download (or its newest recovery copy) for the connected PS5, even when older than
+    RESTORE_HOURS or previously sent back. Used when sending a locally edited file straight to the PS5."""
+    hist = snapshot_history()
+    for name in sorted(hist.keys(), reverse=True):
+        snap = hist[name]
+        for rec in recovery_copies(snap):
+            if restore_session(selected_session=f'{name}/{rec.name}'):
+                return True
+        if restore_session(selected_session=name):
+            return True
+    return False
+
+
+def _select_console(c, reuse_latest=False):
+    with LOCK:
+        STATE['console'] = {'host': c['host'], 'name': c['name'], 'hostId': c['hostId'], 'firmware': c['firmware']}
+        STATE.update(session=None, slots=[], skipped=[], users=[], readyToUpload=False, user=None, entryId=None, reuseSummary=None)
+        refresh_paired()
+        try:
+            if not restore_session() and reuse_latest:
+                _restore_latest_session()
+        except Exception as e:
+            log('restore skipped: %r' % e)
+        if JOB['status'] != 'running':      # what a recovery cut short by closing Save Garage left
+            sweep_recoveries(console_dir() / 'sessions')
+        (DATA / 'last_console.json').write_text(json.dumps({'host': c['host']}), 'utf-8')
+
+
 def refused_key_request(t0):
     """Pairing and sending back can't go on without the keys of a transfer-key request either: when one GarlicSaves
     turned down (KEY_REFUSED) has ended since t0, a time.monotonic() value, raise its code, with its line as the detail."""
@@ -2336,8 +2365,13 @@ def job_recover(name, selection_id, data):
         recovered = read_slot(name, folder)
         output = encrypt_and_import(dest, recovered, folder)
         image = dest / 'lib/Saves' / owner / title / name
-        if (not 0 < output.stat().st_size <= (sess / 'orig' / name).stat().st_size
-                or not filecmp.cmp(output, image, shallow=False) or not backup_ready(dest, owner, title, entry_id)):
+        # GarlicSaves can return a valid PFS image larger than the original (e.g. ~10.2 MiB for an 8 MiB manual save).
+        max_out = max((sess / 'orig' / name).stat().st_size, MAX_RECOVERY)
+        out_size = output.stat().st_size
+        if not 0 < out_size <= max_out:
+            log('recovery import rejected: encrypted image size %d out of range (max %d)' % (out_size, max_out))
+            raise Fail('recovery_import_failed')
+        if not filecmp.cmp(output, image, shallow=False) or not backup_ready(dest, owner, title, entry_id):
             raise Fail('recovery_import_failed')
         with LOCK:
             if CANCEL.is_set() or selection_id != STATE.get('selectionId'):
@@ -4008,19 +4042,24 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, public_state())
             if path == '/api/open-history':
                 name = body.get('session')
+                use_latest = body.get('latest') is True
                 with LOCK:
                     if JOB['status'] == 'running' or STATE.get('localEdit'):
                         raise Fail('busy')
                     if not STATE.get('console'):
                         raise Fail('no_console')
-                    if not isinstance(name, str) or not re.fullmatch(r'[0-9]{8}-[0-9]{6}(?:/[0-9a-f]{24})?', name):
-                        raise Fail('bad_slot')
-                    if not restore_session(selected_session=name):
-                        raise Fail('incomplete_backup')
+                    if use_latest:
+                        if not _restore_latest_session():
+                            return self._send(200, {'found': False, 'state': public_state()})
+                    else:
+                        if not isinstance(name, str) or not re.fullmatch(r'[0-9]{8}-[0-9]{6}(?:/[0-9a-f]{24})?', name):
+                            raise Fail('bad_slot')
+                        if not restore_session(selected_session=name):
+                            raise Fail('incomplete_backup')
                     JOB.update(id=JOB['id'] + 1, kind=None, stage=None, status='idle', progress=None,
                                error=None, hint=None, log=[], needPower=False, accounts=None, wait=None)
                     CACHE.clear()
-                return self._send(200, public_state())
+                return self._send(200, {'found': True, 'state': public_state()} if use_latest else public_state())
             if path == '/api/local-close':
                 close_decrypted(body.get('selectionId'))
                 return self._send(200, public_state())
@@ -4048,18 +4087,19 @@ class H(BaseHTTPRequestHandler):
                 c = probe_host(body['host'])
                 if not c:
                     raise Fail('console_not_found')
-                with LOCK:
-                    STATE['console'] = {'host': c['host'], 'name': c['name'], 'hostId': c['hostId'], 'firmware': c['firmware']}
-                    STATE.update(session=None, slots=[], skipped=[], users=[], readyToUpload=False, user=None, entryId=None, reuseSummary=None)
-                    refresh_paired()
-                    try:
-                        restore_session()
-                    except Exception as e:
-                        log('restore skipped: %r' % e)
-                    if JOB['status'] != 'running':      # what a recovery cut short by closing Save Garage left
-                        sweep_recoveries(console_dir() / 'sessions')
-                    (DATA / 'last_console.json').write_text(json.dumps({'host': c['host']}), 'utf-8')
+                _select_console(c, reuse_latest=body.get('reuseLatest') is True)
                 return self._send(200, public_state())
+            if path == '/api/console/last':
+                reuse_latest = body.get('reuseLatest') is True
+                try:
+                    host = json.loads((DATA / 'last_console.json').read_text('utf-8')).get('host')
+                except (OSError, ValueError, AttributeError):
+                    host = None
+                c = probe_host(host) if isinstance(host, str) and host else None
+                if not c:
+                    return self._send(200, {'found': False})
+                _select_console(c, reuse_latest=reuse_latest)
+                return self._send(200, {'found': True, 'state': public_state()})
             if path == '/api/network':
                 ok = G.reachable()
                 with LOCK:

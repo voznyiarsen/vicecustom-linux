@@ -81,6 +81,11 @@ def account_key(account):
     return hashlib.sha256(account.encode()).hexdigest()
 
 
+def index_key(account, plain):
+    """64-hex cache index filename so Windows stays under MAX_PATH (unlike 129-char account_key + '-' + plain)."""
+    return hashlib.sha256((account_key(account) + '-' + plain).encode()).hexdigest()
+
+
 def prune_cache(root):
     # Evict the oldest files first. An incomplete entry becomes a cache miss.
     files = sorted((p for p in root.rglob('*') if p.is_file()),
@@ -180,7 +185,7 @@ def remember_pair(cache, image, folder, account):
             work.rename(dest)
         link = Path(temp) / 'index'
         link.write_text(encrypted, 'ascii')
-        os.replace(link, cache / (account_key(account) + '-' + plain))
+        os.replace(link, cache / index_key(account, plain))
     if cache.parent.parent.parent.name == 'v2':
         prune_cache(cache.parent.parent.parent)
 
@@ -204,8 +209,16 @@ def cached_image(cache, folder, account):
     if not (folder / 'chives.dat').is_file():
         return None
     plain = tree_hash(folder)
-    index = cache / (account_key(account) + '-' + plain)
-    if index.is_file():
+    index = None
+    for name in (index_key(account, plain), account_key(account) + '-' + plain):
+        cand = cache / name
+        try:
+            if cand.is_file():
+                index = cand
+                break
+        except OSError:
+            continue
+    if index is not None:
         key = index.read_text('ascii')
         if re.fullmatch('[0-9a-f]{64}', key):
             image = cache / key / 'image'

@@ -246,6 +246,30 @@ class RecoveryWindowTests(unittest.TestCase):
     def test_a_recovery_the_player_picks_opens_whatever_its_age(self):
         self.assertEqual(self.restored(30 * self.HOUR, time.time() - 29 * self.HOUR, picked=True), 'recovery')
 
+    def test_restore_latest_session_reuses_old_uploaded_snapshot_and_newest_recovery(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), \
+                patch.dict(app.STATE, {'console': CONSOLE, 'session': None, 'localEdit': False}), patch.dict(app.JOB), \
+                patch.object(app, 'damaged', return_value=None), \
+                patch.object(app, 'read_slot', side_effect=lambda name, top: {'file': name, 'inner': 'SARC0001', 'dir': str(top)}):
+            console = Path(folder) / 'consoles' / CONSOLE['hostId']
+            old_snap = console / 'sessions' / stamp(48 * self.HOUR)
+            new_snap = console / 'sessions' / stamp(30 * self.HOUR)
+            make_session(old_snap)
+            make_session(new_snap)
+            (new_snap / 'uploaded').touch()
+            # Normal auto-restore refuses old / uploaded snapshots, while _restore_latest_session reopens it.
+            self.assertFalse(bool(app.restore_session()))
+            self.assertTrue(app._restore_latest_session())
+            self.assertEqual(app.STATE['session'], str(new_snap))
+            # When recoveries exist on the latest snapshot, the newest recovery is preferred over the base download.
+            now = time.time()
+            older_rec = make_copy(new_snap, 'a' * 24, now - 500)
+            newer_rec = make_copy(new_snap, 'b' * 24, now - 100)
+            app.STATE['session'] = None
+            self.assertTrue(app._restore_latest_session())
+            self.assertEqual(app.STATE['session'], str(newer_rec))
+            self.assertNotEqual(app.STATE['session'], str(older_rec))
+
     def test_the_recovered_copy_date_and_the_order_come_from_when_each_was_made(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Path(folder) / stamp(60)
@@ -386,6 +410,34 @@ class RecoveredFileTests(unittest.TestCase):
         with patch.object(app.savedit, 'AUTOSAVE_MAX', len(data) + 16):
             self.assertEqual(self.recover(data, app.savedit.AUTOSAVE_FILE, 'memory.dat'), data + bytes(16))
 
+    def test_a_larger_encrypted_image_from_garlicsaves_is_accepted(self):
+        # GarlicSaves can pack an 8 MiB manual save into a ~10.2 MiB PFS image (still well within MAX_RECOVERY).
+        data = recovery_file((b'{}', b'{}', b'{}'), self.IDS)
+        orig_image = bytes(8192)
+        larger_out = bytes(16384)
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), patch.dict(app.JOB), \
+                patch.dict(app.STATE):
+            session = Path(folder) / 'consoles' / CONSOLE['hostId'] / 'sessions' / stamp(60)
+            make_session(session, image=orig_image)
+            (session / 'orig' / SLOT).write_bytes(orig_image)
+            (session / 'dec' / SLOT).mkdir(parents=True, exist_ok=True)
+            (session / 'dec' / SLOT / 'SARC0001').write_bytes(recovery_file((b'{}', b'{}', b'{}'), self.IDS, bytes(10)))
+            slot = {'file': SLOT, 'inner': 'SARC0001', 'dir': str(session / 'dec' / SLOT), 'modified': False}
+            app.STATE.update(console=CONSOLE, session=str(session), selectionId='s' * 24, title=TITLE, entryId=111,
+                             user={'id': OWNER, 'name': 'Player'}, slots=[slot], localEdit=False)
+
+            def packaged(dest, recovered, slot_dir):
+                image = dest / 'lib' / 'Saves' / OWNER / TITLE / SLOT
+                image.parent.mkdir(parents=True, exist_ok=True)
+                image.write_bytes(larger_out)
+                return image
+            with patch.object(app.money, 'scan'), patch.object(app, 'backup_ready', return_value=True), \
+                    patch.object(app, 'read_slot', side_effect=lambda name, top: dict(slot, dir=str(top))), \
+                    patch.object(app, 'encrypt_and_import', side_effect=packaged), patch.object(app, 'stage'), \
+                    patch.object(app, 'log'):
+                app.job_recover(SLOT, 's' * 24, data)
+            self.assertTrue(app.STATE['readyToUpload'])
+
 
 class DownloadTests(unittest.TestCase):
     def test_a_download_that_saved_no_files_ends_as_download_failed(self):
@@ -440,3 +492,29 @@ class StaleSelectionTests(unittest.TestCase):
             self.assertEqual(post('/api/open-backup-slot', {'backup': CONSOLE['hostId'] + '/' + stamp(60), 'name': 'SARC0001'})[1]['error'], 'bad_slot')
             self.assertEqual(post('/api/local-reopen', {'id': 'c' * 24})[1]['error'], 'bad_slot')
             self.assertEqual(post('/api/open-history', {'session': '../../etc'})[1]['error'], 'bad_slot')
+
+    def test_last_console_reconnect(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), \
+                patch.dict(app.STATE, {'console': None, 'session': None, 'slots': [], 'localEdit': False}):
+            # No last_console.json yet -> clean {found: False}
+            self.assertEqual(post('/api/console/last', {}), (200, {'found': False}))
+            # Saved host reachable -> connects and returns public_state
+            (Path(folder) / 'last_console.json').write_text(json.dumps({'host': CONSOLE['host']}), 'utf-8')
+            with patch.object(app, 'probe_host', return_value=dict(CONSOLE)), \
+                    patch.object(app, 'refresh_paired'), patch.object(app, 'restore_session', return_value=False), \
+                    patch.object(app, '_restore_latest_session', return_value=True) as reuse_fn, \
+                    patch.object(app, 'sweep_recoveries'):
+                status, body = post('/api/console/last', {'reuseLatest': True})
+            self.assertEqual(status, 200)
+            self.assertTrue(body['found'])
+            self.assertEqual(body['state']['console']['host'], CONSOLE['host'])
+            reuse_fn.assert_called_once()
+            # /api/open-history with latest=True reuses latest download/recovery
+            with patch.object(app, '_restore_latest_session', return_value=True) as hist_reuse:
+                status, body = post('/api/open-history', {'latest': True})
+            self.assertEqual(status, 200)
+            self.assertTrue(body['found'])
+            hist_reuse.assert_called_once()
+            # Refused while localEdit is active
+            app.STATE['localEdit'] = True
+            self.assertEqual(post('/api/console/last', {})[1]['error'], 'selection_changed')

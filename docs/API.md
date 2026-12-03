@@ -419,7 +419,8 @@ World tab sets the levels in it).
 |---|---|---|
 | `/api/network` | none | Checks that GarlicSaves is reachable |
 | `/api/discover` | none | Searches the network for PS5 consoles |
-| `/api/console` | `{"host": "192.168.1.20"}` | Selects a console |
+| `/api/console` | `{"host": "192.168.1.20", "reuseLatest": true}` | Selects a console (`reuseLatest` reopens the newest download or recovery even when older than `RESTORE_HOURS` or previously sent) |
+| `/api/console/last` | optional `{"reuseLatest": true}` | Reconnects to the last used PS5 recorded in `last_console.json`; returns `{"found": true, "state": ...}` or `{"found": false}` |
 | `/api/pair` | none | Starts pairing (once per console and firmware) |
 | `/api/pair/settings` | `{"remember": true \| false}` | Saves `rememberPairing` in `config.json` (default `true`; `false` stores pairings in a private temp folder deleted on exit) and returns the updated state |
 | `/api/pair/forget` | none | Removes the saved pairing for the selected console and firmware and returns the updated state |
@@ -435,7 +436,7 @@ World tab sets the levels in it).
 | `/api/local-open?name=…` | The decrypted file (`application/octet-stream`, up to 32 MiB) | Opens a decrypted save file (`SARC0001`, `memory.dat`) on its own; see [Saves on this computer](#saves-on-this-computer) |
 | `/api/local-reopen` | `{"id": "…"}` | Opens a file saved on its own again |
 | `/api/local-close` | `{"selectionId": "…"}` | Closes the file open on its own, and brings back what was open before |
-| `/api/open-history` | `{"session": "…"}` | Opens an earlier download of the PS5 chosen, or a recovery copy of one |
+| `/api/open-history` | `{"session": "…"}` or `{"latest": true}` | Opens an earlier download of the PS5 chosen, or a recovery copy of one (`{"latest": true}` reopens the newest download or recovery and returns `{"found": bool, "state": ...}`) |
 | `/api/open-backup-slot` | `{"backup": "…", "name": "…"}` | Opens a save of a download on its own, before a PS5 is chosen |
 | `/api/recover-slot?file=…&source=…&selectionId=…` | The decrypted file | Starts a `recover` job: the file into that save of the open download |
 | `/api/upload` | none | Starts sending the save back to the PS5 |
@@ -1406,7 +1407,8 @@ while a file is open on its own every other client is refused.
   and `recoveries`, each `{"id": "<download>/<copy>", "date": "<download>", "created": <Unix time it was made>}`.
   `POST /api/open-history` with `{"session": "<download or recovery id>"}` opens one as the download to edit and send,
   whatever its age (the page warns first about an older one, or one sent back before), after checking its backup
-  (`incomplete_backup`).
+  (`incomplete_backup`). With `{"latest": true}`, it reopens the newest download (preferring its newest recovery copy)
+  and answers `{"found": bool, "state": ...}`.
 - `GET /api/offline-backups`, before a PS5 is chosen: every download on this computer, as `<console>/<date>`; with
   `?backup=<id>`, its decrypted story saves, `{"slots": {"SARC0001": "<mission title>", "memory.dat": "…"}, "savedAt":
   {"SARC0001": "2026-11-20T16:27:05Z", "memory.dat": null}}` (each save's `savedAt`, see the state's `slots`).
