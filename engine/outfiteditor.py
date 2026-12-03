@@ -12,20 +12,34 @@ WHAT A SAVED OUTFIT IS (outfits.py's docstring has the full layout; docs/outfit-
 WHAT IS EDITABLE, AND WHAT COUNTS AS EVIDENCE
   * A garment is accepted when this character can have it: an item-catalogue wardrobe item (list 4) for this character,
     or a garment the game itself wrote into one of this character's 31 records in this save, or into a bundled outfit
-    for this character (outfitdata). Anything else is 'unverified_garment'; a catalogue item for the other character is
-    'not_compatible' (never written).
+    for this character (outfitdata). Anything else is 'unverified_garment', never written: a hash nothing shows the game
+    writing is a value the game never wrote, and one piece the game rejects hides the whole outfit (below). A catalogue
+    item for the other character is 'not_compatible' (never written).
+  * Garments a PS5 showed hiding a whole saved outfit for that character (HIDES) are 'hides_outfit', never written.
+  * Two garments at one wardrobe slot are 'slot_clash', never written: in the owner's 23 game-written saves (dev_scratch,
+    backups, research_scratch/leonida, timestamps, ps5test-145) none of the 1,431 records (outfit and game slots, 6,204
+    kits) and none of the 34 bundled outfits has two garments at one slot, and on a PS5 two lower-body pieces in one
+    saved outfit hid it. A garment's slot is its wardrobe row's in this save, else the catalogue's; costume pieces with
+    neither are not compared.
   * A garment's StateName must be one this garment has somewhere in that evidence; a garment never seen worn gets
-    equip.state_for's answer (BASE only where every garment seen at its slot is BASE). Otherwise 'unknown_state'.
+    equip.state_for's answer (BASE only where every garment seen at its slot is BASE). Otherwise 'unknown_state'. A
+    StateName no record of this save, no bundled outfit and no known word (equip.STATES) has at all is 'bad_state',
+    never written (a value the game never wrote).
   * A garment and state in PS5_SEEN, worn in a saved outfit on a PS5, are accepted for that character as well.
   * The name (WardrobeName) is a hash of a game text label, not free text: it must be a label this character's records
-    already use, a bundled outfit's label, or the game's generic "Outfit" (0xcbe62f7c), else 'unknown_label'. A record
-    with garments must have a name (no game-written save shows one without); one without garments may (a player's naked
-    outfit), and no name and no garments is the empty record.
-  * The flag ($0xd690d968, meaning unknown: 0 mostly, 1-3 seen on player-saved outfits) may be non-zero only where the
+    already use, a bundled outfit's label, or the game's generic "Outfit" (0xcbe62f7c). A mission's text key the game
+    has a title for (gamelabels.OWNER_LABELS, the kind of label the nine 'leonida' outfits carry, shown by name on a PS5)
+    is 'unknown_label'; any other hash is 'bad_label', never written. A record
+    with garments must have a name (no game-written save shows one without); one without garments may (game-written saves
+    hold such records, outfits.py), and no name and no garments is the empty record.
+  * The flag ($0xd690d968, meaning unknown: 0 mostly, 1 in two bundled outfits, 2-3 reported) may be non-zero only where the
     slot already has that value or the whole record is an exact copy of a record this character has in the save or a
-    bundled outfit; otherwise 'unverified_flag'. 0-999 (outfits.RECORD's range); anything else is bad_request.
-  acknowledgeUnverified lets unverified_garment, unknown_state, unknown_label and unverified_flag through, and the
-  preview says so; not_compatible, bad shapes and layout problems are never let through.
+    bundled outfit; otherwise 'unverified_flag', never written (the owner's game-written saves hold only 0, the bundled
+    outfits 0 and 1; 2 and 3 are reported from a contributor's saves). 0-999 (outfits.RECORD's range); anything else is
+    bad_request.
+  acknowledgeUnverified lets unknown_state and unknown_label through (a word or a title the game uses, on a garment or
+  outfit it wasn't seen on), and the preview says so; everything else above, bad shapes and layout problems are never
+  let through.
 
 WHAT IT CHANGES
   The garments the records will hold that are catalogue wardrobe items the character lacks are added to its wardrobe
@@ -35,16 +49,17 @@ WHAT IT CHANGES
   already holds writes nothing; so the same edit again changes nothing.
 
 REFUSED (FeatureError, nothing written)
-  outfits_layout (with .detail), bad_request, bad_hash, not_offered (not an outfit slot), slot_worn (the slot is the
+  outfits_layout (with .detail), bad_request, bad_hash, bad_state, bad_label, hides_outfit, slot_clash, not_offered (not an outfit slot), slot_worn (the slot is the
   character's ActiveOutfitSlot: the game usually wears a copy in its own slot, but can wear a saved outfit directly, as
   Lucia's "Crime Wave" in game-written saves; the outfit being worn is never rewritten), not_compatible, too_many_kits,
-  unnamed_outfit, unverified_garment, unknown_state, unknown_label, unverified_flag (the last four unless acknowledged),
+  unnamed_outfit, unverified_garment, unverified_flag, unknown_state, unknown_label (the last two unless acknowledged),
   bad_export (an import that isn't this editor's export), items.apply's refusals, verify_failed.
 """
 import json
 
 import equip
 import featurelib as fl
+import gamelabels
 import items
 import money
 import outfitdata as D
@@ -67,7 +82,13 @@ BUNDLED = {w: [o for o in D.OUTFITS if o['who'] == w] for w in WHO}
 # bundled outfits don't have: a tucked long-sleeved top and T-shirt, the black surgical mask, black tactical and sports gloves
 PS5_SEEN = {'jason': {(0xf8511dd0, 0x7374b376), (0xfbb41b17, 0xcf0f312f), (0x6fa0a94b, 0x44e21c90), (0x7b3dc03d, 0x44e21c90),
                       (0xbe0ca13f, 0x44e21c90)}, 'lucia': set()}
-ACK_CODES = ('unverified_garment', 'unknown_state', 'unknown_label', 'unverified_flag')
+ACK_CODES = ('unknown_state', 'unknown_label')
+HARD_CODES = ('not_compatible', 'hides_outfit', 'bad_state', 'unverified_garment')       # one garment's, never written
+# garments a PS5 showed hiding a whole saved outfit for that character (the game leaves the outfit out of the wardrobe
+# when any one piece is one it rejects; taking that piece out brought it back). Lucia: the owner's PS5, 2-3 Dec 2026
+# (research_scratch/leonida/notes/garments-ps5.md, issue #104); Jason: marczukmichal's PS5 (issue #104). Never written.
+HIDES = {'lucia': {0x39fc8baa: 'the vest Armor Torso Military 000 002', 0xe54125f5: 'work boots'},
+         'jason': {0xd63d6549: 'sports gloves'}}
 
 
 def _hex(v):
@@ -108,6 +129,9 @@ class _Evidence:
             for g, s in kits:
                 self.states.setdefault(g, set()).add(s)
             self.whole.add((tuple(kits), int(o['label'], 16), o['flag']))
+        # every StateName the game is known to write: the known words, and each state of this character's records, its
+        # bundled outfits and the PS5 pairs. A state outside it is bad_state (never written)
+        self.known_states = set(equip.STATES) | {x for v in self.states.values() for x in v} | {st for _, st in PS5_SEEN[who]}
         self.labels = {GENERIC: 'Outfit'}
         for lab, name in BUNDLED_LABELS.items():
             self.labels.setdefault(lab, name)
@@ -132,6 +156,10 @@ class _Evidence:
 
     def garment(self, g, s):
         """[problem codes] for one garment in an outfit of this character."""
+        if g in HIDES[self.who]:
+            return ['hides_outfit']
+        if s not in self.known_states:
+            return ['bad_state']
         if (g, s) in PS5_SEEN[self.who]:
             return []
         cat = self.catalog(g)
@@ -314,7 +342,8 @@ def _norm(edit):
 
 def check(b, edit):
     """Every slot's problems, nothing written: {who: {slot hex: [codes]}} (an empty list: fine). Raises for what can
-    never be written (bad shapes, layout, not_compatible)."""
+    never be written (bad shapes, layout, not_compatible, hides_outfit, unverified_garment, bad_state, slot_clash,
+    bad_label, unverified_flag): only ACK_CODES are ever left in the lists."""
     plan = _norm(edit)
     s = fl.Save(b)
     t = s.text(SEC)
@@ -331,13 +360,20 @@ def check(b, edit):
             probs = []
             for g, st in kits:
                 p = ev.garment(g, st)
-                if 'not_compatible' in p:
-                    raise fl.FeatureError('not_compatible')
+                for hard in HARD_CODES:
+                    if hard in p:
+                        raise fl.FeatureError(hard)
                 probs += [x for x in p if x not in probs]
+            at = [equip._kit_slot(g, ev.rowmap) for g, _ in kits]                # one garment a wardrobe slot (docstring)
+            at = [x for x in at if x is not None]
+            if len(at) != len(set(at)):
+                raise fl.FeatureError('slot_clash')
             if label and label not in ev.labels:
+                if label not in gamelabels.OWNER_LABELS:
+                    raise fl.FeatureError('bad_label')
                 probs.append('unknown_label')
             if flag and ev.recs[si][2] != flag and (tuple(kits), label, flag) not in ev.whole:
-                probs.append('unverified_flag')
+                raise fl.FeatureError('unverified_flag')
             res[_hex(si)] = probs
         out[who] = res
     return out

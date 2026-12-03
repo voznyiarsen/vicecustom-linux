@@ -19,10 +19,13 @@ import savedit
 import test_outfits as T
 
 GLOVES_J, GLOVES_L = 0xd63d6549, 0x51a1206f
+SHADES_J = 0x020ebcbf                                             # a catalogue glasses item of Jason's (tag game)
+TEES_J = ('fbb41b17', 'f8511dd0')                                 # two of Jason's T-shirts: one wardrobe slot (025dd593)
 BASE = 0x44e21c90
 EMPTY_J = 0x563e915a                                              # an outfit slot (empty in the fixture)
 SPARE = 0x6d89bedc                                                # another one
 WORN = 0x9d26590d                                                 # the game slot the characters wear (ActiveOutfitSlot)
+LABEL_TITLE = next(h for h in X.gamelabels.OWNER_LABELS if h not in X.BUNDLED_LABELS)   # a game title no outfit uses
 
 
 def code(fn):
@@ -78,14 +81,14 @@ class Apply(unittest.TestCase):
     def set_(self, b, who, slot, target, ack=False):
         return X.apply(b, {who: {'slots': {'%08x' % slot: target}, 'acknowledgeUnverified': ack}})
 
-    def test_create_from_the_outfit_being_worn_plus_gloves(self):
+    def test_create_from_the_outfit_being_worn_plus_shades(self):
         b = T.save(app=wearing([(0x5de8bb60, BASE)]))              # Jason wears the bundled Nudist garment (seen, BASE)
         cur = chars(b)['jason']['current']
-        target = {'kits': [[k['id'], k['state']] for k in cur['kits']] + [['d63d6549', '44e21c90']], 'label': X._hex(X.GENERIC)}
+        target = {'kits': [[k['id'], k['state']] for k in cur['kits']] + [['%08x' % SHADES_J, '44e21c90']], 'label': X._hex(X.GENERIC)}
         out, log = self.set_(b, 'jason', EMPTY_J, target)
         s = slot_of(out, 'jason', EMPTY_J)
-        self.assertEqual([k['id'] for k in s['kits']], ['5de8bb60', 'd63d6549'])
-        self.assertTrue(next(k for k in s['kits'] if k['id'] == 'd63d6549')['owned'])        # the gloves went into his wardrobe
+        self.assertEqual([k['id'] for k in s['kits']], ['5de8bb60', '%08x' % SHADES_J])
+        self.assertTrue(next(k for k in s['kits'] if k['id'] == '%08x' % SHADES_J)['owned'])   # the shades went into his wardrobe
         self.assertEqual([x['what'] for x in log], ['items', 'outfits'])
         self.assertEqual(self.set_(out, 'jason', EMPTY_J, target), (out, []))              # the same edit again: nothing
 
@@ -117,9 +120,13 @@ class Apply(unittest.TestCase):
         cases = {
             'not_compatible': ('jason', {'kits': [[lucia_top, '44e21c90']], 'label': 'cbe62f7c'}),
             'unverified_garment': ('jason', {'kits': [['0badf00d', '44e21c90']], 'label': 'cbe62f7c'}),
-            'unknown_state': ('jason', {'kits': [['5de8bb60', '12345678']], 'label': 'cbe62f7c'}),
-            'unknown_label': ('jason', {'kits': [['5de8bb60', '44e21c90']], 'label': '12345678'}),
+            'bad_state': ('jason', {'kits': [['5de8bb60', '12345678']], 'label': 'cbe62f7c'}),
+            'unknown_state': ('jason', {'kits': [['5de8bb60', 'cf0f312f']], 'label': 'cbe62f7c'}),     # a known word, not on it
+            'bad_label': ('jason', {'kits': [['5de8bb60', '44e21c90']], 'label': '12345678'}),
+            'unknown_label': ('jason', {'kits': [['5de8bb60', '44e21c90']], 'label': '%08x' % LABEL_TITLE}),
             'unverified_flag': ('jason', {'kits': [['5de8bb60', '44e21c90']], 'label': 'cbe62f7c', 'flag': 1}),
+            'hides_outfit': ('jason', {'kits': [['%08x' % GLOVES_J, '44e21c90']], 'label': 'cbe62f7c'}),
+            'slot_clash': ('jason', {'kits': [[TEES_J[0], 'cf0f312f'], [TEES_J[1], '7374b376']], 'label': 'cbe62f7c'}),
             'unnamed_outfit': ('jason', {'kits': [['5de8bb60', '44e21c90']], 'label': '0'}),
             'too_many_kits': ('jason', {'kits': [['%08x' % (0x1000 + i), '44e21c90'] for i in range(33)], 'label': 'cbe62f7c'}),
             'bad_hash': ('jason', {'kits': [['xyz', '44e21c90']], 'label': 'cbe62f7c'}),
@@ -128,12 +135,18 @@ class Apply(unittest.TestCase):
         for want, (who, target) in cases.items():
             with self.subTest(want):
                 self.assertEqual(code(lambda: self.set_(self.b, who, EMPTY_J, target)), want)
-        # the acknowledgement lets the unverified ones through, never not_compatible
-        for want in ('unverified_garment', 'unknown_state', 'unknown_label', 'unverified_flag'):
+        # the acknowledgement lets a known state or a game title through, never a value the game hasn't written
+        for want in X.ACK_CODES:
             with self.subTest('ack ' + want):
                 out, log = self.set_(self.b, 'jason', EMPTY_J, cases[want][1], ack=True)
                 self.assertIn(want, log[-1]['unverified'])
-        self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, cases['not_compatible'][1], ack=True)), 'not_compatible')
+        for want in ('not_compatible', 'unverified_garment', 'bad_state', 'bad_label', 'unverified_flag', 'hides_outfit', 'slot_clash'):
+            with self.subTest('ack never ' + want):
+                self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, cases[want][1], ack=True)), want)
+        # Lucia's two pieces that hid an outfit on the owner's PS5, even inside an otherwise fine outfit
+        for g in ('39fc8baa', 'e54125f5'):
+            with self.subTest(hides=g):
+                self.assertEqual(code(lambda: self.set_(self.b, 'lucia', SPARE, {'kits': [['51a1206f', '44e21c90'], [g, '44e21c90']], 'label': 'cbe62f7c'}, ack=True)), 'hides_outfit')
         self.assertEqual(code(lambda: self.set_(self.b, 'jason', WORN, None)), 'not_offered')            # never a game slot
         self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [], 'label': 'cbe62f7c', 'flag': 1})), 'bad_request')
         for flag in (-1, 1000, 1.0, True, '1'):                                                         # 0-999, an int
@@ -146,10 +159,13 @@ class Apply(unittest.TestCase):
 
     def test_pairs_seen_on_a_ps5(self):
         """The pairs a PS5 showed in a saved outfit need no acknowledgement; the same garment in another state does."""
-        kits = [['%08x' % g, '%08x' % s] for g, s in sorted(X.PS5_SEEN['jason'])]
-        out, log = self.set_(self.b, 'jason', EMPTY_J, {'kits': kits, 'label': 'cbe62f7c'})
-        self.assertEqual([[k['id'], k['state']] for k in slot_of(out, 'jason', EMPTY_J)['kits']], kits)
-        self.assertEqual(log[-1]['unverified'], [])
+        for g, st in sorted(X.PS5_SEEN['jason']):          # one an outfit: the two T-shirts share a wardrobe slot (slot_clash)
+            kits = [['%08x' % g, '%08x' % st]]
+            out, log = self.set_(self.b, 'jason', EMPTY_J, {'kits': kits, 'label': 'cbe62f7c'})
+            self.assertEqual([[k['id'], k['state']] for k in slot_of(out, 'jason', EMPTY_J)['kits']], kits)
+            self.assertEqual(log[-1]['unverified'], [])
+        tees = [['%08x' % g, '%08x' % st] for g, st in sorted(X.PS5_SEEN['jason']) if '%08x' % g in TEES_J]
+        self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': tees, 'label': 'cbe62f7c'})), 'slot_clash')
         self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [['6fa0a94b', 'cf0f312f']], 'label': 'cbe62f7c'})), 'unverified_garment')
         self.assertEqual(code(lambda: self.set_(self.b, 'lucia', EMPTY_J, {'kits': [['6fa0a94b', '44e21c90']], 'label': 'cbe62f7c'})), 'unverified_garment')
         self.assertEqual(code(lambda: self.set_(self.b, 'lucia', EMPTY_J, {'kits': [['f8511dd0', '7374b376']], 'label': 'cbe62f7c'})), 'not_compatible')

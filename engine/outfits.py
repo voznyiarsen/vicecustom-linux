@@ -10,12 +10,16 @@ WHERE THEY ARE (PlayerAppearance section 9653b39d)
     <kit> = {"$0x65121749":{"$data":"0x<garment>"},"$0x3eaddcd7":{"$data":"0x<state>"}}
   IncludedKits: each garment's KitName (its item hash, as the inventory's ItemIds) and StateName (how it is worn, BASE
   for most); KitPedDefinitions, empty in every save; WardrobeName, the hash of one of the game's text labels (an outfit
-  a player saves in the game is named "Outfit"), or 0; and a flag whose meaning is unknown: a small number, 0 mostly; the
-  game-written saves have 1, 2 and 3 on three of Lucia's player-saved "Outfit"s (perhaps the number the game shows
-  after the name).
+  a player saves in the game is named "Outfit"), or 0; and a flag whose meaning is unknown: a small number, 0 mostly.
+  The owner's 23 game-written saves hold only 0, the bundled outfits 0 and 1 (Lucia's second "Nudist", so perhaps the
+  number the game shows after a name used twice); marczukmichal reports 1, 2 and 3 on three of Lucia's player-saved
+  "Outfit"s in saves his game wrote (issue #104).
   11 of the 31 slots hold saved outfits (outfitdata.OUTFIT_SLOTS): each holds either the empty record (no kits,
-  WardrobeName 0, flag 0) or a named outfit. A named outfit may have no garments: a player's saved naked outfit (label
-  0xcbe62f7c, no kits) is read from a game-written save, so that is accepted (and counts as in use, never overwritten). The other 20 are the game's own (the outfit being worn, story
+  WardrobeName 0, flag 0) or a named outfit. A named outfit may have no garments, so that is accepted (and counts as
+  in use, never overwritten): marczukmichal reads one from a save his game wrote after he saved an outfit undressed
+  (label 0xcbe62f7c, issue #104), and two of the owner's game-written saves have one too (Lucia's slot ca6379ea, label
+  0x3b325f58, in research_scratch/leonida saves-0002 and saves-2326, where the game emptied the record itself after a
+  load; main refused both saves with outfits_layout before). The other 20 are the game's own (the outfit being worn, story
   outfits, sets of dozens of garments) and are never named; they are never touched.
 
 THE OUTFITS (outfitdata.OUTFITS)
@@ -173,7 +177,7 @@ def _layout(t):
                     raise _bad('%s: outfit slot %08x holds garments without a name' % (who, slot))
                 if slot not in OUTFIT_SLOTS and named:
                     raise _bad('%s: game slot %08x is named (this save uses a slot Save Garage treats as the game\'s own)' % (who, slot))
-                if not kits and not named and m.group(4) != b'0':   # a named naked outfit may carry its number (as 1-3 are seen)
+                if not kits and not named and m.group(4) != b'0':   # only a named record may carry the flag (1 is seen, 2-3 reported)
                     raise _bad('%s: slot %08x is empty but its flag is set' % (who, slot))
                 spans[slot] = (ra, rz)
             out[who] = spans
