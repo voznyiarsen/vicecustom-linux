@@ -437,6 +437,7 @@ World tab sets the levels in it).
 | `/api/local-open?name=…` | The decrypted file (`application/octet-stream`, up to 32 MiB) | Opens a decrypted save file (`SARC0001`, `memory.dat`) on its own; see [Saves on this computer](#saves-on-this-computer) |
 | `/api/local-reopen` | `{"id": "…"}` | Opens a file saved on its own again |
 | `/api/local-close` | `{"selectionId": "…"}` | Closes the file open on its own, and brings back what was open before |
+| `/api/local-delete` | `{"kind": "edited" \| "download" \| "recovery", "id": "…"}` | Permanently removes a saved local edit, a download (latest or earlier), or a recovered copy from this computer (loopback only) and returns `{"ok": true, "state": ...}` |
 | `/api/open-history` | `{"session": "…"}` | Opens an earlier download of the PS5 chosen, or a recovery copy of one |
 | `/api/open-backup-slot` | `{"backup": "…", "name": "…"}` | Opens a save of a download on its own, before a PS5 is chosen |
 | `/api/recover-slot?file=…&source=…&selectionId=…` | The decrypted file | Starts a `recover` job: the file into that save of the open download |
@@ -1416,10 +1417,18 @@ while a file is open on its own every other client is refused.
   `POST /api/open-history` with `{"session": "<download or recovery id>"}` opens one as the download to edit and send,
   whatever its age (the page warns first about an older one, or one sent back before), after checking its backup
   (`incomplete_backup`).
-- `GET /api/offline-backups`, before a PS5 is chosen: every download on this computer, as `<console>/<date>`; with
-  `?backup=<id>`, its decrypted story saves, `{"slots": {"SARC0001": "<mission title>", "memory.dat": "…"}, "savedAt":
-  {"SARC0001": "2026-11-20T16:27:05Z", "memory.dat": null}}` (each save's `savedAt`, see the state's `slots`).
+- `GET /api/offline-backups`, before a PS5 is chosen: every download on this computer, as `<console>/<date>`, together
+  with `sent` and `recoveries` (`{"id": "<console>/<date>/<copy>", "date", "created"}`); with `?backup=<id>` (a
+  download or recovery id), its decrypted story saves, `{"slots": {"SARC0001": "<mission title>", "memory.dat": "…"},
+  "savedAt": {"SARC0001": "2026-11-20T16:27:05Z", "memory.dat": null}}` (each save's `savedAt`, see the state's `slots`).
   `POST /api/open-backup-slot` with `{"backup", "name"}` opens one of them on its own, with its `savedAt`.
+- `POST /api/local-delete` with `{"kind": "edited" | "download" | "recovery", "id": "…"}` (this computer only) deletes
+  a file edited on its own (its `id` from `/api/local-library`), a download with its backups and recovered copies
+  (`<date>` with a PS5 chosen, `<console>/<date>` before), or one recovered copy (`<date>/<copy>` or
+  `<console>/<date>/<copy>`), and answers `{"ok": true, "state": …}`. What was open from it is closed first. Only an
+  entry the lists above offer is deleted, and only when its folder is inside Save Garage's data folder with no symlink
+  or junction on the way. Refused, with nothing deleted: `bad_slot` (any other id), `busy` (while a job runs);
+  `delete_failed` when the folder can't be removed (a file in use).
 - `POST /api/local-open?name=SARC0001` (or `memory.dat`) with the decrypted file as `application/octet-stream`, up to
   32 MiB, opens a file on its own. `GET /api/local-library` lists the files saved that way
   (`{"files": [{"id", "name", "modified", "platform", "savedAt"}]}`, `platform` being where a save opened from another

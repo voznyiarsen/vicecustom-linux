@@ -516,3 +516,133 @@ class StaleSelectionTests(unittest.TestCase):
             # Refused while localEdit is active
             app.STATE['localEdit'] = True
             self.assertEqual(post('/api/console/last', {})[1]['error'], 'selection_changed')
+
+
+class LocalDeleteTests(unittest.TestCase):
+    """Deleting saved local edits, recovered copies, earlier downloads, and the latest download via POST /api/local-delete."""
+
+    def test_delete_saved_edit_recovered_copy_earlier_and_latest_download(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), \
+                patch.dict(app.STATE, {'console': CONSOLE, 'session': None, 'slots': [], 'localEdit': False}), \
+                patch.dict(app.JOB, {'status': 'idle', 'id': 1}):
+            console = Path(folder) / 'consoles' / CONSOLE['hostId']
+            earlier = console / 'sessions' / stamp(7200)
+            latest = console / 'sessions' / stamp(120)
+            make_session(earlier)
+            make_session(latest)
+            rec1 = make_copy(latest, 'a' * 24, time.time() - 60)
+            rec2 = make_copy(latest, 'b' * 24, time.time() - 30)
+            (console / 'active-recovery.txt').write_text(app.recovery_key(rec2))
+
+            # Saved local edit
+            edit_dir = Path(folder) / 'decrypted-edits' / ('c' * 24)
+            (edit_dir / 'edited').mkdir(parents=True)
+            (edit_dir / 'edited' / 'SARC0001').write_bytes(b'JSAV')
+
+            # 1. Delete saved local edit
+            status, body = post('/api/local-delete', {'kind': 'edited', 'id': 'c' * 24})
+            self.assertEqual(status, 200)
+            self.assertTrue(body['ok'])
+            self.assertFalse(edit_dir.exists())
+            self.assertEqual(app.local_edit_files(), [])
+
+            # 2. Delete active recovered copy (connected format) -> clears open session & active-recovery.txt, keeps parent
+            app.STATE['session'] = str(rec2)
+            status, body = post('/api/local-delete', {'kind': 'recovery', 'id': app.recovery_key(rec2)})
+            self.assertEqual(status, 200)
+            self.assertFalse(rec2.exists())
+            self.assertTrue(rec1.exists())
+            self.assertTrue(latest.exists())
+            self.assertFalse((console / 'active-recovery.txt').exists())
+            self.assertIsNone(app.STATE['session'])
+            self.assertFalse(body['state']['hasSession'])
+
+            # 3. Delete earlier download (connected format) -> latest stays intact
+            status, body = post('/api/local-delete', {'kind': 'download', 'id': earlier.name})
+            self.assertEqual(status, 200)
+            self.assertFalse(earlier.exists())
+            self.assertTrue(latest.exists())
+
+            # 4. Delete latest download while a recovery inside it is open -> removes whole download & clears session
+            app.STATE['session'] = str(rec1)
+            (console / 'active-recovery.txt').write_text(app.recovery_key(rec1))
+            status, body = post('/api/local-delete', {'kind': 'download', 'id': latest.name})
+            self.assertEqual(status, 200)
+            self.assertFalse(latest.exists())
+            self.assertFalse((console / 'active-recovery.txt').exists())
+            self.assertIsNone(app.STATE['session'])
+            self.assertFalse(body['state']['hasSession'])
+            self.assertEqual(app.snapshot_history(), {})
+
+    def test_delete_offline_downloads_and_recoveries_and_reopen_via_upload(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), \
+                patch.dict(app.STATE, {'console': None, 'session': None, 'slots': [], 'localEdit': False}), \
+                patch.dict(app.JOB, {'status': 'idle', 'id': 1}):
+            console = Path(folder) / 'consoles' / CONSOLE['hostId']
+            snap = console / 'sessions' / stamp(120)
+            make_session(snap)
+            rec = make_copy(snap, 'd' * 24, time.time() - 30)
+            off_dl = CONSOLE['hostId'] + '/' + snap.name
+            off_rec = off_dl + '/' + rec.name
+            self.assertEqual(app._resolve_offline_session(off_rec), rec)
+
+            # Delete recovered copy offline (no console connected)
+            status, _ = post('/api/local-delete', {'kind': 'recovery', 'id': off_rec})
+            self.assertEqual(status, 200)
+            self.assertFalse(rec.exists())
+            self.assertTrue(snap.exists())
+
+            # Delete latest download offline -> no downloads remain, but opening a new local save works cleanly
+            status, _ = post('/api/local-delete', {'kind': 'download', 'id': off_dl})
+            self.assertEqual(status, 200)
+            self.assertFalse(snap.exists())
+            self.assertEqual(app.offline_backups(), {})
+            with patch.object(app, 'validate_recovery'), \
+                    patch.object(app, 'read_slot', return_value={'file': SLOT, 'inner': 'SARC0001'}):
+                app.open_decrypted('SARC0001', b'JSAV')
+            self.assertTrue(app.STATE['localEdit'])
+
+    def test_delete_refusals_and_loopback_guard(self):
+        from types import SimpleNamespace
+        import ipaddress
+        request = SimpleNamespace(client_address=('192.0.2.2', 9999), headers={'Host': 'localhost'}, path='/api/local-delete')
+        with patch.object(app, 'ALLOW_NETS', [ipaddress.ip_network('0.0.0.0/0')]):
+            self.assertFalse(app.H._local_only(request))
+
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), \
+                patch.dict(app.STATE, {'console': CONSOLE, 'session': None, 'slots': [], 'localEdit': False}), \
+                patch.dict(app.JOB, {'status': 'idle', 'id': 1}):
+            for kind, bad_id in (('unknown', 'a' * 24), ('edited', '../escape'), ('edited', 'e' * 24),
+                                 ('download', '../../etc'), ('download', '20261130-120000'),
+                                 ('recovery', '20261130-120000/../../x')):
+                status, body = post('/api/local-delete', {'kind': kind, 'id': bad_id})
+                self.assertEqual(status, 409, (kind, bad_id, body))
+                self.assertEqual(body['error'], 'bad_slot')
+
+            # Refused when a link on the way leads out of the data folder (a sessions folder or a console's folder
+            # linked elsewhere): what it points to stays
+            with tempfile.TemporaryDirectory() as outside:
+                elsewhere = Path(outside) / 'sessions'
+                make_session(elsewhere / stamp(120))
+                console = Path(folder) / 'consoles' / CONSOLE['hostId']
+                console.mkdir(parents=True, exist_ok=True)
+                (console / 'sessions').symlink_to(elsewhere, target_is_directory=True)
+                for kind, item in (('download', stamp(120)), ('download', CONSOLE['hostId'] + '/' + stamp(120))):
+                    app.STATE['console'] = CONSOLE if '/' not in item else None
+                    status, body = post('/api/local-delete', {'kind': kind, 'id': item})
+                    self.assertEqual((status, body['error']), (409, 'bad_slot'), item)
+                    self.assertTrue((elsewhere / stamp(120)).is_dir())
+                (console / 'sessions').unlink()
+                linked = Path(folder) / 'consoles' / 'aabbccddeeff'
+                linked.symlink_to(Path(outside), target_is_directory=True)
+                status, body = post('/api/local-delete', {'kind': 'download', 'id': 'aabbccddeeff/' + stamp(120)})
+                self.assertEqual((status, body['error']), (409, 'bad_slot'))
+                self.assertTrue((elsewhere / stamp(120)).is_dir())
+                linked.unlink()
+                app.STATE['console'] = CONSOLE
+
+            # Refused while a job is running
+            app.JOB['status'] = 'running'
+            status, body = post('/api/local-delete', {'kind': 'edited', 'id': 'a' * 24})
+            self.assertEqual(status, 409)
+            self.assertEqual(body['error'], 'busy')
