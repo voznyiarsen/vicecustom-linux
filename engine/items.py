@@ -10,7 +10,10 @@ THE CATALOGUE (dev_scratch/gen_itemcatalog.py, from research_scratch/megasave/no
   Each item carries the tags the page shows: game (seen in a game-written save) or edited (only seen in edited saves:
   the game may drop it), plus edition (an edition, bonus or possibly paid item) and story (a story or mission edition:
   adding it before its mission may clash). Female garments go to Lucia only, male ones to Jason only, and the other
-  appearance items to whoever the catalogue names; gear (weapons, kits, parts, camos, finishes) to either.
+  appearance items to whoever the catalogue names; gear (weapons, kits, parts, camos, finishes) to either. Plus 1,466
+  garments (dev_scratch/gen_itemcatalog_ps5.py) found by joaat and captured with the Leonida mod menu, tagged game:
+  the game kept each in the inventory after a load and save on the owner's PS5 (2 Dec 2026); the 934 it dropped are
+  left out (research_scratch/leonida/notes/garments-rejected.json).
 
 WHAT IT CHANGES (inventory section d3f59a5e, Lucia's inventory 0 and Jason's inventory 1 only), per item, as
 research_scratch/megasave/notes/inventory.md section 9 describes it:
@@ -48,8 +51,9 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   that character or not for that gun), gun_not_owned, no_base_kit, guid_overflow, bad_request, verify_failed.
 
 RISK: experimental. On a PS5 after title update 930.087.001 (30 Nov 2026) the clothing "Add everything" gives showed in
-the wardrobe once the save loaded, with 4,273 Items entries for Lucia. The other items, and whether they stay after the
-game saves and loads again, aren't tested yet.
+the wardrobe once the save loaded, with 4,273 Items entries for Lucia. The 1,466 PS5-kept garments stayed after the
+game loaded and saved again (2 Dec 2026). The other items, and whether they stay after the game saves and loads again,
+aren't tested yet.
 """
 import json
 from collections import Counter, defaultdict
