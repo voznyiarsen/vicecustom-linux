@@ -3481,7 +3481,7 @@ def job_enc_open(image, name, upload, backend):
         try:
             slot = load_slot(work, name, image, backend)
         except Unreadable as u:
-            raise Fail('decrypt_bad' if u.why == 'damaged' else 'save_layout_changed', name)
+            raise Fail('enc_decrypt_bad' if u.why == 'damaged' else 'save_layout_changed', name)
         stage('enc_checking')
         top = Path(slot['dir'])
         problem = encsave.sce_sys_problem(str(top))

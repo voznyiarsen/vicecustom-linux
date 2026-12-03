@@ -63,7 +63,10 @@
     local_saved: 'Edits saved on this computer', recover_check: 'Checking your file and this download’s backup',
     ready_to_upload: 'Edits saved and ready to send', preparing: 'Preparing the transfer',
     resigning: 'Signing the saves for the other account', resign_check: 'Checking the copy for the other account', waiting_receipts: 'Waiting for the remaining files', waiting_console: 'Waiting for Data Transfer on the PS5',
-    console_connected: 'PS5 connected. Keep this page open.', transferring: 'Sending your save', uploaded: 'Your save is back on the PS5', starting: 'Starting'};
+    console_connected: 'PS5 connected. Keep this page open.', transferring: 'Sending your save', uploaded: 'Your save is back on the PS5', starting: 'Starting',
+    // an encrypted PS5 save (jailbroken PS5 or no Data Transfer): opening it, and encrypting it again
+    enc_decrypting: 'Decrypting your save', enc_checking: 'Checking the save', enc_opened: 'Your save is ready to edit',
+    enc_preparing: 'Preparing the save', enc_exported: 'Your encrypted save is ready to download'};
   // GarlicSaves limits the jobs it takes from each sign-in's key: in a download's key requests (key_rate_limited) or in
   // decrypting and encrypting a save (garlic_rate_limited)
   const RATE_LIMITED = 'GarlicSaves is getting too many requests right now, so it is briefly limiting them. Wait a minute and try again. Nothing is wrong with your PS5 or Save Garage.';
@@ -148,6 +151,27 @@
     recovery_interrupted: 'Putting your file into the save was stopped, so nothing changed.',
     bad_slot: 'That save isn’t there any more. Reload the page, then choose again.',
     selection_changed: 'What’s open here changed, in another tab or after a restart. Reload the page, then try again.',
+    // an encrypted PS5 save (jailbroken PS5 or no Data Transfer; engine/encsave.py)
+    enc_not_image: 'That isn’t an encrypted PS5 save as it comes off the PS5. Choose a file such as sdimg_SAVEDATASARC0001 or sdimg_sce_sdmemory, the folder it is in, or a zip of that folder.',
+    enc_bad_name: 'Keep the file’s name as it was on the PS5, such as sdimg_SAVEDATASARC0001 or sdimg_sce_sdmemory, so Save Garage knows which save it is.',
+    enc_decrypted: 'That save is decrypted already. Open it with Open a save file instead.',
+    enc_none: 'Save Garage found no GTA VI story save in it. Choose sdimg_SAVEDATASARC0001 to sdimg_SAVEDATASARC0014 or sdimg_sce_sdmemory, or the folder they are in.',
+    enc_too_big: 'That’s too big. Save Garage opens one encrypted save, or a zip of the save folder of up to 192 MB.',
+    enc_two_copies: 'That zip holds two copies of the same save. Zip only one save folder.',
+    enc_no_upload: 'That file isn’t on this computer any more. Choose it again.',
+    enc_decrypt_bad: 'GarlicSaves couldn’t give back a readable copy of this save, even after asking again. The save on your PS5 is fine. Wait a few minutes, then try again.',
+    enc_no_keystone: 'The decrypted copy has no keystone file. A PS5 deletes a save that comes back without it, so Save Garage won’t use this copy. Try again later.',
+    enc_no_sfo: 'The decrypted copy has no param.sfo, so Save Garage can’t encrypt it again for your PS5. Try again later.',
+    enc_no_template: 'The decrypted copy has no chives.dat, so Save Garage can’t encrypt it again for your PS5. Try again later.',
+    enc_no_layout: 'The decrypted copy has no chives.json, so Save Garage can’t encrypt it again for your PS5. Try again later.',
+    enc_bad_template: 'The save’s own container can’t be read, so Save Garage won’t write it back.',
+    enc_bad_sfo: 'The save’s param.sfo can’t be read, so Save Garage can’t tell which PS5 user it belongs to.',
+    enc_no_account: 'The save’s param.sfo has no account ID, so Save Garage can’t tell which PS5 user to encrypt it for.',
+    enc_bad_account: 'An account ID is 16 hex digits, 0 to 9 and A to F, in the order param.sfo keeps them.',
+    enc_bad_checksum: 'The save’s header doesn’t add up, so Save Garage won’t write it back.',
+    enc_size_changed: 'The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.',
+    enc_not_open: 'No encrypted save is open. Open one first.',
+    enc_no_export: 'There’s no encrypted file to download yet. Encrypt the save first.',
     upload_failed: 'Sending failed. Check the PS5 and the network, then try again.',
     download_failed: 'The download failed. Go back to the PS5 home screen and try again.',
     // saves from other platforms, and the key file the Xbox format needs (docs/API.md, "Saves from other platforms")
@@ -204,7 +228,8 @@
     internal: 'Something went wrong while signing in. Try again.'};
   const signinError = s => (SIGNIN_ERR[s.error] || SIGNIN_ERR.internal).replace('{0}', Number.isInteger(s.http) ? s.http : '?');
   // the step to come back to after signing in, for a job that needs the sign-in
-  const SIGNIN_BACK = {pair: 'pair', download: 'download', 'retry-decrypt': 'download', patch: 'edit', upload: 'send', restore: 'send'};
+  const SIGNIN_BACK = {pair: 'pair', download: 'download', 'retry-decrypt': 'download', patch: 'edit', upload: 'send', restore: 'send',
+    'enc-export': 'edit'};
   // a sign-in link GarlicSaves gave (the server only passes on http and https addresses; checked again here)
   const webLink = v => typeof v === 'string' && /^https?:\/\/[!-~]+$/i.test(v) ? v : null;
 
@@ -385,7 +410,13 @@
                    : 'Originals are back in place. Send them to the PS5 to undo your edits.', upload: 'Save sent to the PS5.'}[job.kind];
     // the drafts of the saves put back go once more: a poll while the job ran seeded them from the edits saved until then
     if (job.kind === 'restore') dropDrafts(job.slotFile ? [job.slotFile] : (S.state?.slots || []).map(x => x.file));
-    if (job.kind === 'patch' && S.state?.localEdit) passed('Edits saved', 'Edits saved on this computer');
+    if (job.kind === 'enc-open') {               // an encrypted save decrypted and open: on to editing it
+      passed('Save decrypted', 'Edit it, then encrypt it again for your PS5');
+      S.manualView = 'edit'; S.mainKey = '';
+    } else if (job.kind === 'enc-export') {
+      passed('Save encrypted', 'Download it, then copy it back over the original');
+      S.mainKey = '';
+    } else if (job.kind === 'patch' && S.state?.localEdit) passed('Edits saved', 'Edits saved on this computer');
     else if (job.kind === 'recover') S.mainKey = '';
     else if (job.kind === 'patch') passed('Edits saved', 'Ready to send back to your PS5');
     else if (job.kind === 'upload') passed('Save delivered', 'Load it in GTA VI to check your changes');
@@ -630,6 +661,7 @@
             <label class="btn small file-btn">${ic('upload')}<span>Choose a folder</span><input type="file" webkitdirectory data-local-folder ${busy}></label></div>
           <p class="vh" role="status" data-plat-live></p></div>
         <div class="fp-found" data-found>${foundBox()}</div>
+        ${encPick(busy)}
         <div data-pick-msg>${pickNote()}</div>
         ${platGuides()}
       </section>`;
@@ -783,6 +815,8 @@
   async function openAnyFile(blob, name) {
     if (running()) return;
     pickSay(null);
+    // an encrypted image as it came off the PS5 (sdimg_...): the encrypted save's own way in, which decrypts it first
+    if (ENC_IMAGE.test(String(name || '').split('/').pop())) { S.sendIntent = false; encFile(blob, name); return; }
     if (!blob || !blob.size || blob.size > platMax()) { S.found = {error: blob?.size ? 'platform_too_big' : 'platform_no_saves'}; platRedraw(); platFocus('[data-found] [role="alert"]'); return; }
     S.found = {busy: 'read'}; platRedraw(); platSay('Reading the file…');
     try {
@@ -1123,11 +1157,124 @@
       <div class="lf-head"><h2 class="h3" id="lf-h">A save file on this computer</h2>${platTag(src)}${otherPlatform(src) ? riskTag('platform') : ''}</div>
       ${at ? `<p class="detail lf-from"><span>${kindText(p.kind, src)}</span>${p.fileName ? ` <span class="fn" data-no-i18n>${esc(p.fileName)}</span>` : ''}</p>` : ''}
       <p class="detail">${otherPlatform(src) ? 'You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.' : 'You’re editing a decrypted copy, without the PS5.'}</p>
+      ${S.state.encrypted ? `${encPanel(s)}<details class="other-save" data-keep="encOther" ${S.keep.encOther ? 'open' : ''}><summary>${ic('chevron-down')}Other ways to use this save</summary>` : ''}
       <fieldset class="plat-dest"><legend>Where you’ll play it</legend><div class="plat-picks">${['ps5', ...XBOX_FORMAT].map(d => destPick('local', d, platState('local').dest)).join('')}</div></fieldset>
-      <div class="plat-out" data-plat-out="local">${destBody('local')}</div>
+      <div class="plat-out" data-plat-out="local">${destBody('local')}</div>${S.state.encrypted ? '</details>' : ''}
       <div class="row"><button class="btn quiet" data-act="local-close">Close the file</button></div>
       <div data-pick-msg>${pickNote()}</div></section>`;
   };
+
+  // ---- encrypted PS5 saves (engine/encsave.py; docs/API.md, "Encrypted PS5 saves"). EXPERIMENTAL. For a PS5 that can't
+  // pair or use Data Transfer, a jailbroken one above all: the player copies a save image off the PS5 over FTP and
+  // chooses it here (the file, its folder or a zip). /api/local-enc/inspect keeps it and says which saves it holds;
+  // /api/local-enc/open decrypts one with the GarlicSaves sign-in (or the local worker) and opens it as a file on this
+  // computer, the enc-open job; /api/local-enc/export encrypts the saved edits again for the account in its param.sfo,
+  // the enc-export job, and /api/local-enc/download gives the image, under its own name, to copy back over the original
+  // with the game closed. Nothing goes to the PS5 from here.
+  const ENC_IMAGE = /^sdimg_(SAVEDATASARC[0-9]{4}|sce_sdmemory)$/;
+  const ENC_MAX = 192 * 1048576;                      // encsave.MAX_UPLOAD: a zip of a whole title folder
+  const encName = n => n === 'sdimg_sce_sdmemory' ? 'Autosave' : slotLabel(n.replace('sdimg_SAVEDATA', ''));
+  // what the picker holds: busy ('read' or 'open'), an error code, the saves to choose from (a zip's: id; a folder's:
+  // files, not sent yet), and on the Edit step the account typed for the save open now (sel)
+  const encState = () => S.enc || (S.enc = {busy: null, error: null, saves: null, id: null, files: null, account: null, sel: null});
+  function encPick(busy) {
+    const st = S.state;
+    return `<div class="file-pick enc-pick"><span class="porthole" aria-hidden="true">${ic('lock')}</span>
+        <div class="fp-text"><strong>Jailbroken PS5 or no Data Transfer? Open an encrypted save</strong>
+          <p>${riskTag('experimental')}</p>
+          <p class="note">For a PS5 that can’t pair or use Data Transfer. Save Garage decrypts the save with your GarlicSaves sign-in, and encrypts it again for the same PS5 user when you’re done.</p>
+          <ol class="how plat-steps enc-steps">
+            <li><strong>With FTP, copy the save off the PS5. It is in this folder:</strong><span class="path" data-no-i18n>/user/home/&lt;user&gt;/savedata_prospero/&lt;TITLE&gt;/</span></li>
+            <li><strong>Choose it here, then edit it.</strong></li>
+            <li><strong>Download the encrypted file.</strong></li>
+            <li><strong>Close the game, then copy the file back over the original with FTP, under the same name.</strong></li>
+            <li><strong>Load it from Load Game, or with Continue for the Autosave.</strong></li></ol>
+          <p class="note"><span>Manual saves:</span> <span class="fn" data-no-i18n>sdimg_SAVEDATASARC0000 … sdimg_SAVEDATASARC0014</span></p>
+          <p class="note"><span>Autosave:</span> <span class="fn" data-no-i18n>sdimg_sce_sdmemory</span></p>
+          ${st.encryptedCrypto ? '' : `<div class="callout signin-first"><span>Decrypting and encrypting the save needs your GarlicSaves sign-in. Nothing is sent to your PS5.</span><button class="btn small primary" type="button" data-act="signin" data-back="">${ic('sign-in', 1)}Sign in to GarlicSaves</button></div>`}</div>
+        <div class="row fp-acts"><label class="btn small file-btn">${ic('upload')}<span>Choose the encrypted file</span><input type="file" data-enc-open ${busy}></label>
+          <label class="btn small file-btn">${ic('upload')}<span>Choose the save folder</span><input type="file" webkitdirectory data-enc-folder ${busy}></label></div>
+        <div class="fp-slots" data-enc-box>${encBox()}</div>
+        <div class="fp-slots">${jobBox('enc-open')}</div></div>`;
+  }
+  function encBox() {
+    const E = encState(), off = running() || E.busy ? 'disabled' : '';
+    if (E.busy) return `<p class="loading" role="status">${E.busy === 'open' ? 'Starting the decryption…' : 'Reading the file…'}</p>`;
+    const err = E.error ? `<div class="callout danger" role="alert" tabindex="-1">${esc(ERR[E.error] || ERR.internal)}</div>${signinFix(E.error, '')}` : '';
+    const pick = E.saves && E.saves.length > 1 ? `<p class="note">Choose the save to open.</p><div class="row">${E.saves.map(x => `<button class="btn small" type="button" data-act="enc-pick" data-name="${esc(x.name)}" ${off}>${esc(T(encName(x.name)))}</button>`).join('')}</div>` : '';
+    return err + pick;
+  }
+  function encRedraw() { for (const el of $$('[data-enc-box]')) swap(el, encBox()); }
+  // one file: it goes up and, when it is one save, starts decrypting; a zip may hold several to choose from
+  async function encFile(blob, name) {
+    if (running()) return;
+    if (dirtySlots(S.state).length && !confirm(T('Open another save? Edits you haven’t saved here are lost.'))) return;
+    const E = encState();
+    Object.assign(E, {error: null, saves: null, id: null, files: null});
+    if (!S.state.encryptedCrypto) E.error = 'not_signed_in';
+    else if (!blob || !blob.size || blob.size > ENC_MAX) E.error = blob?.size ? 'enc_too_big' : 'enc_none';
+    if (E.error) { encRedraw(); platFocus('[data-enc-box] [role="alert"]'); return; }
+    E.busy = 'read'; encRedraw();
+    try {
+      const info = await api('/api/local-enc/inspect?' + new URLSearchParams({name}), blob);
+      E.id = info.id; E.saves = info.saves || [];
+      if (E.saves.length === 1) { E.busy = null; return encOpen(E.saves[0].name); }
+    } catch (e) { E.error = e.code || 'request_failed'; }
+    E.busy = null; encRedraw();
+    platFocus(E.error ? '[data-enc-box] [role="alert"]' : '[data-enc-box] [data-act="enc-pick"]');
+  }
+  // a folder (the title folder, or the whole savedata_prospero): only its story save images, chosen here before one goes up
+  function encFolder(files) {
+    const E = encState(), found = {};
+    Object.assign(E, {error: null, saves: null, id: null, files: null});
+    for (const f of files) if (ENC_IMAGE.test(f.name) && !found[f.name]) found[f.name] = f;
+    const names = Object.keys(found).sort((a, b) => (a === 'sdimg_sce_sdmemory') - (b === 'sdimg_sce_sdmemory') || (a < b ? -1 : a > b ? 1 : 0));
+    if (names.length === 1) return encFile(found[names[0]], names[0]);
+    if (!names.length) E.error = 'enc_none'; else { E.files = found; E.saves = names.map(name => ({name})); }
+    encRedraw();
+    platFocus(E.error ? '[data-enc-box] [role="alert"]' : '[data-enc-box] [data-act="enc-pick"]');
+  }
+  async function encOpen(name) {
+    const E = encState();
+    if (E.files) { const f = E.files[name]; E.files = null; if (f) encFile(f, name); return; }
+    if (!E.id || running()) return;
+    E.busy = 'open'; E.error = null; encRedraw();
+    try { await api('/api/local-enc/open', {id: E.id, name}); E.saves = null; } catch (e) { E.error = e.code || 'request_failed'; }
+    E.busy = null; encRedraw();
+  }
+  // the Edit step of a save opened from an encrypted image: the account it is encrypted for, and its export
+  function encPanel(s) {
+    const st = S.state, e = st.encrypted, E = encState(), x = e.export;
+    if (E.sel !== st.selectionId) { E.sel = st.selectionId; E.account = null; }
+    const acct = E.account ?? e.account ?? '', ok = /^[0-9a-fA-F]{16}$/.test(acct.trim()), busy = running();
+    return `<div class="enc-out">
+      <div class="lf-head"><h3>Back to your PS5, encrypted</h3>${riskTag('experimental')}</div>
+      <p class="detail">Save your edits, then encrypt the save again. It comes out as a file with the same name and size as the one you opened, to copy back over the original.</p>
+      <label class="plat-slot enc-acct"><span>PS5 account ID</span>
+        <input class="ip" id="enc-acct" type="text" maxlength="16" spellcheck="false" autocomplete="off" autocapitalize="off" value="${esc(acct)}" data-enc-account ${busy ? 'disabled' : ''}></label>
+      <p class="note">${e.account === '0000000000000000' ? 'From the save’s param.sfo. All zeros is a PS5 user that was never signed in to PSN, which is usual on a jailbroken PS5, and right for it.' : 'From the save’s param.sfo.'} Change it only to sign the save for another PS5 user: 16 hex digits, in the order param.sfo keeps them.</p>
+      <p class="note" data-enc-bad ${ok ? 'hidden' : ''}>An account ID is 16 hex digits, 0 to 9 and A to F.</p>
+      ${dirty(s) ? '<p class="note">Save your edits first: the encrypted file takes the save as it was last saved.</p>' : ''}
+      ${st.encryptedCrypto ? '' : `<div class="callout signin-first"><span>${esc(ERR.not_signed_in)}</span><button class="btn small primary" type="button" data-act="signin" data-back="edit">${ic('sign-in', 1)}Sign in to GarlicSaves</button></div>`}
+      <div class="row"><button class="btn${dirty(s) || x?.upToDate ? '' : ' primary'}" type="button" data-act="enc-export" ${busy || !ok || !st.encryptedCrypto ? 'disabled' : ''}>${ic('lock')}Encrypt the save</button></div>
+      ${jobBox('enc-export')}
+      ${x ? encDone(x, st) : ''}</div>`;
+  }
+  const encDone = (x, st) => `<div class="callout${x.upToDate ? ' info' : ''} enc-done">
+      ${x.upToDate ? '' : '<p><strong>Your saved edits changed since this file was made. Encrypt the save again.</strong></p>'}
+      <p><span>Encrypted for this PS5 account ID:</span> <span class="fn" data-no-i18n>${esc(x.account)}</span></p>
+      <div class="row"><a class="btn${x.upToDate ? ' primary' : ''}" href="/api/local-enc/download?${new URLSearchParams({selectionId: st.selectionId})}" download="${esc(x.name)}">${ic('download')}Download the encrypted file</a></div>
+      <ol class="how plat-steps enc-steps"><li><strong>Close GTA VI on the PS5.</strong></li>
+        <li><strong>With FTP, copy the file into the save’s folder on the PS5, over the original with the same name:</strong><span class="path" data-no-i18n>${esc(x.name)}</span></li>
+        <li><strong>Start the game and load the save from Load Game, or with Continue for the Autosave.</strong></li></ol>
+      <p class="note">Keep a copy of the original file until the game has loaded the edited save.</p></div>`;
+  function encExport() {
+    const st = S.state, s = slotOf(S.slot), E = encState();
+    if (running() || !st.encrypted || !s) return;
+    if (dirty(s) && !confirm(T('Edits you haven’t saved yet are left out. Go on?'))) return;
+    const acct = (E.account ?? st.encrypted.account ?? '').trim();
+    act('/api/local-enc/export', {selectionId: st.selectionId, account: acct.toLowerCase() === st.encrypted.account ? null : acct});
+  }
   // the open download's Edit step while an edited file waits to go into one of its saves
   function returnPanel(s) {
     const target = slotOf(returnTarget), cross = !!target && (returnFile.name === 'memory.dat') !== (target.inner === 'memory.dat');
@@ -5239,7 +5386,8 @@
   // the stages a job goes through, using the job's own stage names: done, current, to come
   const STAGES = {pair: ['pair_waiting_console', 'pair_reading', 'paired'], download: ['connecting', 'need_power', 'reading_list', 'downloading', 'decrypting', 'ready'],
     patch: ['patching', 'encrypting', 'importing', 'ready_to_upload'], upload: ['preparing', 'waiting_console', 'console_connected', 'transferring', 'uploaded'],
-    recover: ['recover_check', 'encrypting', 'importing', 'ready_to_upload']};
+    recover: ['recover_check', 'encrypting', 'importing', 'ready_to_upload'],
+    'enc-open': ['enc_decrypting', 'enc_checking', 'enc_opened'], 'enc-export': ['enc_preparing', 'encrypting', 'enc_checking', 'enc_exported']};
   // waiting_receipts: the PS5 closed its side before the last files were confirmed, still part of sending (PR #32)
   const STAGE_AT = {key_retry: 'connecting', key_rate_wait: 'connecting', choose_account: 'reading_list', resigning: 'preparing', resign_check: 'preparing',
     waiting_receipts: 'transferring'};
@@ -5577,6 +5725,8 @@
       return;
     }
     if (['local-export','local-close','local-return'].includes(a)) { localFileAction(a); return; }
+    if (a === 'enc-pick') { encOpen(b.dataset.name); return; }           // an encrypted save of a folder or zip
+    if (a === 'enc-export') { encExport(); return; }                    // the edited save encrypted again for the PS5
     if (a === 'saved-edit') { openLocalSave('/api/local-reopen', {id: b.dataset.id}); return; }
     if (a === 'choose-backup') {                 // a download, or a copy recovered into one
       if (running()) return;
@@ -6161,6 +6311,9 @@
       if (file) openAnyFile(file, file.name); else S.sendIntent = false;
       return;
     }
+    // an encrypted PS5 save (jailbroken PS5 or no Data Transfer): its image or a zip, or the folder it is in
+    if (el.hasAttribute('data-enc-open')) { const file = el.files[0]; el.value = ''; if (file) encFile(file, file.name); return; }
+    if (el.hasAttribute('data-enc-folder')) { const files = Array.from(el.files); el.value = ''; if (files.length) encFolder(files); return; }
     // saves from other platforms: the key file, where a file comes from, and where an edited save goes
     if (el.hasAttribute('data-keys-file')) { const file = el.files[0]; el.value = ''; if (file) keysAction('file', file); return; }
     if (el.hasAttribute('data-plat-from') && S.found) { S.found.from = el.value; platRedraw(); return; }
@@ -6187,6 +6340,12 @@
     if (el.dataset.edit && el.type !== 'checkbox') onEdit(el);
     if (el.dataset.world) onWorld(el);
     if (el.dataset.raw && el.type !== 'checkbox') onRaw(el);
+    if (el.hasAttribute('data-enc-account')) {      // the account an encrypted save is encrypted for: checked as it is typed
+      encState().account = el.value;
+      const ok = /^[0-9a-fA-F]{16}$/.test(el.value.trim());
+      for (const n of $$('[data-enc-bad]')) n.hidden = ok;
+      for (const btn of $$('[data-act="enc-export"]')) btn.disabled = !ok || running() || !S.state?.encryptedCrypto;
+    }
     if (el.dataset.wdQ !== undefined) {
       S.wd.q = el.value; S.wd.limit = WD_PAGE;
       clearTimeout(S.wdT);
