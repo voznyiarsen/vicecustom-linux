@@ -1,0 +1,55 @@
+"""Standout picks use the selected recipe and keep the ordinary add route."""
+
+import unittest
+from unittest.mock import patch
+
+import synth  # noqa: F401
+import featurelib as fl
+import garage as g
+import standout
+import test_garage_upgrades as fixtures
+
+
+MODEL = g.J('tempesta')
+PRESET = 0x12345678
+SPEC = 0x11112222
+PARTS = (0x12345670, 0x12345671)
+RECIPE = {
+    'model': MODEL, 'item': g.MODELS[MODEL]['item'], 'preset': PRESET, 'spec': SPEC,
+    'kind': 'stock', 'parts_hex': '7056341271563412', 'children': g._vehicle_child_rows(MODEL),
+}
+
+
+class Standout(unittest.TestCase):
+    def test_explicit_spot_and_identity(self):
+        base = fixtures._make_garage_save([])
+        s = fl.Save(base)
+        t = s.text(g.SEC_INV)
+        view = g._view(t)
+        ctx = g._context(s, view)
+        spot = next(o['id'] for o in g.read(base)['spots'] if o['free'] and not o['experimental'])
+        pick = {'model': fl.hexid(MODEL), 'standout': fl.hexid(PRESET), 'spot': spot}
+        with patch.object(standout, 'recipes', return_value={(MODEL, PRESET): RECIPE}):
+            with self.assertRaisesRegex(fl.FeatureError, '^bad_spot$'):
+                g._choice({'add': [dict(pick, spot=None)]})
+            req = g._choice({'add': [pick]})
+            gives, adds = g._plan(req, view, ctx)
+            rows, recs, _ = g._build(view, ctx, gives, adds)
+            self.assertEqual(len(recs), 1)
+            key, donor, _ = recs[0]
+            raw, _ = g._record_raw_bytes(donor)
+            self.assertEqual(g.record_words(raw), PARTS)
+            t2, *_ = g._write_inventory(t, view, rows)
+            s.set_text(g.SEC_INV, t2)
+            vt = s.text(g.SEC_VEH)
+            s.set_text(g.SEC_VEH, g._write_records(vt, recs))
+            stored = g._view(t2)
+            stored_ctx = g._context(s, stored)
+            self.assertEqual(g._plan(req, stored, stored_ctx), ([], []))
+            self.assertEqual(stored['vehicles'][0]['cols'][g.V_KEY] & g.M32, key)
+            self.assertEqual(stored['vehicles'][0]['cols'][g.V_PRESET] & g.M32, PRESET)
+            with patch.object(standout, 'recipes', return_value={(MODEL, PRESET): dict(RECIPE, spec=0x33334444)}):
+                with self.assertRaisesRegex(fl.FeatureError, '^spot_taken$'):
+                    g._plan(g._choice({'add': [pick]}), stored, stored_ctx)
+            normal = g._choice({'add': [{'model': fl.hexid(MODEL), 'spot': spot}]})
+            self.assertEqual(g._plan(normal, stored, stored_ctx), ([], []))

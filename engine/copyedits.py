@@ -285,6 +285,9 @@ def _garage(dst, choice, skipped):
     for a in choice.get('add') or []:
         if not isinstance(a, dict) or 'model' not in a:
             continue
+        if 'standout' in a:
+            skipped.append({'part': 'garage', 'label': 'Standout Vehicles', 'why': 'bad_spot'})
+            continue
         a = {k: v for k, v in a.items() if k != 'spot'}
         m = hexid(a['model'])
         if m in (have_editions if a.get('edition') else have_models):

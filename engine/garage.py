@@ -202,6 +202,7 @@ import garagedata as gd
 import garagestock as gs
 import money
 import savedit
+import standout
 
 FEATURE = 'garage'
 J = money.joaat
@@ -543,7 +544,7 @@ def _context(s, v):
         recs = fl.payload(s.text(SEC_VEH), SEC_VEH)[K_RECORDS]
         if not isinstance(recs, list):
             raise ValueError
-        rec_ids = {r[K_REC_ID] & M32 for r in recs}
+        rec_by_id = {r[K_REC_ID] & M32: r for r in recs}
     except (KeyError, ValueError, TypeError, money.SaveError):
         raise fl.FeatureError('garage_layout')
     tracked = set()
@@ -566,7 +567,7 @@ def _context(s, v):
         for i, x in enumerate(ids):
             if x in PROPERTIES:
                 unlock.setdefault(x, []).append((n, e[0], i, st[i]))
-    return {'guids': used_guids, 'serials': serials, 'keys': keys, 'records': rec_ids, 'tracked': tracked, 'unlock': unlock}
+    return {'guids': used_guids, 'serials': serials, 'keys': keys, 'records': rec_by_id, 'tracked': tracked, 'unlock': unlock}
 
 
 def _spot_id(pid, ambient, k):
@@ -1037,7 +1038,7 @@ def _choice(choice):
             raise fl.FeatureError('bad_request')
         if set(a) & UPGRADE_KEYS:
             raise fl.FeatureError('not_supported_yet')
-        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate'}:
+        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate', 'standout'}:
             raise fl.FeatureError('bad_request')
         mh = _hexid(a['model'], 'bad_request')
         if mh not in MODELS:
@@ -1073,7 +1074,18 @@ def _choice(choice):
             spot = (int(m.group(1), 16), bool(m.group(2)), None if m.group(3) is None else int(m.group(3)))
             if spot[1] and not exp:
                 raise fl.FeatureError('experimental_only')
-        out.append({'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate})
+        pick = {'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate}
+        if 'standout' in a:
+            preset = _hexid(a['standout'], 'bad_request')
+            recipe = standout.recipes().get((mh, preset))
+            if recipe is None or recipe['item'] != MODELS[mh]['item']:
+                raise fl.FeatureError('unknown_standout')
+            if edition or record == 'none' or trunk is not None:
+                raise fl.FeatureError('bad_request')
+            if spot is None or spot[1] or spot[2] is None:
+                raise fl.FeatureError('bad_spot')
+            pick.update(standout=recipe, record='donor')
+        out.append(pick)
     # remove: cars to take out of the save (a record id or a spot id each). replace: a car to take out and a model to
     # put in the freed spot (the add path fills it). A car named more than once, by remove or replace, is one target.
     remove_raw = choice.get('remove')
@@ -1247,7 +1259,7 @@ def _plan(req, v, ctx):
     for a in req['add']:
         if a['edition']:
             continue
-        mode = _record_mode(a)
+        mode = 'donor' if 'standout' in a else _record_mode(a)
         if a['plate'] is not None and mode != 'donor':
             raise fl.FeatureError('bad_request')        # a plate goes in a record: a car without one has none
         spot = a['spot']
@@ -1293,7 +1305,15 @@ def _plan(req, v, ctx):
             if (pid, ambient, k) in taken:
                 here = [r for r in v['vehicles'] if g['row'] is not None and r['parent_guid'] == g['row']['guid'] and r['slot'] == SPOT[k]]
                 if here and here[0]['item'] == MODELS[a['model']]['item']:
-                    continue                            # that very car is there: applying the edit again changes nothing
+                    variant = a.get('standout')
+                    if variant is None:
+                        continue                        # the ordinary add treats the model as the identity
+                    cols = here[0]['cols']
+                    entry = ctx['records'].get(cols[V_KEY] & M32)
+                    raw = _record_raw(entry) if entry else None
+                    if cols[V_PRESET] & M32 == variant['preset'] and raw and record_words(raw) \
+                            and struct.unpack_from('<II', raw, 16) == (variant['spec'], a['model']):
+                        continue
                 raise fl.FeatureError('spot_taken')
             pick = (g, k)
         if mode == 'none' and not req['experimental']:
@@ -1437,10 +1457,11 @@ def _build(v, ctx, gives, adds, upgrades=()):
             objects.append({'what': 'edition_car', 'add': a, 'rows': rows[first:], 'key': key})
             continue
         g, k = a['garage'], a['k']
-        child_specs = _vehicle_child_rows(mh)
+        variant = a.get('standout')
+        child_specs = variant['children'] if variant else _vehicle_child_rows(mh)
         block = guids.block(1 + len(child_specs))
         gguid = g['row']['guid'] if g['row'] is not None else garage_guid[(g['pid'], g['ambient'])]
-        rec_src = _donor(mh, False) if a['mode'] == 'donor' else None
+        rec_src = (variant or _donor(mh, False)) if a['mode'] == 'donor' else None
         config = rec_src.get('config', 0) if rec_src else 0
         if config and config not in serial_taken and config != M32:
             serial_taken.add(config)
@@ -1918,7 +1939,10 @@ def apply(b, choice):
 
     A plate's text is laid out as the game lays plates out (PLATES). Properties the save owns, edition cars it has, cars
     named without a spot whose model it has, spots already holding that model, plates a car has already and upgrades it
-    has already are skipped, so applying the result again changes nothing."""
+    has already are skipped, so applying the result again changes nothing.
+
+    An add with 'standout' names a preset from the local catalogue for that model and requires an explicit garage spot.
+    Adding it again skips an occupied spot only when the existing vehicle has the same model, preset and spec."""
     req = _choice(choice)
     log = []
     if req['remove'] or req['replace']:
@@ -2058,7 +2082,8 @@ def apply(b, choice):
             continue
         mh = a['model']
         m = MODELS[mh]
-        d = _donor(mh, a['edition']) if a['mode'] == 'donor' else None
+        variant = a.get('standout')
+        d = (variant or _donor(mh, a['edition'])) if a['mode'] == 'donor' else None
         rec = {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']), 'note': d['note']} if d else None
         plate = plate_text(a['plate'] or DONOR_BYTES) if d else None
         if o['what'] == 'edition_car':
@@ -2071,10 +2096,11 @@ def apply(b, choice):
             g = a['garage']
             log.append({'what': 'garage', 'step': 'vehicle', 'model': fl.hexid(mh), 'name': m['name'], 'tag': m['tag'],
                         'label': 'Vehicle added: %s (%s%s, spot %d of %d)' % (
-                            model_label(mh), property_label(g['pid']), ', parking' if g['ambient'] else '', a['k'] + 1, g['capacity']),
+                            variant['name'] if variant else model_label(mh), property_label(g['pid']),
+                            ', parking' if g['ambient'] else '', a['k'] + 1, g['capacity']),
                         'from': '', 'to': 'added', 'spot': o['spot'], 'property': fl.hexid(g['pid']), 'record': a['mode'],
                         'donor': rec, 'plate': plate, 'trunk': m['trunk'] or None, 'rows': len(o['rows']),
-                        'experimental': g['ambient'] or PROPERTIES[g['pid']]['kind'] in EXPERIMENTAL_KINDS})
+                        'experimental': 'standout' in a or g['ambient'] or PROPERTIES[g['pid']]['kind'] in EXPERIMENTAL_KINDS})
     txt, slog = st.apply()
     if slog:
         s.set_text(fl.STATS, txt)
@@ -2116,6 +2142,9 @@ def read(b):
                         'experimental': True, 'tested': True, 'why': UPGRADES_NOTE},
            'trunks': {'supported': 'the model\'s own size only', 'why': 'No game-written row gives a model another trunk size.'},
            'plates': {'length': PLATE_LEN, 'half': PLATE_HALF, 'gap': PLATE_GAP, 'chars': PLATE_CHARS, 'donor': plate_text(DONOR_BYTES)}}
+    out['standouts'] = [{'model': fl.hexid(mh), 'preset': fl.hexid(preset), 'name': row['name'],
+                         'bytes': row['bytes'], 'children': len(row['children'])}
+                        for (mh, preset), row in standout.recipes().items()]
     try:
         v = _view(s.text(SEC_INV))
         ctx = _context(s, v)
