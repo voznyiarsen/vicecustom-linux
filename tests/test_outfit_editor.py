@@ -1,0 +1,247 @@
+"""The Custom Outfit Editor (engine/outfiteditor.py) on the saved-outfits test's synthetic save (nothing from a real save):
+reading the 11 slots and the outfit being worn, setting / clearing / duplicating a slot, the evidence rules (garments,
+states, labels, the flag) and their refusals, export and import, missing catalogue garments added first, the same edit
+again changing nothing, and only the edited records changing."""
+import pathlib
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import json
+import unittest
+
+import synth  # noqa: F401  (puts engine/ on the path)
+import featurelib as fl
+import money as M
+import outfiteditor as X
+import outfitdata as D
+import outfits as O
+import savedit
+import test_outfits as T
+
+GLOVES_J, GLOVES_L = 0xd63d6549, 0x51a1206f
+BASE = 0x44e21c90
+EMPTY_J = 0x563e915a                                              # an outfit slot (empty in the fixture)
+SPARE = 0x6d89bedc                                                # another one
+WORN = 0x9d26590d                                                 # the game slot the characters wear (ActiveOutfitSlot)
+
+
+def code(fn):
+    try:
+        fn()
+    except savedit.SaveError as e:                                         # FeatureError is one
+        return str(e)
+    return None
+
+
+def chars(b):
+    return {c['key']: c for c in X.read(b)['characters']}
+
+
+def slot_of(b, who, slot):
+    return next(s for s in chars(b)[who]['slots'] if s['slot'] == '%08x' % slot)
+
+
+def bundled(who, name):
+    return next(o for o in D.OUTFITS if o['who'] == who and o['name'] == name)
+
+
+def wearing(kits):
+    """An appearance where Jason wears `kits` (in the game slot ActiveOutfitSlot names)."""
+    return T.appearance(jason={WORN: (kits, 0, 0)})
+
+
+class Read(unittest.TestCase):
+    def test_slots_and_current(self):
+        b = T.save(lucia=T.own_outfit(), lucia_owned=T.OWN, app=None)
+        c = chars(b)
+        self.assertEqual([s['slot'] for s in c['lucia']['slots']], ['%08x' % s for s in O.SLOTS if s in O.OUTFIT_SLOTS])
+        own = next(s for s in c['lucia']['slots'] if s['slot'] == 'e251a9c6')
+        self.assertEqual((own['empty'], own['label'], own['labelName'], len(own['kits'])), (False, 'cbe62f7c', 'Outfit', 2))
+        self.assertTrue(all(k['owned'] for k in own['kits']))
+        self.assertTrue(all(s['empty'] for s in c['jason']['slots']))
+        self.assertEqual(c['jason']['current']['slot'], '%08x' % WORN)
+        self.assertIn({'hash': 'cbe62f7c', 'name': 'Outfit'}, c['jason']['labels'])
+        self.assertIsNone(c['jason']['problem'])
+
+    def test_a_layout_it_cant_edit_says_why(self):
+        bad = T.save(app=T.appearance(lucia={0x563e915a: ([(1, 2)], 0, 0)}))
+        c = chars(bad)['lucia']
+        self.assertEqual(c['problem'], 'outfits_layout')
+        self.assertIn('garments without a name', c['problemDetail'])
+        self.assertEqual(code(lambda: X.apply(bad, {'jason': {'slots': {'%08x' % EMPTY_J: None}}})), 'outfits_layout')
+
+
+class Apply(unittest.TestCase):
+    def setUp(self):
+        self.b = T.save(lucia=T.own_outfit(), lucia_owned=T.OWN)
+
+    def set_(self, b, who, slot, target, ack=False):
+        return X.apply(b, {who: {'slots': {'%08x' % slot: target}, 'acknowledgeUnverified': ack}})
+
+    def test_create_from_the_outfit_being_worn_plus_gloves(self):
+        b = T.save(app=wearing([(0x5de8bb60, BASE)]))              # Jason wears the bundled Nudist garment (seen, BASE)
+        cur = chars(b)['jason']['current']
+        target = {'kits': [[k['id'], k['state']] for k in cur['kits']] + [['d63d6549', '44e21c90']], 'label': X._hex(X.GENERIC)}
+        out, log = self.set_(b, 'jason', EMPTY_J, target)
+        s = slot_of(out, 'jason', EMPTY_J)
+        self.assertEqual([k['id'] for k in s['kits']], ['5de8bb60', 'd63d6549'])
+        self.assertTrue(next(k for k in s['kits'] if k['id'] == 'd63d6549')['owned'])        # the gloves went into his wardrobe
+        self.assertEqual([x['what'] for x in log], ['items', 'outfits'])
+        self.assertEqual(self.set_(out, 'jason', EMPTY_J, target), (out, []))              # the same edit again: nothing
+
+    def test_only_the_edited_record_changes(self):
+        o = bundled('jason', 'Diver')
+        target = {'kits': o['kits'], 'label': o['label'], 'flag': o['flag']}
+        out, _ = self.set_(self.b, 'jason', EMPTY_J, target)
+        t0, t1 = fl.Save(self.b).text(O.SEC), fl.Save(out).text(O.SEC)
+        a, z = O._layout(t0)['jason'][EMPTY_J]
+        rec = O.record_text(EMPTY_J, [(int(g, 16), int(s, 16)) for g, s in o['kits']], int(o['label'], 16), o['flag'])
+        self.assertEqual(t1, t0[:a] + rec + t0[z:])                                           # byte for byte, one record
+        for sec in (M.SEC_STAT,):
+            self.assertEqual(fl.Save(self.b).text(sec), fl.Save(out).text(sec))
+
+    def test_clear_duplicate_and_naked(self):
+        own = slot_of(self.b, 'lucia', 0xe251a9c6)
+        dup = {'kits': [[k['id'], k['state']] for k in own['kits']], 'label': own['label'], 'flag': own['flag']}
+        out, log = self.set_(self.b, 'lucia', SPARE, dup)                                   # duplicate into another slot
+        self.assertEqual([k['id'] for k in slot_of(out, 'lucia', SPARE)['kits']], [k['id'] for k in own['kits']])
+        out2, _ = self.set_(out, 'lucia', 0xe251a9c6, None)                                 # clear the original
+        self.assertTrue(slot_of(out2, 'lucia', 0xe251a9c6)['empty'])
+        naked, _ = self.set_(self.b, 'jason', EMPTY_J, {'kits': [], 'label': 'cbe62f7c'})   # a named naked outfit
+        s = slot_of(naked, 'jason', EMPTY_J)
+        self.assertEqual((s['empty'], s['label']), (False, 'cbe62f7c'))
+        self.assertEqual(self.set_(self.b, 'jason', EMPTY_J, None), (self.b, []))         # clearing an empty slot: nothing
+
+    def test_evidence_rules(self):
+        lucia_top = next(e['id'] for e in X.items.ITEMS.values() if e['l'] == 4 and e['c'] == 'L')
+        cases = {
+            'not_compatible': ('jason', {'kits': [[lucia_top, '44e21c90']], 'label': 'cbe62f7c'}),
+            'unverified_garment': ('jason', {'kits': [['0badf00d', '44e21c90']], 'label': 'cbe62f7c'}),
+            'unknown_state': ('jason', {'kits': [['5de8bb60', '12345678']], 'label': 'cbe62f7c'}),
+            'unknown_label': ('jason', {'kits': [['5de8bb60', '44e21c90']], 'label': '12345678'}),
+            'unverified_flag': ('jason', {'kits': [['5de8bb60', '44e21c90']], 'label': 'cbe62f7c', 'flag': 1}),
+            'unnamed_outfit': ('jason', {'kits': [['5de8bb60', '44e21c90']], 'label': '0'}),
+            'too_many_kits': ('jason', {'kits': [['%08x' % (0x1000 + i), '44e21c90'] for i in range(33)], 'label': 'cbe62f7c'}),
+            'bad_hash': ('jason', {'kits': [['xyz', '44e21c90']], 'label': 'cbe62f7c'}),
+            'bad_request': ('jason', {'kits': [['5de8bb60', '44e21c90'], ['5de8bb60', '44e21c90']], 'label': 'cbe62f7c'}),
+        }
+        for want, (who, target) in cases.items():
+            with self.subTest(want):
+                self.assertEqual(code(lambda: self.set_(self.b, who, EMPTY_J, target)), want)
+        # the acknowledgement lets the unverified ones through, never not_compatible
+        for want in ('unverified_garment', 'unknown_state', 'unknown_label', 'unverified_flag'):
+            with self.subTest('ack ' + want):
+                out, log = self.set_(self.b, 'jason', EMPTY_J, cases[want][1], ack=True)
+                self.assertIn(want, log[-1]['unverified'])
+        self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, cases['not_compatible'][1], ack=True)), 'not_compatible')
+        self.assertEqual(code(lambda: self.set_(self.b, 'jason', WORN, None)), 'not_offered')            # never a game slot
+        self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [], 'label': 'cbe62f7c', 'flag': 1})), 'bad_request')
+        for flag in (-1, 1000, 1.0, True, '1'):                                                         # 0-999, an int
+            with self.subTest(flag=flag):
+                self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [], 'label': 'cbe62f7c', 'flag': flag})), 'bad_request')
+        # an exact copy of a bundled record with the flag is evidence for the flag
+        o = next(o for o in D.OUTFITS if o['who'] == 'jason' and o['flag'] == 1)
+        out, _ = self.set_(self.b, 'jason', EMPTY_J, {'kits': o['kits'], 'label': o['label'], 'flag': 1})
+        self.assertEqual(slot_of(out, 'jason', EMPTY_J)['flag'], 1)
+
+    def test_pairs_seen_on_a_ps5(self):
+        """The pairs a PS5 showed in a saved outfit need no acknowledgement; the same garment in another state does."""
+        kits = [['%08x' % g, '%08x' % s] for g, s in sorted(X.PS5_SEEN['jason'])]
+        out, log = self.set_(self.b, 'jason', EMPTY_J, {'kits': kits, 'label': 'cbe62f7c'})
+        self.assertEqual([[k['id'], k['state']] for k in slot_of(out, 'jason', EMPTY_J)['kits']], kits)
+        self.assertEqual(log[-1]['unverified'], [])
+        self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [['6fa0a94b', 'cf0f312f']], 'label': 'cbe62f7c'})), 'unverified_garment')
+        self.assertEqual(code(lambda: self.set_(self.b, 'lucia', EMPTY_J, {'kits': [['6fa0a94b', '44e21c90']], 'label': 'cbe62f7c'})), 'unverified_garment')
+        self.assertEqual(code(lambda: self.set_(self.b, 'lucia', EMPTY_J, {'kits': [['f8511dd0', '7374b376']], 'label': 'cbe62f7c'})), 'not_compatible')
+
+    def test_states_for_the_page(self):
+        c = chars(self.b)['jason']
+        self.assertEqual(c['states'][0], {'hash': '44e21c90', 'name': 'base'})
+        self.assertIn({'hash': 'cf0f312f', 'name': 'tucked_short_tshirt'}, c['states'])
+        for s in c['states']:
+            if s['name']:
+                self.assertEqual('%08x' % fl.joaat(s['name']), s['hash'])
+        self.assertEqual(c['shown']['f8511dd0'], ['7374b376'])
+        for k in c['current']['kits'] + [k for s in c['slots'] for k in s['kits']]:
+            self.assertIn(k['state'], c['shown'][k['id']])
+
+    def test_game_written_flag_values_are_kept(self):
+        """The game numbers player-saved outfits in the flag (1, 2, 3 seen): a slot keeps its value through an edit of its
+        garments, and the same value elsewhere needs the acknowledgement."""
+        b = T.save(app=T.appearance(lucia={0x9c0b9d3b: ([(int(T.OWN[0], 16), BASE)], T.OUTFIT, 2)}), lucia_owned=T.OWN)
+        s = slot_of(b, 'lucia', 0x9c0b9d3b)
+        self.assertEqual((s['flag'], chars(b)['lucia']['problem']), (2, None))
+        more = {'kits': [[k['id'], k['state']] for k in s['kits']] + [['51a1206f', '44e21c90']], 'label': s['label'], 'flag': 2}
+        out, log = X.apply(b, {'lucia': {'slots': {'9c0b9d3b': more}}})
+        self.assertEqual((slot_of(out, 'lucia', 0x9c0b9d3b)['flag'], log[-1]['unverified']), (2, []))
+        self.assertEqual(code(lambda: X.apply(b, {'lucia': {'slots': {'%08x' % SPARE: {**more, 'flag': 3}}}})), 'unverified_flag')
+
+    def test_export_import_round_trip_between_saves(self):
+        o = bundled('jason', 'Diver')
+        src, _ = self.set_(self.b, 'jason', EMPTY_J, {'kits': o['kits'], 'label': o['label']})
+        ex = X.export(src, 'jason', '%08x' % EMPTY_J)
+        self.assertEqual((ex['format'], ex['labelName'], len(ex['kits'])), ('save-garage-outfit', 'Diver', len(o['kits'])))
+        ex = json.loads(json.dumps(ex))                                                       # through a file
+        who, slot, target = X.from_export(ex)
+        other = T.save()                                                                      # another save
+        out, _ = X.apply(other, {who: {'slots': {slot: target}}})
+        self.assertEqual(X.export(out, 'jason', slot), X.export(src, 'jason', slot))
+        for bad in ({}, {**ex, 'format': 'x'}, {**ex, 'version': 2}, {**ex, 'character': 'bob'}, {**ex, 'kits': [['zz', '1']]}):
+            self.assertEqual(code(lambda: X.from_export(bad)), 'bad_export')
+
+    def test_set_then_restore_is_byte_exact(self):
+        """Editing a slot and then setting it back to its original record gives the original section byte for byte; the
+        container rebuilds to the same size class and every other section is unchanged (the round trip a PS5 send needs)."""
+        own = slot_of(self.b, 'lucia', 0xe251a9c6)
+        orig = {'kits': [[k['id'], k['state']] for k in own['kits']], 'label': own['label'], 'flag': own['flag']}
+        edited, _ = self.set_(self.b, 'lucia', 0xe251a9c6, {'kits': orig['kits'][:1], 'label': orig['label']})
+        back, log = self.set_(edited, 'lucia', 0xe251a9c6, orig)
+        self.assertEqual(log[-1]['to'], len(orig['kits']))
+        s0, s1 = fl.Save(self.b), fl.Save(back)
+        for sec in (O.SEC, M.SEC_INV, M.SEC_STAT):
+            self.assertEqual(s0.text(sec), s1.text(sec))
+        self.assertEqual(fl.Save(back).build(), back)                                         # rebuilding is stable
+
+    def test_the_slot_being_worn_is_refused(self):
+        t = fl.Save(self.b).text(O.SEC)
+        s = fl.Save(self.b)                                                   # Jason wears his outfit slot 563e915a directly
+        s.set_text(O.SEC, t.replace(b'"$0x6a7e136d":{"$data":"0x%08x"}' % WORN, b'"$0x6a7e136d":{"$data":"0x%08x"}' % EMPTY_J, 1))
+        b = s.build()
+        self.assertEqual(code(lambda: self.set_(b, 'jason', EMPTY_J, None)), 'slot_worn')
+        self.assertEqual(self.set_(b, 'jason', SPARE, None), (b, []))                         # another slot: fine
+
+    def test_with_saved_outfits_in_one_patch(self):
+        o = bundled('jason', 'Diver')
+        slot = o['slot']
+        mine = {'kits': [], 'label': 'cbe62f7c'}
+        # the editor's slot is in use when the Saved outfits copy runs: the copy goes elsewhere, the editor's record stays
+        out, log = savedit.apply(self.b, {'outfitEditor': {'jason': {'slots': {slot: mine}}}, 'outfits': {'jason': [o['id']]}})
+        s = slot_of(out, 'jason', int(slot, 16))
+        self.assertEqual((s['kits'], s['label']), ([], 'cbe62f7c'))
+        # a slot the editor empties is free for a copy
+        full, _ = savedit.apply(self.b, {'outfits': {'jason': 'all'}})
+        other = next(x for x in X.BUNDLED['jason'] if x['slot'] != slot and slot_of(full, 'jason', int(x['slot'], 16))['kits'])
+        one, _ = savedit.apply(self.b, {'outfits': {'jason': [o['id']]}})
+        out, log = savedit.apply(one, {'outfitEditor': {'jason': {'slots': {slot: None}}}, 'outfits': {'jason': [o['id'], other['id']]}})
+        self.assertFalse(slot_of(out, 'jason', int(slot, 16))['empty'])
+        self.assertFalse(slot_of(out, 'jason', int(other['slot'], 16))['empty'])
+        # the same slot set by the editor and cleared by Saved outfits: two answers, refused
+        both = {'outfitEditor': {'jason': {'slots': {slot: mine}}}, 'outfits': {'jason': {'add': [], 'clear': [slot]}}}
+        self.assertEqual(code(lambda: savedit.apply(self.b, both)), 'outfit_slot_twice')
+        both['outfits'] = {'jason': {'add': [o['id']], 'clear': [slot], 'place': {o['id']: slot}}}
+        self.assertEqual(code(lambda: savedit.apply(self.b, both)), 'outfit_slot_twice')
+
+    def test_through_the_save_pipeline(self):
+        out, log = savedit.apply(self.b, {'outfitEditor': {'jason': {'slots': {'%08x' % EMPTY_J: {'kits': [], 'label': 'cbe62f7c'}}}}})
+        self.assertEqual(log[-1]['what'], 'outfits')
+        self.assertFalse(slot_of(out, 'jason', EMPTY_J)['empty'])
+
+    def test_bad_requests(self):
+        for edit in ([], {'bob': {}}, {'jason': {'slots': []}}, {'jason': {'slots': {}, 'acknowledgeUnverified': 'yes'}},
+                     {'jason': {'other': 1}}, {'jason': {'slots': {'%08x' % EMPTY_J: {'kits': [], 'label': 'cbe62f7c', 'x': 1}}}}):
+            with self.subTest(edit=edit):
+                self.assertEqual(code(lambda: X.apply(self.b, edit)), 'bad_request')
+
+
+if __name__ == '__main__':
+    unittest.main()

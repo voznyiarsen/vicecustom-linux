@@ -134,6 +134,15 @@
     save_consumables_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.',
     save_ammo_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so missing ammo is left as it is.',
     save_outfits_layout: 'The saved outfits in this save don’t look the way Save Garage expects, so none are added.',
+    // the Outfit editor (outfiteditor.py): the editor's own check shows these per slot before saving
+    save_unverified_garment: 'An edited outfit holds a garment the game hasn’t written for this character. Tick “Write unverified …” in the Outfit editor, or remove it.',
+    save_unknown_label: 'An edited outfit has a name the game doesn’t use. Pick another name in the Outfit editor, or tick “Write unverified …”.',
+    save_unverified_flag: 'An edited outfit’s flag has a value no game-written record shows. Set it back, or tick “Write unverified …” in the Outfit editor.',
+    save_not_compatible: 'This item isn’t for this character.', save_bad_hash: 'That item hash isn’t valid.', save_unknown_state: 'How a garment is worn isn’t known, so nothing was written. For an edited outfit, tick “Write unverified …” in the Outfit editor, or remove it.',
+    save_unnamed_outfit: 'An edited outfit with garments has no name. Pick a name in the Outfit editor.',
+    save_too_many_kits: 'An edited outfit has too many garments.',
+    save_slot_worn: 'That outfit slot is the one the character is wearing, so the Outfit editor won’t change it.',
+    save_outfit_slot_twice: 'The same outfit slot is set in the Outfit editor and cleared under Saved outfits. Keep one of the two.',
     save_gun_not_owned: 'A part or kit is for a gun this character doesn’t have. Pick the gun under Weapons too.',
     save_no_base_kit: 'A part is for a gun with no standard kit to fit it on. Pick the gun’s standard kit too.',
     save_guid_overflow: 'This save has no room left for new item IDs, so nothing is added.',
@@ -401,6 +410,7 @@
       const recovered = st.recoveredFrom && st.recoveredFrom === S.state?.draftSession;   // a recovery made from what was open
       const keepDrafts = recovered ? Object.fromEntries(Object.entries(S.drafts).filter(([file]) => file !== st.recoveredSlot)) : {};
       S.sig = sig; S.detail = {}; S.stats = {}; S.comp = {}; S.trophies = {}; S.world = {}; S.sd = {}; S.stuntSel = {}; S.stuntKeys = {}; S.drafts = keepDrafts; S.items = {}; S.garage = {}; S.preview = {};
+      oeForget();                              // the Outfit editor's caches: an old save's slots must never seed a new one
       const slots = sortedSlots(st);
       S.slot = recovered && slots.some(x => x.file === st.recoveredSlot) ? st.recoveredSlot : slots.length ? slots[0].file : null;
     }
@@ -1771,8 +1781,9 @@
   // ---- drafts: what the user wants each save to look like, always relative to the original save
   function seedDraft(s) {
     if (S.drafts[s.file]) return;
-    const d = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, removeItems: {}, consumables: {}, missingAmmo: {}, outfits: {}, stacksOn: {}, repairOn: {}};
+    const d = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, removeItems: {}, consumables: {}, missingAmmo: {}, outfits: {}, outfitEditor: {}, stacksOn: {}, repairOn: {}};
     const a = s.applied || {};
+    if (a.outfitEditor) d.outfitEditor = JSON.parse(JSON.stringify(a.outfitEditor));
     for (const p of a.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     for (const p of a.removeItems?.remove || []) d.removeItems[`${p.owner}:${p.item}`] = p;
     if (a.fixVariants === true) d.fixVariants = true;              // saved with the weapon variants made equippable
@@ -1800,7 +1811,7 @@
   }
 
   const rawKey = (sec, path) => sec + ':' + JSON.stringify(path);
-  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, removeItems: {}, consumables: {}, missingAmmo: {}, outfits: {}, stacksOn: {}, repairOn: {}});
+  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, removeItems: {}, consumables: {}, missingAmmo: {}, outfits: {}, outfitEditor: {}, stacksOn: {}, repairOn: {}});
   // the bank's experimental extra stacks, ticked for this bank field ("inv:idx"); its changes then carry stacks: true
   const stacksOn = (file, key) => !!draftOf(file).stacksOn?.[key];
   // the BuckMe limit fix for this bank field: its change carries repair: true, and stays a change at the same amount
@@ -1819,6 +1830,10 @@
   const ofEdit = o => { const out = {}; for (const w of ['lucia', 'jason']) { const x = ofWho(o?.[w]); if (x.add.length || x.clear.length) out[w] = ofShape(x); } return out; };
   const ofKey = o => stable(Object.fromEntries(['lucia', 'jason'].map(w => { const x = ofWho(o?.[w]);
     return [w, {add: [...x.add].sort(), clear: [...x.clear].sort(), place: Object.entries(x.place).sort()}]; }).filter(([, v]) => v.add.length || v.clear.length)));
+  // Custom Outfit Editor (outfiteditor.py) draft: d.outfitEditor[who] = {slots: {slotHex: target | null}, acknowledgeUnverified}
+  const oeCount = e => Object.values(e || {}).reduce((n, v) => n + Object.keys(v?.slots || {}).length, 0);
+  const oeEdit = e => Object.fromEntries(Object.entries(e || {}).filter(([, v]) => Object.keys(v?.slots || {}).length)
+    .map(([w, v]) => [w, {slots: JSON.parse(JSON.stringify(v.slots)), ...(v.acknowledgeUnverified ? {acknowledgeUnverified: true} : {})}]));
   // write a character's outfit draft from an add list, a clear list and the places, in the engine shape (a plain array
   // when there are no clears or places); a place only for an outfit being added
   const ofSetDraft = (file, who, add, clear, place = {}) => { const d = draftOf(file); d.outfits ||= {}; const a = [...new Set(add)], c = [...new Set(clear)];
@@ -1831,7 +1846,8 @@
                            ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
                            ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {}),
                            ...(consCount(d.missingAmmo) ? {missingAmmo: JSON.parse(JSON.stringify(d.missingAmmo))} : {}),
-                           ...(ofCount(d.outfits) ? {outfits: ofEdit(d.outfits)} : {})});
+                           ...(ofCount(d.outfits) ? {outfits: ofEdit(d.outfits)} : {}),
+                           ...(oeCount(d.outfitEditor) ? {outfitEditor: oeEdit(d.outfitEditor)} : {})});
   // the Completion parts the 100% checklist counts, one change each
   const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs'];
   const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
@@ -1866,7 +1882,7 @@
   const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
-                         + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits);
+                         + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits) + oeCount(d.outfitEditor);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
   const mapListKey = m => Object.fromEntries(Object.entries(m || {}).filter(([, v]) => Array.isArray(v) && v.length).map(([k, v]) => [k, [...v].sort()]));
@@ -1880,7 +1896,7 @@
   const itemsKey = it => (it?.add || []).map(p => wdKey(p.owner, p.item, p.gun)).sort().join(',');
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
     + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + gaSig(e?.garage)
-    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + (e?.fixVariants === true ? 'v' : '');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
+    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + stable(oeEdit(e?.outfitEditor)) + '|' + (e?.fixVariants === true ? 'v' : '');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
   // a numeric input cell. kind: money|ammo|stat; init = value shown in the field
@@ -2330,7 +2346,9 @@
   // above: {id, name, count: (s, who) => number, picked: (s, who) => number, main: (s, who) => html}. Their edits travel in
   // their own draft key and edit kind, like items do: the Saved outfits (outfits.py) in d.outfits, {lucia: [ids], jason: [ids]}
   const WD_MORE = [{id: 'outfits', name: 'Saved outfits', count: (s, who) => ofOpen(s.file, who).length,
-                    picked: (s, who) => ofPicks(s.file, who).length, main: (s, who) => ofMain(s, who)}];
+                    picked: (s, who) => ofPicks(s.file, who).length, main: (s, who) => ofMain(s, who)},
+                   {id: 'outfit-editor', name: 'Outfit editor', count: () => null, picked: (s, who) => Object.keys(draftOf(s.file).outfitEditor?.[who]?.slots || {}).length,
+                    main: (s, who) => oeMain(s, who)}];
   const WD_TAG = {game: 'Game save', edited: 'Edited saves only', edition: 'Edition or bonus', story: 'Story item'};
   const WD_LEGEND = {game: 'Seen in a game-written save.', edited: 'Only seen in edited saves: the game may drop it.', edition: 'Edition or bonus item.',
     story: 'Story item: adding it before its mission may clash.'};
@@ -2493,9 +2511,9 @@
       const n = count(id), p = picked(id);
       return `${first ? '<li class="wd-group" aria-hidden="true">Clothing</li>' : ''}<li><button class="wd-cat${clothing ? ' sub' : ''}" data-act="wd-cat" data-cat="${id}" aria-pressed="${W.cat === id}">
         <span class="nm">${name}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(n)}</span></button></li>`;
-    }).join('') + WD_MORE.map(m => { const p = m.picked ? m.picked(s, who) : 0;
+    }).join('') + WD_MORE.map(m => { const p = m.picked ? m.picked(s, who) : 0, n = m.count(s, who);       // null: nothing to count
       return `<li><button class="wd-cat" data-act="wd-cat" data-cat="${esc(m.id)}" aria-pressed="${W.cat === m.id}">
-        <span class="nm">${m.name}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(m.count(s, who))}</span></button></li>`; }).join('');
+        <span class="nm">${m.name}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b>${n === null ? '' : ' / '}` : ''}${n === null ? '' : nf.format(n)}</span></button></li>`; }).join('');
     return head + `<div class="wd-sum" id="wd-sum" aria-live="polite">${wdSummary(s)}</div>
       <div class="wd-layout"><nav aria-label="Categories"><ul class="wd-cats">${cats}</ul></nav>
         <div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div></div>
@@ -2707,6 +2725,202 @@
     wdButtons(s);
   }
 
+  // ---- Custom Outfit Editor (engine/outfiteditor.py, experimental): a character's 11 saved-outfit slots and the outfit it
+  // has on (GET /api/outfit-editor). Each slot can be set to a list of garments, a name label and the flag; the draft
+  // keeps, per slot, the whole record it should become (d.outfitEditor[who].slots[slot] = {kits, label, flag} | null for
+  // empty), always relative to the original save. Checks (POST /api/outfit-editor/check) say what the engine would refuse
+  // and what it would write; a slot with a problem that isn't acknowledged makes Save edits fail with that reason and
+  // nothing written (the engine refuses the whole edit). Undo steps back through this part's draft changes
+  const OE = {data: {}, sel: {}, q: '', check: {}, hist: {}, busy: false, imported: ''};
+  function oeForget(file) {                      // a new download (or a reload): the slots it read are another save's
+    if (file) { delete OE.data[file]; delete OE.sel[file]; delete OE.check[file]; delete OE.hist[file]; }
+    else { OE.data = {}; OE.sel = {}; OE.check = {}; OE.hist = {}; OE.q = ''; }
+  }
+  const oeErr = {not_compatible: 'A garment in it is for the other character.', unverified_garment: 'It holds a garment the game hasn’t written for this character and that isn’t in the catalogue.',
+    unknown_state: 'A garment’s StateName (how it’s worn) isn’t one the game has used for it.', unknown_label: 'The name isn’t one of the game’s outfit names this save or the bundled outfits use.',
+    unverified_flag: 'The flag has a value no game-written record shows here.', unnamed_outfit: 'An outfit with garments needs a name.', too_many_kits: 'Too many garments for one outfit.',
+    outfits_layout: 'The saved outfits in this save aren’t laid out the way Save Garage expects.', bad_export: 'That isn’t an outfit exported by Save Garage.', not_offered: 'That isn’t an outfit slot.',
+    bad_hash: 'That isn’t a valid hash.', bad_request: 'The outfit isn’t valid (each garment once, hashes in hex, no flag without garments).',
+    slot_worn: 'That slot is the outfit the character is wearing; it can’t be edited here.'};
+  async function oeLoad(file, force) {
+    if (OE.data[file] && !force) return;
+    OE.data[file] = {loading: true};
+    try { OE.data[file] = await api('/api/outfit-editor?file=' + encodeURIComponent(file)); } catch (e) { OE.data[file] = {failed: e.code || 'request_failed'}; }
+    wdRender(true);
+  }
+  const oeChar = (file, who) => OE.data[file]?.characters?.find(c => c.key === who);
+  const oeDraft = (file, who) => { const d = draftOf(file); d.outfitEditor ||= {}; return d.outfitEditor[who] ||= {slots: {}}; };
+  const oeOrig = (c, slot) => { const x = c.slots.find(z => z.slot === slot); return x.empty ? null : {kits: x.kits.map(k => [k.id, k.state]), label: x.label, flag: x.flag}; };
+  // what a slot will hold: the draft's target when there is one, else the save's record
+  const oeNow = (file, who, c, slot) => { const d = draftOf(file).outfitEditor?.[who]?.slots || {}; return slot in d ? d[slot] : oeOrig(c, slot); };
+  const oeSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function oeSet(file, who, slot, target) {
+    const c = oeChar(file, who), dr = oeDraft(file, who);
+    (OE.hist[file] ||= []).push(JSON.stringify(draftOf(file).outfitEditor || {}));
+    if (target && !target.kits.length) target = {...target, flag: 0};          // a record without garments never has the flag
+    if (oeSame(target, oeOrig(c, slot))) delete dr.slots[slot]; else dr.slots[slot] = target;
+    delete OE.check[file];
+  }
+  function oeKitInfo(c, id) {                     // a garment's name and slot, from the save's data or the catalogue
+    for (const x of [c.current, ...c.slots]) { const k = x?.kits?.find(z => z.id === id); if (k) return k; }
+    const e = WDX?.byId?.get(id);
+    return e ? {id, name: wdName(e, S.catalog.types), slotName: null, cat: e.cat, catalog: 'mine'} : {id, name: null};
+  }
+  // a word for a slot the catalogue's names and categories don't give: the gloves (filed under "bags", unnamed) sit at
+  // joaat('slotid_wardrobe_gloves'), so searching "gloves" finds them
+  const slotHint = e => e.s === 'f5da1b9e' ? 'gloves' : '';
+  // a garment's name: the item catalogue's type words for a garment name, else as given
+  const oeKitLabel = k => { const m = /^garment_s01_([a-z]+)_/.exec(k.name || ''); return m ? S.catalog?.types?.[m[1]] || k.name : k.name; };
+  // how a garment is worn (StateName): the states seen on it first, then the others, which the check flags as unverified
+  function oeStatePick(c, k) {
+    const seen = c.shown?.[k.id] || [], all = c.states || [], word = h => (all.find(s => s.hash === h)?.name || '0x' + h.toUpperCase()).replace(/_/g, ' ');
+    const opt = h => `<option value="${h}" data-no-i18n ${h === k.state ? 'selected' : ''}>${esc(word(h))}</option>`, rest = all.map(s => s.hash).filter(h => !seen.includes(h));
+    if (!seen.includes(k.state) && !rest.includes(k.state)) rest.unshift(k.state);
+    return ` <label class="oe-state">Worn <select data-oe="state" data-id="${k.id}">${seen.length ? `<optgroup label="Seen on this garment">${seen.map(opt).join('')}</optgroup>` : ''}
+      <optgroup label="Not seen on it (unverified)">${rest.map(opt).join('')}</optgroup></select></label>`;
+  }
+  const oeSlotLabel = (c, sl, file, who) => {
+    const t = oeNow(file, who, c, sl.slot), lab = t ? (c.labels.find(l => l.hash === t.label)?.name || (t.label === '00000000' ? '' : '0x' + t.label.toUpperCase())) : '';
+    const edited = sl.slot in (draftOf(file).outfitEditor?.[who]?.slots || {});
+    return `${t ? `${lab || 'Outfit'} (${t.kits.length})` : 'Empty'}${edited ? ' • edited' : ''}`;
+  };
+  function oeMain(s, who) {
+    const head = `<div class="section-head of-head"><h3>Outfit editor</h3>${riskTag('caution')}
+        <p>Edit ${whoName(who)}’s 11 saved-outfit slots: garments, name and flag. Wear an edited outfit by choosing it at a wardrobe in the game. Only what the game itself has written (or the item catalogue holds) is accepted unless you tick the box below.</p></div>`;
+    const D_ = OE.data[s.file];
+    if (!D_) { oeLoad(s.file); return head + '<div class="callout">Reading the outfits…</div>'; }
+    if (D_.loading) return head + '<div class="callout">Reading the outfits…</div>';
+    if (D_.failed) return head + `<div class="callout danger">${esc(ERR[D_.failed] || 'Couldn’t read the outfits (' + D_.failed + ').')}</div>`;
+    const c = oeChar(s.file, who);
+    if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR.save_outfits_layout)}${c?.problemDetail ? `<br><span class="note" data-no-i18n>${esc(c.problemDetail)}</span>` : ''}</div>`;
+    const sel = (OE.sel[s.file] ||= {})[who] || 'current', dr = draftOf(s.file).outfitEditor?.[who] || {slots: {}};
+    const opts = `<option value="current" ${sel === 'current' ? 'selected' : ''}>Worn now (read only)</option>` + c.slots.map((sl, i) =>
+      `<option value="${sl.slot}" ${sel === sl.slot ? 'selected' : ''}>Slot ${i + 1}: ${esc(oeSlotLabel(c, sl, s.file, who))}</option>`).join('');
+    const comp = (k, slot) => `<li class="oe-kit"><span data-no-i18n>${esc(oeKitLabel(k) || 'Costume piece')}</span>
+        <span class="fig" data-no-i18n>0x${esc(k.id.toUpperCase())}</span> <span class="note" data-no-i18n>${esc((k.slotName || k.cat || '').replace(/^slotid_wardrobe_/, '').replace(/_/g, ' '))}</span>
+        ${k.owned === false ? '<span class="note">not in the wardrobe</span>' : ''}${slot ? oeStatePick(c, k) : ''}${slot ? ` <button class="btn small quiet" data-act="oe-remove" data-id="${k.id}">Remove</button>` : ''}</li>`;
+    let body = '';
+    if (sel === 'current') {
+      const cur = c.current, empties = c.slots.filter(sl => !oeNow(s.file, who, c, sl.slot));
+      body = `<p class="note">The outfit ${whoName(who)} has on (slot <span data-no-i18n>${esc(cur.slot)}</span>). To change it, save it as a new outfit and edit that.</p>
+        <ul class="oe-kits">${cur.kits.map(k => comp(k, false)).join('')}</ul>
+        ${cur.wornElsewhere.length ? `<p class="note">Also worn, kept outside the outfit by the game (hats, glasses): <span class="fig" data-no-i18n>${cur.wornElsewhere.map(h => '0x' + h.toUpperCase()).join(', ')}</span></p>` : ''}
+        <div class="row"><button class="btn small primary" data-act="oe-from-current" ${empties.length ? '' : 'disabled'}>Save as a new outfit</button>
+          ${cur.wornElsewhere.length ? '<label><input type="checkbox" data-oe="with-props" checked> with the hat and glasses</label>' : ''}
+          ${empties.length ? '' : '<span class="note">No empty outfit slot.</span>'}</div>`;
+    } else {
+      const t = oeNow(s.file, who, c, sel), kits = t ? t.kits : [], code = who === 'jason' ? 'J' : 'L', q = OE.q.trim().toLowerCase();
+      const found = q.length < 2 || !WDX ? [] : [...WDX.byId.values()].filter(e => e.l === 4 && e.c.includes(code) && !kits.some(k => k[0] === e.id)
+        && (e.id.includes(q.replace(/^0x/, '')) || wdName(e, S.catalog.types).toLowerCase().includes(q) || (e.n || '').includes(q) || e.cat.includes(q) || slotHint(e).includes(q))).slice(0, 20);
+      const labels = c.labels.map(l => `<option value="${l.hash}" ${t && t.label === l.hash ? 'selected' : ''}>${esc(l.name || '0x' + l.hash.toUpperCase())}</option>`).join('');
+      const others = c.slots.filter(sl => sl.slot !== sel && !oeNow(s.file, who, c, sl.slot));
+      const saves = (S.state?.slots || []).filter(x => x.file !== s.file);
+      body = `<ul class="oe-kits">${kits.length ? kits.map(([id, st]) => comp({...oeKitInfo(c, id), state: st}, true)).join('') : '<li class="note">No garments.</li>'}</ul>
+        <div class="row"><label>Name <select data-oe="label"><option value="00000000" ${!t || t.label === '00000000' ? 'selected' : ''}>(none: empty slot)</option>${labels}</select></label>
+          <label class="oe-flag">Flag <span class="with-unit"><input type="number" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></span> <span class="note" id="oe-flag-help">(meaning unknown; the game writes 0, or 1-3 on outfits a player saved)</span></label></div>
+        <search><form class="row" onsubmit="return false"><label class="vh" for="oe-q">Search the catalogue</label><input id="oe-q" type="search" class="in" data-oe="q" placeholder="Search garments, or a hash" value="${esc(OE.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+          <button class="btn small" type="submit" data-act="oe-add-hash">Add this hash</button></form></search>
+        ${found.length ? `<ul class="oe-found">${found.map(e => `<li><button class="btn small quiet" data-act="oe-add" data-id="${e.id}">Add</button> <span data-no-i18n>${esc(wdName(e, S.catalog.types))}</span> <span class="fig" data-no-i18n>0x${e.id.toUpperCase()}</span> <span class="note">${esc(e.cat)}</span></li>`).join('')}</ul>` : ''}
+        <div class="row of-acts">
+          <button class="btn small" data-act="oe-clear" ${t ? '' : 'disabled'}>Empty this slot</button>
+          <label>Duplicate to <select data-oe="dup"><option value="">…</option>${others.map(sl => `<option value="${sl.slot}">Slot ${c.slots.indexOf(sl) + 1}</option>`).join('')}</select></label>
+          <button class="btn small" data-act="oe-export" ${t ? '' : 'disabled'}>Export JSON</button>
+          <label class="btn small">Import JSON<input type="file" accept="application/json,.json" data-oe="import" class="vh"></label>
+          ${saves.length ? `<label>Copy to save <select data-oe="copy"><option value="">…</option>${saves.map(x => `<option value="${esc(x.file)}">${esc(x.subtitle || x.inner || x.file)}</option>`).join('')}</select></label>` : ''}
+          <button class="btn small quiet" data-act="oe-restore" ${sel in dr.slots ? '' : 'disabled'}>Restore the original</button></div>`;
+    }
+    const ch = OE.check[s.file];
+    const checkOut = !ch ? '' : ch.refused ? `<div class="callout danger">${esc(oeErr[ch.refused] || ch.refused)}${ch.detail ? ` <span class="note" data-no-i18n>${esc(ch.detail)}</span>` : ''}</div>`
+      : `<div class="callout">${Object.entries(ch.problems?.[who] || {}).map(([sl, ps]) => ps.length ? `<p>Slot <span data-no-i18n>${esc(sl)}</span>: ${ps.map(p => esc(oeErr[p] || p)).join(' ')}</p>` : '').join('')}
+         <p class="note">Preview: ${(ch.preview || []).map(p => esc(p.label)).join('; ') || 'nothing to change'}</p></div>`;
+    const n = Object.keys(dr.slots).length;
+    return head + `<div class="row"><label>Outfit slot <select data-oe="slot">${opts}</select></label></div>${body}
+      <div class="row"><label><input type="checkbox" data-oe="ack" ${dr.acknowledgeUnverified ? 'checked' : ''}> Write unverified garments, states, names or flags too</label></div>
+      <div class="row of-acts"><button class="btn small primary" data-act="oe-check" ${n ? '' : 'disabled'}>Check the changes</button>
+        <button class="btn small quiet" data-act="oe-undo" ${(OE.hist[s.file] || []).length ? '' : 'disabled'}>Undo</button>
+        <span class="note">${n ? `${nf.format(n)} slot(s) edited, saved with “Save edits”.` : 'No slot edited.'}</span></div>${checkOut}`;
+  }
+  async function oeAddHash(s, who, slot, hash) {
+    const c = oeChar(s.file, who);
+    let st = null;
+    try { const r = await api(`/api/equip?file=${encodeURIComponent(s.file)}&who=${who}&hash=${encodeURIComponent(hash)}`); st = r.item?.state; hash = r.item?.hash || hash; }
+    catch (e) { toast(oeErr[e.code] || 'Couldn’t look that hash up.'); return; }
+    const id = hash.replace(/^0x/i, '').toLowerCase().padStart(8, '0');
+    const known = oeKitInfo(c, id);
+    const seen = [c.current, ...c.slots].flatMap(x => x?.kits || []).find(k => k.id === id);
+    const state = seen?.state || c.shown?.[id]?.[0] || st || '44e21c90';            // unknown: BASE, which the check flags as unverified
+    const t = oeNow(s.file, who, c, slot) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
+    if (t.kits.some(k => k[0] === id)) return;
+    oeSet(s.file, who, slot, {...t, kits: [...t.kits, [id, state]]});
+    if (!known.name && !st) toast('Unknown hash: it will be refused unless you tick “Write unverified”.');
+    wdRender(true);
+  }
+  async function onOutfitEditor(a, b) {
+    const s = slotOf(S.slot); if (!s) return;
+    const who = S.wd.who, c = oeChar(s.file, who); if (!c) return;
+    const sel = OE.sel[s.file]?.[who] || 'current';
+    if (a === 'oe-check') {
+      const edit = oeEdit(draftOf(s.file).outfitEditor);
+      try { OE.check[s.file] = await api('/api/outfit-editor/check', {file: s.file, edit}); } catch (e) { OE.check[s.file] = {refused: e.code || 'request_failed'}; }
+      wdRender(true); return;
+    }
+    if (a === 'oe-undo') { const h = OE.hist[s.file]; if (h?.length) { draftOf(s.file).outfitEditor = JSON.parse(h.pop()); delete OE.check[s.file]; } wdRender(true); return; }
+    if (a === 'oe-from-current') {
+      const empty = c.slots.find(sl => !oeNow(s.file, who, c, sl.slot)); if (!empty) return;
+      const props = $('[data-oe="with-props"]')?.checked ? c.current.wornElsewhere : [];
+      const kits = c.current.kits.map(k => [k.id, k.state]);
+      for (const h of props) {                                 // the game's own saved outfits hold the worn hat or glasses too
+        try { const r = await api(`/api/equip?file=${encodeURIComponent(s.file)}&who=${who}&hash=${h}`); kits.push([h, r.item?.state || '44e21c90']); } catch { kits.push([h, '44e21c90']); }
+      }
+      oeSet(s.file, who, empty.slot, {kits, label: 'cbe62f7c', flag: 0});
+      OE.sel[s.file][who] = empty.slot; wdRender(true); return;
+    }
+    if (sel === 'current') return;
+    const t = oeNow(s.file, who, c, sel);
+    if (a === 'oe-remove') { const kits = t.kits.filter(k => k[0] !== b.dataset.id); oeSet(s.file, who, sel, {...t, kits}); }
+    else if (a === 'oe-add') { await oeAddHash(s, who, sel, b.dataset.id); return; }
+    else if (a === 'oe-add-hash') { const v = $('[data-oe="q"]')?.value.trim(); if (v) await oeAddHash(s, who, sel, v); return; }
+    else if (a === 'oe-clear') oeSet(s.file, who, sel, null);
+    else if (a === 'oe-restore') { (OE.hist[s.file] ||= []).push(JSON.stringify(draftOf(s.file).outfitEditor || {})); delete oeDraft(s.file, who).slots[sel]; delete OE.check[s.file]; }
+    else if (a === 'oe-export') {
+      try {
+        const x = sel in (draftOf(s.file).outfitEditor?.[who]?.slots || {}) ? null : await api(`/api/outfit-editor/export?file=${encodeURIComponent(s.file)}&who=${who}&slot=${sel}`);
+        const data = x || {format: 'save-garage-outfit', version: 1, character: who, slot: sel, label: t.label, labelName: c.labels.find(l => l.hash === t.label)?.name || null, flag: t.flag, kits: t.kits};
+        const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
+        link.download = `outfit-${who}-${sel}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+      } catch (e) { toast(oeErr[e.code] || 'Couldn’t export it.'); }
+      return;
+    }
+    wdRender(true);
+  }
+  async function onOutfitEditorChange(el) {
+    const s = slotOf(S.slot); if (!s) return;
+    const who = S.wd.who, c = oeChar(s.file, who), k = el.dataset.oe, sel = OE.sel[s.file]?.[who] || 'current';
+    if (k === 'slot') { (OE.sel[s.file] ||= {})[who] = el.value; OE.q = ''; wdRender(true); return; }
+    if (k === 'q') return;                                     // typed: handled on input (oeSearch)
+    if (k === 'ack') { oeDraft(s.file, who).acknowledgeUnverified = el.checked; delete OE.check[s.file]; return; }
+    if (k === 'with-props' || !c || sel === 'current') return;
+    const t = oeNow(s.file, who, c, sel) || {kits: [], label: '00000000', flag: 0};
+    if (k === 'label') oeSet(s.file, who, sel, el.value === '00000000' && !t.kits.length ? null : {...t, label: el.value});
+    else if (k === 'flag') { const f = Number(el.value); if (Number.isInteger(f) && f >= 0 && f <= 999) oeSet(s.file, who, sel, {...t, flag: f}); else wdRender(true); }
+    else if (k === 'state') {
+      oeSet(s.file, who, sel, {...t, kits: t.kits.map(([g, st]) => [g, g === el.dataset.id ? el.value : st])});
+      wdRender(true); $(`[data-oe="state"][data-id="${el.dataset.id}"]`)?.focus(); return;
+    }
+    else if (k === 'dup' && el.value) { oeSet(s.file, who, el.value, t ? JSON.parse(JSON.stringify(t)) : null); OE.sel[s.file][who] = el.value; }
+    else if (k === 'copy' && el.value) {
+      const d2 = draftOf(el.value); d2.outfitEditor ||= {}; (d2.outfitEditor[who] ||= {slots: {}}).slots[sel] = t ? JSON.parse(JSON.stringify(t)) : null;
+      toast('Copied into the other save’s draft, same slot. Check it there before saving.'); renderPending?.();
+    } else if (k === 'import' && el.files?.[0]) {
+      try {
+        const r = await api('/api/outfit-editor/import', {data: JSON.parse(await el.files[0].text())});
+        if (r.refused) toast(oeErr[r.refused] || r.refused);
+        else if (r.character !== who) toast(`That outfit is ${whoName(r.character)}’s.`);
+        else { oeSet(s.file, who, sel, r.target); toast('Imported into this slot. Check the changes before saving.'); }
+      } catch (e) { toast(oeErr.bad_export); }
+    }
+    wdRender(true);
+  }
   // ---- Saved outfits (engine/outfits.py): ready-made saved outfits copied into Lucia's and Jason's outfit slots (the
   // outfits of two finished saves from other players, and nine of Lucia's tested on a PS5), and clearing or replacing a
   // slot already in use. A part of Wardrobe and gear (WD_MORE); GET /api/items carries what each character can take and
@@ -5102,7 +5316,7 @@
     const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns) + consCount(d.missingAmmo), consumables: consCount(d.consumables), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
-    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits) + (d.fixVariants ? 1 : 0); n.garage = gaCount(d.garage);
+    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0); n.garage = gaCount(d.garage);
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
   }
@@ -5739,7 +5953,7 @@
   function copyPanel(st, s) {
     const rows = otherSlots(st, s).map(x => `<label class="copy-to"><input type="checkbox" data-copy-to="${esc(x.file)}" ${S.copyTo[x.file] ? 'checked' : ''}>
         <span class="k">${label(x)}</span> <span data-no-i18n>${esc(missionName(x))}</span></label>`).join('');
-    return `<div class="copy-panel"><p><strong>Copy this save’s edits to:</strong> Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.</p>
+    return `<div class="copy-panel"><p><strong>Copy this save’s edits to:</strong> Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save, and so do Outfit editor changes (they depend on what each save holds; the Outfit editor’s “Copy to another save” does that one slot at a time).</p>
       <div class="copy-list">${rows}</div>
       <div class="row"><button class="btn small" data-act="copy-all">Pick all</button><button class="btn small quiet" data-act="copy-cancel">Cancel</button>
         <button class="btn" data-act="copy-run" ${S.copyBusy ? 'disabled aria-busy="true"' : ''}>${ic(S.copyBusy ? 'spinner' : 'copy')}${S.copyBusy ? 'Copying…' : 'Copy edits'}</button></div></div>`;
@@ -5870,7 +6084,9 @@
       return [w.add.length ? {label: `Saved outfits added (${nm})`, value: '', newValue: w.add.length} : null,
               cleared ? {label: `Saved outfit slots cleared (${nm})`, value: '', newValue: cleared} : null].filter(Boolean);
     });
-    const list = [...Object.values(d.money), ...Object.values(d.ammo), ...mammoList, ...gunList, ...consList, ...itemList, ...outfitList, ...(gaCount(d.garage) ? gaReview(s.file) : []), ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
+    const oeList = ['lucia', 'jason'].flatMap(k => Object.entries(d.outfitEditor?.[k]?.slots || {}).map(([sl, t]) =>
+      ({label: `Outfit slot ${sl} ${t ? 'set' : 'emptied'} (${k === 'lucia' ? 'Lucia' : 'Jason'})`, value: '', newValue: t ? t.kits.length + ' garments' : 'empty'})));
+    const list = [...Object.values(d.money), ...Object.values(d.ammo), ...mammoList, ...gunList, ...consList, ...itemList, ...outfitList, ...oeList, ...(gaCount(d.garage) ? gaReview(s.file) : []), ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
     // a PS5 save opened on its own goes straight to the PS5 from the bar (pull request #87); an encrypted one (a jailbroken
     // PS5's, encrypted again on the Edit step) and one from another platform (its destinations there) keep the Edit step
     const direct = st.localEdit && !st.encrypted && !otherPlatform(st.platform?.source);
@@ -6310,6 +6526,7 @@
     if (a.startsWith('cons-')) { onCons(a, b); return; }
     if (a.startsWith('mammo-')) { onMissingAmmo(a, b); return; }
     if (a.startsWith('of-')) { onOutfits(a, b); return; }
+    if (a.startsWith('oe-')) { onOutfitEditor(a, b); return; }
     if (a === 'guns-complete' || a === 'guns-complete-clear') {
       const s = slotOf(S.slot), d = draftOf(s.file), chars = S.detail[s.file]?.guns?.characters || [];
       for (const k of ARMORY) setArmory(d, k, a === 'guns-complete' && k !== 'named');
@@ -6564,7 +6781,7 @@
       }
       return;
     }
-    if (a === 'reload') { const f = S.slot; delete S.detail[f]; delete S.stats[f]; delete S.comp[f]; delete S.world[f]; delete S.sd[f]; delete S.preview[f]; delete S.items[f]; delete S.garage[f];
+    if (a === 'reload') { const f = S.slot; delete S.detail[f]; delete S.stats[f]; delete S.comp[f]; delete S.world[f]; delete S.sd[f]; delete S.preview[f]; delete S.items[f]; delete S.garage[f]; oeForget(f);
       if (S.catalog?.failed) S.catalog = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'more') { S.find.limit += 300; $('#allrows').innerHTML = allRows(slotOf(S.slot)); return; }
     if (a === 'review') { S.reviewOpen = !S.reviewOpen; renderPending(); return; }
@@ -6605,7 +6822,7 @@
     const s = slotOf(S.slot);
     if (!s) return false;
     const d = draftList(draftOf(s.file));
-    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits;
+    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.outfitEditor;
     if (none && !s.modified) return false;
     if (none) {
       // this save's original only: the other saves keep their edits, saved or not
@@ -6663,6 +6880,14 @@
       .catch(e => toast(ERR[e.code] || ERR.internal));
   });
 
+  let oeTimer = 0;                                 // the Outfit editor's catalogue search, as you type (keeps the caret)
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (el.dataset?.oe !== 'q') return;
+    clearTimeout(oeTimer);
+    oeTimer = setTimeout(() => { OE.q = el.value; const pos = el.selectionStart; wdRender(true);
+      const n = $('[data-oe="q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
+  });
   document.addEventListener('change', e => {
     const el = e.target;
     if (el.hasAttribute('data-local-folder')) {      // a folder: its save files go up as one zip, to see what it holds
@@ -6743,6 +6968,7 @@
     if (el.dataset.wdItem !== undefined && el.type === 'checkbox') onWardrobe(el);
     if (el.dataset.of !== undefined && el.type === 'checkbox') onOutfitBox(el);
     if (el.dataset.ofSlot !== undefined) onOutfitSlot(el);
+    if (el.dataset.oe !== undefined) onOutfitEditorChange(el);
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
     if (el.id === 'cheat-flag') onCheatFlag(el);

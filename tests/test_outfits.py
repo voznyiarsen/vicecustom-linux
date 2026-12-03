@@ -199,6 +199,23 @@ class Read(unittest.TestCase):
         self.assertEqual(c['lucia']['problem'], 'outfits_layout')
         self.assertTrue(all(o['state'] is None for o in c['lucia']['outfits']))
         self.assertIsNone(c['lucia']['outfitSlots'])                             # unreadable: no per-slot occupancy
+        self.assertIn('outfit slot 563e915a holds garments without a name', c['lucia']['problemDetail'])   # says why, not just "no"
+        self.assertIsNone(chars(save())['lucia']['problemDetail'])
+
+    def test_layout_problem_says_which_check_failed(self):
+        def detail(b):
+            try:
+                O._layout(fl.Save(b).text(O.SEC))
+            except fl.FeatureError as e:
+                return e.detail
+        s = fl.Save(save())
+        s.set_text(O.SEC, synth.code_section(O.SEC, {}))                          # a save before the outfits exist
+        self.assertIn('no saved-outfit data', detail(s.build()))
+        one = save(app=appearance())
+        t = fl.Save(one).text(O.SEC)
+        s = fl.Save(one)
+        s.set_text(O.SEC, t.replace(b'"$0x5e8a4ee1"', b'"$0x5e8a4ee2"', 1))      # an unknown key in an entry
+        self.assertIn('the entry has keys', detail(s.build()))
 
     def test_accepts_a_flag_other_than_0_or_1(self):
         # GTA VI writes outfit flags other than 0 or 1 (8 seen in a real save); a named outfit slot that carries one must
@@ -355,18 +372,38 @@ class Apply(unittest.TestCase):
             'records out of order': [entry(J_, recs()[1:] + recs()[:1]), entry(L_, recs())],
             'a game slot named': [entry(J_, recs({0x1116fccb: ([(1, 2)], OUTFIT, 0)})), entry(L_, recs())],
             'an empty record with a flag': [entry(J_, recs({0x563e915a: ((), 0, 1)})), entry(L_, recs())],
-            'a name without garments': [entry(J_, recs({0x563e915a: ((), OUTFIT, 0)})), entry(L_, recs())],
         }
         for what, ents in cases.items():
             b = save(app=appearance(entries=ents))
             self.assertEqual(code(lambda: O.apply(b, {'jason': 'all'})), 'outfits_layout', what)
+        # a name without garments is a naked outfit the player saved (seen in a game-written save): accepted, and its slot
+        # counts as in use, so an outfit is never written over it
+        naked = save(app=appearance(entries=[entry(J_, recs({0x563e915a: ((), OUTFIT, 0)})), entry(L_, recs())]))
+        o = chars(naked)['jason']
+        self.assertIsNone(o['problem'])
+        self.assertEqual(next(x for x in o['outfitSlots'] if x['slot'] == '563e915a')['empty'], False)
         b = save(app=appearance(entries=[entry(J_, recs()), entry(L_, recs())]))
         t = fl.Save(b).text(O.SEC)
         s = fl.Save(b)                                                           # a record with one more key
         s.set_text(O.SEC, t.replace(b'"$0xd690d968":0}', b'"$0xd690d968":0,"$0x00000001":0}', 1))
         self.assertEqual(code(lambda: O.apply(s.build(), {'jason': 'all'})), 'outfits_layout')
-        s.set_text(O.SEC, t.replace(b'"$0xd690d968":0}', b'"$0xd690d968":2}', 1))   # a flag of another value
+        s.set_text(O.SEC, t.replace(b'"$0xd690d968":0}', b'"$0xd690d968":2}', 1))   # a flag on an empty record
         self.assertEqual(code(lambda: O.apply(s.build(), {'jason': 'all'})), 'outfits_layout')
+        # the flag is a small number: the game writes 2 and 3 on player-saved outfits
+        named = save(app=appearance(entries=[entry(J_, recs()), entry(L_, recs({0x9c0b9d3b: ([(0x0dcfc490, 0x44e21c90)], OUTFIT, 2),
+                                                                                0x9dc7a0b3: ([(0x41102f7b, 0x44e21c90)], OUTFIT, 3)}))]))
+        o = chars(named)['lucia']
+        self.assertIsNone(o['problem'])
+        # a named naked outfit with a number: not seen yet, but what the game would write for a second naked "Outfit"
+        nn = save(app=appearance(entries=[entry(J_, recs({0x563e915a: ((), OUTFIT, 2)})), entry(L_, recs())]))
+        self.assertIsNone(chars(nn)['jason']['problem'])
+        t = fl.Save(named).text(O.SEC)
+        for bad in (b'-1', b'1.0', b'true', b'"2"'):
+            with self.subTest(flag=bad):
+                s = fl.Save(named)
+                s.set_text(O.SEC, t.replace(b'"$0xd690d968":2}', b'"$0xd690d968":' + bad + b'}', 1))
+                self.assertEqual(code(lambda: O.apply(s.build(), {'jason': 'all'})), 'outfits_layout')
+        s = fl.Save(b)
         s.set_text(O.SEC, t.replace(b'{"$data":"0x00000000"}', b'{"$data":"0X00000000"}', 1))
         self.assertEqual(code(lambda: O.apply(s.build(), {'jason': 'all'})), 'outfits_layout')
 
