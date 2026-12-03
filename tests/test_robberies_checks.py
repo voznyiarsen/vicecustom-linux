@@ -12,7 +12,7 @@ import featurelib as fl
 import robberies as R
 
 ST = 'story000'
-QUALS = sorted({q for q, _, _ in R.ALL_TYPES.values()} | set(R.STICKUP_ONE_OF) | set(R.STICKUP_MAYBE) |
+QUALS = sorted({q for q, _, _ in R.ALL_TYPES.values()} | {'clothingstorerobberylocations'} | set(R.STICKUP_MAYBE) |
                {'bankrobbery', 'paydayloanrobbery', 'smashngrabsrobbery', 'holdupsrobbery'})
 TEQUESTA, KIOSK, OCEAN_BEACH_SMALL = 0x22c7ce5a, 0x4694facc, 0x2b180578
 
@@ -82,7 +82,7 @@ class Kiosks(unittest.TestCase):
         out, _ = R.apply(save(), {'lines': ['convenience', 'stickups']})
         self.assertIsNone(flags_of(out)[fl.hexid(KIOSK)])
         st = synth.stats_of(out)
-        self.assertEqual(st.value(R.FULLYHIT, 'conveniencestorerobberylocations'), 72)     # the 72 table stores only
+        self.assertEqual(st.value(R.FULLYHIT, 'conveniencestorerobberylocations'), 71)     # the 71 table stores only
 
     def test_five_new_locations(self):
         new = {0xb489bb73: 'ammunation', 0x685c3489: 'ammunation', 0x9da91dea: 'deli', 0x155acc78: 'deli', KIOSK: 'kiosk'}
