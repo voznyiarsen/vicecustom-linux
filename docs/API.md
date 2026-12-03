@@ -325,6 +325,18 @@ courses (GitHub issue #37): each gets gold, its unlock and one completion, every
 medal and unlock counters are recounted from all 42 courses and never lowered. `courses` with another level, without
 the shooting ranges among the lines, or naming a course that isn't one of the 42 is `bad_request`.
 
+In `activities2`, the lines `videogames`, `races`, `racechallenges` and `drones` also have `unlocks` (`done`, `of`,
+`locked`, `unlisted`): their entries in the game's unlock lists (`unlock_arcade_<game>_unlocked`,
+`unlock_racing_<series>`, `unlock_race_challenge_<name>`, `unlock_story000_drone_racing_payment_<venue>_paid`), where 2
+means unlocked or paid, as the game writes it. `full` on one of these lines raises its entries to it, so a video game
+Save Garage marks played is no longer locked in the game's menu. Entries the story may set are never written: the flow
+entries (`unlock_flow_story000_*`), `unlock_racing_ambrosia` / `_others` and the race challenges `hamlet_bmx_stunt_run` /
+`waning_sands_challenge`. `extras` lists the optional parts a Completion choice can name in `extras`; today only
+`unlocks` (all 32 entries, whatever lines are picked), with `key`, `label`, `line`, `confidence`, `done`, `of`,
+`locked`, `unlisted` and `problem`. Example: `{"activities2": {"lines": [], "extras": ["unlocks"]}}`. With `extras` and
+no `lines`, no line is written; without `extras`, a missing `lines` still means all; an unknown extra is `bad_request`.
+The log has one `unlocks` entry (`ids`, old and new `states`, `unlisted`).
+
 In `robberies`, each of the `lines` is checked against the counters it is the sum of: `typesMin` and `typesMax` (the
 same number, except for STICK UPS, which counts convenience stores, liquor stores and fast food joints (Hank's Waffles
 from the story's montage among them) and maybe types the game-written saves never show, so it is a range),
