@@ -179,7 +179,8 @@ your original save, and the original is backed up on your computer before anythi
 
 Save Garage also opens GTA VI story saves from an **Xbox Series**, **VIctory** and **Whiplash**, edits them in every
 section above, and writes them back for their own platform or converts them for another. None of it has been tested on
-those platforms yet, nor a save from one of them on a PS5, so the app marks it "Experimental, not tested yet".
+those platforms yet, so the app marks it "Experimental, not tested yet". On a PS5, one Xbox Autosave has been loaded, on a
+jailbroken console through Garlic Manager.
 
 - **Open a save file** (on the Connect, Download and Edit steps, under "Open a save on this computer") takes a decrypted
   PS5 save, an Xbox cloud save download (its folder), an Xbox "Save Game Data" file, a VIctory save or the zip that
@@ -201,6 +202,11 @@ those platforms yet, nor a save from one of them on a PS5, so the app marks it "
   page; Save Garage never sees your Microsoft account and doesn't include or run the tool); open its folder here; then
   click Prepare to send to the PS5, open a download of your PS5, choose the save it replaces and send it back as usual.
   The same goes for a save from VIctory or Whiplash. Put the originals back undoes it.
+- **From an Xbox to a jailbroken PS5 with Garlic Manager:** open the Xbox save here, choose PS5, then **Jailbroken PS5 with
+  Garlic Manager** and **Download for Garlic Manager**. With GTA VI closed, and a copy of the PS5 save kept, open the save it
+  replaces in Garlic Manager (`sdimg_sce_sdmemory` for the Autosave, `sdimg_SAVEDATASARC0000` and up for manual saves),
+  replace `memory.dat` or the `SARC` file in it with the download, under the same name, and unmount. Don't use **Export the
+  file** for this: it gives the decrypted save, without the container the game reads.
 
 ### Jailbroken PS5, or no Data Transfer (experimental)
 

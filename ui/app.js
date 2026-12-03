@@ -1097,18 +1097,14 @@
                 whiplash: [['backup', 'Your backup, with this save in it', 'Everything else in the backup stays as it is.'],
                            ['folder', 'Only its slot folder', BY_HAND]]};
   const platHow = P => (HOWS[P.dest] || []).some(([k]) => k === P.how) ? P.how : (HOWS[P.dest] || [[null]])[0][0];
+  const platTarget = dest => dest === 'ps5' ? 'ps5-container' : dest;      // what /api/platform/export calls it
   function destBody(where) {
     const st = S.state, s = slotOf(S.slot);
     if (!st || !s) return '';
+    platLoad();                                       // the page may open here, with a file open already: no picker asked yet
     const P = platState(where), local = where === 'local', p = local ? st.platform : null, src = local ? p?.source || 'ps5' : 'ps5', dest = P.dest;
     if (!dest) return '<p class="note">Choose where you’ll play it.</p>';
-    if (dest === 'ps5') {
-      return `${otherPlatform(src) ? `<p class="plat-risk">${riskTag('caution')}<span>No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.</span></p>${journey('pick', src)}`
-          : '<p class="detail">Send your edited save straight to your PS5 (any unsaved edits are saved first), or export the file.</p>'}
-        <div class="row"><button class="btn primary" type="button" data-act="local-return">${ic('send', 1)}Send to PS5</button>
-          <button class="btn" type="button" data-act="local-export">${ic('download')}Export the file</button></div>`;
-    }
-    const how = dest === 'xbox' ? 'blobs' : platHow(P), withBase = how === 'profile' || how === 'backup';
+    const how = dest === 'ps5' ? 'container' : dest === 'xbox' ? 'blobs' : platHow(P), withBase = how === 'profile' || how === 'backup';
     const base = platBase(P, p);
     const slot = platSlot(P, s, p);
     const titles = Object.fromEntries((base?.saves || []).filter(x => x.slot).map(x => [x.slot, x.title || '']));
@@ -1117,9 +1113,25 @@
     const unsaved = dirty(s) ? '<p class="note">Save your edits first: the download takes the save as it was last saved.</p>' : '';
     const keys = keysReady() ? '' : `<div class="keys-in"><p class="keys-why">Writing a save for this platform needs the key file.</p><div data-keys>${keysBody()}</div></div>`;
     const ready = keysReady() && !(withBase && !base);
-    const go = label => `<button class="btn${ready && !dirty(s) ? ' primary' : ''}" type="button" data-act="plat-export" data-where="${where}" ${off || !ready ? 'disabled' : ''}${busy ? ' aria-busy="true"' : ''}>${ic(P.busy === 'export' ? 'spinner' : 'download')}${P.busy === 'export' ? 'Writing the save…' : label}</button>`;
+    const go = label => `<button class="btn${ready && !dirty(s) && dest !== 'ps5' ? ' primary' : ''}" type="button" data-act="plat-export" data-where="${where}" ${off || !ready ? 'disabled' : ''}${busy ? ' aria-busy="true"' : ''}>${ic(P.busy === 'export' ? 'spinner' : 'download')}${P.busy === 'export' ? 'Writing the save…' : label}</button>`;
     const err = P.error ? `<div class="callout danger" role="alert" tabindex="-1">${esc(platErr(P.error))}</div>` : '';
-    const done = P.result && P.result.target === dest && P.result.mode === how ? platDone(P.result) : '';
+    const done = P.result && P.result.target === platTarget(dest) && P.result.mode === how ? platDone(P.result) : '';
+    if (dest === 'ps5') {
+      // Data Transfer first; then the file as a jailbroken PS5 keeps it, for Garlic Manager (target ps5-container). The
+      // decrypted file of Export the file is not what the game reads there, so the page says so.
+      const image = slot === 'SARC0015' ? 'sdimg_sce_sdmemory' : 'sdimg_SAVEDATA' + slot, inner = slot === 'SARC0015' ? 'memory.dat' : slot;
+      return `${otherPlatform(src) ? `<p class="plat-risk">${riskTag('caution')}<span>An Xbox Autosave has been loaded on a jailbroken PS5 through Garlic Manager. Sending one with Data Transfer hasn’t been tested yet.</span></p>${journey('pick', src)}`
+          : '<p class="detail">Send your edited save straight to your PS5 (any unsaved edits are saved first), or export the file.</p>'}
+        <div class="row"><button class="btn primary" type="button" data-act="local-return">${ic('send', 1)}Send to PS5</button>
+          <button class="btn" type="button" data-act="local-export">${ic('download')}Export the file</button></div>
+        <details class="other-save" data-keep="ps5Garlic" ${S.keep.ps5Garlic ? 'open' : ''}><summary>${ic('chevron-down')}Jailbroken PS5 with Garlic Manager</summary>
+          <p class="detail">This download is the save file as the PS5 keeps it. Export the file gives a decrypted file, which the game doesn’t load when you put it in with Garlic Manager.</p>
+          ${slotPick}<ol class="how plat-steps"><li><strong>Close GTA VI, and keep a copy of the PS5 save you’re replacing.</strong></li>
+            <li><strong>In Garlic Manager, open this save. It must be on the PS5 already.</strong><span class="path" data-no-i18n>${esc(image)}</span></li>
+            <li><strong>Replace the file in it with your download, under exactly this name, then unmount the save.</strong><span class="path" data-no-i18n>${esc(inner)}</span></li>
+            <li><strong>Start the game and load the save. It gets the current time, so it counts as the newest.</strong></li></ol>
+          ${unsaved}${keys}<div class="row">${go('Download for Garlic Manager')}</div>${err}${done}</details>`;
+    }
     if (dest === 'xbox') {
       return `<div class="callout"><div>${XBOX_ONE_WAY}</div><div>This download is the Save Game Data and Save Game Header files an Xbox keeps for a save, for PC builds that read them.</div></div>
         ${slotPick}${unsaved}${keys}<div class="row">${go('Download the Xbox files')}</div>${err}${done}`;
@@ -1152,18 +1164,18 @@
       : r.mode === 'alone' ? 'It holds this save only.' : r.mode === 'backup' ? 'Everything else in the backup stays as it is.' : r.mode === 'folder' ? 'It holds this save’s folder only.' : '';
     const url = '/api/platform/download?' + new URLSearchParams({id: r.id});
     return `<div class="callout info plat-done" role="status" tabindex="-1"><div><span>Your download:</span> <span class="fn" data-no-i18n>${esc(r.name)}</span></div>
-        ${keeps ? `<div>${keeps}</div>` : ''}${s.unchanged ? '<div>The save is as the game wrote it, byte for byte.</div>' : ''}
+        ${keeps ? `<div>${keeps}</div>` : ''}${s.unchanged && r.target !== 'ps5-container' ? '<div>The save is as the game wrote it, byte for byte.</div>' : ''}
         <div><a class="link" href="${esc(url)}" download="${esc(r.name)}">Download it again</a></div></div>`;
   }
   async function platExport(where) {
     const st = S.state, s = slotOf(S.slot);
     if (!s || running()) return;
     const P = platState(where), local = where === 'local', p = local ? st.platform : null;
-    if (P.busy || !P.dest || P.dest === 'ps5') return;
+    if (P.busy || !P.dest) return;
     if (dirty(s) && !confirm(T('Edits you haven’t saved yet are left out. Go on?'))) return;
-    const body = {target: P.dest, slot: platSlot(P, s, p)};
+    const body = {target: platTarget(P.dest), slot: platSlot(P, s, p)};
     if (local) body.selectionId = st.selectionId; else body.file = s.file;
-    if (P.dest !== 'xbox') { const base = platBase(P, p); body.mode = platHow(P); body.base = base ? base.id || 'source' : 'none'; }
+    if (HOWS[P.dest]) { const base = platBase(P, p); body.mode = platHow(P); body.base = base ? base.id || 'source' : 'none'; }
     P.busy = 'export'; P.error = null; P.result = null; platRedraw();
     try {
       const out = await api('/api/platform/export', body);
@@ -1410,7 +1422,7 @@
     const from = otherPlatform(returnFrom) ? returnFrom : null;
     return `<section class="panel return-file" aria-labelledby="rf-h"><div class="lf-head"><h2 class="h3" id="rf-h">Send your edited file to the PS5</h2>${from ? `${platTag(from)}${riskTag('caution')}` : ''}</div>
       <p class="detail">Choose the save it replaces above. Your file takes that save’s place and keeps its mission title on the PS5. The other saves of this download go back as they are.</p>
-      ${from ? `<p class="detail">No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.</p>${journey('pick', from, true)}` : ''}
+      ${from ? `<p class="detail">Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.</p>${journey('pick', from, true)}` : ''}
       <dl class="from-to"><div><dt>Your file</dt><dd><span>${slotLabel(returnFile.name)}</span> <span data-no-i18n>(${esc(returnFile.name)})</span></dd></div>
         <div><dt>Replaces</dt><dd>${target ? `<span>${slotLabel(target.inner)}</span>: <span data-no-i18n>${esc(missionName(target))}</span>` : '<span>Choose a save above.</span>'}</dd></div></dl>
       ${cross ? '<div class="callout">This moves progress between the Autosave and a manual save. Continue in the game loads the Autosave.</div>' : ''}
