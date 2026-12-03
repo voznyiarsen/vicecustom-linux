@@ -9,9 +9,11 @@ import os
 import pathlib
 import sys
 import unittest
+import zlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import synth  # noqa: F401  (adds engine/ to sys.path)
+import test_garage_plates as gp
 import test_garage_upgrades as tu
 import featurelib as fl
 import garage
@@ -181,7 +183,9 @@ class Refusals(unittest.TestCase):
     def test_bad_requests(self):
         b = tu._make_garage_save([{'model': 'chavosxs', 'spot': 0, 'key': 0x8001}])
         for bad in ({'remove': 'notalist'}, {'remove': [123.5]}, {'remove': ['zzzzzzzz']},
-                    {'remove': ['abcd:9']}, {'replace': [{'key': '00008001'}]},
+                    {'remove': ['abcd:9']}, {'remove': ['guid:0000000000000000']},
+                    {'remove': ['guid:1234']}, {'remove': ['guid:zzzzzzzzzzzzzzzz']},
+                    {'replace': [{'key': '00008001'}]},
                     {'replace': [{'model': '16186345'}]}, {'replace': 'x'}):
             with self.assertRaises(fl.FeatureError) as e:
                 garage.apply(b, bad)
@@ -195,6 +199,278 @@ class Refusals(unittest.TestCase):
         with self.assertRaises(fl.FeatureError) as e:
             garage.apply(b, {'remove': ['00009001'], 'replace': [{'key': '00009001', 'model': '16186345'}]})
         self.assertEqual(str(e.exception), 'bad_request')
+        # Also refused when remove names the car by guid and replace names it by SaveKey
+        g = garage.read(b)['vehicles'][0]['guid']
+        with self.assertRaises(fl.FeatureError) as e:
+            garage.apply(b, {'remove': ['guid:' + g], 'replace': [{'key': '00009001', 'model': '16186345'}]})
+        self.assertEqual(str(e.exception), 'bad_request')
+
+
+def _make_phone_save(extra_cars, tracked_serials=(), high_bit_guid=False):
+    """Build a synthetic JSAV save containing a parked garage car plus vehicles outside garages (phone pool,
+    vehicle_storage_personal, etc.) and an optional ScriptVehicleTracking (0x39f9d084) section."""
+    b = tu._make_garage_save([{'model': 'chavosxs', 'spot': 0, 'key': 0x1001, 'kids': [TRUNK]}])
+    s = fl.Save(b)
+    inv_pl = fl.payload(s.text(money.SEC_INV), money.SEC_INV)
+    inv0 = inv_pl[garage.K_INVS][0]
+    main = inv0[money.K_MAIN]
+    veh = inv0[garage.K_VEH]
+    parents = inv0[money.K_PARENTS]['$data']
+    items = inv0[money.K_ITEMS]['$data']
+    recs = fl.payload(s.text(garage.SEC_VEH), garage.SEC_VEH)[garage.K_RECORDS]
+
+    root_guid = main[garage.G]['$data'][0]
+    prefix = (0x8122334400000000 if high_bit_guid else tu.PREFIX)
+
+    def p_idx(pg):
+        if pg not in parents:
+            parents.append(pg)
+        return parents.index(pg)
+
+    def add_main(guid, pg, item, slot, qty=1, eq=False):
+        idx = len(main[garage.G]['$data'])
+        main[garage.G]['$data'].append(garage._s64(guid))
+        main[garage.P]['$data'].append(p_idx(pg))
+        main[garage.I]['$data'].append(item & M32)
+        main[garage.S]['$data'].append(slot & M32)
+        main[garage.Q]['$data'].append(qty)
+        main[garage.F].append(eq)
+        items.append((idx << 4) | 1)
+
+    def add_veh(guid, pg, item, slot, serial, key, owner=0):
+        idx = len(veh[garage.G]['$data'])
+        vals = (garage._s64(guid), p_idx(pg), item & M32, slot & M32, 1, False,
+                0, 0, garage._s32(serial), 0, 0, garage._s32(key),
+                garage.PARKED_BITS if key else 0, garage._s32(owner), 0, 0, 0, True, 0)
+        for col_key, val in zip(garage.VEH_COLUMNS, vals):
+            col = veh[col_key]
+            if isinstance(col, list):
+                col.append(val)
+            else:
+                col['$data'].append(val)
+        items.append((idx << 4) | 2)
+
+    g_vstore = garage._s64(tu.PREFIX | 50)
+    g_personal = garage._s64(tu.PREFIX | 51)
+    g_pool = garage._s64(tu.PREFIX | 52)
+    add_main(g_vstore, root_guid, garage.J('vehicle_storage'), garage.J('slotid_vehicle_storage'))
+    add_main(g_personal, g_vstore, garage.VEHICLE_STORAGE_PERSONAL, garage.J('slotid_storage'))
+    add_main(g_pool, g_vstore, garage.VEHICLE_STORAGE_POOL, garage.J('slotid_storage'))
+    parent_by_kind = {'personal': g_personal, 'pool': g_pool}
+
+    next_g = 200
+    for i, c in enumerate(extra_cars):
+        m = next(x for x in garage.MODELS.values() if x['name'] == c['model'])
+        vg = garage._s64(prefix | next_g)
+        next_g += 1
+        key = c.get('key', 0)
+        serial = c.get('serial', 0x7000 + i)
+        add_veh(vg, parent_by_kind[c['storage']], m['item'], garage.J('slotid_vehicle_0'), serial, key, owner=c.get('owner', 0))
+        for sl, it in c.get('kids', ()):
+            kg = garage._s64(prefix | next_g)
+            next_g += 1
+            add_main(kg, vg, it, sl)
+        if key and not c.get('missing_record'):
+            rec_model = c.get('rec_model', c['model'])
+            raw = gp.record(plate=c.get('plate', b'MOD  CAR'), street=c.get('street', False), spec=rec_model)
+            crc = zlib.crc32(raw) & M32
+            recs.append({garage.K_REC_ID: key, garage.K_REC_VER: 1, garage.K_REC_CRC: crc,
+                         garage.K_REC_BYTES: {'$content': 'char_array', '$data': list(raw)}})
+
+    sec_inv = synth.code_section(money.SEC_INV, inv_pl)
+    sec_veh = synth.code_section(garage.SEC_VEH, {garage.K_RECORDS: recs})
+    sec_stats = s.text(fl.STATS)
+    secs = [(money.SEC_INV, sec_inv), (garage.SEC_VEH, sec_veh), (fl.STATS, sec_stats)]
+    if tracked_serials:
+        slist = list(tracked_serials)
+        while len(slist) < 2:
+            slist.append(0)
+        track_body = {
+            garage.SCRIPT: {
+                fl.key(garage.SEC_TRACK): {
+                    garage.K_TRACK_WRAP: {
+                        '$0x0e889caa': [
+                            {'$0x220584c0': {'$content': 'int_array'}, garage.K_TRACK_SERIAL: garage._s32(sv), '$0x19c179a3': 0x7001}
+                            for sv in slist[:2]
+                        ],
+                        '$0x464def97': [{garage.K_TRACK_SERIAL: 0}],
+                        garage.K_TRACK_WORLD: [
+                            {'$0x0c928991': {'$x': 1.0, '$y': 2.0, '$z': 3.0}, garage.K_TRACK_SERIAL: garage._s32(sv)}
+                            for sv in tracked_serials if sv
+                        ],
+                        '$0xdc7073fc': [{garage.K_TRACK_SERIAL: 0, '$0x285cceca': 0}],
+                        '$0x7babc747': [
+                            {garage.K_TRACK_SERIAL: garage._s32(slist[0]), '$0x24757f18': garage._s32(garage.OWNER_JASON)},
+                            {garage.K_TRACK_SERIAL: garage._s32(slist[1]), '$0x24757f18': garage._s32(garage.OWNER_LUCIA)},
+                        ],
+                    }
+                }
+            }
+        }
+        secs.append((garage.SEC_TRACK, json.dumps(track_body, separators=(',', ':')).encode()))
+    return synth.container(secs)
+
+
+class PhoneAndStorageRemoval(unittest.TestCase):
+    def test_read_reports_storage_guid_tracked_and_display_plate(self):
+        b = _make_phone_save([
+            {'model': 'tulip', 'storage': 'pool', 'key': 0x2001, 'serial': 0x990001, 'plate': b'MOD  001', 'kids': [TRUNK]},
+            {'model': 'comet7', 'storage': 'pool', 'key': 0, 'serial': 0x990002, 'kids': [TRUNK]},
+            {'model': 'ganado', 'storage': 'personal', 'key': 0x2003, 'serial': 0x990003, 'plate': b'J26 4B7 ', 'street': True},
+        ], tracked_serials=(0x990003,))
+        r = garage.read(b)
+        by_model = {v['model']: v for v in r['vehicles']}
+        pool_rec = by_model['%08x' % H['tulip']]
+        pool_norec = by_model['%08x' % H['comet7']]
+        personal = by_model['%08x' % H['ganado']]
+        parked = by_model['%08x' % H['chavosxs']]
+
+        self.assertEqual((pool_rec['where'], pool_rec['storage'], pool_rec['spotId']), ('storage', 'pool', None))
+        self.assertEqual(pool_rec['plate'], 'MOD  001')
+        self.assertFalse(pool_rec['plateEdit'])
+        self.assertEqual(pool_rec['plateWhy'], 'not_parked')
+        self.assertFalse(pool_rec['tracked'])
+        self.assertEqual(len(pool_rec['guid']), 16)
+
+        self.assertEqual((pool_norec['where'], pool_norec['storage'], pool_norec['record'], pool_norec['key']),
+                         ('storage', 'pool', False, None))
+        self.assertEqual(len(pool_norec['guid']), 16)
+
+        self.assertEqual((personal['where'], personal['storage'], personal['tracked']), ('storage', 'personal', True))
+        self.assertEqual(personal['plate'], 'J26 4B7')
+        self.assertFalse(personal['plateEdit'])
+        self.assertFalse(parked['tracked'])
+        self.assertIsNone(parked['storage'])
+
+        # Display-only plate on non-parked phone cars must remain strictly read-only
+        with self.assertRaises(fl.FeatureError) as e:
+            garage.apply(b, {'plates': [{'key': pool_rec['key'], 'from': 'MOD  001', 'to': 'ABC 123'}]})
+        self.assertEqual(str(e.exception), 'read_only')
+
+    def test_remove_phone_pool_car_with_record_by_guid(self):
+        b = _make_phone_save([
+            {'model': 'tulip', 'storage': 'pool', 'key': 0x2001, 'kids': [TRUNK]},
+            {'model': 'ganado', 'storage': 'personal', 'key': 0x2003, 'serial': 0x990003},
+        ], tracked_serials=(0x990003,))
+        target = next(v for v in garage.read(b)['vehicles'] if v['storage'] == 'pool')
+        out, log = garage.apply(b, {'remove': ['guid:' + target['guid']]})
+        self.assertEqual(len(log), 1)
+        self.assertEqual(log[0]['step'], 'remove')
+        self.assertEqual(log[0]['from'], 'storage')
+        self.assertEqual(log[0]['guid'], target['guid'])
+        self.assertIn('phone list', log[0]['label'])
+        self.assertEqual(keys(out), ['00001001', '00002003'])
+        self.assertEqual(records(out), ['00001001', '00002003'])
+        # Only inventory and vehicle records changed; stats and tracking untouched
+        a, c = sections(b), sections(out)
+        self.assertEqual({h for h in a if a[h] != c.get(h)}, {money.SEC_INV, garage.SEC_VEH})
+        garage._view(fl.Save(out).text(money.SEC_INV))
+        # Idempotent
+        self.assertEqual(garage.apply(out, {'remove': ['guid:' + target['guid']]}), (out, []))
+
+    def test_remove_record_free_phone_car_and_empty_pool_parent_compaction(self):
+        b = _make_phone_save([
+            {'model': 'comet7', 'storage': 'pool', 'key': 0, 'kids': [TRUNK]},
+        ])
+        target = next(v for v in garage.read(b)['vehicles'] if v['where'] == 'storage')
+        self.assertIsNone(target['key'])
+        self.assertIsNone(target['spotId'])
+        out, log = garage.apply(b, {'remove': ['guid:' + target['guid']]})
+        self.assertEqual([x['step'] for x in log], ['remove'])
+        self.assertFalse(log[0]['record'])
+        self.assertEqual(keys(out), ['00001001'])
+        # No record existed, so Vehicles section stays byte-identical
+        a, c = sections(b), sections(out)
+        self.assertEqual({h for h in a if a[h] != c.get(h)}, {money.SEC_INV})
+        v = garage._view(fl.Save(out).text(money.SEC_INV))
+        # Empty pool container stays in main list, dropped cleanly from ParentGuids
+        pool_row = next(r for r in v['rows'] if r['list'] == 1 and r['item'] == garage.VEHICLE_STORAGE_POOL)
+        self.assertNotIn(pool_row['guid'], v['parents'])
+
+    def test_remove_dangling_savekey_phone_car(self):
+        b = _make_phone_save([
+            {'model': 'tulip', 'storage': 'pool', 'key': 0xdeadbeef, 'missing_record': True, 'kids': [TRUNK]},
+        ])
+        target = next(v for v in garage.read(b)['vehicles'] if v['where'] == 'storage')
+        out, log = garage.apply(b, {'remove': ['guid:' + target['guid']]})
+        self.assertEqual([x['step'] for x in log], ['remove'])
+        self.assertFalse(log[0]['record'])
+        self.assertEqual(keys(out), ['00001001'])
+        self.assertEqual(sections(b)[garage.SEC_VEH], sections(out)[garage.SEC_VEH])
+        garage._view(fl.Save(out).text(money.SEC_INV))
+
+    def test_remove_high_bit_signed_guid_phone_car(self):
+        b = _make_phone_save([
+            {'model': 'tulip', 'storage': 'pool', 'key': 0, 'kids': [TRUNK]},
+        ], high_bit_guid=True)
+        target = next(v for v in garage.read(b)['vehicles'] if v['where'] == 'storage')
+        self.assertTrue(target['guid'].startswith('81223344'))
+        out, log = garage.apply(b, {'remove': ['guid:' + target['guid']]})
+        self.assertEqual(len(log), 1)
+        self.assertEqual(keys(out), ['00001001'])
+        garage._view(fl.Save(out).text(money.SEC_INV))
+
+    def test_replace_phone_car_by_guid_is_refused(self):
+        b = _make_phone_save([
+            {'model': 'tulip', 'storage': 'pool', 'key': 0x2001},
+        ])
+        target = next(v for v in garage.read(b)['vehicles'] if v['where'] == 'storage')
+        with self.assertRaises(fl.FeatureError) as e:
+            garage.apply(b, {'replace': [{'key': 'guid:' + target['guid'], 'model': '%08x' % H['comet7']}]})
+        self.assertEqual(str(e.exception), 'bad_spot')
+
+    def test_shared_record_on_phone_car_still_refused(self):
+        b = _make_phone_save([
+            {'model': 'tulip', 'storage': 'pool', 'key': 0x1001, 'missing_record': True},   # shares key with parked chavosxs
+        ])
+        target = next(v for v in garage.read(b)['vehicles'] if v['where'] == 'storage')
+        with self.assertRaises(fl.FeatureError) as e:
+            garage.apply(b, {'remove': ['guid:' + target['guid']]})
+        self.assertEqual(str(e.exception), 'record_shared')
+
+    def test_modded_swapped_model_and_owner_detected_and_tracking_cleaned(self):
+        b = _make_phone_save([
+            {'model': 'tulip', 'rec_model': 'volatus', 'storage': 'personal', 'key': 0x2010, 'serial': 0x0db71d5f,
+             'owner': garage.OWNER_JASON, 'kids': [TRUNK]},
+            {'model': 'ganado', 'storage': 'personal', 'key': 0x2011, 'serial': 0xa61d6df1,
+             'owner': garage.OWNER_LUCIA, 'kids': [TRUNK]},
+        ], tracked_serials=(0x0db71d5f, 0xa61d6df1))
+        r = garage.read(b)
+        vol = next(v for v in r['vehicles'] if v['key'] == '00002010')
+        gan = next(v for v in r['vehicles'] if v['key'] == '00002011')
+
+        # Modded swapped vehicle surfaces the real record model (Volatus) + modded flag + Jason owner
+        self.assertEqual(vol['model'], '%08x' % H['volatus'])
+        self.assertEqual(vol['label'], 'Volatus')
+        self.assertTrue(vol['modded'])
+        self.assertEqual(vol['slotModel'], "'72 Tulip")
+        self.assertEqual(vol['owner'], 'jason')
+        self.assertTrue(vol['tracked'])
+
+        self.assertFalse(gan['modded'])
+        self.assertIsNone(gan['slotModel'])
+        self.assertEqual(gan['owner'], 'lucia')
+        self.assertTrue(gan['tracked'])
+
+        # Removing Jason's tracked Volatus logs real model name and cleans ScriptVehicleTracking
+        out, log = garage.apply(b, {'remove': ['guid:' + vol['guid']]})
+        self.assertEqual(len(log), 1)
+        self.assertIn('Volatus', log[0]['label'])
+        self.assertEqual(keys(out), ['00001001', '00002011'])
+        self.assertEqual(records(out), ['00001001', '00002011'])
+        tr = json.loads(fl.Save(out).text(garage.SEC_TRACK))[garage.SCRIPT][fl.key(garage.SEC_TRACK)][garage.K_TRACK_WRAP]
+        # Fixed-length lists keep length 2, with removed vehicle's serial zeroed and Lucia's intact
+        self.assertEqual(len(tr['$0x0e889caa']), 2)
+        self.assertEqual([x[garage.K_TRACK_SERIAL] & M32 for x in tr['$0x0e889caa']], [0, 0xa61d6df1])
+        self.assertEqual(len(tr['$0x7babc747']), 2)
+        self.assertEqual([x[garage.K_TRACK_SERIAL] & M32 for x in tr['$0x7babc747']], [0, 0xa61d6df1])
+        # World-position array drops the removed entry and keeps Lucia's
+        self.assertEqual([x[garage.K_TRACK_SERIAL] & M32 for x in tr[garage.K_TRACK_WORLD]], [0xa61d6df1])
+        # Re-read confirms Lucia's car stays tracked and valid
+        r2 = garage.read(out)
+        gan2 = next(v for v in r2['vehicles'] if v['key'] == '00002011')
+        self.assertTrue(gan2['tracked'])
+        garage._view(fl.Save(out).text(money.SEC_INV))
 
 
 @unittest.skipUnless(os.path.exists(REAL), 'the real decrypted save is not on this machine')

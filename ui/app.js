@@ -2997,9 +2997,11 @@
   // after any change: a car whose spot can't be had any more moves to the first free spot, or goes when there is none
   function gaTidy(file) {
     const g = gaDraft(file);
-    // drop any remove/replace whose spot no longer holds a car of the save (its data changed under the draft)
-    const occupied = new Set((S.garage[file]?.vehicles || []).map(v => v.spotId).filter(Boolean));
-    for (const spot of Object.keys(g.remove || {})) if (!occupied.has(spot)) delete g.remove[spot];
+    // drop any remove/replace whose target no longer exists in the save (its data changed under the draft)
+    const vehicles = S.garage[file]?.vehicles || [];
+    const occupied = new Set(vehicles.map(v => v.spotId).filter(Boolean));
+    const removable = new Set([...occupied, ...vehicles.map(v => gaLooseId(v)).filter(Boolean)]);
+    for (const id of Object.keys(g.remove || {})) if (!removable.has(id)) delete g.remove[id];
     for (const spot of Object.keys(g.replace || {})) if (!occupied.has(spot)) delete g.replace[spot];
     for (let i = 0; i < 3; i++) {
       const plan = gaPlan(file);
@@ -3198,7 +3200,8 @@
         : rm ? '<span class="ga-flag warn">Will be removed</span>'
         : rep ? '<span class="ga-flag new">Will be replaced</span>'
         : c?.v && c.v.where === 'exclusive' && !c.v.record ? '<span class="ga-flag">Waiting for delivery</span>'
-        : dirtyCar ? '<span class="ga-flag new">Will be changed</span>' : '';
+        : dirtyCar ? '<span class="ga-flag new">Will be changed</span>'
+        : c?.v && c.v.modded ? `<span class="ga-flag is-modded"${c.v.slotModel ? ` title="${esc(T(`Stored in a ${c.v.slotModel} slot`))}"` : ''}>Modded</span>` : '';
       const what = !c ? `<span class="ga-free">Free</span>${on ? '<span class="ga-flag new">Next car goes here</span>' : ''}`
         : c.taken ? '<span class="ga-free">Taken</span>'
         : `${gaPic(m, 'ga-thumb')}<span class="ga-cartxt">${carName(m)}${flag}${rep ? ` <span class="ga-repl-to">${ic('arrow-right', true)}${carName(repM || {label: rep.label || rep.model})}</span>` : ''}</span>`;
@@ -3220,15 +3223,28 @@
     }).join('');
     const placed = new Set([...plan.spots.values()].filter(o => o.car?.v).map(o => o.car.v));
     const loose = (G.vehicles || []).filter(v => !placed.has(v));
-    const where = v => v.where === 'impound' ? 'Impounded' : v.where === 'exclusive' ? (v.record ? 'Edition car' : 'Waiting for delivery') : 'Personal vehicle';
     const edLoose = Object.values(gaDraft(s.file).add).filter(a => a.edition && !plan.spots.has(`${(G.editionCars || []).find(e => e.model === a.model)?.garage}:0`));
-    const looseList = loose.map(v => `<li>${gaPic(X.byId.get(v.model), 'ga-thumb')}${carName(X.byId.get(v.model) || {label: v.label})}<span class="ga-flag">${where(v)}</span></li>`).join('')
+    const looseList = loose.map((v, idx) => {
+      const m = X.byId.get(v.model) || {label: v.label};
+      const rid = gaLooseId(v), rm = !!(rid && g.remove[rid]);
+      const lid = 'ga-l-' + (rid ? String(rid).replace(/[^0-9a-z]/gi, '-') : idx);
+      const ownerTag = v.owner === 'jason' ? '<span class="ga-flag is-jason">Jason</span>' : v.owner === 'lucia' ? '<span class="ga-flag is-lucia">Lucia</span>' : '';
+      const modTag = v.modded ? `<span class="ga-flag is-modded"${v.slotModel ? ` title="${esc(T(`Stored in a ${v.slotModel} slot`))}"` : ''}>Modded</span>` : '';
+      const plateTag = v.plate && !rm ? `<span class="ga-mini-plate" data-no-i18n dir="ltr" title="${esc(T('License plate'))}">${esc(v.plate)}</span>` : '';
+      const activeTag = v.tracked ? `<span class="ga-flag is-active" title="${esc(T('Currently active or last driven in game'))}">Active car</span>` : '';
+      const noRecTag = !v.record && v.where !== 'exclusive' ? '<span class="ga-flag">No car record</span>' : '';
+      const act = !rid ? ''
+        : rm ? `<span class="ga-flag warn">Will be removed</span><button class="btn small quiet" data-act="ga-rmloose" data-rid="${esc(rid)}" aria-describedby="${lid}-n">${ic('restore')}Keep this car</button>`
+        : `<button class="btn small quiet ga-danger" data-act="ga-rmloose" data-rid="${esc(rid)}" data-ident="${esc(rid)}" aria-describedby="${lid}-n">Remove</button>`;
+      const warn = rm && v.tracked ? '<span class="ga-loose-warn">Active in game — park or switch cars first if you still drive this one.</span>' : '';
+      return `<li class="${rm ? 'is-removing' : ''}">${gaPic(X.byId.get(v.model), 'ga-thumb')}<span class="nm" id="${lid}-n" data-no-i18n>${esc(m.label || m.name || m.model)}</span><span class="ga-flag">${gaLooseWhere(v)}</span>${ownerTag}${modTag}${plateTag}${activeTag}${noRecTag}${act}${warn}</li>`;
+    }).join('')
       + edLoose.map(a => `<li class="is-new">${gaPic(X.byId.get(a.model), 'ga-thumb')}${carName(X.byId.get(a.model))}<span class="ga-flag new">Will be added</span><span class="ga-flag">Waiting for delivery</span></li>`).join('');
     return `<div class="group ga-own"><div class="section-head"><h3>Your garages</h3>${riskTag('tested')}
         <p id="ga-plate-help">Select Customize on a parked car to change its plate or install Turbo, Transmission, and Nitrous — confirmed on a PS5. Plates take up to 3 letters or numbers on each side of the state emblem (3 on the right). Engine stages and visual mods vary by vehicle and aren’t editable yet.</p></div>
       ${gaUpgradeBar(s.file, plan)}
       ${plan.garages.length ? `<ul class="ga-garages">${cards}</ul>` : empty('This save has no garage yet. Give one under Garages and properties.', 'car')}
-      ${looseList ? `<h4 class="ga-sub">Not in a garage</h4><ul class="ga-loose">${looseList}</ul>` : ''}</div>`;
+      ${looseList ? `<h4 class="ga-sub">Not in a garage</h4><p class="note ga-loose-note">Vehicles on your phone list, personal cars outside a garage, impounded cars, and edition cars waiting for delivery. Removing one clears its slot from the 40-vehicle phone list without affecting your completion.</p><ul class="ga-loose">${looseList}</ul>` : ''}</div>`;
   }
 
   // the spot a car could move to: its own and every free one (a parking spot with Experimental on), by garage
@@ -3627,6 +3643,13 @@
     const X = gaIndex(S.garage[file]), v = (S.garage[file].vehicles || []).find(x => x.spotId === spot);
     return {v, label: v ? (X.byId.get(v.model)?.label || v.label || v.model) : spot};
   }
+  function gaLooseId(v) { return v?.guid ? `guid:${v.guid}` : (v?.key || ''); }
+  function gaLooseWhere(v) { return v.where === 'impound' ? 'Impounded' : v.where === 'exclusive' ? (v.record ? 'Edition car' : 'Waiting for delivery') : v.storage === 'pool' ? 'Phone list' : 'Personal vehicle'; }
+  function gaLooseCar(file, rid) {
+    const X = gaIndex(S.garage[file]), v = (S.garage[file].vehicles || []).find(x => gaLooseId(x) === rid);
+    const from = !v ? 'phone list' : v.where === 'impound' ? 'impounded' : v.where === 'exclusive' ? 'edition car' : v.storage === 'pool' ? 'phone list' : 'personal vehicle';
+    return {v, label: v ? (X.byId.get(v.model)?.label || v.label || v.model) : rid, from};
+  }
   // a plate typed into its halves: capitals, as the game writes them; a space, or the third character typed at the end
   // of the left half, goes on to the right half. Halves garage.py takes go in the draft at once (the save's own plate,
   // or nothing typed: no change for a parked car; nothing typed: Save Garage's SAV  GAR for a car added), and the plate
@@ -3754,7 +3777,7 @@
       if (a.edition) { const e = (G.editionCars || []).find(x => x.model === a.model); return {label: `Edition car added: ${e?.label || name(a.model)} (${e?.edition || ''})`, value: '', newValue: (a.record === 'donor' ? 'delivered' : 'waiting for delivery') + plate(a)}; }
       const [pid, x, y] = (a.spot || '').split(':');
       return {label: `Vehicle added: ${name(a.model)}${a.spot ? ` (${prop(pid)}${x === 'ambient' ? ', parking' : ''}, spot ${Number(y ?? x) + 1})` : ''}`, value: '', newValue: (a.spot ? 'added' : 'first free spot') + plate(a)};
-    }), ...rems.map(r => ({label: `Vehicle removed: ${r.label || r.ident}`, value: 'parked', newValue: 'removed'})),
+    }), ...rems.map(r => ({label: `Vehicle removed: ${r.label || r.ident}`, value: r.from || 'parked', newValue: 'removed'})),
     ...reps.map(r => ({label: `Vehicle replaced: ${carAt(r.spot)}`, value: carAt(r.spot), newValue: `${name(r.model)}`})),
     ...gives.map(pid => ({label: `Property given: ${prop(pid)}`, value: '', newValue: 'owned'})),
     ...Object.values(g.plates || {}).map(p => { const v = (G.vehicles || []).find(x => x.key === p.key); return {label: `Plate: ${v ? name(v.model) : p.key}`, value: p.from, newValue: p.to}; }),
@@ -6227,11 +6250,21 @@
         const spot = b.dataset.spot;
         if (g.remove[spot]) delete g.remove[spot];
         else { const car = gaCarAt(s.file, spot); g.remove[spot] = {spot, ident: b.dataset.ident || spot, model: car.v?.model, label: car.label};
+          if (car.v) delete g.remove[gaLooseId(car.v)];
           delete g.replace[spot]; delete S.ga.open[`${s.file}:${spot}`];
           if (car.v?.key) { delete g.plates[car.v.key]; delete g.upgrades[car.v.key]; }
           if (S.ga.replaceFor?.spot === spot) S.ga.replaceFor = null; }
         gaTidy(s.file); gaRender();
         ($(`[data-act="ga-rmcar"][data-spot="${CSS.escape(spot)}"]`) || $('[data-ga-q]'))?.focus({preventScroll: true});
+        return;
+      }
+      if (a === 'ga-rmloose') {                 // take a phone / personal / non-garage car out of the save (or keep it)
+        const rid = b.dataset.rid;
+        if (g.remove[rid]) delete g.remove[rid];
+        else { const car = gaLooseCar(s.file, rid); g.remove[rid] = {rid, ident: b.dataset.ident || rid, model: car.v?.model, label: car.label, from: car.from};
+          if (car.v?.spotId) delete g.remove[car.v.spotId]; }
+        gaTidy(s.file); gaRender();
+        ($(`[data-act="ga-rmloose"][data-rid="${CSS.escape(rid)}"]`) || $('[data-ga-q]'))?.focus({preventScroll: true});
         return;
       }
       if (a === 'ga-replace') {                 // choose a model for this car's spot; the keyboard goes to the search
