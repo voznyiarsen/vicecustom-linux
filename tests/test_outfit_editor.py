@@ -166,7 +166,9 @@ class Apply(unittest.TestCase):
             self.assertEqual(log[-1]['unverified'], [])
         tees = [['%08x' % g, '%08x' % st] for g, st in sorted(X.PS5_SEEN['jason']) if '%08x' % g in TEES_J]
         self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': tees, 'label': 'cbe62f7c'})), 'slot_clash')
-        self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [['6fa0a94b', 'cf0f312f']], 'label': 'cbe62f7c'})), 'unverified_garment')
+        self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [['be0ca13f', 'cf0f312f']], 'label': 'cbe62f7c'})), 'unverified_garment')
+        # 6fa0a94b is in Jason's bundled VCIA Takedown (1.47.0), so it is a known garment: another state needs the tick box
+        self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [['6fa0a94b', 'cf0f312f']], 'label': 'cbe62f7c'})), 'unknown_state')
         self.assertEqual(code(lambda: self.set_(self.b, 'lucia', EMPTY_J, {'kits': [['6fa0a94b', '44e21c90']], 'label': 'cbe62f7c'})), 'unverified_garment')
         self.assertEqual(code(lambda: self.set_(self.b, 'lucia', EMPTY_J, {'kits': [['f8511dd0', '7374b376']], 'label': 'cbe62f7c'})), 'not_compatible')
 

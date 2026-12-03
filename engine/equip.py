@@ -79,7 +79,9 @@ HIDES = {'lucia': {0x39fc8baa: 'the vest Armor Torso Military 000 002', 0xe54125
 # slots a game-written save shows worn, with what shows it (nothing else is verified)
 VERIFIED_SLOTS = {P.VEST_SLOT: 'the armour vest: worn in 3 game-written saves, both marks, 34 saves agree'}
 # state names a catalogue slot's kits have in the bundled outfits (the evidence for StateName, not a rule)
-STATES_SEEN = {}
+# STATES_SEEN_BY: the same per character, which is what state_for reads: a slot's states are the body's, so Jason's
+# tactical pants at another state (Bird in the Hand, 1.47.0) say nothing about Lucia's garments at that slot
+STATES_SEEN, STATES_SEEN_BY = {}, {}
 for _o in D.OUTFITS:
     for _g, _s in _o['kits']:
         _e = items.ITEMS.get(int(_g, 16))
@@ -87,6 +89,8 @@ for _o in D.OUTFITS:
         if _sl:
             STATES_SEEN.setdefault(_sl, {}).setdefault(_s, 0)
             STATES_SEEN[_sl][_s] += 1
+            _by = STATES_SEEN_BY.setdefault(_o['who'], {}).setdefault(_sl, {})
+            _by[_s] = _by.get(_s, 0) + 1
 
 
 def parse_hash(x):
@@ -216,7 +220,7 @@ def _records(t, who):
 
 def state_for(t, who, h, slot, rowmap):
     """(StateName to write, why). The game's own state for this very garment when any of the character's records holds
-    it (one state only); else BASE when every state seen at this slot (the bundled outfits and this save) is BASE or
+    it (one state only); else BASE when every state seen at this slot (this character's bundled outfits and this save) is BASE or
     none is seen; else None: the slot's garments use other states (shoes, some tops), so BASE would be a guess."""
     recs = _records(t, who)
     mine = {st for k, st in recs if k == h}
@@ -224,7 +228,7 @@ def state_for(t, who, h, slot, rowmap):
         return mine.pop(), 'the state this garment has in another of the character\'s outfits'
     if len(mine) > 1:
         return None, 'this garment has more than one state in the save'
-    seen = {st for k, st in recs if _kit_slot(k, rowmap) == slot} | {int(x, 16) for x in STATES_SEEN.get(slot, {})}
+    seen = {st for k, st in recs if _kit_slot(k, rowmap) == slot} | {int(x, 16) for x in STATES_SEEN_BY.get(who, {}).get(slot, {})}
     if seen <= {BASE}:
         return BASE, 'BASE: every garment seen at this slot uses it' if seen else 'BASE: no garment at this slot was ever seen worn (a guess)'
     return None, 'garments at this slot use states other than BASE'

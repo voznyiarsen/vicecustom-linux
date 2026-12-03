@@ -20,7 +20,11 @@ import test_vest_state as V
 J = M.joaat
 GLOVES, GLOVE_SLOT = 0xd63d6549, J('slotid_wardrobe_gloves')
 LUCIA_GLOVES = 0x51a1206f
-LEG_SLOT = J('slotid_wardrobe_lower_layer_02')                # every garment seen worn at this slot is BASE
+# a Jason clothing slot where every garment seen worn is BASE. lower_layer_02 was used until 1.47.0, when Jason's PS5-
+# tested Bird in the Hand brought its tactical pants (9e2ff786) at another state, so BASE there would now be a guess.
+LEG_SLOT = next(sl for sl in sorted({int(e['s'], 16) for e in E.items.ITEMS.values() if e['k'] == 'clothing' and e['c'] == 'J'})
+                if set(E.STATES_SEEN.get(sl, {})) == {'%08x' % E.BASE}
+                and sum(1 for e in E.items.ITEMS.values() if e['k'] == 'clothing' and e['c'] == 'J' and int(e['s'], 16) == sl) >= 2)
 LEGS = [e for e in E.items.ITEMS.values() if e['k'] == 'clothing' and int(e['s'], 16) == LEG_SLOT and e['c'] == 'J'][:2]
 LEG_A, LEG_B = (int(e['id'], 16) for e in LEGS)
 
