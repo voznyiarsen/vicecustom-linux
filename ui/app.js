@@ -149,6 +149,7 @@
     // the Autosave goes back into a fixed 2 MiB file: an edit that makes it bigger than this is refused (app.py)
     save_autosave_too_big: 'The Autosave would get too big to send back: at most 2,080,000 bytes fit. Make these edits on a manual save instead, or add fewer items.',
     save_cheats_layout: 'This save’s cheat lists don’t look the way Save Garage expects, so they are left alone.',
+    save_unlock_layout: 'This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.',
     save_read_only: 'That part of the save is read-only.',
     save_not_editable: 'Only numbers and true/false values can be changed.',
     save_bad_request: 'The edit didn’t match this save. Reload the page and try again.',
@@ -1691,6 +1692,7 @@
     const a = s.applied || {};
     for (const p of a.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     for (const p of a.removeItems?.remove || []) d.removeItems[`${p.owner}:${p.item}`] = p;
+    if (a.fixVariants === true) d.fixVariants = true;              // saved with the weapon variants made equippable
     if (a.garage) gaMerge(d, a.garage);
     if (a.world) d.world = JSON.parse(JSON.stringify(a.world));
     if (a.completion) d.completion = JSON.parse(JSON.stringify(a.completion));
@@ -1742,6 +1744,7 @@
   const draftList = d => ({money: Object.values(d.money), ammo: Object.values(d.ammo), stats: Object.values(d.stats), world: {...(d.world || {})},
                            raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {})),
                            ...(wdCount(d.items) ? {items: {add: Object.values(d.items)}} : {}), ...(rmCount(d.removeItems) ? {removeItems: {remove: Object.values(d.removeItems)}} : {}),
+                           ...(d.fixVariants ? {fixVariants: true} : {}),
                            ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
                            ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {}),
                            ...(consCount(d.missingAmmo) ? {missingAmmo: JSON.parse(JSON.stringify(d.missingAmmo))} : {}),
@@ -1779,7 +1782,7 @@
   const armoryCount = g => ARMORY.filter(k => k !== 'named' && armoryOn(g, k)).length;
   const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
-                         + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + gaCount(d.garage)
+                         + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
                          + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
@@ -1794,7 +1797,7 @@
   const itemsKey = it => (it?.add || []).map(p => wdKey(p.owner, p.item, p.gun)).sort().join(',');
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
     + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + gaSig(e?.garage)
-    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits);          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
+    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + (e?.fixVariants === true ? 'v' : '');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
   // a numeric input cell. kind: money|ammo|stat; init = value shown in the field
@@ -2418,6 +2421,7 @@
         <button class="btn quiet" data-act="wd-clear-all" data-who="${who}" ${wdPickCount(s.file, who) ? '' : 'disabled'}>Clear all categories</button></div>
         <p class="note">Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.</p></div>
       ${wdRemoveShops(s, who)}
+      ${wdFixVariants(s)}
       <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
   }
 
@@ -2437,6 +2441,23 @@
           ? `Keep ${whoName(who)}’s hair, make-up and tattoos`
           : `Remove ${whoName(who)}’s hair, make-up and tattoos (${nf.format(rem.count)})`}</button></div>
         <p class="note">${whoName(who)} has ${esc(kinds)} in this save. A save filled with every hairstyle, make-up or tattoo (for example by “Add everything” in an older version) can stop the game’s barber, salon and tattoo shops working. This takes them all back out so the shops work again; buy the ones you want again in the game. ${riskTag('caution')}</p></div>`;
+  }
+  // "Make added weapon variants equippable": a weapon variant (an edition, character or reward kit) that Save Garage
+  // 1.44.0 or earlier added shows under Progress > Weapons > Variants but the weapon locker won't equip it, because its
+  // state in the save's unlock list stayed 0. This raises every owned variant to 15, the state the game gives one you
+  // own (engine weaponunlocks.py, staged as fixVariants; PS5-confirmed by Necrul). Variants added now get it at once,
+  // so this only shows for a save that has such variants. It covers both characters: the state is one per variant.
+  function wdFixVariants(s) {
+    const v = S.items[s.file]?.variantStates;
+    if (!v || v.problem || !v.count) return '';
+    const on = !!draftOf(s.file).fixVariants;
+    return `<div class="wd-foot wd-fixvariants"><div class="row">
+        <button class="btn${on ? ' quiet' : ''}" data-act="wd-fix-variants" aria-pressed="${on}">${ic(on ? 'restore' : 'check')}${on
+          ? 'Leave the weapon variants as they are'
+          : `Make added weapon variants equippable (${nf.format(v.count)})`}</button></div>
+        <p class="note">${esc(v.count === 1 ? 'One weapon variant in this save is in the inventory but still locked: it shows under Progress > Weapons > Variants, but the weapon locker won’t equip it.'
+          : `${nf.format(v.count)} weapon variants in this save are in the inventory but still locked: they show under Progress > Weapons > Variants, but the weapon locker won’t equip them.`)}
+        Older versions of Save Garage added variants this way. This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away. Confirmed on a PS5 by Necrul. ${riskTag('tested')}</p></div>`;
   }
   const wdTag = t => `<span class="wd-tag wd-tag--${t}">${WD_TAG[t]}</span>`;
 
@@ -4904,7 +4925,7 @@
     const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns) + consCount(d.missingAmmo), consumables: consCount(d.consumables), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
-    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits); n.garage = gaCount(d.garage);
+    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits) + (d.fixVariants ? 1 : 0); n.garage = gaCount(d.garage);
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
   }
@@ -5652,7 +5673,8 @@
     }).filter(Boolean).concat([['variants', 'Gun finishes added'], ['mods', 'Gun extra parts added'], ['discover', 'Weapons and finishes discovered'], ['named', 'Finishes only named in the game’s text']]
       .filter(([k]) => armoryOn(d.guns, k)).map(([, label]) => ({label, value: '', newValue: 'all'})));
     const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
-      .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}));
+      .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}))
+      .concat(d.fixVariants ? [{label: 'Weapon variants made equippable', value: '', newValue: S.items[s.file]?.variantStates?.count || 'all'}] : []);
     // a consumable as the engine's log names it, "Adrenaline (Lucia)", from what it carries to the most (once the Ammo tab has read it)
     const consList = Object.entries(d.consumables || {}).flatMap(([k, ids]) => (Array.isArray(ids) ? ids : []).map(id => {
       const x = S.detail[s.file]?.consumables?.characters?.find(c => c.key === k)?.consumables?.find(y => y.id === id);
@@ -6139,6 +6161,11 @@
       if (a === 'wd-all') { wdAddAll(s.file, W.who, W.cat, W.gun); wdRender(true); return; }
       if (a === 'wd-everything') { wdAddAll(s.file, b.dataset.who, 'all'); wdRender(true); return; }
       if (a === 'wd-clothing') { wdAddClothing(s.file); wdRender(true); return; }
+      if (a === 'wd-fix-variants') {              // stage or unstage making the owned weapon variants equippable
+        if (d.fixVariants) delete d.fixVariants; else d.fixVariants = true;
+        wdRender(true);
+        return;
+      }
       if (a === 'wd-remove-shops') {              // stage or unstage removing a character's shop cosmetics (hair, make-up, tattoos)
         const who = b.dataset.who, rem = S.items[s.file]?.removable?.[who];
         if (rem && rem.count) {

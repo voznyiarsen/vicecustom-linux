@@ -2505,5 +2505,14 @@
 "Holds": "Contient",
 "What to do with this outfit slot": "Que faire de cet emplacement de tenue",
 "{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "{0} vêtements n’ont pas pu être ajoutés : l’inventaire est presque plein, Save Garage en a donc ajouté autant que possible dans la limite de {0} emplacements.",
-"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Les marquer comme découverts ne fait que cocher les armes et finitions dans le compendium, que compte l’onglet Complétion. Cela ne les donne à personne : pour posséder les finitions, activez « Every finish on the guns they have »."
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Les marquer comme découverts ne fait que cocher les armes et finitions dans le compendium, que compte l’onglet Complétion. Cela ne les donne à personne : pour posséder les finitions, activez « Every finish on the guns they have ».",
+"Make added weapon variants equippable ({0})": "Rendre équipables les variantes d’armes ajoutées ({0})",
+"Leave the weapon variants as they are": "Laisser les variantes d’armes telles quelles",
+"One weapon variant in this save is in the inventory but still locked: it shows under Progress > Weapons > Variants, but the weapon locker won’t equip it.": "Une variante d’arme de cette sauvegarde est dans l’inventaire mais encore verrouillée : elle apparaît dans Progress > Weapons > Variants, mais l’armurerie ne l’équipe pas.",
+"{0} weapon variants in this save are in the inventory but still locked: they show under Progress > Weapons > Variants, but the weapon locker won’t equip them.": "{0} variantes d’armes de cette sauvegarde sont dans l’inventaire mais encore verrouillées : elles apparaissent dans Progress > Weapons > Variants, mais l’armurerie ne les équipe pas.",
+"Older versions of Save Garage added variants this way.": "Les anciennes versions de Save Garage ajoutaient les variantes de cette façon.",
+"This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "Ceci donne à chacune l’état que le jeu donne à une variante que vous possédez, pour Lucia et Jason ; les variantes ajoutées désormais l’obtiennent tout de suite.",
+"Confirmed on a PS5 by Necrul.": "Confirmé sur une PS5 par Necrul.",
+"Weapon variants made equippable": "Variantes d’armes rendues équipables",
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "Les listes de déblocage de cette sauvegarde ne sont pas comme Save Garage s’y attend, les variantes d’armes restent donc telles quelles."
 }

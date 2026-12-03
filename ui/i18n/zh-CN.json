@@ -2508,5 +2508,14 @@
 "Holds": "当前：",
 "What to do with this outfit slot": "如何处理此服装槽位",
 "{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "有 {0} 件服装放不下：库存快满了，所以 Save Garage 只添加了 {0} 个栏位内能放下的数量。",
-"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "标记为已发现只会在图鉴中勾选武器和涂装，完成度标签页会计入。它不会把它们给任何人：要拥有涂装，请打开“Every finish on the guns they have”。"
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "标记为已发现只会在图鉴中勾选武器和涂装，完成度标签页会计入。它不会把它们给任何人：要拥有涂装，请打开“Every finish on the guns they have”。",
+"Make added weapon variants equippable ({0})": "让添加的武器变体可以装备（{0}）",
+"Leave the weapon variants as they are": "保持武器变体不变",
+"One weapon variant in this save is in the inventory but still locked: it shows under Progress > Weapons > Variants, but the weapon locker won’t equip it.": "此存档中有 1 个武器变体在库存里但仍被锁定：它会显示在 Progress > Weapons > Variants 中，但武器柜无法装备它。",
+"{0} weapon variants in this save are in the inventory but still locked: they show under Progress > Weapons > Variants, but the weapon locker won’t equip them.": "此存档中有 {0} 个武器变体在库存里但仍被锁定：它们会显示在 Progress > Weapons > Variants 中，但武器柜无法装备它们。",
+"Older versions of Save Garage added variants this way.": "旧版本的 Save Garage 就是这样添加变体的。",
+"This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "这会为每个变体设置游戏给已拥有变体的状态，露西亚和杰森都适用；今后添加的变体会立即获得该状态。",
+"Confirmed on a PS5 by Necrul.": "已由 Necrul 在 PS5 上确认。",
+"Weapon variants made equippable": "已让武器变体可以装备",
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "此存档的解锁列表与 Save Garage 预期的不同，因此武器变体保持不变。"
 }

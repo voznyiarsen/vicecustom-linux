@@ -2505,5 +2505,14 @@
 "Holds": "Содержит",
 "What to do with this outfit slot": "Что сделать с этим слотом нарядов",
 "{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "{0} предметов одежды не поместились: инвентарь почти заполнен, поэтому Save Garage добавил столько, сколько помещается в {0} слотов.",
-"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Отметка «обнаружено» лишь отмечает оружие и раскраски в справочнике, который учитывает вкладка «Прохождение». Она никому их не выдаёт: чтобы получить раскраски, включите «Every finish on the guns they have»."
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Отметка «обнаружено» лишь отмечает оружие и раскраски в справочнике, который учитывает вкладка «Прохождение». Она никому их не выдаёт: чтобы получить раскраски, включите «Every finish on the guns they have».",
+"Make added weapon variants equippable ({0})": "Сделать добавленные варианты оружия доступными для экипировки ({0})",
+"Leave the weapon variants as they are": "Оставить варианты оружия как есть",
+"One weapon variant in this save is in the inventory but still locked: it shows under Progress > Weapons > Variants, but the weapon locker won’t equip it.": "Один вариант оружия в этом сохранении есть в инвентаре, но всё ещё заблокирован: он виден в Progress > Weapons > Variants, но оружейный шкаф его не экипирует.",
+"{0} weapon variants in this save are in the inventory but still locked: they show under Progress > Weapons > Variants, but the weapon locker won’t equip them.": "Варианты оружия в этом сохранении ({0}) есть в инвентаре, но всё ещё заблокированы: они видны в Progress > Weapons > Variants, но оружейный шкаф их не экипирует.",
+"Older versions of Save Garage added variants this way.": "Старые версии Save Garage добавляли варианты именно так.",
+"This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "Это даёт каждому состояние, которое игра даёт принадлежащему вам варианту, для Лусии и Джейсона; варианты, добавленные теперь, получают его сразу.",
+"Confirmed on a PS5 by Necrul.": "Подтверждено на PS5 игроком Necrul.",
+"Weapon variants made equippable": "Варианты оружия доступны для экипировки",
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "Списки разблокировок в этом сохранении выглядят не так, как ожидает Save Garage, поэтому варианты оружия остаются как есть."
 }

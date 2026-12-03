@@ -2505,5 +2505,14 @@
 "Holds": "تحتوي على",
 "What to do with this outfit slot": "ماذا تفعل بخانة الأزياء هذه",
 "{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "لم تتسع {0} من قطع الملابس: المخزون ممتلئ تقريبًا، لذا أضاف Save Garage ما يتسع ضمن {0} خانة.",
-"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "وضع علامة «مُكتشف» يضع علامة على الأسلحة والتشطيبات في الموسوعة فقط، والتي يحسبها تبويب الإكمال. لا يمنحها لأحد: لامتلاك التشطيبات، فعّل «Every finish on the guns they have»."
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "وضع علامة «مُكتشف» يضع علامة على الأسلحة والتشطيبات في الموسوعة فقط، والتي يحسبها تبويب الإكمال. لا يمنحها لأحد: لامتلاك التشطيبات، فعّل «Every finish on the guns they have».",
+"Make added weapon variants equippable ({0})": "اجعل متغيرات الأسلحة المضافة قابلة للتجهيز ({0})",
+"Leave the weapon variants as they are": "اترك متغيرات الأسلحة كما هي",
+"One weapon variant in this save is in the inventory but still locked: it shows under Progress > Weapons > Variants, but the weapon locker won’t equip it.": "يوجد متغير سلاح واحد في هذا الحفظ ضمن المخزون لكنه ما زال مقفلًا: يظهر في Progress > Weapons > Variants، لكن خزانة الأسلحة لا تجهّزه.",
+"{0} weapon variants in this save are in the inventory but still locked: they show under Progress > Weapons > Variants, but the weapon locker won’t equip them.": "توجد {0} من متغيرات الأسلحة في هذا الحفظ ضمن المخزون لكنها ما زالت مقفلة: تظهر في Progress > Weapons > Variants، لكن خزانة الأسلحة لا تجهّزها.",
+"Older versions of Save Garage added variants this way.": "كانت الإصدارات الأقدم من Save Garage تضيف المتغيرات بهذه الطريقة.",
+"This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "يمنح هذا كل متغير الحالة التي تمنحها اللعبة لمتغير تملكه، للوسيا وجيسون؛ والمتغيرات التي تُضاف من الآن تحصل عليها فورًا.",
+"Confirmed on a PS5 by Necrul.": "أكّده Necrul على PS5.",
+"Weapon variants made equippable": "أصبحت متغيرات الأسلحة قابلة للتجهيز",
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "قوائم الفتح في هذا الحفظ ليست كما يتوقع Save Garage، لذا تبقى متغيرات الأسلحة كما هي."
 }

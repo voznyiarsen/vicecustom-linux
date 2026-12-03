@@ -2505,5 +2505,14 @@
 "Holds": "Bevat",
 "What to do with this outfit slot": "Wat er met deze outfitplek moet gebeuren",
 "{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "{0} kledingstukken pasten niet: de inventaris is bijna vol, dus Save Garage heeft er zoveel toegevoegd als binnen {0} plaatsen passen.",
-"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Als ontdekt markeren vinkt de wapens en afwerkingen alleen af in het compendium, dat het tabblad Voltooiing telt. Het geeft ze aan niemand: zet „Every finish on the guns they have” aan om de afwerkingen te bezitten."
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Als ontdekt markeren vinkt de wapens en afwerkingen alleen af in het compendium, dat het tabblad Voltooiing telt. Het geeft ze aan niemand: zet „Every finish on the guns they have” aan om de afwerkingen te bezitten.",
+"Make added weapon variants equippable ({0})": "Toegevoegde wapenvarianten uitrustbaar maken ({0})",
+"Leave the weapon variants as they are": "De wapenvarianten laten zoals ze zijn",
+"One weapon variant in this save is in the inventory but still locked: it shows under Progress > Weapons > Variants, but the weapon locker won’t equip it.": "Eén wapenvariant in deze save zit in de inventaris maar is nog vergrendeld: hij staat onder Progress > Weapons > Variants, maar de wapenkluis rust hem niet uit.",
+"{0} weapon variants in this save are in the inventory but still locked: they show under Progress > Weapons > Variants, but the weapon locker won’t equip them.": "{0} wapenvarianten in deze save zitten in de inventaris maar zijn nog vergrendeld: ze staan onder Progress > Weapons > Variants, maar de wapenkluis rust ze niet uit.",
+"Older versions of Save Garage added variants this way.": "Oudere versies van Save Garage voegden varianten zo toe.",
+"This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "Dit geeft elke variant de status die het spel geeft aan een variant die je bezit, voor Lucia en Jason; varianten die je vanaf nu toevoegt krijgen die meteen.",
+"Confirmed on a PS5 by Necrul.": "Bevestigd op een PS5 door Necrul.",
+"Weapon variants made equippable": "Wapenvarianten uitrustbaar gemaakt",
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "De ontgrendellijsten van deze save zien er niet uit zoals Save Garage verwacht, dus de wapenvarianten blijven zoals ze zijn."
 }

@@ -440,7 +440,7 @@ def apply(b, choice):
             b1, ilog = items.apply(b, {'add': [{'owner': who, 'item': g} for who in sorted(lacking, key=lambda w: NTH[w])
                                                for g in lacking[who]]})
             for x in ilog:
-                if x.get('what') == 'items':
+                if x.get('what') == 'items' and x.get('character'):     # not the variants' unlock line (weaponunlocks.py)
                     x['label'] = 'Items added for saved outfits (%s)' % NAME[x['character']]
             log += ilog
     # 2. the records, rewritten in the section's text from the last to the first, so every span found stays put

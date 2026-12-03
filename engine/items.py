@@ -27,7 +27,10 @@ research_scratch/megasave/notes/inventory.md section 9 describes it:
     weapon in OwnedWeaponsHistory, in its sorted place (not for thrown weapons, as the game leaves them out);
   * an edition kit: one main-list row under the gun, not equipped (the kit in use stays as it is); a gun's base kit
     the gun lacks: the kit with its factory parts, equipped only when the gun has no kit in use;
-  * a part, camo or metal finish: one main-list row under the gun's base kit, not equipped (the part fitted stays).
+  * a part, camo or metal finish: one main-list row under the gun's base kit, not equipped (the part fitted stays);
+  * the unlock lists (weaponunlocks.py): every weapon variant (a kit that isn't the gun's base kit) the characters own,
+    the ones added here and any added before, at the state the game gives an owned one, 15, so the weapon locker
+    equips it (PS5-confirmed by Necrul); the state of anything else is left as it is.
   Every new row holds 1 (thrown ammo excepted) and is registered in Items as (row << 4) | list; a new parent (a new gun,
   a new kit) goes into ParentGuids with its first child. GUIDs follow the game's pattern: the console's high 32 bits
   (those of Lucia's root row, sp_player) and the low bits counting up from the highest GUID of that console in any
@@ -62,6 +65,7 @@ import featurelib as fl
 import guns
 import itemcatalog
 import money
+import weaponunlocks
 
 FEATURE = 'items'
 SEC = money.SEC_INV
@@ -597,6 +601,10 @@ def apply(b, choice):
         log += [dict(x, what='completion', step=x.get('what')) if x.get('what') == 'compendium' else x for x in clog]
         out, klog = checklist.apply(out, {'overall': 'recompute'})
         log += [dict(x, what='completion', step=x.get('what'), label='100% completion') for x in klog]
+    # the unlock lists: every weapon variant the characters own at the state the game gives an owned one (15), so
+    # the weapon locker equips it (weaponunlocks.py; PS5-confirmed by Necrul)
+    out, ulog = weaponunlocks.after_edit(out)
+    log += ulog
     log[0]['bytes'] = len(out) - len(b)
     return out, log
 

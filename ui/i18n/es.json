@@ -2505,5 +2505,14 @@
 "Holds": "Contiene",
 "What to do with this outfit slot": "Qué hacer con este hueco de atuendo",
 "{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "{0} prendas no cupieron: el inventario está casi lleno, así que Save Garage añadió todas las que caben dentro de {0} espacios.",
-"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Marcarlos como descubiertos solo los tacha en el compendio, que cuenta la pestaña Completado. No se los da a nadie: para tener los acabados, activa «Every finish on the guns they have»."
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Marcarlos como descubiertos solo los tacha en el compendio, que cuenta la pestaña Completado. No se los da a nadie: para tener los acabados, activa «Every finish on the guns they have».",
+"Make added weapon variants equippable ({0})": "Hacer equipables las variantes de armas añadidas ({0})",
+"Leave the weapon variants as they are": "Dejar las variantes de armas como están",
+"One weapon variant in this save is in the inventory but still locked: it shows under Progress > Weapons > Variants, but the weapon locker won’t equip it.": "Una variante de arma de esta partida está en el inventario pero sigue bloqueada: aparece en Progress > Weapons > Variants, pero el armero no la equipa.",
+"{0} weapon variants in this save are in the inventory but still locked: they show under Progress > Weapons > Variants, but the weapon locker won’t equip them.": "{0} variantes de armas de esta partida están en el inventario pero siguen bloqueadas: aparecen en Progress > Weapons > Variants, pero el armero no las equipa.",
+"Older versions of Save Garage added variants this way.": "Las versiones anteriores de Save Garage añadían las variantes así.",
+"This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "Esto le da a cada una el estado que el juego da a una variante que tienes, para Lucia y Jason; las variantes que se añadan a partir de ahora lo reciben al momento.",
+"Confirmed on a PS5 by Necrul.": "Confirmado en una PS5 por Necrul.",
+"Weapon variants made equippable": "Variantes de armas hechas equipables",
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "Las listas de desbloqueo de esta partida no son como Save Garage espera, así que las variantes de armas se quedan como están."
 }

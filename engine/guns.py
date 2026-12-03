@@ -17,6 +17,10 @@ WHAT IT CHANGES (inventory section d3f59a5e, Lucia's inventory 0 and Jason's inv
   They are left out of OwnedWeaponsHistory, as the game leaves them out.
   Compendium (dbf71c51): a weapon that isn't discovered yet is added with its counters (compendium.py), and the 100%
   figure is worked out again (checklist.py).
+  Unlock lists (weaponunlocks.py): a gun whose recipe kit is a variant (a story gun's character kit, for example) and
+  the finishes the armory switches add are variants the characters then own: each gets the state the game gives an
+  owned variant, 15, so the weapon locker equips it (PS5-confirmed by Necrul). Guns and base kits are left as they
+  are: the game keeps them at 14 whether they are owned or not.
 
   New rows are appended with money.py's row helpers (_add_row, _parent_index, _fresh_guid), the mechanism the money
   boxes use; the weapons-list row is appended column by column the same way. Existing rows, their order and every
@@ -943,4 +947,8 @@ def apply(b, choice):
     out, xlog, seen, named = _extend(out, extra)
     log += xlog
     out, log = _discover(out, log, list(discovered) + list(seen) + list(named), extra['discover'], extra['named'])
+    if out is not b:                                # the unlock lists: every variant owned at the state of an owned one
+        import weaponunlocks                        # (weaponunlocks.py imports this module)
+        out, ulog = weaponunlocks.after_edit(out)
+        log += ulog
     return out, log

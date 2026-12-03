@@ -2505,5 +2505,14 @@
 "Holds": "Zawiera",
 "What to do with this outfit slot": "Co zrobić z tym miejscem na strój",
 "{0} garments didn’t fit: the inventory is nearly full, so Save Garage added as many as fit within {0} slots.": "{0} ubrań się nie zmieściło: ekwipunek jest prawie pełny, więc Save Garage dodał tyle, ile mieści się w {0} miejscach.",
-"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Oznaczenie jako odkryte tylko odhacza bronie i wykończenia w kompendium, które liczy karta Ukończenie. Nikomu ich nie daje: aby je mieć, włącz „Every finish on the guns they have”."
+"Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.": "Oznaczenie jako odkryte tylko odhacza bronie i wykończenia w kompendium, które liczy karta Ukończenie. Nikomu ich nie daje: aby je mieć, włącz „Every finish on the guns they have”.",
+"Make added weapon variants equippable ({0})": "Pozwól wyposażyć dodane warianty broni ({0})",
+"Leave the weapon variants as they are": "Zostaw warianty broni bez zmian",
+"One weapon variant in this save is in the inventory but still locked: it shows under Progress > Weapons > Variants, but the weapon locker won’t equip it.": "Jeden wariant broni w tym zapisie jest w ekwipunku, ale nadal zablokowany: widać go w Progress > Weapons > Variants, ale szafka z bronią go nie wyposaża.",
+"{0} weapon variants in this save are in the inventory but still locked: they show under Progress > Weapons > Variants, but the weapon locker won’t equip them.": "Warianty broni w tym zapisie ({0}) są w ekwipunku, ale nadal zablokowane: widać je w Progress > Weapons > Variants, ale szafka z bronią ich nie wyposaża.",
+"Older versions of Save Garage added variants this way.": "Starsze wersje Save Garage dodawały warianty w ten sposób.",
+"This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away.": "To nadaje każdemu stan, który gra nadaje posiadanemu wariantowi, dla Lucii i Jasona; warianty dodane od teraz dostają go od razu.",
+"Confirmed on a PS5 by Necrul.": "Potwierdzone na PS5 przez Necrula.",
+"Weapon variants made equippable": "Warianty broni można wyposażyć",
+"This save’s unlock lists don’t look the way Save Garage expects, so the weapon variants are left as they are.": "Listy odblokowań w tym zapisie nie wyglądają tak, jak oczekuje Save Garage, więc warianty broni pozostają bez zmian."
 }

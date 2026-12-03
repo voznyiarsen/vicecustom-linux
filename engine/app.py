@@ -1222,6 +1222,8 @@ def slot_items(slot):
         out = items.read(b)
         out['sizeLimit'] = slot.get('sizeLimit')
         out['removable'] = items.removable_status(b)       # shop cosmetics (hair, make-up, tattoos) the Remove button can take out
+        import weaponunlocks
+        out['variantStates'] = weaponunlocks.status(b)     # owned weapon variants the locker won't equip yet (fixVariants)
         try:
             import outfits
             out['outfits'], out['errors'] = outfits.read(b), {}
@@ -1830,6 +1832,11 @@ def patch_edits(body):
         if not isinstance(body['removeItems'], dict):
             raise ValueError('removeItems must be an object')
         edits['removeItems'] = body['removeItems']
+    if body.get('fixVariants') is not None:     # owned weapon variants made equippable (weaponunlocks.py)
+        if body['fixVariants'] is not True and body['fixVariants'] is not False:
+            raise ValueError('fixVariants must be true or false')
+        if body['fixVariants']:
+            edits['fixVariants'] = True
     if body.get('consumables'):                 # the Ammo tab's consumables, to the most a character carries (consumables.py)
         if not isinstance(body['consumables'], dict):
             raise ValueError('consumables must be an object')
