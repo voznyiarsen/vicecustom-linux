@@ -3193,9 +3193,9 @@ def xbox_zip(data):
 import platforms
 
 PLATFORM_KEEP = 12
-PLATFORM_TARGETS = ('xbox', 'victory', 'whiplash', 'ps5-file')
+PLATFORM_TARGETS = ('xbox', 'victory', 'whiplash', 'ps5-file', 'ps5-container')
 PLATFORM_MODES = {'xbox': ('blobs',), 'victory': ('profile', 'alone', 'folder'), 'whiplash': ('backup', 'folder'),
-                  'ps5-file': ('file',)}
+                  'ps5-file': ('file',), 'ps5-container': ('container',)}
 PLATFORM_NAMES = {'ps5': 'PS5', 'xbox': 'Xbox Series', 'victory': 'VIctory', 'whiplash': 'Whiplash'}
 PLATFORM_README = {
     'victory': '''GTA VI story save for VIctory, made by Save Garage {version}: {what}.
@@ -3437,12 +3437,14 @@ def platform_export(body):
         data, name = money.repad(jsav), xboxsave.name_for(dest)
         summary = {'how': 'file'}
     else:
+        if target == 'ps5-container' and dest == xboxsave.AUTOSAVE_SLOT and len(jsav) > savedit.AUTOSAVE_MAX:
+            raise Fail('save_autosave_too_big', '%d bytes, at most %d' % (len(jsav), savedit.AUTOSAVE_MAX))
         keys = xbox_keys()
         if keys is None:
             raise Fail('xbox_keys_missing')
         profile, _ = platform_base(body, src) if target in ('victory', 'whiplash') else (None, None)
         if mode is None:
-            mode = {'xbox': 'blobs', 'victory': 'profile' if profile is not None else None,
+            mode = {'xbox': 'blobs', 'ps5-container': 'container', 'victory': 'profile' if profile is not None else None,
                     'whiplash': 'backup' if profile is not None else 'folder'}[target]
             if mode is None:
                 raise Fail('platform_need_profile')
@@ -3454,7 +3456,8 @@ def platform_export(body):
         if container is None and profile is not None:
             found = next((s for s in platforms.profile_saves(profile) if s['slot'] == dest and s['asav']), None)
             template = found['asav'] if found else None
-        asav = platforms.make_asav(jsav, keys, dest, xboxsave.XBOX, container=container, original=jsav if unchanged else None,
+        version = xboxsave.PS5 if target == 'ps5-container' else xboxsave.XBOX
+        asav = platforms.make_asav(jsav, keys, dest, version, container=container, original=jsav if unchanged else None,
                                    template=template, title=src['title'],
                                    percent=platform_percent(jsav) if container is None and template is None else None)
         h = xboxsave.parse_header(asav)
@@ -3462,6 +3465,9 @@ def platform_export(body):
         if target == 'xbox':
             data, summary = platforms.xbox_zip(asav, dest, jsav, keys, PLATFORM_README['xbox'].format(version=VERSION, what=what, slot=dest))
             name = '%s-xbox.zip' % dest
+        elif target == 'ps5-container':
+            data, summary = platforms.ps5_container(asav, jsav, keys)
+            name = xboxsave.name_for(dest)
         elif mode == 'folder':
             folder = platforms.TITLE_ID + '/' + platforms.SAVES + platforms.container_folder(dest)
             readme = PLATFORM_README['victory-folder'].format(version=VERSION, what=what, folder=folder,

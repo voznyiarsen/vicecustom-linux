@@ -1358,7 +1358,7 @@ the game's container from the slot's `chives.dat`, so it can go to another platf
 
 `POST /api/platform/export` with:
 
-- `target`: `xbox`, `victory`, `whiplash` or `ps5-file`;
+- `target`: `xbox`, `victory`, `whiplash`, `ps5-file` or `ps5-container`;
 - either `selectionId` (the file open on its own, as saved: unsaved edits are left out) or `file` (a save of the open PS5
   download, edited or not, e.g. `sdimg_SAVEDATASARC0001`);
 - `slot`: the story slot it takes there (default: its own);
@@ -1375,7 +1375,8 @@ the game's container from the slot's `chives.dat`, so it can go to another platf
 | `victory` `alone` | the same zip with this one save | The same; every other save the player has on VIctory goes |
 | `victory` or `whiplash` `folder` | `Save Garage - SARC0003 folder.zip`: `7952987A/saves/…/SARC0003~<hash>/v<N>/` with a version above any the player has (1000 when the profile isn't known) | With the game closed, copy `7952987A` into the game's data folder and let it merge; the game reads the newest version |
 | `whiplash` `backup` | `Save Garage - SARC0003 for Whiplash.zip`: the same title-folder backup, settings and `storage/` too, with only that slot changed | With the game closed, rename the old `7952987A` folder (to `7952987A-before`), put this one in its place. Whiplash has no published import; a build with F1 > IMPORT SAVE takes the VIctory zip |
-| `ps5-file` | the decrypted file (`SARC0003`, or `memory.dat` for the Autosave), ending with the zero bytes the game writes after its JSON | Into a PS5 download's save through `/api/recover-slot` (below) |
+| `ps5-file` | the decrypted file (`SARC0003`, or `memory.dat` for the Autosave), ending with the zero bytes the game writes after its JSON | Into a PS5 download's save through `/api/recover-slot` (below). Not into a save mounted on a jailbroken PS5: the game reads the container there, not the decrypted file |
+| `ps5-container` | the file as the PS5 keeps it inside its save image: the container, version 1, with the current time; `SARC0003`, or for the Autosave a `memory.dat` of exactly 2 MiB. Needs the key file. An Autosave over 2,080,000 bytes is `save_autosave_too_big` | On a jailbroken PS5 with the game closed, in Garlic Manager: mount the slot's save (`sdimg_SAVEDATASARC0003`, `sdimg_sce_sdmemory`), replace the file of that name, unmount |
 
 Each zip has a `README - Save Garage.txt` saying the same, and that it is experimental. Every container is written for
 its slot: an unchanged save in its own slot keeps the game's encrypted bytes (only the version, the header checksum and
@@ -1394,7 +1395,7 @@ The answer is kept (the newest 12, in `platform/exports/`):
  "experimental": true, "tested": false}
 ```
 
-`GET /api/platform/download?id=…` answers the file (`application/zip`, or `application/octet-stream` for `ps5-file`)
+`GET /api/platform/download?id=…` answers the file (`application/zip`, or `application/octet-stream` for `ps5-file` and `ps5-container`)
 with `Content-Disposition: attachment` and the name in both forms (ASCII and RFC 5987).
 
 `GET /api/platform/status` answers what `GET /api/xbox/status` does (whether the key file is set up, where it is
@@ -1411,6 +1412,11 @@ the save it replaces, and `POST /api/recover-slot` puts it in that save (GarlicS
 account; the save keeps its own mission title on the PS5). Then the download goes back with Send back as usual, and
 "Put the originals back" undoes it. The Autosave keeps its 2,080,000-byte limit. The page shows these steps, from the
 Xbox cloud download to Send back, wherever the player is on the way.
+
+A jailbroken PS5 with Garlic Manager takes the `ps5-container` export instead, with no Data Transfer and no GarlicSaves
+sign-in. An unedited Xbox Series Autosave converted this way (the same ciphertext, version 1, the current time, filled to
+2 MiB) was loaded in the game on a jailbroken PS5 (PPSA38500) on 3 Dec 2026. That file was made by a separate script with
+the same steps; a manual slot, an edited save and a save moved to another slot haven't been loaded on a console yet.
 
 ### Errors
 

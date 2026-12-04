@@ -790,6 +790,28 @@ def make_asav(jsav, keys, slot, version=X.XBOX, container=None, original=None, t
     return X.encode(bytes(jsav), head, keys, version)
 
 
+def ps5_container(asav, jsav, keys, now=None):
+    """The save file as a PS5 keeps it inside a save image (sdimg_...), for a tool that mounts the image on a jailbroken
+    PS5 and replaces the file in it, such as Garlic Manager: the encrypted container, not the decrypted JSAV. asav is a
+    PS5 container (make_asav with version X.PS5). It gets the current time, never an earlier one than its own, as
+    Continue loads the newest save (encsave.py), and the Autosave is filled up to its fixed 2 MiB memory.dat. The result
+    is decoded again and must give jsav back. Returns (bytes, summary)."""
+    h = X.parse_header(asav)
+    X.check_story_header(h, len(asav))
+    if h.version != X.PS5:
+        raise PlatformError('platform_not_ps5', 'version %d' % h.version)
+    when = max(int(time.time() if now is None else now), h.time + 1)
+    head = bytearray(asav[:X.HDR])
+    struct.pack_into('<Q', head, X.OFF_TIME, when)
+    out = X._seal(head, asav[X.HDR:h.end - X.TAG], X._need(keys))
+    if h.slot == X.AUTOSAVE_SLOT:
+        out = X.to_ps5_autosave_file(out)
+    back, bh = X.decode(out, keys)
+    if back != bytes(jsav) or (bh.version, bh.slot, bh.time) != (X.PS5, h.slot, when):
+        raise PlatformError('xbox_verify_failed', 'the PS5 container does not give the save back')
+    return out, {'how': 'container', 'time': when}
+
+
 def _dirs_for(paths):
     out = set()
     for p in paths:
