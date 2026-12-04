@@ -4226,7 +4226,7 @@
             </div>
           </div></li>`;
       }).filter(Boolean).join('')
-        + ((!lf || lf === 'exclusive') ? edLoose.filter(a => matchesQ(`${X.byId.get(a.model)?.label || ''} edition waiting`).toLowerCase()).map(a => {
+        + ((!lf || lf === 'exclusive') ? edLoose.filter(a => matchesQ(`${X.byId.get(a.model)?.label || ''} edition waiting`.toLowerCase())).map(a => {
             const m = X.byId.get(a.model);
             return `<li class="ga-vcard is-loose is-new"><div class="ga-vcard-top"><div class="ga-vcard-media">${gaPic(m, 'ga-vcard-pic')}
               <span class="ga-spot-badge">Waiting for delivery</span><div class="ga-vcard-badges"><span class="ga-flag new">Will be added</span></div></div>
