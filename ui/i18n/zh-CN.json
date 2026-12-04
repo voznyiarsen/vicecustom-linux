@@ -2983,5 +2983,16 @@
 "Jason’s last strength level has to come from the gym in the game: a level {0} written into the save gets stuck there.": "Jason 的最后一级力量必须在游戏里的健身房练出来：写进存档的 {0} 级会卡在那里。",
 "Strength goes up to level {0}, cardio and focus up to level {1}. Jason’s last strength level has to come from the gym in the game: a level {2} written into the save gets stuck there. The game keeps each level in two places, and both are changed together.": "力量最高到 {0} 级，有氧和专注最高到 {1} 级。Jason 的最后一级力量必须在游戏里的健身房练出来：写进存档的 {2} 级会卡在那里。游戏把每个等级保存在两个地方，两处会一起修改。",
 "Clears the fog of war from the whole map, all {0} regions. This save has {1} uncovered, and {2} are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "清除整张地图的战争迷雾，共 {0} 个区域。此存档已揭开 {1} 个区域，还有 {2} 个仍被覆盖。每个有名字的地区也会被标记为已去过，和游戏自己揭开整张地图时一样。",
-"Clears the fog of war from the regions Save Garage knows so far, about {0} of the map’s {1}; the others stay covered until you explore them. This save has {2} uncovered, and {3} of the known ones are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "清除 Save Garage 目前已知区域的战争迷雾，约为地图 {1} 个区域中的 {0} 个；其余区域在你探索之前仍保持遮盖。此存档中有 {2} 个区域已揭开，已知区域中仍有 {3} 个被遮盖。每个有名字的地区也会被标记为已去过，和游戏自己揭开整张地图时一样。"
+"Clears the fog of war from the regions Save Garage knows so far, about {0} of the map’s {1}; the others stay covered until you explore them. This save has {2} uncovered, and {3} of the known ones are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "清除 Save Garage 目前已知区域的战争迷雾，约为地图 {1} 个区域中的 {0} 个；其余区域在你探索之前仍保持遮盖。此存档中有 {2} 个区域已揭开，已知区域中仍有 {3} 个被遮盖。每个有名字的地区也会被标记为已去过，和游戏自己揭开整张地图时一样。",
+"A night-time encounter from Chapter {0} on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-{1} or cash, and the Furverts’ hideout.": "第 {0} 章起的夜间遭遇：在 Crosstown 的 Miramar Drive 载上身穿狐狸装的男子 Chase，帮他甩掉警察。奖励是 Furry DW-{1} 或现金，以及 Furverts 的藏身处。",
+"A Chapter {0} task: find Felipe at the bar in Millport before Power Play.": "第 {0} 章任务：在 Power Play 之前去 Millport 的酒吧找到 Felipe。",
+"Done in this save.": "此存档中已完成。",
+"Probably done in this save.": "此存档中可能已完成。",
+"Missed in this save.": "此存档中已错过。",
+"Not missed in this save: it can still turn up.": "此存档中尚未错过：它仍可能出现。",
+"This save can’t tell yet.": "此存档暂时无法判断。",
+"Missed: the post was never opened, and its chapter is over.": "已错过：该帖子从未打开，且所在章节已结束。",
+"The post is in the save but hasn’t been opened yet.": "该帖子在存档中，但尚未打开。",
+"Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "Save Garage 暂时无法恢复此事件：尚不清楚哪条记录能重新激活它。",
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "列表中也会显示其他可错过的事件，方便你查看此存档错过了什么。只有带开关的事件才能恢复。"
 }

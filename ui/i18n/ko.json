@@ -2980,5 +2980,16 @@
 "Jason’s last strength level has to come from the gym in the game: a level {0} written into the save gets stuck there.": "Jason의 마지막 근력 레벨은 게임 속 헬스장에서 올려야 해요. 세이브에 써 넣은 레벨 {0}는 그 자리에서 멈춘 채로 남아요.",
 "Strength goes up to level {0}, cardio and focus up to level {1}. Jason’s last strength level has to come from the gym in the game: a level {2} written into the save gets stuck there. The game keeps each level in two places, and both are changed together.": "근력은 레벨 {0}까지, 유산소와 집중력은 레벨 {1}까지 올릴 수 있어요. Jason의 마지막 근력 레벨은 게임 속 헬스장에서 올려야 해요. 세이브에 써 넣은 레벨 {2}는 그 자리에서 멈춘 채로 남아요. 게임은 각 레벨을 두 곳에 저장하므로 두 곳을 함께 바꿔요.",
 "Clears the fog of war from the whole map, all {0} regions. This save has {1} uncovered, and {2} are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "지도 전체, {0}개 지역 모두의 전장의 안개를 걷어 내요. 이 세이브에는 밝혀진 지역이 {1}개, 아직 가려진 지역이 {2}개 있어요. 이름이 있는 모든 지역도 방문한 것으로 표시해요. 게임이 직접 지도 전체를 밝혔을 때와 같아요.",
-"Clears the fog of war from the regions Save Garage knows so far, about {0} of the map’s {1}; the others stay covered until you explore them. This save has {2} uncovered, and {3} of the known ones are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "Save Garage가 지금까지 아는 지역, 즉 지도 전체 {1}개 지역 중 약 {0}개에서 전장의 안개를 걷어내요. 나머지는 직접 탐험할 때까지 가려진 채로 남아요. 이 세이브에서는 {2}개 지역이 드러나 있고, 아는 지역 중 {3}개가 아직 가려져 있어요. 이름이 있는 모든 지역도 방문한 것으로 표시해요. 게임이 직접 지도 전체를 밝혔을 때와 같아요."
+"Clears the fog of war from the regions Save Garage knows so far, about {0} of the map’s {1}; the others stay covered until you explore them. This save has {2} uncovered, and {3} of the known ones are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "Save Garage가 지금까지 아는 지역, 즉 지도 전체 {1}개 지역 중 약 {0}개에서 전장의 안개를 걷어내요. 나머지는 직접 탐험할 때까지 가려진 채로 남아요. 이 세이브에서는 {2}개 지역이 드러나 있고, 아는 지역 중 {3}개가 아직 가려져 있어요. 이름이 있는 모든 지역도 방문한 것으로 표시해요. 게임이 직접 지도 전체를 밝혔을 때와 같아요.",
+"A night-time encounter from Chapter {0} on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-{1} or cash, and the Furverts’ hideout.": "챕터 {0}부터 밤에 일어나는 조우: Crosstown의 Miramar Drive에서 여우 옷을 입은 남자 Chase를 태우고 경찰에게서 벗어나세요. 보상은 Furry DW-{1} 또는 현금, 그리고 Furverts의 은신처입니다.",
+"A Chapter {0} task: find Felipe at the bar in Millport before Power Play.": "챕터 {0} 임무: Power Play 전에 Millport의 바에서 Felipe를 찾으세요.",
+"Done in this save.": "이 세이브에서 완료함.",
+"Probably done in this save.": "이 세이브에서 아마 완료함.",
+"Missed in this save.": "이 세이브에서 놓침.",
+"Not missed in this save: it can still turn up.": "이 세이브에서 놓치지 않음: 아직 나타날 수 있습니다.",
+"This save can’t tell yet.": "이 세이브로는 아직 알 수 없습니다.",
+"Missed: the post was never opened, and its chapter is over.": "놓침: 게시물을 한 번도 열지 않았고, 해당 챕터가 끝났습니다.",
+"The post is in the save but hasn’t been opened yet.": "게시물이 세이브에 있지만 아직 열지 않았습니다.",
+"Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "Save Garage는 아직 이 이벤트를 되돌릴 수 없습니다: 다시 활성화하는 기록이 무엇인지 아직 모릅니다.",
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "이 세이브에서 무엇을 놓쳤는지 볼 수 있도록 놓칠 수 있는 다른 이벤트도 표시합니다. 스위치가 있는 이벤트만 되돌릴 수 있습니다."
 }

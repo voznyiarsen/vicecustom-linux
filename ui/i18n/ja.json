@@ -2980,5 +2980,16 @@
 "Jason’s last strength level has to come from the gym in the game: a level {0} written into the save gets stuck there.": "Jasonの最後の筋力レベルはゲーム内のジムで上げる必要があります。セーブデータに書き込んだレベル{0}はそこで止まったままになります。",
 "Strength goes up to level {0}, cardio and focus up to level {1}. Jason’s last strength level has to come from the gym in the game: a level {2} written into the save gets stuck there. The game keeps each level in two places, and both are changed together.": "筋力はレベル{0}まで、カーディオと集中力はレベル{1}まで上げられます。Jasonの最後の筋力レベルはゲーム内のジムで上げる必要があります。セーブデータに書き込んだレベル{2}はそこで止まったままになります。ゲームは各レベルを2か所に保存しているため、両方をまとめて変更します。",
 "Clears the fog of war from the whole map, all {0} regions. This save has {1} uncovered, and {2} are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "マップ全体、全{0}地域の戦場の霧を晴らします。このセーブでは{1}地域が表示済みで、{2}地域がまだ隠れています。名前のある地域もすべて訪問済みにします。ゲームが自分でマップ全体を表示したときと同じです。",
-"Clears the fog of war from the regions Save Garage knows so far, about {0} of the map’s {1}; the others stay covered until you explore them. This save has {2} uncovered, and {3} of the known ones are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "Save Garageが現時点で把握している地域（マップ全{1}地域のうち約{0}地域）から戦場の霧を取り除きます。それ以外の地域は、探索するまで隠れたままです。このセーブデータでは{2}地域が表示済みで、把握している地域のうち{3}地域がまだ隠れています。名前のある地域もすべて訪問済みにします。ゲームが自分でマップ全体を表示したときと同じです。"
+"Clears the fog of war from the regions Save Garage knows so far, about {0} of the map’s {1}; the others stay covered until you explore them. This save has {2} uncovered, and {3} of the known ones are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "Save Garageが現時点で把握している地域（マップ全{1}地域のうち約{0}地域）から戦場の霧を取り除きます。それ以外の地域は、探索するまで隠れたままです。このセーブデータでは{2}地域が表示済みで、把握している地域のうち{3}地域がまだ隠れています。名前のある地域もすべて訪問済みにします。ゲームが自分でマップ全体を表示したときと同じです。",
+"A night-time encounter from Chapter {0} on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-{1} or cash, and the Furverts’ hideout.": "チャプター{0}以降の夜に起きるイベント: Crosstown の Miramar Drive で、キツネの着ぐるみを着た男 Chase を車に乗せて警察から逃がす。報酬は Furry DW-{1} か現金、そして Furverts の隠れ家。",
+"A Chapter {0} task: find Felipe at the bar in Millport before Power Play.": "チャプター{0}のタスク: Power Play の前に Millport のバーで Felipe を見つける。",
+"Done in this save.": "このセーブでは完了済み。",
+"Probably done in this save.": "このセーブではおそらく完了済み。",
+"Missed in this save.": "このセーブでは逃しています。",
+"Not missed in this save: it can still turn up.": "このセーブではまだ逃していません: これから起きる可能性があります。",
+"This save can’t tell yet.": "このセーブからはまだ判断できません。",
+"Missed: the post was never opened, and its chapter is over.": "逃しています: 投稿は一度も開かれず、そのチャプターは終わっています。",
+"The post is in the save but hasn’t been opened yet.": "投稿はセーブにありますが、まだ開かれていません。",
+"Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "Save Garage ではまだ復活できません: どの記録で再び発生するかが分かっていません。",
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "このセーブで何を逃したか分かるように、ほかの見逃しやすいイベントも表示しています。復活できるのはスイッチがあるイベントだけです。"
 }
