@@ -3117,5 +3117,21 @@
 "Marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Tested on a PS5: the trophy Top Fun came.": "게임이 비행한 경로를 기록하는 방식대로 모든 경로를 비행 완료로, 모든 장소를 발견으로 표시해요. 최고 기록은 기록되지 않아요. PS5에서 테스트됨: 트로피 Top Fun을 받았어요.",
 "{0} of {1}. Marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Tested on a PS5: the trophy Top Fun came.": "{1} 중 {0}. 게임이 비행한 경로를 기록하는 방식대로 모든 경로를 비행 완료로, 모든 장소를 발견으로 표시해요. 최고 기록은 기록되지 않아요. PS5에서 테스트됨: 트로피 Top Fun을 받았어요.",
 "For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again. The map’s smaller areas are all uncovered, because the save doesn’t say which belong to which region.": "트로피 The Goodtime State를 위한 기능이에요. 지도를 밝히고, 고른 지역을 뺀 이름 있는 모든 지역을 방문한 것으로 표시해요. 게임에서 그곳에 가면 게임이 마지막 지역을 직접 밝혀요. 그 지역이 아직 밝혀지지 않은 세이브에서만 작동해요. 이미 지도에 있는 지역은 다시 가릴 수 없어요. 어느 작은 구역이 어느 지역에 속하는지 세이브에 나와 있지 않아서, 지도의 작은 구역은 모두 밝혀져요.",
-"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. The basketball page’s shots are raised to the hoops scored where they are lower, and with every hoop scored its Eris challenge is ticked. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Tested on a PS5: the basketball page showed {6} of {7} hoops, the shots and the Eris challenge ticked. The hoop markers on the map aren’t checked yet.": "{0} 체크리스트에는 게임 속 농구 골대 {2}개 중 {1}개가 필요해요. 찾음 {3}, 득점 {4}. 모든 농구 골대를 찾음·득점으로 표시하고, 카운티별 개수도 맞춰요({5}, 공개 지도에 나온 게임 자체 골대 번호 기준). 모든 골대에서 득점한 카운티는 게임이 기록하는 방식대로 지도 카테고리도 완료되므로, 그 카운티의 골대 표시는 지도에서 사라져야 해요. 농구 페이지의 슛 수가 득점한 골대 수보다 적으면 그 수까지 올리고, 모든 골대에 득점하면 Eris 챌린지가 완료로 표시됩니다. 켈리, 레너드, 러먹스는 게임에서 그 카운티 골대 중 하나에 슛을 한 뒤에만 해당돼요. PS5에서 테스트됨: 농구 페이지에 골대 {7}개 중 {6}개, 슛 수, 체크된 Eris 챌린지가 표시됐어요. 지도의 골대 마커는 아직 확인하지 않았어요."
+"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. The basketball page’s shots are raised to the hoops scored where they are lower, and with every hoop scored its Eris challenge is ticked. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Tested on a PS5: the basketball page showed {6} of {7} hoops, the shots and the Eris challenge ticked. The hoop markers on the map aren’t checked yet.": "{0} 체크리스트에는 게임 속 농구 골대 {2}개 중 {1}개가 필요해요. 찾음 {3}, 득점 {4}. 모든 농구 골대를 찾음·득점으로 표시하고, 카운티별 개수도 맞춰요({5}, 공개 지도에 나온 게임 자체 골대 번호 기준). 모든 골대에서 득점한 카운티는 게임이 기록하는 방식대로 지도 카테고리도 완료되므로, 그 카운티의 골대 표시는 지도에서 사라져야 해요. 농구 페이지의 슛 수가 득점한 골대 수보다 적으면 그 수까지 올리고, 모든 골대에 득점하면 Eris 챌린지가 완료로 표시됩니다. 켈리, 레너드, 러먹스는 게임에서 그 카운티 골대 중 하나에 슛을 한 뒤에만 해당돼요. PS5에서 테스트됨: 농구 페이지에 골대 {7}개 중 {6}개, 슛 수, 체크된 Eris 챌린지가 표시됐어요. 지도의 골대 마커는 아직 확인하지 않았어요.",
+"Garage sections": "차고 섹션",
+"Edition & Special": "에디션 및 특수",
+"{0} free": "{0}개 남음",
+"{0} of {1} used": "{1}개 중 {0}개 사용 중",
+"No garages yet": "아직 차고가 없어요",
+"{0} / {1} MB": "{0} / {1}MB",
+"No changes yet": "아직 변경 사항이 없어요",
+"Search your vehicles, plates or garages": "차량, 번호판, 차고 검색",
+"Search your vehicles": "내 차량 검색",
+"Filter by location": "위치별 필터",
+"Filter vehicles not in a garage": "차고 밖 차량 필터",
+"Filter properties": "부동산 필터",
+"All": "전체",
+"Available": "획득 가능",
+"No vehicles match this filter.": "이 필터에 맞는 차량이 없어요.",
+"No properties match this filter.": "이 필터에 맞는 부동산이 없어요."
 }

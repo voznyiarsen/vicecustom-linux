@@ -3117,5 +3117,21 @@
 "Marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Tested on a PS5: the trophy Top Fun came.": "ゲームが飛行したルートを記録するのと同じように、すべてのルートを飛行済みに、すべての会場を発見済みにします。ベストタイムは書き込まれません。PS5でテスト済み：トロフィー「Top Fun」を獲得しました。",
 "{0} of {1}. Marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Tested on a PS5: the trophy Top Fun came.": "{0}/{1}。ゲームが飛行したルートを記録するのと同じように、すべてのルートを飛行済みに、すべての会場を発見済みにします。ベストタイムは書き込まれません。PS5でテスト済み：トロフィー「Top Fun」を獲得しました。",
 "For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again. The map’s smaller areas are all uncovered, because the save doesn’t say which belong to which region.": "トロフィー「The Goodtime State」用です。マップを表示し、選んだ地域以外の名前のある地域をすべて訪問済みにします。ゲーム内でその地域に行くと、ゲームが最後の地域を自分で表示します。その地域がまだ表示されていないセーブでのみ機能します。すでにマップ上にある地域は、もう一度隠すことはできません。どの小さなエリアがどの地域に属するかはセーブに記録されていないため、マップの小さなエリアはすべて表示されます。",
-"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. The basketball page’s shots are raised to the hoops scored where they are lower, and with every hoop scored its Eris challenge is ticked. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Tested on a PS5: the basketball page showed {6} of {7} hoops, the shots and the Eris challenge ticked. The hoop markers on the map aren’t checked yet.": "{0}達成チェックリストには、ゲーム内の{2}個のゴールのうち{1}個が必要です。発見{3}、シュート成功{4}。すべてのゴールが発見済み・シュート成功として記録され、郡ごとの数も設定されます（{5}。公開マップにあるゲーム内のゴール番号に基づく）。すべてのゴールでシュートを決めた郡は、ゲームの記録と同じようにマップカテゴリーも完了になるため、その郡のゴールのマーカーはマップから消えるはずです。バスケットボールのページのシュート数は、得点したゴールの数より少なければその数まで上がり、全ゴールで得点するとEris チャレンジにチェックが入ります。ケリー、レナード、ラモックスは、ゲーム内でそのいずれかのゴールにシュートした後に限ります。PS5でテスト済み：バスケットボールのページに{6}/{7}ゴール、シュート数、チェックの入ったErisチャレンジが表示されました。マップ上のゴールのマーカーはまだ確認していません。"
+"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. The basketball page’s shots are raised to the hoops scored where they are lower, and with every hoop scored its Eris challenge is ticked. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Tested on a PS5: the basketball page showed {6} of {7} hoops, the shots and the Eris challenge ticked. The hoop markers on the map aren’t checked yet.": "{0}達成チェックリストには、ゲーム内の{2}個のゴールのうち{1}個が必要です。発見{3}、シュート成功{4}。すべてのゴールが発見済み・シュート成功として記録され、郡ごとの数も設定されます（{5}。公開マップにあるゲーム内のゴール番号に基づく）。すべてのゴールでシュートを決めた郡は、ゲームの記録と同じようにマップカテゴリーも完了になるため、その郡のゴールのマーカーはマップから消えるはずです。バスケットボールのページのシュート数は、得点したゴールの数より少なければその数まで上がり、全ゴールで得点するとEris チャレンジにチェックが入ります。ケリー、レナード、ラモックスは、ゲーム内でそのいずれかのゴールにシュートした後に限ります。PS5でテスト済み：バスケットボールのページに{6}/{7}ゴール、シュート数、チェックの入ったErisチャレンジが表示されました。マップ上のゴールのマーカーはまだ確認していません。",
+"Garage sections": "ガレージのセクション",
+"Edition & Special": "エディション・特殊",
+"{0} free": "空き{0}",
+"{0} of {1} used": "{1}中{0}使用中",
+"No garages yet": "まだガレージはありません",
+"{0} / {1} MB": "{0} / {1}MB",
+"No changes yet": "まだ変更はありません",
+"Search your vehicles, plates or garages": "車両、ナンバープレート、ガレージを検索",
+"Search your vehicles": "自分の車両を検索",
+"Filter by location": "場所で絞り込む",
+"Filter vehicles not in a garage": "ガレージ外の車両を絞り込む",
+"Filter properties": "物件を絞り込む",
+"All": "すべて",
+"Available": "取得可能",
+"No vehicles match this filter.": "この条件に一致する車両はありません。",
+"No properties match this filter.": "この条件に一致する物件はありません。"
 }

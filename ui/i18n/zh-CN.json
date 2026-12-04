@@ -3120,5 +3120,21 @@
 "Marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Tested on a PS5: the trophy Top Fun came.": "按照游戏记录已飞路线的方式，将每条路线标记为已飞、每个场地标记为已找到。不写入最佳时间。已在 PS5 上测试：获得了奖杯 Top Fun。",
 "{0} of {1}. Marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Tested on a PS5: the trophy Top Fun came.": "{0}/{1}。按照游戏记录已飞路线的方式，将每条路线标记为已飞、每个场地标记为已找到。不写入最佳时间。已在 PS5 上测试：获得了奖杯 Top Fun。",
 "For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again. The map’s smaller areas are all uncovered, because the save doesn’t say which belong to which region.": "用于奖杯 The Goodtime State。揭开地图，并把除你所选地区以外的每个有名字的地区标记为已去过。在游戏里去那里，游戏会自己揭开最后一个地区。只有在该地区尚未揭开的存档上才有效：已在地图上的地区无法再次遮住。地图上的较小区域会全部揭开，因为存档没有记录哪些区域属于哪个地区。",
-"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. The basketball page’s shots are raised to the hoops scored where they are lower, and with every hoop scored its Eris challenge is ticked. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Tested on a PS5: the basketball page showed {6} of {7} hoops, the shots and the Eris challenge ticked. The hoop markers on the map aren’t checked yet.": "{0} 完成度清单需要游戏中 {2} 个篮筐里的 {1} 个。已找到 {3} 个，已投进 {4} 个。所有篮筐都会标为已找到并已投进，并设置各县的数量（{5}，依据公开地图上游戏自身的篮筐编号）。所有篮筐都已投进的县，也会按游戏的记录方式完成其地图类别，因此该县的篮筐标记应会从地图上消失。篮球页面的投篮数低于已得分篮筐数时会提高到该数，所有篮筐都得分后会勾选其 Eris 挑战。凯利、伦纳德和拉莫克斯县，仅在游戏中对其中一个篮筐投过篮之后才会完成。已在 PS5 上测试：篮球页面显示 {6}/{7} 个篮筐、投篮数，以及已勾选的 Eris 挑战。地图上的篮筐标记尚未检查。"
+"The {0} checklist needs {1} of the game’s {2} hoops. Found {3}, scored {4}. Every hoop is marked found and scored, with each county’s count ({5}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. The basketball page’s shots are raised to the hoops scored where they are lower, and with every hoop scored its Eris challenge is ticked. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Tested on a PS5: the basketball page showed {6} of {7} hoops, the shots and the Eris challenge ticked. The hoop markers on the map aren’t checked yet.": "{0} 完成度清单需要游戏中 {2} 个篮筐里的 {1} 个。已找到 {3} 个，已投进 {4} 个。所有篮筐都会标为已找到并已投进，并设置各县的数量（{5}，依据公开地图上游戏自身的篮筐编号）。所有篮筐都已投进的县，也会按游戏的记录方式完成其地图类别，因此该县的篮筐标记应会从地图上消失。篮球页面的投篮数低于已得分篮筐数时会提高到该数，所有篮筐都得分后会勾选其 Eris 挑战。凯利、伦纳德和拉莫克斯县，仅在游戏中对其中一个篮筐投过篮之后才会完成。已在 PS5 上测试：篮球页面显示 {6}/{7} 个篮筐、投篮数，以及已勾选的 Eris 挑战。地图上的篮筐标记尚未检查。",
+"Garage sections": "车库分区",
+"Edition & Special": "版本与特殊",
+"{0} free": "剩余 {0}",
+"{0} of {1} used": "已用 {0}/{1}",
+"No garages yet": "还没有车库",
+"{0} / {1} MB": "{0} / {1} MB",
+"No changes yet": "还没有修改",
+"Search your vehicles, plates or garages": "搜索你的载具、车牌或车库",
+"Search your vehicles": "搜索你的载具",
+"Filter by location": "按位置筛选",
+"Filter vehicles not in a garage": "筛选不在车库中的载具",
+"Filter properties": "筛选房产",
+"All": "全部",
+"Available": "可获得",
+"No vehicles match this filter.": "没有符合此筛选的载具。",
+"No properties match this filter.": "没有符合此筛选的房产。"
 }
