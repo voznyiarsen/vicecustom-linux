@@ -104,6 +104,20 @@ class SenatorMask(unittest.TestCase):
         self.assertEqual(GN.label('19755ec5'), 'Senator mask')
 
 
+class CreditCheckMasks(unittest.TestCase):
+    """1.49.0: the masks of Credit Check's mask choice get the game's names ("Old Person Mask", "Caricature Mask")."""
+
+    def test_names(self):
+        self.assertEqual(GN.label('ac5c6ab0'), 'Old Person Mask (old man)')
+        self.assertEqual(GN.label('7da2183b'), 'Old Person Mask (old woman)')
+        self.assertEqual(GN.label('96ca337c'), 'Caricature Mask (smiling face)')
+        self.assertEqual(GN.label('295fd6ea'), 'Caricature Mask (smiling face)')
+        for h in ('ac5c6ab0', '7da2183b', '96ca337c', '295fd6ea'):
+            self.assertEqual(GN.parts(h)[4], 'tested', h)
+            self.assertEqual('%08x' % fl.joaat(items.ITEMS[int(h, 16)]['n']), h)
+            self.assertNotIn('—', GN.label(h))
+
+
 class F3452faa(unittest.TestCase):
     """The catalogue named this nail polish after a map file with the same hash (n12_w08_002_slod_children3.#bdr)."""
 

@@ -35,6 +35,14 @@ HOW A STORY GRANT WAS FOUND (game-written saves only; the scan scripts stay outs
   * ch4: Lucia 3 + 21 + 6, Jason 5 + 44 (19 of the 44 are Jason's own catalogue garments; the rest are Lucia's and are
     tagged from her own runs or not at all), after Hidden Charges and before Too Much Baggage: early Chapter 4.
   * ch3: Lucia 24 + 2, Jason 24 + 2, after Slam Dunk and before Hidden Charges: Chapter 2 or 3.
+  * masks (1.49.0, found another way): Credit Check (ROB_BANK, Chapter 3), the first Fleeca job for Raul, has a
+    planning-room step "Choose a pair of masks" (text table C1081) with two pairs on the table, "Old People" and
+    "Caricature", and the game gives the pair picked: one mask each. The owner's saves gain Jason's and Lucia's
+    masksnovelty 027 between the save before Credit Check (its best time 0) and the one after, and no other mask; the
+    100% save holds 053 (Jason) and 055 (Lucia) instead, and neither save has the other pair. 053 and 055 are the two
+    high-detail full-head masks with hair that hide the head (GTA VI Explorer's ped-shell data): the old man and old
+    woman, the game's "Old Person Mask" (Andrea: "laying people out as a granny"; police: "suspects appear to be, uh...
+    senior citizens?"). 027 is then the "Caricature" pair, the pale smiling face masks ("Caricature Mask").
 Only garments the catalogue offers that character (list 4, its letter in 'c') are tagged. A player past the grant owns
 them already, so leaving them out of the bulk adds costs nothing; a player before it gets them from the story.
 """
@@ -46,9 +54,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CATALOG = ROOT / 'engine' / 'itemcatalog.py'
 MARK = 'STORY GARMENTS:'
-PARA = [MARK + ' 133 garments the story gives (tag story, with sn: when the game gives it), from consecutive',
+PARA = [MARK + ' 137 garments the story gives (tag story, with sn: when the game gives it), from consecutive',
         '  wardrobe rows the game wrote for both characters at once in three playthroughs; Bird in the Hand\'s outfit and the',
-        '  sets around it, and the Chapter 3 and 4 wardrobe sets (tools/gen_storyitems.py says how they were found).']
+        '  sets around it, and the Chapter 3 and 4 wardrobe sets; and the four masks of Credit Check\'s mask choice (1.49.0)',
+        '  (tools/gen_storyitems.py says how they were found).']
 
 STORY = {
     'bird': {
@@ -77,6 +86,11 @@ STORY = {
         'jason': '00663c84 0a233319 0ca46b36 0e041161 0ef64932 14f5b874 2c4957b3 31747345 3616c698 3df2b50d 3e2ab6ef '
                  '446da60c 4cde554c 5cb1abb2 635f2675 6a97658e 6e7f7bae a3201269 b5eedcd7 beec3933 c2087f54 c609ab01 '
                  'ce737f21 da4980bf f622a7d4 fa7c816b'},
+    'masks': {
+        'note': 'Credit Check (Chapter 3) gives one pair of these masks, the pair picked in its planning room (Old People or '
+                'Caricature); owning them before the mission may clash with that choice',
+        'lucia': '7da2183b 295fd6ea',                   # Old Person Mask (old woman, fr1_055), Caricature Mask (fr1_027)
+        'jason': 'ac5c6ab0 96ca337c'},                  # Old Person Mask (old man, mr1_053), Caricature Mask (mr1_027)
 }
 CODE = {'lucia': 'L', 'jason': 'J'}
 

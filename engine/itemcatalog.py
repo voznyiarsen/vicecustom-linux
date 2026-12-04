@@ -22,9 +22,10 @@ COMMUNITY ITEMS (1.49.0, added by hand: put them back after a regeneration): 197
   masksnovelty_mr1_063_fc_un_full, which only has a Jason version), its hash from .pedro22. on Discord. Slot and category
   are those of its family (88da602e, garment_s01_masksnovelty_mr1_063_001); tagged edited, as it is not tested on a
   PS5 yet.
-STORY GARMENTS: 133 garments the story gives (tag story, with sn: when the game gives it), from consecutive
+STORY GARMENTS: 137 garments the story gives (tag story, with sn: when the game gives it), from consecutive
   wardrobe rows the game wrote for both characters at once in three playthroughs; Bird in the Hand's outfit and the
-  sets around it, and the Chapter 3 and 4 wardrobe sets (tools/gen_storyitems.py says how they were found).
+  sets around it, and the Chapter 3 and 4 wardrobe sets; and the four masks of Credit Check's mask choice (1.49.0)
+  (tools/gen_storyitems.py says how they were found).
 """
 TAGS = {"game":"seen in a game-written save","edited":"only seen in edited saves: the game may drop it","edition":"edition or bonus item","story":"story item: adding it before its mission may clash"}
 TYPES = {"basebottomssports":"Base bottoms sports","basetopssports":"Base tops sports","bodicebustier":"Bodice bustier","bodicecorset":"Bodice corset","bootscombat":"Boots combat","bootshiking":"Boots hiking","bootskneehigh":"Boots knee-high","bootslogger":"Boots logger","bootstactical":"Boots tactical","brabikini":"Bra bikini","braceletbangle":"Bracelet bangle","brasports":"Bra sports","brastrapless":"Bra strapless","dresscocktail":"Dress cocktail","dressjumpsuit":"Dress jumpsuit","dressmini":"Dress mini","dresssun":"Dress sun","fullbodyromper":"Full body romper","hatbucket":"Hat bucket","hatcapcasual":"Hat cap casual","hoodiepullover":"Hoodie pullover","hoodiezip":"Hoodie zip","jacketblazer":"Jacket blazer","jacketbomber":"Jacket bomber","jacketcardigan":"Jacket cardigan","jacketchore":"Jacket chore","jacketdenim":"Jacket denim","jacketsuit":"Jacket suit","jackettrack":"Jacket track","masksnovelty":"Masks novelty","maskstactical":"Masks tactical","necklacechain":"Necklace chain","pantscargo":"Pants cargo","pantschinos":"Pants chinos","pantsdress":"Pants dress","pantsjeans":"Pants jeans","pantsleggings":"Pants leggings","pantstactical":"Pants tactical","pantstrack":"Pants track","piercingsdrop":"Piercings drop","shadesaviators":"Shades aviators","shadesrectangle":"Shades rectangle","shadesround":"Shades round","shadessquare":"Shades square","shadeswrap":"Shades wrap","shirtcasual":"Shirt casual","shirtcrop":"Shirt crop","shirtdress":"Shirt dress","shirtduty":"Shirt duty","shirttactical":"Shirt tactical","shoesbrogues":"Shoes brogues","shoescanvas":"Shoes canvas","shoescourts":"Shoes courts","shoesflipflops":"Shoes flip-flops","shoesloafers":"Shoes loafers","shoesoxford":"Shoes oxford","shoessandals":"Shoes sandals","shoessneakers":"Shoes sneakers","shortsboard":"Shorts board","shortscargo":"Shorts cargo","shortscasual":"Shorts casual","shortschinos":"Shorts chinos","shortsjeans":"Shorts jeans","shortssports":"Shorts sports","shortsswim":"Shorts swim","shortstactical":"Shorts tactical","shortstrack":"Shorts track","shortswork":"Shorts work","skirtpencil":"Skirt pencil","skirttube":"Skirt tube","sockssports":"Socks sports","specsrectangle":"Specs rectangle","specssquare":"Specs square","sweatshirtcrewneck":"Sweatshirt crew neck","swimsuithalter":"Swimsuit halter","swimsuitsport":"Swimsuit sport","tanktopcasual":"Tank top casual","tanktopcropped":"Tank top cropped","tanktopsports":"Tank top sports","tshirtcrewneck":"T-shirt crew neck","tshirtcrop":"T-shirt crop","tshirthenley":"T-shirt henley","tshirtpolo":"T-shirt polo","tshirtsports":"T-shirt sports","undiesgstring":"Undies G-string","undiesswimming":"Undies swimming","undiesthong":"Undies thong","watchblancgiroux":"Watch Blanc Giroux","watchcrowex":"Watch Crowex"}
@@ -2288,7 +2289,7 @@ ITEMS = (
     {"id":"2900ae77","k":"clothing","l":4,"c":"J","s":"a037e99f","cat":"hats","tg":["edited"]},
     {"id":"2922cd57","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoessneakers_mr1_057_005"},
     {"id":"2928c694","k":"clothing","l":4,"c":"L","s":"025dd593","cat":"tops","tg":["edited"],"n":"garment_s01_tshirtcrewneck_fr1_035_022"},
-    {"id":"295fd6ea","k":"clothing","l":4,"c":"L","s":"31ef8d0c","cat":"hats","tg":["game"],"n":"garment_s01_masksnovelty_fr1_027_001"},
+    {"id":"295fd6ea","k":"clothing","l":4,"c":"L","s":"31ef8d0c","cat":"hats","tg":["game","story"],"sn":"Credit Check (Chapter 3) gives one pair of these masks, the pair picked in its planning room (Old People or Caricature); owning them before the mission may clash with that choice","n":"garment_s01_masksnovelty_fr1_027_001"},
     {"id":"29789b6b","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoescanvas_mr1_001_008"},
     {"id":"29957416","k":"clothing","l":4,"c":"J","s":"7b3af719","cat":"bottoms","tg":["edited"],"n":"garment_s01_shortsswim_mr1_010_010"},
     {"id":"299ac494","k":"clothing","l":4,"c":"L","s":"3edc3c10","cat":"underwear","tg":["game"],"n":"garment_s01_brasports_fr1_006_004"},
@@ -3729,7 +3730,7 @@ ITEMS = (
     {"id":"7d8eeba1","k":"clothing","l":4,"c":"L","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_pantsjeans_fr1_044_023"},
     {"id":"7d927213","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoesloafers_mr1_011_007"},
     {"id":"7d92b7e0","k":"clothing","l":4,"c":"L","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_pantsjeans_fr1_023_001"},
-    {"id":"7da2183b","k":"clothing","l":4,"c":"L","s":"31ef8d0c","cat":"hats","tg":["game"],"n":"garment_s01_masksnovelty_fr1_055_001"},
+    {"id":"7da2183b","k":"clothing","l":4,"c":"L","s":"31ef8d0c","cat":"hats","tg":["game","story"],"sn":"Credit Check (Chapter 3) gives one pair of these masks, the pair picked in its planning room (Old People or Caricature); owning them before the mission may clash with that choice","n":"garment_s01_masksnovelty_fr1_055_001"},
     {"id":"7dc09ceb","k":"clothing","l":4,"c":"L","s":"025dd593","cat":"tops","tg":["edited"],"n":"garment_s01_tshirtcrewneck_fr1_031_003"},
     {"id":"7dc4b661","k":"clothing","l":4,"c":"L","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoessneakers_fr1_060_005"},
     {"id":"7dc78daf","k":"clothing","l":4,"c":"L","s":"025dd593","cat":"tops","tg":["game"],"n":"garment_s01_tshirtcrop_fr1_002_010"},
@@ -4156,7 +4157,7 @@ ITEMS = (
     {"id":"96a5c18f","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["edited"],"n":"garment_s01_tanktopcasual_mr1_011_014"},
     {"id":"96b69f10","k":"clothing","l":4,"c":"L","s":"7b3af719","cat":"bottoms","tg":["edited"],"n":"garment_s01_pantsjeans_fr1_044_032"},
     {"id":"96bcbc6a","k":"clothing","l":4,"c":"J","s":"01add2ee","cat":"jewellery","tg":["edited"],"n":"garment_s01_watchcrowex_mr1_001_001"},
-    {"id":"96ca337c","k":"clothing","l":4,"c":"J","s":"31ef8d0c","cat":"hats","tg":["game"],"n":"garment_s01_masksnovelty_mr1_027_001"},
+    {"id":"96ca337c","k":"clothing","l":4,"c":"J","s":"31ef8d0c","cat":"hats","tg":["game","story"],"sn":"Credit Check (Chapter 3) gives one pair of these masks, the pair picked in its planning room (Old People or Caricature); owning them before the mission may clash with that choice","n":"garment_s01_masksnovelty_mr1_027_001"},
     {"id":"96ce0863","k":"clothing","l":4,"c":"L","s":"3edc3c10","cat":"underwear","tg":["game"],"n":"garment_s01_brastrapless_fr1_003_009"},
     {"id":"96d073a0","k":"clothing","l":4,"c":"L","s":"0c065c44","cat":"jewellery","tg":["edited"]},
     {"id":"96f7f21d","k":"clothing","l":4,"c":"L","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoessneakers_fr1_027_010"},
@@ -4512,7 +4513,7 @@ ITEMS = (
     {"id":"ac4ae783","k":"clothing","l":4,"c":"L","s":"022bd537","cat":"tops","tg":["edited"],"n":"garment_s01_jacketdenim_fr1_006_011"},
     {"id":"ac5855f5","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["edited"]},
     {"id":"ac5bbff9","k":"clothing","l":4,"c":"L","s":"a037e99f","cat":"hats","tg":["edited"],"n":"garment_s01_hatcapcasual_fr1_006_001"},
-    {"id":"ac5c6ab0","k":"clothing","l":4,"c":"J","s":"31ef8d0c","cat":"hats","tg":["game"],"n":"garment_s01_masksnovelty_mr1_053_001"},
+    {"id":"ac5c6ab0","k":"clothing","l":4,"c":"J","s":"31ef8d0c","cat":"hats","tg":["game","story"],"sn":"Credit Check (Chapter 3) gives one pair of these masks, the pair picked in its planning room (Old People or Caricature); owning them before the mission may clash with that choice","n":"garment_s01_masksnovelty_mr1_053_001"},
     {"id":"ac75d41a","k":"clothing","l":4,"c":"L","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_skirtpencil_fr1_020_008"},
     {"id":"ac992416","k":"clothing","l":4,"c":"L","s":"025dd593","cat":"tops","tg":["game"],"n":"garment_s01_tshirtcrewneck_fr1_028_016"},
     {"id":"ac9be75f","k":"clothing","l":4,"c":"L","s":"85fc2386","cat":"shoes","tg":["game"],"n":"garment_s01_shoescourts_fr1_003_007"},

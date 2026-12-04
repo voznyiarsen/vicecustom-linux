@@ -34,7 +34,7 @@ class Catalogue(unittest.TestCase):
         text = (ROOT / 'engine' / 'itemcatalog.py').read_text(encoding='utf-8')
         new, n = G.build(text)
         self.assertEqual(new, text)                          # tools/gen_storyitems.py --check
-        self.assertEqual(n, 133)
+        self.assertEqual(n, 137)                             # 133 + Credit Check's four masks (1.49.0)
         self.assertEqual(G.build(new)[0], new)               # idempotent
 
     def test_tagged_garments(self):
@@ -67,6 +67,26 @@ class Catalogue(unittest.TestCase):
         for g, d in G.STORY.items():
             self.assertRegex(d['note'], r'Bird in the Hand|Chapter \d')
             self.assertNotIn('—', d['note'])             # no em dashes
+
+
+class CreditCheckMasks(unittest.TestCase):
+    """1.49.0: the four masks of Credit Check's planning room (two pairs, the game gives the one picked) are story items."""
+    MASKS = {'ac5c6ab0': ('J', 'garment_s01_masksnovelty_mr1_053_001'),   # Old People: old man
+             '7da2183b': ('L', 'garment_s01_masksnovelty_fr1_055_001'),   # Old People: old woman
+             '96ca337c': ('J', 'garment_s01_masksnovelty_mr1_027_001'),   # Caricature
+             '295fd6ea': ('L', 'garment_s01_masksnovelty_fr1_027_001')}   # Caricature
+
+    def test_tagged_story_with_the_mission(self):
+        for h, (who, name) in self.MASKS.items():
+            e = items.ITEMS[int(h, 16)]
+            self.assertEqual('%08x' % items.fl.joaat(e['n']), h)
+            self.assertEqual((e['n'], e['c'], e['s'], e['cat'], e['tg']), (name, who, '31ef8d0c', 'hats', ['game', 'story']))
+            self.assertIn('Credit Check', e['sn'])
+            self.assertEqual(G.wanted()[h][0], 'masks')
+        for who in ('lucia', 'jason'):
+            mine = {h for h, (w, _) in self.MASKS.items() if w == CODE[who]}
+            self.assertFalse(mine & set(items.clothing_ids(who, story=False)))   # Add everything leaves them out
+            self.assertTrue(mine <= set(items.clothing_ids(who)))
 
 
 class Engine(unittest.TestCase):
