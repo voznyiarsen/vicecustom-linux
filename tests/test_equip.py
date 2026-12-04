@@ -278,6 +278,16 @@ class Apply(unittest.TestCase):
         out, _ = E.apply(b, {'jason': {'equip': [GLOVES], **ack}})                 # another slot is fine
         self.assertEqual(E.inspect(out, 'jason', GLOVES)['status'], 'worn')
 
+    def test_a_slot_the_game_keeps_elsewhere_can_be_taken_off(self):
+        hat_slot = J('slotid_wardrobe_headwear_02')
+        hats = [int(e['id'], 16) for e in E.items.ITEMS.values() if e['k'] == 'clothing' and int(e['s'], 16) == hat_slot and 'J' in e['c']][:2]
+        b = make([(hats[0], hat_slot, True), (hats[1], hat_slot, False), (GLOVES, GLOVE_SLOT, False)])   # hat 0 worn, not in the kits
+        out, log = E.apply(b, {'jason': {'unequip': [hats[0]], 'takeOffKept': True}})   # the Outfit editor's "Take off"
+        self.assertFalse(E.inspect(out, 'jason', hats[0])['equipped'])
+        self.assertEqual(log[0]['hash'], '%08x' % hats[0])
+        # the flag only lets an unequip through: equipping the same row is still refused
+        self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [hats[0]], 'takeOffKept': True}})), 'kept_elsewhere')
+
     def test_two_items_at_one_slot_are_refused(self):
         b = make(self.ROWS)
         self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [LEG_A, LEG_B], 'acknowledgeUnverified': True}})), 'same_slot')
