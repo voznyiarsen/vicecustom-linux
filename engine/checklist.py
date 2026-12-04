@@ -196,7 +196,8 @@ def _fencing(key):
     def check(p, ln):
         x = next(y for y in p['lines'] if y['key'] == key)
         return x['charactersConsistent'] and x['fencesConsistent'], {'byCharacter': x['charactersConsistent'],
-                                                                      'byFence': x['fencesConsistent']}
+                                                                      'byFence': x['fencesConsistent'],
+                                                                      'notByFence': x.get('notByFence')}
     return check
 
 

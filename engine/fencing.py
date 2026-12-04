@@ -7,7 +7,11 @@ WHERE THE GAME KEEPS IT (stats section 0635cbd9, base lifetimemoneyearned, int64
     * story000 (the checklist line and the Earnings page), charlucia / charjason (the character pages), and
     * the fence contact who paid: brian, donnie, dunk, moses, pilotpete, randy, raul, tyrone, yasmani.
   In every save X/story000 = X/charlucia + X/charjason = the sum over the nine contacts (A6b narcotics:
-  70,180 = 43,460 + 26,720 = Yasmani 13,700 + Brian 3,600 + Dunk 4,680 + Donnie 1,400 + Tyrone 46,800).
+  70,180 = 43,460 + 26,720 = Yasmani 13,700 + Brian 3,600 + Dunk 4,680 + Donnie 1,400 + Tyrone 46,800), except that a
+  car sold at Pay 'n' Spray counts towards soldvehicles (and fenced.vehicle) for story000 and the character but for no
+  contact (there is no Pay 'n' Spray owner row): issue #112's unedited autosave has 287,010 = 154,240 + 132,770 but
+  Randy 178,195 + Moses 30,040, 9 cars / $78,775 short; two more game-written saves show the same. So for vehicles the
+  contacts add up to at most story000 (UNFENCED below), for the other three categories exactly.
   soldfence (by the same owners) adds the four categories up for story000 and each character; a contact's soldfence
   also holds sales outside the four categories (Tyrone 72,900 = 59,400 in the four + 13,500).
   The line's cached percentage is totalprogressmade.X = pct32(X, total) (checklist.py), weight 2 each.
@@ -72,6 +76,8 @@ BUYERS = {
     'markedbills': ('yasmani', 'tyrone', 'brian', 'donnie'),
     'vehicles': ('randy', 'moses'),
 }
+# Categories that can be sold outside the fence contacts, so the contacts add up to at most story000 (Pay 'n' Spray).
+UNFENCED = {'vehicles'}
 STORY_H = fl.joaat(ST)
 
 
@@ -118,11 +124,19 @@ def read(b):
         chars = {c: st.value(LME, q, o) for c, o in CHARACTERS.items()}
         fences = {f: st.value(LME, q, f) for f in FENCES}
         pct = st.value(TP, q)
+        by_fence = None if None in fences.values() or v is None else sum(fences.values())
+        if by_fence is None:
+            fences_ok = False
+        elif key in UNFENCED:
+            fences_ok = by_fence <= v
+        else:
+            fences_ok = by_fence == v
         lines.append({'key': key, 'label': label, 'value': v, 'of': total, 'missing': None if v is None else max(0, total - v),
                       'percent': pct, 'percentConsistent': None if pct is None or v is None else abs(pct - fl.pct32(v, total)) <= 2e-6,
                       'byCharacter': chars, 'byFence': {f: x for f, x in fences.items() if x},
                       'charactersConsistent': None not in chars.values() and v == sum(chars.values()),
-                      'fencesConsistent': None not in fences.values() and v == sum(fences.values()),
+                      'fencesConsistent': fences_ok,
+                      'notByFence': None if by_fence is None else v - by_fence,
                       'defaultFence': _default_fence(st, key), 'buyers': list(BUYERS[key]),
                       'done': v is not None and v >= total})
     fence_total = st.value(LME, 'soldfence')
