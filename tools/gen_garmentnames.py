@@ -20,7 +20,10 @@ THE ORDER (the first source with a name wins)
   2. tested   a garments.EVIDENCE label, unless it is a 'candidate' (seen on a PS5, or proven twice)
   3. shop     a shop name of medium confidence or more, with the internal name's colour number
   4. name     the internal name the app already holds, made readable: the catalogue's 'n', outfitdata.NAMES,
-              equip.EXTRA_NAMES, garmentdata.FOUND ("Crewneck T-shirt", style 35, colour 24)
+              equip.EXTRA_NAMES, garmentdata.FOUND ("Crewneck T-shirt", style 35, colour 24). A costume piece
+              whose internal name comes from outfitdata.NAMES alone keeps a3's costume label as its words when they
+              differ, the internal name's numbers after it ("Racer jacket (Blacked-out biker costume)", style 0,
+              colour 2, variant 1; src costume): the internal name stays secondary (garments.py keeps it for search)
   5. costume  the costume-piece label of a3
   6. search   a2's joaat-checked internal name, made readable the same way
   7. kind     the word for the item's kind ("Makeup", "Tattoo", "Costume piece")
@@ -166,6 +169,8 @@ def build(research):
             base = re.sub(r'\s*\([^)]*\)$', '', shop['name']).strip()        # a4's colour words are a guess: dropped
             num = internal or pretty(found, words) or pretty(shop.get('internal'), words) or [None, None, None, None]
             r = [base, None, num[2], num[3], 'shop']
+        elif internal and h in a3 and a3[h]['name'] != internal[0] and not e.get('n') and internal == pretty(D.NAMES.get(h), words):
+            r = [a3[h]['name']] + internal[1:] + ['costume']                 # the costume label leads, the numbers follow
         elif internal:
             r = internal + ['name']
         elif h in a3:
@@ -194,7 +199,8 @@ LABELS: item hash -> [words, style, colour, variant, src]. words: the name; styl
              colour words, which are a guess; the colour number is the internal name's
     name     the internal name the app already holds (itemcatalog 'n', outfitdata.NAMES, equip.EXTRA_NAMES,
              garmentdata.FOUND), its type token in words
-    costume  a costume piece's description, from the bundled outfits it is in ("Soldier costume piece")
+    costume  a costume piece's description, from the bundled outfits it is in ("Soldier costume piece"); with the
+             numbers of its internal name when outfitdata.NAMES holds one
     search   an internal name found by hashing (joaat checked), in words the same way
     kind     only the kind of item is known ("Makeup", "Costume piece")
 label(h) joins them: "Crewneck T-shirt, style 35, colour 24".

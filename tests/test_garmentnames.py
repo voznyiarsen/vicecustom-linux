@@ -74,12 +74,18 @@ class Coverage(unittest.TestCase):
         self.assertEqual(GN.label('6df7e091'), 'Animal suit (Mascot costume)')
 
     def test_names_from_the_hash_database_1_49(self):
-        """1.49.0: names gta6-hash-database holds that Save Garage lacked (outfitdata.NAMES) beat the costume labels."""
-        self.assertEqual(GN.label('05040263'), 'Racer jacket, style 0, colour 2, variant 1')     # a costume piece
+        """1.49.0: names gta6-hash-database holds that Save Garage lacked (outfitdata.NAMES). A costume piece keeps its
+        costume label as the words, the internal name's numbers after them; an item with no costume label is named
+        from the internal name."""
+        self.assertEqual(GN.label('05040263'), 'Racer jacket (Blacked-out biker costume), style 0, colour 2, variant 1')
+        self.assertEqual(GN.parts('05040263')[4], 'costume')
+        self.assertEqual(GN.parts('c8d69f59')[0], 'Uniform cap (Officer XXX costume)')
+        self.assertEqual(GN.parts('46c38801')[0], 'Earpiece')                                    # not "Earbuds"
         self.assertEqual(GN.label('4f4a1246'), 'Hoop earrings, style 1, colour 4, variant 822')  # a catalogue item
         self.assertEqual(GN.label('c04b24aa'), 'Board shorts, style 3, colour 2, variant 244')   # via GTA VI Explorer
-        for h in ('05040263', '4f4a1246', 'c04b24aa', '6324c736', 'fe941ccf'):
+        for h in ('4f4a1246', 'c04b24aa'):
             self.assertEqual(GN.parts(h)[4], 'name', h)
+        for h in ('05040263', '4f4a1246', 'c04b24aa', '6324c736', 'fe941ccf'):
             self.assertEqual('%08x' % fl.joaat(D.NAMES[h]), h)
 
 
