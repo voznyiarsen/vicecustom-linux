@@ -178,5 +178,17 @@ class RealSave(unittest.TestCase):
             self.assertEqual(fl.Save(out).text(M.SEC_INV), fl.Save(b).text(M.SEC_INV))   # the game's text, byte for byte
 
 
+
+class PageSavesAFixAlone(unittest.TestCase):
+    """The page's Save edits: "Fix the inventory" staged on its own is an edit to save, not "no edits" (the button did
+    nothing on a save whose only edit was the fix: the release-1.49.0 UI pass)."""
+
+    def test_save_does_not_treat_a_fix_as_no_edits(self):
+        app = (pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'app.js').read_text(encoding='utf-8')
+        body = app.split('  function saveCurrentSlot() {\n', 1)[1].split('\n  }\n', 1)[0]
+        none = next(line for line in body.split('\n') if 'const none =' in line)
+        self.assertIn('!d.fixInventory', none)
+
+
 if __name__ == '__main__':
     unittest.main()
