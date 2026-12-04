@@ -12,6 +12,15 @@ Then it downloads this build's file (SaveGarage-<version>-windows-x64.zip, -maco
 size limit, checks its SHA-256 against the signed list, and unpacks it into <data>/update/staged, refusing absolute
 paths, '..', links, devices and anything outside the archive's SaveGarage folder.
 
+The same answer from GitHub carries the release's notes (its "body", markdown): kept as plain text for the page's update
+prompt (GET /api/update/notes), within NOTES_LIMIT characters and without control or text-direction characters. They are
+only ever shown, escaped, never run or used to decide anything; the signature covers what is installed, not the notes.
+
+With automatic updates off nothing is downloaded on its own; the user can still choose one version (install_now, the
+prompt's Update and restart), which goes through exactly the same checks, and the restart that follows installs that one
+version (CHOSEN_ENV, read by bootstrap.py). A version the user skipped (config.json "skipVersion") is neither downloaded
+nor installed on its own.
+
 Only a build this module recognises is ever changed: the Windows and macOS zips (app/build.json, written by
 scripts/package_release.sh) and the Linux PyInstaller folder (build.json next to the SaveGarage program), each laid
 out exactly as released, running as that build, writable, and not inside a git work tree. A source checkout or any
@@ -51,7 +60,8 @@ PUBLIC_KEY = bytes.fromhex('6f0bfbc6f95630242a67f5559cdc2254de0cc75f52b385075b21
 USER_AGENT = 'SaveGarage-update-check (+https://github.com/NotHGM/save-garage)'
 NOTES = 'https://github.com/NotHGM/save-garage/releases/tag/v%s'
 CHECK_EVERY = 6 * 3600                  # seconds between automatic checks
-FIRST_CHECK = 5                         # seconds after start-up, once the page can be served
+FIRST_CHECK = 1                         # seconds after start-up: straight away, once the page can be served
+NOTES_LIMIT, TITLE_LIMIT = 20000, 120   # characters of a release's notes and name kept for the page
 MANUAL_GAP = 10                         # a manual check this soon after the last one just shows that one
 SUMS, SIG = 'SHA256SUMS.txt', 'SHA256SUMS.txt.sig'
 API_LIMIT, SUMS_LIMIT, SIG_LIMIT = 1 << 20, 64 << 10, 1024
@@ -65,6 +75,7 @@ LAUNCHERS = {'windows': 'Start Save Garage.bat', 'macos': 'Start Save Garage.com
 SHELLS = {'windows': 'Save Garage.exe'}
 TOP = 'SaveGarage'                      # the one folder every release archive holds
 TRIAL_ENV = 'SAVEGARAGE_UPDATE_TRIAL'   # set by bootstrap.py for the first start of a new version it installed
+CHOSEN_ENV = 'SAVEGARAGE_UPDATE_CHOSEN' # set by restart_process: the version the user chose to install (bootstrap.py)
 FIRST_RUN = {'version': None}           # that version, in that first start (bootstrap.py takes it out of the environment)
 NOWIN = 0x08000000 if os.name == 'nt' else 0
 # What this process is. Tests patch these to try other builds' layouts; nothing else changes them.
@@ -86,7 +97,7 @@ LINUX_TOP = ('SaveGarage', '_internal', 'build.json')               # what a Lin
 class UpdateError(Exception):
     """Why an update stopped. code is one of: check_failed, network, unsigned, bad_signature, bad_version, no_asset,
     bad_checksum, too_large, bad_archive, bad_package, disk, install_failed, start_failed, internal, and cancelled (a
-    download that ended because automatic updates were turned off)."""
+    download that ended because automatic updates were turned off or the version was skipped)."""
 
     def __init__(self, code, detail=''):
         super().__init__('%s: %s' % (code, detail) if detail else code)
@@ -519,9 +530,30 @@ class Source:
         return '%sv%s/%s' % (self.files, version, name)
 
 
+# control characters other than tab and newline, and the ones that turn text direction around (which could make a line
+# read differently from what it holds)
+UNSAFE_TEXT = re.compile('[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]')
+
+
+def clean_text(v, limit, one_line=False):
+    """A release's name or notes as plain text for the page: (text, cut) with text '' for anything that isn't a
+    string. Line ends become \\n, unsafe characters go, and a text over `limit` characters is cut at a line end."""
+    if not isinstance(v, str):
+        return '', False
+    t = UNSAFE_TEXT.sub('', v.replace('\r\n', '\n').replace('\r', '\n'))
+    if one_line:
+        t = ' '.join(t.split())
+    t = t.strip()
+    if len(t) <= limit:
+        return t, False
+    cut = t.rfind('\n', 0, limit)
+    return t[:cut if cut > limit // 2 else limit].rstrip(), True
+
+
 def latest_release(fetch, source):
-    """The latest published release: {'version', 'assets': {name: size}}, or None when there is none to consider
-    (a draft or prerelease, or a tag that isn't a plain vX.Y.Z). UpdateError('check_failed') when GitHub can't be read."""
+    """The latest published release: {'version', 'assets': {name: size}, 'title', 'notes', 'cut'}, or None when there
+    is none to consider (a draft or prerelease, or a tag that isn't a plain vX.Y.Z). UpdateError('check_failed') when
+    GitHub can't be read. title and notes are the release's name and body as plain text (clean_text), for showing only."""
     try:
         raw = fetch.get(source.api, API_LIMIT, 20, accept='application/vnd.github+json')
         rel = json.loads(raw.decode('utf-8'))
@@ -540,7 +572,9 @@ def latest_release(fetch, source):
     for a in rel.get('assets') or []:
         if isinstance(a, dict) and isinstance(a.get('name'), str) and a.get('state', 'uploaded') == 'uploaded':
             assets[a['name']] = a.get('size') if isinstance(a.get('size'), int) else 0
-    return {'version': tag[1:], 'assets': assets}
+    title, _ = clean_text(rel.get('name'), TITLE_LIMIT, one_line=True)
+    notes, cut = clean_text(rel.get('body'), NOTES_LIMIT)
+    return {'version': tag[1:], 'assets': assets, 'title': title, 'notes': notes, 'cut': cut}
 
 
 def parse_sums(data):
@@ -747,9 +781,10 @@ def hash_file(path):
     return h.hexdigest()
 
 
-def stage(fetch, source, layout, rel, update_dir, progress=None, key=None, stop=None):
+def stage(fetch, source, layout, rel, update_dir, progress=None, key=None, stop=None, phase=None):
     """Download, check and unpack release `rel` (from latest_release) into <update_dir>/staged.
-    Returns 'ready', or 'manual' when it needs a new Python runtime and has to be downloaded by hand."""
+    Returns 'ready', or 'manual' when it needs a new Python runtime and has to be downloaded by hand. phase('verify') is
+    called once the download is in, before its checksum and contents are checked."""
     v, flavour = rel['version'], layout.flavour
     name = ASSETS[flavour].format(v=v)
     assets = rel['assets']
@@ -779,6 +814,8 @@ def stage(fetch, source, layout, rel, update_dir, progress=None, key=None, stop=
                 h.update(b)
                 f.write(b)
             fetch.get(source.file(v, name), ASSET_LIMIT, 900, sink=sink, progress=progress, stop=stop)
+        if phase:
+            phase('verify')
         if h.hexdigest() != listed[name]:
             raise UpdateError('bad_checksum')
         tree = work / 'tree'
@@ -813,25 +850,36 @@ def stage(fetch, source, layout, rel, update_dir, progress=None, key=None, stop=
 
 
 # ---------------------------------------------------------------- the background check
+FINAL = ('runtime',)                    # an "available" error that installing here can't get past
+
+
 class Updater:
     """Checks at start-up and every CHECK_EVERY seconds while `auto` is on, and when asked (check_now). Its state for
-    the page is public(). Downloads and stages only for an installable layout with automatic updates on; turning them
-    off ends a download in progress and drops a staged update (bootstrap.py doesn't install while they are off)."""
+    the page is public(). Downloads and stages only for an installable layout, and only with automatic updates on or
+    when the user chose to install (install_now). Turning automatic updates off ends a download it started on its own
+    and drops what it staged (bootstrap.py doesn't install while they are off); a version the user chose stays. A
+    skipped version (skip, config.json "skipVersion") is never downloaded or kept on its own."""
 
-    def __init__(self, version, layout, proxy='', busy=None, auto=True, source=None, fetch=None, key=None):
+    def __init__(self, version, layout, proxy='', busy=None, auto=True, source=None, fetch=None, key=None, skip=None):
         self.version, self.layout = version, layout
         self.dir = layout.data / 'update'
         self.fetch = fetch or Fetcher(proxy)
         self.source = source or Source.from_env()
         self.busy = busy or (lambda: False)
         self.auto = bool(auto)
+        self.skip = skip if parse_version(skip) else None
         self.key = key                          # tests only: a key other than PUBLIC_KEY
         self.lock = threading.Lock()
         self.wake = threading.Event()
         self.manual = False
+        self.want = False                       # install_now asked: the next check downloads the latest version
+        self.chosen = None                      # the version the user chose to install, whatever `auto` says
+        self.release = None                     # the latest release seen in this run (for its notes)
         self.thread = None
         self.last = 0.0                         # time.monotonic() of the last check
-        self.st = {'status': 'idle', 'latest': None, 'error': None, 'progress': None, 'total': None, 'checked': None, 'installed': None}
+        # final: the version can't be installed from here (bootstrap.py gave up on it, or it needs a new runtime)
+        self.st = {'status': 'idle', 'latest': None, 'error': None, 'progress': None, 'total': None, 'checked': None,
+                   'installed': None, 'phase': None, 'final': False}
         if layout.mode != 'install':
             return
         if FIRST_RUN['version'] == version:
@@ -841,51 +889,131 @@ class Updater:
         rec = read_json(self.dir / 'state.json') or {}
         bad = rec.get('failed')
         st = staged_info(self.dir, layout) if self.auto else None
+        if st and st['version'] == self.skip:
+            self.discard('%s was skipped' % st['version'])
+            st = None
         if st:
             self.st.update(status='ready', latest=st['version'])
         elif isinstance(bad, dict) and newer(bad.get('version'), version):
-            self.st.update(status='failed', latest=bad['version'], error=bad.get('reason') or 'start_failed')
+            self.st.update(status='failed', latest=bad['version'], error=bad.get('reason') or 'start_failed', final=True)
         elif newer(rec.get('manual'), version):
-            self.st.update(status='available', latest=rec['manual'], error='runtime')
+            self.st.update(status='available', latest=rec['manual'], error='runtime', final=True)
 
     # --- for the page
+    def action(self, s):
+        """What the update prompt offers for state s: 'restart' (staged: start again to install it), 'install'
+        (download, check and stage it, then start again), 'download' (this copy can't: the release page), or None."""
+        if s['status'] == 'checking' or not newer(s['latest'], self.version):
+            return None
+        if s['status'] == 'ready':
+            return 'restart'
+        if self.layout.mode == 'install' and not s['final'] and s['error'] not in FINAL:
+            return 'install'
+        return 'download'
+
     def public(self):
         with self.lock:
             s = dict(self.st)
+            chosen = self.chosen
         return {'auto': self.auto, 'mode': self.layout.mode, 'why': self.layout.why, 'flavour': self.layout.flavour,
                 'status': s['status'], 'current': self.version, 'latest': s['latest'], 'error': s['error'],
                 'progress': s['progress'], 'total': s['total'], 'checked': s['checked'], 'installed': s['installed'],
-                'notes': notes_url(s['latest'] or self.version)}
+                'notes': notes_url(s['latest'] or self.version), 'phase': s['phase'], 'skip': self.skip,
+                'chosen': chosen, 'action': self.action(s)}
+
+    def notes(self):
+        """The release notes of the latest version seen in this run, for GET /api/update/notes."""
+        with self.lock:
+            rel = self.release
+        if not rel:
+            return {'version': None, 'title': '', 'notes': '', 'cut': False, 'url': notes_url(None)}
+        return {'version': rel['version'], 'title': rel.get('title') or '', 'notes': rel.get('notes') or '',
+                'cut': bool(rel.get('cut')), 'url': notes_url(rel['version'])}
 
     def ready(self):
-        return self.layout.mode == 'install' and self.auto and staged_info(self.dir, self.layout) is not None
+        """Whether a staged update is there for the next start to install: with automatic updates on (and not a
+        skipped version), or the version the user chose."""
+        if self.layout.mode != 'install':
+            return False
+        st = staged_info(self.dir, self.layout)
+        return st is not None and (st['version'] == self.chosen or (self.auto and st['version'] != self.skip))
 
-    def discard(self):
-        """Drop the staged update (automatic updates are off)."""
+    def discard(self, why='automatic updates are off'):
+        """Drop the staged update (automatic updates are off, or its version was skipped)."""
         try:
             shutil.rmtree(self.dir / 'staged')
-            log(self.dir, 'staged update dropped: automatic updates are off')
+            log(self.dir, 'staged update dropped: %s' % why)
         except FileNotFoundError:
             pass
         except OSError as e:
             log(self.dir, 'could not drop the staged update: %r' % (e,))
+
+    def _wanted(self, v):
+        """Whether version v may be downloaded and kept: the user chose it, or automatic updates are on and it isn't
+        skipped. A download in progress checks this as it goes (stage's stop)."""
+        return v == self.chosen or (self.auto and v != self.skip)
 
     def set_auto(self, on):
         self.auto = bool(on)
         if self.auto:
             self.wake.set()
             return
-        if self.layout.mode == 'install':       # a download in progress sees auto off and ends (stage's stop)
-            self.discard()
         with self.lock:
-            if self.st['status'] in ('ready', 'downloading'):
-                self.st.update(status='available', progress=None, error=None)
+            chosen = self.chosen
+        if self.layout.mode == 'install':       # a download in progress sees it isn't wanted and ends (stage's stop)
+            st = staged_info(self.dir, self.layout)
+            if st is None or st['version'] != chosen:
+                self.discard()
+        with self.lock:
+            if self.st['status'] in ('ready', 'downloading') and self.st['latest'] != chosen:
+                self.st.update(status='available', progress=None, error=None, phase=None)
+
+    def set_skip(self, version):
+        """Skip `version` (None: skip none). It isn't downloaded or installed on its own, a download of it in progress
+        ends and a staged copy of it is dropped; choosing it later (install_now) still installs it."""
+        self.skip = version if parse_version(version) else None
+        if self.skip is None:
+            return
+        with self.lock:
+            if self.chosen == self.skip:
+                self.chosen = None
+        if self.layout.mode == 'install':
+            st = staged_info(self.dir, self.layout)
+            if st and st['version'] == self.skip:
+                self.discard('%s was skipped' % self.skip)
+        with self.lock:
+            if self.st['latest'] == self.skip and self.st['status'] in ('ready', 'downloading'):
+                self.st.update(status='available', progress=None, error=None, phase=None)
+
+    def install_now(self):
+        """The user chose to install the latest version now (the prompt's Update and restart): download it if it isn't
+        staged yet, with every check a download always has. Returns None, or why not: 'not_installable' (this copy
+        can't install it: the page offers the release page) or 'no_update' (no newer version known)."""
+        with self.lock:
+            s = dict(self.st)
+            act = self.action(s)
+            if self.layout.mode != 'install' or act == 'download':
+                return 'not_installable'
+            if s['status'] == 'checking':       # a check under way (maybe this choice's): the next one downloads
+                self.want = self.manual = True
+                return None
+            if act is None:
+                return 'no_update'
+            if act == 'restart' or s['status'] == 'downloading':
+                self.chosen = s['latest']       # staged or on its way: that one, whatever `auto` says
+                return None
+            self.want = self.manual = True
+            self.st.update(status='checking', error=None, progress=None, phase=None, final=False)   # under way: the page waits
+        self.wake.set()
+        return None
 
     def check_now(self):
         with self.lock:
             if self.st['status'] in ('checking', 'downloading') or time.monotonic() - self.last < MANUAL_GAP and self.st['checked']:
                 return
             self.manual = True
+            if self.thread is not None:         # the page shows it at once, not after the thread wakes
+                self.st.update(status='checking', error=None, progress=None, phase=None)
         self.wake.set()
 
     def start(self):
@@ -916,7 +1044,7 @@ class Updater:
                 try:
                     self.check(manual)
                 except Exception as e:          # never let the thread die
-                    self._set(status='failed', error='internal', progress=None)
+                    self._set(status='failed', error='internal', progress=None, phase=None)
                     log(self.dir, 'check failed: %r' % e)
                 if self.auto:
                     due = time.monotonic() + CHECK_EVERY
@@ -929,16 +1057,20 @@ class Updater:
     def check(self, manual=False):
         """One check, and the download when it finds an update to install. Runs in the thread (tests call it directly)."""
         self.last = time.monotonic()
+        with self.lock:
+            want, self.want = self.want, False
         keep_ready = self.ready()
         prev = dict(self.st)
-        self._set(status='checking', error=None, progress=None)
+        self._set(status='checking', error=None, progress=None, phase=None, final=False)
         try:
             rel = latest_release(self.fetch, self.source)
         except UpdateError as e:
             self._set(status='ready' if keep_ready else 'check_failed', latest=prev['latest'] if keep_ready else None,
                       error=None if keep_ready else e.code, checked=int(time.time()))
             return
-        self._set(checked=int(time.time()))
+        with self.lock:
+            self.release = rel if rel and newer(rel['version'], self.version) else None
+            self.st['checked'] = int(time.time())
         v = rel['version'] if rel else None
         if not v or not newer(v, self.version):
             if keep_ready:
@@ -946,51 +1078,59 @@ class Updater:
             else:
                 self._set(status='current', latest=v)
             return
-        if self.layout.mode != 'install' or not self.auto:
-            self._set(status='available', latest=v)     # shown with a link: a checkout, another layout, or updates off
+        if self.layout.mode != 'install':
+            self._set(status='available', latest=v)     # shown with a link: a checkout or another layout
             return
         rec = read_json(self.dir / 'state.json') or {}
         bad = rec.get('failed')
         if isinstance(bad, dict) and bad.get('version') == v:
-            self._set(status='failed', latest=v, error=bad.get('reason') or 'start_failed')
+            self._set(status='failed', latest=v, error=bad.get('reason') or 'start_failed', final=True)
             return
         if rec.get('manual') == v:              # it needs a new Python runtime: shown, never downloaded again
-            self._set(status='available', latest=v, error='runtime')
+            self._set(status='available', latest=v, error='runtime', final=True)
+            return
+        if want:
+            with self.lock:
+                self.chosen = v                 # the user's choice: this version, even with automatic updates off
+        if not self._wanted(v):
+            self._set(status='available', latest=v)     # updates off, or this version skipped: the prompt offers it
             return
         st = staged_info(self.dir, self.layout)
         if st and st['version'] == v:
             self._set(status='ready', latest=v)
             return
-        self._set(status='downloading', latest=v, progress=0, total=rel['assets'].get(ASSETS[self.layout.flavour].format(v=v)) or None)
-        log(self.dir, 'downloading %s' % v)
+        self._set(status='downloading', latest=v, progress=0, phase='download',
+                  total=rel['assets'].get(ASSETS[self.layout.flavour].format(v=v)) or None)
+        log(self.dir, 'downloading %s%s' % (v, ' (chosen)' if self.chosen == v else ''))
 
         def progress(n):
             self._set(progress=n)
         try:
-            result = stage(self.fetch, self.source, self.layout, rel, self.dir, progress, self.key, stop=lambda: not self.auto)
+            result = stage(self.fetch, self.source, self.layout, rel, self.dir, progress, self.key,
+                           stop=lambda: not self._wanted(v), phase=lambda p: self._set(phase=p))
         except (UpdateError, OSError) as e:
             code = e.code if isinstance(e, UpdateError) else 'disk'
-            if code == 'cancelled':             # automatic updates were turned off while it downloaded
-                log(self.dir, 'download of %s stopped: automatic updates are off' % v)
-                self._set(status='available', latest=v, progress=None, error=None)
+            if code == 'cancelled':             # automatic updates turned off, or the version skipped, as it downloaded
+                log(self.dir, 'download of %s stopped: no longer wanted' % v)
+                self._set(status='available', latest=v, progress=None, error=None, phase=None)
                 return
             log(self.dir, 'update to %s refused: %s' % (v, e if isinstance(e, UpdateError) else repr(e)[:160]))
             st = staged_info(self.dir, self.layout)
-            if st:                              # an update staged earlier still installs on the next start
-                self._set(status='ready', latest=st['version'], progress=None)
+            if st and self._wanted(st['version']):      # an update staged earlier still installs on the next start
+                self._set(status='ready', latest=st['version'], progress=None, phase=None)
             else:
-                self._set(status='failed', latest=v, error=code, progress=None)
+                self._set(status='failed', latest=v, error=code, progress=None, phase=None)
             return
         log(self.dir, '%s staged: %s' % (v, result))
         if result == 'manual':
             self._remember(manual=v)
-            self._set(status='available', latest=v, progress=None, error='runtime')
+            self._set(status='available', latest=v, progress=None, error='runtime', phase=None, final=True)
             return
-        if not self.auto:                       # turned off just as it finished
-            self.discard()
-            self._set(status='available', latest=v, progress=None, error=None)
+        if not self._wanted(v):                 # turned off or skipped just as it finished
+            self.discard('%s is no longer wanted' % v)
+            self._set(status='available', latest=v, progress=None, error=None, phase=None)
             return
-        self._set(status='ready', latest=v, progress=None, error=None)
+        self._set(status='ready', latest=v, progress=None, error=None, phase=None)
 
 
 # ---------------------------------------------------------------- restarting
@@ -1002,8 +1142,9 @@ def restart_command():
     return [sys.executable] + (orig[1:] if orig else sys.argv)
 
 
-def restart_process():
+def restart_process(chosen=None):
     """Start Save Garage again (POST /api/update/restart): the bootstrap of the new process installs the staged update.
+    chosen: the version the user chose to install, which it installs even with automatic updates off (CHOSEN_ENV).
     The page stays open, so no new browser tab. Does not return."""
     for s in (sys.stdout, sys.stderr):
         try:
@@ -1012,6 +1153,9 @@ def restart_process():
             pass
     release_run_lock()
     env = dict(os.environ, SAVEGARAGE_NO_BROWSER='1')
+    env.pop(CHOSEN_ENV, None)
+    if parse_version(chosen):
+        env[CHOSEN_ENV] = chosen
     cmd = restart_command()
     if os.name == 'nt':
         subprocess.Popen(cmd, env=env)

@@ -255,6 +255,7 @@
     nothing_to_upload: 'There are no saved edits to send.',
     console_not_found: 'No PS5 answered at that address. Check the IP address and that the PS5 is on.',
     no_update: 'There’s no update ready to install.',
+    not_installable: 'This copy of Save Garage can’t install updates itself. Download the new version from the release page.',
     request_failed: 'Save Garage didn’t answer. Check that it is still running.'};
   // why an update was refused or rolled back (state.update.error), after "Update failed:"
   const UPD_WHY = {
@@ -552,10 +553,15 @@
     renderUpdate();
   }
 
-  // the update row of the footer: what the updater is doing (state.update, see docs/API.md) and its controls
+  // the update row of the footer: what the updater is doing (state.update, see docs/API.md) and its controls; the
+  // masthead's version pill; and the update prompt (openUpdate), which this opens by itself for a new version
   function renderUpdate() {
     const box = $('#update'), u = S.state?.update;
-    if (!u) { box.hidden = true; return; }       // a Save Garage from before 1.30.0
+    renderUpdatePill(u);
+    if (!u) { box.hidden = true; return; }       // a Save Garage from before 1.30.0, or the savegarage.dev demo
+    updFollow(u);
+    updRender();
+    updMaybePrompt(u);
     const link = typeof u.notes === 'string' && u.notes.startsWith(RELEASES + '/') ? u.notes : RELEASES;
     const pct = u.status === 'downloading' && u.total > 0 && u.progress >= 0 ? Math.min(100, Math.floor(100 * u.progress / u.total)) : null;
     const [dot, text] = S.restarting || u.restarting ? ['wait', 'Restarting Save Garage…']
@@ -563,6 +569,7 @@
       : u.status === 'downloading' ? ['wait', `Downloading Save Garage ${u.latest}`]
       : u.status === 'ready' ? ['ok', `${u.latest} will install next time you start Save Garage.`]
       : u.status === 'failed' ? ['bad', `Update failed: ${UPD_WHY[u.error] || UPD_WHY.internal}, Save Garage stays on ${u.current}.`]
+      : u.status === 'available' && u.skip === u.latest ? ['', `${u.latest} is skipped.`]
       : u.status === 'available' ? ['wait', `A new version is out: ${u.latest}.`]
       : u.status === 'check_failed' ? ['bad', 'Couldn’t reach GitHub to check for updates.']
       : u.installed ? ['ok', `Save Garage was updated to ${u.installed}.`]
@@ -571,14 +578,32 @@
     const auto = S.updAuto ?? u.auto, busy = running(), restarting = !!(S.restarting || u.restarting);
     const actions = [
       u.status === 'ready' && !restarting ? `<button class="btn small primary" type="button" data-act="update-restart" ${u.canRestart && !busy ? '' : 'disabled'}${busy ? ` title="${esc(ERR.busy)}"` : ''}>Restart now</button>` : '',
-      u.status === 'available' ? `<a class="link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Download it</a>`
+      u.action === 'install' && !restarting ? `<button class="btn small primary" type="button" data-act="update-open">Update to ${esc(u.latest)}</button>` : '',
+      u.action === 'download' ? `<a class="link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Download it</a>`
         : `<a class="link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Release notes</a>`,
+      updIsNew(u) ? `<button class="link" type="button" data-act="update-open">What’s new</button>` : '',
       `<button class="link" type="button" data-act="update-check" ${['checking', 'downloading'].includes(u.status) || restarting ? 'disabled' : ''}>Check for updates</button>`,
       `<label class="toggle"><input type="checkbox" role="switch" data-act="update-auto" ${auto ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Update automatically</label>`].join('');
     const sEl = $('#update-status'), aEl = $('#update-actions');
     if (sEl.dataset.html !== status) { sEl.innerHTML = status; sEl.dataset.html = status; }
     if (aEl.dataset.html !== actions) { aEl.innerHTML = actions; aEl.dataset.html = actions; }
     box.hidden = false;
+  }
+  // the masthead's version pill: the version this is, lit with "Update available" while a newer one waits (not one
+  // that was skipped); it opens the update prompt
+  function renderUpdatePill(u) {
+    const pill = $('#update-pill');
+    if (!pill) return;
+    if (!u || window.SG_DEMO) { pill.hidden = true; return; }
+    const isNew = updIsNew(u) && u.latest !== u.skip && !(S.restarting || u.restarting);
+    const label = isNew ? 'Update available' : `v${u.current}`;
+    const aria = isNew ? `Update available: Save Garage ${u.latest}` : `Save Garage ${u.current}. Check for updates`;
+    const html = `${ic('refresh')}<span class="mast-pill-label"${isNew ? '' : ' data-no-i18n'}>${esc(label)}</span>${isNew ? '<span class="upd-dot" aria-hidden="true"></span>' : ''}`;
+    if (pill.dataset.html !== html) { pill.innerHTML = html; pill.dataset.html = html; }
+    pill.classList.toggle('is-new', isNew);
+    pill.setAttribute('aria-label', aria);
+    pill.title = aria;
+    pill.hidden = false;
   }
 
   function passed(big, small) {
@@ -6133,8 +6158,10 @@
         + para('Then try fewer edits, starting with ones labelled Tested on PS5.')]]],
     ['updates', 'Updates', 'refresh', 0, [
       ['update', 'How do I update Save Garage?',
-        para('You don’t have to. Save Garage downloads new versions in the background, checks their signature and installs them the next time you start it. When an update is ready, Restart now at the bottom of the page installs it straight away.',
-          'Updates never touch your saves, your backups or your sign-in. The version you have is shown at the bottom of the page.')],
+        para('With Update automatically on, Save Garage checks for a new version when it starts and every 6 hours, and downloads it in the background. When one is out, it shows what’s new, and Update and restart installs it straight away. Later asks again the next time you start Save Garage, and Skip this version waits for the one after.',
+          'With Update automatically off, it checks only when you click Check for updates, and downloads a new version only when you click Update and restart. Every update is signed by the maintainer and checked before it installs. Updates never touch your saves, your backups or your sign-in.',
+          'The version button at the top of the page shows the version you have and checks for updates.')
+        + `<div class="row"><button class="btn small" type="button" data-act="update-check">${ic('refresh')}Check for updates</button></div>`],
       ['update-failed', 'The bottom of the page says “Update failed”',
         para('Nothing changed, and Save Garage stays on the version you have. A download that didn’t finish or failed a check is tried again at the next check, or when you click Check for updates. The file update/update.log in the data folder says what happened.')],
       ['github', quote('Couldn’t reach GitHub to check for updates.'),
@@ -6371,6 +6398,284 @@
     if (!$('#passed').hidden) { supportSoon.t = setTimeout(supportAsk, 400); return; }
     savePrefs({...prefs(), asked: S.state.version});
     openSupport('ask');
+  }
+
+  // ---- The update prompt (1.49.0). When Save Garage finds a newer version (the engine checks at start-up and every 6
+  // hours while Update automatically is on, and when asked), this dialog says so once per page: the version, its release
+  // notes and what to do. Update and restart gets the version ready (POST /api/update/install: the engine downloads it
+  // and makes the same signature and checksum checks as ever, even with automatic updates off, because the user chose
+  // it) and then starts Save Garage again to install it, as Restart now does. Later puts it off until Save Garage is
+  // started again (this browser session: sessionStorage); Skip this version (config.json skipVersion) stops it coming
+  // up, downloading or installing on its own until a newer one is out. A copy that can't update itself (a source checkout,
+  // a folder it can't write, a version that needs a new runtime) offers the release page instead. The masthead's version
+  // pill and the footer open it at any time. Never in the savegarage.dev demo (window.SG_DEMO, and no state.update).
+  // The notes are GitHub's release text as plain text (GET /api/update/notes): shown through mdBlocks, which escapes
+  // everything and keeps a few markdown forms; only https links become links, and they open in the browser.
+  const UPD_LATER = 'save-garage-update-later';       // sessionStorage: the version Later put off
+  const updLater = () => { try { return sessionStorage.getItem(UPD_LATER); } catch { return null; } };
+  const UPD_WHY_NOT = {
+    checkout: 'This copy runs from source code, so it doesn’t update itself. Download the new version from the release page.',
+    read_only: 'Save Garage can’t write to its own folder here, so it can’t update itself. Download the new version from the release page.',
+    not_desktop: 'This copy serves other devices on your network, so it doesn’t update itself. Download the new version from the release page.',
+    runtime: 'This version needs a newer Python than the one this copy came with, so it has to be downloaded by hand. Download it from the release page.',
+    final: 'This version didn’t start on this computer, so Save Garage went back to the version you have. Download it from the release page to install it by hand.',
+    other: 'This copy can’t update itself. Download the new version from the release page.'};
+  const safeUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' && !x.username && !x.password; } catch { return false; } };
+  // inline markdown: **bold**, `code`, [text](https://...) and bare https addresses. Escaped piece by piece.
+  function mdInline(t) {
+    const re = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^()\s]+)\)|(https:\/\/[^\s<>()"']*[^\s<>()"'.,;:!?])/g;
+    let out = '', i = 0, m;
+    while ((m = re.exec(t))) {
+      out += esc(t.slice(i, m.index));
+      i = re.lastIndex;
+      if (m[1] != null) out += `<strong>${mdInline(m[1])}</strong>`;
+      else if (m[2] != null) out += `<code>${esc(m[2])}</code>`;
+      else if (m[3] != null) out += safeUrl(m[4]) ? `<a href="${esc(m[4])}" ${LINK_OUT}>${esc(m[3])}</a>` : esc(m[3]);
+      else out += safeUrl(m[5]) ? `<a href="${esc(m[5])}" ${LINK_OUT}>${esc(m[5])}</a>` : esc(m[5]);
+    }
+    return out + esc(t.slice(i));
+  }
+  // block markdown: headings, paragraphs, bullet and numbered lists (one level of nesting) and quotes as paragraphs;
+  // rules are dropped and anything else is text
+  function mdBlocks(text) {
+    const out = [];
+    let para = [], list = null;
+    const endPara = () => { if (para.length) out.push(`<p>${mdInline(para.join(' '))}</p>`); para = []; };
+    const endList = () => {
+      if (list) out.push(`<ul>${list.map(it => `<li>${mdInline(it.text)}${it.sub.length ? `<ul>${it.sub.map(x => `<li>${mdInline(x)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>`);
+      list = null;
+    };
+    for (const raw of String(text || '').slice(0, 20000).split('\n')) {
+      const line = raw.replace(/\t/g, '    ').trimEnd();
+      let m;
+      if (!line.trim()) { endPara(); continue; }
+      if (/^\s{0,3}([-*_])(\s*\1){2,}$/.test(line)) { endPara(); endList(); continue; }
+      if ((m = /^\s{0,3}#{1,6}\s+(.*?)(\s+#+)?$/.exec(line))) { endPara(); endList(); out.push(`<h3>${mdInline(m[1])}</h3>`); continue; }
+      if ((m = /^(\s*)(?:[-*+]|\d{1,3}[.)])\s+(.*)$/.exec(line))) {
+        endPara();
+        list ||= [];
+        if (m[1].length >= 2 && list.length) list[list.length - 1].sub.push(m[2]);
+        else list.push({text: m[2], sub: []});
+        continue;
+      }
+      if (list && /^\s{2,}\S/.test(line)) {                // a list item that goes on over another line
+        const it = list[list.length - 1];
+        if (it.sub.length) it.sub[it.sub.length - 1] += ' ' + line.trim(); else it.text += ' ' + line.trim();
+        continue;
+      }
+      endList();
+      para.push(line.trim().replace(/^>\s?/, ''));
+    }
+    endPara(); endList();
+    return out.join('');
+  }
+  // the notes for the prompt: the first sentence as its headline (the rest of that paragraph says how to install, which
+  // the prompt does), and the rest without the Downloads section
+  function updNotesParts(text) {
+    const lines = String(text || '').split('\n');
+    let lead = '', i = 0;
+    while (i < lines.length && !lines[i].trim()) i++;
+    if (i < lines.length && !/^\s*(#|[-*+]\s|\d{1,3}[.)]\s|>)/.test(lines[i])) {
+      const start = i;
+      while (i < lines.length && lines[i].trim() && !/^\s*#/.test(lines[i])) i++;
+      lead = lines.slice(start, i).map(l => l.trim()).join(' ');
+      lead = (/^(.+?[.!?])(?=\s+[A-Z*“"'(]|$)/.exec(lead) || [, lead])[1];
+      if (lead.length > 320) lead = lead.slice(0, 320).replace(/\s+\S*$/, '') + '…';
+    }
+    const rest = [];
+    let skip = 0;                                         // inside the Downloads section: its heading's level
+    for (const l of lines.slice(i)) {
+      const h = /^\s{0,3}(#{1,6})\s+(.*)$/.exec(l);
+      if (h && skip && h[1].length <= skip) skip = 0;
+      if (h && /^downloads?\b/i.test(h[2].replace(/[*_`]/g, '').trim())) { skip = h[1].length; continue; }
+      if (!skip) rest.push(l);
+    }
+    return {lead, body: rest.join('\n').trim()};
+  }
+
+  let updDlg = null, updFrom = null, updNotes = null, updNotesFor = null, updOnItsOwn = false;
+  // what the prompt shows for state.update u
+  function updMode(u) {
+    if (S.restarting || u.restarting) return 'restarting';
+    if (u.status === 'checking') return 'checking';
+    if (u.status === 'downloading') return 'downloading';
+    if (u.action === 'restart') return 'ready';
+    if (u.action === 'install') return u.status === 'failed' ? 'failed' : 'available';
+    if (u.action === 'download') return 'manual';
+    if (u.status === 'check_failed') return 'check_failed';
+    return 'current';
+  }
+  const updIsNew = u => ['install', 'restart', 'download'].includes(u?.action);
+  function updChecked(u) {
+    if (!u.checked) return '';
+    const min = Math.max(0, Math.round((Date.now() / 1000 - u.checked) / 60));
+    return min < 1 ? 'Checked just now.' : min < 2 ? 'Checked a minute ago.' : min < 90 ? `Checked ${min} minutes ago.` : `Checked ${Math.round(min / 60)} hours ago.`;
+  }
+  function updHead(u, mode) {
+    const icon = {current: 'check-circle', check_failed: 'danger', failed: 'danger'}[mode] || 'refresh';
+    const isNew = !['current', 'checking', 'check_failed'].includes(mode);
+    const title = mode === 'current' ? 'Save Garage is up to date' : mode === 'checking' ? 'Checking for updates…'
+      : mode === 'check_failed' ? 'Couldn’t check for updates' : mode === 'restarting' ? `Installing Save Garage ${u.latest || ''}`.trim()
+      : `Save Garage ${u.latest} is out`;
+    const sub = mode === 'current' ? `You have version ${u.current}. ${updChecked(u)}`.trim() : `You have version ${u.current}.`;
+    return `<div class="upd-head${isNew ? ' is-new' : ''}${mode === 'current' ? ' is-ok' : ''}"><span class="porthole" aria-hidden="true">${ic(icon)}</span>
+        <div class="upd-title"><h2 id="upd-title" tabindex="-1">${esc(title)}</h2><p class="upd-sub" id="upd-sub">${esc(sub)}</p></div></div>`;
+  }
+  function updNotesHtml(u, mode) {
+    if (['current', 'checking', 'check_failed'].includes(mode)) return '';
+    const link = typeof u.notes === 'string' && u.notes.startsWith(RELEASES + '/') ? u.notes : RELEASES;
+    const all = `<a class="upd-all" href="${esc(link)}" ${LINK_OUT}>${ic('external', 1)}Full release notes on GitHub</a>`;
+    const n = updNotes && updNotes.version === u.latest ? updNotes : null;
+    if (!n) return `<p class="note">${updNotesFor === u.latest ? 'The release notes are on GitHub.' : 'Loading the release notes…'} ${all}</p>`;
+    const {lead, body} = updNotesParts(n.notes);
+    return `${lead ? `<p class="upd-lead" dir="auto" data-no-i18n>${mdInline(lead)}</p>` : ''}
+      ${body ? `<div class="upd-notes" role="region" tabindex="0" aria-label="What’s new in ${esc(u.latest)}"><div dir="auto" data-no-i18n>${mdBlocks(body)}</div></div>` : ''}
+      <p class="upd-links">${all}</p>`;
+  }
+  function updLive(u, mode) {
+    const pct = u.total > 0 && u.progress >= 0 ? Math.min(100, Math.floor(100 * u.progress / u.total)) : null;
+    const want = S.updWant && S.updWant === u.latest;
+    const busy = running();
+    const later = `<button class="btn" type="button" data-act="update-later">Later</button>`;
+    const skip = `<button class="btn quiet upd-skip" type="button" data-act="update-skip">Skip this version</button>`;
+    const close = `<button class="btn" type="button" data-act="update-close">Close</button>`;
+    const go = (text, primary = true) => `<button class="btn${primary ? ' primary' : ''}" type="button" data-act="update-go"${busy && mode === 'ready' ? ' disabled' : ''}>${ic('refresh')}${text}</button>`;
+    let status = '', actions = '';
+    if (S.updErr) status = `<div class="callout danger" role="alert">${esc(ERR[S.updErr] || ERR.internal)}</div>`;
+    if (mode === 'restarting') {
+      status = `<div class="upd-progress"><p class="upd-step">Restarting Save Garage. This page comes back by itself.</p><div class="bar"><span></span></div></div>`;
+    } else if (mode === 'downloading') {
+      const verify = u.phase === 'verify';
+      status = `<div class="upd-progress"><p class="upd-step">${verify ? 'Checking the download against the signed checksums…' : 'Downloading…'}${!verify && pct != null ? `<span class="pct" data-no-i18n>${pct}%</span>` : ''}</p>
+          <div class="bar${!verify && pct != null ? ' fixed' : ''}"${!verify && pct != null ? ` role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"` : ''}><span${!verify && pct != null ? ` style="width:${Math.max(3, pct)}%"` : ''}></span></div>
+          ${want ? `<p class="note">${busy ? 'Save Garage restarts once it is ready and the current task has finished.' : 'Save Garage restarts by itself once it is ready.'}</p>` : ''}</div>`;
+      actions = (want ? '' : go('Update and restart')) + later + skip;
+    } else if (mode === 'ready') {
+      status = `<p class="upd-ok">${ic('check-circle')}<span>Downloaded and checked. It installs when Save Garage starts again.</span></p>`
+        + (busy ? `<p class="note">${want ? 'Save Garage restarts once the current task has finished.' : 'Wait for the current task to finish to restart.'}</p>` : '');
+      actions = go('Update and restart') + later + skip;
+    } else if (mode === 'failed') {
+      status ||= `<div class="callout danger" role="alert">The update didn’t install: ${esc(UPD_WHY[u.error] || UPD_WHY.internal)}. Save Garage stays on ${esc(u.current)}.</div>`;
+      actions = go('Try again') + later + skip;
+    } else if (mode === 'available') {
+      actions = go('Update and restart') + later + skip;
+    } else if (mode === 'manual') {
+      const why = u.error === 'runtime' ? 'runtime' : u.status === 'failed' ? 'final' : UPD_WHY_NOT[u.why] ? u.why : 'other';
+      const link = typeof u.notes === 'string' && u.notes.startsWith(RELEASES + '/') ? u.notes : RELEASES;
+      status = `<p class="upd-why">${UPD_WHY_NOT[why]}</p>`;
+      actions = `<a class="btn primary" href="${esc(link)}" ${LINK_OUT} data-act="update-page">${ic('external', 1)}Open the download page</a>` + later + skip;
+    } else if (mode === 'checking') {
+      status = `<div class="upd-progress"><div class="bar"><span></span></div></div>`;
+      actions = close;
+    } else if (mode === 'check_failed') {
+      status = `<p class="upd-why">Save Garage couldn’t reach GitHub. It keeps working on the version you have.</p>`;
+      actions = `<button class="btn primary" type="button" data-act="update-check">Try again</button>` + close;
+    } else {
+      actions = `<button class="btn" type="button" data-act="update-check">${ic('refresh')}Check again</button>` + close;
+    }
+    return `<div class="upd-state">${status}</div>${actions ? `<div class="dialog-actions">${actions}</div>` : ''}`;
+  }
+  function updFoot(u, mode) {
+    const auto = S.updAuto ?? u.auto;
+    return mode === 'restarting' ? '' : `
+        ${u.mode === 'install' ? `<label class="toggle small"><input type="checkbox" role="switch" data-act="update-auto" ${auto ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Update automatically</label>` : ''}
+        <p class="upd-safe">${ic('lock')}<span>Every update is signed by the maintainer and checked before it installs. Your saves, backups and sign-in are never touched.</span></p>`;
+  }
+  // the parts of the open dialog, each drawn again only when it changes (the notes keep their scroll, the keyboard its place)
+  function updRender() {
+    const d = updDlg, u = S.state?.update;
+    if (!d || !u) return;
+    const mode = updMode(u);
+    if (u.latest && updIsNew(u) && updNotesFor !== u.latest) updLoadNotes(u.latest);
+    const parts = {head: updHead(u, mode), notes: updNotesHtml(u, mode), live: updLive(u, mode), foot: updFoot(u, mode)};
+    const focused = d.contains(document.activeElement) ? document.activeElement.dataset?.act || (document.activeElement.id === 'upd-title' ? '#title' : null) : null;
+    let redrawn = false;
+    for (const [k, html] of Object.entries(parts)) {
+      const el = d.querySelector(`[data-upd="${k}"]`);
+      if (el.dataset.html === html) continue;
+      el.innerHTML = html; el.dataset.html = html; el.hidden = !html; redrawn = true;
+    }
+    // for screen readers: each new step once (the progress itself is not read out every second)
+    const say = {checking: 'Checking for updates…', current: 'Save Garage is up to date', check_failed: 'Couldn’t check for updates',
+      downloading: u.phase === 'verify' ? 'Checking the download against the signed checksums…' : 'Downloading…',
+      ready: 'Downloaded and checked. It installs when Save Garage starts again.', restarting: 'Restarting Save Garage. This page comes back by itself.'}[mode] || '';
+    const sr = d.querySelector('.upd-say');
+    if (sr.dataset.said !== say) { sr.dataset.said = say; sr.textContent = say; }
+    d.dataset.mode = mode;
+    if (redrawn && focused && !d.contains(document.activeElement)) {
+      (focused === '#title' ? d.querySelector('#upd-title') : d.querySelector(`[data-act="${focused}"]:not(:disabled)`) || d.querySelector('#upd-title'))?.focus({preventScroll: true});
+    }
+  }
+  function updLoadNotes(v) {
+    updNotesFor = v;
+    api('/api/update/notes').then(n => { if (n && n.version === v) updNotes = n; }).catch(() => {}).finally(() => updRender());
+  }
+  // onItsOwn: the prompt came up by itself (a new version); closing it then counts as Later
+  function openUpdate(onItsOwn, from) {
+    if (updDlg) { updRender(); return; }
+    if (!S.state?.update) return;
+    updOnItsOwn = !!onItsOwn; S.updErr = null;
+    updFrom = from || (document.activeElement !== document.body ? document.activeElement : null);
+    const d = updDlg = document.createElement('dialog');
+    d.className = 'dialog upd-dlg'; d.id = 'update-dlg';
+    d.setAttribute('aria-labelledby', 'upd-title');
+    d.setAttribute('aria-describedby', 'upd-sub');
+    // the parts: the version, the notes, what is happening with what to do (kept in view while the notes scroll past),
+    // and the setting and the reassurance
+    d.innerHTML = `<div class="dialog-box"><div data-upd="head"></div><div class="upd-body" data-upd="notes"></div><div class="upd-now" data-upd="live"></div><div class="upd-foot" data-upd="foot"></div><p class="vh upd-say" aria-live="polite"></p></div>`;
+    d.addEventListener('close', () => {
+      const u = S.state?.update, back = updFrom;
+      if (updOnItsOwn && u && updIsNew(u) && !S.updWant && !S.restarting) { try { sessionStorage.setItem(UPD_LATER, u.latest); } catch { /* private mode */ } }
+      updFrom = null; updDlg = null; S.updErr = null;
+      d.remove();
+      if (back?.isConnected) back.focus({preventScroll: true});
+    });
+    d.addEventListener('cancel', e => { if (S.restarting) e.preventDefault(); });   // Escape closes it, except while it restarts
+    d.addEventListener('click', e => { if (e.target === d && !S.restarting) d.close(); });
+    d.addEventListener('keydown', e => {                  // Tab and Shift+Tab go round the dialog's controls
+      if (e.key !== 'Tab') return;
+      const stops = $$('a[href], button:not(:disabled), input:not(:disabled), [tabindex="0"]', d).filter(x => !x.closest('[hidden]'));
+      if (!stops.length) return;
+      const i = stops.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); stops[stops.length - 1].focus(); }
+      else if (!e.shiftKey && i === stops.length - 1) { e.preventDefault(); stops[0].focus(); }
+    });
+    document.body.append(d);
+    updRender();
+    d.showModal();
+    d.querySelector('#upd-title')?.focus();
+  }
+  // the prompt by itself: a newer version this page hasn't shown yet, not skipped, not put off, and nothing else going on
+  function updMaybePrompt(u) {
+    if (window.SG_DEMO || updDlg || !updIsNew(u) || !u.latest || u.skip === u.latest) return;
+    if (S.updPrompted === u.latest || updLater() === u.latest || S.restarting || u.restarting) return;
+    if (running() || $('dialog[open]') || !S.state?.version) return;
+    S.updPrompted = u.latest;
+    openUpdate(true);
+  }
+  // Update and restart (and Try again): restart when it is staged, else have the engine get it ready first
+  function updGo() {
+    const u = S.state?.update;
+    if (!u) return;
+    const unsaved = (S.state?.slots || []).some(x => editCount(draftOf(x.file), x.file) && dirty(x));
+    if (unsaved && !S.updAsked && !confirm(T('Restart Save Garage now? Edits you haven’t saved here are lost.'))) return;
+    S.updAsked = true; S.updErr = null; S.updWant = u.latest;
+    if (u.action === 'restart' && u.canRestart && !running()) { updRestart(); return; }
+    if (u.action === 'restart') { updRender(); return; }   // after the task: onState restarts it
+    api('/api/update/install', {}).then(next => { if (S.state) S.state.update = next; })
+      .catch(e => { S.updErr = e.code || 'internal'; S.updWant = null; })
+      .finally(() => { renderUpdate(); updRender(); });
+  }
+  function updRestart() {
+    const from = S.state?.version, host = S.state?.console?.host || null;
+    api('/api/update/restart', {}).then(() => { S.updWant = null; S.restartDrafts = {sig: S.sig, drafts: S.drafts, slot: S.slot}; S.restarting = {from, host, down: false, at: Date.now()}; renderUpdate(); renderStatus(); })
+      .catch(e => { S.updErr = e.code || 'internal'; S.updWant = null; toast(ERR[e.code] || ERR.internal); updRender(); });
+  }
+  // each state: a version the user chose to install restarts as soon as it is staged and no task runs
+  function updFollow(u) {
+    if (!u || !S.updWant) return;
+    if (u.latest !== S.updWant || u.status === 'failed' || u.action === 'download' || u.status === 'current') { if (u.status !== 'checking') S.updWant = null; return; }
+    if (u.action === 'restart' && u.canRestart && !running() && !S.restarting && !u.restarting) { S.updWant = null; updRestart(); }
   }
 
   const changeLabel = c => c.label || ({bank: 'Bank account', pending: 'BuckMe pending', savings: 'Family Savings', stash: 'Bed stash', cash: 'Cash'})[c.kind] || c.kind;
@@ -6799,7 +7104,7 @@
       const on = b.checked;
       S.updAuto = on;
       api('/api/update/settings', {auto: on}).then(u => { if (S.state) S.state.update = u; })
-        .catch(e => toast(ERR[e.code] || ERR.internal)).finally(() => { S.updAuto = null; renderUpdate(); });
+        .catch(e => toast(ERR[e.code] || ERR.internal)).finally(() => { S.updAuto = null; renderUpdate(); updRender(); });
       return;
     }
     if (a === 'tip') {                          // a link to savegarage.dev: it opens in the browser as it is
@@ -6906,17 +7211,36 @@
     if (a === 'retry-decrypt') { act('/api/retry-decrypt'); return; }
     if (a === 'choose-account') { act('/api/choose-account', {owner: b.dataset.owner}); return; }
     if (a === 'cancel') { act('/api/cancel'); return; }
-    if (a === 'update-check') {
-      api('/api/update/check', {}).then(u => { if (S.state) { S.state.update = u; renderUpdate(); } }).catch(e => toast(ERR[e.code] || ERR.internal));
+    if (a === 'update-check') {                 // checks now, and the prompt shows what it finds
+      if (!updDlg) openUpdate(false, b);
+      S.updErr = null;
+      api('/api/update/check', {}).then(u => { if (S.state) { S.state.update = u; renderUpdate(); } }).catch(e => { S.updErr = e.code || 'internal'; updRender(); });
       return;
     }
+    if (a === 'update-open') { openUpdate(false, b); return; }
+    if (a === 'update-go') { updGo(); return; }
+    if (a === 'update-close') { updDlg?.close(); return; }
+    if (a === 'update-later') {                 // not until Save Garage starts again (a download under way goes on)
+      const v = S.state?.update?.latest;
+      try { if (v) sessionStorage.setItem(UPD_LATER, v); } catch { /* private mode */ }
+      S.updWant = null;
+      updDlg?.close();
+      return;
+    }
+    if (a === 'update-skip') {                  // saved as skipVersion: no prompt, download or install of it on its own
+      const v = S.state?.update?.latest;
+      if (!v) return;
+      S.updWant = null;
+      api('/api/update/settings', {skip: v}).then(u => { if (S.state) S.state.update = u; updDlg?.close(); renderUpdate(); toast(`Skipped ${v}. Check for updates shows it again.`); })
+        .catch(e => { S.updErr = e.code || 'internal'; updRender(); });
+      return;
+    }
+    if (a === 'update-page') { setTimeout(() => updDlg?.close()); return; }   // the release page opens in the browser
     if (a === 'update-restart') {               // Save Garage starts again and installs the update; refused while a task runs
       if (running()) return;
       const unsaved = (S.state?.slots || []).some(x => editCount(draftOf(x.file), x.file) && dirty(x));
       if (unsaved && !confirm(T('Restart Save Garage now? Edits you haven’t saved here are lost.'))) return;
-      const from = S.state?.version, host = S.state?.console?.host || null;
-      api('/api/update/restart', {}).then(() => { S.restartDrafts = {sig: S.sig, drafts: S.drafts, slot: S.slot}; S.restarting = {from, host, down: false, at: Date.now()}; renderUpdate(); renderStatus(); })
-        .catch(e => toast(ERR[e.code] || ERR.internal));
+      updRestart();
       return;
     }
     if (a === 'upload') {

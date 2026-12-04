@@ -60,7 +60,8 @@ The whole app state, polled about once a second by the UI.
   "canQuit": false,                                   // true in the desktop builds
   "update": {"auto": true, "mode": "install", "why": null, "flavour": "windows", "status": "ready", "current": "1.30.0",
              "latest": "1.30.1", "error": null, "progress": null, "total": null, "checked": 1795651200, "installed": null,
-             "notes": "https://github.com/NotHGM/save-garage/releases/tag/v1.30.1", "canRestart": true, "restarting": false},
+             "notes": "https://github.com/NotHGM/save-garage/releases/tag/v1.30.1", "phase": null, "skip": null, "chosen": null,
+             "action": "restart", "canRestart": true, "restarting": false},
   "garlic": {"signedIn": true, "username": "name", "stored": true, "devKey": false, "refused": false,
              "signin": {"status": "idle", "code": null, "link": null, "expiresIn": null, "error": null, "http": null}},
   "garlicHealth": {"state": "busy", "kind": "keys", "seconds": 35, "minutes": 2} | {"state": "limited", "minutes": 58} | null
@@ -542,8 +543,9 @@ World tab sets the levels in it).
 | `/api/cancel` | none | Stops the current task |
 | `/api/quit` | none | Closes Save Garage (refused while a transfer is running) |
 | `/api/update/check` | none | Checks GitHub for a new version now, in the background (a check less than 10 s after the last one, or while one runs, is skipped). Answers `state.update` |
-| `/api/update/settings` | `{"auto": false}` | Turns automatic updates on or off, saved as `autoUpdate` in `config.json` in the data folder (its other settings are kept). Turning them off ends a download in progress and drops a staged update. Answers `state.update` |
-| `/api/update/restart` | none | Starts Save Garage again, so the staged update installs; answers `{"ok": true}` first. Refused with `busy` while a task runs and `no_update` when nothing is staged |
+| `/api/update/settings` | `{"auto": false}` and/or `{"skip": "1.49.0" \| null}` | Turns automatic updates on or off, saved as `autoUpdate` in `config.json` in the data folder (its other settings are kept). Turning them off ends a download it started on its own and drops what it staged; a version the user chose (`/api/update/install`) stays. `skip` saves `skipVersion` (null takes it out): that version isn't downloaded or installed on its own, a download of it ends and a staged copy of it is dropped. Answers `state.update`; `bad_request` for anything else |
+| `/api/update/install` | none | The update prompt's Update and restart: gets the latest version ready (downloads it with every check a download always has, also with automatic updates off or the version skipped, or marks the one downloading or staged), then the page calls `/api/update/restart`. Answers `state.update`; refused with `not_installable` when this copy can't install it (`action` `download`) and `no_update` when no newer version is known |
+| `/api/update/restart` | none | Starts Save Garage again, so the staged update installs; answers `{"ok": true}` first. Refused with `busy` while a task runs and `no_update` when nothing is staged that may install (automatic updates on, or the version chosen with `/api/update/install`) |
 | `/api/signin` | none | Starts signing in to GarlicSaves, in the background, or goes on with the sign-in under way. Answers `state.garlic` |
 | `/api/signin/cancel` | none | Stops the sign-in under way; a key GarlicSaves gives after that isn't kept. Answers `state.garlic` |
 | `/api/signout` | none | Forgets the GarlicSaves sign-in on this computer: its entry in `config.json` and its key. Refused with `busy` while a task runs. Answers `state.garlic` |
@@ -1667,6 +1669,19 @@ and `bad_slot` (a save, download or saved file that isn't there).
 - `current` is this version, `latest` the newest one found. `notes` is the GitHub release page of `latest` (or of this
   version), for the release notes and the downloads. `installed` is set in the first run of a version the updater
   just installed. `canRestart` is true while an update is staged and no task runs; `restarting` once it restarts.
+- `phase` is `download` while the file comes in and `verify` while it is checked (checksum, archive, package), else
+  null. `skip` is the skipped version (`skipVersion`), `chosen` the version the user chose to install with
+  `/api/update/install` (installed by the restart even with automatic updates off). `action` is what the update prompt
+  offers: `restart` (staged), `install` (download it now: `/api/update/install`), `download` (this copy can't install
+  it: a `notify` mode, a new runtime needed, or a version the bootstrap gave up on; the release page) or null (nothing
+  newer, or a check under way).
+
+`GET /api/update/notes` answers the release notes of the newest version found in this run, `{"version": "1.49.0" | null,
+"title": "...", "notes": "...", "cut": false, "url": "https://github.com/NotHGM/save-garage/releases/tag/v1.49.0"}`:
+the release's name and text (markdown) from the same GitHub answer the check reads, as plain text with control and
+text-direction characters taken out, up to 20,000 characters (`cut` when longer). They are shown, escaped, and never
+used to decide anything; the signature covers what is installed, not the notes. The page renders a small part of
+markdown (headings, paragraphs, lists, bold, code, https links, which open in the browser) and nothing of any HTML.
 
 A newer version is installed only when `SHA256SUMS.txt.sig` is a valid Ed25519 signature of `SHA256SUMS.txt` by the
 release key pinned in engine/updater.py, the build's file matches its SHA-256 there, every name in the list carries

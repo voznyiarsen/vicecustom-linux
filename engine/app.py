@@ -231,9 +231,11 @@ def load_signin():
 
 # Updates (engine/updater.py): a check at start-up and every 6 hours while autoUpdate is on (the default). A release
 # build downloads and stages a newer signed version, installed on the next start; a source checkout or any other
-# layout only shows that one is out.
+# layout only shows that one is out. The page's update prompt can install one version the user chooses
+# (/api/update/install) and skip one (skipVersion).
 UPDATER = updater.Updater(VERSION, updater.detect(ROOT, VERSION, DESKTOP), proxy=G.proxy,
-                          busy=lambda: JOB['status'] == 'running', auto=CFG.get('autoUpdate', True) is not False)
+                          busy=lambda: JOB['status'] == 'running', auto=CFG.get('autoUpdate', True) is not False,
+                          skip=CFG.get('skipVersion'))
 RESTART = threading.Event()                                 # set by /api/update/restart: main() starts Save Garage again
 SRV = {'s': None}
 
@@ -4068,6 +4070,8 @@ class H(BaseHTTPRequestHandler):
                                             'sent': [k for k, p in history.items() if (p / 'uploaded').exists()]})
         if path == '/api/pending-decrypt':
             return self._send(200, {'pending': pending_decrypt_public()})
+        if path == '/api/update/notes':                # the latest release's notes, as plain text, for the update prompt
+            return self._send(200, UPDATER.notes())
         if path == '/api/state':
             LAST_SEEN['t'] = time.time()
             return self._send(200, public_state(polling=parse_qs(url.query).get('verifyBackup') != ['1']))
@@ -4337,7 +4341,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, {'ok': True, 'state': public_state()})
             if STATE.get('localEdit'):
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
-                                '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart',
+                                '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart', '/api/update/install',
                                 '/api/outfit-editor/check', '/api/outfit-editor/import'):     # these two write nothing
                     raise Fail('selection_changed')
                 if path in ('/api/patch', '/api/restore') and body.get('selectionId') != STATE['selectionId']:
@@ -4392,12 +4396,28 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/update/check':            # check GitHub for a new version now
                 UPDATER.check_now()
                 return self._send(200, update_state())
-            if path == '/api/update/settings':         # {"auto": false} turns automatic updates off
-                auto = body.get('auto')
-                if not isinstance(auto, bool):
+            if path == '/api/update/settings':         # {"auto": false} turns automatic updates off; {"skip": "x.y.z" | null}
+                auto, skip = body.get('auto'), body.get('skip')
+                if 'auto' not in body and 'skip' not in body:
+                    raise ValueError('auto or skip must be given')
+                if 'auto' in body and not isinstance(auto, bool):
                     raise ValueError('auto must be true or false')
-                save_config(autoUpdate=auto)
-                UPDATER.set_auto(auto)
+                if 'skip' in body and skip is not None and not updater.parse_version(skip):
+                    raise ValueError('skip must be a version or null')
+                if 'auto' in body:
+                    save_config(autoUpdate=auto)
+                    UPDATER.set_auto(auto)
+                if 'skip' in body:
+                    if skip:
+                        save_config(skipVersion=skip)
+                    else:
+                        save_config(remove=('skipVersion',))
+                    UPDATER.set_skip(skip)
+                return self._send(200, update_state())
+            if path == '/api/update/install':          # the update prompt's Update and restart: get the latest version ready
+                why = UPDATER.install_now()
+                if why:
+                    raise Fail(why)
                 return self._send(200, update_state())
             if path == '/api/update/restart':          # start again, so the staged update installs
                 with LOCK:
@@ -4590,7 +4610,7 @@ def main():
         kill_proc()
         cleanup_session_pairings()
         print('Save Garage is restarting to install %s' % (UPDATER.public().get('latest') or 'the update'), flush=True)
-        updater.restart_process()
+        updater.restart_process(chosen=UPDATER.chosen)
 
 
 if __name__ == '__main__':

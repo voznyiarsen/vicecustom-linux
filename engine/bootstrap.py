@@ -87,8 +87,15 @@ def auto_on(layout):
     return cfg.get('autoUpdate', True) is not False
 
 
+def skipped(layout):
+    """The version the user skipped: "skipVersion" in config.json in the data folder, or None."""
+    v = (updater.read_json(layout.data / 'config.json') or {}).get('skipVersion')
+    return v if updater.parse_version(v) else None
+
+
 def _run(root):
     trial = os.environ.pop(updater.TRIAL_ENV, None)        # not passed on to restarts or helper processes
+    chosen = os.environ.pop(updater.CHOSEN_ENV, None)      # Update and restart: the version the user chose (same)
     desktop = updater.FROZEN or os.environ.get('SAVEGARAGE_DESKTOP') == '1'
     version = installed_version(root)
     layout = updater.detect(root, version, desktop)
@@ -135,9 +142,13 @@ def _run(root):
             return
         st = updater.staged_info(upd, layout)
         if st:
-            if not auto_on(layout):
+            mine = chosen is not None and chosen == st['version']      # chosen by the user: installs whatever the settings say
+            if not mine and not auto_on(layout):
                 _rmtree(upd / 'staged', quiet=True)
                 updater.log(upd, '%s not installed: automatic updates are off' % st['version'])
+            elif not mine and skipped(layout) == st['version']:
+                _rmtree(upd / 'staged', quiet=True)
+                updater.log(upd, '%s not installed: it was skipped' % st['version'])
             elif updater.others_running(upd):
                 say('%s is ready and installs when no other Save Garage is running.' % st['version'])
                 updater.log(upd, '%s waiting: another Save Garage is running' % st['version'])
