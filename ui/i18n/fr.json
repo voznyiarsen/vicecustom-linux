@@ -2934,5 +2934,16 @@
 "Include story items": "Inclure les objets de l’histoire",
 "Only if you’ve finished the story.": "Seulement si tu as fini l’histoire.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "Une mission peut rester bloquée si tu possèdes déjà sa tenue : après l’ajout de tous les vêtements au chapitre {0}, l’étape de garde-robe de la première mission du chapitre {1} ne s’ouvrait pas.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Testé sur une PS5 jusqu’au bout : après la nouvelle proposition, sk666 a terminé la tâche et a obtenu la voiture et le garage."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Testé sur une PS5 jusqu’au bout : après la nouvelle proposition, sk666 a terminé la tâche et a obtenu la voiture et le garage.",
+"A night-time encounter from Chapter {0} on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-{1} or cash, and the Furverts’ hideout.": "Une rencontre nocturne à partir du chapitre {0} : emmène Chase, un homme en costume de renard, loin de la police sur Miramar Drive à Crosstown. Tu obtiens le Furry DW-{1} ou de l’argent, et la planque des Furverts.",
+"A Chapter {0} task: find Felipe at the bar in Millport before Power Play.": "Une tâche du chapitre {0} : retrouve Felipe au bar de Millport avant Power Play.",
+"Done in this save.": "Fait dans cette sauvegarde.",
+"Probably done in this save.": "Probablement fait dans cette sauvegarde.",
+"Missed in this save.": "Manqué dans cette sauvegarde.",
+"Not missed in this save: it can still turn up.": "Pas manqué dans cette sauvegarde : il peut encore se présenter.",
+"This save can’t tell yet.": "Cette sauvegarde ne permet pas encore de le savoir.",
+"Missed: the post was never opened, and its chapter is over.": "Manqué : la publication n’a jamais été ouverte, et son chapitre est terminé.",
+"The post is in the save but hasn’t been opened yet.": "La publication est dans la sauvegarde, mais n’a pas encore été ouverte.",
+"Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "Save Garage ne peut pas encore le faire revenir : on ne sait pas encore quel enregistrement le réactive.",
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "Les autres événements manquables figurent aussi dans la liste, pour voir ce que cette sauvegarde a manqué. Seul un événement avec un interrupteur peut revenir."
 }

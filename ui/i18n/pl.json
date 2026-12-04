@@ -2934,5 +2934,16 @@
 "Include story items": "Dołącz przedmioty fabularne",
 "Only if you’ve finished the story.": "Tylko jeśli ukończyłeś fabułę.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "Misja może się zablokować, jeśli masz już jej strój: po dodaniu każdej części garderoby w rozdziale {0} krok z garderobą w pierwszej misji rozdziału {1} się nie otwierał.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Przetestowane na PS5 do końca: po ponownym zaproponowaniu sk666 ukończył zadanie i dostał samochód i garaż."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Przetestowane na PS5 do końca: po ponownym zaproponowaniu sk666 ukończył zadanie i dostał samochód i garaż.",
+"A night-time encounter from Chapter {0} on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-{1} or cash, and the Furverts’ hideout.": "Nocne spotkanie od rozdziału {0}: podwieź Chase’a, mężczyznę w kostiumie lisa, z dala od policji na Miramar Drive w Crosstown. Dostajesz Furry DW-{1} albo gotówkę oraz kryjówkę Furverts.",
+"A Chapter {0} task: find Felipe at the bar in Millport before Power Play.": "Zadanie z rozdziału {0}: znajdź Felipe w barze w Millport przed Power Play.",
+"Done in this save.": "Zrobione w tym zapisie.",
+"Probably done in this save.": "Prawdopodobnie zrobione w tym zapisie.",
+"Missed in this save.": "Pominięte w tym zapisie.",
+"Not missed in this save: it can still turn up.": "Niepominięte w tym zapisie: może się jeszcze pojawić.",
+"This save can’t tell yet.": "Ten zapis jeszcze tego nie pokazuje.",
+"Missed: the post was never opened, and its chapter is over.": "Pominięte: post nigdy nie został otwarty, a jego rozdział się skończył.",
+"The post is in the save but hasn’t been opened yet.": "Post jest w zapisie, ale nie został jeszcze otwarty.",
+"Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "Save Garage nie potrafi jeszcze tego przywrócić: wciąż nie wiadomo, który wpis to ponownie włącza.",
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "Na liście są też inne wydarzenia, które można przegapić, więc widać, co ominęło ten zapis. Przywrócić można tylko wydarzenie z przełącznikiem."
 }

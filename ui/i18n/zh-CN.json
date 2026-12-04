@@ -2937,5 +2937,16 @@
 "Include story items": "包含剧情物品",
 "Only if you’ve finished the story.": "仅在你已通关剧情时。",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "如果你已拥有某个任务的服装，该任务可能会卡住：在第 {0} 章添加了所有服装后，第 {1} 章第一个任务的衣柜步骤无法打开。",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "已在 PS5 上测试到最后：重新提供后，sk666 完成了任务并获得了汽车和车库。"
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "已在 PS5 上测试到最后：重新提供后，sk666 完成了任务并获得了汽车和车库。",
+"A night-time encounter from Chapter {0} on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-{1} or cash, and the Furverts’ hideout.": "第 {0} 章起的夜间遭遇：在 Crosstown 的 Miramar Drive 载上身穿狐狸装的男子 Chase，帮他甩掉警察。奖励是 Furry DW-{1} 或现金，以及 Furverts 的藏身处。",
+"A Chapter {0} task: find Felipe at the bar in Millport before Power Play.": "第 {0} 章任务：在 Power Play 之前去 Millport 的酒吧找到 Felipe。",
+"Done in this save.": "此存档中已完成。",
+"Probably done in this save.": "此存档中可能已完成。",
+"Missed in this save.": "此存档中已错过。",
+"Not missed in this save: it can still turn up.": "此存档中尚未错过：它仍可能出现。",
+"This save can’t tell yet.": "此存档暂时无法判断。",
+"Missed: the post was never opened, and its chapter is over.": "已错过：该帖子从未打开，且所在章节已结束。",
+"The post is in the save but hasn’t been opened yet.": "该帖子在存档中，但尚未打开。",
+"Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "Save Garage 暂时无法恢复此事件：尚不清楚哪条记录能重新激活它。",
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "列表中也会显示其他可错过的事件，方便你查看此存档错过了什么。只有带开关的事件才能恢复。"
 }

@@ -2934,5 +2934,16 @@
 "Include story items": "스토리 아이템 포함",
 "Only if you’ve finished the story.": "스토리를 끝낸 경우에만.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "미션의 의상을 이미 갖고 있으면 그 미션이 멈출 수 있습니다: {0}장에서 모든 의류를 추가한 뒤 {1}장 첫 미션의 옷장 단계가 열리지 않았습니다.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5에서 끝까지 테스트됨: 다시 제안한 뒤 sk666이 과제를 마치고 차와 차고를 받았습니다."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5에서 끝까지 테스트됨: 다시 제안한 뒤 sk666이 과제를 마치고 차와 차고를 받았습니다.",
+"A night-time encounter from Chapter {0} on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-{1} or cash, and the Furverts’ hideout.": "챕터 {0}부터 밤에 일어나는 조우: Crosstown의 Miramar Drive에서 여우 옷을 입은 남자 Chase를 태우고 경찰에게서 벗어나세요. 보상은 Furry DW-{1} 또는 현금, 그리고 Furverts의 은신처입니다.",
+"A Chapter {0} task: find Felipe at the bar in Millport before Power Play.": "챕터 {0} 임무: Power Play 전에 Millport의 바에서 Felipe를 찾으세요.",
+"Done in this save.": "이 세이브에서 완료함.",
+"Probably done in this save.": "이 세이브에서 아마 완료함.",
+"Missed in this save.": "이 세이브에서 놓침.",
+"Not missed in this save: it can still turn up.": "이 세이브에서 놓치지 않음: 아직 나타날 수 있습니다.",
+"This save can’t tell yet.": "이 세이브로는 아직 알 수 없습니다.",
+"Missed: the post was never opened, and its chapter is over.": "놓침: 게시물을 한 번도 열지 않았고, 해당 챕터가 끝났습니다.",
+"The post is in the save but hasn’t been opened yet.": "게시물이 세이브에 있지만 아직 열지 않았습니다.",
+"Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "Save Garage는 아직 이 이벤트를 되돌릴 수 없습니다: 다시 활성화하는 기록이 무엇인지 아직 모릅니다.",
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "이 세이브에서 무엇을 놓쳤는지 볼 수 있도록 놓칠 수 있는 다른 이벤트도 표시합니다. 스위치가 있는 이벤트만 되돌릴 수 있습니다."
 }

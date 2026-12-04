@@ -2934,5 +2934,16 @@
 "Include story items": "Включить сюжетные предметы",
 "Only if you’ve finished the story.": "Только если ты прошёл сюжет.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "Миссия может застрять, если её наряд у тебя уже есть: после добавления всей одежды в главе {0} шаг с гардеробом в первой миссии главы {1} не открывался.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Проверено на PS5 до конца: после повторного предложения sk666 выполнил задание и получил машину и гараж."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Проверено на PS5 до конца: после повторного предложения sk666 выполнил задание и получил машину и гараж.",
+"A night-time encounter from Chapter {0} on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-{1} or cash, and the Furverts’ hideout.": "Ночная встреча начиная с главы {0}: подвезите Chase, мужчину в костюме лиса, подальше от полиции на Miramar Drive в Crosstown. Вы получите Furry DW-{1} или деньги и убежище Furverts.",
+"A Chapter {0} task: find Felipe at the bar in Millport before Power Play.": "Задание главы {0}: найдите Felipe в баре в Millport до миссии Power Play.",
+"Done in this save.": "Выполнено в этом сохранении.",
+"Probably done in this save.": "Вероятно, выполнено в этом сохранении.",
+"Missed in this save.": "Пропущено в этом сохранении.",
+"Not missed in this save: it can still turn up.": "В этом сохранении не пропущено: ещё может встретиться.",
+"This save can’t tell yet.": "По этому сохранению пока не понять.",
+"Missed: the post was never opened, and its chapter is over.": "Пропущено: пост так и не открыли, а его глава закончилась.",
+"The post is in the save but hasn’t been opened yet.": "Пост есть в сохранении, но его ещё не открывали.",
+"Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "Save Garage пока не может это вернуть: какая запись снова включает событие, ещё неизвестно.",
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "В списке есть и другие события, которые можно пропустить, чтобы было видно, что пропущено в этом сохранении. Вернуть можно только событие с переключателем."
 }

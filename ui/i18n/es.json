@@ -2934,5 +2934,16 @@
 "Include story items": "Incluir objetos de la historia",
 "Only if you’ve finished the story.": "Solo si has terminado la historia.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "Una misión puede quedarse atascada si ya tienes su atuendo: después de añadir todas las prendas en el capítulo {0}, el paso del vestuario de la primera misión del capítulo {1} no se abría.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Probado en una PS5 hasta el final: tras volver a ofrecerlo, sk666 terminó la tarea y consiguió el coche y el garaje."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Probado en una PS5 hasta el final: tras volver a ofrecerlo, sk666 terminó la tarea y consiguió el coche y el garaje.",
+"A night-time encounter from Chapter {0} on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-{1} or cash, and the Furverts’ hideout.": "Un encuentro nocturno desde el capítulo {0}: lleva a Chase, un hombre disfrazado de zorro, lejos de la policía en Miramar Drive, en Crosstown. Consigues la Furry DW-{1} o dinero, y el escondite de los Furverts.",
+"A Chapter {0} task: find Felipe at the bar in Millport before Power Play.": "Una tarea del capítulo {0}: encuentra a Felipe en el bar de Millport antes de Power Play.",
+"Done in this save.": "Hecho en esta partida.",
+"Probably done in this save.": "Probablemente hecho en esta partida.",
+"Missed in this save.": "Perdido en esta partida.",
+"Not missed in this save: it can still turn up.": "No perdido en esta partida: todavía puede aparecer.",
+"This save can’t tell yet.": "Esta partida todavía no lo indica.",
+"Missed: the post was never opened, and its chapter is over.": "Perdido: la publicación nunca se abrió y su capítulo ya terminó.",
+"The post is in the save but hasn’t been opened yet.": "La publicación está en la partida, pero aún no se ha abierto.",
+"Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "Save Garage todavía no puede recuperarlo: aún no se sabe qué registro lo vuelve a activar.",
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "También aparecen otros eventos que se pueden perder, para que veas qué se perdió en esta partida. Solo un evento con interruptor se puede recuperar."
 }

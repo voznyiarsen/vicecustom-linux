@@ -2934,5 +2934,16 @@
 "Include story items": "أدرِج عناصر القصة",
 "Only if you’ve finished the story.": "فقط إذا أنهيت القصة.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "قد تتعطل مهمة إذا كنت تملك زيها مسبقًا: بعد إضافة كل قطع الملابس في الفصل {0}، لم تُفتح خطوة خزانة الملابس في أول مهمة من الفصل {1}.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "مُختبَر على PS5 حتى النهاية: بعد إعادة العرض، أنهى sk666 المهمة وحصل على السيارة والمرآب."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "مُختبَر على PS5 حتى النهاية: بعد إعادة العرض، أنهى sk666 المهمة وحصل على السيارة والمرآب.",
+"A night-time encounter from Chapter {0} on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-{1} or cash, and the Furverts’ hideout.": "لقاء ليلي بدءًا من الفصل {0}: أوصِل Chase، وهو رجل يرتدي زي ثعلب، بعيدًا عن الشرطة في Miramar Drive في Crosstown. تحصل على Furry DW-{1} أو المال، ومخبأ Furverts.",
+"A Chapter {0} task: find Felipe at the bar in Millport before Power Play.": "مهمة من الفصل {0}: اعثر على Felipe في الحانة في Millport قبل Power Play.",
+"Done in this save.": "مُنجز في هذا الحفظ.",
+"Probably done in this save.": "مُنجز على الأرجح في هذا الحفظ.",
+"Missed in this save.": "فائت في هذا الحفظ.",
+"Not missed in this save: it can still turn up.": "لم يفُت في هذا الحفظ: قد يظهر لاحقًا.",
+"This save can’t tell yet.": "لا يوضح هذا الحفظ ذلك بعد.",
+"Missed: the post was never opened, and its chapter is over.": "فائت: لم يُفتح المنشور قط، وانتهى فصله.",
+"The post is in the save but hasn’t been opened yet.": "المنشور موجود في الحفظ لكنه لم يُفتح بعد.",
+"Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "لا يستطيع Save Garage إعادة هذا الحدث بعد: السجل الذي يعيد تفعيله ما زال مجهولًا.",
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "تظهر في القائمة أيضًا أحداث أخرى يمكن تفويتها، لترى ما فاته هذا الحفظ. لا يمكن إعادة إلا الحدث الذي له مفتاح."
 }

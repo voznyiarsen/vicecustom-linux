@@ -4949,12 +4949,21 @@
         <div class="fields">${c.groups.map(row).join('')}</div></div>`;
   }
 
-  // ---- missed events (engine/socialposts.py, experimental): re-offer a time-limited side activity that can no longer
-  // be started, by marking its announcement post read in the save. GET /api/completion carries 'missedEvents'; picks go
-  // in draftOf(file).completion.missedEvents as {event key: 'read' | 'delivered'}, and change no 100% line.
-  const ME_HELP = {collab1010: 'A Chapter 3 side task: photograph five murals, enter the code 1010 at the garage behind Slator Towing, and win a one-off ’95 Grotti Cheetah and its garage.'};
+  // ---- missed events (engine/socialposts.py): the save's missable events and what it shows about each. A post event
+  // that the save shows unopened or missed can be re-offered by marking its announcement post read; the others are
+  // detected only. GET /api/completion carries 'missedEvents'; picks go in draftOf(file).completion.missedEvents as
+  // {event key: 'read' | 'delivered'}, and change no 100% line.
+  const ME_HELP = {collab1010: 'A Chapter 3 side task: photograph five murals, enter the code 1010 at the garage behind Slator Towing, and win a one-off ’95 Grotti Cheetah and its garage.',
+                   noPawsClause: 'A night-time encounter from Chapter 3 on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-9 or cash, and the Furverts’ hideout.',
+                   badDriver: 'A Chapter 4 task: find Felipe at the bar in Millport before Power Play.'};
   // events re-offered and then played to the end on a PS5 (issue #68: sk666 got the car and the garage)
   const ME_TESTED = {collab1010: 'Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.'};
+  const ME_STATE = {not_reached: 'The post hasn’t appeared in this save yet, so there’s nothing to re-offer.',
+                    opened: 'This post is already marked read in this save.',
+                    done: 'Done in this save.', done_likely: 'Probably done in this save.', missed: 'Missed in this save.',
+                    open: 'Not missed in this save: it can still turn up.', unknown: 'This save can’t tell yet.'};
+  const ME_POST_STATE = {missed: 'Missed: the post was never opened, and its chapter is over.',
+                         unopened: 'The post is in the save but hasn’t been opened yet.'};
   const ME_MODE = {read: ['Mark the post read', 'Writes the value the forum method uses (recommended).'],
                    delivered: ['Deliver it to both characters', 'Writes the value the game itself uses for a delivered, read post.']};
   function meMode(ev, m, cur) {
@@ -4969,18 +4978,23 @@
     const d = draftOf(s.file).completion.missedEvents || {};
     const card = ev => {
       const picked = !!d[ev.key], mode = d[ev.key] || C.default;
+      const state = ev.state || (ev.kind === 'post' ? (ev.present ? (ev.alreadyOn ? 'opened' : 'unopened') : 'not_reached') : 'unknown');
+      const can = ev.canReoffer ?? (ev.kind === 'post' && ev.present);
       let body;
-      if (!ev.present) body = '<span class="why">The post hasn’t appeared in this save yet, so there’s nothing to re-offer.</span>';
-      else body = `<label class="toggle"><input type="checkbox" role="switch" data-act="me-pick" data-event="${esc(ev.key)}" ${picked ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Re-offer this event</label>`
+      if (can) body = `<span class="note">${esc(ME_POST_STATE[state] || ME_STATE[state] || '')}</span>`
+        + `<label class="toggle"><input type="checkbox" role="switch" data-act="me-pick" data-event="${esc(ev.key)}" ${picked ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Re-offer this event</label>`
         + (picked ? `<fieldset class="me-modes"><legend class="vh">Which value to write</legend>${meMode(ev, 'read', mode)}${meMode(ev, 'delivered', mode)}</fieldset>
-          <span class="note">Will be re-offered. Save edits to apply it.</span>`
-          : ev.alreadyOn ? '<span class="note">This post is already marked read in this save.</span>' : '');
-      return `<div class="field me-event"><div class="name"><span data-no-i18n>${esc(ev.name)}</span>${ME_TESTED[ev.key] ? ` ${riskTag('tested')}` : ''}<span class="help">${esc(ME_HELP[ev.key] || '')}</span>${ME_TESTED[ev.key] ? `<span class="help">${esc(ME_TESTED[ev.key])}</span>` : ''}</div>
+          <span class="note">Will be re-offered. Save edits to apply it.</span>` : '');
+      else body = `<span class="why">${esc(ME_STATE[state] || ME_STATE.unknown)}</span>`
+        + (ev.kind !== 'post' && state === 'missed' ? `<span class="note">Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.</span>` : '');
+      const tag = can ? ` ${riskTag(ev.status === 'tested' || ME_TESTED[ev.key] ? 'tested' : 'untested')}` : '';
+      return `<div class="field me-event" data-state="${esc(state)}"><div class="name"><span data-no-i18n>${esc(ev.name)}</span>${tag}<span class="help">${esc(ME_HELP[ev.key] || '')}</span>${can && ME_TESTED[ev.key] ? `<span class="help">${esc(ME_TESTED[ev.key])}</span>` : ''}</div>
           <div class="inputs">${body}</div></div>`;
     };
     return `<div class="group"><div class="section-head"><h3>Missed events</h3>${riskTag('tested')}
         <p>Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.</p>
-        <p class="note">Confirmed in game, including on a save already past the story, where the activity normally can’t be started again. The method was found by eversi1ver on a GTA forum, and Kumima wrote up the steps in issue #68.</p></div>
+        <p class="note">Confirmed in game, including on a save already past the story, where the activity normally can’t be started again. The method was found by eversi1ver on a GTA forum, and Kumima wrote up the steps in issue #68.</p>
+        <p class="note">Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.</p></div>
         <div class="fields">${C.events.map(card).join('')}</div>
         <p class="note">Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.</p></div>`;
   }
