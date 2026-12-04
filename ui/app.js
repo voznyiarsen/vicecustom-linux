@@ -110,6 +110,7 @@
     resign_failed: 'GarlicSaves couldn’t sign the saves for the other account, so nothing was sent. Try again in a minute.',
     // GarlicSaves kept sending back a damaged copy of every story save in the download (issue #11)
     decrypt_bad: 'None of the saves in this download could be read, even after asking GarlicSaves to decrypt them again. The saves on your PS5 are fine. Wait a few minutes, then download again.',
+    decrypt_failed: 'GarlicSaves couldn’t decrypt any of the saves in this download. The saves on your PS5 are fine. Wait a few minutes, then download again.',
     pair_failed: 'Pairing failed or timed out. Start pairing again.',
     save_layout_changed: 'The save layout is different from what this editor knows. Download again. If it still fails, the editor needs an update.',
     save_verify_failed: 'A value in the save didn’t match what was expected. Download again and redo the edit.',
@@ -202,6 +203,7 @@
     enc_two_copies: 'That zip holds two copies of the same save. Zip only one save folder.',
     enc_no_upload: 'That file isn’t on this computer any more. Choose it again.',
     enc_decrypt_bad: 'GarlicSaves couldn’t give back a readable copy of this save, even after asking again. The save on your PS5 is fine. Wait a few minutes, then try again.',
+    enc_decrypt_failed: 'GarlicSaves couldn’t decrypt this save. The save on your PS5 is fine. Wait a few minutes, then try again.',
     enc_no_keystone: 'The decrypted copy has no keystone file. A PS5 deletes a save that comes back without it, so Save Garage won’t use this copy. Try again later.',
     enc_no_sfo: 'The decrypted copy has no param.sfo, so Save Garage can’t encrypt it again for your PS5. Try again later.',
     enc_no_template: 'The decrypted copy has no chives.dat, so Save Garage can’t encrypt it again for your PS5. Try again later.',
@@ -1706,7 +1708,7 @@
       ${s.recovered && !returnFile ? `<div class="callout info recovered">This save holds your file from this computer now, and it goes to the PS5 with the rest of this download. It keeps its own mission title on the PS5.</div>${S.journeyFrom && st.recoveredSlot === s.file ? `<div class="plat-journey">${journey('send', S.journeyFrom, true)}</div>` : ''}` : ''}
       ${onThisComputer() ? `<details class="other-save" data-keep="otherSave" ${S.keep.otherSave ? 'open' : ''}><summary>${ic('chevron-down')}Open another save</summary>${openLocal()}</details>${downloadOut()}` : ''}`}
       ${(st.skipped || []).length ? `<div class="callout skipped"><div>Save Garage couldn’t read these saves, so they can’t be edited this time. They stay on the PS5 as they are, and you can edit the other saves as usual. Downloading again later may help.<ul class="skipped-list">${st.skipped.map(x => `
-        <li><span>${label(x)}</span>: <span data-no-i18n>${esc(skippedName(x))}</span>${saved(x.savedAt)}</li>`).join('')}</ul></div></div>` : ''}
+        <li><span>${label(x)}</span>: <span data-no-i18n>${esc(skippedName(x))}</span>${saved(x.savedAt)}${x.why === 'decrypt' ? ' <span class="note">This save couldn’t be decrypted, the others are fine.</span>' : ''}</li>`).join('')}</ul></div></div>` : ''}
       <div class="sections" role="tablist" aria-label="What to edit">${SECTIONS.map(([id, name, icon]) => `
         <button class="round" role="tab" id="tab-${id}" aria-selected="${sel === id}" aria-controls="panel" tabindex="${sel === id ? 0 : -1}" data-act="tab" data-tab="${id}"><span class="disc">${ic(icon)}<span class="tag" data-count="${id}"></span></span><span class="lbl">${name}</span></button>`).join('')}</div>
       <section role="tabpanel" id="panel" aria-labelledby="tab-${sel}">${panel(s)}</section>`;
@@ -2914,6 +2916,7 @@
         ${it.state !== undefined ? `<li>How it’s worn (StateName): ${it.state ? `<span class="fig" data-no-i18n>0x${esc(it.state.toUpperCase())}</span>, ` : 'unknown, '}${esc(it.stateWhy || '')}</li>` : ''}
         <li>For: ${it.who.map(w => whoName(w)).join(', ') || 'nobody'}${it.compatible ? '' : ` (not ${whoName(who)})`}</li>
         <li>${esc(status[it.status] || it.status)}${it.keptElsewhere ? ' (the game keeps this slot outside the outfit in this save: it can’t be changed here)' : ''}</li>
+        ${it.wornOutfit?.saved ? `<li>${esc(whoName(who))} is wearing one of the saved outfits, so equipping or unequipping changes that saved outfit too.</li>` : ''}
         ${it.tags.includes('edited') ? '<li>Only seen in edited saves, never in a game-written one.</li>' : ''}
         <li>${it.verified ? 'Verified: ' + esc(it.evidence) : 'Unverified: no game-written save shows this slot worn. The worn marks are copied from the vest’s.'}</li>
         ${it.conflicts.rows.length || it.conflicts.kits.length ? `<li>Equipping takes off ${nf.format(new Set([...it.conflicts.rows, ...it.conflicts.kits]).size)} other item(s) at the same slot.</li>` : ''}</ul>` : `<p class="note">Not in the item catalogue.</p>`}
@@ -3102,7 +3105,7 @@
     const sel = (OE.sel[s.file] ||= {})[who] || 'current', dr = draftOf(s.file).outfitEditor?.[who] || {slots: {}};
     let body = '';
     if (sel === 'current') {
-      const cur = c.current, empties = c.slots.filter(sl => !oeNow(s.file, who, c, sl.slot));
+      const cur = c.current, empties = c.slots.filter(sl => sl.listed !== false && !oeNow(s.file, who, c, sl.slot));
       const elsewhere = cur.wornElsewhere.map(h => ({id: h, state: null, labelParts: gnParts(h), owned: true}));
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>What ${whoName(who)} has on</h4><span class="ga-flag">Read only</span></div>
         <p class="note">This is the outfit record the game wears now. It isn’t changed here: change what is worn under Equip item by hash, or save it as a new outfit and edit that.</p>
@@ -3121,6 +3124,7 @@
       const edited = sel in dr.slots, x = oeSlotLabel(c, c.slots[i], s.file, who);
       const rows = kits.map(([id, st]) => oeRow(c, {...oeKitInfo(c, id), state: st}, true)).join('');
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>${esc(`Slot ${i + 1}`)}${x.t ? `: <span${x.name === 'Outfit' ? '' : ' data-no-i18n'}>${esc(x.name)}</span>` : ''}</h4>${edited ? '<span class="ga-flag new">Edited</span>' : ''}${x.t ? '' : '<span class="ga-flag">Empty</span>'}</div>
+        ${c.slots[i].listed === false ? '<p class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</p>' : ''}
         <div class="oe-meta"><label class="ga-sel oe-name"><span>Name</span><select data-oe="label"><option value="00000000" ${!t || t.label === '00000000' ? 'selected' : ''}>(none: empty slot)</option>${labels}</select></label>
           <label class="ga-sel oe-flag"><span>Flag</span><input type="number" class="in" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></label>
           <p class="note" id="oe-flag-help">The flag’s meaning is unknown; only 0, or the value the game already wrote for this outfit, is written.</p></div>
@@ -3186,7 +3190,7 @@
     }
     if (a === 'oe-undo') { const h = OE.hist[s.file]; if (h?.length) { draftOf(s.file).outfitEditor = JSON.parse(h.pop()); delete OE.check[s.file]; } wdRender(true); return; }
     if (a === 'oe-from-current') {
-      const empty = c.slots.find(sl => !oeNow(s.file, who, c, sl.slot)); if (!empty) return;
+      const empty = c.slots.find(sl => sl.listed !== false && !oeNow(s.file, who, c, sl.slot)); if (!empty) return;
       const props = $('[data-oe="with-props"]')?.checked ? c.current.wornElsewhere : [];
       const kits = c.current.kits.map(k => [k.id, k.state]);
       for (const h of props) {                                 // the game's own saved outfits hold the worn hat or glasses too
@@ -3376,11 +3380,11 @@
     const who = c.key, choice = ofSlotChoice(file, who, sl.slot);
     const held = sl.has ? c.outfits.find(o => o.id === sl.has) : null;
     const label = held ? `Holds ${titleOf(held)}` : 'An outfit you saved in the game';
-    const reps = c.outfits.filter(o => ofCan(c, o));
+    const reps = sl.listed === false ? [] : c.outfits.filter(o => ofCan(c, o));     // nothing goes into the slot the game doesn't list
     const opts = [`<option value="keep"${choice === 'keep' ? ' selected' : ''}>Keep it</option>`,
                   `<option value="remove"${choice === 'remove' ? ' selected' : ''}>Remove (empty the slot)</option>`]
       .concat(reps.map(o => `<option value="replace:${esc(o.id)}"${choice === 'replace:' + o.id ? ' selected' : ''}>Replace with ${esc(titleDisp(o))}</option>`));
-    return `<li class="of-slot${choice === 'keep' ? '' : ' on'}"><span class="of-slot-held">${label}</span>
+    return `<li class="of-slot${choice === 'keep' ? '' : ' on'}"><span class="of-slot-held">${label}${sl.listed === false ? ' <span class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</span>' : ''}</span>
       <label class="of-slot-ctl"><span class="vh">What to do with this outfit slot</span>
         <select data-of-slot="${who}|${sl.slot}">${opts.join('')}</select></label></li>`;
   }
@@ -6086,7 +6090,7 @@
     console_not_found: ['connect', 'not-found'], pair_failed: ['connect', 'not-listed'], port_in_use: ['connect', 'ports'],
     garlic_unreachable: ['signin', 'offline'], garlic_unavailable: ['signin', 'offline'], key_disabled: ['signin', 'refused'], garlic_key_disabled: ['signin', 'refused'],
     power_timeout: ['download', 'power'], key_timeout: ['download', 'key-busy'], key_rate_limited: ['download', 'limited'], garlic_rate_limited: ['download', 'limited'],
-    console_timeout: ['download', 'no-answer'], decrypt_bad: ['download', 'unreadable'], download_failed: ['download'], upload_failed: ['send', 'nw']};
+    console_timeout: ['download', 'no-answer'], decrypt_bad: ['download', 'unreadable'], decrypt_failed: ['download', 'unreadable'], download_failed: ['download'], upload_failed: ['send', 'nw']};
   const errHelp = (code, perm) => { const t = perm ? ['connect', 'permission'] : HELP_ERR[code]; return t ? `<div class="row">${helpLink(...t)}</div>` : ''; };
   // the Help view's group, with the answer open, scrolled to and focused
   function helpGo(group, entry) {

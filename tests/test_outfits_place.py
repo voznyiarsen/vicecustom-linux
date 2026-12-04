@@ -162,22 +162,23 @@ class Data(unittest.TestCase):
 
 class Leonida(unittest.TestCase):
     def test_nine_write_in_order(self):
-        """On a save with every outfit slot empty the nine go into the first nine outfit slots in the save's order, in
-        outfitdata's order, each the source record with only its key changed; nothing else in the section changes;
-        again changes nothing."""
+        """On a save with every outfit slot empty the nine go into the first nine listed outfit slots in the save's order
+        (a1205245, which the game doesn't list, skipped), in outfitdata's order, each the source record with only its
+        key changed; nothing else in the section changes; again changes nothing."""
         b = T.save()
         out, log = savedit.apply(b, {'outfits': {'lucia': [o['id'] for o in LEONIDA]}})
         t0, t1 = fl.Save(b).text(O.SEC), fl.Save(out).text(O.SEC)
         want = t0
         sp = O._layout(t0)['lucia']
-        slots = O.OUTFIT_ORDER[:9]
+        slots = O.LISTED[:9]
+        self.assertNotIn(0xa1205245, slots)
         for a, z, new in sorted(((sp[s] + (O.outfit_text(o, s),)) for o, s in zip(LEONIDA, slots)), key=lambda x: -x[0]):
             want = want[:a] + new + want[z:]
         self.assertEqual(t1, want)
         lo = next(x for x in log if x['what'] == 'outfits')
         self.assertEqual((lo['to'], lo['outfits'], lo['slots']), (9, [o['id'] for o in LEONIDA], ['%08x' % s for s in slots]))
         c = T.chars(out)['lucia']
-        self.assertEqual((c['free'], c['empty'], c['inUse']), (1, 2, 9))       # two empty, room for one under the 10
+        self.assertEqual((c['free'], c['empty'], c['inUse']), (1, 1, 9))       # one listed slot empty, room for one under the 10
         st = {o['id']: (o['state'], o['at']) for o in c['outfits']}
         self.assertTrue(all(st[o['id']] == ('has', '%08x' % s) for o, s in zip(LEONIDA, slots)))
         self.assertTrue(all(x['tested'] == (x['src'] == 'leonida' or bool(O.BY_ID[x['id']].get('tested'))) for x in c['outfits']))
@@ -185,23 +186,24 @@ class Leonida(unittest.TestCase):
         self.assertEqual(game_slots(out), game_slots(b))
 
     def test_into_other_empty_slots(self):
-        """With seven bundled outfits in the first seven slots, the nine go into the slots left, in the save's slot
-        order, each the source record with only its key changed, until 10 are filled."""
+        """With seven bundled outfits in the first seven listed slots, the nine go into the listed slots left, in the
+        save's slot order, each the source record with only its key changed, until 10 are filled; a1205245, which the
+        game doesn't list, stays empty."""
         b, _ = O.apply(T.save(), {'lucia': ['l-563e915a', 'l-6d89bedc', 'l-880274e1', 'l-9c0b9d3b', 'l-9dc7a0b3', 'l-a1205245',
                                             'l-b8a05664']})
         left = [s for s in O.OUTFIT_ORDER if rec(b, 'lucia', s) == O.empty_text(s)]
-        self.assertEqual(['%08x' % s for s in left], ['ca6379ea', 'e251a9c6', 'fd375f91', 'fefd631d'])
+        self.assertEqual(['%08x' % s for s in left], ['a1205245', 'e251a9c6', 'fd375f91', 'fefd631d'])
         out, log = O.apply(b, {'lucia': 'all'})
         lo = next(x for x in log if x['what'] == 'outfits')
-        # the next three in outfitdata's order (Nudist, Nudist and Police) into the first three left; then 10 are filled
-        self.assertEqual(dict(zip(lo['outfits'], lo['slots'])), {'l-e251a9c6': 'ca6379ea', 'l-fd375f91': 'e251a9c6', 'l-fefd631d': 'fd375f91'})
-        self.assertEqual(rec(out, 'lucia', 0xfefd631d), O.empty_text(0xfefd631d))   # the last stays empty
-        # the nine alone: the first three into the three slots that keep the count at 10, with only the key changed
+        # the next three in outfitdata's order into the three listed slots left (each its own, as it happens); 10 are filled
+        self.assertEqual(dict(zip(lo['outfits'], lo['slots'])), {'l-e251a9c6': 'e251a9c6', 'l-fd375f91': 'fd375f91', 'l-fefd631d': 'fefd631d'})
+        self.assertEqual(rec(out, 'lucia', 0xa1205245), O.empty_text(0xa1205245))   # the slot the game doesn't list stays empty
+        # the nine alone: the first three into the three listed slots left, with only the key changed
         out, log = O.apply(b, {'lucia': [o['id'] for o in LEONIDA]})
         lo = next(x for x in log if x['what'] == 'outfits')
         by = {o['id']: o for o in LEONIDA}
         placed = dict(zip(lo['outfits'], lo['slots']))
-        self.assertEqual(placed, {'l-9c0b9d3b-ps5': 'ca6379ea', 'l-9dc7a0b3-ps5': 'e251a9c6', 'l-b8a05664-ps5': 'fd375f91'})
+        self.assertEqual(placed, {'l-9c0b9d3b-ps5': 'e251a9c6', 'l-9dc7a0b3-ps5': 'fd375f91', 'l-b8a05664-ps5': 'fefd631d'})
         for i, s in placed.items():
             r = rec(out, 'lucia', int(s, 16))
             self.assertEqual(r, O.outfit_text(by[i], int(s, 16)))
@@ -210,11 +212,11 @@ class Leonida(unittest.TestCase):
             if s == by[i]['slot']:
                 self.assertEqual(r, O.outfit_text(by[i]))                       # in its own slot: the source record itself
         c = T.chars(out)['lucia']
-        self.assertEqual((c['free'], c['empty'], c['inUse']), (0, 1, 10))
+        self.assertEqual((c['free'], c['empty'], c['inUse']), (0, 0, 10))
         nine = {o['id'] for o in LEONIDA}
         self.assertEqual([x['state'] for x in c['outfits'] if x['id'] in nine], ['has'] * 3 + ['slot_in_use'] * 6)
-        self.assertEqual({x['slot']: x['has'] for x in c['outfitSlots'] if x['slot'] in ('ca6379ea', 'fefd631d')},
-                         {'ca6379ea': 'l-9c0b9d3b-ps5', 'fefd631d': None})
+        self.assertEqual({x['slot']: x['has'] for x in c['outfitSlots'] if x['slot'] in ('e251a9c6', 'a1205245')},
+                         {'e251a9c6': 'l-9c0b9d3b-ps5', 'a1205245': None})
         self.assertEqual(O.apply(out, {'lucia': [o['id'] for o in LEONIDA]}), (out, []))     # again: nothing
         self.assertEqual(game_slots(out), game_slots(b))
 
@@ -260,23 +262,23 @@ class Leonida(unittest.TestCase):
         self.assertEqual(rec(back, 'lucia', 0xfefd631d), O.empty_text(0xfefd631d))
 
     def test_jason_seven_write_exactly(self):
-        """On a save with every outfit slot empty Jason's seven go into the first seven outfit slots, each the source
-        record with only its key changed, tagged tested; nothing else changes; again changes nothing; Lucia's slots
-        untouched."""
+        """On a save with every outfit slot empty Jason's seven go into the first seven listed outfit slots (a1205245
+        skipped), each the source record with only its key changed, tagged tested; nothing else changes; again changes
+        nothing; Lucia's slots untouched."""
         b = T.save()
         ids = [o['id'] for o in JASON]
         out, log = savedit.apply(b, {'outfits': {'jason': ids}})
         t0, t1 = fl.Save(b).text(O.SEC), fl.Save(out).text(O.SEC)
         want = t0
         sp = O._layout(t0)['jason']
-        slots = O.OUTFIT_ORDER[:7]
+        slots = O.LISTED[:7]
         for a, z, new in sorted(((sp[s] + (O.outfit_text(o, s),)) for o, s in zip(JASON, slots)), key=lambda x: -x[0]):
             want = want[:a] + new + want[z:]
         self.assertEqual(t1, want)
         lo = next(x for x in log if x['what'] == 'outfits')
         self.assertEqual((lo['to'], lo['outfits'], lo['slots']), (7, ids, ['%08x' % s for s in slots]))
         c = T.chars(out)
-        self.assertEqual((c['jason']['free'], c['jason']['empty'], c['jason']['inUse'], c['lucia']['free']), (3, 4, 7, 10))
+        self.assertEqual((c['jason']['free'], c['jason']['empty'], c['jason']['inUse'], c['lucia']['free']), (3, 3, 7, 10))
         st = {o['id']: (o['state'], o['at'], o['tested']) for o in c['jason']['outfits']}
         self.assertTrue(all(st[o['id']] == ('has', '%08x' % s, True) for o, s in zip(JASON, slots)))
         self.assertTrue(all(x['tested'] == (x['src'] == 'leonida' or bool(O.BY_ID[x['id']].get('tested'))) for x in c['jason']['outfits']))
@@ -284,37 +286,40 @@ class Leonida(unittest.TestCase):
         self.assertEqual(game_slots(out), game_slots(b))
 
     def test_jason_into_other_empty_slots(self):
-        """With seven of his bundled outfits in the first seven slots, the first three of his seven take the slots left
-        until 10 are filled (only the key changed), and the rest find no room."""
+        """With seven of his bundled outfits in the first seven listed slots, the first three of his seven take the
+        listed slots left until 10 are filled (only the key changed), and the rest find no room."""
         b, _ = O.apply(T.save(), {'jason': ['j-563e915a', 'j-6d89bedc', 'j-880274e1', 'j-9c0b9d3b', 'j-9dc7a0b3', 'j-a1205245',
                                             'j-b8a05664']})
         left = [s for s in O.OUTFIT_ORDER if rec(b, 'jason', s) == O.empty_text(s)]
-        self.assertEqual(['%08x' % s for s in left], ['ca6379ea', 'e251a9c6', 'fd375f91', 'fefd631d'])
+        self.assertEqual(['%08x' % s for s in left], ['a1205245', 'e251a9c6', 'fd375f91', 'fefd631d'])
         out, log = O.apply(b, {'jason': [o['id'] for o in JASON]})
         lo = next(x for x in log if x['what'] == 'outfits')
         placed = dict(zip(lo['outfits'], lo['slots']))
-        self.assertEqual(placed, {'j-6d89bedc-ps5': 'ca6379ea', 'j-880274e1-ps5': 'e251a9c6', 'j-9c0b9d3b-ps5': 'fd375f91'})
+        self.assertEqual(placed, {'j-6d89bedc-ps5': 'e251a9c6', 'j-880274e1-ps5': 'fd375f91', 'j-9c0b9d3b-ps5': 'fefd631d'})
         by = {o['id']: o for o in JASON}
         for i, s in placed.items():
             self.assertEqual(rec(out, 'jason', int(s, 16)), O.outfit_text(by[i], int(s, 16)))
         c = T.chars(out)['jason']
-        self.assertEqual((c['free'], c['empty']), (0, 1))
+        self.assertEqual((c['free'], c['empty']), (0, 0))
+        self.assertEqual(rec(out, 'jason', 0xa1205245), O.empty_text(0xa1205245))
         self.assertEqual([x['state'] for x in c['outfits'] if x['src'] == 'leonida'], ['has'] * 3 + ['slot_in_use'] * 4)
         self.assertEqual(O.apply(out, {'jason': [o['id'] for o in JASON]}), (out, []))      # again: nothing
         self.assertEqual(game_slots(out), game_slots(b))
 
     def test_jason_replace(self):
         """On a save with every one of Jason's outfit slots in use, the tested Soldier replaces the slot the player
-        clears, and only that record changes."""
+        clears, and only that record changes; never a1205245, the slot the game doesn't list."""
         full = T.save(jason=T.full_outfits())
         soldier = next(o for o in JASON if o['name'] == 'Soldier')
         self.assertEqual(next(x for x in T.chars(full)['jason']['outfits'] if x['id'] == soldier['id'])['state'], 'slot_in_use')
-        choice = {'jason': {'add': [soldier['id']], 'clear': ['a1205245'], 'place': {soldier['id']: 'a1205245'}}}
+        choice = {'jason': {'add': [soldier['id']], 'clear': ['fefd631d'], 'place': {soldier['id']: 'fefd631d'}}}
         out, log = savedit.apply(full, {'outfits': choice})
         t0, t1 = fl.Save(full).text(O.SEC), fl.Save(out).text(O.SEC)
-        a, z = O._layout(t0)['jason'][0xa1205245]
-        self.assertEqual(t1, t0[:a] + O.outfit_text(soldier, 0xa1205245) + t0[z:])
+        a, z = O._layout(t0)['jason'][0xfefd631d]
+        self.assertEqual(t1, t0[:a] + O.outfit_text(soldier, 0xfefd631d) + t0[z:])
         self.assertEqual(savedit.apply(out, {'outfits': choice}), (out, []))
+        hidden = {'jason': {'add': [soldier['id']], 'clear': ['a1205245'], 'place': {soldier['id']: 'a1205245'}}}
+        self.assertEqual(T.code(lambda: O.apply(full, hidden)), 'not_offered')
 
     def test_place_refusals(self):
         b = T.save()

@@ -71,6 +71,11 @@ class LocalNetworkError(LocalWorkerError, garlic.NetworkError):
     garlic.NetworkError (no answer from GarlicSaves). Its text starts with 'network: '."""
 
 
+class LocalJobFailed(LocalWorkerError, garlic.JobFailed):
+    """The helper ran the job and reported it failed (status 'failed'): engine/app.py takes it as it takes
+    garlic.JobFailed, a problem with this one file only."""
+
+
 def valid_host(host):
     """Whether host can be the local worker's address: an IP address or a host name, nothing else (no port, no scheme)."""
     if not isinstance(host, str) or not host:
@@ -325,7 +330,7 @@ def run_job(host, port, operation, params, archive, result, on_status=None, on_l
                 elif kind == 'status':
                     status = msg.get('status')
                     if status == 'failed':
-                        raise LocalWorkerError('local worker: %s' % (_text(msg.get('error')) or 'the job failed'))
+                        raise LocalJobFailed('local worker: %s' % (_text(msg.get('error')) or 'the job failed'))
                     if status == 'running':
                         continue
                     if status != 'done':

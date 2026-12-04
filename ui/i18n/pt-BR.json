@@ -2934,5 +2934,14 @@
 "Include story items": "Incluir itens da história",
 "Only if you’ve finished the story.": "Só se você já terminou a história.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "Uma missão pode travar se você já tiver a roupa dela: depois que todas as peças foram adicionadas no capítulo {0}, a etapa do guarda-roupa da primeira missão do capítulo {1} não abriu.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Testado em um PS5 até o fim: depois de oferecido de novo, sk666 terminou a tarefa e ganhou o carro e a garagem."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Testado em um PS5 até o fim: depois de oferecido de novo, sk666 terminou a tarefa e ganhou o carro e a garagem.",
+"GarlicSaves couldn’t decrypt any of the saves in this download.": "O GarlicSaves não conseguiu descriptografar nenhum dos saves deste download.",
+"GarlicSaves couldn’t decrypt this save.": "O GarlicSaves não conseguiu descriptografar este save.",
+"The save on your PS5 is fine.": "O save no seu PS5 está bem.",
+"Wait a few minutes, then try again.": "Espere alguns minutos e tente de novo.",
+"This save couldn’t be decrypted, the others are fine.": "Este save não pôde ser descriptografado, os outros estão bem.",
+"The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.": "O jogo não lista este espaço no guarda-roupa, então um traje nele não aparece.",
+"{0} is wearing one of the saved outfits, so equipping or unequipping changes that saved outfit too.": "{0} está usando um dos trajes salvos, então equipar ou desequipar também muda esse traje salvo.",
+"GarlicSaves couldn’t decrypt any of the saves in this download. The saves on your PS5 are fine. Wait a few minutes, then download again.": "O GarlicSaves não conseguiu descriptografar nenhum dos saves deste download. Os saves no seu PS5 estão intactos. Espere alguns minutos e baixe de novo.",
+"GarlicSaves couldn’t decrypt this save. The save on your PS5 is fine. Wait a few minutes, then try again.": "O GarlicSaves não conseguiu descriptografar este save. O save no seu PS5 está bem. Espere alguns minutos e tente de novo."
 }

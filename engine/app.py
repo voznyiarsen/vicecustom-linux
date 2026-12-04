@@ -822,8 +822,9 @@ DECRYPT_TRIES = 3                       # decrypts of one slot, in all, before i
 
 
 class Unreadable(Exception):
-    """A story slot that can't be read: why is 'damaged' (GarlicSaves kept sending back a copy that isn't a save) or
-    'layout' (a save, but not laid out the way Save Garage knows)."""
+    """A story slot that can't be read: why is 'damaged' (GarlicSaves kept sending back a copy that isn't a save),
+    'decrypt' (the decrypt job itself failed on this file, garlic.JobFailed: 'No saves could be decrypted' for an
+    Autosave whose manual saves decrypted fine) or 'layout' (a save, but not laid out the way Save Garage knows)."""
 
     def __init__(self, name, why, detail=''):
         super().__init__('%s: %s %s' % (name, why, detail))
@@ -852,11 +853,17 @@ def damaged(name, top):
 
 def load_slot(sess, name, enc_path, backend=None):
     """Decrypt one save slot and read its balances. A damaged copy is asked for again, up to DECRYPT_TRIES decrypts in all;
-    raises Unreadable when the slot still can't be read. backend: what decrypts it, W unless given (an encrypted save
-    file opened on its own picks its own, enc_backend)."""
+    raises Unreadable when the slot still can't be read. A decrypt job that fails (garlic.JobFailed) is about this file
+    only and isn't asked for again: Unreadable 'decrypt' at once, so the download goes on with the other slots. Refusals,
+    a GarlicSaves that is down and no connection still end the whole job (they would fail every slot the same way).
+    backend: what decrypts it, W unless given (an encrypted save file opened on its own picks its own, enc_backend)."""
     dec_root = sess / 'dec'
     for n in range(1, DECRYPT_TRIES + 1):
-        top = Path((backend or W).decrypt(str(enc_path), str(dec_root), on_status=lambda s: log('decrypt %s: %s' % (name, s))))
+        try:
+            top = Path((backend or W).decrypt(str(enc_path), str(dec_root), on_status=lambda s: log('decrypt %s: %s' % (name, s))))
+        except garlic.JobFailed as e:
+            log('decrypt %s: the decrypt job failed (%s)' % (name, scrub(str(e))[:200]))
+            raise Unreadable(name, 'decrypt', scrub(str(e))[:200])
         problem = damaged(name, top)
         if not problem:
             try:
@@ -1514,7 +1521,8 @@ def _decrypt_download(sess, lib, entry_id, owner, uname, title, imgs, reuse_sour
                 skipped.append(skipped_slot(sess, f.name, u.why))
     if not slots:
         if skipped:
-            raise Fail('decrypt_bad' if any(s['why'] == 'damaged' for s in skipped) else 'save_layout_changed',
+            whys = {s['why'] for s in skipped}
+            raise Fail('decrypt_bad' if 'damaged' in whys else 'decrypt_failed' if 'decrypt' in whys else 'save_layout_changed',
                        ', '.join(s['file'] for s in skipped))
         raise Fail('no_story_slot')
     slots.sort(key=lambda s: s['file'])
@@ -3675,7 +3683,7 @@ def job_enc_open(image, name, upload, backend):
         try:
             slot = load_slot(work, name, image, backend)
         except Unreadable as u:
-            raise Fail('enc_decrypt_bad' if u.why == 'damaged' else 'save_layout_changed', name)
+            raise Fail({'damaged': 'enc_decrypt_bad', 'decrypt': 'enc_decrypt_failed'}.get(u.why, 'save_layout_changed'), name)
         stage('enc_checking')
         top = Path(slot['dir'])
         problem = encsave.sce_sys_problem(str(top))

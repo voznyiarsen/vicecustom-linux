@@ -2934,5 +2934,14 @@
 "Include story items": "أدرِج عناصر القصة",
 "Only if you’ve finished the story.": "فقط إذا أنهيت القصة.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "قد تتعطل مهمة إذا كنت تملك زيها مسبقًا: بعد إضافة كل قطع الملابس في الفصل {0}، لم تُفتح خطوة خزانة الملابس في أول مهمة من الفصل {1}.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "مُختبَر على PS5 حتى النهاية: بعد إعادة العرض، أنهى sk666 المهمة وحصل على السيارة والمرآب."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "مُختبَر على PS5 حتى النهاية: بعد إعادة العرض، أنهى sk666 المهمة وحصل على السيارة والمرآب.",
+"GarlicSaves couldn’t decrypt any of the saves in this download.": "لم يتمكن GarlicSaves من فك تشفير أي من ملفات الحفظ في هذا التنزيل.",
+"GarlicSaves couldn’t decrypt this save.": "لم يتمكن GarlicSaves من فك تشفير ملف الحفظ هذا.",
+"The save on your PS5 is fine.": "ملف الحفظ على جهاز PS5 سليم.",
+"Wait a few minutes, then try again.": "انتظر بضع دقائق، ثم حاول مجددًا.",
+"This save couldn’t be decrypted, the others are fine.": "تعذّر فك تشفير ملف الحفظ هذا، أما الباقي فسليمة.",
+"The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.": "لا تعرض اللعبة هذه الخانة في خزانة الملابس، لذا لا يظهر الزي الموجود فيها.",
+"{0} is wearing one of the saved outfits, so equipping or unequipping changes that saved outfit too.": "يرتدي {0} أحد الأزياء المحفوظة، لذا فإن التجهيز أو إزالة التجهيز يغيّر ذلك الزي المحفوظ أيضًا.",
+"GarlicSaves couldn’t decrypt any of the saves in this download. The saves on your PS5 are fine. Wait a few minutes, then download again.": "لم يتمكن GarlicSaves من فك تشفير أي من ملفات الحفظ في هذا التنزيل. ملفات الحفظ على جهاز PS5 سليمة. انتظر بضع دقائق، ثم نزّلها مجددًا.",
+"GarlicSaves couldn’t decrypt this save. The save on your PS5 is fine. Wait a few minutes, then try again.": "لم يتمكن GarlicSaves من فك تشفير ملف الحفظ هذا. ملف الحفظ على جهاز PS5 سليم. انتظر بضع دقائق، ثم حاول مجددًا."
 }

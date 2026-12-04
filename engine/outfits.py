@@ -36,7 +36,14 @@ THE OUTFITS (outfitdata.OUTFITS)
 THE 10-OUTFIT LIMIT
   The game lists at most 10 saved outfits a character (its wardrobe says "10/10 outfits created"), though the save has
   11 outfit slots. So an edit never leaves more than LIMIT (10) of a character's outfit slots filled: an outfit that
-  would fill an 11th is skipped ('slot_in_use', as when no slot is empty). A replace (an outfit placed into a slot that
+  would fill an 11th is skipped ('slot_in_use', as when no slot is empty).
+  The slot the game leaves out is a1205245, the sixth in the save's order (HIDDEN): on a PS5 it isn't listed at the
+  wardrobe for either character (docs/outfit-notes.md: Jason's Soldier and Lucia's Waitress there, the Leonida test's
+  Cartel Heist copy there hidden while its twin in e251a9c6 showed), and none of the game-written saves checked has an
+  outfit in it. 1.48.0 took the last slot, fefd631d, for the one left out and filled from the first, so once the first
+  five were in use the next outfit added went into a1205245 and never showed ("slot 6 doesn't work, slot 11 does", vitriolzz, for both
+  characters). So no outfit is written into a1205245, by the first-empty fill or a place; it can still be cleared, and an
+  outfit already in it still counts towards LIMIT (the game's own count may include it). A replace (an outfit placed into a slot that
   held an outfit and is cleared in the same edit) is always allowed, since it fills no more slots than before; a save
   that already has 11 filled keeps them (read() says so with 'over', and the page warns that one may not show).
 
@@ -49,10 +56,10 @@ WHERE AN OUTFIT GOES
   is written into an empty outfit slot:
     * explicitly, when the edit names the slot ('place', the page's "Replace with" on a slot in use, which also clears
       that slot);
-    * otherwise, in outfitdata's order, into the first empty (or cleared) outfit slot in the save's slot order that no
-      place names (1.48.0; before, an outfit went into its own source slot first). So the slots fill from the first one
-      the save lists, the last stays empty when 10 are filled, and an outfit is skipped once no empty slot is left or 10
-      are filled (THE 10-OUTFIT LIMIT).
+    * otherwise, in outfitdata's order, into the first empty (or cleared) listed outfit slot in the save's slot order
+      that no place names (1.48.0; before, an outfit went into its own source slot first). So the slots fill from the
+      first one the save lists, skipping a1205245 (HIDDEN), and an outfit is skipped once no listed slot is empty or
+      10 are filled (THE 10-OUTFIT LIMIT).
   The record written is the source record with its $key set to the slot it goes into: the kits, label and flag text
   exactly as the source save has them; in its own slot, the source record byte for byte. An outfit counts as in a save
   ('has') when any outfit slot holds that record whatever its key, so the same outfit is never written twice.
@@ -105,7 +112,9 @@ NTH = guns.NTH
 ITEM_LIMIT, ITEM_MAX = money.ITEM_LIMIT, money.ITEM_MAX
 SLOTS = tuple(int(x, 16) for x in D.SLOTS)
 OUTFIT_SLOTS = frozenset(int(x, 16) for x in D.OUTFIT_SLOTS)
-OUTFIT_ORDER = tuple(s for s in SLOTS if s in OUTFIT_SLOTS)    # the outfit slots in the save's order: where 'first empty' looks
+OUTFIT_ORDER = tuple(s for s in SLOTS if s in OUTFIT_SLOTS)    # the outfit slots in the save's order
+HIDDEN = 0xa1205245                                             # the outfit slot the game's wardrobe doesn't list (THE 10-OUTFIT LIMIT)
+LISTED = tuple(s for s in OUTFIT_ORDER if s != HIDDEN)          # the 10 it lists, in the save's order: where an outfit may go
 LIMIT = 10                                                      # the most saved outfits the game lists a character ("10/10 outfits created")
 BY_ID = {o['id']: o for o in D.OUTFITS}
 ORDER = {who: [o['id'] for o in D.OUTFITS if o['who'] == who] for who, _ in ENTRIES}
@@ -224,11 +233,12 @@ def _in_use(recs):
 
 
 def _state(recs, o):
-    """'has' (an outfit slot holds this outfit), 'add' (an outfit slot is empty and fewer than LIMIT are filled) or
-    'slot_in_use' (no room: every outfit slot holds another outfit, or LIMIT of them do; only a replace can bring it in)."""
+    """'has' (an outfit slot holds this outfit), 'add' (a listed outfit slot is empty and fewer than LIMIT are filled) or
+    'slot_in_use' (no room: every listed outfit slot holds another outfit, or LIMIT of them do; only a replace can bring
+    it in)."""
     if _at(recs, o) is not None:
         return 'has'
-    room = _in_use(recs) < LIMIT and any(rec == empty_text(slot) for slot, rec in recs.items())
+    room = _in_use(recs) < LIMIT and any(recs[slot] == empty_text(slot) for slot in LISTED)
     return 'add' if room else 'slot_in_use'
 
 
@@ -237,16 +247,18 @@ def _plan(recs, adds, clears, places):
     order; clears: slots to empty; places: {id: slot} chosen by the player. -> ({slot: the record it should hold}, for the
     cleared slots and the outfits placed; {id: 'add' | 'has' | 'slot_in_use'}; {id: slot it goes into}).
     Two rounds: the player's places (each into its slot, if that is empty or being cleared); then the rest, in
-    outfitdata's order, each into the first free outfit slot in the save's order. A slot the player chose is never taken
+    outfitdata's order, each into the first free listed outfit slot in the save's order (never HIDDEN, which a clear
+    may still empty). A slot the player chose is never taken
     by another outfit, even when its place was skipped; an outfit an outfit slot holds already (one that stays: not
     being cleared) is 'has' and written nowhere. THE 10-OUTFIT LIMIT: an outfit that would leave more than LIMIT slots
     filled is 'slot_in_use' and written nowhere, except a place into a slot that held an outfit before (a replace: the
     count stays as it was)."""
     target = {slot: empty_text(slot) for slot in clears}
-    free = [slot for slot in OUTFIT_ORDER if slot in clears or recs[slot] == empty_text(slot)]
+    vacant = [slot for slot in OUTFIT_ORDER if slot in clears or recs[slot] == empty_text(slot)]
+    free = [slot for slot in vacant if slot != HIDDEN]             # where an outfit may go: a listed slot
     held = {_body(rec) for slot, rec in recs.items() if slot not in clears and rec != empty_text(slot)}   # what stays
     states, where, chosen = {}, {}, set(places.values())
-    filled = len(OUTFIT_ORDER) - len(free)                         # the slots that stay in use
+    filled = len(OUTFIT_ORDER) - len(vacant)                       # the slots that stay in use, HIDDEN included
 
     def put(i, slot):
         nonlocal filled
@@ -288,11 +300,11 @@ def read(b):
     testing showed, short English phrases, or []) and its garments, each with
     'catalog' (clothing the Wardrobe can add to this character), 'owned' (in its inventory; None when the inventory can't
     be read) and the name a hash search found ('n', for garments the catalogue doesn't name). Per character also the
-    room for more outfits ('free': the empty outfit slots an add may fill, at most LIMIT less the slots in use), the
-    slots empty ('empty') and in use ('inUse'), 'over' (True when more than LIMIT are in use: the game may not show one),
+    room for more outfits ('free': the empty listed outfit slots an add may fill, at most LIMIT less the slots in use),
+    the listed slots empty ('empty') and the outfit slots in use ('inUse', HIDDEN included), 'over' (True when more than LIMIT are in use: the game may not show one),
     each of the 11 outfit slots in turn ('outfitSlots': [{'slot', 'empty', 'has': the id of
-    a bundled outfit that fills it, or None}], None when the section can't be read, for the Wardrobe's clear/replace
-    controls), the inventory's Items and those left under ITEM_MAX; 'problem' when PlayerSavedOutfits can't be changed
+    a bundled outfit that fills it, or None, 'listed': False for HIDDEN, which the game doesn't list}], None when the
+    section can't be read, for the Wardrobe's clear/replace controls), the inventory's Items and those left under ITEM_MAX; 'problem' when PlayerSavedOutfits can't be changed
     (outfits_layout), 'itemsProblem' when the inventory can't (then no garment can be added)."""
     s = fl.Save(b)
     detail = None
@@ -324,8 +336,8 @@ def read(b):
         recs = _slots(t, spans[who]) if spans else None
         if recs:
             empty = {slot for slot, rec in recs.items() if rec == empty_text(slot)}
-            c['inUse'], c['empty'] = len(OUTFIT_SLOTS) - len(empty), len(empty)
-            c['free'] = max(0, min(len(empty), LIMIT - c['inUse']))     # THE 10-OUTFIT LIMIT: the room an add may fill
+            c['inUse'], c['empty'] = len(OUTFIT_SLOTS) - len(empty), len(empty - {HIDDEN})     # empty: listed slots only
+            c['free'] = max(0, min(c['empty'], LIMIT - c['inUse']))     # THE 10-OUTFIT LIMIT: the room an add may fill
             c['over'] = c['inUse'] > LIMIT
         for n, oid in enumerate(ORDER[who], 1):
             o = BY_ID[oid]
@@ -345,8 +357,8 @@ def read(b):
             for o in c['outfits']:
                 if o['at'] is not None:
                     has_by_slot.setdefault(o['at'], o['id'])
-            c['outfitSlots'] = [{'slot': '%08x' % slot, 'empty': slot in empty, 'has': has_by_slot.get('%08x' % slot)}
-                                for slot in sorted(OUTFIT_SLOTS)]
+            c['outfitSlots'] = [{'slot': '%08x' % slot, 'empty': slot in empty, 'has': has_by_slot.get('%08x' % slot),
+                                 'listed': slot != HIDDEN} for slot in OUTFIT_ORDER]
         chars.append(c)
     return {'feature': FEATURE, 'characters': chars, 'types': D.TYPES, 'slots': len(OUTFIT_SLOTS), 'limit': LIMIT, 'itemLimit': ITEM_LIMIT,
             'itemMax': ITEM_MAX, 'risk': 'experimental'}
@@ -374,7 +386,8 @@ def _choice(choice):
                                                        the same add, the outfit slots to empty first, and the slot an
                                                        added outfit goes into (one that is empty or being cleared)
     A bare list or 'all' is the add on its own, so the older {'lucia': [ids]} / 'all' shape still parses. A slot key is
-    one of outfitdata.OUTFIT_SLOTS (8 hex digits, '0x' optional); a place names an outfit being added, one a slot."""
+    one of outfitdata.OUTFIT_SLOTS (8 hex digits, '0x' optional); a place names an outfit being added, one a slot, and
+    never HIDDEN (not_offered: the game wouldn't list the outfit there)."""
     if not isinstance(choice, dict) or set(choice) - set(ORDER):
         raise fl.FeatureError('bad_request')
     adds, clears, places = {}, {}, {}
@@ -414,6 +427,11 @@ def _choice(choice):
             if not isinstance(place, dict) or not all(isinstance(i, str) for i in place):
                 raise fl.FeatureError('bad_request')
             pl = {i: _slot_key(sk) for i, sk in place.items() if i not in RETIRED}
+            hid = [i for i, sk in pl.items() if sk == HIDDEN]
+            if hid:
+                o = BY_ID.get(hid[0])
+                raise fl.FeatureError('not_offered', "Saved outfit %s can't go in outfit slot 0x%08x, which the game's wardrobe doesn't list" % (
+                    "'%s' (%s)" % (o['name'] or 'Outfit', hid[0]) if o else hid[0], HIDDEN))
             if set(pl) - set(ids) or len(set(pl.values())) != len(pl):    # a place for an outfit not added, or two in a slot
                 raise fl.FeatureError('bad_request')
             if pl:
@@ -477,7 +495,7 @@ def apply(b, choice):
                                                        outfit into the slot named for it
     -> (new bytes, log). The older {'lucia': [ids]} / 'all' shape still works (a bare list or 'all' is the add on its
     own). Clears are applied before adds, so clearing a slot and placing an outfit into it replaces what it held. Where
-    an outfit without a place goes: the first empty (or cleared) outfit slot in the save's order (WHERE AN OUTFIT GOES);
+    an outfit without a place goes: the first empty (or cleared) listed outfit slot in the save's order (WHERE AN OUTFIT GOES);
     an outfit already in the save, or with no empty slot left or LIMIT filled (THE 10-OUTFIT LIMIT), is skipped. The chosen outfits'
     catalogue garments the character lacks are added first (items.apply); then, for every slot whose record must change
     (clearing an already-empty slot or writing what a slot already holds writes nothing), the one record is rewritten in

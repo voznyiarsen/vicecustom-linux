@@ -201,7 +201,8 @@ class _Evidence:
 def read(b):
     """For the page (GET /api/outfit-editor): per character the outfit it has on ('current': its slot, the preferred
     slot, its garments, and the wardrobe rows flagged worn that aren't among them, which the game keeps elsewhere), its 11
-    outfit slots in the game's order (garments, label and its name where known, flag, empty), the labels it may use,
+    outfit slots in the game's order (garments, label and its name where known, flag, empty, 'listed': False for
+    outfits.HIDDEN, the slot the game's wardrobe doesn't list), the labels it may use,
     the StateNames the page offers (every one seen for this character and every one with a known word), 'shown' (each
     garment's StateNames in the evidence), and 'problem'/'problemDetail' when PlayerSavedOutfits can't be edited."""
     s = fl.Save(b)
@@ -240,7 +241,7 @@ def read(b):
             k, label, flag = ev.recs[slot]
             c['slots'].append({'slot': _hex(slot), 'empty': not k and not label and not flag, 'label': _hex(label),
                                'labelName': ev.labels.get(label) if label else None, 'flag': flag,
-                               'kits': [ev.component(g, st) for g, st in k]})
+                               'kits': [ev.component(g, st) for g, st in k], 'listed': slot != O.HIDDEN})
         c['labels'] = [{'hash': _hex(h), 'name': n} for h, n in sorted(ev.labels.items(), key=lambda x: (x[1] is None, x[1] or '', x[0]))]
         seen = {s for x in ev.states.values() for s in x} | set(equip.STATES)
         c['states'] = [{'hash': _hex(s), 'name': equip.STATES.get(s)} for s in sorted(seen, key=lambda s: (s != BASE, equip.STATES.get(s) or '~', s))]

@@ -2934,5 +2934,14 @@
 "Include story items": "ストーリーアイテムを含める",
 "Only if you’ve finished the story.": "ストーリーをクリアした場合のみ。",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "ミッションの衣装をすでに持っていると、そのミッションが進まなくなることがあります：第{0}章ですべての衣服を追加したところ、第{1}章の最初のミッションのワードローブの段階が開きませんでした。",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5で最後まで検証済み：もう一度出したあと、sk666がタスクを最後までクリアし、車とガレージを手に入れました。"
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5で最後まで検証済み：もう一度出したあと、sk666がタスクを最後までクリアし、車とガレージを手に入れました。",
+"GarlicSaves couldn’t decrypt any of the saves in this download.": "GarlicSavesは、このダウンロードのセーブデータを1つも復号できませんでした。",
+"GarlicSaves couldn’t decrypt this save.": "GarlicSavesはこのセーブデータを復号できませんでした。",
+"The save on your PS5 is fine.": "PS5上のセーブデータは問題ありません。",
+"Wait a few minutes, then try again.": "数分待ってから、もう一度お試しください。",
+"This save couldn’t be decrypted, the others are fine.": "このセーブデータは復号できませんでしたが、ほかのセーブデータは問題ありません。",
+"The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.": "ゲームはワードローブにこのスロットを表示しないため、ここに入れた衣装は表示されません。",
+"{0} is wearing one of the saved outfits, so equipping or unequipping changes that saved outfit too.": "{0}は保存済みの衣装を着ているため、装備や装備解除はその保存済みの衣装も変更します。",
+"GarlicSaves couldn’t decrypt any of the saves in this download. The saves on your PS5 are fine. Wait a few minutes, then download again.": "GarlicSavesは、このダウンロードのセーブデータを1つも復号できませんでした。PS5のセーブデータは無事です。数分待ってから、もう一度ダウンロードしてください。",
+"GarlicSaves couldn’t decrypt this save. The save on your PS5 is fine. Wait a few minutes, then try again.": "GarlicSavesはこのセーブデータを復号できませんでした。PS5上のセーブデータは問題ありません。数分待ってから、もう一度お試しください。"
 }
