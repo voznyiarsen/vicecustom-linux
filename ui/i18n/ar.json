@@ -2934,5 +2934,9 @@
 "Include story items": "أدرِج عناصر القصة",
 "Only if you’ve finished the story.": "فقط إذا أنهيت القصة.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "قد تتعطل مهمة إذا كنت تملك زيها مسبقًا: بعد إضافة كل قطع الملابس في الفصل {0}، لم تُفتح خطوة خزانة الملابس في أول مهمة من الفصل {1}.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "مُختبَر على PS5 حتى النهاية: بعد إعادة العرض، أنهى sk666 المهمة وحصل على السيارة والمرآب."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "مُختبَر على PS5 حتى النهاية: بعد إعادة العرض، أنهى sk666 المهمة وحصل على السيارة والمرآب.",
+"Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "تجريبي: يضع علامة الفوز على كل سباق، مع نتائج السباق الخاصة باللعبة نفسها لسباقات Hit 'n' Run VC وسباق Mud Club الوحيد المعروف معرّفه. لم يُختبر على PS5 بعد.",
+"Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "تجريبي: يضع علامة الطيران على كل مسار وعلامة الاكتشاف على كل موقع، بالطريقة التي تسجّل بها اللعبة مسارًا تم الطيران فيه. لا تُكتب أفضل الأوقات. لم يُختبر على PS5 بعد.",
+"{0} of {1}. Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "{0} من {1}. تجريبي: يضع علامة الفوز على كل سباق، مع نتائج السباق الخاصة باللعبة نفسها لسباقات Hit 'n' Run VC وسباق Mud Club الوحيد المعروف معرّفه. لم يُختبر على PS5 بعد.",
+"{0} of {1}. Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "{0} من {1}. تجريبي: يضع علامة الطيران على كل مسار وعلامة الاكتشاف على كل موقع، بالطريقة التي تسجّل بها اللعبة مسارًا تم الطيران فيه. لا تُكتب أفضل الأوقات. لم يُختبر على PS5 بعد."
 }

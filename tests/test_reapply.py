@@ -23,6 +23,7 @@ import test_stunt_counties as stunts
 UI = pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js'
 REAL = '/home/helm/projects/gta-6-save/backups/20261124-052755_session-20261124-052644/decrypted-original/sdimg_SAVEDATASARC0005/SARC0005'
 ACTS = ['races', 'racechallenges', 'shootingranges', 'videogames', 'pool', 'minigolf', 'drones']
+NEW_FULL = ('videogames', 'races', 'drones')      # the page's 'full' picks an older version wrote at the counter (#97; 1.49 records)
 
 
 def stats_save(edits=None):
@@ -92,7 +93,9 @@ class Picks(unittest.TestCase):
 
     def test_activity_level_follows_the_page(self):
         self.assertEqual(reapply.activity_choice({'key': 'videogames', 'confidence': 'verified'})['level'], {'videogames': 'full'})
-        self.assertEqual(reapply.activity_choice({'key': 'races', 'confidence': 'inferred'})['level'], {'races': 'counter'})
+        self.assertEqual(reapply.activity_choice({'key': 'pool', 'confidence': 'inferred'})['level'], {'pool': 'counter'})
+        self.assertEqual(reapply.activity_choice({'key': 'races', 'confidence': 'experimental'}),
+                         {'lines': ['races'], 'level': {'races': 'full'}, 'unverified_ok': True})
         raise_ = {'key': 'shootingranges', 'confidence': 'verified', 'belowGold': 3, 'counter': 42, 'of': 42}
         self.assertIsNone(reapply.choice('shootingranges', [raise_]))     # the page offers Raise to gold instead
         self.assertIsNone(reapply.choice('story'))
@@ -114,8 +117,8 @@ class RealSave(unittest.TestCase):
                     'activities': {'spots': 'all', 'character': 'lucia'},
                     'hoops': dict({'hoops': 'all', 'scored': True, 'county_counters': 'update'}, **({'map': 'skip'} if old else {})),
                     'vehicles': {'count': 'min'}, 'challenges': {'categories': 'all'}, 'compendium': {'groups': ['animals', 'weapons']},
-                    'activities2': {'lines': ACTS, 'unverified_ok': False, 'level': {
-                        k: 'full' if k == 'shootingranges' or (k == 'videogames' and not old) else 'counter' for k in ACTS}},
+                    'activities2': {'lines': ACTS, 'unverified_ok': not old, 'level': {
+                        k: 'full' if k == 'shootingranges' or (k in NEW_FULL and not old) else 'counter' for k in ACTS}},
                     'stuntDiscovery': ids}
         cls.new = savedit.apply(b, {'stats': st, 'completion': everything(False)})[0]
         cls.old = savedit.apply(b, {'stats': [e for e in st if 'county' not in e['label']], 'completion': everything(True)})[0]
@@ -125,7 +128,9 @@ class RealSave(unittest.TestCase):
 
     def test_an_older_versions_save_is_offered_what_it_misses(self):
         found = reapply.check(self.old)
-        self.assertEqual(set(found), {'hoops', 'stunts', 'videogames'})      # #96, #101 and #97
+        self.assertEqual(set(found), {'hoops', 'stunts', 'videogames', 'races', 'drones'})   # #96, #101, #97, 1.49 records
+        for k in ('races', 'drones'):
+            self.assertEqual(found[k]['choice'], {'lines': [k], 'level': {k: 'full'}, 'unverified_ok': True})
         self.assertEqual(found['stunts']['choice'], {'groups': ['jumps', 'base', 'bridges']})
         self.assertEqual(found['videogames']['choice']['level'], {'videogames': 'full'})
 

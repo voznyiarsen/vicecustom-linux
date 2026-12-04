@@ -2937,5 +2937,9 @@
 "Include story items": "包含剧情物品",
 "Only if you’ve finished the story.": "仅在你已通关剧情时。",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "如果你已拥有某个任务的服装，该任务可能会卡住：在第 {0} 章添加了所有服装后，第 {1} 章第一个任务的衣柜步骤无法打开。",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "已在 PS5 上测试到最后：重新提供后，sk666 完成了任务并获得了汽车和车库。"
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "已在 PS5 上测试到最后：重新提供后，sk666 完成了任务并获得了汽车和车库。",
+"Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "实验性：将每场比赛标记为获胜，并为 Hit 'n' Run VC 以及唯一已知 ID 的那场 Mud Club 比赛写入游戏自己的比赛结果。尚未在 PS5 上测试。",
+"Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "实验性：将每条路线标记为已飞行、每个场地标记为已发现，方式与游戏记录已飞行路线相同。不写入最佳时间。尚未在 PS5 上测试。",
+"{0} of {1}. Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "{0}/{1}。实验性：将每场比赛标记为获胜，并为 Hit 'n' Run VC 以及唯一已知 ID 的那场 Mud Club 比赛写入游戏自己的比赛结果。尚未在 PS5 上测试。",
+"{0} of {1}. Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "{0}/{1}。实验性：将每条路线标记为已飞行、每个场地标记为已发现，方式与游戏记录已飞行路线相同。不写入最佳时间。尚未在 PS5 上测试。"
 }

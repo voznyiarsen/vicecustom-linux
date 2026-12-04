@@ -25,9 +25,14 @@ VIDEO GAMES PLAYED 2/4 (videogames; verified)
   not touched completed.* and <57e18f3a> (games finished), the menu pages' entries, play times, high scores,
               ScriptArcadeGames (8f773abc).
 
-UNIQUE RACES WON 1/30 (races; group sizes from guides)
+UNIQUE RACES WON 1/30 (races; group sizes from guides; EXPERIMENTAL since 1.49.0: the page writes 'full')
   item rows   raceswon.<race>, racesplayed.<race> (u32) for 41 race qualifiers (racescompleted/raceslost/cashwon per
               race exist but the game left them 0 even for the race it scored).
+  records     'full' also writes the game's own results of the races whose ContentIds are known (THE GAME'S RACE
+              RECORDS): every PLACES unlock of the ten Hit 'n' Run VC ContentIds and the one Mud Club ContentId, with
+              the VC best-finish ints. A pool the game hasn't created yet is skipped (the log's 'skipped'). The counter
+              is raised to the won race rows (a recount, never lowered), so a counter an earlier 'counter' pick set to
+              30 isn't added to when the rows are written later.
   groups      vcgroup (HIT 'N' RUN VC), thrillbillymudclubgroup, gellhornracewaygroup, hamletboonespeedwaygroup,
               ambrosiagroup, lcgroup: uniqueraceswon, uniqueracesplayed, raceswon, racesplayed, racescompleted,
               raceslost, cashwon, firstplacereached, uniqueracescompleted.
@@ -52,9 +57,56 @@ HIT 'N' RUN VC (vc; separate from the checklist line)
               Best finishes go in ContentPools (pool 84f50707) and ScriptContentPersistent. On one PS5 save,
               writing the stats and both records unlocked Front & Rear Underglow and it stayed unlocked after
               reloading. The game must already have created the VC pool.
-  limits      Seven ContentIds and seven int keys could be attributed to VC. Three older first-place ContentIds
-              (two VC and one of uncertain origin) and one int are left alone. Saves missing those two finishes
-              may still need them played in-game. The IDs have only been seen in one save.
+  limits      Seven ContentIds and seven int keys could be attributed to VC from one player's save. Since 1.49.0 the
+              three older ContentIds (VC_SEEN) are written too: the pool they are in is named streetracingvicecity, and
+              in all three playthroughs they follow the VC races (THE GAME'S RACE RECORDS). One int (0x19875667) is
+              still left alone: in the owner's save it holds 'second', which the VC race ba1e9b50 and the Mud Club race
+              ff7f818a both reached in the same session, so it can't be told which race it is.
+
+THE GAME'S RACE RECORDS (ContentPools ba7a26ca, 1.49.0)
+  layout      CodeSaveBlock / ContentPools / contentPoolStates (86ed7191): one object per pool, {$key: the pool,
+              9147ec30: the pool's own unlocks, contentUnlocks (ee18971a): [{ContentId (7ba4461c, u64), unlock
+              (98bab591, {$data: hash})}]}. The game appends a pair the first time a content reaches that result; the
+              pairs of one ContentId need not be next to each other (the owner's A1 has them mixed).
+  pools       names cracked here (joaat): streetracingvicecity 84f50707 (Hit 'n' Run VC), offroadracing 9ec1083f
+              (Thrillbilly Mud Club, below), ambrosiaracing 5817eb3f, hamletracing 1db1d389, droneracing 49400941;
+              baa70621 not cracked. Twelve more pools in VIC, one per shooting range, hold its 3 or 4 tiers (6 x 4 +
+              6 x 3 = 42). A pool appears when the game opens its series (A0 at 19% has the VC pool, empty; the Mud
+              Club pool comes with its first race, with its own unlock 1c57c805; the VC pool's is 03c08e80).
+  unlocks     races: finished 5bf7f75e, third afe8c284, second 7437b693, first 6d65fff1, cumulative (a win holds all
+              four, a second place finished/third/second); ranges: finished, passed_bronze 9d6d8fb4, passed_silver
+              c9640383, passed_gold 8e75a817; also dnf d56f86b2 and failed ff6220a6 (all joaat, cracked here).
+  evidence    three playthroughs, each with a race or two (the owner's A1, VIC, a player's 45% save SARC0005):
+              c85c8052 (VC) won once (A1, VIC) -> 566092368577751366 and 5011198388505251623 both hold all four;
+              placed second (SARC0005: raceswon 0, cashwon 1500) -> both hold finished/third/second. So one race writes
+              two ContentIds (likely the race and its Hit 'n' Run event: the game lists the VC races under 4 events).
+              ba1e9b50 (VC, lost) -> 6317117338289436623 (finished/third/second). ff7f818a, the one race VIC and
+              SARC0005 played with the Mud Club group -> 2039622518256011525 in offroadracing (finished; A1:
+              finished/third/second). The ContentIds are the same in every save (fixed content ids, not derived from a
+              name: joaat halves and FNV-1/1a 64 of the known names tested, none match) and appear in no other section.
+              VC_CONTENT (7) come from a player's save (pull request, Dec 2026) and were PS5-tested with the VC pick
+              (Front & Rear Underglow unlocked and kept).
+  ints        ScriptContentPersistent (c5c89169) 0924889d {key, value}: some best finishes as the unlock hash
+              (VC_BEST, and 0x19875667 = second in A1, left alone).
+  drones      the droneracing pool stays empty in VIC although it has one route flown for real (DRONE TIME TRIALS
+              below), so drone routes keep their results in the stats rows only.
+  not known   the ContentIds of the other VC races (the pool should end up with more than the ten known: 4 events
+              and 9 races), of the other Mud Club races and of the other series; no save has them. A save before and
+              after one won race of a series gives its ids.
+
+PS5 TEST (1.49.0, to do before 'experimental' comes off races and drones)
+  saves       the owner's End of the Road (HGMatNZ: races and drones already Done by an older 'full', no records; the
+              page offers Apply again on both) and a mid-story save with neither done (playthrough A, 67.5%: Complete).
+  check       1 the save loads. 2 Progress > Activities > Racing > Hit 'n' Run VC: the events and races read won, and
+              how many (the records hold ten ContentIds; a count below the game's own total names the ones still
+              missing); Thrillbilly Mud Club shows one more race won. 3 the map: Hit 'n' Run and Mud Club race blips
+              marked done. 4 Stats: HIT 'N' RUN VC UNIQUE RACES WON 9 / 9; 100% list UNIQUE RACES WON and DRONE TIME
+              TRIALS full. 5 Front & Rear Underglow at a mod shop. 6 Top Fun Drones: every venue 3 / 3, routes B and
+              C open, what Personal Best shows with no time. 7 trophies Earn Cash, Not Kudos and Top Fun: on load, or
+              else after winning one race and flying one route. 8 save in the game and send that save back, to see
+              what the game keeps, reorders or adds to ContentPools.
+  research    a save just before and just after one race won (each series) and one drone route flown under par gives
+              the ContentIds still unknown.
 
 THE MEDAL SCALE (highestmedal, u8; shooting ranges and race challenges share it)
   0 none, 1 passed (completed without a medal), 2 bronze, 3 silver, 4 gold. A course or challenge holds the best
@@ -127,22 +179,28 @@ MINI GOLF LOCATIONS PLAYED 0/2 (minigolf; meaning of coursecompleted inferred)
               (course and story000) and gamesstarted.holes18 (story000) += 1; golfcoursescompleted += 1. Scores and
               the course rewards (Frontier and King Gator outfits) are not given.
 
-DRONE TIME TRIALS COMPLETED 0/42 (drones; completionstate value inferred)
+DRONE TIME TRIALS COMPLETED 0/42 (drones; EXPERIMENTAL since 1.49.0: the page writes 'full')
   rows        14 venue owners (ambrosia, balsero, buckskinswamp, capri, daltonisland, downtown, draperisland,
               hamlet, millport, moreausawmill, portgellhorn, vicebeach, waningsands, watsonbay): found (bool),
               routescompleted (u8), besttime; per route a/b/c: completionstate (u8), besttime (int64), attempts.
   counters    droneracesfound (u8; text 'Top Fun Drones ~1~ / 14'), droneracesroutescompleted (int32; 'Drone Time
               Trials Completed'); percent totalprogressmade.droneracesroutescompleted = pct(n, 42).
-  evidence    never played. completionstate is the base the stunts use, where 1 = completed (10 game-written stunt
-              completions, 3 = completed with its challenge).
+  evidence    VIC holds one route flown for real (its counter of 42 is a counter edit: droneracesfound 1, one
+              completionstate set): watsonbay found true, routescompleted 1, besttime 106934 (ms, the venue's and the
+              route's); routea completionstate 1, besttime 106934, attempts 4; the other 41 routes and 13 venues all 0.
+              So completed = 1 (as on the stunts, 10 game-written stunt completions) is what the game writes, and the
+              route's result is kept in these rows only: the droneracing pool of ContentPools stays empty and no other
+              section names the venue. The menu shows each route's Par Time and Personal Best (PROG_ACTIVITIES_DRONE_*).
   writes      found = true; completionstate = 1 where 0; attempts >= 1; routescompleted per venue and the two
-              story counters += what was newly set. Best times are left at 0. The venue fees as paid:
+              story counters raised to the recount of found venues and completed routes (never lowered, so a counter
+              an earlier 'counter' pick filled is not added to). Best times are left at 0 (no par times are known, and
+              Save Garage doesn't make up times). The venue fees as paid:
               unlock_story000_drone_racing_payment_<venue>_paid -> state | 2 for the 14 venues (THE UNLOCK LISTS).
-  limits      A route the game counts as flown has a ContentPools entry whose ids can't be derived, and the next route
-              opens only after the one before was flown under its time (a player's test with invented best times kept
-              route B locked), so the routes themselves stay the game's. The venues' map entries are not written: a
-              PS5 load turned Discovery FlagState 0xC0 back to 0x80 and dropped the Discovered names, though all 14
-              venues stayed on the map; the venues run on found.<venue>.
+  limits      the next route opens only after the one before was flown under its par time (a player's test with
+              invented best times kept route B locked), and the trophy (Top Fun, 'Win a drone race at each Top Fun
+              venue') is the game's to award: whether it checks these rows on load or at the next race isn't known.
+              The venues' map entries are not written: a PS5 load turned Discovery FlagState 0xC0 back to 0x80 and
+              dropped the Discovered names, though all 14 venues stayed on the map; the venues run on found.<venue>.
 
 BRET'S TARGET DECKS 0/15 (bret; counter only)
   rows        <a49f352b>.cs_bret_vogel (per contact: the CONTACTS page 'TARGET DECKS COMPLETED 0 / 15') and
@@ -208,8 +266,11 @@ EXTRAS (choice['extras']: off unless named)
 
 LEVELS AND RISK
   choice['level'][line] = 'full' (the default) writes the rows above; 'counter' writes only the line counter and
-  its percentage (the mechanism the PS5 test of 25 Nov showed on screen and kept). 'full' on an inferred line, and
-  any level on bret, needs choice['unverified_ok'] = True, otherwise FeatureError('unverified'). 'verified' lines
+  its percentage (the mechanism the PS5 test of 25 Nov showed on screen and kept). 'full' on an inferred or
+  experimental line, and any level on bret, needs choice['unverified_ok'] = True, otherwise FeatureError('unverified').
+  'experimental' (races, drones; 1.49.0): the page picks 'full' for them (and Apply again offers it on a save whose
+  counter an earlier 'counter' pick filled), because 'full' writes what game-written saves hold for a won race and a
+  flown route; marked experimental until a PS5 test (PS5 TEST above) shows the game reads them. 'verified' lines
   (video games, shooting ranges) write values seen in game-written saves. On a PS5 (27 and 30 Nov 2026) every line
   showed on the 100% screen as written; gold on each shooting-range course hasn't been checked there.
   MIRRORS: incomplete challenge trackers whose score points at a changed row and equals its old value follow it
@@ -249,17 +310,29 @@ RACES = (0x063f3aef, 0x138ed13e, 0x1545ad16, 0x1759b54c, 0x1cd960c4, 0x2c40df1a,
          0x7a88f79b, 0x8a528867, 0x933828f9, 0x959544ac, 0x968b33a9, 0xa9710164, 0xaad55c3d, 0xb9dffa52, 0xba1e9b50,
          0xbc6ebba5, 0xbf54853b, 0xc84cb7ac, 0xc85c8052, 0xcd8a21a6, 0xd88ca927, 0xdc4de70d, 0xe2b74c00, 0xe9bf7da0,
          0xecd5c9f9, 0xf2f6f630, 0xf600aec8, 0xfc237a04, 0xff7f818a)
-KNOWN_RACE_GROUP = {0xc85c8052: 'vcgroup'}            # A0 -> A1 (won once, 5 of vcgroup's 6 plays)
+KNOWN_RACE_GROUP = {0xc85c8052: 'vcgroup',             # A0 -> A1 (won once, 5 of vcgroup's 6 plays)
+                    0xba1e9b50: 'vcgroup',             # VC_RACES
+                    0xff7f818a: 'thrillbillymudclubgroup'}   # the one race VIC and a player's save played with the Mud Club group
 RACE_GROUPS = (('vcgroup', "Hit 'n' Run VC", 9, 'stats screen'), ('thrillbillymudclubgroup', 'Thrillbilly Mud Club', 8, 'guides'),
                ('gellhornracewaygroup', 'Gellhorn Raceway', 11, 'guides'), ('hamletboonespeedwaygroup', 'Boone Speedway', 2, 'guides'),
                ('ambrosiagroup', 'Ambrosia Raceway', 2, 'guides'), ('lcgroup', 'Animal Crackers (by elimination)', 8, 'guides'))
 VC_RACES = (0x3cb1207f, 0xba1e9b50, 0xc85c8052, 0x62fc6d09, 0xc84cb7ac, 0x45ed32eb, 0xd88ca927, 0x1cd960c4, 0x35dfe3cc)
 POOLS, SCRIPT_PERSISTENT = 0xba7a26ca, 0xc5c89169
-VC_POOL = b'"0x84f50707"'
-FINISHED, FIRST, SECOND, THIRD = 0x5bf7f75e, 0x6d65fff1, 0x7437b693, 0xafe8c284
+# ContentPools keys: contentPoolStates, contentUnlocks, ContentId and the unlock of a pair (THE GAME'S RACE RECORDS)
+K_POOL_STATES, K_CONTENT_UNLOCKS, K_CONTENT_ID, K_UNLOCK = 0x86ed7191, 0xee18971a, 0x7ba4461c, 0x98bab591
+FINISHED, FIRST, SECOND, THIRD = 0x5bf7f75e, 0x6d65fff1, 0x7437b693, 0xafe8c284     # joaat finished / first / second / third
+PLACES = (FINISHED, FIRST, SECOND, THIRD)       # a won race holds all four; appended in this order (the PS5-tested VC write)
+VC_POOL_ID, OFFROAD_POOL_ID, DRONE_POOL_ID = 0x84f50707, 0x9ec1083f, 0x49400941
+POOL_NAME = {VC_POOL_ID: 'streetracingvicecity', OFFROAD_POOL_ID: 'offroadracing', 0x5817eb3f: 'ambrosiaracing',
+             0x1db1d389: 'hamletracing', DRONE_POOL_ID: 'droneracing'}
 VC_CONTENT = (6334385001094751131, 521774534752102351, 3380810845478347079, 373054022393986083, 3450806930772571095,
               2413104552787650522, 5902656830207047447)
+VC_SEEN = (566092368577751366, 5011198388505251623, 6317117338289436623)   # in the VC pool of all three playthroughs
 VC_BEST = (0x7a5097fc, 0x46c130e2, 0xa798728b, 0x6ad2f905, 0x6fcc02f7, 0xb4c441aa, 0x13977f4f)
+# the race pools whose ContentIds are known: (pool, name, label, ContentIds); the line's 'full' write wins all of them
+RACE_CONTENT = ((VC_POOL_ID, POOL_NAME[VC_POOL_ID], "Hit 'n' Run VC", VC_CONTENT + VC_SEEN),
+                (OFFROAD_POOL_ID, POOL_NAME[OFFROAD_POOL_ID], 'Thrillbilly Mud Club', (2039622518256011525,)))
+RACE_POOL = {x[0]: x for x in RACE_CONTENT}
 
 RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (0x9caae678, None), (0xf1ce4060, None),
                    ('gellhornracewaydragstrip', 'Gellhorn Raceway drag strip'), ('mountkalagadownhillmtb', 'Mount Kalaga downhill MTB'),
@@ -290,6 +363,7 @@ HOLES18 = 'holes18'
 DRONE_VENUES = ('ambrosia', 'balsero', 'buckskinswamp', 'capri', 'daltonisland', 'downtown', 'draperisland', 'hamlet',
                 'millport', 'moreausawmill', 'portgellhorn', 'vicebeach', 'waningsands', 'watsonbay')
 DRONE_ROUTES = ('routea', 'routeb', 'routec')
+DRONE_DONE = 1                       # completionstate of a route flown (VIC's game-written Watson Bay route A)
 
 B_DECKS = 0xa49f352b
 BRET = 'cs_bret_vogel'
@@ -319,16 +393,19 @@ EXTRA = {x[0]: x for x in EXTRAS}
 # key, checklist label, counter (base, qual, owner), percent qualifier, total for 100%, confidence
 LINES = (
     ('videogames', 'VIDEO GAMES PLAYED', (B_GAMES_PLAYED, 0, ARCADE_ANY), ARCADE_ANY, 4, 'verified'),
-    ('races', 'UNIQUE RACES WON', ('uniqueraceswon', 0, ST), 'uniqueraceswon', 30, 'inferred'),
+    ('races', 'UNIQUE RACES WON', ('uniqueraceswon', 0, ST), 'uniqueraceswon', 30, 'experimental'),
     ('racechallenges', 'RACE CHALLENGE GOLD MEDALS', ('numgoldmedals', 'racechallenges', ST), 'racechallenges', 10, 'inferred'),
     ('shootingranges', 'SHOOTING RANGE GOLD MEDALS', ('shootingrangegoldmedals', 0, ST), 'shootingrangegoldmedals', 42, 'verified'),
     ('pool', 'POOL OPPONENTS DEFEATED', ('opponentsdefeated', 'pool', ST), 'pool', 5, 'inferred'),
     ('minigolf', 'MINI GOLF LOCATIONS PLAYED', ('golfcoursescompleted', 0, ST), 'golfcoursescompleted', 2, 'inferred'),
-    ('drones', 'DRONE TIME TRIALS COMPLETED', ('droneracesroutescompleted', 0, ST), 'droneracesroutescompleted', 42, 'inferred'),
+    ('drones', 'DRONE TIME TRIALS COMPLETED', ('droneracesroutescompleted', 0, ST), 'droneracesroutescompleted', 42, 'experimental'),
     ('bret', "BRET'S TARGET DECKS", (B_DECKS, BRET, ST), B_DECKS, 15, 'counter_only'),
 )
 LINE = {x[0]: x for x in LINES}
 LEVELS = ('full', 'counter')
+# 'experimental': the page writes 'full' (the game's own per-item records), not tested on a PS5 yet; like 'inferred',
+# 'full' on it needs unverified_ok
+FULL_NEEDS_OK = ('inferred', 'experimental')
 
 
 def _name(x):
@@ -545,6 +622,8 @@ def read(b):
         cnt = st.value(cb, cq, co)
         pct = st.value(TP, q)
         r = READERS[key](st)
+        if key == 'races':
+            r['records'] = _read_records(s)          # the game's own results per race pool (THE GAME'S RACE RECORDS)
         if any(ln == key for _, ln in UNLOCKS):
             r['unlocks'] = _read_unlocks(states, key)
         lines.append(dict(r, key=key, label=label, counter=cnt, of=total, shown=None if cnt is None else min(cnt, total),
@@ -557,9 +636,12 @@ def read(b):
                       'Shooting ranges: highestmedal 0 none, 1 passed, 2 bronze, 3 silver, 4 gold, and the medal and unlock '
                       "counters, as a genuinely completed save holds them; 'full' writes gold, the unlocks and the counters, "
                       'not the scores. Courses at 3 (what 1.36 wrote as gold) read as silver and can be raised to gold.',
-                      'Races, race challenges, pool, mini golf and drones were never played in these saves: '
-                      "the counters are what the 100% screen reads; 'full' also writes the per-item rows with inferred "
-                      "values (gold = 4 as on the shooting ranges, completed = 1) and needs unverified_ok.",
+                      'Race challenges, pool and mini golf were never played in these saves: the counters are what '
+                      "the 100% screen reads; 'full' also writes the per-item rows with inferred values (gold = 4 as on "
+                      "the shooting ranges) and needs unverified_ok.",
+                      "Races and drones (experimental, not tested on a PS5 yet): 'full' writes each race won and each "
+                      "drone route flown the way game-written saves hold them, with the game's own race results "
+                      "(ContentPools) for the races whose ids are known; best times are not written.",
                       "Bret's target decks: only the counters; the deck progress is not in any save.",
                       "Unlocks: the activity entries of the unlock lists (2 = unlocked or paid, as the game writes "
                       "them); 'full' on a line raises that line's entries, the extra 'unlocks' all of them. Entries "
@@ -605,7 +687,18 @@ def _apply_races(ed, level):
         for base, what in (('raceswon', 'races won'), ('racesplayed', 'races entered'), ('racescompleted', 'races completed'),
                            ('firstplacereached', 'first places')):
             ed.add(base, g, ST, k, '%s: %s' % (lab, what))
-    return _counter(ed, 'races', new_rows), new_rows
+    return _recount(ed, 'races', sum(1 for r in RACES if ed.get('raceswon', r))), new_rows
+
+
+def _recount(ed, key, n):
+    """Raise the line counter to n, the items the save now holds done (the game's rule: the counter is a recount), never
+    lowering it, and set its percentage; returns the counter. A counter an earlier 'counter' pick filled is not counted
+    twice when the items are written later (Apply again)."""
+    _, lab, (b, q, o), _, _, _ = LINE[key]
+    _raise_to(ed, b, q, o, n, lab.capitalize())
+    cnt = ed.get(b, q, o)
+    _percent(ed, key, cnt)
+    return cnt
 
 
 def _apply_vc(ed):
@@ -624,7 +717,7 @@ def _apply_vc(ed):
                        ('racescompleted', 'races completed'), ('firstplacereached', 'first places')):
         ed.add(base, 'vcgroup', ST, group_new, '%s: %s' % (lab, what))
     if new:
-        _counter(ed, 'races', new)
+        _counter(ed, 'races', new)    # adds the new wins, as the PS5 experiment of the VC pick had it (30 -> 37)
     return new
 
 
@@ -635,23 +728,52 @@ def _append(t, arr, items):
     return t[:end] + (b',' if rows else b'') + b','.join(items) + t[end:]
 
 
-def _vc_content(t):
-    """ContentPools text with the (ContentId, unlock) pairs the VC pool lacks; layout_changed when it has no VC pool."""
-    states = fl.walk(t, fl.CODE, fl.key(POOLS), fl.key(0x86ed7191))[0]
+def _pool_states(t):
+    """{pool hash: start of its contentPoolStates object} of a ContentPools text; layout_changed when the list isn't there."""
+    states = fl.walk(t, fl.CODE, fl.key(POOLS), fl.key(K_POOL_STATES))[0]
+    out = {}
     for a, _ in fl.elements(t, states):
-        if t[slice(*fl.member(t, a, '$key'))] == VC_POOL:
-            break
-    else:
-        raise fl.FeatureError('layout_changed')
-    arr = fl.member(t, a, fl.key(0xee18971a))[0]
-    have = set()
+        out[int(json.loads(t[slice(*fl.member(t, a, '$key'))]), 16)] = a
+    return out
+
+
+def _pool_pairs(t, a):
+    """The (ContentId, unlock) pairs of the pool object at a, in file order, and the start of its array."""
+    arr = fl.member(t, a, fl.key(K_CONTENT_UNLOCKS))[0]
+    pairs = []
     for x, _ in fl.elements(t, arr):
-        content = int(t[slice(*fl.member(t, x, fl.key(0x7ba4461c)))])
-        unlock = json.loads(t[slice(*fl.member(t, x, fl.key(0x98bab591)))])['$data']
-        have.add((content, int(unlock, 16)))
-    new = [b'{"$0x7ba4461c":%d,"$0x98bab591":{"$data":"0x%08x"}}' % (c, u)
-           for c in VC_CONTENT for u in (FINISHED, FIRST, SECOND, THIRD) if (c, u) not in have]
-    return _append(t, arr, new) if new else t
+        content = int(t[slice(*fl.member(t, x, fl.key(K_CONTENT_ID)))])
+        unlock = json.loads(t[slice(*fl.member(t, x, fl.key(K_UNLOCK)))])['$data']
+        pairs.append((content, int(unlock, 16)))
+    return pairs, arr
+
+
+def _pair_json(c, u):
+    return b'{"$0x7ba4461c":%d,"$0x98bab591":{"$data":"0x%08x"}}' % (c, u)
+
+
+def _race_content(t, pools, strict):
+    """ContentPools text with every PLACES unlock of the pools' known ContentIds that the save lacks appended at the end
+    of that pool's list, as the game appends a result. pools: RACE_CONTENT rows. -> (text, {pool: [pairs added]},
+    [pools not in the save]). A pool the game hasn't created (or without its list) is skipped, or layout_changed when
+    it is in strict (the pools that must be there: the VC pick's)."""
+    have = _pool_states(t)
+    added, missing = {}, []
+    for pool, _, _, contents in pools:
+        try:
+            pairs, arr = _pool_pairs(t, have[pool])
+        except (KeyError, fl.FeatureError):
+            if pool in strict:
+                raise fl.FeatureError('layout_changed')
+            missing.append(pool)
+            continue
+        held = set(pairs)
+        new = [(c, u) for c in contents for u in PLACES if (c, u) not in held]
+        if new:
+            t = _append(t, arr, [_pair_json(c, u) for c, u in new])
+            added[pool] = new
+            have = _pool_states(t)
+    return t, added, missing
 
 
 def _vc_best(t):
@@ -673,18 +795,99 @@ def _vc_best(t):
     return t
 
 
-def _vc_records(s):
-    """The sections with VC best finishes to write. The pool must already exist."""
-    changed = {}
-    for sec, complete in ((POOLS, _vc_content), (SCRIPT_PERSISTENT, _vc_best)):
-        t = s.text(sec)
-        try:
-            new = complete(t)
-        except (KeyError, TypeError, ValueError) as e:
+def _expect_pools(t, added):
+    """The parsed ContentPools section the edit must give: the old one with the added pairs at the end of each pool's
+    list (worked out on the parsed JSON, apart from the text edit, for the check after writing)."""
+    doc = json.loads(t)
+    for state in doc[fl.CODE][fl.key(POOLS)][fl.key(K_POOL_STATES)]:
+        for c, u in added.get(int(state['$key'], 16), ()):
+            state[fl.key(K_CONTENT_UNLOCKS)].append({fl.key(K_CONTENT_ID): c, fl.key(K_UNLOCK): {'$data': '0x%08x' % u}})
+    return doc
+
+
+def _expect_best(t):
+    doc = json.loads(t)
+    rows = doc['$0x24d043f2'][fl.key(SCRIPT_PERSISTENT)]['$0x45a134ec']['$0x0924889d']
+    seen = set()
+    for r in rows:
+        k = int(r['$0x6098a50e']['$data'], 16)
+        if k in VC_BEST:
+            seen.add(k)
+            if r['$0xf4e53011'] & fl.M32 in (FINISHED, SECOND, THIRD):
+                r['$0xf4e53011'] = FIRST
+    rows += [{'$0x6098a50e': {'$data': '0x%08x' % k}, '$0xf4e53011': FIRST} for k in VC_BEST if k not in seen]
+    return doc
+
+
+def _race_records(s, pools, strict):
+    """The race records to write (THE GAME'S RACE RECORDS): ({section: new text}, {section: parsed section expected},
+    {'added': {pool name: pairs}, 'ints': n, 'skipped': [pool names]}). pools: RACE_CONTENT rows; the VC pool also
+    brings its best-finish ints. strict: the pools that must be there (the VC pick's), whose missing pool or ints list
+    is layout_changed; anything else the save doesn't have is skipped."""
+    changed, expect = {}, {}
+    try:
+        t = s.text(POOLS)
+        new, added, missing = _race_content(t, pools, strict)
+    except (money.SaveError, KeyError, TypeError, ValueError) as e:
+        if strict:
             raise fl.FeatureError('layout_changed') from e
+        return {}, {}, {'added': {}, 'ints': 0, 'skipped': [POOL_NAME[p[0]] for p in pools]}   # ContentPools unread
+    if new != t:
+        changed[POOLS], expect[POOLS] = new, _expect_pools(t, added)
+    ints = 0
+    if any(p[0] == VC_POOL_ID for p in pools) and VC_POOL_ID not in missing:
+        try:
+            t = s.text(SCRIPT_PERSISTENT)
+            new = _vc_best(t)
+        except (money.SaveError, KeyError, TypeError, ValueError) as e:
+            if VC_POOL_ID in strict:
+                raise fl.FeatureError('layout_changed') from e
+            t = new = None                                  # no ints list in this save: the pairs are still written
         if new != t:
-            changed[sec] = new
-    return changed
+            changed[SCRIPT_PERSISTENT], expect[SCRIPT_PERSISTENT] = new, _expect_best(t)
+            rows = (lambda d: d['$0x24d043f2'][fl.key(SCRIPT_PERSISTENT)]['$0x45a134ec']['$0x0924889d'])
+            old = rows(json.loads(t))
+            ints = sum(1 for i, r in enumerate(rows(expect[SCRIPT_PERSISTENT])) if i >= len(old) or r != old[i])
+    return changed, expect, {'added': {POOL_NAME[p]: len(v) for p, v in added.items()}, 'ints': ints,
+                             'skipped': [POOL_NAME[p] for p in missing]}
+
+
+def _verify_records(out, expect, pools):
+    """After writing: each section the records changed parses to exactly what was expected, and every known pair of
+    the pools present is in the save. FeatureError('verify_failed') otherwise."""
+    s = fl.Save(out)
+    for sec, doc in expect.items():
+        if json.loads(s.text(sec)) != doc:
+            raise fl.FeatureError('verify_failed')
+    t = s.text(POOLS)
+    have = _pool_states(t)
+    for pool, _, _, contents in pools:
+        if pool in have:
+            pairs = set(_pool_pairs(t, have[pool])[0])
+            if any((c, u) not in pairs for c in contents for u in PLACES):
+                raise fl.FeatureError('verify_failed')
+
+
+def _vc_records(s):
+    """The sections with VC best finishes to write (the VC pick). The pool must already exist."""
+    return _race_records(s, (RACE_POOL[VC_POOL_ID],), {VC_POOL_ID})[0]
+
+
+def _read_records(s):
+    """Per race pool: whether the game has created it, its known ContentIds and how many of them read won (all of
+    PLACES); None when ContentPools can't be read."""
+    try:
+        t = s.text(POOLS)
+        have = _pool_states(t)
+        out = []
+        for pool, name, label, contents in RACE_CONTENT:
+            pairs = set(_pool_pairs(t, have[pool])[0]) if pool in have else set()
+            out.append({'pool': name, 'label': label, 'present': pool in have, 'known': len(contents),
+                        'won': sum(1 for c in contents if all((c, u) in pairs for u in PLACES)),
+                        'contents': len({c for c, _ in pairs})})
+        return out
+    except (money.SaveError, KeyError, TypeError, ValueError):
+        return None
 
 
 def _read_vc(s, st):
@@ -818,22 +1021,22 @@ def _apply_drones(ed, level):
     if level == 'counter':
         new = max(0, LINE['drones'][4] - ed.get('droneracesroutescompleted'))
         return _counter(ed, 'drones', new), new
-    new_routes = new_found = 0
+    new_routes = 0
     for v in DRONE_VENUES:
         if not ed.get('found', 0, v):
-            new_found += 1
             ed.put('found', 0, v, True, 'Top Fun Drones %s: unlocked' % v)
-        k = 0
         for r in DRONE_ROUTES:
             if not ed.get('completionstate', r, v):
-                k += 1
-                ed.put('completionstate', r, v, 1, 'Drone time trial %s %s: completed' % (v, r))
+                new_routes += 1
+                ed.put('completionstate', r, v, DRONE_DONE, 'Drone time trial %s %s: completed' % (v, r))
             if ed.get('attempts', r, v) < 1:
                 ed.put('attempts', r, v, 1, 'Drone time trial %s %s: attempts' % (v, r))
-        ed.add('routescompleted', 0, v, k, 'Top Fun Drones %s: routes completed' % v)
-        new_routes += k
-    ed.add('droneracesfound', 0, ST, new_found, 'Top Fun Drones unlocked')
-    return _counter(ed, 'drones', new_routes), new_routes
+        # the venue's count of its completed routes (VIC: 1 for its one route), raised to the recount, never lowered
+        _raise_to(ed, 'routescompleted', 0, v, sum(1 for r in DRONE_ROUTES if ed.get('completionstate', r, v)),
+                  'Top Fun Drones %s: routes completed' % v)
+    _raise_to(ed, 'droneracesfound', 0, ST, sum(1 for v in DRONE_VENUES if ed.get('found', 0, v)), 'Top Fun Drones unlocked')
+    done = sum(1 for v in DRONE_VENUES for r in DRONE_ROUTES if ed.get('completionstate', r, v))
+    return _recount(ed, 'drones', done), new_routes
 
 
 def _apply_bret(ed, level):
@@ -917,17 +1120,19 @@ def mirror_trackers(t, moved):
     return t, log
 
 
-def finish(s, st, moved, log):
-    """Recompute the overall figure, mirror trackers, write both sections; -> (bytes, log)."""
+def finish(s, st, moved, log, keep=False):
+    """Recompute the overall figure, mirror trackers, write both sections; -> (bytes, log). keep: other sections of s
+    were changed (the race records), so it is built even when the stats and trackers stay as they were."""
     checklist.refresh_overall(st)
     t = s.text(challenges.SEC)
     t2, tlog = mirror_trackers(t, moved)
     if t2 != t:
         s.set_text(challenges.SEC, t2)
     txt, slog = st.apply()
-    if not slog and t2 == t:
+    if not slog and t2 == t and not keep:
         return s.orig, log + tlog
-    s.set_text(fl.STATS, txt)
+    if slog:
+        s.set_text(fl.STATS, txt)
     return s.build(), log + tlog + slog
 
 
@@ -968,34 +1173,35 @@ def apply(b, choice=None):
             raise fl.FeatureError('bad_request')
         only = set(only)
     unverified = bool(choice.get('unverified_ok'))
-    blocked = [k for k in keys if (LINE[k][5] == 'inferred' and levels[k] == 'full') or LINE[k][5] == 'counter_only']
+    blocked = [k for k in keys if (LINE[k][5] in FULL_NEEDS_OK and levels[k] == 'full') or LINE[k][5] == 'counter_only']
     if (blocked or vc) and not unverified:
         raise fl.FeatureError('unverified')
     s = fl.Save(b)
     st = fl.Stats(s.text(fl.STATS))
     ed = Edit(st)
     log = []
-    records = _vc_records(s) if vc else {}
+    # the game's own race records (THE GAME'S RACE RECORDS): the VC pick's pool, every known pool with the races line
+    pools = list(RACE_CONTENT) if levels.get('races') == 'full' else [RACE_POOL[VC_POOL_ID]] if vc else []
+    records, expect, rinfo = _race_records(s, pools, {VC_POOL_ID} if vc else set()) if pools else ({}, {}, None)
     if vc:
         new = _apply_vc(ed)
         if ed.moved:
             log.append({'what': 'line', 'line': 'vc', 'level': 'full', 'added': new, 'counter': len(VC_RACES),
-                        'of': len(VC_RACES), 'confidence': 'inferred'})
-        for sec, text in records.items():
-            s.set_text(sec, text)
-        if records:
-            log.append({'what': 'vc_records'})
+                        'of': len(VC_RACES), 'confidence': 'experimental'})
+    for sec, text in records.items():
+        s.set_text(sec, text)
+    if records:
+        log.append(dict(rinfo, what='race_records', confidence='experimental'))
     for k in keys:
         value, new = _apply_shootingranges(ed, levels[k], only) if k == 'shootingranges' else WRITERS[k](ed, levels[k])
         if new:
             log.append({'what': 'line', 'line': k, 'level': levels[k], 'added': new, 'counter': value, 'of': LINE[k][4],
                         'confidence': LINE[k][5]})
     out = b
-    if log:
-        if records and len(log) == 1 and not ed.moved:
-            out = s.build()
-        else:
-            out, log = finish(s, st, ed.moved, log)
+    if log or ed.moved:
+        out, log = finish(s, st, ed.moved, log, keep=bool(records))
+    if records:
+        _verify_records(out, expect, pools)
     ids = [fl.h(n) for n, line in UNLOCKS if 'unlocks' in extras or (line in keys and levels.get(line) == 'full')]
     if ids:
         try:

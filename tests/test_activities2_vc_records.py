@@ -1,5 +1,5 @@
 """The independent VC pick completes known best finishes and only the nine VC races.
-The original race line and bulk activity picks leave the VC records alone.
+The races line at 'counter' leaves the VC records alone; at 'full' (1.49.0) it writes them too (test_activities2_race_records).
 """
 import json
 import pathlib
@@ -17,8 +17,8 @@ import savedit
 
 ST = 'story000'
 CODES = (A.FINISHED, A.FIRST, A.SECOND, A.THIRD)
-ALL_PAIRS = {(c, u) for c in A.VC_CONTENT for u in CODES}
-UNATTRIBUTED = (566092368577751366, 5011198388505251623, 6317117338289436623)     # first places the save held before the VC races
+ALL_PAIRS = {(c, u) for c in A.VC_CONTENT + A.VC_SEEN for u in CODES}
+SEEN = (566092368577751366, 5011198388505251623, 6317117338289436623)     # the VC pool's ContentIds in all three playthroughs
 FOREIGN_PAIR = (1234567890123456789, A.FIRST)
 FOREIGN_INT = (0x11223344, 7)
 VC_ONLY = {'lines': ['vc'], 'level': 'full', 'unverified_ok': True}
@@ -76,7 +76,7 @@ class Records(unittest.TestCase):
         self.assertEqual(len(pairs), len(set(pairs)))
         self.assertEqual(set(pairs), ALL_PAIRS | {FOREIGN_PAIR})
         self.assertEqual(dict(ints), {FOREIGN_INT[0]: FOREIGN_INT[1], **{k: A.FIRST for k in A.VC_BEST}})
-        self.assertIn('vc_records', [x['what'] for x in log])
+        self.assertIn('race_records', [x['what'] for x in log])
 
     def test_partial_save_only_gets_what_is_missing(self):
         have = [(A.VC_CONTENT[0], u) for u in CODES] + [(A.VC_CONTENT[1], A.FINISHED), (A.VC_CONTENT[1], A.THIRD)]
@@ -102,7 +102,7 @@ class Records(unittest.TestCase):
         """Stats already complete, records not: the file must still change."""
         out, log = A.apply(save(won=True), VC_ONLY)
         self.assertNotEqual(out, save(won=True))
-        self.assertEqual([x['what'] for x in log], ['vc_records'])
+        self.assertEqual([x['what'] for x in log], ['race_records'])
 
     def test_only_the_two_sections_change(self):
         b = save(won=True, ints=[FOREIGN_INT])
@@ -115,12 +115,16 @@ class Records(unittest.TestCase):
         out, _ = A.apply(save(ints=[(A.VC_BEST[0], 42)]), VC_ONLY)
         self.assertEqual(dict(records(out)[1])[A.VC_BEST[0]], 42)
 
-    def test_original_races_leave_the_records_alone(self):
+    def test_races_counter_leaves_the_records_alone_and_full_writes_them(self):
         b = save()
         for level, story, won in (('counter', 30, 0), ('full', len(A.RACES), 1)):
             with self.subTest(level=level):
                 out, _ = A.apply(b, {'lines': ['races'], 'level': level, 'unverified_ok': True})
-                self.assertEqual(records(out), records(b))
+                if level == 'counter':
+                    self.assertEqual(records(out), records(b))
+                else:
+                    self.assertEqual(set(records(out)[0]), ALL_PAIRS)
+                    self.assertEqual({k for k, v in records(out)[1] if v == A.FIRST}, set(A.VC_BEST))
                 st = synth.stats_of(out)
                 self.assertEqual(st.value('uniqueraceswon'), story)
                 self.assertTrue(all(st.value('raceswon', race) == won for race in A.RACES))
@@ -138,13 +142,14 @@ class Records(unittest.TestCase):
         with self.assertRaisesRegex(fl.FeatureError, 'bad_request'):
             A.apply(b, dict(VC_ONLY, level='counter'))
 
-    def test_content_of_unknown_ownership_is_not_written(self):
+    def test_the_pools_older_content_is_won_too_and_kept_where_it_was(self):
         out, _ = A.apply(save(), VC_ONLY)
-        self.assertFalse({c for c, _ in records(out)[0]} & set(UNATTRIBUTED))
-        kept = [(c, u) for c in UNATTRIBUTED for u in (A.FIRST, A.THIRD)]
+        self.assertEqual({p for p in records(out)[0] if p[0] in SEEN}, {(c, u) for c in SEEN for u in CODES})
+        kept = [(c, u) for c in SEEN for u in (A.FIRST, A.THIRD)]
         pairs, _ = records(A.apply(save(pairs=kept), VC_ONLY)[0])
         self.assertEqual(pairs[:len(kept)], kept)                          # a save that has them keeps them as they are
-        self.assertEqual([p for p in pairs if p[0] in UNATTRIBUTED], kept)
+        self.assertEqual([p for p in pairs if p[0] in SEEN][len(kept):],
+                         [(c, u) for c in SEEN for u in CODES if (c, u) not in kept])
 
     def test_repeated_key_is_raised_everywhere_and_not_added_again(self):
         key = A.VC_BEST[0]

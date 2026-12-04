@@ -2934,5 +2934,9 @@
 "Include story items": "스토리 아이템 포함",
 "Only if you’ve finished the story.": "스토리를 끝낸 경우에만.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "미션의 의상을 이미 갖고 있으면 그 미션이 멈출 수 있습니다: {0}장에서 모든 의류를 추가한 뒤 {1}장 첫 미션의 옷장 단계가 열리지 않았습니다.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5에서 끝까지 테스트됨: 다시 제안한 뒤 sk666이 과제를 마치고 차와 차고를 받았습니다."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5에서 끝까지 테스트됨: 다시 제안한 뒤 sk666이 과제를 마치고 차와 차고를 받았습니다.",
+"Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "실험 기능: 모든 레이스를 우승으로 표시하고, Hit 'n' Run VC와 ID가 알려진 Mud Club 레이스 하나에 대해서는 게임 자체의 레이스 결과도 기록합니다. 아직 PS5에서 테스트하지 않았습니다.",
+"Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "실험 기능: 모든 경로를 비행 완료로, 모든 장소를 발견한 것으로 표시합니다. 게임이 비행한 경로를 기록하는 방식 그대로입니다. 최고 기록은 기록하지 않습니다. 아직 PS5에서 테스트하지 않았습니다.",
+"{0} of {1}. Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "{1} 중 {0}. 실험 기능: 모든 레이스를 우승으로 표시하고, Hit 'n' Run VC와 ID가 알려진 Mud Club 레이스 하나에 대해서는 게임 자체의 레이스 결과도 기록합니다. 아직 PS5에서 테스트하지 않았습니다.",
+"{0} of {1}. Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "{1} 중 {0}. 실험 기능: 모든 경로를 비행 완료로, 모든 장소를 발견한 것으로 표시합니다. 게임이 비행한 경로를 기록하는 방식 그대로입니다. 최고 기록은 기록하지 않습니다. 아직 PS5에서 테스트하지 않았습니다."
 }

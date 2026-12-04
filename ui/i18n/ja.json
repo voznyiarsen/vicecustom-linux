@@ -2934,5 +2934,9 @@
 "Include story items": "ストーリーアイテムを含める",
 "Only if you’ve finished the story.": "ストーリーをクリアした場合のみ。",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "ミッションの衣装をすでに持っていると、そのミッションが進まなくなることがあります：第{0}章ですべての衣服を追加したところ、第{1}章の最初のミッションのワードローブの段階が開きませんでした。",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5で最後まで検証済み：もう一度出したあと、sk666がタスクを最後までクリアし、車とガレージを手に入れました。"
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5で最後まで検証済み：もう一度出したあと、sk666がタスクを最後までクリアし、車とガレージを手に入れました。",
+"Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "実験的：すべてのレースを勝利済みにし、Hit 'n' Run VC と ID が分かっている Mud Club のレース 1 つについては、ゲーム自身のレース結果も書き込みます。PS5 ではまだテストしていません。",
+"Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "実験的：すべてのルートを飛行済み、すべての会場を発見済みにします。ゲームが飛行済みルートを記録するのと同じ形式です。ベストタイムは書き込みません。PS5 ではまだテストしていません。",
+"{0} of {1}. Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "{0}/{1}。実験的：すべてのレースを勝利済みにし、Hit 'n' Run VC と ID が分かっている Mud Club のレース 1 つについては、ゲーム自身のレース結果も書き込みます。PS5 ではまだテストしていません。",
+"{0} of {1}. Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "{0}/{1}。実験的：すべてのルートを飛行済み、すべての会場を発見済みにします。ゲームが飛行済みルートを記録するのと同じ形式です。ベストタイムは書き込みません。PS5 ではまだテストしていません。"
 }
