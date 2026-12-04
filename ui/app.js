@@ -128,6 +128,8 @@
     save_armour_layout: 'This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.',
     save_guns_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so no guns are added.',
     save_inventory_damaged: 'This character’s inventory already breaks a rule the game keeps, such as an item listed twice, so it is left alone to keep it safe.',
+    save_not_repairable: 'This character’s inventory breaks a rule that can’t be repaired safely, so it is left as it is.',
+    save_inventory_ok: 'This character’s inventory already keeps the game’s rules, so there is nothing to fix.',
     save_item_limit: 'There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to 5,328 slots, the most a save has been tested with on a PS5. Pick fewer.',
     save_not_offered: 'That item can’t be added to this character. Reload the page and try again.',
     save_items_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so no items are added.',
@@ -1814,6 +1816,7 @@
     for (const p of a.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     for (const p of a.removeItems?.remove || []) d.removeItems[`${p.owner}:${p.item}`] = p;
     if (a.fixVariants === true) d.fixVariants = true;              // saved with the weapon variants made equippable
+    if (Array.isArray(a.fixInventory?.characters)) d.fixInventory = [...a.fixInventory.characters];   // saved with an inventory repaired
     if (a.storyHair && typeof a.storyHair === 'object') d.storyHair = JSON.parse(JSON.stringify(a.storyHair));   // saved with a story hairstyle
     if (a.garage) gaMerge(d, a.garage);
     if (a.world) d.world = JSON.parse(JSON.stringify(a.world));
@@ -1874,6 +1877,7 @@
                            raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {})),
                            ...(wdCount(d.items) ? {items: {add: Object.values(d.items)}} : {}), ...(rmCount(d.removeItems) ? {removeItems: {remove: Object.values(d.removeItems)}} : {}),
                            ...(d.fixVariants ? {fixVariants: true} : {}),
+                           ...(fiCount(d.fixInventory) ? {fixInventory: {characters: [...d.fixInventory]}} : {}),
                            ...(shCount(d.storyHair) ? {storyHair: shEdit(d.storyHair)} : {}),
                            ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
                            ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {}),
@@ -1915,7 +1919,7 @@
   const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
-                         + shCount(d.storyHair)
+                         + shCount(d.storyHair) + fiCount(d.fixInventory)
                          + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
@@ -1931,7 +1935,7 @@
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
     + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + gaSig(e?.garage)
     + '|' + stable(shEdit(e?.storyHair))
-    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + stable(eqEdit(e?.equip)) + '|' + stable(oeEdit(e?.outfitEditor)) + '|' + (e?.fixVariants === true ? 'v' : '');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
+    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + stable(eqEdit(e?.equip)) + '|' + stable(oeEdit(e?.outfitEditor)) + '|' + (e?.fixVariants === true ? 'v' : '') + '|' + [...(e?.fixInventory?.characters || [])].sort().join(',');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
   // a numeric input cell. kind: money|ammo|stat; init = value shown in the field
@@ -2459,6 +2463,7 @@
   const wdPickCount = (file, who) => wdPicks(file, who).length + ofPicks(file, who).length;
   const wdCount = items => Object.keys(items || {}).length;
   const rmCount = r => Object.keys(r || {}).length;                 // shop cosmetics staged for removal (removeItems draft)
+  const fiCount = f => (Array.isArray(f) ? f.length : 0);           // characters whose inventory is staged for repair (fixInventory draft)
   // guns that will be there after the edit: owned, picked here as weapons, or picked on the Ammo tab
   function wdGuns(file, who) {
     const c = wdChar(file, who), out = new Set(Object.keys(c?.guns || {}));
@@ -2566,7 +2571,7 @@
         const n = wdPickCount(s.file, k);
         return `<button class="save" data-act="wd-who" data-who="${k}" aria-pressed="${who === k}">${person(k, whoName(k))}${n ? `<span class="m fig">${nf.format(n)}</span>` : ''}</button>`;
       }).join('')}</div>`;
-    if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'items_layout')] || ERR.save_items_layout)}</div>`;
+    if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'items_layout')] || ERR.save_items_layout)}</div>` + wdFixInventory(s, who);
     const gunsHere = [...wdGuns(s.file, who)].filter(g => (X.fits[g] || []).length).sort((a, b) => (X.byId.get(a)?.name || a).localeCompare(X.byId.get(b)?.name || b));
     if (W.cat === 'gear' && !gunsHere.includes(W.gun)) W.gun = gunsHere[0] || null;
     const count = cat => cat === 'gear' ? gunsHere.reduce((a, g) => a + wdGear(s.file, who, g).length, 0) : wdOffered(s.file, who, cat).length;
@@ -2596,6 +2601,24 @@
       <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
   }
 
+  // "Fix the inventory" (engine invrepair.py, staged as fixInventory, experimental): a character whose inventory breaks a
+  // rule the game keeps, which closes Wardrobe and gear for them. Rows written twice exactly alike and Item list entries
+  // listed twice are taken out, keeping the first; anything else is only named, as repairing it would mean guessing.
+  const FI_PROBLEMS = [['duplicate_rows', 'Rows written twice, exactly alike: {0}.'], ['items_listed_twice', 'Item list entries listed twice: {0}.'],
+                       ['guid_twice', 'Rows that differ but share one ID: {0}.'], ['parents_twice', 'IDs listed twice in the parent list: {0}.'],
+                       ['items_missing', 'Rows the item list doesn’t list: {0}.'], ['items_unknown', 'Item list entries with no row: {0}.'],
+                       ['parent_dangling', 'Rows whose parent is missing: {0}.'], ['parent_unused', 'Parent list entries with nothing under them: {0}.']];
+  function wdFixInventory(s, who) {
+    const R = S.items[s.file]?.invRepair?.characters?.find(x => x.key === who);
+    if (!R || (R.state !== 'repairable' && R.state !== 'damaged')) return '';
+    const d = draftOf(s.file), on = (d.fixInventory || []).includes(who);
+    const list = FI_PROBLEMS.filter(([k]) => R.problems?.[k]).map(([k, t]) => `<li>${esc(t.replace('{0}', nf.format(R.problems[k])))}</li>`).join('');
+    if (R.state === 'damaged') return `<div class="wd-foot wd-fixinv"><ul class="note">${list}</ul>
+        <p class="note">These can’t be repaired safely, because each needs a guess about what the tool that wrote them meant. Restore a download from before that tool’s edit, if you have one.</p></div>`;
+    return `<div class="wd-foot wd-fixinv"><ul class="note">${list}</ul><div class="row">
+        <button class="btn${on ? ' quiet' : ''}" data-act="wd-fix-inventory" data-who="${who}" aria-pressed="${on}">${ic(on ? 'restore' : 'check')}${on ? 'Leave the inventory as it is' : 'Fix the inventory'}</button></div>
+        <p class="note">This can be repaired safely: the first of each is kept and only the exact copies another tool wrote are taken out, nothing else. It is checked again after writing. The download stays in Earlier downloads, so restoring it undoes this. Once the fixed save is sent back and downloaded again, the rest of Wardrobe and gear opens for this character. ${riskTag('experimental')}</p></div>`;
+  }
   // "Fix the hair, make-up and tattoo shops": when a save has been filled with the shop cosmetics (hair, make-up, nails,
   // grillz, tattoos) that break the barber, salon and tattoo parlour, offer to take them all back out (engine items.remove,
   // staged as a removeItems edit). Only shows for a character that has some. Buying them back is done in the game.
@@ -5741,7 +5764,7 @@
     const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns) + consCount(d.missingAmmo), consumables: consCount(d.consumables), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
-    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0); n.garage = gaCount(d.garage);
+    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0) + fiCount(d.fixInventory); n.garage = gaCount(d.garage);
     n.wardrobe += shCount(d.storyHair);                             // a story hairstyle (storyhair.py)
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
@@ -6499,6 +6522,8 @@
       .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.count !== 0 ? [{label: 'Weapon variants made equippable', value: '', newValue: S.items[s.file]?.variantStates?.count || 'all'}] : [])
       .concat(shReview(d.storyHair, s.file))
+      .concat((d.fixInventory || []).map(k => { const R = S.items[s.file]?.invRepair?.characters?.find(x => x.key === k);
+        return {label: k === 'lucia' ? 'Inventory fixed (Lucia)' : 'Inventory fixed (Jason)', value: '', newValue: R?.changes ? R.changes.rows + R.changes.items : 'yes'}; }))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.garments ? [{label: 'Owned garments shown in the wardrobe', value: '', newValue: S.items[s.file].variantStates.garments}] : []);
     // a consumable as the engine's log names it, "Adrenaline (Lucia)", from what it carries to the most (once the Ammo tab has read it)
     const consList = Object.entries(d.consumables || {}).flatMap(([k, ids]) => (Array.isArray(ids) ? ids : []).map(id => {
@@ -7013,6 +7038,13 @@
       if (a === 'wd-clothing') { wdAddClothing(s.file); wdRender(true); return; }
       if (a === 'wd-fix-variants') {              // stage or unstage making the owned weapon variants equippable
         if (d.fixVariants) delete d.fixVariants; else d.fixVariants = true;
+        wdRender(true);
+        return;
+      }
+      if (a === 'wd-fix-inventory') {             // stage or unstage repairing a character's inventory (invrepair.py)
+        const who = b.dataset.who, cur = new Set(d.fixInventory || []);
+        if (cur.has(who)) cur.delete(who); else cur.add(who);
+        if (cur.size) d.fixInventory = [...cur]; else delete d.fixInventory;
         wdRender(true);
         return;
       }
