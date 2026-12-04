@@ -2934,5 +2934,22 @@
 "Include story items": "스토리 아이템 포함",
 "Only if you’ve finished the story.": "스토리를 끝낸 경우에만.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "미션의 의상을 이미 갖고 있으면 그 미션이 멈출 수 있습니다: {0}장에서 모든 의류를 추가한 뒤 {1}장 첫 미션의 옷장 단계가 열리지 않았습니다.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5에서 끝까지 테스트됨: 다시 제안한 뒤 sk666이 과제를 마치고 차와 차고를 받았습니다."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5에서 끝까지 테스트됨: 다시 제안한 뒤 sk666이 과제를 마치고 차와 차고를 받았습니다.",
+"The region to leave is visited already in this save, so it can’t be left for the game. Pick another one.": "남겨 둘 지역은 이 세이브에서 이미 방문한 곳이라 게임에 남겨 둘 수 없어요. 다른 지역을 고르세요.",
+"This level is above what Save Garage writes, which can leave it stuck in the game.": "이 레벨은 Save Garage가 쓰는 범위를 넘어서, 게임에서 멈춘 채로 남을 수 있어요.",
+"Fix the level": "레벨 고치기",
+"The World tab takes Lucia’s strength to level {0} and Jason’s to level {1}. Jason’s last level has to come from the gym in the game, because a level {2} written into the save gets stuck.": "월드 탭은 Lucia의 근력을 레벨 {0}까지, Jason의 근력을 레벨 {1}까지 올려요. Jason의 마지막 레벨은 게임 속 헬스장에서 올려야 해요. 세이브에 써 넣은 레벨 {2}는 멈춘 채로 남기 때문이에요.",
+"Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "이름이 있는 모든 지역도 방문한 것으로 표시해요. 게임이 직접 지도 전체를 밝혔을 때와 같아요.",
+"For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. Only a region you haven’t visited yet can be left.": "트로피 The Goodtime State를 위한 기능이에요. 지도를 밝히고, 고른 지역을 뺀 이름 있는 모든 지역을 방문한 것으로 표시해요. 게임에서 그곳에 가면 게임이 마지막 지역을 직접 밝혀요. 아직 방문하지 않은 지역만 남겨 둘 수 있어요.",
+"Will be revealed except one region. Save edits to apply it.": "한 지역을 빼고 밝혀질 예정이에요. 적용하려면 수정 사항을 저장하세요.",
+"Left for the game:": "게임에 남겨 둔 지역:",
+"Every named region is visited already in this save, so there is none to leave.": "이 세이브에서는 이름 있는 모든 지역을 이미 방문해서 남겨 둘 지역이 없어요.",
+"Region to leave": "남겨 둘 지역",
+"Reveal all but this region": "이 지역만 빼고 모두 밝히기",
+"* still covered on the map in this save.": "* 이 세이브의 지도에서 아직 가려져 있어요.",
+"Reveal the map, but leave one region": "지도를 밝히되 한 지역은 남겨 두기",
+"Jason’s last strength level has to come from the gym in the game: a level {0} written into the save gets stuck there.": "Jason의 마지막 근력 레벨은 게임 속 헬스장에서 올려야 해요. 세이브에 써 넣은 레벨 {0}는 그 자리에서 멈춘 채로 남아요.",
+"Strength goes up to level {0}, cardio and focus up to level {1}. Jason’s last strength level has to come from the gym in the game: a level {2} written into the save gets stuck there. The game keeps each level in two places, and both are changed together.": "근력은 레벨 {0}까지, 유산소와 집중력은 레벨 {1}까지 올릴 수 있어요. Jason의 마지막 근력 레벨은 게임 속 헬스장에서 올려야 해요. 세이브에 써 넣은 레벨 {2}는 그 자리에서 멈춘 채로 남아요. 게임은 각 레벨을 두 곳에 저장하므로 두 곳을 함께 바꿔요.",
+"Clears the fog of war from the whole map, all {0} regions. This save has {1} uncovered, and {2} are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "지도 전체, {0}개 지역 모두의 전장의 안개를 걷어 내요. 이 세이브에는 밝혀진 지역이 {1}개, 아직 가려진 지역이 {2}개 있어요. 이름이 있는 모든 지역도 방문한 것으로 표시해요. 게임이 직접 지도 전체를 밝혔을 때와 같아요.",
+"Clears the fog of war from the regions Save Garage knows so far, about {0} of the map’s {1}; the others stay covered until you explore them. This save has {2} uncovered, and {3} of the known ones are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "Save Garage가 지금까지 아는 지역, 즉 지도 전체 {1}개 지역 중 약 {0}개에서 전장의 안개를 걷어내요. 나머지는 직접 탐험할 때까지 가려진 채로 남아요. 이 세이브에서는 {2}개 지역이 드러나 있고, 아는 지역 중 {3}개가 아직 가려져 있어요. 이름이 있는 모든 지역도 방문한 것으로 표시해요. 게임이 직접 지도 전체를 밝혔을 때와 같아요."
 }

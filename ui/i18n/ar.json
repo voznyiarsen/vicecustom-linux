@@ -2934,5 +2934,22 @@
 "Include story items": "أدرِج عناصر القصة",
 "Only if you’ve finished the story.": "فقط إذا أنهيت القصة.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "قد تتعطل مهمة إذا كنت تملك زيها مسبقًا: بعد إضافة كل قطع الملابس في الفصل {0}، لم تُفتح خطوة خزانة الملابس في أول مهمة من الفصل {1}.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "مُختبَر على PS5 حتى النهاية: بعد إعادة العرض، أنهى sk666 المهمة وحصل على السيارة والمرآب."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "مُختبَر على PS5 حتى النهاية: بعد إعادة العرض، أنهى sk666 المهمة وحصل على السيارة والمرآب.",
+"The region to leave is visited already in this save, so it can’t be left for the game. Pick another one.": "المنطقة المراد تركها تمت زيارتها بالفعل في ملف الحفظ هذا، لذا لا يمكن تركها للعبة. اختر منطقة أخرى.",
+"This level is above what Save Garage writes, which can leave it stuck in the game.": "هذا المستوى أعلى مما يكتبه Save Garage، وقد يعلق بسببه في اللعبة.",
+"Fix the level": "إصلاح المستوى",
+"The World tab takes Lucia’s strength to level {0} and Jason’s to level {1}. Jason’s last level has to come from the gym in the game, because a level {2} written into the save gets stuck.": "يرفع تبويب العالم قوة Lucia إلى المستوى {0} وقوة Jason إلى المستوى {1}. يجب أن يأتي آخر مستوى لـJason من النادي الرياضي في اللعبة، لأن المستوى {2} المكتوب في ملف الحفظ يعلق.",
+"Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "تُعلَّم كل منطقة مسمّاة أيضًا كمنطقة تمت زيارتها، كما تفعل اللعبة عندما تكشف الخريطة كلها بنفسها.",
+"For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. Only a region you haven’t visited yet can be left.": "من أجل جائزة The Goodtime State. يكشف الخريطة ويعلّم كل منطقة مسمّاة كمنطقة تمت زيارتها، باستثناء المنطقة التي تختارها. اذهب إليها في اللعبة، وستكشف اللعبة المنطقة الأخيرة بنفسها. لا يمكن ترك إلا منطقة لم تزرها بعد.",
+"Will be revealed except one region. Save edits to apply it.": "سيتم الكشف باستثناء منطقة واحدة. احفظ التعديلات لتطبيق ذلك.",
+"Left for the game:": "متروكة للعبة:",
+"Every named region is visited already in this save, so there is none to leave.": "كل المناطق المسمّاة تمت زيارتها بالفعل في ملف الحفظ هذا، لذا لا توجد منطقة لتركها.",
+"Region to leave": "المنطقة المتروكة",
+"Reveal all but this region": "اكشف كل شيء عدا هذه المنطقة",
+"* still covered on the map in this save.": "* لا تزال مغطاة على الخريطة في ملف الحفظ هذا.",
+"Reveal the map, but leave one region": "اكشف الخريطة، لكن اترك منطقة واحدة",
+"Jason’s last strength level has to come from the gym in the game: a level {0} written into the save gets stuck there.": "يجب أن يأتي آخر مستوى قوة لـJason من النادي الرياضي في اللعبة: المستوى {0} المكتوب في ملف الحفظ يعلق هناك.",
+"Strength goes up to level {0}, cardio and focus up to level {1}. Jason’s last strength level has to come from the gym in the game: a level {2} written into the save gets stuck there. The game keeps each level in two places, and both are changed together.": "تصل القوة إلى المستوى {0}، واللياقة القلبية والتركيز إلى المستوى {1}. يجب أن يأتي آخر مستوى قوة لـJason من النادي الرياضي في اللعبة: المستوى {2} المكتوب في ملف الحفظ يعلق هناك. تحفظ اللعبة كل مستوى في مكانين، ويُغيَّر الاثنان معًا.",
+"Clears the fog of war from the whole map, all {0} regions. This save has {1} uncovered, and {2} are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "يزيل ضباب الحرب عن الخريطة كلها، عن كل مناطقها الـ{0}. في ملف الحفظ هذا {1} منطقة مكشوفة، و{2} لا تزال مغطاة. تُعلَّم كل منطقة مسمّاة أيضًا كمنطقة تمت زيارتها، كما تفعل اللعبة عندما تكشف الخريطة كلها بنفسها.",
+"Clears the fog of war from the regions Save Garage knows so far, about {0} of the map’s {1}; the others stay covered until you explore them. This save has {2} uncovered, and {3} of the known ones are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "يزيل ضباب الحرب عن المناطق التي يعرفها Save Garage حتى الآن، أي نحو {0} من أصل {1} منطقة في الخريطة؛ وتبقى المناطق الأخرى مغطاة حتى تستكشفها. في ملف الحفظ هذا {2} منطقة مكشوفة، و{3} من المناطق المعروفة ما زالت مغطاة. تُعلَّم كل منطقة مسمّاة أيضًا كمنطقة تمت زيارتها، كما تفعل اللعبة عندما تكشف الخريطة كلها بنفسها."
 }

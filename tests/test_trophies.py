@@ -77,8 +77,8 @@ class TrophyData(unittest.TestCase):
     def test_settable_split(self):
         settable = [t for t in trophydata.TROPHIES if t.back]
         notset = [t for t in trophydata.TROPHIES if not t.back]
-        self.assertEqual(len(settable), 14)
-        self.assertEqual(len(notset), 41)
+        self.assertEqual(len(settable), 13)
+        self.assertEqual(len(notset), 42)
 
     def test_every_settable_uses_an_existing_primitive(self):
         """A settable trophy maps only to: a checklist line the module layer can complete AND the UI can pick, the
@@ -138,7 +138,7 @@ class TrophyData(unittest.TestCase):
     def test_read_shape_on_synth(self):
         out = trophydata.read(synth_save())
         self.assertEqual(out['summary']['total'], 55)
-        self.assertEqual(out['summary']['settable'], 14)
+        self.assertEqual(out['summary']['settable'], 13)
         self.assertEqual(out['summary']['byGrade'], {'platinum': 1, 'gold': 2, 'silver': 6, 'bronze': 46})
         self.assertEqual(len(out['trophies']), 55)
         for r in out['trophies']:
@@ -174,7 +174,7 @@ class TrophyDataRealSave(unittest.TestCase):
     def test_read_a_real_save(self):
         out = trophydata.read(open(REAL, 'rb').read())
         self.assertEqual(out['summary']['total'], 55)
-        self.assertEqual(out['summary']['settable'], 14)
+        self.assertEqual(out['summary']['settable'], 13)
         # the stunt and map trophies read a real value on a real save (not 'unknown')
         by = {r['id']: r for r in out['trophies']}
         self.assertIn(by['cunning_stunts']['state'], ('none', 'partial', 'done'))

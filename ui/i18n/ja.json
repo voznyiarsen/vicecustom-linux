@@ -2934,5 +2934,22 @@
 "Include story items": "ストーリーアイテムを含める",
 "Only if you’ve finished the story.": "ストーリーをクリアした場合のみ。",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "ミッションの衣装をすでに持っていると、そのミッションが進まなくなることがあります：第{0}章ですべての衣服を追加したところ、第{1}章の最初のミッションのワードローブの段階が開きませんでした。",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5で最後まで検証済み：もう一度出したあと、sk666がタスクを最後までクリアし、車とガレージを手に入れました。"
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "PS5で最後まで検証済み：もう一度出したあと、sk666がタスクを最後までクリアし、車とガレージを手に入れました。",
+"The region to leave is visited already in this save, so it can’t be left for the game. Pick another one.": "残す地域はこのセーブデータですでに訪問済みのため、ゲームに残せません。別の地域を選んでください。",
+"This level is above what Save Garage writes, which can leave it stuck in the game.": "このレベルはSave Garageが書き込む範囲を超えていて、ゲーム内で止まったままになることがあります。",
+"Fix the level": "レベルを修正",
+"The World tab takes Lucia’s strength to level {0} and Jason’s to level {1}. Jason’s last level has to come from the gym in the game, because a level {2} written into the save gets stuck.": "ワールドタブではLuciaの筋力をレベル{0}まで、Jasonの筋力をレベル{1}まで上げます。Jasonの最後のレベルはゲーム内のジムで上げる必要があります。セーブデータに書き込んだレベル{2}は止まったままになるためです。",
+"Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "名前のある地域もすべて訪問済みにします。ゲームが自分でマップ全体を表示したときと同じです。",
+"For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. Only a region you haven’t visited yet can be left.": "トロフィー「The Goodtime State」用です。マップを表示し、選んだ地域以外の名前のある地域をすべて訪問済みにします。ゲーム内でその地域に行くと、ゲームが最後の地域を自分で表示します。残せるのはまだ訪問していない地域だけです。",
+"Will be revealed except one region. Save edits to apply it.": "1つの地域を除いて表示済みになります。編集を保存すると反映されます。",
+"Left for the game:": "ゲームに残す地域：",
+"Every named region is visited already in this save, so there is none to leave.": "このセーブデータでは名前のある地域がすべて訪問済みのため、残せる地域はありません。",
+"Region to leave": "残す地域",
+"Reveal all but this region": "この地域以外をすべて表示",
+"* still covered on the map in this save.": "* このセーブデータのマップではまだ隠れています。",
+"Reveal the map, but leave one region": "マップを表示し、1つの地域だけ残す",
+"Jason’s last strength level has to come from the gym in the game: a level {0} written into the save gets stuck there.": "Jasonの最後の筋力レベルはゲーム内のジムで上げる必要があります。セーブデータに書き込んだレベル{0}はそこで止まったままになります。",
+"Strength goes up to level {0}, cardio and focus up to level {1}. Jason’s last strength level has to come from the gym in the game: a level {2} written into the save gets stuck there. The game keeps each level in two places, and both are changed together.": "筋力はレベル{0}まで、カーディオと集中力はレベル{1}まで上げられます。Jasonの最後の筋力レベルはゲーム内のジムで上げる必要があります。セーブデータに書き込んだレベル{2}はそこで止まったままになります。ゲームは各レベルを2か所に保存しているため、両方をまとめて変更します。",
+"Clears the fog of war from the whole map, all {0} regions. This save has {1} uncovered, and {2} are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "マップ全体、全{0}地域の戦場の霧を晴らします。このセーブでは{1}地域が表示済みで、{2}地域がまだ隠れています。名前のある地域もすべて訪問済みにします。ゲームが自分でマップ全体を表示したときと同じです。",
+"Clears the fog of war from the regions Save Garage knows so far, about {0} of the map’s {1}; the others stay covered until you explore them. This save has {2} uncovered, and {3} of the known ones are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "Save Garageが現時点で把握している地域（マップ全{1}地域のうち約{0}地域）から戦場の霧を取り除きます。それ以外の地域は、探索するまで隠れたままです。このセーブデータでは{2}地域が表示済みで、把握している地域のうち{3}地域がまだ隠れています。名前のある地域もすべて訪問済みにします。ゲームが自分でマップ全体を表示したときと同じです。"
 }

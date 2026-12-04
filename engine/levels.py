@@ -40,8 +40,23 @@ EVIDENCE (dev_scratch/check_levels_module.py: the 22 distinct game saves of the 
   * $0x98a91935: floor(value / 4) = the strength level in 93 of the 96 records of the 48 saves checked; the three
     others are edits (the mega save's two at 12 for level 4, and Save Garage's own level edit before it wrote this).
 
+JASON'S STRENGTH STOPS AT 3 (level 4 on the page)
+  A player who set Jason's strength to 4 (level 5) with Save Garage reported it stuck there in the game: low muscle on
+  the body, small bugs at the gym, and no way back down to level 4 (Discord, Jonaaa20). No game-written save shows
+  Jason reaching 4 through the gym, so the rest of what the game writes with it isn't known: the record's other
+  fields ($0x9e5680ec, $0x62d12a89, the float $0xd8540c1f) follow no pattern with the level across the research saves,
+  and the only Jason records at 4 are edits (the mega save and a Discord save at progress 12, Save Garage's own at 16).
+  Lucia's 4 is written by the story itself (progress 16, and the game later took her down to 2 with progress 8), so
+  hers stays. So Jason's strength is offered up to 3, the last level a game save shows with a consistent set, and the
+  game's own gym work takes him to the top (the Personal Best trophy then comes from the game too).
+
+REPAIR (repair(), and the World tab's fix): a save that holds Jason's strength above 3 in either copy, or progress
+  past level 3, gets the consistent level 3 state, the one a game save holds at that level: level 3 in both copies,
+  points 0 when the level moves, progress 12 (4 x 3). That is the same write as choosing level 3, so running it
+  again changes nothing. Everything else in the record and the strength counters stay as written.
+
 REFUSED (FeatureError, nothing written): levels_layout (a record, level or stat isn't where or what this module
-  expects), out_of_range, bad_request, verify_failed.
+  expects), out_of_range (also Jason's strength above 3), bad_request, verify_failed.
 
 RISK: experimental. Not tested on a PS5 yet.
 """
@@ -61,6 +76,8 @@ LEVEL = {'muscle': '$0x2c4379f2', 'cardio': '$0x381bd0ae', 'focus': '$0xd3de8c6b
 POINTS = {'muscle': '$0x6d5fdcac', 'cardio': '$0xbbacaf36', 'focus': '$0x168792d9'}
 PROGRESS = '$0x98a91935'                             # strength progress in quarter levels (level = floor(value / 4))
 LEVEL_MAX = {'muscle': 4, 'cardio': 3, 'focus': 3}   # counted from 0: five strength levels, four of cardio and focus
+# what Save Garage writes, per character: Jason's strength stops at 3 (JASON'S STRENGTH STOPS AT 3 above)
+CHAR_MAX = {'lucia': dict(LEVEL_MAX), 'jason': dict(LEVEL_MAX, muscle=3)}
 LABEL = {'muscle': 'Strength', 'cardio': 'Cardio', 'focus': 'Focus'}
 KEEP_COUNTS = ('cardio', 'focus')                    # currentlevel = numlevelups - numleveldowns
 _INT = re.compile(rb'-?(?:0|[1-9][0-9]*)')
@@ -112,15 +129,30 @@ def read(b):
         if not problem:
             for a in ATTRS:
                 lv[a] = {'value': ph[who][a]['level'][1], 'stat': st.value('currentlevel', a, OWNER[who]),
-                         'max': LEVEL_MAX[a]}
+                         'max': CHAR_MAX[who][a]}
             prog = ph[who]['muscle']['progress'][1]
             lv['muscle'].update(progress=prog, progressConsistent=prog // 4 == lv['muscle']['value'])
+            for a in ATTRS:                               # past what Save Garage writes: the repair takes it back
+                top, x = CHAR_MAX[who][a], lv[a]
+                x['stuck'] = x['value'] > top or (x['stat'] or 0) > top or (a == 'muscle' and prog // 4 > top)
         chars.append({'key': who, 'name': NAME[who], 'levels': lv})
-    return {'feature': FEATURE, 'characters': chars, 'max': LEVEL_MAX, 'problem': problem, 'risk': 'experimental'}
+    return {'feature': FEATURE, 'characters': chars, 'max': LEVEL_MAX, 'charMax': CHAR_MAX, 'problem': problem,
+            'repair': _repair_choice(chars), 'risk': 'experimental'}
+
+
+def _repair_choice(chars):
+    """The choice that takes every level past what Save Garage writes back to its top, or None."""
+    out = {}
+    for ch in chars:
+        for a, x in ch['levels'].items():
+            if x.get('stuck'):
+                out.setdefault(ch['key'], {})[a] = CHAR_MAX[ch['key']][a]
+    return out or None
 
 
 def _checked(choice):
-    """choice: {'lucia': {'muscle': 0-4, 'cardio': 0-3, 'focus': 0-3}, 'jason': {...}}; any part may be left out."""
+    """choice: {'lucia': {'muscle': 0-4, 'cardio': 0-3, 'focus': 0-3}, 'jason': {'muscle': 0-3, ...}}; any part may be
+    left out."""
     if not isinstance(choice, dict) or not choice or set(choice) - set(RECORD):
         raise fl.FeatureError('bad_request')
     out = {}
@@ -130,7 +162,7 @@ def _checked(choice):
         for a, v in c.items():
             if isinstance(v, bool) or not isinstance(v, int):
                 raise fl.FeatureError('bad_request')
-            if not 0 <= v <= LEVEL_MAX[a]:
+            if not 0 <= v <= CHAR_MAX[who][a]:
                 raise fl.FeatureError('out_of_range')
             out.setdefault(who, {})[a] = v
     return out
@@ -185,3 +217,13 @@ def apply(b, choice):
             if a == 'muscle' and not ch['levels'][a]['progressConsistent']:
                 raise fl.FeatureError('verify_failed')
     return out, log
+
+
+def repair(b):
+    """-> (new bytes, log): a level past what Save Garage writes (Jason's strength above 3, in either copy or in the
+    progress) goes back to the top it writes, as choosing that level does. A save with nothing to repair comes back
+    as it was, with an empty log, so a second run changes nothing."""
+    choice = read(b)
+    if choice['problem']:
+        raise fl.FeatureError(choice['problem'])
+    return apply(b, choice['repair']) if choice['repair'] else (b, [])

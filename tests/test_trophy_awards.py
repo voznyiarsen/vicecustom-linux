@@ -174,12 +174,16 @@ class Awards(unittest.TestCase):
 
 
 class Trophies(unittest.TestCase):
-    def test_personal_best_is_settable_through_levels(self):
+    def test_personal_best_comes_from_the_gym(self):
+        """levels.py stops Jason's strength at 3 (a written 4 gets stuck in the game), so the trophy can't be set from the
+        save: Lucia's top can, Jason's last level comes from the gym."""
         t = next(x for x in trophydata.TROPHIES if x.id == 'personal_best')
-        self.assertEqual(t.back, ('levels', 'muscle', 4))
-        self.assertEqual(trophydata.plan_for(t)['levels'], {'lucia': {'muscle': 4}, 'jason': {'muscle': 4}})
+        self.assertIsNone(t.back)
+        self.assertEqual(t.reason, 'gym')
+        self.assertIsNone(trophydata.plan_for(t))
         import levels
         self.assertEqual(levels.LEVEL_MAX['muscle'], 4)
+        self.assertEqual((levels.CHAR_MAX['lucia']['muscle'], levels.CHAR_MAX['jason']['muscle']), (4, 3))
 
     def test_every_plan_has_the_same_keys_and_one_lever(self):
         for t in trophydata.TROPHIES:
@@ -194,9 +198,10 @@ class Trophies(unittest.TestCase):
         self.assertEqual(out['awards']['done'], 7)
         by = {r['id']: r for r in out['trophies']}
         self.assertFalse(by['personal_best']['tested'])
-        self.assertEqual(by['personal_best']['state'], 'unknown')                  # no physique section here
+        self.assertFalse(by['personal_best']['settable'])
+        self.assertEqual(by['personal_best']['reason'], 'gym')
         self.assertTrue(by['cunning_stunts']['tested'])
-        self.assertEqual(out['summary']['settable'], 14)
+        self.assertEqual(out['summary']['settable'], 13)
 
 
 class StatsMax(unittest.TestCase):
