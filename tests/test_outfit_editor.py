@@ -128,7 +128,7 @@ class Apply(unittest.TestCase):
             'hides_outfit': ('jason', {'kits': [['%08x' % GLOVES_J, '44e21c90']], 'label': 'cbe62f7c'}),
             'slot_clash': ('jason', {'kits': [[TEES_J[0], 'cf0f312f'], [TEES_J[1], '7374b376']], 'label': 'cbe62f7c'}),
             'unnamed_outfit': ('jason', {'kits': [['5de8bb60', '44e21c90']], 'label': '0'}),
-            'too_many_kits': ('jason', {'kits': [['%08x' % (0x1000 + i), '44e21c90'] for i in range(33)], 'label': 'cbe62f7c'}),
+            'too_many_kits': ('jason', {'kits': [['%08x' % (0x1000 + i), '44e21c90'] for i in range(61)], 'label': 'cbe62f7c'}),
             'bad_hash': ('jason', {'kits': [['xyz', '44e21c90']], 'label': 'cbe62f7c'}),
             'bad_request': ('jason', {'kits': [['5de8bb60', '44e21c90'], ['5de8bb60', '44e21c90']], 'label': 'cbe62f7c'}),
         }
