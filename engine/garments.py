@@ -179,6 +179,11 @@ EVIDENCE = {
     '3ca00518': {'label': "Crowex Octane 'Bobby Ambrose'", 'who': 'jason',
                  'note': 'Jason’s watch from the Halifax mission (garment_s01_watchcrowex_mr1_002_001), confirmed in the game by '
                          'ricothebold.'},
+    '19755ec5': {'label': 'Senator mask', 'who': 'jason',
+                 'note': 'Jason’s Senator mask (garment_masksnovelty_mr1_063_002_001), its hash from .pedro22. on Discord. '
+                         'GTA VI Explorer lists it as a colourway of the mask model masksnovelty_mr1_063, which only has a Jason '
+                         'version. In the item catalogue as edited: not tested on a PS5 yet.',
+                 'models': ['masksnovelty_mr1_063']},
 }
 
 

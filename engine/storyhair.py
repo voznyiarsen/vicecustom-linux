@@ -22,7 +22,7 @@ WHERE HER HAIR IS (PlayerAppearance section 9653b39d)
   outfit that lists a hair kit leaves her hair as it is), and they belong to the Saved outfits part.
 
 THE STORY STYLES (STYLES; the game's names for the kits aren't known, the models are from the PS5's menu captures)
-  a187dec1  Chapter 2 waves      (a wavy lob)                              tested on a PS5
+  a187dec1  Chapter 2 waves      hairlob_fr1_016_wavy_l07 (a wavy lob)     tested on a PS5
   6680f06e  Long braid           (a long French braid)                     tested on a PS5
   15a16cb0  Curly side ponytail  hairponytail_fr1_014_wavy_l08             not tested yet
   45cbd48b  Sleek high ponytail  hairponytail_fr1_012_straight_l08         not tested yet
@@ -33,6 +33,7 @@ THE STORY STYLES (STYLES; the game's names for the kits aren't known, the models
   1b4a8b04  Braided high bun     hairtopknot_fr1_008_wavy_l06              not tested yet (its ready outfit: colour afa8b4c2)
   c3705dc9  Default ponytail     her default story ponytail, to switch back not tested yet
   The last four were captured from the menu's ready outfits on 4 Dec 2026 and named from GTA VI Explorer's models.
+  The model of Chapter 2 waves is GTA VI Explorer's too (its outfit lists link a187dec1 to hairlob_fr1_016_wavy_l07).
   The story colour is b9691420 (dark; the barber's nearest is afa8b4c2 "Brown Dark 001").
 
 WHAT IT CHANGES ({'lucia': {'style': '<hex>', 'colour': 'story' | 'keep'}})
@@ -72,7 +73,7 @@ BASE_RECORD = 0x3db5f65a                                     # her base look: th
 OUTFIT_SLOTS = frozenset(int(x, 16) for x in D.OUTFIT_SLOTS)  # saved outfits: never read or written here
 WHO = ('lucia',)                                             # whose story hair this offers (Lucia only for now)
 # (id, name, the model the menu captures show, tested on a PS5): the order the page lists them in
-STYLES = (('a187dec1', 'Chapter 2 waves', 'wavy lob', True),
+STYLES = (('a187dec1', 'Chapter 2 waves', 'hairlob_fr1_016_wavy_l07', True),
           ('6680f06e', 'Long braid', 'long French braid', True),
           ('15a16cb0', 'Curly side ponytail', 'hairponytail_fr1_014_wavy_l08', False),
           ('45cbd48b', 'Sleek high ponytail', 'hairponytail_fr1_012_straight_l08', False),

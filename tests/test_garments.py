@@ -91,7 +91,10 @@ class Priority(unittest.TestCase):
         for h in ('fc317d49', 'bdfb6b05', 'e91b96f1', '5fbc5b9f', '8175868d', '5981b546', 'fe941ccf', '11a1bdcf'):
             g = self.g[h]
             self.assertEqual(g['cat'], 'costume', h)
-            self.assertNotIn('name', g, h)                  # unnamed: nothing pretends otherwise
+            if h == 'fe941ccf':                             # named in 1.49.0 (outfitdata.NAMES, from gta6-hash-database)
+                self.assertEqual((g['name'], g['nameFrom']), ('garment_tapepasties_fr1_002_002_001', 'outfits'))
+            else:
+                self.assertNotIn('name', g, h)              # unnamed: nothing pretends otherwise
             self.assertNotIn('link', g, h)                  # a candidate model is never the garment's own link
             if h in ('fc317d49', 'bdfb6b05', 'e91b96f1', '5fbc5b9f', '5981b546', '11a1bdcf'):   # seen on a PS5
                 self.assertEqual(g['grade'], 'ps5', h)

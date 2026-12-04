@@ -62,6 +62,9 @@ EXTRA_WORDS = {
     'piercingsdangle': 'Dangle earrings', 'shortsports': 'Sports shorts', 'shoesneakers': 'Sneakers',
     'basetoptights': 'Tights top', 'necklacebeaded': 'Beaded necklace', 'basebottomsports': 'Sports base layer bottoms',
     'brabustier': 'Bustier bra', 'watchsports': 'Sports watch',
+    # the costume pieces named in 1.49.0 (outfitdata.NAMES), in the words of their costume labels
+    'shoesnovelty': 'Novelty shoes', 'armortorsoswat': 'SWAT vest', 'armorarmswat': 'SWAT arm pads', 'watchsmart': 'Smartwatch',
+    'glovestactical': 'Tactical gloves', 'beltattachmentharness': 'Harness', 'hatuniform': 'Uniform cap',
 }
 FIT = {'short': 'short', 'medium': 'medium', 'long': 'long', 'straight': 'straight', 'wavy': 'wavy', 'braided': 'braided'}
 SIDE = {'lt': 'left', 'rt': 'right', 'lwr': 'lower', 'upr': 'upper', 'ctr': 'centre', 'bck': 'back', 'se': 'special edition'}
