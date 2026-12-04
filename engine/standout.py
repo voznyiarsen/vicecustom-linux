@@ -2,12 +2,13 @@
 
 import json
 from pathlib import Path
+import sys
 import zlib
 
 from money import joaat
 from standoutdata import RECIPES
 
-ART = Path(__file__).resolve().parents[1] / 'ui' / 'art' / 'standouts'
+ART = Path(getattr(sys, '_MEIPASS', None) or Path(__file__).resolve().parents[1]) / 'ui' / 'art' / 'standouts'
 PLATES = {(0x1044926f, 0x1f500350): 'VAL CIV'}
 TRACKER_PARTS = frozenset({0x3a402c7e, 0x499debec, 0x6cfddd3e, 0xbcd8a25f})
 TRACKER_ITEMS = frozenset({0x24532939, 0x2650b00f})
