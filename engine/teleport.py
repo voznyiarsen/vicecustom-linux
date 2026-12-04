@@ -24,9 +24,19 @@ REFUSED (FeatureError, nothing written): teleport_no_player (PlayerPed is zeroed
   out_of_range (a custom position outside the limits above); layout_changed (the sections aren't shaped as above);
   verify_failed (the read-back differs).
 
-RISK: experimental, not tested on a PS5 yet. A wrong height can drop the player or put them under the map; an
-interior or a mission-only area may be closed when the game loads; a save made during a mission may put the player
-back where the mission needs them; the car the player parked stays where it was.
+RISK: experimental. A wrong height can drop the player or put them under the map; an interior or a mission-only area
+may be closed when the game loads; a save made during a mission may put the player back where the mission needs them;
+the car the player parked stays where it was.
+
+HELD BACK FROM 1.49.0 (savedit.TELEPORT is False): the owner is redesigning how it works, so the page doesn't show it
+and the API refuses it; this module and tests/test_teleport.py stay for the redesign.
+
+PS5 TEST (owner, 4 Dec 2026, End of the Road, saved as Lucia; the spot asked for was "Save spot: Slam Dunk", x -6237.4,
+y 5785.4, z 0.6): Lucia loaded at a roadside spot in Kelly County, and Jason, on switching, at his own position in Vice
+City. FOR THE REDESIGN: only the active character's position is saved (the two copies above, both for
+LastPlayerCharacter), so a teleport moves that character alone and the other one keeps wherever the story or the game
+last put them; there is no per-character position here to write. Where Lucia ended up against the spot asked for
+still has to be checked (the spot's own name and area come from teleportdata's rough areas).
 """
 import json
 import math

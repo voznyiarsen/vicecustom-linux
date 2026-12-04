@@ -46,6 +46,8 @@ THE 10-OUTFIT LIMIT
   outfit already in it still counts towards LIMIT (the game's own count may include it). A replace (an outfit placed into a slot that
   held an outfit and is cleared in the same edit) is always allowed, since it fills no more slots than before; a save
   that already has 11 filled keeps them (read() says so with 'over', and the page warns that one may not show).
+  Tested on a PS5 (owner, 4 Dec 2026): ten of Lucia's bundled outfits added with slot 6 cleared and left empty, and
+  the wardrobe said "10/10 outfits created" with all ten listed.
 
 WHERE AN OUTFIT GOES
   A record's slot is only where the game keeps it: the slot key is the record's $key, and nothing in the record
@@ -88,8 +90,9 @@ RISK: shown in the Wardrobe (no switch). The bundled outfits were tested on a PS
 outfits of Lucia's were tested on the owner's PS5 on 2-3 Dec 2026 in the slots outfitdata gives them, two of them in a
 slot other than an earlier test save had them in; the seven of Jason's on 3 Dec 2026, in the slots outfitdata gives
 them; the nine more of Lucia's on 3 Dec 2026 (Outfit Studio builds). The 10-outfit limit is what the owner's PS5 showed
-("10/10 outfits created"). A bundled outfit placed in a slot other than its own, and clear/replace on a full slot, have
-not been re-tested on a console yet; clearing writes the game's own empty record.
+("10/10 outfits created"), and so is the slot 6 fix (4 Dec 2026: ten bundled outfits of Lucia's, slot 6 left empty,
+all ten listed), which also put bundled outfits in slots other than their own and cleared seven slots first. Clearing
+writes the game's own empty record.
 """
 import json
 import re

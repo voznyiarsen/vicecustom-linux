@@ -22,10 +22,12 @@ WHAT IT CHANGES
     and Streak <= Shots (A4 -> A5: the first hoop came with 3 jump shots and a streak of 3). An edit that only marks
     hoops leaves 100 hoops with, say, 8 shots, which no game save shows. Raising to that floor makes the page agree
     with itself and nothing more: the real shot count, the layups and the best streak are the player's and stay.
-  The Eris challenge (choice['eris'] = True, the default; EXPERIMENTAL): with all 100 hoops scored, the bool
+  The Eris challenge (choice['eris'] = True, the default): with all 100 hoops scored, the bool
   challengescompleted.basketball ('Eris challenge complete' on the basketball page) false -> true. No game-written save
-  on hand has every hoop scored, so what the game requires for it is inferred: it is the one basketball challenge
-  flag, and the hoops are the page's only goal. The log entry is flagged experimental.
+  on hand has every hoop scored, so what the game requires for it was inferred: it is the one basketball challenge
+  flag, and the hoops are the page's only goal. Tested on a PS5 (owner, 4 Dec 2026, Apply again on the End of the Road
+  save): the basketball page read 100/100, Jump shots 100, Shots 100, and the Eris challenge ticked. Its log entry was
+  flagged experimental ('hoops_experimental') until then; it is an ordinary stat entry now.
   All of this also runs when no hoop is new, so Apply again on a save whose hoops an older version scored writes it.
   Discovery section 940e954d (choice['map'] = 'complete', the default; pull request #96, Flailes): each county whose
   hoops are all scored gets its map category basketball_<county>county completed the way the game ends a category
@@ -77,6 +79,7 @@ LIMITS
     record; the next edit then completes it.
 
 RISK: medium (three sections; per-hoop counties from third-party maps, checked against one game-written example).
+Apply again (shots and the Eris challenge) tested on a PS5 on 4 Dec 2026, as above.
 """
 import challenges
 import checklist
@@ -111,7 +114,7 @@ SCORED_ENTRY = (1, 5)                     # (timestampsSec, stateFlags) the game
 SHOTS, JUMP_SHOTS = ('timesscored', 'basketball'), ('timesscored', 'basketballshot')      # the page's Shots, Jump shots
 LAYUPS = ('timesscored', 'basketballlayup')                                             # Layups (never changed)
 STREAK = ('streakbest', 'basketballscore')
-ERIS = ('challengescompleted', 'basketball')    # bool: the basketball page's 'Eris challenge complete' (experimental)
+ERIS = ('challengescompleted', 'basketball')    # bool: the basketball page's 'Eris challenge complete' (PS5-tested)
 K_UNIQUE, K_KEYS, K_TIME, K_FLAGS = fl.key('UniqueCollectibles'), fl.key('keys'), fl.key('timestampsSec'), fl.key('stateFlags')
 
 
@@ -328,7 +331,7 @@ def _scoring_plan(st, n_scored, shots_mode, eris):
     if shots_mode == 'floor' and n_scored and isinstance(streak, int) and streak < 1:
         out.append((STREAK, 1, 'Basketball: best streak', False))
     if eris and n_scored >= N_HOOPS and st.value(*ERIS) is False:
-        out.append((ERIS, True, 'Basketball: Eris challenge complete', True))
+        out.append((ERIS, True, 'Basketball: Eris challenge complete', False))     # PS5-tested, 4 Dec 2026
     return out
 
 

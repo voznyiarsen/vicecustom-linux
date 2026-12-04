@@ -132,6 +132,7 @@ class Apply(unittest.TestCase):
                 teleport.apply(b, bad)
             self.assertEqual(str(e.exception), 'bad_request', bad)
 
+    @unittest.skipUnless(savedit.TELEPORT, 'Teleport is held back from 1.49.0 (savedit.TELEPORT is off)')
     def test_through_savedit_world(self):
         spot = teleportdata.SPOTS[-1]
         out, log = savedit.apply(make(), {'world': {'teleport': {'spot': spot[0]}}})
@@ -166,7 +167,20 @@ class Data(unittest.TestCase):
 
     def test_world_key(self):
         import app
-        self.assertIn('teleport', app.WORLD_KEYS)
+        self.assertEqual('teleport' in app.WORLD_KEYS, savedit.TELEPORT)
+
+
+class HeldBack(unittest.TestCase):
+    """1.49.0 leaves Teleport out: the page doesn't draw it and the API refuses it, while teleport.py stays."""
+    @unittest.skipIf(savedit.TELEPORT, 'Teleport is on')
+    def test_refused_and_not_drawn(self):
+        spot = teleportdata.SPOTS[-1]
+        with self.assertRaises(savedit.SaveError) as e:
+            savedit.apply(make(), {'world': {'teleport': {'spot': spot[0]}}})
+        self.assertEqual(str(e.exception), 'bad_request')
+        js = (pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'app.js').read_text(encoding='utf-8')
+        self.assertIn('const TELEPORT = false;', js)
+        self.assertIn("${TELEPORT ? teleportGroup(s) : ''}", js)
 
 
 if __name__ == '__main__':

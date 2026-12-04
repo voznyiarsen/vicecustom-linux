@@ -199,6 +199,26 @@ class Data(unittest.TestCase):
         for g, n in D.NAMES.items():
             self.assertEqual('%08x' % J(n), g)
 
+    def test_every_label_is_one_the_game_shows(self):
+        """PS5, 4 Dec 2026: Waitress's label (8c247d46, from a mission's own text table) showed a blank name. Every
+        outfit here but the generic 'modded' ones carries a mission title (OWNER_LABELS) or a label from a shared text
+        table (SHOWN_LABELS), under its name."""
+        import gamelabels
+        for o in D.OUTFITS:
+            if o['src'] == 'modded':
+                continue
+            title = gamelabels.OWNER_LABELS.get(int(o['label'], 16))
+            shown = D.SHOWN_LABELS.get(o['label'])
+            self.assertTrue(title or shown, (o['id'], o['label']))
+            self.assertEqual(o['name'], title or shown[0], o['id'])
+            self.assertIn(shown[1] if shown else 'title', ('C0898', 'C0919', 'S0593', 'C1092', 'title'))
+        waitress = next(o for o in D.OUTFITS if o['id'] == 'l-a1205245')
+        self.assertEqual((waitress['label'], waitress['name'], waitress['variant'], waitress['sourceLabel']),
+                         ('%08x' % J('int_priso'), 'Coming Home', 'waitress', '8c247d46'))
+        self.assertNotIn('8c247d46', {o['label'] for o in D.OUTFITS})
+        js = (pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'app.js').read_text(encoding='utf-8')
+        self.assertIn("waitress: '(waitress)'", js)
+
 
 class Read(unittest.TestCase):
     def test_states(self):

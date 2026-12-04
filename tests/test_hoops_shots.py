@@ -75,12 +75,12 @@ class ApplyAgain(unittest.TestCase):
         self.assertNotIn('hoops', reapply.check(once))
         self.assertEqual(savedit.apply(once, {'completion': {'hoops': PICK}})[0], once)
 
-    def test_the_eris_entry_is_flagged_experimental(self):
+    def test_the_eris_entry_is_no_longer_experimental(self):
+        """Tested on a PS5 on 4 Dec 2026 (the Eris challenge ticked): no entry is flagged experimental any more."""
         b = open(REAL, 'rb').read()
-        _, log = hoops.apply(b, PICK)
-        exp = [x for x in log if x.get('what') == 'hoops_experimental']
-        self.assertEqual([(x['stat'], x['from'], x['to'], x['experimental']) for x in exp],
-                         [('challengescompleted.basketball', False, True, True)])
+        out, log = hoops.apply(b, PICK)
+        self.assertEqual([x for x in log if x.get('what') == 'hoops_experimental' or x.get('experimental')], [])
+        self.assertIs(bball(out)[4], True)
 
     def test_skip_keeps_the_old_behaviour(self):
         b = open(REAL, 'rb').read()

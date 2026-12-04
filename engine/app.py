@@ -58,9 +58,10 @@ CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" c
                '<h1>This Save Garage page has closed</h1><p>Open Save Garage again from its app.</p></body>').encode('utf-8')
 GTA_TITLES = ['PPSA01547', 'PPSA38500', 'PPSA29660']   # GTA VI title IDs (regions); PPSA29660: GarlicSaves treats it as GTA VI too
 # the World tab's edits: world.py (time, health, armour), player.py (each character and the relationship), levels.py
-# (strength, cardio and focus), growth.py (the four capacity bars), fog.py (the map), teleport.py (where the player loads in)
-WORLD_KEYS = ('time', 'health', 'armour', 'lucia', 'jason', 'relationship', 'relationshipForce', 'levels', 'growth', 'fog',
-              'teleport')
+# (strength, cardio and focus), growth.py (the four capacity bars), fog.py (the map), and teleport.py (where the player
+# loads in) only while savedit.TELEPORT is on (held back from 1.49.0)
+WORLD_KEYS = ('time', 'health', 'armour', 'lucia', 'jason', 'relationship', 'relationshipForce', 'levels', 'growth',
+              'fog') + (('teleport',) if savedit.TELEPORT else ())
 NOWIN = 0x08000000 if os.name == 'nt' else 0
 PY = sys.executable
 LAST_SEEN = {'t': time.time()}
@@ -4148,7 +4149,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, savebrowse.node(b, int(q['section'][0], 16), p, offset, 200))
             except Exception as e:
                 return self._send(400, {'error': 'bad_request', 'detail': repr(e)[:300]})
-        if path == '/api/world':                        # time of day, health and armour, the characters, levels, capacities, the map, the position
+        if path == '/api/world':                        # time of day, health and armour, the characters, levels, capacities, the map (and the position, while savedit.TELEPORT is on)
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
                 return self._send(404, {'error': 'no_slot'})
@@ -4159,7 +4160,8 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
             out['errors'] = {}
-            for key, mod in (('player', player), ('levels', levels), ('growth', growth), ('fog', fog), ('teleport', teleport)):   # each on its own: one that can't be read leaves the rest working
+            mods = (('player', player), ('levels', levels), ('growth', growth), ('fog', fog)) + ((('teleport', teleport),) if savedit.TELEPORT else ())
+            for key, mod in mods:   # each on its own: one that can't be read leaves the rest working
                 try:
                     out[key] = mod.read(b)
                 except Exception as e:

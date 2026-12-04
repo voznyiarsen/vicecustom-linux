@@ -24,8 +24,8 @@ WHERE HER HAIR IS (PlayerAppearance section 9653b39d)
 THE STORY STYLES (STYLES; the game's names for the kits aren't known, the models are from the PS5's menu captures)
   a187dec1  Chapter 2 waves      hairlob_fr1_016_wavy_l07 (a wavy lob)     tested on a PS5
   6680f06e  Long braid           (a long French braid)                     tested on a PS5
-  15a16cb0  Curly side ponytail  hairponytail_fr1_014_wavy_l08             not tested yet
-  45cbd48b  Sleek high ponytail  hairponytail_fr1_012_straight_l08         not tested yet
+  15a16cb0  Curly side ponytail  hairponytail_fr1_014_wavy_l08             tested on a PS5 (story colour)
+  45cbd48b  Sleek high ponytail  hairponytail_fr1_012_straight_l08         tested on a PS5 (her colour kept)
   f7d5f3de  Mid-length wavy ponytail  hairponytail_fr1_013_wavy_l08    not tested yet (its ready outfit: colour b9691420)
   a1d959d6  Curly low ponytail   player_story000_00_hairponytail_fr1_001_wavy_l08, her own story ponytail model
                                                                           not tested yet
@@ -52,8 +52,10 @@ REFUSED (FeatureError, nothing written)
   bad_request, verify_failed.
 
 RISK: Chapter 2 waves and Long braid tested on the owner's PS5 (3-4 Dec 2026): with the colour b9691420 they loaded,
-stayed through a save and reload, and the barber still worked. The other seven styles are the same
-swap and are expected to work, but haven't been loaded on a console yet. A late-story save (hair from hairdata) gets
+stayed through a save and reload, and the barber still worked. Curly side ponytail (with the story colour) and Sleek
+high ponytail (colour 'keep': her blonde colour stayed) the same way on 4 Dec 2026 (the two manual test saves):
+both loaded, stayed through a save and reload, and the barber still changed her hair. The other five styles are the
+same swap and are expected to work, but haven't been loaded on a console yet. A late-story save (hair from hairdata) gets
 the same swap on other kits; not yet loaded on a console. Changing hair at a salon later replaces it.
 """
 import json
@@ -75,8 +77,8 @@ WHO = ('lucia',)                                             # whose story hair 
 # (id, name, the model the menu captures show, tested on a PS5): the order the page lists them in
 STYLES = (('a187dec1', 'Chapter 2 waves', 'hairlob_fr1_016_wavy_l07', True),
           ('6680f06e', 'Long braid', 'long French braid', True),
-          ('15a16cb0', 'Curly side ponytail', 'hairponytail_fr1_014_wavy_l08', False),
-          ('45cbd48b', 'Sleek high ponytail', 'hairponytail_fr1_012_straight_l08', False),
+          ('15a16cb0', 'Curly side ponytail', 'hairponytail_fr1_014_wavy_l08', True),
+          ('45cbd48b', 'Sleek high ponytail', 'hairponytail_fr1_012_straight_l08', True),
           ('f7d5f3de', 'Mid-length wavy ponytail', 'hairponytail_fr1_013_wavy_l08', False),
           ('a1d959d6', 'Curly low ponytail', 'player_story000_00_hairponytail_fr1_001_wavy_l08', False),
           ('afbc682d', 'Messy curly loose bun', 'hairbun_fr1_006_wavy_l06', False),

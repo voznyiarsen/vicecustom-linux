@@ -13,7 +13,11 @@ WHAT "EQUIPPED" IS IN THE SAVE (verified for the armour vest only; see docs/outf
   research set holds a worn glove, bag or mask, and StateName is not always BASE (0x44e21c90): shoes 0x1e2f0834 and
   one top 0xcb0c56d7 are seen. So a slot is 'verified' only when a game-written save shows it worn (VERIFIED_SLOTS);
   any other slot is refused ('unverified_slot') unless the request acknowledges it, and the preview says so.
-  Tested on a PS5 once (2 Dec 2026): Jason's sports gloves d63d6549, put on this way, didn't show.
+  Tested on a PS5 once (2 Dec 2026): Jason's sports gloves d63d6549, put on this way, didn't show. Again on 4 Dec 2026
+  (owner, End of the Road): Jason wore the Senator mask 19755ec5 when the save loaded, but after the game saved and
+  loaded again the mask was gone, while his hair, stats and saved outfits stayed. The game likely takes masks (and some
+  face items) off on a save and load, so the page says so: add the outfit with the mask to a car trunk, or wear it
+  from the wardrobe. Still experimental.
 
 WHAT IT CHANGES (per character, only what the plan lists)
   equip:   the item's wardrobe row gets EquippedFlags true; any other wardrobe row at the same slot loses it; the item's

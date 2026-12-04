@@ -25,7 +25,7 @@ VIDEO GAMES PLAYED 2/4 (videogames; verified)
   not touched completed.* and <57e18f3a> (games finished), the menu pages' entries, play times, high scores,
               ScriptArcadeGames (8f773abc).
 
-UNIQUE RACES WON 1/30 (races; group sizes from guides; EXPERIMENTAL since 1.49.0: the page writes 'full')
+UNIQUE RACES WON 1/30 (races; group sizes from guides; the page writes 'full', TESTED ON A PS5 on 4 Dec 2026)
   item rows   raceswon.<race>, racesplayed.<race> (u32) for 41 race qualifiers (racescompleted/raceslost/cashwon per
               race exist but the game left them 0 even for the race it scored).
   records     'full' also writes the game's own results of the races whose ContentIds are known (THE GAME'S RACE
@@ -94,7 +94,7 @@ THE GAME'S RACE RECORDS (ContentPools ba7a26ca, 1.49.0)
               and 9 races), of the other Mud Club races and of the other series; no save has them. A save before and
               after one won race of a series gives its ids.
 
-PS5 TEST (1.49.0, to do before 'experimental' comes off races and drones)
+PS5 TEST (1.49.0; done on 4 Dec 2026 on the End of the Road save, which took 'experimental' off races and drones)
   saves       the owner's End of the Road (HGMatNZ: races and drones already Done by an older 'full', no records; the
               page offers Apply again on both) and a mid-story save with neither done (playthrough A, 67.5%: Complete).
   check       1 the save loads. 2 Progress > Activities > Racing > Hit 'n' Run VC: the events and races read won, and
@@ -105,6 +105,9 @@ PS5 TEST (1.49.0, to do before 'experimental' comes off races and drones)
               C open, what Personal Best shows with no time. 7 trophies Earn Cash, Not Kudos and Top Fun: on load, or
               else after winning one race and flying one route. 8 save in the game and send that save back, to see
               what the game keeps, reorders or adds to ContentPools.
+  result      (owner, 4 Dec 2026, Apply again on the End of the Road save) the per-race records and the drone rows
+              made both trophies pop, Earn Cash, Not Kudos and Top Fun; the lines are 'tested' since. The races whose
+              ContentIds aren't known get their stats rows only, as before.
   research    a save just before and just after one race won (each series) and one drone route flown under par gives
               the ContentIds still unknown.
 
@@ -179,7 +182,7 @@ MINI GOLF LOCATIONS PLAYED 0/2 (minigolf; meaning of coursecompleted inferred)
               (course and story000) and gamesstarted.holes18 (story000) += 1; golfcoursescompleted += 1. Scores and
               the course rewards (Frontier and King Gator outfits) are not given.
 
-DRONE TIME TRIALS COMPLETED 0/42 (drones; EXPERIMENTAL since 1.49.0: the page writes 'full')
+DRONE TIME TRIALS COMPLETED 0/42 (drones; the page writes 'full', TESTED ON A PS5 on 4 Dec 2026)
   rows        14 venue owners (ambrosia, balsero, buckskinswamp, capri, daltonisland, downtown, draperisland,
               hamlet, millport, moreausawmill, portgellhorn, vicebeach, waningsands, watsonbay): found (bool),
               routescompleted (u8), besttime; per route a/b/c: completionstate (u8), besttime (int64), attempts.
@@ -268,9 +271,10 @@ LEVELS AND RISK
   choice['level'][line] = 'full' (the default) writes the rows above; 'counter' writes only the line counter and
   its percentage (the mechanism the PS5 test of 25 Nov showed on screen and kept). 'full' on an inferred or
   experimental line, and any level on bret, needs choice['unverified_ok'] = True, otherwise FeatureError('unverified').
-  'experimental' (races, drones; 1.49.0): the page picks 'full' for them (and Apply again offers it on a save whose
+  'tested' (races, drones; 1.49.0): the page picks 'full' for them (and Apply again offers it on a save whose
   counter an earlier 'counter' pick filled), because 'full' writes what game-written saves hold for a won race and a
-  flown route; marked experimental until a PS5 test (PS5 TEST above) shows the game reads them. 'verified' lines
+  flown route; experimental until the PS5 test of 4 Dec 2026 (PS5 TEST above) showed the game reads them, so 'full'
+  on them needs no unverified_ok now. 'verified' lines
   (video games, shooting ranges) write values seen in game-written saves. On a PS5 (27 and 30 Nov 2026) every line
   showed on the 100% screen as written; gold on each shooting-range course hasn't been checked there.
   MIRRORS: incomplete challenge trackers whose score points at a changed row and equals its old value follow it
@@ -393,18 +397,19 @@ EXTRA = {x[0]: x for x in EXTRAS}
 # key, checklist label, counter (base, qual, owner), percent qualifier, total for 100%, confidence
 LINES = (
     ('videogames', 'VIDEO GAMES PLAYED', (B_GAMES_PLAYED, 0, ARCADE_ANY), ARCADE_ANY, 4, 'verified'),
-    ('races', 'UNIQUE RACES WON', ('uniqueraceswon', 0, ST), 'uniqueraceswon', 30, 'experimental'),
+    ('races', 'UNIQUE RACES WON', ('uniqueraceswon', 0, ST), 'uniqueraceswon', 30, 'tested'),
     ('racechallenges', 'RACE CHALLENGE GOLD MEDALS', ('numgoldmedals', 'racechallenges', ST), 'racechallenges', 10, 'inferred'),
     ('shootingranges', 'SHOOTING RANGE GOLD MEDALS', ('shootingrangegoldmedals', 0, ST), 'shootingrangegoldmedals', 42, 'verified'),
     ('pool', 'POOL OPPONENTS DEFEATED', ('opponentsdefeated', 'pool', ST), 'pool', 5, 'inferred'),
     ('minigolf', 'MINI GOLF LOCATIONS PLAYED', ('golfcoursescompleted', 0, ST), 'golfcoursescompleted', 2, 'inferred'),
-    ('drones', 'DRONE TIME TRIALS COMPLETED', ('droneracesroutescompleted', 0, ST), 'droneracesroutescompleted', 42, 'experimental'),
+    ('drones', 'DRONE TIME TRIALS COMPLETED', ('droneracesroutescompleted', 0, ST), 'droneracesroutescompleted', 42, 'tested'),
     ('bret', "BRET'S TARGET DECKS", (B_DECKS, BRET, ST), B_DECKS, 15, 'counter_only'),
 )
 LINE = {x[0]: x for x in LINES}
 LEVELS = ('full', 'counter')
-# 'experimental': the page writes 'full' (the game's own per-item records), not tested on a PS5 yet; like 'inferred',
-# 'full' on it needs unverified_ok
+# 'tested': the page writes 'full' (the game's own per-item records), tested on a PS5 (4 Dec 2026: both trophies came).
+# 'experimental' (none now) would be a line the page writes 'full' on before a PS5 test; like 'inferred', 'full' on it
+# needs unverified_ok
 FULL_NEEDS_OK = ('inferred', 'experimental')
 
 
@@ -639,8 +644,8 @@ def read(b):
                       'Race challenges, pool and mini golf were never played in these saves: the counters are what '
                       "the 100% screen reads; 'full' also writes the per-item rows with inferred values (gold = 4 as on "
                       "the shooting ranges) and needs unverified_ok.",
-                      "Races and drones (experimental, not tested on a PS5 yet): 'full' writes each race won and each "
-                      "drone route flown the way game-written saves hold them, with the game's own race results "
+                      "Races and drones (tested on a PS5, 4 Dec 2026: both trophies came): 'full' writes each race won "
+                      "and each drone route flown the way game-written saves hold them, with the game's own race results "
                       "(ContentPools) for the races whose ids are known; best times are not written.",
                       "Bret's target decks: only the counters; the deck progress is not in any save.",
                       "Unlocks: the activity entries of the unlock lists (2 = unlocked or paid, as the game writes "
@@ -1191,7 +1196,7 @@ def apply(b, choice=None):
     for sec, text in records.items():
         s.set_text(sec, text)
     if records:
-        log.append(dict(rinfo, what='race_records', confidence='experimental'))
+        log.append(dict(rinfo, what='race_records', confidence='tested' if levels.get('races') == 'full' else 'experimental'))
     for k in keys:
         value, new = _apply_shootingranges(ed, levels[k], only) if k == 'shootingranges' else WRITERS[k](ed, levels[k])
         if new:

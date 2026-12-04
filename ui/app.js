@@ -123,6 +123,7 @@
     save_fog_entry: 'An entry in this save’s map data doesn’t look the way Save Garage expects, so the map is left alone.',
     save_fog_repeat: 'This save’s map data lists a region twice, so the map is left alone.',
     save_fog_leave_visited: 'The region to leave is visited already in this save, so it can’t be left for the game. Pick another one.',
+    save_fog_leave_revealed: 'The region to leave is already revealed on this save’s map, and a revealed region can’t be covered again. Pick one that isn’t revealed yet.',
     save_teleport_no_player: 'This save has no player position yet, so where the player loads in can’t be changed.',
     save_teleport_character: 'The player in this save isn’t the character the save was made as, so the position is left alone.',
     save_attributes_layout: 'This character’s attributes don’t have the 37 values Save Garage expects, so they are left alone.',
@@ -2987,7 +2988,8 @@
       ${mine.refused ? `<p class="note">Can’t be applied yet: ${esc(eqErr[mine.refused] || mine.refused)}</p>` : mine.preview?.length ? `<p class="note">Preview: ${mine.preview.map(p => esc(p.label)).join('; ')}</p>` : ''}</div>`;
     const err = mine?.error ? `<div class="callout danger">${esc(eqErr[mine.error] || 'Couldn’t look this up (' + mine.error + ').')}</div>` : '';
     return `<div class="section-head of-head"><h3>Equip item by hash</h3>${riskTag('experimental')}
-        <p>Equips or unequips one wardrobe item for ${whoName(who)} by its hash, for items the in-game wardrobe doesn’t list (gloves, bags and so on). It writes the two marks the game writes for a worn garment, and only the armour vest’s are checked against game-written saves. In the only PS5 test, Jason’s sports gloves 0xD63D6549 didn’t show when put on this way; they also hide any saved outfit that holds them, so they are refused. Nothing is written until you save the changes.</p></div>
+        <p>Equips or unequips one wardrobe item for ${whoName(who)} by its hash, for items the in-game wardrobe doesn’t list (gloves, bags and so on). It writes the two marks the game writes for a worn garment, and only the armour vest’s are checked against game-written saves. In a PS5 test, Jason’s sports gloves 0xD63D6549 didn’t show when put on this way; they also hide any saved outfit that holds them, so they are refused. In another, Jason wore the Senator mask when the save loaded, but it was gone after the game saved and loaded again. Nothing is written until you save the changes.</p>
+        <p class="note">Masks and some face items come off when the game saves and loads again; add the outfit with the mask to a car trunk, or wear it from the wardrobe.</p></div>
       <form class="row" data-eq-form onsubmit="return false"><label class="vh" for="eq-hash">Item hash</label>
         <input id="eq-hash" class="in" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="0xD63D6549" value="${esc(mine?.hash || '')}" data-eq-hash>
         <button class="btn small primary" type="submit" data-act="eq-look" ${EQ.busy ? 'disabled' : ''}>Look up</button></form>
@@ -3323,7 +3325,8 @@
   // the page's words for an outfit that shares its game name with another (outfitdata 'variant'), shown after the name
   const OF_VARIANT = {hood_up: '(hood up)', hood_down: '(hood down)', hi_vis_vest: '(hi-vis vest)', flight_attendant: '(flight attendant)',
     yellow_hi_vis: '(yellow hi-vis)', cream_suit: '(cream suit)', bandana: '(bandana)', chapter_2_jacket: '(Chapter 2 jacket)',
-    cap_vest_jeans: '(cap, vest, jeans)', blacked_out: '(blacked-out biker)', hospital_gown: '(hospital gown)'};
+    cap_vest_jeans: '(cap, vest, jeans)', blacked_out: '(blacked-out biker)', hospital_gown: '(hospital gown)',
+    waitress: '(waitress)'};
   const OF_DISCORD = 'https://discord.gg/7EMQKtMX48';   // the Save Garage Discord (README), whose outfit showcase shows every outfit
   const ofLimit = file => ofData(file)?.limit || 10;   // the most saved outfits the game lists a character
   const ofData = file => { const R = S.items[file]; return R && !R.failed ? R.outfits || null : null; };
@@ -4822,13 +4825,14 @@
   // a medal line that reads done with courses below gold: Raise to gold writes them as a completed save holds them, the
   // shooting ranges' verified write; on race challenges (inferred) only to put right what 1.36 wrote
   const canRaise = l => (l?.belowGold || 0) > 0 && l.counter >= l.of && (l.confidence === 'verified' || oldSilver(l));
-  // the activities pick: 'full' for verified and experimental lines (races and drones: the game's own per-item records),
-  // raises and the separate VC pick, else the counter. 'full' on a line not verified, and Bret's decks, need unverified_ok
+  // the activities pick: 'full' for verified, tested and experimental lines (races and drones, tested on a PS5: the game's
+  // own per-item records), raises and the separate VC pick, else the counter. 'full' on a line neither verified nor
+  // tested, and Bret's decks, need unverified_ok
   // courses: the shooting-range courses picked one by one (issue #37), kept while the shooting ranges stay picked
   function actPick(lines, cur, courses) {
     const level = {};
-    for (const k of cur) { const l = lines.find(x => x.key === k) || {}; level[k] = k === 'vc' || l.confidence === 'verified' || l.confidence === 'experimental' || canRaise(l) ? 'full' : 'counter'; }
-    return {lines: [...cur], level, unverified_ok: cur.has('bret') || [...cur].some(k => level[k] === 'full' && (lines.find(x => x.key === k) || {}).confidence !== 'verified'),
+    for (const k of cur) { const l = lines.find(x => x.key === k) || {}; level[k] = k === 'vc' || l.confidence === 'verified' || l.confidence === 'tested' || l.confidence === 'experimental' || canRaise(l) ? 'full' : 'counter'; }
+    return {lines: [...cur], level, unverified_ok: cur.has('bret') || [...cur].some(k => level[k] === 'full' && !['verified', 'tested'].includes((lines.find(x => x.key === k) || {}).confidence)),
             ...(courses && cur.has('shootingranges') ? {courses} : {})};
   }
   // a line picked or taken back; picking the shooting ranges as a whole drops a course-by-course pick
@@ -5215,8 +5219,8 @@
     const open = lines.filter(l => !l.done_line && l.counter < l.of && !chosen.has(l.key) && l.key !== 'bret');
     const help = l => l.key === 'shootingranges' ? 'Wins gold on every course, with the medal and unlock counters a completed save has. Scores aren’t written.'
       : l.confidence === 'verified' ? 'Marks each one played.'
-      : l.key === 'races' ? 'Experimental: marks every race won, with the game’s own race results for Hit \'n\' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.'
-      : l.key === 'drones' ? 'Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.'
+      : l.key === 'races' ? 'Marks every race won, with the game’s own race results for Hit \'n\' Run VC and the one Mud Club race whose id is known. Tested on a PS5: the trophy Earn Cash, Not Kudos came.'
+      : l.key === 'drones' ? 'Marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Tested on a PS5: the trophy Top Fun came.'
       : l.key === 'bret' ? 'Sets the count only: deck progress isn’t in the save.' : 'Sets the checklist count; the individual results aren’t written, since no save has one played to copy.';
     const vc = C.activities2.vc;
     const vcField = vc ? `<div class="field"><div class="name"><span data-no-i18n>${esc(vc.label)}</span>
@@ -5232,7 +5236,7 @@
           : `<button class="btn small" data-act="act-line" data-value="${l.key}" ${l.counter >= l.of ? 'disabled' : ''}>${l.counter >= l.of ? 'Done' : 'Complete'}</button>`}</div>
         ${l.key === 'shootingranges' && (l.items || []).length ? rangeCourses(s, l) : ''}</div>${l.key === 'races' ? vcField : ''}`).join('')}</div></div>`;
     const h = C.hoops, ht = h.countyTotals || {};
-    const hoopBox = `<div class="group"><div class="section-head"><h3>Basketball hoops</h3><p>The 100% checklist needs 90 of the game’s 100 hoops. Found ${h.found}, scored ${h.scored}. Every hoop is marked found and scored, with each county’s count (${Object.entries(ht).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. The basketball page’s shots are raised to the hoops scored where they are lower, and with every hoop scored its Eris challenge is ticked (experimental). Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Not tested on a PS5 yet.</p></div>
+    const hoopBox = `<div class="group"><div class="section-head"><h3>Basketball hoops</h3><p>The 100% checklist needs 90 of the game’s 100 hoops. Found ${h.found}, scored ${h.scored}. Every hoop is marked found and scored, with each county’s count (${Object.entries(ht).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. The basketball page’s shots are raised to the hoops scored where they are lower, and with every hoop scored its Eris challenge is ticked. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Tested on a PS5: the basketball page showed 100 of 100 hoops, the shots and the Eris challenge ticked. The hoop markers on the map aren’t checked yet.</p></div>
       <div class="fields"><div class="field"><div class="name">Every hoop<span class="help">${h.scored} of ${h.total} scored.</span>${h.scored >= h.total && h.mapToComplete ? `<span class="help">Counties whose map is still to complete: ${h.mapToComplete}.</span>` : ''}</div>
         <div class="inputs">${d.hoops ? `<span class="note">Will be scored. Save edits to apply it.</span> <button class="btn small" data-act="comp-undo" data-feature="hoops">Undo</button>` : `<button class="btn small" data-act="comp-add" data-feature="hoops" data-value="all" ${h.scored >= h.total && !h.mapToComplete ? 'disabled' : ''}>${h.scored < h.total ? 'Score all' : h.mapToComplete ? 'Complete the map' : 'All scored'}</button>`}</div></div></div></div>`;
     const v = C.vehicles;
@@ -5330,7 +5334,7 @@
           <div class="inputs">${d.armour === 'full' ? '<span class="note">Will be filled. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="armour">Undo</button>'
             : `<button class="btn small" data-act="world-fill" data-what="armour" ${w.armour >= w.armourMax ? 'disabled' : ''}>${w.armour >= w.armourMax ? 'Already full' : 'Fill armour'}</button>`}</div></div>
       </div>
-      ${mapGroup(s)}${teleportGroup(s)}${characterGroups(s)}`;
+      ${mapGroup(s)}${TELEPORT ? teleportGroup(s) : ''}${characterGroups(s)}`;
   }
 
   // a World field with its own risk label; help is plain text
@@ -5345,7 +5349,8 @@
   }
 
   // the map's fog of war: every region Save Garage knows, with each named region marked visited (fog.py); or all but
-  // one named region the player hasn't visited, left for the game to uncover (the trophy's own moment)
+  // one named region the player hasn't visited and the map hasn't uncovered, left for the game to uncover (the trophy's
+  // own moment)
   function mapGroup(s) {
     const F = S.world[s.file].fog, d = draftOf(s.file).world;
     let help = 'This part of the save can’t be read yet.', ctl = '', leave = '';
@@ -5357,19 +5362,25 @@
         + ' Every named region is marked as visited too, as the game does when it has revealed the whole map itself.';
       ctl = d.fog === 'known' ? '<span class="note">Will be revealed. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="fog">Undo</button>'
         : `<button class="btn small" data-act="world-fill" data-what="fog" ${todo ? '' : 'disabled'}>${todo ? 'Reveal the map' : F.known >= F.mapTotal ? 'Whole map revealed' : 'All known regions revealed'}</button>`;
-      const open = (F.namedRegions || []).filter(r => r.visited === false);
-      const lhelp = 'For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. Only a region you haven’t visited yet can be left.';
-      const left = d.fog?.leave && (F.namedRegions || []).find(r => r.key === d.fog.leave);
+      // only a region not visited and not on the map yet: one the map has uncovered can't be covered again (fog.py;
+      // a PS5 test on a save with it uncovered showed no fog at all)
+      const named = F.namedRegions || [], open = named.filter(r => r.visited === false && !r.revealed);
+      const lhelp = 'For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again. The map’s smaller areas are all uncovered, because the save doesn’t say which belong to which region.';
+      const left = d.fog?.leave && named.find(r => r.key === d.fog.leave);
       const lctl = left ? `<span class="note">Will be revealed except one region. Save edits to apply it.</span> <span class="note">Left for the game:</span> <b data-no-i18n>${esc(left.name)}</b> <button class="btn small" data-act="world-undo" data-what="fog">Undo</button>`
-        : !open.length ? '<span class="note">Every named region is visited already in this save, so there is none to leave.</span>'
-        : `<label class="vh" for="w-fog-leave">Region to leave</label><select id="w-fog-leave">${open.map(r => `<option value="${esc(r.key)}" ${r.key === F.leaveDefault ? 'selected' : ''}>${esc(r.name)}${r.revealed ? '' : ' *'}</option>`).join('')}</select>`
+        : open.length ? `<label class="vh" for="w-fog-leave">Region to leave</label><select id="w-fog-leave">${open.map(r => `<option value="${esc(r.key)}" ${r.key === F.leaveDefault ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>`
           + ` <button class="btn small" data-act="world-fill" data-what="fogLeave">Reveal all but this region</button>`
-          + (open.some(r => !r.revealed) ? ' <span class="note">* still covered on the map in this save.</span>' : '');
+        : `<button class="btn small" disabled>Reveal all but this region</button> <span class="note">${named.some(r => r.visited === false)
+          ? 'Every named region is already revealed on this save’s map, so there is none to leave. This only works on a save where a region isn’t revealed yet.'
+          : 'Every named region is visited already in this save, so there is none to leave.'}</span>`;
       leave = worldField('Reveal the map, but leave one region', 'experimental', lhelp, lctl);
     }
     return `<div class="group"><div class="section-head"><h3>Map</h3></div><div class="fields">${worldField('Reveal the map', 'tested', help, ctl)}${leave}</div></div>`;
   }
 
+  // Teleport is held back from 1.49.0 (the owner is redesigning it): the block isn't drawn, and the server leaves the
+  // key out of the World tab's edits while savedit.TELEPORT is off. Turn both on together.
+  const TELEPORT = false;
   // where the player loads in (teleport.py, experimental): a spot from the list, or a custom x/y/z under "Custom
   // position". A spot's name is the area and a mission title (names, kept) and the kind of place (translated here,
   // since a select's options are never translated by the page)

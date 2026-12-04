@@ -50,6 +50,10 @@ TYPE_RANGE = {'int32': (0, 2**31 - 1), 'u32': (0, 2**32 - 1), 'int64': (0, 2**63
 # Rows that money.py keeps in sync with the bank, savings, stash and cash balances: never edited here. A save's base-name
 # table says which they are (money.money_bases / money.stash_base, by name); MONEY_BASES are their indexes where a save doesn't say.
 MONEY_GROUP = '$0x97232209'
+# Teleport (teleport.py, where the player loads in) is held back from 1.49.0: the owner is redesigning how it works.
+# teleport.py and its tests stay; while this is False the World tab's API leaves the key out (app.WORLD_KEYS) and an
+# edit that carries one is refused (bad_request).
+TELEPORT = False
 MONEY_BASES = (money.STAT_CHECKING, money.STAT_CASH_PLUS_CHECKING, money.STAT_SAVINGS, money.STAT_CASH, money.STAT_STASH)
 VAL_RE = re.compile(rb'"\$0x450ce2f0":(?:\{"\$content":"[a-z0-9_]+","\$data":)?\[')
 
@@ -329,7 +333,7 @@ def apply(b, edits):
     one choice per Completion part, 'cheats' (challenges.apply_cheats: {'cheats': 'all' | [ids], 'story_flag': bool}, or
     the older {'trackers': ...}) among them; 'world' holds world.py's time, health
     and armour, player.py's 'lucia', 'jason' and 'relationship', levels.py's 'levels', growth.py's 'growth', fog.py's
-    'fog' and teleport.py's 'teleport'."""
+    'fog' and, only while TELEPORT is on, teleport.py's 'teleport' (refused as bad_request otherwise)."""
     fix_log = []
     if edits.get('fixInventory'):                    # first: a character's inventory repaired (invrepair.py, experimental), so the
         import invrepair                             # parts below that refuse a damaged inventory can work on the repaired one
@@ -487,6 +491,8 @@ def apply(b, edits):
     if edits.get('world'):
         import world, player, levels, growth, fog, teleport
         w = edits['world']
+        if w.get('teleport') is not None and not TELEPORT:     # held back from 1.49.0 (see TELEPORT)
+            raise SaveError('bad_request')
         try:
             b, wlog = world.apply(b, w)
         except (world.WorldError, KeyError, ValueError, TypeError) as e:
@@ -495,7 +501,7 @@ def apply(b, edits):
         # the characters (attributes, criminal profile, relationship, vest), their levels and capacity bars, the map and
         # where the player loads in
         for mod, choice in ((player, {k: w[k] for k in player.KEYS if w.get(k) is not None}), (levels, w.get('levels')),
-                            (growth, w.get('growth')), (fog, w.get('fog')), (teleport, w.get('teleport'))):
+                            (growth, w.get('growth')), (fog, w.get('fog')), (teleport, TELEPORT and w.get('teleport'))):
             if choice:
                 try:
                     b, plog = mod.apply(b, choice)

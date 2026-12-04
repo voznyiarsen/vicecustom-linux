@@ -84,7 +84,7 @@ class Read(unittest.TestCase):
         self.assertEqual((c['key'], c['style'], c['colour'], c['records'], c['problem']), ('lucia', '%08x' % STYLE, '%08x' % COLOUR, 4, None))
         self.assertEqual([x['id'] for x in r['styles']], ['a187dec1', '6680f06e', '15a16cb0', '45cbd48b', 'f7d5f3de',
                                                       'a1d959d6', 'afbc682d', '1b4a8b04', 'c3705dc9'])
-        self.assertEqual([x['tested'] for x in r['styles']], [True, True] + [False] * 7)
+        self.assertEqual([x['tested'] for x in r['styles']], [True] * 4 + [False] * 5)   # PS5: the first four (3-4 Dec 2026)
         self.assertEqual(r['storyColour'], 'b9691420')
 
     def test_a_story_style_is_named(self):

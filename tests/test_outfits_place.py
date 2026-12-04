@@ -87,7 +87,8 @@ class Data(unittest.TestCase):
         self.assertEqual(prologue, [('6d89bedc', 'hood_down'), ('880274e1', 'hood_up')])
         hoodie = {o['variant']: dict(o['kits'])['eaba8bc0'] for o in LEONIDA if o.get('variant')}
         self.assertEqual(hoodie, {'hood_up': '%08x' % J('hoodup'), 'hood_down': '%08x' % J('hooddown')})
-        self.assertTrue(all('variant' not in o for o in D.OUTFITS if o['name'] != 'Prologue' and o not in STUDIO))
+        self.assertTrue(all('variant' not in o for o in D.OUTFITS if o['name'] != 'Prologue' and o not in STUDIO
+                            and o['id'] != 'l-a1205245'))                  # Waitress, relabelled Coming Home (waitress)
         self.assertEqual(O.ORDER['lucia'][-18:-9], [o['id'] for o in LEONIDA])      # listed after the others: numbers kept
         for g in ('eaba8bc0', '82677fe6'):                                          # their joaat names, for the page
             self.assertEqual('%08x' % J(D.NAMES[g]), g)

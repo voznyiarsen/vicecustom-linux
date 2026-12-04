@@ -96,6 +96,8 @@ class Picks(unittest.TestCase):
         self.assertEqual(reapply.activity_choice({'key': 'pool', 'confidence': 'inferred'})['level'], {'pool': 'counter'})
         self.assertEqual(reapply.activity_choice({'key': 'races', 'confidence': 'experimental'}),
                          {'lines': ['races'], 'level': {'races': 'full'}, 'unverified_ok': True})
+        self.assertEqual(reapply.activity_choice({'key': 'races', 'confidence': 'tested'}),      # PS5-tested, 4 Dec 2026
+                         {'lines': ['races'], 'level': {'races': 'full'}, 'unverified_ok': False})
         raise_ = {'key': 'shootingranges', 'confidence': 'verified', 'belowGold': 3, 'counter': 42, 'of': 42}
         self.assertIsNone(reapply.choice('shootingranges', [raise_]))     # the page offers Raise to gold instead
         self.assertIsNone(reapply.choice('story'))
@@ -130,7 +132,7 @@ class RealSave(unittest.TestCase):
         found = reapply.check(self.old)
         self.assertEqual(set(found), {'hoops', 'stunts', 'videogames', 'races', 'drones'})   # #96, #101, #97, 1.49 records
         for k in ('races', 'drones'):
-            self.assertEqual(found[k]['choice'], {'lines': [k], 'level': {k: 'full'}, 'unverified_ok': True})
+            self.assertEqual(found[k]['choice'], {'lines': [k], 'level': {k: 'full'}, 'unverified_ok': False})
         self.assertEqual(found['stunts']['choice'], {'groups': ['jumps', 'base', 'bridges']})
         self.assertEqual(found['videogames']['choice']['level'], {'videogames': 'full'})
 

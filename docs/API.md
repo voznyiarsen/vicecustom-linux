@@ -717,11 +717,14 @@ Every key may be left out, and every edit is checked against the save before any
 
 - `fog` appends each known region the save lacks, the way the game writes one, and never changes, removes or moves
   an entry, and sets the 'Region visited' stat of every named region to true, as in every game-written save that
-  reveals the whole map. `{"leave": "<key>"}` does the same for all but one named region the save hasn't visited
-  (`key` from `namedRegions`): its map entry isn't added and its stat stays false, so the game uncovers it when the
-  player goes there. It is refused when the map data's version isn't 9 (`fog_version`), an entry has other keys, a type
-  other than 1 or 2 or a known region with the other type (`fog_entry`), a region is listed twice (`fog_repeat`), or
-  the region to leave is visited already (`fog_leave_visited`).
+  reveals the whole map. `{"leave": "<key>"}` does the same for all but one named region the save hasn't visited and
+  whose map entry it doesn't have yet (`key` from `namedRegions`, one with `revealed` and `visited` both false): its map
+  entry isn't added and its stat stays false, so the game uncovers it when the player goes there. A region already on
+  the map can't be covered again (the save doesn't say which of the smaller map cells belong to it), so on a save whose
+  map has every named region `leaveDefault` is null and there is none to leave. It is refused when the map data's
+  version isn't 9 (`fog_version`), an entry has other keys, a type other than 1 or 2 or a known region with the other
+  type (`fog_entry`), a region is listed twice (`fog_repeat`), the region to leave is visited already
+  (`fog_leave_visited`), or it is on the map already (`fog_leave_revealed`).
 - `meter` fills attribute slot 24 to 100; `skills` raises slots 9, 10, 13, 14, 15, 19, 20 and 35 to the value given
   (1 to 99). Both only ever raise, and slots 17 and 23 are never written. `player.py` never touches the core slots
   0-3 and 30-33; `growth` below writes four pairs there. The attributes must have their 37 values (`attributes_layout`).

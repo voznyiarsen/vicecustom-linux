@@ -81,10 +81,10 @@ def _can_raise(line):
 
 
 def activity_choice(line):
-    """The page's pick for one activity line (actPick): 'full' on a verified or experimental line (the experimental
-    ones with unverified_ok, as the page sends them), else the counter."""
+    """The page's pick for one activity line (actPick): 'full' on a verified, tested or experimental line (the
+    experimental ones with unverified_ok, as the page sends them), else the counter."""
     conf = line.get('confidence')
-    full = conf in ('verified', 'experimental')
+    full = conf in ('verified', 'tested', 'experimental')
     return {'lines': [line['key']], 'level': {line['key']: 'full' if full else 'counter'}, 'unverified_ok': conf == 'experimental'}
 
 

@@ -51,7 +51,7 @@ class Read(unittest.TestCase):
         self.assertEqual(by['maroonkey'],
                          {'key': 'maroonkey', 'name': 'Maroon Key', 'revealed': True, 'visited': False})
         self.assertEqual(by['keylento']['visited'], True)
-        self.assertEqual(r['leaveDefault'], 'maroonkey')                 # small, by the road, not visited
+        self.assertEqual(r['leaveDefault'], 'abismokey')     # small, by the road, not visited, not on the map (Maroon Key is)
         self.assertEqual(set(fog.PLACE), set(NAMES))
 
     def test_default_when_maroon_key_is_visited(self):
@@ -110,12 +110,27 @@ class Leave(unittest.TestCase):
         full, _ = fog.apply(out, 'known')                                # and the whole reveal still finishes it
         self.assertEqual((len(listed(full)), all(visited(full).values())), (889, True))
 
-    def test_leave_a_region_already_on_the_map(self):
-        """Its map entry stays (entries are never removed); its visited flag is what stays false."""
-        out, _ = fog.apply(start(), {'leave': 'maroonkey'})
-        self.assertEqual(len(listed(out)), 889)
-        self.assertFalse(visited(out)['maroonkey'])
-        self.assertEqual(sum(visited(out).values()), 51)
+    def test_a_region_already_on_the_map_is_refused(self):
+        """Its fog can't be put back (entries are never removed, and no cell is tied to a region): on a PS5 leaving one
+        left the whole map explored, so it is refused and nothing is written."""
+        b = start()
+        with self.assertRaises(fl.FeatureError) as e:
+            fog.apply(b, {'leave': 'maroonkey'})                         # on the map, not visited
+        self.assertEqual(str(e.exception), 'fog_leave_revealed')
+
+    def test_a_map_with_every_named_region_has_none_to_leave(self):
+        """The test save of 4 Dec 2026: every named region on the map, some not visited."""
+        b = save([(i, fog.KNOWN[i]) for i in fog.ORDER if fog.KNOWN[i] == fog.NAMED])
+        r = fog.read(b)
+        self.assertIsNone(r['leaveDefault'])
+        self.assertTrue(all(x['revealed'] for x in r['namedRegions']))
+        self.assertEqual(r['visitedMissing'], 50)
+        for n in ('abismokey', 'hamlet'):
+            with self.assertRaises(fl.FeatureError) as e:
+                fog.apply(b, {'leave': n})
+            self.assertEqual(str(e.exception), 'fog_leave_revealed')
+        out, _ = fog.apply(b, 'known')                                   # the whole reveal still works
+        self.assertTrue(all(visited(out).values()))
 
     def test_refusals(self):
         b = start()

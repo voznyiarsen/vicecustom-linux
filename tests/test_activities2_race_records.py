@@ -1,4 +1,5 @@
-"""The races and drones lines at 'full' (1.49.0, experimental): the game's own per-race records and per-route rows.
+"""The races and drones lines at 'full' (1.49.0; tested on a PS5 on 4 Dec 2026, both trophies came): the game's own
+per-race records and per-route rows.
 
 Races: 'full' wins every known ContentId of the race pools (THE GAME'S RACE RECORDS in activities2.py): the ten Hit 'n'
 Run VC ones and the one Mud Club one, each with finished, first, second and third, appended at the end of its pool's
@@ -103,7 +104,7 @@ class RaceRecords(unittest.TestCase):
         self.assertEqual(p['0x9ec1083f'], [(MUD, A.FINISHED)] + [(MUD, u) for u in A.PLACES if u != A.FINISHED])
         rec = next(x for x in log if x['what'] == 'race_records')
         self.assertEqual(rec['added'], {'streetracingvicecity': 4 * len(vc) - 2, 'offroadracing': 3})
-        self.assertEqual((rec['skipped'], rec['ints'], rec['confidence']), ([], len(A.VC_BEST), 'experimental'))
+        self.assertEqual((rec['skipped'], rec['ints'], rec['confidence']), ([], len(A.VC_BEST), 'tested'))
 
     def test_other_pools_and_sections_are_left_as_they_were(self):
         b = save()
@@ -151,9 +152,10 @@ class RaceRecords(unittest.TestCase):
         out, _ = A.apply(b, dict(FULL, level='counter'))
         self.assertEqual(pool_pairs(out), pool_pairs(b))
 
-    def test_full_needs_the_opt_in(self):
-        with self.assertRaisesRegex(fl.FeatureError, 'unverified'):
-            A.apply(save(), dict(FULL, unverified_ok=False))
+    def test_full_no_longer_needs_the_opt_in(self):
+        """PS5-tested (4 Dec 2026): 'full' on races and drones goes through without unverified_ok, as on a verified line."""
+        self.assertEqual(A.apply(save(), dict(FULL, unverified_ok=False))[0], A.apply(save(), FULL)[0])
+        self.assertEqual(A.apply(save(), dict(DRONES, unverified_ok=False))[0], A.apply(save(), DRONES)[0])
 
     def test_a_write_that_doesnt_read_back_is_refused(self):
         with mock.patch.object(A, '_expect_pools', lambda t, added: {'not': 'it'}):
@@ -170,7 +172,7 @@ class RaceRecords(unittest.TestCase):
 
     def test_read_reports_each_pool(self):
         line = next(x for x in A.read(save(mud=None))['lines'] if x['key'] == 'races')
-        self.assertEqual(line['confidence'], 'experimental')
+        self.assertEqual(line['confidence'], 'tested')
         self.assertEqual([(r['pool'], r['present'], r['known'], r['won']) for r in line['records']],
                          [('streetracingvicecity', True, 10, 0), ('offroadracing', False, 1, 0)])
         line = next(x for x in A.read(A.apply(save(), FULL)[0])['lines'] if x['key'] == 'races')
@@ -188,7 +190,7 @@ class Drones(unittest.TestCase):
                 self.assertEqual((st.value('completionstate', r, v), st.value('attempts', r, v), st.value('besttime', r, v)),
                                  (1, 1, 0))
         self.assertEqual((st.value('droneracesroutescompleted'), st.value('droneracesfound')), (42, 14))
-        self.assertEqual(next(x for x in log if x.get('line') == 'drones')['confidence'], 'experimental')
+        self.assertEqual(next(x for x in log if x.get('line') == 'drones')['confidence'], 'tested')
         self.assertEqual(A.apply(out, DRONES), (out, []))
 
     def test_a_route_flown_for_real_keeps_its_time_and_attempts(self):
@@ -207,12 +209,14 @@ class Drones(unittest.TestCase):
 
 class Page(unittest.TestCase):
     def test_the_page_writes_races_and_drones_full(self):
-        self.assertEqual({k for k, *_, c in A.LINES if c == 'experimental'}, {'races', 'drones'})
+        self.assertEqual({k for k, *_, c in A.LINES if c == 'tested'}, {'races', 'drones'})
+        self.assertEqual({k for k, *_, c in A.LINES if c == 'experimental'}, set())
         js = UI.read_text(encoding='utf-8')
-        self.assertIn("l.confidence === 'experimental' || canRaise(l) ? 'full' : 'counter'", js)
-        for line in ({'key': 'races', 'confidence': 'experimental'}, {'key': 'drones', 'confidence': 'experimental'}):
+        self.assertIn("l.confidence === 'tested' || l.confidence === 'experimental' || canRaise(l) ? 'full' : 'counter'", js)
+        self.assertIn("!['verified', 'tested'].includes(", js)          # no unverified_ok for a tested line
+        for line in ({'key': 'races', 'confidence': 'tested'}, {'key': 'drones', 'confidence': 'tested'}):
             part, pick = reapply.choice(line['key'], [line])
-            self.assertEqual(pick, {'lines': [line['key']], 'level': {line['key']: 'full'}, 'unverified_ok': True})
+            self.assertEqual(pick, {'lines': [line['key']], 'level': {line['key']: 'full'}, 'unverified_ok': False})
 
     def test_through_savedit(self):
         out, _ = savedit.apply(save(), {'completion': {'activities2': {'lines': ['races', 'drones'], 'level': 'full',
