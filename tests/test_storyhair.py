@@ -8,10 +8,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, wh
 
 import json
 import os
+import re
 import unittest
 
 import synth
 import featurelib as fl
+import hairdata
 import money as M
 import player as P
 import savedit
@@ -102,7 +104,8 @@ class Apply(unittest.TestCase):
         for s in GAME_RECORDS:
             self.assertEqual(k[s], [SHIRT, STORY_COLOUR, WAVES], '%08x' % s)
         self.assertEqual([x['label'] for x in log], ['Story hairstyle (Lucia)', 'Story hair colour (Lucia)'])
-        self.assertEqual((log[0]['from'], log[0]['to'], log[0]['records']), ('ae3555cf', 'Chapter 2 waves', 4))
+        self.assertEqual((log[0]['from'], log[0]['to'], log[0]['records']), ('Bob, wavy (shoulder length), style 6', 'Chapter 2 waves', 4))
+        self.assertEqual(log[1]['from'], 'Blonde Balayage 001')
 
     def test_only_those_tokens_change(self):
         b = save()
@@ -136,7 +139,7 @@ class Apply(unittest.TestCase):
         k = kits_of(out, 'lucia')
         self.assertEqual(k[GAME_RECORDS[1]], [SHIRT, STORY_COLOUR, 0x45cbd48b])
         self.assertEqual(k[GAME_RECORDS[2]], [0x45cbd48b, SHIRT, STORY_COLOUR])
-        self.assertEqual(log[0]['from'], 'a187dec1, ae3555cf, deea2f5c')
+        self.assertEqual(log[0]['from'], 'Bob, straight (shoulder length), style 11; Bob, wavy (shoulder length), style 6; Chapter 2 waves')
 
     def test_idempotent(self):
         edit = {'lucia': {'style': 'a187dec1', 'colour': 'story'}}
@@ -222,6 +225,13 @@ class LateStory(unittest.TestCase):
     def test_late_story_hair_is_found(self):
         c, = H.read(save(late_records()))['characters']
         self.assertEqual((c['style'], c['colour'], c['records'], c['problem']), ('a6beb8f3', 'fc48b3fd', 2, None))
+        # named, not shown as a hash (1.49.0: hairdata.NAMES)
+        self.assertEqual((c['styleName'], c['colourName']), ('Ponytail, wavy (long), style 0', 'Brown Light 000'))
+        self.assertEqual(c['names'], {'a6beb8f3': 'Ponytail, wavy (long), style 0', 'fc48b3fd': 'Brown Light 000'})
+
+    def test_story_bob_and_lilac_are_named(self):
+        c, = H.read(save(lucia_records(extra={0: [SHIRT, LILAC, BOB]})))['characters']
+        self.assertEqual((c['styleName'], c['colourName']), ('Bob, wavy (chin length), style 1, fringe 3', 'Lilac 000'))
 
     def test_late_story_swap(self):
         b = save(late_records())
@@ -230,7 +240,7 @@ class LateStory(unittest.TestCase):
         for s in GAME_RECORDS[:2]:
             self.assertEqual(k[s], [SHIRT, LATE_NAILS, STORY_COLOUR, LATE_BODY, BRAID])
         self.assertEqual(out, token_swap(b, {LATE_STYLE: BRAID, LATE_COLOUR: STORY_COLOUR}))
-        self.assertEqual((log[0]['from'], log[1]['from']), ('a6beb8f3', 'fc48b3fd'))
+        self.assertEqual((log[0]['from'], log[1]['from']), ('Ponytail, wavy (long), style 0', 'Brown Light 000'))
         self.assertEqual(H.apply(out, {'lucia': {'style': '6680f06e', 'colour': 'story'}})[0], out)
 
     def test_base_record_hair_the_catalogue_doesnt_know(self):
@@ -252,9 +262,57 @@ class LateStory(unittest.TestCase):
         b = open(LATE_SAVE, 'rb').read()
         c, = H.read(b)['characters']
         self.assertEqual((c['style'], c['colour'], c['problem']), ('a6beb8f3', 'fc48b3fd', None))
+        self.assertEqual((c['styleName'], c['colourName']), ('Ponytail, wavy (long), style 0', 'Brown Light 000'))
+        self.assertEqual(c['names']['a6beb8f3'], 'Ponytail, wavy (long), style 0')
         out, _ = H.apply(b, {'lucia': {'style': 'a187dec1', 'colour': 'story'}})
         c, = H.read(out)['characters']
         self.assertEqual((c['style'], c['colour']), ('a187dec1', 'b9691420'))
+
+
+class Names(unittest.TestCase):
+    """hairdata.NAMES (tools/gen_hairnames.py): a readable name for every hair kit storyhair can find."""
+    def test_every_kit_is_named(self):
+        self.assertEqual(set(hairdata.NAMES), {'%08x' % h for h in hairdata.STYLES | hairdata.COLOURS})
+        for x, n in hairdata.NAMES.items():
+            self.assertTrue(isinstance(n, str) and n == n.strip() and '0x' not in n and '\u2014' not in n, x)
+
+    def test_style_names_read_as_type_texture_length_style(self):
+        rx = re.compile(r"[A-Z][a-z]+( [a-z]+)?, (straight|wavy|curly|braided|twisted) \((shaved|very short|short|ear length|"
+                        r"chin length|shoulder length|collarbone length|long|very long)\), style \d+(, fringe \d)?(, variant \d+)?"
+                        r"( \([^)]+\))?")
+        story = {i for i, _, _, _ in H.STYLES}
+        for h in hairdata.STYLES:
+            x = '%08x' % h
+            if x not in story:
+                self.assertRegex(hairdata.NAMES[x], rx)
+        self.assertEqual(hairdata.NAMES['ae3555cf'], 'Bob, wavy (shoulder length), style 6')   # groom_s01_hairbob_fr1_006_wavy_l06_000
+        self.assertEqual(hairdata.NAMES['79c71a69'], 'Cornrows, braided (collarbone length), style 4 (Cooties)')
+
+    def test_colour_names_are_the_games_labels(self):
+        for h in hairdata.COLOURS:
+            self.assertRegex(hairdata.NAMES['%08x' % h], r'^[A-Z][a-z]+( [A-Z][a-z]+)? \d{3}$')
+
+    def test_name_order(self):
+        self.assertEqual(H.name(WAVES), 'Chapter 2 waves')                 # a story style keeps its own name
+        self.assertEqual(H.name(STORY_COLOUR), 'Story dark')
+        self.assertEqual(H.name(LATE_STYLE), 'Ponytail, wavy (long), style 0')
+        self.assertIsNone(H.name(SHIRT))
+
+    def test_names_decide_nothing(self):
+        # display only: with no names at all, the same kits are found and the same bytes written
+        b = save(late_records())
+        edit = {'lucia': {'style': '6680f06e', 'colour': 'story'}}
+        want = H.apply(b, edit)[0]
+        old = hairdata.NAMES
+        try:
+            hairdata.NAMES = {}
+            c, = H.read(b)['characters']
+            self.assertEqual((c['style'], c['colour'], c['styleName'], c['names']), ('a6beb8f3', 'fc48b3fd', None, {}))
+            out, log = H.apply(b, edit)
+            self.assertEqual(out, want)
+            self.assertEqual((log[0]['from'], log[1]['from']), ('a6beb8f3', 'fc48b3fd'))
+        finally:
+            hairdata.NAMES = old
 
 
 class App(unittest.TestCase):

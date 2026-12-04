@@ -109,6 +109,18 @@ def is_colour(h):
     return h == STORY_COLOUR or h in hairdata.COLOURS or _catalogue_slot(h) == COLOUR_SLOT
 
 
+def name(h):
+    """A hair kit's readable name: a story style's own, the story or barber colour's, else hairdata.NAMES (the game's
+    label or the hair model's name, made readable), else None."""
+    return (next((n for i, n, _, _ in STYLES if int(i, 16) == h), None) or COLOUR_NAMES.get(h)
+            or hairdata.NAMES.get('%08x' % h))
+
+
+def _named(hs):
+    """'name; name' for a log line: each kit's name, or its 8 hex digits when it has none."""
+    return '; '.join(sorted({name(h) or '%08x' % h for h in hs}))
+
+
 def _layout():
     return fl.FeatureError('hair_layout')
 
@@ -171,9 +183,9 @@ def _current(recs, i):
 
 # ---------------------------------------------------------------- read
 def read(b):
-    """What the page shows: per character its current hair style and colour (hex, with a name when known), how many of
-    its records hold hair and the distinct kits among them, or the refusal ('problem') that would stop an edit; and the
-    story styles on offer."""
+    """What the page shows: per character its current hair style and colour (hex, with a name when known: styleName,
+    colourName), how many of its records hold hair and the distinct kits among them ('names': hex -> name for those
+    that have one), or the refusal ('problem') that would stop an edit; and the story styles on offer."""
     t = fl.Save(b).text(LOOKS)
     chars = []
     for who in WHO:
@@ -189,8 +201,9 @@ def read(b):
         colours = [r[2][0] for r in recs if r[2]]
         st, co = _current(recs, 1), _current(recs, 2)
         c.update(style='%08x' % st if st is not None else None, colour='%08x' % co if co is not None else None,
-                 styleName=next((n for i, n, _, _ in STYLES if int(i, 16) == st), None), colourName=COLOUR_NAMES.get(co),
+                 styleName=name(st) if st is not None else None, colourName=name(co) if co is not None else None,
                  records=len(styles), styles=sorted({'%08x' % h for h in styles}), colours=sorted({'%08x' % h for h in colours}),
+                 names={'%08x' % h: name(h) for h in set(styles) | set(colours) if name(h)},
                  problem=None if styles else 'no_hair')
         chars.append(c)
     return {'characters': chars, 'storyColour': '%08x' % STORY_COLOUR, 'barberColour': '%08x' % BARBER_COLOUR,
@@ -283,16 +296,16 @@ def apply(b, edit):
                 raise fl.FeatureError('verify_failed')
             t[pos:pos + 8] = b'%08x' % new
         _verify(before, bytes(t), plan, who, style, colour)
-        name = next(n for i, n, _, _ in STYLES if int(i, 16) == style)
+        to = name(style)
         recs = sum(1 for r in _hair(bytes(t), who) if r[1])
-        olds = sorted({'%08x' % o for _, o, n in plan if n == style})
-        if any(n == style for _, _, n in plan):
+        olds = {o for _, o, n in plan if n == style}
+        if olds:
             log.append({'what': FEATURE, 'feature': FEATURE, 'character': who,
-                        'label': 'Story hairstyle (%s)' % P.NAME[who], 'from': ', '.join(olds), 'to': name, 'records': recs})
-        cols = sorted({'%08x' % o for _, o, n in plan if n == STORY_COLOUR})
+                        'label': 'Story hairstyle (%s)' % P.NAME[who], 'from': _named(olds), 'to': to, 'records': recs})
+        cols = {o for _, o, n in plan if n == STORY_COLOUR}
         if cols:
             log.append({'what': FEATURE, 'feature': FEATURE, 'character': who,
-                        'label': 'Story hair colour (%s)' % P.NAME[who], 'from': ', '.join(cols), 'to': COLOUR_NAMES[STORY_COLOUR],
+                        'label': 'Story hair colour (%s)' % P.NAME[who], 'from': _named(cols), 'to': COLOUR_NAMES[STORY_COLOUR],
                         'records': recs})
     if bytes(t) == t0:
         return b, log

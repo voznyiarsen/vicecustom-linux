@@ -2702,13 +2702,15 @@
     return Object.fromEntries(Object.entries(h || {}).filter(([, v]) => v && v.style)
       .map(([w, v]) => [w, {style: v.style, colour: v.colour === 'keep' ? 'keep' : 'story'}]));
   }
-  // a hair kit's name: a story style's, the catalogue's (a barber style or colour), else its hash
+  // a hair kit's name: a story style's, the server's (storyhair.name: hairdata.NAMES, the game's hair kits made
+  // readable), the catalogue's (a barber style or colour), else its hash
   function shName(id, R) {
     if (!id) return '';
     const st = (R?.styles || []).find(x => x.id === id);
     if (st) return st.name;
     if (id === R?.storyColour) return 'Story dark';
-    return WDX?.byId.get(id)?.name || '0x' + id.toUpperCase();
+    const c = (R?.characters || []).find(x => x.names?.[id]);
+    return c?.names[id] || WDX?.byId.get(id)?.name || '0x' + id.toUpperCase();
   }
   // the review list's lines for the pick: the style, and the colour when it changes
   function shReview(h, file) {
