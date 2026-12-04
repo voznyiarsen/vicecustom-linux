@@ -36,12 +36,13 @@ These results cover earlier trial builds. The dates are when the results were do
 | Photo rounds, PS5 firmware 14.40 | DKSus17 | 2026-12-04 | 54 variants identified by appearance, including 12 from the final round. The Bareback Cypher's exposed bodywork matches the original appearance confirmed by the tester. |
 
 The photo-round saves were made with the 1.45.0 writer. The final file held 13 cars in Test Lab's offline
-read-back. The remaining Dominator photo shows a closed hood and the Firebug thumbnail is pending. DKSus17 also
-observed an orange tracker indicator for Rocket Slamvan. The pre-transfer record has no known tracker entries
-and the cause of the indicator is open.
+read-back. The Firebug Dominator keeps the vehicle icon: both captures show a grey car with a closed hood, while
+the reference shows a red livery and an exposed supercharger. Its recipe matches the shared community build word
+for word, so it stays unchanged pending a native record from the scene. DKSus17 also observed an orange tracker
+indicator for Rocket Slamvan. The pre-transfer record has no known tracker entries and the cause is open.
 
-All 55 recipes were applied and read back on synthetic saves using the 1.48.0 integration. Console results
-above cover the specified trials and photo rounds.
+All 55 recipes were applied and read back on synthetic saves with the 1.48.0 integration. The console results
+above come from the earlier 1.45.0 writer; the 1.48.0 integration has not been tested on PS5.
 
 ## Capture artwork
 
