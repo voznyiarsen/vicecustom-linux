@@ -60,6 +60,7 @@ import json
 import equip
 import featurelib as fl
 import gamelabels
+import garmentnames
 import items
 import money
 import outfitdata as D
@@ -177,10 +178,13 @@ class _Evidence:
         return out
 
     def component(self, g, s):
-        """A garment as the page shows it."""
-        e = items.ITEMS.get(g)
+        """A garment as the page shows it: 'name' the game text or internal name where one is known (the catalogue's,
+        else outfitdata.NAMES, else equip.EXTRA_NAMES: a catalogue row without a name falls through to them), 'label'
+        and 'labelParts' its readable name (garmentnames: display only, never read by garment() or the checks)."""
+        e = items.ITEMS.get(g) or {}
         slot = equip._kit_slot(g, self.rowmap)
-        return {'id': _hex(g), 'state': _hex(s), 'name': ((e.get('t') or e.get('n')) if e else D.NAMES.get(_hex(g))) or equip.EXTRA_NAMES.get(g),
+        return {'id': _hex(g), 'state': _hex(s), 'name': e.get('t') or e.get('n') or D.NAMES.get(_hex(g)) or equip.EXTRA_NAMES.get(g),
+                'label': garmentnames.label(g), 'labelParts': garmentnames.parts(g),
                 'slot': _hex(slot) if slot else None, 'slotName': equip.SLOT_NAME.get(slot) if slot else None,
                 'cat': e['cat'] if e else None, 'catalog': self.catalog(g), 'owned': (g in self.owned) if self.inv_ok else None,
                 'worn': (g in self.worn) if self.inv_ok else None, 'seen': g in self.states}

@@ -4,6 +4,13 @@ save, and nothing here is evidence for what the editors write. The names found b
 notes below are for people to read; they are deliberately kept out of itemcatalog, outfitdata.NAMES, equip.EXTRA_NAMES
 and equip.NAMED_SLOT, which decide what may be written.
 
+READABLE NAMES (garmentnames.py, DISPLAY ONLY)
+  garmentnames.LABELS gives every wardrobe item and outfit piece a name to read ("Crewneck T-shirt, style 35, colour
+  24", "Soldier costume piece"), from tested labels, shop names, the internal names here and the costume pieces' outfits
+  (tools/gen_garmentnames.py). Only the page's views read it: items.catalog, outfiteditor's garments as shown,
+  equip.resolve and build() below. No check or apply code may read it (tests/test_garmentnames.py checks that), as a
+  name is never evidence for what may be written.
+
 WHAT A GARMENT HASH IS
   The garment's item hash: joaat('garment_s01_<type>_<body>_<model>_<colour>'), body mr1 (Jason's rig) or fr1 (Lucia's),
   model and colour three digits each (docs/outfit-notes.md). The game's 3D files are per model, named
@@ -30,6 +37,7 @@ import re
 import equip
 import featurelib as fl
 import garmentdata as G
+import garmentnames
 import itemcatalog as IC
 import outfitdata as D
 
@@ -248,7 +256,7 @@ def build():
         label = ev.get('label') or (types.get(t) or t if t else None)
         if not label:
             label = ('Unnamed piercing' if e['k'] == 'piercing' else 'Unnamed garment') if e else 'Costume piece'
-        g = {'id': h, 'label': label, 'name': name, 'nameFrom': src, 'grade': grade, 'type': t, 'body': body, 'model': model,
+        g = {'id': h, 'label': label, 'readable': garmentnames.label(h), 'name': name, 'nameFrom': src, 'grade': grade, 'type': t, 'body': body, 'model': model,
              'colour': colour, 'cat': category, 'kind': e['k'] if e else ('clothing' if name else 'costume'), 'who': who,
              'slot': e['s'] if e else None,
              'tags': list(e.get('tg', [])) if e else [], 'inCatalogue': bool(e), 'outfits': in_outfits.get(h, []),

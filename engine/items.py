@@ -63,6 +63,7 @@ import json
 from collections import Counter, defaultdict
 
 import featurelib as fl
+import garmentnames
 import guns
 import itemcatalog
 import money
@@ -109,9 +110,10 @@ def _hex(x):
 
 
 def catalog():
-    """The catalogue as the page uses it (GET /api/items/catalog)."""
+    """The catalogue as the page uses it (GET /api/items/catalog). 'labels' are the readable names of the wardrobe items
+    and outfit pieces (garmentnames.LABELS: hash -> [words, style, colour, variant, src]), for display only."""
     return {'tags': itemcatalog.TAGS, 'types': itemcatalog.TYPES, 'guns': itemcatalog.GUNS, 'items': itemcatalog.ITEMS,
-            'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX}
+            'labels': garmentnames.LABELS, 'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX}
 
 
 def clothing_ids(who):

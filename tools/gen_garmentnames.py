@@ -1,0 +1,249 @@
+# Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
+"""Builds engine/garmentnames.py: a readable name for every wardrobe item and every bundled outfit piece, for the page
+only (DISPLAY ONLY: nothing that checks or writes a save may read the table; engine/garments.py says so).
+
+    python3 tools/gen_garmentnames.py --research <names research dir> [--check]
+
+--research  the directory of the name research (2026-12-04), laid out as:
+              a2/names.json  hash -> {name, source 'joaat', confidence}: internal names, each checked here again
+                             (joaat(name) == hash), among them the right name of the nail polish f3452faa
+              a3/names.json  hash -> {name, confidence, ...}: readable names, or fallback labels such as
+                             "Soldier costume piece", for the costume pieces of the bundled outfits
+              a1/names.json, a4/names.json  hash -> {name, confidence, ...}: shop names (the game's text dump, a
+                             public shop list); only entries of 'medium' confidence or more are used, and a4's colour
+                             words are dropped (its colour order is a guess): the colour number is the internal name's
+              a5/tokens.json garment type token -> English words ("tshirtcrewneck" -> "Crewneck T-shirt")
+--check     build and compare with engine/garmentnames.py; exit 1 when they differ (nothing written)
+
+THE ORDER (the first source with a name wins)
+  1. game     the item catalogue's game text (itemcatalog 't'), as the game shows it
+  2. tested   a garments.EVIDENCE label, unless it is a 'candidate' (seen on a PS5, or proven twice)
+  3. shop     a shop name of medium confidence or more, with the internal name's colour number
+  4. name     the internal name the app already holds, made readable: the catalogue's 'n', outfitdata.NAMES,
+              equip.EXTRA_NAMES, garmentdata.FOUND ("Crewneck T-shirt", style 35, colour 24)
+  5. costume  the costume-piece label of a3
+  6. search   a2's joaat-checked internal name, made readable the same way
+  7. kind     the word for the item's kind ("Makeup", "Tattoo", "Costume piece")
+A name is checked against its hash (joaat) before it is used; one that fails is skipped and printed.
+"""
+import argparse
+import collections
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'engine'))
+import equip  # noqa: E402
+import featurelib as fl  # noqa: E402
+import garmentdata as G  # noqa: E402
+import garments  # noqa: E402
+import itemcatalog as IC  # noqa: E402
+import outfitdata as D  # noqa: E402
+
+OUT = ROOT / 'engine' / 'garmentnames.py'
+GEAR = ('weapon', 'weapon_kit', 'attachment', 'camo', 'finish')
+KEEP = ('medium', 'high', 'confirmed')                 # shop names: the confidence words kept
+# garment_s01_<type>_<body>_<model>[_<fit>]_<colour>[_<variant>]; the s01 is missing on some costume pieces
+GARMENT = re.compile(r'^garment_(?:s01_)?([a-z]+)_([mf]r1)_([0-9]{3})(?:_([a-z]+))?(?:_([0-9]{3}))?(?:_([0-9]{3}))?$')
+GROOM = re.compile(r'^groom_s01_([a-z]+)_([mf]r1)_([0-9]{3})(?:_([a-z]+))?(?:_l[0-9]{2})?_([0-9]{3})$')
+TATTOO = re.compile(r'^cosmetic_s01_(?:tattoo_)?([a-z0-9_]+?)_([0-9]{3})_([0-9]{3})(?:_[0-9]{2})?$')
+PHONE = re.compile(r'^phone_mod_(case|tint|ringtone|wallpaper)_([a-z0-9_]+)$')
+
+# words for the type tokens a5/tokens.json doesn't have (nails, grillz, the costume-only types, hair)
+EXTRA_WORDS = {
+    'fingernailsnatural': 'Fingernails', 'toenailsnatural': 'Toenails', 'teethaccsgrills': 'Grillz',
+    'lingeriebodysuit': 'Lingerie bodysuit', 'ankletschain': 'Chain anklet', 'apronwaist': 'Waist apron',
+    'beltattachmentpolice': 'Police duty belt', 'beltattachmentmilitary': 'Military belt', 'jacketracer': 'Racer jacket',
+    'fullbodysport': 'Sports bodysuit', 'tagname': 'Name tag', 'costumeanimal': 'Animal costume',
+    'haircaesar': 'Caesar cut', 'hairbuzzcut': 'Buzz cut', 'hairbob': 'Bob', 'hairflow': 'Flow', 'hairlob': 'Lob',
+    'hairdutchbraid': 'Dutch braids', 'chesthairfull': 'Full chest hair',
+    'piercingsdangle': 'Dangle earrings', 'shortsports': 'Sports shorts', 'shoesneakers': 'Sneakers',
+    'basetoptights': 'Tights top', 'necklacebeaded': 'Beaded necklace', 'basebottomsports': 'Sports base layer bottoms',
+    'brabustier': 'Bustier bra', 'watchsports': 'Sports watch',
+}
+FIT = {'short': 'short', 'medium': 'medium', 'long': 'long', 'straight': 'straight', 'wavy': 'wavy', 'braided': 'braided'}
+SIDE = {'lt': 'left', 'rt': 'right', 'lwr': 'lower', 'upr': 'upper', 'ctr': 'centre', 'bck': 'back', 'se': 'special edition'}
+PHONE_WORDS = {'case': 'Phone case', 'tint': 'Phone colour', 'ringtone': 'Ringtone', 'wallpaper': 'Wallpaper'}
+KINDS = {'clothing': 'Garment', 'piercing': 'Piercing', 'hair': 'Hairstyle', 'makeup': 'Makeup', 'tattoo': 'Tattoo',
+         'nail_polish': 'Nail polish', 'toenail_polish': 'Toenail polish', 'grillz': 'Grillz', 'phone_case': 'Phone case',
+         'phone_ringtone': 'Ringtone', 'phone_tint': 'Phone colour', 'phone_wallpaper': 'Wallpaper', 'costume': 'Costume piece'}
+
+
+def load(path, keep=None):
+    """{hash: entry} of a names.json, hashes as 8 lower-case hex digits; with keep, only those confidence words."""
+    if not path.exists():
+        return {}
+    out = {}
+    for h, v in json.loads(path.read_text('utf-8')).items():
+        v = {'name': v} if isinstance(v, str) else v
+        conf = str(v.get('confidence', '')).split(':')[0].strip().lower()
+        if v.get('name') and (keep is None or conf in keep):
+            out[h.lower().replace('0x', '').zfill(8)] = v
+    return out
+
+
+def words_for(token, words):
+    """The English words for a type token, else the catalogue's own type words, else the token."""
+    if token in words:
+        return words[token]
+    for t in (IC.TYPES, D.TYPES, G.TYPES):
+        if token in t:
+            return t[token]
+    return token.capitalize()
+
+
+def pretty(name, words):
+    """An internal name made readable: [words, style, colour, variant] (numbers as int or None), or None."""
+    m = GARMENT.match(name or '')
+    if m:
+        t, _, model, fit, colour, variant = m.groups()
+        w = words_for(t, words)
+        if fit in FIT:
+            w += ', ' + FIT[fit]
+        elif fit:
+            return None
+        return [w, int(model), int(colour) if colour else None, int(variant) if variant else None]
+    m = GROOM.match(name or '')
+    if m:
+        t, _, model, fit, _ = m.groups()
+        w = words_for(t, words) + (', ' + FIT[fit] if fit in FIT else '')
+        return [w, int(model), None, None]
+    m = TATTOO.match(name or '')
+    if m:
+        body = [SIDE.get(x, x) for x in m.group(1).split('_') if x not in ('mr1', 'fr1')]
+        return ['Tattoo: ' + ' '.join(body), int(m.group(2)), None, None]
+    m = PHONE.match(name or '')
+    if m:
+        what, rest = m.groups()
+        if rest in ('f_default', 'm_default'):
+            return ['Default ' + PHONE_WORDS[what].lower() + (' (Lucia)' if rest[0] == 'f' else ' (Jason)'), None, None, None]
+        if rest.isdigit():
+            return [PHONE_WORDS[what] + ' ' + str(int(rest)), None, None, None]
+    return None
+
+
+def verified(h, name):
+    return name and '%08x' % fl.joaat(name) == h
+
+
+def build(research):
+    """{hash: [words, style, colour, variant, src]} and the skipped names."""
+    tok = json.loads((research / 'a5' / 'tokens.json').read_text('utf-8'))
+    words = {t: v['words'] for t, v in tok['tokens'].items()}
+    words.update({k: v for k, v in EXTRA_WORDS.items() if k not in words})
+    a2 = load(research / 'a2' / 'names.json', ('high',))
+    a3 = load(research / 'a3' / 'names.json')
+    shops = {**load(research / 'a4' / 'names.json', KEEP), **load(research / 'a1' / 'names.json', KEEP)}   # a1 (game text) wins
+    cat = {e['id']: e for e in IC.ITEMS if e['k'] not in GEAR}
+    pieces = {g for o in D.OUTFITS for g, _ in o['kits']}
+    extra = {'%08x' % h: n for h, n in equip.EXTRA_NAMES.items()}
+    ids = set(cat) | pieces | set(G.FOUND) | set(garments.EVIDENCE) | set(a3)
+    skipped, out = [], {}
+    for h in sorted(ids):
+        e = cat.get(h, {})
+        known = [n for n in (e.get('n'), D.NAMES.get(h), extra.get(h), (G.FOUND.get(h) or [None])[0]) if n]
+        for n in known:
+            if not verified(h, n):
+                skipped.append((h, n))
+        known = [n for n in known if verified(h, n)]
+        internal = next((p for p in (pretty(n, words) for n in known) if p), None)
+        found = (a2.get(h) or {}).get('name')
+        if found and not verified(h, found):
+            skipped.append((h, found))
+            found = None
+        ev = garments.EVIDENCE.get(h, {})
+        shop = shops.get(h)
+        if e.get('t'):
+            r = [e['t'], None, None, None, 'game']
+        elif ev.get('label') and ev.get('grade') != 'candidate':
+            r = [ev['label'], None, None, None, 'tested']
+        elif shop:
+            base = re.sub(r'\s*\([^)]*\)$', '', shop['name']).strip()        # a4's colour words are a guess: dropped
+            num = internal or pretty(found, words) or pretty(shop.get('internal'), words) or [None, None, None, None]
+            r = [base, None, num[2], num[3], 'shop']
+        elif internal:
+            r = internal + ['name']
+        elif h in a3:
+            r = [a3[h]['name'], None, None, None, 'costume']
+        elif found and pretty(found, words):
+            r = pretty(found, words) + ['search']
+        else:
+            r = [KINDS.get(e.get('k'), 'Garment') if e else KINDS['costume'], None, None, None, 'kind']
+        out[h] = r
+    return out, skipped
+
+
+def render(table):
+    head = '''# Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
+"""Readable names of wardrobe items and outfit pieces. Generated by tools/gen_garmentnames.py; do not edit.
+
+DISPLAY ONLY. These names are for people to read on the page (items.catalog, outfiteditor's garments, equip.resolve,
+garments.build). Nothing that checks or writes a save may read them: what may be written is decided by itemcatalog,
+outfitdata, equip and the save itself, never by a name here (tests/test_garmentnames.py checks both).
+
+LABELS: item hash -> [words, style, colour, variant, src]. words: the name; style, colour and variant: the numbers of
+  the internal name (int, or null where there are none). src, the first of these that has a name:
+    game     the game's text (itemcatalog 't')
+    tested   a garments.EVIDENCE label (seen on a PS5, or proven twice)
+    shop     a shop name of medium confidence or more (the game's text dump, a public shop list), without the shop's
+             colour words, which are a guess; the colour number is the internal name's
+    name     the internal name the app already holds (itemcatalog 'n', outfitdata.NAMES, equip.EXTRA_NAMES,
+             garmentdata.FOUND), its type token in words
+    costume  a costume piece's description, from the bundled outfits it is in ("Soldier costume piece")
+    search   an internal name found by hashing (joaat checked), in words the same way
+    kind     only the kind of item is known ("Makeup", "Costume piece")
+label(h) joins them: "Crewneck T-shirt, style 35, colour 24".
+"""
+'''
+    body = 'LABELS = {\n' + ''.join('    %s: %s,\n' % (json.dumps(h), json.dumps(v, ensure_ascii=False).replace('null', 'None'))
+                                    for h, v in sorted(table.items())) + '}\n'
+    tail = '''
+
+def parts(h):
+    """[words, style, colour, variant, src] of a hash (int or 8 hex digits), or None."""
+    return LABELS.get(h if isinstance(h, str) else '%08x' % h)
+
+
+def label(h):
+    """The readable name of a hash, or None: "Crewneck T-shirt, style 35, colour 24"."""
+    p = parts(h)
+    if not p:
+        return None
+    w, style, colour, variant, _ = p
+    out = [w]
+    if style is not None:
+        out.append('style %d' % style)
+    if colour is not None:
+        out.append('colour %d' % colour)
+    if variant is not None:
+        out.append('variant %d' % variant)
+    return ', '.join(out)
+'''
+    return head + body + tail
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--research', required=True, type=Path)
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    table, skipped = build(a.research)
+    text = render(table)
+    for h, n in skipped:
+        print('skipped (joaat does not match):', h, n)
+    cat = {e['id'] for e in IC.ITEMS if e['k'] not in GEAR}
+    pieces = {g for o in D.OUTFITS for g, _ in o['kits']}
+    print('wardrobe items', len(cat), dict(collections.Counter(table[h][4] for h in cat)))
+    print('outfit pieces ', len(pieces), dict(collections.Counter(table[h][4] for h in pieces)))
+    if a.check:
+        same = OUT.exists() and OUT.read_text('utf-8') == text
+        print('up to date' if same else 'engine/garmentnames.py differs')
+        sys.exit(0 if same else 1)
+    OUT.write_text(text, 'utf-8')
+    print('wrote', OUT, len(text), 'bytes,', len(table), 'names')
+
+
+if __name__ == '__main__':
+    main()

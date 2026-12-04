@@ -2369,14 +2369,15 @@
     ['cosmetics', 'Makeup, nails and grillz'], ['piercings', 'Piercings'], ['hair', 'Hair'], ['tattoos', 'Tattoos'], ['phone', 'Phone cases and mods'],
     ['weapons', 'Weapons'], ['gear', 'Weapon parts']];
   // Other parts of this section plug in here, each a category of its own after Weapon parts, shown for the character picked
-  // above: {id, name, count: (s, who) => number, picked: (s, who) => number, main: (s, who) => html}. Their edits travel in
+  // above: {id, name, count: (s, who) => number, picked: (s, who) => number, main: (s, who) => html}. The Outfit editor
+  // follows Saved outfits, which links to it. Their edits travel in
   // their own draft key and edit kind, like items do: the Saved outfits (outfits.py) in d.outfits, {lucia: [ids], jason: [ids]}
   const WD_MORE = [{id: 'outfits', name: 'Saved outfits', count: (s, who) => ofOpen(s.file, who).length,
                     picked: (s, who) => ofPicks(s.file, who).length, main: (s, who) => ofMain(s, who)},
-                   {id: 'equip', name: 'Equip item by hash', count: () => null, picked: (s, who) => (draftOf(s.file).equip?.[who]?.equip?.length || 0) + (draftOf(s.file).equip?.[who]?.unequip?.length || 0),
-                    main: (s, who) => eqMain(s, who)},
                    {id: 'outfit-editor', name: 'Outfit editor', count: () => null, picked: (s, who) => Object.keys(draftOf(s.file).outfitEditor?.[who]?.slots || {}).length,
-                    main: (s, who) => oeMain(s, who)}];
+                    main: (s, who) => oeMain(s, who)},
+                   {id: 'equip', name: 'Equip item by hash', count: () => null, picked: (s, who) => (draftOf(s.file).equip?.[who]?.equip?.length || 0) + (draftOf(s.file).equip?.[who]?.unequip?.length || 0),
+                    main: (s, who) => eqMain(s, who)}];
   const WD_TAG = {game: 'Game save', edited: 'Edited saves only', edition: 'Edition or bonus', story: 'Story item'};
   const WD_LEGEND = {game: 'Seen in a game-written save.', edited: 'Only seen in edited saves: the game may drop it.', edition: 'Edition or bonus item.',
     story: 'Story item: adding it before its mission may clash.'};
@@ -2386,29 +2387,55 @@
   const wdKey = (who, id, gun) => `${who}|${id}|${gun || ''}`;
   const whoName = who => who === 'jason' ? 'Jason' : 'Lucia';
 
-  // an item's name: the game's text, else its type and numbers (garments) or its id without the prefix, else its hash
+  // an item's name: the game's text, else its readable name (gnParts), else its type and numbers (garments) or its id
+  // without the prefix, else its hash
   function wdName(e, types) {
     if (e.t) return e.t;
+    const p = gnParts(e.id);
+    if (p) return p[0];
     const n = e.n || '', g = /^garment_s01_([a-z]+)_(?:fr1|mr1)_\d{3}_\d{3}$/.exec(n);
     if (g) return types[g[1]] || g[1];
     if (n) { const x = n.replace(WD_STRIP, '').replace(/_/g, ' '); return x.charAt(0).toUpperCase() + x.slice(1); }
     return '0x' + e.id.toUpperCase();
   }
+  // Readable names (engine/garmentnames.py via the catalogue's 'labels', or the engine's labelParts): [words, style,
+  // colour, variant, src]. DISPLAY ONLY: nothing the page sends depends on them. The words are shown as they are (type
+  // words, shop and costume names, like the game's names, aren't translated), except a bare kind word ("Makeup"),
+  // which is the page's own; the numbers read "Style 35, colour 24", a text the page translates.
+  const gnParts = (id, parts) => parts || S.catalog?.labels?.[id] || null;
+  function gnDetail(p) {
+    if (!p) return '';
+    const [, st, co, va] = p, out = [];
+    if (st != null) out.push(`Style ${st}`);
+    if (co != null) out.push(out.length ? `colour ${co}` : `Colour ${co}`);
+    if (va != null) out.push(`variant ${va}`);
+    return out.join(', ');
+  }
+  // the name as HTML: the words (kept as written, or translated when only the kind is known), then the numbers
+  function gnName(id, parts, fallback) {
+    const p = gnParts(id, parts);
+    if (!p) return fallback ? `<span class="nm" data-no-i18n>${esc(fallback)}</span>` : '<span class="nm">Costume piece</span>';
+    return `<span class="nm"${p[4] === 'kind' ? '' : ' data-no-i18n'}>${esc(p[0])}</span>`;
+  }
   function wdIndex() {
     if (WDX || !S.catalog || S.catalog.failed) return WDX;
     const C = S.catalog, byId = new Map(), byCat = {}, fits = {};
     for (const e of C.items) {
+      const p = e.t ? null : C.labels?.[e.id], g = /^garment_s01_([a-z]+)_/.exec(e.n || '');
       e.name = wdName(e, C.types);
-      const g = /^garment_s01_[a-z]+_(?:fr1|mr1)_(\d{3})_(\d{3})$/.exec(e.n || '');
-      e.sub = g ? `${g[1]} · ${g[2]}` : e.t && e.n ? e.n : e.t ? '0x' + e.id.toUpperCase() : '';   // several Golf Clubs: the hash tells them apart
-      e.text = `${e.name} ${e.sub} ${e.n || ''} ${e.id} 0x${e.id}`.toLowerCase();
+      e.lp = p;                                       // the readable name's parts, for the numbers and the order
+      e.anon = p ? p[4] === 'kind' : !e.t && !e.n;    // only its kind is known: listed after the named ones, with its hash
+      e.sub = p ? (e.anon ? '0x' + e.id.toUpperCase() : gnDetail(p)) : e.t && e.n ? e.n : e.t ? '0x' + e.id.toUpperCase() : '';   // several Golf Clubs: the hash tells them apart
+      e.text = `${e.name} ${e.sub} ${g ? C.types[g[1]] || '' : ''} ${e.n || ''} ${e.id} 0x${e.id}`.toLowerCase();
       byId.set(e.id, e);
       (byCat[e.cat] ||= []).push(e);
       for (const g2 of e.g || []) (fits[g2] ||= []).push(e);
     }
     const rank = e => e.k === 'weapon_kit' ? (e.b ? 0 : 1) : e.k === 'camo' ? 2 : e.k === 'finish' ? 3 : 4;
-    const anon = e => !e.t && !e.n ? 1 : 0;           // items known only by their hash go after the named ones
-    for (const l of Object.values(byCat)) l.sort((a, b) => anon(a) - anon(b) || a.name.localeCompare(b.name) || a.sub.localeCompare(b.sub) || a.id.localeCompare(b.id));
+    const anon = e => e.anon ? 1 : 0;                // items known only by their kind go after the named ones
+    const num = (e, i) => e.lp?.[i] ?? -1;            // style, colour and variant as numbers: 2 before 12
+    for (const l of Object.values(byCat)) l.sort((a, b) => anon(a) - anon(b) || a.name.localeCompare(b.name) || num(a, 1) - num(b, 1) || num(a, 2) - num(b, 2)
+      || num(a, 3) - num(b, 3) || a.sub.localeCompare(b.sub) || a.id.localeCompare(b.id));
     for (const l of Object.values(fits)) l.sort((a, b) => rank(a) - rank(b) || anon(a) - anon(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
     return (WDX = {byId, byCat, fits, guns: C.guns, max: C.itemMax, limit: C.itemLimit});
   }
@@ -2646,7 +2673,7 @@
       const lock = e.k === 'weapon' && ammoTab.has(e.id);
       const name = e.k === 'weapon_kit' && e.b ? 'Standard kit, with its default parts' : e.name;
       return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-wd-item="${esc(e.id)}" data-wd-gun="${esc(gun || '')}" data-wd-kind="${esc(e.k)}" ${on ? 'checked' : ''} ${lock ? 'disabled' : ''}>
-        ${e.k === 'weapon' ? `<span class="pic">${weaponPic(e.n, e.t)}</span>` : ''}<span class="txt"><span class="nm"${e.k === 'weapon_kit' && e.b ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub" data-no-i18n>${esc(e.sub)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
+        ${e.k === 'weapon' ? `<span class="pic">${weaponPic(e.n, e.t)}</span>` : ''}<span class="txt"><span class="nm"${(e.k === 'weapon_kit' && e.b) || e.anon ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub"${e.lp && !e.anon ? '' : ' data-no-i18n'}>${esc(e.sub)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
         <span class="tags">${e.tg.map(wdTag).join('')}</span></label></li>`;
     }).join('');
     return `<ul class="wd-list${W.cat === 'weapons' ? ' with-pics' : ''}">${rows}</ul>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="wd-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : ''}`;
@@ -2772,7 +2799,7 @@
     const staged = [...(d.equip || []).map(h => ['Equip', h]), ...(d.unequip || []).map(h => ['Unequip', h])];
     const status = {worn: 'Worn', owned: 'In the wardrobe, not worn', not_owned: 'Not in the wardrobe', half: 'Half worn (one mark only)'};
     const locked = (d.equip?.length || 0) + (d.unequip?.length || 0) > 0;      // the options are part of what was checked when staging
-    const card = !it ? '' : `<div class="callout ${it.known && it.compatible ? '' : 'danger'}"><p><b data-no-i18n>${esc(it.known ? it.name : 'Unknown item')}</b> <span class="fig" data-no-i18n>0x${esc(it.hash.toUpperCase())}</span></p>
+    const card = !it ? '' : `<div class="callout ${it.known && it.compatible ? '' : 'danger'}"><p><b data-no-i18n>${esc(it.known ? it.label || it.name : it.label || 'Unknown item')}</b> <span class="fig" data-no-i18n>0x${esc(it.hash.toUpperCase())}</span>${it.known && it.label && it.name && it.name !== it.label ? ` <span class="note" data-no-i18n>${esc(it.name)}</span>` : ''}</p>
       ${it.known ? `<ul class="note">
         <li>Slot: <span data-no-i18n>${esc((it.slotName || it.slot).replace(/^slotid_wardrobe_/, '').replace(/_/g, ' '))}</span></li>
         ${it.state !== undefined ? `<li>How it’s worn (StateName): ${it.state ? `<span class="fig" data-no-i18n>0x${esc(it.state.toUpperCase())}</span>, ` : 'unknown, '}${esc(it.stateWhy || '')}</li>` : ''}
@@ -2802,9 +2829,10 @@
   function eqSearch(who) {
     const code = who === 'jason' ? 'J' : 'L', q = EQ.q.trim().toLowerCase();
     const found = q.length < 2 || !WDX ? [] : [...WDX.byId.values()].filter(e => e.l === 4 && e.c.includes(code)
-      && (e.id.includes(q.replace(/^0x/, '')) || wdName(e, S.catalog.types).toLowerCase().includes(q) || (e.n || '').includes(q) || e.cat.includes(q) || slotHint(e).includes(q))).slice(0, 20);
+      && (e.id.includes(q.replace(/^0x/, '')) || e.text.includes(q) || e.cat.includes(q) || slotHint(e).includes(q))).slice(0, 20);
     return `<search class="row"><label class="vh" for="eq-q">Search the catalogue</label><input id="eq-q" type="search" class="in" data-eq-q placeholder="Search the catalogue (name, type or hash)" value="${esc(EQ.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></search>
-      ${found.length ? `<ul class="oe-found">${found.map(e => `<li><button class="btn small quiet" data-act="eq-pick" data-id="${e.id}">Use</button> <span data-no-i18n>${esc(wdName(e, S.catalog.types))}</span> <span class="fig" data-no-i18n>0x${e.id.toUpperCase()}</span> <span class="note">${esc(e.cat)}</span></li>`).join('')}</ul>`
+      ${found.length ? `<ul class="oe-found">${found.map(e => `<li><div class="oe-kit-txt">${gnName(e.id, e.lp, e.name)}<span class="sub">${e.lp && !e.anon ? `<span>${esc(gnDetail(e.lp))}</span>` : ''}${oeHash(e.id)}</span></div>
+          <button type="button" class="btn small" data-act="eq-pick" data-id="${e.id}">Use</button></li>`).join('')}</ul>`
         : q.length >= 2 ? '<p class="note">Nothing in the catalogue matches.</p>' : ''}`;
   }
   async function eqLookup(s, who, hash, mode) {
@@ -2889,25 +2917,73 @@
   // a word for a slot the catalogue's names and categories don't give: the gloves (filed under "bags", unnamed) sit at
   // joaat('slotid_wardrobe_gloves'), so searching "gloves" finds them
   const slotHint = e => e.s === 'f5da1b9e' ? 'gloves' : '';
-  // a garment's name: the item catalogue's type words for a garment name, else as given
-  const oeKitLabel = k => { const m = /^garment_s01_([a-z]+)_/.exec(k.name || ''); return m ? S.catalog?.types?.[m[1]] || k.name : k.name; };
+  // a garment's words for search: its readable name, the numbers, its internal name and its hash
+  const oeText = (id, p, name) => `${p?.[0] || ''} ${gnDetail(p)} ${name || ''} ${id} 0x${id}`.toLowerCase();
+  // the hash, small and copyable (the same text Help's commands copy with)
+  const oeHash = id => `<button type="button" class="oe-hash fig" data-act="oe-copy" data-hash="0x${esc(id.toUpperCase())}" title="Copy the hash" data-no-i18n>0x${esc(id.toUpperCase())}</button>`;
+  // where a garment goes ("lower layer 02"), from its wardrobe slot's name or its category
+  const oeWhere = k => (k.slotName || '').replace(/^slotid_wardrobe_/, '').replace(/_/g, ' ');
   // how a garment is worn (StateName): the states seen on it first, then the others, which the check flags as unverified
   function oeStatePick(c, k) {
     const seen = c.shown?.[k.id] || [], all = c.states || [], word = h => (all.find(s => s.hash === h)?.name || '0x' + h.toUpperCase()).replace(/_/g, ' ');
     const opt = h => `<option value="${h}" data-no-i18n ${h === k.state ? 'selected' : ''}>${esc(word(h))}</option>`, rest = all.map(s => s.hash).filter(h => !seen.includes(h));
     if (!seen.includes(k.state) && !rest.includes(k.state)) rest.unshift(k.state);
-    return ` <label class="oe-state">Worn <select data-oe="state" data-id="${k.id}">${seen.length ? `<optgroup label="Seen on this garment">${seen.map(opt).join('')}</optgroup>` : ''}
+    return `<label class="ga-sel oe-state"><span>How it’s worn</span><select data-oe="state" data-id="${k.id}">${seen.length ? `<optgroup label="Seen on this garment">${seen.map(opt).join('')}</optgroup>` : ''}
       <optgroup label="Not seen on it (unverified)">${rest.map(opt).join('')}</optgroup></select></label>`;
+  }
+  // how a read-only garment is worn: its state's word, flagged when no record shows it on this garment
+  function oeStateShown(c, k) {
+    const w = c.states?.find(s => s.hash === k.state)?.name;
+    return `<span class="oe-worn"><span class="lbl">Worn</span> <span class="ga-flag" data-no-i18n>${esc(w ? w.replace(/_/g, ' ') : '0x' + k.state.toUpperCase())}</span></span>`;
+  }
+  // one garment row: readable name first, then the numbers, where it goes and its hash; how it is worn; Remove
+  function oeRow(c, k, edit) {
+    const p = gnParts(k.id, k.labelParts), detail = gnDetail(p), where = oeWhere(k);
+    const unseen = edit && c.shown?.[k.id] && !c.shown[k.id].includes(k.state);
+    const flags = [k.owned === false ? '<span class="ga-flag">Not in the wardrobe</span>' : '', unseen ? '<span class="ga-flag warn">Unverified way of wearing it</span>' : '',
+      !p && !k.name ? '<span class="ga-flag">Unknown to Save Garage</span>' : ''].join('');
+    return `<li class="oe-kit">
+        <div class="oe-kit-txt">${gnName(k.id, k.labelParts, k.name && !/^garment_/.test(k.name) ? k.name : null)}
+          <span class="sub">${detail ? `<span>${esc(detail)}</span>` : ''}${where ? `<span data-no-i18n>${esc(where)}</span>` : ''}${oeHash(k.id)}</span>
+          ${flags ? `<span class="ga-flags">${flags}</span>` : ''}</div>
+        <div class="oe-kit-ctl">${edit ? oeStatePick(c, k) + `<button type="button" class="btn small quiet oe-rm" data-act="oe-remove" data-id="${k.id}">${ic('minus')}<span>Remove</span></button>` : oeStateShown(c, k)}</div></li>`;
   }
   const oeSlotLabel = (c, sl, file, who) => {
     const t = oeNow(file, who, c, sl.slot), lab = t ? (c.labels.find(l => l.hash === t.label)?.name || (t.label === '00000000' ? '' : '0x' + t.label.toUpperCase())) : '';
-    const edited = sl.slot in (draftOf(file).outfitEditor?.[who]?.slots || {});
-    return `${t ? `${lab || 'Outfit'} (${t.kits.length})` : 'Empty'}${edited ? ' • edited' : ''}`;
+    return {t, name: t ? lab || 'Outfit' : null, edited: sl.slot in (draftOf(file).outfitEditor?.[who]?.slots || {})};
   };
+  // the slot picker: the outfit worn now, then the 11 outfit slots, each with its name and how many garments it holds
+  function oePicker(s, who, c, sel) {
+    const chip = (val, num, name, n, edited, extra = '') => `<li><button type="button" class="oe-chip${edited ? ' is-edited' : ''}" data-act="oe-pick" data-slot="${val}" aria-pressed="${sel === val}">
+        <span class="oe-chip-n">${num}</span><span class="oe-chip-nm"${name && name.n ? ' data-no-i18n' : ''}>${name ? esc(name.n || name.t) : 'Empty'}</span>
+        <span class="oe-chip-m">${n == null ? '' : `<span>${esc(n === 1 ? '1 garment' : `${nf.format(n)} garments`)}</span>`}${edited ? '<span class="ga-flag new">Edited</span>' : ''}${extra}</span></button></li>`;
+    const cur = chip('current', 'Worn now', {t: 'Read only'}, c.current?.kits?.length ?? 0, false);
+    return `<div class="oe-pick"><h4 id="oe-pick-h">Outfit slot</h4><ul class="oe-chips" role="group" aria-labelledby="oe-pick-h">${cur}${c.slots.map((sl, i) => {
+      const x = oeSlotLabel(c, sl, s.file, who);
+      return chip(sl.slot, esc(`Slot ${i + 1}`), x.t ? (x.name === 'Outfit' ? {t: 'Outfit'} : {n: x.name}) : null, x.t ? x.t.kits.length : null, x.edited);
+    }).join('')}</ul></div>`;
+  }
+  // garments this character may get, matching the search: catalogue wardrobe items and garments the game has written for
+  // this character (its records, the bundled outfits), by readable name, type, internal name or hash
+  function oeFind(c, who, kits, q) {
+    const words = q.split(/\s+/).filter(Boolean), code = who === 'jason' ? 'J' : 'L', have = new Set(kits.map(k => k[0])), out = [], seen = new Set();
+    if (!words.length || q.length < 2 || !WDX) return out;
+    const ok = text => words.every(w => text.includes(w.replace(/^0x/, '')) || text.includes(w));
+    for (const id of Object.keys(c.shown || {})) {                       // the game wrote these for this character: no catalogue needed
+      if (have.has(id)) continue;
+      const e = WDX.byId.get(id), p = gnParts(id);
+      if (ok(oeText(id, p, e?.n) + (e ? ' ' + e.text : ''))) { out.push({id, p, n: e?.n, seen: true}); seen.add(id); }
+    }
+    for (const e of WDX.byId.values()) {
+      if (e.l !== 4 || !e.c.includes(code) || have.has(e.id) || seen.has(e.id)) continue;
+      if (ok(e.text + ' ' + e.cat + ' ' + slotHint(e))) out.push({id: e.id, p: e.lp || (e.t ? [e.t, null, null, null, 'game'] : null), n: e.n, cat: e.cat});
+    }
+    return out.sort((a, b) => (a.p?.[4] === 'kind') - (b.p?.[4] === 'kind') || (a.p?.[0] || '').localeCompare(b.p?.[0] || '') || (a.p?.[1] ?? -1) - (b.p?.[1] ?? -1) || (a.p?.[2] ?? -1) - (b.p?.[2] ?? -1) || (a.p?.[3] ?? -1) - (b.p?.[3] ?? -1));
+  }
   function oeMain(s, who) {
-    const head = `<div class="section-head of-head"><h3>Outfit editor</h3>${riskTag('experimental')}
+    const head = `<div class="section-head of-head oe-head"><h3>Outfit editor</h3>${riskTag('experimental')}
         <p>Edit ${whoName(who)}’s 11 saved-outfit slots: garments, name and flag. Wear an edited outfit by choosing it at a wardrobe in the game. Only garments, names and flags the game itself has written (or the item catalogue holds) are written. A garment that hid an outfit on a PS5, or two garments for the same part of the body, are refused, because one bad piece hides the whole outfit in the game.</p>
-        <p class="note">Outfits written by the contributor’s first version showed in a PS5 wardrobe and could be worn; this version hasn’t been tested on a PS5 yet.</p></div>`;
+        <p class="oe-ps5">Outfits written by the contributor’s first version showed in a PS5 wardrobe and could be worn; this version hasn’t been tested on a PS5 yet.</p></div>`;
     const D_ = OE.data[s.file];
     if (!D_) { oeLoad(s.file); return head + '<div class="callout">Reading the outfits…</div>'; }
     if (D_.loading) return head + '<div class="callout">Reading the outfits…</div>';
@@ -2915,51 +2991,57 @@
     const c = oeChar(s.file, who);
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR.save_outfits_layout)}${c?.problemDetail ? `<br><span class="note" data-no-i18n>${esc(c.problemDetail)}</span>` : ''}</div>`;
     const sel = (OE.sel[s.file] ||= {})[who] || 'current', dr = draftOf(s.file).outfitEditor?.[who] || {slots: {}};
-    const opts = `<option value="current" ${sel === 'current' ? 'selected' : ''}>Worn now (read only)</option>` + c.slots.map((sl, i) =>
-      `<option value="${sl.slot}" ${sel === sl.slot ? 'selected' : ''}>Slot ${i + 1}: ${esc(oeSlotLabel(c, sl, s.file, who))}</option>`).join('');
-    const comp = (k, slot) => `<li class="oe-kit"><span data-no-i18n>${esc(oeKitLabel(k) || 'Costume piece')}</span>
-        <span class="fig" data-no-i18n>0x${esc(k.id.toUpperCase())}</span> <span class="note" data-no-i18n>${esc((k.slotName || k.cat || '').replace(/^slotid_wardrobe_/, '').replace(/_/g, ' '))}</span>
-        ${k.owned === false ? '<span class="note">not in the wardrobe</span>' : ''}${slot ? oeStatePick(c, k) : ''}${slot ? ` <button class="btn small quiet" data-act="oe-remove" data-id="${k.id}">Remove</button>` : ''}</li>`;
     let body = '';
     if (sel === 'current') {
       const cur = c.current, empties = c.slots.filter(sl => !oeNow(s.file, who, c, sl.slot));
-      body = `<p class="note">The outfit ${whoName(who)} has on (slot <span data-no-i18n>${esc(cur.slot)}</span>). Change what is worn under Equip item by hash, or save it as a new outfit and add to it.</p>
-        <ul class="oe-kits">${cur.kits.map(k => comp(k, false)).join('')}</ul>
-        ${cur.wornElsewhere.length ? `<p class="note">Also worn, kept outside the outfit by the game (hats, glasses): <span class="fig" data-no-i18n>${cur.wornElsewhere.map(h => '0x' + h.toUpperCase()).join(', ')}</span></p>` : ''}
-        <div class="row"><button class="btn small primary" data-act="oe-from-current" ${empties.length ? '' : 'disabled'}>Save as a new outfit</button>
-          ${cur.wornElsewhere.length ? '<label><input type="checkbox" data-oe="with-props" checked> with the hat and glasses</label>' : ''}
-          ${empties.length ? '' : '<span class="note">No empty outfit slot.</span>'}</div>`;
+      const elsewhere = cur.wornElsewhere.map(h => ({id: h, state: null, labelParts: gnParts(h), owned: true}));
+      body = `<div class="oe-panel"><div class="oe-panel-head"><h4>What ${whoName(who)} has on</h4><span class="ga-flag">Read only</span></div>
+        <p class="note">This is the outfit record the game wears now. It isn’t changed here: change what is worn under Equip item by hash, or save it as a new outfit and edit that.</p>
+        ${cur.kits.length ? `<ul class="oe-kits">${cur.kits.map(k => oeRow(c, k, false)).join('')}</ul>`
+          : empty(`${whoName(who)}’s worn outfit record lists no garments in this save. The game may keep what is worn elsewhere (hats and glasses are listed below when it does).`, 'shirt')}
+        ${elsewhere.length ? `<h5 class="oe-sub">Also worn, kept outside the outfit by the game (hats, glasses)</h5><ul class="oe-kits">${elsewhere.map(k => `<li class="oe-kit"><div class="oe-kit-txt">${gnName(k.id, k.labelParts)}<span class="sub">${gnDetail(k.labelParts) ? `<span>${esc(gnDetail(k.labelParts))}</span>` : ''}${oeHash(k.id)}</span></div></li>`).join('')}</ul>` : ''}
+        <div class="row oe-acts"><button class="btn small primary" data-act="oe-from-current" ${empties.length && cur.kits.length ? '' : 'disabled aria-describedby="oe-from-why"'}>${ic('plus')}Save as a new outfit</button>
+          ${elsewhere.length ? '<label class="toggle"><input type="checkbox" role="switch" data-oe="with-props" checked><span class="track" aria-hidden="true"></span> with the hat and glasses</label>' : ''}
+          ${!cur.kits.length ? '<span class="note" id="oe-from-why">Nothing to copy: no garments are listed.</span>' : empties.length ? '<span class="note">Copies it into the first empty outfit slot, where you can change it.</span>' : '<span class="note" id="oe-from-why">No empty outfit slot. Empty one first.</span>'}</div></div>`;
     } else {
-      const t = oeNow(s.file, who, c, sel), kits = t ? t.kits : [], code = who === 'jason' ? 'J' : 'L', q = OE.q.trim().toLowerCase();
-      const found = q.length < 2 || !WDX ? [] : [...WDX.byId.values()].filter(e => e.l === 4 && e.c.includes(code) && !kits.some(k => k[0] === e.id)
-        && (e.id.includes(q.replace(/^0x/, '')) || wdName(e, S.catalog.types).toLowerCase().includes(q) || (e.n || '').includes(q) || e.cat.includes(q) || slotHint(e).includes(q))).slice(0, 20);
+      const t = oeNow(s.file, who, c, sel), kits = t ? t.kits : [], q = OE.q.trim().toLowerCase(), i = c.slots.findIndex(x => x.slot === sel);
+      const all = oeFind(c, who, kits, q), found = all.slice(0, 12), hashy = /^(0x)?[0-9a-f]{1,8}$/i.test(OE.q.trim());
       const labels = c.labels.map(l => `<option value="${l.hash}" ${t && t.label === l.hash ? 'selected' : ''}>${esc(l.name || '0x' + l.hash.toUpperCase())}</option>`).join('');
       const others = c.slots.filter(sl => sl.slot !== sel && !oeNow(s.file, who, c, sl.slot));
       const saves = (S.state?.slots || []).filter(x => x.file !== s.file);
-      body = `<ul class="oe-kits">${kits.length ? kits.map(([id, st]) => comp({...oeKitInfo(c, id), state: st}, true)).join('') : '<li class="note">No garments.</li>'}</ul>
-        <div class="row"><label>Name <select data-oe="label"><option value="00000000" ${!t || t.label === '00000000' ? 'selected' : ''}>(none: empty slot)</option>${labels}</select></label>
-          <label class="oe-flag">Flag <span class="with-unit"><input type="number" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></span> <span class="note" id="oe-flag-help">(meaning unknown; only 0, or the value the game already wrote for this outfit, is written)</span></label></div>
-        <search><form class="row" onsubmit="return false"><label class="vh" for="oe-q">Search the catalogue</label><input id="oe-q" type="search" class="in" data-oe="q" placeholder="Search garments, or a hash" value="${esc(OE.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-          <button class="btn small" type="submit" data-act="oe-add-hash">Add this hash</button></form></search>
-        ${found.length ? `<ul class="oe-found">${found.map(e => `<li><button class="btn small quiet" data-act="oe-add" data-id="${e.id}">Add</button> <span data-no-i18n>${esc(wdName(e, S.catalog.types))}</span> <span class="fig" data-no-i18n>0x${e.id.toUpperCase()}</span> <span class="note">${esc(e.cat)}</span></li>`).join('')}</ul>` : ''}
-        <div class="row of-acts">
-          <button class="btn small" data-act="oe-clear" ${t ? '' : 'disabled'}>Empty this slot</button>
-          <label>Duplicate to <select data-oe="dup"><option value="">…</option>${others.map(sl => `<option value="${sl.slot}">Slot ${c.slots.indexOf(sl) + 1}</option>`).join('')}</select></label>
-          <button class="btn small" data-act="oe-export" ${t ? '' : 'disabled'}>Export JSON</button>
-          <label class="btn small">Import JSON<input type="file" accept="application/json,.json" data-oe="import" class="vh"></label>
-          ${saves.length ? `<label>Copy to save <select data-oe="copy"><option value="">…</option>${saves.map(x => `<option value="${esc(x.file)}">${esc(x.subtitle || x.inner || x.file)}</option>`).join('')}</select></label>` : ''}
-          <button class="btn small quiet" data-act="oe-restore" ${sel in dr.slots ? '' : 'disabled'}>Restore the original</button></div>`;
+      const edited = sel in dr.slots, x = oeSlotLabel(c, c.slots[i], s.file, who);
+      const rows = kits.map(([id, st]) => oeRow(c, {...oeKitInfo(c, id), state: st}, true)).join('');
+      body = `<div class="oe-panel"><div class="oe-panel-head"><h4>${esc(`Slot ${i + 1}`)}${x.t ? `: <span${x.name === 'Outfit' ? '' : ' data-no-i18n'}>${esc(x.name)}</span>` : ''}</h4>${edited ? '<span class="ga-flag new">Edited</span>' : ''}${x.t ? '' : '<span class="ga-flag">Empty</span>'}</div>
+        <div class="oe-meta"><label class="ga-sel oe-name"><span>Name</span><select data-oe="label"><option value="00000000" ${!t || t.label === '00000000' ? 'selected' : ''}>(none: empty slot)</option>${labels}</select></label>
+          <label class="ga-sel oe-flag"><span>Flag</span><input type="number" class="in" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></label>
+          <p class="note" id="oe-flag-help">The flag’s meaning is unknown; only 0, or the value the game already wrote for this outfit, is written.</p></div>
+        <h5 class="oe-sub">${kits.length ? esc(kits.length === 1 ? '1 garment' : `${nf.format(kits.length)} garments`) : 'Garments'}</h5>
+        ${kits.length ? `<ul class="oe-kits">${rows}</ul>` : empty('No garments in this slot yet. Search below to add some, or pick “Worn now” and save what is worn as a new outfit.', 'shirt')}
+        <div class="oe-add"><h5 class="oe-sub" id="oe-add-h">Add a garment</h5>
+          <search class="finder"><span class="search">${ic('search')}<input id="oe-q" type="search" class="in" data-oe="q" aria-labelledby="oe-add-h" placeholder="Search by name, type or hash" value="${esc(OE.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></span>
+            ${hashy ? `<button class="btn small" type="button" data-act="oe-add-hash">${ic('plus')}Add this hash</button>` : ''}</search>
+          ${found.length ? `<ul class="oe-found" aria-label="Matching garments">${found.map(f => `<li><div class="oe-kit-txt">${gnName(f.id, f.p, f.n)}<span class="sub">${gnDetail(f.p) ? `<span>${esc(gnDetail(f.p))}</span>` : ''}${f.seen ? '<span>worn by this character in a record</span>' : ''}${oeHash(f.id)}</span></div>
+              <button type="button" class="btn small" data-act="oe-add" data-id="${f.id}">${ic('plus')}<span>Add</span></button></li>`).join('')}</ul>${all.length > found.length ? `<p class="note">${esc(`${nf.format(all.length - found.length)} more match. Add a word to narrow it, such as a style number.`)}</p>` : ''}`
+            : q.length >= 2 ? `<p class="note">${hashy ? 'Nothing listed matches. Add this hash to try it: the check says whether the game has written it for this character.' : 'Nothing matches. Try another word, such as “jeans”, “boots” or “cap”.'}</p>` : '<p class="note">Type at least two letters. Garments from the item catalogue and garments the game has written for this character are found.</p>'}</div>
+        <div class="oe-tools"><button class="btn small" data-act="oe-clear" ${t ? '' : 'disabled'}>Empty this slot</button>
+          <button class="btn small quiet" data-act="oe-restore" ${edited ? '' : 'disabled'}>${ic('restore')}Restore the original</button>
+          ${others.length ? `<label class="ga-sel"><span>Duplicate to</span><select data-oe="dup"><option value="">…</option>${others.map(sl => `<option value="${sl.slot}">${esc(`Slot ${c.slots.indexOf(sl) + 1}`)}</option>`).join('')}</select></label>` : ''}
+          ${saves.length ? `<label class="ga-sel"><span>Copy to save</span><select data-oe="copy"><option value="">…</option>${saves.map(z => `<option value="${esc(z.file)}">${esc(z.subtitle || z.inner || z.file)}</option>`).join('')}</select></label>` : ''}
+          <button class="btn small quiet" data-act="oe-export" ${t ? '' : 'disabled'}>Export JSON</button>
+          <label class="btn small quiet file-btn">Import JSON<input type="file" accept="application/json,.json" data-oe="import" class="vh"></label></div></div>`;
     }
     const ch = OE.check[s.file];
     const checkOut = !ch ? '' : ch.refused ? `<div class="callout danger">${esc(oeErr[ch.refused] || ch.refused)}${ch.detail ? ` <span class="note" data-no-i18n>${esc(ch.detail)}</span>` : ''}</div>`
-      : `<div class="callout">${Object.entries(ch.problems?.[who] || {}).map(([sl, ps]) => ps.length ? `<p>Slot <span data-no-i18n>${esc(sl)}</span>: ${ps.map(p => esc(oeErr[p] || p)).join(' ')}</p>` : '').join('')}
+      : `<div class="callout${Object.values(ch.problems?.[who] || {}).some(ps => ps.length) ? '' : ' info'}">${Object.entries(ch.problems?.[who] || {}).map(([sl, ps]) => ps.length ? `<p>${esc(`Slot ${c.slots.findIndex(z => z.slot === sl) + 1}`)}: ${ps.map(p => esc(oeErr[p] || p)).join(' ')}</p>` : '').join('')}
          <p class="note">Preview: ${(ch.preview || []).map(p => esc(p.label)).join('; ') || 'nothing to change'}</p></div>`;
-    const n = Object.keys(dr.slots).length;
-    return head + `<div class="row"><label>Outfit slot <select data-oe="slot">${opts}</select></label></div>${body}
-      <div class="row"><label><input type="checkbox" data-oe="ack" ${dr.acknowledgeUnverified ? 'checked' : ''}> Write unverified states or names too (a way of wearing or a game title not yet seen on this garment or outfit)</label></div>
-      <div class="row of-acts"><button class="btn small primary" data-act="oe-check" ${n ? '' : 'disabled'}>Check the changes</button>
-        <button class="btn small quiet" data-act="oe-undo" ${(OE.hist[s.file] || []).length ? '' : 'disabled'}>Undo</button>
-        <span class="note">${n ? `${nf.format(n)} slot(s) edited, saved with “Save edits”.` : 'No slot edited.'}</span></div>${checkOut}`;
+    const n = Object.keys(dr.slots).length, undo = (OE.hist[s.file] || []).length;
+    const status = n ? `${nf.format(n)} slot(s) edited, saved with “Save edits”.` : 'No slot edited yet. Pick a slot above and change its garments or name; the changes are listed here.';
+    return head + oePicker(s, who, c, sel) + body + `
+      <div class="oe-bar${n ? ' is-on' : ''}"><p class="oe-status" aria-live="polite">${esc(status)}</p>
+        <div class="row"><button class="btn small primary" data-act="oe-check" ${n ? '' : 'disabled aria-describedby="oe-why"'}>${ic('check')}Check the changes</button>
+          <button class="btn small quiet" data-act="oe-undo" ${undo ? '' : 'disabled aria-describedby="oe-why"'}>${ic('restore')}Undo</button>
+          ${n && !ch ? '<span class="note">Check before saving: it shows what the game would refuse.</span>' : ''}${!n ? '<span class="note" id="oe-why">Nothing to check or undo yet.</span>' : ''}</div>
+        <label class="toggle oe-ack"><input type="checkbox" role="switch" data-oe="ack" ${dr.acknowledgeUnverified ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Write unverified states or names too (a way of wearing or a game title not yet seen on this garment or outfit)</label></div>${checkOut}`;
   }
   async function oeAddHash(s, who, slot, hash) {
     const c = oeChar(s.file, who);
@@ -2980,6 +3062,14 @@
     const s = slotOf(S.slot); if (!s) return;
     const who = S.wd.who, c = oeChar(s.file, who); if (!c) return;
     const sel = OE.sel[s.file]?.[who] || 'current';
+    if (a === 'oe-pick') { (OE.sel[s.file] ||= {})[who] = b.dataset.slot; OE.q = ''; wdRender(true); $(`[data-act="oe-pick"][data-slot="${b.dataset.slot}"]`)?.focus(); return; }
+    if (a === 'oe-copy') {                                     // a garment's hash to the clipboard, as Help's commands
+      const text = b.dataset.hash, done = () => toast('Copied.', 'ok');
+      const select = () => { const r = document.createRange(); r.selectNodeContents(b); const x = getSelection(); x.removeAllRanges(); x.addRange(r);
+        try { if (document.execCommand('copy')) done(); } catch { /* left selected */ } };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, select); else select();
+      return;
+    }
     if (a === 'oe-check') {
       const edit = oeEdit(draftOf(s.file).outfitEditor);
       try { OE.check[s.file] = await api('/api/outfit-editor/check', {file: s.file, edit}); } catch (e) { OE.check[s.file] = {refused: e.code || 'request_failed'}; }
@@ -3109,9 +3199,11 @@
     }
     return n;
   }
-  // a garment's name: the catalogue's (the game's text, else its type), else the type of the name a hash search found
+  // a garment's name: the catalogue's game text, else its readable name (gnParts: costume pieces have one too), else the
+  // type of the name a hash search found; null (counted as a costume piece) when only its kind is known
   function ofGarmentName(g) {
-    const e = WDX?.byId.get(g.id);
+    const e = WDX?.byId.get(g.id), p = e?.t ? null : gnParts(g.id);
+    if (p) return p[4] === 'kind' ? null : p[0];
     if (e && (e.t || e.n)) return e.name;
     const m = /^garment_s01_([a-z]+)_(?:fr1|mr1)_\d{3}_\d{3}$/.exec(g.n || '');
     return m ? S.catalog?.types?.[m[1]] || ofData(S.slot)?.types?.[m[1]] || m[1] : null;
@@ -3186,6 +3278,8 @@
         <button class="btn small" data-act="of-all" ${leftAll ? '' : 'disabled'}>Add all saved outfits</button>
         <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size || ofClears(s.file, who).length ? '' : 'disabled'}>Clear picks</button></div>
       <p class="note of-note-all">Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.</p>
+      <div class="ga-up-bar of-to-editor"><span class="ga-up-bar-txt">${ic('shirt')}<span><b>Want your own outfit?</b> Build one from any garments, or change a saved one, in the Outfit editor.</span></span>
+        <span class="ga-up-bar-acts"><button type="button" class="btn small" data-act="wd-cat" data-cat="outfit-editor">Open the Outfit editor${ic('chevron-right', 1)}</button></span></div>
       ${open.length || picks.size || occupied.length ? '' : empty('Nothing to add: each outfit is in this save already, or its slot holds another outfit.', 'check')}
       ${slots}
       <ul class="of-list" aria-label="Saved outfits">${cards}</ul>`;

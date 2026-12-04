@@ -702,15 +702,81 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .of-slot.on { border-color: rgb(253 93 98 / .7); background: rgb(253 93 98 / .1); }
 .of-slot-held { min-width: 0; overflow-wrap: anywhere; color: var(--sg-text-2); }
 .of-slot-ctl { display: inline-flex; }
-.of-slot-ctl select { max-width: 100%; }
+.of-slot .of-slot-ctl select { max-width: 100%; width: auto; min-width: 12rem; }
 .of-stats { margin: var(--sg-space-5) 0 var(--sg-space-3); }
 .of-acts { margin-bottom: var(--sg-space-2); }
 .of-note-all { margin: 0 0 var(--sg-space-4); }
-.oe-kits, .oe-found { display: grid; gap: var(--sg-space-1); list-style: none; padding: 0; margin: var(--sg-space-2) 0; }
-.oe-flag input { inline-size: 7ch; }
-.oe-kit, .oe-found li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; padding: .4rem .7rem; min-width: 0;
-  border-radius: var(--sg-radius-sm); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); overflow-wrap: anywhere; }
-.oe-kit .btn { margin-left: auto; }
+/* Outfit editor: the slot picker (the outfit worn now and the 11 outfit slots), the chosen slot's panel with its name,
+   flag and garments (readable name first, the numbers, where it goes and the hash, which copies; how it is worn; Remove),
+   the add-a-garment search, the slot's tools, and the bar that checks and undoes the changes. Built from the Wardrobe's
+   category buttons, the Garage's .ga-sel selects and .ga-flag pills */
+.oe-head .oe-ps5 { color: var(--sg-text-3); }
+.oe-pick { margin: var(--sg-space-4) 0 var(--sg-space-5); }
+.oe-pick h4, .oe-sub { margin: 0 0 var(--sg-space-2); font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-2); }
+.oe-chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr)); gap: 6px; }
+.oe-chip {
+  width: 100%; height: 100%; min-height: 4.1rem; display: grid; align-content: start; gap: .1rem; padding: .45rem .7rem .5rem; text-align: start;
+  border: 1px solid var(--sg-line-1); border-radius: var(--sg-radius-sm); background: var(--sg-surface-1); color: var(--sg-text-2); font: inherit; cursor: pointer;
+  transition: background-color var(--sg-dur-fast), border-color var(--sg-dur-fast), color var(--sg-dur-fast);
+}
+.oe-chip-n { font-size: var(--sg-text-label); color: var(--sg-text-3); font-weight: 600; }
+.oe-chip-nm { font-weight: 650; color: var(--sg-text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oe-chip-m { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .4rem; font-size: var(--sg-text-label); color: var(--sg-text-3); }
+.oe-chip-m .fig { font-size: .85rem; color: var(--sg-text-2); }
+.oe-chip.is-edited { border-style: dashed; border-color: rgb(255 196 92 / .5); }
+@media (hover: hover) and (pointer: fine) { .oe-chip:hover { background: var(--sg-surface-2); border-color: rgb(255 255 255 / .24); } }
+.oe-chip[aria-pressed="true"] { border-color: rgb(253 93 98 / .75); background: rgb(253 93 98 / .11); box-shadow: 0 0 0 1px rgb(253 93 98 / .25); }
+.oe-chip:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.oe-panel { display: grid; gap: var(--sg-space-3); padding: var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-1);
+  border: 1px solid var(--sg-line-1); box-shadow: var(--sg-elev-1); min-width: 0; }
+.oe-panel > .note { margin: 0; }
+.oe-panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.oe-panel-head h4 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.oe-meta { display: grid; grid-template-columns: minmax(0, 18rem) 7rem; align-items: end; gap: .4rem var(--sg-space-3); }
+.oe-meta .note { grid-column: 1 / -1; margin: 0; font-size: var(--sg-text-label); color: var(--sg-text-3); }
+.oe-flag input { width: 100%; min-height: var(--sg-control-h-sm); padding: 0 .6rem; font: 600 var(--sg-text-small)/1.2 var(--sg-font-text); }
+.oe-kits, .oe-found { display: grid; gap: 5px; list-style: none; padding: 0; margin: 0; }
+.oe-kit, .oe-found li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .45rem var(--sg-space-4); min-width: 0; min-height: 3.1rem;
+  padding: .5rem .5rem .5rem .75rem; border-radius: var(--sg-radius-sm); background: var(--sg-surface-sunken); border: 1px solid transparent; }
+.oe-found li { background: none; border-color: var(--sg-line-1); }
+.oe-kit-txt { display: grid; gap: .15rem; min-width: 0; }
+.oe-kit-txt .nm { font-weight: 600; overflow-wrap: anywhere; }
+.oe-kit-txt .sub { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.oe-kit-txt .sub > span:not(:last-child)::after { content: "·"; padding-inline-start: .5rem; color: var(--sg-line-2); }
+.oe-kit-txt .ga-flags { margin-top: .1rem; }
+.oe-hash { padding: .05rem .4rem; border: 1px solid var(--sg-line-1); border-radius: var(--sg-radius-sm); background: none; color: var(--sg-text-3);
+  font-family: var(--sg-font-mono); font-size: .75rem; font-weight: 500; letter-spacing: var(--sg-tracking-code); cursor: copy; direction: ltr; user-select: all; }
+@media (hover: hover) and (pointer: fine) { .oe-hash:hover { color: var(--sg-text-1); border-color: var(--sg-line-2); } }
+.oe-hash:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 1px; }
+.oe-kit-ctl { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: .4rem var(--sg-space-2); }
+.oe-state { min-width: 9.5rem; }
+.oe-worn { display: inline-flex; align-items: center; gap: .35rem; font-size: var(--sg-text-label); color: var(--sg-text-3); }
+.oe-kit .ga-flag.warn, .oe-found .ga-flag.warn { color: var(--sg-sign-yellow-text); border-color: rgb(246 215 50 / .4); }
+.oe-panel .empty { margin: 0; padding: var(--sg-space-4); }
+.oe-add { display: grid; gap: var(--sg-space-2); padding-top: var(--sg-space-3); border-top: 1px solid var(--sg-line-1); }
+.oe-add .finder { margin: 0; }
+.oe-add > .note { margin: 0; }
+.oe-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem var(--sg-space-2); padding-top: var(--sg-space-3); border-top: 1px solid var(--sg-line-1); }
+.oe-tools .ga-sel { min-width: 8rem; }
+.oe-acts { margin-top: var(--sg-space-1); }
+.oe-bar { display: grid; gap: var(--sg-space-2); margin-top: var(--sg-space-4); padding: var(--sg-space-3) var(--sg-space-4); border-radius: var(--sg-radius-md);
+  background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); }
+.oe-bar.is-on { border-color: rgb(253 93 98 / .55); background: rgb(253 93 98 / .07); }
+.oe-bar .oe-status { margin: 0; font-weight: 600; color: var(--sg-text-1); font-size: var(--sg-text-small); }
+.oe-bar:not(.is-on) .oe-status { font-weight: 400; color: var(--sg-text-2); }
+.oe-bar .note { margin: 0; }
+.oe-ack { font-size: var(--sg-text-small); color: var(--sg-text-2); align-items: flex-start; }
+.oe-ack .track { flex: none; margin-top: .1rem; }
+.oe-bar + .callout { margin-top: var(--sg-space-3); }
+.of-to-editor { margin: 0 0 var(--sg-space-4); }
+@media (max-width: 600px) {
+  .oe-panel { padding: var(--sg-space-3); }
+  .oe-meta { grid-template-columns: minmax(0, 1fr) 6rem; }
+  .oe-kit, .oe-found li { grid-template-columns: minmax(0, 1fr); }
+  .oe-kit-ctl { justify-content: space-between; }
+  .oe-kit-ctl .oe-state { flex: 1 1 10rem; }
+  .oe-found li .btn { justify-self: start; }
+}
 .of-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--sg-space-2); list-style: none; padding: 0; margin: 0; }
 .of-card { display: grid; align-content: start; gap: .35rem; min-width: 0; padding: .6rem .75rem .75rem; border-radius: var(--sg-radius-sm);
   background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }
@@ -908,7 +974,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-pick-nm .sub, .ga-list .sub, .ga-prop-list .sub, .ga-ed-txt .sub { color: var(--sg-text-3); font-size: var(--sg-text-label); }
 .ga-pick-ctl { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: .5rem var(--sg-space-3); }
 .ga-sel { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; font-size: var(--sg-text-label); color: var(--sg-text-2); min-width: 0; max-width: 100%; }
-.ga-sel select {
+.ga-sel select, .of-slot-ctl select {
   appearance: none; -webkit-appearance: none; width: 100%; max-width: 100%; min-height: var(--sg-control-h-sm); padding: 0 2.2rem 0 .75rem; border-radius: var(--sg-radius-sm);
   text-overflow: ellipsis;
   border: 1px solid var(--sg-input-border); background-color: var(--sg-input-bg); color: var(--sg-text-1); font: 600 var(--sg-text-small)/1.2 var(--sg-font-text); cursor: pointer;
@@ -916,10 +982,10 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
   background-position: calc(100% - 16px) 52%, calc(100% - 10px) 52%; background-size: 6px 6px; background-repeat: no-repeat;
   transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out);
 }
-.ga-sel select option, .ga-sel select optgroup { background: var(--sg-surface-2); color: var(--sg-text-1); }
-@media (hover: hover) and (pointer: fine) { .ga-sel select:hover { border-color: var(--sg-input-border-hover); } }
-.ga-sel select:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
-[dir="rtl"] .ga-sel select { padding: 0 .75rem 0 2.2rem; background-position: 10px 52%, 16px 52%; }
+.ga-sel select option, .ga-sel select optgroup, .of-slot-ctl select option { background: var(--sg-surface-2); color: var(--sg-text-1); }
+@media (hover: hover) and (pointer: fine) { .ga-sel select:hover, .of-slot-ctl select:hover { border-color: var(--sg-input-border-hover); } }
+.ga-sel select:focus-visible, .of-slot-ctl select:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
+[dir="rtl"] .ga-sel select, [dir="rtl"] .of-slot-ctl select { padding: 0 .75rem 0 2.2rem; background-position: 10px 52%, 16px 52%; }
 .ga-sel.ga-none .ga-val { min-height: var(--sg-control-h-sm); display: flex; align-items: center; color: var(--sg-text-2); font-size: var(--sg-text-small); }
 /* Garage view switcher (Grid / List), result count, and visual vehicle card grid */
 .ga-view { display: inline-flex; align-items: center; padding: 3px; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-control); background: var(--sg-input-bg); gap: 2px; flex: none; }
