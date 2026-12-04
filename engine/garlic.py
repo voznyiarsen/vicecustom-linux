@@ -120,6 +120,13 @@ class Unavailable(GarlicError):
         super().__init__('GarlicSaves is unavailable (HTTP %d)' % status)
 
 
+class JobFailed(GarlicError):
+    """The job ran and its worker ended it as failed (GarlicSaves' status 'failed', e.g. 'No saves could be decrypted' for
+    one Autosave of a download whose five manual saves decrypted fine). Nothing is wrong with the request, the key or
+    the connection, so it is about this one file: a download leaves that slot out and goes on (app.load_slot). Its text
+    is the worker's own error message."""
+
+
 class NetworkError(GarlicError):
     """No answer from GarlicSaves at all: curl failed (no connection, a timeout with nothing received, a DNS or proxy
     failure). Its text starts with 'network: ' and never holds the worker key."""
@@ -495,7 +502,7 @@ class Garlic:
             if last == 'done':
                 return j
             if last == 'failed':
-                raise GarlicError(j.get('error') or 'job failed')
+                raise JobFailed(j.get('error') or 'job failed')
             time.sleep(self.check_every(time.time() - t0))
         given_up()
         raise GarlicError('job timed out')
