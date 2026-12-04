@@ -1,0 +1,141 @@
+"""Apply again (engine/reapply.py, GET /api/completion/reapply): a Completion line the save already reads as done is
+offered again only when the page's pick for it would still change bytes, and applying that pick twice is idempotent.
+
+Synthetic saves: the stunts line, from a stats section with every stunt done (as an older version wrote it, without the
+county rows of pull request #101). The owner's game-written save, when present: every pick on it the 1.45 way (no hoop
+map categories, the video games at the counter level, no stunt county rows), then what reapply.check offers, applied,
+leaves nothing to offer, and applying it a second time gives the same bytes. The page's picks are checked against
+ui/app.js (LINE_PICK), so the engine checks what the button sends."""
+import os
+import pathlib
+import re
+import sys
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
+
+import synth
+import money
+import reapply
+import savedit
+import test_stunt_counties as stunts
+
+UI = pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js'
+REAL = '/home/helm/projects/gta-6-save/backups/20261124-052755_session-20261124-052644/decrypted-original/sdimg_SAVEDATASARC0005/SARC0005'
+ACTS = ['races', 'racechallenges', 'shootingranges', 'videogames', 'pool', 'minigolf', 'drones']
+
+
+def stats_save(edits=None):
+    """A save of one stats section with every stunt's rows, and the given stunt edits applied."""
+    b = synth.container([(money.SEC_STAT, stunts.stats().encode())])
+    return savedit.apply(b, {'stats': edits})[0] if edits else b
+
+
+def apply_again(b, found):
+    """b with every pick reapply.check found, as the page sends them: the parts in 'completion', the stunts as their
+    stat edits and stuntDiscovery."""
+    comp, stats = {}, []
+    for key, x in found.items():
+        if x['part'] == 'stunts':
+            stats += savedit.stunt_edits(savedit.section(b, money.SEC_STAT), x['choice']['groups'])
+            comp['stuntDiscovery'] = x['choice']['groups']
+        elif x['part'] in ('robberies', 'fencing', 'activities2', 'collectibles', 'compendium') and x['part'] in comp:
+            merged = 'categories' if x['part'] == 'collectibles' else 'groups' if x['part'] == 'compendium' else 'lines'
+            comp[x['part']][merged] += x['choice'][merged]
+            if x['part'] == 'activities2':
+                comp[x['part']]['level'].update(x['choice']['level'])
+        else:
+            comp[x['part']] = {k: (dict(v) if isinstance(v, dict) else list(v) if isinstance(v, list) else v)
+                               for k, v in x['choice'].items()}
+    return savedit.apply(b, {'stats': stats, 'completion': comp})[0]
+
+
+class Stunts(unittest.TestCase):
+    def test_done_without_county_rows_is_offered(self):
+        old = [e for e in savedit.stunt_edits(stunts.EMPTY, ['jumps', 'base', 'bridges']) if 'county' not in e['label']]
+        b = stats_save(old)
+        ids, n = reapply.stunts_choice(b)
+        self.assertEqual(ids, ['jumps', 'base', 'bridges'])
+        self.assertEqual(n, 10)                     # five county rows for the jumps and five for the bridges
+
+    def test_applied_once_it_is_not_offered_again(self):
+        b = stats_save(savedit.stunt_edits(stunts.EMPTY, ['jumps', 'base', 'bridges']))
+        self.assertEqual(reapply.stunts_choice(b), (['jumps', 'base', 'bridges'], 0))
+        self.assertEqual(savedit.stunt_edits(savedit.section(b, money.SEC_STAT), ['jumps', 'base', 'bridges']), [])
+
+    def test_nothing_done_nothing_offered(self):
+        self.assertEqual(reapply.stunts_choice(stats_save()), ([], 0))
+
+
+class Picks(unittest.TestCase):
+    def test_picks_match_the_page(self):
+        """Each pick is the one the page's Apply again sends (ui/app.js LINE_PICK, pickRob, pickColl, FEAT_ALL)."""
+        js = UI.read_text(encoding='utf-8')
+        body = re.search(r'const LINE_PICK = \{(.*?)\};', js, re.S).group(1)
+        page = {k: v.replace("'", '').replace(' ', '').split(',') for k, v in re.findall(r"(\w+): \[([^\]]*)\]", body)}
+        part = {'rob': None, 'coll': 'collectibles', 'feat': None, 'comp': 'compendium', 'act': 'activities2'}
+        for key, (p, choice) in reapply.PICKS.items():
+            kind, *rest = page[key]
+            want = rest[0] if part[kind] is None else part[kind]
+            self.assertEqual(p, want, key)
+            inner = rest[-1]
+            if kind == 'rob':
+                self.assertEqual(choice['lines'], [inner], key)
+            elif kind == 'coll':
+                self.assertEqual(choice['categories'], [inner], key)
+            elif kind == 'comp':
+                self.assertEqual(choice['groups'], [inner], key)
+        for key in reapply.ACTIVITY_LINES:
+            self.assertEqual(page[key], ['act', key])
+        self.assertIn("hoops: {hoops: 'all', scored: true, county_counters: 'update'}", js)
+        self.assertEqual(reapply.PICKS['hoops'][1], {'hoops': 'all', 'scored': True, 'county_counters': 'update'})
+
+    def test_activity_level_follows_the_page(self):
+        self.assertEqual(reapply.activity_choice({'key': 'videogames', 'confidence': 'verified'})['level'], {'videogames': 'full'})
+        self.assertEqual(reapply.activity_choice({'key': 'races', 'confidence': 'inferred'})['level'], {'races': 'counter'})
+        raise_ = {'key': 'shootingranges', 'confidence': 'verified', 'belowGold': 3, 'counter': 42, 'of': 42}
+        self.assertIsNone(reapply.choice('shootingranges', [raise_]))     # the page offers Raise to gold instead
+        self.assertIsNone(reapply.choice('story'))
+        self.assertIsNone(reapply.choice('bret', [{'key': 'bret', 'confidence': 'counter_only'}]))
+
+
+@unittest.skipUnless(os.path.isfile(REAL), 'the owner\'s decrypted save is not on this computer')
+class RealSave(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        b = open(REAL, 'rb').read()
+        ids = ['jumps', 'base', 'bridges']
+        st = savedit.stunt_edits(savedit.section(b, money.SEC_STAT), ids)
+
+        def everything(old):
+            return {'robberies': {'lines': ['bankjobs', 'paydayloans', 'smashngrabs', 'stickups', 'vaults'], 'vaults': 'large'},
+                    'fencing': {'lines': ['narcotics', 'jewelry', 'markedbills', 'vehicles'], 'character': 'lucia'},
+                    'collectibles': {'categories': ['cards', 'magazines', 'watches'], 'card_items': 'skip', 'watch_items': 'skip'},
+                    'activities': {'spots': 'all', 'character': 'lucia'},
+                    'hoops': dict({'hoops': 'all', 'scored': True, 'county_counters': 'update'}, **({'map': 'skip'} if old else {})),
+                    'vehicles': {'count': 'min'}, 'challenges': {'categories': 'all'}, 'compendium': {'groups': ['animals', 'weapons']},
+                    'activities2': {'lines': ACTS, 'unverified_ok': False, 'level': {
+                        k: 'full' if k == 'shootingranges' or (k == 'videogames' and not old) else 'counter' for k in ACTS}},
+                    'stuntDiscovery': ids}
+        cls.new = savedit.apply(b, {'stats': st, 'completion': everything(False)})[0]
+        cls.old = savedit.apply(b, {'stats': [e for e in st if 'county' not in e['label']], 'completion': everything(True)})[0]
+
+    def test_this_versions_save_has_nothing_to_apply_again(self):
+        self.assertEqual(reapply.check(self.new), {})
+
+    def test_an_older_versions_save_is_offered_what_it_misses(self):
+        found = reapply.check(self.old)
+        self.assertEqual(set(found), {'hoops', 'stunts', 'videogames'})      # #96, #101 and #97
+        self.assertEqual(found['stunts']['choice'], {'groups': ['jumps', 'base', 'bridges']})
+        self.assertEqual(found['videogames']['choice']['level'], {'videogames': 'full'})
+
+    def test_applying_again_is_idempotent(self):
+        found = reapply.check(self.old)
+        once = apply_again(self.old, found)
+        self.assertNotEqual(once, self.old)
+        self.assertEqual(reapply.check(once), {})
+        self.assertEqual(apply_again(once, found), once)                     # the same picks a second time: same bytes
+
+
+if __name__ == '__main__':
+    unittest.main()

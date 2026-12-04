@@ -1323,6 +1323,7 @@ details.sr h4 { margin: var(--sg-space-5) 0 var(--sg-space-2); font-size: calc(v
 .pending .job-line { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem var(--sg-space-4); }
 .pending .job-line small { color: var(--sg-text-2); }
 .pending .job-line > .detail, .pending .job-line > .log { flex-basis: 100%; margin: 0; }
+.pending > .autosave-tip { flex-basis: 100%; margin: 0; }
 .pending .review { padding: var(--sg-space-2) var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-2); border: 1px solid var(--sg-line-1); }
 .copy-panel { flex-basis: 100%; display: grid; gap: var(--sg-space-3); padding: var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-2); border: 1px solid var(--sg-line-1); }
 .copy-panel p { margin: 0; max-width: 80ch; color: var(--sg-text-2); font-size: var(--sg-text-small); }

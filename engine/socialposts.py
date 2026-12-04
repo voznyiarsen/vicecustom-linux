@@ -28,7 +28,7 @@ WHAT IT WRITES (that one slot's PostStateFlags, nothing else)
 
 RISK: tested in game. A user confirmed the edit re-opens the activity on a save already past the story (Chapter 4 or
 later), where it normally can no longer be started; the forum method was reported on a Chapter 3 save (eversi1ver's
-play-through). Card gta-main-11, issues #29 and #68. Credit: eversi1ver and the GTA forum post whose author described
+play-through). sk666 then played the re-offered task to the end on a PS5 and got the car and the garage (issue #68). Card gta-main-11, issues #29 and #68. Credit: eversi1ver and the GTA forum post whose author described
 the "entry 89, 0 -> 1" method, and Kumima who wrote the steps up in issue #68.
 """
 import featurelib as fl

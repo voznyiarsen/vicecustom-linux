@@ -444,6 +444,17 @@ game's name for the cheat where its text has one that plainly matches, else `nul
 two trackers (5 challenges and all of them), which the save can't tell apart; `unmatched` is the 23 trackers that held
 no progress in any save checked, with the 23 cheats they are between them.
 
+## GET /api/completion/reapply?file=…
+
+The checklist lines this save already reads as done where the page's pick for the line would still change the save,
+for example a save completed by a version without the hoop map categories (#96), the activity menu unlocks (#97) or
+the stunt county counters (#101): `{"lines": {"hoops": {"part": "hoops", "choice": {"hoops": "all", "scored": true,
+"county_counters": "update"}, "changes": 2}, "stunts": {"part": "stunts", "choice": {"groups": ["jumps", "base",
+"bridges"]}, "changes": 10}}}`. Each pick is run on its own through the part's apply, without writing anything, and a
+line is listed only when that changes bytes (`engine/reapply.py`); `changes` is the number of log entries it wrote.
+The 100% figure isn't part of the check. `stunts` is the stat edits of `POST /api/stunt-edits` for `groups` plus their
+`stuntDiscovery`. The page shows these lines as "Done, can be updated" with an Apply again button.
+
 ## GET /api/world?file=…
 
 The time of day (`clock`), `health` and `healthMax` (250, the game's overpowered maximum), and the armour of both
