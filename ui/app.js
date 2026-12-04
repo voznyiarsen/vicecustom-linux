@@ -5548,6 +5548,7 @@
       'The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.', 'MIT']];
   // [name, where to find them when it isn't GitHub, what they did]
   const PEOPLE = [
+    ['bacedgod', '', 'the export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5.'],
     ['HelloMoon-1', '', 'PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix, and the plate and spot-picker ideas.'],
     ['ImNotTom', '', 'the PS5 Pro findings behind the send-back fix.'],
     ['marczukmichal', '', 'the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.'],

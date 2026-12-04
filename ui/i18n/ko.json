@@ -2769,5 +2769,6 @@
 "Replace the file in it with your download, under exactly this name, then unmount the save.": "그 안의 파일을 다운로드한 파일로 정확히 이 이름으로 교체한 다음 세이브를 마운트 해제하세요.",
 "Start the game and load the save. It gets the current time, so it counts as the newest.": "게임을 시작하고 세이브를 불러오세요. 현재 시간이 들어가므로 가장 최신 세이브로 취급됩니다.",
 "Download for Garlic Manager": "Garlic Manager용으로 다운로드",
-"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "Xbox, VIctory 또는 Whiplash의 세이브를 데이터 전송으로 보내는 것은 아직 테스트하지 않았습니다."
+"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "Xbox, VIctory 또는 Whiplash의 세이브를 데이터 전송으로 보내는 것은 아직 테스트하지 않았습니다.",
+"the export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5.": "탈옥한 PS5용 Garlic Manager 내보내기, 그리고 PS5에서 처음 로드된 Xbox 세이브."
 }

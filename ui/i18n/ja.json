@@ -2769,5 +2769,6 @@
 "Replace the file in it with your download, under exactly this name, then unmount the save.": "中のファイルをダウンロードしたファイルで置き換え、名前はこのとおりにしてから、セーブデータをアンマウントしてください。",
 "Start the game and load the save. It gets the current time, so it counts as the newest.": "ゲームを起動してセーブデータを読み込んでください。現在の時刻が付くので、最新のセーブとして扱われます。",
 "Download for Garlic Manager": "Garlic Manager用にダウンロード",
-"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "Xbox、VIctory、Whiplashのセーブデータをデータ転送で送ることはまだテストしていません。"
+"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "Xbox、VIctory、Whiplashのセーブデータをデータ転送で送ることはまだテストしていません。",
+"the export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5.": "脱獄したPS5向けのGarlic Manager用エクスポートと、PS5で初めて読み込まれたXboxのセーブデータ。"
 }

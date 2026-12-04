@@ -2772,5 +2772,6 @@
 "Replace the file in it with your download, under exactly this name, then unmount the save.": "用你下载的文件替换其中的文件，名称必须与此完全相同，然后卸载存档。",
 "Start the game and load the save. It gets the current time, so it counts as the newest.": "启动游戏并读取存档。它会带上当前时间，因此算作最新的存档。",
 "Download for Garlic Manager": "为 Garlic Manager 下载",
-"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "用数据传输发送来自 Xbox、VIctory 或 Whiplash 的存档尚未测试。"
+"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "用数据传输发送来自 Xbox、VIctory 或 Whiplash 的存档尚未测试。",
+"the export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5.": "面向已越狱 PS5 的 Garlic Manager 导出，以及第一个在 PS5 上读取的 Xbox 存档。"
 }

@@ -1415,8 +1415,10 @@ Xbox cloud download to Send back, wherever the player is on the way.
 
 A jailbroken PS5 with Garlic Manager takes the `ps5-container` export instead, with no Data Transfer and no GarlicSaves
 sign-in. An unedited Xbox Series Autosave converted this way (the same ciphertext, version 1, the current time, filled to
-2 MiB) was loaded in the game on a jailbroken PS5 (PPSA38500) on 3 Dec 2026. That file was made by a separate script with
-the same steps; a manual slot, an edited save and a save moved to another slot haven't been loaded on a console yet.
+2 MiB) was loaded in the game on two jailbroken PS5s (pull request #109): on 3 Dec 2026 a file made by a separate script
+with the same steps (PPSA38500, system software 12.60), then this export itself (7.61, Garlic Manager v1.15-beta23),
+played on, saved and loaded again. A manual slot, an edited save and a save moved to another slot haven't been loaded on
+a console yet.
 
 ### Errors
 

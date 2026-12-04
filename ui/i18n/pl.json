@@ -2769,5 +2769,6 @@
 "Replace the file in it with your download, under exactly this name, then unmount the save.": "Zastąp plik w nim swoim pobraniem, dokładnie pod tą nazwą, a potem odmontuj zapis.",
 "Start the game and load the save. It gets the current time, so it counts as the newest.": "Uruchom grę i wczytaj zapis. Dostaje bieżący czas, więc liczy się jako najnowszy.",
 "Download for Garlic Manager": "Pobierz dla Garlic Manager",
-"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "Wysyłanie zapisu z Xboxa, VIctory lub Whiplash przez Przenoszenie danych nie zostało jeszcze przetestowane."
+"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "Wysyłanie zapisu z Xboxa, VIctory lub Whiplash przez Przenoszenie danych nie zostało jeszcze przetestowane.",
+"the export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5.": "eksport dla Garlic Manager na PS5 po jailbreaku i pierwszy zapis z Xboxa wczytany na PS5."
 }

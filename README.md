@@ -33,8 +33,9 @@ levels, the 100% checklist and more.
 - **PS5:** no jailbreak, and nothing is installed on the console. Your PS5 sends the save to your computer through its
   own Data Transfer feature, you edit it in Save Garage, and the PS5 takes it back the same way.
 - **Xbox Series, VIctory and Whiplash (experimental):** Save Garage also opens and edits story saves from these, and can
-  write them back for VIctory and Whiplash or move them to a PS5. None of it has been tested yet, so the app marks it
-  "Experimental, not tested yet", and saves can't go back onto an Xbox console yet. See
+  write them back for VIctory and Whiplash or move them to a PS5. Only an unedited Xbox Autosave has been tested so far,
+  loaded on a jailbroken PS5 through Garlic Manager, so the app marks the rest "Experimental, not tested yet", and saves
+  can't go back onto an Xbox console yet. See
   [Other platforms](#other-platforms-experimental).
 
 Run it on your own Windows, macOS or Linux computer in one of two ways: **in your web browser** (the web-based
@@ -179,8 +180,9 @@ your original save, and the original is backed up on your computer before anythi
 
 Save Garage also opens GTA VI story saves from an **Xbox Series**, **VIctory** and **Whiplash**, edits them in every
 section above, and writes them back for their own platform or converts them for another. None of it has been tested on
-those platforms yet, so the app marks it "Experimental, not tested yet". On a PS5, one Xbox Autosave has been loaded, on a
-jailbroken console through Garlic Manager.
+those platforms yet, so the app marks it "Experimental, not tested yet". On a PS5, an unedited Xbox Autosave has been
+loaded on two jailbroken consoles through Garlic Manager (thanks to bacedgod); a manual save, an edited save and Data
+Transfer haven't been tested yet.
 
 - **Open a save file** (on the Connect, Download and Edit steps, under "Open a save on this computer") takes a decrypted
   PS5 save, an Xbox cloud save download (its folder), an Xbox "Save Game Data" file, a VIctory save or the zip that
@@ -610,6 +612,7 @@ The app also links to **[xbox-cloud-save-downloader](https://github.com/ardax12/
 
 | Contributor | What they did | Pull requests and issues |
 |---|---|---|
+| **[bacedgod](https://github.com/bacedgod)** | The export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5. | [#109](https://github.com/NotHGM/save-garage/pull/109) |
 | **[HelloMoon-1](https://github.com/HelloMoon-1)** | PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix, and the plate and spot-picker ideas. | [#10](https://github.com/NotHGM/save-garage/pull/10), [#14](https://github.com/NotHGM/save-garage/pull/14), [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23), [#35](https://github.com/NotHGM/save-garage/pull/35), [#31](https://github.com/NotHGM/save-garage/issues/31), [#32](https://github.com/NotHGM/save-garage/pull/32), [#33](https://github.com/NotHGM/save-garage/pull/33), [#34](https://github.com/NotHGM/save-garage/pull/34), [#40](https://github.com/NotHGM/save-garage/pull/40), [#42](https://github.com/NotHGM/save-garage/pull/42), [#41](https://github.com/NotHGM/save-garage/pull/41) |
 | **[ImNotTom](https://github.com/ImNotTom)** | The PS5 Pro findings behind the send-back fix. | [#10](https://github.com/NotHGM/save-garage/pull/10) |
 | **[marczukmichal](https://github.com/marczukmichal)** | The Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask's hash. | [#104](https://github.com/NotHGM/save-garage/issues/104), [#105](https://github.com/NotHGM/save-garage/pull/105), [#106](https://github.com/NotHGM/save-garage/pull/106), [#107](https://github.com/NotHGM/save-garage/pull/107) |

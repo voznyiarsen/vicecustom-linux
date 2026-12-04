@@ -2769,5 +2769,6 @@
 "Replace the file in it with your download, under exactly this name, then unmount the save.": "استبدل الملف الموجود فيه بما نزّلته، بهذا الاسم تمامًا، ثم ألغِ تحميل ملف الحفظ.",
 "Start the game and load the save. It gets the current time, so it counts as the newest.": "شغّل اللعبة وحمّل ملف الحفظ. يحصل على الوقت الحالي، لذا يُعدّ الأحدث.",
 "Download for Garlic Manager": "تنزيل لـ Garlic Manager",
-"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "لم يُختبر بعد إرسال ملف حفظ من Xbox أو VIctory أو Whiplash عبر نقل البيانات."
+"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "لم يُختبر بعد إرسال ملف حفظ من Xbox أو VIctory أو Whiplash عبر نقل البيانات.",
+"the export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5.": "التصدير لـ Garlic Manager على جهاز PS5 مكسور الحماية، وأول ملف حفظ من Xbox يُحمَّل على PS5."
 }
