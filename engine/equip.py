@@ -31,8 +31,18 @@ REFUSED (FeatureError, nothing written)
   at that slot outside the outfit's kits: a wardrobe row at the slot is flagged worn but its item isn't among the active
   kits, as Lucia's hat and glasses are, held in the entry's $0xcabbe057 head props, which this never writes),
   same_slot (two items to equip at one slot in one edit), equip_layout (a section isn't laid out as above, the active
-  outfit can't be found, or ActiveOutfitSlot is one of the 11 saved-outfit slots, which no game-written save shows and
-  whose records must stay named), bad_request, verify_failed, and items.apply's refusals when it has to add the item.
+  outfit can't be found, or it is one of the 11 saved-outfit slots and has no name), bad_request, verify_failed, and
+  items.apply's refusals when it has to add the item.
+
+WHEN THE CHARACTER WEARS A SAVED OUTFIT
+  ActiveOutfitSlot is usually one of the game's own 20 slots, but the game also wears a saved outfit directly: Jason's
+  ActiveOutfitSlot is his saved outfit e251a9c6 (named) in a player's game-written SARC0005, and the Outfit editor's
+  notes say the same of Lucia's "Crime Wave". 1.48.0 refused every lookup and edit then with equip_layout, so the Outfit
+  editor's add by hash (which asks this module how a garment is worn) and Equip item by hash both said "nothing can be
+  equipped" (stoney9228, .pedro22.). The two marks are the same in that case, so the kit goes into that saved outfit's
+  IncludedKits (the outfit keeps its name, and so its place in the wardrobe list; outfits.py accepts a named record
+  with any kits, or none) and inspect() says so ('wornOutfit': {'slot', 'saved': True}), as does the log line. A saved
+  outfit worn without a name (a record outfits.py refuses) is still equip_layout.
   The StateName evidence is read from `evidence` (the save before the rest of the same patch) when given, so another
   part of the patch (an outfit written with an unverified state) can't become evidence for this one.
 """
@@ -50,6 +60,7 @@ import player as P
 
 FEATURE = 'equip'
 LOOKS, K_OUTFITS, K_ACTIVE, K_SAVED, K_KITS, K_KIT, K_STATE = P.LOOKS, P.K_OUTFITS, P.K_ACTIVE, P.K_SAVED, P.K_KITS, P.K_KIT, P.K_KIT_STATE
+K_LABEL = '$0xce95106e'                                         # a SavedOutfits record's WardrobeName
 BASE = P.KIT_BASE
 WHO = ('lucia', 'jason')
 OUTFIT_SLOTS = frozenset(int(x, 16) for x in D.OUTFIT_SLOTS)  # the 11 saved-outfit slots (never the outfit being worn here)
@@ -155,9 +166,19 @@ def _wardrobes(inv_txt):
     return out
 
 
+def worn_slot(t, who):
+    """The slot (int) of the outfit `who` has on (its ActiveOutfitSlot), or None when it can't be read."""
+    try:
+        e = next(x for x in json.loads(t)[fl.CODE][fl.key(LOOKS)][K_OUTFITS] if x.get('$key') == '0x%08x' % P.OUTFIT_KEY[who])
+        return int(e[K_ACTIVE]['$data'], 16)
+    except (StopIteration, KeyError, ValueError, TypeError):
+        return None
+
+
 def _active(t, who):
     """The kits of the outfit `who` has on: ((start, end) of the IncludedKits array, [(kit hash, (start, end))]).
-    equip_layout when the entry, the active outfit or its kits can't be located exactly."""
+    equip_layout when the entry, the active outfit or its kits can't be located exactly, or the outfit is a saved one
+    without a name."""
     try:
         s, _ = fl.walk(t, fl.CODE, fl.key(LOOKS), K_OUTFITS)
         for es, _ in fl.elements(t, s):
@@ -165,12 +186,12 @@ def _active(t, who):
             if '$key' not in m or P._hash_of(t, m['$key']) != P.OUTFIT_KEY[who]:
                 continue
             active = P._hash_of(t, m[K_ACTIVE])
-            if active in OUTFIT_SLOTS:
-                raise fl.FeatureError('equip_layout')               # the game wears a copy in its own slot; never a saved outfit
             recs = [r for r in (P._spans(t, rs) for rs, _ in fl.elements(t, m[K_SAVED][0]))
                     if '$key' in r and P._hash_of(t, r['$key']) == active]
             if active is None or len(recs) != 1 or K_KITS not in recs[0] or t[recs[0][K_KITS][0]] != ord('['):
                 raise fl.FeatureError('equip_layout')
+            if active in OUTFIT_SLOTS and (K_LABEL not in recs[0] or not P._hash_of(t, recs[0][K_LABEL])):
+                raise fl.FeatureError('equip_layout')               # a saved outfit worn: it must keep its name (WHEN ... SAVED OUTFIT)
             ks = recs[0][K_KITS]
             kits = []
             for es2, ee2 in fl.elements(t, ks[0]):
@@ -243,7 +264,8 @@ def inspect(b, who, hash_in, evidence=None):
     character has the item ('owned', its wardrobe rows), whether it is worn ('equipped': the row flag, 'inOutfit': the
     kit), 'keptElsewhere' (a row at this slot is flagged worn but its item isn't among the active kits: the game keeps
     that slot elsewhere in this save, $0xcabbe057 for head props; equip refuses it), 'status' (worn | owned | not_owned |
-    half, half meaning one mark only where the slot isn't kept elsewhere), 'compatible', and 'conflicts': what an equip
+    half, half meaning one mark only where the slot isn't kept elsewhere), 'compatible', 'wornOutfit' (the slot of the
+    outfit worn, and 'saved' when it is one of the 11 saved outfits, which an equip then changes), and 'conflicts': what an equip
     would take off (other worn rows at the slot, other catalogue kits at the slot in the active outfit). The StateName
     evidence comes from `evidence` (PlayerAppearance text) when given, else from this save."""
     if who not in WHO:
@@ -259,7 +281,10 @@ def inspect(b, who, hash_in, evidence=None):
     rows = [(i, sl, f) for (i, sl, f) in wd[1] if i == h]
     own = int(r['slot'], 16) if r.get('slot') else None
     r['wearable'] = any(sl == own for _, sl, _ in rows)            # a wardrobe row at the item's own slot (a locker copy isn't)
-    ks, kits = _active(s.text(LOOKS), who)
+    lt = s.text(LOOKS)
+    ks, kits = _active(lt, who)
+    worn = worn_slot(lt, who)
+    r['wornOutfit'] = {'slot': '%08x' % worn, 'saved': worn in OUTFIT_SLOTS}     # a saved outfit worn: the kit goes into it
     r['owned'] = bool(rows)
     r['inOutfit'] = any(k == h for k, _ in kits)
     rows = [x for x in rows if x[1] == own]                          # only the wardrobe row counts as worn or not
@@ -408,9 +433,11 @@ def apply(b, edit, evidence=None):
             r = resolve(h)
             if not did:
                 continue
-            log.append({'what': 'equip', 'label': 'Garment %s (%s): %s' % ('put on' if on else 'taken off', P.NAME[who], r.get('name') or '%08x' % h),
+            saved = worn_slot(lt, who) in OUTFIT_SLOTS
+            log.append({'what': 'equip', 'label': 'Garment %s (%s%s): %s' % ('put on' if on else 'taken off', P.NAME[who],
+                                                                       ', in the saved outfit worn' if saved else '', r.get('name') or '%08x' % h),
                         'from': 'worn' if not on else 'off', 'to': 'worn' if on else 'off', 'character': who, 'hash': '%08x' % h,
-                        'slot': r.get('slotName') or r.get('slot'), 'verified': r['verified'],
+                        'slot': r.get('slotName') or r.get('slot'), 'verified': r['verified'], 'savedOutfit': saved,
                         'replaced': ['%08x' % k for k in gone if k != h]})
     if lt == lt0 and it == it0:
         return b, log

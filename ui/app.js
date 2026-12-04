@@ -2913,6 +2913,7 @@
         ${it.state !== undefined ? `<li>How it’s worn (StateName): ${it.state ? `<span class="fig" data-no-i18n>0x${esc(it.state.toUpperCase())}</span>, ` : 'unknown, '}${esc(it.stateWhy || '')}</li>` : ''}
         <li>For: ${it.who.map(w => whoName(w)).join(', ') || 'nobody'}${it.compatible ? '' : ` (not ${whoName(who)})`}</li>
         <li>${esc(status[it.status] || it.status)}${it.keptElsewhere ? ' (the game keeps this slot outside the outfit in this save: it can’t be changed here)' : ''}</li>
+        ${it.wornOutfit?.saved ? `<li>${esc(whoName(who))} is wearing one of the saved outfits, so equipping or unequipping changes that saved outfit too.</li>` : ''}
         ${it.tags.includes('edited') ? '<li>Only seen in edited saves, never in a game-written one.</li>' : ''}
         <li>${it.verified ? 'Verified: ' + esc(it.evidence) : 'Unverified: no game-written save shows this slot worn. The worn marks are copied from the vest’s.'}</li>
         ${it.conflicts.rows.length || it.conflicts.kits.length ? `<li>Equipping takes off ${nf.format(new Set([...it.conflicts.rows, ...it.conflicts.kits]).size)} other item(s) at the same slot.</li>` : ''}</ul>` : `<p class="note">Not in the item catalogue.</p>`}
