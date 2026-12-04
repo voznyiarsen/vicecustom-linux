@@ -2797,7 +2797,7 @@
       const name = e.k === 'weapon_kit' && e.b ? 'Standard kit, with its default parts' : e.name;
       return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-wd-item="${esc(e.id)}" data-wd-gun="${esc(gun || '')}" data-wd-kind="${esc(e.k)}" ${on ? 'checked' : ''} ${lock ? 'disabled' : ''}>
         ${e.k === 'weapon' ? `<span class="pic">${weaponPic(e.n, e.t)}</span>` : ''}<span class="txt"><span class="nm"${(e.k === 'weapon_kit' && e.b) || e.anon ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub"${e.lp && !e.anon ? '' : ' data-no-i18n'}>${esc(e.sub)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
-        <span class="tags">${e.tg.map(wdTag).join('')}</span></label></li>`;
+        <span class="tags">${e.tg.map(t => t === 'story' && e.sn ? wdTag(t).replace('<span ', `<span title="${esc(e.sn)}" `) : wdTag(t)).join('')}</span></label></li>`;
     }).join('');
     return `<ul class="wd-list${W.cat === 'weapons' ? ' with-pics' : ''}">${rows}</ul>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="wd-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : ''}`;
   }
