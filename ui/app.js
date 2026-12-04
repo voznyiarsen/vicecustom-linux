@@ -3031,15 +3031,22 @@
     wdRender(true);
   }
   // ---- Saved outfits (engine/outfits.py): ready-made saved outfits copied into Lucia's and Jason's outfit slots (the
-  // outfits of two finished saves from other players, and nine of Lucia's and seven of Jason's tested on a PS5), and
+  // outfits of two finished saves from other players, and 18 of Lucia's and seven of Jason's tested on a PS5), and
   // clearing or replacing a slot already in use. A part of Wardrobe and gear (WD_MORE); GET /api/items carries what each character can take and
-  // each outfit slot's occupancy ('outfits'). There are more outfits than slots, so an outfit goes into any empty outfit
-  // slot (the engine picks which: its own first) or replaces the outfit in a slot the player picks. The draft is
+  // each outfit slot's occupancy ('outfits'). There are more outfits than slots, so an outfit goes into an empty outfit
+  // slot (the engine picks which: the first in the save's order) or replaces the outfit in a slot the player picks. The
+  // game lists 10 saved outfits a character though the save has 11 slots, so no more than 10 are ever filled ('limit';
+  // a character's 'free' is the room left under it, 'over' when a save already has 11). The draft is
   // d.outfits[who] = [ids] to add, or {add: [ids], clear: [slot hexes], place: {id: slot hex}} once a slot is cleared or
   // replaced (ofPicks, ofClears, ofPlaces and ofSetDraft read and write it). Outfit and garment names are the game's,
   // kept as they are; a variant (hood up, hood down) is the page's own words
   const OF_KIT_BYTES = 73, OF_ROW_BYTES = 70;         // an outfit's garment in its record ({KitName, StateName} and a comma); a wardrobe row
-  const OF_VARIANT = {hood_up: '(hood up)', hood_down: '(hood down)'};
+  // the page's words for an outfit that shares its game name with another (outfitdata 'variant'), shown after the name
+  const OF_VARIANT = {hood_up: '(hood up)', hood_down: '(hood down)', hi_vis_vest: '(hi-vis vest)', flight_attendant: '(flight attendant)',
+    yellow_hi_vis: '(yellow hi-vis)', cream_suit: '(cream suit)', bandana: '(bandana)', chapter_2_jacket: '(Chapter 2 jacket)',
+    cap_vest_jeans: '(cap, vest, jeans)', blacked_out: '(blacked-out biker)', hospital_gown: '(hospital gown)'};
+  const OF_DISCORD = 'https://discord.gg/7EMQKtMX48';   // the Save Garage Discord (README), whose outfit showcase shows every outfit
+  const ofLimit = file => ofData(file)?.limit || 10;   // the most saved outfits the game lists a character
   const ofData = file => { const R = S.items[file]; return R && !R.failed ? R.outfits || null : null; };
   const ofChar = (file, who) => ofData(file)?.characters?.find(c => c.key === who) || null;
   // an outfit's garments can be added (the inventory read, or it holds no catalogue garment)
@@ -3056,10 +3063,13 @@
   const ofAuto = (file, who) => { const c = ofChar(file, who); if (!c || c.problem) return [];
     const picked = new Set(ofPicks(file, who)), place = ofPlaces(file, who);
     return c.outfits.filter(o => picked.has(o.id) && !place[o.id] && ofCan(c, o)); };
-  // the empty outfit slots there will be for outfits without a place: the empty ones, plus the cleared ones nothing replaces
+  // the room there will be for outfits without a place, as the engine counts it: the game lists 10 a character, so the
+  // slots in use after the clears and replaces (a replace keeps the count) leave 10 less that, never below 0 (an 11th
+  // filled slot, from the game or an older edit, leaves none)
   const ofRoom = (file, who) => { const c = ofChar(file, who); if (!c || c.problem || c.free == null) return 0;
-    const placed = new Set(Object.values(ofPlaces(file, who)));
-    return c.free + ofClears(file, who).filter(sl => !placed.has(sl)).length; };
+    const placed = new Set(Object.values(ofPlaces(file, who))), clears = ofClears(file, who);
+    const replaced = clears.filter(sl => placed.has(sl)).length, after = c.inUse - clears.length + replaced;
+    return Math.max(0, Math.min(ofLimit(file) - after, (c.empty ?? c.free) + clears.length - replaced)); };
   // the room left for more picks
   const ofLeft = (file, who) => Math.max(0, ofRoom(file, who) - ofAuto(file, who).length);
   // the picked outfits that will actually be written: the replaces, and as many of the others as there is room for (the
@@ -3104,10 +3114,12 @@
     const m = /^garment_s01_([a-z]+)_(?:fr1|mr1)_\d{3}_\d{3}$/.exec(g.n || '');
     return m ? S.catalog?.types?.[m[1]] || ofData(S.slot)?.types?.[m[1]] || m[1] : null;
   }
-  // an outfit as a card: its box, its name (the game's) or number, where it was found, a short list of its garments (the
-  // catalogue's names; costume pieces no save holds as an item are counted) and what picking it does, or why it can't be.
-  // replacing: this outfit replaces one in a slot chosen under Your outfit slots; room: an empty slot is left for it
-  function ofCard(c, o, title, on, replacing, room) {
+  // an outfit as a card: its box, its name (the game's) or number, where it was found and whether it was tested on a PS5,
+  // a short list of its garments (the catalogue's names; costume pieces no save holds as an item are counted), what PS5
+  // testing showed about wearing it (outfitdata 'notes', translated) and what picking it does, or why it can't be.
+  // replacing: this outfit replaces one in a slot chosen under Your outfit slots; room: there is room left for it under
+  // the game's limit; lim: that limit (10)
+  function ofCard(c, o, title, on, replacing, room, lim) {
     const can = ofCan(c, o), pickable = can && (on || room), names = [], adds = [];
     let pieces = 0;
     for (const g of o.garments) {
@@ -3119,14 +3131,16 @@
     const note = o.state === 'has' ? 'Already in this save.'
       : !can ? 'Its wardrobe items can’t be added to this inventory.'
       : replacing ? 'Will replace one of your outfits.'
-      : !pickable ? 'No empty outfit slot left. Empty or replace one under Your outfit slots.'
+      : !pickable ? `No room left: the game shows ${nf.format(lim)} saved outfits. Empty or replace one under Your outfit slots.`
       : adds.length === 1 ? 'Adds 1 garment to the wardrobe.' : adds.length ? `Adds ${nf.format(adds.length)} garments to the wardrobe.` : '';
     const id = `of-${c.key}-${o.id}`, checked = (pickable && on) || o.state === 'has';
     return `<li class="of-card${checked ? ' on' : ''}${pickable ? '' : ' off'}"><label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${pickable ? '' : 'disabled'}
           aria-describedby="${id}-g${note ? ` ${id}-note` : ''}">
         <span class="txt">${title ? ofTitleHtml(o, title) : `<span class="nm">${esc(`Outfit ${o.number}`)}</span>`}
-        <span class="wd-tag">${o.src === 'both' ? 'In both saves' : o.tested ? 'Tested on PS5' : 'In one save only'}</span></span></label>
-      <ul class="of-garments" id="${id}-g">${names.join('')}</ul>${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}</li>`;
+        ${o.src === 'leonida' ? '' : `<span class="wd-tag">${o.src === 'both' ? 'Found in 2 players’ saves' : 'Found in 1 player’s save'}</span>`}
+        ${o.tested ? '<span class="wd-tag">Tested on PS5</span>' : ''}</span></label>
+      <ul class="of-garments" id="${id}-g">${names.join('')}</ul>
+      ${o.notes?.length ? `<ul class="of-tips">${o.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}</li>`;
   }
   // an outfit's name as the page shows it: the game's name (numbered when two share it) and the variant in the page's words
   const ofTitleHtml = (o, title) => `<span class="nm"><span data-no-i18n>${esc(title)}</span>${o.variant && OF_VARIANT[o.variant] ? ` <span class="of-var">${OF_VARIANT[o.variant]}</span>` : ''}</span>`;
@@ -3143,11 +3157,16 @@
       <label class="of-slot-ctl"><span class="vh">What to do with this outfit slot</span>
         <select data-of-slot="${who}|${sl.slot}">${opts.join('')}</select></label></li>`;
   }
-  // the part's page: the character's outfits, the occupied slots' clear/replace controls, the empty-slot count and the actions
+  // the part's page: the intro (with the car trunk tip and the Discord's outfit showcase), the room left under the game's
+  // limit of 10 (and a warning when a save has 11 filled), the actions, the ready-made outfits' cards, then the occupied
+  // slots' clear/replace controls (below the cards, so the outfits are what people see first)
   function ofMain(s, who) {
-    const O = ofData(s.file);
+    const O = ofData(s.file), lim = ofLimit(s.file);
+    const ps5 = w => O?.characters?.find(x => x.key === w)?.outfits.filter(o => o.src === 'leonida').length || 0;
     const head = `<div class="section-head of-head"><h3>Saved outfits</h3>${riskTag('tested')}
-        <p>Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s and seven of Jason’s that were tested on a PS5. Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.</p></div>`;
+        <p>Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and ${nf.format(ps5('lucia') || 18)} of Lucia’s and ${nf.format(ps5('jason') || 7)} of Jason’s that were tested on a PS5. Each outfit goes into an empty outfit slot, up to the ${nf.format(lim)} the game shows, and a slot you already use can be emptied or replaced with any of them below.</p>
+        <p class="note">Add an outfit to a car trunk (Add to trunk) to keep props like goggles, tanks, masks and bandanas.</p>
+        <p class="note"><a href="${OF_DISCORD}" target="_blank" rel="noopener noreferrer">See every outfit in the Discord’s outfit showcase.${ic('external', 1)}</a></p></div>`;
     if (!O) return head + '<div class="callout">This part of the save can’t be read yet.</div>';
     const c = O.characters.find(x => x.key === who);
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'outfits_layout')] || ERR.save_outfits_layout)}</div>`;
@@ -3155,28 +3174,32 @@
     const placed = new Set(ofPlaced(s.file, who).map(o => o.id)), room = ofLeft(s.file, who);
     const left = Math.min(room, open.filter(o => !picks.has(o.id)).length);
     const leftAll = ['lucia', 'jason'].reduce((n, w) => n + Math.min(ofLeft(s.file, w), ofOpen(s.file, w).filter(o => !ofPicks(s.file, w).includes(o.id)).length), 0);
-    const projFree = Math.max(0, Math.min(O.slots || 11, room));   // empty-slot adds lower it, pure clears raise it, replaces are net zero
+    const projFree = Math.max(0, Math.min(lim, room));   // empty-slot adds lower it, pure clears raise it, replaces are net zero
     const key = o => o.name + '|' + (o.variant || '');
     const num = {}; for (const o of c.outfits) if (o.name) num[key(o)] = (num[key(o)] || 0) + 1;
     const seen = {}, titleGame = {};                     // two outfits with one name (Lucia's Jumpsuit, Jason's Police) are numbered
     for (const o of c.outfits) titleGame[o.id] = o.name ? o.name + (num[key(o)] > 1 ? ` (${seen[key(o)] = (seen[key(o)] || 0) + 1})` : '') : null;
     const titleDisp = o => (titleGame[o.id] || `Outfit ${o.number}`) + (o.variant && OF_VARIANT[o.variant] ? ' ' + OF_VARIANT[o.variant] : '');
     const titleOf = o => titleGame[o.id] ? ofTitleHtml(o, titleGame[o.id]) : `<span>${esc(`Outfit ${o.number}`)}</span>`;
-    const cards = c.outfits.map(o => ofCard(c, o, titleGame[o.id], picks.has(o.id), placed.has(o.id), room > 0)).join('');
+    const cards = c.outfits.map(o => ofCard(c, o, titleGame[o.id], picks.has(o.id), placed.has(o.id), room > 0, lim)).join('');
     const occupied = ofOccupied(s.file, who);
     const slots = occupied.length ? `<div class="of-slots"><h4>Your outfit slots</h4>
         <p class="note">Each outfit slot this save already uses. Empty one to free it, or replace it with any of the saved outfits below.</p>
         <ul class="of-slot-list" aria-label="Your outfit slots">${occupied.map(sl => ofSlotRow(c, s.file, sl, titleDisp, titleOf)).join('')}</ul></div>` : '';
     return head + `<div class="callout">Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.</div>
       ${c.itemsProblem ? `<p class="note">${esc(ERR['save_' + c.itemsProblem] || ERR.save_items_layout)}</p>` : ''}
-      <div class="wd-stats of-stats"><span><span class="lbl">Empty outfit slots left</span> <b class="wd-val">${esc(`${nf.format(projFree)} of ${nf.format(O.slots || 11)}`)}</b></span></div>
+      <div class="wd-stats of-stats"><span><span class="lbl">Outfit slots left</span> <b class="wd-val">${esc(`${nf.format(projFree)} of ${nf.format(lim)}`)}</b></span></div>
+      <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O.slots || 11)} outfit slots at most, starting from the first empty one.</p>
+      ${c.over ? `<div class="callout of-over" role="status">All ${nf.format(c.inUse)} outfit slots are in use, but the game shows ${nf.format(lim)}, so one of these outfits may not show.</div>` : ''}
       <div class="row of-acts"><button class="btn small primary" data-act="of-these" data-who="${who}" ${left ? '' : 'disabled'}>Add these outfits</button>
         <button class="btn small" data-act="of-all" ${leftAll ? '' : 'disabled'}>Add all saved outfits</button>
         <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size || ofClears(s.file, who).length ? '' : 'disabled'}>Clear picks</button></div>
-      <p class="note of-note-all">Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.</p>
+      <p class="note of-note-all">Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed, up to the ${nf.format(lim)} the game shows.</p>
       ${open.length || picks.size || occupied.length ? '' : empty('Nothing to add: each outfit is in this save already, or its slot holds another outfit.', 'check')}
-      ${slots}
-      <ul class="of-list" aria-label="Saved outfits">${cards}</ul>`;
+      <div class="of-ready"><h4>Ready-made outfits</h4>
+        <p class="note">“Found in 2 players’ saves” or “1 player’s save”: copied from saves other players shared. “Tested on PS5”: listed and worn in the game on a PS5.</p>
+        <ul class="of-list" aria-label="Saved outfits">${cards}</ul></div>
+      ${slots}`;
   }
   // Add these outfits (the character shown), Add all saved outfits (both characters) and Clear picks (the character shown).
   // Adding picks the outfits listed first, as many as there are empty slots, and keeps any clears/replaces already chosen;
