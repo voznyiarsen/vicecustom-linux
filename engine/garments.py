@@ -184,6 +184,28 @@ EVIDENCE = {
                          'GTA VI Explorer lists it as a colourway of the mask model masksnovelty_mr1_063, which only has a Jason '
                          'version. In the item catalogue as edited: not tested on a PS5 yet.',
                  'models': ['masksnovelty_mr1_063']},
+    # Credit Check's mask choice (1.49.0): the game gives the pair picked in the planning room, one mask each
+    # (tools/gen_storyitems.py, group masks, says how the pairs were found); tagged story in the catalogue
+    'ac5c6ab0': {'label': 'Old Person Mask (old man)', 'who': 'jason',
+                 'note': 'Jason’s mask of the "Old People" pair in Credit Check’s planning room: a latex old man’s head with grey '
+                         'hair (garment_s01_masksnovelty_mr1_053_001). The game’s name for it is "Old Person Mask". Game-written in '
+                         'the 100% save.',
+                 'models': ['masksnovelty_mr1_053']},
+    '7da2183b': {'label': 'Old Person Mask (old woman)', 'who': 'lucia',
+                 'note': 'Lucia’s mask of the "Old People" pair in Credit Check’s planning room: a latex old woman’s head with '
+                         'short messy hair (garment_s01_masksnovelty_fr1_055_001). The game’s name for it is "Old Person Mask". '
+                         'Game-written in the 100% save.',
+                 'models': ['masksnovelty_fr1_055']},
+    '96ca337c': {'label': 'Caricature Mask (smiling face)', 'who': 'jason',
+                 'note': 'Jason’s mask of the "Caricature" pair in Credit Check’s planning room: a pale smiling face '
+                         '(garment_s01_masksnovelty_mr1_027_001). The game’s name for it is "Caricature Mask". Game-written in the '
+                         'owner’s saves from Credit Check on.',
+                 'models': ['masksnovelty_mr1_027']},
+    '295fd6ea': {'label': 'Caricature Mask (smiling face)', 'who': 'lucia',
+                 'note': 'Lucia’s mask of the "Caricature" pair in Credit Check’s planning room: a pale smiling face '
+                         '(garment_s01_masksnovelty_fr1_027_001). The game’s name for it is "Caricature Mask". Game-written in the '
+                         'owner’s saves from Credit Check on.',
+                 'models': ['masksnovelty_fr1_027']},
 }
 
 
