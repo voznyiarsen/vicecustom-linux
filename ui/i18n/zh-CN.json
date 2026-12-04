@@ -2790,5 +2790,9 @@
 "Only one hairstyle per character is picked in one edit: a new pick replaces the earlier one.": "每次编辑每个角色只能选择一个发型：新的选择会替换之前的选择。",
 "Let me pick more than one (the salon may stop working)": "允许选择多个（美发沙龙可能无法使用）",
 "Only one hairstyle per character in one edit, so the new pick replaces the earlier one.": "每次编辑每个角色只能选择一个发型，因此新的选择会替换之前的选择。",
-"Story hairstyle": "剧情发型"
+"Story hairstyle": "剧情发型",
+"Mid-length wavy ponytail": "中长波浪马尾",
+"Curly low ponytail": "卷发低马尾",
+"Messy curly loose bun": "凌乱卷发松散丸子头",
+"Braided high bun": "编发高丸子头"
 }

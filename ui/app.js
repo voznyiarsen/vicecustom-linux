@@ -2593,7 +2593,7 @@
   // ---- Story hairstyles (Lucia) (engine/storyhair.py): one of Lucia's hairstyles from the story, which no barber sells,
   // given by swapping the hair kit in each of her looks in the save (her inventory and saved outfits stay as they are).
   // What she has now comes with GET /api/items (storyHair); the pick is d.storyHair = {lucia: {style: hex, colour:
-  // 'story' | 'keep'}}, and no key while nothing is picked. Two styles are PS5-tested, the other three not yet.
+  // 'story' | 'keep'}}, and no key while nothing is picked. Two styles are PS5-tested, the other seven not yet.
   const SH_COLOURS = [['story', 'Story dark colour'], ['keep', 'Keep her current colour']];
   function shCount(h) { return Object.values(h || {}).filter(v => v && v.style).length; }
   function shEdit(h) {

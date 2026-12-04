@@ -2787,5 +2787,9 @@
 "Only one hairstyle per character is picked in one edit: a new pick replaces the earlier one.": "Une seule coiffure par personnage est choisie par modification : un nouveau choix remplace le précédent.",
 "Let me pick more than one (the salon may stop working)": "Me laisser en choisir plusieurs (le salon peut cesser de fonctionner)",
 "Only one hairstyle per character in one edit, so the new pick replaces the earlier one.": "Une seule coiffure par personnage par modification, le nouveau choix remplace donc le précédent.",
-"Story hairstyle": "Coiffure de l’histoire"
+"Story hairstyle": "Coiffure de l’histoire",
+"Mid-length wavy ponytail": "Queue-de-cheval ondulée mi-longue",
+"Curly low ponytail": "Queue-de-cheval basse bouclée",
+"Messy curly loose bun": "Chignon flou bouclé",
+"Braided high bun": "Chignon haut tressé"
 }

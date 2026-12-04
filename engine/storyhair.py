@@ -21,7 +21,13 @@ THE STORY STYLES (STYLES; the game's names for the kits aren't known, the models
   6680f06e  Long braid           (a long French braid)                     tested on a PS5
   15a16cb0  Curly side ponytail  hairponytail_fr1_014_wavy_l08             not tested yet
   45cbd48b  Sleek high ponytail  hairponytail_fr1_012_straight_l08         not tested yet
+  f7d5f3de  Mid-length wavy ponytail  hairponytail_fr1_013_wavy_l08    not tested yet (its ready outfit: colour b9691420)
+  a1d959d6  Curly low ponytail   player_story000_00_hairponytail_fr1_001_wavy_l08, her own story ponytail model
+                                                                          not tested yet
+  afbc682d  Messy curly loose bun  hairbun_fr1_006_wavy_l06 ("Prologue hood down")  not tested yet
+  1b4a8b04  Braided high bun     hairtopknot_fr1_008_wavy_l06              not tested yet (its ready outfit: colour afa8b4c2)
   c3705dc9  Default ponytail     her default story ponytail, to switch back not tested yet
+  The last four were captured from the menu's ready outfits on 4 Dec 2026 and named from GTA VI Explorer's models.
   The story colour is b9691420 (dark; the barber's nearest is afa8b4c2 "Brown Dark 001").
 
 WHAT IT CHANGES ({'lucia': {'style': '<hex>', 'colour': 'story' | 'keep'}})
@@ -40,7 +46,7 @@ REFUSED (FeatureError, nothing written)
   bad_request, verify_failed.
 
 RISK: Chapter 2 waves and Long braid tested on the owner's PS5 (3-4 Dec 2026): with the colour b9691420 they loaded,
-stayed through a save and reload, and the barber still worked. The two ponytails and the default ponytail are the same
+stayed through a save and reload, and the barber still worked. The other seven styles are the same
 swap and are expected to work, but haven't been loaded on a console yet. Changing hair at a salon later replaces it.
 """
 import json
@@ -63,6 +69,10 @@ STYLES = (('a187dec1', 'Chapter 2 waves', 'wavy lob', True),
           ('6680f06e', 'Long braid', 'long French braid', True),
           ('15a16cb0', 'Curly side ponytail', 'hairponytail_fr1_014_wavy_l08', False),
           ('45cbd48b', 'Sleek high ponytail', 'hairponytail_fr1_012_straight_l08', False),
+          ('f7d5f3de', 'Mid-length wavy ponytail', 'hairponytail_fr1_013_wavy_l08', False),
+          ('a1d959d6', 'Curly low ponytail', 'player_story000_00_hairponytail_fr1_001_wavy_l08', False),
+          ('afbc682d', 'Messy curly loose bun', 'hairbun_fr1_006_wavy_l06', False),
+          ('1b4a8b04', 'Braided high bun', 'hairtopknot_fr1_008_wavy_l06', False),
           ('c3705dc9', 'Default ponytail', 'her default story ponytail', False))
 STYLE_IDS = {int(i, 16) for i, _, _, _ in STYLES}
 STORY_COLOUR = 0xb9691420

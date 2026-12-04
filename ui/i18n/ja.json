@@ -2787,5 +2787,9 @@
 "Only one hairstyle per character is picked in one edit: a new pick replaces the earlier one.": "1回の編集で選べる髪型はキャラクターごとに1つです：新しく選ぶと前の選択と置き換わります。",
 "Let me pick more than one (the salon may stop working)": "複数選べるようにする（サロンが使えなくなることがあります）",
 "Only one hairstyle per character in one edit, so the new pick replaces the earlier one.": "1回の編集で髪型はキャラクターごとに1つなので、新しい選択が前の選択と置き換わります。",
-"Story hairstyle": "ストーリーの髪型"
+"Story hairstyle": "ストーリーの髪型",
+"Mid-length wavy ponytail": "ミディアムのウェーブポニーテール",
+"Curly low ponytail": "カーリーなローポニーテール",
+"Messy curly loose bun": "ゆるいカーリーなメッシーバン",
+"Braided high bun": "編み込みのハイバン"
 }

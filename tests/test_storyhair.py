@@ -79,8 +79,9 @@ class Read(unittest.TestCase):
         r = H.read(save())
         c, = r['characters']
         self.assertEqual((c['key'], c['style'], c['colour'], c['records'], c['problem']), ('lucia', '%08x' % STYLE, '%08x' % COLOUR, 4, None))
-        self.assertEqual([x['id'] for x in r['styles']], ['a187dec1', '6680f06e', '15a16cb0', '45cbd48b', 'c3705dc9'])
-        self.assertEqual([x['tested'] for x in r['styles']], [True, True, False, False, False])
+        self.assertEqual([x['id'] for x in r['styles']], ['a187dec1', '6680f06e', '15a16cb0', '45cbd48b', 'f7d5f3de',
+                                                      'a1d959d6', 'afbc682d', '1b4a8b04', 'c3705dc9'])
+        self.assertEqual([x['tested'] for x in r['styles']], [True, True] + [False] * 7)
         self.assertEqual(r['storyColour'], 'b9691420')
 
     def test_a_story_style_is_named(self):
@@ -142,6 +143,13 @@ class Apply(unittest.TestCase):
         twice, log = H.apply(once, edit)
         self.assertEqual(twice, once)
         self.assertEqual(log, [])
+
+    def test_the_menu_captured_styles(self):
+        for h in (0xf7d5f3de, 0xa1d959d6, 0xafbc682d, 0x1b4a8b04):
+            with self.subTest(style='%08x' % h):
+                b = save()
+                out, _ = H.apply(b, {'lucia': {'style': '%08x' % h, 'colour': 'keep'}})
+                self.assertEqual(out, token_swap(b, {STYLE: h}))
 
     def test_back_to_the_default_ponytail(self):
         out, _ = H.apply(save(lucia_records(style=WAVES, colour=STORY_COLOUR)), {'lucia': {'style': 'c3705dc9', 'colour': 'keep'}})
