@@ -121,6 +121,8 @@
     save_fog_version: 'This save’s map data has a version Save Garage doesn’t know yet, so the map is left alone.',
     save_fog_entry: 'An entry in this save’s map data doesn’t look the way Save Garage expects, so the map is left alone.',
     save_fog_repeat: 'This save’s map data lists a region twice, so the map is left alone.',
+    save_teleport_no_player: 'This save has no player position yet, so where the player loads in can’t be changed.',
+    save_teleport_character: 'The player in this save isn’t the character the save was made as, so the position is left alone.',
     save_attributes_layout: 'This character’s attributes don’t have the 37 values Save Garage expects, so they are left alone.',
     save_relationship_locked: 'The game has locked the relationship at this point in the story, so it can’t be changed.',
     save_relationship_disabled: 'The game has switched the relationship off at this point in the story, so it can’t be changed.',
@@ -5228,7 +5230,7 @@
           <div class="inputs">${d.armour === 'full' ? '<span class="note">Will be filled. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="armour">Undo</button>'
             : `<button class="btn small" data-act="world-fill" data-what="armour" ${w.armour >= w.armourMax ? 'disabled' : ''}>${w.armour >= w.armourMax ? 'Already full' : 'Fill armour'}</button>`}</div></div>
       </div>
-      ${mapGroup(s)}${characterGroups(s)}`;
+      ${mapGroup(s)}${teleportGroup(s)}${characterGroups(s)}`;
   }
 
   // a World field with its own risk label; help is plain text
@@ -5254,6 +5256,57 @@
         : `<button class="btn small" data-act="world-fill" data-what="fog" ${F.missing ? '' : 'disabled'}>${F.missing ? 'Reveal the map' : F.known >= F.mapTotal ? 'Whole map revealed' : 'All known regions revealed'}</button>`;
     }
     return `<div class="group"><div class="section-head"><h3>Map</h3></div><div class="fields">${worldField('Reveal the map', 'tested', help, ctl)}</div></div>`;
+  }
+
+  // where the player loads in (teleport.py, experimental): a spot from the list, or a custom x/y/z under "Custom
+  // position". A spot's name is the area and a mission title (names, kept) and the kind of place (translated here,
+  // since a select's options are never translated by the page)
+  const xyz = p => `${nf2.format(p.x)}, ${nf2.format(p.y)}, ${nf2.format(p.z)}`;
+  const tpName = x => { const b = x.kind === 'save' ? T('Save spot') + (x.what ? ': ' + x.what : '') : T(x.what); return x.n ? `${b} ${x.n}` : b; };
+  const tpFull = x => `${x.area}, ${tpName(x)}`;
+  function teleportGroup(s) {
+    const P = S.world[s.file].teleport, t = draftOf(s.file).world.teleport;
+    const head = `<div class="section-head"><h3>Teleport</h3>${riskTag('experimental')}<p>Changes where the player loads in when the game opens this save. The save keeps one position, for the character it was made as, so the other character isn’t moved.</p></div>`;
+    if (!P || P.problem) return `<div class="group">${head}<div class="callout">${esc(P ? ERR['save_' + P.problem] || ERR.save_layout_changed : 'This part of the save can’t be read yet.')}</div></div>`;
+    const spot = t?.spot ? P.spots.find(x => x.id === t.spot) : null, custom = t?.custom;
+    const opt = x => `<option value="${esc(x.id)}" ${spot && spot.id === x.id ? 'selected' : ''}>${esc(tpName(x) + (x.high ? ' ' + T('(high up, maybe indoors)') : ''))}</option>`;
+    const groups = P.areas.map(a => [a, P.spots.filter(x => x.area === a)]).filter(([, xs]) => xs.length)
+      .map(([a, xs]) => `<optgroup label="${esc(a)}">${xs.map(opt).join('')}</optgroup>`).join('');
+    const pick = `<label class="ga-sel tp-sel"><span>Teleport to</span><select data-tp-spot>${`<option value="" ${spot ? '' : 'selected'}>${esc(T('Where the save was made (no change)'))}</option>`}${groups}</select></label>`;
+    const note = spot || custom ? `<span class="note">Will load in here. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="teleport">Undo</button>` : '';
+    const now = `<span class="help">Now at ${esc(xyz(P.position))}.</span><span class="help">${P.character === 'jason' ? 'Saved as Jason.' : 'Saved as Lucia.'}</span>`
+      + `<span class="help">Nearest spot in the list: <span data-no-i18n>${esc(tpFull(P.nearest))}</span> (${nf2.format(P.nearest.distance)} m away).</span>`;
+    const B = P.bounds, c = custom ? {x: custom.x, y: custom.y, z: custom.z} : (S.tp?.[s.file] || {});
+    const cell = (a, label) => `<div class="cell narrow"><label for="tp-${a}">${label}</label><span class="with-unit"><input id="tp-${a}" type="number" step="any" min="${B[a][0]}" max="${B[a][1]}" value="${esc(c[a] ?? '')}" data-tp="${a}"></span></div>`;
+    const open = S.keep.tpCustom || !!custom;
+    const exp = `<details class="plat-more tp-custom" data-keep="tpCustom" ${open ? 'open' : ''}><summary><span class="pm-text"><span>Custom position</span>${riskTag('experimental')}</span></summary>
+      <div class="plat-more-body"><p class="note">Any point on the map: x from ${nf.format(B.x[0])} to ${nf.format(B.x[1])}, y from ${nf.format(B.y[0])} to ${nf.format(B.y[1])}. ${nf.format(P.lift)} m is added to the height, so the player stands on the ground rather than in it. The height is the part most likely to go wrong: start from a spot nearby and change it a little.</p>
+      <div class="fields"><div class="field"><div class="name">Custom position<span class="help">${custom ? 'Will load in here. Save edits to apply it.' : 'Fill in all three to use it.'}</span></div>
+        <div class="inputs">${cell('x', 'X (east)')}${cell('y', 'Y (north)')}${cell('z', 'Z (height)')}
+          <div class="world-acts"><button class="btn small" data-act="tp-fill" data-from="${spot ? 'spot' : 'now'}">${spot ? 'Start from the chosen spot' : 'Start from the current position'}</button></div></div></div></div></div></details>`;
+    return `<div class="group tp">${head}
+      <div class="callout">Keep your backup. A wrong height can drop the player or leave them under the map. Inside a building, or somewhere only open during a mission, the game may not let them in. A save made during a mission may put them back where the mission needs them. The car they parked stays where it was.</div>
+      <div class="fields"><div class="field"><div class="name">Load in at ${riskTag('experimental')}${now}</div>
+        <div class="inputs">${pick}${note ? `<div class="world-acts">${note}</div>` : ''}</div></div></div>${exp}</div>`;
+  }
+  // the custom position's three fields: all valid, it is the choice; anything else clears a custom choice
+  function onTeleport(el) {
+    const s = slotOf(S.slot), P = s && S.world[s.file]?.teleport;
+    if (!P || P.problem) return;
+    const d = draftOf(s.file).world, box = el.closest('.tp-custom'), v = {}, raw = {};
+    let ok = true;
+    for (const a of ['x', 'y', 'z']) {
+      const inp = box.querySelector(`[data-tp="${a}"]`), n = Number(inp.value), lo = P.bounds[a][0], hi = P.bounds[a][1];
+      const good = inp.value.trim() !== '' && Number.isFinite(n) && n >= lo && n <= hi;
+      raw[a] = inp.value;
+      inp.setAttribute('aria-invalid', good || inp.value.trim() === '' ? 'false' : 'true');
+      if (good) v[a] = n; else ok = false;
+    }
+    (S.tp ||= {})[s.file] = raw;
+    if (ok) d.teleport = {custom: v}; else if (d.teleport?.custom) delete d.teleport;
+    const sel = $('[data-tp-spot]'); if (sel && ok) sel.value = '';
+    const help = box.querySelector('.field .help'); if (help) help.textContent = ok ? 'Will load in here. Save edits to apply it.' : 'Fill in all three to use it.';
+    renderPending(); renderCounts();
   }
 
   // Lucia and Jason: special meter, skills, levels, capacity bars, criminal profile and a vest each, then their
@@ -6455,6 +6508,9 @@
       w.health != null && {label: 'Health', value: now ? now.health : '', newValue: w.health},
       w.armour && {label: 'Armour', value: now ? now.armour : '', newValue: 'full'},
       w.fog && {label: 'Map regions uncovered', value: F ? F.regions : '', newValue: F ? F.regions + F.missing : 'all known'},
+      w.teleport && {label: 'Load-in position', value: now?.teleport?.position ? xyz(now.teleport.position) : '',
+        newValue: w.teleport.custom ? xyz({x: w.teleport.custom.x, y: w.teleport.custom.y, z: w.teleport.custom.z + (now?.teleport?.lift ?? 1)})
+          : (x => x ? tpFull(x) : w.teleport.spot)(now?.teleport?.spots?.find(x => x.id === w.teleport.spot))},
       ...['lucia', 'jason'].flatMap(k => {
         const e = w[k], c = who(k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
         return !e ? [] : [e.meter && {label: `Special meter (${name})`, value: c?.meter ?? '', newValue: P?.meterFull ?? 100},
@@ -7171,6 +7227,17 @@
     if (a === 'sd-home') { S.sd[S.slot].cur = null; S.sd[S.slot].node = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'sd-open') { sdOpen(S.slot, b.dataset.section, JSON.parse(b.dataset.path), b.dataset.label, false); return; }
     if (a === 'sd-more') { const c = S.sd[S.slot].cur; sdOpen(S.slot, c.section, c.path, null, true); return; }
+    if (a === 'tp-fill') {                          // Teleport: the custom fields start from the save's position or the chosen spot
+      const s = slotOf(S.slot), P = s && S.world[s.file]?.teleport, d = s && draftOf(s.file).world;
+      if (!P || P.problem) return;
+      const x = b.dataset.from === 'spot' ? P.spots.find(q => q.id === d.teleport?.spot) : P.position;
+      if (!x) return;
+      const box = b.closest('.tp-custom'), r = v => String(Math.round(v * 100) / 100);
+      const z = Math.max(P.bounds.z[0], x.z - P.lift);    // the lift is added again when it is written
+      for (const [a, v] of [['x', x.x], ['y', x.y], ['z', z]]) box.querySelector(`[data-tp="${a}"]`).value = r(v);
+      onTeleport(box.querySelector('[data-tp="x"]'));
+      return;
+    }
     if (a === 'world-fill' || a === 'world-undo') {
       const s = slotOf(S.slot), w = S.world[s.file], d = draftOf(s.file).world, what = b.dataset.what, who = b.dataset.who;
       if (what === 'levels' || what === 'everything') {   // one character's strength, cardio and focus, to the highest
@@ -7195,6 +7262,7 @@
         }
         if (Object.keys(ch).length) d[who] = ch; else delete d[who];
       } else if (what === 'fog') { if (a === 'world-fill') d.fog = 'known'; else delete d.fog; }
+      else if (what === 'teleport') { delete d.teleport; delete S.tp?.[s.file]; }
       else if (what === 'relationshipForce') { if (a === 'world-fill') d.relationshipForce = true; else delete d.relationshipForce; }
       else if (what === 'health') d.health = w.healthMax;
       else if (a === 'world-fill') d.armour = 'full';
@@ -7398,6 +7466,7 @@
     const el = e.target;
     if (el.dataset.edit && el.type !== 'checkbox') onEdit(el);
     if (el.dataset.world) onWorld(el);
+    if (el.dataset.tp) onTeleport(el);
     if (el.dataset.raw && el.type !== 'checkbox') onRaw(el);
     if (el.hasAttribute('data-enc-account')) {      // the account an encrypted save is encrypted for: checked as it is typed
       encState().account = el.value;
@@ -7425,6 +7494,12 @@
 
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el.dataset.tpSpot !== undefined) {         // Teleport: a spot from the list replaces a custom position
+      const s = slotOf(S.slot);
+      if (s) { const d = draftOf(s.file).world; if (el.value) d.teleport = {spot: el.value}; else delete d.teleport; delete S.tp?.[s.file]; }
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
     if (el.dataset.gun && el.type === 'checkbox') onGun(el);
     if (el.dataset.arm && el.type === 'checkbox') onArmory(el);
     if (el.dataset.wdItem !== undefined && el.type === 'checkbox') onWardrobe(el);
