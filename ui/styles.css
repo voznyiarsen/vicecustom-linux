@@ -701,11 +701,18 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
   transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }
 .of-slot.on { border-color: rgb(253 93 98 / .7); background: rgb(253 93 98 / .1); }
 .of-slot-held { min-width: 0; overflow-wrap: anywhere; color: var(--sg-text-2); }
-.of-slot-ctl { display: inline-flex; }
-.of-slot .of-slot-ctl select { max-width: 100%; width: auto; min-width: 12rem; }
+.of-slot-ctl { display: inline-flex; min-width: 0; max-width: 100%; }
+.of-slot .of-slot-ctl select { max-width: 100%; width: auto; min-width: min(12rem, 100%); }
+.of-slot-list > .of-slot { min-width: 0; }
 .of-stats { margin: var(--sg-space-5) 0 var(--sg-space-3); }
 .of-acts { margin-bottom: var(--sg-space-2); }
 .of-note-all { margin: 0 0 var(--sg-space-4); }
+.of-limit { margin: calc(-1 * var(--sg-space-2)) 0 var(--sg-space-3); }
+.of-over { margin: 0 0 var(--sg-space-3); }
+.of-head .note a { color: var(--sg-text-accent); }
+.of-ready { margin: var(--sg-space-4) 0; }
+.of-ready h4 { margin: 0 0 var(--sg-space-1); }
+.of-ready > .note { margin: 0 0 var(--sg-space-2); }
 /* Outfit editor: the slot picker (the outfit worn now and the 11 outfit slots), the chosen slot's panel with its name,
    flag and garments (readable name first, the numbers, where it goes and the hash, which copies; how it is worn; Remove),
    the add-a-garment search, the slot's tools, and the bar that checks and undoes the changes. Built from the Wardrobe's
@@ -796,6 +803,9 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .of-garments li.of-pieces { color: var(--sg-text-3); }
 .of-note { margin: 0; padding-inline-start: 1.75rem; color: var(--sg-text-3); font-size: var(--sg-text-label); }
 .of-card.on .of-note { color: var(--sg-text-accent); }
+.of-tips { margin: 0; padding: 0; padding-inline-start: 1.75rem; list-style: none; color: var(--sg-text-1); font-size: var(--sg-text-small); line-height: 1.4; }
+.of-tips li { position: relative; padding-inline-start: .85rem; overflow-wrap: anywhere; }
+.of-tips li::before { content: ""; position: absolute; inset-inline-start: 0; top: .55em; width: .35rem; height: .35rem; border-radius: 50%; background: var(--sg-sign-yellow-text); }
 
 /* Garage: the garages as cards with their numbered spots, the cars to add with their spot and record, the models by
    class, the edition cars and the properties. Shares the Wardrobe's summary, category list, tags and switch. */

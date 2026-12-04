@@ -1,8 +1,9 @@
 """outfits: the nine saved outfits of Lucia's and seven of Jason's captured with the Leonida mod menu and tested on a PS5
-(src 'leonida'), and
-where an outfit goes now that there are more outfits than outfit slots: its own slot when that is empty, else the first
-other empty outfit slot, or the slot the player names ('place'), with the record's text exactly the source record's but
-for its slot key; never twice, never into one of the 20 game slots, and the same edit again changing nothing. On
+(src 'leonida'), the nine more of Lucia's built with the Outfit Studio and tested on a PS5 in 1.48.0, and
+where an outfit goes now that there are more outfits than outfit slots: the first empty outfit slot in the save's order
+while fewer than 10 are filled (the game lists 10), or the slot the player names ('place'), with the record's text
+exactly the source record's but for its slot key; never twice, never into one of the 20 game slots, and the same edit
+again changing nothing. On
 test_outfits' small synthetic save (nothing here comes from a real save), plus, when it is on this machine, the very
 save the PS5 test loaded (each bundled record compared with it byte for byte)."""
 import pathlib
@@ -11,6 +12,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, wh
 
 import json
 import os
+import re
 import unittest
 
 import synth  # noqa: F401  (puts engine on sys.path)
@@ -24,8 +26,22 @@ import test_outfits as T
 
 J = M.joaat
 TESTED = '/home/helm/projects/gta-6-save/research_scratch/leonida/v6/SARC0000'   # the save the owner's PS5 listed them from
-LEONIDA = [o for o in D.OUTFITS if o['src'] == 'leonida' and o['who'] == 'lucia']
+QUEUE = '/home/helm/projects/gta-6-save/tools/outfit-studio/data/queue.json'      # the Outfit Studio queue the 1.48.0 nine came from
+LEONIDA_ALL = [o for o in D.OUTFITS if o['src'] == 'leonida' and o['who'] == 'lucia']
+LEONIDA = [o for o in LEONIDA_ALL if re.fullmatch(r'l-[0-9a-f]{8}-ps5', o['id'])]   # the first nine, ids l-<slot>-ps5
+STUDIO = [o for o in LEONIDA_ALL if o not in LEONIDA]                                # the nine of 1.48.0
 JASON = [o for o in D.OUTFITS if o['src'] == 'leonida' and o['who'] == 'jason']
+# the 1.48.0 nine, tested on the owner's PS5 on 3 Dec 2026: id: (the slot it was tested in, label, the game's text, variant,
+# kits, the Outfit Studio queue entry)
+WANT_S = {'l-day-release-ps5': ('563e915a', 'a4f1724d', 'Day Release', 'hi_vis_vest', 12, 'q-20261203-224207-14af'),
+          'l-vcia-attendant-ps5': ('6d89bedc', '37108ffc', 'VCIA Takedown', 'flight_attendant', 10, 'q-20261203-224207-6717'),
+          'l-vcia-hivis-ps5': ('9c0b9d3b', '37108ffc', 'VCIA Takedown', 'yellow_hi_vis', 6, 'q-20261203-224207-732d'),
+          'l-cooties-ps5': ('9dc7a0b3', 'b5c5cbea', 'Cooties', 'bandana', 9, 'q-20261203-224207-addc'),
+          'l-get-the-chop-ps5': ('b8a05664', '55224cae', 'Get the Chop', 'chapter_2_jacket', 9, 'q-20261203-224207-4dd7'),
+          'l-police-ps5': ('ca6379ea', '6d7920f8', 'Police', 'cap_vest_jeans', 10, 'q-20261203-224207-2930'),
+          'l-dirt-bike-ps5': ('fd375f91', 'c0d82033', 'Dirt Bike', 'blacked_out', 9, 'q-20261203-224207-49cc'),
+          'l-hidden-charges-ps5': ('563e915a', '373641d7', 'Hidden Charges', 'hospital_gown', 3, 'q-20261203-224207-dc10'),
+          'l-vcia-cream-ps5': ('6d89bedc', '37108ffc', 'VCIA Takedown', 'cream_suit', 9, 'q-20261203-230226-6ee5')}
 # slot: (label, the game's text for it, the mission id the label is the joaat of, where one is known)
 WANT = {'9c0b9d3b': ('30005f6d', 'Jumpsuit', None), '9dc7a0b3': ('845ad609', 'Mall Rats', 'csc_drt_mall'),
         'b8a05664': ('45a85dea', 'The AudaCity', None), '880274e1': ('62131f35', 'Prologue', 'int_prolo'),
@@ -71,10 +87,40 @@ class Data(unittest.TestCase):
         self.assertEqual(prologue, [('6d89bedc', 'hood_down'), ('880274e1', 'hood_up')])
         hoodie = {o['variant']: dict(o['kits'])['eaba8bc0'] for o in LEONIDA if o.get('variant')}
         self.assertEqual(hoodie, {'hood_up': '%08x' % J('hoodup'), 'hood_down': '%08x' % J('hooddown')})
-        self.assertTrue(all('variant' not in o for o in D.OUTFITS if o['name'] != 'Prologue'))
-        self.assertEqual(O.ORDER['lucia'][-9:], [o['id'] for o in LEONIDA])         # listed after the others: numbers kept
+        self.assertTrue(all('variant' not in o for o in D.OUTFITS if o['name'] != 'Prologue' and o not in STUDIO))
+        self.assertEqual(O.ORDER['lucia'][-18:-9], [o['id'] for o in LEONIDA])      # listed after the others: numbers kept
         for g in ('eaba8bc0', '82677fe6'):                                          # their joaat names, for the page
             self.assertEqual('%08x' % J(D.NAMES[g]), g)
+
+    def test_studio_nine(self):
+        """The 1.48.0 nine: the kits and labels the PS5 showed, ids and display names (name and variant) of their own,
+        listed last so the older outfits keep their numbers."""
+        self.assertEqual([o['id'] for o in STUDIO], list(WANT_S))
+        self.assertEqual(O.ORDER['lucia'][-9:], list(WANT_S))
+        for o in STUDIO:
+            slot, label, name, variant, n, _ = WANT_S[o['id']]
+            self.assertEqual((o['who'], o['slot'], o['label'], o['name'], o.get('variant'), o['flag'], o['src'], len(o['kits'])),
+                             ('lucia', slot, label, name, variant, 0, 'leonida', n))
+            self.assertTrue(0 < len(o['kits']) < BODY)
+        cream = next(o for o in STUDIO if o.get('variant') == 'cream_suit')
+        self.assertNotIn('e6756d72', [g for g, _ in cream['kits']])              # the cream suit with it was hidden
+        shown = [(o['name'], o.get('variant')) for o in D.OUTFITS if o['who'] == 'lucia' and o['name']]
+        for o in STUDIO:                                                         # none reads like another of Lucia's on the page
+            self.assertEqual(shown.count((o['name'], o['variant'])), 1, o['id'])
+        self.assertEqual(len({O._body(O.outfit_text(o)) for o in LEONIDA_ALL}), 18)
+        c = T.chars(T.save())['lucia']
+        self.assertTrue(all(x['tested'] for x in c['outfits'] if x['id'] in WANT_S))
+
+    @unittest.skipUnless(os.path.exists(QUEUE), 'the Outfit Studio queue is not on this machine')
+    def test_studio_nine_are_the_queue_entries(self):
+        """Each is the 'shown' queue entry of build b-20261203-224212-46bc or b-20261203-230231-55d2: its kits and label
+        exactly, the slot it was tested in."""
+        q = {x['id']: x for x in json.load(open(QUEUE, encoding='utf-8'))['outfits']}
+        for o in STUDIO:
+            x = q[WANT_S[o['id']][5]]
+            self.assertEqual((x['status'], x['who']), ('shown', 'lucia'))
+            self.assertIn(x['lastBuild']['build'], ('b-20261203-224212-46bc', 'b-20261203-230231-55d2'))
+            self.assertEqual((o['kits'], o['label'], o['slot']), (x['kits'], x['label'], x['lastBuild']['slot']))
 
     def test_jason(self):
         """Jason's seven: his own slots, the game's labels and names, garments only, ids that clash with no other; the
@@ -110,50 +156,52 @@ class Data(unittest.TestCase):
         b = open(TESTED, 'rb').read()
         for o in LEONIDA:
             self.assertEqual(O.outfit_text(o), rec(b, 'lucia', int(o['slot'], 16)), o['id'])
-        self.assertTrue(all(x['state'] == 'has' for x in T.chars(b)['lucia']['outfits'] if x['src'] == 'leonida'))
+        nine = {o['id'] for o in LEONIDA}
+        self.assertTrue(all(x['state'] == 'has' for x in T.chars(b)['lucia']['outfits'] if x['id'] in nine))
 
 
 class Leonida(unittest.TestCase):
-    def test_nine_write_exactly(self):
-        """On a save with every outfit slot empty the nine go into their own slots, each the source record byte for
-        byte; nothing else in the section changes; again changes nothing."""
+    def test_nine_write_in_order(self):
+        """On a save with every outfit slot empty the nine go into the first nine outfit slots in the save's order, in
+        outfitdata's order, each the source record with only its key changed; nothing else in the section changes;
+        again changes nothing."""
         b = T.save()
         out, log = savedit.apply(b, {'outfits': {'lucia': [o['id'] for o in LEONIDA]}})
         t0, t1 = fl.Save(b).text(O.SEC), fl.Save(out).text(O.SEC)
         want = t0
         sp = O._layout(t0)['lucia']
-        for a, z, new in sorted(((sp[int(o['slot'], 16)] + (O.outfit_text(o),)) for o in LEONIDA), key=lambda x: -x[0]):
+        slots = O.OUTFIT_ORDER[:9]
+        for a, z, new in sorted(((sp[s] + (O.outfit_text(o, s),)) for o, s in zip(LEONIDA, slots)), key=lambda x: -x[0]):
             want = want[:a] + new + want[z:]
         self.assertEqual(t1, want)
         lo = next(x for x in log if x['what'] == 'outfits')
-        self.assertEqual((lo['to'], lo['outfits'], lo['slots']), (9, [o['id'] for o in LEONIDA], [o['slot'] for o in LEONIDA]))
+        self.assertEqual((lo['to'], lo['outfits'], lo['slots']), (9, [o['id'] for o in LEONIDA], ['%08x' % s for s in slots]))
         c = T.chars(out)['lucia']
-        self.assertEqual((c['free'], c['inUse']), (2, 9))
+        self.assertEqual((c['free'], c['empty'], c['inUse']), (1, 2, 9))       # two empty, room for one under the 10
         st = {o['id']: (o['state'], o['at']) for o in c['outfits']}
-        self.assertTrue(all(st[o['id']] == ('has', o['slot']) for o in LEONIDA))
-        self.assertTrue(all(x['tested'] == (x['src'] == 'leonida') for x in c['outfits']))
+        self.assertTrue(all(st[o['id']] == ('has', '%08x' % s) for o, s in zip(LEONIDA, slots)))
+        self.assertTrue(all(x['tested'] == (x['src'] == 'leonida' or bool(O.BY_ID[x['id']].get('tested'))) for x in c['outfits']))
         self.assertEqual(savedit.apply(out, {'outfits': {'lucia': [o['id'] for o in LEONIDA]}}), (out, []))
         self.assertEqual(game_slots(out), game_slots(b))
 
     def test_into_other_empty_slots(self):
-        """With the bundled outfits in their slots, the nine go into the slots left, in the save's slot order, each the
-        source record with only its key changed."""
+        """With seven bundled outfits in the first seven slots, the nine go into the slots left, in the save's slot
+        order, each the source record with only its key changed, until 10 are filled."""
         b, _ = O.apply(T.save(), {'lucia': ['l-563e915a', 'l-6d89bedc', 'l-880274e1', 'l-9c0b9d3b', 'l-9dc7a0b3', 'l-a1205245',
                                             'l-b8a05664']})
         left = [s for s in O.OUTFIT_ORDER if rec(b, 'lucia', s) == O.empty_text(s)]
         self.assertEqual(['%08x' % s for s in left], ['ca6379ea', 'e251a9c6', 'fd375f91', 'fefd631d'])
         out, log = O.apply(b, {'lucia': 'all'})
         lo = next(x for x in log if x['what'] == 'outfits')
-        # own slot first (the bundled Officer XXX, Nudist, Nudist and Police: their slots are the free ones), then none left
-        self.assertEqual(lo['outfits'], ['l-ca6379ea', 'l-e251a9c6', 'l-fd375f91', 'l-fefd631d'])
-        # the nine alone: the three whose own slot is free go there, byte for byte; the first of the others (Jumpsuit)
-        # into the one slot left, with only its key changed; the other five find none
+        # the next three in outfitdata's order (Nudist, Nudist and Police) into the first three left; then 10 are filled
+        self.assertEqual(dict(zip(lo['outfits'], lo['slots'])), {'l-e251a9c6': 'ca6379ea', 'l-fd375f91': 'e251a9c6', 'l-fefd631d': 'fd375f91'})
+        self.assertEqual(rec(out, 'lucia', 0xfefd631d), O.empty_text(0xfefd631d))   # the last stays empty
+        # the nine alone: the first three into the three slots that keep the count at 10, with only the key changed
         out, log = O.apply(b, {'lucia': [o['id'] for o in LEONIDA]})
         lo = next(x for x in log if x['what'] == 'outfits')
         by = {o['id']: o for o in LEONIDA}
         placed = dict(zip(lo['outfits'], lo['slots']))
-        self.assertEqual(placed, {'l-9c0b9d3b-ps5': 'fefd631d', 'l-ca6379ea-ps5': 'ca6379ea', 'l-e251a9c6-ps5': 'e251a9c6',
-                                  'l-fd375f91-ps5': 'fd375f91'})
+        self.assertEqual(placed, {'l-9c0b9d3b-ps5': 'ca6379ea', 'l-9dc7a0b3-ps5': 'e251a9c6', 'l-b8a05664-ps5': 'fd375f91'})
         for i, s in placed.items():
             r = rec(out, 'lucia', int(s, 16))
             self.assertEqual(r, O.outfit_text(by[i], int(s, 16)))
@@ -162,11 +210,11 @@ class Leonida(unittest.TestCase):
             if s == by[i]['slot']:
                 self.assertEqual(r, O.outfit_text(by[i]))                       # in its own slot: the source record itself
         c = T.chars(out)['lucia']
-        self.assertEqual(c['free'], 0)
-        self.assertEqual([x['state'] for x in c['outfits'] if x['src'] == 'leonida'],
-                         ['has'] + ['slot_in_use'] * 5 + ['has'] * 3)
+        self.assertEqual((c['free'], c['empty'], c['inUse']), (0, 1, 10))
+        nine = {o['id'] for o in LEONIDA}
+        self.assertEqual([x['state'] for x in c['outfits'] if x['id'] in nine], ['has'] * 3 + ['slot_in_use'] * 6)
         self.assertEqual({x['slot']: x['has'] for x in c['outfitSlots'] if x['slot'] in ('ca6379ea', 'fefd631d')},
-                         {'ca6379ea': 'l-ca6379ea-ps5', 'fefd631d': 'l-9c0b9d3b-ps5'})
+                         {'ca6379ea': 'l-9c0b9d3b-ps5', 'fefd631d': None})
         self.assertEqual(O.apply(out, {'lucia': [o['id'] for o in LEONIDA]}), (out, []))     # again: nothing
         self.assertEqual(game_slots(out), game_slots(b))
 
@@ -190,14 +238,14 @@ class Leonida(unittest.TestCase):
         self.assertEqual(rec(out2, 'lucia', int(bird['slot'], 16)), O.empty_text(int(bird['slot'], 16)))
         # a slot in use that isn't being cleared: skipped, nothing written
         self.assertEqual(O.apply(full, {'lucia': {'add': [bird['id']], 'place': {bird['id']: '9c0b9d3b'}}}), (full, []))
-        # the chosen slot isn't given to another outfit, and the others still find their own or a free slot
+        # the chosen slot isn't given to another outfit, and the others still find the first free slot
         out3, log3 = O.apply(b, {'lucia': {'add': [bird['id'], 'l-563e915a'], 'place': {bird['id']: '563e915a'}}})
         lo = next(x for x in log3 if x['what'] == 'outfits')
         self.assertEqual(dict(zip(lo['outfits'], lo['slots'])), {'l-563e915a': '6d89bedc', bird['id']: '563e915a'})
 
     def test_moved_outfit_counts_as_in_the_save(self):
         """An outfit in another slot than its own is 'has' there; adding it, or 'all', never writes it twice; clearing
-        that slot and adding it puts it back in its own slot when that is free."""
+        that slot and adding it puts it into the first free slot."""
         b = T.save()
         jump = LEONIDA[0]
         out, _ = O.apply(b, {'lucia': {'add': [jump['id']], 'place': {jump['id']: 'fefd631d'}}})
@@ -208,34 +256,36 @@ class Leonida(unittest.TestCase):
         t = fl.Save(allout).text(O.SEC)
         self.assertEqual(t.count(O._body(O.outfit_text(jump))), 1)
         back, _ = O.apply(out, {'lucia': {'add': [jump['id']], 'clear': ['fefd631d']}})
-        self.assertEqual(rec(back, 'lucia', 0x9c0b9d3b), O.outfit_text(jump))
+        self.assertEqual(rec(back, 'lucia', 0x563e915a), O.outfit_text(jump, 0x563e915a))
         self.assertEqual(rec(back, 'lucia', 0xfefd631d), O.empty_text(0xfefd631d))
 
     def test_jason_seven_write_exactly(self):
-        """On a save with every outfit slot empty Jason's seven go into their own slots, each the source record byte for
-        byte, tagged tested; nothing else changes; again changes nothing; Lucia's slots untouched."""
+        """On a save with every outfit slot empty Jason's seven go into the first seven outfit slots, each the source
+        record with only its key changed, tagged tested; nothing else changes; again changes nothing; Lucia's slots
+        untouched."""
         b = T.save()
         ids = [o['id'] for o in JASON]
         out, log = savedit.apply(b, {'outfits': {'jason': ids}})
         t0, t1 = fl.Save(b).text(O.SEC), fl.Save(out).text(O.SEC)
         want = t0
         sp = O._layout(t0)['jason']
-        for a, z, new in sorted(((sp[int(o['slot'], 16)] + (O.outfit_text(o),)) for o in JASON), key=lambda x: -x[0]):
+        slots = O.OUTFIT_ORDER[:7]
+        for a, z, new in sorted(((sp[s] + (O.outfit_text(o, s),)) for o, s in zip(JASON, slots)), key=lambda x: -x[0]):
             want = want[:a] + new + want[z:]
         self.assertEqual(t1, want)
         lo = next(x for x in log if x['what'] == 'outfits')
-        self.assertEqual((lo['to'], lo['outfits'], lo['slots']), (7, ids, [o['slot'] for o in JASON]))
+        self.assertEqual((lo['to'], lo['outfits'], lo['slots']), (7, ids, ['%08x' % s for s in slots]))
         c = T.chars(out)
-        self.assertEqual((c['jason']['free'], c['jason']['inUse'], c['lucia']['free']), (4, 7, 11))
+        self.assertEqual((c['jason']['free'], c['jason']['empty'], c['jason']['inUse'], c['lucia']['free']), (3, 4, 7, 10))
         st = {o['id']: (o['state'], o['at'], o['tested']) for o in c['jason']['outfits']}
-        self.assertTrue(all(st[o['id']] == ('has', o['slot'], True) for o in JASON))
-        self.assertTrue(all(x['tested'] == (x['src'] == 'leonida') for x in c['jason']['outfits']))
+        self.assertTrue(all(st[o['id']] == ('has', '%08x' % s, True) for o, s in zip(JASON, slots)))
+        self.assertTrue(all(x['tested'] == (x['src'] == 'leonida' or bool(O.BY_ID[x['id']].get('tested'))) for x in c['jason']['outfits']))
         self.assertEqual(savedit.apply(out, {'outfits': {'jason': ids}}), (out, []))
         self.assertEqual(game_slots(out), game_slots(b))
 
     def test_jason_into_other_empty_slots(self):
-        """With seven of his bundled outfits in their slots, Police and Bird in the Hand take their own free slots, the
-        first others in order take the two slots left (only the key changed), and the rest find none."""
+        """With seven of his bundled outfits in the first seven slots, the first three of his seven take the slots left
+        until 10 are filled (only the key changed), and the rest find no room."""
         b, _ = O.apply(T.save(), {'jason': ['j-563e915a', 'j-6d89bedc', 'j-880274e1', 'j-9c0b9d3b', 'j-9dc7a0b3', 'j-a1205245',
                                             'j-b8a05664']})
         left = [s for s in O.OUTFIT_ORDER if rec(b, 'jason', s) == O.empty_text(s)]
@@ -243,14 +293,13 @@ class Leonida(unittest.TestCase):
         out, log = O.apply(b, {'jason': [o['id'] for o in JASON]})
         lo = next(x for x in log if x['what'] == 'outfits')
         placed = dict(zip(lo['outfits'], lo['slots']))
-        self.assertEqual(placed, {'j-ca6379ea-ps5': 'ca6379ea', 'j-fd375f91-ps5': 'fd375f91', 'j-6d89bedc-ps5': 'e251a9c6',
-                                  'j-880274e1-ps5': 'fefd631d'})
+        self.assertEqual(placed, {'j-6d89bedc-ps5': 'ca6379ea', 'j-880274e1-ps5': 'e251a9c6', 'j-9c0b9d3b-ps5': 'fd375f91'})
         by = {o['id']: o for o in JASON}
         for i, s in placed.items():
             self.assertEqual(rec(out, 'jason', int(s, 16)), O.outfit_text(by[i], int(s, 16)))
         c = T.chars(out)['jason']
-        self.assertEqual(c['free'], 0)
-        self.assertEqual([x['state'] for x in c['outfits'] if x['src'] == 'leonida'], ['has'] * 2 + ['slot_in_use'] * 3 + ['has'] * 2)
+        self.assertEqual((c['free'], c['empty']), (0, 1))
+        self.assertEqual([x['state'] for x in c['outfits'] if x['src'] == 'leonida'], ['has'] * 3 + ['slot_in_use'] * 4)
         self.assertEqual(O.apply(out, {'jason': [o['id'] for o in JASON]}), (out, []))      # again: nothing
         self.assertEqual(game_slots(out), game_slots(b))
 
@@ -280,15 +329,16 @@ class Leonida(unittest.TestCase):
         self.assertEqual(T.code(lambda: O.apply(b, {'lucia': [JASON[0]['id']]})), 'not_offered')   # and the other way
 
     def test_copy_takes_what_fits(self):
-        """copyedits keeps as many outfits as the other save has empty slots; places and clears stay behind."""
+        """copyedits keeps as many outfits as the other save has room for (empty slots, up to 10 filled); places and
+        clears stay behind."""
         dst = T.save(lucia=T.full_outfits(), lucia_owned=T.OWN)
         skipped = []
-        self.assertEqual(copyedits._outfits(dst, {'lucia': [o['id'] for o in LEONIDA]}, skipped), {})
-        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 9}])
+        self.assertEqual(copyedits._outfits(dst, {'lucia': [o['id'] for o in LEONIDA_ALL]}, skipped), {})
+        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 18}])
         skipped = []
         two = T.save(lucia={s: v for s, v in T.full_outfits().items() if s not in (0x563e915a, 0x6d89bedc)}, lucia_owned=T.OWN)
         self.assertEqual(copyedits._outfits(two, {'lucia': {'add': 'all', 'place': {LEONIDA[0]['id']: '9c0b9d3b'}}}, skipped),
-                         {'lucia': ['l-563e915a', 'l-6d89bedc']})
+                         {'lucia': ['l-563e915a']})                             # two empty, but 9 filled: room for one
 
 
 if __name__ == '__main__':

@@ -236,13 +236,14 @@ class Apply(unittest.TestCase):
         out, log = savedit.apply(self.b, {'outfitEditor': {'jason': {'slots': {slot: mine}}}, 'outfits': {'jason': [o['id']]}})
         s = slot_of(out, 'jason', int(slot, 16))
         self.assertEqual((s['kits'], s['label']), ([], 'cbe62f7c'))
-        # a slot the editor empties is free for a copy
-        full, _ = savedit.apply(self.b, {'outfits': {'jason': 'all'}})
-        other = next(x for x in X.BUNDLED['jason'] if x['slot'] != slot and slot_of(full, 'jason', int(x['slot'], 16))['kits'])
+        # a slot the editor empties is free for a copy (a copy goes into the first free outfit slot in the save's order)
+        first, second = O.OUTFIT_ORDER[:2]
+        other = next(x for x in X.BUNDLED['jason'] if x['id'] != o['id'])
         one, _ = savedit.apply(self.b, {'outfits': {'jason': [o['id']]}})
-        out, log = savedit.apply(one, {'outfitEditor': {'jason': {'slots': {slot: None}}}, 'outfits': {'jason': [o['id'], other['id']]}})
-        self.assertFalse(slot_of(out, 'jason', int(slot, 16))['empty'])
-        self.assertFalse(slot_of(out, 'jason', int(other['slot'], 16))['empty'])
+        self.assertFalse(slot_of(one, 'jason', first)['empty'])
+        out, log = savedit.apply(one, {'outfitEditor': {'jason': {'slots': {'%08x' % first: None}}}, 'outfits': {'jason': [o['id'], other['id']]}})
+        self.assertFalse(slot_of(out, 'jason', first)['empty'])
+        self.assertFalse(slot_of(out, 'jason', second)['empty'])
         # the same slot set by the editor and cleared by Saved outfits: two answers, refused
         both = {'outfitEditor': {'jason': {'slots': {slot: mine}}}, 'outfits': {'jason': {'add': [], 'clear': [slot]}}}
         self.assertEqual(code(lambda: savedit.apply(self.b, both)), 'outfit_slot_twice')
