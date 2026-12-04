@@ -3006,6 +3006,7 @@
     return (G._ix = {props, models, byId: new Map(models.map(m => [m.model, m])), editionOf, standouts});
   }
   const gaStandout = (X, a) => a.standout && X.standouts.get(a.model + ':' + a.standout);
+  const gaStandoutGarage = g => !g.ambient && !g.planned && g.kind === 'garage';
   // a property's name: the game's or Save Garage's where one is known, else null (the page then says Garage or Property)
   function gaPropName(p) {
     const lab = String(p?.label || '');
@@ -3079,7 +3080,7 @@
     for (const [key, a] of Object.entries(g.add)) {
       if (a.edition || !a.spot) continue;
       const o = spots.get(a.spot);
-      if (o && !o.car && (!o.garage.ambient || (exp && !a.standout)) && o.garage.kind !== 'impound') o.car = {pick: a, key}; else bad.push(key);
+      if (o && !o.car && (a.standout ? gaStandoutGarage(o.garage) : ((!o.garage.ambient || exp) && o.garage.kind !== 'impound'))) o.car = {pick: a, key}; else bad.push(key);
     }
     const order = garages.map((x, i) => [x, i]).sort((a, b) => (a[0].ambient - b[0].ambient) || ((GA_PRIO[a[0].kind] ?? 3) - (GA_PRIO[b[0].kind] ?? 3)) || a[1] - b[1]).map(x => x[0]);
     const firstFree = withParking => { for (const x of order) { if (x.ambient && !withParking) continue; for (const k of gaSpotOrder(x)) { const o = x.spots.find(s => s.index === k); if (o && !o.car) return o; } } return null; };
@@ -3374,11 +3375,11 @@
       ${looseList ? `<h4 class="ga-sub">Not in a garage</h4><p class="note ga-loose-note">Vehicles on your phone list, personal cars outside a garage, impounded cars, and edition cars waiting for delivery. Removing one frees its place among the 40 vehicles the phone lists, and leaves your completion as it is. Tested on a PS5 by NexusRisen for phone-list and modded cars; removing the car a character is driving is experimental.</p><ul class="ga-loose">${looseList}</ul>` : ''}</div>`;
   }
 
-  // the spot a car could move to: its own and every free one (a parking spot with Experimental on), by garage
+  // the spot a car could move to: its own and compatible free spots, by garage
   function gaSpotSelect(file, plan, key, a) {
     const exp = gaExpOn(file), opts = a.standout ? [] : [`<option value="" ${a.spot ? '' : 'selected'}>${esc(T('First free spot'))}</option>`];
     for (const x of plan.garages) {
-      if ((x.ambient && (!exp || a.standout)) || x.kind === 'impound') continue;
+      if (a.standout ? !gaStandoutGarage(x) : ((x.ambient && !exp) || x.kind === 'impound')) continue;
       const ok = x.spots.filter(o => !o.car || o.car.key === key).sort((p, q) => p.index - q.index);
       if (!ok.length) continue;
       const label = gaPropText(x.prop) + (x.ambient ? ` · ${T('Parking')}` : '');   // the closed select shows the option alone: garage and spot
@@ -3585,7 +3586,7 @@
     const G = S.garage[s.file], X = gaIndex(G), W = S.ga;
     if (!X.standouts.size) return '';
     const query = W.standoutQuery || '';
-    const garages = plan.garages.filter(g => !g.ambient && g.kind !== 'impound' && g.spots.some(o => !o.car));
+    const garages = plan.garages.filter(g => gaStandoutGarage(g) && g.spots.some(o => !o.car));
     const garage = garages.find(g => g.key === W.standoutGarage) || garages[0];
     const spots = (garage?.spots || []).filter(o => !o.car).sort((a, b) => a.index - b.index);
     const exp = gaExpOn(s.file), room = gaVehicles(s.file, plan) < G.maxVehicles;
@@ -6426,7 +6427,7 @@
         if (!gaExpOn(s.file)) return;
         const variant = gaIndex(G).standouts.get(b.dataset.id);
         const plan = gaPlan(s.file), spot = plan.spots.get($('#ga-standout-spot')?.value);
-        if (!variant || !spot || spot.car || spot.garage.ambient || spot.garage.kind === 'impound'
+        if (!variant || !spot || spot.car || !gaStandoutGarage(spot.garage)
             || gaVehicles(s.file, plan) >= G.maxVehicles) return;
         S.ga.standoutGarage = spot.garage.key;
         gaPut(g, {model: variant.model, standout: variant.preset, spot: spot.id, record: 'donor'});

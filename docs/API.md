@@ -950,7 +950,8 @@ nitrous or upgrade words in the stream, listed in `upgrades`), and for an editio
 model without one is refused (`no_donor`).
 
 **Standout Vehicles.** An `add` with `"standout": "<preset hash>"` picks the generated recipe for that model and
-preset. It requires `"experimental": true` and a specific indoor spot such as `"1d285cdb:0"`. It always builds a record
+preset. It requires `"experimental": true` and a specific indoor spot in a standard garage the save already owns,
+such as `"1d285cdb:0"`. It always builds a record
 from the chosen components, so it cannot be combined with `"record": "none"`, `edition`, `police` or a custom trunk.
 The same model, saved preset, spec and ordered parts already in the spot make the add a no-op. An unknown recipe gives
 `unknown_standout`, and one that fails its checks gives `invalid_standout` before any edits in the request are made.

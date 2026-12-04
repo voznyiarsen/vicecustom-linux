@@ -1,6 +1,7 @@
 # Standout Vehicles
 
-Under Garage, open **Standout Vehicles**, choose an empty indoor spot and use the vehicle’s **Add** button.
+Under Garage, open **Standout Vehicles**, choose an empty indoor spot in a standard garage you already own and use
+the vehicle’s **Add** button.
 Adds require the **Experimental** switch under **Garages and properties**.
 
 ## Recipe data

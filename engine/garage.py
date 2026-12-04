@@ -1505,6 +1505,8 @@ def _plan(req, v, ctx):
             if not gs:
                 raise fl.FeatureError('bad_spot')
             g = gs[0]
+            if a.get('standout') and (g['kind'] != 'garage' or g['row'] is None):
+                raise fl.FeatureError('bad_spot')
             if k is None:
                 if g['row'] is not None and any(r['parent_guid'] == g['row']['guid'] and r['item'] == MODELS[a['model']]['item']
                                                 for r in v['vehicles']):
@@ -2424,7 +2426,8 @@ def apply(b, choice):
     named without a spot whose model it has, spots already holding that model, plates a car has already and upgrades it
     has already are skipped, so applying the result again changes nothing.
 
-    An add with 'standout' names a preset for that model and requires Experimental and an explicit garage spot.
+    An add with 'standout' names a preset for that model and requires Experimental and an explicit indoor spot in an
+    already-owned standard garage.
     Adding it again skips an occupied spot only when the existing vehicle has the same model, preset, spec and parts."""
     req = _choice(choice)
     log = []

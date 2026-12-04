@@ -83,6 +83,23 @@ class Standout(unittest.TestCase):
         with self.assertRaisesRegex(fl.FeatureError, '^spot_taken$'):
             g.apply(out, {'experimental': True, 'add': [self.pick(VALIANT[0], 0x6a3806d9)]})
 
+    def test_only_ordinary_garages_already_in_the_save_are_eligible(self):
+        ordinary = next(p for p in self.garage['properties'] if p['kind'] == 'garage' and not p['owned'])
+        edition = next(p for p in self.garage['properties'] if p['kind'] == 'edition' and not p['owned'])
+        opts = {'experimental': True}
+        grant = {'give': [ordinary['id']]}
+        pick = dict(self.pick(*VALIANT), spot=ordinary['id'] + ':0')
+        with self.assertRaisesRegex(fl.FeatureError, '^bad_spot$'):
+            g.apply(self.base, dict(opts, properties=grant, add=[pick]))
+        owned, _ = g.apply(self.base, dict(opts, properties=grant))
+        self.assertNotEqual(g.apply(owned, dict(opts, add=[pick]))[0], owned)
+
+        owned, _ = g.apply(self.base, dict(opts, properties={'give': [edition['id']]}))
+        spot = next(s['id'] for s in g.read(owned)['spots'] if s['property'] == edition['id'] and not s['ambient'])
+        with self.assertRaisesRegex(fl.FeatureError, '^bad_spot$'):
+            g.apply(owned, dict(opts, add=[dict(pick, spot=spot)]))
+        self.assertNotEqual(g.apply(owned, dict(opts, add=[{'model': pick['model'], 'spot': spot}]))[0], owned)
+
     def test_invalid_recipe_fails_before_edits(self):
         recipe = standout.RECIPES[VALIANT]
         invalid = (
