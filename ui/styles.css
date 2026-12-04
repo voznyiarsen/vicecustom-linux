@@ -830,7 +830,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 }
 .ga-stat.is-active { border-color: rgb(251 210 107 / .45); }
 .ga-stat.is-over { border-color: rgb(243 65 60 / .65); background: linear-gradient(180deg, rgb(243 65 60 / .1), transparent), var(--sg-surface-1); }
-.ga-stat-top { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.ga-stat-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1rem .5rem; min-width: 0; }
 .ga-stat-top .lbl { font-size: var(--sg-text-label); font-weight: 600; color: var(--sg-text-3); }
 .ga-stat-top .fig { font: var(--sg-display-weight) 1.08rem/1.1 var(--sg-font-display); font-stretch: var(--sg-num-stretch); color: var(--sg-text-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ga-stat.is-active .ga-stat-top .fig { color: var(--sg-text-projected); }
@@ -882,6 +882,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 /* Your garages toolbar: search + location & loose-vehicle filter pills */
 .ga-mine-bar { display: grid; gap: var(--sg-space-3); margin-bottom: var(--sg-space-4); }
 .ga-mine-search { width: 100%; max-width: 28rem; }
+.ga-mine-search input[type="search"] { width: 100%; padding-inline-start: 2.6rem; padding-inline-end: 2.3rem; font-weight: 400; font-size: var(--sg-text-body); }
 .ga-loc-pills, .ga-loose-filters, .ga-prop-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .ga-prop-filters { margin-bottom: var(--sg-space-4); }
 .ga-pill {
@@ -1291,7 +1292,12 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-exp-risk { margin-top: var(--sg-space-2); }
 @media (max-width: 780px) {
   .ga-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ga-tab-lbl { white-space: normal; overflow: visible; text-align: center; min-width: 0; }
   .ga-vcard.is-open .ga-vcard-top { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .ga-tab { padding-inline: .5rem; }
+  .ga-tab .icon { display: none; }
 }
 @media (max-width: 600px) {
   .ga-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sg-space-2); }

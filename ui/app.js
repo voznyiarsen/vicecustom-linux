@@ -3804,7 +3804,7 @@
       : sub === 'special' ? gaEditions(s, plan) + gaSpecials(s, plan, true)
       : sub === 'props' ? gaProperties(s)
       : gaGarages(s, plan) + gaTracker(s);
-    return head + `<div class="ga-sum" id="ga-sum">${gaSummary(s, plan)}</div>` + gaSubTabs(s, plan, sub) + `<div class="ga-stage" id="ga-stage">${body}</div>`;
+    return head + `<div class="ga-sum" id="ga-sum">${gaSummary(s, plan)}</div>` + gaSubTabs(s, plan, sub) + `<div class="ga-stage" id="ga-stage" role="tabpanel" aria-labelledby="ga-tab-${sub}">${body}</div>`;
   }
 
   // Segmented sub-navigation bar inside Garage: Your garages · Add a car · Edition & Special · Garages and properties
@@ -3829,8 +3829,8 @@
       ['props', 'Garages and properties', 'grid', `${nf.format(ownedProps)}/${nf.format(normProps.length)}`, propStaged],
     ];
     return `<nav class="ga-tabs" role="tablist" aria-label="Garage sections">${tabs.map(([id, label, icon, count, staged, pulse]) => `
-      <button type="button" class="ga-tab${sub === id ? ' is-on' : ''}${pulse ? ' is-pulse' : ''}" role="tab" aria-selected="${sub === id}" data-act="ga-sub" data-sub="${id}">
-        ${ic(icon)}<span class="ga-tab-lbl">${label}</span><span class="ga-tab-n" data-no-i18n>${esc(count)}</span>
+      <button type="button" class="ga-tab${sub === id ? ' is-on' : ''}${pulse ? ' is-pulse' : ''}" role="tab" id="ga-tab-${id}" aria-selected="${sub === id}" aria-controls="ga-stage" tabindex="${sub === id ? 0 : -1}" data-act="ga-sub" data-sub="${id}">
+        ${ic(icon)}<span class="ga-tab-lbl">${esc(label)}</span><span class="ga-tab-n" data-no-i18n>${esc(count)}</span>
         ${staged ? `<span class="ga-tab-dot" title="${esc(T(`${staged} picked`))}" data-no-i18n>${nf.format(staged)}</span>` : ''}</button>`).join('')}</nav>`;
   }
 
@@ -4544,14 +4544,14 @@
           <span class="sub"><span>${esc(gaClass(m.class))}</span></span><span class="ga-ed-risk">${tested ? GA_TESTED : riskTag('untested')}</span></div>
         <div class="ga-ed-act">${state}</div></li>`;
     }).join('');
-    const body = `<p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade and ’20 Marshall have been confirmed on a PS5 — they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. They’re too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p>
-        ${noSpot ? '<div class="callout ga-target"><span>No free spot. Give a garage under Garages and properties first.</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>' : ''}
+    const intro = `<p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade and ’20 Marshall have been confirmed on a PS5 — they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. They’re too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p>`;
+    const rest = `${noSpot ? '<div class="callout ga-target"><span>No free spot. Give a garage under Garages and properties first.</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>' : ''}
         <ul class="ga-ed-list">${cards}</ul>`;
     if (openByDefault) {
-      return `<div class="group ga-specials"><div class="section-head"><h3>Special vehicles</h3></div>${body}</div>`;
+      return `<div class="group ga-specials"><div class="section-head"><h3>Special vehicles</h3>${intro}</div>${rest}</div>`;
     }
     return `<details class="group ga-specials" data-keep="gaSpecials" ${S.keep.gaSpecials ? 'open' : ''}>
-        <summary class="section-head ga-specials-head">${ic('chevron-down')}<span class="ga-specials-title"><h3>Special vehicles</h3></span></summary>${body}</details>`;
+        <summary class="section-head ga-specials-head">${ic('chevron-down')}<span class="ga-specials-title"><h3>Special vehicles</h3></span></summary>${intro}${rest}</details>`;
   }
 
   // the garages and properties to give: the 17 garages and 3 edition garages; behind Experimental the story safehouses,
@@ -7748,7 +7748,7 @@
       const g = gaDraft(s.file), list = () => { const m = $('#ga-models'); if (m) m.innerHTML = gaModelList(s, gaPlan(s.file), gaCanAdd(s.file, gaPlan(s.file))); };
       if (a === 'ga-sub') {
         const sub = b.dataset.sub;
-        if (['mine', 'add', 'special', 'props'].includes(sub)) { S.ga.sub = sub; gaRender(); }
+        if (['mine', 'add', 'special', 'props'].includes(sub)) { S.ga.sub = sub; gaRender(); $(`#ga-tab-${sub}`)?.focus({preventScroll: true}); }
         return;
       }
       if (a === 'ga-gfilter') { S.ga.garageKey = b.dataset.key || ''; gaRender(); return; }
@@ -7818,7 +7818,7 @@
           if (car.v?.key) { delete g.plates[car.v.key]; delete g.upgrades[car.v.key]; }
           if (S.ga.replaceFor?.spot === spot) S.ga.replaceFor = null; }
         gaTidy(s.file); gaRender();
-        ($(`[data-act="ga-rmcar"][data-spot="${CSS.escape(spot)}"]`) || $('[data-ga-q]'))?.focus({preventScroll: true});
+        ($(`[data-act="ga-rmcar"][data-spot="${CSS.escape(spot)}"]`) || $('#ga-mine-q') || $('[data-ga-q]'))?.focus({preventScroll: true});
         return;
       }
       if (a === 'ga-rmloose') {                 // take a phone / personal / non-garage car out of the save (or keep it)
@@ -7828,7 +7828,7 @@
         else { const car = gaLooseCar(s.file, rid); g.remove[rid] = {rid, ident: b.dataset.ident || rid, model: car.v?.model, label: car.label, from: car.from};
           if (car.v?.spotId) delete g.remove[car.v.spotId]; }
         gaTidy(s.file); gaRender();
-        ($(`[data-act="ga-rmloose"][data-rid="${CSS.escape(rid)}"]`) || $('[data-ga-q]'))?.focus({preventScroll: true});
+        ($(`[data-act="ga-rmloose"][data-rid="${CSS.escape(rid)}"]`) || $('#ga-mine-q') || $('[data-ga-q]'))?.focus({preventScroll: true});
         return;
       }
       if (a === 'ga-replace') {                 // choose a model for this car's spot; switches straight to Add a car
@@ -7842,7 +7842,11 @@
         if (!on) { $('#ga-replace-bar')?.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); $('#ga-q')?.focus({preventScroll: true}); }
         return;
       }
-      if (a === 'ga-repl-cancel') { S.ga.replaceFor = null; S.ga.sub = 'mine'; gaRender(); return; }
+      if (a === 'ga-repl-cancel') {
+        const spot = S.ga.replaceFor?.spot; S.ga.replaceFor = null; S.ga.sub = 'mine'; gaRender();
+        ((spot && $(`[data-act="ga-replace"][data-spot="${CSS.escape(spot)}"]`)) || $('#ga-mine-q'))?.focus({preventScroll: true});
+        return;
+      }
       if (a === 'ga-repl-undo') {               // keep the car that was going to be replaced
         const spot = b.dataset.spot; delete g.replace[spot]; gaTidy(s.file); gaRender();
         ($(`[data-act="ga-replace"][data-spot="${CSS.escape(spot)}"]`) || $('[data-ga-q]'))?.focus({preventScroll: true});
@@ -8056,9 +8060,9 @@
     }
     if (e.target.dataset?.half) { gaPlateKey(e); return; }                                      // between a plate's halves
     // the section buttons are tabs: the arrow keys, Home and End move between them, Enter or Space opens one
-    const t = e.target.closest?.('.round[role="tab"]');
+    const t = e.target.closest?.('.round[role="tab"], .ga-tab[role="tab"]');
     if (!t || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
-    const tabs = $$('.round[role="tab"]'), i = tabs.indexOf(t), back = (e.key === 'ArrowLeft') !== (document.documentElement.dir === 'rtl');
+    const tabs = $$(t.classList.contains('ga-tab') ? '.ga-tab[role="tab"]' : '.round[role="tab"]'), i = tabs.indexOf(t), back = (e.key === 'ArrowLeft') !== (document.documentElement.dir === 'rtl');
     const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (back ? -1 : 1) + tabs.length) % tabs.length;
     e.preventDefault(); tabs[next].focus();
   });
