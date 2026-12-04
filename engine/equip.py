@@ -311,9 +311,10 @@ def _items_path(nth, idx):
     return [fl.CODE, fl.key(money.SEC_INV), P.K_INVENTORIES, nth, P.K_WARDROBE, money.K_FLAG, idx]
 
 
-def _plan(b, who, h, equip, ack, evidence=None):
+def _plan(b, who, h, equip, ack, evidence=None, kept=False):
     """inspect() for one item of the edit, after its refusals (unknown_item, not_compatible, hides_outfit (equip only:
-    taking such a piece off is fine), kept_elsewhere, unverified_slot)."""
+    taking such a piece off is fine), kept_elsewhere, unverified_slot). `kept` lets an unequip take off a row the game
+    keeps outside the active outfit (inspect's keptElsewhere): the Outfit editor's "Take off" asks for exactly that."""
     r = inspect(b, who, h, evidence)
     if not r['known']:
         raise fl.FeatureError('unknown_item')
@@ -321,7 +322,7 @@ def _plan(b, who, h, equip, ack, evidence=None):
         raise fl.FeatureError('not_compatible')
     if equip and h in HIDES.get(who, {}):
         raise fl.FeatureError('hides_outfit')
-    if r['keptElsewhere']:
+    if r['keptElsewhere'] and not (kept and not equip):
         raise fl.FeatureError('kept_elsewhere')
     if equip and not r['verified'] and not ack:
         raise fl.FeatureError('unverified_slot')
@@ -335,7 +336,8 @@ def preview(b, edit, evidence=None):
 
 
 def _norm(edit):
-    """edit {who: {'equip': [hash], 'unequip': [hash], 'addIfMissing': bool, 'acknowledgeUnverified': bool}} -> checked."""
+    """edit {who: {'equip': [hash], 'unequip': [hash], 'addIfMissing': bool, 'acknowledgeUnverified': bool,
+    'takeOffKept': bool}} -> checked."""
     if not isinstance(edit, dict) or set(edit) - set(WHO):
         raise fl.FeatureError('bad_request')
     out = {}
@@ -343,9 +345,9 @@ def _norm(edit):
         c = edit.get(who)
         if c is None:
             continue
-        if not isinstance(c, dict) or set(c) - {'equip', 'unequip', 'addIfMissing', 'acknowledgeUnverified'}:
+        if not isinstance(c, dict) or set(c) - {'equip', 'unequip', 'addIfMissing', 'acknowledgeUnverified', 'takeOffKept'}:
             raise fl.FeatureError('bad_request')
-        for k in ('addIfMissing', 'acknowledgeUnverified'):
+        for k in ('addIfMissing', 'acknowledgeUnverified', 'takeOffKept'):
             if not isinstance(c.get(k, False), bool):
                 raise fl.FeatureError('bad_request')
         lists = {}
@@ -359,7 +361,8 @@ def _norm(edit):
         slots = [resolve(h).get('slot') for h in lists['equip']]
         if len({x for x in slots if x}) != len([x for x in slots if x]):
             raise fl.FeatureError('same_slot')                   # the second would take the first off again
-        out[who] = {**lists, 'add': c.get('addIfMissing', False), 'ack': c.get('acknowledgeUnverified', False)}
+        out[who] = {**lists, 'add': c.get('addIfMissing', False), 'ack': c.get('acknowledgeUnverified', False),
+                    'kept': c.get('takeOffKept', False)}
     return out
 
 
@@ -385,7 +388,7 @@ def apply(b, edit, evidence=None):
             if r['kind'] != 'vest' and r['owned'] and r['state'] is None:
                 raise fl.FeatureError('unknown_state')
         for h in c['unequip']:
-            r = _plan(b, who, h, False, True, ev_t)
+            r = _plan(b, who, h, False, True, ev_t, c['kept'])
             if r['kind'] == 'vest':
                 raise fl.FeatureError('unverified_slot')             # taking the vest off is not something a game-written save shows
         vest[who] = any(resolve(h)['kind'] == 'vest' for h in c['equip'])
