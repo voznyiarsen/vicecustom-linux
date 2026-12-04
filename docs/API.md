@@ -1145,7 +1145,8 @@ vehicle `tagged`, `untagEdit` and `untagWhy` (`game`, `edition`, `no_record` or 
 configuration: Neon Tide's method (GPL-3.0-or-later, `engine/garagepolice.py`), which it reports delivered, fuelled and
 modded on a PS5. Offered for the Tempesta and the '19 Buffalo (`policeLook` in the catalogue, with `policeRows` and
 `policeBytes` for the page's estimate; `no_police_build` for any other model); a police Tempesta also gets the rows a game-made Tempesta has under it. Tested on the owner's PS5 for both models
-(1.48.0): they arrive with the police look and can be fuelled and modded, so `experimental` isn't needed. A row the game wrote under a police spec item (`vehiclespec_<model>_police_spec_item`, such as `4e72e665`, the
+(1.48.0): they arrive with the police look and can be fuelled and modded, so `experimental` isn't needed. A `replace`
+takes `"police": true` too (1.49.0; 1.48.0's page dropped it there and wrote the plain car). A row the game wrote under a police spec item (`vehiclespec_<model>_police_spec_item`, such as `4e72e665`, the
 police Gauntlet Hellfire) is named `<model> (police)` by `read()`, with `policeOf`.
 
 **Tracker removal (experimental, tested on PS5).** `"tracker": true` writes the values Randy's optional mission
@@ -1204,7 +1205,9 @@ engine checks the same limit itself.
 Refused, with nothing written: `bad_request`, `bad_plate`, `plate_too_long`, `plate_characters` (a plate, as above),
 `read_only` (a plate the save doesn't hold as above),
 `stale_item` (a plate or upgrade edit whose car or old plate isn't in the save), `slot_in_use` (an upgrade slot that already holds another part), `unknown_model`, `unknown_property`, `experimental_only`,
-`not_supported_yet`, `no_edition_car`, `no_donor`, `no_police_build`, `no_parts_record` (a car that would go in without a record, which
+`not_supported_yet`, `no_edition_car`, `no_donor`, `no_police_build`, `model_not_garageable` (a `garage_unseen` model,
+added or as a replacement, without `"experimental": true`), `model_held_back` (a model Save Garage no longer adds at
+all, even with `experimental`: the CR5013, `5e2e6cb6`, which crashed the game when called on a PS5), `no_parts_record` (a car that would go in without a record, which
 spawns without wheels: a model no save or stock build has a record for, such as the Jugular, or `"record": "none"`,
 without `"experimental": true`), `edition_not_delivered` (the GTA+ Elegy without `"experimental": true`: one added to
 the GTA+ garage showed on the map but not in the garage, issue #85), `no_free_spot`, `spot_taken`, `bad_spot`, `not_owned` (a spot of a
@@ -1222,13 +1225,14 @@ phone-list car outside), `storage` (`personal`, `pool`, `other` or `null`), `gui
 names the car, its entries go the way the game empties them: out of the personal-vehicle, impound and world-position
 lists, -1 in the last-driven list, all zero in a one-entry list), `tracked` (whether `ScriptVehicleTracking` currently references its serial), `owner` (`jason`,
 `lucia` or `null`), `modded` (true when its `0x7e56d644` record holds a different model hash than its inventory slot),
-`slotModel` (the inventory slot's model label when `modded`), `property`, `spot`, `spotId`: the spot it stands in as
+`slotModel` (the inventory slot's model label when `modded`), `heldBack` (why, for a car of a model Save Garage no
+longer adds, the CR5013; else `null`), `property`, `spot`, `spotId`: the spot it stands in as
 `spots` names it, or `null`, `record`, `key`, `plate`, `plateEdit`, `plateWhy`, `upgradeEdit`, `upgradeWhy`, and
 `upgrades`: `{"installed": [...], "canAdd": [...], "blocked": [...]}` when editable), `spots`
 (`id`, `property`, `label`, `garage`, `ambient`, `index`, `free`, `experimental`) and `freeSpots`,
 `properties` (all 39: `id`, `kind`, `label`, `name`, `owned`, `layoutOk`, `experimental`, `layout`, `garages`, `catalog`
 (the unlock state), `counted`, `sold`, `storyGiven`), `catalogue` (all 334: `model`, `name`, `label`, `class`, `tag`,
-`seen`, `trunk`, `edition`, `reason`, `owned`, `donor` with `source`, `words`, `bytes`, `upgrades` and `note`,
+`seen`, `trunk`, `edition`, `reason`, `owned` (less the held-back CR5013), `donor` with `source`, `words`, `bytes`, `upgrades` and `note`,
 `noRecord` (added on its own it would have no record, so only with `experimental`) and `editionCar`), `editionCars`
 (each with `experimental`: added only with `experimental`, the GTA+ Elegy; and `garageOnly`: its one-spot edition
 garage holds only that car, the Dominator Buggy and the '55 Stanier), `tracker` (Tracker removal above), `propertiesOwned` (`value`, the game's `rule` and whether they agree), `items`, `itemsFree`,
