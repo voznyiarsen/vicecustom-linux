@@ -6064,7 +6064,7 @@ ITEMS = (
     {"id":"f0c2acd9","k":"nail_polish","l":1,"c":"L","s":"908ce235","cat":"cosmetics","tg":["edited"]},
     {"id":"f11810f9","k":"nail_polish","l":1,"c":"L","s":"908ce235","cat":"cosmetics","tg":["edited"]},
     {"id":"f28f5d30","k":"nail_polish","l":1,"c":"L","s":"908ce235","cat":"cosmetics","tg":["edited"]},
-    {"id":"f3452faa","k":"nail_polish","l":1,"c":"L","s":"908ce235","cat":"cosmetics","tg":["edited"],"n":"n12_w08_002_slod_children3.#bdr"},
+    {"id":"f3452faa","k":"nail_polish","l":1,"c":"L","s":"908ce235","cat":"cosmetics","tg":["edited"],"n":"garment_s01_fingernailsnatural_fr1_000_short_851_002"},
     {"id":"f3dea7ac","k":"nail_polish","l":1,"c":"L","s":"908ce235","cat":"cosmetics","tg":["edited"]},
     {"id":"f427741b","k":"nail_polish","l":1,"c":"L","s":"908ce235","cat":"cosmetics","tg":["edited"]},
     {"id":"fa151267","k":"nail_polish","l":1,"c":"L","s":"908ce235","cat":"cosmetics","tg":["edited"]},

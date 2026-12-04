@@ -40,6 +40,7 @@ import json
 import re
 
 import featurelib as fl
+import garmentnames
 import itemnames
 import items
 import jsonedit as je
@@ -113,20 +114,22 @@ def parse_hash(x):
 
 def resolve(h):
     """What the app knows of a hash (no save needed): catalogue entry, its slot and the slot's name, category, who may
-    have it, tags, and whether the slot is verified. {'known': False} for a hash outside the catalogue (and the vests)."""
+    have it, tags, and whether the slot is verified. {'known': False} for a hash outside the catalogue (and the vests).
+    'label' and 'labelParts' are the readable name (garmentnames, display only: nothing here decides on them)."""
     vest = next((w for w in WHO if P.VEST[w] == h), None)
+    shown = {'label': garmentnames.label(h), 'labelParts': garmentnames.parts(h)}
     e = items.ITEMS.get(h)
     if vest:
         return {'hash': '%08x' % h, 'known': True, 'name': 'Armour vest', 'kind': 'vest', 'cat': 'armour', 'slot': '%08x' % P.VEST_SLOT,
                 'slotName': SLOT_NAME.get(P.VEST_SLOT), 'who': [vest], 'tags': [], 'verified': True,
-                'evidence': VERIFIED_SLOTS[P.VEST_SLOT], 'statesSeen': {}}
+                'evidence': VERIFIED_SLOTS[P.VEST_SLOT], 'statesSeen': {}, 'label': 'Armour vest', 'labelParts': ['Armour vest', None, None, None, 'game']}
     if not e or e['k'] != 'clothing':
-        return {'hash': '%08x' % h, 'known': False, 'who': [], 'verified': False}
+        return {'hash': '%08x' % h, 'known': False, 'who': [], 'verified': False, **shown}
     slot = int(e['s'], 16)
     return {'hash': '%08x' % h, 'known': True, 'name': e.get('t') or e.get('n') or EXTRA_NAMES.get(h) or '%08x' % h, 'kind': e['k'], 'cat': e['cat'],
             'slot': e['s'], 'slotName': SLOT_NAME.get(slot), 'who': [w for w in WHO if items.WHO_CODE[w] in e['c']], 'tags': e.get('tg', []),
             'verified': slot in VERIFIED_SLOTS, 'evidence': VERIFIED_SLOTS.get(slot),
-            'statesSeen': dict(STATES_SEEN.get(slot, {}))}
+            'statesSeen': dict(STATES_SEEN.get(slot, {})), **shown}
 
 
 # ---------------------------------------------------------------- reading the two sections
