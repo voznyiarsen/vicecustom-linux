@@ -3141,5 +3141,10 @@
 "Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "Prima della missione Mamba di Randy il gioco mette un localizzatore avanzato su un’auto della polizia aggiunta da Save Garage, quindi un’officina di elaborazione non la modifica.",
 "Unlock tracker removal for this save to fix that.": "Sblocca la rimozione del localizzatore per questo salvataggio per risolvere.",
 "Tested on a PS5 with a Toros, not yet with a police car.": "Testato su PS5 con una Toros, non ancora con un’auto della polizia.",
-"Tracker removal will be unlocked too.": "Verrà sbloccata anche la rimozione del localizzatore."
+"Tracker removal will be unlocked too.": "Verrà sbloccata anche la rimozione del localizzatore.",
+"Take off": "Togli",
+"Keep on": "Tieni",
+"Comes off when you save": "Tolto al salvataggio",
+"Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Togli cancella solo il segno di indossato dell’oggetto nel guardaroba. L’aspetto che il gioco tiene per cappelli e occhiali resta com’è, quindi il gioco può ancora mostrare l’oggetto.",
+"At most {0} items come off in one save. Save these first, then take off the rest.": "Si possono togliere al massimo {0} oggetti per salvataggio. Salva prima questi, poi togli il resto."
 }

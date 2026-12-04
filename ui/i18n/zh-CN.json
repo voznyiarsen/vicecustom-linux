@@ -3144,5 +3144,10 @@
 "Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "在 Randy 的 Mamba 任务之前，游戏会给 Save Garage 添加的警车装上高级追踪器，所以改装店不会改装它。",
 "Unlock tracker removal for this save to fix that.": "为这个存档解锁移除追踪器即可解决。",
 "Tested on a PS5 with a Toros, not yet with a police car.": "已在 PS5 上用 Toros 测试，尚未用警车测试。",
-"Tracker removal will be unlocked too.": "也会解锁移除追踪器。"
+"Tracker removal will be unlocked too.": "也会解锁移除追踪器。",
+"Take off": "脱下",
+"Keep on": "保留",
+"Comes off when you save": "保存时脱下",
+"Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "脱下只会清除衣柜中该物品的穿着标记。游戏为帽子和眼镜保存的外观保持不变，因此游戏可能仍会显示该物品。",
+"At most {0} items come off in one save. Save these first, then take off the rest.": "一次保存最多可脱下 {0} 件。请先保存这些，再脱下其余的。"
 }

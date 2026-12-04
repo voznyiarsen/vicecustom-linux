@@ -4266,6 +4266,8 @@ class H(BaseHTTPRequestHandler):
                 if mode in ('equip', 'unequip'):          # what applying it would do (nothing is written)
                     edit = {who: {mode: [h], 'addIfMissing': (q.get('add') or [''])[0] == '1',
                                   'acknowledgeUnverified': (q.get('ack') or [''])[0] == '1'}}
+                    if mode == 'unequip' and (q.get('kept') or [''])[0] == '1':
+                        edit[who]['takeOffKept'] = True      # the Outfit editor's "Take off" (an unequip only, equip.py)
                     try:
                         out['preview'] = equip.preview(slot_bytes(slot), edit)
                     except _fl.FeatureError as e:

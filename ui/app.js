@@ -3042,7 +3042,7 @@
       await eqLookup(s, who, h, mode);
       const after = EQ.r[s.file];
       if (after?.refused || after?.error || !after?.preview?.length) return;      // refused (or nothing to do): shown, not staged
-      const cur = d.equip[who] ||= {equip: [], unequip: [], addIfMissing: false, acknowledgeUnverified: false};
+      const cur = d.equip[who] ||= {equip: [], unequip: [], addIfMissing: false, acknowledgeUnverified: false, takeOffKept: false};
       cur.equip = cur.equip.filter(x => x !== h); cur.unequip = cur.unequip.filter(x => x !== h);
       if (mode === 'equip') {
         const before = cur.equip.length;
@@ -3177,12 +3177,25 @@
     let body = '';
     if (sel === 'current') {
       const cur = c.current, empties = c.slots.filter(sl => sl.listed !== false && !oeNow(s.file, who, c, sl.slot));
-      const elsewhere = cur.wornElsewhere.map(h => ({id: h, state: null, labelParts: gnParts(h), owned: true}));
+      // also-worn items: the ones equip.py can take off (cur.takeOff) get Take off, a staged one Keep on (pull request #114)
+      const eqd = draftOf(s.file).equip?.[who], takeable = new Set(cur.takeOff || []);
+      const takingOff = new Set(eqd?.takeOffKept ? (eqd.unequip || []).filter(h => cur.wornElsewhere.includes(h)) : []);
+      const full = (eqd?.unequip?.length || 0) >= 8;                 // the engine's limit for one character's unequips
+      const all = cur.wornElsewhere.map(h => ({id: h, state: null, labelParts: gnParts(h), owned: true}));
+      const elsewhere = all.filter(k => !takingOff.has(k.id));       // still worn after the save (the copy's hat and glasses)
+      const weRow = k => { const id = esc(k.id), off = takingOff.has(k.id);
+        return `<li class="oe-kit"><div class="oe-kit-txt"><span id="oe-we-${id}">${gnName(k.id, k.labelParts)}</span><span class="sub">${gnDetail(k.labelParts) ? `<span>${esc(gnDetail(k.labelParts))}</span>` : ''}${oeHash(k.id)}</span>
+            ${off ? '<span class="ga-flags"><span class="ga-flag warn">Comes off when you save</span></span>' : ''}</div>
+          ${off ? `<div class="oe-kit-ctl"><button type="button" class="btn small quiet" id="oe-keep-${id}" aria-labelledby="oe-keep-${id} oe-we-${id}" data-act="oe-keepon" data-id="${id}">Keep on</button></div>`
+            : takeable.has(k.id) ? `<div class="oe-kit-ctl"><button type="button" class="btn small quiet" id="oe-off-${id}" aria-labelledby="oe-off-${id} oe-we-${id}" data-act="oe-takeoff" data-id="${id}" ${full ? 'disabled aria-describedby="oe-off-full"' : ''}>Take off</button></div>` : ''}</li>`; };
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>What ${whoName(who)} has on</h4><span class="ga-flag">Read only</span></div>
         <p class="note">This is the outfit record the game wears now. It isn’t changed here: change what is worn under Equip item by hash, or save it as a new outfit and edit that.</p>
         ${cur.kits.length ? `<ul class="oe-kits">${cur.kits.map(k => oeRow(c, k, false)).join('')}</ul>`
           : empty(`${whoName(who)}’s worn outfit record lists no garments in this save. The game may keep what is worn elsewhere (hats and glasses are listed below when it does).`, 'shirt')}
-        ${elsewhere.length ? `<h5 class="oe-sub">Also worn, kept outside the outfit by the game (hats, glasses)</h5><ul class="oe-kits">${elsewhere.map(k => `<li class="oe-kit"><div class="oe-kit-txt">${gnName(k.id, k.labelParts)}<span class="sub">${gnDetail(k.labelParts) ? `<span>${esc(gnDetail(k.labelParts))}</span>` : ''}${oeHash(k.id)}</span></div></li>`).join('')}</ul>` : ''}
+        ${all.length ? `<h5 class="oe-sub">Also worn, kept outside the outfit by the game (hats, glasses)</h5>
+          ${takeable.size ? `<p class="note">${riskTag('experimental')} Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.</p>` : ''}
+          <ul class="oe-kits">${all.map(weRow).join('')}</ul>
+          ${full && takeable.size > takingOff.size ? '<p class="note" id="oe-off-full">At most 8 items come off in one save. Save these first, then take off the rest.</p>' : ''}` : ''}
         <div class="row oe-acts"><button class="btn small primary" data-act="oe-from-current" ${empties.length && cur.kits.length ? '' : 'disabled aria-describedby="oe-from-why"'}>${ic('plus')}Save as a new outfit</button>
           ${elsewhere.length ? '<label class="toggle"><input type="checkbox" role="switch" data-oe="with-props" checked><span class="track" aria-hidden="true"></span> with the hat and glasses</label>' : ''}
           ${!cur.kits.length ? '<span class="note" id="oe-from-why">Nothing to copy: no garments are listed.</span>' : empties.length ? '<span class="note">Copies it into the first empty outfit slot, where you can change it.</span>' : '<span class="note" id="oe-from-why">No empty outfit slot. Empty one first.</span>'}</div></div>`;
@@ -3262,13 +3275,35 @@
     if (a === 'oe-undo') { const h = OE.hist[s.file]; if (h?.length) { draftOf(s.file).outfitEditor = JSON.parse(h.pop()); delete OE.check[s.file]; } wdRender(true); return; }
     if (a === 'oe-from-current') {
       const empty = c.slots.find(sl => sl.listed !== false && !oeNow(s.file, who, c, sl.slot)); if (!empty) return;
-      const props = $('[data-oe="with-props"]')?.checked ? c.current.wornElsewhere : [];
+      const takingOff = new Set(draftOf(s.file).equip?.[who]?.unequip || []);
+      const props = ($('[data-oe="with-props"]')?.checked ? c.current.wornElsewhere : []).filter(h => !takingOff.has(h));
       const kits = c.current.kits.map(k => [k.id, k.state]);
       for (const h of props) {                                 // the game's own saved outfits hold the worn hat or glasses too
         try { const r = await api(`/api/equip?file=${encodeURIComponent(s.file)}&who=${who}&hash=${h}`); kits.push([h, r.item?.state || '44e21c90']); } catch { kits.push([h, '44e21c90']); }
       }
       oeSet(s.file, who, empty.slot, {kits, label: 'cbe62f7c', flag: 0});
       OE.sel[s.file][who] = empty.slot; wdRender(true); return;
+    }
+    // Take off an item the game keeps outside the outfit (an unequip with takeOffKept, equip.py), staged only once the
+    // engine's preview says it applies, as Equip item by hash does; Keep on takes it out of the draft again
+    if (a === 'oe-takeoff' || a === 'oe-keepon') {
+      const h = b.dataset.id, d = draftOf(s.file); d.equip ||= {};
+      if (a === 'oe-keepon') {
+        const eq = d.equip[who];
+        if (eq) { eq.unequip = eq.unequip.filter(x => x !== h); eq.takeOffKept = eq.unequip.some(x => c.current.wornElsewhere.includes(x));
+          if (!eq.equip.length && !eq.unequip.length) delete d.equip[who]; }
+        wdRender(true); $(`#oe-off-${h}`)?.focus(); return;
+      }
+      const eq = d.equip[who] ||= {equip: [], unequip: [], addIfMissing: false, acknowledgeUnverified: false, takeOffKept: false};
+      if (eq.unequip.includes(h) || eq.unequip.length >= 8) return;
+      let r;
+      try { r = await api(`/api/equip?file=${encodeURIComponent(s.file)}&who=${who}&hash=${encodeURIComponent(h)}&mode=unequip&kept=1&add=${eq.addIfMissing ? 1 : 0}&ack=${eq.acknowledgeUnverified ? 1 : 0}`); }
+      catch (e) { if (!eq.equip.length && !eq.unequip.length) delete d.equip[who]; toast('Couldn’t look this up (' + (e.code || 'request_failed') + ').', 'error'); return; }
+      if (r.refused || !r.preview?.length) { if (!eq.equip.length && !eq.unequip.length) delete d.equip[who]; toast(eqErr[r.refused] || 'Couldn’t look this up (' + (r.refused || 'nothing_to_do') + ').', 'error'); return; }
+      const now = d.equip[who] ||= {equip: [], unequip: [], addIfMissing: false, acknowledgeUnverified: false, takeOffKept: false};   // the draft after the wait
+      if (!now.unequip.includes(h) && now.unequip.length < 8) now.unequip.push(h);
+      now.takeOffKept = true;
+      wdRender(true); $(`#oe-keep-${h}`)?.focus(); return;
     }
     if (sel === 'current') return;
     const t = oeNow(s.file, who, c, sel);

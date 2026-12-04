@@ -71,7 +71,11 @@ SEC = O.SEC
 WHO = ('lucia', 'jason')
 GENERIC = 0xcbe62f7c                                            # the game's "Outfit": the name of an outfit a player saves
 BASE = equip.BASE
-MAX_KITS = 32                                                   # the most any outfit-slot record has is 11; game slots go to 68
+# the most garments one record may hold (pull request #115: 32 refused another editor's 48 and 49 garment presets). In
+# the game-written saves on hand the 11 outfit slots hold at most 19 garments; the game's own slots, the same record
+# shape in the same list, hold up to 56 in saves players sent and 64 in one third-party save (none holds 68). 60 stays
+# within what the game writes in that list. A record that long in an outfit slot is not tested on a PS5.
+MAX_KITS = 60
 EXPORT_FORMAT, EXPORT_VERSION = 'save-garage-outfit', 1
 ENTRY = dict(O.ENTRIES)
 BUNDLED_LABELS = {}
@@ -198,9 +202,31 @@ class _Evidence:
 
 
 # ---------------------------------------------------------------- read
+def _take_off(t, ev, who, worn_elsewhere):
+    """The also-worn items (hex) equip.apply takes off with takeOffKept (the page's "Take off"): catalogue clothing for
+    this character, not the vest, whose wardrobe row at its own catalogue slot is flagged worn while the outfit worn
+    doesn't hold it. Anything else (an item the catalogue doesn't know, the vest, a row at another slot) has no button,
+    and equip.apply refuses it anyway. [] when the outfit worn can't be read the way equip.py reads it."""
+    try:
+        in_kits = {k for k, _ in equip._active(t, who)[1]}
+    except fl.FeatureError:
+        return []
+    out = []
+    for x in worn_elsewhere:
+        h = int(x, 16)
+        r = equip.resolve(h)
+        if not r['known'] or r['kind'] == 'vest' or who not in r['who'] or h in in_kits:
+            continue
+        slot = int(r['slot'], 16)
+        if any(i == h and sl == slot and f for i, sl, f in ev.rows):
+            out.append(x)
+    return out
+
+
 def read(b):
     """For the page (GET /api/outfit-editor): per character the outfit it has on ('current': its slot, the preferred
-    slot, its garments, and the wardrobe rows flagged worn that aren't among them, which the game keeps elsewhere), its 11
+    slot, its garments, the wardrobe rows flagged worn that aren't among them, which the game keeps elsewhere, and
+    'takeOff', those of them equip.py can take off), its 11
     outfit slots in the game's order (garments, label and its name where known, flag, empty, 'listed': False for
     outfits.HIDDEN, the slot the game's wardrobe doesn't list), the labels it may use,
     the StateNames the page offers (every one seen for this character and every one with a known word), 'shown' (each
@@ -235,6 +261,7 @@ def read(b):
         kits = ev.recs.get(act, ([], 0, 0))[0]
         c['current'] = {'slot': _hex(act), 'preferred': _hex(pref), 'kits': [ev.component(g, st) for g, st in kits],
                         'wornElsewhere': [_hex(i) for i, _, f in ev.rows if f and i not in {g for g, _ in kits}]}
+        c['current']['takeOff'] = _take_off(t, ev, who, c['current']['wornElsewhere'])
         for slot in O.SLOTS:
             if slot not in O.OUTFIT_SLOTS:
                 continue
