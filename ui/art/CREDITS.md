@@ -7,8 +7,8 @@ Garage's own code and drawings only.
 
 ## Standout vehicle captures
 
-DKSus17 captured the images in `standouts/` on PlayStation 5 with firmware 14.40 on 4 December 2026. Each capture
-is cropped and resized to 720 × 405. The filename records the catalogue model and preset hashes.
+DKSus17 captured all 54 images in `standouts/` on PlayStation 5 with firmware 14.40 on 4 December 2026. Each
+capture is cropped and resized to 720 × 405. The filename records the catalogue model and preset hashes.
 
 ## GTA VI artwork
 
