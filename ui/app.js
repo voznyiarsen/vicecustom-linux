@@ -122,6 +122,7 @@
     save_fog_version: 'This save’s map data has a version Save Garage doesn’t know yet, so the map is left alone.',
     save_fog_entry: 'An entry in this save’s map data doesn’t look the way Save Garage expects, so the map is left alone.',
     save_fog_repeat: 'This save’s map data lists a region twice, so the map is left alone.',
+    save_fog_leave_visited: 'The region to leave is visited already in this save, so it can’t be left for the game. Pick another one.',
     save_attributes_layout: 'This character’s attributes don’t have the 37 values Save Garage expects, so they are left alone.',
     save_relationship_locked: 'The game has locked the relationship at this point in the story, so it can’t be changed.',
     save_relationship_disabled: 'The game has switched the relationship off at this point in the story, so it can’t be changed.',
@@ -1767,7 +1768,7 @@
     const card = (key, inv, name) => {
       const c = L && !L.problem ? L.characters?.find(x => x.key === key) : null, lv = dw.levels?.[key] || {};
       const rings = LEVELS.map(a => {
-        const x = c?.levels?.[a], n = x ? x.max + 1 : (a === 'muscle' ? 5 : 4);
+        const x = c?.levels?.[a], n = x ? Math.max(x.max, x.value) + 1 : (a === 'muscle' ? 5 : 4);
         if (!x) return ring({label: LEVEL_LABEL[a], icon: LEVEL_ICON[a], level: 0, max: n});
         const now = x.value + 1;
         return ring({label: LEVEL_LABEL[a], icon: LEVEL_ICON[a], level: lv[a] != null ? lv[a] + 1 : now, max: n, was: lv[a] != null ? now : null});
@@ -5286,18 +5287,30 @@
       ${bar != null ? `<span class="capbar" aria-hidden="true"><span style="--p: ${bar}%"></span></span>` : ''}<span class="was">${changed ? 'was ' + esc(was) : ''}</span></div>`;
   }
 
-  // the map's fog of war: every region Save Garage knows (fog.py)
+  // the map's fog of war: every region Save Garage knows, with each named region marked visited (fog.py); or all but
+  // one named region the player hasn't visited, left for the game to uncover (the trophy's own moment)
   function mapGroup(s) {
     const F = S.world[s.file].fog, d = draftOf(s.file).world;
-    let help = 'This part of the save can’t be read yet.', ctl = '';
+    let help = 'This part of the save can’t be read yet.', ctl = '', leave = '';
     if (F?.problem) help = ERR['save_' + F.problem] || ERR.save_layout_changed;
     else if (F) {
-      help = F.known >= F.mapTotal ? `Clears the fog of war from the whole map, all ${nf.format(F.mapTotal)} regions. This save has ${nf.format(F.regions)} uncovered, and ${nf.format(F.missing)} are still covered.`
-        : `Clears the fog of war from the regions Save Garage knows so far, about ${nf.format(F.known)} of the map’s ${nf.format(F.mapTotal)}; the others stay covered until you explore them. This save has ${nf.format(F.regions)} uncovered, and ${nf.format(F.missing)} of the known ones are still covered.`;
-      ctl = d.fog ? '<span class="note">Will be revealed. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="fog">Undo</button>'
-        : `<button class="btn small" data-act="world-fill" data-what="fog" ${F.missing ? '' : 'disabled'}>${F.missing ? 'Reveal the map' : F.known >= F.mapTotal ? 'Whole map revealed' : 'All known regions revealed'}</button>`;
+      const todo = F.missing || F.visitedMissing;
+      help = (F.known >= F.mapTotal ? `Clears the fog of war from the whole map, all ${nf.format(F.mapTotal)} regions. This save has ${nf.format(F.regions)} uncovered, and ${nf.format(F.missing)} are still covered.`
+        : `Clears the fog of war from the regions Save Garage knows so far, about ${nf.format(F.known)} of the map’s ${nf.format(F.mapTotal)}; the others stay covered until you explore them. This save has ${nf.format(F.regions)} uncovered, and ${nf.format(F.missing)} of the known ones are still covered.`)
+        + ' Every named region is marked as visited too, as the game does when it has revealed the whole map itself.';
+      ctl = d.fog === 'known' ? '<span class="note">Will be revealed. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="fog">Undo</button>'
+        : `<button class="btn small" data-act="world-fill" data-what="fog" ${todo ? '' : 'disabled'}>${todo ? 'Reveal the map' : F.known >= F.mapTotal ? 'Whole map revealed' : 'All known regions revealed'}</button>`;
+      const open = (F.namedRegions || []).filter(r => r.visited === false);
+      const lhelp = 'For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. Only a region you haven’t visited yet can be left.';
+      const left = d.fog?.leave && (F.namedRegions || []).find(r => r.key === d.fog.leave);
+      const lctl = left ? `<span class="note">Will be revealed except one region. Save edits to apply it.</span> <span class="note">Left for the game:</span> <b data-no-i18n>${esc(left.name)}</b> <button class="btn small" data-act="world-undo" data-what="fog">Undo</button>`
+        : !open.length ? '<span class="note">Every named region is visited already in this save, so there is none to leave.</span>'
+        : `<label class="vh" for="w-fog-leave">Region to leave</label><select id="w-fog-leave">${open.map(r => `<option value="${esc(r.key)}" ${r.key === F.leaveDefault ? 'selected' : ''}>${esc(r.name)}${r.revealed ? '' : ' *'}</option>`).join('')}</select>`
+          + ` <button class="btn small" data-act="world-fill" data-what="fogLeave">Reveal all but this region</button>`
+          + (open.some(r => !r.revealed) ? ' <span class="note">* still covered on the map in this save.</span>' : '');
+      leave = worldField('Reveal the map, but leave one region', 'experimental', lhelp, lctl);
     }
-    return `<div class="group"><div class="section-head"><h3>Map</h3></div><div class="fields">${worldField('Reveal the map', 'tested', help, ctl)}</div></div>`;
+    return `<div class="group"><div class="section-head"><h3>Map</h3></div><div class="fields">${worldField('Reveal the map', 'tested', help, ctl)}${leave}</div></div>`;
   }
 
   // Lucia and Jason: special meter, skills, levels, capacity bars, criminal profile and a vest each, then their
@@ -5322,16 +5335,27 @@
     const c = L.characters.find(x => x.key === key);
     if (!c || !c.levels.muscle) return '';
     // the level the game shows is the one outside the stats (levels.py); the stats copy follows it when a level is set
-    const atMax = LEVELS.every(a => c.levels[a].value === c.levels[a].max && dl[a] == null);
+    const atMax = LEVELS.every(a => c.levels[a].value === c.levels[a].max && !c.levels[a].stuck && dl[a] == null);
     const cells = LEVELS.map(a => {
       const x = c.levels[a], now = x.value + 1, max = x.max + 1, v = dl[a] != null ? dl[a] + 1 : now, id = `w-${a}-${key}`;
       const btn = (by, icon, text, off) => `<button type="button" id="${id}-${by > 0 ? 'up' : 'down'}" data-act="lvl-step" data-for="${id}" data-by="${by}" aria-labelledby="${id}-${by > 0 ? 'up' : 'down'} ${id}-l" ${off ? 'disabled' : ''}>${ic(icon)}<span class="vh">${text}</span></button>`;
-      return `<div class="cell lvl ${dl[a] != null ? 'changed' : ''}">${ring({label: `<span id="${id}-l">${LEVEL_LABEL[a]}</span>`, icon: LEVEL_ICON[a], level: v, max, labelFor: id, changed: dl[a] != null})}
+      // a level past what Save Garage writes (Jason's strength 5 from an older version) still shows as it is
+      return `<div class="cell lvl ${dl[a] != null ? 'changed' : ''}">${ring({label: `<span id="${id}-l">${LEVEL_LABEL[a]}</span>`, icon: LEVEL_ICON[a], level: v, max: Math.max(max, v), labelFor: id, changed: dl[a] != null})}
         <span class="stepper">${btn(-1, 'minus', 'Lower', v <= 1)}<input id="${id}" type="number" min="1" max="${max}" step="1" value="${v}" data-world="${a}" data-who="${key}" data-init="${now}" data-was="${now}"><span class="of" aria-hidden="true">/${max}</span>${btn(1, 'plus', 'Raise', v >= max)}</span>
         <span class="was">${dl[a] != null ? 'was ' + now : ''}</span></div>`;
     }).join('');
-    return worldField(name, 'experimental', `Strength goes up to level ${L.max.muscle + 1}, cardio and focus up to level ${L.max.cardio + 1}. The game keeps each level in two places, and both are changed together.`,
-      `<div class="levels">${cells}</div><div class="world-acts"><button class="btn small" data-act="world-fill" data-what="levels" data-who="${key}" ${atMax ? 'disabled' : ''}>Max all</button></div>`);
+    // Jason's strength stops one level below the top (levels.py): a level 5 written into the save gets stuck in the game
+    const capped = c.levels.muscle.max < L.max.muscle;
+    const help = `Strength goes up to level ${c.levels.muscle.max + 1}, cardio and focus up to level ${c.levels.cardio.max + 1}.`
+      + (capped ? ` Jason’s last strength level has to come from the gym in the game: a level ${L.max.muscle + 1} written into the save gets stuck there.` : '')
+      + ' The game keeps each level in two places, and both are changed together.';
+    // a level past that top (or a copy of it): the fix sets the top in both places, as choosing it does
+    const stuck = LEVELS.filter(a => c.levels[a].stuck);
+    const fixed = stuck.length && stuck.every(a => dl[a] === c.levels[a].max);
+    const fix = !stuck.length ? '' : fixed ? ' <span class="note">Will be fixed. Save edits to apply it.</span>'
+      : ` <span class="note">This level is above what Save Garage writes, which can leave it stuck in the game.</span> <button class="btn small primary" data-act="world-fill" data-what="levelsFix" data-who="${key}">Fix the level</button>`;
+    return worldField(name, 'experimental', help,
+      `<div class="levels">${cells}</div><div class="world-acts"><button class="btn small" data-act="world-fill" data-what="levels" data-who="${key}" ${atMax ? 'disabled' : ''}>Max all</button>${fix}</div>`);
   }
 
   // the length of the four bars: two copies in the attribute set and the points and rank in the stats, all written
@@ -5470,7 +5494,7 @@
       if (!x) return;
       const ok = el.value.trim() !== '' && Number.isInteger(v) && v >= 1 && v <= x.max + 1;
       el.setAttribute('aria-invalid', ok ? 'false' : 'true');
-      const same = v - 1 === x.value;
+      const same = v - 1 === x.value && !x.stuck;          // a stuck level written again at its own value is the fix
       const all = d.levels || {}, ch = all[who] || {};
       if (!ok || same) delete ch[what]; else ch[what] = v - 1;
       if (Object.keys(ch).length) all[who] = ch; else delete all[who];
@@ -5608,8 +5632,9 @@
     platinum: 'The PS5 awards this once every other trophy is earned, so there is nothing in the save to set.',
     waink: 'The save doesn’t record which spots are scanned, so this can’t be set here.',
     gangs: 'A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.',
-    mirror: 'This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.'};
-  const TROPHY_REASON_ORDER = ['story', 'oneoff', 'money', 'hundred', 'waink', 'gangs', 'mirror', 'platinum'];
+    mirror: 'This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.',
+    gym: 'The World tab takes Lucia’s strength to level 5 and Jason’s to level 4. Jason’s last level has to come from the gym in the game, because a level 5 written into the save gets stuck.'};
+  const TROPHY_REASON_ORDER = ['story', 'oneoff', 'gym', 'money', 'hundred', 'waink', 'gangs', 'mirror', 'platinum'];
   const gradeBadge = g => { const [label, color] = TGRADE[g] || TGRADE.bronze;
     return `<span class="tgrade" style="display:inline-flex;align-items:center;gap:.3rem;font-size:var(--sg-text-label);font-weight:600;color:var(--sg-text-3)"><i aria-hidden="true" style="display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:${color}"></i>${label}</span>`; };
   const trophyProg = d => d && d.value != null ? (d.unit === 'dollars' ? `$${nf.format(d.value)} of $${nf.format(d.of)}` : `${nf.format(d.value)} of ${nf.format(d.of)}`) : '';
@@ -6499,7 +6524,9 @@
     const worldList = [w.time && {label: 'Time of day', value: now ? `${two(now.clock.hour)}:${two(now.clock.minute)}` : '', newValue: `${two(w.time.hour)}:${two(w.time.minute)}`},
       w.health != null && {label: 'Health', value: now ? now.health : '', newValue: w.health},
       w.armour && {label: 'Armour', value: now ? now.armour : '', newValue: 'full'},
-      w.fog && {label: 'Map regions uncovered', value: F ? F.regions : '', newValue: F ? F.regions + F.missing : 'all known'},
+      w.fog && {label: 'Map regions uncovered', value: F ? F.regions : '', newValue: F ? F.regions + F.missing - (w.fog.leave && !F.namedRegions?.find(r => r.key === w.fog.leave)?.revealed ? 1 : 0) : 'all known'},
+      w.fog && F?.visited != null && {label: 'Named regions visited', value: F.visited, newValue: F.visited + F.visitedMissing - (w.fog.leave ? 1 : 0)},
+      w.fog?.leave && {label: 'Region left for the game', value: '', newValue: F?.namedRegions?.find(r => r.key === w.fog.leave)?.name || w.fog.leave},
       ...['lucia', 'jason'].flatMap(k => {
         const e = w[k], c = who(k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
         return !e ? [] : [e.meter && {label: `Special meter (${name})`, value: c?.meter ?? '', newValue: P?.meterFull ?? 100},
@@ -7229,9 +7256,14 @@
       const s = slotOf(S.slot), w = S.world[s.file], d = draftOf(s.file).world, what = b.dataset.what, who = b.dataset.who;
       if (what === 'levels' || what === 'everything') {   // one character's strength, cardio and focus, to the highest
         const c = w.levels?.characters?.find(x => x.key === who), all = d.levels || {}, ch = {};
-        for (const a of LEVELS) { const x = c?.levels?.[a]; if (x && x.value !== x.max) ch[a] = x.max; }
+        for (const a of LEVELS) { const x = c?.levels?.[a]; if (x && (x.value !== x.max || x.stuck)) ch[a] = x.max; }
         if (Object.keys(ch).length) all[who] = ch; else delete all[who];
         if (Object.keys(all).length) d.levels = all; else delete d.levels;
+      } else if (what === 'levelsFix') {          // a level stuck past what Save Garage writes: its top, in both places (levels.py)
+        const c = w.levels?.characters?.find(x => x.key === who), all = d.levels || {}, ch = all[who] || {};
+        for (const a of LEVELS) { const x = c?.levels?.[a]; if (x?.stuck) ch[a] = x.max; }
+        if (Object.keys(ch).length) all[who] = ch;
+        if (Object.keys(all).length) d.levels = all;
       } else if (what === 'capacities') {         // one character's four bars, each to the maximum the game writes
         const c = w.growth?.characters?.find(x => x.key === who), all = d.growth || {}, ch = {};
         if (a === 'world-fill') for (const q of CAPACITIES) { const x = c?.capacities?.[q]; if (x && (x.value !== x.max || x.consistent === false)) ch[q] = x.max; }
@@ -7249,6 +7281,7 @@
         }
         if (Object.keys(ch).length) d[who] = ch; else delete d[who];
       } else if (what === 'fog') { if (a === 'world-fill') d.fog = 'known'; else delete d.fog; }
+      else if (what === 'fogLeave') { const r = $('#w-fog-leave')?.value; if (r) d.fog = {leave: r}; }   // fog.py's leave-one choice
       else if (what === 'relationshipForce') { if (a === 'world-fill') d.relationshipForce = true; else delete d.relationshipForce; }
       else if (what === 'health') d.health = w.healthMax;
       else if (a === 'world-fill') d.armour = 'full';

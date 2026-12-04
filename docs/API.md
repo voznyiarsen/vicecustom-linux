@@ -474,14 +474,19 @@ and `errors` says why:
   `vestArmour` (150).
 - `levels`: `characters`, one per character (`key`, `name` and `levels`: `muscle` (strength), `cardio` and `focus`, each
   `{"value", "stat", "max"}`, counted from 0 as the save keeps them: `value` is the level the game reads, `stat` the
-  copy in the stats, `max` 4 for strength and 3 for the others; strength also has `progress`, its progress in quarter
-  levels, and `progressConsistent`, whether that falls inside the level); `max` and `problem` (a refusal code).
+  copy in the stats, `max` the highest Save Garage writes for that character (4 for Lucia's strength, 3 for Jason's and
+  for cardio and focus), and `stuck`, true when either copy or the strength progress is past that; strength also has
+  `progress`, its progress in quarter levels, and `progressConsistent`, whether that falls inside the level); `max`
+  (the game's own tops), `charMax` (the tops per character), `repair` (the `levels` choice that takes every stuck
+  level back to its top, or null) and `problem` (a refusal code).
 - `growth`: `characters`, one per character (`key`, `name` and `capacities`: `healthmax`, `staminamax`,
   `meleestaminamax` and `specialabilitymax`, each `{"value", "label", "max", "consistent"}`); `max` (100) and
   `problem` (a refusal code). `consistent` says whether the save's four copies of that capacity agree.
 - `fog`: the map's fog of war. `regions` uncovered in the save (`named` and `cells`), `known` (the regions Save Garage
   knows, now all 889: `knownNamed` 52, `knownCells` 837), `mapTotal` (889), `missing` (known regions the save still lacks),
-  `unknown` (regions in the save that Save Garage doesn't know, kept as they are) and `problem` (a refusal code).
+  `unknown` (regions in the save that Save Garage doesn't know, kept as they are), `visited` and `visitedMissing` (the
+  52 named regions' 'Region visited' stats that are true and false), `namedRegions` (each named region's `key`, `name`,
+  `revealed` and `visited`), `leaveDefault` (the region offered to leave for the game) and `problem` (a refusal code).
 
 ## GET /api/savedata?file=…[&section=…&path=…&offset=…]
 
@@ -675,7 +680,7 @@ counts and reasons only: never the worker key, key material, the client or serve
   "time": {"hour": 21, "minute": 30},       // the date stays the same
   "health": 250,                            // 1 to 250
   "armour": "full",                         // every armour part of both characters up to its maximum
-  "fog": "known",                           // reveal every map region Save Garage knows
+  "fog": "known",                           // reveal every map region Save Garage knows; or {"leave": "maroonkey"}
   "lucia": {"meter": "full", "skills": 99, "profile": -25.0, "vest": true},
   "jason": {"skills": 60},                  // any of the four, for either character
   "relationship": 69,                       // within the story's caps
@@ -688,8 +693,12 @@ counts and reasons only: never the worker key, key material, the client or serve
 Every key may be left out, and every edit is checked against the save before anything is written:
 
 - `fog` appends each known region the save lacks, the way the game writes one, and never changes, removes or moves
-  an entry. It is refused when the map data's version isn't 9 (`fog_version`), an entry has other keys, a type other
-  than 1 or 2 or a known region with the other type (`fog_entry`), or a region is listed twice (`fog_repeat`).
+  an entry, and sets the 'Region visited' stat of every named region to true, as in every game-written save that
+  reveals the whole map. `{"leave": "<key>"}` does the same for all but one named region the save hasn't visited
+  (`key` from `namedRegions`): its map entry isn't added and its stat stays false, so the game uncovers it when the
+  player goes there. It is refused when the map data's version isn't 9 (`fog_version`), an entry has other keys, a type
+  other than 1 or 2 or a known region with the other type (`fog_entry`), a region is listed twice (`fog_repeat`), or
+  the region to leave is visited already (`fog_leave_visited`).
 - `meter` fills attribute slot 24 to 100; `skills` raises slots 9, 10, 13, 14, 15, 19, 20 and 35 to the value given
   (1 to 99). Both only ever raise, and slots 17 and 23 are never written. `player.py` never touches the core slots
   0-3 and 30-33; `growth` below writes four pairs there. The attributes must have their 37 values (`attributes_layout`).
@@ -702,8 +711,9 @@ Every key may be left out, and every edit is checked against the save before any
   put on at a wardrobe, the armour shows.
 - `relationship` is refused while the story has it locked (`relationship_locked`) or switched off
   (`relationship_disabled`), and outside its caps (`out_of_range`). Its level isn't changed.
-- `levels` sets strength (`muscle`, 0 to 4), `cardio` and `focus` (0 to 3), counted from 0 as the save keeps them (the
-  game shows them from 1). Both copies are written: the character's record in ScriptCharacterPhysique, which the game
+- `levels` sets strength (`muscle`, 0 to 4 for Lucia, 0 to 3 for Jason), `cardio` and `focus` (0 to 3), counted from 0
+  as the save keeps them (the game shows them from 1). Jason's strength stops at 3 because a 4 written into the save
+  was reported stuck in the game; a save already holding it is repaired by setting 3 (the `repair` choice `read` gives). Both copies are written: the character's record in ScriptCharacterPhysique, which the game
   reads when the save loads, and `currentlevel` in the stats, with `numlevelups` for cardio and focus so that ups minus
   downs still gives the level. A level that changes has its progress points set to 0. Strength's progress in quarter
   levels (`$0x98a91935` in the same record; the level is that value divided by 4, rounded down, in every game-written

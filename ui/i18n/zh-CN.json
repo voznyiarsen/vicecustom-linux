@@ -2966,5 +2966,22 @@
 "This can be repaired safely: the first of each is kept and only the exact copies another tool wrote are taken out, nothing else.": "这可以安全修复：每组保留第一个，只移除其他工具写入的完全相同的副本，不改动其他任何内容。",
 "It is checked again after writing.": "写入后会再检查一次。",
 "The download stays in Earlier downloads, so restoring it undoes this.": "下载会保留在之前的下载中，恢复它即可撤销此操作。",
-"Once the fixed save is sent back and downloaded again, the rest of Wardrobe and gear opens for this character.": "修复后的存档发回并重新下载后，此角色的衣橱和装备其余部分就会打开。"
+"Once the fixed save is sent back and downloaded again, the rest of Wardrobe and gear opens for this character.": "修复后的存档发回并重新下载后，此角色的衣橱和装备其余部分就会打开。",
+"The region to leave is visited already in this save, so it can’t be left for the game. Pick another one.": "要留下的地区在此存档中已经去过，因此不能留给游戏。请另选一个。",
+"This level is above what Save Garage writes, which can leave it stuck in the game.": "此等级超出 Save Garage 写入的范围，可能会在游戏中卡住。",
+"Fix the level": "修复等级",
+"The World tab takes Lucia’s strength to level {0} and Jason’s to level {1}. Jason’s last level has to come from the gym in the game, because a level {2} written into the save gets stuck.": "世界页把 Lucia 的力量提到 {0} 级，Jason 的提到 {1} 级。Jason 的最后一级必须在游戏里的健身房练出来，因为写进存档的 {2} 级会卡住。",
+"Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "每个有名字的地区也会被标记为已去过，和游戏自己揭开整张地图时一样。",
+"For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. Only a region you haven’t visited yet can be left.": "用于奖杯 The Goodtime State。揭开地图，并把除你所选地区以外的每个有名字的地区标记为已去过。在游戏里去那里，游戏会自己揭开最后一个地区。只能留下你还没去过的地区。",
+"Will be revealed except one region. Save edits to apply it.": "除一个地区外都会揭开。保存修改后生效。",
+"Left for the game:": "留给游戏：",
+"Every named region is visited already in this save, so there is none to leave.": "此存档中所有有名字的地区都已去过，因此没有可留下的地区。",
+"Region to leave": "要留下的地区",
+"Reveal all but this region": "揭开除此地区外的全部",
+"* still covered on the map in this save.": "* 在此存档的地图上仍被遮盖。",
+"Reveal the map, but leave one region": "揭开地图，但留下一个地区",
+"Jason’s last strength level has to come from the gym in the game: a level {0} written into the save gets stuck there.": "Jason 的最后一级力量必须在游戏里的健身房练出来：写进存档的 {0} 级会卡在那里。",
+"Strength goes up to level {0}, cardio and focus up to level {1}. Jason’s last strength level has to come from the gym in the game: a level {2} written into the save gets stuck there. The game keeps each level in two places, and both are changed together.": "力量最高到 {0} 级，有氧和专注最高到 {1} 级。Jason 的最后一级力量必须在游戏里的健身房练出来：写进存档的 {2} 级会卡在那里。游戏把每个等级保存在两个地方，两处会一起修改。",
+"Clears the fog of war from the whole map, all {0} regions. This save has {1} uncovered, and {2} are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "清除整张地图的战争迷雾，共 {0} 个区域。此存档已揭开 {1} 个区域，还有 {2} 个仍被覆盖。每个有名字的地区也会被标记为已去过，和游戏自己揭开整张地图时一样。",
+"Clears the fog of war from the regions Save Garage knows so far, about {0} of the map’s {1}; the others stay covered until you explore them. This save has {2} uncovered, and {3} of the known ones are still covered. Every named region is marked as visited too, as the game does when it has revealed the whole map itself.": "清除 Save Garage 目前已知区域的战争迷雾，约为地图 {1} 个区域中的 {0} 个；其余区域在你探索之前仍保持遮盖。此存档中有 {2} 个区域已揭开，已知区域中仍有 {3} 个被遮盖。每个有名字的地区也会被标记为已去过，和游戏自己揭开整张地图时一样。"
 }

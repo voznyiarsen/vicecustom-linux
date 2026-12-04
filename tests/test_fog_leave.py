@@ -1,0 +1,144 @@
+"""fog: a reveal also marks every named region visited ('Region visited', as in every game-written save that reveals
+the whole map), and {'leave': name} reveals all but one unvisited named region, so the game uncovers the last one
+itself (Discord, .88888.: the plain reveal didn't bring The Goodtime State trophy)."""
+import pathlib
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
+
+import unittest
+
+import synth
+import featurelib as fl
+import fog
+import fogdata
+import trophydata
+
+NAMES = [n[len('region_'):] for n in fogdata.NAMED]
+
+
+def save(entries, visited=('keylento', 'shoelesskeys'), rows=True):
+    """A map list and, with rows, a 'Region visited' row per named region (true for those in visited)."""
+    sec = [(fog.SEC, synth.code_section(fog.SEC, {fog.K_VERSION: fog.VERSION,
+                                                  fog.K_LIST: [{fog.K_ID: i, fog.K_TYPE: t} for i, t in entries]}))]
+    if rows:
+        st = [('bool', fog.VISITED, 'region_' + n, fl.STORY, n in visited) for n in NAMES]
+        st.append(('int32', 'numworkouts', 0, 'charjason', 7))            # a row nothing here touches
+        sec.append((fl.STATS, synth.stats_section(st)))
+    return synth.container(sec)
+
+
+def start():
+    """An early game: the two regions it starts in, on the map and visited, and a few cells."""
+    return save([(fog.REGION_ID['keylento'], 2), (fogdata.CELLS[5], 1), (fog.REGION_ID['shoelesskeys'], 2),
+                 (fog.REGION_ID['maroonkey'], 2)])
+
+
+def visited(b):
+    st = fl.Stats(synth.sections(b)[fl.STATS])
+    return {n: st.value(fog.VISITED, fog.REGION_ID[n], fl.STORY) for n in NAMES}
+
+
+def listed(b):
+    return {i for i, _ in fog._regions(synth.sections(b)[fog.SEC])[1]}
+
+
+class Read(unittest.TestCase):
+    def test_named_regions(self):
+        r = fog.read(start())
+        self.assertEqual((r['visited'], r['visitedMissing']), (2, 50))
+        self.assertEqual(len(r['namedRegions']), 52)
+        by = {x['key']: x for x in r['namedRegions']}
+        self.assertEqual(by['maroonkey'],
+                         {'key': 'maroonkey', 'name': 'Maroon Key', 'revealed': True, 'visited': False})
+        self.assertEqual(by['keylento']['visited'], True)
+        self.assertEqual(r['leaveDefault'], 'maroonkey')                 # small, by the road, not visited
+        self.assertEqual(set(fog.PLACE), set(NAMES))
+
+    def test_default_when_maroon_key_is_visited(self):
+        r = fog.read(save([], visited=('maroonkey',)))
+        self.assertEqual(r['leaveDefault'], 'abismokey')
+        everything = fog.read(save([], visited=NAMES))
+        self.assertIsNone(everything['leaveDefault'])
+        self.assertEqual(everything['visitedMissing'], 0)
+
+    def test_no_stats(self):
+        r = fog.read(save([], rows=False))
+        self.assertEqual((r['visited'], r['visitedMissing'], r['leaveDefault']), (None, 0, None))
+
+
+class Reveal(unittest.TestCase):
+    def test_known_marks_every_region_visited(self):
+        b = start()
+        out, log = fog.apply(b, 'known')
+        self.assertEqual(len(listed(out)), 889)
+        self.assertTrue(all(visited(out).values()))
+        self.assertEqual(log, [{'what': 'world', 'label': 'Map regions revealed', 'from': 4, 'to': 889},
+                               {'what': 'world', 'label': 'Map regions visited', 'from': 2, 'to': 52}])
+        self.assertEqual(fl.Stats(synth.sections(out)[fl.STATS]).value('numworkouts', 0, 'charjason'), 7)
+        self.assertEqual(fog.apply(out, 'known'), (out, []))
+
+    def test_a_full_map_still_gets_its_flags(self):
+        """A map revealed by an older version (or another editor): the list is whole, the flags are not."""
+        b = save([(i, fog.KNOWN[i]) for i in fog.ORDER])
+        self.assertEqual(fog.read(b)['missing'], 0)
+        out, log = fog.apply(b, 'known')
+        self.assertEqual(log, [{'what': 'world', 'label': 'Map regions visited', 'from': 2, 'to': 52}])
+        self.assertEqual(synth.sections(out)[fog.SEC], synth.sections(b)[fog.SEC])
+
+    def test_without_stats_the_map_alone(self):
+        b = save([], rows=False)
+        out, log = fog.apply(b, 'known')
+        self.assertEqual(len(listed(out)), 889)
+        self.assertEqual(len(log), 1)
+
+
+class Leave(unittest.TestCase):
+    def test_leave_a_covered_region(self):
+        b = start()
+        out, log = fog.apply(b, {'leave': 'hamlet'})
+        ids = listed(out)
+        self.assertEqual(len(ids), 888)
+        self.assertNotIn(fog.REGION_ID['hamlet'], ids)
+        self.assertTrue(set(fogdata.CELLS) <= ids)                       # every cell: none is tied to a region
+        v = visited(out)
+        self.assertFalse(v['hamlet'])
+        self.assertTrue(all(x for n, x in v.items() if n != 'hamlet'))
+        self.assertEqual(log[-1], {'what': 'world', 'label': 'Map regions visited', 'from': 2, 'to': 51})
+        r = fog.read(out)
+        self.assertEqual((r['missing'], r['visitedMissing'], r['leaveDefault']), (1, 1, 'hamlet'))
+        self.assertEqual(fog.apply(out, {'leave': 'hamlet'}), (out, []))   # idempotent
+        full, _ = fog.apply(out, 'known')                                # and the whole reveal still finishes it
+        self.assertEqual((len(listed(full)), all(visited(full).values())), (889, True))
+
+    def test_leave_a_region_already_on_the_map(self):
+        """Its map entry stays (entries are never removed); its visited flag is what stays false."""
+        out, _ = fog.apply(start(), {'leave': 'maroonkey'})
+        self.assertEqual(len(listed(out)), 889)
+        self.assertFalse(visited(out)['maroonkey'])
+        self.assertEqual(sum(visited(out).values()), 51)
+
+    def test_refusals(self):
+        b = start()
+        for bad in ({'leave': 'keylento'},):                            # visited already
+            with self.assertRaises(fl.FeatureError) as e:
+                fog.apply(b, bad)
+            self.assertEqual(str(e.exception), 'fog_leave_visited')
+        with self.assertRaises(fl.FeatureError) as e:
+            fog.apply(save([], rows=False), {'leave': 'hamlet'})          # no row to keep false
+        self.assertEqual(str(e.exception), 'fog_leave_visited')
+        for bad in ({'leave': 'nowhere'}, {'leave': 'hamlet', 'x': 1}, 'all', None, {'leave': ['hamlet']}):
+            with self.assertRaises(fl.FeatureError) as e:
+                fog.apply(b, bad)
+            self.assertEqual(str(e.exception), 'bad_request')
+
+class Trophy(unittest.TestCase):
+    def test_done_needs_the_flags_too(self):
+        def state(b):
+            return next(r for r in trophydata.read(b)['trophies'] if r['id'] == 'the_goodtime_state')['state']
+        whole_list = save([(i, fog.KNOWN[i]) for i in fog.ORDER])
+        self.assertEqual(state(whole_list), 'partial')
+        self.assertEqual(state(fog.apply(whole_list, 'known')[0]), 'done')
+
+
+if __name__ == '__main__':
+    unittest.main()
