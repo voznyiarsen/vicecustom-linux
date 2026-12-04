@@ -465,14 +465,14 @@ def apply(b, edits):
         log += hlog
     comp = edits.get('completion') or {}
     if comp:
-        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, tasks, gangs
+        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, tasks, gangs
         import collectibles2 as collectibles
         steps = [(compendium.apply, comp.get('compendium')), (discovery.apply, comp.get('discovery')), (challenges.apply, comp.get('challenges')),
                  (challenges.apply_cheats, comp.get('cheats')), (challenges.apply_awards, comp.get('awards')), (gyms.apply, comp.get('gyms')),
                  (activities.apply, comp.get('activities')), (robberies.apply, comp.get('robberies')), (fencing.apply, comp.get('fencing')),
                  (activities2.apply, comp.get('activities2')), (hoops.apply, comp.get('hoops')), (vehicles_compendium.apply, comp.get('vehicles')),
                  (collectibles.apply, comp.get('collectibles')), (tasks.apply, comp.get('tasks')), (gangs.apply, comp.get('gangs')),
-                 (socialposts.apply, comp.get('missedEvents'))]
+                 (socialposts.apply, comp.get('missedEvents')), (storyfixes.apply, comp.get('storyFixes'))]
         if comp.get('stuntDiscovery'):         # the stunt categories in the map's Discovery section follow the stunts
             steps.append((discovery.apply, {'categories': [STUNT_DISCOVERY[i] for g in comp['stuntDiscovery'] for i in STUNT_DISCOVERY_IDS.get(g, ())],
                                             'allow_stunt': True}))
@@ -816,7 +816,8 @@ COMPLETION_PARTS = ('compendium', 'discovery', 'challenges', 'gyms', 'activities
 # marker), so 'cheats' alone doesn't make the 100% figure be worked out again (COMPLETION_PARTS and the stunts do).
 # 'missedEvents' (socialposts.py) is the same: a social-media post flag changes no 100% line, so it is a Completion key
 # but not a Completion part. 'awards' (challenges.apply_awards, the Trophies tab's profile awards) is the same: no line.
-COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats', 'missedEvents', 'awards')
+# 'storyFixes' (storyfixes.py, the experimental Story fixes) moves one story-flow step and changes no 100% line either.
+COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats', 'missedEvents', 'awards', 'storyFixes')
 # Discovery section categories for each stunt type (their found bits mirror numfound.<type> in every game save)
 STUNT_DISCOVERY = {'jumps': 0x07b59c95, 'base': 0xec841e35, 'bridges': 0x0f25b442, 'knife': 0xc8c1866f}
 STUNT_DISCOVERY_IDS = {'jumps': ('jumps',), 'base': ('base',), 'bridges': ('bridges', 'knife')}

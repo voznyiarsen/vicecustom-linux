@@ -3143,5 +3143,22 @@
 "At most {0} items come off in one save. Save these first, then take off the rest.": "1回の保存で脱げるのは最大{0}個です。先にこれらを保存してから、残りを脱いでください。",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "PS5で検証済み：どちらの車もパトカー仕様で届き、給油できます。",
 "A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "トラッカーの除去を解放していても、チューニングショップではパトカーをカスタマイズできないことを、あるプレイヤーがPS5で確認しました。",
-"A mod shop likely won’t customise an emergency vehicle either.": "緊急車両もおそらくチューニングショップではカスタマイズできません。"
+"A mod shop likely won’t customise an emergency vehicle either.": "緊急車両もおそらくチューニングショップではカスタマイズできません。",
+"Story fixes": "ストーリー修正",
+"Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "セーブ内の既知のストーリー進行不能バグを修復します。修正は、このセーブにそのバグの兆候があるときだけ表示されます。",
+"Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "実験的: プレイヤーからPS5で動作したと報告されていますが、私たちのPS5ではまだ検証していません。この修正は r/RockstarSupport で共有されたものです。",
+"Experimental: reported working on PS5 by players": "実験的: PS5で動作したとプレイヤーが報告",
+"Raul won’t call Lucia (Chapter {0})": "Raul から Lucia に電話が来ない (チャプター{0})",
+"Chapter {0}, Raul’s Plan: after Heavy Lifting or Photo/Shoot the story list says “Raul will call Lucia”, and the call never comes. Calling Raul goes to voicemail and the Meet Raul marker for Making Gainz never appears.": "チャプター{0}、Raul’s Plan: Heavy Lifting または Photo/Shoot の後、ストーリーリストに「Raul will call Lucia」と出たまま電話が来ません。Raul に電話しても留守番電話になり、Making Gainz の Meet Raul マーカーが現れません。",
+"This save is stuck here: the story step that makes Raul call is marked finished, but Making Gainz hasn’t started.": "このセーブはここで止まっています: Raul が電話をかけるストーリーのステップが完了扱いになっていますが、Making Gainz は始まっていません。",
+"Not stuck: the story step that makes Raul call is waiting to fire. Play as Lucia for a few minutes.": "止まっていません: Raul が電話をかけるストーリーのステップは発動待ちです。Lucia で数分プレイしてください。",
+"Not stuck: Raul has already called in this save.": "止まっていません: このセーブでは Raul はもう電話をかけています。",
+"This save hasn’t reached this point of the story yet.": "このセーブはまだストーリーのこの地点に達していません。",
+"This save doesn’t show the known sign of this bug, so the fix isn’t offered. The call may still come: play as Lucia for a few minutes.": "このセーブにはこのバグの既知の兆候がないため、修正は表示されません。電話はまだ来るかもしれません: Lucia で数分プレイしてください。",
+"Photo/Shoot isn’t done in this save yet. Guides say Raul calls after it and after Abe’s fee is paid, so finish those first if you can.": "このセーブでは Photo/Shoot がまだ終わっていません。ガイドによると、Raul はこのミッションの後、Abe の報酬を支払った後に電話をかけてくるので、できればそれを先に済ませてください。",
+"Fix this": "これを修正",
+"What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "変更内容: ストーリーフローのステップ1つ (0x377F9929) を完了リストからアクティブリストに戻し、起動回数を{0}、発生済みの結果をなしにします。セーブ内のほかのものは変わりません: ミッション、お金、報酬、連絡先、タイマーはそのままです。",
+"After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "セーブを読み込んだら: Lucia に切り替えて{0}〜{1}分歩き回ってください。Raul から電話が来て、Lucia が Jason に電話し、Meet Raul マーカーが現れるはずです。止まったセーブのコピーは残しておいてください。",
+"This save isn’t stuck the way this fix repairs, so it is left as it is.": "このセーブは、この修正で直せる止まり方をしていないため、そのままにします。",
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage はこのストーリー修正を知りません。ページを再読み込みして、もう一度試してください。"
 }

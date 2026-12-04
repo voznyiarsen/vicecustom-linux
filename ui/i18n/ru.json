@@ -3143,5 +3143,22 @@
 "At most {0} items come off in one save. Save these first, then take off the rest.": "За одно сохранение можно снять не больше {0} предметов. Сначала сохрани эти, потом сними остальные.",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "Проверено на PS5: обе машины приезжают в полицейском виде, их можно заправлять.",
 "A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "Игрок выяснил на PS5, что тюнинг-мастерская не изменяет полицейскую машину, даже если снятие трекера открыто.",
-"A mod shop likely won’t customise an emergency vehicle either.": "Машину экстренной службы тюнинг-мастерская, скорее всего, тоже не изменит."
+"A mod shop likely won’t customise an emergency vehicle either.": "Машину экстренной службы тюнинг-мастерская, скорее всего, тоже не изменит.",
+"Story fixes": "Исправления сюжета",
+"Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "Исправь известную блокировку сюжета в сохранении. Исправление предлагается, только если это сохранение показывает признак этой ошибки.",
+"Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "Экспериментально: по словам игроков, работает на PS5, на нашей собственной PS5 ещё не проверено. Исправление опубликовали на r/RockstarSupport.",
+"Experimental: reported working on PS5 by players": "Экспериментально: по словам игроков, работает на PS5",
+"Raul won’t call Lucia (Chapter {0})": "Рауль не звонит Лусии (глава {0})",
+"Chapter {0}, Raul’s Plan: after Heavy Lifting or Photo/Shoot the story list says “Raul will call Lucia”, and the call never comes. Calling Raul goes to voicemail and the Meet Raul marker for Making Gainz never appears.": "Глава {0}, Raul’s Plan: после Heavy Lifting или Photo/Shoot в сюжетном списке написано «Raul will call Lucia», но звонок так и не приходит. Звонок Раулю уходит на автоответчик, а метка Meet Raul для Making Gainz так и не появляется.",
+"This save is stuck here: the story step that makes Raul call is marked finished, but Making Gainz hasn’t started.": "Это сохранение застряло здесь: шаг сюжета, из-за которого звонит Рауль, отмечен как завершённый, но Making Gainz не началась.",
+"Not stuck: the story step that makes Raul call is waiting to fire. Play as Lucia for a few minutes.": "Не застряло: шаг сюжета, из-за которого звонит Рауль, ждёт срабатывания. Поиграй за Лусию несколько минут.",
+"Not stuck: Raul has already called in this save.": "Не застряло: Рауль уже позвонил в этом сохранении.",
+"This save hasn’t reached this point of the story yet.": "Это сохранение ещё не дошло до этого места сюжета.",
+"This save doesn’t show the known sign of this bug, so the fix isn’t offered. The call may still come: play as Lucia for a few minutes.": "Это сохранение не показывает известного признака этой ошибки, поэтому исправление не предлагается. Звонок ещё может прийти: поиграй за Лусию несколько минут.",
+"Photo/Shoot isn’t done in this save yet. Guides say Raul calls after it and after Abe’s fee is paid, so finish those first if you can.": "Photo/Shoot в этом сохранении ещё не пройдена. По словам гайдов, Рауль звонит после неё и после оплаты гонорара Эйба, так что сначала сделай это, если можешь.",
+"Fix this": "Исправить",
+"What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Что меняется: один шаг сюжетного потока (0x377F9929) возвращается из списка завершённых шагов в список активных, со счётчиком активаций {0} и без сработавших результатов. Больше в сохранении ничего не меняется: ни миссии, ни деньги, ни гонорар, ни контакты, ни таймеры.",
+"After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "После загрузки сохранения: переключись на Лусию и походи {0}-{1} минуты. Рауль должен позвонить, затем Лусия звонит Джейсону и появляется метка Meet Raul. Сохрани копию застрявшего сохранения.",
+"This save isn’t stuck the way this fix repairs, so it is left as it is.": "Это сохранение застряло не так, как исправляет это исправление, поэтому оно остаётся как есть.",
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage не знает это исправление сюжета. Перезагрузи страницу и попробуй снова."
 }

@@ -3146,5 +3146,22 @@
 "At most {0} items come off in one save. Save these first, then take off the rest.": "一次保存最多可脱下 {0} 件。请先保存这些，再脱下其余的。",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "已在 PS5 上测试：两辆车都以警车外观送达，可以加油。",
 "A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "有玩家在 PS5 上发现，即使已解锁移除追踪器，改装店也不会改装警车。",
-"A mod shop likely won’t customise an emergency vehicle either.": "改装店很可能也不会改装紧急车辆。"
+"A mod shop likely won’t customise an emergency vehicle either.": "改装店很可能也不会改装紧急车辆。",
+"Story fixes": "剧情修复",
+"Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "修复存档中已知的剧情卡关问题。只有当此存档显示出该问题的迹象时，才会提供修复。",
+"Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "实验性：有玩家反馈在 PS5 上有效，尚未在我们自己的 PS5 上测试。此修复分享自 r/RockstarSupport。",
+"Experimental: reported working on PS5 by players": "实验性：有玩家反馈在 PS5 上有效",
+"Raul won’t call Lucia (Chapter {0})": "Raul 不给 Lucia 打电话（第{0}章）",
+"Chapter {0}, Raul’s Plan: after Heavy Lifting or Photo/Shoot the story list says “Raul will call Lucia”, and the call never comes. Calling Raul goes to voicemail and the Meet Raul marker for Making Gainz never appears.": "第{0}章，Raul’s Plan：完成 Heavy Lifting 或 Photo/Shoot 后，剧情列表显示“Raul will call Lucia”，但电话一直不来。给 Raul 打电话会转到语音信箱，Making Gainz 的 Meet Raul 标记也一直不出现。",
+"This save is stuck here: the story step that makes Raul call is marked finished, but Making Gainz hasn’t started.": "此存档卡在这里：让 Raul 打来电话的剧情步骤已被标记为完成，但 Making Gainz 尚未开始。",
+"Not stuck: the story step that makes Raul call is waiting to fire. Play as Lucia for a few minutes.": "没有卡住：让 Raul 打来电话的剧情步骤正在等待触发。用 Lucia 玩几分钟。",
+"Not stuck: Raul has already called in this save.": "没有卡住：此存档中 Raul 已经打过电话。",
+"This save hasn’t reached this point of the story yet.": "此存档尚未到达剧情的这个阶段。",
+"This save doesn’t show the known sign of this bug, so the fix isn’t offered. The call may still come: play as Lucia for a few minutes.": "此存档没有显示该问题的已知迹象，因此不提供修复。电话可能还会来：用 Lucia 玩几分钟。",
+"Photo/Shoot isn’t done in this save yet. Guides say Raul calls after it and after Abe’s fee is paid, so finish those first if you can.": "此存档中 Photo/Shoot 尚未完成。据攻略说，Raul 会在这个任务之后、并在支付 Abe 的律师费之后打来电话，所以如果可以，请先完成这些。",
+"Fix this": "修复此问题",
+"What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "改动内容：一个剧情流程步骤（0x377F9929）从已完成列表移回活动列表，激活次数为 {0}，未触发任何结果。存档中的其他内容都不变：任务、金钱、费用、联系人和计时器都不变。",
+"After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "载入存档后：切换到 Lucia，四处走动 {0} 到 {1} 分钟。Raul 应该会打来电话，然后 Lucia 给 Jason 打电话，Meet Raul 标记出现。请保留一份卡住的存档副本。",
+"This save isn’t stuck the way this fix repairs, so it is left as it is.": "此存档的卡关方式不是此修复能解决的，因此保持原样。",
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage 不认识这个剧情修复。请重新加载页面，然后重试。"
 }

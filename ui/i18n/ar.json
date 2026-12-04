@@ -3143,5 +3143,22 @@
 "At most {0} items come off in one save. Save these first, then take off the rest.": "يمكن خلع {0} قطع على الأكثر في حفظ واحد. احفظ هذه أولًا، ثم اخلع الباقي.",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "مُختبَر على PS5: تصل السيارتان بمظهر الشرطة ويمكن تزويدهما بالوقود.",
 "A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "وجد لاعب على PS5 أن ورشة التعديل لا تعدّل سيارة الشرطة، حتى مع فتح إزالة جهاز التتبّع.",
-"A mod shop likely won’t customise an emergency vehicle either.": "على الأرجح لن تعدّل ورشة التعديل مركبة الطوارئ أيضًا."
+"A mod shop likely won’t customise an emergency vehicle either.": "على الأرجح لن تعدّل ورشة التعديل مركبة الطوارئ أيضًا.",
+"Story fixes": "إصلاحات القصة",
+"Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "أصلح توقفًا معروفًا في القصة داخل ملف الحفظ. لا يُعرض الإصلاح إلا عندما يُظهر هذا الحفظ علامة ذلك الخلل.",
+"Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "تجريبي: أفاد لاعبون بأنه يعمل على PS5، ولم يُختبَر على جهاز PS5 الخاص بنا بعد. نُشر الإصلاح على r/RockstarSupport.",
+"Experimental: reported working on PS5 by players": "تجريبي: أفاد لاعبون بأنه يعمل على PS5",
+"Raul won’t call Lucia (Chapter {0})": "Raul لا يتصل بـ Lucia (الفصل {0})",
+"Chapter {0}, Raul’s Plan: after Heavy Lifting or Photo/Shoot the story list says “Raul will call Lucia”, and the call never comes. Calling Raul goes to voicemail and the Meet Raul marker for Making Gainz never appears.": "الفصل {0}، Raul’s Plan: بعد Heavy Lifting أو Photo/Shoot تقول قائمة القصة “Raul will call Lucia”، لكن المكالمة لا تأتي أبدًا. الاتصال بـ Raul يذهب إلى البريد الصوتي، وعلامة Meet Raul الخاصة بـ Making Gainz لا تظهر أبدًا.",
+"This save is stuck here: the story step that makes Raul call is marked finished, but Making Gainz hasn’t started.": "هذا الحفظ عالق هنا: خطوة القصة التي تجعل Raul يتصل معلَّمة على أنها منتهية، لكن Making Gainz لم تبدأ.",
+"Not stuck: the story step that makes Raul call is waiting to fire. Play as Lucia for a few minutes.": "ليس عالقًا: خطوة القصة التي تجعل Raul يتصل تنتظر أن تنطلق. العب بـ Lucia لبضع دقائق.",
+"Not stuck: Raul has already called in this save.": "ليس عالقًا: اتصل Raul بالفعل في هذا الحفظ.",
+"This save hasn’t reached this point of the story yet.": "لم يصل هذا الحفظ إلى هذه المرحلة من القصة بعد.",
+"This save doesn’t show the known sign of this bug, so the fix isn’t offered. The call may still come: play as Lucia for a few minutes.": "لا يُظهر هذا الحفظ العلامة المعروفة لهذا الخلل، لذا لا يُعرض الإصلاح. قد تأتي المكالمة بعد: العب بـ Lucia لبضع دقائق.",
+"Photo/Shoot isn’t done in this save yet. Guides say Raul calls after it and after Abe’s fee is paid, so finish those first if you can.": "لم تُنجَز Photo/Shoot في هذا الحفظ بعد. تقول الأدلة إن Raul يتصل بعدها وبعد دفع أتعاب Abe، فأنجز ذلك أولًا إن استطعت.",
+"Fix this": "أصلح هذا",
+"What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "ما الذي يتغير: تعود خطوة واحدة من مسار القصة (0x377F9929) من قائمة الخطوات المنتهية إلى قائمة الخطوات النشطة، بعدد تفعيل {0} ومن دون نتائج مُطلَقة. لا يتغير شيء آخر في الحفظ: لا مهمة ولا مال ولا أتعاب ولا جهة اتصال ولا مؤقت.",
+"After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "بعد تحميل الحفظ: انتقل إلى Lucia وتجوّل لمدة {0} إلى {1} دقائق. يُفترض أن يتصل Raul، ثم تتصل Lucia بـ Jason وتظهر علامة Meet Raul. احتفظ بنسخة من الحفظ العالق.",
+"This save isn’t stuck the way this fix repairs, so it is left as it is.": "هذا الحفظ ليس عالقًا بالطريقة التي يصلحها هذا الإصلاح، لذا يبقى كما هو.",
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "لا يعرف Save Garage إصلاح القصة هذا. أعد تحميل الصفحة وحاول مرة أخرى."
 }
