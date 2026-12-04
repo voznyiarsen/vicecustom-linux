@@ -95,7 +95,7 @@ class PageShowsSaveForARemoval(unittest.TestCase):
         end = app.index('\n', app.index('  const dirty = s =>'))
         script = r"""
 const wdKey = (who, id, gun) => `${who}|${id}|${gun || ''}`, wdCount = i => Object.keys(i || {}).length, rmCount = r => Object.keys(r || {}).length;
-const shCount = () => 0, shEdit = () => ({}), gaCount = () => 0, gaEdit = () => ({}), gaSig = () => '', consCount = () => 0;
+const shCount = () => 0, shEdit = () => ({}), gaCount = () => 0, gaEdit = () => ({}), gaSig = () => '', consCount = () => 0, fiCount = f => (Array.isArray(f) ? f.length : 0);
 const S = {drafts: {}, comp: {}};
 """ + app[start:end] + r"""
 const d = draftOf('F');
