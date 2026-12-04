@@ -2249,7 +2249,36 @@ def local_result(slot):
     return output if output.exists() else Path(slot['dir']) / slot['inner']
 
 
+def make_room(mod, inner):
+    """mod/chives.dat with room for the edited save mod/<inner> packed (encsave.roomy_chives), so GarlicSaves packs it
+    compressed, as the game does, rather than three times as big (an edited save then won't come back from PS Plus cloud
+    storage, CE-100028-1). Done before the slot cache is asked, so its key covers the room. Anything unreadable leaves
+    chives.dat as it is."""
+    path = mod / 'chives.dat'
+    try:
+        chives, jsav = path.read_bytes(), (mod / inner).read_bytes()
+        out, before, after = encsave.roomy_chives(chives, jsav, inner)
+    except (OSError, ValueError, struct.error, xboxsave.XboxSaveError):
+        return
+    if out != chives:
+        path.write_bytes(out)
+        log('Re-pack room: the save file of %s goes from %d to %d bytes.' % (mod.name, before, after))
+
+
+def image_size_note(sess, name, out):
+    """Log it when the encrypted image isn't the size of the one downloaded: that size is what the save's param.sfo
+    declares (SAVEDATA_BLOCKS + SYSTEM_BLOCKS, 64 KiB each), and GarlicSaves has given back bigger ones (pull request
+    #87). Nothing is refused here; the line is for support and the PS Plus cloud test (gta-main-50)."""
+    try:
+        want, got = (source_snapshot(sess) / 'orig' / name).stat().st_size, out.stat().st_size
+    except OSError:
+        return
+    if got != want:
+        log('Encrypted image size: %s is %d bytes, the downloaded image and its param.sfo say %d.' % (name, got, want))
+
+
 def encrypt_and_import(sess, slot, mod):
+    make_room(mod, slot['inner'])
     cache = slotreuse.scope(console_dir(), STATE['user']['id'], STATE['title'], slot['file'])
     try:
         saved = slotreuse.cached_image(cache, mod, slot['account'])
@@ -2271,6 +2300,7 @@ def encrypt_and_import(sess, slot, mod):
     stage('encrypting')
     enc = sess / 'enc'; enc.mkdir(exist_ok=True)
     out = W.encrypt(str(z), slot['account'], str(enc / slot['file']), on_status=lambda s: log('encrypt: ' + s))
+    image_size_note(sess, slot['file'], Path(out))
     stage('importing')
     run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(STATE['entryId']), slot['file'], out])
     try:
