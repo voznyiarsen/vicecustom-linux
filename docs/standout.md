@@ -30,16 +30,21 @@ These results cover earlier trial builds. The dates are when the results were do
 | Valiant Tempesta Police (`VAL CIV`) | DKSus17 | 2026-12-03 | Full police appearance, emergency lights and siren, Jason’s ownership, workshop access, and persistence after saving and reloading. |
 | Dre’Quan’s Widebody Dubsta | DKSus17 | 2026-12-03 | The original Widebody appearance was seen in Ocean Beach Garage. Persistence has yet to be checked. |
 
-DKSus17 reported that the first batch made with the Save Garage 1.45.0 writer loaded on PS5, delivered a vehicle
-through Scooter Bros, and survived saving and reloading. The 42 identified photographs record appearance in PS5
-firmware 14.40. They include the original exposed bodywork of Bareback Cypher. DKSus17 observed an orange tracker
-indicator for Rocket Slamvan. The indicator's cause is still open.
+| Photo round | Tester | Reported | What was observed |
+| --- | --- | --- | --- |
+| First batch (`01_FOTOS`) | DKSus17 | 2026-12-04 | The save loaded, Scooter Bros delivered a vehicle, and the batch survived saving and reloading. |
+| Photo rounds, PS5 firmware 14.40 | DKSus17 | 2026-12-04 | 54 variants identified by appearance, including 12 from the final round. The Bareback Cypher's exposed bodywork matches the original appearance confirmed by the tester. |
 
-All 55 recipes were read back from synthetic saves offline. The final batch of 13 vehicles for photos passed
-offline preparation in GTA VI Test Lab 1.0.0. Its PS5 load is pending.
+The photo-round saves were made with the 1.45.0 writer. The final file held 13 cars in Test Lab's offline
+read-back. The remaining Dominator photo shows a closed hood and the Firebug thumbnail is pending. DKSus17 also
+observed an orange tracker indicator for Rocket Slamvan. The pre-transfer record has no known tracker entries
+and the cause of the indicator is open.
+
+All 55 recipes were applied and read back on synthetic saves using the 1.48.0 integration. Console results
+above cover the specified trials and photo rounds.
 
 ## Capture artwork
 
 The picker looks for `ui/art/standouts/<model>-<preset>.png`, with each hash written as eight lowercase hexadecimal
-digits, and shows a vehicle icon until a capture is available. The included 720 × 405 captures are credited in
+digits, and shows a vehicle icon until a capture is available. The 54 included 720 × 405 captures are credited in
 [Image credits](../ui/art/CREDITS.md#standout-vehicle-captures).
