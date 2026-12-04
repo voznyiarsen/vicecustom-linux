@@ -142,7 +142,60 @@ LOCAL_WORKER = _failover_backend()
 # own console) is a fallback for decrypt/encrypt/resign when GarlicSaves is busy, down or unreachable; otherwise W is G,
 # byte for byte the same as before.
 _CRYPTO_FALLBACK = LOCAL_WORKER if getattr(LOCAL_WORKER, 'keys', None) is not None else None
-W = garlic.FailoverGarlic(G, _CRYPTO_FALLBACK) if _CRYPTO_FALLBACK is not None else G
+BACKUP_SETTING = 'backupService'                            # its entry in config.json: false switches the backup off
+
+
+def _backup_service():
+    """Save Garage's backup service for the save crypto (relayworker.RelayCrypto, savegarage.dev's relay running the job
+    on the maintainer's worker console): only in an official build (it carries the relay token), and only when the user
+    has no worker of their own in config.json. It is a fallback behind GarlicSaves, never used on its own, and only
+    while backup_on() (the user can switch it off). None otherwise."""
+    w = CFG.get('worker') if isinstance(CFG, dict) else None
+    if isinstance(w, dict) and w.get('host'):
+        return None
+    try:
+        import relayworker
+        b = relayworker.RelayCrypto(version=VERSION)
+        return b if b.available() else None
+    except Exception:
+        return None
+
+
+def backup_on():
+    """Whether the user lets the backup service step in (config.json "backupService", on unless set to false)."""
+    return CFG.get(BACKUP_SETTING, True) is not False
+
+
+def crypto_failover(op, phase, error):
+    """FailoverGarlic's notify: a line in the job log each time the fallback steps in for GarlicSaves, and, when it is
+    Save Garage's backup service, the step marked in state.job.backup so the page can say so. No save content: the
+    operation, the reason GarlicSaves gave (its type and HTTP status) and the fallback's error text, scrubbed by log."""
+    service = getattr(W.fallback, 'SERVICE', 'the worker')
+    if phase == 'start':
+        why = ('it is limiting requests' if isinstance(error, garlic.RateLimited)
+               else 'it is down or overloaded (HTTP %s)' % getattr(error, 'status', '?') if isinstance(error, garlic.Unavailable)
+               else 'no answer from it')
+        log("GarlicSaves couldn't %s this save (%s), so %s is doing it" % (op, why, service))
+    elif phase == 'done':
+        log('%s: %s finished' % (service, op))
+        if W.fallback is BACKUP:                # only a step it really did: the page says so (state.job.backup)
+            with LOCK:
+                if JOB.get('status') == 'running' and op not in JOB.setdefault('backup', []):
+                    JOB['backup'].append(op)
+    else:
+        log("%s couldn't %s it either: %s" % (service, op, str(error)[:200]))
+
+
+BACKUP = _backup_service() if _CRYPTO_FALLBACK is None else None
+_FALLBACK = _CRYPTO_FALLBACK or BACKUP
+W = (garlic.FailoverGarlic(G, _FALLBACK, allowed=backup_on if _FALLBACK is BACKUP else None, notify=crypto_failover)
+     if _FALLBACK is not None else G)
+
+
+def backup_state():
+    """state.backupService for the page (docs/API.md): whether this build has Save Garage's backup service (an official
+    build without a worker of the user's own) and whether the user lets it step in."""
+    return {'available': BACKUP is not None, 'on': backup_on()}
 
 
 def backend_reachable():
@@ -243,7 +296,7 @@ STATE = {'console': None, 'paired': False, 'pairingStatus': 'unpaired', 'session
          'slots': [], 'skipped': [], 'users': [], 'readyToUpload': False, 'network': None, 'reuseSummary': None,
          'platform': None, 'encrypted': None}
 JOB = {'id': 0, 'kind': None, 'status': 'idle', 'stage': None, 'needPower': False, 'progress': None, 'error': None, 'hint': None, 'accounts': None,
-       'wait': None, 'log': []}
+       'wait': None, 'log': [], 'backup': []}
 CHOICE = {'event': threading.Event(), 'owner': None}      # the PS5 account picked on the download page
 CANCEL = threading.Event()                                  # set by /api/cancel, so a job waiting between tries stops
 PROC = {'p': None}
@@ -479,7 +532,7 @@ def start_job(kind, fn):
         if JOB['status'] == 'running' or RESTART.is_set():      # nothing new starts while Save Garage restarts
             raise Fail('busy')
         JOB.update(id=JOB['id'] + 1, kind=kind, status='running', stage='starting', needPower=False, progress=None, error=None, hint=None, accounts=None,
-                   wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False)
+                   wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False, backup=[])
         CANCEL.clear()
 
     def failed(code, detail):
@@ -3086,6 +3139,7 @@ def public_state(polling=False):
         s['garlic'] = garlic_state()
         s['garlicHealth'] = garlic_health()
         s['encryptedCrypto'] = enc_crypto_ready()      # an encrypted PS5 save can be opened and exported (sign-in or worker)
+        s['backupService'] = backup_state()
         fo = failover_state()
         if fo is not None:
             s['failover'] = fo
@@ -4393,6 +4447,15 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/pair/settings':           # {"remember": false} keeps pairings for this session only
                 set_remember_pairing(body.get('remember'))
                 return self._send(200, public_state())
+            if path == '/api/backup/settings':         # {"on": false} keeps Save Garage's backup service from stepping in
+                on = body.get('on')
+                if not isinstance(on, bool):
+                    raise ValueError('on must be true or false')
+                if on:
+                    save_config(remove=(BACKUP_SETTING,))      # on is the default: nothing to keep
+                else:
+                    save_config(**{BACKUP_SETTING: False})
+                return self._send(200, backup_state())
             if path == '/api/update/check':            # check GitHub for a new version now
                 UPDATER.check_now()
                 return self._send(200, update_state())

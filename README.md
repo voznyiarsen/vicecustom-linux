@@ -295,6 +295,15 @@ That upload includes your PSN account ID, which is stored in the save. GarlicSav
 its own. Its consoles also work out the keys for each Data Transfer session. Every request to GarlicSaves carries the
 key of your GarlicSaves sign-in (below), so GarlicSaves knows which account it works for.
 
+**When GarlicSaves is down.** If GarlicSaves can't decrypt, encrypt or re-sign a save because it is busy, down or
+unreachable, the official Save Garage downloads hand that one step to Save Garage's own backup service at
+savegarage.dev instead. The save then goes over HTTPS to savegarage.dev, together with your PSN account ID when it is
+encrypted or re-signed (as it would go to GarlicSaves), and is processed by savegarage.dev's server and a PS5 the Save
+Garage maintainer runs. The service holds the save in memory only while it works on it, doesn't store it, and logs
+nothing about it or your account beyond a count of jobs. GarlicSaves always gets the first try, the job log says when the backup service did a
+step, and you can switch it off on the Sign in step ("Use Save Garage's backup service if GarlicSaves is down"). A
+build from source, or a fork, never uses it.
+
 Nothing else is uploaded. The editor runs only on your computer, and by default only your computer can open it.
 Originals and backups stay in `%LOCALAPPDATA%\SaveGarage` on Windows, `~/Library/Application Support/SaveGarage`
 on a Mac, `~/.local/share/SaveGarage` with the Linux build, and the `data` folder when you run from source.
