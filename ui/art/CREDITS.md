@@ -5,6 +5,11 @@ images in this folder show Grand Theft Auto VI. GTA VI and everything shown in t
 Take-Two Interactive. They are not covered by Save Garage's licence (the GNU GPL v3): the GPL covers Save
 Garage's own code and drawings only.
 
+## Standout vehicle captures
+
+DKSus17 captured the images in `standouts/` on PlayStation 5 with firmware 14.40 on 4 December 2026. Each capture
+is cropped and resized to 720 × 405. The filename records the catalogue model and preset hashes.
+
 ## GTA VI artwork
 
 From Rockstar Games' GTA VI website, resized and re-encoded as WebP. GTA VI artwork (c) Rockstar Games.
