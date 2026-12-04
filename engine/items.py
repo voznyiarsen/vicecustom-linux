@@ -810,8 +810,11 @@ def remove_choice(b, who=None):
 
 def remove(b, choice):
     """choice: {'remove': [{'owner': 'lucia' | 'jason', 'item': '<8 hex>'}]} -> (new bytes, log). Only hair, make-up, nail
-    polish, grillz and tattoos can be removed (REMOVABLE_KINDS); anything else is refused. A row the character doesn't have
-    is skipped. Every change is checked against the row it removes before it is written."""
+    polish, grillz and tattoos can be removed (REMOVABLE_KINDS); anything else is refused. The other character's cosmetics
+    too: a "give everything" save can hold Jason's tattoos and hairstyles in Lucia's inventory (and the other way round),
+    and removable_status lists every one a character has, so the Remove button stages them (Discord, 4 Dec 2026: Remove
+    then save failed with save_not_offered while the catalogue's character check was here). A row the character doesn't
+    have is skipped. Every change is checked against the row it removes before it is written."""
     if not isinstance(choice, dict) or set(choice) - {'remove'} or not isinstance(choice.get('remove', []), list):
         raise fl.FeatureError('bad_request')
     targets = defaultdict(set)
@@ -820,8 +823,9 @@ def remove(b, choice):
             raise fl.FeatureError('bad_request')
         item = _hex(e.get('item'))
         c = ITEMS.get(item)
-        if c is None or c['k'] not in REMOVABLE_KINDS or WHO_CODE[e['owner']] not in c['c']:
-            raise fl.FeatureError('not_offered')
+        if c is None or c['k'] not in REMOVABLE_KINDS:          # whichever character the catalogue has it for
+            raise fl.FeatureError('not_offered', "Item %s isn't a hairstyle, make-up, nail, grillz or tattoo item, so it isn't removed"
+                                  % _what(item))
         targets[e['owner']].add(item)
     if not any(targets.values()):
         return b, []
