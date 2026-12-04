@@ -3101,7 +3101,7 @@
     const sel = (OE.sel[s.file] ||= {})[who] || 'current', dr = draftOf(s.file).outfitEditor?.[who] || {slots: {}};
     let body = '';
     if (sel === 'current') {
-      const cur = c.current, empties = c.slots.filter(sl => !oeNow(s.file, who, c, sl.slot));
+      const cur = c.current, empties = c.slots.filter(sl => sl.listed !== false && !oeNow(s.file, who, c, sl.slot));
       const elsewhere = cur.wornElsewhere.map(h => ({id: h, state: null, labelParts: gnParts(h), owned: true}));
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>What ${whoName(who)} has on</h4><span class="ga-flag">Read only</span></div>
         <p class="note">This is the outfit record the game wears now. It isn’t changed here: change what is worn under Equip item by hash, or save it as a new outfit and edit that.</p>
@@ -3120,6 +3120,7 @@
       const edited = sel in dr.slots, x = oeSlotLabel(c, c.slots[i], s.file, who);
       const rows = kits.map(([id, st]) => oeRow(c, {...oeKitInfo(c, id), state: st}, true)).join('');
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>${esc(`Slot ${i + 1}`)}${x.t ? `: <span${x.name === 'Outfit' ? '' : ' data-no-i18n'}>${esc(x.name)}</span>` : ''}</h4>${edited ? '<span class="ga-flag new">Edited</span>' : ''}${x.t ? '' : '<span class="ga-flag">Empty</span>'}</div>
+        ${c.slots[i].listed === false ? '<p class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</p>' : ''}
         <div class="oe-meta"><label class="ga-sel oe-name"><span>Name</span><select data-oe="label"><option value="00000000" ${!t || t.label === '00000000' ? 'selected' : ''}>(none: empty slot)</option>${labels}</select></label>
           <label class="ga-sel oe-flag"><span>Flag</span><input type="number" class="in" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></label>
           <p class="note" id="oe-flag-help">The flag’s meaning is unknown; only 0, or the value the game already wrote for this outfit, is written.</p></div>
@@ -3185,7 +3186,7 @@
     }
     if (a === 'oe-undo') { const h = OE.hist[s.file]; if (h?.length) { draftOf(s.file).outfitEditor = JSON.parse(h.pop()); delete OE.check[s.file]; } wdRender(true); return; }
     if (a === 'oe-from-current') {
-      const empty = c.slots.find(sl => !oeNow(s.file, who, c, sl.slot)); if (!empty) return;
+      const empty = c.slots.find(sl => sl.listed !== false && !oeNow(s.file, who, c, sl.slot)); if (!empty) return;
       const props = $('[data-oe="with-props"]')?.checked ? c.current.wornElsewhere : [];
       const kits = c.current.kits.map(k => [k.id, k.state]);
       for (const h of props) {                                 // the game's own saved outfits hold the worn hat or glasses too
@@ -3361,11 +3362,11 @@
     const who = c.key, choice = ofSlotChoice(file, who, sl.slot);
     const held = sl.has ? c.outfits.find(o => o.id === sl.has) : null;
     const label = held ? `Holds ${titleOf(held)}` : 'An outfit you saved in the game';
-    const reps = c.outfits.filter(o => ofCan(c, o));
+    const reps = sl.listed === false ? [] : c.outfits.filter(o => ofCan(c, o));     // nothing goes into the slot the game doesn't list
     const opts = [`<option value="keep"${choice === 'keep' ? ' selected' : ''}>Keep it</option>`,
                   `<option value="remove"${choice === 'remove' ? ' selected' : ''}>Remove (empty the slot)</option>`]
       .concat(reps.map(o => `<option value="replace:${esc(o.id)}"${choice === 'replace:' + o.id ? ' selected' : ''}>Replace with ${esc(titleDisp(o))}</option>`));
-    return `<li class="of-slot${choice === 'keep' ? '' : ' on'}"><span class="of-slot-held">${label}</span>
+    return `<li class="of-slot${choice === 'keep' ? '' : ' on'}"><span class="of-slot-held">${label}${sl.listed === false ? ' <span class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</span>' : ''}</span>
       <label class="of-slot-ctl"><span class="vh">What to do with this outfit slot</span>
         <select data-of-slot="${who}|${sl.slot}">${opts.join('')}</select></label></li>`;
   }

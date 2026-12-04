@@ -114,12 +114,14 @@ def by(who, name):
 
 
 def expected_fill(b, who, ids):
-    """Where an add of `ids` (in outfitdata's order) should go in save b: in turn into the empty outfit slots in the
-    save's order, while fewer than 10 outfit slots are filled. -> [(id, slot int)]."""
+    """Where an add of `ids` (in outfitdata's order) should go in save b: in turn into the empty listed outfit slots in
+    the save's order (never a1205245, which the game doesn't list), while fewer than 10 outfit slots are filled.
+    -> [(id, slot int)]."""
     t = fl.Save(b).text(O.SEC)
     recs = O._slots(t, O._layout(t)[who])
-    free = [s for s in O.OUTFIT_ORDER if recs[s] == O.empty_text(s)]
-    room = max(0, 10 - (len(O.OUTFIT_ORDER) - len(free)))
+    filled = sum(1 for s in O.OUTFIT_ORDER if recs[s] != O.empty_text(s))
+    free = [s for s in O.OUTFIT_ORDER if recs[s] == O.empty_text(s) and s != 0xa1205245]
+    room = max(0, 10 - filled)
     return list(zip(ids, free[:room]))
 
 
@@ -193,14 +195,16 @@ class Read(unittest.TestCase):
     def test_states(self):
         b = save(lucia=own_outfit(), lucia_owned=OWN)
         c = chars(b)
-        # 'free' is the room under the game's 10: Lucia has 10 empty slots but one in use, so 9; Jason 10 of his 11 empty
-        self.assertEqual((c['lucia']['free'], c['lucia']['empty'], c['lucia']['inUse'], c['lucia']['over']), (9, 10, 1, False))
-        self.assertEqual((c['jason']['free'], c['jason']['empty'], c['jason']['inUse'], c['jason']['over']), (10, 11, 0, False))
+        # 'free' is the room under the game's 10 and 'empty' the listed slots empty (a1205245, which the game doesn't list,
+        # left out): Lucia's 9 of the 10 listed (her own outfit fills one), Jason's 10
+        self.assertEqual((c['lucia']['free'], c['lucia']['empty'], c['lucia']['inUse'], c['lucia']['over']), (9, 9, 1, False))
+        self.assertEqual((c['jason']['free'], c['jason']['empty'], c['jason']['inUse'], c['jason']['over']), (10, 10, 0, False))
         self.assertEqual(O.read(b)['limit'], 10)
         ls = c['lucia']['outfitSlots']                                           # the 11 outfit slots, for the clear/replace controls
         self.assertEqual([s['slot'] for s in ls], sorted('%08x' % s for s in O.OUTFIT_SLOTS))
         self.assertEqual([(s['empty'], s['has']) for s in ls if not s['empty']], [(False, None)])   # only e251a9c6, her own outfit
-        self.assertEqual(next(s for s in ls if s['slot'] == 'e251a9c6'), {'slot': 'e251a9c6', 'empty': False, 'has': None})
+        self.assertEqual(next(s for s in ls if s['slot'] == 'e251a9c6'), {'slot': 'e251a9c6', 'empty': False, 'has': None, 'listed': True})
+        self.assertEqual([s['slot'] for s in ls if not s['listed']], ['a1205245'])  # the one the game's wardrobe doesn't list
         self.assertTrue(all(s['empty'] and s['has'] is None for s in c['jason']['outfitSlots']))     # Jason's are all empty
         states = {o['id']: o['state'] for o in c['lucia']['outfits']}
         # e251a9c6 holds her own outfit, but ten outfit slots are empty: every outfit can go into one of them
@@ -277,17 +281,19 @@ class Apply(unittest.TestCase):
     def test_all(self):
         out, log = savedit.apply(self.b, {'outfits': {'lucia': 'all', 'jason': 'all'}})
         c = chars(out)
-        # the outfits fill the empty slots from the first in the save's order, in outfitdata's order, until 10 are filled:
-        # Jason's first ten (the last outfit slot stays empty), and nine of Lucia's (her own outfit is the tenth)
+        # the outfits fill the empty listed slots from the first in the save's order, in outfitdata's order, until 10 are
+        # filled: Jason's first ten (a1205245, the slot the game doesn't list, stays empty), and nine of Lucia's (her own
+        # outfit is the tenth)
         fill = {who: expected_fill(self.b, who, O.ORDER[who]) for who in ('lucia', 'jason')}
         self.assertEqual([len(fill['lucia']), len(fill['jason'])], [9, 10])
-        self.assertEqual([s for _, s in fill['jason']], list(O.OUTFIT_ORDER[:10]))
-        self.assertEqual(dict(fill['lucia'])['l-e251a9c6'], 0xca6379ea)          # her Nudist: the first slot left, not its own
+        self.assertEqual([s for _, s in fill['jason']], list(O.LISTED))
+        self.assertNotIn(0xa1205245, list(O.LISTED))
+        self.assertEqual(dict(fill['lucia'])['l-e251a9c6'], 0xfd375f91)          # her Nudist: the eighth listed slot left, not its own
         self.assertEqual([o['id'] for o in c['jason']['outfits'] if o['state'] == 'has'], O.ORDER['jason'][:10])
         self.assertEqual([o['id'] for o in c['lucia']['outfits'] if o['state'] == 'has'], O.ORDER['lucia'][:9])
         self.assertTrue(all(o['state'] == 'slot_in_use' for who in ('lucia', 'jason') for o in c[who]['outfits'] if o['state'] != 'has'))
-        self.assertEqual([(c[w]['free'], c[w]['empty'], c[w]['inUse']) for w in ('lucia', 'jason')], [(0, 1, 10), (0, 1, 10)])
-        self.assertTrue(all(s['empty'] == (s['slot'] == 'fefd631d') for w in ('lucia', 'jason') for s in c[w]['outfitSlots']))
+        self.assertEqual([(c[w]['free'], c[w]['empty'], c[w]['inUse']) for w in ('lucia', 'jason')], [(0, 0, 10), (0, 0, 10)])
+        self.assertTrue(all(s['empty'] == (s['slot'] == 'a1205245') for w in ('lucia', 'jason') for s in c[w]['outfitSlots']))
         # Lucia's own outfit as it was, every record but the chosen ones' as it was, the rest of the section byte for byte
         t0, t1 = fl.Save(self.b).text(O.SEC), fl.Save(out).text(O.SEC)
         want = t0
@@ -472,7 +478,7 @@ class ClearReplace(unittest.TestCase):
         self.assertFalse(next(s for s in c0['outfitSlots'] if s['slot'] == 'e251a9c6')['empty'])
         out, log = savedit.apply(self.b, {'outfits': {'lucia': {'clear': ['e251a9c6']}}})
         c = chars(out)['lucia']
-        self.assertEqual((c['free'], c['empty'], c['inUse']), (10, 11, 0))   # one more empty slot now (room for 10)
+        self.assertEqual((c['free'], c['empty'], c['inUse']), (10, 10, 0))   # one more empty slot now (room for 10)
         slot = next(s for s in c['outfitSlots'] if s['slot'] == 'e251a9c6')
         self.assertEqual((slot['empty'], slot['has']), (True, None))
         t0, t1 = fl.Save(self.b).text(O.SEC), fl.Save(out).text(O.SEC)
