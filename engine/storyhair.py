@@ -11,8 +11,13 @@ WHERE HER HAIR IS (PlayerAppearance section 9653b39d)
   hers (13cbed55, 2750d0b2, a714bf1a in the owner's saves; one to four records in the 35 saves surveyed). The game
   keeps the same two kits in each of them.
   A kit is her hair style when its KitName is a catalogue hair item at slot 68146fbf (the barber's styles, items.py
-  kind 'hair') or one of the story styles below, which no shop sells and the catalogue doesn't list; her hair colour
-  when it is a catalogue hair item at slot c428c925 or the story colour b9691420. The 11 saved-outfit slots
+  kind 'hair'), one of the story styles below, which no shop sells and the catalogue doesn't list, or one of the game's
+  hair styles in hairdata.STYLES; her hair colour when it is a catalogue hair item at slot c428c925, the story colour
+  b9691420 or one of the game's hair colours in hairdata.COLOURS. The catalogue alone isn't enough (1.48.0 used only
+  it): later in the story the game gives her hair the barber doesn't sell, such as 'Hair Ponytail 000 Wavy L08 000'
+  a6beb8f3 with 'Brown Light 000' fc48b3fd, so a save past Chapter 1 showed no hair at all, or showed another record's
+  hair and changed only that one. With hairdata every one of the 63 game-written saves surveyed (4 Dec 2026, Prologue
+  to post-story) shows her hair, a style and a colour in each of her look records. The 11 saved-outfit slots
   (outfitdata.OUTFIT_SLOTS) are never read or written here: a saved outfit doesn't carry hair (PS5-tested, a bundled
   outfit that lists a hair kit leaves her hair as it is), and they belong to the Saved outfits part.
 
@@ -47,12 +52,14 @@ REFUSED (FeatureError, nothing written)
 
 RISK: Chapter 2 waves and Long braid tested on the owner's PS5 (3-4 Dec 2026): with the colour b9691420 they loaded,
 stayed through a save and reload, and the barber still worked. The other seven styles are the same
-swap and are expected to work, but haven't been loaded on a console yet. Changing hair at a salon later replaces it.
+swap and are expected to work, but haven't been loaded on a console yet. A late-story save (hair from hairdata) gets
+the same swap on other kits; not yet loaded on a console. Changing hair at a salon later replaces it.
 """
 import json
 import re
 
 import featurelib as fl
+import hairdata
 import items
 import outfitdata as D
 import player as P
@@ -90,13 +97,15 @@ def _catalogue_slot(h):
 
 
 def is_style(h):
-    """Whether a KitName is a hair style: a catalogue hair item at the style slot, or one of the story styles."""
-    return h in STYLE_IDS or _catalogue_slot(h) == STYLE_SLOT
+    """Whether a KitName is a hair style: a catalogue hair item at the style slot, one of the story styles, or one of
+    the game's hair styles (hairdata.STYLES)."""
+    return h in STYLE_IDS or h in hairdata.STYLES or _catalogue_slot(h) == STYLE_SLOT
 
 
 def is_colour(h):
-    """Whether a KitName is a hair colour: a catalogue hair item at the colour slot, or the story colour."""
-    return h == STORY_COLOUR or _catalogue_slot(h) == COLOUR_SLOT
+    """Whether a KitName is a hair colour: a catalogue hair item at the colour slot, the story colour, or one of the
+    game's hair colours (hairdata.COLOURS)."""
+    return h == STORY_COLOUR or h in hairdata.COLOURS or _catalogue_slot(h) == COLOUR_SLOT
 
 
 def _layout():

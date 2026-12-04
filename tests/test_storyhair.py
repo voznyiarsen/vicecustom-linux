@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
 
 import json
+import os
 import unittest
 
 import synth
@@ -199,6 +200,61 @@ class Refused(unittest.TestCase):
             with self.subTest(edit=edit), self.assertRaises(fl.FeatureError) as e:
                 H.apply(save(), edit)
             self.assertEqual(str(e.exception), 'bad_request')
+
+
+# A late-story save (Chapter 3 on): the game has given Lucia hair the barber doesn't sell, so the item catalogue doesn't
+# list it. These are the kits a game-written save past Chapter 1 holds in her base look record (4 Dec 2026).
+LATE_STYLE, LATE_COLOUR = 0xa6beb8f3, 0xfc48b3fd       # 'Hair Ponytail 000 Wavy L08 000', 'Brown Light 000'
+LATE_BODY, LATE_NAILS = 0x4f23a9d1, 0xe2c5d158         # her body type and nails, which must never change
+BOB, LILAC = 0x9ab945d0, 0x0e566bda                   # her story bob groom_s01_hairbob_fr1_001_wavy_l05_f03_000, 'Lilac 000'
+LATE_SAVE = '/home/helm/projects/gta-6-save/saves/SARC0005'
+
+
+def late_records():
+    """Her look records as a late-story save has them: the colour and style apart, with her nails and body type between."""
+    recs = [record(s, [SHIRT, LATE_NAILS, LATE_COLOUR, LATE_BODY, LATE_STYLE]) for s in GAME_RECORDS[:2]]
+    recs.append(record(0x1116fccb, [SHIRT]))
+    recs.append(record(OUTFIT_SLOT, [SHIRT, PONYTAIL, STORY_COLOUR], label=0x845ad609))
+    return recs
+
+
+class LateStory(unittest.TestCase):
+    def test_late_story_hair_is_found(self):
+        c, = H.read(save(late_records()))['characters']
+        self.assertEqual((c['style'], c['colour'], c['records'], c['problem']), ('a6beb8f3', 'fc48b3fd', 2, None))
+
+    def test_late_story_swap(self):
+        b = save(late_records())
+        out, log = H.apply(b, {'lucia': {'style': '6680f06e', 'colour': 'story'}})
+        k = kits_of(out, 'lucia')
+        for s in GAME_RECORDS[:2]:
+            self.assertEqual(k[s], [SHIRT, LATE_NAILS, STORY_COLOUR, LATE_BODY, BRAID])
+        self.assertEqual(out, token_swap(b, {LATE_STYLE: BRAID, LATE_COLOUR: STORY_COLOUR}))
+        self.assertEqual((log[0]['from'], log[1]['from']), ('a6beb8f3', 'fc48b3fd'))
+        self.assertEqual(H.apply(out, {'lucia': {'style': '6680f06e', 'colour': 'story'}})[0], out)
+
+    def test_base_record_hair_the_catalogue_doesnt_know(self):
+        # 1.48.0 showed the other records' barber bob as her hair and changed only them; now each record is found
+        b = save(lucia_records(extra={0: [SHIRT, LILAC, BOB]}))
+        c, = H.read(b)['characters']
+        self.assertEqual((c['style'], c['colour'], c['records']), ('9ab945d0', '0e566bda', 4))
+        out, _ = H.apply(b, {'lucia': {'style': 'a187dec1', 'colour': 'story'}})
+        for s in GAME_RECORDS:
+            self.assertEqual(kits_of(out, 'lucia')[s][-2:], [STORY_COLOUR, WAVES], '%08x' % s)
+
+    def test_jason_shaped_colours_in_one_record_are_refused(self):
+        # beard and brow colours share the hair colours' names; two in one of her records is not a layout to guess at
+        self.refused = Refused.refused.__get__(self)
+        self.refused('hair_layout', save(lucia_records(extra={0: [SHIRT, COLOUR, LATE_COLOUR, STYLE]})), {'lucia': {'style': 'a187dec1'}})
+
+    @unittest.skipUnless(os.path.exists(LATE_SAVE), "the late-story save is not on this machine")
+    def test_real_late_story_save(self):
+        b = open(LATE_SAVE, 'rb').read()
+        c, = H.read(b)['characters']
+        self.assertEqual((c['style'], c['colour'], c['problem']), ('a6beb8f3', 'fc48b3fd', None))
+        out, _ = H.apply(b, {'lucia': {'style': 'a187dec1', 'colour': 'story'}})
+        c, = H.read(out)['characters']
+        self.assertEqual((c['style'], c['colour']), ('a187dec1', 'b9691420'))
 
 
 class App(unittest.TestCase):
