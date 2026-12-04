@@ -492,6 +492,12 @@ def apply(b, edits):
                 except (KeyError, ValueError, TypeError, IndexError) as e:
                     raise SaveError('bad_request') from e
                 log += plog
+    if saved_outfits and log:                        # saved outfits an earlier version offered, picked then: left out, said so
+        import outfits                               # (only next to real changes: on their own they change nothing)
+        for who, names in outfits.retired_picks(saved_outfits).items():
+            log.append({'what': 'outfits', 'label': 'Saved outfits no longer offered, skipped (%s): %s' % (
+                        outfits.NAME[who], ', '.join(names)), 'from': '', 'to': 'skipped', 'character': who,
+                        'skippedPicks': names})
     return b, log
 
 

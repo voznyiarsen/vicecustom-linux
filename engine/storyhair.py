@@ -195,7 +195,7 @@ def _norm(edit):
     out = {}
     for who, v in edit.items():
         if who not in WHO:
-            raise fl.FeatureError('not_offered')
+            raise fl.FeatureError('not_offered', 'Story hairstyles are for Lucia only, not %s' % who)
         if not isinstance(v, dict) or not isinstance(v.get('style'), str):
             raise fl.FeatureError('bad_request')
         colour = v.get('colour', 'keep')
@@ -203,7 +203,7 @@ def _norm(edit):
             raise fl.FeatureError('bad_request')
         g = re.fullmatch(r'(?:0x)?([0-9a-fA-F]{8})', v['style'])
         if not g or int(g.group(1), 16) not in STYLE_IDS:
-            raise fl.FeatureError('not_offered')
+            raise fl.FeatureError('not_offered', 'Story hairstyle %s is not one this version offers' % v['style'])
         out[who] = (int(g.group(1), 16), colour)
     return out
 

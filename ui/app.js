@@ -3257,6 +3257,20 @@
   const ofLimit = file => ofData(file)?.limit || 10;   // the most saved outfits the game lists a character
   const ofData = file => { const R = S.items[file]; return R && !R.failed ? R.outfits || null : null; };
   const ofChar = (file, who) => ofData(file)?.characters?.find(c => c.key === who) || null;
+  // a saved outfit picked in an older version that this one no longer offers (1.48.0 took out Lucia's Officer XXX) stays
+  // in the edits a save was saved with: once the list is known it is dropped from the draft, so it neither counts nor
+  // goes with the next save (the engine leaves one out too, with a note)
+  function ofPrune(file) {
+    const d = S.drafts[file];
+    if (!d?.outfits) return;
+    for (const who of ['lucia', 'jason']) {
+      const c = ofChar(file, who), x = ofWho(d.outfits[who]);
+      if (!c || c.problem || !c.outfits?.length || !Array.isArray(x.add)) continue;
+      const known = new Set(c.outfits.map(o => o.id));
+      if (x.add.every(i => known.has(i))) continue;
+      ofSetDraft(file, who, x.add.filter(i => known.has(i)), x.clear, x.place);
+    }
+  }
   // an outfit's garments can be added (the inventory read, or it holds no catalogue garment)
   const ofItemsOk = (c, o) => !(c.itemsProblem && o.garments.some(g => g.catalog));
   // an offered outfit the save hasn't got whose garments can be added: it can go into an empty slot, or replace one
@@ -5697,7 +5711,8 @@
     }
     if (S.tab === 'wardrobe' && (!S.catalog || !S.items[file])) {      // the catalogue once, then what this save has
       if (!S.catalog) { try { S.catalog = await api('/api/items/catalog'); } catch (e) { S.catalog = {failed: e.code || 'request_failed'}; } }
-      if (!S.items[file]) { try { S.items[file] = await api('/api/items?file=' + encodeURIComponent(file)); } catch (e) { S.items[file] = {failed: e.code || 'request_failed'}; } }
+      if (!S.items[file]) { try { S.items[file] = await api('/api/items?file=' + encodeURIComponent(file)); } catch (e) { S.items[file] = {failed: e.code || 'request_failed'}; }
+        if (!S.items[file].failed) ofPrune(file); }
       S.mainKey = ''; renderMain(); return;
     }
     if (S.tab === 'garage' && !S.garage[file]) {                   // what this save has, and the model catalogue

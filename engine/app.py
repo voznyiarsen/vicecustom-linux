@@ -1939,8 +1939,11 @@ def job_patch(slot_file, edits):
     src = Path(slot['dir']) / slot['inner']
     try:
         data, plog = savedit.apply(src.read_bytes(), edits)
-    except money.SaveError as e:
-        raise Fail('save_' + str(e))
+    except money.SaveError as e:                     # its detail, when it has one, names the item it was about
+        raise Fail('save_' + str(e), str(getattr(e, 'detail', '') or ''))
+    for x in plog:                                   # picks left out (a saved outfit no longer offered): in the job's log too
+        if x.get('skippedPicks'):
+            log('Skipped: %s' % x['label'])
     if not plog:
         raise Fail('no_change')
     if slot['file'] == savedit.AUTOSAVE_FILE and len(data) > savedit.AUTOSAVE_MAX:

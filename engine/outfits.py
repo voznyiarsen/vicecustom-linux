@@ -109,6 +109,10 @@ OUTFIT_ORDER = tuple(s for s in SLOTS if s in OUTFIT_SLOTS)    # the outfit slot
 LIMIT = 10                                                      # the most saved outfits the game lists a character ("10/10 outfits created")
 BY_ID = {o['id']: o for o in D.OUTFITS}
 ORDER = {who: [o['id'] for o in D.OUTFITS if o['who'] == who] for who, _ in ENTRIES}
+# Outfits an earlier version offered and this one doesn't: {id: (character, name)}. A pick of one still comes in after an
+# update (the edits a save was saved with are kept, and the page sends them again with the next save), so it is left
+# out with a note (retired_picks) instead of refusing the whole save (Discord, 4 Dec 2026: save_not_offered after 1.48.0).
+RETIRED = {'l-ca6379ea': ('lucia', 'Officer XXX')}            # taken out in 1.48.0
 GEAR = ('weapon', 'weapon_kit') + items.PART_KINDS
 _KIT = rb'\{"\$0x65121749":\{"\$data":"0x[0-9a-f]{8}"\},"\$0x3eaddcd7":\{"\$data":"0x[0-9a-f]{8}"\}\}'
 RECORD = re.compile(rb'\{"\$key":"0x([0-9a-f]{8})","\$0xfb5bb20d":\[((?:' + _KIT + rb'(?:,' + _KIT + rb')*)?)\],'
@@ -390,8 +394,13 @@ def _choice(choice):
         elif add is not None:
             if not isinstance(add, list) or not all(isinstance(x, str) for x in add):
                 raise fl.FeatureError('bad_request')
-            if any(BY_ID.get(x, {}).get('who') != who for x in add):
-                raise fl.FeatureError('not_offered')
+            for x in add:
+                if x in RETIRED and RETIRED[x][0] == who:
+                    continue                                    # no longer offered: left out (retired_picks)
+                if BY_ID.get(x, {}).get('who') != who:
+                    o = BY_ID.get(x)
+                    raise fl.FeatureError('not_offered', "Saved outfit %s can't be given to %s" % (
+                        "'%s' (%s)" % (o['name'] or 'Outfit', x) if o else x, NAME[who]))
             ids = [i for i in ORDER[who] if i in set(add)]
         if ids:
             adds[who] = ids
@@ -404,12 +413,27 @@ def _choice(choice):
         if place is not None:
             if not isinstance(place, dict) or not all(isinstance(i, str) for i in place):
                 raise fl.FeatureError('bad_request')
-            pl = {i: _slot_key(sk) for i, sk in place.items()}
+            pl = {i: _slot_key(sk) for i, sk in place.items() if i not in RETIRED}
             if set(pl) - set(ids) or len(set(pl.values())) != len(pl):    # a place for an outfit not added, or two in a slot
                 raise fl.FeatureError('bad_request')
             if pl:
                 places[who] = pl
     return adds, clears, places
+
+
+def retired_picks(choice):
+    """The picks in a Saved-outfits edit that are no longer offered (RETIRED), {who: [names]}, for the note savedit.apply
+    adds; {} when there are none or the edit isn't one _choice reads."""
+    out = {}
+    if not isinstance(choice, dict):
+        return out
+    for who, spec in choice.items():
+        add = spec.get('add') if isinstance(spec, dict) else spec
+        if isinstance(add, list):
+            names = [RETIRED[x][1] for x in add if isinstance(x, str) and RETIRED.get(x, ('',))[0] == who]
+            if names:
+                out[who] = names
+    return out
 
 
 def classify(b, choice):

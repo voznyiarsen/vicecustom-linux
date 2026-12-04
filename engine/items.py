@@ -215,6 +215,18 @@ class _State:
 
 
 # ---------------------------------------------------------------- the choice
+def _what(item, gun=None):
+    """An item (and the gun it was for) as a refusal's detail names it: its name where the catalogue has one, and its
+    hash, so a report says which pick it was (not garmentnames, which only the page views read)."""
+    c = ITEMS.get(item) or {}
+    name = c.get('t') or c.get('n')
+    out = ("'%s' (0x%08X)" % (name, item)) if name else '0x%08X' % item
+    if gun is not None:
+        g = ITEMS.get(gun) or {}
+        out += " for the gun %s" % (("'%s' (0x%08X)" % (g['t'], gun)) if g.get('t') else '0x%08X' % gun)
+    return out
+
+
 def _choice(choice):
     """[(who, item, gun or None)] from {'add': [{'owner', 'item', 'gun'}]}, each once, in the order given."""
     if not isinstance(choice, dict) or set(choice) - {'add'} or not isinstance(choice.get('add', []), list):
@@ -226,15 +238,17 @@ def _choice(choice):
         who, item = e['owner'], _hex(e.get('item'))
         gun = _hex(e['gun']) if e.get('gun') is not None else None
         c = ITEMS.get(item)
-        if c is None or WHO_CODE[who] not in c['c']:
-            raise fl.FeatureError('not_offered')
+        if c is None:
+            raise fl.FeatureError('not_offered', 'Item %s is not in the catalogue' % _what(item))
+        if WHO_CODE[who] not in c['c']:
+            raise fl.FeatureError('not_offered', "Item %s can't be given to %s" % (_what(item), NAME[who]))
         if c['k'] in PART_KINDS or c['k'] == 'weapon_kit':
             if gun is None and c['k'] == 'weapon_kit' and len(c['g']) == 1:
                 gun = _h(c['g'][0])
             if gun is None:
                 raise fl.FeatureError('bad_request')
             if '%08x' % gun not in c['g']:
-                raise fl.FeatureError('not_offered')
+                raise fl.FeatureError('not_offered', "Item %s doesn't fit that gun" % _what(item, gun))
         elif gun is not None:
             raise fl.FeatureError('bad_request')
         if (who, item, gun) not in seen:
@@ -267,7 +281,7 @@ class _Plan:
     def weapon(self, w):
         st, g = self.st, GUNS.get(w)
         if g is None:
-            raise fl.FeatureError('not_offered')
+            raise fl.FeatureError('not_offered', 'Weapon %s has no recipe to add it from' % _what(w))
         if w in st.guns or w in self.new_guns:
             return 'has'
         thrown = bool(g.get('u'))
