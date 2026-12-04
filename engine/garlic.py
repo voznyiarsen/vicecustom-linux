@@ -1001,22 +1001,42 @@ class OracleRelay:
 class FailoverGarlic:
     """GarlicSaves with a fallback for the save crypto. decrypt, encrypt and resign try GarlicSaves first and, only when
     it is too busy, down or unreachable (RETRYABLE, never a refusal about the save itself, which the fallback would turn
-    down too), run again on the fallback, a worker that does the same crypto on the user's own console. Every other
-    attribute is GarlicSaves' own, so this stands in for it everywhere. .failovers counts when the fallback was used."""
+    down too), run again on the fallback: a worker that does the same crypto on the user's own console, or Save Garage's
+    backup service (relayworker.RelayCrypto). Every other attribute is GarlicSaves' own, so this stands in for it
+    everywhere. .failovers counts when the fallback was used.
+
+    allowed, when given, is asked each time before the fallback runs (the user's "use the backup service" setting); while
+    it says no, GarlicSaves' error stands. notify(op, phase, error), when given, hears about each fallback: phase
+    'start' (error: what GarlicSaves raised), then 'done' (error None) or 'failed' (error: what the fallback raised)."""
     RETRYABLE = (RateLimited, Unavailable, NetworkError)        # busy, down or no connection; not BadRequest/KeyDisabled
 
-    def __init__(self, primary, fallback):
+    def __init__(self, primary, fallback, allowed=None, notify=None):
         self.primary, self.fallback = primary, fallback
+        self.allowed, self.notify = allowed, notify
         self.failovers = {'decrypt': 0, 'encrypt': 0, 'resign': 0}
+
+    def _tell(self, op, phase, error):
+        if self.notify is not None:
+            try:
+                self.notify(op, phase, error)
+            except Exception:                                   # a log line must never change the job's outcome
+                pass
 
     def _run(self, op, args, kw):
         try:
             return getattr(self.primary, op)(*args, **kw)
-        except self.RETRYABLE:
-            if self.fallback is None:
+        except self.RETRYABLE as e:
+            if self.fallback is None or (self.allowed is not None and not self.allowed()):
                 raise
             self.failovers[op] += 1
-            return getattr(self.fallback, op)(*args, **kw)
+            self._tell(op, 'start', e)
+        try:
+            out = getattr(self.fallback, op)(*args, **kw)
+        except Exception as e:
+            self._tell(op, 'failed', e)
+            raise
+        self._tell(op, 'done', None)
+        return out
 
     def decrypt(self, *a, **k):
         return self._run('decrypt', a, k)

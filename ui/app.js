@@ -725,7 +725,8 @@
   // what the sign-in step (and the callouts on Pair and Download) show; the countdown is renderSigninLeft's
   const signinKey = st => {
     const g = st.garlic || {}, s = g.signin || {};
-    return [g.signedIn, g.username, g.stored, g.devKey, g.refused, s.status, s.code, s.link, s.error, s.http, S.signinFor, st.console?.host, st.paired, st.hasSession].join(',');
+    return [g.signedIn, g.username, g.stored, g.devKey, g.refused, s.status, s.code, s.link, s.error, s.http, S.signinFor, st.console?.host, st.paired, st.hasSession,
+      st.backupService?.available, st.backupService?.on].join(',');
   };
 
   const jobBox = kinds => `<div data-job="${kinds}"></div>`;
@@ -1566,6 +1567,15 @@
   new MutationObserver(() => { for (const el of $$('[data-saved]')) el.innerHTML = savedBody(el.dataset.saved, el.hasAttribute('data-newest')); })
     .observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
 
+  // Save Garage's backup service (state.backupService): official builds only. When GarlicSaves can't decrypt, encrypt
+  // or re-sign a save, savegarage.dev's relay does it on the maintainer's console. On by default; saved in config.json.
+  function backupToggle(st) {
+    const b = st.backupService;
+    if (!b?.available) return '';
+    return `<div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-act="backup-service" aria-describedby="backup-service-help" ${b.on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Use Save Garage’s backup service if GarlicSaves is down</label>
+        <p class="note" id="backup-service-help">When GarlicSaves can’t decrypt, encrypt or re-sign a save, Save Garage’s own service at savegarage.dev does it instead. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.</p></div>`;
+  }
+
   // ---- signing in to GarlicSaves (state.garlic): the code to enter on GarlicSaves, the wait, the result
   function viewSignin() {
     const st = S.state, g = st.garlic || {}, s = g.signin || {};
@@ -1583,6 +1593,7 @@
         <div class="row">${g.refused ? `<button class="btn primary" data-act="signin">${ic('sign-in', 1)}Sign in again</button>` : `<button class="btn primary" data-act="signin-done">Continue${ic('arrow-right', 1)}</button>`}
           ${g.stored ? `<button class="btn" data-act="signout" ${running() ? 'disabled' : ''}>Sign out</button>` : ''}</div>
         ${g.stored ? '<p class="note">Signing out only forgets the key on this computer.</p>' : ''}
+        ${backupToggle(st)}
         ${jobBox('signin')}
       </div>`;
     }
@@ -6759,6 +6770,7 @@
             ${job.kind === 'upload' && ['waiting_console', 'console_connected'].includes(job.stage) ? `<div class="callout"><strong>${NO_POWER}</strong>
               <div>${NO_POWER_WHY}</div><div class="row">${helpLink('send', 'no-power', 'More help')}</div></div>` : ''}
             ${uploadNetworkHelp(job.hint)}
+            ${backupNote(job)}
             ${job.kind === 'upload' && job.keyBusy ? `<div class="callout"><div>GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-102254-4. Nothing is wrong with your PS5 or Save Garage.</div>
               <div>Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.</div></div>` : ''}
             ${['upload_no_files_yet', 'upload_no_files_unsupported', 'upload_overwrite_rejected'].includes(job.hint) ? `<div class="callout"><div>${
@@ -6778,7 +6790,7 @@
             ${perm ? '<div class="detail">This computer isn’t allowed to use ports 1004 to 1006. On Linux, run sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1004 in a terminal, then try again.</div>' : ''}
             ${detail && !perm ? `<div class="detail">${esc(detail)}</div>` : ''}${signinFix(code, job.kind)}${errHelp(code, perm)}${logBlock(job)}</div>`;
         } else if (job.status === 'done') {
-          html = `<div class="job ok"><div class="stage">${esc(stage)}</div></div>`;
+          html = `<div class="job ok"><div class="stage">${esc(stage)}</div>${backupNote(job)}</div>`;
         }
       }
       if (box.dataset.html !== html) {           // only real changes: the page translates what it shows, and keeps focus
@@ -6814,6 +6826,8 @@
     return `<ol class="stages">${list.map((k, i) => `<li${i < at ? ' class="done"' : i === at ? ' aria-current="step"' : ''}>${esc(STAGE[k])}</li>`).join('')}</ol>`;
   }
 
+  // a step Save Garage's backup service did because GarlicSaves couldn't (state.job.backup); Show details names it
+  const backupNote = job => (job.backup || []).length ? `<div class="callout backup-used"><div>GarlicSaves couldn’t do a step of this job, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.</div></div>` : '';
   // tabindex: a long log scrolls inside its box, so the keyboard can scroll it too
   const logBlock = job => (job.log || []).length ? `<details class="log"><summary>Show details</summary><pre tabindex="0">${esc(job.log.map(l => l.m).join('\n'))}</pre></details>` : '';
 
@@ -7102,6 +7116,12 @@
     const a = b.dataset.act;
     if (a === 'deleted') { S.deleted = b.checked; const up = $('[data-act="upload"]'); if (up) up.disabled = !((S.deleted || S.overwrite) && !running()); return; }
     if (a === 'pick-exp') { S.compExp[S.slot] = b.checked; return; }
+    if (a === 'backup-service') {               // saved in data/config.json as backupService (false only)
+      const on = b.checked;
+      api('/api/backup/settings', {on}).then(v => { if (S.state) S.state.backupService = v; })
+        .catch(e => { b.checked = !on; toast(ERR[e.code] || ERR.internal); }).finally(() => { S.mainKey = ''; renderMain(); });
+      return;
+    }
     if (a === 'update-auto') {                  // saved in data/config.json as autoUpdate
       const on = b.checked;
       S.updAuto = on;

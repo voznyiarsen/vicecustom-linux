@@ -52,7 +52,7 @@ The whole app state, polled about once a second by the UI.
     "applied": {"money": [], "ammo": [], "stats": []} | null
   }],
   "job": {"id": 3, "kind": "download", "status": "running", "stage": "need_power", "needPower": true,
-          "progress": {"files": 2, "total": 5} | null, "hint": null, "error": null, "wait": null, "log": []},
+          "progress": {"files": 2, "total": 5} | null, "hint": null, "error": null, "wait": null, "log": [], "backup": []},
   "skipped": [{"file": "sdimg_SAVEDATASARC0003", "subtitle": "Mission name", "why": "damaged", "savedAt": "2026-11-23T16:50:01Z" | null}],   // story saves left out: "damaged" or "layout"
   "users": [{"id": "1447854d", "name": "Name"}],   // the users of the PS5 the session came from (its transfer data)
   "fileCount": 11,                                    // saves of the downloaded account, all of which go back to the PS5
@@ -64,9 +64,21 @@ The whole app state, polled about once a second by the UI.
              "action": "restart", "canRestart": true, "restarting": false},
   "garlic": {"signedIn": true, "username": "name", "stored": true, "devKey": false, "refused": false,
              "signin": {"status": "idle", "code": null, "link": null, "expiresIn": null, "error": null, "http": null}},
-  "garlicHealth": {"state": "busy", "kind": "keys", "seconds": 35, "minutes": 2} | {"state": "limited", "minutes": 58} | null
+  "garlicHealth": {"state": "busy", "kind": "keys", "seconds": 35, "minutes": 2} | {"state": "limited", "minutes": 58} | null,
+  "backupService": {"available": true, "on": true}
 }
 ```
+
+`backupService` is Save Garage's backup service for the save crypto (engine/relayworker.py, `RelayCrypto`). When
+GarlicSaves can't decrypt, encrypt or re-sign a save because it is busy, down or unreachable (a rate limit, a 5xx or no
+answer; never a refusal about the request or the sign-in), an official build sends the same job to savegarage.dev's
+relay (`POST /relay/crypt`), which runs it on the maintainer's worker console and answers with what GarlicSaves would
+have. The save goes with it (and, to encrypt or re-sign, the PSN account ID), over HTTPS; the relay keeps it in memory
+for the request only and stores nothing. `available` is `true` only in an official build (it carries the relay token)
+without a worker of the user's own in `config.json`; `on` is the user's setting (`config.json` `"backupService"`,
+on unless `false`; `/api/backup/settings`). It only ever steps in behind GarlicSaves, so it needs a GarlicSaves sign-in
+like everything else. Each time it steps in, the job log says so (and whether it managed), and `job.backup` lists the
+operations it finished in this job (`"decrypt"`, `"encrypt"`, `"resign"`; empty when GarlicSaves did everything).
 
 `garlicHealth` says how GarlicSaves has been answering lately, from Save Garage's own requests only (nothing is sent to
 find out): `state` is `ok`, `slow` (keys took 10 s or more, or a decrypt, encrypt or re-sign job waited a minute or more
@@ -522,6 +534,7 @@ World tab sets the levels in it).
 | `/api/console/last` | none | Selects the PS5 used last (`last_console.json`) when it answers, as `/api/console` does: `{"found": true, "state": …}`, else `{"found": false}` |
 | `/api/pair` | none | Starts pairing (once per console and firmware) |
 | `/api/pair/settings` | `{"remember": true \| false}` | Saves `rememberPairing` in `config.json` (default `true`; `false` stores pairings in a private temp folder deleted on exit) and returns the updated state |
+| `/api/backup/settings` | `{"on": true \| false}` | Lets Save Garage's backup service step in when GarlicSaves can't do a decrypt, encrypt or re-sign (`true`, the default), or keeps it out (`false`, saved as `"backupService": false` in `config.json`); returns `backupService` |
 | `/api/pair/forget` | none | Removes the saved pairing for the selected console and firmware and returns the updated state |
 | `/api/download` | optional `{"reuse": true}` | Downloads, backs up and decrypts the GTA VI saves (`reuse`: see [Download reuse](#download-reuse)) |
 | `/api/retry-decrypt` | none | Retries GarlicSaves decryption on the latest restorable download for the selected PS5 that still has undecrypted story saves (matching the account recorded in `download-entry.txt`), without reconnecting to the PS5. Refused with `no_pending_download` when none is waiting |
