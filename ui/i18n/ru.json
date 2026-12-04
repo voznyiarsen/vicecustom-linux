@@ -2193,7 +2193,6 @@
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Если игра не загрузит сохранение, нажми Вернуть оригиналы на шаге Отправить обратно, чтобы всё отменить.",
 "Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "Сохранения пока нельзя вернуть на консоль Xbox, потому что облачное хранилище Xbox отклоняет загрузки из других приложений.",
 "So from an Xbox to a PS5 is one way.": "Так что с Xbox на PS5 путь только в одну сторону.",
-"No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.": "Ни одно сохранение с Xbox, из VIctory или Whiplash ещё не загружали на PS5.",
 "You’re editing a copy on this computer.": "Ты изменяешь копию на этом компьютере.",
 "Save your edits, then choose where you’ll play it.": "Сохрани изменения, затем выбери, где будешь играть.",
 "Where you’ll play it": "Где ты будешь играть",
@@ -2761,5 +2760,15 @@
 "An edited outfit has too many garments.": "В изменённом наряде слишком много вещей.",
 "That outfit slot is the one the character is wearing, so the Outfit editor won’t change it.": "Этот слот нарядов и есть то, что сейчас надето на персонаже, поэтому «Редактор нарядов» его не изменит.",
 "The same outfit slot is set in the Outfit editor and cleared under Saved outfits.": "Один и тот же слот нарядов задан в разделе «Редактор нарядов» и очищен в разделе «Сохранённые наряды».",
-"Keep one of the two.": "Оставь что-то одно."
+"Keep one of the two.": "Оставь что-то одно.",
+"An Xbox Autosave has been loaded on a jailbroken PS5 through Garlic Manager. Sending one with Data Transfer hasn’t been tested yet.": "Автосохранение с Xbox загрузилось на PS5 со взломом через Garlic Manager. Отправку через «Перенос данных» ещё не проверяли.",
+"Jailbroken PS5 with Garlic Manager": "PS5 со взломом и Garlic Manager",
+"This download is the save file as the PS5 keeps it. Export the file gives a decrypted file, which the game doesn’t load when you put it in with Garlic Manager.": "Здесь скачивается файл сохранения в том виде, в каком его хранит PS5. «Экспортировать файл» даёт расшифрованный файл, который игра не загружает, если положить его через Garlic Manager.",
+"Close GTA VI, and keep a copy of the PS5 save you’re replacing.": "Закрой GTA VI и сохрани копию сохранения PS5, которое заменяешь.",
+"In Garlic Manager, open this save. It must be on the PS5 already.": "Открой это сохранение в Garlic Manager. Оно уже должно быть на PS5.",
+"Replace the file in it with your download, under exactly this name, then unmount the save.": "Замени файл в нём своей загрузкой, точно с этим именем, затем отмонтируй сохранение.",
+"Start the game and load the save. It gets the current time, so it counts as the newest.": "Запусти игру и загрузи сохранение. Оно получает текущее время, поэтому считается самым новым.",
+"Download for Garlic Manager": "Скачать для Garlic Manager",
+"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "Отправку сохранения с Xbox, VIctory или Whiplash через «Перенос данных» ещё не проверяли.",
+"the export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5.": "экспорт для Garlic Manager на PS5 со взломом и первое сохранение с Xbox, загруженное на PS5."
 }

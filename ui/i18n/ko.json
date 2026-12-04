@@ -2193,7 +2193,6 @@
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "게임이 세이브를 불러오지 못하면 ‘보내기’ 단계에서 ‘원본 되돌리기’를 눌러 되돌리세요.",
 "Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "Xbox 클라우드 저장소가 다른 앱의 업로드를 거부해서, 세이브를 아직 Xbox 콘솔로 되돌릴 수 없어요.",
 "So from an Xbox to a PS5 is one way.": "그래서 Xbox에서 PS5로는 한쪽 방향으로만 갈 수 있어요.",
-"No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.": "Xbox, VIctory, Whiplash의 세이브를 PS5에서 불러온 적은 아직 없어요.",
 "You’re editing a copy on this computer.": "이 컴퓨터에 있는 사본을 편집하고 있어요.",
 "Save your edits, then choose where you’ll play it.": "수정 사항을 저장한 다음, 어디서 플레이할지 고르세요.",
 "Where you’ll play it": "플레이할 곳",
@@ -2761,5 +2760,15 @@
 "An edited outfit has too many garments.": "편집한 의상에 옷이 너무 많아요.",
 "That outfit slot is the one the character is wearing, so the Outfit editor won’t change it.": "그 의상 슬롯은 캐릭터가 지금 입고 있는 것이라 ‘의상 편집기’가 바꾸지 않아요.",
 "The same outfit slot is set in the Outfit editor and cleared under Saved outfits.": "같은 의상 슬롯이 ‘의상 편집기’에서는 설정되고 ‘저장된 의상’에서는 비워졌어요.",
-"Keep one of the two.": "둘 중 하나만 남기세요."
+"Keep one of the two.": "둘 중 하나만 남기세요.",
+"An Xbox Autosave has been loaded on a jailbroken PS5 through Garlic Manager. Sending one with Data Transfer hasn’t been tested yet.": "Xbox 자동 저장이 Garlic Manager를 통해 탈옥한 PS5에서 로드되었습니다. 데이터 전송으로 보내는 것은 아직 테스트하지 않았습니다.",
+"Jailbroken PS5 with Garlic Manager": "Garlic Manager를 쓰는 탈옥한 PS5",
+"This download is the save file as the PS5 keeps it. Export the file gives a decrypted file, which the game doesn’t load when you put it in with Garlic Manager.": "이 다운로드는 PS5가 보관하는 형태의 세이브 파일입니다. 파일 내보내기는 복호화된 파일을 주며, Garlic Manager로 넣으면 게임이 불러오지 않습니다.",
+"Close GTA VI, and keep a copy of the PS5 save you’re replacing.": "GTA VI를 닫고, 교체할 PS5 세이브의 사본을 보관하세요.",
+"In Garlic Manager, open this save. It must be on the PS5 already.": "Garlic Manager에서 이 세이브를 여세요. 이미 PS5에 있어야 합니다.",
+"Replace the file in it with your download, under exactly this name, then unmount the save.": "그 안의 파일을 다운로드한 파일로 정확히 이 이름으로 교체한 다음 세이브를 마운트 해제하세요.",
+"Start the game and load the save. It gets the current time, so it counts as the newest.": "게임을 시작하고 세이브를 불러오세요. 현재 시간이 들어가므로 가장 최신 세이브로 취급됩니다.",
+"Download for Garlic Manager": "Garlic Manager용으로 다운로드",
+"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "Xbox, VIctory 또는 Whiplash의 세이브를 데이터 전송으로 보내는 것은 아직 테스트하지 않았습니다.",
+"the export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5.": "탈옥한 PS5용 Garlic Manager 내보내기, 그리고 PS5에서 처음 로드된 Xbox 세이브."
 }
