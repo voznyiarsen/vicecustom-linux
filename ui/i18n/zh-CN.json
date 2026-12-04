@@ -3138,5 +3138,11 @@
 "All": "全部",
 "Available": "可获得",
 "No vehicles match this filter.": "没有符合此筛选的载具。",
-"No properties match this filter.": "没有符合此筛选的房产。"
+"No properties match this filter.": "没有符合此筛选的房产。",
+"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "在 Randy 的 Mamba 任务之前，改装店会因为高级追踪器拒绝改装它们，直到解锁移除追踪器为止。",
+"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "在 Randy 的 Mamba 任务之前，游戏会给这辆车装上高级追踪器，所以改装店不会改装它。",
+"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "在 Randy 的 Mamba 任务之前，游戏会给 Save Garage 添加的警车装上高级追踪器，所以改装店不会改装它。",
+"Unlock tracker removal for this save to fix that.": "为这个存档解锁移除追踪器即可解决。",
+"Tested on a PS5 with a Toros, not yet with a police car.": "已在 PS5 上用 Toros 测试，尚未用警车测试。",
+"Tracker removal will be unlocked too.": "也会解锁移除追踪器。"
 }

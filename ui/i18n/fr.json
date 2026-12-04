@@ -3135,5 +3135,11 @@
 "All": "Tout",
 "Available": "Disponibles",
 "No vehicles match this filter.": "Aucun véhicule ne correspond à ce filtre.",
-"No properties match this filter.": "Aucune propriété ne correspond à ce filtre."
+"No properties match this filter.": "Aucune propriété ne correspond à ce filtre.",
+"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "Avant la mission Mamba de Randy, un garage de tuning les refuse à cause d’un traceur avancé, tant que le retrait du traceur n’est pas débloqué.",
+"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "Avant la mission Mamba de Randy, le jeu pose un traceur avancé sur cette voiture, donc un garage de tuning refuse de la personnaliser.",
+"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "Avant la mission Mamba de Randy, le jeu pose un traceur avancé sur une voiture de police ajoutée par Save Garage, donc un garage de tuning refuse de la personnaliser.",
+"Unlock tracker removal for this save to fix that.": "Débloque le retrait du traceur pour cette sauvegarde pour régler ça.",
+"Tested on a PS5 with a Toros, not yet with a police car.": "Testé sur PS5 avec une Toros, pas encore avec une voiture de police.",
+"Tracker removal will be unlocked too.": "Le retrait du traceur sera aussi débloqué."
 }

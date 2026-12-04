@@ -3,7 +3,8 @@
 # neon-save-editor/src/builds.rs POLICE and MOD_ROWS, and vehicles.rs SERVICE), Copyright the Neon Tide contributors,
 # GNU GPL-3.0-or-later. See CREDITS.md.
 """Police looks for the Garage: the game's own patrol-car parts on a normal car (Save Garage feature data, engine only;
-used by garage.py). EXPERIMENTAL: no PS5 has shown a police car Save Garage added yet.
+used by garage.py). Tested on the owner's PS5 (1.45.0 build, confirmed 3 Dec 2026) on a save with Randy's "¡Dale
+Mamba!" done; before that mission the game shows an advanced tracker on it (garage.py POLICE LOOK).
 
 WHAT A POLICE CAR IS IN A SAVE (what Neon Tide found, read from its code and changelog, never run)
   A vehicle record (Vehicles section 7e56d644) names a spec and a model and lists the car's parts (tag-1 words). The
@@ -37,8 +38,8 @@ WHAT SAVE GARAGE DOES WITH IT (garage.py, add with "police": true, only with "ex
   row item is a guess for every model but three.
 
   Only models with both a police part list here and a model in garagedata.MODELS are offered: the Tempesta and the
-  '19 Buffalo. Anything else is refused with no_police_build. Untested on a PS5 by Save Garage: it is Neon Tide's
-  method, and its parked-in-a-garage form is Save Garage's.
+  '19 Buffalo. Anything else is refused with no_police_build. It is Neon Tide's method, and its parked-in-a-garage
+  form is Save Garage's; the owner's PS5 showed both cars with the look, fuelled and modded, on an end-of-story save.
 
 0x4e72e665 (Helm board gta-main-40, 2 Dec 2026)
   The row a jailbroken player's save holds under item 0x4e72e665, with a record that names model 0x734c5e50, is not a

@@ -3570,7 +3570,7 @@
   const GA_LEGEND = {garage_seen: 'Its kind of vehicle is parked in garages the game wrote.', garage_unseen: 'Never seen in a garage the game wrote: it may not spawn.',
     edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a complete stock or saved parts record so the car spawns with wheels, doors and bodywork.',
     norecord: 'No game save has a parts record for it yet, so it arrives without wheels. Only with Experimental on.',
-    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.'};
+    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled and modded. Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.'};
   // a model the engine adds only with experimental (garage.py no_parts_record): it would go in without a record, which
   // spawns without wheels (the Jugular, Discord "Jugular gifted"); the curated special vehicles keep their own section
   const gaBare = m => !!m && !!m.noRecord && !m.special;
@@ -3857,6 +3857,20 @@
       <p class="note" id="ga-tracker-help">Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.</p>
       ${GA_TRACKER_STATE[st] ? `<p class="note ga-tracker-state">${GA_TRACKER_STATE[st]}</p>` : ''}</div>`;
   }
+  // a police look before Randy's Mamba mission (garage.py POLICE LOOK, the advanced tracker; Discord, mr.moony_, 1.49.0):
+  // the game puts an advanced tracker on it and a mod shop refuses it. Nothing in the car is a tracker to leave out, so
+  // the cure is the save-wide tracker removal above: said on a parked police look (read()'s policeLook), on a police car
+  // picked to add or to replace one, while the save can take the removal, with a button that picks it. PS5-tested with
+  // a Toros (4 Dec 2026), not yet with a police car, and the note says so
+  const GA_POLICE_TRACKER = {car: 'Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.',
+    add: 'Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.'};
+  const GA_POLICE_TRACKER_FIX = 'Unlock tracker removal for this save to fix that. Tested on a PS5 with a Toros, not yet with a police car.';
+  function gaPoliceTracker(file, which) {
+    if (S.garage[file]?.tracker?.state !== 'available') return '';
+    if (gaDraft(file).tracker) return which === 'add' ? '<p class="note ga-police-tracker is-on" tabindex="-1">Tracker removal will be unlocked too.</p>' : '';
+    return `<p class="note warn ga-car-meta ga-police-tracker">${GA_POLICE_TRACKER[which]} ${GA_POLICE_TRACKER_FIX}
+      <button type="button" class="btn small quiet" data-act="ga-tracker-on">Unlock tracker removal</button></p>`;
+  }
 
   // the cars, the bytes and inventory slots the picks add, as garage.py writes them (to within a few bytes a row)
   function gaEstimate(file) {
@@ -4135,7 +4149,8 @@
       // a car of a model Save Garage no longer adds (garage.py HELD BACK: the CR5013 crashed the game when called): say
       // so on the car, which Remove takes out
       const meta = (c?.v && !rm && !rep ? gaCarMeta(s.file, c.v, open) : '')
-        + (c?.v?.heldBack && !rm && !rep ? `<p class="note warn ga-car-meta ga-held">${GA_HELD}</p>` : '');
+        + (c?.v?.heldBack && !rm && !rep ? `<p class="note warn ga-car-meta ga-held">${GA_HELD}</p>` : '')
+        + ((c?.v?.policeLook && !rm && !rep) || rep?.police || c?.pick?.police ? gaPoliceTracker(s.file, 'car') : '');
       const panel = open ? gaCustomizePanel(s.file, c.v, o, sid) : '';
       const cls = c.pick || rep || dirtyCar ? 'is-new' : rm ? 'is-removing' : 'is-taken';
       const subLine = m?.class ? `<span class="ga-vcard-sub">${esc(gaClass(m.class))}</span>` : '';
@@ -4402,7 +4417,7 @@
       return `<li>${gaPic(m, 'ga-thumb')}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc(a.police && m ? `Police ${m.label || m.name}` : m?.label || a.model)}</span>${m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
         <span class="ga-pick-ctl">${gaSpotSelect(s.file, plan, key, a)}${gaLookSelect(s.file, key, a, m)}${a.police ? '' : gaRecordSelect(key, a, m)}${gaPickPlate(key, a)}
         <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}</li>`;
-    }).join('')}</ul>` : '';
+    }).join('')}</ul>${picks.some(([, a]) => a.police) ? gaPoliceTracker(s.file, 'add') : ''}` : '';
     const expOn = gaExpOn(s.file);
     // ungaragerable models (aircraft/boats/trains/military/emergency/...) stay out of the picker until Experimental is on:
     // the game has no story-mode way to own them, so a car added from one spawns incomplete and can stop the save loading
@@ -7763,6 +7778,12 @@
         return;
       }
       if (a === 'ga-gfilter') { S.ga.garageKey = b.dataset.key || ''; gaRender(); return; }
+      if (a === 'ga-tracker-on') {               // a police car's note picks the tracker removal (gaPoliceTracker)
+        if (G.tracker?.state === 'available') g.tracker = true;
+        gaTidy(s.file); gaRender();
+        ($('#ga-tracker') || $('.ga-police-tracker.is-on'))?.focus();   // the button is gone: focus (and show) what it turned on
+        return;
+      }
       if (a === 'ga-lfilter') { S.ga.looseFilter = b.dataset.filter || ''; gaRender(); return; }
       if (a === 'ga-pfilter') { S.ga.propFilter = b.dataset.filter || 'all'; gaRender(); return; }
       if (a === 'ga-add') {

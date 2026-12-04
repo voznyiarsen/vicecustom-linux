@@ -3135,5 +3135,11 @@
 "All": "すべて",
 "Available": "取得可能",
 "No vehicles match this filter.": "この条件に一致する車両はありません。",
-"No properties match this filter.": "この条件に一致する物件はありません。"
+"No properties match this filter.": "この条件に一致する物件はありません。",
+"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "RandyのMambaミッションの前は、トラッカーの除去を解放するまで、高性能トラッカーのためにチューニングショップで断られます。",
+"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "RandyのMambaミッションの前は、ゲームがこの車に高性能トラッカーを付けるため、チューニングショップでカスタマイズできません。",
+"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "RandyのMambaミッションの前は、Save Garageが追加したパトカーにゲームが高性能トラッカーを付けるため、チューニングショップでカスタマイズできません。",
+"Unlock tracker removal for this save to fix that.": "これを直すには、このセーブでトラッカーの除去を解放してください。",
+"Tested on a PS5 with a Toros, not yet with a police car.": "PS5ではTorosで検証済みですが、パトカーではまだ未検証です。",
+"Tracker removal will be unlocked too.": "トラッカーの除去も解放されます。"
 }
