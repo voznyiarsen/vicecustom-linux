@@ -288,6 +288,42 @@ class Apply(unittest.TestCase):
         # the flag only lets an unequip through: equipping the same row is still refused
         self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [hats[0]], 'takeOffKept': True}})), 'kept_elsewhere')
 
+    def test_take_off_writes_only_that_rows_flag(self):
+        hat_slot = J('slotid_wardrobe_headwear_02')
+        hats = [int(e['id'], 16) for e in E.items.ITEMS.values() if e['k'] == 'clothing' and int(e['s'], 16) == hat_slot and 'J' in e['c']][:2]
+        b = make([(hats[0], hat_slot, True), (hats[1], hat_slot, False), (GLOVES, GLOVE_SLOT, True)], jason_outfit=(GLOVES,))
+        out, log = E.apply(b, {'jason': {'unequip': [hats[0]], 'takeOffKept': True}})
+        (l0, i0), (l1, i1) = parts(b), parts(out)
+        self.assertEqual(l0, l1)                                            # PlayerAppearance (and $0xcabbe057) untouched
+        self.assertEqual(E._flags(json.loads(i1))['jason'], [(hats[0], hat_slot, False), (hats[1], hat_slot, False), (GLOVES, GLOVE_SLOT, True)])
+        self.assertEqual(E._flags(json.loads(i0))['lucia'], E._flags(json.loads(i1))['lucia'])
+        nth, _ = E._wardrobes(i0)['jason']
+        self.assertEqual(i1, E.je.put(i0, E._items_path(nth, 0), b'false'))   # the inventory: that one flag, nothing else
+        self.assertEqual([x['savedOutfit'] for x in log], [False])
+        self.assertEqual(E.apply(out, {'jason': {'unequip': [hats[0]], 'takeOffKept': True}})[0], out)    # again: nothing
+
+    def test_take_off_is_only_for_the_also_worn_item_itself(self):
+        hat_slot = J('slotid_wardrobe_headwear_02')
+        hats = [int(e['id'], 16) for e in E.items.ITEMS.values() if e['k'] == 'clothing' and int(e['s'], 16) == hat_slot and 'J' in e['c']][:3]
+        # hat 0 worn and kept elsewhere; hat 1 in the outfit's kits, hat 2 owned and not worn: the slot is kept elsewhere
+        b = make([(hats[0], hat_slot, True), (hats[1], hat_slot, True), (hats[2], hat_slot, False)], jason_outfit=(hats[1],))
+        self.assertTrue(E.inspect(b, 'jason', hats[1])['keptElsewhere'])
+        for h in (hats[1], hats[2]):
+            with self.subTest(item=h):
+                self.assertEqual(code(lambda: E.apply(b, {'jason': {'unequip': [h], 'takeOffKept': True}})), 'kept_elsewhere')
+        self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [hats[2]], 'takeOffKept': True, 'acknowledgeUnverified': True}})), 'kept_elsewhere')
+        out, _ = E.apply(b, {'jason': {'unequip': [hats[0]], 'takeOffKept': True}})
+        self.assertEqual(parts(out)[0], parts(b)[0])                        # the outfit's kits (hat 1 among them) untouched
+
+    def test_take_off_flag_must_be_a_bool_and_never_takes_the_vest_off(self):
+        hat_slot = J('slotid_wardrobe_headwear_02')
+        hat = next(int(e['id'], 16) for e in E.items.ITEMS.values() if e['k'] == 'clothing' and int(e['s'], 16) == hat_slot and 'J' in e['c'])
+        b = make([(hat, hat_slot, True), V.vest_row('jason', equipped=True)])
+        for bad in ('yes', 1, None, []):
+            with self.subTest(flag=bad):
+                self.assertEqual(code(lambda: E.apply(b, {'jason': {'unequip': [hat], 'takeOffKept': bad}})), 'bad_request')
+        self.assertEqual(code(lambda: E.apply(b, {'jason': {'unequip': [P.VEST['jason']], 'takeOffKept': True}})), 'unverified_slot')
+
     def test_two_items_at_one_slot_are_refused(self):
         b = make(self.ROWS)
         self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [LEG_A, LEG_B], 'acknowledgeUnverified': True}})), 'same_slot')

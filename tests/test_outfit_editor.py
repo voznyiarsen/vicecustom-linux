@@ -74,12 +74,47 @@ class Read(unittest.TestCase):
         self.assertEqual(code(lambda: X.apply(bad, {'jason': {'slots': {'%08x' % EMPTY_J: None}}})), 'outfits_layout')
 
 
+class TakeOff(unittest.TestCase):
+    """'takeOff' (pull request #114): the also-worn items equip.py takes off with takeOffKept, and only those."""
+    def test_the_also_worn_items_and_what_take_off_writes(self):
+        import equip as E
+        hat = next(int(e['id'], 16) for e in E.items.ITEMS.values() if e['k'] == 'clothing' and e['s'] == '%08x' % M.joaat('slotid_wardrobe_headwear_02') and 'J' in e['c'])
+        b = T.save(jason_owned=['%08x' % hat, '%08x' % SHADES_J, TEES_J[0]], app=wearing([(int(TEES_J[0], 16), BASE)]))
+        s = fl.Save(b)
+        it = s.text(M.SEC_INV)
+        nth, rows = E._wardrobes(it)['jason']
+        for i in range(len(rows)):                                  # all three worn: the hat and the shades kept elsewhere
+            it = E.je.put(it, E._items_path(nth, i), b'true')
+        s.set_text(M.SEC_INV, it)
+        b = s.build()
+        cur = chars(b)['jason']['current']
+        self.assertEqual(sorted(cur['wornElsewhere']), sorted(['%08x' % hat, '%08x' % SHADES_J]))
+        self.assertEqual(sorted(cur['takeOff']), sorted(cur['wornElsewhere']))
+        self.assertEqual(chars(b)['lucia']['current']['takeOff'], [])
+        out, log = E.apply(b, {'jason': {'unequip': cur['takeOff'], 'takeOffKept': True}})
+        self.assertEqual(len(log), 2)
+        self.assertEqual(chars(out)['jason']['current']['wornElsewhere'], [])
+        self.assertEqual(fl.Save(out).text(O.SEC), fl.Save(b).text(O.SEC))     # no outfit record changes
+        self.assertEqual([f for _, _, f in E._wardrobes(fl.Save(out).text(M.SEC_INV))['jason'][1]], [False, False, True])
+
+
 class Apply(unittest.TestCase):
     def setUp(self):
         self.b = T.save(lucia=T.own_outfit(), lucia_owned=T.OWN)
 
     def set_(self, b, who, slot, target, ack=False):
         return X.apply(b, {who: {'slots': {'%08x' % slot: target}, 'acknowledgeUnverified': ack}})
+
+    def test_sixty_garments_fit_one_outfit(self):
+        """MAX_KITS (pull request #115): 60 garments the game wrote into one of Jason's game slots go into an outfit
+        slot; 61 are too_many_kits (in the refusal cases)."""
+        game = next(sl for sl in O.SLOTS if sl not in O.OUTFIT_SLOTS and sl != WORN)
+        kits = [(0x1000 + i, BASE) for i in range(X.MAX_KITS)]
+        b = T.save(app=T.appearance(jason={game: (kits, 0, 0)}))
+        out, log = self.set_(b, 'jason', EMPTY_J, {'kits': [['%08x' % g, '%08x' % s] for g, s in kits], 'label': X._hex(X.GENERIC)})
+        self.assertEqual(X.MAX_KITS, 60)
+        self.assertEqual(len(slot_of(out, 'jason', EMPTY_J)['kits']), 60)
+        self.assertEqual(log[-1]['garments'], 60)
 
     def test_create_from_the_outfit_being_worn_plus_shades(self):
         b = T.save(app=wearing([(0x5de8bb60, BASE)]))              # Jason wears the bundled Nudist garment (seen, BASE)

@@ -37,6 +37,10 @@ REFUSED (FeatureError, nothing written)
   same_slot (two items to equip at one slot in one edit), equip_layout (a section isn't laid out as above, the active
   outfit can't be found, or it is one of the 11 saved-outfit slots and has no name), bad_request, verify_failed, and
   items.apply's refusals when it has to add the item.
+  takeOffKept (the Outfit editor's "Take off", experimental, not tested on a PS5): an unequip of an item that is itself
+  worn at a slot kept elsewhere (its row flagged worn, its kit not in the outfit) is let through, and writes only that
+  row's EquippedFlags false. $0xcabbe057 is left as the game wrote it, so whether the game then shows the item off is
+  the open PS5 question. An equip is never let through this way.
 
 WHEN THE CHARACTER WEARS A SAVED OUTFIT
   ActiveOutfitSlot is usually one of the game's own 20 slots, but the game also wears a saved outfit directly: Jason's
@@ -314,7 +318,9 @@ def _items_path(nth, idx):
 def _plan(b, who, h, equip, ack, evidence=None, kept=False):
     """inspect() for one item of the edit, after its refusals (unknown_item, not_compatible, hides_outfit (equip only:
     taking such a piece off is fine), kept_elsewhere, unverified_slot). `kept` lets an unequip take off a row the game
-    keeps outside the active outfit (inspect's keptElsewhere): the Outfit editor's "Take off" asks for exactly that."""
+    keeps outside the active outfit (inspect's keptElsewhere): the Outfit editor's "Take off" asks for exactly that. It
+    is lifted only for an unequip of the also-worn item itself (its wardrobe row flagged worn, its kit not in the outfit),
+    so the only thing written is that row's flag: never for an equip, nor for another item at a slot kept elsewhere."""
     r = inspect(b, who, h, evidence)
     if not r['known']:
         raise fl.FeatureError('unknown_item')
@@ -322,7 +328,7 @@ def _plan(b, who, h, equip, ack, evidence=None, kept=False):
         raise fl.FeatureError('not_compatible')
     if equip and h in HIDES.get(who, {}):
         raise fl.FeatureError('hides_outfit')
-    if r['keptElsewhere'] and not (kept and not equip):
+    if r['keptElsewhere'] and not (kept and not equip and r['equipped'] and not r['inOutfit']):
         raise fl.FeatureError('kept_elsewhere')
     if equip and not r['verified'] and not ack:
         raise fl.FeatureError('unverified_slot')
@@ -440,7 +446,7 @@ def apply(b, edit, evidence=None):
             r = resolve(h)
             if not did:
                 continue
-            saved = worn_slot(lt, who) in OUTFIT_SLOTS
+            saved = worn_slot(lt, who) in OUTFIT_SLOTS and bool(gone or (on and not have))   # the saved outfit worn changed
             log.append({'what': 'equip', 'label': 'Garment %s (%s%s): %s' % ('put on' if on else 'taken off', P.NAME[who],
                                                                        ', in the saved outfit worn' if saved else '', r.get('name') or '%08x' % h),
                         'from': 'worn' if not on else 'off', 'to': 'worn' if on else 'off', 'character': who, 'hash': '%08x' % h,

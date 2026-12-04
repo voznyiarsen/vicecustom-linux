@@ -1716,17 +1716,20 @@ is not tried again; the other failures are retried at the next check.
 
 ## Equip item by hash (experimental)
 
-`GET /api/equip?file=<slot file>&who=jason|lucia&hash=0xD63D6549[&mode=equip|unequip&add=1&ack=1]` returns `{item, preview?, refused?}`:
+`GET /api/equip?file=<slot file>&who=jason|lucia&hash=0xD63D6549[&mode=equip|unequip&add=1&ack=1&kept=1]` returns `{item, preview?, refused?}`:
 `item` is `equip.inspect` (name, slot, category, compatibility, ownership, worn state, conflicts, `verified`), `preview` the log lines applying the
 change would produce, `refused` the engine's refusal code. Nothing is written. The change itself is the `equip` edit of the save job:
 `{"equip": {"jason": {"equip": ["0xD63D6549"], "unequip": [], "addIfMissing": false, "acknowledgeUnverified": true}}}`.
 Refusals include `kept_elsewhere` (the game keeps what is worn at that slot outside the outfit's kits in this save, as for Lucia's hat and
 glasses), `same_slot` (two equips at one slot in one edit) and `hides_outfit` (a piece in `equip.HIDES`, which a PS5 showed hiding a whole
 saved outfit, even acknowledged; Jason's sports gloves `0xD63D6549` are one). In a save job the StateName evidence is the save before the job's outfit parts.
+`"takeOffKept": true` (and `kept=1` with `mode=unequip` on the lookup) is the Outfit editor's Take off (experimental, not tested on a PS5): it lets
+an unequip through `kept_elsewhere` only for the item that is itself worn there (its wardrobe row flagged worn, its kit not in the outfit), and
+then writes only that row's flag. An equip is refused with `kept_elsewhere` as before.
 
 ## Outfit editor (experimental)
 
-- `GET /api/outfit-editor?file=` returns `outfiteditor.read`: per character the outfit worn, the 11 outfit slots, the labels it may use, the StateNames (`states`: hash and word, where known), `shown` (each garment's StateNames in the evidence) and `problem`/`problemDetail`.
+- `GET /api/outfit-editor?file=` returns `outfiteditor.read`: per character the outfit worn (with `wornElsewhere`, the wardrobe rows worn outside its kits, and `takeOff`, those Take off can clear), the 11 outfit slots, the labels it may use, the StateNames (`states`: hash and word, where known), `shown` (each garment's StateNames in the evidence) and `problem`/`problemDetail`.
 - `GET /api/outfit-editor/export?file=&who=&slot=` returns one slot as `{"format": "save-garage-outfit", "version": 1, "character", "slot", "label", "labelName", "flag", "kits": [[garment, state]]}`.
 - `POST /api/outfit-editor/import {"data": <export>}` returns `{character, slot, target}` or `{refused}`. `POST /api/outfit-editor/check {"file", "edit"}` returns `{problems, preview}` or `{refused, detail}`. Neither writes anything.
 - The change is the `outfitEditor` edit of the save job: `{"outfitEditor": {"lucia": {"slots": {"563e915a": {"kits": [["51a1206f", "44e21c90"]], "label": "cbe62f7c", "flag": 0}}, "acknowledgeUnverified": false}}}` (a slot set to `null` is emptied).
