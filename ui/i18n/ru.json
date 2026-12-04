@@ -3135,5 +3135,11 @@
 "All": "Все",
 "Available": "Доступные",
 "No vehicles match this filter.": "Под этот фильтр не подходит ни одна машина.",
-"No properties match this filter.": "Под этот фильтр не подходит ни одна недвижимость."
+"No properties match this filter.": "Под этот фильтр не подходит ни одна недвижимость.",
+"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "До миссии Mamba от Randy тюнинг-мастерская отказывает им из-за продвинутого трекера, пока не открыто снятие трекера.",
+"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "До миссии Mamba от Randy игра ставит на эту машину продвинутый трекер, поэтому тюнинг-мастерская её не изменит.",
+"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "До миссии Mamba от Randy игра ставит продвинутый трекер на полицейскую машину, добавленную Save Garage, поэтому тюнинг-мастерская её не изменит.",
+"Unlock tracker removal for this save to fix that.": "Открой снятие трекера для этого сохранения, чтобы это исправить.",
+"Tested on a PS5 with a Toros, not yet with a police car.": "Проверено на PS5 с Toros, с полицейской машиной ещё нет.",
+"Tracker removal will be unlocked too.": "Снятие трекера тоже будет открыто."
 }
