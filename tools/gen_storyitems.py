@@ -1,0 +1,156 @@
+# Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
+"""Tags the garments the story gives Lucia and Jason as 'story' in engine/itemcatalog.py, each with a note 'sn' saying
+when the game gives it. Add everything and Unlock all clothing for both leave 'story' items out unless "Include story
+items" is on (ui/app.js wdBulkOK), so a save from before the grant doesn't get them early.
+
+    python3 -I tools/gen_storyitems.py [--check]
+
+Run it after dev_scratch/gen_itemcatalog.py and dev_scratch/gen_itemcatalog_ps5.py (each rewrites the catalogue).
+Idempotent: the 'story' tag and note of every garment this script tagged before (the ones with an 'sn') are taken off
+and put back from STORY, and the STORY GARMENTS paragraph of the module docstring is replaced. The weapon kits'
+'story' tags (from the catalogue's own generator) are left as they are.
+--check  build and compare with engine/itemcatalog.py; exit 1 when they differ (nothing written)
+
+WHY (Discord, adrian_tortuganinja, 1.47.0): he added every garment in Chapter 4, and the first Chapter 5 mission, Bird in
+the Hand, got stuck at its first step: it sends you to the wardrobe in Giorgio's penthouse to change, and the wardrobe
+didn't open. Before 1.49.0 no garment carried the 'story' tag, so the 1.48.0 switch kept nothing out.
+
+HOW A STORY GRANT WAS FOUND (game-written saves only; the scan scripts stay outside the repository)
+  When the story hands out clothes, the game writes the rows of each character's set in one go: consecutive GUIDs in the
+  wardrobe list, both characters within a few hundred GUIDs of each other. A group below is a set of such runs that is
+  (1) the very same item set, a run of consecutive GUIDs, in three independent playthroughs (the owner's, the "100%"
+  save and a second finished save), (2) at the same distance from the group's first run in all three, and (3) missing
+  from the owner's save before the window named and present in the one after. A player can't buy for both characters
+  at once, and shop baskets don't repeat across players, so these are the story's. The smaller runs that recur across
+  playthroughs but at different points (side content, such as the basketball reward) are not tagged.
+  * bird: Lucia's tactical trousers, combat boots and T-shirt, Jason's tactical trousers and hiking boots. Bird in the
+    Hand's own outfit (outfitdata 'Bird in the Hand', label 5f04e6e1 = coa_helis, the mission's id) holds exactly these
+    garments; in the owner's saves they are the last grant before The End of the Road, unowned with unlock state 0 in
+    Delivery Method and at 15 (what the game writes when it hands one out) after. Operation Savage Glory and Jason's
+    Soldier use some of them again. Walkthroughs: the mission starts with "interact with the wardrobe to put on
+    different clothes".
+  * ch5start: 13 garments for Lucia and 11 for Jason, given to both 3 to 5 million GUIDs before the bird set in all
+    three playthroughs, after Delivery Method: the end of Starting From Zero, when the pair move into Giorgio's
+    penthouse, or the start of Bird in the Hand.
+  * ch4: Lucia 3 + 21 + 6, Jason 5 + 44 (19 of the 44 are Jason's own catalogue garments; the rest are Lucia's and are
+    tagged from her own runs or not at all), after Hidden Charges and before Too Much Baggage: early Chapter 4.
+  * ch3: Lucia 24 + 2, Jason 24 + 2, after Slam Dunk and before Hidden Charges: Chapter 2 or 3.
+Only garments the catalogue offers that character (list 4, its letter in 'c') are tagged. A player past the grant owns
+them already, so leaving them out of the bulk adds costs nothing; a player before it gets them from the story.
+"""
+import argparse
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+CATALOG = ROOT / 'engine' / 'itemcatalog.py'
+MARK = 'STORY GARMENTS:'
+PARA = [MARK + ' 133 garments the story gives (tag story, with sn: when the game gives it), from consecutive',
+        '  wardrobe rows the game wrote for both characters at once in three playthroughs; Bird in the Hand\'s outfit and the',
+        '  sets around it, and the Chapter 3 and 4 wardrobe sets (tools/gen_storyitems.py says how they were found).']
+
+STORY = {
+    'bird': {
+        'note': 'Bird in the Hand (Chapter 5, first mission) gives this; owning it before the mission can stop the '
+                'wardrobe step at its start from opening',
+        'lucia': '5071bd4a 572496a3 86094201',
+        'jason': '9e2ff786 a66d06e4'},
+    'ch5start': {
+        'note': 'Given at the end of Chapter 4 or the start of Chapter 5, just before Bird in the Hand',
+        'lucia': '00eb36e5 063f7dd9 1b95f267 3b3c8e1c 3bd7493f 5df2cdca 85c10cd2 8a18fa6c 8ea27e46 94d10f9b c1ad6678 '
+                 'd4526d76 dae69af9',
+        'jason': '0e4ce3c3 18350895 239be3cc 46cefaec 5b9b6240 78e5ea26 80646787 edd918f6 f3922468 f81cf70e fec167a3'},
+    'ch4': {
+        'note': 'Given early in Chapter 4, after Hidden Charges and before Too Much Baggage',
+        'lucia': '0e758813 1e015dba 2b2a5e7a 2beab321 3421f55b 36f36229 36f8c249 4244b86a 45e381a0 4fd5cabd 54763c5c '
+                 '5dda37fc 69318308 6ab504ea 715f6fd5 78331986 84807af7 86907e3f 8da49816 8e967c99 94dc8fc6 967d4685 '
+                 'a5ac3cfb b49856c4 bd1cca53 bed2fd9f d4abd12b d59310a4 e3c07ceb',
+        'jason': '02c11ce8 0eb4140c 19df6e2d 2be6afc3 3266b406 3b8e026d 3ecf2f6c 588726dd 60c5bbf0 692a9f4d 6a4fcd11 '
+                 '7260c7bb 735ad275 83a43efd 84cde3a0 98f34eb2 9e2f7319 bb5ae258 d39bb5c1 e801bee6 ecdc9233 f1c72ab8 '
+                 'f661a732 fbb41b17'},
+    'ch3': {
+        'note': 'Given in Chapter 2 or 3, after Slam Dunk and before Hidden Charges',
+        'lucia': '080c9f97 0c6e1c09 19c0bda9 28d00594 2c653a69 3009898d 31b30392 324745ad 5159b317 5845b63a 6acd0b77 '
+                 '7bfeb245 7ed8f429 840f48ac 99834301 a0eac6b2 a1e59519 a33189a1 af27cfab ce38ac7f d88c531c da92f3d7 '
+                 'e7097c92 e75209b5 f41cffd6',
+        'jason': '00663c84 0a233319 0ca46b36 0e041161 0ef64932 14f5b874 2c4957b3 31747345 3616c698 3df2b50d 3e2ab6ef '
+                 '446da60c 4cde554c 5cb1abb2 635f2675 6a97658e 6e7f7bae a3201269 b5eedcd7 beec3933 c2087f54 c609ab01 '
+                 'ce737f21 da4980bf f622a7d4 fa7c816b'},
+}
+CODE = {'lucia': 'L', 'jason': 'J'}
+
+
+def wanted():
+    """{item id: (group, note, who)}; an id is in one group only."""
+    out = {}
+    for g, d in STORY.items():
+        for who in ('lucia', 'jason'):
+            for i in d[who].split():
+                if i in out:
+                    sys.exit('%s is in two groups: %s and %s' % (i, out[i][0], g))
+                out[i] = (g, d['note'], who)
+    return out
+
+
+def lit(x):
+    return json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+
+
+def build(text):
+    want = wanted()
+    lines = text.split('\n')
+    done, out, in_doc_para = set(), [], False
+    for line in lines:
+        if line.startswith(MARK):                       # the old paragraph: dropped, put back below
+            in_doc_para = True
+            continue
+        if in_doc_para:
+            if line.startswith('  ') and not line.startswith('    '):
+                continue
+            in_doc_para = False
+        if line.startswith('    {"id":') and line.endswith('},'):
+            e = json.loads(line[4:-1])
+            if 'sn' in e:                               # tagged by this script before: start again
+                e.pop('sn')
+                e['tg'] = [t for t in e['tg'] if t != 'story']
+            if e['id'] in want:
+                g, note, who = want[e['id']]
+                if e['l'] != 4 or CODE[who] not in e['c']:
+                    sys.exit('%s (%s) is not a %s garment in the catalogue' % (e['id'], g, who))
+                e2 = {}                                 # 'story' at the end of tg, 'sn' right after it
+                for k, v in e.items():
+                    e2[k] = v + ['story'] if k == 'tg' else v
+                    if k == 'tg':
+                        e2['sn'] = note
+                e = e2
+                done.add(e['id'])
+            line = '    ' + lit(e) + ','
+        out.append(line)
+    missing = sorted(set(want) - done)
+    if missing:
+        sys.exit('not in the catalogue: %s' % ', '.join(missing))
+    # the paragraph goes at the end of the module docstring (before its closing quotes)
+    end = out.index('"""', 1)
+    out[end:end] = PARA
+    return '\n'.join(out), len(done)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    old = CATALOG.read_text(encoding='utf-8')
+    new, n = build(old)
+    if a.check:
+        if new != old:
+            print('engine/itemcatalog.py differs from what tools/gen_storyitems.py builds')
+            sys.exit(1)
+        print('engine/itemcatalog.py is up to date (%d story garments)' % n)
+        return
+    CATALOG.write_text(new, encoding='utf-8')
+    print('tagged %d story garments in %s' % (n, CATALOG))
+
+
+if __name__ == '__main__':
+    main()
