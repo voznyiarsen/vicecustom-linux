@@ -29,7 +29,16 @@ These results cover earlier trial builds. The dates are when the results were do
 | Valiant Tempesta Police (`VAL CIV`) | DKSus17 | 2026-12-03 | Full police appearance, emergency lights and siren, Jason’s ownership, workshop access, and persistence after saving and reloading. |
 | Dre’Quan’s Widebody Dubsta | DKSus17 | 2026-12-03 | The original Widebody appearance was seen in Ocean Beach Garage. Persistence has yet to be checked. |
 
-The other 53 recipes were read back from synthetic saves offline. The current build uses Save Garage 1.45.0’s
-parked-record format and awaits PS5 testing. Capture artwork on PS5. The picker looks for
-`ui/art/standouts/<model>-<preset>.png`, with each hash written as eight lowercase hexadecimal digits, and
-shows a vehicle icon until a capture is available.
+DKSus17 reported that the first batch made with the Save Garage 1.45.0 writer loaded on PS5, delivered a vehicle
+through Scooter Bros, and survived saving and reloading. The 42 identified photographs record appearance in PS5
+firmware 14.40. They include the original exposed bodywork of Bareback Cypher. DKSus17 observed an orange tracker
+indicator for Rocket Slamvan. The indicator's cause is still open.
+
+All 55 recipes were read back from synthetic saves offline. The final batch of 13 vehicles for photos passed
+offline preparation in GTA VI Test Lab 1.0.0. Its PS5 load is pending.
+
+## Capture artwork
+
+The picker looks for `ui/art/standouts/<model>-<preset>.png`, with each hash written as eight lowercase hexadecimal
+digits, and shows a vehicle icon until a capture is available. The included 720 × 405 captures are credited in
+[Image credits](../ui/art/CREDITS.md#standout-vehicle-captures).
