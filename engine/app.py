@@ -1255,6 +1255,12 @@ def slot_items(slot):
             out['outfits'], out['errors'] = outfits.read(b), {}
         except Exception as e:                  # a save this can't read leaves the rest of the section working
             out['outfits'], out['errors'] = None, {'outfits': repr(e)[:200]}
+        try:                                    # an inventory that breaks a rule: what is wrong and what can be repaired
+            import invrepair
+            out['invRepair'] = invrepair.read(b)
+        except Exception as e:                  # a save this can't read leaves the rest of the section working
+            out['invRepair'] = None
+            out['errors']['invRepair'] = repr(e)[:200]
         try:                                    # Lucia's story hairstyle now and the ones on offer (storyhair.py)
             import storyhair
             out['storyHair'] = storyhair.read(b)
@@ -1898,6 +1904,10 @@ def patch_edits(body):
         if not isinstance(body['equip'], dict):
             raise ValueError('equip must be an object')
         edits['equip'] = body['equip']
+    if body.get('fixInventory'):                # a character's inventory repaired (invrepair.py, experimental)
+        if not isinstance(body['fixInventory'], dict):
+            raise ValueError('fixInventory must be an object')
+        edits['fixInventory'] = body['fixInventory']
     if body.get('storyHair'):                   # Lucia's story hairstyle and colour (storyhair.py)
         if not isinstance(body['storyHair'], dict):
             raise ValueError('storyHair must be an object')

@@ -112,7 +112,7 @@ class RealSave(unittest.TestCase):
                     'fencing': {'lines': ['narcotics', 'jewelry', 'markedbills', 'vehicles'], 'character': 'lucia'},
                     'collectibles': {'categories': ['cards', 'magazines', 'watches'], 'card_items': 'skip', 'watch_items': 'skip'},
                     'activities': {'spots': 'all', 'character': 'lucia'},
-                    'hoops': dict({'hoops': 'all', 'scored': True, 'county_counters': 'update'}, **({'map': 'skip'} if old else {})),
+                    'hoops': dict({'hoops': 'all', 'scored': True, 'county_counters': 'update'}, **({'map': 'skip', 'shots': 'skip', 'eris': False} if old else {})),
                     'vehicles': {'count': 'min'}, 'challenges': {'categories': 'all'}, 'compendium': {'groups': ['animals', 'weapons']},
                     'activities2': {'lines': ACTS, 'unverified_ok': False, 'level': {
                         k: 'full' if k == 'shootingranges' or (k == 'videogames' and not old) else 'counter' for k in ACTS}},

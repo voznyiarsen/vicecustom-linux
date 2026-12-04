@@ -1314,6 +1314,10 @@ EDITION_CARS = {
 # 3ce76600 (was "Starlet garage"), 1d2920c4 (was "Washington Beach garage"), d11302f8 (was "Salton garage") and the
 # Vintage Vice City garage 6b73f22b (was "Shore Court Garage, likely"), are ricothebold's, read in the game (Save Garage
 # 1.48.0). His game-written save owns 03a8c82a and 6a1e2fa5 too, so their layout is "game", no longer "mega".
+# Both are given by a quest, not sold (1.49.0): 03a8c82a by Vanessa's quest, the first garage his save has, before any
+# bought one, with Lucia's earlier car parked in it; 6a1e2fa5 by the 1010 quest (his saves before and after it). So
+# they are "given by the story" and get no Vice City Real Estate purchase in the ledger when given, like 82398b06,
+# 72254fb4 and the stockyard (dev_scratch/gen_garagedata.py STORY_GIVEN needs the two added for a rerun).
 PROPERTIES = (
     (0x72254fb4, 'garage', '', '', 0xbad2e902, ((0x6dbb8edf, 0x8d67a626, 1, 0x87d55cde, 2),), 'game', 0x6df5d2cf, 15, True, False, True),
     (0x82398b06, 'garage', '', 'Shore Court Garage', 0xbad2e902, ((0x25f58e12, 0x8d67a626, 1, 0xb614395b, 2), (0x25f58e12, 0xbbaa729f, 3, 0xb614395b, 4)), 'game', 0x7f587594, 15, True, False, True),
@@ -1327,10 +1331,10 @@ PROPERTIES = (
     (0x25797657, 'garage', '', 'Atlantic Court Garage', 0xbad2e902, ((0x204cfc5a, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
     (0x4b6dc92f, 'garage', '', '', 0xbad2e902, ((0xfe11e285, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x7f587594, 15, True, True, False),
     (0xba1ca319, 'garage', '', '', 0xbad2e902, ((0xf28b5966, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x7f587594, 15, True, True, False),
-    (0x03a8c82a, 'garage', '', 'Del Rio Boulevard Garage', 0xbad2e902, ((0x1fae1f1c, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x7f587594, 15, True, True, False),
+    (0x03a8c82a, 'garage', '', 'Del Rio Boulevard Garage', 0xbad2e902, ((0x1fae1f1c, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x7f587594, 15, True, False, True),
     (0x1d285cdb, 'garage', 'property_ocean_beach_garage', 'Ocean Beach garage', 0xbad2e902, ((0x1323e58b, 0x8d67a626, 1, 0x87d55cde, 2),), 'mega', 0x6df5d2cf, 15, True, True, False),
     (0x3bb3ec12, 'garage', '', '', 0xbad2e902, ((0xac1c7a46, 0x8d67a626, 1, 0xb614395b, 2),), 'mega', 0x7f587594, 15, True, True, False),
-    (0x6a1e2fa5, 'garage', '', 'Southside Storage', 0xbad2e902, ((0x7af61c90, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
+    (0x6a1e2fa5, 'garage', '', 'Southside Storage', 0xbad2e902, ((0x7af61c90, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, False, True),
     (0x242f09fb, 'garage', '', '', 0xbad2e902, ((0xf8639559, 0x8d67a626, 1, 0xb614395b, 2),), 'mega', 0x6df5d2cf, 15, True, True, False),
     (0xa5e222d4, 'edition', '', 'Crosstown Garage (GTA+: "Caledonia Boulevard Garage")', 0xbad2e902, ((0x66070d76, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 6, True, False, False),
     (0x3a65e599, 'edition', '', 'Paradise Garage (Ultimate Edition, likely)', 0xbad2e902, ((0xbd18c60d, 0x8d67a626, 1, 0xb614395b, 2), (0xbd18c60d, 0xbbaa729f, 3, 0xb614395b, 4)), 'game', 0x7f587594, 15, True, False, False),
