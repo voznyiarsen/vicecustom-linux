@@ -14,6 +14,12 @@ WHAT IT CHANGES
   still (0, 0) becomes (1, 5), the value the game wrote for the one hoop it scored.
   Challenges section 3000010d: incomplete trackers whose score is a counter equal to the old value follow it (none
   in the saves; the SPORTS challenge 9f75f7b8 holds per-county 'true' conditions, which are left for the game).
+  Discovery section 940e954d (choice['map'] = 'complete', the default; pull request #96, Flailes): each county whose
+  hoops are all scored gets its map category basketball_<county>county completed the way the game ends a category
+  (discovery.py, 'move': record removed, Name in Discovered). This also runs when no hoop is new, so a save whose
+  hoops were all scored by an earlier edit gets its map categories completed too. Vice-Dale and Mariana always;
+  Kelly, Leonard and Lummox only once the game has made their record in the save (discovery.UNCONFIRMED: no save
+  has shown their names yet).
 
 EVIDENCE FROM THE SAVES
   * A4 -> A5 (playthrough A): hoopfound 42 and 59 -> true, hoopscored 59 -> true; hoopfound.alllocations 0 -> 2 and
@@ -24,6 +30,15 @@ EVIDENCE FROM THE SAVES
   * The game text names the counters ('~b~Vice-Dale Hoops~b~ ~1~ / ~2~', Mariana, Lummox, Kelly, Leonard), the trophy
     'Score a basketball shot at all 100 hoops in Leonida', and the checklist asks for 90. The totals (~2~) are filled
     in at run time and are not in the save or the text.
+  * Map markers (a player's saves, PS5, 3 Dec 2026): the map doesn't follow the stats or the table: with all 100
+    hoops at hoopscored true and (1, 5), every marker stayed. What it likely follows are the Discovery categories
+    basketball_<county>county (discovery.py): a test shot at a Vice-Dale hoop created basketball_vicedalecounty with
+    1 of 49 bits; Mariana's category has 1 of 18 bits for an earlier real shot (also in another player's game-written
+    save). After all five categories were completed ('move'), the save was loaded and saved on the PS5 twice and every
+    name stayed in Discovered; whether the markers then went was not checked yet. Vice-Dale and Mariana are seen in
+    game-written records; Kelly, Leonard and Lummox follow the name pattern and the county totals.
+  * Owner's saves (checked on merge): each game-written save with one hoop scored has one bit set in Vice-Dale's or
+    Mariana's category; a save an earlier Save Garage marked has all 100 scored and Vice-Dale still at 1 / 49.
 
 COUNTY OF EACH HOOP (not in the save; public guides, 25 Nov 2026, searched with game terms only)
   * Per-hoop mapping: three hoop maps number the hoops 0..99 (the game's own basketballhoopN numbering: 0-based, and
@@ -39,11 +54,18 @@ COUNTY OF EACH HOOP (not in the save; public guides, 25 Nov 2026, searched with 
 LIMITS
   * The (1, 5) table value is copied from the one scored hoop; the meaning of timestamp 1 is unknown.
   * 'county_counters': 'skip' (the old behaviour) leaves every county counter unchanged.
+  * A county with some hoops scored keeps its map record as it is: which bit is which hoop is not known, so single
+    bits are not set. 'map': 'skip' leaves the map alone.
+  * Which county is complete follows the per-hoop county map above (likely); with every hoop scored all five are.
+  * Kelly, Leonard and Lummox: their category names are the pattern's guess, so with no record of theirs in the save
+    their markers are left (read() shows them as 'unconfirmed'). One real hoop shot in such a county makes the
+    record; the next edit then completes it.
 
-RISK: medium (two sections; per-hoop counties from third-party maps, checked against one game-written example).
+RISK: medium (three sections; per-hoop counties from third-party maps, checked against one game-written example).
 """
 import challenges
 import checklist
+import discovery
 import featurelib as fl
 
 FEATURE = 'hoops'
@@ -65,6 +87,8 @@ _BY_COUNTY = {
     'basketballhoopslummoxcounty': (2, 24, 39, 65, 97),
 }
 COUNTY_OF = {n: q for q, ns in _BY_COUNTY.items() for n in ns}
+# the county's map category in the Discovery section: basketball_<county>county, one bit per hoop (discovery.py)
+MAP_CATEGORY = {q: fl.joaat('basketball_%s' % q[len('basketballhoops'):]) for q in _BY_COUNTY}
 COUNTY_TOTALS = {q: len(ns) for q, ns in _BY_COUNTY.items()}     # 49 / 18 / 14 / 14 / 5 (PowerPyx headings agree)
 GAME_WRITTEN_COUNTY = {42: 'basketballhoopsvicedalecounty', 59: 'basketballhoopsvicedalecounty'}   # A4 -> A5
 KNOWN_COUNTY = COUNTY_OF                  # kept for callers of the old interface
@@ -94,6 +118,26 @@ def _hoop_index(cols):
     return {n: pos.get(fl.joaat(hoop_name(n))) for n in range(N_HOOPS)}
 
 
+def _map(s):
+    """{county qualifier: 'complete' | 'not_started' | (bits set, bits)} of the counties' map categories, or None when
+    the save has no Discovery section."""
+    if not any(e[0] == discovery.SEC for e in s.ents):
+        return None
+    names, recs = discovery._state(s.text(discovery.SEC))
+    done = set(names)
+    return {q: 'complete' if h in done else (recs[h]['found'], recs[h]['bits']) if h in recs else 'not_started'
+            for q, h in MAP_CATEGORY.items()}
+
+
+def _map_to_complete(state, scored):
+    """The map categories of the counties whose hoops are all scored and whose category isn't complete yet, and that
+    may be written (discovery.writable_collectible: an unconfirmed name only once the game made its record)."""
+    if state is None:
+        return []
+    return [MAP_CATEGORY[q] for q, ns in _BY_COUNTY.items()
+            if discovery.writable_collectible(state[q], MAP_CATEGORY[q]) and all(n in scored for n in ns)]
+
+
 def read(b):
     s = fl.Save(b)
     st = fl.Stats(s.text(fl.STATS))
@@ -120,6 +164,8 @@ def read(b):
         c['countiesMatchMap'] = all(c[label] == per[label] for _, label in COUNTIES)
         counters[flag] = c
     scored = counters['scored']['all']
+    mp = _map(s)
+    todo = _map_to_complete(mp, {x['n'] for x in hoops if x['scored']})
     return {'feature': FEATURE, 'hoops': hoops,
             'found': sum(1 for x in hoops if x['found']), 'scored': sum(1 for x in hoops if x['scored']), 'total': N_HOOPS,
             'possible': [x['n'] for x in hoops if not (x['found'] and x['scored'])],
@@ -127,15 +173,24 @@ def read(b):
             'checklist': {'label': 'BASKETBALL HOOPS', 'value': scored, 'of': FOR_100},
             'percent': st.value('totalprogressmade', ALL),
             'countyKnown': sorted(COUNTY_OF), 'countySource': 'public hoop maps (likely); 42 and 59 checked against the save',
+            'map': None if mp is None else {
+                LABEL[q]: {'category': fl.hexid(MAP_CATEGORY[q]), 'state': v if isinstance(v, str) else 'partial',
+                           'bits': None if isinstance(v, str) else list(v),
+                           'confirmed': MAP_CATEGORY[q] not in discovery.UNCONFIRMED or not isinstance(v, str)}
+                for q, v in mp.items()},
+            'mapToComplete': len(todo),
             'risk': 'medium',
             'notes': ['Scoring every hoop gives the 100% checklist row (90 needed), the all-hoops total and every county total.',
                       "Each hoop's county comes from public hoop maps (they agree with each other and with the two hoops the "
-                      'game recorded); the county totals 49/18/14/14/5 are confirmed by an independent guide.']}
+                      'game recorded); the county totals 49/18/14/14/5 are confirmed by an independent guide.',
+                      'A county whose hoops are all scored gets its map category completed (the hoop markers '
+                      'stayed on the map without it). Kelly, Leonard and Lummox only once the game has made theirs.']}
 
 
 def apply(b, choice):
-    """choice: {'hoops': 'all' | [N...], 'scored': True, 'county_counters': 'update' | 'skip'} -> (new bytes, log).
-    'scored': False marks hoops found only. 'skip' leaves the county counters unchanged (logged)."""
+    """choice: {'hoops': 'all' | [N...], 'scored': True, 'county_counters': 'update' | 'skip', 'map': 'complete' |
+    'skip'} -> (new bytes, log). 'scored': False marks hoops found only. 'skip' leaves the county counters unchanged
+    (logged). 'map': 'complete' (default) completes the map category of every county whose hoops are all scored."""
     choice = choice or {}
     want = choice.get('hoops', 'all')
     if want != 'all' and (isinstance(want, (str, bytes)) or not hasattr(want, '__iter__')):
@@ -146,13 +201,17 @@ def apply(b, choice):
     mode = choice.get('county_counters', 'update')
     if mode not in ('update', 'skip'):
         raise fl.FeatureError('bad_request')
+    map_mode = choice.get('map', 'complete')
+    if map_mode not in ('complete', 'skip'):
+        raise fl.FeatureError('bad_request')
     do_score = choice.get('scored', True)
     s = fl.Save(b)
     st = fl.Stats(s.text(fl.STATS))
     new_found = [n for n in nums if not st.value('hoopfound', hoop_name(n), default=False)]
     new_scored = [n for n in nums if do_score and not st.value('hoopscored', hoop_name(n), default=False)]
+    scored = {n for n in range(N_HOOPS) if st.value('hoopscored', hoop_name(n), default=False)} | set(new_scored)
     if not new_found and not new_scored:
-        return b, []
+        return _complete_map(b, scored, map_mode, [])
     log, moved = [], {}
 
     def put(kind, q, new, label):
@@ -218,4 +277,15 @@ def apply(b, choice):
         for (a, e), toks in sorted(spans, key=lambda x: -x[0][0]):     # later span first keeps earlier offsets valid
             t = t[:a] + b','.join(toks) + t[e:]
         s.set_text(SEC_TABLES, t)
-    return s.build(), log
+    return _complete_map(s.build(), scored, map_mode, log)
+
+
+def _complete_map(b, scored, mode, log):
+    """(bytes, log) with the map category of every county whose hoops are all scored completed (discovery 'move')."""
+    if mode == 'skip':
+        return b, log
+    todo = _map_to_complete(_map(fl.Save(b)), scored)
+    if not todo:
+        return b, log
+    out, dlog = discovery.complete_collectible(b, todo)
+    return out, log + dlog

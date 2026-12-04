@@ -140,7 +140,8 @@ class AddingVariants(unittest.TestCase):
         b = make_save()
         out, log = items.apply(b, ADD_K17)
         self.assertFalse(any(x.get('step') == 'variant_unlock' for x in log))
-        self.assertEqual(wu.status(out), {'count': 0, 'ids': [], 'owned': 4, 'unlisted': 4, 'problem': None})
+        self.assertEqual(wu.status(out), {'count': 0, 'ids': [], 'owned': 4, 'unlisted': 4, 'garments': 0,
+                                          'problem': None})
 
 
 class RepairingOlderSaves(unittest.TestCase):
@@ -223,9 +224,17 @@ class RealSaves(unittest.TestCase):
             s = fl.Save(b)
             found, lists = wu._lists(s)
             self.assertEqual(sorted(s.ents[n][0] for n in lists), sorted([A, B, C, D]), p)
-            have = wu.owned(s)
+            owned = wu.owned(s)                                                # variants and garments (PR #100)
+            have = {k: v for k, v in owned.items() if k in wu.VARIANT_KITS}
             self.assertTrue(have, p)
             self.assertEqual({k: found[k][2] for k in have}, {k: 15 for k in have}, p)
+            garments = [found[k][2] for k in owned if k in wu.GARMENTS and k in found]
+            self.assertTrue(garments, p)
+            if 'leonida/' in p:                 # the game's autosave of an edit that gave every garment, rows only:
+                self.assertIn(0, garments, p)   # the game keeps the edit's 0 (see GARMENTS in weaponunlocks.py)
+                continue
+            self.assertNotIn(0, garments, p)                                   # a played save: never listed at 0
+            self.assertEqual(wu.status(b)['garments'], 0, p)
             self.assertEqual(wu.apply(b), (b, []), p)                          # a game-written save: nothing to raise
 
     @unittest.skipUnless(os.path.isfile(REAL[0]), 'the save is not on this computer')
@@ -242,6 +251,40 @@ class RealSaves(unittest.TestCase):
         self.assertEqual({h for h in x if x[h] != y[h]}, {A})                  # the K17 is in 6df5d2cf
         new, _ = items.apply(b, add)                                           # this version: equippable at once
         self.assertEqual(new, fixed)
+
+
+@unittest.skipUnless(HAVE, 'the owner\'s decrypted saves are not on this computer')
+class HiddenGarments(unittest.TestCase):
+    """Pull request #100 (Flailes): an owned garment listed at state 0 isn't shown in the wardrobe; it gets 15, as the
+    game writes when it hands one out. Other states, unowned garments and unlisted garments are left alone."""
+    def setUp(self):
+        self.b = open(HAVE[-1], 'rb').read()
+        s = fl.Save(self.b)
+        found, _ = wu._lists(s)
+        have = wu.owned(s)
+        lucia = set(items.clothing_ids('lucia'))
+        self.zero = [k for k in sorted(wu.GARMENTS) if k in found and found[k][2] == 0 and k not in have
+                     and '%08x' % k in lucia][:2]
+        self.assertEqual(len(self.zero), 2)
+        self.pick = {'add': [{'owner': 'lucia', 'item': '%08x' % k} for k in self.zero[:1]]}
+
+    def test_added_garment_is_shown(self):
+        out, log = items.apply(self.b, self.pick)
+        st = states(out)
+        self.assertEqual((st[self.zero[0]], st[self.zero[1]]), (15, 0))        # the added one; an unowned one stays
+        before = states(self.b)
+        self.assertEqual({k for k in st if st[k] != before[k]}, {self.zero[0]})
+        line = [x for x in log if x.get('label') == wu.GARMENT_LABEL]
+        self.assertEqual(line[0]['states'], {'%08x' % self.zero[0]: [0, 15]})
+        self.assertEqual(wu.status(out)['garments'], 0)
+
+    def test_status_and_fix_for_an_older_save(self):
+        old, _ = old_version(self.b, self.pick)                                # 1.45.0: the row, state left at 0
+        self.assertEqual((wu.status(old)['garments'], wu.status(old)['count']), (1, 0))
+        fixed, log = savedit.apply(old, {'fixVariants': True, 'money': [], 'ammo': [], 'stats': []})
+        self.assertEqual(states(fixed)[self.zero[0]], 15)
+        self.assertEqual([x['label'] for x in log], [wu.GARMENT_LABEL])
+        self.assertEqual(wu.apply(fixed), (fixed, []))
 
 
 if __name__ == '__main__':

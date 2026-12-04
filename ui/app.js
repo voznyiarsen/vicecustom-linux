@@ -134,6 +134,27 @@
     save_consumables_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.',
     save_ammo_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so missing ammo is left as it is.',
     save_outfits_layout: 'The saved outfits in this save don’t look the way Save Garage expects, so none are added.',
+    save_unverified_slot: 'This item’s slot is unverified, so it wasn’t equipped. Tick “I understand this slot is unverified” under Equip item by hash.',
+    save_not_owned: 'The character doesn’t have this item, so it wasn’t equipped.', save_no_wardrobe_row: 'The item has no wardrobe row at its own slot, so it wasn’t equipped.',
+    save_unknown_item: 'Save Garage doesn’t know this item, so it wasn’t equipped.', save_not_compatible: 'This item isn’t for this character.',
+    save_bad_hash: 'That item hash isn’t valid.', save_unknown_state: 'How a garment is worn isn’t known, so nothing was written. For an edited outfit, tick “Write unverified …” in the Outfit editor, or remove it.', save_equip_layout: 'The wardrobe or the worn outfit in this save doesn’t look the way Save Garage expects, so nothing was equipped.',
+    save_kept_elsewhere: 'The game keeps what is worn at that item’s slot outside the outfit in this save (as for hats and glasses), so it wasn’t equipped.',
+    save_same_slot: 'Two items for the same slot were staged under Equip item by hash; only one can be worn.',
+    // Story hairstyles (storyhair.py)
+    save_no_hair: 'No hairstyle of Lucia’s was found in this save, so her hair is left as it is.',
+    save_hair_layout: 'Lucia’s hair in this save doesn’t look the way Save Garage expects, so it is left as it is.',
+    // the Outfit editor (outfiteditor.py): the editor's own check shows these per slot before saving
+    save_unverified_garment: 'An edited outfit holds a garment the game hasn’t written for this character. Remove it in the Outfit editor.',
+    save_unknown_label: 'An edited outfit has a name the game doesn’t use for it. Pick another name in the Outfit editor, or tick “Write unverified …”.',
+    save_unverified_flag: 'An edited outfit’s flag has a value no game-written record shows. Set it back in the Outfit editor.',
+    save_bad_label: 'An edited outfit has a name the game has no text for. Pick another name in the Outfit editor.',
+    save_bad_state: 'How a garment is worn (StateName) is a value the game never writes, so nothing was written.',
+    save_hides_outfit: 'A garment in the edit made the game hide a whole outfit on a PS5, so nothing was written. Remove it.',
+    save_slot_clash: 'An edited outfit has two garments for the same part of the body, which hides it in the game. Keep one of them.',
+    save_unnamed_outfit: 'An edited outfit with garments has no name. Pick a name in the Outfit editor.',
+    save_too_many_kits: 'An edited outfit has too many garments.',
+    save_slot_worn: 'That outfit slot is the one the character is wearing, so the Outfit editor won’t change it.',
+    save_outfit_slot_twice: 'The same outfit slot is set in the Outfit editor and cleared under Saved outfits. Keep one of the two.',
     save_gun_not_owned: 'A part or kit is for a gun this character doesn’t have. Pick the gun under Weapons too.',
     save_no_base_kit: 'A part is for a gun with no standard kit to fit it on. Pick the gun’s standard kit too.',
     save_guid_overflow: 'This save has no room left for new item IDs, so nothing is added.',
@@ -146,6 +167,8 @@
     save_no_parts_record: 'No game save has a parts record for that car yet, so it would arrive without wheels. Turn on Experimental to add it anyway.',
     save_edition_not_delivered: 'The game delivers the GTA+ Elegy itself. One added here showed on the map but not in its garage. Turn on Experimental to add it anyway.',
     save_no_police_build: 'Save Garage has no police parts list for that car. Only the Tempesta and the ’19 Buffalo can have the police look.',
+    save_tracker_too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
+    save_tracker_layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.',
     save_record_shared: 'That car shares its record with another vehicle, so Save Garage won’t remove it. Reload the page and try again.',
     save_vehicle_active: 'That car is the one the game has a character driving, and the only one it tracks, so Save Garage leaves it. Switch to another car in the game and save, then try again.',
     save_remove_unsupported: 'That car has parts Save Garage doesn’t recognise, so it won’t remove it rather than risk the save. Reload the page and try again.',
@@ -259,7 +282,7 @@
   const S = {
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
-    preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, wd: {who: 'lucia', cat: 'tops', q: '', gun: null, game: false, limit: 120},
+    preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, wd: {who: 'lucia', cat: 'tops', q: '', gun: null, game: false, story: false, limit: 120},
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: false, target: null, replaceFor: null, open: {}},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
     restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}, sideFrom: null, stall: null,
@@ -403,6 +426,7 @@
       const recovered = st.recoveredFrom && st.recoveredFrom === S.state?.draftSession;   // a recovery made from what was open
       const keepDrafts = recovered ? Object.fromEntries(Object.entries(S.drafts).filter(([file]) => file !== st.recoveredSlot)) : {};
       S.sig = sig; S.detail = {}; S.stats = {}; S.comp = {}; S.trophies = {}; S.world = {}; S.sd = {}; S.stuntSel = {}; S.stuntKeys = {}; S.drafts = keepDrafts; S.items = {}; S.garage = {}; S.preview = {};
+      eqForget(); oeForget();                  // Equip by hash and Outfit editor caches: an old save's slots must never seed a new one
       const slots = sortedSlots(st);
       S.slot = recovered && slots.some(x => x.file === st.recoveredSlot) ? st.recoveredSlot : slots.length ? slots[0].file : null;
     }
@@ -1099,18 +1123,14 @@
                 whiplash: [['backup', 'Your backup, with this save in it', 'Everything else in the backup stays as it is.'],
                            ['folder', 'Only its slot folder', BY_HAND]]};
   const platHow = P => (HOWS[P.dest] || []).some(([k]) => k === P.how) ? P.how : (HOWS[P.dest] || [[null]])[0][0];
+  const platTarget = dest => dest === 'ps5' ? 'ps5-container' : dest;      // what /api/platform/export calls it
   function destBody(where) {
     const st = S.state, s = slotOf(S.slot);
     if (!st || !s) return '';
+    platLoad();                                       // the page may open here, with a file open already: no picker asked yet
     const P = platState(where), local = where === 'local', p = local ? st.platform : null, src = local ? p?.source || 'ps5' : 'ps5', dest = P.dest;
     if (!dest) return '<p class="note">Choose where you’ll play it.</p>';
-    if (dest === 'ps5') {
-      return `${otherPlatform(src) ? `<p class="plat-risk">${riskTag('caution')}<span>No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.</span></p>${journey('pick', src)}`
-          : '<p class="detail">Send your edited save straight to your PS5 (any unsaved edits are saved first), or export the file.</p>'}
-        <div class="row"><button class="btn primary" type="button" data-act="local-return">${ic('send', 1)}Send to PS5</button>
-          <button class="btn" type="button" data-act="local-export">${ic('download')}Export the file</button></div>`;
-    }
-    const how = dest === 'xbox' ? 'blobs' : platHow(P), withBase = how === 'profile' || how === 'backup';
+    const how = dest === 'ps5' ? 'container' : dest === 'xbox' ? 'blobs' : platHow(P), withBase = how === 'profile' || how === 'backup';
     const base = platBase(P, p);
     const slot = platSlot(P, s, p);
     const titles = Object.fromEntries((base?.saves || []).filter(x => x.slot).map(x => [x.slot, x.title || '']));
@@ -1119,9 +1139,25 @@
     const unsaved = dirty(s) ? '<p class="note">Save your edits first: the download takes the save as it was last saved.</p>' : '';
     const keys = keysReady() ? '' : `<div class="keys-in"><p class="keys-why">Writing a save for this platform needs the key file.</p><div data-keys>${keysBody()}</div></div>`;
     const ready = keysReady() && !(withBase && !base);
-    const go = label => `<button class="btn${ready && !dirty(s) ? ' primary' : ''}" type="button" data-act="plat-export" data-where="${where}" ${off || !ready ? 'disabled' : ''}${busy ? ' aria-busy="true"' : ''}>${ic(P.busy === 'export' ? 'spinner' : 'download')}${P.busy === 'export' ? 'Writing the save…' : label}</button>`;
+    const go = label => `<button class="btn${ready && !dirty(s) && dest !== 'ps5' ? ' primary' : ''}" type="button" data-act="plat-export" data-where="${where}" ${off || !ready ? 'disabled' : ''}${busy ? ' aria-busy="true"' : ''}>${ic(P.busy === 'export' ? 'spinner' : 'download')}${P.busy === 'export' ? 'Writing the save…' : label}</button>`;
     const err = P.error ? `<div class="callout danger" role="alert" tabindex="-1">${esc(platErr(P.error))}</div>` : '';
-    const done = P.result && P.result.target === dest && P.result.mode === how ? platDone(P.result) : '';
+    const done = P.result && P.result.target === platTarget(dest) && P.result.mode === how ? platDone(P.result) : '';
+    if (dest === 'ps5') {
+      // Data Transfer first; then the file as a jailbroken PS5 keeps it, for Garlic Manager (target ps5-container). The
+      // decrypted file of Export the file is not what the game reads there, so the page says so.
+      const image = slot === 'SARC0015' ? 'sdimg_sce_sdmemory' : 'sdimg_SAVEDATA' + slot, inner = slot === 'SARC0015' ? 'memory.dat' : slot;
+      return `${otherPlatform(src) ? `<p class="plat-risk">${riskTag('caution')}<span>An Xbox Autosave has been loaded on a jailbroken PS5 through Garlic Manager. Sending one with Data Transfer hasn’t been tested yet.</span></p>${journey('pick', src)}`
+          : '<p class="detail">Send your edited save straight to your PS5 (any unsaved edits are saved first), or export the file.</p>'}
+        <div class="row"><button class="btn primary" type="button" data-act="local-return">${ic('send', 1)}Send to PS5</button>
+          <button class="btn" type="button" data-act="local-export">${ic('download')}Export the file</button></div>
+        <details class="other-save" data-keep="ps5Garlic" ${S.keep.ps5Garlic ? 'open' : ''}><summary>${ic('chevron-down')}Jailbroken PS5 with Garlic Manager</summary>
+          <p class="detail">This download is the save file as the PS5 keeps it. Export the file gives a decrypted file, which the game doesn’t load when you put it in with Garlic Manager.</p>
+          ${slotPick}<ol class="how plat-steps"><li><strong>Close GTA VI, and keep a copy of the PS5 save you’re replacing.</strong></li>
+            <li><strong>In Garlic Manager, open this save. It must be on the PS5 already.</strong><span class="path" data-no-i18n>${esc(image)}</span></li>
+            <li><strong>Replace the file in it with your download, under exactly this name, then unmount the save.</strong><span class="path" data-no-i18n>${esc(inner)}</span></li>
+            <li><strong>Start the game and load the save. It gets the current time, so it counts as the newest.</strong></li></ol>
+          ${unsaved}${keys}<div class="row">${go('Download for Garlic Manager')}</div>${err}${done}</details>`;
+    }
     if (dest === 'xbox') {
       return `<div class="callout"><div>${XBOX_ONE_WAY}</div><div>This download is the Save Game Data and Save Game Header files an Xbox keeps for a save, for PC builds that read them.</div></div>
         ${slotPick}${unsaved}${keys}<div class="row">${go('Download the Xbox files')}</div>${err}${done}`;
@@ -1154,18 +1190,18 @@
       : r.mode === 'alone' ? 'It holds this save only.' : r.mode === 'backup' ? 'Everything else in the backup stays as it is.' : r.mode === 'folder' ? 'It holds this save’s folder only.' : '';
     const url = '/api/platform/download?' + new URLSearchParams({id: r.id});
     return `<div class="callout info plat-done" role="status" tabindex="-1"><div><span>Your download:</span> <span class="fn" data-no-i18n>${esc(r.name)}</span></div>
-        ${keeps ? `<div>${keeps}</div>` : ''}${s.unchanged ? '<div>The save is as the game wrote it, byte for byte.</div>' : ''}
+        ${keeps ? `<div>${keeps}</div>` : ''}${s.unchanged && r.target !== 'ps5-container' ? '<div>The save is as the game wrote it, byte for byte.</div>' : ''}
         <div><a class="link" href="${esc(url)}" download="${esc(r.name)}">Download it again</a></div></div>`;
   }
   async function platExport(where) {
     const st = S.state, s = slotOf(S.slot);
     if (!s || running()) return;
     const P = platState(where), local = where === 'local', p = local ? st.platform : null;
-    if (P.busy || !P.dest || P.dest === 'ps5') return;
+    if (P.busy || !P.dest) return;
     if (dirty(s) && !confirm(T('Edits you haven’t saved yet are left out. Go on?'))) return;
-    const body = {target: P.dest, slot: platSlot(P, s, p)};
+    const body = {target: platTarget(P.dest), slot: platSlot(P, s, p)};
     if (local) body.selectionId = st.selectionId; else body.file = s.file;
-    if (P.dest !== 'xbox') { const base = platBase(P, p); body.mode = platHow(P); body.base = base ? base.id || 'source' : 'none'; }
+    if (HOWS[P.dest]) { const base = platBase(P, p); body.mode = platHow(P); body.base = base ? base.id || 'source' : 'none'; }
     P.busy = 'export'; P.error = null; P.result = null; platRedraw();
     try {
       const out = await api('/api/platform/export', body);
@@ -1412,7 +1448,7 @@
     const from = otherPlatform(returnFrom) ? returnFrom : null;
     return `<section class="panel return-file" aria-labelledby="rf-h"><div class="lf-head"><h2 class="h3" id="rf-h">Send your edited file to the PS5</h2>${from ? `${platTag(from)}${riskTag('caution')}` : ''}</div>
       <p class="detail">Choose the save it replaces above. Your file takes that save’s place and keeps its mission title on the PS5. The other saves of this download go back as they are.</p>
-      ${from ? `<p class="detail">No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.</p>${journey('pick', from, true)}` : ''}
+      ${from ? `<p class="detail">Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.</p>${journey('pick', from, true)}` : ''}
       <dl class="from-to"><div><dt>Your file</dt><dd><span>${slotLabel(returnFile.name)}</span> <span data-no-i18n>(${esc(returnFile.name)})</span></dd></div>
         <div><dt>Replaces</dt><dd>${target ? `<span>${slotLabel(target.inner)}</span>: <span data-no-i18n>${esc(missionName(target))}</span>` : '<span>Choose a save above.</span>'}</dd></div></dl>
       ${cross ? '<div class="callout">This moves progress between the Autosave and a manual save. Continue in the game loads the Autosave.</div>' : ''}
@@ -1773,11 +1809,14 @@
   // ---- drafts: what the user wants each save to look like, always relative to the original save
   function seedDraft(s) {
     if (S.drafts[s.file]) return;
-    const d = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, removeItems: {}, consumables: {}, missingAmmo: {}, outfits: {}, stacksOn: {}, repairOn: {}};
+    const d = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, removeItems: {}, consumables: {}, missingAmmo: {}, outfits: {}, equip: {}, outfitEditor: {}, stacksOn: {}, repairOn: {}};
     const a = s.applied || {};
+    if (a.outfitEditor) d.outfitEditor = JSON.parse(JSON.stringify(a.outfitEditor));
+    for (const [who, v] of Object.entries(a.equip || {})) if (v && typeof v === 'object') d.equip[who] = JSON.parse(JSON.stringify(v));
     for (const p of a.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     for (const p of a.removeItems?.remove || []) d.removeItems[`${p.owner}:${p.item}`] = p;
     if (a.fixVariants === true) d.fixVariants = true;              // saved with the weapon variants made equippable
+    if (a.storyHair && typeof a.storyHair === 'object') d.storyHair = JSON.parse(JSON.stringify(a.storyHair));   // saved with a story hairstyle
     if (a.garage) gaMerge(d, a.garage);
     if (a.world) d.world = JSON.parse(JSON.stringify(a.world));
     if (a.completion) d.completion = JSON.parse(JSON.stringify(a.completion));
@@ -1802,7 +1841,7 @@
   }
 
   const rawKey = (sec, path) => sec + ':' + JSON.stringify(path);
-  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, removeItems: {}, consumables: {}, missingAmmo: {}, outfits: {}, stacksOn: {}, repairOn: {}});
+  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, removeItems: {}, consumables: {}, missingAmmo: {}, outfits: {}, equip: {}, outfitEditor: {}, stacksOn: {}, repairOn: {}});
   // the bank's experimental extra stacks, ticked for this bank field ("inv:idx"); its changes then carry stacks: true
   const stacksOn = (file, key) => !!draftOf(file).stacksOn?.[key];
   // the BuckMe limit fix for this bank field: its change carries repair: true, and stays a change at the same amount
@@ -1821,6 +1860,13 @@
   const ofEdit = o => { const out = {}; for (const w of ['lucia', 'jason']) { const x = ofWho(o?.[w]); if (x.add.length || x.clear.length) out[w] = ofShape(x); } return out; };
   const ofKey = o => stable(Object.fromEntries(['lucia', 'jason'].map(w => { const x = ofWho(o?.[w]);
     return [w, {add: [...x.add].sort(), clear: [...x.clear].sort(), place: Object.entries(x.place).sort()}]; }).filter(([, v]) => v.add.length || v.clear.length)));
+  // Equip item by hash (equip.py) draft: d.equip[who] = {equip: [hash], unequip: [hash], addIfMissing, acknowledgeUnverified}
+  const eqCount = e => Object.values(e || {}).reduce((n, v) => n + (v?.equip?.length || 0) + (v?.unequip?.length || 0), 0);
+  // Custom Outfit Editor (outfiteditor.py) draft: d.outfitEditor[who] = {slots: {slotHex: target | null}, acknowledgeUnverified}
+  const oeCount = e => Object.values(e || {}).reduce((n, v) => n + Object.keys(v?.slots || {}).length, 0);
+  const oeEdit = e => Object.fromEntries(Object.entries(e || {}).filter(([, v]) => Object.keys(v?.slots || {}).length)
+    .map(([w, v]) => [w, {slots: JSON.parse(JSON.stringify(v.slots)), ...(v.acknowledgeUnverified ? {acknowledgeUnverified: true} : {})}]));
+  const eqEdit = e => Object.fromEntries(Object.entries(e || {}).filter(([, v]) => (v?.equip?.length || 0) + (v?.unequip?.length || 0)));
   // write a character's outfit draft from an add list, a clear list and the places, in the engine shape (a plain array
   // when there are no clears or places); a place only for an outfit being added
   const ofSetDraft = (file, who, add, clear, place = {}) => { const d = draftOf(file); d.outfits ||= {}; const a = [...new Set(add)], c = [...new Set(clear)];
@@ -1830,10 +1876,13 @@
                            raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {})),
                            ...(wdCount(d.items) ? {items: {add: Object.values(d.items)}} : {}), ...(rmCount(d.removeItems) ? {removeItems: {remove: Object.values(d.removeItems)}} : {}),
                            ...(d.fixVariants ? {fixVariants: true} : {}),
+                           ...(shCount(d.storyHair) ? {storyHair: shEdit(d.storyHair)} : {}),
                            ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
                            ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {}),
                            ...(consCount(d.missingAmmo) ? {missingAmmo: JSON.parse(JSON.stringify(d.missingAmmo))} : {}),
-                           ...(ofCount(d.outfits) ? {outfits: ofEdit(d.outfits)} : {})});
+                           ...(ofCount(d.outfits) ? {outfits: ofEdit(d.outfits)} : {}),
+                           ...(eqCount(d.equip) ? {equip: JSON.parse(JSON.stringify(d.equip))} : {}),
+                           ...(oeCount(d.outfitEditor) ? {outfitEditor: oeEdit(d.outfitEditor)} : {})});
   // the Completion parts the 100% checklist counts, one change each
   const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs'];
   const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
@@ -1868,7 +1917,8 @@
   const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
-                         + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits);
+                         + shCount(d.storyHair)
+                         + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
   const mapListKey = m => Object.fromEntries(Object.entries(m || {}).filter(([, v]) => Array.isArray(v) && v.length).map(([k, v]) => [k, [...v].sort()]));
@@ -1882,7 +1932,8 @@
   const itemsKey = it => (it?.add || []).map(p => wdKey(p.owner, p.item, p.gun)).sort().join(',');
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
     + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + gaSig(e?.garage)
-    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + (e?.fixVariants === true ? 'v' : '');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
+    + '|' + stable(shEdit(e?.storyHair))
+    + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + stable(eqEdit(e?.equip)) + '|' + stable(oeEdit(e?.outfitEditor)) + '|' + (e?.fixVariants === true ? 'v' : '');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
   // a numeric input cell. kind: money|ammo|stat; init = value shown in the field
@@ -2329,10 +2380,15 @@
     ['cosmetics', 'Makeup, nails and grillz'], ['piercings', 'Piercings'], ['hair', 'Hair'], ['tattoos', 'Tattoos'], ['phone', 'Phone cases and mods'],
     ['weapons', 'Weapons'], ['gear', 'Weapon parts']];
   // Other parts of this section plug in here, each a category of its own after Weapon parts, shown for the character picked
-  // above: {id, name, count: (s, who) => number, picked: (s, who) => number, main: (s, who) => html}. Their edits travel in
+  // above: {id, name, count: (s, who) => number, picked: (s, who) => number, main: (s, who) => html}. The Outfit editor
+  // follows Saved outfits, which links to it. Their edits travel in
   // their own draft key and edit kind, like items do: the Saved outfits (outfits.py) in d.outfits, {lucia: [ids], jason: [ids]}
   const WD_MORE = [{id: 'outfits', name: 'Saved outfits', count: (s, who) => ofOpen(s.file, who).length,
-                    picked: (s, who) => ofPicks(s.file, who).length, main: (s, who) => ofMain(s, who)}];
+                    picked: (s, who) => ofPicks(s.file, who).length, main: (s, who) => ofMain(s, who)},
+                   {id: 'outfit-editor', name: 'Outfit editor', count: () => null, picked: (s, who) => Object.keys(draftOf(s.file).outfitEditor?.[who]?.slots || {}).length,
+                    main: (s, who) => oeMain(s, who)},
+                   {id: 'equip', name: 'Equip item by hash', count: () => null, picked: (s, who) => (draftOf(s.file).equip?.[who]?.equip?.length || 0) + (draftOf(s.file).equip?.[who]?.unequip?.length || 0),
+                    main: (s, who) => eqMain(s, who)}];
   const WD_TAG = {game: 'Game save', edited: 'Edited saves only', edition: 'Edition or bonus', story: 'Story item'};
   const WD_LEGEND = {game: 'Seen in a game-written save.', edited: 'Only seen in edited saves: the game may drop it.', edition: 'Edition or bonus item.',
     story: 'Story item: adding it before its mission may clash.'};
@@ -2342,29 +2398,55 @@
   const wdKey = (who, id, gun) => `${who}|${id}|${gun || ''}`;
   const whoName = who => who === 'jason' ? 'Jason' : 'Lucia';
 
-  // an item's name: the game's text, else its type and numbers (garments) or its id without the prefix, else its hash
+  // an item's name: the game's text, else its readable name (gnParts), else its type and numbers (garments) or its id
+  // without the prefix, else its hash
   function wdName(e, types) {
     if (e.t) return e.t;
+    const p = gnParts(e.id);
+    if (p) return p[0];
     const n = e.n || '', g = /^garment_s01_([a-z]+)_(?:fr1|mr1)_\d{3}_\d{3}$/.exec(n);
     if (g) return types[g[1]] || g[1];
     if (n) { const x = n.replace(WD_STRIP, '').replace(/_/g, ' '); return x.charAt(0).toUpperCase() + x.slice(1); }
     return '0x' + e.id.toUpperCase();
   }
+  // Readable names (engine/garmentnames.py via the catalogue's 'labels', or the engine's labelParts): [words, style,
+  // colour, variant, src]. DISPLAY ONLY: nothing the page sends depends on them. The words are shown as they are (type
+  // words, shop and costume names, like the game's names, aren't translated), except a bare kind word ("Makeup"),
+  // which is the page's own; the numbers read "Style 35, colour 24", a text the page translates.
+  const gnParts = (id, parts) => parts || S.catalog?.labels?.[id] || null;
+  function gnDetail(p) {
+    if (!p) return '';
+    const [, st, co, va] = p, out = [];
+    if (st != null) out.push(`Style ${st}`);
+    if (co != null) out.push(out.length ? `colour ${co}` : `Colour ${co}`);
+    if (va != null) out.push(`variant ${va}`);
+    return out.join(', ');
+  }
+  // the name as HTML: the words (kept as written, or translated when only the kind is known), then the numbers
+  function gnName(id, parts, fallback) {
+    const p = gnParts(id, parts);
+    if (!p) return fallback ? `<span class="nm" data-no-i18n>${esc(fallback)}</span>` : '<span class="nm">Costume piece</span>';
+    return `<span class="nm"${p[4] === 'kind' ? '' : ' data-no-i18n'}>${esc(p[0])}</span>`;
+  }
   function wdIndex() {
     if (WDX || !S.catalog || S.catalog.failed) return WDX;
     const C = S.catalog, byId = new Map(), byCat = {}, fits = {};
     for (const e of C.items) {
+      const p = e.t ? null : C.labels?.[e.id], g = /^garment_s01_([a-z]+)_/.exec(e.n || '');
       e.name = wdName(e, C.types);
-      const g = /^garment_s01_[a-z]+_(?:fr1|mr1)_(\d{3})_(\d{3})$/.exec(e.n || '');
-      e.sub = g ? `${g[1]} · ${g[2]}` : e.t && e.n ? e.n : e.t ? '0x' + e.id.toUpperCase() : '';   // several Golf Clubs: the hash tells them apart
-      e.text = `${e.name} ${e.sub} ${e.n || ''} ${e.id} 0x${e.id}`.toLowerCase();
+      e.lp = p;                                       // the readable name's parts, for the numbers and the order
+      e.anon = p ? p[4] === 'kind' : !e.t && !e.n;    // only its kind is known: listed after the named ones, with its hash
+      e.sub = p ? (e.anon ? '0x' + e.id.toUpperCase() : gnDetail(p)) : e.t && e.n ? e.n : e.t ? '0x' + e.id.toUpperCase() : '';   // several Golf Clubs: the hash tells them apart
+      e.text = `${e.name} ${e.sub} ${g ? C.types[g[1]] || '' : ''} ${e.n || ''} ${e.id} 0x${e.id}`.toLowerCase();
       byId.set(e.id, e);
       (byCat[e.cat] ||= []).push(e);
       for (const g2 of e.g || []) (fits[g2] ||= []).push(e);
     }
     const rank = e => e.k === 'weapon_kit' ? (e.b ? 0 : 1) : e.k === 'camo' ? 2 : e.k === 'finish' ? 3 : 4;
-    const anon = e => !e.t && !e.n ? 1 : 0;           // items known only by their hash go after the named ones
-    for (const l of Object.values(byCat)) l.sort((a, b) => anon(a) - anon(b) || a.name.localeCompare(b.name) || a.sub.localeCompare(b.sub) || a.id.localeCompare(b.id));
+    const anon = e => e.anon ? 1 : 0;                // items known only by their kind go after the named ones
+    const num = (e, i) => e.lp?.[i] ?? -1;            // style, colour and variant as numbers: 2 before 12
+    for (const l of Object.values(byCat)) l.sort((a, b) => anon(a) - anon(b) || a.name.localeCompare(b.name) || num(a, 1) - num(b, 1) || num(a, 2) - num(b, 2)
+      || num(a, 3) - num(b, 3) || a.sub.localeCompare(b.sub) || a.id.localeCompare(b.id));
     for (const l of Object.values(fits)) l.sort((a, b) => rank(a) - rank(b) || anon(a) - anon(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
     return (WDX = {byId, byCat, fits, guns: C.guns, max: C.itemMax, limit: C.itemLimit});
   }
@@ -2404,11 +2486,14 @@
     if (cat === 'weapons') return (WDX.byCat.weapons || []).filter(e => !(e.id in (c.guns || {})) && !(c.ammoOnly || []).includes(e.id));
     return (WDX.byCat[cat] || []).filter(e => e.c.includes(code) && !c._have.has(e.id));
   }
-  // what the list shows: the search, and with the filter on only items seen in a game-written save
+  // a weapon variant: an edition, character or reward kit, not a gun's base kit. Most are only seen in edited saves, but
+  // Save Garage adds them with the unlock state the game gives one you own, which Necrul tested on a PS5 (1.44.1)
+  const wdVariant = e => e.k === 'weapon_kit' && !e.b;
+  // what the list shows: the search, and with the filter on only items seen in a game-written save (and the variants)
   function wdFiltered(file, who, cat, gun) {
     const words = S.wd.q.toLowerCase().split(/\s+/).filter(Boolean);
     let list = wdOffered(file, who, cat, gun);
-    if (S.wd.game) list = list.filter(e => e.tg[0] === 'game');
+    if (S.wd.game) list = list.filter(e => e.tg[0] === 'game' || wdVariant(e));
     return words.length ? list.filter(e => words.every(w => e.text.includes(w))) : list;
   }
 
@@ -2495,17 +2580,20 @@
       const n = count(id), p = picked(id);
       return `${first ? '<li class="wd-group" aria-hidden="true">Clothing</li>' : ''}<li><button class="wd-cat${clothing ? ' sub' : ''}" data-act="wd-cat" data-cat="${id}" aria-pressed="${W.cat === id}">
         <span class="nm">${name}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(n)}</span></button></li>`;
-    }).join('') + WD_MORE.map(m => { const p = m.picked ? m.picked(s, who) : 0;
+    }).join('') + WD_MORE.map(m => { const p = m.picked ? m.picked(s, who) : 0, n = m.count(s, who);       // null: nothing to count
       return `<li><button class="wd-cat" data-act="wd-cat" data-cat="${esc(m.id)}" aria-pressed="${W.cat === m.id}">
-        <span class="nm">${m.name}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(m.count(s, who))}</span></button></li>`; }).join('');
+        <span class="nm">${m.name}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b>${n === null ? '' : ' / '}` : ''}${n === null ? '' : nf.format(n)}</span></button></li>`; }).join('');
     return head + `<div class="wd-sum" id="wd-sum" aria-live="polite">${wdSummary(s)}</div>
       <div class="wd-layout"><nav aria-label="Categories"><ul class="wd-cats">${cats}</ul></nav>
         <div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div></div>
       <div class="wd-foot"><div class="row"><button class="btn" data-act="wd-everything" data-who="${who}">${ic('plus')}${who === 'jason' ? 'Add everything for Jason' : 'Add everything for Lucia'}</button>
         <button class="btn" data-act="wd-clothing">${ic('plus')}Unlock all clothing for both</button>
         <button class="btn quiet" data-act="wd-clear-all" data-who="${who}" ${wdPickCount(s.file, who) ? '' : 'disabled'}>Clear all categories</button></div>
-        <p class="note">Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.</p></div>
+        <p class="note">Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits. Both leave out story items unless you include them. A mission can get stuck when you already own its outfit: after every garment was added in Chapter 4, the first Chapter 5 mission’s wardrobe step wouldn’t open.</p>
+        <label class="toggle"><input type="checkbox" role="switch" data-wd-story ${W.story ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include story items</label>
+        ${W.story ? `<div class="callout danger">Only if you’ve finished the story. ${WD_LEGEND.story}</div>` : ''}</div>
       ${wdRemoveShops(s, who)}
+      ${shBlock(s)}
       ${wdFixVariants(s)}
       <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
   }
@@ -2532,17 +2620,102 @@
   // state in the save's unlock list stayed 0. This raises every owned variant to 15, the state the game gives one you
   // own (engine weaponunlocks.py, staged as fixVariants; PS5-confirmed by Necrul). Variants added now get it at once,
   // so this only shows for a save that has such variants. It covers both characters: the state is one per variant.
+  // The same edit raises garments a character owns that are listed at state 0, which the wardrobe doesn't show (PR #100,
+  // Flailes; the game writes 0 -> 15 when it hands one out), so it also shows for a save with only those.
   function wdFixVariants(s) {
-    const v = S.items[s.file]?.variantStates;
-    if (!v || v.problem || !v.count) return '';
+    const v = S.items[s.file]?.variantStates, g = v?.garments || 0;     // garments: owned ones hidden at state 0 (PR #100)
+    if (!v || v.problem || (!v.count && !g)) return '';
     const on = !!draftOf(s.file).fixVariants;
+    const vNote = !v.count ? '' : `${esc(v.count === 1 ? 'One weapon variant in this save is in the inventory but still locked: it shows under Progress > Weapons > Variants, but the weapon locker won’t equip it.'
+          : `${nf.format(v.count)} weapon variants in this save are in the inventory but still locked: they show under Progress > Weapons > Variants, but the weapon locker won’t equip them.`)}
+        Older versions of Save Garage added variants this way. This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away. Confirmed on a PS5 by Necrul. ${riskTag('tested')}`;
+    const gNote = !g ? '' : `${esc(g === 1 ? 'One garment in this save is in the wardrobe list but at unlock state 0, which the game doesn’t show.'
+          : `${nf.format(g)} garments in this save are in the wardrobe list but at unlock state 0, which the game doesn’t show.`)}
+        This gives each one the state the game gives a garment it hands out, as any wardrobe edit now does. A contributor’s PS5 kept this for 138 garments; that they then show in the wardrobe isn’t confirmed yet.`;
     return `<div class="wd-foot wd-fixvariants"><div class="row">
         <button class="btn${on ? ' quiet' : ''}" data-act="wd-fix-variants" aria-pressed="${on}">${ic(on ? 'restore' : 'check')}${on
-          ? 'Leave the weapon variants as they are'
-          : `Make added weapon variants equippable (${nf.format(v.count)})`}</button></div>
-        <p class="note">${esc(v.count === 1 ? 'One weapon variant in this save is in the inventory but still locked: it shows under Progress > Weapons > Variants, but the weapon locker won’t equip it.'
-          : `${nf.format(v.count)} weapon variants in this save are in the inventory but still locked: they show under Progress > Weapons > Variants, but the weapon locker won’t equip them.`)}
-        Older versions of Save Garage added variants this way. This gives each one the state the game gives a variant you own, for Lucia and Jason; variants added from now on get it straight away. Confirmed on a PS5 by Necrul. ${riskTag('tested')}</p></div>`;
+          ? (v.count ? 'Leave the weapon variants as they are' : 'Leave the garments as they are')
+          : v.count ? `Make added weapon variants equippable (${nf.format(v.count)})` : `Show owned garments in the wardrobe (${nf.format(g)})`}</button></div>
+        ${vNote ? `<p class="note">${vNote}</p>` : ''}${gNote ? `<p class="note">${gNote}</p>` : ''}</div>`;
+  }
+  // ---- Story hairstyles (Lucia) (engine/storyhair.py): one of Lucia's hairstyles from the story, which no barber sells,
+  // given by swapping the hair kit in each of her looks in the save (her inventory and saved outfits stay as they are).
+  // What she has now comes with GET /api/items (storyHair); the pick is d.storyHair = {lucia: {style: hex, colour:
+  // 'story' | 'keep'}}, and no key while nothing is picked. Two styles are PS5-tested, the other seven not yet.
+  const SH_COLOURS = [['story', 'Story dark colour'], ['keep', 'Keep her current colour']];
+  function shCount(h) { return Object.values(h || {}).filter(v => v && v.style).length; }
+  function shEdit(h) {
+    return Object.fromEntries(Object.entries(h || {}).filter(([, v]) => v && v.style)
+      .map(([w, v]) => [w, {style: v.style, colour: v.colour === 'keep' ? 'keep' : 'story'}]));
+  }
+  // a hair kit's name: a story style's, the catalogue's (a barber style or colour), else its hash
+  function shName(id, R) {
+    if (!id) return '';
+    const st = (R?.styles || []).find(x => x.id === id);
+    if (st) return st.name;
+    if (id === R?.storyColour) return 'Story dark';
+    return WDX?.byId.get(id)?.name || '0x' + id.toUpperCase();
+  }
+  // the review list's lines for the pick: the style, and the colour when it changes
+  function shReview(h, file) {
+    const R = S.items[file]?.storyHair;
+    return Object.entries(shEdit(h)).flatMap(([w, v]) => {
+      const c = R?.characters?.find(x => x.key === w);
+      return [{label: `Story hairstyle (${whoName(w)})`, value: c ? shName(c.style, R) : '', newValue: shName(v.style, R) || v.style},
+        ...(v.colour === 'story' && c?.colour !== R?.storyColour ? [{label: `Story hair colour (${whoName(w)})`, value: c ? shName(c.colour, R) : '', newValue: 'Story dark'}] : [])];
+    });
+  }
+  function shBlock(s) {
+    const R = S.items[s.file]?.storyHair, who = 'lucia';
+    const head = `<div class="section-head"><h3>Story hairstyles (Lucia)</h3></div>`;
+    const c = R?.characters?.find(x => x.key === who);
+    if (!c || c.problem) return `<div class="wd-foot wd-storyhair">${head}<p class="note">${esc(ERR['save_' + (c?.problem || 'hair_layout')] || ERR.save_hair_layout)}</p></div>`;
+    const pick = draftOf(s.file).storyHair?.[who], cur = pick?.style || '', col = pick?.colour === 'keep' ? 'keep' : 'story';
+    const now = c.styles.length === 1 ? c.styles[0] : null;
+    const row = (id, name, tag, sub) => `<li class="${cur === id ? 'on' : ''}"><label><input type="radio" name="sh-style" data-sh-style="${esc(id)}" ${cur === id ? 'checked' : ''}>
+        <span class="txt"><span class="nm">${esc(name)}</span>${sub}</span><span class="tags">${tag}</span></label></li>`;
+    const opts = [row('', 'Keep her current hairstyle', '', `<span class="sub">${esc(shName(c.style, R))}</span>`),
+      ...R.styles.map(x => row(x.id, x.name, riskTag(x.tested ? 'tested' : 'caution'), now === x.id ? '<span class="sub">She has this one now</span>' : ''))];
+    const colours = SH_COLOURS.map(([k, label]) => `<label class="sh-colour-opt"><input type="radio" name="sh-colour" data-sh-colour="${k}" ${col === k ? 'checked' : ''} ${cur ? '' : 'disabled'}><span>${label}</span></label>`).join('');
+    return `<div class="wd-foot wd-storyhair">${head}
+        <p class="note">Gives Lucia a hairstyle from the story, which the barber doesn’t sell. It is swapped in each of her looks in this save; her inventory and saved outfits stay as they are.</p>
+        <p class="sh-now"><span>Her hairstyle now:</span> <b>${esc(shName(c.style, R))}</b></p>
+        <ul class="wd-list sh-list" aria-label="Story hairstyle">${opts.join('')}</ul>
+        <fieldset class="sh-colour"><legend>Hair colour</legend>${colours}</fieldset>
+        <p class="note">Changing hair at a salon later replaces it; you can put it back here.</p></div>`;
+  }
+  function onStoryHair(el) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    const d = draftOf(s.file), cur = d.storyHair?.lucia;
+    if (el.dataset.shStyle !== undefined) {
+      if (el.dataset.shStyle) (d.storyHair ||= {}).lucia = {style: el.dataset.shStyle, colour: cur?.colour || 'story'};
+      else if (d.storyHair) { delete d.storyHair.lucia; if (!shCount(d.storyHair)) delete d.storyHair; }
+    } else if (cur) cur.colour = el.dataset.shColour === 'keep' ? 'keep' : 'story';
+    const focus = el.dataset.shStyle !== undefined ? `[data-sh-style="${CSS.escape(el.dataset.shStyle)}"]` : `[data-sh-colour="${CSS.escape(el.dataset.shColour)}"]`;
+    wdRender(true);
+    $(focus)?.focus();
+  }
+
+  // ---- salon safety: the Hair, Makeup and Tattoos categories warn that several picks can stop the game's barber, salon
+  // and tattoo shops working, and point to Story hairstyles and the Remove button. Hair picks are one per character per
+  // edit (a new pick replaces the earlier one) unless S.wd.hairMulti, the override switch shown in the Hair category.
+  const WD_SALON = new Set(['hair', 'cosmetics', 'tattoos']);
+  function wdSalonWarn(cat, who) {
+    if (!WD_SALON.has(cat)) return '';
+    const multi = cat !== 'hair' ? '' : `<div>Only one hairstyle per character is picked in one edit: a new pick replaces the earlier one.</div>
+        <label class="toggle small"><input type="checkbox" role="switch" data-wd-hairmulti ${S.wd.hairMulti ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Let me pick more than one (the salon may stop working)</label>`;
+    return `<div class="callout danger wd-salon"><div><strong>Picking more than one can stop the salon working.</strong></div>
+        <div>A save with several hairstyles, make-up looks or tattoos added at once can stop the game’s barber, salon and tattoo shops working.</div>
+        <div>For Lucia’s story hairstyles, use Story hairstyles (Lucia) below.</div>
+        <div>${who === 'jason' ? 'If a shop has stopped working, use “Remove Jason’s hair, make-up and tattoos” below.' : 'If a shop has stopped working, use “Remove Lucia’s hair, make-up and tattoos” below.'}</div>${multi}</div>`;
+  }
+  // the character's hair picks other than `keep` taken out (the one-per-edit limit); how many were
+  function wdHairTrim(file, who, keep) {
+    const d = draftOf(file);
+    let n = 0;
+    for (const [k, p] of Object.entries(d.items || {})) if (p.owner === who && p.item !== keep && WDX.byId.get(p.item)?.cat === 'hair') { delete d.items[k]; n++; }
+    return n;
   }
   const wdTag = t => `<span class="wd-tag wd-tag--${t}">${WD_TAG[t]}</span>`;
 
@@ -2556,7 +2729,7 @@
       z.add ? `<span class="lbl">Size</span> <b class="wd-val">${esc(`About ${kb(z.add)} KB more, ${mb(z.size)} MB in all`)}</b>` : '',
       `<span class="lbl">Inventory slots</span> <b class="wd-val">${esc(`${nf.format(slots)} of ${nf.format(X.max)}`)}</b>`].filter(Boolean);   // words with numbers: not .fig, which runs left to right as a whole
     const warn = [];
-    if (z.limit && z.add) warn.push(z.size > z.limit ? `<div class="callout danger">${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take. Pick fewer items, or add them to a manual save instead.`)}</div>`
+    if (z.limit && z.add) warn.push(z.size > z.limit ? `<div class="callout danger">${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take. Pick fewer items, or add them to a manual save instead.`)}</div>${autosaveNote(s.file)}`
       : `<p class="note">${esc(`The Autosave can hold at most ${mb(z.limit)} MB.`)}</p>`);
     if (slots > X.max) warn.push(`<div class="callout danger">${esc(`More than Save Garage adds: at most ${nf.format(X.max)} slots. Pick fewer items.`)}</div>`);
     else if (slots > X.limit) warn.push(`<div class="callout">${esc(`More than the ${nf.format(X.limit)} slots most saves stay under. The game itself has saved ${nf.format(ITEM_SEEN)} for one character, and a ${nf.format(X.max)}-slot save loaded on a PS5 in a contributor’s test.`)}</div>`);
@@ -2578,11 +2751,12 @@
     const picker = W.cat === 'gear' ? `<label class="wd-gun"><span>Gun</span><select data-wd-gunpick>${gunsHere.map(g =>
       `<option value="${esc(g)}" ${g === W.gun ? 'selected' : ''} data-no-i18n>${esc(X.byId.get(g)?.name || g)}</option>`).join('')}</select></label>` : '';
     const tools = `${picker}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search this category" aria-label="Search items" value="${esc(W.q)}" data-wd-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
-      <div class="row"><button class="btn small primary" data-act="wd-all" ${list.length && pickedHere < list.length ? '' : 'disabled'}>Add all in this category</button>
+      <div class="row"><button class="btn small primary" data-act="wd-all" ${list.length && pickedHere < list.length && (W.cat !== 'hair' || W.hairMulti) ? '' : 'disabled'}>Add all in this category</button>
         <button class="btn small quiet" data-act="wd-none" ${pickedHere ? '' : 'disabled'}>Clear</button></div>
       <label class="toggle"><input type="checkbox" role="switch" data-wd-game ${W.game ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only items seen in a game-written save</label></div>
+      ${W.cat === 'gear' && all.some(wdVariant) ? '<p class="note">Weapon variants are listed with this switch on too: they’re added already unlocked, so the weapon locker equips them (tested on a PS5 by Necrul).</p>' : ''}
       ${owned ? `<p class="note">${esc(`${nf.format(owned)} already in the inventory.`)}</p>` : ''}`;
-    return tools + `<div id="wd-items">${all.length ? wdList(s, list) : empty('Everything in this category is already in the inventory.', 'check')}</div>`;
+    return wdSalonWarn(W.cat, who) + tools + `<div id="wd-items">${all.length ? wdList(s, list) : empty('Everything in this category is already in the inventory.', 'check')}</div>`;
   }
   // a page of the category's items that match the search
   function wdList(s, list) {
@@ -2596,7 +2770,7 @@
       const lock = e.k === 'weapon' && ammoTab.has(e.id);
       const name = e.k === 'weapon_kit' && e.b ? 'Standard kit, with its default parts' : e.name;
       return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-wd-item="${esc(e.id)}" data-wd-gun="${esc(gun || '')}" data-wd-kind="${esc(e.k)}" ${on ? 'checked' : ''} ${lock ? 'disabled' : ''}>
-        ${e.k === 'weapon' ? `<span class="pic">${weaponPic(e.n, e.t)}</span>` : ''}<span class="txt"><span class="nm"${e.k === 'weapon_kit' && e.b ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub" data-no-i18n>${esc(e.sub)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
+        ${e.k === 'weapon' ? `<span class="pic">${weaponPic(e.n, e.t)}</span>` : ''}<span class="txt"><span class="nm"${(e.k === 'weapon_kit' && e.b) || e.anon ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub"${e.lp && !e.anon ? '' : ' data-no-i18n'}>${esc(e.sub)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
         <span class="tags">${e.tg.map(wdTag).join('')}</span></label></li>`;
     }).join('');
     return `<ul class="wd-list${W.cat === 'weapons' ? ' with-pics' : ''}">${rows}</ul>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="wd-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : ''}`;
@@ -2625,9 +2799,14 @@
   // Add everything skips the categories the game's own shops manage — hair (barber), makeup/nails/grillz (salon) and
   // tattoos (tattoo parlour). Dumping the whole catalogue of those into the save breaks those shops (you could no longer
   // change your hairstyle at a barber), so they stay out of the bulk button; add them one at a time if you want to.
+  // Add everything and Unlock all clothing also leave out story items unless "Include story items" is on: a player who
+  // added every garment in Chapter 4 found the first Chapter 5 mission stuck, its wardrobe step not opening while the
+  // mission's outfits were already owned
   const WD_ADD_ALL_SKIP = new Set(['weapons', 'gear', 'hair', 'cosmetics', 'tattoos']);
+  const wdBulkOK = e => S.wd.story || !e.tg.includes('story');
   function wdAddAll(file, who, cat, gun) {
-    const add = (c, g, shown) => { for (const e of (shown ? wdFiltered : wdOffered)(file, who, c, g)) wdSet(file, who, e, c === 'gear' ? g : e.k === 'weapon_kit' ? e.g?.[0] : '', true); };
+    if (cat === 'hair' && !S.wd.hairMulti) return;      // one hairstyle per character per edit (wdSalonWarn's switch)
+    const add = (c, g, shown) => { for (const e of (shown ? wdFiltered : wdOffered)(file, who, c, g)) if (shown || wdBulkOK(e)) wdSet(file, who, e, c === 'gear' ? g : e.k === 'weapon_kit' ? e.g?.[0] : '', true); };
     if (cat !== 'all') { add(cat, gun, true); return; }
     add('weapons');
     for (const g of wdGuns(file, who)) add('gear', g);
@@ -2652,7 +2831,7 @@
       const keys = new Set(wdPicks(file, who).map(p => p.item));
       for (const [c, , clothing] of WD_CATS)
         if (clothing || c === 'piercings') for (const e of wdOffered(file, who, c)) {
-          if (e.l !== 4 || keys.has(e.id)) continue;
+          if (e.l !== 4 || keys.has(e.id) || !wdBulkOK(e)) continue;
           if (room <= 0) { left++; continue; }
           wdSet(file, who, e, '', true); keys.add(e.id); room--;
         }
@@ -2679,13 +2858,19 @@
     const W = S.wd, d = draftOf(s.file), list = wdFiltered(s.file, W.who, W.cat, W.gun);
     const k = list.filter(x => d.items[wdKey(W.who, x.id, W.cat === 'gear' ? W.gun : x.k === 'weapon_kit' ? x.g?.[0] : '')]).length;
     const all = $('[data-act="wd-all"]'), none = $('[data-act="wd-none"]'), clear = $('[data-act="wd-clear-all"]');
-    if (all) all.disabled = !list.length || k >= list.length;
+    if (all) all.disabled = !list.length || k >= list.length || (W.cat === 'hair' && !W.hairMulti);
     if (none) none.disabled = !k;
     if (clear) clear.disabled = !wdPickCount(s.file, W.who);
   }
   function onWardrobe(el) {
     const s = slotOf(S.slot), e = WDX?.byId.get(el.dataset.wdItem);
     if (!s || !e) return;
+    if (e.cat === 'hair' && el.checked && !S.wd.hairMulti && wdHairTrim(s.file, S.wd.who, e.id)) {   // one hairstyle per character per edit
+      wdSet(s.file, S.wd.who, e, '', true);
+      toast('Only one hairstyle per character in one edit, so the new pick replaces the earlier one.');
+      wdRender(true);
+      return;
+    }
     wdSet(s.file, S.wd.who, e, el.dataset.wdGun || '', el.checked);
     el.closest('li')?.classList.toggle('on', el.checked);
     const auto = WD_PART.includes(e.k) && el.checked && wdChar(s.file, S.wd.who)?.guns?.[el.dataset.wdGun] && !wdChar(s.file, S.wd.who).guns[el.dataset.wdGun].base;
@@ -2703,16 +2888,375 @@
     wdButtons(s);
   }
 
+  // ---- Equip item by hash (engine/equip.py, experimental): look a hash up for the character picked above (GET /api/equip),
+  // see what equipping it would change, and stage the equip or unequip in d.equip[who]. Only the armour vest's slot is
+  // verified against game-written saves; any other slot needs the box ticked (the engine refuses it otherwise)
+  const EQ = {r: {}, busy: false, q: '', slot: {}};        // per-save lookup result: EQ.r[file] = {who, hash, item, preview, refused, error}; EQ.slot[hash] = its slot
+  function eqForget(file) { if (file) delete EQ.r[file]; else { EQ.r = {}; EQ.q = ''; } }
+  const eqErr = {bad_hash: 'That isn’t a hash: use 1 to 8 hexadecimal digits, such as 0xD63D6549.', unknown_item: 'Save Garage doesn’t know this item, so it won’t write it. Manual, unknown hashes are never written.',
+    not_compatible: 'This item isn’t for this character.', not_owned: 'The character doesn’t have this item. Tick “Add it to the wardrobe if missing”.',
+    unverified_slot: 'No game-written save shows this kind of item worn, so writing it is unverified. Tick the box to try it anyway.',
+    no_wardrobe_row: 'The item isn’t in the wardrobe list at its own slot (a locker copy can’t be worn), so there is nothing to equip.', no_vest: 'There is no armour vest in the wardrobe to wear.',
+    unknown_state: 'Garments in this slot are worn in states other than the usual one, and this save doesn’t show which one this item uses, so it won’t be written.',
+    kept_elsewhere: 'In this save the game keeps what is worn at this slot outside the outfit (as it does for hats and glasses), so Equip item by hash won’t write it. Use a saved outfit and an in-game wardrobe instead.',
+    same_slot: 'Two items for the same slot are staged; only one can be worn.',
+    hides_outfit: 'On a PS5 this item made the game hide a whole saved outfit, and didn’t show when put on this way, so Save Garage won’t put it on.',
+    equip_layout: 'This save’s wardrobe or worn outfit isn’t laid out the way Save Garage expects, so nothing can be equipped.', verify_failed: 'The change did not read back as planned, so nothing was written.'};
+  function eqMain(s, who) {
+    const r = EQ.r[s.file], d = draftOf(s.file).equip?.[who] || {}, mine = r && r.who === who ? r : null, it = mine?.item;
+    const staged = [...(d.equip || []).map(h => ['Equip', h]), ...(d.unequip || []).map(h => ['Unequip', h])];
+    const status = {worn: 'Worn', owned: 'In the wardrobe, not worn', not_owned: 'Not in the wardrobe', half: 'Half worn (one mark only)'};
+    const locked = (d.equip?.length || 0) + (d.unequip?.length || 0) > 0;      // the options are part of what was checked when staging
+    const card = !it ? '' : `<div class="callout ${it.known && it.compatible ? '' : 'danger'}"><p><b data-no-i18n>${esc(it.known ? it.label || it.name : it.label || 'Unknown item')}</b> <span class="fig" data-no-i18n>0x${esc(it.hash.toUpperCase())}</span>${it.known && it.label && it.name && it.name !== it.label ? ` <span class="note" data-no-i18n>${esc(it.name)}</span>` : ''}</p>
+      ${it.known ? `<ul class="note">
+        <li>Slot: <span data-no-i18n>${esc((it.slotName || it.slot).replace(/^slotid_wardrobe_/, '').replace(/_/g, ' '))}</span></li>
+        ${it.state !== undefined ? `<li>How it’s worn (StateName): ${it.state ? `<span class="fig" data-no-i18n>0x${esc(it.state.toUpperCase())}</span>, ` : 'unknown, '}${esc(it.stateWhy || '')}</li>` : ''}
+        <li>For: ${it.who.map(w => whoName(w)).join(', ') || 'nobody'}${it.compatible ? '' : ` (not ${whoName(who)})`}</li>
+        <li>${esc(status[it.status] || it.status)}${it.keptElsewhere ? ' (the game keeps this slot outside the outfit in this save: it can’t be changed here)' : ''}</li>
+        ${it.tags.includes('edited') ? '<li>Only seen in edited saves, never in a game-written one.</li>' : ''}
+        <li>${it.verified ? 'Verified: ' + esc(it.evidence) : 'Unverified: no game-written save shows this slot worn. The worn marks are copied from the vest’s.'}</li>
+        ${it.conflicts.rows.length || it.conflicts.kits.length ? `<li>Equipping takes off ${nf.format(new Set([...it.conflicts.rows, ...it.conflicts.kits]).size)} other item(s) at the same slot.</li>` : ''}</ul>` : `<p class="note">Not in the item catalogue.</p>`}
+      ${mine.refused ? `<p class="note">Can’t be applied yet: ${esc(eqErr[mine.refused] || mine.refused)}</p>` : mine.preview?.length ? `<p class="note">Preview: ${mine.preview.map(p => esc(p.label)).join('; ')}</p>` : ''}</div>`;
+    const err = mine?.error ? `<div class="callout danger">${esc(eqErr[mine.error] || 'Couldn’t look this up (' + mine.error + ').')}</div>` : '';
+    return `<div class="section-head of-head"><h3>Equip item by hash</h3>${riskTag('experimental')}
+        <p>Equips or unequips one wardrobe item for ${whoName(who)} by its hash, for items the in-game wardrobe doesn’t list (gloves, bags and so on). It writes the two marks the game writes for a worn garment, and only the armour vest’s are checked against game-written saves. In the only PS5 test, Jason’s sports gloves 0xD63D6549 didn’t show when put on this way; they also hide any saved outfit that holds them, so they are refused. Nothing is written until you save the changes.</p></div>
+      <form class="row" data-eq-form onsubmit="return false"><label class="vh" for="eq-hash">Item hash</label>
+        <input id="eq-hash" class="in" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="0xD63D6549" value="${esc(mine?.hash || '')}" data-eq-hash>
+        <button class="btn small primary" type="submit" data-act="eq-look" ${EQ.busy ? 'disabled' : ''}>Look up</button></form>
+      ${eqSearch(who)}
+      <div class="row"><label><input type="checkbox" data-eq-opt="addIfMissing" ${d.addIfMissing ? 'checked' : ''} ${locked ? 'disabled aria-describedby="eq-locked"' : ''}> Add it to the wardrobe if missing</label>
+        <label><input type="checkbox" data-eq-opt="acknowledgeUnverified" ${d.acknowledgeUnverified ? 'checked' : ''} ${locked ? 'disabled aria-describedby="eq-locked"' : ''}> I understand this slot is unverified</label></div>
+      ${locked ? '<p class="note" id="eq-locked">These options were part of the check when you staged; clear staged to change them.</p>' : ''}
+      ${err}${card}
+      <div class="row of-acts"><button class="btn small primary" data-act="eq-equip" ${it && it.known && it.compatible ? '' : 'disabled'}>Equip</button>
+        <button class="btn small" data-act="eq-unequip" ${it && it.known && it.compatible ? '' : 'disabled'}>Unequip</button>
+        <button class="btn small quiet" data-act="eq-none" ${staged.length ? '' : 'disabled'}>Clear staged</button></div>
+      ${staged.length ? `<p class="note">Staged: ${staged.map(([k, h]) => `${k} <span class="fig" data-no-i18n>0x${esc(h.toUpperCase())}</span>`).join(', ')}</p>` : ''}`;
+  }
+  // the catalogue search: garments for this character by name, type, category, slot or hash; Use looks one up
+  function eqSearch(who) {
+    const code = who === 'jason' ? 'J' : 'L', q = EQ.q.trim().toLowerCase();
+    const found = q.length < 2 || !WDX ? [] : [...WDX.byId.values()].filter(e => e.l === 4 && e.c.includes(code)
+      && (e.id.includes(q.replace(/^0x/, '')) || e.text.includes(q) || e.cat.includes(q) || slotHint(e).includes(q))).slice(0, 20);
+    return `<search class="row"><label class="vh" for="eq-q">Search the catalogue</label><input id="eq-q" type="search" class="in" data-eq-q placeholder="Search the catalogue (name, type or hash)" value="${esc(EQ.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></search>
+      ${found.length ? `<ul class="oe-found">${found.map(e => `<li><div class="oe-kit-txt">${gnName(e.id, e.lp, e.name)}<span class="sub">${e.lp && !e.anon ? `<span>${esc(gnDetail(e.lp))}</span>` : ''}${oeHash(e.id)}</span></div>
+          <button type="button" class="btn small" data-act="eq-pick" data-id="${e.id}">Use</button></li>`).join('')}</ul>`
+        : q.length >= 2 ? '<p class="note">Nothing in the catalogue matches.</p>' : ''}`;
+  }
+  async function eqLookup(s, who, hash, mode) {
+    const d = draftOf(s.file).equip?.[who] || {};
+    const q = `file=${encodeURIComponent(s.file)}&who=${who}&hash=${encodeURIComponent(hash)}${mode ? `&mode=${mode}&add=${d.addIfMissing ? 1 : 0}&ack=${d.acknowledgeUnverified ? 1 : 0}` : ''}`;
+    EQ.busy = true;
+    try { const r = await api('/api/equip?' + q); EQ.r[s.file] = {who, hash, item: r.item, preview: r.preview, refused: r.refused}; if (r.item?.slot) EQ.slot[r.item.hash] = r.item.slot; }
+    catch (e) { EQ.r[s.file] = {who, hash, error: e.code || 'request_failed'}; }
+    EQ.busy = false; wdRender(true);
+  }
+  // Equip / Unequip stage the change only once the engine's preview says it can be applied (nothing refused is ever
+  // staged). Each is checked alone, so staging an equip replaces one already staged at the same slot (the engine would
+  // refuse the pair: same_slot), at most 8 a list (the engine's limit), and the options lock while anything is staged
+  async function onEquip(a, b) {
+    const s = slotOf(S.slot); if (!s) return;
+    const who = S.wd.who, d = draftOf(s.file); d.equip ||= {};
+    const input = $('[data-eq-hash]'), typed = input ? input.value.trim() : '';
+    if (a === 'eq-look') { if (typed) eqLookup(s, who, typed); return; }
+    if (a === 'eq-pick') { eqLookup(s, who, b.dataset.id); return; }
+    if (a === 'eq-none') { delete d.equip[who]; wdRender(true); return; }
+    const r = EQ.r[s.file];
+    if ((a === 'eq-equip' || a === 'eq-unequip') && r?.item?.known) {
+      const h = r.item.hash, mode = a === 'eq-equip' ? 'equip' : 'unequip';
+      await eqLookup(s, who, h, mode);
+      const after = EQ.r[s.file];
+      if (after?.refused || after?.error || !after?.preview?.length) return;      // refused (or nothing to do): shown, not staged
+      const cur = d.equip[who] ||= {equip: [], unequip: [], addIfMissing: false, acknowledgeUnverified: false};
+      cur.equip = cur.equip.filter(x => x !== h); cur.unequip = cur.unequip.filter(x => x !== h);
+      if (mode === 'equip') {
+        const before = cur.equip.length;
+        cur.equip = cur.equip.filter(x => !EQ.slot[x] || EQ.slot[x] !== r.item.slot);
+        if (cur.equip.length < before) toast('Replaced the item staged for the same slot.');
+      }
+      if (cur[mode].length >= 8) { toast('At most 8 items to ' + mode + ' at a time. Save these first.'); wdRender(true); return; }
+      cur[mode].push(h);
+      wdRender(true);
+    }
+  }
+  // ---- Custom Outfit Editor (engine/outfiteditor.py, experimental): a character's 11 saved-outfit slots and the outfit it
+  // has on (GET /api/outfit-editor). Each slot can be set to a list of garments, a name label and the flag; the draft
+  // keeps, per slot, the whole record it should become (d.outfitEditor[who].slots[slot] = {kits, label, flag} | null for
+  // empty), always relative to the original save. Checks (POST /api/outfit-editor/check) say what the engine would refuse
+  // and what it would write; a slot with a problem that isn't acknowledged makes Save edits fail with that reason and
+  // nothing written (the engine refuses the whole edit). Undo steps back through this part's draft changes
+  const OE = {data: {}, sel: {}, q: '', check: {}, hist: {}, busy: false, imported: ''};
+  function oeForget(file) {                      // a new download (or a reload): the slots it read are another save's
+    if (file) { delete OE.data[file]; delete OE.sel[file]; delete OE.check[file]; delete OE.hist[file]; }
+    else { OE.data = {}; OE.sel = {}; OE.check = {}; OE.hist = {}; OE.q = ''; }
+  }
+  const oeErr = {not_compatible: 'A garment in it is for the other character.', unverified_garment: 'It holds a garment the game hasn’t written for this character and that isn’t in the catalogue, so Save Garage won’t write it.',
+    hides_outfit: 'It holds a garment that made the game hide a whole outfit on a PS5. Remove it.', slot_clash: 'Two of its garments are for the same part of the body, which hides the outfit in the game. Keep one of them.',
+    bad_state: 'A garment’s StateName is a value the game never writes.', bad_label: 'The name is a value the game has no text for.',
+    unknown_state: 'A garment’s StateName (how it’s worn) isn’t one the game has used for it.', unknown_label: 'The name isn’t one of the game’s outfit names this save or the bundled outfits use.',
+    unverified_flag: 'The flag has a value no game-written record shows here. Set it back to 0.', unnamed_outfit: 'An outfit with garments needs a name.', too_many_kits: 'Too many garments for one outfit.',
+    outfits_layout: 'The saved outfits in this save aren’t laid out the way Save Garage expects.', bad_export: 'That isn’t an outfit exported by Save Garage.', not_offered: 'That isn’t an outfit slot.',
+    bad_hash: 'That isn’t a valid hash.', bad_request: 'The outfit isn’t valid (each garment once, hashes in hex, no flag without garments).',
+    slot_worn: 'That slot is the outfit the character is wearing; it can’t be edited here.'};
+  async function oeLoad(file, force) {
+    if (OE.data[file] && !force) return;
+    OE.data[file] = {loading: true};
+    try { OE.data[file] = await api('/api/outfit-editor?file=' + encodeURIComponent(file)); } catch (e) { OE.data[file] = {failed: e.code || 'request_failed'}; }
+    wdRender(true);
+  }
+  const oeChar = (file, who) => OE.data[file]?.characters?.find(c => c.key === who);
+  const oeDraft = (file, who) => { const d = draftOf(file); d.outfitEditor ||= {}; return d.outfitEditor[who] ||= {slots: {}}; };
+  const oeOrig = (c, slot) => { const x = c.slots.find(z => z.slot === slot); return x.empty ? null : {kits: x.kits.map(k => [k.id, k.state]), label: x.label, flag: x.flag}; };
+  // what a slot will hold: the draft's target when there is one, else the save's record
+  const oeNow = (file, who, c, slot) => { const d = draftOf(file).outfitEditor?.[who]?.slots || {}; return slot in d ? d[slot] : oeOrig(c, slot); };
+  const oeSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function oeSet(file, who, slot, target) {
+    const c = oeChar(file, who), dr = oeDraft(file, who);
+    (OE.hist[file] ||= []).push(JSON.stringify(draftOf(file).outfitEditor || {}));
+    if (target && !target.kits.length) target = {...target, flag: 0};          // a record without garments never has the flag
+    if (oeSame(target, oeOrig(c, slot))) delete dr.slots[slot]; else dr.slots[slot] = target;
+    delete OE.check[file];
+  }
+  function oeKitInfo(c, id) {                     // a garment's name and slot, from the save's data or the catalogue
+    for (const x of [c.current, ...c.slots]) { const k = x?.kits?.find(z => z.id === id); if (k) return k; }
+    const e = WDX?.byId?.get(id);
+    return e ? {id, name: wdName(e, S.catalog.types), slotName: null, cat: e.cat, catalog: 'mine'} : {id, name: null};
+  }
+  // a word for a slot the catalogue's names and categories don't give: the gloves (filed under "bags", unnamed) sit at
+  // joaat('slotid_wardrobe_gloves'), so searching "gloves" finds them
+  const slotHint = e => e.s === 'f5da1b9e' ? 'gloves' : '';
+  // a garment's words for search: its readable name, the numbers, its internal name and its hash
+  const oeText = (id, p, name) => `${p?.[0] || ''} ${gnDetail(p)} ${name || ''} ${id} 0x${id}`.toLowerCase();
+  // the hash, small and copyable (the same text Help's commands copy with)
+  const oeHash = id => `<button type="button" class="oe-hash fig" data-act="oe-copy" data-hash="0x${esc(id.toUpperCase())}" title="Copy the hash" data-no-i18n>0x${esc(id.toUpperCase())}</button>`;
+  // where a garment goes ("lower layer 02"), from its wardrobe slot's name or its category
+  const oeWhere = k => (k.slotName || '').replace(/^slotid_wardrobe_/, '').replace(/_/g, ' ');
+  // how a garment is worn (StateName): the states seen on it first, then the others, which the check flags as unverified
+  function oeStatePick(c, k) {
+    const seen = c.shown?.[k.id] || [], all = c.states || [], word = h => (all.find(s => s.hash === h)?.name || '0x' + h.toUpperCase()).replace(/_/g, ' ');
+    const opt = h => `<option value="${h}" data-no-i18n ${h === k.state ? 'selected' : ''}>${esc(word(h))}</option>`, rest = all.map(s => s.hash).filter(h => !seen.includes(h));
+    if (!seen.includes(k.state) && !rest.includes(k.state)) rest.unshift(k.state);
+    return `<label class="ga-sel oe-state"><span>How it’s worn</span><select data-oe="state" data-id="${k.id}">${seen.length ? `<optgroup label="Seen on this garment">${seen.map(opt).join('')}</optgroup>` : ''}
+      <optgroup label="Not seen on it (unverified)">${rest.map(opt).join('')}</optgroup></select></label>`;
+  }
+  // how a read-only garment is worn: its state's word, flagged when no record shows it on this garment
+  function oeStateShown(c, k) {
+    const w = c.states?.find(s => s.hash === k.state)?.name;
+    return `<span class="oe-worn"><span class="lbl">Worn</span> <span class="ga-flag" data-no-i18n>${esc(w ? w.replace(/_/g, ' ') : '0x' + k.state.toUpperCase())}</span></span>`;
+  }
+  // one garment row: readable name first, then the numbers, where it goes and its hash; how it is worn; Remove
+  function oeRow(c, k, edit) {
+    const p = gnParts(k.id, k.labelParts), detail = gnDetail(p), where = oeWhere(k);
+    const unseen = edit && c.shown?.[k.id] && !c.shown[k.id].includes(k.state);
+    const flags = [k.owned === false ? '<span class="ga-flag">Not in the wardrobe</span>' : '', unseen ? '<span class="ga-flag warn">Unverified way of wearing it</span>' : '',
+      !p && !k.name ? '<span class="ga-flag">Unknown to Save Garage</span>' : ''].join('');
+    return `<li class="oe-kit">
+        <div class="oe-kit-txt">${gnName(k.id, k.labelParts, k.name && !/^garment_/.test(k.name) ? k.name : null)}
+          <span class="sub">${detail ? `<span>${esc(detail)}</span>` : ''}${where ? `<span data-no-i18n>${esc(where)}</span>` : ''}${oeHash(k.id)}</span>
+          ${flags ? `<span class="ga-flags">${flags}</span>` : ''}</div>
+        <div class="oe-kit-ctl">${edit ? oeStatePick(c, k) + `<button type="button" class="btn small quiet oe-rm" data-act="oe-remove" data-id="${k.id}">${ic('minus')}<span>Remove</span></button>` : oeStateShown(c, k)}</div></li>`;
+  }
+  const oeSlotLabel = (c, sl, file, who) => {
+    const t = oeNow(file, who, c, sl.slot), lab = t ? (c.labels.find(l => l.hash === t.label)?.name || (t.label === '00000000' ? '' : '0x' + t.label.toUpperCase())) : '';
+    return {t, name: t ? lab || 'Outfit' : null, edited: sl.slot in (draftOf(file).outfitEditor?.[who]?.slots || {})};
+  };
+  // the slot picker: the outfit worn now, then the 11 outfit slots, each with its name and how many garments it holds
+  function oePicker(s, who, c, sel) {
+    const chip = (val, num, name, n, edited, extra = '') => `<li><button type="button" class="oe-chip${edited ? ' is-edited' : ''}" data-act="oe-pick" data-slot="${val}" aria-pressed="${sel === val}">
+        <span class="oe-chip-n">${num}</span><span class="oe-chip-nm"${name && name.n ? ' data-no-i18n' : ''}>${name ? esc(name.n || name.t) : 'Empty'}</span>
+        <span class="oe-chip-m">${n == null ? '' : `<span>${esc(n === 1 ? '1 garment' : `${nf.format(n)} garments`)}</span>`}${edited ? '<span class="ga-flag new">Edited</span>' : ''}${extra}</span></button></li>`;
+    const cur = chip('current', 'Worn now', {t: 'Read only'}, c.current?.kits?.length ?? 0, false);
+    return `<div class="oe-pick"><h4 id="oe-pick-h">Outfit slot</h4><ul class="oe-chips" role="group" aria-labelledby="oe-pick-h">${cur}${c.slots.map((sl, i) => {
+      const x = oeSlotLabel(c, sl, s.file, who);
+      return chip(sl.slot, esc(`Slot ${i + 1}`), x.t ? (x.name === 'Outfit' ? {t: 'Outfit'} : {n: x.name}) : null, x.t ? x.t.kits.length : null, x.edited);
+    }).join('')}</ul></div>`;
+  }
+  // garments this character may get, matching the search: catalogue wardrobe items and garments the game has written for
+  // this character (its records, the bundled outfits), by readable name, type, internal name or hash
+  function oeFind(c, who, kits, q) {
+    const words = q.split(/\s+/).filter(Boolean), code = who === 'jason' ? 'J' : 'L', have = new Set(kits.map(k => k[0])), out = [], seen = new Set();
+    if (!words.length || q.length < 2 || !WDX) return out;
+    const ok = text => words.every(w => text.includes(w.replace(/^0x/, '')) || text.includes(w));
+    for (const id of Object.keys(c.shown || {})) {                       // the game wrote these for this character: no catalogue needed
+      if (have.has(id)) continue;
+      const e = WDX.byId.get(id), p = gnParts(id);
+      if (ok(oeText(id, p, e?.n) + (e ? ' ' + e.text : ''))) { out.push({id, p, n: e?.n, seen: true}); seen.add(id); }
+    }
+    for (const e of WDX.byId.values()) {
+      if (e.l !== 4 || !e.c.includes(code) || have.has(e.id) || seen.has(e.id)) continue;
+      if (ok(e.text + ' ' + e.cat + ' ' + slotHint(e))) out.push({id: e.id, p: e.lp || (e.t ? [e.t, null, null, null, 'game'] : null), n: e.n, cat: e.cat});
+    }
+    return out.sort((a, b) => (a.p?.[4] === 'kind') - (b.p?.[4] === 'kind') || (a.p?.[0] || '').localeCompare(b.p?.[0] || '') || (a.p?.[1] ?? -1) - (b.p?.[1] ?? -1) || (a.p?.[2] ?? -1) - (b.p?.[2] ?? -1) || (a.p?.[3] ?? -1) - (b.p?.[3] ?? -1));
+  }
+  function oeMain(s, who) {
+    const head = `<div class="section-head of-head oe-head"><h3>Outfit editor</h3>${riskTag('experimental')}
+        <p>Edit ${whoName(who)}’s 11 saved-outfit slots: garments, name and flag. Wear an edited outfit by choosing it at a wardrobe in the game. Only garments, names and flags the game itself has written (or the item catalogue holds) are written. A garment that hid an outfit on a PS5, or two garments for the same part of the body, are refused, because one bad piece hides the whole outfit in the game.</p>
+        <p class="oe-ps5">Outfits written by the contributor’s first version showed in a PS5 wardrobe and could be worn; this version hasn’t been tested on a PS5 yet.</p></div>`;
+    const D_ = OE.data[s.file];
+    if (!D_) { oeLoad(s.file); return head + '<div class="callout">Reading the outfits…</div>'; }
+    if (D_.loading) return head + '<div class="callout">Reading the outfits…</div>';
+    if (D_.failed) return head + `<div class="callout danger">${esc(ERR[D_.failed] || 'Couldn’t read the outfits (' + D_.failed + ').')}</div>`;
+    const c = oeChar(s.file, who);
+    if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR.save_outfits_layout)}${c?.problemDetail ? `<br><span class="note" data-no-i18n>${esc(c.problemDetail)}</span>` : ''}</div>`;
+    const sel = (OE.sel[s.file] ||= {})[who] || 'current', dr = draftOf(s.file).outfitEditor?.[who] || {slots: {}};
+    let body = '';
+    if (sel === 'current') {
+      const cur = c.current, empties = c.slots.filter(sl => !oeNow(s.file, who, c, sl.slot));
+      const elsewhere = cur.wornElsewhere.map(h => ({id: h, state: null, labelParts: gnParts(h), owned: true}));
+      body = `<div class="oe-panel"><div class="oe-panel-head"><h4>What ${whoName(who)} has on</h4><span class="ga-flag">Read only</span></div>
+        <p class="note">This is the outfit record the game wears now. It isn’t changed here: change what is worn under Equip item by hash, or save it as a new outfit and edit that.</p>
+        ${cur.kits.length ? `<ul class="oe-kits">${cur.kits.map(k => oeRow(c, k, false)).join('')}</ul>`
+          : empty(`${whoName(who)}’s worn outfit record lists no garments in this save. The game may keep what is worn elsewhere (hats and glasses are listed below when it does).`, 'shirt')}
+        ${elsewhere.length ? `<h5 class="oe-sub">Also worn, kept outside the outfit by the game (hats, glasses)</h5><ul class="oe-kits">${elsewhere.map(k => `<li class="oe-kit"><div class="oe-kit-txt">${gnName(k.id, k.labelParts)}<span class="sub">${gnDetail(k.labelParts) ? `<span>${esc(gnDetail(k.labelParts))}</span>` : ''}${oeHash(k.id)}</span></div></li>`).join('')}</ul>` : ''}
+        <div class="row oe-acts"><button class="btn small primary" data-act="oe-from-current" ${empties.length && cur.kits.length ? '' : 'disabled aria-describedby="oe-from-why"'}>${ic('plus')}Save as a new outfit</button>
+          ${elsewhere.length ? '<label class="toggle"><input type="checkbox" role="switch" data-oe="with-props" checked><span class="track" aria-hidden="true"></span> with the hat and glasses</label>' : ''}
+          ${!cur.kits.length ? '<span class="note" id="oe-from-why">Nothing to copy: no garments are listed.</span>' : empties.length ? '<span class="note">Copies it into the first empty outfit slot, where you can change it.</span>' : '<span class="note" id="oe-from-why">No empty outfit slot. Empty one first.</span>'}</div></div>`;
+    } else {
+      const t = oeNow(s.file, who, c, sel), kits = t ? t.kits : [], q = OE.q.trim().toLowerCase(), i = c.slots.findIndex(x => x.slot === sel);
+      const all = oeFind(c, who, kits, q), found = all.slice(0, 12), hashy = /^(0x)?[0-9a-f]{1,8}$/i.test(OE.q.trim());
+      const labels = c.labels.map(l => `<option value="${l.hash}" ${t && t.label === l.hash ? 'selected' : ''}>${esc(l.name || '0x' + l.hash.toUpperCase())}</option>`).join('');
+      const others = c.slots.filter(sl => sl.slot !== sel && !oeNow(s.file, who, c, sl.slot));
+      const saves = (S.state?.slots || []).filter(x => x.file !== s.file);
+      const edited = sel in dr.slots, x = oeSlotLabel(c, c.slots[i], s.file, who);
+      const rows = kits.map(([id, st]) => oeRow(c, {...oeKitInfo(c, id), state: st}, true)).join('');
+      body = `<div class="oe-panel"><div class="oe-panel-head"><h4>${esc(`Slot ${i + 1}`)}${x.t ? `: <span${x.name === 'Outfit' ? '' : ' data-no-i18n'}>${esc(x.name)}</span>` : ''}</h4>${edited ? '<span class="ga-flag new">Edited</span>' : ''}${x.t ? '' : '<span class="ga-flag">Empty</span>'}</div>
+        <div class="oe-meta"><label class="ga-sel oe-name"><span>Name</span><select data-oe="label"><option value="00000000" ${!t || t.label === '00000000' ? 'selected' : ''}>(none: empty slot)</option>${labels}</select></label>
+          <label class="ga-sel oe-flag"><span>Flag</span><input type="number" class="in" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></label>
+          <p class="note" id="oe-flag-help">The flag’s meaning is unknown; only 0, or the value the game already wrote for this outfit, is written.</p></div>
+        <h5 class="oe-sub">${kits.length ? esc(kits.length === 1 ? '1 garment' : `${nf.format(kits.length)} garments`) : 'Garments'}</h5>
+        ${kits.length ? `<ul class="oe-kits">${rows}</ul>` : empty('No garments in this slot yet. Search below to add some, or pick “Worn now” and save what is worn as a new outfit.', 'shirt')}
+        <div class="oe-add"><h5 class="oe-sub" id="oe-add-h">Add a garment</h5>
+          <search class="finder"><span class="search">${ic('search')}<input id="oe-q" type="search" class="in" data-oe="q" aria-labelledby="oe-add-h" placeholder="Search by name, type or hash" value="${esc(OE.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></span>
+            ${hashy ? `<button class="btn small" type="button" data-act="oe-add-hash">${ic('plus')}Add this hash</button>` : ''}</search>
+          ${found.length ? `<ul class="oe-found" aria-label="Matching garments">${found.map(f => `<li><div class="oe-kit-txt">${gnName(f.id, f.p, f.n)}<span class="sub">${gnDetail(f.p) ? `<span>${esc(gnDetail(f.p))}</span>` : ''}${f.seen ? '<span>worn by this character in a record</span>' : ''}${oeHash(f.id)}</span></div>
+              <button type="button" class="btn small" data-act="oe-add" data-id="${f.id}">${ic('plus')}<span>Add</span></button></li>`).join('')}</ul>${all.length > found.length ? `<p class="note">${esc(`${nf.format(all.length - found.length)} more match. Add a word to narrow it, such as a style number.`)}</p>` : ''}`
+            : q.length >= 2 ? `<p class="note">${hashy ? 'Nothing listed matches. Add this hash to try it: the check says whether the game has written it for this character.' : 'Nothing matches. Try another word, such as “jeans”, “boots” or “cap”.'}</p>` : '<p class="note">Type at least two letters. Garments from the item catalogue and garments the game has written for this character are found.</p>'}</div>
+        <div class="oe-tools"><button class="btn small" data-act="oe-clear" ${t ? '' : 'disabled'}>Empty this slot</button>
+          <button class="btn small quiet" data-act="oe-restore" ${edited ? '' : 'disabled'}>${ic('restore')}Restore the original</button>
+          ${others.length ? `<label class="ga-sel"><span>Duplicate to</span><select data-oe="dup"><option value="">…</option>${others.map(sl => `<option value="${sl.slot}">${esc(`Slot ${c.slots.indexOf(sl) + 1}`)}</option>`).join('')}</select></label>` : ''}
+          ${saves.length ? `<label class="ga-sel"><span>Copy to save</span><select data-oe="copy"><option value="">…</option>${saves.map(z => `<option value="${esc(z.file)}">${esc(z.subtitle || z.inner || z.file)}</option>`).join('')}</select></label>` : ''}
+          <button class="btn small quiet" data-act="oe-export" ${t ? '' : 'disabled'}>Export JSON</button>
+          <label class="btn small quiet file-btn">Import JSON<input type="file" accept="application/json,.json" data-oe="import" class="vh"></label></div></div>`;
+    }
+    const ch = OE.check[s.file];
+    const checkOut = !ch ? '' : ch.refused ? `<div class="callout danger">${esc(oeErr[ch.refused] || ch.refused)}${ch.detail ? ` <span class="note" data-no-i18n>${esc(ch.detail)}</span>` : ''}</div>`
+      : `<div class="callout${Object.values(ch.problems?.[who] || {}).some(ps => ps.length) ? '' : ' info'}">${Object.entries(ch.problems?.[who] || {}).map(([sl, ps]) => ps.length ? `<p>${esc(`Slot ${c.slots.findIndex(z => z.slot === sl) + 1}`)}: ${ps.map(p => esc(oeErr[p] || p)).join(' ')}</p>` : '').join('')}
+         <p class="note">Preview: ${(ch.preview || []).map(p => esc(p.label)).join('; ') || 'nothing to change'}</p></div>`;
+    const n = Object.keys(dr.slots).length, undo = (OE.hist[s.file] || []).length;
+    const status = n ? `${nf.format(n)} slot(s) edited, saved with “Save edits”.` : 'No slot edited yet. Pick a slot above and change its garments or name; the changes are listed here.';
+    return head + oePicker(s, who, c, sel) + body + `
+      <div class="oe-bar${n ? ' is-on' : ''}"><p class="oe-status" aria-live="polite">${esc(status)}</p>
+        <div class="row"><button class="btn small primary" data-act="oe-check" ${n ? '' : 'disabled aria-describedby="oe-why"'}>${ic('check')}Check the changes</button>
+          <button class="btn small quiet" data-act="oe-undo" ${undo ? '' : 'disabled aria-describedby="oe-why"'}>${ic('restore')}Undo</button>
+          ${n && !ch ? '<span class="note">Check before saving: it shows what the game would refuse.</span>' : ''}${!n ? '<span class="note" id="oe-why">Nothing to check or undo yet.</span>' : ''}</div>
+        <label class="toggle oe-ack"><input type="checkbox" role="switch" data-oe="ack" ${dr.acknowledgeUnverified ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Write unverified states or names too (a way of wearing or a game title not yet seen on this garment or outfit)</label></div>${checkOut}`;
+  }
+  async function oeAddHash(s, who, slot, hash) {
+    const c = oeChar(s.file, who);
+    let st = null;
+    try { const r = await api(`/api/equip?file=${encodeURIComponent(s.file)}&who=${who}&hash=${encodeURIComponent(hash)}`); st = r.item?.state; hash = r.item?.hash || hash; }
+    catch (e) { toast(oeErr[e.code] || eqErr[e.code] || 'Couldn’t look that hash up.'); return; }
+    const id = hash.replace(/^0x/i, '').toLowerCase().padStart(8, '0');
+    const known = oeKitInfo(c, id);
+    const seen = [c.current, ...c.slots].flatMap(x => x?.kits || []).find(k => k.id === id);
+    const state = seen?.state || c.shown?.[id]?.[0] || st || '44e21c90';            // unknown: BASE, which the check flags as unverified
+    const t = oeNow(s.file, who, c, slot) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
+    if (t.kits.some(k => k[0] === id)) return;
+    oeSet(s.file, who, slot, {...t, kits: [...t.kits, [id, state]]});
+    if (!known.name && !st) toast('Unknown hash: Save Garage won’t write a garment the game hasn’t written for this character.');
+    wdRender(true);
+  }
+  async function onOutfitEditor(a, b) {
+    const s = slotOf(S.slot); if (!s) return;
+    const who = S.wd.who, c = oeChar(s.file, who); if (!c) return;
+    const sel = OE.sel[s.file]?.[who] || 'current';
+    if (a === 'oe-pick') { (OE.sel[s.file] ||= {})[who] = b.dataset.slot; OE.q = ''; wdRender(true); $(`[data-act="oe-pick"][data-slot="${b.dataset.slot}"]`)?.focus(); return; }
+    if (a === 'oe-copy') {                                     // a garment's hash to the clipboard, as Help's commands
+      const text = b.dataset.hash, done = () => toast('Copied.', 'ok');
+      const select = () => { const r = document.createRange(); r.selectNodeContents(b); const x = getSelection(); x.removeAllRanges(); x.addRange(r);
+        try { if (document.execCommand('copy')) done(); } catch { /* left selected */ } };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, select); else select();
+      return;
+    }
+    if (a === 'oe-check') {
+      const edit = oeEdit(draftOf(s.file).outfitEditor);
+      try { OE.check[s.file] = await api('/api/outfit-editor/check', {file: s.file, edit}); } catch (e) { OE.check[s.file] = {refused: e.code || 'request_failed'}; }
+      wdRender(true); return;
+    }
+    if (a === 'oe-undo') { const h = OE.hist[s.file]; if (h?.length) { draftOf(s.file).outfitEditor = JSON.parse(h.pop()); delete OE.check[s.file]; } wdRender(true); return; }
+    if (a === 'oe-from-current') {
+      const empty = c.slots.find(sl => !oeNow(s.file, who, c, sl.slot)); if (!empty) return;
+      const props = $('[data-oe="with-props"]')?.checked ? c.current.wornElsewhere : [];
+      const kits = c.current.kits.map(k => [k.id, k.state]);
+      for (const h of props) {                                 // the game's own saved outfits hold the worn hat or glasses too
+        try { const r = await api(`/api/equip?file=${encodeURIComponent(s.file)}&who=${who}&hash=${h}`); kits.push([h, r.item?.state || '44e21c90']); } catch { kits.push([h, '44e21c90']); }
+      }
+      oeSet(s.file, who, empty.slot, {kits, label: 'cbe62f7c', flag: 0});
+      OE.sel[s.file][who] = empty.slot; wdRender(true); return;
+    }
+    if (sel === 'current') return;
+    const t = oeNow(s.file, who, c, sel);
+    if (a === 'oe-remove') { const kits = t.kits.filter(k => k[0] !== b.dataset.id); oeSet(s.file, who, sel, {...t, kits}); }
+    else if (a === 'oe-add') { await oeAddHash(s, who, sel, b.dataset.id); return; }
+    else if (a === 'oe-add-hash') { const v = $('[data-oe="q"]')?.value.trim(); if (v) await oeAddHash(s, who, sel, v); return; }
+    else if (a === 'oe-clear') oeSet(s.file, who, sel, null);
+    else if (a === 'oe-restore') { (OE.hist[s.file] ||= []).push(JSON.stringify(draftOf(s.file).outfitEditor || {})); delete oeDraft(s.file, who).slots[sel]; delete OE.check[s.file]; }
+    else if (a === 'oe-export') {
+      try {
+        const x = sel in (draftOf(s.file).outfitEditor?.[who]?.slots || {}) ? null : await api(`/api/outfit-editor/export?file=${encodeURIComponent(s.file)}&who=${who}&slot=${sel}`);
+        const data = x || {format: 'save-garage-outfit', version: 1, character: who, slot: sel, label: t.label, labelName: c.labels.find(l => l.hash === t.label)?.name || null, flag: t.flag, kits: t.kits};
+        const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
+        link.download = `outfit-${who}-${sel}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+      } catch (e) { toast(oeErr[e.code] || 'Couldn’t export it.'); }
+      return;
+    }
+    wdRender(true);
+  }
+  async function onOutfitEditorChange(el) {
+    const s = slotOf(S.slot); if (!s) return;
+    const who = S.wd.who, c = oeChar(s.file, who), k = el.dataset.oe, sel = OE.sel[s.file]?.[who] || 'current';
+    if (k === 'slot') { (OE.sel[s.file] ||= {})[who] = el.value; OE.q = ''; wdRender(true); return; }
+    if (k === 'q') return;                                     // typed: handled on input (oeSearch)
+    if (k === 'ack') { oeDraft(s.file, who).acknowledgeUnverified = el.checked; delete OE.check[s.file]; return; }
+    if (k === 'with-props' || !c || sel === 'current') return;
+    const t = oeNow(s.file, who, c, sel) || {kits: [], label: '00000000', flag: 0};
+    if (k === 'label') oeSet(s.file, who, sel, el.value === '00000000' && !t.kits.length ? null : {...t, label: el.value});
+    else if (k === 'flag') { const f = Number(el.value); if (Number.isInteger(f) && f >= 0 && f <= 999) oeSet(s.file, who, sel, {...t, flag: f}); else wdRender(true); }
+    else if (k === 'state') {
+      oeSet(s.file, who, sel, {...t, kits: t.kits.map(([g, st]) => [g, g === el.dataset.id ? el.value : st])});
+      wdRender(true); $(`[data-oe="state"][data-id="${el.dataset.id}"]`)?.focus(); return;
+    }
+    else if (k === 'dup' && el.value) { oeSet(s.file, who, el.value, t ? JSON.parse(JSON.stringify(t)) : null); OE.sel[s.file][who] = el.value; }
+    else if (k === 'copy' && el.value) {
+      const d2 = draftOf(el.value); d2.outfitEditor ||= {}; (d2.outfitEditor[who] ||= {slots: {}}).slots[sel] = t ? JSON.parse(JSON.stringify(t)) : null;
+      toast('Copied into the other save’s draft, same slot. Check it there before saving.'); renderPending?.();
+    } else if (k === 'import' && el.files?.[0]) {
+      try {
+        const r = await api('/api/outfit-editor/import', {data: JSON.parse(await el.files[0].text())});
+        if (r.refused) toast(oeErr[r.refused] || r.refused);
+        else if (r.character !== who) toast(`That outfit is ${whoName(r.character)}’s.`);
+        else { oeSet(s.file, who, sel, r.target); toast('Imported into this slot. Check the changes before saving.'); }
+      } catch (e) { toast(oeErr.bad_export); }
+    }
+    wdRender(true);
+  }
   // ---- Saved outfits (engine/outfits.py): ready-made saved outfits copied into Lucia's and Jason's outfit slots (the
-  // outfits of two finished saves from other players, and nine of Lucia's tested on a PS5), and clearing or replacing a
-  // slot already in use. A part of Wardrobe and gear (WD_MORE); GET /api/items carries what each character can take and
-  // each outfit slot's occupancy ('outfits'). There are more outfits than slots, so an outfit goes into any empty outfit
-  // slot (the engine picks which: its own first) or replaces the outfit in a slot the player picks. The draft is
+  // outfits of two finished saves from other players, and 18 of Lucia's and seven of Jason's tested on a PS5), and
+  // clearing or replacing a slot already in use. A part of Wardrobe and gear (WD_MORE); GET /api/items carries what each character can take and
+  // each outfit slot's occupancy ('outfits'). There are more outfits than slots, so an outfit goes into an empty outfit
+  // slot (the engine picks which: the first in the save's order) or replaces the outfit in a slot the player picks. The
+  // game lists 10 saved outfits a character though the save has 11 slots, so no more than 10 are ever filled ('limit';
+  // a character's 'free' is the room left under it, 'over' when a save already has 11). The draft is
   // d.outfits[who] = [ids] to add, or {add: [ids], clear: [slot hexes], place: {id: slot hex}} once a slot is cleared or
   // replaced (ofPicks, ofClears, ofPlaces and ofSetDraft read and write it). Outfit and garment names are the game's,
   // kept as they are; a variant (hood up, hood down) is the page's own words
   const OF_KIT_BYTES = 73, OF_ROW_BYTES = 70;         // an outfit's garment in its record ({KitName, StateName} and a comma); a wardrobe row
-  const OF_VARIANT = {hood_up: '(hood up)', hood_down: '(hood down)'};
+  // the page's words for an outfit that shares its game name with another (outfitdata 'variant'), shown after the name
+  const OF_VARIANT = {hood_up: '(hood up)', hood_down: '(hood down)', hi_vis_vest: '(hi-vis vest)', flight_attendant: '(flight attendant)',
+    yellow_hi_vis: '(yellow hi-vis)', cream_suit: '(cream suit)', bandana: '(bandana)', chapter_2_jacket: '(Chapter 2 jacket)',
+    cap_vest_jeans: '(cap, vest, jeans)', blacked_out: '(blacked-out biker)', hospital_gown: '(hospital gown)'};
+  const OF_DISCORD = 'https://discord.gg/7EMQKtMX48';   // the Save Garage Discord (README), whose outfit showcase shows every outfit
+  const ofLimit = file => ofData(file)?.limit || 10;   // the most saved outfits the game lists a character
   const ofData = file => { const R = S.items[file]; return R && !R.failed ? R.outfits || null : null; };
   const ofChar = (file, who) => ofData(file)?.characters?.find(c => c.key === who) || null;
   // an outfit's garments can be added (the inventory read, or it holds no catalogue garment)
@@ -2729,10 +3273,13 @@
   const ofAuto = (file, who) => { const c = ofChar(file, who); if (!c || c.problem) return [];
     const picked = new Set(ofPicks(file, who)), place = ofPlaces(file, who);
     return c.outfits.filter(o => picked.has(o.id) && !place[o.id] && ofCan(c, o)); };
-  // the empty outfit slots there will be for outfits without a place: the empty ones, plus the cleared ones nothing replaces
+  // the room there will be for outfits without a place, as the engine counts it: the game lists 10 a character, so the
+  // slots in use after the clears and replaces (a replace keeps the count) leave 10 less that, never below 0 (an 11th
+  // filled slot, from the game or an older edit, leaves none)
   const ofRoom = (file, who) => { const c = ofChar(file, who); if (!c || c.problem || c.free == null) return 0;
-    const placed = new Set(Object.values(ofPlaces(file, who)));
-    return c.free + ofClears(file, who).filter(sl => !placed.has(sl)).length; };
+    const placed = new Set(Object.values(ofPlaces(file, who))), clears = ofClears(file, who);
+    const replaced = clears.filter(sl => placed.has(sl)).length, after = c.inUse - clears.length + replaced;
+    return Math.max(0, Math.min(ofLimit(file) - after, (c.empty ?? c.free) + clears.length - replaced)); };
   // the room left for more picks
   const ofLeft = (file, who) => Math.max(0, ofRoom(file, who) - ofAuto(file, who).length);
   // the picked outfits that will actually be written: the replaces, and as many of the others as there is room for (the
@@ -2770,17 +3317,21 @@
     }
     return n;
   }
-  // a garment's name: the catalogue's (the game's text, else its type), else the type of the name a hash search found
+  // a garment's name: the catalogue's game text, else its readable name (gnParts: costume pieces have one too), else the
+  // type of the name a hash search found; null (counted as a costume piece) when only its kind is known
   function ofGarmentName(g) {
-    const e = WDX?.byId.get(g.id);
+    const e = WDX?.byId.get(g.id), p = e?.t ? null : gnParts(g.id);
+    if (p) return p[4] === 'kind' ? null : p[0];
     if (e && (e.t || e.n)) return e.name;
     const m = /^garment_s01_([a-z]+)_(?:fr1|mr1)_\d{3}_\d{3}$/.exec(g.n || '');
     return m ? S.catalog?.types?.[m[1]] || ofData(S.slot)?.types?.[m[1]] || m[1] : null;
   }
-  // an outfit as a card: its box, its name (the game's) or number, where it was found, a short list of its garments (the
-  // catalogue's names; costume pieces no save holds as an item are counted) and what picking it does, or why it can't be.
-  // replacing: this outfit replaces one in a slot chosen under Your outfit slots; room: an empty slot is left for it
-  function ofCard(c, o, title, on, replacing, room) {
+  // an outfit as a card: its box, its name (the game's) or number, where it was found and whether it was tested on a PS5,
+  // a short list of its garments (the catalogue's names; costume pieces no save holds as an item are counted), what PS5
+  // testing showed about wearing it (outfitdata 'notes', translated) and what picking it does, or why it can't be.
+  // replacing: this outfit replaces one in a slot chosen under Your outfit slots; room: there is room left for it under
+  // the game's limit; lim: that limit (10)
+  function ofCard(c, o, title, on, replacing, room, lim) {
     const can = ofCan(c, o), pickable = can && (on || room), names = [], adds = [];
     let pieces = 0;
     for (const g of o.garments) {
@@ -2792,14 +3343,16 @@
     const note = o.state === 'has' ? 'Already in this save.'
       : !can ? 'Its wardrobe items can’t be added to this inventory.'
       : replacing ? 'Will replace one of your outfits.'
-      : !pickable ? 'No empty outfit slot left. Empty or replace one under Your outfit slots.'
+      : !pickable ? `No room left: the game shows ${nf.format(lim)} saved outfits. Empty or replace one under Your outfit slots.`
       : adds.length === 1 ? 'Adds 1 garment to the wardrobe.' : adds.length ? `Adds ${nf.format(adds.length)} garments to the wardrobe.` : '';
     const id = `of-${c.key}-${o.id}`, checked = (pickable && on) || o.state === 'has';
     return `<li class="of-card${checked ? ' on' : ''}${pickable ? '' : ' off'}"><label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${pickable ? '' : 'disabled'}
           aria-describedby="${id}-g${note ? ` ${id}-note` : ''}">
         <span class="txt">${title ? ofTitleHtml(o, title) : `<span class="nm">${esc(`Outfit ${o.number}`)}</span>`}
-        <span class="wd-tag">${o.src === 'both' ? 'In both saves' : o.tested ? 'Tested on PS5' : 'In one save only'}</span></span></label>
-      <ul class="of-garments" id="${id}-g">${names.join('')}</ul>${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}</li>`;
+        ${o.src === 'leonida' ? '' : `<span class="wd-tag">${o.src === 'both' ? 'Found in 2 players’ saves' : 'Found in 1 player’s save'}</span>`}
+        ${o.tested ? '<span class="wd-tag">Tested on PS5</span>' : ''}</span></label>
+      <ul class="of-garments" id="${id}-g">${names.join('')}</ul>
+      ${o.notes?.length ? `<ul class="of-tips">${o.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}</li>`;
   }
   // an outfit's name as the page shows it: the game's name (numbered when two share it) and the variant in the page's words
   const ofTitleHtml = (o, title) => `<span class="nm"><span data-no-i18n>${esc(title)}</span>${o.variant && OF_VARIANT[o.variant] ? ` <span class="of-var">${OF_VARIANT[o.variant]}</span>` : ''}</span>`;
@@ -2816,11 +3369,16 @@
       <label class="of-slot-ctl"><span class="vh">What to do with this outfit slot</span>
         <select data-of-slot="${who}|${sl.slot}">${opts.join('')}</select></label></li>`;
   }
-  // the part's page: the character's outfits, the occupied slots' clear/replace controls, the empty-slot count and the actions
+  // the part's page: the intro (with the car trunk tip and the Discord's outfit showcase), the room left under the game's
+  // limit of 10 (and a warning when a save has 11 filled), the actions, the ready-made outfits' cards, then the occupied
+  // slots' clear/replace controls (below the cards, so the outfits are what people see first)
   function ofMain(s, who) {
-    const O = ofData(s.file);
+    const O = ofData(s.file), lim = ofLimit(s.file);
+    const ps5 = w => O?.characters?.find(x => x.key === w)?.outfits.filter(o => o.src === 'leonida').length || 0;
     const head = `<div class="section-head of-head"><h3>Saved outfits</h3>${riskTag('tested')}
-        <p>Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and nine of Lucia’s that were tested on a PS5. Each outfit goes into an empty outfit slot, and a slot you already use can be emptied or replaced with any of them below.</p></div>`;
+        <p>Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and ${nf.format(ps5('lucia') || 18)} of Lucia’s and ${nf.format(ps5('jason') || 7)} of Jason’s that were tested on a PS5. Each outfit goes into an empty outfit slot, up to the ${nf.format(lim)} the game shows, and a slot you already use can be emptied or replaced with any of them below.</p>
+        <p class="note">Add an outfit to a car trunk (Add to trunk) to keep props like goggles, tanks, masks and bandanas.</p>
+        <p class="note"><a href="${OF_DISCORD}" target="_blank" rel="noopener noreferrer">See every outfit in the Discord’s outfit showcase.${ic('external', 1)}</a></p></div>`;
     if (!O) return head + '<div class="callout">This part of the save can’t be read yet.</div>';
     const c = O.characters.find(x => x.key === who);
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'outfits_layout')] || ERR.save_outfits_layout)}</div>`;
@@ -2828,28 +3386,34 @@
     const placed = new Set(ofPlaced(s.file, who).map(o => o.id)), room = ofLeft(s.file, who);
     const left = Math.min(room, open.filter(o => !picks.has(o.id)).length);
     const leftAll = ['lucia', 'jason'].reduce((n, w) => n + Math.min(ofLeft(s.file, w), ofOpen(s.file, w).filter(o => !ofPicks(s.file, w).includes(o.id)).length), 0);
-    const projFree = Math.max(0, Math.min(O.slots || 11, room));   // empty-slot adds lower it, pure clears raise it, replaces are net zero
+    const projFree = Math.max(0, Math.min(lim, room));   // empty-slot adds lower it, pure clears raise it, replaces are net zero
     const key = o => o.name + '|' + (o.variant || '');
     const num = {}; for (const o of c.outfits) if (o.name) num[key(o)] = (num[key(o)] || 0) + 1;
-    const seen = {}, titleGame = {};                     // two outfits with one name (Lucia's Nudist, her Jumpsuit) are numbered
+    const seen = {}, titleGame = {};                     // two outfits with one name (Lucia's Jumpsuit, Jason's Police) are numbered
     for (const o of c.outfits) titleGame[o.id] = o.name ? o.name + (num[key(o)] > 1 ? ` (${seen[key(o)] = (seen[key(o)] || 0) + 1})` : '') : null;
     const titleDisp = o => (titleGame[o.id] || `Outfit ${o.number}`) + (o.variant && OF_VARIANT[o.variant] ? ' ' + OF_VARIANT[o.variant] : '');
     const titleOf = o => titleGame[o.id] ? ofTitleHtml(o, titleGame[o.id]) : `<span>${esc(`Outfit ${o.number}`)}</span>`;
-    const cards = c.outfits.map(o => ofCard(c, o, titleGame[o.id], picks.has(o.id), placed.has(o.id), room > 0)).join('');
+    const cards = c.outfits.map(o => ofCard(c, o, titleGame[o.id], picks.has(o.id), placed.has(o.id), room > 0, lim)).join('');
     const occupied = ofOccupied(s.file, who);
     const slots = occupied.length ? `<div class="of-slots"><h4>Your outfit slots</h4>
         <p class="note">Each outfit slot this save already uses. Empty one to free it, or replace it with any of the saved outfits below.</p>
         <ul class="of-slot-list" aria-label="Your outfit slots">${occupied.map(sl => ofSlotRow(c, s.file, sl, titleDisp, titleOf)).join('')}</ul></div>` : '';
     return head + `<div class="callout">Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.</div>
       ${c.itemsProblem ? `<p class="note">${esc(ERR['save_' + c.itemsProblem] || ERR.save_items_layout)}</p>` : ''}
-      <div class="wd-stats of-stats"><span><span class="lbl">Empty outfit slots left</span> <b class="wd-val">${esc(`${nf.format(projFree)} of ${nf.format(O.slots || 11)}`)}</b></span></div>
+      <div class="wd-stats of-stats"><span><span class="lbl">Outfit slots left</span> <b class="wd-val">${esc(`${nf.format(projFree)} of ${nf.format(lim)}`)}</b></span></div>
+      <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O.slots || 11)} outfit slots at most, starting from the first empty one.</p>
+      ${c.over ? `<div class="callout of-over" role="status">All ${nf.format(c.inUse)} outfit slots are in use, but the game shows ${nf.format(lim)}, so one of these outfits may not show.</div>` : ''}
       <div class="row of-acts"><button class="btn small primary" data-act="of-these" data-who="${who}" ${left ? '' : 'disabled'}>Add these outfits</button>
         <button class="btn small" data-act="of-all" ${leftAll ? '' : 'disabled'}>Add all saved outfits</button>
         <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size || ofClears(s.file, who).length ? '' : 'disabled'}>Clear picks</button></div>
-      <p class="note of-note-all">Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed.</p>
+      <p class="note of-note-all">Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed, up to the ${nf.format(lim)} the game shows.</p>
+      <div class="ga-up-bar of-to-editor"><span class="ga-up-bar-txt">${ic('shirt')}<span><b>Want your own outfit?</b> Build one from any garments, or change a saved one, in the Outfit editor.</span></span>
+        <span class="ga-up-bar-acts"><button type="button" class="btn small" data-act="wd-cat" data-cat="outfit-editor">Open the Outfit editor${ic('chevron-right', 1)}</button></span></div>
       ${open.length || picks.size || occupied.length ? '' : empty('Nothing to add: each outfit is in this save already, or its slot holds another outfit.', 'check')}
-      ${slots}
-      <ul class="of-list" aria-label="Saved outfits">${cards}</ul>`;
+      <div class="of-ready"><h4>Ready-made outfits</h4>
+        <p class="note">“Found in 2 players’ saves” or “1 player’s save”: copied from saves other players shared. “Tested on PS5”: listed and worn in the game on a PS5.</p>
+        <ul class="of-list" aria-label="Saved outfits">${cards}</ul></div>
+      ${slots}`;
   }
   // Add these outfits (the character shown), Add all saved outfits (both characters) and Clear picks (the character shown).
   // Adding picks the outfits listed first, as many as there are empty slots, and keeps any clears/replaces already chosen;
@@ -2915,7 +3479,7 @@
   const GA_LEGEND = {garage_seen: 'Its kind of vehicle is parked in garages the game wrote.', garage_unseen: 'Never seen in a garage the game wrote: it may not spawn.',
     edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a complete stock or saved parts record so the car spawns with wheels, doors and bodywork.',
     norecord: 'No game save has a parts record for it yet, so it arrives without wheels. Only with Experimental on.',
-    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Not tested on a PS5 by Save Garage.'};
+    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.'};
   // a model the engine adds only with experimental (garage.py no_parts_record): it would go in without a record, which
   // spawns without wheels (the Jugular, Discord "Jugular gifted"); the curated special vehicles keep their own section
   const gaBare = m => !!m && !!m.noRecord && !m.special;
@@ -2933,7 +3497,7 @@
   const GA_UP_DETAIL = {turbo: 'Forced induction for stronger acceleration', transmission: 'Upgraded gearbox for quicker shifts', nitrous: 'Nitrous oxide boost system'};
   const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; return g; };
   const gaUpCount = u => Object.values(u || {}).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0);
-  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length;
+  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + (g?.tracker ? 1 : 0);
   // a pick's key: its spot (one car a spot), its edition car, or a car copied without a spot; uid keeps a pick's place and
   // its controls' ids while its spot changes
   const gaKey = a => a.edition ? 'e:' + a.model : a.spot ? 's:' + a.spot : 'a:' + a.model + ':' + a.uid;
@@ -2968,6 +3532,7 @@
       if (/^[0-9a-f]{8}$/.test(k) && ids.length) g.upgrades[k] = [...new Set([...(g.upgrades[k] || []), ...ids])];
     }
     if (e.experimental) g.exp = true;
+    if (e.tracker === true) g.tracker = true;           // the tracker removal: gaTidy drops it where the save can't take it
   }
   const gaCanAdd = (file, plan) => gaVehicles(file) < (S.garage[file].maxVehicles || 40) && !!(gaTarget(file, plan) || gaSpotFor(file, plan));
   // the garage edit as garage.py takes it: edition cars first, then cars with a spot, then cars without one (which take
@@ -2986,13 +3551,13 @@
     const untag = Object.keys(g.untag || {});
     return {...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
             ...(upgrades.length ? {upgrades} : {}), ...(remove.length ? {remove} : {}), ...(replace.length ? {replace} : {}),
-            ...(untag.length ? {untag} : {}), ...(g.exp ? {experimental: true} : {})};
+            ...(untag.length ? {untag} : {}), ...(g.tracker ? {tracker: true} : {}), ...(g.exp ? {experimental: true} : {})};
   }
   // a plate as read() will show it, however it was written ("NZT EST", "NZTEST"), so the same plate is the same edit
   const gaPlateNorm = t => { if (!t) return ''; const p = gaParsePlate(t); return p.error ? String(t) : gaPlateText(p.l, p.r); };
   const gaSig = e => e ? JSON.stringify([(e.add || []).map(a => [a.model, a.spot || '', a.record || '', !!a.edition, gaPlateNorm(a.plate), !!a.police, a.standout || '']).sort(), [...(e.properties?.give || [])].sort(), !!e.experimental,
     (e.plates || []).map(p => [p.key, gaPlateNorm(p.to)]).sort(), (e.upgrades || []).map(u => [u.key, [...(u.add || [])].sort()]).sort(),
-    [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model]).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort()]) : '';
+    [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model]).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker]) : '';
   // the save's data, indexed once: the properties by id, the models by id with their search text, in list order
   function gaIndex(G) {
     if (G._ix) return G._ix;
@@ -3000,10 +3565,15 @@
     for (const e of G.editionCars || []) editionOf[e.garage] = e.edition;
     const strip = t => String(t || '').replace(/^'\d+\s+/, '');
     const rank = {garage_seen: 0, edition: 1, garage_unseen: 2};
-    const models = [...G.catalogue].map(m => ({...m, text: `${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()}))
+    const base = [...G.catalogue].map(m => ({...m, text: `${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()}));
+    // the police look as rows of their own (1.48.0, PS5-tested): "Police Tempesta" and "Police ’19 Buffalo", which a
+    // search for police finds first, each adding the model with the look picked (garage.py POLICE LOOK)
+    const police = base.filter(m => m.policeLook).map(m => ({...m, label: `Police ${m.label || m.name}`, policeRow: true,
+      text: `police ${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()}));
+    const models = [...base, ...police]
       .sort((a, b) => (rank[a.tag] ?? 3) - (rank[b.tag] ?? 3) || strip(a.label).localeCompare(strip(b.label)) || a.model.localeCompare(b.model));
     const standouts = new Map((G.standouts || []).map(v => [v.model + ':' + v.preset, v]));
-    return (G._ix = {props, models, byId: new Map(models.map(m => [m.model, m])), editionOf, standouts});
+    return (G._ix = {props, models, byId: new Map(base.map(m => [m.model, m])), editionOf, standouts});
   }
   const gaStandout = (X, a) => a.standout && X.standouts.get(a.model + ':' + a.standout);
   const gaStandoutGarage = g => !g.ambient && !g.planned && g.kind === 'garage';
@@ -3034,8 +3604,6 @@
     if (Object.values(g.add).some(a => !a.edition && !a.standout && gaBare(X.byId.get(a.model)))) return true;
     if (Object.values(g.replace || {}).some(r => gaBare(X.byId.get(r.model)))) return true;
     if (Object.values(g.add).some(a => a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental)) return true;
-    // a police look (garage.py POLICE LOOK: Neon Tide's method, not tried by Save Garage on a PS5)
-    if (Object.values(g.add).some(a => a.police)) return true;
     return Object.keys(g.give).some(pid => GA_EXP.has(X.props.get(pid)?.kind));
   }
   const gaCap = garage => Number(String(garage || '').slice(-1)) || 1;
@@ -3103,6 +3671,7 @@
     // a red-tag repair only for a car read() still offers it on, and not on a car going out
     const going = new Set([...Object.values(g.remove || {}), ...Object.values(g.replace || {})].map(r => r.ident));
     for (const k of Object.keys(g.untag || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.untagEdit)) delete g.untag[k];
+    if (g.tracker && S.garage[file]?.tracker?.state !== 'available') delete g.tracker;   // the save has it, or can't take it yet
     for (let i = 0; i < 3; i++) {
       const plan = gaPlan(file);
       if (!plan.bad.length) break;
@@ -3120,7 +3689,12 @@
   // the record a model is added with: "Car record", or a warning that it has none (it arrives without wheels)
   const gaRecordChip = m => (gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>'
     : gaBare(m) ? `<span class="wd-tag ga-tag--exp" title="${esc(GA_LEGEND.norecord)}">No parts record</span>` : '')
-    + (m?.policeLook && S.ga.exp ? `<span class="wd-tag ga-tag--exp" title="${esc(GA_LEGEND.police)}">Police look</span>` : '');
+    + (m?.policeRow ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.police)}">Police look</span>${GA_TESTED}` : '');
+  // "Tested on PS5" on a catalogue row: the police look, and the special vehicles a PS5 has shown (1.48.0)
+  const GA_TESTED = '<span class="wd-tag ga-tag--tested">Tested on PS5</span>';
+  // a catalogue row's own key: a police row and its model's ordinary row are counted apart
+  const gaRowKey = m => m.model + (m.policeRow ? ':police' : '');
+  const gaPickKey = a => a.model + (a.police ? ':police' : '');
   // what a car gets without asking (garage.py's "auto"): a garage_seen civilian car takes its stock or donor record
   // whenever one is available so it spawns complete (wheels, doors and bodywork) and registered; any other car keeps
   // a native stock record or a clean donor record. Mirrors garage._record_mode so the picker sends what the engine resolves.
@@ -3147,7 +3721,25 @@
     if (G.problem) return head + `<div class="callout danger">${esc(ERR['save_' + G.problem] || ERR.save_layout_changed)}</div>`;
     const plan = gaPlan(s.file);
     return head + `<div class="wd-sum ga-sum" id="ga-sum">${gaSummary(s, plan)}</div>`
-      + gaGarages(s, plan) + gaAddCar(s, plan) + gaEditions(s, plan) + gaStandouts(s, plan) + gaSpecials(s, plan) + gaProperties(s);
+      + gaGarages(s, plan) + gaTracker(s) + gaAddCar(s, plan) + gaEditions(s, plan) + gaStandouts(s, plan) + gaSpecials(s, plan) + gaProperties(s);
+  }
+
+  // the tracker removal (garage.py TRACKER REMOVAL, garagetracker.py; 1.48.0): the values Randy's optional mission
+  // "¡Dale Mamba!" writes, so a mod shop customises a car with an advanced tracker (a car Save Garage added among them)
+  // before it. PS5-tested on a Chapter 3 save (4 Dec 2026); whether Randy offers the mission afterwards isn't known yet.
+  // A switch while the save can take it; otherwise it says why not (read() gives the state)
+  const GA_TRACKER_STATE = {unlocked: 'Already unlocked in this save.',
+    done: 'Randy’s Mamba mission is done in this save, so the game has unlocked it already.',
+    too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
+    layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.'};
+  function gaTracker(s) {
+    const G = S.garage[s.file], g = gaDraft(s.file), st = G.tracker?.state;
+    if (!st) return '';
+    const on = st === 'available' ? !!g.tracker : st === 'unlocked' || st === 'done';
+    return `<div class="group ga-tracker${g.tracker ? ' is-on' : ''}"><div class="section-head"><h3>Tracker removal</h3>${riskTag('tested')}</div>
+      <label class="toggle"><input type="checkbox" role="switch" id="ga-tracker" data-ga-tracker aria-describedby="ga-tracker-help" ${on ? 'checked' : ''} ${st === 'available' ? '' : 'disabled'}><span class="track" aria-hidden="true"></span> Unlock tracker removal</label>
+      <p class="note" id="ga-tracker-help">Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.</p>
+      ${GA_TRACKER_STATE[st] ? `<p class="note ga-tracker-state">${GA_TRACKER_STATE[st]}</p>` : ''}</div>`;
   }
 
   // the cars, the bytes and inventory slots the picks add, as garage.py writes them (to within a few bytes a row)
@@ -3189,7 +3781,19 @@
     for (const ids of Object.values(g.upgrades || {})) {
       for (let i = 0; i < (ids || []).length; i++) { row(false); out.bytes += 16; }   // one main row plus 4 bytes in the vehicle record
     }
+    if (g.tracker) out.bytes += 112;                                                // the tracker removal: two content bools, no rows
     return out;
+  }
+  // the size limit is the Autosave's only (its fixed 2 MiB slot, savedit.AUTOSAVE_MAX): when the open save is the Autosave
+  // and an edit passes it, a side note says manual saves have none, and offers Copy to other saves when there is a manual
+  // save to copy to
+  const AUTOSAVE = 'sdimg_sce_sdmemory';
+  const tooBig = code => code === 'save_autosave_too_big' || code === 'autosave_too_big';
+  function autosaveNote(file) {
+    if (file !== AUTOSAVE) return '';
+    const manual = (S.state?.slots || []).some(x => x.file !== AUTOSAVE);
+    return `<div class="callout info autosave-tip">Manual saves don’t have this limit. In the game, make a manual save (pause menu, Game, Save), then open that save here and pick the same changes.${manual
+      ? ` <button class="btn small" data-act="copy-open-manual">${ic('copy')}Copy these edits to a manual save</button>` : ''}</div>`;
   }
   // the whole save after the Wardrobe and Garage picks: what they add, the size, and the Autosave's limit
   function editSize(file) {
@@ -3218,7 +3822,7 @@
       z.add ? `<span class="lbl">Size</span> <b class="wd-val">${esc(`About ${kb(z.add)} KB more, ${mb(z.size)} MB in all`)}</b>` : '',
       slots != null ? `<span class="lbl">Inventory slots</span> <b class="wd-val">${esc(`${nf.format(slots)} of ${nf.format(itemMax)}`)}</b>` : ''].filter(Boolean);
     const warn = [];
-    if (z.limit && z.add) warn.push(z.size > z.limit ? `<div class="callout danger">${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take. Pick fewer cars and garages, or add them to a manual save instead.`)}</div>`
+    if (z.limit && z.add) warn.push(z.size > z.limit ? `<div class="callout danger">${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take. Pick fewer cars and garages, or add them to a manual save instead.`)}</div>${autosaveNote(s.file)}`
       : `<p class="note">${esc(`The Autosave can hold at most ${mb(z.limit)} MB.`)}</p>`);
     if (cars > max) warn.push(`<div class="callout danger">${esc(`More than the ${nf.format(max)} vehicles the phone lists. Pick fewer cars.`)}</div>`);
     if (slots != null && slots > itemMax) warn.push(`<div class="callout danger">${esc(`There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to ${nf.format(itemMax)} slots, the most a save has been tested with on a PS5. Pick fewer.`)}</div>`);
@@ -3252,8 +3856,8 @@
     if (extra && !open) pills.push(`<span class="ga-mod-chip is-part">${esc(extra === 1 ? '1 part' : `${extra} parts`)}</span>`);
     // the red tag (garage.py RED TAG): the bit the game sets on a car it hasn't registered to the player, which
     // Save Garage 1.42.2 to 1.44.1 wrote on every car it added; only an added car's can be cleared here
-    if (v.tagged) pills.push(v.key && g.untag[v.key] ? `<span class="ga-mod-chip is-new">${ic('restore')}Red tag cleared</span>`
-      : `<span class="ga-mod-chip is-tag" title="${esc(T(v.untagEdit ? GA_TAG_HELP.added : GA_TAG_HELP.game))}">Red tag</span>`);
+    // (1.46.0: no red tag chip. A PS5 test showed that bit doesn't cause the red tag: a car added the 1.44.1 way, with
+    // it set, had no tag and took mods. Cars added by 1.42.2 and later aren't tagged; see GA_TAG_NOTE.)
     return pills.length ? `<div class="ga-car-meta">${pills.join('')}</div>` : '';
   }
   function gaCarStagedCount(file, v) {
@@ -3274,7 +3878,7 @@
     const custBtn = canCustom
       ? `<button class="btn small quiet ga-cust-btn${open ? ' is-open' : ''}${staged ? ' has-edits' : ''}" data-act="ga-customize" data-spot="${spot}" aria-expanded="${open}" aria-controls="${sid}-mod" aria-describedby="${sid}-n">${ic('gauge')}Customize${staged ? `<span class="ga-cust-n">${staged}</span>` : ''}${ic('chevron-down')}</button>`
       : '';
-    const untagBtn = v.untagEdit && v.key
+    const untagBtn = false && v.untagEdit && v.key
       ? `<button class="btn small quiet ga-untag${g.untag[v.key] ? ' is-on' : ''}" data-act="ga-untag" data-key="${esc(v.key)}" aria-pressed="${!!g.untag[v.key]}" aria-describedby="${sid}-n">${ic('restore')}${g.untag[v.key] ? 'Keep the red tag' : 'Clear the red tag'}</button>`
       : '';
     return `<div class="ga-car-acts">${custBtn}${untagBtn}
@@ -3299,7 +3903,9 @@
       <span class="ga-up-bar-acts">${missing ? `<button type="button" class="btn small" data-act="ga-up-all">${ic('plus')}Upgrade all parked cars</button>` : ''}
       ${staged ? `<button type="button" class="btn small quiet" data-act="ga-up-clear">${ic('restore')}Undo upgrades</button>` : ''}</span></div>`;
   }
-  // the red-tag repair for every car an editor added with the tag (garage.py RED TAG): one bar above the garages
+  // the red tag, after the 1.45.0 PS5 test (a car added the 1.44.1 way had no tag and took mods): what to do about an
+  // old car that has one. The 1.45.0 bar and per-car button that cleared a save bit are gone: that bit isn't the cause.
+  const GA_TAG_NOTE = 'Cars added by Save Garage 1.42.2 or later don’t get the red tag. If a car added by an older version has one and can’t be customised, remove it here and add it again.';
   const GA_TAG_HELP = {
     added: 'Earlier Save Garage versions and other editors set a flag on the cars they added that the game sets only on a car it hasn’t registered to you. It is the likeliest cause of the red tag that stops a car being customised.',
     game: 'The game itself set this flag. Save Garage leaves it alone.'};
@@ -3342,12 +3948,26 @@
       return `<li id="${sid}" tabindex="-1" class="${cls}${on ? ' is-target' : ''}${open ? ' is-open' : ''}"><span class="ga-n" id="${sid}-n">${esc(`Spot ${o.index + 1}`)}</span>
         <span class="ga-car">${what}${here}</span>${meta}${c?.v ? gaCarActions(s.file, c.v, o, sid) : ''}${panel}</li>`;
     };
-    const cards = plan.garages.map(x => {
-      const freeN = x.spots.filter(o => !o.car).length, totalN = x.spots.length;
-      const capFlag = x.kind !== 'impound' && totalN ? `<span class="ga-flag${freeN ? ' free' : ''}">${freeN ? esc(`${nf.format(freeN)} / ${nf.format(totalN)} free`) : 'Full'}</span>` : '';
-      return `<li class="ga-garage${x.planned ? ' is-new' : ''}${x.ambient ? ' is-parking' : ''}">
-        <div class="ga-head" id="${gaGid(x.key)}">${gaPropTitle(x.prop)}<span class="ga-flags">${capFlag}${x.ambient ? '<span class="ga-flag">Parking</span>' : ''}${x.planned ? '<span class="ga-flag new">Will be given</span>' : ''}</span></div>
-        <ol class="ga-spots">${[...x.spots].sort((a, b) => a.index - b.index).map(o => spotLine(x, o)).join('')}</ol></li>`;
+    // one card a property (1.48.0): its parking goes in the garage's card, under its own heading, and a parking spot that
+    // only mirrors the edition car standing in the garage's spot of the same number (garage.py _taken counts an edition
+    // car for both) isn't listed again, so an edition garage no longer shows twice with a second "Taken" card
+    const capFlag = (x, spots) => { const freeN = spots.filter(o => !o.car).length, totalN = spots.length;
+      return x.kind !== 'impound' && totalN ? `<span class="ga-flag${freeN ? ' free' : ''}">${freeN ? esc(`${nf.format(freeN)} / ${nf.format(totalN)} free`) : 'Full'}</span>` : ''; };
+    const mirror = (main, o) => !!(main && o.car?.taken && main.spots.some(m => m.index === o.index && (m.car?.v?.where === 'exclusive' || m.car?.pick?.edition)));
+    const byProp = new Map();
+    for (const x of plan.garages) { if (!byProp.has(x.pid)) byProp.set(x.pid, []); byProp.get(x.pid).push(x); }
+    const cards = [...byProp.values()].map(xs => {
+      const main = xs.find(x => !x.ambient), parks = xs.filter(x => x.ambient), head = main || parks[0];
+      const sorted = x => [...x.spots].sort((a, b) => a.index - b.index);
+      const parkLists = parks.map(x => [x, sorted(x).filter(o => !mirror(main, o))]).filter(([, spots]) => spots.length);
+      const body = main ? `<ol class="ga-spots">${sorted(main).map(o => spotLine(main, o)).join('')}</ol>` : '';
+      const parking = parkLists.map(([x, spots]) => main
+        ? `<div class="ga-park-head" id="${gaGid(x.key)}"><span class="ga-park-nm">Parking</span><span class="ga-flags">${capFlag(x, spots)}</span></div><ol class="ga-spots">${spots.map(o => spotLine(x, o)).join('')}</ol>`
+        : `<ol class="ga-spots">${spots.map(o => spotLine(x, o)).join('')}</ol>`).join('');
+      const headFlags = main ? capFlag(main, main.spots) : capFlag(head, parkLists[0]?.[1] || []) + '<span class="ga-flag">Parking</span>';
+      return `<li class="ga-garage${xs.some(x => x.planned) ? ' is-new' : ''}${main ? '' : ' is-parking'}">
+        <div class="ga-head" id="${gaGid(head.key)}">${gaPropTitle(head.prop)}<span class="ga-flags">${headFlags}${xs.some(x => x.planned) ? '<span class="ga-flag new">Will be given</span>' : ''}</span></div>
+        ${body}${parking}</li>`;
     }).join('');
     const placed = new Set([...plan.spots.values()].filter(o => o.car?.v).map(o => o.car.v));
     const loose = (G.vehicles || []).filter(v => !placed.has(v));
@@ -3370,7 +3990,7 @@
       + edLoose.map(a => `<li class="is-new">${gaPic(X.byId.get(a.model), 'ga-thumb')}${carName(X.byId.get(a.model))}<span class="ga-flag new">Will be added</span><span class="ga-flag">Waiting for delivery</span></li>`).join('');
     return `<div class="group ga-own"><div class="section-head"><h3>Your garages</h3>${riskTag('tested')}
         <p id="ga-plate-help">Select Customize on a parked car to change its plate or install Turbo, Transmission, and Nitrous — confirmed on a PS5. Plates take up to 3 letters or numbers on each side of the state emblem (3 on the right). Engine stages and visual mods vary by vehicle and aren’t editable yet.</p></div>
-      ${gaUpgradeBar(s.file, plan)}${gaTagBar(s.file, plan)}
+      ${gaUpgradeBar(s.file, plan)}<p class="note">${esc(T(GA_TAG_NOTE))}</p>
       ${plan.garages.length ? `<ul class="ga-garages">${cards}</ul>` : empty('This save has no garage yet. Give one under Garages and properties.', 'car')}
       ${looseList ? `<h4 class="ga-sub">Not in a garage</h4><p class="note ga-loose-note">Vehicles on your phone list, personal cars outside a garage, impounded cars, and edition cars waiting for delivery. Removing one frees its place among the 40 vehicles the phone lists, and leaves your completion as it is. Tested on a PS5 by NexusRisen for phone-list and modded cars; removing the car a character is driving is experimental.</p><ul class="ga-loose">${looseList}</ul>` : ''}</div>`;
   }
@@ -3500,13 +4120,13 @@
       <option value="none" ${a.record !== 'donor' ? 'selected' : ''}>${esc(T('Without a car record'))}</option></select></label>`;
   }
 
-  // the police look (garage.py POLICE LOOK, Neon Tide's method): offered on a pick of a model that has one, with
-  // Experimental on (or once chosen, so it can be turned back); choosing it marks the edit experimental
+  // the police look (garage.py POLICE LOOK, Neon Tide's method): offered on a pick of a model that has one. PS5-tested
+  // on both cars (1.48.0: they arrive with the police look and can be fuelled and modded), so not behind Experimental
   function gaLookSelect(file, key, a, m) {
-    if (!m?.policeLook || !(S.ga.exp || a.police)) return '';
+    if (!m?.policeLook) return '';
     return `<label class="ga-sel"><span>Look</span><select id="ga-look-${a.uid}" data-ga-police="${esc(key)}">
       <option value="" ${a.police ? '' : 'selected'}>${esc(T('Standard'))}</option>
-      <option value="police" ${a.police ? 'selected' : ''}>${esc(T('Police look (experimental)'))}</option></select></label>`;
+      <option value="police" ${a.police ? 'selected' : ''}>${esc(T('Police look'))}</option></select></label>`;
   }
   // Add a car: the cars picked so far with their spot and record, then the models by class with a search
   function gaAddCar(s, plan) {
@@ -3515,7 +4135,8 @@
     const pickList = picks.length ? `<h4 class="ga-sub" id="ga-picks-h">Cars to add</h4>${picks.some(([, a]) => a.record === 'donor') ? gaPickPlateNote('ga-pplate-note') : ''}<ul class="ga-picks" aria-labelledby="ga-picks-h">${picks.map(([key, a]) => {
       const m = X.byId.get(a.model);
       const variant = gaStandout(X, a);
-      return `<li>${gaPic(m, 'ga-thumb', variant)}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc(variant?.name || m?.label || a.model)}</span>${m ? `<span class="sub">${esc(variant ? m.label : gaClass(m.class))}</span>` : ''}</span>
+      const name = variant?.name || (a.police && m ? `Police ${m.label || m.name}` : m?.label || a.model);
+      return `<li>${gaPic(m, 'ga-thumb', variant)}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc(name)}</span>${m ? `<span class="sub">${esc(variant ? m.label : gaClass(m.class))}</span>` : ''}</span>
         <span class="ga-pick-ctl">${gaSpotSelect(s.file, plan, key, a)}${a.standout ? '' : gaLookSelect(s.file, key, a, m)}${a.standout || a.police ? '' : gaRecordSelect(key, a, m)}${gaPickPlate(key, a, variant?.plate || GA_DONOR)}
         <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}</li>`;
     }).join('')}</ul>` : '';
@@ -3527,7 +4148,7 @@
     const counts = {'': browse.length};
     for (const m of browse) counts[m.class] = (counts[m.class] || 0) + 1;
     const unseenHeld = !expOn && X.models.some(m => !m.special && m.tag === 'garage_unseen');
-    const picked = c => picks.filter(([, a]) => !c || X.byId.get(a.model)?.class === c).length;
+    const picked = c => picks.filter(([, a]) => !a.standout && (!c || X.byId.get(a.model)?.class === c)).length;
     const cats = [['', 'All vehicles'], ...GA_CLASSES.filter(c => counts[c]).map(c => [c, gaClass(c)])].map(([c, name]) => { const p = picked(c);
       return `<li><button class="wd-cat" data-act="ga-cls" data-cat="${esc(c)}" aria-pressed="${W.cls === c}"><span class="nm">${esc(name)}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(counts[c])}</span></button></li>`; }).join('');
     const room = gaVehicles(s.file, plan) < (G.maxVehicles || 40);
@@ -3559,7 +4180,7 @@
       <dl class="wd-legend">${['garage_seen', 'garage_unseen', 'edition'].map(t => `<div><dt>${gaTagChip(t)}</dt><dd>${GA_LEGEND[t]}</dd></div>`).join('')}
         <div><dt><span class="wd-tag ga-tag--record">Car record</span></dt><dd>${GA_LEGEND.record}</dd></div>
         ${gaExpOn(s.file) ? `<div><dt><span class="wd-tag ga-tag--exp">No parts record</span></dt><dd>${GA_LEGEND.norecord}</dd></div>` : ''}
-        ${S.ga.exp ? `<div><dt><span class="wd-tag ga-tag--exp">Police look</span></dt><dd>${GA_LEGEND.police}</dd></div>` : ''}</dl></div>`;
+        <div><dt><span class="wd-tag ga-tag--police">Police look</span></dt><dd>${GA_LEGEND.police}</dd></div></dl></div>`;
   }
   function gaStandoutCards(X, query, can) {
     const words = query.toLowerCase().trim().split(/\s+/);
@@ -3610,8 +4231,11 @@
     const expOn = gaExpOn(file);
     const squash = t => t.replace(/[\s\u2010-\u2015-]+/g, '');
     const text = m => m.text + ' ' + (cls[m.class] ??= String(T(gaClass(m.class))).toLowerCase());
-    return X.models.filter(m => !m.special && (expOn || (m.tag !== 'garage_unseen' && !gaBare(m))) && (!W.cls || m.class === W.cls) && (!W.seen || m.tag === 'garage_seen')
+    const hits = X.models.filter(m => !m.special && (expOn || (m.tag !== 'garage_unseen' && !gaBare(m))) && (!W.cls || m.class === W.cls) && (!W.seen || m.tag === 'garage_seen')
       && words.every(w => { const t = text(m); return t.includes(w) || squash(t).includes(squash(w)); }));
+    // a search for police lists the police looks (the PS5-tested Police Tempesta and Police ’19 Buffalo) first; the
+    // game's own police models have no record any save holds, so they show only with Experimental on, after them
+    return words.some(w => 'police'.startsWith(w) && w.length >= 3) ? [...hits.filter(m => m.policeRow), ...hits.filter(m => !m.policeRow)] : hits;
   }
   // where the save's own car of a model is: a link to its spot under Your garages, else what kind of car it is
   // (the "parked here" link of pull request #41)
@@ -3627,7 +4251,8 @@
     const g = gaDraft(s.file), list = gaFiltered(s.file), W = S.ga;
     if (!list.length) return `<div class="empty"><p>No vehicles match. Clear the search.</p></div>`;
     const n = {};
-    for (const a of Object.values(g.add)) if (!a.edition) n[a.model] = (n[a.model] || 0) + 1;
+    for (const a of Object.values(g.add)) if (!a.edition && !a.standout) n[gaPickKey(a)] = (n[gaPickKey(a)] || 0) + 1;
+    const addBtn = m => `<button class="btn small" data-act="ga-add" data-id="${esc(m.model)}"${m.policeRow ? ' data-police="1"' : ''} ${can ? '' : 'disabled'}>${ic('plus')}Add</button>`;
     // an ungaragerable model's catalogue reason, as a tooltip: why the game keeps no story-mode way to own one
     const why = m => m.tag === 'garage_unseen' && m.reason ? ` title="${esc(m.reason)}"` : '';
     const shown = list.slice(0, W.limit);
@@ -3635,10 +4260,10 @@
     const more = list.length > shown.length ? `<div class="more"><button class="btn small" data-act="ga-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : '';
     if (W.view !== 'list') {
       const cards = shown.map(m => {
-        const picked = n[m.model] || 0;
+        const picked = n[gaRowKey(m)] || 0;
         const badges = [picked ? `<span class="wd-tag ga-tag--picked">${esc(`${nf.format(picked)} picked`)}</span>` : '',
-          m.owned ? '<span class="wd-tag ga-tag--owned">In this save</span>' : ''].filter(Boolean).join('');
-        const parked = m.owned ? gaParked(s.file, plan, m.model) : '';
+          m.owned && !m.policeRow ? '<span class="wd-tag ga-tag--owned">In this save</span>' : ''].filter(Boolean).join('');
+        const parked = m.owned && !m.policeRow ? gaParked(s.file, plan, m.model) : '';
         return `<li class="ga-card${picked ? ' on' : ''}"${why(m)}>
           <div class="ga-card-media">${gaPic(m, 'ga-card-pic')}${badges ? `<div class="ga-card-badges">${badges}</div>` : ''}</div>
           <div class="ga-card-body">
@@ -3646,15 +4271,15 @@
             <span class="sub"><span>${esc(gaClass(m.class))}</span>${m.edition ? `<span data-no-i18n> · ${esc(m.edition)}</span>` : ''}</span>
             <div class="ga-card-tags">${gaTagChip(m.tag)}${gaRecordChip(m)}${parked}</div>
           </div>
-          <div class="ga-card-foot"><button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button></div>
+          <div class="ga-card-foot">${addBtn(m)}</div>
         </li>`;
       }).join('');
       return `${meta}<ul class="ga-grid">${cards}</ul>${more}`;
     }
-    const rows = shown.map(m => `<li class="${n[m.model] ? 'on' : ''}"${why(m)}><div class="ga-mrow">${gaPic(m)}
+    const rows = shown.map(m => `<li class="${n[gaRowKey(m)] ? 'on' : ''}"${why(m)}><div class="ga-mrow">${gaPic(m)}
         <span class="txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span><span class="sub"><span>${esc(gaClass(m.class))}</span>${m.edition ? `<span data-no-i18n> · ${esc(m.edition)}</span>` : ''}</span></span>
-        <span class="tags">${gaTagChip(m.tag)}${gaRecordChip(m)}${m.owned ? '<span class="wd-tag">In this save</span>' + gaParked(s.file, plan, m.model) : ''}${n[m.model] ? `<span class="wd-tag ga-tag--picked">${esc(`${nf.format(n[m.model])} picked`)}</span>` : ''}</span>
-        <button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button></div></li>`).join('');
+        <span class="tags">${gaTagChip(m.tag)}${gaRecordChip(m)}${m.owned && !m.policeRow ? '<span class="wd-tag">In this save</span>' + gaParked(s.file, plan, m.model) : ''}${n[gaRowKey(m)] ? `<span class="wd-tag ga-tag--picked">${esc(`${nf.format(n[gaRowKey(m)])} picked`)}</span>` : ''}</span>
+        ${addBtn(m)}</div></li>`).join('');
     return `${meta}<ul class="ga-list${shown.some(gaArt) ? ' with-pics' : ''}">${rows}</ul>${more}`;
   }
 
@@ -3688,7 +4313,8 @@
 
   // Experimental: special vehicles the game gives no way to own in the story (military, emergency, service). Offered on
   // their own — never in the normal car list — and added like any other car, with the donor record that lets the game
-  // deliver one, as it delivered the Rhino Tank (issue #45). Collapsed by default, so it stays opt-in.
+  // deliver one, as it delivered the Rhino Tank (issue #45). Collapsed by default, so it stays opt-in. Each card says
+  // whether a PS5 has shown it (1.48.0), so the heading carries no tag of its own.
   function gaSpecials(s, plan) {
     const G = S.garage[s.file], X = gaIndex(G), g = gaDraft(s.file);
     const list = (G.special || []).map(x => ({tested: x.tested, m: X.byId.get(x.model)})).filter(x => x.m);
@@ -3701,12 +4327,13 @@
       const state = m.owned ? `<span class="ga-flag">In this save</span>${gaParked(s.file, plan, m.model)}`
         : picked ? '<span class="ga-flag new">Will be added</span>'
         : `<button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button>`;
-      return `<li class="ga-ed${picked ? ' is-new' : ''}">${gaPic(m)}<div class="ga-ed-txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span>
-          <span class="sub"><span>${esc(gaClass(m.class))}</span>${tested ? ` · ${riskTag('tested')}` : ''}</span></div>
+      // each card says whether a PS5 has shown it (garage.py SPECIAL_PS5_TESTED: the Rhino Tank, Brigade and '20 Marshall)
+      return `<li class="ga-ed${picked ? ' is-new' : ''}${tested ? ' is-tested' : ''}">${gaPic(m)}<div class="ga-ed-txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span>
+          <span class="sub"><span>${esc(gaClass(m.class))}</span></span><span class="ga-ed-risk">${tested ? GA_TESTED : riskTag('untested')}</span></div>
         <div class="ga-ed-act">${state}</div></li>`;
     }).join('');
     return `<details class="group ga-specials" data-keep="gaSpecials" ${S.keep.gaSpecials ? 'open' : ''}>
-        <summary class="section-head ga-specials-head">${ic('chevron-down')}<span class="ga-specials-title"><h3>Special vehicles</h3>${riskTag('experimental')}</span></summary>
+        <summary class="section-head ga-specials-head">${ic('chevron-down')}<span class="ga-specials-title"><h3>Special vehicles</h3></span></summary>
         <p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade and ’20 Marshall have been confirmed on a PS5 — they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. They’re too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p>
         ${noSpot ? '<div class="callout">No free spot. Give a garage under Garages and properties first.</div>' : ''}
         <ul class="ga-ed-list">${cards}</ul></details>`;
@@ -3782,6 +4409,7 @@
       if (a) { if (el.value === 'police') { a.police = true; a.record = 'donor'; } else delete a.police; }   // a police look is its record
     } else if (d.gaGive !== undefined) gaGive(s.file, d.gaGive, el.checked);
     else if (d.gaExp !== undefined) { if (el.checked) S.ga.exp = true; else gaExpOff(s.file); }
+    else if (d.gaTracker !== undefined) { if (el.checked) g.tracker = true; else delete g.tracker; }   // garage.py TRACKER REMOVAL
     else if (d.gaUp !== undefined) {
       const k = d.gaUp, id = d.gaUpId, cur = new Set(g.upgrades[k] || []);
       if (el.checked) cur.add(id); else cur.delete(id);
@@ -3798,11 +4426,12 @@
     const t = S.ga.target, o = t && t.file === file ? plan.spots.get(t.spot) : null;
     return o && !o.car && (!o.garage.ambient || gaExpOn(file)) && o.garage.kind !== 'impound' ? o.id : null;
   }
-  function gaAdd(file, model) {
+  function gaAdd(file, model, police = false) {
     const G = S.garage[file], g = gaDraft(file), m = gaIndex(G).byId.get(model), plan = gaPlan(file), t = gaTarget(file, plan);
     const o = t ? plan.spots.get(t) : gaSpotFor(file, plan);
     if (!m || !o) return false;
-    gaPut(g, {model, spot: o.id, record: gaAutoRecord(m)});
+    // a police row picks the police look, which is its record (garage.py POLICE LOOK)
+    gaPut(g, police && m.policeLook ? {model, spot: o.id, record: 'donor', police: true} : {model, spot: o.id, record: gaAutoRecord(m)});
     if (t) S.ga.target = null;                  // one car a spot: the car after it goes to the first free spot again
     gaTidy(file);
     return true;
@@ -3827,6 +4456,10 @@
     return {v, label: v ? (X.byId.get(v.model)?.label || v.label || v.model) : spot};
   }
   function gaLooseId(v) { return v?.guid ? `guid:${v.guid}` : (v?.key || ''); }
+  // the Dominator Buggy and the '55 Stanier (garage.py EDITION_GARAGE_ONLY): their edition garage holds only that car and
+  // goes with it, so removing one frees nothing useful. The page asks first (1.48.0)
+  const GA_ONLY_CAR = 'This garage only holds this car; removing the car removes the garage too.';
+  const gaOnlyCar = (file, v) => !!v && v.where === 'exclusive' && (S.garage[file]?.editionCars || []).some(e => e.model === v.model && e.garageOnly);
   function gaLooseWhere(v) { return v.where === 'impound' ? 'Impounded' : v.where === 'exclusive' ? (v.record ? 'Edition car' : 'Waiting for delivery') : v.storage === 'pool' ? 'Phone list' : 'Personal vehicle'; }
   function gaLooseCar(file, rid) {
     const X = gaIndex(S.garage[file]), v = (S.garage[file].vehicles || []).find(x => gaLooseId(x) === rid);
@@ -3945,7 +4578,6 @@
       else if (a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental) delete g.add[k];
     }
     for (const [spot, r] of Object.entries(g.replace || {})) if (gaBare(X.byId.get(r.model))) delete g.replace[spot];
-    for (const a of Object.values(g.add)) delete a.police;               // a police look only with Experimental on
     S.ga.exp = false;
     gaTidy(file);
   }
@@ -3953,9 +4585,10 @@
   function gaReview(file) {
     const G = S.garage[file], g = gaDraft(file), adds = Object.values(g.add), gives = Object.keys(g.give), ups = gaUpCount(g.upgrades);
     const rems = Object.values(g.remove || {}), reps = Object.values(g.replace || {});
-    if (!G || G.failed || G.problem) return [Object.keys(g.untag || {}).length && {label: 'Red tags cleared', value: '', newValue: Object.keys(g.untag).length}, adds.length && {label: 'Vehicles added', value: '', newValue: adds.length}, gives.length && {label: 'Properties given', value: '', newValue: gives.length}, ups && {label: 'Vehicle upgrades', value: '', newValue: ups}, rems.length && {label: 'Vehicles removed', value: '', newValue: rems.length}, reps.length && {label: 'Vehicles replaced', value: '', newValue: reps.length}].filter(Boolean);
+    const tracker = g.tracker ? [{label: 'Tracker removal (before Randy’s Mamba mission)', value: 'locked', newValue: 'unlocked'}] : [];
+    if (!G || G.failed || G.problem) return [...tracker, Object.keys(g.untag || {}).length && {label: 'Red tags cleared', value: '', newValue: Object.keys(g.untag).length}, adds.length && {label: 'Vehicles added', value: '', newValue: adds.length}, gives.length && {label: 'Properties given', value: '', newValue: gives.length}, ups && {label: 'Vehicle upgrades', value: '', newValue: ups}, rems.length && {label: 'Vehicles removed', value: '', newValue: rems.length}, reps.length && {label: 'Vehicles replaced', value: '', newValue: reps.length}].filter(Boolean);
     const X = gaIndex(G), name = id => X.byId.get(id)?.label || id, prop = id => gaPropName(X.props.get(id)) || id;
-    const plate = a => a.record === 'donor' ? `, plate ${a.plate || GA_DONOR}` : '';
+    const plate = a => a.record === 'donor' ? `, plate ${a.plate || gaStandout(X, a)?.plate || GA_DONOR}` : '';
     const carAt = spot => gaCarAt(file, spot).label;
     return [...adds.map(a => {
       if (a.edition) { const e = (G.editionCars || []).find(x => x.model === a.model); return {label: `Edition car added: ${e?.label || name(a.model)} (${e?.edition || ''})`, value: '', newValue: (a.record === 'donor' ? 'delivered' : 'waiting for delivery') + plate(a)}; }
@@ -3966,7 +4599,7 @@
     ...gives.map(pid => ({label: `Property given: ${prop(pid)}`, value: '', newValue: 'owned'})),
     ...Object.values(g.plates || {}).map(p => { const v = (G.vehicles || []).find(x => x.key === p.key); return {label: `Plate: ${v ? name(v.model) : p.key}`, value: p.from, newValue: p.to}; }),
     ...Object.entries(g.upgrades || {}).filter(([, a]) => a?.length).map(([k, a]) => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Upgrades: ${v ? name(v.model) : k}`, value: '', newValue: a.map(id => GA_UP_LABELS[id] || id).join(', ')}; }),
-    ...Object.keys(g.untag || {}).map(k => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Red tag: ${v ? name(v.model) : k}`, value: 'tagged', newValue: 'cleared'}; })];
+    ...Object.keys(g.untag || {}).map(k => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Red tag: ${v ? name(v.model) : k}`, value: 'tagged', newValue: 'cleared'}; }), ...tracker];
   }
 
   // what a value in All stats or Save data stands for: a game name (left as it is), or one of Save Garage's own words,
@@ -4317,8 +4950,12 @@
     const p = LINE_PICK[l.key], picked = linePicked(s.file, l.key), exp = EXP_LINES.has(l.key);
     const full = l.done || (l.percent ?? 0) >= 100;
     const raise = p?.[0] === 'act' && canRaise((S.comp[s.file].activities2?.lines || []).find(x => x.key === p[1]));
+    // a done line the same pick would still change (an older version completed it; reapply.py): Apply again picks it
+    const again = full && !raise && lineReady(s.file, l.key) && S.comp[s.file].again?.[l.key];
     let act;
     if (full && raise) act = `<button class="btn small pick${picked ? ' on' : ''}" data-act="line-pick" data-line="${esc(l.key)}" aria-pressed="${picked}">${picked ? 'Picked' : 'Raise to gold'}</button>`;
+    else if (again && picked) act = `<button class="btn small pick on" data-act="line-pick" data-line="${esc(l.key)}" aria-pressed="true">Picked</button><small class="tested">Will be applied again.</small>`;
+    else if (again) act = `<span class="done-mark">Done, can be updated</span> <button class="btn small" data-act="line-again" data-line="${esc(l.key)}">Apply again</button><small class="tested">This version of Save Garage writes more for this line.</small>`;
     else if (full) act = '<span class="done-mark">Done</span>';
     else if (!p) act = `<span class="why">${esc(LINE_WHY[l.key] || 'Not possible from the save yet.')}</span>`;
     else if (!lineReady(s.file, l.key)) act = '<span class="why">This part of the save can’t be read yet.</span>';
@@ -4372,6 +5009,8 @@
   // be started, by marking its announcement post read in the save. GET /api/completion carries 'missedEvents'; picks go
   // in draftOf(file).completion.missedEvents as {event key: 'read' | 'delivered'}, and change no 100% line.
   const ME_HELP = {collab1010: 'A Chapter 3 side task: photograph five murals, enter the code 1010 at the garage behind Slator Towing, and win a one-off ’95 Grotti Cheetah and its garage.'};
+  // events re-offered and then played to the end on a PS5 (issue #68: sk666 got the car and the garage)
+  const ME_TESTED = {collab1010: 'Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.'};
   const ME_MODE = {read: ['Mark the post read', 'Writes the value the forum method uses (recommended).'],
                    delivered: ['Deliver it to both characters', 'Writes the value the game itself uses for a delivered, read post.']};
   function meMode(ev, m, cur) {
@@ -4392,7 +5031,7 @@
         + (picked ? `<fieldset class="me-modes"><legend class="vh">Which value to write</legend>${meMode(ev, 'read', mode)}${meMode(ev, 'delivered', mode)}</fieldset>
           <span class="note">Will be re-offered. Save edits to apply it.</span>`
           : ev.alreadyOn ? '<span class="note">This post is already marked read in this save.</span>' : '');
-      return `<div class="field me-event"><div class="name"><span data-no-i18n>${esc(ev.name)}</span><span class="help">${esc(ME_HELP[ev.key] || '')}</span></div>
+      return `<div class="field me-event"><div class="name"><span data-no-i18n>${esc(ev.name)}</span>${ME_TESTED[ev.key] ? ` ${riskTag('tested')}` : ''}<span class="help">${esc(ME_HELP[ev.key] || '')}</span>${ME_TESTED[ev.key] ? `<span class="help">${esc(ME_TESTED[ev.key])}</span>` : ''}</div>
           <div class="inputs">${body}</div></div>`;
     };
     return `<div class="group"><div class="section-head"><h3>Missed events</h3>${riskTag('tested')}
@@ -4543,12 +5182,13 @@
       <div class="fields">${lines.map(l => `<div class="field${l.key === 'shootingranges' ? ' srfield' : ''}"><div class="name">${esc(label(l.label))}<span class="help">${nf.format(l.counter)} of ${nf.format(l.of)}. ${help(l)}${oldSilver(l) ? ' Save Garage 1.36 wrote these medals as gold; the game reads them as silver.' : ''}</span></div>
         <div class="inputs">${chosen.has(l.key) ? `<span class="note">${l.key === 'shootingranges' && d.activities2.courses ? (d.activities2.courses.length === 1 ? '1 course will get gold.' : `${nf.format(d.activities2.courses.length)} courses will get gold.`) : 'Will be completed.'} Save edits to apply it.</span> <button class="btn small" data-act="act-line-undo" data-value="${l.key}">Undo</button>`
           : canRaise(l) ? `<button class="btn small" data-act="act-line" data-value="${l.key}">Raise to gold</button>`
+          : l.counter >= l.of && C.again?.[l.key] ? `<span class="done-mark">Done, can be updated</span> <button class="btn small" data-act="act-line" data-value="${l.key}">Apply again</button>`
           : `<button class="btn small" data-act="act-line" data-value="${l.key}" ${l.counter >= l.of ? 'disabled' : ''}>${l.counter >= l.of ? 'Done' : 'Complete'}</button>`}</div>
         ${l.key === 'shootingranges' && (l.items || []).length ? rangeCourses(s, l) : ''}</div>${l.key === 'races' ? vcField : ''}`).join('')}</div></div>`;
     const h = C.hoops, ht = h.countyTotals || {};
-    const hoopBox = `<div class="group"><div class="section-head"><h3>Basketball hoops</h3><p>The 100% checklist needs 90 of the game’s 100 hoops. Found ${h.found}, scored ${h.scored}. Every hoop is marked found and scored, with each county’s count (${Object.entries(ht).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}, from the game’s own hoop numbers on public maps).</p></div>
-      <div class="fields"><div class="field"><div class="name">Every hoop<span class="help">${h.scored} of ${h.total} scored.</span></div>
-        <div class="inputs">${d.hoops ? `<span class="note">Will be scored. Save edits to apply it.</span> <button class="btn small" data-act="comp-undo" data-feature="hoops">Undo</button>` : `<button class="btn small" data-act="comp-add" data-feature="hoops" data-value="all" ${h.scored >= h.total ? 'disabled' : ''}>${h.scored >= h.total ? 'All scored' : 'Score all'}</button>`}</div></div></div></div>`;
+    const hoopBox = `<div class="group"><div class="section-head"><h3>Basketball hoops</h3><p>The 100% checklist needs 90 of the game’s 100 hoops. Found ${h.found}, scored ${h.scored}. Every hoop is marked found and scored, with each county’s count (${Object.entries(ht).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Not tested on a PS5 yet.</p></div>
+      <div class="fields"><div class="field"><div class="name">Every hoop<span class="help">${h.scored} of ${h.total} scored.</span>${h.scored >= h.total && h.mapToComplete ? `<span class="help">Counties whose map is still to complete: ${h.mapToComplete}.</span>` : ''}</div>
+        <div class="inputs">${d.hoops ? `<span class="note">Will be scored. Save edits to apply it.</span> <button class="btn small" data-act="comp-undo" data-feature="hoops">Undo</button>` : `<button class="btn small" data-act="comp-add" data-feature="hoops" data-value="all" ${h.scored >= h.total && !h.mapToComplete ? 'disabled' : ''}>${h.scored < h.total ? 'Score all' : h.mapToComplete ? 'Complete the map' : 'All scored'}</button>`}</div></div></div></div>`;
     const v = C.vehicles;
     const veh = `<div class="group"><div class="section-head"><h3>Vehicle compendium</h3><p>BASE MODEL VEHICLES on the 100% checklist: ${v.checklist.value} of ${v.checklist.of}. Adds the vehicles still needed to the compendium, cars, bikes, boats and aircraft, each counted on its own page. “Discover all” also adds the emergency, military, truck, industrial and off-road vehicles, each counted on its own page as an all-cars-discovered save counts them. Transport vehicles, Ultimate Edition vehicles and the unique standout presets aren’t added.</p></div>
       <div class="fields"><div class="field vfield"><div class="name">Discover ${v.min ? v.min.adds : v.needed} more vehicles<span class="help">Reaches ${v.min ? v.min.reaches : v.checklist.value + v.needed} of ${v.checklist.of}, from ${v.candidates} candidates.</span></div>
@@ -4599,6 +5239,7 @@
       return `<div class="group"><div class="section-head"><h3>${title}</h3>${open.length > 1 ? `<button class="btn small" data-act="comp-line" data-feature="${feat}" data-value="all">Complete all</button>` : ''}<p>${intro}</p></div>
         <div class="fields">${lines.map(l => `<div class="field"><div class="name">${esc(l.label.charAt(0) + l.label.slice(1).toLowerCase())}<span class="help">${fmtv(l)}${l.missing ? `, $${nf.format(l.missing)} to go` : ''}.</span></div>
           <div class="inputs">${chosen.has(l.key) ? `<span class="note">Will be completed. Save edits to apply it.</span> <button class="btn small" data-act="comp-line-undo" data-feature="${feat}" data-value="${l.key}">Undo</button>`
+            : l.done && C.again?.[feat === 'fencing' && l.key === 'vehicles' ? 'vehiclesfenced' : l.key] ? `<span class="done-mark">Done, can be updated</span> <button class="btn small" data-act="comp-line" data-feature="${feat}" data-value="${l.key}">Apply again</button>`
             : `<button class="btn small" data-act="comp-line" data-feature="${feat}" data-value="${l.key}" ${l.done ? 'disabled' : ''}>${l.done ? 'Done' : 'Complete'}</button>`}</div></div>`).join('')}</div></div>`;
     };
     return part('robberies', 'Robberies', `Marks robbery locations fully hit the way the game records it, with the per-type counters and the checklist rows. No cash, goods or robbery counts are added. ${nf.format(C.robberies.vaultBanks?.length ?? 5)} of the ${nf.format(C.robberies.lines.find(l => l.key === 'vaults')?.of ?? 8)} banks with a vault are known, one a small bank (Fleeca - Tequesta). Those and the other large banks get their vault marked, ${nf.format(C.robberies.likelyVaults?.length ?? 13)} in all. Kiosks, delis and gun shops are shown but not marked.`, C.robberies.lines)
@@ -4776,8 +5417,8 @@
           + ' The armour kept for the vest is cleared and a worn vest comes off, as in a save from before the first vest.'
           + ' Then buy a new vest in the game and pick its colour.'
           + ' This is for the game’s bug that keeps a vest’s colour from changing (issue #95).'
-          + ' Not tested on a PS5 yet.';
-      rows += worldField('Remove body armour', 'experimental', rmHelp, V.removeProblem ? ''
+          + ' Tested on a PS5: a new vest could be bought and its colour picked.';
+      rows += worldField('Remove body armour', 'tested', rmHelp, V.removeProblem ? ''
         : dc.removeVest ? pending('removeVest', 'Will be removed.')
         : `<button class="btn small" data-act="world-fill" data-what="removeVest" data-who="${c.key}">Remove body armour</button>`);
     }
@@ -5141,6 +5782,13 @@
       try { S.comp[file] = await api('/api/completion?file=' + encodeURIComponent(file)); } catch (e) { S.comp[file] = {failed: e.code || 'request_failed'}; }
       S.mainKey = ''; renderMain(); return;
     }
+    if (S.tab === 'completion' && !S.comp[file].failed && !S.comp[file].again) {   // then the done lines a pick would still change (reapply.py)
+      const C = S.comp[file];
+      C.again = {};
+      try { C.again = (await api('/api/completion/reapply?file=' + encodeURIComponent(file))).lines || {}; } catch (e) { C.again = {}; }
+      if (S.slot === file && S.tab === 'completion' && Object.keys(C.again).length) { S.mainKey = ''; renderMain(); }
+      return;
+    }
     renderCounts();
   }
 
@@ -5149,7 +5797,8 @@
     const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns) + consCount(d.missingAmmo), consumables: consCount(d.consumables), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
-    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits) + (d.fixVariants ? 1 : 0); n.garage = gaCount(d.garage);
+    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0); n.garage = gaCount(d.garage);
+    n.wardrobe += shCount(d.storyHair);                             // a story hairstyle (storyhair.py)
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
   }
@@ -5200,7 +5849,8 @@
               <li><strong>Click Put the originals back.</strong><span class="path">This swaps your untouched saves back in.</span></li>
               <li><strong>Send the save to the PS5 again from this page.</strong></li></ol>
             <div class="row"><button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Put the originals back</button>
-              <button class="btn" data-act="go" data-view="edit">Edit more</button></div></div>
+              <button class="btn" data-act="go" data-view="edit">Edit more</button></div>
+            <p class="note">Your backup is the original save, which Save Garage keeps on this computer. Don’t upload the edited save to PS Plus cloud storage as a backup for now: one player’s edited save wouldn’t download back from the cloud (CE-100028-1), while the original did.</p></div>
           ${jobBox('restore')}
         </div>`;
     }
@@ -5215,7 +5865,7 @@
         ${accountChoice(st)}
         ${summary || allList ? `<div class="send-lists">${summary}${allList}</div>` : ''}
         <ol class="how">
-          <li><strong>Optional: upload your GTA VI save to PS Plus cloud storage.</strong><span class="path">That gives you a second backup. Turn off auto-sync for GTA VI until you know the edited save works.</span></li>
+          <li><strong>Optional: back up the original save to PS Plus cloud storage first.</strong><span class="path">The save on the PS5 is still the original now, and Save Garage keeps it on this computer too. Don’t rely on a cloud copy of the edited save for now: one player’s edited save wouldn’t download back from the cloud (CE-100028-1), while the original did. Turn off auto-sync for GTA VI until you know the edited save works.</span></li>
           <li><strong>${target ? 'Switch the PS5 to that account and delete its GTA VI save.' : 'Delete the GTA VI save on the PS5.'}</strong><span class="path">${PS5_DELETE}, then pick Grand Theft Auto VI.</span>
             <label class="check"><input type="checkbox" data-act="deleted" ${S.deleted ? 'checked' : ''}><span>I deleted the GTA VI save on my PS5</span></label></li>
           <li><strong>Click Send save to PS5, then start the transfer on the PS5.</strong><span class="path">${PS5_TRANSFER}, then pick “Save Garage” and choose Start Transfer.</span></li>
@@ -5246,7 +5896,7 @@
   const CREDIT_ART = ['place-leonida-keys-1600.webp', 'place-mount-kalaga-1600.webp', 'texture-sunset-palms-1600.webp', 'extra-vice-city-sign-1600.webp',
     'texture-night-city-1600.webp', 'place-port-gellhorn-1600.webp', 'lucia-portrait-1200.webp', 'jason-portrait-1200.webp'];
   // [project, its GitHub repository, its author, what Save Garage uses from it, its licence]: GPL-3.0, as Save Garage is,
-  // or MIT (gta6-ps5-to-victory, whose notice is in engine/xboxsave.py)
+  // or MIT (gta6-ps5-to-victory, whose notice is in engine/xboxsave.py; gta6-hash-database, whose notice is in engine/garmentdata.py)
   const MADE = [
     ['gta6-save-editor', 'https://github.com/CoreyLyu76/gta6-save-editor', 'CoreyLyu76',
       'Save Garage started from it: the local service, the money editor and the GarlicSaves client.', 'GNU GPL v3'],
@@ -5255,12 +5905,16 @@
     ['GTA-VI-61-CheatCodes-Unlocker', 'https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker', 'EizoVoid',
       'Save Garage unlocks the 61 story cheats with its list of where the save keeps each one.', 'GNU GPL v3'],
     ['gta6-ps5-to-victory', 'https://github.com/Noamb15/gta6-ps5-to-victory', 'Noamb15',
-      'Save Garage reads and writes the game’s save container with code ported from it, for saves from an Xbox, VIctory and Whiplash.', 'MIT']];
+      'Save Garage reads and writes the game’s save container with code ported from it, for saves from an Xbox, VIctory and Whiplash.', 'MIT'],
+    ['gta6-hash-database', 'https://github.com/NotHGM/gta6-hash-database', 'NotHGM',
+      'The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.', 'MIT']];
   // [name, where to find them when it isn't GitHub, what they did]
   const PEOPLE = [
+    ['bacedgod', '', 'the export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5.'],
     ['drip.zk', '', 'the original donor save for Dre’Quan’s Widebody Dubsta.'],
     ['HelloMoon-1', '', 'PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix, and the plate and spot-picker ideas.'],
     ['ImNotTom', '', 'the PS5 Pro findings behind the send-back fix.'],
+    ['marczukmichal', '', 'the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.'],
     ['NexusRisen', '', 'fixes for cash stats, edit ordering and GarlicSaves outages, and the plate idea.'],
     ['ShujiJaeger', '', 'the strength, cardio and focus levels and the capacity bars.'],
     ['slaysohard', '(on Discord)', 'the fully unlocked save used to research garages, clothing, properties, the bank tier and the full map.']];
@@ -5787,7 +6441,7 @@
   function copyPanel(st, s) {
     const rows = otherSlots(st, s).map(x => `<label class="copy-to"><input type="checkbox" data-copy-to="${esc(x.file)}" ${S.copyTo[x.file] ? 'checked' : ''}>
         <span class="k">${label(x)}</span> <span data-no-i18n>${esc(missionName(x))}</span></label>`).join('');
-    return `<div class="copy-panel"><p><strong>Copy this save’s edits to:</strong> Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.</p>
+    return `<div class="copy-panel"><p><strong>Copy this save’s edits to:</strong> Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save, and so do Equip item by hash and Outfit editor changes (they depend on what each save holds; the Outfit editor’s “Copy to another save” does that one slot at a time).</p>
       <div class="copy-list">${rows}</div>
       <div class="row"><button class="btn small" data-act="copy-all">Pick all</button><button class="btn small quiet" data-act="copy-cancel">Cancel</button>
         <button class="btn" data-act="copy-run" ${S.copyBusy ? 'disabled aria-busy="true"' : ''}>${ic(S.copyBusy ? 'spinner' : 'copy')}${S.copyBusy ? 'Copying…' : 'Copy edits'}</button></div></div>`;
@@ -5900,7 +6554,9 @@
       .filter(([k]) => armoryOn(d.guns, k)).map(([, label]) => ({label, value: '', newValue: 'all'})));
     const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
       .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}))
-      .concat(d.fixVariants ? [{label: 'Weapon variants made equippable', value: '', newValue: S.items[s.file]?.variantStates?.count || 'all'}] : []);
+      .concat(d.fixVariants && S.items[s.file]?.variantStates?.count !== 0 ? [{label: 'Weapon variants made equippable', value: '', newValue: S.items[s.file]?.variantStates?.count || 'all'}] : [])
+      .concat(shReview(d.storyHair, s.file))
+      .concat(d.fixVariants && S.items[s.file]?.variantStates?.garments ? [{label: 'Owned garments shown in the wardrobe', value: '', newValue: S.items[s.file].variantStates.garments}] : []);
     // a consumable as the engine's log names it, "Adrenaline (Lucia)", from what it carries to the most (once the Ammo tab has read it)
     const consList = Object.entries(d.consumables || {}).flatMap(([k, ids]) => (Array.isArray(ids) ? ids : []).map(id => {
       const x = S.detail[s.file]?.consumables?.characters?.find(c => c.key === k)?.consumables?.find(y => y.id === id);
@@ -5917,7 +6573,11 @@
       return [w.add.length ? {label: `Saved outfits added (${nm})`, value: '', newValue: w.add.length} : null,
               cleared ? {label: `Saved outfit slots cleared (${nm})`, value: '', newValue: cleared} : null].filter(Boolean);
     });
-    const list = [...Object.values(d.money), ...Object.values(d.ammo), ...mammoList, ...gunList, ...consList, ...itemList, ...outfitList, ...(gaCount(d.garage) ? gaReview(s.file) : []), ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
+    const eqList = ['lucia', 'jason'].flatMap(k => ['equip', 'unequip'].flatMap(m => (d.equip?.[k]?.[m] || []).map(h =>
+      ({label: `${m === 'equip' ? 'Equip' : 'Unequip'} 0x${h.toUpperCase()} (${k === 'lucia' ? 'Lucia' : 'Jason'})`, value: m === 'equip' ? 'off' : 'worn', newValue: m === 'equip' ? 'worn' : 'off'}))));
+    const oeList = ['lucia', 'jason'].flatMap(k => Object.entries(d.outfitEditor?.[k]?.slots || {}).map(([sl, t]) =>
+      ({label: `Outfit slot ${sl} ${t ? 'set' : 'emptied'} (${k === 'lucia' ? 'Lucia' : 'Jason'})`, value: '', newValue: t ? t.kits.length + ' garments' : 'empty'})));
+    const list = [...Object.values(d.money), ...Object.values(d.ammo), ...mammoList, ...gunList, ...consList, ...itemList, ...outfitList, ...eqList, ...oeList, ...(gaCount(d.garage) ? gaReview(s.file) : []), ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
     // a PS5 save opened on its own goes straight to the PS5 from the bar (pull request #87); an encrypted one (a jailbroken
     // PS5's, encrypted again on the Edit step) and one from another platform (its destinations there) keep the Edit step
     const direct = st.localEdit && !st.encrypted && !otherPlatform(st.platform?.source);
@@ -5942,7 +6602,10 @@
     const job = st.job || {};
     const jobLine = job.kind === 'patch' && job.status !== 'idle' && !(job.status === 'done' && !isDirty)
       ? `<div class="job-line">${job.status === 'error' ? `<span class="risk danger">${sign('danger')}${esc(ERR[job.error?.code] || ERR.internal)}</span>${signinFix(job.error?.code, 'patch')}${job.error?.detail ? `<div class="detail">${esc(job.error.detail)}</div>` : ''}${logBlock(job)}` : `<span class="pill"><span class="dot ${job.status === 'done' ? 'ok' : 'wait'}"></span>${esc(STAGE[job.stage] || job.stage)}</span>${job.slotCount > 1 && job.slotIndex ? ` <small>Save ${job.slotIndex} of ${job.slotCount}</small>` : ''}`}</div>` : '';
-    const full = html + jobLine + (S.copyOpen ? copyPanel(st, s) : '') + review;
+    const z = isDirty && s.file === AUTOSAVE ? editSize(s.file) : null;
+    const big = job.kind === 'patch' && job.status === 'error' && tooBig(job.error?.code) ? autosaveNote(s.file)
+      : z?.limit && z.add && z.size > z.limit ? `<div class="job-line"><span class="risk danger">${sign('danger')}${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take.`)}</span></div>${autosaveNote(s.file)}` : '';
+    const full = html + jobLine + big + (S.copyOpen ? copyPanel(st, s) : '') + review;
     if (pendingEl.dataset.html !== full) { pendingEl.innerHTML = full; pendingEl.dataset.html = full; }
     const rising = pendingEl.hidden || pendingEl.classList.contains('is-leaving');
     pendingEl.classList.remove('is-leaving');
@@ -6247,6 +6910,14 @@
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
+    if (a === 'line-again') {                   // a done line picked again, as the engine checked it (reapply.py)
+      const file = S.slot, key = b.dataset.line, again = S.comp[file]?.again?.[key];
+      if (!again) return;
+      if (LINE_PICK[key]?.[0] === 'stunts') { setStunts(file, again.choice.groups || []); return; }
+      setLine(file, key, true);
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
     if (a === 'pick-all') { pickEverything(S.slot, !!S.compExp[S.slot]); return; }
     if (a === 'pick-none') { clearPicks(S.slot); return; }
     if (a === 'trophy-set') {
@@ -6357,6 +7028,8 @@
     if (a.startsWith('cons-')) { onCons(a, b); return; }
     if (a.startsWith('mammo-')) { onMissingAmmo(a, b); return; }
     if (a.startsWith('of-')) { onOutfits(a, b); return; }
+    if (a.startsWith('eq-')) { onEquip(a, b); return; }
+    if (a.startsWith('oe-')) { onOutfitEditor(a, b); return; }
     if (a === 'guns-complete' || a === 'guns-complete-clear') {
       const s = slotOf(S.slot), d = draftOf(s.file), chars = S.detail[s.file]?.guns?.characters || [];
       for (const k of ARMORY) setArmory(d, k, a === 'guns-complete' && k !== 'named');
@@ -6436,7 +7109,7 @@
       }
       if (a === 'ga-add') {
         if (S.ga.replaceFor && S.ga.replaceFor.file === s.file) { gaReplacePick(s.file, b.dataset.id); gaRender(); return; }
-        if (!gaAdd(s.file, b.dataset.id)) toast('No free spot. Give a garage under Garages and properties first.'); gaRender(); return;
+        if (!gaAdd(s.file, b.dataset.id, b.dataset.police === '1')) toast('No free spot. Give a garage under Garages and properties first.'); gaRender(); return;
       }
       if (a === 'ga-customize') {               // toggle the Customize workshop panel for a parked car
         const spot = b.dataset.spot, ok = `${s.file}:${spot}`;
@@ -6482,6 +7155,7 @@
       }
       if (a === 'ga-rmcar') {                   // take a parked car out of the save (or keep it); the keyboard stays near it
         const spot = b.dataset.spot;
+        if (!g.remove[spot] && gaOnlyCar(s.file, gaCarAt(s.file, spot).v) && !confirm(T(GA_ONLY_CAR))) return;
         if (g.remove[spot]) delete g.remove[spot];
         else { const car = gaCarAt(s.file, spot); g.remove[spot] = {spot, ident: b.dataset.ident || spot, model: car.v?.model, label: car.label};
           if (car.v) delete g.remove[gaLooseId(car.v)];
@@ -6494,6 +7168,7 @@
       }
       if (a === 'ga-rmloose') {                 // take a phone / personal / non-garage car out of the save (or keep it)
         const rid = b.dataset.rid;
+        if (!g.remove[rid] && gaOnlyCar(s.file, gaLooseCar(s.file, rid).v) && !confirm(T(GA_ONLY_CAR))) return;
         if (g.remove[rid]) delete g.remove[rid];
         else { const car = gaLooseCar(s.file, rid); g.remove[rid] = {rid, ident: b.dataset.ident || rid, model: car.v?.model, label: car.label, from: car.from};
           if (car.v?.spotId) delete g.remove[car.v.spotId]; }
@@ -6622,7 +7297,7 @@
       }
       return;
     }
-    if (a === 'reload') { const f = S.slot; delete S.detail[f]; delete S.stats[f]; delete S.comp[f]; delete S.world[f]; delete S.sd[f]; delete S.preview[f]; delete S.items[f]; delete S.garage[f];
+    if (a === 'reload') { const f = S.slot; delete S.detail[f]; delete S.stats[f]; delete S.comp[f]; delete S.world[f]; delete S.sd[f]; delete S.preview[f]; delete S.items[f]; delete S.garage[f]; eqForget(f); oeForget(f);
       if (S.catalog?.failed) S.catalog = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'more') { S.find.limit += 300; $('#allrows').innerHTML = allRows(slotOf(S.slot)); return; }
     if (a === 'review') { S.reviewOpen = !S.reviewOpen; renderPending(); return; }
@@ -6631,6 +7306,14 @@
       delete S.drafts[s.file]; delete S.stuntSel[s.file]; delete S.stuntKeys[s.file]; seedDraft(s); S.mainKey = ''; renderMain(); renderPending(); return;
     }
     if (a === 'copy-open' || a === 'copy-cancel') { S.copyOpen = a === 'copy-open' && !S.copyOpen; renderPending(); return; }
+    if (a === 'copy-open-manual') {             // from the Autosave's size note: Copy to other saves, a lone manual save picked
+      const manual = otherSlots(S.state, slotOf(S.slot)).filter(x => x.file !== AUTOSAVE);
+      S.copyOpen = true;
+      if (manual.length === 1) S.copyTo[manual[0].file] = true;
+      renderPending();
+      pendingEl.querySelector('.copy-panel')?.scrollIntoView({block: 'nearest'});
+      return;
+    }
     if (a === 'copy-all') { for (const x of otherSlots(S.state, slotOf(S.slot))) S.copyTo[x.file] = true; renderPending(); return; }
     if (a === 'copy-run') {
       const s = slotOf(S.slot), to = otherSlots(S.state, s).map(x => x.file).filter(f => S.copyTo[f]);
@@ -6663,7 +7346,7 @@
     const s = slotOf(S.slot);
     if (!s) return false;
     const d = draftList(draftOf(s.file));
-    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits;
+    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor && !d.storyHair;
     if (none && !s.modified) return false;
     if (none) {
       // this save's original only: the other saves keep their edits, saved or not
@@ -6721,6 +7404,20 @@
       .catch(e => toast(ERR[e.code] || ERR.internal));
   });
 
+  let oeTimer = 0;                                 // the Outfit editor's catalogue search, as you type (keeps the caret)
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (el.dataset?.eqQ !== undefined) {
+      clearTimeout(oeTimer);
+      oeTimer = setTimeout(() => { EQ.q = el.value; const pos = el.selectionStart; wdRender(true);
+        const n = $('[data-eq-q]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
+      return;
+    }
+    if (el.dataset?.oe !== 'q') return;
+    clearTimeout(oeTimer);
+    oeTimer = setTimeout(() => { OE.q = el.value; const pos = el.selectionStart; wdRender(true);
+      const n = $('[data-oe="q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
+  });
   document.addEventListener('change', e => {
     const el = e.target;
     if (el.hasAttribute('data-local-folder')) {      // a folder: its save files go up as one zip, to see what it holds
@@ -6811,6 +7508,17 @@
     if (el.dataset.wdItem !== undefined && el.type === 'checkbox') onWardrobe(el);
     if (el.dataset.of !== undefined && el.type === 'checkbox') onOutfitBox(el);
     if (el.dataset.ofSlot !== undefined) onOutfitSlot(el);
+    if (el.dataset.oe !== undefined) onOutfitEditorChange(el);
+    if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays
+    if (el.dataset.shStyle !== undefined || el.dataset.shColour !== undefined) onStoryHair(el);   // Story hairstyles (Lucia)
+    if (el.dataset.wdHairmulti !== undefined) {   // the override of one hairstyle per edit; off again keeps the latest pick only
+      S.wd.hairMulti = el.checked;
+      const s = slotOf(S.slot);
+      if (s && !el.checked) for (const who of ['lucia', 'jason']) { const last = wdPicks(s.file, who).filter(p => WDX?.byId.get(p.item)?.cat === 'hair').pop(); if (last) wdHairTrim(s.file, who, last.item); }
+      wdRender(true);
+      $('[data-wd-hairmulti]')?.focus();
+    }
+    if (el.dataset.wdStory !== undefined) { S.wd.story = el.checked; wdRender(true); $('[data-wd-story]')?.focus(); }
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
     if (el.id === 'cheat-flag') onCheatFlag(el);
@@ -6826,7 +7534,7 @@
       return;
     }
     if (el.dataset.gaSpot !== undefined || el.dataset.gaRecord !== undefined || el.dataset.gaPolice !== undefined || el.dataset.gaGive !== undefined || el.dataset.gaExp !== undefined
-        || el.dataset.gaSeen !== undefined || el.dataset.gaUp !== undefined) onGarage(el);
+        || el.dataset.gaSeen !== undefined || el.dataset.gaUp !== undefined || el.dataset.gaTracker !== undefined) onGarage(el);
     if (el.dataset.stacks && el.type === 'checkbox') onStacks(el);
     if (el.dataset.edit && el.type === 'checkbox') onEdit(el);
     if (el.dataset.raw && el.type === 'checkbox') onRaw(el);

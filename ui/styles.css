@@ -689,6 +689,19 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .wd-legend { margin: var(--sg-space-5) 0 0; display: grid; gap: .45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .wd-legend div { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
 .wd-legend dd { margin: 0; }
+/* Wardrobe and gear's Story hairstyles (Lucia): a list of the styles as radios, the colour as two radios, and the
+   salon warning at the top of the Hair, Makeup and Tattoos categories */
+.wd-storyhair .section-head { margin: 0; }
+.wd-storyhair .sh-now { margin: 0; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.wd-storyhair .sh-now b { color: var(--sg-text-1); font-weight: 600; }
+.wd-storyhair .sh-list { margin-top: var(--sg-space-2); max-width: 44rem; }
+.sh-colour { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem var(--sg-space-5); margin: var(--sg-space-2) 0 0; padding: 0; border: 0; }
+.sh-colour > legend { float: left; margin: 0 var(--sg-space-3) 0 0; padding: 0; font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-1); }
+.sh-colour-opt { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.25rem; cursor: pointer; }
+.sh-colour-opt input { width: 1.1rem; height: 1.1rem; margin: 0; }
+.sh-colour-opt:has(input:disabled) { opacity: .5; cursor: default; }
+.wd-salon { margin-bottom: var(--sg-space-4); }
+.wd-salon .toggle { margin-top: .35rem; }
 /* Wardrobe and gear's Saved outfits: the Experimental switch, the empty outfit slots, then a card per outfit with its box,
    its name, where it was found, a short list of its garments and what picking it does */
 .of-head { margin-bottom: var(--sg-space-3); }
@@ -701,11 +714,89 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
   transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }
 .of-slot.on { border-color: rgb(253 93 98 / .7); background: rgb(253 93 98 / .1); }
 .of-slot-held { min-width: 0; overflow-wrap: anywhere; color: var(--sg-text-2); }
-.of-slot-ctl { display: inline-flex; }
-.of-slot-ctl select { max-width: 100%; }
+.of-slot-ctl { display: inline-flex; min-width: 0; max-width: 100%; }
+.of-slot .of-slot-ctl select { max-width: 100%; width: auto; min-width: min(12rem, 100%); }
+.of-slot-list > .of-slot { min-width: 0; }
 .of-stats { margin: var(--sg-space-5) 0 var(--sg-space-3); }
 .of-acts { margin-bottom: var(--sg-space-2); }
 .of-note-all { margin: 0 0 var(--sg-space-4); }
+.of-limit { margin: calc(-1 * var(--sg-space-2)) 0 var(--sg-space-3); }
+.of-over { margin: 0 0 var(--sg-space-3); }
+.of-head .note a { color: var(--sg-text-accent); }
+.of-ready { margin: var(--sg-space-4) 0; }
+.of-ready h4 { margin: 0 0 var(--sg-space-1); }
+.of-ready > .note { margin: 0 0 var(--sg-space-2); }
+/* Outfit editor: the slot picker (the outfit worn now and the 11 outfit slots), the chosen slot's panel with its name,
+   flag and garments (readable name first, the numbers, where it goes and the hash, which copies; how it is worn; Remove),
+   the add-a-garment search, the slot's tools, and the bar that checks and undoes the changes. Built from the Wardrobe's
+   category buttons, the Garage's .ga-sel selects and .ga-flag pills */
+.oe-head .oe-ps5 { color: var(--sg-text-3); }
+.oe-pick { margin: var(--sg-space-4) 0 var(--sg-space-5); }
+.oe-pick h4, .oe-sub { margin: 0 0 var(--sg-space-2); font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-2); }
+.oe-chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr)); gap: 6px; }
+.oe-chip {
+  width: 100%; height: 100%; min-height: 4.1rem; display: grid; align-content: start; gap: .1rem; padding: .45rem .7rem .5rem; text-align: start;
+  border: 1px solid var(--sg-line-1); border-radius: var(--sg-radius-sm); background: var(--sg-surface-1); color: var(--sg-text-2); font: inherit; cursor: pointer;
+  transition: background-color var(--sg-dur-fast), border-color var(--sg-dur-fast), color var(--sg-dur-fast);
+}
+.oe-chip-n { font-size: var(--sg-text-label); color: var(--sg-text-3); font-weight: 600; }
+.oe-chip-nm { font-weight: 650; color: var(--sg-text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oe-chip-m { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .4rem; font-size: var(--sg-text-label); color: var(--sg-text-3); }
+.oe-chip-m .fig { font-size: .85rem; color: var(--sg-text-2); }
+.oe-chip.is-edited { border-style: dashed; border-color: rgb(255 196 92 / .5); }
+@media (hover: hover) and (pointer: fine) { .oe-chip:hover { background: var(--sg-surface-2); border-color: rgb(255 255 255 / .24); } }
+.oe-chip[aria-pressed="true"] { border-color: rgb(253 93 98 / .75); background: rgb(253 93 98 / .11); box-shadow: 0 0 0 1px rgb(253 93 98 / .25); }
+.oe-chip:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.oe-panel { display: grid; gap: var(--sg-space-3); padding: var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-1);
+  border: 1px solid var(--sg-line-1); box-shadow: var(--sg-elev-1); min-width: 0; }
+.oe-panel > .note { margin: 0; }
+.oe-panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.oe-panel-head h4 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.oe-meta { display: grid; grid-template-columns: minmax(0, 18rem) 7rem; align-items: end; gap: .4rem var(--sg-space-3); }
+.oe-meta .note { grid-column: 1 / -1; margin: 0; font-size: var(--sg-text-label); color: var(--sg-text-3); }
+.oe-flag input { width: 100%; min-height: var(--sg-control-h-sm); padding: 0 .6rem; font: 600 var(--sg-text-small)/1.2 var(--sg-font-text); }
+.oe-kits, .oe-found { display: grid; gap: 5px; list-style: none; padding: 0; margin: 0; }
+.oe-kit, .oe-found li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .45rem var(--sg-space-4); min-width: 0; min-height: 3.1rem;
+  padding: .5rem .5rem .5rem .75rem; border-radius: var(--sg-radius-sm); background: var(--sg-surface-sunken); border: 1px solid transparent; }
+.oe-found li { background: none; border-color: var(--sg-line-1); }
+.oe-kit-txt { display: grid; gap: .15rem; min-width: 0; }
+.oe-kit-txt .nm { font-weight: 600; overflow-wrap: anywhere; }
+.oe-kit-txt .sub { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.oe-kit-txt .sub > span:not(:last-child)::after { content: "·"; padding-inline-start: .5rem; color: var(--sg-line-2); }
+.oe-kit-txt .ga-flags { margin-top: .1rem; }
+.oe-hash { padding: .05rem .4rem; border: 1px solid var(--sg-line-1); border-radius: var(--sg-radius-sm); background: none; color: var(--sg-text-3);
+  font-family: var(--sg-font-mono); font-size: .75rem; font-weight: 500; letter-spacing: var(--sg-tracking-code); cursor: copy; direction: ltr; user-select: all; }
+@media (hover: hover) and (pointer: fine) { .oe-hash:hover { color: var(--sg-text-1); border-color: var(--sg-line-2); } }
+.oe-hash:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 1px; }
+.oe-kit-ctl { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: .4rem var(--sg-space-2); }
+.oe-state { min-width: 9.5rem; }
+.oe-worn { display: inline-flex; align-items: center; gap: .35rem; font-size: var(--sg-text-label); color: var(--sg-text-3); }
+.oe-kit .ga-flag.warn, .oe-found .ga-flag.warn { color: var(--sg-sign-yellow-text); border-color: rgb(246 215 50 / .4); }
+.oe-panel .empty { margin: 0; padding: var(--sg-space-4); }
+.oe-add { display: grid; gap: var(--sg-space-2); padding-top: var(--sg-space-3); border-top: 1px solid var(--sg-line-1); }
+.oe-add .finder { margin: 0; }
+.oe-add > .note { margin: 0; }
+.oe-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem var(--sg-space-2); padding-top: var(--sg-space-3); border-top: 1px solid var(--sg-line-1); }
+.oe-tools .ga-sel { min-width: 8rem; }
+.oe-acts { margin-top: var(--sg-space-1); }
+.oe-bar { display: grid; gap: var(--sg-space-2); margin-top: var(--sg-space-4); padding: var(--sg-space-3) var(--sg-space-4); border-radius: var(--sg-radius-md);
+  background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); }
+.oe-bar.is-on { border-color: rgb(253 93 98 / .55); background: rgb(253 93 98 / .07); }
+.oe-bar .oe-status { margin: 0; font-weight: 600; color: var(--sg-text-1); font-size: var(--sg-text-small); }
+.oe-bar:not(.is-on) .oe-status { font-weight: 400; color: var(--sg-text-2); }
+.oe-bar .note { margin: 0; }
+.oe-ack { font-size: var(--sg-text-small); color: var(--sg-text-2); align-items: flex-start; }
+.oe-ack .track { flex: none; margin-top: .1rem; }
+.oe-bar + .callout { margin-top: var(--sg-space-3); }
+.of-to-editor { margin: 0 0 var(--sg-space-4); }
+@media (max-width: 600px) {
+  .oe-panel { padding: var(--sg-space-3); }
+  .oe-meta { grid-template-columns: minmax(0, 1fr) 6rem; }
+  .oe-kit, .oe-found li { grid-template-columns: minmax(0, 1fr); }
+  .oe-kit-ctl { justify-content: space-between; }
+  .oe-kit-ctl .oe-state { flex: 1 1 10rem; }
+  .oe-found li .btn { justify-self: start; }
+}
 .of-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--sg-space-2); list-style: none; padding: 0; margin: 0; }
 .of-card { display: grid; align-content: start; gap: .35rem; min-width: 0; padding: .6rem .75rem .75rem; border-radius: var(--sg-radius-sm);
   background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }
@@ -725,6 +816,9 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .of-garments li.of-pieces { color: var(--sg-text-3); }
 .of-note { margin: 0; padding-inline-start: 1.75rem; color: var(--sg-text-3); font-size: var(--sg-text-label); }
 .of-card.on .of-note { color: var(--sg-text-accent); }
+.of-tips { margin: 0; padding: 0; padding-inline-start: 1.75rem; list-style: none; color: var(--sg-text-1); font-size: var(--sg-text-small); line-height: 1.4; }
+.of-tips li { position: relative; padding-inline-start: .85rem; overflow-wrap: anywhere; }
+.of-tips li::before { content: ""; position: absolute; inset-inline-start: 0; top: .55em; width: .35rem; height: .35rem; border-radius: 50%; background: var(--sg-sign-yellow-text); }
 
 /* Garage: the garages as cards with their numbered spots, the cars to add with their spot and record, the models by
    class, the edition cars and the properties. Shares the Wardrobe's summary, category list, tags and switch. */
@@ -743,6 +837,14 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-head .nm, .ga-prop-list .nm, .ga-ed-txt .nm { font-weight: 650; overflow-wrap: anywhere; }
 .nm .id { font-family: var(--sg-font-mono); font-size: .8125rem; font-weight: 500; color: var(--sg-text-3); letter-spacing: var(--sg-tracking-code); }
 .ga-flags { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+/* a property's parking, in the same card as its garage (1.48.0) */
+.ga-park-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .6rem; margin-top: var(--sg-space-2);
+  padding-top: var(--sg-space-2); border-top: 1px solid var(--sg-line-1); }
+.ga-park-nm { font-size: .8125rem; font-weight: 650; color: var(--sg-text-2); }
+/* the tracker removal switch (1.48.0) */
+.ga-tracker { display: grid; gap: var(--sg-space-2); }
+.ga-tracker .note { margin: 0; max-width: 46rem; }
+.ga-tracker .ga-tracker-state { color: var(--sg-text-3); }
 .ga-flag { display: inline-flex; align-items: center; min-height: 1.35rem; padding: .05rem .5rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2);
   color: var(--sg-text-2); font-size: .75rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
 .ga-flag.new { color: var(--sg-text-projected); border-color: rgb(255 196 92 / .45); }
@@ -903,7 +1005,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-pick-nm .sub, .ga-list .sub, .ga-prop-list .sub, .ga-ed-txt .sub { color: var(--sg-text-3); font-size: var(--sg-text-label); }
 .ga-pick-ctl { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: .5rem var(--sg-space-3); }
 .ga-sel { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; font-size: var(--sg-text-label); color: var(--sg-text-2); min-width: 0; max-width: 100%; }
-.ga-sel select {
+.ga-sel select, .of-slot-ctl select {
   appearance: none; -webkit-appearance: none; width: 100%; max-width: 100%; min-height: var(--sg-control-h-sm); padding: 0 2.2rem 0 .75rem; border-radius: var(--sg-radius-sm);
   text-overflow: ellipsis;
   border: 1px solid var(--sg-input-border); background-color: var(--sg-input-bg); color: var(--sg-text-1); font: 600 var(--sg-text-small)/1.2 var(--sg-font-text); cursor: pointer;
@@ -911,10 +1013,10 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
   background-position: calc(100% - 16px) 52%, calc(100% - 10px) 52%; background-size: 6px 6px; background-repeat: no-repeat;
   transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out);
 }
-.ga-sel select option, .ga-sel select optgroup { background: var(--sg-surface-2); color: var(--sg-text-1); }
-@media (hover: hover) and (pointer: fine) { .ga-sel select:hover { border-color: var(--sg-input-border-hover); } }
-.ga-sel select:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
-[dir="rtl"] .ga-sel select { padding: 0 .75rem 0 2.2rem; background-position: 10px 52%, 16px 52%; }
+.ga-sel select option, .ga-sel select optgroup, .of-slot-ctl select option { background: var(--sg-surface-2); color: var(--sg-text-1); }
+@media (hover: hover) and (pointer: fine) { .ga-sel select:hover, .of-slot-ctl select:hover { border-color: var(--sg-input-border-hover); } }
+.ga-sel select:focus-visible, .of-slot-ctl select:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
+[dir="rtl"] .ga-sel select, [dir="rtl"] .of-slot-ctl select { padding: 0 .75rem 0 2.2rem; background-position: 10px 52%, 16px 52%; }
 .ga-sel.ga-none .ga-val { min-height: var(--sg-control-h-sm); display: flex; align-items: center; color: var(--sg-text-2); font-size: var(--sg-text-small); }
 /* Garage view switcher (Grid / List), result count, and visual vehicle card grid */
 .ga-view { display: inline-flex; align-items: center; padding: 3px; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-control); background: var(--sg-input-bg); gap: 2px; flex: none; }
@@ -973,6 +1075,8 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-tag--record { color: var(--sg-lagoon); border-color: rgb(70 222 214 / .4); }
 .ga-tag--picked { color: var(--sg-text-projected); border-color: rgb(255 196 92 / .45); }
 .ga-tag--owned { color: var(--sg-text-1); background: var(--sg-surface-2); }
+.ga-tag--police { color: var(--sg-text-1); border-color: rgb(120 160 255 / .5); }
+.ga-tag--tested { color: var(--sg-sign-green-text); border-color: rgb(148 231 177 / .45); font-weight: 650; }
 .ga-ed-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: var(--sg-space-3); }
 .ga-ed { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; gap: .6rem var(--sg-space-4); padding: var(--sg-space-3) var(--sg-space-4);
   border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); box-shadow: var(--sg-elev-1); }
@@ -981,6 +1085,8 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-ed > .pic img { width: 100%; height: 100%; object-fit: cover; display: block; outline: 1px solid var(--sg-image-outline); outline-offset: -1px; border-radius: inherit; }
 .ga-ed > .pic .icon { width: 1.45rem; height: 1.45rem; opacity: .62; }
 .ga-ed-txt { display: grid; gap: .1rem; min-width: 0; }
+.ga-ed-risk { display: flex; margin-top: .3rem; }
+.ga-ed.is-tested { border-color: rgb(148 231 177 / .35); }
 .ga-ed-act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .ga-prop-list .nm { display: inline; }
 .ga-prop-list li.owned label { cursor: default; }
@@ -1217,6 +1323,7 @@ details.sr h4 { margin: var(--sg-space-5) 0 var(--sg-space-2); font-size: calc(v
 .pending .job-line { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem var(--sg-space-4); }
 .pending .job-line small { color: var(--sg-text-2); }
 .pending .job-line > .detail, .pending .job-line > .log { flex-basis: 100%; margin: 0; }
+.pending > .autosave-tip { flex-basis: 100%; margin: 0; }
 .pending .review { padding: var(--sg-space-2) var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-2); border: 1px solid var(--sg-line-1); }
 .copy-panel { flex-basis: 100%; display: grid; gap: var(--sg-space-3); padding: var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-2); border: 1px solid var(--sg-line-1); }
 .copy-panel p { margin: 0; max-width: 80ch; color: var(--sg-text-2); font-size: var(--sg-text-small); }

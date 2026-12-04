@@ -1280,6 +1280,12 @@ EDITION_CARS = {
         '0c446d21faf74f97b1ce76fbb5bea1bd05018f3f3c9da816ac93e26b4f5a6c52cf08e1d2bfa9fa800c9e71945d0199469f81'
         '343a5829de9ef53c0178d5d9d8c10321b3e835be28212d4db36a0700000008000000000000005347415241474520ffffffff'
         '0600000000000000')}},
+    # garage 6b73f22b (Port Gellhorn Station Garage), checked again for 1.48.0: the owner's game-written saves with the
+    # car parked, from the 24 Nov 2026 backup to the 30 Nov saves (A6 among them), name 6b73f22b, spot 0 (one more
+    # has it out on the street, no property), as do the mega save and a community save (both VehicleBitSets 0). A Stanier
+    # the player has parked elsewhere names that garage instead, as the game keeps the GTA+ Elegy where it was last
+    # parked: the owner's 2 Dec saves name 82398b06 (Shore Court Garage), bits 0x8020, as ricothebold's does. So
+    # 6b73f22b is where the game delivers it and stays its edition garage.
     'stanier55': {"edition": 'Vintage Vice City Pack', "slot": 0x15fb6b1f, "serial": 0x58aa0cbe, "garage": 0x6b73f22b, "kit": 0xa32be1e5, "kit_slot": 0x94bed85b,
         "registration": 0x1b0f3a0e, "trunk": 2, "delivered_bits": 32, "delivered_preset": 0x00000000,
         "seen": {"undelivered": 0, "delivered": 15},
@@ -1304,27 +1310,31 @@ EDITION_CARS = {
 # (id, kind, name, label, storage item, ((container item, container slot, offset, garage item or None, offset), ...),
 #  layout "game" (seen in a game-written save) or "mega" (only in the mega save), unlock section, owned state,
 #  counted in propertiesowned, sold by Vice City Real Estate, given by the story in playthrough A)
+# The garage names 03a8c82a, 6a1e2fa5, 82398b06, 846ae545, 25797657, 7223969a and 4035403b, and the corrected ones of
+# 3ce76600 (was "Starlet garage"), 1d2920c4 (was "Washington Beach garage"), d11302f8 (was "Salton garage") and the
+# Vintage Vice City garage 6b73f22b (was "Shore Court Garage, likely"), are ricothebold's, read in the game (Save Garage
+# 1.48.0). His game-written save owns 03a8c82a and 6a1e2fa5 too, so their layout is "game", no longer "mega".
 PROPERTIES = (
     (0x72254fb4, 'garage', '', '', 0xbad2e902, ((0x6dbb8edf, 0x8d67a626, 1, 0x87d55cde, 2),), 'game', 0x6df5d2cf, 15, True, False, True),
-    (0x82398b06, 'garage', '', '', 0xbad2e902, ((0x25f58e12, 0x8d67a626, 1, 0xb614395b, 2), (0x25f58e12, 0xbbaa729f, 3, 0xb614395b, 4)), 'game', 0x7f587594, 15, True, False, True),
+    (0x82398b06, 'garage', '', 'Shore Court Garage', 0xbad2e902, ((0x25f58e12, 0x8d67a626, 1, 0xb614395b, 2), (0x25f58e12, 0xbbaa729f, 3, 0xb614395b, 4)), 'game', 0x7f587594, 15, True, False, True),
     (0xbb1c2bf6, 'garage', 'property_stockyard_garage', 'Stockyard garage', 0xbad2e902, ((0x30824fc9, 0x8d67a626, 1, 0x87d55cde, 2),), 'game', 0x6df5d2cf, 14, True, False, True),
-    (0x3ce76600, 'garage', 'property_starlet_garage', 'Starlet garage', 0xbad2e902, ((0xeaaf1456, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
-    (0xd11302f8, 'garage', 'property_salton_garage', 'Salton garage', 0xbad2e902, ((0x7b8b2cca, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
-    (0x4035403b, 'garage', '', '', 0xbad2e902, ((0x2e05a8a7, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
-    (0x846ae545, 'garage', '', '', 0xbad2e902, ((0xfe9710ed, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x7f587594, 15, True, True, False),
-    (0x7223969a, 'garage', '', '', 0xbad2e902, ((0x8c8d5df7, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x7f587594, 15, True, True, False),
-    (0x1d2920c4, 'garage', 'property_washington_beach_garage', 'Washington Beach garage', 0xbad2e902, ((0x3e3e4b9b, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
-    (0x25797657, 'garage', '', '', 0xbad2e902, ((0x204cfc5a, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
+    (0x3ce76600, 'garage', 'property_starlet_garage', 'Mitchel Auto Center', 0xbad2e902, ((0xeaaf1456, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
+    (0xd11302f8, 'garage', 'property_salton_garage', '7th Ave Garage', 0xbad2e902, ((0x7b8b2cca, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
+    (0x4035403b, 'garage', '', 'Vela Rota Drive Garage', 0xbad2e902, ((0x2e05a8a7, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
+    (0x846ae545, 'garage', '', 'Persistence Road Garage', 0xbad2e902, ((0xfe9710ed, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x7f587594, 15, True, True, False),
+    (0x7223969a, 'garage', '', 'Wyatt Motors', 0xbad2e902, ((0x8c8d5df7, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x7f587594, 15, True, True, False),
+    (0x1d2920c4, 'garage', 'property_washington_beach_garage', 'Bonita Court Garage', 0xbad2e902, ((0x3e3e4b9b, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
+    (0x25797657, 'garage', '', 'Atlantic Court Garage', 0xbad2e902, ((0x204cfc5a, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
     (0x4b6dc92f, 'garage', '', '', 0xbad2e902, ((0xfe11e285, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x7f587594, 15, True, True, False),
     (0xba1ca319, 'garage', '', '', 0xbad2e902, ((0xf28b5966, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x7f587594, 15, True, True, False),
-    (0x03a8c82a, 'garage', '', '', 0xbad2e902, ((0x1fae1f1c, 0x8d67a626, 1, 0xb614395b, 2),), 'mega', 0x7f587594, 15, True, True, False),
+    (0x03a8c82a, 'garage', '', 'Del Rio Boulevard Garage', 0xbad2e902, ((0x1fae1f1c, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x7f587594, 15, True, True, False),
     (0x1d285cdb, 'garage', 'property_ocean_beach_garage', 'Ocean Beach garage', 0xbad2e902, ((0x1323e58b, 0x8d67a626, 1, 0x87d55cde, 2),), 'mega', 0x6df5d2cf, 15, True, True, False),
     (0x3bb3ec12, 'garage', '', '', 0xbad2e902, ((0xac1c7a46, 0x8d67a626, 1, 0xb614395b, 2),), 'mega', 0x7f587594, 15, True, True, False),
-    (0x6a1e2fa5, 'garage', '', '', 0xbad2e902, ((0x7af61c90, 0x8d67a626, 1, 0xb614395b, 2),), 'mega', 0x6df5d2cf, 15, True, True, False),
+    (0x6a1e2fa5, 'garage', '', 'Southside Storage', 0xbad2e902, ((0x7af61c90, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),
     (0x242f09fb, 'garage', '', '', 0xbad2e902, ((0xf8639559, 0x8d67a626, 1, 0xb614395b, 2),), 'mega', 0x6df5d2cf, 15, True, True, False),
     (0xa5e222d4, 'edition', '', 'Crosstown Garage (GTA+: "Caledonia Boulevard Garage")', 0xbad2e902, ((0x66070d76, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 6, True, False, False),
     (0x3a65e599, 'edition', '', 'Paradise Garage (Ultimate Edition, likely)', 0xbad2e902, ((0xbd18c60d, 0x8d67a626, 1, 0xb614395b, 2), (0xbd18c60d, 0xbbaa729f, 3, 0xb614395b, 4)), 'game', 0x7f587594, 15, True, False, False),
-    (0x6b73f22b, 'edition', '', 'Shore Court Garage (Vintage Vice City Pack, likely)', 0xbad2e902, ((0xfb720888, 0x8d67a626, 1, 0xb614395b, 2),), 'game', None, None, True, False, False),
+    (0x6b73f22b, 'edition', '', 'Port Gellhorn Station Garage', 0xbad2e902, ((0xfb720888, 0x8d67a626, 1, 0xb614395b, 2),), 'game', None, None, True, False, False),
     (0x54b80379, 'unavailable', '', '', 0xbad2e902, ((0x1c1b96ff, 0x8d67a626, 1, 0xb614395b, 2),), 'mega', 0x6df5d2cf, 0, True, False, False),
     (0x5f5294a6, 'unavailable', '', '', 0xbad2e902, ((0x2b19af29, 0x8d67a626, 1, 0xb614395b, 2),), 'mega', 0x7f587594, 0, True, False, False),
     (0x85e736e9, 'safehouse', 'property_jason_safehouse', "Jason's safehouse", 0xbad2e902, ((0x29a5f3a0, 0xbbaa729f, 1, 0xb614395b, 2),), 'game', None, None, False, False, False),

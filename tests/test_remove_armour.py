@@ -206,9 +206,10 @@ class RemoveArmour(unittest.TestCase):
             self.assertEqual(savedit.apply(out, BOTH), (out, []), p)
         self.assertGreater(n, 0)
 
-    def test_the_page_offers_it_as_experimental(self):
+    def test_the_page_offers_it_as_tested(self):
+        # tested on a PS5 on 3 Dec 2026: with Jason's vests removed, a new vest could be bought and its colour picked
         r = P.read(_load(WORN))
-        self.assertEqual(r['risk']['removeVest'], 'experimental')
+        self.assertEqual(r['risk']['removeVest'], 'tested')
 
 
 @unittest.skipUnless(HAVE, "the owner's game-written saves are not on this computer")

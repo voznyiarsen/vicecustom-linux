@@ -120,7 +120,7 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     (SaveKey 0: a model no save or stock build has a record for, like the Jugular, or an explicit "record": "none")
     without "experimental": true (CARS WITHOUT A RECORD below). edition_not_delivered: the GTA+ Elegy without
     "experimental": true (GTA+ ELEGY below). no_police_build: "police": true on a model with no police look (POLICE
-    LOOK below); experimental_only too without "experimental": true. untag (RED TAG below): stale_item, a record id no
+    LOOK below). tracker_too_early, tracker_layout ("tracker": true, TRACKER REMOVAL below). untag (RED TAG below): stale_item, a record id no
     car has; read_only, a car with the tag that isn't one an editor added (or isn't parked, or is an edition car).
     not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the model's own. Plates (PLATES above): plate_characters, a character other than A-Z, 0-9 and the spaces between the
     halves (lower case too); plate_too_long, more than 3 characters on a side of the emblem (or more than 6 without a
@@ -208,8 +208,18 @@ POLICE LOOK (add with "police": true; Neon Tide's method, GPL-3.0-or-later; gara
   configuration, parked in a garage spot as any added car: offered for the Tempesta and the '19 Buffalo, the two
   models Neon Tide read a patrol car's part list for. Neon Tide tried this on a PS5: delivered, takes fuel, can be
   modded. Its other way, the police build (the record naming <model>_police_spec), was delivered and driven but takes
-  no fuel and no mods, and its row item is a guess for most models, so it isn't offered. Only with "experimental": true
-  (experimental_only); a model without a police list is no_police_build. Untested by Save Garage on a PS5.
+  no fuel and no mods, and its row item is a guess for most models, so it isn't offered. Tested by Save Garage on the
+  owner's PS5 for both models (1.48.0): each arrives with the police look and can be fuelled and modded, so it no
+  longer needs "experimental": true. A model without a police list is no_police_build. The game's own police models
+  (Police Buffalo 48434af0, Police Lowline, Police Montagne, ...) have no record any save holds (noRecord), so they
+  stay behind "experimental" as any car without one.
+
+TRACKER REMOVAL ("tracker": true; garagetracker.py has the details; experimental, PS5-tested 4 Dec 2026)
+  The values Randy's optional mission "¡Dale Mamba!" (task e3d0f7e5) writes when it unlocks the removal of advanced
+  trackers, so a mod shop customises a car with one (a car Save Garage added among them) before that mission: two
+  unlock states, a bit of Randy's showroom contact and two content bools. Skipped when the save has the mission done;
+  tracker_too_early before the showroom contact exists. Whether Randy offers the mission afterwards isn't known yet.
+  read() gives its state under "tracker".
 
 GTA+ ELEGY (edition_not_delivered; GitHub issue #85, 2 Dec 2026, 1.43.7)
   An Elegy added to the GTA+ (Caledonia Boulevard / Crosstown) garage showed on the map as parked there, but the
@@ -257,6 +267,7 @@ from collections import Counter
 import featurelib as fl
 import garagedata as gd
 import garagepolice as gp
+import garagetracker as gt
 import garagestock as gs
 import money
 import savedit
@@ -359,6 +370,10 @@ SPECIAL_PS5_TESTED = frozenset({0x2ea68690, 0x5a9ec131, 0x49863e9c})   # Rhino T
 # The Ultimate Edition Dominator Buggy and the Vintage Vice City '55 Stanier are left as they were: no report either
 # way yet, and their records name their own catalogue models.
 EDITION_EXPERIMENTAL = frozenset({J('elegy')})
+# Edition cars whose edition garage is a one-spot garage for that car alone: the Ultimate Edition Dominator Buggy
+# (Paradise Garage) and the Vintage Vice City '55 Stanier (Port Gellhorn Station Garage). Removing one drops its garage
+# too, which holds nothing else, so it frees nothing useful (1.48.0); the page asks before it removes one.
+EDITION_GARAGE_ONLY = frozenset({J('dominatorbuggy'), J('stanier55')})
 UPGRADE_KEYS = {'upgrades', 'upgrade', 'engine', 'transmission', 'turbo', 'nitrous', 'boost', 'brakes', 'suspension',
                 'armour', 'armor', 'stage', 'mods', 'kers'}
 UPGRADE_KEYS_TOP = UPGRADE_KEYS - {'upgrades'}
@@ -1113,7 +1128,10 @@ def _choice(choice):
         raise fl.FeatureError('bad_request')
     if set(choice) & UPGRADE_KEYS_TOP:
         raise fl.FeatureError('not_supported_yet')
-    if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'remove', 'replace', 'untag', 'experimental', 'autosave'}:
+    if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'remove', 'replace', 'untag', 'tracker', 'experimental', 'autosave'}:
+        raise fl.FeatureError('bad_request')
+    tracker = choice.get('tracker', False)          # TRACKER REMOVAL: the values "¡Dale Mamba!" writes (garagetracker.py)
+    if not isinstance(tracker, bool):
         raise fl.FeatureError('bad_request')
     # untag: "all", or the record ids of cars added by an editor whose VehicleBitSets carry TAG_BIT (_plan_untag)
     untag_raw = choice.get('untag')
@@ -1217,13 +1235,11 @@ def _choice(choice):
             raise fl.FeatureError('bad_request')
         if police:
             # the police look (POLICE LOOK in the module notes): a patrol car's parts on the normal car, Neon Tide's
-            # method; only for a model with a police list and a known normal spec, with its record, and only on request
+            # method; only for a model with a police list and a known normal spec, with its record (PS5-tested, 1.48.0)
             if edition or record == 'none':
                 raise fl.FeatureError('bad_request')
             if _police_build(mh) is None:
                 raise fl.FeatureError('no_police_build')
-            if not exp:
-                raise fl.FeatureError('experimental_only')
         if edition:
             if mh not in EDITIONS:
                 raise fl.FeatureError('no_edition_car')
@@ -1295,7 +1311,7 @@ def _choice(choice):
         plate = plate_bytes(x['plate']) if x.get('plate') is not None else None
         replace.append({'tid': tid, 'target': {'kind': kind, 'val': val}, 'model': mh, 'record': rec, 'plate': plate})
     return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave, 'plates': edits,
-            'upgrades': upgrades, 'remove': remove, 'replace': replace, 'untag': untag}
+            'upgrades': upgrades, 'remove': remove, 'replace': replace, 'untag': untag, 'tracker': tracker}
 
 
 # ---------------------------------------------------------------- planning
@@ -2396,8 +2412,8 @@ def _replace_add(rep, spot, experimental):
 # ---------------------------------------------------------------- apply
 def apply(b, choice):
     """choice: {'add': [{'model': hash, 'spot': id (optional), 'record': 'auto' | 'donor' | 'none', 'edition': bool,
-    'trunk': n (optional), 'plate': text (optional, with a record), 'police': bool (optional, the police look, with
-    experimental)}], 'untag': 'all' | [record id ...] (optional, RED TAG), 'properties': {'give': [property ids], 'ledger':
+    'trunk': n (optional), 'plate': text (optional, with a record), 'police': bool (optional, the police look)}],
+    'tracker': bool (optional, TRACKER REMOVAL), 'untag': 'all' | [record id ...] (optional, RED TAG), 'properties': {'give': [property ids], 'ledger':
     bool}, 'plates': [{'key': record id, 'from': the plate read() gave, 'to': text}], 'upgrades': [{'key': record id,
     'add': ['turbo' | 'transmission' | 'nitrous']}], 'remove': [car ...], 'replace': [{'key': car, 'model': hash,
     'record': 'auto' | 'donor' | 'none' (optional), 'plate': text (optional)}], 'experimental': bool,
@@ -2424,12 +2440,24 @@ def apply(b, choice):
 
     A plate's text is laid out as the game lays plates out (PLATES). Properties the save owns, edition cars it has, cars
     named without a spot whose model it has, spots already holding that model, plates a car has already and upgrades it
-    has already are skipped, so applying the result again changes nothing.
+    has already are skipped, so applying the result again changes nothing. The tracker removal ("tracker": true) goes
+    last and is skipped the same way (garagetracker.apply).
 
     An add with 'standout' names a preset for that model and requires Experimental and an explicit indoor spot in an
     already-owned standard garage.
     Adding it again skips an occupied spot only when the existing vehicle has the same model, preset, spec and parts."""
     req = _choice(choice)
+    out, log = _apply(b, req)
+    if req['tracker']:
+        out, tlog = gt.apply(out)
+        log += tlog
+        if req['autosave'] and len(out) > AUTOSAVE_MAX:
+            raise fl.FeatureError('autosave_too_big')
+    return out, log
+
+
+def _apply(b, req):
+    """apply() less the tracker removal, on the checked request."""
     log = []
     if req['remove'] or req['replace']:
         b, log, freed = _apply_removes(b, req)
@@ -2601,7 +2629,7 @@ def apply(b, choice):
                         'from': '', 'to': 'added', 'spot': o['spot'], 'property': fl.hexid(g['pid']), 'record': a['mode'],
                         'donor': rec, 'plate': plate, 'trunk': m['trunk'] or None, 'rows': len(o['rows']),
                         'police': bool(a.get('police')),
-                        'experimental': bool(variant or a.get('police')) or g['ambient'] or PROPERTIES[g['pid']]['kind'] in EXPERIMENTAL_KINDS})
+                        'experimental': bool(variant) or g['ambient'] or PROPERTIES[g['pid']]['kind'] in EXPERIMENTAL_KINDS})
     txt, slog = st.apply()
     if slog:
         s.set_text(fl.STATS, txt)
@@ -2793,9 +2821,12 @@ def read(b):
                     'garage': fl.hexid(e['garage']), 'garageLabel': property_label(e['garage']), 'owned': have,
                     'donor': bool(e['donor']),
                     # added only with experimental (edition_not_delivered): the GTA+ Elegy, issue #85
-                    'experimental': mh in EDITION_EXPERIMENTAL})
+                    'experimental': mh in EDITION_EXPERIMENTAL,
+                    # its edition garage holds only this car (EDITION_GARAGE_ONLY): the page warns before removing it
+                    'garageOnly': mh in EDITION_GARAGE_ONLY})
     out['editionCars'] = eds
     out['tags'] = dict(Counter(m['tag'] for m in MODELS.values()))
+    out['tracker'] = gt.read(b)                          # TRACKER REMOVAL: 'available', 'unlocked', 'done', 'too_early' or 'layout'
     return out
 
 

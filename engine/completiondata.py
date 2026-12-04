@@ -52,6 +52,7 @@ STUNT_JUMPS = (
     0x5e763118,
     0x5e98869c,
     0x601d27c0,
+    0x60b335d5,     # the 130th jump (game-written, 11 jumps in: found true, completionstate 1, numtimescompleted 2)
     0x62850abd,
     0x6290d1bc,
     0x657ebfd1,

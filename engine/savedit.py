@@ -323,7 +323,8 @@ def apply(b, edits):
     the Wardrobe and gear section); 'fixVariants': true makes the weapon variants the characters own equippable
     (weaponunlocks.py, for saves an older version added variants to); 'consumables' is consumables.py's ({'lucia': [...] | 'all', 'jason': ...}, the Ammo tab);
     'missingAmmo' is ammo.py's ({'lucia': [...] | 'all', 'jason': ...}, missing ordinary ammo on the Ammo tab); 'outfits' is
-    outfits.py's ({'lucia': [outfit ids] | 'all', 'jason': ...}, the Wardrobe's Saved outfits); 'completion' holds
+    outfits.py's ({'lucia': [outfit ids] | 'all', 'jason': ...}, the Wardrobe's Saved outfits); 'storyHair' is
+    storyhair.py's ({'lucia': {'style': hex, 'colour': 'story' | 'keep'}}, the Wardrobe's Story hairstyles); 'completion' holds
     one choice per Completion part, 'cheats' (challenges.apply_cheats: {'cheats': 'all' | [ids], 'story_flag': bool}, or
     the older {'trackers': ...}) among them; 'world' holds world.py's time, health
     and armour, player.py's 'lucia', 'jason' and 'relationship', levels.py's 'levels', growth.py's 'growth' and fog.py's
@@ -403,15 +404,50 @@ def apply(b, edits):
         except (KeyError, ValueError, TypeError, IndexError) as e:
             raise SaveError('bad_request') from e
         log += mlog
-    if edits.get('outfits'):                         # saved outfits from two finished saves into empty outfit slots (experimental);
+    looks0 = b                                       # the save before the outfit parts: equip's StateName evidence
+    saved_outfits = edits.get('outfits')
+    if edits.get('outfitEditor'):                    # the Custom Outfit Editor's saved-outfit slots (outfiteditor.py, experimental);
+        import outfiteditor                          # before the Saved outfits copies, which then go into the slots still empty. A
+        try:                                         # slot the editor sets or empties can't be cleared or replaced there as well
+            if saved_outfits:
+                import outfits
+                _adds, clears, places = outfits._choice(saved_outfits)
+                for who, (slots, _ack) in outfiteditor._norm(edits['outfitEditor']).items():
+                    if set(slots) & (set(clears.get(who, ())) | set(places.get(who, {}).values())):
+                        raise SaveError('outfit_slot_twice')
+            b, xlog = outfiteditor.apply(b, edits['outfitEditor'])
+        except SaveError:
+            raise
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            raise SaveError('bad_request') from e
+        log += xlog
+    if saved_outfits:                                # saved outfits from two finished saves into empty outfit slots (experimental);
         import outfits                               # after the Wardrobe items, so it adds only the garments still missing
         try:
-            b, olog = outfits.apply(b, edits['outfits'])
+            b, olog = outfits.apply(b, saved_outfits)
         except SaveError:
             raise
         except (KeyError, ValueError, TypeError, IndexError) as e:
             raise SaveError('bad_request') from e
         log += olog
+    if edits.get('equip'):                           # equip/unequip an item by hash (equip.py, experimental); after the items and
+        import equip                                 # outfits, so an item added above is there to be worn
+        try:
+            b, elog = equip.apply(b, edits['equip'], evidence=looks0)
+        except SaveError:
+            raise
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            raise SaveError('bad_request') from e
+        log += elog
+    if edits.get('storyHair'):                       # Lucia's story hairstyle and colour (storyhair.py): a KitName swap in
+        import storyhair                             # her game records, after the outfit parts (it never touches a saved outfit)
+        try:
+            b, hlog = storyhair.apply(b, edits['storyHair'])
+        except SaveError:
+            raise
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            raise SaveError('bad_request') from e
+        log += hlog
     comp = edits.get('completion') or {}
     if comp:
         import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, tasks, gangs
@@ -761,6 +797,42 @@ COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats', 'missedEvents'
 STUNT_DISCOVERY = {'jumps': 0x07b59c95, 'base': 0xec841e35, 'bridges': 0x0f25b442, 'knife': 0xc8c1866f}
 STUNT_DISCOVERY_IDS = {'jumps': ('jumps',), 'base': ('base',), 'bridges': ('bridges', 'knife')}
 
+# Progress > Stunts lists each county with its own counters: uniquestuntscompleted.<kind><county>countylocations and,
+# for stunt jumps, stuntjumpchallengescompleted.<same> (pull request #101, Flailes). The totals are the ones the game's
+# menu shows (130 jumps and 202 under-the-bridge flights; a German PS5's Progress > Stunts page). Base jumps and knife
+# flights have no county rows. Which stunt lies in which county isn't known, so these are only set when every stunt of
+# the kind is done (and, for the challenges, done with its challenge).
+# Evidence, checked on merge against the owner's saves:
+#   * every game-written save has the county rows, and they add up to the per-type counter: 7 unique jumps =
+#     2+2+0+0+3, 6 challenges = 1+2+0+0+3, 3 under-the-bridge = 0+1+0+1+1 (A1..A6as);
+#   * a save an earlier Save Garage marked (129 jumps, 202 bridges) kept its county rows at those game-written values, so the
+#     menu's counties didn't add up to the totals: this is what the rows below put right;
+#   * the third-party 100% save (VIC, weak evidence: its counters were set without the stunts behind them) has
+#     exactly these totals in both kinds.
+STUNT_COUNTIES = {
+    'stuntjumps': ('stuntjump', {'vicedale': 55, 'mariana': 17, 'leonard': 13, 'lummox': 16, 'kelly': 29}),
+    'underthebridge': ('underthebridge', {'vicedale': 67, 'mariana': 35, 'leonard': 32, 'lummox': 17, 'kelly': 51}),
+}
+# stunt_edits options, each off unless asked for (True). Neither is on the page yet; /api/stunt-edits passes them.
+#   challenges     the stunt jumps done with their challenge, completionstate 3 (every jump has one: the menu shows
+#                  "challenges x / 130", and the map list puts the jumps at 3 under Completed). Sets
+#                  stuntjumpchallengescompleted.stuntjumps to the jumps at 3, and the county ones once all 130 are.
+#                  Game-written: in the owner's saves every jump the game records with its challenge is at 3, and
+#                  stuntjumpchallengescompleted (and its county rows) counts exactly those (6 at 3, counter 6).
+#                  The game records the jump's best run with it; those rows stay as they are (0 for a jump never
+#                  played), as for the jumps the plain edit marks completed (1).
+#                  Not tested on a PS5 through this code; the contributor's PS5 kept the same rows (pull request #101).
+#   basePar        the base jumps done under their par time: completionstate 3 and partimecompleted true, and
+#                  partimescompleted.basejumps = the base jumps with the tick. Contributor's evidence only: a player's
+#                  4 played base jumps (3, true, counter 4; partimescompleted.totalstunts stayed 0). None of the owner's
+#                  saves has a base jump played, so this is experimental. No time is written.
+# Left out on merge: derivedValues (pull request #101), best-run rows (distance, speed, airtime, height) made up from the
+# save's measured jumps for stunts never played. The game never writes a best run that wasn't played, so Save Garage
+# doesn't either.
+# Bridge and knife flights never have a 3 in any save seen, so they stay at 1.
+STUNT_OPTIONS = ('challenges', 'basePar')
+STUNT_EXTRA_OPTION = {'jumps': 'challenges', 'base': 'basePar'}     # the option that gives a stunt type its 3
+
 
 def _stunt_index(sec_txt):
     groups, tables = stat_rows(sec_txt)
@@ -775,14 +847,16 @@ def _stunt_index(sec_txt):
 
 
 def stunts(sec_txt):
-    """How many stunts of each type are done, out of the stunts in this save and the game's total."""
+    """How many stunts of each type are done, out of the stunts in this save and the game's total. doneExtra: how many
+    are done with their extra (completionstate 3: a stunt jump's challenge, a base jump's par time)."""
     ref = _stunt_index(sec_txt)
     out = []
     for gid, label, hashes, _, game_total in STUNT_GROUPS:
         states = [ref('completionstate', h) for h in hashes]
         states = [s for s in states if s]
         out.append({'id': gid, 'label': label, 'count': len(states), 'gameTotal': game_total,
-                    'done': sum(1 for s in states if s['value'])})
+                    'done': sum(1 for s in states if s['value']),
+                    'doneExtra': sum(1 for s in states if s['value'] & 2)})
     pct = ref('totalprogressmade', 'totalstunts')
     unique = ref('uniquestuntscompleted', 'totalstunts')
     return {'groups': out, 'uniqueTotal': unique['value'] if unique else None, 'pct': pct['value'] if pct else None,
@@ -802,10 +876,15 @@ def _split(n, totals):
     return parts
 
 
-def stunt_edits(sec_txt, ids):
+def stunt_edits(sec_txt, ids, options=None):
     """Stat edits that mark every stunt of the given types found and completed, with the game's counters to match:
-    the unique counts per type and in total (the 100% checklist reads these), the repeat counts, and the cached
-    completion percentage for stunts."""
+    the unique counts per type, per county (STUNT_COUNTIES) and in total (the 100% checklist reads these), the repeat
+    counts, and the cached completion percentage for stunts. options: any of STUNT_OPTIONS set to True (the stunt
+    jumps' challenges, the base jumps' par times); each is off unless set. Another key, or a value that isn't a
+    boolean, is bad_request."""
+    opts = {} if options is None else options
+    if not isinstance(opts, dict) or set(opts) - set(STUNT_OPTIONS) or any(type(v) is not bool for v in opts.values()):
+        raise SaveError('bad_request')
     ref = _stunt_index(sec_txt)
     edits = {}
 
@@ -813,32 +892,58 @@ def stunt_edits(sec_txt, ids):
         if r and not _same(r['type'], r['value'], nv):
             edits[(r['group'], r['row'])] = dict({k: r[k] for k in ('group', 'row', 'base', 'qual', 'owner')}, value=r['value'], newValue=nv, label=label)
 
+    def now(r):                                     # a row's value with the edits so far
+        e = edits.get((r['group'], r['row'])) if r else None
+        return e['newValue'] if e else r['value'] if r else None
+
     unique_now = {}
     for gid, label, hashes, counters, _ in STUNT_GROUPS:
-        rows = [(ref('found', h), ref('completionstate', h), ref('numtimescompleted', h)) for h in hashes]
-        rows = [x for x in rows if x[1]]
+        rows = [(h, ref('found', h), ref('completionstate', h), ref('numtimescompleted', h)) for h in hashes]
+        rows = [x for x in rows if x[2]]
         if gid in ids:
-            for found, state, times in rows:
+            extra = opts.get(STUNT_EXTRA_OPTION.get(gid)) is True
+            for h, found, state, times in rows:
                 put(found, True, label + ': found')
-                if not state['value']:
+                if extra:
+                    put(state, state['value'] | 3,
+                        label + (': completed with its challenge' if gid == 'jumps' else ': completed under par time'))
+                    if gid == 'base':
+                        put(ref('partimecompleted', h), True, label + ': par time beaten')
+                elif not state['value']:
                     put(state, 1, label + ': completed')
                 if times and not times['value']:
                     put(times, 1, label + ': times completed')
             share = _split(len(rows), [t for _, t in counters])   # every stunt of the type in this save is now done
             for (q, _), n in zip(counters, share):
                 unique_now[q] = n
+            if gid == 'jumps' and extra:
+                done = sum(1 for _, _, state, _ in rows if now(state) & 2)
+                put(ref('stuntjumpchallengescompleted', 'stuntjumps'), done, 'Stunt jump challenges completed')
+                if done == counters[0][1]:
+                    kind, totals = STUNT_COUNTIES['stuntjumps']
+                    for c, n in totals.items():
+                        put(ref('stuntjumpchallengescompleted', '%s%scountylocations' % (kind, c)), n,
+                            'Stunt jump challenges completed: %s county' % c)
+            if gid == 'base' and extra:
+                par = sum(1 for h, *_ in rows if now(ref('partimecompleted', h)) is True)
+                put(ref('partimescompleted', 'basejumps'), par, 'Base jumps under par time')
         else:
             for q, _ in counters:
                 r = ref('uniquestuntscompleted', q)
                 unique_now[q] = r['value'] if r else 0
     for gid, label, hashes, counters, _ in STUNT_GROUPS:
         if gid in ids:
-            for q, _ in counters:
+            for q, total in counters:
                 put(ref('uniquestuntscompleted', q), unique_now[q], 'Unique stunts completed: ' + q)
                 put(ref('numfound', q), unique_now[q], 'Stunts discovered: ' + q)
                 r = ref('stuntscompleted', q)
                 if r:
                     put(r, max(r['value'], unique_now[q]), 'Stunts completed, repeats included: ' + q)
+                if q in STUNT_COUNTIES and unique_now[q] == total:     # all of the kind done: each county's total
+                    kind, totals = STUNT_COUNTIES[q]
+                    for c, n in totals.items():
+                        put(ref('uniquestuntscompleted', '%s%scountylocations' % (kind, c)), n,
+                            'Unique stunts completed: %s, %s county' % (q, c))
     total_unique = sum(unique_now.values())
     put(ref('uniquestuntscompleted', 'totalstunts'), total_unique, 'Unique stunts completed')
     r = ref('stuntscompleted', 'totalstunts')

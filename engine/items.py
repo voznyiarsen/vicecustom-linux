@@ -30,7 +30,8 @@ research_scratch/megasave/notes/inventory.md section 9 describes it:
   * a part, camo or metal finish: one main-list row under the gun's base kit, not equipped (the part fitted stays);
   * the unlock lists (weaponunlocks.py): every weapon variant (a kit that isn't the gun's base kit) the characters own,
     the ones added here and any added before, at the state the game gives an owned one, 15, so the weapon locker
-    equips it (PS5-confirmed by Necrul); the state of anything else is left as it is.
+    equips it (PS5-confirmed by Necrul); every garment the characters own that is listed at 0 (hidden in the
+    wardrobe) at 15, as the game hands one out; the state of anything else is left as it is.
   Every new row holds 1 (thrown ammo excepted) and is registered in Items as (row << 4) | list; a new parent (a new gun,
   a new kit) goes into ParentGuids with its first child. GUIDs follow the game's pattern: the console's high 32 bits
   (those of Lucia's root row, sp_player) and the low bits counting up from the highest GUID of that console in any
@@ -62,6 +63,7 @@ import json
 from collections import Counter, defaultdict
 
 import featurelib as fl
+import garmentnames
 import guns
 import itemcatalog
 import money
@@ -108,17 +110,20 @@ def _hex(x):
 
 
 def catalog():
-    """The catalogue as the page uses it (GET /api/items/catalog)."""
+    """The catalogue as the page uses it (GET /api/items/catalog). 'labels' are the readable names of the wardrobe items
+    and outfit pieces (garmentnames.LABELS: hash -> [words, style, colour, variant, src]), for display only."""
     return {'tags': itemcatalog.TAGS, 'types': itemcatalog.TYPES, 'guns': itemcatalog.GUNS, 'items': itemcatalog.ITEMS,
-            'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX}
+            'labels': garmentnames.LABELS, 'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX}
 
 
 def clothing_ids(who):
     """Every garment the catalogue has for this character, in catalogue order: its wardrobe-list items (list 4: clothing,
     accessories and the game's own piercings). Owning a garment is only this: a row for the item under the character's
-    wardrobe container, as add puts it there. No other section marks a garment as unlocked: the saves sold as clothing and
-    outfit unlocks hold no more than that (127 to 408 of these for Lucia, 116 to 117 for Jason, plus the body rows every
-    save has), and the one other list that names garments, UnlocksMarkedNew, only drives the "new" badge."""
+    wardrobe container, as add puts it there, and, where the garment is in the unlock lists, a state other than 0: at 0
+    the game doesn't show it (weaponunlocks.py raises an owned garment from 0 to 15 after every add, as the game hands
+    one out; a garment in neither list needs nothing). The saves sold as clothing and outfit unlocks hold no more than
+    the rows (127 to 408 of these for Lucia, 116 to 117 for Jason, plus the body rows every save has), and
+    UnlocksMarkedNew only drives the "new" badge."""
     code = WHO_CODE[who]
     return [e['id'] for e in itemcatalog.ITEMS if e['l'] == 4 and code in e['c']]
 
@@ -602,7 +607,8 @@ def apply(b, choice):
         out, klog = checklist.apply(out, {'overall': 'recompute'})
         log += [dict(x, what='completion', step=x.get('what'), label='100% completion') for x in klog]
     # the unlock lists: every weapon variant the characters own at the state the game gives an owned one (15), so
-    # the weapon locker equips it (weaponunlocks.py; PS5-confirmed by Necrul)
+    # the weapon locker equips it (weaponunlocks.py; PS5-confirmed by Necrul), and every owned garment listed at 0
+    # at 15, so the wardrobe shows it
     out, ulog = weaponunlocks.after_edit(out)
     log += ulog
     log[0]['bytes'] = len(out) - len(b)
