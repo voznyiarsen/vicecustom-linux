@@ -56,6 +56,7 @@ class Coverage(unittest.TestCase):
                 self.assertEqual(GN.parts(e['id'])[:1] + GN.parts(e['id'])[4:], [e['t'], 'game'])
         self.assertEqual(GN.label('5d61ba5b'), 'Fishnet stockings')                    # garments.EVIDENCE, confirmed
         self.assertEqual(GN.parts('5d61ba5b')[4], 'tested')
+        self.assertEqual(GN.label('3ca00518'), "Crowex Octane 'Bobby Ambrose'")          # the Halifax mission watch (ricothebold)
 
     def test_an_internal_name_reads_as_words_and_numbers(self):
         e = next(e for e in WARDROBE if e.get('n') == 'garment_s01_tshirtcrewneck_fr1_033_047')

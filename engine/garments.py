@@ -176,6 +176,9 @@ EVIDENCE = {
     'fe941ccf': {'note': 'Costume piece of Lucia’s Stripper outfit.'},
     '11a1bdcf': {'label': 'Fishnet sleeves', 'grade': 'ps5',
                  'note': 'Part of Lucia’s Stripper (PS5 test, 2026-12-02).'},
+    '3ca00518': {'label': "Crowex Octane 'Bobby Ambrose'", 'who': 'jason',
+                 'note': 'Jason’s watch from the Halifax mission (garment_s01_watchcrowex_mr1_002_001), confirmed in the game by '
+                         'ricothebold.'},
 }
 
 
