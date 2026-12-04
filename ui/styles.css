@@ -1041,9 +1041,9 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-tracker { display: grid; gap: var(--sg-space-2); }
 .ga-tracker .note { margin: 0; max-width: 46rem; }
 .ga-tracker .ga-tracker-state { color: var(--sg-text-3); }
-/* a police look before Randy's Mamba mission: the advanced tracker note and its button (app.js gaPoliceTracker) */
-.ga-police-tracker { max-width: 46rem; }
-.ga-picks + .ga-police-tracker { margin-top: var(--sg-space-2); }
+/* a police or emergency vehicle: a mod shop won't take it (app.js gaModNote) */
+.ga-mod-note { max-width: 46rem; }
+.ga-picks + .ga-mod-note { margin-top: var(--sg-space-2); }
 .ga-flag { display: inline-flex; align-items: center; min-height: 1.35rem; padding: .05rem .5rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2);
   color: var(--sg-text-2); font-size: .75rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
 .ga-flag.new { color: var(--sg-text-projected); border-color: rgb(255 196 92 / .45); }

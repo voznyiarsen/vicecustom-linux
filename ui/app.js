@@ -3605,7 +3605,7 @@
   const GA_LEGEND = {garage_seen: 'Its kind of vehicle is parked in garages the game wrote.', garage_unseen: 'Never seen in a garage the game wrote: it may not spawn.',
     edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a complete stock or saved parts record so the car spawns with wheels, doors and bodywork.',
     norecord: 'No game save has a parts record for it yet, so it arrives without wheels. Only with Experimental on.',
-    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled and modded. Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.'};
+    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled. A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.'};
   // a model the engine adds only with experimental (garage.py no_parts_record): it would go in without a record, which
   // spawns without wheels (the Jugular, Discord "Jugular gifted"); the curated special vehicles keep their own section
   const gaBare = m => !!m && !!m.noRecord && !m.special;
@@ -3892,20 +3892,17 @@
       <p class="note" id="ga-tracker-help">Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.</p>
       ${GA_TRACKER_STATE[st] ? `<p class="note ga-tracker-state">${GA_TRACKER_STATE[st]}</p>` : ''}</div>`;
   }
-  // a police look before Randy's Mamba mission (garage.py POLICE LOOK, the advanced tracker; Discord, mr.moony_, 1.49.0):
-  // the game puts an advanced tracker on it and a mod shop refuses it. Nothing in the car is a tracker to leave out, so
-  // the cure is the save-wide tracker removal above: said on a parked police look (read()'s policeLook), on a police car
-  // picked to add or to replace one, while the save can take the removal, with a button that picks it. PS5-tested with
-  // a Toros (4 Dec 2026), not yet with a police car, and the note says so
-  const GA_POLICE_TRACKER = {car: 'Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.',
-    add: 'Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.'};
-  const GA_POLICE_TRACKER_FIX = 'Unlock tracker removal for this save to fix that. Tested on a PS5 with a Toros, not yet with a police car.';
-  function gaPoliceTracker(file, which) {
-    if (S.garage[file]?.tracker?.state !== 'available') return '';
-    if (gaDraft(file).tracker) return which === 'add' ? '<p class="note ga-police-tracker is-on" tabindex="-1">Tracker removal will be unlocked too.</p>' : '';
-    return `<p class="note warn ga-car-meta ga-police-tracker">${GA_POLICE_TRACKER[which]} ${GA_POLICE_TRACKER_FIX}
-      <button type="button" class="btn small quiet" data-act="ga-tracker-on">Unlock tracker removal</button></p>`;
-  }
+  // a car a mod shop won't take (garage.py POLICE LOOK, MOD SHOP; Discord, mr.moony_, 1.50.0): his Police '19 Buffalo
+  // showed a tracker and no mod shop would customise it on a save with "¡Dale Mamba!" done long before, so tracker
+  // removal was unlocked and it is not that tracker. Most likely the game's rule for police and emergency vehicles (as in
+  // GTA V). Said on a police look (read()'s policeLook, a police pick or replacement) as a player's PS5 finding, and on
+  // an emergency-class vehicle as likely but not tested; no unlock is offered, as none is known
+  const GA_MOD_POLICE = 'A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.';
+  const GA_MOD_EMERGENCY = 'A mod shop likely won’t customise an emergency vehicle either. Not tested on a PS5 yet.';
+  const gaModNote = kind => kind ? `<p class="note warn ga-car-meta ga-mod-note">${kind === 'police' ? GA_MOD_POLICE : GA_MOD_EMERGENCY}</p>` : '';
+  // which note a car takes: 'police' for a police look, 'emergency' for a model of the Emergency class, else ''
+  const gaModKind = (police, m) => police ? 'police' : m?.class === 'Emergency' ? 'emergency' : '';
+
 
   // the cars, the bytes and inventory slots the picks add, as garage.py writes them (to within a few bytes a row)
   function gaEstimate(file) {
@@ -4185,7 +4182,7 @@
       // so on the car, which Remove takes out
       const meta = (c?.v && !rm && !rep ? gaCarMeta(s.file, c.v, open) : '')
         + (c?.v?.heldBack && !rm && !rep ? `<p class="note warn ga-car-meta ga-held">${GA_HELD}</p>` : '')
-        + ((c?.v?.policeLook && !rm && !rep) || rep?.police || c?.pick?.police ? gaPoliceTracker(s.file, 'car') : '');
+        + (c?.v && !rm && !rep ? gaModNote(gaModKind(c.v.policeLook, m)) : rep ? gaModNote(gaModKind(rep.police, repM)) : c?.pick ? gaModNote(gaModKind(c.pick.police, m)) : '');
       const panel = open ? gaCustomizePanel(s.file, c.v, o, sid) : '';
       const cls = c.pick || rep || dirtyCar ? 'is-new' : rm ? 'is-removing' : 'is-taken';
       const subLine = m?.class ? `<span class="ga-vcard-sub">${esc(gaClass(m.class))}</span>` : '';
@@ -4436,7 +4433,7 @@
   }
 
   // the police look (garage.py POLICE LOOK, Neon Tide's method): offered on a pick of a model that has one. PS5-tested
-  // on both cars (1.48.0: they arrive with the police look and can be fuelled and modded), so not behind Experimental
+  // on both cars (1.48.0: they arrive with the police look and can be fuelled; a mod shop won't take them, MOD SHOP), so not behind Experimental
   function gaLookSelect(file, key, a, m) {
     if (!m?.policeLook) return '';
     return `<label class="ga-sel"><span>Look</span><select id="ga-look-${a.uid}" data-ga-police="${esc(key)}">
@@ -4452,7 +4449,7 @@
       return `<li>${gaPic(m, 'ga-thumb')}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc(a.police && m ? `Police ${m.label || m.name}` : m?.label || a.model)}</span>${m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
         <span class="ga-pick-ctl">${gaSpotSelect(s.file, plan, key, a)}${gaLookSelect(s.file, key, a, m)}${a.police ? '' : gaRecordSelect(key, a, m)}${gaPickPlate(key, a)}
         <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}</li>`;
-    }).join('')}</ul>${picks.some(([, a]) => a.police) ? gaPoliceTracker(s.file, 'add') : ''}` : '';
+    }).join('')}</ul>${picks.some(([, a]) => a.police) ? gaModNote('police') : ''}` : '';
     const expOn = gaExpOn(s.file);
     // ungaragerable models (aircraft/boats/trains/military/emergency/...) stay out of the picker until Experimental is on:
     // the game has no story-mode way to own them, so a car added from one spawns incomplete and can stop the save loading
@@ -4600,7 +4597,7 @@
         : `<button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button>`;
       // each card says whether a PS5 has shown it (garage.py SPECIAL_PS5_TESTED: the Rhino Tank, Brigade and '20 Marshall)
       return `<li class="ga-ed${picked ? ' is-new' : ''}${tested ? ' is-tested' : ''}">${gaPic(m)}<div class="ga-ed-txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span>
-          <span class="sub"><span>${esc(gaClass(m.class))}</span></span><span class="ga-ed-risk">${tested ? GA_TESTED : riskTag('untested')}</span></div>
+          <span class="sub"><span>${esc(gaClass(m.class))}</span></span><span class="ga-ed-risk">${tested ? GA_TESTED : riskTag('untested')}</span>${gaModNote(gaModKind(false, m))}</div>
         <div class="ga-ed-act">${state}</div></li>`;
     }).join('');
     const intro = `<p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade and ’20 Marshall have been confirmed on a PS5 — they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. They’re too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p>`;
@@ -7813,12 +7810,6 @@
         return;
       }
       if (a === 'ga-gfilter') { S.ga.garageKey = b.dataset.key || ''; gaRender(); return; }
-      if (a === 'ga-tracker-on') {               // a police car's note picks the tracker removal (gaPoliceTracker)
-        if (G.tracker?.state === 'available') g.tracker = true;
-        gaTidy(s.file); gaRender();
-        ($('#ga-tracker') || $('.ga-police-tracker.is-on'))?.focus();   // the button is gone: focus (and show) what it turned on
-        return;
-      }
       if (a === 'ga-lfilter') { S.ga.looseFilter = b.dataset.filter || ''; gaRender(); return; }
       if (a === 'ga-pfilter') { S.ga.propFilter = b.dataset.filter || 'all'; gaRender(); return; }
       if (a === 'ga-add') {

@@ -3136,15 +3136,12 @@
 "Available": "取得可能",
 "No vehicles match this filter.": "この条件に一致する車両はありません。",
 "No properties match this filter.": "この条件に一致する物件はありません。",
-"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "RandyのMambaミッションの前は、トラッカーの除去を解放するまで、高性能トラッカーのためにチューニングショップで断られます。",
-"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "RandyのMambaミッションの前は、ゲームがこの車に高性能トラッカーを付けるため、チューニングショップでカスタマイズできません。",
-"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "RandyのMambaミッションの前は、Save Garageが追加したパトカーにゲームが高性能トラッカーを付けるため、チューニングショップでカスタマイズできません。",
-"Unlock tracker removal for this save to fix that.": "これを直すには、このセーブでトラッカーの除去を解放してください。",
-"Tested on a PS5 with a Toros, not yet with a police car.": "PS5ではTorosで検証済みですが、パトカーではまだ未検証です。",
-"Tracker removal will be unlocked too.": "トラッカーの除去も解放されます。",
 "Take off": "脱ぐ",
 "Keep on": "着たままにする",
 "Comes off when you save": "保存時に脱ぎます",
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "「脱ぐ」はワードローブ内のアイテムの着用マークだけを消します。帽子やメガネのためにゲームが保持している見た目はそのままなので、ゲームではアイテムが表示されたままになることがあります。",
-"At most {0} items come off in one save. Save these first, then take off the rest.": "1回の保存で脱げるのは最大{0}個です。先にこれらを保存してから、残りを脱いでください。"
+"At most {0} items come off in one save. Save these first, then take off the rest.": "1回の保存で脱げるのは最大{0}個です。先にこれらを保存してから、残りを脱いでください。",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled.": "PS5で検証済み：どちらの車もパトカー仕様で届き、給油できます。",
+"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "トラッカーの除去を解放していても、チューニングショップではパトカーをカスタマイズできないことを、あるプレイヤーがPS5で確認しました。",
+"A mod shop likely won’t customise an emergency vehicle either.": "緊急車両もおそらくチューニングショップではカスタマイズできません。"
 }

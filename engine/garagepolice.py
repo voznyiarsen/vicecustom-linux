@@ -4,7 +4,8 @@
 # GNU GPL-3.0-or-later. See CREDITS.md.
 """Police looks for the Garage: the game's own patrol-car parts on a normal car (Save Garage feature data, engine only;
 used by garage.py). Tested on the owner's PS5 (1.45.0 build, confirmed 3 Dec 2026) on a save with Randy's "¡Dale
-Mamba!" done; before that mission the game shows an advanced tracker on it (garage.py POLICE LOOK).
+Mamba!" done. A player's PS5 (Discord, 1.49.0) showed his Police '19 Buffalo with a tracker that no mod shop would take,
+tracker removal unlocked all the same (garage.py POLICE LOOK, MOD SHOP).
 
 WHAT A POLICE CAR IS IN A SAVE (what Neon Tide found, read from its code and changelog, never run)
   A vehicle record (Vehicles section 7e56d644) names a spec and a model and lists the car's parts (tag-1 words). The
@@ -39,7 +40,7 @@ WHAT SAVE GARAGE DOES WITH IT (garage.py, add with "police": true, only with "ex
 
   Only models with both a police part list here and a model in garagedata.MODELS are offered: the Tempesta and the
   '19 Buffalo. Anything else is refused with no_police_build. It is Neon Tide's method, and its parked-in-a-garage
-  form is Save Garage's; the owner's PS5 showed both cars with the look, fuelled and modded, on an end-of-story save.
+  form is Save Garage's; the owner's PS5 showed both cars with the look and fuelled on an end-of-story save.
 
 0x4e72e665 (Helm board gta-main-40, 2 Dec 2026)
   The row a jailbroken player's save holds under item 0x4e72e665, with a record that names model 0x734c5e50, is not a

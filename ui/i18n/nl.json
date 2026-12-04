@@ -3136,15 +3136,12 @@
 "Available": "Beschikbaar",
 "No vehicles match this filter.": "Geen voertuigen voor dit filter.",
 "No properties match this filter.": "Geen vastgoed voor dit filter.",
-"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "Vóór Randy’s Mamba-missie weigert een tuningwerkplaats ze vanwege een geavanceerde tracker, totdat trackerverwijdering is vrijgespeeld.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "Vóór Randy’s Mamba-missie geeft de game deze auto een geavanceerde tracker, dus een tuningwerkplaats past hem niet aan.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "Vóór Randy’s Mamba-missie geeft de game een politieauto die Save Garage toevoegt een geavanceerde tracker, dus een tuningwerkplaats past hem niet aan.",
-"Unlock tracker removal for this save to fix that.": "Speel trackerverwijdering vrij voor deze save om dat op te lossen.",
-"Tested on a PS5 with a Toros, not yet with a police car.": "Getest op een PS5 met een Toros, nog niet met een politieauto.",
-"Tracker removal will be unlocked too.": "Trackerverwijdering wordt ook vrijgespeeld.",
 "Take off": "Uittrekken",
 "Keep on": "Aanhouden",
 "Comes off when you save": "Gaat uit bij opslaan",
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Uittrekken wist alleen de gedragen-markering van het item in de garderobe. De look die de game voor hoofddeksels en brillen bewaart blijft zoals hij is, dus de game kan het item nog tonen.",
-"At most {0} items come off in one save. Save these first, then take off the rest.": "Er kunnen hoogstens {0} items uit bij één keer opslaan. Sla deze eerst op en trek daarna de rest uit."
+"At most {0} items come off in one save. Save these first, then take off the rest.": "Er kunnen hoogstens {0} items uit bij één keer opslaan. Sla deze eerst op en trek daarna de rest uit.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled.": "Getest op een PS5: beide auto’s komen met de politielook aan en kunnen getankt worden.",
+"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "Een speler zag op een PS5 dat een tuningwerkplaats een politieauto niet aanpast, ook niet als trackerverwijdering is vrijgespeeld.",
+"A mod shop likely won’t customise an emergency vehicle either.": "Een tuningwerkplaats past een hulpvoertuig waarschijnlijk ook niet aan."
 }

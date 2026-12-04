@@ -3136,15 +3136,12 @@
 "Available": "المتاحة",
 "No vehicles match this filter.": "لا توجد مركبات تطابق عامل التصفية هذا.",
 "No properties match this filter.": "لا توجد عقارات تطابق عامل التصفية هذا.",
-"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "قبل مهمة Mamba من Randy ترفضهما ورشة التعديل بسبب جهاز تتبّع متقدّم حتى يُفتح إزالة جهاز التتبّع.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "قبل مهمة Mamba من Randy تضع اللعبة جهاز تتبّع متقدّمًا في هذه السيارة، فلا تعدّلها ورشة التعديل.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "قبل مهمة Mamba من Randy تضع اللعبة جهاز تتبّع متقدّمًا في سيارة الشرطة التي يضيفها Save Garage، فلا تعدّلها ورشة التعديل.",
-"Unlock tracker removal for this save to fix that.": "افتح إزالة جهاز التتبّع لهذا الحفظ لحل ذلك.",
-"Tested on a PS5 with a Toros, not yet with a police car.": "مُختبَر على PS5 مع سيارة Toros، وليس بعد مع سيارة شرطة.",
-"Tracker removal will be unlocked too.": "سيُفتح إزالة جهاز التتبّع أيضًا.",
 "Take off": "خلع",
 "Keep on": "إبقاء",
 "Comes off when you save": "يُخلع عند الحفظ",
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "الخلع يمسح علامة الارتداء الخاصة بالقطعة في خزانة الملابس فقط. المظهر الذي تحفظه اللعبة للقبعات والنظارات يبقى كما هو، لذا قد تظل اللعبة تعرض القطعة.",
-"At most {0} items come off in one save. Save these first, then take off the rest.": "يمكن خلع {0} قطع على الأكثر في حفظ واحد. احفظ هذه أولًا، ثم اخلع الباقي."
+"At most {0} items come off in one save. Save these first, then take off the rest.": "يمكن خلع {0} قطع على الأكثر في حفظ واحد. احفظ هذه أولًا، ثم اخلع الباقي.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled.": "مُختبَر على PS5: تصل السيارتان بمظهر الشرطة ويمكن تزويدهما بالوقود.",
+"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "وجد لاعب على PS5 أن ورشة التعديل لا تعدّل سيارة الشرطة، حتى مع فتح إزالة جهاز التتبّع.",
+"A mod shop likely won’t customise an emergency vehicle either.": "على الأرجح لن تعدّل ورشة التعديل مركبة الطوارئ أيضًا."
 }

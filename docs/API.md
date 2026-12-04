@@ -1227,8 +1227,8 @@ lists, -1 in the last-driven list, all zero in a one-entry list), `tracked` (whe
 `lucia` or `null`), `modded` (true when its `0x7e56d644` record holds a different model hash than its inventory slot),
 `slotModel` (the inventory slot's model label when `modded`), `heldBack` (why, for a car of a model Save Garage no
 longer adds, the CR5013; else `null`), `policeLook` (true for a police look, the Police Tempesta or Police '19 Buffalo:
-its record names the model's own spec with the patrol car's police parts; before Randy's Mamba mission the game puts an
-advanced tracker on it, which the save-wide `tracker` removal lifts), `property`, `spot`, `spotId`: the spot it stands in as
+its record names the model's own spec with the patrol car's police parts; a player found on a PS5 that a mod shop won't
+customise one, even with `tracker` removal unlocked), `property`, `spot`, `spotId`: the spot it stands in as
 `spots` names it, or `null`, `record`, `key`, `plate`, `plateEdit`, `plateWhy`, `upgradeEdit`, `upgradeWhy`, and
 `upgrades`: `{"installed": [...], "canAdd": [...], "blocked": [...]}` when editable), `spots`
 (`id`, `property`, `label`, `garage`, `ambient`, `index`, `free`, `experimental`) and `freeSpots`,

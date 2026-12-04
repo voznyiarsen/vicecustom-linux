@@ -1,12 +1,12 @@
-"""The advanced tracker on a police look (engine/garage.py POLICE LOOK, the tracker paragraph; 1.50.0).
+"""Police cars and the mod shop (engine/garage.py POLICE LOOK, MOD SHOP; 1.50.0).
 
-Discord, mr.moony_ (1.48.0/1.49.0): "the police buffalo says it has a tracker but its registered so i cant go into any
-workshop". The owner's PS5 test of the police cars (research_scratch/ps5test-145) was made on a save with Randy's
-"¡Dale Mamba!" done, so tracker removal was unlocked there already. Before that mission the game shows an advanced
-tracker on cars Save Garage adds (#95), and nothing Save Garage writes for the car is a tracker it could leave out: the
-police add writes the same row, child rows and sections as the plain car, only the record's parts differ, and the game
-kept those parts when it re-saved the tested cars. The cure is the save-wide tracker removal (garagetracker.py), which
-the page now points to on a police look: read() marks one (policeLook)."""
+Discord, mr.moony_ (1.48.0/1.49.0): his Police '19 Buffalo showed a tracker and no mod shop would take it, on a save
+where he did Randy's "¡Dale Mamba!" long before, so tracker removal was unlocked: not that tracker. Nothing Save Garage
+writes marks the car as police or unmoddable: the police add writes the plain car's row, child rows and sections and
+names the civilian model and class, and only the record's parts differ; the game kept those parts when it re-saved the
+tested cars. Most likely the game's own rule for police and emergency vehicles. The page says what he found on a police
+look (read()'s policeLook) and, as likely but untested, on an Emergency-class vehicle, with no unlock button; the
+tracker removal itself stays as it was in 1.49.0."""
 import json
 import os
 import pathlib
@@ -127,8 +127,8 @@ class NothingToLeaveOut(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE[DIRTY_WORK], "the owner's 24 Nov 2026 backup is not on this machine")
-class BeforeTheMission(unittest.TestCase):
-    """mr.moony_'s case: a police look on a save before "¡Dale Mamba!", and the tracker removal beside it."""
+class TrackerRemovalBeside(unittest.TestCase):
+    """The tracker removal and a police look don't touch each other, on a save before "¡Dale Mamba!"."""
     def setUp(self):
         self.base = open(DIRTY_WORK, 'rb').read()
 
@@ -148,54 +148,52 @@ class BeforeTheMission(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
-class PagePointsToTheRemoval(unittest.TestCase):
-    def test_note_and_button(self):
+class PageSaysTheModShop(unittest.TestCase):
+    def test_notes(self):
         app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        head = '  const GA_POLICE_TRACKER = '
-        code = app[app.index(head):app.index('\n  }\n', app.index('  function gaPoliceTracker(')) + 4]
-        script = r"""
-const S = {garage: {F: {tracker: {state: 'available'}}}}, g = {};
-const gaDraft = () => g;
-""" + code + r"""
-const out = {};
-out.car = gaPoliceTracker('F', 'car'); out.add = gaPoliceTracker('F', 'add');
-g.tracker = true; out.carOn = gaPoliceTracker('F', 'car'); out.addOn = gaPoliceTracker('F', 'add');
-delete g.tracker;
-for (const st of ['done', 'unlocked', 'too_early', 'layout']) { S.garage.F.tracker.state = st; out[st] = gaPoliceTracker('F', 'car') + gaPoliceTracker('F', 'add'); }
+        head = '  const GA_MOD_POLICE = '
+        code = app[app.index(head):app.index('\n', app.index('  const gaModKind = ')) + 1]
+        script = code + r"""
+const out = {police: gaModNote(gaModKind(true, {class: 'Sedans'})), emergency: gaModNote(gaModKind(false, {class: 'Emergency'})),
+  plain: gaModNote(gaModKind(false, {class: 'Sedans'})), none: gaModNote(gaModKind(false, undefined)),
+  policeEmergency: gaModKind(true, {class: 'Emergency'})};
 console.log(JSON.stringify(out));
 """
         r = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         out = json.loads(r.stdout)
-        for k in ('car', 'add'):
-            self.assertIn('data-act="ga-tracker-on"', out[k])
-            self.assertIn('advanced tracker', out[k])
-            self.assertIn('not yet with a police car', out[k])     # what isn't PS5-tested is said
-        self.assertIn('this car', out['car'])
-        self.assertEqual(out['carOn'], '')
-        self.assertIn('Tracker removal will be unlocked too.', out['addOn'])
-        for st in ('done', 'unlocked', 'too_early', 'layout'):
-            self.assertEqual(out[st], '', st)
-        # the button picks the removal; the parked car, a police replacement and a police pick show the note
-        self.assertIn("if (a === 'ga-tracker-on') {", app)
-        self.assertIn("if (G.tracker?.state === 'available') g.tracker = true;", app)
-        self.assertIn("(c?.v?.policeLook && !rm && !rep) || rep?.police || c?.pick?.police ? gaPoliceTracker(s.file, 'car')", app)
-        self.assertIn("picks.some(([, a]) => a.police) ? gaPoliceTracker(s.file, 'add')", app)
+        self.assertIn('even with tracker removal unlocked', out['police'])
+        self.assertIn('emergency vehicle', out['emergency'])
+        self.assertIn('Not tested on a PS5 yet.', out['emergency'])      # what isn't PS5-tested is said
+        self.assertEqual((out['plain'], out['none'], out['policeEmergency']), ('', '', 'police'))
+        for k in ('police', 'emergency'):
+            self.assertNotIn('<button', out[k])                         # no unlock is offered
+        # the parked car, a replacement, a pick, the picks list and the special vehicles show it; nothing turns on
+        # the tracker removal for a police car any more, and the 1.49.0 switch is as it was
+        self.assertIn("gaModNote(gaModKind(c.v.policeLook, m))", app)
+        self.assertIn("rep ? gaModNote(gaModKind(rep.police, repM))", app)
+        self.assertIn("c?.pick ? gaModNote(gaModKind(c.pick.police, m))", app)
+        self.assertIn("picks.some(([, a]) => a.police) ? gaModNote('police')", app)
+        self.assertIn("${gaModNote(gaModKind(false, m))}</div>", app)
+        self.assertNotIn('ga-tracker-on', app)
+        self.assertNotIn('gaPoliceTracker', app)
+        self.assertIn('Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.', app)
 
-    def test_every_language_has_the_new_sentences(self):
+    def test_every_language_has_the_sentences(self):
         app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        en = ['Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.',
-              'Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.',
-              'Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.',
-              'Unlock tracker removal for this save to fix that.', 'Tested on a PS5 with a Toros, not yet with a police car.',
-              'Tracker removal will be unlocked too.', 'Unlock tracker removal']
+        en = ['Tested on a PS5: both cars arrive with the police look and can be fuelled.',
+              'A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.',
+              'A mod shop likely won’t customise an emergency vehicle either.', 'Not tested on a PS5 yet.']
+        gone = ['Tracker removal will be unlocked too.', 'Unlock tracker removal for this save to fix that.']
         for s in en:
-            self.assertIn(s.split(' for this save')[0] if s.startswith('Unlock tracker removal for') else s, app)
+            self.assertIn(s, app)
         for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
             d = json.loads(f.read_text(encoding='utf-8'))
             for s in en:
                 self.assertTrue(d.get(s) and d[s] != s, (f.name, s))
                 self.assertNotIn('—', d[s])
+            for s in gone:
+                self.assertNotIn(s, d, f.name)
 
 
 if __name__ == '__main__':

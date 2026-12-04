@@ -211,8 +211,8 @@ POLICE LOOK (add with "police": true; Neon Tide's method, GPL-3.0-or-later; gara
   models Neon Tide read a patrol car's part list for. Neon Tide tried this on a PS5: delivered, takes fuel, can be
   modded. Its other way, the police build (the record naming <model>_police_spec), was delivered and driven but takes
   no fuel and no mods, and its row item is a guess for most models, so it isn't offered. Tested by Save Garage on the
-  owner's PS5 for both models (1.48.0): each arrives with the police look and can be fuelled and modded, so it no
-  longer needs "experimental": true. A model without a police list is no_police_build. The game's own police models
+  owner's PS5 for both models (1.48.0): each arrives with the police look and can be fuelled (and was reported modded,
+  which a player's PS5 contradicts: MOD SHOP below), so it no longer needs "experimental": true. A model without a police list is no_police_build. The game's own police models
   (Police Buffalo 48434af0, Police Lowline, Police Montagne, ...) have no record any save holds (noRecord), so they
   stay behind "experimental" as any car without one.
 
@@ -223,22 +223,21 @@ POLICE LOOK (add with "police": true; Neon Tide's method, GPL-3.0-or-later; gara
   the replacement for a parked car, 1.48.0 dropped the look and wrote the plain '19 Buffalo (Neon Tide's shared
   community build, not PS5-tested); a replacement takes "police": true too since 1.49.0.
 
-  The advanced tracker (Discord, mr.moony_, 1.48.0/1.49.0: "the police buffalo says it has a tracker but its registered
-  so i cant go into any workshop"). The owner's PS5 test was made on "The End of the Road" (research_scratch/ps5test-145),
-  a save with Randy's "¡Dale Mamba!" done (garagetracker state 'done' in the build and in the game's own later saves), so
-  tracker removal was already unlocked there and the test could not show a tracker. Before that mission the game shows
-  an advanced tracker on cars Save Garage adds and a mod shop refuses them, as #95 showed for the Toros, Paragon, '96
-  Infernus, '50 Hermes, Zorrusso and Vigero ZX (TRACKER REMOVAL; the 4 Dec 2026 PS5 test's Toros showed "registered" at
-  Pay 'n' Spray all the same). Nothing Save Garage writes for the car is a tracker that could be left out: the vehicle
-  row is the 19 columns every parked car has (VehicleBitSets 32, as the game's own parked cars), the child rows are the
-  base wear rows and trunk, the record is the part list and the plate (no part of the patrol list is named for a
-  tracker, and no part is common to the six tagged models and absent from the clean Itali RSX, Dubsta and Cavalcade XL),
-  and ScriptVehicleTracking keys only cars out on the street. When the game itself re-saved the PS5 test's police cars
-  after they were driven (research_scratch/player-model/saves-1737), it kept the same parts (157 and 127) and bits 32,
-  in the street form any driven car gets. No game-written save holds a police car the player stored: the game parks
-  none. So the tracker is the game's, for the car and the save's story point, and the cure is the save-wide tracker
-  removal; read() marks a parked police look (policeLook) so the page can point to it on the car. That the switch
-  clears it on a police look is not PS5-tested yet (it was tested with a Toros).
+  MOD SHOP (Discord, mr.moony_, 1.48.0/1.49.0: "the police buffalo says it has a tracker but its registered so i cant
+  go into any workshop"). He did Randy's "¡Dale Mamba!" long before, so tracker removal was unlocked in his save, and the
+  Police '19 Buffalo still showed a tracker and no mod shop would customise it. So it is not the tracker that mission
+  lifts (TRACKER REMOVAL; that switch stays as it was). What the data shows: nothing Save Garage writes marks the car as
+  police or "not moddable". The police look writes the plain car's row (the 19 columns, VehicleBitSets 32, as the game's
+  own parked cars), child rows (base wear and trunk) and sections, and names the model's civilian spec, item and class
+  (the '19 Buffalo VC_SEDAN, the Tempesta VC_SUPER); only the record's parts differ: the light bar, markings and the
+  POLICE_MARKERS parts no civilian build has. The game kept those parts and bits 32 when it re-saved the tested cars
+  (research_scratch/player-model/saves-1737). No game-written save holds a police car the player stored, and no game
+  text on this machine says why a mod shop refuses a car. Most likely, then, the game treats a car with a patrol car's
+  parts as a police vehicle at the mod shop, as GTA V refuses emergency vehicles: inferred, not proven, and there is no
+  flag in the save to clear. Against it: the owner's 1.45.0 PS5 test (an end-of-story save) reported both cars could be
+  modded (Helm board gta-main-47, 3 Dec 2026); which mod shop or mod was tried isn't recorded. The page says what the
+  player found, on a police look (read()'s policeLook) and, as likely but untested, on Emergency-class models, and
+  offers no unlock. The test that settles it: on one save, a police look and a plain '19 Buffalo at the same mod shop.
 
 HELD BACK (model_held_back; HELD_BACK)
   Models Save Garage no longer adds, with experimental or without, because a PS5 showed them breaking the game: the
@@ -2741,9 +2740,8 @@ def read(b):
                              'storage': storage, 'guid': '%016x' % (r['guid'] & M64), 'tracked': tracked,
                              'modded': modded, 'slotModel': slot_model, 'owner': owner,
                              'policeOf': fl.hexid(police_of) if police_of is not None else None,
-                             # a police look (Police Tempesta, Police '19 Buffalo): before "¡Dale Mamba!" the game shows
-                             # an advanced tracker on it and a mod shop refuses it (POLICE LOOK, TRACKER), so the page
-                             # points to the tracker removal on the car while the save can take it
+                             # a police look (Police Tempesta, Police '19 Buffalo): a mod shop refused one on a PS5
+                             # even with tracker removal unlocked (POLICE LOOK, MOD SHOP), which the page says on the car
                              'policeLook': _is_police_look(r, recs_list, rec_by_id),
                              # a model Save Garage no longer adds (HELD BACK): the page says so on the car, with Remove
                              'heldBack': HELD_BACK.get(mh_inv),

@@ -3136,15 +3136,12 @@
 "Available": "획득 가능",
 "No vehicles match this filter.": "이 필터에 맞는 차량이 없어요.",
 "No properties match this filter.": "이 필터에 맞는 부동산이 없어요.",
-"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "Randy의 Mamba 미션 전에는 추적기 제거를 해금할 때까지 고급 추적기 때문에 튜닝 숍에서 거절당해요.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "Randy의 Mamba 미션 전에는 게임이 이 차에 고급 추적기를 달아서 튜닝 숍에서 꾸밀 수 없어요.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "Randy의 Mamba 미션 전에는 Save Garage가 추가한 경찰차에 게임이 고급 추적기를 달아서 튜닝 숍에서 꾸밀 수 없어요.",
-"Unlock tracker removal for this save to fix that.": "이 세이브에서 추적기 제거를 해금하면 해결돼요.",
-"Tested on a PS5 with a Toros, not yet with a police car.": "PS5에서 Toros로 테스트됨, 경찰차로는 아직 안 됨.",
-"Tracker removal will be unlocked too.": "추적기 제거도 함께 해금돼요.",
 "Take off": "벗기",
 "Keep on": "그대로 두기",
 "Comes off when you save": "저장할 때 벗음",
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "벗기는 옷장에서 아이템의 착용 표시만 지웁니다. 게임이 모자와 안경을 위해 보관하는 모습은 그대로 남으므로, 게임에서 아이템이 계속 보일 수 있습니다.",
-"At most {0} items come off in one save. Save these first, then take off the rest.": "한 번 저장할 때 최대 {0}개까지 벗을 수 있습니다. 먼저 이것들을 저장한 다음 나머지를 벗으세요."
+"At most {0} items come off in one save. Save these first, then take off the rest.": "한 번 저장할 때 최대 {0}개까지 벗을 수 있습니다. 먼저 이것들을 저장한 다음 나머지를 벗으세요.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled.": "PS5에서 테스트됨: 두 차 모두 경찰 외관으로 도착하고 주유할 수 있어요.",
+"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "한 플레이어가 PS5에서 추적기 제거를 해금해도 튜닝 숍에서 경찰차를 꾸밀 수 없다는 걸 확인했어요.",
+"A mod shop likely won’t customise an emergency vehicle either.": "긴급 차량도 튜닝 숍에서 꾸밀 수 없을 가능성이 커요."
 }

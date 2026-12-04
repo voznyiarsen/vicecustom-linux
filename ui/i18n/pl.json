@@ -3136,15 +3136,12 @@
 "Available": "Dostępne",
 "No vehicles match this filter.": "Żaden pojazd nie pasuje do tego filtra.",
 "No properties match this filter.": "Żadna nieruchomość nie pasuje do tego filtra.",
-"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "Przed misją Mamba od Randy’ego warsztat tuningowy odmawia ich z powodu zaawansowanego lokalizatora, dopóki usuwanie lokalizatora nie zostanie odblokowane.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "Przed misją Mamba od Randy’ego gra montuje w tym samochodzie zaawansowany lokalizator, więc warsztat tuningowy go nie zmodyfikuje.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "Przed misją Mamba od Randy’ego gra montuje zaawansowany lokalizator w radiowozie dodanym przez Save Garage, więc warsztat tuningowy go nie zmodyfikuje.",
-"Unlock tracker removal for this save to fix that.": "Odblokuj usuwanie lokalizatora w tym zapisie, żeby to naprawić.",
-"Tested on a PS5 with a Toros, not yet with a police car.": "Przetestowane na PS5 z Torosem, jeszcze nie z radiowozem.",
-"Tracker removal will be unlocked too.": "Usuwanie lokalizatora też zostanie odblokowane.",
 "Take off": "Zdejmij",
 "Keep on": "Zostaw",
 "Comes off when you save": "Zostanie zdjęte przy zapisie",
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Zdejmij usuwa tylko oznaczenie założenia przedmiotu w garderobie. Wygląd, który gra trzyma dla nakryć głowy i okularów, zostaje bez zmian, więc gra może nadal pokazywać przedmiot.",
-"At most {0} items come off in one save. Save these first, then take off the rest.": "W jednym zapisie można zdjąć najwyżej {0} przedmiotów. Najpierw zapisz te, potem zdejmij resztę."
+"At most {0} items come off in one save. Save these first, then take off the rest.": "W jednym zapisie można zdjąć najwyżej {0} przedmiotów. Najpierw zapisz te, potem zdejmij resztę.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled.": "Przetestowane na PS5: oba samochody przyjeżdżają w wersji policyjnej i można je zatankować.",
+"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "Gracz sprawdził na PS5, że warsztat tuningowy nie zmodyfikuje radiowozu, nawet z odblokowanym usuwaniem lokalizatora.",
+"A mod shop likely won’t customise an emergency vehicle either.": "Pojazdu uprzywilejowanego warsztat tuningowy prawdopodobnie też nie zmodyfikuje."
 }

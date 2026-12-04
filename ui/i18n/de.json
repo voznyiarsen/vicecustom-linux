@@ -3136,15 +3136,12 @@
 "Available": "Verfügbar",
 "No vehicles match this filter.": "Keine Fahrzeuge passen zu diesem Filter.",
 "No properties match this filter.": "Keine Immobilien passen zu diesem Filter.",
-"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "Vor Randys Mamba-Mission lehnt eine Tuningwerkstatt sie wegen eines erweiterten Trackers ab, bis die Tracker-Entfernung freigeschaltet ist.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "Vor Randys Mamba-Mission setzt das Spiel diesem Auto einen erweiterten Tracker ein, deshalb bearbeitet eine Tuningwerkstatt es nicht.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "Vor Randys Mamba-Mission setzt das Spiel einem Polizeiauto, das Save Garage hinzufügt, einen erweiterten Tracker ein, deshalb bearbeitet eine Tuningwerkstatt es nicht.",
-"Unlock tracker removal for this save to fix that.": "Schalte die Tracker-Entfernung für diesen Spielstand frei, um das zu beheben.",
-"Tested on a PS5 with a Toros, not yet with a police car.": "Auf einer PS5 mit einem Toros getestet, noch nicht mit einem Polizeiauto.",
-"Tracker removal will be unlocked too.": "Die Tracker-Entfernung wird ebenfalls freigeschaltet.",
 "Take off": "Ausziehen",
 "Keep on": "Anbehalten",
 "Comes off when you save": "Wird beim Speichern ausgezogen",
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Ausziehen entfernt nur die Getragen-Markierung des Teils in der Garderobe. Das Aussehen, das das Spiel für Kopfbedeckungen und Brillen speichert, bleibt, wie es ist, daher kann das Spiel das Teil weiter zeigen.",
-"At most {0} items come off in one save. Save these first, then take off the rest.": "Höchstens {0} Teile können mit einem Speichern ausgezogen werden. Speichere diese zuerst und ziehe dann den Rest aus."
+"At most {0} items come off in one save. Save these first, then take off the rest.": "Höchstens {0} Teile können mit einem Speichern ausgezogen werden. Speichere diese zuerst und ziehe dann den Rest aus.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled.": "Auf einer PS5 getestet: Beide Autos kommen mit dem Polizei-Look an und können getankt werden.",
+"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "Ein Spieler hat auf einer PS5 festgestellt, dass eine Tuningwerkstatt ein Polizeiauto nicht bearbeitet, auch wenn die Tracker-Entfernung freigeschaltet ist.",
+"A mod shop likely won’t customise an emergency vehicle either.": "Ein Einsatzfahrzeug bearbeitet eine Tuningwerkstatt wahrscheinlich auch nicht."
 }

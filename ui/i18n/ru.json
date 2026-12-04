@@ -3136,15 +3136,12 @@
 "Available": "Доступные",
 "No vehicles match this filter.": "Под этот фильтр не подходит ни одна машина.",
 "No properties match this filter.": "Под этот фильтр не подходит ни одна недвижимость.",
-"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "До миссии Mamba от Randy тюнинг-мастерская отказывает им из-за продвинутого трекера, пока не открыто снятие трекера.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "До миссии Mamba от Randy игра ставит на эту машину продвинутый трекер, поэтому тюнинг-мастерская её не изменит.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "До миссии Mamba от Randy игра ставит продвинутый трекер на полицейскую машину, добавленную Save Garage, поэтому тюнинг-мастерская её не изменит.",
-"Unlock tracker removal for this save to fix that.": "Открой снятие трекера для этого сохранения, чтобы это исправить.",
-"Tested on a PS5 with a Toros, not yet with a police car.": "Проверено на PS5 с Toros, с полицейской машиной ещё нет.",
-"Tracker removal will be unlocked too.": "Снятие трекера тоже будет открыто.",
 "Take off": "Снять",
 "Keep on": "Оставить",
 "Comes off when you save": "Снимается при сохранении",
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "«Снять» убирает только отметку «надето» у предмета в гардеробе. Облик, который игра хранит для головных уборов и очков, остаётся как есть, поэтому игра может по-прежнему показывать предмет.",
-"At most {0} items come off in one save. Save these first, then take off the rest.": "За одно сохранение можно снять не больше {0} предметов. Сначала сохрани эти, потом сними остальные."
+"At most {0} items come off in one save. Save these first, then take off the rest.": "За одно сохранение можно снять не больше {0} предметов. Сначала сохрани эти, потом сними остальные.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled.": "Проверено на PS5: обе машины приезжают в полицейском виде, их можно заправлять.",
+"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "Игрок выяснил на PS5, что тюнинг-мастерская не изменяет полицейскую машину, даже если снятие трекера открыто.",
+"A mod shop likely won’t customise an emergency vehicle either.": "Машину экстренной службы тюнинг-мастерская, скорее всего, тоже не изменит."
 }

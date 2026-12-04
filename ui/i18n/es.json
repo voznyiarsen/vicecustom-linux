@@ -3136,15 +3136,12 @@
 "Available": "Disponibles",
 "No vehicles match this filter.": "Ningún vehículo coincide con este filtro.",
 "No properties match this filter.": "Ninguna propiedad coincide con este filtro.",
-"Before Randy’s Mamba mission a mod shop refuses them for an advanced tracker until tracker removal is unlocked.": "Antes de la misión Mamba de Randy, un taller de tuneo los rechaza por un rastreador avanzado hasta que se desbloquea la retirada del rastreador.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on this car, so a mod shop won’t customise it.": "Antes de la misión Mamba de Randy, el juego le pone un rastreador avanzado a este coche, así que un taller de tuneo no lo personaliza.",
-"Before Randy’s Mamba mission the game puts an advanced tracker on a police car Save Garage adds, so a mod shop won’t customise it.": "Antes de la misión Mamba de Randy, el juego le pone un rastreador avanzado a un coche de policía que añade Save Garage, así que un taller de tuneo no lo personaliza.",
-"Unlock tracker removal for this save to fix that.": "Desbloquea la retirada del rastreador en esta partida para solucionarlo.",
-"Tested on a PS5 with a Toros, not yet with a police car.": "Probado en una PS5 con un Toros, aún no con un coche de policía.",
-"Tracker removal will be unlocked too.": "También se desbloqueará la retirada del rastreador.",
 "Take off": "Quitarse",
 "Keep on": "Dejar puesto",
 "Comes off when you save": "Se quita al guardar",
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Quitarse solo borra la marca de puesto del artículo en el armario. El aspecto que el juego guarda para sombreros y gafas se queda como está, así que el juego puede seguir mostrando el artículo.",
-"At most {0} items come off in one save. Save these first, then take off the rest.": "Como mucho se pueden quitar {0} artículos en un guardado. Guarda estos primero y luego quita el resto."
+"At most {0} items come off in one save. Save these first, then take off the rest.": "Como mucho se pueden quitar {0} artículos en un guardado. Guarda estos primero y luego quita el resto.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled.": "Probado en una PS5: los dos coches llegan con el aspecto de policía y se pueden repostar.",
+"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "Un jugador comprobó en una PS5 que un taller de tuneo no personaliza un coche de policía, ni siquiera con la retirada del rastreador desbloqueada.",
+"A mod shop likely won’t customise an emergency vehicle either.": "Probablemente un taller de tuneo tampoco personalice un vehículo de emergencias."
 }
