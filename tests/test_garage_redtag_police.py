@@ -9,7 +9,7 @@ an editor added (a registration row under a non-edition car, or a record numbere
 left alone (read_only). That 0x10 IS the red tag is INFERRED, not proven: the repair is experimental and untested on a PS5.
 
 POLICE LOOK: Neon Tide's method (GPL-3.0-or-later): a patrol car's part list under the model's normal spec, item and
-configuration, offered for the Tempesta and the '19 Buffalo, only with experimental. 0x4e72e665 is the police Gauntlet
+configuration, offered for the Tempesta and the '19 Buffalo (PS5-tested in 1.48.0, so no longer only with experimental). 0x4e72e665 is the police Gauntlet
 Hellfire's spec item, which read() now names.
 
 Synthetic saves for the mechanics; the owner's game-only saves (when present) for the evidence and a whole-save run."""
@@ -149,7 +149,7 @@ class Untag(unittest.TestCase):
 
 
 class Police(unittest.TestCase):
-    """The police look: Neon Tide's patrol-car part lists on the normal car, only with experimental."""
+    """The police look: Neon Tide's patrol-car part lists on the normal car; PS5-tested, so without experimental (1.48.0)."""
     def setUp(self):
         self.base = tu._make_garage_save([{'model': 'chavosxs', 'spot': 0, 'key': 0x1001}])
 
@@ -159,13 +159,16 @@ class Police(unittest.TestCase):
         self.assertEqual({m for m, on in cat.items() if on}, {'%08x' % TEMPESTA, '%08x' % BUFFALO6})
 
     def test_refusals(self):
-        for add, exp, code in (({'model': '%08x' % TEMPESTA, 'police': True}, False, 'experimental_only'),
+        for add, exp, code in (({'model': '%08x' % tr.GS_NATIVE, 'police': True}, False, 'no_police_build'),
                                ({'model': '%08x' % tr.GS_NATIVE, 'police': True}, True, 'no_police_build'),
                                ({'model': '%08x' % TEMPESTA, 'police': True, 'record': 'none'}, True, 'bad_request'),
                                ({'model': '%08x' % TEMPESTA, 'police': 'yes'}, True, 'bad_request')):
             with self.assertRaises(fl.FeatureError) as e:
                 garage._choice({'add': [add], 'experimental': exp})
             self.assertEqual(str(e.exception), code, add)
+        for mh in (TEMPESTA, BUFFALO6):                     # PS5-tested (1.48.0): no experimental needed
+            req = garage._choice({'add': [{'model': '%08x' % mh, 'police': True}]})
+            self.assertTrue(req['add'][0]['police'] and not req['experimental'])
 
     def add(self, mh):
         s = fl.Save(self.base)
@@ -274,10 +277,10 @@ class Evidence(unittest.TestCase):
         b = open(SAVES + 'A6b', 'rb').read()
         out, log = garage.apply(b, {'add': [{'model': '%08x' % TEMPESTA, 'police': True, 'spot': '72254fb4:0'},
                                             {'model': '%08x' % BUFFALO6, 'police': True, 'spot': 'a5e222d4:0'}],
-                                    'untag': 'all', 'experimental': True})
+                                    'untag': 'all'})
         steps = [x for x in log if x.get('step') == 'vehicle']
         self.assertEqual(len(steps), 2)
-        self.assertTrue(all(x['police'] and x['experimental'] and '(police look)' in x['label'] and x['donor']['source'] == 'police'
+        self.assertTrue(all(x['police'] and not x['experimental'] and '(police look)' in x['label'] and x['donor']['source'] == 'police'
                             for x in steps))
         cars = [c for c in garage.read(out)['vehicles'] if c['model'] in ('%08x' % TEMPESTA, '%08x' % BUFFALO6)]
         self.assertEqual(len(cars), 2)
