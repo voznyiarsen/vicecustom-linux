@@ -2934,5 +2934,14 @@
 "Include story items": "Включить сюжетные предметы",
 "Only if you’ve finished the story.": "Только если ты прошёл сюжет.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "Миссия может застрять, если её наряд у тебя уже есть: после добавления всей одежды в главе {0} шаг с гардеробом в первой миссии главы {1} не открывался.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Проверено на PS5 до конца: после повторного предложения sk666 выполнил задание и получил машину и гараж."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Проверено на PS5 до конца: после повторного предложения sk666 выполнил задание и получил машину и гараж.",
+"GarlicSaves couldn’t decrypt any of the saves in this download.": "GarlicSaves не смог расшифровать ни одного сохранения из этой загрузки.",
+"GarlicSaves couldn’t decrypt this save.": "GarlicSaves не смог расшифровать это сохранение.",
+"The save on your PS5 is fine.": "С сохранением на PS5 всё в порядке.",
+"Wait a few minutes, then try again.": "Подожди несколько минут и попробуй снова.",
+"This save couldn’t be decrypted, the others are fine.": "Это сохранение не удалось расшифровать, остальные в порядке.",
+"The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.": "Игра не показывает этот слот в гардеробе, поэтому наряд в нём не отображается.",
+"{0} is wearing one of the saved outfits, so equipping or unequipping changes that saved outfit too.": "{0} сейчас в одном из сохранённых нарядов, поэтому надевание или снятие меняет и этот сохранённый наряд.",
+"GarlicSaves couldn’t decrypt any of the saves in this download. The saves on your PS5 are fine. Wait a few minutes, then download again.": "GarlicSaves не смог расшифровать ни одного сохранения из этой загрузки. Сохранения на твоей PS5 в порядке. Подожди несколько минут, затем скачай их заново.",
+"GarlicSaves couldn’t decrypt this save. The save on your PS5 is fine. Wait a few minutes, then try again.": "GarlicSaves не смог расшифровать это сохранение. С сохранением на PS5 всё в порядке. Подожди несколько минут и попробуй снова."
 }

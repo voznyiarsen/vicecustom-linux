@@ -2934,5 +2934,14 @@
 "Include story items": "Verhaalitems meenemen",
 "Only if you’ve finished the story.": "Alleen als je het verhaal hebt uitgespeeld.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "Een missie kan vastlopen als je de outfit ervan al hebt: nadat in hoofdstuk {0} elk kledingstuk was toegevoegd, ging de garderobestap van de eerste missie van hoofdstuk {1} niet open.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Tot het einde getest op een PS5: na het opnieuw aanbieden speelde sk666 de taak uit en kreeg de auto en de garage."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Tot het einde getest op een PS5: na het opnieuw aanbieden speelde sk666 de taak uit en kreeg de auto en de garage.",
+"GarlicSaves couldn’t decrypt any of the saves in this download.": "GarlicSaves kon geen van de savegames in deze download ontsleutelen.",
+"GarlicSaves couldn’t decrypt this save.": "GarlicSaves kon deze savegame niet ontsleutelen.",
+"The save on your PS5 is fine.": "De savegame op je PS5 is in orde.",
+"Wait a few minutes, then try again.": "Wacht een paar minuten en probeer het dan opnieuw.",
+"This save couldn’t be decrypted, the others are fine.": "Deze savegame kon niet worden ontsleuteld, de andere zijn in orde.",
+"The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.": "De game toont deze plek niet in de kledingkast, dus een outfit hierin wordt niet getoond.",
+"{0} is wearing one of the saved outfits, so equipping or unequipping changes that saved outfit too.": "{0} draagt nu een van de opgeslagen outfits, dus aantrekken of uittrekken verandert die opgeslagen outfit ook.",
+"GarlicSaves couldn’t decrypt any of the saves in this download. The saves on your PS5 are fine. Wait a few minutes, then download again.": "GarlicSaves kon geen van de savegames in deze download ontsleutelen. De savegames op je PS5 zijn in orde. Wacht een paar minuten en download ze dan opnieuw.",
+"GarlicSaves couldn’t decrypt this save. The save on your PS5 is fine. Wait a few minutes, then try again.": "GarlicSaves kon deze savegame niet ontsleutelen. De savegame op je PS5 is in orde. Wacht een paar minuten en probeer het dan opnieuw."
 }

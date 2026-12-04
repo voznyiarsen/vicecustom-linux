@@ -2934,5 +2934,14 @@
 "Include story items": "Story-Gegenstände einbeziehen",
 "Only if you’ve finished the story.": "Nur wenn du die Story abgeschlossen hast.",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "Eine Mission kann hängen bleiben, wenn du ihr Outfit schon besitzt: Nachdem in Kapitel {0} jedes Kleidungsstück hinzugefügt wurde, ließ sich der Garderobenschritt der ersten Mission von Kapitel {1} nicht öffnen.",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Auf einer PS5 bis zum Ende getestet: Nach dem erneuten Angebot hat sk666 die Aufgabe abgeschlossen und das Auto und die Garage bekommen."
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "Auf einer PS5 bis zum Ende getestet: Nach dem erneuten Angebot hat sk666 die Aufgabe abgeschlossen und das Auto und die Garage bekommen.",
+"GarlicSaves couldn’t decrypt any of the saves in this download.": "GarlicSaves konnte keinen der Spielstände in diesem Download entschlüsseln.",
+"GarlicSaves couldn’t decrypt this save.": "GarlicSaves konnte diesen Spielstand nicht entschlüsseln.",
+"The save on your PS5 is fine.": "Der Spielstand auf deiner PS5 ist in Ordnung.",
+"Wait a few minutes, then try again.": "Warte ein paar Minuten und versuche es dann erneut.",
+"This save couldn’t be decrypted, the others are fine.": "Dieser Spielstand konnte nicht entschlüsselt werden, die anderen sind in Ordnung.",
+"The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.": "Das Spiel listet diesen Platz im Kleiderschrank nicht auf, daher wird ein Outfit darin nicht angezeigt.",
+"{0} is wearing one of the saved outfits, so equipping or unequipping changes that saved outfit too.": "{0} trägt gerade eines der gespeicherten Outfits, daher ändert Anlegen oder Ablegen auch dieses gespeicherte Outfit.",
+"GarlicSaves couldn’t decrypt any of the saves in this download. The saves on your PS5 are fine. Wait a few minutes, then download again.": "GarlicSaves konnte keinen der Spielstände in diesem Download entschlüsseln. Die Spielstände auf deiner PS5 sind in Ordnung. Warte ein paar Minuten und lade sie dann erneut herunter.",
+"GarlicSaves couldn’t decrypt this save. The save on your PS5 is fine. Wait a few minutes, then try again.": "GarlicSaves konnte diesen Spielstand nicht entschlüsseln. Der Spielstand auf deiner PS5 ist in Ordnung. Warte ein paar Minuten und versuche es dann erneut."
 }

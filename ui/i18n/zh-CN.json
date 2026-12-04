@@ -2937,5 +2937,14 @@
 "Include story items": "包含剧情物品",
 "Only if you’ve finished the story.": "仅在你已通关剧情时。",
 "A mission can get stuck when you already own its outfit: after every garment was added in Chapter {0}, the first Chapter {1} mission’s wardrobe step wouldn’t open.": "如果你已拥有某个任务的服装，该任务可能会卡住：在第 {0} 章添加了所有服装后，第 {1} 章第一个任务的衣柜步骤无法打开。",
-"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "已在 PS5 上测试到最后：重新提供后，sk666 完成了任务并获得了汽车和车库。"
+"Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.": "已在 PS5 上测试到最后：重新提供后，sk666 完成了任务并获得了汽车和车库。",
+"GarlicSaves couldn’t decrypt any of the saves in this download.": "GarlicSaves 无法解密这次下载中的任何存档。",
+"GarlicSaves couldn’t decrypt this save.": "GarlicSaves 无法解密这个存档。",
+"The save on your PS5 is fine.": "你 PS5 上的存档没有问题。",
+"Wait a few minutes, then try again.": "请等几分钟后再试。",
+"This save couldn’t be decrypted, the others are fine.": "这个存档无法解密，其他存档没有问题。",
+"The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.": "游戏不会在衣柜中列出这个槽位，所以放在这里的服装不会显示。",
+"{0} is wearing one of the saved outfits, so equipping or unequipping changes that saved outfit too.": "{0} 正穿着一套已保存的服装，所以装备或卸下也会改变那套已保存的服装。",
+"GarlicSaves couldn’t decrypt any of the saves in this download. The saves on your PS5 are fine. Wait a few minutes, then download again.": "GarlicSaves 无法解密这次下载中的任何存档。你 PS5 上的存档没有问题。请等几分钟，然后重新下载。",
+"GarlicSaves couldn’t decrypt this save. The save on your PS5 is fine. Wait a few minutes, then try again.": "GarlicSaves 无法解密这个存档。你 PS5 上的存档没有问题。请等几分钟后再试。"
 }
