@@ -349,6 +349,12 @@ or stops before it does, Save Garage puts the old version back by itself and sta
 in `SaveGarage/.update/previous` on Windows and macOS, and next to the folder with the Linux build (`.SaveGarage.previous`
 for a folder called `SaveGarage`). The bottom of the page says what is happening and links to the release notes.
 
+From 1.49.0, a new version also comes up in a window with its release notes: **Update and restart** installs it
+straight away, **Later** asks again the next time you start Save Garage, and **Skip this version** leaves that version
+alone (no reminder, and it isn't downloaded or installed on its own) until a newer one is out. The version button at
+the top of the page shows the version you have and checks for updates. A copy that can't update itself (below) offers
+the download page instead.
+
 **What it contacts.** `api.github.com`, for the latest release of this project, and `github.com` for that release's
 files (GitHub passes downloads on to its file servers, such as `release-assets.githubusercontent.com`). The requests
 carry no account, token or cookie, and nothing about you, your PS5 or your saves: just a fixed User-Agent,
@@ -357,7 +363,9 @@ web page. They go through the same proxy as the rest of Save Garage. A download 
 
 **How to turn it off.** Untick **Update automatically** at the bottom of the page. Save Garage then contacts GitHub only
 when you click **Check for updates**, and only tells you that a new version is out; an update it had already downloaded
-is dropped and not installed. The setting is saved as `"autoUpdate": false` in `config.json` in the data folder above.
+is dropped and not installed. It downloads a new version only when you click **Update and restart**, with the same checks.
+The setting is saved as `"autoUpdate": false` in `config.json` in the data folder above (a skipped version as
+`"skipVersion"`).
 
 **How the signing protects you.** Every release from 1.30.0 on comes with `SHA256SUMS.txt`, the SHA-256 of each
 download, and `SHA256SUMS.txt.sig`, an Ed25519 signature of that list, made with a key that only the maintainer holds
