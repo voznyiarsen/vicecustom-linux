@@ -328,8 +328,8 @@ def apply(b, edits):
     is invrepair.py's ({'characters': ['lucia', 'jason']}, run before everything else); 'completion' holds
     one choice per Completion part, 'cheats' (challenges.apply_cheats: {'cheats': 'all' | [ids], 'story_flag': bool}, or
     the older {'trackers': ...}) among them; 'world' holds world.py's time, health
-    and armour, player.py's 'lucia', 'jason' and 'relationship', levels.py's 'levels', growth.py's 'growth' and fog.py's
-    'fog'."""
+    and armour, player.py's 'lucia', 'jason' and 'relationship', levels.py's 'levels', growth.py's 'growth', fog.py's
+    'fog' and teleport.py's 'teleport'."""
     fix_log = []
     if edits.get('fixInventory'):                    # first: a character's inventory repaired (invrepair.py, experimental), so the
         import invrepair                             # parts below that refuse a damaged inventory can work on the repaired one
@@ -485,16 +485,17 @@ def apply(b, edits):
             b, clog = checklist.apply(b, {'overall': 'recompute'})     # the 100% figure, as the game works it out
             log += [dict(x, what='completion', step=x.get('what'), label='100% completion') for x in clog]
     if edits.get('world'):
-        import world, player, levels, growth, fog
+        import world, player, levels, growth, fog, teleport
         w = edits['world']
         try:
             b, wlog = world.apply(b, w)
         except (world.WorldError, KeyError, ValueError, TypeError) as e:
             raise SaveError(str(e) if isinstance(e, world.WorldError) else 'bad_request') from e
         log += wlog
-        # the characters (attributes, criminal profile, relationship, vest), their levels and capacity bars, and the map
+        # the characters (attributes, criminal profile, relationship, vest), their levels and capacity bars, the map and
+        # where the player loads in
         for mod, choice in ((player, {k: w[k] for k in player.KEYS if w.get(k) is not None}), (levels, w.get('levels')),
-                            (growth, w.get('growth')), (fog, w.get('fog'))):
+                            (growth, w.get('growth')), (fog, w.get('fog')), (teleport, w.get('teleport'))):
             if choice:
                 try:
                     b, plog = mod.apply(b, choice)
