@@ -23,26 +23,28 @@ saved preset is zero. [SaveRift native catalogue](https://github.com/Joshhooger/
 
 ## PS5 test record
 
-These results cover earlier trial builds. The dates are when the results were documented.
+These results cover the earlier 1.44.0 and 1.45.0 writers. The dates are when the results were documented.
 
 | Vehicle | Tester | Reported | What was observed |
 | --- | --- | --- | --- |
 | Valiant Tempesta Police (`VAL CIV`) | DKSus17 | 2026-12-03 | Full police appearance, emergency lights and siren, Jason’s ownership, workshop access, and persistence after saving and reloading. |
-| Dre’Quan’s Widebody Dubsta | DKSus17 | 2026-12-03 | The original Widebody appearance was seen in Ocean Beach Garage. Persistence has yet to be checked. |
+| Dre’Quan’s Widebody Dubsta | DKSus17 | 2026-12-03 | The original Widebody appearance was seen in Ocean Beach Garage, and the vehicle worked and persisted after saving and reloading. |
 
-| Photo round | Tester | Reported | What was observed |
+| Photo rounds | Tester | Reported | What was observed |
 | --- | --- | --- | --- |
 | First batch (`01_FOTOS`) | DKSus17 | 2026-12-04 | The save loaded, Scooter Bros delivered a vehicle, and the batch survived saving and reloading. |
-| Photo rounds, PS5 firmware 14.40 | DKSus17 | 2026-12-04 | 54 variants identified by appearance, including 12 from the final round. The Bareback Cypher's exposed bodywork matches the original appearance confirmed by the tester. |
+| Photo rounds (`01_FOTOS`–`05_FOTOS_PENDIENTES`), PS5 firmware 14.40 | DKSus17 | 2026-12-04 | All 55 variants loaded and worked, and all 55 stayed in place after saving and reloading. 54 appearance captures, including 12 from the final round. The Bareback Cypher's exposed bodywork matches the original appearance confirmed by the tester. |
 
-The photo-round saves were made with the 1.45.0 writer. The final file held 13 cars in Test Lab's offline
-read-back. The Firebug Dominator keeps the vehicle icon: both captures show a grey car with a closed hood, while
-the reference shows a red livery and an exposed supercharger. Its recipe matches the shared community build word
-for word, so it stays unchanged pending a native record from the scene. DKSus17 also observed an orange tracker
-indicator for Rocket Slamvan. The pre-transfer record has no known tracker entries and the cause is open.
+The photo-round saves were made with the 1.45.0 writer. The final file, `05_FOTOS_PENDIENTES`, held 13 cars in
+Test Lab's offline read-back. The Firebug Dominator worked and persisted with the other variants. It keeps the
+vehicle icon: both captures show a grey car with a closed hood, while the reference shows a red livery and an
+exposed supercharger. Its recipe matches the shared community build word for word, so it stays unchanged pending a
+native record from the scene. DKSus17 also observed an orange tracker indicator for Rocket Slamvan. The Rocket
+Slamvan worked and persisted with the others; its pre-transfer record has no known tracker entries and the cause is
+open.
 
 All 55 recipes were applied and read back on synthetic saves with the 1.48.0 integration. The console results
-above come from the earlier 1.45.0 writer; the 1.48.0 integration has not been tested on PS5.
+above come from the earlier 1.44.0 and 1.45.0 writers; the 1.48.0 integration has not been tested on PS5.
 
 ## Capture artwork
 
