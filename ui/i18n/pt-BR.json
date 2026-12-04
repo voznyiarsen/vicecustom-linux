@@ -3135,5 +3135,10 @@
 "All": "Tudo",
 "Available": "Disponíveis",
 "No vehicles match this filter.": "Nenhum veículo corresponde a este filtro.",
-"No properties match this filter.": "Nenhuma propriedade corresponde a este filtro."
+"No properties match this filter.": "Nenhuma propriedade corresponde a este filtro.",
+"Take off": "Tirar",
+"Keep on": "Manter",
+"Comes off when you save": "Sai ao salvar",
+"Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Tirar apaga só a marca de vestido do item no guarda-roupa. O visual que o jogo guarda para chapéus e óculos fica como está, então o jogo ainda pode mostrar o item.",
+"At most {0} items come off in one save. Save these first, then take off the rest.": "No máximo {0} itens podem sair em um salvamento. Salve estes primeiro e depois tire o resto."
 }

@@ -3135,5 +3135,10 @@
 "All": "전체",
 "Available": "획득 가능",
 "No vehicles match this filter.": "이 필터에 맞는 차량이 없어요.",
-"No properties match this filter.": "이 필터에 맞는 부동산이 없어요."
+"No properties match this filter.": "이 필터에 맞는 부동산이 없어요.",
+"Take off": "벗기",
+"Keep on": "그대로 두기",
+"Comes off when you save": "저장할 때 벗음",
+"Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "벗기는 옷장에서 아이템의 착용 표시만 지웁니다. 게임이 모자와 안경을 위해 보관하는 모습은 그대로 남으므로, 게임에서 아이템이 계속 보일 수 있습니다.",
+"At most {0} items come off in one save. Save these first, then take off the rest.": "한 번 저장할 때 최대 {0}개까지 벗을 수 있습니다. 먼저 이것들을 저장한 다음 나머지를 벗으세요."
 }

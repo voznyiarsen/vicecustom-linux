@@ -3135,5 +3135,10 @@
 "All": "الكل",
 "Available": "المتاحة",
 "No vehicles match this filter.": "لا توجد مركبات تطابق عامل التصفية هذا.",
-"No properties match this filter.": "لا توجد عقارات تطابق عامل التصفية هذا."
+"No properties match this filter.": "لا توجد عقارات تطابق عامل التصفية هذا.",
+"Take off": "خلع",
+"Keep on": "إبقاء",
+"Comes off when you save": "يُخلع عند الحفظ",
+"Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "الخلع يمسح علامة الارتداء الخاصة بالقطعة في خزانة الملابس فقط. المظهر الذي تحفظه اللعبة للقبعات والنظارات يبقى كما هو، لذا قد تظل اللعبة تعرض القطعة.",
+"At most {0} items come off in one save. Save these first, then take off the rest.": "يمكن خلع {0} قطع على الأكثر في حفظ واحد. احفظ هذه أولًا، ثم اخلع الباقي."
 }

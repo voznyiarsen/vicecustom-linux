@@ -3135,5 +3135,10 @@
 "All": "Alle",
 "Available": "Verfügbar",
 "No vehicles match this filter.": "Keine Fahrzeuge passen zu diesem Filter.",
-"No properties match this filter.": "Keine Immobilien passen zu diesem Filter."
+"No properties match this filter.": "Keine Immobilien passen zu diesem Filter.",
+"Take off": "Ausziehen",
+"Keep on": "Anbehalten",
+"Comes off when you save": "Wird beim Speichern ausgezogen",
+"Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Ausziehen entfernt nur die Getragen-Markierung des Teils in der Garderobe. Das Aussehen, das das Spiel für Kopfbedeckungen und Brillen speichert, bleibt, wie es ist, daher kann das Spiel das Teil weiter zeigen.",
+"At most {0} items come off in one save. Save these first, then take off the rest.": "Höchstens {0} Teile können mit einem Speichern ausgezogen werden. Speichere diese zuerst und ziehe dann den Rest aus."
 }

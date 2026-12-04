@@ -3135,5 +3135,10 @@
 "All": "Alle",
 "Available": "Beschikbaar",
 "No vehicles match this filter.": "Geen voertuigen voor dit filter.",
-"No properties match this filter.": "Geen vastgoed voor dit filter."
+"No properties match this filter.": "Geen vastgoed voor dit filter.",
+"Take off": "Uittrekken",
+"Keep on": "Aanhouden",
+"Comes off when you save": "Gaat uit bij opslaan",
+"Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Uittrekken wist alleen de gedragen-markering van het item in de garderobe. De look die de game voor hoofddeksels en brillen bewaart blijft zoals hij is, dus de game kan het item nog tonen.",
+"At most {0} items come off in one save. Save these first, then take off the rest.": "Er kunnen hoogstens {0} items uit bij één keer opslaan. Sla deze eerst op en trek daarna de rest uit."
 }

@@ -3135,5 +3135,10 @@
 "All": "すべて",
 "Available": "取得可能",
 "No vehicles match this filter.": "この条件に一致する車両はありません。",
-"No properties match this filter.": "この条件に一致する物件はありません。"
+"No properties match this filter.": "この条件に一致する物件はありません。",
+"Take off": "脱ぐ",
+"Keep on": "着たままにする",
+"Comes off when you save": "保存時に脱ぎます",
+"Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "「脱ぐ」はワードローブ内のアイテムの着用マークだけを消します。帽子やメガネのためにゲームが保持している見た目はそのままなので、ゲームではアイテムが表示されたままになることがあります。",
+"At most {0} items come off in one save. Save these first, then take off the rest.": "1回の保存で脱げるのは最大{0}個です。先にこれらを保存してから、残りを脱いでください。"
 }

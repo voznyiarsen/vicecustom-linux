@@ -3135,5 +3135,10 @@
 "All": "Все",
 "Available": "Доступные",
 "No vehicles match this filter.": "Под этот фильтр не подходит ни одна машина.",
-"No properties match this filter.": "Под этот фильтр не подходит ни одна недвижимость."
+"No properties match this filter.": "Под этот фильтр не подходит ни одна недвижимость.",
+"Take off": "Снять",
+"Keep on": "Оставить",
+"Comes off when you save": "Снимается при сохранении",
+"Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "«Снять» убирает только отметку «надето» у предмета в гардеробе. Облик, который игра хранит для головных уборов и очков, остаётся как есть, поэтому игра может по-прежнему показывать предмет.",
+"At most {0} items come off in one save. Save these first, then take off the rest.": "За одно сохранение можно снять не больше {0} предметов. Сначала сохрани эти, потом сними остальные."
 }

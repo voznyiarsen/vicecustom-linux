@@ -3135,5 +3135,10 @@
 "All": "Wszystkie",
 "Available": "Dostępne",
 "No vehicles match this filter.": "Żaden pojazd nie pasuje do tego filtra.",
-"No properties match this filter.": "Żadna nieruchomość nie pasuje do tego filtra."
+"No properties match this filter.": "Żadna nieruchomość nie pasuje do tego filtra.",
+"Take off": "Zdejmij",
+"Keep on": "Zostaw",
+"Comes off when you save": "Zostanie zdjęte przy zapisie",
+"Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Zdejmij usuwa tylko oznaczenie założenia przedmiotu w garderobie. Wygląd, który gra trzyma dla nakryć głowy i okularów, zostaje bez zmian, więc gra może nadal pokazywać przedmiot.",
+"At most {0} items come off in one save. Save these first, then take off the rest.": "W jednym zapisie można zdjąć najwyżej {0} przedmiotów. Najpierw zapisz te, potem zdejmij resztę."
 }
