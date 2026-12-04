@@ -117,7 +117,8 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     bad_request. model_not_garageable: a per-car add of a non-edition "garage_unseen" model (aircraft, boat, train,
     military, emergency, industrial, off-road -- the game gives no story-mode way to own one, so it can't build the
     car's component subtree and the car spawns with no tyres and unregistered) without "experimental": true; the curated
-    SPECIAL_VEHICLES keep their own opt-in path. no_parts_record: a non-edition car that would go in without a record
+    SPECIAL_VEHICLES keep their own opt-in path; a replacement model takes the same check. model_held_back: a model
+    Save Garage no longer adds even with "experimental": true (HELD BACK below: the CR5013). no_parts_record: a non-edition car that would go in without a record
     (SaveKey 0: a model no save or stock build has a record for, like the Jugular, or an explicit "record": "none")
     without "experimental": true (CARS WITHOUT A RECORD below). edition_not_delivered: the GTA+ Elegy without
     "experimental": true (GTA+ ELEGY below). no_police_build: "police": true on a model with no police look (POLICE
@@ -214,6 +215,23 @@ POLICE LOOK (add with "police": true; Neon Tide's method, GPL-3.0-or-later; gara
   longer needs "experimental": true. A model without a police list is no_police_build. The game's own police models
   (Police Buffalo 48434af0, Police Lowline, Police Montagne, ...) have no record any save holds (noRecord), so they
   stay behind "experimental" as any car without one.
+
+  The "Police Tempesta" and "Police '19 Buffalo" rows of the page (1.48.0) send exactly the add the PS5 test made
+  ({"model", "spot", "record": "donor", "police": true}; 1.45/1.46 sent "experimental": true with it, which changes
+  nothing written for a car in a garage spot): applied to the save the owner's 1.45.0 PS5 test was built from, the
+  1.49.0 engine writes that test's police Tempesta and '19 Buffalo byte for byte, whole save included. Picked as
+  the replacement for a parked car, 1.48.0 dropped the look and wrote the plain '19 Buffalo (Neon Tide's shared
+  community build, not PS5-tested); a replacement takes "police": true too since 1.49.0.
+
+HELD BACK (model_held_back; HELD_BACK)
+  Models Save Garage no longer adds, with experimental or without, because a PS5 showed them breaking the game: the
+  CR5013 (crane, Industrial, garage_unseen, so only ever added with experimental), which crashed the game when
+  called (Discord, 1.48.0). Its record is the SaveRift native build of its own model (crane_base_spec, 55 parts, no
+  child rows, no trunk) and none of the 88 saves on the development machine holds a CR5013, so nothing in the data
+  shows the fault: the game itself never parks one. The other Industrial machines added from the same kind of build
+  (Bulldozer, B3000 Excavator, Furrow TC 2350, '99 Fieldmaster) are untested and stay behind experimental. read()
+  leaves held-back models out of the catalogue and marks a car of one already in the save (heldBack), which the
+  Garage can remove.
 
 TRACKER REMOVAL ("tracker": true; garagetracker.py has the details; experimental, PS5-tested 4 Dec 2026)
   The values Randy's optional mission "¡Dale Mamba!" (task e3d0f7e5) writes when it unlocks the removal of advanced
@@ -364,6 +382,15 @@ SPECIAL_VEHICLES = (0x2ea68690, 0x65bca221, 0x6827cf72,   # rhino (Rhino Tank), 
 # car garage: the jet spawns inside the garage with no airspace and clips/glitches, and they never list in ScooterBrothers.
 # They need an aircraft storage spot (airstrip/hangar/helipad) we don't place into yet, so they stay out until that exists.
 SPECIAL_PS5_TESTED = frozenset({0x2ea68690, 0x5a9ec131, 0x49863e9c})   # Rhino Tank, Brigade, '20 Marshall — PS5-confirmed
+# Models Save Garage no longer adds at all, not even with experimental (model_held_back; HELD BACK in the module notes),
+# with the reason. read() leaves them out of the catalogue and flags a car of one already in the save (heldBack).
+HELD_BACK = {
+    # crane (CR5013, Industrial, garage_unseen): Discord, 1.48.0 (ongaudi): an added one crashed the game when first called,
+    # came out once on the next call, then crashed every time after a restart. Its record is the SaveRift native stock
+    # build of its own model (crane_base_spec, 55 parts, no child rows), no game-written save on this machine holds one
+    # to compare, so no fault in the data shows; the game itself never parks one.
+    J('crane'): 'crashed the game when called on a PS5 (1.48.0)',
+}
 # Edition cars added only with "experimental": true (edition_not_delivered). The GTA+ Elegy: on a PS5 one added to the
 # GTA+ garage showed on the map but never in the garage, and its spot stayed taken (issue #85, GTA+ ELEGY in the module
 # notes). Its record names the GTA+ variant model 0x88093e1b, which the game delivers itself (delivery task 8c9379f4).
@@ -1221,6 +1248,8 @@ def _choice(choice):
         mh = _hexid(a['model'], 'bad_request')
         if mh not in MODELS:
             raise fl.FeatureError('unknown_model')
+        if mh in HELD_BACK:
+            raise fl.FeatureError('model_held_back')    # crashed the game on a PS5 (HELD BACK), even with experimental
         edition = a.get('edition', False)
         record = a.get('record', 'auto')
         spot = a.get('spot')
@@ -1280,7 +1309,7 @@ def _choice(choice):
         tids.add(tid)
         remove.append({'tid': tid, 'kind': kind, 'val': val})
     for x in replace_raw:
-        if not isinstance(x, dict) or 'key' not in x or 'model' not in x or set(x) - {'key', 'model', 'record', 'plate'}:
+        if not isinstance(x, dict) or 'key' not in x or 'model' not in x or set(x) - {'key', 'model', 'record', 'plate', 'police'}:
             raise fl.FeatureError('bad_request')
         kind, val = _remove_ident(x['key'])
         tid = _target_id(kind, val)
@@ -1290,11 +1319,22 @@ def _choice(choice):
         mh = _hexid(x['model'], 'bad_request')
         if mh not in MODELS:
             raise fl.FeatureError('unknown_model')
+        if mh in HELD_BACK:
+            raise fl.FeatureError('model_held_back')
         rec = x.get('record', 'auto')
-        if rec not in ('auto', 'donor', 'none'):
+        police = x.get('police', False)
+        if rec not in ('auto', 'donor', 'none') or not isinstance(police, bool) or (police and rec == 'none'):
             raise fl.FeatureError('bad_request')
+        # the replacement goes through the add path, with the add's checks: the police look (the "Police '19 Buffalo"
+        # and "Police Tempesta" rows, 1.49.0: 1.48.0 dropped the look here and wrote the plain car) and the models only
+        # experimental adds
+        if police and _police_build(mh) is None:
+            raise fl.FeatureError('no_police_build')
+        if MODELS[mh]['tag'] == 'garage_unseen' and mh not in SPECIAL_VEHICLES and not exp:
+            raise fl.FeatureError('model_not_garageable')
         plate = plate_bytes(x['plate']) if x.get('plate') is not None else None
-        replace.append({'tid': tid, 'target': {'kind': kind, 'val': val}, 'model': mh, 'record': rec, 'plate': plate})
+        replace.append({'tid': tid, 'target': {'kind': kind, 'val': val}, 'model': mh, 'record': rec, 'plate': plate,
+                        'police': police})
     return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave, 'plates': edits,
             'upgrades': upgrades, 'remove': remove, 'replace': replace, 'untag': untag, 'tracker': tracker}
 
@@ -2339,7 +2379,8 @@ def _replace_add(rep, spot, experimental):
     """The add the chosen replacement model becomes, in the freed spot, in the internal shape _plan takes."""
     if spot[1] and not experimental:
         raise fl.FeatureError('experimental_only')      # a safehouse parking spot stays experimental
-    return {'model': rep['model'], 'edition': False, 'record': rep['record'], 'spot': spot, 'plate': rep['plate']}
+    return {'model': rep['model'], 'edition': False, 'record': rep['record'], 'spot': spot, 'plate': rep['plate'],
+            'police': rep.get('police', False)}
 
 
 # ---------------------------------------------------------------- apply
@@ -2349,7 +2390,8 @@ def apply(b, choice):
     'tracker': bool (optional, TRACKER REMOVAL), 'untag': 'all' | [record id ...] (optional, RED TAG), 'properties': {'give': [property ids], 'ledger':
     bool}, 'plates': [{'key': record id, 'from': the plate read() gave, 'to': text}], 'upgrades': [{'key': record id,
     'add': ['turbo' | 'transmission' | 'nitrous']}], 'remove': [car ...], 'replace': [{'key': car, 'model': hash,
-    'record': 'auto' | 'donor' | 'none' (optional), 'plate': text (optional)}], 'experimental': bool,
+    'record': 'auto' | 'donor' | 'none' (optional), 'plate': text (optional), 'police': bool (optional, the police
+    look)}], 'experimental': bool,
     'autosave': bool (optional)} -> (new bytes, log).
 
     remove and replace name a car by its record id (SaveKey, 8 hex or an int), by its spot id (the "<property>:<spot>"
@@ -2665,6 +2707,8 @@ def read(b):
                              'storage': storage, 'guid': '%016x' % (r['guid'] & M64), 'tracked': tracked,
                              'modded': modded, 'slotModel': slot_model, 'owner': owner,
                              'policeOf': fl.hexid(police_of) if police_of is not None else None,
+                             # a model Save Garage no longer adds (HELD BACK): the page says so on the car, with Remove
+                             'heldBack': HELD_BACK.get(mh_inv),
                              # the red tag (RED TAG in the module notes): TAG_BIT in its VehicleBitSets, and whether Save
                              # Garage may clear it (a car an editor added) or why not
                              'tagged': r['guid'] in tags, 'untagEdit': tags.get(r['guid'], 'x') is None,
@@ -2709,6 +2753,8 @@ def read(b):
     cat = []
     police = set(police_models())
     for mh, m in MODELS.items():
+        if mh in HELD_BACK:
+            continue                                    # not offered at all (HELD BACK)
         d = _donor(mh, False)
         child_rows = _vehicle_child_rows(mh)
         cat.append({'model': fl.hexid(mh), 'name': m['name'], 'label': m['label'], 'class': m['class'], 'tag': m['tag'],

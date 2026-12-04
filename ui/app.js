@@ -88,6 +88,9 @@
   const PLAT_BIG = 'That’s too big. Save Garage opens files, folders and zips of up to 64 MB.';
   const PLAT_GONE = 'That file isn’t on this computer any more. Choose it again.';
   const PLAT_FORMAT = 'This save is in another platform’s format than the files around it, so Save Garage leaves it alone.';
+  // a model Save Garage no longer adds (garage.py HELD BACK, 1.49.0): the CR5013 crashed the game when called on a PS5
+  const GA_HELD_ADD = 'Save Garage no longer adds that vehicle: on a PS5 it crashed the game when it was called.';
+  const GA_HELD = 'Save Garage no longer adds this vehicle: on a PS5 it crashed the game when it was called. If the game crashes when you call it, remove it here.';
   const ERR = {
     garlic_unreachable: 'The decryption service (garlicsaves.com) can’t be reached. Check your internet connection, then try again.',
     not_paired: 'This PS5 isn’t paired yet. Pair it first.',
@@ -171,6 +174,7 @@
     save_model_not_garageable: 'That vehicle isn’t one the game keeps in a garage — an aircraft, boat, train, or a military, emergency or service vehicle. The game has no story-mode way to own one, so a car added from it has no wheels and can stop the save loading. Turn on Experimental to add it anyway, then load the game to check.',
     save_no_parts_record: 'No game save has a parts record for that car yet, so it would arrive without wheels. Turn on Experimental to add it anyway.',
     save_edition_not_delivered: 'The game delivers the GTA+ Elegy itself. One added here showed on the map but not in its garage. Turn on Experimental to add it anyway.',
+    save_model_held_back: GA_HELD_ADD,
     save_no_police_build: 'Save Garage has no police parts list for that car. Only the Tempesta and the ’19 Buffalo can have the police look.',
     save_tracker_too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
     save_tracker_layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.',
@@ -3631,7 +3635,7 @@
     const give = Object.keys(g.give || {}), plates = Object.values(g.plates || {}).map(p => ({key: p.key, from: p.from, to: p.to}));
     const upgrades = Object.entries(g.upgrades || {}).filter(([, a]) => Array.isArray(a) && a.length).map(([key, add]) => ({key, add}));
     const remove = Object.values(g.remove || {}).map(r => r.ident);
-    const replace = Object.values(g.replace || {}).map(r => ({key: r.ident, model: r.model}));
+    const replace = Object.values(g.replace || {}).map(r => ({key: r.ident, model: r.model, ...(r.police ? {police: true} : {})}));
     const untag = Object.keys(g.untag || {});
     return {...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
             ...(upgrades.length ? {upgrades} : {}), ...(remove.length ? {remove} : {}), ...(replace.length ? {replace} : {}),
@@ -3641,7 +3645,7 @@
   const gaPlateNorm = t => { if (!t) return ''; const p = gaParsePlate(t); return p.error ? String(t) : gaPlateText(p.l, p.r); };
   const gaSig = e => e ? JSON.stringify([(e.add || []).map(a => [a.model, a.spot || '', a.record || '', !!a.edition, gaPlateNorm(a.plate), !!a.police]).sort(), [...(e.properties?.give || [])].sort(), !!e.experimental,
     (e.plates || []).map(p => [p.key, gaPlateNorm(p.to)]).sort(), (e.upgrades || []).map(u => [u.key, [...(u.add || [])].sort()]).sort(),
-    [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model]).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker]) : '';
+    [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model, !!r.police]).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker]) : '';
   // the save's data, indexed once: the properties by id, the models by id with their search text, in list order
   function gaIndex(G) {
     if (G._ix) return G._ix;
@@ -3684,6 +3688,8 @@
     // a car without a record (no_parts_record), picked or chosen as a replacement, and the GTA+ Elegy (edition_not_delivered)
     if (Object.values(g.add).some(a => !a.edition && gaBare(X.byId.get(a.model)))) return true;
     if (Object.values(g.replace || {}).some(r => gaBare(X.byId.get(r.model)))) return true;
+    // a replacement takes the add's checks (garage.py): an ungaragerable model needs the opt-in there too
+    if (Object.values(g.replace || {}).some(r => { const m = X.byId.get(r.model); return m && m.tag === 'garage_unseen' && !m.special; })) return true;
     if (Object.values(g.add).some(a => a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental)) return true;
     return Object.keys(g.give).some(pid => GA_EXP.has(X.props.get(pid)?.kind));
   }
@@ -4126,7 +4132,10 @@
         dirtyCar ? '<span class="ga-flag new">Will be changed</span>' : '',
         c?.v && c.v.modded ? `<span class="ga-flag is-modded"${c.v.slotModel ? ` title="${esc(`${T('Its inventory slot is for another model:')} ${c.v.slotModel}`)}"` : ''}>Modded</span>` : '',
       ].filter(Boolean).join('');
-      const meta = c?.v && !rm && !rep ? gaCarMeta(s.file, c.v, open) : '';
+      // a car of a model Save Garage no longer adds (garage.py HELD BACK: the CR5013 crashed the game when called): say
+      // so on the car, which Remove takes out
+      const meta = (c?.v && !rm && !rep ? gaCarMeta(s.file, c.v, open) : '')
+        + (c?.v?.heldBack && !rm && !rep ? `<p class="note warn ga-car-meta ga-held">${GA_HELD}</p>` : '');
       const panel = open ? gaCustomizePanel(s.file, c.v, o, sid) : '';
       const cls = c.pick || rep || dirtyCar ? 'is-new' : rm ? 'is-removing' : 'is-taken';
       const subLine = m?.class ? `<span class="ga-vcard-sub">${esc(gaClass(m.class))}</span>` : '';
@@ -4137,7 +4146,7 @@
             ${topRight ? `<div class="ga-vcard-badges">${topRight}</div>` : ''}</div>
           <div class="ga-vcard-body">
             <div class="ga-vcard-title">${carName(m)}${subLine}</div>
-            ${rep ? `<div class="ga-repl-banner">${ic('arrow-right', true)}${carName(repM || {label: rep.label || rep.model})}</div>` : ''}
+            ${rep ? `<div class="ga-repl-banner">${ic('arrow-right', true)}${carName(rep.police ? {label: rep.label} : repM || {label: rep.label || rep.model})}</div>` : ''}
             ${meta}
             ${c?.v ? gaCarActions(s.file, c.v, o, sid) : c?.pick ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="ga-remove" data-key="${esc(c.key)}">${ic('restore')}Remove</button></div>` : ''}
           </div>
@@ -4660,13 +4669,15 @@
   }
   // the model chosen while replacing a parked car: it goes into that car's spot in its place (the car is taken out and
   // this model added there by garage.py's replace). Replace and remove are one or the other on a spot.
-  function gaReplacePick(file, model) {
+  // A police row ("Police ’19 Buffalo") replaces with the police look, as it adds (1.48.0 dropped the look here and
+  // wrote the plain car)
+  function gaReplacePick(file, model, police = false) {
     const rf = S.ga.replaceFor;
     if (!rf || rf.file !== file) return false;
     const m = gaIndex(S.garage[file]).byId.get(model);
     if (!m) return false;
-    const g = gaDraft(file);
-    g.replace[rf.spot] = {spot: rf.spot, ident: rf.ident, model, label: m.label || m.name || model};
+    const g = gaDraft(file), pol = !!(police && m.policeLook);
+    g.replace[rf.spot] = {spot: rf.spot, ident: rf.ident, model, label: `${pol ? 'Police ' : ''}${m.label || m.name || model}`, ...(pol ? {police: true} : {})};
     delete g.remove[rf.spot];
     S.ga.replaceFor = null;
     gaTidy(file);
@@ -4805,7 +4816,7 @@
       if (/:ambient:/.test(a.spot || '') || (m && m.tag === 'garage_unseen' && !m.special) || gaBare(m)) delete g.add[k];
       else if (a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental) delete g.add[k];
     }
-    for (const [spot, r] of Object.entries(g.replace || {})) if (gaBare(X.byId.get(r.model))) delete g.replace[spot];
+    for (const [spot, r] of Object.entries(g.replace || {})) { const m = X.byId.get(r.model); if (gaBare(m) || (m && m.tag === 'garage_unseen' && !m.special)) delete g.replace[spot]; }
     S.ga.exp = false;
     gaTidy(file);
   }
@@ -4823,7 +4834,7 @@
       const [pid, x, y] = (a.spot || '').split(':');
       return {label: `Vehicle added: ${name(a.model)}${a.police ? ' (police look)' : ''}${a.spot ? ` (${prop(pid)}${x === 'ambient' ? ', parking' : ''}, spot ${Number(y ?? x) + 1})` : ''}`, value: '', newValue: (a.spot ? 'added' : 'first free spot') + plate(a)};
     }), ...rems.map(r => ({label: `Vehicle removed: ${r.label || r.ident}`, value: r.from || 'parked', newValue: 'removed'})),
-    ...reps.map(r => ({label: `Vehicle replaced: ${carAt(r.spot)}`, value: carAt(r.spot), newValue: `${name(r.model)}`})),
+    ...reps.map(r => ({label: `Vehicle replaced: ${carAt(r.spot)}`, value: carAt(r.spot), newValue: `${name(r.model)}${r.police ? ' (police look)' : ''}`})),
     ...gives.map(pid => ({label: `Property given: ${prop(pid)}`, value: '', newValue: 'owned'})),
     ...Object.values(g.plates || {}).map(p => { const v = (G.vehicles || []).find(x => x.key === p.key); return {label: `Plate: ${v ? name(v.model) : p.key}`, value: p.from, newValue: p.to}; }),
     ...Object.entries(g.upgrades || {}).filter(([, a]) => a?.length).map(([k, a]) => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Upgrades: ${v ? name(v.model) : k}`, value: '', newValue: a.map(id => GA_UP_LABELS[id] || id).join(', ')}; }),
@@ -7757,7 +7768,7 @@
       if (a === 'ga-add') {
         if (S.ga.replaceFor && S.ga.replaceFor.file === s.file) {
           const spot = S.ga.replaceFor.spot;
-          gaReplacePick(s.file, b.dataset.id);
+          gaReplacePick(s.file, b.dataset.id, b.dataset.police === '1');
           S.ga.sub = 'mine'; S.ga.garageKey = ''; S.ga.mineQ = '';
           gaRender();
           const li = document.getElementById(gaSid(spot));
