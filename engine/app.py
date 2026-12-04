@@ -1248,6 +1248,12 @@ def slot_items(slot):
             out['outfits'], out['errors'] = outfits.read(b), {}
         except Exception as e:                  # a save this can't read leaves the rest of the section working
             out['outfits'], out['errors'] = None, {'outfits': repr(e)[:200]}
+        try:                                    # Lucia's story hairstyle now and the ones on offer (storyhair.py)
+            import storyhair
+            out['storyHair'] = storyhair.read(b)
+        except Exception as e:                  # a save this can't read leaves the rest of the section working
+            out['storyHair'] = None
+            out['errors']['storyHair'] = repr(e)[:200]
         return out
     return cached(('items', slot['file']), build)
 
@@ -1326,7 +1332,7 @@ def summarize(plog):
         elif w == 'ammo':
             out.append({'kind': 'ammo', 'label': '%s (%s)' % (x.get('label') or x['type'] + ' ammo', 'Lucia' if x['inv'] == 0 else 'Jason'),
                         'from': x['from'], 'to': x['to']})
-        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'equip', 'garage'):
+        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'equip', 'garage', 'storyhair'):
             label = str(x.get('label') or _completion_label(x))
             if w == 'completion' and x.get('step') == 'stat' and label in ('100% completion (overall figure)', '100% completion'):
                 # The feature modules and the final checklist refresh use different labels for the same figure.
@@ -1884,6 +1890,10 @@ def patch_edits(body):
         if not isinstance(body['equip'], dict):
             raise ValueError('equip must be an object')
         edits['equip'] = body['equip']
+    if body.get('storyHair'):                   # Lucia's story hairstyle and colour (storyhair.py)
+        if not isinstance(body['storyHair'], dict):
+            raise ValueError('storyHair must be an object')
+        edits['storyHair'] = body['storyHair']
     if body.get('garage'):                      # the Garage section's cars and properties (garage.py)
         if not isinstance(body['garage'], dict):
             raise ValueError('garage must be an object')
@@ -4093,6 +4103,25 @@ class H(BaseHTTPRequestHandler):
                 if path == '/api/outfit-editor':
                     return self._send(200, outfiteditor.read(slot_bytes(slot)))
                 return self._send(200, outfiteditor.export(slot_bytes(slot), (q.get('who') or [''])[0], (q.get('slot') or [''])[0]))
+            except Exception as e:
+                code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
+                return self._send(400 if code != 'internal' else 500, {'error': code, 'detail': repr(e)[:300]})
+        if path == '/api/story-hair':                  # Lucia's story hairstyle now, and with ?style= what a swap would change (storyhair.py)
+            q = parse_qs(url.query)
+            slot = slot_by_file((q.get('file') or [''])[0]) if STATE['session'] else None
+            if not slot:
+                return self._send(404, {'error': 'no_slot'})
+            try:
+                import storyhair
+                import featurelib as _fl
+                out = storyhair.read(slot_bytes(slot))
+                style = (q.get('style') or [''])[0]
+                if style:                                 # nothing is written
+                    try:
+                        out['preview'] = storyhair.preview(slot_bytes(slot), {'lucia': {'style': style, 'colour': (q.get('colour') or ['keep'])[0]}})
+                    except _fl.FeatureError as e:
+                        out['refused'] = str(e)
+                return self._send(200, out)
             except Exception as e:
                 code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
                 return self._send(400 if code != 'internal' else 500, {'error': code, 'detail': repr(e)[:300]})

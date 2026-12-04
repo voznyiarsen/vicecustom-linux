@@ -1,0 +1,286 @@
+# Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
+"""Give Lucia one of her story hairstyles, and optionally her story hair colour (Save Garage feature module, the
+Wardrobe and gear section's "Story hairstyles (Lucia)" block).
+
+WHERE HER HAIR IS (PlayerAppearance section 9653b39d)
+  CodeSaveBlock / $0x9653b39d / PlayerSavedOutfits $0x32fe6867: Lucia's entry ($key joaat 'player_lucia', 0xd058819f)
+  holds SavedOutfits $0x05d6ce7c, 31 records, each listing IncludedKits $0xfb5bb20d as
+    {"$0x65121749":{"$data":"0x<kit>"},"$0x3eaddcd7":{"$data":"0x<state>"}}      (KitName, StateName)
+  Her hair is two of those kits: the hair STYLE, a kit at catalogue slot 68146fbf, and the hair COLOUR, a kit at slot
+  c428c925, both at StateName BASE 0x44e21c90. Her base look record 3db5f65a has them, and so do other game records of
+  hers (13cbed55, 2750d0b2, a714bf1a in the owner's saves; one to four records in the 35 saves surveyed). The game
+  keeps the same two kits in each of them.
+  A kit is her hair style when its KitName is a catalogue hair item at slot 68146fbf (the barber's styles, items.py
+  kind 'hair') or one of the story styles below, which no shop sells and the catalogue doesn't list; her hair colour
+  when it is a catalogue hair item at slot c428c925 or the story colour b9691420. The 11 saved-outfit slots
+  (outfitdata.OUTFIT_SLOTS) are never read or written here: a saved outfit doesn't carry hair (PS5-tested, a bundled
+  outfit that lists a hair kit leaves her hair as it is), and they belong to the Saved outfits part.
+
+THE STORY STYLES (STYLES; the game's names for the kits aren't known, the models are from the PS5's menu captures)
+  a187dec1  Chapter 2 waves      (a wavy lob)                              tested on a PS5
+  6680f06e  Long braid           (a long French braid)                     tested on a PS5
+  15a16cb0  Curly side ponytail  hairponytail_fr1_014_wavy_l08             not tested yet
+  45cbd48b  Sleek high ponytail  hairponytail_fr1_012_straight_l08         not tested yet
+  c3705dc9  Default ponytail     her default story ponytail, to switch back not tested yet
+  The story colour is b9691420 (dark; the barber's nearest is afa8b4c2 "Brown Dark 001").
+
+WHAT IT CHANGES ({'lucia': {'style': '<hex>', 'colour': 'story' | 'keep'}})
+  In every one of Lucia's game records that has a hair-style kit, the 8 hex digits of that kit's KitName become the
+  chosen style; with colour 'story', the KitName of each of those records' hair-colour kit becomes b9691420 too. That
+  is all: the StateName stays BASE, no kit is added or taken out, no other record, character or section changes, and
+  the inventory is left alone (a story style needs no inventory row). An 8-digit token for an 8-digit token, so the
+  section keeps its length. A record already holding the chosen kits isn't rewritten, so the same edit again changes
+  nothing. Afterwards the section is read back: every byte that differs must lie in a planned KitName token, the
+  section must still parse, and each record must now hold the chosen kits, or nothing is written (verify_failed).
+
+REFUSED (FeatureError, nothing written)
+  no_hair (no game record of Lucia's has a hair-style kit, or colour 'story' and none has a colour kit), hair_layout
+  (PlayerSavedOutfits or a kit isn't laid out as above, a record holds two hair-style or two hair-colour kits, or a
+  hair kit isn't at StateName BASE), not_offered (a style that isn't one of STYLES, or a character other than Lucia),
+  bad_request, verify_failed.
+
+RISK: Chapter 2 waves and Long braid tested on the owner's PS5 (3-4 Dec 2026): with the colour b9691420 they loaded,
+stayed through a save and reload, and the barber still worked. The two ponytails and the default ponytail are the same
+swap and are expected to work, but haven't been loaded on a console yet. Changing hair at a salon later replaces it.
+"""
+import json
+import re
+
+import featurelib as fl
+import items
+import outfitdata as D
+import player as P
+
+FEATURE = 'storyhair'
+LOOKS, K_OUTFITS, K_SAVED, K_KITS = P.LOOKS, P.K_OUTFITS, P.K_SAVED, P.K_KITS
+BASE = P.KIT_BASE                                            # StateName BASE: the state every hair kit has
+STYLE_SLOT, COLOUR_SLOT = 0x68146fbf, 0xc428c925             # the catalogue slots of a hair style and a hair colour
+BASE_RECORD = 0x3db5f65a                                     # her base look: the record whose hair is "current"
+OUTFIT_SLOTS = frozenset(int(x, 16) for x in D.OUTFIT_SLOTS)  # saved outfits: never read or written here
+WHO = ('lucia',)                                             # whose story hair this offers (Lucia only for now)
+# (id, name, the model the menu captures show, tested on a PS5): the order the page lists them in
+STYLES = (('a187dec1', 'Chapter 2 waves', 'wavy lob', True),
+          ('6680f06e', 'Long braid', 'long French braid', True),
+          ('15a16cb0', 'Curly side ponytail', 'hairponytail_fr1_014_wavy_l08', False),
+          ('45cbd48b', 'Sleek high ponytail', 'hairponytail_fr1_012_straight_l08', False),
+          ('c3705dc9', 'Default ponytail', 'her default story ponytail', False))
+STYLE_IDS = {int(i, 16) for i, _, _, _ in STYLES}
+STORY_COLOUR = 0xb9691420
+BARBER_COLOUR = 0xafa8b4c2                                   # "Brown Dark 001", the barber's nearest to the story colour
+COLOUR_NAMES = {STORY_COLOUR: 'Story dark', BARBER_COLOUR: 'Brown Dark 001'}
+COLOURS = ('story', 'keep')
+KIT = re.compile(rb'\{"\$0x65121749":\{"\$data":"0x([0-9a-f]{8})"\},"\$0x3eaddcd7":\{"\$data":"0x([0-9a-f]{8})"\}\}')
+TOKEN_AT = len(b'{"$0x65121749":{"$data":"0x')               # where a kit's 8 KitName digits start in its text
+
+
+def _catalogue_slot(h):
+    """The catalogue slot of a hair item (items.py kind 'hair'), else None."""
+    e = items.ITEMS.get(h)
+    return int(e['s'], 16) if e and e['k'] == 'hair' else None
+
+
+def is_style(h):
+    """Whether a KitName is a hair style: a catalogue hair item at the style slot, or one of the story styles."""
+    return h in STYLE_IDS or _catalogue_slot(h) == STYLE_SLOT
+
+
+def is_colour(h):
+    """Whether a KitName is a hair colour: a catalogue hair item at the colour slot, or the story colour."""
+    return h == STORY_COLOUR or _catalogue_slot(h) == COLOUR_SLOT
+
+
+def _layout():
+    return fl.FeatureError('hair_layout')
+
+
+# ---------------------------------------------------------------- finding the kits
+def _hair(t, who):
+    """[(record slot, style kit, colour kit)] of one character's game records that hold a hair-style or hair-colour kit,
+    in the save's order; a kit is (KitName, start of its 8 digits in t) or None. hair_layout for a layout this module
+    doesn't know (see the docstring)."""
+    try:
+        s, _ = fl.walk(t, fl.CODE, fl.key(LOOKS), K_OUTFITS)
+        entries = fl.elements(t, s)
+    except (fl.FeatureError, ValueError, IndexError, KeyError, TypeError) as e:
+        raise _layout() from e
+    mine = []
+    for a, _ in entries:
+        m = {k: (vs, ve) for k, vs, ve in fl.members(t, a)}
+        if '$key' in m and t[slice(*m['$key'])] == b'"0x%08x"' % P.OUTFIT_KEY[who]:
+            mine.append(m)
+    if len(mine) != 1 or K_SAVED not in mine[0] or t[mine[0][K_SAVED][0]] != ord('['):
+        raise _layout()
+    out = []
+    for ra, _ in fl.elements(t, mine[0][K_SAVED][0]):
+        if t[ra] != ord('{'):
+            raise _layout()
+        rm = {k: (vs, ve) for k, vs, ve in fl.members(t, ra)}
+        key = re.fullmatch(rb'"0x([0-9a-f]{8})"', t[slice(*rm.get('$key', (0, 0)))])
+        if not key or K_KITS not in rm or t[rm[K_KITS][0]] != ord('['):
+            raise _layout()
+        slot = int(key.group(1), 16)
+        if slot in OUTFIT_SLOTS:
+            continue                                       # a saved outfit: not hers to change here
+        style = colour = None
+        for ka, kz in fl.elements(t, rm[K_KITS][0]):
+            k = KIT.fullmatch(t[ka:kz])
+            if not k:
+                raise _layout()
+            h, state = int(k.group(1), 16), int(k.group(2), 16)
+            kind = 'style' if is_style(h) else 'colour' if is_colour(h) else None
+            if kind is None:
+                continue
+            if state != BASE or (style if kind == 'style' else colour) is not None:
+                raise _layout()                            # a hair kit in another state, or two of a kind in one record
+            if kind == 'style':
+                style = (h, ka + TOKEN_AT)
+            else:
+                colour = (h, ka + TOKEN_AT)
+        if style or colour:
+            out.append((slot, style, colour))
+    return out
+
+
+def _current(recs, i):
+    """The kit (style i=1, colour i=2) her base look record holds, else the first record's that has one, else None."""
+    for slot, *kits in sorted(recs, key=lambda r: r[0] != BASE_RECORD):
+        if kits[i - 1]:
+            return kits[i - 1][0]
+    return None
+
+
+# ---------------------------------------------------------------- read
+def read(b):
+    """What the page shows: per character its current hair style and colour (hex, with a name when known), how many of
+    its records hold hair and the distinct kits among them, or the refusal ('problem') that would stop an edit; and the
+    story styles on offer."""
+    t = fl.Save(b).text(LOOKS)
+    chars = []
+    for who in WHO:
+        c = {'key': who, 'name': P.NAME[who], 'style': None, 'colour': None, 'records': 0, 'styles': [], 'colours': [],
+             'problem': None}
+        try:
+            recs = _hair(t, who)
+        except fl.FeatureError as e:
+            c['problem'] = str(e)
+            chars.append(c)
+            continue
+        styles = [r[1][0] for r in recs if r[1]]
+        colours = [r[2][0] for r in recs if r[2]]
+        st, co = _current(recs, 1), _current(recs, 2)
+        c.update(style='%08x' % st if st is not None else None, colour='%08x' % co if co is not None else None,
+                 styleName=next((n for i, n, _, _ in STYLES if int(i, 16) == st), None), colourName=COLOUR_NAMES.get(co),
+                 records=len(styles), styles=sorted({'%08x' % h for h in styles}), colours=sorted({'%08x' % h for h in colours}),
+                 problem=None if styles else 'no_hair')
+        chars.append(c)
+    return {'characters': chars, 'storyColour': '%08x' % STORY_COLOUR, 'barberColour': '%08x' % BARBER_COLOUR,
+            'styles': [{'id': i, 'name': n, 'model': m, 'tested': tested} for i, n, m, tested in STYLES]}
+
+
+# ---------------------------------------------------------------- apply
+def _norm(edit):
+    """{who: (style int, colour 'story'|'keep')} from the request, or bad_request / not_offered."""
+    if not isinstance(edit, dict):
+        raise fl.FeatureError('bad_request')
+    out = {}
+    for who, v in edit.items():
+        if who not in WHO:
+            raise fl.FeatureError('not_offered')
+        if not isinstance(v, dict) or not isinstance(v.get('style'), str):
+            raise fl.FeatureError('bad_request')
+        colour = v.get('colour', 'keep')
+        if colour not in COLOURS:
+            raise fl.FeatureError('bad_request')
+        g = re.fullmatch(r'(?:0x)?([0-9a-fA-F]{8})', v['style'])
+        if not g or int(g.group(1), 16) not in STYLE_IDS:
+            raise fl.FeatureError('not_offered')
+        out[who] = (int(g.group(1), 16), colour)
+    return out
+
+
+def _plan(t, who, style, colour):
+    """[(start of a KitName's digits, old kit, new kit)] for one character, only the tokens that change; no_hair when
+    there is nothing to put the style (or the story colour) on."""
+    recs = _hair(t, who)
+    if not any(r[1] for r in recs):
+        raise fl.FeatureError('no_hair')
+    if colour == 'story' and not any(r[2] for r in recs if r[1]):
+        raise fl.FeatureError('no_hair')
+    out = []
+    for _slot, st, co in recs:
+        if not st:
+            continue                                       # a record with a colour kit only: no style to change
+        if st[0] != style:
+            out.append((st[1], st[0], style))
+        if colour == 'story' and co and co[0] != STORY_COLOUR:
+            out.append((co[1], co[0], STORY_COLOUR))
+    return out
+
+
+def _verify(t0, t, plan, who, style, colour):
+    """The section read back: the same length, every differing byte inside a planned token, valid JSON, and every
+    record that had a style kit now holding the chosen style (and colour). verify_failed otherwise."""
+    if len(t) != len(t0):
+        raise fl.FeatureError('verify_failed')
+    at = 0
+    for p in sorted(p for p, _, _ in plan) + [len(t)]:   # the text between the planned tokens, byte for byte as it was
+        if t0[at:p] != t[at:p]:
+            raise fl.FeatureError('verify_failed')
+        at = p + 8
+    try:
+        json.loads(t)
+        recs = _hair(t, who)
+    except (ValueError, fl.FeatureError) as e:
+        raise fl.FeatureError('verify_failed') from e
+    for _slot, st, co in recs:
+        if st and st[0] != style:
+            raise fl.FeatureError('verify_failed')
+        if st and co and colour == 'story' and co[0] != STORY_COLOUR:
+            raise fl.FeatureError('verify_failed')
+
+
+def preview(b, edit):
+    """What apply would change, nothing written: {who: {'records': n, 'changes': [(old hex, new hex)]}}."""
+    t = fl.Save(b).text(LOOKS)
+    return {who: {'records': sum(1 for r in _hair(t, who) if r[1]),
+                  'changes': [('%08x' % o, '%08x' % n) for _, o, n in _plan(t, who, style, colour)]}
+            for who, (style, colour) in _norm(edit).items()}
+
+
+def apply(b, edit):
+    """{'lucia': {'style': '<hex>', 'colour': 'story' | 'keep'}} -> (bytes, log). Only the planned KitName tokens change
+    (see the docstring); nothing is written unless every check passes. The same edit again returns the bytes unchanged."""
+    plans = _norm(edit)
+    s = fl.Save(b)
+    t0 = s.text(LOOKS)
+    t = bytearray(t0)
+    log = []
+    for who, (style, colour) in plans.items():
+        before = bytes(t)
+        plan = _plan(before, who, style, colour)
+        for pos, old, new in plan:
+            if t[pos:pos + 8] != b'%08x' % old:
+                raise fl.FeatureError('verify_failed')
+            t[pos:pos + 8] = b'%08x' % new
+        _verify(before, bytes(t), plan, who, style, colour)
+        name = next(n for i, n, _, _ in STYLES if int(i, 16) == style)
+        recs = sum(1 for r in _hair(bytes(t), who) if r[1])
+        olds = sorted({'%08x' % o for _, o, n in plan if n == style})
+        if any(n == style for _, _, n in plan):
+            log.append({'what': FEATURE, 'feature': FEATURE, 'character': who,
+                        'label': 'Story hairstyle (%s)' % P.NAME[who], 'from': ', '.join(olds), 'to': name, 'records': recs})
+        cols = sorted({'%08x' % o for _, o, n in plan if n == STORY_COLOUR})
+        if cols:
+            log.append({'what': FEATURE, 'feature': FEATURE, 'character': who,
+                        'label': 'Story hair colour (%s)' % P.NAME[who], 'from': ', '.join(cols), 'to': COLOUR_NAMES[STORY_COLOUR],
+                        'records': recs})
+    if bytes(t) == t0:
+        return b, log
+    s.set_text(LOOKS, bytes(t))
+    out = s.build()
+    # the rest of the file as it was: every other section byte for byte
+    s2, s0 = fl.Save(out), fl.Save(b)
+    if len(s2.secs) != len(s0.secs) or any(x != y for i, (x, y) in enumerate(zip(s0.secs, s2.secs)) if i != s0.index(LOOKS)) \
+            or s2.text(LOOKS) != bytes(t):
+        raise fl.FeatureError('verify_failed')
+    return out, log
