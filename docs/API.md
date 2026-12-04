@@ -354,8 +354,16 @@ In `activities2`, the shooting-range and race-challenge lines read the game's me
 has `medals` (items per medal name, e.g. `{"gold": 42}`) and `belowGold` (items `full` would still raise to gold).
 Versions 1.36 and earlier wrote 3 as gold; those items now read as silver, `consistent` is `false` while the counter
 still counts them, and `full` raises them to 4 and the counters to their recount, without counting them twice. Each
-line's `confidence` is `verified`, `inferred` or `counter_only`; shooting ranges are `verified` (the values a genuinely
-completed save holds; scores aren't written) and race challenges stay `inferred`. Each shooting-range item also has `id`
+line's `confidence` is `verified`, `inferred`, `experimental` or `counter_only`; shooting ranges are `verified` (the
+values a genuinely completed save holds; scores aren't written) and race challenges stay `inferred`. Races and drones
+are `experimental` (1.49.0, not tested on a PS5 yet): the page picks `full` for them, as for `verified` lines, and `full`
+needs `unverified_ok`. On races, `full` also writes the game's own race results in ContentPools for the races whose
+ContentIds are known (the Hit 'n' Run VC pool and one Mud Club race, with the VC best-finish ints), at the end of each
+pool's list, skipping a pool the game hasn't created, and checks them after writing; the races line has `records` (per
+pool: `pool`, `label`, `present`, `known`, `won`, `contents`) and the log a `race_records` entry (`added` per pool,
+`ints`, `skipped`). On drones, `full` marks every route flown (`completionstate` 1, an attempt) and every venue found,
+as the one route the 100% save flew for real holds it; best times aren't written. The counters of both lines are raised
+to their recount and never lowered, so `full` after an earlier `counter` pick doesn't count anything twice. Each shooting-range item also has `id`
 (`<range>/<tier>`, such as `rodgersalienrange/master`) and `rangeLabel` (its range's name in the game text). The
 Completion choice `{"activities2": {"lines": ["shootingranges"], "level": "full", "courses": [ids]}}` writes only those
 courses (GitHub issue #37): each gets gold, its unlock and one completion, every other course keeps its values, and the

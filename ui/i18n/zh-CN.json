@@ -2994,5 +2994,9 @@
 "Missed: the post was never opened, and its chapter is over.": "已错过：该帖子从未打开，且所在章节已结束。",
 "The post is in the save but hasn’t been opened yet.": "该帖子在存档中，但尚未打开。",
 "Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "Save Garage 暂时无法恢复此事件：尚不清楚哪条记录能重新激活它。",
-"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "列表中也会显示其他可错过的事件，方便你查看此存档错过了什么。只有带开关的事件才能恢复。"
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "列表中也会显示其他可错过的事件，方便你查看此存档错过了什么。只有带开关的事件才能恢复。",
+"Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "实验性：将每场比赛标记为获胜，并为 Hit 'n' Run VC 以及唯一已知 ID 的那场 Mud Club 比赛写入游戏自己的比赛结果。尚未在 PS5 上测试。",
+"Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "实验性：将每条路线标记为已飞行、每个场地标记为已发现，方式与游戏记录已飞行路线相同。不写入最佳时间。尚未在 PS5 上测试。",
+"{0} of {1}. Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "{0}/{1}。实验性：将每场比赛标记为获胜，并为 Hit 'n' Run VC 以及唯一已知 ID 的那场 Mud Club 比赛写入游戏自己的比赛结果。尚未在 PS5 上测试。",
+"{0} of {1}. Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "{0}/{1}。实验性：将每条路线标记为已飞行、每个场地标记为已发现，方式与游戏记录已飞行路线相同。不写入最佳时间。尚未在 PS5 上测试。"
 }

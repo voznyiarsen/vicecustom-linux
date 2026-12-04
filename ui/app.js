@@ -4782,12 +4782,12 @@
   // a medal line that reads done with courses below gold: Raise to gold writes them as a completed save holds them, the
   // shooting ranges' verified write; on race challenges (inferred) only to put right what 1.36 wrote
   const canRaise = l => (l?.belowGold || 0) > 0 && l.counter >= l.of && (l.confidence === 'verified' || oldSilver(l));
-  // the activities pick: 'full' for verified lines, raises and the separate VC pick, else the counter.
-  // 'full' on an inferred line, and Bret's decks, need unverified_ok
+  // the activities pick: 'full' for verified and experimental lines (races and drones: the game's own per-item records),
+  // raises and the separate VC pick, else the counter. 'full' on a line not verified, and Bret's decks, need unverified_ok
   // courses: the shooting-range courses picked one by one (issue #37), kept while the shooting ranges stay picked
   function actPick(lines, cur, courses) {
     const level = {};
-    for (const k of cur) { const l = lines.find(x => x.key === k) || {}; level[k] = k === 'vc' || l.confidence === 'verified' || canRaise(l) ? 'full' : 'counter'; }
+    for (const k of cur) { const l = lines.find(x => x.key === k) || {}; level[k] = k === 'vc' || l.confidence === 'verified' || l.confidence === 'experimental' || canRaise(l) ? 'full' : 'counter'; }
     return {lines: [...cur], level, unverified_ok: cur.has('bret') || [...cur].some(k => level[k] === 'full' && (lines.find(x => x.key === k) || {}).confidence !== 'verified'),
             ...(courses && cur.has('shootingranges') ? {courses} : {})};
   }
@@ -5174,7 +5174,10 @@
     const lines = C.activities2.lines;
     const open = lines.filter(l => !l.done_line && l.counter < l.of && !chosen.has(l.key) && l.key !== 'bret');
     const help = l => l.key === 'shootingranges' ? 'Wins gold on every course, with the medal and unlock counters a completed save has. Scores aren’t written.'
-      : l.confidence === 'verified' ? 'Marks each one played.' : l.key === 'bret' ? 'Sets the count only: deck progress isn’t in the save.' : 'Sets the checklist count; the individual results aren’t written, since no save has one played to copy.';
+      : l.confidence === 'verified' ? 'Marks each one played.'
+      : l.key === 'races' ? 'Experimental: marks every race won, with the game’s own race results for Hit \'n\' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.'
+      : l.key === 'drones' ? 'Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.'
+      : l.key === 'bret' ? 'Sets the count only: deck progress isn’t in the save.' : 'Sets the checklist count; the individual results aren’t written, since no save has one played to copy.';
     const vc = C.activities2.vc;
     const vcField = vc ? `<div class="field"><div class="name"><span data-no-i18n>${esc(vc.label)}</span>
         <span class="help">${nf.format(vc.counter)} of ${nf.format(vc.of)} races won.</span>

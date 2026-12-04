@@ -2991,5 +2991,9 @@
 "Missed: the post was never opened, and its chapter is over.": "놓침: 게시물을 한 번도 열지 않았고, 해당 챕터가 끝났습니다.",
 "The post is in the save but hasn’t been opened yet.": "게시물이 세이브에 있지만 아직 열지 않았습니다.",
 "Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.": "Save Garage는 아직 이 이벤트를 되돌릴 수 없습니다: 다시 활성화하는 기록이 무엇인지 아직 모릅니다.",
-"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "이 세이브에서 무엇을 놓쳤는지 볼 수 있도록 놓칠 수 있는 다른 이벤트도 표시합니다. 스위치가 있는 이벤트만 되돌릴 수 있습니다."
+"Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.": "이 세이브에서 무엇을 놓쳤는지 볼 수 있도록 놓칠 수 있는 다른 이벤트도 표시합니다. 스위치가 있는 이벤트만 되돌릴 수 있습니다.",
+"Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "실험 기능: 모든 레이스를 우승으로 표시하고, Hit 'n' Run VC와 ID가 알려진 Mud Club 레이스 하나에 대해서는 게임 자체의 레이스 결과도 기록합니다. 아직 PS5에서 테스트하지 않았습니다.",
+"Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "실험 기능: 모든 경로를 비행 완료로, 모든 장소를 발견한 것으로 표시합니다. 게임이 비행한 경로를 기록하는 방식 그대로입니다. 최고 기록은 기록하지 않습니다. 아직 PS5에서 테스트하지 않았습니다.",
+"{0} of {1}. Experimental: marks every race won, with the game’s own race results for Hit 'n' Run VC and the one Mud Club race whose id is known. Not tested on a PS5 yet.": "{1} 중 {0}. 실험 기능: 모든 레이스를 우승으로 표시하고, Hit 'n' Run VC와 ID가 알려진 Mud Club 레이스 하나에 대해서는 게임 자체의 레이스 결과도 기록합니다. 아직 PS5에서 테스트하지 않았습니다.",
+"{0} of {1}. Experimental: marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Not tested on a PS5 yet.": "{1} 중 {0}. 실험 기능: 모든 경로를 비행 완료로, 모든 장소를 발견한 것으로 표시합니다. 게임이 비행한 경로를 기록하는 방식 그대로입니다. 최고 기록은 기록하지 않습니다. 아직 PS5에서 테스트하지 않았습니다."
 }
