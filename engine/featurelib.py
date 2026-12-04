@@ -31,7 +31,14 @@ STORY = 'story000'                     # stats owner 0, the game-wide row
 
 
 class FeatureError(savedit.SaveError):
-    """Raised with a short machine code (stale_item, layout_changed, not_allowed, ...) like the rest of the engine."""
+    """Raised with a short machine code (stale_item, layout_changed, not_allowed, ...) like the rest of the engine.
+    str(e) is always just the code. detail, when given, says what the refusal was about (the item, gun or outfit a
+    not_offered names, for example): it is set as e.detail, which the page shows under the message."""
+
+    def __init__(self, code='', detail=None):
+        super().__init__(code)
+        if detail is not None:
+            self.detail = detail
 
 
 def key(name):

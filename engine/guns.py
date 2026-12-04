@@ -403,6 +403,15 @@ def read(b):
 
 
 # ---------------------------------------------------------------- apply
+def _what(h):
+    """A weapon as a refusal's detail names it: its label where it has one, and its hash."""
+    label = _label_hash(h)[0]
+    if not label:                                   # the Wardrobe catalogue names more weapons
+        import itemcatalog
+        label = next((e.get('t') for e in itemcatalog.ITEMS if int(e['id'], 16) == h), None)
+    return ("Weapon '%s' (0x%08X)" % (label, h)) if label else 'Weapon 0x%08X' % h
+
+
 def _parse_specs(want, allowed):
     """([specs], named) from 'all' or [hex ids] restricted to allowed."""
     by_id = {J(sp): sp for sp in allowed}
@@ -417,7 +426,7 @@ def _parse_specs(want, allowed):
             raise fl.FeatureError('bad_request')
         sp = by_id.get(int(m.group(1), 16))
         if sp is None:
-            raise fl.FeatureError('not_offered')
+            raise fl.FeatureError('not_offered', '%s is not offered here' % _what(int(m.group(1), 16)))
         if sp not in specs:
             specs.append(sp)
     return [sp for sp in allowed if sp in specs], True
@@ -666,11 +675,11 @@ def _add_guns(b, want):
                 wp = src.get(h)
                 if wp is None:
                     if named:
-                        raise fl.FeatureError('not_offered')
+                        raise fl.FeatureError('not_offered', "%s can't be copied: %s doesn't carry it" % (_what(h), NAME[OTHER[who]]))
                     continue
                 state = _plan_state(wp, view)
                 if state == 'ammo_only' and named:
-                    raise fl.FeatureError('not_offered')
+                    raise fl.FeatureError('not_offered', '%s: %s has its ammo only, so it is left alone' % (_what(h), NAME[who]))
                 if state == 'can_add' and h not in seen:
                     add.append(wp); seen.add(h); any_experimental = True
         # 2. Verified recipes, then experimental recipes
@@ -684,7 +693,7 @@ def _add_guns(b, want):
                     continue
                 state = _state(spec, view)
                 if state == 'ammo_only' and named:          # 'all' leaves it alone, as read() shows
-                    raise fl.FeatureError('not_offered')
+                    raise fl.FeatureError('not_offered', '%s: %s has its ammo only, so it is left alone' % (_what(h), NAME[who]))
                 if state == 'can_add':
                     add.append(_recipe_plan(spec, mode)); seen.add(h)
                     if mode == 'experimental':
