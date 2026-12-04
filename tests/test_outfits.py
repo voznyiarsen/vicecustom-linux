@@ -159,10 +159,19 @@ class Data(unittest.TestCase):
         self.assertTrue(all(o['src'] in ('both', 'mega') for o in D.OUTFITS if o.get('tested')))
         # notes: short English phrases for the cards, no em dash, each a non-empty list
         noted = {o['id']: o['notes'] for o in D.OUTFITS if 'notes' in o}
-        self.assertEqual(len(noted), 12)
+        self.assertEqual(len(noted), 14)
         for oid, notes in noted.items():
             self.assertTrue(notes and all(isinstance(n, str) and n and n == n.strip() and '\u2014' not in n for n in notes), oid)
         self.assertEqual(noted['l-fd375f91-ps5'], ['Goggles are saveable', 'Permanent gloves', 'Permanent boots', 'Armour is under Equipment'])
+        # 1.49.0: three of Lucia's 'leonida' outfits, confirmed on the owner's PS5 on 4 Dec 2026
+        self.assertEqual(noted['l-cooties-ps5'], ['Fishnet leggings'])
+        self.assertEqual(noted['l-ca6379ea-ps5'], ['Permanent gloves', 'Combat belt', 'Utility trousers (black)'])
+        self.assertEqual(noted['l-e251a9c6-ps5'], ['Skull bandana', 'Permanent gloves', 'Wear it from a car trunk to keep the bandana'])
+        for code in ('ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'zh-CN'):   # every note translated
+            tr = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'i18n' / (code + '.json')).read_text(encoding='utf-8'))
+            for oid, notes in noted.items():
+                for n in notes:
+                    self.assertTrue(tr.get(n), (code, oid, n))
         nudist = 'Undresses the character; the game may put underwear back after a load or cutscene.'
         self.assertEqual(sorted(o['id'] for o in D.OUTFITS if o['name'] == 'Nudist' and o.get('notes') == [nudist] and o.get('tested')),
                          ['j-e251a9c6', 'l-e251a9c6', 'l-fd375f91'])
