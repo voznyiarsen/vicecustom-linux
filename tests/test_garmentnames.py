@@ -73,6 +73,30 @@ class Coverage(unittest.TestCase):
     def test_costume_pieces_say_which_outfit(self):
         self.assertEqual(GN.label('6df7e091'), 'Animal suit (Mascot costume)')
 
+    def test_names_from_the_hash_database_1_49(self):
+        """1.49.0: names gta6-hash-database holds that Save Garage lacked (outfitdata.NAMES) beat the costume labels."""
+        self.assertEqual(GN.label('05040263'), 'Racer jacket, style 0, colour 2, variant 1')     # a costume piece
+        self.assertEqual(GN.label('4f4a1246'), 'Hoop earrings, style 1, colour 4, variant 822')  # a catalogue item
+        self.assertEqual(GN.label('c04b24aa'), 'Board shorts, style 3, colour 2, variant 244')   # via GTA VI Explorer
+        for h in ('05040263', '4f4a1246', 'c04b24aa', '6324c736', 'fe941ccf'):
+            self.assertEqual(GN.parts(h)[4], 'name', h)
+            self.assertEqual('%08x' % fl.joaat(D.NAMES[h]), h)
+
+
+class SenatorMask(unittest.TestCase):
+    """1.49.0: Jason's Senator mask 19755ec5 (hash from .pedro22. on Discord), not tested on a PS5."""
+
+    def test_in_the_catalogue_like_its_family(self):
+        e = items.ITEMS[0x19755ec5]
+        fam = items.ITEMS[0x88da602e]                               # garment_s01_masksnovelty_mr1_063_001
+        self.assertEqual(e['n'], 'garment_masksnovelty_mr1_063_002_001')
+        self.assertEqual(fl.joaat(e['n']), 0x19755ec5)
+        self.assertEqual((e['k'], e['c'], e['s'], e['cat']), (fam['k'], fam['c'], fam['s'], fam['cat']))
+        self.assertEqual((e['c'], e['tg']), ('J', ['edited']))
+
+    def test_its_name(self):
+        self.assertEqual(GN.label('19755ec5'), 'Senator mask')
+
 
 class F3452faa(unittest.TestCase):
     """The catalogue named this nail polish after a map file with the same hash (n12_w08_002_slod_children3.#bdr)."""

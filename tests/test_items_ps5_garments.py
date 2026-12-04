@@ -54,7 +54,7 @@ class Catalogue(unittest.TestCase):
             self.assertEqual((e['k'], e['l'], e['c'], e['tg']), ('clothing', 4, items.WHO_CODE[who], ['game']))
             self.assertEqual('%08x' % J(e['n']), g)
             self.assertNotIn('t', e)                                                 # no display text shipped
-        self.assertEqual((len(items.clothing_ids('lucia')), len(items.clothing_ids('jason'))), (1384 + 839, 1457 + 627))
+        self.assertEqual((len(items.clothing_ids('lucia')), len(items.clothing_ids('jason'))), (1384 + 839, 1458 + 627))   # 1458: the Senator mask (1.49.0)
 
     @unittest.skipUnless(KEPT_IDS, 'the research notes are not on this machine')
     def test_against_the_notes(self):

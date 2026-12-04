@@ -60,13 +60,15 @@ In detail:
   `data/community/hashes_*.tsv` to find garment names by hashing, and to pick each garment model's file name for the
   link to GTA VI Explorer. The names and links it found are bundled in `engine/garmentdata.py` (from commit ea9a3ac),
   with the MIT licence's notice at its top.
+  Since 1.49.0, 27 garment, hair and costume-piece names it holds that Save Garage had no name for are in
+  `engine/outfitdata.py` (`NAMES`), for the readable names (`engine/garmentnames.py`).
 
 ### Services and libraries
 
 | Name | What it is | What it does for Save Garage |
 |---|---|---|
 | **[GarlicSaves](https://garlicsaves.com)** | Online service | Decrypts and re-encrypts saves and derives Data Transfer keys. Save Garage signs in to it with your own GarlicSaves account and sends the worker key GarlicSaves gives that sign-in. |
-| **[GTA VI Explorer](https://six.mics.dev)** | Fan website about the game's files | Its data for the game's own outfits gave the model, colour and hash of unnamed costume pieces (`docs/outfit-notes.md`). The clothing data links each garment to its model's page there, and some saved outfits to the game outfit with the same models. Only addresses are bundled: model file names and outfit numbers in `engine/garmentdata.py`. |
+| **[GTA VI Explorer](https://six.mics.dev)** | Fan website about the game's files | Its data for the game's own outfits gave the model, colour and hash of unnamed costume pieces (`docs/outfit-notes.md`). The clothing data links each garment to its model's page there, and some saved outfits to the game outfit with the same models. Only addresses are bundled: model file names and outfit numbers in `engine/garmentdata.py`. Two names were found via GTA VI Explorer (six.mics.dev) by Mic Scripts and checked with joaat: the internal name of Jason's board shorts `c04b24aa` (`engine/outfitdata.py`) and the model of Lucia's Chapter 2 waves hair, `hairlob_fr1_016_wavy_l07` (`engine/storyhair.py`); it also showed the model family of the Senator mask `19755ec5`. |
 | **[GTA Fits](https://gtafits.com)** | Fan website about the game's clothes | Its pictures, named by garment hash, showed which garments exist as items and what colour they are (`docs/outfit-notes.md`). Nothing from it is bundled. |
 | **[psutil](https://github.com/giampaolo/psutil)** | Python library by Giampaolo Rodola, BSD 3-Clause License (its licence is in the package) | Finds the IPv6 address of the network adapter a PS5 uses when it asks for IPv6 data. |
 
@@ -127,6 +129,7 @@ The reports, investigations and tests that went into a release.
 | **[EizoVoid](https://github.com/Eizovoid)** | Tested the story cheat unlock on a PS5. | [GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker) |
 | **[eversi1ver](https://github.com/eversi1ver)** | Reported that marking SocialMediaPostSaveData entry 89 read re-offers the Chapter 3 "1010 x Grotti Collab", behind the experimental Missed events option; the "entry 89, 0 to 1" method comes from a GTA forum post (1.38.0). | [#29](https://github.com/NotHGM/save-garage/issues/29) |
 | **Necrul** (on Discord) | Found why weapon variants added by Save Garage couldn't be equipped (their unlock state stayed 0) and confirmed on a PS5 that state 15 makes them equippable, the fix in 1.44.1. | Discord, 3 Dec 2026 |
+| **.pedro22.** (on Discord) | Gave the hash of Jason's Senator mask (`19755ec5`), added to the Wardrobe's item catalogue as an edited item and named in the Wardrobe (1.49.0). | Discord, 4 Dec 2026 |
 
 ## Art, fonts and icons
 

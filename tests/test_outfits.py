@@ -222,8 +222,9 @@ class Read(unittest.TestCase):
         self.assertEqual(diver['notes'], ['Permanent flippers', 'Wear it from a car trunk to keep the goggles and tank'])
         self.assertTrue(all(o['tested'] for o in c['lucia']['outfits'] if o['src'] == 'leonida'))
         diver = next(o for o in c['jason']['outfits'] if o['name'] == 'Diver')
-        self.assertEqual([g['n'] for g in diver['garments'] if g['n']][:2],
-                         ['garment_s01_backpacktank_mr1_000_001', 'garment_s01_gilettactical_mr1_000_001'])
+        self.assertEqual([g['n'] for g in diver['garments'] if g['n']][:3],       # the watch named in 1.49.0
+                         ['garment_s01_backpacktank_mr1_000_001', 'garment_s01_watchsports_mr1_000_001_003',
+                          'garment_s01_gilettactical_mr1_000_001'])
         self.assertEqual(c['lucia']['items'], 3 + 2 + 1)                            # 3 main rows, 2 wardrobe rows, the character
         self.assertEqual(O.read(b)['risk'], 'experimental')
 
