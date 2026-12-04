@@ -295,9 +295,15 @@ def _garage(dst, choice, skipped):
         out['add'] = adds
     if give:
         out['properties'] = dict(choice.get('properties') or {}, give=give)
-    # a police look is added only with experimental (garage.py POLICE LOOK); the red-tag repair (untag) names one save's
-    # own cars by record id, so like plates it is not copied
-    if out and (any(p in exp_props for p in give) or any(a.get('police') is True for a in adds)):
+    # the tracker removal (garage.py TRACKER REMOVAL) goes to a save it can still be written to: not one with Randy's
+    # mission done, the values in already, or no showroom contact yet. The red-tag repair (untag) names one save's own
+    # cars by record id, so like plates it is not copied. A police look needs no experimental since 1.48.0 (PS5-tested)
+    if choice.get('tracker') is True:
+        if (r.get('tracker') or {}).get('state') == 'available':
+            out['tracker'] = True
+        else:
+            skipped.append({'part': 'garage', 'label': 'Tracker removal', 'why': 'tracker_' + str((r.get('tracker') or {}).get('state'))})
+    if out and any(p in exp_props for p in give):
         out['experimental'] = True
     return out
 
@@ -407,6 +413,6 @@ def count(edits):
              (len(v.get('add')) if isinstance(v.get('add'), list) else 0) + len(v.get('clear') or [])   # {'add': [ids] | 'all', 'clear': [...]}
              for v in (edits.get('outfits') or {}).values() if isinstance(v, (list, dict)))
     ga = edits.get('garage') or {}
-    n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or []) + len(ga.get('plates') or [])
+    n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or []) + len(ga.get('plates') or []) + (ga.get('tracker') is True)
     n += sum(len(u.get('add') or []) for u in (ga.get('upgrades') or []) if isinstance(u, dict))
     return n

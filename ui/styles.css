@@ -837,6 +837,14 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-head .nm, .ga-prop-list .nm, .ga-ed-txt .nm { font-weight: 650; overflow-wrap: anywhere; }
 .nm .id { font-family: var(--sg-font-mono); font-size: .8125rem; font-weight: 500; color: var(--sg-text-3); letter-spacing: var(--sg-tracking-code); }
 .ga-flags { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+/* a property's parking, in the same card as its garage (1.48.0) */
+.ga-park-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .6rem; margin-top: var(--sg-space-2);
+  padding-top: var(--sg-space-2); border-top: 1px solid var(--sg-line-1); }
+.ga-park-nm { font-size: .8125rem; font-weight: 650; color: var(--sg-text-2); }
+/* the tracker removal switch (1.48.0) */
+.ga-tracker { display: grid; gap: var(--sg-space-2); }
+.ga-tracker .note { margin: 0; max-width: 46rem; }
+.ga-tracker .ga-tracker-state { color: var(--sg-text-3); }
 .ga-flag { display: inline-flex; align-items: center; min-height: 1.35rem; padding: .05rem .5rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2);
   color: var(--sg-text-2); font-size: .75rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
 .ga-flag.new { color: var(--sg-text-projected); border-color: rgb(255 196 92 / .45); }
@@ -1067,6 +1075,8 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-tag--record { color: var(--sg-lagoon); border-color: rgb(70 222 214 / .4); }
 .ga-tag--picked { color: var(--sg-text-projected); border-color: rgb(255 196 92 / .45); }
 .ga-tag--owned { color: var(--sg-text-1); background: var(--sg-surface-2); }
+.ga-tag--police { color: var(--sg-text-1); border-color: rgb(120 160 255 / .5); }
+.ga-tag--tested { color: var(--sg-sign-green-text); border-color: rgb(148 231 177 / .45); font-weight: 650; }
 .ga-ed-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: var(--sg-space-3); }
 .ga-ed { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; gap: .6rem var(--sg-space-4); padding: var(--sg-space-3) var(--sg-space-4);
   border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); box-shadow: var(--sg-elev-1); }
@@ -1075,6 +1085,8 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-ed > .pic img { width: 100%; height: 100%; object-fit: cover; display: block; outline: 1px solid var(--sg-image-outline); outline-offset: -1px; border-radius: inherit; }
 .ga-ed > .pic .icon { width: 1.45rem; height: 1.45rem; opacity: .62; }
 .ga-ed-txt { display: grid; gap: .1rem; min-width: 0; }
+.ga-ed-risk { display: flex; margin-top: .3rem; }
+.ga-ed.is-tested { border-color: rgb(148 231 177 / .35); }
 .ga-ed-act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .ga-prop-list .nm { display: inline; }
 .ga-prop-list li.owned label { cursor: default; }

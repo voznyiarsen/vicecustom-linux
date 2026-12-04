@@ -2907,5 +2907,14 @@
 "Mid-length wavy ponytail": "Волнистый хвост средней длины",
 "Curly low ponytail": "Кудрявый низкий хвост",
 "Messy curly loose bun": "Небрежный свободный кудрявый пучок",
-"Braided high bun": "Высокий пучок с косой"
+"Braided high bun": "Высокий пучок с косой",
+"Tracker removal": "Снятие трекера",
+"Unlock tracker removal": "Открыть снятие трекера",
+"Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.": "Позволяет тюнинг-мастерской изменять машины с продвинутым трекером ещё до миссии Mamba от Randy. Экспериментально: Randy может потом не предложить эту миссию.",
+"Already unlocked in this save.": "Уже открыто в этом сохранении.",
+"Randy’s Mamba mission is done in this save, so the game has unlocked it already.": "Миссия Mamba от Randy в этом сохранении пройдена, так что игра это уже открыла.",
+"Not available yet: this save is from before Randy’s showroom contact.": "Пока недоступно: это сохранение сделано до знакомства с Randy в автосалоне.",
+"This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.": "Списки разблокировок в этом сохранении выглядят не так, как ожидает Save Garage, поэтому это не меняется.",
+"This garage only holds this car; removing the car removes the garage too.": "В этом гараже помещается только эта машина; если убрать машину, гараж тоже пропадёт.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.": "Проверено на PS5: обе машины приезжают в полицейском виде, их можно заправлять и тюнинговать."
 }

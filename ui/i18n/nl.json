@@ -2907,5 +2907,14 @@
 "Mid-length wavy ponytail": "Halflange golvende paardenstaart",
 "Curly low ponytail": "Krullende lage paardenstaart",
 "Messy curly loose bun": "Slordige losse krullenknot",
-"Braided high bun": "Gevlochten hoge knot"
+"Braided high bun": "Gevlochten hoge knot",
+"Tracker removal": "Trackerverwijdering",
+"Unlock tracker removal": "Trackerverwijdering vrijspelen",
+"Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.": "Laat een tuningwerkplaats auto’s met een geavanceerde tracker aanpassen vóór Randy’s Mamba-missie. Experimenteel: Randy biedt die missie daarna misschien niet meer aan.",
+"Already unlocked in this save.": "Al vrijgespeeld in deze savegame.",
+"Randy’s Mamba mission is done in this save, so the game has unlocked it already.": "Randy’s Mamba-missie is in deze savegame gedaan, dus de game heeft het al vrijgespeeld.",
+"Not available yet: this save is from before Randy’s showroom contact.": "Nog niet beschikbaar: deze savegame is van vóór Randy’s showroomcontact.",
+"This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.": "De vrijspeellijsten in deze savegame zien er niet uit zoals Save Garage verwacht, dus dit blijft ongemoeid.",
+"This garage only holds this car; removing the car removes the garage too.": "Deze garage heeft alleen plaats voor deze auto; als je de auto verwijdert, verdwijnt de garage ook.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.": "Getest op een PS5: beide auto’s komen met de politielook aan en kunnen getankt en getuned worden."
 }

@@ -2910,5 +2910,14 @@
 "Mid-length wavy ponytail": "中长波浪马尾",
 "Curly low ponytail": "卷发低马尾",
 "Messy curly loose bun": "凌乱卷发松散丸子头",
-"Braided high bun": "编发高丸子头"
+"Braided high bun": "编发高丸子头",
+"Tracker removal": "移除追踪器",
+"Unlock tracker removal": "解锁移除追踪器",
+"Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.": "让改装店在 Randy 的 Mamba 任务之前就能改装装有高级追踪器的车辆。实验性：之后 Randy 可能不再提供该任务。",
+"Already unlocked in this save.": "此存档中已解锁。",
+"Randy’s Mamba mission is done in this save, so the game has unlocked it already.": "此存档中 Randy 的 Mamba 任务已完成，因此游戏已经解锁了它。",
+"Not available yet: this save is from before Randy’s showroom contact.": "暂不可用：此存档早于在展厅结识 Randy 之时。",
+"This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.": "此存档的解锁列表与 Save Garage 预期的不一致，因此保持不变。",
+"This garage only holds this car; removing the car removes the garage too.": "这个车库只能停这辆车；移除这辆车会连车库一起移除。",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.": "已在 PS5 上测试：两辆车都以警车外观送达，可以加油和改装。"
 }

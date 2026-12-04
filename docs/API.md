@@ -1016,12 +1016,13 @@ game delivered when asked; nothing else here is confirmed on a PS5 yet.
     {"model": "2bd3b846", "edition": true},             // the Vintage Vice City '55 Stanier, as the game writes it before delivery
     {"model": "0bba2261", "edition": true, "record": "donor"},  // the GTA+ Elegy, delivered (its garage comes with it)
     {"model": "16186345", "spot": "3ce76600:0", "record": "donor", "plate": "LUC IA1"},  // a Chavos XS with the plate LUC  IA1
-    {"model": "1044926f", "police": true}               // a Tempesta with the police look (needs "experimental": true)
+    {"model": "1044926f", "police": true}               // a Tempesta with the police look (PS5-tested)
   ],
   "properties": {"give": ["3ce76600", "1d285cdb"], "ledger": true},
   "plates": [{"key": "958e300a", "from": "EN4  76T", "to": "JAS ON2"}],  // a parked car's plate, by its record id: JAS  ON2
   "upgrades": [{"key": "958e300a", "add": ["turbo", "transmission", "nitrous"]}],  // experimental parked-car upgrades
   "untag": "all",                                       // experimental: clear the red tag flag on cars an editor added (or a list of record ids)
+  "tracker": true,                                      // experimental: unlock tracker removal before Randy's Mamba mission
   "experimental": false,                                // true to give safehouses, impound lots and the like, or park in a safehouse's parking
   "autosave": true                                      // optional: this file is the Autosave, so keep it within the size limit
 }
@@ -1093,13 +1094,23 @@ stops an added car being customised, but not proven (engine/garage.py RED TAG ha
 vehicle `tagged`, `untagEdit` and `untagWhy` (`game`, `edition`, `no_record` or `not_parked`), and `untag`:
 `{"count", "experimental", "tested"}`.
 
-**Police look (experimental).** `"police": true` on an add (with `"experimental": true`, `experimental_only` otherwise)
-builds the car with a patrol car's part list, markings and light bar included, under the model's normal spec, item and
+**Police look (tested on PS5).** `"police": true` on an add builds the car with a patrol car's part list, markings and light bar included, under the model's normal spec, item and
 configuration: Neon Tide's method (GPL-3.0-or-later, `engine/garagepolice.py`), which it reports delivered, fuelled and
 modded on a PS5. Offered for the Tempesta and the '19 Buffalo (`policeLook` in the catalogue, with `policeRows` and
-`policeBytes` for the page's estimate; `no_police_build` for any other model); a police Tempesta also gets the rows a game-made Tempesta has under it. Not tested on a PS5 by Save
-Garage. A row the game wrote under a police spec item (`vehiclespec_<model>_police_spec_item`, such as `4e72e665`, the
+`policeBytes` for the page's estimate; `no_police_build` for any other model); a police Tempesta also gets the rows a game-made Tempesta has under it. Tested on the owner's PS5 for both models
+(1.48.0): they arrive with the police look and can be fuelled and modded, so `experimental` isn't needed. A row the game wrote under a police spec item (`vehiclespec_<model>_police_spec_item`, such as `4e72e665`, the
 police Gauntlet Hellfire) is named `<model> (police)` by `read()`, with `policeOf`.
+
+**Tracker removal (experimental, tested on PS5).** `"tracker": true` writes the values Randy's optional mission
+"¡Dale Mamba!" (task `e3d0f7e5`) writes when it unlocks the removal of advanced trackers, so a mod shop customises a car
+with one (a car Save Garage added among them) before that mission: unlock `74113c00` set to 15 and `143011d4` given the
+bit 2 in section `6df5d2cf`, the bit `0x40` of the showroomcontact entry `7915dfdf` in ScriptAmbientObjective, and the
+ScriptContentPersistent bools `1b81b212` and `247feca8` true (appended at the end of the list where missing). Values
+already in place are left alone, and nothing is written when the save records the mission. `tracker_too_early`: the save
+has no showroomcontact entry yet; `tracker_layout`: a list isn't as the game writes it. PS5-tested on a Chapter 3 save
+(4 Dec 2026): a car Save Garage added could be modded at a mod shop. Whether Randy offers the mission afterwards isn't
+known. `read()` gives `tracker`: `{"state": "available" | "unlocked" | "done" | "too_early" | "layout", "missing",
+"experimental", "tested", "task"}`. A copy to another save carries it only where that save's state is `available`.
 
 **Edition cars.** `"edition": true` (models `fe6d9e0b` Dominator Buggy, `0bba2261` Elegy, `2bd3b846` '55 Stanier) adds
 the Ultimate Edition Dominator Buggy, the GTA+ Elegy or the Vintage Vice City '55 Stanier the way the game writes them: in
@@ -1172,7 +1183,8 @@ lists, -1 in the last-driven list, all zero in a one-entry list), `tracked` (whe
 (the unlock state), `counted`, `sold`, `storyGiven`), `catalogue` (all 334: `model`, `name`, `label`, `class`, `tag`,
 `seen`, `trunk`, `edition`, `reason`, `owned`, `donor` with `source`, `words`, `bytes`, `upgrades` and `note`,
 `noRecord` (added on its own it would have no record, so only with `experimental`) and `editionCar`), `editionCars`
-(each with `experimental`: added only with `experimental`, the GTA+ Elegy), `propertiesOwned` (`value`, the game's `rule` and whether they agree), `items`, `itemsFree`,
+(each with `experimental`: added only with `experimental`, the GTA+ Elegy; and `garageOnly`: its one-spot edition
+garage holds only that car, the Dominator Buggy and the '55 Stanier), `tracker` (Tracker removal above), `propertiesOwned` (`value`, the game's `rule` and whether they agree), `items`, `itemsFree`,
 `itemLimit`, `itemReserve`, `itemMax`, `maxVehicles`, `size`, `autosaveMax`, `upgrades` and `trunks` (`supported` and
 `why`), `tags` and `problem` (a refusal code when the save can't be edited).
 

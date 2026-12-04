@@ -2907,5 +2907,14 @@
 "Mid-length wavy ponytail": "ミディアムのウェーブポニーテール",
 "Curly low ponytail": "カーリーなローポニーテール",
 "Messy curly loose bun": "ゆるいカーリーなメッシーバン",
-"Braided high bun": "編み込みのハイバン"
+"Braided high bun": "編み込みのハイバン",
+"Tracker removal": "トラッカーの除去",
+"Unlock tracker removal": "トラッカーの除去を解放",
+"Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.": "RandyのMambaミッションの前でも、高性能トラッカー付きの車をチューニングショップでカスタマイズできるようにします。実験的：その後Randyがそのミッションを依頼してこなくなる場合があります。",
+"Already unlocked in this save.": "このセーブデータではすでに解放されています。",
+"Randy’s Mamba mission is done in this save, so the game has unlocked it already.": "このセーブデータではRandyのMambaミッションが完了しているため、ゲームがすでに解放しています。",
+"Not available yet: this save is from before Randy’s showroom contact.": "まだ利用できません：このセーブデータはRandyのショールームでの接触より前のものです。",
+"This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.": "このセーブデータの解放リストがSave Garageの想定と異なるため、変更しません。",
+"This garage only holds this car; removing the car removes the garage too.": "このガレージにはこの車しか置けません。車を削除するとガレージも消えます。",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.": "PS5で検証済み：どちらの車もパトカー仕様で届き、給油もカスタマイズもできます。"
 }

@@ -2907,5 +2907,14 @@
 "Mid-length wavy ponytail": "중간 길이 웨이브 포니테일",
 "Curly low ponytail": "곱슬 로우 포니테일",
 "Messy curly loose bun": "곱슬 루즈 메시 번",
-"Braided high bun": "땋은 하이 번"
+"Braided high bun": "땋은 하이 번",
+"Tracker removal": "추적기 제거",
+"Unlock tracker removal": "추적기 제거 해금",
+"Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.": "Randy의 Mamba 미션 전에도 튜닝 숍에서 고급 추적기가 달린 차를 꾸밀 수 있게 해요. 실험적: 이후 Randy가 그 미션을 주지 않을 수도 있어요.",
+"Already unlocked in this save.": "이 세이브에서는 이미 해금됐어요.",
+"Randy’s Mamba mission is done in this save, so the game has unlocked it already.": "이 세이브에서는 Randy의 Mamba 미션을 마쳐서 게임이 이미 해금했어요.",
+"Not available yet: this save is from before Randy’s showroom contact.": "아직 사용할 수 없어요: 이 세이브는 Randy를 쇼룸에서 만나기 전 것이에요.",
+"This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.": "이 세이브의 해금 목록이 Save Garage가 예상한 모습과 달라서 그대로 둬요.",
+"This garage only holds this car; removing the car removes the garage too.": "이 차고에는 이 차만 들어가요. 차를 제거하면 차고도 사라져요.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.": "PS5에서 테스트됨: 두 차 모두 경찰 외관으로 도착하고 주유와 튜닝을 할 수 있어요."
 }

@@ -2907,5 +2907,14 @@
 "Mid-length wavy ponytail": "ذيل حصان مموج متوسط الطول",
 "Curly low ponytail": "ذيل حصان منخفض مجعد",
 "Messy curly loose bun": "كعكة مجعدة فضفاضة غير مرتبة",
-"Braided high bun": "كعكة عالية مضفورة"
+"Braided high bun": "كعكة عالية مضفورة",
+"Tracker removal": "إزالة جهاز التتبّع",
+"Unlock tracker removal": "فتح إزالة جهاز التتبّع",
+"Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.": "يتيح لورشة التعديل تعديل السيارات التي فيها جهاز تتبّع متقدّم قبل مهمة Mamba من Randy. تجريبي: قد لا يعرض Randy تلك المهمة بعد ذلك.",
+"Already unlocked in this save.": "مفتوح بالفعل في ملف الحفظ هذا.",
+"Randy’s Mamba mission is done in this save, so the game has unlocked it already.": "مهمة Mamba من Randy مكتملة في ملف الحفظ هذا، لذا فتحت اللعبة ذلك بالفعل.",
+"Not available yet: this save is from before Randy’s showroom contact.": "غير متاح بعد: ملف الحفظ هذا من قبل التعرّف على Randy في المعرض.",
+"This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.": "قوائم الفتح في ملف الحفظ هذا لا تبدو كما يتوقع Save Garage، لذا يُترك ذلك كما هو.",
+"This garage only holds this car; removing the car removes the garage too.": "هذا المرآب لا يتسع إلا لهذه السيارة؛ إزالة السيارة تزيل المرآب أيضًا.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.": "مُختبَر على PS5: تصل السيارتان بمظهر الشرطة ويمكن تزويدهما بالوقود وتعديلهما."
 }
