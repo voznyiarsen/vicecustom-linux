@@ -2193,7 +2193,6 @@
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Si le jeu ne charge pas la sauvegarde, clique sur Remettre les originaux à l’étape Renvoyer pour annuler.",
 "Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "Les sauvegardes ne peuvent pas encore retourner sur une console Xbox, car le stockage cloud de Xbox refuse les envois des autres applications.",
 "So from an Xbox to a PS5 is one way.": "D’une Xbox à une PS5, c’est donc un aller simple.",
-"No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.": "Aucune sauvegarde d’une Xbox, de VIctory ou de Whiplash n’a encore été chargée sur une PS5.",
 "You’re editing a copy on this computer.": "Tu modifies une copie sur cet ordinateur.",
 "Save your edits, then choose where you’ll play it.": "Enregistre tes modifications, puis choisis où tu vas jouer.",
 "Where you’ll play it": "Où tu vas jouer",
@@ -2761,5 +2760,14 @@
 "An edited outfit has too many garments.": "Une tenue modifiée a trop de vêtements.",
 "That outfit slot is the one the character is wearing, so the Outfit editor won’t change it.": "Cet emplacement de tenue est celui que porte le personnage, donc l’Éditeur de tenues ne le modifie pas.",
 "The same outfit slot is set in the Outfit editor and cleared under Saved outfits.": "Le même emplacement de tenue est défini dans l’Éditeur de tenues et vidé dans Tenues enregistrées.",
-"Keep one of the two.": "Garde l’un des deux."
+"Keep one of the two.": "Garde l’un des deux.",
+"An Xbox Autosave has been loaded on a jailbroken PS5 through Garlic Manager. Sending one with Data Transfer hasn’t been tested yet.": "Une sauvegarde automatique Xbox a été chargée sur une PS5 jailbreakée avec Garlic Manager. L’envoi avec Transfert de données n’a pas encore été testé.",
+"Jailbroken PS5 with Garlic Manager": "PS5 jailbreakée avec Garlic Manager",
+"This download is the save file as the PS5 keeps it. Export the file gives a decrypted file, which the game doesn’t load when you put it in with Garlic Manager.": "Ce téléchargement est le fichier de sauvegarde tel que la PS5 le garde. Exporter le fichier donne un fichier déchiffré, que le jeu ne charge pas quand tu le mets en place avec Garlic Manager.",
+"Close GTA VI, and keep a copy of the PS5 save you’re replacing.": "Ferme GTA VI et garde une copie de la sauvegarde PS5 que tu remplaces.",
+"In Garlic Manager, open this save. It must be on the PS5 already.": "Dans Garlic Manager, ouvre cette sauvegarde. Elle doit déjà être sur la PS5.",
+"Replace the file in it with your download, under exactly this name, then unmount the save.": "Remplace le fichier qu’elle contient par ton téléchargement, sous exactement ce nom, puis démonte la sauvegarde.",
+"Start the game and load the save. It gets the current time, so it counts as the newest.": "Lance le jeu et charge la sauvegarde. Elle prend l’heure actuelle, elle compte donc comme la plus récente.",
+"Download for Garlic Manager": "Télécharger pour Garlic Manager",
+"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "L’envoi d’une sauvegarde d’une Xbox, de VIctory ou de Whiplash avec Transfert de données n’a pas encore été testé."
 }

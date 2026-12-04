@@ -2193,7 +2193,6 @@
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "إذا لم تحمّل اللعبة ملف الحفظ، فانقر على استعادة النسخ الأصلية في خطوة إرجاع للتراجع عن ذلك.",
 "Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "لا يمكن إعادة ملفات الحفظ إلى جهاز Xbox بعد، لأن التخزين السحابي في Xbox يرفض الرفع من التطبيقات الأخرى.",
 "So from an Xbox to a PS5 is one way.": "لذا فالانتقال من Xbox إلى PS5 باتجاه واحد.",
-"No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.": "لم يُحمَّل بعد أي ملف حفظ من Xbox أو VIctory أو Whiplash على جهاز PS5.",
 "You’re editing a copy on this computer.": "أنت تعدّل نسخة على هذا الحاسوب.",
 "Save your edits, then choose where you’ll play it.": "احفظ تعديلاتك، ثم اختر أين ستلعب.",
 "Where you’ll play it": "أين ستلعب",
@@ -2761,5 +2760,14 @@
 "An edited outfit has too many garments.": "في زي معدّل ملابس أكثر من اللازم.",
 "That outfit slot is the one the character is wearing, so the Outfit editor won’t change it.": "خانة الزي هذه هي التي ترتديها الشخصية، لذا لن يغيّرها «محرر الأزياء».",
 "The same outfit slot is set in the Outfit editor and cleared under Saved outfits.": "خانة الزي نفسها مُعيَّنة في «محرر الأزياء» ومُفرَّغة في «الأزياء المحفوظة».",
-"Keep one of the two.": "أبقِ واحدًا من الاثنين."
+"Keep one of the two.": "أبقِ واحدًا من الاثنين.",
+"An Xbox Autosave has been loaded on a jailbroken PS5 through Garlic Manager. Sending one with Data Transfer hasn’t been tested yet.": "تم تحميل حفظ تلقائي من Xbox على جهاز PS5 مكسور الحماية عبر Garlic Manager. لم يُختبر إرساله عبر نقل البيانات بعد.",
+"Jailbroken PS5 with Garlic Manager": "جهاز PS5 مكسور الحماية مع Garlic Manager",
+"This download is the save file as the PS5 keeps it. Export the file gives a decrypted file, which the game doesn’t load when you put it in with Garlic Manager.": "هذا التنزيل هو ملف الحفظ كما يحتفظ به جهاز PS5. أما تصدير الملف فيعطي ملفًا مفكوك التشفير لا تحمّله اللعبة عندما تضعه عبر Garlic Manager.",
+"Close GTA VI, and keep a copy of the PS5 save you’re replacing.": "أغلق GTA VI واحتفظ بنسخة من ملف حفظ PS5 الذي تستبدله.",
+"In Garlic Manager, open this save. It must be on the PS5 already.": "افتح ملف الحفظ هذا في Garlic Manager. يجب أن يكون على جهاز PS5 مسبقًا.",
+"Replace the file in it with your download, under exactly this name, then unmount the save.": "استبدل الملف الموجود فيه بما نزّلته، بهذا الاسم تمامًا، ثم ألغِ تحميل ملف الحفظ.",
+"Start the game and load the save. It gets the current time, so it counts as the newest.": "شغّل اللعبة وحمّل ملف الحفظ. يحصل على الوقت الحالي، لذا يُعدّ الأحدث.",
+"Download for Garlic Manager": "تنزيل لـ Garlic Manager",
+"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "لم يُختبر بعد إرسال ملف حفظ من Xbox أو VIctory أو Whiplash عبر نقل البيانات."
 }

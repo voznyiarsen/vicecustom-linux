@@ -2193,7 +2193,6 @@
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "ゲームがセーブデータを読み込めない場合は、「送り返す」の手順で「元のセーブデータに戻す」を押すと元に戻せます。",
 "Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "Xboxのクラウドストレージがほかのアプリからのアップロードを拒否するため、セーブデータはまだXbox本体に戻せません。",
 "So from an Xbox to a PS5 is one way.": "つまり、XboxからPS5への移動は一方向です。",
-"No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.": "Xbox、VIctory、WhiplashのセーブデータをPS5で読み込んだ例はまだありません。",
 "You’re editing a copy on this computer.": "このコンピューター上のコピーを編集しています。",
 "Save your edits, then choose where you’ll play it.": "編集を保存してから、どこで遊ぶかを選んでください。",
 "Where you’ll play it": "遊ぶ場所",
@@ -2761,5 +2760,14 @@
 "An edited outfit has too many garments.": "編集した衣装の服が多すぎます。",
 "That outfit slot is the one the character is wearing, so the Outfit editor won’t change it.": "その衣装スロットはキャラクターが今着ているものなので、「衣装エディター」では変更しません。",
 "The same outfit slot is set in the Outfit editor and cleared under Saved outfits.": "同じ衣装スロットが「衣装エディター」で設定され、「保存済みの衣装」で空にされています。",
-"Keep one of the two.": "どちらか一方だけにしてください。"
+"Keep one of the two.": "どちらか一方だけにしてください。",
+"An Xbox Autosave has been loaded on a jailbroken PS5 through Garlic Manager. Sending one with Data Transfer hasn’t been tested yet.": "XboxのオートセーブがGarlic Manager経由で脱獄したPS5で読み込まれました。データ転送での送信はまだテストしていません。",
+"Jailbroken PS5 with Garlic Manager": "Garlic Managerを使う脱獄したPS5",
+"This download is the save file as the PS5 keeps it. Export the file gives a decrypted file, which the game doesn’t load when you put it in with Garlic Manager.": "このダウンロードは、PS5が保管している形のセーブファイルです。「ファイルをエクスポート」で得られるのは復号されたファイルで、Garlic Managerで入れてもゲームは読み込みません。",
+"Close GTA VI, and keep a copy of the PS5 save you’re replacing.": "GTA VIを閉じて、置き換えるPS5のセーブデータのコピーを取っておいてください。",
+"In Garlic Manager, open this save. It must be on the PS5 already.": "Garlic Managerでこのセーブデータを開いてください。すでにPS5上にある必要があります。",
+"Replace the file in it with your download, under exactly this name, then unmount the save.": "中のファイルをダウンロードしたファイルで置き換え、名前はこのとおりにしてから、セーブデータをアンマウントしてください。",
+"Start the game and load the save. It gets the current time, so it counts as the newest.": "ゲームを起動してセーブデータを読み込んでください。現在の時刻が付くので、最新のセーブとして扱われます。",
+"Download for Garlic Manager": "Garlic Manager用にダウンロード",
+"Sending a save from an Xbox, VIctory or Whiplash with Data Transfer hasn’t been tested yet.": "Xbox、VIctory、Whiplashのセーブデータをデータ転送で送ることはまだテストしていません。"
 }
