@@ -69,7 +69,9 @@ class WornSavedOutfit(unittest.TestCase):
         self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [LEG_A]}})), 'unverified_slot')
         self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [GLOVES], **ACK}})), 'hides_outfit')
         self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [SENATOR], **ACK}})), 'not_owned')
-        self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [0x19755ec5], **ACK}})), 'unknown_item')
+        self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [0x0badf00d], **ACK}})), 'unknown_item')
+        # 19755ec5 (the Senator mask) was unknown until names-149 put it in the catalogue: now refused as not owned
+        self.assertEqual(code(lambda: E.apply(b, {'jason': {'equip': [0x19755ec5], **ACK}})), 'not_owned')
 
     def test_an_unnamed_saved_outfit_worn_is_refused(self):
         b = wearing_saved(label=0)
@@ -101,7 +103,7 @@ class Api(unittest.TestCase):
         self.assertEqual((st, 'refused' in r, len(r['preview'])), (200, False, 1))
         st, r = self.get(b, 'file=f&who=jason&hash=%08x&mode=equip&add=0&ack=0' % LEG_A)
         self.assertEqual((st, r['refused']), (200, 'unverified_slot'))
-        st, r = self.get(b, 'file=f&who=jason&hash=0x19755EC5&mode=equip&add=1&ack=1')
+        st, r = self.get(b, 'file=f&who=jason&hash=0x0BADF00D&mode=equip&add=1&ack=1')
         self.assertEqual((st, r['item']['known'], r['refused']), (200, False, 'unknown_item'))
         st, r = self.get(b, 'file=f&who=jason&hash=nothex')
         self.assertEqual((st, r['error']), (400, 'bad_hash'))
