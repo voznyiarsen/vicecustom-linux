@@ -2761,5 +2761,14 @@
 "An edited outfit has too many garments.": "Un atuendo editado tiene demasiadas prendas.",
 "That outfit slot is the one the character is wearing, so the Outfit editor won’t change it.": "Ese hueco de atuendo es el que lleva puesto el personaje, así que el Editor de atuendos no lo cambia.",
 "The same outfit slot is set in the Outfit editor and cleared under Saved outfits.": "El mismo hueco de atuendo se asigna en el Editor de atuendos y se vacía en Atuendos guardados.",
-"Keep one of the two.": "Quédate con uno de los dos."
+"Keep one of the two.": "Quédate con uno de los dos.",
+"Tracker removal": "Retirada del rastreador",
+"Unlock tracker removal": "Desbloquear la retirada del rastreador",
+"Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.": "Permite que un taller de tuneo personalice coches con un rastreador avanzado antes de la misión Mamba de Randy. Experimental: puede que Randy no ofrezca esa misión después.",
+"Already unlocked in this save.": "Ya desbloqueado en esta partida.",
+"Randy’s Mamba mission is done in this save, so the game has unlocked it already.": "La misión Mamba de Randy está hecha en esta partida, así que el juego ya lo ha desbloqueado.",
+"Not available yet: this save is from before Randy’s showroom contact.": "Aún no disponible: esta partida es de antes del contacto de Randy en el concesionario.",
+"This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.": "Las listas de desbloqueo de esta partida no son como Save Garage espera, así que no se toca.",
+"This garage only holds this car; removing the car removes the garage too.": "Este garaje solo guarda este coche; quitar el coche quita también el garaje.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.": "Probado en una PS5: los dos coches llegan con el aspecto de policía y se pueden repostar y tunear."
 }

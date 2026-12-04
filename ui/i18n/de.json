@@ -2761,5 +2761,14 @@
 "An edited outfit has too many garments.": "Ein bearbeitetes Outfit hat zu viele Kleidungsstücke.",
 "That outfit slot is the one the character is wearing, so the Outfit editor won’t change it.": "Dieser Outfitplatz ist der, den die Figur gerade trägt, daher ändert der Outfit-Editor ihn nicht.",
 "The same outfit slot is set in the Outfit editor and cleared under Saved outfits.": "Derselbe Outfitplatz wird im Outfit-Editor belegt und unter „Gespeicherte Outfits“ geleert.",
-"Keep one of the two.": "Behalte eines von beiden."
+"Keep one of the two.": "Behalte eines von beiden.",
+"Tracker removal": "Tracker-Entfernung",
+"Unlock tracker removal": "Tracker-Entfernung freischalten",
+"Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.": "Lässt eine Tuningwerkstatt Autos mit einem erweiterten Tracker schon vor Randys Mamba-Mission bearbeiten. Experimentell: Randy bietet diese Mission danach vielleicht nicht mehr an.",
+"Already unlocked in this save.": "In diesem Spielstand schon freigeschaltet.",
+"Randy’s Mamba mission is done in this save, so the game has unlocked it already.": "Randys Mamba-Mission ist in diesem Spielstand erledigt, das Spiel hat es also schon freigeschaltet.",
+"Not available yet: this save is from before Randy’s showroom contact.": "Noch nicht verfügbar: Dieser Spielstand stammt aus der Zeit vor Randys Showroom-Kontakt.",
+"This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.": "Die Freischaltlisten dieses Spielstands sehen nicht so aus, wie Save Garage es erwartet, deshalb bleibt das unverändert.",
+"This garage only holds this car; removing the car removes the garage too.": "Diese Garage enthält nur dieses Auto; wenn du das Auto entfernst, verschwindet auch die Garage.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.": "Auf einer PS5 getestet: Beide Autos kommen mit dem Polizei-Look an und können getankt und getunt werden."
 }

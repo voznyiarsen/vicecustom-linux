@@ -2761,5 +2761,14 @@
 "An edited outfit has too many garments.": "Zmieniony strój ma za dużo ubrań.",
 "That outfit slot is the one the character is wearing, so the Outfit editor won’t change it.": "To miejsce na strój zajmuje strój, który postać ma na sobie, więc „Edytor strojów” go nie zmieni.",
 "The same outfit slot is set in the Outfit editor and cleared under Saved outfits.": "To samo miejsce na strój jest ustawione w sekcji „Edytor strojów” i opróżnione w sekcji „Zapisane stroje”.",
-"Keep one of the two.": "Zostaw tylko jedno z dwóch."
+"Keep one of the two.": "Zostaw tylko jedno z dwóch.",
+"Tracker removal": "Usuwanie lokalizatora",
+"Unlock tracker removal": "Odblokuj usuwanie lokalizatora",
+"Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.": "Pozwala warsztatowi tuningowemu modyfikować samochody z zaawansowanym lokalizatorem przed misją Mamba od Randy’ego. Eksperymentalne: Randy może potem nie zaproponować tej misji.",
+"Already unlocked in this save.": "Już odblokowane w tym zapisie.",
+"Randy’s Mamba mission is done in this save, so the game has unlocked it already.": "Misja Mamba od Randy’ego jest w tym zapisie ukończona, więc gra już to odblokowała.",
+"Not available yet: this save is from before Randy’s showroom contact.": "Jeszcze niedostępne: ten zapis pochodzi sprzed kontaktu z Randym w salonie.",
+"This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.": "Listy odblokowań w tym zapisie nie wyglądają tak, jak oczekuje Save Garage, więc zostaje to bez zmian.",
+"This garage only holds this car; removing the car removes the garage too.": "W tym garażu mieści się tylko ten samochód; usunięcie samochodu usuwa też garaż.",
+"Tested on a PS5: both cars arrive with the police look and can be fuelled and modded.": "Przetestowane na PS5: oba samochody przyjeżdżają w wersji policyjnej i można je zatankować i tuningować."
 }
