@@ -13,7 +13,7 @@ original with the game closed. No pairing and no Data Transfer.
 What a PS5 needs, learned on a jailbroken PS5 on 2 Dec 2026 (Helm board, gta-main-45):
 - The image must hold the save's own sce_sys: param.sfo, the 96-byte keystone, and icon0.png when there is one. Without
   the keystone the game says the data is corrupted and deletes it. So the whole decrypted folder of the source image
-  is kept and goes back into the encrypt, with only the save file (and chives.dat's header time) changed.
+  is kept and goes back into the encrypt, with only the save file (and chives.dat's header time and room) changed.
 - The account the image is signed for comes from param.sfo's ACCOUNT_ID field, in the byte order param.sfo keeps it.
   A user that was never activated for PSN (common on a jailbroken console) has 0000000000000000 there, and encrypting
   for zero is right for them. app.sfo_fields' '_account' fallback reads an all-zero ACCOUNT_ID as 5341564544415441
@@ -240,6 +240,61 @@ def newer_chives(chives, now=None):
     return bytes(out), when
 
 
+# ---------------------------------------------------------------- room for the re-pack (cloud download, CE-100028-1)
+# GarlicSaves packs the edited JSAV back into the save file of the template in chives.dat. Every re-encrypted manual
+# save seen on the owner's PS5 (Nov-Dec 2026) follows one rule: when the packed container fits the template's file it is
+# written over it, LZ4-compressed as the game packs (the file keeps the template's length, as memory.dat does); when it
+# doesn't, the JSAV goes in uncompressed, about 3.2 times the size the game writes. An edit that grows the save by even
+# 240 bytes did it: SARC0006 went from 597,872 bytes to 1,886,384 (Nov 25) and kept that size on every later send-back,
+# SARC0005 from 565,488 to 1,839,056. The save still loads in game, but its data is three times what param.sfo's
+# SAVEDATA_BLOCKS planned for, and an edited save uploaded to PS Plus cloud storage then fails to download back with
+# CE-100028-1 ("not enough free space", gta-main-50). So the template's file is given room for the edited save packed:
+# zeros after the container's end, which the game ignores (it reads to the end the header names, 0x168). A template
+# that already has more room than that loses the excess, so a save an older version inflated shrinks back on its next
+# send-back as far as its container allows. The Autosave's memory.dat is a fixed 2 MiB file and is left alone; the local
+# worker packs manual saves itself and ignores what follows the container.
+SLOT_SLACK = 0x10000                             # at least 64 KiB more than the edited save packs to
+SLOT_MARGIN = 16                                 # or a sixteenth more, for a packer a little less tight than ours
+
+
+def packed_size(jsav):
+    """The bytes a container holding jsav takes when it is packed as the game packs it: the header, the LZ4 block
+    (xboxsave.lz4_compress, within about 2% of the game's and GarlicSaves' own on real saves) padded to 16 bytes, and
+    the integrity trailer."""
+    comp = len(xboxsave.lz4_compress(jsav))
+    return xboxsave.HDR + comp + 16 - comp % 16 + xboxsave.TAG
+
+
+def slot_for(jsav):
+    """The file length a template should have so that jsav, packed, fits it with room to spare (a multiple of 16)."""
+    need = packed_size(jsav)
+    want = need + max(SLOT_SLACK, need // SLOT_MARGIN)
+    return want + (-want % 16)
+
+
+def roomy_chives(chives, jsav, inner):
+    """chives.dat with its container's file sized for jsav packed (slot_for): zeros added after the file, or what lies
+    past the container's own end cut down to that size. The container itself (up to the end its header names) is kept
+    byte for byte, and the SLAYER1 entry's size says the new length. inner is the save file's name: memory.dat (the
+    Autosave's fixed 2 MiB file) is never changed. Returns (chives.dat, the file length before, after); a chives.dat
+    without a container, or one whose header doesn't add up, comes back as it was."""
+    where = _slayer_asav(chives)
+    if inner == 'memory.dat' or where is None:
+        return chives, None, None
+    start, size = where
+    try:
+        h = xboxsave.parse_header(chives[start:start + size])
+    except xboxsave.XboxSaveError:
+        return chives, size, size
+    if h.autosave or not xboxsave.HDR < h.end <= size:
+        return chives, size, size
+    new = max(h.end, slot_for(jsav))
+    if new == size:
+        return chives, size, size
+    asav = chives[start:start + min(size, new)] + bytes(max(0, new - size))
+    return chives[:start - 8] + struct.pack('<Q', new) + asav + chives[start + size:], size, new
+
+
 # ---------------------------------------------------------------- the decrypted folder
 def sce_sys_problem(top):
     """Why a decrypted folder can't go back into an image, or None: it must hold sce_sys/param.sfo and the 96-byte
@@ -271,7 +326,8 @@ def image_size_of(top):
 def build_workspace(source, image, jsav, account, work, now=None):
     """The encrypt input for an edited save: the source image's whole decrypted folder (source: its sce_sys with param.sfo,
     keystone and icon0.png, chives.json, chives.dat), copied into work/ws/<image>, with the save file replaced by jsav,
-    chives.dat's header made the newest (newer_chives) and, when account isn't the one param.sfo names, param.sfo's
+    chives.dat's header made the newest (newer_chives) and its file given room for jsav packed (roomy_chives), and, when
+    account isn't the one param.sfo names, param.sfo's
     ACCOUNT_ID set to it. Zipped as app.encrypt_and_import zips a send-back: entries under "<image>/". Returns
     (zip path, {'time': the new header time, 'account', 'accountChanged'})."""
     problem = sce_sys_problem(source)
@@ -287,6 +343,7 @@ def build_workspace(source, image, jsav, account, work, now=None):
         f.write(jsav)
     with open(os.path.join(ws, 'chives.dat'), 'rb') as f:
         chives, when = newer_chives(f.read(), now)
+    chives = roomy_chives(chives, jsav, inner_name(image))[0]
     with open(os.path.join(ws, 'chives.dat'), 'wb') as f:
         f.write(chives)
     sfo_path = os.path.join(ws, 'sce_sys', 'param.sfo')
