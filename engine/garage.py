@@ -18,7 +18,8 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
   * the checking ledger: for a garage Vice City Real Estate sells, the entry the game writes for a purchase (BusinessLabel
     bde010d8 "Vice City Real Estate", owner Lucia, the label's fixed 64-bit value, the next EntryId, the running balance)
     with the amount 0, since nothing is paid; the oldest entry goes when the list holds 100, as the game keeps it. The
-    game writes none for the garages the story gives (82398b06, 72254fb4, the stockyard) or for edition garages.
+    game writes none for the garages the story gives (82398b06, 72254fb4, the stockyard, Vanessa's Del Rio Boulevard
+    Garage 03a8c82a and the 1010 quest's Southside Storage 6a1e2fa5) or for edition garages.
   Adding a car to a garage spot (add):
   * the vehicles list (list 2, 19 columns): one row under the garage_0N row, at slotid_vehicle_<k>: ItemIds
     vehiclespec_<model>_base_spec_item, Quantities 1, not equipped, impound lot 0, ParkingSpots = SlotIds,
