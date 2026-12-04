@@ -140,6 +140,9 @@
     save_bad_hash: 'That item hash isn’t valid.', save_unknown_state: 'How a garment is worn isn’t known, so nothing was written. For an edited outfit, tick “Write unverified …” in the Outfit editor, or remove it.', save_equip_layout: 'The wardrobe or the worn outfit in this save doesn’t look the way Save Garage expects, so nothing was equipped.',
     save_kept_elsewhere: 'The game keeps what is worn at that item’s slot outside the outfit in this save (as for hats and glasses), so it wasn’t equipped.',
     save_same_slot: 'Two items for the same slot were staged under Equip item by hash; only one can be worn.',
+    // Story hairstyles (storyhair.py)
+    save_no_hair: 'No hairstyle of Lucia’s was found in this save, so her hair is left as it is.',
+    save_hair_layout: 'Lucia’s hair in this save doesn’t look the way Save Garage expects, so it is left as it is.',
     // the Outfit editor (outfiteditor.py): the editor's own check shows these per slot before saving
     save_unverified_garment: 'An edited outfit holds a garment the game hasn’t written for this character. Remove it in the Outfit editor.',
     save_unknown_label: 'An edited outfit has a name the game doesn’t use for it. Pick another name in the Outfit editor, or tick “Write unverified …”.',
@@ -1809,6 +1812,7 @@
     for (const p of a.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     for (const p of a.removeItems?.remove || []) d.removeItems[`${p.owner}:${p.item}`] = p;
     if (a.fixVariants === true) d.fixVariants = true;              // saved with the weapon variants made equippable
+    if (a.storyHair && typeof a.storyHair === 'object') d.storyHair = JSON.parse(JSON.stringify(a.storyHair));   // saved with a story hairstyle
     if (a.garage) gaMerge(d, a.garage);
     if (a.world) d.world = JSON.parse(JSON.stringify(a.world));
     if (a.completion) d.completion = JSON.parse(JSON.stringify(a.completion));
@@ -1868,6 +1872,7 @@
                            raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {})),
                            ...(wdCount(d.items) ? {items: {add: Object.values(d.items)}} : {}), ...(rmCount(d.removeItems) ? {removeItems: {remove: Object.values(d.removeItems)}} : {}),
                            ...(d.fixVariants ? {fixVariants: true} : {}),
+                           ...(shCount(d.storyHair) ? {storyHair: shEdit(d.storyHair)} : {}),
                            ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
                            ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {}),
                            ...(consCount(d.missingAmmo) ? {missingAmmo: JSON.parse(JSON.stringify(d.missingAmmo))} : {}),
@@ -1908,6 +1913,7 @@
   const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
+                         + shCount(d.storyHair)
                          + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
@@ -1922,6 +1928,7 @@
   const itemsKey = it => (it?.add || []).map(p => wdKey(p.owner, p.item, p.gun)).sort().join(',');
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
     + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + gaSig(e?.garage)
+    + '|' + stable(shEdit(e?.storyHair))
     + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + stable(eqEdit(e?.equip)) + '|' + stable(oeEdit(e?.outfitEditor)) + '|' + (e?.fixVariants === true ? 'v' : '');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
@@ -2577,6 +2584,7 @@
         <button class="btn quiet" data-act="wd-clear-all" data-who="${who}" ${wdPickCount(s.file, who) ? '' : 'disabled'}>Clear all categories</button></div>
         <p class="note">Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.</p></div>
       ${wdRemoveShops(s, who)}
+      ${shBlock(s)}
       ${wdFixVariants(s)}
       <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
   }
@@ -2621,6 +2629,85 @@
           : v.count ? `Make added weapon variants equippable (${nf.format(v.count)})` : `Show owned garments in the wardrobe (${nf.format(g)})`}</button></div>
         ${vNote ? `<p class="note">${vNote}</p>` : ''}${gNote ? `<p class="note">${gNote}</p>` : ''}</div>`;
   }
+  // ---- Story hairstyles (Lucia) (engine/storyhair.py): one of Lucia's hairstyles from the story, which no barber sells,
+  // given by swapping the hair kit in each of her looks in the save (her inventory and saved outfits stay as they are).
+  // What she has now comes with GET /api/items (storyHair); the pick is d.storyHair = {lucia: {style: hex, colour:
+  // 'story' | 'keep'}}, and no key while nothing is picked. Two styles are PS5-tested, the other seven not yet.
+  const SH_COLOURS = [['story', 'Story dark colour'], ['keep', 'Keep her current colour']];
+  function shCount(h) { return Object.values(h || {}).filter(v => v && v.style).length; }
+  function shEdit(h) {
+    return Object.fromEntries(Object.entries(h || {}).filter(([, v]) => v && v.style)
+      .map(([w, v]) => [w, {style: v.style, colour: v.colour === 'keep' ? 'keep' : 'story'}]));
+  }
+  // a hair kit's name: a story style's, the catalogue's (a barber style or colour), else its hash
+  function shName(id, R) {
+    if (!id) return '';
+    const st = (R?.styles || []).find(x => x.id === id);
+    if (st) return st.name;
+    if (id === R?.storyColour) return 'Story dark';
+    return WDX?.byId.get(id)?.name || '0x' + id.toUpperCase();
+  }
+  // the review list's lines for the pick: the style, and the colour when it changes
+  function shReview(h, file) {
+    const R = S.items[file]?.storyHair;
+    return Object.entries(shEdit(h)).flatMap(([w, v]) => {
+      const c = R?.characters?.find(x => x.key === w);
+      return [{label: `Story hairstyle (${whoName(w)})`, value: c ? shName(c.style, R) : '', newValue: shName(v.style, R) || v.style},
+        ...(v.colour === 'story' && c?.colour !== R?.storyColour ? [{label: `Story hair colour (${whoName(w)})`, value: c ? shName(c.colour, R) : '', newValue: 'Story dark'}] : [])];
+    });
+  }
+  function shBlock(s) {
+    const R = S.items[s.file]?.storyHair, who = 'lucia';
+    const head = `<div class="section-head"><h3>Story hairstyles (Lucia)</h3></div>`;
+    const c = R?.characters?.find(x => x.key === who);
+    if (!c || c.problem) return `<div class="wd-foot wd-storyhair">${head}<p class="note">${esc(ERR['save_' + (c?.problem || 'hair_layout')] || ERR.save_hair_layout)}</p></div>`;
+    const pick = draftOf(s.file).storyHair?.[who], cur = pick?.style || '', col = pick?.colour === 'keep' ? 'keep' : 'story';
+    const now = c.styles.length === 1 ? c.styles[0] : null;
+    const row = (id, name, tag, sub) => `<li class="${cur === id ? 'on' : ''}"><label><input type="radio" name="sh-style" data-sh-style="${esc(id)}" ${cur === id ? 'checked' : ''}>
+        <span class="txt"><span class="nm">${esc(name)}</span>${sub}</span><span class="tags">${tag}</span></label></li>`;
+    const opts = [row('', 'Keep her current hairstyle', '', `<span class="sub">${esc(shName(c.style, R))}</span>`),
+      ...R.styles.map(x => row(x.id, x.name, riskTag(x.tested ? 'tested' : 'caution'), now === x.id ? '<span class="sub">She has this one now</span>' : ''))];
+    const colours = SH_COLOURS.map(([k, label]) => `<label class="sh-colour-opt"><input type="radio" name="sh-colour" data-sh-colour="${k}" ${col === k ? 'checked' : ''} ${cur ? '' : 'disabled'}><span>${label}</span></label>`).join('');
+    return `<div class="wd-foot wd-storyhair">${head}
+        <p class="note">Gives Lucia a hairstyle from the story, which the barber doesn’t sell. It is swapped in each of her looks in this save; her inventory and saved outfits stay as they are.</p>
+        <p class="sh-now"><span>Her hairstyle now:</span> <b>${esc(shName(c.style, R))}</b></p>
+        <ul class="wd-list sh-list" aria-label="Story hairstyle">${opts.join('')}</ul>
+        <fieldset class="sh-colour"><legend>Hair colour</legend>${colours}</fieldset>
+        <p class="note">Changing hair at a salon later replaces it; you can put it back here.</p></div>`;
+  }
+  function onStoryHair(el) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    const d = draftOf(s.file), cur = d.storyHair?.lucia;
+    if (el.dataset.shStyle !== undefined) {
+      if (el.dataset.shStyle) (d.storyHair ||= {}).lucia = {style: el.dataset.shStyle, colour: cur?.colour || 'story'};
+      else if (d.storyHair) { delete d.storyHair.lucia; if (!shCount(d.storyHair)) delete d.storyHair; }
+    } else if (cur) cur.colour = el.dataset.shColour === 'keep' ? 'keep' : 'story';
+    const focus = el.dataset.shStyle !== undefined ? `[data-sh-style="${CSS.escape(el.dataset.shStyle)}"]` : `[data-sh-colour="${CSS.escape(el.dataset.shColour)}"]`;
+    wdRender(true);
+    $(focus)?.focus();
+  }
+
+  // ---- salon safety: the Hair, Makeup and Tattoos categories warn that several picks can stop the game's barber, salon
+  // and tattoo shops working, and point to Story hairstyles and the Remove button. Hair picks are one per character per
+  // edit (a new pick replaces the earlier one) unless S.wd.hairMulti, the override switch shown in the Hair category.
+  const WD_SALON = new Set(['hair', 'cosmetics', 'tattoos']);
+  function wdSalonWarn(cat, who) {
+    if (!WD_SALON.has(cat)) return '';
+    const multi = cat !== 'hair' ? '' : `<div>Only one hairstyle per character is picked in one edit: a new pick replaces the earlier one.</div>
+        <label class="toggle small"><input type="checkbox" role="switch" data-wd-hairmulti ${S.wd.hairMulti ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Let me pick more than one (the salon may stop working)</label>`;
+    return `<div class="callout danger wd-salon"><div><strong>Picking more than one can stop the salon working.</strong></div>
+        <div>A save with several hairstyles, make-up looks or tattoos added at once can stop the game’s barber, salon and tattoo shops working.</div>
+        <div>For Lucia’s story hairstyles, use Story hairstyles (Lucia) below.</div>
+        <div>${who === 'jason' ? 'If a shop has stopped working, use “Remove Jason’s hair, make-up and tattoos” below.' : 'If a shop has stopped working, use “Remove Lucia’s hair, make-up and tattoos” below.'}</div>${multi}</div>`;
+  }
+  // the character's hair picks other than `keep` taken out (the one-per-edit limit); how many were
+  function wdHairTrim(file, who, keep) {
+    const d = draftOf(file);
+    let n = 0;
+    for (const [k, p] of Object.entries(d.items || {})) if (p.owner === who && p.item !== keep && WDX.byId.get(p.item)?.cat === 'hair') { delete d.items[k]; n++; }
+    return n;
+  }
   const wdTag = t => `<span class="wd-tag wd-tag--${t}">${WD_TAG[t]}</span>`;
 
   // the picks, the size they add and the inventory slots they use, with the limits
@@ -2655,11 +2742,11 @@
     const picker = W.cat === 'gear' ? `<label class="wd-gun"><span>Gun</span><select data-wd-gunpick>${gunsHere.map(g =>
       `<option value="${esc(g)}" ${g === W.gun ? 'selected' : ''} data-no-i18n>${esc(X.byId.get(g)?.name || g)}</option>`).join('')}</select></label>` : '';
     const tools = `${picker}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search this category" aria-label="Search items" value="${esc(W.q)}" data-wd-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
-      <div class="row"><button class="btn small primary" data-act="wd-all" ${list.length && pickedHere < list.length ? '' : 'disabled'}>Add all in this category</button>
+      <div class="row"><button class="btn small primary" data-act="wd-all" ${list.length && pickedHere < list.length && (W.cat !== 'hair' || W.hairMulti) ? '' : 'disabled'}>Add all in this category</button>
         <button class="btn small quiet" data-act="wd-none" ${pickedHere ? '' : 'disabled'}>Clear</button></div>
       <label class="toggle"><input type="checkbox" role="switch" data-wd-game ${W.game ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only items seen in a game-written save</label></div>
       ${owned ? `<p class="note">${esc(`${nf.format(owned)} already in the inventory.`)}</p>` : ''}`;
-    return tools + `<div id="wd-items">${all.length ? wdList(s, list) : empty('Everything in this category is already in the inventory.', 'check')}</div>`;
+    return wdSalonWarn(W.cat, who) + tools + `<div id="wd-items">${all.length ? wdList(s, list) : empty('Everything in this category is already in the inventory.', 'check')}</div>`;
   }
   // a page of the category's items that match the search
   function wdList(s, list) {
@@ -2704,6 +2791,7 @@
   // change your hairstyle at a barber), so they stay out of the bulk button; add them one at a time if you want to.
   const WD_ADD_ALL_SKIP = new Set(['weapons', 'gear', 'hair', 'cosmetics', 'tattoos']);
   function wdAddAll(file, who, cat, gun) {
+    if (cat === 'hair' && !S.wd.hairMulti) return;      // one hairstyle per character per edit (wdSalonWarn's switch)
     const add = (c, g, shown) => { for (const e of (shown ? wdFiltered : wdOffered)(file, who, c, g)) wdSet(file, who, e, c === 'gear' ? g : e.k === 'weapon_kit' ? e.g?.[0] : '', true); };
     if (cat !== 'all') { add(cat, gun, true); return; }
     add('weapons');
@@ -2756,13 +2844,19 @@
     const W = S.wd, d = draftOf(s.file), list = wdFiltered(s.file, W.who, W.cat, W.gun);
     const k = list.filter(x => d.items[wdKey(W.who, x.id, W.cat === 'gear' ? W.gun : x.k === 'weapon_kit' ? x.g?.[0] : '')]).length;
     const all = $('[data-act="wd-all"]'), none = $('[data-act="wd-none"]'), clear = $('[data-act="wd-clear-all"]');
-    if (all) all.disabled = !list.length || k >= list.length;
+    if (all) all.disabled = !list.length || k >= list.length || (W.cat === 'hair' && !W.hairMulti);
     if (none) none.disabled = !k;
     if (clear) clear.disabled = !wdPickCount(s.file, W.who);
   }
   function onWardrobe(el) {
     const s = slotOf(S.slot), e = WDX?.byId.get(el.dataset.wdItem);
     if (!s || !e) return;
+    if (e.cat === 'hair' && el.checked && !S.wd.hairMulti && wdHairTrim(s.file, S.wd.who, e.id)) {   // one hairstyle per character per edit
+      wdSet(s.file, S.wd.who, e, '', true);
+      toast('Only one hairstyle per character in one edit, so the new pick replaces the earlier one.');
+      wdRender(true);
+      return;
+    }
     wdSet(s.file, S.wd.who, e, el.dataset.wdGun || '', el.checked);
     el.closest('li')?.classList.toggle('on', el.checked);
     const auto = WD_PART.includes(e.k) && el.checked && wdChar(s.file, S.wd.who)?.guns?.[el.dataset.wdGun] && !wdChar(s.file, S.wd.who).guns[el.dataset.wdGun].base;
@@ -5555,6 +5649,7 @@
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
     n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0); n.garage = gaCount(d.garage);
+    n.wardrobe += shCount(d.storyHair);                             // a story hairstyle (storyhair.py)
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
   }
@@ -6309,6 +6404,7 @@
     const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
       .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.count !== 0 ? [{label: 'Weapon variants made equippable', value: '', newValue: S.items[s.file]?.variantStates?.count || 'all'}] : [])
+      .concat(shReview(d.storyHair, s.file))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.garments ? [{label: 'Owned garments shown in the wardrobe', value: '', newValue: S.items[s.file].variantStates.garments}] : []);
     // a consumable as the engine's log names it, "Adrenaline (Lucia)", from what it carries to the most (once the Ammo tab has read it)
     const consList = Object.entries(d.consumables || {}).flatMap(([k, ids]) => (Array.isArray(ids) ? ids : []).map(id => {
@@ -7067,7 +7163,7 @@
     const s = slotOf(S.slot);
     if (!s) return false;
     const d = draftList(draftOf(s.file));
-    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor;
+    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor && !d.storyHair;
     if (none && !s.modified) return false;
     if (none) {
       // this save's original only: the other saves keep their edits, saved or not
@@ -7221,6 +7317,14 @@
     if (el.dataset.ofSlot !== undefined) onOutfitSlot(el);
     if (el.dataset.oe !== undefined) onOutfitEditorChange(el);
     if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays
+    if (el.dataset.shStyle !== undefined || el.dataset.shColour !== undefined) onStoryHair(el);   // Story hairstyles (Lucia)
+    if (el.dataset.wdHairmulti !== undefined) {   // the override of one hairstyle per edit; off again keeps the latest pick only
+      S.wd.hairMulti = el.checked;
+      const s = slotOf(S.slot);
+      if (s && !el.checked) for (const who of ['lucia', 'jason']) { const last = wdPicks(s.file, who).filter(p => WDX?.byId.get(p.item)?.cat === 'hair').pop(); if (last) wdHairTrim(s.file, who, last.item); }
+      wdRender(true);
+      $('[data-wd-hairmulti]')?.focus();
+    }
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
     if (el.id === 'cheat-flag') onCheatFlag(el);

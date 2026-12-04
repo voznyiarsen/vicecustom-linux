@@ -689,6 +689,19 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .wd-legend { margin: var(--sg-space-5) 0 0; display: grid; gap: .45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .wd-legend div { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
 .wd-legend dd { margin: 0; }
+/* Wardrobe and gear's Story hairstyles (Lucia): a list of the styles as radios, the colour as two radios, and the
+   salon warning at the top of the Hair, Makeup and Tattoos categories */
+.wd-storyhair .section-head { margin: 0; }
+.wd-storyhair .sh-now { margin: 0; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.wd-storyhair .sh-now b { color: var(--sg-text-1); font-weight: 600; }
+.wd-storyhair .sh-list { margin-top: var(--sg-space-2); max-width: 44rem; }
+.sh-colour { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem var(--sg-space-5); margin: var(--sg-space-2) 0 0; padding: 0; border: 0; }
+.sh-colour > legend { float: left; margin: 0 var(--sg-space-3) 0 0; padding: 0; font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-1); }
+.sh-colour-opt { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.25rem; cursor: pointer; }
+.sh-colour-opt input { width: 1.1rem; height: 1.1rem; margin: 0; }
+.sh-colour-opt:has(input:disabled) { opacity: .5; cursor: default; }
+.wd-salon { margin-bottom: var(--sg-space-4); }
+.wd-salon .toggle { margin-top: .35rem; }
 /* Wardrobe and gear's Saved outfits: the Experimental switch, the empty outfit slots, then a card per outfit with its box,
    its name, where it was found, a short list of its garments and what picking it does */
 .of-head { margin-bottom: var(--sg-space-3); }
