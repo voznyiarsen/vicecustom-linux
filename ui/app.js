@@ -195,6 +195,9 @@
     save_read_only: 'That part of the save is read-only.',
     save_not_editable: 'Only numbers and true/false values can be changed.',
     save_bad_request: 'The edit didn’t match this save. Reload the page and try again.',
+    // Missed events (socialposts.py): No Paws Clause's re-offer, on a save that doesn't read missed or isn't laid out as expected
+    save_event_not_missed: 'This save doesn’t show this event as missed, so it is left as it is.',
+    save_event_layout: 'This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.',
     // Story fixes (storyfixes.py): the save isn't in the state the fix repairs, or the fix isn't one Save Garage knows
     save_fix_not_applicable: 'This save isn’t stuck the way this fix repairs, so it is left as it is.',
     save_unknown_fix: 'Save Garage doesn’t know this story fix. Reload the page and try again.',
@@ -5377,18 +5380,27 @@
   }
 
   // ---- missed events (engine/socialposts.py): the save's missable events and what it shows about each. A post event
-  // that the save shows unopened or missed can be re-offered by marking its announcement post read; the others are
-  // detected only. GET /api/completion carries 'missedEvents'; picks go in draftOf(file).completion.missedEvents as
-  // {event key: 'read' | 'delivered'}, and change no 100% line.
+  // that the save shows unopened or missed can be re-offered by marking its announcement post read; No Paws Clause
+  // (experimental) by removing the records the game wrote when Chase was killed; the others are detected only.
+  // GET /api/completion carries 'missedEvents'; picks go in draftOf(file).completion.missedEvents as {event key:
+  // 'read' | 'delivered'} for a post event and {noPawsClause: true}, and change no 100% line.
   const ME_HELP = {collab1010: 'A Chapter 3 side task: photograph five murals, enter the code 1010 at the garage behind Slator Towing, and win a one-off ’95 Grotti Cheetah and its garage.',
                    noPawsClause: 'A night-time encounter from Chapter 3 on: give Chase, a man in a fox costume, a ride away from the police on Miramar Drive in Crosstown. You get the Furry DW-9 or cash, and the Furverts’ hideout.',
                    badDriver: 'A Chapter 4 task: find Felipe at the bar in Millport before Power Play.'};
   // events re-offered and then played to the end on a PS5 (issue #68: sk666 got the car and the garage)
   const ME_TESTED = {collab1010: 'Tested on a PS5 to the end: after the re-offer, sk666 finished the task and got the car and the garage.'};
+  // the game's own name for an event, where the save keys it by its text hash
+  const ME_NAME = {noPawsClause: '“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).'};
+  // an event re-offered by removing the records the game wrote when it was missed (status 'experimental'): what the
+  // edit changes, and what may happen in the game
+  const ME_EXP = {noPawsClause: ['Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.',
+                                 'The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.']};
+  const ME_AGAIN = {noPawsClause: 'Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.'};
   const ME_STATE = {not_reached: 'The post hasn’t appeared in this save yet, so there’s nothing to re-offer.',
                     opened: 'This post is already marked read in this save.',
                     done: 'Done in this save.', done_likely: 'Probably done in this save.', missed: 'Missed in this save.',
-                    open: 'Not missed in this save: it can still turn up.', unknown: 'This save can’t tell yet.'};
+                    open: 'Not missed in this save: it can still turn up.', unknown: 'This save can’t tell yet.',
+                    met: 'Not missed in this save: Chase was met, and the save shows no sign the police killed him.'};
   const ME_POST_STATE = {missed: 'Missed: the post was never opened, and its chapter is over.',
                          unopened: 'The post is in the save but hasn’t been opened yet.'};
   const ME_MODE = {read: ['Mark the post read', 'Writes the value the forum method uses (recommended).'],
@@ -5408,14 +5420,17 @@
       const state = ev.state || (ev.kind === 'post' ? (ev.present ? (ev.alreadyOn ? 'opened' : 'unopened') : 'not_reached') : 'unknown');
       const can = ev.canReoffer ?? (ev.kind === 'post' && ev.present);
       let body;
-      if (can) body = `<span class="note">${esc(ME_POST_STATE[state] || ME_STATE[state] || '')}</span>`
-        + `<label class="toggle"><input type="checkbox" role="switch" data-act="me-pick" data-event="${esc(ev.key)}" ${picked ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Re-offer this event</label>`
-        + (picked ? `<fieldset class="me-modes"><legend class="vh">Which value to write</legend>${meMode(ev, 'read', mode)}${meMode(ev, 'delivered', mode)}</fieldset>
-          <span class="note">Will be re-offered. Save edits to apply it.</span>` : '');
+      const post = ev.kind === 'post', exp = ev.status === 'experimental';
+      if (can) body = `<span class="note">${esc((post && ME_POST_STATE[state]) || ME_STATE[state] || '')}</span>`
+        + `<label class="toggle"><input type="checkbox" role="switch" data-act="me-pick" data-event="${esc(ev.key)}" data-kind="${post ? 'post' : 'record'}" ${picked ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Re-offer this event</label>`
+        + (ME_EXP[ev.key] || []).map(x => `<span class="note">${esc(x)}</span>`).join('')
+        + (picked ? (post ? `<fieldset class="me-modes"><legend class="vh">Which value to write</legend>${meMode(ev, 'read', mode)}${meMode(ev, 'delivered', mode)}</fieldset>` : '')
+          + `<span class="note">Will be re-offered. Save edits to apply it.</span>` : '');
       else body = `<span class="why">${esc(ME_STATE[state] || ME_STATE.unknown)}</span>`
-        + (ev.kind !== 'post' && state === 'missed' ? `<span class="note">Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.</span>` : '');
-      const tag = can ? ` ${riskTag(ev.status === 'tested' || ME_TESTED[ev.key] ? 'tested' : 'untested')}` : '';
-      return `<div class="field me-event" data-state="${esc(state)}"><div class="name"><span data-no-i18n>${esc(ev.name)}</span>${tag}<span class="help">${esc(ME_HELP[ev.key] || '')}</span>${can && ME_TESTED[ev.key] ? `<span class="help">${esc(ME_TESTED[ev.key])}</span>` : ''}</div>
+        + (!post && state === 'missed' ? `<span class="note">${esc(!exp ? 'Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.'
+          : ev.alreadyOn ? ME_AGAIN[ev.key] || '' : ERR.save_event_layout)}</span>` : '');
+      const tag = can ? ` ${riskTag(ev.status === 'tested' || ME_TESTED[ev.key] ? 'tested' : exp ? 'experimental' : 'untested')}` : '';
+      return `<div class="field me-event" data-state="${esc(state)}"><div class="name"><span data-no-i18n>${esc(ev.name)}</span>${tag}<span class="help">${esc(ME_HELP[ev.key] || '')}</span>${ME_NAME[ev.key] ? `<span class="help">${esc(ME_NAME[ev.key])}</span>` : ''}${can && ME_TESTED[ev.key] ? `<span class="help">${esc(ME_TESTED[ev.key])}</span>` : ''}</div>
           <div class="inputs">${body}</div></div>`;
     };
     return `<div class="group"><div class="section-head"><h3>Missed events</h3>${riskTag('tested')}
@@ -7856,7 +7871,7 @@
     }
     if (a === 'me-pick') {                      // re-offer a missed event, or take it back (socialposts.py)
       const d = draftOf(S.slot).completion, key = b.dataset.event, me = d.missedEvents || (d.missedEvents = {});
-      if (b.checked) me[key] = me[key] || 'read'; else delete me[key];
+      if (b.checked) me[key] = me[key] || (b.dataset.kind === 'post' ? 'read' : true); else delete me[key];   // a record event takes true
       if (!Object.keys(me).length) delete d.missedEvents;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;

@@ -1,7 +1,8 @@
 """socialposts' missables list (1.49.0): every event's state from the save, the 1010 post states that decide whether it
-can be re-offered (missed / unopened / opened / done / not reached), the bits-only write, and the detect-only events
-(No Paws Clause, Bad Driver!) that are listed but never written. Synthetic saves first, then the real saves when
-they are on this machine."""
+can be re-offered (missed / unopened / opened / done / not reached), the bits-only write, and the other events
+(No Paws Clause, Bad Driver!). Bad Driver! is listed but never written; No Paws Clause's experimental re-offer
+(1.50.0) has its own tests in test_nopaws.py. Synthetic saves first, then the real saves when they are on this
+machine."""
 import os
 import pathlib
 import sys
@@ -127,8 +128,8 @@ class BitsOnlyWrite(unittest.TestCase):
 class NoPawsClause(unittest.TestCase):
     def state(self, **kw):
         ev = events(save(**kw))['noPawsClause']
-        self.assertFalse(ev['canReoffer'])
-        self.assertEqual((ev['kind'], ev['reason'], ev['name']), ('encounter', 'edit_unknown', 'No Paws Clause'))
+        self.assertFalse(ev['canReoffer'])          # no ScriptContentPersistent here: nothing the re-offer could remove
+        self.assertEqual((ev['kind'], ev['name'], ev['label']), ('encounter', 'No Paws Clause', '4e808b50'))
         return ev['state'], ev['evidence']
 
     def test_missed_by_the_police_article(self):
@@ -139,8 +140,12 @@ class NoPawsClause(unittest.TestCase):
         self.assertEqual(self.state(tags=chapter_tags(4, 3), articles=[], extra=[(150, KILL_POST, 0)]),
                          ('missed', ['post', '43eb0f17']))
 
-    def test_probably_done_by_the_success_article(self):
-        self.assertEqual(self.state(tags=chapter_tags(5, 4), articles=[DONE_ARTICLE]), ('done_likely', ['article', '91a0570c']))
+    def test_the_late_game_article_is_not_a_done_sign(self):
+        # 91a0570c was read as "rescued" up to 1.49.0; it is generic late-game news (a killed save has it too)
+        self.assertEqual(self.state(tags=chapter_tags(5, 4), articles=[DONE_ARTICLE]), ('open', None))
+        self.assertEqual(self.state(tags=chapter_tags(5, 4), articles=[DONE_ARTICLE, KILL_ARTICLE]),
+                         ('missed', ['article', 'ed837404']))
+        self.assertNotIn(DONE_ARTICLE, [x for m in S.MISSABLES for r in ('missed', 'done') for _, x in m.get(r, ())])
 
     def test_open_from_chapter_3_without_either(self):
         self.assertEqual(self.state(tags=chapter_tags(3, 2), articles=[]), ('open', None))
@@ -174,7 +179,7 @@ class BadDriver(unittest.TestCase):
 class DetectOnlyIsNeverWritten(unittest.TestCase):
     def test_apply_refuses_detect_only_events(self):
         b = save(tags=chapter_tags(5, 4), articles=[KILL_ARTICLE], records=[])
-        for key in ('noPawsClause', 'badDriver'):
+        for key in ('badDriver',):
             with self.assertRaises(fl.FeatureError) as e:
                 S.apply(b, {key: True})
             self.assertEqual(str(e.exception), 'not_reofferable')
@@ -189,7 +194,7 @@ class DetectOnlyIsNeverWritten(unittest.TestCase):
     def test_every_event_has_a_key_name_state_and_window(self):
         for ev in S.read(save(tags=chapter_tags(5, 4), articles=[], records=[]))['events']:
             self.assertTrue(ev['key'] and ev['name'] and ev['state'] and ev['chapterWindow'])
-            self.assertIn(ev['state'], ('missed', 'unopened', 'opened', 'done', 'done_likely', 'open', 'not_reached', 'unknown'))
+            self.assertIn(ev['state'], ('missed', 'unopened', 'opened', 'done', 'done_likely', 'met', 'open', 'not_reached', 'unknown'))
 
 
 # ---------------------------------------------------------------- the real saves (owner's playthrough A, other players)
@@ -229,7 +234,9 @@ class RealSaves(unittest.TestCase):
     @unittest.skipUnless(os.path.exists(HUNDRED), 'no 100% save from another player')
     def test_hundred_percent_save(self):
         ev = real(HUNDRED)
-        self.assertEqual((ev['noPawsClause']['state'], ev['badDriver']['state']), ('done_likely', 'missed'))
+        # met Chase (222ce3c0) with no sign he was killed: not missed, and not offered again
+        self.assertEqual((ev['noPawsClause']['state'], ev['badDriver']['state']), ('met', 'missed'))
+        self.assertFalse(ev['noPawsClause']['canReoffer'])
 
 
 if __name__ == '__main__':
