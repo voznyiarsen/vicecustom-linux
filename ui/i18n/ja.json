@@ -3142,8 +3142,6 @@
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "「脱ぐ」はワードローブ内のアイテムの着用マークだけを消します。帽子やメガネのためにゲームが保持している見た目はそのままなので、ゲームではアイテムが表示されたままになることがあります。",
 "At most {0} items come off in one save. Save these first, then take off the rest.": "1回の保存で脱げるのは最大{0}個です。先にこれらを保存してから、残りを脱いでください。",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "PS5で検証済み：どちらの車もパトカー仕様で届き、給油できます。",
-"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "トラッカーの除去を解放していても、チューニングショップではパトカーをカスタマイズできないことを、あるプレイヤーがPS5で確認しました。",
-"A mod shop likely won’t customise an emergency vehicle either.": "緊急車両もおそらくチューニングショップではカスタマイズできません。",
 "Story fixes": "ストーリー修正",
 "Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "セーブ内の既知のストーリー進行不能バグを修復します。修正は、このセーブにそのバグの兆候があるときだけ表示されます。",
 "Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "実験的: プレイヤーからPS5で動作したと報告されていますが、私たちのPS5ではまだ検証していません。この修正は r/RockstarSupport で共有されたものです。",
@@ -3160,5 +3158,16 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "変更内容: ストーリーフローのステップ1つ (0x377F9929) を完了リストからアクティブリストに戻し、起動回数を{0}、発生済みの結果をなしにします。セーブ内のほかのものは変わりません: ミッション、お金、報酬、連絡先、タイマーはそのままです。",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "セーブを読み込んだら: Lucia に切り替えて{0}〜{1}分歩き回ってください。Raul から電話が来て、Lucia が Jason に電話し、Meet Raul マーカーが現れるはずです。止まったセーブのコピーは残しておいてください。",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "このセーブは、この修正で直せる止まり方をしていないため、そのままにします。",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage はこのストーリー修正を知りません。ページを再読み込みして、もう一度試してください。"
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage はこのストーリー修正を知りません。ページを再読み込みして、もう一度試してください。",
+"Save Garage adds them without a tracker, so a mod shop should customise them.": "Save Garageはトラッカーなしで追加するため、チューニングショップでカスタマイズできるはずです。",
+"A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole.": "トラッカーを外した車はチューニングショップで受け付けられました（someassholeがPS5で検証）。",
+"Not tested on our PS5 yet.": "私たちのPS5ではまだ検証していません。",
+"This car has an advanced tracker, so a mod shop can refuse it.": "この車には高度なトラッカーが付いているため、チューニングショップで断られることがあります。",
+"This car has a standard tracker, so a mod shop can refuse it.": "この車には標準のトラッカーが付いているため、チューニングショップで断られることがあります。",
+"Save Garage adds it without a tracker, so a mod shop should customise it.": "Save Garageはこの車をトラッカーなしで追加するため、チューニングショップでカスタマイズできるはずです。",
+"Save Garage takes a tracker out only of a car parked in one of your garages.": "Save Garageがトラッカーを外せるのは、自分のガレージに駐車している車だけです。",
+"Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "Save Garageはこのトラッカーを外せません：車のレコードが想定どおりの構成ではありません。",
+"The tracker comes out when you save.": "トラッカーは保存時に外れます。",
+"Remove tracker": "トラッカーを外す",
+"Keep the tracker": "トラッカーを残す"
 }

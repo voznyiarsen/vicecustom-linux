@@ -296,8 +296,9 @@ def _garage(dst, choice, skipped):
     if give:
         out['properties'] = dict(choice.get('properties') or {}, give=give)
     # the tracker removal (garage.py TRACKER REMOVAL) goes to a save it can still be written to: not one with Randy's
-    # mission done, the values in already, or no showroom contact yet. The red-tag repair (untag) names one save's own
-    # cars by record id, so like plates it is not copied. A police look needs no experimental since 1.48.0 (PS5-tested)
+    # mission done, the values in already, or no showroom contact yet. The red-tag repair (untag) and the tracker
+    # removal of one car (untrack) name one save's own cars by record id, so like plates they are not copied. A police
+    # look needs no experimental since 1.48.0 (PS5-tested)
     if choice.get('tracker') is True:
         if (r.get('tracker') or {}).get('state') == 'available':
             out['tracker'] = True

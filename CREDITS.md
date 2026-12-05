@@ -100,6 +100,7 @@ and issues.
 | **[earthonion](https://github.com/earthonion)** | | Checksum fixes for that work. |
 | **[LilBigJP](https://github.com/LilBigJP)** | [ztrx-ps5-save-import](https://github.com/LilBigJP/ztrx-ps5-save-import) (GPL-3.0) | First documented the Xbox "Save Game Header". |
 | **[Marvisak](https://github.com/Marvisak)** and **[trustno1-coder](https://github.com/trustno1-coder)** | [VIctory](https://github.com/Marvisak/VIctory) and [VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) (both GPL-3.0) | How these builds keep a title's saves (the folders, the versions and the manifests) and share them (F1 > EXPORT SAVE and IMPORT SAVE), read from their source as documentation, to write saves those builds take. |
+| **someasshole** | Research notes on GTA VI save editing, shared with the owner | What a car's tracker is in a save (a word in its record's parts, and on some cars a row under it), and that taking both out made a mod shop accept the car, tested on a PS5 by someasshole; also that a car the game builds for the first time from a short record can get a tracker of its own. Save Garage's tracker fix (1.50.0: cars added without a tracker, and Remove tracker in the Garage) builds on these findings, checked against Save Garage's own data; the code is Save Garage's own and nothing from the notes is included. |
 | **[ardax12](https://github.com/ardax12)** | [xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) (MIT) | The layout of an Xbox cloud save download (the `reconstructed/` and `wgs/` folders), read as documentation. |
 
 Notes:
@@ -130,6 +131,7 @@ The reports, investigations and tests that went into a release.
 | **[EizoVoid](https://github.com/Eizovoid)** | Tested the story cheat unlock on a PS5. | [GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker) |
 | **[eversi1ver](https://github.com/eversi1ver)** | Reported that marking SocialMediaPostSaveData entry 89 read re-offers the Chapter 3 "1010 x Grotti Collab", behind the experimental Missed events option; the "entry 89, 0 to 1" method comes from a GTA forum post (1.38.0). | [#29](https://github.com/NotHGM/save-garage/issues/29) |
 | **Necrul** (on Discord) | Found why weapon variants added by Save Garage couldn't be equipped (their unlock state stayed 0) and confirmed on a PS5 that state 15 makes them equippable, the fix in 1.44.1. | Discord, 3 Dec 2026 |
+| **mr.moony_** (on Discord) | Reported that his Police '19 Buffalo had a tracker and no mod shop would take it, behind the tracker fix (1.50.0). | Discord, 4 Dec 2026 |
 | **.pedro22.** (on Discord) | Gave the hash of Jason's Senator mask (`19755ec5`), added to the Wardrobe's item catalogue as an edited item and named in the Wardrobe (1.49.0). | Discord, 4 Dec 2026 |
 
 ## Art, fonts and icons

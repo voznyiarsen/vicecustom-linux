@@ -3142,8 +3142,6 @@
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Uittrekken wist alleen de gedragen-markering van het item in de garderobe. De look die de game voor hoofddeksels en brillen bewaart blijft zoals hij is, dus de game kan het item nog tonen.",
 "At most {0} items come off in one save. Save these first, then take off the rest.": "Er kunnen hoogstens {0} items uit bij één keer opslaan. Sla deze eerst op en trek daarna de rest uit.",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "Getest op een PS5: beide auto’s komen met de politielook aan en kunnen getankt worden.",
-"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "Een speler zag op een PS5 dat een tuningwerkplaats een politieauto niet aanpast, ook niet als trackerverwijdering is vrijgespeeld.",
-"A mod shop likely won’t customise an emergency vehicle either.": "Een tuningwerkplaats past een hulpvoertuig waarschijnlijk ook niet aan.",
 "Story fixes": "Verhaalfixes",
 "Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "Herstel een bekende softlock in het verhaal van de savegame. Een fix wordt alleen aangeboden als deze savegame het teken van die bug toont.",
 "Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "Experimenteel: volgens spelers werkt het op een PS5, nog niet getest op onze eigen PS5. De fix werd gedeeld op r/RockstarSupport.",
@@ -3160,5 +3158,16 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Wat er verandert: één stap in het verhaalverloop (0x377F9929) gaat van de lijst met afgeronde stappen terug naar de lijst met actieve stappen, met een activeringsteller van {0} en zonder geactiveerde resultaten. Verder verandert er niets in de savegame: geen missie, geld, honorarium, contact of timer.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "Na het laden van de savegame: wissel naar Lucia en loop {0} tot {1} minuten rond. Raul zou moeten bellen, daarna belt Lucia Jason en verschijnt de markering Meet Raul. Bewaar een kopie van de vastgelopen savegame.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Deze savegame zit niet vast op de manier die deze fix herstelt, dus hij blijft zoals hij is.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage kent deze verhaalfix niet. Laad de pagina opnieuw en probeer het nog eens."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage kent deze verhaalfix niet. Laad de pagina opnieuw en probeer het nog eens.",
+"Save Garage adds them without a tracker, so a mod shop should customise them.": "Save Garage voegt ze toe zonder tracker, dus een tuningwerkplaats zou ze moeten aanpassen.",
+"A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole.": "Een tuningwerkplaats nam auto’s aan waarvan de tracker was verwijderd, getest op een PS5 door someasshole.",
+"Not tested on our PS5 yet.": "Nog niet getest op onze PS5.",
+"This car has an advanced tracker, so a mod shop can refuse it.": "Deze auto heeft een geavanceerde tracker, dus een tuningwerkplaats kan hem weigeren.",
+"This car has a standard tracker, so a mod shop can refuse it.": "Deze auto heeft een standaardtracker, dus een tuningwerkplaats kan hem weigeren.",
+"Save Garage adds it without a tracker, so a mod shop should customise it.": "Save Garage voegt hem toe zonder tracker, dus een tuningwerkplaats zou hem moeten aanpassen.",
+"Save Garage takes a tracker out only of a car parked in one of your garages.": "Save Garage verwijdert een tracker alleen uit een auto die in een van je garages geparkeerd staat.",
+"Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "Save Garage kan deze tracker niet verwijderen: het record van de auto is niet opgebouwd zoals verwacht.",
+"The tracker comes out when you save.": "De tracker gaat eruit als je opslaat.",
+"Remove tracker": "Tracker verwijderen",
+"Keep the tracker": "Tracker houden"
 }

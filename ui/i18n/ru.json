@@ -3142,8 +3142,6 @@
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "«Снять» убирает только отметку «надето» у предмета в гардеробе. Облик, который игра хранит для головных уборов и очков, остаётся как есть, поэтому игра может по-прежнему показывать предмет.",
 "At most {0} items come off in one save. Save these first, then take off the rest.": "За одно сохранение можно снять не больше {0} предметов. Сначала сохрани эти, потом сними остальные.",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "Проверено на PS5: обе машины приезжают в полицейском виде, их можно заправлять.",
-"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "Игрок выяснил на PS5, что тюнинг-мастерская не изменяет полицейскую машину, даже если снятие трекера открыто.",
-"A mod shop likely won’t customise an emergency vehicle either.": "Машину экстренной службы тюнинг-мастерская, скорее всего, тоже не изменит.",
 "Story fixes": "Исправления сюжета",
 "Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "Исправь известную блокировку сюжета в сохранении. Исправление предлагается, только если это сохранение показывает признак этой ошибки.",
 "Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "Экспериментально: по словам игроков, работает на PS5, на нашей собственной PS5 ещё не проверено. Исправление опубликовали на r/RockstarSupport.",
@@ -3160,5 +3158,16 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Что меняется: один шаг сюжетного потока (0x377F9929) возвращается из списка завершённых шагов в список активных, со счётчиком активаций {0} и без сработавших результатов. Больше в сохранении ничего не меняется: ни миссии, ни деньги, ни гонорар, ни контакты, ни таймеры.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "После загрузки сохранения: переключись на Лусию и походи {0}-{1} минуты. Рауль должен позвонить, затем Лусия звонит Джейсону и появляется метка Meet Raul. Сохрани копию застрявшего сохранения.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Это сохранение застряло не так, как исправляет это исправление, поэтому оно остаётся как есть.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage не знает это исправление сюжета. Перезагрузи страницу и попробуй снова."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage не знает это исправление сюжета. Перезагрузи страницу и попробуй снова.",
+"Save Garage adds them without a tracker, so a mod shop should customise them.": "Save Garage добавляет их без трекера, так что тюнинг-мастерская должна их изменять.",
+"A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole.": "Тюнинг-мастерская приняла машины со снятым трекером, проверено на PS5 пользователем someasshole.",
+"Not tested on our PS5 yet.": "На нашей PS5 ещё не проверено.",
+"This car has an advanced tracker, so a mod shop can refuse it.": "У этой машины продвинутый трекер, поэтому тюнинг-мастерская может её не принять.",
+"This car has a standard tracker, so a mod shop can refuse it.": "У этой машины стандартный трекер, поэтому тюнинг-мастерская может её не принять.",
+"Save Garage adds it without a tracker, so a mod shop should customise it.": "Save Garage добавляет её без трекера, так что тюнинг-мастерская должна её изменять.",
+"Save Garage takes a tracker out only of a car parked in one of your garages.": "Save Garage снимает трекер только с машины, припаркованной в одном из твоих гаражей.",
+"Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "Save Garage не может снять этот трекер: запись машины устроена не так, как ожидается.",
+"The tracker comes out when you save.": "Трекер будет снят при сохранении.",
+"Remove tracker": "Снять трекер",
+"Keep the tracker": "Оставить трекер"
 }

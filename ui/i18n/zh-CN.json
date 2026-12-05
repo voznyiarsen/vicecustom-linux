@@ -3145,8 +3145,6 @@
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "脱下只会清除衣柜中该物品的穿着标记。游戏为帽子和眼镜保存的外观保持不变，因此游戏可能仍会显示该物品。",
 "At most {0} items come off in one save. Save these first, then take off the rest.": "一次保存最多可脱下 {0} 件。请先保存这些，再脱下其余的。",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "已在 PS5 上测试：两辆车都以警车外观送达，可以加油。",
-"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "有玩家在 PS5 上发现，即使已解锁移除追踪器，改装店也不会改装警车。",
-"A mod shop likely won’t customise an emergency vehicle either.": "改装店很可能也不会改装紧急车辆。",
 "Story fixes": "剧情修复",
 "Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "修复存档中已知的剧情卡关问题。只有当此存档显示出该问题的迹象时，才会提供修复。",
 "Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "实验性：有玩家反馈在 PS5 上有效，尚未在我们自己的 PS5 上测试。此修复分享自 r/RockstarSupport。",
@@ -3163,5 +3161,16 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "改动内容：一个剧情流程步骤（0x377F9929）从已完成列表移回活动列表，激活次数为 {0}，未触发任何结果。存档中的其他内容都不变：任务、金钱、费用、联系人和计时器都不变。",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "载入存档后：切换到 Lucia，四处走动 {0} 到 {1} 分钟。Raul 应该会打来电话，然后 Lucia 给 Jason 打电话，Meet Raul 标记出现。请保留一份卡住的存档副本。",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "此存档的卡关方式不是此修复能解决的，因此保持原样。",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage 不认识这个剧情修复。请重新加载页面，然后重试。"
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage 不认识这个剧情修复。请重新加载页面，然后重试。",
+"Save Garage adds them without a tracker, so a mod shop should customise them.": "Save Garage 添加时不带追踪器，因此改装店应该可以改装。",
+"A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole.": "someasshole 在 PS5 上测试过：取下追踪器的车辆被改装店接受了。",
+"Not tested on our PS5 yet.": "尚未在我们的 PS5 上测试。",
+"This car has an advanced tracker, so a mod shop can refuse it.": "这辆车装有高级追踪器，因此改装店可能会拒绝。",
+"This car has a standard tracker, so a mod shop can refuse it.": "这辆车装有标准追踪器，因此改装店可能会拒绝。",
+"Save Garage adds it without a tracker, so a mod shop should customise it.": "Save Garage 添加这辆车时不带追踪器，因此改装店应该可以改装。",
+"Save Garage takes a tracker out only of a car parked in one of your garages.": "Save Garage 只能取下停在你车库里的车辆的追踪器。",
+"Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "Save Garage 无法取下这个追踪器：车辆记录的结构与预期不符。",
+"The tracker comes out when you save.": "保存时会取下追踪器。",
+"Remove tracker": "取下追踪器",
+"Keep the tracker": "保留追踪器"
 }

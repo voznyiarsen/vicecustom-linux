@@ -3142,8 +3142,6 @@
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Zdejmij usuwa tylko oznaczenie założenia przedmiotu w garderobie. Wygląd, który gra trzyma dla nakryć głowy i okularów, zostaje bez zmian, więc gra może nadal pokazywać przedmiot.",
 "At most {0} items come off in one save. Save these first, then take off the rest.": "W jednym zapisie można zdjąć najwyżej {0} przedmiotów. Najpierw zapisz te, potem zdejmij resztę.",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "Przetestowane na PS5: oba samochody przyjeżdżają w wersji policyjnej i można je zatankować.",
-"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "Gracz sprawdził na PS5, że warsztat tuningowy nie zmodyfikuje radiowozu, nawet z odblokowanym usuwaniem lokalizatora.",
-"A mod shop likely won’t customise an emergency vehicle either.": "Pojazdu uprzywilejowanego warsztat tuningowy prawdopodobnie też nie zmodyfikuje.",
 "Story fixes": "Poprawki fabuły",
 "Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "Napraw znaną blokadę fabuły w zapisie. Poprawka jest proponowana tylko wtedy, gdy ten zapis pokazuje oznakę tego błędu.",
 "Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "Eksperymentalne: według graczy działa na PS5, jeszcze nie przetestowane na naszej własnej PS5. Poprawkę udostępniono na r/RockstarSupport.",
@@ -3160,5 +3158,16 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Co się zmienia: jeden krok przebiegu fabuły (0x377F9929) wraca z listy ukończonych kroków na listę aktywnych, z licznikiem aktywacji {0} i bez wywołanych wyników. Nic innego w zapisie się nie zmienia: żadna misja, pieniądze, honorarium, kontakt ani licznik czasu.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "Po wczytaniu zapisu: przełącz się na Lucię i pochodź przez {0}-{1} minuty. Raul powinien zadzwonić, potem Lucia dzwoni do Jasona i pojawia się znacznik Meet Raul. Zachowaj kopię zablokowanego zapisu.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Ten zapis nie utknął w sposób, który naprawia ta poprawka, więc zostaje bez zmian.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage nie zna tej poprawki fabuły. Odśwież stronę i spróbuj ponownie."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage nie zna tej poprawki fabuły. Odśwież stronę i spróbuj ponownie.",
+"Save Garage adds them without a tracker, so a mod shop should customise them.": "Save Garage dodaje je bez lokalizatora, więc warsztat tuningowy powinien je zmodyfikować.",
+"A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole.": "Warsztat tuningowy przyjął samochody z usuniętym lokalizatorem, przetestowane na PS5 przez someasshole.",
+"Not tested on our PS5 yet.": "Jeszcze nieprzetestowane na naszym PS5.",
+"This car has an advanced tracker, so a mod shop can refuse it.": "Ten samochód ma zaawansowany lokalizator, więc warsztat tuningowy może go odrzucić.",
+"This car has a standard tracker, so a mod shop can refuse it.": "Ten samochód ma standardowy lokalizator, więc warsztat tuningowy może go odrzucić.",
+"Save Garage adds it without a tracker, so a mod shop should customise it.": "Save Garage dodaje go bez lokalizatora, więc warsztat tuningowy powinien go zmodyfikować.",
+"Save Garage takes a tracker out only of a car parked in one of your garages.": "Save Garage usuwa lokalizator tylko z samochodu zaparkowanego w jednym z twoich garaży.",
+"Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "Save Garage nie może usunąć tego lokalizatora: zapis samochodu nie ma oczekiwanej struktury.",
+"The tracker comes out when you save.": "Lokalizator zostanie usunięty przy zapisie.",
+"Remove tracker": "Usuń lokalizator",
+"Keep the tracker": "Zostaw lokalizator"
 }

@@ -1069,6 +1069,7 @@ game delivered when asked; nothing else here is confirmed on a PS5 yet.
   "plates": [{"key": "958e300a", "from": "EN4  76T", "to": "JAS ON2"}],  // a parked car's plate, by its record id: JAS  ON2
   "upgrades": [{"key": "958e300a", "add": ["turbo", "transmission", "nitrous"]}],  // experimental parked-car upgrades
   "untag": "all",                                       // experimental: clear the red tag flag on cars an editor added (or a list of record ids)
+  "untrack": ["958e300a"],                              // experimental: take the tracker out of parked cars, by record id
   "tracker": true,                                      // experimental: unlock tracker removal before Randy's Mamba mission
   "experimental": false,                                // true to give safehouses, impound lots and the like, or park in a safehouse's parking
   "autosave": true                                      // optional: this file is the Autosave, so keep it within the size limit
@@ -1141,11 +1142,29 @@ stops an added car being customised, but not proven (engine/garage.py RED TAG ha
 vehicle `tagged`, `untagEdit` and `untagWhy` (`game`, `edition`, `no_record` or `not_parked`), and `untag`:
 `{"count", "experimental", "tested"}`.
 
+**Trackers (experimental, not tested on our PS5 yet).** A car's tracker is a word in its record's parts,
+`advanced_tracker` (`bcd8a25f`) or `integrated_tracker` (`3a402c7e`, the "standard tracker"), and on some cars one row
+under it, `vehiclemod_advanced_tracker` (`2650b00f`) or `vehiclemod_integrated_tracker` (`24532939`) at
+`slotid_vmod_<model>_base_tracker`; a mod shop can refuse a car with one. Taking both out made a mod shop accept the
+car, tested on a PS5 by someasshole. Since 1.50.0 an `add` or `replace` writes neither: up to 1.49.0, 12 donor records,
+26 stock builds (the V-STR among them) and the police '19 Buffalo carried a tracker word, and the police Tempesta a
+tracker row. Everything else is written as before (`engine/garage.py` TRACKERS). `untrack` takes the tracker out of
+cars already in the save, named by record id: the tracker words of the record (its lengths and CRC-32 worked out
+again, every other byte as it was) and the tracker row under the car, nothing else, checked and read back. Only a car
+parked in a garage spot with a record of its own: `stale_item` (no car has that record id), `record_shared` (two rows
+have it), `read_only` (a car it can't take the tracker out of); a car without one is skipped. `untrack` runs after
+`remove` and `replace` and before the other edits. `read()` gives each vehicle `trackerKind` (`advanced`, `integrated`
+or `null`), `trackerEdit` and `trackerWhy` (`not_parked`, `no_record`, `shared` or `layout`). A car the game builds
+for the first time may still get a tracker of its own (someasshole's finding); order it once in the game, save, and
+take it out then.
+
 **Police look (tested on PS5).** `"police": true` on an add builds the car with a patrol car's part list, markings and light bar included, under the model's normal spec, item and
 configuration: Neon Tide's method (GPL-3.0-or-later, `engine/garagepolice.py`), which it reports delivered, fuelled and
 modded on a PS5. Offered for the Tempesta and the '19 Buffalo (`policeLook` in the catalogue, with `policeRows` and
 `policeBytes` for the page's estimate; `no_police_build` for any other model); a police Tempesta also gets the rows a game-made Tempesta has under it. Tested on the owner's PS5 for both models
-(1.48.0): they arrive with the police look and can be fuelled and modded, so `experimental` isn't needed. A `replace`
+(1.48.0): they arrive with the police look and can be fuelled, so `experimental` isn't needed. Up to 1.49.0 the
+'19 Buffalo carried the patrol car's integrated tracker word (a player's showed a tracker no mod shop would take) and
+the Tempesta a tracker row; since 1.50.0 neither is written (Trackers above). A `replace`
 takes `"police": true` too (1.49.0; 1.48.0's page dropped it there and wrote the plain car). A row the game wrote under a police spec item (`vehiclespec_<model>_police_spec_item`, such as `4e72e665`, the
 police Gauntlet Hellfire) is named `<model> (police)` by `read()`, with `policeOf`.
 
@@ -1227,8 +1246,8 @@ lists, -1 in the last-driven list, all zero in a one-entry list), `tracked` (whe
 `lucia` or `null`), `modded` (true when its `0x7e56d644` record holds a different model hash than its inventory slot),
 `slotModel` (the inventory slot's model label when `modded`), `heldBack` (why, for a car of a model Save Garage no
 longer adds, the CR5013; else `null`), `policeLook` (true for a police look, the Police Tempesta or Police '19 Buffalo:
-its record names the model's own spec with the patrol car's police parts; a player found on a PS5 that a mod shop won't
-customise one, even with `tracker` removal unlocked), `property`, `spot`, `spotId`: the spot it stands in as
+its record names the model's own spec with the patrol car's police parts), `trackerKind`, `trackerEdit` and
+`trackerWhy` (its tracker, see Trackers), `property`, `spot`, `spotId`: the spot it stands in as
 `spots` names it, or `null`, `record`, `key`, `plate`, `plateEdit`, `plateWhy`, `upgradeEdit`, `upgradeWhy`, and
 `upgrades`: `{"installed": [...], "canAdd": [...], "blocked": [...]}` when editable), `spots`
 (`id`, `property`, `label`, `garage`, `ambient`, `index`, `free`, `experimental`) and `freeSpots`,

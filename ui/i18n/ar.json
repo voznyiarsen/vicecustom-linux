@@ -3142,8 +3142,6 @@
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "الخلع يمسح علامة الارتداء الخاصة بالقطعة في خزانة الملابس فقط. المظهر الذي تحفظه اللعبة للقبعات والنظارات يبقى كما هو، لذا قد تظل اللعبة تعرض القطعة.",
 "At most {0} items come off in one save. Save these first, then take off the rest.": "يمكن خلع {0} قطع على الأكثر في حفظ واحد. احفظ هذه أولًا، ثم اخلع الباقي.",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "مُختبَر على PS5: تصل السيارتان بمظهر الشرطة ويمكن تزويدهما بالوقود.",
-"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "وجد لاعب على PS5 أن ورشة التعديل لا تعدّل سيارة الشرطة، حتى مع فتح إزالة جهاز التتبّع.",
-"A mod shop likely won’t customise an emergency vehicle either.": "على الأرجح لن تعدّل ورشة التعديل مركبة الطوارئ أيضًا.",
 "Story fixes": "إصلاحات القصة",
 "Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "أصلح توقفًا معروفًا في القصة داخل ملف الحفظ. لا يُعرض الإصلاح إلا عندما يُظهر هذا الحفظ علامة ذلك الخلل.",
 "Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "تجريبي: أفاد لاعبون بأنه يعمل على PS5، ولم يُختبَر على جهاز PS5 الخاص بنا بعد. نُشر الإصلاح على r/RockstarSupport.",
@@ -3160,5 +3158,16 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "ما الذي يتغير: تعود خطوة واحدة من مسار القصة (0x377F9929) من قائمة الخطوات المنتهية إلى قائمة الخطوات النشطة، بعدد تفعيل {0} ومن دون نتائج مُطلَقة. لا يتغير شيء آخر في الحفظ: لا مهمة ولا مال ولا أتعاب ولا جهة اتصال ولا مؤقت.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "بعد تحميل الحفظ: انتقل إلى Lucia وتجوّل لمدة {0} إلى {1} دقائق. يُفترض أن يتصل Raul، ثم تتصل Lucia بـ Jason وتظهر علامة Meet Raul. احتفظ بنسخة من الحفظ العالق.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "هذا الحفظ ليس عالقًا بالطريقة التي يصلحها هذا الإصلاح، لذا يبقى كما هو.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "لا يعرف Save Garage إصلاح القصة هذا. أعد تحميل الصفحة وحاول مرة أخرى."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "لا يعرف Save Garage إصلاح القصة هذا. أعد تحميل الصفحة وحاول مرة أخرى.",
+"Save Garage adds them without a tracker, so a mod shop should customise them.": "يضيفها Save Garage بدون جهاز تتبّع، لذا يُفترض أن تعدّلها ورشة التعديل.",
+"A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole.": "قبلت ورشة التعديل سيارات أُزيل منها جهاز التتبّع، مُختبَر على PS5 بواسطة someasshole.",
+"Not tested on our PS5 yet.": "لم يُختبَر على جهاز PS5 الخاص بنا بعد.",
+"This car has an advanced tracker, so a mod shop can refuse it.": "في هذه السيارة جهاز تتبّع متقدّم، لذا قد ترفضها ورشة التعديل.",
+"This car has a standard tracker, so a mod shop can refuse it.": "في هذه السيارة جهاز تتبّع عادي، لذا قد ترفضها ورشة التعديل.",
+"Save Garage adds it without a tracker, so a mod shop should customise it.": "يضيف Save Garage هذه السيارة بدون جهاز تتبّع، لذا يُفترض أن تعدّلها ورشة التعديل.",
+"Save Garage takes a tracker out only of a car parked in one of your garages.": "لا يزيل Save Garage جهاز التتبّع إلا من سيارة مركونة في أحد مرائبك.",
+"Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "لا يستطيع Save Garage إزالة جهاز التتبّع هذا: سجل السيارة ليس بالبنية المتوقعة.",
+"The tracker comes out when you save.": "سيُزال جهاز التتبّع عند الحفظ.",
+"Remove tracker": "إزالة جهاز التتبّع",
+"Keep the tracker": "إبقاء جهاز التتبّع"
 }

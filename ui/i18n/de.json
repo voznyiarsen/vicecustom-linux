@@ -3142,8 +3142,6 @@
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "Ausziehen entfernt nur die Getragen-Markierung des Teils in der Garderobe. Das Aussehen, das das Spiel für Kopfbedeckungen und Brillen speichert, bleibt, wie es ist, daher kann das Spiel das Teil weiter zeigen.",
 "At most {0} items come off in one save. Save these first, then take off the rest.": "Höchstens {0} Teile können mit einem Speichern ausgezogen werden. Speichere diese zuerst und ziehe dann den Rest aus.",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "Auf einer PS5 getestet: Beide Autos kommen mit dem Polizei-Look an und können getankt werden.",
-"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "Ein Spieler hat auf einer PS5 festgestellt, dass eine Tuningwerkstatt ein Polizeiauto nicht bearbeitet, auch wenn die Tracker-Entfernung freigeschaltet ist.",
-"A mod shop likely won’t customise an emergency vehicle either.": "Ein Einsatzfahrzeug bearbeitet eine Tuningwerkstatt wahrscheinlich auch nicht.",
 "Story fixes": "Story-Korrekturen",
 "Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "Behebe einen bekannten Story-Softlock im Spielstand. Eine Korrektur wird nur angeboten, wenn dieser Spielstand das Anzeichen dieses Fehlers zeigt.",
 "Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "Experimentell: Laut Spielern funktioniert es auf einer PS5, auf unserer eigenen PS5 noch nicht getestet. Die Korrektur wurde auf r/RockstarSupport geteilt.",
@@ -3160,5 +3158,16 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Was sich ändert: Ein Schritt im Story-Ablauf (0x377F9929) wandert von der Liste der erledigten Schritte zurück in die Liste der aktiven, mit einem Aktivierungszähler von {0} und ohne ausgelöste Ergebnisse. Sonst ändert sich nichts im Spielstand: keine Mission, kein Geld, kein Honorar, kein Kontakt und kein Timer.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "Nach dem Laden des Spielstands: Wechsle zu Lucia und laufe {0} bis {1} Minuten herum. Raul sollte anrufen, danach ruft Lucia Jason an und die Markierung Meet Raul erscheint. Behalte eine Kopie des festhängenden Spielstands.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Dieser Spielstand hängt nicht so fest, wie es diese Korrektur behebt, daher bleibt er, wie er ist.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage kennt diese Story-Korrektur nicht. Lade die Seite neu und versuche es noch einmal."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage kennt diese Story-Korrektur nicht. Lade die Seite neu und versuche es noch einmal.",
+"Save Garage adds them without a tracker, so a mod shop should customise them.": "Save Garage fügt sie ohne Tracker hinzu, daher sollte eine Tuningwerkstatt sie bearbeiten.",
+"A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole.": "Eine Tuningwerkstatt hat Autos mit entferntem Tracker angenommen, auf einer PS5 getestet von someasshole.",
+"Not tested on our PS5 yet.": "Auf unserer PS5 noch nicht getestet.",
+"This car has an advanced tracker, so a mod shop can refuse it.": "Dieses Auto hat einen erweiterten Tracker, daher kann eine Tuningwerkstatt es ablehnen.",
+"This car has a standard tracker, so a mod shop can refuse it.": "Dieses Auto hat einen Standard-Tracker, daher kann eine Tuningwerkstatt es ablehnen.",
+"Save Garage adds it without a tracker, so a mod shop should customise it.": "Save Garage fügt es ohne Tracker hinzu, daher sollte eine Tuningwerkstatt es bearbeiten.",
+"Save Garage takes a tracker out only of a car parked in one of your garages.": "Save Garage entfernt einen Tracker nur aus einem Auto, das in einer deiner Garagen geparkt ist.",
+"Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "Save Garage kann diesen Tracker nicht entfernen: Der Datensatz des Autos ist nicht so aufgebaut wie erwartet.",
+"The tracker comes out when you save.": "Der Tracker wird beim Speichern entfernt.",
+"Remove tracker": "Tracker entfernen",
+"Keep the tracker": "Tracker behalten"
 }

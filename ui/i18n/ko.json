@@ -3142,8 +3142,6 @@
 "Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.": "벗기는 옷장에서 아이템의 착용 표시만 지웁니다. 게임이 모자와 안경을 위해 보관하는 모습은 그대로 남으므로, 게임에서 아이템이 계속 보일 수 있습니다.",
 "At most {0} items come off in one save. Save these first, then take off the rest.": "한 번 저장할 때 최대 {0}개까지 벗을 수 있습니다. 먼저 이것들을 저장한 다음 나머지를 벗으세요.",
 "Tested on a PS5: both cars arrive with the police look and can be fuelled.": "PS5에서 테스트됨: 두 차 모두 경찰 외관으로 도착하고 주유할 수 있어요.",
-"A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.": "한 플레이어가 PS5에서 추적기 제거를 해금해도 튜닝 숍에서 경찰차를 꾸밀 수 없다는 걸 확인했어요.",
-"A mod shop likely won’t customise an emergency vehicle either.": "긴급 차량도 튜닝 숍에서 꾸밀 수 없을 가능성이 커요.",
 "Story fixes": "스토리 수정",
 "Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.": "세이브에서 알려진 스토리 진행 불가 버그를 고칩니다. 이 세이브에 그 버그의 징후가 있을 때만 수정이 표시돼요.",
 "Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.": "실험적: 플레이어들이 PS5에서 효과가 있었다고 알렸지만, 저희 PS5에서는 아직 테스트하지 않았어요. 이 수정은 r/RockstarSupport에 공유된 것입니다.",
@@ -3160,5 +3158,16 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "바뀌는 내용: 스토리 흐름 단계 하나(0x377F9929)가 완료 목록에서 활성 목록으로 돌아가며, 활성화 횟수는 {0}, 발생한 결과는 없음으로 설정됩니다. 세이브의 다른 것은 바뀌지 않아요: 미션, 돈, 수임료, 연락처, 타이머 모두 그대로예요.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "세이브를 불러온 뒤: Lucia로 전환하고 {0}~{1}분 동안 돌아다니세요. Raul이 전화하고, 이어서 Lucia가 Jason에게 전화하며 Meet Raul 마커가 나타날 거예요. 막힌 세이브의 사본은 보관해 두세요.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "이 세이브는 이 수정이 고치는 방식으로 막혀 있지 않아서 그대로 둡니다.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage가 이 스토리 수정을 알지 못해요. 페이지를 새로고침한 뒤 다시 시도하세요."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage가 이 스토리 수정을 알지 못해요. 페이지를 새로고침한 뒤 다시 시도하세요.",
+"Save Garage adds them without a tracker, so a mod shop should customise them.": "Save Garage는 추적기 없이 추가하므로 튜닝 숍에서 꾸밀 수 있을 거예요.",
+"A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole.": "someasshole이 PS5에서 테스트한 결과, 추적기를 뺀 차를 튜닝 숍이 받아 줬어요.",
+"Not tested on our PS5 yet.": "저희 PS5에서는 아직 테스트하지 않았어요.",
+"This car has an advanced tracker, so a mod shop can refuse it.": "이 차에는 고급 추적기가 있어서 튜닝 숍에서 거절할 수 있어요.",
+"This car has a standard tracker, so a mod shop can refuse it.": "이 차에는 일반 추적기가 있어서 튜닝 숍에서 거절할 수 있어요.",
+"Save Garage adds it without a tracker, so a mod shop should customise it.": "Save Garage는 이 차를 추적기 없이 추가하므로 튜닝 숍에서 꾸밀 수 있을 거예요.",
+"Save Garage takes a tracker out only of a car parked in one of your garages.": "Save Garage는 내 차고에 주차된 차에서만 추적기를 뺄 수 있어요.",
+"Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "Save Garage가 이 추적기를 뺄 수 없어요: 차량 기록이 예상한 구조가 아니에요.",
+"The tracker comes out when you save.": "저장할 때 추적기가 빠져요.",
+"Remove tracker": "추적기 빼기",
+"Keep the tracker": "추적기 유지"
 }
