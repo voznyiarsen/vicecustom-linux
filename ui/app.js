@@ -266,6 +266,9 @@
     enc_size_changed: 'The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.',
     // the image's allocation (engine/encsave.py check_allocation; CE-100028-1, found by someasshole)
     enc_bad_layout: 'The decrypted copy describes its image in a way that doesn’t add up, so Save Garage won’t encrypt it. The save on your PS5 is unchanged. Try again later.',
+    // the encrypt worker's CoW rebuild (engine/encsave.py check_cow; JobFailed 'Cannot finalize the populated CoW image')
+    enc_cow_layout: 'The decrypted copy describes an image the encrypt worker can’t rebuild, so Save Garage didn’t send it. Your original save is kept as it was and nothing on your PS5 changed. Decrypt the save again, then try once more. If it happens again, keep using your original save and report it with what Show details lists.',
+    enc_cow_failed: 'The encrypt worker couldn’t finish the PS5 save image (its last step failed on the worker’s own console), so nothing was made. Your edit isn’t the cause, your original save is kept as it was, and nothing on your PS5 changed. Try again in a few minutes. Save Garage hands this job to its backup service, or to your own PS5 helper, when that is on in Settings: turn it on if it is off, then try again. If it keeps failing, keep using your original save and report it with what Show details lists.',
     enc_bad_result: 'The encrypted save that came back isn’t a whole PS5 save image, so it wasn’t kept. Try again.',
     enc_not_open: 'No encrypted save is open. Open one first.',
     enc_no_export: 'There’s no encrypted file to download yet. Encrypt the save first.',
