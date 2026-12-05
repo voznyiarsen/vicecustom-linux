@@ -2193,8 +2193,6 @@
 "Send the download back to the PS5": "Envie o download de volta para o PS5",
 "Send it as usual.": "Envie como de costume.",
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Se o jogo não carregar o save, clique em Restaurar os originais na etapa Enviar de volta para desfazer.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "Os saves ainda não podem voltar para um console Xbox, porque o armazenamento na nuvem do Xbox recusa envios de outros apps.",
-"So from an Xbox to a PS5 is one way.": "Então de um Xbox para um PS5 é só de ida.",
 "You’re editing a copy on this computer.": "Você está editando uma cópia neste computador.",
 "Save your edits, then choose where you’ll play it.": "Salve suas alterações e depois escolha onde vai jogar.",
 "Where you’ll play it": "Onde você vai jogar",
@@ -2272,7 +2270,6 @@
 "Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.": "Escolha o arquivo, a pasta ou o zip dele, e depois escolha o save. Edite-o se quiser e salve suas alterações.",
 "Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.": "Clique em Preparar o envio para o PS5, depois abra um download do seu PS5 e escolha o save em que ele entra. Ele mantém o título de missão desse save no PS5.",
 "Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Envie como de costume. Se o jogo não carregar o save, clique em Restaurar os originais na etapa Enviar de volta para desfazer.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.": "Os saves ainda não podem voltar para um console Xbox, porque o armazenamento na nuvem do Xbox recusa envios de outros apps. Então de um Xbox para um PS5 é só de ida.",
 "You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.": "Você está editando uma cópia neste computador. Salve suas alterações e depois escolha onde vai jogar.",
 "Start the game. It reads the newest version of the save.": "Inicie o jogo. Ele lê a versão mais recente do save.",
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "Inicie o jogo de novo. O VIctory primeiro coloca seus saves num zip na pasta Saves e depois põe a importação no lugar deles.",
@@ -3528,5 +3525,11 @@
 "Next": "Próximo",
 "Before you start": "Antes de começar",
 "Game": "Jogo",
-"Working…": "Trabalhando…"
+"Working…": "Trabalhando…",
+"These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps.": "Esses arquivos não vão sozinhos para um console Xbox, porque o armazenamento na nuvem do Xbox recusa envios de outros apps.",
+"To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.": "Para mandar um save editado de volta ao seu Xbox, use a transferência experimental pela nuvem do Xbox neste PC: na etapa Conectar, clique em Escolha seu console e depois em Xbox Series X|S.",
+"Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself.": "Os saves só podem voltar para um console Xbox com a transferência experimental pela nuvem do Xbox, que só funciona no Save Garage no Windows, no próprio PC.",
+"Xbox cloud storage refuses uploads from other apps.": "O armazenamento na nuvem do Xbox recusa envios de outros apps.",
+"So here, from an Xbox to a PS5 is one way.": "Então aqui, de um Xbox para um PS5 é só de ida.",
+"From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps.": "Aqui, de um Xbox para um PS5 é só de ida, porque o armazenamento na nuvem do Xbox recusa envios de outros apps."
 }

@@ -34,9 +34,10 @@ levels, the 100% checklist and more.
   own Data Transfer feature, you edit it in Save Garage, and the PS5 takes it back the same way.
 - **Xbox Series, VIctory and Whiplash (experimental):** Save Garage also opens and edits story saves from these, and can
   write them back for VIctory and Whiplash or move them to a PS5. Only an unedited Xbox Autosave has been tested so far,
-  loaded on a jailbroken PS5 through Garlic Manager, so the app marks the rest "Experimental, not tested yet", and saves
-  can't go back onto an Xbox console yet. See
-  [Other platforms](#other-platforms-experimental).
+  loaded on a jailbroken PS5 through Garlic Manager, so the app marks the rest "Experimental, not tested yet". Saves go
+  back onto an Xbox console only through the experimental
+  [Xbox cloud saves on Windows](#xbox-cloud-saves-on-windows-experimental) (tested on an Xbox Series X by LotteWS, not
+  by us); on macOS and Linux, an Xbox save goes one way. See [Other platforms](#other-platforms-experimental).
 
 Run it on your own Windows, macOS or Linux computer in one of two ways: **in your web browser** (the web-based
 downloads, for all three) or as a **desktop app** in its own window (an installer for Windows 10 and 11, and a .dmg for

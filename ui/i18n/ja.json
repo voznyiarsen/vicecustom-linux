@@ -2193,8 +2193,6 @@
 "Send the download back to the PS5": "ダウンロードをPS5に送り返す",
 "Send it as usual.": "いつもどおり送ります。",
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "ゲームがセーブデータを読み込めない場合は、「送り返す」の手順で「元のセーブデータに戻す」を押すと元に戻せます。",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "Xboxのクラウドストレージがほかのアプリからのアップロードを拒否するため、セーブデータはまだXbox本体に戻せません。",
-"So from an Xbox to a PS5 is one way.": "つまり、XboxからPS5への移動は一方向です。",
 "You’re editing a copy on this computer.": "このコンピューター上のコピーを編集しています。",
 "Save your edits, then choose where you’ll play it.": "編集を保存してから、どこで遊ぶかを選んでください。",
 "Where you’ll play it": "遊ぶ場所",
@@ -2272,7 +2270,6 @@
 "Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.": "そのファイル、フォルダー、またはzipを選んでから、セーブデータを選びます。必要なら編集して、編集を保存します。",
 "Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.": "「PS5に送る準備をする」を押し、PS5のダウンロードを開いて、入れ先のセーブデータを選びます。PS5上では、そのセーブデータのミッション名が残ります。",
 "Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "いつもどおり送ります。ゲームがセーブデータを読み込めない場合は、「送り返す」の手順で「元のセーブデータに戻す」を押すと元に戻せます。",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.": "Xboxのクラウドストレージがほかのアプリからのアップロードを拒否するため、セーブデータはまだXbox本体に戻せません。つまり、XboxからPS5への移動は一方向です。",
 "You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.": "このコンピューター上のコピーを編集しています。編集を保存してから、どこで遊ぶかを選んでください。",
 "Start the game. It reads the newest version of the save.": "ゲームを起動します。ゲームはセーブデータの最新バージョンを読み込みます。",
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "ゲームを再起動します。VIctoryはまずセーブデータをSavesフォルダーにzipで保存し、それからインポートしたものに置き換えます。",
@@ -3528,5 +3525,11 @@
 "Next": "次へ",
 "Before you start": "始める前に",
 "Game": "ゲーム",
-"Working…": "処理中…"
+"Working…": "処理中…",
+"These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps.": "Xboxのクラウドストレージがほかのアプリからのアップロードを拒否するため、これらのファイルだけではXbox本体に入れられません。",
+"To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.": "編集したセーブデータをXboxに送り返すには、このPCで実験的なXboxクラウド転送を使ってください。「接続」ステップで「本体を選択」をクリックし、Xbox Series X|S を選びます。",
+"Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself.": "セーブデータをXbox本体に戻せるのは実験的なXboxクラウド転送だけで、これはWindows版のSave Garageで、そのPC上でのみ動作します。",
+"Xbox cloud storage refuses uploads from other apps.": "Xboxのクラウドストレージはほかのアプリからのアップロードを拒否します。",
+"So here, from an Xbox to a PS5 is one way.": "つまり、ここではXboxからPS5への移動は一方向です。",
+"From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps.": "Xboxのクラウドストレージがほかのアプリからのアップロードを拒否するため、ここではXboxからPS5への移動は一方向です。"
 }

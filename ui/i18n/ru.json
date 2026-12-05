@@ -2193,8 +2193,6 @@
 "Send the download back to the PS5": "Отправь загрузку обратно на PS5",
 "Send it as usual.": "Отправь её как обычно.",
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Если игра не загрузит сохранение, нажми Вернуть оригиналы на шаге Отправить обратно, чтобы всё отменить.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "Сохранения пока нельзя вернуть на консоль Xbox, потому что облачное хранилище Xbox отклоняет загрузки из других приложений.",
-"So from an Xbox to a PS5 is one way.": "Так что с Xbox на PS5 путь только в одну сторону.",
 "You’re editing a copy on this computer.": "Ты изменяешь копию на этом компьютере.",
 "Save your edits, then choose where you’ll play it.": "Сохрани изменения, затем выбери, где будешь играть.",
 "Where you’ll play it": "Где ты будешь играть",
@@ -2272,7 +2270,6 @@
 "Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.": "Выбери его файл, папку или zip-архив, затем выбери сохранение. Измени его, если хочешь, и сохрани изменения.",
 "Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.": "Нажми Подготовить к отправке на PS5, затем открой загрузку со своей PS5 и выбери сохранение, куда оно пойдёт. На PS5 оно сохранит название миссии того сохранения.",
 "Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Отправь её как обычно. Если игра не загрузит сохранение, нажми Вернуть оригиналы на шаге Отправить обратно, чтобы всё отменить.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.": "Сохранения пока нельзя вернуть на консоль Xbox, потому что облачное хранилище Xbox отклоняет загрузки из других приложений. Так что с Xbox на PS5 путь только в одну сторону.",
 "You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.": "Ты изменяешь копию на этом компьютере. Сохрани изменения, затем выбери, где будешь играть.",
 "Start the game. It reads the newest version of the save.": "Запусти игру. Она прочитает самую новую версию сохранения.",
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "Перезапусти игру. VIctory сначала упакует твои сохранения в zip-архив в папке Saves, затем поставит импорт на их место.",
@@ -3528,5 +3525,11 @@
 "Next": "Далее",
 "Before you start": "Прежде чем начать",
 "Game": "Игра",
-"Working…": "Выполняется…"
+"Working…": "Выполняется…",
+"These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps.": "Эти файлы нельзя просто так перенести на консоль Xbox, потому что облачное хранилище Xbox отклоняет загрузки из других приложений.",
+"To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.": "Чтобы отправить изменённое сохранение обратно на Xbox, используй экспериментальную передачу через облако Xbox на этом ПК: на шаге «Подключить» нажми «Выбери консоль», затем Xbox Series X|S.",
+"Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself.": "Вернуть сохранения на консоль Xbox можно только экспериментальной передачей через облако Xbox, а она работает только в Save Garage на Windows, на самом ПК.",
+"Xbox cloud storage refuses uploads from other apps.": "Облачное хранилище Xbox отклоняет загрузки из других приложений.",
+"So here, from an Xbox to a PS5 is one way.": "Так что здесь с Xbox на PS5 путь только в одну сторону.",
+"From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps.": "Здесь с Xbox на PS5 путь только в одну сторону, потому что облачное хранилище Xbox отклоняет загрузки из других приложений."
 }

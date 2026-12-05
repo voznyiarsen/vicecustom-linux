@@ -2193,8 +2193,6 @@
 "Send the download back to the PS5": "Odeślij pobranie na PS5",
 "Send it as usual.": "Wyślij je jak zwykle.",
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Jeśli gra nie wczyta zapisu, kliknij Przywróć oryginały w kroku Odeślij, aby to cofnąć.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "Zapisy nie mogą jeszcze wrócić na konsolę Xbox, bo chmura Xbox odrzuca przesyłanie z innych aplikacji.",
-"So from an Xbox to a PS5 is one way.": "Dlatego z Xbox na PS5 to droga w jedną stronę.",
 "You’re editing a copy on this computer.": "Edytujesz kopię na tym komputerze.",
 "Save your edits, then choose where you’ll play it.": "Zapisz zmiany, a potem wybierz, gdzie będziesz grać.",
 "Where you’ll play it": "Gdzie będziesz grać",
@@ -2272,7 +2270,6 @@
 "Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.": "Wybierz jego plik, folder albo archiwum zip, a potem wybierz zapis. Edytuj go, jeśli chcesz, i zapisz zmiany.",
 "Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.": "Kliknij Przygotuj do wysłania na PS5, potem otwórz pobranie z twojej PS5 i wybierz zapis, do którego trafi. Na PS5 zachowuje tytuł misji tamtego zapisu.",
 "Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Wyślij je jak zwykle. Jeśli gra nie wczyta zapisu, kliknij Przywróć oryginały w kroku Odeślij, aby to cofnąć.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.": "Zapisy nie mogą jeszcze wrócić na konsolę Xbox, bo chmura Xbox odrzuca przesyłanie z innych aplikacji. Dlatego z Xbox na PS5 to droga w jedną stronę.",
 "You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.": "Edytujesz kopię na tym komputerze. Zapisz zmiany, a potem wybierz, gdzie będziesz grać.",
 "Start the game. It reads the newest version of the save.": "Uruchom grę. Gra wczyta najnowszą wersję zapisu.",
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "Uruchom grę ponownie. VIctory najpierw pakuje twoje zapisy do archiwum zip w folderze Saves, a potem wstawia import na ich miejsce.",
@@ -3528,5 +3525,11 @@
 "Next": "Dalej",
 "Before you start": "Zanim zaczniesz",
 "Game": "Gra",
-"Working…": "Trwa…"
+"Working…": "Trwa…",
+"These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps.": "Te pliki nie trafią same na konsolę Xbox, bo chmura Xbox odrzuca przesyłanie z innych aplikacji.",
+"To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.": "Aby wysłać edytowany zapis z powrotem na Xbox, użyj eksperymentalnego transferu przez chmurę Xbox na tym PC: w kroku Połącz kliknij Wybierz konsolę, a potem Xbox Series X|S.",
+"Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself.": "Zapisy mogą wrócić na konsolę Xbox tylko przez eksperymentalny transfer przez chmurę Xbox, który działa tylko w Save Garage na Windows, na samym komputerze.",
+"Xbox cloud storage refuses uploads from other apps.": "Chmura Xbox odrzuca przesyłanie z innych aplikacji.",
+"So here, from an Xbox to a PS5 is one way.": "Dlatego tutaj z Xbox na PS5 to droga w jedną stronę.",
+"From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps.": "Tutaj z Xbox na PS5 to droga w jedną stronę, bo chmura Xbox odrzuca przesyłanie z innych aplikacji."
 }

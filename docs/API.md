@@ -1386,10 +1386,11 @@ edited like a PS5 one. Nothing of it has been tried on an Xbox: every response s
 `"tested": false`, and the page should say "Not tested yet" wherever it offers it. Story saves only (`SARC0000` to
 `SARC0015`); the Player and SettingsProfileSettings files are refused.
 
-**There is no known way to copy a save to or from a retail Xbox Series console.** Microsoft's console has no file
-access, no USB copy and no save export; Dev Mode doesn't run retail games; the official tool that downloads cloud saves
-is for the game's publisher; unofficial cloud downloaders only read, and none is known to put a save back. So these
-endpoints are for files a player already has, and for when a way to move them appears.
+**These endpoints don't copy a save to or from a retail Xbox Series console.** Microsoft's console has no file access,
+no USB copy and no save export, and Dev Mode doesn't run retail games, so they are for files a player already has. The
+one way back onto a console is the experimental Windows-only Xbox cloud transfer (pull request #120, "Windows Xbox
+cloud branch" below), which works through the Xbox app's own sign-in on the PC; everywhere else an Xbox save goes one
+way.
 
 ### The container
 
@@ -1489,9 +1490,11 @@ the player puts in place. None of it has been tried on an Xbox, VIctory or Whipl
 a PS5: every answer says `"experimental": true` and `"tested": false`, and the page shows "Experimental, not tested yet".
 Story saves only (`SARC0000` to `SARC0015`).
 
-**An edited save can't go back onto a retail Xbox Series console.** Xbox cloud storage refuses uploads from other apps
-(HTTP 403 for every token a community tool can get; the write path needs the publisher's developer account), there is
-no USB copy or save export on the console, and Dev Mode doesn't run retail games. What does work is one way: a player
+**An edited save goes back onto a retail Xbox Series console only through the experimental Windows-only Xbox cloud
+transfer** (pull request #120, "Windows Xbox cloud branch" below; the page says so, on Windows with how to choose it,
+elsewhere that it needs Save Garage on Windows). Xbox cloud storage refuses uploads from other apps (HTTP 403 for every
+token a community tool can get), there is no USB copy or save export on the console, and Dev Mode doesn't run retail
+games. Without it, it is one way: a player
 downloads their own cloud save, read-only, with a tool such as
 [xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) (MIT), which signs in on
 Microsoft's own page. Save Garage links to it and never bundles, runs or automates it, never signs in to Microsoft and
@@ -1573,7 +1576,7 @@ the game's container from the slot's `chives.dat`, so it can go to another platf
 
 | Target, mode | The download | How it goes in |
 |---|---|---|
-| `xbox` | `SARC0003-xbox.zip`: `SARC0003/Save Game Data` (the container, version 2) and `SARC0003/Save Game Header` | For PC builds that read the Xbox files. It can't go back onto a retail Xbox |
+| `xbox` | `SARC0003-xbox.zip`: `SARC0003/Save Game Data` (the container, version 2) and `SARC0003/Save Game Header` | For PC builds that read the Xbox files. It can't go onto a retail Xbox by itself; only the Windows Xbox cloud transfer sends saves back |
 | `victory` `profile` | `Save Garage - SARC0003 for VIctory.zip`: the player's `saves/` with only that slot changed, the Player profile kept, without the settings containers and `storage/` (VIctory's own export leaves them out, and its import keeps the player's) | Put it in VIctory's Saves folder, where F1 > EXPORT SAVE puts its zips, then F1 > IMPORT SAVE, and restart the game: VIctory zips the old saves first ("backup before import …"), then replaces `saves/` whole |
 | `victory` `alone` | the same zip with this one save | The same; every other save the player has on VIctory goes |
 | `victory` or `whiplash` `folder` | `Save Garage - SARC0003 folder.zip`: `7952987A/saves/…/SARC0003~<hash>/v<N>/` with a version above any the player has (1000 when the profile isn't known) | With the game closed, copy `7952987A` into the game's data folder and let it merge; the game reads the newest version |

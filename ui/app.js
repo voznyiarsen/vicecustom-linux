@@ -960,8 +960,9 @@
   // or another. The Xbox format needs the key file (/api/xbox/keys), which Save Garage never ships: the player downloads
   // it, only when they ask, or loads their own copy. A save goes to a PS5 through a save of a download (pull request
   // #34's recovery); a save of the PS5 download goes to the other platforms the same way as a file. An Xbox save comes
-  // from the player's own cloud storage, downloaded with a read-only tool Save Garage links to and never runs, and
-  // nothing goes back onto an Xbox: Xbox cloud storage refuses uploads from other apps.
+  // from the player's own cloud storage, downloaded with a read-only tool Save Garage links to and never runs. Xbox cloud
+  // storage refuses uploads from other apps, so the only way back onto an Xbox is the experimental Xbox cloud transfer
+  // (pull request #120), which works only where SGPlatformChoice.isSupported(): Windows, on the PC itself.
   const PLAT = {ps5: 'PS5', xbox: 'Xbox Series', victory: 'VIctory', whiplash: 'Whiplash'};
   const XBOX_FORMAT = ['xbox', 'victory', 'whiplash'];
   const XBOX_TOOL = 'https://github.com/ardax12/xbox-cloud-save-downloader';
@@ -980,7 +981,17 @@
       profile: platform === 'whiplash' ? 'A zip of Whiplash saves' : 'A zip of VIctory saves',
       asav: platform === 'ps5' ? 'A PS5 save container' : platform === 'xbox' ? 'An Xbox save file' : 'A save file of a slot folder'}[kind] || 'Save files';
   }
-  const XBOX_ONE_WAY = 'Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.';
+  // the way back onto an Xbox, as it is for this page: on Windows (on the PC itself) the experimental Xbox cloud transfer,
+  // elsewhere only a pointer to it
+  const XBOX_BACK_HERE = 'To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.';
+  const XBOX_BACK_ELSEWHERE = 'Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself. Xbox cloud storage refuses uploads from other apps.';
+  const xboxBackHere = () => window.SGPlatformChoice?.isSupported() === true;
+  const xboxBack = () => xboxBackHere()
+    ? 'These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps. ' + XBOX_BACK_HERE
+    : XBOX_BACK_ELSEWHERE;
+  const xboxOneWay = () => xboxBackHere()
+    ? 'From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps. ' + XBOX_BACK_HERE
+    : XBOX_BACK_ELSEWHERE + ' So here, from an Xbox to a PS5 is one way.';
 
   // what /api/platform/status says: whether the key file is set up, and how big an upload may be
   let platStatus = null, platAsked = false;
@@ -1189,7 +1200,7 @@
   // under the file picker: the way from an Xbox to a PS5, and the key file
   const platGuides = () => `<div class="plat-guides">
       <details class="plat-more" data-keep="xboxGuide" ${S.keep.xboxGuide ? 'open' : ''}><summary><span class="pm-text"><span>From an Xbox to a PS5</span>${riskTag('platform')}</span></summary>
-        <div class="plat-more-body">${journey('get', 'xbox')}<p class="note">Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.</p></div></details>
+        <div class="plat-more-body">${journey('get', 'xbox')}<p class="note">${xboxOneWay()}</p></div></details>
       <details class="plat-more" data-keep="keys" ${S.keep.keys ? 'open' : ''}><summary><span class="pm-text"><span>The key file for Xbox, VIctory and Whiplash saves</span><span data-keys-pill>${keysPill()}</span></span></summary>
         <div class="plat-more-body" data-keys>${keysBody()}</div></details></div>`;
 
@@ -1253,7 +1264,7 @@
           ${unsaved}${keys}<div class="row">${go('Download for Garlic Manager')}</div>${err}${done}</details>`;
     }
     if (dest === 'xbox') {
-      return `<div class="callout"><div>${XBOX_ONE_WAY}</div><div>This download is the Save Game Data and Save Game Header files an Xbox keeps for a save, for PC builds that read them.</div></div>
+      return `<div class="callout"><div>${xboxBack()}</div><div>This download is the Save Game Data and Save Game Header files an Xbox keeps for a save, for PC builds that read them.</div></div>
         ${slotPick}${unsaved}${keys}<div class="row">${go('Download the Xbox files')}</div>${err}${done}`;
     }
     const hows = `<fieldset class="plat-how"><legend>What to download</legend>${HOWS[dest].map(([k, title, help]) => `

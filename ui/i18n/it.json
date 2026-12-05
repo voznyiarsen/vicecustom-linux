@@ -2193,8 +2193,6 @@
 "Send the download back to the PS5": "Reinvia il download alla PS5",
 "Send it as usual.": "Invialo come al solito.",
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Se il gioco non carica il salvataggio, fai clic su Ripristina gli originali al passaggio Reinvia per annullare.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "I salvataggi non possono ancora tornare su una console Xbox, perché l’archiviazione cloud di Xbox rifiuta i caricamenti da altre app.",
-"So from an Xbox to a PS5 is one way.": "Quindi da una Xbox a una PS5 è un viaggio di sola andata.",
 "You’re editing a copy on this computer.": "Stai modificando una copia su questo computer.",
 "Save your edits, then choose where you’ll play it.": "Salva le modifiche, poi scegli dove giocherai.",
 "Where you’ll play it": "Dove giocherai",
@@ -2272,7 +2270,6 @@
 "Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.": "Scegli il suo file, la sua cartella o il suo zip, poi scegli il salvataggio. Modificalo se vuoi, e salva le modifiche.",
 "Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.": "Fai clic su Prepara l’invio alla PS5, poi apri un download della tua PS5 e scegli il salvataggio in cui va. Mantiene sulla PS5 il titolo della missione di quel salvataggio.",
 "Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Invialo come al solito. Se il gioco non carica il salvataggio, fai clic su Ripristina gli originali al passaggio Reinvia per annullare.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.": "I salvataggi non possono ancora tornare su una console Xbox, perché l’archiviazione cloud di Xbox rifiuta i caricamenti da altre app. Quindi da una Xbox a una PS5 è un viaggio di sola andata.",
 "You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.": "Stai modificando una copia su questo computer. Salva le modifiche, poi scegli dove giocherai.",
 "Start the game. It reads the newest version of the save.": "Avvia il gioco. Legge la versione più recente del salvataggio.",
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "Riavvia il gioco. VIctory prima mette i tuoi salvataggi in uno zip nella cartella Saves, poi mette l’importazione al loro posto.",
@@ -3528,5 +3525,11 @@
 "Next": "Avanti",
 "Before you start": "Prima di iniziare",
 "Game": "Gioco",
-"Working…": "In corso…"
+"Working…": "In corso…",
+"These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps.": "Questi file non possono andare da soli su una console Xbox, perché l’archiviazione cloud di Xbox rifiuta i caricamenti da altre app.",
+"To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.": "Per rimandare un salvataggio modificato sulla tua Xbox, usa il trasferimento cloud Xbox sperimentale su questo PC: al passaggio Connetti, fai clic su Scegli la tua console, poi su Xbox Series X|S.",
+"Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself.": "I salvataggi possono tornare su una console Xbox solo con il trasferimento cloud Xbox sperimentale, che funziona solo in Save Garage su Windows, sul PC stesso.",
+"Xbox cloud storage refuses uploads from other apps.": "L’archiviazione cloud di Xbox rifiuta i caricamenti da altre app.",
+"So here, from an Xbox to a PS5 is one way.": "Quindi qui, da una Xbox a una PS5 è un viaggio di sola andata.",
+"From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps.": "Qui, da una Xbox a una PS5 è un viaggio di sola andata, perché l’archiviazione cloud di Xbox rifiuta i caricamenti da altre app."
 }

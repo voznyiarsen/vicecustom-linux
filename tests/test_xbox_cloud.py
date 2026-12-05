@@ -388,5 +388,35 @@ class SecurityFixes(unittest.TestCase):
                 self.assertEqual(app.H._local_only(h, token=False), ok)
 
 
+class WayBackText(unittest.TestCase):
+    """The page no longer says saves can't go back onto an Xbox: on Windows it points to the cloud transfer."""
+    REPO = Path(__file__).resolve().parents[1]
+    EN = ['These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps.',
+          'To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.',
+          'Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself.',
+          'Xbox cloud storage refuses uploads from other apps.',
+          'So here, from an Xbox to a PS5 is one way.',
+          'From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps.']
+
+    def test_page_and_every_language(self):
+        app_js = (self.REPO / 'ui' / 'app.js').read_text(encoding='utf-8')
+        self.assertNotIn('back onto an Xbox console yet', app_js)
+        self.assertIn("window.SGPlatformChoice?.isSupported() === true", app_js)
+        files = sorted((self.REPO / 'ui' / 'i18n').glob('*.json'))
+        self.assertEqual(len(files), 12)
+        for s in self.EN:
+            self.assertIn(s, app_js)
+            for f in files:
+                d = json.loads(f.read_text(encoding='utf-8'))
+                self.assertTrue(d.get(s), (f.name, s))
+                self.assertNotIn('—', d[s])
+                self.assertFalse(any('back onto an Xbox console yet' in k for k in d), f.name)
+
+    def test_readme(self):
+        readme = (self.REPO / 'README.md').read_text(encoding='utf-8')
+        self.assertNotIn("can't go back onto an Xbox console yet", readme)
+        self.assertIn('Saves go\n  back onto an Xbox console only through the experimental', readme)
+
+
 if __name__ == '__main__':
     unittest.main()

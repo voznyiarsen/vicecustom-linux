@@ -2193,8 +2193,6 @@
 "Send the download back to the PS5": "أرسل التنزيل إلى جهاز PS5 مرة أخرى",
 "Send it as usual.": "أرسله كالمعتاد.",
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "إذا لم تحمّل اللعبة ملف الحفظ، فانقر على استعادة النسخ الأصلية في خطوة إرجاع للتراجع عن ذلك.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "لا يمكن إعادة ملفات الحفظ إلى جهاز Xbox بعد، لأن التخزين السحابي في Xbox يرفض الرفع من التطبيقات الأخرى.",
-"So from an Xbox to a PS5 is one way.": "لذا فالانتقال من Xbox إلى PS5 باتجاه واحد.",
 "You’re editing a copy on this computer.": "أنت تعدّل نسخة على هذا الحاسوب.",
 "Save your edits, then choose where you’ll play it.": "احفظ تعديلاتك، ثم اختر أين ستلعب.",
 "Where you’ll play it": "أين ستلعب",
@@ -2272,7 +2270,6 @@
 "Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.": "اختر ملفه أو مجلده أو ملف zip الخاص به، ثم اختر ملف الحفظ. عدّله إن شئت، واحفظ تعديلاتك.",
 "Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.": "انقر على التحضير للإرسال إلى جهاز PS5، ثم افتح تنزيلًا من جهاز PS5 الخاص بك واختر ملف الحفظ الذي سيدخل فيه. يحتفظ بعنوان مهمة ملف الحفظ ذاك على جهاز PS5.",
 "Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "أرسله كالمعتاد. إذا لم تحمّل اللعبة ملف الحفظ، فانقر على استعادة النسخ الأصلية في خطوة إرجاع للتراجع عن ذلك.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.": "لا يمكن إعادة ملفات الحفظ إلى جهاز Xbox بعد، لأن التخزين السحابي في Xbox يرفض الرفع من التطبيقات الأخرى. لذا فالانتقال من Xbox إلى PS5 باتجاه واحد.",
 "You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.": "أنت تعدّل نسخة على هذا الحاسوب. احفظ تعديلاتك، ثم اختر أين ستلعب.",
 "Start the game. It reads the newest version of the save.": "شغّل اللعبة. تقرأ اللعبة أحدث إصدار من ملف الحفظ.",
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "شغّل اللعبة مرة أخرى. يضع VIctory أولًا ملفات حفظك في ملف zip داخل مجلد Saves، ثم يضع الاستيراد مكانها.",
@@ -3528,5 +3525,11 @@
 "Next": "التالي",
 "Before you start": "قبل أن تبدأ",
 "Game": "اللعبة",
-"Working…": "جارٍ العمل…"
+"Working…": "جارٍ العمل…",
+"These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps.": "لا يمكن نقل هذه الملفات وحدها إلى جهاز Xbox، لأن التخزين السحابي في Xbox يرفض الرفع من التطبيقات الأخرى.",
+"To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.": "لإرسال ملف حفظ معدّل إلى جهاز Xbox الخاص بك، استخدم النقل السحابي التجريبي لـ Xbox على هذا الكمبيوتر: في خطوة اتصال، انقر على اختر جهازك، ثم على Xbox Series X|S.",
+"Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself.": "لا يمكن إعادة ملفات الحفظ إلى جهاز Xbox إلا عبر النقل السحابي التجريبي لـ Xbox، وهو يعمل فقط في Save Garage على Windows، على الكمبيوتر نفسه.",
+"Xbox cloud storage refuses uploads from other apps.": "التخزين السحابي في Xbox يرفض الرفع من التطبيقات الأخرى.",
+"So here, from an Xbox to a PS5 is one way.": "لذا فالانتقال هنا من Xbox إلى PS5 باتجاه واحد.",
+"From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps.": "الانتقال هنا من Xbox إلى PS5 باتجاه واحد، لأن التخزين السحابي في Xbox يرفض الرفع من التطبيقات الأخرى."
 }

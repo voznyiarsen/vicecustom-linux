@@ -2193,8 +2193,6 @@
 "Send the download back to the PS5": "Stuur de download terug naar de PS5",
 "Send it as usual.": "Stuur hem zoals altijd.",
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Als het spel de savegame niet laadt, klik dan bij de stap Terugsturen op Originelen terugzetten om het ongedaan te maken.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "Savegames kunnen nog niet terug naar een Xbox-console, omdat de cloudopslag van Xbox uploads van andere apps weigert.",
-"So from an Xbox to a PS5 is one way.": "Van een Xbox naar een PS5 gaat dus maar één kant op.",
 "You’re editing a copy on this computer.": "Je bewerkt een kopie op deze computer.",
 "Save your edits, then choose where you’ll play it.": "Sla je wijzigingen op en kies dan waar je gaat spelen.",
 "Where you’ll play it": "Waar je gaat spelen",
@@ -2272,7 +2270,6 @@
 "Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.": "Kies het bestand, de map of de zip ervan, en kies dan de savegame. Bewerk hem als je wilt en sla je wijzigingen op.",
 "Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.": "Klik op Versturen naar de PS5 voorbereiden, open dan een download van je PS5 en kies de savegame waar hij in komt. Hij houdt op de PS5 de missietitel van die savegame.",
 "Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Stuur hem zoals altijd. Als het spel de savegame niet laadt, klik dan bij de stap Terugsturen op Originelen terugzetten om het ongedaan te maken.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.": "Savegames kunnen nog niet terug naar een Xbox-console, omdat de cloudopslag van Xbox uploads van andere apps weigert. Van een Xbox naar een PS5 gaat dus maar één kant op.",
 "You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.": "Je bewerkt een kopie op deze computer. Sla je wijzigingen op en kies dan waar je gaat spelen.",
 "Start the game. It reads the newest version of the save.": "Start het spel. Het leest de nieuwste versie van de savegame.",
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "Start het spel opnieuw. VIctory zet je savegames eerst in een zip in de map Saves, en zet dan de import op hun plaats.",
@@ -3528,5 +3525,11 @@
 "Next": "Volgende",
 "Before you start": "Voordat je begint",
 "Game": "Spel",
-"Working…": "Bezig…"
+"Working…": "Bezig…",
+"These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps.": "Deze bestanden kunnen niet zomaar naar een Xbox-console, omdat de cloudopslag van Xbox uploads van andere apps weigert.",
+"To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.": "Wil je een bewerkte savegame terugsturen naar je Xbox, gebruik dan de experimentele Xbox-cloudoverdracht op deze pc: klik bij de stap Verbinden op Kies je console en daarna op Xbox Series X|S.",
+"Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself.": "Savegames kunnen alleen terug naar een Xbox-console met de experimentele Xbox-cloudoverdracht, die alleen werkt in Save Garage op Windows, op de pc zelf.",
+"Xbox cloud storage refuses uploads from other apps.": "De cloudopslag van Xbox weigert uploads van andere apps.",
+"So here, from an Xbox to a PS5 is one way.": "Hier gaat het van een Xbox naar een PS5 dus maar één kant op.",
+"From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps.": "Van een Xbox naar een PS5 gaat het hier maar één kant op, omdat de cloudopslag van Xbox uploads van andere apps weigert."
 }

@@ -2193,8 +2193,6 @@
 "Send the download back to the PS5": "Sende den Download zurück an die PS5",
 "Send it as usual.": "Sende ihn wie gewohnt.",
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Wenn das Spiel den Spielstand nicht lädt, klicke im Schritt Zurücksenden auf Originale wiederherstellen, um es rückgängig zu machen.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "Spielstände können noch nicht zurück auf eine Xbox-Konsole, weil der Xbox-Cloudspeicher Uploads anderer Apps ablehnt.",
-"So from an Xbox to a PS5 is one way.": "Von einer Xbox auf eine PS5 geht es also nur in eine Richtung.",
 "You’re editing a copy on this computer.": "Du bearbeitest eine Kopie auf diesem Computer.",
 "Save your edits, then choose where you’ll play it.": "Speichere deine Änderungen und wähle dann, wo du spielen wirst.",
 "Where you’ll play it": "Wo du spielen wirst",
@@ -2272,7 +2270,6 @@
 "Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.": "Wähle seine Datei, seinen Ordner oder seine ZIP-Datei und dann den Spielstand. Bearbeite ihn, wenn du willst, und speichere deine Änderungen.",
 "Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.": "Klicke auf Senden an die PS5 vorbereiten, öffne dann einen Download deiner PS5 und wähle den Spielstand, in den er kommt. Er behält auf der PS5 den Missionstitel dieses Spielstands.",
 "Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "Sende ihn wie gewohnt. Wenn das Spiel den Spielstand nicht lädt, klicke im Schritt Zurücksenden auf Originale wiederherstellen, um es rückgängig zu machen.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.": "Spielstände können noch nicht zurück auf eine Xbox-Konsole, weil der Xbox-Cloudspeicher Uploads anderer Apps ablehnt. Von einer Xbox auf eine PS5 geht es also nur in eine Richtung.",
 "You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.": "Du bearbeitest eine Kopie auf diesem Computer. Speichere deine Änderungen und wähle dann, wo du spielen wirst.",
 "Start the game. It reads the newest version of the save.": "Starte das Spiel. Es liest die neueste Version des Spielstands.",
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "Starte das Spiel neu. VIctory packt deine Spielstände zuerst als ZIP-Datei in den Ordner Saves und setzt dann den Import an ihre Stelle.",
@@ -3528,5 +3525,11 @@
 "Next": "Weiter",
 "Before you start": "Bevor du anfängst",
 "Game": "Spiel",
-"Working…": "Wird ausgeführt…"
+"Working…": "Wird ausgeführt…",
+"These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps.": "Diese Dateien können nicht von sich aus auf eine Xbox-Konsole, weil der Xbox-Cloudspeicher Uploads anderer Apps ablehnt.",
+"To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.": "Um einen bearbeiteten Spielstand zurück auf deine Xbox zu senden, nutze die experimentelle Xbox-Cloud-Übertragung auf diesem PC: Klicke im Schritt Verbinden auf Wähle deine Konsole, dann auf Xbox Series X|S.",
+"Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself.": "Spielstände können nur mit der experimentellen Xbox-Cloud-Übertragung zurück auf eine Xbox-Konsole, und die funktioniert nur in Save Garage unter Windows, am PC selbst.",
+"Xbox cloud storage refuses uploads from other apps.": "Der Xbox-Cloudspeicher lehnt Uploads anderer Apps ab.",
+"So here, from an Xbox to a PS5 is one way.": "Hier geht es von einer Xbox auf eine PS5 also nur in eine Richtung.",
+"From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps.": "Von einer Xbox auf eine PS5 geht es hier nur in eine Richtung, weil der Xbox-Cloudspeicher Uploads anderer Apps ablehnt."
 }

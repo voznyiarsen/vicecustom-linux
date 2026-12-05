@@ -2193,8 +2193,6 @@
 "Send the download back to the PS5": "다운로드를 PS5로 다시 보내기",
 "Send it as usual.": "평소처럼 보내세요.",
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "게임이 세이브를 불러오지 못하면 ‘보내기’ 단계에서 ‘원본 되돌리기’를 눌러 되돌리세요.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "Xbox 클라우드 저장소가 다른 앱의 업로드를 거부해서, 세이브를 아직 Xbox 콘솔로 되돌릴 수 없어요.",
-"So from an Xbox to a PS5 is one way.": "그래서 Xbox에서 PS5로는 한쪽 방향으로만 갈 수 있어요.",
 "You’re editing a copy on this computer.": "이 컴퓨터에 있는 사본을 편집하고 있어요.",
 "Save your edits, then choose where you’ll play it.": "수정 사항을 저장한 다음, 어디서 플레이할지 고르세요.",
 "Where you’ll play it": "플레이할 곳",
@@ -2272,7 +2270,6 @@
 "Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.": "그 파일, 폴더 또는 zip 파일을 고른 다음 세이브를 고르세요. 원하면 편집하고, 수정 사항을 저장하세요.",
 "Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.": "‘PS5로 보낼 준비하기’를 누른 다음 PS5 다운로드를 열고, 이 세이브가 들어갈 세이브를 고르세요. PS5에서는 그 세이브의 미션 제목이 그대로 남아요.",
 "Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "평소처럼 보내세요. 게임이 세이브를 불러오지 못하면 ‘보내기’ 단계에서 ‘원본 되돌리기’를 눌러 되돌리세요.",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.": "Xbox 클라우드 저장소가 다른 앱의 업로드를 거부해서, 세이브를 아직 Xbox 콘솔로 되돌릴 수 없어요. 그래서 Xbox에서 PS5로는 한쪽 방향으로만 갈 수 있어요.",
 "You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.": "이 컴퓨터에 있는 사본을 편집하고 있어요. 수정 사항을 저장한 다음, 어디서 플레이할지 고르세요.",
 "Start the game. It reads the newest version of the save.": "게임을 시작하세요. 게임이 세이브의 최신 버전을 읽어요.",
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "게임을 다시 시작하세요. VIctory는 먼저 내 세이브들을 Saves 폴더에 zip 파일로 묶어 두고, 그다음 가져온 것을 그 자리에 넣어요.",
@@ -3528,5 +3525,11 @@
 "Next": "다음",
 "Before you start": "시작하기 전에",
 "Game": "게임",
-"Working…": "작업 중…"
+"Working…": "작업 중…",
+"These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps.": "Xbox 클라우드 저장소가 다른 앱의 업로드를 거부해서, 이 파일만으로는 Xbox 콘솔에 넣을 수 없어요.",
+"To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.": "편집한 세이브를 Xbox로 다시 보내려면 이 PC에서 실험적 Xbox 클라우드 전송을 사용하세요. 연결 단계에서 콘솔 선택을 누른 다음 Xbox Series X|S를 누르세요.",
+"Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself.": "세이브는 실험적 Xbox 클라우드 전송으로만 Xbox 콘솔로 되돌릴 수 있고, 이 기능은 Windows용 Save Garage에서 그 PC에서 직접 사용할 때만 작동해요.",
+"Xbox cloud storage refuses uploads from other apps.": "Xbox 클라우드 저장소는 다른 앱의 업로드를 거부해요.",
+"So here, from an Xbox to a PS5 is one way.": "그래서 여기서는 Xbox에서 PS5로 한쪽 방향으로만 갈 수 있어요.",
+"From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps.": "Xbox 클라우드 저장소가 다른 앱의 업로드를 거부해서, 여기서는 Xbox에서 PS5로 한쪽 방향으로만 갈 수 있어요."
 }

@@ -2194,8 +2194,6 @@
 "Send the download back to the PS5": "把这次下载传回 PS5",
 "Send it as usual.": "像平常一样传回。",
 "If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "如果游戏无法读取存档，请在“传回”步骤点击“恢复原档”来撤销。",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.": "存档暂时还不能放回 Xbox 主机，因为 Xbox 云存储会拒绝其他应用的上传。",
-"So from an Xbox to a PS5 is one way.": "所以从 Xbox 到 PS5 是单向的。",
 "You’re editing a copy on this computer.": "你正在修改这台电脑上的一份副本。",
 "Save your edits, then choose where you’ll play it.": "请先保存修改，然后选择要在哪里玩。",
 "Where you’ll play it": "要在哪里玩",
@@ -2273,7 +2271,6 @@
 "Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.": "选择它的文件、文件夹或 zip 压缩包，然后选择存档。需要的话可以修改，然后保存修改。",
 "Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.": "点击“准备传回 PS5”，然后打开你 PS5 的某次下载，选择它要放入的存档。在 PS5 上会沿用那个存档的任务名称。",
 "Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.": "像平常一样传回。如果游戏无法读取存档，请在“传回”步骤点击“恢复原档”来撤销。",
-"Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.": "存档暂时还不能放回 Xbox 主机，因为 Xbox 云存储会拒绝其他应用的上传。所以从 Xbox 到 PS5 是单向的。",
 "You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.": "你正在修改这台电脑上的一份副本。请先保存修改，然后选择要在哪里玩。",
 "Start the game. It reads the newest version of the save.": "启动游戏。游戏会读取存档的最新版本。",
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "重新启动游戏。VIctory 会先把你的存档打包成 zip 放进 Saves 文件夹，然后用导入的存档替换它们。",
@@ -3531,5 +3528,11 @@
 "Next": "下一步",
 "Before you start": "开始之前",
 "Game": "游戏",
-"Working…": "处理中…"
+"Working…": "处理中…",
+"These files can’t go onto an Xbox console by themselves, because Xbox cloud storage refuses uploads from other apps.": "这些文件无法单独放到 Xbox 主机上，因为 Xbox 云存储会拒绝其他应用的上传。",
+"To send an edited save back to your Xbox, use the experimental Xbox cloud transfer on this PC: on the Connect step, click Choose your console, then Xbox Series X|S.": "要把编辑过的存档发回你的 Xbox，请在这台电脑上使用实验性的 Xbox 云传输：在“连接”步骤中点击“选择你的主机”，然后点击 Xbox Series X|S。",
+"Saves can go back onto an Xbox console only with the experimental Xbox cloud transfer, which works only in Save Garage on Windows, on the PC itself.": "存档只能通过实验性的 Xbox 云传输放回 Xbox 主机，而它只能在 Windows 上的 Save Garage 中、在这台电脑本机上使用。",
+"Xbox cloud storage refuses uploads from other apps.": "Xbox 云存储会拒绝其他应用的上传。",
+"So here, from an Xbox to a PS5 is one way.": "所以在这里，从 Xbox 到 PS5 是单向的。",
+"From an Xbox to a PS5 is one way here, because Xbox cloud storage refuses uploads from other apps.": "在这里，从 Xbox 到 PS5 是单向的，因为 Xbox 云存储会拒绝其他应用的上传。"
 }
