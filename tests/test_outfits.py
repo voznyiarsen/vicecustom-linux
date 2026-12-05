@@ -232,7 +232,8 @@ class Read(unittest.TestCase):
         ls = c['lucia']['outfitSlots']                                           # the 11 outfit slots, for the clear/replace controls
         self.assertEqual([s['slot'] for s in ls], sorted('%08x' % s for s in O.OUTFIT_SLOTS))
         self.assertEqual([(s['empty'], s['has']) for s in ls if not s['empty']], [(False, None)])   # only e251a9c6, her own outfit
-        self.assertEqual(next(s for s in ls if s['slot'] == 'e251a9c6'), {'slot': 'e251a9c6', 'empty': False, 'has': None, 'listed': True})
+        self.assertEqual(next(s for s in ls if s['slot'] == 'e251a9c6'), {'slot': 'e251a9c6', 'empty': False, 'has': None, 'listed': True,
+                                                                         'leftover': False})
         self.assertEqual([s['slot'] for s in ls if not s['listed']], ['a1205245'])  # the one the game's wardrobe doesn't list
         self.assertTrue(all(s['empty'] and s['has'] is None for s in c['jason']['outfitSlots']))     # Jason's are all empty
         states = {o['id']: o['state'] for o in c['lucia']['outfits']}

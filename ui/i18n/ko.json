@@ -3165,5 +3165,8 @@
 "Luxury watch: gang hideouts hand these out.": "고급 시계: 갱단 은신처에서 얻습니다.",
 "Owning one first may stop a hideout’s watch counting as picked up.": "미리 가지고 있으면 은신처의 시계를 주운 것으로 처리되지 않을 수 있습니다.",
 "Include luxury watches": "고급 시계 포함",
-"Only if you’ve looted the gang hideouts’ watches.": "갱단 은신처의 시계를 이미 털었을 때만."
+"Only if you’ve looted the gang hideouts’ watches.": "갱단 은신처의 시계를 이미 털었을 때만.",
+"One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "이름만 있고 의상이 없는 의상 슬롯이 1개 있습니다: 게임이 비운 것이며 목록에 표시되지 않습니다.",
+"{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "이름만 있고 의상이 없는 의상 슬롯이 {0}개 있습니다: 게임이 비운 것이며 목록에 표시되지 않습니다.",
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage는 이를 빈 슬롯으로 세고 의상을 넣을 수 있습니다(PS5에서 아직 테스트되지 않음)."
 }

@@ -3165,5 +3165,8 @@
 "Luxury watch: gang hideouts hand these out.": "Luxe horloge: bendeschuilplaatsen geven deze.",
 "Owning one first may stop a hideout’s watch counting as picked up.": "Heb je er al een, dan telt het horloge van een schuilplaats misschien niet als opgepakt.",
 "Include luxury watches": "Luxe horloges meenemen",
-"Only if you’ve looted the gang hideouts’ watches.": "Alleen als je de horloges uit de bendeschuilplaatsen al hebt buitgemaakt."
+"Only if you’ve looted the gang hideouts’ watches.": "Alleen als je de horloges uit de bendeschuilplaatsen al hebt buitgemaakt.",
+"One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "Eén outfitplek heeft een naam maar geen kledingstukken: de game heeft hem geleegd en toont hem niet.",
+"{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "{0} outfitplekken hebben een naam maar geen kledingstukken: de game heeft ze geleegd en toont ze niet.",
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage telt ze als leeg en kan er een outfit in zetten (nog niet getest op een PS5)."
 }

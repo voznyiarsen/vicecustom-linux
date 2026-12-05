@@ -321,7 +321,9 @@ the player's own: left alone); `null` while `problem` names a layout the edit re
 `catalog` (clothing the Wardrobe can add to this character), `owned` (in its inventory; `null` while `itemsProblem` says
 the inventory can't be read, and then no garment can be added) and `n` (a name a hash search found, for garments the
 catalogue doesn't name; `types` gives the words for their types). `free` and `inUse` count the character's 11 outfit
-slots.
+slots. `leftovers` counts the ones holding a name but no garments, which the game emptied itself and doesn't list: they
+count as empty (each `outfitSlots` entry has `leftover`), so an add may write over one (1.50.0, not tested on a PS5 yet).
+A name with no garments that is the game's "Outfit" (`cbe62f7c`) is a naked outfit the player saved and stays in use.
 
 ## GET /api/garage?file=…
 
@@ -932,7 +934,7 @@ one per slot, with the same 31 slot keys in the same order in every save:
 ```
 
 11 of the 31 slots hold saved outfits: in every save each holds either the empty record (no garments, WardrobeName 0,
-flag 0) or a named outfit. The game names an outfit a player saves "Outfit" (`cbe62f7c`). The other 20 slots are the
+flag 0) or a named outfit, which may have no garments left (the game drops the ones it rejects at a load). The game names an outfit a player saves "Outfit" (`cbe62f7c`). The other 20 slots are the
 game's own (the outfit being worn, story outfits, sets of dozens of garments) and are never named or touched.
 
 The outfits offered are the mega save's 11 named outfits a character; 9 a character are the same record in the same

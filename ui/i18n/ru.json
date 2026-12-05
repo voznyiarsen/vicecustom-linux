@@ -3165,5 +3165,8 @@
 "Luxury watch: gang hideouts hand these out.": "Дорогие часы: их дают убежища банд.",
 "Owning one first may stop a hideout’s watch counting as picked up.": "Если они у тебя уже есть, часы из убежища могут не засчитаться как подобранные.",
 "Include luxury watches": "Включить дорогие часы",
-"Only if you’ve looted the gang hideouts’ watches.": "Только если ты уже забрал часы из убежищ банд."
+"Only if you’ve looted the gang hideouts’ watches.": "Только если ты уже забрал часы из убежищ банд.",
+"One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "Один слот костюма имеет название, но в нём нет одежды: игра очистила его и не показывает.",
+"{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "Слотов костюмов с названием, но без одежды: {0}. Игра очистила их и не показывает.",
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage считает их пустыми и может положить туда костюм (на PS5 ещё не проверено)."
 }

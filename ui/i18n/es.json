@@ -3165,5 +3165,8 @@
 "Luxury watch: gang hideouts hand these out.": "Reloj de lujo: los escondites de las bandas los dan.",
 "Owning one first may stop a hideout’s watch counting as picked up.": "Tener uno antes puede hacer que el reloj de un escondite no cuente como recogido.",
 "Include luxury watches": "Incluir relojes de lujo",
-"Only if you’ve looted the gang hideouts’ watches.": "Solo si ya has saqueado los relojes de los escondites de las bandas."
+"Only if you’ve looted the gang hideouts’ watches.": "Solo si ya has saqueado los relojes de los escondites de las bandas.",
+"One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "Un hueco de atuendo tiene nombre pero ninguna prenda: el juego lo vació y no lo muestra.",
+"{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "{0} huecos de atuendo tienen nombre pero ninguna prenda: el juego los vació y no los muestra.",
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage los cuenta como vacíos y puede poner un atuendo en ellos (aún no probado en una PS5)."
 }

@@ -3168,5 +3168,8 @@
 "Luxury watch: gang hideouts hand these out.": "名贵手表：帮派据点会给出这些手表。",
 "Owning one first may stop a hideout’s watch counting as picked up.": "如果事先已拥有，据点里的手表可能不会算作已拾取。",
 "Include luxury watches": "包括名贵手表",
-"Only if you’ve looted the gang hideouts’ watches.": "仅当你已经拿走帮派据点里的手表时。"
+"Only if you’ve looted the gang hideouts’ watches.": "仅当你已经拿走帮派据点里的手表时。",
+"One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "有 1 个服装栏位只有名称没有衣物：游戏已将其清空，也不会显示它。",
+"{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "有 {0} 个服装栏位只有名称没有衣物：游戏已将其清空，也不会显示它们。",
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage 会把它们算作空栏位，并可能在其中放入服装（尚未在 PS5 上测试）。"
 }

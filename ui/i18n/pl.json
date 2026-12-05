@@ -3165,5 +3165,8 @@
 "Luxury watch: gang hideouts hand these out.": "Luksusowy zegarek: dają je kryjówki gangów.",
 "Owning one first may stop a hideout’s watch counting as picked up.": "Jeśli masz go wcześniej, zegarek z kryjówki może nie zostać zaliczony jako podniesiony.",
 "Include luxury watches": "Uwzględnij luksusowe zegarki",
-"Only if you’ve looted the gang hideouts’ watches.": "Tylko jeśli zegarki z kryjówek gangów zostały już zrabowane."
+"Only if you’ve looted the gang hideouts’ watches.": "Tylko jeśli zegarki z kryjówek gangów zostały już zrabowane.",
+"One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "Jedno miejsce na strój ma nazwę, ale żadnych ubrań: gra je opróżniła i go nie pokazuje.",
+"{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "Miejsca na strój z nazwą, ale bez ubrań: {0}. Gra je opróżniła i ich nie pokazuje.",
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage liczy je jako puste i może tam wstawić strój (jeszcze nie przetestowane na PS5)."
 }

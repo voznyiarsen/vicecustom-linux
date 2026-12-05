@@ -3165,5 +3165,8 @@
 "Luxury watch: gang hideouts hand these out.": "ساعة فاخرة: تمنحها مخابئ العصابات.",
 "Owning one first may stop a hideout’s watch counting as picked up.": "إن امتلكت واحدة مسبقًا فقد لا تُحتسب ساعة المخبأ كأنك التقطتها.",
 "Include luxury watches": "أدرِج الساعات الفاخرة",
-"Only if you’ve looted the gang hideouts’ watches.": "فقط إذا كنت قد نهبت ساعات مخابئ العصابات."
+"Only if you’ve looted the gang hideouts’ watches.": "فقط إذا كنت قد نهبت ساعات مخابئ العصابات.",
+"One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "خانة زي واحدة لها اسم ولكن بلا ملابس: أفرغتها اللعبة ولا تعرضها.",
+"{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "عدد خانات الأزياء التي لها اسم بلا ملابس: {0}. أفرغتها اللعبة ولا تعرضها.",
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "يعدّها Save Garage فارغة وقد يضع فيها زيًا (لم يُختبر على PS5 بعد)."
 }
