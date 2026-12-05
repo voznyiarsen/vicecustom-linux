@@ -2548,9 +2548,32 @@
       who && slug && vSlug && `${who}-${slug}-${vSlug}`,
       who && slug && `${who}-${slug}`,
     ].filter(Boolean);
-    for (const k of keys) if (map[k]) return {src: map[k]};
+    for (const k of keys) if (map[k]) return {src: map[k], key: k, removable: map[k].startsWith('/api/outfit-art/')};
     const art = id && ART.outfits?.[id];
-    return art ? {src: `art/outfits/${art[1]}`, width: art[2], height: art[3]} : null;
+    return art ? {src: `art/outfits/${art[1]}`, width: art[2], height: art[3], key: id, removable: false} : null;
+  }
+  async function oaUpload(key, file) {
+    if (!key || !file) return;
+    if (file.size > 16 * 1024 * 1024) { toast('That image is larger than 16 MB.', 'error'); return; }
+    try {
+      const r = await api('/api/outfit-art?key=' + encodeURIComponent(key), new Blob([await file.arrayBuffer()], {type: 'application/octet-stream'}));
+      S.outfitArt = r && typeof r.items === 'object' ? r : {items: {}};
+      wdRender(true);
+      toast('Outfit photo saved.', 'ok');
+    } catch (e) {
+      toast(e.code === 'bad_image' ? 'Choose a PNG, JPG or WebP image.' : 'Could not save that photo.', 'error');
+    }
+  }
+  async function oaRemove(key) {
+    if (!key) return;
+    try {
+      const r = await api('/api/outfit-art/remove', {key});
+      S.outfitArt = r && typeof r.items === 'object' ? r : {items: {}};
+      wdRender(true);
+      toast('Outfit photo removed.', 'ok');
+    } catch (e) {
+      toast('Could not remove that photo.', 'error');
+    }
   }
 
   // Live interactive body-slot ("paper doll") outfit preview shared by Outfit editor and Saved outfits.
@@ -2666,7 +2689,7 @@
       <g class="${zc('head')}" data-opv-z="head"><path d="M69 36c2-14 10-20 21-20s19 6 21 20H69z"/></g>
     </svg>`;
   }
-  function outfitPreviewHtml({who, title, kits, extraProps = [], stateMap = null, art = null, explorer = null, compact = false}) {
+  function outfitPreviewHtml({who, title, kits, extraProps = [], stateMap = null, art = null, photoKey = '', explorer = null, compact = false}) {
     const A = dollAnalyze(who, kits, extraProps, stateMap);
     const activeZones = DOLL_ZONES.filter(([z]) => (A.byZone.get(z) || []).length > 0);
     const otherPieces = A.byZone.get('other') || [];
@@ -2677,6 +2700,10 @@
     ].filter(Boolean).join('');
     const explorerBtn = explorer
       ? `<a class="btn small quiet opv-3d-btn" href="${esc(explorer.url)}" target="_blank" rel="noopener noreferrer">${ic('external')}<span>3D outfit</span>${explorer.exact ? '' : `<span class="opv-part" data-no-i18n>(${explorer.matched}/${explorer.total})</span>`}</a>` : '';
+    const photoBtns = photoKey ? `<div class="opv-photo-ctl">
+      <label class="btn small quiet of-photo-pick">${ic('image')}<span>${art ? 'Change photo' : 'Set photo'}</span><input type="file" accept="image/webp,image/png,image/jpeg,.webp,.png,.jpg,.jpeg" data-of-photo="${esc(photoKey)}" class="vh"></label>
+      ${art?.removable ? `<button type="button" class="btn small quiet" data-act="of-art-remove" data-key="${esc(art.key)}" title="Remove photo" aria-label="Remove photo">${ic('trash')}</button>` : ''}
+    </div>` : '';
     const artThumb = art
       ? `<div class="opv-photo"><button type="button" class="opv-photo-btn pic-btn" data-act="art-preview" data-kind="outfit" data-src="${esc(art.src)}" data-title="${esc(title || whoName(who))}" aria-label="${esc(T(`Preview ${title || whoName(who)}`))}"><img src="${esc(art.src)}" alt="${esc(title || '')}" loading="lazy" decoding="async"></button><span class="wd-zoom-hint" aria-hidden="true">${ic('zoom')}</span></div>` : '';
     const renderPiece = it => `<li class="opv-piece${it.clash ? ' is-clash' : ''}${it.hides ? ' is-danger' : ''}">
@@ -2705,7 +2732,7 @@
       ? `<div class="opv-zlist">${zoneList}${otherBlock}</div>${openZones.length ? `<p class="opv-open"><span>Open slots:</span> ${openZones.map(z => esc(z)).join(', ')}</p>` : ''}`
       : '<p class="note opv-empty">Empty slot. Add garments below to preview layers.</p>';
     return `<div class="opv-studio${compact ? ' is-compact' : ''} is-${who}">
-      <div class="opv-stage">${artThumb}<div class="opv-figure">${wdDollSvg(who, A.zoneStatus)}<div class="opv-zstrip" aria-hidden="true">${DOLL_ZONES.map(([z, lab]) => `<span class="opv-dot${A.zoneStatus[z]?.on ? ' is-on' : ''}${A.zoneStatus[z]?.clash ? ' is-clash' : ''}${A.zoneStatus[z]?.danger ? ' is-danger' : ''}" title="${esc(lab)}"></span>`).join('')}</div></div></div>
+      <div class="opv-stage">${artThumb}<div class="opv-figure">${wdDollSvg(who, A.zoneStatus)}<div class="opv-zstrip" aria-hidden="true">${DOLL_ZONES.map(([z, lab]) => `<span class="opv-dot${A.zoneStatus[z]?.on ? ' is-on' : ''}${A.zoneStatus[z]?.clash ? ' is-clash' : ''}${A.zoneStatus[z]?.danger ? ' is-danger' : ''}" title="${esc(lab)}"></span>`).join('')}</div></div>${photoBtns}</div>
       <div class="opv-layers">
         <div class="opv-head"><div class="opv-head-l"><span class="opv-title">Body-slot preview</span>${alerts ? `<span class="ga-flags">${alerts}</span>` : ''}</div>${explorerBtn}</div>
         ${body}
@@ -3650,7 +3677,8 @@
       const heldOutfit = heldId ? oc?.outfits?.find(o => o.id === heldId) : null;
       const slotArt = outfitArtFor({id: !edited && heldId ? heldId : null, who, slot: sel, slotNum: i + 1, title: x.name, variant: !edited ? heldOutfit?.variant : null});
       const slotExplorer = !edited && heldId ? gmOutfitLink(heldId, who) : null;
-      const slotPreview = outfitPreviewHtml({who, title: x.name || `Slot ${i + 1}`, kits: slotKits, stateMap: stMap, art: slotArt, explorer: slotExplorer});
+      const slotPhotoKey = !edited && heldId ? heldId : `${who}-slot-${i + 1}`;
+      const slotPreview = outfitPreviewHtml({who, title: x.name || `Slot ${i + 1}`, kits: slotKits, stateMap: stMap, art: slotArt, photoKey: slotPhotoKey, explorer: slotExplorer});
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>${esc(`Slot ${i + 1}`)}${x.t ? `: <span${x.name === 'Outfit' ? '' : ' data-no-i18n'}>${esc(x.name)}</span>` : ''}</h4>${edited ? '<span class="ga-flag new">Edited</span>' : ''}${x.t ? '' : '<span class="ga-flag">Empty</span>'}</div>
         ${c.slots[i].listed === false ? '<p class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</p>' : ''}
         ${slotPreview}
@@ -3898,14 +3926,23 @@
     const art = outfitArtFor({id: o.id, who: c.key, slot: o.slot, title, variant: o.variant});
     const explorer = gmOutfitLink(o.id, c.key);
     const isOpen = !!S.wd.ofOpen?.[o.id];
-    const preview = art ? `<div class="of-card-media"><button type="button" class="of-card-pic pic-btn" data-act="art-preview" data-kind="outfit" data-src="${esc(art.src)}" data-title="${esc(title || `Outfit ${o.number}`)}" aria-label="${esc(T(`Preview ${title || `Outfit ${o.number}`}`))}"><img src="${esc(art.src)}"${art.width ? ` width="${art.width}" height="${art.height}"` : ''} alt="" loading="lazy" decoding="async"></button><span class="wd-zoom-hint" aria-hidden="true">${ic('zoom')}</span></div>` : '';
+    const kitList = (o.garments || []).map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)}));
+    const miniA = art ? null : dollAnalyze(c.key, kitList);
+    const miniZones = miniA ? DOLL_ZONES.filter(([z]) => miniA.zoneStatus[z]?.on).map(([, lab]) => lab) : [];
+    const preview = art
+      ? `<div class="of-card-media"><button type="button" class="of-card-pic pic-btn" data-act="art-preview" data-kind="outfit" data-src="${esc(art.src)}" data-title="${esc(title || `Outfit ${o.number}`)}" aria-label="${esc(T(`Preview ${title || `Outfit ${o.number}`}`))}"><img src="${esc(art.src)}"${art.width ? ` width="${art.width}" height="${art.height}"` : ''} alt="" loading="lazy" decoding="async"></button><span class="wd-zoom-hint" aria-hidden="true">${ic('zoom')}</span></div>`
+      : `<div class="of-card-media is-doll is-${c.key}"><button type="button" class="of-card-stage" data-act="of-preview" data-id="${esc(o.id)}" aria-expanded="${isOpen}" aria-label="${esc(T(`Preview ${title || `Outfit ${o.number}`}`))}">
+          <span class="of-card-doll">${wdDollSvg(c.key, miniA.zoneStatus)}</span>
+          <span class="of-card-zmeta"><span class="of-card-zcount" data-no-i18n>${nf.format(kitList.length)}</span>
+            <span class="of-card-ztags">${(miniZones.length ? miniZones.slice(0, 4) : ['Costume']).map(z => `<span class="of-zchip">${esc(z)}</span>`).join('')}${miniZones.length > 4 ? `<span class="of-zchip" data-no-i18n>+${miniZones.length - 4}</span>` : ''}</span></span>
+        </button></div>`;
     const drawer = isOpen ? `<div class="of-card-preview">${outfitPreviewHtml({
-      who: c.key, title: title || `Outfit ${o.number}`,
-      kits: (o.garments || []).map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)})),
-      art: null, explorer, compact: true,
+      who: c.key, title: title || `Outfit ${o.number}`, kits: kitList, art: null, photoKey: o.id, explorer, compact: true,
     })}</div>` : '';
     const acts = `<div class="of-card-acts">
       <button type="button" class="btn small quiet of-pv-btn${isOpen ? ' is-open' : ''}" data-act="of-preview" data-id="${esc(o.id)}" aria-expanded="${isOpen}">${ic('eye')}<span>${isOpen ? 'Hide preview' : 'Preview'}</span></button>
+      <label class="btn small quiet of-photo-pick">${ic('image')}<span>${art ? 'Change photo' : 'Set photo'}</span><input type="file" accept="image/webp,image/png,image/jpeg,.webp,.png,.jpg,.jpeg" data-of-photo="${esc(o.id)}" class="vh"></label>
+      ${art?.removable ? `<button type="button" class="btn small quiet of-photo-rm" data-act="of-art-remove" data-key="${esc(art.key)}" title="Remove photo" aria-label="Remove photo">${ic('trash')}</button>` : ''}
       ${explorer ? `<a class="wd-3d-link" href="${esc(explorer.url)}" target="_blank" rel="noopener noreferrer" title="${esc(T('View 3D model on GTA VI Explorer'))}"><span>3D outfit</span>${ic('external', 1)}</a>` : ''}
     </div>`;
     return `<li class="of-card${checked ? ' on' : ''}${pickable ? '' : ' off'}${o.tested ? ' is-tested' : ''}${isOpen ? ' is-preview' : ''}">${preview}<label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${pickable ? '' : 'disabled'}
@@ -4029,6 +4066,10 @@
         const n = Object.keys(r?.items || {}).length;
         toast(n ? `${nf.format(n)} local outfit screenshot(s) loaded.` : 'No local outfit screenshots found yet.', n ? 'ok' : '');
       });
+      return;
+    }
+    if (a === 'of-art-remove') {
+      oaRemove(b.dataset.key);
       return;
     }
     const s = slotOf(S.slot);
@@ -8764,6 +8805,7 @@
     if (el.dataset.arm && el.type === 'checkbox') onArmory(el);
     if (el.dataset.wdItem !== undefined && el.type === 'checkbox') onWardrobe(el);
     if (el.dataset.of !== undefined && el.type === 'checkbox') onOutfitBox(el);
+    if (el.dataset.ofPhoto !== undefined && el.files?.[0]) { oaUpload(el.dataset.ofPhoto, el.files[0]); el.value = ''; return; }
     if (el.dataset.ofSlot !== undefined) onOutfitSlot(el);
     if (el.dataset.oe !== undefined) onOutfitEditorChange(el);
     if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays

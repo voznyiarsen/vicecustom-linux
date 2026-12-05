@@ -33,6 +33,20 @@ def get_raw(path):
     return status, ctype, body
 
 
+def post_raw(path, data, ctype='application/octet-stream'):
+    h = app.H.__new__(app.H)
+    h.client_address, h.path, h.command, h.request_version = ('127.0.0.1', 50000), path, 'POST', 'HTTP/1.1'
+    h.requestline = f'POST {path} HTTP/1.1'
+    h.headers = email.message.Message()
+    h.headers['Host'] = 'localhost'
+    h.headers['Content-Type'] = ctype
+    h.headers['Content-Length'] = str(len(data))
+    h.rfile, h.wfile = io.BytesIO(data), io.BytesIO()
+    h.do_POST()
+    head, _, body = h.wfile.getvalue().partition(b'\r\n\r\n')
+    return int(head.split()[1]), json.loads(body)
+
+
 class OutfitArtEndpoint(unittest.TestCase):
     def test_empty_when_folders_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -96,6 +110,31 @@ class OutfitArtEndpoint(unittest.TestCase):
                     status, _, _ = get_raw('/api/outfit-art/' + bad)
                     self.assertEqual(status, 404, bad)
 
+    def test_upload_replace_and_remove_photo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ui_dir = Path(tmp) / 'ui'
+            data_dir = Path(tmp) / 'data'
+            png = b'\x89PNG\r\n\x1a\n' + b'\x00' * 32
+            webp = b'RIFF\x20\x00\x00\x00WEBP' + b'\x00' * 24
+            with patch.object(app, 'UI', ui_dir), patch.object(app, 'DATA', data_dir):
+                st, out = post_raw('/api/outfit-art?key=l-9c0b9d3b', png)
+                self.assertEqual(st, 200)
+                self.assertTrue(out['items']['l-9c0b9d3b'].startswith('/api/outfit-art/l-9c0b9d3b.png?m='))
+                # Replace with WebP: old .png is removed
+                st2, out2 = post_raw('/api/outfit-art?key=l-9c0b9d3b', webp)
+                self.assertEqual(st2, 200)
+                self.assertTrue(out2['items']['l-9c0b9d3b'].startswith('/api/outfit-art/l-9c0b9d3b.webp?m='))
+                self.assertFalse((data_dir / 'outfit-art' / 'l-9c0b9d3b.png').exists())
+                # Non-image payload and bad key refused
+                st_bad, err_bad = post_raw('/api/outfit-art?key=l-9c0b9d3b', b'<html>not an image</html>')
+                self.assertEqual((st_bad, err_bad['error']), (409, 'bad_image'))
+                st_key, err_key = post_raw('/api/outfit-art?key=../evil', png)
+                self.assertEqual((st_key, err_key['error']), (409, 'bad_request'))
+                # Remove user photo cleanly
+                st_rm, out_rm = post_raw('/api/outfit-art/remove', json.dumps({'key': 'l-9c0b9d3b'}).encode(), 'application/json')
+                self.assertEqual(st_rm, 200)
+                self.assertEqual(out_rm['items'], {})
+
 
 class PreviewUiHooks(unittest.TestCase):
     def test_ui_symbols_and_wiring(self):
@@ -104,10 +143,18 @@ class PreviewUiHooks(unittest.TestCase):
         css = (ROOT / 'ui' / 'styles.css').read_text('utf-8')
         self.assertIn('id="i-eye"', html)
         self.assertIn('id="i-image"', html)
-        for token in ('/api/garments', '/api/outfit-art', 'outfitPreviewHtml', 'wdDollSvg', 'data-act="of-preview"', 'data-act="of-art-refresh"'):
+        for token in ('/api/garments', '/api/outfit-art', 'outfitPreviewHtml', 'wdDollSvg', 'data-act="of-preview"', 'data-act="of-art-refresh"', 'data-of-photo=', 'data-act="of-art-remove"'):
             self.assertIn(token, js)
-        for cls in ('.opv-studio', '.wd-3d-link', '.of-art-tip', '.lightbox--outfit'):
+        for cls in ('.opv-studio', '.wd-3d-link', '.of-art-tip', '.lightbox--outfit', '.of-card-stage', '.of-photo-pick'):
             self.assertIn(cls, css)
+
+    def test_all_weapon_pictures_exist_on_disk(self):
+        pics_line = [l for l in (ROOT / 'ui' / 'art' / 'pictures.js').read_text('utf-8').splitlines() if l.startswith('window.SG_ART')][0]
+        art = json.loads(pics_line.split('=', 1)[1].strip().rstrip(';'))
+        self.assertGreaterEqual(len(art['weapons']), 82)
+        for spec, entry in art['weapons'].items():
+            f = ROOT / 'ui' / 'art' / 'weapons' / entry[1]
+            self.assertTrue(f.is_file(), f'Missing weapon image for {spec}: {entry[1]}')
 
 
 if __name__ == '__main__':
