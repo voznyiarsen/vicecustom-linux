@@ -3174,5 +3174,10 @@
 "Tested on a PS5 by someasshole": "someassholeがPS5で検証済み",
 "Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "そのPS5ではTwistItの方法で作成。Save Garageの追加方法はまだ検証されていません。",
 "One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "ゲーム自体のパトカーの1台（Law & Orderセット）で、someassholeの調査によるもの。パトカー仕様と同じ方法で、ゲームが付けるトラッカーを外して追加します。実験的をオンにしたときのみ。",
-"That police car isn’t one Save Garage can add for this model.": "そのパトカーはこのモデルにはSave Garageで追加できません。"
+"That police car isn’t one Save Garage can add for this model.": "そのパトカーはこのモデルにはSave Garageで追加できません。",
+"Saving would fail because of the edits in:": "次の項目の編集が原因で保存に失敗します：",
+"Each of these edits works on its own, but saving them all together would fail.": "これらの編集はそれぞれ単独では使えますが、すべてまとめて保存すると失敗します。",
+"{0} item is picked under Wardrobe and gear.": "ワードローブと装備で{0}個のアイテムが選ばれています。",
+"{0} items are picked under Wardrobe and gear.": "ワードローブと装備で{0}個のアイテムが選ばれています。",
+"This save’s garages and vehicles don’t look the way Save Garage expects, so the Garage is left as it is.": "このセーブデータのガレージと車両がSave Garageの想定と異なるため、ガレージは変更しません。"
 }

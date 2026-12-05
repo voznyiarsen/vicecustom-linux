@@ -170,6 +170,7 @@
     save_guid_overflow: 'This save has no room left for new item IDs, so nothing is added.',
     // the Garage (garage.py): the page keeps to both, so these come only from a save that changed in between
     save_vehicle_limit: 'More than the 40 vehicles the phone lists. Pick fewer cars.',
+    save_garage_layout: 'This save’s garages and vehicles don’t look the way Save Garage expects, so the Garage is left as it is.',
     save_no_free_spot: 'No free spot. Give a garage under Garages and properties first.',
     save_model_not_garageable: 'That vehicle isn’t one the game keeps in a garage — an aircraft, boat, train, or a military, emergency or service vehicle. The game has no story-mode way to own one, so a car added from it has no wheels and can stop the save loading. Turn on Experimental to add it anyway, then load the game to check.',
     save_no_parts_record: 'No game save has a parts record for that car yet, so it would arrive without wheels. Turn on Experimental to add it anyway.',
@@ -5252,6 +5253,31 @@
     }, 500);
   }
 
+  // The Completion page's warning when the edits so far would make saving fail (pull request #119, ongaudi). The preview
+  // (completion_preview in engine/app.py) lists the parts that fail on their own: the Completion picks it is sent
+  // (checklistPicks: savedit.COMPLETION_KEYS less cheats, missedEvents, storyFixes and awards) and guns, items, garage
+  // and stats. Each is named as its tab or heading names it, in a span of its own so the page's translations take it.
+  const PREVIEW_PART = {stats: 'Stats', guns: 'Guns', items: 'Wardrobe and gear', garage: 'Garage', compendium: 'Compendium',
+    discovery: 'Map discoveries', challenges: 'Challenges', gyms: 'Gym memberships', activities: 'Meditation spots',
+    robberies: 'Robberies', fencing: 'Fencing', activities2: 'Activities', hoops: 'Basketball hoops', vehicles: 'Vehicle compendium',
+    collectibles: 'Collectibles', tasks: 'Optional tasks', gangs: 'Gang operations', stuntDiscovery: 'Stunts'};
+  const previewFailureLabel = part => PREVIEW_PART[part] || sentence(String(part).replace(/[_-]+/g, ' '));
+
+  // the code of the first refusal: detail is its repr(), FeatureError('item_limit') or SaveError('verify_failed')
+  // (any part can raise most codes: item_limit also comes from guns and the garage, not_offered from robberies)
+  const previewFailureCode = detail => String(detail || '').match(/(?:FeatureError|SaveError)\(['"]([a-z_]+)['"]/)?.[1] || '';
+
+  // the warning's HTML, or '' when there is nothing to say (the preview request itself failed)
+  function previewFailureCallout(failed, detail, d) {
+    const code = previewFailureCode(detail), why = code && ERR['save_' + code] || '';
+    if (!failed.length && !why) return '';
+    const parts = failed.length ? `<span>Saving would fail because of the edits in:</span> ${failed.map(p => `<span>${esc(previewFailureLabel(p))}</span>`).join(', ')}.`
+      : '<span>Each of these edits works on its own, but saving them all together would fail.</span>';
+    const n = code === 'item_limit' && failed.includes('items') ? wdCount(d.items) : 0;
+    const picked = !n ? '' : n === 1 ? '1 item is picked under Wardrobe and gear.' : `${nf.format(n)} items are picked under Wardrobe and gear.`;
+    return `<div class="callout danger">${parts}${picked ? ` <span>${esc(picked)}</span>` : ''}${why ? ` <span>${esc(why)}</span>` : ''} <span>Undo them, or reload the save.</span></div>`;
+  }
+
   function compSummary(s) {
     const C = S.comp[s.file], ck = C.checklist, P = S.preview[s.file] || {}, d = draftOf(s.file);
     const now = ck?.overall ? (ck.overall.stored ?? ck.overall.computed) : null;
@@ -5275,7 +5301,7 @@
           ${picks ? '<button class="btn" data-act="pick-none">Clear picks</button>' : ''}
           <label class="toggle small"><input type="checkbox" role="switch" data-act="pick-exp" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include experiments (Bret’s decks, book swaps, magazine styles, cocaine flamingos)</label>
         </div>
-        ${failed.length ? `<div class="callout danger">These picks don’t work on this save, so saving would fail: ${failed.map(esc).join(', ')}. Undo them, or reload the save.</div>` : ''}
+        ${P.data && !P.data.ok && !P.busy ? previewFailureCallout(failed, P.data.detail, d) : ''}
         <p class="note">Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</p>
         <p class="note">Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</p>
         <p class="note">Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</p>

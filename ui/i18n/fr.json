@@ -3174,5 +3174,10 @@
 "Tested on a PS5 by someasshole": "Testé sur PS5 par someasshole",
 "Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "Construit à la manière de TwistIt sur cette PS5. La façon dont Save Garage l’ajoute n’est pas encore testée.",
 "One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "Une des voitures de police du jeu lui-même (sa série Law & Order), d’après les recherches de someasshole. Ajoutée comme le look police, sans le traceur que le jeu lui donne. Seulement avec Expérimental activé.",
-"That police car isn’t one Save Garage can add for this model.": "Save Garage ne peut pas ajouter cette voiture de police pour ce modèle."
+"That police car isn’t one Save Garage can add for this model.": "Save Garage ne peut pas ajouter cette voiture de police pour ce modèle.",
+"Saving would fail because of the edits in:": "L’enregistrement échouerait à cause des modifications dans :",
+"Each of these edits works on its own, but saving them all together would fail.": "Chacune de ces modifications fonctionne seule, mais les enregistrer toutes ensemble échouerait.",
+"{0} item is picked under Wardrobe and gear.": "{0} objet est choisi dans Garde-robe et équipement.",
+"{0} items are picked under Wardrobe and gear.": "{0} objets sont choisis dans Garde-robe et équipement.",
+"This save’s garages and vehicles don’t look the way Save Garage expects, so the Garage is left as it is.": "Les garages et véhicules de cette sauvegarde ne ressemblent pas à ce qu’attend Save Garage, donc le garage n’est pas touché."
 }
