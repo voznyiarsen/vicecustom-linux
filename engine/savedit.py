@@ -814,7 +814,8 @@ STUNT_GROUPS = (
 )
 STUNTS_FOR_100 = 300            # the 100% checklist asks for any 300 of the game's 397 stunts
 COMPLETION_PARTS = ('compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles',
-                    'tasks', 'gangs', 'sidemissions')       # tasks and gangs: counter-only experiments; sidemissions: strictly PS5-only
+                    'tasks', 'gangs', 'sidemissions')       # tasks and gangs: counter-only experiments (tasks.apply, gangs.apply);
+# sidemissions: offered optional tasks recorded as done (sidemissions.apply, experimental, PS5 saves only)
 # Every key a Completion edit may hold. No 100% line counts the cheats (their trackers, unlock states or the story
 # marker), so 'cheats' alone doesn't make the 100% figure be worked out again (COMPLETION_PARTS and the stunts do).
 # 'missedEvents' (socialposts.py) is the same: a social-media post flag changes no 100% line, so it is a Completion key

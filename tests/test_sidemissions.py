@@ -1,435 +1,338 @@
-"""Tests for PS5-only Side Missions, 1st-Place Races & 100% Checklist (engine/sidemissions.py)."""
+"""Optional tasks recorded as done (engine/sidemissions.py, pull request #128 by NexusRisen, reworked for 1.51.0).
+
+Synthetic saves first: which tasks a save offers, the refusals (choice groups, missables, tasks not offered or
+withdrawn, the Experimental switch), the exact shape written, and the read-back check catching a wrong write. Then the
+generated catalog against its rules, the app's PS5-only gate, and, when they are on this machine, game-written saves
+at several chapters, where only the intended records may change."""
+import copy
 import json
 import os
 import pathlib
-import struct
 import sys
-import tempfile
 import unittest
 
 TESTS = pathlib.Path(__file__).resolve().parent
 ROOT = TESTS.parent
 sys.path.insert(0, str(TESTS))
 sys.path.insert(0, str(ROOT / 'engine'))
+sys.path.insert(0, str(ROOT / 'tools'))
 
-import activities2
-import app
-import checklist
-import featurelib as fl
-import savedit
-import sidemissions
-import sidemissionsdata as SMD
-import synth
-import xboxsave
+import synth  # noqa: E402
+import checklist  # noqa: E402
+import featurelib as fl  # noqa: E402
+import savedit  # noqa: E402
+import sidemissions as SM  # noqa: E402
+import sidemissionsdata as SMD  # noqa: E402
+import tasks  # noqa: E402
 
-REAL_PS5_SAVE_ENV = os.environ.get('SAVEGARAGE_TEST_PS5_SAVE', '')
-REAL_SARC0000 = pathlib.Path(REAL_PS5_SAVE_ENV) if REAL_PS5_SAVE_ENV else None
-
-
-def _make_fake_asav(version):
-    # Minimal 64-byte ASAV header with magic + version uint32 at offset 4
-    buf = bytearray(64)
-    buf[0:4] = b'ASAV'
-    struct.pack_into('<I', buf, 4, version)
-    return bytes(buf)
+OBJ = 0x02905077          # an objective task with a map entry (type 2)
+OBJ2 = 0x03254783         # another objective task
+OBJ_NOMAP = 0x03e164e7    # an objective task, its map entry left out of the save to see one added
+MISSION = 0x028f9e1c      # Brother to Brother: a side mission (no objective), map pin
+DUAL = 0x03cdad54         # Thrillbillies: type 3
+CHOICE = 0xc313872d       # a choice-group option
+BAD_DRIVER = 0x0aabbf63   # a Missed events missable
+STORY = 0x0044803f        # a story record
+TAGS = (0x35c1167e,)      # Chapter 3 in progress
+OTHER = 0x12345601        # an objective the catalog doesn't hold
 
 
-def _synth_ps5_save():
-    """Build a synthetic PS5 JSAV save with ScriptGameCompletion (including story Type 1),
-    ScriptAmbientObjective (including active State=2 & State=0 entries), Discovery,
-    ContentPools (including dnf/failed & non-first pairs), ScriptContentPersistent
-    (including non-first race ints), ScriptFlow, ContentTags, Challenges, and Stats."""
-    # Stats rows: (kind, base, qual, owner, value)
-    rows = [
-        ('float', 'totalprogressmade', 0, 'story000', 50.0),
-        ('int32', 'sidetaskscompleted', 0, 'story000', 2),
-        ('u32', 'uniqueraceswon', 0, 'story000', 1),
-        ('int32', 'numgoldmedals', 'racechallenges', 'story000', 0),
-        ('u8', 'droneracesfound', 0, 'story000', 0),
-        ('int32', 'droneracesroutescompleted', 0, 'story000', 0),
-        # Sample side-mission highestmedal row starting at 0
-        ('u8', 'highestmedal', 0, fl.h('css_mmgmp'), 0),
-    ]
+def script(sec, inner):
+    return json.dumps({SM.SCRIPT: {fl.key(sec): {SM.INNER: inner}}}, separators=(',', ':')).encode()
+
+
+def rec(h, t):
+    return {SM.K_ID: {'$data': '0x%08x' % h}, SM.K_TYPE: t}
+
+
+def ao(h, state, flags=0, time=1000):
+    return {SM.K_AO_ID: {'$data': '0x%08x' % h}, '$0xa7840733': time, SM.K_AO_FLAGS: flags, SM.K_AO_STATE: state}
+
+
+def pin(h, flags):
+    return {SM.K_NAME: {'$data': '0x%08x' % h}, SM.K_STATEFLAGS: flags}
+
+
+def build(records=(), objectives=(), active=(), pins=(), counter=1, medal_rows=()):
+    rows = [('int32', 'sidetaskscompleted', 0, 'story000', counter)]
     for ln in checklist.LINES:
         rows.append(('float', 'totalprogressmade', ln['qual'], 'story000', 100.0 if ln['key'] == 'story' else 0.0))
-    for r in activities2.RACES:
-        rows.append(('u32', 'raceswon', r, 'story000', 0))
-        rows.append(('u32', 'racesplayed', r, 'story000', 0))
-        rows.append(('u32', 'racescompleted', r, 'story000', 0))
-    for g, _, _, _ in activities2.RACE_GROUPS:
-        for base in ('uniqueraceswon', 'uniqueracesplayed', 'raceswon', 'racesplayed', 'racescompleted', 'firstplacereached'):
-            rows.append(('u32', base, g, 'story000', 0))
-    for c, _ in activities2.RACE_CHALLENGES:
-        rows.append(('u8', 'highestmedal', c, 'story000', 0))
-    for v in activities2.DRONE_VENUES:
-        rows.append(('bool', 'found', 0, v, False))
-        rows.append(('u8', 'routescompleted', 0, v, 0))
-        for rt in activities2.DRONE_ROUTES:
-            rows.append(('u8', 'completionstate', rt, v, 0))
-            rows.append(('u32', 'attempts', rt, v, 0))
-
-    stats_txt = synth.stats_section(rows)
-
-    story_hash = next(iter(sorted(SMD.STORY_ONLY_EXCLUSIONS)))
-    dual_hash = next(iter(sorted(SMD.DUAL_COMPLETION_IDS)))
-    opt_hash_1 = int(SMD.OPTIONAL_99[0]['hash'], 16)
-    opt_hash_2 = int(SMD.OPTIONAL_99[1]['hash'], 16)
-
-    sgc_recs = sorted(
-        [(story_hash, 1), (dual_hash, 1), (opt_hash_1, 2)],
-        key=lambda x: sidemissions._s32(x[0]),
-    )
-    sgc_txt = json.dumps({
-        '$0x24d043f2': {
-            '$0x5299e475': {
-                '$0x45a134ec': {
-                    '$0x7ed0c5af': [
-                        {'$0xea0ddfb4': {'$data': '0x%08x' % h}, '$0x56a4ee91': t}
-                        for h, t in sgc_recs
-                    ]
-                }
-            }
-        }
-    }, separators=(',', ':')).encode('utf-8')
-
-    ao_named_0 = int(SMD.NAMED_AMBIENT_OBJECTIVES[0]['hash'], 16)
-    ao_txt = json.dumps({
-        '$0x24d043f2': {
-            '$0x86572177': {
-                '$0x45a134ec': {
-                    '$0xf0bdb803': 0,
-                    '$0xaf556d70': [
-                        {'$0xe30a73b2': {'$data': '0x%08x' % opt_hash_2}, '$0xa7840733': 1234, '$0x4b621302': 0, '$0x53261866': 2},
-                        {'$0xe30a73b2': {'$data': '0x%08x' % ao_named_0}, '$0xa7840733': 2000, '$0x4b621302': 16384, '$0x53261866': 0},
-                    ],
-                    '$0x94a3467d': [
-                        {'$0xe30a73b2': {'$data': '0x%08x' % opt_hash_2}, '$0xbf79dde4': 0},
-                    ],
-                }
-            }
-        }
-    }, separators=(',', ':')).encode('utf-8')
-
-    disc_txt = json.dumps({
-        fl.CODE: {
-            '$0x940e954d': {
-                fl.key('FlagState'): [
-                    {fl.key('Name'): {'$data': '0x%08x' % opt_hash_2}, fl.key('StateFlags'): 0x40},
-                ]
-            }
-        }
-    }, separators=(',', ':')).encode('utf-8')
-
-    pools_txt = json.dumps({
-        fl.CODE: {
-            fl.key(activities2.POOLS): {
-                fl.key(activities2.K_POOL_STATES): [
-                    {
-                        '$key': '0x84f50707',
-                        '$0x9147ec30': [],
-                        fl.key(activities2.K_CONTENT_UNLOCKS): [],
-                    },
-                    {
-                        '$key': '0x9ec1083f',
-                        '$0x9147ec30': [],
-                        fl.key(activities2.K_CONTENT_UNLOCKS): [
-                            {fl.key(activities2.K_CONTENT_ID): 2039622518256011525, fl.key(activities2.K_UNLOCK): {'$data': '0x%08x' % activities2.SECOND}},
-                            {fl.key(activities2.K_CONTENT_ID): 2039622518256011525, fl.key(activities2.K_UNLOCK): {'$data': '0x%08x' % sidemissions.RACE_DNF}},
-                            {fl.key(activities2.K_CONTENT_ID): 2039622518256011525, fl.key(activities2.K_UNLOCK): {'$data': '0x%08x' % sidemissions.RACE_FAILED}},
-                        ],
-                    },
-                ]
-            }
-        }
-    }, separators=(',', ':')).encode('utf-8')
-
-    sp_txt = json.dumps({
-        '$0x24d043f2': {
-            fl.key(activities2.SCRIPT_PERSISTENT): {
-                '$0x45a134ec': {
-                    '$0x0924889d': [
-                        {'$0x6098a50e': {'$data': '0x19875667'}, '$0xf4e53011': activities2.SECOND},
-                        {'$0x6098a50e': {'$data': '0x%08x' % activities2.VC_BEST[0]}, '$0xf4e53011': activities2.THIRD},
-                    ]
-                }
-            }
-        }
-    }, separators=(',', ':')).encode('utf-8')
-
-    chal_txt = synth.empty_challenges()
-
-    flow_txt = b'{"$0x24d043f2":{"$0xd9851844":{"$0x45a134ec":{"$0x00000001":"untouched_story_flow"}}}}'
-    tags_txt = b'{"$0x7a47cb05":{"$0x8496351d":{"$0x00000001":"untouched_chapter_locks"}}}'
-
+    rows.append(('float', 'totalprogressmade', 0, 'story000', 50.0))
+    for h in medal_rows:
+        rows.append(('u8', 'highestmedal', 0, h, 0))
+    recs = sorted(records, key=lambda x: SM._s32(x[0]))
     return synth.container([
-        (fl.STATS, stats_txt),
-        (sidemissions.SEC_COMPLETION, sgc_txt),
-        (sidemissions.SEC_AMBIENT, ao_txt),
-        (sidemissions.SEC_DISCOVERY, disc_txt),
-        (sidemissions.SEC_POOLS, pools_txt),
-        (sidemissions.SEC_PERSISTENT, sp_txt),
-        (0x3000010d, chal_txt),
-        (sidemissions.SEC_SCRIPT_FLOW, flow_txt),
-        (sidemissions.SEC_CONTENT_TAGS, tags_txt),
-    ]), story_hash, dual_hash, opt_hash_1, opt_hash_2
+        (fl.STATS, synth.stats_section(rows)),
+        (SM.SEC_COMPLETION, script(SM.SEC_COMPLETION, {SM.K_RECORDS: [rec(h, t) for h, t in recs]})),
+        (SM.SEC_AMBIENT, script(SM.SEC_AMBIENT, {'$0xf0bdb803': 0, SM.K_AO: [ao(*x) for x in objectives],
+                                                  SM.K_ACTIVE: [{SM.K_AO_ID: {'$data': '0x%08x' % h}, '$0xbf79dde4': 0} for h in active]})),
+        (SM.SEC_DISCOVERY, synth.code_section(SM.SEC_DISCOVERY, {SM.K_FLAGSTATE: [pin(*x) for x in pins]})),
+        (0x8496351d, ('{"$0x7a47cb05":{"$0x8496351d":{"$0x87fcfc4b":[%s]}}}' % ','.join(
+            '{"$0x964561c1":{"$data":"0x%08x"},"$0xc4a17a2d":0,"$0x75ccd129":0}' % t for t in TAGS)).encode()),
+        (0xd9851844, b'{"$0x24d043f2":{"$0xd9851844":{"$0x45a134ec":{"$0xb1c573d9":"story flow, never touched"}}}}'),
+    ])
 
 
-class ManifestIntegrityTests(unittest.TestCase):
-    def test_exact_99_optional_and_285_total_unique_hashes(self):
-        self.assertEqual(len(SMD.OPTIONAL_99), 99)
-        self.assertEqual(len(SMD.SUB_TASKS), 186)
-        self.assertEqual(len(SMD.NAMED_AMBIENT_OBJECTIVES), 10)
-        all_hashes = [int(x['hash'], 16) for x in SMD.OPTIONAL_99 + SMD.SUB_TASKS]
-        self.assertEqual(len(all_hashes), 285)
-        self.assertEqual(len(set(all_hashes)), 285, 'Every side mission must have a unique 32-bit hash')
-        self.assertFalse(set(all_hashes) & SMD.STORY_ONLY_EXCLUSIONS, 'Zero story-only collisions allowed')
-
-    def test_joaat_hashes_match_all_named_internal_keys(self):
-        for entry in SMD.OPTIONAL_99 + SMD.SUB_TASKS + SMD.NAMED_AMBIENT_OBJECTIVES:
-            k = entry['internal_key']
-            if not k.startswith('recorded_optional_'):
-                self.assertEqual(fl.joaat(k), int(entry['hash'], 16), k)
-
-    def test_required_missables_present_and_flagged(self):
-        by_key = {x['internal_key']: x for x in SMD.OPTIONAL_99}
-        for key in ('ft_bbncru', 'ft_bbncsc', 'up_fridrink', 'csc_srs_race', 'ie_pracq', 'com_rob_kill', 'ie_polcc'):
-            self.assertIn(key, by_key, f'Missing missable {key}')
-            self.assertTrue(by_key[key]['time_sensitive'], f'{key} must be flagged time_sensitive')
-
-    def test_manifest_json_in_sync_with_engine_data(self):
-        manifest_path = ROOT / 'all_side_missions_manifest.json'
-        self.assertTrue(manifest_path.is_file())
-        data = json.loads(manifest_path.read_text('utf-8'))
-        self.assertEqual(len(data['optional_side_missions']), 99)
-        self.assertEqual(len(data['sub_tasks_and_recorded_optional']), 186)
-        self.assertEqual(len(data['ambient_objectives']), 10)
-        self.assertEqual(
-            [x['hash'] for x in data['optional_side_missions']],
-            [x['hash'] for x in SMD.OPTIONAL_99],
-        )
+def sample():
+    """A Chapter 3 save: OBJ and OBJ_NOMAP offered (State 2, in the active list), OBJ2 withdrawn (State 0), CHOICE
+    offered but a choice-group option, MISSION with its map pin up, DUAL with no pin (not offered), a story record."""
+    return build(records=[(STORY, 1), (0x11111111, 2)],
+                 objectives=[(OBJ, 2, 0), (OBJ_NOMAP, 2, 896, 2222), (OBJ2, 0, 0), (CHOICE, 2, 0), (OTHER, 2, 0)],
+                 active=[OBJ, OBJ_NOMAP, CHOICE, OTHER],
+                 pins=[(OBJ, 0x40), (MISSION, 0x40), (0x22222222, 0x80)],
+                 medal_rows=[MISSION])
 
 
-class PS5OnlyGuardTests(unittest.TestCase):
-    def test_rejects_xbox_victory_whiplash_platform_info(self):
-        raw, *_ = _synth_ps5_save()
-        self.assertTrue(sidemissions.is_ps5_save(raw, None))
-        self.assertTrue(sidemissions.is_ps5_save(raw, {'source': 'ps5'}))
-        for src in ('xbox', 'victory', 'whiplash'):
-            self.assertFalse(sidemissions.is_ps5_save(raw, {'source': src}))
-            with self.assertRaises(fl.FeatureError) as ctx:
-                sidemissions.apply(raw, {'mode': 'races'}, platform_info={'source': src})
-            self.assertEqual(str(ctx.exception), 'ps5_only')
+def states(b):
+    return {int(x['id'], 16): x['state'] for x in SM.read(b)['tasks']}
 
-    def test_rejects_asav_v2_and_non_jsav(self):
-        xbox_asav = _make_fake_asav(xboxsave.XBOX)
-        self.assertFalse(sidemissions.is_ps5_save(xbox_asav))
-        with self.assertRaises(fl.FeatureError) as ctx:
-            sidemissions.require_ps5(xbox_asav)
-        self.assertEqual(str(ctx.exception), 'ps5_only')
 
-        with self.assertRaises(fl.FeatureError) as ctx2:
-            sidemissions.require_ps5(b'NOT_JSAV_BYTES')
-        self.assertEqual(str(ctx2.exception), 'ps5_only')
+class Offered(unittest.TestCase):
+    def test_states_come_from_the_save(self):
+        st = states(sample())
+        self.assertEqual(st[OBJ], 'offered')
+        self.assertEqual(st[OBJ_NOMAP], 'offered')
+        self.assertEqual(st[OBJ2], 'withdrawn')
+        self.assertEqual(st[MISSION], 'offered')            # its map pin is up
+        self.assertEqual(st[DUAL], 'not_offered')           # no pin, no objective
+        self.assertNotIn(CHOICE, st)                         # never in the catalog
+        self.assertNotIn(BAD_DRIVER, st)
 
-    def test_app_completion_readers_hide_sidemissions_on_non_ps5(self):
-        raw, *_ = _synth_ps5_save()
-        old_plat = app.STATE.get('platform')
+    def test_done_and_odd_shapes(self):
+        b = build(records=[(OBJ, 2)], objectives=[(OBJ2, 3, 65)], pins=[(MISSION, 0xc0)])
+        st = states(b)
+        self.assertEqual(st[OBJ], 'done')
+        self.assertEqual(st[OBJ2], 'refused')               # objective done with no record: not the game's shape
+        self.assertEqual(st[MISSION], 'refused')            # map done with no record
+
+    def test_read_counts(self):
+        r = SM.read(sample())
+        self.assertEqual(r['count']['offered'], 3)
+        self.assertEqual(r['records'], 1)                    # the type-2 record only
+        self.assertEqual(r['status'], 'experimental')
+
+
+class Refusals(unittest.TestCase):
+    def test_experimental_switch_required(self):
+        for choice in ({'tasks': 'offered'}, {'tasks': 'offered', 'experimental': 'yes'}):
+            with self.assertRaises(fl.FeatureError) as e:
+                SM.apply(sample(), choice)
+            self.assertEqual(str(e.exception), 'experimental_off')
+
+    def test_refused_ids(self):
+        for h, code in ((CHOICE, 'task_refused'), (BAD_DRIVER, 'task_refused'), (OBJ2, 'task_withdrawn'),
+                        (DUAL, 'task_not_offered'), (OTHER, 'task_unknown'), (STORY, 'task_unknown')):
+            with self.assertRaises(fl.FeatureError) as e:
+                SM.apply(sample(), {'experimental': True, 'tasks': ['0x%08x' % h]})
+            self.assertEqual(str(e.exception), code, hex(h))
+
+    def test_bad_requests(self):
+        for v in (None, 'all', [], ['zz'], [True], ['0x%08x' % OBJ] * (SM.MAX_PICK + 1), {'a': 1}):
+            with self.assertRaises(fl.FeatureError, msg=repr(v)):
+                SM.apply(sample(), {'experimental': True, 'tasks': v})
+        with self.assertRaises(fl.FeatureError):
+            SM.apply(sample(), ['0x%08x' % OBJ])
+
+    def test_nothing_left(self):
+        b = build(records=[(OBJ, 2)])
+        self.assertEqual(SM.apply(b, {'experimental': True, 'tasks': ['0x%08x' % OBJ]}), (b, []))
+
+
+class Writes(unittest.TestCase):
+    def setUp(self):
+        self.b = sample()
+        self.out, self.log = SM.apply(self.b, {'experimental': True, 'tasks': 'offered'})
+        self.s0, self.s1 = fl.Save(self.b), fl.Save(self.out)
+
+    def test_records(self):
+        recs = SM._docs(self.s1)[0]
+        got = [(SM._id(e[SM.K_ID]), e[SM.K_TYPE]) for e in recs]
+        want = sorted([(STORY, 1), (0x11111111, 2), (OBJ, 2), (OBJ_NOMAP, 2), (MISSION, 2)], key=lambda x: SM._s32(x[0]))
+        self.assertEqual(got, want)
+        self.assertEqual(self.log[0]['from'], 1)
+        self.assertEqual(self.log[0]['to'], 4)
+
+    def test_objectives(self):
+        _, a, _ = SM._docs(self.s1)
+        objs = {SM._id(e[SM.K_AO_ID]): e for e in a[SM.K_AO]}
+        self.assertEqual((objs[OBJ][SM.K_AO_STATE], objs[OBJ][SM.K_AO_FLAGS]), (3, 0x41))
+        self.assertEqual((objs[OBJ_NOMAP][SM.K_AO_STATE], objs[OBJ_NOMAP][SM.K_AO_FLAGS], objs[OBJ_NOMAP]['$0xa7840733']),
+                         (3, 896 | 0x41, 2222))
+        self.assertEqual(objs[OBJ2][SM.K_AO_STATE], 0)                    # withdrawn stays withdrawn
+        self.assertEqual(objs[CHOICE][SM.K_AO_STATE], 2)                  # a choice option is never touched
+        self.assertEqual([SM._id(e[SM.K_AO_ID]) for e in a[SM.K_ACTIVE]], [CHOICE, OTHER])
+        # the element keeps its key order and text, only the two values change
+        t = self.s1.text(SM.SEC_AMBIENT)
+        self.assertIn(b'{"%s":{"$data":"0x%08x"},"$0xa7840733":2222,"%s":%d,"%s":3}'
+                      % (SM.K_AO_ID.encode(), OBJ_NOMAP, SM.K_AO_FLAGS.encode(), 896 | 0x41, SM.K_AO_STATE.encode()), t)
+
+    def test_map(self):
+        pins = {SM._id(e[SM.K_NAME]): e[SM.K_STATEFLAGS] for e in SM._docs(self.s1)[2][SM.K_FLAGSTATE]}
+        self.assertEqual(pins[OBJ], 0xc0)
+        self.assertEqual(pins[MISSION], 0xc0)
+        self.assertEqual(pins[OBJ_NOMAP], 0x80)                           # added: the game-written saves have one
+        self.assertEqual(pins[0x22222222], 0x80)
+
+    def test_stats(self):
+        st = fl.Stats(self.s1.text(fl.STATS))
+        self.assertEqual(st.value(*tasks.COUNTER), 4)                     # the recount of type 2 and 3 records
+        self.assertAlmostEqual(st.value(*tasks.PCT), tasks.percent_for(4), places=4)
+        self.assertEqual(st.value('highestmedal', 0, MISSION), 1)
+
+    def test_other_sections_untouched(self):
+        for sec in (0x8496351d, 0xd9851844):
+            self.assertEqual(self.s0.text(sec), self.s1.text(sec))
+
+    def test_again_changes_nothing(self):
+        self.assertEqual(SM.apply(self.out, {'experimental': True, 'tasks': 'offered'}), (self.out, []))
+
+    def test_counter_never_lowered(self):
+        b = build(objectives=[(OBJ, 2)], active=[OBJ], pins=[(OBJ, 0x40)], counter=150)
+        out, _ = SM.apply(b, {'experimental': True, 'tasks': 'offered'})
+        self.assertEqual(fl.Stats(fl.Save(out).text(fl.STATS)).value(*tasks.COUNTER), 150)
+
+    def test_through_savedit(self):
+        out, log = savedit.apply(self.b, {'completion': {'sidemissions': {'experimental': True, 'tasks': ['0x%08x' % OBJ]}}})
+        self.assertEqual(states(out)[OBJ], 'done')
+        self.assertEqual(states(out)[MISSION], 'offered')
+        self.assertTrue(any(x.get('step') == 'optional_tasks' for x in log))
+
+
+class ReadBack(unittest.TestCase):
+    """verify() compares the rebuilt save with what was meant, worked out apart from the text edit: a wrong write fails."""
+
+    def plan(self, picked):
+        b = sample()
+        s = fl.Save(b)
+        expect = SM._write(s, picked)
+        return b, s, expect
+
+    def test_good_write_passes(self):
+        b, s, expect = self.plan([OBJ])
+        SM.verify(b, s.build(), expect, {})
+
+    def test_wrong_writes_fail(self):
+        b, s, expect = self.plan([OBJ])
+        good = s.build()
+        cases = []
+        e = copy.deepcopy(expect); e[0].append(rec(0x33333333, 2)); cases.append((good, e, {}))       # a record missing
+        e = copy.deepcopy(expect); e[1][SM.K_ACTIVE] = []; cases.append((good, e, {}))               # active list differs
+        e = copy.deepcopy(expect); e[2][SM.K_FLAGSTATE][0][SM.K_STATEFLAGS] = 0x40; cases.append((good, e, {}))
+        cases.append((good, expect, {(fl.h('sidetaskscompleted'), 0, fl.h('story000')): 9}))       # a stat not written
+        flow = fl.Save(good)
+        flow.set_text(0xd9851844, flow.text(0xd9851844).replace(b'never', b'NEVER'))
+        cases.append((flow.build(), expect, {}))                                                    # another section changed
+        for out, e, stats in cases:
+            with self.assertRaises(fl.FeatureError) as err:
+                SM.verify(b, out, e, stats)
+            self.assertEqual(str(err.exception), 'verify_failed')
+
+    def test_unsorted_records_fail(self):
+        b, s, expect = self.plan([OBJ])
+        t = s.text(SM.SEC_COMPLETION)
+        doc = json.loads(t)
+        recs = doc[SM.SCRIPT][fl.key(SM.SEC_COMPLETION)][SM.INNER][SM.K_RECORDS]
+        recs.reverse()
+        s.set_text(SM.SEC_COMPLETION, json.dumps(doc, separators=(',', ':')).encode())
+        e = copy.deepcopy(expect); e[0].reverse()
+        with self.assertRaises(fl.FeatureError):
+            SM.verify(b, s.build(), e, {})
+
+
+class Catalog(unittest.TestCase):
+    def test_rules(self):
+        self.assertTrue(SMD.TASKS)
+        for h, t in SMD.TASKS.items():
+            self.assertNotIn(h, SMD.REFUSED)
+            self.assertIn(t['type'], (2, 3))
+            self.assertGreaterEqual(t['players'], 1)
+        for h in (CHOICE, BAD_DRIVER, 0x4e808b50, 0x9e67a8e8, 0x1e92251a, 0xda61120c):
+            self.assertIn(h, SMD.REFUSED)
+        # every option and parent of the research's choice groups is refused
+        import gen_sidemissions_manifest as gen
+        for parent, opts in gen.CHOICE_GROUPS.items():
+            for h in (parent,) + opts:
+                self.assertIn(h, SMD.REFUSED)
+        for h in gen.MISSABLES:
+            self.assertIn(h, SMD.REFUSED)
+
+    def test_module_is_the_generator_output(self):
+        import gen_sidemissions_manifest as gen
+        text = (ROOT / 'engine' / 'sidemissionsdata.py').read_text(encoding='utf-8')
+        first = text.splitlines()[2]
+        n, p = int(first.split(' from ')[1].split()[0]), int(first.split(' saves of ')[1].split()[0])
+        self.assertEqual(gen.render(SMD.TASKS, SMD.REFUSED, n, p), text)
+
+    def test_no_manifest_in_repo_root(self):
+        self.assertFalse((ROOT / 'all_side_missions_manifest.json').exists())
+
+
+class AppGate(unittest.TestCase):
+    def test_ps5_only(self):
+        import app
+        b = sample()
+        old = app.STATE.get('platform')
         try:
             app.STATE['platform'] = {'source': 'ps5'}
-            keys_ps5 = [k for k, _ in app.completion_readers(raw)]
-            self.assertIn('sidemissions', keys_ps5)
-
+            self.assertIn('sidemissions', [k for k, _ in app.completion_readers(b)])
             for src in ('xbox', 'victory', 'whiplash'):
                 app.STATE['platform'] = {'source': src}
-                keys_other = [k for k, _ in app.completion_readers(raw)]
-                self.assertNotIn('sidemissions', keys_other)
+                self.assertNotIn('sidemissions', [k for k, _ in app.completion_readers(b)])
+                r = app.completion_preview({'file': 'x'}, {'completion': {'sidemissions': {'experimental': True, 'tasks': 'offered'}}})
+                self.assertEqual(r['detail'], 'ps5_only')
         finally:
-            app.STATE['platform'] = old_plat
+            app.STATE['platform'] = old
 
 
-class SyntheticApplyAndAuditTests(unittest.TestCase):
-    def test_missions99_and_races_strict_completed_and_first_place(self):
-        raw, story_hash, dual_hash, opt1, opt2 = _synth_ps5_save()
-        out, log = sidemissions.apply(raw, {
-            'mode': 'missions99',
-            'include_subtasks': True,
-            'include_races': True,
-            'include_checklist': False,
-        })
-        self.assertTrue(log)
-        r = sidemissions.read(out)
-        self.assertEqual(r['summary']['optional99Done'], 99)
-        self.assertEqual(r['summary']['subTasksDone'], 186)
-        self.assertEqual(r['summary']['ambientObjectivesDone'], 10)
-        self.assertTrue(r['summary']['racesAllFirstPlace'])
-        self.assertEqual(r['summary']['raceChallengesGold'], 13)
-        self.assertEqual(r['summary']['droneRoutesDone'], 42)
-
-        # Verify story Type 1 preserved, dual Type 1 -> 3, AO State=3 + Flags|=0x41, active pruned
-        s_out = fl.Save(out)
-        sgc = sidemissions._read_sgc(s_out)
-        self.assertEqual(sgc[story_hash], 1)
-        self.assertEqual(sgc[dual_hash], 3)
-        ao_map, ao_active = sidemissions._read_ao(s_out)
-        self.assertEqual(ao_map[opt2]['state'], 3)
-        self.assertTrue(ao_map[opt2]['flags'] & 0x41)
-        self.assertNotIn(opt2, ao_active)
-        ao0 = int(SMD.NAMED_AMBIENT_OBJECTIVES[0]['hash'], 16)
-        self.assertEqual(ao_map[ao0]['state'], 3)
-        self.assertEqual(ao_map[ao0]['flags'], 16384 | 0x41)
-
-        # Verify ContentPools stripped dnf/failed and added first (0x6d65fff1)
-        ptxt = s_out.text(sidemissions.SEC_POOLS)
-        have = activities2._pool_states(ptxt)
-        off_pairs, _ = activities2._pool_pairs(ptxt, have[0x9ec1083f])
-        self.assertFalse(any(u in sidemissions.RACE_BAD_UNLOCKS for _, u in off_pairs))
-        for u in activities2.PLACES:
-            self.assertIn((2039622518256011525, u), off_pairs)
-
-        # Verify ScriptContentPersistent upgraded 0x19875667 and all 7 VC_BEST to FIRST
-        sp_rows = json.loads(s_out.text(sidemissions.SEC_PERSISTENT))['$0x24d043f2'][fl.key(activities2.SCRIPT_PERSISTENT)]['$0x45a134ec']['$0x0924889d']
-        sp_map = {int(x['$0x6098a50e']['$data'], 16): int(x['$0xf4e53011']) & fl.M32 for x in sp_rows}
-        self.assertEqual(sp_map[0x19875667], sidemissions.RACE_FIRST)
-        for k in activities2.VC_BEST:
-            self.assertEqual(sp_map[k], sidemissions.RACE_FIRST)
-
-        # Verify ScriptFlow & ContentTags untouched byte-for-byte
-        s_orig = fl.Save(raw)
-        self.assertEqual(s_orig.text(sidemissions.SEC_SCRIPT_FLOW), s_out.text(sidemissions.SEC_SCRIPT_FLOW))
-        self.assertEqual(s_orig.text(sidemissions.SEC_CONTENT_TAGS), s_out.text(sidemissions.SEC_CONTENT_TAGS))
-
-        # Idempotent on second run
-        out2, log2 = sidemissions.apply(out, {
-            'mode': 'missions99',
-            'include_subtasks': True,
-            'include_races': True,
-            'include_checklist': False,
-        })
-        self.assertEqual((out2, log2), (out, []))
-
-    def test_selected_mode_and_story_hash_rejection(self):
-        raw, story_hash, _, _, _ = _synth_ps5_save()
-        with self.assertRaises(fl.FeatureError) as ctx:
-            sidemissions.apply(raw, {'mode': 'selected', 'hashes': ['0x%08x' % story_hash]})
-        self.assertEqual(str(ctx.exception), 'story_hash_protected')
-
-        # Selected mode writes only the chosen unique hashes
-        pick_hashes = ['0x0eb9c7e8', '0xc1eead1f']  # Shirley's Rum + Steal the Scooter
-        out, log = sidemissions.apply(raw, {'mode': 'selected', 'hashes': pick_hashes, 'include_races': False, 'include_checklist': False})
-        sgc = sidemissions._read_sgc(fl.Save(out))
-        self.assertEqual(sgc[0x0eb9c7e8], 2)
-        self.assertEqual(sgc[0xc1eead1f], 2)
-        self.assertNotIn(int(SMD.OPTIONAL_99[5]['hash'], 16), sgc)
-
-    def test_savedit_integration_and_patch_jsav_file_backup_audit(self):
-        self.assertIn('sidemissions', savedit.COMPLETION_PARTS)
-        self.assertIn('sidemissions', savedit.COMPLETION_KEYS)
-        raw, *_ = _synth_ps5_save()
-        out, log = savedit.apply(raw, {'completion': {'sidemissions': {'mode': 'races'}}})
-        self.assertTrue(log)
-        self.assertTrue(sidemissions.read(out)['summary']['racesAllFirstPlace'])
-
-        with tempfile.TemporaryDirectory() as td:
-            p = pathlib.Path(td) / 'SARC0009'
-            p.write_bytes(raw)
-            res = sidemissions.patch_jsav_file(p, {'mode': 'missions99', 'include_subtasks': True, 'include_races': True, 'include_checklist': False})
-            self.assertTrue(pathlib.Path(res['backup_path']).is_file())
-            self.assertEqual(pathlib.Path(res['backup_path']).read_bytes(), raw)
-            self.assertTrue(res['audit']['ok'])
-            self.assertEqual(res['audit']['sgcPassed'], 285)
-            self.assertEqual(res['audit']['aoPassed'], 10)
-            self.assertEqual(res['audit']['racesPassed'], 41)
-
-    def test_encrypt_and_import_cow_finalize_fallback(self):
-        """If GarlicSaves fails with 'Cannot finalize the populated CoW image' after
-        normalize_allocation / make_room mutated param.sfo/chives.json/chives.dat,
-        encrypt_and_import retries cleanly with the original allocation/template."""
-        import encsave
-        import garlic
-        import zipfile
-        from unittest import mock
-
-        # Build a minimal valid param.sfo with SAVEDATA_BLOCKS=35, SYSTEM_BLOCKS=64
-        def make_sfo(savedata, system):
-            keys = b'SAVEDATA_BLOCKS\0SYSTEM_BLOCKS\0'
-            k_off_sys = keys.index(b'SYSTEM_BLOCKS')
-            data = struct.pack('<QQ', savedata, system)
-            key_tbl_off = 20 + 16 * 2
-            data_tbl_off = key_tbl_off + len(keys)
-            hdr = struct.pack('<4sIIII', b'\0PSF', 0x101, key_tbl_off, data_tbl_off, 2)
-            e0 = struct.pack('<HHIII', 0, encsave.SFO_BINARY, 8, 8, 0)
-            e1 = struct.pack('<HHIII', k_off_sys, encsave.SFO_BINARY, 8, 8, 8)
-            return hdr + e0 + e1 + keys + data
-
-        def make_pfs(blocks):
-            buf = bytearray(blocks * encsave.PFS_BLOCK)
-            buf[8:12] = encsave.PFS_MAGIC
-            struct.pack_into('<Q', buf, encsave.PFS_HDR_BLOCKS, blocks)
-            return bytes(buf)
-
-        with tempfile.TemporaryDirectory() as td:
-            root = pathlib.Path(td)
-            sess = root / 'sess'
-            mod = sess / 'dec' / 'sdimg_SAVEDATASARC0009'
-            (mod / 'sce_sys').mkdir(parents=True)
-            (sess / 'lib').mkdir(parents=True)
-            (mod / 'SARC0009').write_bytes(b'JSAV' + b'\x00' * 128)
-            (mod / 'sce_sys' / 'param.sfo').write_bytes(make_sfo(35, 64))
-            (mod / 'sce_sys' / 'keystone').write_bytes(b'K' * encsave.KEYSTONE_SIZE)
-            layout = {
-                'platform': 'PS5',
-                'original_image_size_bytes': 163 * encsave.PFS_BLOCK,
-                'pfs': {'version': 2, 'block_size_bytes': encsave.PFS_BLOCK, 'block_count': 163, 'mode_raw': 13, 'fs_ext': 64},
-                'sfo': {'savedata_blocks': 35, 'system_blocks': 64},
-            }
-            (mod / 'chives.json').write_text(json.dumps(layout), 'utf-8')
-
-            seen_blocks = []
-
-            def fake_encrypt(zpath, acct, outpath, on_status=None):
-                with zipfile.ZipFile(zpath) as zf:
-                    sfo = zf.read('sdimg_SAVEDATASARC0009/sce_sys/param.sfo')
-                    cj = json.loads(zf.read('sdimg_SAVEDATASARC0009/chives.json').decode('utf-8'))
-                sb, _ = encsave.sfo_blocks(sfo)
-                bc = cj['pfs']['block_count']
-                seen_blocks.append((sb, bc))
-                if bc != 128 or sb != 64:
-                    raise garlic.JobFailed('Cannot finalize the populated CoW image')
-                pathlib.Path(outpath).write_bytes(make_pfs(128))
-                return outpath
-
-            slot = {'file': 'sdimg_SAVEDATASARC0009', 'inner': 'SARC0009', 'account': '0011223344556677'}
-            old_state = dict(app.STATE)
-            try:
-                app.STATE.update({'user': {'id': '10000001'}, 'title': 'PPSA01547', 'entryId': '1'})
-                with mock.patch.object(app, 'console_dir', return_value=root / 'console'), \
-                     mock.patch.object(app, 'run_tool', return_value=''), \
-                     mock.patch.object(app.W, 'encrypt', side_effect=fake_encrypt):
-                    out = app.encrypt_and_import(sess, slot, mod)
-                self.assertEqual(seen_blocks, [(99, 163), (64, 128)])
-                self.assertFalse(slot.get('cloudRisk'))
-                self.assertTrue(out.is_file())
-            finally:
-                app.STATE.clear()
-                app.STATE.update(old_state)
+# ---------------------------------------------------------------- game-written saves (only on the owner's machine)
+SAVES = '/home/helm/projects/gta-6-save/'
+REAL = {
+    'A0, Chapter 2': SAVES + 'backups/20261124-052755_session-20261124-052644/decrypted-original/sdimg_SAVEDATASARC0000/SARC0000',
+    'A2, Chapter 4': SAVES + 'backups/20261124-052755_session-20261124-052644/decrypted-original/sdimg_SAVEDATASARC0002/SARC0002',
+    'A6b, Chapter 5': SAVES + 'research_scratch/features/saves/A6b',
+    'S5, Chapter 3': SAVES + 'saves/SARC0005',
+    'B, Chapter 1': SAVES + 'research_scratch/timestamps/data/20261130-125040/dec/sdimg_SAVEDATASARC0007/SARC0007',
+    'VIC, 100%': SAVES + 'research_scratch/megasave/vic100/dec/sdimg_SAVEDATASARC0000/sdimg_SAVEDATASARC0000/SARC0000',
+    'D1, End of the Road': SAVES + 'saves/SARC0001',
+}
 
 
-@unittest.skipUnless(REAL_SARC0000 is not None and REAL_SARC0000.is_file(), 'Set SAVEGARAGE_TEST_PS5_SAVE to a decrypted PS5 JSAV save to run')
-class RealPS5SaveRoundTripTests(unittest.TestCase):
-    def test_real_ps5_save_full_all_mode_and_story_preservation(self):
-        raw = REAL_SARC0000.read_bytes()
-        r0 = sidemissions.read(raw)
-        self.assertEqual(r0['summary']['sgcStoryRecords'], 105)
-        out, log = sidemissions.apply(raw, {'mode': 'all'})
-        r1 = sidemissions.read(out)
-        self.assertEqual(r1['summary']['optional99Done'], 99)
-        self.assertEqual(r1['summary']['subTasksDone'], 186)
-        self.assertEqual(r1['summary']['ambientObjectivesDone'], 10)
-        self.assertEqual(r1['summary']['sgcStoryRecords'], 105)
-        self.assertTrue(r1['summary']['racesAllFirstPlace'])
-        audit = next(x for x in log if x.get('what') == 'audit')
-        self.assertEqual(audit['passed'], audit['total'])
-        self.assertEqual(audit['sgcPassed'], 285)
+@unittest.skipUnless(any(os.path.exists(p) for p in REAL.values()), 'the game-written saves are not on this machine')
+class GameWritten(unittest.TestCase):
+    def test_only_the_intended_records_change(self):
+        for name, path in REAL.items():
+            if not os.path.exists(path):
+                continue
+            with self.subTest(save=name):
+                b = pathlib.Path(path).read_bytes()
+                before = SM.read(b)
+                offered = {int(x['id'], 16) for x in before['tasks'] if x['state'] == 'offered'}
+                out, log = SM.apply(b, {'experimental': True, 'tasks': 'offered'})
+                if not offered:
+                    self.assertEqual(out, b)
+                    continue
+                s0, s1 = fl.Save(b), fl.Save(out)
+                changed = {i for i, (x, y) in enumerate(zip(s0.secs, s1.secs)) if x != y}
+                self.assertLessEqual(changed, {s0.index(x) for x in SM.EDITED})
+                r0, a0, d0 = SM._docs(s0)
+                r1, a1, d1 = SM._docs(s1)
+                old = {SM._id(e[SM.K_ID]): e[SM.K_TYPE] for e in r0}
+                new = {SM._id(e[SM.K_ID]): e[SM.K_TYPE] for e in r1}
+                self.assertEqual({h: t for h, t in new.items() if h in old}, old)   # nothing old changed
+                self.assertEqual(set(new) - set(old), offered)                      # exactly the offered ones added
+                self.assertFalse(offered & set(SMD.REFUSED))
+                o0 = {SM._id(e[SM.K_AO_ID]): e for e in a0[SM.K_AO]}
+                o1 = {SM._id(e[SM.K_AO_ID]): e for e in a1[SM.K_AO]}
+                for h, e in o0.items():
+                    if h in offered:
+                        self.assertEqual(o1[h][SM.K_AO_STATE], 3)
+                    else:
+                        self.assertEqual(o1[h], e)                                     # withdrawn and others as they were
+                after = SM.read(out)
+                self.assertEqual(after['count'].get('offered', 0), 0)
+                self.assertEqual(after['count']['done'], before['count'].get('done', 0) + len(offered))
+                self.assertEqual(fl.Stats(s1.text(fl.STATS)).value(*tasks.COUNTER),
+                                 max(before['counter'] or 0, before['records'] + len(offered)))
 
 
 if __name__ == '__main__':

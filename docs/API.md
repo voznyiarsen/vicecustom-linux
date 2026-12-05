@@ -495,7 +495,7 @@ the Money tab keeps in step (`protected`, their base indexes, found by name as t
 Everything the Completion tab shows, one key per part: `stunts`, `compendium`, `discovery`, `challenges`, `gyms`,
 `activities`, `checklist` (the game's 100% checklist: `lines` with `key`, `label`, `section`, `value`, `of`, `percent`,
 `weight`, `grade`, `module`, `done`, plus `overall`), `tasks`, `gangs`, `robberies`, `fencing`, `activities2`, `hoops`,
-`vehicles`, `collectibles` and `cheats`. A part a save can't show yet (an early save lacks some records) is `null`, and
+`vehicles`, `collectibles`, `cheats`, `missedEvents`, `storyFixes` and, on a PS5 save, `sidemissions`. A part a save can't show yet (an early save lacks some records) is `null`, and
 `errors` says why, so the other parts still work.
 
 Each checklist line also says whether the item data behind it agrees with it, so a line set on its own (by a
@@ -1209,6 +1209,29 @@ taken, as the game writes every one it fully hits), with `robbedtillsunique` / `
 its line is chosen. A vault on its own is written as the game writes a vault job, hit and vault without the fully-hit
 mark; a bank that is also marked fully hit gets both. Kiosks, delis, gun shops and fast food joints are read only:
 asking for one is refused with `not_offered`.
+
+### Record optional tasks (Completion tab, experimental, PS5 saves only)
+
+```jsonc
+"completion": {"sidemissions": {"experimental": true, "tasks": "offered"}}
+"completion": {"sidemissions": {"experimental": true, "tasks": ["0x02905077", "0x028f9e1c"]}}   // 1 to 400 content ids
+```
+
+`GET /api/completion` carries `sidemissions` on a PS5 save (not on Xbox, VIctory or Whiplash ones): `tasks[]` with
+`id`, `title` (the game's text, or `null`), `kind` (`objective` or `mission`), `state` and `players`, plus `count`,
+`records` (type 2 and 3 records) and `counter`. The catalog (`engine/sidemissionsdata.py`, built by
+`tools/gen_sidemissions_manifest.py` from game-written saves) holds only ids the game recorded as optional tasks, never a
+choice-group option or parent, a Missed events missable or a story record. `state` comes from the save: `offered` (its
+objective at State 1 or 2, or for a side mission its map pin up), `withdrawn` (its objective at State 0: missed, or
+another option taken), `not_offered`, `done`, or `refused` (a half-done shape the game doesn't write).
+
+Each picked task must be `offered`; the write is the shape the game gives a finished task: its ScriptGameCompletion
+record in signed order, its objective at State 3 with flags | 0x41 and out of the active list, its map entry's done bit
+(or a new entry), its own `highestmedal` row 0 to 1, and `sidetaskscompleted` raised to the record recount with its
+percentage and the 100% figure. Every other section stays byte for byte; the four written ones must parse to exactly the
+expected result, or `verify_failed`. Refusals: `experimental_off` (no `"experimental": true`), `task_refused`,
+`task_unknown`, `task_not_offered`, `task_withdrawn`, `ps5_only` (`save_ps5_only` on a save job). Tested on a PS5 by
+NexusRisen (the save loads and plays); rewards, re-offers and side-mission strands are not tested.
 
 ### Cheats (Completion tab)
 

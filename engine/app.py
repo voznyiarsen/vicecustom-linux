@@ -1257,13 +1257,13 @@ def cached(key, fn):
 
 
 def is_ps5_session():
-    """Return True when the active session is a PS5 save (console transfer or PS5 JSAV/ASAV v1).
-    Returns False for Xbox Series, VIctory, and Whiplash format sessions."""
+    """Whether the open save is a PS5 one (a console transfer or a PS5 file): recording optional tasks (sidemissions.py,
+    experimental) is offered on PS5 saves only, the only platform it was tried on. False for Xbox Series, VIctory and
+    Whiplash saves."""
     plat = STATE.get('platform')
     if not isinstance(plat, dict):
         return True
-    src = (plat.get('source') or 'ps5').lower()
-    return src == 'ps5'
+    return str(plat.get('source') or 'ps5').lower() == 'ps5'
 
 
 def completion_readers(b, parts=None):
@@ -1278,8 +1278,8 @@ def completion_readers(b, parts=None):
                ('activities2', lambda: activities2.read(b)), ('hoops', lambda: hoops.read(b)), ('vehicles', lambda: vehicles_compendium.read(b)),
                ('collectibles', lambda: collectibles.read(b)), ('missedEvents', lambda: socialposts.read(b)), ('storyFixes', lambda: storyfixes.read(b)),
                ('cheats', lambda: challenges.read_cheats(b))]
-    if is_ps5_session() and sidemissions.is_ps5_save(b, STATE.get('platform')):
-        readers.append(('sidemissions', lambda: sidemissions.read(b, platform_info=STATE.get('platform'))))
+    if is_ps5_session():
+        readers.append(('sidemissions', lambda: sidemissions.read(b)))
     readers.append(('checklist', lambda: checklist.read(b, parts=parts)))
     return readers
 
@@ -2318,7 +2318,7 @@ def patch_prepare(slot_file, edits):
     if not slot:
         raise Fail('bad_slot')
     if (edits.get('completion') or {}).get('sidemissions') and not is_ps5_session():
-        raise Fail('save_ps5_only', 'PS5-only feature (JSAV/ASAV v1); Xbox, VIctory, and Whiplash saves are ignored.')
+        raise Fail('save_ps5_only', 'recording optional tasks is offered on PS5 saves only')
     stage('patching')
     src = Path(slot['dir']) / slot['inner']
     try:
@@ -2722,36 +2722,6 @@ def cloud_risk(image, folder):
         return False
 
 
-def _zip_mod(mod, z):
-    with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        for root, ds, fs in os.walk(mod):
-            ds.sort()
-            for f in sorted(fs):
-                fp = Path(root) / f
-                zf.write(fp, fp.relative_to(mod.parent).as_posix())
-
-
-def _std_ps5_128_layout(orig_layout):
-    """Build the standard 8 MiB (128-block = 64 savedata + 64 system) GTA VI PS5 manual-save chives.json."""
-    layout = json.loads(orig_layout.decode('utf-8'))
-    if str(layout.get('platform', 'PS5')).upper() != 'PS5':
-        return None
-    pfs = layout.get('pfs')
-    if not isinstance(pfs, dict) or pfs.get('block_size_bytes') != encsave.PFS_BLOCK:
-        return None
-    if pfs.get('block_count') == 128 and layout.get('original_image_size_bytes') == 128 * encsave.PFS_BLOCK:
-        return None
-    layout['original_image_size_bytes'] = 128 * encsave.PFS_BLOCK
-    pfs['block_count'] = 128
-    pfs['fs_ext'] = 64
-    layout.pop('sfo', None)
-    if isinstance(layout.get('ownership'), list):
-        for entry in layout['ownership']:
-            if isinstance(entry, dict) and entry.get('path') == 'sce_sys':
-                entry['path'] = 'sce_sys/'
-    return (json.dumps(layout, indent=2) + '\n').encode('utf-8')
-
-
 def encrypt_and_import(sess, slot, mod):
     """Encrypt an edited save's folder (or reuse its cached image) and import it into the transfer; the image's path."""
     return import_slot(sess, slot, encrypt_slot(sess, slot, mod))
@@ -2811,7 +2781,12 @@ def encrypt_slot(sess, slot, mod):
         return {'path': Path(saved), 'reused': True, 'alloc': alloc, 'cache': cache, 'mod': mod}
     (sess / 'mod').mkdir(exist_ok=True)
     z = sess / 'mod' / (slot['file'] + '.zip')
-    _zip_mod(mod, z)
+    with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for root, ds, fs in os.walk(mod):
+            ds.sort()
+            for f in sorted(fs):
+                fp = Path(root) / f
+                zf.write(fp, fp.relative_to(mod.parent).as_posix())
     stage('encrypting')
     enc = sess / 'enc'; enc.mkdir(exist_ok=True)
     many = (JOB.get('slotCount') or 1) > 1
