@@ -419,6 +419,81 @@ def image_geometry(layout):
             'mode': pfs.get('mode_raw'), 'fsExt': pfs.get('fs_ext'), 'sfo': sfo_copy}
 
 
+# ---------------------------------------------------------------- the worker's CoW rebuild (JobFailed 'Cannot finalize the populated CoW image')
+# The encrypt worker (GarlicTransfer's local worker, poc/local_worker/src/ps5: worker.c, pfs_rebuild.c; GarlicSaves, the
+# backup service and the PS5 helper run that code) rebuilds a PS5 image whose system region (fs_ext) isn't zero as a
+# copy-on-write image: it makes a PFS of (block_count - fs_ext) & ~0xF blocks, fills it, then grows it to block_count
+# and has the kernel add the system region (chives_ppr_convert_cow, ioctl 0x80109115 {data, system}). The geometry it
+# uses is chives.json's "pfs" when the folder has a chives.json (param.sfo's counts are not read then), else param.sfo's
+# SAVEDATA_BLOCKS + SYSTEM_BLOCKS. Both steps refuse unless: PFS version 2, 64 KiB blocks, block_count fits in 32 bits,
+# fs_ext < block_count, data blocks (block_count - fs_ext) at least 2, backup_header_count 1, and the image size is
+# block_count blocks. The rest of what makes the last step fail (the filled image's header changed, the grow, the ioctl)
+# is on the worker's console, not in what is sent: cow_problem checks what is, and app.py names the worker's message
+# (enc_cow_failed) for the rest. normalize_allocation changes SAVEDATA_BLOCKS only, never chives.json's "pfs".
+COW_BLOCK = 0x10000                              # CMP_PFS_NATIVE_BLOCK_BYTES
+COW_MAX_BLOCKS = 0xFFFFFFFF                      # the ioctl's counts are 32-bit
+
+
+def cow_geometry(top):
+    """The geometry the encrypt worker rebuilds the folder top's image with: {'source': 'chives.json' or 'param.sfo',
+    'version', 'blockSize', 'blocks', 'fsExt', 'backups', 'bytes'}, or None when it has none to go by (no chives.json
+    "pfs", no counts in param.sfo; the worker then makes a plain image, or refuses the folder, never a CoW one)."""
+    path = os.path.join(top, 'chives.json')
+    if os.path.isfile(path):
+        layout = _read_json(path)
+        pfs = layout.get('pfs') if layout else None
+        if not isinstance(pfs, dict):
+            return None
+        g = {k: pfs.get(f) for k, f in (('version', 'version'), ('blockSize', 'block_size_bytes'),
+                                         ('blocks', 'block_count'), ('fsExt', 'fs_ext'))}
+        g['backups'] = pfs.get('backup_header_count', 0)          # the worker reads a missing one as 0
+        g['bytes'] = layout.get('original_image_size_bytes')
+        g['source'] = 'chives.json'
+        return g
+    try:
+        with open(os.path.join(top, 'sce_sys', 'param.sfo'), 'rb') as f:
+            counts = sfo_blocks(f.read())
+    except (OSError, EncSaveError):
+        return None
+    if not counts or not counts[0]:
+        return None
+    blocks = counts[0] + counts[1]
+    return {'source': 'param.sfo', 'version': PS5_PFS_VERSION, 'blockSize': COW_BLOCK, 'blocks': blocks,
+            'fsExt': counts[1], 'backups': 1, 'bytes': blocks * COW_BLOCK}
+
+
+def cow_problem(geo):
+    """Why the encrypt worker's CoW rebuild would refuse geometry geo (cow_geometry), as text, or None when it wouldn't,
+    or won't make a CoW image at all (no geometry, fs_ext zero)."""
+    if not geo or not _count(geo.get('fsExt')):
+        return None
+    blocks, system, backups = geo.get('blocks'), geo['fsExt'], geo.get('backups')
+    where = '%s: ' % geo.get('source', 'chives.json')
+    if geo.get('version') != PS5_PFS_VERSION:
+        return where + 'PFS version %r, not %d' % (geo.get('version'), PS5_PFS_VERSION)
+    if geo.get('blockSize') != COW_BLOCK:
+        return where + 'blocks of %r bytes, not %d' % (geo.get('blockSize'), COW_BLOCK)
+    if not _count(blocks) or blocks > COW_MAX_BLOCKS:
+        return where + 'block count %r' % (blocks,)
+    if system >= blocks:
+        return where + 'system region %d of %d blocks' % (system, blocks)
+    if blocks - system < 2:
+        return where + '%d data blocks (%d - %d), at least 2 needed' % (blocks - system, blocks, system)
+    if backups != 1:
+        return where + 'backup_header_count %r, not 1' % (backups,)
+    if geo.get('bytes') != blocks * COW_BLOCK:
+        return where + '%r bytes for %d blocks' % (geo.get('bytes'), blocks)
+    return None
+
+
+def check_cow(top):
+    """EncSaveError('enc_cow_layout') when the encrypt worker would refuse to rebuild the folder top's image (cow_problem),
+    so it is never sent; else None."""
+    problem = cow_problem(cow_geometry(top))
+    if problem:
+        raise EncSaveError('enc_cow_layout', problem)
+
+
 def check_allocation(top):
     """What normalize_allocation would do with the decrypted folder top, without changing it: a dict with 'status' ('ok',
     'repair', 'mismatch' or 'unchecked'), and for a checked folder 'imageBlocks', 'imageBytes', 'savedata', 'system' and
@@ -450,6 +525,9 @@ def check_allocation(top):
         trusted = (geo['version'] == PS5_PFS_VERSION and geo['mode'] == PS5_PFS_MODE and geo['fsExt'] == system)
         if not trusted:
             return dict(out, status='mismatch', why=detail + ', a PFS geometry not known well enough to repair')
+        cow = cow_problem(cow_geometry(top))          # only repaired when the encrypt worker can rebuild it as it is
+        if cow:
+            return dict(out, status='mismatch', why=detail + ', not repaired: the encrypt worker would refuse it (%s)' % cow)
         return dict(out, status='repair', newSavedata=geo['blocks'] - system)
     return dict(out, status='mismatch', why=detail)
 
@@ -465,8 +543,11 @@ def normalize_allocation(top):
     """Make the decrypted folder top (a copy about to be encrypted, never the source kept for Undo) declare the image it
     will become: check_allocation, and for 'repair' SAVEDATA_BLOCKS set to image - system in sce_sys/param.sfo and in
     chives.json's "sfo" copy, both written or neither, then read back. Idempotent: a repaired folder checks 'ok'.
-    Returns check_allocation's dict, with 'status' 'repaired' when it changed something."""
+    Returns check_allocation's dict, with 'status' 'repaired' when it changed something. EncSaveError('enc_cow_layout'),
+    with nothing changed, for a folder the encrypt worker would refuse to rebuild (check_cow), repaired or not; a geometry
+    that contradicts itself is check_allocation's enc_bad_layout first."""
     report = check_allocation(top)
+    check_cow(top)
     if report['status'] != 'repair':
         return report
     sfo_path, layout_path = os.path.join(top, 'sce_sys', 'param.sfo'), os.path.join(top, 'chives.json')
@@ -487,6 +568,7 @@ def normalize_allocation(top):
         back = check_allocation(top)
         if back['status'] != 'ok' or back['savedata'] != report['newSavedata']:
             raise EncSaveError('enc_bad_layout', 'the repaired counts do not read back')
+        check_cow(top)
     except BaseException:
         _replace(sfo_path, old_sfo)
         _replace(layout_path, old_layout)
