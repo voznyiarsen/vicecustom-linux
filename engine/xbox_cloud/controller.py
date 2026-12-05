@@ -11,7 +11,7 @@ import re
 import subprocess
 import uuid
 
-from . import backup, discovery, uploads, workspaces
+from . import backup, discovery, errors, uploads, workspaces
 from .common import GTA6_TITLE_ID, ToolError, read_json, require_gta6, safe_file, sha
 
 
@@ -331,9 +331,9 @@ class Controller:
                     raise ToolError('xbox_windows_required')
                 operations[action]()
             except ToolError as e:
-                code = str(e)
-                raise self.app.Fail(code if re.fullmatch('xbox_[a-z_]+|busy', code) else 'xbox_cloud_failed',
-                                    '' if code.startswith('xbox_') else code) from None
+                # The broker's and the service's common failures get their own codes and messages (errors.py);
+                # anything else is still xbox_cloud_failed, with the reason in the job log's details.
+                raise self.app.Fail(*errors.classify(e)) from None
             except self.app.xboxsave.XboxSaveError as e:
                 raise self.app.Fail(e.code, e.detail) from None
         return {'job': self.app.start_job('xbox-' + action, run)}

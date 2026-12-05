@@ -3594,5 +3594,19 @@
 "Looking for a 3D model…": "جارٍ البحث عن نموذج ثلاثي الأبعاد…",
 "Loading 3D models from GTA VI Explorer is off, and no Save Garage 3D assets address is set.": "تحميل النماذج ثلاثية الأبعاد من GTA VI Explorer متوقف، ولم يُعيَّن عنوان لموارد Save Garage ثلاثية الأبعاد.",
 "No 3D model is known for this car yet.": "لا يُعرف نموذج ثلاثي الأبعاد لهذه السيارة بعد.",
-"This car’s game configuration isn’t in the 3D assets yet, so configuration {0} is shown.": "إعداد اللعبة لهذه السيارة ليس في الموارد ثلاثية الأبعاد بعد، لذا يُعرض الإعداد {0}."
+"This car’s game configuration isn’t in the 3D assets yet, so configuration {0} is shown.": "إعداد اللعبة لهذه السيارة ليس في الموارد ثلاثية الأبعاد بعد، لذا يُعرض الإعداد {0}.",
+"Save Garage couldn’t start inside the Xbox app. Install or update the Xbox app from the Microsoft Store, open it once, then try again.": "تعذّر تشغيل Save Garage داخل تطبيق Xbox. ثبّت تطبيق Xbox أو حدّثه من Microsoft Store، وافتحه مرة واحدة، ثم حاول مجددًا.",
+"The Xbox app’s sign-in parts are missing or out of date. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again.": "مكونات تسجيل الدخول في تطبيق Xbox مفقودة أو قديمة. حدّث تطبيق Xbox وGaming Services من Microsoft Store، وأعد تشغيل الكمبيوتر، ثم حاول مجددًا.",
+"No account is signed in to the Xbox app. Open the Xbox app, sign in with the account that plays GTA VI, then try again.": "لا يوجد حساب مسجّل الدخول في تطبيق Xbox. افتح تطبيق Xbox، وسجّل الدخول بالحساب الذي تلعب به GTA VI، ثم حاول مجددًا.",
+"The Xbox app is now signed in to a different account. Go back to Sign in and start again.": "تطبيق Xbox مسجّل الدخول الآن بحساب مختلف. ارجع إلى خطوة تسجيل الدخول وابدأ من جديد.",
+"The Xbox app didn’t answer in time. Open the Xbox app, check that you’re signed in, then try again.": "لم يستجب تطبيق Xbox في الوقت المحدد. افتح تطبيق Xbox، وتأكد من أنك مسجّل الدخول، ثم حاول مجددًا.",
+"The Xbox app couldn’t sign you in for Save Garage. Open the Xbox app, sign out and back in, then try again.": "تعذّر على تطبيق Xbox تسجيل دخولك إلى Save Garage. افتح تطبيق Xbox، وسجّل الخروج ثم الدخول مجددًا، ثم حاول مرة أخرى.",
+"The connection to the Xbox app closed. Go back to Sign in, then try again.": "أُغلق الاتصال بتطبيق Xbox. ارجع إلى خطوة تسجيل الدخول، ثم حاول مجددًا.",
+"The Xbox app couldn’t sign the request. Open the Xbox app, sign out and back in, then try again.": "تعذّر على تطبيق Xbox توقيع الطلب. افتح تطبيق Xbox، وسجّل الخروج ثم الدخول مجددًا، ثم حاول مرة أخرى.",
+"Xbox cloud storage refused this account. Check that it’s the account that owns and plays GTA VI, then sign in again.": "رفض تخزين Xbox السحابي هذا الحساب. تأكد من أنه الحساب الذي يملك GTA VI ويلعبها، ثم سجّل الدخول مجددًا.",
+"Xbox cloud storage has no GTA VI saves for this account. Play GTA VI on the Xbox while online, save once, wait a minute for it to sync, then try again.": "لا توجد حفظات GTA VI لهذا الحساب في تخزين Xbox السحابي. العب GTA VI على Xbox وأنت متصل بالإنترنت، واحفظ مرة واحدة، وانتظر دقيقة حتى تتم المزامنة، ثم حاول مجددًا.",
+"The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "تغيّر الحفظ السحابي بعد تنزيله. نزّله مرة أخرى، وأعد تعديلاتك، ثم أرسله.",
+"Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "تخزين Xbox السحابي مشغول أو متوقف حاليًا. انتظر بضع دقائق، ثم حاول مجددًا.",
+"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "تعذّر على Save Garage الوصول إلى تخزين Xbox السحابي. تحقق من اتصالك بالإنترنت أو VPN أو جدار الحماية، ثم حاول مجددًا.",
+"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "وصلت كل الملفات إلى PS5، لكنه لم يؤكد انتهاء النقل. حمّل الحفظ في GTA VI: إذا كانت تعديلاتك موجودة فقد انتهيت. وإلا فأرسله مرة أخرى. نسختك الاحتياطية آمنة."
 }

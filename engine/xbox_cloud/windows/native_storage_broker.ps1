@@ -86,6 +86,7 @@ try {
     $init = [Activator]::CreateInstance($initType, [object[]]@('000000004424da1f', [uint32]704208617))
     $manager = [Activator]::CreateInstance($managerType, [object[]]@($init))
     $user = Await-Native ($manager.TryAddDefaultUserSilentlyAsync()) $userType
+    if ($null -eq $user -or -not [string]$user.XuidStr) { throw 'No Xbox app account is signed in' }
     if ($target.xuid -and [string]$user.XuidStr -ne [string]$target.xuid) { throw 'Selected Xbox app account mismatch' }
     $target.xuid = [string]$user.XuidStr
     $handler = [System.Net.Http.HttpClientHandler]::new()
@@ -150,6 +151,10 @@ try {
     $state.errorType = $deep.GetType().FullName
     $state.hresult = ('0x{0:X8}' -f ($deep.HResult -band 0xffffffffL))
     $state.errorLine = $_.InvocationInfo.ScriptLineNumber
+    # Only this script's own reasons are copied (they name no account), so Save Garage can say what to do.
+    $knownReasons = @('No Xbox app account is signed in', 'Native server profile verification failed', 'Selected Xbox app account mismatch',
+                      'Native profile identity mismatch', 'Native authentication timed out')
+    if ($knownReasons -contains [string]$deep.Message) { $state.reason = [string]$deep.Message }
 } finally {
     if ($null -ne $pipe) { $pipe.Dispose() }
     if ($null -ne $client) { $client.Dispose() }

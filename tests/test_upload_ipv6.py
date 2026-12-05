@@ -2,6 +2,7 @@ import io
 import ipaddress
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import struct
@@ -157,7 +158,7 @@ class LocalIPv6Tests(unittest.TestCase):
         self.assertEqual(self.failure.detail, '1 of 7 files arrived; missing sdimg_SAVEDATASARC0000, sdimg_SAVEDATASARC0001, '
                                               'sdimg_SAVEDATASARC0002, sdimg_SAVEDATASARC0004 and 2 more')
         self.upload_stages(['GFP5 file complete id=1 bytes=8 path=' + paths[0], 'response complete cmd=0xb3'], ended=False,
-                           error='upload_incomplete', paths=paths[:1])
+                           error='upload_unconfirmed', paths=paths[:1])
         self.assertEqual(self.failure.detail, '1 of 1 files arrived; the PS5 didn\'t finish the transfer')
         self.assertNotIn('1447854d', self.failure.detail)
 
@@ -253,8 +254,33 @@ class LocalIPv6Tests(unittest.TestCase):
         self.assertLess(time.monotonic() - t0, 5)
 
     def test_eof_before_console_close_preserves_retry(self):
+        # every file arrived but the PS5 never closed: not "only part of the save" (#125), still not marked sent
         self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0', 'response complete cmd=0xb3'],
-                           ended=False, error='upload_incomplete')
+                           ended=False, error='upload_unconfirmed')
+
+    def test_all_files_without_finish_is_unconfirmed(self):
+        # GitHub issue #125: 9 of 9 files arrived, the PS5 closed, but its finish (0xb3) never came
+        paths = [self.SAVE % i for i in range(3)]
+        lines = ['GFP5 file complete id=1 bytes=8 path=' + p for p in paths]
+        with patch.object(app, 'UPLOAD_RECEIPT_WAIT', 0.05):
+            self.upload_stages(lines + ['response complete cmd=0x94'], ended=False, error='upload_unconfirmed', paths=paths)
+        self.assertEqual(self.failure.detail, '3 of 3 files arrived; the PS5 didn\'t finish the transfer')
+        # one file short is still upload_incomplete
+        self.upload_stages(lines[:2] + ['response complete cmd=0xb3', 'response complete cmd=0x94'], ended=False,
+                           error='upload_incomplete', paths=paths)
+
+    def test_unconfirmed_message_in_every_language(self):
+        repo = Path(__file__).resolve().parents[1]
+        js = (repo / 'ui' / 'app.js').read_text(encoding='utf-8')
+        text = re.search(r"\n    upload_unconfirmed: '([^']+)',", js)[1]
+        self.assertIn('Every file reached the PS5', text)
+        self.assertNotIn('—', text)
+        files = sorted((repo / 'ui' / 'i18n').glob('*.json'))
+        self.assertEqual(len(files), 12)
+        for f in files:
+            d = json.loads(f.read_text(encoding='utf-8'))
+            self.assertTrue(d.get(text), f.name)
+            self.assertNotIn('—', d[text])
 
     def test_quit_waits_for_the_last_receipts(self):
         # the PS5 is still getting the last files: closing Save Garage now would cut them off

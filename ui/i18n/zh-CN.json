@@ -3597,5 +3597,19 @@
 "Looking for a 3D model…": "正在查找 3D 模型…",
 "Loading 3D models from GTA VI Explorer is off, and no Save Garage 3D assets address is set.": "从 GTA VI Explorer 加载 3D 模型已关闭，也没有设置 Save Garage 3D 资源地址。",
 "No 3D model is known for this car yet.": "此车尚无已知的 3D 模型。",
-"This car’s game configuration isn’t in the 3D assets yet, so configuration {0} is shown.": "此车的游戏配置尚不在 3D 资源中，因此显示配置 {0}。"
+"This car’s game configuration isn’t in the 3D assets yet, so configuration {0} is shown.": "此车的游戏配置尚不在 3D 资源中，因此显示配置 {0}。",
+"Save Garage couldn’t start inside the Xbox app. Install or update the Xbox app from the Microsoft Store, open it once, then try again.": "Save Garage 无法在 Xbox 应用内启动。请从 Microsoft Store 安装或更新 Xbox 应用，打开一次后再试。",
+"The Xbox app’s sign-in parts are missing or out of date. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again.": "Xbox 应用的登录组件缺失或已过时。请在 Microsoft Store 更新 Xbox 应用和 Gaming Services，重启电脑后再试。",
+"No account is signed in to the Xbox app. Open the Xbox app, sign in with the account that plays GTA VI, then try again.": "Xbox 应用中没有登录任何账户。请打开 Xbox 应用，用玩 GTA VI 的账户登录后再试。",
+"The Xbox app is now signed in to a different account. Go back to Sign in and start again.": "Xbox 应用现在登录的是另一个账户。请返回“登录”步骤重新开始。",
+"The Xbox app didn’t answer in time. Open the Xbox app, check that you’re signed in, then try again.": "Xbox 应用没有及时响应。请打开 Xbox 应用，确认已登录后再试。",
+"The Xbox app couldn’t sign you in for Save Garage. Open the Xbox app, sign out and back in, then try again.": "Xbox 应用无法为 Save Garage 登录。请打开 Xbox 应用，退出后重新登录，然后再试。",
+"The connection to the Xbox app closed. Go back to Sign in, then try again.": "与 Xbox 应用的连接已关闭。请返回“登录”步骤后再试。",
+"The Xbox app couldn’t sign the request. Open the Xbox app, sign out and back in, then try again.": "Xbox 应用无法为请求签名。请打开 Xbox 应用，退出后重新登录，然后再试。",
+"Xbox cloud storage refused this account. Check that it’s the account that owns and plays GTA VI, then sign in again.": "Xbox 云存储拒绝了此账户。请确认这是拥有并游玩 GTA VI 的账户，然后重新登录。",
+"Xbox cloud storage has no GTA VI saves for this account. Play GTA VI on the Xbox while online, save once, wait a minute for it to sync, then try again.": "Xbox 云存储中没有此账户的 GTA VI 存档。请在联网的 Xbox 上玩 GTA VI 并存档一次，等待一分钟完成同步后再试。",
+"The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "下载后云存档已发生变化。请重新下载，重做修改后再发送。",
+"Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "Xbox 云存储目前繁忙或不可用。请等几分钟后再试。",
+"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage 无法连接 Xbox 云存储。请检查网络连接、VPN 或防火墙后再试。",
+"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "所有文件都已到达 PS5，但 PS5 没有确认传输结束。请在 GTA VI 中载入存档：如果修改都在，就完成了。如果没有，请再发送一次。你的备份是安全的。"
 }
