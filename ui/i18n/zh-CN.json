@@ -3348,5 +3348,14 @@
 "Saved. Reload the page to use it.": "已保存。重新加载页面即可使用。",
 "That isn’t an https:// address of a folder.": "这不是文件夹的 https:// 地址。",
 "3D models": "3D 模型",
-"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "3D 查看会显示来自 GTA VI Explorer（six.mics.dev，作者 Mic Scripts）的模型，这是一个关于游戏文件的粉丝网站。Save Garage 不附带任何模型：你打开时才向网站请求一个模型。查看器使用 three.js，MIT 许可证。"
+"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "3D 查看会显示来自 GTA VI Explorer（six.mics.dev，作者 Mic Scripts）的模型，这是一个关于游戏文件的粉丝网站。Save Garage 不附带任何模型：你打开时才向网站请求一个模型。查看器使用 three.js，MIT 许可证。",
+"One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "游戏自带的警车或紧急车辆外观之一，读取自游戏的车辆数据。以警车外观的方式添加，不带追踪器。仅在开启实验性时可用。",
+"A police car with no roof light bar.": "车顶没有警灯条的警车。",
+"Slicktop": "无顶灯",
+"Built from the game’s own outfit, without the hair": "根据游戏自带的服装构建，不含发型",
+"From the game’s outfit data": "来自游戏的服装数据",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "根据游戏自带的服装数据构建。尚未在 PS5 上测试。",
+"(bunny pyjamas)": "(兔子睡衣)",
+"Game outfit data": "游戏服装数据",
+"Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "在游戏自带的某套服装中穿着，但从未在存档中作为衣柜物品出现过：游戏可能会删除它。未在 PS5 上测试。"
 }

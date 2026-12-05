@@ -3345,5 +3345,14 @@
 "Saved. Reload the page to use it.": "تم الحفظ. أعد تحميل الصفحة لاستخدامه.",
 "That isn’t an https:// address of a folder.": "هذا ليس عنوان https:// لمجلد.",
 "3D models": "النماذج ثلاثية الأبعاد",
-"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "يعرض العرض ثلاثي الأبعاد نماذج من GTA VI Explorer (six.mics.dev) من Mic Scripts، وهو موقع معجبين عن ملفات اللعبة. لا يتضمن Save Garage أيًا منها: يطلب نموذجًا واحدًا من الموقع عندما تفتحه. يستخدم العارض three.js بترخيص MIT."
+"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "يعرض العرض ثلاثي الأبعاد نماذج من GTA VI Explorer (six.mics.dev) من Mic Scripts، وهو موقع معجبين عن ملفات اللعبة. لا يتضمن Save Garage أيًا منها: يطلب نموذجًا واحدًا من الموقع عندما تفتحه. يستخدم العارض three.js بترخيص MIT.",
+"One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "أحد مظاهر سيارات الشرطة أو الطوارئ الخاصة باللعبة نفسها، مقروء من بيانات المركبات في اللعبة. يُضاف بطريقة مظهر الشرطة، من دون جهاز تتبّع. فقط عند تشغيل الوضع التجريبي.",
+"A police car with no roof light bar.": "سيارة شرطة بلا شريط أضواء على السقف.",
+"Slicktop": "بلا شريط أضواء",
+"Built from the game’s own outfit, without the hair": "مبني من زيّ اللعبة نفسها، من دون الشعر",
+"From the game’s outfit data": "من بيانات أزياء اللعبة",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "مبني من بيانات أزياء اللعبة نفسها. لم يُختبر على PS5 بعد.",
+"(bunny pyjamas)": "(بيجامة الأرنب)",
+"Game outfit data": "بيانات أزياء اللعبة",
+"Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "يُلبس في أحد أزياء اللعبة نفسها، لكنه لم يُرَ قط كقطعة في خزانة الملابس في أي حفظ: قد تحذفه اللعبة. لم يُختبر على PS5."
 }

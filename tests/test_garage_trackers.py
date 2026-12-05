@@ -363,7 +363,7 @@ class PoliceVariants(unittest.TestCase):
         self.assertEqual(len(gpv.BY_PRESET), 3)
         self.assertEqual(set(gpv.TRACKER_ITEMS), set(garage.TRACKER_ITEMS))
         self.assertTrue(garage.OMITTED_PARTS <= garage.VARIANT_OMITTED)
-        for pre, x in gpv.BY_PRESET.items():
+        for pre, x in gpv.BY_KEY.items():
             for write in (False, True):                              # new in 1.50.0: never one, whatever the switch
                 with mock.patch.object(garage, 'WRITE_TRACKERS', write):
                     words = words_of(garage._police_build(x['model'], pre))
@@ -374,7 +374,7 @@ class PoliceVariants(unittest.TestCase):
     @unittest.skipUnless(HAVE[GAME], 'the game-written save A6a is not on this machine')
     def test_added_then_given_a_tracker_then_untracked(self):
         base = open(GAME, 'rb').read()
-        for pre, x in gpv.BY_PRESET.items():
+        for pre, x in gpv.BY_KEY.items():
             out, _ = garage.apply(base, {'add': [{'model': '%08x' % x['model'], 'spot': FREE, 'record': 'donor', 'police': True,
                                                   'variant': '%08x' % pre}], 'experimental': True})
             (car,) = [v for v in cars(out) if v['spotId'] == FREE]

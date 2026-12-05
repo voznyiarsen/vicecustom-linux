@@ -88,8 +88,8 @@ class Data(unittest.TestCase):
         hoodie = {o['variant']: dict(o['kits'])['eaba8bc0'] for o in LEONIDA if o.get('variant')}
         self.assertEqual(hoodie, {'hood_up': '%08x' % J('hoodup'), 'hood_down': '%08x' % J('hooddown')})
         self.assertTrue(all('variant' not in o for o in D.OUTFITS if o['name'] != 'Prologue' and o not in STUDIO
-                            and o['id'] != 'l-a1205245'))                  # Waitress, relabelled Coming Home (waitress)
-        self.assertEqual(O.ORDER['lucia'][-18:-9], [o['id'] for o in LEONIDA])      # listed after the others: numbers kept
+                            and o['id'] != 'l-a1205245' and o['src'] != 'game'))   # 'game': tools/gen_gamewardrobe.py                  # Waitress, relabelled Coming Home (waitress)
+        self.assertEqual([x for x in O.ORDER['lucia'] if O.BY_ID[x]['src'] != 'game'][-18:-9], [o['id'] for o in LEONIDA])      # listed after the others: numbers kept
         for g in ('eaba8bc0', '82677fe6'):                                          # their joaat names, for the page
             self.assertEqual('%08x' % J(D.NAMES[g]), g)
 
@@ -97,7 +97,7 @@ class Data(unittest.TestCase):
         """The 1.48.0 nine: the kits and labels the PS5 showed, ids and display names (name and variant) of their own,
         listed last so the older outfits keep their numbers."""
         self.assertEqual([o['id'] for o in STUDIO], list(WANT_S))
-        self.assertEqual(O.ORDER['lucia'][-9:], list(WANT_S))
+        self.assertEqual([x for x in O.ORDER['lucia'] if O.BY_ID[x]['src'] != 'game'][-9:], list(WANT_S))   # the 'game' ones come after
         for o in STUDIO:
             slot, label, name, variant, n, _ = WANT_S[o['id']]
             self.assertEqual((o['who'], o['slot'], o['label'], o['name'], o.get('variant'), o['flag'], o['src'], len(o['kits'])),

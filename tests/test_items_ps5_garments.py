@@ -42,6 +42,10 @@ if os.path.exists(NOTES + 'garments-kept.json'):
 
 class Catalogue(unittest.TestCase):
     def test_entries(self):
+        # 1.50.0: garments of the game's own outfits (tag gamedata, tools/gen_gamewardrobe.py), Jason's police cap,
+        # uniform cap and duty shirt
+        GAMEDATA = {w: sum(1 for e in itemcatalog.ITEMS if 'gamedata' in e['tg'] and items.WHO_CODE[w] in e['c']) for w in ('lucia', 'jason')}
+        self.assertEqual(GAMEDATA, {'lucia': 0, 'jason': 3})
         self.assertIn('PS5-KEPT GARMENTS: 1,466', itemcatalog.__doc__)
         ids = [e['id'] for e in itemcatalog.ITEMS]
         self.assertEqual(len(ids), len(set(ids)))
@@ -54,7 +58,7 @@ class Catalogue(unittest.TestCase):
             self.assertEqual((e['k'], e['l'], e['c'], e['tg']), ('clothing', 4, items.WHO_CODE[who], ['game']))
             self.assertEqual('%08x' % J(e['n']), g)
             self.assertNotIn('t', e)                                                 # no display text shipped
-        self.assertEqual((len(items.clothing_ids('lucia')), len(items.clothing_ids('jason'))), (1384 + 839, 1458 + 627))   # 1458: the Senator mask (1.49.0)
+        self.assertEqual((len(items.clothing_ids('lucia')), len(items.clothing_ids('jason'))), (1384 + 839, 1458 + 627 + GAMEDATA['jason']))   # 1458: the Senator mask (1.49.0)
 
     @unittest.skipUnless(KEPT_IDS, 'the research notes are not on this machine')
     def test_against_the_notes(self):

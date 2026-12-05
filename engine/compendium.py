@@ -60,6 +60,7 @@ RISK: medium for animals and seen weapons; high for vehicles and unverified weap
 """
 import featurelib as fl
 import gamelabels
+import gamenames
 import gunvariants
 import itemnames
 import statnames
@@ -139,7 +140,8 @@ _WEAPON_EXCLUDE = ('_arcade_', 'weaponspec_sports_', 'weaponkit_sports_', 'weapo
 
 
 def _labels(hh):
-    return (gamelabels.QUALIFIER_LABELS.get(hh) or itemnames.ITEM_LABELS.get(hh) or (UNNAMED.get(hh) or (None,))[0])
+    return (gamelabels.QUALIFIER_LABELS.get(hh) or itemnames.ITEM_LABELS.get(hh) or (UNNAMED.get(hh) or (None,))[0]
+            or gamenames.text(hh))
 
 
 def _candidates():
@@ -154,7 +156,7 @@ def _candidates():
         if n.endswith('_base_spec'):
             model = n[:-len('_base_spec')]
             hh = fl.joaat(model)
-            out[T_VEHICLES].append({'hash': hh, 'name': model, 'label': gamelabels.QUALIFIER_LABELS.get(fl.joaat(n)),
+            out[T_VEHICLES].append({'hash': hh, 'name': model, 'label': gamelabels.QUALIFIER_LABELS.get(fl.joaat(n)) or gamenames.vehicle(hh),
                                     'grade': 'seen' if hh in SEEN[T_VEHICLES] else 'named', 'counts': ('vehicles', 'base')})
     for hh, (label, role) in UNNAMED.items():
         if hh in SEEN[T_VEHICLES] and role == 'base':

@@ -3345,5 +3345,14 @@
 "Saved. Reload the page to use it.": "保存しました。使うにはページを再読み込みしてください。",
 "That isn’t an https:// address of a folder.": "フォルダーのhttps://アドレスではありません。",
 "3D models": "3Dモデル",
-"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "「3Dで見る」は、Mic Scriptsによるゲームのファイルについてのファンサイト、GTA VI Explorer（six.mics.dev）のモデルを表示します。Save Garageにはモデルを1つも同梱しておらず、開いたときにサイトにモデルを1つ要求します。ビューアーはthree.js（MITライセンス）を使っています。"
+"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "「3Dで見る」は、Mic Scriptsによるゲームのファイルについてのファンサイト、GTA VI Explorer（six.mics.dev）のモデルを表示します。Save Garageにはモデルを1つも同梱しておらず、開いたときにサイトにモデルを1つ要求します。ビューアーはthree.js（MITライセンス）を使っています。",
+"One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "ゲーム自体のパトカーまたは緊急車両の仕様の1つで、ゲームの車両データから読み取ったもの。パトカー仕様と同じ方法で、トラッカーなしで追加します。実験的をオンにしたときのみ。",
+"A police car with no roof light bar.": "屋根にライトバーのないパトカー。",
+"Slicktop": "スリックトップ",
+"Built from the game’s own outfit, without the hair": "ゲーム自体の衣装から作成、髪型は除く",
+"From the game’s outfit data": "ゲームの衣装データから",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "ゲーム自体の衣装データから作成。PS5ではまだテストしていません。",
+"(bunny pyjamas)": "(うさぎのパジャマ)",
+"Game outfit data": "ゲームの衣装データ",
+"Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "ゲーム自体の衣装の1つで着用されていますが、セーブデータでワードローブのアイテムとして見つかったことはありません。ゲームが削除する可能性があります。PS5ではテストしていません。"
 }

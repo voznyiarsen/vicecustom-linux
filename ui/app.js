@@ -2491,10 +2491,11 @@
                     main: (s, who) => oeMain(s, who)},
                    {id: 'equip', name: 'Equip item by hash', count: () => null, picked: (s, who) => (draftOf(s.file).equip?.[who]?.equip?.length || 0) + (draftOf(s.file).equip?.[who]?.unequip?.length || 0),
                     main: (s, who) => eqMain(s, who)}];
-  const WD_TAG = {game: 'Game save', edited: 'Edited saves only', edition: 'Edition or bonus', story: 'Story item', watch: 'Luxury watch'};
+  const WD_TAG = {game: 'Game save', edited: 'Edited saves only', edition: 'Edition or bonus', story: 'Story item', watch: 'Luxury watch', gamedata: 'Game outfit data'};
   const WD_LEGEND = {game: 'Seen in a game-written save.', edited: 'Only seen in edited saves: the game may drop it.', edition: 'Edition or bonus item.',
     story: 'Story item: adding it before its mission may clash.',
-    watch: 'Luxury watch: gang hideouts hand these out. Owning one first may stop a hideout’s watch counting as picked up.'};
+    watch: 'Luxury watch: gang hideouts hand these out. Owning one first may stop a hideout’s watch counting as picked up.',
+    gamedata: 'Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.'};
   const WD_PAGE = 120, WD_PART = ['attachment', 'camo', 'finish'], WD_ORDER = {weapon: 0, weapon_kit: 1, attachment: 2, camo: 2, finish: 2};
   const WD_STRIP = /^(garment_s01_|weaponmod_[a-z]+_[a-z0-9]+_|weaponkit_[a-z]+_[a-z0-9]+_|weaponspec_|phone_mod_)/;
   let WDX = null;                                // the catalogue, indexed once it has come
@@ -4134,7 +4135,7 @@
   const OF_VARIANT = {hood_up: '(hood up)', hood_down: '(hood down)', hi_vis_vest: '(hi-vis vest)', flight_attendant: '(flight attendant)',
     yellow_hi_vis: '(yellow hi-vis)', cream_suit: '(cream suit)', bandana: '(bandana)', chapter_2_jacket: '(Chapter 2 jacket)',
     cap_vest_jeans: '(cap, vest, jeans)', blacked_out: '(blacked-out biker)', hospital_gown: '(hospital gown)',
-    waitress: '(waitress)'};
+    waitress: '(waitress)', bunny_pyjamas: '(bunny pyjamas)'};
   const OF_DISCORD = 'https://discord.gg/7EMQKtMX48';   // the Save Garage Discord (README), whose outfit showcase shows every outfit
   const ofLimit = file => ofData(file)?.limit || 10;   // the most saved outfits the game lists a character
   const ofData = file => { const R = S.items[file]; return R && !R.failed ? R.outfits || null : null; };
@@ -4266,7 +4267,8 @@
           aria-describedby="${id}-g${note ? ` ${id}-note` : ''}">
         <span class="wd-ic-badge sm is-outfit" aria-hidden="true">${ic('hanger')}</span>
         <span class="txt">${title ? ofTitleHtml(o, title) : `<span class="nm">${esc(`Outfit ${o.number}`)}</span>`}
-        ${o.src === 'leonida' ? '' : `<span class="wd-tag">${o.src === 'both' ? 'Found in 2 players’ saves' : 'Found in 1 player’s save'}</span>`}
+        ${o.src === 'leonida' ? '' : o.src === 'game' ? '<span class="wd-tag" title="Built from the game’s own outfit data. Not tested on a PS5 yet.">From the game’s outfit data</span>'
+          : `<span class="wd-tag">${o.src === 'both' ? 'Found in 2 players’ saves' : 'Found in 1 player’s save'}</span>`}
         ${o.tested ? '<span class="wd-tag ga-tag--tested">Tested on PS5</span>' : ''}</span></label>
       <ul class="of-garments" id="${id}-g">${names.join('')}</ul>
       ${o.notes?.length ? `<ul class="of-tips">${o.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}${acts}${drawer}</li>`;
@@ -4454,7 +4456,9 @@
     edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a complete stock or saved parts record so the car spawns with wheels, doors and bodywork.',
     norecord: 'No game save has a parts record for it yet, so it arrives without wheels. Only with Experimental on.',
     police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled. Save Garage adds them without a tracker, so a mod shop should customise them. A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole. Not tested on our PS5 yet.',
-    variant: 'One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.'};
+    variant: 'One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.',
+    config: 'One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.',
+    slicktop: 'A police car with no roof light bar.'};
   // the police variants (garage.py POLICE VARIANTS): the game's own police standouts, each a catalogue row of its own with
   // Experimental on, said tested or not as someasshole's PS5 showed it (the Enforcer Coquette, in TwistIt's form)
   const gaVariant = (m, id) => (m?.policeVariants || []).find(v => v.id === id);
@@ -4551,7 +4555,7 @@
       text: `police ${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()}));
     // the police variants (garage.py POLICE VARIANTS): a row each, named as the game names it, found by a search for police
     const variants = base.flatMap(m => (m.policeVariants || []).map(v => ({...m, label: v.label, policeRow: true, variant: v.id, variantInfo: v,
-      text: `police ${v.label} ${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()})));
+      text: `police ${v.slicktop ? 'slicktop ' : ''}${v.kind && v.kind !== 'police' ? `emergency ${v.kind} ` : ''}${v.label} ${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()})));
     const models = [...base, ...police, ...variants]
       .sort((a, b) => (rank[a.tag] ?? 3) - (rank[b.tag] ?? 3) || strip(a.label).localeCompare(strip(b.label)) || a.model.localeCompare(b.model));
     return (G._ix = {props, models, byId: new Map(base.map(m => [m.model, m])), editionOf});
@@ -4674,7 +4678,8 @@
   // the record a model is added with: "Car record", or a warning that it has none (it arrives without wheels)
   const gaRecordChip = m => (gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>'
     : gaBare(m) ? `<span class="wd-tag ga-tag--exp" title="${esc(GA_LEGEND.norecord)}">No parts record</span>` : '')
-    + (m?.variant ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.variant)}">Police look</span><span class="wd-tag ga-tag--exp">Experimental</span>${m.variantInfo?.ps5
+    + (m?.variant ? `<span class="wd-tag ga-tag--police" title="${esc(m.variantInfo?.standout === false ? GA_LEGEND.config : GA_LEGEND.variant)}">Police look</span>${m.variantInfo?.slicktop
+      ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.slicktop)}">Slicktop</span>` : ''}<span class="wd-tag ga-tag--exp">Experimental</span>${m.variantInfo?.ps5
       ? `<span class="wd-tag ga-tag--tested" title="${esc(GA_VARIANT_PS5_WHY)}">${GA_VARIANT_PS5}</span>` : `<span class="wd-tag">${GA_VARIANT_UNTESTED}</span>`}`
       : m?.policeRow ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.police)}">Police look</span>${GA_TESTED}` : '');
   // "Tested on PS5" on a catalogue row: the police look, and the special vehicles a PS5 has shown (1.48.0)
@@ -5378,7 +5383,8 @@
         <div><dt><span class="wd-tag ga-tag--record">Car record</span></dt><dd>${GA_LEGEND.record}</dd></div>
         ${gaExpOn(s.file) ? `<div><dt><span class="wd-tag ga-tag--exp">No parts record</span></dt><dd>${GA_LEGEND.norecord}</dd></div>` : ''}
         <div><dt><span class="wd-tag ga-tag--police">Police look</span></dt><dd>${GA_LEGEND.police}</dd></div>
-        ${gaExpOn(s.file) ? `<div><dt><span class="wd-tag ga-tag--police">Police look</span><span class="wd-tag ga-tag--exp">Experimental</span></dt><dd>${GA_LEGEND.variant}</dd></div>` : ''}</dl></div>`;
+        ${gaExpOn(s.file) ? `<div><dt><span class="wd-tag ga-tag--police">Police look</span><span class="wd-tag ga-tag--exp">Experimental</span></dt><dd><span>${GA_LEGEND.variant}</span> <span>${GA_LEGEND.config}</span></dd></div>
+        <div><dt><span class="wd-tag ga-tag--police">Slicktop</span></dt><dd>${GA_LEGEND.slicktop}</dd></div>` : ''}</dl></div>`;
   }
   // the models the class, the filter and the search leave: the search reads the class in the page's language too, and
   // skips spaces and dashes, so 300h finds the 300-H (as pull request #41's search does)

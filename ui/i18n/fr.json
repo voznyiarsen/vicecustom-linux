@@ -3345,5 +3345,14 @@
 "Saved. Reload the page to use it.": "Enregistré. Recharge la page pour l’utiliser.",
 "That isn’t an https:// address of a folder.": "Ce n’est pas une adresse https:// de dossier.",
 "3D models": "Modèles 3D",
-"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "Voir en 3D montre des modèles de GTA VI Explorer (six.mics.dev) par Mic Scripts, un site de fans consacré aux fichiers du jeu. Save Garage n’en inclut aucun : il demande un modèle au site quand tu l’ouvres. La visionneuse utilise three.js, licence MIT."
+"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "Voir en 3D montre des modèles de GTA VI Explorer (six.mics.dev) par Mic Scripts, un site de fans consacré aux fichiers du jeu. Save Garage n’en inclut aucun : il demande un modèle au site quand tu l’ouvres. La visionneuse utilise three.js, licence MIT.",
+"One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "Un des looks de voiture de police ou d’urgence du jeu lui-même, lu dans les données de véhicules du jeu. Ajouté comme le look police, sans traceur. Seulement avec Expérimental activé.",
+"A police car with no roof light bar.": "Une voiture de police sans rampe lumineuse sur le toit.",
+"Slicktop": "Slicktop",
+"Built from the game’s own outfit, without the hair": "Construite à partir de la tenue du jeu lui-même, sans la coiffure",
+"From the game’s outfit data": "Des données de tenues du jeu",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "Construite à partir des données de tenues du jeu lui-même. Pas encore testée sur une PS5.",
+"(bunny pyjamas)": "(pyjama lapin)",
+"Game outfit data": "Données de tenues du jeu",
+"Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "Porté dans une des tenues du jeu lui-même, mais jamais vu comme article de la garde-robe dans une sauvegarde : le jeu peut le retirer. Pas testé sur une PS5."
 }

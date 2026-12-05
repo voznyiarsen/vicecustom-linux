@@ -3345,5 +3345,14 @@
 "Saved. Reload the page to use it.": "Opgeslagen. Laad de pagina opnieuw om het te gebruiken.",
 "That isn’t an https:// address of a folder.": "Dat is geen https://-adres van een map.",
 "3D models": "3D-modellen",
-"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "Bekijken in 3D toont modellen van GTA VI Explorer (six.mics.dev) van Mic Scripts, een fanwebsite over de bestanden van de game. Save Garage bevat er geen: het vraagt de site om één model als je het opent. De viewer gebruikt three.js, MIT-licentie."
+"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "Bekijken in 3D toont modellen van GTA VI Explorer (six.mics.dev) van Mic Scripts, een fanwebsite over de bestanden van de game. Save Garage bevat er geen: het vraagt de site om één model als je het opent. De viewer gebruikt three.js, MIT-licentie.",
+"One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "Een van de eigen politie- of hulpdienstlooks van de game, gelezen uit de voertuiggegevens van de game. Toegevoegd zoals de politielook, zonder tracker. Alleen met Experimenteel aan.",
+"A police car with no roof light bar.": "Een politieauto zonder lichtbalk op het dak.",
+"Slicktop": "Slicktop",
+"Built from the game’s own outfit, without the hair": "Gemaakt van de eigen outfit van de game, zonder het kapsel",
+"From the game’s outfit data": "Uit de outfitgegevens van de game",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "Gemaakt van de eigen outfitgegevens van de game. Nog niet getest op een PS5.",
+"(bunny pyjamas)": "(konijnenpyjama)",
+"Game outfit data": "Outfitgegevens van de game",
+"Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "Gedragen in een van de eigen outfits van de game, maar nooit gezien als kledingkastitem in een save: de game kan het weghalen. Niet getest op een PS5."
 }

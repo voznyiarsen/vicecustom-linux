@@ -54,19 +54,20 @@ class Coverage(unittest.TestCase):
         for e in WARDROBE:
             if e.get('t'):
                 self.assertEqual(GN.parts(e['id'])[:1] + GN.parts(e['id'])[4:], [e['t'], 'game'])
-        self.assertEqual(GN.label('5d61ba5b'), 'Fishnet stockings')                    # garments.EVIDENCE, confirmed
-        self.assertEqual(GN.parts('5d61ba5b')[4], 'tested')
+        self.assertEqual(GN.label('5d61ba5b'), 'Fishnet Tights (Black), style 2, colour 1')   # 1.50.0: the game's name wins
+        self.assertEqual(GN.parts('5d61ba5b')[4], 'game')
         self.assertEqual(GN.label('3ca00518'), "Crowex Octane 'Bobby Ambrose'")          # the Halifax mission watch (ricothebold)
+        self.assertEqual(GN.parts('3ca00518')[4], 'tested')                             # a tested label that is the game's name, kept
 
     def test_an_internal_name_reads_as_words_and_numbers(self):
-        e = next(e for e in WARDROBE if e.get('n') == 'garment_s01_tshirtcrewneck_fr1_033_047')
-        self.assertEqual(GN.label(e['id']), 'Crewneck T-shirt, style 33, colour 47')
+        e = next(e for e in WARDROBE if e.get('n') == 'garment_s01_tshirtcrewneck_fr1_031_034')    # no game name (1.50.0)
+        self.assertEqual(GN.label(e['id']), 'Crewneck T-shirt, style 31, colour 34')
         self.assertEqual(GN.label(int(e['id'], 16)), GN.label(e['id']))                 # int or hex
         self.assertIsNone(GN.label(0x12345678))
 
     def test_shop_names_keep_the_colour_number_not_the_shops_colour_words(self):
         shop = [e['id'] for e in WARDROBE if GN.parts(e['id'])[4] == 'shop']
-        self.assertGreater(len(shop), 100)
+        self.assertTrue(0 < len(shop) <= 10)                   # 1.50.0: only where the game's item database has no name
         for h in shop:
             self.assertNotIn('(', GN.parts(h)[0], h)
 
@@ -79,12 +80,15 @@ class Coverage(unittest.TestCase):
         from the internal name."""
         self.assertEqual(GN.label('05040263'), 'Racer jacket (Blacked-out biker costume), style 0, colour 2, variant 1')
         self.assertEqual(GN.parts('05040263')[4], 'costume')
-        self.assertEqual(GN.parts('c8d69f59')[0], 'Uniform cap (Officer XXX costume)')
+        # c8d69f59 was named "Uniform cap (Officer XXX costume)" until 1.50.0 put it in the catalogue (tag gamedata):
+        # a catalogue item is named from its internal name
+        self.assertEqual(GN.parts('c8d69f59')[:1] + GN.parts('c8d69f59')[4:], ['Uniform cap', 'name'])
         self.assertEqual(GN.parts('46c38801')[0], 'Earpiece')                                    # not "Earbuds"
-        self.assertEqual(GN.label('4f4a1246'), 'Hoop earrings, style 1, colour 4, variant 822')  # a catalogue item
-        self.assertEqual(GN.label('c04b24aa'), 'Board shorts, style 3, colour 2, variant 244')   # via GTA VI Explorer
+        # 1.50.0: these two now carry the game's own names, the internal name's numbers after them
+        self.assertEqual(GN.label('4f4a1246'), 'Large Hoop Earrings (Gold), style 1, colour 4, variant 822')
+        self.assertEqual(GN.label('c04b24aa'), 'Gill Joy Baggy Board Shorts (Cyan Tiki Skull), style 3, colour 2, variant 244')
         for h in ('4f4a1246', 'c04b24aa'):
-            self.assertEqual(GN.parts(h)[4], 'name', h)
+            self.assertEqual(GN.parts(h)[4], 'game', h)
         for h in ('05040263', '4f4a1246', 'c04b24aa', '6324c736', 'fe941ccf'):
             self.assertEqual('%08x' % fl.joaat(D.NAMES[h]), h)
 
@@ -105,15 +109,17 @@ class SenatorMask(unittest.TestCase):
 
 
 class CreditCheckMasks(unittest.TestCase):
-    """1.49.0: the masks of Credit Check's mask choice get the game's names ("Old Person Mask", "Caricature Mask")."""
+    """1.49.0: the masks of Credit Check's mask choice get the game's names ("Old Person Mask", "Caricature Mask").
+    1.50.0: the game's item database calls Lucia's caricature mask "Creepy Woman Mask"; the three others keep their tested
+    labels, which are the game's names with a note."""
 
     def test_names(self):
         self.assertEqual(GN.label('ac5c6ab0'), 'Old Person Mask (old man)')
         self.assertEqual(GN.label('7da2183b'), 'Old Person Mask (old woman)')
         self.assertEqual(GN.label('96ca337c'), 'Caricature Mask (smiling face)')
-        self.assertEqual(GN.label('295fd6ea'), 'Caricature Mask (smiling face)')
+        self.assertEqual(GN.label('295fd6ea'), 'Creepy Woman Mask (Putty), style 27, colour 1')
         for h in ('ac5c6ab0', '7da2183b', '96ca337c', '295fd6ea'):
-            self.assertEqual(GN.parts(h)[4], 'tested', h)
+            self.assertEqual(GN.parts(h)[4], 'game' if h == '295fd6ea' else 'tested', h)
             self.assertEqual('%08x' % fl.joaat(items.ITEMS[int(h, 16)]['n']), h)
             self.assertNotIn('—', GN.label(h))
 
@@ -129,7 +135,7 @@ class F3452faa(unittest.TestCase):
         self.assertNotIn('slod', json.dumps(IC.ITEMS))
 
     def test_its_readable_name(self):
-        self.assertEqual(GN.label('f3452faa'), 'Fingernails, short, style 0, colour 851, variant 2')
+        self.assertEqual(GN.label('f3452faa'), 'Sky Ombré & Gold Flecks, style 0, colour 851, variant 2')   # 1.50.0: game
 
     def test_every_catalogue_garment_name_matches_its_hash(self):
         for e in WARDROBE:
@@ -193,11 +199,11 @@ class Shown(unittest.TestCase):
     def test_catalog_carries_the_labels(self):
         c = items.catalog()
         self.assertIs(c['labels'], GN.LABELS)
-        self.assertEqual(c['labels']['f3452faa'][0], 'Fingernails, short')
+        self.assertEqual(c['labels']['f3452faa'][0], 'Sky Ombré & Gold Flecks')
 
     def test_resolve_has_a_label(self):
         r = equip.resolve(0xd63d6549)
-        self.assertEqual(r['label'], 'Sports gloves')
+        self.assertEqual(r['label'], 'Mayhem Racing Gloves (Black Skull Print & Orange), style 1, colour 2')
         self.assertEqual(r['name'], 'garment_s01_glovessports_mr1_001_002')                  # unchanged
         self.assertIsNone(equip.resolve(0x12345678)['label'])
         self.assertEqual(equip.resolve(0x6df7e091)['label'], 'Animal suit (Mascot costume)')   # not in the catalogue: a label only

@@ -196,9 +196,10 @@ or for pieces outside them, the one it was tested with. The gloves `d63d6549` ar
 - Whether an outfit with `d63d6549` shows now that its unlock state is 15.
 - The meaning of the record's flag, and the state words listed above as not found.
 
-## Lucia's bunny pyjamas (not offered yet, 1.50.0)
+## Lucia's bunny pyjamas (offered in 1.50.0, not tested on a PS5)
 
-Asked for more than once. The pieces are known, but no build of them has been listed in Saved Outfits on a PS5, so it isn't a ready-made outfit.
+Asked for more than once. Four builds were hidden from Saved Outfits on a PS5. Since 1.50.0 the game's own outfit data
+gives the outfit itself, and Save Garage offers it built from that, as "Overnight Charges (bunny pyjamas)".
 
 - **Save:** a user's save (a GarlicSaves website decrypt) has them in one of Lucia's game slots, `ebb951c3`, not a saved-outfit slot: no name, flag 0,
   five kits, all at `44e21c90` (base): the chain bracelet `6539db49`, the hoop earrings `4f4a1246`, the casual shorts `eb09bc87`, the sports socks
@@ -206,19 +207,78 @@ Asked for more than once. The pieces are known, but no build of them has been li
 - **Save:** the game's preset outfit "Breaking and Entering Vol II 000", captured with the Leonida mod menu (game slot `ca6379ea`), has the same five
   and the hair `c3705dc9`, under the label `e5de4b4d` ("Overnight Charges").
 - **PS5:** four Outfit Studio builds were hidden from Saved Outfits (3 Dec 2026): all six pieces, and three splits each without one of the shorts,
-  the T-shirt and the socks. Every build had the bracelet, the earrings and the hair `c3705dc9`.
+  the T-shirt and the socks. Every build had the bracelet, the earrings and the hair `c3705dc9`, and the label `e5de4b4d`.
 - **Save:** none of these hashes is in a saved-outfit slot of any save here, and the shorts and the T-shirt have never been seen as wardrobe items in a
   game-written save.
+- **Game data (1.50.0):** the pyjamas are Lucia's outfit 217, id `fe59f3f4`. In her wardrobe definition (the variation the game keeps for each
+  outfit, which is what a saved outfit's record copies: her PS5-tested Mall Rats is variation `487d0965`, kit for kit and state for state, less a
+  hair colour item) it holds seven items, all at `base`: the bracelet, the earrings, the hair `c3705dc9`, a hair colour item `afa8b4c2`, the shorts,
+  the socks and the T-shirt. So the five garments of the user's record are the game's own, in the game's states. The ped look of outfit 217 also
+  lists the balcony bra `49400ca6`, but that is Lucia's base underwear (in 255 of her 272 looks) and not in the wardrobe definition, as in no
+  saved outfit here.
 
-What's missing, in the order to test it:
+**What is different now:** the outfit Save Garage offers (`l-bunny-pyjamas-game`, built by `tools/gen_gamewardrobe.py`) is the wardrobe
+definition's five garments in its order and states, without the hair and its colour: the user's `ebb951c3` record, garment for garment, which is
+step 1 of the plan below. Every hidden build had the hair; this one doesn't. Nothing else differs from the first hidden build (same five garments,
+same states, same label), so the hair is the one thing this tests. The hair alone is an unlikely culprit (six PS5-tested outfits of Lucia's carry
+it), which is why the plan goes on.
 
-1. The game's own five-kit record from `ebb951c3`, without the hair, copied as it is into a listed saved-outfit slot (named `e5de4b4d`, or "Outfit"
-   `cbe62f7c`). The hair was in every hidden build and isn't in the game's record.
-2. If that's hidden too, one build per piece: the bracelet and earrings with only `eb09bc87`, with only `12510f45`, and with only `0db60faf`. That
-   shows which piece hides it.
-3. Whether a hiding piece needs to be a wardrobe item first (an inventory row at unlock state 15) or another StateName.
+What's left, in the order to test it:
 
-Once one shows, it goes in `engine/outfitdata.py` `OUTFITS` as a Lucia row (`src` `leonida`, `variant` for its name).
+1. This build, from the page (Saved outfits). If it shows, the pyjamas are done.
+2. If it's hidden too, the same five under the generic "Outfit" label `cbe62f7c` (the label is the other thing all four hidden builds shared).
+3. Then one build per piece: the bracelet and earrings with only `eb09bc87`, with only `12510f45`, and with only `0db60faf`. That shows which
+   piece hides it, and whether a hiding piece needs to be a wardrobe item first (an inventory row at unlock state 15).
+
+## Police uniforms (1.50.0, from the game's own data)
+
+Asked for on Discord (mr_bird.: badges, belts, holsters, hats). What the game's data holds, read from the owner's copy:
+
+- **Game data (models):** both player bodies have police badge, duty belt, waist and shoulder holster, uniform cap and
+  SWAT armour models (fr1 for Lucia, mr1 for Jason); Lucia also a dress uniform, Jason police and SWAT patches.
+- **Game data (items):** a model is only something Save Garage can add once the game gives it an item id (the hash a
+  save holds). Of the police pieces, the player's own story outfits give item ids only to: Jason's uniform cap
+  `c8d69f59`, duty belt `03b49e0f` and duty shirt `24323a74` (his outfit 43), the police cap `ac6b0b9b` of his sheriff
+  looks (184, 185, 214), another uniform cap `24c25467` (outfit 56, with the VCIA polo), and SWAT, military and police
+  armour pieces of both. No badge, holster or patch is worn in any of their outfits, and none of those names hashes to
+  an item id in the shop swatch table, the wardrobe definitions or any save here, so they can't be added.
+- **Save:** none of these pieces is a wardrobe row in any of the 34 game-written saves read again for 1.50.0. They are
+  costume pieces the game wears in outfits; the duty shirt `9319f3ea` (another colour) is the one police piece the
+  catalogue had.
+- **What 1.50.0 adds** (tag `gamedata`, `tools/gen_gamewardrobe.py`): Jason's uniform cap, police cap and duty shirt.
+  Their slot is the one every catalogue garment on the same drawing layer of the game's looks has (hats `a037e99f`,
+  42 of 42; tops `f3c4b861`, 11 of 11). Not added: the belt (its layer has no catalogue garment, so its slot isn't
+  known), the armour (it sits on the armour vest's layer; vests can hide an outfit), `24c25467` (no name yet).
+- **Jason's Police outfit:** the game's own police outfit for Jason (43, `e9687b60`) is the bundled "Police"
+  (`j-fd375f91`) kit for kit and state for state, so it is offered already; the generator checks they stay the same.
+  His PS5-tested sheriff Police (`j-ca6379ea-ps5`) is the game's outfits 184 and 185 without the gloves `7b3dc03d`.
+- **Lucia:** her story outfits hold no police piece but armour, so nothing is added for her; her two Police outfits stay
+  as they are.
+
+PS5 test: add the three pieces to Jason, load, save in the game and load again: are they still in his wardrobe, and
+does the cap show at the wardrobe's hats? If the game drops them, they stay usable in the Police outfits.
+
+## Mall Rats gloves for Jason (1.50.0, research: nothing to add yet)
+
+Asked for on Discord (vaisaopauloo4674). What the game's own data and the saves show:
+
+- **Game data:** Lucia's Mall Rats gloves `cfec6b4a` are the sports glove model `000` of her body (her outfit 208,
+  `487d0965`, the boiler suit; its wardrobe definition is her PS5-tested Mall Rats outfit kit for kit, gloves worn
+  in state `4c281f72`). Jason's body has the same glove model (`000`, in the game's model list), but none of his 232
+  outfits wears it, and no item id for it was found: not in the shop swatch table, his wardrobe definitions or any save
+  here. So there is no Jason item to add.
+- **Game data:** the sports gloves Jason does wear are model `001`: black `be0ca13f` (outfits 137 and 183), blue
+  `caae4e2b` (138, 148) and white `994934ad` (229). His outfit 183 (`df2a68ca`) is his own boiler suit look with
+  sports gloves: canvas shoes `5f119040`, boiler suit `7354430c` and `be0ca13f` worn `gloves_alt`. Whether it is his
+  Mall Rats look isn't known: the data doesn't name its outfits.
+- **PS5:** `be0ca13f` added as a wardrobe row was dropped by the game at the next save (the table above), and his
+  sports gloves `d63d6549` hid a whole saved outfit, so a wardrobe item won't do.
+- **Not offered:** a ready-made outfit from his outfit 183 was built (tools/gen_gamewardrobe.py can make it), but its
+  boiler suit `7354430c` has no name Save Garage can show (no internal name hashes to it), so it isn't shipped.
+
+What would settle it: on a PS5, a saved outfit for Jason with `be0ca13f` (state `gloves_alt`, `30f6ae8b`) and a boiler
+suit he owns. If it shows, the outfit can be offered; if it's hidden, Jason's sports gloves can't be worn from a saved
+outfit either.
 
 ## Garments the game keeps that aren't in the item catalogue
 

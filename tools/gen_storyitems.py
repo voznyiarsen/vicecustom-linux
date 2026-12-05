@@ -44,14 +44,38 @@ HOW A STORY GRANT WAS FOUND (game-written saves only; the scan scripts stay outs
     woman, the game's "Old Person Mask" (Andrea: "laying people out as a granny"; police: "suspects appear to be, uh...
     senior citizens?"). 027 is then the "Caricature" pair, the pale smiling face masks ("Caricature Mask").
   * mudclub (1.50.0, found another way): Thrillbillies (mtl_mud, content 03cdad54), Billy's Mud Club race in Chapter 2.
-    A player who added every garment, story items left out, found the mission wouldn't start. Lucia's casual cap 8d2fbcf5
-    (hatcapcasual fr1_009_003, no Jason counterpart) is in every save checked with Thrillbillies done and in none without
-    it: unlock state 0 in the five saves before it, 14 or 15 after, and at a different point in each playthrough, as a
-    side mission played at any time is. With it, one set of 8 consecutive GUIDs for both characters (Jason's crewneck
-    T-shirt, dress trousers, canvas shoes, suit jacket, square sunglasses and Henley top, Lucia's court shoes and mini
-    dress), in 6 independent playthroughs, unowned (0) in the owner's save before Thrillbillies (Slam Dunk) and owned at
-    14 or 15 in the one after (Hidden Charges). Every save with Thrillbillies done has Dubious Provenance (Chapter 3)
-    done too, so that set may be that mission's; tagged either way (a player past both owns it already).
+    A player who added every garment, story items left out, found the mission wouldn't start. One set of 8 consecutive
+    GUIDs for both characters (Jason's crewneck T-shirt, dress trousers, canvas shoes, suit jacket, square sunglasses and
+    Henley top, Lucia's court shoes and mini dress), in 6 independent playthroughs, unowned (0) in the owner's save
+    before Thrillbillies (Slam Dunk) and owned at 14 or 15 in the one after (Hidden Charges). The game data (below) gives
+    Thrillbillies no garment of its own, and every save with Thrillbillies done has Dubious Provenance (Chapter 3) done
+    too, so the set is more likely that mission's; tagged either way (a player past both owns it already).
+  * cellerica (1.50.0, moved out of mudclub): Lucia's casual cap 8d2fbcf5 (hatcapcasual fr1_009_003, no Jason
+    counterpart). In every save checked with Thrillbillies done and in none without it: unlock state 0 in the five saves
+    before, 14 or 15 after, and at a different point in each playthrough, as a side mission played at any time is. The
+    game data names the mission: the intro scene of Climbing the Cellerichain (csc_mlm_dlvr1, content 5f4ae7b9, Andy's
+    Cellerica deliveries; its text table has "Open the essentials kit"), clip dictionary
+    scripted@complex_character_strands@csc_mlm_dlvr1@ig3_intro, puts this cap on LUCIA with a HAT prop in Andy's hands.
+GAME DATA (1.50.0; the decoded game files stay outside the repository, only the ids below are used)
+  The story outfits are player_story000_00 (Lucia, 272) and player_story000_01 (Jason, 232) in packs.rpf; each has an
+  id, an outfit type hash shared by both characters' versions, and its parts' wardrobe item ids. Two links to missions:
+  * mission scripts (pack/story000/story000_script.rpf, script_story000_master.rpf, decoded) list the outfit types they
+    use: coastguardstealhelis (Bird in the Hand, coa_helis) lists cb3500b6, Lucia's outfit 167 and Jason's 151, whose
+    catalogue garments are exactly the bird set (its gloves, goggles, armour, harness, headset and Jason's T-shirt
+    975df912 are not catalogue garments for them), and cd780540 (Lucia 266, Jason 230: garments the ch3/ch4 sets
+    already hold, and Lucia's cargo trousers 5d8591e7 and earrings and bracelet, owned from early on). robbergetvehicle
+    lists Lucia's 42, 151 and 184 and Jason's 50 (their catalogue garments are ch3 ones or edited-only). No other
+    mission script names a player outfit; motelmudclub (Thrillbillies) names none and no garment.
+  * animation scenes (story000.rpf, struct 1ebddb5b) change a character's garments with a wardrobe event (struct
+    ad724e25: item, state). 2,032 such events, 1,547 on LUCIA or JASON: mostly cutscene props (headsets, bandanas,
+    balaclavas, sunglasses) and disguises; of the tagged garments only the Cellerica cap is in one. Breakfast Run's
+    (mtl_mont) store-walk scenes put Lucia in casual caps 0b33daf3, 285d9472 and 4b2cdd70 and square sunglasses
+    c5f74a85, but nothing shows the game gives them (a scene can dress a character without a wardrobe row), so they are
+    not tagged.
+  Thrillbillies' own clothing step is "Buy a new outfit at the merch stall" (mtl_mud text 3bc96b4a): the player buys
+  from the Mud Club stall's stock (shop texts "Mud Club Cap", "Thrillbilly Mud Club T-Shirt" and others), so owning all
+  of that stock may be what stops it. The game data seen so far doesn't link a shop label to a wardrobe item, so those
+  garments are not identified or tagged yet.
 Only garments the catalogue offers that character (list 4, its letter in 'c') are tagged. A player past the grant owns
 them already, so leaving them out of the bulk adds costs nothing; a player before it gets them from the story.
 
@@ -72,8 +96,9 @@ CATALOG = ROOT / 'engine' / 'itemcatalog.py'
 MARK = 'STORY GARMENTS:'
 PARA = [MARK + ' 146 garments the story gives (tag story, with sn: when the game gives it), from consecutive',
         '  wardrobe rows the game wrote for both characters at once in three playthroughs; Bird in the Hand\'s outfit and the',
-        '  sets around it, and the Chapter 3 and 4 wardrobe sets; the four masks of Credit Check\'s mask choice (1.49.0); and',
-        '  the 9 garments around Thrillbillies, the Mud Club race (1.50.0) (tools/gen_storyitems.py says how they were found).',
+        '  sets around it (the mission\'s script names that outfit), and the Chapter 3 and 4 wardrobe sets; the four masks of',
+        '  Credit Check\'s mask choice (1.49.0); the 8 garments given around Thrillbillies, the Mud Club race, and Lucia\'s',
+        '  Cellerica cap from Climbing the Cellerichain (1.50.0) (tools/gen_storyitems.py says how they were found).',
         '  The 26 luxury watches (garment_s01_watch*, 14 for Lucia, 12 for Jason) are tagged watch (1.50.0, issue #116): gang',
         '  hideouts hand them out, so the bulk adds leave them out unless they are included.']
 
@@ -110,17 +135,23 @@ STORY = {
         'lucia': '7da2183b 295fd6ea',                   # Old Person Mask (old woman, fr1_055), Caricature Mask (fr1_027)
         'jason': 'ac5c6ab0 96ca337c'},                  # Old Person Mask (old man, mr1_053), Caricature Mask (mr1_027)
     'mudclub': {
-        'note': 'Given around Thrillbillies, Billy\'s Mud Club race (Chapter 2; a side mission), or Dubious Provenance '
-                '(Chapter 3); owning it before may stop the Mud Club mission starting',
-        'lucia': '8d2fbcf5 57091078 6970846a',          # casual cap fr1_009_003 (Thrillbillies); court shoes, mini dress
+        'note': 'Given in Chapter 2 or 3, after Slam Dunk and before Hidden Charges: around Thrillbillies, Billy\'s Mud '
+                'Club race (a side mission), or Dubious Provenance; owning it before may stop the Mud Club mission starting',
+        'lucia': '57091078 6970846a',                   # court shoes, mini dress
         'jason': '2ee206ee 3a8aaeef 9c4880c9 ac0c448a aec558f3 f927f34a'},   # T-shirt, dress trousers, canvas shoes, suit jacket, sunglasses, Henley
+    'cellerica': {
+        'note': 'Climbing the Cellerichain (Andy\'s Cellerica side mission; Chapter 2 or later in the saves checked) gives '
+                'this cap in its essentials kit; owning it before may clash with that step',
+        'lucia': '8d2fbcf5',                            # casual cap fr1_009_003, put on Lucia in csc_mlm_dlvr1's intro scene
+        'jason': ''},
 }
 CODE = {'lucia': 'L', 'jason': 'J'}
 WATCH_PREFIX = 'garment_s01_watch'
 TAGS_LINE = 'TAGS = '
 TAGS = {'game': 'seen in a game-written save', 'edited': 'only seen in edited saves: the game may drop it',
         'edition': 'edition or bonus item', 'story': 'story item: adding it before its mission may clash',
-        'watch': 'luxury watch: gang hideouts hand these out; owning one first may stop a hideout watch counting as picked up'}
+        'watch': 'luxury watch: gang hideouts hand these out; owning one first may stop a hideout watch counting as picked up',
+        'gamedata': 'from the game\'s own outfits, never seen as a wardrobe item in a save: the game may drop it'}   # tools/gen_gamewardrobe.py
 
 
 def wanted():

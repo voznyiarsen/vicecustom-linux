@@ -3345,5 +3345,14 @@
 "Saved. Reload the page to use it.": "Сохранено. Перезагрузите страницу, чтобы использовать.",
 "That isn’t an https:// address of a folder.": "Это не адрес https:// папки.",
 "3D models": "3D-модели",
-"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "«Посмотреть в 3D» показывает модели с GTA VI Explorer (six.mics.dev) от Mic Scripts, фанатского сайта о файлах игры. Save Garage не содержит ни одной из них: модель запрашивается у сайта, когда вы её открываете. Просмотрщик использует three.js, лицензия MIT."
+"View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.": "«Посмотреть в 3D» показывает модели с GTA VI Explorer (six.mics.dev) от Mic Scripts, фанатского сайта о файлах игры. Save Garage не содержит ни одной из них: модель запрашивается у сайта, когда вы её открываете. Просмотрщик использует three.js, лицензия MIT.",
+"One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "Один из собственных видов полицейской или аварийной машины игры, прочитанный из данных о транспорте игры. Добавляется как полицейский вид, без трекера. Только при включённом режиме «Экспериментально».",
+"A police car with no roof light bar.": "Полицейская машина без светового бара на крыше.",
+"Slicktop": "Без мигалки на крыше",
+"Built from the game’s own outfit, without the hair": "Собран из собственного наряда игры, без причёски",
+"From the game’s outfit data": "Из данных о нарядах игры",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "Собран из собственных данных о нарядах игры. Ещё не проверен на PS5.",
+"(bunny pyjamas)": "(пижама с кроликом)",
+"Game outfit data": "Данные нарядов игры",
+"Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "Носится в одном из собственных нарядов игры, но ни разу не встречался как предмет гардероба в сохранении: игра может его убрать. Не проверено на PS5."
 }
