@@ -687,11 +687,11 @@ export class Viewer {
 
 // ---- the showroom (1.51.0): the Garage's 3D editor, and View in 3D for a vehicle. A Viewer with a studio look: a
 // neutral studio environment (three.js's RoomEnvironment, made here: no file, nothing fetched), ACES tone
-// mapping, soft key light, a contact shadow under the car, on the high-detail setting a real shadow and a faded mirror
-// image on a glossy floor, clear-coated paint, see-through glass, chrome, matte tyres, decals (the stickers a livery
+// mapping, soft key light, a contact shadow under the car, on the high-detail setting a real shadow
+// on a dark floor, clear-coated paint, see-through glass, chrome, matte tyres, decals (the stickers a livery
 // part puts on the car), a slow turntable and, on police and emergency cars, flashing light bars.
 //   loadAssembly({files, hidden, paint}, opts)  a car from several files (body, parts, decals) as one model
-//   setQuality('hd' | 'web')    pixel ratio, shadows, mirror image, texture filtering (the files are the caller's choice)
+//   setQuality('hd' | 'web')    pixel ratio, shadows, texture filtering (the files are the caller's choice)
 //   setSpin(on), setSirens(on)  the turntable; the light bars (steady when the system asks for reduced motion)
 //   setPaint(rgb)               the body paint, '#rrggbb' sRGB (materials named '#paint', the web3d export's convention)
 //
@@ -892,7 +892,7 @@ export class Showroom extends Viewer {
     }
   }
 
-  // the floor: a contact shadow always; on the high-detail setting a shadow-catching glossy floor and the car's mirror image
+  // the floor: a contact shadow always; on the high-detail setting a dark floor that takes the shadow
   stage() {
     for (const c of [...this.floor.children]) { this.floor.remove(c); if (c !== this.mirror) { c.geometry?.dispose(); c.material?.dispose(); } }
     this.mirror = null;
@@ -914,12 +914,8 @@ export class Showroom extends Viewer {
     }
     if (this.quality === 'hd') {
       const r = Math.max(size.x, size.z) * 1.5;
-      // the mirror image under a glossy, partly see-through floor: geometry and materials shared with the car
-      const m = car.clone(true);
-      m.scale.y = -1; m.position.y = 2 * y - m.position.y;
-      m.traverse(o => { o.castShadow = false; });
-      this.mirror = m;
-      this.floor.add(m);
+      // no mirror image: the car's pieces are skinned, and a clone(true) of a skinned mesh keeps the original's bones, so
+      // a flipped copy came out as wheels, suspension and panels scattered under the car (the owner's 5 Dec screenshots)
       // the floor is unlit (a spotlit disc under a key light looks like a stage, not a studio), the shadow a layer of its own
       const floor = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshBasicMaterial({color: 0x101116, transparent: true,
         opacity: 0.9, alphaMap: this.fadeTex, depthWrite: false}));

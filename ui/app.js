@@ -6030,6 +6030,7 @@
   // page's redraws (gpMount moves it into the new drawing, as the Teleport map is); it is disposed of when the section
   // closes. Nothing is fetched until a preview is asked for, except on a desktop where the first card shows at once.
   const GP = {viewer: null, el: null, key: '', busy: false, ctl: null, msg: '', err: false, info: null};
+  const LIVERY_SLOT = '805d8f10';                 // joaat('livery'): the mod slot a livery part goes in
   const gpAuto = () => !matchMedia('(pointer: coarse)').matches && matchMedia('(min-width: 900px)').matches && !navigator.connection?.saveData;
   // what the editor shows for a look: the Save Garage assets' car in the look's configuration, a single-file model of
   // the car, or nothing (with why)
@@ -6054,6 +6055,11 @@
     const cfgs = src.gv ? Object.keys(src.gv.configs) : [];
     const sw = src.gv && G3D_MOD_SYNC ? G3D_MOD_SYNC.swatches(src.gv, src.cfg) : [];
     const paint = P.paint[look.id] || (src.gv ? src.gv.configs[src.cfg]?.paint : null);
+    // the liveries the model's police brands put on it (the stickers a livery part carries), to look at; the 3D editor
+    // tab writes one into a car's record
+    const ownLiv = src.gv?.configs[src.cfg]?.slots?.[LIVERY_SLOT] || null;
+    const livs = src.gv && G3D_MOD_SYNC ? G3D_MOD_SYNC.slotOptions(src.gv, LIVERY_SLOT, src.cfg).filter(p => src.gv.decals[p]) : [];
+    const liv = P.livery?.[look.id] || ownLiv;
     const host = (() => { try { return new URL(S.models3d?.assets?.base || '').host; } catch { return ''; } })();
     const srcNote = src.gv ? `<span>${esc(T('Model from Save Garage 3D assets'))}</span> <span data-no-i18n>(${esc(host)})</span>.${src.exactCfg ? '' : ` <span>${esc(`This car’s game configuration isn’t in the 3D assets yet, so configuration ${src.cfg} is shown.`)}</span>`}`
       : src.one ? `<span>${esc(T('Model from Save Garage 3D assets'))}</span> <span data-no-i18n>(${esc(host)})</span>.`
@@ -6078,6 +6084,7 @@
       <div class="m3d-opts gp-opts">
         <label class="m3d-opt">Detail <select data-gp-sel="tier" ${GP.busy ? 'disabled' : ''}><option value="hd"${tier === 'hd' ? ' selected' : ''}>${esc(T('High detail'))}</option><option value="web"${tier === 'web' ? ' selected' : ''}>${esc(T('Fast (phones, slow connections)'))}</option></select></label>
         ${cfgs.length > 1 ? `<label class="m3d-opt">Configuration <select data-gp-sel="cfg" ${GP.busy ? 'disabled' : ''}>${cfgs.map(c => `<option value="${esc(c)}"${c === src.cfg ? ' selected' : ''}>${esc(c)}${src.gv.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}
+        ${livs.length > 1 ? `<label class="m3d-opt">Livery <select data-gp-sel="livery" ${GP.busy ? 'disabled' : ''}>${livs.map((p, i) => `<option value="${esc(p)}"${p === liv ? ' selected' : ''}>${esc(T(`Option ${i + 1}`))}${p === ownLiv ? esc(` · ${T('Stock')}`) : ''}</option>`).join('')}</select></label>` : ''}
       </div>
       ${sw.length ? `<div class="gp-paint"><span class="gp-paint-lbl" id="gp-paint-h">Paint colour, from the car’s palette</span><div role="radiogroup" aria-labelledby="gp-paint-h" class="gp-swatches">${sw.map((c, i) => `<button type="button" class="gp-sw" role="radio" aria-checked="${c === paint}" tabindex="${c === paint || (!sw.includes(paint) && i === 0) ? 0 : -1}" data-act="ga-pol-paint" data-rgb="${c}" style="--sw:${c}" aria-label="${esc(`${T('Paint colour')} ${c}`)}" title="${c}" ${dis}></button>`).join('')}</div></div>` : ''}
       <p class="note m3d-src">${srcNote}</p>
@@ -6099,7 +6106,7 @@
     if (!look) return;
     const src = gpSource(look);
     if (src.wait || src.none) return;
-    const key = `${look.id}|a:${src.cfg}|${P.tier}`;
+    const key = `${look.id}|a:${src.cfg}:${P.livery?.[look.id] || ''}|${P.tier}`;
     if (key === GP.key || GP.busy) return;
     gpLoad(look, src, key);
   }
@@ -6117,7 +6124,8 @@
         GP.el.addEventListener('sg-spin', () => gpRefresh());
       } else GP.viewer.setQuality(S.ga.pol.tier);
       const progress = (got, total) => { GP.msg = total ? `Loading the 3D model: ${M3D_MB(got)} of ${M3D_MB(total)} MB` : `Loading the 3D model: ${M3D_MB(got)} MB`; const m = main.querySelector('.gp-msg'); if (m) m.textContent = GP.msg; };
-      if (src.gv) await GP.viewer.loadAssembly(G3D_MOD_SYNC.assemble(src.gv, src.cfg, S.ga.pol.tier), {signal: ctl.signal, onProgress: progress});
+      const liv = S.ga.pol.livery?.[look.id];
+      if (src.gv) await GP.viewer.loadAssembly(G3D_MOD_SYNC.assemble(src.gv, src.cfg, S.ga.pol.tier, {mods: liv ? {[LIVERY_SLOT]: liv} : {}}), {signal: ctl.signal, onProgress: progress, keepView: GP.key.startsWith(look.id + '|')});
       else await GP.viewer.loadVehicle(src.one, {signal: ctl.signal});
       if (ctl.signal.aborted) return;
       const paint = S.ga.pol.paint[look.id];
@@ -6183,7 +6191,8 @@
   function gpSelect(el) {
     const P = S.ga.pol, s = slotOf(S.slot), look = s && gpLook(S.garage[s.file], P.sel);
     if (el.dataset.gpSel === 'tier') P.tier = el.value === 'hd' ? 'hd' : 'web';
-    else if (el.dataset.gpSel === 'cfg' && look) { P.cfg[look.id] = el.value; delete P.paint[look.id]; }
+    else if (el.dataset.gpSel === 'cfg' && look) { P.cfg[look.id] = el.value; delete P.paint[look.id]; delete (P.livery ||= {})[look.id]; }
+    else if (el.dataset.gpSel === 'livery' && look) (P.livery ||= {})[look.id] = el.value;
     P.want = true;
     gpRefresh(); gpMount();
   }
@@ -6272,8 +6281,11 @@
     if (r === undefined) return {wait: true};
     if (r?.garage) {
       const gv = r.garage, E = S.ga.ge, words = car.kind === 'car' ? car.v.mods?.words : null;
-      const pick = E.cfg[car.id];
-      const cfg = pick != null && gv.configs[pick] ? String(pick) : words?.length && G3D_MOD_SYNC ? G3D_MOD_SYNC.closestConfig(gv, words) : Object.keys(gv.configs).find(k => !gv.configs[k].emergency) ?? Object.keys(gv.configs)[0];
+      const pick = E.cfg[car.id], s = slotOf(S.slot);
+      // a police look being added shows its own game configuration (the Police & emergency card's)
+      const look = car.kind === 'add' && car.a.police && s ? gpLooks(S.garage[s.file]).find(x => x.model === car.model && (car.a.variant ? x.variant === car.a.variant : !x.variant)) : null;
+      const cfg = pick != null && gv.configs[pick] ? String(pick) : look?.config != null && gv.configs[look.config] ? String(look.config)
+        : words?.length && G3D_MOD_SYNC ? G3D_MOD_SYNC.closestConfig(gv, words) : Object.keys(gv.configs).find(k => !gv.configs[k].emergency) ?? Object.keys(gv.configs)[0];
       return {gv, cfg};
     }
     if (r?.src) return {one: r.src};                     // our own plain model of the car, without its parts
