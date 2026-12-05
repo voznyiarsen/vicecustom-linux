@@ -117,7 +117,8 @@ class RecoveryTests(unittest.TestCase):
         struct.pack_into('<I', overlap, 48, offset)
         with patch.object(app.money, 'scan'):
             app.validate_recovery(good, good)
-            for bad in (good[:-1], good[:20], good + b'junk', good + bytes(18), good.replace(b'{}', b'!!'), duplicate, overlap,
+            app.validate_recovery(good + bytes(5137), good)     # zero bytes only, as many as the GarlicSaves website pads
+            for bad in (good[:-1], good[:20], good + b'junk', good + bytes(5137) + b'\x01', good + bytes(18) + b'junk', good.replace(b'{}', b'!!'), duplicate, overlap,
                         good[:4] + b'XXXX' + good[8:]):
                 with self.subTest(length=len(bad)), self.assertRaises(app.Fail) as failure:
                     app.validate_recovery(bytes(bad), good)

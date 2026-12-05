@@ -321,7 +321,9 @@ the player's own: left alone); `null` while `problem` names a layout the edit re
 `catalog` (clothing the Wardrobe can add to this character), `owned` (in its inventory; `null` while `itemsProblem` says
 the inventory can't be read, and then no garment can be added) and `n` (a name a hash search found, for garments the
 catalogue doesn't name; `types` gives the words for their types). `free` and `inUse` count the character's 11 outfit
-slots.
+slots. `leftovers` counts the ones holding a name but no garments, which the game emptied itself and doesn't list: they
+count as empty (each `outfitSlots` entry has `leftover`), so an add may write over one (1.50.0, not tested on a PS5 yet).
+A name with no garments that is the game's "Outfit" (`cbe62f7c`) is a naked outfit the player saved and stays in use.
 
 ## GET /api/garage?file=…
 
@@ -484,6 +486,8 @@ and `errors` says why:
 
 - `player`: `characters`, one per character (`key` `lucia` or `jason`, `name`), with `meter` (attribute slot 24),
   `skills` (the values of slots 9, 10, 13, 14, 15, 19, 20 and 35), `profile` (the criminal profile score),
+  `profileTier` (`professional` or `hardened` where a PS5 has shown the profile for that score, else null),
+  `profileLevel` (the profile's level `$0x5a5b3473`, read only: what it counts isn't known),
   `attributesProblem` (a refusal code when the attributes can't be edited) and `vest`
   (`{"state": "worn" | "stored" | "can_add" | "no_vest" | "unknown", "armour", "max", "owned"}`: `worn` when the vest's
   wardrobe row is equipped and the vest is in the outfit the character has on, the two marks the game sets for a worn
@@ -491,7 +495,9 @@ and `errors` says why:
   `can_add` and `no_vest` for a character with no armour, with or without the vest; `unknown` for anything else);
   `relationship` (`value`, `lowerCap` and `cap`, the range the story allows now, `level`, `locked`, `disabled` and
   `problem`, a refusal code while it can't be changed); and the limits: `meterFull` (100), `skillMin` and `skillMax`
-  (1 and 99), `skillChoices` (60 and 99), `profileMin` and `profileMax` (-100 and 0.25), `profileNewGame` (-25),
+  (1 and 99), `skillChoices` (60 and 99), `profileMin` and `profileMax` (-100 and 4), `profileNewGame` (-25),
+  `profiles` (the picks offered: `{"key", "name", "value", "seen"}`, Professional at +4 and Hardened at -25, `seen` the
+  scores a PS5 showed as that profile),
   `vestArmour` (150).
 - `levels`: `characters`, one per character (`key`, `name` and `levels`: `muscle` (strength), `cardio` and `focus`, each
   `{"value", "stat", "max"}`, counted from 0 as the save keeps them: `value` is the level the game reads, `stat` the
@@ -517,7 +523,7 @@ negative `offset` is refused with HTTP 400 `bad_request`), each with its `key`, 
 `count` for an object or list. `means` names what a value stands for when it is the ID of something
 known (`{"kind": "Item", "text": "…"}`), and `readOnly` or `min` and `max` mark single fields with their own rule,
 the same limits the World tab keeps to: maximum health is read-only; health is 1 to 250; the criminal profile is -100
-to 0.25; the relationship stays within the story's caps and is read-only while the story has it locked or switched
+to 4 and its level is read-only; the relationship stays within the story's caps and is read-only while the story has it locked or switched
 off, and those caps and flags are read-only themselves; the skill slots of a character's attributes go up to 99 and
 slot 24 to 100, and its capacity bars (slots 0 to 3 and their copies 30 to 33, which the World tab sets with their stats
 rows) and running meters (slots 17 and 23) are read-only; an armour part's fArmour goes up to its fMaxArmour, and
@@ -728,7 +734,8 @@ Every key may be left out, and every edit is checked against the save before any
 - `meter` fills attribute slot 24 to 100; `skills` raises slots 9, 10, 13, 14, 15, 19, 20 and 35 to the value given
   (1 to 99). Both only ever raise, and slots 17 and 23 are never written. `player.py` never touches the core slots
   0-3 and 30-33; `growth` below writes four pairs there. The attributes must have their 37 values (`attributes_layout`).
-- `profile` sets the criminal profile, -100 to 0.25, written as the game writes it (float32 with six decimals).
+- `profile` sets the criminal profile, -100 to 4, written as the game writes it (float32 with six decimals). Higher is
+  better: on a PS5 +4 read as Professional and -24.2 to -27 as Hardened (someasshole's TwistIt research).
 - `vest` gives the vest a character owns its armour when that character has none: armour part 1 becomes 150 of 150
   and the outfit's cached-armour flag true. The vest isn't put on (its wardrobe row and the outfit stay as they are),
   and the game shows armour only while the vest is worn, so the player puts it on at a wardrobe in the game. Refused
@@ -932,7 +939,7 @@ one per slot, with the same 31 slot keys in the same order in every save:
 ```
 
 11 of the 31 slots hold saved outfits: in every save each holds either the empty record (no garments, WardrobeName 0,
-flag 0) or a named outfit. The game names an outfit a player saves "Outfit" (`cbe62f7c`). The other 20 slots are the
+flag 0) or a named outfit, which may have no garments left (the game drops the ones it rejects at a load). The game names an outfit a player saves "Outfit" (`cbe62f7c`). The other 20 slots are the
 game's own (the outfit being worn, story outfits, sets of dozens of garments) and are never named or touched.
 
 The outfits offered are the mega save's 11 named outfits a character; 9 a character are the same record in the same
@@ -1657,7 +1664,8 @@ while a file is open on its own every other client is refused.
   or junction on the way. Refused, with nothing deleted: `bad_slot` (any other id), `busy` (while a job runs);
   `delete_failed` when the folder can't be removed (a file in use).
 - `POST /api/local-open?name=SARC0001` (or `memory.dat`) with the decrypted file as `application/octet-stream`, up to
-  32 MiB, opens a file on its own. `GET /api/local-library` lists the files saved that way
+  32 MiB, opens a file on its own. Zero bytes after its JSON beyond the 2 to 17 the game writes (the GarlicSaves
+  website pads its decrypts with thousands) are cut back to the game's own. `GET /api/local-library` lists the files saved that way
   (`{"files": [{"id", "name", "modified", "platform", "savedAt"}]}`, `platform` being where a save opened from another
   platform came from, or null, and `savedAt` when the PS5 wrote the save it was opened from, for one opened from a
   download on this computer, or null), and `POST /api/local-reopen` with `{"id"}` opens one again, with its platform.
@@ -1672,7 +1680,8 @@ preview, stunt edits, cancel, quit, the network check and the update controls is
 A file goes back to a PS5 in a save of one of its downloads: with that download open,
 `POST /api/recover-slot?file=<save>&source=<file name>&selectionId=…`, with the file as `application/octet-stream`,
 starts a `recover` job (stages `recover_check`, `encrypting`, `importing`, `ready_to_upload`). The file must be a story
-save that fits the save's image, with nothing after its JSON but zero bytes (at most 17, the most the game writes), and
+save that fits the save's image, with nothing after its JSON but zero bytes (any number: the game writes 2 to 17, the GarlicSaves website's decrypts
+thousands), and
 moving progress between the Autosave and a manual save needs `confirmTypeChange=1`. It goes in with the game's zero
 bytes in place of its own (as a file saved on this computer has them), and the Autosave's 2,080,000-byte limit counts
 them. The save keeps its own mission title on the PS5. The job copies

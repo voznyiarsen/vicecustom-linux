@@ -17,7 +17,9 @@ WHAT IT CHANGES (each value is replaced in place after its old token is checked;
 
   * Special meter: attribute slot 24 raised to 100. Raise only.
   * Skills: attribute slots 9, 10, 13, 14, 15, 19, 20 and 35 raised to a chosen value up to 99. Raise only.
-  * Criminal profile: set to a value from -100 to 0.25, written as the game writes it (float32, six decimals).
+  * Criminal profile: set to a value from -100 to +4, written as the game writes it (float32, six decimals). The page
+    offers the two profiles a PS5 has shown for a score (PROFILES): Professional (+4) and Hardened (-25). The level
+    $0x5a5b3473 next to it is read (profileLevel) and never written.
   * Relationship: set within relationshipScriptLowerCap..relationshipScriptCap, only while relationshipLocked and
     relationshipDisabled are false. relationshipLevel is left as it is.
   * Relationship override ('relationshipForce'): for a save where the story has locked or switched the relationship off
@@ -58,10 +60,15 @@ EVIDENCE FROM THE SAVES (15 game-written saves, 30 character states)
     those are never changed here, and are read-only in the Save data browser. The names come from other editors
     (GarlicSaves, from a NinjaSaves before/after): skills, and the special ability meter for slot 24. GarlicSaves
     writes 99 to the skills and reports it tested in the game. The game's own names for the slots aren't known.
-  * The criminal profile runs from -100 (Lucia late in one playthrough) to +0.25; a new playthrough starts Lucia at
-    exactly -25. The game's text calls it the criminal profile, a temperament with the profiles Professional,
-    Hardened, Violent, Psycho and Irredeemable, shown in the Jason & Lucia menu. Which value gives which profile isn't
-    known.
+  * The criminal profile runs from -100 (Lucia late in one playthrough) to +0.25 in the owner's saves and +3 for both
+    characters in the "100%" save; a new playthrough starts Lucia at exactly -25. The game's text calls it the criminal
+    profile, a temperament with the profiles Professional, Hardened, Violent, Psycho and Irredeemable, shown in the
+    Jason & Lucia menu. Higher is better: someasshole's TwistIt research (1.50.0) read on a PS5 +4.0 as Professional,
+    the best profile, and -24.2, -25 and -27 as Hardened (Jason at -24.2 stayed Hardened in the save where Lucia's +4
+    read Professional). Where Hardened ends and the lower three begin isn't mapped, so only those two are offered.
+  * Next to it each character has a level $0x5a5b3473 (named by Neon Tide's editor, which writes 0 with +9 for
+    Professional): 0 in every save but one playthrough, where Lucia at -100 has 3. What it counts isn't known (perhaps
+    the breaking points the game warns of before a profile turns irredeemable), so it is shown and never written.
   * The relationship is 52 to 100. relationshipScriptCap is 69 (lower cap 22) early in each playthrough and 100 (0)
     later; relationshipLocked turns true later in the story; relationshipDisabled is always false.
   * Armour: part 1 is the vest's, with a maximum of 150 whenever it has armour; the other parts are always 0/0 and
@@ -79,7 +86,8 @@ REFUSED (FeatureError, nothing written): attributes_layout (not exactly one attr
   bad_request, layout_changed, verify_failed; for removing body armour also armour_layout (a vest row, the armour or
   the outfit worn now isn't laid out as the game writes it) and inventory_damaged.
 
-RISK: the special meter caution; skills, criminal profile and relationship experimental, none tested on a PS5 yet. The vest
+RISK: the special meter caution; skills and criminal profile experimental (a profile of +4 and of -25 read on a PS5 as
+Professional and Hardened in someasshole's tests, not in Save Garage's own), relationship experimental. The vest
 tested on a PS5 after title update 930.087.001 (30 Nov 2026): with the vest put on at a wardrobe, the armour showed.
 'Wear the vest' experimental: it writes the two marks a game-written worn vest has, but equipping in the save (rather than
 at a wardrobe) hasn't been PS5-tested, so the game may still need a wardrobe visit to show the armour. 'Remove body
@@ -122,13 +130,19 @@ SKILL_CHOICES = (60, 99)         # the most the game wrote in any save checked; 
 # the World tab, with their two stats rows), and the two running meters, which the game rewrites as it plays
 CAPACITY_SLOTS, METER_SLOTS = (0, 1, 2, 3, 30, 31, 32, 33), (17, 23)
 NEVER = CAPACITY_SLOTS + METER_SLOTS
-PROFILE_MIN, PROFILE_MAX, PROFILE_NEW_GAME = -100.0, 0.25, -25.0
+PROFILE_MIN, PROFILE_MAX, PROFILE_NEW_GAME = -100.0, 4.0, -25.0
+K_PROFILE_LEVEL = '$0x5a5b3473'                                 # the criminal profile's level: read, never written
+# the profiles the page offers: what a PS5 showed for a score (someasshole's TwistIt research, 1.50.0); the PS5 read
+# -24.2 to -27 as Hardened too ('seen'), and +4 is the highest score tested (higher is better: Professional is the best)
+PROFILES = (('professional', 'Professional', 4.0, (4.0, PROFILE_MAX)),
+            ('hardened', 'Hardened', -25.0, (-27.0, -24.2)))
 REL_FORCE_LEVEL = 4            # the top relationship level the game shows (4 of 4); the override maxes the value to the cap
 N_PARTS, VEST_PART, VEST_ARMOUR = 6, 1, 150.0
 KEYS = ('lucia', 'jason', 'relationship', 'relationshipForce')  # the World tab's edits handled here
 CHAR_KEYS = ('meter', 'skills', 'profile', 'vest', 'wearVest', 'removeVest')
 # why the Save data browser keeps the relationship's own fields read-only (see raw_rules)
 STORY_LIMIT = 'set by the story to limit the relationship'
+PROFILE_LEVEL_UNKNOWN = 'what the criminal profile\'s level counts isn\'t known yet'
 CAPACITY_SET = 'use the World tab'                              # ... and the attributes' capacity bars and running meters
 METER_RUNNING = 'the game updates this as you play'
 REL_LOCKED = 'the story has locked the relationship at this point'
@@ -535,6 +549,15 @@ def _remove_vests(s, whos, log):
 
 
 # ---------------------------------------------------------------- read
+def profile_tier(v):
+    """The profile a PS5 has shown for this score ('professional' or 'hardened', PROFILES), or None where it isn't
+    mapped yet."""
+    for key, _, _, (lo, hi) in PROFILES:
+        if lo <= v <= hi:
+            return key
+    return None
+
+
 def read(b):
     s = fl.Save(b)
     t, lt = s.text(CHAR), s.text(LOOKS)
@@ -560,7 +583,8 @@ def read(b):
         vest_rows = {}
     chars = []
     for who, name in CHARACTERS:
-        c = {'key': who, 'name': name, 'meter': None, 'skills': None, 'profile': None, 'attributesProblem': set_problem}
+        c = {'key': who, 'name': name, 'meter': None, 'skills': None, 'profile': None, 'profileTier': None, 'profileLevel': None,
+             'attributesProblem': set_problem}
         if sets:
             try:
                 _, toks = _attributes(t, sets[who])
@@ -570,8 +594,11 @@ def read(b):
                 c['attributesProblem'] = str(e)
             try:
                 c['profile'] = float(_profile(t, sets[who])[1])
+                c['profileTier'] = profile_tier(c['profile'])
             except fl.FeatureError:
                 pass
+            lv = t[slice(*sets[who][K_PROFILE_LEVEL])] if K_PROFILE_LEVEL in sets[who] else b''
+            c['profileLevel'] = int(lv) if _INT.fullmatch(lv) else None
         owns, on = vests.get(who, (None, None))
         state, armour, top = _vest_state(lt, outfits.get(who), bool(owns), on)
         # 'wear the vest' can put it on in the save only when it is off with its armour known (can_add or stored) and there
@@ -604,6 +631,7 @@ def read(b):
             'meterSlot': METER_SLOT, 'meterFull': METER_FULL, 'skillSlots': list(SKILL_SLOTS), 'skillMin': SKILL_MIN,
             'skillMax': SKILL_MAX, 'skillChoices': list(SKILL_CHOICES), 'profileMin': PROFILE_MIN,
             'profileMax': PROFILE_MAX, 'profileNewGame': PROFILE_NEW_GAME, 'vestArmour': VEST_ARMOUR,
+            'profiles': [{'key': k, 'name': n, 'value': v, 'seen': list(r)} for k, n, v, r in PROFILES],
             'relationshipForceLevel': REL_FORCE_LEVEL,
             'risk': {'meter': 'caution', 'skills': 'experimental', 'profile': 'experimental', 'relationship': 'tested',
                      'vest': 'tested', 'wearVest': 'experimental', 'removeVest': 'tested'}}
@@ -835,6 +863,7 @@ def armour_rule(txt, path):
 
 def raw_rules():
     """{(section, key): rule} for savebrowse.FIELD_RULES."""
-    return {(CHAR, K_PROFILE): (PROFILE_MIN, PROFILE_MAX), (CHAR, K_REL): relationship_rule, (CHAR, K_ATTRS): attribute_rule,
+    return {(CHAR, K_PROFILE): (PROFILE_MIN, PROFILE_MAX), (CHAR, K_PROFILE_LEVEL): PROFILE_LEVEL_UNKNOWN,
+            (CHAR, K_REL): relationship_rule, (CHAR, K_ATTRS): attribute_rule,
             (CHAR, K_REL_CAP): STORY_LIMIT, (CHAR, K_REL_LOW): STORY_LIMIT, (CHAR, K_REL_LOCKED): STORY_LIMIT,
             (CHAR, K_REL_OFF): STORY_LIMIT, (LOOKS, K_ARMOUR): armour_rule, (LOOKS, K_MAX): (0.0, VEST_ARMOUR)}

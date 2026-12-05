@@ -22,6 +22,20 @@ WHERE THEY ARE (PlayerAppearance section 9653b39d)
   load; main refused both saves with outfits_layout before). The other 20 are the game's own (the outfit being worn, story
   outfits, sets of dozens of garments) and are never named; they are never touched.
 
+LEFTOVERS: A NAME WITH NO GARMENTS (1.50.0)
+  The game empties a saved outfit on its own: at a load it drops every garment of a record it rejects (one of the other
+  character's, an unknown piece) and writes the record back with its WardrobeName and no kits (research_scratch/leonida
+  saves-2326: Lucia's slot ca6379ea, label 3b325f58). A user's save ("outfits full" with 1 saved, Discord, 1.50.0):
+  Jason's 11 outfit slots and 10 of Lucia's were in use by the count above, yet only one record, Jason's e251a9c6, held
+  garments, and his game listed that one outfit. The other 20 were leftovers: bundled outfits' labels (Nudist, Officer
+  XXX, Bird in the Hand, Soldier, Get the Chop, Mascot...; Lucia's Stripper and Get the Chop in Jason's slots) with no
+  kits, flag 0, a1205245 among them for both. So Save Garage read every slot as taken (Jason 'over') and offered no room.
+  A leftover (no kits, a label other than the game's "Outfit", cbe62f7c) now counts as an empty slot: an add may write
+  over it (the whole record replaced, as in an empty slot; not tested on a PS5 yet), it isn't counted towards LIMIT
+  and read() lists it as empty, with 'leftover'. A naked outfit the player saved carries "Outfit" (issue #104) and still
+  counts as in use. The per-character StateName evidence (equip.STATES_SEEN_BY) only matters to the Outfit editor's
+  writes, not to this count.
+
 THE OUTFITS (outfitdata.OUTFITS)
   The mega save's 11 named outfits a character (thanks to slaysohard on Discord for the save); 9 a character are the same
   record in the same slot in the "100%" save. Most of their garments are costume pieces that no save holds as an item,
@@ -116,6 +130,7 @@ ITEM_LIMIT, ITEM_MAX = money.ITEM_LIMIT, money.ITEM_MAX
 SLOTS = tuple(int(x, 16) for x in D.SLOTS)
 OUTFIT_SLOTS = frozenset(int(x, 16) for x in D.OUTFIT_SLOTS)
 OUTFIT_ORDER = tuple(s for s in SLOTS if s in OUTFIT_SLOTS)    # the outfit slots in the save's order
+OUTFIT_LABEL = 0xcbe62f7c                                       # "Outfit", the name the game gives an outfit a player saves
 HIDDEN = 0xa1205245                                             # the outfit slot the game's wardrobe doesn't list (THE 10-OUTFIT LIMIT)
 LISTED = tuple(s for s in OUTFIT_ORDER if s != HIDDEN)          # the 10 it lists, in the save's order: where an outfit may go
 LIMIT = 10                                                      # the most saved outfits the game lists a character ("10/10 outfits created")
@@ -230,9 +245,21 @@ def _at(recs, o):
     return next((slot for slot, rec in recs.items() if _body(rec) == body), None)
 
 
+def _leftover(slot, rec):
+    """Whether a record is a leftover (LEFTOVERS): named, but no garments and not the game's "Outfit" (a naked outfit the
+    player saved)."""
+    m = RECORD.fullmatch(rec)
+    return bool(m) and not m.group(2) and m.group(3) not in (b'00000000', b'%08x' % OUTFIT_LABEL)
+
+
+def _vacant(slot, rec):
+    """Whether an outfit slot is free for an outfit: the empty record, or a leftover (LEFTOVERS)."""
+    return rec == empty_text(slot) or _leftover(slot, rec)
+
+
 def _in_use(recs):
-    """How many of one character's outfit slots hold an outfit (are not the empty record)."""
-    return sum(1 for slot, rec in recs.items() if rec != empty_text(slot))
+    """How many of one character's outfit slots hold an outfit (neither the empty record nor a leftover)."""
+    return sum(1 for slot, rec in recs.items() if not _vacant(slot, rec))
 
 
 def _state(recs, o):
@@ -241,7 +268,7 @@ def _state(recs, o):
     it in)."""
     if _at(recs, o) is not None:
         return 'has'
-    room = _in_use(recs) < LIMIT and any(recs[slot] == empty_text(slot) for slot in LISTED)
+    room = _in_use(recs) < LIMIT and any(_vacant(slot, recs[slot]) for slot in LISTED)
     return 'add' if room else 'slot_in_use'
 
 
@@ -257,9 +284,9 @@ def _plan(recs, adds, clears, places):
     filled is 'slot_in_use' and written nowhere, except a place into a slot that held an outfit before (a replace: the
     count stays as it was)."""
     target = {slot: empty_text(slot) for slot in clears}
-    vacant = [slot for slot in OUTFIT_ORDER if slot in clears or recs[slot] == empty_text(slot)]
+    vacant = [slot for slot in OUTFIT_ORDER if slot in clears or _vacant(slot, recs[slot])]   # leftovers too (LEFTOVERS)
     free = [slot for slot in vacant if slot != HIDDEN]             # where an outfit may go: a listed slot
-    held = {_body(rec) for slot, rec in recs.items() if slot not in clears and rec != empty_text(slot)}   # what stays
+    held = {_body(rec) for slot, rec in recs.items() if slot not in clears and not _vacant(slot, rec)}   # what stays
     states, where, chosen = {}, {}, set(places.values())
     filled = len(OUTFIT_ORDER) - len(vacant)                       # the slots that stay in use, HIDDEN included
 
@@ -273,7 +300,7 @@ def _plan(recs, adds, clears, places):
         states[i], where[i] = 'add', slot
     for i in [i for i in adds if i in places]:                     # 1. the player's places
         slot = places[i]
-        replace = recs[slot] != empty_text(slot)                   # it held an outfit (it is free, so it is being cleared)
+        replace = not _vacant(slot, recs[slot])                    # it held an outfit (it is free, so it is being cleared)
         if _body(outfit_text(BY_ID[i])) in held:
             states[i] = 'has'
         elif slot in free and (replace or filled < LIMIT):
@@ -304,9 +331,10 @@ def read(b):
     'catalog' (clothing the Wardrobe can add to this character), 'owned' (in its inventory; None when the inventory can't
     be read) and the name a hash search found ('n', for garments the catalogue doesn't name). Per character also the
     room for more outfits ('free': the empty listed outfit slots an add may fill, at most LIMIT less the slots in use),
-    the listed slots empty ('empty') and the outfit slots in use ('inUse', HIDDEN included), 'over' (True when more than LIMIT are in use: the game may not show one),
+    the listed slots empty ('empty', leftovers included) and the outfit slots in use ('inUse', HIDDEN included; a leftover
+    is not), 'leftovers' (the slots holding a name and no garments, LEFTOVERS), 'over' (True when more than LIMIT are in use: the game may not show one),
     each of the 11 outfit slots in turn ('outfitSlots': [{'slot', 'empty', 'has': the id of
-    a bundled outfit that fills it, or None, 'listed': False for HIDDEN, which the game doesn't list}], None when the
+    a bundled outfit that fills it, or None, 'listed': False for HIDDEN, which the game doesn't list, 'leftover'}], None when the
     section can't be read, for the Wardrobe's clear/replace controls), the inventory's Items and those left under ITEM_MAX; 'problem' when PlayerSavedOutfits can't be changed
     (outfits_layout), 'itemsProblem' when the inventory can't (then no garment can be added)."""
     s = fl.Save(b)
@@ -325,7 +353,7 @@ def read(b):
     chars = []
     for who, name, nth in guns.CHARACTERS:
         c = {'key': who, 'name': name, 'problem': problem, 'problemDetail': detail, 'itemsProblem': None, 'items': None, 'itemsFree': None,
-             'free': None, 'empty': None, 'inUse': None, 'over': None, 'outfitSlots': None, 'outfits': []}
+             'free': None, 'empty': None, 'inUse': None, 'over': None, 'leftovers': None, 'outfitSlots': None, 'outfits': []}
         have = None
         try:
             if invs is None:
@@ -338,8 +366,10 @@ def read(b):
             c['itemsProblem'] = str(e)
         recs = _slots(t, spans[who]) if spans else None
         if recs:
-            empty = {slot for slot, rec in recs.items() if rec == empty_text(slot)}
+            empty = {slot for slot, rec in recs.items() if _vacant(slot, rec)}          # leftovers too (LEFTOVERS)
+            leftover = {slot for slot, rec in recs.items() if _leftover(slot, rec)}
             c['inUse'], c['empty'] = len(OUTFIT_SLOTS) - len(empty), len(empty - {HIDDEN})     # empty: listed slots only
+            c['leftovers'] = len(leftover)
             c['free'] = max(0, min(c['empty'], LIMIT - c['inUse']))     # THE 10-OUTFIT LIMIT: the room an add may fill
             c['over'] = c['inUse'] > LIMIT
         for n, oid in enumerate(ORDER[who], 1):
@@ -361,7 +391,7 @@ def read(b):
                 if o['at'] is not None:
                     has_by_slot.setdefault(o['at'], o['id'])
             c['outfitSlots'] = [{'slot': '%08x' % slot, 'empty': slot in empty, 'has': has_by_slot.get('%08x' % slot),
-                                 'listed': slot != HIDDEN} for slot in OUTFIT_ORDER]
+                                 'listed': slot != HIDDEN, 'leftover': slot in leftover} for slot in OUTFIT_ORDER]
         chars.append(c)
     return {'feature': FEATURE, 'characters': chars, 'types': D.TYPES, 'slots': len(OUTFIT_SLOTS), 'limit': LIMIT, 'itemLimit': ITEM_LIMIT,
             'itemMax': ITEM_MAX, 'risk': 'experimental'}

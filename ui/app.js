@@ -298,7 +298,7 @@
   const S = {
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
-    preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, wd: {who: 'lucia', cat: 'tops', q: '', gun: null, game: false, story: false, limit: 120},
+    preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, wd: {who: 'lucia', cat: 'tops', q: '', gun: null, game: false, story: false, watch: false, limit: 120},
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: false, target: null, replaceFor: null, open: {},
                      sub: 'mine', mineQ: '', garageKey: '', looseFilter: '', propFilter: 'all'},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
@@ -2449,9 +2449,10 @@
                     main: (s, who) => oeMain(s, who)},
                    {id: 'equip', name: 'Equip item by hash', count: () => null, picked: (s, who) => (draftOf(s.file).equip?.[who]?.equip?.length || 0) + (draftOf(s.file).equip?.[who]?.unequip?.length || 0),
                     main: (s, who) => eqMain(s, who)}];
-  const WD_TAG = {game: 'Game save', edited: 'Edited saves only', edition: 'Edition or bonus', story: 'Story item'};
+  const WD_TAG = {game: 'Game save', edited: 'Edited saves only', edition: 'Edition or bonus', story: 'Story item', watch: 'Luxury watch'};
   const WD_LEGEND = {game: 'Seen in a game-written save.', edited: 'Only seen in edited saves: the game may drop it.', edition: 'Edition or bonus item.',
-    story: 'Story item: adding it before its mission may clash.'};
+    story: 'Story item: adding it before its mission may clash.',
+    watch: 'Luxury watch: gang hideouts hand these out. Owning one first may stop a hideout’s watch counting as picked up.'};
   const WD_PAGE = 120, WD_PART = ['attachment', 'camo', 'finish'], WD_ORDER = {weapon: 0, weapon_kit: 1, attachment: 2, camo: 2, finish: 2};
   const WD_STRIP = /^(garment_s01_|weaponmod_[a-z]+_[a-z0-9]+_|weaponkit_[a-z]+_[a-z0-9]+_|weaponspec_|phone_mod_)/;
   let WDX = null;                                // the catalogue, indexed once it has come
@@ -2652,7 +2653,9 @@
         <button class="btn quiet" data-act="wd-clear-all" data-who="${who}" ${wdPickCount(s.file, who) ? '' : 'disabled'}>Clear all categories</button></div>
         <p class="note">Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits. Both leave out story items unless you include them. A mission can get stuck when you already own its outfit: after every garment was added in Chapter 4, the first Chapter 5 mission’s wardrobe step wouldn’t open.</p>
         <label class="toggle"><input type="checkbox" role="switch" data-wd-story ${W.story ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include story items</label>
-        ${W.story ? `<div class="callout danger">Only if you’ve finished the story. ${WD_LEGEND.story}</div>` : ''}</div>
+        ${W.story ? `<div class="callout danger">Only if you’ve finished the story. ${WD_LEGEND.story}</div>` : ''}
+        <label class="toggle"><input type="checkbox" role="switch" data-wd-watch ${W.watch ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include luxury watches</label>
+        ${W.watch ? `<div class="callout danger">Only if you’ve looted the gang hideouts’ watches. ${WD_LEGEND.watch}</div>` : ''}</div>
       ${wdRemoveShops(s, who)}
       ${shBlock(s)}
       ${wdFixVariants(s)}
@@ -2884,7 +2887,9 @@
   // added every garment in Chapter 4 found the first Chapter 5 mission stuck, its wardrobe step not opening while the
   // mission's outfits were already owned
   const WD_ADD_ALL_SKIP = new Set(['weapons', 'gear', 'hair', 'cosmetics', 'tattoos']);
-  const wdBulkOK = e => S.wd.story || !e.tg.includes('story');
+  // The luxury watches (tag 'watch', issue #116) stay out too unless "Include luxury watches" is on: gang hideouts hand them
+  // out, and a player who already owned every watch found a hideout's watch still not picked up in the save
+  const wdBulkOK = e => (S.wd.story || !e.tg.includes('story')) && (S.wd.watch || !e.tg.includes('watch'));
   function wdAddAll(file, who, cat, gun) {
     if (cat === 'hair' && !S.wd.hairMulti) return;      // one hairstyle per character per edit (wdSalonWarn's switch)
     const add = (c, g, shown) => { for (const e of (shown ? wdFiltered : wdOffered)(file, who, c, g)) if (shown || wdBulkOK(e)) wdSet(file, who, e, c === 'gear' ? g : e.k === 'weapon_kit' ? e.g?.[0] : '', true); };
@@ -3537,6 +3542,8 @@
       <div class="wd-stats of-stats"><span><span class="lbl">Outfit slots left</span> <b class="wd-val">${esc(`${nf.format(projFree)} of ${nf.format(lim)}`)}</b></span></div>
       <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O.slots || 11)} outfit slots at most, starting from the first empty one.</p>
       ${c.over ? `<div class="callout of-over" role="status">All ${nf.format(c.inUse)} outfit slots are in use, but the game shows ${nf.format(lim)}, so one of these outfits may not show.</div>` : ''}
+      ${c.leftovers ? `<p class="note of-leftovers">${c.leftovers === 1 ? 'One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.'
+        : esc(`${nf.format(c.leftovers)} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.`)} Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).</p>` : ''}
       <div class="row of-acts"><button class="btn small primary" data-act="of-these" data-who="${who}" ${left ? '' : 'disabled'}>Add these outfits</button>
         <button class="btn small" data-act="of-all" ${leftAll ? '' : 'disabled'}>Add all saved outfits</button>
         <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size || ofClears(s.file, who).length ? '' : 'disabled'}>Clear picks</button></div>
@@ -5876,11 +5883,7 @@
     }
     rows += levelsField(L, c.key, dl);
     rows += capacityField(G, c.key, dg);
-    if (c.profile != null) {
-      const was = nf2.format(c.profile);
-      rows += worldField('Criminal profile', 'experimental', `Now ${was}. The game calls it the criminal profile: a temperament score behind the Professional, Hardened, Violent, Psycho and Irredeemable profiles in the Jason & Lucia menu. Which score gives which profile isn’t known yet. Lucia starts a new game at ${nf.format(P.profileNewGame)}; saves written by the game hold ${nf.format(P.profileMin)} to ${nf2.format(P.profileMax)}.`,
-        worldCell({what: 'profile', who: c.key, label: 'Score', min: P.profileMin, max: P.profileMax, step: 'any', value: dc.profile ?? Number(c.profile.toFixed(2)), init: Number(c.profile.toFixed(2)), was, changed: dc.profile != null}));
-    }
+    if (c.profile != null) rows += profileField(P, c, dc);
     // the game shows a vest's armour only while the vest is worn, and keeps it while the vest is off (stored); the vest
     // edit gives a bare character's vest its armour but doesn't put the vest on (player.py)
     const V = c.vest || {};
@@ -5940,6 +5943,32 @@
       ctl = worldCell({what: 'relationship', label: 'Score', min: R.lowerCap, max: R.cap, step: 1, value: d.relationship ?? R.value, init: R.value, was: String(R.value), changed: d.relationship != null});
     }
     return `<div class="group"><div class="section-head"><h3>Jason and Lucia</h3></div><div class="fields">${worldField('Relationship', 'tested', help, ctl)}</div></div>`;
+  }
+
+  // the criminal profile (player.py): a pick of the profiles a PS5 has shown for a score (P.profiles: Professional at +4,
+  // Hardened at -25), not a raw number; the level next to it is only shown
+  const PROFILE_WHAT = {professional: 'Professional: crimes done cleanly, without casualties', hardened: 'Hardened: force used, enemies killed when needed'};
+  function profileField(P, c, dc) {
+    const was = nf2.format(c.profile), tier = (P.profiles || []).find(x => x.key === c.profileTier), pick = dc.profile;
+    const sign = v => (v > 0 ? '+' : '') + nf.format(v);
+    const help = `Now ${was}.` + (tier ? ` The game shows this as ${tier.name}.` : '')
+      + ' The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable. A higher score is better.'
+      + ` On a PS5 a score of +4 showed as Professional and -24.2 to -27 as Hardened. Where the other three begin isn’t known yet, so only these two are offered.`
+      + (c.profileLevel != null ? ` Its level is ${nf.format(c.profileLevel)}: shown only, as what it counts isn’t known yet.` : '');
+    const opts = [`<option value="" ${pick == null ? 'selected' : ''}>${esc(T('Keep it as it is'))}</option>`]
+      .concat((P.profiles || []).map(x => `<option value="${x.value}" ${pick === x.value ? 'selected' : ''}>${esc(T(PROFILE_WHAT[x.key] || x.name) + ' (' + sign(x.value) + ')')}</option>`));
+    return worldField('Criminal profile', 'experimental', help, `<div class="cell ${pick != null ? 'changed' : ''}"><label class="ga-sel"><span>Profile</span>
+      <select data-world-profile data-who="${c.key}">${opts.join('')}</select></label><span class="was">${pick != null ? 'was ' + esc(was) : ''}</span></div>`);
+  }
+  function onProfilePick(el) {
+    const s = slotOf(S.slot);
+    if (!s || !S.world[s.file]?.player) return;
+    const d = draftOf(s.file).world, who = el.dataset.who, c = S.world[s.file].player.characters.find(x => x.key === who);
+    const ch = d[who] || {}, v = el.value === '' ? null : Number(el.value);
+    if (v == null || !Number.isFinite(v) || Math.fround(v) === Math.fround(c.profile)) delete ch.profile; else ch.profile = v;
+    if (Object.keys(ch).length) d[who] = ch; else delete d[who];
+    S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+    $(`[data-world-profile][data-who="${who}"]`)?.focus();
   }
 
   function onWorld(el) {
@@ -8365,6 +8394,7 @@
 
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el.dataset.worldProfile !== undefined) { onProfilePick(el); return; }   // World: the criminal profile pick
     if (el.dataset.tpSpot !== undefined) {         // Teleport: a spot from the list replaces a custom position
       const s = slotOf(S.slot);
       if (s) { const d = draftOf(s.file).world; if (el.value) d.teleport = {spot: el.value}; else delete d.teleport; delete S.tp?.[s.file]; }
@@ -8387,6 +8417,7 @@
       $('[data-wd-hairmulti]')?.focus();
     }
     if (el.dataset.wdStory !== undefined) { S.wd.story = el.checked; wdRender(true); $('[data-wd-story]')?.focus(); }
+    if (el.dataset.wdWatch !== undefined) { S.wd.watch = el.checked; wdRender(true); $('[data-wd-watch]')?.focus(); }
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
     if (el.id === 'cheat-flag') onCheatFlag(el);

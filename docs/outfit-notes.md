@@ -49,6 +49,9 @@ How each finding is known:
 | `a03cdd16` | `hoodup` | **Name**, and it fits: on Lucia's hoodie `eaba8bc0` in Prologue |
 | `30f6ae8b` | `gloves_alt` | **Name**, and it fits: on the motocross gloves `53a416ea` in Jason's Dirt Bike |
 | `f4fa40f6` / `fa6fcbe5` | `var_003` / `var_001` | **Name:** `var_003` is on Jason's Police belt |
+| `07b2e66b` / `cc446f8f` | `var_002` / `var_007` | **Name** (1.50.0): `var_002` is on two pieces of Jason's PS5-tested outfits; `var_007` isn't on any record here |
+| `e5b8a1a9` | `state_002` | **Name** (1.50.0): on a piece of one of Jason's PS5-tested outfits |
+| `b84fc004` | `up_helmet` | **Name** (1.50.0), and it fits: on the Soldier safety goggles `b83b6662` of one of Jason's PS5-tested outfits, worn up on the helmet |
 
 Words not found: `1e2f0834` (on footwear), `3b218482` and `eb7ff01d` (the SWAT trousers and top, cut away under the pads), `64fd3727` (Lucia's motocross top), `cb0c56d7`, `9a169951`,
 `8b3a54bc`, `daff4881`, `4c281f72`, `c8619955`.
@@ -192,6 +195,30 @@ or for pieces outside them, the one it was tested with. The gloves `d63d6549` ar
 - Whether the gloves of a saved outfit stay on when the player changes the trousers or shoes afterwards. A vest put on over a saved outfit leaves the other pieces on (**Save**).
 - Whether an outfit with `d63d6549` shows now that its unlock state is 15.
 - The meaning of the record's flag, and the state words listed above as not found.
+
+## Lucia's bunny pyjamas (not offered yet, 1.50.0)
+
+Asked for more than once. The pieces are known, but no build of them has been listed in Saved Outfits on a PS5, so it isn't a ready-made outfit.
+
+- **Save:** a user's save (a GarlicSaves website decrypt) has them in one of Lucia's game slots, `ebb951c3`, not a saved-outfit slot: no name, flag 0,
+  five kits, all at `44e21c90` (base): the chain bracelet `6539db49`, the hoop earrings `4f4a1246`, the casual shorts `eb09bc87`, the sports socks
+  `12510f45` and the crewneck T-shirt `0db60faf`. Whether an editor touched that save before isn't known.
+- **Save:** the game's preset outfit "Breaking and Entering Vol II 000", captured with the Leonida mod menu (game slot `ca6379ea`), has the same five
+  and the hair `c3705dc9`, under the label `e5de4b4d` ("Overnight Charges").
+- **PS5:** four Outfit Studio builds were hidden from Saved Outfits (3 Dec 2026): all six pieces, and three splits each without one of the shorts,
+  the T-shirt and the socks. Every build had the bracelet, the earrings and the hair `c3705dc9`.
+- **Save:** none of these hashes is in a saved-outfit slot of any save here, and the shorts and the T-shirt have never been seen as wardrobe items in a
+  game-written save.
+
+What's missing, in the order to test it:
+
+1. The game's own five-kit record from `ebb951c3`, without the hair, copied as it is into a listed saved-outfit slot (named `e5de4b4d`, or "Outfit"
+   `cbe62f7c`). The hair was in every hidden build and isn't in the game's record.
+2. If that's hidden too, one build per piece: the bracelet and earrings with only `eb09bc87`, with only `12510f45`, and with only `0db60faf`. That
+   shows which piece hides it.
+3. Whether a hiding piece needs to be a wardrobe item first (an inventory row at unlock state 15) or another StateName.
+
+Once one shows, it goes in `engine/outfitdata.py` `OUTFITS` as a Lucia row (`src` `leonida`, `variant` for its name).
 
 ## Garments the game keeps that aren't in the item catalogue
 

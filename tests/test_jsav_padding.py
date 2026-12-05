@@ -104,5 +104,45 @@ class FileOnThisComputerTest(unittest.TestCase):
                     self.assertEqual(len(out) - end, GAME_ENDS[at])
 
 
+class GarlicWebsiteDecryptTest(unittest.TestCase):
+    """The GarlicSaves website pads a decrypted save with thousands of zero bytes after its JSON (5,137 in one checked):
+    /api/local-open refused it as invalid_recovery_file. Zero bytes only, of any length, are taken now, and the save goes
+    on with the game's own padding (money.repad); anything else after the JSON is still refused."""
+
+    def open(self, data):
+        import app
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', pathlib.Path(folder)), \
+                patch.dict(app.JOB, {'status': 'idle'}), \
+                patch.dict(app.STATE, {'session': None, 'slots': [], 'localEdit': False, 'platform': None}), \
+                patch.dict(app.LOCAL_PREVIOUS, {}, clear=True):
+            app.open_decrypted('SARC0005', data)
+            slot = app.STATE['slots'][0]
+            return (pathlib.Path(slot['dir']) / slot['inner']).read_bytes()
+
+    def test_zero_padding_of_any_length_is_taken_and_repadded(self):
+        for at in (0, 7, 15):
+            body = money_save(at)
+            game = body + money.jsav_padding(len(body))
+            for zeros in (18, 5137, 70000):
+                with self.subTest(at=at, zeros=zeros):
+                    self.assertEqual(self.open(body + bytes(zeros)), game)
+            with self.subTest(at=at, game=True):
+                self.assertEqual(self.open(game), game)               # what the game wrote stays byte for byte
+
+    def test_anything_but_zero_bytes_is_still_refused(self):
+        import app
+        body = money_save(3)
+        for tail in (bytes(5137) + b'\x01', b'\x01' + bytes(5137), bytes(40) + b'{}' + bytes(40)):
+            with self.subTest(n=len(tail)), self.assertRaises(app.Fail) as failure:
+                self.open(body + tail)
+            self.assertEqual(failure.exception.code, 'invalid_recovery_file')
+
+    def test_past_the_recovery_limit_is_refused(self):
+        import app
+        body = money_save(3)
+        with patch.object(app, 'MAX_RECOVERY', len(body) + 100), self.assertRaises(app.Fail):
+            self.open(body + bytes(101))
+
+
 if __name__ == '__main__':
     unittest.main()
