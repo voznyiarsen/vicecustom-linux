@@ -218,6 +218,8 @@
     save_task_unknown: 'Save Garage doesn’t know that task.',
     save_task_not_offered: 'That task isn’t on offer in this save yet.',
     save_task_withdrawn: 'That task was closed in this save: missed, or another option was taken.',
+    save_gang_experimental_off: 'Clearing gang operations is an experiment: turn on “Include experiments” at the top of the Completion tab first.',
+    save_gang_not_offered: 'That gang operation can’t be cleared this way: only operations you’ve found, with every item you’ve seen taken.',
     save_tracker_layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.',
     save_record_shared: 'That car shares its record with another vehicle, so Save Garage won’t remove it. Reload the page and try again.',
     // the 3D garage editor's mods and liveries (garage.py MODS): the page offers only what read() gives, so these come
@@ -7761,9 +7763,19 @@
     if (g.size) d.compendium = {groups: [...g]}; else delete d.compendium;
   }
   // counter-only parts (optional tasks, gang operations): the counter and the percentage, no records (tasks.py, gangs.py)
+  // the experimental gang clear's picks (location ids), next to a counter pick of the gangs line; quiet: no re-render
+  function setGangClear(file, ids, quiet) {
+    const d = draftOf(file).completion, counter = !!d.gangs?.counter_only;
+    if (ids.length && S.compExp[file]) d.gangs = {...(counter ? {counter_only: true} : {}), clear_found: ids, experimental: true};
+    else if (counter) d.gangs = {counter_only: true};
+    else delete d.gangs;
+    if (!quiet) { S.mainKey = ''; renderMain(); }
+    renderPending(); renderCounts();
+  }
+  // gangs may also hold the experimental clear ({clear_found, experimental}), which a counter pick keeps
   function pickCnt(file, part, on) {
-    const d = draftOf(file).completion;
-    if (on) d[part] = {counter_only: true}; else delete d[part];
+    const d = draftOf(file).completion, keep = part === 'gangs' && d.gangs?.clear_found ? {clear_found: d.gangs.clear_found, experimental: true} : null;
+    if (on) d[part] = {...(keep || {}), counter_only: true}; else if (keep) d[part] = keep; else delete d[part];
   }
   function pickFeat(file, feat, on) {
     const d = draftOf(file).completion;
@@ -7778,7 +7790,7 @@
     if (p[0] === 'coll') return !!d.collectibles?.categories?.includes(p[1]);
     if (p[0] === 'act') return !!d.activities2?.lines?.includes(p[1]);
     if (p[0] === 'comp') return !!d.compendium?.groups?.includes(p[1]);
-    if (p[0] === 'cnt') return !!d[p[1]];
+    if (p[0] === 'cnt') return p[1] === 'gangs' ? !!d.gangs?.counter_only : !!d[p[1]];
     if (p[0] === 'feat') return p[1] === 'challenges' ? d.challenges?.categories === 'all' : !!d[p[1]];
     return (S.stuntSel[file] || new Set()).size > 0;
   }
@@ -8098,6 +8110,34 @@
         <div class="fields">${list.length ? list.map(card).join('') : '<p class="note">No hideout in this save has a luxury watch left to pick up.</p>'}</div></div>`;
   }
 
+  // ---- gang operations already found, cleared (engine/gangs.py THE SAFE SUBSET; pull request #128's follow-up by
+  // NexusRisen, tested on a PS5 by him): GET /api/completion's 'gangs' lists each location's canClear and clearWhy; the
+  // pick goes in draftOf(file).completion.gangs as {clear_found: [ids], experimental: true} (next to a counter_only pick
+  // of the checklist line), only with "Include experiments" on.
+  const GC_WHY = {not_found: n => `${n} not found yet`, items_left: n => `${n} with an item you’ve seen there not taken yet`,
+                  no_record: n => `${n} the game has no record of yet`, out_of_step: n => `${n} whose records don’t agree`};
+  function gangClear(s) {
+    const g = S.comp[s.file].gangs, exp = !!S.compExp[s.file], picked = new Set(draftOf(s.file).completion.gangs?.clear_found || []);
+    const byGang = Object.fromEntries((g.gangs || []).map(x => [x.key, x.name]));
+    const locs = (g.locations || []).filter(x => !x.cleared), offered = locs.filter(x => x.canClear);
+    const held = {};
+    for (const x of locs) if (!x.canClear && x.counted !== false && GC_WHY[x.clearWhy]) held[x.clearWhy] = (held[x.clearWhy] || 0) + 1;
+    const head = `<div class="section-head"><h3>Clear gang operations already found</h3>${riskTag('nexus')}
+        <p>Clears gang operations you’ve found but not cleared, the way the game records a cleared one: in the operation’s own record, on the map and in the stats, with the gang counters worked out again. Each one counts towards GANG OPERATIONS CLEARED.</p>
+        <p>Only operations the game already has a record of, that you’ve found, and where every item you’ve seen is taken. Valuables there you haven’t found yet aren’t given. A hideout stuck on a luxury watch you already own (issue #116) is included: its watch is marked as picked up, and the watch stays in your wardrobe.</p>
+        <p>Tested on a PS5 by NexusRisen: the save loads and the three places stay in step. Not tested: the map icons, and whether the operation’s weapons, vehicles or the Pest Control trophy still come. Keep a copy of the save.</p></div>`;
+    const why = Object.entries(held).map(([k, n]) => `<li>${esc(GC_WHY[k](nf.format(n)))}</li>`).join('');
+    const foot = why ? `<p class="note">Not offered here:</p><ul class="note">${why}</ul>` : '';
+    if (!exp) return `<div class="group">${head}<p class="why">Turn on “Include experiments” at the top of this tab to use it.</p>${foot}</div>`;
+    if (!offered.length) return `<div class="group">${head}<p class="note">No gang operation in this save can be cleared this way.</p>${foot}</div>`;
+    const row = x => `<label class="opt-row ot-row"><input type="checkbox" data-gc-loc="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''}>
+        <span class="opt-text"><span data-no-i18n>${esc(x.label || x.owner || x.id)}</span><small data-no-i18n>${esc(byGang[x.gang] || x.gang || '')}</small>${x.watch116 ? '<small>Its luxury watch is marked as picked up (issue #116).</small>' : ''}</span></label>`;
+    return `<div class="group">${head}
+      <div class="row"><button class="btn small" data-act="gc-all">Pick all ${nf.format(offered.length)}</button>${picked.size ? '<button class="btn small" data-act="gc-none">Clear picks</button>' : ''}</div>
+      ${picked.size ? `<p class="note">${nf.format(picked.size)} picked. Save edits to apply them.</p>` : ''}
+      <div class="ot-list">${offered.map(row).join('')}</div>${foot}</div>`;
+  }
+
   // ---- optional tasks recorded as done (engine/sidemissions.py, pull request #128 by NexusRisen, reworked for 1.51.0):
   // GET /api/completion carries 'sidemissions' on a PS5 save; the pick goes in draftOf(file).completion.sidemissions as
   // {experimental: true, tasks: [ids]}. Only tasks the save offers (state 'offered') can be picked, and only with the
@@ -8140,6 +8180,7 @@
       ${S.comp[s.file].sidemissions ? `<details class="more-opts" data-keep="compTasks" ${S.keep.compTasks || draftOf(s.file).completion.sidemissions ? 'open' : ''}><summary>Record optional tasks</summary>${optionalTasks(s)}</details>` : ''}
       <details class="more-opts" data-keep="compFixes" ${(S.keep.compFixes ?? S.comp[s.file].storyFixes?.fixes?.some(f => f.canFix)) ? 'open' : ''}><summary>Story fixes</summary>${storyFixes(s)}</details>
       <details class="more-opts" data-keep="compWatches" ${(S.keep.compWatches ?? S.comp[s.file].hideoutWatches?.offered) ? 'open' : ''}><summary>Gang hideout watches</summary>${hideoutWatches(s)}</details>
+      ${S.comp[s.file].gangs ? `<details class="more-opts" data-keep="compGangs" ${S.keep.compGangs || draftOf(s.file).completion.gangs?.clear_found ? 'open' : ''}><summary>Clear gang operations already found</summary>${gangClear(s)}</details>` : ''}
       <details class="more-opts" data-keep="compCheats" ${S.keep.compCheats ? 'open' : ''}><summary>Cheats</summary>${cheatParts(s)}</details>
       <details class="more-opts" data-keep="compLeft" ${S.keep.compLeft ? 'open' : ''}><summary>What’s left to play in the game</summary>${leftToPlay(s) || '<p class="note">Not available for this save.</p>'}</details>`;
   }
@@ -8256,7 +8297,7 @@
     const chosen = new Set(d.activities2?.lines || []);
     const lines = C.activities2.lines;
     const open = lines.filter(l => !l.done_line && l.counter < l.of && !chosen.has(l.key) && l.key !== 'bret');
-    const help = l => l.key === 'shootingranges' ? 'Wins gold on every course, with the medal and unlock counters a completed save has. Scores aren’t written.'
+    const help = l => l.key === 'shootingranges' ? 'Wins gold on every course, with the medal and unlock counters a completed save has. Scores aren’t written. With every course picked, it also writes each course’s own medals the way a completed save holds them, for the ranges the game has opened in this save (tested on a PS5 by NexusRisen; whether the map then shows gold and the gold finishes unlock isn’t tested yet).'
       : l.confidence === 'verified' ? 'Marks each one played.'
       : l.key === 'races' ? 'Marks every race won, with the game’s own race results for Hit \'n\' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known. Tested on a PS5: the trophy Earn Cash, Not Kudos came.'
       : l.key === 'drones' ? 'Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them. Best times aren’t written. Tested on a PS5: the trophy Top Fun came. Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.'
@@ -10457,6 +10498,7 @@
       cp.vehicles && {label: cp.vehicles.count === 'all' ? 'Vehicle compendium: every vehicle' : 'Vehicle compendium: up to 200 base models', value: '', newValue: 'discovered'},
       cp.collectibles && {label: 'Collectibles: ' + cp.collectibles.categories.join(', '), value: '', newValue: 'found'},
       cp.sidemissions && {label: 'Optional tasks recorded as done (experimental)', value: '', newValue: nf.format((cp.sidemissions.tasks || []).length)},
+      cp.gangs?.clear_found && {label: 'Gang operations already found, cleared (experimental)', value: '', newValue: nf.format(cp.gangs.clear_found.length)},
       cp.awards && {label: 'Profile awards: all ' + (S.trophies[s.file]?.awards?.of ?? 54), value: S.trophies[s.file]?.awards?.done ?? '', newValue: 'completed'},
       ...Object.keys(cp.storyFixes || {}).filter(k => cp.storyFixes[k]).map(k => ({label: 'Story fix: ' + (S.comp[s.file]?.storyFixes?.fixes?.find(f => f.key === k)?.name || k), value: '', newValue: 'applied'})),
       ...(cp.hideoutWatches?.locations || []).map(o => ({label: 'Hideout watch repair: ' + (S.comp[s.file]?.hideoutWatches?.locations?.find(x => x.owner === o)?.label || o), value: '', newValue: 'watch removed'})),
@@ -10636,7 +10678,8 @@
     if (a === 'pick-exp') {
       S.compExp[S.slot] = b.checked;
       if (!b.checked && draftOf(S.slot).completion.sidemissions) { delete draftOf(S.slot).completion.sidemissions; renderPending(); renderCounts(); }
-      if (S.comp[S.slot]?.sidemissions) { S.mainKey = ''; renderMain(); $('[data-act="pick-exp"]')?.focus(); }
+      if (!b.checked && draftOf(S.slot).completion.gangs?.clear_found) { setGangClear(S.slot, [], true); }
+      if (S.comp[S.slot]?.sidemissions || S.comp[S.slot]?.gangs) { S.mainKey = ''; renderMain(); $('[data-act="pick-exp"]')?.focus(); }
       return;
     }
     if (a === 'backup-service') {               // saved in data/config.json as backupService (false only)
@@ -10909,6 +10952,11 @@
       return;
     }
     if (a === 'trophy-set-all') { setAllTrophies(S.slot); return; }
+    if (a === 'gc-all' || a === 'gc-none') {    // gang operations already found, cleared (gangs.py, experimental)
+      const s = slotOf(S.slot), g = S.comp[s.file]?.gangs;
+      setGangClear(s.file, a === 'gc-all' ? (g?.locations || []).filter(x => x.canClear).map(x => x.id) : []);
+      return;
+    }
     if (a === 'ot-all' || a === 'ot-none') {
       const s = slotOf(S.slot), d = draftOf(s.file).completion, C = S.comp[s.file]?.sidemissions;
       const ids = a === 'ot-all' ? (C?.tasks || []).filter(x => x.state === 'offered').map(x => x.id) : [];
@@ -11690,6 +11738,13 @@
     if (el.dataset.wdWatch !== undefined) { S.wd.watch = el.checked; wdRender(true); $('[data-wd-watch]')?.focus(); }
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
+    if (el.dataset.gcLoc !== undefined && el.type === 'checkbox') {    // one gang operation in or out (gangs.py)
+      const s = slotOf(S.slot), cur = new Set(draftOf(s.file).completion.gangs?.clear_found || []);
+      if (el.checked) cur.add(el.dataset.gcLoc); else cur.delete(el.dataset.gcLoc);
+      setGangClear(s.file, [...cur]);
+      $(`[data-gc-loc="${CSS.escape(el.dataset.gcLoc)}"]`)?.focus();
+      return;
+    }
     if (el.dataset.otTask !== undefined && el.type === 'checkbox') {   // one optional task in or out (sidemissions.py)
       const s = slotOf(S.slot), d = draftOf(s.file).completion, cur = new Set(d.sidemissions?.tasks || []);
       if (el.checked) cur.add(el.dataset.otTask); else cur.delete(el.dataset.otTask);

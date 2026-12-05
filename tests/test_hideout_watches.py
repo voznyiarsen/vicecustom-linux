@@ -47,6 +47,13 @@ def _rows(b):
 
 
 @unittest.skipUnless(os.path.exists(ISSUE) and os.path.exists(SARC2), 'the issue #116 saves are not on this computer')
+
+def _no_clear(r):
+    """gangs.read() without what 'Clear gang operations already found' offers."""
+    r = dict(r, clearFound=None)
+    r['locations'] = [{k: v for k, v in x.items() if k not in ('canClear', 'clearWhy', 'watch116')} for x in r['locations']]
+    return r
+
 class Repair(unittest.TestCase):
     def test_the_reporters_save_offers_its_three_hideouts(self):
         r = HW.read(_load(ISSUE))
@@ -92,7 +99,9 @@ class Repair(unittest.TestCase):
                     self.assertFalse(set(after[w]) - set(before[w]))
                 s1, s2 = fl.Save(b), fl.Save(out)
                 self.assertEqual([e[0] for e, x, y in zip(s1.ents, s1.secs, s2.secs) if x != y], [money.SEC_INV])
-                self.assertEqual(gangs.read(b), gangs.read(out))       # the gang operations are as they were
+                # the gang operations are as they were; only the experimental clear's issue #116 offer (gangs.py THE SAFE
+                # SUBSET) follows the watch, which is no longer owned
+                self.assertEqual(_no_clear(gangs.read(b)), _no_clear(gangs.read(out)))
                 r1, r2 = _rows(b), _rows(out)
                 for w in r1:
                     left = list(r1[w])

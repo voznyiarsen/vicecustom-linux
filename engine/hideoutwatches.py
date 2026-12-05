@@ -41,6 +41,10 @@ KEPT (never removed)
     Giroux fr1_000_001 (A1), blancgiroux003 -> Jason's Blanc & Giroux mr1_001_001 (A5 -> A5as). The other collectible
     watches give a garment that isn't known, so a found collectible can't protect any other garment.
 
+THE OTHER WAY OUT (1.51.0): gangs.py's experimental 'Clear gang operations already found' offers the same stuck hideout
+(its only item left the watch of LOCATION_GARMENT, owned) and clears it with the watch slot taken and counted, the watch
+kept in the wardrobe. It runs before this repair in a save edit, so a hideout cleared that way has nothing left here.
+
 OFFERED only when the signature matches: a hideout watch slot not taken and the watch to remove owned (worn watches
 can't be removed: take it off at a wardrobe first, 'worn').
 

@@ -35,6 +35,23 @@ objectives, active list, map entries, every stats row). Any difference raises ve
 TESTED: NexusRisen loaded a PS5 save with every task of his catalog recorded (Dec 2026): it loads and plays. Not
 tested: whether the game still offers a recorded task, gives its reward, or carries on a side-mission strand. Hence
 EXPERIMENTAL, PS5 saves only (app.py), and only with choice {'experimental': True}.
+
+NEXUSRISEN'S PS5 RELOAD (his follow-up commit 138ed4c on pull request #128, 5 Dec 2026): after loading and saving
+again on a PS5, the game kept every ScriptGameCompletion record written and all 40 Hit 'n' Run VC ContentPools
+unlocks, and granted the series' own pool unlock 03c08e80 by itself. It pruned the Discovery FlagState entries written
+for missions not played yet that ScriptFlow gates. So a map entry is only worth writing where the game already offers
+the task: the rule above (a new entry only for an objective at State 1 or 2) stands, and nothing ahead of the story is
+written. The same commit's other parts, reviewed for 1.51.0:
+  * taken: the 42 shooting-range ContentIds, into the shooting ranges line (activities2.py, SHOOTING RANGE RECORDS),
+    appended to the pools the game has made, dnf and failed pairs kept (the 100% saves keep them);
+  * taken, narrowed: the gang operations three-way sync, as gangs.py's experimental 'Clear gang operations already
+    found' (THE SAFE SUBSET): registered and found operations only, nothing seen left to take;
+  * not taken: the 63 activity and race hub blips at 0x80 (activities2.py, EXTRAS 'never written': 0x80 is on every
+    blip from the first saves on and marks nothing done; hubs not opened are missing or at 0x40, and are what the PS5
+    prunes); the 14 liquor stores (robberies.py's liquor stores line already marks all 14, and the commit's call
+    marked every robbery line); the 18 ambient objectives raised to State 3 whatever their state (4 of them are
+    choice-group options refused above, the rest are not optional tasks any game-written save recorded); the
+    'mapcheckmarks' mode and its whole-section JSON rewrites.
 """
 import copy
 import json
