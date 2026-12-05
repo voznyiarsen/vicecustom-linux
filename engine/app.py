@@ -4935,11 +4935,15 @@ class H(BaseHTTPRequestHandler):
                     raise Fail('bad_slot')
                 b = slot_bytes(slot)
                 try:
+                    pieces = outfiteditor.check_pieces(b, body.get('edit'))
+                except _fl.FeatureError:
+                    pieces = None
+                try:
                     problems = outfiteditor.check(b, body.get('edit'))
                     _, plog = outfiteditor.apply(b, {w: {**v, 'acknowledgeUnverified': True} for w, v in (body.get('edit') or {}).items()})
-                    return self._send(200, {'problems': problems, 'preview': plog})
+                    return self._send(200, {'problems': problems, 'preview': plog, 'pieces': pieces})
                 except _fl.FeatureError as e:
-                    return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None)})
+                    return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None), 'pieces': pieces})
             if path == '/api/patch':                   # every edit for one save in one request
                 slot = body['slot']
                 edits = patch_edits(body)

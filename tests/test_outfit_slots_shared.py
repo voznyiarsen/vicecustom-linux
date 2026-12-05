@@ -122,12 +122,12 @@ class Wiring(unittest.TestCase):
     def test_one_staged_view(self):
         self.assertIn('const ofRoom = (file, who) => { const plan = ofSlotPlan(file, who); if (plan) return plan.room;', self.app)
         self.assertIn("const plan = ofSlotPlan(s.file, who), occupied = plan ? plan.rows.filter(r => !r.empty || r.by) : [];", self.app)
-        self.assertIn('const x = oeSlotLabel(c, sl, s.file, who), p = oeStaged(s.file, who, sl.slot);', self.app)
-        self.assertIn("if (st && st.by !== 'add') { toast('Saved outfits changes this slot. Change it there first.'); return; }", self.app)
+        self.assertIn('const x = oeSlotLabel(c, sl, s.file, who), p = oeStaged(s.file, who, sl.slot), t = x.t;', self.app)
+        self.assertIn("if (st && st.by !== 'add') { toast('Saved outfits is changing this outfit. Undo it there first.'); return; }", self.app)
         self.assertIn("`Slot ${r.number} (hidden in the game)`", self.app)
 
     def test_no_em_dashes_in_new_text(self):
-        for s in ('Select outfits first.', 'Pending from Saved outfits', 'Allow garments the game hasn’t written for this character (experimental)'):
+        for s in ('Select outfits first.', 'From Saved outfits', 'Allow pieces the game hasn’t given'):
             i = self.app.index(s)
             self.assertNotIn('—', self.app[i - 200:i + 400])
 

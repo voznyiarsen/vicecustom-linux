@@ -22,7 +22,8 @@ WHAT IS EDITABLE, AND WHAT COUNTS AS EVIDENCE
     saved outfit hid it. A garment's slot is its wardrobe row's in this save, else the catalogue's; costume pieces with
     neither are not compared.
   * A garment's StateName must be one this garment has somewhere in that evidence; a garment never seen worn gets
-    equip.state_for's answer (BASE only where every garment seen at its slot is BASE). Otherwise 'unknown_state'. A
+    equip.state_for's answer (BASE only where every garment seen at its slot is BASE), or the one state the other colours
+    of its model have in that evidence (family_state, 1.51.0). Otherwise 'unknown_state'. A
     StateName no record of this save, no bundled outfit and no known word (equip.STATES) has at all is 'bad_state',
     never written (a value the game never wrote).
   * A garment and state in PS5_SEEN, worn in a saved outfit on a PS5, are accepted for that character as well.
@@ -53,6 +54,18 @@ WHAT IS EDITABLE, AND WHAT COUNTS AS EVIDENCE
   outfit it wasn't seen on), and the preview says so; everything else above, bad shapes and layout problems are never
   let through.
 
+UNOWNED: A PIECE THE CHARACTER DOESN'T OWN AND CAN'T BE GIVEN (1.51.0, experimental, not tested on a PS5)
+  A player's 7-garment Lucia outfit (Discord, 1.50.0) was hidden in the game. Three of its pieces were costume pieces
+  she didn't own and that have no wardrobe item to give her: the Cartel Heist neck gaiter 796bab68 (from the bundled
+  The Cartel Heist), the black gloves e91b96f1 (Colossus, Police) and the police duty belt ccffceef (Police). On a PS5
+  such pieces showed inside the game's own outfits they come from (docs/outfit-notes.md, garments.py: 'Part of
+  Lucia's Police (PS5 test)'), never mixed into another outfit. So a garment that isn't in the character's wardrobe
+  and isn't a catalogue item for it (Evidence.ownable) is 'unowned_garment', never written, unless the record holds the
+  whole game outfit it comes from (every garment of one of this save's records or of a bundled outfit:
+  that is how the bundled outfits and "Copy into a new outfit" write them). The slot's allowUnwritten lets it through
+  as 'unwritten_garment'. Whether an unowned piece is what hid that outfit isn't proven: it is the one thing the
+  hidden outfit had that the PS5-tested ones don't. Catalogue items the character lacks are still added first (below).
+
 WHAT IT CHANGES
   The garments the records will hold that are catalogue wardrobe items the character lacks are added to its wardrobe
   first (items.apply, as outfits.py does: an outfit can't hold a garment the character doesn't own and keep it). Then
@@ -64,14 +77,16 @@ REFUSED (FeatureError, nothing written)
   outfits_layout (with .detail), bad_request, bad_hash, bad_state, bad_label, hides_outfit, slot_clash, not_offered (not an outfit slot), slot_worn (the slot is the
   character's ActiveOutfitSlot: the game usually wears a copy in its own slot, but can wear a saved outfit directly, as
   Lucia's "Crime Wave" in game-written saves; the outfit being worn is never rewritten), not_compatible, too_many_kits,
-  unnamed_outfit, unverified_garment (unless the slot allows it), garment_dropped, unverified_flag, unknown_state, unknown_label (the last two unless acknowledged),
+  unnamed_outfit, unverified_garment and unowned_garment (unless the slot allows them; with .detail, the garment), garment_dropped, unverified_flag, unknown_state, unknown_label (the last two unless acknowledged),
   bad_export (an import that isn't this editor's export), items.apply's refusals, verify_failed.
 """
 import json
+import re
 
 import equip
 import featurelib as fl
 import gamelabels
+import garmentdata
 import garmentdrops
 import garmentnames
 import items
@@ -104,8 +119,33 @@ PS5_SEEN = {'jason': {(0xf8511dd0, 0x7374b376), (0xfbb41b17, 0xcf0f312f), (0x6fa
                       (0xbe0ca13f, 0x44e21c90)}, 'lucia': set()}
 ACK_CODES = ('unknown_state', 'unknown_label')
 ALLOWED_CODES = ('unwritten_garment',)                  # written because the slot's target allows it (allowUnwritten)
-HARD_CODES = ('not_compatible', 'hides_outfit', 'bad_state', 'unverified_garment', 'garment_dropped')   # one garment's, never written
+HARD_CODES = ('not_compatible', 'hides_outfit', 'bad_state', 'unverified_garment', 'garment_dropped', 'unowned_garment')   # one garment's, never written
 HIDES_ANY = frozenset(g for v in equip.HIDES.values() for g in v)
+
+
+# A garment's model: its internal name less the colour number (garment_s01_hoodiezip_fr1_008_016 is model
+# garment_s01_hoodiezip_fr1_008 in colour 16), from the catalogue or the names found by hashing. Each colour of a model is
+# an item of its own, with the same mesh: the way the game wears one colour is the way it wears the others.
+_FAMILY = None
+
+
+def _family(g):
+    """The other colours of g's model (ints, g included), or ()."""
+    global _FAMILY
+    if _FAMILY is None:
+        names = {}
+        for i, e in items.ITEMS.items():
+            if e.get('n'):
+                names[i] = e['n']
+        for h, v in garmentdata.FOUND.items():
+            names.setdefault(int(h, 16), v[0])
+        fam = {}
+        for i, n in names.items():
+            m = re.match(r'(garment_s01_[a-z0-9]+_[a-z0-9]+_\d+)_\d+$', n)
+            if m:
+                fam.setdefault(m.group(1), []).append(i)
+        _FAMILY = {i: tuple(v) for v in fam.values() for i in v}
+    return _FAMILY.get(g, ())
 
 
 def _hex(v):
@@ -137,15 +177,18 @@ class _Evidence:
         self.recs = _recs(self.entry)
         self.states = {}
         self.whole = set()                                      # exact (kits, label, flag) records the game or a bundle has
+        self.whole_kits = set()                                 # the same, garments only: a whole outfit of the game's
         for slot, (kits, label, flag) in self.recs.items():
             for g, s in kits:
                 self.states.setdefault(g, set()).add(s)
             self.whole.add((tuple(kits), label, flag))
+            self.whole_kits.add(frozenset(g for g, _ in kits))
         for o in BUNDLED[who]:
             kits = [(int(g, 16), int(s, 16)) for g, s in o['kits']]
             for g, s in kits:
                 self.states.setdefault(g, set()).add(s)
             self.whole.add((tuple(kits), int(o['label'], 16), o['flag']))
+            self.whole_kits.add(frozenset(g for g, _ in kits))
         # every StateName the game is known to write: the known words, and each state of this character's records, its
         # bundled outfits and the PS5 pairs. A state outside it is bad_state (never written)
         self.known_states = set(equip.STATES) | {x for v in self.states.values() for x in v} | {st for _, st in PS5_SEEN[who]}
@@ -171,10 +214,17 @@ class _Evidence:
             return None
         return 'mine' if items.WHO_CODE[self.who] in e['c'] else 'other'
 
-    def garment(self, g, s, allow=False):
+    def ownable(self, g):
+        """Whether the character has, or can be given, a wardrobe item for this garment: a row in its wardrobe, or a
+        catalogue wardrobe item for it (apply adds that one first). Unknown (True) when the wardrobe can't be read."""
+        return not self.inv_ok or g in self.owned or self.catalog(g) == 'mine'
+
+    def garment(self, g, s, allow=False, whole=False):
         """[problem codes] for one garment in an outfit of this character. allow: the slot's allowUnwritten (module
         docstring): an unverified garment becomes 'unwritten_garment', unless a PS5 showed it hiding an outfit or
-        dropped it."""
+        dropped it. whole: the garment comes with a whole game outfit the record holds (all of the garments of one of this
+        save's records or of a bundled outfit), which the not-owned rule (UNOWNED, module docstring)
+        leaves alone."""
         if g in equip.HIDES.get(self.who, {}):          # never written (equip.HIDES)
             return ['hides_outfit']
         if s not in self.known_states:
@@ -194,6 +244,10 @@ class _Evidence:
             if g in garmentdrops.DROPPED:
                 return ['garment_dropped']
             return ['unwritten_garment']                # its state: only bad_state above, the override covers the rest
+        if not whole and not self.ownable(g):           # a costume piece in a mix of the player's own (UNOWNED)
+            if not allow:
+                return ['unowned_garment']
+            out.append('unwritten_garment')
         if seen:
             if s not in seen:
                 out.append('unknown_state')
@@ -202,9 +256,50 @@ class _Evidence:
             st = None
             if slot is not None:
                 st, _ = equip.state_for(self.t, self.who, g, slot, self.rowmap)
-            if st != s:
+            if st != s and self.family_state(g) != s:
                 out.append('unknown_state')
         return out
+
+    def untested(self):
+        """The catalogue wardrobe items of this character that garment() would mark 'unknown_state' in any state the page
+        can pick for them (never worn here, at a slot whose garments use states other than BASE, no other colour of
+        the model worn), hex: the page says "Not tested yet" on them before they are picked. equip.state_for's rule,
+        with the records read once."""
+        recs = equip._records(self.t, self.who)
+        by_slot = {}
+        for k, st in recs:
+            by_slot.setdefault(equip._kit_slot(k, self.rowmap), set()).add(st)
+        code, ps5 = items.WHO_CODE[self.who], {x for x, _ in PS5_SEEN[self.who]}
+        out = []
+        for g, e in items.ITEMS.items():
+            if e['l'] != 4 or code not in e['c'] or g in self.states or g in ps5:
+                continue
+            slot = equip._kit_slot(g, self.rowmap)
+            if slot is not None:
+                seen = by_slot.get(slot, set()) | {int(x, 16) for x in equip.STATES_SEEN_BY.get(self.who, {}).get(slot, {})}
+                if seen <= {BASE}:
+                    continue
+            if self.family_state(g) is None:
+                out.append(_hex(g))
+        return sorted(out)
+
+    def model_states(self):
+        """{garment: StateName}, hex, for this character's catalogue wardrobe items never worn here whose model's other
+        colours have one state (family_state): the state the page writes when one is picked."""
+        code, out = items.WHO_CODE[self.who], {}
+        for g, e in items.ITEMS.items():
+            if e['l'] == 4 and code in e['c'] and g not in self.states:
+                st = self.family_state(g)
+                if st is not None:
+                    out[_hex(g)] = _hex(st)
+        return out
+
+    def family_state(self, g):
+        """The one StateName the other colours of g's model have in the evidence (1.51.0: the page's picker puts any
+        colour on, and a colour never worn here had no evidence of its own), else None."""
+        sts = {st for x in _family(g) if x != g for st in self.states.get(x, ())}
+        sts |= {st for x, st in PS5_SEEN[self.who] if x != g and x in _family(g)}
+        return next(iter(sts)) if len(sts) == 1 else None
 
     def component(self, g, s):
         """A garment as the page shows it: 'name' the game text or internal name where one is known (the catalogue's,
@@ -255,7 +350,10 @@ def read(b):
     outfit slots in the game's order (garments, label and its name where known, flag, empty, 'listed': False for
     outfits.HIDDEN, the slot the game's wardrobe doesn't list), the labels it may use,
     the StateNames the page offers (every one seen for this character and every one with a known word), 'shown' (each
-    garment's StateNames in the evidence), and 'problem'/'problemDetail' when PlayerSavedOutfits can't be edited."""
+    garment's StateNames in the evidence), 'owned' (the garments in its wardrobe, None when it can't be read) and
+    'wholeOutfits' (the garment lists of the game's own outfits, UNOWNED), 'untested' (Evidence.untested),
+    'modelStates' (Evidence.model_states), and 'problem'/'problemDetail' when
+    PlayerSavedOutfits can't be edited."""
     s = fl.Save(b)
     try:
         t = s.text(SEC)
@@ -298,6 +396,11 @@ def read(b):
         seen = {s for x in ev.states.values() for s in x} | set(equip.STATES)
         c['states'] = [{'hash': _hex(s), 'name': equip.STATES.get(s)} for s in sorted(seen, key=lambda s: (s != BASE, equip.STATES.get(s) or '~', s))]
         c['shown'] = ev.shown()
+        # for the page's status of each piece (UNOWNED): what is in the wardrobe, and the game's whole outfits
+        c['owned'] = sorted(_hex(g) for g in ev.owned) if ev.inv_ok else None
+        c['wholeOutfits'] = sorted(sorted(_hex(g) for g in w) for w in ev.whole_kits if w)
+        c['untested'] = ev.untested()
+        c['modelStates'] = ev.model_states()
         chars.append(c)
     return {'feature': FEATURE, 'characters': chars, 'maxKits': MAX_KITS, 'generic': _hex(GENERIC), 'risk': 'experimental'}
 
@@ -425,11 +528,13 @@ def check(b, edit):
             if si == worn:
                 raise fl.FeatureError('slot_worn')
             probs = []
+            have = {g for g, _ in kits}                         # the game's whole outfits this record holds (UNOWNED)
+            whole = {g for w in ev.whole_kits if w and have.issuperset(w) for g in w}
             for g, st in kits:
-                p = ev.garment(g, st, si in allowed.get(who, ()))
+                p = ev.garment(g, st, si in allowed.get(who, ()), g in whole)
                 for hard in HARD_CODES:
                     if hard in p:
-                        raise fl.FeatureError(hard)
+                        raise fl.FeatureError(hard, _hex(g))
                 probs += [x for x in p if x not in probs]
             at = [equip._kit_slot(g, ev.rowmap) for g, _ in kits]                # one garment a wardrobe slot (docstring)
             at = [x for x in at if x is not None]
@@ -443,6 +548,26 @@ def check(b, edit):
                 raise fl.FeatureError('unverified_flag')
             res[_hex(si)] = probs
         out[who] = res
+    return out
+
+
+def check_pieces(b, edit):
+    """Each garment's own problem codes, nothing raised for them (the page's status of each piece): {who: {slot hex:
+    {garment hex: [codes]}}}. Shapes and layout still raise as in check."""
+    plan = _norm(edit)
+    allowed = _allowed(edit)
+    s = fl.Save(b)
+    t = s.text(SEC)
+    O._layout(t)
+    inv = s.text(money.SEC_INV)
+    out = {}
+    for who, (slots, ack) in plan.items():
+        ev = _Evidence(t, inv, who)
+        res = out.setdefault(who, {})
+        for si, (kits, label, flag) in slots.items():
+            have = {g for g, _ in kits}
+            whole = {g for w in ev.whole_kits if w and have.issuperset(w) for g in w}
+            res[_hex(si)] = {_hex(g): ev.garment(g, st, si in allowed.get(who, ()), g in whole) for g, st in kits}
     return out
 
 
