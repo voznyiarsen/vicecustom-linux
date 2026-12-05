@@ -101,7 +101,7 @@ VARIANTS = (
         'model_name': 'coquette4',
         'source_parts': 129,
         'roof_bar': ('cmn_siren_roofbar1_01',),
-        'ps5': 'someasshole',
+        'ps5': 'savegarage',
         'stripped': (('advanced_tracker', 0xbcd8a25f), ('marker', 0x41c9fac3)),
         'parts': (
             0x093d1cff, 0x2b2c47f5, 0xe04db9f2, 0x16f1ee64, 0x9aa0f688, 0x73070847, 0x6f2fdc35, 0xf3228b66,
@@ -148,7 +148,7 @@ VARIANTS = (
         'model_name': 'tempesta',
         'source_parts': 127,
         'roof_bar': ('cmn_siren_roofbar1_01',),
-        'ps5': None,
+        'ps5': 'savegarage',
         'stripped': (('marker', 0x41c9fac3),),
         'parts': (
             0x3074256e, 0x56544852, 0x8725995c, 0xb3ee1d37, 0x502b23b2, 0x5f4312f0, 0xf805cc9d, 0x9aead1e9,
@@ -565,7 +565,7 @@ VARIANTS = (
         'model_name': 'buffalo6',
         'source_parts': 133,
         'roof_bar': (),
-        'ps5': None,
+        'ps5': 'savegarage',
         'stripped': (('integrated_tracker', 0x3a402c7e), ('marker', 0x41c9fac3)),
         'parts': (
             0xb1044309, 0xd50a2e64, 0x00d34c67, 0x330f127e, 0xcb9a3ae5, 0x4fd248b1, 0x56544852, 0xfb5c0871,

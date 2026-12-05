@@ -4021,7 +4021,7 @@
         ${cur.kits.length ? `<ul class="oe-kits">${cur.kits.map(k => oeRow(c, k, false)).join('')}</ul>`
           : empty(`${whoName(who)}’s worn outfit record lists no garments in this save. The game may keep what is worn elsewhere (hats and glasses are listed below when it does).`, 'shirt')}
         ${all.length ? `<h5 class="oe-sub">Also worn, kept outside the outfit by the game (hats, glasses)</h5>
-          ${takeable.size ? `<p class="note">${riskTag('experimental')} Take off clears only the item’s worn mark in the wardrobe. The look the game keeps for hats and glasses is left as it is, so the game may still show the item.</p>` : ''}
+          ${takeable.size ? `<p class="note">${riskTag('tested')} Take off clears the item’s worn mark in the wardrobe. On a PS5, Lucia’s glasses came off with it and stayed off after the game saved and loaded again. A hat isn’t tested yet.</p>` : ''}
           <ul class="oe-kits">${all.map(weRow).join('')}</ul>
           ${full && takeable.size > takingOff.size ? '<p class="note" id="oe-off-full">At most 8 items come off in one save. Save these first, then take off the rest.</p>' : ''}` : ''}
         <div class="row oe-acts"><button class="btn small primary" data-act="oe-from-current" ${empties.length && cur.kits.length ? '' : 'disabled aria-describedby="oe-from-why"'}>${ic('plus')}Save as a new outfit</button>
@@ -4334,7 +4334,7 @@
           aria-describedby="${id}-g${note ? ` ${id}-note` : ''}">
         <span class="wd-ic-badge sm is-outfit" aria-hidden="true">${ic('hanger')}</span>
         <span class="txt">${title ? ofTitleHtml(o, title) : `<span class="nm">${esc(`Outfit ${o.number}`)}</span>`}
-        ${o.src === 'leonida' ? '' : o.src === 'game' ? '<span class="wd-tag" title="Built from the game’s own outfit data. Not tested on a PS5 yet.">From the game’s outfit data</span>'
+        ${o.src === 'leonida' ? '' : o.src === 'game' ? `<span class="wd-tag" title="${o.tested ? 'Built from the game’s own outfit data.' : 'Built from the game’s own outfit data. Not tested on a PS5 yet.'}">From the game’s outfit data</span>`
           : `<span class="wd-tag">${o.src === 'both' ? 'Found in 2 players’ saves' : 'Found in 1 player’s save'}</span>`}
         ${o.tested ? '<span class="wd-tag ga-tag--tested">Tested on PS5</span>' : ''}</span></label>
       <ul class="of-garments" id="${id}-g">${names.join('')}</ul>
@@ -4522,15 +4522,16 @@
   const GA_LEGEND = {garage_seen: 'Its kind of vehicle is parked in garages the game wrote.', garage_unseen: 'Never seen in a garage the game wrote: it may not spawn.',
     edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a complete stock or saved parts record so the car spawns with wheels, doors and bodywork.',
     norecord: 'No game save has a parts record for it yet, so it arrives without wheels. Only with Experimental on.',
-    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled. Save Garage adds them without a tracker, so a mod shop should customise them. A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole. Not tested on our PS5 yet.',
+    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled. Save Garage adds them without a tracker, so a mod shop should customise them. Tested on a PS5: a mod shop took cars Save Garage added without a tracker, and cars it took the tracker out of (someasshole found what a tracker is).',
     variant: 'One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.',
     config: 'One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.',
     slicktop: 'A police car with no roof light bar.'};
-  // the police variants (garage.py POLICE VARIANTS): the game's own police standouts, each a catalogue row of its own with
-  // Experimental on, said tested or not as someasshole's PS5 showed it (the Enforcer Coquette, in TwistIt's form)
+  // the police variants (garage.py POLICE VARIANTS): the game's own police looks, each a catalogue row of its own with
+  // Experimental on, said tested or not as a PS5 showed it (ps5 'savegarage': added by Save Garage and tested on the
+  // owner's PS5, 5 Dec 2026: the Enforcer Coquette, the Valiant Tempesta and the '19 Buffalo slicktop, config 7)
   const gaVariant = (m, id) => (m?.policeVariants || []).find(v => v.id === id);
-  const GA_VARIANT_PS5 = 'Tested on a PS5 by someasshole';
-  const GA_VARIANT_PS5_WHY = 'Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.';
+  const GA_VARIANT_PS5 = 'Tested on PS5';
+  const GA_VARIANT_PS5_WHY = 'Added by Save Garage and tested on a PS5: delivered and working.';
   const GA_VARIANT_UNTESTED = 'Not tested on a PS5 yet';
   // a model the engine adds only with experimental (garage.py no_parts_record): it would go in without a record, which
   // spawns without wheels (the Jugular, Discord "Jugular gifted"); the curated special vehicles keep their own section
@@ -4834,12 +4835,14 @@
   // a car's tracker (garage.py TRACKERS and REMOVE TRACKER; 1.50.0, Discord: mr.moony_'s Police '19 Buffalo, a V-STR):
   // a word in the car's record and, on some cars, one row under it, which a mod shop refuses. Save Garage adds cars
   // without one now, and "untrack" takes one out of a car parked in a garage (read()'s trackerKind, trackerEdit and
-  // trackerWhy). someasshole tested taking both out on a PS5; Save Garage's own edit isn't PS5-tested yet, and the notes
-  // say so. Replaces 1.50.0's first note (a mod shop won't take police or emergency cars at all), which was a guess
+  // trackerWhy). someasshole tested taking both out on a PS5; Save Garage's own edits were tested on the owner's PS5 on
+  // 5 Dec 2026: a Toros, a V-STR and a Police '19 Buffalo added before Randy's Mamba mission, and Remove tracker on a
+  // 1.49.0 Toros a mod shop had refused and on the police '19 Buffalo and Tempesta, all taken by a mod shop with no
+  // tracker message. Replaces 1.50.0's first note (a mod shop won't take police or emergency cars at all), a guess
   const GA_TRACKER_KIND = {advanced: 'This car has an advanced tracker, so a mod shop can refuse it.',
     integrated: 'This car has a standard tracker, so a mod shop can refuse it.'};
   const GA_TRACKER_ADDS = 'Save Garage adds it without a tracker, so a mod shop should customise it.';
-  const GA_TRACKER_TESTED = 'A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole. Not tested on our PS5 yet.';
+  const GA_TRACKER_TESTED = 'Tested on a PS5: a mod shop took cars Save Garage added without a tracker, and cars it took the tracker out of (someasshole found what a tracker is).';
   const GA_TRACKER_WHY = {not_parked: 'Save Garage takes a tracker out only of a car parked in one of your garages.'};
   const GA_TRACKER_CANT = 'Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.';
   // the note on a car with a tracker: what it has, or that it comes out with this edit, and why not when it can't
@@ -7065,7 +7068,10 @@
   }
 
   // the criminal profile (player.py): a pick of the profiles a PS5 has shown for a score (P.profiles: Professional at +4,
-  // Hardened at -25), not a raw number; the level next to it is only shown
+  // Hardened at -25), not a raw number; the level next to it is only shown. Tagged per character (P.risk.profile): on the
+  // owner's PS5 (5 Dec 2026) Jason set to Professional showed Professional, Lucia still showed Irredeemable
+  const PROFILE_PS5 = {jason: 'Tested on a PS5 for Jason: set to Professional, he showed as Professional.',
+    lucia: 'On a PS5, Lucia set to Professional still showed as Irredeemable: like the relationship, her profile may stay where the story holds it.'};
   const PROFILE_WHAT = {professional: 'Professional: crimes done cleanly, without casualties', hardened: 'Hardened: force used, enemies killed when needed'};
   function profileField(P, c, dc) {
     const was = nf2.format(c.profile), tier = (P.profiles || []).find(x => x.key === c.profileTier), pick = dc.profile;
@@ -7073,10 +7079,11 @@
     const help = `Now ${was}.` + (tier ? ` The game shows this as ${tier.name}.` : '')
       + ' The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable. A higher score is better.'
       + ` On a PS5 a score of +4 showed as Professional and -24.2 to -27 as Hardened. Where the other three begin isn’t known yet, so only these two are offered.`
+      + (PROFILE_PS5[c.key] ? ' ' + PROFILE_PS5[c.key] : '')
       + (c.profileLevel != null ? ` Its level is ${nf.format(c.profileLevel)}: shown only, as what it counts isn’t known yet.` : '');
     const opts = [`<option value="" ${pick == null ? 'selected' : ''}>${esc(T('Keep it as it is'))}</option>`]
       .concat((P.profiles || []).map(x => `<option value="${x.value}" ${pick === x.value ? 'selected' : ''}>${esc(T(PROFILE_WHAT[x.key] || x.name) + ' (' + sign(x.value) + ')')}</option>`));
-    return worldField('Criminal profile', 'experimental', help, `<div class="cell ${pick != null ? 'changed' : ''}"><label class="ga-sel"><span>Profile</span>
+    return worldField('Criminal profile', P.risk?.profile?.[c.key] || 'experimental', help, `<div class="cell ${pick != null ? 'changed' : ''}"><label class="ga-sel"><span>Profile</span>
       <select data-world-profile data-who="${c.key}">${opts.join('')}</select></label><span class="was">${pick != null ? 'was ' + esc(was) : ''}</span></div>`);
   }
   function onProfilePick(el) {

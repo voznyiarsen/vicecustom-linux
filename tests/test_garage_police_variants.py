@@ -135,9 +135,10 @@ class TheData(unittest.TestCase):
                                     'Alpha Bison': ['integrated_tracker', 'marker']})
 
     def test_ps5_evidence_is_said_as_it_is(self):
+        # 'savegarage': added by Save Garage and tested on the owner's PS5 (5 Dec 2026), delivered and working
         self.assertEqual({v['label']: v['ps5'] for v in STANDOUTS},
-                         {'Enforcer Coquette': 'someasshole', 'Valiant Tempesta': None, 'Alpha Bison': None})
-        self.assertTrue(all(v['ps5'] is None for v in CONFIGS))      # no configuration was tested on a PS5
+                         {'Enforcer Coquette': 'savegarage', 'Valiant Tempesta': 'savegarage', 'Alpha Bison': None})
+        self.assertEqual({v['label']: v['ps5'] for v in CONFIGS if v['ps5']}, {"Police '19 Buffalo slicktop (config 7)": 'savegarage'})
         # and none is one of the PS5-tested police looks (the patrol Tempesta's and '19 Buffalo's lists)
         tested = [gp.police_parts(TEMPESTA), gp.police_parts(BUFFALO6)]
         for v in CONFIGS:
@@ -341,8 +342,8 @@ console.log(JSON.stringify({rows, pick: gaPickKey({model: '98f65a5e', police: tr
 
     def test_every_language_has_the_sentences(self):
         app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        en = ['Experimental', 'Tested on a PS5 by someasshole', 'Not tested on a PS5 yet',
-              'Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.',
+        en = ['Experimental', 'Tested on PS5', 'Not tested on a PS5 yet',
+              'Added by Save Garage and tested on a PS5: delivered and working.',
               'One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.',
               'That police car isn’t one Save Garage can add for this model.']
         for s in en:

@@ -234,8 +234,10 @@ POLICE LOOK (add with "police": true; Neon Tide's method, GPL-3.0-or-later; gara
   the police Tempesta got the advanced tracker row a game-made Tempesta has (its advanced word was always left out).
   So both carried a tracker of the kind a mod shop refuses (TRACKERS below); his report says the Mamba unlock didn't
   lift it on the Buffalo. Since 1.50.0 neither is written, and "untrack" takes it out of a police look already in a
-  save (REMOVE TRACKER). Not tested with a police car on a PS5 yet. The owner's 1.45.0 PS5 test (an end-of-story save)
-  reported both cars modded; which mod shop or mod was tried isn't recorded.
+  save (REMOVE TRACKER). Tested on the owner's PS5 (5 Dec 2026, the 1.50.0 build): a police '19 Buffalo added on a save
+  before Randy's Mamba mission went into a mod shop with no tracker message, and so did the police '19 Buffalo and
+  Tempesta of an end-of-story save once "untrack" took their trackers out. The owner's 1.45.0 PS5 test reported both
+  cars modded; which mod shop or mod was tried isn't recorded.
 
 POLICE VARIANTS (add with "police": true and "variant": "<key>", only with "experimental": true; 1.50.0)
   The game's own police standouts, its "Law & Order" set (PROG_VEHICLES_UNIQUE_LAW), as police looks, from research
@@ -259,8 +261,9 @@ POLICE VARIANTS (add with "police": true and "variant": "<key>", only with "expe
   integrated_tracker 0x3a402c7e; a mod shop refused cars with either on a PS5, per someasshole), and no
   vehiclemod_*_tracker row is written under a variant.
   EVIDENCE PER CAR: the Enforcer Coquette was tested on a PS5 by someasshole (one of ten standouts confirmed in the game,
-  built TwistIt's way: the standout's record under a borrowed inventory id with a nickname), not in Save Garage's form;
-  the Valiant Tempesta and the Alpha Bison were not tested on a PS5. The Valiant Tempesta shares 122 of its 126 parts
+  built TwistIt's way: the standout's record under a borrowed inventory id with a nickname). Save Garage's own form of
+  the Enforcer Coquette and the Valiant Tempesta was tested on the owner's PS5 (5 Dec 2026): delivered and working
+  ('ps5': 'savegarage'). The Alpha Bison is not tested on a PS5. The Valiant Tempesta shares 122 of its 126 parts
   with the patrol Tempesta a game-written save holds on the street (research_scratch/leonida: tempesta_police_spec, the
   Police Tempesta's 127 parts in its order with no tracker); its four own parts are its markings. Every police list
   of these has one roof light bar part (cmn_siren_roofbar1_01 on the Coquette and both Tempestas, cmn_siren_roofbar1_02
@@ -278,7 +281,8 @@ POLICE VARIANTS (add with "police": true and "variant": "<key>", only with "expe
   configuration's list less the marker, which the generator checks), less the marker and any tracker word (nine of
   them list one), and they get the model's usual rows less any tracker row, as the standouts do. Only models with a
   record under their base spec are offered (the Lowline, Granger, Police Riot, Blast, the second Ambulance and the
-  boats aren't). None is tested on a PS5, and none is one of the PS5-tested Police Tempesta or Police '19 Buffalo
+  boats aren't). Only the '19 Buffalo slicktop (configuration 7) is tested on a PS5 (the owner's, 5 Dec 2026: added
+  by Save Garage, delivered and working), and none is one of the PS5-tested Police Tempesta or Police '19 Buffalo
   (those are a patrol car's list from a save, not a configuration).
   read() names a car a variant (policeVariant, its key) when its record names the model and holds 80% of the
   variant's own parts (the ones neither the civilian build nor the plain police look of the model has; of two that
@@ -337,10 +341,12 @@ TRACKERS (1.50.0; someasshole's findings, tested on a PS5 by someasshole, checke
   is what 1.49.0 wrote less exactly its tracker (the 1.45.0 PS5 test's police cars with "untrack" applied are, section
   for section, what 1.50.0 writes). The police variants (POLICE VARIANTS above) are new in 1.50.0 and never carry one:
   their parts lose the tracker words (VARIANT_OMITTED: the Enforcer Coquette's advanced one, the Alpha Bison's
-  integrated one) and no tracker row goes under them (the Valiant Tempesta's Tempesta rows lose theirs). Not tested on
-  our PS5 yet. TRACKER REMOVAL above stays as it was.
+  integrated one) and no tracker row goes under them (the Valiant Tempesta's Tempesta rows lose theirs). Tested on the
+  owner's PS5 (5 Dec 2026, the 1.50.0 build): a Toros, a V-STR and a Police '19 Buffalo added to a save from before
+  Randy's Mamba mission (tracker removal not unlocked) each went into a mod shop with no tracker message. TRACKER
+  REMOVAL above stays as it was.
 
-REMOVE TRACKER ("untrack": [record id ...]; experimental, not tested on our PS5)
+REMOVE TRACKER ("untrack": [record id ...]; experimental, tested on the owner's PS5 on 5 Dec 2026)
   For a car already in a save: one an earlier version or another editor added, or one the game built with its own
   tracker (order it once and save, as someasshole did with the V12). Takes the tracker words out of the car's record
   (record_drop_words: the word list shortened, the lengths and the CRC worked out again, every other byte and TLV as
@@ -350,6 +356,9 @@ REMOVE TRACKER ("untrack": [record id ...]; experimental, not tested on our PS5)
   None), trackerEdit and trackerWhy (not_parked, no_record, shared or layout, _car_trackers). Refused: stale_item (no
   car has that record id), record_shared (two rows have it), read_only (a car whose tracker it doesn't take out). A
   car without a tracker is skipped, so applying the edit again changes nothing.
+  PS5 test (5 Dec 2026): a Toros 1.49.0 added with its tracker, which a mod shop refused on 4 Dec before Randy's Mamba
+  mission, went into a mod shop after "untrack"; so did the police '19 Buffalo and police Tempesta of an end-of-story
+  save.
 
 GTA+ ELEGY (edition_not_delivered; GitHub issue #85, 2 Dec 2026, 1.43.7)
   An Elegy added to the GTA+ (Caledonia Boulevard / Crosstown) garage showed on the map as parked there, but the

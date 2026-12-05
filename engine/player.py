@@ -86,8 +86,11 @@ REFUSED (FeatureError, nothing written): attributes_layout (not exactly one attr
   bad_request, layout_changed, verify_failed; for removing body armour also armour_layout (a vest row, the armour or
   the outfit worn now isn't laid out as the game writes it) and inventory_damaged.
 
-RISK: the special meter caution; skills and criminal profile experimental (a profile of +4 and of -25 read on a PS5 as
-Professional and Hardened in someasshole's tests, not in Save Garage's own), relationship experimental. The vest
+RISK: the special meter caution; skills experimental; relationship experimental. Criminal profile (risk 'profile', per
+character): a profile of +4 and of -25 read on a PS5 as Professional and Hardened in someasshole's tests. Save Garage's
+own write of +4 was tested on the owner's PS5 (5 Dec 2026, an end-of-story save): Jason then showed Professional
+('tested'), but Lucia still showed Irredeemable ('experimental'). Her profile seems to be held by the story, as the
+relationship's limits are; no story-limit field for it is known yet. The vest
 tested on a PS5 after title update 930.087.001 (30 Nov 2026): with the vest put on at a wardrobe, the armour showed.
 'Wear the vest' experimental: it writes the two marks a game-written worn vest has, but equipping in the save (rather than
 at a wardrobe) hasn't been PS5-tested, so the game may still need a wardrobe visit to show the armour. 'Remove body
@@ -633,7 +636,8 @@ def read(b):
             'profileMax': PROFILE_MAX, 'profileNewGame': PROFILE_NEW_GAME, 'vestArmour': VEST_ARMOUR,
             'profiles': [{'key': k, 'name': n, 'value': v, 'seen': list(r)} for k, n, v, r in PROFILES],
             'relationshipForceLevel': REL_FORCE_LEVEL,
-            'risk': {'meter': 'caution', 'skills': 'experimental', 'profile': 'experimental', 'relationship': 'tested',
+            'risk': {'meter': 'caution', 'skills': 'experimental', 'profile': {'jason': 'tested', 'lucia': 'experimental'},
+                     'relationship': 'tested',
                      'vest': 'tested', 'wearVest': 'experimental', 'removeVest': 'tested'}}
 
 

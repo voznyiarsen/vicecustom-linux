@@ -842,7 +842,10 @@ Every key may be left out, and every edit is checked against the save before any
   (1 to 99). Both only ever raise, and slots 17 and 23 are never written. `player.py` never touches the core slots
   0-3 and 30-33; `growth` below writes four pairs there. The attributes must have their 37 values (`attributes_layout`).
 - `profile` sets the criminal profile, -100 to 4, written as the game writes it (float32 with six decimals). Higher is
-  better: on a PS5 +4 read as Professional and -24.2 to -27 as Hardened (someasshole's TwistIt research).
+  better: on a PS5 +4 read as Professional and -24.2 to -27 as Hardened (someasshole's TwistIt research). Save Garage's
+  write of +4 is tested on a PS5 for Jason, who then showed Professional; Lucia set to +4 still showed Irredeemable, so
+  her profile may stay where the story holds it, as the relationship's limits do (`risk.profile` is per character:
+  `{"jason": "tested", "lucia": "experimental"}`).
 - `vest` gives the vest a character owns its armour when that character has none: armour part 1 becomes 150 of 150
   and the outfit's cached-armour flag true. The vest isn't put on (its wardrobe row and the outfit stay as they are),
   and the game shows armour only while the vest is worn, so the player puts it on at a wardrobe in the game. Refused
@@ -1258,7 +1261,7 @@ stops an added car being customised, but not proven (engine/garage.py RED TAG ha
 vehicle `tagged`, `untagEdit` and `untagWhy` (`game`, `edition`, `no_record` or `not_parked`), and `untag`:
 `{"count", "experimental", "tested"}`.
 
-**Trackers (experimental, not tested on our PS5 yet).** A car's tracker is a word in its record's parts,
+**Trackers (tested on PS5).** A car's tracker is a word in its record's parts,
 `advanced_tracker` (`bcd8a25f`) or `integrated_tracker` (`3a402c7e`, the "standard tracker"), and on some cars one row
 under it, `vehiclemod_advanced_tracker` (`2650b00f`) or `vehiclemod_integrated_tracker` (`24532939`) at
 `slotid_vmod_<model>_base_tracker`; a mod shop can refuse a car with one. Taking both out made a mod shop accept the
@@ -1272,7 +1275,9 @@ have it), `read_only` (a car it can't take the tracker out of); a car without on
 `remove` and `replace` and before the other edits. `read()` gives each vehicle `trackerKind` (`advanced`, `integrated`
 or `null`), `trackerEdit` and `trackerWhy` (`not_parked`, `no_record`, `shared` or `layout`). A car the game builds
 for the first time may still get a tracker of its own (someasshole's finding); order it once in the game, save, and
-take it out then.
+take it out then. Tested on a PS5 (5 Dec 2026): a Toros, a V-STR and a police '19 Buffalo added on a save from before
+Randy's Mamba mission each went into a mod shop with no tracker message; `untrack` on a Toros 1.49.0 added with its
+tracker (refused by a mod shop the day before), and on a police '19 Buffalo and police Tempesta, let each of them in.
 
 **Police look (tested on PS5).** `"police": true` on an add builds the car with a patrol car's part list, markings and light bar included, under the model's normal spec, item and
 configuration: Neon Tide's method (GPL-3.0-or-later, `engine/garagepolice.py`), which it reports delivered, fuelled and
@@ -1295,11 +1300,12 @@ spec, item and class, the variant's parts with the marker and tracker words left
 Only with `"experimental": true` (`experimental_only`); `no_police_variant` for a key that isn't one of the model's
 variants; `bad_request` without `"police": true`. A `replace` takes `variant` too. The catalogue gives each model
 `policeVariants`: `[{"id", "label", "ps5", "experimental", "rows", "bytes", "stripped", "roofBar", "slicktop", "kind",
-"config", "standout"}]` (`ps5`: who tested it on a PS5, `"someasshole"` for the Enforcer Coquette, in TwistIt's form,
-else null; `slicktop`: a police car with no roof light bar part; `kind`: `police`, `ambulance` or `fire`; `config`: the
+"config", "standout"}]` (`ps5`: `"savegarage"` when Save Garage's own add was tested on a PS5, delivered and working:
+the Enforcer Coquette, the Valiant Tempesta and the '19 Buffalo slicktop, configuration 7; else null; `slicktop`: a police car with no roof light bar part; `kind`: `police`, `ambulance` or `fire`; `config`: the
 game's configuration number; `standout`: one of the Law & Order set). `read()` gives each vehicle `policeVariant` (its
 key) and `policeVariantLabel` when its record holds 80% of a variant's own parts (of two, the one with more of them),
-and marks it `policeLook`. Not tested on a PS5 in Save Garage's form.
+and marks it `policeLook`. Tested on a PS5 in Save Garage's form for the three with `ps5` set; the others not yet (the
+Enforcer Coquette was also tested by someasshole, built TwistIt's way).
 
 **Tracker removal (experimental, tested on PS5).** `"tracker": true` writes the values Randy's optional mission
 "¡Dale Mamba!" (task `e3d0f7e5`) writes when it unlocks the removal of advanced trackers, so a mod shop customises a car
@@ -1898,7 +1904,7 @@ change would produce, `refused` the engine's refusal code. Nothing is written. T
 Refusals include `kept_elsewhere` (the game keeps what is worn at that slot outside the outfit's kits in this save, as for Lucia's hat and
 glasses), `same_slot` (two equips at one slot in one edit) and `hides_outfit` (a piece in `equip.HIDES`, which a PS5 showed hiding a whole
 saved outfit, even acknowledged; Jason's sports gloves `0xD63D6549` are one). In a save job the StateName evidence is the save before the job's outfit parts.
-`"takeOffKept": true` (and `kept=1` with `mode=unequip` on the lookup) is the Outfit editor's Take off (experimental, not tested on a PS5): it lets
+`"takeOffKept": true` (and `kept=1` with `mode=unequip` on the lookup) is the Outfit editor's Take off (tested on a PS5: Lucia's also-worn glasses came off and stayed off after the game saved and loaded again; a hat isn't tested yet): it lets
 an unequip through `kept_elsewhere` only for the item that is itself worn there (its wardrobe row flagged worn, its kit not in the outfit), and
 then writes only that row's flag. An equip is refused with `kept_elsewhere` as before.
 
@@ -1914,6 +1920,9 @@ then writes only that row's flag. An equip is refused with `kept_elsewhere` as b
   other than 0, the slot's own, or an exact copy's), `bad_state`, `bad_label`, `hides_outfit` (`equip.HIDES`) and `slot_clash` (two
   garments at one wardrobe slot). Refusals add `slot_worn` (the character's ActiveOutfitSlot). In a save job the Outfit editor runs before Saved outfits, so a copy skips a slot the editor set; a slot
   both set here and cleared under Saved outfits is refused with `outfit_slot_twice`.
+- A record holds at most `maxKits` (60) garments; more is `too_many_kits`. Tested on a PS5 (pull request #115): records of 42 (Lucia) and 60
+  (Jason) garments, copied from a game-written 100% save, were listed and could be worn. The game listed them under its own name for them, not as
+  "Outfit".
 
 
 ## Windows Xbox cloud branch (experimental)

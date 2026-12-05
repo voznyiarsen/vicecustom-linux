@@ -47,13 +47,15 @@ MARK_OUTFITS = 'GAME OUTFITS:'
 MARK_ITEMS = 'GAME DATA ITEMS:'
 
 # ready-made outfits from the game's own wardrobe definition: (id, who, game outfit id, its index in the ped look, label,
-# variant, slot, notes). The label must be one the game shows (gamelabels.OWNER_LABELS or outfitdata.SHOWN_LABELS).
+# variant, slot, notes, tested). The label must be one the game shows (gamelabels.OWNER_LABELS or outfitdata.SHOWN_LABELS).
+# tested: confirmed on a PS5 (listed under Saved Outfits and wearable).
 OUTFITS = (
     # Lucia's bunny pyjamas: her outfit 217 (fe59f3f4), the T-shirt 0db60faf and shorts eb09bc87 with the socks, the
     # chain bracelet and the hoop earrings. Labelled as the four hidden builds were (Overnight Charges, the label of the
-    # game's preset outfit captured with the Leonida mod menu); docs/outfit-notes.md says what is different.
+    # game's preset outfit captured with the Leonida mod menu); docs/outfit-notes.md says what is different. Tested on
+    # the owner's PS5 (5 Dec 2026, the 1.50.0 build): listed as Overnight Charges and wearable.
     ('l-bunny-pyjamas-game', 'lucia', 'fe59f3f4', 217, 'e5de4b4d', 'bunny_pyjamas', 'e251a9c6',
-     ['Built from the game’s own outfit, without the hair']),
+     ['Built from the game’s own outfit, without the hair'], True),
 )
 
 
@@ -112,12 +114,14 @@ def garments(data, who, oid, index):
 
 def outfit_rows(data, shown):
     rows = []
-    for oid_, who, game_id, index, label, variant, slot, notes in OUTFITS:
+    for oid_, who, game_id, index, label, variant, slot, notes, tested in OUTFITS:
         name = gamelabels.OWNER_LABELS.get(int(label, 16)) or (shown.get(label) or (None,))[0]
         if not name:
             raise SystemExit('label %s is not one the game shows' % label)
         row = {'id': oid_, 'who': who, 'slot': slot, 'label': label, 'name': name, 'variant': variant, 'flag': 0, 'src': 'game',
                'gameOutfit': game_id}
+        if tested:
+            row['tested'] = True
         if notes:
             row['notes'] = list(notes)
         row['kits'] = garments(data, who, game_id, index)
@@ -206,7 +210,8 @@ def build_catalog(text, rows):
 
 
 def lit(x):
-    return json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+    # JSON, but a Python literal: the one boolean a row has ('tested') written as the other rows have it
+    return json.dumps(x, ensure_ascii=False, separators=(',', ':')).replace('"tested":true', '"tested":True')
 
 
 def paragraph(lines, mark, para, before=None):
@@ -234,8 +239,9 @@ def build_outfitdata(text, rows):
         MARK_OUTFITS + ' %d outfit%s built from the game\'s own wardrobe definition by tools/gen_gamewardrobe.py (src' % (
             len(rows), '' if len(rows) == 1 else 's'),
         '  \'game\', 1.50.0): the garments of one of the character\'s outfits in the game\'s data, each in the state the game',
-        '  gives it, with \'gameOutfit\' its id there; hair and body items left out. None is tested on a PS5 (' + ', '.join(
-            '%s: %s' % (r['who'], r['id']) for r in rows) + ').'])
+        '  gives it, with \'gameOutfit\' its id there; hair and body items left out. Tested on a PS5 (listed and wearable): '
+        + (', '.join('%s: %s' % (r['who'], r['id']) for r in rows if r.get('tested')) or 'none') + '; not tested yet: '
+        + (', '.join('%s: %s' % (r['who'], r['id']) for r in rows if not r.get('tested')) or 'none') + '.'])
     start = lines.index('OUTFITS = (')
     end = lines.index(')', start)
     lines[end:end] = ['    ' + lit(r) + ',' for r in rows]

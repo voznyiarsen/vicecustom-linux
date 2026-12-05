@@ -520,8 +520,9 @@ console.log(JSON.stringify(out));
         self.assertIn('advanced tracker', out['adv'])
         self.assertIn('standard tracker', out['std'])
         self.assertIn('The tracker comes out when you save.', out['staged'])
-        for k in ('adv', 'std', 'staged', 'add'):
-            self.assertIn('tested on a PS5 by someasshole. Not tested on our PS5 yet.', out[k])   # what is and isn't tested
+        for k in ('adv', 'std', 'staged', 'add'):   # what a PS5 showed (the owner's test, 5 Dec 2026), with someasshole's credit
+            self.assertIn('Tested on a PS5: a mod shop took cars Save Garage added without a tracker, and cars it took the tracker out of (someasshole found what a tracker is).', out[k])
+            self.assertNotIn('Not tested on our PS5 yet', out[k])
         self.assertIn('parked in one of your garages', out['away'])
         self.assertIn('can’t take this tracker out', out['odd'])
         self.assertIn('without a tracker', out['add'])
@@ -545,8 +546,7 @@ console.log(JSON.stringify(out));
     def test_every_language_has_the_sentences(self):
         app = self.app()
         en = ['Save Garage adds them without a tracker, so a mod shop should customise them.',
-              'A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole.',
-              'Not tested on our PS5 yet.',
+              'Tested on a PS5: a mod shop took cars Save Garage added without a tracker, and cars it took the tracker out of (someasshole found what a tracker is).',
               'This car has an advanced tracker, so a mod shop can refuse it.',
               'This car has a standard tracker, so a mod shop can refuse it.',
               'Save Garage adds it without a tracker, so a mod shop should customise it.',
@@ -555,6 +555,7 @@ console.log(JSON.stringify(out));
               'The tracker comes out when you save.', 'Remove tracker', 'Keep the tracker',
               'Tested on a PS5: both cars arrive with the police look and can be fuelled.']
         gone = ['A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.',
+                'A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole.', 'Not tested on our PS5 yet.',
                 'A mod shop likely won’t customise an emergency vehicle either.',
                 'Tracker removal will be unlocked too.', 'Unlock tracker removal for this save to fix that.']
         for s in en:

@@ -85,6 +85,24 @@ class CriminalProfile(unittest.TestCase):
         self.assertIn('<select data-world-profile', js)
         self.assertNotIn("what: 'profile', who: c.key, label: 'Score'", js)        # the raw number field is gone
 
+    def test_the_ps5_result_is_said_per_character(self):
+        # the owner's PS5 (5 Dec 2026): Jason set to Professional showed Professional, Lucia still showed Irredeemable
+        self.assertEqual(player.read(save_bytes())['risk']['profile'], {'jason': 'tested', 'lucia': 'experimental'})
+        root = pathlib.Path(__file__).resolve().parents[1]
+        js = (root / 'ui' / 'app.js').read_text(encoding='utf-8')
+        self.assertIn("worldField('Criminal profile', P.risk?.profile?.[c.key] || 'experimental', help,", js)
+        en = ['Tested on a PS5 for Jason: set to Professional, he showed as Professional.',
+              'On a PS5, Lucia set to Professional still showed as Irredeemable: like the relationship, her profile may stay where the story holds it.']
+        for s in en:
+            self.assertIn(s, js)
+        files = sorted((root / 'ui' / 'i18n').glob('*.json'))
+        self.assertEqual(len(files), 12)
+        for f in files:
+            d = json.loads(f.read_text(encoding='utf-8'))
+            for s in en:
+                self.assertTrue(d.get(s) and d[s] != s and '\u2014' not in d[s], (f.name, s))
+                self.assertIn('Professional', d[s])
+
 
 if __name__ == '__main__':
     unittest.main()

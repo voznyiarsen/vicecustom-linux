@@ -154,10 +154,11 @@ class Data(unittest.TestCase):
         self.assertNotIn('Officer XXX', {o['name'] for o in D.OUTFITS if o['who'] == 'lucia'})
         self.assertIn('Officer XXX', {o['name'] for o in D.OUTFITS if o['who'] == 'jason'})
         # six of Lucia's bundled outfits and the three bundled Nudists confirmed on a PS5 in 1.48.0; no other bundled one
+        # but Lucia's bunny pyjamas, built from the game's own outfit data (src 'game'), confirmed on a PS5 on 5 Dec 2026
         self.assertEqual(sorted(o['id'] for o in D.OUTFITS if o.get('tested')),
                          ['j-e251a9c6', 'l-563e915a', 'l-6d89bedc', 'l-880274e1', 'l-9c0b9d3b', 'l-9dc7a0b3', 'l-a1205245',
-                          'l-e251a9c6', 'l-fd375f91'])
-        self.assertTrue(all(o['src'] in ('both', 'mega') for o in D.OUTFITS if o.get('tested')))
+                          'l-bunny-pyjamas-game', 'l-e251a9c6', 'l-fd375f91'])
+        self.assertTrue(all(o['src'] in ('both', 'mega') or o['id'] == 'l-bunny-pyjamas-game' for o in D.OUTFITS if o.get('tested')))
         # notes: short English phrases for the cards, no em dash, each a non-empty list
         noted = {o['id']: o['notes'] for o in D.OUTFITS if 'notes' in o}
         self.assertEqual(len(noted), 15)
@@ -663,12 +664,28 @@ class GameOutfits(unittest.TestCase):
         police = next(o for o in D.OUTFITS if o['id'] == 'j-fd375f91')
         self.assertEqual([g for g, _ in police['kits']], ['c8d69f59', '03b49e0f', 'cf058940', 'e928138c', '24323a74', '7714ce5e'])
 
-    def test_none_is_said_tested(self):
+    def test_only_the_pyjamas_are_said_tested(self):
+        # the bunny pyjamas: listed as Overnight Charges and wearable on the owner's PS5 (5 Dec 2026)
         self.assertTrue(self.GAME)
         for o in self.GAME:
-            self.assertFalse(o.get('tested'), o['id'])
+            self.assertEqual(o.get('tested', False), o['id'] == 'l-bunny-pyjamas-game', o['id'])
             self.assertIn(o['slot'], D.OUTFIT_SLOTS)
             self.assertTrue(o['notes'])
+
+    def test_the_ps5_results_are_said_on_the_page(self):
+        # 5 Dec 2026, the owner's PS5: the pyjamas listed and wearable (the card's title no longer says untested), and the
+        # Outfit editor's Take off (pull request #114): Lucia's also-worn glasses came off and stayed off
+        root = pathlib.Path(__file__).resolve().parent.parent
+        app = (root / 'ui' / 'app.js').read_text(encoding='utf-8')
+        en = ['Built from the game’s own outfit data.',
+              'Take off clears the item’s worn mark in the wardrobe. On a PS5, Lucia’s glasses came off with it and stayed off after the game saved and loaded again. A hat isn’t tested yet.']
+        for x in en:
+            self.assertIn(x, app)
+        self.assertIn("${riskTag('tested')} Take off clears the item’s worn mark", app)
+        for f in sorted((root / 'ui' / 'i18n').glob('*.json')):
+            d = json.loads(f.read_text(encoding='utf-8'))
+            for x in en:
+                self.assertTrue(d.get(x) and d[x] != x and '\u2014' not in d[x], (f.name, x))
 
     @unittest.skipUnless(all(os.path.isfile('/home/helm/sandbox/gamefiles/out/peds/' + f) for f in ('lucia_variations.json', 'jason_variations.json')),
                          'the game data is not on this machine')

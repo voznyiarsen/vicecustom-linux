@@ -37,10 +37,11 @@ REFUSED (FeatureError, nothing written)
   same_slot (two items to equip at one slot in one edit), equip_layout (a section isn't laid out as above, the active
   outfit can't be found, or it is one of the 11 saved-outfit slots and has no name), bad_request, verify_failed, and
   items.apply's refusals when it has to add the item.
-  takeOffKept (the Outfit editor's "Take off", experimental, not tested on a PS5): an unequip of an item that is itself
-  worn at a slot kept elsewhere (its row flagged worn, its kit not in the outfit) is let through, and writes only that
-  row's EquippedFlags false. $0xcabbe057 is left as the game wrote it, so whether the game then shows the item off is
-  the open PS5 question. An equip is never let through this way.
+  takeOffKept (the Outfit editor's "Take off"; tested on the owner's PS5 on 5 Dec 2026): an unequip of an item that is
+  itself worn at a slot kept elsewhere (its row flagged worn, its kit not in the outfit) is let through, and writes only
+  that row's EquippedFlags false. $0xcabbe057 is left as the game wrote it. On the PS5, Lucia's also-worn Octagonal
+  Shades (f41cffd6) came off and stayed off after the game saved and loaded again; a hat is not tested yet. An equip is
+  never let through this way.
 
 WHEN THE CHARACTER WEARS A SAVED OUTFIT
   ActiveOutfitSlot is usually one of the game's own 20 slots, but the game also wears a saved outfit directly: Jason's

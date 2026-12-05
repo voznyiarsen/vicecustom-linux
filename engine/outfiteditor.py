@@ -74,7 +74,9 @@ BASE = equip.BASE
 # the most garments one record may hold (pull request #115: 32 refused another editor's 48 and 49 garment presets). In
 # the game-written saves on hand the 11 outfit slots hold at most 19 garments; the game's own slots, the same record
 # shape in the same list, hold up to 56 in saves players sent and 64 in one third-party save (none holds 68). 60 stays
-# within what the game writes in that list. A record that long in an outfit slot is not tested on a PS5.
+# within what the game writes in that list. Tested on the owner's PS5 (5 Dec 2026): records of 42 (Lucia) and 60
+# (Jason) garments the game wrote in its own slot 3db5f65a of a game-written 100% save, copied into an empty outfit slot
+# each, were listed and could be worn. The game listed them under its own name for them (Nudist), not "Outfit".
 MAX_KITS = 60
 EXPORT_FORMAT, EXPORT_VERSION = 'save-garage-outfit', 1
 ENTRY = dict(O.ENTRIES)

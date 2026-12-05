@@ -196,7 +196,7 @@ or for pieces outside them, the one it was tested with. The gloves `d63d6549` ar
 - Whether an outfit with `d63d6549` shows now that its unlock state is 15.
 - The meaning of the record's flag, and the state words listed above as not found.
 
-## Lucia's bunny pyjamas (offered in 1.50.0, not tested on a PS5)
+## Lucia's bunny pyjamas (offered in 1.50.0, tested on a PS5)
 
 Asked for more than once. Four builds were hidden from Saved Outfits on a PS5. Since 1.50.0 the game's own outfit data
 gives the outfit itself, and Save Garage offers it built from that, as "Overnight Charges (bunny pyjamas)".
@@ -223,7 +223,11 @@ step 1 of the plan below. Every hidden build had the hair; this one doesn't. Not
 same states, same label), so the hair is the one thing this tests. The hair alone is an unlikely culprit (six PS5-tested outfits of Lucia's carry
 it), which is why the plan goes on.
 
-What's left, in the order to test it:
+**Tested on a PS5 (5 Dec 2026):** this build, written from the page's Saved outfits, is listed as Overnight Charges and
+Lucia can wear it, so the pyjamas are done. The hair is the one thing it doesn't share with the first hidden build. The plan below was the way on
+if it had been hidden too.
+
+The plan, in the order it would have been tested:
 
 1. This build, from the page (Saved outfits). If it shows, the pyjamas are done.
 2. If it's hidden too, the same five under the generic "Outfit" label `cbe62f7c` (the label is the other thing all four hidden builds shared).

@@ -53,8 +53,9 @@ THE GAME'S POLICE AND EMERGENCY CONFIGURATIONS (1.50.0, from the game's vehicle 
   damaged body parts (named *_dmg_*: three of the Ambulance's, the wrecks the story places) is left out.
   Each is keyed by Save Garage's own id, joaat("<model>_emergency_config_<n>"), as no preset names it; the standouts
   keep their preset hash. Its label is the game's display name of the model ("Police " before it for a police model),
-  "slicktop" after it for one, and the game's configuration number ("Police '19 Buffalo slicktop (config 7)"). None was
-  tested on a PS5, and none is the PS5-tested Police Tempesta or Police '19 Buffalo (garagepolice: those are part lists
+  "slicktop" after it for one, and the game's configuration number ("Police '19 Buffalo slicktop (config 7)"). Only
+  the '19 Buffalo slicktop (config 7) is tested on a PS5 (PS5 below), and none is the PS5-tested Police Tempesta or
+  Police '19 Buffalo (garagepolice: those are part lists
   a patrol car had in a save, not a configuration; the Tempesta's shares 122 parts with configuration 3).
 """
 import json
@@ -85,10 +86,13 @@ EMERGENCY_CLOCK = '0268c00593b5fc21'     # the waveform atlas only the siren and
 EMERGENCY_MODELS = {'ambulance': 'ambulance', 'ambulance2': 'ambulance', 'firetruk2': 'fire'}
 CONFIG_KEY = '%s_emergency_config_%d'   # Save Garage's own key of a configuration: joaat of this
 NO_GARAGE = ('Aircraft', 'Watercraft', 'Trains', 'Trailers')
-# What a PS5 showed of each car, by preset name: someasshole's handoff lists the Enforcer Coquette among ten standouts
-# confirmed in the game on a PS5 (HANDOFF.md, "Standout variants"), built TwistIt's way (a standout record listed under
-# a borrowed inventory id with a nickname), not Save Garage's. The other two have no PS5 report.
-PS5 = {'coquette4_excon_police_capri_preset1': 'someasshole'}
+# What a PS5 showed of each car, by preset name (a standout) or by CONFIG_KEY's name (a configuration). 'savegarage':
+# added by Save Garage itself and tested on the owner's PS5 (5 Dec 2026, the 1.50.0 build): the Enforcer Coquette, the
+# Valiant Tempesta and the '19 Buffalo slicktop (config 7) were delivered and worked. Before that, someasshole's handoff
+# listed the Enforcer Coquette among ten standouts confirmed on a PS5 (HANDOFF.md, "Standout variants"), built TwistIt's
+# way (a standout record listed under a borrowed inventory id with a nickname). The others have no PS5 report.
+PS5 = {'coquette4_excon_police_capri_preset1': 'savegarage', 'tempesta_excon_police_oceanbeach_preset1': 'savegarage',
+       'buffalo6_emergency_config_7': 'savegarage'}
 SIGNATURE_SHARE = 0.8          # read-back: this share of a car's own parts makes a record that car (garage.py)
 
 
@@ -225,7 +229,8 @@ def build_configs(vehicles_path, standouts):
             mine.append({'key': J(CONFIG_KEY % (name, i)), 'preset': None, 'config': i, 'kind': kind, 'slicktop': kind == 'police' and not roof,
                          'preset_name': None, 'model': mh, 'model_name': name, 'display': display,
                          'police_spec': J(name + '_police_spec') if kind == 'police' else None, 'standout_part': None,
-                         'source_parts': len(parts), 'stripped': stripped, 'roof_bar': roof, 'ps5': None, 'parts': kept})
+                         'source_parts': len(parts), 'stripped': stripped, 'roof_bar': roof, 'ps5': PS5.get(CONFIG_KEY % (name, i)),
+                         'parts': kept})
         # labels: the game's name of the model, "Police" before it on a police model, "slicktop" on a police one with no
         # roof bar, and the game's configuration number, which tells the looks of one model apart
         for x in mine:
