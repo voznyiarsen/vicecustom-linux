@@ -3910,5 +3910,22 @@
 "Your edits fit this manual save.": "你的修改能放进这个手动存档。",
 "This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "这条提示针对的是自动存档（memory.dat），不是这个手动存档：自动存档的修改会让它太大而无法传回。你的修改能放进这个手动存档。",
 "Save edits to all saves but the Autosave": "将修改保存到除自动存档外的所有存档",
-"Leave the Autosave out": "不包括自动存档"
+"Leave the Autosave out": "不包括自动存档",
+"Fix Lucia’s look after a story hairstyle": "在剧情发型之后修复露西娅的造型",
+"{0} piece to fix": "需修复 {0} 件",
+"{0} pieces to fix": "需修复 {0} 件",
+"Fixed": "已修复",
+"Her wardrobe can’t be read, so what she wears isn’t known.": "无法读取她的衣柜，因此不知道她穿着什么。",
+"One of her looks isn’t written the way the game writes it.": "她的一个造型没有按游戏的写法写入。",
+"Her looks can’t be read.": "无法读取她的造型。",
+"Not offered for this save.": "此存档不提供。",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks.": "无需修复：她的造型中没有残留她未佩戴的穿孔饰品。",
+"back to how it’s normally worn": "恢复为平常的佩戴方式",
+"taken out": "移除",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn.": "移除她造型中残留的、她未佩戴且游戏衣柜不一定能摘下的穿孔饰品（更换发型可能让其重新显示），并将停留在其他状态的剧情发型恢复为平常的佩戴方式。",
+"Nothing else changes.": "其他内容不变。",
+"Fix {0} piece when I save": "保存时修复 {0} 件",
+"Fix {0} pieces when I save": "保存时修复 {0} 件",
+"Piercings taken out of her looks (Lucia)": "从造型中移除的穿孔饰品（露西娅）",
+"Story hairstyle back to its base state (Lucia)": "剧情发型恢复为基础状态（露西娅）"
 }

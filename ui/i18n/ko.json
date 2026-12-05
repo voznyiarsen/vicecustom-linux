@@ -3907,5 +3907,22 @@
 "Your edits fit this manual save.": "수정 사항은 이 수동 저장에 들어가요.",
 "This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "이 메시지는 이 수동 저장이 아니라 자동 저장(memory.dat)에 관한 거예요: 자동 저장의 수정 사항 때문에 너무 커져서 다시 보낼 수 없어요. 수정 사항은 이 수동 저장에 들어가요.",
 "Save edits to all saves but the Autosave": "자동 저장을 뺀 모든 세이브에 수정 사항 저장",
-"Leave the Autosave out": "자동 저장 빼기"
+"Leave the Autosave out": "자동 저장 빼기",
+"Fix Lucia’s look after a story hairstyle": "스토리 헤어스타일 후 루시아의 룩 고치기",
+"{0} piece to fix": "고칠 항목 {0}개",
+"{0} pieces to fix": "고칠 항목 {0}개",
+"Fixed": "고침",
+"Her wardrobe can’t be read, so what she wears isn’t known.": "옷장을 읽을 수 없어 무엇을 입고 있는지 알 수 없습니다.",
+"One of her looks isn’t written the way the game writes it.": "그녀의 룩 하나가 게임이 기록하는 방식으로 기록되어 있지 않습니다.",
+"Her looks can’t be read.": "그녀의 룩을 읽을 수 없습니다.",
+"Not offered for this save.": "이 저장 파일에는 제공되지 않습니다.",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks.": "고칠 것이 없습니다: 착용하지 않은 피어싱이 룩에 남아 있지 않습니다.",
+"back to how it’s normally worn": "평소처럼 착용하도록 되돌림",
+"taken out": "제거됨",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn.": "착용하지 않았는데 룩에 남아 있고 게임 옷장으로 항상 뺄 수는 없는 피어싱을 제거하고(헤어 변경으로 다시 보일 수 있음), 다른 상태로 남은 스토리 헤어스타일을 평소 착용 방식으로 되돌립니다.",
+"Nothing else changes.": "그 밖에는 바뀌지 않습니다.",
+"Fix {0} piece when I save": "저장할 때 {0}개 고치기",
+"Fix {0} pieces when I save": "저장할 때 {0}개 고치기",
+"Piercings taken out of her looks (Lucia)": "룩에서 제거한 피어싱 (루시아)",
+"Story hairstyle back to its base state (Lucia)": "스토리 헤어스타일을 기본 상태로 되돌림 (루시아)"
 }

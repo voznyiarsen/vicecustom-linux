@@ -3907,5 +3907,22 @@
 "Your edits fit this manual save.": "Tes modifications tiennent dans cette sauvegarde manuelle.",
 "This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "Ceci concerne la sauvegarde automatique (memory.dat), pas cette sauvegarde manuelle : ses modifications la rendraient trop grande pour être renvoyée. Tes modifications tiennent dans cette sauvegarde manuelle.",
 "Save edits to all saves but the Autosave": "Enregistrer les modifications de toutes les sauvegardes sauf la sauvegarde automatique",
-"Leave the Autosave out": "Laisser de côté la sauvegarde automatique"
+"Leave the Autosave out": "Laisser de côté la sauvegarde automatique",
+"Fix Lucia’s look after a story hairstyle": "Réparer le look de Lucia après une coiffure de l’histoire",
+"{0} piece to fix": "{0} pièce à réparer",
+"{0} pieces to fix": "{0} pièces à réparer",
+"Fixed": "Réparé",
+"Her wardrobe can’t be read, so what she wears isn’t known.": "Sa garde-robe ne peut pas être lue, on ne sait donc pas ce qu’elle porte.",
+"One of her looks isn’t written the way the game writes it.": "Un de ses looks n’est pas écrit comme le jeu l’écrit.",
+"Her looks can’t be read.": "Ses looks ne peuvent pas être lus.",
+"Not offered for this save.": "Non proposé pour cette sauvegarde.",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks.": "Rien à réparer : aucun piercing qu’elle ne porte pas ne reste dans ses looks.",
+"back to how it’s normally worn": "reportée comme d’habitude",
+"taken out": "retiré",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn.": "Retire les piercings restés dans ses looks qu’elle ne porte pas et que la garde-robe du jeu ne peut pas toujours enlever (un changement de coiffure peut en faire réapparaître un), et remet une coiffure de l’histoire laissée dans un autre état comme elle se porte d’habitude.",
+"Nothing else changes.": "Rien d’autre ne change.",
+"Fix {0} piece when I save": "Réparer {0} pièce à l’enregistrement",
+"Fix {0} pieces when I save": "Réparer {0} pièces à l’enregistrement",
+"Piercings taken out of her looks (Lucia)": "Piercings retirés de ses looks (Lucia)",
+"Story hairstyle back to its base state (Lucia)": "Coiffure de l’histoire remise à l’état de base (Lucia)"
 }

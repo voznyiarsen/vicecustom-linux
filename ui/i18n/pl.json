@@ -3907,5 +3907,22 @@
 "Your edits fit this manual save.": "Twoje zmiany mieszczą się w tym zapisie ręcznym.",
 "This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "To dotyczy autozapisu (memory.dat), nie tego zapisu ręcznego: jego zmiany sprawiłyby, że byłby zbyt duży, by go odesłać. Twoje zmiany mieszczą się w tym zapisie ręcznym.",
 "Save edits to all saves but the Autosave": "Zapisz zmiany we wszystkich zapisach oprócz autozapisu",
-"Leave the Autosave out": "Pomiń autozapis"
+"Leave the Autosave out": "Pomiń autozapis",
+"Fix Lucia’s look after a story hairstyle": "Napraw wygląd Lucii po fryzurze z fabuły",
+"{0} piece to fix": "{0} element do naprawy",
+"{0} pieces to fix": "Elementy do naprawy: {0}",
+"Fixed": "Naprawione",
+"Her wardrobe can’t be read, so what she wears isn’t known.": "Nie można odczytać jej garderoby, więc nie wiadomo, co nosi.",
+"One of her looks isn’t written the way the game writes it.": "Jeden z jej wyglądów nie jest zapisany tak, jak zapisuje go gra.",
+"Her looks can’t be read.": "Nie można odczytać jej wyglądów.",
+"Not offered for this save.": "Niedostępne dla tego zapisu.",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks.": "Nic do naprawy: w jej wyglądach nie ma kolczyka, którego nie nosi.",
+"back to how it’s normally worn": "z powrotem noszona jak zwykle",
+"taken out": "usunięty",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn.": "Usuwa kolczyki pozostawione w jej wyglądach, których nie nosi i których garderoba gry nie zawsze potrafi zdjąć (zmiana fryzury może jeden znów pokazać), i przywraca fryzurę z fabuły pozostawioną w innym stanie do zwykłego noszenia.",
+"Nothing else changes.": "Nic więcej się nie zmienia.",
+"Fix {0} piece when I save": "Napraw {0} element przy zapisie",
+"Fix {0} pieces when I save": "Napraw elementy przy zapisie: {0}",
+"Piercings taken out of her looks (Lucia)": "Kolczyki usunięte z jej wyglądów (Lucia)",
+"Story hairstyle back to its base state (Lucia)": "Fryzura z fabuły przywrócona do stanu podstawowego (Lucia)"
 }

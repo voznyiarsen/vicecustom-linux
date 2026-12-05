@@ -3976,10 +3976,11 @@
       ...(c.otherState || []).map(x => `other state: record ${x.record}, kit ${x.kit}, state ${x.state}`)];
     return lines.length ? `<details class="sh-details"><summary>Show details</summary><pre data-no-i18n>${esc(lines.join('\n'))}</pre></details>` : '';
   }
-  function shCount(h) { return Object.values(h || {}).filter(v => v && v.style).length; }
+  // a pick is a story style, the look repair ("Fix Lucia's look after a story hairstyle", engine lookrepair.py), or both
+  function shCount(h) { return Object.values(h || {}).filter(v => v && (v.style || v.repair)).length; }
   function shEdit(h) {
-    return Object.fromEntries(Object.entries(h || {}).filter(([, v]) => v && v.style)
-      .map(([w, v]) => [w, {style: v.style, colour: v.colour === 'keep' ? 'keep' : 'story'}]));
+    return Object.fromEntries(Object.entries(h || {}).filter(([, v]) => v && (v.style || v.repair))
+      .map(([w, v]) => [w, {...(v.style ? {style: v.style, colour: v.colour === 'keep' ? 'keep' : 'story'} : {}), ...(v.repair ? {repair: true} : {})}]));
   }
   // a hair kit's name: a story style's, the server's (storyhair.name: hairdata.NAMES, the game's hair kits made
   // readable), the catalogue's (a barber style or colour), else its hash
@@ -3995,17 +3996,37 @@
   function shReview(h, file) {
     const R = S.items[file]?.storyHair;
     return Object.entries(shEdit(h)).flatMap(([w, v]) => {
-      const c = R?.characters?.find(x => x.key === w);
-      return [{label: `Story hairstyle (${whoName(w)})`, value: c ? shName(c.style, R) : '', newValue: shName(v.style, R) || v.style},
+      const c = R?.characters?.find(x => x.key === w), n = R?.repair?.[w]?.length || 0;
+      const fix = v.repair ? [{label: `Fix ${whoName(w)}’s look after a story hairstyle`, value: n === 1 ? '1 piece to fix' : `${nf.format(n)} pieces to fix`, newValue: 'Fixed'}] : [];
+      if (!v.style) return fix;
+      return [...fix, {label: `Story hairstyle (${whoName(w)})`, value: c ? shName(c.style, R) : '', newValue: shName(v.style, R) || v.style},
         ...(v.colour === 'story' && c?.colour !== R?.storyColour ? [{label: `Story hair colour (${whoName(w)})`, value: c ? shName(c.colour, R) : '', newValue: 'Story dark'}] : [])];
     });
+  }
+  // "Fix Lucia's look after a story hairstyle" (engine lookrepair.py, experimental): piercings left in her looks that she
+  // isn't wearing (a hair change can bring one back into view, and one with no wardrobe row can't be taken off in the game),
+  // and a story style left in another state, put back as the game writes them
+  const LR_WHY = {items_layout: 'Her wardrobe can’t be read, so what she wears isn’t known.', look_layout: 'One of her looks isn’t written the way the game writes it.',
+    hair_layout: 'Her looks can’t be read.'};
+  function shRepairBlock(s, R) {
+    const X = R?.repair, on = !!draftOf(s.file).storyHair?.lucia?.repair;
+    if (!X) return '';
+    const head = `<h4 class="sh-fix-h">Fix Lucia’s look after a story hairstyle ${riskTag('experimental')}</h4>`;
+    if (X.problem) return `<div class="sh-fix">${head}<p class="note">${esc(`Not offered for this save. ${LR_WHY[X.problem] || ''}`.trim())}</p>${X.detail ? `<p class="note" data-no-i18n>${esc(X.problem + ': ' + X.detail)}</p>` : ''}</div>`;
+    const list = X.lucia || [];
+    if (!list.length) return `<div class="sh-fix">${head}<p class="note">Nothing to fix: no piercing she isn’t wearing is left in her looks.</p></div>`;
+    const rows = list.map(x => `<li>${x.action === 'base' ? `<span>${esc(shName(x.kit, R))}</span>: <span>back to how it’s normally worn</span>` : `${gnName(x.kit, null, 'Piercing')}: <span>taken out</span>`} <span class="note" data-no-i18n>${esc(`record ${x.record}, kit ${x.kit}`)}</span></li>`).join('');
+    return `<div class="sh-fix">${head}
+        <p class="note">Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Not tested on a PS5 yet.</p>
+        <ul class="sh-fix-list">${rows}</ul>
+        <label class="toggle"><input type="checkbox" role="switch" data-sh-repair ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${esc(list.length === 1 ? 'Fix 1 piece when I save' : `Fix ${nf.format(list.length)} pieces when I save`)}</label></div>`;
   }
   function shBlock(s, standalone = false) {
     const R = S.items[s.file]?.storyHair, who = 'lucia';
     const head = `<div class="section-head"><h3>Story hairstyles (Lucia)</h3></div>`;
     const c = R?.characters?.find(x => x.key === who);
     const wrapCls = standalone ? 'wd-storyhair is-standalone' : 'wd-foot wd-storyhair';
-    if (!c || c.problem) return `<div class="${wrapCls}">${head}<p class="note">${esc(ERR['save_' + (c?.problem || 'hair_layout')] || ERR.save_hair_layout)}${SH_REASON[c?.problemReason] ? ' ' + esc(SH_REASON[c.problemReason]) : ''}</p>${c ? shDetails(c) : ''}</div>`;
+    if (!c || c.problem) return `<div class="${wrapCls}">${head}<p class="note">${esc(ERR['save_' + (c?.problem || 'hair_layout')] || ERR.save_hair_layout)}${SH_REASON[c?.problemReason] ? ' ' + esc(SH_REASON[c.problemReason]) : ''}</p>${c ? shDetails(c) : ''}${shRepairBlock(s, R)}</div>`;
     const other = c.otherState?.length || 0, skipped = c.skipped?.length || 0;
     const pick = draftOf(s.file).storyHair?.[who], cur = pick?.style || '', col = pick?.colour === 'keep' ? 'keep' : 'story';
     const now = c.styles.length === 1 ? c.styles[0] : null;
@@ -4026,7 +4047,7 @@
         ${other ? `<p class="note">${esc(other === 1 ? 'One of her looks wears her hair a special way for a part of the story: it gets the new style worn the same way, and keeps its colour. Not tested on a PS5 yet.' : `${nf.format(other)} of her looks wear her hair a special way for a part of the story: they get the new style worn the same way, and keep their colour. Not tested on a PS5 yet.`)}</p>` : ''}
         ${skipped ? `<p class="note">${esc(skipped === 1 ? 'One of her looks isn’t stored the way the game writes it, so it is left as it is. The others are changed.' : `${nf.format(skipped)} of her looks aren’t stored the way the game writes them, so they are left as they are. The others are changed.`)}</p>` : ''}
         ${shDetails(c)}
-        <p class="note">Changing hair at a salon later replaces it; you can put it back here.</p></div>`;
+        <p class="note">Changing hair at a salon later replaces it; you can put it back here.</p>${shRepairBlock(s, R)}</div>`;
   }
   function onStoryHair(el) {
     const s = slotOf(S.slot);
@@ -4034,9 +4055,13 @@
     const d = draftOf(s.file), cur = d.storyHair?.lucia;
     if (el.dataset.shStyle !== undefined) {
       if (el.dataset.shStyle) (d.storyHair ||= {}).lucia = {style: el.dataset.shStyle, colour: cur?.colour || 'story'};
-      else if (d.storyHair) { delete d.storyHair.lucia; if (!shCount(d.storyHair)) delete d.storyHair; }
+      else if (d.storyHair) { if (cur?.repair) d.storyHair.lucia = {repair: true}; else delete d.storyHair.lucia; if (!shCount(d.storyHair)) delete d.storyHair; }
+    } else if (el.dataset.shRepair !== undefined) {           // Fix Lucia's look after a story hairstyle (lookrepair.py)
+      const v = {...(cur || {})};
+      if (el.checked) v.repair = true; else delete v.repair;
+      if (v.style || v.repair) (d.storyHair ||= {}).lucia = v; else if (d.storyHair) { delete d.storyHair.lucia; if (!shCount(d.storyHair)) delete d.storyHair; }
     } else if (cur) cur.colour = el.dataset.shColour === 'keep' ? 'keep' : 'story';
-    const focus = el.dataset.shStyle !== undefined ? `[data-sh-style="${CSS.escape(el.dataset.shStyle)}"]` : `[data-sh-colour="${CSS.escape(el.dataset.shColour)}"]`;
+    const focus = el.dataset.shStyle !== undefined ? `[data-sh-style="${CSS.escape(el.dataset.shStyle)}"]` : el.dataset.shRepair !== undefined ? '[data-sh-repair]' : `[data-sh-colour="${CSS.escape(el.dataset.shColour)}"]`;
     wdRender(true);
     $(focus)?.focus();
   }
@@ -10818,7 +10843,7 @@
     if (el.dataset.ofSlot !== undefined) onOutfitSlot(el);
     if (el.dataset.oe !== undefined) onOutfitEditorChange(el);
     if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays
-    if (el.dataset.shStyle !== undefined || el.dataset.shColour !== undefined) onStoryHair(el);   // Story hairstyles (Lucia)
+    if (el.dataset.shStyle !== undefined || el.dataset.shColour !== undefined || el.dataset.shRepair !== undefined) onStoryHair(el);   // Story hairstyles (Lucia)
     if (el.dataset.wdExp !== undefined) {          // Experimental options (this browser): show the wardrobe's unconfirmed options
       S.wd.exp = el.checked;
       try { localStorage.setItem(WD_EXP, el.checked ? '1' : '0'); } catch { /* this page only */ }

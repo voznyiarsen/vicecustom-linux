@@ -2919,3 +2919,8 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .oe-allow.is-on .note { color: var(--sg-warn, #f5b85b); }
 .sh-details { margin: var(--sg-space-2) 0 0; font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .sh-details pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: .3rem 0 0; }
+/* Fix Lucia's look after a story hairstyle (1.51.0) */
+.sh-fix { margin-top: var(--sg-space-3); padding-top: var(--sg-space-3); border-top: 1px solid var(--sg-line-1); }
+.sh-fix-h { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .3rem; }
+.sh-fix-list { margin: .3rem 0 .5rem; padding-inline-start: 1.1rem; font-size: var(--sg-text-small); }
+.sh-fix-list .note { margin-inline-start: .3rem; }

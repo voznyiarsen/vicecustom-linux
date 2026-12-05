@@ -3907,5 +3907,22 @@
 "Your edits fit this manual save.": "Je wijzigingen passen in deze handmatige savegame.",
 "This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "Dit gaat over de automatisch opgeslagen savegame (memory.dat), niet over deze handmatige savegame: de wijzigingen daarin zouden hem te groot maken om terug te sturen. Je wijzigingen passen in deze handmatige savegame.",
 "Save edits to all saves but the Autosave": "Wijzigingen in alle savegames behalve de automatisch opgeslagen opslaan",
-"Leave the Autosave out": "Automatisch opgeslagen savegame overslaan"
+"Leave the Autosave out": "Automatisch opgeslagen savegame overslaan",
+"Fix Lucia’s look after a story hairstyle": "Lucia’s look herstellen na een verhaalkapsel",
+"{0} piece to fix": "{0} stuk te herstellen",
+"{0} pieces to fix": "{0} stukken te herstellen",
+"Fixed": "Hersteld",
+"Her wardrobe can’t be read, so what she wears isn’t known.": "Haar kledingkast kan niet worden gelezen, dus wat ze draagt is onbekend.",
+"One of her looks isn’t written the way the game writes it.": "Een van haar looks is niet geschreven zoals het spel hem schrijft.",
+"Her looks can’t be read.": "Haar looks kunnen niet worden gelezen.",
+"Not offered for this save.": "Niet aangeboden voor deze save.",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks.": "Niets te herstellen: er zit geen piercing in haar looks die ze niet draagt.",
+"back to how it’s normally worn": "weer gedragen zoals normaal",
+"taken out": "verwijderd",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn.": "Verwijdert de piercings in haar looks die ze niet draagt en die de kledingkast van het spel niet altijd kan afdoen (een nieuw kapsel kan er een weer zichtbaar maken), en zet een verhaalkapsel in een andere stand terug naar de normale draagwijze.",
+"Nothing else changes.": "Verder verandert er niets.",
+"Fix {0} piece when I save": "{0} stuk herstellen bij het opslaan",
+"Fix {0} pieces when I save": "{0} stukken herstellen bij het opslaan",
+"Piercings taken out of her looks (Lucia)": "Piercings uit haar looks verwijderd (Lucia)",
+"Story hairstyle back to its base state (Lucia)": "Verhaalkapsel terug in de basisstand (Lucia)"
 }

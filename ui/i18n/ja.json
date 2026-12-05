@@ -3907,5 +3907,22 @@
 "Your edits fit this manual save.": "編集はこの手動セーブに収まります。",
 "This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "これはこの手動セーブではなく、オートセーブ（memory.dat）についてのものです：オートセーブの編集で、送り返せないほど大きくなります。編集はこの手動セーブに収まります。",
 "Save edits to all saves but the Autosave": "オートセーブ以外のすべてのセーブに編集を保存",
-"Leave the Autosave out": "オートセーブを除外する"
+"Leave the Autosave out": "オートセーブを除外する",
+"Fix Lucia’s look after a story hairstyle": "ストーリー髪型の後にルシアの見た目を直す",
+"{0} piece to fix": "直す項目：{0}",
+"{0} pieces to fix": "直す項目：{0}",
+"Fixed": "修正済み",
+"Her wardrobe can’t be read, so what she wears isn’t known.": "ワードローブを読み取れないため、何を着ているか分かりません。",
+"One of her looks isn’t written the way the game writes it.": "彼女の見た目の1つがゲームの書き方で書かれていません。",
+"Her looks can’t be read.": "彼女の見た目を読み取れません。",
+"Not offered for this save.": "このセーブでは使えません。",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks.": "直すものはありません：着けていないピアスは見た目に残っていません。",
+"back to how it’s normally worn": "通常の付け方に戻す",
+"taken out": "外す",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn.": "着けていないのに見た目に残っていて、ゲームのワードローブでは外せないことがあるピアスを外し（髪型の変更で再び見えることがあります）、別の状態のままのストーリー髪型を通常の付け方に戻します。",
+"Nothing else changes.": "ほかは何も変わりません。",
+"Fix {0} piece when I save": "保存時に{0}項目を直す",
+"Fix {0} pieces when I save": "保存時に{0}項目を直す",
+"Piercings taken out of her looks (Lucia)": "見た目から外したピアス（ルシア）",
+"Story hairstyle back to its base state (Lucia)": "ストーリー髪型を基本状態に戻す（ルシア）"
 }

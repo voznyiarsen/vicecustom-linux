@@ -3907,5 +3907,22 @@
 "Your edits fit this manual save.": "Tus cambios caben en este guardado manual.",
 "This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "Esto es sobre el guardado automático (memory.dat), no sobre este guardado manual: sus cambios lo harían demasiado grande para devolverlo. Tus cambios caben en este guardado manual.",
 "Save edits to all saves but the Autosave": "Guardar los cambios en todas las partidas menos el guardado automático",
-"Leave the Autosave out": "Dejar fuera el guardado automático"
+"Leave the Autosave out": "Dejar fuera el guardado automático",
+"Fix Lucia’s look after a story hairstyle": "Arreglar el look de Lucia tras un peinado de la historia",
+"{0} piece to fix": "{0} pieza por arreglar",
+"{0} pieces to fix": "{0} piezas por arreglar",
+"Fixed": "Arreglado",
+"Her wardrobe can’t be read, so what she wears isn’t known.": "No se puede leer su armario, así que no se sabe qué lleva.",
+"One of her looks isn’t written the way the game writes it.": "Uno de sus looks no está escrito como lo escribe el juego.",
+"Her looks can’t be read.": "No se pueden leer sus looks.",
+"Not offered for this save.": "No disponible para esta partida.",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks.": "Nada que arreglar: no queda en sus looks ningún piercing que no lleve.",
+"back to how it’s normally worn": "de vuelta a como se lleva normalmente",
+"taken out": "quitado",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn.": "Quita los piercings que quedan en sus looks que no lleva y que el armario del juego no siempre puede quitar (un cambio de peinado puede volver a mostrar uno), y devuelve un peinado de la historia dejado en otro estado a como se lleva normalmente.",
+"Nothing else changes.": "Nada más cambia.",
+"Fix {0} piece when I save": "Arreglar {0} pieza al guardar",
+"Fix {0} pieces when I save": "Arreglar {0} piezas al guardar",
+"Piercings taken out of her looks (Lucia)": "Piercings quitados de sus looks (Lucia)",
+"Story hairstyle back to its base state (Lucia)": "Peinado de la historia vuelto a su estado base (Lucia)"
 }

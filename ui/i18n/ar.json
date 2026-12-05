@@ -3907,5 +3907,22 @@
 "Your edits fit this manual save.": "تعديلاتك تتسع في هذا الحفظ اليدوي.",
 "This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "هذا يخص الحفظ التلقائي (memory.dat)، وليس هذا الحفظ اليدوي: تعديلاته ستجعله أكبر من أن يُعاد إرساله. تعديلاتك تتسع في هذا الحفظ اليدوي.",
 "Save edits to all saves but the Autosave": "حفظ التعديلات في كل ملفات الحفظ ما عدا الحفظ التلقائي",
-"Leave the Autosave out": "استبعاد الحفظ التلقائي"
+"Leave the Autosave out": "استبعاد الحفظ التلقائي",
+"Fix Lucia’s look after a story hairstyle": "إصلاح إطلالة لوسيا بعد تسريحة من القصة",
+"{0} piece to fix": "{0} قطعة للإصلاح",
+"{0} pieces to fix": "{0} قطع للإصلاح",
+"Fixed": "تم الإصلاح",
+"Her wardrobe can’t be read, so what she wears isn’t known.": "لا يمكن قراءة خزانتها، لذا لا يُعرف ما ترتديه.",
+"One of her looks isn’t written the way the game writes it.": "إحدى إطلالاتها ليست مكتوبة كما تكتبها اللعبة.",
+"Her looks can’t be read.": "لا يمكن قراءة إطلالاتها.",
+"Not offered for this save.": "غير متاح لهذا الحفظ.",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks.": "لا شيء لإصلاحه: لا يوجد في إطلالاتها ثقب لا ترتديه.",
+"back to how it’s normally worn": "تعود إلى طريقة ارتدائها المعتادة",
+"taken out": "تمت إزالته",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn.": "تزيل الثقوب المتبقية في إطلالاتها التي لا ترتديها والتي لا تستطيع خزانة اللعبة نزعها دائمًا (قد يعيد تغيير الشعر إظهار أحدها)، وتعيد تسريحة القصة المتروكة في حالة أخرى إلى طريقة ارتدائها المعتادة.",
+"Nothing else changes.": "لا يتغير شيء آخر.",
+"Fix {0} piece when I save": "أصلح {0} قطعة عند الحفظ",
+"Fix {0} pieces when I save": "أصلح {0} قطع عند الحفظ",
+"Piercings taken out of her looks (Lucia)": "ثقوب أُزيلت من إطلالاتها (لوسيا)",
+"Story hairstyle back to its base state (Lucia)": "تسريحة القصة عادت إلى حالتها الأساسية (لوسيا)"
 }

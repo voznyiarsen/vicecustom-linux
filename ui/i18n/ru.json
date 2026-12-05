@@ -3907,5 +3907,22 @@
 "Your edits fit this manual save.": "Ваши изменения помещаются в это ручное сохранение.",
 "This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "Это касается автосохранения (memory.dat), а не этого ручного сохранения: его изменения сделали бы его слишком большим, чтобы отправить обратно. Ваши изменения помещаются в это ручное сохранение.",
 "Save edits to all saves but the Autosave": "Сохранить изменения во всех сохранениях, кроме автосохранения",
-"Leave the Autosave out": "Не трогать автосохранение"
+"Leave the Autosave out": "Не трогать автосохранение",
+"Fix Lucia’s look after a story hairstyle": "Исправить образ Лусии после сюжетной причёски",
+"{0} piece to fix": "Исправить: {0}",
+"{0} pieces to fix": "Исправить: {0}",
+"Fixed": "Исправлено",
+"Her wardrobe can’t be read, so what she wears isn’t known.": "Её гардероб не читается, поэтому неизвестно, что на ней надето.",
+"One of her looks isn’t written the way the game writes it.": "Один из её образов записан не так, как его пишет игра.",
+"Her looks can’t be read.": "Её образы не читаются.",
+"Not offered for this save.": "Недоступно для этого сохранения.",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks.": "Нечего исправлять: в её образах нет пирсинга, который она не носит.",
+"back to how it’s normally worn": "снова носится как обычно",
+"taken out": "убран",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn.": "Убирает пирсинг, оставшийся в её образах, который она не носит и который гардероб игры не всегда может снять (смена причёски может снова его показать), и возвращает сюжетную причёску, оставленную в другом состоянии, к обычному виду.",
+"Nothing else changes.": "Больше ничего не меняется.",
+"Fix {0} piece when I save": "Исправить при сохранении: {0}",
+"Fix {0} pieces when I save": "Исправить при сохранении: {0}",
+"Piercings taken out of her looks (Lucia)": "Пирсинг убран из её образов (Лусия)",
+"Story hairstyle back to its base state (Lucia)": "Сюжетная причёска возвращена в базовое состояние (Лусия)"
 }

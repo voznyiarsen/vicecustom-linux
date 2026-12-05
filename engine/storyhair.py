@@ -68,6 +68,13 @@ THE SAVE SHAPES (1.51.0, presidentsdaughter: "Lucia's hair in this save doesn't 
   entry_missing (no Lucia entry), entry_twice (two), records_layout (her looks aren't a list), style_unknown (a colour
   and no known hairstyle: which kit to swap isn't known), or every look with hair skipped (its reason).
 
+ONLY HAIR (1.51.0, after "I changed my hair and ... there's one floating [piercing] on my head")
+  The 1.48.0 to 1.50.0 write, run again on 68 game-written saves, replaced only hair kits (lookrepair.py says what was
+  found). Now no kit is a style or a colour when _never_hair rules it out (another kind of catalogue item, a catalogue
+  hair item at another slot such as Jason's beard colour, a garment the hash search named), whatever table lists it, and
+  the read-back refuses any replaced token that isn't a hair kit of the same kind. 'repair' (lookrepair.py) takes out
+  piercings left in her hair looks that she isn't wearing.
+
 REFUSED (FeatureError, nothing written)
   no_hair (no game record of Lucia's has a hair-style kit, or colour 'story' and none has a colour kit; detail
   style_unknown, or the first skipped look's reason and record), hair_layout (with the reason above as its detail),
@@ -85,6 +92,7 @@ import json
 import re
 
 import featurelib as fl
+import garmentdata
 import hairdata
 import items
 import outfitdata as D
@@ -122,16 +130,27 @@ def _catalogue_slot(h):
     return int(e['s'], 16) if e and e['k'] == 'hair' else None
 
 
+def _never_hair(h, slot):
+    """1.51.0: a kit that is never hair, whatever table lists it: an item-catalogue item of another kind (a piercing, a
+    garment, make-up) or a catalogue hair item at another slot (Jason's facial hair), or a garment whose internal name
+    the hash search found (garmentdata.FOUND: piercings, garments). So the write only ever touches the hair style
+    (68146fbf) and hair colour (c428c925) kits."""
+    e = items.ITEMS.get(h)
+    if e:
+        return e['k'] != 'hair' or int(e['s'], 16) != slot
+    return '%08x' % h in garmentdata.FOUND
+
+
 def is_style(h):
     """Whether a KitName is a hair style: a catalogue hair item at the style slot, one of the story styles, or one of
-    the game's hair styles (hairdata.STYLES)."""
-    return h in STYLE_IDS or h in hairdata.STYLES or _catalogue_slot(h) == STYLE_SLOT
+    the game's hair styles (hairdata.STYLES); never a kit _never_hair rules out."""
+    return (h in STYLE_IDS or h in hairdata.STYLES or _catalogue_slot(h) == STYLE_SLOT) and not _never_hair(h, STYLE_SLOT)
 
 
 def is_colour(h):
     """Whether a KitName is a hair colour: a catalogue hair item at the colour slot, the story colour, or one of the
     game's hair colours (hairdata.COLOURS)."""
-    return h == STORY_COLOUR or h in hairdata.COLOURS or _catalogue_slot(h) == COLOUR_SLOT
+    return (h == STORY_COLOUR or h in hairdata.COLOURS or _catalogue_slot(h) == COLOUR_SLOT) and not _never_hair(h, COLOUR_SLOT)
 
 
 def name(h):
@@ -305,7 +324,12 @@ def read(b):
             c['problemReason'] = skipped[0][1] if skipped else 'style_unknown' if colours else None
             c['problemRecord'] = '%08x' % skipped[0][0] if skipped and skipped[0][0] is not None else None
         chars.append(c)
-    return {'characters': chars, 'storyColour': '%08x' % STORY_COLOUR, 'barberColour': '%08x' % BARBER_COLOUR,
+    import lookrepair                                    # what "Fix Lucia's look after a story hairstyle" would change
+    try:
+        repair = lookrepair.read(b)
+    except (fl.FeatureError, ValueError, KeyError, TypeError, IndexError):
+        repair = {'problem': 'look_layout', 'detail': None, 'lucia': []}
+    return {'characters': chars, 'repair': repair, 'storyColour': '%08x' % STORY_COLOUR, 'barberColour': '%08x' % BARBER_COLOUR,
             'styles': [{'id': i, 'name': n, 'model': m, 'tested': tested} for i, n, m, tested in STYLES]}
 
 
@@ -357,6 +381,9 @@ def _verify(t0, t, plan, who, style, colour):
     record that had a style kit now holding the chosen style (and colour). verify_failed otherwise."""
     if len(t) != len(t0):
         raise fl.FeatureError('verify_failed')
+    for _, old, new in plan:                             # only a hair kit is ever replaced, and only by a hair kit of its kind
+        if not ((is_style(old) and is_style(new)) or (is_colour(old) and is_colour(new))):
+            raise fl.FeatureError('verify_failed')
     at = 0
     for p in sorted(p for p, _, _ in plan) + [len(t)]:   # the text between the planned tokens, byte for byte as it was
         if t0[at:p] != t[at:p]:
@@ -383,8 +410,32 @@ def preview(b, edit):
 
 
 def apply(b, edit):
-    """{'lucia': {'style': '<hex>', 'colour': 'story' | 'keep'}} -> (bytes, log). Only the planned KitName tokens change
-    (see the docstring); nothing is written unless every check passes. The same edit again returns the bytes unchanged."""
+    """{'lucia': {'style': '<hex>', 'colour': 'story' | 'keep', 'repair': bool}} -> (bytes, log). 'repair' (1.51.0,
+    lookrepair.py, experimental) runs first: "Fix Lucia's look after a story hairstyle"; a request may hold it alone,
+    without a style. Then the style: only the planned KitName tokens change (see the docstring); nothing is written
+    unless every check passes. The same edit again returns the bytes unchanged."""
+    if not isinstance(edit, dict):
+        raise fl.FeatureError('bad_request')
+    styles, log = {}, []
+    for who, v in edit.items():
+        if who not in WHO:
+            raise fl.FeatureError('not_offered', 'Story hairstyles are for Lucia only, not %s' % who)
+        if not isinstance(v, dict) or not isinstance(v.get('repair', False), bool):
+            raise fl.FeatureError('bad_request')
+        if v.get('repair'):
+            import lookrepair
+            b, rlog = lookrepair.apply(b, who)
+            log += rlog
+        rest = {k: x for k, x in v.items() if k != 'repair'}
+        if rest or not v.get('repair'):
+            styles[who] = rest
+    if not styles:
+        return b, log
+    out, slog = _apply_style(b, styles)
+    return out, log + slog
+
+
+def _apply_style(b, edit):
     plans = _norm(edit)
     s = fl.Save(b)
     t0 = s.text(LOOKS)
