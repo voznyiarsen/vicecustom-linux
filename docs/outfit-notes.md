@@ -258,6 +258,28 @@ Asked for on Discord (mr_bird.: badges, belts, holsters, hats). What the game's 
 PS5 test: add the three pieces to Jason, load, save in the game and load again: are they still in his wardrobe, and
 does the cap show at the wardrobe's hats? If the game drops them, they stay usable in the Police outfits.
 
+## Mall Rats gloves for Jason (1.50.0, research: nothing to add yet)
+
+Asked for on Discord (vaisaopauloo4674). What the game's own data and the saves show:
+
+- **Game data:** Lucia's Mall Rats gloves `cfec6b4a` are the sports glove model `000` of her body (her outfit 208,
+  `487d0965`, the boiler suit; its wardrobe definition is her PS5-tested Mall Rats outfit kit for kit, gloves worn
+  in state `4c281f72`). Jason's body has the same glove model (`000`, in the game's model list), but none of his 232
+  outfits wears it, and no item id for it was found: not in the shop swatch table, his wardrobe definitions or any save
+  here. So there is no Jason item to add.
+- **Game data:** the sports gloves Jason does wear are model `001`: black `be0ca13f` (outfits 137 and 183), blue
+  `caae4e2b` (138, 148) and white `994934ad` (229). His outfit 183 (`df2a68ca`) is his own boiler suit look with
+  sports gloves: canvas shoes `5f119040`, boiler suit `7354430c` and `be0ca13f` worn `gloves_alt`. Whether it is his
+  Mall Rats look isn't known: the data doesn't name its outfits.
+- **PS5:** `be0ca13f` added as a wardrobe row was dropped by the game at the next save (the table above), and his
+  sports gloves `d63d6549` hid a whole saved outfit, so a wardrobe item won't do.
+- **Not offered:** a ready-made outfit from his outfit 183 was built (tools/gen_gamewardrobe.py can make it), but its
+  boiler suit `7354430c` has no name Save Garage can show (no internal name hashes to it), so it isn't shipped.
+
+What would settle it: on a PS5, a saved outfit for Jason with `be0ca13f` (state `gloves_alt`, `30f6ae8b`) and a boiler
+suit he owns. If it shows, the outfit can be offered; if it's hidden, Jason's sports gloves can't be worn from a saved
+outfit either.
+
 ## Garments the game keeps that aren't in the item catalogue
 
 These 183 garments have a wardrobe row in a save the game wrote, and were kept after loads and saves. They aren't in the 1.46.0 catalogue, and no version of
