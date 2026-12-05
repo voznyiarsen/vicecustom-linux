@@ -289,10 +289,14 @@ proxy `GET /api/models3d/file`, its setting and `POST /api/models3d/settings`):
                                                        "hair": {"file": "hd/looks/lucia/217_hair.glb"}}}]}}
 ```
 
+  `<base>thumbs/manifest.json` (`{"format": "save-garage-thumbs/1", "size": 256, "items": {"lucia": [item ids], …}}`)
+  lists the garments with a picture at `<base>thumbs/<character>/<item id>.webp`, rendered offline from the models by
+  `tools/thumbs3d/render.mjs` for the 3D editor's catalogue cards (the page's `img-src` allows the assets origin).
+
   The 3D outfit view (Outfit editor, Saved outfits) loads the character's base, binds each worn garment to its bones by
   name (a bone is shared only when its rest pose and parent match; the others are grafted under their parent), hides
   the triangles other worn pieces cover (`COLOR_1` regions against the `hides` masks of the mesh's layer), and adds the
-  base hair unless strand hair is worn. Dress in 3D (an outfit slot in the Outfit editor) lists the manifest's
+  base hair unless strand hair is worn. The 3D editor (an outfit slot in the Outfit editor) lists the manifest's
   garments per `slot` and drawable, each item id a colour (its `preset_rgb` the swatch); a pick is an Outfit editor
   draft change like any other (same Check, refusals and Undo). A body shape is a pose: per bone glTF TRS over the base's rest pose. Saved
   outfits built from the game's own outfit (`gameOutfit`) show that whole look instead, on High detail. Quality: `hd`
@@ -342,8 +346,8 @@ proxy `GET /api/models3d/file`, its setting and `POST /api/models3d/settings`):
 ### The page's Content-Security-Policy
 
 `index.html` is sent with `default-src 'self'; script-src 'self' '<hash of its import map>'; style-src 'self'
-'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: [the Save Garage assets origin,
-while set]; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`. `blob:` is how the viewer
+'unsafe-inline'; img-src 'self' data: blob: [the assets origin]; font-src 'self'; connect-src 'self' blob: [the Save
+Garage assets origin, while set]; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`. `blob:` is how the viewer
 reads a model's own pictures (the 3D viewer reads them as `<img>` from `blob:`). No eval and no WebAssembly: the meshopt
 decoder is plain JavaScript.
 

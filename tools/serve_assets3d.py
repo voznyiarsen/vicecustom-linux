@@ -2,11 +2,13 @@
 """A tiny static server for a local copy of the Save Garage 3D assets (the folder with manifest.json, characters/ and
 wardrobe/), for testing the 3D wardrobe and taking screenshots without savegarage.dev:
 
-    python3 -I tools/serve_assets3d.py <folder> [--port 8907] [--manifest <file>] [--origin <page origin>]...
+    python3 -I tools/serve_assets3d.py <folder> [--port 8907] [--manifest <file>] [--mount <name>=<folder>]...
+        [--origin <page origin>]...
 
 It listens on 127.0.0.1 only, serves files under <folder> and nothing else (no listing, no '..', no symlink out), with
 the headers savegarage.dev sends for /assets3d/ (docs/hosting: long cache, CORS for the page's origin, GLBs not
 compressed again). --manifest serves that file as manifest.json instead of the folder's own (a test manifest).
+--mount thumbs=<folder> serves another folder as <name>/ (the garment pictures of tools/thumbs3d/render.mjs, say).
 --origin: an origin allowed by CORS, as many times as needed; default any (it's this computer only).
 Then set the app's "Save Garage 3D assets address" to http://127.0.0.1:<port>/ (Help, View in 3D).
 No model file is part of Save Garage: they stay in <folder>.
@@ -20,8 +22,9 @@ from urllib.parse import unquote, urlsplit
 TYPES = {'.glb': 'model/gltf-binary', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp'}
 
 
-def make_handler(root, manifest, origins):
+def make_handler(root, manifest, origins, mounts=None):
     root = os.path.realpath(root)
+    mounts = {k: os.path.realpath(v) for k, v in (mounts or {}).items()}
 
     class H(BaseHTTPRequestHandler):
         server_version = 'sg-assets3d'
@@ -52,9 +55,11 @@ def make_handler(root, manifest, origins):
         def do_GET(self, body=True):
             path = unquote(urlsplit(self.path).path)
             rel = path.lstrip('/')
-            f = manifest if rel == 'manifest.json' and manifest else os.path.realpath(os.path.join(root, rel))
+            top, _, sub = rel.partition('/')
+            base = mounts.get(top, root)
+            f = manifest if rel == 'manifest.json' and manifest else os.path.realpath(os.path.join(base, sub if top in mounts else rel))
             ext = os.path.splitext(f)[1].lower()
-            ok = ext in TYPES and '..' not in rel.split('/') and (f == manifest or f.startswith(root + os.sep)) and os.path.isfile(f)
+            ok = ext in TYPES and '..' not in rel.split('/') and (f == manifest or f.startswith(base + os.sep)) and os.path.isfile(f)
             if not ok:
                 self.send_response(404)
                 self.cors()
@@ -81,10 +86,12 @@ def main(argv=None):
     a.add_argument('--port', type=int, default=8907)
     a.add_argument('--manifest')
     a.add_argument('--origin', action='append', default=[])
+    a.add_argument('--mount', action='append', default=[])
     o = a.parse_args(argv)
     if not os.path.isdir(o.folder):
         a.error('no such folder: %s' % o.folder)
-    srv = ThreadingHTTPServer(('127.0.0.1', o.port), make_handler(o.folder, o.manifest and os.path.realpath(o.manifest), set(o.origin)))
+    srv = ThreadingHTTPServer(('127.0.0.1', o.port), make_handler(o.folder, o.manifest and os.path.realpath(o.manifest), set(o.origin),
+                                                                     dict(m.split('=', 1) for m in o.mount)))
     print('serving %s on http://127.0.0.1:%d/' % (o.folder, srv.server_address[1]), flush=True)
     try:
         srv.serve_forever()

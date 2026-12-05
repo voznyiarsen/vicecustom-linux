@@ -125,18 +125,19 @@ def page_csp(html, cfg):
     all live under it). Scripts: the page's own files, three.js under ui/vendor/three and the meshopt decoder, and the
     page's import map by its hash; no other inline script, no eval, no WebAssembly. Connections: this server and blob:
     (the viewer reads a model's own pictures as blobs), plus the Save Garage assets origin while 3D is on. Styles allow
-    inline style attributes (the page sets a few); pictures may be data: or blob: URLs. No workers, plugins, frames or
-    other base."""
+    inline style attributes (the page sets a few); pictures may be data: or blob: URLs, or the assets origin's (the 3D
+    editor's garment pictures). No workers, plugins, frames or other base."""
     import base64
     import hashlib
     hashes = ["'sha256-%s'" % base64.b64encode(hashlib.sha256(m.group(1)).digest()).decode()
               for m in IMPORTMAP.finditer(html)]
-    connect = ["'self'", 'blob:']
+    connect, img = ["'self'", 'blob:'], ["'self'", 'data:', 'blob:']
     o = origin_of(settings(cfg)['assetsBase'])
     if o:
         connect.append(o)
+        img.append(o)                           # the catalogue's garment pictures, hosted with the models
     return '; '.join([
         "default-src 'self'", 'script-src ' + ' '.join(["'self'"] + hashes),
-        "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'",
+        "style-src 'self' 'unsafe-inline'", 'img-src ' + ' '.join(img), "font-src 'self'",
         'connect-src ' + ' '.join(connect), "media-src 'self'", "worker-src 'none'", "object-src 'none'", "base-uri 'none'",
         "form-action 'self'", "frame-ancestors 'none'"])
