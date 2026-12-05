@@ -441,15 +441,33 @@ slots. `leftovers` counts the ones holding a name but no garments, which the gam
 count as empty (each `outfitSlots` entry has `leftover`), so an add may write over one (1.50.0, not tested on a PS5 yet).
 A name with no garments that is the game's "Outfit" (`cbe62f7c`) is a naked outfit the player saved and stays in use.
 
+## GET /api/cloud-check
+
+Check my saves for cloud problems (engine/cloudcheck.py, 1.51.0): what an older send-back left in the saves of the
+open download that a PS Plus cloud copy fails on (CE-100028-1). Nothing is changed. `{"slots": [...], "flagged",
+"fixable", "totalBytes", "fullSetBytes"}`; each slot has `file`, `kind` (`manual` or `autosave`), `imageBytes` (the
+downloaded image), `normalBytes` (the game's own: 8 MiB, the Autosave 20 MiB), `declaredBytes` (what its param.sfo
+declares), `allocation` (`ok`, `repair`, `mismatch` or `unchecked`, as encsave.check_allocation), `saveFileBytes` and
+`packedBytes` (the save file's length and about what the 1.49.0 room gives it), `repacked` (already edited or
+re-packed in this session, so not checked again), `problems` and `unfixable` (codes: `unpacked`, stored uncompressed as
+a send-back before 1.49.0 could leave it; `room`, a save file more than twice what it needs; `allocation_repair`, the
+known mismatch 1.50.0 repairs; `allocation_mismatch`, any other, which a re-pack can't fix; `oversized`, an image bigger
+than the game's own), `flagged` and `fixable` (every problem fixable by `POST /api/cloud-fix`). `totalBytes` is the
+size of everything the PS5 gets back; `fullSetBytes` the Autosave and 15 manual saves at their usual size (140 MiB).
+`{"error": "no_slot"}` (404) without a download from a PS5.
+
 ## GET /api/garage?file=…
 
 What the Garage section shows and offers for this save: `garage.read()` (see [Garage](#garage-vehicles-and-properties)
 below) with the save's `sizeLimit` (the Autosave's 2,080,000 bytes, `null` for a manual save). Read once per save. It
 is about 120 KB, most of it the model catalogue and the 39 properties, which are the same for every save apart from
-`owned`. Each of the save's `vehicles` also has `key` (its record id, `null` without a record), `plate` (the plate the
-save holds for a car parked in a garage spot, its 8 positions with the blanks at the end left off, such as `EN4  76T`
-or `AB   C`; else `null`), `plateEdit` (whether `plates` below can change it) and `plateWhy` (why not: `no_record`,
-`not_parked`, `shared`, `layout`, `street_record` or `no_plate`). `plates` says how a plate is laid out: `length` 8,
+`owned`. Each of the save's `vehicles` also has `key` (its record id, `null` without a record), `plate` (the plate
+its record holds, for every car whose record can be read since 1.51.0, its 8 positions with the blanks at the end left
+off, such as `EN4  76T` or `AB   C`; `null` for the placeholder or no record), `plateState` (`set`, `placeholder` for
+the game's `BOB  RU`, or `none` without a readable record), `plateEdit` (whether `plates` below can change it),
+`plateTested` (`false` where a change isn't tested on a PS5 yet: a placeholder or a street-form record) and `plateWhy`
+(`no_record`, `not_parked`, `shared` or `layout` when it can't be changed; `street_record` or `no_plate` for the two
+untested kinds that can). `plates` says how a plate is laid out: `length` 8,
 `half` 3, `gap` 2 (the positions under the state emblem), `chars` (A-Z and 0-9) and `donor` (`SAV  GAR`).
 
 ## GET /api/stats?file=…
@@ -693,6 +711,7 @@ World tab sets the levels in it).
 | `/api/choose-account` | `{"owner": "<account id>"}` | Answers the download's question when several PS5 accounts have a GTA VI save: while the job's stage is `choose_account`, `job.accounts` lists `{id, name, saves}` and only those ids are accepted |
 | `/api/stunt-edits` | `{"file": "…", "groups": ["jumps", "base", "bridges"], "options": {"challenges": true, "basePar": true}}` | The stat edits that mark those stunt types found and completed, for the page to add to `stats`. When every stunt of a kind is done, the county counters of Progress > Stunts too (stunt jumps 55 / 17 / 13 / 16 / 29 and under-the-bridge flights 67 / 35 / 32 / 17 / 51 for Vice-Dale, Mariana, Leonard, Lummox and Kelly). `options`, each off unless `true` and not on the page yet: `challenges` (stunt jumps done with their challenge: `completionstate` 3, `stuntjumpchallengescompleted.stuntjumps` and, once all 130 are, its county rows; as the game writes them, not tested on a PS5 through this code) and `basePar` (experimental: base jumps under par time, `completionstate` 3, `partimecompleted` and `partimescompleted.basejumps`; no base jump played in the owner's saves). No best-run times or distances are written. Another key or a value that isn't a boolean is dropped |
 | `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}, "items": {...}, "garage": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns`, `items` and `garage` among them). Garage cars a compendium doesn't list yet are added to it, which can move the figure |
+| `/api/cloud-fix` | `{"files": ["sdimg_…", …], "selectionId": "…"}` | Check my saves for cloud problems (1.51.0): re-packs the named saves of the open download, each one the check (`GET /api/cloud-check`) flags and can fix, for PS Plus cloud (CE-100028-1). Each is encrypted again from its decrypted folder with its save file unchanged, through the send-back's own steps (room to stay packed, 1.49.0; param.sfo declaring the image, 1.50.0), and is then ready to send back like an edit (`readyToUpload`, its `changes` one line, "Re-packed for PS Plus cloud"). A job: `{"job": id}`, stages `repacking`, `encrypting`, `importing`, `ready_to_upload`. Refused with `cloud_not_fixable`, before anything is encrypted, when a save isn't flagged, is already edited or re-packed, or has a problem a re-pack can't fix; `selection_changed` for another download |
 | `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "consumables": {...}, "missingAmmo": {...}, "outfits": {...}, "garage": {...}, "fixVariants": true, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `consumables` the Ammo tab's consumables to fill (below), `missingAmmo` ordinary ammo types to add at a full load (below), `outfits` the Wardrobe and gear section's saved outfits (below), `garage` the Garage section's cars and properties (below), `fixVariants: true` makes the weapon variants the characters own equippable (their unlock state to 15, as above; for saves an older version added variants to; refused with `save_unlock_layout` when the lists aren't as expected), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes |
 | `/api/patch-many` | `{"items": [{"slot": "…", "money": [...], …}, …]}` | Saves several saves' edits in one job, one save after the other (at most 32, each save once). Each item is what `/api/patch` takes. While it runs, `job.slotFile`, `job.slotIndex` and `job.slotCount` say which save it is on. A save whose edits change nothing is passed over; any other refusal stops the job there (its `detail` ends with `(save n of N: file)`), and the saves before it stay saved |
 | `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet (bank, Family Savings, bed stash or a character's cash), at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `consumables` edit keeps, per character, the consumables that save's character has fewer of than the most (`"all"` becomes those ids); a character whose inventory that save can't change is named in `skipped` with the reason. A `missingAmmo` edit keeps, per character, the ordinary ammo types that save's character doesn't carry yet (`"all"` becomes those ids). An `outfits` edit keeps, per character, the outfits whose slot is empty in that save (`"all"` becomes those ids); one it has already is dropped, one whose slot holds another outfit there is named in `skipped` (`slot_in_use`, with a `count`), and a save whose saved outfits are laid out otherwise is named with `outfits_layout`. A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. A Standout add needs a new explicitly chosen garage spot, so it is left out with `standout_needs_spot`. Its `plates` aren't copied (they name one save's own cars); a car added with a `plate` keeps it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
@@ -1297,10 +1316,11 @@ without one it gets Save Garage's own `SAV  GAR` (an add without a record has no
 work yet: it goes into the car's record, but on a PS5 after title update 930.087.001 an added car called with the phone
 came with a plate of the game's own. The field stays for a later fix. The log's `plate`,
 `to` and `from` are plates as `read()` shows them. `plates` changes the plate of a car the save has, named by its record id (`key`) with
-the plate `read()` gave (`from`): only the 8 plate bytes and the record's CRC-32 change. Only a car parked in a garage
-spot whose record is in the garage form (the plate TLV alone) and holds a real plate is changed (`read_only`
-otherwise): such a record keeps the car's plate from save to save, while a street record swaps it for the placeholder
-`BOB  RU` from one save to the next, and a car parked while its street record held the placeholder keeps it. Edition,
+the plate `read()` gave (`from`, `""` for the placeholder): only the 8 plate bytes and the record's CRC-32 change. Only
+a car parked in a garage spot is changed (`read_only` otherwise). A record in the garage form (the plate TLV alone)
+holding a real plate keeps the car's plate from save to save (PS5-tested). Since 1.51.0 a garage-form record holding
+the placeholder `BOB  RU`, and a street record (which the game may swap for the placeholder from one save to the next),
+can be changed too, the same way; not tested on a PS5 yet. Edition,
 personal and impounded cars and the story cars of a safehouse's parking are left alone. A key no car has, or another
 plate than `from`, is `stale_item`; a car whose record holds the new plate already is skipped. Tested on a PS5 after
 title update 930.087.001: a parked car shows its new plate in the game, a short left half too (`AB   CDE`).

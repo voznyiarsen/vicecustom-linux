@@ -2924,3 +2924,13 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .sh-fix-h { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .3rem; }
 .sh-fix-list { margin: .3rem 0 .5rem; padding-inline-start: 1.1rem; font-size: var(--sg-text-small); }
 .sh-fix-list .note { margin-inline-start: .3rem; }
+
+/* Check my saves for cloud problems (1.51.0): each save's findings on their own lines */
+.cloud-check .cloud-list { margin: 12px 0; padding-left: 1.2em; display: grid; gap: 10px; }
+.cloud-check .cloud-list span { display: block; }
+.cloud-check .cloud-list .is-bad strong { color: var(--sg-sign-red-text); }
+
+/* a car whose record holds no plate (garage.py plateState: the placeholder, or no record yet), and a plate shown read-only */
+.ga-mini-plate.is-none { background: transparent; border: 1px dashed var(--sg-line-2); color: var(--sg-text-2);
+  font-family: inherit; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+.ga-plate-pv.ga-plate-ro { margin: .25rem 0 .4rem; }

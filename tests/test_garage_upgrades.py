@@ -200,15 +200,17 @@ class GarageUpgrades(unittest.TestCase):
         self.assertTrue(r['upgrades']['tested'])
 
         by_key = {v['key']: v for v in r['vehicles']}
-        # Placeholder plate blocks plateEdit, not upgradeEdit
+        # Placeholder plate: since 1.51.0 its plate can be set too (not PS5-tested), and upgrades as before
         c0 = by_key['00001001']
-        self.assertFalse(c0['plateEdit'])
-        self.assertEqual(c0['plateWhy'], 'no_plate')
+        self.assertTrue(c0['plateEdit'])
+        self.assertFalse(c0['plateTested'])
+        self.assertEqual((c0['plateWhy'], c0['plateState'], c0['plate']), ('no_plate', 'placeholder', None))
         self.assertTrue(c0['upgradeEdit'])
         self.assertEqual(c0['upgrades'], {'installed': ['nitrous'], 'canAdd': ['transmission'], 'blocked': ['turbo']})
 
-        # Street record blocks both
+        # Street record blocks upgrades; its plate is shown and can be changed (1.51.0, not PS5-tested)
         c1 = by_key['00001002']
+        self.assertEqual((c1['plate'], c1['plateEdit'], c1['plateTested']), ('EN4  76T', True, False))
         self.assertFalse(c1['upgradeEdit'])
         self.assertEqual(c1['upgradeWhy'], 'street_record')
         self.assertIsNone(c1['upgrades'])

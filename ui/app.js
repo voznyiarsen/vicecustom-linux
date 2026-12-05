@@ -94,6 +94,7 @@
     key_rate_wait: 'GarlicSaves is getting too many requests right now, so it is briefly limiting them.',
     choose_account: 'Choose the PS5 account', downloading: 'Downloading your save', decrypting: 'Decrypting your save', ready: 'Your save is ready to edit',
     patching: 'Applying your edits', encrypting: 'Encrypting the edited save', importing: 'Getting the save ready to send',
+    repacking: 'Re-packing the save for PS Plus cloud',
     local_saved: 'Edits saved on this computer', recover_check: 'Checking your file and this download’s backup',
     ready_to_upload: 'Edits saved and ready to send', preparing: 'Preparing the transfer',
     resigning: 'Signing the saves for the other account', resign_check: 'Checking the copy for the other account', waiting_receipts: 'Waiting for the remaining files', waiting_console: 'Waiting for Data Transfer on the PS5',
@@ -232,6 +233,7 @@
     save_fix_not_applicable: 'This save isn’t stuck the way this fix repairs, so it is left as it is.',
     save_unknown_fix: 'Save Garage doesn’t know this story fix. Reload the page and try again.',
     no_change: 'Nothing changed. Edit a value first.',
+    cloud_not_fixable: 'These saves changed since the check, or a re-pack can’t fix one of them. Check your saves again.',
     port_in_use: 'Ports 1004 to 1006 are already in use. Close any other save-transfer tool or another copy of Save Garage.',
     upload_incomplete: 'Only part of the save reached the PS5. Your backup is safe, so send it again.',
     // every file arrived whole, but the PS5 sent no finish (GitHub issue #125: the save was fine in the game)
@@ -780,6 +782,7 @@
     if (recent && !recent.closest('details:not([open])')) showRecent(recent);
     const pendingDec = main.querySelector('[data-pending-decrypt]');
     if (pendingDec) showPendingDecrypt(pendingDec);
+    if (main.querySelector('[data-cloud-check]')) cloudMount();      // Check my saves for cloud problems (cloudcheck.py)
     if (newView && motionOK()) { main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering'); }   // a new screen rises in
     if (view === 'edit' && S.tab === 'teleport' && main.querySelector('[data-tpm-host]')) tpMount();   // the 3D map, moved into this drawing
     w3dMount();                                  // the Wardrobe's 3D outfit view, moved into this drawing (or let go)
@@ -2463,7 +2466,7 @@
     }).join('');
     const expPicked = ['lucia', 'jason'].reduce((n, w) => n + gunModeList(picks, 'experimental', w).length, 0);
     const expSection = `<details class="plat-more guns-exp" data-keep="expGuns" ${S.keep.expGuns || expPicked ? 'open' : ''}><summary><span class="pm-text"><span>More guns</span>${riskTag('experimental')}</span></summary>
-        <div class="plat-more-body"><p class="note">Additional guns whose default parts come from game-written saves, plus verified guns not yet checked on the other character. Not tested on a PS5 yet.</p>
+        <div class="plat-more-body"><p class="note">Additional guns whose default parts come from game-written saves or the game’s own item data, plus verified guns not yet checked on the other character. Not tested on a PS5 yet.</p>
         <div class="fields">${expRows}</div></div></details>`;
     const armory = armorySection(G, picks);
     const offered = new Set(known.map(g => g.id));       // a gun one character can't be given but the other can isn't listed
@@ -5710,7 +5713,7 @@
     const plateEdit = v.key && g.plates[v.key], shownPlate = plateEdit ? plateEdit.to : v.plate;
     if (shownPlate) {
       pills.push(`<span class="ga-mini-plate${plateEdit ? ' is-edited' : ''}"${v.key ? ` id="ga-mp-${esc(v.key)}"` : ''} data-no-i18n dir="ltr" title="${esc(T('License plate'))}">${esc(shownPlate)}</span>`);
-    }
+    } else pills.push(gaNoPlate(v, v.key ? `ga-mp-${esc(v.key)}` : ''));
     if (v.upgradeEdit && v.key && v.upgrades) {
       const items = G?.upgrades?.items || [];
       const have = v.upgrades.installed || [], picked = g.upgrades[v.key] || [];
@@ -5744,7 +5747,8 @@
     if (g.replace[o.id]) return `<div class="ga-car-acts"><button class="btn small quiet" data-act="ga-repl-undo" data-spot="${spot}" aria-describedby="${sid}-n">${ic('restore')}Keep this car</button></div>`;
     const replacing = S.ga.replaceFor && S.ga.replaceFor.file === file && S.ga.replaceFor.spot === o.id;
     const canReplace = v.where === 'garage';
-    const canCustom = !!(v.plateEdit || v.upgradeEdit || (v.installedParts || []).length);
+    // every car with a record opens Customize: its plate is in the record, to change or (where it can't be) to see why
+    const canCustom = !!(v.plateEdit || v.upgradeEdit || (v.installedParts || []).length || (v.record && v.where === 'garage'));
     const open = !!S.ga.open[`${file}:${o.id}`];
     const staged = gaCarStagedCount(file, v);
     const custBtn = canCustom
@@ -5826,7 +5830,7 @@
       looseCount ? `<button type="button" class="ga-pill${gk === '__loose' ? ' is-on' : ''}" data-act="ga-gfilter" data-key="__loose" aria-pressed="${gk === '__loose'}"><span>Not in a garage</span><span class="n" data-no-i18n>${nf.format(looseCount)}</span></button>` : '',
     ].filter(Boolean).join('');
     return `<div class="group ga-own"><div class="section-head"><h3>Your garages</h3>${riskTag('tested')}
-        <p id="ga-plate-help">Select Customize on a parked car to change its plate or install Turbo, Transmission, and Nitrous — confirmed on a PS5. Plates take up to 3 letters or numbers on each side of the state emblem (3 on the right). Engine stages and visual mods vary by vehicle and aren’t editable yet.</p></div>
+        <p id="ga-plate-help">Select Customize on a parked car to change its plate or install Turbo, Transmission and Nitrous, confirmed on a PS5. Plates take up to 3 letters or numbers on each side of the state emblem (3 on the right). Engine stages and visual mods vary by vehicle and aren’t editable yet.</p></div>
       <p class="note">${esc(T(GA_TAG_NOTE))}</p>
       <div class="ga-mine-bar">
         <span class="search ga-mine-search">${ic('search')}<input type="search" id="ga-mine-q" placeholder="Search your vehicles, plates or garages" aria-label="Search your vehicles" value="${esc(S.ga.mineQ || '')}" data-ga-mine-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
@@ -5965,7 +5969,7 @@
         const lid = 'ga-l-' + (rid ? String(rid).replace(/[^0-9a-z]/gi, '-') : idx);
         const ownerTag = v.owner === 'jason' ? '<span class="ga-flag is-jason">Jason</span>' : v.owner === 'lucia' ? '<span class="ga-flag is-lucia">Lucia</span>' : '';
         const modTag = v.modded ? `<span class="ga-flag is-modded"${v.slotModel ? ` title="${esc(`${T('Its inventory slot is for another model:')} ${v.slotModel}`)}"` : ''}>Modded</span>` : '';
-        const plateTag = v.plate && !rm ? `<span class="ga-mini-plate" data-no-i18n dir="ltr" title="${esc(T('License plate'))}">${esc(v.plate)}</span>` : '';
+        const plateTag = rm ? '' : v.plate ? `<span class="ga-mini-plate" data-no-i18n dir="ltr" title="${esc(T('License plate'))}">${esc(v.plate)}</span>` : gaNoPlate(v);
         const activeTag = v.tracked ? `<span class="ga-flag is-active" title="${esc(T('Currently active or last driven in game'))}">Active car</span>` : '';
         const noRecTag = !v.record && v.where !== 'exclusive' ? `<span class="ga-flag" title="${esc(T('Without a parts record the game spawns the car without wheels.'))}">No parts record</span>` : '';
         const topRight = [rm ? '<span class="ga-flag warn">Will be removed</span>' : '', modTag, activeTag].filter(Boolean).join('');
@@ -6069,14 +6073,32 @@
         <span class="ga-plate-pv" id="${id}-pv" data-no-i18n dir="ltr" title="${esc(T(o.pick ? 'As written into the car record' : 'As the game shows it'))}">${gaPlatePic(pic)}</span></span></div>`;
   }
   const gaPlateErr = id => `<span class="ga-plate-err" id="${id}" role="status" hidden></span>`;
+  // a car whose record holds no plate (garage.py plateState): the game's placeholder, or no record yet (1.51.0, NeoK182:
+  // "most of my cars didn't even show a plate")
+  const GA_NO_PLATE = {placeholder: 'No plate saved', none: 'No plate yet'};
+  const GA_NO_PLATE_HELP = {placeholder: 'The save holds the game’s placeholder plate (BOB RU) for this car, not a plate of its own. The game picks a plate when the car comes out.',
+    none: 'This car has no car record yet, so it has no plate in the save. The game gives it one the first time it comes out.'};
+  const gaNoPlateKind = v => v.plateState === 'placeholder' ? 'placeholder' : 'none';
+  const gaNoPlate = (v, id = '') => `<span class="ga-mini-plate is-none"${id ? ` id="${id}"` : ''} title="${esc(T(GA_NO_PLATE_HELP[gaNoPlateKind(v)]))}">${esc(GA_NO_PLATE[gaNoPlateKind(v)])}</span>`;
+  // why a parked car's plate can't be changed here (garage.py _plates' why)
+  const GA_PLATE_WHY = {
+    not_parked: 'Save Garage changes the plate of a car in one of your garage spots. This one stands somewhere else, such as a safehouse’s parking, so its plate is left as it is. Park it in a garage spot and save in the game, then you can change it.',
+    no_record: 'This car has no car record yet, so it has no plate in the save. The game gives it one the first time it comes out. Park it in a garage and save in the game, then you can change it.',
+    shared: 'Another car shares this car’s record, so Save Garage leaves its plate alone.',
+    layout: 'This car’s record isn’t laid out the way the game writes one, so Save Garage leaves its plate alone.'};
   function gaPlateCtl(file, v, sid) {
     if (!v.plateEdit || !v.key) return '';
     const p = gaDraft(file).plates[v.key], k = esc(v.key), h = p ? gaParsePlate(p.to) : gaHalves(v.plate) || {l: '', r: ''};
     // the stored plate is too short to stay (its last spot is blank): the game shows the car's registered plate instead,
     // so warn until the player sets one that sticks. Clears once they type a new plate.
-    const warn = v.plateReverts && !p ? `<p class="note warn" id="ga-plate-revert-${k}">This plate is too short, so in game the car keeps its own registered plate instead. Put 3 characters on the right of the emblem (the left side can be shorter) to set one that stays, for example “AB CDE”.</p>` : '';
+    // 1.51.0: a placeholder plate or a street-form record can be changed too, not tested on a PS5 yet
+    const untested = v.plateWhy === 'no_plate' ? 'The save holds no plate for this car (the game’s placeholder, BOB RU), so the game picks one when it comes out. Setting a plate here isn’t tested on a PS5 yet.'
+      : v.plateWhy === 'street_record' ? 'The game sometimes saves this car’s plate as its placeholder instead. Changing it isn’t tested on a PS5 yet, and the new plate may not stay.' : '';
+    const warn = (untested ? `<p class="note" id="ga-plate-untested-${k}">${untested}</p>` : '') + (v.plateReverts && !p ? `<p class="note warn" id="ga-plate-revert-${k}">This plate is too short, so in game the car keeps its own registered plate instead. Put 3 characters on the right of the emblem (the left side can be shorter) to set one that stays, for example “AB CDE”.</p>` : '');
+    // the error's id goes last: the typing handler finds the error box as the last of them
+    const desc = [`${sid}-n`, untested ? `ga-plate-untested-${k}` : '', v.plateReverts && !p ? `ga-plate-revert-${k}` : '', `ga-plate-err-${k}`].filter(Boolean).join(' ');
     return gaPlateField({id: `ga-plate-${k}`, data: `data-ga-plate="${k}"`, l: h.l, r: h.r, pic: p && !h.error ? gaLay(h.l, h.r) : v.plate || '',
-      describe: `${sid}-n ga-plate-err-${k}${warn ? ` ga-plate-revert-${k}` : ''}`}) + gaPlateErr('ga-plate-err-' + k) + warn;
+      describe: desc}) + gaPlateErr('ga-plate-err-' + k) + warn;
   }
   function gaUpgradeCtl(file, v, sid) {
     const G = S.garage[file], items = G?.upgrades?.items;
@@ -6111,9 +6133,13 @@
     if (upHtml) secs.push(upHtml);
     if (v.plateEdit && v.key) {
       const edited = !!g.plates[v.key];
-      secs.push(`<div class="ga-mod-sec"><div class="ga-mod-sec-head"><span class="ga-mod-sec-title">License plate</span>
+      secs.push(`<div class="ga-mod-sec"><div class="ga-mod-sec-head"><span class="ga-mod-sec-title">License plate${v.plateTested === false ? ` ${riskTag('experimental')}` : ''}</span>
         <button type="button" class="btn small quiet" id="ga-plate-reset-${k}" data-act="ga-plate-reset" data-key="${k}"${edited ? '' : ' hidden'}>${ic('restore')}Reset</button></div>
         ${gaPlateCtl(file, v, sid)}</div>`);
+    } else if (v.record) {                        // the plate the record holds, and why it can't be changed here
+      secs.push(`<div class="ga-mod-sec"><div class="ga-mod-sec-head"><span class="ga-mod-sec-title">License plate</span><span class="ga-mod-ro">In save</span></div>
+        ${v.plate ? `<span class="ga-plate-pv ga-plate-ro" data-no-i18n dir="ltr" title="${esc(T('As the game shows it'))}">${gaPlatePic(v.plate)}</span>` : ''}
+        <p class="note">${esc(GA_PLATE_WHY[v.plateWhy] || GA_PLATE_WHY.layout)}</p></div>`);
     }
     if ((v.installedParts || []).length) {
       const pills = v.installedParts.map(p => `<span class="ga-part-pill">${esc(p)}</span>`).join('');
@@ -6818,7 +6844,7 @@
     else a = g.add[el.dataset.gaPickPlate];
     if (!problem && v) {
       const t = gaPlateText(l, r);
-      if (none || t === v.plate) delete g.plates[v.key]; else g.plates[v.key] = {key: v.key, from: v.plate, to: t};
+      if (none || t === v.plate) delete g.plates[v.key]; else g.plates[v.key] = {key: v.key, from: v.plate || '', to: t};   // '' for the placeholder
     } else if (!problem && a) {
       if (none) delete a.plate; else a.plate = gaPlateText(l, r);
     }
@@ -6838,7 +6864,12 @@
       }
       if (li) { li.classList.toggle('is-new', dirtyCar); li.classList.toggle('is-taken', !dirtyCar); }
       const mp = document.getElementById('ga-mp-' + v.key);
-      if (mp) { const pe = g.plates[v.key]; mp.textContent = pe ? pe.to : (v.plate || ''); mp.classList.toggle('is-edited', !!pe); }
+      if (mp) {                                 // a car with no plate in its record shows "No plate saved" until one is typed
+        const pe = g.plates[v.key], none = !pe && !v.plate;
+        mp.textContent = pe ? pe.to : v.plate || T(GA_NO_PLATE[gaNoPlateKind(v)]);
+        mp.classList.toggle('is-edited', !!pe); mp.classList.toggle('is-none', none);
+        if (none) mp.removeAttribute('data-no-i18n'); else mp.setAttribute('data-no-i18n', '');
+      }
       const rst = document.getElementById('ga-plate-reset-' + v.key);
       if (rst) rst.hidden = !g.plates[v.key];
       const cust = li?.querySelector('.ga-cust-btn');
@@ -8562,6 +8593,61 @@
         <button class="save" data-act="sendto" data-user="${esc(u.id)}" aria-pressed="${target?.id === u.id}"><span class="t" data-no-i18n>${esc(u.name)}</span></button>`).join('')}</div></div>`;
   }
 
+  // ---- Check my saves for cloud problems (engine/cloudcheck.py, 1.51.0): what an older send-back left in the saves of
+  // this download that a PS Plus cloud copy fails on (CE-100028-1), and one action that re-packs only those saves. The
+  // page asks /api/cloud-check once per download (and again after a re-pack or an edit); nothing changes until Re-pack.
+  const CLOUD_PROBLEM = {
+    unpacked: 'Stored uncompressed, about 3 times the size the game writes. An older Save Garage (before 1.49.0) or another editor sent it back like this.',
+    room: 'Its save file is far bigger than the save inside needs: room an older send-back left behind.',
+    allocation_repair: 'Its image is bigger than its param.sfo declares, the pattern Save Garage 1.50.0 repairs.',
+    allocation_mismatch: 'Its image isn’t the size its param.sfo declares, in a way Save Garage can’t repair. A re-pack won’t fix this one: in the game, save over this slot from a save that works, or delete it on the PS5.',
+    oversized: 'Its image is bigger than the game makes this kind of save. A re-pack makes its param.sfo declare that size.'};
+  const cloudSig = st => `${st.selectionId}|${(st.slots || []).map(x => x.modified ? 1 : 0).join('')}`;
+  const cloudMb = n => `${(n / 1e6).toFixed(1)} MB`;
+  async function cloudMount(force) {
+    const st = S.state, C = S.cloud ||= {};
+    if (!st?.hasSession || st.localEdit) return;
+    const sig = cloudSig(st);
+    if (!force && C.sig === sig && (C.report || C.busy || C.error)) { cloudDraw(); return; }
+    C.sig = sig; C.busy = true; C.error = null; cloudDraw();
+    try { C.report = await api('/api/cloud-check'); } catch (e) { C.report = null; C.error = e.code || 'request_failed'; }
+    C.busy = false; if (C.sig === cloudSig(S.state)) cloudDraw();
+  }
+  function cloudDraw() {
+    const host = main.querySelector('[data-cloud-check]'), C = S.cloud || {}, st = S.state;
+    if (!host) return;
+    const r = C.report, busy = running();
+    const head = `<div class="lf-head"><h2 class="h3" id="cloud-h">Check my saves for cloud problems</h2></div>
+      <p class="detail">If a PS Plus cloud copy of your saves won’t download (CE-100028-1), a save sent back by an older Save Garage may be the cause. This checks every save of this download. Nothing changes until you choose to re-pack.</p>`;
+    let body = '';
+    if (C.busy) body = '<p class="note" role="status">Checking your saves…</p>';
+    else if (C.error) body = `<div class="callout danger" role="alert">${esc(ERR[C.error] || ERR.internal)}</div>`;
+    else if (r) {
+      const rows = r.slots.filter(x => x.flagged || x.repacked);
+      const name = x => { const sl = (st.slots || []).find(y => y.file === x.file) || {file: x.file, inner: x.file}; return `${esc(label(sl))}: <span data-no-i18n>${esc(missionName(sl))}</span>`; };
+      const total = r.totalBytes ? `<p class="note">Together the saves of this download take ${esc(cloudMb(r.totalBytes))}. The Autosave and all 15 manual saves take about ${esc(cloudMb(r.fullSetBytes))}, so a total like this isn’t too big in itself: the PS5 checks each save on its own when it downloads the cloud copy.</p>` : '';
+      const list = rows.length ? `<ul class="cloud-list">${rows.map(x => `<li class="${x.repacked ? 'is-done' : x.fixable ? 'is-fix' : 'is-bad'}"><strong>${name(x)}</strong>
+          ${x.repacked && !x.flagged ? '<span>Already re-packed in this session. It goes back with the fixes of 1.49.0 and 1.50.0.</span>'
+            : x.problems.map(c => `<span>${esc(CLOUD_PROBLEM[c] || c)}</span>`).join('')}
+          ${x.imageBytes && x.imageBytes !== x.normalBytes ? `<span class="note">Image ${esc(cloudMb(x.imageBytes))}, the game’s own ${esc(cloudMb(x.normalBytes))}.</span>` : ''}</li>`).join('')}</ul>` : '';
+      const n = r.fixable;
+      const fix = n ? `<div class="callout info"><p><strong>What a re-pack does</strong></p>
+          <p>Each save marked above is encrypted again from this download, unchanged: your progress in it stays exactly as it is. It gets room to stay compressed (the 1.49.0 fix) and a param.sfo that matches its image (the 1.50.0 fix). Then send your saves back as usual: delete the GTA VI save on the PS5 and click Send save to PS5. The other saves go back exactly as downloaded. When the PS5 has them, upload to PS Plus again so the cloud copy is replaced.</p></div>
+        <div class="row"><button class="btn primary" type="button" data-act="cloud-fix" ${busy ? 'disabled' : ''}>${ic('refresh')}${n === 1 ? 'Re-pack 1 save' : `Re-pack ${nf.format(n)} saves`}</button></div>` : '';
+      const clean = !r.flagged ? `<p class="callout ok" role="status">${r.slots.length === 1 ? 'No cloud problems found in the save of this download.' : `No cloud problems found in the ${nf.format(r.slots.length)} saves of this download.`}</p>` : '';
+      body = clean + list + total + fix;
+    }
+    host.innerHTML = `<section class="panel cloud-check" aria-labelledby="cloud-h">${head}${body}
+      <div class="row"><button class="btn small quiet" type="button" data-act="cloud-check" ${C.busy || busy ? 'disabled' : ''}>${ic('search')}Check my saves again</button></div>${jobBox('repack')}</section>`;  renderJob();
+  }
+  const CLOUD_HOST = '<div data-cloud-check></div>';
+  function cloudFix() {
+    const r = S.cloud?.report, st = S.state;
+    if (!r || running()) return;
+    const files = r.slots.filter(x => x.fixable).map(x => x.file);
+    if (files.length) act('/api/cloud-fix', {files, selectionId: st.selectionId});
+  }
+
   function viewSend() {
     const st = S.state;
     const job = st.job || {};
@@ -8606,7 +8692,7 @@
     }
     if (!st.readyToUpload && !target) {
       return `<section class="title-card"><span class="chip">Step ${stepNo('send', st)}</span><h1>Nothing to send yet</h1><p>Save some edits first. They’ll wait here until you send them.</p></section>
-        <div class="stack"><div class="row"><button class="btn primary" data-act="go" data-view="edit">Edit a save</button></div>${accountChoice(st)}${jobBox('restore upload')}${stallSlot}</div>`;
+        <div class="stack"><div class="row"><button class="btn primary" data-act="go" data-view="edit">Edit a save</button></div>${accountChoice(st)}${jobBox('restore upload')}${stallSlot}${CLOUD_HOST}</div>`;
     }
     return `
       <section class="title-card"><span class="chip">Step ${stepNo('send', st)}</span><h1>Send your save back</h1>
@@ -8633,6 +8719,7 @@
         <div class="row"><button class="btn primary" data-act="upload" ${(S.deleted || S.overwrite) && !running() ? '' : 'disabled'}>${ic('send', 1)}Send save to PS5</button>
           <button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Undo all edits</button></div>
         ${jobBox('upload restore')}${stallSlot}
+        ${uploading ? '' : CLOUD_HOST}
       </div>`;
   }
   // under the job box: the network checklist when the upload sits at "PS5 connected" (renderStall). The slot stays in
@@ -9507,6 +9594,7 @@
   const STAGES = {pair: ['pair_waiting_console', 'pair_reading', 'paired'], download: ['connecting', 'need_power', 'reading_list', 'downloading', 'decrypting', 'ready'],
     patch: ['patching', 'encrypting', 'importing', 'ready_to_upload'], upload: ['preparing', 'waiting_console', 'console_connected', 'transferring', 'uploaded'],
     recover: ['recover_check', 'encrypting', 'importing', 'ready_to_upload'],
+    repack: ['repacking', 'encrypting', 'importing', 'ready_to_upload'],
     'enc-open': ['enc_decrypting', 'enc_checking', 'enc_opened'], 'enc-export': ['enc_preparing', 'encrypting', 'enc_checking', 'enc_exported']};
   // waiting_receipts: the PS5 closed its side before the last files were confirmed, still part of sending (PR #32)
   const STAGE_AT = {key_retry: 'connecting', key_rate_wait: 'connecting', choose_account: 'reading_list', resigning: 'preparing', resign_check: 'preparing',
@@ -9867,6 +9955,8 @@
     if (a === 'support-open') { supportPanel(); return; }       // the question's Support Save Garage: the tip choices
     if (a === 'support-later' || a === 'support-close') { supportClose(); return; }
     if (a === 'art-preview') { openLightbox(b.dataset, b); return; }
+    if (a === 'cloud-check') { S.localError = null; cloudMount(true); return; }
+    if (a === 'cloud-fix') { cloudFix(); return; }
     if (a === 'm3d') { openM3d(b.dataset, b); return; }
     if (a.startsWith('w3d-')) { w3dAct(a, b); return; }
     if (a.startsWith('w3e-')) { w3eAct(a, b); return; }
