@@ -82,7 +82,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .lang .icon { width: 1rem; height: 1rem; }
 .lang select {
   appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: var(--sg-text-1); font-size: var(--sg-text-label); font-weight: 600;
-  padding: .3rem 1.4rem .3rem .1rem; cursor: pointer; border-radius: var(--sg-radius-pill);
+  padding: .3rem 1.4rem .3rem .1rem; cursor: pointer; border-radius: var(--sg-radius-pill); min-width: 0; min-height: 0;
   background-image: linear-gradient(45deg, transparent 50%, var(--sg-text-2) 50%), linear-gradient(135deg, var(--sg-text-2) 50%, transparent 50%);
   background-position: calc(100% - 10px) 55%, calc(100% - 5px) 55%; background-size: 5px 5px; background-repeat: no-repeat;
 }
@@ -148,6 +148,36 @@ main.is-entering { animation: sg-rise var(--sg-dur-medium) var(--sg-ease-out); }
 .title-card p + p { margin-top: -.2rem; }
 .title-card strong { color: var(--sg-text-1); font-weight: 600; font-variant-numeric: tabular-nums; }
 .title-card strong.gold { color: var(--sg-text-projected); }
+
+/* ================================================================ selects: one dropdown for the whole app
+   Every <select> looks the same: the input surface and border, a drawn chevron (no native arrow), padding that keeps
+   the text clear of it, a width that fits its longest option where the row has room (width: auto is the widest option;
+   max-width keeps it inside its column, where a long choice ends in an ellipsis), dark option lists, the inputs' focus
+   ring and the buttons' disabled look. Two sizes, like the buttons: 36 px by default, 44 px in a form's own row (the
+   rule after this one). The masthead's language pill (.lang select) is the one deliberate exception. */
+select {
+  appearance: none; -webkit-appearance: none; color-scheme: dark;
+  box-sizing: border-box; width: auto; max-width: 100%; min-width: 7.5rem; min-height: var(--sg-control-h-sm);
+  padding: 0 2.2rem 0 .75rem; border-radius: var(--sg-radius-sm); border: 1px solid var(--sg-input-border);
+  background-color: var(--sg-input-bg); color: var(--sg-text-1); font: 600 var(--sg-text-small)/1.2 var(--sg-font-text);
+  text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--sg-text-2) 50%), linear-gradient(135deg, var(--sg-text-2) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 52%, calc(100% - 10px) 52%; background-size: 6px 6px; background-repeat: no-repeat;
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out);
+}
+select option, select optgroup { background-color: var(--sg-surface-2); color: var(--sg-text-1); font-weight: 500; }
+select optgroup { color: var(--sg-text-2); font-weight: 700; }
+select option:disabled { color: var(--sg-text-3); }
+@media (hover: hover) and (pointer: fine) { select:hover:not(:disabled) { border-color: var(--sg-input-border-hover); } }
+select:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
+select:disabled { opacity: .42; cursor: not-allowed; }
+[dir="rtl"] select { padding: 0 .75rem 0 2.2rem; background-position: 10px 52%, 16px 52%; }
+/* the large size: a form's own row (Save slot, the weapon picker) */
+.plat-slot select, .wd-gun select { min-height: var(--sg-control-h); padding: 0 2.4rem 0 .9rem; border-radius: var(--sg-radius-md); font-size: var(--sg-text-body);
+  background-position: calc(100% - 18px) 52%, calc(100% - 12px) 52%; }
+[dir="rtl"] :is(.plat-slot, .wd-gun) select { padding: 0 .9rem 0 2.4rem; background-position: 12px 52%, 18px 52%; }
+/* full width where the column is the select's own (a labelled field in a grid) */
+.ga-sel select, .plat-slot select, .ge-slot select, .opv-3d-opts select { width: 100%; }
 
 /* ================================================================ buttons: pills, one primary per view */
 .btn {
@@ -894,7 +924,6 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .wd-3d-link .icon { width: .78rem; height: .78rem; flex: none; }
 button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .ga-vcard-title > .wd-3d-link, .ga-mrow > .wd-3d-link { flex: none; margin-inline-start: .4rem; }
-.ga-card-foot { gap: .4rem; }
 .wd-3d-link.is-sm { min-height: 1.55rem; padding: .08rem .46rem; font-size: .72rem; }
 .wd-3d-link.is-cand { border-style: dashed; border-color: rgb(251 210 107 / .45); background: rgb(251 210 107 / .08); color: var(--sg-text-projected); }
 @media (hover: hover) and (pointer: fine) {
@@ -1014,7 +1043,6 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .opv-3d-tools .btn { flex: 1 1 2.6rem; justify-content: center; min-height: 2.25rem; padding-inline: .4rem; }
 .opv-3d-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .4rem; }
 .opv-3d-opts .ga-sel { min-width: 0; }
-.opv-3d-opts select { width: 100%; }
 .opv-3d-msg { margin: 0; min-height: 1.2em; font-size: var(--sg-text-label); color: var(--sg-text-2); }
 .opv-3d-msg:empty { display: none; }
 .opv-3d-msg.is-err { color: var(--sg-text-1); }
@@ -1068,7 +1096,7 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .w3e-fine { margin: 0; font-size: var(--sg-text-label); line-height: 1.45; color: var(--sg-text-3); max-width: 60ch; }
 .w3e-count { font-size: var(--sg-text-label); color: var(--sg-text-3); font-variant-numeric: tabular-nums; }
 .w3e-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
-.w3e :is(button, summary, select, input):focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.w3e :is(button, summary, input):focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
 
 /* who: two big cards */
 .w3e-whos { display: flex; gap: .5rem; }
@@ -1347,17 +1375,6 @@ button.w3e-wpic { cursor: pointer; }
 .wd-exp .note { margin: 0; }
 .wd-exp-list { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: .2rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .wd-gun { display: grid; gap: .35rem; max-width: 26rem; margin-bottom: var(--sg-space-4); font-size: var(--sg-text-small); color: var(--sg-text-2); }
-.wd-gun select {
-  appearance: none; -webkit-appearance: none; min-height: var(--sg-control-h); padding: 0 2.4rem 0 .9rem; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-input-border);
-  background-color: var(--sg-input-bg); color: var(--sg-text-1); font-weight: 600; font-size: var(--sg-text-body); cursor: pointer;
-  background-image: linear-gradient(45deg, transparent 50%, var(--sg-text-2) 50%), linear-gradient(135deg, var(--sg-text-2) 50%, transparent 50%);
-  background-position: calc(100% - 18px) 52%, calc(100% - 12px) 52%; background-size: 6px 6px; background-repeat: no-repeat;
-  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out);
-}
-.wd-gun select option { background: var(--sg-surface-2); color: var(--sg-text-1); }
-@media (hover: hover) and (pointer: fine) { .wd-gun select:hover { border-color: var(--sg-input-border-hover); } }
-.wd-gun select:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
-[dir="rtl"] .wd-gun select { padding: 0 .9rem 0 2.4rem; background-position: 12px 52%, 18px 52%; }
 .wd-tools .toggle { flex-basis: 100%; }
 .wd-tools { justify-content: space-between; }
 .wd-tools .search { flex: 1 1 16rem; }
@@ -1467,7 +1484,7 @@ button.w3e-wpic { cursor: pointer; }
 .oe-kit-txt .sub { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; color: var(--sg-text-3); font-size: var(--sg-text-label); }
 .oe-kit-txt .sub > span:not(:last-child)::after { content: "·"; padding-inline-start: .5rem; color: var(--sg-line-2); }
 .oe-kit-txt .ga-flags { margin-top: .1rem; }
-.oe-hash { padding: .05rem .4rem; border: 1px solid var(--sg-line-1); border-radius: var(--sg-radius-sm); background: none; color: var(--sg-text-3);
+.oe-hash { min-height: 1.5rem; padding: .05rem .4rem; border: 1px solid var(--sg-line-1); border-radius: var(--sg-radius-sm); background: none; color: var(--sg-text-3);
   font-family: var(--sg-font-mono); font-size: .75rem; font-weight: 500; letter-spacing: var(--sg-tracking-code); cursor: copy; direction: ltr; user-select: all; }
 @media (hover: hover) and (pointer: fine) { .oe-hash:hover { color: var(--sg-text-1); border-color: var(--sg-line-2); } }
 .oe-hash:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 1px; }
@@ -1552,7 +1569,7 @@ button.w3e-wpic { cursor: pointer; }
 
 /* Segmented Garage sub-tabs */
 .ga-tabs {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; padding: .35rem;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: .35rem; padding: .35rem;
   margin-bottom: var(--sg-space-5); border-radius: var(--sg-radius-md);
   background: var(--sg-surface-sunken); border: 1px solid var(--sg-line-1);
 }
@@ -1564,7 +1581,7 @@ button.w3e-wpic { cursor: pointer; }
   transition: background-color var(--sg-dur-fast) var(--sg-ease-out), border-color var(--sg-dur-fast) var(--sg-ease-out), color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out);
 }
 .ga-tab .icon { width: 1rem; height: 1rem; flex: none; opacity: .82; }
-.ga-tab-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-tab-lbl { min-width: 0; text-align: center; overflow-wrap: break-word; }   /* a long label wraps to two lines, never cut */
 .ga-tab-n { font-size: .75rem; font-weight: 600; color: var(--sg-text-3); font-variant-numeric: tabular-nums; }
 .ga-tab-dot {
   display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .35rem;
@@ -1912,18 +1929,6 @@ button.w3e-wpic { cursor: pointer; }
 .ga-pick-nm .sub, .ga-list .sub, .ga-prop-list .sub, .ga-ed-txt .sub { color: var(--sg-text-3); font-size: var(--sg-text-label); }
 .ga-pick-ctl { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: .5rem var(--sg-space-3); }
 .ga-sel { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; font-size: var(--sg-text-label); color: var(--sg-text-2); min-width: 0; max-width: 100%; }
-.ga-sel select, .of-slot-ctl select {
-  appearance: none; -webkit-appearance: none; width: 100%; max-width: 100%; min-height: var(--sg-control-h-sm); padding: 0 2.2rem 0 .75rem; border-radius: var(--sg-radius-sm);
-  text-overflow: ellipsis;
-  border: 1px solid var(--sg-input-border); background-color: var(--sg-input-bg); color: var(--sg-text-1); font: 600 var(--sg-text-small)/1.2 var(--sg-font-text); cursor: pointer;
-  background-image: linear-gradient(45deg, transparent 50%, var(--sg-text-2) 50%), linear-gradient(135deg, var(--sg-text-2) 50%, transparent 50%);
-  background-position: calc(100% - 16px) 52%, calc(100% - 10px) 52%; background-size: 6px 6px; background-repeat: no-repeat;
-  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out);
-}
-.ga-sel select option, .ga-sel select optgroup, .of-slot-ctl select option { background: var(--sg-surface-2); color: var(--sg-text-1); }
-@media (hover: hover) and (pointer: fine) { .ga-sel select:hover, .of-slot-ctl select:hover { border-color: var(--sg-input-border-hover); } }
-.ga-sel select:focus-visible, .of-slot-ctl select:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
-[dir="rtl"] .ga-sel select, [dir="rtl"] .of-slot-ctl select { padding: 0 .75rem 0 2.2rem; background-position: 10px 52%, 16px 52%; }
 .ga-sel.ga-none .ga-val { min-height: var(--sg-control-h-sm); display: flex; align-items: center; color: var(--sg-text-2); font-size: var(--sg-text-small); }
 /* Garage view switcher (Grid / List), result count, and visual vehicle card grid */
 .ga-view { display: inline-flex; align-items: center; padding: 3px; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-control); background: var(--sg-input-bg); gap: 2px; flex: none; }
@@ -1959,11 +1964,19 @@ button.w3e-wpic { cursor: pointer; }
 .ga-card-badges .wd-tag { background: rgb(16 15 39 / .86); backdrop-filter: blur(4px); }
 .ga-card-body { display: grid; align-content: start; gap: .15rem; padding: .6rem .75rem .45rem; min-width: 0; }
 .ga-card-body .nm { font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
-.ga-card-body .sub { color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.ga-card-body .sub { color: var(--sg-text-3); font-size: var(--sg-text-label); overflow-wrap: anywhere; }
 .ga-card-tags { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .35rem; }
 .ga-card-tags .wd-tag { min-height: 1.3rem; padding: .05rem .45rem; font-size: .7rem; }
-.ga-card-foot { display: flex; align-items: center; justify-content: flex-end; padding: .35rem .75rem .65rem; }
-.ga-card-foot .btn { width: 100%; justify-content: center; }
+/* a card's actions, one pattern for every card grid (Add a car, Police & emergency, Standouts): the secondary actions
+   (View in 3D, Mod shop) as square icon buttons with a tooltip and an aria-label, the primary action filling the rest of
+   the row; when the card is too narrow for both, the primary one wraps to a full-width row of its own, never out of it */
+.ga-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .35rem .75rem .65rem; min-width: 0; }
+.ga-card-foot > * { flex: none; }
+.ga-card-foot > .btn:last-child { flex: 1 1 5rem; justify-content: center; padding-inline: .7rem; min-width: 0; }
+.ga-card-foot > .wd-3d-link, .ga-card-foot > .ge-open { min-height: var(--sg-control-h-sm); min-width: var(--sg-control-h-sm); padding: 0 .5rem; justify-content: center; }
+.ga-card-foot > .wd-3d-link { border-radius: var(--sg-radius-pill); font-size: .75rem; }
+.ga-card-foot > .ge-open { --_bd: var(--sg-line-control); padding: 0; }
+.ga-card-foot > .ge-open .btn-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .ga-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--sg-line-1); }
 .ga-list li { border-bottom: 1px solid var(--sg-line-1); transition: background-color var(--sg-dur-fast); }
@@ -2011,7 +2024,6 @@ button.w3e-wpic { cursor: pointer; }
 @media (max-width: 780px) {
   .ga-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ga-tabs > .ga-tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .ga-tab-lbl { white-space: normal; overflow: visible; text-align: center; min-width: 0; }
   .ga-vcard.is-open .ga-vcard-top { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 480px) {
@@ -2564,7 +2576,7 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .field { grid-template-columns: 1fr; }
   .caps dl > div { grid-template-columns: 2.75rem minmax(0, 1fr); }
   .caps dd.r { grid-column: 2; grid-row: 3; justify-self: start; margin-top: .2rem; }
-  .step:not(.current) { font-size: 0; gap: 0; padding-inline: .2rem; }
+  .step:not(.current) { font-size: 0; gap: 0; padding-inline: .2rem; min-width: 1.75rem; justify-content: center; }   /* the number alone: still a 28 px target */
   .step:not(.current) .n { font-size: .8125rem; }
   .step.current { position: relative; z-index: 1; white-space: normal; }   /* a long label (ru: Отправить обратно) wraps rather than widen the band */
   .steps { grid-template-columns: none; display: flex; }
@@ -2867,19 +2879,6 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .plat-base > * { margin: 0; }
 .plat-base-file { border-radius: var(--sg-radius-sm); }
 .plat-slot { display: grid; gap: .3rem; max-width: 26rem; font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-1); }
-.plat-slot select {
-  appearance: none; -webkit-appearance: none; width: 100%; min-height: var(--sg-control-h); padding: 0 2.4rem 0 .9rem; border-radius: var(--sg-radius-md);
-  border: 1px solid var(--sg-input-border); background-color: var(--sg-input-bg); color: var(--sg-text-1); font: 600 var(--sg-text-body)/1.2 var(--sg-font-text);
-  text-overflow: ellipsis; cursor: pointer;
-  background-image: linear-gradient(45deg, transparent 50%, var(--sg-text-2) 50%), linear-gradient(135deg, var(--sg-text-2) 50%, transparent 50%);
-  background-position: calc(100% - 18px) 52%, calc(100% - 12px) 52%; background-size: 6px 6px; background-repeat: no-repeat;
-  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out);
-}
-.plat-slot select option { background: var(--sg-surface-2); color: var(--sg-text-1); }
-@media (hover: hover) and (pointer: fine) { .plat-slot select:hover:not(:disabled) { border-color: var(--sg-input-border-hover); } }
-.plat-slot select:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
-.plat-slot select:disabled { opacity: .42; cursor: not-allowed; }
-[dir="rtl"] .plat-slot select { padding: 0 .9rem 0 2.4rem; background-position: 12px 52%, 18px 52%; }
 .plat-steps { gap: var(--sg-space-3); }
 .plat-done .link { font-size: inherit; }
 /* an encrypted PS5 save (jailbroken PS5 or no Data Transfer): the way in on the picker, then its export on the Edit step */
@@ -3013,7 +3012,6 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .m3d-tools, .m3d-opts, .m3d-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2); }
 .m3d-foot { justify-content: space-between; }
 .m3d-opt { display: inline-flex; align-items: center; gap: .45rem; font-size: var(--sg-text-small); }
-.m3d-opt select, .m3d-opt input { font: inherit; }
 .m3d-src { margin: 0; }
 .m3d-assets { display: grid; gap: .4rem; margin-top: var(--sg-space-3); }
 .m3d-assets .row { flex-wrap: nowrap; }
@@ -3048,8 +3046,6 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .gp-group { margin-top: var(--sg-space-4); }
 .gp-group .ga-sub .n { color: var(--sg-text-3); font-weight: 600; font-variant-numeric: tabular-nums; }
 .gp-card.is-sel { border-color: rgb(70 222 214 / .7); }
-.gp-card .ga-card-foot { display: grid; grid-template-columns: 1fr 1fr; }
-.gp-card .ga-card-foot .btn { white-space: nowrap; padding-inline: .5rem; }
 .gp-hint { margin-bottom: var(--sg-space-3); }
 @media (max-width: 420px) {
   .gp-editor { padding: var(--sg-space-3); }
@@ -3057,7 +3053,6 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .gp-tools .btn { flex: 1 1 calc(50% - var(--sg-space-2)); justify-content: center; }
   .gp-opts .m3d-opt { flex: 1 1 100%; display: grid; gap: .25rem; }
   .gp-opts select { min-width: 0; width: 100%; }
-  .gp-card .ga-card-foot { grid-template-columns: 1fr; }
 }
 
 /* Garage, the Experimental switch at the top of the tab (1.51.0): a bar of its own, lit when on */
@@ -3073,8 +3068,7 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
    slot, "Shown only" on what isn't written. Token colours only, so the light theme follows. */
 .ge { min-width: 0; max-width: 100%; }
 .ge .ge-exp { margin: var(--sg-space-2) 0 0; }
-.ge select { max-width: 100%; }
-.ge :is(button, select):focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.ge button:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
 .ge-pick { display: grid; gap: .5rem; margin: var(--sg-space-3) 0; }
 .ge-sec-h { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: var(--sg-text-body); font-weight: 700; color: var(--sg-text-1); }
 .ge-sec-h .icon { width: 1.05rem; height: 1.05rem; color: var(--sg-text-accent); }
@@ -3091,8 +3085,8 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .ge-card-pic { width: 4.2rem; height: 2.8rem; object-fit: contain; border-radius: 6px; background: var(--sg-surface-sunken); display: grid; place-items: center; }
 .ge-card-pic.is-fallback .icon { width: 1.3rem; height: 1.3rem; color: var(--sg-text-3); }
 .ge-card-txt { display: grid; gap: .1rem; min-width: 0; }
-.ge-card-nm { font-weight: 700; color: var(--sg-text-1); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ge-card-sub { font-size: .74rem; color: var(--sg-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ge-card-nm { font-weight: 700; color: var(--sg-text-1); font-size: .9rem; line-height: 1.2; overflow-wrap: anywhere; }
+.ge-card-sub { font-size: .74rem; color: var(--sg-text-3); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .ge-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(20rem, 1fr); gap: var(--sg-space-4); align-items: start; }
 .ge-main.gp-editor { margin: 0; }
 .ge-view .gp-stage { aspect-ratio: 16 / 10; max-height: 64vh; }

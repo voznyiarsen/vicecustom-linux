@@ -5729,7 +5729,8 @@
     return `<button type="button" class="${cls} pic-btn" data-act="art-preview" data-kind="vehicle" data-src="${src}" data-title="${esc(title)}" data-sub="${esc(sub)}" aria-label="${esc(T(`Preview ${title}`))}"><img src="${src}" alt=""${size} loading="lazy" decoding="async"></button>`;
   };
   // a car's way into the Mod shop (the Garage's 3D editor): a parked car by its record ('v:<key>'), any model to try
-  const geBtn = (id, label) => `<button type="button" class="btn small quiet ge-open" data-act="ge-open" data-car="${esc(id)}"${label ? ` aria-label="${esc(`${T('Mod shop')}: ${label}`)}"` : ''}>${ic('wrench')}Mod shop</button>`;
+  // (in a card's actions it shows the wrench alone, styles.css: the title is its tooltip, the label stays for screen readers)
+  const geBtn = (id, label) => `<button type="button" class="btn small quiet ge-open" data-act="ge-open" data-car="${esc(id)}" title="Mod shop"${label ? ` aria-label="${esc(`${T('Mod shop')}: ${label}`)}"` : ''}>${ic('wrench')}<span class="btn-lbl">Mod shop</span></button>`;
   // a model's picture alone (inside another button: the Mod shop's car cards), or its class icon
   const gaPicImg = m => { const x = gaArt(m); return x ? `<img class="ge-card-pic" src="art/vehicles/${esc(x[1])}" alt="" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async">` : `<span class="ge-card-pic is-fallback">${ic(gaIcon(m))}</span>`; };
   // a vehicle's View in 3D button (the Save Garage assets' model of that model hash), or ''
@@ -6706,7 +6707,7 @@
   // the 3D editor: one showroom for the section, showing the card picked with 3D preview. The canvas is kept across the
   // page's redraws (gpMount moves it into the new drawing, as the Teleport map is); it is disposed of when the section
   // closes. Nothing is fetched until a preview is asked for, except on a desktop where the first card shows at once.
-  const GP = {viewer: null, el: null, key: '', busy: false, ctl: null, msg: '', err: false, info: null};
+  const GP = {viewer: null, el: null, key: '', fail: '', busy: false, ctl: null, msg: '', err: false, info: null};
   const LIVERY_SLOT = '805d8f10';                 // joaat('livery'): the mod slot a livery part goes in
   const gpAuto = () => !matchMedia('(pointer: coarse)').matches && matchMedia('(min-width: 900px)').matches && !navigator.connection?.saveData;
   // what the editor shows for a look: the Save Garage assets' car in the look's configuration, a single-file model of
@@ -6784,7 +6785,7 @@
     const src = gpSource(look);
     if (src.wait || src.none) return;
     const key = `${look.id}|a:${src.cfg}:${P.livery?.[look.id] || ''}|${P.tier}`;
-    if (key === GP.key || GP.busy) return;
+    if (key === GP.key || key === GP.fail || GP.busy) return;   // a failed load waits for Load or another look: no retry loop
     gpLoad(look, src, key);
   }
   async function gpLoad(look, src, key) {
@@ -6808,10 +6809,10 @@
       const paint = S.ga.pol.paint[look.id];
       if (paint) GP.viewer.setPaint(paint);
       if (S.ga.pol.lights && GP.viewer.hasSirens) GP.viewer.setSirens(true);
-      GP.key = key; GP.msg = '';
+      GP.key = key; GP.fail = ''; GP.msg = '';
     } catch (e) {
       if (ctl.signal.aborted || e?.name === 'AbortError') return;
-      GP.err = true; GP.msg = M3D_ERR[e?.code] || M3D_ERR.offline; GP.key = '';
+      GP.err = true; GP.msg = M3D_ERR[e?.code] || M3D_ERR.offline; GP.key = ''; GP.fail = key;
       if (e?.code === 'webgl' || e?.code === 'module') { GP.viewer?.dispose(); GP.viewer = null; GP.el?.remove(); GP.el = null; }
     } finally {
       if (GP.ctl === ctl) { GP.busy = false; GP.ctl = null; }
@@ -6832,7 +6833,7 @@
   }
   function gpClose() {
     GP.ctl?.abort(); GP.ctl = null; GP.busy = false;
-    GP.viewer?.dispose(); GP.viewer = null; GP.el?.remove(); GP.el = null; GP.key = ''; GP.msg = ''; GP.err = false;
+    GP.viewer?.dispose(); GP.viewer = null; GP.el?.remove(); GP.el = null; GP.key = ''; GP.fail = ''; GP.msg = ''; GP.err = false;
     S.ga.pol.want = false;
   }
   function gpAct(b) {
@@ -6845,7 +6846,7 @@
       $('[data-gp3d-host]')?.focus({preventScroll: true});
       return;
     }
-    if (a === 'ga-pol-load') { P.want = true; gpMount(); $('[data-gp3d-host]')?.focus({preventScroll: true}); return; }
+    if (a === 'ga-pol-load') { P.want = true; GP.fail = ''; gpMount(); $('[data-gp3d-host]')?.focus({preventScroll: true}); return; }
     if (!v) return;
     if (a === 'ga-pol-3d') { gpTurn(b.dataset.do); return; }
     if (a === 'ga-pol-spin') { v.setSpin(!v.spin); gpRefresh(); return; }
@@ -6896,7 +6897,7 @@
   // can take come from the engine (the game's own mod slots of the model, one part per slot; read()["mods"] for the
   // save's cars, /api/garage/mods for a model being added); what they look like comes from the assets (garage3d.js).
   // Paint is shown only: it isn't written. Writing mods and liveries is EXPERIMENTAL and not tested on a PS5.
-  const GE = {viewer: null, el: null, key: '', busy: false, ctl: null, msg: '', err: false, cat: {}, catWait: {}};
+  const GE = {viewer: null, el: null, key: '', fail: '', busy: false, ctl: null, msg: '', err: false, cat: {}, catWait: {}};
   const GE_SLOT = {bumper_f: 'Front bumper', bumper_r: 'Rear bumper', spoiler: 'Spoiler', bonnet: 'Hood', exhaust: 'Exhaust',
     skirts: 'Side skirts', splitter: 'Splitter', grille: 'Grille', roof: 'Roof', roof_attachments: 'Roof rack', aerials: 'Aerials',
     intakes: 'Intakes', body_kit: 'Body kit', bonnet_catches: 'Hood catches', chassis: 'Chassis', rims: 'Wheels', livery: 'Livery',
@@ -7024,7 +7025,7 @@
     };
     const livery = (slots || []).filter(sl => sl.slot === 'livery'), parts = (slots || []).filter(sl => sl.slot !== 'livery');
     const nPicked = Object.keys(picks).length;
-    const cards = cars.map(c => `<li><button type="button" class="ge-card${c.id === car.id ? ' is-on' : ''}" data-act="ge-car" data-car="${esc(c.id)}" aria-pressed="${c.id === car.id}">
+    const cards = cars.map(c => `<li><button type="button" class="ge-card${c.id === car.id ? ' is-on' : ''}" data-act="ge-car" data-car="${esc(c.id)}" aria-pressed="${c.id === car.id}" title="${esc(`${c.label} · ${c.where}`)}">
         ${gaPicImg(X.byId.get(c.model))}<span class="ge-card-txt"><span class="ge-card-nm" data-no-i18n>${esc(c.label)}</span><span class="ge-card-sub">${esc(c.where)}</span></span></button></li>`).join('');
     // the plate: the Garage's own plate editor (gaPlateCtl, the one Customize under Your garages shows), so a plate
     // changed here or there is the same edit; read-only with the reason where the save can't take one
@@ -7094,7 +7095,7 @@
     const slots = geSlots(s.file, car.model) || [];
     const view = geView(s.file, car, slots);
     const key = `${car.id}|${src.cfg}:${JSON.stringify(view)}|${E.tier}`;
-    if (key === GE.key || GE.busy) return;
+    if (key === GE.key || key === GE.fail || GE.busy) return;   // a failed load waits for Load or another car: no retry loop
     geLoad(car, src, view, key);
   }
   async function geLoad(car, src, view, key) {
@@ -7118,10 +7119,10 @@
       if (paint) GE.viewer.setPaint(paint);
       GE.viewer.setWindowTint?.(S.ga.ge.tint[car.id] || 0);
       if (same && GE.viewer.spin) GE.viewer.setSpin(false);
-      GE.key = key; GE.msg = '';
+      GE.key = key; GE.fail = ''; GE.msg = '';
     } catch (e) {
       if (ctl.signal.aborted || e?.name === 'AbortError') return;
-      GE.err = true; GE.msg = M3D_ERR[e?.code] || M3D_ERR.offline; GE.key = '';
+      GE.err = true; GE.msg = M3D_ERR[e?.code] || M3D_ERR.offline; GE.key = ''; GE.fail = key;
       if (e?.code === 'webgl' || e?.code === 'module') { GE.viewer?.dispose(); GE.viewer = null; GE.el?.remove(); GE.el = null; }
     } finally {
       if (GE.ctl === ctl) { GE.busy = false; GE.ctl = null; }
@@ -7142,7 +7143,7 @@
   }
   function geClose() {
     GE.ctl?.abort(); GE.ctl = null; GE.busy = false;
-    GE.viewer?.dispose(); GE.viewer = null; GE.el?.remove(); GE.el = null; GE.key = ''; GE.msg = ''; GE.err = false;
+    GE.viewer?.dispose(); GE.viewer = null; GE.el?.remove(); GE.el = null; GE.key = ''; GE.fail = ''; GE.msg = ''; GE.err = false;
     S.ga.ge.want = false;
   }
   function geCar() {
@@ -7151,7 +7152,7 @@
   }
   function geAct(b) {
     const E = S.ga.ge, a = b.dataset.act, v = GE.viewer, s = slotOf(S.slot);
-    if (a === 'ge-load') { E.want = true; geMount(); $('[data-ge3d-host]')?.focus({preventScroll: true}); return; }
+    if (a === 'ge-load') { E.want = true; GE.fail = ''; geMount(); $('[data-ge3d-host]')?.focus({preventScroll: true}); return; }
     if (a === 'ge-open') { E.sel = b.dataset.car; E.want = true; S.ga.sub = 'studio'; gaRender(); $('#ga-tab-studio')?.scrollIntoView({block: 'start', behavior: motionOK() ? 'smooth' : 'auto'}); $('[data-ge3d-host]')?.focus({preventScroll: true}); return; }
     if (a === 'ge-car') { E.sel = b.dataset.car; E.want = E.want || gpAuto(); gaRender(); $('[data-ge3d-host]')?.focus({preventScroll: true}); return; }
     if (a === 'ge-tint') { E.tint[E.sel] = +b.dataset.tint || 0; v?.setWindowTint?.(+b.dataset.tint || 0); geRefresh(); return; }
