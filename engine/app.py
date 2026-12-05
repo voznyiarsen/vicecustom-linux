@@ -5,7 +5,7 @@ import atexit, json, os, sys, subprocess, threading, time, shutil, struct, zipfi
 from functools import lru_cache
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import urlsplit, parse_qs, quote, unquote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import money, garlic, savedit, updater, slotreuse, savetimes
 
@@ -1356,6 +1356,67 @@ def garment_catalog():
         import garments
         ITEM_CATALOG['g'] = json.dumps(garments.build(), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     return ITEM_CATALOG['g']
+
+
+OUTFIT_ART_EXTS = {'.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
+OUTFIT_ART_ORDER = {'.webp': 0, '.png': 1, '.jpg': 2, '.jpeg': 3}
+OUTFIT_ART_MAX = 16 * 1024 * 1024
+_OUTFIT_ART_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._ -]{0,95}\.(?:webp|png|jpe?g)$', re.IGNORECASE)
+
+
+def outfit_art_manifest():
+    """Local user-supplied outfit screenshots in ui/art/outfits/ or <DATA>/outfit-art/ (read only: stem -> URL)."""
+    items = {}
+    sources = ((UI / 'art' / 'outfits', 'art/outfits/'), (DATA / 'outfit-art', '/api/outfit-art/'))
+    for folder, prefix in sources:
+        if not folder.is_dir():
+            continue
+        found = {}
+        try:
+            entries = sorted(folder.iterdir(), key=lambda p: (OUTFIT_ART_ORDER.get(p.suffix.lower(), 9), p.name.lower()))
+        except OSError:
+            continue
+        for f in entries:
+            if not f.is_file() or not _OUTFIT_ART_NAME.fullmatch(f.name):
+                continue
+            ext = f.suffix.lower()
+            if ext not in OUTFIT_ART_EXTS:
+                continue
+            try:
+                st = f.stat()
+            except OSError:
+                continue
+            if st.st_size <= 0 or st.st_size > OUTFIT_ART_MAX:
+                continue
+            stem = f.stem.lower()
+            if stem not in found:
+                found[stem] = f'{prefix}{quote(f.name)}?m={int(st.st_mtime)}'
+        items.update(found)
+    return {'items': items}
+
+
+def outfit_art_file(name):
+    """Serve one validated image file from <DATA>/outfit-art/, or None if missing or invalid."""
+    clean = unquote(name or '')
+    if not _OUTFIT_ART_NAME.fullmatch(clean):
+        return None
+    ext = Path(clean).suffix.lower()
+    ctype = OUTFIT_ART_EXTS.get(ext)
+    if not ctype:
+        return None
+    folder = (DATA / 'outfit-art').resolve()
+    if not folder.is_dir():
+        return None
+    target = (folder / clean).resolve()
+    if folder not in target.parents or not target.is_file():
+        return None
+    try:
+        st = target.stat()
+        if st.st_size <= 0 or st.st_size > OUTFIT_ART_MAX:
+            return None
+        return target.read_bytes(), ctype
+    except OSError:
+        return None
 
 
 def slot_detail(slot):
@@ -4212,6 +4273,16 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, raw=garment_catalog())
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/outfit-art':                  # local user-supplied outfit screenshots (read only, never cached)
+            try:
+                return self._send(200, outfit_art_manifest())
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path.startswith('/api/outfit-art/'):
+            got = outfit_art_file(path[len('/api/outfit-art/'):])
+            if not got:
+                return self._send(404, {'error': 'not_found'})
+            return self._send(200, raw=got[0], ctype=got[1])
         if path == '/api/items':                       # what each character of this save has of the catalogue
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:

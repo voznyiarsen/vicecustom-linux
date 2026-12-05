@@ -293,8 +293,8 @@
   const S = {
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
-    preview: {}, compExp: {}, keep: {}, items: {}, catalog: null,
-    wd: {who: 'lucia', sub: 'clothing', cat: 'tops', gearCat: 'weapons', q: '', gun: null, partKind: '', game: false, story: false, view: 'grid', ofQ: '', ofFilter: 'all', limit: 120},
+    preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, garments: null, outfitArt: null,
+    wd: {who: 'lucia', sub: 'clothing', cat: 'tops', gearCat: 'weapons', q: '', gun: null, partKind: '', game: false, story: false, view: 'grid', ofQ: '', ofFilter: 'all', ofOpen: {}, limit: 120},
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: false, target: null, replaceFor: null, open: {},
                      sub: 'mine', mineQ: '', garageKey: '', looseFilter: '', propFilter: 'all'},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
@@ -2479,8 +2479,238 @@
   const WD_PAGE = 120, WD_PART = ['attachment', 'camo', 'finish'], WD_ORDER = {weapon: 0, weapon_kit: 1, attachment: 2, camo: 2, finish: 2};
   const WD_STRIP = /^(garment_s01_|weaponmod_[a-z]+_[a-z0-9]+_|weaponkit_[a-z]+_[a-z0-9]+_|weaponspec_|phone_mod_)/;
   let WDX = null;                                // the catalogue, indexed once it has come
+  let GMX = null;                                // /api/garments (3D explorer links, outfit links, PS5 visual notes)
   const wdKey = (who, id, gun) => `${who}|${id}|${gun || ''}`;
   const whoName = who => who === 'jason' ? 'Jason' : 'Lucia';
+
+  // Garments metadata (GET /api/garments: 3D model links on GTA VI Explorer, 3D outfit links, PS5 visual notes)
+  // and local user-supplied outfit screenshots (GET /api/outfit-art: ui/art/outfits/ and <DATA>/outfit-art/).
+  const DOLL_HIDES_FALLBACK = {lucia: new Set(['39fc8baa', 'e54125f5']), jason: new Set(['d63d6549'])};
+  function gmIndex() {
+    if (GMX || !S.garments || S.garments.failed) return GMX;
+    const G = S.garments, byId = new Map(), outfits = new Map();
+    for (const g of G.garments || []) byId.set(g.id, g);
+    for (const o of G.outfits || []) outfits.set(o.id, o);
+    const explorer = G.explorer || {item: 'https://six.mics.dev/clothes?item=', outfit: 'https://six.mics.dev/customize?who={who}&outfit={n}'};
+    return (GMX = {byId, outfits, slots: G.slots || {}, states: G.states || {}, explorer});
+  }
+  async function gmLoad() {
+    if (S.garments) return;
+    S.garments = {loading: true};
+    try {
+      S.garments = await api('/api/garments');
+      GMX = null;
+      gmIndex();
+      if (S.tab === 'wardrobe' && viewFor(S.state) === 'edit') { S.mainKey = ''; renderMain(); }
+    } catch (e) { S.garments = {failed: e.code || 'request_failed'}; }
+  }
+  async function oaLoad(force = false) {
+    if (S.outfitArt && !force) return S.outfitArt;
+    try {
+      const r = await api('/api/outfit-art');
+      S.outfitArt = r && typeof r.items === 'object' ? r : {items: {}};
+    } catch (e) { S.outfitArt = {items: {}, failed: e.code || 'request_failed'}; }
+    if (S.tab === 'wardrobe' && viewFor(S.state) === 'edit') { S.mainKey = ''; renderMain(); }
+    return S.outfitArt;
+  }
+  function gmItemLink(id) {
+    const G = gmIndex(), g = G?.byId.get(id);
+    if (!g) return null;
+    if (g.link) return {url: G.explorer.item + encodeURIComponent(g.link), candidate: false};
+    if (g.candidates?.length) return {url: G.explorer.item + encodeURIComponent(g.candidates[0]), candidate: true};
+    return null;
+  }
+  function gmOutfitLink(id, who) {
+    const G = gmIndex(), m = G?.outfits.get(id);
+    if (!Array.isArray(m?.explorer)) return null;
+    const [n, matched, total] = m.explorer;
+    const w = who || m.who || 'lucia';
+    return {url: G.explorer.outfit.replace('{who}', encodeURIComponent(w)).replace('{n}', encodeURIComponent(String(n))),
+      exact: matched === total, matched, total};
+  }
+  const gmNote = id => gmIndex()?.byId.get(id)?.note || '';
+  function gmLinkBtn(id, compact = true) {
+    const lk = gmItemLink(id);
+    if (!lk) return '';
+    const title = lk.candidate ? 'Possible 3D model on GTA VI Explorer' : 'View 3D model on GTA VI Explorer';
+    const label = compact ? (lk.candidate ? '3D?' : '3D') : (lk.candidate ? 'Possible 3D model' : 'View 3D model');
+    return `<a class="wd-3d-link${compact ? ' is-sm' : ''}${lk.candidate ? ' is-cand' : ''}" href="${esc(lk.url)}" target="_blank" rel="noopener noreferrer" title="${esc(T(title))}" aria-label="${esc(T(title))}"><span${compact ? ' data-no-i18n' : ''}>${esc(label)}</span>${ic('external', 1)}</a>`;
+  }
+  const outfitArtSlug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function outfitArtFor({id, who, slot, slotNum, title, variant} = {}) {
+    const map = S.outfitArt?.items || {};
+    const slug = outfitArtSlug(title), vSlug = outfitArtSlug(variant);
+    const keys = [
+      id && id.toLowerCase(),
+      who && slot && `${who}-${slot.toLowerCase()}`,
+      who && slot && `${who[0]}-${slot.toLowerCase()}`,
+      who && slotNum && `${who}-slot-${slotNum}`,
+      who && slug && vSlug && `${who}-${slug}-${vSlug}`,
+      who && slug && `${who}-${slug}`,
+    ].filter(Boolean);
+    for (const k of keys) if (map[k]) return {src: map[k]};
+    const art = id && ART.outfits?.[id];
+    return art ? {src: `art/outfits/${art[1]}`, width: art[2], height: art[3]} : null;
+  }
+
+  // Live interactive body-slot ("paper doll") outfit preview shared by Outfit editor and Saved outfits.
+  const DOLL_ZONES = [
+    ['head', 'Head', 'hat'],
+    ['face', 'Face', 'glasses'],
+    ['neck', 'Neck', 'gem'],
+    ['torso', 'Torso', 'shirt'],
+    ['hands', 'Hands', 'sparkles'],
+    ['waist', 'Waist & gear', 'bag'],
+    ['legs', 'Legs', 'pants'],
+    ['feet', 'Feet', 'shoe'],
+  ];
+  function dollZoneOf(k) {
+    const id = k.id, e = WDX?.byId?.get(id), g = gmIndex()?.byId.get(id);
+    const slot = (k.slot || e?.s || g?.slot || '').toLowerCase();
+    const slotName = (k.slotName || gmIndex()?.slots?.[slot] || '').toLowerCase();
+    const cat = (k.cat || e?.cat || g?.cat || '').toLowerCase();
+    const text = `${k.label || ''} ${k.name || ''} ${e?.name || ''} ${e?.n || ''} ${g?.label || ''} ${g?.name || ''} ${g?.type || ''}`.toLowerCase();
+    if (slot === '1023711e' || /\b(?:fullbody|bodysuit|boilersuit|jumpsuit|wetsuit|hospital gown|dress)\b/.test(text)) return ['torso', 'legs'];
+    if (slotName === 'slotid_wardrobe_headwear_02' || slot === '54c8d2be' || slot === '1078a25f') return ['head'];
+    if (slotName === 'slotid_wardrobe_eyewear' || slotName === 'slotid_wardrobe_headwear_03' || slotName === 'slotid_wardrobe_piercing') return ['face'];
+    if (slotName === 'slotid_wardrobe_necklace') return ['neck'];
+    if (slotName.startsWith('slotid_wardrobe_upper_layer') || slotName === 'slotid_wardrobe_undergarments_upper' || slot === 'f3d6b88d') return ['torso'];
+    if (slotName === 'slotid_wardrobe_gloves' || slotName.startsWith('slotid_wardrobe_wristwear') || slot === '259c49af') return ['hands'];
+    if (slotName === 'slotid_wardrobe_lower_layer_02' || slotName === 'slotid_wardrobe_undergarments_lower' || slot === '69705384') return ['legs'];
+    if (slotName.startsWith('slotid_wardrobe_footwear')) return ['feet'];
+    if (/mask|goggle|glass|eyewear|visor|bandana|piercing|earring/.test(text)) return ['face'];
+    if (/hat|cap|helmet|beanie|headphone|hood|crown/.test(text)) return ['head'];
+    if (/neck|choker|scarf|collar|lanyard|pendant|chain|\btie\b/.test(text)) return ['neck'];
+    if (/glove|watch|bracelet|ring|wrist|bangle|sleeve|cuff/.test(text)) return ['hands'];
+    if (/belt|holster|bag|backpack|pouch|satchel|sling|waist|cape|tank|harness/.test(text)) return ['waist'];
+    if (/boot|shoe|sneaker|heel|sandal|sock|slipper|loafer|flipflop|footwear/.test(text)) return ['feet'];
+    if (/pant|jean|short|skirt|trouser|tight|stocking|legging|brief|boxer|thong|bottom|trunk|swim/.test(text)) return ['legs'];
+    if (/shirt|top|jacket|coat|vest|hoodie|sweater|blazer|corset|bra|pastie|armour|armor|polo|blouse|cardigan|gilet/.test(text)) return ['torso'];
+    if (cat === 'hats') return ['head'];
+    if (cat === 'glasses' || cat === 'piercings') return ['face'];
+    if (cat === 'jewellery') return ['neck'];
+    if (cat === 'tops') return ['torso'];
+    if (cat === 'bags') return ['waist'];
+    if (cat === 'bottoms' || cat === 'underwear') return ['legs'];
+    if (cat === 'shoes') return ['feet'];
+    return ['other'];
+  }
+  function dollAnalyze(who, kits, extraProps = [], stateMap = null) {
+    const G = gmIndex(), slotHits = new Map(), items = [];
+    const lookupState = st => {
+      if (!st || st === '44e21c90') return '';
+      const w = stateMap?.[st] || G?.states?.[st];
+      return w ? w.replace(/_/g, ' ') : '0x' + st.toUpperCase();
+    };
+    const pushItem = (raw, isProp) => {
+      const id = raw.id, e = WDX?.byId?.get(id), g = G?.byId.get(id);
+      const slot = (raw.slot || e?.s || g?.slot || '').toLowerCase() || null;
+      const slotName = raw.slotName || (slot && G?.slots?.[slot]) || '';
+      const p = gnParts(id, raw.labelParts);
+      const label = raw.displayName || (p && p[4] !== 'kind' ? p[0] : null) || g?.label || (e && (e.t || e.n) ? e.name : null)
+        || (p ? p[0] : null) || (raw.name && !/^garment_/.test(raw.name) ? raw.name : null) || 'Costume piece';
+      const detail = p && p[4] !== 'kind' ? gnDetail(p) : '';
+      const zones = dollZoneOf({id, cat: raw.cat || e?.cat || g?.cat, slot, slotName, name: raw.name || e?.n || g?.name, label});
+      const hides = !!(g?.hidesOutfit?.includes(who) || DOLL_HIDES_FALLBACK[who]?.has(id));
+      const item = {id, label, detail, slot, slotName, zones, fullBody: zones.length > 1, stateWord: isProp ? '' : lookupState(raw.state),
+        isProp, hides, clash: false, link: gmItemLink(id), note: g?.note || '', anon: label === 'Costume piece'};
+      items.push(item);
+      if (!isProp && slot) (slotHits.get(slot) || (slotHits.set(slot, []), slotHits.get(slot))).push(item);
+    };
+    for (const k of kits || []) pushItem(k, false);
+    for (const h of extraProps || []) pushItem(typeof h === 'string' ? {id: h} : h, true);
+    let clashCount = 0;
+    for (const group of slotHits.values()) if (group.length > 1) { clashCount++; for (const it of group) it.clash = true; }
+    const hidesCount = items.filter(it => it.hides).length;
+    const byZone = new Map(DOLL_ZONES.map(([z]) => [z, []]));
+    byZone.set('other', []);
+    for (const it of items) {
+      const primary = it.zones[0] || 'other';
+      (byZone.get(primary) || byZone.get('other')).push(it);
+    }
+    const zoneStatus = {};
+    for (const [z] of DOLL_ZONES) {
+      const covering = items.filter(it => it.zones.includes(z));
+      zoneStatus[z] = {on: covering.length > 0, count: covering.length, clash: covering.some(it => it.clash), danger: covering.some(it => it.hides)};
+    }
+    return {items, byZone, zoneStatus, clashCount, hidesCount};
+  }
+  function wdDollSvg(who, zoneStatus) {
+    const zc = z => {
+      const st = zoneStatus[z] || {};
+      return `opv-z opv-z--${z}${st.on ? ' is-on' : ''}${st.clash ? ' is-clash' : ''}${st.danger ? ' is-danger' : ''}`;
+    };
+    const lucia = who !== 'jason';
+    const baseBody = lucia
+      ? `<path class="opv-base" d="M90 28c11 0 18 8 18 19 0 8-4 14-9 17v7l19 8c6 3 10 9 12 18l11 54c1 5-2 10-7 11-4 1-9-2-10-7l-9-41-3 22 10 38c1 6 1 12 0 19l-7 79c-.5 6-5 10-10 10-5 0-9-4-10-9l-5-64-5 64c-1 5-5 9-10 9-5 0-9.5-4-10-10l-7-79c-1-7-1-13 0-19l10-38-3-22-9 41c-1 5-6 8-10 7-5-1-8-6-7-11l11-54c2-9 6-15 12-18l19-8v-7c-5-3-9-9-9-17 0-11 7-19 18-19Z"/>`
+      : `<path class="opv-base" d="M90 26c12 0 19 8 19 20 0 8-4 14-9 18v7l24 8c7 3 12 9 14 19l11 57c1 5-2 10-7 11-5 1-10-2-11-7l-9-43-3 25 6 44-5 88c-.5 6-5 10-11 10-5 0-10-4-10.5-9.5L90 202l-8.5 71.5c-.5 5.5-5.5 9.5-10.5 9.5-6 0-10.5-4-11-10l-5-88 6-44-3-25-9 43c-1 5-6 8-11 7-5-1-8-6-7-11l11-57c2-10 7-16 14-19l24-8v-7c-5-4-9-10-9-18 0-12 7-20 19-20Z"/>`;
+    const torsoPath = lucia
+      ? 'M72 74l18 6 18-6 14 7c3 2 5 6 6 11l3 18-13 3-3 28H65l-3-28-13-3 3-18c1-5 3-9 6-11z'
+      : 'M69 73l21 6 21-6 17 7c4 2 6 6 7 12l3 20-15 3-3 30H60l-3-30-15-3 3-20c1-6 3-10 7-12z';
+    const waistPath = lucia ? 'M64 139h52v14H64z' : 'M60 142h60v14H60z';
+    const legsPath = lucia
+      ? 'M64 152h52l5 22-6 78c-.4 4-3.5 7-7.5 7s-7-3-7.5-7L90 185l-10 67c-.5 4-3.5 7-7.5 7s-7.1-3-7.5-7l-6-78z'
+      : 'M60 155h60l4 24-5 75c-.4 4-3.8 7-8 7s-7.5-3-8-7l-13-68-13 68c-.5 4-3.8 7-8 7s-7.6-3-8-7l-5-75z';
+    const activeNames = DOLL_ZONES.filter(([z]) => zoneStatus[z]?.on).map(([, n]) => n);
+    const aria = activeNames.length ? `${whoName(who)} outfit preview: ${activeNames.join(', ')}` : `${whoName(who)} outfit preview: empty`;
+    return `<svg class="opv-doll is-${who}" viewBox="0 0 180 310" role="img" aria-label="${esc(aria)}">
+      <ellipse class="opv-pedestal" cx="90" cy="292" rx="52" ry="8"/>
+      ${baseBody}
+      <g class="${zc('legs')}" data-opv-z="legs"><path d="${legsPath}"/></g>
+      <g class="${zc('torso')}" data-opv-z="torso"><path d="${torsoPath}"/></g>
+      <g class="${zc('waist')}" data-opv-z="waist"><rect x="${lucia ? 63 : 59}" y="${lucia ? 139 : 142}" width="${lucia ? 54 : 62}" height="14" rx="5"/></g>
+      <g class="${zc('hands')}" data-opv-z="hands"><rect x="${lucia ? 36 : 33}" y="142" width="17" height="22" rx="7"/><rect x="${lucia ? 127 : 130}" y="142" width="17" height="22" rx="7"/></g>
+      <g class="${zc('feet')}" data-opv-z="feet"><rect x="${lucia ? 64 : 59}" y="264" width="21" height="22" rx="7"/><rect x="${lucia ? 95 : 100}" y="264" width="21" height="22" rx="7"/></g>
+      <g class="${zc('neck')}" data-opv-z="neck"><path d="M77 67c4 8 22 8 26 0l3 8c-6 10-26 10-32 0z"/></g>
+      <g class="${zc('face')}" data-opv-z="face"><rect x="74" y="40" width="32" height="14" rx="6"/></g>
+      <g class="${zc('head')}" data-opv-z="head"><path d="M69 36c2-14 10-20 21-20s19 6 21 20H69z"/></g>
+    </svg>`;
+  }
+  function outfitPreviewHtml({who, title, kits, extraProps = [], stateMap = null, art = null, explorer = null, compact = false}) {
+    const A = dollAnalyze(who, kits, extraProps, stateMap);
+    const activeZones = DOLL_ZONES.filter(([z]) => (A.byZone.get(z) || []).length > 0);
+    const otherPieces = A.byZone.get('other') || [];
+    const openZones = DOLL_ZONES.filter(([z]) => !A.zoneStatus[z]?.on).map(([, name]) => name);
+    const alerts = [
+      A.clashCount ? `<span class="ga-flag warn">${ic('danger')}Slot clash</span>` : '',
+      A.hidesCount ? `<span class="ga-flag warn">${ic('danger')}Hides outfit on PS5</span>` : '',
+    ].filter(Boolean).join('');
+    const explorerBtn = explorer
+      ? `<a class="btn small quiet opv-3d-btn" href="${esc(explorer.url)}" target="_blank" rel="noopener noreferrer">${ic('external')}<span>3D outfit</span>${explorer.exact ? '' : `<span class="opv-part" data-no-i18n>(${explorer.matched}/${explorer.total})</span>`}</a>` : '';
+    const artThumb = art
+      ? `<div class="opv-photo"><button type="button" class="opv-photo-btn pic-btn" data-act="art-preview" data-kind="outfit" data-src="${esc(art.src)}" data-title="${esc(title || whoName(who))}" aria-label="${esc(T(`Preview ${title || whoName(who)}`))}"><img src="${esc(art.src)}" alt="${esc(title || '')}" loading="lazy" decoding="async"></button><span class="wd-zoom-hint" aria-hidden="true">${ic('zoom')}</span></div>` : '';
+    const renderPiece = it => `<li class="opv-piece${it.clash ? ' is-clash' : ''}${it.hides ? ' is-danger' : ''}">
+        <div class="opv-piece-main">
+          <span class="opv-piece-nm"${it.anon ? '' : ' data-no-i18n'}>${esc(it.label)}</span>
+          ${it.detail ? `<span class="opv-piece-det">${esc(it.detail)}</span>` : ''}
+          ${it.fullBody ? '<span class="ga-flag">Full body</span>' : ''}
+          ${it.isProp ? '<span class="ga-flag">Head prop</span>' : ''}
+          ${it.stateWord ? `<span class="ga-flag free" data-no-i18n>${esc(it.stateWord)}</span>` : ''}
+          ${it.clash ? '<span class="ga-flag warn">Slot clash</span>' : ''}
+          ${it.hides ? '<span class="ga-flag warn">Hides outfit on PS5</span>' : ''}
+        </div>
+        ${it.link ? gmLinkBtn(it.id, true) : ''}
+        ${it.note ? `<p class="opv-piece-note">${esc(it.note)}</p>` : ''}</li>`;
+    const zoneList = activeZones.map(([z, label, icon]) => {
+      const list = A.byZone.get(z);
+      const st = A.zoneStatus[z];
+      return `<div class="opv-zgroup${st.clash ? ' is-clash' : ''}${st.danger ? ' is-danger' : ''}" data-opv-group="${z}">
+        <div class="opv-zhead">${ic(icon)}<span>${esc(label)}</span><span class="opv-zcount" data-no-i18n>${nf.format(list.length)}</span></div>
+        <ul class="opv-pieces">${list.map(renderPiece).join('')}</ul></div>`;
+    }).join('');
+    const otherBlock = otherPieces.length ? `<div class="opv-zgroup is-other">
+        <div class="opv-zhead">${ic('hanger')}<span>Other costume pieces</span><span class="opv-zcount" data-no-i18n>${nf.format(otherPieces.length)}</span></div>
+        <ul class="opv-pieces">${otherPieces.map(renderPiece).join('')}</ul></div>` : '';
+    const body = A.items.length
+      ? `<div class="opv-zlist">${zoneList}${otherBlock}</div>${openZones.length ? `<p class="opv-open"><span>Open slots:</span> ${openZones.map(z => esc(z)).join(', ')}</p>` : ''}`
+      : '<p class="note opv-empty">Empty slot. Add garments below to preview layers.</p>';
+    return `<div class="opv-studio${compact ? ' is-compact' : ''} is-${who}">
+      <div class="opv-stage">${artThumb}<div class="opv-figure">${wdDollSvg(who, A.zoneStatus)}<div class="opv-zstrip" aria-hidden="true">${DOLL_ZONES.map(([z, lab]) => `<span class="opv-dot${A.zoneStatus[z]?.on ? ' is-on' : ''}${A.zoneStatus[z]?.clash ? ' is-clash' : ''}${A.zoneStatus[z]?.danger ? ' is-danger' : ''}" title="${esc(lab)}"></span>`).join('')}</div></div></div>
+      <div class="opv-layers">
+        <div class="opv-head"><div class="opv-head-l"><span class="opv-title">Body-slot preview</span>${alerts ? `<span class="ga-flags">${alerts}</span>` : ''}</div>${explorerBtn}</div>
+        ${body}
+      </div></div>`;
+  }
 
   // an item's name: the game's text, else its readable name (gnParts), else its type and numbers (garments) or its id
   // without the prefix, else its hash
@@ -3025,10 +3255,13 @@
           ? `<span class="pic is-ic"><span class="wd-ic-badge is-${esc(e.cat)}">${ic(wdItemIcon(e))}</span></span>`
           : `<span class="wd-ic-badge is-${esc(e.cat)}" aria-hidden="true">${ic(wdItemIcon(e))}</span>`;
       const zoom = w ? `<button type="button" class="pic-zoom wd-row-zoom" data-act="art-preview" data-kind="weapon" data-src="art/weapons/${esc(w[1])}" data-title="${esc(name)}" title="Preview" aria-label="${esc(T(`Preview ${name}`))}">${ic('zoom')}</button>` : '';
+      const g3d = !w && (e.l === 4 || e.k === 'clothing' || e.k === 'piercing') ? gmLinkBtn(e.id, true) : '';
+      const gNote = !w ? gmNote(e.id) : '';
       const inner = `<label><input type="checkbox" data-wd-item="${esc(e.id)}" data-wd-gun="${esc(gun || '')}" data-wd-kind="${esc(e.k)}" ${on ? 'checked' : ''} ${lock ? 'disabled' : ''}>
-        ${thumb}<span class="txt"><span class="nm"${(e.k === 'weapon_kit' && e.b) || e.anon ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub"${e.lp && !e.anon ? '' : ' data-no-i18n'}>${esc(e.sub)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
+        ${thumb}<span class="txt"><span class="nm"${(e.k === 'weapon_kit' && e.b) || e.anon ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub"${e.lp && !e.anon ? '' : ' data-no-i18n'}>${esc(e.sub)}</span>` : ''}${gNote ? `<span class="sub wd-g-note">${esc(gNote)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
         <span class="tags">${tagsOf(e)}</span></label>`;
-      return `<li class="${on ? 'on' : ''}${zoom ? ' has-zoom' : ''}">${zoom ? `<div class="wd-wrow">${inner}${zoom}</div>` : inner}</li>`;
+      const action = zoom || g3d;
+      return `<li class="${on ? 'on' : ''}${action ? ' has-zoom' : ''}">${action ? `<div class="wd-wrow">${inner}${action}</div>` : inner}</li>`;
     }).join('');
     return `<ul class="wd-list${anyArt ? ' with-pics' : ' with-icons'}">${rows}</ul>${more}`;
   }
@@ -3190,7 +3423,9 @@
     const staged = [...(d.equip || []).map(h => ['Equip', h]), ...(d.unequip || []).map(h => ['Unequip', h])];
     const status = {worn: 'Worn', owned: 'In the wardrobe, not worn', not_owned: 'Not in the wardrobe', half: 'Half worn (one mark only)'};
     const locked = (d.equip?.length || 0) + (d.unequip?.length || 0) > 0;      // the options are part of what was checked when staging
-    const card = !it ? '' : `<div class="callout ${it.known && it.compatible ? '' : 'danger'}"><p><b data-no-i18n>${esc(it.known ? it.label || it.name : it.label || 'Unknown item')}</b> <span class="fig" data-no-i18n>0x${esc(it.hash.toUpperCase())}</span>${it.known && it.label && it.name && it.name !== it.label ? ` <span class="note" data-no-i18n>${esc(it.name)}</span>` : ''}</p>
+    const itNote = it ? gmNote(it.hash) : '', it3d = it ? gmLinkBtn(it.hash, false) : '';
+    const card = !it ? '' : `<div class="callout ${it.known && it.compatible ? '' : 'danger'}"><div class="eq-card-top"><p><b data-no-i18n>${esc(it.known ? it.label || it.name : it.label || 'Unknown item')}</b> <span class="fig" data-no-i18n>0x${esc(it.hash.toUpperCase())}</span>${it.known && it.label && it.name && it.name !== it.label ? ` <span class="note" data-no-i18n>${esc(it.name)}</span>` : ''}</p>${it3d}</div>
+      ${itNote ? `<p class="note wd-g-note">${esc(itNote)}</p>` : ''}
       ${it.known ? `<ul class="note">
         <li>Slot: <span data-no-i18n>${esc((it.slotName || it.slot).replace(/^slotid_wardrobe_/, '').replace(/_/g, ' '))}</span></li>
         ${it.state !== undefined ? `<li>How it’s worn (StateName): ${it.state ? `<span class="fig" data-no-i18n>0x${esc(it.state.toUpperCase())}</span>, ` : 'unknown, '}${esc(it.stateWhy || '')}</li>` : ''}
@@ -3225,7 +3460,7 @@
       && (e.id.includes(q.replace(/^0x/, '')) || e.text.includes(q) || e.cat.includes(q) || slotHint(e).includes(q))).slice(0, 20);
     return `<search class="row"><label class="vh" for="eq-q">Search the catalogue</label><input id="eq-q" type="search" class="in" data-eq-q placeholder="Search the catalogue (name, type or hash)" value="${esc(EQ.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></search>
       ${found.length ? `<ul class="oe-found">${found.map(e => `<li><div class="oe-kit-row"><span class="wd-ic-badge sm is-${esc(e.cat)}" aria-hidden="true">${ic(wdItemIcon(e))}</span><div class="oe-kit-txt">${gnName(e.id, e.lp, e.name)}<span class="sub">${e.lp && !e.anon ? `<span>${esc(gnDetail(e.lp))}</span>` : ''}${oeHash(e.id)}</span></div></div>
-          <button type="button" class="btn small" data-act="eq-pick" data-id="${e.id}">Use</button></li>`).join('')}</ul>`
+          <div class="oe-found-acts">${gmLinkBtn(e.id, true)}<button type="button" class="btn small" data-act="eq-pick" data-id="${e.id}">Use</button></div></li>`).join('')}</ul>`
         : q.length >= 2 ? '<p class="note">Nothing in the catalogue matches.</p>' : ''}`;
   }
   async function eqLookup(s, who, hash, mode) {
@@ -3335,12 +3570,14 @@
     const unseen = edit && c.shown?.[k.id] && !c.shown[k.id].includes(k.state);
     const flags = [k.owned === false ? '<span class="ga-flag">Not in the wardrobe</span>' : '', unseen ? '<span class="ga-flag warn">Unverified way of wearing it</span>' : '',
       !p && !k.name ? '<span class="ga-flag">Unknown to Save Garage</span>' : ''].join('');
+    const note = gmNote(k.id), link3d = gmLinkBtn(k.id, true);
     return `<li class="oe-kit">
         <div class="oe-kit-row"><span class="wd-ic-badge sm" aria-hidden="true">${ic(wdGarmentIcon(k.id, k.cat, k.slotName))}</span>
         <div class="oe-kit-txt">${gnName(k.id, k.labelParts, k.name && !/^garment_/.test(k.name) ? k.name : null)}
           <span class="sub">${detail ? `<span>${esc(detail)}</span>` : ''}${where ? `<span data-no-i18n>${esc(where)}</span>` : ''}${oeHash(k.id)}</span>
+          ${note ? `<span class="sub wd-g-note">${esc(note)}</span>` : ''}
           ${flags ? `<span class="ga-flags">${flags}</span>` : ''}</div></div>
-        <div class="oe-kit-ctl">${edit ? oeStatePick(c, k) + `<button type="button" class="btn small quiet oe-rm" data-act="oe-remove" data-id="${k.id}">${ic('minus')}<span>Remove</span></button>` : oeStateShown(c, k)}</div></li>`;
+        <div class="oe-kit-ctl">${link3d}${edit ? oeStatePick(c, k) + `<button type="button" class="btn small quiet oe-rm" data-act="oe-remove" data-id="${k.id}">${ic('minus')}<span>Remove</span></button>` : oeStateShown(c, k)}</div></li>`;
   }
   const oeSlotLabel = (c, sl, file, who) => {
     const t = oeNow(file, who, c, sl.slot), lab = t ? (c.labels.find(l => l.hash === t.label)?.name || (t.label === '00000000' ? '' : '0x' + t.label.toUpperCase())) : '';
@@ -3385,15 +3622,18 @@
     const c = oeChar(s.file, who);
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR.save_outfits_layout)}${c?.problemDetail ? `<br><span class="note" data-no-i18n>${esc(c.problemDetail)}</span>` : ''}</div>`;
     const sel = (OE.sel[s.file] ||= {})[who] || 'current', dr = draftOf(s.file).outfitEditor?.[who] || {slots: {}};
+    const stMap = Object.fromEntries((c.states || []).map(x => [x.hash, x.name]));
     let body = '';
     if (sel === 'current') {
       const cur = c.current, empties = c.slots.filter(sl => sl.listed !== false && !oeNow(s.file, who, c, sl.slot));
       const elsewhere = cur.wornElsewhere.map(h => ({id: h, state: null, labelParts: gnParts(h), owned: true}));
+      const curPreview = outfitPreviewHtml({who, title: `What ${whoName(who)} has on`, kits: cur.kits || [], extraProps: cur.wornElsewhere || [], stateMap: stMap});
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>What ${whoName(who)} has on</h4><span class="ga-flag">Read only</span></div>
         <p class="note">This is the outfit record the game wears now. It isn’t changed here: change what is worn under Equip item by hash, or save it as a new outfit and edit that.</p>
+        ${curPreview}
         ${cur.kits.length ? `<ul class="oe-kits">${cur.kits.map(k => oeRow(c, k, false)).join('')}</ul>`
           : empty(`${whoName(who)}’s worn outfit record lists no garments in this save. The game may keep what is worn elsewhere (hats and glasses are listed below when it does).`, 'shirt')}
-        ${elsewhere.length ? `<h5 class="oe-sub">Also worn, kept outside the outfit by the game (hats, glasses)</h5><ul class="oe-kits">${elsewhere.map(k => `<li class="oe-kit"><div class="oe-kit-row"><span class="wd-ic-badge sm" aria-hidden="true">${ic(wdGarmentIcon(k.id))}</span><div class="oe-kit-txt">${gnName(k.id, k.labelParts)}<span class="sub">${gnDetail(k.labelParts) ? `<span>${esc(gnDetail(k.labelParts))}</span>` : ''}${oeHash(k.id)}</span></div></div></li>`).join('')}</ul>` : ''}
+        ${elsewhere.length ? `<h5 class="oe-sub">Also worn, kept outside the outfit by the game (hats, glasses)</h5><ul class="oe-kits">${elsewhere.map(k => `<li class="oe-kit"><div class="oe-kit-row"><span class="wd-ic-badge sm" aria-hidden="true">${ic(wdGarmentIcon(k.id))}</span><div class="oe-kit-txt">${gnName(k.id, k.labelParts)}<span class="sub">${gnDetail(k.labelParts) ? `<span>${esc(gnDetail(k.labelParts))}</span>` : ''}${oeHash(k.id)}</span></div></div><div class="oe-kit-ctl">${gmLinkBtn(k.id, true)}</div></li>`).join('')}</ul>` : ''}
         <div class="row oe-acts"><button class="btn small primary" data-act="oe-from-current" ${empties.length && cur.kits.length ? '' : 'disabled aria-describedby="oe-from-why"'}>${ic('plus')}Save as a new outfit</button>
           ${elsewhere.length ? '<label class="toggle"><input type="checkbox" role="switch" data-oe="with-props" checked><span class="track" aria-hidden="true"></span> with the hat and glasses</label>' : ''}
           ${!cur.kits.length ? '<span class="note" id="oe-from-why">Nothing to copy: no garments are listed.</span>' : empties.length ? '<span class="note">Copies it into the first empty outfit slot, where you can change it.</span>' : '<span class="note" id="oe-from-why">No empty outfit slot. Empty one first.</span>'}</div></div>`;
@@ -3404,9 +3644,16 @@
       const others = c.slots.filter(sl => sl.slot !== sel && !oeNow(s.file, who, c, sl.slot));
       const saves = (S.state?.slots || []).filter(x => x.file !== s.file);
       const edited = sel in dr.slots, x = oeSlotLabel(c, c.slots[i], s.file, who);
-      const rows = kits.map(([id, st]) => oeRow(c, {...oeKitInfo(c, id), state: st}, true)).join('');
+      const slotKits = kits.map(([id, st]) => ({...oeKitInfo(c, id), state: st}));
+      const rows = slotKits.map(k => oeRow(c, k, true)).join('');
+      const oc = ofChar(s.file, who), heldId = oc?.outfitSlots?.find(sl => sl.slot === sel)?.has || null;
+      const heldOutfit = heldId ? oc?.outfits?.find(o => o.id === heldId) : null;
+      const slotArt = outfitArtFor({id: !edited && heldId ? heldId : null, who, slot: sel, slotNum: i + 1, title: x.name, variant: !edited ? heldOutfit?.variant : null});
+      const slotExplorer = !edited && heldId ? gmOutfitLink(heldId, who) : null;
+      const slotPreview = outfitPreviewHtml({who, title: x.name || `Slot ${i + 1}`, kits: slotKits, stateMap: stMap, art: slotArt, explorer: slotExplorer});
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>${esc(`Slot ${i + 1}`)}${x.t ? `: <span${x.name === 'Outfit' ? '' : ' data-no-i18n'}>${esc(x.name)}</span>` : ''}</h4>${edited ? '<span class="ga-flag new">Edited</span>' : ''}${x.t ? '' : '<span class="ga-flag">Empty</span>'}</div>
         ${c.slots[i].listed === false ? '<p class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</p>' : ''}
+        ${slotPreview}
         <div class="oe-meta"><label class="ga-sel oe-name"><span>Name</span><select data-oe="label"><option value="00000000" ${!t || t.label === '00000000' ? 'selected' : ''}>(none: empty slot)</option>${labels}</select></label>
           <label class="ga-sel oe-flag"><span>Flag</span><input type="number" class="in" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></label>
           <p class="note" id="oe-flag-help">The flag’s meaning is unknown; only 0, or the value the game already wrote for this outfit, is written.</p></div>
@@ -3416,7 +3663,7 @@
           <search class="finder"><span class="search">${ic('search')}<input id="oe-q" type="search" class="in" data-oe="q" aria-labelledby="oe-add-h" placeholder="Search by name, type or hash" value="${esc(OE.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></span>
             ${hashy ? `<button class="btn small" type="button" data-act="oe-add-hash">${ic('plus')}Add this hash</button>` : ''}</search>
           ${found.length ? `<ul class="oe-found" aria-label="Matching garments">${found.map(f => `<li><div class="oe-kit-row"><span class="wd-ic-badge sm" aria-hidden="true">${ic(wdGarmentIcon(f.id, f.cat))}</span><div class="oe-kit-txt">${gnName(f.id, f.p, f.n)}<span class="sub">${gnDetail(f.p) ? `<span>${esc(gnDetail(f.p))}</span>` : ''}${f.seen ? '<span>worn by this character in a record</span>' : ''}${oeHash(f.id)}</span></div></div>
-              <button type="button" class="btn small" data-act="oe-add" data-id="${f.id}">${ic('plus')}<span>Add</span></button></li>`).join('')}</ul>${all.length > found.length ? `<p class="note">${esc(`${nf.format(all.length - found.length)} more match. Add a word to narrow it, such as a style number.`)}</p>` : ''}`
+              <div class="oe-found-acts">${gmLinkBtn(f.id, true)}<button type="button" class="btn small" data-act="oe-add" data-id="${f.id}">${ic('plus')}<span>Add</span></button></div></li>`).join('')}</ul>${all.length > found.length ? `<p class="note">${esc(`${nf.format(all.length - found.length)} more match. Add a word to narrow it, such as a style number.`)}</p>` : ''}`
             : q.length >= 2 ? `<p class="note">${hashy ? 'Nothing listed matches. Add this hash to try it: the check says whether the game has written it for this character.' : 'Nothing matches. Try another word, such as “jeans”, “boots” or “cap”.'}</p>` : '<p class="note">Type at least two letters. Garments from the item catalogue and garments the game has written for this character are found.</p>'}</div>
         <div class="oe-tools"><button class="btn small" data-act="oe-clear" ${t ? '' : 'disabled'}>Empty this slot</button>
           <button class="btn small quiet" data-act="oe-restore" ${edited ? '' : 'disabled'}>${ic('restore')}Restore the original</button>
@@ -3648,16 +3895,27 @@
       : !pickable ? `No room left: the game shows ${nf.format(lim)} saved outfits. Empty or replace one under Your outfit slots.`
       : adds.length === 1 ? 'Adds 1 garment to the wardrobe.' : adds.length ? `Adds ${nf.format(adds.length)} garments to the wardrobe.` : '';
     const id = `of-${c.key}-${o.id}`, checked = (pickable && on) || o.state === 'has';
-    const art = ART.outfits?.[o.id];
-    const preview = art ? `<div class="of-card-media"><button type="button" class="of-card-pic pic-btn" data-act="art-preview" data-kind="vehicle" data-src="art/outfits/${esc(art[1])}" data-title="${esc(title || `Outfit ${o.number}`)}" aria-label="${esc(T(`Preview ${title || `Outfit ${o.number}`}`))}"><img src="art/outfits/${esc(art[1])}" width="${art[2]}" height="${art[3]}" alt="" loading="lazy" decoding="async"></button></div>` : '';
-    return `<li class="of-card${checked ? ' on' : ''}${pickable ? '' : ' off'}${o.tested ? ' is-tested' : ''}">${preview}<label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${pickable ? '' : 'disabled'}
+    const art = outfitArtFor({id: o.id, who: c.key, slot: o.slot, title, variant: o.variant});
+    const explorer = gmOutfitLink(o.id, c.key);
+    const isOpen = !!S.wd.ofOpen?.[o.id];
+    const preview = art ? `<div class="of-card-media"><button type="button" class="of-card-pic pic-btn" data-act="art-preview" data-kind="outfit" data-src="${esc(art.src)}" data-title="${esc(title || `Outfit ${o.number}`)}" aria-label="${esc(T(`Preview ${title || `Outfit ${o.number}`}`))}"><img src="${esc(art.src)}"${art.width ? ` width="${art.width}" height="${art.height}"` : ''} alt="" loading="lazy" decoding="async"></button><span class="wd-zoom-hint" aria-hidden="true">${ic('zoom')}</span></div>` : '';
+    const drawer = isOpen ? `<div class="of-card-preview">${outfitPreviewHtml({
+      who: c.key, title: title || `Outfit ${o.number}`,
+      kits: (o.garments || []).map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)})),
+      art: null, explorer, compact: true,
+    })}</div>` : '';
+    const acts = `<div class="of-card-acts">
+      <button type="button" class="btn small quiet of-pv-btn${isOpen ? ' is-open' : ''}" data-act="of-preview" data-id="${esc(o.id)}" aria-expanded="${isOpen}">${ic('eye')}<span>${isOpen ? 'Hide preview' : 'Preview'}</span></button>
+      ${explorer ? `<a class="wd-3d-link" href="${esc(explorer.url)}" target="_blank" rel="noopener noreferrer" title="${esc(T('View 3D model on GTA VI Explorer'))}"><span>3D outfit</span>${ic('external', 1)}</a>` : ''}
+    </div>`;
+    return `<li class="of-card${checked ? ' on' : ''}${pickable ? '' : ' off'}${o.tested ? ' is-tested' : ''}${isOpen ? ' is-preview' : ''}">${preview}<label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${pickable ? '' : 'disabled'}
           aria-describedby="${id}-g${note ? ` ${id}-note` : ''}">
         <span class="wd-ic-badge sm is-outfit" aria-hidden="true">${ic('hanger')}</span>
         <span class="txt">${title ? ofTitleHtml(o, title) : `<span class="nm">${esc(`Outfit ${o.number}`)}</span>`}
         ${o.src === 'leonida' ? '' : `<span class="wd-tag">${o.src === 'both' ? 'Found in 2 players’ saves' : 'Found in 1 player’s save'}</span>`}
         ${o.tested ? '<span class="wd-tag ga-tag--tested">Tested on PS5</span>' : ''}</span></label>
       <ul class="of-garments" id="${id}-g">${names.join('')}</ul>
-      ${o.notes?.length ? `<ul class="of-tips">${o.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}</li>`;
+      ${o.notes?.length ? `<ul class="of-tips">${o.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}${acts}${drawer}</li>`;
   }
   // an outfit's name as the page shows it: the game's name (numbered when two share it) and the variant in the page's words
   const ofTitleHtml = (o, title) => `<span class="nm"><span data-no-i18n>${esc(title)}</span>${o.variant && OF_VARIANT[o.variant] ? ` <span class="of-var">${OF_VARIANT[o.variant]}</span>` : ''}</span>`;
@@ -3727,8 +3985,14 @@
     const slots = occupied.length ? `<div class="of-slots"><h4>Your outfit slots</h4>
         <p class="note">Each outfit slot this save already uses. Empty one to free it, or replace it with any of the saved outfits below.</p>
         <ul class="of-slot-list" aria-label="Your outfit slots">${occupied.map(sl => ofSlotRow(c, s.file, sl, titleDisp, titleOf)).join('')}</ul></div>` : '';
+    const artCount = Object.keys(S.outfitArt?.items || {}).length + Object.keys(ART.outfits || {}).length;
+    const artTip = `<details class="of-art-tip"><summary>${ic('image')}<span>Local outfit screenshots</span><span class="ga-flag" data-no-i18n>${nf.format(artCount)}</span></summary>
+      <div class="of-art-tip-body">
+        <p class="note">Drop your own PS5 screenshots (<code data-no-i18n>.webp</code>, <code data-no-i18n>.png</code> or <code data-no-i18n>.jpg</code>) into <code data-no-i18n>ui/art/outfits/</code> or the <code data-no-i18n>outfit-art</code> folder inside Save Garage’s data folder. Name each file by outfit ID or slug, such as <code data-no-i18n>l-9c0b9d3b.png</code>, <code data-no-i18n>lucia-diver.webp</code> or <code data-no-i18n>lucia-slot-1.jpg</code>.</p>
+        <div class="row"><button type="button" class="btn small quiet" data-act="of-art-refresh">${ic('refresh')}Refresh screenshots</button></div>
+      </div></details>`;
     const usedSlots = Math.max(0, lim - projFree), pct = lim > 0 ? Math.min(100, Math.round(100 * usedSlots / lim)) : 0;
-    return head + `<div class="callout">Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.</div>
+    return head + artTip + `<div class="callout">Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.</div>
       ${c.itemsProblem ? `<p class="note">${esc(ERR['save_' + c.itemsProblem] || ERR.save_items_layout)}</p>` : ''}
       <div class="of-meter"><div class="of-meter-top"><span class="lbl">Outfit slots left</span><b class="wd-val">${esc(`${nf.format(projFree)} of ${nf.format(lim)}`)}</b></div>
         <span class="ga-bar" aria-hidden="true"><span class="${projFree === 0 ? 'is-warn' : 'is-cool'}" style="width:${pct}%"></span></span></div>
@@ -3751,6 +4015,22 @@
   // Adding picks the outfits listed first, as many as there are empty slots, and keeps any clears/replaces already chosen;
   // Clear picks resets all of it for that character
   function onOutfits(a, b) {
+    if (a === 'of-preview') {
+      const id = b.dataset.id;
+      if (!id) return;
+      S.wd.ofOpen ||= {};
+      S.wd.ofOpen[id] = !S.wd.ofOpen[id];
+      wdRender(true);
+      $(`[data-act="of-preview"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll: true});
+      return;
+    }
+    if (a === 'of-art-refresh') {
+      oaLoad(true).then(r => {
+        const n = Object.keys(r?.items || {}).length;
+        toast(n ? `${nf.format(n)} local outfit screenshot(s) loaded.` : 'No local outfit screenshots found yet.', n ? 'ok' : '');
+      });
+      return;
+    }
     const s = slotOf(S.slot);
     if (!s || !ofData(s.file)) return;
     const pick = who => { const have = new Set(ofPicks(s.file, who)), more = ofOpen(s.file, who).filter(o => !have.has(o.id)).slice(0, ofLeft(s.file, who));
@@ -6331,11 +6611,15 @@
       if (!S.trophies[file]) { try { S.trophies[file] = await api('/api/trophies?file=' + encodeURIComponent(file)); } catch (e) { S.trophies[file] = {failed: e.code || 'request_failed'}; } S.mainKey = ''; renderMain(); }
       return;
     }
-    if (S.tab === 'wardrobe' && (!S.catalog || !S.items[file])) {      // the catalogue once, then what this save has
-      if (!S.catalog) { try { S.catalog = await api('/api/items/catalog'); } catch (e) { S.catalog = {failed: e.code || 'request_failed'}; } }
-      if (!S.items[file]) { try { S.items[file] = await api('/api/items?file=' + encodeURIComponent(file)); } catch (e) { S.items[file] = {failed: e.code || 'request_failed'}; }
-        if (!S.items[file].failed) ofPrune(file); }
-      S.mainKey = ''; renderMain(); return;
+    if (S.tab === 'wardrobe') {
+      gmLoad();
+      oaLoad();
+      if (!S.catalog || !S.items[file]) {      // the catalogue once, then what this save has
+        if (!S.catalog) { try { S.catalog = await api('/api/items/catalog'); } catch (e) { S.catalog = {failed: e.code || 'request_failed'}; } }
+        if (!S.items[file]) { try { S.items[file] = await api('/api/items?file=' + encodeURIComponent(file)); } catch (e) { S.items[file] = {failed: e.code || 'request_failed'}; }
+          if (!S.items[file].failed) ofPrune(file); }
+        S.mainKey = ''; renderMain(); return;
+      }
     }
     if (S.tab === 'garage' && !S.garage[file]) {                   // what this save has, and the model catalogue
       try { S.garage[file] = await api('/api/garage?file=' + encodeURIComponent(file)); } catch (e) { S.garage[file] = {failed: e.code || 'request_failed'}; }
@@ -6834,7 +7118,7 @@
     if (!info?.src) return;
     if (lightboxDlg) lightboxDlg.close();
     lightboxFrom = from || (document.activeElement !== document.body ? document.activeElement : null);
-    const kind = info.kind === 'weapon' ? 'weapon' : 'vehicle';
+    const kind = info.kind === 'weapon' ? 'weapon' : info.kind === 'outfit' ? 'outfit' : 'vehicle';
     const d = lightboxDlg = document.createElement('dialog');
     d.className = `dialog lightbox lightbox--${kind}`;
     d.setAttribute('aria-labelledby', 'lb-title');
@@ -8260,7 +8544,7 @@
       return;
     }
     if (a === 'reload') { const f = S.slot; delete S.detail[f]; delete S.stats[f]; delete S.comp[f]; delete S.world[f]; delete S.sd[f]; delete S.preview[f]; delete S.items[f]; delete S.garage[f]; eqForget(f); oeForget(f);
-      if (S.catalog?.failed) S.catalog = null; S.mainKey = ''; renderMain(); return; }
+      if (S.catalog?.failed) S.catalog = null; if (S.garments?.failed) { S.garments = null; GMX = null; } S.outfitArt = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'more') { S.find.limit += 300; $('#allrows').innerHTML = allRows(slotOf(S.slot)); return; }
     if (a === 'review') { S.reviewOpen = !S.reviewOpen; renderPending(); return; }
     if (a === 'discard') {
@@ -8515,6 +8799,25 @@
       S.find[el.dataset.find] = el.checked; S.find.limit = 150;
       const box = $('#allrows'); if (box) box.innerHTML = allRows(slotOf(S.slot));
     }
+  });
+
+  // Interactive body-slot highlight sync between SVG silhouette zones and layer groups inside .opv-studio
+  const opvSync = (el, on) => {
+    const src = el?.closest?.('[data-opv-z], [data-opv-group]');
+    const studio = src?.closest?.('.opv-studio');
+    if (!studio) return;
+    const z = src.dataset.opvZ || src.dataset.opvGroup;
+    if (!z) return;
+    studio.dataset.opvHot = on ? z : '';
+    for (const n of studio.querySelectorAll('[data-opv-z], [data-opv-group]')) {
+      const hit = on && (n.dataset.opvZ === z || n.dataset.opvGroup === z);
+      n.classList.toggle('is-hot', hit);
+    }
+  };
+  document.addEventListener('pointerover', e => opvSync(e.target, true));
+  document.addEventListener('pointerout', e => {
+    const src = e.target?.closest?.('[data-opv-z], [data-opv-group]');
+    if (src && !src.contains(e.relatedTarget)) opvSync(src, false);
   });
 
   // a plate's halves (Garage): leaving the plate puts the last good one back; a whole plate pasted fills both halves; an
