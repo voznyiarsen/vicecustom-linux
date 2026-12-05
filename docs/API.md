@@ -584,7 +584,9 @@ and `errors` says why:
   knows, now all 889: `knownNamed` 52, `knownCells` 837), `mapTotal` (889), `missing` (known regions the save still lacks),
   `unknown` (regions in the save that Save Garage doesn't know, kept as they are), `visited` and `visitedMissing` (the
   52 named regions' 'Region visited' stats that are true and false), `namedRegions` (each named region's `key`, `name`,
-  `revealed` and `visited`), `leaveDefault` (the region offered to leave for the game) and `problem` (a refusal code).
+  `revealed`, `visited` and `keptCovered`, the map cells that would stay covered if it were left), `leaveDefault` (the
+  region offered to leave for the game: of those that can be left, the one keeping the fewest cells covered) and
+  `problem` (a refusal code).
 - `teleport` (the Teleport tab, experimental, engine/teleport.py): `character` (`lucia` or `jason`, the character the
   save was made as, the only one whose position the save keeps), `position` (where the spawn script loads the player
   in) and `ped` (PlayerPed's copy), `apart` (metres between the two), `area` (a rough area name), `nearest` (the
@@ -818,7 +820,9 @@ Every key may be left out, and every edit is checked against the save before any
   an entry, and sets the 'Region visited' stat of every named region to true, as in every game-written save that
   reveals the whole map. `{"leave": "<key>"}` does the same for all but one named region the save hasn't visited and
   whose map entry it doesn't have yet (`key` from `namedRegions`, one with `revealed` and `visited` both false): its map
-  entry isn't added and its stat stays false, so the game uncovers it when the player goes there. A region already on
+  entry isn't added and its stat stays false, so the game uncovers it when the player goes there. Its fog stays as the
+  save has it: of the smaller map cells, only those a game-written save showed uncovered while that region wasn't on
+  its map yet are added (engine/fogleave.py), so a few cells near it can stay covered too. A region already on
   the map can't be covered again (the save doesn't say which of the smaller map cells belong to it), so on a save whose
   map has every named region `leaveDefault` is null and there is none to leave. It is refused when the map data's
   version isn't 9 (`fog_version`), an entry has other keys, a type other than 1 or 2 or a known region with the other

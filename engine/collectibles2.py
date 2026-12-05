@@ -58,6 +58,13 @@ WHAT apply() WRITES
              turnedInCounts stays 0: the cards are found, not turned in. The line's row is named soldsportscards and
              VIC turned in 39 cards for $7,090, so the game may count card sets turned in rather than cards found;
              VIC's line is 100% after a bulk edit, so it cannot tell.
+             PS5 (GitHub #121, BrokenGPU, 1.49.0): after this edit the cards showed in the Collections menu but still
+             lay on the map; picking one up (a duplicate) made the game call its set complete, yet Don't Touch My Deck
+             stayed at 0 of 3 after three sets, and no card or card set was in the inventory to pawn. So the edit
+             fills the checklist line only: no card items, no sets, no trophy progress, and the map pickups stay.
+             The trophy is not offered (trophydata 'cards'), and "three sets minus one card" can't be built: which
+             card key is which item is known for 3 cards (see collectibles.md), which card is in which of the 18 sets
+             for none (VIC's 39 turned-in cards are 3 sets, but which cards go together is not in the save).
   watches    (proven, needs choice['watch_items'] == 'skip')  (save time, 5), the shape of all four game examples;
              numcollected.collectibles += n (A4 -> A5 12 -> 13, A5 -> A5as 13 -> 16 with two cards);
              totalprogressmade.styles = pct32(line + n, 70) (A4 -> A5 2.857143 -> 4.285715, A5 -> A5as -> 5.714286).
@@ -131,7 +138,8 @@ KENTON (read)
               ($7,100 owner, $7,700 VIC). The 1,000 test edit (fenced.doubloons = 1000) kept the line at 0.0 after the
               game's re-save, so the sale counter alone does not complete a set.
 
-RISK: medium for the proven writes (world pickups marked found stop spawning; card and watch items are not added),
+RISK: medium for the proven writes (card and watch items are not added; marked cards still spawn on the map, and
+picked up then they count as duplicates: Don't Touch My Deck stayed at 0 of 3 on a PS5, #121),
 high for the experimental ones. Keep the backup.
 """
 import featurelib as fl
