@@ -1625,7 +1625,8 @@ while a file is open on its own every other client is refused.
   or junction on the way. Refused, with nothing deleted: `bad_slot` (any other id), `busy` (while a job runs);
   `delete_failed` when the folder can't be removed (a file in use).
 - `POST /api/local-open?name=SARC0001` (or `memory.dat`) with the decrypted file as `application/octet-stream`, up to
-  32 MiB, opens a file on its own. `GET /api/local-library` lists the files saved that way
+  32 MiB, opens a file on its own. Zero bytes after its JSON beyond the 2 to 17 the game writes (the GarlicSaves
+  website pads its decrypts with thousands) are cut back to the game's own. `GET /api/local-library` lists the files saved that way
   (`{"files": [{"id", "name", "modified", "platform", "savedAt"}]}`, `platform` being where a save opened from another
   platform came from, or null, and `savedAt` when the PS5 wrote the save it was opened from, for one opened from a
   download on this computer, or null), and `POST /api/local-reopen` with `{"id"}` opens one again, with its platform.
@@ -1640,7 +1641,8 @@ preview, stunt edits, cancel, quit, the network check and the update controls is
 A file goes back to a PS5 in a save of one of its downloads: with that download open,
 `POST /api/recover-slot?file=<save>&source=<file name>&selectionId=…`, with the file as `application/octet-stream`,
 starts a `recover` job (stages `recover_check`, `encrypting`, `importing`, `ready_to_upload`). The file must be a story
-save that fits the save's image, with nothing after its JSON but zero bytes (at most 17, the most the game writes), and
+save that fits the save's image, with nothing after its JSON but zero bytes (any number: the game writes 2 to 17, the GarlicSaves website's decrypts
+thousands), and
 moving progress between the Autosave and a manual save needs `confirmTypeChange=1`. It goes in with the game's zero
 bytes in place of its own (as a file saved on this computer has them), and the Autosave's 2,080,000-byte limit counts
 them. The save keeps its own mission title on the PS5. The job copies
