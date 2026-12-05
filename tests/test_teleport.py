@@ -404,7 +404,7 @@ class MapFiles(unittest.TestCase):
     def test_sizes_and_names(self):
         d = pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'map'
         files = sorted(f.name for f in d.iterdir())
-        self.assertEqual(files, ['ground.bin.gz', 'land.webp', 'leonida.json', 'world.bin.gz'])
+        self.assertEqual(files, ['gamemap.bin.gz', 'ground.bin.gz', 'land.webp', 'leonida.json', 'world.bin.gz'])
         self.assertLess(sum((d / f).stat().st_size for f in files), 5 * 1024 * 1024)
         meta = json.loads((d / 'leonida.json').read_text('utf-8'))
         for f, n in meta['files'].items():
@@ -447,6 +447,36 @@ class MapFiles(unittest.TestCase):
         self.assertEqual((x_min, y_max, n), (meta['land']['xMin'], meta['land']['yMax'], meta['land']['buildings']))
         self.assertEqual(len(b), o + 12 + n * (2 + 2 + 1 + 1 + 1 + 2))
 
+    def test_gamemap_parses(self):
+        """gamemap.bin.gz (version 1, the Game map views) as teleport-gamemap.js reads it: the water bands, the land and its
+        cover, then the building blocks at each height, every byte used, the shapes on the picture's grid."""
+        import gzip, struct
+        d = pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'map'
+        b = gzip.decompress((d / 'gamemap.bin.gz').read_bytes())
+        meta = json.loads((d / 'leonida.json').read_text('utf-8'))
+        self.assertEqual(b[:4], b'SGGM')
+        ver, x_min, y_max, cm, nl = struct.unpack_from('<HiiHB', b, 4)
+        self.assertEqual((ver, x_min, y_max, cm), (1, meta['land']['xMin'], meta['land']['yMax'], meta['gamemap']['chunk']))
+        o, kinds, L = 17, [], meta['land']
+        for k in range(nl):
+            kind, nch = struct.unpack_from('<BI', b, o); o += 5
+            kinds.append(kind)
+            pts = 0
+            for _ in range(nch):
+                cr, cc, ns = struct.unpack_from('<HHI', b, o); o += 8
+                per = struct.unpack_from('<%dH' % ns, b, o); o += 2 * ns
+                counts = struct.unpack_from('<%dH' % sum(per), b, o); o += 2 * sum(per)
+                self.assertTrue(all(n >= 3 for n in counts))
+                n = sum(counts)
+                xy = struct.unpack_from('<%dh' % (2 * n), b, o); o += 4 * n
+                x, y = x_min + cc * cm + sum(xy[0::2]), y_max - cr * cm + sum(xy[1::2])
+                self.assertTrue(L['xMin'] - 300 <= x <= L['xMax'] + 300 and L['yMin'] - 300 <= y <= L['yMax'] + 300)
+                pts += n
+            self.assertEqual(pts, meta['gamemap']['layers'][k]['points'])
+        self.assertEqual(o, len(b))
+        self.assertEqual(kinds, [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 20, 21, 22, 23, 24, 25])
+        self.assertGreater(meta['gamemap']['layers'][kinds.index(20)]['shapes'], 5000)
+
     def test_three_js_vendored(self):
         v = pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'vendor' / 'three'
         for f in ('build/three.module.min.js', 'examples/jsm/controls/OrbitControls.js', 'examples/jsm/loaders/GLTFLoader.js',
@@ -477,7 +507,7 @@ class Page(unittest.TestCase):
         self.assertNotIn('http', csp.replace('connect-src \'self\' blob: https://savegarage.dev;', '').replace('img-src \'self\' data: blob: https://savegarage.dev;', ''))
         # no other inline script, and no inline event handlers in the page or the code that writes it
         self.assertEqual(len(re.findall(rb'<script(?![^>]*\bsrc=)', html)), 1)
-        for f in ('index.html', 'app.js', 'teleport-map.js'):
+        for f in ('index.html', 'app.js', 'teleport-map.js', 'teleport-gamemap.js'):
             self.assertIsNone(re.search(r'<[^>]+\son[a-z]+="', (root / 'ui' / f).read_text('utf-8')), f)
 
 
@@ -490,6 +520,11 @@ class Tab(unittest.TestCase):
         self.assertIn('function panelTeleport(s)', js)
         self.assertNotIn('teleportGroup', js)
         self.assertIn("import('./teleport-map.js')", js)
+        # 1.51.0: three views (the game map flat or tilted, the detailed 3D map), the choice kept in this browser
+        self.assertIn("[['game2d', 'Game map (2D)'], ['game3d', 'Game map (3D)'], ['detail', 'Detailed 3D']]", js)
+        self.assertIn("'save-garage-teleport-view'", js)
+        tm = (pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'teleport-map.js').read_text(encoding='utf-8')
+        self.assertIn("import('./teleport-gamemap.js')", tm)
 
 if __name__ == '__main__':
     unittest.main()

@@ -261,5 +261,70 @@ class SpecialVehicles(unittest.TestCase):
         self.assertTrue(set(garage.SPECIAL_PS5_TESTED) <= set(garage.SPECIAL_VEHICLES))
 
 
+class EveryCar(unittest.TestCase):
+    """1.51.0 (NeoK182: "most of my cars didn't even show a plate ... the couple that did show plates I couldn't edit.
+    Clicking customize didn't bring it up"): every car shows the plate its record holds and what kind it is, and a
+    parked car with the game's placeholder (BOB  RU) or a street-form record can be given a plate too, marked as not
+    tested on a PS5, written the same way: the 8 bytes and the CRC-32."""
+
+    def save(self):
+        from test_garage_upgrades import _make_garage_save
+        return _make_garage_save([
+            {'model': 'chavosxs', 'spot': 0, 'key': 0x5001, 'plate': b'BOB  RU\0'},
+            {'model': 'tulip', 'spot': 1, 'key': 0x5002, 'plate': b'BN8  21X', 'street': True},
+            {'model': 'comet7', 'spot': 2, 'key': 0x5003, 'plate': b'AR2  28X'},
+        ])
+
+    def test_read(self):
+        cars = {v['key']: v for v in garage.read(self.save())['vehicles']}
+        self.assertEqual([(cars[k]['plate'], cars[k]['plateState'], cars[k]['plateEdit'], cars[k]['plateTested'], cars[k]['plateWhy'])
+                          for k in ('00005001', '00005002', '00005003')],
+                         [(None, 'placeholder', True, False, 'no_plate'), ('BN8  21X', 'set', True, False, 'street_record'),
+                          ('AR2  28X', 'set', True, True, None)])
+
+    def test_a_placeholder_car_takes_a_plate(self):
+        b = self.save()
+        out, log = garage.apply(b, {'plates': [{'key': '00005001', 'from': '', 'to': 'AB CDE'}]})
+        cars = {v['key']: v for v in garage.read(out)['vehicles']}
+        self.assertEqual((cars['00005001']['plate'], cars['00005001']['plateState'], cars['00005001']['plateTested']),
+                         ('AB   CDE', 'set', True))
+        self.assertEqual([e['step'] for e in log], ['plate'])
+        # applying again changes nothing; a stale "from" is refused
+        self.assertEqual(garage.apply(out, {'plates': [{'key': '00005001', 'from': '', 'to': 'AB CDE'}]})[0], out)
+        with self.assertRaises(fl.FeatureError) as e:
+            garage.apply(b, {'plates': [{'key': '00005001', 'from': 'XYZ  123', 'to': 'AB CDE'}]})
+        self.assertEqual(str(e.exception), 'stale_item')
+
+    def test_a_street_record_takes_a_plate_in_place(self):
+        b = self.save()
+        out, _ = garage.apply(b, {'plates': [{'key': '00005002', 'from': 'BN8  21X', 'to': 'SG1 TST'}]})
+        cars = {v['key']: v for v in garage.read(out)['vehicles']}
+        self.assertEqual((cars['00005002']['plate'], cars['00005002']['plateWhy']), ('SG1  TST', 'street_record'))
+        s0, s1 = fl.Save(b), fl.Save(out)
+        r0 = fl.payload(s0.text(garage.SEC_VEH), garage.SEC_VEH)[garage.K_RECORDS]
+        r1 = fl.payload(s1.text(garage.SEC_VEH), garage.SEC_VEH)[garage.K_RECORDS]
+        for a, c in zip(r0, r1):
+            raw0, raw1 = bytes(a[garage.K_REC_BYTES]['$data']), bytes(c[garage.K_REC_BYTES]['$data'])
+            if a[garage.K_REC_ID] & M32 != 0x5002:
+                self.assertEqual(a, c)
+                continue
+            p0, p1 = garage.record_plate(raw0), garage.record_plate(raw1)
+            self.assertEqual((p1[0], p1[1], p1[2]), ('street', p0[1], b'SG1  TST'))
+            self.assertEqual(raw1[:p0[1]] + raw1[p0[1] + 8:], raw0[:p0[1]] + raw0[p0[1] + 8:])   # only the plate's 8 bytes
+            self.assertEqual(c[garage.K_REC_CRC] & M32, zlib.crc32(raw1) & M32)
+
+    def test_plate_text_and_state(self):
+        self.assertEqual(garage.plate_text(b'ABC  DE\0'), 'ABC  DE')         # a NUL pad, as the placeholder has
+        self.assertIsNone(garage.plate_text(b'A\0C  DEF'))                   # a NUL inside is no plate
+        self.assertEqual([garage.plate_state(x) for x in (b'BOB  RU\0', b'BOB  RU ', b'EN4  76T', b'ab   cd ', None)],
+                         ['placeholder', 'placeholder', 'set', None, None])
+
+    def test_the_page(self):
+        js = (pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js').read_text('utf-8')
+        self.assertIn("v.record && v.where === 'garage'", js)                # Customize opens for every parked car with a record
+        self.assertIn("from: v.plate || ''", js)                             # the placeholder's "from" is ''
+        self.assertNotIn('Nitrous — confirmed', js)
+
+
 if __name__ == '__main__':
     unittest.main()

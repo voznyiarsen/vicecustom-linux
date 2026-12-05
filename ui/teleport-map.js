@@ -12,9 +12,13 @@
 // World positions are metres, x east, y north, z up (as in a save). three.js is y-up, so the scene has x east, y up
 // (heights drawn VEX times taller) and z south, around the middle of the map (the floats stay small).
 //
-// createMap(host, data, opts) draws it (three.js, ui/vendor/three/, or the 2D picture) and returns
-//   {mode: '3d' | '2d', setMarker({x, y, z, bad} | null), setNow({x, y, z} | null), setSpots([{id, x, y, z}]),
-//    view('all' | 'top' | 'now'), zoom(f), centre(x, y), step(): metres an arrow key moves the marker, resize(), dispose()}
+// createMap(host, data, opts) draws it and returns
+//   {mode: 'game2d' | 'game3d' | '3d' | '2d', setMarker({x, y, z, bad} | null), setNow({x, y, z} | null),
+//    setSpots([{id, x, y, z, kind}]), view('all' | 'top' | 'now'), zoom(f), centre(x, y), step(): metres an arrow key
+//    moves the marker, where(): {x, y, span} (the middle and the metres seen top to bottom), resize(), dispose()}
+// opts.view picks it: 'game2d' and 'game3d' are the pause-menu style maps (teleport-gamemap.js, gamemap.bin.gz),
+// 'detail' the detailed 3D map below (three.js, ui/vendor/three/); the flat relief picture is the last fallback.
+// opts.start {x, y, span} opens it on a place (the view the last one showed).
 // and calls opts.onPick(x, y) for a click or tap on the map, opts.onSpot(id) for one on a named spot's pin,
 // opts.onArrow(dx, dy, big) for the arrow keys. opts.assetsBase: the Save Garage assets address, whose map/ tiles
 // (the game's distant city models) the 3D map loads near the camera when there are any.
@@ -137,7 +141,7 @@ export async function loadData(base = 'map/') {
 }
 
 // terrain height (world z) at x, y, bilinear between the vertices there (null off the mesh)
-function terrainZ(T, x, y) {
+export function terrainZ(T, x, y) {
   const fx = (x - T.x0) / T.step, fy = (T.y0 - y) / T.step, c = Math.floor(fx), r = Math.floor(fy);
   if (c < 0 || r < 0 || c >= T.w - 1 || r >= T.h - 1) return null;
   const at = (cc, rr) => { const v = T.v[rr * T.w + cc]; return v ? (v & 0x7fff) / 20 - 100 : null; };
@@ -156,10 +160,10 @@ export function webglOK() {
   } catch (e) { return false; }
 }
 
-const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // the map's own elements: the drawing (a canvas, or the relief picture), the area names, and the key handling
-function shell(host, opts, label) {
+export function shell(host, opts, label) {
   const el = document.createElement('div');
   el.className = 'tpm-stage';
   const surface = document.createElement('div');
@@ -178,7 +182,7 @@ function shell(host, opts, label) {
   return {el, surface, tags};
 }
 
-function keys(surface, ctl, opts) {
+export function keys(surface, ctl, opts) {
   surface.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const dirs = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
@@ -191,7 +195,7 @@ function keys(surface, ctl, opts) {
 }
 
 // a click or tap (not a drag): the pointer came up within 6 px of where it went down, alone
-function clicks(target, onClick) {
+export function clicks(target, onClick) {
   let down = null, many = false;
   const ptrs = new Set();
   target.addEventListener('pointerdown', e => {
@@ -209,8 +213,15 @@ function clicks(target, onClick) {
   target.addEventListener('pointercancel', up);
 }
 
+// opts.view: 'game2d' or 'game3d' (the pause-menu style maps, teleport-gamemap.js) or 'detail' (the 3D map below);
+// a 3D view without WebGL, or a game view whose data can't be loaded, falls back to what can be shown
 export async function createMap(host, D, opts = {}) {
-  if (!opts.force2d && webglOK()) {
+  const gl = webglOK();
+  if (opts.view === 'game2d' || (opts.view === 'game3d' && gl) || (!gl && opts.view !== 'relief')) {
+    try { const g = await import('./teleport-gamemap.js'); return await g.createGameMap(host, D, {...opts, view: gl ? opts.view : 'game2d'}); }
+    catch (e) { console.warn('Teleport map: the game map is unavailable', e); }
+  }
+  if (!opts.force2d && gl) {
     try { return await create3d(host, D, opts); } catch (e) { console.warn('Teleport map: 3D unavailable, showing the 2D map', e); }
   }
   return create2d(host, D, opts);
@@ -701,6 +712,7 @@ async function create3d(host, D, opts) {
       if (Math.abs(v3.x) > 0.8 || Math.abs(v3.y) > 0.8 || v3.z > 1) ctl.centre(x, y);
     },
     look(x, y, d, tilt) { go(x, y, d, tilt, true); },
+    where() { const t = W(controls.target); return {x: t.x, y: t.y, span: 2 * dist() * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)}; },
     step() { return Math.max(4, Math.round(dist() / 60)); },
     resize,
     frame() { render(); return renderer.domElement; },
@@ -735,7 +747,8 @@ async function create3d(host, D, opts) {
   resize();
   camera.position.set(0, 30000, 1);
   controls.update();
-  ctl.view('start');
+  if (opts.start) go(opts.start.x, opts.start.y, Math.min(controls.maxDistance, opts.start.span / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), 0.5, true);
+  else ctl.view('start');
   return ctl;
 }
 
@@ -848,6 +861,7 @@ function create2d(host, D, opts) {
     centre(x, y) { cx = x; cy = y; clamp(); draw(); },
     keepInView(x, y) { const [sx, sy] = toScreen(x, y); if (sx < w * 0.1 || sx > w * 0.9 || sy < h * 0.1 || sy > h * 0.9) ctl.centre(x, y); },
     step() { return Math.max(4, Math.round(k * 12)); },
+    where() { return {x: cx, y: cy, span: k * (h || 1)}; },
     resize,
     dispose() { ro.disconnect(); el.remove(); },
   };

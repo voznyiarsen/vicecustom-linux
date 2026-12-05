@@ -2077,6 +2077,15 @@ button.w3e-wpic { cursor: pointer; }
 .tp-level span { padding: .3rem .7rem; border-radius: 999px; font-size: var(--sg-text-small); color: var(--sg-text-2); white-space: nowrap; }
 .tp-level input:checked + span { background: var(--sg-sunset); color: #fff; font-weight: 600; }
 .tp-level input:focus-visible + span { outline: 2px solid var(--sg-focus); outline-offset: 1px; }
+/* the map's views: the game map flat or tilted, or the detailed 3D map */
+.tp-view { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 var(--sg-space-2); padding: 2px; border: 1px solid var(--sg-line-2); border-radius: 999px; width: fit-content; max-width: 100%; min-width: 0; }
+.tp-view label { position: relative; display: inline-flex; cursor: pointer; }
+.tp-view input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.tp-view input:disabled, .tp-view input:disabled + span { cursor: not-allowed; opacity: .45; }
+.tp-view span { padding: .35rem .8rem; border-radius: 999px; font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-2); white-space: nowrap; }
+.tp-view input:checked + span { background: var(--sg-surface-3, #2a3346); color: var(--sg-text-1); box-shadow: inset 0 0 0 1px var(--sg-line-2); }
+.tp-view input:focus-visible + span { outline: 2px solid var(--sg-focus); outline-offset: 1px; }
+@media (max-width: 30rem) { .tp-view { width: 100%; border-radius: var(--sg-radius-md); } .tp-view label { flex: 1 1 auto; } .tp-view span { flex: 1; text-align: center; padding: .35rem .5rem; } }
 .tpm-box { position: relative; height: min(68vh, 44rem); min-height: 18rem; width: 100%; border-radius: var(--sg-radius-md); overflow: hidden;
   background: #174a7c; box-shadow: inset 0 0 0 1px var(--sg-line-1); }
 @media (max-width: 30rem) { .tpm-box { height: 62vh; min-height: 16rem; } .tp-level { margin-inline-start: 0; } }
@@ -2103,6 +2112,26 @@ button.w3e-wpic { cursor: pointer; }
 .tpm-pin2::before { content: ""; position: absolute; width: 22px; height: 22px; left: -11px; top: -27px; background: #ff2e88; border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg); box-shadow: 0 0 0 1.5px #10122a; }
 .tpm-pin2.is-bad::before { background: #8a8fa8; }
+/* the Game map views (teleport-gamemap.js): the pause map's names (dark, condensed, a light halo) and its marks */
+.tpm-stage.is-game { background: #2a7b9c; }
+.tpm-place.tpm-gplace { color: #2f3946; font-family: var(--sg-font-display); font-stretch: 72%; font-weight: 700; font-style: normal;
+  text-shadow: 0 0 2px rgb(238 241 245 / .95), 0 0 5px rgb(238 241 245 / .8); opacity: 1; letter-spacing: .01em; }
+.tpm-place.tpm-gplace.k-county { font-size: 14px; letter-spacing: .2em; color: #4a5563; font-weight: 650; }
+.tpm-place.tpm-gplace.k-town { font-size: 17px; }
+.tpm-place.tpm-gplace.k-area { font-size: 13px; font-weight: 600; color: #46505d; }
+@media (max-width: 30rem) { .tpm-place.tpm-gplace.k-town { font-size: 14px; } .tpm-place.tpm-gplace.k-area { font-size: 11.5px; } .tpm-place.tpm-gplace.k-county { font-size: 12px; } }
+.tpm-gspot { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #f0b93a; border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgb(20 30 45 / .55); }
+.tpm-gspot::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #fff; }
+.tpm-gspot.k-save { background: #2fb6a3; }
+.tpm-gnow { width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #1d2430; border: 3px solid #fff;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / .35), 0 1px 4px rgb(0 0 0 / .5); }
+.tpm-gnow::after { content: ""; position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: -5px 0 0 -4px;
+  border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 9px solid #fff; }
+.tpm-gpin::before { content: ""; position: absolute; width: 26px; height: 26px; left: -13px; top: -33px; background: #ec3d8f;
+  border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 2px 5px rgb(20 30 45 / .55); }
+.tpm-gpin::after { content: ""; position: absolute; width: 8px; height: 8px; left: -4px; top: -24px; border-radius: 50%; background: #fff; }
+.tpm-gpin.is-bad::before { background: #8a8fa8; }
 .tpm-legend { display: flex; flex-wrap: wrap; gap: .35rem var(--sg-space-4); list-style: none; margin: var(--sg-space-2) 0 0; padding: 0; font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .tpm-legend li { display: inline-flex; align-items: center; gap: .4rem; }
 .tpm-key { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; flex: none; }
@@ -2115,6 +2144,15 @@ button.w3e-wpic { cursor: pointer; }
 .tpm-key.k-street { height: 2px; background: #f7f4ec; }
 .tpm-key.k-building { border-radius: 2px; background: #e6dfd0; box-shadow: inset -3px -3px 0 #b9b2a3; }
 .tpm-key.k-shallow { border-radius: 2px; background: linear-gradient(90deg, #7fe0dc, #2fa6c2 50%, #174a7c); width: 1rem; }
+.tpm-key.k-gpin { background: #ec3d8f; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 0 0 1.5px #fff; }
+.tpm-key.k-gnow { background: #1d2430; box-shadow: 0 0 0 2px #fff; }
+.tpm-key.k-gspot { background: #f0b93a; box-shadow: inset 0 0 0 2px #fff; }
+.tpm-key.k-ghwy, .tpm-key.k-gstreet { width: 1rem; height: 5px; border-radius: 2px; }
+.tpm-key.k-ghwy { background: #efe3a8; box-shadow: 0 0 0 1px #b8a868; }
+.tpm-key.k-gstreet { background: #f7f8f9; box-shadow: 0 0 0 1px #a4adb8; }
+.tpm-key.k-gblock { border-radius: 2px; background: #a5b6cc; box-shadow: inset -3px -3px 0 #8497b3; }
+.tpm-key.k-gpark { border-radius: 2px; background: #68ad85; }
+.tpm-key.k-gwater { border-radius: 2px; width: 1rem; background: linear-gradient(90deg, #5fc0d5, #3fa2bd 50%, #2a7b9c); }
 .tp-side { display: grid; gap: var(--sg-space-4); min-width: 0; }
 .tp-read, .tp-spots { padding: var(--sg-space-3) var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); min-width: 0; }
 .tp-read h3, .tp-spots h3 { margin: 0 0 .4rem; }
@@ -3181,3 +3219,13 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .sh-fix-h { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .3rem; }
 .sh-fix-list { margin: .3rem 0 .5rem; padding-inline-start: 1.1rem; font-size: var(--sg-text-small); }
 .sh-fix-list .note { margin-inline-start: .3rem; }
+
+/* Check my saves for cloud problems (1.51.0): each save's findings on their own lines */
+.cloud-check .cloud-list { margin: 12px 0; padding-left: 1.2em; display: grid; gap: 10px; }
+.cloud-check .cloud-list span { display: block; }
+.cloud-check .cloud-list .is-bad strong { color: var(--sg-sign-red-text); }
+
+/* a car whose record holds no plate (garage.py plateState: the placeholder, or no record yet), and a plate shown read-only */
+.ga-mini-plate.is-none { background: transparent; border: 1px dashed var(--sg-line-2); color: var(--sg-text-2);
+  font-family: inherit; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+.ga-plate-pv.ga-plate-ro { margin: .25rem 0 .4rem; }

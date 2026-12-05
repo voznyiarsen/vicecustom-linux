@@ -28,6 +28,7 @@ It writes (only numbers and pictures made here; nothing is copied out of the gam
                         (see WORLD below)
   ui/map/land.webp      the map's picture, seen from above, 8 m a pixel (see LAND below): the 3D map's ground and water,
                         and the 2D map shown when WebGL is unavailable
+  ui/map/gamemap.bin.gz the "Game map" views' shapes, in the style of the game's pause-menu map (see GAMEMAP below)
   ui/map/leonida.json   the boxes, the areas, the place names and where to write them, and the file sizes
 
 GROUND (gzip of: 'SGGR', u16 version 2, u16 cell metres (8), u16 width, u16 height, i32 x_min, i32 y_max, then three
@@ -62,6 +63,9 @@ LAND: from the two height planes, the water and the road graph, per 8 m cell: wa
 turquoise to deep blue; lakes, rivers and canals greener), sand along the sea, grass, wetland and dry ground by
 height, tree tops (a rough top surface), roofs (a flat one) and paved ground where the streets are dense, then
 shaded by the top surface (so buildings and slopes show), the roads drawn in thinly (ROAD_PAINT), and lossy WebP. Nothing in it is a game picture.
+GAMEMAP: from the same cells as LAND: the water's depth (smoothed) in bands, the land, sand, the countryside's woods,
+the town's parks and the building blocks (roofs off the roads; out of town only small blocks, as long thin ones are tree
+lines and embankments) at six heights, contoured into shapes (marching squares) and simplified. See gamemap().
 The areas are teleportdata's rough area names, each placed at the median of the ground cells area_of() gives it. The
 places are the game's own map regions (regions.json), each written at its outline's pole of inaccessibility.
 """
@@ -407,7 +411,7 @@ def mix(a, b, t):
 
 
 def land(derived, gbox, out):
-    """LAND (the picture, out) and the building boxes; returns (info, buildings bytes, building count)."""
+    """LAND (the picture, out) and the building boxes; returns (info, buildings bytes, the masks GAMEMAP is made from)."""
     meta, top, low, wq = envelope(derived)
     (r0, r1, c0, c1), x_min, y_max = land_grid(meta, gbox)
     top, low, wq = top[r0:r1, c0:c1], low[r0:r1, c0:c1], wq[r0:r1, c0:c1]
@@ -469,7 +473,9 @@ def land(derived, gbox, out):
         hh.astype(np.uint8).tobytes() + ww.astype(np.uint8).tobytes() + vv.astype(np.uint8).tobytes() + \
         np.clip(np.round(base * 10), -32000, 32000).astype('<i2').tobytes()
     info['buildings'] = len(rects)
-    return info, body
+    masks = {'water': water, 'depth': depth, 'urban': urban, 'roof': roof, 'tree': tree, 'beach': beach, 'roads': allroads,
+             'h': h, 'x_min': x_min, 'y_max': y_max}
+    return info, body, masks
 
 
 ROAD_PAINT = (                             # LAND's roads (the 2D map's, and the 3D map's from far): classes, width px, RGBA
@@ -636,6 +642,235 @@ def county_borders(rings, gap=200.0):
     return [simplify(l, BORDER_TOL) for l in out]
 
 
+# ------------------------------------------------------------------------------------------------ GAMEMAP
+# The pause-menu style map (the Teleport tab's "Game map" views): flat shapes the page fills and extrudes itself. Each
+# area layer is contoured (marching squares on a smoothed field) a CHUNK of cells at a time, with GM_PAD real cells
+# around it and the outside counted as not in the layer: a chunk's shapes close a little way into its neighbours, which
+# paint the same colour there, so filling chunk by chunk leaves no seam. The buildings are contoured over the whole
+# grid, one shape per building block with its courtyards, filed under the chunk of their first point.
+CHUNK = 128                 # cells of 8 m: 1024 m
+GM_PAD = 2
+GM_DEPTHS = (50.0, 30.0, 18.0, 11.0, 6.0, 3.0, 1.2)   # water shallower than these (metres; land counts as 0 deep), deep first
+GM_TOWN = 0.09            # the share of road cells in 328 m around a cell that makes it town for the blocks
+GM_RURAL_MAX = 30          # out of town, a roof is a building only in a block of at most this many cells, ...
+GM_RURAL_SIDE = 9          # ... no longer than this many cells a side (long ones are tree lines and embankments)
+GM_LEVELS = (BUILDING_MIN, 12.0, 25.0, 45.0, 80.0, 130.0)   # building blocks at least this tall (metres), one layer each
+GM_KINDS = {'depth': 1, 'land': 10, 'sand': 11, 'wild': 12, 'park': 13, 'building': 20}   # + the level's index
+
+
+def march(F):
+    """Closed rings around F > 0 (the cells beyond F count as below): a list of float arrays of (x, y) in F's cells
+    (cell (r, c)'s centre is x = c, y = r). Marching squares on the cell centres, crossings interpolated; every ring has
+    the inside on the same side, so an outline's area has one sign and a hole's the other."""
+    A = np.pad(F.astype(np.float64), 1, constant_values=-1.0)
+    A = np.where(A == 0, -1e-6, A)                   # nothing exactly on the threshold
+    Hp, Wp = A.shape
+    ins = A > 0
+    c = [ins[:-1, :-1], ins[:-1, 1:], ins[1:, 1:], ins[1:, :-1]]      # the corners, clockwise from the top left
+    case = c[0] * 1 | c[1] * 2 | c[2] * 4 | c[3] * 8
+    ii, jj = np.nonzero((case > 0) & (case < 15))
+    k = case[ii, jj]
+    # the edges of square (i, j), clockwise from the top: an id each (horizontal ones first, then vertical)
+    eid = lambda e, i, j: np.select([e == 0, e == 1, e == 2], [i * Wp + j, Hp * Wp + i * Wp + j + 1, (i + 1) * Wp + j],
+                                    Hp * Wp + i * Wp + j)
+    C = np.stack([x[ii, jj] for x in c], 1)
+    isA = C & ~np.roll(C, -1, 1)                     # edge e runs from an inside corner to an outside one
+    isB = ~C & np.roll(C, -1, 1)
+    sad = (k == 5) | (k == 10)
+    one = ~sad
+    a = np.argmax(isA[one], 1); b = np.argmax(isB[one], 1)
+    src = [eid(a, ii[one], jj[one])]; dst = [eid(b, ii[one], jj[one])]
+    if sad.any():
+        si, sj, sk = ii[sad], jj[sad], k[sad]
+        mid = (A[si, sj] + A[si, sj + 1] + A[si + 1, sj + 1] + A[si + 1, sj]) > 0
+        # case 5 (top left and bottom right in): apart 0->3, 2->1, joined 0->1, 2->3; case 10: apart 1->0, 3->2,
+        # joined 1->2, 3->0
+        for (e1, e2), (e3, e4), kk, joined in (((0, 3), (2, 1), 5, False), ((0, 1), (2, 3), 5, True),
+                                               ((1, 0), (3, 2), 10, False), ((1, 2), (3, 0), 10, True)):
+            m = (sk == kk) & (mid == joined)
+            for x, y in ((e1, e2), (e3, e4)):
+                src.append(eid(np.full(m.sum(), x), si[m], sj[m])); dst.append(eid(np.full(m.sum(), y), si[m], sj[m]))
+    src, dst = np.concatenate(src), np.concatenate(dst)
+    # where each edge is crossed
+    hor = src < Hp * Wp
+    e = np.where(hor, src, src - Hp * Wp)
+    i, j = e // Wp, e % Wp
+    i2, j2 = np.where(hor, i, i + 1), np.where(hor, j + 1, j)
+    v0, v1 = A[i, j], A[i2, j2]
+    t = v0 / (v0 - v1)
+    px = np.where(hor, j + t, j) - 1.0
+    py = np.where(hor, i, i + t) - 1.0
+    nxt = dict(zip(src.tolist(), dst.tolist()))
+    at = dict(zip(src.tolist(), range(len(src))))
+    rings, seen = [], set()
+    for s0 in src.tolist():
+        if s0 in seen:
+            continue
+        ring, s = [], s0
+        while s not in seen:
+            seen.add(s)
+            ring.append(at[s])
+            s = nxt[s]
+        rings.append(np.column_stack([px[ring], py[ring]]))
+    return rings
+
+
+def ring_area(p):
+    return 0.5 * float(np.dot(p[:, 0], np.roll(p[:, 1], -1)) - np.dot(p[:, 1], np.roll(p[:, 0], -1)))
+
+
+def gm_rings(F, x0, y0, tol, min_area):
+    """march() in world metres (x0, y0: the world position of F's cell (0, 0) centre), each ring simplified within tol
+    metres and the ones smaller than min_area square metres left out."""
+    out = []
+    for p in march(F):
+        w = np.column_stack([x0 + p[:, 0] * 8, y0 - p[:, 1] * 8])
+        if abs(ring_area(w)) < min_area:
+            continue
+        wc = np.vstack([w, w[:1]])
+        q = wc[simplify_idx(wc, tol)][:-1] if len(w) > 3 else w
+        if len(q) >= 3 and abs(ring_area(q)) >= min_area:
+            out.append(q)
+    return out
+
+
+def gm_area_layer(F, x_min, y_max, tol, min_area):
+    """An area layer: {(chunk row, chunk column): [[ring], ...]}, contoured chunk by chunk (see GAMEMAP)."""
+    H, W = F.shape
+    out = {}
+    for cr in range((H + CHUNK - 1) // CHUNK):
+        for cc in range((W + CHUNK - 1) // CHUNK):
+            r0, c0 = max(0, cr * CHUNK - GM_PAD), max(0, cc * CHUNK - GM_PAD)
+            r1, c1 = min(H, (cr + 1) * CHUNK + GM_PAD), min(W, (cc + 1) * CHUNK + GM_PAD)
+            sub = F[r0:r1, c0:c1]
+            if not (sub > 0).any():
+                continue
+            rings = gm_rings(sub, x_min + (c0 + 0.5) * 8, y_max - (r0 + 0.5) * 8, tol, min_area)
+            if rings:
+                out[(cr, cc)] = [[q] for q in rings]
+    return out
+
+
+def inside(pt, ring):
+    x, y = pt
+    X, Y = ring[:, 0], ring[:, 1]
+    X2, Y2 = np.roll(X, -1), np.roll(Y, -1)
+    cross = ((Y > y) != (Y2 > y)) & (x < (X2 - X) * (y - Y) / np.where(Y2 != Y, Y2 - Y, 1e-12) + X)
+    return bool(cross.sum() % 2)
+
+
+def gm_blocks(F, x_min, y_max, tol, min_area):
+    """The building blocks over the whole grid: {(chunk row, chunk column): [[outline, courtyard...], ...]}."""
+    rings = gm_rings(F, x_min + 4, y_max - 4, tol, min_area)
+    outer = [q for q in rings if ring_area(q) > 0]
+    holes = [q for q in rings if ring_area(q) < 0]
+    if len(outer) < len(holes):                        # the sign march() gives an outline (it is the same every run)
+        outer, holes = holes, outer
+    polys = [[q] for q in outer]
+    if holes:
+        boxes = np.array([[q[:, 0].min(), q[:, 1].min(), q[:, 0].max(), q[:, 1].max()] for q in outer])
+        for hq in holes:
+            x, y = hq[0]
+            for k in np.nonzero((boxes[:, 0] <= x) & (boxes[:, 2] >= x) & (boxes[:, 1] <= y) & (boxes[:, 3] >= y))[0]:
+                if inside((x, y), outer[k]):
+                    polys[k].append(hq)
+                    break
+    out = {}
+    for p in polys:
+        x, y = p[0][0]
+        out.setdefault((int((y_max - y) // (CHUNK * 8)), int((x - x_min) // (CHUNK * 8))), []).append(p)
+    return out
+
+
+def small_blocks(m):
+    """The cells of m in blocks (4-connected) of at most GM_RURAL_MAX cells and GM_RURAL_SIDE a side."""
+    rr, cc = np.nonzero(m)
+    idx = -np.ones(m.shape, np.int64)
+    idx[rr, cc] = np.arange(len(rr))
+    parent = np.arange(len(rr))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    for dr, dc in ((0, 1), (1, 0)):
+        a = idx[:m.shape[0] - dr, :m.shape[1] - dc]
+        b = idx[dr:, dc:]
+        for x, y in zip(a[(a >= 0) & (b >= 0)].tolist(), b[(a >= 0) & (b >= 0)].tolist()):
+            fx, fy = find(x), find(y)
+            if fx != fy:
+                parent[max(fx, fy)] = min(fx, fy)
+    root = np.array([find(a) for a in range(len(rr))], np.int64)
+    n = np.bincount(root, minlength=len(rr))
+    rmin = np.full(len(rr), 1 << 30); rmax = np.full(len(rr), -1); cmin = rmin.copy(); cmax = rmax.copy()
+    np.minimum.at(rmin, root, rr); np.maximum.at(rmax, root, rr); np.minimum.at(cmin, root, cc); np.maximum.at(cmax, root, cc)
+    ok = (n <= GM_RURAL_MAX) & (rmax - rmin < GM_RURAL_SIDE) & (cmax - cmin < GM_RURAL_SIDE)
+    out = np.zeros(m.shape, bool)
+    out[rr, cc] = ok[root]
+    return out
+
+
+def gm_pack(kind, chunks, x_min, y_max):
+    """A layer: u8 kind, u32 chunk count, then per chunk u16 row, u16 column, u32 shape count, the shapes' ring
+    counts (u16 each), every ring's point count (u16 each), then the points as i16 dx, dy in metres, each from the one
+    before (the first of the chunk from the chunk's north-west corner)."""
+    out = io.BytesIO()
+    out.write(struct.pack('<BI', kind, len(chunks)))
+    pts = 0
+    for (cr, cc) in sorted(chunks):
+        shapes = chunks[(cr, cc)]
+        rings = [q for s in shapes for q in s]
+        out.write(struct.pack('<HHI', cr, cc, len(shapes)))
+        out.write(np.array([len(s) for s in shapes], '<u2').tobytes())
+        out.write(np.array([len(q) for q in rings], '<u2').tobytes())
+        p = np.round(np.vstack(rings)).astype(np.int64)
+        d = np.diff(np.vstack([[x_min + cc * CHUNK * 8, y_max - cr * CHUNK * 8], p]), axis=0)
+        assert np.abs(d).max() < 32767 and max(len(q) for q in rings) < 65536
+        out.write(d.astype('<i2').tobytes())
+        pts += len(p)
+    return out.getvalue(), pts
+
+
+def gamemap(M):
+    """GAMEMAP (gzip of: 'SGGM', u16 version 1, i32 x_min, y_max of LAND's grid, u16 chunk metres, u8 layer count, then
+    the layers in drawing order (gm_pack)). The layers: water shallower than each of GM_DEPTHS (land is 0 deep), the
+    land, sand, the countryside's woods and scrub, the town's parks, then the building blocks at least each of GM_LEVELS
+    tall (each layer inside the one before)."""
+    water, depth, urban, tree, roof, h = M['water'], M['depth'], M['urban'], M['tree'], M['roof'], M['h']
+    x_min, y_max = M['x_min'], M['y_max']
+    H, W = water.shape
+    # the depth, smoothed, and deeper toward the picture's edge (so the shallows fade out there, not stop at a line)
+    rr, cc = np.arange(H)[:, None], np.arange(W)[None, :]
+    edge = np.minimum(np.minimum(rr, H - 1 - rr), np.minimum(cc, W - 1 - cc))
+    D = blur(np.where(water, depth, 0.0), 5, 2) + np.clip((60 - edge) / 60, 0, 1) * 60
+    landf = box_mean(~water, 3) - 0.5
+    veg = tree & ~roof
+    vd, rd = box_mean(veg, 7), box_mean(roof, 9)
+    park = (vd > 0.4) & (rd < 0.04) & ~water & urban
+    wild = ~grow(urban, 40) & ~water & (box_mean(veg, 5) > 0.45)
+    # the blocks: roofs (BUILDING_MIN up) off the roads' own cells, without lone cells
+    b = roof & ~M['roads']
+    b = b & (box_mean(b, 3) >= 3 / 9)
+    town = box_mean(M['roads'], 41) > GM_TOWN                # denser streets than urban's: not a road with trees along it
+    b = b & (town | small_blocks(b & ~town))
+    layers, info = [], []
+    for k, t in enumerate(GM_DEPTHS):
+        layers.append((GM_KINDS['depth'] + k, gm_area_layer(t - D, x_min, y_max, 8.0 if t > 10 else 4.0, 2000)))
+    layers.append((GM_KINDS['land'], gm_area_layer(landf, x_min, y_max, 2.5, 120)))
+    layers.append((GM_KINDS['sand'], gm_area_layer(box_mean(M['beach'], 3) - 0.5, x_min, y_max, 4.0, 400)))
+    layers.append((GM_KINDS['wild'], gm_area_layer(box_mean(wild, 5) - 0.5, x_min, y_max, 7.0, 3000)))
+    layers.append((GM_KINDS['park'], gm_area_layer(box_mean(park, 3) - 0.5, x_min, y_max, 3.5, 2500)))
+    for k, t in enumerate(GM_LEVELS):
+        layers.append((GM_KINDS['building'] + k, gm_blocks((b & (h >= t)).astype(np.float64) - 0.5, x_min, y_max, 2.5, 60)))
+    body = [b'SGGM', struct.pack('<HiiHB', 1, x_min, y_max, CHUNK * 8, len(layers))]
+    for kind, chunks in layers:
+        data, pts = gm_pack(kind, chunks, x_min, y_max)
+        body.append(data)
+        info.append({'kind': kind, 'chunks': len(chunks), 'shapes': sum(len(v) for v in chunks.values()), 'points': pts})
+    return b''.join(body), {'chunk': CHUNK * 8, 'depths': list(GM_DEPTHS), 'levels': list(GM_LEVELS), 'layers': info}
+
+
 def relief(derived, box, out):
     """The shaded relief cropped to the ground grid's box, as WebP (the 2D map)."""
     im = Image.open(derived / 'map' / 'shaded_2048.png').convert('RGB')
@@ -683,20 +918,22 @@ def main():
     cbin, cn, cp = coast(derived, ox, oy)
     rbin, rinfo = road_layers(derived, ox, oy)
     places, (bbin, bn, bp) = regions(derived, ox, oy)
-    linfo, hbin = land(derived, ginfo, out / 'land.webp')
+    linfo, hbin, masks = land(derived, ginfo, out / 'land.webp')
     wbin = b'SGWD' + struct.pack('<H', 2) + tbin + cbin + rbin + bbin + hbin
     (out / 'world.bin.gz').write_bytes(gzip.compress(wbin, 9, mtime=0))
+    mbin, minfo = gamemap(masks)
+    (out / 'gamemap.bin.gz').write_bytes(gzip.compress(mbin, 9, mtime=0))
     old = out / 'relief.webp'
     if old.exists():
         old.unlink()                                   # 1.50.0's 2D picture: land.webp is both maps' picture now
     sys.path.insert(0, str(ROOT / 'engine'))
     import teleportdata
-    files = {f: (out / f).stat().st_size for f in ('ground.bin.gz', 'world.bin.gz', 'land.webp')}
+    files = {f: (out / f).stat().st_size for f in ('ground.bin.gz', 'world.bin.gz', 'land.webp', 'gamemap.bin.gz')}
     meta = {'note': 'Generated by tools/gen_teleportmap.py from map data derived from the game files (navmesh heights, the '
                     'world height maps, the water, the road graph and the map regions). Do not edit.',
             'version': 2, 'ground': ginfo, 'terrain': tinfo, 'land': linfo,
             'coast': {'lines': cn, 'points': cp}, 'roads': rinfo, 'borders': {'lines': bn, 'points': bp},
-            'lift': 1.5, 'waterZ': WATER_Z, 'files': files, 'areas': areas(gcode, ginfo, teleportdata), 'places': places}
+            'gamemap': minfo, 'lift': 1.5, 'waterZ': WATER_Z, 'files': files, 'areas': areas(gcode, ginfo, teleportdata), 'places': places}
     (out / 'leonida.json').write_text(json.dumps(meta, indent=1) + '\n', encoding='utf-8')
     total = sum(files.values()) + (out / 'leonida.json').stat().st_size
     print(json.dumps({k: v for k, v in meta.items() if k != 'places'}, indent=1))
