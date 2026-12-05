@@ -3732,5 +3732,9 @@
 "A tracker isn’t a mod Save Garage writes.": "追踪器不是 Save Garage 会写入的改装。",
 "That slot always holds a part on this car, so it can’t be left empty. Pick one of its parts.": "这辆车的该槽位必须装有零件，不能留空。请选择其中一个零件。",
 "That slot holds a part the game manages itself on this car, so it is left alone.": "该槽位装有游戏自行管理的零件，因此保持不变。",
-"A car added without a record has no parts to change. Pick the car record for it.": "没有记录的添加车辆没有可更换的零件。请为它选择车辆记录。"
+"A car added without a record has no parts to change. Pick the car record for it.": "没有记录的添加车辆没有可更换的零件。请为它选择车辆记录。",
+"Unlocks what no PS5 has tested yet: story safehouses, impound lots, garages never on sale, cars without a record, and mods and liveries from the 3D editor.": "解锁尚未在任何 PS5 上测试的内容：剧情藏身处、扣押场、从不出售的车库、没有记录的车辆，以及 3D 编辑器中的改装和涂装。",
+"The Experimental switch is at the top of the Garage tab": "“实验性”开关位于车库标签页顶部",
+"These can break the story, so they stay hidden until it is on.": "它们可能破坏剧情，因此在开启前保持隐藏。",
+"Turn on Experimental at the top of the Garage tab to write mods and liveries. You can look at them in 3D without it.": "要写入改装和涂装，请在车库标签页顶部开启“实验性”。不开启也可以在 3D 中查看。"
 }

@@ -198,7 +198,6 @@ class Refusals(unittest.TestCase):
     def test_refused(self):
         add = lambda **kw: {'add': [dict({'model': '%08x' % COQUETTE4, 'record': 'donor', 'police': True,
                                           'variant': '%08x' % ENFORCER}, **kw)], 'experimental': True}
-        self.assertEqual(self.code(variant(COQUETTE4, ENFORCER, spot=None, exp=False)), 'experimental_only')
         self.assertEqual(self.code(variant(TEMPESTA, ENFORCER, spot=None)), 'no_police_variant')    # not the model's
         self.assertEqual(self.code(variant(COQUETTE4, 0x12345678, spot=None)), 'no_police_variant')
         self.assertEqual(self.code(add(police=False)), 'bad_request')                              # a variant is a police look
@@ -210,10 +209,8 @@ class Refusals(unittest.TestCase):
         # the plain police look still needs a patrol list: the Coquette D10 has none
         self.assertEqual(self.code({'add': [{'model': '%08x' % COQUETTE4, 'record': 'donor', 'police': True}]}), 'no_police_build')
         # a replacement takes the same checks
-        rep = {'replace': [{'key': '00001001', 'model': '%08x' % COQUETTE4, 'police': True, 'variant': '%08x' % ENFORCER}]}
-        self.assertEqual(self.code(rep), 'experimental_only')
-        rep['replace'][0]['variant'] = '%08x' % ALPHA
-        self.assertEqual(self.code(dict(rep, experimental=True)), 'no_police_variant')
+        rep = {'replace': [{'key': '00001001', 'model': '%08x' % COQUETTE4, 'police': True, 'variant': '%08x' % ALPHA}]}
+        self.assertEqual(self.code(rep), 'no_police_variant')
 
 
 class ReadBack(unittest.TestCase):
@@ -261,7 +258,8 @@ class Adding(unittest.TestCase):
         for v in gpv.VARIANTS:
             with self.subTest(v['label']):
                 mh = v['model']
-                out, log = garage.apply(self.base, variant(mh, v['key']))
+                # since 1.51.0 (the owner's decision) every police and emergency look goes in with Experimental off
+                out, log = garage.apply(self.base, variant(mh, v['key'], exp=False))
                 r, kids, raw = new_car(self.base, out)
                 m = garage.MODELS[mh]
                 # the police look's way: the model's own item, normal spec and model, a fresh number, V_PRESET 0, bits 32
@@ -279,14 +277,14 @@ class Adding(unittest.TestCase):
                 pv = [x for x in self.cat['%08x' % mh]['policeVariants'] if x['id'] == '%08x' % v['key']][0]
                 self.assertEqual((pv['slicktop'], pv['config'], pv['kind'], pv['standout']),
                                  (v['slicktop'], v['config'], v['kind'], v['preset'] is not None))
-                self.assertEqual((pv['rows'], pv['bytes'], pv['ps5'], pv['experimental']), (len(kids), len(raw), v['ps5'], True))
+                self.assertEqual((pv['rows'], pv['bytes'], pv['ps5'], pv['experimental']), (len(kids), len(raw), v['ps5'], False))
                 (entry,) = [x for x in log if x.get('step') == 'vehicle']
                 self.assertEqual((entry['variant'], entry['police'], entry['donor']['source']), ('%08x' % v['key'], True, 'police_variant'))
                 self.assertIn('(%s, police look)' % v['label'], entry['label'])
                 (car,) = [c for c in cars(out) if c['spotId'] == FREE]
                 self.assertEqual((car['policeVariant'], car['policeVariantLabel'], car['policeLook']),
                                  ('%08x' % v['key'], v['label'], True))
-                again, _ = garage.apply(out, variant(mh, v['key']))
+                again, _ = garage.apply(out, variant(mh, v['key'], exp=False))
                 self.assertEqual(again, out)                       # applying it again changes nothing
 
     def test_the_valiant_tempesta_keeps_the_game_made_rows_but_the_tracker(self):
@@ -307,7 +305,7 @@ class Adding(unittest.TestCase):
     def test_replace_with_a_variant(self):
         base, _ = garage.apply(self.base, {'add': [{'model': '%08x' % J('chavosxs'), 'spot': FREE, 'record': 'donor'}]})
         out, _ = garage.apply(base, {'replace': [{'key': FREE, 'model': '%08x' % BISON1800, 'police': True,
-                                                  'variant': '%08x' % ALPHA}], 'experimental': True})
+                                                  'variant': '%08x' % ALPHA}]})
         (car,) = [c for c in cars(out) if c['spotId'] == FREE]
         self.assertEqual((car['model'], car['policeVariant']), ('%08x' % BISON1800, '%08x' % ALPHA))
 
@@ -336,8 +334,8 @@ console.log(JSON.stringify({rows, inList: X.models.filter(m => m.policeRow).leng
         self.assertEqual(out['pick'], '98f65a5e:police:a5088879')
         # since 1.51.0 the police rows live in the Police & emergency section, not in Add a car's list
         self.assertEqual(out['inList'], 0)
-        # sent with experimental, said tested or not
-        self.assertIn('.some(a => a.police && a.variant)) return true;', app)
+        # since 1.51.0 a police variant needs no Experimental; still said tested or not
+        self.assertNotIn('.some(a => a.police && a.variant)) return true;', app)
         self.assertIn("...(a.police && a.variant ? {variant: a.variant} : {})", app)
         self.assertIn("save_no_police_variant:", app)
 

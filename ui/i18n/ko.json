@@ -3729,5 +3729,9 @@
 "A tracker isn’t a mod Save Garage writes.": "추적기는 Save Garage가 기록하는 튜닝이 아닙니다.",
 "That slot always holds a part on this car, so it can’t be left empty. Pick one of its parts.": "이 슬롯은 이 차량에서 항상 부품이 있어 비워 둘 수 없습니다. 부품 하나를 고르세요.",
 "That slot holds a part the game manages itself on this car, so it is left alone.": "이 슬롯에는 게임이 직접 관리하는 부품이 있어 그대로 둡니다.",
-"A car added without a record has no parts to change. Pick the car record for it.": "기록 없이 추가하는 차량에는 바꿀 부품이 없습니다. 차량 기록을 고르세요."
+"A car added without a record has no parts to change. Pick the car record for it.": "기록 없이 추가하는 차량에는 바꿀 부품이 없습니다. 차량 기록을 고르세요.",
+"Unlocks what no PS5 has tested yet: story safehouses, impound lots, garages never on sale, cars without a record, and mods and liveries from the 3D editor.": "아직 PS5에서 테스트되지 않은 기능을 엽니다: 스토리 은신처, 압류장, 판매되지 않는 차고, 기록 없는 차량, 3D 편집기의 튜닝과 리버리.",
+"The Experimental switch is at the top of the Garage tab": "실험 기능 스위치는 차고 탭 맨 위에 있습니다",
+"These can break the story, so they stay hidden until it is on.": "스토리를 망가뜨릴 수 있어 켜기 전까지는 숨겨져 있습니다.",
+"Turn on Experimental at the top of the Garage tab to write mods and liveries. You can look at them in 3D without it.": "튜닝과 리버리를 기록하려면 차고 탭 맨 위에서 실험 기능을 켜세요. 3D로 보는 것은 켜지 않아도 됩니다."
 }

@@ -45,7 +45,7 @@ class Looks(unittest.TestCase):
     def test_groups_tested_and_experimental(self):
         for x in self.looks:
             self.assertIn(x['group'], garage.POLICE_GROUPS)
-            self.assertEqual(x['experimental'], x['variant'] is not None, x['label'])     # as apply() requires
+            self.assertFalse(x['experimental'], x['label'])     # every look without Experimental since 1.51.0
             if x['kind'] in ('ambulance', 'fire'):
                 self.assertEqual(x['group'], 'fire_ems')
             elif x['slicktop']:

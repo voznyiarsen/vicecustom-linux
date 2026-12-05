@@ -3729,5 +3729,9 @@
 "A tracker isn’t a mod Save Garage writes.": "جهاز التتبع ليس تعديلًا يكتبه Save Garage.",
 "That slot always holds a part on this car, so it can’t be left empty. Pick one of its parts.": "هذه الخانة تحمل قطعة دائمًا في هذه السيارة، لذا لا يمكن تركها فارغة. اختر إحدى قطعها.",
 "That slot holds a part the game manages itself on this car, so it is left alone.": "هذه الخانة تحمل قطعة تديرها اللعبة بنفسها في هذه السيارة، لذا تُترك كما هي.",
-"A car added without a record has no parts to change. Pick the car record for it.": "السيارة المضافة بدون سجل ليس فيها قطع لتغييرها. اختر سجل السيارة لها."
+"A car added without a record has no parts to change. Pick the car record for it.": "السيارة المضافة بدون سجل ليس فيها قطع لتغييرها. اختر سجل السيارة لها.",
+"Unlocks what no PS5 has tested yet: story safehouses, impound lots, garages never on sale, cars without a record, and mods and liveries from the 3D editor.": "يفتح ما لم يُختبر على أي PS5 بعد: مخابئ القصة، وساحات الحجز، والمرائب التي لا تُعرض للبيع أبدًا، والسيارات بلا سجل، والتعديلات والطلاءات من المحرر ثلاثي الأبعاد.",
+"The Experimental switch is at the top of the Garage tab": "مفتاح الخيار التجريبي في أعلى تبويب المرآب",
+"These can break the story, so they stay hidden until it is on.": "قد تُفسد القصة، لذا تبقى مخفية حتى يُفعَّل.",
+"Turn on Experimental at the top of the Garage tab to write mods and liveries. You can look at them in 3D without it.": "فعّل الخيار التجريبي في أعلى تبويب المرآب لكتابة التعديلات والطلاءات. يمكنك مشاهدتها بثلاثة أبعاد بدونه."
 }

@@ -3729,5 +3729,9 @@
 "A tracker isn’t a mod Save Garage writes.": "Трекер не относится к тюнингу, который записывает Save Garage.",
 "That slot always holds a part on this car, so it can’t be left empty. Pick one of its parts.": "В этом слоте у этой машины всегда есть деталь, поэтому он не может быть пустым. Выберите одну из деталей.",
 "That slot holds a part the game manages itself on this car, so it is left alone.": "В этом слоте деталь, которой игра управляет сама, поэтому его не трогаем.",
-"A car added without a record has no parts to change. Pick the car record for it.": "У машины, добавленной без записи, нет деталей для замены. Выберите для неё запись."
+"A car added without a record has no parts to change. Pick the car record for it.": "У машины, добавленной без записи, нет деталей для замены. Выберите для неё запись.",
+"Unlocks what no PS5 has tested yet: story safehouses, impound lots, garages never on sale, cars without a record, and mods and liveries from the 3D editor.": "Открывает то, что ещё не проверено ни на одной PS5: сюжетные убежища, штрафстоянки, гаражи, которые не продаются, машины без записи, а также тюнинг и ливреи из 3D-редактора.",
+"The Experimental switch is at the top of the Garage tab": "Переключатель «Экспериментальное» вверху вкладки «Гараж»",
+"These can break the story, so they stay hidden until it is on.": "Они могут сломать сюжет, поэтому скрыты, пока он не включён.",
+"Turn on Experimental at the top of the Garage tab to write mods and liveries. You can look at them in 3D without it.": "Включите «Экспериментальное» вверху вкладки «Гараж», чтобы записывать тюнинг и ливреи. Смотреть их в 3D можно и без этого."
 }

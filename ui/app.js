@@ -5011,14 +5011,13 @@
     const X = gaIndex(G);
     // a per-car add of an ungaragerable (garage_unseen) model needs the engine's experimental opt-in (model_not_garageable
     // without it); the curated special vehicles keep their own section and path, so they don't force it here
-    if (Object.values(g.add).some(a => { const m = !a.edition && X.byId.get(a.model); return m && m.tag === 'garage_unseen' && !m.special; })) return true;
+    if (Object.values(g.add).some(a => { const m = !a.edition && !a.police && X.byId.get(a.model); return m && m.tag === 'garage_unseen' && !m.special; })) return true;
     // a car without a record (no_parts_record), picked or chosen as a replacement, and the GTA+ Elegy (edition_not_delivered)
     if (Object.values(g.add).some(a => !a.edition && gaBare(X.byId.get(a.model)))) return true;
-    // a police variant, picked or as a replacement (garage.py POLICE VARIANTS: experimental_only without it)
-    if ([...Object.values(g.add), ...Object.values(g.replace || {})].some(a => a.police && a.variant)) return true;
+    // a police variant needs no Experimental since 1.51.0 (the owner's decision: every police and emergency look)
     if (Object.values(g.replace || {}).some(r => gaBare(X.byId.get(r.model)))) return true;
     // a replacement takes the add's checks (garage.py): an ungaragerable model needs the opt-in there too
-    if (Object.values(g.replace || {}).some(r => { const m = X.byId.get(r.model); return m && m.tag === 'garage_unseen' && !m.special; })) return true;
+    if (Object.values(g.replace || {}).some(r => { const m = !r.police && X.byId.get(r.model); return m && m.tag === 'garage_unseen' && !m.special; })) return true;
     if (Object.values(g.add).some(a => a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental)) return true;
     // mods and liveries from the 3D garage editor (garage.py MODS: experimental, not tested on a PS5)
     if (Object.keys(g.mods || {}).length || Object.values(g.add).some(a => a.mods && Object.keys(a.mods).length)) return true;
@@ -5112,7 +5111,7 @@
   const gaRecordChip = m => (gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>'
     : gaBare(m) ? `<span class="wd-tag ga-tag--exp" title="${esc(GA_LEGEND.norecord)}">No parts record</span>` : '')
     + (m?.variant ? `<span class="wd-tag ga-tag--police" title="${esc(m.variantInfo?.standout === false ? GA_LEGEND.config : GA_LEGEND.variant)}">Police look</span>${m.variantInfo?.slicktop
-      ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.slicktop)}">Slicktop</span>` : ''}<span class="wd-tag ga-tag--exp">Experimental</span>${m.variantInfo?.ps5
+      ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.slicktop)}">Slicktop</span>` : ''}${m.variantInfo?.ps5
       ? `<span class="wd-tag ga-tag--tested" title="${esc(GA_VARIANT_PS5_WHY)}">${GA_VARIANT_PS5}</span>` : `<span class="wd-tag">${GA_VARIANT_UNTESTED}</span>`}`
       : m?.policeRow ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.police)}">Police look</span>${GA_TESTED}` : '');
   // "Tested on PS5" on a catalogue row: the police look, and the special vehicles a PS5 has shown (1.48.0)
@@ -5152,7 +5151,11 @@
       : sub === 'special' ? gaEditions(s, plan) + gaSpecials(s, plan, true)
       : sub === 'props' ? gaProperties(s)
       : gaGarages(s, plan) + gaTracker(s);
-    return head + `<div class="ga-sum" id="ga-sum">${gaSummary(s, plan)}</div>` + gaSubTabs(s, plan, sub) + `<div class="ga-stage" id="ga-stage" role="tabpanel" aria-labelledby="ga-tab-${sub}">${body}</div>`;
+    // the Experimental switch (1.51.0: at the top of the tab, where it is seen; Garages and properties points here)
+    const expOn = gaExpOn(s.file);
+    const expBar = `<div class="ga-exp-top${expOn ? ' is-on' : ''}"><label class="toggle"><input type="checkbox" role="switch" id="ga-exp" data-ga-exp aria-describedby="ga-exp-top-help" ${expOn ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <strong>Experimental</strong></label>
+      <p class="note" id="ga-exp-top-help">Unlocks what no PS5 has tested yet: story safehouses, impound lots, garages never on sale, cars without a record, and mods and liveries from the 3D editor.</p></div>`;
+    return head + expBar + `<div class="ga-sum" id="ga-sum">${gaSummary(s, plan)}</div>` + gaSubTabs(s, plan, sub) + `<div class="ga-stage" id="ga-stage" role="tabpanel" aria-labelledby="ga-tab-${sub}">${body}</div>`;
   }
 
   // Segmented sub-navigation bar inside Garage: Your garages · Add a car · Police & emergency · Edition & Special · Garages and properties
@@ -6016,7 +6019,7 @@
     return `<div class="group gp"><div class="section-head"><h3>Police and emergency vehicles</h3>${riskTag('caution')}
         <p>Every police and emergency look Save Garage can add: a patrol car’s or the game’s own police parts (light bar where it has one, markings, lamps) on the normal car, so it takes fuel and a mod shop can work on it. Each goes in without a tracker. Pick a spot for it under Cars to add, as in Add a car.</p>
         <p>Tested on a PS5: the Police ’19 Buffalo and Police Tempesta, the Enforcer Coquette, the Valiant Tempesta and the ’19 Buffalo slicktop (config 7) are delivered and work, and Remove tracker works on them. The other looks are not tested yet.</p></div>
-      ${expOn ? '' : `<div class="callout ga-target" id="gp-exp-note"><span>${esc(`${nf.format(nExp)} of these are the game’s own police and emergency looks, added only with Experimental on. Turn it on under Garages and properties to add them.`)}</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>`}
+      ${expOn || !nExp ? '' : `<div class="callout ga-target" id="gp-exp-note"><span>${esc(`${nf.format(nExp)} of these are the game’s own police and emergency looks, added only with Experimental on. Turn it on under Garages and properties to add them.`)}</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>`}
       ${!can && !S.ga.replaceFor ? '<div class="callout ga-target"><span>No free spot. Give a garage under Garages and properties first.</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>' : ''}
       ${gaPickList(s, plan, picks, 'gp')}
       ${gpEditor(s)}
@@ -6323,7 +6326,7 @@
       ${cars.some(c => c.kind === 'car') ? `<optgroup label="${esc(T('Parked in your garages'))}">${cars.filter(c => c.kind === 'car').map(c => `<option value="${esc(c.id)}"${c.id === car.id ? ' selected' : ''}>${esc(c.label)} · ${esc(c.where)}</option>`).join('')}</optgroup>` : ''}
       ${cars.some(c => c.kind === 'add') ? `<optgroup label="${esc(T('Cars to add'))}">${cars.filter(c => c.kind === 'add').map(c => `<option value="${esc(c.id)}"${c.id === car.id ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</optgroup>` : ''}</select>`;
     return `<div class="group ge">${head}
-      ${expOn ? '' : `<div class="callout ga-target"><span>Turn on Experimental under Garages and properties to write mods and liveries. You can look at them in 3D without it.</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>`}
+      ${expOn ? '' : `<div class="callout ga-target"><span>Turn on Experimental at the top of the Garage tab to write mods and liveries. You can look at them in 3D without it.</span><button type="button" class="btn small primary" data-act="ga-exp-goto">Experimental</button></div>`}
       <div class="ge-pick">${sel}<button type="button" class="btn small quiet" data-act="ga-sub" data-sub="add">${ic('plus')}Add a car</button></div>
       <section class="gp-editor ge-editor" id="ge-editor" aria-labelledby="ge-ed-h">
         <div class="gp-ed-head"><h4 class="ga-sub" id="ge-ed-h">3D view</h4><span class="gp-ed-name" data-no-i18n>${esc(car.label)}</span></div>
@@ -6521,8 +6524,9 @@
       ${pfBar}
       ${shownNormal.length ? `<ul class="ga-prop-grid">${shownNormal.map(item).join('')}</ul>` : '<p class="note">No properties match this filter.</p>'}
       <div class="ga-exp">
-        <label class="toggle"><input type="checkbox" role="switch" id="ga-exp" data-ga-exp aria-describedby="ga-exp-help" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Experimental: story safehouses, impound lots and garages never on sale</label>
-        <p class="note" id="ga-exp-help">These can break the story, so they stay hidden until this is on.</p>
+        <div class="row ga-exp-here"><span class="ga-exp-lbl">Experimental: story safehouses, impound lots and garages never on sale</span>
+          <button type="button" class="btn small quiet" data-act="ga-exp-goto">The Experimental switch is at the top of the Garage tab</button></div>
+        <p class="note" id="ga-exp-help">These can break the story, so they stay hidden until it is on.</p>
         ${exp ? `<div class="callout danger">They can break the story. Missions decide which safehouse you have and when, and no game save has two at once. Every save has the impound lots already, and the game never puts the last two garages on sale. A story safehouse’s parking spots can take cars too while this is on.
           <div class="row"><label class="btn small danger" for="ga-exp">Turn experimental off</label></div></div>
           <div class="ga-exp-risk">${riskTag('experimental')}</div>
@@ -6737,17 +6741,19 @@
     if (on) g.give[pid] = true; else delete g.give[pid];
     gaTidy(file);
   }
-  // Experimental off: its properties, the cars in parking spots, any ungaragerable (garage_unseen) picks, cars without a
-  // record (picked or as a replacement) and the GTA+ Elegy go
+  // Experimental off: its properties, the cars in parking spots, any ungaragerable (garage_unseen) picks but police
+  // looks, cars without a record (picked or as a replacement), the GTA+ Elegy, and the mods and liveries picked go
   function gaExpOff(file) {
     const G = S.garage[file], g = gaDraft(file), X = gaIndex(G), P = X.props;
     for (const pid of Object.keys(g.give)) if (GA_EXP.has(P.get(pid)?.kind)) delete g.give[pid];
     for (const [k, a] of Object.entries(g.add)) {
       const m = !a.edition && X.byId.get(a.model);
-      if (/:ambient:/.test(a.spot || '') || (m && m.tag === 'garage_unseen' && !m.special) || gaBare(m) || (a.police && a.variant)) delete g.add[k];
+      delete a.mods;                                        // mods and liveries are experimental (garage.py MODS)
+      if (/:ambient:/.test(a.spot || '') || (m && m.tag === 'garage_unseen' && !m.special && !a.police) || gaBare(m)) delete g.add[k];
       else if (a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental) delete g.add[k];
     }
-    for (const [spot, r] of Object.entries(g.replace || {})) { const m = X.byId.get(r.model); if (gaBare(m) || (m && m.tag === 'garage_unseen' && !m.special) || (r.police && r.variant)) delete g.replace[spot]; }
+    for (const [spot, r] of Object.entries(g.replace || {})) { const m = X.byId.get(r.model); if (gaBare(m) || (m && m.tag === 'garage_unseen' && !m.special && !r.police)) delete g.replace[spot]; }
+    g.mods = {};
     S.ga.exp = false;
     gaTidy(file);
   }
@@ -10073,6 +10079,7 @@
       }
       if (a.startsWith('ga-pol-')) { gpAct(b); return; }
       if (a.startsWith('ge-')) { geAct(b); return; }
+      if (a === 'ga-exp-goto') { const x = $('#ga-exp'); x?.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); x?.focus({preventScroll: true}); return; }
       if (a === 'ga-gfilter') { S.ga.garageKey = b.dataset.key || ''; gaRender(); return; }
       if (a === 'ga-lfilter') { S.ga.looseFilter = b.dataset.filter || ''; gaRender(); return; }
       if (a === 'ga-pfilter') { S.ga.propFilter = b.dataset.filter || 'all'; gaRender(); return; }

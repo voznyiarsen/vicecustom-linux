@@ -2692,6 +2692,14 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .gp-card .ga-card-foot { grid-template-columns: 1fr; }
 }
 
+/* Garage, the Experimental switch at the top of the tab (1.51.0): a bar of its own, lit when on */
+.ga-exp-top { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem var(--sg-space-3); margin: var(--sg-space-3) 0;
+  padding: var(--sg-space-2) var(--sg-space-3); border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-1); background: var(--sg-surface-1); }
+.ga-exp-top.is-on { border-color: rgb(255 196 61 / .55); background: rgb(255 196 61 / .07); }
+.ga-exp-top .note { margin: 0; flex: 1 1 18rem; }
+.ga-exp-here { align-items: center; gap: var(--sg-space-2); }
+.ga-exp-lbl { font-weight: 600; }
+
 /* Garage, 3D editor (1.51.0): the car picker, the showroom stage (the Police section's), and a grid of mod slots, each a
    label over a select; the livery slot spans the row. One column on a phone */
 .ge { min-width: 0; max-width: 100%; }

@@ -3729,5 +3729,9 @@
 "A tracker isn’t a mod Save Garage writes.": "Un rastreador no es una modificación que Save Garage escriba.",
 "That slot always holds a part on this car, so it can’t be left empty. Pick one of its parts.": "Esa ranura siempre lleva una pieza en este coche, así que no puede quedar vacía. Elige una de sus piezas.",
 "That slot holds a part the game manages itself on this car, so it is left alone.": "Esa ranura lleva una pieza que el propio juego gestiona en este coche, así que no se toca.",
-"A car added without a record has no parts to change. Pick the car record for it.": "Un coche añadido sin registro no tiene piezas que cambiar. Elige su registro."
+"A car added without a record has no parts to change. Pick the car record for it.": "Un coche añadido sin registro no tiene piezas que cambiar. Elige su registro.",
+"Unlocks what no PS5 has tested yet: story safehouses, impound lots, garages never on sale, cars without a record, and mods and liveries from the 3D editor.": "Desbloquea lo que ninguna PS5 ha probado aún: refugios de la historia, depósitos, garajes que nunca están a la venta, coches sin registro, y modificaciones y libreas del editor 3D.",
+"The Experimental switch is at the top of the Garage tab": "El interruptor Experimental está arriba en la pestaña Garaje",
+"These can break the story, so they stay hidden until it is on.": "Pueden romper la historia, así que siguen ocultos hasta que esté activado.",
+"Turn on Experimental at the top of the Garage tab to write mods and liveries. You can look at them in 3D without it.": "Activa Experimental arriba en la pestaña Garaje para escribir modificaciones y libreas. Puedes verlas en 3D sin activarlo."
 }

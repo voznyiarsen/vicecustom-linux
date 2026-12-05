@@ -3729,5 +3729,9 @@
 "A tracker isn’t a mod Save Garage writes.": "Een tracker is geen mod die Save Garage wegschrijft.",
 "That slot always holds a part on this car, so it can’t be left empty. Pick one of its parts.": "Dat slot heeft op deze auto altijd een onderdeel, dus het kan niet leeg blijven. Kies een van de onderdelen.",
 "That slot holds a part the game manages itself on this car, so it is left alone.": "Dat slot bevat op deze auto een onderdeel dat de game zelf beheert, dus het blijft zoals het is.",
-"A car added without a record has no parts to change. Pick the car record for it.": "Een auto zonder record heeft geen onderdelen om te wijzigen. Kies het autorecord ervoor."
+"A car added without a record has no parts to change. Pick the car record for it.": "Een auto zonder record heeft geen onderdelen om te wijzigen. Kies het autorecord ervoor.",
+"Unlocks what no PS5 has tested yet: story safehouses, impound lots, garages never on sale, cars without a record, and mods and liveries from the 3D editor.": "Ontgrendelt wat nog geen PS5 heeft getest: verhaal-schuilplaatsen, inbeslagnameterreinen, garages die nooit te koop zijn, auto’s zonder record, en mods en livery’s uit de 3D-editor.",
+"The Experimental switch is at the top of the Garage tab": "De schakelaar Experimenteel staat bovenaan het tabblad Garage",
+"These can break the story, so they stay hidden until it is on.": "Deze kunnen het verhaal breken, dus ze blijven verborgen tot hij aan staat.",
+"Turn on Experimental at the top of the Garage tab to write mods and liveries. You can look at them in 3D without it.": "Zet Experimenteel aan bovenaan het tabblad Garage om mods en livery’s weg te schrijven. Bekijken in 3D kan ook zonder."
 }

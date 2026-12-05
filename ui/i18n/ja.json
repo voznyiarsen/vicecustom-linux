@@ -3729,5 +3729,9 @@
 "A tracker isn’t a mod Save Garage writes.": "トラッカーはSave Garageが書き込むカスタムではありません。",
 "That slot always holds a part on this car, so it can’t be left empty. Pick one of its parts.": "この枠はこの車では常にパーツが付くため、空にはできません。パーツを1つ選んでください。",
 "That slot holds a part the game manages itself on this car, so it is left alone.": "この枠にはゲームが自ら管理するパーツが付いているため、そのままにします。",
-"A car added without a record has no parts to change. Pick the car record for it.": "レコードなしで追加する車には変更できるパーツがありません。車のレコードを選んでください。"
+"A car added without a record has no parts to change. Pick the car record for it.": "レコードなしで追加する車には変更できるパーツがありません。車のレコードを選んでください。",
+"Unlocks what no PS5 has tested yet: story safehouses, impound lots, garages never on sale, cars without a record, and mods and liveries from the 3D editor.": "まだPS5でテストされていない機能を解放します：ストーリーの隠れ家、押収場、販売されないガレージ、レコードのない車、3Dエディターのカスタムとラッピング。",
+"The Experimental switch is at the top of the Garage tab": "「実験的」スイッチはガレージタブの上部にあります",
+"These can break the story, so they stay hidden until it is on.": "ストーリーを壊すおそれがあるため、オンにするまで表示されません。",
+"Turn on Experimental at the top of the Garage tab to write mods and liveries. You can look at them in 3D without it.": "カスタムとラッピングを書き込むには、ガレージタブ上部で「実験的」をオンにしてください。3Dで見るだけならオフのままで構いません。"
 }
