@@ -32,11 +32,12 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
     slotid_vmod_<model>_base_wear_<kind>, not equipped) for four-wheeled civilian road vehicles, and its trunk
     (vehicle_trunk_storage_<n> at slotid_trunk, not equipped) when every game-written row of the model has that size
     (garagedata.MODELS trunk); a police look of the Tempesta gets the rows of a game-made Tempesta instead (POLICE
-    LOOK below). No registration row: the game writes one only under edition cars (RED TAG below);
+    LOOK below), less its tracker row. No registration row: the game writes one only under edition cars (RED TAG below);
+    no tracker row (TRACKERS below);
   * the record (Vehicles section 7e56d644): a complete garage-form vehicle record built from garagestock.STOCK (native
     stock part lists from the SaveRift catalog, or shared community builds), a police look (garagepolice) or a donor
-    record of the same model from garagedata.DONORS, written as {id, version 1, crc = zlib CRC-32 of the bytes,
-    bytes}, with the plate the add names ("plate") or else Save Garage's own, "SAV  GAR" (see PLATES below), or none:
+    record of the same model from garagedata.DONORS, without any tracker word (TRACKERS below), written as {id,
+    version 1, crc = zlib CRC-32 of the bytes, bytes}, with the plate the add names ("plate") or else Save Garage's own, "SAV  GAR" (see PLATES below), or none:
     SaveKey 0 when no build exists or none is asked for. A record built here carries a number in its bytes 24-25
     (_record_number), as every record the game wrote does; a donor record keeps the game's;
   * stats: ownednow.<model>_base_spec true (every owned model reads true in game-written saves; nothing is bought, so
@@ -122,8 +123,10 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     (SaveKey 0: a model no save or stock build has a record for, like the Jugular, or an explicit "record": "none")
     without "experimental": true (CARS WITHOUT A RECORD below). edition_not_delivered: the GTA+ Elegy without
     "experimental": true (GTA+ ELEGY below). no_police_build: "police": true on a model with no police look (POLICE
-    LOOK below). tracker_too_early, tracker_layout ("tracker": true, TRACKER REMOVAL below). untag (RED TAG below): stale_item, a record id no
+    LOOK below). no_police_variant: a "variant" that isn't one of that model's police variants, and experimental_only:
+    one without "experimental": true (POLICE VARIANTS below). tracker_too_early, tracker_layout ("tracker": true, TRACKER REMOVAL below). untag (RED TAG below): stale_item, a record id no
     car has; read_only, a car with the tag that isn't one an editor added (or isn't parked, or is an edition car).
+    untrack (REMOVE TRACKER below): stale_item, record_shared, read_only.
     not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the model's own. Plates (PLATES above): plate_characters, a character other than A-Z, 0-9 and the spaces between the
     halves (lower case too); plate_too_long, more than 3 characters on a side of the emblem (or more than 6 without a
     space); bad_plate, any other plate that doesn't fit the layout: not a string, nothing left of the emblem, a space at
@@ -211,8 +214,9 @@ POLICE LOOK (add with "police": true; Neon Tide's method, GPL-3.0-or-later; gara
   models Neon Tide read a patrol car's part list for. Neon Tide tried this on a PS5: delivered, takes fuel, can be
   modded. Its other way, the police build (the record naming <model>_police_spec), was delivered and driven but takes
   no fuel and no mods, and its row item is a guess for most models, so it isn't offered. Tested by Save Garage on the
-  owner's PS5 for both models (1.48.0): each arrives with the police look and can be fuelled (and was reported modded,
-  which a player's PS5 contradicts: MOD SHOP below), so it no longer needs "experimental": true. A model without a police list is no_police_build. The game's own police models
+  owner's PS5 for both models (1.48.0): each arrives with the police look and can be fuelled (and was reported modded;
+  a player's PS5 found a tracker on the '19 Buffalo: THE TRACKER below), so it no longer needs "experimental": true.
+  A model without a police list is no_police_build. The game's own police models
   (Police Buffalo 48434af0, Police Lowline, Police Montagne, ...) have no record any save holds (noRecord), so they
   stay behind "experimental" as any car without one.
 
@@ -223,21 +227,53 @@ POLICE LOOK (add with "police": true; Neon Tide's method, GPL-3.0-or-later; gara
   the replacement for a parked car, 1.48.0 dropped the look and wrote the plain '19 Buffalo (Neon Tide's shared
   community build, not PS5-tested); a replacement takes "police": true too since 1.49.0.
 
-  MOD SHOP (Discord, mr.moony_, 1.48.0/1.49.0: "the police buffalo says it has a tracker but its registered so i cant
-  go into any workshop"). He did Randy's "¡Dale Mamba!" long before, so tracker removal was unlocked in his save, and the
-  Police '19 Buffalo still showed a tracker and no mod shop would customise it. So it is not the tracker that mission
-  lifts (TRACKER REMOVAL; that switch stays as it was). What the data shows: nothing Save Garage writes marks the car as
-  police or "not moddable". The police look writes the plain car's row (the 19 columns, VehicleBitSets 32, as the game's
-  own parked cars), child rows (base wear and trunk) and sections, and names the model's civilian spec, item and class
-  (the '19 Buffalo VC_SEDAN, the Tempesta VC_SUPER); only the record's parts differ: the light bar, markings and the
-  POLICE_MARKERS parts no civilian build has. The game kept those parts and bits 32 when it re-saved the tested cars
-  (research_scratch/player-model/saves-1737). No game-written save holds a police car the player stored, and no game
-  text on this machine says why a mod shop refuses a car. Most likely, then, the game treats a car with a patrol car's
-  parts as a police vehicle at the mod shop, as GTA V refuses emergency vehicles: inferred, not proven, and there is no
-  flag in the save to clear. Against it: the owner's 1.45.0 PS5 test (an end-of-story save) reported both cars could be
-  modded (Helm board gta-main-47, 3 Dec 2026); which mod shop or mod was tried isn't recorded. The page says what the
-  player found, on a police look (read()'s policeLook) and, as likely but untested, on Emergency-class models, and
-  offers no unlock. The test that settles it: on one save, a police look and a plain '19 Buffalo at the same mod shop.
+  THE TRACKER (Discord, mr.moony_, 1.48.0/1.49.0: "the police buffalo says it has a tracker but its registered so i cant
+  go into any workshop"; he did Randy's "¡Dale Mamba!" long before). 1.50.0's first answer, that a mod shop won't
+  customise a police car at all, was a guess and is withdrawn. What the data shows: the '19 Buffalo's patrol list holds
+  the integrated tracker word (0x3a402c7e), which every police '19 Buffalo Save Garage wrote up to 1.49.0 carried, and
+  the police Tempesta got the advanced tracker row a game-made Tempesta has (its advanced word was always left out).
+  So both carried a tracker of the kind a mod shop refuses (TRACKERS below); his report says the Mamba unlock didn't
+  lift it on the Buffalo. Since 1.50.0 neither is written, and "untrack" takes it out of a police look already in a
+  save (REMOVE TRACKER). Not tested with a police car on a PS5 yet. The owner's 1.45.0 PS5 test (an end-of-story save)
+  reported both cars modded; which mod shop or mod was tried isn't recorded.
+
+POLICE VARIANTS (add with "police": true and "variant": "<preset hash>", only with "experimental": true; 1.50.0)
+  The game's own police standouts, its "Law & Order" set (PROG_VEHICLES_UNIQUE_LAW), as police looks, from research
+  data by someasshole (the TwistIt handoff), generated by tools/gen_policevariants.py into garagepolicevariants.py:
+  the Enforcer Coquette (the Coquette D10, "the C8"), the Valiant Tempesta and the Alpha Bison (Bison 1800). The other
+  two of the set, the Lacewing Maverick and the Cold Case L35P, are a helicopter and a boat, which no garage holds.
+  A variant is named by its preset hash (joaat of the preset name; the generator checks it, the model, the police spec
+  and the name in the game's own text), the value the game writes in a standout's row (V_PRESET).
+  WHAT THE GAME WRITES FOR A STANDOUT (46 game-written saves on the development machine, 56 rows of 21 standouts): the
+  row names the model's own item, a serial of its own and the preset in V_PRESET; the record names the recipe's
+  variation as its spec and lists the recipe's parts, less what the player changed since (Vanessa's Growler, unchanged:
+  the same 140 parts in the same order; the SaveRift native build of the Lacewing Maverick in garagestock is the
+  recipe's 70 parts in its order). 261 of the 265 recipes with a known model use <model>_base_spec; the four police
+  ones use <model>_police_spec.
+  WHAT SAVE GARAGE WRITES: the police look's way (POLICE LOOK above), the one PS5-tested here: the model's NORMAL spec,
+  item and class, the variant's parts, a fresh serial and record number, VehicleBitSets 32 and V_PRESET 0. Not the
+  police spec, which Neon Tide's PS5 test says takes no fuel and no mods; and not the preset, as the game pairs that with
+  the police spec and no save holds the preset over a base spec. The rows under it are the model's usual ones (the
+  Tempesta's game-made rows, as for the Police Tempesta), less any tracker row. NO TRACKER: the marker 0x41c9fac3 and the
+  tracker words are left out (the Enforcer Coquette's recipe has advanced_tracker 0xbcd8a25f, the Alpha Bison's
+  integrated_tracker 0x3a402c7e; a mod shop refused cars with either on a PS5, per someasshole), and no
+  vehiclemod_*_tracker row is written under a variant.
+  EVIDENCE PER CAR: the Enforcer Coquette was tested on a PS5 by someasshole (one of ten standouts confirmed in the game,
+  built TwistIt's way: the standout's record under a borrowed inventory id with a nickname), not in Save Garage's form;
+  the Valiant Tempesta and the Alpha Bison were not tested on a PS5. The Valiant Tempesta shares 122 of its 126 parts
+  with the patrol Tempesta a game-written save holds on the street (research_scratch/leonida: tempesta_police_spec, the
+  Police Tempesta's 127 parts in its order with no tracker); its four own parts are its markings. Every police list
+  here has one roof light bar part (cmn_siren_roofbar1_01 on the Coquette and both Tempestas, cmn_siren_roofbar1_02 on
+  the patrol '19 Buffalo, cmn_siren_roofbar1_02_tinted_rb on the Alpha Bison): none is a slicktop.
+  read() names a car a variant (policeVariant) when its record names the model and holds 80% of the variant's own
+  parts (the ones neither the civilian build nor another police list of the model has), and marks it policeLook. A
+  variant goes through TRACKERS and REMOVE TRACKER below like any added car: never written with a tracker, and a
+  parked one that has one (another editor's, or the game's own on first build) can be cleared with "untrack".
+  WHERE A STANDOUT PICKER MEETS THIS (pull request #92, still open, 55 standouts; only the police cars are here): the
+  same key, the preset hash ("variant"), and the same tables (garagepolicevariants.BY_PRESET). A picker adding standouts
+  the game's way would add a branch beside _police_build for its records (spec = variation, V_PRESET = preset), take
+  _choice's "variant" without "police": true, and drop from its list any preset in BY_PRESET (tests/
+  test_garage_police_variants.py checks that no preset is offered twice).
 
 HELD BACK (model_held_back; HELD_BACK)
   Models Save Garage no longer adds, with experimental or without, because a PS5 showed them breaking the game: the
@@ -255,6 +291,49 @@ TRACKER REMOVAL ("tracker": true; garagetracker.py has the details; experimental
   unlock states, a bit of Randy's showroom contact and two content bools. Skipped when the save has the mission done;
   tracker_too_early before the showroom contact exists. Whether Randy offers the mission afterwards isn't known yet.
   read() gives its state under "tracker".
+
+TRACKERS (1.50.0; someasshole's findings, tested on a PS5 by someasshole, checked here against our own data)
+  What a tracker is in a save: a word in the record's parts, advanced_tracker (0xbcd8a25f; at a mod shop "won't service
+  stolen vehicles with advanced trackers") or integrated_tracker (0x3a402c7e, the "standard tracker"), and on some cars
+  one row under the car, vehiclemod_advanced_tracker (0x2650b00f) or vehiclemod_integrated_tracker (0x24532939) at
+  slotid_vmod_<model>_base_tracker (each name joaat-verified). Tested on a PS5 by someasshole: taking out the word and
+  the row made a mod shop accept the car, twice (a Schutzen, 2 Dec 2026, with other values changed in the same edit; a
+  Schafter V12, 3 Dec, on the record the game wrote once the car had been ordered); swapping advanced for integrated
+  only changed the refusal to "standard tracker". Also by someasshole: a short record (the garage form Save Garage
+  writes) can get the game's own integrated tracker when the game first builds the car (a Schafter, 3 Dec), and a
+  complete game-built record without a tracker came without one (4 Dec).
+  What Save Garage wrote up to 1.49.0: 12 of the 56 garagedata donor records carry a tracker word (advanced: Tempesta,
+  '64 Mamba GT, Vitello, '96 Infernus, Toros, Banshee, Zorrusso, Paragon; integrated: Baller, Contender, Bison 3800,
+  Lowline), and 26 of the 237 garagestock builds the integrated one (the V-STR, Cavalcade XL, Landstalker XL and '50
+  Hermes among them): 33 models in all went in with a tracker word. The police '19 Buffalo's patrol list holds the
+  integrated word; the police Tempesta's list holds the advanced one, which OMITTED_PARTS always left out, but the
+  Tempesta's game-made rows (garagepolice.mod_rows) include the advanced tracker row. That fits the reports: #95's
+  Toros, Paragon, '96 Infernus and '50 Hermes, the Police '19 Buffalo (THE TRACKER above) and the V-STR "came with a
+  tracker after being added". #95's Vigero ZX was written without one, which the game's own tracker on first build
+  may explain.
+  Our saves (36 decrypted, read again for 1.50.0): the tracker words are on cars Save Garage added that the game then
+  saved (the owner's 1 and 2 Dec 2026 downloads, where those donors come from, and the 1.45.0 PS5 test's cars), with
+  no tracker row under any of them, and on none of the owner's own bought or story cars (A0-A6, B7). In the 100% save
+  (a player's, weak support) a Baller carries the integrated word and a Toros the advanced row with no word. No save holds the same build with and without a tracker, so that a car without one differs by
+  exactly the word and the row rests on someasshole's PS5 tests, not on a pair of our saves.
+  Since 1.50.0 (WRITE_TRACKERS off) an add or a replacement writes no tracker word (OMITTED_PARTS for a built record,
+  _tracker_free for a donor; _record_raw_bytes refuses one) and no tracker row; the row's GUID is left unused, so the car
+  is what 1.49.0 wrote less exactly its tracker (the 1.45.0 PS5 test's police cars with "untrack" applied are, section
+  for section, what 1.50.0 writes). The police variants (POLICE VARIANTS above) are new in 1.50.0 and never carry one:
+  their parts lose the tracker words (VARIANT_OMITTED: the Enforcer Coquette's advanced one, the Alpha Bison's
+  integrated one) and no tracker row goes under them (the Valiant Tempesta's Tempesta rows lose theirs). Not tested on
+  our PS5 yet. TRACKER REMOVAL above stays as it was.
+
+REMOVE TRACKER ("untrack": [record id ...]; experimental, not tested on our PS5)
+  For a car already in a save: one an earlier version or another editor added, or one the game built with its own
+  tracker (order it once and save, as someasshole did with the V12). Takes the tracker words out of the car's record
+  (record_drop_words: the word list shortened, the lengths and the CRC worked out again, every other byte and TLV as
+  it was) and its tracker row out from under it (spliced out as remove takes rows out), nothing else; the inventory and
+  the records are checked against what they must be and read back (_apply_untrack). Only a car standing in a garage
+  spot with a record of its own, as plates have it: read() gives each vehicle trackerKind ('advanced', 'integrated' or
+  None), trackerEdit and trackerWhy (not_parked, no_record, shared or layout, _car_trackers). Refused: stale_item (no
+  car has that record id), record_shared (two rows have it), read_only (a car whose tracker it doesn't take out). A
+  car without a tracker is skipped, so applying the edit again changes nothing.
 
 GTA+ ELEGY (edition_not_delivered; GitHub issue #85, 2 Dec 2026, 1.43.7)
   An Elegy added to the GTA+ (Caledonia Boulevard / Crosstown) garage showed on the map as parked there, but the
@@ -302,6 +381,7 @@ from collections import Counter
 import featurelib as fl
 import garagedata as gd
 import garagepolice as gp
+import garagepolicevariants as gpv
 import garagetracker as gt
 import garagestock as gs
 import money
@@ -373,7 +453,19 @@ WEAR_ROWS = (                                            # base wear items held 
 )
 NO_REG_CLASSES = frozenset({'Aircraft', 'Watercraft', 'Trains', 'Trailers'})
 WEAR_CLASSES = frozenset({'Coupes', 'Muscle Cars', 'Pickups', 'SUVs', 'Sedans', 'Sports', 'Supercars', 'Vans', 'Off-Road Vehicles'})
-OMITTED_PARTS = frozenset({0x41c9fac3, 0xbcd8a25f})      # non-spawnable marker hashes excluded from built stock records
+# TRACKERS (module notes): a car's tracker is a word in its record's parts and, on some cars, one row under the car
+# (vehiclemod_<kind>_tracker at slotid_vmod_<model>_base_tracker). Names joaat-verified (tests/test_garage_trackers.py).
+ADVANCED_TRACKER, INTEGRATED_TRACKER = 0xbcd8a25f, 0x3a402c7e          # advanced_tracker, integrated_tracker
+TRACKER_WORDS = {ADVANCED_TRACKER: 'advanced', INTEGRATED_TRACKER: 'integrated'}
+TRACKER_ITEMS = {0x2650b00f: 'advanced', 0x24532939: 'integrated'}     # vehiclemod_advanced_tracker, vehiclemod_integrated_tracker
+# 1.50.0: a car Save Garage adds or puts in as a replacement gets neither (TRACKERS). Kept as a switch, as
+# ADD_REGISTRATION_ROW is, in case a PS5 test shows otherwise; the tests turn it on to compare with what 1.49.0 wrote.
+WRITE_TRACKERS = False
+# parts no record Save Garage builds carries: the non-spawnable marker, and the tracker words (TRACKERS)
+OMITTED_PARTS = frozenset({0x41c9fac3}) | frozenset(TRACKER_WORDS)
+# a police variant (POLICE VARIANTS) carries no tracker either: the tracker words, and the vehiclemod items in case a
+# part list ever names them (TRACKERS)
+VARIANT_OMITTED = OMITTED_PARTS | frozenset(TRACKER_ITEMS)
 DEFAULT_FOOTER = 2                                       # fallback terminator footer when a save has no existing vehicle record
 MAX_VEHICLES = 40
 # The Items budget, as guns.py and items.py keep it: up to money.ITEM_MAX (5,328; see money.py for what it rests on)
@@ -850,6 +942,31 @@ def record_add_words(raw, add_words):
     return res, zlib.crc32(res) & M32
 
 
+def record_drop_words(raw, drop):
+    """The record without the u32 words in `drop` in its tag-1 word list (the inverse of record_add_words), with the
+    record length, the TLV-1 length, the word count and the CRC-32 worked out again: every other byte as it was, the
+    TLVs after the words (the plate, and the street form's tags 2-9) moved up unchanged. (raw, crc) as it was when
+    no such word is there. verify_failed for a record not in the known layout or a result that doesn't read back so."""
+    words, tlvs = record_words(raw), record_tlvs(raw)
+    if words is None or tlvs is None:
+        raise fl.FeatureError('verify_failed')
+    keep = [w for w in words if w not in drop]
+    if len(keep) == len(words):
+        return raw, zlib.crc32(raw) & M32
+    cut = 4 * (len(words) - len(keep))
+    out = bytearray(raw[:42]) + struct.pack('<%dI' % len(keep), *keep) + raw[42 + 4 * len(words):]
+    struct.pack_into('<I', out, 0, len(out))
+    struct.pack_into('<I', out, 30, 4 * len(keep) + 4)
+    struct.pack_into('<I', out, 38, len(keep))
+    res = bytes(out)
+    t2 = record_tlvs(res)
+    if record_words(res) != tuple(keep) or res[4:26] != raw[4:26] or t2 is None or len(t2) != len(tlvs) or \
+            any((a[0], a[2], a[3], raw[a[1]:a[1] + a[2]]) != (b[0], b[2], b[3], res[b[1]:b[1] + b[2]]) or b[1] != a[1] - cut
+                for a, b in zip(tlvs, t2)) or res[-12:] != raw[-12:]:
+        raise fl.FeatureError('verify_failed')
+    return res, zlib.crc32(res) & M32
+
+
 def plate_text(b8):
     """A plate's 8 bytes as the game shows them (the padding off), or None for the placeholder and for bytes no plate has."""
     if b8.rstrip(b' \0') == PLACEHOLDER or not _PLATE_BYTES.fullmatch(b8):
@@ -1076,8 +1193,9 @@ def _upgrades(v, recs, cars):
     return out
 
 
-def _write_record_edits(t, recs, plates, upgrades):
-    """Apply plate changes and/or upgrade word appends in place to existing records in the Vehicles section."""
+def _write_record_edits(t, recs, plates, upgrades, drops=()):
+    """Apply plate changes, upgrade word appends and/or tracker word removals (drops: {'index', 'words'}, REMOVE
+    TRACKER) in place to existing records in the Vehicles section."""
     a, _ = fl.walk(t, fl.CODE, fl.key(SEC_VEH), K_RECORDS)
     els = fl.elements(t, a)
     if len(els) != len(recs):
@@ -1088,6 +1206,8 @@ def _write_record_edits(t, recs, plates, upgrades):
     for u in upgrades:
         if u['words']:
             by_idx.setdefault(u['index'], {})['upgrade'] = u
+    for d in drops:
+        by_idx.setdefault(d['index'], {})['drop'] = d
     edits, results = [], {}
     for idx, todo in by_idx.items():
         ea, _ = els[idx]
@@ -1105,6 +1225,9 @@ def _write_record_edits(t, recs, plates, upgrades):
             raw_bytes, crc = record_add_words(raw_bytes, u['words'])
         else:
             crc = zlib.crc32(raw_bytes) & M32
+        dr = todo.get('drop')
+        if dr is not None:
+            raw_bytes, crc = record_drop_words(raw_bytes, set(dr['words']))
         span, toks = fl.typed_values(t, mem[K_REC_BYTES][0])
         if span is None or [int(x) for x in toks] != list(old[K_REC_BYTES]['$data']):
             raise fl.FeatureError('verify_failed')
@@ -1171,8 +1294,21 @@ def _choice(choice):
         raise fl.FeatureError('bad_request')
     if set(choice) & UPGRADE_KEYS_TOP:
         raise fl.FeatureError('not_supported_yet')
-    if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'remove', 'replace', 'untag', 'tracker', 'experimental', 'autosave'}:
+    if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'remove', 'replace', 'untag', 'untrack', 'tracker', 'experimental',
+                      'autosave'}:
         raise fl.FeatureError('bad_request')
+    # untrack: the record ids of parked cars whose tracker to take out (REMOVE TRACKER, _plan_untrack)
+    untrack_raw = choice.get('untrack')
+    untrack_raw = [] if untrack_raw is None else untrack_raw
+    if not isinstance(untrack_raw, list):
+        raise fl.FeatureError('bad_request')
+    untrack = []
+    for x in untrack_raw:
+        key = _hexid(x, 'bad_request')
+        if not key:
+            raise fl.FeatureError('bad_request')
+        if key not in untrack:
+            untrack.append(key)
     tracker = choice.get('tracker', False)          # TRACKER REMOVAL: the values "¡Dale Mamba!" writes (garagetracker.py)
     if not isinstance(tracker, bool):
         raise fl.FeatureError('bad_request')
@@ -1259,7 +1395,7 @@ def _choice(choice):
             raise fl.FeatureError('bad_request')
         if set(a) & UPGRADE_KEYS:
             raise fl.FeatureError('not_supported_yet')
-        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate', 'police'}:
+        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate', 'police', 'variant'}:
             raise fl.FeatureError('bad_request')
         mh = _hexid(a['model'], 'bad_request')
         if mh not in MODELS:
@@ -1278,12 +1414,13 @@ def _choice(choice):
         police = a.get('police', False)
         if not isinstance(police, bool):
             raise fl.FeatureError('bad_request')
+        variant = _variant_of(a, mh, police, exp)
         if police:
             # the police look (POLICE LOOK in the module notes): a patrol car's parts on the normal car, Neon Tide's
             # method; only for a model with a police list and a known normal spec, with its record (PS5-tested, 1.48.0)
             if edition or record == 'none':
                 raise fl.FeatureError('bad_request')
-            if _police_build(mh) is None:
+            if variant is None and _police_build(mh) is None:
                 raise fl.FeatureError('no_police_build')
         if edition:
             if mh not in EDITIONS:
@@ -1307,7 +1444,8 @@ def _choice(choice):
             spot = (int(m.group(1), 16), bool(m.group(2)), None if m.group(3) is None else int(m.group(3)))
             if spot[1] and not exp:
                 raise fl.FeatureError('experimental_only')
-        out.append({'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate, 'police': police})
+        out.append({'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate, 'police': police,
+                    'variant': variant})
     # remove: cars to take out of the save (a record id or a spot id each). replace: a car to take out and a model to
     # put in the freed spot (the add path fills it). A car named more than once, by remove or replace, is one target.
     remove_raw = choice.get('remove')
@@ -1325,7 +1463,7 @@ def _choice(choice):
         tids.add(tid)
         remove.append({'tid': tid, 'kind': kind, 'val': val})
     for x in replace_raw:
-        if not isinstance(x, dict) or 'key' not in x or 'model' not in x or set(x) - {'key', 'model', 'record', 'plate', 'police'}:
+        if not isinstance(x, dict) or 'key' not in x or 'model' not in x or set(x) - {'key', 'model', 'record', 'plate', 'police', 'variant'}:
             raise fl.FeatureError('bad_request')
         kind, val = _remove_ident(x['key'])
         tid = _target_id(kind, val)
@@ -1344,15 +1482,31 @@ def _choice(choice):
         # the replacement goes through the add path, with the add's checks: the police look (the "Police '19 Buffalo"
         # and "Police Tempesta" rows, 1.49.0: 1.48.0 dropped the look here and wrote the plain car) and the models only
         # experimental adds
-        if police and _police_build(mh) is None:
+        variant = _variant_of(x, mh, police, exp)
+        if police and variant is None and _police_build(mh) is None:
             raise fl.FeatureError('no_police_build')
         if MODELS[mh]['tag'] == 'garage_unseen' and mh not in SPECIAL_VEHICLES and not exp:
             raise fl.FeatureError('model_not_garageable')
         plate = plate_bytes(x['plate']) if x.get('plate') is not None else None
         replace.append({'tid': tid, 'target': {'kind': kind, 'val': val}, 'model': mh, 'record': rec, 'plate': plate,
-                        'police': police})
+                        'police': police, 'variant': variant})
     return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave, 'plates': edits,
-            'upgrades': upgrades, 'remove': remove, 'replace': replace, 'untag': untag, 'tracker': tracker}
+            'upgrades': upgrades, 'remove': remove, 'replace': replace, 'untag': untag, 'untrack': untrack, 'tracker': tracker}
+
+
+def _variant_of(a, mh, police, exp):
+    """The police variant an add or replacement asks for (POLICE VARIANTS in the module notes), as its preset hash, or
+    None. It goes with "police": true, names one of that model's variants, and needs "experimental": true."""
+    if 'variant' not in a:
+        return None
+    vh = _hexid(a['variant'], 'bad_request')
+    if not vh or police is not True:
+        raise fl.FeatureError('bad_request')
+    if _police_build(mh, vh) is None:
+        raise fl.FeatureError('no_police_variant')
+    if not exp:
+        raise fl.FeatureError('experimental_only')      # not tested on a PS5 in Save Garage's form yet
+    return vh
 
 
 # ---------------------------------------------------------------- planning
@@ -1396,7 +1550,7 @@ def _fresh32(seed, taken):
         k += 1
 
 
-def _vehicle_child_rows(mh, police=False):
+def _vehicle_child_rows(mh, police=False, variant=None):
     """Child rows (item, slot, eq) a newly added non-edition garage vehicle carries under its vehicle row.
 
     A police look (police=True) of a model whose game-made rows are known (garagepolice.mod_rows: the Tempesta's, as Neon
@@ -1407,7 +1561,16 @@ def _vehicle_child_rows(mh, police=False):
 
     No registration row (ADD_REGISTRATION_ROW is off): the game writes one only under the three edition cars, and its own
     registration of a car adds none (RED TAG in the module notes). 1.42.2 to 1.44.1 wrote one (item 0x1b0f3a0e at
-    slotid_registration, eq=True) under every motorised road vehicle on the untested belief that it stops the red tag."""
+    slotid_registration, eq=True) under every motorised road vehicle on the untested belief that it stops the red tag.
+
+    These are the rows a game-made car has: the Tempesta's include its tracker row (vehiclemod_advanced_tracker), which
+    _build leaves out (TRACKERS in the module notes); _written_child_rows gives the rows actually written.
+
+    A police variant (POLICE VARIANTS) gets the same rows as the model's police look, or as the plain car where it has
+    none, less any tracker row (a vehiclemod_*_tracker item, or the model's slotid_vmod_<model>_base_tracker)."""
+    if variant is not None:
+        tslot = J('slotid_vmod_%s_base_tracker' % MODELS[mh]['name'])
+        return [r for r in _vehicle_child_rows(mh, True) if r[0] not in gpv.TRACKER_ITEMS and r[1] != tslot]
     if police and gp.mod_rows(mh):
         return list(gp.mod_rows(mh))
     m = MODELS[mh]
@@ -1424,11 +1587,22 @@ def _vehicle_child_rows(mh, police=False):
     return rows
 
 
+def _written_child_rows(mh, police=False, variant=None):
+    """The child rows _build writes under an added car: _vehicle_child_rows less any tracker row (TRACKERS)."""
+    return [r for r in _vehicle_child_rows(mh, police, variant) if WRITE_TRACKERS or r[0] not in TRACKER_ITEMS]
+
+
 def _donor(mh, edition):
     """The record source of a model (or of its edition car): a garagedata donor or a garagestock stock build, or None.
     Edition cars and curated SPECIAL_VEHICLES keep their garagedata donor (the PS5-confirmed Rhino route). For normal
     models, prefer a clean native stock build (garagestock.STOCK, source='native'), then a clean un-upgraded
-    garagedata donor, then a shared community build, then an upgraded garagedata donor."""
+    garagedata donor, then a shared community build, then an upgraded garagedata donor. Without its tracker words
+    (_tracker_free; TRACKERS in the module notes)."""
+    return _tracker_free(_donor_source(mh, edition))
+
+
+def _donor_source(mh, edition):
+    """_donor() before the tracker words are taken out: the garagedata or garagestock entry as it is."""
     if edition:
         return EDITIONS[mh]['donor']
     if mh in SPECIAL_VEHICLES:
@@ -1444,12 +1618,44 @@ def _donor(mh, edition):
     return donor
 
 
-def _police_build(mh):
+_TRACKER_FREE = {}
+
+
+def _tracker_free(d):
+    """A build as Save Garage writes it (TRACKERS in the module notes): a garagestock entry or a garagedata donor record
+    without the tracker words, every other part, byte and field as it was, its 'words' and 'bytes' (and a donor's CRC)
+    worked out again. The entry itself when it has none (most), or with WRITE_TRACKERS on. Static entries only, so the
+    result is kept per entry."""
+    if d is None or WRITE_TRACKERS:
+        return d
+    hit = _TRACKER_FREE.get(id(d))
+    if hit is not None and hit[0] is d:
+        return hit[1]
+    if d.get('kind') == 'stock':
+        b = bytes.fromhex(d['parts_hex'])
+        words = struct.unpack('<%dI' % (len(b) // 4), b)
+        keep = [w for w in words if w not in TRACKER_WORDS]
+        out = d if len(keep) == len(words) else dict(d, parts_hex=struct.pack('<%dI' % len(keep), *keep).hex(),
+                                                      words=len(keep), bytes=d['bytes'] - 4 * (len(words) - len(keep)))
+    else:
+        raw = bytes.fromhex(d['hex'])
+        new, crc = record_drop_words(raw, TRACKER_WORDS)
+        out = d if new == raw else dict(d, hex=new.hex(), crc=crc, words=len(record_words(new)), bytes=len(new))
+    _TRACKER_FREE[id(d)] = (d, out)
+    return out
+
+
+def _police_build(mh, variant=None):
     """The police look of a model as a build _stock_record_raw takes (POLICE LOOK in the module notes): the model's NORMAL
     spec (its stock build's or donor record's, which is joaat(<model>_base_spec) for both models offered) and the patrol
     car's part list from garagepolice (Neon Tide's), less the parts no record Save Garage builds carries (OMITTED_PARTS).
-    None for a model without a police list or without a known normal spec. 'config' 0: the car gets a serial of its own."""
-    parts = gp.police_parts(mh)
+    None for a model without a police list or without a known normal spec. 'config' 0: the car gets a serial of its own.
+    With a variant (a preset hash of garagepolicevariants, POLICE VARIANTS): that police standout's parts instead, less
+    the tracker words too (VARIANT_OMITTED), and still the normal spec and preset 0; None when it isn't the model's."""
+    v = gpv.BY_PRESET.get(variant) if variant is not None else None
+    if variant is not None and (v is None or v['model'] != mh):
+        return None
+    parts = v['parts'] if v else gp.police_parts(mh)
     m = MODELS.get(mh)
     if not parts or not m or not m['name']:
         return None
@@ -1457,11 +1663,28 @@ def _police_build(mh):
     spec = J(m['name'] + '_base_spec')
     if src is None or src['spec'] & M32 != spec:
         return None
-    words = [p for p in parts if p not in OMITTED_PARTS]
-    return {'kind': 'stock', 'model': mh, 'spec': spec, 'config': 0, 'preset': 0, 'source': 'police', 'words': len(words),
-            'bytes': 42 + 4 * len(words) + 12 + PLATE_LEN + 12, 'upgrades': (),
-            'note': 'police look: a patrol car\'s parts on the normal car (Neon Tide)',
+    # with WRITE_TRACKERS on, what 1.49.0 left out of a police look: the marker and the advanced tracker, not the integrated
+    # one; a variant (new in 1.50.0) never carries one
+    words = [p for p in parts if p not in (VARIANT_OMITTED if v else {0x41c9fac3, ADVANCED_TRACKER} if WRITE_TRACKERS else OMITTED_PARTS)]
+    return {'kind': 'stock', 'model': mh, 'spec': spec, 'config': 0, 'preset': 0, 'source': 'police_variant' if v else 'police',
+            'words': len(words), 'bytes': 42 + 4 * len(words) + 12 + PLATE_LEN + 12, 'upgrades': (),
+            'note': ('police look: the game\'s %s on the normal car (someasshole\'s data)' % v['label']) if v else
+            'police look: a patrol car\'s parts on the normal car (Neon Tide)',
             'parts_hex': struct.pack('<%dI' % len(words), *words).hex()}
+
+
+def _police_variant(row, recs, rec_by_id):
+    """The police variant a vehicle row's record is (POLICE VARIANTS: 80% of the variant's own parts, under the model's
+    own item), or None."""
+    key = row['cols'][V_KEY] & M32
+    hits = rec_by_id.get(key, []) if key else []
+    if len(hits) != 1:
+        return None
+    raw = _record_raw(recs[hits[0]])
+    mh = _record_model(raw)
+    if mh is None or not gpv.of_model(mh) or MODELS.get(mh, {}).get('item') != row['item']:
+        return None
+    return gpv.named(mh, record_words(raw) or ())
 
 
 def police_models():
@@ -1784,6 +2007,152 @@ def _write_untag(t, v, plan):
     return t, v2
 
 
+# ---------------------------------------------------------------- removing a tracker (REMOVE TRACKER)
+def _car_trackers(v, recs):
+    """{vehicle row GUID: state} for every vehicle of inventory 0 with a tracker (TRACKERS in the module notes): a
+    tracker word in its record's parts (TRACKER_WORDS) or a tracker row under it (TRACKER_ITEMS). state: key (record
+    id, or None), index (the record's index, or None), kind ('advanced' when either part is the advanced tracker, else
+    'integrated'), words (the tracker words), rows (the tracker rows) and why: None when "untrack" can take it out,
+    else not_parked (not standing in a garage spot: a personal, edition or impounded car, or a story car in a
+    safehouse's parking, as plates have it), no_record (SaveKey 0), shared (its SaveKey is on another row too, or on no
+    record or two) or layout (the record isn't as the game writes one or names another model, or a tracker row isn't a
+    lone row at the model's slotid_vmod_<model>_base_tracker, or there are two)."""
+    by_id = {}
+    for i, rec in enumerate(recs):
+        if isinstance(rec, dict) and isinstance(rec.get(K_REC_ID), int):
+            by_id.setdefault(rec[K_REC_ID] & M32, []).append(i)
+    refs = Counter()
+    for inv in v['invs']:
+        obj = (inv.get(K_VEH) or {}) if isinstance(inv, dict) else {}
+        refs.update(x & M32 for x in (obj.get(V_KEY) or {}).get('$data', []) if isinstance(x, int) and x & M32)
+    by_item = {m['item']: m for m in MODELS.values()}
+    out = {}
+    for r in v['vehicles']:
+        key = r['cols'][V_KEY] & M32
+        hits = by_id.get(key, []) if key else []
+        raw = _record_raw(recs[hits[0]]) if len(hits) == 1 else None
+        words = record_words(raw) if raw is not None else None
+        tw = [w for w in words or () if w in TRACKER_WORDS]
+        trows = [k for k in v['kids'].get(r['guid'], ()) if k['item'] in TRACKER_ITEMS]
+        if not tw and not trows:
+            continue
+        kinds = {TRACKER_WORDS[w] for w in tw} | {TRACKER_ITEMS[k['item']] for k in trows}
+        m = by_item.get(r['item'])
+        par = v['by_guid'].get(r['parent_guid'])
+        cont = v['by_guid'].get(par['parent_guid']) if par is not None and par['slot'] == S_GARAGE else None
+        prop = v['by_guid'].get(cont['parent_guid']) if cont is not None else None
+        if prop is None or cont['slot'] == S_AMBIENT or r['slot'] not in SPOT_INDEX or \
+                PROPERTIES.get(prop['item'], {}).get('kind') == 'impound':
+            why = 'not_parked'
+        elif not key:
+            why = 'no_record'
+        elif refs[key] != 1 or len(hits) != 1:
+            why = 'shared'
+        elif words is None or m is None or not m['name'] or _record_model(raw) != m['hash'] or len(trows) > 1 or \
+                any(k['list'] != 1 or k['slot'] != J('slotid_vmod_%s_base_tracker' % m['name']) or v['kids'].get(k['guid'])
+                    for k in trows):
+            why = 'layout'
+        else:
+            why = None
+        out[r['guid']] = {'key': fl.hexid(key) if key else None, 'index': hits[0] if len(hits) == 1 else None,
+                          'kind': 'advanced' if 'advanced' in kinds else 'integrated', 'words': tw, 'rows': trows, 'why': why}
+    return out
+
+
+def _plan_untrack(req, v, state):
+    """The cars whose tracker to take out: [(row, state)]. Each is named by record id (stale_item: no car has it;
+    record_shared: two rows have it; read_only: the car has a tracker that "untrack" doesn't take out, _car_trackers'
+    why). A named car without a tracker is skipped, so applying the edit again changes nothing."""
+    plan = []
+    for key in req['untrack']:
+        hits = [r for r in v['vehicles'] if r['cols'][V_KEY] & M32 == key]
+        if not hits:
+            raise fl.FeatureError('stale_item')
+        if len(hits) != 1:
+            raise fl.FeatureError('record_shared')
+        st = state.get(hits[0]['guid'])
+        if st is None:
+            continue                                    # no tracker: nothing to take out (applying again is a no-op)
+        if st['why'] is not None:
+            raise fl.FeatureError('read_only')
+        plan.append((hits[0], st))
+    return plan
+
+
+def _apply_untrack(b, req):
+    """Take the tracker out of each car req['untrack'] names (REMOVE TRACKER in the module notes): its tracker row
+    (spliced out of the main list as remove takes rows out, the Items and ParentGuids re-numbered) and the tracker word
+    of its record (record_drop_words, the CRC worked out again), nothing else. The inventory and the Vehicles section
+    are each checked against what they must be, and the result is read back: the cars stand where they stood with the
+    same rows and the same parts, less exactly the tracker. Returns (new bytes, log)."""
+    s = fl.Save(b)
+    t = s.text(SEC_INV)
+    v = _view(t)
+    try:
+        recs = fl.payload(s.text(SEC_VEH), SEC_VEH)[K_RECORDS]
+        if not isinstance(recs, list):
+            raise ValueError
+    except (KeyError, ValueError, TypeError, money.SaveError):
+        raise fl.FeatureError('garage_layout')
+    plan = _plan_untrack(req, v, _car_trackers(v, recs))
+    if not plan:
+        return b, []
+    removed = [k for _r, st in plan for k in st['rows']]
+    if removed:
+        lay = _remove_layout(v, removed)
+        t2 = _remove_inventory(t, v, lay)
+        _verify_inventory(t2, v, _expected_after_remove(v, lay))
+        s.set_text(SEC_INV, t2)
+    drops = [{'index': st['index'], 'words': st['words']} for _r, st in plan if st['words']]
+    want_words = {}
+    if drops:
+        vt = s.text(SEC_VEH)
+        whole = fl.payload(vt, SEC_VEH)
+        old = whole[K_RECORDS]
+        vt2, edited = _write_record_edits(vt, old, [], [], drops)
+        whole2 = fl.payload(vt2, SEC_VEH)
+        expect = list(old)
+        for idx, (raw_bytes, crc) in edited.items():
+            expect[idx] = dict(old[idx], **{K_REC_CRC: _s32(crc) if old[idx][K_REC_CRC] < 0 else crc,
+                                            K_REC_BYTES: {'$content': 'char_array', '$data': list(raw_bytes)}})
+        if whole2[K_RECORDS] != expect or set(edited) != {d['index'] for d in drops} or \
+                {k: x for k, x in whole2.items() if k != K_RECORDS} != {k: x for k, x in whole.items() if k != K_RECORDS}:
+            raise fl.FeatureError('verify_failed')
+        s.set_text(SEC_VEH, vt2)
+        for d in drops:
+            want_words[d['index']] = [w for w in record_words(_record_raw(old[d['index']])) if w not in TRACKER_WORDS]
+    out = s.build()
+    # read back: each car where it stood, with its record and every other row and part, and no tracker left
+    s2 = fl.Save(out)
+    v2 = _view(s2.text(SEC_INV))
+    recs2 = fl.payload(s2.text(SEC_VEH), SEC_VEH)[K_RECORDS]
+    left = _car_trackers(v2, recs2)
+    for r, st in plan:
+        r2 = v2['by_guid'].get(r['guid'])
+        gone = {k['guid'] for k in st['rows']}
+        if r2 is None or {k: x for k, x in r2['cols'].items() if k != P} != {k: x for k, x in r['cols'].items() if k != P} or \
+                r2['parent_guid'] != r['parent_guid'] or r['guid'] in left or \
+                sorted((k['guid'], k['item'], k['slot']) for k in v2['kids'].get(r['guid'], ())) != \
+                sorted((k['guid'], k['item'], k['slot']) for k in v['kids'].get(r['guid'], ()) if k['guid'] not in gone):
+            raise fl.FeatureError('verify_failed')
+        if st['index'] is not None and st['index'] in want_words:
+            raw2 = _record_raw(recs2[st['index']])
+            if raw2 is None or list(record_words(raw2)) != want_words[st['index']]:
+                raise fl.FeatureError('verify_failed')
+    log = []
+    for r, st in plan:
+        par = v['by_guid'][r['parent_guid']]
+        cont = v['by_guid'][par['parent_guid']]
+        mh = next((m['hash'] for m in MODELS.values() if m['item'] == r['item']), None)
+        log.append({'what': 'garage', 'step': 'untrack', 'model': fl.hexid(mh) if mh is not None else None, 'key': st['key'],
+                    'label': 'Tracker removed: %s (%s, spot %d)' % (model_label(mh) if mh is not None else fl.hexid(r['item']),
+                                                                    property_label(v['by_guid'][cont['parent_guid']]['item']),
+                                                                    SPOT_INDEX[r['slot']] + 1),
+                    'from': st['kind'] + ' tracker', 'to': 'removed', 'words': len(st['words']), 'rows': len(st['rows']),
+                    'experimental': True})
+    return out, log
+
+
 # ---------------------------------------------------------------- building the rows
 def _main_row(guid, parent_guid, item, slot, qty=1, eq=False):
     return {'list': 1, 'guid': guid, 'parent_guid': parent_guid, G: guid, I: item & M32, S: slot & M32, Q: qty, F: eq}
@@ -1825,7 +2194,7 @@ def _build(v, ctx, gives, adds, upgrades=()):
             key = 0
             if a['mode'] == 'donor':
                 key = _fresh32('sgarage/record/%08x/%d' % (mh, block[0] & M32), key_taken)
-                d = e['donor']
+                d = _donor(mh, True)
                 records.append((key, d, a['plate']))
             rows.append(_vehicle_row(block[0], v['exclusive']['guid'], MODELS[mh]['item'], e['slot'], SPOT[0], e['serial'], key,
                                      e['delivered_bits'] if key else 0, e['garage'], e['delivered_preset'] if key else 0))
@@ -1836,10 +2205,11 @@ def _build(v, ctx, gives, adds, upgrades=()):
             continue
         g, k = a['garage'], a['k']
         police = bool(a.get('police'))
-        child_specs = _vehicle_child_rows(mh, police)
+        variant = a.get('variant')
+        child_specs = _vehicle_child_rows(mh, police, variant)
         block = guids.block(1 + len(child_specs))
         gguid = g['row']['guid'] if g['row'] is not None else garage_guid[(g['pid'], g['ambient'])]
-        rec_src = (_police_build(mh) if police else _donor(mh, False)) if a['mode'] == 'donor' else None
+        rec_src = (_police_build(mh, variant) if police else _donor(mh, False)) if a['mode'] == 'donor' else None
         # a serial of its own, never the build's configuration hash: no row of the owner's game-written saves has a
         # configuration hash as its serial (1.42.2 to 1.44.1 used the stock build's when free; RED TAG in the notes)
         serial = _fresh32('sgarage/serial/%08x/%d' % (mh, block[0] & M32), serial_taken)
@@ -1851,6 +2221,9 @@ def _build(v, ctx, gives, adds, upgrades=()):
         rows.append(_vehicle_row(block[0], gguid, MODELS[mh]['item'], SPOT[k], SPOT[k], serial, key,
                                  PARKED_BITS if key else 0, g['pid'], preset))
         for idx, (item, slot_h, eq) in enumerate(child_specs, 1):
+            if item in TRACKER_ITEMS and not WRITE_TRACKERS:
+                continue                                # TRACKERS: never written; its GUID stays unused, so the car's
+                # other rows keep the GUIDs 1.49.0 gave them, and the car is the 1.49.0 car less exactly its tracker
             rows.append(_main_row(block[idx], block[0], item, slot_h, eq=eq))
         objects.append({'what': 'vehicle', 'add': a, 'rows': rows[first:], 'key': key, 'spot': _spot_id(g['pid'], g['ambient'], k)})
     for u in upgrades:
@@ -1976,9 +2349,10 @@ def _donor_raw(d, plate=None):
 def _record_raw_bytes(d, plate=None, footer=DEFAULT_FOOTER, key=None):
     """(bytes, CRC-32) for either a garagestock stock build (or a police look) or a pre-packed garagedata donor record.
     A donor record keeps the number the game gave it; a built one gets the record id's (_record_number)."""
-    if d.get('kind') == 'stock':
-        return _stock_record_raw(d, plate, footer, key)
-    return _donor_raw(d, plate)
+    raw, crc = _stock_record_raw(d, plate, footer, key) if d.get('kind') == 'stock' else _donor_raw(d, plate)
+    if not WRITE_TRACKERS and set(record_words(raw) or ()) & set(TRACKER_WORDS):
+        raise fl.FeatureError('verify_failed')          # TRACKERS: no record Save Garage writes carries a tracker word
+    return raw, crc
 
 
 def _write_records(t, records, footer=DEFAULT_FOOTER):
@@ -2413,18 +2787,20 @@ def _replace_add(rep, spot, experimental):
     if spot[1] and not experimental:
         raise fl.FeatureError('experimental_only')      # a safehouse parking spot stays experimental
     return {'model': rep['model'], 'edition': False, 'record': rep['record'], 'spot': spot, 'plate': rep['plate'],
-            'police': rep.get('police', False)}
+            'police': rep.get('police', False), 'variant': rep.get('variant')}
 
 
 # ---------------------------------------------------------------- apply
 def apply(b, choice):
     """choice: {'add': [{'model': hash, 'spot': id (optional), 'record': 'auto' | 'donor' | 'none', 'edition': bool,
-    'trunk': n (optional), 'plate': text (optional, with a record), 'police': bool (optional, the police look)}],
-    'tracker': bool (optional, TRACKER REMOVAL), 'untag': 'all' | [record id ...] (optional, RED TAG), 'properties': {'give': [property ids], 'ledger':
+    'trunk': n (optional), 'plate': text (optional, with a record), 'police': bool (optional, the police look),
+    'variant': preset hash (optional, with 'police': true and 'experimental': true: POLICE VARIANTS)}],
+    'tracker': bool (optional, TRACKER REMOVAL), 'untag': 'all' | [record id ...] (optional, RED TAG), 'untrack': [record id
+    ...] (optional, REMOVE TRACKER: runs after remove and replace, before the rest), 'properties': {'give': [property ids], 'ledger':
     bool}, 'plates': [{'key': record id, 'from': the plate read() gave, 'to': text}], 'upgrades': [{'key': record id,
     'add': ['turbo' | 'transmission' | 'nitrous']}], 'remove': [car ...], 'replace': [{'key': car, 'model': hash,
     'record': 'auto' | 'donor' | 'none' (optional), 'plate': text (optional), 'police': bool (optional, the police
-    look)}], 'experimental': bool,
+    look), 'variant': preset hash (optional, as for an add)}], 'experimental': bool,
     'autosave': bool (optional)} -> (new bytes, log).
 
     remove and replace name a car by its record id (SaveKey, 8 hex or an int), by its spot id (the "<property>:<spot>"
@@ -2469,6 +2845,9 @@ def _apply(b, req):
             status, spot = freed.get(rep['tid'], ('absent', None))
             if status == 'ok':                          # the car was there and in a garage spot; fill the freed spot
                 req['add'].append(_replace_add(rep, spot, req['experimental']))
+    if req['untrack']:                                  # trackers out of parked cars (REMOVE TRACKER), in place
+        b, ulog = _apply_untrack(b, req)
+        log += ulog
     if not req['add'] and not req['give'] and not req['plates'] and not req['upgrades'] and not req['untag']:
         return b, log
     s = fl.Save(b)
@@ -2614,7 +2993,7 @@ def _apply(b, req):
             continue
         mh = a['model']
         m = MODELS[mh]
-        d = (_police_build(mh) if a.get('police') else _donor(mh, a['edition'])) if a['mode'] == 'donor' else None
+        d = (_police_build(mh, a.get('variant')) if a.get('police') else _donor(mh, a['edition'])) if a['mode'] == 'donor' else None
         rec = {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']), 'note': d['note']} if d else None
         plate = plate_text(a['plate'] or DONOR_BYTES) if d else None
         if o['what'] == 'edition_car':
@@ -2627,11 +3006,13 @@ def _apply(b, req):
             g = a['garage']
             log.append({'what': 'garage', 'step': 'vehicle', 'model': fl.hexid(mh), 'name': m['name'], 'tag': m['tag'],
                         'label': 'Vehicle added: %s%s (%s%s, spot %d of %d)' % (
-                            model_label(mh), ' (police look)' if a.get('police') else '', property_label(g['pid']),
+                            model_label(mh), (' (%s, police look)' % gpv.BY_PRESET[a['variant']]['label']) if a.get('variant')
+                            else ' (police look)' if a.get('police') else '', property_label(g['pid']),
                             ', parking' if g['ambient'] else '', a['k'] + 1, g['capacity']),
                         'from': '', 'to': 'added', 'spot': o['spot'], 'property': fl.hexid(g['pid']), 'record': a['mode'],
                         'donor': rec, 'plate': plate, 'trunk': m['trunk'] or None, 'rows': len(o['rows']),
                         'police': bool(a.get('police')),
+                        'variant': fl.hexid(a['variant']) if a.get('variant') else None,
                         'experimental': g['ambient'] or PROPERTIES[g['pid']]['kind'] in EXPERIMENTAL_KINDS})
     txt, slog = st.apply()
     if slog:
@@ -2692,8 +3073,9 @@ def read(b):
             recs_list = recs if isinstance(recs, list) else []
             cars = _plates(v, recs_list)
             ups = _upgrades(v, recs_list, cars)
+            trackers = _car_trackers(v, recs_list)
         except (KeyError, ValueError, TypeError, money.SaveError):
-            recs_list, cars, ups = [], {}, {}
+            recs_list, cars, ups, trackers = [], {}, {}, {}
         rec_by_id = {}
         for i, rec in enumerate(recs_list):
             if isinstance(rec, dict) and isinstance(rec.get(K_REC_ID), int):
@@ -2735,14 +3117,22 @@ def read(b):
             installed_parts = _installed_parts(m_info['name'] if m_info else None, v['kids'].get(r['guid'], ()))
             label = (model_label(police_of) if police_of in MODELS else gp.POLICE_ITEMS[r['item']]) + ' (police)' \
                 if police_of is not None else model_label(mh) if mh is not None else fl.hexid(r['item'])
+            pvar = _police_variant(r, recs_list, rec_by_id)
             vehicles.append({'model': fl.hexid(mh) if mh is not None else None, 'item': fl.hexid(r['item']),
                              'label': label, 'where': where,
                              'storage': storage, 'guid': '%016x' % (r['guid'] & M64), 'tracked': tracked,
                              'modded': modded, 'slotModel': slot_model, 'owner': owner,
                              'policeOf': fl.hexid(police_of) if police_of is not None else None,
-                             # a police look (Police Tempesta, Police '19 Buffalo): a mod shop refused one on a PS5
-                             # even with tracker removal unlocked (POLICE LOOK, MOD SHOP), which the page says on the car
-                             'policeLook': _is_police_look(r, recs_list, rec_by_id),
+                             # a police look (Police Tempesta, Police '19 Buffalo, or a police variant; POLICE LOOK)
+                             'policeLook': pvar is not None or _is_police_look(r, recs_list, rec_by_id),
+                             # a police variant (POLICE VARIANTS): its preset hash and the game's name for it
+                             'policeVariant': fl.hexid(pvar['preset']) if pvar else None,
+                             'policeVariantLabel': pvar['label'] if pvar else None,
+                             # its tracker (TRACKERS): 'advanced', 'integrated' or None, and whether "untrack" can take it
+                             # out (a parked car) or why not (REMOVE TRACKER)
+                             'trackerKind': (trackers.get(r['guid']) or {}).get('kind'),
+                             'trackerEdit': r['guid'] in trackers and trackers[r['guid']]['why'] is None,
+                             'trackerWhy': trackers[r['guid']]['why'] if r['guid'] in trackers else None,
                              # a model Save Garage no longer adds (HELD BACK): the page says so on the car, with Remove
                              'heldBack': HELD_BACK.get(mh_inv),
                              # the red tag (RED TAG in the module notes): TAG_BIT in its VehicleBitSets, and whether Save
@@ -2803,8 +3193,15 @@ def read(b):
                     # the police look (POLICE LOOK in the module notes): added with "police": true, experimental only;
                     # the rows and record bytes it writes, for the page's estimate
                     'policeLook': mh in police,
-                    'policeRows': len(_vehicle_child_rows(mh, True)) if mh in police else None,
+                    'policeRows': len(_written_child_rows(mh, True)) if mh in police else None,
                     'policeBytes': _police_build(mh)['bytes'] if mh in police else None,
+                    # the police variants of the model (POLICE VARIANTS), each added only with experimental
+                    'policeVariants': [{'id': fl.hexid(x['preset']), 'label': x['label'], 'ps5': x['ps5'],
+                                        'experimental': True, 'rows': len(_written_child_rows(mh, True, x['preset'])),
+                                        'bytes': _police_build(mh, x['preset'])['bytes'],
+                                        'stripped': [n for n, _ in x['stripped'] if n != 'marker'],
+                                        'roofBar': list(x['roof_bar'])}
+                                       for x in gpv.of_model(mh) if _police_build(mh, x['preset']) is not None],
                     'registered': any(slot == S_REGISTRATION for _, slot, _ in child_rows),
                     'donor': {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']),
                               'note': d['note']} if d else None,

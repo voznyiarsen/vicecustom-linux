@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import synth  # noqa: F401  (adds engine/ to sys.path)
@@ -76,15 +77,19 @@ class PoliceRowIsTheTestedAdd(unittest.TestCase):
             self.assertEqual(build['spec'], POLICE_SPEC[mh])
             self.assertEqual(len(raw), build['bytes'])
             self.assertIn(bytes.fromhex(build['parts_hex']), raw)          # the patrol car's parts, as built
-            self.assertEqual(len(kids), len(garage._vehicle_child_rows(mh, True)))
+            self.assertEqual(len(kids), len(garage._written_child_rows(mh, True)))
             self.assertTrue(all(e.get('police') for e in la if e.get('step') == 'vehicle'))
 
     @unittest.skipUnless(HAVE_PS5TEST, "the owner's 1.45.0 PS5 test build isn't on this machine")
     def test_the_row_rebuilds_the_ps5_tested_saves_byte_for_byte(self):
+        # with the trackers written (WRITE_TRACKERS, what 1.45.0 to 1.49.0 wrote) the row rebuilds the tested saves byte
+        # for byte; since 1.50.0 it writes that tested car less exactly its tracker (TRACKERS; test_garage_trackers.py
+        # checks it is the tested save with "untrack" applied)
         s2, s3, s4 = (open(PS5TEST + 'step%d.jsav' % i, 'rb').read() for i in (2, 3, 4))
-        for base, want, mh, spot in ((s2, s3, TEMPESTA, '01c675fb:0'), (s3, s4, BUFFALO6, '01c675fb:1')):
-            out, _ = garage.apply(base, {'add': [{'model': '%08x' % mh, 'spot': spot, 'record': 'donor', 'police': True}]})
-            self.assertEqual(out, want, '%08x' % mh)
+        with mock.patch.object(garage, 'WRITE_TRACKERS', True):
+            for base, want, mh, spot in ((s2, s3, TEMPESTA, '01c675fb:0'), (s3, s4, BUFFALO6, '01c675fb:1')):
+                out, _ = garage.apply(base, {'add': [{'model': '%08x' % mh, 'spot': spot, 'record': 'donor', 'police': True}]})
+                self.assertEqual(out, want, '%08x' % mh)
 
 
 class PoliceReplacement(unittest.TestCase):
@@ -192,9 +197,9 @@ console.log(JSON.stringify(out));
         self.assertEqual(json.loads(r.stdout), {
             'police': [{'key': '00001001', 'model': '36f2d2cf', 'police': True}], 'label': "Police '19 Buffalo",
             'plain': [{'key': '00001001', 'model': '36f2d2cf'}], 'noLook': [{'key': '00001001', 'model': '16186345'}]})
-        # the Add button's handler passes the row's police flag both ways
-        self.assertIn("gaReplacePick(s.file, b.dataset.id, b.dataset.police === '1')", app)
-        self.assertIn("gaAdd(s.file, b.dataset.id, b.dataset.police === '1')", app)
+        # the Add button's handler passes the row's police flag both ways (and, since 1.50.0, its police variant)
+        self.assertIn("gaReplacePick(s.file, b.dataset.id, b.dataset.police === '1', b.dataset.variant || '')", app)
+        self.assertIn("gaAdd(s.file, b.dataset.id, b.dataset.police === '1', b.dataset.variant || '')", app)
 
 
 if __name__ == '__main__':

@@ -999,7 +999,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .wd-list li:has(input:disabled) label { cursor: default; }
 .wd-tag { display: inline-flex; align-items: center; min-height: 1.5rem; padding: .1rem .55rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2);
   color: var(--sg-text-2); font-size: .75rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
-.wd-tag--edited, .wd-tag--story { color: var(--sg-sign-yellow-text); border-color: rgb(246 215 50 / .4); }
+.wd-tag--edited, .wd-tag--story, .wd-tag--watch { color: var(--sg-sign-yellow-text); border-color: rgb(246 215 50 / .4); }
 .wd-tag--edition { border-style: dashed; color: var(--sg-text-1); }
 .wd-foot { margin-top: var(--sg-space-6); padding-top: var(--sg-space-5); border-top: 1px solid var(--sg-line-1); display: grid; gap: var(--sg-space-2); }
 .wd-legend { margin: var(--sg-space-5) 0 0; display: grid; gap: .45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
@@ -1358,8 +1358,8 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-tracker .note { margin: 0; max-width: 46rem; }
 .ga-tracker .ga-tracker-state { color: var(--sg-text-3); }
 /* a police or emergency vehicle: a mod shop won't take it (app.js gaModNote) */
-.ga-mod-note { max-width: 46rem; }
-.ga-picks + .ga-mod-note { margin-top: var(--sg-space-2); }
+.ga-tracker-note { max-width: 46rem; }
+.ga-picks + .ga-tracker-note { margin-top: var(--sg-space-2); }
 .ga-flag { display: inline-flex; align-items: center; min-height: 1.35rem; padding: .05rem .5rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2);
   color: var(--sg-text-2); font-size: .75rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
 .ga-flag.new { color: var(--sg-text-projected); border-color: rgb(255 196 92 / .45); }
@@ -1464,7 +1464,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-mod-tile.is-on .ga-mod-st { color: var(--sg-text-projected); }
 .ga-mod-tile.is-have .ga-mod-st { color: var(--sg-sign-green-text); }
 .ga-mod-desc { font-size: .75rem; line-height: 1.3; color: var(--sg-text-3); }
-.ga-mod-note { margin: 0; font-size: .75rem; line-height: 1.35; color: var(--sg-text-3); }
+.ga-tracker-note { margin: 0; font-size: .75rem; line-height: 1.35; color: var(--sg-text-3); }
 .ga-mod-panel .ga-plate, .ga-mod-panel .ga-plate-err { grid-column: auto; }
 .ga-mod-panel .ga-plate-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ga-parts-list { display: flex; flex-wrap: wrap; gap: .3rem; }

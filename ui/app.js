@@ -170,12 +170,14 @@
     save_guid_overflow: 'This save has no room left for new item IDs, so nothing is added.',
     // the Garage (garage.py): the page keeps to both, so these come only from a save that changed in between
     save_vehicle_limit: 'More than the 40 vehicles the phone lists. Pick fewer cars.',
+    save_garage_layout: 'This save’s garages and vehicles don’t look the way Save Garage expects, so the Garage is left as it is.',
     save_no_free_spot: 'No free spot. Give a garage under Garages and properties first.',
     save_model_not_garageable: 'That vehicle isn’t one the game keeps in a garage — an aircraft, boat, train, or a military, emergency or service vehicle. The game has no story-mode way to own one, so a car added from it has no wheels and can stop the save loading. Turn on Experimental to add it anyway, then load the game to check.',
     save_no_parts_record: 'No game save has a parts record for that car yet, so it would arrive without wheels. Turn on Experimental to add it anyway.',
     save_edition_not_delivered: 'The game delivers the GTA+ Elegy itself. One added here showed on the map but not in its garage. Turn on Experimental to add it anyway.',
     save_model_held_back: GA_HELD_ADD,
     save_no_police_build: 'Save Garage has no police parts list for that car. Only the Tempesta and the ’19 Buffalo can have the police look.',
+    save_no_police_variant: 'That police car isn’t one Save Garage can add for this model.',
     save_tracker_too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
     save_tracker_layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.',
     save_record_shared: 'That car shares its record with another vehicle, so Save Garage won’t remove it. Reload the page and try again.',
@@ -297,7 +299,7 @@
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
     preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, garments: null, outfitArt: null,
-    wd: {who: 'lucia', sub: 'clothing', cat: 'tops', gearCat: 'weapons', q: '', gun: null, partKind: '', game: false, story: false, view: 'grid', ofQ: '', ofFilter: 'all', ofOpen: {}, limit: 120},
+    wd: {who: 'lucia', sub: 'clothing', cat: 'tops', gearCat: 'weapons', q: '', gun: null, partKind: '', game: false, story: false, watch: false, view: 'grid', ofQ: '', ofFilter: 'all', ofOpen: {}, limit: 120},
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: false, target: null, replaceFor: null, open: {},
                      sub: 'mine', mineQ: '', garageKey: '', looseFilter: '', propFilter: 'all'},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
@@ -2479,9 +2481,10 @@
                     main: (s, who) => oeMain(s, who)},
                    {id: 'equip', name: 'Equip item by hash', count: () => null, picked: (s, who) => (draftOf(s.file).equip?.[who]?.equip?.length || 0) + (draftOf(s.file).equip?.[who]?.unequip?.length || 0),
                     main: (s, who) => eqMain(s, who)}];
-  const WD_TAG = {game: 'Game save', edited: 'Edited saves only', edition: 'Edition or bonus', story: 'Story item'};
+  const WD_TAG = {game: 'Game save', edited: 'Edited saves only', edition: 'Edition or bonus', story: 'Story item', watch: 'Luxury watch'};
   const WD_LEGEND = {game: 'Seen in a game-written save.', edited: 'Only seen in edited saves: the game may drop it.', edition: 'Edition or bonus item.',
-    story: 'Story item: adding it before its mission may clash.'};
+    story: 'Story item: adding it before its mission may clash.',
+    watch: 'Luxury watch: gang hideouts hand these out. Owning one first may stop a hideout’s watch counting as picked up.'};
   const WD_PAGE = 120, WD_PART = ['attachment', 'camo', 'finish'], WD_ORDER = {weapon: 0, weapon_kit: 1, attachment: 2, camo: 2, finish: 2};
   const WD_STRIP = /^(garment_s01_|weaponmod_[a-z]+_[a-z0-9]+_|weaponkit_[a-z]+_[a-z0-9]+_|weaponspec_|phone_mod_)/;
   let WDX = null;                                // the catalogue, indexed once it has come
@@ -2946,7 +2949,8 @@
   }
   // The switches that let Add everything and Unlock all clothing for both take items they leave out by default (wdBulkOK):
   // [S.wd key and data-wd- attribute, label, the warning shown while it is on]
-  const WD_BULK = [['story', 'Include story items', () => `Only if you’ve finished the story. ${WD_LEGEND.story}`]];
+  const WD_BULK = [['story', 'Include story items', () => `Only if you’ve finished the story. ${WD_LEGEND.story}`],
+                   ['watch', 'Include luxury watches', () => `Only if you’ve looted the gang hideouts’ watches. ${WD_LEGEND.watch}`]];
   function wdBulkBar(s, who) {
     const W = S.wd;
     return `<div class="wd-bulk-card"><div class="wd-bulk-row">
@@ -3326,7 +3330,9 @@
   // added every garment in Chapter 4 found the first Chapter 5 mission stuck, its wardrobe step not opening while the
   // mission's outfits were already owned
   const WD_ADD_ALL_SKIP = new Set(['weapons', 'gear', 'hair', 'cosmetics', 'tattoos']);
-  const wdBulkOK = e => S.wd.story || !e.tg.includes('story');
+  // The luxury watches (tag 'watch', issue #116) stay out too unless "Include luxury watches" is on: gang hideouts hand them
+  // out, and a player who already owned every watch found a hideout's watch still not picked up in the save
+  const wdBulkOK = e => (S.wd.story || !e.tg.includes('story')) && (S.wd.watch || !e.tg.includes('watch'));
   function wdAddAll(file, who, cat, gun) {
     if (cat === 'hair' && !S.wd.hairMulti) return;      // one hairstyle per character per edit (wdSalonWarn's switch)
     const add = (c, g, shown) => { for (const e of (shown ? wdFiltered : wdOffered)(file, who, c, g)) if (shown || wdBulkOK(e)) wdSet(file, who, e, c === 'gear' ? g : e.k === 'weapon_kit' ? e.g?.[0] : '', true); };
@@ -4078,6 +4084,8 @@
         <span class="ga-bar" aria-hidden="true"><span class="${projFree === 0 ? 'is-warn' : 'is-cool'}" style="width:${pct}%"></span></span></div>
       <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O.slots || 11)} outfit slots at most, starting from the first empty one.</p>
       ${c.over ? `<div class="callout of-over" role="status">All ${nf.format(c.inUse)} outfit slots are in use, but the game shows ${nf.format(lim)}, so one of these outfits may not show.</div>` : ''}
+      ${c.leftovers ? `<p class="note of-leftovers">${c.leftovers === 1 ? 'One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.'
+        : esc(`${nf.format(c.leftovers)} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.`)} Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).</p>` : ''}
       <div class="row of-acts"><button class="btn small primary" data-act="of-these" data-who="${who}" ${left ? '' : 'disabled'}>Add these outfits</button>
         <button class="btn small" data-act="of-all" ${leftAll ? '' : 'disabled'}>Add all saved outfits</button>
         <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size || ofClears(s.file, who).length ? '' : 'disabled'}>Clear picks</button></div>
@@ -4175,7 +4183,14 @@
   const GA_LEGEND = {garage_seen: 'Its kind of vehicle is parked in garages the game wrote.', garage_unseen: 'Never seen in a garage the game wrote: it may not spawn.',
     edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a complete stock or saved parts record so the car spawns with wheels, doors and bodywork.',
     norecord: 'No game save has a parts record for it yet, so it arrives without wheels. Only with Experimental on.',
-    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled. A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.'};
+    police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled. Save Garage adds them without a tracker, so a mod shop should customise them. A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole. Not tested on our PS5 yet.',
+    variant: 'One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.'};
+  // the police variants (garage.py POLICE VARIANTS): the game's own police standouts, each a catalogue row of its own with
+  // Experimental on, said tested or not as someasshole's PS5 showed it (the Enforcer Coquette, in TwistIt's form)
+  const gaVariant = (m, id) => (m?.policeVariants || []).find(v => v.id === id);
+  const GA_VARIANT_PS5 = 'Tested on a PS5 by someasshole';
+  const GA_VARIANT_PS5_WHY = 'Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.';
+  const GA_VARIANT_UNTESTED = 'Not tested on a PS5 yet';
   // a model the engine adds only with experimental (garage.py no_parts_record): it would go in without a record, which
   // spawns without wheels (the Jugular, Discord "Jugular gifted"); the curated special vehicles keep their own section
   const gaBare = m => !!m && !!m.noRecord && !m.special;
@@ -4191,9 +4206,9 @@
   // the picks: cars to add (add), properties to give (give), plate and upgrade edits on parked cars by record id
   const GA_UP_LABELS = {turbo: 'Turbo', transmission: 'Transmission', nitrous: 'Nitrous'};
   const GA_UP_DETAIL = {turbo: 'Forced induction for stronger acceleration', transmission: 'Upgraded gearbox for quicker shifts', nitrous: 'Nitrous oxide boost system'};
-  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; return g; };
+  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; return g; };
   const gaUpCount = u => Object.values(u || {}).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0);
-  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + (g?.tracker ? 1 : 0);
+  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + Object.keys(g?.untrack || {}).length + (g?.tracker ? 1 : 0);
   // a pick's key: its spot (one car a spot), its edition car, or a car copied without a spot; uid keeps a pick's place and
   // its controls' ids while its spot changes
   const gaKey = a => a.edition ? 'e:' + a.model : a.spot ? 's:' + a.spot : 'a:' + a.model + ':' + a.uid;
@@ -4201,9 +4216,9 @@
   // a garage edit (saved earlier, or copied from another save) into a draft's picks. A copy has no spots: its cars wait for
   // the first free spot, and copying the same edit again adds no more of them
   function gaMerge(d, e) {
-    const g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, exp: false, seq: 0}), had = {}, got = {};
-    g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {};
-    // untag names cars by record id of this save, as remove does: not carried to another save
+    const g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, exp: false, seq: 0}), had = {}, got = {};
+    g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {};
+    // untag and untrack name cars by record id of this save, as remove does: not carried to another save
     // remove and replace name a car by its record id or a spot of this save: they are not carried to another save (a
     // copy or a restore drops them), the way a spot is, so a car of another save is never taken out by mistake
     for (const a of Object.values(g.add)) if (!a.edition && !a.spot) had[a.model] = (had[a.model] || 0) + 1;
@@ -4213,7 +4228,8 @@
       if (!a.edition && !a.spot && (got[m] = (got[m] || 0) + 1) <= (had[m] || 0)) continue;
       const pl = a.record === 'donor' && typeof a.plate === 'string' && a.plate ? gaParsePlate(a.plate) : null;
       gaPut(g, {model: m, ...(a.edition ? {edition: true} : {}), ...(a.spot ? {spot: String(a.spot)} : {}), ...(a.record ? {record: a.record === 'donor' ? 'donor' : 'none'} : {}),
-        ...(pl && !pl.error ? {plate: gaPlateText(pl.l, pl.r)} : {}), ...(a.police === true && !a.edition ? {police: true, record: 'donor'} : {})});
+        ...(pl && !pl.error ? {plate: gaPlateText(pl.l, pl.r)} : {}), ...(a.police === true && !a.edition ? {police: true, record: 'donor'} : {}),
+        ...(a.police === true && !a.edition && /^[0-9a-f]{8}$/.test(String(a.variant || '')) ? {variant: String(a.variant)} : {})});
     }
     for (const pid of e.properties?.give || []) g.give[String(pid).toLowerCase()] = true;
     for (const p of e.plates || []) {
@@ -4236,21 +4252,21 @@
     const rank = a => a.edition ? 0 : a.spot ? 1 : 2;
     const add = Object.values(g.add || {}).sort((a, b) => rank(a) - rank(b))
       .map(a => ({model: a.model, ...(a.edition ? {edition: true} : {}), ...(a.spot ? {spot: a.spot} : {}), ...(a.record ? {record: a.record} : {}),
-                  ...(a.plate && a.record === 'donor' ? {plate: a.plate} : {}), ...(a.police ? {police: true} : {})}));
+                  ...(a.plate && a.record === 'donor' ? {plate: a.plate} : {}), ...(a.police ? {police: true} : {}), ...(a.police && a.variant ? {variant: a.variant} : {})}));
     const give = Object.keys(g.give || {}), plates = Object.values(g.plates || {}).map(p => ({key: p.key, from: p.from, to: p.to}));
     const upgrades = Object.entries(g.upgrades || {}).filter(([, a]) => Array.isArray(a) && a.length).map(([key, add]) => ({key, add}));
     const remove = Object.values(g.remove || {}).map(r => r.ident);
-    const replace = Object.values(g.replace || {}).map(r => ({key: r.ident, model: r.model, ...(r.police ? {police: true} : {})}));
-    const untag = Object.keys(g.untag || {});
+    const replace = Object.values(g.replace || {}).map(r => ({key: r.ident, model: r.model, ...(r.police ? {police: true} : {}), ...(r.police && r.variant ? {variant: r.variant} : {})}));
+    const untag = Object.keys(g.untag || {}), untrack = Object.keys(g.untrack || {});
     return {...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
             ...(upgrades.length ? {upgrades} : {}), ...(remove.length ? {remove} : {}), ...(replace.length ? {replace} : {}),
-            ...(untag.length ? {untag} : {}), ...(g.tracker ? {tracker: true} : {}), ...(g.exp ? {experimental: true} : {})};
+            ...(untag.length ? {untag} : {}), ...(untrack.length ? {untrack} : {}), ...(g.tracker ? {tracker: true} : {}), ...(g.exp ? {experimental: true} : {})};
   }
   // a plate as read() will show it, however it was written ("NZT EST", "NZTEST"), so the same plate is the same edit
   const gaPlateNorm = t => { if (!t) return ''; const p = gaParsePlate(t); return p.error ? String(t) : gaPlateText(p.l, p.r); };
-  const gaSig = e => e ? JSON.stringify([(e.add || []).map(a => [a.model, a.spot || '', a.record || '', !!a.edition, gaPlateNorm(a.plate), !!a.police]).sort(), [...(e.properties?.give || [])].sort(), !!e.experimental,
+  const gaSig = e => e ? JSON.stringify([(e.add || []).map(a => [a.model, a.spot || '', a.record || '', !!a.edition, gaPlateNorm(a.plate), !!a.police, a.variant || '']).sort(), [...(e.properties?.give || [])].sort(), !!e.experimental,
     (e.plates || []).map(p => [p.key, gaPlateNorm(p.to)]).sort(), (e.upgrades || []).map(u => [u.key, [...(u.add || [])].sort()]).sort(),
-    [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model, !!r.police]).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker]) : '';
+    [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model, !!r.police, r.variant || '']).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker, [...(e.untrack || [])].sort()]) : '';
   // the save's data, indexed once: the properties by id, the models by id with their search text, in list order
   function gaIndex(G) {
     if (G._ix) return G._ix;
@@ -4263,7 +4279,10 @@
     // search for police finds first, each adding the model with the look picked (garage.py POLICE LOOK)
     const police = base.filter(m => m.policeLook).map(m => ({...m, label: `Police ${m.label || m.name}`, policeRow: true,
       text: `police ${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()}));
-    const models = [...base, ...police]
+    // the police variants (garage.py POLICE VARIANTS): a row each, named as the game names it, found by a search for police
+    const variants = base.flatMap(m => (m.policeVariants || []).map(v => ({...m, label: v.label, policeRow: true, variant: v.id, variantInfo: v,
+      text: `police ${v.label} ${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()})));
+    const models = [...base, ...police, ...variants]
       .sort((a, b) => (rank[a.tag] ?? 3) - (rank[b.tag] ?? 3) || strip(a.label).localeCompare(strip(b.label)) || a.model.localeCompare(b.model));
     return (G._ix = {props, models, byId: new Map(base.map(m => [m.model, m])), editionOf});
   }
@@ -4292,6 +4311,8 @@
     if (Object.values(g.add).some(a => { const m = !a.edition && X.byId.get(a.model); return m && m.tag === 'garage_unseen' && !m.special; })) return true;
     // a car without a record (no_parts_record), picked or chosen as a replacement, and the GTA+ Elegy (edition_not_delivered)
     if (Object.values(g.add).some(a => !a.edition && gaBare(X.byId.get(a.model)))) return true;
+    // a police variant, picked or as a replacement (garage.py POLICE VARIANTS: experimental_only without it)
+    if ([...Object.values(g.add), ...Object.values(g.replace || {})].some(a => a.police && a.variant)) return true;
     if (Object.values(g.replace || {}).some(r => gaBare(X.byId.get(r.model)))) return true;
     // a replacement takes the add's checks (garage.py): an ungaragerable model needs the opt-in there too
     if (Object.values(g.replace || {}).some(r => { const m = X.byId.get(r.model); return m && m.tag === 'garage_unseen' && !m.special; })) return true;
@@ -4363,6 +4384,8 @@
     // a red-tag repair only for a car read() still offers it on, and not on a car going out
     const going = new Set([...Object.values(g.remove || {}), ...Object.values(g.replace || {})].map(r => r.ident));
     for (const k of Object.keys(g.untag || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.untagEdit)) delete g.untag[k];
+    // a tracker removal only for a car read() still offers it on, and not on a car going out
+    for (const k of Object.keys(g.untrack || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.trackerEdit)) delete g.untrack[k];
     if (g.tracker && S.garage[file]?.tracker?.state !== 'available') delete g.tracker;   // the save has it, or can't take it yet
     for (let i = 0; i < 3; i++) {
       const plan = gaPlan(file);
@@ -4381,12 +4404,14 @@
   // the record a model is added with: "Car record", or a warning that it has none (it arrives without wheels)
   const gaRecordChip = m => (gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>'
     : gaBare(m) ? `<span class="wd-tag ga-tag--exp" title="${esc(GA_LEGEND.norecord)}">No parts record</span>` : '')
-    + (m?.policeRow ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.police)}">Police look</span>${GA_TESTED}` : '');
+    + (m?.variant ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.variant)}">Police look</span><span class="wd-tag ga-tag--exp">Experimental</span>${m.variantInfo?.ps5
+      ? `<span class="wd-tag ga-tag--tested" title="${esc(GA_VARIANT_PS5_WHY)}">${GA_VARIANT_PS5}</span>` : `<span class="wd-tag">${GA_VARIANT_UNTESTED}</span>`}`
+      : m?.policeRow ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.police)}">Police look</span>${GA_TESTED}` : '');
   // "Tested on PS5" on a catalogue row: the police look, and the special vehicles a PS5 has shown (1.48.0)
   const GA_TESTED = '<span class="wd-tag ga-tag--tested">Tested on PS5</span>';
   // a catalogue row's own key: a police row and its model's ordinary row are counted apart
-  const gaRowKey = m => m.model + (m.policeRow ? ':police' : '');
-  const gaPickKey = a => a.model + (a.police ? ':police' : '');
+  const gaRowKey = m => m.model + (m.policeRow ? ':police' : '') + (m.variant ? ':' + m.variant : '');
+  const gaPickKey = a => a.model + (a.police ? ':police' : '') + (a.police && a.variant ? ':' + a.variant : '');
   // what a car gets without asking (garage.py's "auto"): a garage_seen civilian car takes its stock or donor record
   // whenever one is available so it spawns complete (wheels, doors and bodywork) and registered; any other car keeps
   // a native stock record or a clean donor record. Mirrors garage._record_mode so the picker sends what the engine resolves.
@@ -4430,7 +4455,7 @@
     const specPicks = Object.values(g.add).filter(a => a.edition || X.byId.get(a.model)?.special).length;
     const mineStaged = Object.keys(g.remove || {}).length + Object.keys(g.replace || {}).length
       + Object.keys(g.plates || {}).length + Object.values(g.upgrades || {}).reduce((a, x) => a + (x?.length || 0), 0)
-      + Object.keys(g.untag || {}).length + (g.tracker ? 1 : 0);
+      + Object.keys(g.untag || {}).length + Object.keys(g.untrack || {}).length + (g.tracker ? 1 : 0);
     const propStaged = Object.keys(g.give || {}).length;
     const addActive = !!(S.ga.replaceFor?.file === s.file || gaTarget(s.file, plan));
     const tabs = [
@@ -4462,16 +4487,27 @@
       <p class="note" id="ga-tracker-help">Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.</p>
       ${GA_TRACKER_STATE[st] ? `<p class="note ga-tracker-state">${GA_TRACKER_STATE[st]}</p>` : ''}</div>`;
   }
-  // a car a mod shop won't take (garage.py POLICE LOOK, MOD SHOP; Discord, mr.moony_, 1.50.0): his Police '19 Buffalo
-  // showed a tracker and no mod shop would customise it on a save with "¡Dale Mamba!" done long before, so tracker
-  // removal was unlocked and it is not that tracker. Most likely the game's rule for police and emergency vehicles (as in
-  // GTA V). Said on a police look (read()'s policeLook, a police pick or replacement) as a player's PS5 finding, and on
-  // an emergency-class vehicle as likely but not tested; no unlock is offered, as none is known
-  const GA_MOD_POLICE = 'A player found on a PS5 that a mod shop won’t customise a police car, even with tracker removal unlocked.';
-  const GA_MOD_EMERGENCY = 'A mod shop likely won’t customise an emergency vehicle either. Not tested on a PS5 yet.';
-  const gaModNote = kind => kind ? `<p class="note warn ga-car-meta ga-mod-note">${kind === 'police' ? GA_MOD_POLICE : GA_MOD_EMERGENCY}</p>` : '';
-  // which note a car takes: 'police' for a police look, 'emergency' for a model of the Emergency class, else ''
-  const gaModKind = (police, m) => police ? 'police' : m?.class === 'Emergency' ? 'emergency' : '';
+  // a car's tracker (garage.py TRACKERS and REMOVE TRACKER; 1.50.0, Discord: mr.moony_'s Police '19 Buffalo, a V-STR):
+  // a word in the car's record and, on some cars, one row under it, which a mod shop refuses. Save Garage adds cars
+  // without one now, and "untrack" takes one out of a car parked in a garage (read()'s trackerKind, trackerEdit and
+  // trackerWhy). someasshole tested taking both out on a PS5; Save Garage's own edit isn't PS5-tested yet, and the notes
+  // say so. Replaces 1.50.0's first note (a mod shop won't take police or emergency cars at all), which was a guess
+  const GA_TRACKER_KIND = {advanced: 'This car has an advanced tracker, so a mod shop can refuse it.',
+    integrated: 'This car has a standard tracker, so a mod shop can refuse it.'};
+  const GA_TRACKER_ADDS = 'Save Garage adds it without a tracker, so a mod shop should customise it.';
+  const GA_TRACKER_TESTED = 'A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole. Not tested on our PS5 yet.';
+  const GA_TRACKER_WHY = {not_parked: 'Save Garage takes a tracker out only of a car parked in one of your garages.'};
+  const GA_TRACKER_CANT = 'Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.';
+  // the note on a car with a tracker: what it has, or that it comes out with this edit, and why not when it can't
+  function gaTrackerNote(file, v) {
+    if (!v?.trackerKind) return '';
+    const on = !!(v.key && gaDraft(file).untrack[v.key]);
+    const what = on ? 'The tracker comes out when you save.' : GA_TRACKER_KIND[v.trackerKind] || GA_TRACKER_KIND.advanced;
+    const why = v.trackerEdit ? ` ${GA_TRACKER_TESTED}` : ` ${GA_TRACKER_WHY[v.trackerWhy] || GA_TRACKER_CANT}`;
+    return `<p class="note${on ? '' : ' warn'} ga-car-meta ga-tracker-note">${what}${why}</p>`;
+  }
+  // the note on a police car picked to add, or to replace a car: it goes in without a tracker
+  const gaAddNote = police => police ? `<p class="note ga-car-meta ga-tracker-note">${GA_TRACKER_ADDS} ${GA_TRACKER_TESTED}</p>` : '';
 
 
   // the cars, the bytes and inventory slots the picks add, as garage.py writes them (to within a few bytes a row)
@@ -4500,10 +4536,12 @@
       }
       row(true);
       // a police look: the rows a game-made car of the model has (the Tempesta's 27) and a record of the patrol car's parts
-      const kids = a.police && m?.policeLook ? (m.policeRows ?? m.childRows) : typeof m?.childRows === 'number' ? m.childRows : (m?.trunk ? 1 : 0);
+      const pv = a.police && a.variant ? gaVariant(m, a.variant) : null;              // a police variant: its own rows and record
+      const kids = pv ? pv.rows : a.police && m?.policeLook ? (m.policeRows ?? m.childRows) : typeof m?.childRows === 'number' ? m.childRows : (m?.trunk ? 1 : 0);
       for (let i = 0; i < kids; i++) row(false, i === 0 && !!m?.registered);
       if (kids) out.bytes += 22;                                                    // the car enters ParentGuids once it has child rows
-      if (a.record === 'donor' && a.police && m?.policeLook) record(m.policeBytes || 700);
+      if (a.record === 'donor' && pv) record(pv.bytes || 700);
+      else if (a.record === 'donor' && a.police && m?.policeLook) record(m.policeBytes || 700);
       else if (a.record === 'donor' && m?.donor) record(m.donor.bytes);
       const o = a.spot && plan.spots.get(a.spot), gk = o ? o.garage.key : null;
       if (gk && !firstIn.has(gk) && !o.garage.spots.some(x => x.car?.v)) { firstIn.add(gk); out.bytes += 22; }   // the garage's first car
@@ -4595,6 +4633,8 @@
         if (!have.length && !picked.length) pills.push('<span class="ga-mod-chip is-stock">Stock</span>');
       }
     }
+    // a police variant (garage.py POLICE VARIANTS): the game's name for it, read from its parts
+    if (v.policeVariantLabel) pills.push(`<span class="ga-mod-chip is-part" data-no-i18n>${esc(v.policeVariantLabel)}</span>`);
     const extra = (v.installedParts || []).length;
     if (extra && !open) pills.push(`<span class="ga-mod-chip is-part">${esc(extra === 1 ? '1 part' : `${extra} parts`)}</span>`);
     // the red tag (garage.py RED TAG): the bit the game sets on a car it hasn't registered to the player, which
@@ -4624,7 +4664,11 @@
     const untagBtn = false && v.untagEdit && v.key
       ? `<button class="btn small quiet ga-untag${g.untag[v.key] ? ' is-on' : ''}" data-act="ga-untag" data-key="${esc(v.key)}" aria-pressed="${!!g.untag[v.key]}" aria-describedby="${sid}-n">${ic('restore')}${g.untag[v.key] ? 'Keep the red tag' : 'Clear the red tag'}</button>`
       : '';
-    return `<div class="ga-car-acts">${custBtn}${untagBtn}
+    // the tracker removal of this car (garage.py REMOVE TRACKER): only where read() offers it
+    const trackBtn = v.trackerEdit && v.key
+      ? `<button class="btn small quiet ga-untrack${g.untrack[v.key] ? ' is-on' : ''}" data-act="ga-untrack" data-key="${esc(v.key)}" aria-pressed="${!!g.untrack[v.key]}" aria-describedby="${sid}-n">${ic('restore')}${g.untrack[v.key] ? 'Keep the tracker' : 'Remove tracker'}</button>`
+      : '';
+    return `<div class="ga-car-acts">${custBtn}${untagBtn}${trackBtn}
       ${canReplace ? `<button class="btn small quiet ga-repl${replacing ? ' is-on' : ''}" data-act="ga-replace" data-spot="${spot}" data-ident="${esc(ident)}" aria-pressed="${!!replacing}" aria-describedby="${sid}-n">${ic('refresh')}${replacing ? 'Choosing…' : 'Replace'}</button>` : ''}
       <button class="btn small quiet ga-danger" data-act="ga-rmcar" data-spot="${spot}" data-ident="${esc(ident)}" aria-describedby="${sid}-n">Remove</button></div>`;
   }
@@ -4721,7 +4765,7 @@
       const c = o.car, m = c?.v ? X.byId.get(c.v.model) || {label: c.v.label} : c?.pick ? X.byId.get(c.pick.model) : null, sid = gaSid(o.id), on = target === o.id;
       const rm = c?.v && g.remove[o.id], rep = c?.v && g.replace[o.id], repM = rep ? X.byId.get(rep.model) : null;
       const open = !!(c?.v && !rm && !rep && S.ga.open[`${s.file}:${o.id}`]);
-      const dirtyCar = !!(c?.v && ((c.v.plateEdit && g.plates[c.v.key]) || (c.v.upgradeEdit && (g.upgrades[c.v.key] || []).length) || (c.v.untagEdit && g.untag[c.v.key])));
+      const dirtyCar = !!(c?.v && ((c.v.plateEdit && g.plates[c.v.key]) || (c.v.upgradeEdit && (g.upgrades[c.v.key] || []).length) || (c.v.untagEdit && g.untag[c.v.key]) || (c.v.trackerEdit && g.untrack[c.v.key])));
       if (!c) {
         if (qWords.length) return '';
         const canHere = (!x.ambient || exp) && x.kind !== 'impound';
@@ -4752,7 +4796,7 @@
       // so on the car, which Remove takes out
       const meta = (c?.v && !rm && !rep ? gaCarMeta(s.file, c.v, open) : '')
         + (c?.v?.heldBack && !rm && !rep ? `<p class="note warn ga-car-meta ga-held">${GA_HELD}</p>` : '')
-        + (c?.v && !rm && !rep ? gaModNote(gaModKind(c.v.policeLook, m)) : rep ? gaModNote(gaModKind(rep.police, repM)) : c?.pick ? gaModNote(gaModKind(c.pick.police, m)) : '');
+        + (c?.v && !rm && !rep ? gaTrackerNote(s.file, c.v) : rep ? gaAddNote(rep.police) : c?.pick ? gaAddNote(c.pick.police) : '');
       const panel = open ? gaCustomizePanel(s.file, c.v, o, sid) : '';
       const cls = c.pick || rep || dirtyCar ? 'is-new' : rm ? 'is-removing' : 'is-taken';
       const subLine = m?.class ? `<span class="ga-vcard-sub">${esc(gaClass(m.class))}</span>` : '';
@@ -4847,7 +4891,7 @@
               ${topRight ? `<div class="ga-vcard-badges">${topRight}</div>` : ''}</div>
             <div class="ga-vcard-body">
               <div class="ga-vcard-title"><span class="nm" id="${lid}-n" data-no-i18n>${esc(m.label || m.name || m.model)}</span>${subLine}</div>
-              ${metaChips ? `<div class="ga-car-meta">${metaChips}</div>` : ''}
+              ${metaChips ? `<div class="ga-car-meta">${metaChips}</div>` : ''}${rm ? '' : gaTrackerNote(s.file, v)}
               ${warn}${act}
             </div>
           </div></li>`;
@@ -5003,9 +5047,9 @@
   }
 
   // the police look (garage.py POLICE LOOK, Neon Tide's method): offered on a pick of a model that has one. PS5-tested
-  // on both cars (1.48.0: they arrive with the police look and can be fuelled; a mod shop won't take them, MOD SHOP), so not behind Experimental
+  // on both cars (1.48.0: they arrive with the police look and can be fuelled; since 1.50.0 without a tracker, TRACKERS), so not behind Experimental
   function gaLookSelect(file, key, a, m) {
-    if (!m?.policeLook) return '';
+    if (!m?.policeLook || a.variant) return '';           // a police variant's look is its own
     return `<label class="ga-sel"><span>Look</span><select id="ga-look-${a.uid}" data-ga-police="${esc(key)}">
       <option value="" ${a.police ? '' : 'selected'}>${esc(T('Standard'))}</option>
       <option value="police" ${a.police ? 'selected' : ''}>${esc(T('Police look'))}</option></select></label>`;
@@ -5016,14 +5060,15 @@
     const picks = Object.entries(g.add).filter(([, a]) => !a.edition).sort((p, q) => p[1].uid - q[1].uid);
     const pickList = picks.length ? `<h4 class="ga-sub" id="ga-picks-h">Cars to add</h4>${picks.some(([, a]) => a.record === 'donor') ? gaPickPlateNote('ga-pplate-note') : ''}<ul class="ga-picks" aria-labelledby="ga-picks-h">${picks.map(([key, a]) => {
       const m = X.byId.get(a.model);
-      return `<li>${gaPic(m, 'ga-thumb')}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc(a.police && m ? `Police ${m.label || m.name}` : m?.label || a.model)}</span>${m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
+      const pv = a.police && a.variant ? gaVariant(m, a.variant) : null;
+      return `<li>${gaPic(m, 'ga-thumb')}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc(pv ? pv.label : a.police && m ? `Police ${m.label || m.name}` : m?.label || a.model)}</span>${m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
         <span class="ga-pick-ctl">${gaSpotSelect(s.file, plan, key, a)}${gaLookSelect(s.file, key, a, m)}${a.police ? '' : gaRecordSelect(key, a, m)}${gaPickPlate(key, a)}
         <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}</li>`;
-    }).join('')}</ul>${picks.some(([, a]) => a.police) ? gaModNote('police') : ''}` : '';
+    }).join('')}</ul>${gaAddNote(picks.some(([, a]) => a.police))}` : '';
     const expOn = gaExpOn(s.file);
     // ungaragerable models (aircraft/boats/trains/military/emergency/...) stay out of the picker until Experimental is on:
     // the game has no story-mode way to own them, so a car added from one spawns incomplete and can stop the save loading
-    const vis = m => !m.special && (expOn || m.tag !== 'garage_unseen');
+    const vis = m => !m.special && (expOn || (m.tag !== 'garage_unseen' && !m.variant));
     const browse = X.models.filter(vis);                             // special vehicles have their own section
     const counts = {'': browse.length};
     for (const m of browse) counts[m.class] = (counts[m.class] || 0) + 1;
@@ -5060,7 +5105,8 @@
       <dl class="wd-legend">${['garage_seen', 'garage_unseen', 'edition'].map(t => `<div><dt>${gaTagChip(t)}</dt><dd>${GA_LEGEND[t]}</dd></div>`).join('')}
         <div><dt><span class="wd-tag ga-tag--record">Car record</span></dt><dd>${GA_LEGEND.record}</dd></div>
         ${gaExpOn(s.file) ? `<div><dt><span class="wd-tag ga-tag--exp">No parts record</span></dt><dd>${GA_LEGEND.norecord}</dd></div>` : ''}
-        <div><dt><span class="wd-tag ga-tag--police">Police look</span></dt><dd>${GA_LEGEND.police}</dd></div></dl></div>`;
+        <div><dt><span class="wd-tag ga-tag--police">Police look</span></dt><dd>${GA_LEGEND.police}</dd></div>
+        ${gaExpOn(s.file) ? `<div><dt><span class="wd-tag ga-tag--police">Police look</span><span class="wd-tag ga-tag--exp">Experimental</span></dt><dd>${GA_LEGEND.variant}</dd></div>` : ''}</dl></div>`;
   }
   // the models the class, the filter and the search leave: the search reads the class in the page's language too, and
   // skips spaces and dashes, so 300h finds the 300-H (as pull request #41's search does)
@@ -5069,7 +5115,7 @@
     const expOn = gaExpOn(file);
     const squash = t => t.replace(/[\s\u2010-\u2015-]+/g, '');
     const text = m => m.text + ' ' + (cls[m.class] ??= String(T(gaClass(m.class))).toLowerCase());
-    const hits = X.models.filter(m => !m.special && (expOn || (m.tag !== 'garage_unseen' && !gaBare(m))) && (!W.cls || m.class === W.cls) && (!W.seen || m.tag === 'garage_seen')
+    const hits = X.models.filter(m => !m.special && (expOn || (m.tag !== 'garage_unseen' && !gaBare(m) && !m.variant)) && (!W.cls || m.class === W.cls) && (!W.seen || m.tag === 'garage_seen')
       && words.every(w => { const t = text(m); return t.includes(w) || squash(t).includes(squash(w)); }));
     // a search for police lists the police looks (the PS5-tested Police Tempesta and Police ’19 Buffalo) first; the
     // game's own police models have no record any save holds, so they show only with Experimental on, after them
@@ -5090,7 +5136,7 @@
     if (!list.length) return `<div class="empty"><p>No vehicles match. Clear the search.</p></div>`;
     const n = {};
     for (const a of Object.values(g.add)) if (!a.edition) n[gaPickKey(a)] = (n[gaPickKey(a)] || 0) + 1;
-    const addBtn = m => `<button class="btn small" data-act="ga-add" data-id="${esc(m.model)}"${m.policeRow ? ' data-police="1"' : ''} ${can ? '' : 'disabled'}>${ic('plus')}Add</button>`;
+    const addBtn = m => `<button class="btn small" data-act="ga-add" data-id="${esc(m.model)}"${m.policeRow ? ' data-police="1"' : ''}${m.variant ? ` data-variant="${esc(m.variant)}"` : ''} ${can ? '' : 'disabled'}>${ic('plus')}Add</button>`;
     // an ungaragerable model's catalogue reason, as a tooltip: why the game keeps no story-mode way to own one
     const why = m => m.tag === 'garage_unseen' && m.reason ? ` title="${esc(m.reason)}"` : '';
     const shown = list.slice(0, W.limit);
@@ -5167,7 +5213,7 @@
         : `<button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button>`;
       // each card says whether a PS5 has shown it (garage.py SPECIAL_PS5_TESTED: the Rhino Tank, Brigade and '20 Marshall)
       return `<li class="ga-ed${picked ? ' is-new' : ''}${tested ? ' is-tested' : ''}">${gaPic(m)}<div class="ga-ed-txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span>
-          <span class="sub"><span>${esc(gaClass(m.class))}</span></span><span class="ga-ed-risk">${tested ? GA_TESTED : riskTag('untested')}</span>${gaModNote(gaModKind(false, m))}</div>
+          <span class="sub"><span>${esc(gaClass(m.class))}</span></span><span class="ga-ed-risk">${tested ? GA_TESTED : riskTag('untested')}</span></div>
         <div class="ga-ed-act">${state}</div></li>`;
     }).join('');
     const intro = `<p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade and ’20 Marshall have been confirmed on a PS5 — they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. They’re too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p>`;
@@ -5274,12 +5320,14 @@
     const t = S.ga.target, o = t && t.file === file ? plan.spots.get(t.spot) : null;
     return o && !o.car && (!o.garage.ambient || gaExpOn(file)) && o.garage.kind !== 'impound' ? o.id : null;
   }
-  function gaAdd(file, model, police = false) {
+  function gaAdd(file, model, police = false, variant = '') {
     const G = S.garage[file], g = gaDraft(file), m = gaIndex(G).byId.get(model), plan = gaPlan(file), t = gaTarget(file, plan);
     const o = t ? plan.spots.get(t) : gaSpotFor(file, plan);
     if (!m || !o) return false;
-    // a police row picks the police look, which is its record (garage.py POLICE LOOK)
-    gaPut(g, police && m.policeLook ? {model, spot: o.id, record: 'donor', police: true} : {model, spot: o.id, record: gaAutoRecord(m)});
+    // a police row picks the police look, which is its record (garage.py POLICE LOOK); a police variant's row its variant
+    const pv = police && variant ? gaVariant(m, variant) : null;
+    gaPut(g, pv ? {model, spot: o.id, record: 'donor', police: true, variant: pv.id}
+      : police && m.policeLook ? {model, spot: o.id, record: 'donor', police: true} : {model, spot: o.id, record: gaAutoRecord(m)});
     if (t) S.ga.target = null;                  // one car a spot: the car after it goes to the first free spot again
     gaTidy(file);
     return true;
@@ -5288,13 +5336,15 @@
   // this model added there by garage.py's replace). Replace and remove are one or the other on a spot.
   // A police row ("Police ’19 Buffalo") replaces with the police look, as it adds (1.48.0 dropped the look here and
   // wrote the plain car)
-  function gaReplacePick(file, model, police = false) {
+  function gaReplacePick(file, model, police = false, variant = '') {
     const rf = S.ga.replaceFor;
     if (!rf || rf.file !== file) return false;
     const m = gaIndex(S.garage[file]).byId.get(model);
     if (!m) return false;
-    const g = gaDraft(file), pol = !!(police && m.policeLook);
-    g.replace[rf.spot] = {spot: rf.spot, ident: rf.ident, model, label: `${pol ? 'Police ' : ''}${m.label || m.name || model}`, ...(pol ? {police: true} : {})};
+    const pv = police && variant ? gaVariant(m, variant) : null;
+    const g = gaDraft(file), pol = !!(pv || (police && m.policeLook));
+    g.replace[rf.spot] = {spot: rf.spot, ident: rf.ident, model, label: pv ? pv.label : `${pol ? 'Police ' : ''}${m.label || m.name || model}`,
+      ...(pol ? {police: true} : {}), ...(pv ? {variant: pv.id} : {})};
     delete g.remove[rf.spot];
     S.ga.replaceFor = null;
     gaTidy(file);
@@ -5354,7 +5404,7 @@
     if (pv) pv.innerHTML = gaPlatePic(none ? (v ? v.plate || '' : GA_DONOR) : gaLay(l, r));
     if (v) {                                    // Will be changed, mini plate badge, Reset button and Customize edit count
       const li = box.closest('li'), media = li?.querySelector('.ga-vcard-media');
-      const dirtyCar = !!(g.plates[v.key] || (g.upgrades?.[v.key] || []).length || g.untag?.[v.key]);
+      const dirtyCar = !!(g.plates[v.key] || (g.upgrades?.[v.key] || []).length || g.untag?.[v.key] || g.untrack?.[v.key]);
       let badges = media?.querySelector('.ga-vcard-badges');
       if (dirtyCar) {
         if (media && !badges) { badges = document.createElement('div'); badges.className = 'ga-vcard-badges'; media.appendChild(badges); }
@@ -5430,10 +5480,10 @@
     for (const pid of Object.keys(g.give)) if (GA_EXP.has(P.get(pid)?.kind)) delete g.give[pid];
     for (const [k, a] of Object.entries(g.add)) {
       const m = !a.edition && X.byId.get(a.model);
-      if (/:ambient:/.test(a.spot || '') || (m && m.tag === 'garage_unseen' && !m.special) || gaBare(m)) delete g.add[k];
+      if (/:ambient:/.test(a.spot || '') || (m && m.tag === 'garage_unseen' && !m.special) || gaBare(m) || (a.police && a.variant)) delete g.add[k];
       else if (a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental) delete g.add[k];
     }
-    for (const [spot, r] of Object.entries(g.replace || {})) { const m = X.byId.get(r.model); if (gaBare(m) || (m && m.tag === 'garage_unseen' && !m.special)) delete g.replace[spot]; }
+    for (const [spot, r] of Object.entries(g.replace || {})) { const m = X.byId.get(r.model); if (gaBare(m) || (m && m.tag === 'garage_unseen' && !m.special) || (r.police && r.variant)) delete g.replace[spot]; }
     S.ga.exp = false;
     gaTidy(file);
   }
@@ -5442,20 +5492,22 @@
     const G = S.garage[file], g = gaDraft(file), adds = Object.values(g.add), gives = Object.keys(g.give), ups = gaUpCount(g.upgrades);
     const rems = Object.values(g.remove || {}), reps = Object.values(g.replace || {});
     const tracker = g.tracker ? [{label: 'Tracker removal (before Randy’s Mamba mission)', value: 'locked', newValue: 'unlocked'}] : [];
-    if (!G || G.failed || G.problem) return [...tracker, Object.keys(g.untag || {}).length && {label: 'Red tags cleared', value: '', newValue: Object.keys(g.untag).length}, adds.length && {label: 'Vehicles added', value: '', newValue: adds.length}, gives.length && {label: 'Properties given', value: '', newValue: gives.length}, ups && {label: 'Vehicle upgrades', value: '', newValue: ups}, rems.length && {label: 'Vehicles removed', value: '', newValue: rems.length}, reps.length && {label: 'Vehicles replaced', value: '', newValue: reps.length}].filter(Boolean);
+    if (!G || G.failed || G.problem) return [...tracker, Object.keys(g.untag || {}).length && {label: 'Red tags cleared', value: '', newValue: Object.keys(g.untag).length}, Object.keys(g.untrack || {}).length && {label: 'Trackers removed', value: '', newValue: Object.keys(g.untrack).length}, adds.length && {label: 'Vehicles added', value: '', newValue: adds.length}, gives.length && {label: 'Properties given', value: '', newValue: gives.length}, ups && {label: 'Vehicle upgrades', value: '', newValue: ups}, rems.length && {label: 'Vehicles removed', value: '', newValue: rems.length}, reps.length && {label: 'Vehicles replaced', value: '', newValue: reps.length}].filter(Boolean);
     const X = gaIndex(G), name = id => X.byId.get(id)?.label || id, prop = id => gaPropName(X.props.get(id)) || id;
     const plate = a => a.record === 'donor' ? `, plate ${a.plate || GA_DONOR}` : '';
     const carAt = spot => gaCarAt(file, spot).label;
     return [...adds.map(a => {
       if (a.edition) { const e = (G.editionCars || []).find(x => x.model === a.model); return {label: `Edition car added: ${e?.label || name(a.model)} (${e?.edition || ''})`, value: '', newValue: (a.record === 'donor' ? 'delivered' : 'waiting for delivery') + plate(a)}; }
       const [pid, x, y] = (a.spot || '').split(':');
-      return {label: `Vehicle added: ${name(a.model)}${a.police ? ' (police look)' : ''}${a.spot ? ` (${prop(pid)}${x === 'ambient' ? ', parking' : ''}, spot ${Number(y ?? x) + 1})` : ''}`, value: '', newValue: (a.spot ? 'added' : 'first free spot') + plate(a)};
+      const pv = a.police && a.variant ? gaVariant(X.byId.get(a.model), a.variant) : null;
+      return {label: `Vehicle added: ${name(a.model)}${pv ? ` (${pv.label}, police look)` : a.police ? ' (police look)' : ''}${a.spot ? ` (${prop(pid)}${x === 'ambient' ? ', parking' : ''}, spot ${Number(y ?? x) + 1})` : ''}`, value: '', newValue: (a.spot ? 'added' : 'first free spot') + plate(a)};
     }), ...rems.map(r => ({label: `Vehicle removed: ${r.label || r.ident}`, value: r.from || 'parked', newValue: 'removed'})),
-    ...reps.map(r => ({label: `Vehicle replaced: ${carAt(r.spot)}`, value: carAt(r.spot), newValue: `${name(r.model)}${r.police ? ' (police look)' : ''}`})),
+    ...reps.map(r => ({label: `Vehicle replaced: ${carAt(r.spot)}`, value: carAt(r.spot), newValue: `${name(r.model)}${r.police && r.variant ? ` (${gaVariant(X.byId.get(r.model), r.variant)?.label || r.variant}, police look)` : r.police ? ' (police look)' : ''}`})),
     ...gives.map(pid => ({label: `Property given: ${prop(pid)}`, value: '', newValue: 'owned'})),
     ...Object.values(g.plates || {}).map(p => { const v = (G.vehicles || []).find(x => x.key === p.key); return {label: `Plate: ${v ? name(v.model) : p.key}`, value: p.from, newValue: p.to}; }),
     ...Object.entries(g.upgrades || {}).filter(([, a]) => a?.length).map(([k, a]) => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Upgrades: ${v ? name(v.model) : k}`, value: '', newValue: a.map(id => GA_UP_LABELS[id] || id).join(', ')}; }),
-    ...Object.keys(g.untag || {}).map(k => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Red tag: ${v ? name(v.model) : k}`, value: 'tagged', newValue: 'cleared'}; }), ...tracker];
+    ...Object.keys(g.untag || {}).map(k => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Red tag: ${v ? name(v.model) : k}`, value: 'tagged', newValue: 'cleared'}; }),
+    ...Object.keys(g.untrack || {}).map(k => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Tracker: ${v ? name(v.model) : k}`, value: v?.trackerKind === 'integrated' ? 'standard' : 'advanced', newValue: 'removed'}; }), ...tracker];
   }
 
   // what a value in All stats or Save data stands for: a game name (left as it is), or one of Save Garage's own words,
@@ -5771,6 +5823,31 @@
     }, 500);
   }
 
+  // The Completion page's warning when the edits so far would make saving fail (pull request #119, ongaudi). The preview
+  // (completion_preview in engine/app.py) lists the parts that fail on their own: the Completion picks it is sent
+  // (checklistPicks: savedit.COMPLETION_KEYS less cheats, missedEvents, storyFixes and awards) and guns, items, garage
+  // and stats. Each is named as its tab or heading names it, in a span of its own so the page's translations take it.
+  const PREVIEW_PART = {stats: 'Stats', guns: 'Guns', items: 'Wardrobe and gear', garage: 'Garage', compendium: 'Compendium',
+    discovery: 'Map discoveries', challenges: 'Challenges', gyms: 'Gym memberships', activities: 'Meditation spots',
+    robberies: 'Robberies', fencing: 'Fencing', activities2: 'Activities', hoops: 'Basketball hoops', vehicles: 'Vehicle compendium',
+    collectibles: 'Collectibles', tasks: 'Optional tasks', gangs: 'Gang operations', stuntDiscovery: 'Stunts'};
+  const previewFailureLabel = part => PREVIEW_PART[part] || sentence(String(part).replace(/[_-]+/g, ' '));
+
+  // the code of the first refusal: detail is its repr(), FeatureError('item_limit') or SaveError('verify_failed')
+  // (any part can raise most codes: item_limit also comes from guns and the garage, not_offered from robberies)
+  const previewFailureCode = detail => String(detail || '').match(/(?:FeatureError|SaveError)\(['"]([a-z_]+)['"]/)?.[1] || '';
+
+  // the warning's HTML, or '' when there is nothing to say (the preview request itself failed)
+  function previewFailureCallout(failed, detail, d) {
+    const code = previewFailureCode(detail), why = code && ERR['save_' + code] || '';
+    if (!failed.length && !why) return '';
+    const parts = failed.length ? `<span>Saving would fail because of the edits in:</span> ${failed.map(p => `<span>${esc(previewFailureLabel(p))}</span>`).join(', ')}.`
+      : '<span>Each of these edits works on its own, but saving them all together would fail.</span>';
+    const n = code === 'item_limit' && failed.includes('items') ? wdCount(d.items) : 0;
+    const picked = !n ? '' : n === 1 ? '1 item is picked under Wardrobe and gear.' : `${nf.format(n)} items are picked under Wardrobe and gear.`;
+    return `<div class="callout danger">${parts}${picked ? ` <span>${esc(picked)}</span>` : ''}${why ? ` <span>${esc(why)}</span>` : ''} <span>Undo them, or reload the save.</span></div>`;
+  }
+
   function compSummary(s) {
     const C = S.comp[s.file], ck = C.checklist, P = S.preview[s.file] || {}, d = draftOf(s.file);
     const now = ck?.overall ? (ck.overall.stored ?? ck.overall.computed) : null;
@@ -5794,7 +5871,7 @@
           ${picks ? '<button class="btn" data-act="pick-none">Clear picks</button>' : ''}
           <label class="toggle small"><input type="checkbox" role="switch" data-act="pick-exp" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include experiments (Bret’s decks, book swaps, magazine styles, cocaine flamingos)</label>
         </div>
-        ${failed.length ? `<div class="callout danger">These picks don’t work on this save, so saving would fail: ${failed.map(esc).join(', ')}. Undo them, or reload the save.</div>` : ''}
+        ${P.data && !P.data.ok && !P.busy ? previewFailureCallout(failed, P.data.detail, d) : ''}
         <p class="note">Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</p>
         <p class="note">Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</p>
         <p class="note">Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</p>
@@ -6369,11 +6446,7 @@
     }
     rows += levelsField(L, c.key, dl);
     rows += capacityField(G, c.key, dg);
-    if (c.profile != null) {
-      const was = nf2.format(c.profile);
-      rows += worldField('Criminal profile', 'experimental', `Now ${was}. The game calls it the criminal profile: a temperament score behind the Professional, Hardened, Violent, Psycho and Irredeemable profiles in the Jason & Lucia menu. Which score gives which profile isn’t known yet. Lucia starts a new game at ${nf.format(P.profileNewGame)}; saves written by the game hold ${nf.format(P.profileMin)} to ${nf2.format(P.profileMax)}.`,
-        worldCell({what: 'profile', who: c.key, label: 'Score', min: P.profileMin, max: P.profileMax, step: 'any', value: dc.profile ?? Number(c.profile.toFixed(2)), init: Number(c.profile.toFixed(2)), was, changed: dc.profile != null}));
-    }
+    if (c.profile != null) rows += profileField(P, c, dc);
     // the game shows a vest's armour only while the vest is worn, and keeps it while the vest is off (stored); the vest
     // edit gives a bare character's vest its armour but doesn't put the vest on (player.py)
     const V = c.vest || {};
@@ -6433,6 +6506,32 @@
       ctl = worldCell({what: 'relationship', label: 'Score', min: R.lowerCap, max: R.cap, step: 1, value: d.relationship ?? R.value, init: R.value, was: String(R.value), changed: d.relationship != null});
     }
     return `<div class="group"><div class="section-head"><h3>Jason and Lucia</h3></div><div class="fields">${worldField('Relationship', 'tested', help, ctl)}</div></div>`;
+  }
+
+  // the criminal profile (player.py): a pick of the profiles a PS5 has shown for a score (P.profiles: Professional at +4,
+  // Hardened at -25), not a raw number; the level next to it is only shown
+  const PROFILE_WHAT = {professional: 'Professional: crimes done cleanly, without casualties', hardened: 'Hardened: force used, enemies killed when needed'};
+  function profileField(P, c, dc) {
+    const was = nf2.format(c.profile), tier = (P.profiles || []).find(x => x.key === c.profileTier), pick = dc.profile;
+    const sign = v => (v > 0 ? '+' : '') + nf.format(v);
+    const help = `Now ${was}.` + (tier ? ` The game shows this as ${tier.name}.` : '')
+      + ' The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable. A higher score is better.'
+      + ` On a PS5 a score of +4 showed as Professional and -24.2 to -27 as Hardened. Where the other three begin isn’t known yet, so only these two are offered.`
+      + (c.profileLevel != null ? ` Its level is ${nf.format(c.profileLevel)}: shown only, as what it counts isn’t known yet.` : '');
+    const opts = [`<option value="" ${pick == null ? 'selected' : ''}>${esc(T('Keep it as it is'))}</option>`]
+      .concat((P.profiles || []).map(x => `<option value="${x.value}" ${pick === x.value ? 'selected' : ''}>${esc(T(PROFILE_WHAT[x.key] || x.name) + ' (' + sign(x.value) + ')')}</option>`));
+    return worldField('Criminal profile', 'experimental', help, `<div class="cell ${pick != null ? 'changed' : ''}"><label class="ga-sel"><span>Profile</span>
+      <select data-world-profile data-who="${c.key}">${opts.join('')}</select></label><span class="was">${pick != null ? 'was ' + esc(was) : ''}</span></div>`);
+  }
+  function onProfilePick(el) {
+    const s = slotOf(S.slot);
+    if (!s || !S.world[s.file]?.player) return;
+    const d = draftOf(s.file).world, who = el.dataset.who, c = S.world[s.file].player.characters.find(x => x.key === who);
+    const ch = d[who] || {}, v = el.value === '' ? null : Number(el.value);
+    if (v == null || !Number.isFinite(v) || Math.fround(v) === Math.fround(c.profile)) delete ch.profile; else ch.profile = v;
+    if (Object.keys(ch).length) d[who] = ch; else delete d[who];
+    S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+    $(`[data-world-profile][data-who="${who}"]`)?.focus();
   }
 
   function onWorld(el) {
@@ -8459,14 +8558,14 @@
       if (a === 'ga-add') {
         if (S.ga.replaceFor && S.ga.replaceFor.file === s.file) {
           const spot = S.ga.replaceFor.spot;
-          gaReplacePick(s.file, b.dataset.id, b.dataset.police === '1');
+          gaReplacePick(s.file, b.dataset.id, b.dataset.police === '1', b.dataset.variant || '');
           S.ga.sub = 'mine'; S.ga.garageKey = ''; S.ga.mineQ = '';
           gaRender();
           const li = document.getElementById(gaSid(spot));
           if (li) { li.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); li.focus({preventScroll: true}); }
           return;
         }
-        if (!gaAdd(s.file, b.dataset.id, b.dataset.police === '1')) toast('No free spot. Give a garage under Garages and properties first.'); gaRender(); return;
+        if (!gaAdd(s.file, b.dataset.id, b.dataset.police === '1', b.dataset.variant || '')) toast('No free spot. Give a garage under Garages and properties first.'); gaRender(); return;
       }
       if (a === 'ga-customize') {               // toggle the Customize workshop panel for a parked car
         const spot = b.dataset.spot, ok = `${s.file}:${spot}`;
@@ -8487,6 +8586,13 @@
         if (g.untag[k]) delete g.untag[k]; else g.untag[k] = true;
         gaTidy(s.file); gaRender();
         $(`[data-act="ga-untag"][data-key="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
+        return;
+      }
+      if (a === 'ga-untrack') {                 // take out (or keep) one parked car's tracker
+        const k = b.dataset.key;
+        if (g.untrack[k]) delete g.untrack[k]; else g.untrack[k] = true;
+        gaTidy(s.file); gaRender();
+        $(`[data-act="ga-untrack"][data-key="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
         return;
       }
       if (a === 'ga-untag-all' || a === 'ga-untag-none') {
@@ -8892,6 +8998,7 @@
 
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el.dataset.worldProfile !== undefined) { onProfilePick(el); return; }   // World: the criminal profile pick
     if (el.dataset.tpSpot !== undefined) {         // Teleport: a spot from the list replaces a custom position
       const s = slotOf(S.slot);
       if (s) { const d = draftOf(s.file).world; if (el.value) d.teleport = {spot: el.value}; else delete d.teleport; delete S.tp?.[s.file]; }
@@ -8915,6 +9022,7 @@
       $('[data-wd-hairmulti]')?.focus();
     }
     if (el.dataset.wdStory !== undefined) { S.wd.story = el.checked; wdRender(true); $('[data-wd-story]')?.focus(); }
+    if (el.dataset.wdWatch !== undefined) { S.wd.watch = el.checked; wdRender(true); $('[data-wd-watch]')?.focus(); }
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
     if (el.id === 'cheat-flag') onCheatFlag(el);

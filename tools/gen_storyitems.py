@@ -43,8 +43,24 @@ HOW A STORY GRANT WAS FOUND (game-written saves only; the scan scripts stay outs
     high-detail full-head masks with hair that hide the head (GTA VI Explorer's ped-shell data): the old man and old
     woman, the game's "Old Person Mask" (Andrea: "laying people out as a granny"; police: "suspects appear to be, uh...
     senior citizens?"). 027 is then the "Caricature" pair, the pale smiling face masks ("Caricature Mask").
+  * mudclub (1.50.0, found another way): Thrillbillies (mtl_mud, content 03cdad54), Billy's Mud Club race in Chapter 2.
+    A player who added every garment, story items left out, found the mission wouldn't start. Lucia's casual cap 8d2fbcf5
+    (hatcapcasual fr1_009_003, no Jason counterpart) is in every save checked with Thrillbillies done and in none without
+    it: unlock state 0 in the five saves before it, 14 or 15 after, and at a different point in each playthrough, as a
+    side mission played at any time is. With it, one set of 8 consecutive GUIDs for both characters (Jason's crewneck
+    T-shirt, dress trousers, canvas shoes, suit jacket, square sunglasses and Henley top, Lucia's court shoes and mini
+    dress), in 6 independent playthroughs, unowned (0) in the owner's save before Thrillbillies (Slam Dunk) and owned at
+    14 or 15 in the one after (Hidden Charges). Every save with Thrillbillies done has Dubious Provenance (Chapter 3)
+    done too, so that set may be that mission's; tagged either way (a player past both owns it already).
 Only garments the catalogue offers that character (list 4, its letter in 'c') are tagged. A player past the grant owns
 them already, so leaving them out of the bulk adds costs nothing; a player before it gets them from the story.
+
+LUXURY WATCHES (1.50.0, issue #116): every garment_s01_watch* garment (Crowex and Blanc & Giroux, 14 for Lucia, 12 for
+Jason) gets the tag 'watch' too, and the bulk adds leave them out unless "Include luxury watches" is on. Gang hideouts
+hold them as loot (gangs.py ITEM_LABELS: Crowex, Blanc & Giroux and Novak watches), and in game-written saves the
+watches a character owns come with the hideout watches taken. In the issue's save every watch had been added and the
+Guardia Brothers' Casa Guardia watch (stats slot 76fb5767, "Crowex Watch" b0f0574a) was still not taken, its Task
+unresolved, after the player had picked it up: owning the watch first may be why (not proven; gangs.py, WATCHES).
 """
 import argparse
 import json
@@ -54,10 +70,12 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CATALOG = ROOT / 'engine' / 'itemcatalog.py'
 MARK = 'STORY GARMENTS:'
-PARA = [MARK + ' 137 garments the story gives (tag story, with sn: when the game gives it), from consecutive',
+PARA = [MARK + ' 146 garments the story gives (tag story, with sn: when the game gives it), from consecutive',
         '  wardrobe rows the game wrote for both characters at once in three playthroughs; Bird in the Hand\'s outfit and the',
-        '  sets around it, and the Chapter 3 and 4 wardrobe sets; and the four masks of Credit Check\'s mask choice (1.49.0)',
-        '  (tools/gen_storyitems.py says how they were found).']
+        '  sets around it, and the Chapter 3 and 4 wardrobe sets; the four masks of Credit Check\'s mask choice (1.49.0); and',
+        '  the 9 garments around Thrillbillies, the Mud Club race (1.50.0) (tools/gen_storyitems.py says how they were found).',
+        '  The 26 luxury watches (garment_s01_watch*, 14 for Lucia, 12 for Jason) are tagged watch (1.50.0, issue #116): gang',
+        '  hideouts hand them out, so the bulk adds leave them out unless they are included.']
 
 STORY = {
     'bird': {
@@ -91,8 +109,18 @@ STORY = {
                 'Caricature); owning them before the mission may clash with that choice',
         'lucia': '7da2183b 295fd6ea',                   # Old Person Mask (old woman, fr1_055), Caricature Mask (fr1_027)
         'jason': 'ac5c6ab0 96ca337c'},                  # Old Person Mask (old man, mr1_053), Caricature Mask (mr1_027)
+    'mudclub': {
+        'note': 'Given around Thrillbillies, Billy\'s Mud Club race (Chapter 2; a side mission), or Dubious Provenance '
+                '(Chapter 3); owning it before may stop the Mud Club mission starting',
+        'lucia': '8d2fbcf5 57091078 6970846a',          # casual cap fr1_009_003 (Thrillbillies); court shoes, mini dress
+        'jason': '2ee206ee 3a8aaeef 9c4880c9 ac0c448a aec558f3 f927f34a'},   # T-shirt, dress trousers, canvas shoes, suit jacket, sunglasses, Henley
 }
 CODE = {'lucia': 'L', 'jason': 'J'}
+WATCH_PREFIX = 'garment_s01_watch'
+TAGS_LINE = 'TAGS = '
+TAGS = {'game': 'seen in a game-written save', 'edited': 'only seen in edited saves: the game may drop it',
+        'edition': 'edition or bonus item', 'story': 'story item: adding it before its mission may clash',
+        'watch': 'luxury watch: gang hideouts hand these out; owning one first may stop a hideout watch counting as picked up'}
 
 
 def wanted():
@@ -114,7 +142,7 @@ def lit(x):
 def build(text):
     want = wanted()
     lines = text.split('\n')
-    done, out, in_doc_para = set(), [], False
+    done, out, in_doc_para, watches = set(), [], False, set()
     for line in lines:
         if line.startswith(MARK):                       # the old paragraph: dropped, put back below
             in_doc_para = True
@@ -123,11 +151,17 @@ def build(text):
             if line.startswith('  ') and not line.startswith('    '):
                 continue
             in_doc_para = False
+        if line.startswith(TAGS_LINE):                  # the tags the page explains, with 'watch'
+            line = TAGS_LINE + lit(TAGS)
         if line.startswith('    {"id":') and line.endswith('},'):
             e = json.loads(line[4:-1])
             if 'sn' in e:                               # tagged by this script before: start again
                 e.pop('sn')
                 e['tg'] = [t for t in e['tg'] if t != 'story']
+            e['tg'] = [t for t in e['tg'] if t != 'watch']
+            if e['l'] == 4 and e.get('n', '').startswith(WATCH_PREFIX):
+                e['tg'] = e['tg'] + ['watch']
+                watches.add(e['id'])
             if e['id'] in want:
                 g, note, who = want[e['id']]
                 if e['l'] != 4 or CODE[who] not in e['c']:

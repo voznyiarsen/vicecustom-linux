@@ -4,18 +4,21 @@
 # GNU GPL-3.0-or-later. See CREDITS.md.
 """Police looks for the Garage: the game's own patrol-car parts on a normal car (Save Garage feature data, engine only;
 used by garage.py). Tested on the owner's PS5 (1.45.0 build, confirmed 3 Dec 2026) on a save with Randy's "¡Dale
-Mamba!" done. A player's PS5 (Discord, 1.49.0) showed his Police '19 Buffalo with a tracker that no mod shop would take,
-tracker removal unlocked all the same (garage.py POLICE LOOK, MOD SHOP).
+Mamba!" done. A player's PS5 (Discord, 1.49.0) showed his Police '19 Buffalo with a tracker that no mod shop would take:
+its patrol list below holds the integrated tracker word 0x3a402c7e, and the Tempesta's rows the advanced tracker row
+(0x2650b00f at slotid_vmod_tempesta_base_tracker 0x94e5b446). The lists stay as Neon Tide read them; since 1.50.0
+garage.py writes neither tracker (garage.py TRACKERS, POLICE LOOK THE TRACKER).
 
 WHAT A POLICE CAR IS IN A SAVE (what Neon Tide found, read from its code and changelog, never run)
   A vehicle record (Vehicles section 7e56d644) names a spec and a model and lists the car's parts (tag-1 words). The
   game has a second spec for 30 models, <model>_police_spec, and its patrol cars carry parts no civilian build has: the
-  roof light bar of most of them (cmn_siren_roofbar1_02, 0xb7ec0dd7), the department's markings (a paint job, one part
+  roof light bar of most of them (cmn_siren_roofbar1_02 0xb7ec0dd7 on the '19 Buffalo, cmn_siren_roofbar1_01 0x5d95d924
+  on the Tempesta), the department's markings (a paint job, one part
   like any other) and a few unnamed police parts (POLICE_MARKERS are in every police list Neon Tide read). Neon Tide
   read the full part list of two patrol cars the game itself put on the street and that a player drove in a save: a
   Pegassi Tempesta (128 parts, the Vice Beach patrol car) and a '19 Bravado Buffalo (157 parts). Those two lists are
-  the data here. One part of the Tempesta's list (0xbcd8a25f) is one Neon Tide and Save Garage leave out of every
-  record they build (garage.OMITTED_PARTS).
+  the data here. One part of the Tempesta's list (0xbcd8a25f, advanced_tracker) is one Neon Tide and Save Garage leave
+  out of every record they build (garage.OMITTED_PARTS), and since 1.50.0 the '19 Buffalo's integrated_tracker too.
 
   Neon Tide offers two ways to add one, and says what each did on a PS5 (CHANGELOG 0.5.10 to 0.5.18):
   * the POLICE BUILD: the record names <model>_police_spec. Its police Tempesta (0.5.17) "was delivered and driven",
@@ -133,8 +136,9 @@ _MOD_ROWS = {
 }
 
 # Two unnamed parts that Neon Tide found in every police build it read (the police Montagne's configuration, the patrol
-# '19 Buffalo, the patrol Tempesta) and in no civilian build: a check that a list here is a patrol car's. The '19 Buffalo
-# also has the roof light bar cmn_siren_roofbar1_02 (0xb7ec0dd7); the Tempesta's list does not name that part.
+# '19 Buffalo, the patrol Tempesta) and in no civilian build: a check that a list here is a patrol car's. Each list also
+# has one roof light bar part: the '19 Buffalo's cmn_siren_roofbar1_02 (0xb7ec0dd7), the Tempesta's cmn_siren_roofbar1_01
+# (0x5d95d924); the bars differ, so neither is a marker (tests/test_garage_trackers.py checks both).
 POLICE_MARKERS = (0xbae6a806, 0xe98f6ca0)
 
 

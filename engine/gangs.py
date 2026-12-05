@@ -82,13 +82,30 @@ WHICH 39 COUNT (settled in round 16)
   In the save each found valuable becomes an Enterprises Task; the four cleared locations have all of theirs resolved.
 
 NAMES
-  7fc09fac = frontcriminalbarbershopdrugs (likely; brute force). Its location is confirmed as one of the 39: PowerPyx's
+  7fc09fac = frontcriminalbarbershopdrugs (brute force, then confirmed in 1.50.0: someasshole's TwistIt research names the
+  owner FrontCriminalBarberShopDrugs, and it hashes to 7fc09fac). Its location is confirmed as one of the 39: PowerPyx's
   'Backroom Weed Front', and the game text has 'Barbershop Weed Front' and the internal-style 'Front Barbershop Weed'
   (like 'Criminal Gas Station Meth' for frontcriminalgasstationmeth). e6902700 has no name: the earlier weak crack
   'compoundkoltarmadillotycoon' was rejected in round 16 (no 'Tycoon' anywhere in the game text; a rerun of the grammar
   hit the hash with two different strings). Its gang is unknown. Qualifier 9386ea4c is M7 (its category and counter
   moved with the M7 junkyard) and 0f9c45d3 is PTT Youngin$ (its category got both PTT compounds when they were tipped).
   Hints come from the game's own descriptions, matched by place words; check them in game.
+
+WATCHES (1.50.0, issue #116; research only, nothing written)
+  Hideouts hold luxury watches as loot: item labels 6a3946ae, 0368ccbe, b0f0574a and 9654ebf3 "Crowex Watch",
+  cf04c5b9 "Blanc & Giroux Watch" and b92fdddb "Novak Watch" (game text table 0898). The issue's save: the player
+  picked up the watch on the second floor of a small Guardia Brothers hideout, yet Casa Guardia
+  (compoundguardiabrothersstagingpoint) has its watch slot 76fb5767 (b0f0574a) not taken, its other three items taken
+  ("Upstairs Safe" among them), 3 of 4 Tasks resolved, Status 190 (0xbe: discovered and hit, not cleared) and map flags
+  0x300, all three places in step. So the save records no pickup. Both characters already owned the luxury watches
+  (Lucia 10 of her 14 garment_s01_watch* garments, Jason 9 of 12, several only ever seen in edited saves), the
+  Crowex fr1_000_001 among them, which Lucia holds in every save checked with Casa Guardia's watch taken (four
+  playthroughs) and in no game-written save without it. In
+  game-written saves the watches a character owns come with the hideout watches taken; no save shows a pickup while
+  the watch was already owned, so whether owning it first stops the pickup counting is not proven. A repair would
+  have to take the item (0e3a164e), count it (uniqueitemsfound for the location, the gang and allgangs), resolve its
+  Task and then clear the location in all three places, which WHY NOT EDITABLE rules out without a game-written
+  before and after of that pickup. The bulk adds leave the watches out by default since 1.50.0 (tag 'watch').
 
 RISK: none (read-only).
 """
@@ -176,7 +193,7 @@ LOCATIONS = (
     ('bankdruthers', None, 'bank', 'Bank (Druthers)', None),
     ('bankfleecavcia', None, 'bank', 'Bank (Fleeca VCIA)', None),
 )
-CRACKED = {0x7fc09fac: ('frontcriminalbarbershopdrugs', 'likely')}
+CRACKED = {0x7fc09fac: ('frontcriminalbarbershopdrugs', 'confirmed')}
 # operations per gang on the GANGS pages (PowerPyx's 39; they sum to the checklist's 39)
 TOTALS = {'kingfishers': 3, 'koltandassociates': 5, 'm7': 2, 'lapolillanegra': 2, 'finalchapter': 4, 'san4san': 5, 'ptty': 2,
           'guardiabrothers': 3, 'criminal': 13}
@@ -218,7 +235,14 @@ SLOTS = (0x1a4b1e08, 0x28c1baf5, 0x76fb5767, 0x8544f3fa)
 B_SLOT_TAKEN, B_SLOT_ITEM = 0x0e3a164e, 0x6112a557
 ITEM_LABELS = {0x6a3946ae: 'Crowex Watch', 0x0368ccbe: 'Crowex Watch', 0x15c91700: 'Custom weapon', 0x06986915: 'Custom vehicle',
                0xe5b9646b: 'Unique Variant', 0xc8134591: 'Office Safe', 0x3825210a: 'Safe', 0x15475845: 'Safe', 0x4397cd0d: 'Safe',
-               0x83e256d7: 'Locked Safe', 0x5a21ff87: 'Closet Safe', 0x128d726e: 'Upstairs Safe'}
+               0x83e256d7: 'Locked Safe', 0x5a21ff87: 'Closet Safe', 0x128d726e: 'Upstairs Safe',
+               # 1.50.0 (issue #116): the other labels the issue's save holds, from the game text (table 0898)
+               0xb0f0574a: 'Crowex Watch', 0x9654ebf3: 'Crowex Watch', 0xcf04c5b9: 'Blanc & Giroux Watch', 0xb92fdddb: 'Novak Watch',
+               0x39929752: 'Office Safe', 0x691bceb2: 'Office Safe', 0x81ea3213: 'Office Safe', 0xf01ba75c: 'Office Safe',
+               0x14992ded: 'Office Safe', 0x6cec4ead: 'Office Safe', 0xaf92fd7c: 'Dock Warehouse Safe',
+               0xa39646d3: 'Lieutenant Room Safe', 0x03e1b604: 'Warehouse Safe', 0xb394172f: 'Garage Safe',
+               0x4f219949: 'Locked Safe', 0x216552c8: 'Locked Safe', 0x214f74f7: 'Unique Truck', 0xf9b9ccb4: 'Custom vehicle',
+               0x883fe265: 'Unique Variant'}
 PER_GANG = (('discovered', 'ganglocationsdiscovered'), ('cleared', 'ganglocationscleared'), ('goodsStolen', 'valuestolen'),
             ('encounters', 'uniqueencounters'), ('membersKilled', 'kills'), ('hits', 'successfulhits'),
             ('uniqueHits', 'uniquehits'), ('itemsFound', 'uniqueitemsfound'))

@@ -50,6 +50,20 @@ JASON'S STRENGTH STOPS AT 3 (level 4 on the page)
   hers stays. So Jason's strength is offered up to 3, the last level a game save shows with a consistent set, and the
   game's own gym work takes him to the top (the Personal Best trophy then comes from the game too).
 
+LUCIA'S MUSCLE LOOK (research only, 1.50.0; nothing here writes it)
+  Report: strength maxed with Save Garage, Jason looks muscular, Lucia doesn't. No Lucia-only muscle or weight value was
+  found: her ScriptCharacterPhysique record has the same fields as Jason's and this module writes the same ones for
+  both; $0xd8540c1f (-50 to 53, often equal for both) doesn't follow strength and is most likely the Fitness app's
+  calorie balance; PlayerAppearance (base record 3db5f65a) holds only kits; the stats keep only the level counters.
+  The lead is PlayerCharacter (22a87829) attributeSet $0x749dbb9e slot 29, one copy per character, which this module
+  never writes. In every game-written save it follows the strength level, 0 -> 40, 1 -> 60, 2 -> 80, 3 -> 90 and 4 ->
+  100 for Lucia, Jason's top level 3 -> 100, and it goes down with it (Lucia's story-set 4 at 100, then 80 when the
+  game took her down to 2). Edited saves have it stale: a user's edited save holds Lucia at 4 with 90 and Jason at 4 with
+  100, what the report describes; other edited saves hold Jason at 4 with 40 or 60 (the "low muscle" of the section above).
+  So the likely fix is to write slot 29 with the level (old value checked first), but no save shows the look itself,
+  so it waits for a PS5 test: one save with Lucia's strength at 4 from an edit, copied with slot 29 left at 90 and set
+  to 100, both loaded as Lucia in the same outfit, and whether the game keeps or rewrites slot 29 after it saves.
+
 REPAIR (repair(), and the World tab's fix): a save that holds Jason's strength above 3 in either copy, or progress
   past level 3, gets the consistent level 3 state, the one a game save holds at that level: level 3 in both copies,
   points 0 when the level moves, progress 12 (4 x 3). That is the same write as choosing level 3, so running it

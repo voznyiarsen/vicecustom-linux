@@ -4,7 +4,8 @@ has one (Save Garage feature module, engine only; part of the Garage, called by 
 
 WHAT THE GAME DOES
   Randy's optional mission "¡Dale Mamba!" (task e3d0f7e5, owner cti_show_links) unlocks the removal of advanced
-  trackers. Before it, a mod shop won't customise a car with one, and a car Save Garage adds counts as one. The owner's
+  trackers. Before it, a mod shop won't customise a car with one (up to 1.49.0 many cars Save Garage added had one:
+  garage.py TRACKERS; since 1.50.0 they don't). The owner's
   saves either side of the mission (the backup of 24 Nov 2026: SARC0003 "Dirty Work", the last save before it, and
   SARC0004, the first after it) differ in these values, which every later game-written save of the owner's (A4 to A6,
   SARC0005, the Autosave) and the mega save keep:

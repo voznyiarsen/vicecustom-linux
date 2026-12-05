@@ -86,9 +86,11 @@ EXTRA_NAMES = {fl.joaat(n): n for n in ('garment_s01_glovessports_fr1_001_001', 
 NAMED_SLOT = {fl.joaat('garment_s01_gloveschemical_fr1_000_001'): fl.joaat('slotid_wardrobe_gloves'),
               fl.joaat('garment_s01_gloveschemical_mr1_000_001'): fl.joaat('slotid_wardrobe_gloves')}
 # StateName words: joaat(word) == the StateName hash (docs/outfit-notes.md; the last seven found by marczukmichal, issue #104)
+# The last four (1.50.0) are joaat-checked names from a wardrobe research package: var_002, state_002 and up_helmet are
+# states bundled outfits of Jason's already use, var_007 isn't seen in any record here
 STATE_WORDS = ('base', 'down', 'raised', 'open', 'hooddown', 'hatcapbackwards', 'var_001', 'var_003',
                'tucked_short_tshirt', 'tucked_long_tshirt', 'holster_right_alt', 'no_belt',
-               'tucked_mid_tshirt', 'hoodup', 'gloves_alt')
+               'tucked_mid_tshirt', 'hoodup', 'gloves_alt', 'var_002', 'state_002', 'var_007', 'up_helmet')
 STATES = {fl.joaat(w): w for w in STATE_WORDS}
 # garments a PS5 showed hiding a whole saved outfit for that character (the game leaves an outfit out when any one piece
 # is one it rejects). Lucia: the owner's PS5, 2-3 Dec 2026 (research_scratch/leonida/notes/garments-ps5.md, issue #104);

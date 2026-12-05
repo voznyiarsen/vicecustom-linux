@@ -337,7 +337,9 @@ the player's own: left alone); `null` while `problem` names a layout the edit re
 `catalog` (clothing the Wardrobe can add to this character), `owned` (in its inventory; `null` while `itemsProblem` says
 the inventory can't be read, and then no garment can be added) and `n` (a name a hash search found, for garments the
 catalogue doesn't name; `types` gives the words for their types). `free` and `inUse` count the character's 11 outfit
-slots.
+slots. `leftovers` counts the ones holding a name but no garments, which the game emptied itself and doesn't list: they
+count as empty (each `outfitSlots` entry has `leftover`), so an add may write over one (1.50.0, not tested on a PS5 yet).
+A name with no garments that is the game's "Outfit" (`cbe62f7c`) is a naked outfit the player saved and stays in use.
 
 ## GET /api/garage?file=…
 
@@ -500,6 +502,8 @@ and `errors` says why:
 
 - `player`: `characters`, one per character (`key` `lucia` or `jason`, `name`), with `meter` (attribute slot 24),
   `skills` (the values of slots 9, 10, 13, 14, 15, 19, 20 and 35), `profile` (the criminal profile score),
+  `profileTier` (`professional` or `hardened` where a PS5 has shown the profile for that score, else null),
+  `profileLevel` (the profile's level `$0x5a5b3473`, read only: what it counts isn't known),
   `attributesProblem` (a refusal code when the attributes can't be edited) and `vest`
   (`{"state": "worn" | "stored" | "can_add" | "no_vest" | "unknown", "armour", "max", "owned"}`: `worn` when the vest's
   wardrobe row is equipped and the vest is in the outfit the character has on, the two marks the game sets for a worn
@@ -507,7 +511,9 @@ and `errors` says why:
   `can_add` and `no_vest` for a character with no armour, with or without the vest; `unknown` for anything else);
   `relationship` (`value`, `lowerCap` and `cap`, the range the story allows now, `level`, `locked`, `disabled` and
   `problem`, a refusal code while it can't be changed); and the limits: `meterFull` (100), `skillMin` and `skillMax`
-  (1 and 99), `skillChoices` (60 and 99), `profileMin` and `profileMax` (-100 and 0.25), `profileNewGame` (-25),
+  (1 and 99), `skillChoices` (60 and 99), `profileMin` and `profileMax` (-100 and 4), `profileNewGame` (-25),
+  `profiles` (the picks offered: `{"key", "name", "value", "seen"}`, Professional at +4 and Hardened at -25, `seen` the
+  scores a PS5 showed as that profile),
   `vestArmour` (150).
 - `levels`: `characters`, one per character (`key`, `name` and `levels`: `muscle` (strength), `cardio` and `focus`, each
   `{"value", "stat", "max"}`, counted from 0 as the save keeps them: `value` is the level the game reads, `stat` the
@@ -533,7 +539,7 @@ negative `offset` is refused with HTTP 400 `bad_request`), each with its `key`, 
 `count` for an object or list. `means` names what a value stands for when it is the ID of something
 known (`{"kind": "Item", "text": "…"}`), and `readOnly` or `min` and `max` mark single fields with their own rule,
 the same limits the World tab keeps to: maximum health is read-only; health is 1 to 250; the criminal profile is -100
-to 0.25; the relationship stays within the story's caps and is read-only while the story has it locked or switched
+to 4 and its level is read-only; the relationship stays within the story's caps and is read-only while the story has it locked or switched
 off, and those caps and flags are read-only themselves; the skill slots of a character's attributes go up to 99 and
 slot 24 to 100, and its capacity bars (slots 0 to 3 and their copies 30 to 33, which the World tab sets with their stats
 rows) and running meters (slots 17 and 23) are read-only; an armour part's fArmour goes up to its fMaxArmour, and
@@ -744,7 +750,8 @@ Every key may be left out, and every edit is checked against the save before any
 - `meter` fills attribute slot 24 to 100; `skills` raises slots 9, 10, 13, 14, 15, 19, 20 and 35 to the value given
   (1 to 99). Both only ever raise, and slots 17 and 23 are never written. `player.py` never touches the core slots
   0-3 and 30-33; `growth` below writes four pairs there. The attributes must have their 37 values (`attributes_layout`).
-- `profile` sets the criminal profile, -100 to 0.25, written as the game writes it (float32 with six decimals).
+- `profile` sets the criminal profile, -100 to 4, written as the game writes it (float32 with six decimals). Higher is
+  better: on a PS5 +4 read as Professional and -24.2 to -27 as Hardened (someasshole's TwistIt research).
 - `vest` gives the vest a character owns its armour when that character has none: armour part 1 becomes 150 of 150
   and the outfit's cached-armour flag true. The vest isn't put on (its wardrobe row and the outfit stay as they are),
   and the game shows armour only while the vest is worn, so the player puts it on at a wardrobe in the game. Refused
@@ -948,7 +955,7 @@ one per slot, with the same 31 slot keys in the same order in every save:
 ```
 
 11 of the 31 slots hold saved outfits: in every save each holds either the empty record (no garments, WardrobeName 0,
-flag 0) or a named outfit. The game names an outfit a player saves "Outfit" (`cbe62f7c`). The other 20 slots are the
+flag 0) or a named outfit, which may have no garments left (the game drops the ones it rejects at a load). The game names an outfit a player saves "Outfit" (`cbe62f7c`). The other 20 slots are the
 game's own (the outfit being worn, story outfits, sets of dozens of garments) and are never named or touched.
 
 The outfits offered are the mega save's 11 named outfits a character; 9 a character are the same record in the same
@@ -1079,12 +1086,14 @@ game delivered when asked; nothing else here is confirmed on a PS5 yet.
     {"model": "2bd3b846", "edition": true},             // the Vintage Vice City '55 Stanier, as the game writes it before delivery
     {"model": "0bba2261", "edition": true, "record": "donor"},  // the GTA+ Elegy, delivered (its garage comes with it)
     {"model": "16186345", "spot": "3ce76600:0", "record": "donor", "plate": "LUC IA1"},  // a Chavos XS with the plate LUC  IA1
-    {"model": "1044926f", "police": true}               // a Tempesta with the police look (PS5-tested)
+    {"model": "1044926f", "police": true},              // a Tempesta with the police look (PS5-tested)
+    {"model": "98f65a5e", "police": true, "variant": "a5088879"}  // the Enforcer Coquette (experimental: needs "experimental": true)
   ],
   "properties": {"give": ["3ce76600", "1d285cdb"], "ledger": true},
   "plates": [{"key": "958e300a", "from": "EN4  76T", "to": "JAS ON2"}],  // a parked car's plate, by its record id: JAS  ON2
   "upgrades": [{"key": "958e300a", "add": ["turbo", "transmission", "nitrous"]}],  // experimental parked-car upgrades
   "untag": "all",                                       // experimental: clear the red tag flag on cars an editor added (or a list of record ids)
+  "untrack": ["958e300a"],                              // experimental: take the tracker out of parked cars, by record id
   "tracker": true,                                      // experimental: unlock tracker removal before Randy's Mamba mission
   "experimental": false,                                // true to give safehouses, impound lots and the like, or park in a safehouse's parking
   "autosave": true                                      // optional: this file is the Autosave, so keep it within the size limit
@@ -1157,13 +1166,43 @@ stops an added car being customised, but not proven (engine/garage.py RED TAG ha
 vehicle `tagged`, `untagEdit` and `untagWhy` (`game`, `edition`, `no_record` or `not_parked`), and `untag`:
 `{"count", "experimental", "tested"}`.
 
+**Trackers (experimental, not tested on our PS5 yet).** A car's tracker is a word in its record's parts,
+`advanced_tracker` (`bcd8a25f`) or `integrated_tracker` (`3a402c7e`, the "standard tracker"), and on some cars one row
+under it, `vehiclemod_advanced_tracker` (`2650b00f`) or `vehiclemod_integrated_tracker` (`24532939`) at
+`slotid_vmod_<model>_base_tracker`; a mod shop can refuse a car with one. Taking both out made a mod shop accept the
+car, tested on a PS5 by someasshole. Since 1.50.0 an `add` or `replace` writes neither: up to 1.49.0, 12 donor records,
+26 stock builds (the V-STR among them) and the police '19 Buffalo carried a tracker word, and the police Tempesta a
+tracker row. Everything else is written as before (`engine/garage.py` TRACKERS). `untrack` takes the tracker out of
+cars already in the save, named by record id: the tracker words of the record (its lengths and CRC-32 worked out
+again, every other byte as it was) and the tracker row under the car, nothing else, checked and read back. Only a car
+parked in a garage spot with a record of its own: `stale_item` (no car has that record id), `record_shared` (two rows
+have it), `read_only` (a car it can't take the tracker out of); a car without one is skipped. `untrack` runs after
+`remove` and `replace` and before the other edits. `read()` gives each vehicle `trackerKind` (`advanced`, `integrated`
+or `null`), `trackerEdit` and `trackerWhy` (`not_parked`, `no_record`, `shared` or `layout`). A car the game builds
+for the first time may still get a tracker of its own (someasshole's finding); order it once in the game, save, and
+take it out then.
+
 **Police look (tested on PS5).** `"police": true` on an add builds the car with a patrol car's part list, markings and light bar included, under the model's normal spec, item and
 configuration: Neon Tide's method (GPL-3.0-or-later, `engine/garagepolice.py`), which it reports delivered, fuelled and
 modded on a PS5. Offered for the Tempesta and the '19 Buffalo (`policeLook` in the catalogue, with `policeRows` and
 `policeBytes` for the page's estimate; `no_police_build` for any other model); a police Tempesta also gets the rows a game-made Tempesta has under it. Tested on the owner's PS5 for both models
-(1.48.0): they arrive with the police look and can be fuelled and modded, so `experimental` isn't needed. A `replace`
+(1.48.0): they arrive with the police look and can be fuelled, so `experimental` isn't needed. Up to 1.49.0 the
+'19 Buffalo carried the patrol car's integrated tracker word (a player's showed a tracker no mod shop would take) and
+the Tempesta a tracker row; since 1.50.0 neither is written (Trackers above). A `replace`
 takes `"police": true` too (1.49.0; 1.48.0's page dropped it there and wrote the plain car). A row the game wrote under a police spec item (`vehiclespec_<model>_police_spec_item`, such as `4e72e665`, the
 police Gauntlet Hellfire) is named `<model> (police)` by `read()`, with `policeOf`.
+
+**Police variants (experimental).** `"variant": "<preset hash>"` with `"police": true` adds one of the game's own police
+cars of its Law & Order set, from research data by someasshole (`engine/garagepolicevariants.py`, generated by
+`tools/gen_policevariants.py`): the Enforcer Coquette (`98f65a5e`, preset `a5088879`), the Valiant Tempesta (`1044926f`,
+`1f500350`) and the Alpha Bison (`17b17bf8`, `2f56bea2`). It is built the police look's way: the model's normal spec,
+item and class, the variant's parts with the marker and tracker words left out, no tracker row, `V_PRESET` 0. Only with
+`"experimental": true` (`experimental_only`); `no_police_variant` for a preset that isn't one of the model's variants;
+`bad_request` without `"police": true`. A `replace` takes `variant` too. The catalogue gives each model
+`policeVariants`: `[{"id", "label", "ps5", "experimental", "rows", "bytes", "stripped", "roofBar"}]` (`ps5`: who
+tested it on a PS5, `"someasshole"` for the Enforcer Coquette, in TwistIt's form, else null). `read()` gives each vehicle
+`policeVariant` (the preset hash) and `policeVariantLabel` when its record holds 80% of a variant's own parts, and marks
+it `policeLook`. Not tested on a PS5 in Save Garage's form.
 
 **Tracker removal (experimental, tested on PS5).** `"tracker": true` writes the values Randy's optional mission
 "¡Dale Mamba!" (task `e3d0f7e5`) writes when it unlocks the removal of advanced trackers, so a mod shop customises a car
@@ -1243,8 +1282,8 @@ lists, -1 in the last-driven list, all zero in a one-entry list), `tracked` (whe
 `lucia` or `null`), `modded` (true when its `0x7e56d644` record holds a different model hash than its inventory slot),
 `slotModel` (the inventory slot's model label when `modded`), `heldBack` (why, for a car of a model Save Garage no
 longer adds, the CR5013; else `null`), `policeLook` (true for a police look, the Police Tempesta or Police '19 Buffalo:
-its record names the model's own spec with the patrol car's police parts; a player found on a PS5 that a mod shop won't
-customise one, even with `tracker` removal unlocked), `property`, `spot`, `spotId`: the spot it stands in as
+its record names the model's own spec with the patrol car's police parts), `trackerKind`, `trackerEdit` and
+`trackerWhy` (its tracker, see Trackers), `property`, `spot`, `spotId`: the spot it stands in as
 `spots` names it, or `null`, `record`, `key`, `plate`, `plateEdit`, `plateWhy`, `upgradeEdit`, `upgradeWhy`, and
 `upgrades`: `{"installed": [...], "canAdd": [...], "blocked": [...]}` when editable), `spots`
 (`id`, `property`, `label`, `garage`, `ambient`, `index`, `free`, `experimental`) and `freeSpots`,
@@ -1641,7 +1680,8 @@ while a file is open on its own every other client is refused.
   or junction on the way. Refused, with nothing deleted: `bad_slot` (any other id), `busy` (while a job runs);
   `delete_failed` when the folder can't be removed (a file in use).
 - `POST /api/local-open?name=SARC0001` (or `memory.dat`) with the decrypted file as `application/octet-stream`, up to
-  32 MiB, opens a file on its own. `GET /api/local-library` lists the files saved that way
+  32 MiB, opens a file on its own. Zero bytes after its JSON beyond the 2 to 17 the game writes (the GarlicSaves
+  website pads its decrypts with thousands) are cut back to the game's own. `GET /api/local-library` lists the files saved that way
   (`{"files": [{"id", "name", "modified", "platform", "savedAt"}]}`, `platform` being where a save opened from another
   platform came from, or null, and `savedAt` when the PS5 wrote the save it was opened from, for one opened from a
   download on this computer, or null), and `POST /api/local-reopen` with `{"id"}` opens one again, with its platform.
@@ -1656,7 +1696,8 @@ preview, stunt edits, cancel, quit, the network check and the update controls is
 A file goes back to a PS5 in a save of one of its downloads: with that download open,
 `POST /api/recover-slot?file=<save>&source=<file name>&selectionId=…`, with the file as `application/octet-stream`,
 starts a `recover` job (stages `recover_check`, `encrypting`, `importing`, `ready_to_upload`). The file must be a story
-save that fits the save's image, with nothing after its JSON but zero bytes (at most 17, the most the game writes), and
+save that fits the save's image, with nothing after its JSON but zero bytes (any number: the game writes 2 to 17, the GarlicSaves website's decrypts
+thousands), and
 moving progress between the Autosave and a manual save needs `confirmTypeChange=1`. It goes in with the game's zero
 bytes in place of its own (as a file saved on this computer has them), and the Autosave's 2,080,000-byte limit counts
 them. The save keeps its own mission title on the PS5. The job copies

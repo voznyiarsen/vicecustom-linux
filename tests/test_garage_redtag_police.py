@@ -80,14 +80,14 @@ class NewAddsAreTheGamesShape(unittest.TestCase):
             self.assertFalse(car['untagEdit'])
 
     def test_built_records_are_numbered_donors_keep_the_games_number(self):
-        d = gs.STOCK[tr.GS_NATIVE]
+        d = garage._tracker_free(gs.STOCK[tr.GS_NATIVE])                     # as written: no tracker word (TRACKERS)
         raw, _crc = garage._record_raw_bytes(d, key=0x12345678)
         self.assertEqual(struct.unpack_from('<H', raw, 24)[0], garage._record_number(0x12345678))
         self.assertEqual(garage._record_number(0x12345678), 0x1234 ^ 0x5678)
         self.assertEqual(garage._record_number(0xabcdabcd), 1)               # never 0
         raw0, _ = garage._record_raw_bytes(d)                                 # a check of the build alone: no number
         self.assertEqual(struct.unpack_from('<H', raw0, 24)[0], 0)
-        donor = gd.DONORS[TEMPESTA]
+        donor = garage._tracker_free(gd.DONORS[TEMPESTA])                      # written without its tracker word (TRACKERS)
         self.assertEqual(garage._record_raw_bytes(donor, key=0x12345678)[0][24:26], bytes.fromhex(donor['hex'])[24:26])
 
     def test_the_registration_row_switch_is_off(self):
@@ -187,7 +187,9 @@ class Police(unittest.TestCase):
         self.assertEqual(veh[0][garage.I], garage.MODELS[TEMPESTA]['item'])         # the normal car's item
         self.assertEqual(veh[0][garage.V_BITS], garage.PARKED_BITS)
         kids = [(r[garage.I], r[garage.S], r[garage.F]) for r in rows if r['list'] == 1]
-        self.assertEqual(kids, list(gp.mod_rows(TEMPESTA)))                         # a game-made Tempesta's rows
+        # a game-made Tempesta's rows, less its tracker row (TRACKERS, 1.50.0)
+        self.assertEqual(kids, [r for r in gp.mod_rows(TEMPESTA) if r[0] not in garage.TRACKER_ITEMS])
+        self.assertEqual(len(kids), len(gp.mod_rows(TEMPESTA)) - 1)
         (key, d, _plate), = recs
         raw, _crc = garage._record_raw_bytes(d, key=key)
         self.assertEqual(struct.unpack_from('<II', raw, 16), (garage.J('tempesta_base_spec'), TEMPESTA))
@@ -203,7 +205,8 @@ class Police(unittest.TestCase):
         self.assertEqual(kids, garage._vehicle_child_rows(BUFFALO6))
         (key, d, _plate), = recs
         words = garage.record_words(garage._record_raw_bytes(d, key=key)[0])
-        self.assertEqual(len(words), 157)
+        self.assertEqual(len(words), 156)                                           # the patrol car's 157 less its
+        self.assertNotIn(garage.INTEGRATED_TRACKER, words)                         # integrated tracker (TRACKERS)
         self.assertIn(0xb7ec0dd7, words)                                            # cmn_siren_roofbar1_02
 
 

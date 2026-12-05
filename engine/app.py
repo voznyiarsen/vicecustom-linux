@@ -2201,6 +2201,11 @@ def open_decrypted(filename, data, subtitle='', platform=None, saved_at=None, en
     if not re.fullmatch(r'SARC[0-9]{4}|memory\.dat', filename):
         raise Fail('invalid_recovery_file')
     validate_recovery(data)
+    opened = data
+    if len(data) - len(data.rstrip(b'\0')) > 17:
+        # more zero bytes after the JSON than the game writes (a GarlicSaves website decrypt): it goes on with the game's
+        # own (money.repad); one the game wrote stays byte for byte as it is
+        data = money.repad(data)
     name = 'sdimg_sce_sdmemory' if filename == 'memory.dat' else 'sdimg_SAVEDATA' + filename
     with LOCK:
         if (JOB['status'] == 'running' and not in_job) or STATE.get('localEdit'):
@@ -2218,7 +2223,7 @@ def open_decrypted(filename, data, subtitle='', platform=None, saved_at=None, en
                 (dest / SAVED_AT).write_text(slot['savedAt'], 'ascii')
             except OSError:                     # the list of edited saves goes without it
                 pass
-        public = platform_keep(dest, filename, data, platform) if platform else None
+        public = platform_keep(dest, filename, opened, platform) if platform else None
         enc = None
         if encrypted is not None:
             shutil.copytree(encrypted, dest / ENC_DIR, ignore=shutil.ignore_patterns(*ENC_TRANSIENT))
@@ -2667,8 +2672,9 @@ def validate_recovery(data, template=None):
             end = start + size
             json.loads(data[start:end])
         tail = money._load(template)[4] if template is not None else b']\r\n}'
-        # after the JSON only zero bytes, at most 17: the most the game writes there (money.jsav_padding)
-        if not {money.SEC_INV, money.SEC_LEDGER, money.SEC_STAT} <= ids or data[end:end+len(tail)] != tail or len(data) - end - len(tail) > 17 or any(data[end+len(tail):]):
+        # after the JSON only zero bytes: the game writes 2 to 17 there (money.jsav_padding), the GarlicSaves website's
+        # decrypts thousands more; any number is taken (within MAX_RECOVERY), and the save goes on with the game's own
+        if not {money.SEC_INV, money.SEC_LEDGER, money.SEC_STAT} <= ids or data[end:end+len(tail)] != tail or any(data[end+len(tail):]):
             raise ValueError
         money.scan(data)
     except (ValueError, KeyError, IndexError, TypeError, RecursionError, money.SaveError) as exc:
