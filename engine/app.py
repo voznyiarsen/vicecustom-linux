@@ -185,6 +185,8 @@ def crypto_failover(op, phase, error):
     elif phase == 'start':
         if isinstance(error, garlic.JobTimedOut):
             why = str(error)
+        elif isinstance(error, garlic.JobFailed):
+            why = "its worker couldn't finish the image: %s" % str(error)[:120]
         elif isinstance(error, garlic.RateLimited):
             why = 'it is limiting requests'
         elif isinstance(error, garlic.Unavailable):
@@ -546,6 +548,18 @@ class Fail(Exception):
 # An HTTP 5xx or a save job that times out ends with garlic_unavailable. No answer at all after the tries garlic.py
 # makes ends with garlic_unreachable.
 GARLIC_REFUSED = {'rate_limited': 'garlic_rate_limited', 'key_disabled': 'garlic_key_disabled'}
+# A save job the worker ran and failed (garlic.JobFailed, from GarlicSaves, the backup service or the PS5 helper) whose
+# message is known gets its own code; any other stays 'internal' with its traceback. 'Cannot finalize the populated CoW
+# image' is the encrypt worker's last step (GarlicTransfer worker.c, chives_ppr_convert_cow): the filled image could not
+# be grown to its size and given its system region on the worker's console. What Save Garage sends is checked for that
+# step before it goes (encsave.check_cow, enc_cow_layout), so this one is the worker's; nothing was made or changed.
+JOB_FAILED_CODES = (('populated CoW image', 'enc_cow_failed'),)
+
+
+def job_failed_code(error):
+    """The code for a garlic.JobFailed whose message is known (JOB_FAILED_CODES), else None."""
+    text = str(error)
+    return next((code for known, code in JOB_FAILED_CODES if known in text), None)
 
 
 def start_job(kind, fn):
@@ -585,6 +599,14 @@ def start_job(kind, fn):
             failed('garlic_unavailable', e)
         except garlic.NetworkError as e:        # no answer at all, after the tries garlic.py makes: the connection or GarlicSaves
             failed('garlic_unreachable', e)
+        except garlic.JobFailed as e:           # the worker's own message, when it is a known one (job_failed_code)
+            code = job_failed_code(e)
+            if code is None:
+                log_traceback(e)
+                with LOCK:
+                    JOB.update(status='error', error={'code': 'internal', 'detail': scrub(repr(e))[:300]}, needPower=False, accounts=None)
+            else:
+                failed(code, str(e))
         except Exception as e:
             log_traceback(e)
             with LOCK:

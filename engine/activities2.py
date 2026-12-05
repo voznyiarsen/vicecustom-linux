@@ -389,6 +389,20 @@ RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (
                    ('mudclubairtime', 'Mud Club air time'), ('mudclubhillclimb', 'Mud Club hill climb'),
                    ('mudclubswamprun', 'Mud Club swamp run'), ('mudclubdragstrip', 'Mud Club drag strip'))
 
+# A race challenge's medal as the map shows it (1.51.0, Discord: the Gellhorn Raceway trial read gold in Stats but silver
+# on the map after Raise to gold; GitHub #117). Besides stats highestmedal, the game keeps three ints a challenge in
+# ScriptContentPersistent (c5c89169) list 0924889d once it has been played: an unknown hash, the best time or score
+# (the same value as stats besttime / bestscore), then the medal, one below highestmedal (gold 4 -> 3). Every pair in
+# the game-written saves here reads so: saves/SARC0001 has six golds at 3 and f1ce4060 at silver, 3 in the stats and 2
+# here; saves/SARC0000 (2) and the mega save have the Gellhorn drag strip at silver, 3 and 2. Raise to gold wrote only
+# highestmedal, so the map kept the old medal. {challenge (a hash or its name): the medal int's key}; the key is
+# the one after the best time's key, which matched stats besttime / bestscore in those saves. The others' keys are
+# unknown (no save has played them). The int is only raised where the game has made it, never added.
+RACE_MEDAL_INT = {0x5f1c728d: 0xe833ba3a, 0x9caae678: 0xe12a0d32, 0xf1ce4060: 0x7cb93563,
+                  'gellhornracewaydragstrip': 0xc346c9d9, 'mudclubairtime': 0xc36ba446, 'mudclubhillclimb': 0xb0084465,
+                  'mudclubswamprun': 0x1374efb3, 'mudclubdragstrip': 0x6b2c8da5}
+MEDAL_INT_GOLD = 3
+
 RANGE_TIERS = ('beginner', 'intermediate', 'advanced', 'master')
 RANGES = (('griffin', '3point', ('beginner', 'intermediate', 'advanced')), ('griffin', 'hook', ('beginner', 'intermediate', 'advanced')),
           ('griffin', 'loop', ('beginner', 'intermediate', 'advanced')), ('griffin', 'compound', ('intermediate', 'advanced', 'master')),
@@ -848,6 +862,22 @@ def _vc_best(t):
     return t
 
 
+def _medal_ints(t):
+    """ScriptContentPersistent text with every known race challenge medal int (RACE_MEDAL_INT) below gold raised to
+    gold, the rest as it was; -> (text, how many). Ints the game hasn't made are left out."""
+    arr = fl.walk(t, fl.key(0x24d043f2), fl.key(SCRIPT_PERSISTENT), fl.key(0x45a134ec), fl.key(0x0924889d))[0]
+    keys, lower = set(RACE_MEDAL_INT.values()), []
+    for x, _ in fl.elements(t, arr):
+        key = int(json.loads(t[slice(*fl.member(t, x, fl.key(0x6098a50e)))])['$data'], 16)
+        if key in keys:
+            vs, ve = fl.member(t, x, fl.key(0xf4e53011))
+            if 0 <= int(t[vs:ve]) < MEDAL_INT_GOLD:
+                lower.append((vs, ve))
+    for vs, ve in reversed(lower):
+        t = t[:vs] + b'%d' % MEDAL_INT_GOLD + t[ve:]
+    return t, len(lower)
+
+
 def _expect_pools(t, added):
     """The parsed ContentPools section the edit must give: the old one with the added pairs at the end of each pool's
     list (worked out on the parsed JSON, apart from the text edit, for the check after writing)."""
@@ -1254,7 +1284,23 @@ def apply(b, choice=None):
         log.append(dict(rinfo, what='race_records', confidence='tested' if levels.get('races') == 'full' else 'experimental'))
         if POOL_NAME[DRONE_POOL_ID] in rinfo['added']:
             log[-1]['drones'] = 'untested'          # the routes' records (1.51.0): from a game-written save, not PS5-tested
-
+    medals = 0
+    if levels.get('racechallenges') == 'full' and SCRIPT_PERSISTENT not in records:   # the map's medal (RACE_MEDAL_INT)
+        try:
+            t = s.text(SCRIPT_PERSISTENT)
+            new_t, medals = _medal_ints(t)
+        except (money.SaveError, KeyError, TypeError, ValueError, fl.FeatureError):
+            medals = 0                                      # no ints list in this save: the stats are still written
+        if medals:
+            s.set_text(SCRIPT_PERSISTENT, new_t)
+            log.append({'what': 'race_medals', 'ints': medals, 'confidence': 'experimental'})
+    elif levels.get('racechallenges') == 'full':
+        new_t, medals = _medal_ints(records[SCRIPT_PERSISTENT])
+        if medals:
+            records[SCRIPT_PERSISTENT] = new_t
+            s.set_text(SCRIPT_PERSISTENT, new_t)
+            expect[SCRIPT_PERSISTENT] = json.loads(new_t)
+            log.append({'what': 'race_medals', 'ints': medals, 'confidence': 'experimental'})
     for k in keys:
         value, new = _apply_shootingranges(ed, levels[k], only) if k == 'shootingranges' else WRITERS[k](ed, levels[k])
         if new:
@@ -1262,7 +1308,7 @@ def apply(b, choice=None):
                         'confidence': LINE[k][5]})
     out = b
     if log or ed.moved:
-        out, log = finish(s, st, ed.moved, log, keep=bool(records))
+        out, log = finish(s, st, ed.moved, log, keep=bool(records) or bool(medals))
     if records:
         _verify_records(out, expect, pools)
     ids = [fl.h(n) for n, line in UNLOCKS if 'unlocks' in extras or (line in keys and levels.get(line) == 'full')]

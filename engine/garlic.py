@@ -1073,6 +1073,11 @@ class FailoverGarlic:
     'failed' (error: what the fallback raised), and after an early try that failed, 'resume' (error None): GarlicSaves
     goes on with the job."""
     RETRYABLE = (RateLimited, Unavailable, NetworkError, JobTimedOut)
+    # a job GarlicSaves' worker ran and failed in a way that is about its own console, not the save: tried once on the
+    # fallback (another console) too. 'Cannot finalize the populated CoW image' is the encrypt worker's last step (the
+    # kernel's CoW conversion of the filled image); what Save Garage sends is checked for it first (encsave.check_cow).
+    # When the fallback fails as well, GarlicSaves' own error is the one raised, so the page names it (enc_cow_failed).
+    WORKER_FAILED = ('populated CoW image',)
     EARLY_HOLD = 300        # seconds with no early try after the fallback was busy, limiting or unreachable on one
 
     def __init__(self, primary, fallback, allowed=None, notify=None):
@@ -1149,6 +1154,15 @@ class FailoverGarlic:
             if tried_backup or not self._can_failover():
                 raise
             return self._run_fallback(op, args, kw, e)
+        except JobFailed as e:
+            if tried_backup or not self._can_failover() or not any(t in str(e) for t in self.WORKER_FAILED):
+                raise
+            try:
+                return self._run_fallback(op, args, kw, e)
+            except Cancelled:
+                raise
+            except Exception:
+                raise e from None
         return backup_result if out is None else out
 
     def decrypt(self, *a, **k):

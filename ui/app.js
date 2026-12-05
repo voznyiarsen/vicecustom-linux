@@ -51,6 +51,28 @@
   // back step, in the job box while it waits for Data Transfer, in the stall checklist and in Help ('send', 'no-power').
   const NO_POWER = 'Don’t press your PS5’s power button.';
   const NO_POWER_WHY = 'When the PS5 asks you to press the power button on the other PS5, that’s Save Garage, and it does this by itself. Pressing your PS5’s power button puts it in rest mode and stops the transfer.';
+  // the three things most failed send-backs came down to (1.51.0, about ten players on Discord): the power button, a GTA VI
+  // save still on the PS5 (the transfer stops at "0 of N files") and sending more than User data. Shown in a callout at the
+  // top of the Send back step, before the steps, so it is read before the transfer starts.
+  const sendMusts = total => `<div class="callout danger send-musts" role="note"><strong>Before you send</strong>
+    <ul><li><strong>${NO_POWER}</strong> <span>${NO_POWER_WHY}</span></li>
+      <li><strong>Send User data only.</strong> <span>When the PS5 asks what to transfer, tick User data and nothing else.</span></li>
+      <li><strong>${esc(`Stopped at 0 of ${total} files?`)}</strong> <span>Your GTA VI saves are still on the PS5. Delete them on the PS5 first, then send again.</span></li></ul></div>`;
+  // after a send-back: which save to load in the game, by its title and save time, a warning when the Autosave was
+  // edited (loading another save first autosaves over it), and PS Plus auto-sync, which can put the cloud copy back.
+  // Most "nothing changed" reports were the wrong save loaded, an Autosave overwritten or a cloud copy synced back.
+  function loadGuide(st) {
+    const edited = (st.slots || []).filter(x => x.modified);
+    if (!edited.length) return '';
+    const auto = edited.filter(x => label(x) === 'Autosave'), manual = edited.filter(x => label(x) !== 'Autosave');
+    const name = x => /^sdimg_(SAVEDATASARC\d{4}|sce_sdmemory)$/.test(x.file || '') ? encName(x.file) : label(x);
+    const rows = edited.map(x => `<li><span><span class="k">${esc(name(x))}</span>: <span data-no-i18n>${esc(missionName(x))}</span></span>${S.overwrite ? '' : saved(x.savedAt)}</li>`).join('');
+    return `<div class="panel stack load-guide"><h2 class="h3">${edited.length > 1 ? 'Load one of the saves you edited' : 'Load the save you edited'}</h2>
+      <ul class="review" style="max-height:none">${rows}</ul>
+      ${manual.length ? '<p><strong>Pick it from Load Game in the game’s menu.</strong> Continue loads the Autosave, not a manual save.</p>' : ''}
+      ${auto.length ? '<div class="callout danger"><strong>You edited the Autosave.</strong> <span>Load it with Continue before you load anything else. If you load another save first, the game autosaves over it and your edits are gone.</span></div>' : ''}
+      <div class="callout"><strong>Turn off PS Plus auto-sync for GTA VI.</strong> <span>If it’s on, it can replace this save with the older copy in cloud storage, and your edits are gone.</span></div></div>`;
+  }
   // turning IPv6 on for the network adapter, by the computer's system (sys.platform): the send-back's IPv6 hint and Help
   const IPV6_HOW = {
     win32: 'Press Win + R, open ncpa.cpl, open the adapter properties and check Internet Protocol Version 6 (TCP/IPv6).',
@@ -244,6 +266,9 @@
     enc_size_changed: 'The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.',
     // the image's allocation (engine/encsave.py check_allocation; CE-100028-1, found by someasshole)
     enc_bad_layout: 'The decrypted copy describes its image in a way that doesn’t add up, so Save Garage won’t encrypt it. The save on your PS5 is unchanged. Try again later.',
+    // the encrypt worker's CoW rebuild (engine/encsave.py check_cow; JobFailed 'Cannot finalize the populated CoW image')
+    enc_cow_layout: 'The decrypted copy describes an image the encrypt worker can’t rebuild, so Save Garage didn’t send it. Your original save is kept as it was and nothing on your PS5 changed. Decrypt the save again, then try once more. If it happens again, keep using your original save and report it with what Show details lists.',
+    enc_cow_failed: 'The encrypt worker couldn’t finish the PS5 save image (its last step failed on the worker’s own console), so nothing was made. Your edit isn’t the cause, your original save is kept as it was, and nothing on your PS5 changed. Try again in a few minutes. Save Garage hands this job to its backup service, or to your own PS5 helper, when that is on in Settings: turn it on if it is off, then try again. If it keeps failing, keep using your original save and report it with what Show details lists.',
     enc_bad_result: 'The encrypted save that came back isn’t a whole PS5 save image, so it wasn’t kept. Try again.',
     enc_not_open: 'No encrypted save is open. Open one first.',
     enc_no_export: 'There’s no encrypted file to download yet. Encrypt the save first.',
@@ -4044,6 +4069,8 @@
     return `<div class="callout danger wd-salon"><div><strong>Picking more than one can stop the salon working.</strong></div>
         <div>A save with several hairstyles, make-up looks or tattoos added at once can stop the game’s barber, salon and tattoo shops working.</div>
         <div>For Lucia’s story hairstyles, use Story hairstyles (Lucia) under Tools &amp; hair.</div>
+        ${cat !== 'hair' ? '' : who === 'jason' ? '<div>A hairstyle added here only goes into Jason’s inventory: he doesn’t wear it yet. Pick it at a barber in the game to wear it.</div>'
+          : '<div>A hairstyle added here only goes into Lucia’s inventory: she doesn’t wear it yet. Pick it at a salon in the game to wear it, or use Story hairstyles (Lucia) for a story style.</div>'}
         <div>${who === 'jason' ? 'If a shop has stopped working, use “Remove Jason’s hair, make-up and tattoos” under Tools &amp; hair.' : 'If a shop has stopped working, use “Remove Lucia’s hair, make-up and tattoos” under Tools &amp; hair.'}</div>
         <div class="row"><button type="button" class="btn small quiet" data-act="wd-sub" data-sub="tools">${ic('wrench')}Tools &amp; hair</button></div>${multi}</div>`;
   }
@@ -6290,7 +6317,8 @@
           <span class="sub"><span data-no-i18n>${esc(e.edition)}</span> · ${gaPropTitle(garage)}</span></div><div class="ga-ed-act">${state}</div></li>`;
     }).join('');
     return `<div class="group ga-eds"><div class="section-head"><h3>Edition cars</h3>${riskTag('caution')}
-        <p>Each as the game writes it: waiting for delivery, so the game delivers it, or delivered, together with its garage.</p></div>
+        <p>Each as the game writes it: waiting for delivery, so the game delivers it, or delivered, together with its garage.</p>
+        <p class="note">The game hands an edition car only to a copy of GTA VI that has that edition. On another edition its garage can open with no car in it.</p></div>
       ${room || (G.editionCars || []).every(e => e.owned) ? '' : gaBlockNote(s.file, plan, 'limit')}${(G.editionCars || []).some(e => !e.owned && g.add['e:' + e.model]?.record === 'donor') ? gaPickPlateNote('ga-eplate-note') : ''}<ul class="ga-ed-list">${cards}</ul></div>`;
   }
 
@@ -8509,6 +8537,9 @@
     const job = st.job || {};
     const target = sendTarget(st);
     const done = job.kind === 'upload' && job.stage === 'uploaded';
+    // the musts box says it once, before the transfer: while an upload runs, the job box below has the step that
+    // matters then (the power button while it waits, the delete steps when the PS5 stops before any file), so it goes
+    const uploading = job.kind === 'upload' && job.status === 'running';
     const edited = (st.slots || []).filter(x => x.modified);
     const summary = edited.length ? `<div class="panel"><h2 class="h3">What’s being sent</h2><ul class="review" style="max-height:none">${edited.map(x => { const ch = sentChanges(x.changes);
       if (x.recovered && !ch.length) return `<li><span>${esc(missionName(x))}</span><span>your file from this computer</span></li>`;
@@ -8519,7 +8550,7 @@
     const total = Math.max(st.fileCount || 0, all.length);
     const allList = all.length ? `<div class="panel"><h2 class="h3">All ${total} saves are sent back</h2>
       <p class="detail">Everything the PS5 had for ${esc(st.user?.name || 'this account')} in GTA VI goes back, not only the save you edited. Edited saves carry your changes. The others are sent exactly as downloaded.</p>
-      <ul class="review" style="max-height:none">${all.map(x => `<li><span>${esc(label(x))}: ${esc(missionName(x))}</span><span>${x.modified ? 'edited' : 'unchanged'}</span></li>`).join('')}${total > all.length ? `<li><span>${total - all.length} other file${total - all.length > 1 ? 's' : ''}</span><span>unchanged</span></li>` : ''}</ul></div>` : '';
+      <ul class="review" style="max-height:none">${all.map(x => `<li><span>${esc(label(x))}: ${esc(missionName(x))}${saved(x.savedAt)}</span><span>${x.modified ? 'edited' : 'unchanged'}</span></li>`).join('')}${total > all.length ? `<li><span>${total - all.length} other file${total - all.length > 1 ? 's' : ''}</span><span>unchanged</span></li>` : ''}</ul></div>` : '';
     if (job.kind === 'restore' && job.status === 'running')
       return `<section class="title-card"><h1>Undo all edits</h1></section>${jobBox('restore')}`;
     if (st.backupReady === false)             // the originals or the edited library don't match their hashes (pull request #34)
@@ -8531,6 +8562,7 @@
       return `<section class="title-card"><span class="chip">Done</span><h1>Your save is back on the PS5</h1>
           <p>Start GTA VI and load the save you edited. Check the values in the game before you play on.</p></section>
         <div class="stack">
+          ${loadGuide(st)}
           ${supportCard()}
           <div class="panel stack"><h2 class="h3">If the save won’t load</h2>
             <ol class="how"><li><strong>Delete the GTA VI save on the PS5 again.</strong><span class="path">${PS5_DELETE}.</span></li>
@@ -8551,13 +8583,13 @@
         <p>Your edits are encrypted and waiting. The PS5 won’t overwrite a save, so the old ones have to be deleted first. Every save of this account comes back, and the originals stay backed up on this computer.</p></section>
       <div class="stack">
         ${accountChoice(st)}
+        ${uploading || NO_FILES.includes(job.hint) ? '' : sendMusts(total)}
         ${summary || allList ? `<div class="send-lists">${summary}${allList}</div>` : ''}
         <ol class="how">
           <li><strong>Optional: back up the original save to PS Plus cloud storage first.</strong><span class="path">The save on the PS5 is still the original now, and Save Garage keeps it on this computer too. Don’t rely on a cloud copy of the edited save for now: one player’s edited save wouldn’t download back from the cloud (CE-100028-1), while the original did. Turn off auto-sync for GTA VI until you know the edited save works.</span></li>
           <li><strong>${target ? 'Switch the PS5 to that account and delete its GTA VI save.' : 'Delete the GTA VI save on the PS5.'}</strong><span class="path">${PS5_DELETE}, then pick Grand Theft Auto VI.</span>
             <label class="check"><input type="checkbox" data-act="deleted" ${S.deleted ? 'checked' : ''}><span>I deleted the GTA VI save on my PS5</span></label></li>
           <li><strong>Click Send save to PS5, then start the transfer on the PS5.</strong><span class="path">${PS5_TRANSFER}, then pick “Save Garage” and choose Start Transfer.</span></li>
-          <li><strong>${NO_POWER}</strong><span class="path">${NO_POWER_WHY}</span></li>
         </ol>
         ${snapshotNote(st)}
         ${st.slots.some(slot => slot.recovered) ? '<div class="callout info">Saves that hold your file from this computer keep their own mission titles on the PS5.</div>' : ''}
@@ -9370,7 +9402,6 @@
   function renderStall() {
     const on = !!S.stall && Date.now() - S.stall.since >= STALL_MS;
     const html = on ? `<div class="callout stall"><strong>The PS5 connected, but the transfer hasn’t started.</strong>
-        <div>${NO_POWER} ${NO_POWER_WHY}</div>
         <div>If the PS5 shows NW-102248-7 or NW-102264-5, check these, in this order:</div>
         <ol>${NW_CHECKS.map(([lead]) => `<li>${lead}</li>`).join('')}</ol>
         <div>${AGAIN}</div>
@@ -9459,7 +9490,9 @@
   // a step Save Garage's backup service did because GarlicSaves couldn't (state.job.backup); Show details names it
   const backupNote = job => (job.backup || []).length ? `<div class="callout backup-used"><div>GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.</div></div>` : '';
   // tabindex: a long log scrolls inside its box, so the keyboard can scroll it too
-  const logBlock = job => (job.log || []).length ? `<details class="log"><summary>Show details</summary><pre tabindex="0">${esc(job.log.map(l => l.m).join('\n'))}</pre></details>` : '';
+  // Show details: what a job wrote, behind a summary drawn as a small button (styles.css details.log), so it is found
+  // under an error without hunting for it (Discord, 1.51.0)
+  const logBlock = job => (job.log || []).length ? `<details class="log"><summary>${ic('chevron-down')}<span>Show details</span></summary><pre tabindex="0">${esc(job.log.map(l => l.m).join('\n'))}</pre></details>` : '';
 
   // ------------------------------------------------------------ pending bar
   // ---- copying one save's edits to others (issue #27): the server matches each edit to the same thing in each save
@@ -9473,8 +9506,11 @@
     return text ? ` <button class="btn" data-act="save-all" ${busy ? 'disabled' : ''}>${busy && !here && st.job.kind === 'patch' ? 'Saving…' : text}</button>` : '';
   }
   function copyPanel(st, s) {
-    const rows = otherSlots(st, s).map(x => `<label class="copy-to"><input type="checkbox" data-copy-to="${esc(x.file)}" ${S.copyTo[x.file] ? 'checked' : ''}>
-        <span class="k">${label(x)}</span> <span data-no-i18n>${esc(missionName(x))}</span></label>`).join('');
+    // each save with its save time (Newest on the newest) and Edited when it already holds edits, as the save picker shows
+    // them, so the right saves can be told apart (Discord, 1.51.0: two saves of the same mission looked the same here)
+    const others = otherSlots(st, s), newest = newestOf(others);
+    const rows = others.map(x => `<label class="copy-to"><input type="checkbox" data-copy-to="${esc(x.file)}" ${S.copyTo[x.file] ? 'checked' : ''}>
+        <span class="copy-name"><span class="k">${label(x)}</span> <span data-no-i18n>${esc(missionName(x))}</span>${x.modified ? ' <span class="m">Edited</span>' : ''}${saved(x.savedAt, newest)}</span></label>`).join('');
     return `<div class="copy-panel"><p><strong>Copy this save’s edits to:</strong> Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save, and so do Equip item by hash and Outfit editor changes (they depend on what each save holds; the Outfit editor’s “Copy to another save” does that one slot at a time).</p>
       <div class="copy-list">${rows}</div>
       <div class="row"><button class="btn small" data-act="copy-all">Pick all</button><button class="btn small quiet" data-act="copy-cancel">Cancel</button>

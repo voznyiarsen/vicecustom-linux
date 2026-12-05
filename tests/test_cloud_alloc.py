@@ -141,7 +141,6 @@ class Normalize(unittest.TestCase):
         cases = {'other size': dict(savedata=64, system=64, blocks=163),            # ~10.2 MiB, as in pull request #87
                  'smaller': dict(savedata=64, system=64, blocks=96),
                  'mode': dict(savedata=32, system=64, blocks=160, mode=12),
-                 'version': dict(savedata=32, system=64, blocks=160, version=1),
                  'system region': dict(savedata=32, system=64, blocks=160, fs_ext=32)}
         for why, kw in cases.items():
             with self.subTest(why):
@@ -152,6 +151,13 @@ class Normalize(unittest.TestCase):
                 self.assertIn('%d blocks' % kw['blocks'], r['why'])
                 self.assertEqual(snapshot(top), before)
                 self.assertIn('not a known pattern', E.allocation_line('x', r))
+        top = folder(self.root / 'version', 32, 64, 160, version=1)       # a PFS version the encrypt worker refuses:
+        before = snapshot(top)                                             # never sent, never changed (test_cow_geometry)
+        with self.assertRaises(E.EncSaveError) as c:
+            E.normalize_allocation(str(top))
+        self.assertEqual(c.exception.code, 'enc_cow_layout')
+        self.assertEqual(E.check_allocation(str(top))['status'], 'mismatch')
+        self.assertEqual(snapshot(top), before)
         top = folder(self.root / 'copy', 64, 64, 128)                      # chives.json's copy of the counts disagrees
         geo = json.loads((top / 'chives.json').read_text())
         geo['sfo']['savedata_blocks'] = 32

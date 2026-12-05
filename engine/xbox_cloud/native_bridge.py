@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import time
 import uuid
 
@@ -24,9 +25,38 @@ from .errors import CodedError, broker_init
 CREATE_NO_WINDOW = 0x08000000
 
 
+# The broker loads the Xbox app's own sign-in library (Microsoft.GamePlatform.Services) into Windows PowerShell, so the
+# PowerShell has to be the machine's own: on 64-bit Windows a 32-bit Save Garage would get the 32-bit one from System32
+# (redirected to SysWOW64), so it asks for Sysnative. On Windows on ARM (an ARM laptop, Discord 1.51.0: "Powershell pops
+# up for a second") System32 holds ARM64 PowerShell, which can load the library only from an ARM64 Xbox app; nobody has
+# tested Xbox cloud saves there, so a broker that doesn't start on ARM gets its own message (xbox_windows_arm).
+MACHINES = {0xAA64: 'ARM64', 0x8664: 'AMD64', 0x014C: 'x86'}
+
+
+def native_machine():
+    """The PC's own processor ('ARM64', 'AMD64', 'x86'), not this process's: an x64 Save Garage emulated on an ARM PC
+    reads AMD64 from its environment, so IsWow64Process2 is asked first (Windows 10 1709 and later)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.windll.kernel32
+        proc, machine = wintypes.USHORT(), wintypes.USHORT()
+        if k.IsWow64Process2(k.GetCurrentProcess(), ctypes.byref(proc), ctypes.byref(machine)):
+            return MACHINES.get(machine.value, '0x%04X' % machine.value)
+    except (AttributeError, OSError, ImportError, ValueError):
+        pass
+    env = os.environ
+    return str(env.get('PROCESSOR_ARCHITEW6432') or env.get('PROCESSOR_ARCHITECTURE') or '').upper()
+
+
 def powershell():
-    """Windows PowerShell by its full path, so a powershell.exe next to Save Garage or in the current folder is never run."""
-    exe = Path(os.environ.get('SystemRoot') or r'C:\Windows') / 'System32' / 'WindowsPowerShell' / 'v1.0' / 'powershell.exe'
+    """Windows PowerShell by its full path, so a powershell.exe next to Save Garage or in the current folder is never run.
+    The machine's own one: Sysnative from a 32-bit process on 64-bit Windows, where System32 would give the 32-bit one."""
+    root = Path(os.environ.get('SystemRoot') or r'C:\Windows')
+    tail = Path('WindowsPowerShell') / 'v1.0' / 'powershell.exe'
+    exe = root / 'System32' / tail
+    if sys.maxsize <= 2 ** 32 and (root / 'Sysnative' / tail).is_file():
+        exe = root / 'Sysnative' / tail
     if not exe.is_file():
         raise ToolError('xbox_windows_required')
     return str(exe)
@@ -42,6 +72,10 @@ def broker_command(script, metadata, ready, pipe_name):
             raise ToolError('The data folder path holds a character the Xbox broker cannot use')
     return [powershell(), '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script),
             '-Metadata', str(metadata), '-Output', str(ready), '-PipeName', pipe_name]
+
+
+# broker failures that, on Windows on ARM, may well be the processor: the sign-in library didn't load or never answered
+ARM_SUSPECT = ('xbox_app_missing', 'xbox_gaming_services', 'xbox_broker_failed', 'xbox_broker_timeout')
 
 
 class NativeBroker:
@@ -75,6 +109,12 @@ class NativeBroker:
                 raise CodedError('xbox_app_missing', 'Could not start the native Xbox package-context broker (exit '
                                  + str(launched.returncode) + ')')
             self._connect(ready)
+        except CodedError as e:
+            self.close()
+            machine = native_machine()
+            if machine == 'ARM64' and e.code in ARM_SUSPECT:
+                raise CodedError('xbox_windows_arm', e.detail + ' (' + e.code + ', Windows on ARM)') from None
+            raise
         except BaseException:
             self.close()
             raise

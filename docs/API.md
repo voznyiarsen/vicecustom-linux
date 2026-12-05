@@ -1109,8 +1109,9 @@ game's own (the outfit being worn, story outfits, sets of dozens of garments) an
 
 The outfits offered are the mega save's 11 named outfits a character; 9 a character are the same record in the same
 slot in the "100%" save (`src` `both`). Jason: Dirt Bike, Football, Jumpsuit, Officer XXX, Mascot, Soldier, SWAT, Diver,
-Nudist, Police and Costume Party. Lucia: Dirt Bike, Lingerie, Stripper, Diver, Jumpsuit, Waitress, Colossus, Officer XXX,
-Nudist (twice) and Police. The names are the game's text for their labels. The 100% save's only other one, its
+Nudist, Police and Costume Party. Lucia: Dirt Bike, Lingerie, Stripper, Diver, Jumpsuit, Waitress, Colossus,
+Nudist (twice) and Police; her Officer XXX (`l-ca6379ea`) was offered up to 1.47.0 and taken out in 1.48.0, and a pick of
+it kept from an older version is skipped with a note (`outfits.RETIRED`). Jason's Officer XXX stays. The names are the game's text for their labels. The 100% save's only other one, its
 player's own everyday outfit, is not offered.
 
 What it changes:
@@ -1783,6 +1784,17 @@ What a PS5 needs from the image (seen on a jailbroken PS5, 2 December 2026):
   the same on its `mod/` copy. A re-sign for another account keeps each image's own param.sfo, so only the one copy
   decrypted to check the account is checked, and only logged; the Garlic Manager export changes only the file inside
   an image already on the PS5. No account ID is logged.
+- The encrypt worker's CoW rebuild (1.51.0). The worker (GarlicTransfer's local worker, which GarlicSaves, the backup
+  service and the PS5 helper run) rebuilds an image with a system region (`fs_ext` not 0) as a copy-on-write image: a
+  PFS of `(block_count - fs_ext) & ~0xF` blocks, filled, then grown to `block_count` and given its system region by the
+  kernel. Its geometry is `chives.json`'s `pfs` (param.sfo's counts only when there is no `chives.json`), so the
+  allocation repair above, which changes SAVEDATA_BLOCKS only, never changes it. `encsave.check_cow` refuses, before
+  anything is sent and with nothing changed, a geometry the worker would refuse (`enc_cow_layout`: PFS version not 2,
+  blocks not 64 KiB, `fs_ext` not below `block_count`, fewer than 2 data blocks, `backup_header_count` not 1, a size
+  that isn't `block_count` blocks), and the repair is only made on a geometry it accepts. The worker's own
+  `Cannot finalize the populated CoW image` (its last step failed on its console) is `enc_cow_failed`, not `internal`;
+  from GarlicSaves it is tried once on the fallback (the backup service or the PS5 helper, when allowed), and when that
+  fails too GarlicSaves' error is the one shown.
 
 Endpoints:
 
@@ -1812,7 +1824,7 @@ Errors, HTTP 409 or a job's `error.code`: `enc_not_image`, `enc_bad_name` (renam
 `enc_decrypted` (a decrypted save: Open a save file takes it), `enc_none`, `enc_too_big`, `enc_two_copies`,
 `enc_no_upload`, `enc_decrypt_bad`, `save_layout_changed`, `enc_no_keystone`, `enc_no_sfo`, `enc_no_template`,
 `enc_no_layout`, `enc_bad_template`, `enc_bad_sfo`, `enc_no_account`, `enc_bad_account`, `enc_bad_checksum`,
-`enc_size_changed`, `enc_bad_layout`, `enc_bad_result`, `save_autosave_too_big`, `enc_not_open`, `enc_no_export`, `not_signed_in`, `selection_changed`,
+`enc_size_changed`, `enc_bad_layout`, `enc_cow_layout`, `enc_cow_failed`, `enc_bad_result`, `save_autosave_too_big`, `enc_not_open`, `enc_no_export`, `not_signed_in`, `selection_changed`,
 `bad_slot`, `busy`, and the GarlicSaves codes of a download's decrypt.
 
 ## Signing in to GarlicSaves
