@@ -236,7 +236,9 @@ class Read(unittest.TestCase):
         self.assertEqual([s['slot'] for s in ls], sorted('%08x' % s for s in O.OUTFIT_SLOTS))
         self.assertEqual([(s['empty'], s['has']) for s in ls if not s['empty']], [(False, None)])   # only e251a9c6, her own outfit
         self.assertEqual(next(s for s in ls if s['slot'] == 'e251a9c6'), {'slot': 'e251a9c6', 'empty': False, 'has': None, 'listed': True,
-                                                                         'leftover': False})
+                                                                         'leftover': False, 'number': 9, 'label': 'cbe62f7c',
+                                                                         'labelName': 'Outfit', 'flag': 0,
+                                                                         'kits': [{'id': g, 'state': '44e21c90'} for g in OWN]})
         self.assertEqual([s['slot'] for s in ls if not s['listed']], ['a1205245'])  # the one the game's wardrobe doesn't list
         self.assertTrue(all(s['empty'] and s['has'] is None for s in c['jason']['outfitSlots']))     # Jason's are all empty
         states = {o['id']: o['state'] for o in c['lucia']['outfits']}
@@ -657,7 +659,8 @@ class GameOutfits(unittest.TestCase):
         # catalogue garment on it shares (hats a037e99f, the duty shirt's tops f3c4b861 as garment_s01_shirtduty_mr1_005_003)
         got = {e['id']: (e['c'], e['s'], e['cat'], e['tg']) for e in items.ITEMS.values() if 'gamedata' in e['tg']}
         self.assertEqual(got, {'c8d69f59': ('J', 'a037e99f', 'hats', ['gamedata']), 'ac6b0b9b': ('J', 'a037e99f', 'hats', ['gamedata']),
-                               '24323a74': ('J', 'f3c4b861', 'tops', ['gamedata'])})
+                               '24323a74': ('J', 'f3c4b861', 'tops', ['gamedata']),
+                               '8c8642bf': ('J', 'f5da1b9e', 'bags', ['gamedata', 'story'])})     # Jason Blue Surgeon Gloves (1.51.0)
         self.assertEqual(items.ITEMS[0x9319f3ea]['s'], 'f3c4b861')
         self.assertEqual(items.ITEMS[0xc8d69f59]['n'], 'garment_hatuniform_mr1_002_002_001')
         # the game's police outfit for Jason (43, e9687b60) is the bundled Police, kit for kit (the generator checks it)

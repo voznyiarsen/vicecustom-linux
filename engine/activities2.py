@@ -29,8 +29,9 @@ UNIQUE RACES WON 1/30 (races; group sizes from guides; the page writes 'full', T
   item rows   raceswon.<race>, racesplayed.<race> (u32) for 41 race qualifiers (racescompleted/raceslost/cashwon per
               race exist but the game left them 0 even for the race it scored).
   records     'full' also writes the game's own results of the races whose ContentIds are known (THE GAME'S RACE
-              RECORDS): every PLACES unlock of the ten Hit 'n' Run VC ContentIds and the one Mud Club ContentId, with
-              the VC best-finish ints. A pool the game hasn't created yet is skipped (the log's 'skipped'). The counter
+              RECORDS): every PLACES unlock of the ten Hit 'n' Run VC ContentIds, the three Mud Club ones, the eight
+              Animal Crackers ones and the four Gellhorn Raceway ones (the last fourteen since 1.51.0), with the VC
+              best-finish ints. A pool the game hasn't created yet is skipped (the log's 'skipped'). The counter
               is raised to the won race rows (a recount, never lowered), so a counter an earlier 'counter' pick set to
               30 isn't added to when the rows are written later.
   groups      vcgroup (HIT 'N' RUN VC), thrillbillymudclubgroup, gellhornracewaygroup, hamletboonespeedwaygroup,
@@ -88,8 +89,14 @@ THE GAME'S RACE RECORDS (ContentPools ba7a26ca, 1.49.0)
               (Front & Rear Underglow unlocked and kept).
   ints        ScriptContentPersistent (c5c89169) 0924889d {key, value}: some best finishes as the unlock hash
               (VC_BEST, and 0x19875667 = second in A1, left alone).
-  drones      the droneracing pool stays empty in VIC although it has one route flown for real (DRONE TIME TRIALS
-              below), so drone routes keep their results in the stats rows only.
+  drones      the droneracing pool stays empty in VIC although it has one route flown for real, but a player's save with
+              all 42 routes flown holds finished and passed_bronze for 42 ContentIds there (DRONE TIME TRIALS below).
+  1.51.0      a player's game-written save (saves/SARC0001, 5 Dec 2026: 23 races won, every drone route flown) gave
+              the rest known now. Its VC pool holds exactly the ten VC ids; offroadracing three ids, two of them won (the
+              Mud Club group: won 2); pool baa70621 eight ids, all won (lcgroup, Animal Crackers: won 8); pool bfaffcf7
+              (own unlock dc98b349) four ids, all won (Gellhorn Raceway: won 4). A save that 1.49.0 or 1.50.0 completed
+              lacks the fourteen new ones, so Apply again is offered on it and writes them (f.e.l.i.x: the line read
+              Done with nothing to apply). Neither name is cracked. A pool the save hasn't got is skipped as before.
   not known   the ContentIds of the other VC races (the pool should end up with more than the ten known: 4 events
               and 9 races), of the other Mud Club races and of the other series; no save has them. A save before and
               after one won race of a series gives its ids.
@@ -191,13 +198,21 @@ DRONE TIME TRIALS COMPLETED 0/42 (drones; the page writes 'full', TESTED ON A PS
   evidence    VIC holds one route flown for real (its counter of 42 is a counter edit: droneracesfound 1, one
               completionstate set): watsonbay found true, routescompleted 1, besttime 106934 (ms, the venue's and the
               route's); routea completionstate 1, besttime 106934, attempts 4; the other 41 routes and 13 venues all 0.
-              So completed = 1 (as on the stunts, 10 game-written stunt completions) is what the game writes, and the
-              route's result is kept in these rows only: the droneracing pool of ContentPools stays empty and no other
-              section names the venue. The menu shows each route's Par Time and Personal Best (PROG_ACTIVITIES_DRONE_*).
-  writes      found = true; completionstate = 1 where 0; attempts >= 1; routescompleted per venue and the two
+              The menu shows each route's Par Time and Personal Best (PROG_ACTIVITIES_DRONE_*). A player's save with
+              all 42 routes flown by hand (saves/SARC0001, 1.51.0) holds completionstate 3 on every route, real best
+              times, attempts 2 to 4, and in ContentPools' droneracing pool (49400941) finished and passed_bronze
+              (9d6d8fb4) for 42 ContentIds. So 1 is a route flown and 3 one flown under par: VIC's route has 1, and
+              its pool has no pair for it.
+  1.51.0      1.49.0 and 1.50.0 wrote completionstate 1 and no records. hotcrispy (PS5, 5 Dec 2026): the Top Fun trophy
+              came, but the Top Fun Drones venue list kept every route as not done on the map. 'full' now writes 3
+              (bit 2 added to a route at 1) and the 84 pairs at the end of the droneracing pool, as that save holds
+              them, and Apply again offers it on a save an older version completed. NOT TESTED ON A PS5 YET. The
+              Discovery section was compared too: no flag or name follows the routes there (one FlagState entry,
+              daltonislanddronevenue_route_a, holds the same 0x80200 in that save and in VIC), so it is not written.
+  writes      found = true; completionstate 3 where lower (bits added); attempts >= 1; routescompleted per venue and the two
               story counters raised to the recount of found venues and completed routes (never lowered, so a counter
-              an earlier 'counter' pick filled is not added to). Best times are left at 0 (no par times are known, and
-              Save Garage doesn't make up times). The venue fees as paid:
+              an earlier 'counter' pick filled is not added to); the routes' pool pairs (above). Best times are left at
+              0 (no par times are known, and Save Garage doesn't make up times). The venue fees as paid:
               unlock_story000_drone_racing_payment_<venue>_paid -> state | 2 for the 14 venues (THE UNLOCK LISTS).
   limits      the next route opens only after the one before was flown under its par time (a player's test with
               invented best times kept route B locked), and the trophy (Top Fun, 'Win a drone race at each Top Fun
@@ -333,10 +348,40 @@ VC_CONTENT = (6334385001094751131, 521774534752102351, 3380810845478347079, 3730
               2413104552787650522, 5902656830207047447)
 VC_SEEN = (566092368577751366, 5011198388505251623, 6317117338289436623)   # in the VC pool of all three playthroughs
 VC_BEST = (0x7a5097fc, 0x46c130e2, 0xa798728b, 0x6ad2f905, 0x6fcc02f7, 0xb4c441aa, 0x13977f4f)
+# 1.51.0, from a player's game-written save with 23 races won and all 42 drone routes flown (saves/SARC0001, 5 Dec 2026;
+# THE GAME'S RACE RECORDS): two more Mud Club ContentIds (its group won 2), the Animal Crackers pool (baa70621, all 8 won:
+# lcgroup won 8), the Gellhorn Raceway pool (bfaffcf7, own unlock dc98b349, 4 won: its group won 4) and every drone route
+MUD_CONTENT = (2039622518256011525, 15059952780815541214, 17599838790851741887)
+LC_POOL_ID, GELLHORN_POOL_ID = 0xbaa70621, 0xbfaffcf7
+POOL_NAME.update({LC_POOL_ID: '0xbaa70621', GELLHORN_POOL_ID: '0xbfaffcf7'})       # names not cracked
+LC_CONTENT = (1094681648421568734, 4803756959253002185, 6334154882373750684, 8723286411736757189, 12844785222174220682,
+              14923257305148517583, 16619870802636057607, 17826950485965497026)
+GELLHORN_CONTENT = (7660754032274180637, 9957873496586276405, 17261886506930777255, 18147016645745410066)
+DRONE_CONTENT = (1163508459210147995, 1716754331425774035, 2422034266142862033, 2502203678297271664, 2987341891635613877,
+                 3245623245424073210, 3277325402823977906, 3595074788698139672, 4009222630886985300, 4580398722567370551,
+                 4737840142326228820, 5617325072772617240, 6122829808795586478, 6658194552187445583, 7316080123798719659,
+                 7649157942506458373, 7706702708421295624, 7736622654800261119, 7845405586914559530, 8895265507416000122,
+                 9931926537469542900, 10083380418110073978, 10263767394970594092, 10345034225041862317, 10431818572169476472,
+                 11886166755551617415, 12594597915876782517, 13012666592099674708, 13946561086815070901, 14537737927332708980,
+                 14538752662784227524, 14565366614580968110, 15479714731465648072, 15819034633334701199, 16096841646190469877,
+                 16356955947128518407, 16414351112416071311, 16924352811930129004, 17046565026509348994, 17568704474716786733,
+                 17804061271434865126, 17844829280311175416)
+PASSED_BRONZE = 0x9d6d8fb4                      # joaat passed_bronze: a drone route flown under its par time
+DRONE_PLACES = (FINISHED, PASSED_BRONZE)        # what each of the 42 routes holds in that save
 # the race pools whose ContentIds are known: (pool, name, label, ContentIds); the line's 'full' write wins all of them
 RACE_CONTENT = ((VC_POOL_ID, POOL_NAME[VC_POOL_ID], "Hit 'n' Run VC", VC_CONTENT + VC_SEEN),
-                (OFFROAD_POOL_ID, POOL_NAME[OFFROAD_POOL_ID], 'Thrillbilly Mud Club', (2039622518256011525,)))
+                (OFFROAD_POOL_ID, POOL_NAME[OFFROAD_POOL_ID], 'Thrillbilly Mud Club', MUD_CONTENT),
+                (LC_POOL_ID, POOL_NAME[LC_POOL_ID], 'Animal Crackers', LC_CONTENT),
+                (GELLHORN_POOL_ID, POOL_NAME[GELLHORN_POOL_ID], 'Gellhorn Raceway', GELLHORN_CONTENT))
 RACE_POOL = {x[0]: x for x in RACE_CONTENT}
+# the drone routes' pool (the drones line's 'full' write): finished and passed_bronze for each route
+DRONE_RECORDS = (DRONE_POOL_ID, POOL_NAME[DRONE_POOL_ID], 'Top Fun Drones', DRONE_CONTENT)
+POOL_PLACES = {DRONE_POOL_ID: DRONE_PLACES}
+
+
+def _places(pool):
+    """The unlocks a done content of the pool holds: PLACES for a race (a win), DRONE_PLACES for a drone route."""
+    return POOL_PLACES.get(pool, PLACES)
 
 RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (0x9caae678, None), (0xf1ce4060, None),
                    ('gellhornracewaydragstrip', 'Gellhorn Raceway drag strip'), ('mountkalagadownhillmtb', 'Mount Kalaga downhill MTB'),
@@ -381,7 +426,8 @@ HOLES18 = 'holes18'
 DRONE_VENUES = ('ambrosia', 'balsero', 'buckskinswamp', 'capri', 'daltonisland', 'downtown', 'draperisland', 'hamlet',
                 'millport', 'moreausawmill', 'portgellhorn', 'vicebeach', 'waningsands', 'watsonbay')
 DRONE_ROUTES = ('routea', 'routeb', 'routec')
-DRONE_DONE = 1                       # completionstate of a route flown (VIC's game-written Watson Bay route A)
+DRONE_DONE = 3                       # completionstate of a route flown under par (all 42 in a game-written save, 1.51.0)
+DRONE_FLOWN = 1                      # the bit of a route flown (VIC's Watson Bay route A, flown 4 times, holds 1 alone)
 
 B_DECKS = 0xa49f352b
 BRET = 'cs_bret_vogel'
@@ -643,6 +689,8 @@ def read(b):
         r = READERS[key](st)
         if key == 'races':
             r['records'] = _read_records(s)          # the game's own results per race pool (THE GAME'S RACE RECORDS)
+        if key == 'drones':
+            r['records'] = _read_records(s, (DRONE_RECORDS,))     # the routes' own results (DRONE TIME TRIALS)
         if any(ln == key for _, ln in UNLOCKS):
             r['unlocks'] = _read_unlocks(states, key)
         lines.append(dict(r, key=key, label=label, counter=cnt, of=total, shown=None if cnt is None else min(cnt, total),
@@ -787,7 +835,7 @@ def _race_content(t, pools, strict):
             missing.append(pool)
             continue
         held = set(pairs)
-        new = [(c, u) for c in contents for u in PLACES if (c, u) not in held]
+        new = [(c, u) for c in contents for u in _places(pool) if (c, u) not in held]
         if new:
             t = _append(t, arr, [_pair_json(c, u) for c, u in new])
             added[pool] = new
@@ -899,7 +947,7 @@ def _verify_records(out, expect, pools):
     for pool, _, _, contents in pools:
         if pool in have:
             pairs = set(_pool_pairs(t, have[pool])[0])
-            if any((c, u) not in pairs for c in contents for u in PLACES):
+            if any((c, u) not in pairs for c in contents for u in _places(pool)):
                 raise fl.FeatureError('verify_failed')
 
 
@@ -908,17 +956,17 @@ def _vc_records(s):
     return _race_records(s, (RACE_POOL[VC_POOL_ID],), {VC_POOL_ID})[0]
 
 
-def _read_records(s):
-    """Per race pool: whether the game has created it, its known ContentIds and how many of them read won (all of
-    PLACES); None when ContentPools can't be read."""
+def _read_records(s, rows=RACE_CONTENT):
+    """Per race pool (rows: RACE_CONTENT, or the drone routes' pool): whether the game has created it, its known
+    ContentIds and how many of them read done (all of the pool's _places); None when ContentPools can't be read."""
     try:
         t = s.text(POOLS)
         have = _pool_states(t)
         out = []
-        for pool, name, label, contents in RACE_CONTENT:
+        for pool, name, label, contents in rows:
             pairs = set(_pool_pairs(t, have[pool])[0]) if pool in have else set()
             out.append({'pool': name, 'label': label, 'present': pool in have, 'known': len(contents),
-                        'won': sum(1 for c in contents if all((c, u) in pairs for u in PLACES)),
+                        'won': sum(1 for c in contents if all((c, u) in pairs for u in _places(pool))),
                         'contents': len({c for c, _ in pairs})})
         return out
     except (money.SaveError, KeyError, TypeError, ValueError):
@@ -1061,9 +1109,14 @@ def _apply_drones(ed, level):
         if not ed.get('found', 0, v):
             ed.put('found', 0, v, True, 'Top Fun Drones %s: unlocked' % v)
         for r in DRONE_ROUTES:
-            if not ed.get('completionstate', r, v):
+            cur = ed.get('completionstate', r, v)
+            if not cur:
                 new_routes += 1
-                ed.put('completionstate', r, v, DRONE_DONE, 'Drone time trial %s %s: completed' % (v, r))
+            if cur | DRONE_DONE != cur:
+                # 3, as a save with all 42 routes flown under par holds them (1.49.0 and 1.50.0 wrote 1, which the menu
+                # and the map read as not done: hotcrispy's PS5, 5 Dec 2026). A route the game left at 1 (flown, VIC)
+                # gets the bit too: 'full' marks every route done
+                ed.put('completionstate', r, v, cur | DRONE_DONE, 'Drone time trial %s %s: completed' % (v, r))
             if ed.get('attempts', r, v) < 1:
                 ed.put('attempts', r, v, 1, 'Drone time trial %s %s: attempts' % (v, r))
         # the venue's count of its completed routes (VIC: 1 for its one route), raised to the recount, never lowered
@@ -1217,6 +1270,8 @@ def apply(b, choice=None):
     log = []
     # the game's own race records (THE GAME'S RACE RECORDS): the VC pick's pool, every known pool with the races line
     pools = list(RACE_CONTENT) if levels.get('races') == 'full' else [RACE_POOL[VC_POOL_ID]] if vc else []
+    if levels.get('drones') == 'full':
+        pools.append(DRONE_RECORDS)                 # every route's own result, as a save with all 42 flown holds them
     records, expect, rinfo = _race_records(s, pools, {VC_POOL_ID} if vc else set()) if pools else ({}, {}, None)
     if vc:
         new = _apply_vc(ed)
@@ -1227,6 +1282,8 @@ def apply(b, choice=None):
         s.set_text(sec, text)
     if records:
         log.append(dict(rinfo, what='race_records', confidence='tested' if levels.get('races') == 'full' else 'experimental'))
+        if POOL_NAME[DRONE_POOL_ID] in rinfo['added']:
+            log[-1]['drones'] = 'untested'          # the routes' records (1.51.0): from a game-written save, not PS5-tested
     medals = 0
     if levels.get('racechallenges') == 'full' and SCRIPT_PERSISTENT not in records:   # the map's medal (RACE_MEDAL_INT)
         try:
