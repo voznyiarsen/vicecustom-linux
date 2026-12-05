@@ -662,7 +662,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .wd-who-card.is-on.is-jason .wd-who-av { border-color: var(--sg-lagoon); }
 .wd-who-card:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
 
-.wd-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ga-tabs.wd-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* .ga-tabs.wd-tabs: wins over .ga-tabs' 4 columns below */
 .wd-stage { display: grid; gap: var(--sg-space-5); min-width: 0; }
 .wd-stage-card { padding: var(--sg-space-4); border-radius: var(--sg-radius-lg, var(--sg-radius-md)); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); box-shadow: var(--sg-elev-1); min-width: 0; }
 
@@ -673,6 +673,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
   border: 1px solid var(--sg-line-1); box-shadow: var(--sg-elev-1);
 }
 .wd-bulk-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem var(--sg-space-4); }
+.wd-bulk-switches { display: grid; gap: .35rem; }
 .wd-bulk-card > .note { margin: 0; font-size: var(--sg-text-label); }
 .wd-bulk-card > .callout { margin: 0; }
 
@@ -838,7 +839,6 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .of-card-doll .opv-doll { width: auto; height: 100%; max-width: 100%; }
 .of-card-zmeta { display: grid; align-content: center; gap: .35rem; min-width: 0; }
 .of-card-zcount { font: var(--sg-display-weight) .82rem/1 var(--sg-font-display); color: var(--sg-text-2); letter-spacing: .02em; }
-.of-card-zcount::after { content: " pcs"; font-weight: 500; color: var(--sg-text-3); }
 .of-card-ztags { display: flex; flex-wrap: wrap; gap: .25rem; }
 .of-zchip {
   display: inline-flex; align-items: center; padding: .08rem .42rem; border-radius: var(--sg-radius-pill);
@@ -1610,7 +1610,11 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-exp > .note { margin-top: calc(-1 * var(--sg-space-2)); }
 .ga-exp-risk { margin-top: var(--sg-space-2); }
 @media (max-width: 920px) {
-  .wd-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ga-tabs.wd-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 780px) {
+  .ga-tabs.wd-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ga-tabs.wd-tabs > .wd-tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (max-width: 780px) {
   .ga-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
