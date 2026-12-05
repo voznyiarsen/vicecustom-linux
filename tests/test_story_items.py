@@ -34,7 +34,7 @@ class Catalogue(unittest.TestCase):
         text = (ROOT / 'engine' / 'itemcatalog.py').read_text(encoding='utf-8')
         new, n = G.build(text)
         self.assertEqual(new, text)                          # tools/gen_storyitems.py --check
-        self.assertEqual(n, 137)                             # 133 + Credit Check's four masks (1.49.0)
+        self.assertEqual(n, 146)                             # 133 + Credit Check's four masks (1.49.0) + 9 around Thrillbillies (1.50.0)
         self.assertEqual(G.build(new)[0], new)               # idempotent
 
     def test_tagged_garments(self):
@@ -110,6 +110,24 @@ class LuxuryWatches(unittest.TestCase):
             self.assertFalse(any('story' in items.ITEMS[int(i, 16)]['tg'] for i in both))
         ids = {a['item'] for a in items.clothing_choice(watches=False)['add']}
         self.assertFalse(any('watch' in items.ITEMS[int(i, 16)]['tg'] for i in ids))
+
+
+class MudClub(unittest.TestCase):
+    """1.50.0: the garments given around Thrillbillies, Billy's Mud Club race (Chapter 2), are story items: a player who
+    added all clothing without story items found the mission wouldn't start."""
+    IDS = {'lucia': {'8d2fbcf5', '57091078', '6970846a'},
+           'jason': {'2ee206ee', '3a8aaeef', '9c4880c9', 'ac0c448a', 'aec558f3', 'f927f34a'}}
+
+    def test_left_out_without_story_items(self):
+        for who, ids in self.IDS.items():
+            for i in ids:
+                e = items.ITEMS[int(i, 16)]
+                self.assertEqual((e['l'], e['c'], e['tg']), (4, CODE[who], ['game', 'story']))
+                self.assertIn('Mud Club', e['sn'])
+                self.assertEqual(G.wanted()[i][0], 'mudclub')
+            self.assertFalse(ids & set(items.clothing_ids(who, story=False)))
+            self.assertTrue(ids <= set(items.clothing_ids(who)))
+        self.assertEqual(items.ITEMS[0x8d2fbcf5]['n'], 'garment_s01_hatcapcasual_fr1_009_003')
 
 
 class Engine(unittest.TestCase):

@@ -22,10 +22,10 @@ COMMUNITY ITEMS (1.49.0, added by hand: put them back after a regeneration): 197
   masksnovelty_mr1_063_fc_un_full, which only has a Jason version), its hash from .pedro22. on Discord. Slot and category
   are those of its family (88da602e, garment_s01_masksnovelty_mr1_063_001); tagged edited, as it is not tested on a
   PS5 yet.
-STORY GARMENTS: 137 garments the story gives (tag story, with sn: when the game gives it), from consecutive
+STORY GARMENTS: 146 garments the story gives (tag story, with sn: when the game gives it), from consecutive
   wardrobe rows the game wrote for both characters at once in three playthroughs; Bird in the Hand's outfit and the
-  sets around it, and the Chapter 3 and 4 wardrobe sets; and the four masks of Credit Check's mask choice (1.49.0)
-  (tools/gen_storyitems.py says how they were found).
+  sets around it, and the Chapter 3 and 4 wardrobe sets; the four masks of Credit Check's mask choice (1.49.0); and
+  the 9 garments around Thrillbillies, the Mud Club race (1.50.0) (tools/gen_storyitems.py says how they were found).
   The 26 luxury watches (garment_s01_watch*, 14 for Lucia, 12 for Jason) are tagged watch (1.50.0, issue #116): gang
   hideouts hand them out, so the bulk adds leave them out unless they are included.
 """
@@ -2392,7 +2392,7 @@ ITEMS = (
     {"id":"2ecbe6be","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["edited"],"n":"garment_s01_tshirtcrewneck_mr1_041_020"},
     {"id":"2ed4a07b","k":"clothing","l":4,"c":"J","s":"022bd537","cat":"tops","tg":["game"],"n":"garment_s01_jacketbomber_mr1_005_006"},
     {"id":"2edd5116","k":"clothing","l":4,"c":"J","s":"a037e99f","cat":"hats","tg":["edited"],"n":"garment_s01_hatcapcasual_mr1_000_003"},
-    {"id":"2ee206ee","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["game"],"n":"garment_s01_tshirtcrewneck_mr1_012_008"},
+    {"id":"2ee206ee","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["game","story"],"sn":"Given around Thrillbillies, Billy's Mud Club race (Chapter 2; a side mission), or Dubious Provenance (Chapter 3); owning it before may stop the Mud Club mission starting","n":"garment_s01_tshirtcrewneck_mr1_012_008"},
     {"id":"2ee664f4","k":"clothing","l":4,"c":"L","s":"f3c4b861","cat":"tops","tg":["edited"],"n":"garment_s01_shirtcasual_fr1_007_001"},
     {"id":"2eed1c67","k":"clothing","l":4,"c":"L","s":"671df70d","cat":"glasses","tg":["game"],"n":"garment_s01_shadessquare_fr1_004_010"},
     {"id":"2f026d24","k":"clothing","l":4,"c":"J","s":"a037e99f","cat":"hats","tg":["edited"],"n":"garment_s01_hatcapcasual_mr1_006_019"},
@@ -2599,7 +2599,7 @@ ITEMS = (
     {"id":"3a4ef57c","k":"clothing","l":4,"c":"J","s":"a037e99f","cat":"hats","tg":["edited"]},
     {"id":"3a52a2c8","k":"clothing","l":4,"c":"L","s":"a037e99f","cat":"hats","tg":["edited"],"n":"garment_s01_hatbucket_fr1_005_022"},
     {"id":"3a5f1675","k":"clothing","l":4,"c":"L","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_pantscargo_fr1_016_007"},
-    {"id":"3a8aaeef","k":"clothing","l":4,"c":"J","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_pantsdress_mr1_015_003"},
+    {"id":"3a8aaeef","k":"clothing","l":4,"c":"J","s":"7b3af719","cat":"bottoms","tg":["game","story"],"sn":"Given around Thrillbillies, Billy's Mud Club race (Chapter 2; a side mission), or Dubious Provenance (Chapter 3); owning it before may stop the Mud Club mission starting","n":"garment_s01_pantsdress_mr1_015_003"},
     {"id":"3aa10747","k":"clothing","l":4,"c":"L","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_shortsjeans_fr1_016_001"},
     {"id":"3acc2404","k":"clothing","l":4,"c":"L","s":"025dd593","cat":"tops","tg":["edited"]},
     {"id":"3ad0ce8d","k":"clothing","l":4,"c":"J","s":"a037e99f","cat":"hats","tg":["edited"],"n":"garment_s01_hatcapcasual_mr1_008_013"},
@@ -3094,7 +3094,7 @@ ITEMS = (
     {"id":"56d5aeb6","k":"clothing","l":4,"c":"L","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoessandals_fr1_003_006"},
     {"id":"56d63153","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["edited"]},
     {"id":"5707bef0","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["edited"],"n":"garment_s01_tanktopcasual_mr1_011_007"},
-    {"id":"57091078","k":"clothing","l":4,"c":"L","s":"85fc2386","cat":"shoes","tg":["game"],"n":"garment_s01_shoescourts_fr1_015_009"},
+    {"id":"57091078","k":"clothing","l":4,"c":"L","s":"85fc2386","cat":"shoes","tg":["game","story"],"sn":"Given around Thrillbillies, Billy's Mud Club race (Chapter 2; a side mission), or Dubious Provenance (Chapter 3); owning it before may stop the Mud Club mission starting","n":"garment_s01_shoescourts_fr1_015_009"},
     {"id":"570e59da","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoesflipflops_mr1_001_020"},
     {"id":"57110719","k":"clothing","l":4,"c":"J","s":"a037e99f","cat":"hats","tg":["edited"],"n":"garment_s01_hatcapcasual_mr1_008_016"},
     {"id":"572082d2","k":"clothing","l":4,"c":"J","s":"a94cdcc3","cat":"jewellery","tg":["edited"]},
@@ -3393,7 +3393,7 @@ ITEMS = (
     {"id":"692a9f4d","k":"clothing","l":4,"c":"J","s":"f3c4b861","cat":"tops","tg":["game","story"],"sn":"Given early in Chapter 4, after Hidden Charges and before Too Much Baggage","n":"garment_s01_shirtcasual_mr1_017_039"},
     {"id":"69318308","k":"clothing","l":4,"c":"L","s":"75eb6957","cat":"underwear","tg":["game","story"],"sn":"Given early in Chapter 4, after Hidden Charges and before Too Much Baggage","n":"garment_s01_undiesgstring_fr1_004_005"},
     {"id":"69652a27","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoessandals_mr1_012_002"},
-    {"id":"6970846a","k":"clothing","l":4,"c":"L","s":"7b3af719","cat":"tops","tg":["game"],"n":"garment_s01_dressmini_fr1_020_005"},
+    {"id":"6970846a","k":"clothing","l":4,"c":"L","s":"7b3af719","cat":"tops","tg":["game","story"],"sn":"Given around Thrillbillies, Billy's Mud Club race (Chapter 2; a side mission), or Dubious Provenance (Chapter 3); owning it before may stop the Mud Club mission starting","n":"garment_s01_dressmini_fr1_020_005"},
     {"id":"6976bd84","k":"clothing","l":4,"c":"L","s":"85fc2386","cat":"shoes","tg":["game"],"n":"garment_s01_shoessneakers_fr1_016_006"},
     {"id":"698fbd46","k":"clothing","l":4,"c":"J","s":"022bd537","cat":"tops","tg":["edited"],"n":"garment_s01_jacketsuit_mr1_000_024"},
     {"id":"69a0931f","k":"clothing","l":4,"c":"J","s":"7b3af719","cat":"bottoms","tg":["edited"],"n":"garment_s01_pantsjeans_mr1_045_034"},
@@ -4007,7 +4007,7 @@ ITEMS = (
     {"id":"8d1213b0","k":"clothing","l":4,"c":"J","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_pantscargo_mr1_000_007"},
     {"id":"8d1af985","k":"clothing","l":4,"c":"L","s":"025dd593","cat":"tops","tg":["edited"]},
     {"id":"8d2478da","k":"clothing","l":4,"c":"L","s":"7b3af719","cat":"bottoms","tg":["game"]},
-    {"id":"8d2fbcf5","k":"clothing","l":4,"c":"L","s":"a037e99f","cat":"hats","tg":["game"],"n":"garment_s01_hatcapcasual_fr1_009_003"},
+    {"id":"8d2fbcf5","k":"clothing","l":4,"c":"L","s":"a037e99f","cat":"hats","tg":["game","story"],"sn":"Given around Thrillbillies, Billy's Mud Club race (Chapter 2; a side mission), or Dubious Provenance (Chapter 3); owning it before may stop the Mud Club mission starting","n":"garment_s01_hatcapcasual_fr1_009_003"},
     {"id":"8d415a60","k":"clothing","l":4,"c":"J","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_pantsjeans_mr1_045_032"},
     {"id":"8d5b76c8","k":"clothing","l":4,"c":"L","s":"a037e99f","cat":"hats","tg":["edited"]},
     {"id":"8d655b8f","k":"clothing","l":4,"c":"L","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_skirtpencil_fr1_012_006"},
@@ -4247,7 +4247,7 @@ ITEMS = (
     {"id":"9c3a941c","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["edited"]},
     {"id":"9c3f71ec","k":"clothing","l":4,"c":"L","s":"022bd537","cat":"tops","tg":["edited"]},
     {"id":"9c42da8a","k":"clothing","l":4,"c":"L","s":"85fc2386","cat":"shoes","tg":["game"],"n":"garment_s01_shoesflipflops_fr1_002_007"},
-    {"id":"9c4880c9","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["game"],"n":"garment_s01_shoescanvas_mr1_001_001"},
+    {"id":"9c4880c9","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["game","story"],"sn":"Given around Thrillbillies, Billy's Mud Club race (Chapter 2; a side mission), or Dubious Provenance (Chapter 3); owning it before may stop the Mud Club mission starting","n":"garment_s01_shoescanvas_mr1_001_001"},
     {"id":"9c48837d","k":"clothing","l":4,"c":"L","s":"022bd537","cat":"tops","tg":["edited"],"n":"garment_s01_jacketbomber_fr1_003_007"},
     {"id":"9c490a36","k":"clothing","l":4,"c":"L","s":"671df70d","cat":"glasses","tg":["game"],"n":"garment_s01_shadesrectangle_fr1_004_003"},
     {"id":"9c585364","k":"clothing","l":4,"c":"L","s":"85fc2386","cat":"shoes","tg":["game"],"n":"garment_s01_bootslogger_fr1_000_006"},
@@ -4509,7 +4509,7 @@ ITEMS = (
     {"id":"abefd234","k":"clothing","l":4,"c":"L","s":"f3c4b861","cat":"tops","tg":["game"],"n":"garment_s01_shirtcrop_fr1_002_014"},
     {"id":"abfccb87","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoessneakers_mr1_025_009"},
     {"id":"ac060920","k":"clothing","l":4,"c":"J","s":"a037e99f","cat":"hats","tg":["edited"]},
-    {"id":"ac0c448a","k":"clothing","l":4,"c":"J","s":"022bd537","cat":"tops","tg":["game"],"n":"garment_s01_jacketsuit_mr1_000_005"},
+    {"id":"ac0c448a","k":"clothing","l":4,"c":"J","s":"022bd537","cat":"tops","tg":["game","story"],"sn":"Given around Thrillbillies, Billy's Mud Club race (Chapter 2; a side mission), or Dubious Provenance (Chapter 3); owning it before may stop the Mud Club mission starting","n":"garment_s01_jacketsuit_mr1_000_005"},
     {"id":"ac3f730f","k":"clothing","l":4,"c":"L","s":"025dd593","cat":"tops","tg":["edited"]},
     {"id":"ac401bca","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["game"],"n":"garment_s01_tshirtsports_mr1_001_005"},
     {"id":"ac4ae783","k":"clothing","l":4,"c":"L","s":"022bd537","cat":"tops","tg":["edited"],"n":"garment_s01_jacketdenim_fr1_006_011"},
@@ -4560,7 +4560,7 @@ ITEMS = (
     {"id":"aea8aef5","k":"clothing","l":4,"c":"L","s":"671df70d","cat":"glasses","tg":["game"],"n":"garment_s01_shadesrectangle_fr1_004_004"},
     {"id":"aeb49580","k":"clothing","l":4,"c":"J","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_pantsjeans_mr1_040_014"},
     {"id":"aeb810c7","k":"clothing","l":4,"c":"J","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_pantscargo_mr1_019_011"},
-    {"id":"aec558f3","k":"clothing","l":4,"c":"J","s":"671df70d","cat":"glasses","tg":["game"],"n":"garment_s01_shadessquare_mr1_020_001"},
+    {"id":"aec558f3","k":"clothing","l":4,"c":"J","s":"671df70d","cat":"glasses","tg":["game","story"],"sn":"Given around Thrillbillies, Billy's Mud Club race (Chapter 2; a side mission), or Dubious Provenance (Chapter 3); owning it before may stop the Mud Club mission starting","n":"garment_s01_shadessquare_mr1_020_001"},
     {"id":"aecf5ab9","k":"clothing","l":4,"c":"J","s":"a037e99f","cat":"hats","tg":["edited"]},
     {"id":"aee56e48","k":"clothing","l":4,"c":"J","s":"a037e99f","cat":"hats","tg":["edited"],"n":"garment_s01_hatcapcasual_mr1_006_028"},
     {"id":"aeed4cf1","k":"clothing","l":4,"c":"J","s":"f3c4b861","cat":"tops","tg":["game"],"n":"garment_s01_shirtdress_mr1_000_022"},
@@ -5755,7 +5755,7 @@ ITEMS = (
     {"id":"f91fbe0e","k":"clothing","l":4,"c":"L","s":"025dd593","cat":"tops","tg":["edited"],"n":"garment_s01_tshirtcrewneck_fr1_028_004"},
     {"id":"f921a8fc","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoesflipflops_mr1_006_006"},
     {"id":"f9243806","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["edited"],"n":"garment_s01_tshirtcrewneck_mr1_014_001"},
-    {"id":"f927f34a","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["game"],"n":"garment_s01_tshirthenley_mr1_000_005"},
+    {"id":"f927f34a","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["game","story"],"sn":"Given around Thrillbillies, Billy's Mud Club race (Chapter 2; a side mission), or Dubious Provenance (Chapter 3); owning it before may stop the Mud Club mission starting","n":"garment_s01_tshirthenley_mr1_000_005"},
     {"id":"f9320839","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["edited"],"n":"garment_s01_tanktopcasual_mr1_001_015"},
     {"id":"f9349e1c","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoesflipflops_mr1_001_022"},
     {"id":"f948afbf","k":"clothing","l":4,"c":"J","s":"025dd593","cat":"tops","tg":["edited"]},
