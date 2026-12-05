@@ -3168,5 +3168,16 @@
 "Only if you’ve looted the gang hideouts’ watches.": "Только если ты уже забрал часы из убежищ банд.",
 "One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "Один слот костюма имеет название, но в нём нет одежды: игра очистила его и не показывает.",
 "{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "Слотов костюмов с названием, но без одежды: {0}. Игра очистила их и не показывает.",
-"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage считает их пустыми и может положить туда костюм (на PS5 ещё не проверено)."
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage считает их пустыми и может положить туда костюм (на PS5 ещё не проверено).",
+"Profile": "Профиль",
+"Keep it as it is": "Оставить как есть",
+"Professional: crimes done cleanly, without casualties": "Professional: чистые преступления без жертв",
+"Hardened: force used, enemies killed when needed": "Hardened: применяет силу и убивает врагов, когда нужно",
+"The game shows this as Professional.": "Игра показывает это как Professional.",
+"The game shows this as Hardened.": "Игра показывает это как Hardened.",
+"The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable.": "Криминальные профили в игре, от лучшего к худшему: Professional, Hardened, Violent, Psycho и Irredeemable.",
+"A higher score is better.": "Чем выше значение, тем лучше.",
+"On a PS5 a score of {0} showed as Professional and {1} to {2} as Hardened.": "На PS5 значение {0} показывалось как Professional, а от {1} до {2} как Hardened.",
+"Where the other three begin isn’t known yet, so only these two are offered.": "Где начинаются остальные три, пока неизвестно, поэтому предлагаются только эти два.",
+"Its level is {0}: shown only, as what it counts isn’t known yet.": "Его уровень {0}: только показывается, так как неизвестно, что он считает."
 }

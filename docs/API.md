@@ -486,6 +486,8 @@ and `errors` says why:
 
 - `player`: `characters`, one per character (`key` `lucia` or `jason`, `name`), with `meter` (attribute slot 24),
   `skills` (the values of slots 9, 10, 13, 14, 15, 19, 20 and 35), `profile` (the criminal profile score),
+  `profileTier` (`professional` or `hardened` where a PS5 has shown the profile for that score, else null),
+  `profileLevel` (the profile's level `$0x5a5b3473`, read only: what it counts isn't known),
   `attributesProblem` (a refusal code when the attributes can't be edited) and `vest`
   (`{"state": "worn" | "stored" | "can_add" | "no_vest" | "unknown", "armour", "max", "owned"}`: `worn` when the vest's
   wardrobe row is equipped and the vest is in the outfit the character has on, the two marks the game sets for a worn
@@ -493,7 +495,9 @@ and `errors` says why:
   `can_add` and `no_vest` for a character with no armour, with or without the vest; `unknown` for anything else);
   `relationship` (`value`, `lowerCap` and `cap`, the range the story allows now, `level`, `locked`, `disabled` and
   `problem`, a refusal code while it can't be changed); and the limits: `meterFull` (100), `skillMin` and `skillMax`
-  (1 and 99), `skillChoices` (60 and 99), `profileMin` and `profileMax` (-100 and 0.25), `profileNewGame` (-25),
+  (1 and 99), `skillChoices` (60 and 99), `profileMin` and `profileMax` (-100 and 4), `profileNewGame` (-25),
+  `profiles` (the picks offered: `{"key", "name", "value", "seen"}`, Professional at +4 and Hardened at -25, `seen` the
+  scores a PS5 showed as that profile),
   `vestArmour` (150).
 - `levels`: `characters`, one per character (`key`, `name` and `levels`: `muscle` (strength), `cardio` and `focus`, each
   `{"value", "stat", "max"}`, counted from 0 as the save keeps them: `value` is the level the game reads, `stat` the
@@ -519,7 +523,7 @@ negative `offset` is refused with HTTP 400 `bad_request`), each with its `key`, 
 `count` for an object or list. `means` names what a value stands for when it is the ID of something
 known (`{"kind": "Item", "text": "…"}`), and `readOnly` or `min` and `max` mark single fields with their own rule,
 the same limits the World tab keeps to: maximum health is read-only; health is 1 to 250; the criminal profile is -100
-to 0.25; the relationship stays within the story's caps and is read-only while the story has it locked or switched
+to 4 and its level is read-only; the relationship stays within the story's caps and is read-only while the story has it locked or switched
 off, and those caps and flags are read-only themselves; the skill slots of a character's attributes go up to 99 and
 slot 24 to 100, and its capacity bars (slots 0 to 3 and their copies 30 to 33, which the World tab sets with their stats
 rows) and running meters (slots 17 and 23) are read-only; an armour part's fArmour goes up to its fMaxArmour, and
@@ -730,7 +734,8 @@ Every key may be left out, and every edit is checked against the save before any
 - `meter` fills attribute slot 24 to 100; `skills` raises slots 9, 10, 13, 14, 15, 19, 20 and 35 to the value given
   (1 to 99). Both only ever raise, and slots 17 and 23 are never written. `player.py` never touches the core slots
   0-3 and 30-33; `growth` below writes four pairs there. The attributes must have their 37 values (`attributes_layout`).
-- `profile` sets the criminal profile, -100 to 0.25, written as the game writes it (float32 with six decimals).
+- `profile` sets the criminal profile, -100 to 4, written as the game writes it (float32 with six decimals). Higher is
+  better: on a PS5 +4 read as Professional and -24.2 to -27 as Hardened (someasshole's TwistIt research).
 - `vest` gives the vest a character owns its armour when that character has none: armour part 1 becomes 150 of 150
   and the outfit's cached-armour flag true. The vest isn't put on (its wardrobe row and the outfit stay as they are),
   and the game shows armour only while the vest is worn, so the player puts it on at a wardrobe in the game. Refused

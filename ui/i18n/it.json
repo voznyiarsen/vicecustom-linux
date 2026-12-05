@@ -3168,5 +3168,16 @@
 "Only if you’ve looted the gang hideouts’ watches.": "Solo se hai già saccheggiato gli orologi dei nascondigli delle gang.",
 "One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "Uno slot outfit ha un nome ma nessun capo: il gioco l’ha svuotato e non lo mostra.",
 "{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "{0} slot outfit hanno un nome ma nessun capo: il gioco li ha svuotati e non li mostra.",
-"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage li conta come vuoti e può metterci un outfit (non ancora testato su PS5)."
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage li conta come vuoti e può metterci un outfit (non ancora testato su PS5).",
+"Profile": "Profilo",
+"Keep it as it is": "Lascialo com’è",
+"Professional: crimes done cleanly, without casualties": "Professional: crimini puliti, senza vittime",
+"Hardened: force used, enemies killed when needed": "Hardened: usa la forza e uccide i nemici se serve",
+"The game shows this as Professional.": "Il gioco lo mostra come Professional.",
+"The game shows this as Hardened.": "Il gioco lo mostra come Hardened.",
+"The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable.": "I profili criminali del gioco, dal migliore al peggiore: Professional, Hardened, Violent, Psycho e Irredeemable.",
+"A higher score is better.": "Un punteggio più alto è migliore.",
+"On a PS5 a score of {0} showed as Professional and {1} to {2} as Hardened.": "Su PS5 un punteggio di {0} è apparso come Professional e da {1} a {2} come Hardened.",
+"Where the other three begin isn’t known yet, so only these two are offered.": "Non si sa ancora dove iniziano gli altri tre, quindi sono proposti solo questi due.",
+"Its level is {0}: shown only, as what it counts isn’t known yet.": "Il suo livello è {0}: solo mostrato, perché non si sa ancora cosa conti."
 }

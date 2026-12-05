@@ -3168,5 +3168,16 @@
 "Only if you’ve looted the gang hideouts’ watches.": "Só se você já saqueou os relógios dos esconderijos das gangues.",
 "One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "Um espaço de roupa tem nome, mas nenhuma peça: o jogo o esvaziou e não o mostra.",
 "{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "{0} espaços de roupa têm nome, mas nenhuma peça: o jogo os esvaziou e não os mostra.",
-"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "O Save Garage conta esses espaços como vazios e pode colocar uma roupa neles (ainda não testado no PS5)."
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "O Save Garage conta esses espaços como vazios e pode colocar uma roupa neles (ainda não testado no PS5).",
+"Profile": "Perfil",
+"Keep it as it is": "Deixar como está",
+"Professional: crimes done cleanly, without casualties": "Professional: crimes limpos, sem vítimas",
+"Hardened: force used, enemies killed when needed": "Hardened: usa a força e mata inimigos quando precisa",
+"The game shows this as Professional.": "O jogo mostra isso como Professional.",
+"The game shows this as Hardened.": "O jogo mostra isso como Hardened.",
+"The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable.": "Os perfis criminosos do jogo, do melhor ao pior: Professional, Hardened, Violent, Psycho e Irredeemable.",
+"A higher score is better.": "Uma pontuação maior é melhor.",
+"On a PS5 a score of {0} showed as Professional and {1} to {2} as Hardened.": "No PS5, uma pontuação de {0} apareceu como Professional e de {1} a {2} como Hardened.",
+"Where the other three begin isn’t known yet, so only these two are offered.": "Ainda não se sabe onde começam os outros três, então só estes dois são oferecidos.",
+"Its level is {0}: shown only, as what it counts isn’t known yet.": "O nível é {0}: só é mostrado, porque ainda não se sabe o que ele conta."
 }

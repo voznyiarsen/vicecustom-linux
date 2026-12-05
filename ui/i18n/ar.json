@@ -3168,5 +3168,16 @@
 "Only if you’ve looted the gang hideouts’ watches.": "فقط إذا كنت قد نهبت ساعات مخابئ العصابات.",
 "One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "خانة زي واحدة لها اسم ولكن بلا ملابس: أفرغتها اللعبة ولا تعرضها.",
 "{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "عدد خانات الأزياء التي لها اسم بلا ملابس: {0}. أفرغتها اللعبة ولا تعرضها.",
-"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "يعدّها Save Garage فارغة وقد يضع فيها زيًا (لم يُختبر على PS5 بعد)."
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "يعدّها Save Garage فارغة وقد يضع فيها زيًا (لم يُختبر على PS5 بعد).",
+"Profile": "الملف",
+"Keep it as it is": "اتركه كما هو",
+"Professional: crimes done cleanly, without casualties": "Professional: جرائم نظيفة بلا ضحايا",
+"Hardened: force used, enemies killed when needed": "Hardened: يستخدم القوة ويقتل الأعداء عند الحاجة",
+"The game shows this as Professional.": "تعرض اللعبة هذا على أنه Professional.",
+"The game shows this as Hardened.": "تعرض اللعبة هذا على أنه Hardened.",
+"The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable.": "ملفات الإجرام في اللعبة من الأفضل إلى الأسوأ: Professional وHardened وViolent وPsycho وIrredeemable.",
+"A higher score is better.": "القيمة الأعلى أفضل.",
+"On a PS5 a score of {0} showed as Professional and {1} to {2} as Hardened.": "على PS5 ظهرت القيمة {0} على أنها Professional والقيم من {1} إلى {2} على أنها Hardened.",
+"Where the other three begin isn’t known yet, so only these two are offered.": "لا يُعرف بعد أين تبدأ الثلاثة الأخرى، لذا لا يُعرض إلا هذان.",
+"Its level is {0}: shown only, as what it counts isn’t known yet.": "مستواه {0}: يُعرض فقط، لأن ما يعدّه غير معروف بعد."
 }

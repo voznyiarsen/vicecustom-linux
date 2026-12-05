@@ -3168,5 +3168,16 @@
 "Only if you’ve looted the gang hideouts’ watches.": "Solo si ya has saqueado los relojes de los escondites de las bandas.",
 "One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "Un hueco de atuendo tiene nombre pero ninguna prenda: el juego lo vació y no lo muestra.",
 "{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "{0} huecos de atuendo tienen nombre pero ninguna prenda: el juego los vació y no los muestra.",
-"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage los cuenta como vacíos y puede poner un atuendo en ellos (aún no probado en una PS5)."
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage los cuenta como vacíos y puede poner un atuendo en ellos (aún no probado en una PS5).",
+"Profile": "Perfil",
+"Keep it as it is": "Dejarlo como está",
+"Professional: crimes done cleanly, without casualties": "Professional: delitos limpios, sin víctimas",
+"Hardened: force used, enemies killed when needed": "Hardened: usa la fuerza y mata enemigos cuando hace falta",
+"The game shows this as Professional.": "El juego lo muestra como Professional.",
+"The game shows this as Hardened.": "El juego lo muestra como Hardened.",
+"The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable.": "Los perfiles criminales del juego, de mejor a peor: Professional, Hardened, Violent, Psycho e Irredeemable.",
+"A higher score is better.": "Una puntuación más alta es mejor.",
+"On a PS5 a score of {0} showed as Professional and {1} to {2} as Hardened.": "En una PS5, una puntuación de {0} se mostró como Professional y de {1} a {2} como Hardened.",
+"Where the other three begin isn’t known yet, so only these two are offered.": "Aún no se sabe dónde empiezan los otros tres, así que solo se ofrecen estos dos.",
+"Its level is {0}: shown only, as what it counts isn’t known yet.": "Su nivel es {0}: solo se muestra, porque aún no se sabe qué cuenta."
 }

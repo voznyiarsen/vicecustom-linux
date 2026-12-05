@@ -3168,5 +3168,16 @@
 "Only if you’ve looted the gang hideouts’ watches.": "ギャングのアジトの腕時計をすでに奪った場合のみ。",
 "One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "名前だけで衣服のない衣装スロットが1つあります：ゲームが空にしたもので、一覧には表示されません。",
 "{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "名前だけで衣服のない衣装スロットが{0}個あります：ゲームが空にしたもので、一覧には表示されません。",
-"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage はこれらを空きとして数え、そこに衣装を入れることがあります（PS5 ではまだ未検証）。"
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage はこれらを空きとして数え、そこに衣装を入れることがあります（PS5 ではまだ未検証）。",
+"Profile": "プロフィール",
+"Keep it as it is": "現状のまま",
+"Professional: crimes done cleanly, without casualties": "Professional：犠牲者を出さずにきれいに犯行",
+"Hardened: force used, enemies killed when needed": "Hardened：力を使い、必要なら敵を殺す",
+"The game shows this as Professional.": "ゲームではこれは Professional と表示されます。",
+"The game shows this as Hardened.": "ゲームではこれは Hardened と表示されます。",
+"The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable.": "ゲームの犯罪プロフィールは、良い順に Professional、Hardened、Violent、Psycho、Irredeemable です。",
+"A higher score is better.": "値が高いほど良い状態です。",
+"On a PS5 a score of {0} showed as Professional and {1} to {2} as Hardened.": "PS5 では値 {0} が Professional、{1}～{2} が Hardened と表示されました。",
+"Where the other three begin isn’t known yet, so only these two are offered.": "他の3つがどこから始まるかはまだ分からないため、この2つだけを選べます。",
+"Its level is {0}: shown only, as what it counts isn’t known yet.": "レベルは {0} です：何を数えているかまだ分からないため、表示のみです。"
 }

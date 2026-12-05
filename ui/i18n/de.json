@@ -3168,5 +3168,16 @@
 "Only if you’ve looted the gang hideouts’ watches.": "Nur wenn du die Uhren der Gangverstecke schon geplündert hast.",
 "One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.": "Ein Outfit-Platz hat einen Namen, aber keine Kleidungsstücke: Das Spiel hat ihn geleert und zeigt ihn nicht an.",
 "{0} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.": "{0} Outfit-Plätze haben einen Namen, aber keine Kleidungsstücke: Das Spiel hat sie geleert und zeigt sie nicht an.",
-"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage zählt sie als leer und kann dort ein Outfit ablegen (noch nicht auf einer PS5 getestet)."
+"Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).": "Save Garage zählt sie als leer und kann dort ein Outfit ablegen (noch nicht auf einer PS5 getestet).",
+"Profile": "Profil",
+"Keep it as it is": "So lassen, wie es ist",
+"Professional: crimes done cleanly, without casualties": "Professional: Verbrechen sauber begangen, ohne Opfer",
+"Hardened: force used, enemies killed when needed": "Hardened: Gewalt eingesetzt, Feinde getötet, wenn nötig",
+"The game shows this as Professional.": "Das Spiel zeigt das als Professional an.",
+"The game shows this as Hardened.": "Das Spiel zeigt das als Hardened an.",
+"The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable.": "Die kriminellen Profile des Spiels, vom besten zum schlechtesten: Professional, Hardened, Violent, Psycho und Irredeemable.",
+"A higher score is better.": "Ein höherer Wert ist besser.",
+"On a PS5 a score of {0} showed as Professional and {1} to {2} as Hardened.": "Auf einer PS5 wurde ein Wert von {0} als Professional angezeigt und {1} bis {2} als Hardened.",
+"Where the other three begin isn’t known yet, so only these two are offered.": "Wo die anderen drei beginnen, ist noch nicht bekannt, deshalb werden nur diese zwei angeboten.",
+"Its level is {0}: shown only, as what it counts isn’t known yet.": "Seine Stufe ist {0}: nur angezeigt, da noch nicht bekannt ist, was sie zählt."
 }
