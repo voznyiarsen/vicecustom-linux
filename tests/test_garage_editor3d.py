@@ -105,6 +105,9 @@ class ThePage(unittest.TestCase):
         self.assertIn("{mods: {...a.mods}}", app)
         self.assertIn("if (Object.keys(g.mods || {}).length || Object.values(g.add).some(a => a.mods && Object.keys(a.mods).length)) return true;", app)
         self.assertIn('not tested on a PS5', app)
+        # its buttons (Load, turn, zoom, paint) are handled before the ga- actions, which would swallow nothing of theirs
+        # but must not be the only place they are looked for
+        self.assertLess(app.index("if (a.startsWith('ge-')) { geAct(b); return; }"), app.index("    if (a.startsWith('ga-')) {                  // Garage"))
 
     def test_joaat_matches_the_engine(self):
         import sys
