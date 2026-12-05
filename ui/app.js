@@ -301,7 +301,8 @@
   const S = {
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
-    preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, wd: {who: 'lucia', cat: 'tops', q: '', gun: null, game: false, story: false, watch: false, limit: 120},
+    preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, garments: null, outfitArt: null,
+    wd: {who: 'lucia', sub: 'clothing', cat: 'tops', gearCat: 'weapons', q: '', gun: null, partKind: '', game: false, story: false, watch: false, view: 'grid', ofQ: '', ofFilter: 'all', ofOpen: {}, limit: 120},
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: false, target: null, replaceFor: null, open: {},
                      sub: 'mine', mineQ: '', garageKey: '', looseFilter: '', propFilter: 'all'},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
@@ -2442,6 +2443,37 @@
     ['jewellery', 'Jewellery and watches', 1], ['underwear', 'Underwear and swimwear', 1], ['bags', 'Bags and gloves', 1], ['other', 'Other clothing', 1],
     ['cosmetics', 'Makeup, nails and grillz'], ['piercings', 'Piercings'], ['hair', 'Hair'], ['tattoos', 'Tattoos'], ['phone', 'Phone cases and mods'],
     ['weapons', 'Weapons'], ['gear', 'Weapon parts']];
+  const WD_CAT_ICON = {tops: 'shirt', bottoms: 'pants', shoes: 'shoe', hats: 'hat', glasses: 'glasses', jewellery: 'gem', underwear: 'tag',
+    bags: 'bag', other: 'hanger', cosmetics: 'sparkles', piercings: 'gem', hair: 'scissors', tattoos: 'palette', phone: 'phone', weapons: 'gun', gear: 'wrench'};
+  const WD_STYLE_GROUPS = [
+    ['Clothing', ['tops', 'bottoms', 'shoes', 'hats', 'glasses', 'jewellery', 'underwear', 'bags', 'other']],
+    ['Salon & body', ['cosmetics', 'piercings', 'hair', 'tattoos'], true],
+    ['Phone cases and mods', ['phone']],
+  ];
+  const WD_STYLE_SET = new Set(WD_STYLE_GROUPS.flatMap(([, ids]) => ids));
+  const wdActiveCat = () => S.wd.sub === 'weapons' ? (S.wd.gearCat === 'gear' ? 'gear' : 'weapons') : (WD_STYLE_SET.has(S.wd.cat) ? S.wd.cat : 'tops');
+  function wdItemIcon(e) {
+    if (!e) return 'shirt';
+    if (e.k === 'weapon') return weaponIcon(e.n);
+    if (e.k === 'weapon_kit') return e.b ? 'gun' : 'sparkles';
+    if (e.k === 'camo' || e.k === 'finish') return 'palette';
+    if (e.k === 'attachment') return 'wrench';
+    return WD_CAT_ICON[e.cat] || 'shirt';
+  }
+  function wdGarmentIcon(id, cat, slotName) {
+    const e = WDX?.byId?.get(id);
+    if (e) return wdItemIcon(e);
+    if (cat && WD_CAT_ICON[cat]) return WD_CAT_ICON[cat];
+    const s = String(slotName || '').toLowerCase();
+    if (/shoe|boot|foot/.test(s)) return 'shoe';
+    if (/hat|head|mask|helmet/.test(s)) return 'hat';
+    if (/glass|eye/.test(s)) return 'glasses';
+    if (/lower|pant|leg|skirt|short/.test(s)) return 'pants';
+    if (/bag|glove|hand/.test(s)) return 'bag';
+    if (/watch|neck|ring|wrist|ear|jewel/.test(s)) return 'gem';
+    if (/hair/.test(s)) return 'scissors';
+    return 'shirt';
+  }
   // Other parts of this section plug in here, each a category of its own after Weapon parts, shown for the character picked
   // above: {id, name, count: (s, who) => number, picked: (s, who) => number, main: (s, who) => html}. The Outfit editor
   // follows Saved outfits, which links to it. Their edits travel in
@@ -2459,8 +2491,263 @@
   const WD_PAGE = 120, WD_PART = ['attachment', 'camo', 'finish'], WD_ORDER = {weapon: 0, weapon_kit: 1, attachment: 2, camo: 2, finish: 2};
   const WD_STRIP = /^(garment_s01_|weaponmod_[a-z]+_[a-z0-9]+_|weaponkit_[a-z]+_[a-z0-9]+_|weaponspec_|phone_mod_)/;
   let WDX = null;                                // the catalogue, indexed once it has come
+  let GMX = null;                                // /api/garments (3D explorer links, outfit links, PS5 visual notes)
   const wdKey = (who, id, gun) => `${who}|${id}|${gun || ''}`;
   const whoName = who => who === 'jason' ? 'Jason' : 'Lucia';
+
+  // Garments metadata (GET /api/garments: 3D model links on GTA VI Explorer, 3D outfit links, PS5 visual notes)
+  // and local user-supplied outfit screenshots (GET /api/outfit-art: ui/art/outfits/ and <DATA>/outfit-art/).
+  function gmIndex() {
+    if (GMX || !S.garments || S.garments.failed) return GMX;
+    const G = S.garments, byId = new Map(), outfits = new Map();
+    for (const g of G.garments || []) byId.set(g.id, g);
+    for (const o of G.outfits || []) outfits.set(o.id, o);
+    const explorer = G.explorer || {item: 'https://six.mics.dev/clothes?item=', outfit: 'https://six.mics.dev/customize?who={who}&outfit={n}'};
+    return (GMX = {byId, outfits, slots: G.slots || {}, states: G.states || {}, explorer});
+  }
+  async function gmLoad() {
+    if (S.garments) return;
+    S.garments = {loading: true};
+    try {
+      S.garments = await api('/api/garments');
+      GMX = null;
+      gmIndex();
+      if (S.tab === 'wardrobe' && viewFor(S.state) === 'edit') { S.mainKey = ''; renderMain(); }
+    } catch (e) { S.garments = {failed: e.code || 'request_failed'}; }
+  }
+  async function oaLoad(force = false) {
+    if (S.outfitArt && !force) return S.outfitArt;
+    try {
+      const r = await api('/api/outfit-art');
+      S.outfitArt = r && typeof r.items === 'object' ? r : {items: {}};
+    } catch (e) { S.outfitArt = {items: {}, failed: e.code || 'request_failed'}; }
+    if (S.tab === 'wardrobe' && viewFor(S.state) === 'edit') { S.mainKey = ''; renderMain(); }
+    return S.outfitArt;
+  }
+  function gmItemLink(id) {
+    const G = gmIndex(), g = G?.byId.get(id);
+    if (!g) return null;
+    if (g.link) return {url: G.explorer.item + encodeURIComponent(g.link), candidate: false};
+    if (g.candidates?.length) return {url: G.explorer.item + encodeURIComponent(g.candidates[0]), candidate: true};
+    return null;
+  }
+  function gmOutfitLink(id, who) {
+    const G = gmIndex(), m = G?.outfits.get(id);
+    if (!Array.isArray(m?.explorer)) return null;
+    const [n, matched, total] = m.explorer;
+    const w = who || m.who || 'lucia';
+    return {url: G.explorer.outfit.replace('{who}', encodeURIComponent(w)).replace('{n}', encodeURIComponent(String(n))),
+      exact: matched === total, matched, total};
+  }
+  const gmNote = id => gmIndex()?.byId.get(id)?.note || '';
+  function gmLinkBtn(id, compact = true) {
+    const lk = gmItemLink(id);
+    if (!lk) return '';
+    const title = lk.candidate ? 'Possible 3D model on GTA VI Explorer' : 'View 3D model on GTA VI Explorer';
+    const label = compact ? (lk.candidate ? '3D?' : '3D') : (lk.candidate ? 'Possible 3D model' : 'View 3D model');
+    return `<a class="wd-3d-link${compact ? ' is-sm' : ''}${lk.candidate ? ' is-cand' : ''}" href="${esc(lk.url)}" target="_blank" rel="noopener noreferrer" title="${esc(T(title))}" aria-label="${esc(T(title))}"><span${compact ? ' data-no-i18n' : ''}>${esc(label)}</span>${ic('external', 1)}</a>`;
+  }
+  const outfitArtSlug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function outfitArtFor({id, who, slot, slotNum, title, variant} = {}) {
+    const map = S.outfitArt?.items || {};
+    const slug = outfitArtSlug(title), vSlug = outfitArtSlug(variant);
+    const keys = [
+      id && id.toLowerCase(),
+      who && slot && `${who}-${slot.toLowerCase()}`,
+      who && slot && `${who[0]}-${slot.toLowerCase()}`,
+      who && slotNum && `${who}-slot-${slotNum}`,
+      who && slug && vSlug && `${who}-${slug}-${vSlug}`,
+      who && slug && `${who}-${slug}`,
+    ].filter(Boolean);
+    for (const k of keys) if (map[k]) return {src: map[k], key: k, removable: map[k].startsWith('/api/outfit-art/')};
+    const art = id && ART.outfits?.[id];
+    return art ? {src: `art/outfits/${art[1]}`, width: art[2], height: art[3], key: id, removable: false} : null;
+  }
+  async function oaUpload(key, file) {
+    if (!key || !file) return;
+    if (file.size > 16 * 1024 * 1024) { toast('That image is larger than 16 MB.', 'error'); return; }
+    try {
+      const r = await api('/api/outfit-art?key=' + encodeURIComponent(key), new Blob([await file.arrayBuffer()], {type: 'application/octet-stream'}));
+      S.outfitArt = r && typeof r.items === 'object' ? r : {items: {}};
+      wdRender(true);
+      toast('Outfit photo saved.', 'ok');
+    } catch (e) {
+      toast(e.code === 'bad_image' ? 'Choose a PNG, JPG or WebP image.' : 'Couldn’t save that photo.', 'error');
+    }
+  }
+  async function oaRemove(key) {
+    if (!key) return;
+    try {
+      const r = await api('/api/outfit-art/remove', {key});
+      S.outfitArt = r && typeof r.items === 'object' ? r : {items: {}};
+      wdRender(true);
+      toast('Outfit photo removed.', 'ok');
+    } catch (e) {
+      toast('Couldn’t remove that photo.', 'error');
+    }
+  }
+
+  // Live interactive body-slot ("paper doll") outfit preview shared by Outfit editor and Saved outfits.
+  const DOLL_ZONES = [
+    ['head', 'Head', 'hat'],
+    ['face', 'Face', 'glasses'],
+    ['neck', 'Neck', 'gem'],
+    ['torso', 'Torso', 'shirt'],
+    ['hands', 'Hands', 'sparkles'],
+    ['waist', 'Waist & gear', 'bag'],
+    ['legs', 'Legs', 'pants'],
+    ['feet', 'Feet', 'shoe'],
+  ];
+  function dollZoneOf(k) {
+    const id = k.id, e = WDX?.byId?.get(id), g = gmIndex()?.byId.get(id);
+    const slot = (k.slot || e?.s || g?.slot || '').toLowerCase();
+    const slotName = (k.slotName || gmIndex()?.slots?.[slot] || '').toLowerCase();
+    const cat = (k.cat || e?.cat || g?.cat || '').toLowerCase();
+    const text = `${k.label || ''} ${k.name || ''} ${e?.name || ''} ${e?.n || ''} ${g?.label || ''} ${g?.name || ''} ${g?.type || ''}`.toLowerCase();
+    if (slot === '1023711e' || /\b(?:fullbody|bodysuit|boilersuit|jumpsuit|wetsuit|hospital gown|dress)\b/.test(text)) return ['torso', 'legs'];
+    if (slotName === 'slotid_wardrobe_headwear_02' || slot === '54c8d2be' || slot === '1078a25f') return ['head'];
+    if (slotName === 'slotid_wardrobe_eyewear' || slotName === 'slotid_wardrobe_headwear_03' || slotName === 'slotid_wardrobe_piercing') return ['face'];
+    if (slotName === 'slotid_wardrobe_necklace') return ['neck'];
+    if (slotName.startsWith('slotid_wardrobe_upper_layer') || slotName === 'slotid_wardrobe_undergarments_upper' || slot === 'f3d6b88d') return ['torso'];
+    if (slotName === 'slotid_wardrobe_gloves' || slotName.startsWith('slotid_wardrobe_wristwear') || slot === '259c49af') return ['hands'];
+    if (slotName === 'slotid_wardrobe_lower_layer_02' || slotName === 'slotid_wardrobe_undergarments_lower' || slot === '69705384') return ['legs'];
+    if (slotName.startsWith('slotid_wardrobe_footwear')) return ['feet'];
+    if (/mask|goggle|glass|eyewear|visor|bandana|piercing|earring/.test(text)) return ['face'];
+    if (/\b(?:hats?|caps?|helmets?|beanies?|headphones?|crown)\b/.test(text)) return ['head'];
+    if (/neck|choker|scarf|collar|lanyard|pendant|chain|\bties?\b/.test(text)) return ['neck'];
+    if (/glove|watch|bracelet|\brings?\b|wrist|bangle|sleeve|cuff|arm guard/.test(text)) return ['hands'];
+    if (/belt|holster|bag|backpack|pouch|satchel|sling|waist|\bcape\b|air tank|scuba tank|harness/.test(text)) return ['waist'];
+    if (/boot|shoe|sneaker|heel|sandal|sock|slipper|loafer|flipflop|flipper|footwear/.test(text)) return ['feet'];
+    if (/pant|jean|short|skirt|trouser|tight|stocking|legging|brief|boxer|thong|g-?string|bottom|trunk|swim/.test(text)) return ['legs'];
+    if (/shirt|top|jacket|coat|vest|hoodie|sweater|blazer|corset|bra|pastie|armour|armor|polo|blouse|cardigan|gilet|tank top/.test(text)) return ['torso'];
+    if (cat === 'hats') return ['head'];
+    if (cat === 'glasses' || cat === 'piercings') return ['face'];
+    if (cat === 'jewellery') return ['neck'];
+    if (cat === 'tops') return ['torso'];
+    if (cat === 'bags') return ['waist'];
+    if (cat === 'bottoms' || cat === 'underwear') return ['legs'];
+    if (cat === 'shoes') return ['feet'];
+    return ['other'];
+  }
+  function dollAnalyze(who, kits, extraProps = [], stateMap = null) {
+    const G = gmIndex(), slotHits = new Map(), items = [];
+    const lookupState = st => {
+      if (!st || st === '44e21c90') return '';
+      const w = stateMap?.[st] || G?.states?.[st];
+      return w ? w.replace(/_/g, ' ') : '0x' + st.toUpperCase();
+    };
+    const pushItem = (raw, isProp) => {
+      const id = raw.id, e = WDX?.byId?.get(id), g = G?.byId.get(id);
+      const slot = (raw.slot || e?.s || g?.slot || '').toLowerCase() || null;
+      const slotName = raw.slotName || (slot && G?.slots?.[slot]) || '';
+      const p = gnParts(id, raw.labelParts);
+      const label = raw.displayName || (p && p[4] !== 'kind' ? p[0] : null) || g?.label || (e && (e.t || e.n) ? e.name : null)
+        || (p ? p[0] : null) || (raw.name && !/^garment_/.test(raw.name) ? raw.name : null) || 'Costume piece';
+      const detail = p && p[4] !== 'kind' ? gnDetail(p) : '';
+      const zones = dollZoneOf({id, cat: raw.cat || e?.cat || g?.cat, slot, slotName, name: raw.name || e?.n || g?.name, label});
+      const hides = !!g?.hidesOutfit?.includes(who);                 // engine equip.HIDES, through /api/garments
+      const item = {id, label, detail, slot, slotName, zones, fullBody: zones.length > 1, stateWord: isProp ? '' : lookupState(raw.state),
+        isProp, hides, clash: false, link: gmItemLink(id), note: g?.note || '', anon: label === 'Costume piece'};
+      items.push(item);
+      if (!isProp && slot) (slotHits.get(slot) || (slotHits.set(slot, []), slotHits.get(slot))).push(item);
+    };
+    for (const k of kits || []) pushItem(k, false);
+    for (const h of extraProps || []) pushItem(typeof h === 'string' ? {id: h} : h, true);
+    let clashCount = 0;
+    for (const group of slotHits.values()) if (group.length > 1) { clashCount++; for (const it of group) it.clash = true; }
+    const hidesCount = items.filter(it => it.hides).length;
+    const byZone = new Map(DOLL_ZONES.map(([z]) => [z, []]));
+    byZone.set('other', []);
+    for (const it of items) {
+      const primary = it.zones[0] || 'other';
+      (byZone.get(primary) || byZone.get('other')).push(it);
+    }
+    const zoneStatus = {};
+    for (const [z] of DOLL_ZONES) {
+      const covering = items.filter(it => it.zones.includes(z));
+      zoneStatus[z] = {on: covering.length > 0, count: covering.length, clash: covering.some(it => it.clash), danger: covering.some(it => it.hides)};
+    }
+    return {items, byZone, zoneStatus, clashCount, hidesCount};
+  }
+  function wdDollSvg(who, zoneStatus) {
+    const zc = z => {
+      const st = zoneStatus[z] || {};
+      return `opv-z opv-z--${z}${st.on ? ' is-on' : ''}${st.clash ? ' is-clash' : ''}${st.danger ? ' is-danger' : ''}`;
+    };
+    const lucia = who !== 'jason';
+    const baseBody = lucia
+      ? `<path class="opv-base" d="M90 28c11 0 18 8 18 19 0 8-4 14-9 17v7l19 8c6 3 10 9 12 18l11 54c1 5-2 10-7 11-4 1-9-2-10-7l-9-41-3 22 10 38c1 6 1 12 0 19l-7 79c-.5 6-5 10-10 10-5 0-9-4-10-9l-5-64-5 64c-1 5-5 9-10 9-5 0-9.5-4-10-10l-7-79c-1-7-1-13 0-19l10-38-3-22-9 41c-1 5-6 8-10 7-5-1-8-6-7-11l11-54c2-9 6-15 12-18l19-8v-7c-5-3-9-9-9-17 0-11 7-19 18-19Z"/>`
+      : `<path class="opv-base" d="M90 26c12 0 19 8 19 20 0 8-4 14-9 18v7l24 8c7 3 12 9 14 19l11 57c1 5-2 10-7 11-5 1-10-2-11-7l-9-43-3 25 6 44-5 88c-.5 6-5 10-11 10-5 0-10-4-10.5-9.5L90 202l-8.5 71.5c-.5 5.5-5.5 9.5-10.5 9.5-6 0-10.5-4-11-10l-5-88 6-44-3-25-9 43c-1 5-6 8-11 7-5-1-8-6-7-11l11-57c2-10 7-16 14-19l24-8v-7c-5-4-9-10-9-18 0-12 7-20 19-20Z"/>`;
+    const torsoPath = lucia
+      ? 'M72 74l18 6 18-6 14 7c3 2 5 6 6 11l3 18-13 3-3 28H65l-3-28-13-3 3-18c1-5 3-9 6-11z'
+      : 'M69 73l21 6 21-6 17 7c4 2 6 6 7 12l3 20-15 3-3 30H60l-3-30-15-3 3-20c1-6 3-10 7-12z';
+    const waistPath = lucia ? 'M64 139h52v14H64z' : 'M60 142h60v14H60z';
+    const legsPath = lucia
+      ? 'M64 152h52l5 22-6 78c-.4 4-3.5 7-7.5 7s-7-3-7.5-7L90 185l-10 67c-.5 4-3.5 7-7.5 7s-7.1-3-7.5-7l-6-78z'
+      : 'M60 155h60l4 24-5 75c-.4 4-3.8 7-8 7s-7.5-3-8-7l-13-68-13 68c-.5 4-3.8 7-8 7s-7.6-3-8-7l-5-75z';
+    // a picture of what the layer list beside it (or the card's button label) says: hidden from screen readers
+    return `<svg class="opv-doll is-${who}" viewBox="0 0 180 310" aria-hidden="true" focusable="false">
+      <ellipse class="opv-pedestal" cx="90" cy="292" rx="52" ry="8"/>
+      ${baseBody}
+      <g class="${zc('legs')}" data-opv-z="legs"><path d="${legsPath}"/></g>
+      <g class="${zc('torso')}" data-opv-z="torso"><path d="${torsoPath}"/></g>
+      <g class="${zc('waist')}" data-opv-z="waist"><rect x="${lucia ? 63 : 59}" y="${lucia ? 139 : 142}" width="${lucia ? 54 : 62}" height="14" rx="5"/></g>
+      <g class="${zc('hands')}" data-opv-z="hands"><rect x="${lucia ? 36 : 33}" y="142" width="17" height="22" rx="7"/><rect x="${lucia ? 127 : 130}" y="142" width="17" height="22" rx="7"/></g>
+      <g class="${zc('feet')}" data-opv-z="feet"><rect x="${lucia ? 64 : 59}" y="264" width="21" height="22" rx="7"/><rect x="${lucia ? 95 : 100}" y="264" width="21" height="22" rx="7"/></g>
+      <g class="${zc('neck')}" data-opv-z="neck"><path d="M77 67c4 8 22 8 26 0l3 8c-6 10-26 10-32 0z"/></g>
+      <g class="${zc('face')}" data-opv-z="face"><rect x="74" y="40" width="32" height="14" rx="6"/></g>
+      <g class="${zc('head')}" data-opv-z="head"><path d="M69 36c2-14 10-20 21-20s19 6 21 20H69z"/></g>
+    </svg>`;
+  }
+  function outfitPreviewHtml({who, title, kits, extraProps = [], stateMap = null, art = null, photoKey = '', explorer = null, compact = false}) {
+    const A = dollAnalyze(who, kits, extraProps, stateMap);
+    const activeZones = DOLL_ZONES.filter(([z]) => (A.byZone.get(z) || []).length > 0);
+    const otherPieces = A.byZone.get('other') || [];
+    const openZones = DOLL_ZONES.filter(([z]) => !A.zoneStatus[z]?.on).map(([, name]) => name);
+    const alerts = [
+      A.clashCount ? `<span class="ga-flag warn">${ic('danger')}Slot clash</span>` : '',
+      A.hidesCount ? `<span class="ga-flag warn">${ic('danger')}Hides outfit on PS5</span>` : '',
+    ].filter(Boolean).join('');
+    const explorerBtn = explorer
+      ? `<a class="btn small quiet opv-3d-btn" href="${esc(explorer.url)}" target="_blank" rel="noopener noreferrer">${ic('external')}<span>3D outfit</span>${explorer.exact ? '' : `<span class="opv-part" data-no-i18n>(${explorer.matched}/${explorer.total})</span>`}</a>` : '';
+    const photoBtns = photoKey ? `<div class="opv-photo-ctl">
+      <label class="btn small quiet of-photo-pick">${ic('image')}<span>${art ? 'Change photo' : 'Set photo'}</span><input type="file" accept="image/webp,image/png,image/jpeg,.webp,.png,.jpg,.jpeg" data-of-photo="${esc(photoKey)}" class="vh"></label>
+      ${art?.removable ? `<button type="button" class="btn small quiet" data-act="of-art-remove" data-key="${esc(art.key)}" title="Remove photo" aria-label="Remove photo">${ic('trash')}</button>` : ''}
+    </div>` : '';
+    const artThumb = art
+      ? `<div class="opv-photo"><button type="button" class="opv-photo-btn pic-btn" data-act="art-preview" data-kind="outfit" data-src="${esc(art.src)}" data-title="${esc(title || whoName(who))}" aria-label="${esc(T(`Preview ${title || whoName(who)}`))}"><img src="${esc(art.src)}" alt="${esc(title || '')}" loading="lazy" decoding="async"></button><span class="wd-zoom-hint" aria-hidden="true">${ic('zoom')}</span></div>` : '';
+    const renderPiece = it => `<li class="opv-piece${it.clash ? ' is-clash' : ''}${it.hides ? ' is-danger' : ''}">
+        <div class="opv-piece-main">
+          <span class="opv-piece-nm"${it.anon ? '' : ' data-no-i18n'}>${esc(it.label)}</span>
+          ${it.detail ? `<span class="opv-piece-det">${esc(it.detail)}</span>` : ''}
+          ${it.fullBody ? '<span class="ga-flag">Full body</span>' : ''}
+          ${it.isProp ? '<span class="ga-flag">Head prop</span>' : ''}
+          ${it.stateWord ? `<span class="ga-flag free" data-no-i18n>${esc(it.stateWord)}</span>` : ''}
+          ${it.clash ? '<span class="ga-flag warn">Slot clash</span>' : ''}
+          ${it.hides ? '<span class="ga-flag warn">Hides outfit on PS5</span>' : ''}
+        </div>
+        ${it.link ? gmLinkBtn(it.id, true) : ''}
+        ${it.note ? `<p class="opv-piece-note">${esc(it.note)}</p>` : ''}</li>`;
+    const zoneList = activeZones.map(([z, label, icon]) => {
+      const list = A.byZone.get(z);
+      const st = A.zoneStatus[z];
+      return `<div class="opv-zgroup${st.clash ? ' is-clash' : ''}${st.danger ? ' is-danger' : ''}" data-opv-group="${z}">
+        <div class="opv-zhead">${ic(icon)}<span>${esc(label)}</span><span class="opv-zcount" data-no-i18n>${nf.format(list.length)}</span></div>
+        <ul class="opv-pieces">${list.map(renderPiece).join('')}</ul></div>`;
+    }).join('');
+    const otherBlock = otherPieces.length ? `<div class="opv-zgroup is-other">
+        <div class="opv-zhead">${ic('hanger')}<span>Other costume pieces</span><span class="opv-zcount" data-no-i18n>${nf.format(otherPieces.length)}</span></div>
+        <ul class="opv-pieces">${otherPieces.map(renderPiece).join('')}</ul></div>` : '';
+    const body = A.items.length
+      ? `<div class="opv-zlist">${zoneList}${otherBlock}</div>${openZones.length ? `<p class="opv-open"><span>Open slots:</span> ${openZones.map(z => `<span>${esc(z)}</span>`).join(', ')}</p>` : ''}`
+      : '<p class="note opv-empty">Empty slot. Add garments below to preview layers.</p>';
+    return `<div class="opv-studio${compact ? ' is-compact' : ''} is-${who}">
+      <div class="opv-stage">${artThumb}<div class="opv-figure">${wdDollSvg(who, A.zoneStatus)}<div class="opv-zstrip" aria-hidden="true">${DOLL_ZONES.map(([z, lab]) => `<span class="opv-dot${A.zoneStatus[z]?.on ? ' is-on' : ''}${A.zoneStatus[z]?.clash ? ' is-clash' : ''}${A.zoneStatus[z]?.danger ? ' is-danger' : ''}" title="${esc(lab)}"></span>`).join('')}</div></div>${photoBtns}</div>
+      <div class="opv-layers">
+        <div class="opv-head"><div class="opv-head-l"><span class="opv-title">Body-slot preview</span>${alerts ? `<span class="ga-flags">${alerts}</span>` : ''}</div>${explorerBtn}</div>
+        ${body}
+      </div></div>`;
+  }
 
   // an item's name: the game's text, else its readable name (gnParts), else its type and numbers (garments) or its id
   // without the prefix, else its hash
@@ -2558,6 +2845,7 @@
   function wdFiltered(file, who, cat, gun) {
     const words = S.wd.q.toLowerCase().split(/\s+/).filter(Boolean);
     let list = wdOffered(file, who, cat, gun);
+    if (cat === 'gear' && S.wd.partKind) list = list.filter(e => e.k === S.wd.partKind);
     if (S.wd.game) list = list.filter(e => e.tg[0] === 'game' || wdVariant(e));
     return words.length ? list.filter(e => words.every(w => e.text.includes(w))) : list;
   }
@@ -2623,46 +2911,126 @@
   const kb = n => nf.format(n > 0 ? Math.max(1, Math.round(n / 1000)) : 0);
   const mb = n => (n / 1e6).toFixed(2);              // 2,080,000 bytes is 2.08 MB
 
+  function wdToolsCount(s, who) {
+    const R = S.items[s.file], d = draftOf(s.file);
+    let avail = 0, staged = 0;
+    const rem = R?.removable?.[who];
+    if (rem?.count) avail++;
+    if (Object.values(d.removeItems || {}).some(x => x.owner === who)) staged++;
+    const v = R?.variantStates;
+    if (v && !v.problem && (v.count || v.garments)) avail++;
+    if (d.fixVariants) staged++;
+    const inv = R?.invRepair?.characters?.find(x => x.key === who);
+    if (inv && inv.state === 'repairable') avail++;
+    if ((d.fixInventory || []).includes(who)) staged++;
+    if (shCount(d.storyHair)) staged += shCount(d.storyHair);
+    staged += (d.equip?.[who]?.equip?.length || 0) + (d.equip?.[who]?.unequip?.length || 0);
+    return {avail, staged};
+  }
+  function wdSubTabs(s, gunsHere, sub) {
+    const W = S.wd, who = W.who, X = WDX, d = draftOf(s.file);
+    const styleAvail = [...WD_STYLE_SET].reduce((a, cat) => a + wdOffered(s.file, who, cat).length, 0);
+    const styleStaged = wdPicks(s.file, who).filter(p => WD_STYLE_SET.has(X.byId.get(p.item)?.cat)).length;
+    const wepAvail = wdOffered(s.file, who, 'weapons').length + gunsHere.reduce((a, g) => a + wdGear(s.file, who, g).length, 0);
+    const wepStaged = wdPicks(s.file, who).filter(p => { const c = X.byId.get(p.item)?.cat; return c === 'weapons' || c === 'gear'; }).length;
+    const outfitAvail = ofOpen(s.file, who).length;
+    const outfitStaged = ofPicks(s.file, who).length + ofClears(s.file, who).length;
+    const oc = ofChar(s.file, who), edCount = oc && !oc.problem && oc.inUse != null ? `${nf.format(oc.inUse)}/${nf.format(ofData(s.file)?.slots || 11)}` : '';
+    const edStaged = Object.keys(d.outfitEditor?.[who]?.slots || {}).length;
+    const tools = wdToolsCount(s, who);
+    const tabs = [
+      ['clothing', 'Clothing & style', 'shirt', nf.format(styleAvail), styleStaged],
+      ['weapons', 'Weapons & gear', 'gun', nf.format(wepAvail), wepStaged],
+      ['outfits', 'Saved outfits', 'hanger', nf.format(outfitAvail), outfitStaged],
+      ['editor', 'Outfit editor', 'sliders', edCount, edStaged],
+      ['tools', 'Tools & hair', 'wrench', tools.avail ? nf.format(tools.avail) : '', tools.staged],
+    ];
+    return `<nav class="ga-tabs wd-tabs" role="tablist" aria-label="Wardrobe sections">${tabs.map(([id, label, icon, count, staged]) => `
+      <button type="button" class="ga-tab wd-tab${sub === id ? ' is-on' : ''}" role="tab" id="wd-tab-${id}" aria-selected="${sub === id}" aria-controls="wd-stage" tabindex="${sub === id ? 0 : -1}" data-act="wd-sub" data-sub="${id}">
+        ${ic(icon)}<span class="ga-tab-lbl">${esc(label)}</span>${count ? `<span class="ga-tab-n" data-no-i18n>${esc(count)}</span>` : ''}
+        ${staged ? `<span class="ga-tab-dot" title="${esc(T(`${staged} picked`))}" data-no-i18n>${nf.format(staged)}</span>` : ''}</button>`).join('')}</nav>`;
+  }
+  // The switches that let Add everything and Unlock all clothing for both take items they leave out by default (wdBulkOK):
+  // [S.wd key and data-wd- attribute, label, the warning shown while it is on]
+  const WD_BULK = [['story', 'Include story items', () => `Only if you’ve finished the story. ${WD_LEGEND.story}`],
+                   ['watch', 'Include luxury watches', () => `Only if you’ve looted the gang hideouts’ watches. ${WD_LEGEND.watch}`]];
+  function wdBulkBar(s, who) {
+    const W = S.wd;
+    return `<div class="wd-bulk-card"><div class="wd-bulk-row">
+        <div class="row"><button class="btn small primary" data-act="wd-clothing">${ic('plus')}Unlock all clothing for both</button>
+          <button class="btn small" data-act="wd-everything" data-who="${who}">${ic('plus')}${who === 'jason' ? 'Add everything for Jason' : 'Add everything for Lucia'}</button>
+          <button class="btn small quiet" data-act="wd-clear-all" data-who="${who}" ${wdPickCount(s.file, who) ? '' : 'disabled'}>Clear all categories</button></div>
+        <div class="wd-bulk-switches">${WD_BULK.map(([k, label]) => `<label class="toggle"><input type="checkbox" role="switch" data-wd-${k} ${W[k] ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${label}</label>`).join('')}</div></div>
+      <p class="note">Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits. Both leave out story items unless you include them. A mission can get stuck when you already own its outfit: after every garment was added in Chapter 4, the first Chapter 5 mission’s wardrobe step wouldn’t open.</p>
+      ${WD_BULK.filter(([k]) => W[k]).map(([, , warn]) => `<div class="callout danger">${warn()}</div>`).join('')}</div>`;
+  }
+  function wdClothingStage(s, gunsHere) {
+    const W = S.wd, who = W.who, X = WDX, catNow = wdActiveCat();
+    const catLabel = id => (WD_CATS.find(c => c[0] === id) || [id, id])[1];
+    const picked = cat => wdPicks(s.file, who).filter(p => X.byId.get(p.item)?.cat === cat).length;
+    const cats = WD_STYLE_GROUPS.map(([groupName, ids, salon]) => {
+      const items = ids.map(id => {
+        const n = wdOffered(s.file, who, id).length, p = picked(id);
+        return `<li><button class="wd-cat${salon ? ' is-salon' : ''}" data-act="wd-cat" data-cat="${id}" aria-pressed="${catNow === id}">
+          <span class="wd-cat-l">${ic(WD_CAT_ICON[id] || 'shirt')}<span class="nm">${esc(catLabel(id))}</span></span>
+          <span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(n)}</span></button></li>`;
+      }).join('');
+      return `<li class="wd-group${salon ? ' is-salon' : ''}" aria-hidden="true">${esc(groupName)}</li>${items}`;
+    }).join('');
+    return wdBulkBar(s, who) + `<div class="wd-layout"><nav aria-label="Categories"><ul class="wd-cats">${cats}</ul></nav>
+        <div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div></div>
+      <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
+  }
+  function wdWeaponsStage(s, gunsHere) {
+    const W = S.wd, who = W.who, X = WDX, mode = W.gearCat === 'gear' ? 'gear' : 'weapons';
+    const wepN = wdOffered(s.file, who, 'weapons').length;
+    const gearN = gunsHere.reduce((a, g) => a + wdGear(s.file, who, g).length, 0);
+    const wepP = wdPicks(s.file, who).filter(p => X.byId.get(p.item)?.cat === 'weapons').length;
+    const gearP = wdPicks(s.file, who).filter(p => X.byId.get(p.item)?.cat === 'gear').length;
+    const switcher = `<div class="wd-mode-bar" role="group" aria-label="Categories">
+      <button type="button" class="ga-pill${mode === 'weapons' ? ' is-on' : ''}" data-act="wd-gearcat" data-cat="weapons" aria-pressed="${mode === 'weapons'}">${ic('gun')}<span>Weapons</span><span class="n" data-no-i18n>${wepP ? `<b>${nf.format(wepP)}</b> / ` : ''}${nf.format(wepN)}</span></button>
+      <button type="button" class="ga-pill${mode === 'gear' ? ' is-on' : ''}" data-act="wd-gearcat" data-cat="gear" aria-pressed="${mode === 'gear'}">${ic('wrench')}<span>Weapon parts</span><span class="n" data-no-i18n>${gearP ? `<b>${nf.format(gearP)}</b> / ` : ''}${nf.format(gearN)}</span></button></div>`;
+    return `${switcher}<div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div>
+      <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
+  }
+  function wdToolsStage(s, who) {
+    const fixes = [wdRemoveShops(s, who), wdFixVariants(s), wdFixInventory(s, who)].filter(Boolean).join('');
+    return `<div class="wd-tools-grid">
+      <section class="group wd-tool-sec">${shBlock(s, true)}</section>
+      <section class="group wd-tool-sec">${eqMain(s, who)}</section>
+      ${fixes ? `<div class="wd-fixes-wrap">${fixes}</div>` : ''}</div>`;
+  }
   function panelWardrobe(s) {
     const X = wdIndex(), R = S.items[s.file], W = S.wd;
     if (!X || !R) return loading('Reading this save…');
-    const who = W.who, c = wdChar(s.file, who), d = draftOf(s.file);
+    const who = W.who, c = wdChar(s.file, who);
+    const heroCard = k => {
+      const ck = wdChar(s.file, k), n = wdPickCount(s.file, k);
+      const slots = ck && !ck.problem ? (k === 'lucia' ? luciaSlots(s.file) : ck.items + wdEstimate(s.file, k).rows + consRows(s.file, 'jason') + missingAmmoRows(s.file, 'jason') + ofRows(s.file, 'jason')) : null;
+      return `<button type="button" class="wd-who-card${who === k ? ' is-on' : ''} is-${k}" data-act="wd-who" data-who="${k}" aria-pressed="${who === k}">
+        <img class="wd-who-bg" src="art/${k}-portrait-1200.webp" alt="" aria-hidden="true" decoding="async">
+        <span class="wd-who-inner">
+          <img class="wd-who-av" src="art/${k}-avatar-256.webp" alt="" width="48" height="48" decoding="async">
+          <span class="wd-who-txt"><span class="wd-who-nm" data-no-i18n>${whoName(k)}</span>
+            ${slots != null ? `<span class="wd-who-sub" data-no-i18n>${nf.format(slots)} / ${nf.format(X.max)}</span>` : ''}</span>
+          ${n ? `<span class="m fig" data-no-i18n>${nf.format(n)}</span>` : ''}
+        </span></button>`;
+    };
     const head = `<div class="section-head"><h2>Wardrobe and gear</h2>${riskTag('caution')}
         <p>Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory. It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those and filling them in breaks the shops — add those one at a time from their lists if you want them. Everything listed was seen in a save, most of it only in saves another tool had edited, so the game may drop some items. Nothing a character has already is added again, and nothing is worn or fitted: do that in the game. Tested on a PS5 for clothing: it shows in the wardrobe once the save loads. Not checked yet: the other items, and whether everything stays after the game saves and loads again.</p></div>
-      <div class="saves wd-who" role="group" aria-label="Whose inventory">${['lucia', 'jason'].map(k => {
-        const n = wdPickCount(s.file, k);
-        return `<button class="save" data-act="wd-who" data-who="${k}" aria-pressed="${who === k}">${person(k, whoName(k))}${n ? `<span class="m fig">${nf.format(n)}</span>` : ''}</button>`;
-      }).join('')}</div>`;
+      <div class="wd-who wd-hero" role="group" aria-label="Whose inventory">${heroCard('lucia')}${heroCard('jason')}</div>`;
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'items_layout')] || ERR.save_items_layout)}</div>` + wdFixInventory(s, who);
     const gunsHere = [...wdGuns(s.file, who)].filter(g => (X.fits[g] || []).length).sort((a, b) => (X.byId.get(a)?.name || a).localeCompare(X.byId.get(b)?.name || b));
-    if (W.cat === 'gear' && !gunsHere.includes(W.gun)) W.gun = gunsHere[0] || null;
-    const count = cat => cat === 'gear' ? gunsHere.reduce((a, g) => a + wdGear(s.file, who, g).length, 0) : wdOffered(s.file, who, cat).length;
-    const picked = cat => wdPicks(s.file, who).filter(p => { const e = X.byId.get(p.item); return e && (e.cat === cat || (cat === 'gear' && e.cat === 'gear')); }).length;
-    let groupOpen = false;
-    const cats = WD_CATS.map(([id, name, clothing]) => {
-      const first = clothing && !groupOpen;
-      if (clothing) groupOpen = true;
-      const n = count(id), p = picked(id);
-      return `${first ? '<li class="wd-group" aria-hidden="true">Clothing</li>' : ''}<li><button class="wd-cat${clothing ? ' sub' : ''}" data-act="wd-cat" data-cat="${id}" aria-pressed="${W.cat === id}">
-        <span class="nm">${name}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(n)}</span></button></li>`;
-    }).join('') + WD_MORE.map(m => { const p = m.picked ? m.picked(s, who) : 0, n = m.count(s, who);       // null: nothing to count
-      return `<li><button class="wd-cat" data-act="wd-cat" data-cat="${esc(m.id)}" aria-pressed="${W.cat === m.id}">
-        <span class="nm">${m.name}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b>${n === null ? '' : ' / '}` : ''}${n === null ? '' : nf.format(n)}</span></button></li>`; }).join('');
-    return head + `<div class="wd-sum" id="wd-sum" aria-live="polite">${wdSummary(s)}</div>
-      <div class="wd-layout"><nav aria-label="Categories"><ul class="wd-cats">${cats}</ul></nav>
-        <div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div></div>
-      <div class="wd-foot"><div class="row"><button class="btn" data-act="wd-everything" data-who="${who}">${ic('plus')}${who === 'jason' ? 'Add everything for Jason' : 'Add everything for Lucia'}</button>
-        <button class="btn" data-act="wd-clothing">${ic('plus')}Unlock all clothing for both</button>
-        <button class="btn quiet" data-act="wd-clear-all" data-who="${who}" ${wdPickCount(s.file, who) ? '' : 'disabled'}>Clear all categories</button></div>
-        <p class="note">Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits. Both leave out story items unless you include them. A mission can get stuck when you already own its outfit: after every garment was added in Chapter 4, the first Chapter 5 mission’s wardrobe step wouldn’t open.</p>
-        <label class="toggle"><input type="checkbox" role="switch" data-wd-story ${W.story ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include story items</label>
-        ${W.story ? `<div class="callout danger">Only if you’ve finished the story. ${WD_LEGEND.story}</div>` : ''}
-        <label class="toggle"><input type="checkbox" role="switch" data-wd-watch ${W.watch ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include luxury watches</label>
-        ${W.watch ? `<div class="callout danger">Only if you’ve looted the gang hideouts’ watches. ${WD_LEGEND.watch}</div>` : ''}</div>
-      ${wdRemoveShops(s, who)}
-      ${shBlock(s)}
-      ${wdFixVariants(s)}
-      <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
+    if (!gunsHere.includes(W.gun)) W.gun = gunsHere[0] || null;
+    const sub = ['clothing', 'weapons', 'outfits', 'editor', 'tools'].includes(W.sub) ? W.sub : 'clothing';
+    const stage = sub === 'weapons' ? wdWeaponsStage(s, gunsHere)
+      : sub === 'outfits' ? `<div class="group wd-stage-card">${ofMain(s, who)}</div>`
+      : sub === 'editor' ? `<div class="group wd-stage-card">${oeMain(s, who)}</div>`
+      : sub === 'tools' ? wdToolsStage(s, who)
+      : wdClothingStage(s, gunsHere);
+    return head + `<div class="wd-sum" id="wd-sum" aria-live="polite">${wdSummary(s)}</div>`
+      + wdSubTabs(s, gunsHere, sub)
+      + `<div class="wd-stage" id="wd-stage" role="tabpanel" aria-labelledby="wd-tab-${sub}">${stage}</div>`;
   }
 
   // "Fix the inventory" (engine invrepair.py, staged as fixInventory, experimental): a character whose inventory breaks a
@@ -2752,22 +3120,24 @@
         ...(v.colour === 'story' && c?.colour !== R?.storyColour ? [{label: `Story hair colour (${whoName(w)})`, value: c ? shName(c.colour, R) : '', newValue: 'Story dark'}] : [])];
     });
   }
-  function shBlock(s) {
+  function shBlock(s, standalone = false) {
     const R = S.items[s.file]?.storyHair, who = 'lucia';
     const head = `<div class="section-head"><h3>Story hairstyles (Lucia)</h3></div>`;
     const c = R?.characters?.find(x => x.key === who);
-    if (!c || c.problem) return `<div class="wd-foot wd-storyhair">${head}<p class="note">${esc(ERR['save_' + (c?.problem || 'hair_layout')] || ERR.save_hair_layout)}</p></div>`;
+    const wrapCls = standalone ? 'wd-storyhair is-standalone' : 'wd-foot wd-storyhair';
+    if (!c || c.problem) return `<div class="${wrapCls}">${head}<p class="note">${esc(ERR['save_' + (c?.problem || 'hair_layout')] || ERR.save_hair_layout)}</p></div>`;
     const pick = draftOf(s.file).storyHair?.[who], cur = pick?.style || '', col = pick?.colour === 'keep' ? 'keep' : 'story';
     const now = c.styles.length === 1 ? c.styles[0] : null;
-    const row = (id, name, tag, sub) => `<li class="${cur === id ? 'on' : ''}"><label><input type="radio" name="sh-style" data-sh-style="${esc(id)}" ${cur === id ? 'checked' : ''}>
-        <span class="txt"><span class="nm">${esc(name)}</span>${sub}</span><span class="tags">${tag}</span></label></li>`;
+    const row = (id, name, tag, sub) => `<li class="sh-card${cur === id ? ' on' : ''}"><label><input type="radio" name="sh-style" data-sh-style="${esc(id)}" ${cur === id ? 'checked' : ''}>
+        <span class="wd-ic-badge sm is-hair" aria-hidden="true">${ic('scissors')}</span>
+        <span class="txt"><span class="nm">${esc(name)}</span>${sub}</span>${tag ? `<span class="tags">${tag}</span>` : ''}</label></li>`;
     const opts = [row('', 'Keep her current hairstyle', '', `<span class="sub">${esc(shName(c.style, R))}</span>`),
       ...R.styles.map(x => row(x.id, x.name, riskTag(x.tested ? 'tested' : 'caution'), now === x.id ? '<span class="sub">She has this one now</span>' : ''))];
     const colours = SH_COLOURS.map(([k, label]) => `<label class="sh-colour-opt"><input type="radio" name="sh-colour" data-sh-colour="${k}" ${col === k ? 'checked' : ''} ${cur ? '' : 'disabled'}><span>${label}</span></label>`).join('');
-    return `<div class="wd-foot wd-storyhair">${head}
+    return `<div class="${wrapCls}">${head}
         <p class="note">Gives Lucia a hairstyle from the story, which the barber doesn’t sell. It is swapped in each of her looks in this save; her inventory and saved outfits stay as they are.</p>
-        <p class="sh-now"><span>Her hairstyle now:</span> <b>${esc(shName(c.style, R))}</b></p>
-        <ul class="wd-list sh-list" aria-label="Story hairstyle">${opts.join('')}</ul>
+        <p class="sh-now"><img class="sh-av" src="art/lucia-avatar-256.webp" alt="" width="24" height="24"><span>Her hairstyle now:</span> <b>${esc(shName(c.style, R))}</b></p>
+        <ul class="sh-grid" aria-label="Story hairstyle">${opts.join('')}</ul>
         <fieldset class="sh-colour"><legend>Hair colour</legend>${colours}</fieldset>
         <p class="note">Changing hair at a salon later replaces it; you can put it back here.</p></div>`;
   }
@@ -2794,8 +3164,9 @@
         <label class="toggle small"><input type="checkbox" role="switch" data-wd-hairmulti ${S.wd.hairMulti ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Let me pick more than one (the salon may stop working)</label>`;
     return `<div class="callout danger wd-salon"><div><strong>Picking more than one can stop the salon working.</strong></div>
         <div>A save with several hairstyles, make-up looks or tattoos added at once can stop the game’s barber, salon and tattoo shops working.</div>
-        <div>For Lucia’s story hairstyles, use Story hairstyles (Lucia) below.</div>
-        <div>${who === 'jason' ? 'If a shop has stopped working, use “Remove Jason’s hair, make-up and tattoos” below.' : 'If a shop has stopped working, use “Remove Lucia’s hair, make-up and tattoos” below.'}</div>${multi}</div>`;
+        <div>For Lucia’s story hairstyles, use Story hairstyles (Lucia) under Tools &amp; hair.</div>
+        <div>${who === 'jason' ? 'If a shop has stopped working, use “Remove Jason’s hair, make-up and tattoos” under Tools &amp; hair.' : 'If a shop has stopped working, use “Remove Lucia’s hair, make-up and tattoos” under Tools &amp; hair.'}</div>
+        <div class="row"><button type="button" class="btn small quiet" data-act="wd-sub" data-sub="tools">${ic('wrench')}Tools &amp; hair</button></div>${multi}</div>`;
   }
   // the character's hair picks other than `keep` taken out (the one-per-edit limit); how many were
   function wdHairTrim(file, who, keep) {
@@ -2806,61 +3177,133 @@
   }
   const wdTag = t => `<span class="wd-tag wd-tag--${t}">${WD_TAG[t]}</span>`;
 
-  // the picks, the size they add and the inventory slots they use, with the limits
+  // live 4-tile capacity HUD: picked edits, inventory slots, outfit slots left, and save / Autosave size
   function wdSummary(s) {
     const who = S.wd.who, c = wdChar(s.file, who), X = WDX;
     if (!c || c.problem) return '';
     // the whole save's size and Lucia's slots count the Garage's picks too: they go in her inventory, and in the same file
-    const e = wdEstimate(s.file, who), z = editSize(s.file), slots = who === 'lucia' ? luciaSlots(s.file) : c.items + e.rows + consRows(s.file, 'jason') + missingAmmoRows(s.file, 'jason') + ofRows(s.file, 'jason');
-    const parts = [`<span class="lbl">Picked</span> <b class="fig">${nf.format(wdPickCount(s.file, who))}</b>`,
-      z.add ? `<span class="lbl">Size</span> <b class="wd-val">${esc(`About ${kb(z.add)} KB more, ${mb(z.size)} MB in all`)}</b>` : '',
-      `<span class="lbl">Inventory slots</span> <b class="wd-val">${esc(`${nf.format(slots)} of ${nf.format(X.max)}`)}</b>`].filter(Boolean);   // words with numbers: not .fig, which runs left to right as a whole
+    const e = wdEstimate(s.file, who), z = editSize(s.file), n = wdPickCount(s.file, who);
+    const slots = who === 'lucia' ? luciaSlots(s.file) : c.items + e.rows + consRows(s.file, 'jason') + missingAmmoRows(s.file, 'jason') + ofRows(s.file, 'jason');
+    const oc = ofChar(s.file, who), lim = ofLimit(s.file), projFree = oc && !oc.problem ? Math.max(0, Math.min(lim, ofLeft(s.file, who))) : null;
+    const usedOutfits = projFree != null ? Math.max(0, lim - projFree) : null;
+    const bar = (val, lim2, cls = '', soft = null) => {
+      const pct = lim2 > 0 ? Math.min(100, Math.round(100 * val / lim2)) : 0;
+      const tone = val > lim2 ? 'is-over' : (soft != null ? val > soft : pct >= 85) ? 'is-warn' : cls;
+      return `<span class="ga-bar" aria-hidden="true"><span class="${tone}" style="width:${pct}%"></span></span>`;
+    };
+    const tiles = [
+      `<span class="ga-stat${n ? ' is-active' : ''}"><span class="ga-stat-top"><span class="lbl">Picked</span><b class="fig" data-no-i18n>${nf.format(n)}</b></span>${bar(n ? 1 : 0, 1, 'is-gold')}<small>${z.add ? esc(`About ${kb(z.add)} KB more, ${mb(z.size)} MB in all`) : n ? esc(n === 1 ? '1 change not saved yet' : `${nf.format(n)} changes not saved yet`) : 'No changes yet'}</small></span>`,
+      `<span class="ga-stat${slots > X.max ? ' is-over' : slots > X.limit ? ' is-active' : ''}"><span class="ga-stat-top"><span class="lbl">Inventory slots</span><b class="fig">${esc(`${nf.format(slots)} of ${nf.format(X.max)}`)}</b></span>${bar(slots, X.max, 'is-cool', X.limit)}<small>${esc(`${nf.format(Math.max(0, X.max - slots))} free`)}</small></span>`,
+      projFree != null ? `<span class="ga-stat"><span class="ga-stat-top"><span class="lbl">Outfit slots left</span><b class="fig">${esc(`${nf.format(projFree)} of ${nf.format(lim)}`)}</b></span>${bar(usedOutfits, lim, 'is-cool')}<small>${esc(`${nf.format(usedOutfits)} of ${nf.format(lim)} used`)}</small></span>` : '',
+      z.limit
+        ? `<span class="ga-stat${z.size > z.limit ? ' is-over' : n ? ' is-active' : ''}"><span class="ga-stat-top"><span class="lbl">Size</span><b class="fig">${esc(`${mb(z.size)} / ${mb(z.limit)} MB`)}</b></span>${bar(z.size, z.limit)}<small>${z.add ? esc(`About ${kb(z.add)} KB more, ${mb(z.size)} MB in all`) : n ? esc(`${nf.format(n)} picked`) : esc(`The Autosave can hold at most ${mb(z.limit)} MB.`)}</small></span>`
+        : `<span class="ga-stat"><span class="ga-stat-top"><span class="lbl">Size</span><b class="fig" data-no-i18n>${esc(`${mb(z.size)} MB`)}</b></span>${bar(z.add ? 1 : 0, 1, 'is-cool')}<small>${z.add ? esc(`About ${kb(z.add)} KB more, ${mb(z.size)} MB in all`) : 'No changes yet'}</small></span>`,
+    ].filter(Boolean);
     const warn = [];
-    if (z.limit && z.add) warn.push(z.size > z.limit ? `<div class="callout danger">${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take. Pick fewer items, or add them to a manual save instead.`)}</div>${autosaveNote(s.file)}`
-      : `<p class="note">${esc(`The Autosave can hold at most ${mb(z.limit)} MB.`)}</p>`);
+    if (z.limit && z.add && z.size > z.limit) warn.push(`<div class="callout danger">${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take. Pick fewer items, or add them to a manual save instead.`)}</div>${autosaveNote(s.file)}`);
     if (slots > X.max) warn.push(`<div class="callout danger">${esc(`More than Save Garage adds: at most ${nf.format(X.max)} slots. Pick fewer items.`)}</div>`);
     else if (slots > X.limit) warn.push(`<div class="callout">${esc(`More than the ${nf.format(X.limit)} slots most saves stay under. The game itself has saved ${nf.format(ITEM_SEEN)} for one character, and a ${nf.format(X.max)}-slot save loaded on a PS5 in a contributor’s test.`)}</div>`);
-    return `<div class="wd-stats">${parts.map(p => `<span>${p}</span>`).join('')}</div>${warn.join('')}`;
+    return `<div class="wd-stats ga-hud">${tiles.join('')}</div>${warn.join('')}`;
   }
 
-  // the category's tools and a page of its items
+  // the category's tools and a page of its items (visual gun picker & part filters for Weapon parts; Grid/List for Weapons)
   function wdMain(s, gunsHere) {
-    const W = S.wd, who = W.who, X = WDX, more = WD_MORE.find(m => m.id === W.cat);
-    if (more) return more.main(s, who);
-    gunsHere ||= [...wdGuns(s.file, who)].filter(g => (X.fits[g] || []).length);
-    if (W.cat === 'gear' && !gunsHere.length) return empty('This character has no guns yet. Pick some under Weapons first.', 'gun');
-    const list = wdFiltered(s.file, who, W.cat, W.gun), all = wdOffered(s.file, who, W.cat, W.gun);
-    const key = e => wdKey(who, e.id, W.cat === 'gear' ? W.gun : e.k === 'weapon_kit' ? e.g?.[0] : '');
+    const W = S.wd, who = W.who, X = WDX, cat = wdActiveCat();
+    gunsHere ||= [...wdGuns(s.file, who)].filter(g => (X.fits[g] || []).length).sort((a, b) => (X.byId.get(a)?.name || a).localeCompare(X.byId.get(b)?.name || b));
+    if (cat === 'gear' && !gunsHere.length) return empty('This character has no guns yet. Pick some under Weapons first.', 'gun');
+    if (cat === 'gear' && !gunsHere.includes(W.gun)) W.gun = gunsHere[0] || null;
+    const list = wdFiltered(s.file, who, cat, W.gun), all = wdOffered(s.file, who, cat, W.gun);
+    const key = e => wdKey(who, e.id, cat === 'gear' ? W.gun : e.k === 'weapon_kit' ? e.g?.[0] : '');
     const d = draftOf(s.file), c = wdChar(s.file, who);
-    const owned = W.cat === 'gear' ? 0 : W.cat === 'weapons' ? Object.keys(c.guns || {}).filter(g => X.byId.has(g)).length
-      : (X.byCat[W.cat] || []).filter(e => e.c.includes(who === 'jason' ? 'J' : 'L') && c._have.has(e.id)).length;
+    const owned = cat === 'gear' ? 0 : cat === 'weapons' ? Object.keys(c.guns || {}).filter(g => X.byId.has(g)).length
+      : (X.byCat[cat] || []).filter(e => e.c.includes(who === 'jason' ? 'J' : 'L') && c._have.has(e.id)).length;
     const pickedHere = list.filter(e => d.items[key(e)]).length;
-    const picker = W.cat === 'gear' ? `<label class="wd-gun"><span>Gun</span><select data-wd-gunpick>${gunsHere.map(g =>
-      `<option value="${esc(g)}" ${g === W.gun ? 'selected' : ''} data-no-i18n>${esc(X.byId.get(g)?.name || g)}</option>`).join('')}</select></label>` : '';
-    const tools = `${picker}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search this category" aria-label="Search items" value="${esc(W.q)}" data-wd-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
-      <div class="row"><button class="btn small primary" data-act="wd-all" ${list.length && pickedHere < list.length && (W.cat !== 'hair' || W.hairMulti) ? '' : 'disabled'}>Add all in this category</button>
+
+    let picker = '', partBar = '';
+    if (cat === 'gear') {
+      const gunCards = gunsHere.map(g => {
+        const ge = X.byId.get(g), availN = wdGear(s.file, who, g).length;
+        const pN = wdPicks(s.file, who).filter(x => x.gun === g).length;
+        return `<button type="button" class="wd-gun-card${g === W.gun ? ' is-on' : ''}${pN ? ' has-picks' : ''}" data-act="wd-gun" data-gun="${esc(g)}" aria-pressed="${g === W.gun}">
+          <span class="wd-gun-pic">${weaponPic(ge?.n, ge?.t || ge?.name)}</span>
+          <span class="wd-gun-nm" data-no-i18n>${esc(ge?.name || g)}</span>
+          <span class="wd-gun-n" data-no-i18n>${pN ? `<b>${nf.format(pN)}</b> / ` : ''}${nf.format(availN)}</span></button>`;
+      }).join('');
+      const selE = X.byId.get(W.gun), selArt = selE && weaponArt(selE.n, selE.t || selE.name);
+      const selBanner = selE ? `<div class="wd-gun-banner">
+        ${selArt ? `<button type="button" class="wd-gun-hero pic-btn" data-act="art-preview" data-kind="weapon" data-src="art/weapons/${esc(selArt[1])}" data-title="${esc(selE.name)}" aria-label="${esc(T(`Preview ${selE.name}`))}"><img src="art/weapons/${esc(selArt[1])}" width="${selArt[2]}" height="${selArt[3]}" alt="" decoding="async"></button>` : `<span class="wd-gun-hero is-fallback">${ic(weaponIcon(selE.n))}</span>`}
+        <div class="wd-gun-banner-txt"><span class="nm" data-no-i18n>${esc(selE.name)}</span></div></div>` : '';
+      picker = `<div class="wd-gun-picker"><div class="wd-gun-strip" role="group" aria-label="Select a gun">${gunCards}</div>${selBanner}</div>`;
+
+      const pkCounts = {'': all.length, weapon_kit: 0, attachment: 0, camo: 0, finish: 0};
+      for (const e of all) if (e.k in pkCounts) pkCounts[e.k]++;
+      const pkDefs = [['', 'All'], ['weapon_kit', 'Weapon variants'], ['attachment', 'Attachments'], ['camo', 'Camos'], ['finish', 'Finishes']];
+      const shownPk = pkDefs.filter(([k]) => k === '' || pkCounts[k] > 0);
+      if (shownPk.length > 2) {
+        const pk = W.partKind && pkCounts[W.partKind] ? W.partKind : '';
+        partBar = `<div class="wd-part-pills" role="group" aria-label="Filter weapon parts">${shownPk.map(([k, lab]) => `
+          <button type="button" class="ga-pill small${pk === k ? ' is-on' : ''}" data-act="wd-partkind" data-kind="${k}" aria-pressed="${pk === k}"><span>${lab}</span><span class="n" data-no-i18n>${nf.format(pkCounts[k])}</span></button>`).join('')}</div>`;
+      }
+    }
+
+    const viewSwitch = cat === 'weapons' ? `<div class="ga-view" role="group" aria-label="View">
+        <button type="button" class="ga-vbtn" data-act="wd-view" data-value="grid" aria-pressed="${W.view !== 'list'}">${ic('grid')}Grid</button>
+        <button type="button" class="ga-vbtn" data-act="wd-view" data-value="list" aria-pressed="${W.view === 'list'}">${ic('list')}List</button></div>` : '';
+    const tools = `${picker}${partBar}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search this category" aria-label="Search items" value="${esc(W.q)}" data-wd-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
+      ${viewSwitch}
+      <div class="row"><button class="btn small primary" data-act="wd-all" ${list.length && pickedHere < list.length && (cat !== 'hair' || W.hairMulti) ? '' : 'disabled'}>Add all in this category</button>
         <button class="btn small quiet" data-act="wd-none" ${pickedHere ? '' : 'disabled'}>Clear</button></div>
       <label class="toggle"><input type="checkbox" role="switch" data-wd-game ${W.game ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only items seen in a game-written save</label></div>
-      ${W.cat === 'gear' && all.some(wdVariant) ? '<p class="note">Weapon variants are listed with this switch on too: they’re added already unlocked, so the weapon locker equips them (tested on a PS5 by Necrul).</p>' : ''}
+      ${cat === 'gear' && all.some(wdVariant) ? '<p class="note">Weapon variants are listed with this switch on too: they’re added already unlocked, so the weapon locker equips them (tested on a PS5 by Necrul).</p>' : ''}
       ${owned ? `<p class="note">${esc(`${nf.format(owned)} already in the inventory.`)}</p>` : ''}`;
-    return wdSalonWarn(W.cat, who) + tools + `<div id="wd-items">${all.length ? wdList(s, list) : empty('Everything in this category is already in the inventory.', 'check')}</div>`;
+    return wdSalonWarn(cat, who) + tools + `<div id="wd-items">${all.length ? wdList(s, list) : empty('Everything in this category is already in the inventory.', 'check')}</div>`;
   }
-  // a page of the category's items that match the search
+  // a page of the category's items that match the search (visual 2:1 studio card grid for Weapons, icon/art rows for clothing & parts)
   function wdList(s, list) {
-    const W = S.wd, who = W.who, d = draftOf(s.file), ammoTab = new Set(gunPicksOf(d.guns, who));
-    list ||= wdFiltered(s.file, who, W.cat, W.gun);
+    const W = S.wd, who = W.who, cat = wdActiveCat(), d = draftOf(s.file), ammoTab = new Set(gunPicksOf(d.guns, who));
+    list ||= wdFiltered(s.file, who, cat, W.gun);
     if (!list.length) return `<div class="empty"><p>No items match. Clear the search.</p></div>`;
     const shown = list.slice(0, W.limit);
+    const more = list.length > shown.length ? `<div class="more"><button class="btn small" data-act="wd-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : '';
+    const tagsOf = e => e.tg.map(t => t === 'story' && e.sn ? wdTag(t).replace('<span ', `<span title="${esc(e.sn)}" `) : wdTag(t)).join('');
+    if (cat === 'weapons' && W.view !== 'list') {
+      const cards = shown.map(e => {
+        const on = !!d.items[wdKey(who, e.id, '')] || ammoTab.has(e.id), lock = ammoTab.has(e.id);
+        const w = weaponArt(e.n, e.t);
+        const media = w
+          ? `<button type="button" class="wd-wcard-pic pic-btn" data-act="art-preview" data-kind="weapon" data-src="art/weapons/${esc(w[1])}" data-title="${esc(e.name)}" aria-label="${esc(T(`Preview ${e.name}`))}"><img src="art/weapons/${esc(w[1])}" width="${w[2]}" height="${w[3]}" alt="" loading="lazy" decoding="async"></button>`
+          : `<span class="wd-wcard-pic is-fallback">${ic(wdItemIcon(e))}</span>`;
+        return `<li class="wd-wcard${on ? ' on' : ''}${lock ? ' is-lock' : ''}">
+          <div class="wd-wcard-media">${media}${w ? `<span class="wd-zoom-hint" aria-hidden="true">${ic('zoom')}</span>` : ''}</div>
+          <label class="wd-wcard-body"><input type="checkbox" data-wd-item="${esc(e.id)}" data-wd-gun="" data-wd-kind="${esc(e.k)}" ${on ? 'checked' : ''} ${lock ? 'disabled' : ''}>
+            <span class="txt"><span class="nm"${e.anon ? '' : ' data-no-i18n'}>${esc(e.name)}</span>
+              ${e.sub ? `<span class="sub" data-no-i18n>${esc(e.sub)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
+            <span class="tags">${tagsOf(e)}</span></label></li>`;
+      }).join('');
+      return `<ul class="wd-wgrid">${cards}</ul>${more}`;
+    }
+    const anyArt = cat === 'weapons' || shown.some(e => e.k === 'weapon_kit' && weaponArt(e.n, e.t));
     const rows = shown.map(e => {
-      const gun = W.cat === 'gear' ? W.gun : e.k === 'weapon_kit' ? e.g?.[0] : '';
+      const gun = cat === 'gear' ? W.gun : e.k === 'weapon_kit' ? e.g?.[0] : '';
       const on = !!d.items[wdKey(who, e.id, gun)] || (e.k === 'weapon' && ammoTab.has(e.id));
       const lock = e.k === 'weapon' && ammoTab.has(e.id);
       const name = e.k === 'weapon_kit' && e.b ? 'Standard kit, with its default parts' : e.name;
-      return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-wd-item="${esc(e.id)}" data-wd-gun="${esc(gun || '')}" data-wd-kind="${esc(e.k)}" ${on ? 'checked' : ''} ${lock ? 'disabled' : ''}>
-        ${e.k === 'weapon' ? `<span class="pic">${weaponPic(e.n, e.t)}</span>` : ''}<span class="txt"><span class="nm"${(e.k === 'weapon_kit' && e.b) || e.anon ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub"${e.lp && !e.anon ? '' : ' data-no-i18n'}>${esc(e.sub)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
-        <span class="tags">${e.tg.map(t => t === 'story' && e.sn ? wdTag(t).replace('<span ', `<span title="${esc(e.sn)}" `) : wdTag(t)).join('')}</span></label></li>`;
+      const w = (e.k === 'weapon' || e.k === 'weapon_kit') ? weaponArt(e.n, e.t) : null;
+      const thumb = w
+        ? `<span class="pic"><img src="art/weapons/${esc(w[1])}" width="${w[2]}" height="${w[3]}" alt="" loading="lazy" decoding="async"></span>`
+        : anyArt
+          ? `<span class="pic is-ic"><span class="wd-ic-badge is-${esc(e.cat)}">${ic(wdItemIcon(e))}</span></span>`
+          : `<span class="wd-ic-badge is-${esc(e.cat)}" aria-hidden="true">${ic(wdItemIcon(e))}</span>`;
+      const zoom = w ? `<button type="button" class="pic-zoom wd-row-zoom" data-act="art-preview" data-kind="weapon" data-src="art/weapons/${esc(w[1])}" data-title="${esc(name)}" title="Preview" aria-label="${esc(T(`Preview ${name}`))}">${ic('zoom')}</button>` : '';
+      const g3d = !w && (e.l === 4 || e.k === 'clothing' || e.k === 'piercing') ? gmLinkBtn(e.id, true) : '';
+      const gNote = !w ? gmNote(e.id) : '';
+      const inner = `<label><input type="checkbox" data-wd-item="${esc(e.id)}" data-wd-gun="${esc(gun || '')}" data-wd-kind="${esc(e.k)}" ${on ? 'checked' : ''} ${lock ? 'disabled' : ''}>
+        ${thumb}<span class="txt"><span class="nm"${(e.k === 'weapon_kit' && e.b) || e.anon ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub"${e.lp && !e.anon ? '' : ' data-no-i18n'}>${esc(e.sub)}</span>` : ''}${gNote ? `<span class="sub wd-g-note">${esc(gNote)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
+        <span class="tags">${tagsOf(e)}</span></label>`;
+      const action = zoom || g3d;
+      return `<li class="${on ? 'on' : ''}${action ? ' has-zoom' : ''}">${action ? `<div class="wd-wrow">${inner}${action}</div>` : inner}</li>`;
     }).join('');
-    return `<ul class="wd-list${W.cat === 'weapons' ? ' with-pics' : ''}">${rows}</ul>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="wd-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : ''}`;
+    return `<ul class="wd-list${anyArt ? ' with-pics' : ' with-icons'}">${rows}</ul>${more}`;
   }
 
   // a pick on or off; a part pulls in the gun's standard kit when the gun has none, and a gun taken out takes its parts along
@@ -2935,19 +3378,31 @@
     else {
       const sum = $('#wd-sum');
       if (sum) sum.innerHTML = wdSummary(s);
-      for (const b of $$('.wd-who .save')) {
-        const n = wdPickCount(s.file, b.dataset.who), m = b.querySelector('.m');
-        if (n && !m) b.insertAdjacentHTML('beforeend', `<span class="m fig">${nf.format(n)}</span>`); else if (m) { if (n) m.textContent = nf.format(n); else m.remove(); }
+      for (const b of $$('.wd-who .wd-who-card')) {
+        const k = b.dataset.who, n = wdPickCount(s.file, k), inner = b.querySelector('.wd-who-inner'), m = inner?.querySelector('.m');
+        if (n && !m && inner) inner.insertAdjacentHTML('beforeend', `<span class="m fig" data-no-i18n>${nf.format(n)}</span>`);
+        else if (m) { if (n) m.textContent = nf.format(n); else m.remove(); }
+        const sub = inner?.querySelector('.wd-who-sub'), ck = wdChar(s.file, k);
+        if (sub && ck && !ck.problem && WDX) {
+          const sl = k === 'lucia' ? luciaSlots(s.file) : ck.items + wdEstimate(s.file, k).rows + consRows(s.file, 'jason') + missingAmmoRows(s.file, 'jason') + ofRows(s.file, 'jason');
+          sub.textContent = `${nf.format(sl)} / ${nf.format(WDX.max)}`;
+        }
+      }
+      const tabsEl = $('.wd-tabs');
+      if (tabsEl && WDX) {
+        const who = S.wd.who, gunsHere = [...wdGuns(s.file, who)].filter(g => (WDX.fits[g] || []).length);
+        const sub = ['clothing', 'weapons', 'outfits', 'editor', 'tools'].includes(S.wd.sub) ? S.wd.sub : 'clothing';
+        tabsEl.outerHTML = wdSubTabs(s, gunsHere, sub);
       }
     }
     renderPending(); renderCounts();
   }
   // Add all and Clear act on what the list shows; Clear all categories on every pick of the character
   function wdButtons(s) {
-    const W = S.wd, d = draftOf(s.file), list = wdFiltered(s.file, W.who, W.cat, W.gun);
-    const k = list.filter(x => d.items[wdKey(W.who, x.id, W.cat === 'gear' ? W.gun : x.k === 'weapon_kit' ? x.g?.[0] : '')]).length;
+    const W = S.wd, cat = wdActiveCat(), d = draftOf(s.file), list = wdFiltered(s.file, W.who, cat, W.gun);
+    const k = list.filter(x => d.items[wdKey(W.who, x.id, cat === 'gear' ? W.gun : x.k === 'weapon_kit' ? x.g?.[0] : '')]).length;
     const all = $('[data-act="wd-all"]'), none = $('[data-act="wd-none"]'), clear = $('[data-act="wd-clear-all"]');
-    if (all) all.disabled = !list.length || k >= list.length || (W.cat === 'hair' && !W.hairMulti);
+    if (all) all.disabled = !list.length || k >= list.length || (cat === 'hair' && !W.hairMulti);
     if (none) none.disabled = !k;
     if (clear) clear.disabled = !wdPickCount(s.file, W.who);
   }
@@ -2974,6 +3429,20 @@
       const total = cat === 'gear' || WD_MORE.some(m => m.id === cat) ? null : wdOffered(s.file, S.wd.who, cat).length;
       if (total != null) n.innerHTML = `${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(total)}`;
     }
+    for (const b of $$('.wd-gun-card')) {
+      const g = b.dataset.gun, n = b.querySelector('.wd-gun-n');
+      if (!g || !n) continue;
+      const pN = wdPicks(s.file, S.wd.who).filter(x => x.gun === g).length;
+      b.classList.toggle('has-picks', pN > 0);
+      n.innerHTML = `${pN ? `<b>${nf.format(pN)}</b> / ` : ''}${nf.format(wdGear(s.file, S.wd.who, g).length)}`;
+    }
+    for (const b of $$('.wd-mode-bar [data-act="wd-gearcat"]')) {
+      const cat = b.dataset.cat, n = b.querySelector('.n');
+      if (!n) continue;
+      const p = wdPicks(s.file, S.wd.who).filter(x => WDX.byId.get(x.item)?.cat === cat).length;
+      const tot = cat === 'gear' ? [...wdGuns(s.file, S.wd.who)].reduce((a, g) => a + wdGear(s.file, S.wd.who, g).length, 0) : wdOffered(s.file, S.wd.who, 'weapons').length;
+      n.innerHTML = `${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(tot)}`;
+    }
     wdButtons(s);
   }
 
@@ -2996,7 +3465,9 @@
     const staged = [...(d.equip || []).map(h => ['Equip', h]), ...(d.unequip || []).map(h => ['Unequip', h])];
     const status = {worn: 'Worn', owned: 'In the wardrobe, not worn', not_owned: 'Not in the wardrobe', half: 'Half worn (one mark only)'};
     const locked = (d.equip?.length || 0) + (d.unequip?.length || 0) > 0;      // the options are part of what was checked when staging
-    const card = !it ? '' : `<div class="callout ${it.known && it.compatible ? '' : 'danger'}"><p><b data-no-i18n>${esc(it.known ? it.label || it.name : it.label || 'Unknown item')}</b> <span class="fig" data-no-i18n>0x${esc(it.hash.toUpperCase())}</span>${it.known && it.label && it.name && it.name !== it.label ? ` <span class="note" data-no-i18n>${esc(it.name)}</span>` : ''}</p>
+    const itNote = it ? gmNote(it.hash) : '', it3d = it ? gmLinkBtn(it.hash, false) : '';
+    const card = !it ? '' : `<div class="callout ${it.known && it.compatible ? '' : 'danger'}"><div class="eq-card-top"><p><b data-no-i18n>${esc(it.known ? it.label || it.name : it.label || 'Unknown item')}</b> <span class="fig" data-no-i18n>0x${esc(it.hash.toUpperCase())}</span>${it.known && it.label && it.name && it.name !== it.label ? ` <span class="note" data-no-i18n>${esc(it.name)}</span>` : ''}</p>${it3d}</div>
+      ${itNote ? `<p class="note wd-g-note">${esc(itNote)}</p>` : ''}
       ${it.known ? `<ul class="note">
         <li>Slot: <span data-no-i18n>${esc((it.slotName || it.slot).replace(/^slotid_wardrobe_/, '').replace(/_/g, ' '))}</span></li>
         ${it.state !== undefined ? `<li>How it’s worn (StateName): ${it.state ? `<span class="fig" data-no-i18n>0x${esc(it.state.toUpperCase())}</span>, ` : 'unknown, '}${esc(it.stateWhy || '')}</li>` : ''}
@@ -3030,8 +3501,8 @@
     const found = q.length < 2 || !WDX ? [] : [...WDX.byId.values()].filter(e => e.l === 4 && e.c.includes(code)
       && (e.id.includes(q.replace(/^0x/, '')) || e.text.includes(q) || e.cat.includes(q) || slotHint(e).includes(q))).slice(0, 20);
     return `<search class="row"><label class="vh" for="eq-q">Search the catalogue</label><input id="eq-q" type="search" class="in" data-eq-q placeholder="Search the catalogue (name, type or hash)" value="${esc(EQ.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></search>
-      ${found.length ? `<ul class="oe-found">${found.map(e => `<li><div class="oe-kit-txt">${gnName(e.id, e.lp, e.name)}<span class="sub">${e.lp && !e.anon ? `<span>${esc(gnDetail(e.lp))}</span>` : ''}${oeHash(e.id)}</span></div>
-          <button type="button" class="btn small" data-act="eq-pick" data-id="${e.id}">Use</button></li>`).join('')}</ul>`
+      ${found.length ? `<ul class="oe-found">${found.map(e => `<li><div class="oe-kit-row"><span class="wd-ic-badge sm is-${esc(e.cat)}" aria-hidden="true">${ic(wdItemIcon(e))}</span><div class="oe-kit-txt">${gnName(e.id, e.lp, e.name)}<span class="sub">${e.lp && !e.anon ? `<span>${esc(gnDetail(e.lp))}</span>` : ''}${oeHash(e.id)}</span></div></div>
+          <div class="oe-found-acts">${gmLinkBtn(e.id, true)}<button type="button" class="btn small" data-act="eq-pick" data-id="${e.id}">Use</button></div></li>`).join('')}</ul>`
         : q.length >= 2 ? '<p class="note">Nothing in the catalogue matches.</p>' : ''}`;
   }
   async function eqLookup(s, who, hash, mode) {
@@ -3141,11 +3612,14 @@
     const unseen = edit && c.shown?.[k.id] && !c.shown[k.id].includes(k.state);
     const flags = [k.owned === false ? '<span class="ga-flag">Not in the wardrobe</span>' : '', unseen ? '<span class="ga-flag warn">Unverified way of wearing it</span>' : '',
       !p && !k.name ? '<span class="ga-flag">Unknown to Save Garage</span>' : ''].join('');
+    const note = gmNote(k.id), link3d = gmLinkBtn(k.id, true);
     return `<li class="oe-kit">
+        <div class="oe-kit-row"><span class="wd-ic-badge sm" aria-hidden="true">${ic(wdGarmentIcon(k.id, k.cat, k.slotName))}</span>
         <div class="oe-kit-txt">${gnName(k.id, k.labelParts, k.name && !/^garment_/.test(k.name) ? k.name : null)}
           <span class="sub">${detail ? `<span>${esc(detail)}</span>` : ''}${where ? `<span data-no-i18n>${esc(where)}</span>` : ''}${oeHash(k.id)}</span>
-          ${flags ? `<span class="ga-flags">${flags}</span>` : ''}</div>
-        <div class="oe-kit-ctl">${edit ? oeStatePick(c, k) + `<button type="button" class="btn small quiet oe-rm" data-act="oe-remove" data-id="${k.id}">${ic('minus')}<span>Remove</span></button>` : oeStateShown(c, k)}</div></li>`;
+          ${note ? `<span class="sub wd-g-note">${esc(note)}</span>` : ''}
+          ${flags ? `<span class="ga-flags">${flags}</span>` : ''}</div></div>
+        <div class="oe-kit-ctl">${link3d}${edit ? oeStatePick(c, k) + `<button type="button" class="btn small quiet oe-rm" data-act="oe-remove" data-id="${k.id}">${ic('minus')}<span>Remove</span></button>` : oeStateShown(c, k)}</div></li>`;
   }
   const oeSlotLabel = (c, sl, file, who) => {
     const t = oeNow(file, who, c, sl.slot), lab = t ? (c.labels.find(l => l.hash === t.label)?.name || (t.label === '00000000' ? '' : '0x' + t.label.toUpperCase())) : '';
@@ -3190,6 +3664,7 @@
     const c = oeChar(s.file, who);
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR.save_outfits_layout)}${c?.problemDetail ? `<br><span class="note" data-no-i18n>${esc(c.problemDetail)}</span>` : ''}</div>`;
     const sel = (OE.sel[s.file] ||= {})[who] || 'current', dr = draftOf(s.file).outfitEditor?.[who] || {slots: {}};
+    const stMap = Object.fromEntries((c.states || []).map(x => [x.hash, x.name]));
     let body = '';
     if (sel === 'current') {
       const cur = c.current, empties = c.slots.filter(sl => sl.listed !== false && !oeNow(s.file, who, c, sl.slot));
@@ -3199,13 +3674,15 @@
       const full = (eqd?.unequip?.length || 0) >= 8;                 // the engine's limit for one character's unequips
       const all = cur.wornElsewhere.map(h => ({id: h, state: null, labelParts: gnParts(h), owned: true}));
       const elsewhere = all.filter(k => !takingOff.has(k.id));       // still worn after the save (the copy's hat and glasses)
+      const curPreview = outfitPreviewHtml({who, title: `What ${whoName(who)} has on`, kits: cur.kits || [], extraProps: cur.wornElsewhere || [], stateMap: stMap});
       const weRow = k => { const id = esc(k.id), off = takingOff.has(k.id);
-        return `<li class="oe-kit"><div class="oe-kit-txt"><span id="oe-we-${id}">${gnName(k.id, k.labelParts)}</span><span class="sub">${gnDetail(k.labelParts) ? `<span>${esc(gnDetail(k.labelParts))}</span>` : ''}${oeHash(k.id)}</span>
-            ${off ? '<span class="ga-flags"><span class="ga-flag warn">Comes off when you save</span></span>' : ''}</div>
-          ${off ? `<div class="oe-kit-ctl"><button type="button" class="btn small quiet" id="oe-keep-${id}" aria-labelledby="oe-keep-${id} oe-we-${id}" data-act="oe-keepon" data-id="${id}">Keep on</button></div>`
-            : takeable.has(k.id) ? `<div class="oe-kit-ctl"><button type="button" class="btn small quiet" id="oe-off-${id}" aria-labelledby="oe-off-${id} oe-we-${id}" data-act="oe-takeoff" data-id="${id}" ${full ? 'disabled aria-describedby="oe-off-full"' : ''}>Take off</button></div>` : ''}</li>`; };
+        return `<li class="oe-kit"><div class="oe-kit-row"><span class="wd-ic-badge sm" aria-hidden="true">${ic(wdGarmentIcon(k.id))}</span><div class="oe-kit-txt"><span id="oe-we-${id}">${gnName(k.id, k.labelParts)}</span><span class="sub">${gnDetail(k.labelParts) ? `<span>${esc(gnDetail(k.labelParts))}</span>` : ''}${oeHash(k.id)}</span>
+            ${off ? '<span class="ga-flags"><span class="ga-flag warn">Comes off when you save</span></span>' : ''}</div></div>
+          <div class="oe-kit-ctl">${gmLinkBtn(k.id, true)}${off ? `<button type="button" class="btn small quiet" id="oe-keep-${id}" aria-labelledby="oe-keep-${id} oe-we-${id}" data-act="oe-keepon" data-id="${id}">Keep on</button>`
+            : takeable.has(k.id) ? `<button type="button" class="btn small quiet" id="oe-off-${id}" aria-labelledby="oe-off-${id} oe-we-${id}" data-act="oe-takeoff" data-id="${id}" ${full ? 'disabled aria-describedby="oe-off-full"' : ''}>Take off</button>` : ''}</div></li>`; };
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>What ${whoName(who)} has on</h4><span class="ga-flag">Read only</span></div>
         <p class="note">This is the outfit record the game wears now. It isn’t changed here: change what is worn under Equip item by hash, or save it as a new outfit and edit that.</p>
+        ${curPreview}
         ${cur.kits.length ? `<ul class="oe-kits">${cur.kits.map(k => oeRow(c, k, false)).join('')}</ul>`
           : empty(`${whoName(who)}’s worn outfit record lists no garments in this save. The game may keep what is worn elsewhere (hats and glasses are listed below when it does).`, 'shirt')}
         ${all.length ? `<h5 class="oe-sub">Also worn, kept outside the outfit by the game (hats, glasses)</h5>
@@ -3222,9 +3699,17 @@
       const others = c.slots.filter(sl => sl.slot !== sel && !oeNow(s.file, who, c, sl.slot));
       const saves = (S.state?.slots || []).filter(x => x.file !== s.file);
       const edited = sel in dr.slots, x = oeSlotLabel(c, c.slots[i], s.file, who);
-      const rows = kits.map(([id, st]) => oeRow(c, {...oeKitInfo(c, id), state: st}, true)).join('');
+      const slotKits = kits.map(([id, st]) => ({...oeKitInfo(c, id), state: st}));
+      const rows = slotKits.map(k => oeRow(c, k, true)).join('');
+      const oc = ofChar(s.file, who), heldId = oc?.outfitSlots?.find(sl => sl.slot === sel)?.has || null;
+      const heldOutfit = heldId ? oc?.outfits?.find(o => o.id === heldId) : null;
+      const slotArt = outfitArtFor({id: !edited && heldId ? heldId : null, who, slot: sel, slotNum: i + 1, title: x.name, variant: !edited ? heldOutfit?.variant : null});
+      const slotExplorer = !edited && heldId ? gmOutfitLink(heldId, who) : null;
+      const slotPhotoKey = !edited && heldId ? heldId : `${who}-slot-${i + 1}`;
+      const slotPreview = slotKits.length || slotArt ? outfitPreviewHtml({who, title: x.name || `Slot ${i + 1}`, kits: slotKits, stateMap: stMap, art: slotArt, photoKey: slotPhotoKey, explorer: slotExplorer}) : '';
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>${esc(`Slot ${i + 1}`)}${x.t ? `: <span${x.name === 'Outfit' ? '' : ' data-no-i18n'}>${esc(x.name)}</span>` : ''}</h4>${edited ? '<span class="ga-flag new">Edited</span>' : ''}${x.t ? '' : '<span class="ga-flag">Empty</span>'}</div>
         ${c.slots[i].listed === false ? '<p class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</p>' : ''}
+        ${slotPreview}
         <div class="oe-meta"><label class="ga-sel oe-name"><span>Name</span><select data-oe="label"><option value="00000000" ${!t || t.label === '00000000' ? 'selected' : ''}>(none: empty slot)</option>${labels}</select></label>
           <label class="ga-sel oe-flag"><span>Flag</span><input type="number" class="in" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></label>
           <p class="note" id="oe-flag-help">The flag’s meaning is unknown; only 0, or the value the game already wrote for this outfit, is written.</p></div>
@@ -3233,8 +3718,8 @@
         <div class="oe-add"><h5 class="oe-sub" id="oe-add-h">Add a garment</h5>
           <search class="finder"><span class="search">${ic('search')}<input id="oe-q" type="search" class="in" data-oe="q" aria-labelledby="oe-add-h" placeholder="Search by name, type or hash" value="${esc(OE.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></span>
             ${hashy ? `<button class="btn small" type="button" data-act="oe-add-hash">${ic('plus')}Add this hash</button>` : ''}</search>
-          ${found.length ? `<ul class="oe-found" aria-label="Matching garments">${found.map(f => `<li><div class="oe-kit-txt">${gnName(f.id, f.p, f.n)}<span class="sub">${gnDetail(f.p) ? `<span>${esc(gnDetail(f.p))}</span>` : ''}${f.seen ? '<span>worn by this character in a record</span>' : ''}${oeHash(f.id)}</span></div>
-              <button type="button" class="btn small" data-act="oe-add" data-id="${f.id}">${ic('plus')}<span>Add</span></button></li>`).join('')}</ul>${all.length > found.length ? `<p class="note">${esc(`${nf.format(all.length - found.length)} more match. Add a word to narrow it, such as a style number.`)}</p>` : ''}`
+          ${found.length ? `<ul class="oe-found" aria-label="Matching garments">${found.map(f => `<li><div class="oe-kit-row"><span class="wd-ic-badge sm" aria-hidden="true">${ic(wdGarmentIcon(f.id, f.cat))}</span><div class="oe-kit-txt">${gnName(f.id, f.p, f.n)}<span class="sub">${gnDetail(f.p) ? `<span>${esc(gnDetail(f.p))}</span>` : ''}${f.seen ? '<span>worn by this character in a record</span>' : ''}${oeHash(f.id)}</span></div></div>
+              <div class="oe-found-acts">${gmLinkBtn(f.id, true)}<button type="button" class="btn small" data-act="oe-add" data-id="${f.id}">${ic('plus')}<span>Add</span></button></div></li>`).join('')}</ul>${all.length > found.length ? `<p class="note">${esc(`${nf.format(all.length - found.length)} more match. Add a word to narrow it, such as a style number.`)}</p>` : ''}`
             : q.length >= 2 ? `<p class="note">${hashy ? 'Nothing listed matches. Add this hash to try it: the check says whether the game has written it for this character.' : 'Nothing matches. Try another word, such as “jeans”, “boots” or “cap”.'}</p>` : '<p class="note">Type at least two letters. Garments from the item catalogue and garments the game has written for this character are found.</p>'}</div>
         <div class="oe-tools"><button class="btn small" data-act="oe-clear" ${t ? '' : 'disabled'}>Empty this slot</button>
           <button class="btn small quiet" data-act="oe-restore" ${edited ? '' : 'disabled'}>${ic('restore')}Restore the original</button>
@@ -3488,13 +3973,36 @@
       : !pickable ? `No room left: the game shows ${nf.format(lim)} saved outfits. Empty or replace one under Your outfit slots.`
       : adds.length === 1 ? 'Adds 1 garment to the wardrobe.' : adds.length ? `Adds ${nf.format(adds.length)} garments to the wardrobe.` : '';
     const id = `of-${c.key}-${o.id}`, checked = (pickable && on) || o.state === 'has';
-    return `<li class="of-card${checked ? ' on' : ''}${pickable ? '' : ' off'}"><label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${pickable ? '' : 'disabled'}
+    const art = outfitArtFor({id: o.id, who: c.key, slot: o.slot, title, variant: o.variant});
+    const explorer = gmOutfitLink(o.id, c.key);
+    const isOpen = !!S.wd.ofOpen?.[o.id];
+    const kitList = (o.garments || []).map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)}));
+    const miniA = art ? null : dollAnalyze(c.key, kitList);
+    const miniZones = miniA ? DOLL_ZONES.filter(([z]) => miniA.zoneStatus[z]?.on).map(([, lab]) => lab) : [];
+    const preview = art
+      ? `<div class="of-card-media"><button type="button" class="of-card-pic pic-btn" data-act="art-preview" data-kind="outfit" data-src="${esc(art.src)}" data-title="${esc(title || `Outfit ${o.number}`)}" aria-label="${esc(T(`Preview ${title || `Outfit ${o.number}`}`))}"><img src="${esc(art.src)}"${art.width ? ` width="${art.width}" height="${art.height}"` : ''} alt="" loading="lazy" decoding="async"></button><span class="wd-zoom-hint" aria-hidden="true">${ic('zoom')}</span></div>`
+      : `<div class="of-card-media is-doll is-${c.key}"><button type="button" class="of-card-stage" data-act="of-preview" data-id="${esc(o.id)}" tabindex="-1" aria-hidden="true">
+          <span class="of-card-doll">${wdDollSvg(c.key, miniA.zoneStatus)}</span>
+          <span class="of-card-zmeta"><span class="of-card-zcount">${esc(kitList.length === 1 ? '1 garment' : `${nf.format(kitList.length)} garments`)}</span>
+            <span class="of-card-ztags">${(miniZones.length ? miniZones.slice(0, 4) : ['Costume']).map(z => `<span class="of-zchip">${esc(z)}</span>`).join('')}${miniZones.length > 4 ? `<span class="of-zchip" data-no-i18n>+${miniZones.length - 4}</span>` : ''}</span></span>
+        </button></div>`;
+    const drawer = isOpen ? `<div class="of-card-preview">${outfitPreviewHtml({
+      who: c.key, title: title || `Outfit ${o.number}`, kits: kitList, art: null, photoKey: '', explorer, compact: true,
+    })}</div>` : '';
+    const acts = `<div class="of-card-acts">
+      <button type="button" class="btn small quiet of-pv-btn${isOpen ? ' is-open' : ''}" data-act="of-preview" data-id="${esc(o.id)}" aria-expanded="${isOpen}">${ic('eye')}<span>${isOpen ? 'Hide preview' : 'Preview'}</span></button>
+      <label class="btn small quiet of-photo-pick">${ic('image')}<span>${art ? 'Change photo' : 'Set photo'}</span><input type="file" accept="image/webp,image/png,image/jpeg,.webp,.png,.jpg,.jpeg" data-of-photo="${esc(o.id)}" class="vh"></label>
+      ${art?.removable ? `<button type="button" class="btn small quiet of-photo-rm" data-act="of-art-remove" data-key="${esc(art.key)}" title="Remove photo" aria-label="Remove photo">${ic('trash')}</button>` : ''}
+      ${explorer ? `<a class="wd-3d-link" href="${esc(explorer.url)}" target="_blank" rel="noopener noreferrer" title="${esc(T('View 3D model on GTA VI Explorer'))}"><span>3D outfit</span>${ic('external', 1)}</a>` : ''}
+    </div>`;
+    return `<li class="of-card${checked ? ' on' : ''}${pickable ? '' : ' off'}${o.tested ? ' is-tested' : ''}${isOpen ? ' is-preview' : ''}">${preview}<label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${pickable ? '' : 'disabled'}
           aria-describedby="${id}-g${note ? ` ${id}-note` : ''}">
+        <span class="wd-ic-badge sm is-outfit" aria-hidden="true">${ic('hanger')}</span>
         <span class="txt">${title ? ofTitleHtml(o, title) : `<span class="nm">${esc(`Outfit ${o.number}`)}</span>`}
         ${o.src === 'leonida' ? '' : `<span class="wd-tag">${o.src === 'both' ? 'Found in 2 players’ saves' : 'Found in 1 player’s save'}</span>`}
-        ${o.tested ? '<span class="wd-tag">Tested on PS5</span>' : ''}</span></label>
+        ${o.tested ? '<span class="wd-tag ga-tag--tested">Tested on PS5</span>' : ''}</span></label>
       <ul class="of-garments" id="${id}-g">${names.join('')}</ul>
-      ${o.notes?.length ? `<ul class="of-tips">${o.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}</li>`;
+      ${o.notes?.length ? `<ul class="of-tips">${o.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}${acts}${drawer}</li>`;
   }
   // an outfit's name as the page shows it: the game's name (numbered when two share it) and the variant in the page's words
   const ofTitleHtml = (o, title) => `<span class="nm"><span data-no-i18n>${esc(title)}</span>${o.variant && OF_VARIANT[o.variant] ? ` <span class="of-var">${OF_VARIANT[o.variant]}</span>` : ''}</span>`;
@@ -3535,14 +4043,48 @@
     for (const o of c.outfits) titleGame[o.id] = o.name ? o.name + (num[key(o)] > 1 ? ` (${seen[key(o)] = (seen[key(o)] || 0) + 1})` : '') : null;
     const titleDisp = o => (titleGame[o.id] || `Outfit ${o.number}`) + (o.variant && OF_VARIANT[o.variant] ? ' ' + OF_VARIANT[o.variant] : '');
     const titleOf = o => titleGame[o.id] ? ofTitleHtml(o, titleGame[o.id]) : `<span>${esc(`Outfit ${o.number}`)}</span>`;
-    const cards = c.outfits.map(o => ofCard(c, o, titleGame[o.id], picks.has(o.id), placed.has(o.id), room > 0, lim)).join('');
+    const ofFilteredList = () => {
+      const f = ['all', 'tested', 'available', 'owned'].includes(S.wd.ofFilter) ? S.wd.ofFilter : 'all';
+      const qWords = (S.wd.ofQ || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      return c.outfits.filter(o => {
+        if (f === 'tested' && !o.tested) return false;
+        if (f === 'available' && !ofCan(c, o)) return false;
+        if (f === 'owned' && o.state !== 'has') return false;
+        if (!qWords.length) return true;
+        const txt = `${titleDisp(o)} ${(o.garments || []).map(g => ofGarmentName(g) || '').join(' ')}`.toLowerCase();
+        return qWords.every(w => txt.includes(w));
+      });
+    };
+    const shownOutfits = ofFilteredList();
+    const cards = shownOutfits.map(o => ofCard(c, o, titleGame[o.id], picks.has(o.id), placed.has(o.id), room > 0, lim)).join('');
+    const fCounts = {
+      all: c.outfits.length,
+      tested: c.outfits.filter(o => o.tested).length,
+      available: open.length,
+      owned: c.outfits.filter(o => o.state === 'has').length,
+    };
+    const ofF = ['all', 'tested', 'available', 'owned'].includes(S.wd.ofFilter) ? S.wd.ofFilter : 'all';
+    const ofBar = `<div class="of-tools"><span class="search ga-mine-search">${ic('search')}<input type="search" id="of-q" placeholder="Search outfits" aria-label="Search outfits" value="${esc(S.wd.ofQ || '')}" data-of-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
+      <div class="ga-loc-pills" role="group" aria-label="Filter outfits">
+        ${[['all', 'All'], ['tested', 'Tested on PS5'], ['available', 'Available'], ['owned', 'In this save']].filter(([k]) => k === 'all' || fCounts[k] > 0).map(([k, lab]) => `
+          <button type="button" class="ga-pill small${ofF === k ? ' is-on' : ''}" data-act="wd-offilter" data-filter="${k}" aria-pressed="${ofF === k}"><span>${lab}</span><span class="n" data-no-i18n>${nf.format(fCounts[k])}</span></button>`).join('')}</div></div>`;
     const occupied = ofOccupied(s.file, who);
     const slots = occupied.length ? `<div class="of-slots"><h4>Your outfit slots</h4>
         <p class="note">Each outfit slot this save already uses. Empty one to free it, or replace it with any of the saved outfits below.</p>
         <ul class="of-slot-list" aria-label="Your outfit slots">${occupied.map(sl => ofSlotRow(c, s.file, sl, titleDisp, titleOf)).join('')}</ul></div>` : '';
-    return head + `<div class="callout">Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.</div>
+    const artCount = Object.keys(S.outfitArt?.items || {}).length + Object.keys(ART.outfits || {}).length;
+    const artTip = `<details class="of-art-tip"><summary>${ic('image')}<span>Local outfit screenshots</span><span class="ga-flag" data-no-i18n>${nf.format(artCount)}</span></summary>
+      <div class="of-art-tip-body">
+        <p class="note">Set photo keeps a screenshot you pick on this computer, in Save Garage’s data folder. Nothing is uploaded.</p>
+        <p class="note">You can also put your own PS5 screenshots (PNG, JPG or WebP) in its outfit-art folder, or in the app’s ui/art/outfits folder, named after the outfit, for example:</p>
+        <p class="note of-art-names" data-no-i18n><code>l-9c0b9d3b.png</code> <code>lucia-diver.webp</code> <code>lucia-slot-1.jpg</code></p>
+        <div class="row"><button type="button" class="btn small quiet" data-act="of-art-refresh">${ic('refresh')}Refresh screenshots</button></div>
+      </div></details>`;
+    const usedSlots = Math.max(0, lim - projFree), pct = lim > 0 ? Math.min(100, Math.round(100 * usedSlots / lim)) : 0;
+    return head + artTip + `<div class="callout">Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.</div>
       ${c.itemsProblem ? `<p class="note">${esc(ERR['save_' + c.itemsProblem] || ERR.save_items_layout)}</p>` : ''}
-      <div class="wd-stats of-stats"><span><span class="lbl">Outfit slots left</span> <b class="wd-val">${esc(`${nf.format(projFree)} of ${nf.format(lim)}`)}</b></span></div>
+      <div class="of-meter"><div class="of-meter-top"><span class="lbl">Outfit slots left</span><b class="wd-val">${esc(`${nf.format(projFree)} of ${nf.format(lim)}`)}</b></div>
+        <span class="ga-bar" aria-hidden="true"><span class="${projFree === 0 ? 'is-warn' : 'is-cool'}" style="width:${pct}%"></span></span></div>
       <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O.slots || 11)} outfit slots at most, starting from the first empty one.</p>
       ${c.over ? `<div class="callout of-over" role="status">All ${nf.format(c.inUse)} outfit slots are in use, but the game shows ${nf.format(lim)}, so one of these outfits may not show.</div>` : ''}
       ${c.leftovers ? `<p class="note of-leftovers">${c.leftovers === 1 ? 'One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.'
@@ -3551,18 +4093,39 @@
         <button class="btn small" data-act="of-all" ${leftAll ? '' : 'disabled'}>Add all saved outfits</button>
         <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size || ofClears(s.file, who).length ? '' : 'disabled'}>Clear picks</button></div>
       <p class="note of-note-all">Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed, up to the ${nf.format(lim)} the game shows.</p>
-      <div class="ga-up-bar of-to-editor"><span class="ga-up-bar-txt">${ic('shirt')}<span><b>Want your own outfit?</b> Build one from any garments, or change a saved one, in the Outfit editor.</span></span>
-        <span class="ga-up-bar-acts"><button type="button" class="btn small" data-act="wd-cat" data-cat="outfit-editor">Open the Outfit editor${ic('chevron-right', 1)}</button></span></div>
+      <div class="ga-up-bar of-to-editor"><span class="ga-up-bar-txt">${ic('sliders')}<span><b>Want your own outfit?</b> Build one from any garments, or change a saved one, in the Outfit editor.</span></span>
+        <span class="ga-up-bar-acts"><button type="button" class="btn small" data-act="wd-sub" data-sub="editor">Open the Outfit editor${ic('chevron-right', 1)}</button></span></div>
       ${open.length || picks.size || occupied.length ? '' : empty('Nothing to add: each outfit is in this save already, or its slot holds another outfit.', 'check')}
       <div class="of-ready"><h4>Ready-made outfits</h4>
         <p class="note">“Found in 2 players’ saves” or “1 player’s save”: copied from saves other players shared. “Tested on PS5”: listed and worn in the game on a PS5.</p>
-        <ul class="of-list" aria-label="Saved outfits">${cards}</ul></div>
+        ${ofBar}
+        <div id="of-list-wrap">${cards ? `<ul class="of-list" aria-label="Saved outfits">${cards}</ul>` : '<p class="note">No outfits match.</p>'}</div></div>
       ${slots}`;
   }
   // Add these outfits (the character shown), Add all saved outfits (both characters) and Clear picks (the character shown).
   // Adding picks the outfits listed first, as many as there are empty slots, and keeps any clears/replaces already chosen;
   // Clear picks resets all of it for that character
   function onOutfits(a, b) {
+    if (a === 'of-preview') {
+      const id = b.dataset.id;
+      if (!id) return;
+      S.wd.ofOpen ||= {};
+      S.wd.ofOpen[id] = !S.wd.ofOpen[id];
+      wdRender(true);
+      $(`.of-pv-btn[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll: true});
+      return;
+    }
+    if (a === 'of-art-refresh') {
+      oaLoad(true).then(r => {
+        const n = Object.keys(r?.items || {}).length;
+        toast(n === 1 ? '1 local outfit screenshot found.' : n ? `${nf.format(n)} local outfit screenshots found.` : 'No local outfit screenshots found yet.', n ? 'ok' : '');
+      });
+      return;
+    }
+    if (a === 'of-art-remove') {
+      oaRemove(b.dataset.key);
+      return;
+    }
     const s = slotOf(S.slot);
     if (!s || !ofData(s.file)) return;
     const pick = who => { const have = new Set(ofPicks(s.file, who)), more = ofOpen(s.file, who).filter(o => !have.has(o.id)).slice(0, ofLeft(s.file, who));
@@ -6293,11 +6856,15 @@
       if (!S.trophies[file]) { try { S.trophies[file] = await api('/api/trophies?file=' + encodeURIComponent(file)); } catch (e) { S.trophies[file] = {failed: e.code || 'request_failed'}; } S.mainKey = ''; renderMain(); }
       return;
     }
-    if (S.tab === 'wardrobe' && (!S.catalog || !S.items[file])) {      // the catalogue once, then what this save has
-      if (!S.catalog) { try { S.catalog = await api('/api/items/catalog'); } catch (e) { S.catalog = {failed: e.code || 'request_failed'}; } }
-      if (!S.items[file]) { try { S.items[file] = await api('/api/items?file=' + encodeURIComponent(file)); } catch (e) { S.items[file] = {failed: e.code || 'request_failed'}; }
-        if (!S.items[file].failed) ofPrune(file); }
-      S.mainKey = ''; renderMain(); return;
+    if (S.tab === 'wardrobe') {
+      gmLoad();
+      oaLoad();
+      if (!S.catalog || !S.items[file]) {      // the catalogue once, then what this save has
+        if (!S.catalog) { try { S.catalog = await api('/api/items/catalog'); } catch (e) { S.catalog = {failed: e.code || 'request_failed'}; } }
+        if (!S.items[file]) { try { S.items[file] = await api('/api/items?file=' + encodeURIComponent(file)); } catch (e) { S.items[file] = {failed: e.code || 'request_failed'}; }
+          if (!S.items[file].failed) ofPrune(file); }
+        S.mainKey = ''; renderMain(); return;
+      }
     }
     if (S.tab === 'garage' && !S.garage[file]) {                   // what this save has, and the model catalogue
       try { S.garage[file] = await api('/api/garage?file=' + encodeURIComponent(file)); } catch (e) { S.garage[file] = {failed: e.code || 'request_failed'}; }
@@ -6796,7 +7363,7 @@
     if (!info?.src) return;
     if (lightboxDlg) lightboxDlg.close();
     lightboxFrom = from || (document.activeElement !== document.body ? document.activeElement : null);
-    const kind = info.kind === 'weapon' ? 'weapon' : 'vehicle';
+    const kind = info.kind === 'weapon' ? 'weapon' : info.kind === 'outfit' ? 'outfit' : 'vehicle';
     const d = lightboxDlg = document.createElement('dialog');
     d.className = `dialog lightbox lightbox--${kind}`;
     d.setAttribute('aria-labelledby', 'lb-title');
@@ -7927,10 +8494,37 @@
     if (a.startsWith('wd-')) {                  // Wardrobe and gear
       const s = slotOf(S.slot), W = S.wd, d = draftOf(S.slot);
       if (!s || !WDX) return;
-      if (a === 'wd-who') { W.who = b.dataset.who; W.limit = WD_PAGE; W.q = ''; wdRender(true); return; }
-      if (a === 'wd-cat') { W.cat = b.dataset.cat; W.limit = WD_PAGE; W.q = ''; wdRender(true); return; }
+      if (a === 'wd-who') { W.who = b.dataset.who; W.limit = WD_PAGE; W.q = ''; W.partKind = ''; wdRender(true); return; }
+      if (a === 'wd-sub') {
+        const sub = b.dataset.sub;
+        if (['clothing', 'weapons', 'outfits', 'editor', 'tools'].includes(sub)) {
+          W.sub = sub; W.limit = WD_PAGE; wdRender(true); $(`#wd-tab-${sub}`)?.focus({preventScroll: true});
+        }
+        return;
+      }
+      if (a === 'wd-cat') {
+        const cat = b.dataset.cat;
+        if (cat === 'outfit-editor') W.sub = 'editor';
+        else if (cat === 'outfits') W.sub = 'outfits';
+        else if (cat === 'equip') W.sub = 'tools';
+        else if (cat === 'weapons' || cat === 'gear') { W.sub = 'weapons'; W.gearCat = cat; }
+        else { W.sub = 'clothing'; W.cat = cat; }
+        W.limit = WD_PAGE; W.q = ''; W.partKind = ''; wdRender(true); return;
+      }
+      if (a === 'wd-gearcat') { W.sub = 'weapons'; W.gearCat = b.dataset.cat === 'gear' ? 'gear' : 'weapons'; W.limit = WD_PAGE; W.q = ''; W.partKind = ''; wdRender(true); return; }
+      if (a === 'wd-gun') { W.gun = b.dataset.gun; W.limit = WD_PAGE; W.q = ''; W.partKind = ''; const m = $('#wd-main'); if (m) m.innerHTML = wdMain(s); $(`[data-act="wd-gun"][data-gun="${CSS.escape(W.gun)}"]`)?.focus({preventScroll: true}); return; }
+      if (a === 'wd-partkind') { W.partKind = b.dataset.kind || ''; W.limit = WD_PAGE; const m = $('#wd-main'); if (m) m.innerHTML = wdMain(s); $(`[data-act="wd-partkind"][data-kind="${CSS.escape(W.partKind)}"]`)?.focus({preventScroll: true}); return; }
+      if (a === 'wd-view') {
+        const v = b.dataset.value === 'list' ? 'list' : 'grid';
+        if (W.view === v) return;
+        W.view = v;
+        $$('[data-act="wd-view"]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.value === v)));
+        const m = $('#wd-items'); if (m) m.innerHTML = wdList(s);
+        return;
+      }
+      if (a === 'wd-offilter') { W.ofFilter = b.dataset.filter || 'all'; wdRender(true); $(`[data-act="wd-offilter"][data-filter="${CSS.escape(W.ofFilter)}"]`)?.focus({preventScroll: true}); return; }
       if (a === 'wd-more') { W.limit += WD_PAGE * 3; const m = $('#wd-items'); if (m) m.innerHTML = wdList(s); return; }
-      if (a === 'wd-all') { wdAddAll(s.file, W.who, W.cat, W.gun); wdRender(true); return; }
+      if (a === 'wd-all') { wdAddAll(s.file, W.who, wdActiveCat(), W.gun); wdRender(true); return; }
       if (a === 'wd-everything') { wdAddAll(s.file, b.dataset.who, 'all'); wdRender(true); return; }
       if (a === 'wd-clothing') { wdAddClothing(s.file); wdRender(true); return; }
       if (a === 'wd-fix-variants') {              // stage or unstage making the owned weapon variants equippable
@@ -7956,9 +8550,10 @@
       }
       const drop = p => { for (const [k, x] of Object.entries(d.items || {})) if (p(x)) delete d.items[k]; };
       if (a === 'wd-none') {
-        const ids = new Set(wdFiltered(s.file, W.who, W.cat, W.gun).map(e => e.id));
-        drop(x => x.owner === W.who && ids.has(x.item) && (W.cat !== 'gear' || x.gun === W.gun));
-        if (W.cat === 'weapons') for (const id of ids) wdSet(s.file, W.who, WDX.byId.get(id), '', false);
+        const cat = wdActiveCat();
+        const ids = new Set(wdFiltered(s.file, W.who, cat, W.gun).map(e => e.id));
+        drop(x => x.owner === W.who && ids.has(x.item) && (cat !== 'gear' || x.gun === W.gun));
+        if (cat === 'weapons') for (const id of ids) wdSet(s.file, W.who, WDX.byId.get(id), '', false);
       }
       if (a === 'wd-clear-all') { drop(x => x.owner === b.dataset.who); if (d.outfits) delete d.outfits[b.dataset.who]; }
       wdRender(true);
@@ -8209,7 +8804,7 @@
       return;
     }
     if (a === 'reload') { const f = S.slot; delete S.detail[f]; delete S.stats[f]; delete S.comp[f]; delete S.world[f]; delete S.sd[f]; delete S.preview[f]; delete S.items[f]; delete S.garage[f]; eqForget(f); oeForget(f);
-      if (S.catalog?.failed) S.catalog = null; S.mainKey = ''; renderMain(); return; }
+      if (S.catalog?.failed) S.catalog = null; if (S.garments?.failed) { S.garments = null; GMX = null; } S.outfitArt = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'more') { S.find.limit += 300; $('#allrows').innerHTML = allRows(slotOf(S.slot)); return; }
     if (a === 'review') { S.reviewOpen = !S.reviewOpen; renderPending(); return; }
     if (a === 'discard') {
@@ -8288,10 +8883,11 @@
       }
     }
     if (e.target.dataset?.half) { gaPlateKey(e); return; }                                      // between a plate's halves
-    // the section buttons are tabs: the arrow keys, Home and End move between them, Enter or Space opens one
+    // the section buttons and sub-tabs are tabs: the arrow keys, Home and End move between them, Enter or Space opens one
     const t = e.target.closest?.('.round[role="tab"], .ga-tab[role="tab"]');
     if (!t || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
-    const tabs = $$(t.classList.contains('ga-tab') ? '.ga-tab[role="tab"]' : '.round[role="tab"]'), i = tabs.indexOf(t), back = (e.key === 'ArrowLeft') !== (document.documentElement.dir === 'rtl');
+    const list = t.closest('[role="tablist"]');
+    const tabs = list ? $$('[role="tab"]', list) : $$('.round[role="tab"]'), i = tabs.indexOf(t), back = (e.key === 'ArrowLeft') !== (document.documentElement.dir === 'rtl');
     const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (back ? -1 : 1) + tabs.length) % tabs.length;
     e.preventDefault(); tabs[next].focus();
   });
@@ -8390,6 +8986,14 @@
       clearTimeout(S.wdT);
       S.wdT = setTimeout(() => { const m = $('#wd-items'), s = slotOf(S.slot); if (m && s) { m.innerHTML = wdList(s); wdButtons(s); } }, 160);
     }
+    if (el.dataset.ofQ !== undefined) {
+      S.wd.ofQ = el.value;
+      clearTimeout(S.ofT);
+      S.ofT = setTimeout(() => {
+        const s = slotOf(S.slot), pos = el.selectionStart;
+        if (s) { wdRender(true); const n = $('[data-of-q]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
+      }, 160);
+    }
     if (el.dataset.gaPlate !== undefined || el.dataset.gaPickPlate !== undefined) gaPlateInput(el, true, e.isComposing, e.inputType);
     if (el.dataset.gaQ !== undefined) {
       S.ga.q = el.value; S.ga.limit = GA_PAGE;
@@ -8421,6 +9025,7 @@
     if (el.dataset.arm && el.type === 'checkbox') onArmory(el);
     if (el.dataset.wdItem !== undefined && el.type === 'checkbox') onWardrobe(el);
     if (el.dataset.of !== undefined && el.type === 'checkbox') onOutfitBox(el);
+    if (el.dataset.ofPhoto !== undefined && el.files?.[0]) { oaUpload(el.dataset.ofPhoto, el.files[0]); el.value = ''; return; }
     if (el.dataset.ofSlot !== undefined) onOutfitSlot(el);
     if (el.dataset.oe !== undefined) onOutfitEditorChange(el);
     if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays
@@ -8457,6 +9062,25 @@
       S.find[el.dataset.find] = el.checked; S.find.limit = 150;
       const box = $('#allrows'); if (box) box.innerHTML = allRows(slotOf(S.slot));
     }
+  });
+
+  // Interactive body-slot highlight sync between SVG silhouette zones and layer groups inside .opv-studio
+  const opvSync = (el, on) => {
+    const src = el?.closest?.('[data-opv-z], [data-opv-group]');
+    const studio = src?.closest?.('.opv-studio');
+    if (!studio) return;
+    const z = src.dataset.opvZ || src.dataset.opvGroup;
+    if (!z) return;
+    studio.dataset.opvHot = on ? z : '';
+    for (const n of studio.querySelectorAll('[data-opv-z], [data-opv-group]')) {
+      const hit = on && (n.dataset.opvZ === z || n.dataset.opvGroup === z);
+      n.classList.toggle('is-hot', hit);
+    }
+  };
+  document.addEventListener('pointerover', e => opvSync(e.target, true));
+  document.addEventListener('pointerout', e => {
+    const src = e.target?.closest?.('[data-opv-z], [data-opv-group]');
+    if (src && !src.contains(e.relatedTarget)) opvSync(src, false);
   });
 
   // a plate's halves (Garage): leaving the plate puts the last good one back; a whole plate pasted fills both halves; an

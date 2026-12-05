@@ -5,7 +5,7 @@ import atexit, json, os, sys, subprocess, threading, time, shutil, struct, zipfi
 from functools import lru_cache
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import urlsplit, parse_qs, quote, unquote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import money, garlic, savedit, updater, slotreuse, savetimes
 
@@ -1357,6 +1357,132 @@ def garment_catalog():
         import garments
         ITEM_CATALOG['g'] = json.dumps(garments.build(), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     return ITEM_CATALOG['g']
+
+
+OUTFIT_ART_EXTS = {'.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
+OUTFIT_ART_ORDER = {'.webp': 0, '.png': 1, '.jpg': 2, '.jpeg': 3}
+OUTFIT_ART_MAX = 16 * 1024 * 1024
+_OUTFIT_ART_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._ -]{0,95}\.(?:webp|png|jpe?g)$', re.IGNORECASE)
+_OUTFIT_ART_KEY = re.compile(r'^[a-z0-9][a-z0-9-]{0,63}$')
+
+
+def _sniff_image_ext(data):
+    """Identify PNG, JPEG or WebP from magic bytes, or None."""
+    if not data or len(data) < 12:
+        return None
+    if data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return '.png'
+    if data.startswith(b'\xff\xd8\xff'):
+        return '.jpg'
+    if data[:4] == b'RIFF' and data[8:12] == b'WEBP':
+        return '.webp'
+    return None
+
+
+def outfit_art_save(key, data):
+    """Save one validated user screenshot into <DATA>/outfit-art/<key>.<ext> and return the updated manifest."""
+    clean = (key or '').strip().lower()
+    if not _OUTFIT_ART_KEY.fullmatch(clean):
+        raise Fail('bad_request')
+    if not data or len(data) > OUTFIT_ART_MAX:
+        raise Fail('bad_request')
+    ext = _sniff_image_ext(data)
+    if not ext:
+        raise Fail('bad_image')
+    folder = DATA / 'outfit-art'
+    folder.mkdir(parents=True, exist_ok=True)
+    target = (folder / f'{clean}{ext}').resolve()
+    if folder.resolve() not in target.parents:
+        raise Fail('bad_request')
+    for old_ext in OUTFIT_ART_EXTS:
+        old = (folder / f'{clean}{old_ext}').resolve()
+        if folder.resolve() in old.parents and old != target:
+            old.unlink(missing_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix='.tmp-art-', dir=str(folder))
+    try:
+        with os.fdopen(fd, 'wb') as out:
+            out.write(data)
+        os.replace(tmp_name, target)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+    return outfit_art_manifest()
+
+
+def outfit_art_remove(key):
+    """Delete any user-uploaded screenshot for <key> in <DATA>/outfit-art/ and return the updated manifest."""
+    clean = (key or '').strip().lower()
+    if not _OUTFIT_ART_KEY.fullmatch(clean):
+        raise Fail('bad_request')
+    folder = DATA / 'outfit-art'
+    if folder.is_dir():
+        root = folder.resolve()
+        for ext in OUTFIT_ART_EXTS:
+            p = (folder / f'{clean}{ext}').resolve()
+            if root in p.parents and p.is_file():
+                p.unlink(missing_ok=True)
+    return outfit_art_manifest()
+
+
+def outfit_art_manifest():
+    """Local user-supplied outfit screenshots in ui/art/outfits/ or <DATA>/outfit-art/ (read only: stem -> URL)."""
+    items = {}
+    sources = ((UI / 'art' / 'outfits', 'art/outfits/'), (DATA / 'outfit-art', '/api/outfit-art/'))
+    for folder, prefix in sources:
+        if not folder.is_dir():
+            continue
+        found = {}
+        try:
+            entries = sorted(folder.iterdir(), key=lambda p: (OUTFIT_ART_ORDER.get(p.suffix.lower(), 9), p.name.lower()))
+        except OSError:
+            continue
+        for f in entries:
+            if not f.is_file() or not _OUTFIT_ART_NAME.fullmatch(f.name):
+                continue
+            ext = f.suffix.lower()
+            if ext not in OUTFIT_ART_EXTS:
+                continue
+            try:
+                st = f.stat()
+            except OSError:
+                continue
+            if st.st_size <= 0 or st.st_size > OUTFIT_ART_MAX:
+                continue
+            stem = f.stem.lower()
+            if stem not in found:
+                found[stem] = f'{prefix}{quote(f.name)}?m={int(st.st_mtime)}'
+        items.update(found)
+    return {'items': items}
+
+
+def outfit_art_file(name):
+    """Serve one validated image file from <DATA>/outfit-art/, or None if missing or invalid."""
+    clean = unquote(name or '')
+    if not _OUTFIT_ART_NAME.fullmatch(clean):
+        return None
+    ext = Path(clean).suffix.lower()
+    ctype = OUTFIT_ART_EXTS.get(ext)
+    if not ctype:
+        return None
+    folder = (DATA / 'outfit-art').resolve()
+    if not folder.is_dir():
+        return None
+    target = (folder / clean).resolve()
+    if folder not in target.parents or not target.is_file():
+        return None
+    try:
+        st = target.stat()
+        if st.st_size <= 0 or st.st_size > OUTFIT_ART_MAX:
+            return None
+        data = target.read_bytes()
+    except OSError:
+        return None
+    if OUTFIT_ART_EXTS.get(_sniff_image_ext(data) or '') != ctype:     # a file dropped in by hand that isn't the image its name says
+        return None
+    return data, ctype
 
 
 def slot_detail(slot):
@@ -4051,6 +4177,7 @@ class H(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if not client.is_loopback and (path.startswith('/api/local-') or path in
                 ('/api/open-history', '/api/recover-slot', '/api/offline-backups', '/api/open-backup-slot')
+                or (getattr(self, 'command', '') == 'POST' and path.startswith('/api/outfit-art'))   # writes to the data folder
                 or (STATE.get('localEdit') and path.startswith('/api/'))):
             return False
         if not any(client in net for net in ALLOW_NETS):
@@ -4219,6 +4346,16 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, raw=garment_catalog())
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/outfit-art':                  # local user-supplied outfit screenshots (read only, never cached)
+            try:
+                return self._send(200, outfit_art_manifest())
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path.startswith('/api/outfit-art/'):
+            got = outfit_art_file(path[len('/api/outfit-art/'):])
+            if not got:
+                return self._send(404, {'error': 'not_found'})
+            return self._send(200, raw=got[0], ctype=got[1], headers={'X-Content-Type-Options': 'nosniff'})
         if path == '/api/items':                       # what each character of this save has of the catalogue
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
@@ -4323,6 +4460,14 @@ class H(BaseHTTPRequestHandler):
                 return self._xbox('POST', urlsplit(self.path), n)
             if urlsplit(self.path).path.startswith('/api/local-enc/'):
                 return self._enc('POST', urlsplit(self.path), n)
+            if urlsplit(self.path).path == '/api/outfit-art':     # a screenshot the user picked, kept in <DATA>/outfit-art/
+                if self.headers.get_content_type() != 'application/octet-stream' or not 0 < n <= OUTFIT_ART_MAX:
+                    raise Fail('bad_request')
+                data = self.rfile.read(n)
+                if len(data) != n:
+                    raise Fail('bad_request')
+                key = parse_qs(urlsplit(self.path).query).get('key', [''])[0]
+                return self._send(200, outfit_art_save(key, data))
             if urlsplit(self.path).path == '/api/local-open':
                 if self.headers.get_content_type() != 'application/octet-stream' or not 0 < n <= MAX_RECOVERY:
                     raise Fail('invalid_recovery_file')
@@ -4357,6 +4502,10 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, {'job': start_job('recover', lambda: job_recover(name, selection, data))})
             body = json.loads(self.rfile.read(n) or b'{}') if n else {}
             path = self.path.split('?')[0]
+            if path == '/api/outfit-art/remove':
+                if not isinstance(body, dict):
+                    raise Fail('bad_request')
+                return self._send(200, outfit_art_remove(body.get('key')))
             if path == '/api/open-backup-slot':
                 backup = body.get('backup')
                 session = _resolve_offline_session(backup)

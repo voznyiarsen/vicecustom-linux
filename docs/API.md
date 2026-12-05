@@ -205,7 +205,8 @@ Only the ten ordinary ammo types with known full loads are offered (`pistol`, `r
 Notes on garments, as data (engine/garments.py, read only, the same for every save): every garment the app knows, the bundled
 saved outfits with their garments, the StateName words and the categories. Nothing here is used to decide what an edit
 writes. A garment carries the name of one 3D model file (`link`) for a link to that model's page on GTA VI Explorer
-(`explorer.item` + `link`), which shows the model in a colour the site picked. No picture is bundled. The page doesn't show any of this yet.
+(`explorer.item` + `link`), which shows the model in a colour the site picked. No picture is bundled. The Wardrobe shows
+the links (3D, or 3D? for a candidate), the 3D outfit links and the notes; the links open in a new tab.
 
 ```jsonc
 {
@@ -234,6 +235,21 @@ characters for whom a PS5 showed the garment hiding a whole saved outfit (`equip
 item by hash refuse it for them (`hides_outfit`). An outfit's `explorer` is
 [the game outfit number on GTA VI Explorer whose models include every named garment of it, the named garments, all its
 garments]: a candidate, as unnamed pieces are not compared.
+
+## GET /api/outfit-art
+
+Outfit screenshots the user supplies, on this computer only: `{"items": {"<stem>": "<url>", …}}`, from
+`ui/art/outfits/` (served as `art/outfits/<file>`) and the data folder's `outfit-art/` (served as
+`/api/outfit-art/<file>`, which wins for the same stem). A file counts when its name is a letter or digit, then up to 95
+letters, digits, `.`, `_`, `-` or spaces, and ends in .webp, .png, .jpg or .jpeg, and it holds 1 byte to 16 MB. The
+stem is an outfit's id (`l-9c0b9d3b`), `<who>-<slug of its name>` or `<who>-slot-<n>`. `GET /api/outfit-art/<file>`
+sends one of the data folder's files, only when its first bytes are the image its name says, with
+`X-Content-Type-Options: nosniff`. Nothing is uploaded anywhere.
+
+`POST /api/outfit-art?key=<stem>` (the stem: a-z, 0-9 and `-`, up to 64) with an `application/octet-stream` body of
+1 byte to 16 MB keeps a PNG, JPEG or WebP (checked by its first bytes, else `bad_image`) as `outfit-art/<stem>.<ext>`,
+replacing one with another extension. `POST /api/outfit-art/remove` with `{"key": "<stem>"}` deletes it. Both answer
+the new list, and only this computer (a client SAVEGARAGE_ALLOW lets in gets 403).
 
 ## GET /api/items/catalog
 
