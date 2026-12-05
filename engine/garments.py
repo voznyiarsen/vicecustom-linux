@@ -66,6 +66,10 @@ CATEGORIES = ('tops', 'bottoms', 'shoes', 'hats', 'glasses', 'jewellery', 'under
 # the type words on the page; 'models' are candidate 3D models (type_body_number), never shown as the garment's own.
 # 'candidate' only where the label is a guess; a costume piece nobody has a reading for has a note only.
 EVIDENCE = {
+    '8c8642bf': {'label': 'Jason Blue Surgeon Gloves', 'grade': 'confirmed',
+                 'note': 'Jason’s blue disposable gloves (model glovesdisposable_mr1_000, colour tag blue in the game’s outfit '
+                         'data), worn in two of his game outfits (a zipped hoodie with cargo trousers). Named by .pedro22 on '
+                         'Discord, from Fresh Evidence (1.51.0). In no save checked; not tested on a PS5.'},
     '5d61ba5b': {'label': 'Fishnet stockings', 'grade': 'confirmed',
                  'note': 'Lucia’s fishnets. Name found by hashing (garment_s01_basebottomstights_fr1_002_001); its model’s 3D file is '
                          'basebottomstights_fr1_002_stockings. The game’s own outfit list for Lucia has an outfit of exactly the '

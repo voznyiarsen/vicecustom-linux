@@ -158,7 +158,8 @@
     save_no_hair: 'No hairstyle of Lucia’s was found in this save, so her hair is left as it is.',
     save_hair_layout: 'Lucia’s hair in this save doesn’t look the way Save Garage expects, so it is left as it is.',
     // the Outfit editor (outfiteditor.py): the editor's own check shows these per slot before saving
-    save_unverified_garment: 'An edited outfit holds a garment the game hasn’t written for this character. Remove it in the Outfit editor.',
+    save_unverified_garment: 'An edited outfit holds a garment the game hasn’t written for this character. Remove it in the Outfit editor, or allow such garments for that outfit there (experimental).',
+    save_garment_dropped: 'An edited outfit holds a garment a PS5 dropped after loading a save. Remove it in the Outfit editor.',
     save_unknown_label: 'An edited outfit has a name the game doesn’t use for it. Pick another name in the Outfit editor, or tick “Write unverified …”.',
     save_unverified_flag: 'An edited outfit’s flag has a value no game-written record shows. Set it back in the Outfit editor.',
     save_bad_label: 'An edited outfit has a name the game has no text for. Pick another name in the Outfit editor.',
@@ -2663,6 +2664,9 @@
       const j = await r.json(), out = {bases: {}, garments: {}, vehicles: {}, garage: {}};
       // the web3d export's format (1.51.0): cars made of a body and parts, per configuration (garage3d.js readGarage)
       if (String(j?.format || '').startsWith('save-garage-web3d/')) { try { out.garage = (await g3dModule()).readGarage(j, base); } catch { /* no cars then */ } }
+      // and Lucia's and Jason's hair models (1.51.0: Story hairstyles' 3D buttons), by hair kit; the biggest file where
+      // the export has two for one kit (a short stub and the whole style)
+      const hair = String(j?.format || '').startsWith('save-garage-web3d/') && Array.isArray(j.garments) ? j.garments.filter(g => g && g.slot === 'hair' && typeof g.item_id === 'string') : [];
       const src = x => {
         if (!x || typeof x.file !== 'string' || !M3D_FILE.test(x.file)) return null;
         const url = new URL(x.file, base).href;
@@ -2674,6 +2678,10 @@
       for (const [k, x] of Object.entries(j?.garments || {})) {
         const f = src(x);
         if (f && M3D_HEX.test(k)) out.garments[k] = {src: f, slot: typeof x.slot === 'string' ? x.slot.slice(0, 40) : '', tint: rgb(x.tint)};
+      }
+      for (const g of hair) {
+        const f = src({file: g.file, size: g.bytes}), cur = out.garments[g.item_id];
+        if (f && M3D_HEX.test(g.item_id) && (!cur || (cur.slot === 'hair' && cur.src.size < f.size))) out.garments[g.item_id] = {src: f, slot: 'hair', tint: null};
       }
       for (const [k, x] of Object.entries(j?.vehicles || {})) {
         const f = src(x);
@@ -2723,7 +2731,7 @@
     if (r === undefined) return null;
     if (!r) return '';
     if (r.src || r.garage) {
-      const t = kind === 'garment' ? m3dGarmentText(key) : {title, sub};
+      const t = kind === 'garment' && !title ? m3dGarmentText(key) : {title, sub};
       const label = r.candidate ? (compact ? '3D?' : 'Possible 3D model') : (compact ? '3D' : 'View in 3D');
       const tip = r.candidate ? 'View a possible 3D model (it may not be this exact item)' : 'View in 3D';
       return `<button type="button" class="wd-3d-link${compact ? ' is-sm' : ''}${r.candidate ? ' is-cand' : ''}" data-act="m3d" data-kind="${kind}" data-key="${esc(key)}" data-title="${esc(t.title)}" data-sub="${esc(t.sub)}" title="${esc(T(tip))}" aria-label="${esc(`${T(tip)}: ${t.title}`)}" aria-haspopup="dialog"><span${compact ? ' data-no-i18n' : ''}>${esc(label)}</span></button>`;
@@ -3449,6 +3457,21 @@
   // What she has now comes with GET /api/items (storyHair); the pick is d.storyHair = {lucia: {style: hex, colour:
   // 'story' | 'keep'}}, and no key while nothing is picked. Two styles are PS5-tested, the other seven not yet.
   const SH_COLOURS = [['story', 'Story dark colour'], ['keep', 'Keep her current colour']];
+  // what is different when her hair can't be changed (storyhair.read's problemReason), said under the message
+  const SH_REASON = {entry_missing: 'This save has no appearance entry for Lucia.',
+    entry_twice: 'This save has two appearance entries for Lucia, so Save Garage can’t tell which one the game uses.',
+    records_layout: 'Her looks aren’t stored as the list of records the game writes.',
+    record_layout: 'One of her looks isn’t stored as a record with a key and a list of pieces.',
+    kit_layout: 'A hair piece in one of her looks is written in a way the game doesn’t write it.',
+    two_styles: 'One of her looks holds two hairstyles at once.', two_colours: 'One of her looks holds two hair colours at once.',
+    style_unknown: 'Her hair colour was found, but her hairstyle isn’t one Save Garage knows. It may come from a mod or a newer game update.'};
+  // Show details: the exact rule behind a refusal or a skipped look, and its record, for a bug report
+  function shDetails(c) {
+    const lines = [...(c.problem ? [`${c.problem}${c.problemReason ? ': ' + c.problemReason : ''}${c.problemRecord ? ' (record ' + c.problemRecord + ')' : ''}`] : []),
+      ...(c.skipped || []).map(x => `skipped: ${x.reason} (record ${x.record || '?'})`),
+      ...(c.otherState || []).map(x => `other state: record ${x.record}, kit ${x.kit}, state ${x.state}`)];
+    return lines.length ? `<details class="sh-details"><summary>Show details</summary><pre data-no-i18n>${esc(lines.join('\n'))}</pre></details>` : '';
+  }
   function shCount(h) { return Object.values(h || {}).filter(v => v && v.style).length; }
   function shEdit(h) {
     return Object.fromEntries(Object.entries(h || {}).filter(([, v]) => v && v.style)
@@ -3478,20 +3501,27 @@
     const head = `<div class="section-head"><h3>Story hairstyles (Lucia)</h3></div>`;
     const c = R?.characters?.find(x => x.key === who);
     const wrapCls = standalone ? 'wd-storyhair is-standalone' : 'wd-foot wd-storyhair';
-    if (!c || c.problem) return `<div class="${wrapCls}">${head}<p class="note">${esc(ERR['save_' + (c?.problem || 'hair_layout')] || ERR.save_hair_layout)}</p></div>`;
+    if (!c || c.problem) return `<div class="${wrapCls}">${head}<p class="note">${esc(ERR['save_' + (c?.problem || 'hair_layout')] || ERR.save_hair_layout)}${SH_REASON[c?.problemReason] ? ' ' + esc(SH_REASON[c.problemReason]) : ''}</p>${c ? shDetails(c) : ''}</div>`;
+    const other = c.otherState?.length || 0, skipped = c.skipped?.length || 0;
     const pick = draftOf(s.file).storyHair?.[who], cur = pick?.style || '', col = pick?.colour === 'keep' ? 'keep' : 'story';
     const now = c.styles.length === 1 ? c.styles[0] : null;
-    const row = (id, name, tag, sub) => `<li class="sh-card${cur === id ? ' on' : ''}"><label><input type="radio" name="sh-style" data-sh-style="${esc(id)}" ${cur === id ? 'checked' : ''}>
+    // each style's 3D model, from the Save Garage assets (the web3d export holds every story style's hair) or GTA VI Explorer
+    const view3d = (id, name) => id ? (m3dBtn('garment', id, {title: name, sub: 'Lucia’s hair'}) || '') : '';
+    const row = (id, name, tag, sub, model = id) => `<li class="sh-card${cur === id ? ' on' : ''}"><label><input type="radio" name="sh-style" data-sh-style="${esc(id)}" ${cur === id ? 'checked' : ''}>
         <span class="wd-ic-badge sm is-hair" aria-hidden="true">${ic('scissors')}</span>
-        <span class="txt"><span class="nm">${esc(name)}</span>${sub}</span>${tag ? `<span class="tags">${tag}</span>` : ''}</label></li>`;
-    const opts = [row('', 'Keep her current hairstyle', '', `<span class="sub">${esc(shName(c.style, R))}</span>`),
+        <span class="txt"><span class="nm">${esc(name)}</span>${sub}</span>${tag ? `<span class="tags">${tag}</span>` : ''}</label>${view3d(model, name)}</li>`;
+    const opts = [row('', 'Keep her current hairstyle', '', `<span class="sub">${esc(shName(c.style, R))}</span>`, c.style),
       ...R.styles.map(x => row(x.id, x.name, riskTag(x.tested ? 'tested' : 'caution'), now === x.id ? '<span class="sub">She has this one now</span>' : ''))];
     const colours = SH_COLOURS.map(([k, label]) => `<label class="sh-colour-opt"><input type="radio" name="sh-colour" data-sh-colour="${k}" ${col === k ? 'checked' : ''} ${cur ? '' : 'disabled'}><span>${label}</span></label>`).join('');
     return `<div class="${wrapCls}">${head}
         <p class="note">Gives Lucia a hairstyle from the story, which the barber doesn’t sell. It is swapped in each of her looks in this save; her inventory and saved outfits stay as they are.</p>
-        <p class="sh-now"><img class="sh-av" src="art/lucia-avatar-256.webp" alt="" width="24" height="24"><span>Her hairstyle now:</span> <b>${esc(shName(c.style, R))}</b></p>
+        <p class="sh-now"><img class="sh-av" src="art/lucia-avatar-256.webp" alt="" width="24" height="24"><span>Her hairstyle now:</span> <b>${esc(shName(c.style, R))}</b>${view3d(c.style, shName(c.style, R))}</p>
+        ${S.models3d?.manifest ? '' : '<p class="note">Set a Save Garage 3D assets address under Help to see each hairstyle in 3D.</p>'}
         <ul class="sh-grid" aria-label="Story hairstyle">${opts.join('')}</ul>
         <fieldset class="sh-colour"><legend>Hair colour</legend>${colours}</fieldset>
+        ${other ? `<p class="note">${esc(other === 1 ? 'One of her looks wears her hair a special way for a part of the story: it gets the new style worn the same way, and keeps its colour. Not tested on a PS5 yet.' : `${nf.format(other)} of her looks wear her hair a special way for a part of the story: they get the new style worn the same way, and keep their colour. Not tested on a PS5 yet.`)}</p>` : ''}
+        ${skipped ? `<p class="note">${esc(skipped === 1 ? 'One of her looks isn’t stored the way the game writes it, so it is left as it is. The others are changed.' : `${nf.format(skipped)} of her looks aren’t stored the way the game writes them, so they are left as they are. The others are changed.`)}</p>` : ''}
+        ${shDetails(c)}
         <p class="note">Changing hair at a salon later replaces it; you can put it back here.</p></div>`;
   }
   function onStoryHair(el) {
@@ -3905,7 +3935,9 @@
     if (file) { delete OE.data[file]; delete OE.sel[file]; delete OE.check[file]; delete OE.hist[file]; }
     else { OE.data = {}; OE.sel = {}; OE.check = {}; OE.hist = {}; OE.q = ''; }
   }
-  const oeErr = {not_compatible: 'A garment in it is for the other character.', unverified_garment: 'It holds a garment the game hasn’t written for this character and that isn’t in the catalogue, so Save Garage won’t write it.',
+  const oeErr = {not_compatible: 'A garment in it is for the other character.', unverified_garment: 'It holds a garment the game hasn’t written for this character and that isn’t in the catalogue, so Save Garage won’t write it. Remove it, or allow such garments for this outfit (experimental).',
+    unwritten_garment: 'It holds a garment the game hasn’t written for this character. It is written because you allowed it for this outfit: the game may hide the whole outfit or drop the piece when the save loads.',
+    garment_dropped: 'It holds a garment a PS5 dropped from the wardrobe after loading a save. It stays refused even for this outfit. Remove it.',
     hides_outfit: 'It holds a garment that made the game hide a whole outfit on a PS5. Remove it.', slot_clash: 'Two of its garments are for the same part of the body, which hides the outfit in the game. Keep one of them.',
     bad_state: 'A garment’s StateName is a value the game never writes.', bad_label: 'The name is a value the game has no text for.',
     unknown_state: 'A garment’s StateName (how it’s worn) isn’t one the game has used for it.', unknown_label: 'The name isn’t one of the game’s outfit names this save or the bundled outfits use.',
@@ -3926,7 +3958,8 @@
   const oeNow = (file, who, c, slot) => { const d = draftOf(file).outfitEditor?.[who]?.slots || {}; return slot in d ? d[slot] : oeOrig(c, slot); };
   const oeSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function oeSet(file, who, slot, target) {
-    const c = oeChar(file, who), dr = oeDraft(file, who);
+    const c = oeChar(file, who), dr = oeDraft(file, who), st = oeStaged(file, who, slot);
+    if (st && st.by !== 'add') { toast('Saved outfits changes this slot. Change it there first.'); return; }   // never both (outfit_slot_twice)
     (OE.hist[file] ||= []).push(JSON.stringify(draftOf(file).outfitEditor || {}));
     if (target && !target.kits.length) target = {...target, flag: 0};          // a record without garments never has the flag
     if (oeSame(target, oeOrig(c, slot))) delete dr.slots[slot]; else dr.slots[slot] = target;
@@ -3978,6 +4011,15 @@
     const t = oeNow(file, who, c, sl.slot), lab = t ? (c.labels.find(l => l.hash === t.label)?.name || (t.label === '00000000' ? '' : '0x' + t.label.toUpperCase())) : '';
     return {t, name: t ? lab || 'Outfit' : null, edited: sl.slot in (draftOf(file).outfitEditor?.[who]?.slots || {})};
   };
+  // what Saved outfits stages in a slot the Outfit editor doesn't change (ofSlotPlan, the one staged view): an outfit
+  // added or replacing what is there ('add', 'replace'), or the slot emptied ('clear'); null otherwise
+  function oeStaged(file, who, slot) {
+    const r = ofSlotPlan(file, who)?.rows.find(x => x.slot === slot);
+    if (!r || r.edited || !['add', 'replace', 'clear'].includes(r.by)) return null;
+    const o = r.outfit ? ofChar(file, who)?.outfits.find(x => x.id === r.outfit) : null;
+    const name = o ? (o.name || `Outfit ${o.number}`) + (o.variant && OF_VARIANT[o.variant] ? ' ' + OF_VARIANT[o.variant] : '') : null;
+    return {by: r.by, name, kits: o ? o.garments.length : null, flag: r.by === 'clear' ? 'Emptied in Saved outfits' : 'Pending from Saved outfits'};
+  }
   // the slot picker: the outfit worn now, then the 11 outfit slots, each with its name and how many garments it holds
   function oePicker(s, who, c, sel) {
     const chip = (val, num, name, n, edited, extra = '') => `<li><button type="button" class="oe-chip${edited ? ' is-edited' : ''}" data-act="oe-pick" data-slot="${val}" aria-pressed="${sel === val}">
@@ -3985,7 +4027,8 @@
         <span class="oe-chip-m">${n == null ? '' : `<span>${esc(n === 1 ? '1 garment' : `${nf.format(n)} garments`)}</span>`}${edited ? '<span class="ga-flag new">Edited</span>' : ''}${extra}</span></button></li>`;
     const cur = chip('current', 'Worn now', {t: 'Read only'}, c.current?.kits?.length ?? 0, false);
     return `<div class="oe-pick"><h4 id="oe-pick-h">Outfit slot</h4><ul class="oe-chips" role="group" aria-labelledby="oe-pick-h">${cur}${c.slots.map((sl, i) => {
-      const x = oeSlotLabel(c, sl, s.file, who);
+      const x = oeSlotLabel(c, sl, s.file, who), p = oeStaged(s.file, who, sl.slot);
+      if (p) return chip(sl.slot, esc(`Slot ${i + 1}`), p.name ? {n: p.name} : null, p.kits, false, `<span class="ga-flag new">${esc(p.flag)}</span>`);
       return chip(sl.slot, esc(`Slot ${i + 1}`), x.t ? (x.name === 'Outfit' ? {t: 'Outfit'} : {n: x.name}) : null, x.t ? x.t.kits.length : null, x.edited);
     }).join('')}</ul></div>`;
   }
@@ -4051,7 +4094,7 @@
       const labels = c.labels.map(l => `<option value="${l.hash}" ${t && t.label === l.hash ? 'selected' : ''}>${esc(l.name || '0x' + l.hash.toUpperCase())}</option>`).join('');
       const others = c.slots.filter(sl => sl.slot !== sel && !oeNow(s.file, who, c, sl.slot));
       const saves = (S.state?.slots || []).filter(x => x.file !== s.file);
-      const edited = sel in dr.slots, x = oeSlotLabel(c, c.slots[i], s.file, who);
+      const edited = sel in dr.slots, x = oeSlotLabel(c, c.slots[i], s.file, who), staged = oeStaged(s.file, who, sel);
       const slotKits = kits.map(([id, st]) => ({...oeKitInfo(c, id), state: st}));
       const rows = slotKits.map(k => oeRow(c, k, true)).join('');
       const oc = ofChar(s.file, who), heldId = oc?.outfitSlots?.find(sl => sl.slot === sel)?.has || null;
@@ -4062,12 +4105,19 @@
       const slotPreview = slotKits.length || slotArt ? outfitPreviewHtml({who, title: x.name || `Slot ${i + 1}`, kits: slotKits, stateMap: stMap, art: slotArt, photoKey: slotPhotoKey, explorer: slotExplorer}) : '';
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>${esc(`Slot ${i + 1}`)}${x.t ? `: <span${x.name === 'Outfit' ? '' : ' data-no-i18n'}>${esc(x.name)}</span>` : ''}</h4>${edited ? '<span class="ga-flag new">Edited</span>' : ''}${x.t ? '' : '<span class="ga-flag">Empty</span>'}</div>
         ${c.slots[i].listed === false ? '<p class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</p>' : ''}
+        ${staged ? `<div class="callout info oe-staged"><p>${esc(staged.by === 'clear' ? 'Saved outfits empties this slot when you save.'
+          : staged.by === 'replace' ? `Saved outfits puts ${staged.name} in this slot when you save, in place of what is here.`
+          : `Saved outfits puts ${staged.name} in this slot when you save.`)}</p>
+          <p class="note">${esc(staged.by === 'add' ? 'Edit this slot here and that outfit goes into the next free slot instead.' : 'Change it under Saved outfits, or undo it there, before editing this slot here.')}</p>
+          <button type="button" class="btn small quiet" data-act="wd-sub" data-sub="outfits">Open Saved outfits</button></div>` : ''}
         ${slotPreview}
         <div class="oe-meta"><label class="ga-sel oe-name"><span>Name</span><select data-oe="label"><option value="00000000" ${!t || t.label === '00000000' ? 'selected' : ''}>(none: empty slot)</option>${labels}</select></label>
           <label class="ga-sel oe-flag"><span>Flag</span><input type="number" class="in" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></label>
           <p class="note" id="oe-flag-help">The flag’s meaning is unknown; only 0, or the value the game already wrote for this outfit, is written.</p></div>
         <h5 class="oe-sub">${kits.length ? esc(kits.length === 1 ? '1 garment' : `${nf.format(kits.length)} garments`) : 'Garments'}</h5>
         ${kits.length ? `<ul class="oe-kits">${rows}</ul>` : empty('No garments in this slot yet. Search below to add some, or pick “Worn now” and save what is worn as a new outfit.', 'shirt')}
+        <div class="oe-allow${t?.allowUnwritten ? ' is-on' : ''}"><label class="toggle"><input type="checkbox" role="switch" data-oe="allow" aria-describedby="oe-allow-warn" ${t?.allowUnwritten ? 'checked' : ''} ${t?.kits?.length ? '' : 'disabled'}><span class="track" aria-hidden="true"></span> Allow garments the game hasn’t written for this character (experimental)</label>
+          <p class="note${t?.allowUnwritten ? ' warn' : ''}" id="oe-allow-warn">For this outfit only. The game may hide the whole outfit, or drop the piece when the save loads: that is what happens on PC when another character’s clothes are put on with a mod menu. Pieces a PS5 showed hiding an outfit or dropping, and the other character’s catalogue garments, stay refused.</p></div>
         <div class="oe-add"><h5 class="oe-sub" id="oe-add-h">Add a garment</h5>
           <search class="finder"><span class="search">${ic('search')}<input id="oe-q" type="search" class="in" data-oe="q" aria-labelledby="oe-add-h" placeholder="Search by name, type or hash" value="${esc(OE.q)}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></span>
             ${hashy ? `<button class="btn small" type="button" data-act="oe-add-hash">${ic('plus')}Add this hash</button>` : ''}</search>
@@ -4106,7 +4156,7 @@
     const t = oeNow(s.file, who, c, slot) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
     if (t.kits.some(k => k[0] === id)) return;
     oeSet(s.file, who, slot, {...t, kits: [...t.kits, [id, state]]});
-    if (!known.name && !st) toast('Unknown hash: Save Garage won’t write a garment the game hasn’t written for this character.');
+    if (!known.name && !st) toast(t.allowUnwritten ? 'Unknown hash: written only because this outfit allows garments the game hasn’t written for this character.' : 'Unknown hash: Save Garage won’t write a garment the game hasn’t written for this character unless you allow it for this outfit.');
     wdRender(true);
   }
   async function onOutfitEditor(a, b) {
@@ -4185,6 +4235,7 @@
     if (k === 'ack') { oeDraft(s.file, who).acknowledgeUnverified = el.checked; delete OE.check[s.file]; return; }
     if (k === 'with-props' || !c || sel === 'current') return;
     const t = oeNow(s.file, who, c, sel) || {kits: [], label: '00000000', flag: 0};
+    if (k === 'allow') { const x = {...t}; if (el.checked) x.allowUnwritten = true; else delete x.allowUnwritten; oeSet(s.file, who, sel, x); wdRender(true); $('[data-oe="allow"]')?.focus(); return; }
     if (k === 'label') oeSet(s.file, who, sel, el.value === '00000000' && !t.kits.length ? null : {...t, label: el.value});
     else if (k === 'flag') { const f = Number(el.value); if (Number.isInteger(f) && f >= 0 && f <= 999) oeSet(s.file, who, sel, {...t, flag: f}); else wdRender(true); }
     else if (k === 'state') {
@@ -4256,12 +4307,46 @@
   // the room there will be for outfits without a place, as the engine counts it: the game lists 10 a character, so the
   // slots in use after the clears and replaces (a replace keeps the count) leave 10 less that, never below 0 (an 11th
   // filled slot, from the game or an older edit, leaves none)
-  const ofRoom = (file, who) => { const c = ofChar(file, who); if (!c || c.problem || c.free == null) return 0;
+  // ONE STAGED VIEW OF THE 11 OUTFIT SLOTS (1.51.0), read by Saved outfits and the Outfit editor alike, as Save edits
+  // writes them (savedit.py: the Outfit editor's slots first, then Saved outfits' clears and replaces, then its other
+  // picks into the listed slots still empty, while fewer than the limit are filled). Each row: the save's slot (number 1
+  // to 11, label, kits) and, staged: 'edited' + 'target' (the Outfit editor's record, null for emptied), 'by' ('editor',
+  // 'clear', 'replace' or 'add') and 'outfit' (the saved outfit's id going there), 'occupied' after all of it. used:
+  // slots filled before the adds, room: how many adds fit, filled: after them. null when the slots can't be read
+  function ofSlotPlan(file, who) {
+    const c = ofChar(file, who);
+    if (!c || c.problem || !c.outfitSlots) return null;
+    const oe = draftOf(file).outfitEditor?.[who]?.slots || {}, clears = new Set(ofClears(file, who)), place = ofPlaces(file, who);
+    const picks = new Set(ofPicks(file, who)), placedAt = {};
+    for (const [id, sl] of Object.entries(place)) if (picks.has(id) && clears.has(sl)) placedAt[sl] = id;
+    const rows = c.outfitSlots.map((sl, i) => {
+      const edited = sl.slot in oe, t = oe[sl.slot] ?? null;
+      const r = {...sl, number: sl.number || i + 1, edited, target: edited ? t : undefined, by: edited ? 'editor' : null, outfit: null,
+        occupied: edited ? !!(t && (t.kits.length || t.label === 'cbe62f7c')) : !sl.empty};    // a name and no garments: a leftover, free
+      if (!edited && placedAt[sl.slot]) Object.assign(r, {occupied: true, by: 'replace', outfit: placedAt[sl.slot]});
+      else if (!edited && clears.has(sl.slot)) Object.assign(r, {occupied: false, by: 'clear'});
+      return r;
+    });
+    const lim = ofLimit(file), used = rows.filter(r => r.occupied).length, targets = new Set(Object.values(placedAt));
+    const free = rows.filter(r => !r.occupied && r.listed !== false && !targets.has(r.slot));
+    const room = Math.max(0, Math.min(lim - used, free.length));
+    ofAuto(file, who).slice(0, room).forEach((o, k) => Object.assign(free[k], {occupied: true, by: 'add', outfit: o.id}));
+    return {rows, used, room, filled: used + Math.min(room, ofAuto(file, who).length), lim};
+  }
+  const ofRoom = (file, who) => { const plan = ofSlotPlan(file, who); if (plan) return plan.room;
+    const c = ofChar(file, who); if (!c || c.problem || c.free == null) return 0;
     const placed = new Set(Object.values(ofPlaces(file, who))), clears = ofClears(file, who);
     const replaced = clears.filter(sl => placed.has(sl)).length, after = c.inUse - clears.length + replaced;
     return Math.max(0, Math.min(ofLimit(file) - after, (c.empty ?? c.free) + clears.length - replaced)); };
   // the room left for more picks
   const ofLeft = (file, who) => Math.max(0, ofRoom(file, who) - ofAuto(file, who).length);
+  // the outfits ticked but not added yet (1.51.0): ticking a card selects it, "Add N selected outfits to free slots"
+  // stages them (d.outfits). Page state only, never saved with the edits
+  const ofSelKey = (file, who) => `${file}|${who}`;
+  const ofSelected = (file, who) => { const c = ofChar(file, who), picked = new Set(ofPicks(file, who));
+    const sel = new Set(S.wd.ofSel?.[ofSelKey(file, who)] || []);
+    return c && !c.problem ? c.outfits.filter(o => sel.has(o.id) && !picked.has(o.id) && ofCan(c, o)) : []; };
+  const ofSetSel = (file, who, ids) => { (S.wd.ofSel ||= {})[ofSelKey(file, who)] = ids; };
   // the picked outfits that will actually be written: the replaces, and as many of the others as there is room for (the
   // page keeps the picks within the room, ofTrim)
   const ofWritten = (file, who) => [...ofPlaced(file, who), ...ofAuto(file, who).slice(0, ofRoom(file, who))];
@@ -4311,8 +4396,8 @@
   // testing showed about wearing it (outfitdata 'notes', translated) and what picking it does, or why it can't be.
   // replacing: this outfit replaces one in a slot chosen under Your outfit slots; room: there is room left for it under
   // the game's limit; lim: that limit (10)
-  function ofCard(c, o, title, on, replacing, room, lim) {
-    const can = ofCan(c, o), pickable = can && (on || room), names = [], adds = [];
+  function ofCard(c, o, title, on, replacing, room, lim, selected = false) {
+    const can = ofCan(c, o), pickable = can && (on || selected || room), names = [], adds = [];
     let pieces = 0;
     for (const g of o.garments) {
       const name = ofGarmentName(g), add = pickable && g.catalog && !g.owned;
@@ -4323,9 +4408,11 @@
     const note = o.state === 'has' ? 'Already in this save.'
       : !can ? 'Its wardrobe items can’t be added to this inventory.'
       : replacing ? 'Will replace one of your outfits.'
+      : on ? 'Added: it goes into a free outfit slot when you save.'
+      : selected ? 'Selected. Add it with the button above.'
       : !pickable ? `No room left: the game shows ${nf.format(lim)} saved outfits. Empty or replace one under Your outfit slots.`
       : adds.length === 1 ? 'Adds 1 garment to the wardrobe.' : adds.length ? `Adds ${nf.format(adds.length)} garments to the wardrobe.` : '';
-    const id = `of-${c.key}-${o.id}`, checked = (pickable && on) || o.state === 'has';
+    const id = `of-${c.key}-${o.id}`, checked = (pickable && (on || selected)) || o.state === 'has';
     const art = outfitArtFor({id: o.id, who: c.key, slot: o.slot, title, variant: o.variant});
     const explorer = gmOutfitLink(o.id, c.key);
     const isOpen = !!S.wd.ofOpen?.[o.id];
@@ -4360,18 +4447,45 @@
   }
   // an outfit's name as the page shows it: the game's name (numbered when two share it) and the variant in the page's words
   const ofTitleHtml = (o, title) => `<span class="nm"><span data-no-i18n>${esc(title)}</span>${o.variant && OF_VARIANT[o.variant] ? ` <span class="of-var">${OF_VARIANT[o.variant]}</span>` : ''}</span>`;
-  // one occupied outfit slot's control: keep it, empty it, or replace it with any saved outfit this save hasn't got
-  function ofSlotRow(c, file, sl, titleDisp, titleOf) {
-    const who = c.key, choice = ofSlotChoice(file, who, sl.slot);
-    const held = sl.has ? c.outfits.find(o => o.id === sl.has) : null;
-    const label = held ? `Holds ${titleOf(held)}` : 'An outfit you saved in the game';
-    const reps = sl.listed === false ? [] : c.outfits.filter(o => ofCan(c, o));     // nothing goes into the slot the game doesn't list
+  // a slot's number as the Outfit editor shows it (1 to 11 in the save's order; the game leaves slot 6 out of its list)
+  const ofSlotNum = r => r.listed === false ? `Slot ${r.number} (hidden in the game)` : `Slot ${r.number}`;
+  // what a slot of the staged view holds, for its row: the name (the game's words for its label, the editor's target's,
+  // a saved outfit going there) and its garments [{id, state}]
+  function ofSlotHeld(c, r) {
+    if (r.by === 'add' || r.by === 'replace') { const o = c.outfits.find(x => x.id === r.outfit); return {o, kits: o?.garments || [], label: null}; }
+    if (r.edited) return {o: null, kits: (r.target?.kits || []).map(([id, state]) => ({id, state})), label: r.target?.label || null};
+    return {o: r.has ? c.outfits.find(x => x.id === r.has) : null, kits: r.kits || [], label: r.label};
+  }
+  // one row of Your outfit slots: its real number, its name, its main garments, a preview, and the control: keep it,
+  // empty it, or replace it with any saved outfit this save hasn't got. A slot the Outfit editor changes is shown as it
+  // will be, and is changed there (one slot is never changed by both)
+  function ofSlotRow(c, file, r, titleDisp, titleOf) {
+    const who = c.key, choice = ofSlotChoice(file, who, r.slot), h = ofSlotHeld(c, r);
+    const labWords = h.label && h.label !== '00000000' ? (h.label === 'cbe62f7c' ? 'Outfit'
+      : r.edited ? oeChar(file, who)?.labels?.find(l => l.hash === h.label)?.name || null : r.labelName) : null;
+    const name = h.o ? titleOf(h.o) : labWords ? (labWords === 'Outfit' ? '<span>Outfit</span>' : `<span data-no-i18n>${esc(labWords)}</span>`)
+      : h.label && h.label !== '00000000' ? `<span data-no-i18n>${esc('0x' + h.label.toUpperCase())}</span>` : '';
+    const names = h.kits.map(g => ofGarmentName(g)).filter(Boolean), main = [...new Set(names)].slice(0, 4), more = h.kits.length - main.length;
+    const pieces = !h.kits.length ? '<span>No garments</span>' : `<span data-no-i18n>${esc(main.join(', '))}</span>${more > 0 ? ` <span>${esc(more === 1 ? '+1 more' : `+${nf.format(more)} more`)}</span>` : ''}`;
+    const status = r.by === 'editor' ? (r.occupied ? 'Changed in the Outfit editor' : 'Emptied in the Outfit editor')
+      : r.by === 'add' ? 'Added from Saved outfits when you save' : r.by === 'replace' ? 'Replaced when you save' : r.by === 'clear' ? 'Emptied when you save' : '';
+    const key = `${who}|${r.slot}`, open = !!S.wd.ofSlotOpen?.[key], heldId = !r.edited ? (r.outfit || r.has) : null;
+    const explorer = heldId ? gmOutfitLink(heldId, who) : null;
+    const preview = open && h.kits.length ? `<div class="of-card-preview">${outfitPreviewHtml({who, title: ofSlotNum(r), compact: true, art: null, photoKey: '', explorer,
+      kits: h.kits.map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)}))})}</div>` : '';
+    const reps = r.listed === false ? [] : c.outfits.filter(o => ofCan(c, o));     // nothing goes into the slot the game doesn't list
     const opts = [`<option value="keep"${choice === 'keep' ? ' selected' : ''}>Keep it</option>`,
                   `<option value="remove"${choice === 'remove' ? ' selected' : ''}>Remove (empty the slot)</option>`]
       .concat(reps.map(o => `<option value="replace:${esc(o.id)}"${choice === 'replace:' + o.id ? ' selected' : ''}>Replace with ${esc(titleDisp(o))}</option>`));
-    return `<li class="of-slot${choice === 'keep' ? '' : ' on'}"><span class="of-slot-held">${label}${sl.listed === false ? ' <span class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</span>' : ''}</span>
-      <label class="of-slot-ctl"><span class="vh">What to do with this outfit slot</span>
-        <select data-of-slot="${who}|${sl.slot}">${opts.join('')}</select></label></li>`;
+    const ctl = r.by === 'add' ? `<button type="button" class="btn small quiet" data-act="of-unpick" data-who="${who}" data-id="${esc(r.outfit)}">Don’t add it</button>`
+      : r.edited ? `<button type="button" class="btn small quiet" data-act="wd-sub" data-sub="editor">Change it in the Outfit editor</button>`
+      : `<label class="of-slot-ctl"><span class="vh">${esc(`What to do with ${ofSlotNum(r)}`)}</span><select data-of-slot="${key}">${opts.join('')}</select></label>`;
+    return `<li class="of-slot${choice === 'keep' && !r.by ? '' : ' on'}"><span class="of-slot-held"><b class="of-slot-n">${esc(ofSlotNum(r))}</b>${name ? `: ${name}` : ''}
+        ${status ? `<span class="ga-flag new">${esc(status)}</span>` : ''}
+        <span class="of-slot-kits">${pieces}</span>
+        ${r.listed === false ? '<span class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</span>' : ''}</span>
+      <span class="of-slot-acts">${h.kits.length ? `<button type="button" class="btn small quiet" data-act="of-slot-preview" data-key="${esc(key)}" aria-expanded="${open}">${ic('eye')}<span>${open ? 'Hide preview' : 'Preview'}</span></button>` : ''}
+        ${explorer ? `<a class="wd-3d-link" href="${esc(explorer.url)}" target="_blank" rel="noopener noreferrer" title="${esc(T('View 3D model on GTA VI Explorer'))}"><span>3D outfit</span>${ic('external', 1)}</a>` : ''}${ctl}</span>${preview}</li>`;
   }
   // the part's page: the intro (with the car trunk tip and the Discord's outfit showcase), the room left under the game's
   // limit of 10 (and a warning when a save has 11 filled), the actions, the ready-made outfits' cards, then the occupied
@@ -4388,7 +4502,10 @@
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'outfits_layout')] || ERR.save_outfits_layout)}</div>`;
     const picks = new Set(ofPicks(s.file, who)), open = c.outfits.filter(o => ofCan(c, o));
     const placed = new Set(ofPlaced(s.file, who).map(o => o.id)), room = ofLeft(s.file, who);
-    const left = Math.min(room, open.filter(o => !picks.has(o.id)).length);
+    const nSel = ofSelected(s.file, who).length;
+    const addLabel = nSel === 1 ? 'Add 1 selected outfit to free slots' : nSel ? `Add ${nf.format(nSel)} selected outfits to free slots` : 'Add selected outfits to free slots';
+    const addWhy = !room ? 'No free outfit slots: empty or replace one in Your outfit slots.' : !nSel ? 'Select outfits to add.'
+      : nSel > room ? `Only ${nf.format(room)} fit: the first ${nf.format(room)} selected are added.` : '';
     const leftAll = ['lucia', 'jason'].reduce((n, w) => n + Math.min(ofLeft(s.file, w), ofOpen(s.file, w).filter(o => !ofPicks(s.file, w).includes(o.id)).length), 0);
     const projFree = Math.max(0, Math.min(lim, room));   // empty-slot adds lower it, pure clears raise it, replaces are net zero
     const key = o => o.name + '|' + (o.variant || '');
@@ -4410,7 +4527,8 @@
       });
     };
     const shownOutfits = ofFilteredList();
-    const cards = shownOutfits.map(o => ofCard(c, o, titleGame[o.id], picks.has(o.id), placed.has(o.id), room > 0, lim)).join('');
+    const selected = ofSelected(s.file, who), selIds = new Set(selected.map(o => o.id));
+    const cards = shownOutfits.map(o => ofCard(c, o, titleGame[o.id], picks.has(o.id), placed.has(o.id), room > selected.length, lim, selIds.has(o.id))).join('');
     const fCounts = {
       all: c.outfits.length,
       tested: c.outfits.filter(o => o.tested).length,
@@ -4422,10 +4540,10 @@
       <div class="ga-loc-pills" role="group" aria-label="Filter outfits">
         ${[['all', 'All'], ['tested', 'Tested on PS5'], ['available', 'Available'], ['owned', 'In this save']].filter(([k]) => k === 'all' || fCounts[k] > 0).map(([k, lab]) => `
           <button type="button" class="ga-pill small${ofF === k ? ' is-on' : ''}" data-act="wd-offilter" data-filter="${k}" aria-pressed="${ofF === k}"><span>${lab}</span><span class="n" data-no-i18n>${nf.format(fCounts[k])}</span></button>`).join('')}</div></div>`;
-    const occupied = ofOccupied(s.file, who);
+    const plan = ofSlotPlan(s.file, who), occupied = plan ? plan.rows.filter(r => !r.empty || r.by) : [];
     const slots = occupied.length ? `<div class="of-slots"><h4>Your outfit slots</h4>
-        <p class="note">Each outfit slot this save already uses. Empty one to free it, or replace it with any of the saved outfits below.</p>
-        <ul class="of-slot-list" aria-label="Your outfit slots">${occupied.map(sl => ofSlotRow(c, s.file, sl, titleDisp, titleOf)).join('')}</ul></div>` : '';
+        <p class="note">Each outfit slot this save uses, numbered as in the Outfit editor (the game doesn’t list slot 6), with what it will hold when you save. Empty one to free it, or replace it with any of the saved outfits below.</p>
+        <ul class="of-slot-list" aria-label="Your outfit slots">${occupied.map(r => ofSlotRow(c, s.file, r, titleDisp, titleOf)).join('')}</ul></div>` : '';
     const artCount = Object.keys(S.outfitArt?.items || {}).length + Object.keys(ART.outfits || {}).length;
     const artTip = `<details class="of-art-tip"><summary>${ic('image')}<span>Local outfit screenshots</span><span class="ga-flag" data-no-i18n>${nf.format(artCount)}</span></summary>
       <div class="of-art-tip-body">
@@ -4434,18 +4552,20 @@
         <p class="note of-art-names" data-no-i18n><code>l-9c0b9d3b.png</code> <code>lucia-diver.webp</code> <code>lucia-slot-1.jpg</code></p>
         <div class="row"><button type="button" class="btn small quiet" data-act="of-art-refresh">${ic('refresh')}Refresh screenshots</button></div>
       </div></details>`;
-    const usedSlots = Math.max(0, lim - projFree), pct = lim > 0 ? Math.min(100, Math.round(100 * usedSlots / lim)) : 0;
+    const usedSlots = plan ? Math.min(lim, plan.filled) : Math.max(0, lim - projFree), pct = lim > 0 ? Math.min(100, Math.round(100 * usedSlots / lim)) : 0;
     return head + artTip + `<div class="callout">Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.</div>
       ${c.itemsProblem ? `<p class="note">${esc(ERR['save_' + c.itemsProblem] || ERR.save_items_layout)}</p>` : ''}
-      <div class="of-meter"><div class="of-meter-top"><span class="lbl">Outfit slots left</span><b class="wd-val">${esc(`${nf.format(projFree)} of ${nf.format(lim)}`)}</b></div>
+      <div class="of-meter"><div class="of-meter-top"><span class="lbl">Outfit slots used</span><b class="wd-val">${esc(`${nf.format(usedSlots)}/${nf.format(lim)} used`)}</b></div>
         <span class="ga-bar" aria-hidden="true"><span class="${projFree === 0 ? 'is-warn' : 'is-cool'}" style="width:${pct}%"></span></span></div>
       <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O.slots || 11)} outfit slots at most, starting from the first empty one.</p>
       ${c.over ? `<div class="callout of-over" role="status">All ${nf.format(c.inUse)} outfit slots are in use, but the game shows ${nf.format(lim)}, so one of these outfits may not show.</div>` : ''}
       ${c.leftovers ? `<p class="note of-leftovers">${c.leftovers === 1 ? 'One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.'
         : esc(`${nf.format(c.leftovers)} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.`)} Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).</p>` : ''}
-      <div class="row of-acts"><button class="btn small primary" data-act="of-these" data-who="${who}" ${left ? '' : 'disabled'}>Add these outfits</button>
+      <p class="note of-flow">Tick the outfits you want below, then add them: each goes into a free outfit slot when you save edits.</p>
+      <div class="row of-acts"><button class="btn small primary" data-act="of-these" data-who="${who}" ${addWhy ? 'aria-disabled="true" aria-describedby="of-these-why"' : ''}>${esc(addLabel)}</button>
         <button class="btn small" data-act="of-all" ${leftAll ? '' : 'disabled'}>Add all saved outfits</button>
-        <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size || ofClears(s.file, who).length ? '' : 'disabled'}>Clear picks</button></div>
+        <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size || selected.length || ofClears(s.file, who).length ? '' : 'disabled'}>Clear picks</button>
+        ${addWhy ? `<span class="note" id="of-these-why">${esc(addWhy)}</span>` : ''}</div>
       <p class="note of-note-all">Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed, up to the ${nf.format(lim)} the game shows.</p>
       <div class="ga-up-bar of-to-editor"><span class="ga-up-bar-txt">${ic('sliders')}<span><b>Want your own outfit?</b> Build one from any garments, or change a saved one, in the Outfit editor.</span></span>
         <span class="ga-up-bar-acts"><button type="button" class="btn small" data-act="wd-sub" data-sub="editor">Open the Outfit editor${ic('chevron-right', 1)}</button></span></div>
@@ -4480,13 +4600,39 @@
       oaRemove(b.dataset.key);
       return;
     }
+    if (a === 'of-slot-preview') {
+      const k = b.dataset.key;
+      (S.wd.ofSlotOpen ||= {})[k] = !S.wd.ofSlotOpen[k];
+      wdRender(true);
+      $(`[data-act="of-slot-preview"][data-key="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
+      return;
+    }
     const s = slotOf(S.slot);
     if (!s || !ofData(s.file)) return;
+    // Add N selected outfits to free slots: only the ticked ones, never others (1.51.0, THATDONFC); none ticked or no
+    // room: nothing changes and the page says why
+    if (a === 'of-these') {
+      const who = b.dataset.who, sel = ofSelected(s.file, who), room = ofLeft(s.file, who);
+      if (!sel.length) { toast('Select outfits first.'); return; }
+      if (!room) { toast('No free outfit slots: empty or replace one in Your outfit slots.'); return; }
+      const add = sel.slice(0, room).map(o => o.id), rest = sel.slice(room).map(o => o.id);
+      ofSetDraft(s.file, who, [...ofPicks(s.file, who), ...add], ofClears(s.file, who), ofPlaces(s.file, who));
+      ofSetSel(s.file, who, rest);
+      toast(rest.length ? `${nf.format(add.length)} added. ${nf.format(rest.length)} didn’t fit and stay selected.` : add.length === 1 ? '1 outfit added. It goes into a free slot when you save.' : `${nf.format(add.length)} outfits added. They go into free slots when you save.`, 'ok');
+      wdRender(true);
+      $(`[data-act="of-these"]`)?.focus({preventScroll: true});
+      return;
+    }
+    if (a === 'of-unpick') {
+      const who = b.dataset.who, id = b.dataset.id;
+      ofSetDraft(s.file, who, ofPicks(s.file, who).filter(i => i !== id), ofClears(s.file, who), ofPlaces(s.file, who));
+      wdRender(true);
+      return;
+    }
     const pick = who => { const have = new Set(ofPicks(s.file, who)), more = ofOpen(s.file, who).filter(o => !have.has(o.id)).slice(0, ofLeft(s.file, who));
       ofSetDraft(s.file, who, [...have, ...more.map(o => o.id)], ofClears(s.file, who), ofPlaces(s.file, who)); };
-    if (a === 'of-these') pick(b.dataset.who);
-    else if (a === 'of-all') { pick('lucia'); pick('jason'); }
-    else if (a === 'of-none') ofSetDraft(s.file, b.dataset.who, [], []);
+    if (a === 'of-all') { pick('lucia'); pick('jason'); }
+    else if (a === 'of-none') { ofSetDraft(s.file, b.dataset.who, [], []); ofSetSel(s.file, b.dataset.who, []); }
     wdRender(true);
     const next = $(`[data-act="${a === 'of-none' ? 'of-these' : 'of-none'}"]:not(:disabled)`) || $(`[data-act="${a}"]:not(:disabled)`);
     next?.focus({preventScroll: true});
@@ -4497,9 +4643,10 @@
     const s = slotOf(S.slot);
     if (!s) return;
     const who = el.dataset.of, id = el.dataset.id, cur = new Set(ofPicks(s.file, who)), clears = new Set(ofClears(s.file, who));
-    const place = {...ofPlaces(s.file, who)};
-    if (el.checked) cur.add(id);
-    else { cur.delete(id); if (place[id]) { clears.delete(place[id]); delete place[id]; } }
+    const place = {...ofPlaces(s.file, who)}, sel = (S.wd.ofSel?.[ofSelKey(s.file, who)] || []).filter(i => i !== id);
+    if (el.checked && !cur.has(id)) sel.push(id);                 // ticked: selected, staged by Add N selected outfits
+    else if (!el.checked) { cur.delete(id); if (place[id]) { clears.delete(place[id]); delete place[id]; } }
+    ofSetSel(s.file, who, sel);
     ofSetDraft(s.file, who, [...cur], [...clears], place);
     ofTrim(s.file, who);
     wdRender(true);
