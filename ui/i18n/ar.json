@@ -3647,5 +3647,7 @@
 "Load it with Continue before you load anything else.": "حمّله بـ متابعة قبل أن تحمّل أي شيء آخر.",
 "If you load another save first, the game autosaves over it and your edits are gone.": "إذا حمّلت حفظًا آخر أولًا، تحفظ اللعبة تلقائيًا فوقه وتضيع تعديلاتك.",
 "Turn off PS Plus auto-sync for GTA VI.": "أوقف المزامنة التلقائية لـ PS Plus لـ GTA VI.",
-"If it’s on, it can replace this save with the older copy in cloud storage, and your edits are gone.": "إذا كانت مفعّلة، فقد تستبدل هذا الحفظ بالنسخة الأقدم في التخزين السحابي، وتضيع تعديلاتك."
+"If it’s on, it can replace this save with the older copy in cloud storage, and your edits are gone.": "إذا كانت مفعّلة، فقد تستبدل هذا الحفظ بالنسخة الأقدم في التخزين السحابي، وتضيع تعديلاتك.",
+"The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Save Garage, then try again. If it fails again, restart the PC. Show details says what went wrong.": "فشلت خطوة سحابة Xbox. تأكد من تسجيل الدخول في تطبيق Xbox، وأغلق Save Garage ثم افتحه من جديد، ثم حاول مرة أخرى. إذا فشلت مجددًا، أعد تشغيل الكمبيوتر. يوضح عرض التفاصيل ما الذي حدث.",
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Xbox cloud saves aren’t tested on ARM yet. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "لم يبدأ تسجيل الدخول في تطبيق Xbox لـ Save Garage على هذا الكمبيوتر الذي يعمل بنظام Windows on ARM. لم تُختبر حفظات سحابة Xbox على ARM بعد. حدّث تطبيق Xbox وGaming Services من Microsoft Store، وأعد تشغيل الكمبيوتر، ثم حاول مرة أخرى. إذا استمر الفشل، فاستخدم كمبيوترًا بمعالج Intel أو AMD."
 }

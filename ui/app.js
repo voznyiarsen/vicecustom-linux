@@ -8761,7 +8761,9 @@
   // a step Save Garage's backup service did because GarlicSaves couldn't (state.job.backup); Show details names it
   const backupNote = job => (job.backup || []).length ? `<div class="callout backup-used"><div>GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.</div></div>` : '';
   // tabindex: a long log scrolls inside its box, so the keyboard can scroll it too
-  const logBlock = job => (job.log || []).length ? `<details class="log"><summary>Show details</summary><pre tabindex="0">${esc(job.log.map(l => l.m).join('\n'))}</pre></details>` : '';
+  // Show details: what a job wrote, behind a summary drawn as a small button (styles.css details.log), so it is found
+  // under an error without hunting for it (Discord, 1.51.0)
+  const logBlock = job => (job.log || []).length ? `<details class="log"><summary>${ic('chevron-down')}<span>Show details</span></summary><pre tabindex="0">${esc(job.log.map(l => l.m).join('\n'))}</pre></details>` : '';
 
   // ------------------------------------------------------------ pending bar
   // ---- copying one save's edits to others (issue #27): the server matches each edit to the same thing in each save

@@ -353,7 +353,19 @@ h2.h3 { font-size: calc(var(--sg-display-scale) * var(--sg-text-h3)); }
 .power strong { display: block; margin-bottom: .2rem; font: var(--sg-display-weight) calc(var(--sg-display-scale) * var(--sg-text-h3))/1.15 var(--sg-font-display); font-stretch: var(--sg-display-stretch); color: var(--sg-sign-yellow-text); }
 .accounts { display: grid; gap: var(--sg-space-3); padding: var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-2); border: 1px solid var(--sg-line-2); }
 .accounts strong { font: var(--sg-display-weight) calc(var(--sg-display-scale) * var(--sg-text-h3))/1.15 var(--sg-font-display); font-stretch: var(--sg-display-stretch); }
-details.log summary { cursor: pointer; color: var(--sg-text-2); font-size: var(--sg-text-small); width: fit-content; border-radius: 4px; }
+/* Show details: a small outlined button, not a faint line of text, so it is found under an error */
+details.log { margin-top: .6rem; }
+details.log > summary { display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem; padding: .25rem .75rem; cursor: pointer;
+  list-style: none; width: fit-content; border: 1px solid var(--sg-line-control); border-radius: var(--sg-radius-pill);
+  background: var(--sg-surface-2); color: var(--sg-text-1); font-size: var(--sg-text-small); font-weight: 600; }
+details.log > summary::-webkit-details-marker { display: none; }
+details.log > summary::before { content: "▸"; font-size: .8em; color: var(--sg-text-2); }
+details.log > summary:has(.icon)::before { content: none; }
+details.log > summary .icon { width: .9rem; height: .9rem; flex: none; transition: transform var(--sg-dur-fast); }
+details.log[open] > summary .icon { transform: rotate(180deg); }
+details.log[open] > summary::before { content: "▾"; }
+@media (hover: hover) and (pointer: fine) { details.log > summary:hover { background: var(--sg-surface-3); } }
+details.log > summary:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
 details.log pre { max-height: 14rem; overflow: auto; margin: .5rem 0 0; padding: .75rem; border-radius: var(--sg-radius-md); background: var(--sg-surface-sunken);
   color: var(--sg-text-2); font: .75rem/1.5 var(--sg-font-mono); white-space: pre-wrap; }
 

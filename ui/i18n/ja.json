@@ -3647,5 +3647,7 @@
 "Load it with Continue before you load anything else.": "ほかのものをロードする前に「コンティニュー」でロードしてください。",
 "If you load another save first, the game autosaves over it and your edits are gone.": "先に別のセーブデータをロードすると、ゲームがオートセーブで上書きし、編集内容は消えます。",
 "Turn off PS Plus auto-sync for GTA VI.": "GTA VIのPS Plus自動同期をオフにしてください。",
-"If it’s on, it can replace this save with the older copy in cloud storage, and your edits are gone.": "オンのままだと、このセーブデータがクラウドストレージの古いコピーに置き換えられ、編集内容が消えることがあります。"
+"If it’s on, it can replace this save with the older copy in cloud storage, and your edits are gone.": "オンのままだと、このセーブデータがクラウドストレージの古いコピーに置き換えられ、編集内容が消えることがあります。",
+"The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Save Garage, then try again. If it fails again, restart the PC. Show details says what went wrong.": "Xboxクラウドの手順に失敗しました。Xboxアプリにサインインしていることを確認し、Save Garageを閉じて開き直してから、もう一度お試しください。また失敗する場合は、PCを再起動してください。「詳細を表示」で原因を確認できます。",
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Xbox cloud saves aren’t tested on ARM yet. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "このWindows on ARM PCでは、Save Garage用のXboxアプリのサインインが開始されませんでした。XboxクラウドセーブはARMではまだテストされていません。Microsoft StoreでXboxアプリとGaming Servicesを更新し、PCを再起動してから、もう一度お試しください。それでも失敗する場合は、IntelまたはAMDのプロセッサーを搭載したPCを使ってください。"
 }

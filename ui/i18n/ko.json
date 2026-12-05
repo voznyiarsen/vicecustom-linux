@@ -3647,5 +3647,7 @@
 "Load it with Continue before you load anything else.": "다른 것을 불러오기 전에 계속하기로 불러오세요.",
 "If you load another save first, the game autosaves over it and your edits are gone.": "다른 저장 데이터를 먼저 불러오면 게임이 그 위에 자동 저장해서 편집한 내용이 사라집니다.",
 "Turn off PS Plus auto-sync for GTA VI.": "GTA VI의 PS Plus 자동 동기화를 끄세요.",
-"If it’s on, it can replace this save with the older copy in cloud storage, and your edits are gone.": "켜져 있으면 이 저장 데이터가 클라우드 저장소의 예전 사본으로 바뀌어 편집한 내용이 사라질 수 있습니다."
+"If it’s on, it can replace this save with the older copy in cloud storage, and your edits are gone.": "켜져 있으면 이 저장 데이터가 클라우드 저장소의 예전 사본으로 바뀌어 편집한 내용이 사라질 수 있습니다.",
+"The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Save Garage, then try again. If it fails again, restart the PC. Show details says what went wrong.": "Xbox 클라우드 단계가 실패했습니다. Xbox 앱에 로그인되어 있는지 확인하고 Save Garage를 닫았다가 다시 연 뒤 다시 시도하세요. 또 실패하면 PC를 다시 시작하세요. 자세히 보기에서 무엇이 잘못됐는지 알 수 있습니다.",
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Xbox cloud saves aren’t tested on ARM yet. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "이 Windows on ARM PC에서 Save Garage용 Xbox 앱 로그인이 시작되지 않았습니다. Xbox 클라우드 저장은 아직 ARM에서 테스트되지 않았습니다. Microsoft Store에서 Xbox 앱과 Gaming Services를 업데이트하고 PC를 다시 시작한 뒤 다시 시도하세요. 그래도 실패하면 Intel 또는 AMD 프로세서가 있는 PC를 사용하세요."
 }

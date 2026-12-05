@@ -252,6 +252,9 @@ token or cookie reaches Save Garage or is written to disk, and the script instal
 your gamertag and your game history (to find GTA VI), and reads or writes only GTA VI's own cloud storage (title
 `7952987A`). Microsoft doesn't offer this to other apps, so it may stop working at any time, and Microsoft doesn't
 support replacing cloud saves this way: use it at your own risk, with a copy of your save.
+It isn't tested on Windows on ARM (an ARM laptop): the script loads the Xbox app's sign-in into the PC's own
+PowerShell, and if that doesn't start there, Save Garage says so. When a step fails, **Show details** under the message
+lists what happened.
 
 LotteWS's tests on the Xbox: the BuckMe balance, Strength level 5, and Focus and Cardio level 4 worked; **9,999 sticky
 bombs and storing a police vehicle didn't**. Restoring a backup and editing an earlier download again weren't tested.

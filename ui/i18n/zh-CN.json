@@ -3650,5 +3650,7 @@
 "Load it with Continue before you load anything else.": "在读取其他内容之前，先用“继续”读取它。",
 "If you load another save first, the game autosaves over it and your edits are gone.": "如果先读取了别的存档，游戏会自动存档覆盖它，你的修改就没了。",
 "Turn off PS Plus auto-sync for GTA VI.": "关闭 GTA VI 的 PS Plus 自动同步。",
-"If it’s on, it can replace this save with the older copy in cloud storage, and your edits are gone.": "如果开着，它可能会用云存储里的旧副本替换这个存档，你的修改就没了。"
+"If it’s on, it can replace this save with the older copy in cloud storage, and your edits are gone.": "如果开着，它可能会用云存储里的旧副本替换这个存档，你的修改就没了。",
+"The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Save Garage, then try again. If it fails again, restart the PC. Show details says what went wrong.": "Xbox 云端步骤失败。请确认 Xbox 应用已登录，关闭并重新打开 Save Garage，然后重试。如果再次失败，请重启电脑。“显示详情”会说明出了什么问题。",
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Xbox cloud saves aren’t tested on ARM yet. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "在这台 Windows on ARM 电脑上，Xbox 应用的登录没有为 Save Garage 启动。Xbox 云存档还没有在 ARM 上测试过。请在 Microsoft Store 更新 Xbox 应用和 Gaming Services，重启电脑，然后重试。如果仍然失败，请使用 Intel 或 AMD 处理器的电脑。"
 }
