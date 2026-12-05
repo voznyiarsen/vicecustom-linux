@@ -192,9 +192,12 @@ IMPORTMAP = re.compile(rb'<script type="importmap">(.*?)</script>', re.S)
 
 
 def page_csp(html, cfg):
-    """The page's Content-Security-Policy. Scripts: this server, and the page's import map by its hash. Connections:
-    this server and blob: (the viewer reads a model's own pictures as blobs), plus the Save Garage assets origin only
-    while one is set. GTA VI Explorer is never listed: this server fetches its files (six_file)."""
+    """The page's one Content-Security-Policy (app.py sends it with every .html; View in 3D and the Teleport tab's map
+    both live under it). Everything comes from this server. Scripts: the page's own files, three.js under ui/vendor/three,
+    and the page's import map by its hash, no other inline script and no eval. Connections: this server and blob: (the
+    viewer reads a model's own pictures as blobs), plus the Save Garage assets origin only while one is set. GTA VI
+    Explorer is never listed: this server fetches its files (six_file). Styles allow inline style attributes (the page
+    sets a few); pictures may be data: or blob: URLs. No workers, plugins, frames or other base."""
     import base64
     import hashlib
     hashes = ["'sha256-%s'" % base64.b64encode(hashlib.sha256(m.group(1)).digest()).decode()
@@ -206,5 +209,5 @@ def page_csp(html, cfg):
     return '; '.join([
         "default-src 'self'", "script-src 'self' %s" % ' '.join(hashes) if hashes else "script-src 'self'",
         "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'",
-        'connect-src ' + ' '.join(connect), "object-src 'none'", "base-uri 'none'", "form-action 'self'",
-        "frame-ancestors 'none'"])
+        'connect-src ' + ' '.join(connect), "media-src 'self'", "worker-src 'none'", "object-src 'none'", "base-uri 'none'",
+        "form-action 'self'", "frame-ancestors 'none'"])

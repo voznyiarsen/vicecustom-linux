@@ -585,6 +585,28 @@ and `errors` says why:
   `unknown` (regions in the save that Save Garage doesn't know, kept as they are), `visited` and `visitedMissing` (the
   52 named regions' 'Region visited' stats that are true and false), `namedRegions` (each named region's `key`, `name`,
   `revealed` and `visited`), `leaveDefault` (the region offered to leave for the game) and `problem` (a refusal code).
+- `teleport` (the Teleport tab, experimental, engine/teleport.py): `character` (`lucia` or `jason`, the character the
+  save was made as, the only one whose position the save keeps), `position` (where the spawn script loads the player
+  in) and `ped` (PlayerPed's copy), `apart` (metres between the two), `area` (a rough area name), `nearest` (the
+  nearest spot of the list, with its `distance`), `spots` (the named places: `id`, `area`, `label`, `kind` `save` or
+  `ground`, `x`, `y`, `z` as written, `high`), `bounds` (the ground grid's box for x and y, and the limits of a custom z),
+  `lift` (1.5 m), `belowM`, `shoreZ`, `cell` (8 m) and `problem` (`teleport_no_player`, `teleport_character` or
+  `layout_changed`). The edit is `{"world": {"teleport": …}}` with `{"marker": {"x", "y", "level"}}` (a point on the
+  map, `level` `street` (the default), `lowest` or `upper`; its height from the ground grid as below), `{"spot": id}` or
+  `{"custom": {"x", "y", "z"}}` (x and y on walkable ground, 1.5 m added to z, which may be at most `belowM` m under the
+  lowest walkable surface there). Refusals: `teleport_water`, `teleport_no_ground`, `teleport_below_ground`,
+  `out_of_range`, `bad_request`.
+
+## GET /api/teleport/ground?x=…&y=…[&level=street|lowest|upper]
+
+Where a marker on the Teleport tab's map puts the player (no save needed, nothing written), from the 8 m ground grid in
+`ui/map/ground.bin.gz` (the page works it out from the same file): `x`, `y`, `level`, `street` (the walkable surface at
+street level in the marker's 8 m square), `low` and `high` (a lower level and an upper surface, `null` where there is
+none), `surface` (the level asked for, or street level when it has none, said in `same`), `z` (`surface` plus the 1.5 m
+lift), `confidence` (`ground`; `shore`: at most 1 m up within 16 m of water; `lower`; `upper`) and `problem` null.
+Water (with no pier or bridge for `upper`), a square with no walkable surface, or a point outside the grid gives only
+`problem`: `teleport_water`, `teleport_no_ground` or `out_of_range`. A missing or non-numeric `x` or `y`, or another
+`level`, is refused with HTTP 400 `bad_request`.
 
 ## GET /api/savedata?file=…[&section=…&path=…&offset=…]
 
