@@ -3160,5 +3160,10 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "O que muda: uma etapa do fluxo da história (0x377F9929) volta da lista de etapas concluídas para a de etapas ativas, com um contador de ativação de {0} e nenhum resultado disparado. Nada mais muda no save: nenhuma missão, dinheiro, honorário, contato ou timer.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "Depois de carregar o save: troque para Lucia e ande por {0} a {1} minutos. Raul deve ligar, depois Lucia liga para Jason e o marcador Meet Raul aparece. Guarde uma cópia do save travado.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Este save não está travado do jeito que esta correção resolve, então ele fica como está.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "O Save Garage não conhece esta correção da história. Recarregue a página e tente de novo."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "O Save Garage não conhece esta correção da história. Recarregue a página e tente de novo.",
+"Experimental": "Experimental",
+"Tested on a PS5 by someasshole": "Testado no PS5 por someasshole",
+"Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "Montado do jeito do TwistIt naquele PS5. O jeito como o Save Garage o adiciona ainda não foi testado.",
+"One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "Um dos carros de polícia do próprio jogo (do conjunto Law & Order), da pesquisa de someasshole. Adicionado como o visual de polícia, sem o rastreador que o jogo coloca nele. Só com Experimental ligado.",
+"That police car isn’t one Save Garage can add for this model.": "O Save Garage não pode adicionar esse carro de polícia para este modelo."
 }

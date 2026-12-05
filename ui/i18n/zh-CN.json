@@ -3163,5 +3163,10 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "改动内容：一个剧情流程步骤（0x377F9929）从已完成列表移回活动列表，激活次数为 {0}，未触发任何结果。存档中的其他内容都不变：任务、金钱、费用、联系人和计时器都不变。",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "载入存档后：切换到 Lucia，四处走动 {0} 到 {1} 分钟。Raul 应该会打来电话，然后 Lucia 给 Jason 打电话，Meet Raul 标记出现。请保留一份卡住的存档副本。",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "此存档的卡关方式不是此修复能解决的，因此保持原样。",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage 不认识这个剧情修复。请重新加载页面，然后重试。"
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage 不认识这个剧情修复。请重新加载页面，然后重试。",
+"Experimental": "实验性",
+"Tested on a PS5 by someasshole": "已由 someasshole 在 PS5 上测试",
+"Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "在那台 PS5 上是用 TwistIt 的方式制作的。Save Garage 的添加方式尚未测试。",
+"One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "游戏自带的警车之一（其 Law & Order 系列），来自 someasshole 的研究。以警车外观的方式添加，不带游戏给它的追踪器。仅在开启实验性时可用。",
+"That police car isn’t one Save Garage can add for this model.": "Save Garage 无法为此车型添加该警车。"
 }
