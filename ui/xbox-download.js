@@ -1,5 +1,6 @@
 // Xbox cloud workflow by LotteWS (pull request #120). GNU GPL v3; see LICENSE.
-// EXPERIMENTAL, Windows only. Tested on an Xbox Series X by LotteWS; not tested by the Save Garage maintainer.
+// EXPERIMENTAL, Windows only. Tested on Xbox by players (LotteWS on an Xbox Series X, NeoK182, jays8043 and others),
+// not by the Save Garage maintainer.
 (function (window, document) {
   'use strict';
   const steps = [['connect','Connect'],['signin','Sign in'],['download','Download'],['operations','Operations'],['edit','Edit'],['send','Send back']];
@@ -56,8 +57,8 @@
   // Step 1: what this is, before anything happens. Nothing is contacted until "Check Xbox account" on step 2.
   function intro() {
     return `<section class="title-card"><span class="chip">Step 1</span><h1>Xbox cloud saves</h1>
-      <p class="sgxb-tags"><span class="risk caution"><svg aria-hidden="true"><use href="#i-sign-caution"/></svg>Experimental, Windows only</span></p>
-      <p>Tested on an Xbox Series X by LotteWS. Not tested by us.</p>
+      <p class="sgxb-tags"><span class="risk caution"><svg aria-hidden="true"><use href="#i-sign-caution"/></svg>Experimental, tested by players, Windows only</span></p>
+      <p>Tested on Xbox by players: LotteWS on an Xbox Series X; NeoK182 on Windows x64, whose money edits and 1010 x Grotti Collab re-offer worked; jays8043, whose 1010 x Grotti Collab event worked through the send-back to Xbox; and other players who report that it works.</p>
       <p>Sign in to the Xbox app on this Windows PC. Your console does not need to be connected to this computer.</p>
       <p>Close the game on Xbox and wait for cloud synchronisation before downloading or sending saves.</p></section>
       <div class="panel sgxb-about">

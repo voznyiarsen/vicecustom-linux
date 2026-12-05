@@ -23,7 +23,7 @@
         <button class="sgpm-choice" type="button" data-sgpm-choice="xbox">
           <svg class="icon" aria-hidden="true"><use href="#i-pc"/></svg>
           <span class="sgpm-name">Xbox Series X|S</span>
-          <span class="risk caution"><svg aria-hidden="true"><use href="#i-sign-caution"/></svg>Experimental, Windows only</span>
+          <span class="risk caution"><svg aria-hidden="true"><use href="#i-sign-caution"/></svg>Experimental, tested by players, Windows only</span>
           <span class="sgpm-note">Through the Xbox app on this PC and your Xbox cloud saves.</span>
         </button>
       </div>

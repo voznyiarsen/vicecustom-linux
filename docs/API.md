@@ -2073,19 +2073,21 @@ then writes only that row's flag. An equip is refused with `kept_elsewhere` as b
 
 ## Windows Xbox cloud branch (experimental)
 
-By LotteWS (pull request #120). EXPERIMENTAL, Windows only: tested on an Xbox Series X by LotteWS, not tested by the
-maintainer. `engine/xbox_cloud` works on GTA VI only (title ID `2035456122`, `0x7952987A`, and an SCID ending in
-`7952987a`): discovery, the broker, `Storage` and uploads all refuse any other target. Requests go to the native broker
-(Connected Storage on `titlestorage.xboxlive.com`, signed inside the Xbox app's package) or, for an upload address
-Microsoft returned, directly to `https://<account>.blob.core.windows.net` without credentials, proxies or redirects;
-any other address is refused before it is sent (`transport.check_url`). No extra Python package is needed.
+By LotteWS (pull request #120). EXPERIMENTAL, Windows only: tested on Xbox by players (LotteWS on an Xbox Series X;
+NeoK182 on Windows x64, money edits and the 1010 x Grotti Collab re-offer; jays8043, the 1010 x Grotti Collab event
+through the send-back; and other players who report that it works), not tested by the maintainer. `engine/xbox_cloud`
+works on GTA VI only (title ID `2035456122`, `0x7952987A`, and an SCID ending in `7952987a`): discovery, the broker,
+`Storage` and uploads all refuse any other target. Requests go to the native broker (Connected Storage on
+`titlestorage.xboxlive.com`, signed inside the Xbox app's package) or, for an upload address Microsoft returned,
+directly to `https://<account>.blob.core.windows.net` without credentials, proxies or redirects; any other address is
+refused before it is sent (`transport.check_url`). No extra Python package is needed.
 
 `state.xboxCloud` describes the Windows-native sign-in, explicit account confirmation, current download batch,
 recognised story saves (title, slot, percentage and timestamp), local folders and the most recent verified transfer,
-with `supported` (Windows), `experimental: true` and `tested: false`. No credential or SAS URL is included. It is
-sent only to a page on this computer: a client from another network that `SAVEGARAGE_ALLOW` lets in gets
-`{"supported": false}`. `state.xboxCloudSession` identifies an Xbox batch open in the local editor. The existing
-`selectionId` guard also protects multi-slot local Xbox edits.
+with `supported` (Windows), `experimental: true` and `tested: false` (not tested by the maintainer; players have tested
+it). No credential or SAS URL is included. It is sent only to a page on this computer: a client from another network
+that `SAVEGARAGE_ALLOW` lets in gets `{"supported": false}`. `state.xboxCloudSession` identifies an Xbox batch open in
+the local editor. The existing `selectionId` guard also protects multi-slot local Xbox edits.
 
 The following POST endpoints are loopback-only and use the same Host, Origin and desktop-session checks as local
 file editing. All jobs share the existing single-job lock; moving between screens neither cancels nor starts jobs.
