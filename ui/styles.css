@@ -283,6 +283,8 @@ h2.h3 { font-size: calc(var(--sg-display-scale) * var(--sg-text-h3)); }
 .skipped-list { margin: .5rem 0 0; padding-inline-start: 1.1rem; }
 .callout.ipv6 { margin-top: var(--sg-space-3); }
 .callout.ipv6 div + div { margin-top: .3rem; }
+.callout .how { margin-block: .6rem; gap: var(--sg-space-2); }
+.callout .how strong { padding-top: .3rem; }
 .empty {
   display: grid; justify-items: center; gap: .75rem; padding: var(--sg-space-6) var(--sg-space-5); text-align: center; border-radius: var(--sg-radius-lg);
   border: 1px dashed var(--sg-line-2); color: var(--sg-text-2);

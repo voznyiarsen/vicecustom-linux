@@ -448,7 +448,10 @@ def apply(b, edit):
     if add:
         b1, ilog = items.apply(b, {'add': add})
         for x in ilog:
-            if x.get('what') == 'items':
+            # not the unlock line weaponunlocks.after_edit adds (owned garments raised from state 0, no character):
+            # 1.50.0 relabelled it too and failed with a KeyError, which reached the page as save_bad_request
+            # (S1N1S73R, "the edit didn't match this save", 38 changes on a VCIA Takedown save), as outfits.py already knew
+            if x.get('what') == 'items' and x.get('character') in O.NAME:
                 x['label'] = 'Items added for edited outfits (%s)' % O.NAME[x['character']]
         log += ilog
     # 2. the records, last first, then re-parsed and compared with the original
