@@ -173,9 +173,10 @@
     save_no_base_kit: 'A part is for a gun with no standard kit to fit it on. Pick the gun’s standard kit too.',
     save_guid_overflow: 'This save has no room left for new item IDs, so nothing is added.',
     // the Garage (garage.py): the page keeps to both, so these come only from a save that changed in between
-    save_vehicle_limit: 'More than the 40 vehicles the phone lists. Pick fewer cars.',
+    save_vehicle_limit: 'The phone lists at most 40 vehicles, and this edit would go past that. Impounded cars, cars in storage and edition cars waiting for delivery count too. Remove a car under Your garages to add another.',
     save_garage_layout: 'This save’s garages and vehicles don’t look the way Save Garage expects, so the Garage is left as it is.',
     save_no_free_spot: 'No free spot. Give a garage under Garages and properties first.',
+    save_parking_only: 'The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on. Turn it on under Garages and properties, or give a garage there.',
     save_model_not_garageable: 'That vehicle isn’t one the game keeps in a garage — an aircraft, boat, train, or a military, emergency or service vehicle. The game has no story-mode way to own one, so a car added from it has no wheels and can stop the save loading. Turn on Experimental to add it anyway, then load the game to check.',
     save_unknown_standout: 'That standout vehicle isn’t in Save Garage’s catalogue.',
     save_invalid_standout: 'That standout vehicle’s recipe failed its checks, so nothing was written.',
@@ -4605,7 +4606,7 @@
     if (e.experimental) g.exp = true;
     if (e.tracker === true) g.tracker = true;           // the tracker removal: gaTidy drops it where the save can't take it
   }
-  const gaCanAdd = (file, plan) => gaVehicles(file) < (S.garage[file].maxVehicles || 40) && !!(gaTarget(file, plan) || gaSpotFor(file, plan));
+  const gaCanAdd = (file, plan) => !gaAddBlock(file, plan);
   // the garage edit as garage.py takes it: edition cars first, then cars with a spot, then cars without one (which take
   // the first spot left), so a car without a spot never takes one picked for another
   function gaEdit(g) {
@@ -5153,6 +5154,7 @@
             <span class="ga-spot-badge" id="${sid}-n">${esc(`Spot ${o.index + 1}`)}</span>
             <span class="ga-empty-ic" aria-hidden="true">${ic('car')}</span>
             <span class="ga-free">${on ? 'Next car goes here' : 'Free'}</span>
+            ${!canHere && x.ambient && x.kind !== 'impound' ? '<small class="ga-free-note">Only with Experimental on</small>' : ''}
             ${canHere ? `<button class="btn small ${on ? 'primary' : 'quiet'} ga-here" data-act="ga-here" data-spot="${esc(o.id)}" aria-pressed="${on}"
               aria-describedby="${sid}-n ${gaGid(x.key)}" ${room ? '' : 'disabled'}>${ic('plus')}Add a car here</button>` : ''}
           </div></li>`;
@@ -5297,7 +5299,9 @@
       ? `<div class="empty">${ic('car')}<p>This save has no garage yet. Give one under Garages and properties.</p><div class="row"><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">${ic('plus')}Garages and properties</button></div></div>` : '';
     const nothingMatched = qWords.length && !garageSections && !looseSection
       ? '<div class="empty"><p>No vehicles match. Clear the search.</p></div>' : '';
-    return `${gk !== '__loose' ? gaUpgradeBar(s.file, plan) : ''}${noGarageEmpty}${garageSections}${looseSection}${nothingMatched}`;
+    // the phone's 40 vehicles reached: Add a car here is greyed out on the free spots below, and this says why
+    const limit = !room && !qWords.length ? gaBlockNote(s.file, plan, 'limit', true) : '';
+    return `${gk !== '__loose' ? gaUpgradeBar(s.file, plan) : ''}${limit}${noGarageEmpty}${garageSections}${looseSection}${nothingMatched}`;
   }
 
   // the spot a car could move to: its own and compatible free spots, by garage
@@ -5462,8 +5466,7 @@
     const picked = c => picks.filter(([, a]) => !a.standout && (!c || X.byId.get(a.model)?.class === c)).length;
     const cats = [['', 'All vehicles'], ...GA_CLASSES.filter(c => counts[c]).map(c => [c, gaClass(c)])].map(([c, name]) => { const p = picked(c);
       return `<li><button class="wd-cat" data-act="ga-cls" data-cat="${esc(c)}" aria-pressed="${W.cls === c}"><span class="nm">${esc(name)}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(counts[c])}</span></button></li>`; }).join('');
-    const room = gaVehicles(s.file, plan) < (G.maxVehicles || 40);
-    const noSpot = !gaSpotFor(s.file, plan), tgt = gaTarget(s.file, plan), to = tgt && plan.spots.get(tgt);
+    const tgt = gaTarget(s.file, plan), to = tgt && plan.spots.get(tgt);
     // replacing a parked car: the model picked next goes into that car's spot in its place (no free spot needed)
     const repFor = S.ga.replaceFor && S.ga.replaceFor.file === s.file ? S.ga.replaceFor : null;
     const repSpot = repFor && plan.spots.get(repFor.spot);
@@ -5477,7 +5480,7 @@
       ${expOn
         ? `<div class="callout danger">${esc('With Experimental on, the picker also lists vehicles the game keeps no story-mode way to own — aircraft, boats, construction machines, military and emergency vehicles. A car added from one has no wheels until the game rebuilds it, which it can’t do for these, and adding one can make GTA VI refuse to load the save. Save Garage keeps a backup, but add one at a time and load the game to check before you rely on it.')}</div>`
         : unseenHeld ? `<div class="callout">${esc('Some vehicles aren’t shown — aircraft, boats, trains, military, emergency and other kinds never kept in a game garage. The game has no story-mode way to own them, so a car added from one spawns with no wheels and can stop the save loading. Turn on Experimental under Garages and properties to add one anyway.')}</div>` : ''}
-      ${!repFor && noSpot && !to ? '<div class="callout ga-target"><span>No free spot. Give a garage under Garages and properties first.</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>' : ''}
+      ${!repFor ? gaBlockNote(s.file, plan) : ''}
       ${repGoes}${goes}${pickList}
       <div class="wd-layout ga-layout"><nav aria-label="Classes"><ul class="wd-cats">${cats}</ul></nav>
         <div class="wd-main" id="ga-main">
@@ -5487,7 +5490,7 @@
               <button type="button" class="ga-vbtn" data-act="ga-view" data-value="list" aria-pressed="${W.view === 'list'}">${ic('list')}List</button>
             </div>
             <label class="toggle"><input type="checkbox" role="switch" id="ga-seen" data-ga-seen ${W.seen ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only models seen in a game garage</label></div>
-          <div id="ga-models">${gaModelList(s, plan, repFor ? true : room && !noSpot)}</div></div></div>
+          <div id="ga-models">${gaModelList(s, plan, repFor ? true : !gaAddBlock(s.file, plan))}</div></div></div>
       <dl class="wd-legend">${['garage_seen', 'garage_unseen', 'edition'].map(t => `<div><dt>${gaTagChip(t)}</dt><dd>${GA_LEGEND[t]}</dd></div>`).join('')}
         <div><dt><span class="wd-tag ga-tag--record">Car record</span></dt><dd>${GA_LEGEND.record}</dd></div>
         ${gaExpOn(s.file) ? `<div><dt><span class="wd-tag ga-tag--exp">No parts record</span></dt><dd>${GA_LEGEND.norecord}</dd></div>` : ''}
@@ -5635,7 +5638,7 @@
     }).join('');
     return `<div class="group ga-eds"><div class="section-head"><h3>Edition cars</h3>${riskTag('caution')}
         <p>Each as the game writes it: waiting for delivery, so the game delivers it, or delivered, together with its garage.</p></div>
-      ${(G.editionCars || []).some(e => !e.owned && g.add['e:' + e.model]?.record === 'donor') ? gaPickPlateNote('ga-eplate-note') : ''}<ul class="ga-ed-list">${cards}</ul></div>`;
+      ${room || (G.editionCars || []).every(e => e.owned) ? '' : gaBlockNote(s.file, plan, 'limit')}${(G.editionCars || []).some(e => !e.owned && g.add['e:' + e.model]?.record === 'donor') ? gaPickPlateNote('ga-eplate-note') : ''}<ul class="ga-ed-list">${cards}</ul></div>`;
   }
 
   // Experimental: special vehicles the game gives no way to own in the story (military, emergency, service). Offered on
@@ -5646,7 +5649,7 @@
     const G = S.garage[s.file], X = gaIndex(G), g = gaDraft(s.file);
     const list = (G.special || []).map(x => ({tested: x.tested, m: X.byId.get(x.model)})).filter(x => x.m);
     if (!list.length) return '';
-    const room = gaVehicles(s.file, plan) < (G.maxVehicles || 40), noSpot = !gaSpotFor(s.file, plan), can = room && !noSpot;
+    const why = gaAddBlock(s.file, plan), can = !why;
     const n = {};
     for (const a of Object.values(g.add)) if (!a.edition) n[a.model] = (n[a.model] || 0) + 1;
     const cards = list.map(({m, tested}) => {
@@ -5660,7 +5663,7 @@
         <div class="ga-ed-act">${state}</div></li>`;
     }).join('');
     const intro = `<p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade and ’20 Marshall have been confirmed on a PS5 — they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. They’re too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p>`;
-    const rest = `${noSpot ? '<div class="callout ga-target"><span>No free spot. Give a garage under Garages and properties first.</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>' : ''}
+    const rest = `${gaBlockNote(s.file, plan, why)}
         <ul class="ga-ed-list">${cards}</ul>`;
     if (openByDefault) {
       return `<div class="group ga-specials"><div class="section-head"><h3>Special vehicles</h3>${intro}</div>${rest}</div>`;
@@ -5711,8 +5714,7 @@
     const looks = gpLooks(G);
     if (!looks.length) return '<div class="group"><p class="note">No police or emergency looks for this save.</p></div>';
     if (!P.sel || !gpLook(G, P.sel)) P.sel = looks[0].id;
-    const room = gaVehicles(s.file, plan) < (G.maxVehicles || 40), noSpot = !gaSpotFor(s.file, plan), tgt = gaTarget(s.file, plan);
-    const can = !!(room && (!noSpot || tgt));
+    const why = gaAddBlock(s.file, plan), can = !why;
     const n = {};
     for (const a of Object.values(g.add)) if (!a.edition && a.police) n[gaPickKey(a)] = (n[gaPickKey(a)] || 0) + 1;
     const counts = Object.fromEntries(GP_GROUPS.map(([k]) => [k, looks.filter(x => x.group === k).length]));
@@ -5731,7 +5733,7 @@
         <p>Every police and emergency look Save Garage can add: a patrol car’s or the game’s own police parts (light bar where it has one, markings, lamps) on the normal car, so it takes fuel and a mod shop can work on it. Each goes in without a tracker. Pick a spot for it under Cars to add, as in Add a car.</p>
         <p>Tested on a PS5: the Police ’19 Buffalo and Police Tempesta, the Enforcer Coquette, the Valiant Tempesta and the ’19 Buffalo slicktop (config 7) are delivered and work, and Remove tracker works on them. The other looks are not tested yet.</p></div>
       ${expOn ? '' : `<div class="callout ga-target" id="gp-exp-note"><span>${esc(`${nf.format(nExp)} of these are the game’s own police and emergency looks, added only with Experimental on. Turn it on under Garages and properties to add them.`)}</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>`}
-      ${!can && !S.ga.replaceFor ? '<div class="callout ga-target"><span>No free spot. Give a garage under Garages and properties first.</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>' : ''}
+      ${!S.ga.replaceFor ? gaBlockNote(s.file, plan, why) : ''}
       ${gaPickList(s, plan, picks, 'gp')}
       ${gpEditor(s)}
       ${nav}${groups}</div>`;
@@ -6009,6 +6011,27 @@
   function gaTarget(file, plan) {
     const t = S.ga.target, o = t && t.file === file ? plan.spots.get(t.spot) : null;
     return o && !o.car && (!o.garage.ambient || gaExpOn(file)) && o.garage.kind !== 'impound' ? o.id : null;
+  }
+  // why Add can't put a car in now, or null (woodstret, 1.51.0: Add was greyed out with spots shown Free and no reason
+  // given, or the Police & emergency section said "No free spot"). 'limit': the phone's 40 vehicles, which every vehicle
+  // of the save counts (garage.py vehicle_limit); 'parking': the free spots left are a story safehouse's parking, which
+  // takes a car only with Experimental on (garage.py parking_only); 'nospot': no free spot at all (no_free_spot)
+  function gaAddBlock(file, plan) {
+    const G = S.garage[file], max = G.maxVehicles || 40, n = gaVehicles(file, plan);
+    if (n >= max) return 'limit';
+    if (gaTarget(file, plan) || gaSpotFor(file, plan)) return null;
+    return !gaExpOn(file) && plan.firstFree(true) ? 'parking' : 'nospot';
+  }
+  // the callout that says so, with the way out: the cars to remove, or Garages and properties
+  function gaBlockNote(file, plan, why = gaAddBlock(file, plan), here = false) {
+    if (!why) return '';
+    if (why === 'limit') {
+      const G = S.garage[file], max = G.maxVehicles || 40, n = gaVehicles(file, plan);
+      return `<div class="callout ga-target ga-block" id="ga-block-limit"><span>${esc(`The phone lists at most ${nf.format(max)} vehicles, and this save has ${nf.format(n)} with your picks.`)} ${esc('Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free. Remove a car under Your garages to add another.')}</span>${here ? '' : '<button type="button" class="btn small primary" data-act="ga-sub" data-sub="mine">Your garages</button>'}</div>`;
+    }
+    const text = why === 'parking' ? 'The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on. Turn it on under Garages and properties, or give a garage there.'
+      : 'No free spot. Give a garage under Garages and properties first.';
+    return `<div class="callout ga-target ga-block"><span>${esc(text)}</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>`;
   }
   function gaAdd(file, model, police = false, variant = '') {
     const G = S.garage[file], g = gaDraft(file), m = gaIndex(G).byId.get(model), plan = gaPlan(file), t = gaTarget(file, plan);
@@ -6857,8 +6880,8 @@
     const open = lines.filter(l => !l.done_line && l.counter < l.of && !chosen.has(l.key) && l.key !== 'bret');
     const help = l => l.key === 'shootingranges' ? 'Wins gold on every course, with the medal and unlock counters a completed save has. Scores aren’t written.'
       : l.confidence === 'verified' ? 'Marks each one played.'
-      : l.key === 'races' ? 'Marks every race won, with the game’s own race results for Hit \'n\' Run VC and the one Mud Club race whose id is known. Tested on a PS5: the trophy Earn Cash, Not Kudos came.'
-      : l.key === 'drones' ? 'Marks every route flown and every venue found, the way the game records a flown route. Best times aren’t written. Tested on a PS5: the trophy Top Fun came.'
+      : l.key === 'races' ? 'Marks every race won, with the game’s own race results for Hit \'n\' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known. Tested on a PS5: the trophy Earn Cash, Not Kudos came.'
+      : l.key === 'drones' ? 'Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them. Best times aren’t written. Tested on a PS5: the trophy Top Fun came. Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.'
       : l.key === 'bret' ? 'Sets the count only: deck progress isn’t in the save.' : 'Sets the checklist count; the individual results aren’t written, since no save has one played to copy.';
     const vc = C.activities2.vc;
     const vcField = vc ? `<div class="field"><div class="name"><span data-no-i18n>${esc(vc.label)}</span>

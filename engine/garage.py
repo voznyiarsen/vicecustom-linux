@@ -112,7 +112,9 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     rows don't match its known layout. inventory_damaged: a Guid used twice, Items not listing each row once, a parent
     index that dangles, a ParentGuids entry without a child (a long Items array is large, not damaged). item_limit:
     Items would pass money.ITEM_MAX as guns.py and items.py keep it (5,328), or, with a money.py that has no ITEM_MAX,
-    4,095 less the 300 kept free. vehicle_limit: more than 40 vehicles (the phone lists 40). no_free_spot, spot_taken, bad_spot,
+    4,095 less the 300 kept free. vehicle_limit: more than 40 vehicles (the phone lists 40; every vehicle row counts,
+    impounded, stored and undelivered edition cars too, so it can refuse with spots free: the page says so up front since
+    1.51.0, woodstret). parking_only: no free garage spot, only a story safehouse's parking, which needs experimental. no_free_spot, spot_taken, bad_spot,
     not_owned: the spot asked for. experimental_only: a story safehouse, story property, impound lot, unavailable
     garage or ambient spot without "experimental": true. unknown_model, unknown_property, no_edition_car, no_donor,
     bad_request. model_not_garageable: a per-car add of a non-edition "garage_unseen" model (aircraft, boat, train,
@@ -1923,6 +1925,11 @@ def _plan(req, v, ctx):
                 if pick:
                     break
             if pick is None:
+                # free spots left only in a story safehouse's parking, which takes a car only with experimental: say so
+                # rather than "no free spot" (woodstret, 1.51.0: the page showed those spots as Free)
+                if any((g['pid'], True, k) not in taken for g in garages if g['ambient']
+                       for k in SPOT_ORDER[(g['capacity'], True)]):
+                    raise fl.FeatureError('parking_only')
                 raise fl.FeatureError('no_free_spot')
         else:
             pid, ambient, k = spot

@@ -476,11 +476,15 @@ line's `confidence` is `verified`, `inferred`, `experimental` or `counter_only`;
 values a genuinely completed save holds; scores aren't written) and race challenges stay `inferred`. Races and drones
 are `experimental` (1.49.0, not tested on a PS5 yet): the page picks `full` for them, as for `verified` lines, and `full`
 needs `unverified_ok`. On races, `full` also writes the game's own race results in ContentPools for the races whose
-ContentIds are known (the Hit 'n' Run VC pool and one Mud Club race, with the VC best-finish ints), at the end of each
+ContentIds are known (the Hit 'n' Run VC pool, three Mud Club races, the Animal Crackers pool and four Gellhorn Raceway
+races, with the VC best-finish ints), at the end of each
 pool's list, skipping a pool the game hasn't created, and checks them after writing; the races line has `records` (per
 pool: `pool`, `label`, `present`, `known`, `won`, `contents`) and the log a `race_records` entry (`added` per pool,
-`ints`, `skipped`). On drones, `full` marks every route flown (`completionstate` 1, an attempt) and every venue found,
-as the one route the 100% save flew for real holds it; best times aren't written. The counters of both lines are raised
+`ints`, `skipped`). On drones, `full` marks every route flown under par (`completionstate` 3, an attempt) and every
+venue found, and writes each route's own result (finished and passed_bronze for 42 ContentIds in the droneracing pool),
+as a save with all 42 routes flown by hand holds them (1.51.0; 1.49.0 and 1.50.0 wrote `completionstate` 1 and no
+records, which left the routes not done in the venue list; the new write is not tested on a PS5 yet); the drones line
+has `records` too and the log's `race_records` entry `"drones": "untested"`; best times aren't written. The counters of both lines are raised
 to their recount and never lowered, so `full` after an earlier `counter` pick doesn't count anything twice. Each shooting-range item also has `id`
 (`<range>/<tier>`, such as `rodgersalienrange/master`) and `rangeLabel` (its range's name in the game text). The
 Completion choice `{"activities2": {"lines": ["shootingranges"], "level": "full", "courses": [ids]}}` writes only those
@@ -1403,7 +1407,9 @@ the planned rows (each list's columns, Items, ParentGuids), every other inventor
 checksums right.
 
 **Budgets.** Items may grow up to `money.ITEM_MAX` as for guns and items (4,095 less the 300 kept free where money.py
-has no `ITEM_MAX`): `item_limit`. At most 40 vehicles, as the phone lists (`vehicle_limit`). app.py refuses every
+has no `ITEM_MAX`): `item_limit`. At most 40 vehicles, as the phone lists (`vehicle_limit`): every vehicle row counts, impounded, stored
+and undelivered edition cars too, so it can refuse with spots free. With no free garage spot left but a story
+safehouse's parking free, an add without `"experimental": true` is `parking_only` (1.51.0; it was `no_free_spot`). app.py refuses every
 Autosave edit whose memory.dat would pass `savedit.AUTOSAVE_MAX` (`autosave_too_big`); with `"autosave": true` the
 engine checks the same limit itself.
 

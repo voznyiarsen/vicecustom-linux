@@ -3632,5 +3632,16 @@
 "the original donor save for Dre’Quan’s Widebody Dubsta.": "Dre’Quan’s Widebody Dubsta 的原始捐赠存档。",
 "Standout vehicle photos: DKSus17’s own, taken on his PS5.": "特色车辆照片：DKSus17 在自己的 PS5 上亲自拍摄。",
 "{0} vehicles": "{0} 辆车",
-"{0} vehicle": "{0} 辆车"
+"{0} vehicle": "{0} 辆车",
+"The phone lists at most {0} vehicles, and this edit would go past that.": "手机最多列出 {0} 辆载具，这次编辑会超过这个数量。",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too.": "被扣押的车、存放中的车和等待交付的版本车辆也计算在内。",
+"Remove a car under Your garages to add another.": "在“你的车库”中移除一辆车，才能添加另一辆。",
+"The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on.": "仅剩的空车位在剧情安全屋的停车场里，只有开启“实验性”时才能停车。",
+"Turn it on under Garages and properties, or give a garage there.": "在“车库和房产”中开启它，或在那里赠送一个车库。",
+"The phone lists at most {0} vehicles, and this save has {1} with your picks.": "手机最多列出 {0} 辆载具，加上你的选择，这个存档有 {1} 辆。",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free.": "被扣押的车、存放中的车和等待交付的版本车辆也计算在内，因此即使有空车位也无法添加车辆。",
+"Only with Experimental on": "仅在开启“实验性”时",
+"Marks every race won, with the game’s own race results for Hit 'n' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known.": "将每场比赛标记为获胜，并附上游戏自身的比赛结果：Hit 'n' Run VC、Animal Crackers，以及 id 已知的 Gellhorn Raceway 和 Mud Club 比赛。",
+"Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them.": "按照一个所有路线都已飞过的存档的方式，将每条路线标记为在标准时间内飞完、每个场地标记为已找到，并附上每条路线自己的结果。",
+"Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.": "在场地列表和地图上将路线显示为已完成是此版本新增的，尚未在 PS5 上测试。"
 }

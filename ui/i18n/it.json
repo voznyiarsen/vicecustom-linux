@@ -3629,5 +3629,16 @@
 "the original donor save for Dre’Quan’s Widebody Dubsta.": "il salvataggio donatore originale della Dre’Quan’s Widebody Dubsta.",
 "Standout vehicle photos: DKSus17’s own, taken on his PS5.": "Foto dei veicoli standout: quelle di DKSus17, scattate sulla sua PS5.",
 "{0} vehicles": "{0} veicoli",
-"{0} vehicle": "{0} veicolo"
+"{0} vehicle": "{0} veicolo",
+"The phone lists at most {0} vehicles, and this edit would go past that.": "Il telefono elenca al massimo {0} veicoli, e questa modifica andrebbe oltre.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too.": "Contano anche le auto sequestrate, le auto in deposito e le auto di un’edizione in attesa di consegna.",
+"Remove a car under Your garages to add another.": "Rimuovi un’auto in I tuoi garage per aggiungerne un’altra.",
+"The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on.": "Gli unici posti liberi sono nel parcheggio di un rifugio della storia, che accetta un’auto solo con Sperimentale attivo.",
+"Turn it on under Garages and properties, or give a garage there.": "Attivalo in Garage e proprietà, oppure dai lì un garage.",
+"The phone lists at most {0} vehicles, and this save has {1} with your picks.": "Il telefono elenca al massimo {0} veicoli, e questo salvataggio ne ha {1} con le tue scelte.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free.": "Contano anche le auto sequestrate, le auto in deposito e le auto di un’edizione in attesa di consegna, quindi non si può aggiungere nessuna auto anche con posti liberi.",
+"Only with Experimental on": "Solo con Sperimentale attivo",
+"Marks every race won, with the game’s own race results for Hit 'n' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known.": "Segna ogni gara come vinta, con i risultati di gara del gioco stesso per Hit 'n' Run VC, Animal Crackers e le gare del Gellhorn Raceway e del Mud Club di cui è noto l’id.",
+"Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them.": "Segna ogni percorso come volato sotto il tempo di riferimento e ogni sede come trovata, con il risultato proprio di ogni percorso, come li contiene un salvataggio con tutti i percorsi volati.",
+"Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.": "Mostrare i percorsi come completati nell’elenco delle sedi e sulla mappa è una novità di questa versione e non è ancora stato provato su una PS5."
 }

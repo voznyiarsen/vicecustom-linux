@@ -59,12 +59,13 @@ def stats(counter=0, drones=0, route=None):
 
 
 def pools(vc=(), mud=None, foreign=True):
-    """ContentPools: hamletracing (empty), a shooting range, the VC pool with the pairs vc, the Mud Club pool with the
+    """ContentPools: hamletracing (empty), a shooting range, Animal Crackers (empty), the VC pool with the pairs vc, the Mud Club pool with the
     pairs mud (None: the game hasn't created it), the drone pool (empty)."""
     def pool(key, pairs):
         return {'$key': key, '$0x9147ec30': [{'$data': '0x03c08e80'}],
                 PAIRS_KEY: [{'$0x7ba4461c': c, '$0x98bab591': {'$data': '0x%08x' % u}} for c, u in pairs]}
     states = [{'$key': '0x1db1d389', '$0x9147ec30': [], PAIRS_KEY: []}, RANGE_POOL,
+              {'$key': '0xbaa70621', '$0x9147ec30': [], PAIRS_KEY: []},             # Animal Crackers, empty as in most saves
               pool('0x84f50707', list(vc) + ([FOREIGN] if foreign else []))]
     if mud is not None:
         states.append(pool('0x9ec1083f', mud))
@@ -101,10 +102,12 @@ class RaceRecords(unittest.TestCase):
         vc = A.RACE_POOL[A.VC_POOL_ID][3]
         self.assertEqual(p['0x84f50707'][:3], have + [FOREIGN])                 # what the game wrote stays first
         self.assertEqual(p['0x84f50707'][3:], [x for x in won(vc) if x not in have])
-        self.assertEqual(p['0x9ec1083f'], [(MUD, A.FINISHED)] + [(MUD, u) for u in A.PLACES if u != A.FINISHED])
+        self.assertEqual(p['0x9ec1083f'], [(MUD, A.FINISHED)] + [(MUD, u) for u in A.PLACES if u != A.FINISHED] + won(A.MUD_CONTENT[1:]))
+        self.assertEqual(p['0xbaa70621'], won(A.LC_CONTENT))
         rec = next(x for x in log if x['what'] == 'race_records')
-        self.assertEqual(rec['added'], {'streetracingvicecity': 4 * len(vc) - 2, 'offroadracing': 3})
-        self.assertEqual((rec['skipped'], rec['ints'], rec['confidence']), ([], len(A.VC_BEST), 'tested'))
+        self.assertEqual(rec['added'], {'streetracingvicecity': 4 * len(vc) - 2, 'offroadracing': 3 + 8, '0xbaa70621': 32})
+        # the Gellhorn Raceway pool comes with its first race: this save hasn't got it
+        self.assertEqual((rec['skipped'], rec['ints'], rec['confidence']), (['0xbfaffcf7'], len(A.VC_BEST), 'tested'))
 
     def test_other_pools_and_sections_are_left_as_they_were(self):
         b = save()
@@ -134,7 +137,7 @@ class RaceRecords(unittest.TestCase):
     def test_a_pool_the_game_hasnt_created_is_skipped(self):
         out, log = A.apply(save(mud=None), FULL)
         self.assertNotIn('0x9ec1083f', pool_pairs(out))
-        self.assertEqual(next(x for x in log if x['what'] == 'race_records')['skipped'], ['offroadracing'])
+        self.assertEqual(next(x for x in log if x['what'] == 'race_records')['skipped'], ['offroadracing', '0xbfaffcf7'])
         self.assertEqual(synth.stats_of(out).value('uniqueraceswon'), len(A.RACES))
 
     def test_without_contentpools_the_stats_are_still_written(self):
@@ -145,7 +148,7 @@ class RaceRecords(unittest.TestCase):
     def test_without_the_ints_list_the_pairs_are_still_written(self):
         out, log = A.apply(save(leave_out=(A.SCRIPT_PERSISTENT,)), FULL)
         rec = next(x for x in log if x['what'] == 'race_records')
-        self.assertEqual((rec['ints'], rec['added']['offroadracing']), (0, 4))
+        self.assertEqual((rec['ints'], rec['added']['offroadracing']), (0, 12))
 
     def test_counter_leaves_the_records_alone(self):
         b = save()
@@ -174,9 +177,10 @@ class RaceRecords(unittest.TestCase):
         line = next(x for x in A.read(save(mud=None))['lines'] if x['key'] == 'races')
         self.assertEqual(line['confidence'], 'tested')
         self.assertEqual([(r['pool'], r['present'], r['known'], r['won']) for r in line['records']],
-                         [('streetracingvicecity', True, 10, 0), ('offroadracing', False, 1, 0)])
+                         [('streetracingvicecity', True, 10, 0), ('offroadracing', False, 3, 0), ('0xbaa70621', True, 8, 0),
+                          ('0xbfaffcf7', False, 4, 0)])
         line = next(x for x in A.read(A.apply(save(), FULL)[0])['lines'] if x['key'] == 'races')
-        self.assertEqual([r['won'] for r in line['records']], [10, 1])
+        self.assertEqual([r['won'] for r in line['records']], [10, 3, 8, 0])
 
 
 class Drones(unittest.TestCase):
@@ -188,7 +192,7 @@ class Drones(unittest.TestCase):
             self.assertEqual(st.value('routescompleted', 0, v), 3)
             for r in A.DRONE_ROUTES:
                 self.assertEqual((st.value('completionstate', r, v), st.value('attempts', r, v), st.value('besttime', r, v)),
-                                 (1, 1, 0))
+                                 (3, 1, 0))
         self.assertEqual((st.value('droneracesroutescompleted'), st.value('droneracesfound')), (42, 14))
         self.assertEqual(next(x for x in log if x.get('line') == 'drones')['confidence'], 'tested')
         self.assertEqual(A.apply(out, DRONES), (out, []))
@@ -231,8 +235,9 @@ class RealSaves(unittest.TestCase):
         b = open(VIC, 'rb').read()
         out, log = A.apply(b, {'lines': ['races', 'drones'], 'level': 'full', 'unverified_ok': True})
         before, after = pool_pairs(b), pool_pairs(out)
-        self.assertEqual({k: v for k, v in before.items() if k not in ('0x84f50707', '0x9ec1083f')},
-                         {k: v for k, v in after.items() if k not in ('0x84f50707', '0x9ec1083f')})  # the ranges' 42
+        mine = ('0x84f50707', '0x9ec1083f', '0xbaa70621', '0x49400941')
+        self.assertEqual({k: v for k, v in before.items() if k not in mine},
+                         {k: v for k, v in after.items() if k not in mine})  # the ranges' 42
         self.assertEqual(after['0x84f50707'][:len(before['0x84f50707'])], before['0x84f50707'])
         self.assertEqual(len(after['0x84f50707']), 40)            # the two won ContentIds held all four already
         st = synth.stats_of(out)

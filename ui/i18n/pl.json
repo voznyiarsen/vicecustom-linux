@@ -3629,5 +3629,16 @@
 "the original donor save for Dre’Quan’s Widebody Dubsta.": "oryginalny zapis dawcy dla Dre’Quan’s Widebody Dubsta.",
 "Standout vehicle photos: DKSus17’s own, taken on his PS5.": "Zdjęcia pojazdów standout: własne zdjęcia DKSus17 zrobione na jego PS5.",
 "{0} vehicles": "Pojazdy: {0}",
-"{0} vehicle": "Pojazdy: {0}"
+"{0} vehicle": "Pojazdy: {0}",
+"The phone lists at most {0} vehicles, and this edit would go past that.": "Telefon pokazuje najwyżej {0} pojazdów, a ta zmiana by tę liczbę przekroczyła.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too.": "Liczą się też samochody odholowane, samochody w przechowalni i samochody z edycji czekające na dostawę.",
+"Remove a car under Your garages to add another.": "Usuń samochód w sekcji Twoje garaże, aby dodać inny.",
+"The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on.": "Jedyne wolne miejsca są na parkingu kryjówki z fabuły, który przyjmuje samochód tylko przy włączonym trybie Eksperymentalne.",
+"Turn it on under Garages and properties, or give a garage there.": "Włącz go w sekcji Garaże i nieruchomości albo daj tam garaż.",
+"The phone lists at most {0} vehicles, and this save has {1} with your picks.": "Telefon pokazuje najwyżej {0} pojazdów, a ten zapis ma ich {1} razem z twoimi wyborami.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free.": "Liczą się też samochody odholowane, samochody w przechowalni i samochody z edycji czekające na dostawę, więc nie da się dodać samochodu nawet przy wolnych miejscach.",
+"Only with Experimental on": "Tylko przy włączonym trybie Eksperymentalne",
+"Marks every race won, with the game’s own race results for Hit 'n' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known.": "Oznacza każdy wyścig jako wygrany, z własnymi wynikami wyścigów gry dla Hit 'n' Run VC, Animal Crackers oraz wyścigów na Gellhorn Raceway i w Mud Club, których id jest znane.",
+"Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them.": "Oznacza każdą trasę jako przelecianą poniżej czasu referencyjnego i każde miejsce jako znalezione, z własnym wynikiem każdej trasy, tak jak zapisuje je zapis z przelecianymi wszystkimi trasami.",
+"Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.": "Pokazywanie tras jako ukończonych na liście miejsc i na mapie jest nowe w tej wersji i nie zostało jeszcze przetestowane na PS5."
 }

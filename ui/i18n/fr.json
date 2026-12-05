@@ -3629,5 +3629,16 @@
 "the original donor save for Dre’Quan’s Widebody Dubsta.": "la sauvegarde donneuse d’origine de la Dre’Quan’s Widebody Dubsta.",
 "Standout vehicle photos: DKSus17’s own, taken on his PS5.": "Photos des véhicules standout : celles de DKSus17, prises sur sa PS5.",
 "{0} vehicles": "{0} véhicules",
-"{0} vehicle": "{0} véhicule"
+"{0} vehicle": "{0} véhicule",
+"The phone lists at most {0} vehicles, and this edit would go past that.": "Le téléphone liste au plus {0} véhicules, et cette modification irait au-delà.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too.": "Les voitures à la fourrière, les voitures au garage de stockage et les voitures d’édition en attente de livraison comptent aussi.",
+"Remove a car under Your garages to add another.": "Retire une voiture dans Tes garages pour en ajouter une autre.",
+"The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on.": "Les seules places libres sont sur le parking d’une planque de l’histoire, qui ne prend une voiture qu’avec Expérimental activé.",
+"Turn it on under Garages and properties, or give a garage there.": "Active-le dans Garages et propriétés, ou donne un garage à cet endroit.",
+"The phone lists at most {0} vehicles, and this save has {1} with your picks.": "Le téléphone liste au plus {0} véhicules, et cette sauvegarde en a {1} avec tes choix.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free.": "Les voitures à la fourrière, les voitures au garage de stockage et les voitures d’édition en attente de livraison comptent aussi, donc aucune voiture ne peut être ajoutée même avec des places libres.",
+"Only with Experimental on": "Seulement avec Expérimental activé",
+"Marks every race won, with the game’s own race results for Hit 'n' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known.": "Marque chaque course comme gagnée, avec les résultats de course du jeu lui-même pour Hit 'n' Run VC, Animal Crackers et les courses du Gellhorn Raceway et du Mud Club dont l’id est connu.",
+"Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them.": "Marque chaque parcours comme volé sous son temps de référence et chaque site comme trouvé, avec le résultat propre à chaque parcours, comme une sauvegarde avec tous les parcours volés les contient.",
+"Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.": "L’affichage des parcours comme terminés dans la liste des sites et sur la carte est nouveau dans cette version et pas encore testé sur une PS5."
 }

@@ -3629,5 +3629,16 @@
 "the original donor save for Dre’Quan’s Widebody Dubsta.": "o save doador original do Dre’Quan’s Widebody Dubsta.",
 "Standout vehicle photos: DKSus17’s own, taken on his PS5.": "Fotos dos veículos de destaque: as de DKSus17, tiradas no PS5 dele.",
 "{0} vehicles": "{0} veículos",
-"{0} vehicle": "{0} veículo"
+"{0} vehicle": "{0} veículo",
+"The phone lists at most {0} vehicles, and this edit would go past that.": "O celular lista no máximo {0} veículos, e esta edição passaria disso.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too.": "Carros apreendidos, carros guardados e carros de edição aguardando entrega também contam.",
+"Remove a car under Your garages to add another.": "Remova um carro em Suas garagens para adicionar outro.",
+"The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on.": "As únicas vagas livres estão no estacionamento de um esconderijo da história, que só aceita um carro com Experimental ativado.",
+"Turn it on under Garages and properties, or give a garage there.": "Ative em Garagens e propriedades, ou dê uma garagem lá.",
+"The phone lists at most {0} vehicles, and this save has {1} with your picks.": "O celular lista no máximo {0} veículos, e este save tem {1} com suas escolhas.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free.": "Carros apreendidos, carros guardados e carros de edição aguardando entrega também contam, então nenhum carro pode ser adicionado mesmo com vagas livres.",
+"Only with Experimental on": "Só com Experimental ativado",
+"Marks every race won, with the game’s own race results for Hit 'n' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known.": "Marca todas as corridas como vencidas, com os resultados de corrida do próprio jogo para Hit 'n' Run VC, Animal Crackers e as corridas do Gellhorn Raceway e do Mud Club cujo id é conhecido.",
+"Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them.": "Marca todas as rotas como voadas abaixo do tempo de referência e todos os locais como encontrados, com o resultado próprio de cada rota, do jeito que um save com todas as rotas voadas guarda.",
+"Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.": "Mostrar as rotas como concluídas na lista de locais e no mapa é novo nesta versão e ainda não foi testado em um PS5."
 }
