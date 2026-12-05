@@ -168,6 +168,26 @@ class Outage(unittest.TestCase):
                                                                         'detail': 'GarlicSaves is unavailable (HTTP 502)'}))
             self.assertNotIn('Traceback', ''.join(x['m'] for x in job['log']))
 
+    def test_a_save_job_timeout_is_reported_as_garlic_unavailable(self):
+        def decrypt():
+            raise garlic.JobTimedOut('the save job timed out after 1200 s')
+
+        with patch.dict(app.JOB), patch.object(app, 'kill_proc'):
+            job = run_job(decrypt, 'download')
+            self.assertEqual(job['error'], {'code': 'garlic_unavailable', 'detail': 'the save job timed out after 1200 s'})
+            self.assertNotIn('Traceback', ''.join(x['m'] for x in job['log']))
+
+    def test_cancel_while_a_save_job_waits_ends_the_job_as_cancelled(self):
+        self.assertIs(app.G.stop, app.CANCEL)                      # /api/cancel reaches the wait for a GarlicSaves job
+
+        def decrypt():
+            raise garlic.Cancelled()
+
+        with patch.dict(app.JOB), patch.object(app, 'kill_proc'):
+            job = run_job(decrypt, 'download')
+            self.assertEqual(job['error'], {'code': 'cancelled', 'detail': ''})
+            self.assertNotIn('Traceback', ''.join(x['m'] for x in job['log']))
+
 
 
 class KeyBusy(unittest.TestCase):

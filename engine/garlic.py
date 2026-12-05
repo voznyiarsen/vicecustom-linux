@@ -127,6 +127,20 @@ class JobFailed(GarlicError):
     is the worker's own error message."""
 
 
+class JobTimedOut(GarlicError):
+    """GarlicSaves accepted a save job but did not finish within the polling budget."""
+
+
+class QueueBusy(GarlicError):
+    """A save job waited long enough in GarlicSaves' queue to try a backup. Never raised: FailoverGarlic's notify gets it
+    as the reason the fallback stepped in early."""
+
+
+class Cancelled(Exception):
+    """The user cancelled the job (Garlic.stop was set) while a save job was being waited for. Not a GarlicError, so
+    nothing that handles GarlicSaves' own errors turns it into one; engine/app.py ends the job as cancelled."""
+
+
 class NetworkError(GarlicError):
     """No answer from GarlicSaves at all: curl failed (no connection, a timeout with nothing received, a DNS or proxy
     failure). Its text starts with 'network: ' and never holds the worker key."""
@@ -359,6 +373,9 @@ class Health:
 
 
 class Garlic:
+    SAVE_JOB_TIMEOUT = 20 * 60      # seconds to wait for an accepted decrypt, encrypt or resign job
+    QUEUE_BACKOFF = 120             # seconds to prefer the backup after observing a backed-up save queue
+
     def __init__(self, server=None, key=None, proxy=None):
         self.server = (server or DEFAULT_SERVER).rstrip('/')
         self.key = key or None                  # the worker key: from the sign-in (engine/app.py), None while signed out
@@ -367,6 +384,9 @@ class Garlic:
         self.curl = (os.path.join(os.environ.get('SystemRoot') or r'C:\Windows', 'System32', 'curl.exe') if os.name == 'nt'
                      else shutil.which('curl') or 'curl')
         self.limited_until = 0.0                # time.monotonic() until which GarlicSaves said it is limiting requests
+        self.queue_busy_until = 0.0             # time.monotonic() until which the backup goes first (a job stayed queued)
+        self._queue_lock = threading.Lock()     # queue_busy_until is shared by every job that uses this sign-in
+        self.stop = None                        # a threading.Event that cancels a wait for a save job (engine/app.py CANCEL)
         self.refused_key = None                 # the key GarlicSaves turned down in its latest answer (KeyDisabled)
         self.health = Health()                  # how it has been answering lately, from these requests' timings
 
@@ -474,15 +494,39 @@ class Garlic:
         """Seconds until the next status check of a job that has waited `waited` seconds (CHECK_EVERY)."""
         return next(every for until, every in self.CHECK_EVERY if until is None or waited < until)
 
-    def _wait(self, job_id, timeout=600, on_status=None):
-        t0 = time.time(); last = None; down = 0; queued = True
+    def queue_busy(self):
+        """Whether recent save jobs suggest asking the backup first, while this sign-in is usable."""
+        with self._queue_lock:
+            until = self.queue_busy_until
+        return valid_key(self.key) and not self.refused() and time.monotonic() < until
+
+    def set_queue_busy(self, busy):
+        """Prefer the backup for QUEUE_BACKOFF seconds from now (a job stayed queued and the backup did it), or not."""
+        with self._queue_lock:
+            self.queue_busy_until = time.monotonic() + self.QUEUE_BACKOFF if busy else 0.0
+
+    def _pause(self, seconds):
+        """Sleep between status checks; raises Cancelled at once when stop is set."""
+        if self.stop is None:
+            time.sleep(seconds)
+        elif self.stop.wait(seconds):
+            raise Cancelled()
+
+    def _wait(self, job_id, timeout=SAVE_JOB_TIMEOUT, on_status=None, on_queue_busy=None):
+        """Return the completed job, or None if on_queue_busy finished the save using the backup."""
+        t0 = time.monotonic()
+        deadline = t0 + timeout
+        last, down, queued = None, 0, True
 
         def given_up():                         # for the status pill: a job that never left the queue, or got no answer
             if queued:
-                self.health.job(time.time() - t0, left_queue=False)
-        while time.time() - t0 < timeout:
+                self.health.job(time.monotonic() - t0, left_queue=False)
+
+        while (remaining := deadline - time.monotonic()) > 0:
+            if self.stop is not None and self.stop.is_set():
+                raise Cancelled()
             try:
-                j = self._json([self.server + '/api/v1/jobs/' + job_id], timeout=60)
+                j = self._json([self.server + '/api/v1/jobs/' + job_id], timeout=min(60, max(11, remaining)))
             except (Unavailable, NetworkError) as e:    # the job may still be running: asked again, as _submit asks
                 down += 1
                 if down == DOWN_TRIES:
@@ -490,22 +534,33 @@ class Garlic:
                     raise
                 if on_status and isinstance(e, NetworkError):
                     on_status('no answer from GarlicSaves, asking again')
-                time.sleep(3 * down)
+                self._pause(min(3 * down, max(0, deadline - time.monotonic())))
                 continue
             down = 0
             if j.get('status') != last and on_status:
                 on_status(j.get('status'))
             last = j.get('status')
+            waited = time.monotonic() - t0
             if queued and last not in (None, 'queued', 'pending'):
                 queued = False                  # a worker has it: how long it waited in the queue
-                self.health.job(time.time() - t0)
+                self.set_queue_busy(False)
+                self.health.job(waited)
             if last == 'done':
                 return j
             if last == 'failed':
                 raise JobFailed(j.get('error') or 'job failed')
-            time.sleep(self.check_every(time.time() - t0))
+            if queued and last in ('queued', 'pending') and waited >= Health.JOB_BUSY and on_queue_busy is not None:
+                self.health.job(waited, left_queue=False)
+                try_backup, on_queue_busy = on_queue_busy, None    # one attempt, then keep polling this job if needed
+                # The backup runs here, in this thread, while this job is not polled: when it succeeds this job is left
+                # in GarlicSaves' queue (it has no way to cancel one) and its result is never downloaded, so only one
+                # result is ever used. When it fails, the polling goes on with this same job.
+                if try_backup(QueueBusy('still queued after %d s' % round(waited))):
+                    self.set_queue_busy(True)   # from when the backup finished, not from when it started
+                    return None
+            self._pause(min(self.check_every(waited), max(0, deadline - time.monotonic())))
         given_up()
-        raise GarlicError('job timed out')
+        raise JobTimedOut('the save job timed out after %g s' % timeout)
 
     def _submit(self, fields, file_path, filename):
         if self.limited():                      # a rate limit GarlicSaves announced is still on: nothing goes out (issue #49)
@@ -567,10 +622,11 @@ class Garlic:
             raise Unavailable(status)
         raise GarlicError('result: HTTP %d' % status)
 
-    def decrypt(self, image_path, out_dir, on_status=None):
+    def decrypt(self, image_path, out_dir, on_status=None, *, on_queue_busy=None):
         """Encrypted image -> extracted into out_dir; returns the top-level folder."""
         jid = self._submit({'operation': 'decrypt', 'include_sce_sys': 'true', 'platform': 'ps5'}, image_path, os.path.basename(image_path))
-        self._wait(jid, on_status=on_status)
+        if self._wait(jid, on_status=on_status, on_queue_busy=on_queue_busy) is None:
+            return None
         z = os.path.join(out_dir, os.path.basename(image_path) + '.zip')
         os.makedirs(out_dir, exist_ok=True)
         self._result(jid, z)
@@ -584,9 +640,10 @@ class Garlic:
         os.remove(z)
         return os.path.join(out_dir, top)
 
-    def encrypt(self, workspace_zip, account_id_hex, out_path, on_status=None):
+    def encrypt(self, workspace_zip, account_id_hex, out_path, on_status=None, *, on_queue_busy=None):
         jid = self._submit({'operation': 'encrypt', 'account_id': account_id_hex, 'platform': 'ps5'}, workspace_zip, 'workspace.zip')
-        self._wait(jid, on_status=on_status)
+        if self._wait(jid, on_status=on_status, on_queue_busy=on_queue_busy) is None:
+            return None
         z = out_path + '.zip'
         self._result(jid, z)
         with zipfile.ZipFile(z) as zf:
@@ -601,11 +658,12 @@ class Garlic:
             f.write(data)
         return out_path
 
-    def resign(self, image_path, account_id_hex, out_path, on_status=None):
+    def resign(self, image_path, account_id_hex, out_path, on_status=None, *, on_queue_busy=None):
         """An encrypted save image -> the same save signed for another PSN account (GarlicSaves' resign job), written to
         out_path. account_id_hex is in the order param.sfo stores it, the same as encrypt takes."""
         jid = self._submit({'operation': 'resign', 'account_id': account_id_hex, 'platform': 'ps5'}, image_path, os.path.basename(image_path))
-        self._wait(jid, on_status=on_status)
+        if self._wait(jid, on_status=on_status, on_queue_busy=on_queue_busy) is None:
+            return None
         z = out_path + '.zip'
         self._result(jid, z)
         with zipfile.ZipFile(z) as zf:
@@ -999,21 +1057,30 @@ class OracleRelay:
 
 
 class FailoverGarlic:
-    """GarlicSaves with a fallback for the save crypto. decrypt, encrypt and resign try GarlicSaves first and, only when
-    it is too busy, down or unreachable (RETRYABLE, never a refusal about the save itself, which the fallback would turn
-    down too), run again on the fallback: a worker that does the same crypto on the user's own console, or Save Garage's
-    backup service (relayworker.RelayCrypto). Every other attribute is GarlicSaves' own, so this stands in for it
-    everywhere. .failovers counts when the fallback was used.
+    """GarlicSaves with a fallback for the save crypto. Decrypt, encrypt and resign try GarlicSaves first unless it has
+    a recently observed queue backlog. Each job tries its fallback at most once on a service failure, a timeout or
+    while still queued after Health.JOB_BUSY seconds. If a backup tried early fails, GarlicSaves continues the job.
+    The fallback is a worker on the user's own console or Save Garage's backup service (relayworker.RelayCrypto).
+    Every other attribute is GarlicSaves' own. .failovers counts the attempts to use the fallback.
+
+    An early try (QueueBusy) asks the fallback once only: a fallback that is busy or limiting requests (the backup
+    service's 503 or 429) is not waited for, and no early try is made for EARLY_HOLD seconds after, so a backed-up
+    GarlicSaves doesn't pile jobs on the backup's one console; the job carries on with GarlicSaves.
 
     allowed, when given, is asked each time before the fallback runs (the user's "use the backup service" setting); while
-    it says no, GarlicSaves' error stands. notify(op, phase, error), when given, hears about each fallback: phase
-    'start' (error: what GarlicSaves raised), then 'done' (error None) or 'failed' (error: what the fallback raised)."""
-    RETRYABLE = (RateLimited, Unavailable, NetworkError)        # busy, down or no connection; not BadRequest/KeyDisabled
+    it says no, GarlicSaves' error stands and nothing goes to the fallback. notify(op, phase, error), when given, hears
+    about each fallback: phase 'start' (error: what GarlicSaves raised, or QueueBusy), then 'done' (error None) or
+    'failed' (error: what the fallback raised), and after an early try that failed, 'resume' (error None): GarlicSaves
+    goes on with the job."""
+    RETRYABLE = (RateLimited, Unavailable, NetworkError, JobTimedOut)
+    EARLY_HOLD = 300        # seconds with no early try after the fallback was busy, limiting or unreachable on one
 
     def __init__(self, primary, fallback, allowed=None, notify=None):
         self.primary, self.fallback = primary, fallback
         self.allowed, self.notify = allowed, notify
         self.failovers = {'decrypt': 0, 'encrypt': 0, 'resign': 0}
+        self.early_hold_until = 0.0
+        self._lock = threading.Lock()
 
     def _tell(self, op, phase, error):
         if self.notify is not None:
@@ -1022,14 +1089,23 @@ class FailoverGarlic:
             except Exception:                                   # a log line must never change the job's outcome
                 pass
 
-    def _run(self, op, args, kw):
-        try:
-            return getattr(self.primary, op)(*args, **kw)
-        except self.RETRYABLE as e:
-            if self.fallback is None or (self.allowed is not None and not self.allowed()):
-                raise
+    def _can_failover(self):
+        return self.fallback is not None and (self.allowed is None or self.allowed())
+
+    def _early_ok(self):
+        """Whether an early try may go to the fallback now: allowed, and not just after it was busy on one."""
+        with self._lock:
+            held = time.monotonic() < self.early_hold_until
+        return not held and self._can_failover()
+
+    def _hold_early(self):
+        with self._lock:
+            self.early_hold_until = time.monotonic() + self.EARLY_HOLD
+
+    def _run_fallback(self, op, args, kw, reason):
+        with self._lock:
             self.failovers[op] += 1
-            self._tell(op, 'start', e)
+        self._tell(op, 'start', reason)
         try:
             out = getattr(self.fallback, op)(*args, **kw)
         except Exception as e:
@@ -1037,6 +1113,43 @@ class FailoverGarlic:
             raise
         self._tell(op, 'done', None)
         return out
+
+    def _run(self, op, args, kw):
+        tried_backup, backup_result = False, None
+        # an early try asks the backup service once, without waiting out its busy answers (relayworker.RelayCrypto)
+        early_kw = dict(kw, busy_tries=1) if getattr(self.fallback, 'BUSY_TRIES', None) else kw
+
+        def try_early_backup(reason):
+            nonlocal tried_backup, backup_result
+            if not self._early_ok():            # asked again here: the setting may have changed while the job waited
+                return False
+            tried_backup = True
+            try:
+                backup_result = self._run_fallback(op, args, early_kw, reason)
+                return True
+            except Cancelled:
+                raise
+            except Exception as e:              # whatever went wrong there, GarlicSaves gets the rest of its time
+                if isinstance(e, self.RETRYABLE):
+                    self._hold_early()          # busy, limiting or unreachable: leave it alone for a while
+                self._tell(op, 'resume', None)
+                return False
+
+        primary_kw = kw
+        if isinstance(self.primary, Garlic) and self._early_ok():
+            if self.primary.queue_busy():
+                if try_early_backup(QueueBusy('its queue was backed up a moment ago')):
+                    return backup_result
+                self.primary.set_queue_busy(False)
+            if not tried_backup:
+                primary_kw = dict(kw, on_queue_busy=try_early_backup)
+        try:
+            out = getattr(self.primary, op)(*args, **primary_kw)
+        except self.RETRYABLE as e:
+            if tried_backup or not self._can_failover():
+                raise
+            return self._run_fallback(op, args, kw, e)
+        return backup_result if out is None else out
 
     def decrypt(self, *a, **k):
         return self._run('decrypt', a, k)
