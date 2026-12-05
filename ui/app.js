@@ -5154,6 +5154,59 @@
     }, 500);
   }
 
+  function previewFailureLabel(part) {
+    const labels = {
+      guns: 'Guns',
+      items: 'Wardrobe and gear (clothing, weapons, and weapon parts)',
+      garage: 'Garage',
+      stats: 'Stats',
+      completion: 'Completion picks',
+      compendium: 'Compendium',
+      discovery: 'Map discoveries',
+      challenges: 'Challenges',
+      gyms: 'Gyms',
+      activities: 'Activities',
+      robberies: 'Robberies',
+      fencing: 'Fencing',
+      activities2: 'Additional activities',
+      hoops: 'Basketball hoops',
+      vehicles: 'Vehicle collection',
+      collectibles: 'Collectibles',
+      tasks: 'Tasks',
+      gangs: 'Gang operations',
+      stuntDiscovery: 'Stunt discoveries',
+      cheats: 'Cheats',
+      missedEvents: 'Missed events',
+      awards: 'Awards'
+    };
+    return labels[part] || sentence(String(part).replace(/[_-]+/g, ' '));
+  }
+
+  function previewFailureReason(detail) {
+    const code = String(detail || '').match(/(?:FeatureError|SaveError)\(['"\s]*([a-z_]+)/)?.[1];
+    return ({
+      item_limit: 'the inventory limit would be exceeded',
+      items_layout: 'this save’s inventory layout cannot be edited',
+      inventory_damaged: 'this save’s inventory is not in an editable state',
+      not_offered: 'one of the selected items is not available for this character',
+      guid_overflow: 'the save has no more inventory IDs available',
+      verify_failed: 'the change could not be verified after applying it'
+    })[code] || '';
+  }
+
+  function previewFailureCallout(failed, detail, d) {
+    const reason = previewFailureReason(detail);
+    if (failed.includes('items') && reason === 'the inventory limit would be exceeded') {
+      const count = wdCount(d.items);
+      return `These Wardrobe and gear picks can’t be saved because too many items are selected${count ? ` (${nf.format(count)} picked)` : ''}; the save’s inventory limit would be exceeded. Remove some Wardrobe and gear picks, or reload the save.`;
+    }
+    if (failed.includes('items') && reason) {
+      return `Wardrobe and gear can’t be saved: ${reason}. Remove those picks, or reload the save.`;
+    }
+    const areas = failed.map(previewFailureLabel).join(', ');
+    return `These picks can’t be saved for: ${areas}${reason ? ` because ${reason}` : ''}. Undo those picks, or reload the save.`;
+  }
+
   function compSummary(s) {
     const C = S.comp[s.file], ck = C.checklist, P = S.preview[s.file] || {}, d = draftOf(s.file);
     const now = ck?.overall ? (ck.overall.stored ?? ck.overall.computed) : null;
@@ -5177,7 +5230,7 @@
           ${picks ? '<button class="btn" data-act="pick-none">Clear picks</button>' : ''}
           <label class="toggle small"><input type="checkbox" role="switch" data-act="pick-exp" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include experiments (Bret’s decks, book swaps, magazine styles, cocaine flamingos)</label>
         </div>
-        ${failed.length ? `<div class="callout danger">These picks don’t work on this save, so saving would fail: ${failed.map(esc).join(', ')}. Undo them, or reload the save.</div>` : ''}
+        ${failed.length ? `<div class="callout danger">${esc(previewFailureCallout(failed, P.data?.detail, d))}</div>` : ''}
         <p class="note">Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</p>
         <p class="note">Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</p>
         <p class="note">Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</p>
