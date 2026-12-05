@@ -26,6 +26,7 @@ def get_raw(path):
     h.do_GET()
     head, _, body = h.wfile.getvalue().partition(b'\r\n\r\n')
     status = int(head.split()[1])
+    get_raw.head = head.decode('latin-1')
     ctype = ''
     for line in head.decode('latin-1').splitlines()[1:]:
         if line.lower().startswith('content-type:'):
@@ -33,9 +34,9 @@ def get_raw(path):
     return status, ctype, body
 
 
-def post_raw(path, data, ctype='application/octet-stream'):
+def post_raw(path, data, ctype='application/octet-stream', client='127.0.0.1'):
     h = app.H.__new__(app.H)
-    h.client_address, h.path, h.command, h.request_version = ('127.0.0.1', 50000), path, 'POST', 'HTTP/1.1'
+    h.client_address, h.path, h.command, h.request_version = (client, 50000), path, 'POST', 'HTTP/1.1'
     h.requestline = f'POST {path} HTTP/1.1'
     h.headers = email.message.Message()
     h.headers['Host'] = 'localhost'
@@ -134,6 +135,40 @@ class OutfitArtEndpoint(unittest.TestCase):
                 st_rm, out_rm = post_raw('/api/outfit-art/remove', json.dumps({'key': 'l-9c0b9d3b'}).encode(), 'application/json')
                 self.assertEqual(st_rm, 200)
                 self.assertEqual(out_rm['items'], {})
+
+
+    def test_upload_only_from_this_computer_and_as_octets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / 'data'
+            png = b'\x89PNG\r\n\x1a\n' + b'\x00' * 32
+            nets = [app.ipaddress.ip_network('127.0.0.0/8'), app.ipaddress.ip_network('192.168.1.0/24')]
+            with patch.object(app, 'DATA', data_dir), patch.object(app, 'ALLOW_NETS', nets):
+                # another computer SAVEGARAGE_ALLOW lets use the page still can't write to this computer's data folder
+                st, out = post_raw('/api/outfit-art?key=l-9c0b9d3b', png, client='192.168.1.20')
+                self.assertEqual((st, out['error']), (403, 'forbidden'))
+                st, out = post_raw('/api/outfit-art/remove', b'{"key": "l-9c0b9d3b"}', 'application/json', client='192.168.1.20')
+                self.assertEqual((st, out['error']), (403, 'forbidden'))
+                self.assertFalse((data_dir / 'outfit-art').exists())
+                # a form post (not application/octet-stream) and a body that isn't an object are refused
+                st, out = post_raw('/api/outfit-art?key=l-9c0b9d3b', png, ctype='multipart/form-data; boundary=x')
+                self.assertEqual((st, out['error']), (409, 'bad_request'))
+                st, out = post_raw('/api/outfit-art/remove', b'["l-9c0b9d3b"]', 'application/json')
+                self.assertEqual((st, out['error']), (409, 'bad_request'))
+
+    def test_served_only_when_the_bytes_match_and_never_sniffed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / 'data'
+            user_out = data_dir / 'outfit-art'
+            user_out.mkdir(parents=True)
+            (user_out / 'lucia-diver.png').write_bytes(b'<html><script>alert(1)</script></html>')
+            (user_out / 'lucia-police.jpg').write_bytes(b'\x89PNG\r\n\x1a\n' + b'\x00' * 8)
+            (user_out / 'lucia-slot-2.png').write_bytes(b'\x89PNG\r\n\x1a\n' + b'\x00' * 8)
+            with patch.object(app, 'DATA', data_dir):
+                self.assertEqual(get_raw('/api/outfit-art/lucia-diver.png')[0], 404)
+                self.assertEqual(get_raw('/api/outfit-art/lucia-police.jpg')[0], 404)
+                st, ct, _ = get_raw('/api/outfit-art/lucia-slot-2.png')
+                self.assertEqual((st, ct), (200, 'image/png'))
+                self.assertIn('X-Content-Type-Options: nosniff', get_raw.head)
 
 
 class PreviewUiHooks(unittest.TestCase):

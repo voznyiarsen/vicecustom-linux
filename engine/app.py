@@ -1477,9 +1477,12 @@ def outfit_art_file(name):
         st = target.stat()
         if st.st_size <= 0 or st.st_size > OUTFIT_ART_MAX:
             return None
-        return target.read_bytes(), ctype
+        data = target.read_bytes()
     except OSError:
         return None
+    if OUTFIT_ART_EXTS.get(_sniff_image_ext(data) or '') != ctype:     # a file dropped in by hand that isn't the image its name says
+        return None
+    return data, ctype
 
 
 def slot_detail(slot):
@@ -4168,6 +4171,7 @@ class H(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if not client.is_loopback and (path.startswith('/api/local-') or path in
                 ('/api/open-history', '/api/recover-slot', '/api/offline-backups', '/api/open-backup-slot')
+                or (getattr(self, 'command', '') == 'POST' and path.startswith('/api/outfit-art'))   # writes to the data folder
                 or (STATE.get('localEdit') and path.startswith('/api/'))):
             return False
         if not any(client in net for net in ALLOW_NETS):
@@ -4345,7 +4349,7 @@ class H(BaseHTTPRequestHandler):
             got = outfit_art_file(path[len('/api/outfit-art/'):])
             if not got:
                 return self._send(404, {'error': 'not_found'})
-            return self._send(200, raw=got[0], ctype=got[1])
+            return self._send(200, raw=got[0], ctype=got[1], headers={'X-Content-Type-Options': 'nosniff'})
         if path == '/api/items':                       # what each character of this save has of the catalogue
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
@@ -4450,8 +4454,8 @@ class H(BaseHTTPRequestHandler):
                 return self._xbox('POST', urlsplit(self.path), n)
             if urlsplit(self.path).path.startswith('/api/local-enc/'):
                 return self._enc('POST', urlsplit(self.path), n)
-            if urlsplit(self.path).path == '/api/outfit-art':
-                if not 0 < n <= OUTFIT_ART_MAX:
+            if urlsplit(self.path).path == '/api/outfit-art':     # a screenshot the user picked, kept in <DATA>/outfit-art/
+                if self.headers.get_content_type() != 'application/octet-stream' or not 0 < n <= OUTFIT_ART_MAX:
                     raise Fail('bad_request')
                 data = self.rfile.read(n)
                 if len(data) != n:
@@ -4493,6 +4497,8 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n) or b'{}') if n else {}
             path = self.path.split('?')[0]
             if path == '/api/outfit-art/remove':
+                if not isinstance(body, dict):
+                    raise Fail('bad_request')
                 return self._send(200, outfit_art_remove(body.get('key')))
             if path == '/api/open-backup-slot':
                 backup = body.get('backup')
