@@ -4410,8 +4410,10 @@ class H(BaseHTTPRequestHandler):
             try:
                 import teleport
                 x, y = (float((q.get(a) or [''])[0]) for a in ('x', 'y'))
-                upper = (q.get('upper') or ['0'])[0] == '1'
-                return self._send(200, dict(teleport.ground(x, y, upper), problem=None))
+                level = (q.get('level') or ['street'])[0]
+                if level not in teleport.LEVELS:
+                    raise ValueError(level)
+                return self._send(200, dict(teleport.ground(x, y, level), problem=None))
             except ValueError:
                 return self._send(400, {'error': 'bad_request'})
             except Exception as e:

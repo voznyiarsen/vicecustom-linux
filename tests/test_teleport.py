@@ -1,8 +1,9 @@
 """teleport.py: where the player loads in. Both copies of the position (PlayerPed and ScriptInitialSpawn) are set to
 one spot, each number replaced in place as '%.6f'; a save already there is left alone; a zeroed PlayerPed and a
-character that isn't LastPlayerCharacter are refused. A marker on the map takes its height from the 16 m ground grid
-(ui/map/ground.bin.gz): the lowest walkable surface + 1 m, or the highest with 'upper'; water and places with no
-walkable surface are refused. A custom position is checked against the same grid and lifted 1 m."""
+character that isn't LastPlayerCharacter are refused. A marker on the map takes its height from the ground grid
+(ui/map/ground.bin.gz, 8 m): the walkable surface at street level + 1.5 m, or the lowest or the highest when asked for;
+water and places with no walkable surface are refused. A custom position is checked against the same grid and lifted
+1.5 m."""
 import json
 import math
 import pathlib
@@ -115,12 +116,12 @@ class Apply(unittest.TestCase):
 
     def test_custom_is_lifted_one_metre(self):
         out, log = teleport.apply(make(), {'custom': {'x': -1000, 'y': 250.5, 'z': 4.25}})
-        self.assertEqual(positions(out), ((-1000.0, 250.5, 5.25),) * 2)
+        self.assertEqual(positions(out), ((-1000.0, 250.5, 5.75),) * 2)
         self.assertIn('Custom position', log[0]['to'])
 
     def test_custom_limits(self):
         b, B = make(), teleport.bounds()
-        self.assertEqual(B, {'x': (-9840.0, 2576.0), 'y': (-8192.0, 9712.0), 'z': (-100.0, 1000.0)})
+        self.assertEqual(B, {'x': (-9840.0, 2576.0), 'y': (-8184.0, 9712.0), 'z': (-100.0, 1000.0)})
         for bad in ({'x': B['x'][0] - 0.5, 'y': 0, 'z': 1}, {'x': B['x'][1] + 0.1, 'y': 0, 'z': 1}, {'x': -1000, 'y': B['y'][0] - 1, 'z': 1},
                     {'x': -1000, 'y': B['y'][1] + 0.5, 'z': 1}, {'x': -1000, 'y': 0, 'z': -101}, {'x': -1000, 'y': 0, 'z': 1001}):
             with self.assertRaises(fl.FeatureError) as e:
@@ -129,16 +130,16 @@ class Apply(unittest.TestCase):
 
     def test_custom_needs_walkable_ground_and_a_height_above_it(self):
         b = make()
-        x, y = Grid.find(lambda lo, hi: lo == teleport.WATER and hi == 0)
+        x, y = Grid.find(lambda s, d, u: s == teleport.WATER and u == 0)
         with self.assertRaises(fl.FeatureError) as e:
             teleport.apply(b, {'custom': {'x': x, 'y': y, 'z': 5}})
         self.assertEqual(str(e.exception), 'teleport_water')
-        g = teleport.ground(-1000.0, 250.5)
+        floor = teleport.ground(-1000.0, 250.5, 'lowest')['surface']
         with self.assertRaises(fl.FeatureError) as e:                    # more than 3 m under the lowest walkable surface
-            teleport.apply(b, {'custom': {'x': -1000.0, 'y': 250.5, 'z': g['low'] - teleport.BELOW_M - 0.1}})
+            teleport.apply(b, {'custom': {'x': -1000.0, 'y': 250.5, 'z': floor - teleport.BELOW_M - 0.1}})
         self.assertEqual(str(e.exception), 'teleport_below_ground')
-        out, _ = teleport.apply(b, {'custom': {'x': -1000.0, 'y': 250.5, 'z': g['low'] - teleport.BELOW_M}})   # the limit itself
-        self.assertAlmostEqual(positions(out)[0][2], g['low'] - teleport.BELOW_M + teleport.LIFT, 5)
+        out, _ = teleport.apply(b, {'custom': {'x': -1000.0, 'y': 250.5, 'z': floor - teleport.BELOW_M}})   # the limit itself
+        self.assertAlmostEqual(positions(out)[0][2], floor - teleport.BELOW_M + teleport.LIFT, 5)
 
     def test_bad_requests(self):
         b = make()
@@ -146,7 +147,7 @@ class Apply(unittest.TestCase):
                     {'custom': {'x': 1, 'y': 2}}, {'custom': {'x': 1, 'y': 2, 'z': '3'}}, {'custom': {'x': True, 'y': 2, 'z': 3}},
                     {'custom': {'x': float('nan'), 'y': 2, 'z': 3}}, {'custom': {'x': 1, 'y': 2, 'z': 3, 'h': 0}},
                     {'marker': None}, {'marker': {'x': 1}}, {'marker': {'x': 1, 'y': 2, 'z': 3}}, {'marker': {'x': '1', 'y': 2}},
-                    {'marker': {'x': -1000, 'y': 0, 'upper': 1}}, {'pin': {'x': -1000, 'y': 0}}):
+                    {'marker': {'x': -1000, 'y': 0, 'level': 1}}, {'pin': {'x': -1000, 'y': 0}}):
             with self.assertRaises(fl.FeatureError) as e:
                 teleport.apply(b, bad)
             self.assertEqual(str(e.exception), 'bad_request', bad)
@@ -194,74 +195,83 @@ class Grid(unittest.TestCase):
     """The ground grid (ui/map/ground.bin.gz, tools/gen_teleportmap.py) and ground() on it."""
     @staticmethod
     def find(test, step=1):
-        """The middle of the first cell whose (low, high) codes pass test."""
+        """The middle of the first cell whose (street, down, up) codes pass test."""
         g = teleport.grid()
         for i in range(0, g['w'] * g['h'], step):
-            if test(g['low'][i], g['high'][i]):
+            if test(g['street'][i], g['down'][i], g['up'][i]):
                 r, c = divmod(i, g['w'])
-                return g['x_min'] + c * g['cell'] + 8.0, g['y_max'] - r * g['cell'] - 8.0
+                return g['x_min'] + (c + 0.5) * g['cell'], g['y_max'] - (r + 0.5) * g['cell']
         raise AssertionError('no such cell')
+
+    @staticmethod
+    def codes(x, y):
+        g = teleport.grid()
+        i = int((g['y_max'] - y) // g['cell']) * g['w'] + int((x - g['x_min']) // g['cell'])
+        return g['street'][i], g['down'][i], g['up'][i]
 
     def test_the_grid(self):
         g = teleport.grid()
-        self.assertEqual((g['cell'], g['w'], g['h'], g['x_min'], g['y_max']), (16, 776, 1119, -9840, 9712))
-        self.assertEqual(len(g['low']), g['w'] * g['h'])
-        land = sum(1 for v in g['low'] if v > teleport.WATER)
-        water = sum(1 for v in g['low'] if v == teleport.WATER)
-        self.assertGreater(land, 250000)                  # about 80 square km of walkable ground ...
-        self.assertGreater(water, 400000)                 # ... and more sea
-        self.assertTrue(all(v == 0 or v > teleport.WATER for v in g['high'][:50000]))
-        size = teleport.GRID_FILE.stat().st_size
-        self.assertLess(size, 1000000)
+        self.assertEqual((g['cell'], g['w'], g['h'], g['x_min'], g['y_max']), (8, 1552, 2237, -9840, 9712))
+        self.assertEqual(len(g['street']), g['w'] * g['h'])
+        land = sum(1 for v in g['street'] if v > teleport.WATER)
+        self.assertGreater(land, 1000000)                 # about 78 square km of walkable ground ...
+        self.assertGreater(sum(1 for v in g['street'] if v == teleport.WATER), 2000000)   # ... and more sea
+        self.assertTrue(all(d == 0 for s, d in zip(g['street'], g['down']) if s <= teleport.WATER))
+        self.assertLess(teleport.GRID_FILE.stat().st_size, 2000000)
 
-    def test_ground_is_the_lowest_plus_one_metre(self):
-        x, y = self.find(lambda lo, hi: lo > 1 and hi > 1 and hi - lo >= 100)       # a cell with a roof 10 m up or more
-        g = teleport.grid()
-        i = int((g['y_max'] - y) // 16) * g['w'] + int((x - g['x_min']) // 16)
-        low, high = (g['low'][i] - 4000) / 10, (g['high'][i] - 4000) / 10
+    def test_street_level_plus_the_lift(self):
+        x, y = self.find(lambda s, d, u: s > 1 and d == 0 and u >= 100)     # one level at street, a roof 10 m up or more
+        s, d, u = self.codes(x, y)
         r = teleport.ground(x, y)
-        self.assertEqual((r['x'], r['y'], r['low'], r['high'], r['surface'], r['z'], r['upper'], r['same']),
-                         (x, y, round(low, 1), round(high, 1), round(low, 1), round(low + 1.0, 2), False, False))
+        street, high = round((s - 4000) / 10, 1), round((s + u - 4000) / 10, 1)
+        self.assertEqual((r['x'], r['y'], r['level'], r['street'], r['low'], r['high'], r['surface'], r['z'], r['same']),
+                         (x, y, 'street', street, None, high, street, round(street + 1.5, 2), False))
         self.assertIn(r['confidence'], ('ground', 'shore'))
-        self.assertEqual(r['span'], round(high - low, 1))
-        u = teleport.ground(x, y, True)                  # Upper floor or roof: the highest + 1 m
-        self.assertEqual((u['surface'], u['z'], u['confidence'], u['same']), (round(high, 1), round(high + 1.0, 2), 'upper', False))
+        u2 = teleport.ground(x, y, 'upper')
+        self.assertEqual((u2['surface'], u2['z'], u2['confidence'], u2['same']), (high, round(high + 1.5, 2), 'upper', False))
+        lo = teleport.ground(x, y, 'lowest')               # nothing under street level: street level, said in 'same'
+        self.assertEqual((lo['surface'], lo['same'], lo['confidence'] in ('ground', 'shore')), (street, True, True))
+        self.assertEqual(teleport.LIFT, 1.5)
 
-    def test_upper_with_nothing_above_is_the_ground(self):
-        x, y = self.find(lambda lo, hi: lo > 1 and hi > 1 and hi - lo < 5)
-        u, d = teleport.ground(x, y, True), teleport.ground(x, y)
-        self.assertTrue(u['same'])
-        self.assertEqual((u['z'], u['confidence']), (d['z'], d['confidence']))
+    def test_a_lower_level_under_the_street(self):
+        """A cell whose lowest surface is well under the ground around it (a canal path, an underpass): street level by
+        default, the lowest only when asked for."""
+        x, y = self.find(lambda s, d, u: s > 1 and d >= 30)
+        s, d, u = self.codes(x, y)
+        r, lo = teleport.ground(x, y), teleport.ground(x, y, 'lowest')
+        self.assertEqual(r['surface'], round((s - 4000) / 10, 1))
+        self.assertEqual((lo['surface'], lo['confidence'], lo['same']), (round((s - d - 4000) / 10, 1), 'lower', False))
+        self.assertLess(lo['z'], r['z'] - 2.9)
 
     def test_water_and_piers(self):
-        x, y = self.find(lambda lo, hi: lo == teleport.WATER and hi == 0)
-        for upper in (False, True):
+        x, y = self.find(lambda s, d, u: s == teleport.WATER and u == 0)
+        for level in teleport.LEVELS:
             with self.assertRaises(fl.FeatureError) as e:
-                teleport.ground(x, y, upper)
+                teleport.ground(x, y, level)
             self.assertEqual(str(e.exception), 'teleport_water')
-        x, y = self.find(lambda lo, hi: lo == teleport.WATER and hi > 1)       # a pier, a deck or a bridge over water
-        with self.assertRaises(fl.FeatureError) as e:
-            teleport.ground(x, y)
-        self.assertEqual(str(e.exception), 'teleport_water')
-        u = teleport.ground(x, y, True)
-        self.assertEqual((u['confidence'], u['low']), ('upper', None))
+        x, y = self.find(lambda s, d, u: s == teleport.WATER and u > 1)       # a pier, a deck or a bridge over water
+        for level in ('street', 'lowest'):
+            with self.assertRaises(fl.FeatureError) as e:
+                teleport.ground(x, y, level)
+            self.assertEqual(str(e.exception), 'teleport_water')
+        u = teleport.ground(x, y, 'upper')
+        self.assertEqual((u['confidence'], u['street'], u['low']), ('upper', None, None))
         self.assertGreater(u['surface'], 1.5)
 
     def test_shore(self):
-        """Walkable ground at most 1 m up next to a water cell is 'shore' (maybe the beach, maybe shallow water)."""
+        """Walkable ground at most 1 m up within 16 m of a water cell is 'shore' (maybe the beach, maybe shallow water)."""
         g = teleport.grid()
         seen = {}
-        for i in range(0, g['w'] * g['h'], 7):
-            if 2 <= g['low'][i] <= 4010:
+        for i in range(0, g['w'] * g['h'], 23):
+            if 2 <= g['street'][i] <= 4010:
                 r, c = divmod(i, g['w'])
-                k = teleport.ground(g['x_min'] + c * 16 + 8.0, g['y_max'] - r * 16 - 8.0)['confidence']
-                seen.setdefault(k, 0)
-                seen[k] += 1
+                k = teleport.ground(g['x_min'] + (c + 0.5) * 8, g['y_max'] - (r + 0.5) * 8)['confidence']
+                seen[k] = seen.get(k, 0) + 1
                 self.assertEqual(k, 'shore' if teleport._near_water(g, c, r) else 'ground')
         self.assertGreater(seen.get('shore', 0), 1000)
 
     def test_refusals(self):
-        x, y = self.find(lambda lo, hi: lo == 0 and hi == 0)
+        x, y = self.find(lambda s, d, u: s == 0)
         with self.assertRaises(fl.FeatureError) as e:
             teleport.ground(x, y)
         self.assertEqual(str(e.exception), 'teleport_no_ground')
@@ -272,21 +282,29 @@ class Grid(unittest.TestCase):
             with self.assertRaises(fl.FeatureError) as e:
                 teleport.ground(x, y)
             self.assertEqual(str(e.exception), code, (x, y))
-        with self.assertRaises(fl.FeatureError) as e:
-            teleport.ground(-1000.0, 0.0, 1)
-        self.assertEqual(str(e.exception), 'bad_request')
+        for level in (True, 'roof', None):
+            with self.assertRaises(fl.FeatureError) as e:
+                teleport.ground(-1000.0, 0.0, level)
+            self.assertEqual(str(e.exception), 'bad_request')
 
     def test_real_places(self):
-        """The heights against where the game saved players: half within about 2 m; the PS5-tested spot is water."""
+        """Against where the game itself loaded players in: 19 of 26 within 1 m, none more than 1.5 m above (a short
+        drop), and only the upper floors under; the PS5-tested spot is water."""
         import statistics
-        diffs, water = [], []
+        saves, water = [], []
         for sid, area, what, n, kind, x, y, z in teleportdata.SPOTS:
             try:
-                diffs.append(abs(z - teleport.ground(x, y)['z']))
+                g = teleport.ground(x, y)
             except fl.FeatureError as e:
                 water.append((sid, str(e)))
-        self.assertGreater(len(diffs), 105)
-        self.assertLess(statistics.median(diffs), 2.5)
+                continue
+            if kind == 'save':
+                saves.append(z - g['z'])
+        self.assertEqual(len(saves), 26)
+        self.assertGreaterEqual(sum(abs(e) <= 1 for e in saves), 19)
+        self.assertTrue(all(e > -1.5 for e in saves))
+        self.assertLessEqual(sum(e > 0.1 for e in saves), 6)               # under the saved z: upper floors only
+        self.assertTrue(-0.6 < statistics.median(saves) < 0)
         self.assertIn(('s-6237_5785', 'teleport_water'), water)     # "Save spot: Slam Dunk", which the owner's PS5 test asked for
         self.assertEqual(teleport.ground(-1000.0, 250.5)['confidence'], 'ground')     # Vice City
 
@@ -295,19 +313,20 @@ class Grid(unittest.TestCase):
         out, log = teleport.apply(make(), {'marker': {'x': -1000.0, 'y': 250.5}})
         want = (-1000.0, 250.5, r['z'])
         self.assertEqual(positions(out), (want, want))
-        self.assertIn('Map marker on the ground', log[0]['to'])
-        again, log2 = teleport.apply(out, {'marker': {'x': -1000.0, 'y': 250.5, 'upper': False}})   # a second run finds it there
+        self.assertIn('Map marker at street level', log[0]['to'])
+        again, log2 = teleport.apply(out, {'marker': {'x': -1000.0, 'y': 250.5, 'level': 'street'}})   # a second run finds it there
         self.assertIs(again, out)
         self.assertEqual(log2, [])
-        up, log3 = teleport.apply(make(), {'marker': {'x': -1000.0, 'y': 250.5, 'upper': True}})
+        up, log3 = teleport.apply(make(), {'marker': {'x': -1000.0, 'y': 250.5, 'level': 'upper'}})
         self.assertEqual(positions(up)[0], (-1000.0, 250.5, r['high'] + teleport.LIFT))
         self.assertIn('upper floor or roof', log3[0]['to'])
 
     def test_marker_refusals_write_nothing(self):
         b = make()
-        wx, wy = self.find(lambda lo, hi: lo == teleport.WATER and hi == 0)
+        wx, wy = self.find(lambda s, d, u: s == teleport.WATER and u == 0)
         for m, code in (({'x': wx, 'y': wy}, 'teleport_water'), ({'x': 3000.0, 'y': 0.0}, 'out_of_range'),
-                        ({'x': 1.0}, 'bad_request'), ({'x': 1.0, 'y': 2.0, 'z': 3.0}, 'bad_request'), (None, 'bad_request')):
+                        ({'x': 1.0}, 'bad_request'), ({'x': 1.0, 'y': 2.0, 'z': 3.0}, 'bad_request'), (None, 'bad_request'),
+                        ({'x': -1000.0, 'y': 250.5, 'level': 'roof'}, 'bad_request'), ({'x': -1000.0, 'y': 250.5, 'upper': True}, 'bad_request')):
             with self.assertRaises(fl.FeatureError) as e:
                 teleport.apply(b, {'marker': m})
             self.assertEqual(str(e.exception), code, m)
@@ -319,7 +338,7 @@ class Grid(unittest.TestCase):
         out, log = savedit.apply(make(), {'world': {'teleport': {'marker': {'x': -1000.0, 'y': 250.5}}}})
         self.assertEqual(positions(out)[1], (-1000.0, 250.5, teleport.ground(-1000.0, 250.5)['z']))
         self.assertTrue(any(x['label'] == 'Load-in position' for x in log))
-        wx, wy = self.find(lambda lo, hi: lo == teleport.WATER and hi == 0)
+        wx, wy = self.find(lambda s, d, u: s == teleport.WATER and u == 0)
         with self.assertRaises(savedit.SaveError) as e:
             savedit.apply(make(), {'world': {'teleport': {'marker': {'x': wx, 'y': wy}}}})
         self.assertEqual(str(e.exception), 'teleport_water')
@@ -327,7 +346,7 @@ class Grid(unittest.TestCase):
     def test_read(self):
         r = teleport.read(make())
         self.assertEqual(r['bounds'], teleport.bounds())
-        self.assertEqual((r['lift'], r['belowM'], r['sameM'], r['shoreZ']), (1.0, teleport.BELOW_M, teleport.SAME_M, teleport.SHORE_Z))
+        self.assertEqual((r['lift'], r['belowM'], r['shoreZ'], r['cell']), (1.5, teleport.BELOW_M, teleport.SHORE_Z, 8))
 
 
 class PageAgrees(unittest.TestCase):
@@ -337,8 +356,10 @@ class PageAgrees(unittest.TestCase):
         import random
         rnd = random.Random(150)
         B = teleport.bounds()
-        pts = [(round(rnd.uniform(*B['x']), 1), round(rnd.uniform(*B['y']), 1), rnd.random() < 0.3) for _ in range(3000)]
-        pts += [(s[5], s[6], False) for s in teleportdata.SPOTS] + [(B['x'][0] - 1, 0, False), (-1000.0, 250.5, True)]
+        pts = [(round(rnd.uniform(*B['x']), 1), round(rnd.uniform(*B['y']), 1), rnd.choice(teleport.LEVELS)) for _ in range(4000)]
+        pts += [(s[5], s[6], 'street') for s in teleportdata.SPOTS] + [(B['x'][0] - 1, 0, 'street'), (-1000.0, 250.5, 'upper')]
+        pts += [(x + 0.1, y, lv) for x, y in (Grid.find(lambda s, d, u: s > 1 and d >= 30), Grid.find(lambda s, d, u: s == 1 and u > 1))
+                for lv in teleport.LEVELS]
         root = pathlib.Path(__file__).resolve().parent.parent
         js = """
 const fs = require('fs'), zlib = require('zlib');
@@ -347,18 +368,18 @@ const fs = require('fs'), zlib = require('zlib');
   const raw = zlib.gunzipSync(fs.readFileSync(%s));
   const G = m.parseGround(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
   const pts = JSON.parse(fs.readFileSync(0, 'utf8'));
-  console.log(JSON.stringify(pts.map(([x, y, u]) => { const r = m.groundAt(G, x, y, u); return r.problem ? r.problem : [r.z, r.confidence, r.same]; })));
+  console.log(JSON.stringify(pts.map(([x, y, lv]) => { const r = m.groundAt(G, x, y, lv); return r.problem ? r.problem : [r.z, r.confidence, r.same, r.street, r.low, r.high]; })));
 })();""" % (json.dumps((root / 'ui' / 'teleport-map.js').as_uri()), json.dumps(str(root / 'ui' / 'map' / 'ground.bin.gz')))
         res = subprocess.run(['node', '-e', js], input=json.dumps(pts), capture_output=True, text=True, timeout=60)
         self.assertEqual(res.returncode, 0, res.stderr[-2000:])
         got = json.loads(res.stdout)
-        for (x, y, u), j in zip(pts, got):
+        for (x, y, lv), j in zip(pts, got):
             try:
-                r = teleport.ground(float(x), float(y), u)
-                want = [r['z'], r['confidence'], r['same']]
+                r = teleport.ground(float(x), float(y), lv)
+                want = [r['z'], r['confidence'], r['same'], r['street'], r['low'], r['high']]
             except fl.FeatureError as e:
                 want = str(e)
-            self.assertEqual(j, want, (x, y, u))
+            self.assertEqual(j, want, (x, y, lv))
 
 
 class MapFiles(unittest.TestCase):

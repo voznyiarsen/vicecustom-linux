@@ -6608,16 +6608,18 @@
   // ---- Teleport (teleport.py, experimental; its own tab since 1.50.0): where the player loads in. A 3D map of the
   // ground (ui/teleport-map.js with three.js, or a flat relief where WebGL isn't available) drawn from map data
   // derived from the game's files (ui/map/, tools/gen_teleportmap.py). A marker placed on it takes its height from the
-  // 16 m ground grid, worked out here exactly as the engine does when it writes (teleport.ground()). The named spots
+  // 8 m ground grid, worked out here exactly as the engine does when it writes (teleport.ground()). The named spots
   // are a searchable list and pins; a custom x/y/z is the other way in. The choice travels with the World edits
-  // (draft.world.teleport: {marker: {x, y, upper}}, {spot} or {custom}). S.tpx[file]: {mode, m (the marker's x, y),
-  // upper, res, problem, q, raw}; S.tpData: the module and the map data (loaded once), S.tpMap: the map (made once,
+  // (draft.world.teleport: {marker: {x, y, level}}, {spot} or {custom}). S.tpx[file]: {mode, m (the marker's x, y),
+  // level ('street', 'lowest' or 'upper'), res, problem, q, raw}; S.tpData: the module and the map data (loaded once), S.tpMap: the map (made once,
   // moved into each new drawing of the tab)
   const xyz = p => `${nf2.format(p.x)}, ${nf2.format(p.y)}, ${nf2.format(p.z)}`;
   const tpName = x => { const b = x.kind === 'save' ? T('Save spot') + (x.what ? ': ' + x.what : '') : T(x.what); return x.n ? `${b} ${x.n}` : b; };
   const tpFull = x => `${x.area}, ${tpName(x)}`;
-  const TP_CONF = {ground: 'On walkable ground', shore: 'At the water’s edge', upper: 'Upper floor or roof', named: 'A named spot', custom: 'Your own height'};
-  const TP_RISK = {ground: 'tested', shore: 'caution', upper: 'caution', named: 'caution', custom: 'danger'};
+  const TP_CONF = {ground: 'At street level', shore: 'At the water’s edge', lower: 'Lowest level', upper: 'Upper floor or roof', named: 'A named spot', custom: 'Your own height'};
+  const TP_RISK = {ground: 'tested', shore: 'caution', lower: 'caution', upper: 'caution', named: 'caution', custom: 'danger'};
+  const TP_LEVELS = [['street', 'Street level'], ['lowest', 'Lowest level'], ['upper', 'Upper floor or roof']];
+  const tpLevel = st => TP_LEVELS.some(([k]) => k === st.level) ? st.level : 'street';
   const r1 = v => Math.round(v * 10) / 10;
   const tpx = file => ((S.tpx ||= {})[file] ||= {});
   const tpTeleport = s => S.world[s.file]?.teleport;
@@ -6649,7 +6651,7 @@
           <div class="tpm-bar" role="group" aria-label="Map">
             <button class="btn small" data-act="tpm-zoom" data-z="in" aria-label="Zoom in">${ic('plus')}</button><button class="btn small" data-act="tpm-zoom" data-z="out" aria-label="Zoom out">${ic('minus')}</button>
             <button class="btn small" data-act="tpm-zoom" data-z="top">Top-down</button><button class="btn small" data-act="tpm-zoom" data-z="now">Where it loads in now</button><button class="btn small" data-act="tpm-zoom" data-z="fit">Whole map</button>
-            <label class="tp-upper"><input type="checkbox" data-tp-upper ${st.upper ? 'checked' : ''}><span>Upper floor or roof</span></label>
+            <fieldset class="tp-level"><legend class="vh">Height</legend>${TP_LEVELS.map(([k, label]) => `<label><input type="radio" name="tp-level" value="${k}" data-tp-level ${tpLevel(st) === k ? 'checked' : ''}><span>${label}</span></label>`).join('')}</fieldset>
           </div>
           <div class="tpm-box" data-tpm-host>${S.tpMap ? '' : wait}</div>
           <p class="note" id="tpm-help">${S.tpMap?.mode === '2d' ? 'This browser can’t show the 3D map, so this is a flat relief map. ' : ''}Click or tap the map to place the marker. Drag to move the map, ${S.tpMap?.mode === '2d' ? '' : 'drag with the right mouse button or two fingers to turn it, '}and use the mouse wheel or pinch to zoom. With the keyboard: the arrow keys move the marker (with Shift, further), plus and minus zoom, T looks straight down and 0 shows the whole map.</p>
@@ -6665,15 +6667,15 @@
         </div>
       </div>
       <div class="tp-about"><h3>Where the heights come from</h3>
-        <p class="note">The map and the heights come from the game’s own files: its height map, coastline and roads, and the navigation mesh that says where people can walk. A marker’s height is the lowest walkable surface in its 16 m square, plus ${nf.format(P.lift)} m, as the game saves a player standing there. With Upper floor or roof, it is the highest walkable surface there instead. Checked against 112 places where the game saved a player, half were within 2 m. Water, and places where no one can walk, are refused. The area names are rough.</p></div>
+        <p class="note">The map and the heights come from the game’s own files: its height map, coastline and roads, and the navigation mesh that says where people can walk. A marker stands on the walkable surface at street level in its ${nf.format(P.cell)} m square, plus ${nf.format(P.lift)} m, so the player drops a little rather than loading into the ground. Where a square has several levels, street level is the one nearest the ground around it; Lowest level picks a canal path, an underpass or a basement below it, and Upper floor or roof the highest surface. At the 26 places where the game itself loaded a player in, 19 were within 1 m, and only the 6 on upper floors were below it. Water, and places where no one can walk, are refused. The area names are rough.</p></div>
       ${custom}`;
   }
   // the draft's choice when the tab is drawn again (another tab, a reload): the marker goes back where it was
   function tpFromDraft(s, st, t) {
     const P = tpTeleport(s);
     if (!t) { if (!(st.mode === 'marker' && st.problem)) { st.m = null; st.res = null; st.problem = null; st.mode = null; } return; }   // a refused marker stays, to say why
-    if (t.marker && !(st.mode === 'marker' && st.m && st.m.x === t.marker.x && st.m.y === t.marker.y && !!st.upper === !!t.marker.upper)) {
-      st.mode = 'marker'; st.m = {x: t.marker.x, y: t.marker.y}; st.upper = !!t.marker.upper; st.problem = null;
+    if (t.marker && !(st.mode === 'marker' && st.m && st.m.x === t.marker.x && st.m.y === t.marker.y && tpLevel(st) === (t.marker.level || 'street'))) {
+      st.mode = 'marker'; st.m = {x: t.marker.x, y: t.marker.y}; st.level = t.marker.level || 'street'; st.problem = null;
       st.res = tpGround() ? tpWork(st) : null;
     }
     if (st.mode === 'marker' && st.m && !st.res && !st.problem && tpGround()) st.res = tpWork(st);   // the grid came after the draft
@@ -6686,7 +6688,7 @@
   }
   // the marker's height from the grid (teleport-map.js groundAt, the engine's teleport.ground()); null with st.problem set
   function tpWork(st) {
-    const r = S.tpData.m.groundAt(tpGround(), st.m.x, st.m.y, !!st.upper);
+    const r = S.tpData.m.groundAt(tpGround(), st.m.x, st.m.y, tpLevel(st));
     if (r.problem) { st.problem = r.problem; return null; }
     st.problem = null;
     return r;
@@ -6700,16 +6702,23 @@
     const at = row('Marker at', esc(`x ${nf2.format(st.m.x)}, y ${nf2.format(st.m.y)}`));
     if (st.mode === 'marker' && !st.res && !st.problem) return `<h3>The marker</h3><dl class="tp-dl">${at}</dl><p class="note">Loading the map…</p>${now}`;
     if (st.problem) return `<h3>The marker</h3><p class="tp-conf">${riskTagText('danger', 'No walkable ground here')}</p><dl class="tp-dl">${at}${area}</dl><div class="callout danger">${esc(tpProblem(st.problem, P, st))}</div>${now}`;
-    const r = st.res, c = r.confidence, lines = [];
-    if (c === 'ground' || c === 'shore') lines.push(`The lowest walkable surface in this 16 m square of the game’s navigation mesh, plus ${nf.format(P.lift)} m.`);
-    if (c === 'upper') lines.push(`The highest walkable surface in this 16 m square, plus ${nf.format(P.lift)} m: a roof, an upper floor, a bridge or a hillside. Inside a building, the game may not let the player in.`);
-    if (r.same) lines.push('Nothing walkable is higher than the ground here, so the ground is used.');
-    if ((c === 'ground' || c === 'shore') && r.span >= 2) lines.push(`Something walkable is ${nf2.format(r.span)} m higher in this square (a roof, a bridge, an upper floor or a slope). Turn on Upper floor or roof to use it.`);
+    const r = st.res, c = r.confidence, lines = [], m = nf.format(P.cell), lift = nf.format(P.lift);
+    if (c === 'ground' || c === 'shore') lines.push(`The walkable surface at street level in this ${m} m square of the game’s navigation mesh, plus ${lift} m, so the player drops a little rather than loading into the ground.`);
+    if (c === 'lower') lines.push(`The lowest walkable surface in this ${m} m square, plus ${lift} m: a canal path, an underpass, a basement or a tunnel.`);
+    if (c === 'upper') lines.push(`The highest walkable surface in this ${m} m square, plus ${lift} m: a roof, an upper floor, a bridge or a hillside. Inside a building, the game may not let the player in.`);
+    if (r.same && r.level === 'upper') lines.push('Nothing walkable is higher than street level here, so street level is used.');
+    if (r.same && r.level === 'lowest') lines.push('Nothing walkable is lower than street level here, so street level is used.');
+    if (c === 'ground' || c === 'shore') {
+      if (r.low != null) lines.push(`A lower walkable level is ${nf2.format(r.street - r.low)} m down here (a canal path, an underpass, a basement or a tunnel). Choose Lowest level to use it.`);
+      if (r.high != null) lines.push(`Something walkable is ${nf2.format(r.high - r.street)} m higher here (a roof, a bridge, an upper floor or a slope). Choose Upper floor or roof to use it.`);
+    }
     if (c === 'shore') lines.push('At sea level next to water: this may be the beach or shallow water.');
-    if (c === 'named') lines.push(r.spot.kind === 'save' ? 'Where the game itself loaded a player in.' : `A place the game recorded a crime at, ${nf.format(P.lift)} m above its floor.`, r.spot.high ? 'High up, maybe indoors.' : '');
+    if (c === 'named') lines.push(r.spot.kind === 'save' ? 'Where the game itself loaded a player in.' : 'A place the game recorded a crime at.', r.spot.high ? 'High up, maybe indoors.' : '');
     if (c === 'custom') lines.push('Your own height: only checked against the lowest walkable ground here.');
+    const h = v => esc(nf2.format(v) + ' m');
     const dl = `<dl class="tp-dl">${at}${area}${c === 'named' ? row('Named spot', esc(tpFull(r.spot))) : ''}${row('Loads in at', esc(xyz(r)))}`
-      + (r.low != null ? row('Ground here', esc(nf2.format(r.low) + ' m')) : '') + (r.high != null && r.span >= 2 ? row('Highest surface here', esc(nf2.format(r.high) + ' m')) : '') + '</dl>';
+      + (r.street != null ? row('Street level here', h(r.street)) : '') + (r.low != null ? row('Lowest level here', h(r.low)) : '')
+      + (r.high != null ? row('Highest surface here', h(r.high)) : '') + '</dl>';
     const act = t ? `<div class="world-acts"><span class="note">Will load in here. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="teleport">Undo</button></div>` : '';
     return `<h3>The marker</h3><p class="tp-conf">${riskTagText(TP_RISK[c], TP_CONF[c])}</p>${dl}${lines.filter(Boolean).map(x => `<p class="note">${x}</p>`).join('')}${act}${now}`;
   }
@@ -6718,7 +6727,7 @@
   function tpProblem(code, P, st) {
     const B = P.bounds;
     if (code === 'out_of_range') return `Outside the map: x ${nf.format(B.x[0])} to ${nf.format(B.x[1])}, y ${nf.format(B.y[0])} to ${nf.format(B.y[1])}.`;
-    if (code === 'teleport_water') return st?.upper ? 'Water, with no pier, deck or bridge here. Pick a point on land.' : 'Water: there is no walkable ground here. Pick a point on land, or turn on Upper floor or roof for a pier or a bridge.';
+    if (code === 'teleport_water') return st?.level === 'upper' ? 'Water, with no pier, deck or bridge here. Pick a point on land.' : 'Water: there is no walkable ground here. Pick a point on land, or choose Upper floor or roof for a pier or a bridge.';
     if (code === 'teleport_no_ground') return 'No walkable ground here: off the map, or a place no one can walk. Pick another point.';
     if (code === 'teleport_below_ground') return `This height is more than ${nf.format(P.belowM)} m under the lowest walkable ground here, so the player would be under the map.`;
     return ERR[code] || ERR.internal;
@@ -6766,7 +6775,7 @@
     const st = tpx(file), d = draftOf(file).world;
     st.mode = 'marker'; st.m = {x: r1(x), y: r1(y)};
     st.res = tpWork(st);
-    if (st.res) d.teleport = {marker: {x: st.m.x, y: st.m.y, upper: !!st.upper}};
+    if (st.res) d.teleport = {marker: {x: st.m.x, y: st.m.y, level: tpLevel(st)}};
     else if (d.teleport) delete d.teleport;             // refused: no choice (a spot or a custom position gives way too)
     tpRedraw(file, true);
   }
@@ -6834,9 +6843,9 @@
     st.raw = raw;
     let why = '';
     if (ok && tpGround()) {                              // the engine's checks: walkable ground at x, y, the height not under it
-      const g = S.tpData.m.groundAt(tpGround(), v.x, v.y, false);
-      const floor = g.problem ? null : g.low ?? g.high;
-      if (g.problem) why = tpProblem(g.problem, P, {upper: true});
+      const g = S.tpData.m.groundAt(tpGround(), v.x, v.y, 'lowest');
+      const floor = g.problem ? null : g.surface;
+      if (g.problem) why = tpProblem(g.problem, P, {level: 'upper'});
       else if (v.z < floor - P.belowM) why = tpProblem('teleport_below_ground', P);
       if (why) ok = false;
     }
@@ -9535,9 +9544,9 @@
   document.addEventListener('change', e => {
     const el = e.target;
     if (el.dataset.worldProfile !== undefined) { onProfilePick(el); return; }   // World: the criminal profile pick
-    if (el.dataset.tpUpper !== undefined) {         // Teleport: Upper floor or roof, for the marker as it is and the next one
+    if (el.dataset.tpLevel !== undefined) {         // Teleport: street level, lowest level or upper floor, for the marker as it is and the next one
       const st = tpx(S.slot);
-      st.upper = el.checked;
+      st.level = el.value;
       if (st.mode === 'marker' && st.m) tpSetMarker(S.slot, st.m.x, st.m.y);
       return;
     }

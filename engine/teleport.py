@@ -14,9 +14,9 @@ WHERE THE GAME KEEPS THE PLAYER'S POSITION (82 different saves, 80 with a player
 WHAT IT CHANGES
   Both positions are set to the same x/y/z, each number replaced in place (jsonedit, '%.6f'), nothing else. A save
   that is already at that spot (both copies, to the written digits) is left as it is. Three ways to choose:
-    * {'marker': {'x', 'y'[, 'upper': bool]}}: a point placed on the 3D map. Its height comes from the ground grid
-      (ground() below): the lowest walkable surface in its 16 m cell, or with 'upper' the highest (an upper floor or a
-      roof), plus LIFT (1 m).
+    * {'marker': {'x', 'y'[, 'level']}}: a point placed on the 3D map. Its height comes from the ground grid (ground()
+      below): the walkable surface at street level in its 8 m cell ('street', the default), the lowest one ('lowest':
+      a canal path, an underpass, a basement) or the highest ('upper': an upper floor, a roof), plus LIFT (1.5 m).
     * {'spot': id}: one of teleportdata.SPOTS, where the game itself loaded a player in (save spots) or the ground at
       places the game recorded crimes at (1 m above the floor), written as it is.
     * {'custom': {'x', 'y', 'z'}}: x and y must have walkable ground (ground() refuses them otherwise), z is the
@@ -24,17 +24,23 @@ WHAT IT CHANGES
 
 THE GROUND GRID (ui/map/ground.bin.gz, written by tools/gen_teleportmap.py from map data derived from the game's
 files; the page reads the same file, so the map shows the height this module writes)
-  16 m cells over bounds() (x -9840..2576, y -8192..9712). For each: the lowest and the highest walkable navmesh surface (0.1 m steps). Water is
-  walkable navmesh too (at about z 0), so a cell that is water on the game's water map and at about sea level is
-  marked water, and a pier, a deck or a bridge over it keeps only its highest surface. Checked against the save
-  spots: lowest + 1 m is within 1.8 m of the saved z for half of them; the furthest are upper floors of towers, which
-  'upper' covers.
+  8 m cells over bounds() (x -9840..2576, y -8184..9712). For each: the walkable navmesh surface at street level, how
+  far the lowest is below it and the highest above it (0.1 m steps). Street level is the cell's lowest surface, except
+  in a cell with several levels whose lowest is well under the ground around it (a canal path, an underpass): there the
+  neighbourhood's typical ground decides (gen_teleportmap.streets). Water is walkable navmesh too (at about z 0), so a
+  cell that is water on the game's water map and at about sea level is marked water, and a pier, a deck or a bridge
+  over it keeps only an upper surface.
+  The lift: a save's z is the player's root, about 1 m above the floor. At the 26 save spots of teleportdata (where the
+  game itself loaded a player in), the 8 m street level + 1 m was 0.15 m under the saved z (median), 17 of them a
+  little under; + 1.5 m puts 19 of 26 within 1 m (median 0.35 m above: a short drop) and leaves only the 6 on upper
+  floors under it, which 'upper' covers. (The 16 m lowest + 1 m of the first version: 0.26 m under, 19 under.) The
+  crime-record spots (kind 'ground') sit about 1.5 m higher still: their z already had 1 m added to a recorded
+  position that seems to be the ped's own, so they don't decide the lift.
   ground() says how sure it is (confidence):
-    * ground: on walkable ground (the cell's lowest surface; 'span' says how far above it the cell's highest is, a
-      roof, a bridge, an upper floor or a slope);
-    * shore: at sea level next to water: may be the beach or shallow water;
-    * upper: 'upper' asked for, and the cell has a surface at least SAME_M above its lowest (else its lowest, and
-      'same' says so).
+    * ground: at street level;
+    * shore: at most SHORE_Z m up within SHORE_CELLS cells of water: may be the beach or shallow water;
+    * lower, upper: the lowest or the highest surface, asked for and different from street level (else street level,
+      and 'same' says so).
   REFUSED: teleport_water (the water itself, and no pier or bridge there for 'upper'), teleport_no_ground (no walkable
   surface in the cell: off the map, or ground nobody can stand on), out_of_range (outside bounds()).
 
@@ -77,34 +83,44 @@ K_SPAWN_DATA, K_LAST_POS, K_LAST_CHAR = '$0xdee94c27', '$0x2118c848', '$0x72f469
 AXES = ('$x', '$y', '$z')
 CHARACTERS = {fl.joaat('player_lucia'): 'lucia', fl.joaat('player_jason'): 'jason'}
 GRID_FILE = Path(getattr(sys, '_MEIPASS', None) or Path(__file__).resolve().parent.parent) / 'ui' / 'map' / 'ground.bin.gz'
-LIFT = 1.0                     # added to the surface (a marker) or to a custom z
+LIFT = 1.5                     # added to the surface (a marker) or to a custom z: see THE GROUND GRID
 HIGH = 30.0                    # a save spot this high up is likely inside a building
-SAME_M = 2.0                   # 'upper' in a cell whose highest is less than this over its lowest: the same surface
-SHORE_Z = 1.0                  # walkable ground at most this high next to a water cell is 'shore'
+SHORE_Z = 1.0                  # walkable ground at most this high near a water cell is 'shore'
+SHORE_CELLS = 2                # ... within this many cells (16 m)
 BELOW_M = 3.0                  # a custom z may be at most this far under the cell's lowest walkable surface
 Z_RANGE = (-100.0, 1000.0)     # a custom z
+LEVELS = ('street', 'lowest', 'upper')
 NONE, WATER = 0, 1             # grid codes; any other code v is z = (v - 4000) / 10
 SPOTS = {s[0]: s for s in teleportdata.SPOTS}
 _GRID = {}
 
 
+def _planes(raw, at, n):
+    """n u16 values stored as two byte planes (all low bytes, then all high bytes) from offset at."""
+    lo, hi = raw[at:at + n], raw[at + n:at + 2 * n]
+    if len(hi) != n:
+        raise fl.FeatureError('layout_changed')
+    b = bytearray(2 * n)
+    b[0::2], b[1::2] = lo, hi                      # little-endian u16
+    a = array.array('H', bytes(b))
+    if sys.byteorder == 'big':
+        a.byteswap()
+    return a
+
+
 def grid():
-    """The ground grid, read once: {'cell', 'w', 'h', 'x_min', 'y_max', 'low', 'high'} (row-major, north row first)."""
+    """The ground grid, read once: {'cell', 'w', 'h', 'x_min', 'y_max', 'street', 'down', 'up'} (row-major, north row
+    first; tools/gen_teleportmap.py, GROUND)."""
     if not _GRID:
         raw = gzip.decompress(GRID_FILE.read_bytes())
         if raw[:4] != b'SGGR':
             raise fl.FeatureError('layout_changed')
         ver, cell, w, h, x_min, y_max = struct.unpack_from('<HHHHii', raw, 4)
         n = w * h
-        low, high = array.array('H'), array.array('H')
-        low.frombytes(raw[20:20 + 2 * n])
-        high.frombytes(raw[20 + 2 * n:20 + 4 * n])
-        if ver != 1 or len(high) != n:
+        if ver != 2 or len(raw) != 20 + 6 * n:
             raise fl.FeatureError('layout_changed')
-        if sys.byteorder == 'big':
-            low.byteswap()
-            high.byteswap()
-        _GRID.update(cell=cell, w=w, h=h, x_min=x_min, y_max=y_max, low=low, high=high)
+        street, down, up = (_planes(raw, 20 + 2 * n * k, n) for k in range(3))
+        _GRID.update(cell=cell, w=w, h=h, x_min=x_min, y_max=y_max, street=street, down=down, up=up)
     return _GRID
 
 
@@ -185,50 +201,56 @@ def _z(v):
     return round((v - 4000) / 10.0, 1)
 
 
-def ground(x, y, upper=False):
-    """Where a marker at x, y puts the player (see THE GROUND GRID above) -> {'x', 'y'; 'surface': the height stood on;
-    'z': with the lift; 'low', 'high': the cell's lowest and highest walkable surface (None where it has none);
-    'confidence': 'ground' | 'shore' | 'upper'; 'upper': as asked; 'same': 'upper' asked in a cell with
-    nothing above its lowest; 'span': metres between the cell's lowest and highest}. Raises FeatureError bad_request,
-    out_of_range, teleport_water or teleport_no_ground."""
-    if not (_number(x) and _number(y)) or not isinstance(upper, bool):
+def ground(x, y, level='street'):
+    """Where a marker at x, y puts the player (see THE GROUND GRID above) -> {'x', 'y'; 'level': as asked; 'surface': the
+    height stood on; 'z': with the lift; 'street', 'low', 'high': the cell's street-level, lowest and upper surface
+    (None where it has none; 'low' and 'high' also None when they are the street level); 'confidence': 'ground' |
+    'shore' | 'lower' | 'upper'; 'same': the level asked has no surface of its own here, so street level is used}.
+    Raises FeatureError bad_request, out_of_range, teleport_water or teleport_no_ground."""
+    if not (_number(x) and _number(y)) or level not in LEVELS:
         raise fl.FeatureError('bad_request')
     g, B = grid(), bounds()
     if not (B['x'][0] <= x < B['x'][1] and B['y'][0] < y <= B['y'][1]):
         raise fl.FeatureError('out_of_range')
     c, r = int((x - g['x_min']) // g['cell']), int((g['y_max'] - y) // g['cell'])
     i = r * g['w'] + c
-    lo, hi = g['low'][i], g['high'][i]
-    low = _z(lo) if lo > WATER else None
-    high = _z(hi) if hi > WATER else None
-    if low is None and (not upper or high is None):
-        raise fl.FeatureError('teleport_water' if lo == WATER else 'teleport_no_ground')
-    same = upper and (high is None or low is not None and high - low < SAME_M)
-    surface = high if upper and not same else low if low is not None else high
-    span = round(high - low, 1) if low is not None and high is not None else 0.0
-    if upper and not same:
+    s, d, u = g['street'][i], g['down'][i], g['up'][i]
+    if s == WATER:
+        if level != 'upper' or not u:
+            raise fl.FeatureError('teleport_water')
+        street, low, high = None, None, _z(u)
+    elif s == NONE:
+        raise fl.FeatureError('teleport_no_ground')
+    else:
+        street, low, high = _z(s), _z(s - d) if d else None, _z(s + u) if u else None
+    want = {'street': street, 'lowest': low, 'upper': high}[level]
+    same = want is None
+    surface = street if same else want
+    if level == 'upper' and not same:
         conf = 'upper'
+    elif level == 'lowest' and not same:
+        conf = 'lower'
     elif surface <= SHORE_Z and _near_water(g, c, r):
         conf = 'shore'
     else:
         conf = 'ground'
-    return {'x': float(x), 'y': float(y), 'surface': surface, 'z': round(surface + LIFT, 2), 'low': low, 'high': high,
-            'confidence': conf, 'upper': upper, 'same': same, 'span': span}
+    return {'x': float(x), 'y': float(y), 'level': level, 'surface': surface, 'z': round(surface + LIFT, 2),
+            'street': street, 'low': low, 'high': high, 'confidence': conf, 'same': same}
 
 
 def _near_water(g, c, r):
-    for dr in (-1, 0, 1):
-        for dc in (-1, 0, 1):
-            rr, cc = r + dr, c + dc
-            if 0 <= rr < g['h'] and 0 <= cc < g['w'] and g['low'][rr * g['w'] + cc] == WATER:
+    k = SHORE_CELLS
+    for rr in range(max(0, r - k), min(g['h'], r + k + 1)):
+        for cc in range(max(0, c - k), min(g['w'], c + k + 1)):
+            if g['street'][rr * g['w'] + cc] == WATER:
                 return True
     return False
 
 
 def read(b):
     out = {'feature': FEATURE, 'risk': 'experimental', 'spots': [_spot_dict(x) for x in teleportdata.SPOTS],
-           'areas': list(teleportdata.AREA_ORDER), 'bounds': bounds(), 'lift': LIFT, 'belowM': BELOW_M, 'sameM': SAME_M,
-           'shoreZ': SHORE_Z, 'problem': None}
+           'areas': list(teleportdata.AREA_ORDER), 'bounds': bounds(), 'lift': LIFT, 'belowM': BELOW_M, 'shoreZ': SHORE_Z,
+           'cell': grid()['cell'], 'problem': None}
     try:
         st = _state(fl.Save(b))
     except fl.FeatureError as e:
@@ -243,8 +265,8 @@ def read(b):
     return out
 
 
-MARKER_LABEL = {'ground': 'Map marker on the ground', 'shore': "Map marker at the water's edge",
-                'upper': 'Map marker on an upper floor or roof'}
+MARKER_LABEL = {'ground': 'Map marker at street level', 'shore': "Map marker at the water's edge",
+                'lower': 'Map marker on the lowest level', 'upper': 'Map marker on an upper floor or roof'}
 
 
 def _target(choice):
@@ -253,9 +275,9 @@ def _target(choice):
         raise fl.FeatureError('bad_request')
     if 'marker' in choice:
         c = choice['marker']
-        if not isinstance(c, dict) or not {'x', 'y'} <= set(c) <= {'x', 'y', 'upper'}:
+        if not isinstance(c, dict) or not {'x', 'y'} <= set(c) <= {'x', 'y', 'level'}:
             raise fl.FeatureError('bad_request')
-        g = ground(c['x'], c['y'], c.get('upper', False))
+        g = ground(c['x'], c['y'], c.get('level', 'street'))
         return (g['x'], g['y'], g['z']), MARKER_LABEL[g['confidence']]
     if 'spot' in choice:
         x = SPOTS.get(choice['spot']) if isinstance(choice['spot'], str) else None
@@ -270,8 +292,8 @@ def _target(choice):
     x, y, z = (float(c[a]) for a in ('x', 'y', 'z'))
     if not Z_RANGE[0] <= z <= Z_RANGE[1]:
         raise fl.FeatureError('out_of_range')
-    g = ground(x, y)                               # out_of_range, teleport_water, teleport_no_ground
-    floor = g['low'] if g['low'] is not None else g['high']
+    g = ground(x, y, 'lowest')                     # out_of_range, teleport_water, teleport_no_ground
+    floor = g['surface']
     if z < floor - BELOW_M:
         raise fl.FeatureError('teleport_below_ground')
     return (x, y, z + LIFT), 'Custom position'

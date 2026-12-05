@@ -15,20 +15,22 @@
   map/roads_global.geojson the game's road graph, one link per feature, 'c' its road class
 
 It writes (only numbers and pictures made here; nothing is copied out of the game files as it is):
-  ui/map/ground.bin.gz  the 16 m ground grid both the page and engine/teleport.py read (see GROUND below)
+  ui/map/ground.bin.gz  the 8 m ground grid both the page and engine/teleport.py read (see GROUND below)
   ui/map/world.bin.gz   the terrain heights, the coastline and the major roads for the 3D map (see WORLD below)
   ui/map/relief.webp    the shaded relief, cropped to the land, for the 2D map shown when WebGL is unavailable
   ui/map/leonida.json   the boxes, the areas and the file sizes
 
-GROUND (gzip of: 'SGGR', u16 version 1, u16 cell metres, u16 width, u16 height, i32 x_min, i32 y_max, then width x
-height u16 LOW codes, then width x height u16 HIGH codes; rows north to south, little-endian):
-  * 8 m cells first: a cell whose centre is water on the relief (the water mask) and whose lowest surface is at about
-    sea level (z <= WATER_Z) is WATER; its highest surface is kept only when it is HIGH_ABOVE_WATER m above that and
-    above WATER_Z itself (a pier, a deck or a bridge over the water).
-  * 16 m cells from 2 x 2 of them: LOW is the lowest of the cells that are walkable ground (WATER left out), 1 if all of
-    them are water, 0 if none has walkable navmesh; HIGH is the highest of the highest surfaces kept, 0 if none.
-  * a code v >= 2 is z = (v - 4000) / 10 metres. The player is put LIFT (1 m) above the surface: a save's z is the
-    player's root, about 1 m above the floor.
+GROUND (gzip of: 'SGGR', u16 version 2, u16 cell metres (8), u16 width, u16 height, i32 x_min, i32 y_max, then three
+width x height u16 arrays, each as two byte planes (all low bytes, then all high bytes); rows north to south):
+  * STREET: 0 where no walkable navmesh, 1 for water, else the street-level surface's code (see streets());
+  * DOWN: how far the cell's lowest walkable surface is under STREET, in 0.1 m (0: street level is the lowest);
+  * UP: on land, how far the highest walkable surface is above STREET in 0.1 m, when that is UPPER_MIN or more (else
+    0); on water, the code of a pier, a deck or a bridge over it (0 if none).
+  A code v >= 2 is z = (v - 4000) / 10 metres. Water: a cell whose centre is water on the relief (the water mask) and
+  whose lowest surface is at about sea level (z <= WATER_Z); its highest surface is kept only when it is
+  HIGH_ABOVE_WATER m above that and above WATER_Z itself. engine/teleport.py puts the player LIFT (1.5 m) above the
+  surface chosen: a save's z is the player's root, about 1 m above the floor, and a short drop is safer than a spawn in
+  the ground.
 
 WORLD (gzip of: 'SGWD', u16 version 1, then three parts):
   * terrain: u16 width, u16 height, f32 x0, f32 y0 (north-west vertex), f32 step, then width x height u16: 0 where the
@@ -54,6 +56,10 @@ ROOT = Path(__file__).resolve().parent.parent
 WATER_Z = 1.5               # a water cell whose lowest surface is at most this high is the water itself
 HIGH_ABOVE_WATER = 2.0      # a water cell's highest surface this far above its lowest is a pier, a deck or a bridge
 MARGIN = 256                # metres of the grid kept around the land
+MULTI_M = 3.0               # a cell whose walkable surfaces span more than this has several levels
+NEAR_CELLS = 3              # the neighbourhood for street level: 7 x 7 cells of 8 m
+STREET_M = 2.0              # a surface this close to the neighbourhood's typical ground is street level
+UPPER_MIN = 2.0             # a highest surface less than this above street level isn't an upper floor (stored as none)
 WATER_RGB = (38, 70, 110)   # the relief's water colour
 SHADED_BOX = (-13000.0, 7000.0, -9000.0, 11000.0)
 MOTORWAYS, MAIN = ('Expressway', 'Highway'), ('A',)     # road classes drawn
@@ -77,6 +83,12 @@ def water_mask(shaded, xs, ys):
     return np.where(okr[:, None] & okc[None, :], sub, True)
 
 
+def planes(a):
+    """u16 values as two byte planes (every low byte, then every high byte): they compress better than interleaved."""
+    a = np.ascontiguousarray(a, np.uint16).ravel()
+    return (a & 0xff).astype(np.uint8).tobytes() + (a >> 8).astype(np.uint8).tobytes()
+
+
 def ground(derived, shaded):
     meta = json.load(open(derived / 'heights' / 'heights.json'))
     g8 = meta['grid_8m']
@@ -84,7 +96,7 @@ def ground(derived, shaded):
     lo = load_png(derived / 'heights' / 'nav_lowest_8m.png')
     hi = load_png(derived / 'heights' / 'nav_highest_8m.png')
     H, W = lo.shape
-    assert (W, H) == (g8['width'], g8['height']) and W % 2 == 0 and H % 2 == 0
+    assert (W, H) == (g8['width'], g8['height'])
     xs = g8['x_min'] + (np.arange(W) + 0.5) * 8
     ys = g8['y_max'] - (np.arange(H) + 0.5) * 8
     mask = water_mask(shaded, xs, ys)
@@ -93,27 +105,49 @@ def ground(derived, shaded):
     land = (lo > 0) & ~water
     low = np.where(land, lo, 0)
     high = np.where(land, hi, np.where(water & (hi - lo >= HIGH_ABOVE_WATER * 10) & ((hi - 4000) / 10.0 > WATER_Z), hi, 0))
-    big = 1 << 20
+    # crop to the land (walkable ground that isn't water) and a margin, on the 16 m lines the earlier grid used
+    r, c = np.nonzero(land)
+    m = MARGIN // 8
+    r0, r1 = max(0, (r.min() - m) // 2 * 2), min(H, r.max() + 1 + m)
+    c0, c1 = max(0, (c.min() - m) // 2 * 2), min(W, c.max() + 1 + m)
+    low, high, water, land = (a[r0:r1, c0:c1] for a in (low, high, water, land))
+    street = streets(low, high, land)
+    code = np.where(land, street, np.where(water, 1, 0))
+    down = np.where(land, street - low, 0)
+    up = np.where(land, np.where((high > 0) & (high - street >= UPPER_MIN * 10), high - street, 0), high)
+    assert down.min() >= 0 and up.min() >= 0 and code.max() < 65536 and up.max() < 65536
+    x_min, y_max = int(g8['x_min'] + c0 * 8), int(g8['y_max'] - r0 * 8)
+    h, w = code.shape
+    head = b'SGGR' + struct.pack('<HHHHii', 2, 8, w, h, x_min, y_max)
+    body = head + planes(code) + planes(down) + planes(up)
+    info = {'cell': 8, 'width': w, 'height': h, 'xMin': x_min, 'yMax': y_max, 'xMax': x_min + w * 8, 'yMin': y_max - h * 8,
+            'ground': int(land.sum()), 'water': int((code == 1).sum()), 'streetNotLowest': int((land & (down > 0)).sum()),
+            'upper': int((land & (up > 0)).sum()), 'piers': int(((code == 1) & (up > 0)).sum())}
+    return body, info, code
 
-    def pool(a, f):
-        return f(f(a.reshape(H // 2, 2, W // 2, 2), axis=3), axis=1)
-    low16 = pool(np.where(low > 0, low, big), np.min)
-    low16 = np.where(low16 == big, 0, low16)
-    low16 = np.where((low16 == 0) & (pool(water.astype(np.int32), np.max) > 0), 1, low16)
-    high16 = pool(high, np.max)
-    # crop to the land (walkable ground that isn't water) and a margin
-    r, c = np.nonzero(low16 > 1)
-    m = MARGIN // 16
-    r0, r1 = max(0, r.min() - m), min(low16.shape[0], r.max() + 1 + m)
-    c0, c1 = max(0, c.min() - m), min(low16.shape[1], c.max() + 1 + m)
-    low16, high16 = low16[r0:r1, c0:c1], high16[r0:r1, c0:c1]
-    x_min, y_max = int(g8['x_min'] + c0 * 16), int(g8['y_max'] - r0 * 16)
-    h, w = low16.shape
-    head = b'SGGR' + struct.pack('<HHHHii', 1, 16, w, h, x_min, y_max)
-    body = head + low16.astype('<u2').tobytes() + high16.astype('<u2').tobytes()
-    info = {'cell': 16, 'width': w, 'height': h, 'xMin': x_min, 'yMax': y_max, 'xMax': x_min + w * 16, 'yMin': y_max - h * 16,
-            'ground': int((low16 > 1).sum()), 'water': int((low16 == 1).sum()), 'upper': int(((high16 > 0) & (high16 - low16 >= 20)).sum())}
-    return body, info
+
+def streets(low, high, land):
+    """Each cell's street-level surface (a code like low's). A cell whose surfaces span MULTI_M or less is one level:
+    its lowest. In a cell with several levels the lowest may be a canal path, an underpass or a basement, so the
+    neighbourhood's typical ground decides: the median lowest surface of the cells within NEAR_CELLS (t). The cell's
+    lowest stays when it is within STREET_M of t; else its highest when that is within STREET_M of t (a sunken cell
+    whose top is the street); else t itself, kept between the two (a level the cell's extremes don't show)."""
+    out = low.copy()
+    rr, cc = np.nonzero(land & (high - low > MULTI_M * 10))
+    R = NEAR_CELLS
+    Zf = np.where(land, low, 0).astype(np.float32)
+    Zf[~land] = np.nan
+    P = np.pad(Zf, R, constant_values=np.nan)
+    t = np.empty(len(rr), np.float32)
+    with np.errstate(all='ignore'):
+        for k in range(0, len(rr), 100000):
+            r, c = rr[k:k + 100000], cc[k:k + 100000]
+            t[k:k + 100000] = np.nanmedian(np.stack([P[r + dr, c + dc] for dr in range(2 * R + 1) for dc in range(2 * R + 1)], 1), 1)
+    t = np.round(t)
+    lo, hi = low[rr, cc].astype(np.float32), high[rr, cc].astype(np.float32)
+    s = STREET_M * 10
+    out[rr, cc] = np.where(lo >= t - s, lo, np.where(hi <= t + s, hi, np.clip(t, lo, hi))).astype(np.int32)
+    return out
 
 
 def read_glb(p):
@@ -249,17 +283,16 @@ def relief(derived, box, out):
             'yMax': round(y1 - round(t) * mpp, 3), 'yMin': round(y1 - round(b) * mpp, 3)}
 
 
-def areas(gbin, info, teleportdata):
-    w, h = info['width'], info['height']
-    low = np.frombuffer(gbin, '<u2', w * h, 20).reshape(h, w)
-    r, c = np.nonzero(low > 1)
-    xs, ys = info['xMin'] + (c + 0.5) * 16, info['yMax'] - (r + 0.5) * 16
-    names = np.array([teleportdata.area_of(x, y) for x, y in zip(xs[::7], ys[::7])])
+def areas(code, info, teleportdata):
+    r, c = np.nonzero(code > 1)
+    cell = info['cell']
+    xs, ys = info['xMin'] + (c[::29] + 0.5) * cell, info['yMax'] - (r[::29] + 0.5) * cell
+    names = np.array([teleportdata.area_of(x, y) for x, y in zip(xs, ys)])
     out = []
     for a in teleportdata.AREA_ORDER:
         m = names == a
         if m.any():
-            out.append({'name': a, 'x': int(np.median(xs[::7][m])), 'y': int(np.median(ys[::7][m]))})
+            out.append({'name': a, 'x': int(np.median(xs[m])), 'y': int(np.median(ys[m]))})
     return out
 
 
@@ -276,7 +309,7 @@ def main():
             sys.exit('missing %s' % (derived / need))
     out.mkdir(parents=True, exist_ok=True)
     shaded = np.array(Image.open(derived / 'map' / 'shaded_2048.png').convert('RGB'))
-    gbin, ginfo = ground(derived, shaded)
+    gbin, ginfo, gcode = ground(derived, shaded)
     (out / 'ground.bin.gz').write_bytes(gzip.compress(gbin, 9, mtime=0))
     tbin, tinfo = terrain(derived, shaded)
     ox, oy = int(ginfo['xMin'] + ginfo['xMax']) // 2, int(ginfo['yMin'] + ginfo['yMax']) // 2
@@ -294,7 +327,7 @@ def main():
             'version': 1, 'ground': ginfo, 'terrain': tinfo, 'relief': rinfo,
             'coast': {'lines': cn, 'points': cp}, 'motorways': {'lines': mn, 'points': mp, 'classes': list(MOTORWAYS)},
             'roads': {'lines': rn, 'points': rp, 'classes': list(MAIN)},
-            'lift': 1.0, 'waterZ': WATER_Z, 'files': files, 'areas': areas(gbin, ginfo, teleportdata)}
+            'lift': 1.5, 'waterZ': WATER_Z, 'files': files, 'areas': areas(gcode, ginfo, teleportdata)}
     (out / 'leonida.json').write_text(json.dumps(meta, indent=1) + '\n', encoding='utf-8')
     total = sum(files.values()) + (out / 'leonida.json').stat().st_size
     print(json.dumps(meta, indent=1))

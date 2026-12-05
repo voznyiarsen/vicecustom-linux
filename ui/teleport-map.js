@@ -17,7 +17,7 @@
 // opts.onArrow(dx, dy, big) for the arrow keys.
 
 const WATER = 1;
-export const LIFT = 1.0, SAME_M = 2.0, SHORE_Z = 1.0;      // as engine/teleport.py
+export const LIFT = 1.5, SHORE_Z = 1.0, SHORE_CELLS = 2;   // as engine/teleport.py
 const VEX = 1.5;                                          // heights drawn this many times taller
 
 async function gunzip(buf) {
@@ -27,39 +27,48 @@ async function gunzip(buf) {
 }
 const magic = (buf, m) => String.fromCharCode(...new Uint8Array(buf, 0, 4)) === m;
 
-// the ground grid: 'SGGR', u16 version, cell, width, height, i32 x_min, y_max, then the low and high u16 codes
+// the ground grid (tools/gen_teleportmap.py, GROUND): 'SGGR', u16 version 2, cell, width, height, i32 x_min, y_max,
+// then STREET, DOWN and UP, each n u16 stored as two byte planes
 export function parseGround(buf) {
   if (!magic(buf, 'SGGR')) throw new Error('ground grid: not SGGR');
   const dv = new DataView(buf), w = dv.getUint16(8, true), h = dv.getUint16(10, true), n = w * h;
-  return {cell: dv.getUint16(6, true), w, h, xMin: dv.getInt32(12, true), yMax: dv.getInt32(16, true),
-    low: new Uint16Array(buf.slice(20, 20 + 2 * n)), high: new Uint16Array(buf.slice(20 + 2 * n, 20 + 4 * n))};
+  if (dv.getUint16(4, true) !== 2 || buf.byteLength !== 20 + 6 * n) throw new Error('ground grid: not version 2');
+  const plane = k => {
+    const lo = new Uint8Array(buf, 20 + 2 * n * k, n), hi = new Uint8Array(buf, 20 + 2 * n * k + n, n), out = new Uint16Array(n);
+    for (let i = 0; i < n; i++) out[i] = lo[i] | (hi[i] << 8);
+    return out;
+  };
+  return {cell: dv.getUint16(6, true), w, h, xMin: dv.getInt32(12, true), yMax: dv.getInt32(16, true), street: plane(0), down: plane(1), up: plane(2)};
 }
 export const groundBounds = G => ({x: [G.xMin, G.xMin + G.w * G.cell], y: [G.yMax - G.h * G.cell, G.yMax]});
 const zOf = v => Math.round(v - 4000) / 10;
 const r2 = v => Math.round(v * 100) / 100;
 
-// where a marker at x, y puts the player: teleport.ground() in engine/teleport.py, step for step
-export function groundAt(G, x, y, upper) {
+// where a marker at x, y puts the player at a level ('street', 'lowest' or 'upper'): teleport.ground() in
+// engine/teleport.py, step for step
+export function groundAt(G, x, y, level = 'street') {
   const B = groundBounds(G);
-  if (!(Number.isFinite(x) && Number.isFinite(y))) return {problem: 'bad_request'};
+  if (!(Number.isFinite(x) && Number.isFinite(y)) || !['street', 'lowest', 'upper'].includes(level)) return {problem: 'bad_request'};
   if (!(B.x[0] <= x && x < B.x[1] && B.y[0] < y && y <= B.y[1])) return {problem: 'out_of_range'};
   const c = Math.floor((x - G.xMin) / G.cell), r = Math.floor((G.yMax - y) / G.cell), i = r * G.w + c;
-  const lo = G.low[i], hi = G.high[i];
-  const low = lo > WATER ? zOf(lo) : null, high = hi > WATER ? zOf(hi) : null;
-  if (low === null && (!upper || high === null)) return {problem: lo === WATER ? 'teleport_water' : 'teleport_no_ground'};
-  const same = !!upper && (high === null || (low !== null && high - low < SAME_M));
-  const surface = upper && !same ? high : low !== null ? low : high;
-  const span = low !== null && high !== null ? Math.round((high - low) * 10) / 10 : 0;
+  const s = G.street[i], d = G.down[i], u = G.up[i];
+  let street, low, high;
+  if (s === WATER) {
+    if (level !== 'upper' || !u) return {problem: 'teleport_water'};
+    street = null; low = null; high = zOf(u);
+  } else if (s === 0) return {problem: 'teleport_no_ground'};
+  else { street = zOf(s); low = d ? zOf(s - d) : null; high = u ? zOf(s + u) : null; }
+  const want = {street, lowest: low, upper: high}[level], same = want === null, surface = same ? street : want;
   let confidence = 'ground';
-  if (upper && !same) confidence = 'upper';
+  if (level === 'upper' && !same) confidence = 'upper';
+  else if (level === 'lowest' && !same) confidence = 'lower';
   else if (surface <= SHORE_Z && nearWater(G, c, r)) confidence = 'shore';
-  return {x, y, surface, z: r2(surface + LIFT), low, high, confidence, upper: !!upper, same, span};
+  return {x, y, level, surface, z: r2(surface + LIFT), street, low, high, confidence, same};
 }
 function nearWater(G, c, r) {
-  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-    const rr = r + dr, cc = c + dc;
-    if (rr >= 0 && rr < G.h && cc >= 0 && cc < G.w && G.low[rr * G.w + cc] === WATER) return true;
-  }
+  const k = SHORE_CELLS;
+  for (let rr = Math.max(0, r - k); rr <= Math.min(G.h - 1, r + k); rr++)
+    for (let cc = Math.max(0, c - k); cc <= Math.min(G.w - 1, c + k); cc++) if (G.street[rr * G.w + cc] === WATER) return true;
   return false;
 }
 
