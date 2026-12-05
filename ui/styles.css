@@ -3229,3 +3229,7 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .ga-mini-plate.is-none { background: transparent; border: 1px dashed var(--sg-line-2); color: var(--sg-text-2);
   font-family: inherit; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 .ga-plate-pv.ga-plate-ro { margin: .25rem 0 .4rem; }
+
+/* Record optional tasks (sidemissions.py, 1.51.0): the tasks the save offers, a column of checkboxes */
+.ot-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .25rem var(--sg-space-3); margin-top: var(--sg-space-2); }
+.ot-row small { color: var(--sg-text-2); }

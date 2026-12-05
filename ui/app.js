@@ -210,6 +210,12 @@
     save_no_police_build: 'Save Garage has no police parts list for that car. Only the Tempesta and the ’19 Buffalo can have the police look.',
     save_no_police_variant: 'That police car isn’t one Save Garage can add for this model.',
     save_tracker_too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
+    save_ps5_only: 'Recording optional tasks is offered on PS5 saves only.',
+    save_experimental_off: 'Recording optional tasks is an experiment: turn on “Include experiments” at the top of the Completion tab first.',
+    save_task_refused: 'That task is a choice between options or a missable event, so Save Garage never records it.',
+    save_task_unknown: 'Save Garage doesn’t know that task.',
+    save_task_not_offered: 'That task isn’t on offer in this save yet.',
+    save_task_withdrawn: 'That task was closed in this save: missed, or another option was taken.',
     save_tracker_layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.',
     save_record_shared: 'That car shares its record with another vehicle, so Save Garage won’t remove it. Reload the page and try again.',
     // the 3D garage editor's mods and liveries (garage.py MODS): the page offers only what read() gives, so these come
@@ -2013,6 +2019,7 @@
                          experimental: `<span class="risk caution">${sign('caution')}Experimental, not tested on a PS5 yet</span>`,
                          fogLeave: `<span class="risk caution">${sign('caution')}Trophy tested on a PS5, the fog fix not yet</span>`,   // fog.py leave one region (1.50.0)
                          reported: `<span class="risk caution">${sign('caution')}Experimental: reported working on PS5 by players</span>`,
+                         nexus: `<span class="risk caution">${sign('caution')}Experimental: the save loads on a PS5 (tested by NexusRisen)</span>`,   // sidemissions.py
                          tpOnce: `<span class="risk caution">${sign('caution')}Experimental, doesn’t fully work yet</span>`,   // Teleport (teleport.py PS5 TEST, ROAD DECKS)
                          platform: `<span class="risk caution">${sign('caution')}Experimental, not tested yet</span>`,   // saves from other platforms
                          stacks: `<span class="risk caution">${sign('caution')}May not be spendable</span>`})[r] || '';
@@ -2099,7 +2106,7 @@
                            ...(eqCount(d.equip) ? {equip: JSON.parse(JSON.stringify(d.equip))} : {}),
                            ...(oeCount(d.outfitEditor) ? {outfitEditor: oeEdit(d.outfitEditor)} : {})});
   // the Completion parts the 100% checklist counts, one change each
-  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs'];
+  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs', 'sidemissions'];
   const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
   // the cheats pick (challenges.apply_cheats): {cheats: 'all' | [ids], story_flag: true}, or the older {trackers}, as
   // [unlocks cheats, sets the story flag]. On a save whose cheats are read, what it has already isn't a change (a pick
@@ -7843,7 +7850,7 @@
   const PREVIEW_PART = {stats: 'Stats', guns: 'Guns', items: 'Wardrobe and gear', garage: 'Garage', compendium: 'Compendium',
     discovery: 'Map discoveries', challenges: 'Challenges', gyms: 'Gym memberships', activities: 'Meditation spots',
     robberies: 'Robberies', fencing: 'Fencing', activities2: 'Activities', hoops: 'Basketball hoops', vehicles: 'Vehicle compendium',
-    collectibles: 'Collectibles', tasks: 'Optional tasks', gangs: 'Gang operations', stuntDiscovery: 'Stunts'};
+    collectibles: 'Collectibles', tasks: 'Optional tasks', gangs: 'Gang operations', sidemissions: 'Optional tasks recorded', stuntDiscovery: 'Stunts'};
   const previewFailureLabel = part => PREVIEW_PART[part] || sentence(String(part).replace(/[_-]+/g, ' '));
 
   // the code of the first refusal: detail is its repr(), FeatureError('item_limit') or SaveError('verify_failed')
@@ -8048,6 +8055,32 @@
         <div class="fields">${(C.fixes || []).map(card).join('')}</div></div>`;
   }
 
+  // ---- optional tasks recorded as done (engine/sidemissions.py, pull request #128 by NexusRisen, reworked for 1.51.0):
+  // GET /api/completion carries 'sidemissions' on a PS5 save; the pick goes in draftOf(file).completion.sidemissions as
+  // {experimental: true, tasks: [ids]}. Only tasks the save offers (state 'offered') can be picked, and only with the
+  // Completion tab's "Include experiments" switch on.
+  const OT_KIND = {objective: 'Objective', mission: 'Side mission'};
+  function optionalTasks(s) {
+    const C = S.comp[s.file]?.sidemissions;
+    if (!C) return '<p class="note">Not available for this save.</p>';
+    const n = k => nf.format(C.count?.[k] || 0);
+    const exp = !!S.compExp[s.file], pick = draftOf(s.file).completion.sidemissions, picked = new Set(pick?.tasks || []);
+    const offered = (C.tasks || []).filter(x => x.state === 'offered');
+    const head = `<div class="section-head"><h3>Record optional tasks as done</h3>${riskTag('nexus')}
+        <p>Marks optional tasks this save has on offer as done, the way the game records a finished one: the task’s record, its objective and its map pin. Each one counts towards OPTIONAL TASKS COMPLETED.</p>
+        <p>Only tasks the game recorded in game-written saves are listed, and only those this save offers now. Choice tasks, where taking one option closes the others, and the events under Missed events are never written.</p>
+        <p>Tested on a PS5 by NexusRisen: the save loads and plays. Not tested: whether the game still offers a recorded task, gives its reward, or carries on a side-mission strand. Keep a copy of the save.</p></div>
+      <p class="note">${n('done')} done, ${n('offered')} on offer now, ${n('not_offered')} not offered yet, ${nf.format((C.count?.withdrawn || 0) + (C.count?.refused || 0))} closed in this save.</p>`;
+    if (!exp) return `<div class="group">${head}<p class="why">Turn on “Include experiments” at the top of this tab to use it.</p></div>`;
+    if (!offered.length) return `<div class="group">${head}<p class="note">This save has no optional task on offer that Save Garage can record.</p></div>`;
+    const row = x => `<label class="opt-row ot-row"><input type="checkbox" data-ot-task="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''}>
+        <span class="opt-text"><span data-no-i18n>${esc(x.title || x.id)}</span><small>${esc(OT_KIND[x.kind] || '')}</small></span></label>`;
+    return `<div class="group">${head}
+      <div class="row"><button class="btn small" data-act="ot-all">Pick all ${nf.format(offered.length)} on offer</button>${picked.size ? '<button class="btn small" data-act="ot-none">Clear picks</button>' : ''}</div>
+      ${picked.size ? `<p class="note">${nf.format(picked.size)} picked. Save edits to apply them.</p>` : ''}
+      <div class="ot-list">${offered.map(row).join('')}</div></div>`;
+  }
+
   function panelCompletion(s) {
     const C = S.comp[s.file];
     const missing = Object.keys(C.errors || {});
@@ -8061,6 +8094,7 @@
         <p class="note">The same edits in finer steps, plus extras the checklist doesn’t count: map discoveries, gym memberships, convenience-store robberies, single challenge categories, and the experiments.</p>
         ${stuntGroups(s)}${compParts(s)}</details>
       <details class="more-opts" data-keep="compMissed" ${S.keep.compMissed ? 'open' : ''}><summary>Missed events</summary>${missedEvents(s)}</details>
+      ${S.comp[s.file].sidemissions ? `<details class="more-opts" data-keep="compTasks" ${S.keep.compTasks || draftOf(s.file).completion.sidemissions ? 'open' : ''}><summary>Record optional tasks</summary>${optionalTasks(s)}</details>` : ''}
       <details class="more-opts" data-keep="compFixes" ${(S.keep.compFixes ?? S.comp[s.file].storyFixes?.fixes?.some(f => f.canFix)) ? 'open' : ''}><summary>Story fixes</summary>${storyFixes(s)}</details>
       <details class="more-opts" data-keep="compCheats" ${S.keep.compCheats ? 'open' : ''}><summary>Cheats</summary>${cheatParts(s)}</details>
       <details class="more-opts" data-keep="compLeft" ${S.keep.compLeft ? 'open' : ''}><summary>What’s left to play in the game</summary>${leftToPlay(s) || '<p class="note">Not available for this save.</p>'}</details>`;
@@ -9574,7 +9608,7 @@
     fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', fixVariants: 'Weapon variants', consumables: 'Consumables',
     missingAmmo: 'Ammo', ammo: 'Ammo', money: 'Money', stats: 'Stats', raw: 'Save data', outfits: 'Saved outfits',
     outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events',
-    'completion.storyFixes': 'Story fixes', 'completion.cheats': 'Cheats', 'world.teleport': 'Teleport', 'world.fog': 'Map',
+    'completion.storyFixes': 'Story fixes', 'completion.cheats': 'Cheats', 'completion.sidemissions': 'Record optional tasks', 'world.teleport': 'Teleport', 'world.fog': 'Map',
     'world.levels': 'Strength, cardio and focus', 'world.growth': 'Health, stamina, melee and focus bars'};
   function badRequestMessage(part, field) {
     const p = String(part);
@@ -10370,6 +10404,7 @@
       cp.hoops && {label: 'Basketball hoops: all', value: '', newValue: 'scored'},
       cp.vehicles && {label: cp.vehicles.count === 'all' ? 'Vehicle compendium: every vehicle' : 'Vehicle compendium: up to 200 base models', value: '', newValue: 'discovered'},
       cp.collectibles && {label: 'Collectibles: ' + cp.collectibles.categories.join(', '), value: '', newValue: 'found'},
+      cp.sidemissions && {label: 'Optional tasks recorded as done (experimental)', value: '', newValue: nf.format((cp.sidemissions.tasks || []).length)},
       cp.awards && {label: 'Profile awards: all ' + (S.trophies[s.file]?.awards?.of ?? 54), value: S.trophies[s.file]?.awards?.done ?? '', newValue: 'completed'},
       ...Object.keys(cp.storyFixes || {}).filter(k => cp.storyFixes[k]).map(k => ({label: 'Story fix: ' + (S.comp[s.file]?.storyFixes?.fixes?.find(f => f.key === k)?.name || k), value: '', newValue: 'applied'})),
       ...cheatReview(cp.cheats, S.comp[s.file]?.cheats)].filter(Boolean);
@@ -10544,7 +10579,12 @@
     if (!b || b.disabled) return;
     const a = b.dataset.act;
     if (a === 'deleted') { S.deleted = b.checked; const up = $('[data-act="upload"]'); if (up) up.disabled = !((S.deleted || S.overwrite) && !running()); return; }
-    if (a === 'pick-exp') { S.compExp[S.slot] = b.checked; return; }
+    if (a === 'pick-exp') {
+      S.compExp[S.slot] = b.checked;
+      if (!b.checked && draftOf(S.slot).completion.sidemissions) { delete draftOf(S.slot).completion.sidemissions; renderPending(); renderCounts(); }
+      if (S.comp[S.slot]?.sidemissions) { S.mainKey = ''; renderMain(); $('[data-act="pick-exp"]')?.focus(); }
+      return;
+    }
     if (a === 'backup-service') {               // saved in data/config.json as backupService (false only)
       const on = b.checked;
       api('/api/backup/settings', {on}).then(v => { if (S.state) S.state.backupService = v; })
@@ -10815,6 +10855,14 @@
       return;
     }
     if (a === 'trophy-set-all') { setAllTrophies(S.slot); return; }
+    if (a === 'ot-all' || a === 'ot-none') {
+      const s = slotOf(S.slot), d = draftOf(s.file).completion, C = S.comp[s.file]?.sidemissions;
+      const ids = a === 'ot-all' ? (C?.tasks || []).filter(x => x.state === 'offered').map(x => x.id) : [];
+      if (ids.length && S.compExp[s.file]) d.sidemissions = {experimental: true, tasks: ids};
+      else delete d.sidemissions;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
     if (a === 'coll-add' || a === 'coll-undo') {
       const s = slotOf(S.slot), d = draftOf(s.file).completion, v = b.dataset.value;
       const cur = new Set(d.collectibles?.categories || []);
@@ -11571,6 +11619,15 @@
     if (el.dataset.wdWatch !== undefined) { S.wd.watch = el.checked; wdRender(true); $('[data-wd-watch]')?.focus(); }
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
+    if (el.dataset.otTask !== undefined && el.type === 'checkbox') {   // one optional task in or out (sidemissions.py)
+      const s = slotOf(S.slot), d = draftOf(s.file).completion, cur = new Set(d.sidemissions?.tasks || []);
+      if (el.checked) cur.add(el.dataset.otTask); else cur.delete(el.dataset.otTask);
+      if (cur.size && S.compExp[s.file]) d.sidemissions = {experimental: true, tasks: [...cur]};
+      else delete d.sidemissions;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      $(`[data-ot-task="${CSS.escape(el.dataset.otTask)}"]`)?.focus();
+      return;
+    }
     if (el.id === 'cheat-flag') onCheatFlag(el);
     if (el.dataset.sr !== undefined && el.type === 'checkbox') {   // one shooting-range course in or out
       const p = srPicked(S.slot);
