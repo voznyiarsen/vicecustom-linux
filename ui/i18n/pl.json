@@ -3086,7 +3086,6 @@
 "With Update automatically off, it checks only when you click Check for updates, and downloads a new version only when you click Update and restart. Every update is signed by the maintainer and checked before it installs. Updates never touch your saves, your backups or your sign-in.": "Gdy „Aktualizuj automatycznie” jest wyłączone, sprawdza tylko po kliknięciu „Sprawdź aktualizacje” i pobiera nową wersję tylko po kliknięciu „Zaktualizuj i uruchom ponownie”. Każda aktualizacja jest podpisana przez opiekuna projektu i sprawdzana przed instalacją. Aktualizacje nigdy nie zmieniają twoich zapisów, kopii zapasowych ani logowania.",
 "The version button at the top of the page shows the version you have and checks for updates.": "Przycisk wersji u góry strony pokazuje twoją wersję i sprawdza aktualizacje.",
 "Use Save Garage’s backup service if GarlicSaves is down or slow": "Używaj zapasowej usługi Save Garage, gdy GarlicSaves nie działa lub działa wolno",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or the job has waited 3 minutes in its queue, Save Garage’s own service at savegarage.dev does it instead. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Gdy GarlicSaves nie może odszyfrować, zaszyfrować ani ponownie podpisać zapisu albo zadanie czeka w jego kolejce 3 minuty, robi to własna usługa Save Garage na savegarage.dev. Zapis i jego ID konta PSN trafiają tam przez HTTPS, są przetwarzane tylko w pamięci i nie są przechowywane.",
 "GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.": "GarlicSaves nie zdążył wykonać jednego kroku tego zadania, więc zrobiła to zapasowa usługa Save Garage na savegarage.dev. Zapis został tam przetworzony tylko w pamięci i nie jest przechowywany.",
 "You cancelled this task.": "Anulowano to zadanie.",
 "It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again.": "Działa to tylko w zapisie, w którym ten region nie jest jeszcze odkryty: regionu, który już jest na mapie, nie da się ponownie zakryć.",
@@ -3924,5 +3923,17 @@
 "Fix {0} piece when I save": "Napraw {0} element przy zapisie",
 "Fix {0} pieces when I save": "Napraw elementy przy zapisie: {0}",
 "Piercings taken out of her looks (Lucia)": "Kolczyki usunięte z jej wyglądów (Lucia)",
-"Story hairstyle back to its base state (Lucia)": "Fryzura z fabuły przywrócona do stanu podstawowego (Lucia)"
+"Story hairstyle back to its base state (Lucia)": "Fryzura z fabuły przywrócona do stanu podstawowego (Lucia)",
+"Save Garage’s backup service is working on it": "Zapasowa usługa Save Garage nad tym pracuje",
+"Sending it to GarlicSaves": "Wysyłanie do GarlicSaves",
+"GarlicSaves is working on it": "GarlicSaves nad tym pracuje",
+"Waiting in GarlicSaves’ queue": "Czeka w kolejce GarlicSaves",
+"Number {0} in the queue": "Numer {0} w kolejce",
+"About {0} min {1} s to go": "Zostało około {0} min {1} s",
+"About {0} s to go": "Zostało około {0} s",
+"{0} min {1} s": "{0} min {1} s",
+"{0} s": "{0} s",
+"Trying the backup service": "Próba z usługą zapasową",
+"The first good result is used.": "Używany jest pierwszy dobry wynik.",
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Gdy GarlicSaves nie może odszyfrować, zaszyfrować ani ponownie podpisać zapisu albo zwleka z rozpoczęciem, robi to także własna usługa Save Garage na savegarage.dev i używany jest pierwszy dobry wynik. Zapis i identyfikator konta PSN trafiają tam przez HTTPS, są przetwarzane tylko w pamięci i nie są przechowywane."
 }

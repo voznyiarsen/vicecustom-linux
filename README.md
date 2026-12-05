@@ -344,19 +344,25 @@ That upload includes your PSN account ID, which is stored in the save. GarlicSav
 its own. Its consoles also work out the keys for each Data Transfer session. Every request to GarlicSaves carries the
 key of your GarlicSaves sign-in (below), so GarlicSaves knows which account it works for.
 
-**When GarlicSaves is down or slow.** If GarlicSaves can't decrypt, encrypt or re-sign a save because it is busy,
-down or unreachable, or the job has waited three minutes in its queue without starting, the official Save Garage
-downloads hand that one step to Save Garage's own backup service at savegarage.dev. The save then goes over HTTPS to
-savegarage.dev, together with your PSN account ID when it is encrypted or re-signed (as it would go to GarlicSaves), and
-is processed by savegarage.dev's server and a PS5 the Save Garage maintainer runs. The service holds the save in memory
-only while it works on it, doesn't store it, and logs nothing about it or your account beyond a count of jobs. When
-the backup steps in for a job still waiting in GarlicSaves' queue, GarlicSaves already has that save too: the job
-stays in its queue (it can't be called back), but Save Garage never uses its result. If the backup service is busy or
-can't do it, Save Garage goes on waiting for GarlicSaves, for up to 20 minutes a job. After the backup did a waiting
-job, the next steps in the following two minutes go to the backup service first, and to GarlicSaves only if the
-backup can't do them. The job log says each time the backup service is asked and whether it did the step. You can
-switch it off on the Sign in step ("Use Save Garage's backup service if GarlicSaves is down or slow"); then nothing
-goes to it. A build from source, or a fork, never uses it.
+**When GarlicSaves is down or slow.** Unless you have switched it off, the official Save Garage downloads can hand a
+decrypt, encrypt or re-sign to Save Garage's own backup service at savegarage.dev. From 1.51.0 that can happen sooner
+than before: when GarlicSaves can't do the step (busy, down, unreachable, or what it sent back isn't a save), at its
+first error rather than after several tries, and when GarlicSaves still hasn't started the job after about 15 seconds
+in its queue while the backup service says it is free (after a minute when the service can't say), or GarlicSaves says
+its queue is long. Before 1.51.0 that wait was three minutes. Only then does the save go over HTTPS to savegarage.dev,
+together with your PSN account ID when it is encrypted or re-signed (as it would go to GarlicSaves), to be processed by
+savegarage.dev's server and a PS5 the Save Garage maintainer runs. The service holds the save in memory only while it
+works on it, doesn't store it, and logs nothing about it or your account beyond a count of jobs. To decide, Save Garage
+may first ask savegarage.dev whether the service is free (at most every 10 seconds, and only once GarlicSaves is slow
+or failing); that request carries nothing of your save or your account. In these cases GarlicSaves keeps working on
+the same job: whichever finishes first is used, and only that one. The other is called off: GarlicSaves' job stays in
+its queue (it can't be called back) but its result is never downloaded. If the backup service is busy, Save Garage
+doesn't send it the save, and waits for GarlicSaves, for up to 20 minutes a job. After the backup did a job GarlicSaves
+was slow to start, the next steps in the following two minutes go to the backup service first, and to GarlicSaves too
+if the backup hasn't finished in 30 seconds. The job log, and the job's progress on the page, say which service is
+working on it and when the backup service is tried. You can switch it off on the Sign in step ("Use Save Garage's
+backup service if GarlicSaves is down or slow"); then nothing goes to it, not even the question whether it is free.
+A build from source, or a fork, never uses it.
 
 Nothing else is uploaded. The editor runs only on your computer, and by default only your computer can open it.
 Originals and backups stay in `%LOCALAPPDATA%\SaveGarage` on Windows, `~/Library/Application Support/SaveGarage`

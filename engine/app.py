@@ -180,13 +180,15 @@ def crypto_failover(op, phase, error):
     operation, the reason GarlicSaves gave (its type and HTTP status) and the fallback's error text, scrubbed by log."""
     service = getattr(W.fallback, 'SERVICE', 'the worker')
     if phase == 'start' and isinstance(error, garlic.QueueBusy):
-        log("GarlicSaves hasn't started this %s (%s), so %s is trying it first; if it can't, GarlicSaves does it"
-            % (op, error, service))
+        log("GarlicSaves hasn't finished this %s yet (%s), so %s is trying it too; the first good result is used, and "
+            "only that one" % (op, error, service))
     elif phase == 'start':
         if isinstance(error, garlic.JobTimedOut):
             why = str(error)
         elif isinstance(error, garlic.JobFailed):
             why = "its worker couldn't finish the image: %s" % str(error)[:120]
+        elif isinstance(error, garlic.BadResult):
+            why = "what it sent back isn't a save image"
         elif isinstance(error, garlic.RateLimited):
             why = 'it is limiting requests'
         elif isinstance(error, garlic.Unavailable):
@@ -202,6 +204,8 @@ def crypto_failover(op, phase, error):
                     JOB['backup'].append(op)
     elif phase == 'resume':
         log('Waiting for GarlicSaves to %s it instead' % op)
+    elif phase == 'superseded':
+        log("GarlicSaves finished the %s first, so %s's try was stopped and not used" % (op, service))
     else:
         log("%s couldn't %s it either: %s" % (service, op, str(error)[:200]))
 
@@ -316,7 +320,7 @@ STATE = {'console': None, 'paired': False, 'pairingStatus': 'unpaired', 'session
          'slots': [], 'skipped': [], 'users': [], 'readyToUpload': False, 'network': None, 'reuseSummary': None,
          'platform': None, 'encrypted': None}
 JOB = {'id': 0, 'kind': None, 'status': 'idle', 'stage': None, 'needPower': False, 'progress': None, 'error': None, 'hint': None, 'accounts': None,
-       'wait': None, 'log': [], 'backup': []}
+       'wait': None, 'log': [], 'backup': [], 'crypto': {}}
 CHOICE = {'event': threading.Event(), 'owner': None}      # the PS5 account picked on the download page
 CANCEL = threading.Event()                                  # set by /api/cancel, so a job waiting between tries stops
 G.stop = CANCEL                                             # ... and one waiting for a GarlicSaves save job (garlic.Cancelled)
@@ -568,7 +572,7 @@ def start_job(kind, fn):
         if JOB['status'] == 'running' or RESTART.is_set():      # nothing new starts while Save Garage restarts
             raise Fail('busy')
         JOB.update(id=JOB['id'] + 1, kind=kind, status='running', stage='starting', needPower=False, progress=None, error=None, hint=None, accounts=None,
-                   wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False, backup=[])
+                   wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False, backup=[], crypto={})
         CANCEL.clear()
 
     def failed(code, detail, part=None, field=None, slot=None):
@@ -968,7 +972,11 @@ def load_slot(sess, name, enc_path, backend=None):
     dec_root = sess / 'dec'
     for n in range(1, DECRYPT_TRIES + 1):
         try:
-            top = Path((backend or W).decrypt(str(enc_path), str(dec_root), on_status=lambda s: log('decrypt %s: %s' % (name, s))))
+            try:
+                top = Path((backend or W).decrypt(str(enc_path), str(dec_root), on_status=lambda s: log('decrypt %s: %s' % (name, s)),
+                                                  **({} if backend is not None else crypto_kw(name, 'decrypt'))))
+            finally:
+                crypto_end(name)
         except garlic.JobFailed as e:
             log('decrypt %s: the decrypt job failed (%s)' % (name, scrub(str(e))[:200]))
             raise Unreadable(name, 'decrypt', scrub(str(e))[:200])
@@ -1084,7 +1092,11 @@ def copy_to_user(sess, lib, entry_id, target):
             pass
         for attempt in range(RESIGN_TRIES + 1):
             try:
-                W.resign(str(src), account, str(dest), on_status=lambda s, n=src.name: log('resign %s: %s' % (n, s)))
+                try:
+                    W.resign(str(src), account, str(dest), on_status=lambda s, n=src.name: log('resign %s: %s' % (n, s)),
+                             **crypto_kw(src.name, 'resign'))
+                finally:
+                    crypto_end(src.name)
                 break
             except garlic.RateLimited as e:
                 if attempt == RESIGN_TRIES:
@@ -2171,28 +2183,99 @@ def patch_edits(body):
     return edits
 
 
+# Saves encrypted at the same time by "Save edits to all saves" (1.51.0). Each encrypt waits in GarlicSaves' queue, so
+# one after the other a batch waited for the queue once per save; two at a time it waits about half as long. The
+# backup service still gets one request at a time (garlic.FailoverGarlic's gate). The saves are still imported, and
+# their outcome decided, in order.
+ENCRYPT_AT_ONCE = 2
+
+
 def job_patch_many(items):
-    """Several saves' edits in one job, one after the other (issue #27). A save whose edits change nothing is passed over.
-    An Autosave that would get too big (save_autosave_too_big) is passed over too: the other saves are still saved, and
-    the job ends with that refusal, naming the Autosave (1.51.0: a manual save's edits copied to the Autosave by Copy to
-    other saves stopped "Save edits to all saves" before the manual save was saved). Any other refusal stops the job
-    there, and the saves before it stay saved."""
-    done, too_big = [], None
+    """Several saves' edits in one job (issue #27). A save whose edits change nothing is passed over. An Autosave that
+    would get too big (save_autosave_too_big) is passed over too: the other saves are still saved, and the job ends with
+    that refusal, naming the Autosave (1.51.0: a manual save's edits copied to the Autosave by Copy to other saves stopped
+    "Save edits to all saves" before the manual save was saved). Any other refusal stops the job there, and the saves
+    before it stay saved. The edits are applied one save after the other, then the edited saves are encrypted
+    ENCRYPT_AT_ONCE at a time and imported in order; a save whose encrypt fails stops the job at that save, as before
+    (the saves after it are not imported, and no new encrypt starts)."""
+    done, too_big, failure, prepared = [], None, None, []
     for n, (slot_file, edits) in enumerate(items, 1):
         stage('patching', slotFile=slot_file, slotIndex=n, slotCount=len(items))
         try:
-            job_patch(slot_file, edits)
-            done.append(slot_file)
+            ready = patch_prepare(slot_file, edits)
         except Fail as e:
             if e.code == 'no_change':
                 continue
-            failure = Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save %d of %d: %s)' % (n, len(items), slot_file),
-                           e.part, e.field, slot_file)
+            f = Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save %d of %d: %s)' % (n, len(items), slot_file),
+                     e.part, e.field, slot_file)
             if e.code == 'save_autosave_too_big' and len(items) > 1:
                 log('The Autosave would get too big, so its edits were not saved; the other saves go on.')
-                too_big = failure
+                too_big = f
                 continue
-            raise failure
+            failure = f
+            break
+        if ready is None:                        # kept on this computer (an encrypted-file session): nothing to encrypt
+            done.append(slot_file)
+        else:
+            prepared.append((n, slot_file, ready))
+    if len(prepared) == 1:                       # one save: encrypted and imported as Save edits does it
+        n, slot_file, ready = prepared[0]
+        try:
+            patch_finish(ready)
+            done.append(slot_file)
+        except Fail as e:
+            failure = Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save %d of %d: %s)' % (n, len(items), slot_file),
+                           e.part, e.field, slot_file)
+    elif prepared:
+        stage('encrypting', slotFile=prepared[0][1], slotIndex=prepared[0][0], slotCount=len(items))
+        sess = Path(STATE['session'])
+        results = [None] * len(prepared)
+        ended = [threading.Event() for _ in prepared]
+        lock, at = threading.Lock(), {'next': 0, 'stop': False}
+
+        def worker():
+            while True:
+                with lock:
+                    i = at['next']
+                    if i >= len(prepared) or at['stop']:
+                        return
+                    at['next'] += 1
+                try:
+                    results[i] = ('ok', encrypt_slot(sess, prepared[i][2]['slot'], prepared[i][2]['mod']))
+                except BaseException as e:
+                    results[i] = ('err', e)
+                    with lock:
+                        at['stop'] = True        # no new encrypt starts after one failed
+                finally:
+                    ended[i].set()
+        threads = [threading.Thread(target=worker, daemon=True) for _ in range(min(ENCRYPT_AT_ONCE, len(prepared)))]
+        for t in threads:
+            t.start()
+        try:
+            for i, (n, slot_file, ready) in enumerate(prepared):
+                while not ended[i].wait(0.2):
+                    if not any(t.is_alive() for t in threads):
+                        break
+                kind, val = results[i] or ('err', None)
+                if kind == 'err':
+                    if val is None:              # never started: an earlier one failed
+                        break
+                    if isinstance(val, Fail):
+                        failure = Fail(val.code, (val.detail + ' ' if val.detail else '') + '(save %d of %d: %s)'
+                                       % (n, len(items), slot_file), val.part, val.field, slot_file)
+                    else:
+                        failure = val
+                    break
+                stage('importing', slotFile=slot_file, slotIndex=n, slotCount=len(items))
+                patch_finish(ready, val)
+                done.append(slot_file)
+        finally:
+            with lock:
+                at['stop'] = True
+            for t in threads:                    # an encrypt still running ends (or is cancelled) before the job does
+                t.join()
+    if failure is not None:
+        raise failure
     if too_big:                                  # slotCount stays: the page says the Autosave's part of several saves didn't fit
         stage('ready_to_upload' if done else 'patching', slotFile=None, slotIndex=None)
         raise too_big
@@ -2205,6 +2288,16 @@ def job_patch(slot_file, edits):
     """edits: what savedit.apply takes (money, ammo, stats, guns, items, consumables, outfits, garage, completion, world, raw), always applied
     to the original slot. An Autosave whose memory.dat would pass savedit.AUTOSAVE_MAX is refused (save_autosave_too_big),
     whatever the edits are."""
+    ready = patch_prepare(slot_file, edits)
+    if ready is None:
+        return
+    patch_finish(ready)
+    stage('ready_to_upload')
+
+
+def patch_prepare(slot_file, edits):
+    """A save's edits applied in its mod/ copy, ready to encrypt: {'slot', 'mod', 'edits', 'plog'}; None when the session
+    keeps edits on this computer (an encrypted-file session: saved already, stage local_saved)."""
     sess = Path(STATE['session'])
     slot = slot_by_file(slot_file)
     if not slot:
@@ -2240,20 +2333,29 @@ def job_patch(slot_file, edits):
             slot.update(modified=True, applied=edits, changes=summarize(plog))
             enc_refresh()                       # an encrypted export made before this is out of date now
         stage('local_saved')
-        return
+        return None
     mod = sess / 'mod' / Path(slot['dir']).name
     if mod.exists():
         shutil.rmtree(mod)
     shutil.copytree(slot['dir'], mod)
     (mod / slot['inner']).write_bytes(data)
-    encrypt_and_import(sess, slot, mod)
-    changes = summarize(plog)
+    return {'slot': slot, 'mod': mod, 'edits': edits, 'plog': plog}
+
+
+def patch_finish(ready, enc=None):
+    """Encrypt an edited save and import it into the transfer (or import enc, encrypt_slot's image of it, when given),
+    and mark the save saved."""
+    sess, slot, edits = Path(STATE['session']), ready['slot'], ready['edits']
+    if enc is None:
+        encrypt_and_import(sess, slot, ready['mod'])
+    else:
+        import_slot(sess, slot, enc)
+    changes = summarize(ready['plog'])
     for suffix, kept in zip(SAVED_EDITS, (edits, changes)):
         (sess / 'mod' / (slot['file'] + suffix)).write_text(json.dumps(kept), 'utf-8')
     with LOCK:
         slot['modified'] = True; slot['applied'] = edits; slot['changes'] = changes
         STATE['readyToUpload'] = True
-    stage('ready_to_upload')
 
 
 LOCAL_PREVIOUS = {}
@@ -2604,7 +2706,45 @@ def cloud_risk(image, folder):
 
 
 def encrypt_and_import(sess, slot, mod):
+    """Encrypt an edited save's folder (or reuse its cached image) and import it into the transfer; the image's path."""
+    return import_slot(sess, slot, encrypt_slot(sess, slot, mod))
+
+
+def crypto_kw(key, op, check=None):
+    """What a save job on W takes for the page (state.job.crypto[key]: which service is working on it, its place in
+    GarlicSaves' queue or its ETA when GarlicSaves gives them, and since when) and, with GarlicSaves' backup, the check
+    each service's result must pass before it is used (garlic.FailoverGarlic)."""
+    since = time.time()
+
+    def tell(info):
+        with LOCK:
+            if JOB.get('status') != 'running':
+                return
+            JOB.setdefault('crypto', {})[key] = {
+                'op': op, 'service': info.get('service') or 'garlic', 'status': info.get('status'),
+                'position': info.get('position'), 'eta': info.get('eta'), 'since': since}
+    kw = {}
+    fn = getattr(getattr(W, op, None), '__func__', None)     # only W's own job methods take these (not a stand-in)
+    if isinstance(W, garlic.FailoverGarlic) and fn is getattr(garlic.FailoverGarlic, op):
+        kw['on_progress'] = tell
+        if check is not None:
+            kw['check'] = check
+    elif isinstance(W, garlic.Garlic) and fn is getattr(garlic.Garlic, op):
+        kw['on_progress'] = lambda info: tell(dict(info, service='garlic'))
+    tell({'service': 'garlic', 'status': 'sending'})
+    return kw
+
+
+def crypto_end(key):
+    with LOCK:
+        (JOB.get('crypto') or {}).pop(key, None)
+
+
+def encrypt_slot(sess, slot, mod):
+    """An edited save's folder -> its encrypted image, or the cached one when the same folder was encrypted for the same
+    account before (slotreuse). {'path', 'reused', 'alloc', 'cache', 'mod'} for import_slot."""
     make_room(mod, slot['inner'])
+
     alloc = normalize_allocation(mod, slot['file'])
     cache = slotreuse.scope(console_dir(), STATE['user']['id'], STATE['title'], slot['file'])
     try:
@@ -2621,10 +2761,7 @@ def encrypt_and_import(sess, slot, mod):
             saved = None
     if saved:
         slot['cloudRisk'] = False
-        stage('importing')
-        run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(STATE['entryId']), slot['file'], str(saved)])
-        log('Reused packaged slot ' + slot['file'])
-        return saved
+        return {'path': Path(saved), 'reused': True, 'alloc': alloc, 'cache': cache, 'mod': mod}
     (sess / 'mod').mkdir(exist_ok=True)
     z = sess / 'mod' / (slot['file'] + '.zip')
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
@@ -2635,16 +2772,30 @@ def encrypt_and_import(sess, slot, mod):
                 zf.write(fp, fp.relative_to(mod.parent).as_posix())
     stage('encrypting')
     enc = sess / 'enc'; enc.mkdir(exist_ok=True)
-    out = W.encrypt(str(z), slot['account'], str(enc / slot['file']), on_status=lambda s: log('encrypt: ' + s))
+    many = (JOB.get('slotCount') or 1) > 1
+    try:
+        out = W.encrypt(str(z), slot['account'], str(enc / slot['file']),
+                        on_status=lambda s: log('encrypt%s: %s' % (' ' + slot['file'] if many else '', s)),
+                        **crypto_kw(slot['file'], 'encrypt', check=lambda p: allocation_warning(p, alloc)))
+    finally:
+        crypto_end(slot['file'])
     image_size_note(sess, slot['file'], Path(out))
     slot['cloudRisk'] = bool(allocation_warning(out, alloc, slot['file']))
+    return {'path': Path(out), 'reused': False, 'alloc': alloc, 'cache': cache, 'mod': mod}
+
+
+def import_slot(sess, slot, enc):
+    """Import encrypt_slot's image into the transfer (and remember a new one in the slot cache); its path."""
     stage('importing')
-    run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(STATE['entryId']), slot['file'], out])
+    run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(STATE['entryId']), slot['file'], str(enc['path'])])
+    if enc['reused']:
+        log('Reused packaged slot ' + slot['file'])
+        return enc['path']
     try:
-        slotreuse.remember_pair(cache, Path(out), mod, slot['account'])
+        slotreuse.remember_pair(enc['cache'], enc['path'], enc['mod'], slot['account'])
     except (OSError, ValueError):
         log('Could not cache the packaged slot.')
-    return Path(out)
+    return enc['path']
 
 
 def backup_digest(path):
@@ -3439,6 +3590,9 @@ def public_state(polling=False):
         if s['console']:
             s['console']['sameSubnet'] = same_subnet(s['console']['host'])
         s['job'] = json.loads(json.dumps(JOB)); s['job']['log'] = s['job']['log'][-40:]
+        now = time.time()
+        for c in (s['job'].get('crypto') or {}).values():      # seconds since the save job started, for the page
+            c['elapsed'] = max(0, int(now - c.pop('since', now)))
         s['xboxCloud'] = xbox_cloud().public() if getattr(REQUEST, 'loopback', False) else {'supported': False}
         s['titles'] = GTA_TITLES
         s['rememberPairing'] = remember_pairing()

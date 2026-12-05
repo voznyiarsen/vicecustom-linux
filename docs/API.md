@@ -52,7 +52,8 @@ The whole app state, polled about once a second by the UI.
     "applied": {"money": [], "ammo": [], "stats": []} | null
   }],
   "job": {"id": 3, "kind": "download", "status": "running", "stage": "need_power", "needPower": true,
-          "progress": {"files": 2, "total": 5} | null, "hint": null, "error": null, "wait": null, "log": [], "backup": []},
+          "progress": {"files": 2, "total": 5} | null, "hint": null, "error": null, "wait": null, "log": [], "backup": [],
+          "crypto": {}},
   "skipped": [{"file": "sdimg_SAVEDATASARC0003", "subtitle": "Mission name", "why": "damaged", "savedAt": "2026-11-23T16:50:01Z" | null}],   // story saves left out: "damaged" or "layout"
   "users": [{"id": "1447854d", "name": "Name"}],   // the users of the PS5 the session came from (its transfer data)
   "fileCount": 11,                                    // saves of the downloaded account, all of which go back to the PS5
@@ -77,15 +78,28 @@ have. The save goes with it (and, to encrypt or re-sign, the PSN account ID), ov
 for the request only and stores nothing. `available` is `true` only in an official build (it carries the relay token)
 without a worker of the user's own in `config.json`; `on` is the user's setting (`config.json` `"backupService"`,
 on unless `false`; `/api/backup/settings`). It needs a GarlicSaves sign-in, and while `on` is `false` nothing goes to
-it. A save job still queued at GarlicSaves after 180 seconds (`Health.JOB_BUSY`) tries the backup early, once: the
-GarlicSaves job is left in its queue (there is no way to call it back) and its result is never downloaded, so only one
-result is used. If that early try succeeds, the next decrypt, encrypt or re-sign jobs in the 120 seconds after it go to
-the backup first. An early try asks the relay once: a busy (503) or rate-limited (429) answer, or none, ends it at once,
-Save Garage goes on waiting for the same GarlicSaves job (or sends it to GarlicSaves, when it went to the backup
-first), and no early try is made for the next 300 seconds. A GarlicSaves job gets 20 minutes in all; `/api/cancel`
-stops the wait (`cancelled`). The job log says each time the backup is asked, whether it did the step, and when
-GarlicSaves goes on with the job instead. `job.backup` lists the operations it finished (`"decrypt"`, `"encrypt"`, or
-`"resign"`).
+it. From 1.51.0 a job is a race of at most two tries (`garlic.FailoverGarlic`): GarlicSaves first, and the backup too
+(a hedge, asking the relay once) as soon as GarlicSaves answers a 5xx or nothing (GarlicSaves is asked again meanwhile),
+says the job is number 3 or later in its queue or 45 s or more from starting (when it gives those numbers; its worker
+API gave neither as of 1.51.0), or has kept it queued 15 seconds, still being sent after 45, or on a worker for 120,
+while the relay's `GET /relay/status` says it is idle. A relay that can't say (no such endpoint, no answer) gets the
+hedge after 60 seconds queued; one that says it is busy, has a queue, is down or off gets none. Whichever finishes first
+with a result that passes the app's check (a PFS image of whole 64 KiB blocks for an encrypt) is used, and only it:
+each try writes to a path of its own and only the winner's is moved into place; the other is called off (GarlicSaves'
+job is left in its queue, as there is no way to call it back, and its result is never downloaded; the relay request is
+cut) and what it wrote is removed. When GarlicSaves fails in a way that isn't about the save or the sign-in (a rate
+limit, 5xx, no answer, a 20-minute timeout, a result that isn't a save image, or the worker's CoW step), the backup does
+the job with its usual patience; after a hedge that found it busy, it gets that one more try. A refusal (400, 401/403)
+ends the job without the backup. One backup request at a time goes out from one installation. If a hedge did the job
+while GarlicSaves still had it queued, the next jobs in the 120 seconds after go to the backup first, and to GarlicSaves
+too after 30 seconds or at once if the backup fails. A busy (503) or rate-limited (429) answer, or none, to a hedge holds
+hedges off for 300 seconds. `/api/cancel` stops both at once (`cancelled`). The job log says each time the backup is
+asked, whether it did the step, and when GarlicSaves finished first or goes on with the job instead. `job.backup` lists
+the operations it finished (`"decrypt"`, `"encrypt"`, or `"resign"`). `job.crypto` (1.51.0) has one entry per save job
+running, by the save's file name: `{"op", "service": "garlic" | "backup" | "both", "status": "sending" | "queued" |
+"running" | ..., "position", "eta", "elapsed"}`, `position` and `eta` (seconds) only when GarlicSaves gives them,
+`elapsed` the seconds since the job started. "Save edits to all saves" encrypts two saves at a time and imports them in
+order.
 
 `garlicHealth` says how GarlicSaves has been answering lately, from Save Garage's own requests only (nothing is sent to
 find out): `state` is `ok`, `slow` (keys took 10 s or more, or a decrypt, encrypt or re-sign job waited a minute or more
@@ -686,7 +700,7 @@ World tab sets the levels in it).
 | `/api/console/last` | none | Selects the PS5 used last (`last_console.json`) when it answers, as `/api/console` does: `{"found": true, "state": …}`, else `{"found": false}` |
 | `/api/pair` | none | Starts pairing (once per console and firmware) |
 | `/api/pair/settings` | `{"remember": true \| false}` | Saves `rememberPairing` in `config.json` (default `true`; `false` stores pairings in a private temp folder deleted on exit) and returns the updated state |
-| `/api/backup/settings` | `{"on": true \| false}` | Lets Save Garage's backup service step in when GarlicSaves can't do a decrypt, encrypt or re-sign, or has kept one queued for 3 minutes (`true`, the default), or keeps it out (`false`, saved as `"backupService": false` in `config.json`); returns `backupService` |
+| `/api/backup/settings` | `{"on": true \| false}` | Lets Save Garage's backup service step in when GarlicSaves can't do a decrypt, encrypt or re-sign, or is slow to (`true`, the default; see `backupService` above), or keeps it out (`false`, saved as `"backupService": false` in `config.json`); returns `backupService` |
 | `/api/pair/forget` | none | Removes the saved pairing for the selected console and firmware and returns the updated state |
 | `/api/download` | optional `{"reuse": true}` | Downloads, backs up and decrypts the GTA VI saves (`reuse`: see [Download reuse](#download-reuse)) |
 | `/api/retry-decrypt` | none | Retries GarlicSaves decryption on the latest restorable download for the selected PS5 that still has undecrypted story saves (matching the account recorded in `download-entry.txt`), without reconnecting to the PS5. Refused with `no_pending_download` when none is waiting |

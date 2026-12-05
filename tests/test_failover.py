@@ -3,6 +3,7 @@ from the local worker when GarlicSaves is rate limited, busy or too slow. Nothin
 (Garlic.derive stubbed) and a fake local worker stand in."""
 import socket
 import sys
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -171,180 +172,376 @@ class FailoverRouting(unittest.TestCase):
         self.assertEqual(w.calls, [('decrypt', ('image', 'outdir'), {'on_status': 'cb'})])
 
 
-class SaveQueueFailover(unittest.TestCase):
-    def setUp(self):
-        self.elapsed = 0.0
-        clock = SimpleNamespace(monotonic=lambda: self.elapsed, sleep=self.sleep)
-        clock_patch = patch.object(garlic, 'time', clock)
-        clock_patch.start()
-        self.addCleanup(clock_patch.stop)
+K = 100.0          # the race's waits are scaled: one second of the real job is 10 ms here
 
+
+class FakeBackup:
+    """The fallback for the race tests: writes its own image (or folder) to the path it is given, after `delay` real
+    seconds, or raises what it is told to. status: what it says of itself (None: it can't say)."""
+    BUSY_TRIES = 4
+    STOPPABLE = True
+
+    def __init__(self, delay=0.0, raise_on=None, state=None):
+        self.delay, self.raise_on, self.state = delay, raise_on or {}, state
+        self.calls, self.stops, self.active, self.most = [], [], 0, 0
+        self.lock = threading.Lock()
+
+    def status(self):
+        return self.state or 'unknown'
+
+    def _do(self, op, out, kw, write):
+        with self.lock:
+            self.calls.append((op, kw.get('busy_tries')))
+            self.active += 1
+            self.most = max(self.most, self.active)
+        stop = kw.get('stop')
+        self.stops.append(stop)
+        try:
+            if stop is not None and stop.wait(self.delay) or stop is None and time.sleep(self.delay):
+                raise garlic.Cancelled()
+            err = self.raise_on.get(op)
+            if err is not None:
+                raise err() if callable(err) and isinstance(err, type) else err
+            return write(out)
+        finally:
+            with self.lock:
+                self.active -= 1
+
+    def encrypt(self, ws, account, out, on_status=None, **kw):
+        return self._do('encrypt', out, kw, lambda p: Path(p).write_bytes(B_IMAGE) and p)
+
+    def resign(self, image, account, out, on_status=None, **kw):
+        return self._do('resign', out, kw, lambda p: Path(p).write_bytes(B_IMAGE) and p)
+
+    def decrypt(self, image, out_dir, on_status=None, **kw):
+        def write(d):
+            (Path(d) / 'slot').mkdir(parents=True, exist_ok=True)
+            (Path(d) / 'slot' / 'test.txt').write_text('backup')
+            return str(Path(d) / 'slot')
+        return self._do('decrypt', out_dir, kw, write)
+
+
+G_IMAGE = b'\0' * 8 + b'\x0b\x2a\x33\x01' + b'G' * (0x10000 - 12)
+B_IMAGE = b'\0' * 8 + b'\x0b\x2a\x33\x01' + b'B' * (0x10000 - 12)
+
+
+def pfs_check(path):
+    if Path(path).is_file() and Path(path).read_bytes()[8:12] != b'\x0b\x2a\x33\x01':
+        raise ValueError('not a save image')
+
+
+class SaveQueueFailover(unittest.TestCase):
+    """garlic.FailoverGarlic's race (1.51.0): GarlicSaves first, the backup too once GarlicSaves is slow or in trouble,
+    the first good result used and only it. GarlicSaves' requests are stubbed; every wait is scaled down by K."""
+
+    def setUp(self):
+        self.t0 = time.monotonic()
         self.status = lambda: 'queued'
-        self.primary = garlic.Garlic('https://garlic.invalid', 'k' * 32, '')
-        self.primary._submit = Mock(return_value='j1')
-        self.primary._json = Mock(side_effect=lambda *a, **k: {'status': self.status()})
-        self.primary._result = Mock(side_effect=self.write_result)
-        self.backup = Recorder('W')
+        self.result = G_IMAGE
+        g = self.primary = garlic.Garlic('https://garlic.invalid', 'k' * 32, '')
+        g.CHECK_EVERY = ((None, 1.5 / K),)
+        g.RUNNING_EVERY = 1.5 / K
+        g.DOWN_WAITS = (3 / K, 6 / K, 9 / K)
+        g.SAVE_JOB_TIMEOUT = 20 * 60 / K
+        g.QUEUE_BACKOFF = 120 / K
+        g.stop = threading.Event()
+        g._submit = Mock(return_value='j1')
+        g._json = Mock(side_effect=lambda *a, **k: {'status': self.status()})
+        g._result = Mock(side_effect=self.write_result)
+        self.backup = FakeBackup(delay=7 / K)
         self.notes = []
-        self.router = garlic.FailoverGarlic(self.primary, self.backup, notify=lambda *note: self.notes.append(note))
+        self.router = self.make(self.backup)
         out = tempfile.TemporaryDirectory()
         self.addCleanup(out.cleanup)
         self.out = Path(out.name)
 
-    def sleep(self, seconds):
-        self.elapsed += seconds
+    def make(self, backup, **kw):
+        r = garlic.FailoverGarlic(self.primary, backup, notify=lambda *note: self.notes.append(note[:2]), **kw)
+        for name in ('EARLY_HOLD', 'HEDGE_AFTER', 'SEND_HEDGE', 'EARLY_AFTER', 'RUN_HEDGE', 'PRIMARY_DELAY', 'STATUS_EVERY'):
+            setattr(r, name, getattr(garlic.FailoverGarlic, name) / K)
+        r.TICK = 0.002
+        return r
 
-    @staticmethod
-    def write_result(job_id, dest):
+    def v(self):
+        """Seconds of the real job since the test started."""
+        return (time.monotonic() - self.t0) * K
+
+    def write_result(self, job_id, dest, stop=None):
         with zipfile.ZipFile(dest, 'w') as z:
-            z.writestr('slot/test.txt', 'synthetic')
+            if dest.endswith('image.zip'):
+                z.writestr('slot/test.txt', 'garlic')
+            else:
+                z.writestr('image', self.result)
+
+    def encrypt(self, name='out', router=None, **kw):
+        out = self.out / name
+        self.assertEqual((router or self.router).encrypt('ws.zip', 'account', str(out), **kw), str(out))
+        return out.read_bytes()
 
     def decrypt(self):
         return self.router.decrypt('image', str(self.out))
 
-    def test_queued_job_switches_early_and_next_job_skips_the_primary_until_backoff_ends(self):
-        self.assertEqual(self.decrypt(), 'W:decrypt')
-        self.assertEqual(self.elapsed, 180)
-        self.assertIsInstance(self.notes[0][2], garlic.QueueBusy)
-        self.primary._result.assert_not_called()
-        self.assertEqual(self.router.encrypt('workspace', 'account', 'output'), 'W:encrypt')
+    def leftovers(self):
+        return sorted(p for p in os.listdir(self.out) if p.startswith('.'))
+
+    # ---- when the backup starts
+    def test_a_backup_that_cant_say_is_tried_once_queued_a_minute_and_the_next_job_goes_backup_first(self):
+        self.assertEqual(self.encrypt(), B_IMAGE)
+        self.assertGreaterEqual(self.v(), 60)
+        self.assertLess(self.v(), 100)
+        self.assertEqual(self.backup.calls, [('encrypt', 1)])               # an early try asks once
+        self.assertEqual(self.notes[0], ('encrypt', 'start'))
+        self.primary._result.assert_not_called()                           # GarlicSaves' result is never fetched
+        self.assertTrue(self.primary.queue_busy())
+        self.assertEqual(self.encrypt('out2'), B_IMAGE)                    # the window: the backup first
         self.primary._submit.assert_called_once()
-
-        self.elapsed += 120
+        time.sleep(130 / K)
         self.status = lambda: 'done'
-        self.assertEqual(self.decrypt(), str(self.out / 'slot'))
+        self.assertEqual(self.encrypt('out3'), G_IMAGE)
         self.assertEqual(self.primary._submit.call_count, 2)
-        self.assertEqual([op for op, _, _ in self.backup.calls], ['decrypt', 'encrypt'])
+        self.assertEqual(self.leftovers(), [])
 
-    def test_a_running_job_switches_at_the_twenty_minute_deadline(self):
+    def test_an_idle_backup_starts_after_fifteen_seconds(self):
+        self.backup.state = 'idle'
+        self.assertEqual(self.encrypt(), B_IMAGE)
+        self.assertGreaterEqual(self.v(), 15 + 7)
+        self.assertLess(self.v(), 45)
+
+    def test_a_busy_backup_gets_no_hedge_and_garlicsaves_finishes(self):
+        self.backup.state = 'busy'
+        self.status = lambda: 'queued' if self.v() < 200 else 'done'
+        self.assertEqual(self.encrypt(), G_IMAGE)
+        self.assertEqual(self.backup.calls, [])
+
+    def test_a_long_queue_by_garlicsaves_own_numbers_starts_the_backup_at_once(self):
+        self.backup.state = 'idle'
+        self.primary._json = Mock(side_effect=lambda *a, **k: {'status': 'queued', 'queue_position': 12})
+        self.assertEqual(self.encrypt(), B_IMAGE)
+        self.assertLess(self.v(), 15)
+        self.assertIn(('encrypt', 'start'), self.notes)
+
+    def test_a_5xx_from_garlicsaves_starts_the_backup_at_once_while_garlicsaves_is_asked_again(self):
+        answers = iter([garlic.Unavailable(503)] + [{'status': 'queued'}] * 10000)
+
+        def poll(*a, **k):
+            x = next(answers)
+            if isinstance(x, Exception):
+                raise x
+            return x
+        self.primary._json = Mock(side_effect=poll)
+        self.assertEqual(self.encrypt(), B_IMAGE)
+        self.assertLess(self.v(), 15)
+        self.assertGreater(self.primary._json.call_count, 1)               # GarlicSaves was asked again meanwhile
+
+    def test_a_running_job_goes_to_the_backup_at_the_deadline(self):
+        self.primary.SAVE_JOB_TIMEOUT = 300 / K             # 20 minutes in the app; shorter here
         self.status = lambda: 'running'
-        self.assertEqual(self.decrypt(), 'W:decrypt')
-        self.assertEqual(self.elapsed, 20 * 60)
-        self.assertIsInstance(self.notes[0][2], garlic.JobTimedOut)
+        self.assertEqual(self.encrypt(), B_IMAGE)
+        self.assertGreaterEqual(self.v(), 300)
+        self.assertEqual(self.backup.calls, [('encrypt', None)])            # after GarlicSaves failed: the usual patience
+        self.assertEqual(self.router.failovers['encrypt'], 1)
         self.primary._result.assert_not_called()
         self.assertFalse(self.primary.queue_busy())
 
-    def test_a_failed_early_backup_continues_polling_the_same_job(self):
+    # ---- one result
+    def test_garlicsaves_finishing_while_the_backup_runs_wins_and_the_backup_is_called_off(self):
+        self.backup.delay = 1000 / K
+        self.status = lambda: 'queued' if self.v() < 80 else 'done'
+        self.assertEqual(self.encrypt(), G_IMAGE)
+        self.assertLess(self.v(), 120)                                     # not held up by the backup
+        self.assertTrue(self.backup.stops[0].is_set())                     # its request was cut
+        self.assertIn(('encrypt', 'superseded'), self.notes)
+        time.sleep(0.05)
+        self.assertEqual(self.leftovers(), [])
+        self.primary._result.assert_called_once()
+
+    def test_the_backup_finishing_first_means_garlicsaves_result_is_never_fetched(self):
+        self.status = lambda: 'queued' if self.v() < 300 else 'done'
+        self.assertEqual(self.encrypt(), B_IMAGE)
+        time.sleep(0.05)
+        self.primary._result.assert_not_called()
+        self.assertEqual(sorted(os.listdir(self.out)), ['out'])
+
+    def test_both_finishing_at_once_use_exactly_one_result(self):
+        for i in range(25):
+            self.primary.set_queue_busy(False)
+            barrier = threading.Barrier(2)
+            self.backup.state = 'idle'
+            self.backup.delay = 0
+            orig_result = self.write_result
+
+            def garlic_result(job_id, dest, stop=None):
+                orig_result(job_id, dest, stop)
+                barrier.wait(5)
+            self.primary._result = Mock(side_effect=garlic_result)
+            gate = {'go': False}
+            self.status = lambda: 'done' if gate['go'] else 'queued'
+            real = self.backup.encrypt
+
+            def backup_encrypt(*a, **kw):
+                gate['go'] = True
+                barrier.wait(5)                                             # both have their result at the same moment
+                return real(*a, **kw)
+            b = FakeBackup(state='idle')
+            b.encrypt = backup_encrypt
+            router = self.make(b)
+            data = self.encrypt('slot%d' % i, router=router)
+            self.assertIn(data, (G_IMAGE, B_IMAGE))
+            time.sleep(0.02)
+            self.assertEqual(sorted(p for p in os.listdir(self.out) if p.startswith('slot%d' % i) or p.startswith('.slot%d' % i)),
+                             ['slot%d' % i])
+        self.assertEqual(self.leftovers(), [])
+
+    def test_each_save_gets_its_own_result(self):
+        self.backup.state = 'idle'
+
+        class Own(FakeBackup):
+            def encrypt(self, ws, account, out, on_status=None, **kw):
+                return self._do('encrypt', out, kw, lambda p: Path(p).write_bytes(ws.encode() * 0x4000) and p)
+        router = self.make(Own(delay=7 / K, state='idle'))
+        a, b = self.out / 'SARC0000', self.out / 'SARC0001'
+        outs = {}
+        ts = [threading.Thread(target=lambda n, p: outs.__setitem__(n, router.encrypt(n, 'account', str(p))), args=x)
+              for x in (('A', a), ('B', b))]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join(10)
+        self.assertEqual((a.read_bytes()[:1], b.read_bytes()[:1]), (b'A', b'B'))
+        self.assertEqual(router.fallback.most, 1)                          # one backup request at a time, never two
+
+    def test_a_wrong_result_from_garlicsaves_goes_to_the_backup(self):
+        self.status = lambda: 'done'
+        self.result = b'X' * 0x10000                                       # no PFS magic: the app's check refuses it
+        self.assertEqual(self.encrypt(check=pfs_check), B_IMAGE)
+        self.assertEqual(self.backup.calls, [('encrypt', None)])
+        self.assertEqual(self.leftovers(), [])
+
+    def test_a_wrong_result_from_both_raises_the_checks_own_error(self):
+        self.status = lambda: 'done'
+        self.result = b'X' * 0x10000
+
+        class Wrong(FakeBackup):
+            def encrypt(self, ws, account, out, on_status=None, **kw):
+                return self._do('encrypt', out, kw, lambda p: Path(p).write_bytes(b'Y' * 0x10000) and p)
+        with self.assertRaises(ValueError):
+            self.encrypt(router=self.make(Wrong()), check=pfs_check)
+        time.sleep(0.02)
+        self.assertEqual(os.listdir(self.out), [])
+
+    # ---- when the backup fails
+    def test_a_failed_hedge_lets_garlicsaves_go_on_with_the_same_job(self):
         self.backup.raise_on['decrypt'] = garlic.Unavailable(503)
-        self.status = lambda: 'pending' if self.elapsed < 210 else 'done'
+        self.status = lambda: 'pending' if self.v() < 210 else 'done'
         self.assertEqual(self.decrypt(), str(self.out / 'slot'))
-        self.assertEqual(self.elapsed, 210)
+        self.assertEqual((self.out / 'slot' / 'test.txt').read_text(), 'garlic')
         self.assertEqual(len(self.backup.calls), 1)
         self.primary._submit.assert_called_once()
-        self.primary._result.assert_called_once_with('j1', str(self.out / 'image.zip'))
-        self.assertFalse(self.primary.queue_busy())
+        self.primary._result.assert_called_once()
+        self.assertEqual([n[1] for n in self.notes], ['start', 'failed', 'resume'])
+        self.assertEqual(self.leftovers(), [])
 
-    def test_a_failed_backup_first_attempt_submits_to_the_primary(self):
-        self.primary.queue_busy_until = 120
+    def test_a_failed_backup_first_try_sends_the_job_to_garlicsaves(self):
+        self.primary.set_queue_busy(True)
         self.backup.raise_on['decrypt'] = garlic.NetworkError('network: no answer')
         self.status = lambda: 'done'
         self.assertEqual(self.decrypt(), str(self.out / 'slot'))
         self.assertEqual(len(self.backup.calls), 1)
         self.primary._submit.assert_called_once()
-        self.assertFalse(self.primary.queue_busy())
 
-    def test_backup_setting_prevents_switching_early_and_on_timeout(self):
-        self.primary.queue_busy_until = 120
-        self.router.allowed = lambda: False
-        with self.assertRaises(garlic.JobTimedOut):
-            self.decrypt()
-        self.assertEqual(self.elapsed, 20 * 60)
-        self.primary._submit.assert_called_once()
-        self.assertEqual(self.backup.calls, [])
+    def test_a_busy_hedge_gets_one_more_try_once_garlicsaves_fails(self):
+        tries = iter([relayworker_busy(), None])
 
+        class Once(FakeBackup):
+            def encrypt(self, ws, account, out, on_status=None, **kw):
+                e = next(tries)
+                if e:
+                    self.calls.append(('encrypt', kw.get('busy_tries')))
+                    raise e
+                return super().encrypt(ws, account, out, **kw)
+        router = self.make(Once(state='idle'))
+        self.primary._json = Mock(side_effect=lambda *a, **k: {'status': 'queued'} if self.v() < 40 else
+                                  (_ for _ in ()).throw(garlic.Unavailable(503)))
+        self.assertEqual(self.encrypt(router=router), B_IMAGE)
+        self.assertEqual(router.fallback.calls, [('encrypt', 1), ('encrypt', None)])
 
-    # ---- review of pull request #122 (1.50.0): one result per operation, the setting, cancel, the window
-    def test_the_original_job_finishing_while_the_backup_runs_is_never_used(self):
-        polls = []
-        self.primary._json = Mock(side_effect=lambda *a, **k: polls.append(self.elapsed) or {'status': self.status()})
-
-        def backup_encrypt(ws, account, out_path, **kw):
-            self.status = lambda: 'done'                    # GarlicSaves finishes the same save meanwhile
-            self.elapsed += 40
-            Path(out_path).write_bytes(b'B' * 0x1000)
-            return out_path
-        self.backup.encrypt = backup_encrypt
-        out = self.out / 'slot'
-        self.assertEqual(self.router.encrypt('ws.zip', 'account', str(out)), str(out))
-        self.assertEqual(out.read_bytes(), b'B' * 0x1000)    # the backup's image, and only it
-        self.primary._result.assert_not_called()             # GarlicSaves' result is never downloaded
-        self.assertEqual(max(polls), 180)                    # and its job is not asked about again
-        self.assertEqual(sorted(os.listdir(self.out)), ['slot'])
-
-    def test_each_slot_gets_its_own_result_in_the_backup_first_window(self):
-        def backup_encrypt(ws, account, out_path, **kw):
-            Path(out_path).write_bytes(ws.encode() * 0x400)
-            return out_path
-        self.backup.encrypt = backup_encrypt
-        a, b = self.out / 'SARC0000', self.out / 'SARC0001'
-        self.assertEqual(self.router.encrypt('A', 'account', str(a)), str(a))     # queued 180 s: the backup did it
-        self.assertEqual(self.router.encrypt('B', 'account', str(b)), str(b))     # the window: the backup first
-        self.assertEqual((a.read_bytes()[:1], b.read_bytes()[:1]), (b'A', b'B'))
-        self.primary._submit.assert_called_once()
-        self.primary._result.assert_not_called()
-
-    def test_a_failed_early_backup_uses_the_original_result_once(self):
-        def backup_decrypt(*a, **k):
-            self.status = lambda: 'done'                    # GarlicSaves finished while the backup was failing
-            raise garlic.Unavailable(503)
-        self.backup.decrypt = backup_decrypt
-        self.assertEqual(self.decrypt(), str(self.out / 'slot'))
-        self.primary._result.assert_called_once()
-        self.assertEqual([n[1] for n in self.notes], ['start', 'failed', 'resume'])
-
-    def test_any_error_from_the_early_backup_leaves_the_job_to_garlicsaves(self):
+    def test_any_error_from_a_hedge_leaves_the_job_to_garlicsaves(self):
         self.backup.raise_on['decrypt'] = OSError('disk full')
-        self.status = lambda: 'queued' if self.elapsed < 200 else 'done'
+        self.status = lambda: 'queued' if self.v() < 100 else 'done'
         self.assertEqual(self.decrypt(), str(self.out / 'slot'))
         self.assertEqual(len(self.backup.calls), 1)
+
+    def test_a_refusal_from_garlicsaves_ends_the_race_and_never_uses_the_backup(self):
+        self.backup.state = 'idle'
+        self.backup.delay = 1000 / K
+        self.primary._json = Mock(side_effect=lambda *a, **k: {'status': 'queued'} if self.v() < 30 else
+                                  (_ for _ in ()).throw(garlic.KeyDisabled(401)))
+        with self.assertRaises(garlic.KeyDisabled):
+            self.encrypt()
+        self.assertTrue(self.backup.stops[0].is_set())
+        time.sleep(0.05)
+        self.assertEqual(os.listdir(self.out), [])
+
+    def test_a_cow_failure_goes_to_the_backup_and_garlicsaves_error_stands_if_it_fails_too(self):
+        self.status = lambda: 'done'
+        self.primary._json = Mock(return_value={'status': 'failed', 'error': 'Cannot finalize the populated CoW image'})
+        self.assertEqual(self.encrypt(), B_IMAGE)
+        self.backup.raise_on['encrypt'] = garlic.JobFailed('backup: no')
+        with self.assertRaises(garlic.JobFailed) as e:
+            self.encrypt('out2')
+        self.assertIn('CoW', str(e.exception))
+
+    # ---- the setting and Cancel
+    def test_switched_off_nothing_goes_to_the_backup_early_or_late(self):
+        self.router.allowed = lambda: False
+        self.primary.set_queue_busy(True)
+        self.primary.SAVE_JOB_TIMEOUT = 300 / K
+        with self.assertRaises(garlic.JobTimedOut):
+            self.encrypt()
+        self.assertGreaterEqual(self.v(), 300)
+        self.primary._submit.assert_called_once()
+        self.assertEqual(self.backup.calls, [])
 
     def test_switched_off_while_the_job_waits_sends_nothing(self):
         on = {'v': True}
         self.router.allowed = lambda: on['v']
-        self.status = lambda: on.update(v=self.elapsed < 100) or ('queued' if self.elapsed < 400 else 'done')
+        self.status = lambda: on.update(v=self.v() < 10) or ('queued' if self.v() < 400 else 'done')
         self.assertEqual(self.decrypt(), str(self.out / 'slot'))
         self.assertEqual(self.backup.calls, [])
         self.assertEqual(self.notes, [])
 
-    def test_cancel_stops_the_wait_and_nothing_goes_to_the_backup(self):
-        stop = {'set': False}
-
-        def wait(seconds):
-            self.elapsed += seconds
-            stop['set'] = self.elapsed >= 60
-            return stop['set']
-        self.primary.stop = SimpleNamespace(is_set=lambda: stop['set'], wait=wait)
+    def test_cancel_stops_both_at_once_and_leaves_nothing(self):
+        self.backup.state = 'idle'
+        self.backup.delay = 1000 / K
+        threading.Timer(40 / K, self.primary.stop.set).start()
         with self.assertRaises(garlic.Cancelled):
-            self.decrypt()
-        self.assertLess(self.elapsed, 70)
-        self.assertEqual(self.backup.calls, [])
+            self.encrypt()
+        self.assertLess(self.v(), 60)
+        self.assertTrue(self.backup.stops[0].is_set())
+        time.sleep(0.05)
+        self.assertEqual(os.listdir(self.out), [])
         self.assertNotIsInstance(garlic.Cancelled(), garlic.GarlicError)
 
     def test_the_backup_first_window_runs_from_when_the_backup_finished(self):
-        def slow_backup(*a, **k):
-            self.elapsed += 100
-            return 'W:decrypt'
-        self.backup.decrypt = slow_backup
-        self.assertEqual(self.decrypt(), 'W:decrypt')
-        self.assertEqual(self.elapsed, 280)
-        self.elapsed = 390
+        self.backup.delay = 100 / K
+        self.assertEqual(self.decrypt(), str(self.out / 'slot'))
         self.assertTrue(self.primary.queue_busy())
-        self.elapsed = 400
+        time.sleep(130 / K)
         self.assertFalse(self.primary.queue_busy())
+        self.primary.set_queue_busy(True)
         self.primary.key = None                             # signed out: GarlicSaves' window means nothing
-        self.elapsed = 300
         self.assertFalse(self.primary.queue_busy())
 
     def test_a_resign_still_queued_goes_to_the_backup_once(self):
-        def backup_resign(image, account, out_path, **kw):
-            Path(out_path).write_bytes(b'R' * 0x1000)
-            return out_path
-        self.backup.resign = backup_resign
         out = self.out / 'resigned'
         self.assertEqual(self.router.resign('image', 'account', str(out)), str(out))
-        self.assertEqual(out.read_bytes(), b'R' * 0x1000)
+        self.assertEqual(out.read_bytes(), B_IMAGE)
         self.primary._result.assert_not_called()
         self.assertEqual(self.router.failovers['resign'], 1)
+
+
+def relayworker_busy():
+    return garlic.Unavailable(503)
 
 
 class SlayerCarrier(unittest.TestCase):

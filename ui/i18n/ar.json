@@ -3086,7 +3086,6 @@
 "With Update automatically off, it checks only when you click Check for updates, and downloads a new version only when you click Update and restart. Every update is signed by the maintainer and checked before it installs. Updates never touch your saves, your backups or your sign-in.": "عندما يكون «التحديث تلقائيًا» متوقفًا، لا يبحث إلا عندما تنقر «البحث عن تحديثات»، ولا ينزّل إصدارًا جديدًا إلا عندما تنقر «التحديث وإعادة التشغيل». كل تحديث موقَّع من المشرف على المشروع ويُفحص قبل تثبيته. لا تمسّ التحديثات أبدًا ملفات حفظك أو نسخك الاحتياطية أو تسجيل دخولك.",
 "The version button at the top of the page shows the version you have and checks for updates.": "يعرض زر الإصدار أعلى الصفحة إصدارك ويبحث عن تحديثات.",
 "Use Save Garage’s backup service if GarlicSaves is down or slow": "استخدام خدمة Save Garage الاحتياطية عند تعطل GarlicSaves أو بطئه",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or the job has waited 3 minutes in its queue, Save Garage’s own service at savegarage.dev does it instead. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "عندما لا يستطيع GarlicSaves فك تشفير ملف حفظ أو تشفيره أو إعادة توقيعه، أو تبقى المهمة 3 دقائق في قائمة انتظاره، تقوم بذلك خدمة Save Garage نفسها على savegarage.dev. يُرسل ملف الحفظ ومعرّف حساب PSN الخاص به إليها عبر HTTPS، ويُعالَجان في الذاكرة فقط ولا يُخزَّنان.",
 "GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.": "لم يستطع GarlicSaves تنفيذ خطوة من هذه المهمة في الوقت المناسب، لذلك نفّذتها خدمة Save Garage الاحتياطية على savegarage.dev. عولج ملف الحفظ هناك في الذاكرة فقط ولم يُخزَّن.",
 "You cancelled this task.": "أُلغيت هذه المهمة.",
 "It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again.": "لا يعمل هذا إلا في ملف حفظ لم تُكشف فيه تلك المنطقة بعد: المنطقة الموجودة على الخريطة بالفعل لا يمكن تغطيتها مرة أخرى.",
@@ -3924,5 +3923,17 @@
 "Fix {0} piece when I save": "أصلح {0} قطعة عند الحفظ",
 "Fix {0} pieces when I save": "أصلح {0} قطع عند الحفظ",
 "Piercings taken out of her looks (Lucia)": "ثقوب أُزيلت من إطلالاتها (لوسيا)",
-"Story hairstyle back to its base state (Lucia)": "تسريحة القصة عادت إلى حالتها الأساسية (لوسيا)"
+"Story hairstyle back to its base state (Lucia)": "تسريحة القصة عادت إلى حالتها الأساسية (لوسيا)",
+"Save Garage’s backup service is working on it": "خدمة Save Garage الاحتياطية تعمل عليه",
+"Sending it to GarlicSaves": "جارٍ الإرسال إلى GarlicSaves",
+"GarlicSaves is working on it": "GarlicSaves يعمل عليه",
+"Waiting in GarlicSaves’ queue": "في انتظار دوره في طابور GarlicSaves",
+"Number {0} in the queue": "رقم {0} في الطابور",
+"About {0} min {1} s to go": "بقي نحو {0} د {1} ث",
+"About {0} s to go": "بقي نحو {0} ث",
+"{0} min {1} s": "{0} د {1} ث",
+"{0} s": "{0} ث",
+"Trying the backup service": "تجربة الخدمة الاحتياطية",
+"The first good result is used.": "تُستخدم أول نتيجة سليمة.",
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "عندما لا يستطيع GarlicSaves فك تشفير ملف حفظ أو تشفيره أو إعادة توقيعه، أو يتأخر في البدء به، تقوم به أيضًا خدمة Save Garage الخاصة على savegarage.dev، وتُستخدم أول نتيجة سليمة. يذهب ملف الحفظ ومعرّف حساب PSN إليها عبر HTTPS، ويُعالَجان في الذاكرة فقط ولا يُخزَّنان."
 }
