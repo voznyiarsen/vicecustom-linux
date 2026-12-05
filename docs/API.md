@@ -485,11 +485,15 @@ line's `confidence` is `verified`, `inferred`, `experimental` or `counter_only`;
 values a genuinely completed save holds; scores aren't written) and race challenges stay `inferred`. Races and drones
 are `experimental` (1.49.0, not tested on a PS5 yet): the page picks `full` for them, as for `verified` lines, and `full`
 needs `unverified_ok`. On races, `full` also writes the game's own race results in ContentPools for the races whose
-ContentIds are known (the Hit 'n' Run VC pool and one Mud Club race, with the VC best-finish ints), at the end of each
+ContentIds are known (the Hit 'n' Run VC pool, three Mud Club races, the Animal Crackers pool and four Gellhorn Raceway
+races, with the VC best-finish ints), at the end of each
 pool's list, skipping a pool the game hasn't created, and checks them after writing; the races line has `records` (per
 pool: `pool`, `label`, `present`, `known`, `won`, `contents`) and the log a `race_records` entry (`added` per pool,
-`ints`, `skipped`). On drones, `full` marks every route flown (`completionstate` 1, an attempt) and every venue found,
-as the one route the 100% save flew for real holds it; best times aren't written. The counters of both lines are raised
+`ints`, `skipped`). On drones, `full` marks every route flown under par (`completionstate` 3, an attempt) and every
+venue found, and writes each route's own result (finished and passed_bronze for 42 ContentIds in the droneracing pool),
+as a save with all 42 routes flown by hand holds them (1.51.0; 1.49.0 and 1.50.0 wrote `completionstate` 1 and no
+records, which left the routes not done in the venue list; the new write is not tested on a PS5 yet); the drones line
+has `records` too and the log's `race_records` entry `"drones": "untested"`; best times aren't written. The counters of both lines are raised
 to their recount and never lowered, so `full` after an earlier `counter` pick doesn't count anything twice. Each shooting-range item also has `id`
 (`<range>/<tier>`, such as `rodgersalienrange/master`) and `rangeLabel` (its range's name in the game text). The
 Completion choice `{"activities2": {"lines": ["shootingranges"], "level": "full", "courses": [ids]}}` writes only those
@@ -687,7 +691,7 @@ World tab sets the levels in it).
 | `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}, "items": {...}, "garage": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns`, `items` and `garage` among them). Garage cars a compendium doesn't list yet are added to it, which can move the figure |
 | `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "consumables": {...}, "missingAmmo": {...}, "outfits": {...}, "garage": {...}, "fixVariants": true, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `consumables` the Ammo tab's consumables to fill (below), `missingAmmo` ordinary ammo types to add at a full load (below), `outfits` the Wardrobe and gear section's saved outfits (below), `garage` the Garage section's cars and properties (below), `fixVariants: true` makes the weapon variants the characters own equippable (their unlock state to 15, as above; for saves an older version added variants to; refused with `save_unlock_layout` when the lists aren't as expected), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes |
 | `/api/patch-many` | `{"items": [{"slot": "…", "money": [...], …}, …]}` | Saves several saves' edits in one job, one save after the other (at most 32, each save once). Each item is what `/api/patch` takes. While it runs, `job.slotFile`, `job.slotIndex` and `job.slotCount` say which save it is on. A save whose edits change nothing is passed over; any other refusal stops the job there (its `detail` ends with `(save n of N: file)`), and the saves before it stay saved |
-| `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet (bank, Family Savings, bed stash or a character's cash), at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `consumables` edit keeps, per character, the consumables that save's character has fewer of than the most (`"all"` becomes those ids); a character whose inventory that save can't change is named in `skipped` with the reason. A `missingAmmo` edit keeps, per character, the ordinary ammo types that save's character doesn't carry yet (`"all"` becomes those ids). An `outfits` edit keeps, per character, the outfits whose slot is empty in that save (`"all"` becomes those ids); one it has already is dropped, one whose slot holds another outfit there is named in `skipped` (`slot_in_use`, with a `count`), and a save whose saved outfits are laid out otherwise is named with `outfits_layout`. A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. Its `plates` aren't copied (they name one save's own cars); a car added with a `plate` keeps it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
+| `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet (bank, Family Savings, bed stash or a character's cash), at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `consumables` edit keeps, per character, the consumables that save's character has fewer of than the most (`"all"` becomes those ids); a character whose inventory that save can't change is named in `skipped` with the reason. A `missingAmmo` edit keeps, per character, the ordinary ammo types that save's character doesn't carry yet (`"all"` becomes those ids). An `outfits` edit keeps, per character, the outfits whose slot is empty in that save (`"all"` becomes those ids); one it has already is dropped, one whose slot holds another outfit there is named in `skipped` (`slot_in_use`, with a `count`), and a save whose saved outfits are laid out otherwise is named with `outfits_layout`. A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. A Standout add needs a new explicitly chosen garage spot, so it is left out with `standout_needs_spot`. Its `plates` aren't copied (they name one save's own cars); a car added with a `plate` keeps it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
 | `/api/restore` | none, or `{"slot": "…", "selectionId": "…"}` | Puts the original saves back, ready to send. With `slot`, only that save's original goes back and only its edits are forgotten (its `applied` and `changes`); the other saves keep theirs, and `job.slotFile` names it. A `slot` that isn't in the open download is refused with `bad_slot`, and a `selectionId` that isn't the open one's with `selection_changed` |
 | `/api/local-open?name=…` | The decrypted file (`application/octet-stream`, up to 32 MiB) | Opens a decrypted save file (`SARC0001`, `memory.dat`) on its own; see [Saves on this computer](#saves-on-this-computer) |
 | `/api/local-reopen` | `{"id": "…"}` | Opens a file saved on its own again |
@@ -798,6 +802,9 @@ to the PS5 unchanged. When no story save can be read the download ends with `dec
 bytes 52-55 of its power request, issue #7) when the computer's network adapter for it has no link-local IPv6 address
 sets `job.hint` to `{"code": "local_ipv6", "adapter": "<adapter name, or empty>", "platform": "win32" | "darwin" | "linux"}`
 (pull request #14); the job keeps waiting (stage `waiting_console`), and the next connection from the PS5 clears it.
+The page then names the adapter and the two ways out: IPv6 on for it, or the experimental IPv4 send-back (`"ipv4": true`
+on `/api/upload`), with a button that cancels the waiting send-back and starts it again with that on. It isn't turned
+on by itself: no PS5 that asks for the newer answer is known to have sent back with the older one yet.
 The adapter's addresses come from psutil; on Windows, when psutil can't be loaded, from Windows itself (PowerShell's
 `Get-NetIPAddress`, pull request #18). Sending back ends with `adapter_query_failed` when that fails too, and with
 `tool_failed` when psutil is missing on another system.
@@ -812,7 +819,10 @@ ends with `upload_incomplete`, naming them. When every file is confirmed whole b
 #125), the send ends with `upload_unconfirmed` instead, with the same detail: the save is usually complete on the PS5. A new connection from the PS5 starts the count again, unless every file and
 the PS5's finish notification are in already; then nothing more is waited for. A close before any file arrived keeps
 the job waiting at `waiting_console` with `job.hint` `upload_no_files_yet` (unless a network hint above is showing); the
-next connection from the PS5, or a file arriving after all, clears it. When the PS5 made a request before that close
+next connection from the PS5, or a file arriving after all, clears it. When the PS5 had read the save list (the
+transfer catalogue, or the save headers too) before that close, the hint is `upload_save_on_ps5` (1.51.0): the PS5's
+"no data to transfer" (CE-120064-3), which a GTA VI save still on the PS5 causes; the page leads with deleting it. With
+the experimental replace option the same close is `upload_overwrite_rejected`. When the PS5 made a request before that close
 that the transfer code had no answer for, and no file had started since (pull request #40, GitHub issue #43), the hint
 is `upload_no_files_unsupported` instead, which the page shows as the same message with a note under it. Such a
 request is a control or data request the transfer code doesn't support, or a user registry key it has no value for
@@ -907,6 +917,12 @@ Every key may be left out, and every edit is checked against the save before any
 Out-of-range values are `out_of_range`, wrong types `bad_value`, and unknown keys in a character's object
 `bad_request` (other keys of `world` are ignored); in the job's error they carry the `save_` prefix. Applying the
 same edits again changes nothing.
+
+A `save_bad_request` from any part of a patch (1.51.0) says which part and what in it: `job.error.part` is the part as
+the body names it (`garage`, `items`, `outfitEditor`, `equip`, `completion.missedEvents`, `world.teleport`,
+`world.lucia`, ...), `job.error.field` what was refused (the refusal's own detail, the check's error such as
+`KeyError: 'character'`, or else the engine line, `garage.py line 1533`), and `job.error.detail` both with the engine
+line: `garage: add[0]: ... (garage.py line 1533)`. The page names the part in its message and shows the field.
 
 ### Guns to add (Ammo tab)
 
@@ -1249,6 +1265,18 @@ record when the car first spawns. `"auto"` uses the donor unless it still carrie
 nitrous or upgrade words in the stream, listed in `upgrades`), and for an edition car means `"none"`. `"donor"` for a
 model without one is refused (`no_donor`).
 
+**Standout vehicles** (pull request #92 by DKSus17, 1.51.0). An `add` with `"standout": "<preset hash>"` picks the
+generated recipe for that model and preset (`engine/standoutdata.py`, 54 of them). It requires `"experimental": true`
+and a specific indoor spot in a standard garage the save already owns, such as `"1d285cdb:0"` (`bad_spot` otherwise).
+It always builds a record from the recipe's parts, so it cannot be combined with `"record": "none"`, `edition`,
+`police`, `variant` or a custom trunk (`bad_request`). Like every car Save Garage adds, it goes in without a tracker
+word or tracker row. The same model, saved preset, spec and ordered parts already in the spot make the add a no-op.
+An unknown recipe gives `unknown_standout` (the police standouts, such as the Valiant Tempesta, are added with
+`"police": true` and `"variant"` instead), and one that fails its checks gives `invalid_standout` before any edits in
+the request are made. `GET /api/garage` lists them as `standouts`: `[{"model", "preset", "name", "bytes", "children",
+"registered", "plate", "image"}]` (`image`: the photo's file name in `ui/art/standouts`, or null). See
+[Standout vehicles](standout.md) for recipe sources and PS5 test results.
+
 **Plates** (built on NexusRisen's pull request #38 and HelloMoon-1's pull request #41). A plate is the record's tag-7
 TLV, 8 bytes, which the game draws one position each; on a Leonida plate the state emblem covers positions 4 and 5. So
 the game writes its plates as 3 characters, 2 blanks, 3 characters: `EN4  76T`, its vanity-style `ZR0  FKS`, its
@@ -1400,7 +1428,9 @@ the planned rows (each list's columns, Items, ParentGuids), every other inventor
 checksums right.
 
 **Budgets.** Items may grow up to `money.ITEM_MAX` as for guns and items (4,095 less the 300 kept free where money.py
-has no `ITEM_MAX`): `item_limit`. At most 40 vehicles, as the phone lists (`vehicle_limit`). app.py refuses every
+has no `ITEM_MAX`): `item_limit`. At most 40 vehicles, as the phone lists (`vehicle_limit`): every vehicle row counts, impounded, stored
+and undelivered edition cars too, so it can refuse with spots free. With no free garage spot left but a story
+safehouse's parking free, an add without `"experimental": true` is `parking_only` (1.51.0; it was `no_free_spot`). app.py refuses every
 Autosave edit whose memory.dat would pass `savedit.AUTOSAVE_MAX` (`autosave_too_big`); with `"autosave": true` the
 engine checks the same limit itself.
 

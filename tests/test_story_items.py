@@ -34,7 +34,7 @@ class Catalogue(unittest.TestCase):
         text = (ROOT / 'engine' / 'itemcatalog.py').read_text(encoding='utf-8')
         new, n = G.build(text)
         self.assertEqual(new, text)                          # tools/gen_storyitems.py --check
-        self.assertEqual(n, 146)                             # 133 + Credit Check's four masks (1.49.0) + 8 around Thrillbillies and the Cellerica cap (1.50.0)
+        self.assertEqual(n, 147)                             # 133 + Credit Check's four masks (1.49.0) + 8 around Thrillbillies and the Cellerica cap (1.50.0) + Fresh Evidence's gloves (1.51.0)
         self.assertEqual(G.build(new)[0], new)               # idempotent
 
     def test_tagged_garments(self):
@@ -47,7 +47,7 @@ class Catalogue(unittest.TestCase):
             self.assertIn(CODE[who], e['c'])
             self.assertEqual(e['k'], 'clothing')
             self.assertEqual(e['tg'][-1], 'story')
-            self.assertIn(e['tg'][0], ('game', 'edited'))
+            self.assertIn(e['tg'][0], ('game', 'edited', 'gamedata'))   # gamedata: Jason Blue Surgeon Gloves (1.51.0)
         # 'sn' only on these, and the weapon kits keep their own 'story' tags (no note)
         self.assertEqual({e['id'] for e in itemcatalog.ITEMS if 'sn' in e}, set(want))
         self.assertEqual(sum(1 for e in itemcatalog.ITEMS if 'story' in e['tg'] and e['k'] == 'weapon_kit'), 47)
@@ -65,7 +65,7 @@ class Catalogue(unittest.TestCase):
 
     def test_notes_name_a_mission_or_window(self):
         for g, d in G.STORY.items():
-            self.assertRegex(d['note'], r'Bird in the Hand|Chapter \d')
+            self.assertRegex(d['note'], r'Bird in the Hand|Chapter \d|Fresh Evidence')   # Fresh Evidence: its chapter isn't known yet
             self.assertNotIn('—', d['note'])             # no em dashes
 
 
@@ -171,6 +171,26 @@ class Page(unittest.TestCase):
         self.assertIn('story: false', js)                    # "Include story items" starts off
         self.assertIn('watch: false', js)                    # and "Include luxury watches"
         self.assertIn("t === 'story' && e.sn", js)           # the note shows on the Story tag
+
+
+class FreshEvidenceGloves(unittest.TestCase):
+    """1.51.0 (.pedro22 on Discord): Jason Blue Surgeon Gloves 0x8C8642BF from Fresh Evidence. In the game's data the blue
+    disposable gloves (glovesdisposable_mr1_000) of two of Jason's outfits, in no save on the development machine: added
+    by tools/gen_gamewardrobe.py (gamedata, the catalogue's gloves slot) and tagged story by tools/gen_storyitems.py."""
+    def test_in_the_catalogue(self):
+        e = items.ITEMS[0x8c8642bf]
+        self.assertEqual((e['k'], e['l'], e['c'], e['s'], e['cat'], e['tg']), ('clothing', 4, 'J', 'f5da1b9e', 'bags', ['gamedata', 'story']))
+        self.assertIn('Fresh Evidence', e['sn'])
+        self.assertIn('Not tested on a PS5', e['sn'])
+        self.assertEqual(G.wanted()['8c8642bf'][0], 'freshevidence')
+
+    def test_named_and_found(self):
+        import garmentnames
+        import equip
+        self.assertEqual(garmentnames.label(0x8c8642bf), 'Jason Blue Surgeon Gloves')
+        self.assertIn('8c8642bf', items.clothing_ids('jason'))
+        self.assertNotIn('8c8642bf', items.clothing_ids('lucia'))
+        self.assertEqual(equip.SLOT_NAME[0xf5da1b9e], 'slotid_wardrobe_gloves')
 
 
 if __name__ == '__main__':

@@ -56,6 +56,11 @@ HOW A STORY GRANT WAS FOUND (game-written saves only; the scan scripts stay outs
     game data names the mission: the intro scene of Climbing the Cellerichain (csc_mlm_dlvr1, content 5f4ae7b9, Andy's
     Cellerica deliveries; its text table has "Open the essentials kit"), clip dictionary
     scripted@complex_character_strands@csc_mlm_dlvr1@ig3_intro, puts this cap on LUCIA with a HAT prop in Andy's hands.
+  * freshevidence (1.51.0, a player's report): Jason Blue Surgeon Gloves 8c8642bf (.pedro22 on Discord: Fresh Evidence
+    gives them). The game data has them as glovesdisposable_mr1_000, colour tag blue, in two of Jason's outfits
+    (a88c7397, dea6e463: a zipped hoodie, cargo trousers and crewneck T-shirt, the second with a balaclava); no save on
+    the development machine holds them, so the grant isn't seen in a save. Added by tools/gen_gamewardrobe.py (tag
+    gamedata), not tested on a PS5.
 GAME DATA (1.50.0; the decoded game files stay outside the repository, only the ids below are used)
   The story outfits are player_story000_00 (Lucia, 272) and player_story000_01 (Jason, 232) in packs.rpf; each has an
   id, an outfit type hash shared by both characters' versions, and its parts' wardrobe item ids. Two links to missions:
@@ -94,11 +99,12 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CATALOG = ROOT / 'engine' / 'itemcatalog.py'
 MARK = 'STORY GARMENTS:'
-PARA = [MARK + ' 146 garments the story gives (tag story, with sn: when the game gives it), from consecutive',
+PARA = [MARK + ' 147 garments the story gives (tag story, with sn: when the game gives it), from consecutive',
         '  wardrobe rows the game wrote for both characters at once in three playthroughs; Bird in the Hand\'s outfit and the',
         '  sets around it (the mission\'s script names that outfit), and the Chapter 3 and 4 wardrobe sets; the four masks of',
         '  Credit Check\'s mask choice (1.49.0); the 8 garments given around Thrillbillies, the Mud Club race, and Lucia\'s',
-        '  Cellerica cap from Climbing the Cellerichain (1.50.0) (tools/gen_storyitems.py says how they were found).',
+        '  Cellerica cap from Climbing the Cellerichain (1.50.0); Jason\'s Blue Surgeon Gloves from Fresh Evidence (1.51.0, a',
+        '  player\'s report) (tools/gen_storyitems.py says how they were found).',
         '  The 26 luxury watches (garment_s01_watch*, 14 for Lucia, 12 for Jason) are tagged watch (1.50.0, issue #116): gang',
         '  hideouts hand them out, so the bulk adds leave them out unless they are included.']
 
@@ -144,6 +150,11 @@ STORY = {
                 'this cap in its essentials kit; owning it before may clash with that step',
         'lucia': '8d2fbcf5',                            # casual cap fr1_009_003, put on Lucia in csc_mlm_dlvr1's intro scene
         'jason': ''},
+    'freshevidence': {
+        'note': 'Fresh Evidence gives these (reported by a player; the game wears them in two of Jason\'s outfits); '
+                'owning them before the mission may clash with it. Not tested on a PS5',
+        'lucia': '',
+        'jason': '8c8642bf'},                           # Jason Blue Surgeon Gloves, glovesdisposable_mr1_000 blue (1.51.0)
 }
 CODE = {'lucia': 'L', 'jason': 'J'}
 WATCH_PREFIX = 'garment_s01_watch'

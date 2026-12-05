@@ -536,8 +536,10 @@ def forget_pairing():
 
 # ---------------- background jobs ----------------
 class Fail(Exception):
-    def __init__(self, code, detail=''):
-        super().__init__(code); self.code, self.detail = code, detail
+    """part and field: for save_bad_request, the part of the edit that was refused and what in it (savedit.named), which
+    the page's message names."""
+    def __init__(self, code, detail='', part=None, field=None):
+        super().__init__(code); self.code, self.detail, self.part, self.field = code, detail, part, field
 
 
 # A decrypt or encrypt job GarlicSaves turned down (garlic.GarlicRefused) ends with these codes; an invalid request is 'internal'.
@@ -554,9 +556,13 @@ def start_job(kind, fn):
                    wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False, backup=[])
         CANCEL.clear()
 
-    def failed(code, detail):
+    def failed(code, detail, part=None, field=None):
         log('FAIL %s %s' % (code, detail))
         error = {'code': code, 'detail': scrub(detail)[:300]}
+        if part:                                # the part of the edit a save_bad_request was about, and what in it (savedit.named)
+            error['part'] = str(part)[:80]
+            if field:
+                error['field'] = scrub(field)[:120]
         if code in LIMIT_CODES and G.limited():  # when the rate limit ends (issue #49: GarlicSaves can ask for an hour)
             error['until'] = round(time.time() + G.limit_left())
         with LOCK:
@@ -568,7 +574,7 @@ def start_job(kind, fn):
             with LOCK:
                 JOB.update(status='done', needPower=False, accounts=None)
         except Fail as e:
-            failed(e.code, e.detail)
+            failed(e.code, e.detail, e.part, e.field)
         except garlic.NotSignedIn:              # a backstop: no job that needs the key starts without one, and Sign out waits
             failed('not_signed_in', '')
         except garlic.Cancelled:                # Cancel while a GarlicSaves save job was waited for
@@ -2152,7 +2158,7 @@ def job_patch_many(items):
         except Fail as e:
             if e.code == 'no_change':
                 continue
-            raise Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save %d of %d: %s)' % (n, len(items), slot_file))
+            raise Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save %d of %d: %s)' % (n, len(items), slot_file), e.part, e.field)
     if not done:
         raise Fail('no_change')
     stage('ready_to_upload', slotFile=None, slotIndex=None, slotCount=None)
@@ -2170,8 +2176,10 @@ def job_patch(slot_file, edits):
     src = Path(slot['dir']) / slot['inner']
     try:
         data, plog = savedit.apply(src.read_bytes(), edits)
-    except money.SaveError as e:                     # its detail, when it has one, names the item it was about
-        raise Fail('save_' + str(e), str(getattr(e, 'detail', '') or ''))
+    except money.SaveError as e:                     # its detail, when it has one, names the item it was about; a
+        # bad_request's names the part of the edit and the field (savedit.named), its part goes to the page too
+        raise Fail('save_' + str(e), str(getattr(e, 'detail', '') or ''),
+                   getattr(e, 'part', None), getattr(e, 'field', None))
     for x in plog:                                   # picks left out (a saved outfit no longer offered): in the job's log too
         if x.get('skippedPicks'):
             log('Skipped: %s' % x['label'])
@@ -3304,6 +3312,13 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
                             log('Replace without deleting: the PS5 read the catalogue and save headers, then stopped before transferring files (0 of %d).' % total)
                         else:
                             log('Replace without deleting: the PS5 downloaded the catalogue and stopped without requesting save files (0 of %d).' % total)
+                    elif not unsupported and (catalogue_sent or stat_seen):
+                        # the PS5 read what Save Garage offers and stopped without asking for a file: the PS5's "no data
+                        # to transfer" (CE-120064-3, exho.service, 1.50.0), which a GTA VI save still on it causes
+                        hint_code = 'upload_save_on_ps5'
+                        log('The PS5 read the save list%s and stopped before asking for any file (0 of %d): a GTA VI save '
+                            'is most likely still on the PS5 (CE-120064-3). Delete it on the PS5, then start Data Transfer again.'
+                            % (' and save headers' if stat_seen else '', total))
                     else:
                         hint_code = 'upload_no_files_unsupported' if unsupported else 'upload_no_files_yet'
                         log('Control session ended before the first file completed (0 of %d).' % total)

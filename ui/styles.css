@@ -283,6 +283,8 @@ h2.h3 { font-size: calc(var(--sg-display-scale) * var(--sg-text-h3)); }
 .skipped-list { margin: .5rem 0 0; padding-inline-start: 1.1rem; }
 .callout.ipv6 { margin-top: var(--sg-space-3); }
 .callout.ipv6 div + div { margin-top: .3rem; }
+.callout .how { margin-block: .6rem; gap: var(--sg-space-2); }
+.callout .how strong { padding-top: .3rem; }
 .empty {
   display: grid; justify-items: center; gap: .75rem; padding: var(--sg-space-6) var(--sg-space-5); text-align: center; border-radius: var(--sg-radius-lg);
   border: 1px dashed var(--sg-line-2); color: var(--sg-text-2);
@@ -813,6 +815,8 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .sh-card.on { border-color: rgb(253 93 98 / .72); background: rgb(253 93 98 / .1); }
 @media (hover: hover) and (pointer: fine) { .sh-card:not(.on):hover { border-color: rgb(255 255 255 / .26); background: var(--sg-surface-2); } }
 .sh-card:has(input:focus-visible) { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.sh-card > .wd-3d-link { margin: 0 .75rem .6rem calc(.75rem + 1.1rem + .6rem); }
+.sh-now .wd-3d-link { margin-inline-start: .5rem; }
 
 /* Saved outfits visual meter, search/filters, and upgraded cards */
 .of-meter { display: grid; gap: .4rem; max-width: 24rem; margin: var(--sg-space-4) 0 var(--sg-space-3); padding: .7rem .9rem; border-radius: var(--sg-radius-md); background: var(--sg-surface-sunken); border: 1px solid var(--sg-line-1); }
@@ -1032,6 +1036,11 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
   .opv-3d-view { aspect-ratio: 4 / 5; max-height: 62vh; }
 }
 @media (prefers-reduced-motion: reduce) { .opv-3d-spin .icon { animation-duration: 3s; } }
+/* Experimental options (app.js wdExpPanel): the switch at the top of Wardrobe and gear */
+.wd-exp { display: grid; gap: .35rem; margin-block: var(--sg-space-3); padding: .7rem .9rem; border-radius: var(--sg-radius-md); border: 1px dashed var(--sg-line-2); background: var(--sg-surface-sunken); }
+.wd-exp.is-on { border-style: solid; border-color: rgb(251 210 107 / .55); background: rgb(251 210 107 / .06); }
+.wd-exp .note { margin: 0; }
+.wd-exp-list { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: .2rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .wd-gun { display: grid; gap: .35rem; max-width: 26rem; margin-bottom: var(--sg-space-4); font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .wd-gun select {
   appearance: none; -webkit-appearance: none; min-height: var(--sg-control-h); padding: 0 2.4rem 0 .9rem; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-input-border);
@@ -1100,6 +1109,12 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .of-slot-ctl { display: inline-flex; min-width: 0; max-width: 100%; }
 .of-slot .of-slot-ctl select { max-width: 100%; width: auto; min-width: min(12rem, 100%); }
 .of-slot-list > .of-slot { min-width: 0; }
+.of-slot-held { display: grid; gap: .2rem; }
+.of-slot-n { color: var(--sg-text-1); }
+.of-slot-kits { font-size: var(--sg-text-label); color: var(--sg-text-3); overflow-wrap: anywhere; }
+.of-slot-acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-width: 0; max-width: 100%; }
+.of-slot > .of-card-preview { flex-basis: 100%; }
+.of-acts [aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .of-stats { margin: var(--sg-space-5) 0 var(--sg-space-3); }
 .of-acts { margin-bottom: var(--sg-space-2); }
 .of-note-all { margin: 0 0 var(--sg-space-4); }
@@ -1161,6 +1176,10 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .oe-add > .note { margin: 0; }
 .oe-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem var(--sg-space-2); padding-top: var(--sg-space-3); border-top: 1px solid var(--sg-line-1); }
 .oe-tools .ga-sel { min-width: 8rem; }
+/* the Standout vehicles' search, garage and spot (1.51.0, pull request #92) */
+.so-tools { align-items: end; }
+.so-tools .ga-sel { flex: 0 1 14rem; min-width: 8rem; }
+.so-tools .ga-sel + .ga-sel { flex-basis: 8rem; }
 .oe-acts { margin-top: var(--sg-space-1); }
 .oe-bar { display: grid; gap: var(--sg-space-2); margin-top: var(--sg-space-4); padding: var(--sg-space-3) var(--sg-space-4); border-radius: var(--sg-radius-md);
   background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); }
@@ -1568,6 +1587,7 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .ga-cartxt { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; min-width: 0; }
 .ga-car .nm { font-weight: 600; overflow-wrap: anywhere; }
 .ga-free { color: var(--sg-text-3); }
+.ga-free-note { color: var(--sg-text-3); font-size: var(--sg-text-label); text-align: center; }
 .ga-thumb { display: inline-grid; place-items: center; flex: none; width: 3.75rem; height: 2.1rem; border-radius: var(--sg-radius-xs); overflow: hidden; color: var(--sg-text-3); background: var(--sg-surface-sunken); }
 .ga-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; outline: 1px solid var(--sg-image-outline); outline-offset: -1px; border-radius: inherit; }
 .ga-thumb .icon { width: 1.15rem; height: 1.15rem; opacity: .68; }
@@ -2769,3 +2789,9 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 @media (prefers-reduced-motion: reduce) {
   .upd-dot { box-shadow: none; }
 }
+/* the Outfit editor's per-outfit override (1.51.0): its warning reads as one while it is on */
+.oe-allow { margin: var(--sg-space-2) 0; }
+.oe-allow .note { margin: .25rem 0 0; }
+.oe-allow.is-on .note { color: var(--sg-warn, #f5b85b); }
+.sh-details { margin: var(--sg-space-2) 0 0; font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.sh-details pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: .3rem 0 0; }
