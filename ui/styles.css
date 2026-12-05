@@ -813,6 +813,8 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .sh-card.on { border-color: rgb(253 93 98 / .72); background: rgb(253 93 98 / .1); }
 @media (hover: hover) and (pointer: fine) { .sh-card:not(.on):hover { border-color: rgb(255 255 255 / .26); background: var(--sg-surface-2); } }
 .sh-card:has(input:focus-visible) { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.sh-card > .wd-3d-link { margin: 0 .75rem .6rem calc(.75rem + 1.1rem + .6rem); }
+.sh-now .wd-3d-link { margin-inline-start: .5rem; }
 
 /* Saved outfits visual meter, search/filters, and upgraded cards */
 .of-meter { display: grid; gap: .4rem; max-width: 24rem; margin: var(--sg-space-4) 0 var(--sg-space-3); padding: .7rem .9rem; border-radius: var(--sg-radius-md); background: var(--sg-surface-sunken); border: 1px solid var(--sg-line-1); }
@@ -1036,6 +1038,12 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .of-slot-ctl { display: inline-flex; min-width: 0; max-width: 100%; }
 .of-slot .of-slot-ctl select { max-width: 100%; width: auto; min-width: min(12rem, 100%); }
 .of-slot-list > .of-slot { min-width: 0; }
+.of-slot-held { display: grid; gap: .2rem; }
+.of-slot-n { color: var(--sg-text-1); }
+.of-slot-kits { font-size: var(--sg-text-label); color: var(--sg-text-3); overflow-wrap: anywhere; }
+.of-slot-acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-width: 0; max-width: 100%; }
+.of-slot > .of-card-preview { flex-basis: 100%; }
+.of-acts [aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .of-stats { margin: var(--sg-space-5) 0 var(--sg-space-3); }
 .of-acts { margin-bottom: var(--sg-space-2); }
 .of-note-all { margin: 0 0 var(--sg-space-4); }
@@ -2705,3 +2713,9 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 @media (prefers-reduced-motion: reduce) {
   .upd-dot { box-shadow: none; }
 }
+/* the Outfit editor's per-outfit override (1.51.0): its warning reads as one while it is on */
+.oe-allow { margin: var(--sg-space-2) 0; }
+.oe-allow .note { margin: .25rem 0 0; }
+.oe-allow.is-on .note { color: var(--sg-warn, #f5b85b); }
+.sh-details { margin: var(--sg-space-2) 0 0; font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.sh-details pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: .3rem 0 0; }

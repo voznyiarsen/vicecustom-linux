@@ -69,10 +69,18 @@ ITEMS = (
     ('c8d69f59', 'jason', 'e9687b60'),       # uniform cap (hatuniform mr1 002), also Officer XXX's
     ('24323a74', 'jason', 'e9687b60'),       # police duty shirt
     ('ac6b0b9b', 'jason', '59735d5e'),       # police cap of the game's sheriff looks (outfits 184, 185, 214)
+    # Jason Blue Surgeon Gloves (1.51.0, .pedro22 on Discord, from Fresh Evidence): the blue disposable gloves
+    # glovesdisposable_mr1_000 (colour tag blue), worn in two of his game outfits (a88c7397 and dea6e463, a zipped hoodie
+    # with cargo trousers; the second adds a balaclava). In no save on the development machine; not tested on a PS5.
+    ('8c8642bf', 'jason', 'a88c7397'),
 )
 # bundled outfits that are a game outfit kit for kit (a check: the generator stops when one isn't)
 SAME = (('j-fd375f91', 'jason', 'e9687b60', 43),)
 MIN_LAYER = 10
+# a part slot whose layer has too few catalogue garments to give a slot (layer_slots): the wardrobe slot and page category
+# of the catalogue's own garments of that kind. Gloves: the catalogue's two (51a1206f, d63d6549) sit at
+# joaat('slotid_wardrobe_gloves') f5da1b9e, filed under bags, as equip.NAMED_SLOT puts the chemical gloves
+PART_SLOT = {'gloves': ('f5da1b9e', 'bags')}
 
 
 def load_peds(peds):
@@ -160,11 +168,14 @@ def item_rows(data, catalog, names):
         k = d['kind'].get(item)
         if k is None or k[0] not in ('clothing', 'accessory') or BODY_SLOTS.match(k[1]):
             raise SystemExit('%s is not a garment' % item)
-        if layer not in slots:
+        if layer in slots:
+            s, cat, n = slots[layer]
+        elif k[1] in PART_SLOT and any(e['s'] == PART_SLOT[k[1]][0] and e['l'] == 4 for e in catalog.values()):
+            s, cat = PART_SLOT[k[1]]
+        else:
             raise SystemExit('no slot known for layer %s (%s)' % (layer, item))
         if item in catalog and 'gamedata' not in catalog[item]['tg']:
             raise SystemExit('%s is in the catalogue already' % item)
-        s, cat, n = slots[layer]
         e = {'id': item, 'k': 'clothing', 'l': 4, 'c': 'L' if who == 'lucia' else 'J', 's': s, 'cat': cat, 'tg': ['gamedata']}
         if names.get(item):
             if '%08x' % fl.joaat(names[item]) != item:
@@ -183,18 +194,21 @@ def check_same(data, outfits):
 
 def build_catalog(text, rows):
     lines = text.split('\n')
-    keep, have = [], {}
+    keep, story = [], {}
     for x in lines:
         if x.startswith('    {"id":') and x.endswith('},'):
             e = json.loads(x[4:-1])
             if 'gamedata' in e['tg']:
+                if 'sn' in e:                           # tools/gen_storyitems.py's tag and note, kept (it runs after this)
+                    story[e['id']] = e['sn']
                 continue
         keep.append(x)
     lines = paragraph(keep, MARK_ITEMS, [
         MARK_ITEMS + ' %d garments worn in the game\'s own outfits (tag gamedata, 1.50.0, tools/gen_gamewardrobe.py): ' % len(rows)
         + ', '.join(r['id'] for r in rows) + '.',
-        '  Their slot is the one every catalogue garment on the same layer of the game\'s looks has. No game-written save holds',
-        '  them as wardrobe items, so the game may drop them; not tested on a PS5.'], before='STORY GARMENTS:')
+        '  Their slot is the one every catalogue garment on the same layer of the game\'s looks has (gloves: the catalogue\'s',
+        '  gloves slot, PART_SLOT). No game-written save holds them as wardrobe items, so the game may drop them; not tested',
+        '  on a PS5.'], before='STORY GARMENTS:')
     tags = next(i for i, x in enumerate(lines) if x.startswith('TAGS = '))
     t = json.loads(lines[tags][len('TAGS = '):])
     t['gamedata'] = 'from the game\'s own outfits, never seen as a wardrobe item in a save: the game may drop it'
@@ -203,6 +217,8 @@ def build_catalog(text, rows):
     end = lines.index(')', start)
     body = lines[start + 1:end]
     for r in rows:                                      # into the clothing block, in id order
+        if r['id'] in story:
+            r = {**r, 'tg': r['tg'] + ['story'], 'sn': story[r['id']]}
         cl = [i for i, x in enumerate(body) if x.startswith('    {"id":"') and '"k":"clothing"' in x]
         pos = next((i for i in cl if body[i][11:19] > r['id']), cl[-1] + 1)
         body.insert(pos, '    ' + lit(r) + ',')

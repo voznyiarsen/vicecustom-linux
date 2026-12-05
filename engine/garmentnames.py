@@ -2759,6 +2759,7 @@ LABELS = {
     "8c5f3bb3": ["Half Respirator (Black Paint Stained)", 4, 1, None, "game"],
     "8c73a9e8": ["Tactical Cargo Cutoffs (Earthy Camo)", 0, 1, None, "game"],
     "8c81e84d": ["Motocross chest armour", None, None, None, "tested"],
+    "8c8642bf": ["Jason Blue Surgeon Gloves", None, None, None, "tested"],
     "8c9a28f1": ["Classic Tennis Shoes (White & Iridescent Heel Tab)", 3, 17, None, "game"],
     "8cde9f61": ["Basketball Low Tops (Black & White)", 18, 4, None, "game"],
     "8cdecb5a": ["Neck Gaiter (Leafy Camo)", 0, 6, None, "game"],

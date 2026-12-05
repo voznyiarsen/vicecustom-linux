@@ -297,5 +297,67 @@ class Apply(unittest.TestCase):
                 self.assertEqual(code(lambda: X.apply(self.b, edit)), 'bad_request')
 
 
+class AllowUnwritten(unittest.TestCase):
+    """1.51.0 (presidentsdaughter): a per-outfit override writes garments the game hasn't written for this character, as
+    'unwritten_garment'; pieces a PS5 showed hiding an outfit or dropped, and the other body's catalogue items, stay
+    refused. The default (no override) is as before."""
+    UNKNOWN = '0badf00d'                                           # no catalogue item, never written for either
+
+    def setUp(self):
+        self.b = T.save(lucia=T.own_outfit(), lucia_owned=T.OWN)
+
+    def edit(self, kits, allow=True, slot=None, who='lucia', ack=False):
+        slot = slot or (SPARE if who == 'lucia' else EMPTY_J)
+        t = {'kits': kits, 'label': 'cbe62f7c'}
+        if allow is not None:
+            t['allowUnwritten'] = allow
+        return {who: {'slots': {'%08x' % slot: t}, 'acknowledgeUnverified': ack}}
+
+    def test_default_still_refused(self):
+        for allow in (None, False):
+            with self.subTest(allow=allow):
+                self.assertEqual(code(lambda: X.apply(self.b, self.edit([[self.UNKNOWN, '44e21c90']], allow))), 'unverified_garment')
+
+    def test_override_writes_it(self):
+        e = self.edit([['51a1206f', '44e21c90'], [self.UNKNOWN, '44e21c90']])
+        self.assertEqual(X.check(self.b, e), {'lucia': {'%08x' % SPARE: ['unwritten_garment']}})
+        out, log = X.apply(self.b, e)                               # no acknowledgeUnverified needed: the override is it
+        self.assertEqual(log[-1]['unverified'], ['unwritten_garment'])
+        self.assertEqual([k['id'] for k in slot_of(out, 'lucia', SPARE)['kits']], ['51a1206f', self.UNKNOWN])
+        self.assertEqual(X.apply(out, e), (out, []))               # the same edit again changes nothing
+
+    def test_override_is_per_outfit(self):
+        e = self.edit([[self.UNKNOWN, '44e21c90']])
+        e['lucia']['slots']['%08x' % EMPTY_J] = {'kits': [['0badf00e', '44e21c90']], 'label': 'cbe62f7c'}
+        self.assertEqual(code(lambda: X.apply(self.b, e)), 'unverified_garment')
+
+    def test_state_must_still_be_one_the_game_writes(self):
+        self.assertEqual(code(lambda: X.apply(self.b, self.edit([[self.UNKNOWN, '12345678']]))), 'bad_state')
+
+    def test_proven_pieces_stay_refused(self):
+        dropped = sorted(X.garmentdrops.DROPPED)[0]
+        self.assertNotIn(dropped, X.items.ITEMS)
+        cases = {'garment_dropped': ('%08x' % dropped, 'lucia'),
+                 'hides_outfit': ('e54125f5', 'jason'),                 # the work boots that hid Lucia's outfit, on Jason too
+                 'not_compatible': ('f8511dd0', 'lucia')}                # a catalogue garment of Jason's
+        for want, (g, who) in cases.items():
+            with self.subTest(want):
+                self.assertEqual(code(lambda: X.apply(self.b, self.edit([[g, '44e21c90']], who=who, ack=True))), want)
+        for g in ('39fc8baa', 'e54125f5'):                              # Lucia's own (equip.HIDES)
+            self.assertEqual(code(lambda: X.apply(self.b, self.edit([[g, '44e21c90']], ack=True))), 'hides_outfit')
+
+    def test_the_drop_list_is_the_notes(self):
+        self.assertEqual(len(X.garmentdrops.DROPPED), 934)
+        for g in ('eaba8bc0', '82677fe6', '010dc4ee'):                  # test_items_ps5_garments.REJECTED
+            self.assertIn(int(g, 16), X.garmentdrops.DROPPED)
+
+    def test_bad_override_value(self):
+        self.assertEqual(code(lambda: X.apply(self.b, self.edit([[self.UNKNOWN, '44e21c90']], allow='yes'))), 'bad_request')
+
+    def test_through_the_save_pipeline(self):
+        out, log = savedit.apply(self.b, {'outfitEditor': self.edit([[self.UNKNOWN, '44e21c90']])})
+        self.assertIn(self.UNKNOWN, [k['id'] for k in slot_of(out, 'lucia', SPARE)['kits']])
+
+
 if __name__ == '__main__':
     unittest.main()

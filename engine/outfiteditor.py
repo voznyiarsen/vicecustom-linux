@@ -37,6 +37,18 @@ WHAT IS EDITABLE, AND WHAT COUNTS AS EVIDENCE
     bundled outfit; otherwise 'unverified_flag', never written (the owner's game-written saves hold only 0, the bundled
     outfits 0 and 1; 2 and 3 are reported from a contributor's saves). 0-999 (outfits.RECORD's range); anything else is
     bad_request.
+  ALLOWING GARMENTS THE GAME HASN'T WRITTEN FOR THIS CHARACTER (1.51.0, per outfit, experimental)
+  A slot's target may carry 'allowUnwritten': true (the page's "Allow garments the game hasn't written for this
+  character (experimental)", asked for by a player who dresses Lucia in another character's clothes with a PC mod menu,
+  where the game hides or drops them on reload). For that slot only, a garment that would be 'unverified_garment' (no
+  catalogue item for this character, never written for this character in this save or a bundled outfit) is written,
+  as 'unwritten_garment' in the check and the log; its StateName must still be one the game writes (bad_state
+  otherwise), and the unknown_state such a garment always gets is covered by the same override. Still refused, override
+  or not: equip.HIDES for either character ('hides_outfit': a piece a PS5 showed hiding a whole outfit),
+  garmentdrops.DROPPED ('garment_dropped': the 934 garments the owner's PS5 dropped after a load,
+  research_scratch/leonida/notes/garments-rejected.json), a catalogue item for the other character ('not_compatible':
+  the other body), two garments at one slot and every other check above. The game may hide the whole outfit or drop
+  the piece when the save loads: that is what the player saw on PC, and the page says so next to the switch.
   acknowledgeUnverified lets unknown_state and unknown_label through (a word or a title the game uses, on a garment or
   outfit it wasn't seen on), and the preview says so; everything else above, bad shapes and layout problems are never
   let through.
@@ -52,7 +64,7 @@ REFUSED (FeatureError, nothing written)
   outfits_layout (with .detail), bad_request, bad_hash, bad_state, bad_label, hides_outfit, slot_clash, not_offered (not an outfit slot), slot_worn (the slot is the
   character's ActiveOutfitSlot: the game usually wears a copy in its own slot, but can wear a saved outfit directly, as
   Lucia's "Crime Wave" in game-written saves; the outfit being worn is never rewritten), not_compatible, too_many_kits,
-  unnamed_outfit, unverified_garment, unverified_flag, unknown_state, unknown_label (the last two unless acknowledged),
+  unnamed_outfit, unverified_garment (unless the slot allows it), garment_dropped, unverified_flag, unknown_state, unknown_label (the last two unless acknowledged),
   bad_export (an import that isn't this editor's export), items.apply's refusals, verify_failed.
 """
 import json
@@ -60,6 +72,7 @@ import json
 import equip
 import featurelib as fl
 import gamelabels
+import garmentdrops
 import garmentnames
 import items
 import money
@@ -90,7 +103,9 @@ BUNDLED = {w: [o for o in D.OUTFITS if o['who'] == w] for w in WHO}
 PS5_SEEN = {'jason': {(0xf8511dd0, 0x7374b376), (0xfbb41b17, 0xcf0f312f), (0x6fa0a94b, 0x44e21c90), (0x7b3dc03d, 0x44e21c90),
                       (0xbe0ca13f, 0x44e21c90)}, 'lucia': set()}
 ACK_CODES = ('unknown_state', 'unknown_label')
-HARD_CODES = ('not_compatible', 'hides_outfit', 'bad_state', 'unverified_garment')       # one garment's, never written
+ALLOWED_CODES = ('unwritten_garment',)                  # written because the slot's target allows it (allowUnwritten)
+HARD_CODES = ('not_compatible', 'hides_outfit', 'bad_state', 'unverified_garment', 'garment_dropped')   # one garment's, never written
+HIDES_ANY = frozenset(g for v in equip.HIDES.values() for g in v)
 
 
 def _hex(v):
@@ -156,8 +171,10 @@ class _Evidence:
             return None
         return 'mine' if items.WHO_CODE[self.who] in e['c'] else 'other'
 
-    def garment(self, g, s):
-        """[problem codes] for one garment in an outfit of this character."""
+    def garment(self, g, s, allow=False):
+        """[problem codes] for one garment in an outfit of this character. allow: the slot's allowUnwritten (module
+        docstring): an unverified garment becomes 'unwritten_garment', unless a PS5 showed it hiding an outfit or
+        dropped it."""
         if g in equip.HIDES.get(self.who, {}):          # never written (equip.HIDES)
             return ['hides_outfit']
         if s not in self.known_states:
@@ -170,7 +187,13 @@ class _Evidence:
             return ['not_compatible']
         out = []
         if cat is None and not seen:
-            out.append('unverified_garment')
+            if not allow:
+                return ['unverified_garment']
+            if g in HIDES_ANY:
+                return ['hides_outfit']
+            if g in garmentdrops.DROPPED:
+                return ['garment_dropped']
+            return ['unwritten_garment']                # its state: only bad_state above, the override covers the rest
         if seen:
             if s not in seen:
                 out.append('unknown_state')
@@ -313,10 +336,13 @@ def from_export(obj):
 
 # ---------------------------------------------------------------- apply
 def _target(x):
-    """A slot's target {'kits': [[garment, state]], 'label': hex, 'flag': 0-999} | None (empty) -> (kits, label, flag)."""
+    """A slot's target {'kits': [[garment, state]], 'label': hex, 'flag': 0-999, 'allowUnwritten': bool (optional)} |
+    None (empty) -> (kits, label, flag). allowUnwritten is read by _allowed."""
     if x is None:
         return (), 0, 0
-    if not isinstance(x, dict) or set(x) - {'kits', 'label', 'flag'}:
+    if not isinstance(x, dict) or set(x) - {'kits', 'label', 'flag', 'allowUnwritten'}:
+        raise fl.FeatureError('bad_request')
+    if not isinstance(x.get('allowUnwritten', False), bool):
         raise fl.FeatureError('bad_request')
     kits = x.get('kits', [])
     if not isinstance(kits, list):
@@ -369,11 +395,23 @@ def _norm(edit):
     return out
 
 
+def _allowed(edit):
+    """{who: {slot int}} of the slots whose target has 'allowUnwritten': true (after _norm has checked the shapes)."""
+    out = {}
+    for who, c in (edit or {}).items():
+        for sk, x in ((c or {}).get('slots') or {}).items():
+            if isinstance(x, dict) and x.get('allowUnwritten') is True and (x.get('kits') or []):
+                out.setdefault(who, set()).add(equip.parse_hash(sk))
+    return out
+
+
 def check(b, edit):
     """Every slot's problems, nothing written: {who: {slot hex: [codes]}} (an empty list: fine). Raises for what can
     never be written (bad shapes, layout, not_compatible, hides_outfit, unverified_garment, bad_state, slot_clash,
-    bad_label, unverified_flag): only ACK_CODES are ever left in the lists."""
+    bad_label, unverified_flag, garment_dropped): only ACK_CODES, and ALLOWED_CODES in a slot that allows them, are ever
+    left in the lists."""
     plan = _norm(edit)
+    allowed = _allowed(edit)
     s = fl.Save(b)
     t = s.text(SEC)
     O._layout(t)
@@ -388,7 +426,7 @@ def check(b, edit):
                 raise fl.FeatureError('slot_worn')
             probs = []
             for g, st in kits:
-                p = ev.garment(g, st)
+                p = ev.garment(g, st, si in allowed.get(who, ()))
                 for hard in HARD_CODES:
                     if hard in p:
                         raise fl.FeatureError(hard)
@@ -416,8 +454,9 @@ def apply(b, edit):
     problems = check(b, edit)
     for who, (slots, ack) in plan.items():
         for sk, probs in problems[who].items():
-            if probs and not ack:
-                raise fl.FeatureError(probs[0])
+            acks = [p for p in probs if p not in ALLOWED_CODES]
+            if acks and not ack:
+                raise fl.FeatureError(acks[0])
     s0 = fl.Save(b)
     t0 = s0.text(SEC)
     spans0 = O._layout(t0)

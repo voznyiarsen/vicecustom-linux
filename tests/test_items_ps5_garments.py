@@ -45,7 +45,7 @@ class Catalogue(unittest.TestCase):
         # 1.50.0: garments of the game's own outfits (tag gamedata, tools/gen_gamewardrobe.py), Jason's police cap,
         # uniform cap and duty shirt
         GAMEDATA = {w: sum(1 for e in itemcatalog.ITEMS if 'gamedata' in e['tg'] and items.WHO_CODE[w] in e['c']) for w in ('lucia', 'jason')}
-        self.assertEqual(GAMEDATA, {'lucia': 0, 'jason': 3})
+        self.assertEqual(GAMEDATA, {'lucia': 0, 'jason': 4})                     # 4: Jason Blue Surgeon Gloves (1.51.0)
         self.assertIn('PS5-KEPT GARMENTS: 1,466', itemcatalog.__doc__)
         ids = [e['id'] for e in itemcatalog.ITEMS]
         self.assertEqual(len(ids), len(set(ids)))

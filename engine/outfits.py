@@ -112,6 +112,7 @@ import json
 import re
 
 import featurelib as fl
+import gamelabels
 import guns
 import items
 import money
@@ -262,6 +263,29 @@ def _in_use(recs):
     return sum(1 for slot, rec in recs.items() if not _vacant(slot, rec))
 
 
+_KITS = re.compile(rb'"\$0x65121749":\{"\$data":"0x([0-9a-f]{8})"\},"\$0x3eaddcd7":\{"\$data":"0x([0-9a-f]{8})"\}')
+LABEL_NAMES = {}                                                # a WardrobeName's words: a bundled outfit's name, else None
+for _o in D.OUTFITS:
+    if _o['name']:
+        LABEL_NAMES.setdefault(int(_o['label'], 16), _o['name'])
+
+
+def label_name(label):
+    """The words the game shows for an outfit's WardrobeName (display only): "Outfit" for the name the game gives one a
+    player saves, a bundled outfit's name, a mission title the game's text has (gamelabels.OWNER_LABELS), else None."""
+    if label == OUTFIT_LABEL:
+        return 'Outfit'
+    return LABEL_NAMES.get(label) or gamelabels.OWNER_LABELS.get(label)
+
+
+def _what(rec):
+    """(label, flag, [(garment hex, state hex)]) of a record outfits.py accepts (RECORD), else (None, None, [])."""
+    m = RECORD.fullmatch(rec)
+    if not m:
+        return None, None, []
+    return int(m.group(3), 16), int(m.group(4)), [(g.decode(), st.decode()) for g, st in _KITS.findall(m.group(2))]
+
+
 def _state(recs, o):
     """'has' (an outfit slot holds this outfit), 'add' (a listed outfit slot is empty and fewer than LIMIT are filled) or
     'slot_in_use' (no room: every listed outfit slot holds another outfit, or LIMIT of them do; only a replace can bring
@@ -334,8 +358,11 @@ def read(b):
     room for more outfits ('free': the empty listed outfit slots an add may fill, at most LIMIT less the slots in use),
     the listed slots empty ('empty', leftovers included) and the outfit slots in use ('inUse', HIDDEN included; a leftover
     is not), 'leftovers' (the slots holding a name and no garments, LEFTOVERS), 'over' (True when more than LIMIT are in use: the game may not show one),
-    each of the 11 outfit slots in turn ('outfitSlots': [{'slot', 'empty', 'has': the id of
-    a bundled outfit that fills it, or None, 'listed': False for HIDDEN, which the game doesn't list, 'leftover'}], None when the
+    each of the 11 outfit slots in turn ('outfitSlots': [{'slot', 'number': its place among the 11 in the save's order,
+    1 to 11, as the Outfit editor numbers them (6 is HIDDEN), 'empty', 'has': the id of
+    a bundled outfit that fills it, or None, 'listed': False for HIDDEN, which the game doesn't list, 'leftover', 'label'
+    (hex), 'labelName' (label_name: display only), 'flag', 'kits' [{'id', 'state'}]: what the record holds, so the page
+    can say which slot is which (1.51.0)}], None when the
     section can't be read, for the Wardrobe's clear/replace controls), the inventory's Items and those left under ITEM_MAX; 'problem' when PlayerSavedOutfits can't be changed
     (outfits_layout), 'itemsProblem' when the inventory can't (then no garment can be added)."""
     s = fl.Save(b)
@@ -391,8 +418,14 @@ def read(b):
             for o in c['outfits']:
                 if o['at'] is not None:
                     has_by_slot.setdefault(o['at'], o['id'])
-            c['outfitSlots'] = [{'slot': '%08x' % slot, 'empty': slot in empty, 'has': has_by_slot.get('%08x' % slot),
-                                 'listed': slot != HIDDEN, 'leftover': slot in leftover} for slot in OUTFIT_ORDER]
+            c['outfitSlots'] = []
+            for n, slot in enumerate(OUTFIT_ORDER, 1):
+                label, flag, kits = _what(recs[slot])
+                c['outfitSlots'].append({'slot': '%08x' % slot, 'number': n, 'empty': slot in empty, 'has': has_by_slot.get('%08x' % slot),
+                                         'listed': slot != HIDDEN, 'leftover': slot in leftover,
+                                         'label': None if label is None else '%08x' % label,
+                                         'labelName': label_name(label) if label else None, 'flag': flag,
+                                         'kits': [{'id': g, 'state': st} for g, st in kits]})
         chars.append(c)
     return {'feature': FEATURE, 'characters': chars, 'types': D.TYPES, 'slots': len(OUTFIT_SLOTS), 'limit': LIMIT, 'itemLimit': ITEM_LIMIT,
             'itemMax': ITEM_MAX, 'risk': 'experimental'}
