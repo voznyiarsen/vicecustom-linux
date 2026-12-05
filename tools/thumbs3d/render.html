@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
+     The page tools/thumbs3d/render.mjs drives: renders one garment at a time with the app's own viewer (ui/viewer3d.js). -->
+<html><head><meta charset="utf-8"><title>thumbs3d</title>
+<script type="importmap">{"imports": {"three": "/ui/vendor/three/build/three.module.min.js", "three/addons/": "/ui/vendor/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:transparent}#h{width:256px;height:256px;position:relative}</style></head>
+<body><div id="h"></div>
+<script type="module">
+import {Viewer} from '/ui/viewer3d.js';
+const v = new Viewer(document.getElementById('h'), {view: [0.18, 0.12, 1], quality: 'hd', floor: false, lights: 'studio'});
+v.renderer.setPixelRatio(1);
+v.resize();
+// one garment, framed on its own; the picture as WebP (transparent background)
+window.thumb = async file => {
+  await v.show({url: '/assets/' + file, meshopt: true});
+  v.zoom(0.9);
+  v.render();
+  return v.renderer.domElement.toDataURL('image/webp', 0.86);
+};
+document.title = 'READY';
+</script></body></html>

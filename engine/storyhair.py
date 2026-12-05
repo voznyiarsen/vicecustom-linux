@@ -45,10 +45,40 @@ WHAT IT CHANGES ({'lucia': {'style': '<hex>', 'colour': 'story' | 'keep'}})
   nothing. Afterwards the section is read back: every byte that differs must lie in a planned KitName token, the
   section must still parse, and each record must now hold the chosen kits, or nothing is written (verify_failed).
 
+THE SAVE SHAPES (1.51.0, presidentsdaughter: "Lucia's hair in this save doesn't look the way Save Garage expects")
+  Every save on the development machine was read (86 distinct, backups, saves, research_scratch, save-garage/data, the
+  issue #116 save; tools: a scan outside the repository): 83 as above; two players' saves (saves/SARC0005 (1),
+  robinguy-fixed) where her look a714bf1a holds the story ponytail a6beb8f3 at StateName 5981c47e (not BASE) with the
+  story colour, which 1.50.0 refused as a whole (hair_layout); and one (saves/SARC0002) with a hair colour (1121b4aa
+  'Brown Copper 001') and no hairstyle any table here knows, in two looks, beside five kits no other save, game file or
+  name search has (a modded or newer hairstyle).
+  The Discord reports add: one irregular look blocked the whole picker (1.50.0), and a piercing read as hair. So:
+  * a look whose hair kit isn't at BASE (a story look worn a special way) gets the new style with its StateName kept,
+    and its colour is left as the game wrote it; read() lists it under 'otherState' (not tested on a PS5 yet);
+  * a look that can't be read safely (record_layout: not an object with a key and a list of kits; kit_layout: a hair
+    kit that can't be read in the game's form; two_styles, two_colours: two of a kind in one look, so which one the game
+    wears isn't known) is skipped and left byte for byte as it was; the other looks are changed. read() lists each
+    under 'skipped' with its record and reason, and the page shows them under Show details;
+  * a kit written with other members or another member order is read when its KitName and StateName are each there
+    once in the game's form (the 8 digits found, so the same token swap); a kit that isn't hair is never looked at more
+    closely, and only hair kits count as hair (a piercing, catalogue kind 'piercing', is never a style or a colour,
+    whatever slot it sits at);
+  * one to four looks with hair, in any order of kits, as before.
+  Left alone as a whole, with the reason named (read()'s 'problemReason' and 'problemRecord', the refusal's detail):
+  entry_missing (no Lucia entry), entry_twice (two), records_layout (her looks aren't a list), style_unknown (a colour
+  and no known hairstyle: which kit to swap isn't known), or every look with hair skipped (its reason).
+
+ONLY HAIR (1.51.0, after "I changed my hair and ... there's one floating [piercing] on my head")
+  The 1.48.0 to 1.50.0 write, run again on 68 game-written saves, replaced only hair kits (lookrepair.py says what was
+  found). Now no kit is a style or a colour when _never_hair rules it out (another kind of catalogue item, a catalogue
+  hair item at another slot such as Jason's beard colour, a garment the hash search named), whatever table lists it, and
+  the read-back refuses any replaced token that isn't a hair kit of the same kind. 'repair' (lookrepair.py) takes out
+  piercings left in her hair looks that she isn't wearing.
+
 REFUSED (FeatureError, nothing written)
-  no_hair (no game record of Lucia's has a hair-style kit, or colour 'story' and none has a colour kit), hair_layout
-  (PlayerSavedOutfits or a kit isn't laid out as above, a record holds two hair-style or two hair-colour kits, or a
-  hair kit isn't at StateName BASE), not_offered (a style that isn't one of STYLES, or a character other than Lucia),
+  no_hair (no game record of Lucia's has a hair-style kit, or colour 'story' and none has a colour kit; detail
+  style_unknown, or the first skipped look's reason and record), hair_layout (with the reason above as its detail),
+  not_offered (a style that isn't one of STYLES, or a character other than Lucia),
   bad_request, verify_failed.
 
 RISK: Chapter 2 waves and Long braid tested on the owner's PS5 (3-4 Dec 2026): with the colour b9691420 they loaded,
@@ -62,6 +92,7 @@ import json
 import re
 
 import featurelib as fl
+import garmentdata
 import hairdata
 import items
 import outfitdata as D
@@ -99,16 +130,27 @@ def _catalogue_slot(h):
     return int(e['s'], 16) if e and e['k'] == 'hair' else None
 
 
+def _never_hair(h, slot):
+    """1.51.0: a kit that is never hair, whatever table lists it: an item-catalogue item of another kind (a piercing, a
+    garment, make-up) or a catalogue hair item at another slot (Jason's facial hair), or a garment whose internal name
+    the hash search found (garmentdata.FOUND: piercings, garments). So the write only ever touches the hair style
+    (68146fbf) and hair colour (c428c925) kits."""
+    e = items.ITEMS.get(h)
+    if e:
+        return e['k'] != 'hair' or int(e['s'], 16) != slot
+    return '%08x' % h in garmentdata.FOUND
+
+
 def is_style(h):
     """Whether a KitName is a hair style: a catalogue hair item at the style slot, one of the story styles, or one of
-    the game's hair styles (hairdata.STYLES)."""
-    return h in STYLE_IDS or h in hairdata.STYLES or _catalogue_slot(h) == STYLE_SLOT
+    the game's hair styles (hairdata.STYLES); never a kit _never_hair rules out."""
+    return (h in STYLE_IDS or h in hairdata.STYLES or _catalogue_slot(h) == STYLE_SLOT) and not _never_hair(h, STYLE_SLOT)
 
 
 def is_colour(h):
     """Whether a KitName is a hair colour: a catalogue hair item at the colour slot, the story colour, or one of the
     game's hair colours (hairdata.COLOURS)."""
-    return h == STORY_COLOUR or h in hairdata.COLOURS or _catalogue_slot(h) == COLOUR_SLOT
+    return (h == STORY_COLOUR or h in hairdata.COLOURS or _catalogue_slot(h) == COLOUR_SLOT) and not _never_hair(h, COLOUR_SLOT)
 
 
 def name(h):
@@ -123,56 +165,122 @@ def _named(hs):
     return '; '.join(sorted({name(h) or '%08x' % h for h in hs}))
 
 
-def _layout():
-    return fl.FeatureError('hair_layout')
-
-
 # ---------------------------------------------------------------- finding the kits
-def _hair(t, who):
+REASONS = ('entry_missing', 'entry_twice', 'records_layout', 'record_layout', 'kit_layout', 'two_styles', 'two_colours')
+KIT_NAME = re.compile(rb'"\$0x65121749":\{"\$data":"0x([0-9a-f]{8})"\}')
+KIT_STATE = re.compile(rb'"\$0x3eaddcd7":\{"\$data":"0x([0-9a-f]{8})"\}')
+
+
+def _layout(reason=None):
+    """hair_layout, with what is different as its detail (one of REASONS): the page says it in words."""
+    return fl.FeatureError('hair_layout', reason)
+
+
+def _kit(t, ka, kz):
+    """(KitName, StateName, start of the KitName's 8 digits in t) of one kit, or None when it isn't a hair kit. The
+    game's layout ({KitName, StateName}, KIT) first; else (1.51.0) a kit object with other members or another member
+    order, as long as its KitName and StateName are each written once the way the game writes them, so the 8 digits
+    can be found; a kit that can't be read that way is kit_layout only when it is a hair kit (one that isn't a hair kit
+    is never touched)."""
+    k = KIT.fullmatch(t[ka:kz])
+    if k:
+        return int(k.group(1), 16), int(k.group(2), 16), ka + TOKEN_AT
+    try:
+        o = json.loads(t[ka:kz])
+        name_ = int(o[P.K_KIT]['$data'], 16)
+    except (ValueError, KeyError, TypeError, IndexError):
+        o, name_ = None, None
+    if name_ is not None and not (is_style(name_) or is_colour(name_)):
+        return None                                        # not hair: left alone, whatever its shape
+    names, states = list(KIT_NAME.finditer(t, ka, kz)), list(KIT_STATE.finditer(t, ka, kz))
+    if o is None or len(names) != 1 or len(states) != 1 or int(names[0].group(1), 16) != name_:
+        raise _layout('kit_layout')
+    return name_, int(states[0].group(1), 16), names[0].start(1)
+
+
+def _hair(t, who, notes=None):
     """[(record slot, style kit, colour kit)] of one character's game records that hold a hair-style or hair-colour kit,
-    in the save's order; a kit is (KitName, start of its 8 digits in t) or None. hair_layout for a layout this module
-    doesn't know (see the docstring)."""
+    in the save's order; a kit is (KitName, start of its 8 digits in t) or None. In a look whose hair kit is in a state
+    other than BASE (a look the game gives for a part of the story, such as a mission ponytail, 1.51.0) only the style is
+    listed (its colour is None: kept), and notes['other'] (when notes is given) gets (slot, KitName, StateName). A look
+    that can't be read safely is skipped, with notes['skipped'] += (slot or None, reason). hair_layout (with a REASONS
+    detail) only when her entry itself can't be found or read (see the docstring)."""
     try:
         s, _ = fl.walk(t, fl.CODE, fl.key(LOOKS), K_OUTFITS)
         entries = fl.elements(t, s)
     except (fl.FeatureError, ValueError, IndexError, KeyError, TypeError) as e:
-        raise _layout() from e
+        raise _layout('entry_missing') from e
     mine = []
     for a, _ in entries:
+        if t[a] != ord('{'):
+            continue
         m = {k: (vs, ve) for k, vs, ve in fl.members(t, a)}
         if '$key' in m and t[slice(*m['$key'])] == b'"0x%08x"' % P.OUTFIT_KEY[who]:
             mine.append(m)
-    if len(mine) != 1 or K_SAVED not in mine[0] or t[mine[0][K_SAVED][0]] != ord('['):
-        raise _layout()
+    if not mine:
+        raise _layout('entry_missing')
+    if len(mine) > 1:
+        raise _layout('entry_twice')
+    if K_SAVED not in mine[0] or t[mine[0][K_SAVED][0]] != ord('['):
+        raise _layout('records_layout')
     out = []
     for ra, _ in fl.elements(t, mine[0][K_SAVED][0]):
-        if t[ra] != ord('{'):
-            raise _layout()
-        rm = {k: (vs, ve) for k, vs, ve in fl.members(t, ra)}
-        key = re.fullmatch(rb'"0x([0-9a-f]{8})"', t[slice(*rm.get('$key', (0, 0)))])
-        if not key or K_KITS not in rm or t[rm[K_KITS][0]] != ord('['):
-            raise _layout()
-        slot = int(key.group(1), 16)
-        if slot in OUTFIT_SLOTS:
-            continue                                       # a saved outfit: not hers to change here
-        style = colour = None
-        for ka, kz in fl.elements(t, rm[K_KITS][0]):
-            k = KIT.fullmatch(t[ka:kz])
-            if not k:
-                raise _layout()
-            h, state = int(k.group(1), 16), int(k.group(2), 16)
-            kind = 'style' if is_style(h) else 'colour' if is_colour(h) else None
-            if kind is None:
-                continue
-            if state != BASE or (style if kind == 'style' else colour) is not None:
-                raise _layout()                            # a hair kit in another state, or two of a kind in one record
-            if kind == 'style':
-                style = (h, ka + TOKEN_AT)
-            else:
-                colour = (h, ka + TOKEN_AT)
+        try:
+            rec = _record(t, ra)
+        except fl.FeatureError as e:                       # one irregular look: skipped, the others still changed
+            if notes is not None:
+                notes.setdefault('skipped', []).append((e.slot, e.detail))
+            continue
+        if rec is None:
+            continue
+        slot, style, colour, other = rec
+        if other and notes is not None:
+            notes.setdefault('other', []).append((slot,) + other)
         if style or colour:
-            out.append((slot, style, colour))
+            out.append((slot, style, None if other else colour))
     return out
+
+
+def _record(t, ra):
+    """One look of hers -> (slot, style kit, colour kit, (KitName, StateName) of a hair kit not at BASE or None), None
+    for a saved outfit; a look this module can't read safely raises hair_layout with its reason and the slot as
+    e.slot (None when the look has no readable key)."""
+    def bad(reason, slot=None):
+        e = _layout(reason)
+        e.slot = slot
+        return e
+    if t[ra] != ord('{'):
+        raise bad('record_layout')
+    rm = {k: (vs, ve) for k, vs, ve in fl.members(t, ra)}
+    key = re.fullmatch(rb'"0x([0-9a-f]{8})"', t[slice(*rm.get('$key', (0, 0)))])
+    if not key:
+        raise bad('record_layout')
+    slot = int(key.group(1), 16)
+    if slot in OUTFIT_SLOTS:
+        return None                                        # a saved outfit: not hers to change here
+    if K_KITS not in rm or t[rm[K_KITS][0]] != ord('['):
+        raise bad('record_layout', slot)
+    style = colour = other = None
+    for ka, kz in fl.elements(t, rm[K_KITS][0]):
+        try:
+            k = _kit(t, ka, kz)
+        except fl.FeatureError:
+            raise bad('kit_layout', slot) from None
+        if k is None:
+            continue
+        h, state, at = k
+        kind = 'style' if is_style(h) else 'colour' if is_colour(h) else None
+        if kind is None:
+            continue
+        if (style if kind == 'style' else colour) is not None:
+            raise bad('two_styles' if kind == 'style' else 'two_colours', slot)
+        if state != BASE and other is None:
+            other = (h, state)
+        if kind == 'style':
+            style = (h, at)
+        else:
+            colour = (h, at)
+    return slot, style, colour, other
 
 
 def _current(recs, i):
@@ -192,23 +300,36 @@ def read(b):
     chars = []
     for who in WHO:
         c = {'key': who, 'name': P.NAME[who], 'style': None, 'colour': None, 'records': 0, 'styles': [], 'colours': [],
-             'problem': None}
+             'problem': None, 'problemReason': None, 'problemRecord': None, 'otherState': [], 'skipped': []}
+        notes = {}
         try:
-            recs = _hair(t, who)
+            recs = _hair(t, who, notes)
         except fl.FeatureError as e:
             c['problem'] = str(e)
+            c['problemReason'] = getattr(e, 'detail', None)
             chars.append(c)
             continue
+        other, skipped = notes.get('other', []), notes.get('skipped', [])
         styles = [r[1][0] for r in recs if r[1]]
         colours = [r[2][0] for r in recs if r[2]]
         st, co = _current(recs, 1), _current(recs, 2)
         c.update(style='%08x' % st if st is not None else None, colour='%08x' % co if co is not None else None,
                  styleName=name(st) if st is not None else None, colourName=name(co) if co is not None else None,
                  records=len(styles), styles=sorted({'%08x' % h for h in styles}), colours=sorted({'%08x' % h for h in colours}),
-                 names={'%08x' % h: name(h) for h in set(styles) | set(colours) if name(h)},
-                 problem=None if styles else 'no_hair')
+                 names={'%08x' % h: name(h) for h in set(styles) | set(colours) | {x[1] for x in other} if name(h)},
+                 problem=None if styles else 'no_hair',
+                 otherState=[{'record': '%08x' % sl, 'kit': '%08x' % h, 'state': '%08x' % stt} for sl, h, stt in other],
+                 skipped=[{'record': '%08x' % sl if sl is not None else None, 'reason': why} for sl, why in skipped])
+        if not styles:                     # what is different, for the page: looks skipped, or a colour and no style
+            c['problemReason'] = skipped[0][1] if skipped else 'style_unknown' if colours else None
+            c['problemRecord'] = '%08x' % skipped[0][0] if skipped and skipped[0][0] is not None else None
         chars.append(c)
-    return {'characters': chars, 'storyColour': '%08x' % STORY_COLOUR, 'barberColour': '%08x' % BARBER_COLOUR,
+    import lookrepair                                    # what "Fix Lucia's look after a story hairstyle" would change
+    try:
+        repair = lookrepair.read(b)
+    except (fl.FeatureError, ValueError, KeyError, TypeError, IndexError):
+        repair = {'problem': 'look_layout', 'detail': None, 'lucia': []}
+    return {'characters': chars, 'repair': repair, 'storyColour': '%08x' % STORY_COLOUR, 'barberColour': '%08x' % BARBER_COLOUR,
             'styles': [{'id': i, 'name': n, 'model': m, 'tested': tested} for i, n, m, tested in STYLES]}
 
 
@@ -236,11 +357,14 @@ def _norm(edit):
 def _plan(t, who, style, colour):
     """[(start of a KitName's digits, old kit, new kit)] for one character, only the tokens that change; no_hair when
     there is nothing to put the style (or the story colour) on."""
-    recs = _hair(t, who)
+    notes = {}
+    recs = _hair(t, who, notes)
     if not any(r[1] for r in recs):
-        raise fl.FeatureError('no_hair')
-    if colour == 'story' and not any(r[2] for r in recs if r[1]):
-        raise fl.FeatureError('no_hair')
+        sk = notes.get('skipped')
+        raise fl.FeatureError('no_hair', ('%s (record %s)' % (sk[0][1], '%08x' % sk[0][0] if sk[0][0] is not None else '?')) if sk
+                              else 'style_unknown' if any(r[2] for r in recs) else None)
+    if colour == 'story' and not any(r[2] for r in recs if r[1]) and not notes.get('other'):
+        raise fl.FeatureError('no_hair')                  # (a look in another state keeps its colour: no colour line then)
     out = []
     for _slot, st, co in recs:
         if not st:
@@ -257,6 +381,9 @@ def _verify(t0, t, plan, who, style, colour):
     record that had a style kit now holding the chosen style (and colour). verify_failed otherwise."""
     if len(t) != len(t0):
         raise fl.FeatureError('verify_failed')
+    for _, old, new in plan:                             # only a hair kit is ever replaced, and only by a hair kit of its kind
+        if not ((is_style(old) and is_style(new)) or (is_colour(old) and is_colour(new))):
+            raise fl.FeatureError('verify_failed')
     at = 0
     for p in sorted(p for p, _, _ in plan) + [len(t)]:   # the text between the planned tokens, byte for byte as it was
         if t0[at:p] != t[at:p]:
@@ -283,8 +410,32 @@ def preview(b, edit):
 
 
 def apply(b, edit):
-    """{'lucia': {'style': '<hex>', 'colour': 'story' | 'keep'}} -> (bytes, log). Only the planned KitName tokens change
-    (see the docstring); nothing is written unless every check passes. The same edit again returns the bytes unchanged."""
+    """{'lucia': {'style': '<hex>', 'colour': 'story' | 'keep', 'repair': bool}} -> (bytes, log). 'repair' (1.51.0,
+    lookrepair.py, experimental) runs first: "Fix Lucia's look after a story hairstyle"; a request may hold it alone,
+    without a style. Then the style: only the planned KitName tokens change (see the docstring); nothing is written
+    unless every check passes. The same edit again returns the bytes unchanged."""
+    if not isinstance(edit, dict):
+        raise fl.FeatureError('bad_request')
+    styles, log = {}, []
+    for who, v in edit.items():
+        if who not in WHO:
+            raise fl.FeatureError('not_offered', 'Story hairstyles are for Lucia only, not %s' % who)
+        if not isinstance(v, dict) or not isinstance(v.get('repair', False), bool):
+            raise fl.FeatureError('bad_request')
+        if v.get('repair'):
+            import lookrepair
+            b, rlog = lookrepair.apply(b, who)
+            log += rlog
+        rest = {k: x for k, x in v.items() if k != 'repair'}
+        if rest or not v.get('repair'):
+            styles[who] = rest
+    if not styles:
+        return b, log
+    out, slog = _apply_style(b, styles)
+    return out, log + slog
+
+
+def _apply_style(b, edit):
     plans = _norm(edit)
     s = fl.Save(b)
     t0 = s.text(LOOKS)
@@ -299,11 +450,14 @@ def apply(b, edit):
             t[pos:pos + 8] = b'%08x' % new
         _verify(before, bytes(t), plan, who, style, colour)
         to = name(style)
-        recs = sum(1 for r in _hair(bytes(t), who) if r[1])
+        notes = {}
+        recs = sum(1 for r in _hair(bytes(t), who, notes) if r[1])
         olds = {o for _, o, n in plan if n == style}
         if olds:
             log.append({'what': FEATURE, 'feature': FEATURE, 'character': who,
-                        'label': 'Story hairstyle (%s)' % P.NAME[who], 'from': _named(olds), 'to': to, 'records': recs})
+                        'label': 'Story hairstyle (%s)' % P.NAME[who], 'from': _named(olds), 'to': to, 'records': recs,
+                        'otherState': ['%08x' % x[0] for x in notes.get('other', [])],       # style swapped, its state kept
+                        'skipped': ['%s %s' % ('%08x' % sl if sl is not None else '?', why) for sl, why in notes.get('skipped', [])]})
         cols = {o for _, o, n in plan if n == STORY_COLOUR}
         if cols:
             log.append({'what': FEATURE, 'feature': FEATURE, 'character': who,

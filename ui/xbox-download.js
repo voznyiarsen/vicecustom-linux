@@ -77,7 +77,7 @@
     const sending = busy() && (requestPending || /^xbox-(upload|restore)$/.test(job.kind||''));
     const status = sending ? `<p class="sgxb-status">${ic('spinner')}Sending to Xbox…</p>`
       : t?.status==='verified' ? `<p class="sgxb-status sgxb-status--done">${ic('check-circle')}${t.restore?'Restored and checked: the cloud has your saves from before the send.':'Sent and checked: the cloud has your edited saves. Start GTA VI on the Xbox to load them.'}</p>`
-      : t?.status==='error' || message ? `<p class="sgxb-status sgxb-status--error" role="alert">${ic('danger')}${esc(errorText())}</p>${c.canRestore?'<p>If anything was written, Restore backup puts back the saves from before this send.</p>':''}`
+      : t?.status==='error' || message ? `<p class="sgxb-status sgxb-status--error" role="alert">${ic('danger')}${esc(errorText())}</p>${errorDetails()}${c.canRestore?'<p>If anything was written, Restore backup puts back the saves from before this send.</p>':''}`
       : `<p class="sgxb-status">Nothing sent yet.</p>`;
     return `<section class="title-card"><span class="chip">Step 6</span><h1>Send back to Xbox</h1>
       <p>Save Garage checks that the cloud saves haven’t changed since your download, keeps a fresh backup, replaces only the saves you edited, then reads them back to check them.</p></section>
@@ -104,6 +104,14 @@
       bridge?.request('/api/xbox-cloud/leave',{}).finally(()=>{leaving=false;});
     }
   }
+  // under an Xbox error: what the job wrote (its error detail and log), behind a Show details button, so a report can
+  // say what went wrong (Discord, 1.51.0: "Where is the error 'show details' here?")
+  function errorDetails() {
+    const j=state.job;
+    if(!j?.kind?.startsWith('xbox-')||j.status!=='error')return '';
+    const lines=[j.error?.detail,...(j.log||[]).map(l=>l.m)].filter(Boolean);
+    return lines.length?`<details class="log"><summary>Show details</summary><pre tabindex="0" data-no-i18n>${esc(lines.join('\n'))}</pre></details>`:'';
+  }
   function errorText() {
     if(message)return message;
     const j=state.job;
@@ -114,7 +122,7 @@
     const key=[step,revision,understood,requestPending,message].join('|');
     if(main.dataset.xboxKey!==key || !main.querySelector('[data-sgxb-screen]')) {
       main.dataset.xboxKey=key;
-      const note = step==='send'||step==='connect' ? '' : `<p class="sgxb-message" role="status">${esc(errorText()||(busy()?'Working…':''))}</p>`;
+      const note = step==='send'||step==='connect' ? '' : `<p class="sgxb-message" role="status">${esc(errorText()||(busy()?'Working…':''))}</p>${errorDetails()}`;
       main.innerHTML=`<div class="sgxb-page" data-sgxb-screen="${step}">${navMarkup()}${pageBody()}${step==='operations'?preparedPicker():''}${note}</div>`;
     }
   }
@@ -190,7 +198,7 @@
     xbox_readback_failed:'Cloud readback verification failed.',
     xbox_no_changes:'No local changes to upload.',
     xbox_confirm_needed:'Confirm the send first.',
-    xbox_cloud_failed:'Xbox cloud operation failed. Check the Xbox app account and try again.',
+    xbox_cloud_failed:'The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Save Garage, then try again. If it fails again, restart the PC. Show details says what went wrong.',
     xbox_folder_failed:'The backup directory could not be selected.',
     xbox_app_missing:'Save Garage couldn’t start inside the Xbox app. Install or update the Xbox app from the Microsoft Store, open it once, then try again.',
     xbox_gaming_services:'The Xbox app’s sign-in parts are missing or out of date. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again.',
@@ -204,7 +212,8 @@
     xbox_cloud_not_found:'Xbox cloud storage has no GTA VI saves for this account. Play GTA VI on the Xbox while online, save once, wait a minute for it to sync, then try again.',
     xbox_cloud_changed:'The cloud save changed after you downloaded it. Download it again, redo your edits, then send.',
     xbox_service_busy:'Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.',
-    xbox_network:'Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.'
+    xbox_network:'Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.',
+    xbox_windows_arm:'The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Xbox cloud saves aren’t tested on ARM yet. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.'
   };
   document.addEventListener('click', e=>{
     if(!active())return;

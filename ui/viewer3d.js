@@ -26,6 +26,9 @@
 //   setTint(slot, rgb | null)       a garment's colour, multiplied into its material (the preset's RGB)
 //   setPose(pose | null)            a body shape: {bones: {name: {t, r, s}}} over the base skeleton's rest pose
 //   highlight(slot | null)          make one piece stand out
+//   setHidden(slot, hidden)         hide a piece from view only (its layer masks stop applying too)
+//   preset(name)                    a camera preset on a character: front, back, left, right, face, torso, legs, feet,
+//                                   hands or reset
 //   hideBase(test)                  hide the base's meshes whose material name test(name) is true (a piece it wears)
 //   loadVehicle(src, {paint})       a vehicle; paint: material-name parts that are its paint
 //   setConfig(src)                  another configuration of the vehicle (its paint stays)
@@ -456,7 +459,7 @@ export class Viewer {
   // byte) are all in the masks other worn pieces give for L. An inner garment the outer ones cover mostly goes whole,
   // so it can't poke through
   cull(draw = true) {
-    const owners = [{root: this.base?.root, base: true}, ...[...this.slots.entries()].map(([k, s]) => ({...s, key: k}))];
+    const owners = [{root: this.base?.root, base: true}, ...[...this.slots.entries()].filter(([, s]) => !s.hidden).map(([k, s]) => ({...s, key: k}))];
     for (const own of owners) {
       if (!own.root) continue;
       for (const o of meshesOf(own.root)) {
@@ -507,6 +510,40 @@ export class Viewer {
     for (const sl of this.slots.values()) this.poseGrafted(sl.root.userData.sgGrafted || [], list);
     if (draw) this.render();
     return true;
+  }
+  // a piece hidden from view (a preview only: the outfit keeps it); the body under it shows again
+  setHidden(slot, hidden, draw = true) {
+    const s = this.slots.get(slot);
+    if (!s || !!s.hidden === !!hidden) return false;
+    s.hidden = !!hidden;
+    s.root.visible = !hidden;
+    if (this.base) this.cull(false);
+    if (draw) this.render();
+    return true;
+  }
+  // camera presets on a character: the whole body from four sides, or close on the face, torso, legs, feet or hands
+  preset(name) {
+    if (name === 'reset' || !this.base || !this.home) { this.reset(); return; }
+    this.base.root.updateMatrixWorld(true);
+    const at = n => { const b = this.base.bones.get(n); return b ? b.getWorldPosition(new THREE.Vector3()) : null; };
+    const far = this.home.position.distanceTo(this.home.target), c = this.home.target.clone();
+    const dirs = {front: [0, 0.08, 1], back: [0, 0.08, -1], left: [1, 0.08, 0], right: [-1, 0.08, 0]};
+    let target = c, dir = dirs[name], dist = far;
+    const close = {face: [['SKEL_Head'], 0.22, [0.15, 0.05, 1]], torso: [['SKEL_Spine3', 'SKEL_Spine2'], 0.5, [0.2, 0.05, 1]],
+      legs: [['SKEL_L_Calf', 'SKEL_R_Calf'], 0.62, [0.2, 0.05, 1]], feet: [['SKEL_L_Foot', 'SKEL_R_Foot'], 0.34, [0.3, 0.35, 1]],
+      hands: [['SKEL_R_Hand'], 0.3, [-0.55, 0.15, 1]]}[name];
+    if (close) {
+      const ps = close[0].map(at).filter(Boolean);
+      if (!ps.length) return;
+      target = ps.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(ps.length);
+      if (name === 'legs' || name === 'feet') { const l = at('SKEL_L_Foot'), r = at('SKEL_R_Foot'); if (l && r) target.x = (l.x + r.x) / 2; }
+      dist = far * close[1];
+      dir = close[2];
+    }
+    if (!dir) return;
+    this.controls.target.copy(target);
+    this.camera.position.copy(target).addScaledVector(new THREE.Vector3(...dir).normalize(), Math.max(dist, this.controls.minDistance));
+    this.controls.update();
   }
   // one piece glows faintly in the page's accent colour; null: none
   highlight(slot, draw = true) {
@@ -613,7 +650,7 @@ export class Viewer {
     this.camera.far = dist * 20;
     this.camera.updateProjectionMatrix();
     this.camera.position.copy(centre).addScaledVector(this.view, dist);
-    this.controls.minDistance = dist * 0.2;
+    this.controls.minDistance = dist * 0.12;
     this.controls.maxDistance = dist * 4;
     this.controls.update();
     this.home = {target: centre.clone(), position: this.camera.position.clone()};

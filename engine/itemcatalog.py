@@ -22,14 +22,16 @@ COMMUNITY ITEMS (1.49.0, added by hand: put them back after a regeneration): 197
   masksnovelty_mr1_063_fc_un_full, which only has a Jason version), its hash from .pedro22. on Discord. Slot and category
   are those of its family (88da602e, garment_s01_masksnovelty_mr1_063_001); tagged edited, as it is not tested on a
   PS5 yet.
-GAME DATA ITEMS: 3 garments worn in the game's own outfits (tag gamedata, 1.50.0, tools/gen_gamewardrobe.py): c8d69f59, 24323a74, ac6b0b9b.
-  Their slot is the one every catalogue garment on the same layer of the game's looks has. No game-written save holds
-  them as wardrobe items, so the game may drop them; not tested on a PS5.
-STORY GARMENTS: 146 garments the story gives (tag story, with sn: when the game gives it), from consecutive
+GAME DATA ITEMS: 4 garments worn in the game's own outfits (tag gamedata, 1.50.0, tools/gen_gamewardrobe.py): c8d69f59, 24323a74, ac6b0b9b, 8c8642bf.
+  Their slot is the one every catalogue garment on the same layer of the game's looks has (gloves: the catalogue's
+  gloves slot, PART_SLOT). No game-written save holds them as wardrobe items, so the game may drop them; not tested
+  on a PS5.
+STORY GARMENTS: 147 garments the story gives (tag story, with sn: when the game gives it), from consecutive
   wardrobe rows the game wrote for both characters at once in three playthroughs; Bird in the Hand's outfit and the
   sets around it (the mission's script names that outfit), and the Chapter 3 and 4 wardrobe sets; the four masks of
   Credit Check's mask choice (1.49.0); the 8 garments given around Thrillbillies, the Mud Club race, and Lucia's
-  Cellerica cap from Climbing the Cellerichain (1.50.0) (tools/gen_storyitems.py says how they were found).
+  Cellerica cap from Climbing the Cellerichain (1.50.0); Jason's Blue Surgeon Gloves from Fresh Evidence (1.51.0, a
+  player's report) (tools/gen_storyitems.py says how they were found).
   The 26 luxury watches (garment_s01_watch*, 14 for Lucia, 12 for Jason) are tagged watch (1.50.0, issue #116): gang
   hideouts hand them out, so the bulk adds leave them out unless they are included.
 """
@@ -4003,6 +4005,7 @@ ITEMS = (
     {"id":"8c4cb965","k":"clothing","l":4,"c":"L","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_pantsjeans_fr1_041_008"},
     {"id":"8c5f3bb3","k":"clothing","l":4,"c":"L","s":"31ef8d0c","cat":"hats","tg":["game"],"n":"garment_s01_maskstactical_fr1_004_001"},
     {"id":"8c73a9e8","k":"clothing","l":4,"c":"J","s":"7b3af719","cat":"bottoms","tg":["game"],"n":"garment_s01_shortstactical_mr1_000_001"},
+    {"id":"8c8642bf","k":"clothing","l":4,"c":"J","s":"f5da1b9e","cat":"bags","tg":["gamedata","story"],"sn":"Fresh Evidence gives these (reported by a player; the game wears them in two of Jason's outfits); owning them before the mission may clash with it. Not tested on a PS5"},
     {"id":"8c9a28f1","k":"clothing","l":4,"c":"L","s":"85fc2386","cat":"shoes","tg":["game"],"n":"garment_s01_shoessneakers_fr1_003_017"},
     {"id":"8cde9f61","k":"clothing","l":4,"c":"J","s":"85fc2386","cat":"shoes","tg":["edited"],"n":"garment_s01_shoessneakers_mr1_018_004"},
     {"id":"8cdecb5a","k":"clothing","l":4,"c":"J","s":"31ef8d0c","cat":"hats","tg":["edited"]},

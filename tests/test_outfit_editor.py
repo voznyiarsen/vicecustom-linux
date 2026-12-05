@@ -203,7 +203,9 @@ class Apply(unittest.TestCase):
         self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': tees, 'label': 'cbe62f7c'})), 'slot_clash')
         self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [['be0ca13f', 'cf0f312f']], 'label': 'cbe62f7c'})), 'unverified_garment')
         # 6fa0a94b is in Jason's bundled VCIA Takedown (1.47.0), so it is a known garment: another state needs the tick box
-        self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [['6fa0a94b', 'cf0f312f']], 'label': 'cbe62f7c'})), 'unknown_state')
+        # (1.51.0: alone, outside VCIA Takedown, it is a costume piece Jason doesn't own, so allowed only per outfit)
+        self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [['6fa0a94b', 'cf0f312f']], 'label': 'cbe62f7c'})), 'unowned_garment')
+        self.assertEqual(code(lambda: self.set_(self.b, 'jason', EMPTY_J, {'kits': [['6fa0a94b', 'cf0f312f']], 'label': 'cbe62f7c', 'allowUnwritten': True})), 'unknown_state')
         self.assertEqual(code(lambda: self.set_(self.b, 'lucia', EMPTY_J, {'kits': [['6fa0a94b', '44e21c90']], 'label': 'cbe62f7c'})), 'unverified_garment')
         self.assertEqual(code(lambda: self.set_(self.b, 'lucia', EMPTY_J, {'kits': [['f8511dd0', '7374b376']], 'label': 'cbe62f7c'})), 'not_compatible')
 
@@ -295,6 +297,145 @@ class Apply(unittest.TestCase):
                      {'jason': {'other': 1}}, {'jason': {'slots': {'%08x' % EMPTY_J: {'kits': [], 'label': 'cbe62f7c', 'x': 1}}}}):
             with self.subTest(edit=edit):
                 self.assertEqual(code(lambda: X.apply(self.b, edit)), 'bad_request')
+
+
+class AllowUnwritten(unittest.TestCase):
+    """1.51.0 (presidentsdaughter): a per-outfit override writes garments the game hasn't written for this character, as
+    'unwritten_garment'; pieces a PS5 showed hiding an outfit or dropped, and the other body's catalogue items, stay
+    refused. The default (no override) is as before."""
+    UNKNOWN = '0badf00d'                                           # no catalogue item, never written for either
+
+    def setUp(self):
+        self.b = T.save(lucia=T.own_outfit(), lucia_owned=T.OWN)
+
+    def edit(self, kits, allow=True, slot=None, who='lucia', ack=False):
+        slot = slot or (SPARE if who == 'lucia' else EMPTY_J)
+        t = {'kits': kits, 'label': 'cbe62f7c'}
+        if allow is not None:
+            t['allowUnwritten'] = allow
+        return {who: {'slots': {'%08x' % slot: t}, 'acknowledgeUnverified': ack}}
+
+    def test_default_still_refused(self):
+        for allow in (None, False):
+            with self.subTest(allow=allow):
+                self.assertEqual(code(lambda: X.apply(self.b, self.edit([[self.UNKNOWN, '44e21c90']], allow))), 'unverified_garment')
+
+    def test_override_writes_it(self):
+        e = self.edit([['51a1206f', '44e21c90'], [self.UNKNOWN, '44e21c90']])
+        self.assertEqual(X.check(self.b, e), {'lucia': {'%08x' % SPARE: ['unwritten_garment']}})
+        out, log = X.apply(self.b, e)                               # no acknowledgeUnverified needed: the override is it
+        self.assertEqual(log[-1]['unverified'], ['unwritten_garment'])
+        self.assertEqual([k['id'] for k in slot_of(out, 'lucia', SPARE)['kits']], ['51a1206f', self.UNKNOWN])
+        self.assertEqual(X.apply(out, e), (out, []))               # the same edit again changes nothing
+
+    def test_override_is_per_outfit(self):
+        e = self.edit([[self.UNKNOWN, '44e21c90']])
+        e['lucia']['slots']['%08x' % EMPTY_J] = {'kits': [['0badf00e', '44e21c90']], 'label': 'cbe62f7c'}
+        self.assertEqual(code(lambda: X.apply(self.b, e)), 'unverified_garment')
+
+    def test_state_must_still_be_one_the_game_writes(self):
+        self.assertEqual(code(lambda: X.apply(self.b, self.edit([[self.UNKNOWN, '12345678']]))), 'bad_state')
+
+    def test_proven_pieces_stay_refused(self):
+        dropped = sorted(X.garmentdrops.DROPPED)[0]
+        self.assertNotIn(dropped, X.items.ITEMS)
+        cases = {'garment_dropped': ('%08x' % dropped, 'lucia'),
+                 'hides_outfit': ('e54125f5', 'jason'),                 # the work boots that hid Lucia's outfit, on Jason too
+                 'not_compatible': ('f8511dd0', 'lucia')}                # a catalogue garment of Jason's
+        for want, (g, who) in cases.items():
+            with self.subTest(want):
+                self.assertEqual(code(lambda: X.apply(self.b, self.edit([[g, '44e21c90']], who=who, ack=True))), want)
+        for g in ('39fc8baa', 'e54125f5'):                              # Lucia's own (equip.HIDES)
+            self.assertEqual(code(lambda: X.apply(self.b, self.edit([[g, '44e21c90']], ack=True))), 'hides_outfit')
+
+    def test_the_drop_list_is_the_notes(self):
+        self.assertEqual(len(X.garmentdrops.DROPPED), 934)
+        for g in ('eaba8bc0', '82677fe6', '010dc4ee'):                  # test_items_ps5_garments.REJECTED
+            self.assertIn(int(g, 16), X.garmentdrops.DROPPED)
+
+    def test_bad_override_value(self):
+        self.assertEqual(code(lambda: X.apply(self.b, self.edit([[self.UNKNOWN, '44e21c90']], allow='yes'))), 'bad_request')
+
+    def test_through_the_save_pipeline(self):
+        out, log = savedit.apply(self.b, {'outfitEditor': self.edit([[self.UNKNOWN, '44e21c90']])})
+        self.assertIn(self.UNKNOWN, [k['id'] for k in slot_of(out, 'lucia', SPARE)['kits']])
+
+
+class UnownedPieces(unittest.TestCase):
+    """1.51.0 (Emmy on Discord, 1.50.0): a 7-garment Lucia outfit was hidden in the game. Three pieces were costume pieces
+    she didn't own and can't be given (no wardrobe item): the Cartel Heist neck gaiter, the black gloves and the police
+    duty belt. Such a piece is now refused ('unowned_garment', naming it) unless the outfit holds the whole game outfit it
+    comes from, or the outfit allows it (experimental); catalogue pieces she lacks are added to her wardrobe first."""
+    GAITER, SLEEVES, TIGHTS, GLOVES, BELT, CROP, SKIRT = '796bab68', '11a1bdcf', '5d61ba5b', 'e91b96f1', 'ccffceef', 'eb28698f', '94a5a47a'
+
+    def setUp(self):
+        self.b = T.save(lucia=T.own_outfit(), lucia_owned=T.OWN)
+
+    def edit(self, kits, allow=None):
+        t = {'kits': [[g, '44e21c90'] for g in kits], 'label': 'cbe62f7c'}
+        if allow is not None:
+            t['allowUnwritten'] = allow
+        return {'lucia': {'slots': {'%08x' % SPARE: t}, 'acknowledgeUnverified': True}}     # BASE isn't each piece's state here
+
+    def test_her_seven_pieces(self):
+        kits = [self.GAITER, self.SLEEVES, self.TIGHTS, self.GLOVES, self.BELT, self.CROP, self.SKIRT]
+        for g in (self.GAITER, self.GLOVES, self.BELT):                 # none of them has a wardrobe item
+            self.assertNotIn(int(g, 16), X.items.ITEMS)
+        try:
+            X.apply(self.b, self.edit(kits))
+            self.fail('written without the pieces she can’t own')
+        except fl.FeatureError as e:
+            self.assertEqual(str(e), 'unowned_garment')
+            self.assertIn(e.detail, (self.GAITER, self.SLEEVES, self.GLOVES, self.BELT))   # the page names the piece
+        # without the costume pieces: written, and the catalogue pieces she lacks go into her wardrobe first
+        mine = [self.TIGHTS, self.CROP, self.SKIRT]
+        out, log = X.apply(self.b, self.edit(mine))
+        s = slot_of(out, 'lucia', SPARE)
+        self.assertEqual([k['id'] for k in s['kits']], mine)
+        self.assertTrue(all(k['owned'] for k in s['kits']))
+        self.assertEqual([x['what'] for x in log], ['items', 'outfits'])
+
+    def test_allowed_per_outfit(self):
+        kits = [self.GAITER, self.TIGHTS, self.GLOVES, self.BELT, self.CROP, self.SKIRT]
+        e = self.edit(kits, allow=True)
+        self.assertIn('unwritten_garment', X.check(self.b, e)['lucia']['%08x' % SPARE])
+        out, log = X.apply(self.b, e)
+        self.assertEqual([k['id'] for k in slot_of(out, 'lucia', SPARE)['kits']], kits)
+
+    def test_a_whole_game_outfit_keeps_its_costume_pieces(self):
+        o = bundled('lucia', 'Police')                                  # holds the gloves and the belt
+        target = {'kits': o['kits'], 'label': o['label']}
+        out, _ = X.apply(self.b, {'lucia': {'slots': {'%08x' % SPARE: target}}})
+        self.assertEqual([k['id'] for k in slot_of(out, 'lucia', SPARE)['kits']], [g for g, _ in o['kits']])
+        # with a piece more of hers it is still whole; without one of its pieces it isn't
+        out, _ = X.apply(self.b, {'lucia': {'slots': {'%08x' % SPARE: {**target, 'kits': o['kits'] + [[self.SKIRT, '44e21c90']]}}}})
+        self.assertEqual(code(lambda: X.apply(self.b, {'lucia': {'slots': {'%08x' % SPARE: {**target, 'kits': o['kits'][1:]}}}})), 'unowned_garment')
+
+
+class ModelColours(unittest.TestCase):
+    """1.51.0: the picker puts any colour of a model on. A colour never worn anywhere has no state of its own, so the one
+    state the model's other colours have is the evidence (dc09f658, worn 1e2f0834 in Mall Rats and others; 02c049ac is
+    another colour of that model)."""
+
+    def test_another_colour_takes_the_models_state(self):
+        b = T.save(lucia=T.own_outfit(), lucia_owned=T.OWN)
+        self.assertIn(0x02c049ac, X._family(0xdc09f658))
+        ok = {'lucia': {'slots': {'%08x' % SPARE: {'kits': [['02c049ac', '1e2f0834']], 'label': 'cbe62f7c'}}}}
+        self.assertEqual(X.check(b, ok), {'lucia': {'%08x' % SPARE: []}})
+        other = {'lucia': {'slots': {'%08x' % SPARE: {'kits': [['02c049ac', '44e21c90']], 'label': 'cbe62f7c'}}}}
+        self.assertEqual(X.check(b, other), {'lucia': {'%08x' % SPARE: ['unknown_state']}})
+        self.assertEqual(X.check_pieces(b, other), {'lucia': {'%08x' % SPARE: {'02c049ac': ['unknown_state']}}})
+
+
+    def test_the_page_knows_what_is_untested(self):
+        b = T.save(lucia=T.own_outfit(), lucia_owned=T.OWN)
+        c = chars(b)['lucia']
+        self.assertTrue(c['untested'] and isinstance(c['owned'], list) and c['wholeOutfits'])
+        self.assertNotIn('02c049ac', c['untested'])                     # its model's other colour is worn: not untested
+        self.assertEqual(c['modelStates']['02c049ac'], '1e2f0834')        # and the page writes that colour's state
+        for h in c['untested'][:40]:
+            e = {'lucia': {'slots': {'%08x' % SPARE: {'kits': [[h, '44e21c90']], 'label': 'cbe62f7c'}}}}
+            self.assertIn('unknown_state', X.check(b, e)['lucia']['%08x' % SPARE], h)
 
 
 if __name__ == '__main__':
