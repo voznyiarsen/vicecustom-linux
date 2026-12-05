@@ -789,6 +789,9 @@ to the PS5 unchanged. When no story save can be read the download ends with `dec
 bytes 52-55 of its power request, issue #7) when the computer's network adapter for it has no link-local IPv6 address
 sets `job.hint` to `{"code": "local_ipv6", "adapter": "<adapter name, or empty>", "platform": "win32" | "darwin" | "linux"}`
 (pull request #14); the job keeps waiting (stage `waiting_console`), and the next connection from the PS5 clears it.
+The page then names the adapter and the two ways out: IPv6 on for it, or the experimental IPv4 send-back (`"ipv4": true`
+on `/api/upload`), with a button that cancels the waiting send-back and starts it again with that on. It isn't turned
+on by itself: no PS5 that asks for the newer answer is known to have sent back with the older one yet.
 The adapter's addresses come from psutil; on Windows, when psutil can't be loaded, from Windows itself (PowerShell's
 `Get-NetIPAddress`, pull request #18). Sending back ends with `adapter_query_failed` when that fails too, and with
 `tool_failed` when psutil is missing on another system.
@@ -803,7 +806,10 @@ ends with `upload_incomplete`, naming them. When every file is confirmed whole b
 #125), the send ends with `upload_unconfirmed` instead, with the same detail: the save is usually complete on the PS5. A new connection from the PS5 starts the count again, unless every file and
 the PS5's finish notification are in already; then nothing more is waited for. A close before any file arrived keeps
 the job waiting at `waiting_console` with `job.hint` `upload_no_files_yet` (unless a network hint above is showing); the
-next connection from the PS5, or a file arriving after all, clears it. When the PS5 made a request before that close
+next connection from the PS5, or a file arriving after all, clears it. When the PS5 had read the save list (the
+transfer catalogue, or the save headers too) before that close, the hint is `upload_save_on_ps5` (1.51.0): the PS5's
+"no data to transfer" (CE-120064-3), which a GTA VI save still on the PS5 causes; the page leads with deleting it. With
+the experimental replace option the same close is `upload_overwrite_rejected`. When the PS5 made a request before that close
 that the transfer code had no answer for, and no file had started since (pull request #40, GitHub issue #43), the hint
 is `upload_no_files_unsupported` instead, which the page shows as the same message with a note under it. Such a
 request is a control or data request the transfer code doesn't support, or a user registry key it has no value for
@@ -898,6 +904,12 @@ Every key may be left out, and every edit is checked against the save before any
 Out-of-range values are `out_of_range`, wrong types `bad_value`, and unknown keys in a character's object
 `bad_request` (other keys of `world` are ignored); in the job's error they carry the `save_` prefix. Applying the
 same edits again changes nothing.
+
+A `save_bad_request` from any part of a patch (1.51.0) says which part and what in it: `job.error.part` is the part as
+the body names it (`garage`, `items`, `outfitEditor`, `equip`, `completion.missedEvents`, `world.teleport`,
+`world.lucia`, ...), `job.error.field` what was refused (the refusal's own detail, the check's error such as
+`KeyError: 'character'`, or else the engine line, `garage.py line 1533`), and `job.error.detail` both with the engine
+line: `garage: add[0]: ... (garage.py line 1533)`. The page names the part in its message and shows the field.
 
 ### Guns to add (Ammo tab)
 

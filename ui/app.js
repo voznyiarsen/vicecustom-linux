@@ -8079,7 +8079,22 @@
     const code = e?.code || 'internal';
     const left = LIMIT_CODES.includes(code) && e.until ? Math.ceil((e.until * 1000 - Date.now()) / 60000) : 0;
     if (left > 1) return `GarlicSaves is limiting requests from your sign-in for about ${left} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.`;
+    if (code === 'save_bad_request' && e.part) return badRequestMessage(e.part, e.field);
     return ERR[code] || ERR.internal;
+  }
+  // save_bad_request with the part of the edit the engine refused and what in it (savedit.named, 1.51.0): the part as the
+  // page names it, so a report says where to look. The field is the engine's own words, left in English.
+  const BAD_PART = {garage: 'Garage', guns: 'Weapons', items: 'Wardrobe and gear', removeItems: 'Wardrobe and gear',
+    fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', fixVariants: 'Weapon variants', consumables: 'Consumables',
+    missingAmmo: 'Ammo', ammo: 'Ammo', money: 'Money', stats: 'Stats', raw: 'Save data', outfits: 'Saved outfits',
+    outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events',
+    'completion.storyFixes': 'Story fixes', 'completion.cheats': 'Cheats', 'world.teleport': 'Teleport', 'world.fog': 'Map',
+    'world.levels': 'Strength, cardio and focus', 'world.growth': 'Health, stamina, melee and focus bars'};
+  function badRequestMessage(part, field) {
+    const p = String(part);
+    const name = BAD_PART[p] || (p.startsWith('completion.') ? 'Completion' : p.startsWith('world.') ? 'World' : 'Save data');
+    return field ? `The edit for ${name} didn’t match this save (${field}). Reload the page and try again.`
+      : `The edit for ${name} didn’t match this save. Reload the page and try again.`;
   }
   const helpLink = (group, entry, text = 'Help') => `<button class="link help-link" type="button" data-act="go" data-view="help" data-help="${group}"${entry ? ` data-entry="${entry}"` : ''}>${ic('help', 1)}${text}</button>`;
   // the Help an error has: [group, answer], by its code (a permission error on Linux has its own)
@@ -8550,20 +8565,59 @@
   // a PS5 asked for IPv6 data (issue #7) and the adapter carrying its connection has no link-local IPv6 address
   // (job.hint from upload_network_hint, PR #14): how to turn it on, for the computer's system. The upload keeps
   // waiting, so the player can turn IPv6 on and pick Save Garage on the PS5 again.
+  // 1.51.0 (rando4949): the PS5 asked for the newer answer and this computer has no IPv6 on that adapter. The two ways
+  // out, in order: IPv6 on for the adapter it names, or the experimental IPv4 send-back (issue #48, DT_FORCE_LEGACY), the
+  // answer 1.30.0 gave every PS5. That switch isn't turned on by itself: no PS5 that asks for the newer answer is known to
+  // have sent back with the older one yet, so it stays the player's choice, one click here (upload-ipv4: the waiting
+  // send-back is cancelled and started again with it on).
+  const IPV4_WHERE = 'It is the switch “Send over IPv4, the way older versions did” on this Send back step, under the steps and above Send save to PS5.';
+  function ipv4Step(on) {
+    return on ? '<li><strong>Send over IPv4 is already on for this send-back.</strong></li>'
+      : `<li><strong>Or switch on Send over IPv4 (Experimental).</strong><span class="path">${esc(IPV4_WHERE)}</span>
+        <span class="path">It gives the PS5 the answer older versions gave, so the save comes over IPv4.</span>
+        <span><button class="btn small" data-act="upload-ipv4">${ic('send')}Switch it on and send again</button></span></li>`;
+  }
   function uploadNetworkHelp(hint) {
+    const on = !!S.ipv4;
     if (hint?.code === 'ipv6_data_unreached') {
       return `<div class="callout ipv6" role="status"><strong>The PS5 connected, but the IPv6 data connection has not reached TCP port 1005.</strong>
         <div>Use the same home network on both devices. Check for guest Wi-Fi or client isolation.</div>
         ${hint.platform === 'win32' ? '<div>On Windows, see app/docs/transfer-network.md for the private-network firewall repair.</div>' : ''}
+        <ol class="how">${ipv4Step(on)}</ol>
         <div>Keep this page open. Search again on the PS5 and select Save Garage.</div>
         <div class="row">${helpLink('send', 'nw', 'More help')}</div></div>`;
     }
     if (hint?.code !== 'local_ipv6') return '';
     const steps = IPV6_HOW[hint.platform] || IPV6_HOW.linux;
     return `<div class="callout ipv6" role="status"><div><strong>This transfer needs IPv6 on the local network.</strong>
-      ${hint.adapter ? `<div><span>Network adapter</span>: <b data-no-i18n>${esc(hint.adapter)}</b></div>` : ''}
-      <div>${esc(steps)}</div><div>Keep this page open. Search again on the PS5 and select Save Garage.</div>
+      <div>The PS5 asked to get the save over IPv6, and the network adapter this computer uses for the PS5 has no IPv6 address. Do one of these:</div>
+      <ol class="how"><li><strong>${hint.adapter ? 'Turn on IPv6 for this network adapter:' : 'Turn IPv6 on for the network adapter this computer uses.'}</strong>
+        ${hint.adapter ? `<span class="path"><span>Network adapter</span>: <b data-no-i18n>${esc(hint.adapter)}</b></span>` : ''}
+        <span class="path">${esc(steps)}</span></li>${ipv4Step(on)}</ol>
+      <div>Keep this page open. Search again on the PS5 and select Save Garage.</div>
       <div class="row">${helpLink('send', 'ipv6', 'More help')}</div></div></div>`;
+  }
+
+  // the PS5 stopped before any file (job.hint): the PS5's "no data to transfer" (CE-120064-3), which a GTA VI save still
+  // on it causes (exho.service, 1.50.0). The step that fixes it, deleting that save, comes first, with where it is on the
+  // PS5; upload_save_on_ps5 is the close after the PS5 read the save list, upload_overwrite_rejected the same with the
+  // experimental replace option on
+  const NO_FILES = ['upload_no_files_yet', 'upload_no_files_unsupported', 'upload_save_on_ps5', 'upload_overwrite_rejected'];
+  function uploadNoFilesHelp(hint) {
+    if (!NO_FILES.includes(hint)) return '';
+    const lead = hint === 'upload_overwrite_rejected'
+      ? 'The PS5 read the save list and stopped without taking the save, likely because the existing GTA VI save is still on the PS5.'
+      : hint === 'upload_save_on_ps5'
+        ? 'The PS5 read the save list and stopped before any file. A GTA VI save is most likely still on the PS5, so it has nothing to receive (CE-120064-3, no data to transfer).'
+        : 'The PS5 stopped before any file arrived. If it says there is no data to transfer (CE-120064-3), a GTA VI save is still on the PS5.';
+    const steps = [...(hint === 'upload_overwrite_rejected' ? ['Turn off “Try replacing without deleting the save on the PS5” on the Send back step.'] : []),
+      ['Delete the GTA VI save on the PS5.', AFTER_DELETE], ['Turn off auto-sync for GTA VI, so PS Plus doesn’t put the save back.'],
+      ['Start Data Transfer on the PS5 again and pick Save Garage.', `${PS5_TRANSFER}, then pick “Save Garage” and choose Start Transfer.`]];
+    return `<div class="callout danger no-files" role="alert"><strong>${esc(lead)}</strong>
+      <ol class="how">${steps.map(x => Array.isArray(x) ? `<li><strong>${esc(x[0])}</strong>${x[1] ? `<span class="path">${esc(x[1])}</span>` : ''}</li>` : `<li><strong>${esc(x)}</strong></li>`).join('')}</ol>
+      <div>${hint === 'upload_no_files_yet' ? 'If the PS5 is still transferring, wait. ' : ''}Keep this page open: it waits for the PS5.</div>
+      ${hint === 'upload_no_files_unsupported' ? '<div>The PS5 requested information this version could not supply. Show details lists the request.</div>' : ''}
+      <div class="row">${helpLink('send', 'nothing', 'More help')}</div></div>`;
   }
 
   // the upload has sat at "PS5 connected" for about a minute (trackStall): the PS5 has most likely shown NW-102248-7 or
@@ -8612,13 +8666,7 @@
             ${backupNote(job)}
             ${job.kind === 'upload' && job.keyBusy ? `<div class="callout"><div>GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-102254-4. Nothing is wrong with your PS5 or Save Garage.</div>
               <div>Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.</div></div>` : ''}
-            ${['upload_no_files_yet', 'upload_no_files_unsupported', 'upload_overwrite_rejected'].includes(job.hint) ? `<div class="callout"><div>${
-              job.hint === 'upload_overwrite_rejected'
-                ? 'The PS5 read the save list and stopped without taking the save, likely because the existing GTA VI save is still on the PS5. Turn off the experimental replace option, delete the GTA VI save on the PS5, and try again.'
-                : 'The PS5 stopped before any file arrived. If it’s still transferring, wait. Otherwise start Data Transfer again.'
-            }</div>
-              ${job.hint === 'upload_no_files_unsupported' ? '<div>The PS5 requested information this version could not supply. Show details lists the request.</div>' : ''}
-              <div class="row">${helpLink('send', 'nothing', 'More help')}</div></div>` : ''}
+            ${uploadNoFilesHelp(job.hint)}
             ${['waiting_receipts', 'waiting_console', 'pair_waiting_console', 'connecting', 'key_retry', 'key_rate_wait', 'need_power', 'choose_account'].includes(job.stage) ? '<div class="row"><button class="link" data-act="cancel">Cancel</button></div>' : ''}
             ${logBlock(job)}</div>`;
         } else if (job.status === 'error') {
@@ -9134,6 +9182,25 @@
       if (why && !confirm(T(`${why} Sending it replaces every GTA VI save on the PS5 with the versions from that download. Send it?`) + '\n' + dateOf(snapshot.date))) return;
       const to = sendTarget(S.state);
       act('/api/upload', {...(to ? {to: to.id} : {}), ...(S.ipv4 ? {ipv4: true} : {}), ...(S.globalIpv6 ? {globalIpv6: true} : {}), ...(S.overwrite ? {overwrite: true} : {})});
+      return;
+    }
+    if (a === 'upload-ipv4') {                  // the IPv6 hint's IPv4 send-back: the switch on, the waiting send-back again with it
+      S.ipv4 = true; try { localStorage.setItem(IPV4_KEY, '1'); } catch {}
+      b.disabled = true;
+      (async () => {
+        try {
+          if (running()) {
+            await api('/api/cancel', {});
+            for (let i = 0; i < 40; i++) {
+              const st = await api('/api/state');
+              if (st.job?.status !== 'running') break;
+              await new Promise(r => setTimeout(r, 250));
+            }
+          }
+        } catch { /* the upload below says what is wrong */ }
+        const to = sendTarget(S.state);
+        act('/api/upload', {...(to ? {to: to.id} : {}), ipv4: true, ...(S.globalIpv6 ? {globalIpv6: true} : {}), ...(S.overwrite ? {overwrite: true} : {})});
+      })();
       return;
     }
     if (a === 'restore') {
