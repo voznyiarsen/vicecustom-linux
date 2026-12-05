@@ -438,5 +438,60 @@ class ModelColours(unittest.TestCase):
             self.assertIn('unknown_state', X.check(b, e)['lucia']['%08x' % SPARE], h)
 
 
+class Untested(unittest.TestCase):
+    """UNTESTED (1.51.0): states from the game's own outfit definitions (wearstates) count as evidence, and a
+    character's allowUntested writes a catalogue piece whose way of wearing nothing shows, in its guess or BASE."""
+    def setUp(self):
+        self.b = T.save(lucia=T.own_outfit(), lucia_owned=T.OWN)
+        self.c = chars(self.b)['lucia']
+
+    def edit(self, kits, untested=None, ack=False):
+        c = {'slots': {'%08x' % SPARE: {'kits': kits, 'label': 'cbe62f7c'}}, 'acknowledgeUnverified': ack}
+        if untested is not None:
+            c['allowUntested'] = untested
+        return {'lucia': c}
+
+    def test_game_data_states_are_evidence(self):
+        for h, (kind, sts) in sorted(X.wearstates.GAME['lucia'].items()):
+            if kind == 'mixed' or '%08x' % h in self.c['shown'] or any('%08x' % x in self.c['shown'] for x in X._family(h)):
+                continue
+            hx = '%08x' % h
+            self.assertNotIn(hx, self.c['untested'])
+            self.assertEqual(self.c['modelStates'][hx], '%08x' % sts[0])
+            self.assertEqual(X.check(self.b, self.edit([[hx, '%08x' % sts[0]]]))['lucia']['%08x' % SPARE], [], hx)
+        self.assertEqual(X.wearstates.GAME['lucia'][0x0ded0891][0], 'item')         # a zipped hoodie the game itself wears
+
+    def test_every_untested_piece_has_a_guess(self):
+        self.assertEqual(sorted(self.c['guessStates']), self.c['untested'])
+        self.assertTrue(all(v in {s['hash'] for s in self.c['states']} | {'%08x' % x for _, v in X.wearstates.GAME['lucia'].values() for x in v}
+                            for v in self.c['guessStates'].values()))
+
+    def test_allow_untested_writes_the_guess_or_base(self):
+        h = self.c['untested'][0]
+        guess = next(x for x in self.c['untested'] if self.c['guessStates'][x] != '44e21c90')
+        self.assertEqual(code(lambda: X.apply(self.b, self.edit([[h, '44e21c90']]))), 'unknown_state')
+        self.assertEqual(code(lambda: X.apply(self.b, self.edit([[h, '44e21c90']], False))), 'unknown_state')
+        for g, st in ((h, '44e21c90'), (guess, self.c['guessStates'][guess]), (guess, '44e21c90')):
+            e = self.edit([[g, st]], True)
+            self.assertEqual(X.check(self.b, e)['lucia']['%08x' % SPARE], ['untested_state'])
+            self.assertEqual(X.check_pieces(self.b, e)['lucia']['%08x' % SPARE], {g: ['untested_state']})
+            out, log = X.apply(self.b, e)                               # no acknowledgeUnverified needed
+            self.assertEqual([(k['id'], k['state']) for k in slot_of(out, 'lucia', SPARE)['kits']], [(g, st)])
+            self.assertEqual(log[-1]['unverified'], ['untested_state'])
+
+    def test_other_states_and_hiding_pieces_stay_refused(self):
+        h = next(x for x in self.c['untested'] if self.c['guessStates'][x] == '44e21c90')
+        e = self.edit([[h, '9c783318']], True)                            # 'open': a known word, not its guess
+        self.assertEqual(X.check(self.b, e)['lucia']['%08x' % SPARE], ['unknown_state'])
+        self.assertEqual(code(lambda: X.apply(self.b, e)), 'unknown_state')
+        for g in X.equip.HIDES['lucia']:
+            self.assertEqual(code(lambda: X.apply(self.b, self.edit([['%08x' % g, '44e21c90']], True))), 'hides_outfit')
+        j = {'jason': {'slots': {'%08x' % EMPTY_J: {'kits': [['%08x' % GLOVES_J, '44e21c90']], 'label': 'cbe62f7c'}}, 'allowUntested': True}}
+        self.assertEqual(code(lambda: X.apply(self.b, j)), 'hides_outfit')
+
+    def test_the_switch_is_a_bool(self):
+        self.assertEqual(code(lambda: X.apply(self.b, self.edit([], 'yes'))), 'bad_request')
+
+
 if __name__ == '__main__':
     unittest.main()

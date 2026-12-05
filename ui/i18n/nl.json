@@ -4251,5 +4251,17 @@
 "{0} s": "{0} s",
 "Trying the backup service": "De reservedienst wordt geprobeerd",
 "The first good result is used.": "Het eerste goede resultaat wordt gebruikt.",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Als GarlicSaves een savegame niet kan ontsleutelen, versleutelen of opnieuw ondertekenen, of er traag mee begint, doet de eigen dienst van Save Garage op savegarage.dev het ook, en het eerste goede resultaat wordt gebruikt. De savegame en zijn PSN-account-ID gaan daarheen via HTTPS, worden alleen in het geheugen verwerkt en niet bewaard."
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Als GarlicSaves een savegame niet kan ontsleutelen, versleutelen of opnieuw ondertekenen, of er traag mee begint, doet de eigen dienst van Save Garage op savegarage.dev het ook, en het eerste goede resultaat wordt gebruikt. De savegame en zijn PSN-account-ID gaan daarheen via HTTPS, worden alleen in het geheugen verwerkt en niet bewaard.",
+"Untested: may not show in the game": "Niet getest: wordt misschien niet getoond in de game",
+"No outfit the game wrote shows how it wears this piece, so Save Garage uses the way other colours of it are worn, or the usual one.": "Geen outfit die de game schreef laat zien hoe het dit stuk draagt, dus Save Garage gebruikt de manier waarop andere kleuren ervan gedragen worden, of de gebruikelijke.",
+"You allowed such pieces under Advanced options.": "Je hebt zulke stukken toegestaan onder Geavanceerde opties.",
+"The game may hide the whole outfit, or show the piece differently.": "De game kan de hele outfit verbergen, of het stuk anders tonen.",
+"Experimental options can let it through: turn them on, then “Allow pieces with an untested way of wearing” under Advanced options.": "Experimentele opties kunnen het doorlaten: zet ze aan en daarna „Stukken met een niet-geteste draagwijze toestaan” onder Geavanceerde opties.",
+"You allowed pieces with an untested way of wearing.": "Je hebt stukken met een niet-geteste draagwijze toegestaan.",
+"The game may hide the outfit or show a piece differently.": "De game kan de outfit verbergen of een stuk anders tonen.",
+"Allow pieces with an untested way of wearing (experimental)": "Stukken met een niet-geteste draagwijze toestaan (experimenteel)",
+"For pieces marked “Not tested yet”: they are saved worn the way other colours of them are, or the usual way, and show “Untested: may not show in the game”.": "Voor stukken met „Nog niet getest”: ze worden opgeslagen zoals andere kleuren ervan gedragen worden, of op de gebruikelijke manier, en tonen „Niet getest: wordt misschien niet getoond in de game”.",
+"The game may hide the whole outfit.": "De game kan de hele outfit verbergen.",
+"Pieces a PS5 showed hiding an outfit stay refused.": "Stukken waarmee een PS5 een outfit verborg, blijven geweigerd.",
+"Save pieces marked “Not tested yet”, worn an untested way:": "Stukken met „Nog niet getest” opslaan, op een niet-geteste manier gedragen:"
 }

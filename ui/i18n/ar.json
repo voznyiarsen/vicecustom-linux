@@ -4251,5 +4251,17 @@
 "{0} s": "{0} ث",
 "Trying the backup service": "تجربة الخدمة الاحتياطية",
 "The first good result is used.": "تُستخدم أول نتيجة سليمة.",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "عندما لا يستطيع GarlicSaves فك تشفير ملف حفظ أو تشفيره أو إعادة توقيعه، أو يتأخر في البدء به، تقوم به أيضًا خدمة Save Garage الخاصة على savegarage.dev، وتُستخدم أول نتيجة سليمة. يذهب ملف الحفظ ومعرّف حساب PSN إليها عبر HTTPS، ويُعالَجان في الذاكرة فقط ولا يُخزَّنان."
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "عندما لا يستطيع GarlicSaves فك تشفير ملف حفظ أو تشفيره أو إعادة توقيعه، أو يتأخر في البدء به، تقوم به أيضًا خدمة Save Garage الخاصة على savegarage.dev، وتُستخدم أول نتيجة سليمة. يذهب ملف الحفظ ومعرّف حساب PSN إليها عبر HTTPS، ويُعالَجان في الذاكرة فقط ولا يُخزَّنان.",
+"Untested: may not show in the game": "غير مُختبَر: قد لا يظهر في اللعبة",
+"No outfit the game wrote shows how it wears this piece, so Save Garage uses the way other colours of it are worn, or the usual one.": "لا يُظهر أي زي كتبته اللعبة كيف ترتدي هذه القطعة، لذا يستخدم Save Garage الطريقة التي تُرتدى بها ألوانها الأخرى، أو الطريقة المعتادة.",
+"You allowed such pieces under Advanced options.": "لقد سمحت بمثل هذه القطع في الخيارات المتقدمة.",
+"The game may hide the whole outfit, or show the piece differently.": "قد تخفي اللعبة الزي كاملًا، أو تُظهر القطعة بشكل مختلف.",
+"Experimental options can let it through: turn them on, then “Allow pieces with an untested way of wearing” under Advanced options.": "يمكن للخيارات التجريبية أن تسمح بها: فعّلها، ثم «السماح بقطع بطريقة ارتداء غير مُختبَرة» في الخيارات المتقدمة.",
+"You allowed pieces with an untested way of wearing.": "لقد سمحت بقطع بطريقة ارتداء غير مُختبَرة.",
+"The game may hide the outfit or show a piece differently.": "قد تخفي اللعبة الزي أو تُظهر قطعة بشكل مختلف.",
+"Allow pieces with an untested way of wearing (experimental)": "السماح بقطع بطريقة ارتداء غير مُختبَرة (تجريبي)",
+"For pieces marked “Not tested yet”: they are saved worn the way other colours of them are, or the usual way, and show “Untested: may not show in the game”.": "للقطع الموسومة «لم يُختبَر بعد»: تُحفظ مرتداة كما تُرتدى ألوانها الأخرى، أو بالطريقة المعتادة، وتظهر عليها «غير مُختبَر: قد لا يظهر في اللعبة».",
+"The game may hide the whole outfit.": "قد تخفي اللعبة الزي كاملًا.",
+"Pieces a PS5 showed hiding an outfit stay refused.": "تبقى مرفوضةً القطعُ التي أظهر جهاز PS5 أنها تخفي زيًا.",
+"Save pieces marked “Not tested yet”, worn an untested way:": "حفظ القطع الموسومة «لم يُختبَر بعد»، مرتداة بطريقة غير مُختبَرة:"
 }

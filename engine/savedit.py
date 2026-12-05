@@ -446,7 +446,7 @@ def apply(b, edits):
             import outfits
             _adds, clears, places = _step('outfits', outfits._choice, saved_outfits)
             norm = _step('outfitEditor', outfiteditor._norm, edits['outfitEditor'])
-            for who, (slots, _ack) in norm.items():
+            for who, (slots, *_flags) in norm.items():
                 if set(slots) & (set(clears.get(who, ())) | set(places.get(who, {}).values())):
                     raise SaveError('outfit_slot_twice')
         b, xlog = _step('outfitEditor', outfiteditor.apply, b, edits['outfitEditor'])

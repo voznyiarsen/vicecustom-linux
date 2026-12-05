@@ -4251,5 +4251,17 @@
 "{0} s": "{0} с",
 "Trying the backup service": "Пробуем резервный сервис",
 "The first good result is used.": "Используется первый верный результат.",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Если GarlicSaves не может расшифровать, зашифровать или переподписать сохранение или медлит с началом, это делает и собственный сервис Save Garage на savegarage.dev, и используется первый верный результат. Сохранение и ID аккаунта PSN передаются туда по HTTPS, обрабатываются только в памяти и не хранятся."
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Если GarlicSaves не может расшифровать, зашифровать или переподписать сохранение или медлит с началом, это делает и собственный сервис Save Garage на savegarage.dev, и используется первый верный результат. Сохранение и ID аккаунта PSN передаются туда по HTTPS, обрабатываются только в памяти и не хранятся.",
+"Untested: may not show in the game": "Не проверено: может не появиться в игре",
+"No outfit the game wrote shows how it wears this piece, so Save Garage uses the way other colours of it are worn, or the usual one.": "Ни один наряд, записанный игрой, не показывает, как она носит эту вещь, поэтому Save Garage использует способ, которым носят другие её цвета, или обычный.",
+"You allowed such pieces under Advanced options.": "Вы разрешили такие вещи в разделе «Дополнительные параметры».",
+"The game may hide the whole outfit, or show the piece differently.": "Игра может скрыть весь наряд или показать вещь по-другому.",
+"Experimental options can let it through: turn them on, then “Allow pieces with an untested way of wearing” under Advanced options.": "Экспериментальные параметры могут её пропустить: включите их, затем «Разрешить вещи с непроверенным способом ношения» в разделе «Дополнительные параметры».",
+"You allowed pieces with an untested way of wearing.": "Вы разрешили вещи с непроверенным способом ношения.",
+"The game may hide the outfit or show a piece differently.": "Игра может скрыть наряд или показать вещь по-другому.",
+"Allow pieces with an untested way of wearing (experimental)": "Разрешить вещи с непроверенным способом ношения (экспериментально)",
+"For pieces marked “Not tested yet”: they are saved worn the way other colours of them are, or the usual way, and show “Untested: may not show in the game”.": "Для вещей с пометкой «Ещё не проверено»: они сохраняются надетыми так, как носят другие их цвета, или обычным способом, и показывают «Не проверено: может не появиться в игре».",
+"The game may hide the whole outfit.": "Игра может скрыть весь наряд.",
+"Pieces a PS5 showed hiding an outfit stay refused.": "Вещи, из-за которых PS5 скрывала наряд, по-прежнему отклоняются.",
+"Save pieces marked “Not tested yet”, worn an untested way:": "Сохранять вещи с пометкой «Ещё не проверено», надетые непроверенным способом:"
 }

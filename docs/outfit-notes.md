@@ -300,6 +300,53 @@ What would settle it: on a PS5, a saved outfit for Jason with `be0ca13f` (state 
 suit he owns. If it shows, the outfit can be offered; if it's hidden, Jason's sports gloves can't be worn from a saved
 outfit either.
 
+## Pieces whose way of wearing isn't known (1.51.0)
+
+Some catalogue pieces have no StateName in any outfit the game wrote: the page marks them "Not tested yet". On the
+synthetic test save (bundled outfits only) that is 912 of Lucia's and 983 of Jason's; on the owner's `saves-0002`, 883
+and 898. Where else a state can come from:
+
+- **Game data:** the game's own wardrobe definitions (`sixng ped-variations`, the record a saved outfit copies) give
+  every item of the game's outfits with the state it is worn in. `tools/gen_wearstates.py` keeps, per catalogue item,
+  the item's own states ('item') or those of the other colours of its model ('model' when they agree and share one
+  drawing, 'mixed' otherwise), in `engine/wearstates.py`.
+- **Checked against saves:** across 18 game-written saves and the bundled outfits, 78 of 79 items worn there were worn in
+  a state the game data gives the item (the other is the SWAT boots, guessed BASE, where the data says `1e2f0834`), and
+  11 of 12 'model' states were the item's own (the other: sneakers worn `1e2f0834`, the model's other colours `base`).
+- **Slot only:** a slot's usual state says nothing about one piece (shoes are worn both `base` and `1e2f0834`), so it
+  isn't used.
+- **No source:** the garment presets (`pedgarmentpresets_v2`) hold colours, not states; `clothing_story_outfit_parts.tsv`
+  has no state column.
+
+What that gives for the synthetic save's untested pieces:
+
+| Class | Lucia | Jason | Saved |
+|---|---|---|---|
+| Game data, the item itself | 33 | 68 | without a switch (its state) |
+| Family in the game data, one state, one drawing | 179 | 317 | without a switch (that state) |
+| Family in the game data, mixed states | 37 | 94 | only with the switch (the most used state) |
+| Unknown | 663 | 504 | only with the switch (BASE) |
+
+The switch is the Outfit editor's "Allow pieces with an untested way of wearing (experimental)" (per character,
+`allowUntested`). A piece written that way is `untested_state` and shows "Untested: may not show in the game". The
+pieces a PS5 showed hiding an outfit (`equip.HIDES`) stay refused.
+
+**PS5 test plan** (each in its own empty outfit slot with pieces that are known to work, so a hidden outfit names one
+piece; then save in the game, load, and look at Saved Outfits, wear it, and check the piece looks right):
+
+1. Game data, the item: Lucia's zipped hoodie `0ded0891` (`47dd78c2`), tactical boots `07ade72b` (`1e2f0834`); Jason's
+   casual cap `0ca46b36` (`hatcapbackwards`), casual shirt `14f5b874` (`d0e9dcbf`).
+2. Family, one state: Lucia's logger boots `08e0ac6f` (`1e2f0834`), casual shirt `0300020b` (`d0e9dcbf`); Jason's
+   bucket hat `02b7f402` (`774659a2`), casual shirt `06c0c6d0` (`3e73c25e`).
+3. Family, mixed (switch on): Lucia's sneakers `1ef251f7` (`1e2f0834`) and `102f2d2e` (`base`); Jason's canvas shoes
+   `06b160d5` (`1e2f0834`), casual shirt `01054c8c` (`d0e9dcbf`).
+4. Unknown, BASE (switch on): Lucia's sneakers `0099f1ef`, chain necklace `058d22f6`; Jason's track pants `0100faef`,
+   casual cap `03800c02`, sneakers `00a7773d`.
+
+If a class-1 or class-2 piece hides its outfit, that class goes back behind the switch. If the unknown pieces at BASE
+show, BASE can be offered for them by default at their slots; shoes are the likeliest to fail, being mostly worn
+`1e2f0834`.
+
 ## Garments the game keeps that aren't in the item catalogue
 
 These 183 garments have a wardrobe row in a save the game wrote, and were kept after loads and saves. They aren't in the 1.46.0 catalogue, and no version of
