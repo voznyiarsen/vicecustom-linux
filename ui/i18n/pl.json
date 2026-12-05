@@ -3300,5 +3300,8 @@
 "Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "Już ponownie zaoferowane w tym zapisie: flagi, które gra zapisała, gdy policja zabiła Chase’a, są wyczyszczone.",
 "This save doesn’t show this event as missed, so it is left as it is.": "Ten zapis nie pokazuje tego wydarzenia jako pominiętego, więc zostaje bez zmian.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Ta część zapisu nie wygląda tak, jak oczekuje Save Garage, więc to wydarzenie zostaje bez zmian.",
-"Done in this save: Chase survived the encounter.": "Zrobione w tym zapisie: Chase przeżył spotkanie."
+"Done in this save: Chase survived the encounter.": "Zrobione w tym zapisie: Chase przeżył spotkanie.",
+"One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "Jeden z własnych wyglądów radiowozu lub pojazdu ratunkowego gry, odczytany z danych pojazdów gry. Dodawany jak wygląd policyjny, bez lokalizatora. Tylko z włączoną opcją Eksperymentalne.",
+"A police car with no roof light bar.": "Radiowóz bez belki świetlnej na dachu.",
+"Slicktop": "Slicktop"
 }

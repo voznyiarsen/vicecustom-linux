@@ -53,24 +53,60 @@ Cold Case L35P a boat, which the Garage can't place (aircraft spawn inside a car
   found a car on the police spec takes no fuel and no mods. Not the preset either: the game writes it only with the
   police spec. Behind Experimental until a PS5 shows Save Garage's form.
 
+## The game's police and emergency configurations (1.50.0)
+
+From the game's own vehicle data (`tools/gen_policevariants.py`, third input): every configuration of a police or
+emergency model whose light patterns are the siren ones, on a model Save Garage has a record of under its base spec.
+The three Law & Order cars above are among them (Tempesta 3, Coquette D10 1, Bison 1800 31, part for part), so they
+aren't offered twice. 21 more:
+
+| Model | Configurations | Slicktop | Tracker word left out |
+|---|---|---|---|
+| Tempesta | 22 | 22 | none |
+| Bison 1800 | 18, 21 | 21 | integrated (18), advanced (21) |
+| Stanier G2 | 6, 16, 17, 18 | none | none |
+| '19 Buffalo | 3, 7, 8 | 7 | advanced (3), integrated (7, 8) |
+| Coquette D10 | 12 | none | advanced |
+| Gauntlet Hellfire | 14, 15 | 14 | integrated |
+| Landstalker XL | 4 | none | integrated |
+| '07 Buffalo | 3 | 3 | none |
+| '99 Stockade | 10 | none | none |
+| Ambulance | 4 | (not a police car) | none |
+| Pumper | 0 | (not a police car) | integrated |
+
+- **Data, checked:** a named part is `joaat(<name>)`, an unnamed one its hash; the native stock builds Save Garage has
+  (read from game-written saves) are one of their model's configurations less the marker, part for part, for every
+  model here that has one. So a configuration's list is what a save holds for that car.
+- **Left out:** the Ambulance's damaged configurations (0, 1, 3, 5: `_dmg_` body parts) and its stock one (2, the plain
+  Ambulance); the Lowline, Granger, Police Riot, Blast and the second Ambulance (no record of the model under its base
+  spec); boats. Work vehicles with an amber beacon on every configuration (tow trucks, forklifts, airport tugs, cranes)
+  aren't police or emergency variants.
+- **Not the PS5-tested police looks:** the Police Tempesta and Police '19 Buffalo (Neon Tide's lists) are part lists a
+  patrol car had in a save. The Tempesta's shares 122 parts with configuration 3 and lacks its markings; the '19
+  Buffalo's matches no configuration (at most 77 of its 157 parts), so the street car mixes parts the game picks.
+- **Evidence:** none tested on a PS5. Each is labelled with the game's name and configuration number, for example
+  "Police '19 Buffalo slicktop (config 7)".
+
 ## Slicktops
 
-A slicktop is a police car with no light bar on the roof (its lights are in the grille or the windscreen).
+A slicktop is a police car with no light bar on the roof (its lights are in the grille, the windscreen or the bumpers).
 
-- **Data and Save:** every police part list Save Garage has holds exactly one roof light bar part:
+- **Data and Save (to 1.49.0):** every police part list Save Garage had holds exactly one roof light bar part:
   `cmn_siren_roofbar1_01` (`5d95d924`) on the Enforcer Coquette and both Tempestas, `cmn_siren_roofbar1_02`
   (`b7ec0dd7`) on the patrol '19 Buffalo and `cmn_siren_roofbar1_02_tinted_rb` (`60199928`) on the Alpha Bison. No
-  recipe, no preset name and no game-written save holds a police car without one. Nothing in the data is named
-  slicktop.
+  recipe, no preset name and no game-written save holds a police car without one.
+- **Game data (1.50.0):** the game's own vehicle data (read from the owner's copy of the game with SixNG) lists each
+  model's configurations (its carvariations). A police car is a configuration of the civilian model whose light
+  patterns are the siren ones. Several police configurations have no roof light bar part at all: those are the game's
+  slicktops. Of the ones Save Garage can build: the Tempesta 22 (it keeps a bare roof mount), the Bison 1800 21, the
+  '19 Buffalo 7, the Gauntlet Hellfire 14 and the '07 Buffalo 3. The Granger 2 has none either, but Save Garage has no
+  record of the Granger. The survey's first list (Lowline 2, 3 and 5, Stanier G2 6 and 16) compared only the parts the
+  civilian configurations lack; in the full lists those five carry `cmn_siren_roofbar1_02`.
 - **PS5 (someasshole):** the four siren words (`e98f6ca0`, `4fd248b1`, `bae6a806`, `105dbed7`) alone gave a car a siren
   with no lights.
-- **Data (another editor's page, not bundled):** it offers the '19 Buffalo's Highway Patrol paint "with no roof bar" and
-  says its lights may be missing. Untested.
-- **Guess:** a slicktop would be a police list without its roof bar part, and it would likely lose its lights, as no
-  part known to the data puts lights in the grille.
 
-So nothing is built for slicktops. The test that settles it: one police look '19 Buffalo without `b7ec0dd7`, called
-out at night with the siren on, to see whether any lights remain.
+So the slicktops are the game's own configurations, offered as police variants with Experimental on (garage.py POLICE
+VARIANTS), not a police list with its bar taken out. Not tested on a PS5: whether the lights work on them is the test.
 
 ## Other variants
 
@@ -92,4 +128,5 @@ On one save, before and after Randy's "¡Dale Mamba!":
 3. Save, reload: does the game keep the parts (read back as the same variant)?
 4. If a mod shop refuses them, one Enforcer Coquette with the preset written in `V_PRESET` (a one-line change) to see
    whether the game treats it as its own standout.
-5. The slicktop test above.
+5. One slicktop (the '19 Buffalo slicktop, configuration 7) and one configuration with a bar (the Stanier G2 6),
+   called out at night with the siren on: do the lights work, and does the slicktop arrive without a roof bar?

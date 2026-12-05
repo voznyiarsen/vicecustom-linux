@@ -3300,5 +3300,8 @@
 "Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "이 세이브에서 이미 다시 제공됨: 경찰이 Chase를 죽였을 때 게임이 기록한 플래그가 지워져 있어요.",
 "This save doesn’t show this event as missed, so it is left as it is.": "이 세이브는 이 이벤트를 놓친 것으로 보여주지 않아서 그대로 둬요.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "세이브의 이 부분이 Save Garage가 예상한 모습과 달라서 이 이벤트는 그대로 둬요.",
-"Done in this save: Chase survived the encounter.": "이 세이브에서 완료: Chase는 이 조우에서 살아남았어요."
+"Done in this save: Chase survived the encounter.": "이 세이브에서 완료: Chase는 이 조우에서 살아남았어요.",
+"One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "게임 자체의 경찰차 또는 긴급 차량 외형 중 하나로, 게임의 차량 데이터에서 읽었습니다. 경찰 외형과 같은 방식으로, 추적기 없이 추가됩니다. 실험적 기능을 켰을 때만 가능합니다.",
+"A police car with no roof light bar.": "지붕에 경광등 바가 없는 경찰차입니다.",
+"Slicktop": "슬릭톱"
 }

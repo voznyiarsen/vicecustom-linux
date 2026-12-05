@@ -3300,5 +3300,8 @@
 "Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "В этом сохранении уже предложено снова: флаги, которые игра записала, когда полиция убила Chase, удалены.",
 "This save doesn’t show this event as missed, so it is left as it is.": "Это сохранение не показывает это событие как пропущенное, поэтому оно не меняется.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Эта часть сохранения выглядит не так, как ожидает Save Garage, поэтому это событие не меняется.",
-"Done in this save: Chase survived the encounter.": "В этом сохранении выполнено: Chase пережил эту встречу."
+"Done in this save: Chase survived the encounter.": "В этом сохранении выполнено: Chase пережил эту встречу.",
+"One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "Один из собственных видов полицейской или аварийной машины игры, прочитанный из данных о транспорте игры. Добавляется как полицейский вид, без трекера. Только при включённом режиме «Экспериментально».",
+"A police car with no roof light bar.": "Полицейская машина без светового бара на крыше.",
+"Slicktop": "Без мигалки на крыше"
 }

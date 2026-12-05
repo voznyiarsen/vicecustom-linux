@@ -4187,7 +4187,9 @@
     edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a complete stock or saved parts record so the car spawns with wheels, doors and bodywork.',
     norecord: 'No game save has a parts record for it yet, so it arrives without wheels. Only with Experimental on.',
     police: 'Can be added with a patrol car’s markings and light bar, as Neon Tide adds it. Pick the car, then choose the police look. Tested on a PS5: both cars arrive with the police look and can be fuelled. Save Garage adds them without a tracker, so a mod shop should customise them. A mod shop took cars with the tracker taken out, tested on a PS5 by someasshole. Not tested on our PS5 yet.',
-    variant: 'One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.'};
+    variant: 'One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.',
+    config: 'One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.',
+    slicktop: 'A police car with no roof light bar.'};
   // the police variants (garage.py POLICE VARIANTS): the game's own police standouts, each a catalogue row of its own with
   // Experimental on, said tested or not as someasshole's PS5 showed it (the Enforcer Coquette, in TwistIt's form)
   const gaVariant = (m, id) => (m?.policeVariants || []).find(v => v.id === id);
@@ -4284,7 +4286,7 @@
       text: `police ${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()}));
     // the police variants (garage.py POLICE VARIANTS): a row each, named as the game names it, found by a search for police
     const variants = base.flatMap(m => (m.policeVariants || []).map(v => ({...m, label: v.label, policeRow: true, variant: v.id, variantInfo: v,
-      text: `police ${v.label} ${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()})));
+      text: `police ${v.slicktop ? 'slicktop ' : ''}${v.kind && v.kind !== 'police' ? `emergency ${v.kind} ` : ''}${v.label} ${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()})));
     const models = [...base, ...police, ...variants]
       .sort((a, b) => (rank[a.tag] ?? 3) - (rank[b.tag] ?? 3) || strip(a.label).localeCompare(strip(b.label)) || a.model.localeCompare(b.model));
     return (G._ix = {props, models, byId: new Map(base.map(m => [m.model, m])), editionOf});
@@ -4407,7 +4409,8 @@
   // the record a model is added with: "Car record", or a warning that it has none (it arrives without wheels)
   const gaRecordChip = m => (gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>'
     : gaBare(m) ? `<span class="wd-tag ga-tag--exp" title="${esc(GA_LEGEND.norecord)}">No parts record</span>` : '')
-    + (m?.variant ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.variant)}">Police look</span><span class="wd-tag ga-tag--exp">Experimental</span>${m.variantInfo?.ps5
+    + (m?.variant ? `<span class="wd-tag ga-tag--police" title="${esc(m.variantInfo?.standout === false ? GA_LEGEND.config : GA_LEGEND.variant)}">Police look</span>${m.variantInfo?.slicktop
+      ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.slicktop)}">Slicktop</span>` : ''}<span class="wd-tag ga-tag--exp">Experimental</span>${m.variantInfo?.ps5
       ? `<span class="wd-tag ga-tag--tested" title="${esc(GA_VARIANT_PS5_WHY)}">${GA_VARIANT_PS5}</span>` : `<span class="wd-tag">${GA_VARIANT_UNTESTED}</span>`}`
       : m?.policeRow ? `<span class="wd-tag ga-tag--police" title="${esc(GA_LEGEND.police)}">Police look</span>${GA_TESTED}` : '');
   // "Tested on PS5" on a catalogue row: the police look, and the special vehicles a PS5 has shown (1.48.0)
@@ -5109,7 +5112,8 @@
         <div><dt><span class="wd-tag ga-tag--record">Car record</span></dt><dd>${GA_LEGEND.record}</dd></div>
         ${gaExpOn(s.file) ? `<div><dt><span class="wd-tag ga-tag--exp">No parts record</span></dt><dd>${GA_LEGEND.norecord}</dd></div>` : ''}
         <div><dt><span class="wd-tag ga-tag--police">Police look</span></dt><dd>${GA_LEGEND.police}</dd></div>
-        ${gaExpOn(s.file) ? `<div><dt><span class="wd-tag ga-tag--police">Police look</span><span class="wd-tag ga-tag--exp">Experimental</span></dt><dd>${GA_LEGEND.variant}</dd></div>` : ''}</dl></div>`;
+        ${gaExpOn(s.file) ? `<div><dt><span class="wd-tag ga-tag--police">Police look</span><span class="wd-tag ga-tag--exp">Experimental</span></dt><dd><span>${GA_LEGEND.variant}</span> <span>${GA_LEGEND.config}</span></dd></div>
+        <div><dt><span class="wd-tag ga-tag--police">Slicktop</span></dt><dd>${GA_LEGEND.slicktop}</dd></div>` : ''}</dl></div>`;
   }
   // the models the class, the filter and the search leave: the search reads the class in the page's language too, and
   // skips spaces and dashes, so 300h finds the 300-H (as pull request #41's search does)

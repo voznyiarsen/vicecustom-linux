@@ -3300,5 +3300,8 @@
 "Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "أُعيد عرضه بالفعل في هذا الحفظ: العلامات التي كتبتها اللعبة عندما قتلت الشرطة Chase مُسحت.",
 "This save doesn’t show this event as missed, so it is left as it is.": "ملف الحفظ هذا لا يُظهر هذا الحدث على أنه فائت، لذا يُترك كما هو.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "هذا الجزء من ملف الحفظ لا يبدو كما يتوقع Save Garage، لذا يُترك هذا الحدث كما هو.",
-"Done in this save: Chase survived the encounter.": "مُنجز في هذا الحفظ: نجا Chase من اللقاء."
+"Done in this save: Chase survived the encounter.": "مُنجز في هذا الحفظ: نجا Chase من اللقاء.",
+"One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "أحد مظاهر سيارات الشرطة أو الطوارئ الخاصة باللعبة نفسها، مقروء من بيانات المركبات في اللعبة. يُضاف بطريقة مظهر الشرطة، من دون جهاز تتبّع. فقط عند تشغيل الوضع التجريبي.",
+"A police car with no roof light bar.": "سيارة شرطة بلا شريط أضواء على السقف.",
+"Slicktop": "بلا شريط أضواء"
 }
