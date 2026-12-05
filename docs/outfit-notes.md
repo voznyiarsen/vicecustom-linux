@@ -259,6 +259,22 @@ Asked for on Discord (mr_bird.: badges, belts, holsters, hats). What the game's 
 - **Lucia:** her story outfits hold no police piece but armour, so nothing is added for her; her two Police outfits stay
   as they are.
 
+**1.51.0, asked again on Discord (badges `ca4d6caf`, `fdc89d8e`, `6b884fd5` and belt `4f4f8767`, "all mr1"):** those four
+hashes are model (drawable) names, not item ids: `badgehighwaypatrolsheriff_mr1_000_shirt_ws00_full`,
+`badgepoliceofficer_mr1_003_shirt_ws00_full`, `badgepoliceofficer_mr1_001_shirt_ws02_full` and
+`beltattachmentpolice_mr1_000_regular_ws00_full` (gta6-hash-database). A save holds item ids, so a model hash can't be
+added or equipped. Checked again for 1.51.0:
+
+- **Belt:** its model is the duty belt `03b49e0f` (`garment_beltattachmentpolice_mr1_000_002_001`, Jason's story outfit
+  parts). That item is Jason's, PS5-tested, named "Police duty belt", and worn in the bundled Police outfit
+  (`j-fd375f91`), which the Outfit editor can also put in a slot. It still isn't a wardrobe item: its drawing layer
+  (`db8e40fc`) has no catalogue garment, so its wardrobe slot isn't known.
+- **Badges:** no item id. None of the badge models (police officer 001 to 003, highway patrol and sheriff 000 and 001,
+  police generic 000 to 005, all mr1) gives an item id under `garment_<model>_<NNN>_<NNN>` or `garment_s01_<model>_<NNN>`
+  (000 to 015 each) that is in the shop swatch table, the story outfit parts or the catalogue; no story outfit of
+  Jason's wears one. They are drawn on the shirt (`_shirt_` in the model name), so they probably come with a duty shirt
+  model rather than as items of their own. Nothing to add.
+
 PS5 test: add the three pieces to Jason, load, save in the game and load again: are they still in his wardrobe, and
 does the cap show at the wardrobe's hats? If the game drops them, they stay usable in the Police outfits.
 
