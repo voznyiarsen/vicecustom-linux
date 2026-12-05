@@ -60,6 +60,7 @@ import re
 from collections import Counter
 
 import featurelib as fl
+import gamekits
 import gamelabels
 import gundata
 import gunvariants
@@ -89,8 +90,11 @@ ROOT_SLOT = {'lucia': J('slotid_character_0'), 'jason': J('slotid_character_1')}
 CONTAINER, CONTAINER_SLOT = J('weapon_container'), J('slotid_weapon_container')
 OWNED_SLOT, UNOWNED_SLOT, AMMO_SLOT = J('slotid_owned_weapons_0'), J('slotid_unowned_weapons_0'), J('slotid_ammo')
 OFFERED = {'lucia': gundata.LUCIA, 'jason': gundata.JASON}
-ALL_RECIPES = {**gundata.ALL_RECIPES, **gunvariants.RECIPES}        # gunvariants.RECIPES: guns the reference saves add
-EXPERIMENTAL = {who: tuple(sorted(set(gundata.EXPERIMENTAL[who]) | set(gunvariants.RECIPES))) for who in gundata.EXPERIMENTAL}
+# gunvariants.RECIPES: guns the reference saves add; gamekits.RECIPES: guns the shop sells, from the game's own default
+# kits, over a reward finish the saves showed instead (the Hillinger M306 TMR, 1.51.0)
+ALL_RECIPES = {**gundata.ALL_RECIPES, **gunvariants.RECIPES, **gamekits.RECIPES}
+EXPERIMENTAL = {who: tuple(sorted(set(gundata.EXPERIMENTAL[who]) | set(gunvariants.RECIPES) | set(gamekits.RECIPES)))
+                for who in gundata.EXPERIMENTAL}
 OTHER = {'lucia': 'jason', 'jason': 'lucia'}
 # guns the saves hold but no compendium lists (flare gun, stun gun, spades, baton, speargun): the game doesn't discover them
 UNLISTED = {J(n) for n in gunvariants.RECIPES} - gunvariants.DISCOVERED
@@ -118,7 +122,7 @@ def _label(spec):
     """(what the game calls the weapon, its kind when the name doesn't say it), as the Ammo tab shows weapons."""
     h = J(spec)
     kind = savedit.weapon_label(spec)
-    label = itemnames.ITEM_LABELS.get(h) or gamelabels.QUALIFIER_LABELS.get(h)
+    label = itemnames.ITEM_LABELS.get(h) or gamelabels.QUALIFIER_LABELS.get(h) or gamekits.LABELS.get(h)
     if not label:
         return kind, ''
     return label, ('' if kind.split(' ')[0].lower() in label.lower().replace(' ', '') else kind)

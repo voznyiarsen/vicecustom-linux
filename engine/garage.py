@@ -57,8 +57,13 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
   and keeps it from save to save (Chavos XS, '72 Tulip, Comet S2 through A1-A6). A street record (tags 2-9) swaps
   between the plate and the placeholder "BOB  RU" from one save to the next (the Baller ST-D, A2-A6), and a car the game
   parked while its street record held the placeholder keeps the placeholder in the garage form (the '80 Impaler,
-  A5-A6): the save holds no plate for those, so they are left alone. Edition cars, impounded cars and the story cars of
-  a safehouse's parking are left alone too. The plate goes in as the game lays its plates out (PLATES below).
+  A5-A6): the save holds no plate for those. Since 1.51.0 (NeoK182: most cars showed no plate, and Customize didn't
+  open a plate editor on the ones that did) both can be given a plate too, the same 8 bytes and CRC-32 written the same
+  way, but not tested on a PS5 yet (read() says plateTested false): the game may pick its own plate for a placeholder
+  car, and may swap a street record's plate for the placeholder again when it next saves. read() gives every car the
+  plate its record holds (plate), whether it can be changed or not, and plateState: 'set', 'placeholder' or 'none' (no
+  record yet: the game gives the car a plate when it first comes out). Edition cars, impounded cars, personal cars and
+  the story cars of a safehouse's parking are left alone. The plate goes in as the game lays its plates out (PLATES).
   Removing a car (remove) is the exact inverse of adding one: only that car's own rows go -- its vehicle row and, under
   it, the parts the game (or an add) put there, its whole subtree -- together with its vehicle record. The main and
   vehicle lists lose exactly those rows; the Items array and ParentGuids are re-numbered and a ParentGuids entry no row
@@ -637,6 +642,10 @@ PLACEHOLDER = b'BOB  RU'
 DONOR_PLATE = 'SAV  GAR'
 _PLATE_BYTES = re.compile(rb'[A-Z0-9 ]{8}')
 _PLATE_TEXT = re.compile(r'([A-Z0-9]+)(?: +([A-Z0-9]+))?')    # a group, then maybe spaces and a second one
+# the cars whose plate can be changed (_plates' why): parked in a garage spot with the plate in a garage-form record
+# (None, PS5-tested), or (1.51.0, not tested on a PS5 yet) with the placeholder there (no_plate) or in a street-form
+# record (street_record, whose plate the game may swap for the placeholder again when it next saves)
+PLATE_EDIT = (None, 'no_plate', 'street_record')
 
 
 def autosave_max():
@@ -1024,10 +1033,22 @@ def record_drop_words(raw, drop):
 
 
 def plate_text(b8):
-    """A plate's 8 bytes as the game shows them (the padding off), or None for the placeholder and for bytes no plate has."""
-    if b8.rstrip(b' \0') == PLACEHOLDER or not _PLATE_BYTES.fullmatch(b8):
+    """A plate's 8 bytes as the game shows them (the padding off), or None for the placeholder and for bytes no plate has.
+    Trailing NULs are padding, as the placeholder's is ("BOB  RU\\0")."""
+    if b8.rstrip(b' \0') == PLACEHOLDER:
+        return None
+    b8 = b8.rstrip(b'\0').ljust(PLATE_LEN)
+    if not _PLATE_BYTES.fullmatch(b8):
         return None
     return b8.decode('ascii').rstrip(' ') or None
+
+
+def plate_state(b8):
+    """'set' for a plate the record holds, 'placeholder' for the game's "BOB  RU" (it holds none: the game picks one when
+    the car comes out), None for bytes no plate has."""
+    if b8 is None:
+        return None
+    return 'placeholder' if b8.rstrip(b' \0') == PLACEHOLDER else 'set' if plate_text(b8) else None
 
 
 def plate_halves(text):
@@ -1116,7 +1137,11 @@ def _plates(v, recs):
     no_record (SaveKey 0), not_parked (a personal, edition or impounded car, or a story car in a safehouse's parking),
     shared (its SaveKey is on another row too, or on no record or two), layout (the record isn't as the game writes one,
     or is another model's), street_record (the record holds more than the plate: the save swaps such a plate for the
-    placeholder from one save to the next) or no_plate (the record holds the placeholder)."""
+    placeholder from one save to the next) or no_plate (the record holds the placeholder). state: 'set', 'placeholder'
+    (plate_state) or 'none' (no record, or one that can't be read: the game gives the car a plate when it first comes
+    out). plate is read for every car whose record can be read, editable or not, so the page shows each car's plate.
+    A plate can be changed (PLATE_EDIT) when why is None (PS5-tested) or no_plate or street_record (1.51.0, not tested
+    on a PS5 yet: tested False)."""
     by_id = {}
     for i, rec in enumerate(recs):
         if isinstance(rec, dict) and isinstance(rec.get(K_REC_ID), int):
@@ -1128,7 +1153,8 @@ def _plates(v, recs):
     out = {}
     for r in v['vehicles']:
         key = r['cols'][V_KEY] & M32
-        car = {'key': fl.hexid(key) if key else None, 'index': None, 'plate': None, 'why': None, 'offset': None, 'old': None, 'reverts': False}
+        car = {'key': fl.hexid(key) if key else None, 'index': None, 'plate': None, 'why': None, 'offset': None, 'old': None,
+               'reverts': False, 'state': 'none', 'tested': True}
         out[r['guid']] = car
         par = v['by_guid'].get(r['parent_guid'])
         cont = v['by_guid'].get(par['parent_guid']) if par is not None and par['slot'] == S_GARAGE else None
@@ -1144,8 +1170,12 @@ def _plates(v, recs):
                 raw = _record_raw(recs[by_id[key][0]])
                 p = record_plate(raw) if raw is not None else None
                 if p is not None:
-                    car['plate'] = plate_text(p[2])
+                    car['plate'], car['state'] = plate_text(p[2]), plate_state(p[2]) or 'none'
             continue
+        if len(by_id.get(key, [])) == 1:          # shown even when it can't be changed (a shared key, another layout)
+            p = record_plate(_record_raw(recs[by_id[key][0]]) or b'')
+            if p is not None:
+                car['plate'], car['state'] = plate_text(p[2]), plate_state(p[2]) or 'none'
         if refs[key] != 1 or len(by_id.get(key, [])) != 1:
             car['why'] = 'shared'
             continue
@@ -1159,6 +1189,7 @@ def _plates(v, recs):
         form, car['offset'], car['old'] = p
         car['plate'] = plate_text(car['old'])
         car['why'] = 'street_record' if form != 'garage' else 'no_plate' if car['plate'] is None else None
+        car['tested'] = car['why'] is None
         # a plate the editor can change but whose last position is blank: the game reads that as "no plate" and keeps the
         # car's registered plate (plate_halves refuses to write one now, but an older version or another editor could)
         car['reverts'] = car['why'] is None and car['old'][PLATE_LEN - 1:PLATE_LEN] in (b' ', b'\x00')
@@ -2003,11 +2034,11 @@ def _plan_plates(req, s, v):
         if not hits:
             raise fl.FeatureError('stale_item')
         g, car = hits[0]
-        if len(hits) != 1 or car['why']:
+        if len(hits) != 1 or car['why'] not in PLATE_EDIT:
             raise fl.FeatureError('read_only')
         if car['old'] == e['new']:
             continue                                    # that plate already: applying again changes nothing
-        if car['plate'] != e['from']:
+        if (car['plate'] or '') != e['from']:           # the placeholder: read() shows no plate, so from is ''
             raise fl.FeatureError('stale_item')
         r = v['by_guid'][g]
         cont = v['by_guid'][v['by_guid'][r['parent_guid']]['parent_guid']]
@@ -3360,8 +3391,12 @@ def read(b):
                              'property': fl.hexid(r['cols'][V_PROP]) if r['cols'][V_PROP] else None,
                              'spot': SPOT_INDEX.get(r['cols'][V_PARK] & M32), 'spotId': spot_id, 'record': bool(r['cols'][V_KEY]),
                              'key': (cars.get(r['guid']) or {}).get('key'), 'plate': (cars.get(r['guid']) or {}).get('plate'),
-                             'plateEdit': bool(cars.get(r['guid'])) and not cars[r['guid']]['why'],
+                             'plateEdit': bool(cars.get(r['guid'])) and cars[r['guid']]['why'] in PLATE_EDIT,
                              'plateWhy': (cars.get(r['guid']) or {'why': 'layout'})['why'],
+                             # 'set', 'placeholder' (the game's BOB  RU: it picks a plate when the car comes out) or 'none'
+                             'plateState': (cars.get(r['guid']) or {}).get('state', 'none'),
+                             # a plate change PS5-tested for this kind of record (a garage-form record with a plate)
+                             'plateTested': (cars.get(r['guid']) or {}).get('tested', True),
                              'plateReverts': (cars.get(r['guid']) or {}).get('reverts', False),
                              'upgradeEdit': bool(up) and not up['why'],
                              'upgradeWhy': (up or {'why': 'layout'})['why'],

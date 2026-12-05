@@ -657,7 +657,7 @@ def run_tool(args, timeout=120):
 # was cancelled or replaced changes nothing when it ends.
 SIGNIN = {'run': 0, 'status': 'idle', 'code': None, 'link': None, 'until': None, 'error': None, 'http': None, 'stop': None}
 # the jobs that go through GarlicSaves (the key relay, decrypt, encrypt): refused with not_signed_in without a key
-NEEDS_SIGNIN = ('/api/pair', '/api/download', '/api/retry-decrypt', '/api/patch', '/api/patch-many', '/api/upload')
+NEEDS_SIGNIN = ('/api/pair', '/api/download', '/api/retry-decrypt', '/api/patch', '/api/patch-many', '/api/upload', '/api/cloud-fix')
 
 
 def signin_start():
@@ -2647,6 +2647,59 @@ def encrypt_and_import(sess, slot, mod):
     return Path(out)
 
 
+# ---------------- Check my saves for cloud problems (engine/cloudcheck.py, 1.51.0) ----------------
+REPACK_LABEL = 'Re-packed for PS Plus cloud'
+
+
+def cloud_check():
+    """What an older send-back left in the saves of the open download (cloudcheck.check), for the page. Fail('no_slot')
+    without a download from a PS5 (a file opened on its own has no image to check)."""
+    if not STATE.get('session') or STATE.get('localEdit') or not STATE.get('slots'):
+        raise Fail('no_slot')
+    sess = Path(STATE['session'])
+    title = sess / 'lib' / 'Saves' / str((STATE.get('user') or {}).get('id', '')) / str(STATE.get('title') or '')
+    slots = [(s['file'], s['dir'], bool(s.get('modified'))) for s in STATE['slots']]
+    import cloudcheck
+    report = cloudcheck.public(cloudcheck.check(slots, str(source_snapshot(sess) / 'orig'), str(title)))
+    for row in report['slots']:                 # a re-pack or a send-back of this session that came back the wrong size
+        s = slot_by_file(row['file'])
+        if row['repacked'] and s and s.get('cloudRisk'):
+            row['problems'], row['unfixable'], row['flagged'] = ['allocation_mismatch'], ['allocation_mismatch'], True
+    report['flagged'] = sum(r['flagged'] for r in report['slots'])
+    return report
+
+
+def job_repack(files, selection):
+    """Re-pack the saves named in files for PS Plus cloud (cloudcheck): each one re-encrypted from its own decrypted
+    folder with the save file as it is, through the send-back's own steps (encrypt_and_import: room for the save packed,
+    1.49.0; param.sfo declaring the image, 1.50.0), then ready to send back like an edit. Only a slot the check flags
+    and can fix is taken: one that is already edited or re-packed, or has a problem a re-pack can't fix, is refused
+    (cloud_not_fixable), before anything is encrypted."""
+    if selection != STATE.get('selectionId'):
+        raise Fail('selection_changed')
+    report = cloud_check()
+    rows = {r['file']: r for r in report['slots']}
+    if not files or any(f not in rows or not rows[f]['fixable'] for f in files):
+        raise Fail('cloud_not_fixable')
+    sess = Path(STATE['session'])
+    for n, name in enumerate(files, 1):
+        stage('repacking', slotFile=name, slotIndex=n, slotCount=len(files))
+        slot = slot_by_file(name)
+        mod = sess / 'mod' / Path(slot['dir']).name
+        if mod.exists():
+            shutil.rmtree(mod)
+        shutil.copytree(slot['dir'], mod)
+        log('Re-pack for PS Plus cloud: %s (%s).' % (name, ', '.join(rows[name]['problems'])))
+        encrypt_and_import(sess, slot, mod)
+        changes = [{'kind': 'stat', 'label': REPACK_LABEL, 'from': '', 'to': 'done'}]
+        for suffix, kept in zip(SAVED_EDITS, ({}, changes)):
+            (sess / 'mod' / (slot['file'] + suffix)).write_text(json.dumps(kept), 'utf-8')
+        with LOCK:
+            slot['modified'] = True; slot['applied'] = {}; slot['changes'] = changes
+            STATE['readyToUpload'] = True
+    stage('ready_to_upload', slotFile=None, slotIndex=None, slotCount=None)
+
+
 def backup_digest(path):
     with path.open('rb') as stream:
         result = hashlib.sha256()
@@ -4631,6 +4684,11 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
                 return self._send(400 if code != 'internal' else 500, {'error': code, 'detail': repr(e)[:300]})
+        if path == '/api/cloud-check':                 # Check my saves for cloud problems (cloudcheck.py): nothing is changed
+            try:
+                return self._send(200, cloud_check())
+            except Fail as e:
+                return self._send(404, {'error': e.code})
         if path == '/api/garage':                      # the Garage section: vehicles, spots, properties, the model catalogue
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
@@ -4948,6 +5006,18 @@ class H(BaseHTTPRequestHandler):
                 slot = body['slot']
                 edits = patch_edits(body)
                 return self._send(200, {'job': start_job('patch', lambda: job_patch(slot, edits))})
+            if path == '/api/cloud-fix':               # re-pack the saves the cloud check flags: {"files": [...], "selectionId"}
+                files = body.get('files') if isinstance(body, dict) else None
+                if not isinstance(files, list) or not files or len(files) > 32 or not all(isinstance(f, str) for f in files) \
+                        or len(set(files)) != len(files):
+                    raise Fail('bad_request')
+                if body.get('selectionId') != STATE.get('selectionId'):
+                    raise Fail('selection_changed')
+                rows = {r['file']: r for r in cloud_check()['slots']}
+                if any(f not in rows or not rows[f]['fixable'] for f in files):
+                    raise Fail('cloud_not_fixable')
+                sel = body['selectionId']
+                return self._send(200, {'job': start_job('repack', lambda: job_repack(files, sel))})
             if path == '/api/patch-many':              # several saves in one job (issue #27): {"items": [{"slot": ..., edits}, ...]}
                 items = body.get('items') if isinstance(body, dict) else None
                 if not isinstance(items, list) or not items or len(items) > 32 or not all(isinstance(i, dict) and i.get('slot') for i in items):
