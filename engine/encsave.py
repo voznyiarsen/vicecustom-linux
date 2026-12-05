@@ -343,11 +343,14 @@ def image_size_of(top):
 #   region's size in chives.json the same as SYSTEM_BLOCKS): SAVEDATA_BLOCKS becomes image - system, in param.sfo and in
 #   chives.json's "sfo" copy when it has one. Those 8 bytes only: the account, SYSTEM_BLOCKS, PARAMS, icon, keystone and
 #   the save itself are kept;
-# - anything else is refused (enc_alloc_mismatch), never guessed;
+# - anything else is never guessed at: it is sent as it is, logged, and the page warns that a PS Plus cloud copy of it
+#   may not download back (a save that loaded before still loads); only a geometry that contradicts itself is refused
+#   (enc_bad_layout);
 # - a folder without the geometry (no chives.json pfs, a zero or missing count, not a PS5 save) is "unchecked" and left
 #   as it is, so nothing is invented.
-# After the encrypt, the image must have the size checked here (check_allocation_result). An image is never cut down or
-# padded to fit the formula. A re-sign of an encrypted image, and the Garlic Manager export (only the save file inside an
+# After the encrypt, check_allocation_result compares the image with what its param.sfo declares: a different size is a
+# warning, an image that contradicts itself (enc_bad_result) is refused. An image is never cut down or padded to fit the
+# formula. A re-sign of an encrypted image, and the Garlic Manager export (only the save file inside an
 # image already on the PS5), can't be checked this way: their param.sfo is inside the encrypted image.
 SFO_BLOCKS_KEYS = ('SAVEDATA_BLOCKS', 'SYSTEM_BLOCKS')
 SFO_BINARY = 0x004                               # param.sfo's raw-bytes format (the block counts, ACCOUNT_ID)
@@ -407,7 +410,7 @@ def image_geometry(layout):
         return None
     size = layout.get('original_image_size_bytes')
     if size is not None and size != blocks * bs:
-        raise EncSaveError('enc_alloc_mismatch', 'chives.json: %r blocks of %r bytes, but %r bytes' % (blocks, bs, size))
+        raise EncSaveError('enc_bad_layout', 'chives.json: %r blocks of %r bytes, but %r bytes' % (blocks, bs, size))
     copy = layout.get('sfo')
     sfo_copy = None
     if isinstance(copy, dict) and ('savedata_blocks' in copy or 'system_blocks' in copy):
@@ -418,9 +421,10 @@ def image_geometry(layout):
 
 def check_allocation(top):
     """What normalize_allocation would do with the decrypted folder top, without changing it: a dict with 'status' ('ok',
-    'repair' or 'unchecked'), and for a checked folder 'imageBlocks', 'imageBytes', 'savedata', 'system' and 'newSavedata'.
-    EncSaveError('enc_alloc_mismatch') for an image the counts don't explain, enc_bad_sfo for a param.sfo that can't be
-    read."""
+    'repair', 'mismatch' or 'unchecked'), and for a checked folder 'imageBlocks', 'imageBytes', 'savedata', 'system' and
+    'newSavedata'; 'mismatch' (an image the counts don't explain, which is sent as it is, with a warning) and 'unchecked'
+    also give 'why'. EncSaveError('enc_bad_layout') for a geometry that contradicts itself, enc_bad_sfo for a param.sfo
+    that can't be read."""
     try:
         with open(os.path.join(top, 'sce_sys', 'param.sfo'), 'rb') as f:
             sfo = f.read()
@@ -437,17 +441,17 @@ def check_allocation(top):
            'newSavedata': savedata}
     detail = 'image %d blocks, param.sfo %d savedata + %d system' % (geo['blocks'], savedata, system)
     if geo['blockSize'] != PFS_BLOCK:
-        raise EncSaveError('enc_alloc_mismatch', detail + ', blocks of %d bytes' % geo['blockSize'])
+        raise EncSaveError('enc_bad_layout', detail + ', blocks of %d bytes' % geo['blockSize'])
     if geo['sfo'] is not None and geo['sfo'] != (savedata, system):
-        raise EncSaveError('enc_alloc_mismatch', detail + ', chives.json says %r + %r' % geo['sfo'])
+        return dict(out, status='mismatch', why=detail + ', chives.json says %r + %r' % geo['sfo'])
     if geo['blocks'] == savedata + system:
         return dict(out, status='ok')
     if geo['blocks'] == savedata + 2 * system:
         trusted = (geo['version'] == PS5_PFS_VERSION and geo['mode'] == PS5_PFS_MODE and geo['fsExt'] == system)
         if not trusted:
-            raise EncSaveError('enc_alloc_mismatch', detail + ', and a PFS geometry not known well enough to repair')
+            return dict(out, status='mismatch', why=detail + ', a PFS geometry not known well enough to repair')
         return dict(out, status='repair', newSavedata=geo['blocks'] - system)
-    raise EncSaveError('enc_alloc_mismatch', detail)
+    return dict(out, status='mismatch', why=detail)
 
 
 def _replace(path, data):
@@ -482,7 +486,7 @@ def normalize_allocation(top):
             _replace(layout_path, new_layout)
         back = check_allocation(top)
         if back['status'] != 'ok' or back['savedata'] != report['newSavedata']:
-            raise EncSaveError('enc_alloc_mismatch', 'the repaired counts do not read back')
+            raise EncSaveError('enc_bad_layout', 'the repaired counts do not read back')
     except BaseException:
         _replace(sfo_path, old_sfo)
         _replace(layout_path, old_layout)
@@ -500,23 +504,31 @@ def allocation_line(name, report):
         return line + '; SAVEDATA_BLOCKS %d -> %d.' % (report['savedata'], report['newSavedata'])
     if report['status'] == 'repair':
         return line + '; SAVEDATA_BLOCKS goes to %d when it is encrypted.' % report['newSavedata']
+    if report['status'] == 'mismatch':
+        return line + '; not the declared size and not a known pattern, so left as it is (a PS Plus cloud copy may not ' \
+            'download back, CE-100028-1).'
     return line + ', as declared.'
 
 
 def check_allocation_result(path, report):
-    """The encrypted image the encrypt gave back for a folder normalize_allocation checked: exactly the bytes its geometry
-    and param.sfo declare, with the same block count in its plain PFS header, or EncSaveError('enc_alloc_changed').
-    Nothing is checked for an 'unchecked' folder."""
-    if report.get('status') not in ('ok', 'repaired'):
-        return
-    want = (report['newSavedata'] + report['system']) * PFS_BLOCK
+    """The encrypted image the encrypt gave back, against normalize_allocation's report. EncSaveError('enc_bad_result')
+    only for an image that contradicts itself (no PFS magic, not whole 64 KiB blocks, or a block count in its plain PFS
+    header that isn't its size). Otherwise None when it is the size its param.sfo declares, or for an 'unchecked'
+    folder; else a warning (the image's and the declared block counts) for the job log and the page: such an image loads
+    on a PS5, but a PS Plus cloud copy of it may not download back (CE-100028-1). It is not refused."""
     with open(path, 'rb') as f:
         head = f.read(PFS_HDR_BLOCKS + 8)
     got = os.path.getsize(path)
     blocks = struct.unpack_from('<Q', head, PFS_HDR_BLOCKS)[0] if len(head) == PFS_HDR_BLOCKS + 8 else None
-    if got != want or got != report['imageBytes'] or head[8:12] != PFS_MAGIC or blocks != got // PFS_BLOCK:
-        raise EncSaveError('enc_alloc_changed', '%d bytes back (header %r blocks), %d declared'
-                           % (got, blocks, want))
+    if report.get('status') not in ('ok', 'repaired', 'mismatch'):
+        return None
+    if head[8:12] != PFS_MAGIC or got % PFS_BLOCK or blocks != got // PFS_BLOCK:
+        raise EncSaveError('enc_bad_result', '%d bytes back, header %r blocks' % (got, blocks))
+    declared = report['newSavedata'] + report['system']
+    if got == declared * PFS_BLOCK:
+        return None
+    return 'the encrypted image is %d blocks, its param.sfo declares %d + %d = %d' % (
+        got // PFS_BLOCK, report['newSavedata'], report['system'], declared)
 
 
 def build_workspace(source, image, jsav, account, work, now=None):

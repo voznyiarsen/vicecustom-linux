@@ -1590,12 +1590,15 @@ What a PS5 needs from the image (seen on a jailbroken PS5, 2 December 2026):
   the copy that goes to the encrypt against `chives.json`'s `pfs` geometry (and its `sfo` copy of the counts, when it
   has one): an image of savedata + system is left alone; one of savedata + 2 × system, on a PS5 geometry it knows (PFS
   version 2, mode 13, `fs_ext` equal to SYSTEM_BLOCKS), gets `SAVEDATA_BLOCKS = image - system` and nothing else
-  changed; anything else is refused (`enc_alloc_mismatch`, at open and at export). A folder without the geometry is
-  "unchecked" and left as it is. The image that comes back must be the size declared, with that block count in its
-  plain PFS header (0x38), else `enc_alloc_changed`. A Data Transfer send-back does the same on its `mod/` copy. A
-  re-sign for another account keeps each image's own param.sfo, so only the one copy decrypted to check the account is
-  checked; the Garlic Manager export changes only the file inside an image already on the PS5. The job log gives the
-  block counts before and after, never an account.
+  changed. Any other mismatch is never guessed at and never refused: the save goes as it is, the job log gives the
+  block counts, and the page warns that it loads on the PS5 but a PS Plus cloud copy may not download back
+  (`encrypted.export.cloudRisk`, `slots[].cloudRisk` for a send-back). A folder without the geometry is "unchecked".
+  After the encrypt the image is compared with what its param.sfo declares (a different size is the same warning); only
+  a geometry or image that contradicts itself is refused (`enc_bad_layout`; `enc_bad_result`: no PFS magic, not whole
+  64 KiB blocks, or a block count in its plain PFS header, 0x38, that isn't its size). A Data Transfer send-back does
+  the same on its `mod/` copy. A re-sign for another account keeps each image's own param.sfo, so only the one copy
+  decrypted to check the account is checked, and only logged; the Garlic Manager export changes only the file inside
+  an image already on the PS5. No account ID is logged.
 
 Endpoints:
 
@@ -1625,7 +1628,7 @@ Errors, HTTP 409 or a job's `error.code`: `enc_not_image`, `enc_bad_name` (renam
 `enc_decrypted` (a decrypted save: Open a save file takes it), `enc_none`, `enc_too_big`, `enc_two_copies`,
 `enc_no_upload`, `enc_decrypt_bad`, `save_layout_changed`, `enc_no_keystone`, `enc_no_sfo`, `enc_no_template`,
 `enc_no_layout`, `enc_bad_template`, `enc_bad_sfo`, `enc_no_account`, `enc_bad_account`, `enc_bad_checksum`,
-`enc_size_changed`, `enc_alloc_mismatch`, `enc_alloc_changed`, `save_autosave_too_big`, `enc_not_open`, `enc_no_export`, `not_signed_in`, `selection_changed`,
+`enc_size_changed`, `enc_bad_layout`, `enc_bad_result`, `save_autosave_too_big`, `enc_not_open`, `enc_no_export`, `not_signed_in`, `selection_changed`,
 `bad_slot`, `busy`, and the GarlicSaves codes of a download's decrypt.
 
 ## Signing in to GarlicSaves

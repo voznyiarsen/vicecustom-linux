@@ -233,8 +233,8 @@
     enc_bad_checksum: 'The save’s header doesn’t add up, so Save Garage won’t write it back.',
     enc_size_changed: 'The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.',
     // the image's allocation (engine/encsave.py check_allocation; CE-100028-1, found by someasshole)
-    enc_alloc_mismatch: 'This save’s image is bigger than the space its param.sfo declares, in a way Save Garage can’t safely repair, so it wasn’t encrypted. A PS5 can refuse to download such a save back from PS Plus cloud storage (CE-100028-1). The save on your PS5 is unchanged.',
-    enc_alloc_changed: 'The encrypted save came back a different size from the space its param.sfo declares, so it wasn’t kept: a PS5 can refuse to download such a save back from PS Plus cloud storage (CE-100028-1). Try again.',
+    enc_bad_layout: 'The decrypted copy describes its image in a way that doesn’t add up, so Save Garage won’t encrypt it. The save on your PS5 is unchanged. Try again later.',
+    enc_bad_result: 'The encrypted save that came back isn’t a whole PS5 save image, so it wasn’t kept. Try again.',
     enc_not_open: 'No encrypted save is open. Open one first.',
     enc_no_export: 'There’s no encrypted file to download yet. Encrypt the save first.',
     upload_failed: 'Sending failed. Check the PS5 and the network, then try again.',
@@ -1457,6 +1457,9 @@
     try { await api('/api/local-enc/open', {id: E.id, name}); E.saves = null; } catch (e) { E.error = e.code || 'request_failed'; }
     E.busy = null; encRedraw();
   }
+  // an image that isn't the size its param.sfo declares, in a way Save Garage doesn't repair (engine/encsave.py
+  // check_allocation_result; CE-100028-1, found by someasshole): sent anyway, with this warning
+  const CLOUD_RISK = 'This save’s image isn’t the size its param.sfo declares. It loads on the PS5, but a PS Plus cloud copy of it may fail to download (CE-100028-1). Keep the original save as your backup.';
   // the Edit step of a save opened from an encrypted image: the account it is encrypted for, and its export
   function encPanel(s) {
     const st = S.state, e = st.encrypted, E = encState(), x = e.export;
@@ -1478,6 +1481,7 @@
   const encDone = (x, st) => `<div class="callout${x.upToDate ? ' info' : ''} enc-done">
       ${x.upToDate ? '' : '<p><strong>Your saved edits changed since this file was made. Encrypt the save again.</strong></p>'}
       <p><span>Encrypted for this PS5 account ID:</span> <span class="fn" data-no-i18n>${esc(x.account)}</span></p>
+      ${x.cloudRisk ? `<p class="note cloud-risk">${esc(CLOUD_RISK)}</p>` : ''}
       <div class="row"><a class="btn${x.upToDate ? ' primary' : ''}" href="/api/local-enc/download?${new URLSearchParams({selectionId: st.selectionId})}" download="${esc(x.name)}">${ic('download')}Download the encrypted file</a></div>
       <ol class="how plat-steps enc-steps"><li><strong>Close GTA VI on the PS5.</strong></li>
         <li><strong>With FTP, copy the file into the save’s folder on the PS5, over the original with the same name:</strong><span class="path" data-no-i18n>${esc(x.name)}</span></li>
@@ -6987,6 +6991,7 @@
         </ol>
         ${snapshotNote(st)}
         ${st.slots.some(slot => slot.recovered) ? '<div class="callout info">Saves that hold your file from this computer keep their own mission titles on the PS5.</div>' : ''}
+        ${st.slots.some(slot => slot.modified && slot.cloudRisk) ? `<div class="callout cloud-risk">${esc(CLOUD_RISK)}</div>` : ''}
         <div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-ipv4-send aria-describedby="ipv4-help" ${S.ipv4 ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Send over IPv4, the way older versions did</label> ${riskTag('experimental')}
           <p class="help" id="ipv4-help">Try this if the PS5 shows a network error right after you pick Save Garage. Some PS5s ask to get the save over IPv6, which some home networks block.</p></div>
         <div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-global-ipv6 aria-describedby="global-ipv6-help" ${S.globalIpv6 ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Send over your main IPv6 address</label> ${riskTag('experimental')}

@@ -137,7 +137,7 @@ class Normalize(unittest.TestCase):
         self.assertEqual(E.sfo_blocks((top / 'sce_sys' / 'param.sfo').read_bytes()), (128, 64))
         self.assertNotIn('sfo', json.loads((top / 'chives.json').read_text()))
 
-    def test_anything_else_is_refused(self):
+    def test_anything_else_is_left_as_it_is(self):
         cases = {'other size': dict(savedata=64, system=64, blocks=163),            # ~10.2 MiB, as in pull request #87
                  'smaller': dict(savedata=64, system=64, blocks=96),
                  'mode': dict(savedata=32, system=64, blocks=160, mode=12),
@@ -147,18 +147,28 @@ class Normalize(unittest.TestCase):
             with self.subTest(why):
                 top = folder(self.root / why, **kw)
                 before = snapshot(top)
-                with self.assertRaises(E.EncSaveError) as c:
-                    E.normalize_allocation(str(top))
-                self.assertEqual(c.exception.code, 'enc_alloc_mismatch')
+                r = E.normalize_allocation(str(top))                        # never guessed at, never refused
+                self.assertEqual((r['status'], r['newSavedata']), ('mismatch', kw['savedata']))
+                self.assertIn('%d blocks' % kw['blocks'], r['why'])
                 self.assertEqual(snapshot(top), before)
+                self.assertIn('not a known pattern', E.allocation_line('x', r))
         top = folder(self.root / 'copy', 64, 64, 128)                      # chives.json's copy of the counts disagrees
         geo = json.loads((top / 'chives.json').read_text())
         geo['sfo']['savedata_blocks'] = 32
         (top / 'chives.json').write_text(json.dumps(geo))
-        with self.assertRaises(E.EncSaveError):
-            E.check_allocation(str(top))
+        self.assertEqual(E.check_allocation(str(top))['status'], 'mismatch')
+
+    def test_a_layout_that_contradicts_itself_is_refused(self):
+        top = folder(self.root, 64, 64, 128)
         geo = layout(128, 64, 64)                                           # a size that isn't its block count
         geo['original_image_size_bytes'] += BLOCK
+        (top / 'chives.json').write_text(json.dumps(geo))
+        with self.assertRaises(E.EncSaveError) as c:
+            E.normalize_allocation(str(top))
+        self.assertEqual(c.exception.code, 'enc_bad_layout')
+        geo = layout(128, 64, 64)
+        geo['pfs']['block_size_bytes'] = 0x8000
+        geo['original_image_size_bytes'] = 128 * 0x8000
         (top / 'chives.json').write_text(json.dumps(geo))
         with self.assertRaises(E.EncSaveError):
             E.check_allocation(str(top))
@@ -198,25 +208,28 @@ class Normalize(unittest.TestCase):
 
 
 class Result(unittest.TestCase):
-    def test_the_image_back_must_be_declared(self):
+    def test_the_image_back(self):
         with TemporaryDirectory() as d:
             top = folder(d, 32, 64, 160)
             r = E.normalize_allocation(str(top))
             out = pathlib.Path(d, 'out')
             out.write_bytes(pfs_image(160))
-            E.check_allocation_result(str(out), r)
-            for bad in (pfs_image(224), pfs_image(96)):                      # one more system region, or the old count
-                out.write_bytes(bad)
-                with self.assertRaises(E.EncSaveError) as c:
-                    E.check_allocation_result(str(out), r)
-                self.assertEqual(c.exception.code, 'enc_alloc_changed')
+            self.assertIsNone(E.check_allocation_result(str(out), r))
+            for bad in (224, 96):                                           # one more system region, or the old count
+                out.write_bytes(pfs_image(bad))
+                self.assertEqual(E.check_allocation_result(str(out), r),   # a warning, not a refusal
+                                 'the encrypted image is %d blocks, its param.sfo declares 96 + 64 = 160' % bad)
             b = bytearray(pfs_image(160))
             struct.pack_into('<Q', b, 0x38, 224)                           # the right size, another count inside
             out.write_bytes(bytes(b))
+            with self.assertRaises(E.EncSaveError) as c:
+                E.check_allocation_result(str(out), r)
+            self.assertEqual(c.exception.code, 'enc_bad_result')
+            out.write_bytes(b'not an image' + bytes(BLOCK))
             with self.assertRaises(E.EncSaveError):
                 E.check_allocation_result(str(out), r)
             out.write_bytes(image(3 * BLOCK))
-            E.check_allocation_result(str(out), {'status': 'unchecked'})    # nothing to check it against
+            self.assertIsNone(E.check_allocation_result(str(out), {'status': 'unchecked'}))   # nothing to check against
 
 
 class Export(unittest.TestCase):
@@ -282,10 +295,22 @@ class ExportApi(unittest.TestCase):
         self.assertEqual(E.sfo_blocks(sent), (96, 64))
         self.assertTrue(any('SAVEDATA_BLOCKS 32 -> 96' in l['m'] for l in job['log']), job['log'])
 
-    def test_unexplained_size_refused_at_open(self):
+    def test_unexplained_size_exported_with_a_warning(self):
         job = self.opened(data=self.use(64, 64, 163))
-        self.assertEqual((job['status'], job['error']['code']), ('error', 'enc_alloc_mismatch'))
-        self.assertFalse(app.STATE['localEdit'])
+        self.assertEqual(job['status'], 'done', job.get('error'))
+        self.assertTrue(any('not a known pattern' in l['m'] for l in job['log']), job['log'])
+        code, job = self.export()
+        self.assertEqual((code, job['status']), (200, 'done'), job.get('error'))
+        sent = self.backend.encrypts[-1]['files'][self.NAME + '/sce_sys/param.sfo']
+        self.assertEqual(E.sfo_blocks(sent), (64, 64))                     # never guessed at
+        self.assertTrue(app.STATE['encrypted']['export']['cloudRisk'])
+        self.assertTrue(any('163 blocks' in l['m'] and 'CE-100028-1' in l['m'] for l in job['log']), job['log'])
+
+    def test_as_declared_no_warning(self):
+        self.opened(data=self.use(64, 64, 128))
+        _, job = self.export()
+        self.assertEqual(job['status'], 'done', job.get('error'))
+        self.assertFalse(app.STATE['encrypted']['export']['cloudRisk'])
 
     def test_a_bigger_image_back_is_refused(self):
         self.opened(data=self.use(64, 64, 128))
@@ -298,7 +323,7 @@ class SendBack(unittest.TestCase):
     """The Data Transfer send-back (app.encrypt_and_import): the PS5 gets our encrypted image byte for byte, so the copy
     is repaired before the encrypt and the image refused when it isn't the size declared."""
 
-    def run_send(self, root, savedata, system, blocks, out_blocks, cached=None):
+    def run_send(self, root, savedata, system, blocks, out_blocks, cached=None, keep=False):
         mod = folder(root / 'mod', savedata, system, blocks)
         (root / 'orig').mkdir(exist_ok=True)
         (root / 'orig' / 'sdimg_SAVEDATASARC0003').write_bytes(pfs_image(blocks))
@@ -307,7 +332,7 @@ class SendBack(unittest.TestCase):
         def encrypt(z, account, out, on_status=None):
             with zipfile.ZipFile(z) as zf:
                 sent.update({i.filename: zf.read(i) for i in zf.infolist()})
-            pathlib.Path(out).write_bytes(pfs_image(out_blocks))
+            pathlib.Path(out).write_bytes(pfs_image(out_blocks) if out_blocks else image(128 * BLOCK))
             return out
         slot = {'file': 'sdimg_SAVEDATASARC0003', 'inner': 'SARC0003', 'account': ACCOUNT.hex()}
         with patch.dict(app.STATE, {'user': {'id': '1447854d'}, 'title': 'PPSA01547', 'entryId': 118,
@@ -321,27 +346,49 @@ class SendBack(unittest.TestCase):
                 err = None
             except app.Fail as e:
                 err = e
-        return sent, err, tool, [c[0][0] for c in log.call_args_list]
+        lines = [c[0][0] for c in log.call_args_list]
+        return (sent, err, tool, lines, slot) if keep else (sent, err, tool, lines)
 
     def test_repaired_and_checked(self):
         with TemporaryDirectory() as d:
-            sent, err, tool, lines = self.run_send(pathlib.Path(d), 32, 64, 160, 160)
+            sent, err, tool, lines, slot = self.run_send(pathlib.Path(d), 32, 64, 160, 160, keep=True)
             self.assertIsNone(err)
+            self.assertFalse(slot['cloudRisk'])
             self.assertEqual(E.sfo_blocks(sent['sdimg_SAVEDATASARC0003/sce_sys/param.sfo']), (96, 64))
             self.assertTrue(tool.called)
             self.assertTrue(any('SAVEDATA_BLOCKS 32 -> 96' in l for l in lines), lines)
 
-    def test_a_bigger_image_is_not_imported(self):
+    def test_a_bigger_image_is_sent_with_a_warning(self):
         with TemporaryDirectory() as d:
-            sent, err, tool, lines = self.run_send(pathlib.Path(d), 64, 64, 128, 163)
-            self.assertEqual(err.code, 'enc_alloc_changed')
+            sent, err, tool, lines, slot = self.run_send(pathlib.Path(d), 64, 64, 128, 163, keep=True)
+            self.assertIsNone(err)
+            self.assertTrue(tool.called)                                   # sent as before
+            self.assertTrue(slot['cloudRisk'])
+            self.assertTrue(any('163 blocks' in l and '64 + 64 = 128' in l for l in lines), lines)
+            self.assertFalse(any(ACCOUNT.hex() in l.lower() for l in lines))
+
+    def test_unexplained_source_is_sent_as_it_is(self):
+        with TemporaryDirectory() as d:
+            sent, err, tool, lines, slot = self.run_send(pathlib.Path(d), 64, 64, 163, 163, keep=True)
+            self.assertIsNone(err)
+            self.assertEqual(E.sfo_blocks(sent['sdimg_SAVEDATASARC0003/sce_sys/param.sfo']), (64, 64))
+            self.assertTrue(slot['cloudRisk'] and tool.called)
+
+    def test_a_broken_image_is_not_imported(self):
+        with TemporaryDirectory() as d:
+            sent, err, tool, lines = self.run_send(pathlib.Path(d), 64, 64, 128, None)
+            self.assertEqual(err.code, 'enc_bad_result')
             tool.assert_not_called()                                       # nothing goes into the transfer library
 
-    def test_unexplained_source_is_not_encrypted(self):
+    def test_cloud_risk_after_a_restart(self):
         with TemporaryDirectory() as d:
-            sent, err, tool, lines = self.run_send(pathlib.Path(d), 64, 64, 163, 163)
-            self.assertEqual((err.code, sent), ('enc_alloc_mismatch', {}))
-            tool.assert_not_called()
+            mod = folder(pathlib.Path(d) / 'mod', 64, 64, 128)
+            img = pathlib.Path(d, 'img')
+            img.write_bytes(pfs_image(128))
+            self.assertFalse(app.cloud_risk(img, mod))
+            img.write_bytes(pfs_image(163))
+            self.assertTrue(app.cloud_risk(img, mod))
+            self.assertFalse(app.cloud_risk(img, pathlib.Path(d, 'nothing')))  # can't be told
 
     def test_a_cached_image_of_the_wrong_size_is_made_again(self):
         with TemporaryDirectory() as d:
@@ -356,25 +403,33 @@ class SendBack(unittest.TestCase):
 
 
 class Resign(unittest.TestCase):
-    """A re-sign keeps each image's own param.sfo: the one copy decrypted to check the account is checked too."""
+    """A re-sign keeps each image's own param.sfo: the one copy decrypted to check the account is checked too, and a
+    mismatch there is only logged."""
 
-    def check(self, savedata, system, blocks, probe_blocks):
+    def check(self, savedata, system, blocks, probe_blocks, chives=None):
         with TemporaryDirectory() as d:
             top = folder(d, savedata, system, blocks)
+            if chives is not None:
+                (top / 'chives.json').write_text(json.dumps(chives))
             probe = pathlib.Path(d, 'sdimg_SAVEDATASARC0003.img')
             probe.write_bytes(pfs_image(probe_blocks))
-            with patch.object(app, 'log'):
+            with patch.object(app, 'log') as log:
                 try:
                     app.resign_allocation_check(top, probe)
-                    return None
+                    err = None
                 except app.Fail as e:
-                    return e.code
+                    err = e.code
+            return err, ' '.join(c[0][0] for c in log.call_args_list)
 
     def test_probe(self):
-        self.assertIsNone(self.check(64, 64, 128, 128))
-        self.assertEqual(self.check(32, 64, 160, 160), 'enc_alloc_mismatch')    # can't be repaired by a re-sign
-        self.assertEqual(self.check(64, 64, 163, 163), 'enc_alloc_mismatch')
-        self.assertEqual(self.check(64, 64, 128, 163), 'enc_alloc_mismatch')    # the copy isn't what it declares
+        self.assertEqual(self.check(64, 64, 128, 128)[0], None)
+        for case in ((32, 64, 160, 160), (64, 64, 163, 163), (64, 64, 128, 163)):
+            err, said = self.check(*case)
+            self.assertIsNone(err)                                         # logged, not refused
+            self.assertIn('CE-100028-1', said)
+        bad = layout(128, 64, 64)
+        bad['original_image_size_bytes'] = 1
+        self.assertEqual(self.check(64, 64, 128, 128, chives=bad)[0], 'enc_bad_layout')
         with TemporaryDirectory() as d:                                       # no geometry: unchecked, not refused
             top = pathlib.Path(d)
             (top / 'sce_sys').mkdir()

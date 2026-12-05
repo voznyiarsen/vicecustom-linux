@@ -3300,5 +3300,9 @@
 "Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "Już ponownie zaoferowane w tym zapisie: flagi, które gra zapisała, gdy policja zabiła Chase’a, są wyczyszczone.",
 "This save doesn’t show this event as missed, so it is left as it is.": "Ten zapis nie pokazuje tego wydarzenia jako pominiętego, więc zostaje bez zmian.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Ta część zapisu nie wygląda tak, jak oczekuje Save Garage, więc to wydarzenie zostaje bez zmian.",
-"Done in this save: Chase survived the encounter.": "Zrobione w tym zapisie: Chase przeżył spotkanie."
+"Done in this save: Chase survived the encounter.": "Zrobione w tym zapisie: Chase przeżył spotkanie.",
+"This save’s image isn’t the size its param.sfo declares. It loads on the PS5, but a PS Plus cloud copy of it may fail to download (CE-{0}-{1}). Keep the original save as your backup.": "Obraz tego zapisu nie ma rozmiaru, który deklaruje jego param.sfo. Wczyta się na PS5, ale jego kopia w chmurze PS Plus może się nie pobrać (CE-{0}-{1}). Zachowaj oryginalny zapis jako kopię zapasową.",
+"The decrypted copy describes its image in a way that doesn’t add up, so Save Garage won’t encrypt it. The save on your PS5 is unchanged. Try again later.": "Odszyfrowana kopia opisuje swój obraz w sposób, który się nie zgadza, więc Save Garage jej nie zaszyfruje. Zapis na twojej PS5 się nie zmienił. Spróbuj później.",
+"The encrypted save that came back isn’t a whole PS5 save image, so it wasn’t kept. Try again.": "Zaszyfrowany zapis, który wrócił, nie jest pełnym obrazem zapisu PS5, więc nie został zachowany. Spróbuj ponownie.",
+"Signing keeps each save’s encrypted image as it is, so Save Garage can check the size it declares for one copy only, not every save it signs.": "Podpisywanie zostawia zaszyfrowany obraz każdego zapisu bez zmian, więc Save Garage może sprawdzić deklarowany rozmiar tylko dla jednej kopii, nie dla każdego podpisanego zapisu."
 }

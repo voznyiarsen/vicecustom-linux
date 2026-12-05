@@ -3300,5 +3300,9 @@
 "Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "Já oferecido de novo neste save: as flags que o jogo gravou quando a polícia matou Chase foram apagadas.",
 "This save doesn’t show this event as missed, so it is left as it is.": "Este save não mostra este evento como perdido, então ele fica como está.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Esta parte do save não está como o Save Garage espera, então este evento fica como está.",
-"Done in this save: Chase survived the encounter.": "Feito neste save: Chase sobreviveu ao encontro."
+"Done in this save: Chase survived the encounter.": "Feito neste save: Chase sobreviveu ao encontro.",
+"This save’s image isn’t the size its param.sfo declares. It loads on the PS5, but a PS Plus cloud copy of it may fail to download (CE-{0}-{1}). Keep the original save as your backup.": "A imagem deste save não tem o tamanho que o param.sfo dele declara. Ele carrega no PS5, mas uma cópia dele no armazenamento em nuvem da PS Plus pode falhar ao baixar (CE-{0}-{1}). Guarde o save original como backup.",
+"The decrypted copy describes its image in a way that doesn’t add up, so Save Garage won’t encrypt it. The save on your PS5 is unchanged. Try again later.": "A cópia descriptografada descreve a imagem dela de um jeito que não fecha, então o Save Garage não a criptografa. O save no seu PS5 não mudou. Tente de novo mais tarde.",
+"The encrypted save that came back isn’t a whole PS5 save image, so it wasn’t kept. Try again.": "O save criptografado que voltou não é uma imagem de save de PS5 completa, então não foi guardado. Tente de novo.",
+"Signing keeps each save’s encrypted image as it is, so Save Garage can check the size it declares for one copy only, not every save it signs.": "Ao assinar, a imagem criptografada de cada save fica como está, então o Save Garage só consegue conferir o tamanho declarado em uma cópia, não em cada save que assina."
 }

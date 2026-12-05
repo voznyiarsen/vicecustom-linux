@@ -3300,5 +3300,9 @@
 "Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "В этом сохранении уже предложено снова: флаги, которые игра записала, когда полиция убила Chase, удалены.",
 "This save doesn’t show this event as missed, so it is left as it is.": "Это сохранение не показывает это событие как пропущенное, поэтому оно не меняется.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Эта часть сохранения выглядит не так, как ожидает Save Garage, поэтому это событие не меняется.",
-"Done in this save: Chase survived the encounter.": "В этом сохранении выполнено: Chase пережил эту встречу."
+"Done in this save: Chase survived the encounter.": "В этом сохранении выполнено: Chase пережил эту встречу.",
+"This save’s image isn’t the size its param.sfo declares. It loads on the PS5, but a PS Plus cloud copy of it may fail to download (CE-{0}-{1}). Keep the original save as your backup.": "Образ этого сохранения не того размера, который указан в его param.sfo. Оно загрузится на PS5, но его копия в облачном хранилище PS Plus может не скачаться (CE-{0}-{1}). Сохрани оригинальное сохранение как резервную копию.",
+"The decrypted copy describes its image in a way that doesn’t add up, so Save Garage won’t encrypt it. The save on your PS5 is unchanged. Try again later.": "Расшифрованная копия описывает свой образ так, что данные не сходятся, поэтому Save Garage не будет её шифровать. Сохранение на твоей PS5 не изменилось. Попробуй позже.",
+"The encrypted save that came back isn’t a whole PS5 save image, so it wasn’t kept. Try again.": "Вернувшееся зашифрованное сохранение не является полным образом сохранения PS5, поэтому оно не сохранено. Попробуй ещё раз.",
+"Signing keeps each save’s encrypted image as it is, so Save Garage can check the size it declares for one copy only, not every save it signs.": "При подписи зашифрованный образ каждого сохранения остаётся как есть, поэтому Save Garage может проверить указанный размер только у одной копии, а не у каждого подписанного сохранения."
 }

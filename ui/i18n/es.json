@@ -3300,5 +3300,9 @@
 "Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "Ya se volvió a ofrecer en esta partida: los indicadores que el juego escribió cuando la policía mató a Chase están borrados.",
 "This save doesn’t show this event as missed, so it is left as it is.": "Esta partida no muestra este evento como perdido, así que no se toca.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Esta parte de la partida no es como Save Garage espera, así que este evento no se toca.",
-"Done in this save: Chase survived the encounter.": "Hecho en esta partida: Chase sobrevivió al encuentro."
+"Done in this save: Chase survived the encounter.": "Hecho en esta partida: Chase sobrevivió al encuentro.",
+"This save’s image isn’t the size its param.sfo declares. It loads on the PS5, but a PS Plus cloud copy of it may fail to download (CE-{0}-{1}). Keep the original save as your backup.": "La imagen de esta partida no tiene el tamaño que declara su param.sfo. Carga en la PS5, pero una copia en el almacenamiento en la nube de PS Plus podría no descargarse (CE-{0}-{1}). Guarda la partida original como copia de seguridad.",
+"The decrypted copy describes its image in a way that doesn’t add up, so Save Garage won’t encrypt it. The save on your PS5 is unchanged. Try again later.": "La copia descifrada describe su imagen de una forma que no cuadra, así que Save Garage no la cifra. La partida de tu PS5 no ha cambiado. Inténtalo más tarde.",
+"The encrypted save that came back isn’t a whole PS5 save image, so it wasn’t kept. Try again.": "La partida cifrada que volvió no es una imagen de partida de PS5 completa, así que no se ha guardado. Inténtalo de nuevo.",
+"Signing keeps each save’s encrypted image as it is, so Save Garage can check the size it declares for one copy only, not every save it signs.": "Al firmar, la imagen cifrada de cada partida se queda como está, así que Save Garage solo puede comprobar el tamaño declarado en una copia, no en cada partida que firma."
 }
