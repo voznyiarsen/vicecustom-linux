@@ -4256,5 +4256,17 @@
 "The first good result is used.": "使用最先得到的正确结果。",
 "When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "当 GarlicSaves 无法解密、加密或重新签名存档，或迟迟不开始处理时，Save Garage 在 savegarage.dev 上的自有服务也会处理，并使用最先得到的正确结果。存档及其 PSN 账户 ID 通过 HTTPS 发送到那里，只在内存中处理，不会被保存。",
 "No 3D model yet: it will still be fitted": "暂无 3D 模型：仍会装上",
-"Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.": "所选部分零件还没有 3D 模型，因此显示的车辆不含这些零件。保存时仍会装上。"
+"Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.": "所选部分零件还没有 3D 模型，因此显示的车辆不含这些零件。保存时仍会装上。",
+"Untested: may not show in the game": "未经测试：可能不会在游戏中显示",
+"No outfit the game wrote shows how it wears this piece, so Save Garage uses the way other colours of it are worn, or the usual one.": "游戏写入的服装中没有一套显示它如何穿这件衣物，因此 Save Garage 使用同款其他颜色的穿法，或常用穿法。",
+"You allowed such pieces under Advanced options.": "你已在高级选项中允许此类衣物。",
+"The game may hide the whole outfit, or show the piece differently.": "游戏可能会隐藏整套服装，或以不同方式显示这件衣物。",
+"Experimental options can let it through: turn them on, then “Allow pieces with an untested way of wearing” under Advanced options.": "实验性选项可以让它通过：先打开它们，再打开高级选项中的“允许穿法未经测试的衣物”。",
+"You allowed pieces with an untested way of wearing.": "你已允许穿法未经测试的衣物。",
+"The game may hide the outfit or show a piece differently.": "游戏可能会隐藏服装，或以不同方式显示某件衣物。",
+"Allow pieces with an untested way of wearing (experimental)": "允许穿法未经测试的衣物（实验性）",
+"For pieces marked “Not tested yet”: they are saved worn the way other colours of them are, or the usual way, and show “Untested: may not show in the game”.": "对于标有“尚未测试”的衣物：会按同款其他颜色的穿法或常用穿法保存，并显示“未经测试：可能不会在游戏中显示”。",
+"The game may hide the whole outfit.": "游戏可能会隐藏整套服装。",
+"Pieces a PS5 showed hiding an outfit stay refused.": "在 PS5 上导致服装被隐藏的衣物仍会被拒绝。",
+"Save pieces marked “Not tested yet”, worn an untested way:": "保存标有“尚未测试”的衣物，以未经测试的穿法穿着："
 }

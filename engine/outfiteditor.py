@@ -23,7 +23,9 @@ WHAT IS EDITABLE, AND WHAT COUNTS AS EVIDENCE
     neither are not compared.
   * A garment's StateName must be one this garment has somewhere in that evidence; a garment never seen worn gets
     equip.state_for's answer (BASE only where every garment seen at its slot is BASE), or the one state the other colours
-    of its model have in that evidence (family_state, 1.51.0). Otherwise 'unknown_state'. A
+    of its model have in that evidence (family_state, 1.51.0), or a state the game's own outfit definitions give it
+    (wearstates, game_states, 1.51.0: the item itself, or the other colours of its model on one drawing in one state).
+    Otherwise 'unknown_state' (or 'untested_state', UNTESTED below). A
     StateName no record of this save, no bundled outfit and no known word (equip.STATES) has at all is 'bad_state',
     never written (a value the game never wrote).
   * A garment and state in PS5_SEEN, worn in a saved outfit on a PS5, are accepted for that character as well.
@@ -53,6 +55,16 @@ WHAT IS EDITABLE, AND WHAT COUNTS AS EVIDENCE
   acknowledgeUnverified lets unknown_state and unknown_label through (a word or a title the game uses, on a garment or
   outfit it wasn't seen on), and the preview says so; everything else above, bad shapes and layout problems are never
   let through.
+
+UNTESTED: A CATALOGUE PIECE WHOSE WAY OF WEARING NOTHING SHOWS (1.51.0, per character, experimental)
+  Some of a character's catalogue wardrobe items have no StateName in any evidence above: never worn in this save or a
+  bundled outfit, at a slot whose garments use states other than BASE, no other colour of the model worn, nothing in the
+  game's outfit definitions (Evidence.untested; the page marks them "Not tested yet"). A character's 'allowUntested':
+  true (the page's "Allow pieces with an untested way of wearing (experimental)") writes such a piece in its guess
+  (Evidence.guess: the state most used by the other colours of its model in the game's outfit definitions, where they
+  disagree, and in this save, else BASE) or in BASE, as 'untested_state' in the check and the log. Any other state stays
+  'unknown_state'. Still refused: equip.HIDES ('hides_outfit', checked first) and every other check. The game may hide
+  the outfit or show the piece another way: no PS5 has shown these states on these pieces.
 
 UNOWNED: A PIECE THE CHARACTER DOESN'T OWN AND CAN'T BE GIVEN (1.51.0, experimental, not tested on a PS5)
   A player's 7-garment Lucia outfit (Discord, 1.50.0) was hidden in the game. Three of its pieces were costume pieces
@@ -93,6 +105,7 @@ import items
 import money
 import outfitdata as D
 import outfits as O
+import wearstates
 
 FEATURE = 'outfit_editor'
 SEC = O.SEC
@@ -118,7 +131,8 @@ BUNDLED = {w: [o for o in D.OUTFITS if o['who'] == w] for w in WHO}
 PS5_SEEN = {'jason': {(0xf8511dd0, 0x7374b376), (0xfbb41b17, 0xcf0f312f), (0x6fa0a94b, 0x44e21c90), (0x7b3dc03d, 0x44e21c90),
                       (0xbe0ca13f, 0x44e21c90)}, 'lucia': set()}
 ACK_CODES = ('unknown_state', 'unknown_label')
-ALLOWED_CODES = ('unwritten_garment',)                  # written because the slot's target allows it (allowUnwritten)
+ALLOWED_CODES = ('unwritten_garment', 'untested_state')  # written because the slot allows it (allowUnwritten) or the
+                                                          # character's allowUntested (UNTESTED, module docstring)
 HARD_CODES = ('not_compatible', 'hides_outfit', 'bad_state', 'unverified_garment', 'garment_dropped', 'unowned_garment')   # one garment's, never written
 HIDES_ANY = frozenset(g for v in equip.HIDES.values() for g in v)
 
@@ -191,7 +205,8 @@ class _Evidence:
             self.whole_kits.add(frozenset(g for g, _ in kits))
         # every StateName the game is known to write: the known words, and each state of this character's records, its
         # bundled outfits and the PS5 pairs. A state outside it is bad_state (never written)
-        self.known_states = set(equip.STATES) | {x for v in self.states.values() for x in v} | {st for _, st in PS5_SEEN[who]}
+        self.known_states = (set(equip.STATES) | {x for v in self.states.values() for x in v} | {st for _, st in PS5_SEEN[who]}
+                             | {x for _, sts in wearstates.GAME[who].values() for x in sts})
         self.labels = {GENERIC: 'Outfit'}
         for lab, name in BUNDLED_LABELS.items():
             self.labels.setdefault(lab, name)
@@ -219,12 +234,13 @@ class _Evidence:
         catalogue wardrobe item for it (apply adds that one first). Unknown (True) when the wardrobe can't be read."""
         return not self.inv_ok or g in self.owned or self.catalog(g) == 'mine'
 
-    def garment(self, g, s, allow=False, whole=False):
+    def garment(self, g, s, allow=False, whole=False, untested=False):
         """[problem codes] for one garment in an outfit of this character. allow: the slot's allowUnwritten (module
         docstring): an unverified garment becomes 'unwritten_garment', unless a PS5 showed it hiding an outfit or
         dropped it. whole: the garment comes with a whole game outfit the record holds (all of the garments of one of this
         save's records or of a bundled outfit), which the not-owned rule (UNOWNED, module docstring)
-        leaves alone."""
+        leaves alone. untested: the character's allowUntested (UNTESTED, module docstring): an untested way of wearing
+        a catalogue item never worn here becomes 'untested_state' when the state is its guess() or BASE."""
         if g in equip.HIDES.get(self.who, {}):          # never written (equip.HIDES)
             return ['hides_outfit']
         if s not in self.known_states:
@@ -256,9 +272,29 @@ class _Evidence:
             st = None
             if slot is not None:
                 st, _ = equip.state_for(self.t, self.who, g, slot, self.rowmap)
-            if st != s and self.family_state(g) != s:
-                out.append('unknown_state')
+            if st != s and self.family_state(g) != s and s not in self.game_states(g):
+                out.append('untested_state' if untested and cat == 'mine' and s in (self.guess(g), BASE) else 'unknown_state')
         return out
+
+    def game_states(self, g):
+        """The StateNames the game's own outfit definitions give this garment (wearstates 'item': every state the game
+        wears it in) or the other colours of its model, on one drawing, in one state ('model'); () otherwise."""
+        k, sts = wearstates.GAME[self.who].get(g, (None, ()))
+        return sts if k == 'item' else sts[:1] if k == 'model' else ()
+
+    def guess(self, g):
+        """The state the page writes for an untested piece (UNTESTED): the one most used by the other colours of its
+        model, in the game's outfit definitions (wearstates 'mixed') and in this save's evidence, else BASE."""
+        c = {}
+        k, sts = wearstates.GAME[self.who].get(g, (None, ()))
+        for i, st in enumerate(sts if k else ()):
+            c[st] = c.get(st, 0) + len(sts) - i
+        for x in _family(g):
+            if x != g:
+                for st in self.states.get(x, ()):
+                    c[st] = c.get(st, 0) + 1
+        c = {st: n for st, n in c.items() if st in self.known_states}
+        return max(sorted(c), key=lambda st: (c[st], st == BASE)) if c else BASE
 
     def untested(self):
         """The catalogue wardrobe items of this character that garment() would mark 'unknown_state' in any state the page
@@ -279,17 +315,25 @@ class _Evidence:
                 seen = by_slot.get(slot, set()) | {int(x, 16) for x in equip.STATES_SEEN_BY.get(self.who, {}).get(slot, {})}
                 if seen <= {BASE}:
                     continue
-            if self.family_state(g) is None:
+            if self.family_state(g) is None and not self.game_states(g):
                 out.append(_hex(g))
         return sorted(out)
 
+    def guesses(self):
+        """{garment: StateName}, hex, for each untested() piece: the state the page writes for it when the character's
+        allowUntested is on (guess)."""
+        return {h: _hex(self.guess(int(h, 16))) for h in self.untested()}
+
     def model_states(self):
         """{garment: StateName}, hex, for this character's catalogue wardrobe items never worn here whose model's other
-        colours have one state (family_state): the state the page writes when one is picked."""
+        colours have one state (family_state), else that the game's outfit definitions give a state (game_states, its
+        first): the state the page writes when one is picked."""
         code, out = items.WHO_CODE[self.who], {}
         for g, e in items.ITEMS.items():
             if e['l'] == 4 and code in e['c'] and g not in self.states:
                 st = self.family_state(g)
+                if st is None and self.game_states(g):
+                    st = self.game_states(g)[0]
                 if st is not None:
                     out[_hex(g)] = _hex(st)
         return out
@@ -352,7 +396,7 @@ def read(b):
     the StateNames the page offers (every one seen for this character and every one with a known word), 'shown' (each
     garment's StateNames in the evidence), 'owned' (the garments in its wardrobe, None when it can't be read) and
     'wholeOutfits' (the garment lists of the game's own outfits, UNOWNED), 'untested' (Evidence.untested),
-    'modelStates' (Evidence.model_states), and 'problem'/'problemDetail' when
+    'modelStates' (Evidence.model_states), 'guessStates' (Evidence.guesses), and 'problem'/'problemDetail' when
     PlayerSavedOutfits can't be edited."""
     s = fl.Save(b)
     try:
@@ -401,6 +445,7 @@ def read(b):
         c['wholeOutfits'] = sorted(sorted(_hex(g) for g in w) for w in ev.whole_kits if w)
         c['untested'] = ev.untested()
         c['modelStates'] = ev.model_states()
+        c['guessStates'] = ev.guesses()
         chars.append(c)
     return {'feature': FEATURE, 'characters': chars, 'maxKits': MAX_KITS, 'generic': _hex(GENERIC), 'risk': 'experimental'}
 
@@ -472,7 +517,8 @@ def _target(x):
 
 
 def _norm(edit):
-    """{who: {'slots': {slot hex: target | None}, 'acknowledgeUnverified': bool}} -> {who: ({slot int: target}, ack)}."""
+    """{who: {'slots': {slot hex: target | None}, 'acknowledgeUnverified': bool, 'allowUntested': bool}} ->
+    {who: ({slot int: target}, ack, untested)}."""
     if not isinstance(edit, dict) or set(edit) - set(WHO):
         raise fl.FeatureError('bad_request')
     out = {}
@@ -480,10 +526,10 @@ def _norm(edit):
         c = edit.get(who)
         if c is None:
             continue
-        if not isinstance(c, dict) or set(c) - {'slots', 'acknowledgeUnverified'} or not isinstance(c.get('slots', {}), dict):
+        if not isinstance(c, dict) or set(c) - {'slots', 'acknowledgeUnverified', 'allowUntested'} or not isinstance(c.get('slots', {}), dict):
             raise fl.FeatureError('bad_request')
-        ack = c.get('acknowledgeUnverified', False)
-        if not isinstance(ack, bool):
+        ack, unt = c.get('acknowledgeUnverified', False), c.get('allowUntested', False)
+        if not isinstance(ack, bool) or not isinstance(unt, bool):
             raise fl.FeatureError('bad_request')
         slots = {}
         for sk, x in c.get('slots', {}).items():
@@ -494,7 +540,7 @@ def _norm(edit):
                 raise fl.FeatureError('not_offered')
             slots[si] = _target(x)
         if slots:
-            out[who] = (slots, ack)
+            out[who] = (slots, ack, unt)
     return out
 
 
@@ -520,7 +566,7 @@ def check(b, edit):
     O._layout(t)
     inv = s.text(money.SEC_INV)
     out = {}
-    for who, (slots, ack) in plan.items():
+    for who, (slots, ack, unt) in plan.items():
         ev = _Evidence(t, inv, who)
         worn = equip.parse_hash(ev.entry[O.ENTRY_KEYS[2]]['$data'])         # ActiveOutfitSlot ($0x6a7e136d)
         res = {}
@@ -531,7 +577,7 @@ def check(b, edit):
             have = {g for g, _ in kits}                         # the game's whole outfits this record holds (UNOWNED)
             whole = {g for w in ev.whole_kits if w and have.issuperset(w) for g in w}
             for g, st in kits:
-                p = ev.garment(g, st, si in allowed.get(who, ()), g in whole)
+                p = ev.garment(g, st, si in allowed.get(who, ()), g in whole, unt)
                 for hard in HARD_CODES:
                     if hard in p:
                         raise fl.FeatureError(hard, _hex(g))
@@ -561,13 +607,13 @@ def check_pieces(b, edit):
     O._layout(t)
     inv = s.text(money.SEC_INV)
     out = {}
-    for who, (slots, ack) in plan.items():
+    for who, (slots, ack, unt) in plan.items():
         ev = _Evidence(t, inv, who)
         res = out.setdefault(who, {})
         for si, (kits, label, flag) in slots.items():
             have = {g for g, _ in kits}
             whole = {g for w in ev.whole_kits if w and have.issuperset(w) for g in w}
-            res[_hex(si)] = {_hex(g): ev.garment(g, st, si in allowed.get(who, ()), g in whole) for g, st in kits}
+            res[_hex(si)] = {_hex(g): ev.garment(g, st, si in allowed.get(who, ()), g in whole, unt) for g, st in kits}
     return out
 
 
@@ -577,7 +623,7 @@ def apply(b, edit):
     if not plan:
         return b, []
     problems = check(b, edit)
-    for who, (slots, ack) in plan.items():
+    for who, (slots, ack, unt) in plan.items():
         for sk, probs in problems[who].items():
             acks = [p for p in probs if p not in ALLOWED_CODES]
             if acks and not ack:
@@ -586,7 +632,7 @@ def apply(b, edit):
     t0 = s0.text(SEC)
     spans0 = O._layout(t0)
     writes = {}
-    for who, (slots, ack) in plan.items():
+    for who, (slots, ack, unt) in plan.items():
         for si, (kits, label, flag) in slots.items():
             rec = O.record_text(si, kits, label, flag)
             if t0[spans0[who][si][0]:spans0[who][si][1]] != rec:

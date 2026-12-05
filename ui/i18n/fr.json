@@ -4253,5 +4253,17 @@
 "The first good result is used.": "Le premier bon résultat est utilisé.",
 "When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Quand GarlicSaves ne peut pas déchiffrer, chiffrer ou re-signer une sauvegarde, ou tarde à commencer, le service de Save Garage sur savegarage.dev le fait aussi, et le premier bon résultat est utilisé. La sauvegarde et son identifiant de compte PSN y vont en HTTPS, sont traités en mémoire et ne sont pas conservés.",
 "No 3D model yet: it will still be fitted": "Pas encore de modèle 3D : la pièce sera quand même posée",
-"Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.": "Certaines pièces choisies n’ont pas encore de modèle 3D : la voiture est affichée sans elles. Elles seront quand même posées à l’enregistrement."
+"Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.": "Certaines pièces choisies n’ont pas encore de modèle 3D : la voiture est affichée sans elles. Elles seront quand même posées à l’enregistrement.",
+"Untested: may not show in the game": "Non testé : peut ne pas s’afficher dans le jeu",
+"No outfit the game wrote shows how it wears this piece, so Save Garage uses the way other colours of it are worn, or the usual one.": "Aucune tenue écrite par le jeu ne montre comment il porte cette pièce : Save Garage utilise donc la façon dont ses autres couleurs sont portées, ou la façon habituelle.",
+"You allowed such pieces under Advanced options.": "Vous avez autorisé ces pièces dans Options avancées.",
+"The game may hide the whole outfit, or show the piece differently.": "Le jeu peut masquer toute la tenue, ou afficher la pièce autrement.",
+"Experimental options can let it through: turn them on, then “Allow pieces with an untested way of wearing” under Advanced options.": "Les options expérimentales peuvent la laisser passer : activez-les, puis « Autoriser les pièces portées d’une façon non testée » dans Options avancées.",
+"You allowed pieces with an untested way of wearing.": "Vous avez autorisé des pièces portées d’une façon non testée.",
+"The game may hide the outfit or show a piece differently.": "Le jeu peut masquer la tenue ou afficher une pièce autrement.",
+"Allow pieces with an untested way of wearing (experimental)": "Autoriser les pièces portées d’une façon non testée (expérimental)",
+"For pieces marked “Not tested yet”: they are saved worn the way other colours of them are, or the usual way, and show “Untested: may not show in the game”.": "Pour les pièces marquées « Pas encore testé » : elles sont enregistrées portées comme leurs autres couleurs, ou de la façon habituelle, et affichent « Non testé : peut ne pas s’afficher dans le jeu ».",
+"The game may hide the whole outfit.": "Le jeu peut masquer toute la tenue.",
+"Pieces a PS5 showed hiding an outfit stay refused.": "Les pièces qui ont masqué une tenue sur une PS5 restent refusées.",
+"Save pieces marked “Not tested yet”, worn an untested way:": "Enregistrer les pièces marquées « Pas encore testé », portées d’une façon non testée :"
 }

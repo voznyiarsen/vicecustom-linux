@@ -4253,5 +4253,17 @@
 "The first good result is used.": "最初に届いた正しい結果が使われます。",
 "When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "GarlicSavesがセーブデータの復号・暗号化・再署名をできないとき、または開始が遅いときは、savegarage.devにあるSave Garage独自のサービスも同じ処理を行い、最初に届いた正しい結果が使われます。セーブデータとPSNアカウントIDはHTTPSでそこへ送られ、メモリ上だけで処理され、保存されません。",
 "No 3D model yet: it will still be fitted": "3Dモデルはまだありません：それでも装着されます",
-"Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.": "選んだパーツの一部にはまだ3Dモデルがないため、それらなしで表示しています。保存するとそれでも装着されます。"
+"Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.": "選んだパーツの一部にはまだ3Dモデルがないため、それらなしで表示しています。保存するとそれでも装着されます。",
+"Untested: may not show in the game": "未検証：ゲーム内で表示されない可能性があります",
+"No outfit the game wrote shows how it wears this piece, so Save Garage uses the way other colours of it are worn, or the usual one.": "ゲームが書き込んだ衣装に、このアイテムの着方を示すものがないため、Save Garage は同じモデルの他の色の着方、または通常の着方を使います。",
+"You allowed such pieces under Advanced options.": "このようなアイテムは詳細オプションで許可されています。",
+"The game may hide the whole outfit, or show the piece differently.": "ゲームが衣装全体を非表示にしたり、アイテムが違う見た目で表示されたりすることがあります。",
+"Experimental options can let it through: turn them on, then “Allow pieces with an untested way of wearing” under Advanced options.": "実験的なオプションで通せます：オンにしてから、詳細オプションの「未検証の着方のアイテムを許可」をオンにしてください。",
+"You allowed pieces with an untested way of wearing.": "未検証の着方のアイテムを許可しました。",
+"The game may hide the outfit or show a piece differently.": "ゲームが衣装を非表示にしたり、アイテムが違う見た目で表示されたりすることがあります。",
+"Allow pieces with an untested way of wearing (experimental)": "未検証の着方のアイテムを許可（実験的）",
+"For pieces marked “Not tested yet”: they are saved worn the way other colours of them are, or the usual way, and show “Untested: may not show in the game”.": "「未検証」と表示されたアイテム：同じモデルの他の色の着方、または通常の着方で保存され、「未検証：ゲーム内で表示されない可能性があります」と表示されます。",
+"The game may hide the whole outfit.": "ゲームが衣装全体を非表示にすることがあります。",
+"Pieces a PS5 showed hiding an outfit stay refused.": "PS5 で衣装が非表示になったアイテムは引き続き拒否されます。",
+"Save pieces marked “Not tested yet”, worn an untested way:": "「未検証」のアイテムを未検証の着方で保存："
 }
