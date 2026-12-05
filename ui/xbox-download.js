@@ -191,7 +191,20 @@
     xbox_no_changes:'No local changes to upload.',
     xbox_confirm_needed:'Confirm the send first.',
     xbox_cloud_failed:'Xbox cloud operation failed. Check the Xbox app account and try again.',
-    xbox_folder_failed:'The backup directory could not be selected.'
+    xbox_folder_failed:'The backup directory could not be selected.',
+    xbox_app_missing:'Save Garage couldn’t start inside the Xbox app. Install or update the Xbox app from the Microsoft Store, open it once, then try again.',
+    xbox_gaming_services:'The Xbox app’s sign-in parts are missing or out of date. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again.',
+    xbox_signed_out:'No account is signed in to the Xbox app. Open the Xbox app, sign in with the account that plays GTA VI, then try again.',
+    xbox_account_changed:'The Xbox app is now signed in to a different account. Go back to Sign in and start again.',
+    xbox_broker_timeout:'The Xbox app didn’t answer in time. Open the Xbox app, check that you’re signed in, then try again.',
+    xbox_broker_failed:'The Xbox app couldn’t sign you in for Save Garage. Open the Xbox app, sign out and back in, then try again.',
+    xbox_broker_closed:'The connection to the Xbox app closed. Go back to Sign in, then try again.',
+    xbox_signin_expired:'The Xbox app couldn’t sign the request. Open the Xbox app, sign out and back in, then try again.',
+    xbox_cloud_denied:'Xbox cloud storage refused this account. Check that it’s the account that owns and plays GTA VI, then sign in again.',
+    xbox_cloud_not_found:'Xbox cloud storage has no GTA VI saves for this account. Play GTA VI on the Xbox while online, save once, wait a minute for it to sync, then try again.',
+    xbox_cloud_changed:'The cloud save changed after you downloaded it. Download it again, redo your edits, then send.',
+    xbox_service_busy:'Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.',
+    xbox_network:'Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.'
   };
   document.addEventListener('click', e=>{
     if(!active())return;

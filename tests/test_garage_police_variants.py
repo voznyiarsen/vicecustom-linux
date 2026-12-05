@@ -325,8 +325,8 @@ const G = {properties: [], catalogue: [
    policeVariants: [{id: 'a5088879', label: 'Enforcer Coquette', ps5: 'someasshole', rows: 5, bytes: 582}]},
   {model: '1044926f', name: 'tempesta', label: 'Tempesta', class: 'Supercars', tag: 'garage_seen', policeLook: true, policeVariants: []}]};
 const X = gaIndex(G);
-const rows = X.models.filter(m => m.policeRow).map(m => [m.label, m.variant || '', m.text.startsWith('police '), gaRowKey(m)]);
-console.log(JSON.stringify({rows, pick: gaPickKey({model: '98f65a5e', police: true, variant: 'a5088879'})}));
+const rows = X.police.map(m => [m.label, m.variant || '', m.text.startsWith('police '), gaRowKey(m)]);
+console.log(JSON.stringify({rows, inList: X.models.filter(m => m.policeRow).length, pick: gaPickKey({model: '98f65a5e', police: true, variant: 'a5088879'})}));
 """
         r = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -334,8 +334,9 @@ console.log(JSON.stringify({rows, pick: gaPickKey({model: '98f65a5e', police: tr
         self.assertEqual(sorted(out['rows']), [['Enforcer Coquette', 'a5088879', True, '98f65a5e:police:a5088879'],
                                                ['Police Tempesta', '', True, '1044926f:police']])
         self.assertEqual(out['pick'], '98f65a5e:police:a5088879')
-        # shown only with Experimental on, sent with experimental, said tested or not
-        self.assertIn("(expOn || (m.tag !== 'garage_unseen' && !gaBare(m) && !m.variant))", app)
+        # since 1.51.0 the police rows live in the Police & emergency section, not in Add a car's list
+        self.assertEqual(out['inList'], 0)
+        # sent with experimental, said tested or not
         self.assertIn('.some(a => a.police && a.variant)) return true;', app)
         self.assertIn("...(a.police && a.variant ? {variant: a.variant} : {})", app)
         self.assertIn("save_no_police_variant:", app)

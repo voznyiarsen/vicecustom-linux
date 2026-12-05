@@ -321,6 +321,31 @@ View in 3D (`engine/models3d.py`, the page's `ui/viewer3d.js`). Static, no save 
   paint. The host must allow the page's origin (CORS): savegarage.dev sends `Access-Control-Allow-Origin: *` for
   /assets3d/. `tools/serve_assets3d.py <folder>` serves a local copy on 127.0.0.1 for testing.
 
+  Since 1.51.0 the page also reads the web3d export's format, `"format": "save-garage-web3d/1"` (`ui/garage3d.js`
+  readGarage, the Garage's 3D editor and View in 3D): `vehicles` keyed by model hash, each a `body` (files always shown),
+  `pieces` (`{key: {file, bytes, role}}`: wheels, brakes, switchable parts) and `configurations` (the game's, by number:
+  `pieces`, `body_hidden` nodes, `colour_rgb`, `paint_linear`, `emergency`), and `palettes` (the game's colour lists).
+  Materials named `*#paint` are the body paint. A high-detail tier, when the export adds one, is read from a vehicle's
+  `hd` (or `tiers.hd`) as another `body` and `pieces` with the same keys; a piece it lacks comes from the web tier. These
+  files are meshopt-compressed (`EXT_meshopt_compression`): the page decodes them with meshoptimizer's decoder
+  (`ui/vendor/meshoptimizer`), and only these: GTA VI Explorer's files are still refused with it.
+
+  Since 1.51.0 the Teleport tab's 3D map also reads `<base>map/manifest.json`, when there is one: the game's distant
+  city models, in 1024 m tiles, which it loads near the camera in place of its own building boxes (without them, or
+  offline, the map is complete on its own; nothing else changes):
+
+```json
+{"format": "savegarage-map/1", "kind": "teleport-map-tiles", "tileSize": 1024,
+ "axes": "glTF y-up: x = world x, y = height, z = -world y",
+ "tiles": [{"id": "c_slod4_-1_0", "file": "slod4/c_slod4_-1_0.glb", "box": [-1024, 0, 0, 1024], "bytes": 206288,
+            "triangles": 7470, "sha256": "..."}]}
+```
+
+  `file` is a path under `<base>map/` (one folder, a name ending in `.glb`); `box` is `[x_min, y_min, x_max, y_max]` in
+  world metres. Each tile is checked as any model is (self-contained glTF 2.0, no decoder needed) and drawn as it is,
+  already in world space. The tiles Save Garage hosts are GTA VI Explorer's world3d `slod4` models (six.mics.dev, by
+  Mic Scripts), repacked with their pictures inside each file: 215 tiles, about 25 MB.
+
 ### GET /api/models3d/file?f=<file>
 
 One of GTA VI Explorer's files, fetched now from `https://six.mics.dev/explorer/assets/glb/<file>` (curl, HTTPS only,
@@ -806,7 +831,8 @@ While sending back, `job.progress` counts the files the PS5 confirms, each check
 the bytes that arrived against those sent. When the PS5 closes its side before every file is confirmed, the job waits
 for the rest at the stage `waiting_receipts` (part of "Sending your save" in the page's list of steps), which
 `/api/cancel` ends (with `upload_incomplete`). The 120 s wait restarts with each file or data chunk; when it runs out with files missing, the send
-ends with `upload_incomplete`, naming them. A new connection from the PS5 starts the count again, unless every file and
+ends with `upload_incomplete`, naming them. When every file is confirmed whole but the PS5 never sends its finish or close notification (GitHub issue
+#125), the send ends with `upload_unconfirmed` instead, with the same detail: the save is usually complete on the PS5. A new connection from the PS5 starts the count again, unless every file and
 the PS5's finish notification are in already; then nothing more is waited for. A close before any file arrived keeps
 the job waiting at `waiting_console` with `job.hint` `upload_no_files_yet` (unless a network hint above is showing); the
 next connection from the PS5, or a file arriving after all, clears it. When the PS5 made a request before that close
@@ -1338,6 +1364,15 @@ game's configuration number; `standout`: one of the Law & Order set). `read()` g
 key) and `policeVariantLabel` when its record holds 80% of a variant's own parts (of two, the one with more of them),
 and marks it `policeLook`. Tested on a PS5 in Save Garage's form for the three with `ps5` set; the others not yet (the
 Enforcer Coquette was also tested by someasshole, built TwistIt's way).
+
+**Police & emergency section (1.51.0).** `GET /api/garage` gives `policeLooks`, every look the Garage adds with
+`"police": true` (`garage.police_looks()`): `[{"id", "model", "variant", "label", "modelLabel", "modelName", "config",
+"configExact", "configShare", "kind", "group", "slicktop", "roofBar", "tested", "experimental", "standout"}]`. `variant`
+is null for the two police looks (the Police Tempesta and Police '19 Buffalo), whose `config` is the closest game
+configuration by shared parts (`configExact` false). `group`: `police`, `sheriff_highway` (none yet: the game's data
+names no department), `slicktop`, `fire_ems` or `other`. `tested`: tested on a PS5 (the two police looks, the Enforcer
+Coquette, the Valiant Tempesta and the '19 Buffalo slicktop, configuration 7). `experimental`: added only with
+`"experimental": true`, as above. The page's cards send exactly the adds above; nothing new is written or refused.
 
 **Tracker removal (experimental, tested on PS5).** `"tracker": true` writes the values Randy's optional mission
 "¡Dale Mamba!" (task `e3d0f7e5`) writes when it unlocks the removal of advanced trackers, so a mod shop customises a car

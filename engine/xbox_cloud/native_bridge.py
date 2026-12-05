@@ -19,6 +19,7 @@ import time
 import uuid
 
 from .common import ToolError, read_json, require_gta6, target_metadata
+from .errors import CodedError, broker_init
 
 CREATE_NO_WINDOW = 0x08000000
 
@@ -64,9 +65,15 @@ class NativeBroker:
             write_json(metadata, self.target)
             self.pipe_name = 'XboxSaveTransfer-' + uuid.uuid4().hex
             command = broker_command(script, metadata, ready, self.pipe_name)
-            launched = subprocess.run(command, capture_output=True, timeout=30, creationflags=CREATE_NO_WINDOW)
+            try:
+                launched = subprocess.run(command, capture_output=True, timeout=30, creationflags=CREATE_NO_WINDOW)
+            except subprocess.TimeoutExpired:
+                raise CodedError('xbox_broker_timeout', 'The Xbox app broker launcher did not finish in 30 s') from None
             if launched.returncode:
-                raise ToolError('Could not start the native Xbox package-context broker')
+                # Invoke-CommandInDesktopPackage fails when the Xbox app (Microsoft.GamingApp) isn't installed for
+                # this Windows user, or is too old to host the broker.
+                raise CodedError('xbox_app_missing', 'Could not start the native Xbox package-context broker (exit '
+                                 + str(launched.returncode) + ')')
             self._connect(ready)
         except BaseException:
             self.close()
@@ -81,19 +88,20 @@ class NativeBroker:
                 time.sleep(0.1)
                 continue
             if state.get('errorType'):
-                raise ToolError('Native broker initialization failed: ' + str(state.get('hresult')))
+                raise CodedError(broker_init(state), 'Native broker initialization failed: ' + str(state.get('hresult'))
+                                 + ' / ' + str(state.get('errorType')) + (' / ' + str(state['reason']) if state.get('reason') else ''))
             if state.get('ready'):
                 # Connect first, so a refusal below can tell the broker to stop rather than leave it waiting.
                 raw = open('\\\\.\\pipe\\' + self.pipe_name, 'r+b', buffering=0)
                 self.stream = io.BufferedRWPair(raw, raw, 65536)
                 if ((self.target['xuid'] and state.get('xuid') != self.target['xuid']) or not state.get('server_profile_verified')
                         or not re.fullmatch(r'\d{1,20}', str(state.get('xuid', '')))):
-                    raise ToolError('Native broker account/profile mismatch')
+                    raise CodedError('xbox_account_changed', 'Native broker account/profile mismatch')
                 self.target['xuid'] = state['xuid']
                 self.state = state
                 return
             time.sleep(0.1)
-        raise ToolError('Native broker startup timed out; no app login state inferred')
+        raise CodedError('xbox_broker_timeout', 'Native broker startup timed out; no app login state inferred')
 
     def exchange(self, payload):
         if self.stream is None:

@@ -27,6 +27,9 @@ Lucide under the ISC licence (ui/icons-LICENSE.txt).
 The 3D viewer uses three.js 0.170.0 by the three.js authors, under the MIT License, unmodified in ui/vendor/three with
 its LICENSE. No 3D model is included: View in 3D loads one from GTA VI Explorer (six.mics.dev) when the player opens it
 (engine/models3d.py); engine/models3ddata.py holds only the site's file names and sizes.
+The Garage's 3D editor decodes the Save Garage 3D assets with meshoptimizer's decoder (meshopt_decoder.mjs) by Arseny
+Kapoulkine, under the MIT License, unmodified in ui/vendor/meshoptimizer with its LICENSE.md. No model is included there
+either: the assets are read from the address the player sets.
 
 
 ADDITIONAL TERMS (GNU General Public License version 3, section 7)

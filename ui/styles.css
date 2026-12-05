@@ -1228,7 +1228,7 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 
 /* Segmented Garage sub-tabs */
 .ga-tabs {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; padding: .35rem;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; padding: .35rem;
   margin-bottom: var(--sg-space-5); border-radius: var(--sg-radius-md);
   background: var(--sg-surface-sunken); border: 1px solid var(--sg-line-1);
 }
@@ -1685,6 +1685,7 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 }
 @media (max-width: 780px) {
   .ga-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ga-tabs > .ga-tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .ga-tab-lbl { white-space: normal; overflow: visible; text-align: center; min-width: 0; }
   .ga-vcard.is-open .ga-vcard-top { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1752,7 +1753,7 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .tp-level input:checked + span { background: var(--sg-sunset); color: #fff; font-weight: 600; }
 .tp-level input:focus-visible + span { outline: 2px solid var(--sg-focus); outline-offset: 1px; }
 .tpm-box { position: relative; height: min(68vh, 44rem); min-height: 18rem; width: 100%; border-radius: var(--sg-radius-md); overflow: hidden;
-  background: #0a1224; box-shadow: inset 0 0 0 1px var(--sg-line-1); }
+  background: #174a7c; box-shadow: inset 0 0 0 1px var(--sg-line-1); }
 @media (max-width: 30rem) { .tpm-box { height: 62vh; min-height: 16rem; } .tp-level { margin-inline-start: 0; } }
 .tpm-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .5rem; color: var(--sg-text-2); font-size: var(--sg-text-small); }
 .tpm-wait.callout { inset: auto var(--sg-space-3) var(--sg-space-3); }
@@ -1761,9 +1762,14 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .tpm-surface:focus-visible { box-shadow: inset 0 0 0 2px var(--sg-focus); }
 .tpm-canvas { display: block; width: 100%; height: 100%; }
 .tpm-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.tpm-area { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
-  color: #f3eee2; text-shadow: 0 0 3px #0a1224, 0 0 6px #0a1224, 0 1px 2px #000; opacity: .85; }
-/* the 2D relief map: the picture, and the marks laid over it */
+/* the game's place names on the map: counties spaced out, cities and towns bold, the rest smaller */
+.tpm-place { position: absolute; left: 0; top: 0; white-space: nowrap; color: #fff; pointer-events: none;
+  text-shadow: 0 0 2px rgba(10, 18, 36, .9), 0 0 6px rgba(10, 18, 36, .7), 0 1px 2px rgba(0, 0, 0, .8); }
+.tpm-place.k-county { font-size: 13px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; opacity: .82; }
+.tpm-place.k-town { font-size: 14px; font-weight: 800; letter-spacing: .02em; }
+.tpm-place.k-area { font-size: 11.5px; font-weight: 600; font-style: italic; opacity: .92; }
+@media (max-width: 30rem) { .tpm-place.k-county { font-size: 11px; letter-spacing: .16em; } .tpm-place.k-town { font-size: 12.5px; } .tpm-place.k-area { font-size: 10.5px; } }
+/* the 2D map: the picture, and the marks laid over it */
 .tpm-relief { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; image-rendering: auto; pointer-events: none; }
 .tpm-layer { position: absolute; inset: 0; pointer-events: none; }
 .tpm-layer > span { position: absolute; left: 0; top: 0; }
@@ -1778,10 +1784,12 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .tpm-key.k-pin { background: #ff2e88; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
 .tpm-key.k-now { box-shadow: inset 0 0 0 2.5px #2ee6d6; }
 .tpm-key.k-spot { width: .5rem; height: .5rem; background: #f6c945; }
-.tpm-key.k-motorway, .tpm-key.k-road, .tpm-key.k-coast { width: 1rem; height: 3px; border-radius: 2px; }
-.tpm-key.k-motorway { background: #ffb347; }
-.tpm-key.k-road { background: #e9e1cf; opacity: .7; }
-.tpm-key.k-coast { background: #9fe6f2; }
+.tpm-key.k-motorway, .tpm-key.k-road, .tpm-key.k-street { width: 1rem; height: 4px; border-radius: 2px; }
+.tpm-key.k-motorway { background: #f6c75a; box-shadow: 0 0 0 1px #8f6418; }
+.tpm-key.k-road { background: #fffaf0; box-shadow: 0 0 0 1px #6f6b63; }
+.tpm-key.k-street { height: 2px; background: #f7f4ec; }
+.tpm-key.k-building { border-radius: 2px; background: #e6dfd0; box-shadow: inset -3px -3px 0 #b9b2a3; }
+.tpm-key.k-shallow { border-radius: 2px; background: linear-gradient(90deg, #7fe0dc, #2fa6c2 50%, #174a7c); width: 1rem; }
 .tp-side { display: grid; gap: var(--sg-space-4); min-width: 0; }
 .tp-read, .tp-spots { padding: var(--sg-space-3) var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); min-width: 0; }
 .tp-read h3, .tp-spots h3 { margin: 0 0 .4rem; }
@@ -2648,6 +2656,41 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .m3d-tools .btn { flex: 1 1 calc(50% - var(--sg-space-2)); justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .m3d-spin .icon { animation-duration: 3s; } }
+
+/* Garage, Police & emergency (1.51.0): the 3D editor above the cards (one showroom stage, kept across redraws), the
+   groups and the cards. The stage is wide on a desktop and square-ish on a phone; the controls wrap under it */
+.gp-editor { display: grid; gap: var(--sg-space-2); padding: var(--sg-space-4); margin-bottom: var(--sg-space-5);
+  border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); min-width: 0; }
+.gp-ed-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem var(--sg-space-3); }
+.gp-ed-head .ga-sub { margin: 0; }
+.gp-ed-name { font-weight: 650; overflow-wrap: anywhere; }
+.gp-stage-wrap { position: relative; }
+.gp-stage { aspect-ratio: 16 / 8; max-height: 58vh;
+  background: radial-gradient(80% 70% at 50% 40%, rgb(255 255 255 / .12), transparent 72%), linear-gradient(#24262c, #121317); }
+.gp-poster { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .4rem; padding: var(--sg-space-3); text-align: center; }
+.gp-poster .note { margin: 0; max-width: 34rem; }
+.gp-paint { display: grid; gap: .35rem; }
+.gp-paint-lbl { font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.gp-swatches { display: flex; flex-wrap: wrap; gap: .35rem; }
+.gp-sw { width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 2px solid rgb(255 255 255 / .25); background: var(--sw); cursor: pointer; padding: 0;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .35); }
+.gp-sw[aria-checked="true"] { border-color: var(--sg-text-1); box-shadow: 0 0 0 2px var(--sg-flamingo), inset 0 0 0 1px rgb(0 0 0 / .35); }
+.gp-sw:disabled { opacity: .45; cursor: default; }
+.gp-sw:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.gp-group { margin-top: var(--sg-space-4); }
+.gp-group .ga-sub .n { color: var(--sg-text-3); font-weight: 600; font-variant-numeric: tabular-nums; }
+.gp-card.is-sel { border-color: rgb(70 222 214 / .7); }
+.gp-card .ga-card-foot { display: grid; grid-template-columns: 1fr 1fr; }
+.gp-card .ga-card-foot .btn { white-space: nowrap; padding-inline: .5rem; }
+.gp-hint { margin-bottom: var(--sg-space-3); }
+@media (max-width: 420px) {
+  .gp-editor { padding: var(--sg-space-3); }
+  .gp-stage { aspect-ratio: 4 / 3; }
+  .gp-tools .btn { flex: 1 1 calc(50% - var(--sg-space-2)); justify-content: center; }
+  .gp-opts .m3d-opt { flex: 1 1 100%; display: grid; gap: .25rem; }
+  .gp-opts select { min-width: 0; width: 100%; }
+  .gp-card .ga-card-foot { grid-template-columns: 1fr; }
+}
 
 /* ================================================================ the update prompt (1.49.0): the masthead's version pill
    (lit with a sunset dot while a new version waits) and a modal <dialog> like Support's: the version, its release notes

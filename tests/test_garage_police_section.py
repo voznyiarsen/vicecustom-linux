@@ -1,0 +1,240 @@
+"""The Garage's Police & emergency section and its 3D editor (1.51.0).
+
+Engine: garage.police_looks() (read()'s policeLooks) lists every look the Garage adds with "police": true, in groups,
+and the add each card sends is exactly the one Add a car's rows sent: the engine's rules and refusals don't change.
+Page: the cards (ui/app.js gaPolice), the 3D editor's manifest reading and assembly (ui/garage3d.js, run under Node),
+the showroom and the meshopt decoder (ui/viewer3d.js, ui/vendor/meshoptimizer), the page policy, the 12 languages."""
+import hashlib
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import unittest
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import synth  # noqa: F401  (adds engine/ to sys.path)
+import test_garage_police_variants as tpv
+import featurelib as fl
+import garage
+import garagepolicevariants as gpv
+import models3d
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TESTED = {"Police '19 Buffalo", 'Police Tempesta', 'Enforcer Coquette', 'Valiant Tempesta', "Police '19 Buffalo slicktop (config 7)"}
+MESHOPT = {   # npm meshoptimizer 1.3.0: its plain-JavaScript reference decoder (no WebAssembly)
+    'LICENSE.md': 'f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26',
+    'meshopt_decoder_reference.js': '207f64595be3d5d0c0d728a981673c3fee8b4d9e671341831d556485d96de8dc',
+}
+
+
+class Looks(unittest.TestCase):
+    def setUp(self):
+        self.looks = garage.police_looks()
+
+    def test_every_look_once(self):
+        ids = [x['id'] for x in self.looks]
+        self.assertEqual(len(ids), len(set(ids)))
+        offered = {gpv.BY_KEY[int(x['variant'], 16)]['key'] for x in self.looks if x['variant']}
+        self.assertEqual(offered, {v['key'] for v in gpv.VARIANTS if garage._police_build(v['model'], v['key']) is not None})
+        plain = {int(x['model'], 16) for x in self.looks if not x['variant']}
+        self.assertEqual(plain, set(garage.police_models()))
+        self.assertEqual(len(self.looks), len(offered) + len(plain))
+
+    def test_groups_tested_and_experimental(self):
+        for x in self.looks:
+            self.assertIn(x['group'], garage.POLICE_GROUPS)
+            self.assertEqual(x['experimental'], x['variant'] is not None, x['label'])     # as apply() requires
+            if x['kind'] in ('ambulance', 'fire'):
+                self.assertEqual(x['group'], 'fire_ems')
+            elif x['slicktop']:
+                self.assertEqual((x['group'], x['roofBar']), ('slicktop', []))
+            else:
+                self.assertTrue(x['roofBar'], x['label'])
+        self.assertEqual({x['label'] for x in self.looks if x['tested']}, TESTED)
+        self.assertEqual({x['label'] for x in self.looks if x['group'] == 'slicktop'},
+                         {v['label'] for v in gpv.VARIANTS if v['slicktop']})
+
+    def test_configs(self):
+        by = {x['label']: x for x in self.looks}
+        self.assertEqual((by['Valiant Tempesta']['config'], by['Valiant Tempesta']['configExact']), (3, True))
+        # the plain police looks (Neon Tide's patrol lists) are matched to the closest game configuration
+        self.assertEqual((by['Police Tempesta']['config'], by['Police Tempesta']['configExact']), (3, False))
+        self.assertEqual(by['Police Tempesta']['roofBar'], ['cmn_siren_roofbar1_01'])
+        self.assertEqual(by["Police '19 Buffalo"]['roofBar'], ['cmn_siren_roofbar1_02'])
+
+    @unittest.skipUnless(tpv.HAVE[tpv.GAME], 'the game-written save A6a is not on this machine')
+    def test_read_has_them(self):
+        self.assertEqual(garage.read(open(tpv.GAME, 'rb').read())['policeLooks'], self.looks)
+
+
+@unittest.skipUnless(tpv.HAVE[tpv.GAME], 'the game-written save A6a is not on this machine')
+class TheAddsAreTheSame(unittest.TestCase):
+    """Each card's Add sends what gaAdd sends: {model, spot, record donor, police true[, variant]}, with experimental
+    for a variant. Refused without it exactly as before."""
+    def setUp(self):
+        self.base = open(tpv.GAME, 'rb').read()
+        self.spot = tpv.FREE
+
+    def add(self, x, exp):
+        a = {'model': x['model'], 'spot': self.spot, 'record': 'donor', 'police': True}
+        if x['variant']:
+            a['variant'] = x['variant']
+        return dict({'add': [a]}, **({'experimental': True} if exp else {}))
+
+    def test_each_card(self):
+        for x in garage.police_looks():
+            with self.subTest(x['label']):
+                out, _ = garage.apply(self.base, self.add(x, x['experimental']))
+                cars = [c for c in garage.read(out)['vehicles'] if c.get('spotId') == self.spot]
+                self.assertEqual(len(cars), 1)
+                self.assertTrue(cars[0]['policeLook'])
+                if x['experimental']:
+                    with self.assertRaises(fl.FeatureError) as e:
+                        garage.apply(self.base, self.add(x, False))
+                    self.assertEqual(str(e.exception), 'experimental_only')
+
+
+class ThePolicy(unittest.TestCase):
+    def test_no_wasm_or_eval_even_with_the_assets(self):
+        # the meshopt decoder is plain JavaScript: the policy never needs 'wasm-unsafe-eval'
+        html = (ROOT / 'ui' / 'index.html').read_bytes()
+        off = dict(p.split(' ', 1) for p in models3d.page_csp(html, {'models3d': {'assetsBase': ''}}).split('; '))
+        self.assertNotIn('wasm', off['script-src'])
+        on = dict(p.split(' ', 1) for p in models3d.page_csp(html, {'models3d': {'assetsBase': 'https://savegarage.dev/web3d/'}}).split('; '))
+        self.assertNotIn('wasm', on['script-src'])
+        self.assertNotIn('eval', on['script-src'])
+        self.assertEqual((on['worker-src'], on['connect-src']), ("'none'", "'self' blob: https://savegarage.dev"))
+        # GTA VI Explorer's files still never pass with meshopt
+        self.assertIn('EXT_meshopt_compression', models3d.NEEDS_DECODER)
+
+
+class Vendored(unittest.TestCase):
+    def test_meshopt_decoder_is_the_npm_release(self):
+        base = ROOT / 'ui' / 'vendor' / 'meshoptimizer'
+        got = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in base.iterdir() if p.is_file()}
+        self.assertEqual(got, MESHOPT)
+
+    def test_viewer_decodes_only_assets(self):
+        js = (ROOT / 'ui' / 'viewer3d.js').read_text('utf-8')
+        self.assertIn("from './vendor/meshoptimizer/meshopt_decoder_reference.js'", js)
+        self.assertIn('checkGlb(buf, {meshopt})', js)
+        self.assertIn("{meshopt: !!src?.meshopt}", js)
+        self.assertNotIn('useWorkers', js)
+        g3 = (ROOT / 'ui' / 'garage3d.js').read_text('utf-8')
+        self.assertIn('meshopt: true', g3)                       # set only on sources under the assets address
+        app = (ROOT / 'engine' / 'app.py').read_text('utf-8')
+        self.assertIn("'.mjs': 'text/javascript'", app)
+
+
+SAMPLE = {
+    'format': 'save-garage-web3d/1',
+    'vehicles': {
+        '1044926f': {
+            'display_name': 'Tempesta', 'make': 'Pegassi',
+            'body': [{'file': 'garage/1044926f/body.glb', 'bytes': 749516}],
+            'pieces': {'e5558467': {'file': 'garage/1044926f/e5558467.glb', 'bytes': 334404, 'role': 'switch'},
+                       'c3713c79@lf_lr_rf_rr': {'file': 'garage/1044926f/c3713c79@lf_lr_rf_rr.glb', 'bytes': 63424, 'role': 'wheel'},
+                       'aaaa0001': {'file': 'garage/1044926f/aaaa0001.glb', 'bytes': 1000, 'role': 'part'},
+                       'evil': {'file': '../../etc/passwd.glb', 'bytes': 1},
+                       'evil2': {'file': 'https://evil.example/x.glb', 'bytes': 1}},
+            'palettes': [['#030303'], ['#b16100', '#00178d', 'red', '#030303']],
+            'configurations': {
+                '0': {'colour_rgb': '#000000', 'paint_linear': [0, 0, 0], 'pieces': ['c3713c79@lf_lr_rf_rr', 'aaaa0001'], 'body_hidden': ['body/geom1'], 'emergency': False, 'exact': True},
+                '3': {'colour_rgb': '#030303', 'paint_linear': [0.0118, 0.0118, 0.0118], 'pieces': ['c3713c79@lf_lr_rf_rr', 'e5558467', 'evil', 'gone'], 'body_hidden': [], 'emergency': True, 'exact': True},
+                'x': {'pieces': []}},
+            'hd': {'body': [{'file': 'garage-hd/1044926f/body.glb', 'bytes': 9000000}],
+                   'pieces': {'e5558467': {'file': 'garage-hd/1044926f/e5558467.glb', 'bytes': 2000000}}}},
+        'nothex': {'body': [{'file': 'a.glb'}]},
+        '36f2d2cf': {'body': [{'file': 'https://evil.example/body.glb'}], 'configurations': {}}}}
+
+
+@unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
+class TheEditor(unittest.TestCase):
+    def node(self, body):
+        src = (ROOT / 'ui' / 'garage3d.js').as_uri()
+        script = "const G = await import(%s);\nconst M = %s;\n%s" % (json.dumps(src), json.dumps(SAMPLE), body)
+        r = subprocess.run(['node', '--input-type=module', '-e', script], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def test_read_and_assemble(self):
+        out = self.node("""
+const base = 'https://assets.example/web3d/';
+const V = G.readGarage(M, base);
+const t = V['1044926f'];
+const urls = f => f.files.map(x => [x.src.url.replace(base, ''), x.siren, x.src.meshopt]);
+console.log(JSON.stringify({keys: Object.keys(V), pieces: Object.keys(t.tiers.web.pieces), configs: Object.keys(t.configs),
+  web: urls(G.assemble(t, 3, 'web')), hd: urls(G.assemble(t, '3', 'hd')), civil: urls(G.assemble(t, 0)),
+  hidden: G.assemble(t, 0).hidden, paint: G.assemble(t, 3).paint, none: G.assemble(t, 9), sw: G.swatches(t, 3),
+  siren: [...G.sirenPieces(t, '3')], other: G.readGarage({vehicles: M.vehicles}, base)}));
+""")
+        self.assertEqual(out['keys'], ['1044926f'])                       # bad keys and outside files dropped
+        self.assertEqual(out['pieces'], ['e5558467', 'c3713c79@lf_lr_rf_rr', 'aaaa0001'])
+        self.assertEqual(out['configs'], ['0', '3'])
+        self.assertEqual(out['web'], [['garage/1044926f/body.glb', False, True], ['garage/1044926f/c3713c79@lf_lr_rf_rr.glb', False, True],
+                                      ['garage/1044926f/e5558467.glb', True, True]])
+        # the high-detail tier where it has the file, the web tier where it doesn't
+        self.assertEqual(out['hd'], [['garage-hd/1044926f/body.glb', False, True], ['garage/1044926f/c3713c79@lf_lr_rf_rr.glb', False, True],
+                                     ['garage-hd/1044926f/e5558467.glb', True, True]])
+        self.assertEqual([u for u, _, _ in out['civil']], ['garage/1044926f/body.glb', 'garage/1044926f/c3713c79@lf_lr_rf_rr.glb', 'garage/1044926f/aaaa0001.glb'])
+        self.assertEqual(out['hidden'], ['body/geom1'])
+        self.assertEqual(out['paint'], [0.0118, 0.0118, 0.0118])
+        self.assertIsNone(out['none'])
+        self.assertEqual(out['sw'], ['#030303', '#b16100', '#00178d'])
+        self.assertEqual(out['siren'], ['e5558467'])
+        self.assertEqual(out['other'], {})                                # not the web3d format
+
+    def test_default_tier(self):
+        out = self.node("""
+const env = (coarse, wide, conn) => ({navigator: {connection: conn}, matchMedia: q => ({matches: q.includes('coarse') ? coarse : wide})});
+console.log(JSON.stringify([G.defaultTier(env(false, true)), G.defaultTier(env(true, true)), G.defaultTier(env(false, false)),
+  G.defaultTier(env(false, true, {saveData: true})), G.defaultTier(env(false, true, {effectiveType: '3g'})), G.defaultTier(env(false, true, {effectiveType: '4g'}))]));
+""")
+        self.assertEqual(out, ['hd', 'web', 'web', 'web', 'web', 'hd'])
+
+
+class ThePage(unittest.TestCase):
+    def test_section(self):
+        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
+        self.assertIn("['police', 'Police & emergency', 'wanted'", app)
+        self.assertIn("sub === 'police' ? gaPolice(s, plan)", app)
+        # the Add button is the Add a car one (same handler, same adds), disabled for a variant until Experimental is on
+        self.assertIn('data-act="ga-add" data-id="${esc(look.model)}" data-police="1"', app)
+        self.assertIn('const held = look.experimental && !expOn', app)
+        # the editor's canvas is kept across redraws and closed with the section
+        self.assertIn("if (main.querySelector('[data-gp3d-host]')) gpMount(); else if (GP.viewer || S.ga.pol.want) gpClose();", app)
+        self.assertIn('new mod.Showroom(GP.el', app)
+        for g in garage.POLICE_GROUPS:
+            self.assertIn("['%s', " % g, app)
+
+    def test_every_language_has_the_sentences(self):
+        en = ['Police & emergency', 'Police and emergency vehicles', 'Sheriff and highway patrol', 'Slicktops (unmarked)',
+              'Fire and EMS', 'Tested on a PS5', 'Not tested yet', '3D preview', 'Load the 3D preview', 'Turntable', 'Light bar',
+              'High detail', 'Fast (phones, slow connections)', 'Paint colour, from the car’s palette', 'Game configuration {0}',
+              'Closest game configuration {0}', 'Police and emergency vehicles have their own section, with every police look and a 3D preview.',
+              'Tested on a PS5: the Police ’{0} Buffalo and Police Tempesta, the Enforcer Coquette, the Valiant Tempesta and the ’{1} Buffalo slicktop (config {2}) are delivered and work, and Remove tracker works on them. The other looks are not tested yet.']
+        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
+        for s in en:
+            self.assertIn(s.split('{')[0], app)
+            self.assertNotIn('—', s)
+        files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
+        self.assertEqual(len(files), 12)
+        for f in files:
+            d = json.loads(f.read_text(encoding='utf-8'))
+            for s in en:
+                self.assertTrue(d.get(s), (f.name, s))
+                self.assertNotIn('—', d[s])
+                self.assertEqual(sorted(re.findall(r'\{\d\}', s)), sorted(re.findall(r'\{\d\}', d[s])), (f.name, s))
+
+    def test_readme(self):
+        readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+        row = next(l for l in readme.splitlines() if l.startswith('| **Garage** |'))
+        self.assertIn('**Police & emergency**', row)
+        self.assertIn('3D', row)
+        self.assertNotIn('—', row)
+
+
+if __name__ == '__main__':
+    unittest.main()
