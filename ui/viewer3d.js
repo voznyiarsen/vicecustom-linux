@@ -745,7 +745,7 @@ export class Showroom extends Viewer {
     this.envMap = null;
     // the Viewer's studio lights stay, dimmer: the environment does most of the lighting; the key light casts the shadow
     this.setLights('studio', false);
-    this.lights.traverse(l => { if (l.isLight) l.intensity *= 0.7; });
+    this.lights.traverse(l => { if (l.isLight) l.intensity *= 0.45; });   // a car's clear coat shows a strong key as hot spots
     this.scene.environmentIntensity = 1;
     this.floor = new THREE.Group();
     this.scene.add(this.floor);
@@ -845,7 +845,7 @@ export class Showroom extends Viewer {
           const p = new THREE.MeshPhysicalMaterial();
           THREE.MeshStandardMaterial.prototype.copy.call(p, m);
           Object.assign(p, {metalness: Math.max(0.35, Math.min(m.metalness, 0.6)), roughness: Math.min(m.roughness, 0.38),
-            clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1});
+            clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1});
           m.dispose();
           return p;
         }

@@ -3657,5 +3657,11 @@
 "The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "下载后云存档已发生变化。请重新下载，重做修改后再发送。",
 "Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "Xbox 云存储目前繁忙或不可用。请等几分钟后再试。",
 "Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage 无法连接 Xbox 云存储。请检查网络连接、VPN 或防火墙后再试。",
-"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "所有文件都已到达 PS5，但 PS5 没有确认传输结束。请在 GTA VI 中载入存档：如果修改都在，就完成了。如果没有，请再发送一次。你的备份是安全的。"
+"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "所有文件都已到达 PS5，但 PS5 没有确认传输结束。请在 GTA VI 中载入存档：如果修改都在，就完成了。如果没有，请再发送一次。你的备份是安全的。",
+"No 3D model yet": "暂无 3D 模型",
+"No 3D model yet.": "暂无 3D 模型。",
+"3D: where do the models come from?": "3D:模型从哪里来?",
+"The 3D views (View in 3D, the Outfit editor and Saved outfits, the Garage’s 3D editor) use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev/assets3d/. The page asks savegarage.dev for a model when you open one, with nothing about you or your save, and your browser may keep it in its cache. Nothing is asked of any other site.": "3D 视图(以 3D 查看、服装编辑器和已保存的服装、车库的 3D 编辑器)使用 Save Garage 自己的 3D 模型,从游戏文件导出并托管在 savegarage.dev/assets3d/。打开模型时页面才向 savegarage.dev 请求,不带任何关于你或你的存档的信息,浏览器可能会缓存它。不会向任何其他网站请求任何内容。",
+"An item without a model is marked “No 3D model yet”. Without the models (no internet, or a browser without WebGL) an outfit shows as a list.": "没有模型的物品会标为“暂无 3D 模型”。没有模型时(无网络,或浏览器不支持 WebGL),服装以列表显示。",
+"The 3D views use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev, not bundled with the app. The viewer uses three.js, MIT licence, and meshoptimizer by Arseny Kapoulkine, MIT licence. The Teleport map’s city models come from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files.": "3D 视图使用 Save Garage 自己的 3D 模型,从游戏文件导出并托管在 savegarage.dev,未随应用附带。查看器使用 three.js(MIT 许可证)和 Arseny Kapoulkine 的 meshoptimizer(MIT 许可证)。传送地图的城市模型来自 Mic Scripts 的 GTA VI Explorer(six.mics.dev),一个关于游戏文件的粉丝网站。"
 }

@@ -1,17 +1,10 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Builds engine/garmentdata.py, the clothing catalogue's bundled metadata (engine/garments.py reads it).
 
-    python3 tools/gen_garmentdata.py --hashdb <gta6-hash-database checkout> [--site <clothes.json>]
-        [--site-outfits <player_story000_00.json> <player_story000_01.json>] [--extra <hashes.txt>]
+    python3 tools/gen_garmentdata.py --hashdb <gta6-hash-database checkout> [--extra <hashes.txt>]
 
 --hashdb      a checkout of https://github.com/NotHGM/gta6-hash-database (MIT): its data/community/hashes_*.tsv hold the
               game's drawable (3D model file) names, which give every real garment model (type, body, model number).
---site        GTA VI Explorer's public list of the drawables it has a page for (https://six.mics.dev/explorer/data/
-              clothes.json). Only used to keep a model's link when the site has a page for that drawable; nothing else
-              from it is bundled.
---site-outfits the site's lists of Jason's and Lucia's game outfits (https://six.mics.dev/clothes/outfits/data/<ped>.json):
-              only used to find the game outfit whose models are the same as a bundled saved outfit's named garments
-              (its number is bundled, for a link to the site's outfit viewer).
 --extra       more garment hashes to name, one per line (for example every KitName in a set of saves).
 
 The names: for each garment hash nothing names yet, joaat('garment_s01_<type>_<body>_<model>_<colour>') is tried for
@@ -36,7 +29,6 @@ import outfitdata as OD  # noqa: E402
 GARMENT = re.compile(r'^garment_s01_([a-z]+)_((?:m|f)[a-z]?[0-9])_([0-9]{3})_([0-9]{3})$')
 DRAW = re.compile(r'^(?:char_bipedbounds_(?:male|female)_|clothcollision_|clothsim_|collision_)?'
                   r'(?:s01_|sc_|cs_|player_story000_0[01]_)?([a-z]+)_((?:m|f)[a-z]?[0-9])_([0-9]{3})_')
-SITE_DRAW = re.compile(r'^(?:s01_|sc_|cs_|player_story000_0[01]_)?([a-z]+)_((?:m|f)[a-z]?[0-9])_([0-9]{3})_')
 # words for the garment types the bundled lists don't spell out yet (greedy longest match, then checked by hand)
 VOCAB = set('''aviators backpack bangle base bikini blanc blazer board bodice body boiler bomber boots bottoms bra bracelet
 brogues bucket bustier canvas cap cardigan cargo casual chain chemical chinos chore cocktail combat corset courts crew crop
@@ -137,8 +129,6 @@ def hashdb_commit(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--hashdb', required=True)
-    ap.add_argument('--site')
-    ap.add_argument('--site-outfits', nargs=2)
     ap.add_argument('--extra')
     ap.add_argument('--out', default=str(ROOT / 'engine' / 'garmentdata.py'))
     a = ap.parse_args()
@@ -215,62 +205,9 @@ def main():
         if m and m.group(1) not in have:
             types[m.group(1)] = words(m.group(1)) or m.group(1)
 
-    site = None
-    if a.site:
-        site = {}
-        for m in json.load(open(a.site, encoding='utf-8'))['models']:
-            mm = SITE_DRAW.match(m['name'])
-            if mm:
-                site.setdefault(mm.groups(), set()).add(m['name'])
-
-    def pick(names):
-        """One drawable of a model for its link: a plain '_full' one before '_alt_'/'_cull_' variants, then the shortest."""
-        return sorted(names, key=lambda x: (not x.endswith('_full'), '_alt_' in x or '_cull_' in x, len(x), x))[0]
-    links = {}
-    for n in allnames.values():
-        m = GARMENT.match(n)
-        if not m:
-            continue
-        key = m.groups()[:3]
-        pool = draws.get(key, set())
-        if site is not None:
-            pool = pool & site.get(key, set()) or site.get(key, set())
-        if pool:
-            links['%s_%s_%s' % key] = pick(pool)
-
-    outfit_links = {}
-    if a.site_outfits:
-        peds = {}
-        for f in a.site_outfits:
-            j = json.load(open(f, encoding='utf-8'))
-            who = {'player_story000_00': 'lucia', 'player_story000_01': 'jason'}[j['m']]
-            kits = j['k']
-            outs = []
-            for o in j['o']:
-                ms = set()
-                for x in o['p']:
-                    i = x[0] if isinstance(x, list) else x
-                    mm = SITE_DRAW.match(kits[i][0])
-                    if mm:
-                        ms.add(mm.groups())
-                outs.append((o['i'], ms))
-            peds[who] = outs
-        for o in OD.OUTFITS:
-            ms = []
-            for g, _ in o['kits']:
-                n = allnames.get(int(g, 16))
-                m = GARMENT.match(n) if n else None
-                if m:
-                    ms.append(m.groups()[:3])
-            if len(ms) < 2:
-                continue
-            best = [i for i, s in peds[o['who']] if set(ms) <= s]
-            if best:
-                outfit_links[o['id']] = [min(best), len(ms), len(o['kits'])]
-
     src = ['# Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.',
            '#',
-           '# The drawable (3D model file) names in LINKS, and the models the names in FOUND were searched over, come from',
+           '# The models the names in FOUND were searched over come from',
            '# gta6-hash-database by NotHGM (https://github.com/NotHGM/gta6-hash-database, data/community/hashes_*.tsv at commit',
            '# %s), under the MIT License, whose notice follows. See CREDITS.md.' % hashdb_commit(a.hashdb),
            '#',
@@ -298,20 +235,11 @@ def main():
            '  lack, and keeps a hit only where two or more colours of one model are found.',
            '  grade: family (another colour of the same model is named too) or single.',
            'TYPES: garment type -> words, for types the item catalogue and outfitdata don\'t spell out.',
-           'LINKS: model (type_body_number) -> one drawable (3D model file) of it that GTA VI Explorer has a page for',
-           '  (https://six.mics.dev/clothes?item=<drawable>, checked against the site\'s public list on 2026-12-02). A model',
-           '  page: the site shows a colour it picked, not the garment\'s colour.',
-           'OUTFIT_LINKS: bundled outfit id -> [the game outfit number on GTA VI Explorer whose models include every named',
-           '  garment of it, how many garments are named, how many it has] (a candidate: unnamed pieces are not compared).',
-           '',
-           'Nothing of GTA VI Explorer is bundled but drawable names (for its page addresses) and outfit numbers.',
            '"""']
     src.append('FOUND = {%s}' % ', '.join('"%08x":["%s","%s"]' % (h, found[h], grade[h]) for h in sorted(found)))
     src.append('TYPES = {%s}' % ', '.join('"%s":"%s"' % (t, types[t]) for t in sorted(types)))
-    src.append('LINKS = {%s}' % ', '.join('"%s":"%s"' % (k, links[k]) for k in sorted(links)))
-    src.append('OUTFIT_LINKS = {%s}' % ', '.join('"%s":%s' % (k, json.dumps(v)) for k, v in sorted(outfit_links.items())))
     Path(a.out).write_text('\n'.join(src) + '\n', encoding='utf-8')
-    print('wrote %s: %d names, %d types, %d model links, %d outfit links' % (a.out, len(found), len(types), len(links), len(outfit_links)),
+    print('wrote %s: %d names, %d types' % (a.out, len(found), len(types)),
           file=sys.stderr)
 
 

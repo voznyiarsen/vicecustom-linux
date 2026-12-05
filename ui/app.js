@@ -2571,19 +2571,18 @@
   const WD_PAGE = 120, WD_PART = ['attachment', 'camo', 'finish'], WD_ORDER = {weapon: 0, weapon_kit: 1, attachment: 2, camo: 2, finish: 2};
   const WD_STRIP = /^(garment_s01_|weaponmod_[a-z]+_[a-z0-9]+_|weaponkit_[a-z]+_[a-z0-9]+_|weaponspec_|phone_mod_)/;
   let WDX = null;                                // the catalogue, indexed once it has come
-  let GMX = null;                                // /api/garments (3D explorer links, outfit links, PS5 visual notes)
+  let GMX = null;                                // /api/garments (names, slots, PS5 visual notes)
   const wdKey = (who, id, gun) => `${who}|${id}|${gun || ''}`;
   const whoName = who => who === 'jason' ? 'Jason' : 'Lucia';
 
-  // Garments metadata (GET /api/garments: 3D model links on GTA VI Explorer, 3D outfit links, PS5 visual notes)
+  // Garments metadata (GET /api/garments: names, slots, PS5 visual notes)
   // and local user-supplied outfit screenshots (GET /api/outfit-art: ui/art/outfits/ and <DATA>/outfit-art/).
   function gmIndex() {
     if (GMX || !S.garments || S.garments.failed) return GMX;
     const G = S.garments, byId = new Map(), outfits = new Map();
     for (const g of G.garments || []) byId.set(g.id, g);
     for (const o of G.outfits || []) outfits.set(o.id, o);
-    const explorer = G.explorer || {item: 'https://six.mics.dev/clothes?item=', outfit: 'https://six.mics.dev/customize?who={who}&outfit={n}'};
-    return (GMX = {byId, outfits, slots: G.slots || {}, states: G.states || {}, explorer});
+    return (GMX = {byId, outfits, slots: G.slots || {}, states: G.states || {}});
   }
   async function gmLoad() {
     if (S.garments) return;
@@ -2604,37 +2603,14 @@
     if (S.tab === 'wardrobe' && viewFor(S.state) === 'edit') { S.mainKey = ''; renderMain(); }
     return S.outfitArt;
   }
-  function gmItemLink(id) {
-    const G = gmIndex(), g = G?.byId.get(id);
-    if (!g) return null;
-    if (g.link) return {url: G.explorer.item + encodeURIComponent(g.link), candidate: false};
-    if (g.candidates?.length) return {url: G.explorer.item + encodeURIComponent(g.candidates[0]), candidate: true};
-    return null;
-  }
-  function gmOutfitLink(id, who) {
-    const G = gmIndex(), m = G?.outfits.get(id);
-    if (!Array.isArray(m?.explorer)) return null;
-    const [n, matched, total] = m.explorer;
-    const w = who || m.who || 'lucia';
-    return {url: G.explorer.outfit.replace('{who}', encodeURIComponent(w)).replace('{n}', encodeURIComponent(String(n))),
-      exact: matched === total, matched, total};
-  }
   const gmNote = id => gmIndex()?.byId.get(id)?.note || '';
-  function gmLinkBtn(id, compact = true) {
-    const v = m3dBtn('garment', id, {compact});
-    if (v !== null) return v;
-    const lk = gmItemLink(id);
-    if (!lk) return '';
-    const title = lk.candidate ? 'Possible 3D model on GTA VI Explorer' : 'View 3D model on GTA VI Explorer';
-    const label = compact ? (lk.candidate ? '3D?' : '3D') : (lk.candidate ? 'Possible 3D model' : 'View 3D model');
-    return `<a class="wd-3d-link${compact ? ' is-sm' : ''}${lk.candidate ? ' is-cand' : ''}" href="${esc(lk.url)}" target="_blank" rel="noopener noreferrer" title="${esc(T(title))}" aria-label="${esc(T(title))}"><span${compact ? ' data-no-i18n' : ''}>${esc(label)}</span>${ic('external', 1)}</a>`;
-  }
-  // ---- View in 3D (engine/models3d.py, ui/viewer3d.js). GET /api/models3d says which garments and vehicles GTA VI
-  // Explorer (six.mics.dev) has a model of, and where the player's Save Garage assets are (off until set); their
-  // manifest.json says what those hold. A row gets a 3D button when a model is known: it opens the viewer dialog,
-  // which loads that one file when it opens (GTA VI Explorer's through this server, which fetches and checks it, as
-  // the site allows no page to read its files; the assets straight from their origin, which the page's
-  // Content-Security-Policy allows while it is set). With GTA VI Explorer off, its rows link to the site instead.
+  // a garment's View in 3D button (Save Garage's own 3D models), or '' when there is none (yet)
+  const gmLinkBtn = (id, compact = true) => m3dBtn('garment', id, {compact}) || '';
+  // ---- 3D (engine/models3d.py, ui/viewer3d.js): Save Garage's own 3D models, exported from the game's files and hosted
+  // at savegarage.dev/assets3d/ (GET /api/models3d says where; config.json can point elsewhere, for testing only). Their
+  // manifest.json says what they hold: the characters, garments and whole looks for the Wardrobe's 3D outfit editor,
+  // and the cars for the Garage's. A row whose item has a model gets View in 3D, which opens the viewer dialog; the
+  // page reads the files itself (CORS), from that one origin, which the page's Content-Security-Policy allows.
   let M3X = null, M3D_MOD = null, G3D_MOD = null;
   const m3dVer = () => (PAGE_VERSION ? '?v=' + encodeURIComponent(PAGE_VERSION) : '');
   // the viewer (viewer3d.js) and the Garage's 3D editor helpers (garage3d.js), each imported the first time it's needed
@@ -2647,12 +2623,12 @@
     S.models3d = {loading: true};
     try {
       const r = await api('/api/models3d');
-      S.models3d = r && r.six ? r : {failed: 'request_failed'};
+      S.models3d = r && r.assets ? r : {failed: 'request_failed'};
       if (S.models3d.assets?.base) S.models3d.manifest = await m3dManifest(S.models3d.assets.base);
     } catch (e) {
       // no engine behind the page (savegarage.dev's demo): the assets on the page's own site, if it has them
       const base = new URL('/assets3d/', location.href).href, manifest = await m3dManifest(base);
-      S.models3d = manifest ? {six: {on: false, origin: '', pageItem: '', garments: {}, vehicles: {}}, assets: {base}, manifest, sameSite: true}
+      S.models3d = manifest ? {assets: {base}, manifest, sameSite: true}
         : {failed: e.code || 'request_failed'};
     }
     M3X = null;
@@ -2747,29 +2723,24 @@
     return q === 'hd' || q === 'web' ? q : m3dLowEnd() ? 'web' : 'hd';
   }
   const m3dTier = t => (t ? (m3dQuality() === 'hd' && t.hd) || t.web : null);
-  // what a row can show: {src, from: 'assets' | 'six', candidate, link, ...}, {link, off} when GTA VI Explorer is off,
-  // or null when no model is known (and undefined until /api/models3d has come)
+  // what a row can show: {src, from: 'assets', ...} (a garment: tint, slot, who, item; a vehicle: its garage entry, or
+  // paint and configurations), null when the models have none (yet), undefined until /api/models3d has come
   function m3dFor(kind, key) {
     const M = S.models3d;
     if (!M || M.loading || M.failed) return undefined;
-    const A = M.manifest, six = M.six;
+    const A = M.manifest;
     if (kind === 'garment') {
       const who = S.wd?.who === 'jason' ? 'jason' : 'lucia', other = who === 'jason' ? 'lucia' : 'jason';
       const it = A?.items?.[who]?.[key] || A?.items?.[other]?.[key];
-      const a = it ? {src: m3dTier(it.src), tint: it.tint, slot: it.slot, who: A.items[who]?.[key] ? who : other} : A?.garments[key], g = gmIndex()?.byId.get(key);
-      const d = g?.link || g?.candidates?.[0], f = d && six.garments[d];
-      const link = d ? six.pageItem + encodeURIComponent(d) : null, candidate = !!d && !g.link;
-      if (a) return {from: 'assets', src: a.src, tint: a.tint, slot: a.slot, who: a.who, item: key, link, candidate: false};
-      if (!f) return link ? {link, candidate, off: true, none: true} : null;
-      return six.on ? {from: 'six', src: {url: '/api/models3d/file?f=' + encodeURIComponent(f[0]), size: f[1]}, link, candidate} : {link, candidate, off: true};
+      if (it) return {from: 'assets', src: m3dTier(it.src), tint: it.tint, slot: it.slot, who: A.items[who]?.[key] ? who : other, item: key};
+      const a = A?.garments?.[key];
+      return a ? {from: 'assets', src: a.src, tint: a.tint, slot: a.slot} : null;
     }
     if (kind === 'vehicle') {
-      const a = A?.vehicles[key], f = six.vehicles[key], gv = A?.garage?.[key];
-      const link = f?.[2] ? six.origin + f[2] : null;
-      if (gv) return {from: 'assets', garage: gv, link};
-      if (a) return {from: 'assets', src: a.src, paint: a.paint, configs: a.configs, link};
-      if (!f) return null;
-      return six.on ? {from: 'six', src: {url: '/api/models3d/file?f=' + encodeURIComponent(f[0]), size: f[1]}, link} : (link ? {link, off: true} : null);
+      const a = A?.vehicles?.[key], gv = A?.garage?.[key];
+      if (gv) return {from: 'assets', garage: gv};
+      if (a) return {from: 'assets', src: a.src, paint: a.paint, configs: a.configs};
+      return null;
     }
     return null;
   }
@@ -2781,20 +2752,17 @@
     const slot = String((g?.slot && G.slots[g.slot]) || '').replace(/^slotid_(?:wardrobe_)?/, '').replace(/_[0-9]+$/, '').replace(/_/g, ' ');
     return {title, sub: [cat && T(cat), slot && `${T('slot')}: ${slot}`].filter(Boolean).join(' · ')};
   }
-  // the 3D button of a row: null when the page doesn't know yet (the caller keeps its own link), '' for none
+  // the 3D button of a row: null when the page doesn't know yet, '' for none
   function m3dBtn(kind, key, {compact = true, title = '', sub = ''} = {}) {
     const r = m3dFor(kind, key);
     if (r === undefined) return null;
     if (!r) return '';
     if (r.src || r.garage) {
       const t = kind === 'garment' ? m3dGarmentText(key) : {title, sub};
-      const label = r.candidate ? (compact ? '3D?' : 'Possible 3D model') : (compact ? '3D' : 'View in 3D');
-      const tip = r.candidate ? 'View a possible 3D model (it may not be this exact item)' : 'View in 3D';
-      return `<button type="button" class="wd-3d-link${compact ? ' is-sm' : ''}${r.candidate ? ' is-cand' : ''}" data-act="m3d" data-kind="${kind}" data-key="${esc(key)}" data-title="${esc(t.title)}" data-sub="${esc(t.sub)}" title="${esc(T(tip))}" aria-label="${esc(`${T(tip)}: ${t.title}`)}" aria-haspopup="dialog"><span${compact ? ' data-no-i18n' : ''}>${esc(label)}</span></button>`;
+      const label = compact ? '3D' : 'View in 3D', tip = 'View in 3D';
+      return `<button type="button" class="wd-3d-link${compact ? ' is-sm' : ''}" data-act="m3d" data-kind="${kind}" data-key="${esc(key)}" data-title="${esc(t.title)}" data-sub="${esc(t.sub)}" title="${esc(T(tip))}" aria-label="${esc(`${T(tip)}: ${t.title}`)}" aria-haspopup="dialog"><span${compact ? ' data-no-i18n' : ''}>${esc(label)}</span></button>`;
     }
-    if (!r.link || r.none && kind === 'garment') return kind === 'garment' ? null : '';
-    const tip = r.candidate ? 'Possible 3D model on GTA VI Explorer' : 'View 3D model on GTA VI Explorer';
-    return `<a class="wd-3d-link${compact ? ' is-sm' : ''}${r.candidate ? ' is-cand' : ''}" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" title="${esc(T(tip))}" aria-label="${esc(T(tip))}"><span${compact ? ' data-no-i18n' : ''}>${esc(compact ? (r.candidate ? '3D?' : '3D') : (r.candidate ? 'Possible 3D model' : 'View 3D model'))}</span>${ic('external', 1)}</a>`;
+    return '';
   }
   // a whole outfit on the character, from the Save Garage assets only (they have the bodies): null when they can't
   function m3dOutfitBtn(who, kits, title) {
@@ -2805,8 +2773,7 @@
     return `<button type="button" class="btn small quiet" data-act="m3d" data-kind="outfit" data-who="${who}" data-key="${esc(ids.join(','))}" data-title="${esc(title || '')}" data-sub="${esc(whoName(who))}" aria-haspopup="dialog">View outfit in 3D</button>`;
   }
   const M3D_ERR = {
-    off: 'Loading 3D models from GTA VI Explorer is off. Turn it on below, or open the model on the site.',
-    none: 'No 3D model is known for this item.',
+    none: 'No 3D model yet.',
     offline: 'Couldn’t get the model. Check your internet connection and try again.',
     bad: 'The model file didn’t pass Save Garage’s checks, so it isn’t shown.',
     large: 'The model file is too large to show.',
@@ -2819,7 +2786,6 @@
     const kind = info.kind, who = info.who === 'jason' ? 'jason' : 'lucia';
     const r = kind === 'outfit' ? {from: 'assets', outfit: true} : m3dFor(kind, info.key) || {none: true};
     const name = info.title || info.key || '', sub = info.sub || '';
-    const fromSix = r.from === 'six' || (!r.from && r.link);
     const host = (() => { try { return new URL(S.models3d?.assets?.base || '').host; } catch { return ''; } })();
     const d = m3dDlg = document.createElement('dialog');
     d.className = 'dialog lightbox m3d';
@@ -2852,13 +2818,8 @@
       </div>
       ${wearable ? `<div class="m3d-opts"><label class="toggle small"><input type="checkbox" role="switch" data-m3d-wear disabled><span class="track" aria-hidden="true"></span> ${esc(T(`On ${whoName(r.who)}`))}</label></div>` : ''}
       ${veh && (r.paint?.length || gv) ? `<div class="m3d-opts"><label class="m3d-opt">Paint colour <input type="color" value="${esc(gv?.configs[gvFirst]?.paint || '#b01818')}" data-m3d-paint disabled></label>` : veh && configs.length ? '<div class="m3d-opts">' : ''}${veh && configs.length ? `<label class="m3d-opt">Configuration <select data-m3d-config disabled>${gv ? '' : '<option value="">Standard</option>'}${configs.map(c => `<option value="${esc(c)}" data-no-i18n${c === gvFirst ? ' selected' : ''}>${esc(c)}${gv?.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}${veh && (r.paint?.length || gv || configs.length) ? '</div>' : ''}
-      ${r.candidate ? '<p class="note warn">Possible match: this model may not be the exact item.</p>' : ''}
-      ${fromSix ? `<p class="note m3d-src">Model from GTA VI Explorer (six.mics.dev). When this opens, Save Garage asks that site for this one file. Its colours are the site’s pick and may not match yours.</p>`
-        : r.from === 'assets' ? `<p class="note m3d-src">${esc(T('Model from Save Garage 3D assets'))} <span data-no-i18n>(${esc(host)})</span>.</p>` : ''}
-      <div class="m3d-foot">
-        ${r.link ? `<a class="link" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${ic('external', 1)}Open on GTA VI Explorer</a>` : ''}
-        ${fromSix ? `<label class="toggle small"><input type="checkbox" role="switch" data-act="m3d-six" ${S.models3d?.six?.on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Load 3D models from GTA VI Explorer (six.mics.dev)</label>` : ''}
-      </div>
+      ${r.from === 'assets' ? `<p class="note m3d-src">${esc(T('Model from Save Garage 3D assets'))} <span data-no-i18n>(${esc(host)})</span>.</p>` : ''}
+      <div class="m3d-foot"></div>
     </div>`;
     const stage = d.querySelector('.m3d-stage'), msg = d.querySelector('.m3d-msg'), spin = d.querySelector('.m3d-status');
     const ctl = new AbortController();
@@ -2878,7 +2839,7 @@
     const progress = (got, total) => say(total ? `Loading the 3D model: ${M3D_MB(got)} of ${M3D_MB(total)} MB` : `Loading the 3D model: ${M3D_MB(got)} MB`);
     async function run() {
       d.querySelector('[data-m3d="retry"]')?.remove();
-      if (!r.src && !r.outfit && !gv) return fail(r.off ? 'off' : 'none');
+      if (!r.src && !r.outfit && !gv) return fail('none');
       spin.hidden = false;
       const size = r.outfit || gv ? 0 : r.src.size;
       say(size ? `Loading the 3D model (about ${M3D_MB(size)} MB)…` : 'Loading the 3D model…');
@@ -2968,22 +2929,6 @@
     stage.focus({preventScroll: true});
     run();
   }
-  // the setting (config.json "models3d"): GTA VI Explorer on or off, and the Save Garage assets address
-  async function m3dSettings(change) {
-    const s = await api('/api/models3d/settings', change);
-    if (S.models3d?.six) S.models3d.six.on = s.six;
-    return s;
-  }
-  // Help, Privacy: the setting, with what it sends
-  function m3dSettingsHtml() {
-    const M = S.models3d, on = M?.six ? M.six.on : true, base = M?.assets?.base || '';
-    return `<div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-act="m3d-six" aria-describedby="m3d-six-help" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Load 3D models from GTA VI Explorer (six.mics.dev)</label>
-        <p class="note" id="m3d-six-help">View in 3D shows models from GTA VI Explorer, a fan website about the game’s files. When you open one, Save Garage asks six.mics.dev for that one file, with nothing about you or your save, and your browser may keep it in its cache. Turned off, the 3D buttons link to the site instead.</p></div>
-      <form class="m3d-assets" data-m3d-assets><label for="m3d-base">Save Garage 3D assets address</label>
-        <div class="row"><input id="m3d-base" class="in" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://" value="${esc(base)}" aria-describedby="m3d-base-help">
-        <button class="btn small" type="submit">Save</button></div>
-        <p class="note" id="m3d-base-help">The Wardrobe’s 3D outfits come from Save Garage’s own 3D models at savegarage.dev, unless you set another address here. Empty it to turn them off. The page loads 3D models from that address and nowhere else, and asks it for its manifest.json. Nothing about you or your save is sent. A change takes effect when the page reloads.</p></form>`;
-  }
 
   // ---- The Wardrobe's 3D outfit view (Outfit editor, Saved outfits): Lucia or Jason, from the Save Garage assets,
   // wearing what the preview lists, kept in step with every change (a piece added, removed or swapped, Take off and
@@ -3004,7 +2949,7 @@
   // a garment row's 3D control: highlight it in the view, or say it has no model
   function w3dRowCtl(who, id) {
     if (!w3dReady(who)) return '';
-    if (!w3dItem(who, id)) return '<span class="ga-flag w3d-none">No 3D model</span>';
+    if (!w3dItem(who, id)) return '<span class="ga-flag w3d-none">No 3D model yet</span>';
     return `<button type="button" class="btn small quiet w3d-pick${W3.lit === id ? ' is-on' : ''}" data-act="w3d-pick" data-id="${esc(id)}" aria-pressed="${W3.lit === id}" title="${esc(T('Highlight in 3D'))}">${ic('eye')}<span class="vh">Highlight in 3D</span></button>`;
   }
   // the 3D stage of a preview: key names the preview, ids what is worn (worn elsewhere too, minus what comes off)
@@ -3375,7 +3320,7 @@
       const zones = dollZoneOf({id, cat: raw.cat || e?.cat || g?.cat, slot, slotName, name: raw.name || e?.n || g?.name, label});
       const hides = !!g?.hidesOutfit?.includes(who);                 // engine equip.HIDES, through /api/garments
       const item = {id, label, detail, slot, slotName, zones, fullBody: zones.length > 1, stateWord: isProp ? '' : lookupState(raw.state),
-        isProp, hides, clash: false, link: gmItemLink(id), note: g?.note || '', anon: label === 'Costume piece'};
+        isProp, hides, clash: false, link: !!m3dFor('garment', id)?.src, note: g?.note || '', anon: label === 'Costume piece'};
       items.push(item);
       if (!isProp && slot) (slotHits.get(slot) || (slotHits.set(slot, []), slotHits.get(slot))).push(item);
     };
@@ -3428,7 +3373,7 @@
     </svg>`;
   }
   // key3d names the preview for the 3D view (none: no 3D); ids3d is what the 3D view wears (default: kits and props)
-  function outfitPreviewHtml({who, title, kits, extraProps = [], stateMap = null, art = null, photoKey = '', explorer = null, compact = false, key3d = '', ids3d = null, look3d = ''}) {
+  function outfitPreviewHtml({who, title, kits, extraProps = [], stateMap = null, art = null, photoKey = '', compact = false, key3d = '', ids3d = null, look3d = ''}) {
     const in3d = !!key3d && w3dReady(who), look = in3d && w3dLook(who, look3d) ? look3d : '';
     const A = dollAnalyze(who, kits, extraProps, stateMap);
     const activeZones = DOLL_ZONES.filter(([z]) => (A.byZone.get(z) || []).length > 0);
@@ -3438,8 +3383,6 @@
       A.clashCount ? `<span class="ga-flag warn">${ic('danger')}Slot clash</span>` : '',
       A.hidesCount ? `<span class="ga-flag warn">${ic('danger')}Hides outfit on PS5</span>` : '',
     ].filter(Boolean).join('');
-    const explorerBtn = explorer
-      ? `<a class="btn small quiet opv-3d-btn" href="${esc(explorer.url)}" target="_blank" rel="noopener noreferrer">${ic('external')}<span>3D outfit</span>${explorer.exact ? '' : `<span class="opv-part" data-no-i18n>(${explorer.matched}/${explorer.total})</span>`}</a>` : '';
     const photoBtns = photoKey ? `<div class="opv-photo-ctl">
       <label class="btn small quiet of-photo-pick">${ic('image')}<span>${art ? 'Change photo' : 'Set photo'}</span><input type="file" accept="image/webp,image/png,image/jpeg,.webp,.png,.jpg,.jpeg" data-of-photo="${esc(photoKey)}" class="vh"></label>
       ${art?.removable ? `<button type="button" class="btn small quiet" data-act="of-art-remove" data-key="${esc(art.key)}" title="Remove photo" aria-label="Remove photo">${ic('trash')}</button>` : ''}
@@ -3476,7 +3419,7 @@
     return `<div class="opv-studio${compact ? ' is-compact' : ''}${in3d ? ' is-3d' : ''} is-${who}">
       <div class="opv-stage">${artThumb}${figure}${photoBtns}</div>
       <div class="opv-layers">
-        <div class="opv-head"><div class="opv-head-l"><span class="opv-title">${in3d ? 'Outfit in 3D' : 'Body-slot preview'}</span>${alerts ? `<span class="ga-flags">${alerts}</span>` : ''}</div>${in3d ? '' : m3dOutfitBtn(who, kits, title)}${explorerBtn}</div>
+        <div class="opv-head"><div class="opv-head-l"><span class="opv-title">${in3d ? 'Outfit in 3D' : 'Body-slot preview'}</span>${alerts ? `<span class="ga-flags">${alerts}</span>` : ''}</div>${in3d ? '' : m3dOutfitBtn(who, kits, title)}</div>
         ${body}
       </div></div>`;
   }
@@ -4438,9 +4381,8 @@
       const oc = ofChar(s.file, who), heldId = oc?.outfitSlots?.find(sl => sl.slot === sel)?.has || null;
       const heldOutfit = heldId ? oc?.outfits?.find(o => o.id === heldId) : null;
       const slotArt = outfitArtFor({id: !edited && heldId ? heldId : null, who, slot: sel, slotNum: i + 1, title: x.name, variant: !edited ? heldOutfit?.variant : null});
-      const slotExplorer = !edited && heldId ? gmOutfitLink(heldId, who) : null;
       const slotPhotoKey = !edited && heldId ? heldId : `${who}-slot-${i + 1}`;
-      const slotPreview = slotKits.length || slotArt || w3dReady(who) ? outfitPreviewHtml({who, title: x.name || `Slot ${i + 1}`, kits: slotKits, stateMap: stMap, art: slotArt, photoKey: slotPhotoKey, explorer: slotExplorer, key3d: `oe:${who}:${sel}`}) : '';
+      const slotPreview = slotKits.length || slotArt || w3dReady(who) ? outfitPreviewHtml({who, title: x.name || `Slot ${i + 1}`, kits: slotKits, stateMap: stMap, art: slotArt, photoKey: slotPhotoKey, key3d: `oe:${who}:${sel}`}) : '';
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>${esc(`Slot ${i + 1}`)}${x.t ? `: <span${x.name === 'Outfit' ? '' : ' data-no-i18n'}>${esc(x.name)}</span>` : ''}</h4>${edited ? '<span class="ga-flag new">Edited</span>' : ''}${x.t ? '' : '<span class="ga-flag">Empty</span>'}</div>
         ${c.slots[i].listed === false ? '<p class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</p>' : ''}
         ${slotPreview}
@@ -4709,7 +4651,6 @@
       : adds.length === 1 ? 'Adds 1 garment to the wardrobe.' : adds.length ? `Adds ${nf.format(adds.length)} garments to the wardrobe.` : '';
     const id = `of-${c.key}-${o.id}`, checked = (pickable && on) || o.state === 'has';
     const art = outfitArtFor({id: o.id, who: c.key, slot: o.slot, title, variant: o.variant});
-    const explorer = gmOutfitLink(o.id, c.key);
     const isOpen = !!S.wd.ofOpen?.[o.id];
     const kitList = (o.garments || []).map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)}));
     const miniA = art ? null : dollAnalyze(c.key, kitList);
@@ -4722,13 +4663,12 @@
             <span class="of-card-ztags">${(miniZones.length ? miniZones.slice(0, 4) : ['Costume']).map(z => `<span class="of-zchip">${esc(z)}</span>`).join('')}${miniZones.length > 4 ? `<span class="of-zchip" data-no-i18n>+${miniZones.length - 4}</span>` : ''}</span></span>
         </button></div>`;
     const drawer = isOpen ? `<div class="of-card-preview">${outfitPreviewHtml({
-      who: c.key, title: title || `Outfit ${o.number}`, kits: kitList, art: null, photoKey: '', explorer, compact: true, key3d: `of:${c.key}:${o.id}`, look3d: o.gameOutfit || '',
+      who: c.key, title: title || `Outfit ${o.number}`, kits: kitList, art: null, photoKey: '', compact: true, key3d: `of:${c.key}:${o.id}`, look3d: o.gameOutfit || '',
     })}</div>` : '';
     const acts = `<div class="of-card-acts">
       <button type="button" class="btn small quiet of-pv-btn${isOpen ? ' is-open' : ''}" data-act="of-preview" data-id="${esc(o.id)}" aria-expanded="${isOpen}">${ic('eye')}<span>${isOpen ? 'Hide preview' : 'Preview'}</span></button>
       <label class="btn small quiet of-photo-pick">${ic('image')}<span>${art ? 'Change photo' : 'Set photo'}</span><input type="file" accept="image/webp,image/png,image/jpeg,.webp,.png,.jpg,.jpeg" data-of-photo="${esc(o.id)}" class="vh"></label>
       ${art?.removable ? `<button type="button" class="btn small quiet of-photo-rm" data-act="of-art-remove" data-key="${esc(art.key)}" title="Remove photo" aria-label="Remove photo">${ic('trash')}</button>` : ''}
-      ${explorer ? `<a class="wd-3d-link" href="${esc(explorer.url)}" target="_blank" rel="noopener noreferrer" title="${esc(T('View 3D model on GTA VI Explorer'))}"><span>3D outfit</span>${ic('external', 1)}</a>` : ''}
     </div>`;
     return `<li class="of-card${checked ? ' on' : ''}${pickable ? '' : ' off'}${o.tested ? ' is-tested' : ''}${isOpen ? ' is-preview' : ''}">${preview}<label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${pickable ? '' : 'disabled'}
           aria-describedby="${id}-g${note ? ` ${id}-note` : ''}">
@@ -5172,7 +5112,7 @@
     const title = m.label || m.name || x[0], sub = m.class ? gaClass(m.class) : '';
     return `<button type="button" class="${cls} pic-btn" data-act="art-preview" data-kind="vehicle" data-src="art/vehicles/${esc(x[1])}" data-title="${esc(title)}" data-sub="${esc(sub)}" aria-label="${esc(T(`Preview ${title}`))}"><img src="art/vehicles/${esc(x[1])}" alt="" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async"></button>`;
   };
-  // a vehicle's View in 3D button (GTA VI Explorer's model of the same model hash, or the Save Garage assets'), or ''
+  // a vehicle's View in 3D button (the Save Garage assets' model of that model hash), or ''
   const gaM3d = m => (m?.model ? m3dBtn('vehicle', m.model, {title: m.label || m.name || m.model, sub: m.class ? T(gaClass(m.class)) : ''}) : '') || '';
   const gaVehicles = (file, plan) => (S.garage[file].vehicles || []).length + Object.keys(gaDraft(file).add).length - Object.keys(gaDraft(file).remove || {}).length;
 
@@ -5995,7 +5935,7 @@
   // PS5 has shown and an Add button that picks it like Add a car does (the same adds, so the engine's rules and refusals
   // are the same). Above them the 3D editor: the picked card's car in the showroom (viewer3d.js Showroom) from the Save
   // Garage 3D assets when their address is set and they have the car (its actual police configuration: light bar,
-  // markings' parts, the game's palette to paint it from), else GTA VI Explorer's model of the plain car.
+  // markings' parts, the game's palette to paint it from), else a single-file model of the car.
   const GP_GROUPS = [['police', 'Police'], ['sheriff_highway', 'Sheriff and highway patrol'], ['slicktop', 'Slicktops (unmarked)'],
     ['fire_ems', 'Fire and EMS'], ['other', 'Other']];
   const GP_EMPTY = {sheriff_highway: 'None yet: the game’s vehicle data doesn’t say which department a police car belongs to, so every marked car is under Police.',
@@ -6062,8 +6002,8 @@
   // closes. Nothing is fetched until a preview is asked for, except on a desktop where the first card shows at once.
   const GP = {viewer: null, el: null, key: '', busy: false, ctl: null, msg: '', err: false, info: null};
   const gpAuto = () => !matchMedia('(pointer: coarse)').matches && matchMedia('(min-width: 900px)').matches && !navigator.connection?.saveData;
-  // what the editor shows for a look: the Save Garage assets' car in the look's configuration, GTA VI Explorer's model
-  // of the plain car, or nothing (with why)
+  // what the editor shows for a look: the Save Garage assets' car in the look's configuration, a single-file model of
+  // the car, or nothing (with why)
   function gpSource(look) {
     const r = m3dFor('vehicle', look.model);
     if (r === undefined) return {wait: true};
@@ -6074,8 +6014,8 @@
         : Object.keys(gv.configs).find(k => gv.configs[k].emergency) ?? Object.keys(gv.configs)[0];
       return {gv, cfg, exactCfg: String(look.config) === cfg};
     }
-    if (r?.src) return {six: r.src, link: r.link};
-    return {none: true, off: !!r?.off, link: r?.link || null};
+    if (r?.src) return {one: r.src};
+    return {none: true};
   }
   function gpEditor(s) {
     const G = S.garage[s.file], P = S.ga.pol, look = gpLook(G, P.sel);
@@ -6087,17 +6027,16 @@
     const paint = P.paint[look.id] || (src.gv ? src.gv.configs[src.cfg]?.paint : null);
     const host = (() => { try { return new URL(S.models3d?.assets?.base || '').host; } catch { return ''; } })();
     const srcNote = src.gv ? `<span>${esc(T('Model from Save Garage 3D assets'))}</span> <span data-no-i18n>(${esc(host)})</span>.${src.exactCfg ? '' : ` <span>${esc(`This car’s game configuration isn’t in the 3D assets yet, so configuration ${src.cfg} is shown.`)}</span>`}`
-      : src.six ? '<span>Model from GTA VI Explorer (six.mics.dev): the plain car, without the police parts. Set a Save Garage 3D assets address under Help to see the police configuration.</span>'
-      : src.wait ? '<span>Looking for a 3D model…</span>'
-      : src.off ? '<span>Loading 3D models from GTA VI Explorer is off, and no Save Garage 3D assets address is set.</span>' : '<span>No 3D model is known for this car yet.</span>';
+      : src.one ? `<span>${esc(T('Model from Save Garage 3D assets'))}</span> <span data-no-i18n>(${esc(host)})</span>.`
+      : src.wait ? '<span>Looking for a 3D model…</span>' : '<span>No 3D model yet.</span>';
     const dis = loaded && !GP.busy ? '' : 'disabled';
     const tool = (a, label, icon) => `<button type="button" class="btn small quiet" data-act="ga-pol-3d" data-do="${a}" ${dis}>${icon}${label}</button>`;
     return `<section class="gp-editor" id="gp-editor" aria-labelledby="gp-ed-h">
       <div class="gp-ed-head"><h4 class="ga-sub" id="gp-ed-h">3D preview</h4><span class="gp-ed-name" data-no-i18n>${esc(look.label)}</span></div>
       <div class="gp-stage-wrap">
         <div class="gp-stage m3d-stage" data-gp3d-host data-no-i18n tabindex="0" role="img" aria-roledescription="${esc(T('3D model'))}" aria-label="${esc(`${T('3D model')}: ${look.label}`)}" aria-describedby="gp-keys"></div>
-        ${loaded || P.want ? '' : `<div class="gp-poster">${(src.gv || src.six) ? `<button type="button" class="btn primary" data-act="ga-pol-load">${ic('eye')}Load the 3D preview</button>
-          <p class="note">${esc(src.gv ? `About ${M3D_MB(G3D_MOD_SYNC?.assemble(src.gv, src.cfg, tier)?.bytes || 0)} MB` : `About ${M3D_MB(src.six.size || 0)} MB`)}</p>` : `<p class="note">${srcNote}</p>`}</div>`}
+        ${loaded || P.want ? '' : `<div class="gp-poster">${(src.gv || src.one) ? `<button type="button" class="btn primary" data-act="ga-pol-load">${ic('eye')}Load the 3D preview</button>
+          <p class="note">${esc(src.gv ? `About ${M3D_MB(G3D_MOD_SYNC?.assemble(src.gv, src.cfg, tier)?.bytes || 0)} MB` : `About ${M3D_MB(src.one.size || 0)} MB`)}</p>` : `<p class="note">${srcNote}</p>`}</div>`}
       </div>
       <p class="vh" id="gp-keys">Arrow keys turn the car, plus and minus zoom.</p>
       <p class="m3d-msg gp-msg${GP.err ? ' is-err' : ''}" role="status" aria-live="polite">${esc(GP.msg)}</p>
@@ -6150,7 +6089,7 @@
       } else GP.viewer.setQuality(S.ga.pol.tier);
       const progress = (got, total) => { GP.msg = total ? `Loading the 3D model: ${M3D_MB(got)} of ${M3D_MB(total)} MB` : `Loading the 3D model: ${M3D_MB(got)} MB`; const m = main.querySelector('.gp-msg'); if (m) m.textContent = GP.msg; };
       if (src.gv) await GP.viewer.loadAssembly(G3D_MOD_SYNC.assemble(src.gv, src.cfg, S.ga.pol.tier), {signal: ctl.signal, onProgress: progress});
-      else await GP.viewer.loadVehicle(src.six, {signal: ctl.signal});
+      else await GP.viewer.loadVehicle(src.one, {signal: ctl.signal});
       if (ctl.signal.aborted) return;
       const paint = S.ga.pol.paint[look.id];
       if (paint) GP.viewer.setPaint(paint);
@@ -8281,8 +8220,7 @@
           <h3>Weapons</h3>${pics('weapons', ART.credits.weapons)}
           <h3>Vehicles</h3>${pics('vehicles', ART.credits.vehicles)}</section>
         <section aria-labelledby="cr-3d"><h2 id="cr-3d">3D models</h2>
-          <p>View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.</p>
-          <p>The Wardrobe’s 3D outfits use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev, not bundled with the app. They are decoded with meshoptimizer by Arseny Kapoulkine, MIT licence.</p>
+          <p>The 3D views use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev, not bundled with the app. The viewer uses three.js, MIT licence, and meshoptimizer by Arseny Kapoulkine, MIT licence. The Teleport map’s city models come from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files.</p>
           <ul class="src-links" data-no-i18n><li>${outLink('https://six.mics.dev', 'six.mics.dev')}</li><li>${outLink('vendor/three/LICENSE', 'three.js LICENSE')}</li><li>${outLink('vendor/meshoptimizer/LICENSE.md', 'meshoptimizer LICENSE')}</li></ul></section>
         <section aria-labelledby="cr-type"><h2 id="cr-type">Fonts and icons</h2>
           <p>Archivo and Onest, SIL Open Font License 1.1. Icons from Lucide, ISC licence, and the GitHub mark from Simple Icons, CC0. The wordmark, the app icon and the gun and ammo icons were drawn for Save Garage.</p>
@@ -8401,10 +8339,9 @@
         para('Save Garage keeps working on the version you have. It checks again when it starts and every 6 hours, or when you click Check for updates.')]]],
     // 1.37.0: tips, through the Support dialog (its links open the website; Help itself links out only to the guide)
     ['privacy', 'Privacy', 'lock', 0, [
-      ['models3d', 'View in 3D: where do the models come from?',
-        () => para('The 3D buttons in Wardrobe and gear and in the Garage show a model of the item or vehicle. The models come from GTA VI Explorer (six.mics.dev), a fan website about the game’s files. None is bundled with Save Garage.')
-          + para('The Outfit editor and Saved outfits show Lucia or Jason in 3D wearing the outfit. Those models are Save Garage’s own, exported from the game’s files and hosted at savegarage.dev/assets3d/: the page asks for them when you open an outfit, with nothing about you or your save. A piece without a model is marked “No 3D model”; without the models the outfit shows as a list.')
-          + m3dSettingsHtml()]]],
+      ['models3d', '3D: where do the models come from?',
+        () => para('The 3D views (View in 3D, the Outfit editor and Saved outfits, the Garage’s 3D editor) use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev/assets3d/. The page asks savegarage.dev for a model when you open one, with nothing about you or your save, and your browser may keep it in its cache. Nothing is asked of any other site.')
+          + para('An item without a model is marked “No 3D model yet”. Without the models (no internet, or a browser without WebGL) an outfit shows as a list.')]]],
     ['support', 'Supporting Save Garage', 'heart', 0, [
       ['tips', 'How can I support Save Garage?',
         para('Save Garage is free and made in spare time. Tips keep it going: fixes after GTA VI updates, new features and testing on a PS5.',
@@ -9342,17 +9279,8 @@
   // forms are handled by their buttons: none submits the page (the Content-Security-Policy allows no inline handler)
   document.addEventListener('submit', e => {
     const f = e.target;
-    if (!f.matches?.('[data-eq-form], [data-m3d-assets]')) return;
+    if (!f.matches?.('[data-eq-form]')) return;
     e.preventDefault();
-    if (f.matches('[data-m3d-assets]')) {
-      const input = f.querySelector('input'), btn = f.querySelector('button');
-      btn.disabled = true;
-      m3dSettings({assetsBase: input.value.trim()}).then(st => {
-        input.value = st.assetsBase;
-        toast(T('Saved. Reload the page to use it.'));
-      }).catch(err => toast(err.code === 'bad_request' ? T('That isn’t an https:// address of a folder.') : (ERR[err.code] || ERR.internal)))
-        .finally(() => { btn.disabled = false; });
-    }
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
@@ -9367,12 +9295,6 @@
       const on = b.checked;
       api('/api/backup/settings', {on}).then(v => { if (S.state) S.state.backupService = v; })
         .catch(e => { b.checked = !on; toast(ERR[e.code] || ERR.internal); }).finally(() => { S.mainKey = ''; renderMain(); });
-      return;
-    }
-    if (a === 'm3d-six') {                      // saved in data/config.json as models3d.six (false only)
-      const on = b.checked;
-      m3dSettings({six: on}).catch(e => { b.checked = !on; toast(ERR[e.code] || ERR.internal); })
-        .finally(() => { for (const x of $$('[data-act="m3d-six"]')) x.checked = !!S.models3d?.six?.on; M3X = null; S.mainKey = ''; renderMain(); });
       return;
     }
     if (a === 'update-auto') {                  // saved in data/config.json as autoUpdate

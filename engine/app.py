@@ -4503,16 +4503,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, raw=garment_catalog())
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
-        if path == '/api/models3d':                    # View in 3D: its settings and GTA VI Explorer's model files (static)
+        if path == '/api/models3d':                    # 3D: where the Save Garage 3D models are (static)
             return self._send(200, models3d.index(CFG))
-        if path == '/api/models3d/file':               # one GTA VI Explorer model, fetched now from six.mics.dev, checked
-            try:
-                data = models3d.six_file(CFG, (parse_qs(url.query).get('f') or [''])[0], proxy=G.proxy or '')
-            except models3d.Refused as e:
-                return self._send({'models3d_off': 403, 'models3d_unknown': 404}.get(e.code, 502), {'error': e.code})
-            # the browser may keep it in its own cache (nothing is stored on disk here)
-            return self._send(200, raw=data, ctype='model/gltf-binary',
-                              headers={'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=604800'})
         if path == '/api/outfit-art':                  # local user-supplied outfit screenshots (read only, never cached)
             try:
                 return self._send(200, outfit_art_manifest())
@@ -4738,8 +4730,7 @@ class H(BaseHTTPRequestHandler):
             if STATE.get('localEdit'):
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
                                 '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart', '/api/update/install',
-                                '/api/outfit-editor/check', '/api/outfit-editor/import',      # these two write nothing
-                                '/api/models3d/settings') and not (STATE.get('xboxCloudSession') and path == '/api/patch-many'):
+                                '/api/outfit-editor/check', '/api/outfit-editor/import') and not (STATE.get('xboxCloudSession') and path == '/api/patch-many'):
                     raise Fail('selection_changed')
                 if path in ('/api/patch', '/api/restore', '/api/patch-many') and body.get('selectionId') != STATE['selectionId']:
                     raise Fail('selection_changed')
@@ -4801,22 +4792,6 @@ class H(BaseHTTPRequestHandler):
                 else:
                     save_config(**{BACKUP_SETTING: False})
                 return self._send(200, backup_state())
-            if path == '/api/models3d/settings':       # {"six": false} stops loading models from GTA VI Explorer;
-                six, base = body.get('six'), body.get('assetsBase')   # {"assetsBase": "https://.../"}, "" (off) or null (default)
-                if 'six' not in body and 'assetsBase' not in body:
-                    raise ValueError('six or assetsBase must be given')
-                if 'six' in body and not isinstance(six, bool):
-                    raise ValueError('six must be true or false')
-                cur = models3d.settings(CFG)
-                if 'six' in body:
-                    cur['six'] = six
-                if 'assetsBase' in body:
-                    cur['assetsBase'] = models3d.DEFAULT_ASSETS if base is None else models3d.clean_base(base)
-                if cur == {'six': True, 'assetsBase': models3d.DEFAULT_ASSETS}:
-                    save_config(remove=(models3d.SETTING,))   # the defaults: nothing to keep
-                else:
-                    save_config(**{models3d.SETTING: cur})
-                return self._send(200, models3d.settings(CFG))
             if path == '/api/update/check':            # check GitHub for a new version now
                 UPDATER.check_now()
                 return self._send(200, update_state())

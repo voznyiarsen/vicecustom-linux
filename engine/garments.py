@@ -26,11 +26,6 @@ WHERE EACH PART COMES FROM (the 'nameFrom' and 'grade' of a garment)
               (two independent proofs), 'ps5' (seen on a PS5) or 'candidate' (a likely reading, not
               proven). A candidate is never shown as a match.
   Costume pieces (in bundled outfits, no wardrobe row, no name) are listed with the outfits that hold them.
-
-LINKS
-  GTA VI Explorer (six.mics.dev) has a page per model. A named garment gets the file name of its model (garmentdata.LINKS),
-  for a link to that page; a bundled outfit may get the number of the game outfit with the same models (OUTFIT_LINKS).
-  The page shows the model in a colour the site picked, so a link is never a match. No picture or 3D file is bundled.
 """
 import re
 
@@ -42,8 +37,6 @@ import itemcatalog as IC
 import outfitdata as D
 
 FEATURE = 'garments'
-EXPLORER_ITEM = 'https://six.mics.dev/clothes?item='
-EXPLORER_OUTFIT = 'https://six.mics.dev/customize?who=%s&outfit=%d'
 GARMENT = re.compile(r'^garment_s01_([a-z]+)_((?:m|f)[a-z]?[0-9])_([0-9]{3})_([0-9]{3})$')
 WHO_CODE = {'L': 'lucia', 'J': 'jason'}
 BODY_WHO = {'mr1': 'jason', 'fr1': 'lucia'}
@@ -231,14 +224,6 @@ def _cat_for(t, cats):
     return next((c for p, c in TYPE_RULES if t.startswith(p)), 'other')
 
 
-def _link(name):
-    m = GARMENT.match(name or '')
-    if not m:
-        return None
-    d = G.LINKS.get('%s_%s_%s' % m.groups()[:3])
-    return d
-
-
 def build():
     """Every garment the app knows (the catalogue's wardrobe garments and piercings, the bundled outfits' garments and the
     garments only a name search found), the bundled outfits, the StateName words and the categories, for the page."""
@@ -290,18 +275,14 @@ def build():
              'colour': colour, 'cat': category, 'kind': e['k'] if e else ('clothing' if name else 'costume'), 'who': who,
              'slot': e['s'] if e else None,
              'tags': list(e.get('tg', [])) if e else [], 'inCatalogue': bool(e), 'outfits': in_outfits.get(h, []),
-             'states': states.get(h, []), 'note': ev.get('note'), 'link': _link(name),
-             'candidates': [G.LINKS[k] for k in ev.get('models', []) if k in G.LINKS],
+             'states': states.get(h, []), 'note': ev.get('note'),
              'hidesOutfit': hides.get(h, [])}                    # equip.HIDES: never written by the editors
         out.append({k: v for k, v in g.items() if v not in (None, [], False) or k in ('who', 'inCatalogue')})
-    outfits = [{'id': o['id'], 'who': o['who'], 'name': o['name'], 'slot': o['slot'], 'kits': o['kits'],
-                'explorer': G.OUTFIT_LINKS.get(o['id'])} for o in D.OUTFITS]
+    outfits = [{'id': o['id'], 'who': o['who'], 'name': o['name'], 'slot': o['slot'], 'kits': o['kits']} for o in D.OUTFITS]
     slots = sorted({g['slot'] for g in out if g.get('slot')})
     return {'feature': FEATURE, 'garments': out, 'outfits': outfits, 'states': STATES, 'categories': list(CATEGORIES),
             'slots': {s: equip.SLOT_NAME.get(int(s, 16)) for s in slots},
-            'explorer': {'item': EXPLORER_ITEM, 'outfit': EXPLORER_OUTFIT.replace('%s', '{who}').replace('%d', '{n}')},
-            'sources': {'names': 'NotHGM/gta6-hash-database (MIT): the game’s 3D model file names the search tries',
-                        'links': 'GTA VI Explorer (six.mics.dev): links to its model pages and outfit pages'}}
+            'sources': {'names': 'NotHGM/gta6-hash-database (MIT): the game’s 3D model file names the search tries'}}
 
 
 def info(h):
