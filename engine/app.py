@@ -25,7 +25,7 @@ elif os.name == 'nt':
     APP_SUPPORT = Path(os.environ.get('LOCALAPPDATA', str(Path.home())))
 else:
     APP_SUPPORT = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
-DATA = APP_SUPPORT / 'SaveGarage' if DESKTOP else ROOT / 'data'
+DATA = Path(os.environ['SAVEGARAGE_DATA']) if os.environ.get('SAVEGARAGE_DATA') else (APP_SUPPORT / 'SaveGarage' if DESKTOP else ROOT / 'data')
 # GarlicTransfer (Electron) user-data folder, used to reuse a pairing it already made.
 if MAC:
     GT_DIR = Path.home() / 'Library' / 'Application Support' / 'garlic-transfer'
@@ -2184,6 +2184,9 @@ def close_decrypted(selection):
             raise Fail('busy')
         if not STATE.get('localEdit') or selection != STATE['selectionId']:
             raise Fail('selection_changed')
+        if STATE.get('xboxCloudSession'):
+            xbox_cloud().leave_editor()
+            return
         STATE.update(LOCAL_PREVIOUS, localEdit=False)
         LOCAL_PREVIOUS.clear()
         STATE['selectionId'] = secrets.token_hex(12)
@@ -3103,6 +3106,18 @@ def same_subnet(host):
         return None
 
 
+_XBOX_CLOUD = None
+
+
+def xbox_cloud():
+    global _XBOX_CLOUD
+    with LOCK:
+        if _XBOX_CLOUD is None:
+            from xbox_cloud.controller import Controller
+            _XBOX_CLOUD = Controller(sys.modules[__name__])
+        return _XBOX_CLOUD
+
+
 def public_state(polling=False):
     with LOCK:
         s = json.loads(json.dumps({k: v for k, v in STATE.items()}))
@@ -3131,6 +3146,7 @@ def public_state(polling=False):
         if s['console']:
             s['console']['sameSubnet'] = same_subnet(s['console']['host'])
         s['job'] = json.loads(json.dumps(JOB)); s['job']['log'] = s['job']['log'][-40:]
+        s['xboxCloud'] = xbox_cloud().public()
         s['titles'] = GTA_TITLES
         s['rememberPairing'] = remember_pairing()
         s['canQuit'] = DESKTOP
@@ -4042,7 +4058,7 @@ class H(BaseHTTPRequestHandler):
         except ValueError:
             return False
         path = urlsplit(self.path).path
-        if not client.is_loopback and (path.startswith('/api/local-') or path in
+        if not client.is_loopback and (path.startswith(('/api/local-', '/api/xbox-cloud/')) or path in
                 ('/api/open-history', '/api/recover-slot', '/api/offline-backups', '/api/open-backup-slot')
                 or (STATE.get('localEdit') and path.startswith('/api/'))):
             return False
@@ -4310,6 +4326,15 @@ class H(BaseHTTPRequestHandler):
             return self._send(403, {'error': 'forbidden'})
         try:
             n = int(self.headers.get('Content-Length') or 0)
+            if urlsplit(self.path).path.startswith('/api/xbox-cloud/'):
+                if urlsplit(self.path).path == '/api/xbox-cloud/prepared':
+                    raw = self._octets(n, limit=xboxsave.MAX_FILE)
+                    container = parse_qs(urlsplit(self.path).query).get('container', [''])[0]
+                    return self._send(200, xbox_cloud().dispatch('prepared', {'container': container, 'data': raw}))
+                if not 0 <= n <= 131072:
+                    raise Fail('bad_request')
+                body = self._json_body(n)
+                return self._send(200, xbox_cloud().dispatch(urlsplit(self.path).path.rsplit('/', 1)[-1], body))
             if urlsplit(self.path).path.startswith(('/api/xbox/', '/api/platform/')):
                 return self._xbox('POST', urlsplit(self.path), n)
             if urlsplit(self.path).path.startswith('/api/local-enc/'):
@@ -4398,15 +4423,17 @@ class H(BaseHTTPRequestHandler):
             if STATE.get('localEdit'):
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
                                 '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart', '/api/update/install',
-                                '/api/outfit-editor/check', '/api/outfit-editor/import'):     # these two write nothing
+                                '/api/outfit-editor/check', '/api/outfit-editor/import') and not (STATE.get('xboxCloudSession') and path == '/api/patch-many'):     # these two write nothing
                     raise Fail('selection_changed')
-                if path in ('/api/patch', '/api/restore') and body.get('selectionId') != STATE['selectionId']:
+                if path in ('/api/patch', '/api/restore', '/api/patch-many') and body.get('selectionId') != STATE['selectionId']:
                     raise Fail('selection_changed')
                 if path == '/api/restore':
                     with LOCK:
                         if JOB['status'] == 'running':
                             raise Fail('busy')
-                        sl = STATE['slots'][0]
+                        sl = slot_by_file(body.get('slot')) if STATE.get('xboxCloudSession') else STATE['slots'][0]
+                        if sl is None:
+                            raise Fail('bad_slot')
                         (Path(STATE['session']) / 'edited' / sl['inner']).unlink(missing_ok=True)
                         sl.update(modified=False, applied=None, changes=[])
                         enc_refresh()

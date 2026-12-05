@@ -1736,3 +1736,33 @@ saved outfit, even acknowledged; Jason's sports gloves `0xD63D6549` are one). In
   other than 0, the slot's own, or an exact copy's), `bad_state`, `bad_label`, `hides_outfit` (`equip.HIDES`) and `slot_clash` (two
   garments at one wardrobe slot). Refusals add `slot_worn` (the character's ActiveOutfitSlot). In a save job the Outfit editor runs before Saved outfits, so a copy skips a slot the editor set; a slot
   both set here and cleared under Saved outfits is refused with `outfit_slot_twice`.
+
+
+## Windows Xbox cloud branch
+
+`state.xboxCloud` describes the Windows-native sign-in, explicit account confirmation, current download batch,
+recognised story saves (title, slot, percentage and timestamp), local folders and the most recent verified transfer.
+No credential or SAS URL is included. `state.xboxCloudSession` identifies an Xbox batch open in the local editor.
+The existing `selectionId` guard also protects multi-slot local Xbox edits.
+
+The following POST endpoints are loopback-only and use the same Host, Origin and desktop-session checks as local
+file editing. All jobs share the existing single-job lock; moving between screens neither cancels nor starts jobs.
+
+| Endpoint | Body | Result |
+|---|---|---|
+| `/api/xbox-cloud/app` | `{}` | Open the Windows Xbox app for manual sign-in/account switching. |
+| `/api/xbox-cloud/signin` | `{}` | Job: verify the Xbox app account against Microsoft's profile service and discover exact GTA VI metadata. |
+| `/api/xbox-cloud/confirm` | `{"titleId":"..."}` | Job: reconnect the displayed account and game, verifying cloud read permission. |
+| `/api/xbox-cloud/download` | `{}` | Job: full raw download, immutable hashes and a separate editable tree; replace the current list with this batch only. |
+| `/api/xbox-cloud/editor` | `{"fetchKeys":true}` | Job: open all recognised story saves through the existing local editor. Fetch format keys only when explicitly requested. |
+| `/api/xbox-cloud/backup` | `{}` | Job: choose a directory and copy the verified batch to its timestamped child folder. |
+| `/api/xbox-cloud/folder` | `{"which":"download"}` or `{"which":"backup"}` | Open that actual existing directory. |
+| `/api/xbox-cloud/prepared?container=...` | ASAV bytes, `application/octet-stream` | Job: authenticate and import a prepared story save into that existing slot, preserving other saved edits. |
+| `/api/xbox-cloud/upload` | `{}` | Job: validate story pairs, back up again, require matching account/game and cloud revisions, replace changed existing containers, read back to verify. |
+| `/api/xbox-cloud/restore` | `{}` | Job: restore all containers selected in the last send from its independent pre-write backup. |
+| `/api/xbox-cloud/leave` | `{}` | Job: keep the Xbox editing session and restore the previous PlayStation editor context. |
+
+`xboxCloud.transfer.status` is `running`, `verified` or `error`. A timer, HTTP acceptance or screen navigation is never
+evidence of a successful send. A failed or uncertain send keeps its pre-write recovery point when one exists. The
+Connected Storage journal is local runtime recovery data and contains no authentication credential. Uploads are not
+automatically retried. The existing local format APIs and PlayStation transfer endpoints keep their original meaning.

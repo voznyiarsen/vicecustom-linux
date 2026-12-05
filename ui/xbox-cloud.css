@@ -1,0 +1,15 @@
+/* Xbox branch uses the upstream typography, tokens and controls. */
+.sgxb-page .row { flex-wrap:wrap; gap:.8rem; margin-block:1.3rem; }
+.sgxb-saves { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1rem; margin-block:2rem; }
+.sgxb-saves .save { display:flex; flex-direction:column; align-items:start; text-align:start; gap:.5rem; cursor:default; }
+.sgxb-folder-button { background:none; border:0; padding:.5rem; border-radius:1rem; cursor:pointer; }
+.sgxb-folder-button:disabled { opacity:.4; cursor:default; }
+.sgxb-folder-button:focus-visible { outline:2px solid var(--accent,#ff4c9b); }
+.sgxb-path { overflow-wrap:anywhere; font-size:.9em; }
+.sgxb-message { color:var(--text-muted,#c4c1d8); margin-block:1.5rem; }
+.sgxb-editor-send { display:flex; justify-content:flex-end; margin-block:2rem; }
+.sgxb-send-controls { justify-content:center; }
+.sgxb-send-controls[hidden] { display:none; }
+.sgxb-page select { max-width:100%; margin:1rem; }
+
+.sgxb-upload-warning { width:100%; box-sizing:border-box; text-align:start; }
