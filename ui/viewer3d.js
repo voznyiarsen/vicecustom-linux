@@ -729,6 +729,23 @@ function rgbOnly(geo) {
   geo.setAttribute('color', new THREE.BufferAttribute(out, 3, a.normalized));
 }
 
+// the pieces of an assembled car that don't touch its body at all (a switch piece whose mount bone the file lacks
+// comes out at the skeleton's rest pose, floating beside the car: the self-check found one on the Lure Predator's
+// configuration 19, where SixNG's whole-car file has it on the bow). Wheels and decals are left to their own checks.
+export function unattached(car, margin = 0.15) {
+  car.updateMatrixWorld(true);
+  const body = new THREE.Box3(), out = [];
+  for (const o of car.children) if (o.userData.sgRole === 'body') body.union(new THREE.Box3().setFromObject(o, true));
+  if (body.isEmpty()) return out;
+  body.expandByScalar(margin);
+  for (const o of car.children) {
+    if (['body', 'wheel', 'decal'].includes(o.userData.sgRole)) continue;
+    const b = new THREE.Box3().setFromObject(o, true);
+    if (!b.isEmpty() && !b.intersectsBox(body)) out.push(o);
+  }
+  return out;
+}
+
 export class Showroom extends Viewer {
   constructor(host, {quality = 'web', spin, ...o} = {}) {
     // the Viewer's own floor stays off: the showroom has its own (stage()); quality is set below, by setQuality
@@ -806,6 +823,7 @@ export class Showroom extends Viewer {
     // body geometry this configuration leaves out (three.js names a node without [ ] . : /)
     const hide = new Set(hidden.map(n => THREE.PropertyBinding.sanitizeNodeName(String(n))));
     if (hide.size) car.traverse(o => { if (hide.has(o.name)) o.visible = false; });
+    for (const o of unattached(car)) o.visible = false;
     const view = keepView && this.vehicle ? {t: this.controls.target.clone(), p: this.camera.position.clone(), home: this.home} : null;
     this.setSirens(false);
     this.clear();
