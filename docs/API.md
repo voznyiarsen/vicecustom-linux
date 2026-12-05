@@ -799,7 +799,8 @@ While sending back, `job.progress` counts the files the PS5 confirms, each check
 the bytes that arrived against those sent. When the PS5 closes its side before every file is confirmed, the job waits
 for the rest at the stage `waiting_receipts` (part of "Sending your save" in the page's list of steps), which
 `/api/cancel` ends (with `upload_incomplete`). The 120 s wait restarts with each file or data chunk; when it runs out with files missing, the send
-ends with `upload_incomplete`, naming them. A new connection from the PS5 starts the count again, unless every file and
+ends with `upload_incomplete`, naming them. When every file is confirmed whole but the PS5 never sends its finish or close notification (GitHub issue
+#125), the send ends with `upload_unconfirmed` instead, with the same detail: the save is usually complete on the PS5. A new connection from the PS5 starts the count again, unless every file and
 the PS5's finish notification are in already; then nothing more is waited for. A close before any file arrived keeps
 the job waiting at `waiting_console` with `job.hint` `upload_no_files_yet` (unless a network hint above is showing); the
 next connection from the PS5, or a file arriving after all, clears it. When the PS5 made a request before that close

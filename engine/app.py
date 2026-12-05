@@ -3316,7 +3316,10 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
         if closed and finished and files == total:
             break
     if files and (files != total or not finished or not closed):
-        raise Fail('upload_incomplete', receipts_short(files, total, [p for k, p in expected if (k, p) not in completed]))
+        # Every file arrived whole (each receipt is checked against the manifest) but the PS5 never sent its finish or
+        # close: GitHub issue #125's save was in the game with every edit. Say that, not "only part of the save".
+        code = 'upload_unconfirmed' if files == total else 'upload_incomplete'
+        raise Fail(code, receipts_short(files, total, [p for k, p in expected if (k, p) not in completed]))
     if not (closed and finished and files == total):
         refused_key_request(t0)
         raise Fail('upload_failed', 'process ended')

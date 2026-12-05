@@ -3610,5 +3610,6 @@
 "Xbox cloud storage has no GTA VI saves for this account. Play GTA VI on the Xbox while online, save once, wait a minute for it to sync, then try again.": "Xbox 云存储中没有此账户的 GTA VI 存档。请在联网的 Xbox 上玩 GTA VI 并存档一次，等待一分钟完成同步后再试。",
 "The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "下载后云存档已发生变化。请重新下载，重做修改后再发送。",
 "Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "Xbox 云存储目前繁忙或不可用。请等几分钟后再试。",
-"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage 无法连接 Xbox 云存储。请检查网络连接、VPN 或防火墙后再试。"
+"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage 无法连接 Xbox 云存储。请检查网络连接、VPN 或防火墙后再试。",
+"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "所有文件都已到达 PS5，但 PS5 没有确认传输结束。请在 GTA VI 中载入存档：如果修改都在，就完成了。如果没有，请再发送一次。你的备份是安全的。"
 }

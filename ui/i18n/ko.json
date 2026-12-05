@@ -3607,5 +3607,6 @@
 "Xbox cloud storage has no GTA VI saves for this account. Play GTA VI on the Xbox while online, save once, wait a minute for it to sync, then try again.": "Xbox 클라우드 저장소에 이 계정의 GTA VI 세이브가 없습니다. Xbox에서 온라인 상태로 GTA VI를 플레이하며 한 번 저장하고, 동기화되도록 1분 기다린 뒤 다시 시도하세요.",
 "The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "다운로드한 뒤 클라우드 세이브가 바뀌었습니다. 다시 다운로드하고 편집을 다시 한 뒤 보내세요.",
 "Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "Xbox 클라우드 저장소가 지금 혼잡하거나 중단되었습니다. 몇 분 기다린 뒤 다시 시도하세요.",
-"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage가 Xbox 클라우드 저장소에 연결하지 못했습니다. 인터넷 연결, VPN 또는 방화벽을 확인한 뒤 다시 시도하세요."
+"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage가 Xbox 클라우드 저장소에 연결하지 못했습니다. 인터넷 연결, VPN 또는 방화벽을 확인한 뒤 다시 시도하세요.",
+"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "모든 파일이 PS5에 도착했지만 PS5가 전송 완료를 확인하지 않았습니다. GTA VI에서 세이브를 불러오세요. 편집 내용이 있으면 끝난 것입니다. 없으면 다시 보내세요. 백업은 안전합니다."
 }

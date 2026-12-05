@@ -3607,5 +3607,6 @@
 "Xbox cloud storage has no GTA VI saves for this account. Play GTA VI on the Xbox while online, save once, wait a minute for it to sync, then try again.": "لا توجد حفظات GTA VI لهذا الحساب في تخزين Xbox السحابي. العب GTA VI على Xbox وأنت متصل بالإنترنت، واحفظ مرة واحدة، وانتظر دقيقة حتى تتم المزامنة، ثم حاول مجددًا.",
 "The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "تغيّر الحفظ السحابي بعد تنزيله. نزّله مرة أخرى، وأعد تعديلاتك، ثم أرسله.",
 "Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "تخزين Xbox السحابي مشغول أو متوقف حاليًا. انتظر بضع دقائق، ثم حاول مجددًا.",
-"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "تعذّر على Save Garage الوصول إلى تخزين Xbox السحابي. تحقق من اتصالك بالإنترنت أو VPN أو جدار الحماية، ثم حاول مجددًا."
+"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "تعذّر على Save Garage الوصول إلى تخزين Xbox السحابي. تحقق من اتصالك بالإنترنت أو VPN أو جدار الحماية، ثم حاول مجددًا.",
+"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "وصلت كل الملفات إلى PS5، لكنه لم يؤكد انتهاء النقل. حمّل الحفظ في GTA VI: إذا كانت تعديلاتك موجودة فقد انتهيت. وإلا فأرسله مرة أخرى. نسختك الاحتياطية آمنة."
 }

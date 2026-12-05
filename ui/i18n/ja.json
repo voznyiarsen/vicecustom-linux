@@ -3607,5 +3607,6 @@
 "Xbox cloud storage has no GTA VI saves for this account. Play GTA VI on the Xbox while online, save once, wait a minute for it to sync, then try again.": "このアカウントの Xbox クラウドストレージに GTA VI のセーブがありません。Xbox でオンラインのまま GTA VI をプレイして一度セーブし、同期まで 1 分待ってから、もう一度お試しください。",
 "The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "ダウンロード後にクラウドのセーブが変更されました。もう一度ダウンロードし、編集をやり直してから送信してください。",
 "Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "Xbox クラウドストレージが混雑しているか停止しています。数分待ってから、もう一度お試しください。",
-"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage が Xbox クラウドストレージに接続できませんでした。インターネット接続、VPN、ファイアウォールを確認してから、もう一度お試しください。"
+"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage が Xbox クラウドストレージに接続できませんでした。インターネット接続、VPN、ファイアウォールを確認してから、もう一度お試しください。",
+"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "すべてのファイルが PS5 に届きましたが、PS5 が転送の完了を確認しませんでした。GTA VI でセーブをロードしてください。編集が反映されていれば完了です。反映されていなければ、もう一度送信してください。バックアップは無事です。"
 }
