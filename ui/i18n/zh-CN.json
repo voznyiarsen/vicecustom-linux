@@ -3586,5 +3586,22 @@
 "The Wardrobe’s 3D outfits come from Save Garage’s own 3D models at savegarage.dev, unless you set another address here. Empty it to turn them off. The page loads 3D models from that address and nowhere else, and asks it for its manifest.json. Nothing about you or your save is sent. A change takes effect when the page reloads.": "衣柜中的 3D 服装来自 savegarage.dev 上 Save Garage 自己的 3D 模型,除非你在此设置其他地址。清空即可关闭。页面只从该地址加载 3D 模型,并向它请求 manifest.json。不会发送任何关于你或你的存档的信息。更改在页面重新加载后生效。",
 "The Wardrobe’s 3D outfits use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev, not bundled with the app. They are decoded with meshoptimizer by Arseny Kapoulkine, MIT licence.": "衣柜中的 3D 服装使用 Save Garage 自己的 3D 模型,从游戏文件导出并托管在 savegarage.dev,未随应用附带。它们由 Arseny Kapoulkine 的 meshoptimizer 解码,MIT 许可证。",
 "The Outfit editor and Saved outfits show Lucia or Jason in 3D wearing the outfit. Those models are Save Garage’s own, exported from the game’s files and hosted at savegarage.dev/assets3d/: the page asks for them when you open an outfit, with nothing about you or your save. A piece without a model is marked “No 3D model”; without the models the outfit shows as a list.": "服装编辑器和已保存的服装会以 3D 显示穿着该服装的 Lucia 或 Jason。这些模型是 Save Garage 自己的,从游戏文件导出并托管在 savegarage.dev/assets3d/:打开服装时页面才请求它们,不带任何关于你或你的存档的信息。没有模型的服装会标为“无 3D 模型”;没有模型时,服装以列表显示。",
-"Body shapes are approximate: some clothes don’t follow them exactly.": "体型为近似效果:部分服装不能完全贴合。"
+"Body shapes are approximate: some clothes don’t follow them exactly.": "体型为近似效果:部分服装不能完全贴合。",
+"Dress in 3D": "3D 换装",
+"Pick a garment and its colour for each part of the body: it goes on the model at once and into this outfit, in place of what that part wore. Undo steps back. Only garments with a 3D model are listed; Check the changes says if the game would refuse one.": "为每个身体部位选择一件服装和颜色:它会立即穿到模型上,并替换该部位原来的服装进入这套服装。撤销可后退一步。只列出有 3D 模型的服装;“检查更改”会告诉你游戏是否会拒绝其中某件。",
+"Part of the body": "身体部位",
+"Search these garments": "搜索这些服装",
+"Take this part off": "脱下此部位",
+"No garment matches.": "没有匹配的服装。",
+"colour": "颜色",
+"colours": "颜色",
+"Jackets and coats": "夹克和外套",
+"Full outfits": "全身服装",
+"Hats": "帽子",
+"Gloves": "手套",
+"Watches": "手表",
+"Bracelets": "手链",
+"Accessories": "配饰",
+"3D only": "仅 3D",
+"Struck-through colours aren’t in Save Garage’s catalogue for this character: they show on the model, but Check the changes refuses them, so the outfit can’t be saved with them.": "带删除线的颜色不在 Save Garage 为该角色准备的目录中:它们会显示在模型上,但“检查更改”会拒绝它们,因此无法用它们保存服装。"
 }

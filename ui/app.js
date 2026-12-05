@@ -2694,7 +2694,10 @@
           const e = list.map(i => G[i]).find(g => g && g.character === w && g.item_id === id && tiers(g));
           if (!e) continue;
           out.items[w][id] = {src: tiers(e), slot: typeof e.slot === 'string' ? e.slot.slice(0, 40) : '', layer: hex(e.layer, 8) ? e.layer : '',
-            hides: hides(e.hides), rgb: rgb(e.preset_rgb), tint: e.colours_baked === false ? rgb(e.preset_rgb) : null, hair: e.strand_hair === true};
+            hides: hides(e.hides), rgb: rgb(e.preset_rgb), tint: e.colours_baked === false ? rgb(e.preset_rgb) : null, hair: e.strand_hair === true,
+            drawable: hex(e.drawable_hash, 8) ? e.drawable_hash : id, body: e.kind === 'body',
+            tag: typeof e.colour_tag === 'string' ? e.colour_tag.slice(0, 24) : '',
+            n: typeof e.hash_db?.name === 'string' && /^[a-z0-9_]{1,80}$/.test(e.hash_db.name) ? e.hash_db.name : ''};
           out.garments[id] ||= {src: out.items[w][id].src.web, slot: out.items[w][id].slot, tint: out.items[w][id].tint};
         }
         // the game's whole story looks (hd only): per character, by the game's outfit id
@@ -3148,9 +3151,13 @@
     else if (a === 'w3d-zoom') w3dView('zoom', Number(b.dataset.dir));
     else if (a === 'w3d-reset') w3dView('reset');
     else if (a === 'w3d-here') { W3.key = b.dataset.key; w3dMount(); W3.host?.focus({preventScroll: true}); }
+    else if (a === 'w3d-slot') { (W3.dress ||= {}).slot = b.dataset.slot; W3.dress.q = ''; W3.dress.limit = W3D_PAGE; wdRender(true); $(`[data-act="w3d-slot"][data-slot="${b.dataset.slot}"]`)?.focus({preventScroll: true}); }
+    else if (a === 'w3d-more') { W3.dress.limit += W3D_PAGE; wdRender(true); }
+    else if (a === 'w3d-wear' || a === 'w3d-off') w3dDress(a, b);
   }
   async function w3dChange(el) {
     const k = el.dataset.w3d;
+    if (k === 'q') return;
     if (k === 'lights') { W3.lights = el.value === 'room' ? 'room' : 'studio'; W3.viewer?.setLights(W3.lights); return; }
     if (k === 'quality') {
       try { localStorage.setItem(M3D_Q, el.value === 'web' ? 'web' : 'hd'); } catch { /* storage off: this page only */ }
@@ -3164,6 +3171,94 @@
       S.mainKey = ''; renderMain();
       $('[data-w3d="pose"]')?.focus({preventScroll: true});
     }
+  }
+
+  // ---- Dress in 3D (Outfit editor, an outfit slot): every garment the 3D models have for the character, by part of
+  // the body, each in its colours (the game's colour variants, each its own wardrobe item). Picking one puts it on the
+  // model and into the slot's draft through the Outfit editor's own path (oeSet: Undo, Check and the engine's refusals
+  // apply as for any other change), replacing what that part of the body wore. Built from the manifest only.
+  const W3_SLOTS = [['top', 'Tops'], ['outer', 'Jackets and coats'], ['full', 'Full outfits'], ['bottom', 'Bottoms'], ['feet', 'Shoes'],
+    ['hat', 'Hats'], ['mask', 'Masks'], ['gloves', 'Gloves'], ['neck', 'Neck'], ['watch', 'Watches'], ['bracelet', 'Bracelets'], ['accessory', 'Accessories']];
+  const W3D_PAGE = 24;
+  let W3C = null;                                 // {who: Map slot -> [{drawable, ids: [item ids]}]}, from the manifest
+  function w3dCatalog(who) {
+    const A = S.models3d?.manifest;
+    if (!A?.web3d) return null;
+    if (W3C?.src === A && W3C[who]) return W3C[who];
+    if (W3C?.src !== A) W3C = {src: A};
+    const by = new Map();
+    for (const [id, g] of Object.entries(A.items[who] || {})) {
+      if (g.body || g.hair || !W3_SLOTS.some(([k]) => k === g.slot)) continue;
+      const list = by.get(g.slot) || (by.set(g.slot, new Map()), by.get(g.slot));
+      (list.get(g.drawable) || (list.set(g.drawable, []), list.get(g.drawable))).push(id);
+    }
+    const out = new Map();
+    for (const [slot, m] of by) out.set(slot, [...m].map(([drawable, ids]) => ({drawable, ids: ids.sort(), name: w3dName(ids[0], who)})).sort((a, b) => a.name.localeCompare(b.name)));
+    return (W3C[who] = out);
+  }
+  // a garment's name: the catalogue's (the game's text or its readable name), else its type from the model's name
+  function w3dName(id, who) {
+    const p = gnParts(id);
+    if (p) return p[0];
+    const e = WDX?.byId?.get(id);
+    if (e) return wdName(e, S.catalog?.types || {});
+    const n = w3dItem(who, id)?.n || '', g = /^garment_s01_([a-z]+)_/.exec(n);
+    if (g) { const t = S.catalog?.types?.[g[1]] || g[1]; return t.charAt(0).toUpperCase() + t.slice(1); }
+    return '0x' + id.toUpperCase();
+  }
+  const w3dRgb = g => Array.isArray(g?.rgb) ? `rgb(${g.rgb.join(' ')})` : typeof g?.rgb === 'string' ? g.rgb : 'var(--sg-surface-1)';
+  // whether Save Garage would write a garment into this character's outfit: the catalogue has it for them, or the game
+  // has written it for them (the Outfit editor's own rule, oeFind); the others show on the model only
+  const w3dWritable = (c, who, id) => { const e = WDX?.byId?.get(id); return !!(c?.shown?.[id] || (e && e.l === 4 && e.c.includes(who === 'jason' ? 'J' : 'L'))); };
+  function w3dDressHtml(who, kits, c) {
+    const cat = w3dCatalog(who);
+    if (!cat || !cat.size) return '';
+    const D = W3.dress ||= {slot: 'top', q: '', limit: W3D_PAGE};
+    const slots = W3_SLOTS.filter(([k]) => cat.has(k));
+    if (!cat.has(D.slot)) D.slot = slots[0][0];
+    const worn = new Set(kits.map(k => k[0])), q = D.q.trim().toLowerCase();
+    const wornIn = slot => kits.filter(([id]) => w3dItem(who, id)?.slot === slot).length;
+    const ok = id => w3dWritable(c, who, id);
+    const all = cat.get(D.slot).filter(x => !q || x.name.toLowerCase().includes(q) || x.ids.some(id => id.includes(q.replace(/^0x/, ''))))
+      .sort((a, b) => b.ids.some(ok) - a.ids.some(ok));
+    const shown = all.slice(0, D.limit);
+    const row = x => {
+      const on = x.ids.find(id => worn.has(id));
+      const sw = x.ids.map((id, i) => { const g = w3dItem(who, id), pressed = worn.has(id), only = !ok(id);
+        const lab = `${x.name}: ${T('colour')} ${i + 1}/${x.ids.length}${g.tag ? ', ' + g.tag : ''}${only ? ', ' + T('3D only') : ''}`;
+        return `<button type="button" class="w3d-sw${pressed ? ' is-on' : ''}${only ? ' is-x' : ''}" style="--sw: ${esc(w3dRgb(g))}" data-act="w3d-wear" data-id="${id}" aria-pressed="${pressed}" title="${esc(lab)}" aria-label="${esc(lab)}" data-no-i18n></button>`; }).join('');
+      return `<li class="w3d-g${on ? ' is-on' : ''}"><span class="w3d-g-nm" data-no-i18n>${esc(x.name)}</span>${on ? '<span class="ga-flag new">Worn</span>' : ''}
+        <span class="w3d-sws" role="group" aria-label="${esc(`${x.name}: ${T('colours')}`)}" data-no-i18n>${sw}</span></li>`;
+    };
+    return `<section class="w3d-dress" aria-labelledby="w3d-dress-h">
+      <h5 class="oe-sub" id="w3d-dress-h">Dress in 3D</h5>
+      <p class="note">Pick a garment and its colour for each part of the body: it goes on the model at once and into this outfit, in place of what that part wore. Undo steps back. Only garments with a 3D model are listed; Check the changes says if the game would refuse one.</p>
+      <p class="note w3d-key"><span class="w3d-sw is-x" aria-hidden="true"></span> Struck-through colours aren’t in Save Garage’s catalogue for this character: they show on the model, but Check the changes refuses them, so the outfit can’t be saved with them.</p>
+      <div class="w3d-slots" role="group" aria-label="${esc(T('Part of the body'))}">${slots.map(([k, l]) => `<button type="button" class="w3d-slot" data-act="w3d-slot" data-slot="${k}" aria-pressed="${D.slot === k}"><span>${esc(l)}</span> <span class="w3d-n" data-no-i18n>${nf.format(cat.get(k).length)}</span>${wornIn(k) ? '<span class="w3d-dot" aria-hidden="true"></span>' : ''}</button>`).join('')}</div>
+      <div class="w3d-dress-bar"><span class="search">${ic('search')}<input type="search" class="in" data-w3d="q" aria-label="${esc(T('Search these garments'))}" placeholder="${esc(T('Search these garments'))}" value="${esc(D.q)}" autocomplete="off" spellcheck="false"></span>
+        ${wornIn(D.slot) ? `<button type="button" class="btn small quiet" data-act="w3d-off" data-slot="${D.slot}">${ic('minus')}<span>Take this part off</span></button>` : ''}</div>
+      ${shown.length ? `<ul class="w3d-gs">${shown.map(row).join('')}</ul>` : '<p class="note">No garment matches.</p>'}
+      ${all.length > shown.length ? `<div class="more"><button class="btn small" data-act="w3d-more">${esc(`Show more (${nf.format(all.length - shown.length)} left)`)}</button></div>` : ''}
+    </section>`;
+  }
+  // a pick: into the outfit slot being edited, in place of what that part of the body wore (an accessory: the same
+  // accessory in another colour), or that part taken off
+  function w3dDress(a, b) {
+    const s = slotOf(S.slot), who = S.wd.who, c = s && oeChar(s.file, who), sel = s && OE.sel[s.file]?.[who];
+    if (!c || !sel || sel === 'current') return;
+    const t = oeNow(s.file, who, c, sel) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
+    const same = (g, x) => x && (g.slot === 'accessory' ? x.drawable === g.drawable : x.slot === g.slot);
+    let kits = t.kits;
+    if (a === 'w3d-off') kits = kits.filter(([id]) => w3dItem(who, id)?.slot !== b.dataset.slot);
+    else {
+      const id = b.dataset.id, g = w3dItem(who, id);
+      if (!g || kits.some(k => k[0] === id)) return;
+      const seen = [c.current, ...c.slots].flatMap(x => x?.kits || []).find(k => k.id === id);
+      kits = [...kits.filter(([k]) => !same(g, w3dItem(who, k))), [id, seen?.state || c.shown?.[id]?.[0] || '44e21c90']];
+    }
+    oeSet(s.file, who, sel, {...t, kits});
+    wdRender(true);
+    $(a === 'w3d-off' ? '[data-act="w3d-slot"][aria-pressed="true"]' : `[data-act="w3d-wear"][data-id="${CSS.escape(b.dataset.id)}"]`)?.focus({preventScroll: true});
   }
 
   const outfitArtSlug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -4335,6 +4430,7 @@
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>${esc(`Slot ${i + 1}`)}${x.t ? `: <span${x.name === 'Outfit' ? '' : ' data-no-i18n'}>${esc(x.name)}</span>` : ''}</h4>${edited ? '<span class="ga-flag new">Edited</span>' : ''}${x.t ? '' : '<span class="ga-flag">Empty</span>'}</div>
         ${c.slots[i].listed === false ? '<p class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</p>' : ''}
         ${slotPreview}
+        ${w3dReady(who) ? w3dDressHtml(who, kits, c) : ''}
         <div class="oe-meta"><label class="ga-sel oe-name"><span>Name</span><select data-oe="label"><option value="00000000" ${!t || t.label === '00000000' ? 'selected' : ''}>(none: empty slot)</option>${labels}</select></label>
           <label class="ga-sel oe-flag"><span>Flag</span><input type="number" class="in" inputmode="numeric" min="0" max="999" step="1" data-oe="flag" value="${t?.flag || 0}" aria-describedby="oe-flag-help" ${t?.kits?.length ? '' : 'disabled'}></label>
           <p class="note" id="oe-flag-help">The flag’s meaning is unknown; only 0, or the value the game already wrote for this outfit, is written.</p></div>
@@ -9817,6 +9913,12 @@
       clearTimeout(oeTimer);
       oeTimer = setTimeout(() => { EQ.q = el.value; const pos = el.selectionStart; wdRender(true);
         const n = $('[data-eq-q]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
+      return;
+    }
+    if (el.dataset?.w3d === 'q') {                   // Dress in 3D: the garments of one part of the body, by name
+      clearTimeout(oeTimer);
+      oeTimer = setTimeout(() => { (W3.dress ||= {}).q = el.value; W3.dress.limit = W3D_PAGE; const pos = el.selectionStart; wdRender(true);
+        const n = $('[data-w3d="q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
       return;
     }
     if (el.dataset?.oe !== 'q') return;

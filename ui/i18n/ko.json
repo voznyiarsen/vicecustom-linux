@@ -3583,5 +3583,22 @@
 "The Wardrobe’s 3D outfits come from Save Garage’s own 3D models at savegarage.dev, unless you set another address here. Empty it to turn them off. The page loads 3D models from that address and nowhere else, and asks it for its manifest.json. Nothing about you or your save is sent. A change takes effect when the page reloads.": "옷장의 3D 의상은 여기에서 다른 주소를 설정하지 않는 한 savegarage.dev에 있는 Save Garage 자체 3D 모델을 사용합니다. 비우면 꺼집니다. 페이지는 그 주소에서만 3D 모델을 불러오고 manifest.json을 요청합니다. 사용자나 세이브에 관한 정보는 보내지 않습니다. 변경 사항은 페이지를 다시 불러오면 적용됩니다.",
 "The Wardrobe’s 3D outfits use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev, not bundled with the app. They are decoded with meshoptimizer by Arseny Kapoulkine, MIT licence.": "옷장의 3D 의상은 게임 파일에서 내보내 savegarage.dev에 올린 Save Garage 자체 3D 모델을 사용하며, 앱에 포함되어 있지 않습니다. Arseny Kapoulkine의 meshoptimizer(MIT 라이선스)로 디코딩합니다.",
 "The Outfit editor and Saved outfits show Lucia or Jason in 3D wearing the outfit. Those models are Save Garage’s own, exported from the game’s files and hosted at savegarage.dev/assets3d/: the page asks for them when you open an outfit, with nothing about you or your save. A piece without a model is marked “No 3D model”; without the models the outfit shows as a list.": "의상 편집기와 저장된 의상에서는 루시아 또는 제이슨이 그 의상을 입은 모습을 3D로 보여 줍니다. 이 모델은 Save Garage 자체 모델로, 게임 파일에서 내보내 savegarage.dev/assets3d/에 올려 두었습니다. 의상을 열면 페이지가 모델을 요청하며, 사용자나 세이브에 관한 정보는 보내지 않습니다. 모델이 없는 아이템에는 “3D 모델 없음”이 표시되고, 모델이 없으면 의상이 목록으로 표시됩니다.",
-"Body shapes are approximate: some clothes don’t follow them exactly.": "체형은 근사치입니다. 일부 옷은 체형을 정확히 따르지 않습니다."
+"Body shapes are approximate: some clothes don’t follow them exactly.": "체형은 근사치입니다. 일부 옷은 체형을 정확히 따르지 않습니다.",
+"Dress in 3D": "3D로 입히기",
+"Pick a garment and its colour for each part of the body: it goes on the model at once and into this outfit, in place of what that part wore. Undo steps back. Only garments with a 3D model are listed; Check the changes says if the game would refuse one.": "신체 부위마다 옷과 색을 고르면 바로 모델에 입혀지고, 그 부위가 입고 있던 것을 대신해 이 의상에 들어갑니다. 실행 취소로 한 단계 되돌릴 수 있습니다. 3D 모델이 있는 옷만 표시됩니다. 변경 사항 확인에서 게임이 거부할 옷이 있는지 알려 줍니다.",
+"Part of the body": "신체 부위",
+"Search these garments": "이 옷에서 검색",
+"Take this part off": "이 부위 벗기기",
+"No garment matches.": "일치하는 옷이 없습니다.",
+"colour": "색",
+"colours": "색상",
+"Jackets and coats": "재킷과 코트",
+"Full outfits": "전신",
+"Hats": "모자",
+"Gloves": "장갑",
+"Watches": "시계",
+"Bracelets": "팔찌",
+"Accessories": "액세서리",
+"3D only": "3D 전용",
+"Struck-through colours aren’t in Save Garage’s catalogue for this character: they show on the model, but Check the changes refuses them, so the outfit can’t be saved with them.": "취소선이 그어진 색은 이 캐릭터용 Save Garage 카탈로그에 없습니다. 모델에는 보이지만 변경 사항 확인에서 거부되므로 그 색으로는 의상을 저장할 수 없습니다."
 }

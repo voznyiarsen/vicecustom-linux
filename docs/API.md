@@ -299,7 +299,9 @@ View in 3D (`engine/models3d.py`, the page's `ui/viewer3d.js`). Static, no save 
   The 3D outfit view (Outfit editor, Saved outfits) loads the character's base, binds each worn garment to its bones by
   name (a bone is shared only when its rest pose and parent match; the others are grafted under their parent), hides
   the triangles other worn pieces cover (`COLOR_1` regions against the `hides` masks of the mesh's layer), and adds the
-  base hair unless strand hair is worn. A body shape is a pose: per bone glTF TRS over the base's rest pose. Saved
+  base hair unless strand hair is worn. Dress in 3D (an outfit slot in the Outfit editor) lists the manifest's
+  garments per `slot` and drawable, each item id a colour (its `preset_rgb` the swatch); a pick is an Outfit editor
+  draft change like any other (same Check, refusals and Undo). A body shape is a pose: per bone glTF TRS over the base's rest pose. Saved
   outfits built from the game's own outfit (`gameOutfit`) show that whole look instead, on High detail. Quality: `hd`
   files on High detail (the default on a computer), the web tier on Light (the default on a phone, a small screen or a
   slow connection); the pick is kept in the browser. Colours are baked into the files; `preset_rgb` is applied only

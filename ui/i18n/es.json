@@ -3583,5 +3583,22 @@
 "The Wardrobe’s 3D outfits come from Save Garage’s own 3D models at savegarage.dev, unless you set another address here. Empty it to turn them off. The page loads 3D models from that address and nowhere else, and asks it for its manifest.json. Nothing about you or your save is sent. A change takes effect when the page reloads.": "Los atuendos 3D del Vestuario vienen de los modelos 3D propios de Save Garage en savegarage.dev, salvo que pongas otra dirección aquí. Déjalo vacío para desactivarlos. La página carga modelos 3D solo de esa dirección y le pide su manifest.json. No se envía nada sobre ti ni tu partida. Un cambio se aplica al recargar la página.",
 "The Wardrobe’s 3D outfits use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev, not bundled with the app. They are decoded with meshoptimizer by Arseny Kapoulkine, MIT licence.": "Los atuendos 3D del Vestuario usan los modelos 3D propios de Save Garage, exportados de los archivos del juego y alojados en savegarage.dev, no incluidos en la app. Se descodifican con meshoptimizer de Arseny Kapoulkine, licencia MIT.",
 "The Outfit editor and Saved outfits show Lucia or Jason in 3D wearing the outfit. Those models are Save Garage’s own, exported from the game’s files and hosted at savegarage.dev/assets3d/: the page asks for them when you open an outfit, with nothing about you or your save. A piece without a model is marked “No 3D model”; without the models the outfit shows as a list.": "El editor de atuendos y Atuendos guardados muestran a Lucia o Jason en 3D con el atuendo puesto. Esos modelos son de Save Garage, exportados de los archivos del juego y alojados en savegarage.dev/assets3d/: la página los pide al abrir un atuendo, sin nada sobre ti ni tu partida. Una prenda sin modelo aparece marcada como «Sin modelo 3D»; sin los modelos, el atuendo se muestra como lista.",
-"Body shapes are approximate: some clothes don’t follow them exactly.": "Las complexiones son aproximadas: algunas prendas no las siguen del todo."
+"Body shapes are approximate: some clothes don’t follow them exactly.": "Las complexiones son aproximadas: algunas prendas no las siguen del todo.",
+"Dress in 3D": "Vestir en 3D",
+"Pick a garment and its colour for each part of the body: it goes on the model at once and into this outfit, in place of what that part wore. Undo steps back. Only garments with a 3D model are listed; Check the changes says if the game would refuse one.": "Elige una prenda y su color para cada parte del cuerpo: aparece al instante en el modelo y entra en este atuendo, en lugar de lo que llevaba esa parte. Deshacer retrocede un paso. Solo se listan prendas con modelo 3D; Comprobar los cambios dice si el juego rechazaría alguna.",
+"Part of the body": "Parte del cuerpo",
+"Search these garments": "Buscar en estas prendas",
+"Take this part off": "Quitar esta parte",
+"No garment matches.": "Ninguna prenda coincide.",
+"colour": "color",
+"colours": "colores",
+"Jackets and coats": "Chaquetas y abrigos",
+"Full outfits": "Conjuntos completos",
+"Hats": "Sombreros y gorras",
+"Gloves": "Guantes",
+"Watches": "Relojes",
+"Bracelets": "Pulseras",
+"Accessories": "Accesorios",
+"3D only": "solo 3D",
+"Struck-through colours aren’t in Save Garage’s catalogue for this character: they show on the model, but Check the changes refuses them, so the outfit can’t be saved with them.": "Los colores tachados no están en el catálogo de Save Garage para este personaje: se ven en el modelo, pero Comprobar los cambios los rechaza, así que el atuendo no se puede guardar con ellos."
 }

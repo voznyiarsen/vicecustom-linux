@@ -3583,5 +3583,22 @@
 "The Wardrobe’s 3D outfits come from Save Garage’s own 3D models at savegarage.dev, unless you set another address here. Empty it to turn them off. The page loads 3D models from that address and nowhere else, and asks it for its manifest.json. Nothing about you or your save is sent. A change takes effect when the page reloads.": "De 3D-outfits van de Garderobe komen uit Save Garages eigen 3D-modellen op savegarage.dev, tenzij je hier een ander adres instelt. Maak het leeg om ze uit te zetten. De pagina laadt 3D-modellen alleen van dat adres en vraagt daar om de manifest.json. Er wordt niets over jou of je save verstuurd. Een wijziging werkt zodra de pagina opnieuw laadt.",
 "The Wardrobe’s 3D outfits use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev, not bundled with the app. They are decoded with meshoptimizer by Arseny Kapoulkine, MIT licence.": "De 3D-outfits van de Garderobe gebruiken Save Garages eigen 3D-modellen, geëxporteerd uit de spelbestanden en gehost op savegarage.dev, niet meegeleverd met de app. Ze worden gedecodeerd met meshoptimizer van Arseny Kapoulkine, MIT-licentie.",
 "The Outfit editor and Saved outfits show Lucia or Jason in 3D wearing the outfit. Those models are Save Garage’s own, exported from the game’s files and hosted at savegarage.dev/assets3d/: the page asks for them when you open an outfit, with nothing about you or your save. A piece without a model is marked “No 3D model”; without the models the outfit shows as a list.": "De Outfit-editor en Opgeslagen outfits tonen Lucia of Jason in 3D met de outfit aan. Die modellen zijn van Save Garage zelf, geëxporteerd uit de spelbestanden en gehost op savegarage.dev/assets3d/: de pagina vraagt erom als je een outfit opent, zonder iets over jou of je save. Een stuk zonder model is gemarkeerd met „Geen 3D-model”; zonder de modellen verschijnt de outfit als lijst.",
-"Body shapes are approximate: some clothes don’t follow them exactly.": "Lichaamsvormen zijn bij benadering: sommige kleding volgt ze niet precies."
+"Body shapes are approximate: some clothes don’t follow them exactly.": "Lichaamsvormen zijn bij benadering: sommige kleding volgt ze niet precies.",
+"Dress in 3D": "Aankleden in 3D",
+"Pick a garment and its colour for each part of the body: it goes on the model at once and into this outfit, in place of what that part wore. Undo steps back. Only garments with a 3D model are listed; Check the changes says if the game would refuse one.": "Kies voor elk deel van het lichaam een kledingstuk en de kleur: het verschijnt meteen op het model en gaat in deze outfit, in plaats van wat dat deel droeg. Ongedaan maken zet een stap terug. Alleen kleding met een 3D-model staat in de lijst; Wijzigingen controleren zegt of het spel iets zou weigeren.",
+"Part of the body": "Deel van het lichaam",
+"Search these garments": "Zoek in deze kleding",
+"Take this part off": "Dit deel uittrekken",
+"No garment matches.": "Geen kledingstuk past.",
+"colour": "kleur",
+"colours": "kleuren",
+"Jackets and coats": "Jassen",
+"Full outfits": "Hele outfits",
+"Hats": "Hoeden en petten",
+"Gloves": "Handschoenen",
+"Watches": "Horloges",
+"Bracelets": "Armbanden",
+"Accessories": "Accessoires",
+"3D only": "alleen 3D",
+"Struck-through colours aren’t in Save Garage’s catalogue for this character: they show on the model, but Check the changes refuses them, so the outfit can’t be saved with them.": "Doorgestreepte kleuren staan niet in de catalogus van Save Garage voor dit personage: ze verschijnen op het model, maar Wijzigingen controleren weigert ze, dus de outfit kan er niet mee worden opgeslagen."
 }

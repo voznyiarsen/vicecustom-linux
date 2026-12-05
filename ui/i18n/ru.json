@@ -3583,5 +3583,22 @@
 "The Wardrobe’s 3D outfits come from Save Garage’s own 3D models at savegarage.dev, unless you set another address here. Empty it to turn them off. The page loads 3D models from that address and nowhere else, and asks it for its manifest.json. Nothing about you or your save is sent. A change takes effect when the page reloads.": "3D-наряды Гардероба берутся из собственных 3D-моделей Save Garage на savegarage.dev, если вы не укажете здесь другой адрес. Очистите поле, чтобы отключить их. Страница загружает 3D-модели только с этого адреса и запрашивает у него manifest.json. Ничего о вас или вашем сохранении не отправляется. Изменение вступит в силу после перезагрузки страницы.",
 "The Wardrobe’s 3D outfits use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev, not bundled with the app. They are decoded with meshoptimizer by Arseny Kapoulkine, MIT licence.": "3D-наряды Гардероба используют собственные 3D-модели Save Garage, экспортированные из файлов игры и размещённые на savegarage.dev, а не встроенные в приложение. Они распаковываются с помощью meshoptimizer Арсения Капулкина, лицензия MIT.",
 "The Outfit editor and Saved outfits show Lucia or Jason in 3D wearing the outfit. Those models are Save Garage’s own, exported from the game’s files and hosted at savegarage.dev/assets3d/: the page asks for them when you open an outfit, with nothing about you or your save. A piece without a model is marked “No 3D model”; without the models the outfit shows as a list.": "Редактор нарядов и Сохранённые наряды показывают Лусию или Джейсона в 3D в этом наряде. Эти модели собственные, у Save Garage: экспортированы из файлов игры и размещены на savegarage.dev/assets3d/. Страница запрашивает их, когда вы открываете наряд, без каких-либо данных о вас или вашем сохранении. Вещь без модели отмечена «Нет 3D-модели»; без моделей наряд показывается списком.",
-"Body shapes are approximate: some clothes don’t follow them exactly.": "Телосложения приблизительные: некоторая одежда повторяет их неточно."
+"Body shapes are approximate: some clothes don’t follow them exactly.": "Телосложения приблизительные: некоторая одежда повторяет их неточно.",
+"Dress in 3D": "Одеть в 3D",
+"Pick a garment and its colour for each part of the body: it goes on the model at once and into this outfit, in place of what that part wore. Undo steps back. Only garments with a 3D model are listed; Check the changes says if the game would refuse one.": "Выберите вещь и её цвет для каждой части тела: она сразу появится на модели и попадёт в этот наряд вместо того, что было на этой части. Отменить возвращает на шаг назад. В списке только вещи с 3D-моделью; Проверить изменения покажет, отклонит ли игра какую-то из них.",
+"Part of the body": "Часть тела",
+"Search these garments": "Искать среди этих вещей",
+"Take this part off": "Снять с этой части",
+"No garment matches.": "Ничего не найдено.",
+"colour": "цвет",
+"colours": "цвета",
+"Jackets and coats": "Куртки и пальто",
+"Full outfits": "Цельные наряды",
+"Hats": "Головные уборы",
+"Gloves": "Перчатки",
+"Watches": "Часы",
+"Bracelets": "Браслеты",
+"Accessories": "Аксессуары",
+"3D only": "только 3D",
+"Struck-through colours aren’t in Save Garage’s catalogue for this character: they show on the model, but Check the changes refuses them, so the outfit can’t be saved with them.": "Зачёркнутых цветов нет в каталоге Save Garage для этого персонажа: они видны на модели, но Проверить изменения их отклоняет, поэтому наряд с ними не сохранить."
 }

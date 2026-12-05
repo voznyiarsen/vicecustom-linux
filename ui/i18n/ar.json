@@ -3583,5 +3583,22 @@
 "The Wardrobe’s 3D outfits come from Save Garage’s own 3D models at savegarage.dev, unless you set another address here. Empty it to turn them off. The page loads 3D models from that address and nowhere else, and asks it for its manifest.json. Nothing about you or your save is sent. A change takes effect when the page reloads.": "تأتي أزياء خزانة الملابس ثلاثية الأبعاد من نماذج Save Garage الخاصة على savegarage.dev، ما لم تضع عنوانًا آخر هنا. أفرغ الحقل لإيقافها. تحمّل الصفحة النماذج ثلاثية الأبعاد من ذلك العنوان فقط، وتطلب منه ملف manifest.json. لا يُرسَل أي شيء عنك أو عن حفظك. يسري التغيير عند إعادة تحميل الصفحة.",
 "The Wardrobe’s 3D outfits use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev, not bundled with the app. They are decoded with meshoptimizer by Arseny Kapoulkine, MIT licence.": "تستخدم أزياء خزانة الملابس ثلاثية الأبعاد نماذج Save Garage الخاصة، المصدَّرة من ملفات اللعبة والمستضافة على savegarage.dev، وليست مضمَّنة في التطبيق. تُفكّ بواسطة meshoptimizer من Arseny Kapoulkine، برخصة MIT.",
 "The Outfit editor and Saved outfits show Lucia or Jason in 3D wearing the outfit. Those models are Save Garage’s own, exported from the game’s files and hosted at savegarage.dev/assets3d/: the page asks for them when you open an outfit, with nothing about you or your save. A piece without a model is marked “No 3D model”; without the models the outfit shows as a list.": "يعرض محرر الأزياء والأزياء المحفوظة لوسيا أو جيسون بالأبعاد الثلاثية وهو يرتدي الزي. هذه النماذج خاصة بـ Save Garage، مصدَّرة من ملفات اللعبة ومستضافة على savegarage.dev/assets3d/: تطلبها الصفحة عند فتح زي، دون أي شيء عنك أو عن حفظك. القطعة التي بلا نموذج معلَّمة بـ «لا يوجد نموذج ثلاثي الأبعاد»؛ ومن دون النماذج يظهر الزي كقائمة.",
-"Body shapes are approximate: some clothes don’t follow them exactly.": "أشكال الجسم تقريبية: بعض الملابس لا تتبعها تمامًا."
+"Body shapes are approximate: some clothes don’t follow them exactly.": "أشكال الجسم تقريبية: بعض الملابس لا تتبعها تمامًا.",
+"Dress in 3D": "التلبيس بالأبعاد الثلاثية",
+"Pick a garment and its colour for each part of the body: it goes on the model at once and into this outfit, in place of what that part wore. Undo steps back. Only garments with a 3D model are listed; Check the changes says if the game would refuse one.": "اختر قطعة ولونها لكل جزء من الجسم: تظهر على النموذج فورًا وتدخل في هذا الزي بدل ما كان يرتديه ذلك الجزء. التراجع يعود خطوة. لا تُعرض إلا القطع التي لها نموذج ثلاثي الأبعاد؛ وفحص التغييرات يخبرك إن كانت اللعبة سترفض إحداها.",
+"Part of the body": "جزء الجسم",
+"Search these garments": "ابحث في هذه القطع",
+"Take this part off": "انزع هذا الجزء",
+"No garment matches.": "لا توجد قطعة مطابقة.",
+"colour": "اللون",
+"colours": "الألوان",
+"Jackets and coats": "جاكيتات ومعاطف",
+"Full outfits": "أزياء كاملة",
+"Hats": "قبعات",
+"Gloves": "قفازات",
+"Watches": "ساعات",
+"Bracelets": "أساور",
+"Accessories": "إكسسوارات",
+"3D only": "ثلاثي الأبعاد فقط",
+"Struck-through colours aren’t in Save Garage’s catalogue for this character: they show on the model, but Check the changes refuses them, so the outfit can’t be saved with them.": "الألوان المشطوبة ليست في كتالوج Save Garage لهذه الشخصية: تظهر على النموذج، لكن فحص التغييرات يرفضها، فلا يمكن حفظ الزي بها."
 }
