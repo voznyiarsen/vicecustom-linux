@@ -30,8 +30,9 @@ JUGULAR = garage.J('jugular')                    # 0xf38c4245, garage_seen, no d
 ELEGY = garage.J('elegy')                        # the GTA+ Elegy as an edition car (and the base '90 Elegy)
 GPLUS = 0xa5e222d4                               # the GTA+ garage ("Crosstown Garage", Caledonia Boulevard)
 BALLER = 0x08852855                              # a garage_seen model with a stock build and a clean donor
-# the 14 garage_seen models no save and no stock build has a record for (3 Dec 2026)
-NO_RECORD_SEEN = {'Asterope GZ', 'Street Blazer', 'FAN-E', "'85 Emperor", 'Esskey', "'78 Journey", 'Jugular', 'Sojourn',
+# the garage_seen models no save and no stock build has a record for (14 on 3 Dec 2026; 13 since 1.51.0, whose
+# garagestock has the Esskey's PS5-tested build: tools/gen_garagestock_ps5.py)
+NO_RECORD_SEEN = {'Asterope GZ', 'Street Blazer', 'FAN-E', "'85 Emperor", "'78 Journey", 'Jugular', 'Sojourn',
                   'Nimbe', 'Ragno', "'86 Rancher", "'70 Reclaimer", "'82 Ruiner", 'Transient'}
 SAVES = '/home/helm/projects/gta-6-save/research_scratch/features/saves/'
 A0 = SAVES + 'A0'                                # owner's first save: no Elegy row at all, the GTA+ garage not owned

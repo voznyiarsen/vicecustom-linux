@@ -185,6 +185,16 @@
     save_tracker_too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
     save_tracker_layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.',
     save_record_shared: 'That car shares its record with another vehicle, so Save Garage won’t remove it. Reload the page and try again.',
+    // the 3D garage editor's mods and liveries (garage.py MODS): the page offers only what read() gives, so these come
+    // from a save or a copied edit that no longer fits
+    save_mod_unknown_slot: 'A mod is for a slot this car doesn’t have, so nothing was written. Reload the page and pick the mods again.',
+    save_mod_slot_twice: 'Two parts were picked for the same slot. A car takes one part per slot.',
+    save_mod_unknown_part: 'A mod picked isn’t one of the game’s parts for this car, so nothing was written.',
+    save_mod_wrong_slot: 'A part picked belongs to another slot of this car, so nothing was written.',
+    save_mod_tracker: 'A tracker isn’t a mod Save Garage writes.',
+    save_mod_no_stock: 'That slot always holds a part on this car, so it can’t be left empty. Pick one of its parts.',
+    save_mod_slot_locked: 'That slot holds a part the game manages itself on this car, so it is left alone.',
+    save_mod_no_record: 'A car added without a record has no parts to change. Pick the car record for it.',
     save_vehicle_active: 'That car is the one the game has a character driving, and the only one it tracks, so Save Garage leaves it. Switch to another car in the game and save, then try again.',
     save_remove_unsupported: 'That car has parts Save Garage doesn’t recognise, so it won’t remove it rather than risk the save. Reload the page and try again.',
     save_bad_spot: 'That spot isn’t one a car can go in. Reload the page and try again.',
@@ -314,7 +324,8 @@
     wd: {who: 'lucia', sub: 'clothing', cat: 'tops', gearCat: 'weapons', q: '', gun: null, partKind: '', game: false, story: false, watch: false, view: 'grid', ofQ: '', ofFilter: 'all', ofOpen: {}, limit: 120},
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: false, target: null, replaceFor: null, open: {},
                      sub: 'mine', mineQ: '', garageKey: '', looseFilter: '', propFilter: 'all',
-                     pol: {group: '', sel: null, want: false, tier: null, lights: true, cfg: {}, paint: {}}},
+                     pol: {group: '', sel: null, want: false, tier: null, lights: true, cfg: {}, paint: {}},
+                     ge: {sel: '', want: false, tier: null, cfg: {}, paint: {}}},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
     restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}, sideFrom: null, stall: null,
     ipv4: (() => { try { return localStorage.getItem(IPV4_KEY) === '1'; } catch { return false; } })(),
@@ -748,7 +759,8 @@
     if (pendingDec) showPendingDecrypt(pendingDec);
     if (newView && motionOK()) { main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering'); }   // a new screen rises in
     if (view === 'edit' && S.tab === 'teleport' && main.querySelector('[data-tpm-host]')) tpMount();   // the 3D map, moved into this drawing
-    if (main.querySelector('[data-gp3d-host]')) gpMount(); else if (GP.viewer || S.ga.pol.want) gpClose();   // the Garage's 3D editor
+    if (main.querySelector('[data-gp3d-host]')) gpMount(); else if (GP.viewer || S.ga.pol.want) gpClose();   // the Police section's 3D preview
+    if (main.querySelector('[data-ge3d-host]')) geMount(); else if (GE.viewer || S.ga.ge.want) geClose();   // the 3D garage editor
     if (view === 'edit') {                       // the save chosen stays in view in its row, which scrolls sideways on phones
       afterEdit(); main.querySelector('.saves .save[aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'}); window.scrollTo(0, scroll);
     }
@@ -4563,9 +4575,9 @@
   // the picks: cars to add (add), properties to give (give), plate and upgrade edits on parked cars by record id
   const GA_UP_LABELS = {turbo: 'Turbo', transmission: 'Transmission', nitrous: 'Nitrous'};
   const GA_UP_DETAIL = {turbo: 'Forced induction for stronger acceleration', transmission: 'Upgraded gearbox for quicker shifts', nitrous: 'Nitrous oxide boost system'};
-  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; return g; };
+  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; return g; };
   const gaUpCount = u => Object.values(u || {}).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0);
-  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + Object.keys(g?.untrack || {}).length + (g?.tracker ? 1 : 0);
+  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + Object.keys(g?.untrack || {}).length + (g?.tracker ? 1 : 0) + Object.keys(g?.mods || {}).length;
   // a pick's key: its spot (one car a spot), its edition car, or a car copied without a spot; uid keeps a pick's place and
   // its controls' ids while its spot changes
   const gaKey = a => a.edition ? 'e:' + a.model : a.spot ? 's:' + a.spot : 'a:' + a.model + ':' + a.uid;
@@ -4574,7 +4586,7 @@
   // the first free spot, and copying the same edit again adds no more of them
   function gaMerge(d, e) {
     const g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, exp: false, seq: 0}), had = {}, got = {};
-    g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {};
+    g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {};
     // untag and untrack name cars by record id of this save, as remove does: not carried to another save
     // remove and replace name a car by its record id or a spot of this save: they are not carried to another save (a
     // copy or a restore drops them), the way a spot is, so a car of another save is never taken out by mistake
@@ -4586,7 +4598,8 @@
       const pl = a.record === 'donor' && typeof a.plate === 'string' && a.plate ? gaParsePlate(a.plate) : null;
       gaPut(g, {model: m, ...(a.edition ? {edition: true} : {}), ...(a.spot ? {spot: String(a.spot)} : {}), ...(a.record ? {record: a.record === 'donor' ? 'donor' : 'none'} : {}),
         ...(pl && !pl.error ? {plate: gaPlateText(pl.l, pl.r)} : {}), ...(a.police === true && !a.edition ? {police: true, record: 'donor'} : {}),
-        ...(a.police === true && !a.edition && /^[0-9a-f]{8}$/.test(String(a.variant || '')) ? {variant: String(a.variant)} : {})});
+        ...(a.police === true && !a.edition && /^[0-9a-f]{8}$/.test(String(a.variant || '')) ? {variant: String(a.variant)} : {}),
+        ...(geModsOk(a.mods) && !a.edition ? {mods: geModsOk(a.mods)} : {})});
     }
     for (const pid of e.properties?.give || []) g.give[String(pid).toLowerCase()] = true;
     for (const p of e.plates || []) {
@@ -4597,6 +4610,10 @@
       const k = String(u?.key || '').toLowerCase();
       const ids = Array.isArray(u?.add) ? u.add.filter(x => x in GA_UP_LABELS) : [];
       if (/^[0-9a-f]{8}$/.test(k) && ids.length) g.upgrades[k] = [...new Set([...(g.upgrades[k] || []), ...ids])];
+    }
+    for (const m of e.mods || []) {               // the 3D garage editor's mods on parked cars (garage.py MODS)
+      const k = String(m?.key || '').toLowerCase(), set = geModsOk(m?.set);
+      if (/^[0-9a-f]{8}$/.test(k) && set) g.mods[k] = {...(g.mods[k] || {}), ...set};
     }
     if (e.experimental) g.exp = true;
     if (e.tracker === true) g.tracker = true;           // the tracker removal: gaTidy drops it where the save can't take it
@@ -4609,13 +4626,15 @@
     const rank = a => a.edition ? 0 : a.spot ? 1 : 2;
     const add = Object.values(g.add || {}).sort((a, b) => rank(a) - rank(b))
       .map(a => ({model: a.model, ...(a.edition ? {edition: true} : {}), ...(a.spot ? {spot: a.spot} : {}), ...(a.record ? {record: a.record} : {}),
-                  ...(a.plate && a.record === 'donor' ? {plate: a.plate} : {}), ...(a.police ? {police: true} : {}), ...(a.police && a.variant ? {variant: a.variant} : {})}));
+                  ...(a.plate && a.record === 'donor' ? {plate: a.plate} : {}), ...(a.police ? {police: true} : {}), ...(a.police && a.variant ? {variant: a.variant} : {}),
+                  ...(a.mods && Object.keys(a.mods).length && a.record === 'donor' && !a.edition ? {mods: {...a.mods}} : {})}));
     const give = Object.keys(g.give || {}), plates = Object.values(g.plates || {}).map(p => ({key: p.key, from: p.from, to: p.to}));
     const upgrades = Object.entries(g.upgrades || {}).filter(([, a]) => Array.isArray(a) && a.length).map(([key, add]) => ({key, add}));
     const remove = Object.values(g.remove || {}).map(r => r.ident);
     const replace = Object.values(g.replace || {}).map(r => ({key: r.ident, model: r.model, ...(r.police ? {police: true} : {}), ...(r.police && r.variant ? {variant: r.variant} : {})}));
     const untag = Object.keys(g.untag || {}), untrack = Object.keys(g.untrack || {});
-    return {...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
+    const mods = Object.entries(g.mods || {}).filter(([, x]) => x && Object.keys(x).length).map(([key, set]) => ({key, set: {...set}}));
+    return {...(mods.length ? {mods} : {}), ...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
             ...(upgrades.length ? {upgrades} : {}), ...(remove.length ? {remove} : {}), ...(replace.length ? {replace} : {}),
             ...(untag.length ? {untag} : {}), ...(untrack.length ? {untrack} : {}), ...(g.tracker ? {tracker: true} : {}), ...(g.exp ? {experimental: true} : {})};
   }
@@ -4623,7 +4642,8 @@
   const gaPlateNorm = t => { if (!t) return ''; const p = gaParsePlate(t); return p.error ? String(t) : gaPlateText(p.l, p.r); };
   const gaSig = e => e ? JSON.stringify([(e.add || []).map(a => [a.model, a.spot || '', a.record || '', !!a.edition, gaPlateNorm(a.plate), !!a.police, a.variant || '']).sort(), [...(e.properties?.give || [])].sort(), !!e.experimental,
     (e.plates || []).map(p => [p.key, gaPlateNorm(p.to)]).sort(), (e.upgrades || []).map(u => [u.key, [...(u.add || [])].sort()]).sort(),
-    [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model, !!r.police, r.variant || '']).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker, [...(e.untrack || [])].sort()]) : '';
+    [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model, !!r.police, r.variant || '']).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker, [...(e.untrack || [])].sort(),
+    (e.mods || []).map(m => [m.key, Object.entries(m.set || {}).sort()]).sort(), (e.add || []).map(a => Object.entries(a.mods || {}).sort())]) : '';
   // the save's data, indexed once: the properties by id, the models by id with their search text, in list order
   function gaIndex(G) {
     if (G._ix) return G._ix;
@@ -4675,6 +4695,8 @@
     // a replacement takes the add's checks (garage.py): an ungaragerable model needs the opt-in there too
     if (Object.values(g.replace || {}).some(r => { const m = X.byId.get(r.model); return m && m.tag === 'garage_unseen' && !m.special; })) return true;
     if (Object.values(g.add).some(a => a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental)) return true;
+    // mods and liveries from the 3D garage editor (garage.py MODS: experimental, not tested on a PS5)
+    if (Object.keys(g.mods || {}).length || Object.values(g.add).some(a => a.mods && Object.keys(a.mods).length)) return true;
     return Object.keys(g.give).some(pid => GA_EXP.has(X.props.get(pid)?.kind));
   }
   const gaCap = garage => Number(String(garage || '').slice(-1)) || 1;
@@ -4744,7 +4766,9 @@
     for (const k of Object.keys(g.untag || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.untagEdit)) delete g.untag[k];
     // a tracker removal only for a car read() still offers it on, and not on a car going out
     for (const k of Object.keys(g.untrack || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.trackerEdit)) delete g.untrack[k];
-    if (g.tracker && S.garage[file]?.tracker?.state !== 'available') delete g.tracker;   // the save has it, or can't take it yet
+    if (g.tracker && S.garage[file]?.tracker?.state !== 'available') delete g.tracker;
+    // mods only for a car read() still offers them on, and not on a car going out (garage.py MODS)
+    for (const k of Object.keys(g.mods || {})) if (going.has(k) || !Object.keys(g.mods[k] || {}).length || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.modEdit)) delete g.mods[k];   // the save has it, or can't take it yet
     for (let i = 0; i < 3; i++) {
       const plan = gaPlan(file);
       if (!plan.bad.length) break;
@@ -4796,9 +4820,10 @@
     const head = `<div class="section-head"><h2>Garage</h2>${riskTag('caution')}
         <p>Parks cars in free spots of the garages the save owns, adds edition cars, and gives garages and properties, each written the way the game writes it. Nothing is bought, and no money is spent.</p></div>`;
     if (G.problem) return head + `<div class="callout danger">${esc(ERR['save_' + G.problem] || ERR.save_layout_changed)}</div>`;
-    const plan = gaPlan(s.file), sub = ['mine', 'add', 'police', 'special', 'props'].includes(S.ga.sub) ? S.ga.sub : 'mine';
+    const plan = gaPlan(s.file), sub = ['mine', 'studio', 'add', 'police', 'special', 'props'].includes(S.ga.sub) ? S.ga.sub : 'mine';
     const body = sub === 'add' ? gaAddCar(s, plan)
       : sub === 'police' ? gaPolice(s, plan)
+      : sub === 'studio' ? geEditor(s, plan)
       : sub === 'special' ? gaEditions(s, plan) + gaSpecials(s, plan, true)
       : sub === 'props' ? gaProperties(s)
       : gaGarages(s, plan) + gaTracker(s);
@@ -4823,6 +4848,7 @@
     const addActive = !!(S.ga.replaceFor?.file === s.file || gaTarget(s.file, plan));
     const tabs = [
       ['mine', 'Your garages', 'car', nf.format(totalCars), mineStaged],
+      ['studio', '3D editor', 'eye', nf.format(geCars(s, plan).length), Object.keys(g.mods || {}).length + Object.values(g.add).filter(a => a.mods && Object.keys(a.mods).length).length],
       ['add', 'Add a car', 'plus', nf.format(visCatalog), addPicks, addActive],
       ['police', 'Police & emergency', 'wanted', nf.format((G.policeLooks || []).length), polPicks],
       ['special', 'Edition & Special', 'trophy', nf.format(edSpecCount), specPicks],
@@ -5689,8 +5715,7 @@
         : Object.keys(gv.configs).find(k => gv.configs[k].emergency) ?? Object.keys(gv.configs)[0];
       return {gv, cfg, exactCfg: String(look.config) === cfg};
     }
-    if (r?.src) return {six: r.src, link: r.link};
-    return {none: true, off: !!r?.off, link: r?.link || null};
+    return {none: true};                                    // our own models only (1.51.0)
   }
   function gpEditor(s) {
     const G = S.garage[s.file], P = S.ga.pol, look = gpLook(G, P.sel);
@@ -5702,17 +5727,15 @@
     const paint = P.paint[look.id] || (src.gv ? src.gv.configs[src.cfg]?.paint : null);
     const host = (() => { try { return new URL(S.models3d?.assets?.base || '').host; } catch { return ''; } })();
     const srcNote = src.gv ? `<span>${esc(T('Model from Save Garage 3D assets'))}</span> <span data-no-i18n>(${esc(host)})</span>.${src.exactCfg ? '' : ` <span>${esc(`This car’s game configuration isn’t in the 3D assets yet, so configuration ${src.cfg} is shown.`)}</span>`}`
-      : src.six ? '<span>Model from GTA VI Explorer (six.mics.dev): the plain car, without the police parts. Set a Save Garage 3D assets address under Help to see the police configuration.</span>'
-      : src.wait ? '<span>Looking for a 3D model…</span>'
-      : src.off ? '<span>Loading 3D models from GTA VI Explorer is off, and no Save Garage 3D assets address is set.</span>' : '<span>No 3D model is known for this car yet.</span>';
+      : src.wait ? '<span>Looking for a 3D model…</span>' : '<span>No 3D model yet.</span>';
     const dis = loaded && !GP.busy ? '' : 'disabled';
     const tool = (a, label, icon) => `<button type="button" class="btn small quiet" data-act="ga-pol-3d" data-do="${a}" ${dis}>${icon}${label}</button>`;
     return `<section class="gp-editor" id="gp-editor" aria-labelledby="gp-ed-h">
       <div class="gp-ed-head"><h4 class="ga-sub" id="gp-ed-h">3D preview</h4><span class="gp-ed-name" data-no-i18n>${esc(look.label)}</span></div>
       <div class="gp-stage-wrap">
         <div class="gp-stage m3d-stage" data-gp3d-host data-no-i18n tabindex="0" role="img" aria-roledescription="${esc(T('3D model'))}" aria-label="${esc(`${T('3D model')}: ${look.label}`)}" aria-describedby="gp-keys"></div>
-        ${loaded || P.want ? '' : `<div class="gp-poster">${(src.gv || src.six) ? `<button type="button" class="btn primary" data-act="ga-pol-load">${ic('eye')}Load the 3D preview</button>
-          <p class="note">${esc(src.gv ? `About ${M3D_MB(G3D_MOD_SYNC?.assemble(src.gv, src.cfg, tier)?.bytes || 0)} MB` : `About ${M3D_MB(src.six.size || 0)} MB`)}</p>` : `<p class="note">${srcNote}</p>`}</div>`}
+        ${loaded || P.want ? '' : `<div class="gp-poster">${src.gv ? `<button type="button" class="btn primary" data-act="ga-pol-load">${ic('eye')}Load the 3D preview</button>
+          <p class="note">${esc(`About ${M3D_MB(G3D_MOD_SYNC?.assemble(src.gv, src.cfg, tier)?.bytes || 0)} MB`)}</p>` : `<p class="note">${srcNote}</p>`}</div>`}
       </div>
       <p class="vh" id="gp-keys">Arrow keys turn the car, plus and minus zoom.</p>
       <p class="m3d-msg gp-msg${GP.err ? ' is-err' : ''}" role="status" aria-live="polite">${esc(GP.msg)}</p>
@@ -5746,7 +5769,7 @@
     if (!look) return;
     const src = gpSource(look);
     if (src.wait || src.none) return;
-    const key = `${look.id}|${src.gv ? 'a:' + src.cfg : 's'}|${P.tier}`;
+    const key = `${look.id}|a:${src.cfg}|${P.tier}`;
     if (key === GP.key || GP.busy) return;
     gpLoad(look, src, key);
   }
@@ -5764,8 +5787,7 @@
         GP.el.addEventListener('sg-spin', () => gpRefresh());
       } else GP.viewer.setQuality(S.ga.pol.tier);
       const progress = (got, total) => { GP.msg = total ? `Loading the 3D model: ${M3D_MB(got)} of ${M3D_MB(total)} MB` : `Loading the 3D model: ${M3D_MB(got)} MB`; const m = main.querySelector('.gp-msg'); if (m) m.textContent = GP.msg; };
-      if (src.gv) await GP.viewer.loadAssembly(G3D_MOD_SYNC.assemble(src.gv, src.cfg, S.ga.pol.tier), {signal: ctl.signal, onProgress: progress});
-      else await GP.viewer.loadVehicle(src.six, {signal: ctl.signal});
+      await GP.viewer.loadAssembly(G3D_MOD_SYNC.assemble(src.gv, src.cfg, S.ga.pol.tier), {signal: ctl.signal, onProgress: progress});
       if (ctl.signal.aborted) return;
       const paint = S.ga.pol.paint[look.id];
       if (paint) GP.viewer.setPaint(paint);
@@ -5846,6 +5868,293 @@
     const step = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1}[e.key];
     if (!step) return false;
     const all = $$('.gp-sw', main), i = all.indexOf(e.target), nx = all[(i + step + all.length) % all.length];
+    if (!nx) return false;
+    e.preventDefault(); nx.click();
+    return true;
+  }
+
+  // ---- the 3D garage editor (1.51.0): every car parked in the save's garages and every car picked under Add a car, in
+  // the showroom (viewer3d.js Showroom) from the Save Garage 3D assets, with the mods and the livery the player picks
+  // shown on the car and, for a car with a record, written into its record (garage.py MODS). The slots and parts a car
+  // can take come from the engine (the game's own mod slots of the model, one part per slot; read()["mods"] for the
+  // save's cars, /api/garage/mods for a model being added); what they look like comes from the assets (garage3d.js).
+  // Paint is shown only: it isn't written. Writing mods and liveries is EXPERIMENTAL and not tested on a PS5.
+  const GE = {viewer: null, el: null, key: '', busy: false, ctl: null, msg: '', err: false, cat: {}, catWait: {}};
+  const GE_SLOT = {bumper_f: 'Front bumper', bumper_r: 'Rear bumper', spoiler: 'Spoiler', bonnet: 'Hood', exhaust: 'Exhaust',
+    skirts: 'Side skirts', splitter: 'Splitter', grille: 'Grille', roof: 'Roof', roof_attachments: 'Roof rack', aerials: 'Aerials',
+    intakes: 'Intakes', body_kit: 'Body kit', bonnet_catches: 'Hood catches', chassis: 'Chassis', rims: 'Wheels', livery: 'Livery',
+    wing_l: 'Left fender', wing_r: 'Right fender', diffuser: 'Diffuser', mirrors: 'Mirrors', truckbed_accessories: 'Truck bed'};
+  const GE_EXP = 'Writing mods and liveries into a save is experimental and not tested on a PS5 yet. Keep a backup of the save.';
+  // joaat (the game's name hash): a slot's name to the hash the 3D assets key it by
+  const joaat = t => { let h = 0; for (const ch of String(t).toLowerCase()) { h = (h + ch.charCodeAt(0)) >>> 0; h = (h + (h << 10)) >>> 0; h = (h ^ (h >>> 6)) >>> 0; }
+    h = (h + (h << 3)) >>> 0; h = (h ^ (h >>> 11)) >>> 0; h = (h + (h << 15)) >>> 0; return h.toString(16).padStart(8, '0'); };
+  // a mods set as the engine takes it ({slot name: part hex | null}), or null
+  function geModsOk(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const out = {};
+    for (const [k, v] of Object.entries(x).slice(0, 40)) if (/^[a-z0-9_]{1,40}$/.test(k) && (v === null || /^[0-9a-f]{8}$/.test(String(v)))) out[k] = v === null ? null : String(v);
+    return Object.keys(out).length ? out : null;
+  }
+  const geSlotLabel = sl => sl.label || GE_SLOT[sl.slot] || `Slot ${sl.slot}`;
+  // the cars the editor can show: the save's cars parked in garage spots, then the cars picked to add
+  function geCars(s, plan) {
+    const G = S.garage[s.file], X = gaIndex(G), g = gaDraft(s.file), out = [];
+    for (const o of plan.spots.values()) {
+      const v = o.car?.v;
+      if (!v || g.remove[o.id] || g.replace[o.id]) continue;
+      const m = X.byId.get(v.model);
+      out.push({id: 'v:' + (v.key || o.id), kind: 'car', v, model: v.model, label: m?.label || v.label || v.model, where: `${gaPropText(o.garage?.prop)} · ${T(`Spot ${o.index + 1}`)}`});
+    }
+    for (const [key, a] of Object.entries(g.add)) {
+      if (a.edition) continue;
+      const m = X.byId.get(a.model);
+      out.push({id: 'a:' + key, kind: 'add', a, key, model: a.model, label: (a.police ? 'Police ' : '') + (m?.label || a.model), where: T('Will be added')});
+    }
+    return out;
+  }
+  // the engine's slots for a model: the save's catalogue, else what /api/garage/mods gave (fetched once per model)
+  function geSlots(file, model) {
+    const G = S.garage[file], own = G?.mods?.models?.[model];
+    if (own) return own;
+    if (GE.cat[model]) return GE.cat[model];
+    if (!GE.catWait[model]) {
+      GE.catWait[model] = true;
+      api(`/api/garage/mods?model=${encodeURIComponent(model)}`).then(r => { GE.cat[model] = r?.models?.[model] || []; geRefresh(); }).catch(() => { GE.cat[model] = []; geRefresh(); });
+    }
+    return null;
+  }
+  // a car's picks: for a parked car the draft's (written) on top of its record; for a pick its add's mods
+  function gePicks(file, car) {
+    const g = gaDraft(file);
+    if (car.kind === 'add') return car.a.mods || {};
+    return g.mods[car.v.key] || {};
+  }
+  // the mods to show, as the 3D assets key them ({slot hash: part}): the car's record, then the picks; null = stock
+  function geView(file, car, slots) {
+    const out = {}, cur = car.kind === 'car' ? car.v.mods?.slots || {} : {};
+    for (const [k, x] of Object.entries(cur)) if (x?.part) out[joaat(k)] = x.part;
+    for (const [k, p] of Object.entries(gePicks(file, car))) { const h = /^[0-9a-f]{8}$/.test(k) ? k : joaat(k); if (p) out[h] = p; else delete out[h]; }
+    return out;
+  }
+  function geSource(car) {
+    const r = m3dFor('vehicle', car.model);
+    if (r === undefined) return {wait: true};
+    if (r?.garage) {
+      const gv = r.garage, E = S.ga.ge, words = car.kind === 'car' ? car.v.mods?.words : null;
+      const pick = E.cfg[car.id];
+      const cfg = pick != null && gv.configs[pick] ? String(pick) : words?.length && G3D_MOD_SYNC ? G3D_MOD_SYNC.closestConfig(gv, words) : Object.keys(gv.configs).find(k => !gv.configs[k].emergency) ?? Object.keys(gv.configs)[0];
+      return {gv, cfg};
+    }
+    // our own models only (the Save Garage 3D assets): no other source is used here
+    return {none: true};
+  }
+  function geEditor(s, plan) {
+    const G = S.garage[s.file], E = S.ga.ge, cars = geCars(s, plan), expOn = gaExpOn(s.file);
+    const head = `<div class="section-head"><h3>3D garage editor</h3>${riskTag('experimental')}
+      <p>Pick a car parked in your garages, or one you’re adding, and see it in 3D: change its bumpers, spoiler, skirts, hood, exhaust, wheels and livery, and save the edit to write them into the car’s record, so the car has them in the game. Paint colours are shown only.</p>
+      <p class="callout warn ge-exp" id="ge-exp">${esc(T(GE_EXP))}</p></div>`;
+    if (!cars.length) return `<div class="group ge">${head}<div class="empty">${ic('car')}<p>No car in your garages yet.</p><div class="row"><button type="button" class="btn small primary" data-act="ga-sub" data-sub="add">${ic('plus')}Add a car</button></div></div></div>`;
+    if (!cars.some(c => c.id === E.sel)) E.sel = cars[0].id;
+    const car = cars.find(c => c.id === E.sel), src = geSource(car), tier = E.tier || 'web', vw = GE.viewer;
+    const loaded = !!vw && GE.key.startsWith(car.id + '|');
+    const slots = geSlots(s.file, car.model);
+    const canWrite = car.kind === 'car' ? !!car.v.modEdit : car.a.record === 'donor' && !car.a.edition;
+    const why = car.kind === 'car' && !car.v.modEdit ? ({not_parked: 'This car isn’t parked in a garage spot, so its mods can’t be changed here.',
+      no_record: 'This car has no record yet, so there is nothing to write its mods into. Call it once in the game and park it in a garage.',
+      shared: 'Another car shares this car’s record, so its mods are left alone.', street_record: 'The game holds this car’s record in its street form, so its mods are left alone. Park it in a garage in the game and save.',
+      layout: 'This car’s record doesn’t look the way Save Garage expects, so its mods are left alone.', no_slots: 'The game has no mod slots for this model.'}[car.v.modWhy] || 'This car’s mods can’t be changed.')
+      : car.kind === 'add' && !canWrite ? 'A car added without a record has no parts to change. Pick the car record for it under Add a car.' : '';
+    const picks = gePicks(s.file, car), view = slots ? geView(s.file, car, slots) : {};
+    const dis = loaded && !GE.busy ? '' : 'disabled';
+    const tool = (a, label, icon) => `<button type="button" class="btn small quiet" data-act="ge-3d" data-do="${a}" ${dis}>${icon}${label}</button>`;
+    const host = (() => { try { return new URL(S.models3d?.assets?.base || '').host; } catch { return ''; } })();
+    const cfgs = src.gv ? Object.keys(src.gv.configs) : [];
+    const sw = src.gv && G3D_MOD_SYNC ? G3D_MOD_SYNC.swatches(src.gv, src.cfg) : [];
+    const paint = E.paint[car.id] || (src.gv ? src.gv.configs[src.cfg]?.paint : null);
+    const asm = src.gv && G3D_MOD_SYNC ? G3D_MOD_SYNC.assemble(src.gv, src.cfg, tier, {mods: view}) : null;
+    const srcNote = src.gv ? `<span>${esc(T('Model from Save Garage 3D assets'))}</span> <span data-no-i18n>(${esc(host)})</span>.`
+      : src.wait ? '<span>Looking for a 3D model…</span>' : '<span>No 3D model yet.</span>';
+    // the slots: a select each, the stock part first; a part the 3D assets have no model for says so
+    const slotRows = !slots ? '<p class="note">Looking up this car’s mod slots…</p>' : !slots.length ? '<p class="note">The game has no mod slots for this model.</p>'
+      : slots.map(sl => {
+        const h = sl.hash || joaat(sl.slot), cur = Object.prototype.hasOwnProperty.call(picks, sl.slot) ? picks[sl.slot] : (car.kind === 'car' ? car.v.mods?.slots?.[sl.slot]?.part ?? null : null);
+        const locked = car.kind === 'car' && car.v.mods?.slots?.[sl.slot]?.locked;
+        const opts = (sl.options || []).map((p, i) => {
+          const no3d = src.gv && G3D_MOD_SYNC && !G3D_MOD_SYNC.hasModel(src.gv, p);
+          return `<option value="${esc(p)}"${p === cur ? ' selected' : ''}>${esc(T(`Option ${i + 1}`))}${(sl.stock || []).includes(p) ? esc(` · ${T('Stock')}`) : ''}${no3d ? esc(` · ${T('no 3D model')}`) : ''}</option>`;
+        }).join('');
+        const id = `ge-sl-${esc(sl.slot)}`;
+        return `<div class="ge-slot${sl.slot === 'livery' ? ' is-livery' : ''}"><label for="${id}">${esc(T(geSlotLabel(sl)))}</label>
+          <select id="${id}" data-ge-slot="${esc(sl.slot)}" ${canWrite && expOn && !locked ? '' : 'disabled'}>
+            ${sl.nullable !== false ? `<option value=""${cur == null ? ' selected' : ''}>${esc(T('Stock'))}</option>` : ''}${opts}</select>
+          ${Object.prototype.hasOwnProperty.call(picks, sl.slot) ? '<span class="ga-flag new">Will be changed</span>' : ''}</div>`;
+      }).join('');
+    const nPicked = Object.keys(picks).length;
+    const sel = `<label class="ge-pick-lbl" for="ge-car">Car</label><select id="ge-car" data-ge-sel="car">
+      ${cars.some(c => c.kind === 'car') ? `<optgroup label="${esc(T('Parked in your garages'))}">${cars.filter(c => c.kind === 'car').map(c => `<option value="${esc(c.id)}"${c.id === car.id ? ' selected' : ''}>${esc(c.label)} · ${esc(c.where)}</option>`).join('')}</optgroup>` : ''}
+      ${cars.some(c => c.kind === 'add') ? `<optgroup label="${esc(T('Cars to add'))}">${cars.filter(c => c.kind === 'add').map(c => `<option value="${esc(c.id)}"${c.id === car.id ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</optgroup>` : ''}</select>`;
+    return `<div class="group ge">${head}
+      ${expOn ? '' : `<div class="callout ga-target"><span>Turn on Experimental under Garages and properties to write mods and liveries. You can look at them in 3D without it.</span><button type="button" class="btn small primary" data-act="ga-sub" data-sub="props">Garages and properties</button></div>`}
+      <div class="ge-pick">${sel}<button type="button" class="btn small quiet" data-act="ga-sub" data-sub="add">${ic('plus')}Add a car</button></div>
+      <section class="gp-editor ge-editor" id="ge-editor" aria-labelledby="ge-ed-h">
+        <div class="gp-ed-head"><h4 class="ga-sub" id="ge-ed-h">3D view</h4><span class="gp-ed-name" data-no-i18n>${esc(car.label)}</span></div>
+        <div class="gp-stage-wrap">
+          <div class="gp-stage m3d-stage" data-ge3d-host data-no-i18n tabindex="0" role="img" aria-roledescription="${esc(T('3D model'))}" aria-label="${esc(`${T('3D model')}: ${car.label}`)}" aria-describedby="ge-keys"></div>
+          ${loaded || E.want ? '' : `<div class="gp-poster">${src.gv ? `<button type="button" class="btn primary" data-act="ge-load">${ic('eye')}Load the 3D view</button>
+            <p class="note">${esc(`About ${M3D_MB(asm?.bytes || 0)} MB`)}</p>` : `<p class="note">${srcNote}</p>`}</div>`}
+        </div>
+        <p class="vh" id="ge-keys">Arrow keys turn the car, plus and minus zoom.</p>
+        <p class="m3d-msg ge-msg${GE.err ? ' is-err' : ''}" role="status" aria-live="polite">${esc(GE.msg)}</p>
+        <div class="m3d-tools gp-tools" role="group" aria-label="View controls">
+          ${tool('left', 'Turn left', '<span aria-hidden="true">⟲</span> ')}${tool('right', 'Turn right', '<span aria-hidden="true">⟳</span> ')}
+          ${tool('in', 'Zoom in', ic('plus'))}${tool('out', 'Zoom out', ic('minus'))}${tool('reset', 'Reset view', ic('refresh'))}
+          <button type="button" class="btn small quiet" data-act="ge-spin" aria-pressed="${!!vw?.spin}" ${dis}>${ic('refresh')}Turntable</button>
+          ${vw?.hasSirens ? `<button type="button" class="btn small quiet" data-act="ge-lights" aria-pressed="${!!vw.sirens.on}" ${dis}>${ic('sparkles')}Light bar</button>` : ''}
+        </div>
+        <div class="m3d-opts gp-opts">
+          <label class="m3d-opt">Detail <select data-ge-sel="tier" ${GE.busy ? 'disabled' : ''}><option value="hd"${tier === 'hd' ? ' selected' : ''}>${esc(T('High detail'))}</option><option value="web"${tier === 'web' ? ' selected' : ''}>${esc(T('Fast (phones, slow connections)'))}</option></select></label>
+          ${cfgs.length > 1 ? `<label class="m3d-opt">Look <select data-ge-sel="cfg" ${GE.busy ? 'disabled' : ''}>${cfgs.map(c => `<option value="${esc(c)}"${c === src.cfg ? ' selected' : ''}>${esc(T(`Game configuration ${c}`))}${src.gv.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}
+        </div>
+        ${sw.length ? `<div class="gp-paint"><span class="gp-paint-lbl" id="ge-paint-h">Paint colour, from the car’s palette (shown only, not written)</span><div role="radiogroup" aria-labelledby="ge-paint-h" class="gp-swatches">${sw.map((c, i) => `<button type="button" class="gp-sw ge-sw" role="radio" aria-checked="${c === paint}" tabindex="${c === paint || (!sw.includes(paint) && i === 0) ? 0 : -1}" data-act="ge-paint" data-rgb="${c}" style="--sw:${c}" aria-label="${esc(`${T('Paint colour')} ${c}`)}" title="${c}" ${dis}></button>`).join('')}</div></div>` : ''}
+        <p class="note m3d-src">${srcNote}${asm?.missing?.length ? ` <span>${esc(T('Some parts picked have no 3D model yet, so the car is shown without them.'))}</span>` : ''}</p>
+      </section>
+      <section class="ge-mods" aria-labelledby="ge-mods-h"><div class="ga-mod-sec-head"><h4 class="ga-sub" id="ge-mods-h">Mods and livery</h4>${riskTag('experimental')}
+        ${nPicked ? `<button type="button" class="btn small quiet" data-act="ge-reset">${ic('restore')}Reset this car</button>` : ''}</div>
+        ${why ? `<p class="note warn">${esc(T(why))}</p>` : ''}
+        <p class="note">One part per slot, from the game’s own parts for this model. ${esc(T(GE_EXP))}</p>
+        <div class="ge-slots">${slotRows}</div></section></div>`;
+  }
+  // after a redraw: the kept canvas into the new drawing, and the car loaded if asked for (closed when not shown)
+  async function geMount() {
+    const host = main.querySelector('[data-ge3d-host]');
+    if (!host) { geClose(); return; }
+    if (!G3D_MOD_SYNC) { try { G3D_MOD_SYNC = await g3dModule(); } catch { return; } gaRender(); return; }
+    const E = S.ga.ge;
+    if (!E.tier) E.tier = G3D_MOD_SYNC.defaultTier();
+    if (!E.want && gpAuto() && !GE.viewer) E.want = true;
+    if (GE.el && GE.el.parentNode !== host) host.append(GE.el);
+    if (!E.want) return;
+    const s = slotOf(S.slot), G = s && S.garage[s.file];
+    if (!G) return;
+    const car = geCars(s, gaPlan(s.file)).find(c => c.id === E.sel);
+    if (!car) return;
+    const src = geSource(car);
+    if (src.wait || src.none) return;
+    const slots = geSlots(s.file, car.model) || [];
+    const view = geView(s.file, car, slots);
+    const key = `${car.id}|${src.cfg}:${JSON.stringify(view)}|${E.tier}`;
+    if (key === GE.key || GE.busy) return;
+    geLoad(car, src, view, key);
+  }
+  async function geLoad(car, src, view, key) {
+    GE.ctl?.abort();
+    const ctl = GE.ctl = new AbortController(), same = GE.key.split('|')[0] === car.id;
+    GE.busy = true; GE.err = false; GE.msg = 'Loading the 3D model…';
+    geRefresh();
+    try {
+      const mod = await m3dModule();
+      if (!GE.viewer) {
+        GE.el = document.createElement('div'); GE.el.className = 'm3d-canvas gp-canvas';
+        main.querySelector('[data-ge3d-host]')?.append(GE.el);
+        GE.viewer = new mod.Showroom(GE.el, {quality: S.ga.ge.tier});
+        GE.el.addEventListener('sg-spin', () => geRefresh());
+      } else GE.viewer.setQuality(S.ga.ge.tier);
+      const progress = (got, total) => { GE.msg = total ? `Loading the 3D model: ${M3D_MB(got)} of ${M3D_MB(total)} MB` : `Loading the 3D model: ${M3D_MB(got)} MB`; const m = main.querySelector('.ge-msg'); if (m) m.textContent = GE.msg; };
+      await GE.viewer.loadAssembly(G3D_MOD_SYNC.assemble(src.gv, src.cfg, S.ga.ge.tier, {mods: view}), {signal: ctl.signal, onProgress: progress, keepView: same});
+      if (ctl.signal.aborted) return;
+      const paint = S.ga.ge.paint[car.id];
+      if (paint) GE.viewer.setPaint(paint);
+      if (same && GE.viewer.spin) GE.viewer.setSpin(false);
+      GE.key = key; GE.msg = '';
+    } catch (e) {
+      if (ctl.signal.aborted || e?.name === 'AbortError') return;
+      GE.err = true; GE.msg = M3D_ERR[e?.code] || M3D_ERR.offline; GE.key = '';
+      if (e?.code === 'webgl' || e?.code === 'module') { GE.viewer?.dispose(); GE.viewer = null; GE.el?.remove(); GE.el = null; }
+    } finally {
+      if (GE.ctl === ctl) { GE.busy = false; GE.ctl = null; }
+    }
+    geRefresh();
+  }
+  // the editor drawn again (the canvas stays), then whatever the new state needs loaded
+  function geRefresh() {
+    const old = main.querySelector('.group.ge'), s = slotOf(S.slot);
+    if (!old || !s) return;
+    const had = old.contains(document.activeElement) ? focusKey(document.activeElement) : null;
+    const t = document.createElement('div'); t.innerHTML = geEditor(s, gaPlan(s.file));
+    const neu = t.firstElementChild, host = neu.querySelector('[data-ge3d-host]');
+    if (GE.el && host) host.append(GE.el);
+    old.replaceWith(neu);
+    if (had) { try { main.querySelector(had)?.focus({preventScroll: true}); } catch { /* not a selector */ } }
+    geMount();
+  }
+  function geClose() {
+    GE.ctl?.abort(); GE.ctl = null; GE.busy = false;
+    GE.viewer?.dispose(); GE.viewer = null; GE.el?.remove(); GE.el = null; GE.key = ''; GE.msg = ''; GE.err = false;
+    S.ga.ge.want = false;
+  }
+  function geCar() {
+    const s = slotOf(S.slot);
+    return s && S.garage[s.file] ? geCars(s, gaPlan(s.file)).find(c => c.id === S.ga.ge.sel) : null;
+  }
+  function geAct(b) {
+    const E = S.ga.ge, a = b.dataset.act, v = GE.viewer, s = slotOf(S.slot);
+    if (a === 'ge-load') { E.want = true; geMount(); $('[data-ge3d-host]')?.focus({preventScroll: true}); return; }
+    if (a === 'ge-reset') {
+      const car = geCar(), g = s && gaDraft(s.file);
+      if (car?.kind === 'car') delete g.mods[car.v.key]; else if (car?.kind === 'add') delete car.a.mods;
+      gaTidy(s.file); gaRender(); return;
+    }
+    if (!v) return;
+    if (a === 'ge-3d') { geTurn(b.dataset.do); return; }
+    if (a === 'ge-spin') { v.setSpin(!v.spin); geRefresh(); return; }
+    if (a === 'ge-lights') { v.setSirens(!v.sirens.on); geRefresh(); return; }
+    if (a === 'ge-paint') {
+      E.paint[E.sel] = b.dataset.rgb;
+      v.setPaint(b.dataset.rgb); geRefresh();
+      $(`.ge-sw[data-rgb="${CSS.escape(b.dataset.rgb)}"]`)?.focus({preventScroll: true});
+    }
+  }
+  function geTurn(k) {
+    const v = GE.viewer;
+    if (!v) return;
+    if (v.spin) { v.setSpin(false); geRefresh(); }
+    if (k === 'left') v.rotate(-0.3); else if (k === 'right') v.rotate(0.3);
+    else if (k === 'up') v.rotate(0, 0.2); else if (k === 'down') v.rotate(0, -0.2);
+    else if (k === 'in') v.zoom(0.85); else if (k === 'out') v.zoom(1 / 0.85); else if (k === 'reset') v.reset();
+  }
+  // the car, the detail, the look, and each mod slot's part (staged in the draft only when the car can take it and
+  // Experimental is on; garage.py checks every part again)
+  function geSelect(el) {
+    const E = S.ga.ge, s = slotOf(S.slot);
+    if (!s) return;
+    const d = el.dataset;
+    if (d.geSel === 'car') { E.sel = el.value; E.want = E.want || gpAuto(); gaRender(); return; }
+    if (d.geSel === 'tier') E.tier = el.value === 'hd' ? 'hd' : 'web';
+    else if (d.geSel === 'cfg') { E.cfg[E.sel] = el.value; delete E.paint[E.sel]; }
+    else if (d.geSlot !== undefined) {
+      const car = geCar(), slot = d.geSlot, part = el.value || null, g = gaDraft(s.file);
+      if (!car || !gaExpOn(s.file)) return;
+      const rec = car.kind === 'car' ? car.v.mods?.slots?.[slot]?.part ?? null : null;
+      const set = car.kind === 'car' ? {...(g.mods[car.v.key] || {})} : {...(car.a.mods || {})};
+      if (part === rec && car.kind === 'car') delete set[slot]; else if (part == null && car.kind === 'add') delete set[slot]; else set[slot] = part;
+      if (car.kind === 'car') { if (Object.keys(set).length) g.mods[car.v.key] = set; else delete g.mods[car.v.key]; }
+      else if (Object.keys(set).length) car.a.mods = set; else delete car.a.mods;
+      gaTidy(s.file); gaRender();
+      return;
+    }
+    E.want = true;
+    geRefresh();
+  }
+  function geKey(e) {
+    const k = {ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', '+': 'in', '=': 'in', '-': 'out', '_': 'out', Home: 'reset', '0': 'reset'}[e.key];
+    if (!k || e.altKey || e.ctrlKey || e.metaKey || !GE.viewer) return false;
+    e.preventDefault(); geTurn(k);
+    return true;
+  }
+  function geSwatchKey(e) {
+    const step = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1}[e.key];
+    if (!step) return false;
+    const all = $$('.ge-sw', main), i = all.indexOf(e.target), nx = all[(i + step + all.length) % all.length];
     if (!nx) return false;
     e.preventDefault(); nx.click();
     return true;
@@ -9440,10 +9749,11 @@
       const g = gaDraft(s.file), list = () => { const m = $('#ga-models'); if (m) m.innerHTML = gaModelList(s, gaPlan(s.file), gaCanAdd(s.file, gaPlan(s.file))); };
       if (a === 'ga-sub') {
         const sub = b.dataset.sub;
-        if (['mine', 'add', 'police', 'special', 'props'].includes(sub)) { S.ga.sub = sub; gaRender(); $(`#ga-tab-${sub}`)?.focus({preventScroll: true}); }
+        if (['mine', 'studio', 'add', 'police', 'special', 'props'].includes(sub)) { S.ga.sub = sub; gaRender(); $(`#ga-tab-${sub}`)?.focus({preventScroll: true}); }
         return;
       }
       if (a.startsWith('ga-pol-')) { gpAct(b); return; }
+      if (a.startsWith('ge-')) { geAct(b); return; }
       if (a === 'ga-gfilter') { S.ga.garageKey = b.dataset.key || ''; gaRender(); return; }
       if (a === 'ga-lfilter') { S.ga.looseFilter = b.dataset.filter || ''; gaRender(); return; }
       if (a === 'ga-pfilter') { S.ga.propFilter = b.dataset.filter || 'all'; gaRender(); return; }
@@ -9767,7 +10077,9 @@
     }
     if (e.target.dataset?.half) { gaPlateKey(e); return; }                                      // between a plate's halves
     if (e.target.matches?.('[data-gp3d-host]') && gpKey(e)) return;                             // the Garage's 3D editor
-    if (e.target.matches?.('.gp-sw') && gpSwatchKey(e)) return;
+    if (e.target.matches?.('.gp-sw:not(.ge-sw)') && gpSwatchKey(e)) return;
+    if (e.target.matches?.('[data-ge3d-host]') && geKey(e)) return;                             // the 3D garage editor
+    if (e.target.matches?.('.ge-sw') && geSwatchKey(e)) return;
     // the section buttons and sub-tabs are tabs: the arrow keys, Home and End move between them, Enter or Space opens one
     const t = e.target.closest?.('.round[role="tab"], .ga-tab[role="tab"]');
     if (!t || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
@@ -9943,6 +10255,7 @@
       return;
     }
     if (el.dataset.gpSel !== undefined) gpSelect(el);
+    if (el.dataset.geSel !== undefined || el.dataset.geSlot !== undefined) geSelect(el);
     if (el.dataset.gaSpot !== undefined || el.dataset.gaRecord !== undefined || el.dataset.gaPolice !== undefined || el.dataset.gaGive !== undefined || el.dataset.gaExp !== undefined
         || el.dataset.gaSeen !== undefined || el.dataset.gaUp !== undefined || el.dataset.gaTracker !== undefined) onGarage(el);
     if (el.dataset.stacks && el.type === 'checkbox') onStacks(el);

@@ -114,6 +114,22 @@ export async function fetchModel(src, {onProgress, signal} = {}) {
   return out.buffer;
 }
 
+// the files of the Save Garage assets fetched so far, newest last, up to FILE_CACHE_MAX bytes in all (a file is parsed
+// again from its bytes each time, so nothing three.js made is shared between two loads)
+const FILE_CACHE = new Map(), FILE_CACHE_MAX = 160 << 20;
+let fileCacheBytes = 0;
+function cacheGet(k) {
+  const b = FILE_CACHE.get(k);
+  if (b) { FILE_CACHE.delete(k); FILE_CACHE.set(k, b); }
+  return b || null;
+}
+function cachePut(k, b) {
+  if (!(b instanceof ArrayBuffer) || b.byteLength > FILE_CACHE_MAX / 4) return;
+  if (FILE_CACHE.has(k)) return;
+  FILE_CACHE.set(k, b); fileCacheBytes += b.byteLength;
+  for (const [x, y] of FILE_CACHE) { if (fileCacheBytes <= FILE_CACHE_MAX) break; FILE_CACHE.delete(x); fileCacheBytes -= y.byteLength; }
+}
+
 const disposeTree = root => root?.traverse(o => {
   if (o.geometry) o.geometry.dispose();
   for (const m of [].concat(o.material || [])) {
@@ -202,7 +218,15 @@ export class Viewer {
     const gltf = await new Promise((res, rej) => this.loader.parse(buf, '', res, e => rej(new ModelError('bad', String(e?.message || e)))));
     return gltf.scene;
   }
-  async open(src, opts) { return this.parse(await fetchModel(src, opts), {meshopt: !!src?.meshopt}); }
+  // a Save Garage assets file is kept once fetched (FILE_CACHE), so changing a mod or a configuration in the garage
+  // editor reloads the car from memory instead of the network
+  async open(src, opts) {
+    const key = src?.meshopt && typeof src.url === 'string' ? src.url : '';
+    let buf = key ? cacheGet(key) : null;
+    if (!buf) { buf = await fetchModel(src, opts); if (key) cachePut(key, buf); }
+    else opts?.onProgress?.(buf.byteLength, buf.byteLength);
+    return this.parse(buf, {meshopt: !!src?.meshopt});
+  }
 
   clear() {
     for (const c of [...this.root.children]) { this.root.remove(c); disposeTree(c); }
@@ -391,34 +415,54 @@ export class Viewer {
   }
 }
 
-// ---- the showroom (1.51.0): the Garage's 3D editor, and View in 3D for a vehicle. A Viewer with a studio look: an
-// environment map made here from a lit room (no file, nothing fetched), ACES tone mapping, a soft contact shadow under
-// the car, on the high-detail setting a real shadow and a faded mirror image on a glossy floor, clear-coated paint,
-// tinted glass, chrome, a slow turntable and, on police and emergency cars, flashing light bars.
-//   loadAssembly({files, siren, hidden, paint}, opts)   a car from several files (body and parts) as one model
-//   setQuality('hd' | 'web')    pixel ratio, shadows and mirror image (the files are the caller's choice)
+// ---- the showroom (1.51.0): the Garage's 3D editor, and View in 3D for a vehicle. A Viewer with a studio look: a
+// neutral studio environment made here (no file, nothing fetched; laid out after three.js's RoomEnvironment), ACES tone
+// mapping, soft key light, a contact shadow under the car, on the high-detail setting a real shadow and a faded mirror
+// image on a glossy floor, clear-coated paint, see-through glass, chrome, matte tyres, decals (the stickers a livery
+// part puts on the car), a slow turntable and, on police and emergency cars, flashing light bars.
+//   loadAssembly({files, hidden, paint}, opts)  a car from several files (body, parts, decals) as one model
+//   setQuality('hd' | 'web')    pixel ratio, shadows, mirror image, texture filtering (the files are the caller's choice)
 //   setSpin(on), setSirens(on)  the turntable; the light bars (steady when the system asks for reduced motion)
-//   setPaint(rgb)               the body paint (materials named '#paint', the web3d export's convention)
+//   setPaint(rgb)               the body paint, '#rrggbb' sRGB (materials named '#paint', the web3d export's convention)
+//
+// WHAT THE EXPORT'S FILES NEED (checked on the Police '19 Buffalo, 5 Dec 2026):
+// * every material is double-sided in the files, and a car's panels are modelled as overlapping shells: drawn from both
+//   sides, the inner faces show through with their normals turned away from the light (the near-black, blotchy paint
+//   with blown-out patches). Opaque materials are drawn front-side only; only cut-out ones (grilles, mesh) stay two-sided.
+// * COLOR_0 holds the part colours the export baked (black plastic, grey trim, white where the paint goes) in RGB and
+//   another of the game's masks in alpha. three.js multiplies alpha into the material's, which cut holes in the
+//   alpha-tested trims (the screen-door pattern): only RGB is kept.
+// * the body's own primary paint shader is the one to repaint: other '#paint' materials (a secondary paint, such as the
+//   black door panels of a patrol car) keep the colour the export gave them.
 const REDUCED = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const GLASS = /glass|window|windscreen|screen_[fr]/i;
 const SIREN = /siren|lightbar|light_bar|beacon|#siren|#light|emissive/i;
+const LAMP = /#lamp|#siren/;
+const shaderOf = n => (/shader\d+_([0-9a-f]{8})/.exec(n) || [])[1] || '';
 
-// a lit room for the environment map: grey walls, one wide softbox overhead, two strip lights and a low fill
+// a neutral studio for the environment map: a soft grey room with six area lights of different strengths (a large
+// softbox overhead, strips at the sides, a fill at the front), after three.js's RoomEnvironment (MIT)
 function studio() {
-  const room = new THREE.Scene();
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  const walls = new THREE.Mesh(box, new THREE.MeshStandardMaterial({color: 0x5a5d63, side: THREE.BackSide, roughness: 0.9}));
-  walls.scale.set(24, 12, 24); walls.position.y = 5;
-  room.add(walls);
-  room.add(new THREE.AmbientLight(0xffffff, 0.6));
-  const panel = (w, h, d, x, y, z, k) => {
-    const m = new THREE.Mesh(box, new THREE.MeshBasicMaterial({color: new THREE.Color(k, k, k)}));
-    m.scale.set(w, h, d); m.position.set(x, y, z); room.add(m);
+  const room = new THREE.Scene(), box = new THREE.BoxGeometry();
+  box.deleteAttribute('uv');
+  const wall = new THREE.MeshStandardMaterial({side: THREE.BackSide, color: 0x888888, roughness: 1});
+  const prop = new THREE.MeshStandardMaterial({color: 0x777777, roughness: 1});
+  const point = new THREE.PointLight(0xffffff, 900, 28, 2); point.position.set(0.418, 16.199, 0.3); room.add(point);
+  const shell = new THREE.Mesh(box, wall); shell.position.set(-0.757, 13.219, 0.717); shell.scale.set(31.713, 28.305, 28.591); room.add(shell);
+  for (const [p, s, r] of [[[-10.906, 2.009, 1.846], [2.328, 7.905, 4.651], -0.244], [[-5.607, -0.754, -0.758], [1.97, 1.534, 3.955], 0.994],
+    [[6.167, 0.857, 7.803], [3.927, 6.285, 3.687], 0.421], [[-2.017, 0.018, 6.124], [2.002, 4.566, 2.064], 0.096], [[2.291, -0.756, -2.621], [1.546, 1.552, 1.496], 0]]) {
+    const m = new THREE.Mesh(box, prop); m.position.set(...p); m.scale.set(...s); m.rotation.y = r; room.add(m);
+  }
+  const area = (k, p, s) => {
+    const m = new THREE.Mesh(box, new THREE.MeshBasicMaterial({color: new THREE.Color().setScalar(k)}));
+    m.position.set(...p); m.scale.set(...s); room.add(m);
   };
-  panel(10, 0.1, 6, 0, 10.9, 0, 7);          // the softbox
-  panel(0.1, 3, 14, -11.9, 6, 0, 4);         // the strips, left and right
-  panel(0.1, 3, 14, 11.9, 6, 0, 3);
-  panel(14, 1.5, 0.1, 0, 2.5, -11.9, 1.6);   // a low fill behind
+  area(50, [-16.116, 14.37, 8.208], [0.1, 2.428, 2.739]);
+  area(50, [-16.109, 18.021, -8.207], [0.1, 2.425, 2.751]);
+  area(17, [14.904, 12.198, -1.832], [0.15, 4.265, 6.331]);
+  area(43, [-0.462, 8.89, 14.52], [4.38, 5.441, 0.088]);
+  area(20, [3.235, 11.486, -12.541], [2.5, 2, 0.1]);
+  area(100, [0, 20, 0], [1, 0.1, 1]);
   return room;
 }
 // a soft round shadow, and the floor's fade at its edge, each drawn once on a canvas
@@ -431,6 +475,14 @@ function radial(stops) {
 }
 const contactShadow = () => Object.assign(radial([[0, 'rgba(0,0,0,0.62)'], [0.55, 'rgba(0,0,0,0.3)'], [1, 'rgba(0,0,0,0)']]), {colorSpace: THREE.SRGBColorSpace});
 const floorFade = () => radial([[0, '#fff'], [0.45, '#fff'], [1, '#000']]);
+// COLOR_0 without its alpha (see above); geometry shared by two meshes is changed once
+function rgbOnly(geo) {
+  const a = geo?.attributes?.color;
+  if (!a || a.itemSize !== 4) return;
+  const out = new a.array.constructor(a.count * 3);
+  for (let i = 0; i < a.count; i++) { out[i * 3] = a.array[i * 4]; out[i * 3 + 1] = a.array[i * 4 + 1]; out[i * 3 + 2] = a.array[i * 4 + 2]; }
+  geo.setAttribute('color', new THREE.BufferAttribute(out, 3, a.normalized));
+}
 
 export class Showroom extends Viewer {
   constructor(host, {quality = 'web', ...o} = {}) {
@@ -443,11 +495,17 @@ export class Showroom extends Viewer {
     const room = studio();
     this.env = pm.fromScene(room, 0.04).texture;
     pm.dispose();
-    room.traverse(x => { x.geometry?.dispose(); x.material?.dispose(); });
+    room.traverse(x => { if (x.isMesh) x.material?.dispose(); });
+    room.children[1]?.geometry?.dispose();
     this.scene.environment = this.env;
-    // the Viewer's lights stay, dimmer: the environment does most of the lighting; the key light casts the shadow
-    for (const l of this.scene.children) if (l.isLight) l.intensity *= l.isHemisphereLight ? 0.25 : 0.7;
-    this.key = this.scene.children.find(l => l.isDirectionalLight);
+    this.scene.environmentIntensity = 1;
+    // the environment does most of the lighting: a faint sky light and one soft key light, which casts the shadow
+    for (const l of [...this.scene.children]) if (l.isLight) {
+      if (l.isHemisphereLight) l.intensity = 0.35;
+      else if (!this.key) { this.key = l; l.intensity = 1.1; }
+      else this.scene.remove(l);
+    }
+    this.aniso = Math.min(8, r.capabilities.getMaxAnisotropy?.() || 1);
     this.floor = new THREE.Group();
     this.scene.add(this.floor);
     this.shadowTex = contactShadow();
@@ -464,25 +522,34 @@ export class Showroom extends Viewer {
     this.setQuality(this.quality);
   }
 
+  get phone() { return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; }
   setQuality(q) {
     this.quality = q === 'hd' ? 'hd' : 'web';
-    const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality === 'hd' && !phone ? 2 : 1.5));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality === 'hd' && !this.phone ? 2 : 1.5));
     this.renderer.shadowMap.enabled = this.quality === 'hd';
     if (this.key) {
       this.key.castShadow = this.quality === 'hd';
-      this.key.shadow.mapSize.set(1024, 1024);
-      this.key.shadow.bias = -0.0004;
+      this.key.shadow.mapSize.set(2048, 2048);
+      this.key.shadow.bias = -0.0003;
+      this.key.shadow.radius = 6;
     }
     this.renderer.shadowMap.needsUpdate = true;
+    if (this.vehicle) this.filter(this.vehicle.root);
     this.stage();
     this.resize();
   }
+  // anisotropic filtering on the high-detail setting on a desktop (textures seen at a slant, the side of a car, stay sharp)
+  filter(root) {
+    const a = this.quality === 'hd' && !this.phone ? this.aniso : 1;
+    root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const v of Object.values(m)) if (v?.isTexture && v.anisotropy !== a) { v.anisotropy = a; v.needsUpdate = true; } });
+  }
 
-  // a car from several files: files [{src, siren}] (the body first), hidden: body nodes this configuration leaves out
-  // (their names as the export wrote them), paint: '#rrggbb' or [r, g, b] in linear RGB. Files are fetched four at a
-  // time; the previous car is disposed of only once the new one is ready, so a failed load leaves it on show.
-  async loadAssembly({files = [], hidden = [], paint = null} = {}, {onProgress, signal} = {}) {
+  // a car from several files: files [{src, siren, role}] (the body first; role 'body', 'part', 'wheel', 'decal' ...),
+  // hidden: body nodes this configuration or a mod leaves out (their names as the export wrote them), paint: '#rrggbb'
+  // (sRGB) or [r, g, b] in linear RGB. Files are fetched four at a time; the previous car is disposed of only once the
+  // new one is ready, so a failed load leaves it on show. keepView: the camera stays where it is (a mod or a livery
+  // changed on the same car).
+  async loadAssembly({files = [], hidden = [], paint = null} = {}, {onProgress, signal, keepView = false} = {}) {
     if (!files.length) throw new ModelError('none');
     const got = new Array(files.length).fill(0), size = files.map(f => f.src.size || 0), total = size.reduce((a, b) => a + b, 0);
     const prog = () => onProgress?.(got.reduce((a, b) => a + b, 0), total);
@@ -499,19 +566,21 @@ export class Showroom extends Viewer {
     catch (e) { for (const o of objs) if (o) disposeTree(o); throw e; }
     const car = new THREE.Group();
     car.name = 'vehicle';
-    objs.forEach((o, i) => { o.userData.sgSiren = !!files[i].siren; car.add(o); });
+    objs.forEach((o, i) => { o.userData.sgSiren = !!files[i].siren; o.userData.sgRole = files[i].role || (i ? 'part' : 'body'); car.add(o); });
     // body geometry this configuration leaves out (three.js names a node without [ ] . : /)
     const hide = new Set(hidden.map(n => THREE.PropertyBinding.sanitizeNodeName(String(n))));
     if (hide.size) car.traverse(o => { if (hide.has(o.name)) o.visible = false; });
-    const keep = this.vehicle?.colour ?? null;
+    const view = keepView && this.vehicle ? {t: this.controls.target.clone(), p: this.camera.position.clone(), home: this.home} : null;
     this.setSirens(false);
     this.clear();
     this.root.add(car);
     this.vehicle = {root: car, paint: ['#paint'], colour: null};
     this.dress(car);
-    if (keep != null) this.setPaint(keep, false);
-    else if (paint != null) this.setPaint(Array.isArray(paint) ? '#' + new THREE.Color().setRGB(...paint, THREE.LinearSRGBColorSpace).getHexString() : paint, false);
-    this.frame();
+    this.filter(car);
+    if (paint != null) this.setPaint(Array.isArray(paint) ? '#' + new THREE.Color().setRGB(...paint, THREE.LinearSRGBColorSpace).getHexString() : paint, false);
+    if (view) {
+      this.controls.target.copy(view.t); this.camera.position.copy(view.p); this.home = view.home; this.controls.update();
+    } else this.frame();
     this.stage();
     this.findSirens();
     this.tick();
@@ -532,45 +601,64 @@ export class Showroom extends Viewer {
   }
   // a single-file vehicle (GTA VI Explorer's) gets the same treatment; show() is for vehicles here
   async show(src, o) { return this.loadVehicle(src, o); }
-  // a single-file vehicle (GTA VI Explorer's) gets the same treatment
-  async loadVehicle(src, o) { const r = await super.loadVehicle(src, o); this.dress(this.vehicle.root); this.stage(); this.findSirens(); this.tick(); return r; }
+  async loadVehicle(src, o) { const r = await super.loadVehicle(src, o); this.dress(this.vehicle.root); this.filter(this.vehicle.root); this.stage(); this.findSirens(); this.tick(); return r; }
 
-  // the showroom materials: clear-coated paint, tinted glass, polished metal; every mesh its own material
+  // the showroom materials (see WHAT THE EXPORT'S FILES NEED above): every mesh its own materials; clear-coated paint
+  // on the body's primary paint shader, see-through glass, polished chrome, matte tyres, decals drawn over the paint
   dress(root) {
+    const count = {};
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      let role = ''; for (let p = o; p && !role; p = p.parent) role = p.userData.sgRole || '';
+      if (role === 'body') for (const m of [].concat(o.material)) if (matName(m).endsWith('#paint')) count[shaderOf(matName(m))] = (count[shaderOf(matName(m))] || 0) + 1;
+    });
+    const top = Math.max(0, ...Object.values(count)), primary = new Set(Object.keys(count).filter(k => count[k] === top));
     for (const o of meshesOf(root)) {
+      let role = ''; for (let p = o; p && !role; p = p.parent) role = p.userData.sgRole || '';
+      rgbOnly(o.geometry);
       const glassy = GLASS.test(o.name);
       const swap = m => {
         if (!m || !m.isMeshStandardMaterial) return m;
-        const n = matName(m);
-        if (n.endsWith('#paint')) {
+        const n = matName(m), cut = m.alphaTest > 0 && !m.transparent;
+        if (n.endsWith('#paint') && role !== 'decal' && (!primary.size || primary.has(shaderOf(n)) || !shaderOf(n))) {
           const p = new THREE.MeshPhysicalMaterial();
           THREE.MeshStandardMaterial.prototype.copy.call(p, m);
-          Object.assign(p, {metalness: Math.max(0.35, Math.min(m.metalness, 0.6)), roughness: Math.min(m.roughness, 0.38),
-            clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.25});
+          Object.assign(p, {metalness: 0.3, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1, side: THREE.FrontSide});
+          p.userData.sgPaint = true;
           m.dispose();
           return p;
         }
         const c = m.clone();
-        if (glassy || (m.transparent && /glass/i.test(n))) {
-          Object.assign(c, {transparent: true, opacity: Math.min(c.opacity, glassy ? 0.42 : 0.6), roughness: 0.03, metalness: 0,
-            envMapIntensity: 1.6, depthWrite: false});
-          if (glassy && !c.map) c.color.set(0x1b2229);
-        } else if (c.metalness >= 0.75) Object.assign(c, {roughness: Math.min(c.roughness, 0.22), envMapIntensity: 1.35});
-        else c.envMapIntensity = 1;
+        c.side = cut ? THREE.DoubleSide : THREE.FrontSide;
+        if (role === 'decal') {
+          Object.assign(c, {transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.FrontSide});
+          if (c.isMeshPhysicalMaterial || 'clearcoat' in c) Object.assign(c, {clearcoat: 1, clearcoatRoughness: 0.03});
+        } else if ((m.transparent && !LAMP.test(n)) || glassy) {
+          // glass: see-through and glossy, tinted a little where the file gives it no picture
+          Object.assign(c, {transparent: true, opacity: Math.min(c.opacity, 0.35), roughness: 0.02, metalness: 0, envMapIntensity: 1.2, depthWrite: false});
+          if (!c.map) c.color.set(0x20262c);
+        } else if (m.transparent) {
+          Object.assign(c, {opacity: Math.min(c.opacity, 0.7), roughness: 0.05, depthWrite: false});      // lamp lenses
+        } else if (c.metalness >= 0.75) {
+          Object.assign(c, {metalness: 1, roughness: Math.min(c.roughness, 0.15), envMapIntensity: 1.1});   // chrome
+        } else if (role === 'wheel' && c.roughness >= 0.7) {
+          Object.assign(c, {metalness: 0, roughness: 0.92, envMapIntensity: 0.4});                           // tyre rubber
+        } else c.envMapIntensity = 0.9;
         m.dispose();
         return c;
       };
       o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
       for (const m of [].concat(o.material)) if (m.color) m.userData.sgBase = m.color.clone();
       o.userData.sgOwn = true;
-      o.castShadow = true;
+      o.castShadow = role !== 'decal';
       o.receiveShadow = false;
+      if (role === 'decal') o.renderOrder = 2;
     }
   }
 
   // the floor: a contact shadow always; on the high-detail setting a shadow-catching glossy floor and the car's mirror image
   stage() {
-    for (const c of [...this.floor.children]) { this.floor.remove(c); if (c !== this.mirror) { c.geometry?.dispose(); if (c.material !== this.shadowMat) c.material?.dispose(); } }
+    for (const c of [...this.floor.children]) { this.floor.remove(c); if (c !== this.mirror) { c.geometry?.dispose(); c.material?.dispose(); } }
     this.mirror = null;
     const car = this.vehicle?.root;
     if (!car) { this.render(); return; }
@@ -582,22 +670,29 @@ export class Showroom extends Viewer {
       new THREE.MeshBasicMaterial({map: this.shadowTex, transparent: true, depthWrite: false, toneMapped: false}));
     blob.rotation.x = -Math.PI / 2; blob.position.set(c.x, y + 0.004, c.z); blob.renderOrder = 1;
     this.floor.add(blob);
+    if (this.key) {
+      // the key light high and to the front left, wide enough not to throw hard edges
+      this.key.position.set(c.x + size.z * 0.5, y + size.z * 1.8, c.z + size.z * 0.8);
+      this.key.target.position.copy(c);
+      this.key.target.updateMatrixWorld();
+    }
     if (this.quality === 'hd') {
-      const r = Math.max(size.x, size.z) * 2.2;
+      const r = Math.max(size.x, size.z) * 1.5;
       // the mirror image under a glossy, partly see-through floor: geometry and materials shared with the car
       const m = car.clone(true);
       m.scale.y = -1; m.position.y = 2 * y - m.position.y;
       m.traverse(o => { o.castShadow = false; });
       this.mirror = m;
       this.floor.add(m);
-      const floor = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshStandardMaterial({color: 0x0d0e11, roughness: 0.5,
-        metalness: 0, envMapIntensity: 0.25, transparent: true, opacity: 0.88, alphaMap: this.fadeTex, depthWrite: false}));
-      floor.rotation.x = -Math.PI / 2; floor.position.set(c.x, y, c.z); floor.receiveShadow = true;
+      // the floor is unlit (a spotlit disc under a key light looks like a stage, not a studio), the shadow a layer of its own
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshBasicMaterial({color: 0x101116, transparent: true,
+        opacity: 0.9, alphaMap: this.fadeTex, depthWrite: false}));
+      floor.rotation.x = -Math.PI / 2; floor.position.set(c.x, y, c.z);
       this.floor.add(floor);
+      const shade = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.ShadowMaterial({opacity: 0.45, depthWrite: false}));
+      shade.rotation.x = -Math.PI / 2; shade.position.set(c.x, y + 0.002, c.z); shade.receiveShadow = true; shade.renderOrder = 1;
+      this.floor.add(shade);
       if (this.key) {
-        this.key.position.set(c.x + size.z * 0.6, y + size.z * 1.6, c.z + size.z * 0.9);
-        this.key.target.position.copy(c);
-        this.key.target.updateMatrixWorld();
         const s = this.key.shadow.camera, e = Math.max(size.x, size.z) * 0.9;
         Object.assign(s, {left: -e, right: e, top: e, bottom: -e, near: 0.1, far: size.z * 6});
         s.updateProjectionMatrix();
@@ -617,7 +712,7 @@ export class Showroom extends Viewer {
     car.updateMatrixWorld(true);
     const cbox = new THREE.Box3().setFromObject(car, true), cx = cbox.getCenter(new THREE.Vector3()).x;
     car.traverse(o => {
-      if (!o.isMesh) return;
+      if (!o.isMesh || !o.visible) return;
       let fileSiren = false;
       for (let p = o; p && p !== car; p = p.parent) if (p.userData.sgSiren) fileSiren = true;
       const mats = [].concat(o.material);
@@ -681,10 +776,18 @@ export class Showroom extends Viewer {
     };
     this.raf = requestAnimationFrame(step);
   }
+  // the body paint: the materials dress() marked as the primary paint ('#rrggbb' sRGB, null for the file's own)
   setPaint(rgb, draw = true) {
-    const r = super.setPaint(rgb, false);
+    if (!this.vehicle) return false;
+    const c = colourOf(rgb);
+    let n = 0;
+    this.vehicle.root.traverse(o => {
+      if (!o.isMesh) return;
+      for (const m of [].concat(o.material)) if (m.userData.sgPaint) { m.color.copy(c || m.userData.sgBase || new THREE.Color(1, 1, 1)); n++; }
+    });
+    this.vehicle.colour = rgb ?? null;
     if (draw) this.render();
-    return r;
+    return n > 0;
   }
   clear() {
     if (this.mirror) { this.floor.remove(this.mirror); this.mirror = null; }

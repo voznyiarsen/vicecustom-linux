@@ -149,6 +149,14 @@ SAMPLE = {
         '36f2d2cf': {'body': [{'file': 'https://evil.example/body.glb'}], 'configurations': {}}}}
 
 
+def srgb(h):
+    """A colour the game stores ('#rrggbb' read as linear RGB) as sRGB hex, as garage3d.js gameColour() gives it."""
+    def s(v):
+        v = int(v, 16) / 255
+        return round(255 * (v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))
+    return '#' + ''.join('%02x' % s(h[i:i + 2]) for i in (1, 3, 5))
+
+
 @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
 class TheEditor(unittest.TestCase):
     def node(self, body):
@@ -179,9 +187,10 @@ console.log(JSON.stringify({keys: Object.keys(V), pieces: Object.keys(t.tiers.we
                                      ['garage-hd/1044926f/e5558467.glb', True, True]])
         self.assertEqual([u for u, _, _ in out['civil']], ['garage/1044926f/body.glb', 'garage/1044926f/c3713c79@lf_lr_rf_rr.glb', 'garage/1044926f/aaaa0001.glb'])
         self.assertEqual(out['hidden'], ['body/geom1'])
-        self.assertEqual(out['paint'], [0.0118, 0.0118, 0.0118])
+        # the game's colours are linear: the Showroom gets them as sRGB (paint_linear 0.0118 is #1c1c1c)
+        self.assertEqual(out['paint'], '#1c1c1c')
         self.assertIsNone(out['none'])
-        self.assertEqual(out['sw'], ['#030303', '#b16100', '#00178d'])
+        self.assertEqual(out['sw'], [srgb('#030303'), srgb('#b16100'), srgb('#00178d')])
         self.assertEqual(out['siren'], ['e5558467'])
         self.assertEqual(out['other'], {})                                # not the web3d format
 

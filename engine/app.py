@@ -4587,6 +4587,13 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
                 return self._send(400 if code != 'internal' else 500, {'error': code, 'detail': repr(e)[:300]})
+        if path == '/api/garage/mods':                 # the Garage mod editor's slots and options for some models (static data)
+            try:
+                import garage
+                models = [x for v in parse_qs(url.query).get('model') or [] for x in v.split(',') if x][:400]
+                return self._send(200, garage.mod_catalogue(models))
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path == '/api/garage':                      # the Garage section: vehicles, spots, properties, the model catalogue
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:

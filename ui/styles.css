@@ -2628,6 +2628,30 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .gp-card .ga-card-foot { grid-template-columns: 1fr; }
 }
 
+/* Garage, 3D editor (1.51.0): the car picker, the showroom stage (the Police section's), and a grid of mod slots, each a
+   label over a select; the livery slot spans the row. One column on a phone */
+.ge { min-width: 0; max-width: 100%; }
+.ge .ge-exp { margin: var(--sg-space-2) 0 0; }
+.ge select { max-width: 100%; }
+.ge-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2); margin: var(--sg-space-3) 0; }
+.ge-pick select { flex: 1 1 18rem; min-width: 0; max-width: 40rem; }
+.ge-pick-lbl { font-weight: 650; }
+.ge-mods { padding: var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); }
+.ge-mods .ga-mod-sec-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2); }
+.ge-mods .ga-mod-sec-head .ga-sub { margin: 0; }
+.ge-mods .ga-mod-sec-head .btn { margin-left: auto; }
+.ge-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--sg-space-3); margin-top: var(--sg-space-3); }
+.ge-slot { display: grid; gap: .3rem; align-content: start; min-width: 0; }
+.ge-slot label { font-size: var(--sg-text-small); color: var(--sg-text-2); font-weight: 600; }
+.ge-slot select { min-width: 0; width: 100%; }
+.ge-slot.is-livery { grid-column: 1 / -1; }
+.ge-slot .ga-flag { justify-self: start; }
+@media (max-width: 420px) {
+  .ge-mods { padding: var(--sg-space-3); }
+  .ge-slots { grid-template-columns: 1fr; }
+  .ge-pick > * { flex: 1 1 100%; }
+}
+
 /* ================================================================ the update prompt (1.49.0): the masthead's version pill
    (lit with a sunset dot while a new version waits) and a modal <dialog> like Support's: the version, its release notes
    in a sunken, scrolling panel, the progress of the download and its checks, and the choices. Only Update and restart
