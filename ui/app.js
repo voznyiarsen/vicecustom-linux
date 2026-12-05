@@ -7000,7 +7000,7 @@
           <div class="tpm-box" data-tpm-host>${S.tpMap ? '' : wait}</div>
           <p class="note" id="tpm-help">${S.tpMap?.mode === '2d' ? 'This browser can’t show the 3D map, so this is a flat relief map. ' : ''}Click or tap the map to place the marker. Drag to move the map, ${S.tpMap?.mode === '2d' ? '' : 'drag with the right mouse button or two fingers to turn it, '}and use the mouse wheel or pinch to zoom. With the keyboard: the arrow keys move the marker (with Shift, further), plus and minus zoom, T looks straight down and 0 shows the whole map.</p>
           <p class="vh" id="tpm-live" role="status" aria-live="polite"></p>
-          <ul class="tpm-legend">${key('k-pin', 'The marker')}${key('k-now', 'Where the save loads in now')}${key('k-spot', 'Named spots')}${key('k-motorway', 'Motorways')}${key('k-road', 'Main roads')}${key('k-coast', 'Coastline')}</ul>
+          <ul class="tpm-legend">${key('k-pin', 'The marker')}${key('k-now', 'Where the save loads in now')}${key('k-spot', 'Named spots')}${key('k-motorway', 'Motorways')}${key('k-road', 'Main roads')}${key('k-street', 'Streets')}${key('k-building', 'Buildings')}${key('k-shallow', 'Shallow to deep water')}</ul>
         </div>
         <div class="tp-side">
           <div class="tp-read" id="tp-read">${tpReadout(s, P, st, t)}</div>
@@ -7143,7 +7143,9 @@
       if (!S.tpMap) {
         const P = tpTeleport(slotOf(S.slot) || {});
         S.tpMap = {mode: 'loading'};
+        if (!S.models3d) await m3dLoad().catch(() => {});  // the Save Garage assets address: the game's city models for the map, when it has them
         S.tpMap = await S.tpData.m.createMap(host, S.tpData.d, {
+          assetsBase: S.models3d?.assets?.base || '',
           describedBy: 'tpm-help', label: {role: T('map'), name: 'Teleport map of Leonida'},   // the name is translated on the page, as it changes language
           onPick: (x, y) => tpSetMarker(S.slot, x, y),
           onSpot: id => tpPickSpot(id),

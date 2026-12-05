@@ -298,6 +298,22 @@ View in 3D (`engine/models3d.py`, the page's `ui/viewer3d.js`). Static, no save 
   files are meshopt-compressed (`EXT_meshopt_compression`): the page decodes them with meshoptimizer's decoder
   (`ui/vendor/meshoptimizer`), and only these: GTA VI Explorer's files are still refused with it.
 
+  Since 1.51.0 the Teleport tab's 3D map also reads `<base>map/manifest.json`, when there is one: the game's distant
+  city models, in 1024 m tiles, which it loads near the camera in place of its own building boxes (without them, or
+  offline, the map is complete on its own; nothing else changes):
+
+```json
+{"format": "savegarage-map/1", "kind": "teleport-map-tiles", "tileSize": 1024,
+ "axes": "glTF y-up: x = world x, y = height, z = -world y",
+ "tiles": [{"id": "c_slod4_-1_0", "file": "slod4/c_slod4_-1_0.glb", "box": [-1024, 0, 0, 1024], "bytes": 206288,
+            "triangles": 7470, "sha256": "..."}]}
+```
+
+  `file` is a path under `<base>map/` (one folder, a name ending in `.glb`); `box` is `[x_min, y_min, x_max, y_max]` in
+  world metres. Each tile is checked as any model is (self-contained glTF 2.0, no decoder needed) and drawn as it is,
+  already in world space. The tiles Save Garage hosts are GTA VI Explorer's world3d `slod4` models (six.mics.dev, by
+  Mic Scripts), repacked with their pictures inside each file: 215 tiles, about 25 MB.
+
 ### GET /api/models3d/file?f=<file>
 
 One of GTA VI Explorer's files, fetched now from `https://six.mics.dev/explorer/assets/glb/<file>` (curl, HTTPS only,
