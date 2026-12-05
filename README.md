@@ -310,6 +310,15 @@ Nothing else is uploaded. The editor runs only on your computer, and by default 
 Originals and backups stay in `%LOCALAPPDATA%\SaveGarage` on Windows, `~/Library/Application Support/SaveGarage`
 on a Mac, `~/.local/share/SaveGarage` with the Linux build, and the `data` folder when you run from source.
 
+**View in 3D.** From 1.50.0, the 3D buttons in Wardrobe and gear and in the Garage show a model of the garment or
+vehicle from [GTA VI Explorer](https://six.mics.dev) (six.mics.dev), a fan website about the game's files. None is
+bundled. When you open one, Save Garage asks six.mics.dev for that one model file (the site doesn't let a page read
+its files itself, so Save Garage fetches it and hands it to the page). The request carries nothing about you or your
+saves, and nothing is kept on disk beyond your browser's own cache. To switch it off, open Help, then Privacy, and turn
+off "Load 3D models from GTA VI Explorer (six.mics.dev)" (saved as `"models3d": {"six": false}` in `config.json`); the
+3D buttons then only link to the site. The same answer has an address for Save Garage's own 3D assets, empty (off) by
+default; when set, the page loads models from that address and nowhere else.
+
 From version 1.30.0, Save Garage also asks GitHub whether a new version is out (see [Updates](#updates)). That request
 carries nothing about you, your PS5 or your saves.
 If you click Download the key file (for saves from other platforms), it downloads that one file from GitHub; that request
