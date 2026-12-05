@@ -1,0 +1,117 @@
+# Lucia's muscle look: what the saves and the game data show
+
+Research notes for a Discord report (1.50.0): with strength maxed, Jason looks muscular and Lucia doesn't. Nothing here
+writes a save; `engine/levels.py` ("LUCIA'S MUSCLE LOOK") has the short version. No save or test so far shows the body
+itself, so what draws the look is still open. The test plan at the end is what would settle it.
+
+How each finding is known:
+
+- **Save:** read from a save the game wrote (67 distinct decrypted saves of the research set, 134 character records,
+  some of them edited before the game saved them again).
+- **Data:** read from the game's own data files (the body-shape preset table and `pedbodytypes.meta`).
+- **PS5 (someasshole):** reported from a PS5 test in someasshole's TwistIt research notes (read as data only, not
+  checked by Save Garage).
+- **Guess:** fits what was seen, not shown.
+
+## The values that move with strength
+
+Each character has four places that change when strength does:
+
+| Where | What |
+|---|---|
+| ScriptCharacterPhysique `46f14889`, record `$0x149f1b42` (Lucia) / `$0x6e3c5198` (Jason) | strength level `$0x2c4379f2`, and `$0x98a91935` (level = floor(value / 4)) |
+| Stats `0635cbd9` | `currentlevel.muscle` for `charlucia` / `charjason` |
+| PlayerCharacter `22a87829`, attributeSet `$0xdad204f6`, attributes `$0x749dbb9e` | slot 29 |
+
+- **Save:** slot 29 follows `$0x98a91935` in 129 of the 134 records, and the level in 122. The values:
+
+  | floor(`$0x98a91935` / 4) | 0 | 1 | 2 | 3 | 4 |
+  |---|---|---|---|---|---|
+  | Lucia, slot 29 | 40 | 60 | 80 | 90 | 100 |
+  | Jason, slot 29 | 40 | 60 | 80 | 100 | (none) |
+
+  Both characters reach 100 at their own top: Jason has four strength levels, Lucia five. The 12 records that break the
+  level rule are all edits. Seven are the mega save and its copies (strength 4 with `$0x98a91935` at 12; Lucia's slot
+  29 at 90, Jason's at 100), and they keep the `$0x98a91935` rule. The other five break both rules: Jason with
+  `$0x98a91935` at 16, past his scale (Save Garage edits), where slot 29 is 100, 100, 60, 40 and 40.
+- **Save:** one playthrough has three game-written steps with nothing edited: Lucia at 0, then set to 4 by the story,
+  then taken down to 2 by the game. Across those steps only these values rise and then fall with her strength: the
+  level (0, 4, 2), `$0x98a91935` (1, 16, 8), the stats `currentlevel.muscle` (0, 4, 2), slot 29 (40, 100, 80) and her
+  health capacity (slots 0 and 30: 65, 100, 80, which the story also sets). Nothing in PlayerAppearance `9653b39d`
+  does: what changes there between the steps is outfits, kits and the outfit render cache.
+- **Save:** none of the body-shape preset ids below, and none of the muscle and weight control hashes, are in any of
+  the 67 saves, as a little-endian u32, a hex string, or a signed or unsigned decimal.
+- **PS5 (someasshole):** `$0x98a91935` is what the stats page shows as Body Shape and Muscle: 0 Lean / Low, 8 Ripped /
+  High, 12 Shredded / Max. Set to 12 for Lucia and 8 for Jason, the page showed Shredded and Ripped with the levels
+  left as they were. The notes don't say whether the body changed.
+- **PS5 (someasshole):** attribute slots 28 and 29 written by hand (4 or 5, and 160) changed nothing on screen, and the
+  game wrote both back to their old values on its next save. 160 is out of range, so the game may only have refused it.
+- **Guess:** slot 29 is worked out by the game from `$0x98a91935` (or the level) rather than read as an input, so
+  writing it alone would most likely be undone on the next save.
+
+So in the edited save that matches the report (Lucia at strength 4 with `$0x98a91935` 12 and slot 29 at 90; Jason at 4
+with 12 and 100), Jason holds the top of his scale and Lucia the value of her level 3. Save Garage 1.50.0 sets
+`$0x98a91935` to 16 (the start of level 4) whenever it writes Lucia's strength 4 (`levels.apply`), and it doesn't
+write slot 29. The World tab doesn't offer that on such a save, though: she already shows level 4 there, so there is
+nothing to choose, and the level would have to go to 3 and back to 4 in two edits. Whether that is worth a fix
+depends on the test below.
+
+## The game data: body-shape presets
+
+The body is a set of rig controls: 12 weight regions `gcweight*`, 12 muscle regions `gcmuscle*`, and a few more
+(`gcmusclebiceps`, `gcmuscletriceps`, `gcbreasts` and others). Each story outfit lists body-shape preset items that set
+some of them.
+
+- **Data:** Lucia's 272 outfits use only these presets: `63c708e9` in 260 (weight belly +0.1, butt +0.3, hip +0.25,
+  thigh +0.3, muscle butt +0.1), `23f6d1d6` in 4 (every weight -0.2, three of them on top of `63c708e9`),
+  `95072ac5` in 1 (weight +0.12 to +0.5), and none in 10. None of them sets any back, shoulder, chest or arm muscle.
+- **Data:** Jason's 232 outfits use `dbb85268` in 226: muscle back 0.9, biceps 1.0, shoulder 0.75, neck 0.7, triceps
+  and forearm 0.55, and more. His base body is muscular in every outfit, whatever his strength.
+- **Data:** the preset table (3,421 items) holds a family of Jason-shaped presets with the muscle stepping up, which
+  no outfit of either character uses (besides `4ff4c8c7` once and `dbb85268`):
+
+  | Preset | back | shoulder | biceps | triceps | forearm | upper arm |
+  |---|---|---|---|---|---|---|
+  | `1482ab9d` | 0.55 | 0.50 | 0.86 | 0.15 | 0.30 | 0.16 |
+  | `9e9bf050` | 0.75 | 0.57 | 0.86 | 0.25 | 0.40 | 0.30 |
+  | `4ff4c8c7` | 0.80 | 0.67 | 1.00 | 0.40 | 0.50 | 0.30 |
+  | `dbb85268` (and its near copy `784af651`) | 0.90 | 0.75 | 1.00 | 0.55 | 0.55 | 0.35 |
+  | `6bd43b17` | 1.00 | 0.80 | 1.00 | 0.75 | 0.70 | 0.50 |
+
+  **Guess:** steps the game could pick for Jason at run time (by strength, or for the story). Nothing in the data or
+  the saves links them to a level.
+- **Data:** there is no such family for Lucia. The presets nearest her base are `89f3dd1d` (an exact copy of
+  `63c708e9`) and `5193cfa5` (her shape with 0.1 back, forearm and upper-arm muscle). A pair of athletic female shapes,
+  `328e127b` and `9e4709a0` (the second about twice the first: back 0.25 / 0.5, shoulder 0.25 / 0.5, upper arm
+  0.2 / 0.35), is used by no outfit of hers.
+- **Data:** `pedbodytypes.meta` holds the ambient peds' body types (`PED_BODYSHAPE_*` blends picked by weight) and
+  height profiles. Its only player entry is `SCALE_PLAYER_STORY000_00` (Lucia's height, 1.62 m); nothing in it names
+  strength. No PSO file of the extracted set (2,281 files) holds a muscle control hash, ScriptCharacterPhysique's
+  hashes or the attribute set's; the preset ids appear only in the two characters' look data.
+
+## Still unknown
+
+- Whether the body follows `$0x98a91935`, slot 29, the level, or none of them (a look fixed by the outfit's preset).
+- Whether the game picks presets like the Jason family above by strength, and whether Lucia has any equivalent.
+- Whether the game rewrites slot 29 from `$0x98a91935` on save (the TwistIt test points that way, but with an
+  out-of-range value).
+
+## PS5 test plan
+
+One save with Lucia at strength 4, `$0x98a91935` 12 and slot 29 at 90 (the state of the reported save). Lucia in
+the same outfit for every copy, one that shows the arms and back (her outfit 0, the cropped tank top, or the gym
+clothes), photographed from the same spot, plus the stats page (Body Shape, Muscle, Strength):
+
+1. As it is (control).
+2. `$0x98a91935` at 16, slot 29 left at 90: `levels.apply` with Lucia's strength 4 writes exactly that (on the World
+   tab: strength 3, save the edit, then 4).
+3. As copy 1 with only slot 29 set to 100 in the Save data browser (PlayerCharacter, attributeSet, Lucia's
+   attributes, element 29; the browser allows it, the physique section is read-only there).
+4. As copy 1 with `$0x98a91935` set to 0 (Lean / Low) and slot 29 left at 90, built with a script as the 1.45 PS5
+   test saves were: the far end, so a difference is easy to see (note the level the game shows too; it may move it to
+   match).
+
+Then, in each copy, save in the game and send the new save back: slot 29 and `$0x98a91935` after the game's save show
+which one it derives. For a reference, the same steps on Jason (strength 3, `$0x98a91935` 12 against 0) show whether
+his body moves with strength at all or is his outfit preset. If Lucia looks the same in all four copies while Jason's
+changes, her look is the art (her presets carry no upper-body muscle) and no save edit will change it.

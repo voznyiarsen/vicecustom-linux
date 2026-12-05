@@ -55,14 +55,25 @@ LUCIA'S MUSCLE LOOK (research only, 1.50.0; nothing here writes it)
   found: her ScriptCharacterPhysique record has the same fields as Jason's and this module writes the same ones for
   both; $0xd8540c1f (-50 to 53, often equal for both) doesn't follow strength and is most likely the Fitness app's
   calorie balance; PlayerAppearance (base record 3db5f65a) holds only kits; the stats keep only the level counters.
-  The lead is PlayerCharacter (22a87829) attributeSet $0x749dbb9e slot 29, one copy per character, which this module
-  never writes. In every game-written save it follows the strength level, 0 -> 40, 1 -> 60, 2 -> 80, 3 -> 90 and 4 ->
-  100 for Lucia, Jason's top level 3 -> 100, and it goes down with it (Lucia's story-set 4 at 100, then 80 when the
-  game took her down to 2). Edited saves have it stale: a user's edited save holds Lucia at 4 with 90 and Jason at 4 with
-  100, what the report describes; other edited saves hold Jason at 4 with 40 or 60 (the "low muscle" of the section above).
-  So the likely fix is to write slot 29 with the level (old value checked first), but no save shows the look itself,
-  so it waits for a PS5 test: one save with Lucia's strength at 4 from an edit, copied with slot 29 left at 90 and set
-  to 100, both loaded as Lucia in the same outfit, and whether the game keeps or rewrites slot 29 after it saves.
+  PlayerCharacter (22a87829) attributeSet $0x749dbb9e slot 29, one copy per character, follows strength, and this
+  module never writes it. By floor($0x98a91935 / 4): 0 -> 40, 1 -> 60, 2 -> 80, 3 -> 90 and 4 -> 100 for Lucia, 3 -> 100
+  for Jason (each reaches 100 at the top of its own scale), and it goes down with it (Lucia's story-set 4 at 100, then
+  80 when the game took her down to 2). That holds in 129 of the 134 records of the 67 distinct research saves, the
+  level rule in 122; the misses are edits. The user's edited save that matches the report holds Lucia at 4 with
+  $0x98a91935 12 and slot 29 at 90, Jason at 4 with 12 and 100: Jason at the top of his scale, Lucia at her level 3's.
+  Follow-up (1.50.0, docs/physique-notes.md has the tables and the PS5 test plan):
+  * In the one unedited playthrough where Lucia's strength went 0 -> 4 -> 2, the only values that rise and fall with it
+    are the level, $0x98a91935, currentlevel.muscle, slot 29 and her health capacity (slots 0/30, set by the story
+    too). Nothing in PlayerAppearance does. No body-shape preset id or muscle control hash is in any save, in any form.
+  * someasshole's TwistIt notes (read as data): on a PS5 the stats page shows $0x98a91935 as Body Shape and Muscle (0
+    Lean/Low, 8 Ripped/High, 12 Shredded/Max), and slots 28 and 29 written by hand (160 in 29, out of range) changed
+    nothing and were written back by the game on its next save. So slot 29 is most likely derived, and writing it
+    alone would be undone; this module already moves $0x98a91935 with the strength level.
+  * Game data: none of the presets on Lucia's 272 outfits gives her any back, shoulder, chest or arm muscle; Jason's
+    base on 226 outfits is muscular (biceps 1.0, back 0.9). The preset table has graded Jason-shaped presets no outfit
+    uses, and nothing like them for Lucia. No data file maps strength to a preset or a control.
+  So nothing is written for the look: which value the body follows, if any, waits for the PS5 test in the notes. If
+  Lucia looks the same at every value while Jason changes, her look is the game's art and no save edit changes it.
 
 REPAIR (repair(), and the World tab's fix): a save that holds Jason's strength above 3 in either copy, or progress
   past level 3, gets the consistent level 3 state, the one a game save holds at that level: level 3 in both copies,
