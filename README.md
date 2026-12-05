@@ -311,6 +311,15 @@ Nothing else is uploaded. The editor runs only on your computer, and by default 
 Originals and backups stay in `%LOCALAPPDATA%\SaveGarage` on Windows, `~/Library/Application Support/SaveGarage`
 on a Mac, `~/.local/share/SaveGarage` with the Linux build, and the `data` folder when you run from source.
 
+**View in 3D.** From 1.50.0, the 3D buttons in Wardrobe and gear and in the Garage show a model of the garment or
+vehicle from [GTA VI Explorer](https://six.mics.dev) (six.mics.dev), a fan website about the game's files. None is
+bundled. When you open one, Save Garage asks six.mics.dev for that one model file (the site doesn't let a page read
+its files itself, so Save Garage fetches it and hands it to the page). The request carries nothing about you or your
+saves, and nothing is kept on disk beyond your browser's own cache. To switch it off, open Help, then Privacy, and turn
+off "Load 3D models from GTA VI Explorer (six.mics.dev)" (saved as `"models3d": {"six": false}` in `config.json`); the
+3D buttons then only link to the site. The same answer has an address for Save Garage's own 3D assets, empty (off) by
+default; when set, the page loads models from that address and nowhere else.
+
 From version 1.30.0, Save Garage also asks GitHub whether a new version is out (see [Updates](#updates)). That request
 carries nothing about you, your PS5 or your saves.
 If you click Download the key file (for saves from other platforms), it downloads that one file from GitHub; that request
@@ -525,7 +534,10 @@ backups or GarlicSaves sign-in.
 - **Back up the original save, not the edited one.** Save Garage keeps the original on your computer, and you can upload
   it to PS Plus cloud storage before you delete it on the PS5. Don't rely on a cloud copy of an edited save for now: one
   player's edited save failed to download back from the cloud with CE-100028-1 ("not enough free space"), while the
-  original was fine.
+  original was fine. From 1.50.0 Save Garage checks that each image it encrypts is the size its param.sfo declares,
+  repairs the one known mismatch, and warns about any other (the save still loads on the PS5; keep the original as
+  your backup). Thanks to someasshole, who found that rebuilt saves bigger than their param.sfo declares fail this
+  way. A cloud round trip with this check is not tested on a PS5 yet.
 - **Trophies can't be written by a save editor.** Spending money you added still unlocks money trophies the normal way.
   Trophy-hunting sites such as PSNProfiles may flag trophies earned with a save editor.
 - **Online play isn't affected.** Save Garage edits story-mode saves only.

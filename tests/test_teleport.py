@@ -384,12 +384,13 @@ class MapFiles(unittest.TestCase):
 
 
 class Page(unittest.TestCase):
-    """The page's Content-Security-Policy: scripts from this computer only, the import map by its hash, no inline code."""
+    """The page's Content-Security-Policy (models3d.page_csp): scripts from this computer only, the import map by its
+    hash, no inline code; the import map names the vendored three.js both 3D features use."""
     def test_csp(self):
-        import app
+        import models3d                                   # the page's one policy, shared with View in 3D
         root = pathlib.Path(__file__).resolve().parent.parent
         html = (root / 'ui' / 'index.html').read_bytes()
-        csp = app.page_csp(html)
+        csp = models3d.page_csp(html, {})
         maps = re.findall(rb'<script type="importmap">(.*?)</script>', html, re.S)
         self.assertEqual(len(maps), 1)
         import base64, hashlib

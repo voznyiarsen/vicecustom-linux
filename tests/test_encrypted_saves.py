@@ -252,7 +252,8 @@ class Workspace(unittest.TestCase):
         self.assertEqual(files[top + 'SARC0003'], edited)
         h = X.parse_header(X.unwrap_slayer(files[top + 'chives.dat']))
         self.assertEqual((h.time, h.checksum_ok), (1800000000, True))
-        self.assertEqual(made, {'time': 1800000000, 'account': ZERO, 'accountChanged': False})
+        self.assertEqual(made, {'time': 1800000000, 'account': ZERO, 'accountChanged': False,
+                                'allocation': {'status': 'unchecked', 'why': 'param.sfo gives no block counts'}})
         self.assertEqual((src / 'SARC0003').read_bytes(), money_jsav())          # the kept source is left as it was
 
     def test_another_account_goes_into_param_sfo(self):

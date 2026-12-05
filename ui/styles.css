@@ -867,6 +867,9 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
   transition: background-color var(--sg-dur-fast), border-color var(--sg-dur-fast), color var(--sg-dur-fast);
 }
 .wd-3d-link .icon { width: .78rem; height: .78rem; flex: none; }
+button.wd-3d-link { font-family: inherit; cursor: pointer; }
+.ga-vcard-title > .wd-3d-link, .ga-mrow > .wd-3d-link { flex: none; margin-inline-start: .4rem; }
+.ga-card-foot { gap: .4rem; }
 .wd-3d-link.is-sm { min-height: 1.55rem; padding: .08rem .46rem; font-size: .72rem; }
 .wd-3d-link.is-cand { border-style: dashed; border-color: rgb(251 210 107 / .45); background: rgb(251 210 107 / .08); color: var(--sg-text-projected); }
 @media (hover: hover) and (pointer: fine) {
@@ -2543,6 +2546,40 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .weapons li, .weapons .pic img, .pic-zoom, .ga-card, .ga-card-pic img, .pic-btn img, .opv-z, .opv-zgroup, .wd-3d-link { transition: none; transform: none; }
   .weapons li:not(.more):hover, .weapons.guns li:hover, .ga-card:hover, .weapons li:hover .pic img, .ga-card:hover .ga-card-pic img, .pic-btn:hover img { transform: none; }
 }
+
+/* View in 3D (ui/viewer3d.js): the viewer dialog. The stage keeps its shape while the model loads; at 360 px the
+   controls wrap under it */
+.m3d { width: min(46rem, 100% - 2 * var(--sg-space-4)); }
+.m3d-box { gap: var(--sg-space-3); }
+.m3d-stage {
+  position: relative; aspect-ratio: 4 / 3; max-height: 62vh; width: 100%; border-radius: var(--sg-radius-md); overflow: hidden;
+  border: 1px solid var(--sg-line-2);
+  background: radial-gradient(70% 65% at 50% 45%, rgb(255 255 255 / .10), transparent 75%), var(--sg-surface-sunken);
+  touch-action: none; cursor: grab;
+}
+.m3d-stage:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.m3d-stage:active { cursor: grabbing; }
+.m3d-canvas, .m3d-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.m3d-status { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.m3d-status[hidden] { display: none; }
+.m3d-spin .icon { width: 2rem; height: 2rem; color: var(--sg-lagoon); animation: m3d-spin 1s linear infinite; }
+@keyframes m3d-spin { to { transform: rotate(360deg); } }
+.m3d-msg { margin: 0; min-height: 1.3em; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.m3d-msg.is-err { color: var(--sg-text-1); }
+.m3d-tools, .m3d-opts, .m3d-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2); }
+.m3d-foot { justify-content: space-between; }
+.m3d-opt { display: inline-flex; align-items: center; gap: .45rem; font-size: var(--sg-text-small); }
+.m3d-opt select, .m3d-opt input { font: inherit; }
+.m3d-src { margin: 0; }
+.m3d-assets { display: grid; gap: .4rem; margin-top: var(--sg-space-3); }
+.m3d-assets .row { flex-wrap: nowrap; }
+.m3d-assets input { min-width: 0; flex: 1; }
+@media (max-width: 420px) {
+  .m3d { width: calc(100% - 2 * var(--sg-space-2)); }
+  .m3d-stage { aspect-ratio: 1 / 1; }
+  .m3d-tools .btn { flex: 1 1 calc(50% - var(--sg-space-2)); justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .m3d-spin .icon { animation-duration: 3s; } }
 
 /* ================================================================ the update prompt (1.49.0): the masthead's version pill
    (lit with a sunset dot while a new version waits) and a modal <dialog> like Support's: the version, its release notes

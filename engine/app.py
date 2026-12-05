@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs, quote, unquote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import money, garlic, savedit, updater, slotreuse, savetimes
+import models3d
 
 MAX_RECOVERY = 32 * 1024 * 1024
 
@@ -56,28 +57,11 @@ SHELL = SHELL if re.fullmatch(r'[a-z][a-z-]{0,15}/[0-9][0-9.]{0,15}', SHELL) els
 CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Save Garage</title>'
                '<body style="font:16px system-ui,sans-serif;background:#100f27;color:#f8f0e8;margin:3em">'
                '<h1>This Save Garage page has closed</h1><p>Open Save Garage again from its app.</p></body>').encode('utf-8')
-# The page's Content-Security-Policy (sent with ui/index.html): everything is served from this computer. Scripts are
-# the page's own files and three.js's modules under ui/vendor/three/ (the Teleport tab's 3D map), plus the one inline
-# script, the import map that names them, allowed by its hash (worked out from the page as it is served). Styles allow
-# inline style attributes (the page sets a few); pictures may be data: or blob: URLs (the icons, a chosen photo).
-CSP = ("default-src 'self'; script-src 'self'{hashes}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-       "font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; "
-       "form-action 'self'; frame-ancestors 'none'")
-
-
 # the page's own file types, named here rather than by the system's MIME table (Windows can map .js to text/plain, which
 # a module script with nosniff refuses)
 STATIC_TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
                 '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2',
                 '.gz': 'application/octet-stream'}
-
-
-def page_csp(html):
-    """CSP for a page: the inline import map(s) by SHA-256, no other inline script."""
-    import base64
-    hashes = ''.join(" 'sha256-%s'" % base64.b64encode(hashlib.sha256(m.group(1)).digest()).decode()
-                     for m in re.finditer(rb'<script type="importmap">(.*?)</script>', html, re.S))
-    return CSP.format(hashes=hashes)
 
 
 GTA_TITLES = ['PPSA01547', 'PPSA38500', 'PPSA29660']   # GTA VI title IDs (regions); PPSA29660: GarlicSaves treats it as GTA VI too
@@ -1070,6 +1054,11 @@ def copy_to_user(sess, lib, entry_id, target):
                 raise
             except garlic.GarlicError as e:
                 raise Fail('resign_failed', '%s: %s' % (src.name, e))
+        # A re-sign keeps the image's own param.sfo, which is encrypted inside it, so its block counts can't be checked
+        # here (CE-100028-1; encsave.check_allocation): only that the copy is the size of the image it came from.
+        if dest.stat().st_size != src.stat().st_size:
+            log('Image allocation of %s: unchecked; the re-signed copy is %d bytes, the original %d.'
+                % (src.name, dest.stat().st_size, src.stat().st_size))
         fresh.append((dest, cached))
         out.append(dest)
     with LOCK:
@@ -1083,6 +1072,7 @@ def copy_to_user(sess, lib, entry_id, target):
         got = sfo_fields(top / 'sce_sys' / 'param.sfo').get('_account')
         if got != account:
             raise Fail('resign_failed', 'the copy is still signed for another account')
+        resign_allocation_check(top, probe)
     for src, cachefile in fresh:
         try:
             slotreuse.private_dir(cachefile.parent)
@@ -1846,6 +1836,9 @@ def restore_session(selected_session=None):
             s['modified'] = orig.is_file() and orig.read_bytes() != f.read_bytes()   # the transfer library already holds an edited save
             s['recovered'] = (sess / 'before-recovery' / f.name).is_file()
             s['modified'] |= s['recovered']
+            if s['modified']:                   # the page's CE-100028-1 warning, after a restart too
+                made_from = sess / 'mod' / f.name
+                s['cloudRisk'] = cloud_risk(f, made_from if made_from.is_dir() else top)
             if s['modified']:                   # edits saved before a restart, and what they changed
                 s['applied'], s['changes'] = saved_edits(sess, f.name)
             slots.append(s)
@@ -2489,14 +2482,85 @@ def image_size_note(sess, name, out):
         log('Encrypted image size: %s is %d bytes, the downloaded image and its param.sfo say %d.' % (name, got, want))
 
 
+def resign_allocation_check(top, probe):
+    """The one re-signed copy decrypted again (top), against what its param.sfo declares (encsave.check_allocation). A
+    re-sign can't change param.sfo, so a mismatch is only logged (the copy loads as the original did); the other copies
+    are not decrypted, so they stay unchecked. Fail for a geometry that contradicts itself (enc_bad_layout)."""
+    try:
+        report = encsave.check_allocation(str(top))
+    except encsave.EncSaveError as e:
+        log('Image allocation of %s: refused (%s).' % (probe.name, e.detail))
+        raise Fail(e.code, e.detail)
+    log(encsave.allocation_line(probe.name, report))
+    if report['status'] in ('ok', 'repair', 'mismatch'):
+        declared = (report['savedata'] + report['system']) * encsave.PFS_BLOCK
+        if probe.stat().st_size != declared:
+            log('Image allocation of %s: the re-signed copy is %d bytes, its param.sfo declares %d; a PS Plus cloud copy '
+                'of it may not download back (CE-100028-1).' % (probe.name, probe.stat().st_size, declared))
+
+
+def normalize_allocation(mod, name):
+    """mod's param.sfo made to declare the image it becomes when the mismatch is the known one (encsave.
+    normalize_allocation, someasshole's CE-100028-1 finding): SAVEDATA_BLOCKS + SYSTEM_BLOCKS blocks of 64 KiB, the size
+    chives.json gives the image. Done on the copy that is encrypted, before the slot cache is asked, so its key covers
+    it. Any other mismatch is left as it is and only logged; Fail('enc_bad_layout') for a geometry that contradicts
+    itself. Returns the report for allocation_warning."""
+    try:
+        report = encsave.normalize_allocation(str(mod))
+    except encsave.EncSaveError as e:
+        log('Image allocation of %s: refused (%s).' % (name, e.detail))
+        raise Fail(e.code, e.detail)
+    except (OSError, ValueError) as e:
+        raise Fail('enc_bad_layout', '%s: %s' % (name, type(e).__name__))
+    log(encsave.allocation_line(name, report))
+    return report
+
+
+def allocation_warning(path, report, name=None):
+    """encsave.check_allocation_result for the encrypted image at path: None when it is the size its param.sfo declares
+    (or the folder was unchecked), else the warning, logged when name is given. Fail('enc_bad_result') for an image that
+    contradicts itself."""
+    try:
+        warning = encsave.check_allocation_result(str(path), report)
+    except encsave.EncSaveError as e:
+        if name:
+            log('Image allocation of %s: the encrypted image is refused (%s).' % (name, e.detail))
+        raise Fail(e.code, e.detail)
+    if warning and name:
+        log('Image allocation of %s: %s; sent as it is, but a PS Plus cloud copy of it may not download back '
+            '(CE-100028-1).' % (name, warning))
+    return warning
+
+
+def cloud_risk(image, folder):
+    """Whether the encrypted image (a send-back's) is not the size the param.sfo of the folder it was made from (its mod/
+    copy, else dec/) declares: state.slots[].cloudRisk, for the page's warning after a restart too. False when it
+    can't be told."""
+    try:
+        report = encsave.check_allocation(str(folder))
+        return bool(encsave.check_allocation_result(str(image), report)) if report['status'] != 'repair' else False
+    except (encsave.EncSaveError, OSError, ValueError):
+        return False
+
+
 def encrypt_and_import(sess, slot, mod):
     make_room(mod, slot['inner'])
+    alloc = normalize_allocation(mod, slot['file'])
     cache = slotreuse.scope(console_dir(), STATE['user']['id'], STATE['title'], slot['file'])
     try:
         saved = slotreuse.cached_image(cache, mod, slot['account'])
     except (OSError, ValueError):
         saved = None
     if saved:
+        try:
+            stale = allocation_warning(saved, alloc)
+        except Fail:
+            stale = True
+        if stale:
+            log('The packaged slot cached for %s is not the size its param.sfo declares; encrypting it again.' % slot['file'])
+            saved = None
+    if saved:
+        slot['cloudRisk'] = False
         stage('importing')
         run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(STATE['entryId']), slot['file'], str(saved)])
         log('Reused packaged slot ' + slot['file'])
@@ -2513,6 +2577,7 @@ def encrypt_and_import(sess, slot, mod):
     enc = sess / 'enc'; enc.mkdir(exist_ok=True)
     out = W.encrypt(str(z), slot['account'], str(enc / slot['file']), on_status=lambda s: log('encrypt: ' + s))
     image_size_note(sess, slot['file'], Path(out))
+    slot['cloudRisk'] = bool(allocation_warning(out, alloc, slot['file']))
     stage('importing')
     run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(STATE['entryId']), slot['file'], out])
     try:
@@ -3906,6 +3971,7 @@ def enc_public(dest):
         except OSError:
             now = None
         out['export'] = {k: meta.get(k) for k in ('name', 'size', 'account', 'accountChanged', 'time', 'created')}
+        out['export']['cloudRisk'] = meta.get('cloudRisk') is True
         out['export']['upToDate'] = now is not None and now == meta.get('jsavSha256')
     return out
 
@@ -3954,6 +4020,13 @@ def job_enc_open(image, name, upload, backend):
         said = encsave.image_size_of(str(top))
         if said is not None and said != size:
             log('chives.json says the image had %d bytes; the file has %d' % (said, size))
+        try:
+            # an image that isn't the size its param.sfo declares (CE-100028-1; encsave.check_allocation): the known
+            # mismatch is repaired at export, any other only logged and warned about; a geometry that contradicts
+            # itself is refused now, not at export
+            log(encsave.allocation_line(name, encsave.check_allocation(str(top))))
+        except encsave.EncSaveError as e:
+            raise Fail(e.code, e.detail)
         sfo = sfo_fields(top / 'sce_sys' / 'param.sfo')
         subtitle = sfo.get('SUBTITLE') if isinstance(sfo.get('SUBTITLE'), str) else ''
         title_id = sfo.get('TITLE_ID') if isinstance(sfo.get('TITLE_ID'), str) else ''
@@ -4022,6 +4095,7 @@ def job_enc_export(selection, account, backend):
             raise Fail(e.code, e.detail)
         log('Export: header time %d, %s account%s' % (made['time'], 'zero' if made['account'] == '0' * 16 else 'the',
                                                       ' (changed from the save\'s own)' if made['accountChanged'] else ''))
+        log(encsave.allocation_line(name, made['allocation']))
         stage('encrypting')
         out = work / ('out-' + name)
         backend.encrypt(z, made['account'], str(out), on_status=lambda s: log('encrypt: ' + s))
@@ -4030,12 +4104,14 @@ def job_enc_export(selection, account, backend):
             encsave.check_result(str(out), info['size'])
         except encsave.EncSaveError as e:
             raise Fail(e.code, e.detail)
+        risk = bool(allocation_warning(out, made['allocation'], name))
         exp = enc / 'export'
         shutil.rmtree(exp, ignore_errors=True)
         exp.mkdir()
         os.replace(out, exp / name)
         meta = {'name': name, 'size': info['size'], 'account': made['account'], 'accountChanged': made['accountChanged'],
-                'time': made['time'], 'created': int(time.time()), 'jsavSha256': hashlib.sha256(jsav).hexdigest()}
+                'time': made['time'], 'created': int(time.time()), 'jsavSha256': hashlib.sha256(jsav).hexdigest(),
+                'cloudRisk': risk}
         (exp / 'export.json').write_text(json.dumps(meta), 'utf-8')
         with LOCK:
             if STATE.get('session') == str(sess):
@@ -4075,7 +4151,9 @@ class H(BaseHTTPRequestHandler):
         self.send_response(code); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(body)))
         for k, v in (headers or {}).items():
             self.send_header(k, v)
-        self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(body)
+        if 'Cache-Control' not in (headers or {}):
+            self.send_header('Cache-Control', 'no-store')
+        self.end_headers(); self.wfile.write(body)
 
     def _octets(self, n, limit=xboxsave.MAX_FILE, empty=False):
         """The request body as raw bytes: application/octet-stream, at most limit bytes."""
@@ -4386,6 +4464,16 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, raw=garment_catalog())
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/models3d':                    # View in 3D: its settings and GTA VI Explorer's model files (static)
+            return self._send(200, models3d.index(CFG))
+        if path == '/api/models3d/file':               # one GTA VI Explorer model, fetched now from six.mics.dev, checked
+            try:
+                data = models3d.six_file(CFG, (parse_qs(url.query).get('f') or [''])[0], proxy=G.proxy or '')
+            except models3d.Refused as e:
+                return self._send({'models3d_off': 403, 'models3d_unknown': 404}.get(e.code, 502), {'error': e.code})
+            # the browser may keep it in its own cache (nothing is stored on disk here)
+            return self._send(200, raw=data, ctype='model/gltf-binary',
+                              headers={'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=604800'})
         if path == '/api/outfit-art':                  # local user-supplied outfit screenshots (read only, never cached)
             try:
                 return self._send(200, outfit_art_manifest())
@@ -4490,8 +4578,8 @@ class H(BaseHTTPRequestHandler):
             data = re.sub(rb'(src|href)="([^"?]+\.(?:js|css))"',
                           rb'\1="\2?v=' + VERSION.encode() + rb'"', data)
         headers = {'X-Content-Type-Options': 'nosniff'}
-        if f.suffix == '.html':
-            headers.update({'Content-Security-Policy': page_csp(data), 'Referrer-Policy': 'no-referrer'})
+        if f.suffix == '.html':                          # engine/models3d.py: the page's one policy (Teleport map, View in 3D)
+            headers.update({'Content-Security-Policy': models3d.page_csp(data, CFG), 'Referrer-Policy': 'no-referrer'})
         ctype = STATIC_TYPES.get(f.suffix.lower()) or mimetypes.guess_type(str(f))[0] or 'application/octet-stream'
         self._send(200, raw=data, ctype=ctype + ('; charset=utf-8' if f.suffix in ('.html', '.js', '.css') else ''), headers=headers)
 
@@ -4600,7 +4688,8 @@ class H(BaseHTTPRequestHandler):
             if STATE.get('localEdit'):
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
                                 '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart', '/api/update/install',
-                                '/api/outfit-editor/check', '/api/outfit-editor/import'):     # these two write nothing
+                                '/api/outfit-editor/check', '/api/outfit-editor/import',      # these two write nothing
+                                '/api/models3d/settings'):
                     raise Fail('selection_changed')
                 if path in ('/api/patch', '/api/restore') and body.get('selectionId') != STATE['selectionId']:
                     raise Fail('selection_changed')
@@ -4660,6 +4749,22 @@ class H(BaseHTTPRequestHandler):
                 else:
                     save_config(**{BACKUP_SETTING: False})
                 return self._send(200, backup_state())
+            if path == '/api/models3d/settings':       # {"six": false} stops loading models from GTA VI Explorer;
+                six, base = body.get('six'), body.get('assetsBase')   # {"assetsBase": "https://.../"} or "" (off)
+                if 'six' not in body and 'assetsBase' not in body:
+                    raise ValueError('six or assetsBase must be given')
+                if 'six' in body and not isinstance(six, bool):
+                    raise ValueError('six must be true or false')
+                cur = models3d.settings(CFG)
+                if 'six' in body:
+                    cur['six'] = six
+                if 'assetsBase' in body:
+                    cur['assetsBase'] = models3d.clean_base(base)
+                if cur == {'six': True, 'assetsBase': ''}:
+                    save_config(remove=(models3d.SETTING,))   # the defaults: nothing to keep
+                else:
+                    save_config(**{models3d.SETTING: cur})
+                return self._send(200, models3d.settings(CFG))
             if path == '/api/update/check':            # check GitHub for a new version now
                 UPDATER.check_now()
                 return self._send(200, update_state())
