@@ -3165,5 +3165,10 @@
 "Tested on a PS5 by someasshole": "اختُبر على PS5 بواسطة someasshole",
 "Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "بُني على طريقة TwistIt على ذلك الـPS5. الطريقة التي يضيفه بها Save Garage لم تُختبَر بعد.",
 "One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "إحدى سيارات الشرطة الخاصة باللعبة نفسها (من مجموعة Law & Order)، من بحث someasshole. تُضاف بطريقة مظهر الشرطة، من دون جهاز التتبّع الذي تضعه اللعبة فيها. فقط عند تشغيل الوضع التجريبي.",
-"That police car isn’t one Save Garage can add for this model.": "لا يستطيع Save Garage إضافة سيارة الشرطة هذه لهذا الطراز."
+"That police car isn’t one Save Garage can add for this model.": "لا يستطيع Save Garage إضافة سيارة الشرطة هذه لهذا الطراز.",
+"Saving would fail because of the edits in:": "سيفشل الحفظ بسبب التعديلات في:",
+"Each of these edits works on its own, but saving them all together would fail.": "كل تعديل من هذه التعديلات يعمل وحده، لكن حفظها كلها معًا سيفشل.",
+"{0} item is picked under Wardrobe and gear.": "عدد العناصر المختارة في خزانة الملابس والعتاد: {0}.",
+"{0} items are picked under Wardrobe and gear.": "عدد العناصر المختارة في خزانة الملابس والعتاد: {0}.",
+"This save’s garages and vehicles don’t look the way Save Garage expects, so the Garage is left as it is.": "المرائب والمركبات في ملف الحفظ هذا لا تبدو كما يتوقع Save Garage، لذا يُترك المرآب كما هو."
 }
