@@ -24,6 +24,10 @@ GPL; ui/art/CREDITS.md credits each one. Save Garage is not made, approved or en
 Interactive. The fonts in ui/fonts (Archivo and Onest) are under the SIL Open Font License 1.1, and the icons come from
 Lucide under the ISC licence (ui/icons-LICENSE.txt).
 
+The 3D viewer uses three.js 0.170.0 by the three.js authors, under the MIT License, unmodified in ui/vendor/three with
+its LICENSE. No 3D model is included: View in 3D loads one from GTA VI Explorer (six.mics.dev) when the player opens it
+(engine/models3d.py); engine/models3ddata.py holds only the site's file names and sizes.
+
 
 ADDITIONAL TERMS (GNU General Public License version 3, section 7)
 

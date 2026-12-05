@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs, quote, unquote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import money, garlic, savedit, updater, slotreuse, savetimes
+import models3d
 
 MAX_RECOVERY = 32 * 1024 * 1024
 
@@ -4143,7 +4144,9 @@ class H(BaseHTTPRequestHandler):
         self.send_response(code); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(body)))
         for k, v in (headers or {}).items():
             self.send_header(k, v)
-        self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(body)
+        if 'Cache-Control' not in (headers or {}):
+            self.send_header('Cache-Control', 'no-store')
+        self.end_headers(); self.wfile.write(body)
 
     def _octets(self, n, limit=xboxsave.MAX_FILE, empty=False):
         """The request body as raw bytes: application/octet-stream, at most limit bytes."""
@@ -4438,6 +4441,16 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, raw=garment_catalog())
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/models3d':                    # View in 3D: its settings and GTA VI Explorer's model files (static)
+            return self._send(200, models3d.index(CFG))
+        if path == '/api/models3d/file':               # one GTA VI Explorer model, fetched now from six.mics.dev, checked
+            try:
+                data = models3d.six_file(CFG, (parse_qs(url.query).get('f') or [''])[0], proxy=G.proxy or '')
+            except models3d.Refused as e:
+                return self._send({'models3d_off': 403, 'models3d_unknown': 404}.get(e.code, 502), {'error': e.code})
+            # the browser may keep it in its own cache (nothing is stored on disk here)
+            return self._send(200, raw=data, ctype='model/gltf-binary',
+                              headers={'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=604800'})
         if path == '/api/outfit-art':                  # local user-supplied outfit screenshots (read only, never cached)
             try:
                 return self._send(200, outfit_art_manifest())
@@ -4538,10 +4551,13 @@ class H(BaseHTTPRequestHandler):
         # version the script and stylesheet URLs so an update is never served from a stale browser cache. This covers a
         # page that loads; a page left open across Restart now reloads itself when /api/state reports another version
         # (ui/app.js, onState, issue #84), and reads the version it is from out of app.js's own ?v=.
+        headers = None
         if f.name == 'index.html':
             data = re.sub(rb'(src|href)="([^"?]+\.(?:js|css))"',
                           rb'\1="\2?v=' + VERSION.encode() + rb'"', data)
-        self._send(200, raw=data, ctype=(mimetypes.guess_type(str(f))[0] or 'application/octet-stream') + ('; charset=utf-8' if f.suffix in ('.html', '.js', '.css') else ''))
+            headers = {'Content-Security-Policy': models3d.page_csp(data, CFG)}   # engine/models3d.py: the 3D sources
+        self._send(200, raw=data, ctype=(mimetypes.guess_type(str(f))[0] or 'application/octet-stream') + ('; charset=utf-8' if f.suffix in ('.html', '.js', '.css') else ''),
+                   headers=headers)
 
     def do_POST(self):
         if not self._local_only():
@@ -4648,7 +4664,8 @@ class H(BaseHTTPRequestHandler):
             if STATE.get('localEdit'):
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
                                 '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart', '/api/update/install',
-                                '/api/outfit-editor/check', '/api/outfit-editor/import'):     # these two write nothing
+                                '/api/outfit-editor/check', '/api/outfit-editor/import',      # these two write nothing
+                                '/api/models3d/settings'):
                     raise Fail('selection_changed')
                 if path in ('/api/patch', '/api/restore') and body.get('selectionId') != STATE['selectionId']:
                     raise Fail('selection_changed')
@@ -4708,6 +4725,22 @@ class H(BaseHTTPRequestHandler):
                 else:
                     save_config(**{BACKUP_SETTING: False})
                 return self._send(200, backup_state())
+            if path == '/api/models3d/settings':       # {"six": false} stops loading models from GTA VI Explorer;
+                six, base = body.get('six'), body.get('assetsBase')   # {"assetsBase": "https://.../"} or "" (off)
+                if 'six' not in body and 'assetsBase' not in body:
+                    raise ValueError('six or assetsBase must be given')
+                if 'six' in body and not isinstance(six, bool):
+                    raise ValueError('six must be true or false')
+                cur = models3d.settings(CFG)
+                if 'six' in body:
+                    cur['six'] = six
+                if 'assetsBase' in body:
+                    cur['assetsBase'] = models3d.clean_base(base)
+                if cur == {'six': True, 'assetsBase': ''}:
+                    save_config(remove=(models3d.SETTING,))   # the defaults: nothing to keep
+                else:
+                    save_config(**{models3d.SETTING: cur})
+                return self._send(200, models3d.settings(CFG))
             if path == '/api/update/check':            # check GitHub for a new version now
                 UPDATER.check_now()
                 return self._send(200, update_state())
