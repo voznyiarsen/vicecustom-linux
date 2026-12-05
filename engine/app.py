@@ -1046,6 +1046,11 @@ def copy_to_user(sess, lib, entry_id, target):
                 raise
             except garlic.GarlicError as e:
                 raise Fail('resign_failed', '%s: %s' % (src.name, e))
+        # A re-sign keeps the image's own param.sfo, which is encrypted inside it, so its block counts can't be checked
+        # here (CE-100028-1; encsave.check_allocation): only that the copy is the size of the image it came from.
+        if dest.stat().st_size != src.stat().st_size:
+            log('Image allocation of %s: unchecked; the re-signed copy is %d bytes, the original %d.'
+                % (src.name, dest.stat().st_size, src.stat().st_size))
         fresh.append((dest, cached))
         out.append(dest)
     with LOCK:
@@ -1059,6 +1064,7 @@ def copy_to_user(sess, lib, entry_id, target):
         got = sfo_fields(top / 'sce_sys' / 'param.sfo').get('_account')
         if got != account:
             raise Fail('resign_failed', 'the copy is still signed for another account')
+        resign_allocation_check(top, probe)
     for src, cachefile in fresh:
         try:
             slotreuse.private_dir(cachefile.parent)
@@ -2465,12 +2471,57 @@ def image_size_note(sess, name, out):
         log('Encrypted image size: %s is %d bytes, the downloaded image and its param.sfo say %d.' % (name, got, want))
 
 
+def resign_allocation_check(top, probe):
+    """The one re-signed copy decrypted again (top) must declare the image it is (encsave.check_allocation): a re-sign
+    can't change param.sfo, so an image bigger than its counts can't be repaired there and is refused
+    (enc_alloc_mismatch). The other copies are not decrypted, so they stay unchecked."""
+    try:
+        report = encsave.check_allocation(str(top))
+    except encsave.EncSaveError as e:
+        log('Image allocation of %s: refused (%s).' % (probe.name, e.detail))
+        raise Fail(e.code, e.detail)
+    log(encsave.allocation_line(probe.name, report))
+    if report['status'] == 'repair' or (report['status'] == 'ok' and probe.stat().st_size != report['imageBytes']):
+        raise Fail('enc_alloc_mismatch', '%s: %d bytes, %d declared' % (probe.name, probe.stat().st_size,
+                                                                       (report['savedata'] + report['system']) * encsave.PFS_BLOCK))
+
+
+def normalize_allocation(mod, name):
+    """mod's param.sfo made to declare the image it becomes (encsave.normalize_allocation, someasshole's CE-100028-1
+    finding): SAVEDATA_BLOCKS + SYSTEM_BLOCKS blocks of 64 KiB, the size chives.json gives the image. Done on the copy
+    that is encrypted, before the slot cache is asked, so its key covers it. Fail('enc_alloc_mismatch') for an image
+    the counts don't explain; a folder without the geometry is left as it is ('unchecked'). Returns the report for
+    encsave.check_allocation_result."""
+    try:
+        report = encsave.normalize_allocation(str(mod))
+    except encsave.EncSaveError as e:
+        log('Image allocation of %s: refused (%s).' % (name, e.detail))
+        raise Fail(e.code, e.detail)
+    except (OSError, ValueError) as e:
+        raise Fail('enc_alloc_mismatch', '%s: %s' % (name, type(e).__name__))
+    log(encsave.allocation_line(name, report))
+    return report
+
+
+def allocation_ok(path, report):
+    """Whether the encrypted image at path is the size report (normalize_allocation) declares."""
+    try:
+        encsave.check_allocation_result(str(path), report)
+        return True
+    except (encsave.EncSaveError, OSError):
+        return False
+
+
 def encrypt_and_import(sess, slot, mod):
     make_room(mod, slot['inner'])
+    alloc = normalize_allocation(mod, slot['file'])
     cache = slotreuse.scope(console_dir(), STATE['user']['id'], STATE['title'], slot['file'])
     try:
         saved = slotreuse.cached_image(cache, mod, slot['account'])
     except (OSError, ValueError):
+        saved = None
+    if saved and not allocation_ok(saved, alloc):
+        log('The packaged slot cached for %s is not the size its param.sfo declares; encrypting it again.' % slot['file'])
         saved = None
     if saved:
         stage('importing')
@@ -2489,6 +2540,11 @@ def encrypt_and_import(sess, slot, mod):
     enc = sess / 'enc'; enc.mkdir(exist_ok=True)
     out = W.encrypt(str(z), slot['account'], str(enc / slot['file']), on_status=lambda s: log('encrypt: ' + s))
     image_size_note(sess, slot['file'], Path(out))
+    try:
+        encsave.check_allocation_result(out, alloc)
+    except encsave.EncSaveError as e:
+        log('Image allocation of %s: the encrypted image is refused (%s).' % (slot['file'], e.detail))
+        raise Fail(e.code, e.detail)
     stage('importing')
     run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(STATE['entryId']), slot['file'], out])
     try:
@@ -3930,6 +3986,12 @@ def job_enc_open(image, name, upload, backend):
         said = encsave.image_size_of(str(top))
         if said is not None and said != size:
             log('chives.json says the image had %d bytes; the file has %d' % (said, size))
+        try:
+            # an image bigger than its param.sfo declares, beyond the one repair export makes, is refused now, not at
+            # export (CE-100028-1; encsave.check_allocation)
+            log(encsave.allocation_line(name, encsave.check_allocation(str(top))))
+        except encsave.EncSaveError as e:
+            raise Fail(e.code, e.detail)
         sfo = sfo_fields(top / 'sce_sys' / 'param.sfo')
         subtitle = sfo.get('SUBTITLE') if isinstance(sfo.get('SUBTITLE'), str) else ''
         title_id = sfo.get('TITLE_ID') if isinstance(sfo.get('TITLE_ID'), str) else ''
@@ -3998,12 +4060,14 @@ def job_enc_export(selection, account, backend):
             raise Fail(e.code, e.detail)
         log('Export: header time %d, %s account%s' % (made['time'], 'zero' if made['account'] == '0' * 16 else 'the',
                                                       ' (changed from the save\'s own)' if made['accountChanged'] else ''))
+        log(encsave.allocation_line(name, made['allocation']))
         stage('encrypting')
         out = work / ('out-' + name)
         backend.encrypt(z, made['account'], str(out), on_status=lambda s: log('encrypt: ' + s))
         stage('enc_checking')
         try:
             encsave.check_result(str(out), info['size'])
+            encsave.check_allocation_result(str(out), made['allocation'])
         except encsave.EncSaveError as e:
             raise Fail(e.code, e.detail)
         exp = enc / 'export'

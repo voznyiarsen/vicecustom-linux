@@ -232,6 +232,9 @@
     enc_bad_account: 'An account ID is 16 hex digits, 0 to 9 and A to F, in the order param.sfo keeps them.',
     enc_bad_checksum: 'The save’s header doesn’t add up, so Save Garage won’t write it back.',
     enc_size_changed: 'The encrypted save came back a different size from the one you opened, so it wasn’t kept. Try again.',
+    // the image's allocation (engine/encsave.py check_allocation; CE-100028-1, found by someasshole)
+    enc_alloc_mismatch: 'This save’s image is bigger than the space its param.sfo declares, in a way Save Garage can’t safely repair, so it wasn’t encrypted. A PS5 can refuse to download such a save back from PS Plus cloud storage (CE-100028-1). The save on your PS5 is unchanged.',
+    enc_alloc_changed: 'The encrypted save came back a different size from the space its param.sfo declares, so it wasn’t kept: a PS5 can refuse to download such a save back from PS Plus cloud storage (CE-100028-1). Try again.',
     enc_not_open: 'No encrypted save is open. Open one first.',
     enc_no_export: 'There’s no encrypted file to download yet. Encrypt the save first.',
     upload_failed: 'Sending failed. Check the PS5 and the network, then try again.',
@@ -6922,6 +6925,7 @@
     const target = sendTarget(st);
     return `<div class="panel"><h2 class="h3">Send to another account on this PS5</h2>
       <p class="detail">The saves are signed for the account you pick, through GarlicSaves, before they go to the PS5. The account you downloaded from keeps its own saves.</p>
+      <p class="note">Signing keeps each save’s encrypted image as it is, so Save Garage can check the size it declares for one copy only, not every save it signs.</p>
       <div class="saves" role="group" aria-label="Send to"><button class="save" data-act="sendto" data-user="" aria-pressed="${!target}"><span class="t" data-no-i18n>${esc(st.user?.name || '')}</span></button>${others.map(u => `
         <button class="save" data-act="sendto" data-user="${esc(u.id)}" aria-pressed="${target?.id === u.id}"><span class="t" data-no-i18n>${esc(u.name)}</span></button>`).join('')}</div></div>`;
   }
