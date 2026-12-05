@@ -12,13 +12,16 @@ TWO SOURCES, BOTH OPTIONAL
           private browser-cache lifetime. Nothing is written to disk. Only a file name listed in models3ddata.py
           is ever asked for (never free text), and no Referer or cookie goes with it.
   assets  "Save Garage assets": 3D files exported from the game's own files, hosted as static files with a
-          manifest.json (docs/API.md, "3D models"). Off until config.json "models3d" {"assetsBase": "<https URL>/"}
-          names where. The page reads those files itself, so the page's Content-Security-Policy (app.py,
-          page_csp) lets it connect to that one origin, and to no other, only while it is set.
+          manifest.json (docs/API.md, "3D models"), for the Wardrobe's 3D outfit editor and View in 3D. They live at
+          https://savegarage.dev/assets3d/ (DEFAULT_ASSETS) unless config.json "models3d" {"assetsBase": "<URL>/"}
+          names another address, or "" (off). The page reads those files itself, so the page's
+          Content-Security-Policy (app.py, page_csp) lets it connect to that one origin, and to no other, only while
+          one is set. Nothing about the player or the save goes with a request.
 
-check_glb is the same check the page's viewer (ui/viewer3d.js) runs on every file before it parses it: a glTF 2.0
-binary whose buffers and images are all inside the file (no URI, so nothing else is loaded from anywhere), with no
-extension that needs a decoder (Draco, meshopt, Basis), none of which is bundled.
+check_glb is the check the page's viewer (ui/viewer3d.js) runs on every file before it parses it: a glTF 2.0 binary
+whose buffers and images are all inside the file (no URI, so nothing else is loaded from anywhere), with no extension
+that needs a decoder (Draco, meshopt, Basis). The page bundles one decoder, meshoptimizer's plain-JavaScript one, so it
+also takes EXT_meshopt_compression, which the Save Garage assets use; GTA VI Explorer's files never need it.
 """
 import json
 import re
@@ -35,6 +38,7 @@ SETTING = 'models3d'                            # its entry in config.json: {"si
 SIX_ORIGIN = 'https://six.mics.dev'
 SIX_BASE = SIX_ORIGIN + '/explorer/assets/glb/'
 SIX_PAGE_ITEM = SIX_ORIGIN + '/clothes?item='
+DEFAULT_ASSETS = 'https://savegarage.dev/assets3d/'   # the Save Garage assets, unless the player sets another or ""
 FILE = re.compile(r'^(?:clothing|characters|vehicles|airsea)_[0-9a-f]{4,8}_[a-z0-9_]{1,120}\.glb(?:\?v=[a-z0-9]{1,8})?$')
 SIX_FILES = frozenset([v[0] for v in D.GARMENTS.values()] + [v[0] for v in D.VEHICLES.values()])
 MAX_BYTES = 48 << 20                            # the largest file the site lists is about 13 MB
@@ -65,10 +69,11 @@ class Refused(Exception):
 
 
 def settings(cfg):
-    """The two settings from config.json: six on unless false, assetsBase '' unless a valid address."""
+    """The two settings from config.json: six on unless false, assetsBase DEFAULT_ASSETS when not set, '' when off
+    (set to "", or not a valid address)."""
     m = cfg.get(SETTING) if isinstance(cfg, dict) else None
     m = m if isinstance(m, dict) else {}
-    base = m.get('assetsBase')
+    base = m.get('assetsBase', DEFAULT_ASSETS)
     return {'six': m.get('six', True) is not False,
             'assetsBase': base if isinstance(base, str) and ASSETS_BASE.match(base) else ''}
 
@@ -102,7 +107,7 @@ def index(cfg):
     s = settings(cfg)
     return {'feature': FEATURE, 'six': {'on': s['six'], 'origin': SIX_ORIGIN, 'pageItem': SIX_PAGE_ITEM,
                                         'garments': D.GARMENTS, 'vehicles': D.VEHICLES},
-            'assets': {'base': s['assetsBase']},
+            'assets': {'base': s['assetsBase'], 'default': DEFAULT_ASSETS},
             'source': 'GTA VI Explorer (six.mics.dev) by Mic Scripts: its model files, fetched one at a time when asked'}
 
 

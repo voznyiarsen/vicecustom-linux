@@ -6,7 +6,10 @@ what a model file must be before it is shown, the setting, and the page's Conten
 - A model must be a glTF 2.0 binary with every buffer and image inside it and no extension that needs a decoder.
 - The page's policy lets scripts come from the server and its import map only, and connections go to the server,
   blob: and, while it is set, the Save Garage assets origin alone (never six.mics.dev: the engine fetches those).
-- three.js is vendored unmodified (the npm three@0.170.0 files, by hash)."""
+- three.js is vendored unmodified (the npm three@0.170.0 files, by hash), and so is meshoptimizer's plain-JavaScript
+  reference decoder (npm meshoptimizer@1.3.0), which reads the Save Garage assets' EXT_meshopt_compression without
+  WASM or a worker.
+- The Save Garage assets are https://savegarage.dev/assets3d/ unless the player sets another address or "" (off)."""
 import base64
 import email.message
 import hashlib
@@ -33,8 +36,16 @@ THREE = {
     'LICENSE': '4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454',
     'build/three.module.min.js': '08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7',
     'examples/jsm/controls/OrbitControls.js': '80efaadea4f8a636a65fb0bd08bfef62f3d93a0bb94e2e7500f23176c5c07f4e',
+    'examples/jsm/environments/RoomEnvironment.js': '85869bdd22f7cf0b22e68dcefe6cb710480af0f5c901a76f7a7764fd07fc8014',
+    'examples/jsm/lines/LineMaterial.js': '4a58808a6e3a48f2a98eb2a410022ae648f801eaae89d457fcd662b077a7cf27',
+    'examples/jsm/lines/LineSegments2.js': '9dcce823f86d7f00c4faa8c80ea3833fa86bf4957f394a1f64f3b126f6eea661',
+    'examples/jsm/lines/LineSegmentsGeometry.js': '213a12e0e1ea878495d4998817cb83b1945441f19194267dba108c3a9e8f31ac',
     'examples/jsm/loaders/GLTFLoader.js': '45139faddd5aaf48ed2d62203d976e5cbd703db1a592de40527f9f6cf58abd44',
     'examples/jsm/utils/BufferGeometryUtils.js': 'c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6',
+}
+MESHOPT = {
+    'LICENSE.md': 'f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26',
+    'meshopt_decoder_reference.js': '207f64595be3d5d0c0d728a981673c3fee8b4d9e671341831d556485d96de8dc',
 }
 
 
@@ -137,6 +148,8 @@ class Addresses(unittest.TestCase):
             with self.assertRaises(ValueError):
                 M.clean_base(bad)
         self.assertEqual(M.settings({'models3d': {'assetsBase': 'http://evil/'}})['assetsBase'], '')
+        self.assertEqual(M.settings({})['assetsBase'], 'https://savegarage.dev/assets3d/')
+        self.assertEqual(M.settings({'models3d': {'assetsBase': ''}})['assetsBase'], '')
 
 
 class Checks(unittest.TestCase):
@@ -165,6 +178,10 @@ class Checks(unittest.TestCase):
         js = (ROOT / 'ui' / 'viewer3d.js').read_text('utf-8')
         for ext in M.NEEDS_DECODER:
             self.assertIn("'%s'" % ext, js)
+        # the one decoder the page bundles: meshopt, the plain-JavaScript one (no WASM, so the CSP stays as it is)
+        self.assertIn("const DECODED = new Set(['EXT_meshopt_compression'])", js)
+        self.assertIn("from './vendor/meshoptimizer/meshopt_decoder_reference.js'", js)
+        self.assertNotIn('WebAssembly', (ROOT / 'ui' / 'vendor' / 'meshoptimizer' / 'meshopt_decoder_reference.js').read_text('utf-8'))
         self.assertIn("setURLModifier(u => (/^(blob|data):/.test(u) ? u : 'data:,'))", js)
         self.assertIn("'uri' in x", js)
 
@@ -191,7 +208,7 @@ class Endpoints(unittest.TestCase):
         status, headers, body = request('GET', '/api/models3d')
         j = json.loads(body)
         self.assertEqual(status, 200)
-        self.assertEqual((j['six']['on'], j['six']['origin'], j['assets']['base']), (True, 'https://six.mics.dev', ''))
+        self.assertEqual((j['six']['on'], j['six']['origin'], j['assets']['base']), (True, 'https://six.mics.dev', M.DEFAULT_ASSETS))
         self.assertEqual(len(j['six']['vehicles']), len(D.VEHICLES))
 
     def test_file_endpoint(self):
@@ -210,12 +227,14 @@ class Endpoints(unittest.TestCase):
 
     def test_settings(self):
         status, _, body = request('POST', '/api/models3d/settings', {'six': False})
-        self.assertEqual((status, json.loads(body)), (200, {'six': False, 'assetsBase': ''}))
+        self.assertEqual((status, json.loads(body)), (200, {'six': False, 'assetsBase': M.DEFAULT_ASSETS}))
         status, _, body = request('POST', '/api/models3d/settings', {'assetsBase': 'https://savegarage.dev/web3d'})
         self.assertEqual(json.loads(body), {'six': False, 'assetsBase': 'https://savegarage.dev/web3d/'})
         self.assertEqual(request('POST', '/api/models3d/settings', {'assetsBase': 'http://evil.example/'})[0], 400)
         self.assertEqual(request('POST', '/api/models3d/settings', {'six': 'no'})[0], 400)
         request('POST', '/api/models3d/settings', {'six': True, 'assetsBase': ''})
+        self.assertEqual(app.CFG['models3d'], {'six': True, 'assetsBase': ''})   # off is kept
+        request('POST', '/api/models3d/settings', {'assetsBase': None})
         self.assertNotIn('models3d', app.CFG)                 # the defaults leave nothing in config.json
 
     def test_page_policy(self):
@@ -226,8 +245,11 @@ class Endpoints(unittest.TestCase):
         digest = base64.b64encode(hashlib.sha256(m.group(1)).digest()).decode()
         parts = dict(p.split(' ', 1) for p in csp.split('; '))
         self.assertEqual(parts['script-src'], "'self' 'sha256-%s'" % digest)
-        self.assertEqual(parts['connect-src'], "'self' blob:")
+        self.assertEqual(parts['connect-src'], "'self' blob: https://savegarage.dev")   # the default assets
         self.assertNotIn('six.mics.dev', csp)
+        app.CFG['models3d'] = {'assetsBase': ''}
+        csp = request('GET', '/')[1]['Content-Security-Policy']
+        self.assertEqual(dict(p.split(' ', 1) for p in csp.split('; '))['connect-src'], "'self' blob:")
         self.assertNotIn('unsafe-eval', csp)
         app.CFG['models3d'] = {'assetsBase': 'https://savegarage.dev/web3d/'}
         csp = request('GET', '/')[1]['Content-Security-Policy']
@@ -244,6 +266,12 @@ class Vendored(unittest.TestCase):
         base = ROOT / 'ui' / 'vendor' / 'three'
         got = {str(p.relative_to(base)): hashlib.sha256(p.read_bytes()).hexdigest() for p in base.rglob('*') if p.is_file()}
         self.assertEqual(got, THREE)
+
+    def test_meshopt_decoder_is_the_npm_release_unmodified(self):
+        base = ROOT / 'ui' / 'vendor' / 'meshoptimizer'
+        got = {str(p.relative_to(base)): hashlib.sha256(p.read_bytes()).hexdigest() for p in base.rglob('*') if p.is_file()}
+        self.assertEqual(got, MESHOPT)
+        self.assertIn('MIT License', (base / 'LICENSE.md').read_text('utf-8'))
 
     def test_the_import_map_points_at_it(self):
         html = (ROOT / 'ui' / 'index.html').read_text('utf-8')

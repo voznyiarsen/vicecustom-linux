@@ -266,7 +266,7 @@ View in 3D (`engine/models3d.py`, the page's `ui/viewer3d.js`). Static, no save 
 {"feature": "models3d",
  "six": {"on": true, "origin": "https://six.mics.dev", "pageItem": "https://six.mics.dev/clothes?item=",
          "garments": {"<drawable>": ["<file>", <bytes>]}, "vehicles": {"<model hash>": ["<file>", <bytes>, "<page path>"]}},
- "assets": {"base": ""},
+ "assets": {"base": "https://savegarage.dev/assets3d/", "default": "https://savegarage.dev/assets3d/"},
  "source": "..."}
 ```
 
@@ -274,8 +274,37 @@ View in 3D (`engine/models3d.py`, the page's `ui/viewer3d.js`). Static, no save 
   the drawable `garmentdata.LINKS` links to (`/api/garments` gives it as a garment's `link`, or `candidates`, which stay
   "possible" models); `vehicles` by model hash, for the models whose hash the site gives as well. `on` is the setting
   (config.json `"models3d": {"six": false}` turns it off; then the page only links to the site).
-- `assets.base`: where the Save Garage assets are (config.json `"models3d": {"assetsBase": "https://.../"}`), or `""`
-  (off, the default). The page reads `<base>manifest.json` itself:
+- `assets.base`: where the Save Garage assets are: `https://savegarage.dev/assets3d/` (`default`) unless config.json
+  `"models3d": {"assetsBase": "https://.../"}` names another address, or `""` (off). POST `/api/models3d/settings`
+  `{"assetsBase": null}` goes back to the default. The page reads `<base>manifest.json` itself. Without an engine (the
+  savegarage.dev demo) the page tries `/assets3d/` on its own site.
+
+  From 1.51.0 the manifest is the web3d export's, `"format": "save-garage-web3d/1"`:
+
+```json
+{"format": "save-garage-web3d/1",
+ "characters": {"lucia": {"base": {"file": "characters/lucia/base.glb", "bytes": 664712, "body_shape": "63c708e9",
+                                   "mesh_layers": {"<drawable GUID>": "<layer hash>"}},
+                          "hair": {"file": "characters/lucia/base_hair.glb", "bytes": 464696},
+                          "poses": {"named_heavy": {"file": "characters/lucia/poses/named_heavy.json", "bytes": 9000}}}},
+ "garments": [{"item_id": "0db60faf", "character": "lucia", "slot": "top", "layer": "15793985",
+               "hides": [["<layer hash>", "<64 hex digits>"]], "preset_rgb": [245, 240, 215], "strand_hair": false,
+               "file": "wardrobe/lucia/0db60faf_9dd9261fe427abf9.glb", "bytes": 91140,
+               "hd": {"file": "hd/wardrobe/lucia/0db60faf_9dd9261fe427abf9.glb", "bytes": 300000}}],
+ "garments_by_item": {"lucia:0db60faf": [0]},
+ "looks": {"lucia": [{"outfit_id": "fe59f3f4", "hd": {"file": "hd/looks/lucia/217.glb", "bytes": 2500000,
+                                                       "hair": {"file": "hd/looks/lucia/217_hair.glb"}}}]}}
+```
+
+  The 3D outfit view (Outfit editor, Saved outfits) loads the character's base, binds each worn garment to its bones by
+  name (a bone is shared only when its rest pose and parent match; the others are grafted under their parent), hides
+  the triangles other worn pieces cover (`COLOR_1` regions against the `hides` masks of the mesh's layer), and adds the
+  base hair unless strand hair is worn. A body shape is a pose: per bone glTF TRS over the base's rest pose. Saved
+  outfits built from the game's own outfit (`gameOutfit`) show that whole look instead, on High detail. Quality: `hd`
+  files on High detail (the default on a computer), the web tier on Light (the default on a phone, a small screen or a
+  slow connection); the pick is kept in the browser. Colours are baked into the files; `preset_rgb` is applied only
+  to a garment marked `"colours_baked": false`. Files use EXT_meshopt_compression, which the page decodes with
+  meshoptimizer's plain-JavaScript decoder (no WASM, no worker). The earlier flat layout below is still read:
 
 ```json
 {"version": 1,
@@ -287,7 +316,8 @@ View in 3D (`engine/models3d.py`, the page's `ui/viewer3d.js`). Static, no save 
 
   `file` is a path under the base (no `..`, ending in `.glb`); `tint` is `#rrggbb` or `[r, g, b]`. A base is a skinned
   body: the page binds a skinned garment to its bones by name. `paint` lists parts of the material names that are the
-  paint. The host must allow the page's origin (CORS).
+  paint. The host must allow the page's origin (CORS): savegarage.dev sends `Access-Control-Allow-Origin: *` for
+  /assets3d/. `tools/serve_assets3d.py <folder>` serves a local copy on 127.0.0.1 for testing.
 
 ### GET /api/models3d/file?f=<file>
 

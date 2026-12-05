@@ -4799,7 +4799,7 @@ class H(BaseHTTPRequestHandler):
                     save_config(**{BACKUP_SETTING: False})
                 return self._send(200, backup_state())
             if path == '/api/models3d/settings':       # {"six": false} stops loading models from GTA VI Explorer;
-                six, base = body.get('six'), body.get('assetsBase')   # {"assetsBase": "https://.../"} or "" (off)
+                six, base = body.get('six'), body.get('assetsBase')   # {"assetsBase": "https://.../"}, "" (off) or null (default)
                 if 'six' not in body and 'assetsBase' not in body:
                     raise ValueError('six or assetsBase must be given')
                 if 'six' in body and not isinstance(six, bool):
@@ -4808,8 +4808,8 @@ class H(BaseHTTPRequestHandler):
                 if 'six' in body:
                     cur['six'] = six
                 if 'assetsBase' in body:
-                    cur['assetsBase'] = models3d.clean_base(base)
-                if cur == {'six': True, 'assetsBase': ''}:
+                    cur['assetsBase'] = models3d.DEFAULT_ASSETS if base is None else models3d.clean_base(base)
+                if cur == {'six': True, 'assetsBase': models3d.DEFAULT_ASSETS}:
                     save_config(remove=(models3d.SETTING,))   # the defaults: nothing to keep
                 else:
                     save_config(**{models3d.SETTING: cur})

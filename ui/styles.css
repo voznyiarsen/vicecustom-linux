@@ -968,6 +968,46 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
   .opv-doll, .opv-studio.is-compact .opv-doll { width: 6.5rem; }
   .opv-stage { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); align-items: stretch; }
 }
+/* the 3D outfit view (app.js w3d*): a tall stage with the character, its view buttons and options under it */
+.opv-studio.is-3d { grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr); }
+.opv-studio.is-3d.is-compact { grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); }
+.opv-3d { display: grid; gap: .5rem; min-width: 0; }
+.opv-3d-slot { min-width: 0; }
+.opv-3d-view {
+  position: relative; aspect-ratio: 3 / 4; width: 100%; max-height: 70vh; border-radius: var(--sg-radius-sm); overflow: hidden;
+  border: 1px solid var(--sg-line-1); touch-action: none; cursor: grab;
+  background: radial-gradient(65% 55% at 50% 38%, rgb(var(--opv-accent-rgb) / .14), transparent 72%),
+    linear-gradient(180deg, rgb(255 255 255 / .05), transparent 55%), rgb(9 8 27 / .55);
+}
+.opv-3d-view:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.opv-3d-view:active { cursor: grabbing; }
+.opv-3d-canvas, .opv-3d-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.opv-3d-spin { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.opv-3d-spin[hidden] { display: none; }
+.opv-3d-spin .icon { width: 1.8rem; height: 1.8rem; color: var(--opv-accent); animation: m3d-spin 1s linear infinite; }
+.opv-3d-tools { display: flex; flex-wrap: wrap; gap: .3rem; }
+.opv-3d-tools .btn { flex: 1 1 2.6rem; justify-content: center; min-height: 2.25rem; padding-inline: .4rem; }
+.opv-3d-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .4rem; }
+.opv-3d-opts .ga-sel { min-width: 0; }
+.opv-3d-opts select { width: 100%; }
+.opv-3d-msg { margin: 0; min-height: 1.2em; font-size: var(--sg-text-label); color: var(--sg-text-2); }
+.opv-3d-msg:empty { display: none; }
+.opv-3d-msg.is-err { color: var(--sg-text-1); }
+.opv-3d-idle { justify-self: start; }
+.opv-3d:not(.is-idle) .opv-3d-idle, .opv-3d.is-idle .opv-3d-slot, .opv-3d.is-idle .opv-3d-tools, .opv-3d.is-idle .opv-3d-opts, .opv-3d.is-idle .opv-3d-msg { display: none; }
+.opv-piece-ctl { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .25rem; }
+.w3d-pick { min-height: 1.75rem; min-width: 1.75rem; padding: .1rem .4rem; justify-content: center; }
+.w3d-pick .icon { width: .85rem; height: .85rem; }
+.w3d-pick.is-on { border-color: rgb(var(--opv-accent-rgb, 199 151 253) / .85); background: rgb(var(--opv-accent-rgb, 199 151 253) / .16); color: var(--sg-text-1); }
+.w3d-none { font-size: .7rem; }
+[data-w3d-row] { cursor: pointer; border-radius: var(--sg-radius-xs); transition: background-color var(--sg-dur-fast), box-shadow var(--sg-dur-fast); }
+[data-w3d-row].is-lit { background: rgb(var(--opv-accent-rgb, 199 151 253) / .1); box-shadow: inset 3px 0 0 rgb(var(--opv-accent-rgb, 199 151 253) / .9); }
+@media (max-width: 680px) {
+  .opv-studio.is-3d, .opv-studio.is-3d.is-compact { grid-template-columns: minmax(0, 1fr); }
+  .opv-studio.is-3d .opv-stage { grid-template-columns: minmax(0, 1fr); }
+  .opv-3d-view { aspect-ratio: 4 / 5; max-height: 62vh; }
+}
+@media (prefers-reduced-motion: reduce) { .opv-3d-spin .icon { animation-duration: 3s; } }
 .wd-gun { display: grid; gap: .35rem; max-width: 26rem; margin-bottom: var(--sg-space-4); font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .wd-gun select {
   appearance: none; -webkit-appearance: none; min-height: var(--sg-control-h); padding: 0 2.4rem 0 .9rem; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-input-border);

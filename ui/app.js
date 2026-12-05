@@ -745,6 +745,7 @@
     if (pendingDec) showPendingDecrypt(pendingDec);
     if (newView && motionOK()) { main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering'); }   // a new screen rises in
     if (view === 'edit' && S.tab === 'teleport' && main.querySelector('[data-tpm-host]')) tpMount();   // the 3D map, moved into this drawing
+    w3dMount();                                  // the Wardrobe's 3D outfit view, moved into this drawing (or let go)
     if (view === 'edit') {                       // the save chosen stays in view in its row, which scrolls sideways on phones
       afterEdit(); main.querySelector('.saves .save[aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'}); window.scrollTo(0, scroll);
     }
@@ -2640,25 +2641,73 @@
       const r = await api('/api/models3d');
       S.models3d = r && r.six ? r : {failed: 'request_failed'};
       if (S.models3d.assets?.base) S.models3d.manifest = await m3dManifest(S.models3d.assets.base);
-    } catch (e) { S.models3d = {failed: e.code || 'request_failed'}; }
+    } catch (e) {
+      // no engine behind the page (savegarage.dev's demo): the assets on the page's own site, if it has them
+      const base = new URL('/assets3d/', location.href).href, manifest = await m3dManifest(base);
+      S.models3d = manifest ? {six: {on: false, origin: '', pageItem: '', garments: {}, vehicles: {}}, assets: {base}, manifest, sameSite: true}
+        : {failed: e.code || 'request_failed'};
+    }
     M3X = null;
     if (S.manualView === 'help' || (['wardrobe', 'garage'].includes(S.tab) && viewFor(S.state) === 'edit')) { S.mainKey = ''; renderMain(); }
   }
-  // the Save Garage assets' manifest.json, kept to entries whose files are under the assets address; null if unreadable
+  // the Save Garage assets' manifest.json, kept to entries whose files are under the assets address; null if unreadable.
+  // Two layouts: save-garage-web3d/1 (tools' export: characters with their bodies, skeleton shapes and layer masks,
+  // garments per character and item, a web tier and an optional hd tier), and the earlier flat one (bases, garments
+  // and vehicles keyed by hash), still read for vehicles
   async function m3dManifest(base) {
     try {
       const r = await fetch(new URL('manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(15000)});
       if (!r.ok) return null;
-      const j = await r.json(), out = {bases: {}, garments: {}, vehicles: {}};
+      const j = await r.json(), out = {bases: {}, garments: {}, vehicles: {}, chars: {}, items: {lucia: {}, jason: {}}};
       const src = x => {
         if (!x || typeof x.file !== 'string' || !M3D_FILE.test(x.file)) return null;
-        const url = new URL(x.file, base).href;
-        return url.startsWith(base) ? {url, size: Number.isFinite(x.size) && x.size > 0 ? x.size : 0} : null;
+        const url = new URL(x.file, base).href, n = Number(x.size ?? x.bytes);
+        return url.startsWith(base) ? {url, size: Number.isFinite(n) && n > 0 ? n : 0} : null;
+      };
+      // a file in both tiers: {web, hd}; hd as {hd: {file}}, {file_hd}, or {tiers: {hd: {file}}}
+      const tiers = x => {
+        if (!x || typeof x !== 'object') return null;
+        const web = src(x.tiers?.web) || src(x), hd = src(x.tiers?.hd) || src(x.hd) || src(x.file_hd ? {file: x.file_hd, bytes: x.bytes_hd} : null);
+        return web || hd ? {web: web || hd, hd: hd || null} : null;
       };
       const rgb = t => (typeof t === 'string' && /^#[0-9a-fA-F]{6}$/.test(t)) ? t
         : Array.isArray(t) && t.length === 3 && t.every(n => Number.isInteger(n) && n >= 0 && n < 256) ? t : null;
-      for (const w of ['lucia', 'jason']) { const b = src(j?.bases?.[w]); if (b) out.bases[w] = b; }
-      for (const [k, x] of Object.entries(j?.garments || {})) {
+      const hex = (v, n) => typeof v === 'string' && new RegExp(`^[0-9a-f]{${n}}$`).test(v);
+      const hides = h => (Array.isArray(h) ? h : []).filter(x => Array.isArray(x) && hex(x[0], 8) && typeof x[1] === 'string' && /^[0-9a-f]{1,64}$/.test(x[1])).slice(0, 64).map(x => [x[0], x[1]]);
+      if (j?.format === 'save-garage-web3d/1') {
+        for (const w of ['lucia', 'jason']) {
+          const c = j.characters?.[w], b = tiers(c?.base);
+          if (!b) continue;
+          const layers = {}, poses = {};
+          for (const [g, l] of Object.entries(c.base.mesh_layers || {}).slice(0, 64)) if (hex(g, 16) && hex(l, 8)) layers[g] = l;
+          for (const [k, x] of Object.entries(c.poses || {}).slice(0, 200)) {
+            const f = /^[a-z0-9_+.-]{1,80}$/.test(k) && typeof x?.file === 'string' && /\.json$/.test(x.file) && !x.file.includes('..') ? new URL(x.file, base).href : '';
+            if (f.startsWith(base)) poses[k] = f;
+          }
+          out.chars[w] = {base: b, hair: tiers(c.hair), layers, poses, shape: hex(c.base.body_shape, 8) ? c.base.body_shape : ''};
+          out.bases[w] = b.web;
+        }
+        const G = Array.isArray(j.garments) ? j.garments : [];
+        for (const [k, list] of Object.entries(j.garments_by_item || {})) {
+          const [w, id] = k.split(':');
+          if (!out.items[w] || !hex(id, 8) || !Array.isArray(list)) continue;
+          const e = list.map(i => G[i]).find(g => g && g.character === w && g.item_id === id && tiers(g));
+          if (!e) continue;
+          out.items[w][id] = {src: tiers(e), slot: typeof e.slot === 'string' ? e.slot.slice(0, 40) : '', layer: hex(e.layer, 8) ? e.layer : '',
+            hides: hides(e.hides), rgb: rgb(e.preset_rgb), tint: e.colours_baked === false ? rgb(e.preset_rgb) : null, hair: e.strand_hair === true};
+          out.garments[id] ||= {src: out.items[w][id].src.web, slot: out.items[w][id].slot, tint: out.items[w][id].tint};
+        }
+        // the game's whole story looks (hd only): per character, by the game's outfit id
+        out.looks = {lucia: {}, jason: {}};
+        for (const w of ['lucia', 'jason']) for (const x of (Array.isArray(j.looks?.[w]) ? j.looks[w] : []).slice(0, 2000)) {
+          const t = tiers(x), hair = src(x?.hd?.hair) || src(x?.hair);
+          if (t && hex(x.outfit_id, 8)) out.looks[w][x.outfit_id] ||= {src: t, hair: hair ? {web: hair, hd: hair} : null};
+        }
+        out.web3d = true;
+        out.hd = Object.values(out.chars).some(c => c.base.hd) || Object.values(out.items).some(m => Object.values(m).some(g => g.src.hd));
+      }
+      for (const w of ['lucia', 'jason']) { const b = src(j?.bases?.[w]); if (b && !out.bases[w]) out.bases[w] = b; }
+      for (const [k, x] of Object.entries(Array.isArray(j?.garments) ? {} : j?.garments || {})) {
         const f = src(x);
         if (f && M3D_HEX.test(k)) out.garments[k] = {src: f, slot: typeof x.slot === 'string' ? x.slot.slice(0, 40) : '', tint: rgb(x.tint)};
       }
@@ -2672,6 +2721,19 @@
       return out;
     } catch { return null; }
   }
+  // the 3D quality: 'hd' (the hd tier, where the assets have it) or 'web'. The player's pick (kept in this browser), or
+  // by default web on a phone, a small screen or a slow or metered connection, hd otherwise
+  const M3D_Q = 'sg-3d-quality';
+  function m3dLowEnd() {
+    const c = navigator.connection;
+    return !!(c && (c.saveData || /(?:^|-)(?:2g|3g)$/.test(String(c.effectiveType || '')))) || matchMedia('(max-width: 720px), (pointer: coarse)').matches;
+  }
+  function m3dQuality() {
+    let q = '';
+    try { q = localStorage.getItem(M3D_Q) || ''; } catch { /* storage off */ }
+    return q === 'hd' || q === 'web' ? q : m3dLowEnd() ? 'web' : 'hd';
+  }
+  const m3dTier = t => (t ? (m3dQuality() === 'hd' && t.hd) || t.web : null);
   // what a row can show: {src, from: 'assets' | 'six', candidate, link, ...}, {link, off} when GTA VI Explorer is off,
   // or null when no model is known (and undefined until /api/models3d has come)
   function m3dFor(kind, key) {
@@ -2679,10 +2741,12 @@
     if (!M || M.loading || M.failed) return undefined;
     const A = M.manifest, six = M.six;
     if (kind === 'garment') {
-      const a = A?.garments[key], g = gmIndex()?.byId.get(key);
+      const who = S.wd?.who === 'jason' ? 'jason' : 'lucia', other = who === 'jason' ? 'lucia' : 'jason';
+      const it = A?.items?.[who]?.[key] || A?.items?.[other]?.[key];
+      const a = it ? {src: m3dTier(it.src), tint: it.tint, slot: it.slot, who: A.items[who]?.[key] ? who : other} : A?.garments[key], g = gmIndex()?.byId.get(key);
       const d = g?.link || g?.candidates?.[0], f = d && six.garments[d];
       const link = d ? six.pageItem + encodeURIComponent(d) : null, candidate = !!d && !g.link;
-      if (a) return {from: 'assets', src: a.src, tint: a.tint, slot: a.slot, link, candidate: false};
+      if (a) return {from: 'assets', src: a.src, tint: a.tint, slot: a.slot, who: a.who, item: key, link, candidate: false};
       if (!f) return link ? {link, candidate, off: true, none: true} : null;
       return six.on ? {from: 'six', src: {url: '/api/models3d/file?f=' + encodeURIComponent(f[0]), size: f[1]}, link, candidate} : {link, candidate, off: true};
     }
@@ -2748,6 +2812,8 @@
     d.setAttribute('aria-labelledby', 'm3d-title');
     d.setAttribute('aria-describedby', 'm3d-sub m3d-keys');
     const veh = r.from === 'assets' && kind === 'vehicle';
+    const wearable = kind === 'garment' && r.from === 'assets' && r.item && !!w3dChar(r.who);
+    let turning = kind === 'garment' && motionOK(), wear = false;
     const configs = veh ? Object.keys(r.configs || {}) : [];
     d.innerHTML = `<div class="dialog-box lightbox-box m3d-box">
       <div class="lightbox-head">
@@ -2766,7 +2832,9 @@
         <button type="button" class="btn small quiet" data-m3d="in" disabled>${ic('plus')}Zoom in</button>
         <button type="button" class="btn small quiet" data-m3d="out" disabled>${ic('minus')}Zoom out</button>
         <button type="button" class="btn small quiet" data-m3d="reset" disabled>${ic('refresh')}Reset view</button>
+        ${kind === 'garment' ? `<button type="button" class="btn small quiet" data-m3d="spin" aria-pressed="false" disabled>Turntable</button>` : ''}
       </div>
+      ${wearable ? `<div class="m3d-opts"><label class="toggle small"><input type="checkbox" role="switch" data-m3d-wear disabled><span class="track" aria-hidden="true"></span> ${esc(T(`On ${whoName(r.who)}`))}</label></div>` : ''}
       ${veh && r.paint?.length ? `<div class="m3d-opts"><label class="m3d-opt">Paint colour <input type="color" value="#b01818" data-m3d-paint disabled></label>` : veh && configs.length ? '<div class="m3d-opts">' : ''}${veh && configs.length ? `<label class="m3d-opt">Configuration <select data-m3d-config disabled><option value="">Standard</option>${configs.map(c => `<option value="${esc(c)}" data-no-i18n>${esc(c)}</option>`).join('')}</select></label>` : ''}${veh && (r.paint?.length || configs.length) ? '</div>' : ''}
       ${r.candidate ? '<p class="note warn">Possible match: this model may not be the exact item.</p>' : ''}
       ${fromSix ? `<p class="note m3d-src">Model from GTA VI Explorer (six.mics.dev). When this opens, Save Garage asks that site for this one file. Its colours are the site’s pick and may not match yours.</p>`
@@ -2780,7 +2848,8 @@
     const ctl = new AbortController();
     let viewer = null;
     const say = (text, err) => { msg.textContent = text ? T(text) : ''; msg.classList.toggle('is-err', !!err); };
-    const ready = on => { for (const b of $$('[data-m3d]:not([data-m3d="close"]), [data-m3d-paint], [data-m3d-config]', d)) b.disabled = !on; };
+    const ready = on => { for (const b of $$('[data-m3d]:not([data-m3d="close"]), [data-m3d-paint], [data-m3d-config], [data-m3d-wear]', d)) b.disabled = !on; };
+    const spun = () => { viewer?.setSpin(turning && !wear); d.querySelector('[data-m3d="spin"]')?.setAttribute('aria-pressed', String(turning && !wear)); };
     const fail = code => {
       spin.hidden = true; ready(false);
       say(M3D_ERR[code] || M3D_ERR.offline, true);
@@ -2800,20 +2869,34 @@
       try {
         if (!M3D_MOD) M3D_MOD = import('./viewer3d.js' + (PAGE_VERSION ? '?v=' + encodeURIComponent(PAGE_VERSION) : '')).catch(e => { M3D_MOD = null; throw Object.assign(e, {code: 'module'}); });
         const mod = await M3D_MOD;
-        if (!viewer) viewer = new mod.Viewer(d.querySelector('.m3d-canvas'), kind === 'vehicle' ? {view: [-0.62, 0.3, -1]} : {});
+        if (!viewer) viewer = new mod.Viewer(d.querySelector('.m3d-canvas'), kind === 'vehicle' ? {view: [-0.62, 0.3, -1], quality: m3dQuality()} : {quality: m3dQuality()});
         const opts = {signal: ctl.signal, onProgress: r.from === 'assets' ? progress : null};
-        if (r.outfit) {
+        const C = w3dChar(r.outfit ? who : r.who);
+        if (r.outfit && C) {                       // the Save Garage assets' character, every piece on her or him
+          await viewer.loadBase(m3dTier(C.base), {meshLayers: C.layers, ...opts});
+          for (const id of String(info.key).split(',')) {
+            const g = w3dItem(who, id);
+            if (g) await viewer.setSlot(id, m3dTier(g.src), {layer: g.layer, hides: g.hides, tint: g.tint, defer: true, ...opts});
+          }
+          viewer.cull(); viewer.frame();
+        } else if (r.outfit) {
           const A = S.models3d.manifest;
           await viewer.loadBase(A.bases[who], opts);
           for (const id of String(info.key).split(',')) {
             const g = A.garments[id];
             if (g) await viewer.setSlot(g.slot || id, g.src, {tint: g.tint, ...opts});
           }
+        } else if (wear && C) {                    // the piece on the character, the rest of her or him bare
+          const g = w3dItem(r.who, r.item);
+          await viewer.loadBase(m3dTier(C.base), {meshLayers: C.layers, ...opts});
+          if (C.hair && !(g.hair && g.slot === 'hair')) await viewer.setSlot('base-hair', m3dTier(C.hair), {defer: true, ...opts});
+          await viewer.setSlot('piece', m3dTier(g.src), {layer: g.layer, hides: g.hides, tint: g.tint, defer: true, ...opts});
+          viewer.cull(); viewer.frame(); viewer.highlight(null);
         } else if (veh) await viewer.loadVehicle(r.src, {paint: r.paint, ...opts});
-        else if (r.from === 'assets' && r.tint) { await viewer.setSlot('piece', r.src, {tint: r.tint, ...opts}); }
+        else if (r.from === 'assets' && r.tint) { viewer.clear(); await viewer.setSlot('piece', r.src, {tint: r.tint, ...opts}); }
         else await viewer.show(r.src, opts);
         if (ctl.signal.aborted) return;
-        spin.hidden = true; ready(true); say('');
+        spin.hidden = true; ready(true); say(''); spun();
       } catch (e) {
         if (ctl.signal.aborted || e?.name === 'AbortError') return;
         fail(e?.code && M3D_ERR[e.code] ? e.code : e?.code === 'module' ? 'module' : 'offline');
@@ -2831,10 +2914,12 @@
       if (!b || b.disabled) return;
       if (b.dataset.m3d === 'close') d.close();
       else if (b.dataset.m3d === 'retry') run();
+      else if (b.dataset.m3d === 'spin') { turning = !(turning && !wear); if (turning && wear) { wear = false; const w = d.querySelector('[data-m3d-wear]'); if (w) w.checked = false; run(); } else spun(); }
       else act(b.dataset.m3d);
     });
     d.addEventListener('input', e => { if (e.target.matches('[data-m3d-paint]')) viewer?.setPaint(e.target.value); });
     d.addEventListener('change', async e => {
+      if (e.target.matches('[data-m3d-wear]')) { wear = e.target.checked; viewer?.setSpin(false); run(); return; }
       if (!e.target.matches('[data-m3d-config]') || !viewer) return;
       const c = e.target.value, src = c ? r.configs[c] : r.src;
       e.target.disabled = true;
@@ -2879,7 +2964,206 @@
       <form class="m3d-assets" data-m3d-assets><label for="m3d-base">Save Garage 3D assets address</label>
         <div class="row"><input id="m3d-base" class="in" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://" value="${esc(base)}" aria-describedby="m3d-base-help">
         <button class="btn small" type="submit">Save</button></div>
-        <p class="note" id="m3d-base-help">Leave it empty to keep this off. When set, the page loads 3D models from that address and nowhere else, and asks it for its manifest.json. A change takes effect when the page reloads.</p></form>`;
+        <p class="note" id="m3d-base-help">The Wardrobe’s 3D outfits come from Save Garage’s own 3D models at savegarage.dev, unless you set another address here. Empty it to turn them off. The page loads 3D models from that address and nowhere else, and asks it for its manifest.json. Nothing about you or your save is sent. A change takes effect when the page reloads.</p></form>`;
+  }
+
+  // ---- The Wardrobe's 3D outfit view (Outfit editor, Saved outfits): Lucia or Jason, from the Save Garage assets,
+  // wearing what the preview lists, kept in step with every change (a piece added, removed or swapped, Take off and
+  // Keep on). One live view at a time: its element (and WebGL context) moves into whichever preview the page drew last
+  // (w3dMount, after every drawing), and is disposed of as soon as no preview is shown. A piece the assets have no
+  // model of is listed as such; with no assets, or no WebGL, the preview is the body-slot picture and list as before.
+  const W3 = {host: null, viewer: null, who: '', base: '', key: '', want: null, run: null, ctl: null, framed: false, lit: null, pose: '', poses: {},
+    lights: 'studio', failed: '', broken: new Set(), loading: 0, done: 0, quality: ''};
+  // the body shapes offered: the character's own (the story's), then the named shapes the assets carry
+  const W3_POSES = [['named_thin', 'Thin'], ['named_regular', 'Average'], ['named_midmuscle', 'Toned'], ['named_muscle', 'Muscular'], ['named_heavy', 'Heavy']];
+  const w3dChar = who => (S.models3d?.manifest?.web3d && S.models3d.manifest.chars?.[who]) || null;
+  const w3dItem = (who, id) => S.models3d?.manifest?.items?.[who]?.[id] || null;
+  const w3dReady = who => !!w3dChar(who) && W3.failed !== 'webgl' && W3.failed !== 'module';
+  // the game's whole look for an outfit (high detail only: on Light the outfit is put together from its pieces)
+  const w3dLook = (who, id) => (id && m3dQuality() === 'hd' && S.models3d?.manifest?.looks?.[who]?.[id]) || null;
+  // the status line's words (the page's translation turns the number into {0})
+  const w3dMissingText = n => n === 1 ? '1 piece has no 3D model: it’s marked in the list.' : `${nf.format(n)} pieces have no 3D model: they’re marked in the list.`;
+  // a garment row's 3D control: highlight it in the view, or say it has no model
+  function w3dRowCtl(who, id) {
+    if (!w3dReady(who)) return '';
+    if (!w3dItem(who, id)) return '<span class="ga-flag w3d-none">No 3D model</span>';
+    return `<button type="button" class="btn small quiet w3d-pick${W3.lit === id ? ' is-on' : ''}" data-act="w3d-pick" data-id="${esc(id)}" aria-pressed="${W3.lit === id}" title="${esc(T('Highlight in 3D'))}">${ic('eye')}<span class="vh">Highlight in 3D</span></button>`;
+  }
+  // the 3D stage of a preview: key names the preview, ids what is worn (worn elsewhere too, minus what comes off)
+  function w3dStageHtml(who, key, ids, title, look = '') {
+    const C = w3dChar(who), poses = W3_POSES.filter(([k]) => C.poses[k]);
+    const missing = look ? 0 : ids.filter(id => !w3dItem(who, id)).length;
+    return `<div class="opv-3d" data-w3d-host data-w3d-key="${esc(key)}" data-w3d-who="${who}" data-w3d-ids="${esc(ids.join(','))}" data-w3d-look="${esc(look)}" data-w3d-title="${esc(title || '')}">
+      <div class="opv-3d-slot"></div>
+      <button type="button" class="btn small opv-3d-idle" data-act="w3d-here" data-key="${esc(key)}">${ic('eye')}<span>Show in 3D</span></button>
+      <div class="opv-3d-tools" role="group" aria-label="${esc(T('3D view controls'))}">
+        <button type="button" class="btn small quiet" data-act="w3d-turn" data-dir="-1" title="${esc(T('Turn left'))}" aria-label="${esc(T('Turn left'))}"><span aria-hidden="true">⟲</span></button>
+        <button type="button" class="btn small quiet" data-act="w3d-turn" data-dir="1" title="${esc(T('Turn right'))}" aria-label="${esc(T('Turn right'))}"><span aria-hidden="true">⟳</span></button>
+        <button type="button" class="btn small quiet" data-act="w3d-zoom" data-dir="-1" title="${esc(T('Zoom in'))}" aria-label="${esc(T('Zoom in'))}">${ic('plus')}</button>
+        <button type="button" class="btn small quiet" data-act="w3d-zoom" data-dir="1" title="${esc(T('Zoom out'))}" aria-label="${esc(T('Zoom out'))}">${ic('minus')}</button>
+        <button type="button" class="btn small quiet" data-act="w3d-reset" title="${esc(T('Reset view'))}" aria-label="${esc(T('Reset view'))}">${ic('refresh')}</button>
+      </div>
+      <div class="opv-3d-opts">
+        ${poses.length ? `<label class="ga-sel"><span>Body shape</span><select data-w3d="pose"><option value="">${esc(T('Story default'))}</option>${poses.map(([k, l]) => `<option value="${k}" ${W3.pose === k ? 'selected' : ''}>${esc(T(l))}</option>`).join('')}</select></label>` : ''}
+        <label class="ga-sel"><span>Quality</span><select data-w3d="quality"><option value="hd" ${m3dQuality() === 'hd' ? 'selected' : ''}>${esc(T('High detail'))}</option><option value="web" ${m3dQuality() === 'web' ? 'selected' : ''}>${esc(T('Light (phones)'))}</option></select></label>
+        <label class="ga-sel"><span>Lighting</span><select data-w3d="lights"><option value="studio" ${W3.lights === 'studio' ? 'selected' : ''}>${esc(T('Studio lights'))}</option><option value="room" ${W3.lights === 'room' ? 'selected' : ''}>${esc(T('Soft room light'))}</option></select></label>
+      </div>
+      ${W3.pose ? '<p class="note opv-3d-look">Body shapes are approximate: some clothes don’t follow them exactly.</p>' : ''}
+      ${look ? `<p class="note opv-3d-look">${esc(T('The game’s own look for this outfit, in high detail.'))}</p>` : ''}
+      <p class="opv-3d-msg" role="status" aria-live="polite">${missing ? esc(w3dMissingText(missing)) : ''}</p>
+    </div>`;
+  }
+  // after every drawing: the live view into the preview it belongs to (or the first), or gone when there is none
+  function w3dMount() {
+    const holders = $$('[data-w3d-host]');
+    if (!holders.length) { w3dClose(); return; }
+    const ph = holders.find(h => h.dataset.w3dKey === W3.key) || holders[0];
+    for (const h of holders) h.classList.toggle('is-idle', h !== ph);
+    if (!W3.host) {
+      const host = W3.host = document.createElement('div');
+      host.className = 'opv-3d-view';
+      host.tabIndex = 0;
+      host.setAttribute('role', 'img');
+      host.setAttribute('aria-describedby', 'w3d-keys');
+      host.innerHTML = `<div class="opv-3d-canvas"></div><div class="opv-3d-spin" aria-hidden="true">${ic('spinner')}</div><p class="vh" id="w3d-keys">${esc(T('Arrow keys turn the model, plus and minus zoom, and 0 resets the view.'))}</p>`;
+      host.addEventListener('keydown', e => {
+        const k = {ArrowLeft: ['turn', -1], ArrowRight: ['turn', 1], ArrowUp: ['tilt', 1], ArrowDown: ['tilt', -1], '+': ['zoom', -1], '=': ['zoom', -1], '-': ['zoom', 1], '_': ['zoom', 1], Home: ['reset'], 0: ['reset']}[e.key];
+        if (!k || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        w3dView(k[0], k[1]);
+      });
+    }
+    const slot = ph.querySelector('.opv-3d-slot');
+    if (W3.host.parentNode !== slot) slot.append(W3.host);
+    W3.key = ph.dataset.w3dKey;
+    W3.host.setAttribute('aria-label', `${T('3D model')}: ${whoName(ph.dataset.w3dWho)}${ph.dataset.w3dTitle ? ', ' + ph.dataset.w3dTitle : ''}`);
+    w3dSync(ph.dataset.w3dWho, (ph.dataset.w3dIds || '').split(',').filter(id => M3D_HEX.test(id)), M3D_HEX.test(ph.dataset.w3dLook || '') ? ph.dataset.w3dLook : '');
+    w3dMarks();
+  }
+  function w3dClose() {
+    W3.ctl?.abort();
+    W3.viewer?.dispose();
+    W3.host?.remove();
+    Object.assign(W3, {host: null, viewer: null, who: '', base: '', key: '', want: null, ctl: null, framed: false, loading: 0, done: 0});
+    W3.broken.clear();
+  }
+  function w3dView(what, dir = 1) {
+    const v = W3.viewer;
+    if (!v?.renderer) return;
+    if (what === 'turn') v.rotate(0.3 * dir); else if (what === 'tilt') v.rotate(0, 0.2 * dir);
+    else if (what === 'zoom') v.zoom(dir < 0 ? 0.85 : 1 / 0.85); else if (what === 'reset') v.reset();
+  }
+  // the rows' highlight marks and the status line, without drawing the page again
+  function w3dMarks() {
+    for (const b of $$('[data-act="w3d-pick"]')) { const on = b.dataset.id === W3.lit; b.setAttribute('aria-pressed', on); b.classList.toggle('is-on', on); }
+    for (const r of $$('[data-w3d-row]')) r.classList.toggle('is-lit', r.dataset.w3dRow === W3.lit);
+    const ph = W3.host?.closest('[data-w3d-host]'), msg = ph?.querySelector('.opv-3d-msg');
+    W3.host?.querySelector('.opv-3d-spin')?.toggleAttribute('hidden', !(W3.loading > W3.done));
+    if (!msg) return;
+    const ids = (ph.dataset.w3dIds || '').split(',').filter(Boolean), who = ph.dataset.w3dWho;
+    const missing = ph.dataset.w3dLook ? 0 : ids.filter(id => !w3dItem(who, id) || W3.broken.has(id)).length;
+    msg.classList.toggle('is-err', !!W3.failed);
+    msg.textContent = W3.failed ? (M3D_ERR[W3.failed] || M3D_ERR.offline)
+      : W3.loading > W3.done ? `Loading the 3D model: ${nf.format(W3.done)} of ${nf.format(W3.loading)} pieces…`
+      : missing ? w3dMissingText(missing) : '';
+  }
+  function w3dSync(who, ids, look = '') {
+    W3.want = {who, ids, look};
+    if (!W3.run) W3.run = (async () => {
+      for (let n = 0; n < 8 && W3.want && W3.host; n++) {
+        const want = JSON.stringify(W3.want);
+        try { await w3dApply(W3.want.who, W3.want.ids, W3.want.look); W3.failed = ''; }
+        catch (e) {
+          if (e?.name === 'AbortError' || !W3.host) break;
+          W3.failed = e?.code && M3D_ERR[e.code] ? e.code : 'offline';
+          if (W3.failed === 'webgl' || W3.failed === 'module') { w3dClose(); S.mainKey = ''; renderMain(); return; }
+        }
+        W3.loading = W3.done = 0;
+        w3dMarks();
+        if (JSON.stringify(W3.want) === want) break;
+      }
+    })().finally(() => { W3.run = null; });
+  }
+  async function w3dViewer() {
+    if (W3.viewer?.renderer && W3.quality === m3dQuality()) return W3.viewer;
+    if (W3.viewer) { W3.viewer.dispose(); W3.viewer = null; W3.who = ''; W3.base = ''; }
+    if (!M3D_MOD) M3D_MOD = import('./viewer3d.js' + (PAGE_VERSION ? '?v=' + encodeURIComponent(PAGE_VERSION) : '')).catch(e => { M3D_MOD = null; throw Object.assign(e, {code: 'module'}); });
+    const mod = await M3D_MOD;
+    if (!W3.host) throw Object.assign(new Error('closed'), {name: 'AbortError'});
+    W3.quality = m3dQuality();
+    W3.viewer = new mod.Viewer(W3.host.querySelector('.opv-3d-canvas'), {view: [0.42, 0.1, 1], quality: W3.quality, lights: W3.lights});
+    W3.framed = false;
+    return W3.viewer;
+  }
+  // who: the character; ids: the pieces worn; look: the game's outfit id when its whole look is shown instead
+  async function w3dApply(who, ids, look) {
+    const v = await w3dViewer(), C = w3dChar(who), L = w3dLook(who, look);
+    if (!C) return;
+    W3.ctl ||= new AbortController();
+    const signal = W3.ctl.signal, base = L ? `look:${look}` : who;
+    if (W3.base !== base) {
+      W3.loading = 1; W3.done = 0; w3dMarks();
+      await v.loadBase(m3dTier(L ? L.src : C.base), {meshLayers: L ? {} : C.layers, signal});
+      W3.base = base; W3.who = who; W3.framed = false; W3.lit = null; W3.broken.clear();
+      if (W3.pose) await w3dPose(W3.pose, false);
+    }
+    const want = new Map();
+    if (!L) for (const id of ids) { const g = w3dItem(who, id); if (g && !W3.broken.has(id)) want.set(id, g); }
+    const hair = L ? L.hair : C.hair;
+    if (hair && ![...want.values()].some(g => g.hair && g.slot === 'hair')) want.set('base-hair', {src: hair});
+    for (const k of [...v.slots.keys()]) if (!want.has(k)) v.removeSlot(k, false);
+    const todo = [...want].filter(([k]) => !v.slots.has(k));
+    W3.loading = todo.length; W3.done = 0; w3dMarks();
+    const got = await Promise.all(todo.map(async ([k, g]) => {
+      try { const obj = await v.open(m3dTier(g.src), {signal}); W3.done++; w3dMarks(); return [k, g, obj]; }
+      catch (e) { if (e?.name === 'AbortError') throw e; W3.broken.add(k); W3.done++; return null; }
+    }));
+    if (!v.renderer) return;
+    for (const x of got) if (x) v.putSlot(x[0], x[2], {layer: x[1].layer, hides: x[1].hides, tint: x[1].tint, defer: true});
+    v.cull(false);
+    v.highlight(W3.lit, false);
+    if (!W3.framed) { v.frame(); W3.framed = true; } else v.render();
+  }
+  async function w3dPose(name, draw = true) {
+    const C = w3dChar(W3.who), url = name && C?.poses[name];
+    let pose = null;
+    if (url) {
+      if (!W3.poses[url]) {
+        const r = await fetch(url, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', signal: AbortSignal.timeout(15000)});
+        if (!r.ok) throw Object.assign(new Error('pose'), {code: 'offline'});
+        W3.poses[url] = await r.json();
+      }
+      pose = W3.poses[url];
+    }
+    W3.viewer?.setPose(pose, draw);
+  }
+  function w3dPick(id) {
+    W3.lit = W3.lit === id || !W3.viewer?.slots.has(id) ? null : id;
+    W3.viewer?.highlight(W3.lit);
+    w3dMarks();
+  }
+  function w3dAct(a, b) {
+    if (a === 'w3d-pick') w3dPick(b.dataset.id);
+    else if (a === 'w3d-turn') w3dView('turn', Number(b.dataset.dir));
+    else if (a === 'w3d-zoom') w3dView('zoom', Number(b.dataset.dir));
+    else if (a === 'w3d-reset') w3dView('reset');
+    else if (a === 'w3d-here') { W3.key = b.dataset.key; w3dMount(); W3.host?.focus({preventScroll: true}); }
+  }
+  async function w3dChange(el) {
+    const k = el.dataset.w3d;
+    if (k === 'lights') { W3.lights = el.value === 'room' ? 'room' : 'studio'; W3.viewer?.setLights(W3.lights); return; }
+    if (k === 'quality') {
+      try { localStorage.setItem(M3D_Q, el.value === 'web' ? 'web' : 'hd'); } catch { /* storage off: this page only */ }
+      if (W3.viewer) { W3.viewer.dispose(); W3.viewer = null; W3.who = ''; W3.base = ''; }
+      S.mainKey = ''; renderMain();
+      return;
+    }
+    if (k === 'pose') {
+      W3.pose = W3_POSES.some(([p]) => p === el.value) ? el.value : '';
+      try { await w3dPose(W3.pose); } catch { toast(M3D_ERR.offline, 'error'); }
+      S.mainKey = ''; renderMain();
+      $('[data-w3d="pose"]')?.focus({preventScroll: true});
+    }
   }
 
   const outfitArtSlug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -3034,7 +3318,9 @@
       <g class="${zc('head')}" data-opv-z="head"><path d="M69 36c2-14 10-20 21-20s19 6 21 20H69z"/></g>
     </svg>`;
   }
-  function outfitPreviewHtml({who, title, kits, extraProps = [], stateMap = null, art = null, photoKey = '', explorer = null, compact = false}) {
+  // key3d names the preview for the 3D view (none: no 3D); ids3d is what the 3D view wears (default: kits and props)
+  function outfitPreviewHtml({who, title, kits, extraProps = [], stateMap = null, art = null, photoKey = '', explorer = null, compact = false, key3d = '', ids3d = null, look3d = ''}) {
+    const in3d = !!key3d && w3dReady(who), look = in3d && w3dLook(who, look3d) ? look3d : '';
     const A = dollAnalyze(who, kits, extraProps, stateMap);
     const activeZones = DOLL_ZONES.filter(([z]) => (A.byZone.get(z) || []).length > 0);
     const otherPieces = A.byZone.get('other') || [];
@@ -3051,7 +3337,7 @@
     </div>` : '';
     const artThumb = art
       ? `<div class="opv-photo"><button type="button" class="opv-photo-btn pic-btn" data-act="art-preview" data-kind="outfit" data-src="${esc(art.src)}" data-title="${esc(title || whoName(who))}" aria-label="${esc(T(`Preview ${title || whoName(who)}`))}"><img src="${esc(art.src)}" alt="${esc(title || '')}" loading="lazy" decoding="async"></button><span class="wd-zoom-hint" aria-hidden="true">${ic('zoom')}</span></div>` : '';
-    const renderPiece = it => `<li class="opv-piece${it.clash ? ' is-clash' : ''}${it.hides ? ' is-danger' : ''}">
+    const renderPiece = it => `<li class="opv-piece${it.clash ? ' is-clash' : ''}${it.hides ? ' is-danger' : ''}"${in3d && !look ? ` data-w3d-row="${esc(it.id)}"` : ''}>
         <div class="opv-piece-main">
           <span class="opv-piece-nm"${it.anon ? '' : ' data-no-i18n'}>${esc(it.label)}</span>
           ${it.detail ? `<span class="opv-piece-det">${esc(it.detail)}</span>` : ''}
@@ -3061,7 +3347,7 @@
           ${it.clash ? '<span class="ga-flag warn">Slot clash</span>' : ''}
           ${it.hides ? '<span class="ga-flag warn">Hides outfit on PS5</span>' : ''}
         </div>
-        ${it.link ? gmLinkBtn(it.id, true) : ''}
+        ${in3d || it.link ? `<div class="opv-piece-ctl">${in3d && !look ? w3dRowCtl(who, it.id) : ''}${it.link ? gmLinkBtn(it.id, true) : ''}</div>` : ''}
         ${it.note ? `<p class="opv-piece-note">${esc(it.note)}</p>` : ''}</li>`;
     const zoneList = activeZones.map(([z, label, icon]) => {
       const list = A.byZone.get(z);
@@ -3076,10 +3362,12 @@
     const body = A.items.length
       ? `<div class="opv-zlist">${zoneList}${otherBlock}</div>${openZones.length ? `<p class="opv-open"><span>Open slots:</span> ${openZones.map(z => `<span>${esc(z)}</span>`).join(', ')}</p>` : ''}`
       : '<p class="note opv-empty">Empty slot. Add garments below to preview layers.</p>';
-    return `<div class="opv-studio${compact ? ' is-compact' : ''} is-${who}">
-      <div class="opv-stage">${artThumb}<div class="opv-figure">${wdDollSvg(who, A.zoneStatus)}<div class="opv-zstrip" aria-hidden="true">${DOLL_ZONES.map(([z, lab]) => `<span class="opv-dot${A.zoneStatus[z]?.on ? ' is-on' : ''}${A.zoneStatus[z]?.clash ? ' is-clash' : ''}${A.zoneStatus[z]?.danger ? ' is-danger' : ''}" title="${esc(lab)}"></span>`).join('')}</div></div>${photoBtns}</div>
+    const figure = in3d ? w3dStageHtml(who, key3d, ids3d || A.items.map(it => it.id), title, look)
+      : `<div class="opv-figure">${wdDollSvg(who, A.zoneStatus)}<div class="opv-zstrip" aria-hidden="true">${DOLL_ZONES.map(([z, lab]) => `<span class="opv-dot${A.zoneStatus[z]?.on ? ' is-on' : ''}${A.zoneStatus[z]?.clash ? ' is-clash' : ''}${A.zoneStatus[z]?.danger ? ' is-danger' : ''}" title="${esc(lab)}"></span>`).join('')}</div></div>`;
+    return `<div class="opv-studio${compact ? ' is-compact' : ''}${in3d ? ' is-3d' : ''} is-${who}">
+      <div class="opv-stage">${artThumb}${figure}${photoBtns}</div>
       <div class="opv-layers">
-        <div class="opv-head"><div class="opv-head-l"><span class="opv-title">Body-slot preview</span>${alerts ? `<span class="ga-flags">${alerts}</span>` : ''}</div>${m3dOutfitBtn(who, kits, title)}${explorerBtn}</div>
+        <div class="opv-head"><div class="opv-head-l"><span class="opv-title">${in3d ? 'Outfit in 3D' : 'Body-slot preview'}</span>${alerts ? `<span class="ga-flags">${alerts}</span>` : ''}</div>${in3d ? '' : m3dOutfitBtn(who, kits, title)}${explorerBtn}</div>
         ${body}
       </div></div>`;
   }
@@ -3948,13 +4236,14 @@
     const flags = [k.owned === false ? '<span class="ga-flag">Not in the wardrobe</span>' : '', unseen ? '<span class="ga-flag warn">Unverified way of wearing it</span>' : '',
       !p && !k.name ? '<span class="ga-flag">Unknown to Save Garage</span>' : ''].join('');
     const note = gmNote(k.id), link3d = gmLinkBtn(k.id, true);
-    return `<li class="oe-kit">
+    const who = S.wd.who, w3 = w3dReady(who);
+    return `<li class="oe-kit"${w3 ? ` data-w3d-row="${esc(k.id)}"` : ''}>
         <div class="oe-kit-row"><span class="wd-ic-badge sm" aria-hidden="true">${ic(wdGarmentIcon(k.id, k.cat, k.slotName))}</span>
         <div class="oe-kit-txt">${gnName(k.id, k.labelParts, k.name && !/^garment_/.test(k.name) ? k.name : null)}
           <span class="sub">${detail ? `<span>${esc(detail)}</span>` : ''}${where ? `<span data-no-i18n>${esc(where)}</span>` : ''}${oeHash(k.id)}</span>
           ${note ? `<span class="sub wd-g-note">${esc(note)}</span>` : ''}
           ${flags ? `<span class="ga-flags">${flags}</span>` : ''}</div></div>
-        <div class="oe-kit-ctl">${link3d}${edit ? oeStatePick(c, k) + `<button type="button" class="btn small quiet oe-rm" data-act="oe-remove" data-id="${k.id}">${ic('minus')}<span>Remove</span></button>` : oeStateShown(c, k)}</div></li>`;
+        <div class="oe-kit-ctl">${w3 ? w3dRowCtl(who, k.id) : ''}${link3d}${edit ? oeStatePick(c, k) + `<button type="button" class="btn small quiet oe-rm" data-act="oe-remove" data-id="${k.id}">${ic('minus')}<span>Remove</span></button>` : oeStateShown(c, k)}</div></li>`;
   }
   const oeSlotLabel = (c, sl, file, who) => {
     const t = oeNow(file, who, c, sl.slot), lab = t ? (c.labels.find(l => l.hash === t.label)?.name || (t.label === '00000000' ? '' : '0x' + t.label.toUpperCase())) : '';
@@ -4009,11 +4298,12 @@
       const full = (eqd?.unequip?.length || 0) >= 8;                 // the engine's limit for one character's unequips
       const all = cur.wornElsewhere.map(h => ({id: h, state: null, labelParts: gnParts(h), owned: true}));
       const elsewhere = all.filter(k => !takingOff.has(k.id));       // still worn after the save (the copy's hat and glasses)
-      const curPreview = outfitPreviewHtml({who, title: `What ${whoName(who)} has on`, kits: cur.kits || [], extraProps: cur.wornElsewhere || [], stateMap: stMap});
+      const curPreview = outfitPreviewHtml({who, title: `What ${whoName(who)} has on`, kits: cur.kits || [], extraProps: cur.wornElsewhere || [], stateMap: stMap,
+        key3d: `oe:${who}:current`, ids3d: [...(cur.kits || []).map(k => k.id), ...(cur.wornElsewhere || []).filter(h => !takingOff.has(h))]});
       const weRow = k => { const id = esc(k.id), off = takingOff.has(k.id);
-        return `<li class="oe-kit"><div class="oe-kit-row"><span class="wd-ic-badge sm" aria-hidden="true">${ic(wdGarmentIcon(k.id))}</span><div class="oe-kit-txt"><span id="oe-we-${id}">${gnName(k.id, k.labelParts)}</span><span class="sub">${gnDetail(k.labelParts) ? `<span>${esc(gnDetail(k.labelParts))}</span>` : ''}${oeHash(k.id)}</span>
+        return `<li class="oe-kit"${w3dReady(who) && !off ? ` data-w3d-row="${id}"` : ''}><div class="oe-kit-row"><span class="wd-ic-badge sm" aria-hidden="true">${ic(wdGarmentIcon(k.id))}</span><div class="oe-kit-txt"><span id="oe-we-${id}">${gnName(k.id, k.labelParts)}</span><span class="sub">${gnDetail(k.labelParts) ? `<span>${esc(gnDetail(k.labelParts))}</span>` : ''}${oeHash(k.id)}</span>
             ${off ? '<span class="ga-flags"><span class="ga-flag warn">Comes off when you save</span></span>' : ''}</div></div>
-          <div class="oe-kit-ctl">${gmLinkBtn(k.id, true)}${off ? `<button type="button" class="btn small quiet" id="oe-keep-${id}" aria-labelledby="oe-keep-${id} oe-we-${id}" data-act="oe-keepon" data-id="${id}">Keep on</button>`
+          <div class="oe-kit-ctl">${w3dReady(who) && !off ? w3dRowCtl(who, k.id) : ''}${gmLinkBtn(k.id, true)}${off ? `<button type="button" class="btn small quiet" id="oe-keep-${id}" aria-labelledby="oe-keep-${id} oe-we-${id}" data-act="oe-keepon" data-id="${id}">Keep on</button>`
             : takeable.has(k.id) ? `<button type="button" class="btn small quiet" id="oe-off-${id}" aria-labelledby="oe-off-${id} oe-we-${id}" data-act="oe-takeoff" data-id="${id}" ${full ? 'disabled aria-describedby="oe-off-full"' : ''}>Take off</button>` : ''}</div></li>`; };
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>What ${whoName(who)} has on</h4><span class="ga-flag">Read only</span></div>
         <p class="note">This is the outfit record the game wears now. It isn’t changed here: change what is worn under Equip item by hash, or save it as a new outfit and edit that.</p>
@@ -4041,7 +4331,7 @@
       const slotArt = outfitArtFor({id: !edited && heldId ? heldId : null, who, slot: sel, slotNum: i + 1, title: x.name, variant: !edited ? heldOutfit?.variant : null});
       const slotExplorer = !edited && heldId ? gmOutfitLink(heldId, who) : null;
       const slotPhotoKey = !edited && heldId ? heldId : `${who}-slot-${i + 1}`;
-      const slotPreview = slotKits.length || slotArt ? outfitPreviewHtml({who, title: x.name || `Slot ${i + 1}`, kits: slotKits, stateMap: stMap, art: slotArt, photoKey: slotPhotoKey, explorer: slotExplorer}) : '';
+      const slotPreview = slotKits.length || slotArt || w3dReady(who) ? outfitPreviewHtml({who, title: x.name || `Slot ${i + 1}`, kits: slotKits, stateMap: stMap, art: slotArt, photoKey: slotPhotoKey, explorer: slotExplorer, key3d: `oe:${who}:${sel}`}) : '';
       body = `<div class="oe-panel"><div class="oe-panel-head"><h4>${esc(`Slot ${i + 1}`)}${x.t ? `: <span${x.name === 'Outfit' ? '' : ' data-no-i18n'}>${esc(x.name)}</span>` : ''}</h4>${edited ? '<span class="ga-flag new">Edited</span>' : ''}${x.t ? '' : '<span class="ga-flag">Empty</span>'}</div>
         ${c.slots[i].listed === false ? '<p class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</p>' : ''}
         ${slotPreview}
@@ -4322,7 +4612,7 @@
             <span class="of-card-ztags">${(miniZones.length ? miniZones.slice(0, 4) : ['Costume']).map(z => `<span class="of-zchip">${esc(z)}</span>`).join('')}${miniZones.length > 4 ? `<span class="of-zchip" data-no-i18n>+${miniZones.length - 4}</span>` : ''}</span></span>
         </button></div>`;
     const drawer = isOpen ? `<div class="of-card-preview">${outfitPreviewHtml({
-      who: c.key, title: title || `Outfit ${o.number}`, kits: kitList, art: null, photoKey: '', explorer, compact: true,
+      who: c.key, title: title || `Outfit ${o.number}`, kits: kitList, art: null, photoKey: '', explorer, compact: true, key3d: `of:${c.key}:${o.id}`, look3d: o.gameOutfit || '',
     })}</div>` : '';
     const acts = `<div class="of-card-acts">
       <button type="button" class="btn small quiet of-pv-btn${isOpen ? ' is-open' : ''}" data-act="of-preview" data-id="${esc(o.id)}" aria-expanded="${isOpen}">${ic('eye')}<span>${isOpen ? 'Hide preview' : 'Preview'}</span></button>
@@ -7618,7 +7908,8 @@
           <h3>Vehicles</h3>${pics('vehicles', ART.credits.vehicles)}</section>
         <section aria-labelledby="cr-3d"><h2 id="cr-3d">3D models</h2>
           <p>View in 3D shows models from GTA VI Explorer (six.mics.dev) by Mic Scripts, a fan website about the game’s files. Save Garage bundles none of them: it asks the site for one model when you open it. The viewer uses three.js, MIT licence.</p>
-          <ul class="src-links" data-no-i18n><li>${outLink('https://six.mics.dev', 'six.mics.dev')}</li><li>${outLink('vendor/three/LICENSE', 'three.js LICENSE')}</li></ul></section>
+          <p>The Wardrobe’s 3D outfits use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev, not bundled with the app. They are decoded with meshoptimizer by Arseny Kapoulkine, MIT licence.</p>
+          <ul class="src-links" data-no-i18n><li>${outLink('https://six.mics.dev', 'six.mics.dev')}</li><li>${outLink('vendor/three/LICENSE', 'three.js LICENSE')}</li><li>${outLink('vendor/meshoptimizer/LICENSE.md', 'meshoptimizer LICENSE')}</li></ul></section>
         <section aria-labelledby="cr-type"><h2 id="cr-type">Fonts and icons</h2>
           <p>Archivo and Onest, SIL Open Font License 1.1. Icons from Lucide, ISC licence, and the GitHub mark from Simple Icons, CC0. The wordmark, the app icon and the gun and ammo icons were drawn for Save Garage.</p>
           <ul class="src-links" data-no-i18n><li>${outLink('fonts/Archivo-OFL.txt', 'Archivo-OFL.txt')}</li><li>${outLink('fonts/Onest-OFL.txt', 'Onest-OFL.txt')}</li><li>${outLink('icons-LICENSE.txt', 'icons-LICENSE.txt')}</li></ul></section>
@@ -7738,6 +8029,7 @@
     ['privacy', 'Privacy', 'lock', 0, [
       ['models3d', 'View in 3D: where do the models come from?',
         () => para('The 3D buttons in Wardrobe and gear and in the Garage show a model of the item or vehicle. The models come from GTA VI Explorer (six.mics.dev), a fan website about the game’s files. None is bundled with Save Garage.')
+          + para('The Outfit editor and Saved outfits show Lucia or Jason in 3D wearing the outfit. Those models are Save Garage’s own, exported from the game’s files and hosted at savegarage.dev/assets3d/: the page asks for them when you open an outfit, with nothing about you or your save. A piece without a model is marked “No 3D model”; without the models the outfit shows as a list.')
           + m3dSettingsHtml()]]],
     ['support', 'Supporting Save Garage', 'heart', 0, [
       ['tips', 'How can I support Save Garage?',
@@ -8690,6 +8982,9 @@
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
+    // a garment row of a 3D outfit: a click on the row itself (not one of its controls) highlights its piece
+    const row = !b && e.target.closest('[data-w3d-row]');
+    if (row && !e.target.closest('a, button, input, select, label, textarea') && W3.viewer) { w3dPick(row.dataset.w3dRow); return; }
     if (!b || b.disabled) return;
     const a = b.dataset.act;
     if (a === 'deleted') { S.deleted = b.checked; const up = $('[data-act="upload"]'); if (up) up.disabled = !((S.deleted || S.overwrite) && !running()); return; }
@@ -8725,6 +9020,7 @@
     if (a === 'support-later' || a === 'support-close') { supportClose(); return; }
     if (a === 'art-preview') { openLightbox(b.dataset, b); return; }
     if (a === 'm3d') { openM3d(b.dataset, b); return; }
+    if (a.startsWith('w3d-')) { w3dAct(a, b); return; }
     if (a === 'lightbox-close') { lightboxDlg?.close(); return; }
     if (a === 'go') {
       const v = b.dataset.view;
@@ -9621,6 +9917,7 @@
 
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el.dataset.w3d !== undefined) { w3dChange(el); return; }        // the 3D outfit view's body shape, quality, light
     if (el.dataset.worldProfile !== undefined) { onProfilePick(el); return; }   // World: the criminal profile pick
     if (el.dataset.tpLevel !== undefined) {         // Teleport: street level, lowest level or upper floor, for the marker as it is and the next one
       const st = tpx(S.slot);
