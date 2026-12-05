@@ -3757,5 +3757,15 @@
 "One of her looks isn’t stored the way the game writes it, so it is left as it is.": "彼女の見た目の1つはゲームの書き方で保存されていないため、そのままにします。",
 "{0} of her looks aren’t stored the way the game writes them, so they are left as they are.": "彼女の見た目{0}つはゲームの書き方で保存されていないため、そのままにします。",
 "The others are changed.": "他は変更されます。",
-"{0} more": "{0}点"
+"{0} more": "{0}点",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit.": "オートセーブ（memory.dat）が大きくなりすぎて送り返せません：入るのは最大{0}バイトです。",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit. Make these edits on a manual save instead, or add fewer items.": "オートセーブ（memory.dat）が大きくなりすぎて送り返せません：入るのは最大{0}バイトです。代わりに手動セーブでこの編集をするか、追加するアイテムを減らしてください。",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit.": "編集はこの手動セーブには収まりますが、オートセーブへのコピーは収まりません。",
+"The Autosave (memory.dat) can hold at most {0} bytes.": "オートセーブ（memory.dat）に入るのは最大{0}バイトです。",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most {0} bytes.": "編集はこの手動セーブには収まりますが、オートセーブへのコピーは収まりません。オートセーブ（memory.dat）に入るのは最大{0}バイトです。",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back.": "これはこの手動セーブではなく、オートセーブ（memory.dat）についてのものです：オートセーブの編集で、送り返せないほど大きくなります。",
+"Your edits fit this manual save.": "編集はこの手動セーブに収まります。",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "これはこの手動セーブではなく、オートセーブ（memory.dat）についてのものです：オートセーブの編集で、送り返せないほど大きくなります。編集はこの手動セーブに収まります。",
+"Save edits to all saves but the Autosave": "オートセーブ以外のすべてのセーブに編集を保存",
+"Leave the Autosave out": "オートセーブを除外する"
 }

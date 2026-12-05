@@ -3757,5 +3757,15 @@
 "One of her looks isn’t stored the way the game writes it, so it is left as it is.": "그녀의 룩 하나는 게임이 기록하는 방식으로 저장되어 있지 않아 그대로 둡니다.",
 "{0} of her looks aren’t stored the way the game writes them, so they are left as they are.": "그녀의 룩 {0}개는 게임이 기록하는 방식으로 저장되어 있지 않아 그대로 둡니다.",
 "The others are changed.": "나머지는 변경됩니다.",
-"{0} more": "{0}개 더"
+"{0} more": "{0}개 더",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit.": "자동 저장(memory.dat)이 너무 커져서 다시 보낼 수 없어요: 최대 {0}바이트까지만 들어가요.",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit. Make these edits on a manual save instead, or add fewer items.": "자동 저장(memory.dat)이 너무 커져서 다시 보낼 수 없어요: 최대 {0}바이트까지만 들어가요. 대신 수동 저장에서 이 수정을 하거나, 아이템을 더 적게 추가하세요.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit.": "수정 사항은 이 수동 저장에 들어가지만, 자동 저장으로 복사한 것은 들어가지 않아요.",
+"The Autosave (memory.dat) can hold at most {0} bytes.": "자동 저장(memory.dat)에는 최대 {0}바이트까지 들어가요.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most {0} bytes.": "수정 사항은 이 수동 저장에 들어가지만, 자동 저장으로 복사한 것은 들어가지 않아요. 자동 저장(memory.dat)에는 최대 {0}바이트까지 들어가요.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back.": "이 메시지는 이 수동 저장이 아니라 자동 저장(memory.dat)에 관한 거예요: 자동 저장의 수정 사항 때문에 너무 커져서 다시 보낼 수 없어요.",
+"Your edits fit this manual save.": "수정 사항은 이 수동 저장에 들어가요.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "이 메시지는 이 수동 저장이 아니라 자동 저장(memory.dat)에 관한 거예요: 자동 저장의 수정 사항 때문에 너무 커져서 다시 보낼 수 없어요. 수정 사항은 이 수동 저장에 들어가요.",
+"Save edits to all saves but the Autosave": "자동 저장을 뺀 모든 세이브에 수정 사항 저장",
+"Leave the Autosave out": "자동 저장 빼기"
 }

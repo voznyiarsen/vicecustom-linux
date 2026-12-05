@@ -3757,5 +3757,15 @@
 "One of her looks isn’t stored the way the game writes it, so it is left as it is.": "Un de ses looks n’est pas enregistré comme le jeu l’écrit, il reste donc tel quel.",
 "{0} of her looks aren’t stored the way the game writes them, so they are left as they are.": "{0} de ses looks ne sont pas enregistrés comme le jeu les écrit, ils restent donc tels quels.",
 "The others are changed.": "Les autres sont modifiés.",
-"{0} more": "{0} de plus"
+"{0} more": "{0} de plus",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit.": "La sauvegarde automatique (memory.dat) deviendrait trop grande pour être renvoyée : au plus {0} octets y tiennent.",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit. Make these edits on a manual save instead, or add fewer items.": "La sauvegarde automatique (memory.dat) deviendrait trop grande pour être renvoyée : au plus {0} octets y tiennent. Fais plutôt ces modifications sur une sauvegarde manuelle, ou ajoute moins d’objets.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit.": "Tes modifications tiennent dans cette sauvegarde manuelle, mais la copie vers la sauvegarde automatique ne tient pas.",
+"The Autosave (memory.dat) can hold at most {0} bytes.": "La sauvegarde automatique (memory.dat) peut contenir au plus {0} octets.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most {0} bytes.": "Tes modifications tiennent dans cette sauvegarde manuelle, mais la copie vers la sauvegarde automatique ne tient pas. La sauvegarde automatique (memory.dat) peut contenir au plus {0} octets.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back.": "Ceci concerne la sauvegarde automatique (memory.dat), pas cette sauvegarde manuelle : ses modifications la rendraient trop grande pour être renvoyée.",
+"Your edits fit this manual save.": "Tes modifications tiennent dans cette sauvegarde manuelle.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "Ceci concerne la sauvegarde automatique (memory.dat), pas cette sauvegarde manuelle : ses modifications la rendraient trop grande pour être renvoyée. Tes modifications tiennent dans cette sauvegarde manuelle.",
+"Save edits to all saves but the Autosave": "Enregistrer les modifications de toutes les sauvegardes sauf la sauvegarde automatique",
+"Leave the Autosave out": "Laisser de côté la sauvegarde automatique"
 }

@@ -3757,5 +3757,15 @@
 "One of her looks isn’t stored the way the game writes it, so it is left as it is.": "إحدى إطلالاتها ليست محفوظة كما تكتبها اللعبة، لذا تبقى كما هي.",
 "{0} of her looks aren’t stored the way the game writes them, so they are left as they are.": "{0} من إطلالاتها ليست محفوظة كما تكتبها اللعبة، لذا تبقى كما هي.",
 "The others are changed.": "تتغير البقية.",
-"{0} more": "{0} أخرى"
+"{0} more": "{0} أخرى",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit.": "سيصبح الحفظ التلقائي (memory.dat) أكبر من أن يُعاد إرساله: لا يتسع إلا لـ{0} بايت على الأكثر.",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit. Make these edits on a manual save instead, or add fewer items.": "سيصبح الحفظ التلقائي (memory.dat) أكبر من أن يُعاد إرساله: لا يتسع إلا لـ{0} بايت على الأكثر. أجرِ هذه التعديلات على حفظ يدوي بدلًا من ذلك، أو أضف عناصر أقل.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit.": "تعديلاتك تتسع في هذا الحفظ اليدوي، لكن النسخة المنسوخة إلى الحفظ التلقائي لا تتسع.",
+"The Autosave (memory.dat) can hold at most {0} bytes.": "يتسع الحفظ التلقائي (memory.dat) لـ{0} بايت على الأكثر.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most {0} bytes.": "تعديلاتك تتسع في هذا الحفظ اليدوي، لكن النسخة المنسوخة إلى الحفظ التلقائي لا تتسع. يتسع الحفظ التلقائي (memory.dat) لـ{0} بايت على الأكثر.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back.": "هذا يخص الحفظ التلقائي (memory.dat)، وليس هذا الحفظ اليدوي: تعديلاته ستجعله أكبر من أن يُعاد إرساله.",
+"Your edits fit this manual save.": "تعديلاتك تتسع في هذا الحفظ اليدوي.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "هذا يخص الحفظ التلقائي (memory.dat)، وليس هذا الحفظ اليدوي: تعديلاته ستجعله أكبر من أن يُعاد إرساله. تعديلاتك تتسع في هذا الحفظ اليدوي.",
+"Save edits to all saves but the Autosave": "حفظ التعديلات في كل ملفات الحفظ ما عدا الحفظ التلقائي",
+"Leave the Autosave out": "استبعاد الحفظ التلقائي"
 }

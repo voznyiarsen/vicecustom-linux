@@ -539,9 +539,10 @@ def forget_pairing():
 # ---------------- background jobs ----------------
 class Fail(Exception):
     """part and field: for save_bad_request, the part of the edit that was refused and what in it (savedit.named), which
-    the page's message names."""
-    def __init__(self, code, detail='', part=None, field=None):
-        super().__init__(code); self.code, self.detail, self.part, self.field = code, detail, part, field
+    the page's message names. slot: the save a refusal is about (save_autosave_too_big: always the Autosave), in the job's
+    error, so the page can say which save it was when another one is open (1.51.0: "I'm not editing my autosave")."""
+    def __init__(self, code, detail='', part=None, field=None, slot=None):
+        super().__init__(code); self.code, self.detail, self.part, self.field, self.slot = code, detail, part, field, slot
 
 
 # A decrypt or encrypt job GarlicSaves turned down (garlic.GarlicRefused) ends with these codes; an invalid request is 'internal'.
@@ -570,9 +571,11 @@ def start_job(kind, fn):
                    wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False, backup=[])
         CANCEL.clear()
 
-    def failed(code, detail, part=None, field=None):
+    def failed(code, detail, part=None, field=None, slot=None):
         log('FAIL %s %s' % (code, detail))
         error = {'code': code, 'detail': scrub(detail)[:300]}
+        if slot:                                # the save the refusal is about (Fail.slot)
+            error['slot'] = str(slot)[:80]
         if part:                                # the part of the edit a save_bad_request was about, and what in it (savedit.named)
             error['part'] = str(part)[:80]
             if field:
@@ -588,7 +591,7 @@ def start_job(kind, fn):
             with LOCK:
                 JOB.update(status='done', needPower=False, accounts=None)
         except Fail as e:
-            failed(e.code, e.detail, e.part, e.field)
+            failed(e.code, e.detail, e.part, e.field, e.slot)
         except garlic.NotSignedIn:              # a backstop: no job that needs the key starts without one, and Sign out waits
             failed('not_signed_in', '')
         except garlic.Cancelled:                # Cancel while a GarlicSaves save job was waited for
@@ -2169,9 +2172,12 @@ def patch_edits(body):
 
 
 def job_patch_many(items):
-    """Several saves' edits in one job, one after the other (issue #27). A save whose edits change nothing is passed over;
-    any other refusal stops the job there, and the saves before it stay saved."""
-    done = []
+    """Several saves' edits in one job, one after the other (issue #27). A save whose edits change nothing is passed over.
+    An Autosave that would get too big (save_autosave_too_big) is passed over too: the other saves are still saved, and
+    the job ends with that refusal, naming the Autosave (1.51.0: a manual save's edits copied to the Autosave by Copy to
+    other saves stopped "Save edits to all saves" before the manual save was saved). Any other refusal stops the job
+    there, and the saves before it stay saved."""
+    done, too_big = [], None
     for n, (slot_file, edits) in enumerate(items, 1):
         stage('patching', slotFile=slot_file, slotIndex=n, slotCount=len(items))
         try:
@@ -2180,7 +2186,16 @@ def job_patch_many(items):
         except Fail as e:
             if e.code == 'no_change':
                 continue
-            raise Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save %d of %d: %s)' % (n, len(items), slot_file), e.part, e.field)
+            failure = Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save %d of %d: %s)' % (n, len(items), slot_file),
+                           e.part, e.field, slot_file)
+            if e.code == 'save_autosave_too_big' and len(items) > 1:
+                log('The Autosave would get too big, so its edits were not saved; the other saves go on.')
+                too_big = failure
+                continue
+            raise failure
+    if too_big:                                  # slotCount stays: the page says the Autosave's part of several saves didn't fit
+        stage('ready_to_upload' if done else 'patching', slotFile=None, slotIndex=None)
+        raise too_big
     if not done:
         raise Fail('no_change')
     stage('ready_to_upload', slotFile=None, slotIndex=None, slotCount=None)
@@ -2209,7 +2224,7 @@ def job_patch(slot_file, edits):
         raise Fail('no_change')
     if slot['file'] == savedit.AUTOSAVE_FILE and len(data) > savedit.AUTOSAVE_MAX:
         # the Autosave goes back into a fixed 2 MiB chives.dat; past this it may not fit a re-pack without compression
-        raise Fail('save_autosave_too_big', '%d bytes, at most %d' % (len(data), savedit.AUTOSAVE_MAX))
+        raise Fail('save_autosave_too_big', '%d bytes, at most %d' % (len(data), savedit.AUTOSAVE_MAX), slot=slot['file'])
     if STATE.get('localEdit'):
         folder = sess / 'edited'
         folder.mkdir(exist_ok=True)
@@ -2846,7 +2861,7 @@ def job_recover(name, selection_id, data):
     data = money.repad(data)
     if slot['file'] == savedit.AUTOSAVE_FILE and len(data) > savedit.AUTOSAVE_MAX:
         # as job_patch: the Autosave goes back into a fixed 2 MiB chives.dat (a save from another platform can be bigger)
-        raise Fail('save_autosave_too_big', '%d bytes, at most %d' % (len(data), savedit.AUTOSAVE_MAX))
+        raise Fail('save_autosave_too_big', '%d bytes, at most %d' % (len(data), savedit.AUTOSAVE_MAX), slot=slot['file'])
     if not backup_ready(sess, owner, title, entry_id):
         raise Fail('incomplete_backup')
     if not slot.get('modified') and data == slot_bytes(slot):

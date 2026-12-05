@@ -3757,5 +3757,15 @@
 "One of her looks isn’t stored the way the game writes it, so it is left as it is.": "Uno de sus looks no está guardado como lo escribe el juego, así que se queda como está.",
 "{0} of her looks aren’t stored the way the game writes them, so they are left as they are.": "{0} de sus looks no están guardados como los escribe el juego, así que se quedan como están.",
 "The others are changed.": "Los demás se cambian.",
-"{0} more": "{0} más"
+"{0} more": "{0} más",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit.": "El guardado automático (memory.dat) sería demasiado grande para devolverlo: caben como mucho {0} bytes.",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit. Make these edits on a manual save instead, or add fewer items.": "El guardado automático (memory.dat) sería demasiado grande para devolverlo: caben como mucho {0} bytes. Haz estos cambios en un guardado manual, o añade menos objetos.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit.": "Tus cambios caben en este guardado manual, pero la copia al guardado automático no cabe.",
+"The Autosave (memory.dat) can hold at most {0} bytes.": "El guardado automático (memory.dat) admite como mucho {0} bytes.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most {0} bytes.": "Tus cambios caben en este guardado manual, pero la copia al guardado automático no cabe. El guardado automático (memory.dat) admite como mucho {0} bytes.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back.": "Esto es sobre el guardado automático (memory.dat), no sobre este guardado manual: sus cambios lo harían demasiado grande para devolverlo.",
+"Your edits fit this manual save.": "Tus cambios caben en este guardado manual.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "Esto es sobre el guardado automático (memory.dat), no sobre este guardado manual: sus cambios lo harían demasiado grande para devolverlo. Tus cambios caben en este guardado manual.",
+"Save edits to all saves but the Autosave": "Guardar los cambios en todas las partidas menos el guardado automático",
+"Leave the Autosave out": "Dejar fuera el guardado automático"
 }

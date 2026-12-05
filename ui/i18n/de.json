@@ -3757,5 +3757,15 @@
 "One of her looks isn’t stored the way the game writes it, so it is left as it is.": "Einer ihrer Looks ist nicht so gespeichert, wie das Spiel ihn schreibt, daher bleibt er, wie er ist.",
 "{0} of her looks aren’t stored the way the game writes them, so they are left as they are.": "{0} ihrer Looks sind nicht so gespeichert, wie das Spiel sie schreibt, daher bleiben sie, wie sie sind.",
 "The others are changed.": "Die anderen werden geändert.",
-"{0} more": "{0} weitere"
+"{0} more": "{0} weitere",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit.": "Die automatische Speicherung (memory.dat) würde zu groß zum Zurücksenden: Höchstens {0} Bytes passen hinein.",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit. Make these edits on a manual save instead, or add fewer items.": "Die automatische Speicherung (memory.dat) würde zu groß zum Zurücksenden: Höchstens {0} Bytes passen hinein. Mach diese Änderungen stattdessen an einer manuellen Speicherung, oder füge weniger Gegenstände hinzu.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit.": "Deine Änderungen passen in diese manuelle Speicherung, aber die Kopie in die automatische Speicherung passt nicht.",
+"The Autosave (memory.dat) can hold at most {0} bytes.": "Die automatische Speicherung (memory.dat) fasst höchstens {0} Bytes.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most {0} bytes.": "Deine Änderungen passen in diese manuelle Speicherung, aber die Kopie in die automatische Speicherung passt nicht. Die automatische Speicherung (memory.dat) fasst höchstens {0} Bytes.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back.": "Das betrifft die automatische Speicherung (memory.dat), nicht diese manuelle Speicherung: Ihre Änderungen würden sie zu groß zum Zurücksenden machen.",
+"Your edits fit this manual save.": "Deine Änderungen passen in diese manuelle Speicherung.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "Das betrifft die automatische Speicherung (memory.dat), nicht diese manuelle Speicherung: Ihre Änderungen würden sie zu groß zum Zurücksenden machen. Deine Änderungen passen in diese manuelle Speicherung.",
+"Save edits to all saves but the Autosave": "Änderungen in allen Spielständen außer der automatischen Speicherung speichern",
+"Leave the Autosave out": "Automatische Speicherung weglassen"
 }

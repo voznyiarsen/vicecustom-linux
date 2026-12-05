@@ -405,6 +405,12 @@ input.ip { width: 11.5rem; font-weight: 600; direction: ltr; }
   transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast), box-shadow var(--sg-dur-base);
 }
 .save .k { font-size: var(--sg-text-label); color: var(--sg-text-3); }
+/* which slot a save is (Autosave, Manual save N), as a badge next to its title: in the save picker, Copy to other saves
+   and the save bar, so two saves of the same mission can be told apart (1.51.0). The Autosave's is filled. */
+.slot-tag { display: inline-flex; align-items: center; width: max-content; padding: .05rem .45rem; border-radius: 999px; border: 1px solid var(--sg-line-2);
+  font: var(--sg-text-weight) var(--sg-text-label)/1.4 var(--sg-font-text); color: var(--sg-text-2); white-space: nowrap; }
+.slot-tag.is-auto { border-color: transparent; background: var(--sg-surface-3); color: var(--sg-text-1); font-weight: 600; }
+.pending .slot-line { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; font: var(--sg-text-weight) var(--sg-text-small)/1.4 var(--sg-font-text); color: var(--sg-text-1); }
 .save .t { font: var(--sg-display-weight) calc(var(--sg-display-scale) * 1.125rem)/1.1 var(--sg-font-display); font-stretch: var(--sg-display-stretch); overflow-wrap: anywhere; }
 .save .m { display: inline-flex; align-items: center; gap: .35rem; font-size: var(--sg-text-label); color: var(--sg-text-accent); }
 .save .m::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--sg-accent-solid); box-shadow: 0 0 6px var(--sg-coral); }
