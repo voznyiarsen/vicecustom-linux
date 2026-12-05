@@ -51,6 +51,28 @@
   // back step, in the job box while it waits for Data Transfer, in the stall checklist and in Help ('send', 'no-power').
   const NO_POWER = 'Don’t press your PS5’s power button.';
   const NO_POWER_WHY = 'When the PS5 asks you to press the power button on the other PS5, that’s Save Garage, and it does this by itself. Pressing your PS5’s power button puts it in rest mode and stops the transfer.';
+  // the three things most failed send-backs came down to (1.51.0, about ten players on Discord): the power button, a GTA VI
+  // save still on the PS5 (the transfer stops at "0 of N files") and sending more than User data. Shown in a callout at the
+  // top of the Send back step, before the steps, so it is read before the transfer starts.
+  const sendMusts = total => `<div class="callout danger send-musts" role="note"><strong>Before you send</strong>
+    <ul><li><strong>${NO_POWER}</strong> <span>Save Garage presses the button on the other PS5 by itself.</span></li>
+      <li><strong>Send User data only.</strong> <span>When the PS5 asks what to transfer, tick User data and nothing else.</span></li>
+      <li><strong>${esc(`Stopped at 0 of ${total} files?`)}</strong> <span>Your GTA VI saves are still on the PS5. Delete them on the PS5 first, then send again.</span></li></ul></div>`;
+  // after a send-back: which save to load in the game, by its title and save time, a warning when the Autosave was
+  // edited (loading another save first autosaves over it), and PS Plus auto-sync, which can put the cloud copy back.
+  // Most "nothing changed" reports were the wrong save loaded, an Autosave overwritten or a cloud copy synced back.
+  function loadGuide(st) {
+    const edited = (st.slots || []).filter(x => x.modified);
+    if (!edited.length) return '';
+    const auto = edited.filter(x => label(x) === 'Autosave'), manual = edited.filter(x => label(x) !== 'Autosave');
+    const name = x => /^sdimg_(SAVEDATASARC\d{4}|sce_sdmemory)$/.test(x.file || '') ? encName(x.file) : label(x);
+    const rows = edited.map(x => `<li><span><span class="k">${esc(name(x))}</span>: <span data-no-i18n>${esc(missionName(x))}</span></span>${S.overwrite ? '' : saved(x.savedAt)}</li>`).join('');
+    return `<div class="panel stack load-guide"><h2 class="h3">${edited.length > 1 ? 'Load one of the saves you edited' : 'Load the save you edited'}</h2>
+      <ul class="review" style="max-height:none">${rows}</ul>
+      ${manual.length ? '<p><strong>Pick it from Load Game in the game’s menu.</strong> Continue loads the Autosave, not a manual save.</p>' : ''}
+      ${auto.length ? '<div class="callout danger"><strong>You edited the Autosave.</strong> <span>Load it with Continue before you load anything else. If you load another save first, the game autosaves over it and your edits are gone.</span></div>' : ''}
+      <div class="callout"><strong>Turn off PS Plus auto-sync for GTA VI.</strong> <span>If it’s on, it can replace this save with the older copy in cloud storage, and your edits are gone.</span></div></div>`;
+  }
   // turning IPv6 on for the network adapter, by the computer's system (sys.platform): the send-back's IPv6 hint and Help
   const IPV6_HOW = {
     win32: 'Press Win + R, open ncpa.cpl, open the adapter properties and check Internet Protocol Version 6 (TCP/IPv6).',
@@ -7856,6 +7878,7 @@
       return `<section class="title-card"><span class="chip">Done</span><h1>Your save is back on the PS5</h1>
           <p>Start GTA VI and load the save you edited. Check the values in the game before you play on.</p></section>
         <div class="stack">
+          ${loadGuide(st)}
           ${supportCard()}
           <div class="panel stack"><h2 class="h3">If the save won’t load</h2>
             <ol class="how"><li><strong>Delete the GTA VI save on the PS5 again.</strong><span class="path">${PS5_DELETE}.</span></li>
@@ -7876,6 +7899,7 @@
         <p>Your edits are encrypted and waiting. The PS5 won’t overwrite a save, so the old ones have to be deleted first. Every save of this account comes back, and the originals stay backed up on this computer.</p></section>
       <div class="stack">
         ${accountChoice(st)}
+        ${sendMusts(total)}
         ${summary || allList ? `<div class="send-lists">${summary}${allList}</div>` : ''}
         <ol class="how">
           <li><strong>Optional: back up the original save to PS Plus cloud storage first.</strong><span class="path">The save on the PS5 is still the original now, and Save Garage keeps it on this computer too. Don’t rely on a cloud copy of the edited save for now: one player’s edited save wouldn’t download back from the cloud (CE-100028-1), while the original did. Turn off auto-sync for GTA VI until you know the edited save works.</span></li>
@@ -7883,6 +7907,7 @@
             <label class="check"><input type="checkbox" data-act="deleted" ${S.deleted ? 'checked' : ''}><span>I deleted the GTA VI save on my PS5</span></label></li>
           <li><strong>Click Send save to PS5, then start the transfer on the PS5.</strong><span class="path">${PS5_TRANSFER}, then pick “Save Garage” and choose Start Transfer.</span></li>
           <li><strong>${NO_POWER}</strong><span class="path">${NO_POWER_WHY}</span></li>
+          <li><strong>Send User data only.</strong><span class="path">When the PS5 asks what to transfer, tick User data and nothing else.</span></li>
         </ol>
         ${snapshotNote(st)}
         ${st.slots.some(slot => slot.recovered) ? '<div class="callout info">Saves that hold your file from this computer keep their own mission titles on the PS5.</div>' : ''}
