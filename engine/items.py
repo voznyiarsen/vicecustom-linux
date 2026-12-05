@@ -63,6 +63,7 @@ import json
 from collections import Counter, defaultdict
 
 import featurelib as fl
+import gamenames
 import garmentnames
 import guns
 import itemcatalog
@@ -109,10 +110,18 @@ def _hex(x):
     return int(s, 16)
 
 
+GEAR_KINDS = ('weapon', 'weapon_kit') + PART_KINDS
+# The catalogue's items as the page shows them: a weapon, kit or part with no game text ('t') gets the game's own name
+# from its item database (gamenames.py, 1.50.0), for display only; nothing else changes, and itemcatalog stays as it is.
+SHOWN_ITEMS = [dict(e, t=gamenames.text(e['id'])) if e['k'] in GEAR_KINDS and not e.get('t') and gamenames.text(e['id']) else e
+               for e in itemcatalog.ITEMS]
+
+
 def catalog():
     """The catalogue as the page uses it (GET /api/items/catalog). 'labels' are the readable names of the wardrobe items
-    and outfit pieces (garmentnames.LABELS: hash -> [words, style, colour, variant, src]), for display only."""
-    return {'tags': itemcatalog.TAGS, 'types': itemcatalog.TYPES, 'guns': itemcatalog.GUNS, 'items': itemcatalog.ITEMS,
+    and outfit pieces (garmentnames.LABELS: hash -> [words, style, colour, variant, src]), for display only; gear the
+    catalogue has no game text for carries the game's name as its 't' (SHOWN_ITEMS)."""
+    return {'tags': itemcatalog.TAGS, 'types': itemcatalog.TYPES, 'guns': itemcatalog.GUNS, 'items': SHOWN_ITEMS,
             'labels': garmentnames.LABELS, 'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX}
 
 

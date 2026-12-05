@@ -395,6 +395,7 @@ import zlib
 from collections import Counter
 
 import featurelib as fl
+import gamenames
 import garagedata as gd
 import garagepolice as gp
 import garagepolicevariants as gpv
@@ -581,6 +582,9 @@ _GUID = re.compile(r'guid:(?:0x)?([0-9a-fA-F]{16})')
 
 MODELS = {m[1]: dict(zip(('name', 'hash', 'item', 'label', 'class', 'gameClass', 'tag', 'seen', 'trunk', 'edition', 'reason'), m))
           for m in gd.MODELS}
+for _m in MODELS.values():                    # a label that is only the model name: the game's own name (gamenames.py, display)
+    if (not _m['label'] or _m['label'] == _m['name']) and gamenames.vehicle(_m['hash']):
+        _m['label'] = gamenames.vehicle(_m['hash'])
 EDITIONS = {J(name): dict(e, model=name) for name, e in gd.EDITION_CARS.items()}
 PROPERTIES = {p[0]: dict(zip(('id', 'kind', 'name', 'label', 'storage', 'containers', 'layout', 'section', 'state', 'counted',
                               'sold', 'storyGiven'), p)) for p in gd.PROPERTIES}

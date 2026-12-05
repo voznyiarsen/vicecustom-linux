@@ -16,7 +16,10 @@ only (DISPLAY ONLY: nothing that checks or writes a save may read the table; eng
 --check     build and compare with engine/garmentnames.py; exit 1 when they differ (nothing written)
 
 THE ORDER (the first source with a name wins)
-  1. game     the item catalogue's game text (itemcatalog 't'), as the game shows it
+  1. game     the item catalogue's game text (itemcatalog 't'), as the game shows it; then the game's own name from its
+              item database (engine/gamenames.py, tools/gen_gamenames.py: "Pajama T-Shirt (Cream Bunny Print)"), with
+              the internal name's numbers, unless a tested label (2) starts with that name: such a label is the game's
+              name with a note ("Old Person Mask (old man)") and is kept
   2. tested   a garments.EVIDENCE label, unless it is a 'candidate' (seen on a PS5, or proven twice)
   3. shop     a shop name of medium confidence or more, with the internal name's colour number
   4. name     the internal name the app already holds, made readable: the catalogue's 'n', outfitdata.NAMES,
@@ -40,6 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'engine'))
 import equip  # noqa: E402
 import featurelib as fl  # noqa: E402
+import gamenames as GA  # noqa: E402
 import garmentdata as G  # noqa: E402
 import garments  # noqa: E402
 import itemcatalog as IC  # noqa: E402
@@ -161,10 +165,15 @@ def build(research):
             found = None
         ev = garments.EVIDENCE.get(h, {})
         shop = shops.get(h)
+        tested = ev.get('label') if ev.get('grade') != 'candidate' else None
+        game = GA.ITEMS.get(h)
         if e.get('t'):
             r = [e['t'], None, None, None, 'game']
-        elif ev.get('label') and ev.get('grade') != 'candidate':
-            r = [ev['label'], None, None, None, 'tested']
+        elif game and not (tested and tested.startswith(game[0])):
+            num = internal or pretty(found, words) or [None, None, None, None]
+            r = [GA.text(h)] + num[1:] + ['game']
+        elif tested:
+            r = [tested, None, None, None, 'tested']
         elif shop:
             base = re.sub(r'\s*\([^)]*\)$', '', shop['name']).strip()        # a4's colour words are a guess: dropped
             num = internal or pretty(found, words) or pretty(shop.get('internal'), words) or [None, None, None, None]
@@ -193,7 +202,7 @@ outfitdata, equip and the save itself, never by a name here (tests/test_garmentn
 
 LABELS: item hash -> [words, style, colour, variant, src]. words: the name; style, colour and variant: the numbers of
   the internal name (int, or null where there are none). src, the first of these that has a name:
-    game     the game's text (itemcatalog 't')
+    game     the game's text: itemcatalog 't', or the game's item database (gamenames.py), the variant in brackets
     tested   a garments.EVIDENCE label (seen on a PS5, or proven twice)
     shop     a shop name of medium confidence or more (the game's text dump, a public shop list), without the shop's
              colour words, which are a guess; the colour number is the internal name's

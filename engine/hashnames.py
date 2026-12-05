@@ -6,6 +6,7 @@ missions. The Save data tab shows the name next to such a value. A large number 
 once in a million values, so only numbers of 65,536 or more (or negative) are looked up.
 """
 import gamelabels
+import gamenames
 import itemnames
 import money
 import savekeys
@@ -36,6 +37,8 @@ def _table():
         put(J(n), 'item', name=n)
     for h, l in itemnames.ITEM_LABELS.items():
         put(h, 'item', label=l)
+    for h in gamenames.ITEMS:                     # the game's names from its item database, where the above has none
+        put(int(h, 16), 'item', label=gamenames.text(h))
     for n in itemnames.SLOT_NAMES:
         put(J(n), 'slot', name=n)
     for n in statnames.BASE_NAMES:
