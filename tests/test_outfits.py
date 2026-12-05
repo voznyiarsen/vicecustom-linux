@@ -670,7 +670,8 @@ class GameOutfits(unittest.TestCase):
             self.assertIn(o['slot'], D.OUTFIT_SLOTS)
             self.assertTrue(o['notes'])
 
-    @unittest.skipUnless(os.path.isdir('/home/helm/sandbox/gamefiles/out/peds'), 'the game data is not on this machine')
+    @unittest.skipUnless(all(os.path.isfile('/home/helm/sandbox/gamefiles/out/peds/' + f) for f in ('lucia_variations.json', 'jason_variations.json')),
+                         'the game data is not on this machine')
     def test_the_generator_gives_the_modules(self):
         import subprocess
         root = pathlib.Path(__file__).resolve().parent.parent
