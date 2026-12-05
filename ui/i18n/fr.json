@@ -3086,7 +3086,6 @@
 "With Update automatically off, it checks only when you click Check for updates, and downloads a new version only when you click Update and restart. Every update is signed by the maintainer and checked before it installs. Updates never touch your saves, your backups or your sign-in.": "Avec Mettre à jour automatiquement désactivé, il ne cherche que quand tu cliques sur Rechercher des mises à jour, et ne télécharge une nouvelle version que quand tu cliques sur Mettre à jour et redémarrer. Chaque mise à jour est signée par le mainteneur et vérifiée avant d’être installée. Les mises à jour ne touchent jamais à tes sauvegardes, à tes copies de secours ni à ta connexion.",
 "The version button at the top of the page shows the version you have and checks for updates.": "Le bouton de version en haut de la page affiche ta version et recherche des mises à jour.",
 "Use Save Garage’s backup service if GarlicSaves is down or slow": "Utiliser le service de secours de Save Garage si GarlicSaves est indisponible ou lent",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or the job has waited 3 minutes in its queue, Save Garage’s own service at savegarage.dev does it instead. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Quand GarlicSaves ne peut pas déchiffrer, chiffrer ou re-signer une sauvegarde, ou que la tâche attend depuis 3 minutes dans sa file, le service de Save Garage sur savegarage.dev s’en charge. La sauvegarde et son ID de compte PSN y sont envoyés en HTTPS, traités uniquement en mémoire et ne sont pas conservés.",
 "GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.": "GarlicSaves n’a pas pu faire à temps une étape de cette tâche, donc le service de secours de Save Garage sur savegarage.dev s’en est chargé. La sauvegarde y a été traitée uniquement en mémoire et n’a pas été conservée.",
 "You cancelled this task.": "Tu as annulé cette tâche.",
 "It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again.": "Cela ne marche que sur une sauvegarde où cette région n’est pas encore révélée : une région déjà sur la carte ne peut pas être recouverte.",
@@ -4150,5 +4149,17 @@
 "Undo upgrades": "Annuler les améliorations",
 "Replace": "Remplacer",
 "{0} / {1} free": "{0} / {1} libres",
-"All upgrades": "Toutes les améliorations"
+"All upgrades": "Toutes les améliorations",
+"Save Garage’s backup service is working on it": "Le service de secours de Save Garage s’en occupe",
+"Sending it to GarlicSaves": "Envoi à GarlicSaves",
+"GarlicSaves is working on it": "GarlicSaves s’en occupe",
+"Waiting in GarlicSaves’ queue": "En attente dans la file de GarlicSaves",
+"Number {0} in the queue": "N° {0} dans la file",
+"About {0} min {1} s to go": "Encore environ {0} min {1} s",
+"About {0} s to go": "Encore environ {0} s",
+"{0} min {1} s": "{0} min {1} s",
+"{0} s": "{0} s",
+"Trying the backup service": "Essai du service de secours",
+"The first good result is used.": "Le premier bon résultat est utilisé.",
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Quand GarlicSaves ne peut pas déchiffrer, chiffrer ou re-signer une sauvegarde, ou tarde à commencer, le service de Save Garage sur savegarage.dev le fait aussi, et le premier bon résultat est utilisé. La sauvegarde et son identifiant de compte PSN y vont en HTTPS, sont traités en mémoire et ne sont pas conservés."
 }

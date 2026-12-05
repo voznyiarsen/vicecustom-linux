@@ -1696,13 +1696,13 @@
     .observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
 
   // Save Garage's backup service (state.backupService): official builds only. When GarlicSaves can't decrypt, encrypt
-  // or re-sign a save, or the job has waited 3 minutes in its queue, savegarage.dev's relay does it on the maintainer's
-  // console. On by default; saved in config.json.
+  // or re-sign a save, or is slow to start the job (1.51.0: 15 s queued while the relay is free), savegarage.dev's relay
+  // does it too on the maintainer's console, and the first good result is used. On by default; saved in config.json.
   function backupToggle(st) {
     const b = st.backupService;
     if (!b?.available) return '';
     return `<div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-act="backup-service" aria-describedby="backup-service-help" ${b.on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Use Save Garage’s backup service if GarlicSaves is down or slow</label>
-        <p class="note" id="backup-service-help">When GarlicSaves can’t decrypt, encrypt or re-sign a save, or the job has waited 3 minutes in its queue, Save Garage’s own service at savegarage.dev does it instead. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.</p></div>`;
+        <p class="note" id="backup-service-help">When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.</p></div>`;
   }
 
   // ---- signing in to GarlicSaves (state.garlic): the code to enter on GarlicSaves, the wait, the result
@@ -9725,6 +9725,7 @@
           html = `<div class="job"><div class="stage">${esc(stage)}</div>
             ${p ? `<div class="detail">${p.total ? `File ${p.files} of ${p.total}` : `${p.files} files so far`}</div>` : ''}
             ${job.stage === 'key_rate_wait' && job.wait != null ? `<div class="detail">Trying again in ${esc(job.wait)} s</div>` : ''}
+            ${cryptoLines(job)}
             <div class="bar ${pct != null ? 'fixed' : ''}"><span ${pct != null ? `style="width:${pct}%"` : ''}></span></div>
             ${stageList(job)}
             ${job.needPower ? `<div class="power"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 12a16 16 0 1 0 18 0"/><line x1="24" y1="5" x2="24" y2="22"/></svg>
@@ -9784,6 +9785,25 @@
     const list = STAGES[job.kind], at = list ? list.indexOf(STAGE_AT[job.stage] || job.stage) : -1;
     if (at < 0) return '';
     return `<ol class="stages">${list.map((k, i) => `<li${i < at ? ' class="done"' : i === at ? ' aria-current="step"' : ''}>${esc(STAGE[k])}</li>`).join('')}</ol>`;
+  }
+
+  // which service is working on a save's decrypt, encrypt or re-sign (state.job.crypto, 1.51.0), for how long, and its
+  // place in GarlicSaves' queue or its ETA when GarlicSaves gives them; "Trying the backup service" once that starts too
+  const ago = n => n >= 60 ? `${Math.floor(n / 60)} min ${n % 60} s` : `${n} s`;
+  function cryptoLines(job) {
+    const list = Object.entries(job.crypto || {});
+    if (!list.length) return '';
+    const rows = list.map(([key, c]) => {
+      const slot = list.length > 1 ? slotOf(key) : null;
+      const who = c.service === 'backup' ? 'Save Garage’s backup service is working on it'
+        : c.status === 'sending' ? 'Sending it to GarlicSaves'
+        : c.status === 'running' || c.status === 'done' ? 'GarlicSaves is working on it'
+        : 'Waiting in GarlicSaves’ queue';
+      const where = c.service === 'backup' ? '' : c.position != null ? `Number ${c.position} in the queue`
+        : c.eta != null ? `About ${ago(c.eta)} to go` : '';
+      return `<div class="detail crypto">${slot ? `${slotTag(slot)} ` : ''}<span>${esc(who)}</span>${where ? ` · <span>${esc(where)}</span>` : ''} · <span class="m">${esc(ago(c.elapsed || 0))}</span>${c.service === 'both' ? `<div><strong>Trying the backup service</strong> <span>The first good result is used.</span></div>` : ''}</div>`;
+    }).join('');
+    return `${rows}<div class="row"><button class="link" data-act="cancel">Cancel</button></div>`;
   }
 
   // a step Save Garage's backup service did because GarlicSaves couldn't (state.job.backup); Show details names it

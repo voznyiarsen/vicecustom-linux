@@ -275,31 +275,40 @@ class FailoverToTheBackup(Base):
 
 
 class EarlyTryAndABusyRelay(Base):
-    """Pull request #122 (1.50.0): a GarlicSaves job still queued after 3 minutes tries the backup early. The relay has
-    one worker console (one job at a time, a queue of 2, 4 requests a minute from one address): a busy (503) or
-    rate-limited (429) answer to an early try is not waited for, the job carries on with GarlicSaves, and no early try
-    goes to the relay for a while after."""
+    """Pull request #122 (1.50.0), kept by 1.51.0's race: a GarlicSaves job still queued tries the backup early (after
+    EARLY_AFTER seconds when the relay can't say whether it is free, as this fake can't). The relay has one worker
+    console (one job at a time, a queue of 2, 4 requests a minute from one address): a busy (503) or rate-limited (429)
+    answer to an early try is not waited for, the job carries on with GarlicSaves, and no early try goes to the relay for
+    a while after. Every wait is scaled down by K."""
+    K = 200.0
 
     def setUp(self):
         super().setUp()
-        self.elapsed = 0.0
-        clock = patch.object(garlic, 'time', SimpleNamespace(monotonic=lambda: self.elapsed, sleep=self.sleep))
-        clock.start()
-        self.addCleanup(clock.stop)
+        K = self.K
+        self.t0 = time.monotonic()
         self.done_at = 240
-        self.g = garlic.Garlic('https://garlic.invalid', 'k' * 32, '')
-        self.g._submit = Mock(return_value='j1')
-        self.g._json = Mock(side_effect=lambda *a, **k: {'status': 'queued' if self.elapsed < self.done_at else 'done'})
-        self.g._result = Mock(side_effect=self.garlic_result)
+        g = self.g = garlic.Garlic('https://garlic.invalid', 'k' * 32, '')
+        g.CHECK_EVERY = ((None, 1.5 / K),)
+        g.RUNNING_EVERY = 1.5 / K
+        g.DOWN_WAITS = (3 / K, 6 / K, 9 / K)
+        g.SAVE_JOB_TIMEOUT = 20 * 60 / K
+        g.QUEUE_BACKOFF = 120 / K
+        g.stop = threading.Event()
+        g._submit = Mock(return_value='j1')
+        g._json = Mock(side_effect=lambda *a, **k: {'status': 'queued' if self.v() < self.done_at else 'done'})
+        g._result = Mock(side_effect=self.garlic_result)
         self.heard = []
         self.w = garlic.FailoverGarlic(self.g, self.crypto(), allowed=lambda: True,
                                        notify=lambda op, phase, e: self.heard.append((op, phase)))
+        for name in ('EARLY_HOLD', 'HEDGE_AFTER', 'SEND_HEDGE', 'EARLY_AFTER', 'RUN_HEDGE', 'PRIMARY_DELAY', 'STATUS_EVERY'):
+            setattr(self.w, name, getattr(garlic.FailoverGarlic, name) / K)
+        self.w.TICK = 0.002
 
-    def sleep(self, seconds):
-        self.elapsed += seconds
+    def v(self):
+        return (time.monotonic() - self.t0) * self.K
 
     @staticmethod
-    def garlic_result(job_id, dest):
+    def garlic_result(job_id, dest, stop=None):
         with zipfile.ZipFile(dest, 'w') as z:
             z.writestr('image', b'G' * 0x1000)
 
@@ -316,16 +325,17 @@ class EarlyTryAndABusyRelay(Base):
         self.assertEqual(self.heard, [('encrypt', 'start'), ('encrypt', 'failed'), ('encrypt', 'resume')])
         self.g._result.assert_called_once()
         self.assertFalse(self.g.queue_busy())
-        # the next job queued as long doesn't go to the relay while it is held off
-        self.done_at = self.elapsed + 240
+        # the next job, queued past EARLY_AFTER, doesn't go to the relay while it is held off
+        self.done_at = self.v() + 90
         self.assertEqual(self.encrypt('out2'), b'G' * 0x1000)
         self.assertEqual(len(FakeCrypt.seen), 1)
         # once the hold is over, an early try is made again, and this time the relay does it
         FakeCrypt.script = []
-        self.elapsed += garlic.FailoverGarlic.EARLY_HOLD
-        self.done_at = self.elapsed + 600
+        time.sleep(garlic.FailoverGarlic.EARLY_HOLD / self.K)
+        self.done_at = self.v() + 600
         self.assertEqual(self.encrypt('out3'), RESULT_IMAGE)
         self.assertEqual(len(FakeCrypt.seen), 2)
+        self.assertEqual(sorted(os.listdir(self.dir)), ['out', 'out2', 'out3', NAME, 'ws.zip'])   # nothing else left
 
     def test_a_busy_relay_ends_the_early_try_at_once_and_garlicsaves_finishes(self):
         self.check_busy_early_try((503, b'busy', {'Retry-After': '30'}))
@@ -353,6 +363,7 @@ class EarlyTryAndABusyRelay(Base):
     def test_switched_off_sends_nothing_early_or_late(self):
         self.w.allowed = lambda: False
         self.g.set_queue_busy(True)
+        self.g.SAVE_JOB_TIMEOUT = 300 / self.K
         self.done_at = 2000
         with self.assertRaises(garlic.JobTimedOut):
             self.encrypt()
@@ -453,8 +464,8 @@ class AppSetting(unittest.TestCase):
             app.crypto_failover('resign', 'start', garlic.QueueBusy('still queued after 181 s'))
             app.crypto_failover('resign', 'done', None)
             text = '\n'.join(l['m'] for l in app.JOB['log'])
-            self.assertIn("GarlicSaves hasn't started this encrypt (still queued after 180 s), so Save Garage's backup "
-                          "service is trying it first; if it can't, GarlicSaves does it", text)
+            self.assertIn("GarlicSaves hasn't finished this encrypt yet (still queued after 180 s), so Save Garage's backup "
+                          "service is trying it too; the first good result is used, and only that one", text)
             self.assertIn('Waiting for GarlicSaves to encrypt it instead', text)
             self.assertIn("Save Garage's backup service: resign finished", text)
             self.assertEqual(app.JOB['backup'], ['resign'])

@@ -3086,7 +3086,6 @@
 "With Update automatically off, it checks only when you click Check for updates, and downloads a new version only when you click Update and restart. Every update is signed by the maintainer and checked before it installs. Updates never touch your saves, your backups or your sign-in.": "「自動でアップデートする」がオフのときは、「アップデートを確認」をクリックしたときだけ確認し、「アップデートして再起動」をクリックしたときだけ新しいバージョンをダウンロードします。すべてのアップデートはメンテナーが署名し、インストール前に確認されます。アップデートでセーブデータ、バックアップ、サインインが変わることはありません。",
 "The version button at the top of the page shows the version you have and checks for updates.": "ページ上部のバージョンボタンには現在のバージョンが表示され、アップデートを確認できます。",
 "Use Save Garage’s backup service if GarlicSaves is down or slow": "GarlicSavesが使えないときや遅いときはSave Garageのバックアップサービスを使う",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or the job has waited 3 minutes in its queue, Save Garage’s own service at savegarage.dev does it instead. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "GarlicSavesがセーブデータの復号・暗号化・再署名をできないとき、またはジョブがキューで3分待ったときは、savegarage.devにあるSave Garage独自のサービスが代わりに行います。セーブデータとそのPSNアカウントIDはHTTPSで送られ、メモリ上だけで処理され、保存されません。",
 "GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.": "GarlicSavesがこのジョブの一部を時間内に処理できなかったため、savegarage.devにあるSave Garageのバックアップサービスが代わりに行いました。セーブデータはそこでメモリ上だけで処理され、保存されていません。",
 "You cancelled this task.": "この処理はキャンセルされました。",
 "It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again.": "その地域がまだ表示されていないセーブでのみ機能します。すでにマップ上にある地域は、もう一度隠すことはできません。",
@@ -4150,5 +4149,17 @@
 "Undo upgrades": "アップグレードを取り消す",
 "Replace": "入れ替え",
 "{0} / {1} free": "{0} / {1} 空き",
-"All upgrades": "全アップグレード"
+"All upgrades": "全アップグレード",
+"Save Garage’s backup service is working on it": "Save Garageのバックアップサービスが処理中です",
+"Sending it to GarlicSaves": "GarlicSavesに送信中",
+"GarlicSaves is working on it": "GarlicSavesが処理中です",
+"Waiting in GarlicSaves’ queue": "GarlicSavesのキューで待機中",
+"Number {0} in the queue": "キューの{0}番目",
+"About {0} min {1} s to go": "残り約{0}分{1}秒",
+"About {0} s to go": "残り約{0}秒",
+"{0} min {1} s": "{0}分{1}秒",
+"{0} s": "{0}秒",
+"Trying the backup service": "バックアップサービスも試しています",
+"The first good result is used.": "最初に届いた正しい結果が使われます。",
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "GarlicSavesがセーブデータの復号・暗号化・再署名をできないとき、または開始が遅いときは、savegarage.devにあるSave Garage独自のサービスも同じ処理を行い、最初に届いた正しい結果が使われます。セーブデータとPSNアカウントIDはHTTPSでそこへ送られ、メモリ上だけで処理され、保存されません。"
 }

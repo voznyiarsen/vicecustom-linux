@@ -3089,7 +3089,6 @@
 "With Update automatically off, it checks only when you click Check for updates, and downloads a new version only when you click Update and restart. Every update is signed by the maintainer and checked before it installs. Updates never touch your saves, your backups or your sign-in.": "关闭“自动更新”时，只有在你点“检查更新”时才会检查，只有在你点“更新并重启”时才会下载新版本。每个更新都由维护者签名，并在安装前经过检查。更新绝不会改动你的存档、备份或登录信息。",
 "The version button at the top of the page shows the version you have and checks for updates.": "页面顶部的版本按钮会显示你当前的版本，并可检查更新。",
 "Use Save Garage’s backup service if GarlicSaves is down or slow": "GarlicSaves 不可用或过慢时使用 Save Garage 的备用服务",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or the job has waited 3 minutes in its queue, Save Garage’s own service at savegarage.dev does it instead. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "当 GarlicSaves 无法解密、加密或重新签名存档，或任务在其队列中已等待 3 分钟时，由 Save Garage 自己在 savegarage.dev 上的服务代为处理。存档及其 PSN 账号 ID 通过 HTTPS 发送到那里，只在内存中处理，不会被保存。",
 "GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.": "GarlicSaves 未能及时完成这项任务中的一个步骤，因此由 Save Garage 在 savegarage.dev 上的备用服务完成。存档在那里只在内存中处理，没有被保存。",
 "You cancelled this task.": "你已取消此任务。",
 "It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again.": "只有在该地区尚未揭开的存档上才有效：已在地图上的地区无法再次遮住。",
@@ -4153,5 +4152,17 @@
 "Undo upgrades": "撤销升级",
 "Replace": "替换",
 "{0} / {1} free": "{0} / {1} 空闲",
-"All upgrades": "全部升级"
+"All upgrades": "全部升级",
+"Save Garage’s backup service is working on it": "Save Garage 的备用服务正在处理",
+"Sending it to GarlicSaves": "正在发送到 GarlicSaves",
+"GarlicSaves is working on it": "GarlicSaves 正在处理",
+"Waiting in GarlicSaves’ queue": "正在 GarlicSaves 的队列中等待",
+"Number {0} in the queue": "队列中第 {0} 位",
+"About {0} min {1} s to go": "大约还剩 {0} 分 {1} 秒",
+"About {0} s to go": "大约还剩 {0} 秒",
+"{0} min {1} s": "{0} 分 {1} 秒",
+"{0} s": "{0} 秒",
+"Trying the backup service": "正在尝试备用服务",
+"The first good result is used.": "使用最先得到的正确结果。",
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "当 GarlicSaves 无法解密、加密或重新签名存档，或迟迟不开始处理时，Save Garage 在 savegarage.dev 上的自有服务也会处理，并使用最先得到的正确结果。存档及其 PSN 账户 ID 通过 HTTPS 发送到那里，只在内存中处理，不会被保存。"
 }

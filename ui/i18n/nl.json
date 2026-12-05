@@ -3086,7 +3086,6 @@
 "With Update automatically off, it checks only when you click Check for updates, and downloads a new version only when you click Update and restart. Every update is signed by the maintainer and checked before it installs. Updates never touch your saves, your backups or your sign-in.": "Met “Automatisch bijwerken” uit zoekt het alleen als je op “Zoeken naar updates” klikt, en downloadt het een nieuwe versie alleen als je op “Bijwerken en opnieuw starten” klikt. Elke update is ondertekend door de maker en wordt gecontroleerd voordat hij wordt geïnstalleerd. Updates komen nooit aan je savegames, je back-ups of je aanmelding.",
 "The version button at the top of the page shows the version you have and checks for updates.": "De versieknop bovenaan de pagina toont je versie en zoekt naar updates.",
 "Use Save Garage’s backup service if GarlicSaves is down or slow": "De reservedienst van Save Garage gebruiken als GarlicSaves niet werkt of traag is",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or the job has waited 3 minutes in its queue, Save Garage’s own service at savegarage.dev does it instead. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Als GarlicSaves een savegame niet kan ontsleutelen, versleutelen of opnieuw ondertekenen, of de taak 3 minuten in de wachtrij heeft gestaan, doet de eigen dienst van Save Garage op savegarage.dev het. De savegame en de PSN-account-ID gaan daar via HTTPS naartoe, worden alleen in het geheugen verwerkt en niet bewaard.",
 "GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.": "GarlicSaves kon een stap van deze taak niet op tijd uitvoeren, dus heeft de reservedienst van Save Garage op savegarage.dev die gedaan. De savegame is daar alleen in het geheugen verwerkt en niet bewaard.",
 "You cancelled this task.": "Je hebt deze taak geannuleerd.",
 "It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again.": "Dit werkt alleen bij een save waarin die regio nog niet onthuld is: een regio die al op de kaart staat, kan niet opnieuw bedekt worden.",
@@ -4150,5 +4149,17 @@
 "Undo upgrades": "Upgrades ongedaan maken",
 "Replace": "Vervangen",
 "{0} / {1} free": "{0} / {1} vrij",
-"All upgrades": "Alle upgrades"
+"All upgrades": "Alle upgrades",
+"Save Garage’s backup service is working on it": "De reservedienst van Save Garage is ermee bezig",
+"Sending it to GarlicSaves": "Wordt naar GarlicSaves gestuurd",
+"GarlicSaves is working on it": "GarlicSaves is ermee bezig",
+"Waiting in GarlicSaves’ queue": "Wacht in de wachtrij van GarlicSaves",
+"Number {0} in the queue": "Nummer {0} in de wachtrij",
+"About {0} min {1} s to go": "Nog ongeveer {0} min {1} s",
+"About {0} s to go": "Nog ongeveer {0} s",
+"{0} min {1} s": "{0} min {1} s",
+"{0} s": "{0} s",
+"Trying the backup service": "De reservedienst wordt geprobeerd",
+"The first good result is used.": "Het eerste goede resultaat wordt gebruikt.",
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Als GarlicSaves een savegame niet kan ontsleutelen, versleutelen of opnieuw ondertekenen, of er traag mee begint, doet de eigen dienst van Save Garage op savegarage.dev het ook, en het eerste goede resultaat wordt gebruikt. De savegame en zijn PSN-account-ID gaan daarheen via HTTPS, worden alleen in het geheugen verwerkt en niet bewaard."
 }

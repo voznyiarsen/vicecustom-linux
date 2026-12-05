@@ -3086,7 +3086,6 @@
 "With Update automatically off, it checks only when you click Check for updates, and downloads a new version only when you click Update and restart. Every update is signed by the maintainer and checked before it installs. Updates never touch your saves, your backups or your sign-in.": "Когда «Обновлять автоматически» выключено, он проверяет только по нажатию «Проверить обновления» и скачивает новую версию только по нажатию «Обновить и перезапустить». Каждое обновление подписано разработчиком и проверяется перед установкой. Обновления никогда не трогают твои сохранения, резервные копии и вход.",
 "The version button at the top of the page shows the version you have and checks for updates.": "Кнопка версии вверху страницы показывает твою версию и проверяет обновления.",
 "Use Save Garage’s backup service if GarlicSaves is down or slow": "Использовать резервный сервис Save Garage, если GarlicSaves не работает или работает медленно",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or the job has waited 3 minutes in its queue, Save Garage’s own service at savegarage.dev does it instead. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Если GarlicSaves не может расшифровать, зашифровать или заново подписать сохранение или задача ждёт в его очереди 3 минуты, это делает собственный сервис Save Garage на savegarage.dev. Сохранение и ID учётной записи PSN передаются туда по HTTPS, обрабатываются только в памяти и не хранятся.",
 "GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.": "GarlicSaves не успел выполнить один шаг этой задачи, поэтому его выполнил резервный сервис Save Garage на savegarage.dev. Сохранение было обработано там только в памяти и не сохранено.",
 "You cancelled this task.": "Задача отменена.",
 "It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again.": "Это работает только в сохранении, где этот регион ещё не открыт: регион, который уже есть на карте, нельзя снова закрыть.",
@@ -4150,5 +4149,17 @@
 "Undo upgrades": "Отменить улучшения",
 "Replace": "Заменить",
 "{0} / {1} free": "{0} / {1} свободно",
-"All upgrades": "Все улучшения"
+"All upgrades": "Все улучшения",
+"Save Garage’s backup service is working on it": "Резервный сервис Save Garage работает над этим",
+"Sending it to GarlicSaves": "Отправка в GarlicSaves",
+"GarlicSaves is working on it": "GarlicSaves работает над этим",
+"Waiting in GarlicSaves’ queue": "Ожидание в очереди GarlicSaves",
+"Number {0} in the queue": "Номер {0} в очереди",
+"About {0} min {1} s to go": "Осталось около {0} мин {1} с",
+"About {0} s to go": "Осталось около {0} с",
+"{0} min {1} s": "{0} мин {1} с",
+"{0} s": "{0} с",
+"Trying the backup service": "Пробуем резервный сервис",
+"The first good result is used.": "Используется первый верный результат.",
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Если GarlicSaves не может расшифровать, зашифровать или переподписать сохранение или медлит с началом, это делает и собственный сервис Save Garage на savegarage.dev, и используется первый верный результат. Сохранение и ID аккаунта PSN передаются туда по HTTPS, обрабатываются только в памяти и не хранятся."
 }
