@@ -3303,5 +3303,9 @@
 "Done in this save: Chase survived the encounter.": "このセーブでは完了: Chase はこの遭遇を生き延びました。",
 "One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "ゲーム自体のパトカーまたは緊急車両の仕様の1つで、ゲームの車両データから読み取ったもの。パトカー仕様と同じ方法で、トラッカーなしで追加します。実験的をオンにしたときのみ。",
 "A police car with no roof light bar.": "屋根にライトバーのないパトカー。",
-"Slicktop": "スリックトップ"
+"Slicktop": "スリックトップ",
+"Built from the game’s own outfit, without the hair": "ゲーム自体の衣装から作成、髪型は除く",
+"From the game’s outfit data": "ゲームの衣装データから",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "ゲーム自体の衣装データから作成。PS5ではまだテストしていません。",
+"(bunny pyjamas)": "(うさぎのパジャマ)"
 }

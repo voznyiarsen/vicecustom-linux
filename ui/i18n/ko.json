@@ -3303,5 +3303,9 @@
 "Done in this save: Chase survived the encounter.": "이 세이브에서 완료: Chase는 이 조우에서 살아남았어요.",
 "One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "게임 자체의 경찰차 또는 긴급 차량 외형 중 하나로, 게임의 차량 데이터에서 읽었습니다. 경찰 외형과 같은 방식으로, 추적기 없이 추가됩니다. 실험적 기능을 켰을 때만 가능합니다.",
 "A police car with no roof light bar.": "지붕에 경광등 바가 없는 경찰차입니다.",
-"Slicktop": "슬릭톱"
+"Slicktop": "슬릭톱",
+"Built from the game’s own outfit, without the hair": "게임 자체의 의상으로 만들었으며 헤어스타일은 뺐습니다",
+"From the game’s outfit data": "게임의 의상 데이터에서",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "게임 자체의 의상 데이터로 만들었습니다. 아직 PS5에서 테스트하지 않았습니다.",
+"(bunny pyjamas)": "(토끼 잠옷)"
 }

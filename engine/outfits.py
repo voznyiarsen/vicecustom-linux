@@ -323,7 +323,8 @@ def read(b):
     """The outfits each character can be given, for the page (GET /api/items' 'outfits'): per outfit its name (the game's
     text for its label; None without one: the page calls it "Outfit" and its number) and 'variant' (hood_up or hood_down
     where two outfits share a name, else None), its number among the character's outfits, where it comes from ('src':
-    'both' saves, the 'mega' save only, 'modded', or 'leonida': captured or built and tested on a PS5), its own
+    'both' saves, the 'mega' save only, 'modded', 'leonida': captured or built and tested on a PS5, or 'game': built
+    from the game's own outfit data by tools/gen_gamewardrobe.py, not tested), its own
     slot, what adding it on its own would do ('state': 'add' into an empty outfit slot, 'has' when an outfit slot holds
     it already, at 'at', or 'slot_in_use' when there is no room: every outfit slot holds another outfit, or LIMIT do),
     'tested' (confirmed on a PS5: every 'leonida' one, and the bundled ones outfitdata marks), 'notes' (what that

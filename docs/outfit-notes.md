@@ -196,9 +196,10 @@ or for pieces outside them, the one it was tested with. The gloves `d63d6549` ar
 - Whether an outfit with `d63d6549` shows now that its unlock state is 15.
 - The meaning of the record's flag, and the state words listed above as not found.
 
-## Lucia's bunny pyjamas (not offered yet, 1.50.0)
+## Lucia's bunny pyjamas (offered in 1.50.0, not tested on a PS5)
 
-Asked for more than once. The pieces are known, but no build of them has been listed in Saved Outfits on a PS5, so it isn't a ready-made outfit.
+Asked for more than once. Four builds were hidden from Saved Outfits on a PS5. Since 1.50.0 the game's own outfit data
+gives the outfit itself, and Save Garage offers it built from that, as "Overnight Charges (bunny pyjamas)".
 
 - **Save:** a user's save (a GarlicSaves website decrypt) has them in one of Lucia's game slots, `ebb951c3`, not a saved-outfit slot: no name, flag 0,
   five kits, all at `44e21c90` (base): the chain bracelet `6539db49`, the hoop earrings `4f4a1246`, the casual shorts `eb09bc87`, the sports socks
@@ -206,19 +207,28 @@ Asked for more than once. The pieces are known, but no build of them has been li
 - **Save:** the game's preset outfit "Breaking and Entering Vol II 000", captured with the Leonida mod menu (game slot `ca6379ea`), has the same five
   and the hair `c3705dc9`, under the label `e5de4b4d` ("Overnight Charges").
 - **PS5:** four Outfit Studio builds were hidden from Saved Outfits (3 Dec 2026): all six pieces, and three splits each without one of the shorts,
-  the T-shirt and the socks. Every build had the bracelet, the earrings and the hair `c3705dc9`.
+  the T-shirt and the socks. Every build had the bracelet, the earrings and the hair `c3705dc9`, and the label `e5de4b4d`.
 - **Save:** none of these hashes is in a saved-outfit slot of any save here, and the shorts and the T-shirt have never been seen as wardrobe items in a
   game-written save.
+- **Game data (1.50.0):** the pyjamas are Lucia's outfit 217, id `fe59f3f4`. In her wardrobe definition (the variation the game keeps for each
+  outfit, which is what a saved outfit's record copies: her PS5-tested Mall Rats is variation `487d0965`, kit for kit and state for state, less a
+  hair colour item) it holds seven items, all at `base`: the bracelet, the earrings, the hair `c3705dc9`, a hair colour item `afa8b4c2`, the shorts,
+  the socks and the T-shirt. So the five garments of the user's record are the game's own, in the game's states. The ped look of outfit 217 also
+  lists the balcony bra `49400ca6`, but that is Lucia's base underwear (in 255 of her 272 looks) and not in the wardrobe definition, as in no
+  saved outfit here.
 
-What's missing, in the order to test it:
+**What is different now:** the outfit Save Garage offers (`l-bunny-pyjamas-game`, built by `tools/gen_gamewardrobe.py`) is the wardrobe
+definition's five garments in its order and states, without the hair and its colour: the user's `ebb951c3` record, garment for garment, which is
+step 1 of the plan below. Every hidden build had the hair; this one doesn't. Nothing else differs from the first hidden build (same five garments,
+same states, same label), so the hair is the one thing this tests. The hair alone is an unlikely culprit (six PS5-tested outfits of Lucia's carry
+it), which is why the plan goes on.
 
-1. The game's own five-kit record from `ebb951c3`, without the hair, copied as it is into a listed saved-outfit slot (named `e5de4b4d`, or "Outfit"
-   `cbe62f7c`). The hair was in every hidden build and isn't in the game's record.
-2. If that's hidden too, one build per piece: the bracelet and earrings with only `eb09bc87`, with only `12510f45`, and with only `0db60faf`. That
-   shows which piece hides it.
-3. Whether a hiding piece needs to be a wardrobe item first (an inventory row at unlock state 15) or another StateName.
+What's left, in the order to test it:
 
-Once one shows, it goes in `engine/outfitdata.py` `OUTFITS` as a Lucia row (`src` `leonida`, `variant` for its name).
+1. This build, from the page (Saved outfits). If it shows, the pyjamas are done.
+2. If it's hidden too, the same five under the generic "Outfit" label `cbe62f7c` (the label is the other thing all four hidden builds shared).
+3. Then one build per piece: the bracelet and earrings with only `eb09bc87`, with only `12510f45`, and with only `0db60faf`. That shows which
+   piece hides it, and whether a hiding piece needs to be a wardrobe item first (an inventory row at unlock state 15).
 
 ## Garments the game keeps that aren't in the item catalogue
 

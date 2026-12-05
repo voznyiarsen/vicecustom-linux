@@ -3303,5 +3303,9 @@
 "Done in this save: Chase survived the encounter.": "В этом сохранении выполнено: Chase пережил эту встречу.",
 "One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "Один из собственных видов полицейской или аварийной машины игры, прочитанный из данных о транспорте игры. Добавляется как полицейский вид, без трекера. Только при включённом режиме «Экспериментально».",
 "A police car with no roof light bar.": "Полицейская машина без светового бара на крыше.",
-"Slicktop": "Без мигалки на крыше"
+"Slicktop": "Без мигалки на крыше",
+"Built from the game’s own outfit, without the hair": "Собран из собственного наряда игры, без причёски",
+"From the game’s outfit data": "Из данных о нарядах игры",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "Собран из собственных данных о нарядах игры. Ещё не проверен на PS5.",
+"(bunny pyjamas)": "(пижама с кроликом)"
 }

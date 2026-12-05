@@ -3303,5 +3303,9 @@
 "Done in this save: Chase survived the encounter.": "Feito neste save: Chase sobreviveu ao encontro.",
 "One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "Um dos visuais de carro de polícia ou de emergência do próprio jogo, lido dos dados de veículos do jogo. Adicionado como o visual de polícia, sem rastreador. Só com Experimental ligado.",
 "A police car with no roof light bar.": "Um carro de polícia sem barra de luzes no teto.",
-"Slicktop": "Slicktop"
+"Slicktop": "Slicktop",
+"Built from the game’s own outfit, without the hair": "Montado a partir da própria roupa do jogo, sem o cabelo",
+"From the game’s outfit data": "Dos dados de roupas do jogo",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "Montado a partir dos dados de roupas do próprio jogo. Ainda não testado em um PS5.",
+"(bunny pyjamas)": "(pijama de coelhinho)"
 }

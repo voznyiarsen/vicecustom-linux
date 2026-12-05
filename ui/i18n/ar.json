@@ -3303,5 +3303,9 @@
 "Done in this save: Chase survived the encounter.": "مُنجز في هذا الحفظ: نجا Chase من اللقاء.",
 "One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "أحد مظاهر سيارات الشرطة أو الطوارئ الخاصة باللعبة نفسها، مقروء من بيانات المركبات في اللعبة. يُضاف بطريقة مظهر الشرطة، من دون جهاز تتبّع. فقط عند تشغيل الوضع التجريبي.",
 "A police car with no roof light bar.": "سيارة شرطة بلا شريط أضواء على السقف.",
-"Slicktop": "بلا شريط أضواء"
+"Slicktop": "بلا شريط أضواء",
+"Built from the game’s own outfit, without the hair": "مبني من زيّ اللعبة نفسها، من دون الشعر",
+"From the game’s outfit data": "من بيانات أزياء اللعبة",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "مبني من بيانات أزياء اللعبة نفسها. لم يُختبر على PS5 بعد.",
+"(bunny pyjamas)": "(بيجامة الأرنب)"
 }

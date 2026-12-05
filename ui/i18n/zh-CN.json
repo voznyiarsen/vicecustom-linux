@@ -3306,5 +3306,9 @@
 "Done in this save: Chase survived the encounter.": "此存档中已完成：Chase 在这次遭遇中活了下来。",
 "One of the game’s own police or emergency car looks, read from the game’s vehicle data. Added the police look’s way, without a tracker. Only with Experimental on.": "游戏自带的警车或紧急车辆外观之一，读取自游戏的车辆数据。以警车外观的方式添加，不带追踪器。仅在开启实验性时可用。",
 "A police car with no roof light bar.": "车顶没有警灯条的警车。",
-"Slicktop": "无顶灯"
+"Slicktop": "无顶灯",
+"Built from the game’s own outfit, without the hair": "根据游戏自带的服装构建，不含发型",
+"From the game’s outfit data": "来自游戏的服装数据",
+"Built from the game’s own outfit data. Not tested on a PS5 yet.": "根据游戏自带的服装数据构建。尚未在 PS5 上测试。",
+"(bunny pyjamas)": "(兔子睡衣)"
 }
