@@ -212,6 +212,12 @@
     save_no_police_build: 'Save Garage has no police parts list for that car. Only the Tempesta and the ’19 Buffalo can have the police look.',
     save_no_police_variant: 'That police car isn’t one Save Garage can add for this model.',
     save_tracker_too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
+    save_ps5_only: 'Recording optional tasks is offered on PS5 saves only.',
+    save_experimental_off: 'Recording optional tasks is an experiment: turn on “Include experiments” at the top of the Completion tab first.',
+    save_task_refused: 'That task is a choice between options or a missable event, so Save Garage never records it.',
+    save_task_unknown: 'Save Garage doesn’t know that task.',
+    save_task_not_offered: 'That task isn’t on offer in this save yet.',
+    save_task_withdrawn: 'That task was closed in this save: missed, or another option was taken.',
     save_tracker_layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.',
     save_record_shared: 'That car shares its record with another vehicle, so Save Garage won’t remove it. Reload the page and try again.',
     // the 3D garage editor's mods and liveries (garage.py MODS): the page offers only what read() gives, so these come
@@ -2015,6 +2021,7 @@
                          experimental: `<span class="risk caution">${sign('caution')}Experimental, not tested on a PS5 yet</span>`,
                          fogLeave: `<span class="risk caution">${sign('caution')}Trophy tested on a PS5, the fog fix not yet</span>`,   // fog.py leave one region (1.50.0)
                          reported: `<span class="risk caution">${sign('caution')}Experimental: reported working on PS5 by players</span>`,
+                         nexus: `<span class="risk caution">${sign('caution')}Experimental: the save loads on a PS5 (tested by NexusRisen)</span>`,   // sidemissions.py
                          tpOnce: `<span class="risk caution">${sign('caution')}Experimental, doesn’t fully work yet</span>`,   // Teleport (teleport.py PS5 TEST, ROAD DECKS)
                          platform: `<span class="risk caution">${sign('caution')}Experimental, not tested yet</span>`,   // saves from other platforms
                          stacks: `<span class="risk caution">${sign('caution')}May not be spendable</span>`})[r] || '';
@@ -2078,10 +2085,10 @@
     return [w, {add: [...x.add].sort(), clear: [...x.clear].sort(), place: Object.entries(x.place).sort()}]; }).filter(([, v]) => v.add.length || v.clear.length)));
   // Equip item by hash (equip.py) draft: d.equip[who] = {equip: [hash], unequip: [hash], addIfMissing, acknowledgeUnverified}
   const eqCount = e => Object.values(e || {}).reduce((n, v) => n + (v?.equip?.length || 0) + (v?.unequip?.length || 0), 0);
-  // Custom Outfit Editor (outfiteditor.py) draft: d.outfitEditor[who] = {slots: {slotHex: target | null}, acknowledgeUnverified}
+  // Custom Outfit Editor (outfiteditor.py) draft: d.outfitEditor[who] = {slots: {slotHex: target | null}, acknowledgeUnverified, allowUntested}
   const oeCount = e => Object.values(e || {}).reduce((n, v) => n + Object.keys(v?.slots || {}).length, 0);
   const oeEdit = e => Object.fromEntries(Object.entries(e || {}).filter(([, v]) => Object.keys(v?.slots || {}).length)
-    .map(([w, v]) => [w, {slots: JSON.parse(JSON.stringify(v.slots)), ...(v.acknowledgeUnverified ? {acknowledgeUnverified: true} : {})}]));
+    .map(([w, v]) => [w, {slots: JSON.parse(JSON.stringify(v.slots)), ...(v.acknowledgeUnverified ? {acknowledgeUnverified: true} : {}), ...(v.allowUntested ? {allowUntested: true} : {})}]));
   const eqEdit = e => Object.fromEntries(Object.entries(e || {}).filter(([, v]) => (v?.equip?.length || 0) + (v?.unequip?.length || 0)));
   // write a character's outfit draft from an add list, a clear list and the places, in the engine shape (a plain array
   // when there are no clears or places); a place only for an outfit being added
@@ -2101,7 +2108,7 @@
                            ...(eqCount(d.equip) ? {equip: JSON.parse(JSON.stringify(d.equip))} : {}),
                            ...(oeCount(d.outfitEditor) ? {outfitEditor: oeEdit(d.outfitEditor)} : {})});
   // the Completion parts the 100% checklist counts, one change each
-  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs'];
+  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs', 'sidemissions'];
   const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
   // the cheats pick (challenges.apply_cheats): {cheats: 'all' | [ids], story_flag: true}, or the older {trackers}, as
   // [unlocks cheats, sets the story flag]. On a save whose cheats are read, what it has already isn't a change (a pick
@@ -2117,7 +2124,7 @@
   // the Story fixes picks (storyfixes.py): one change per fix turned on
   const sfCount = c => Object.values(c?.storyFixes || {}).filter(Boolean).length;
   // the gang hideout watch repair picks (hideoutwatches.py): one change per hideout repaired
-  const hwCount = c => (c?.hideoutWatches?.locations || []).length;
+  const hwCount = c => (c?.hideoutWatches?.locations || []).length + Object.values(c?.hideoutWatches?.watches || {}).reduce((n, v) => n + v.length, 0);
   // Completion picks as changes: one per part, the cheats up to two (unlocking them, using them before the ending), and
   // each missed event re-offered
   const compCount = (c, file) => partCount(c) + meCount(c) + sfCount(c) + hwCount(c) + (c?.awards ? 1 : 0) + cheatPick(c?.cheats, S.comp[file]?.cheats).filter(Boolean).length;
@@ -3268,7 +3275,7 @@
       if (kits.some(k => k[0] === id)) return;
       if (!g) { await oeAddHash(s, who, sel, id); $(`.w3e-picker [data-id="${CSS.escape(id)}"]`)?.focus({preventScroll: true}); return; }   // no 3D models: the catalogue's piece
       const seen = [c.current, ...c.slots].flatMap(x => x?.kits || []).find(k => k.id === id);
-      let st = seen?.state || c.shown?.[id]?.[0] || c.modelStates?.[id];
+      let st = seen?.state || c.shown?.[id]?.[0] || c.modelStates?.[id] || c.guessStates?.[id];   // guessStates: an untested piece (UNTESTED)
       if (!st) {                                               // never worn here: the engine's state for it (as Add by code does)
         try { st = (await api(`/api/equip?file=${encodeURIComponent(s.file)}&who=${who}&hash=${id}`)).item?.state; } catch { /* BASE, which the check flags */ }
         if (!st) {                                             // the one way the model's other colours are worn (outfiteditor.family_state)
@@ -3376,7 +3383,8 @@
   // a piece's status in an outfit (outfiteditor.py: UNOWNED and the evidence rules): 'ok'; 'add' (a catalogue item the
   // character lacks: saving adds it to the wardrobe); 'no' (won't show in the game: nothing shows the game giving it
   // to this character ('x'), or it isn't owned and can't be, outside the game outfit it comes with ('own')); 'allowed'
-  // (one of those, let through by the outfit's experimental switch)
+  // (one of those, let through by the outfit's experimental switch); 'untested' (how the game wears it isn't known:
+  // refused) or 'guess' (the same, let through by "Allow pieces with an untested way of wearing", outfiteditor UNTESTED)
   function w3eStatus(c, who, id, kitIds = [], allow = false) {
     const e = WDX?.byId?.get(id), mine = !!(e && e.l === 4 && e.c.includes(who === 'jason' ? 'J' : 'L'));
     if (!w3dWritable(c, who, id)) return allow ? {k: 'allowed', why: 'x'} : {k: 'no', why: 'x'};
@@ -3384,7 +3392,7 @@
     c._unt ||= new Set(c.untested || []);
     const have = new Set([...kitIds, id]), owned = !c.owned || c._owned.has(id);
     if (!owned && !mine && !(c.wholeOutfits || []).some(w => w.includes(id) && w.every(x => have.has(x)))) return allow ? {k: 'allowed', why: 'own'} : {k: 'no', why: 'own'};
-    if (c._unt.has(id)) { const s = slotOf(S.slot); return s && draftOf(s.file).outfitEditor?.[who]?.acknowledgeUnverified ? {k: 'allowed'} : {k: 'untested'}; }
+    if (c._unt.has(id)) { const s = slotOf(S.slot), dr = s && draftOf(s.file).outfitEditor?.[who]; return dr?.allowUntested ? {k: 'guess'} : dr?.acknowledgeUnverified ? {k: 'allowed'} : {k: 'untested'}; }
     return !owned && mine ? {k: 'add'} : {k: 'ok'};
   }
   // the same from the engine's own check of the piece (check_pieces), once it has run: codes win over the guess
@@ -3399,6 +3407,7 @@
     if (has('bad_state')) return {k: 'no', why: 'hides'};
     if (has('unwritten_garment')) return {k: 'allowed'};
     if (has('unknown_state')) return ack ? {k: 'allowed'} : {k: 'untested'};
+    if (has('untested_state')) return {k: 'guess'};
     return guess.k === 'add' ? guess : {k: 'ok'};
   }
   const w3eAllowHint = () => ` <span>${esc(wdExp() ? 'To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).' : 'Experimental options at the top of Wardrobe and gear can allow it anyway, at your own risk.')}</span>`;
@@ -3409,7 +3418,8 @@
         esc(who === 'jason' ? 'Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.'
           : 'Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.')]
       : st.k === 'allowed' ? ['is-allowed', 'sign-caution', 'Allowed (experimental)', esc('You allowed pieces like this for this outfit. The game may hide the whole outfit, or drop the piece when the save loads.')]
-      : st.k === 'untested' ? ['is-no', 'sign-caution', 'Not tested yet', esc('Save Garage doesn’t know yet how the game wears this piece in an outfit, so saving is refused. Experimental options can let it through: turn them on, then “Also save untested ways of wearing a piece” under Advanced options.')]
+      : st.k === 'untested' ? ['is-no', 'sign-caution', 'Not tested yet', esc('Save Garage doesn’t know yet how the game wears this piece in an outfit, so saving is refused. Experimental options can let it through: turn them on, then “Allow pieces with an untested way of wearing” under Advanced options.')]
+      : st.k === 'guess' ? ['is-allowed', 'sign-caution', 'Untested: may not show in the game', esc('No outfit the game wrote shows how it wears this piece, so Save Garage uses the way other colours of it are worn, or the usual one. You allowed such pieces under Advanced options. The game may hide the whole outfit, or show the piece differently.')]
       : st.why === 'hides' ? ['is-no', 'sign-caution', 'Won’t show in the game', esc('A PS5 showed this piece hiding a whole outfit, so it can’t be saved.')]
       : st.why === 'dropped' ? ['is-no', 'sign-caution', 'Won’t show in the game', esc('A PS5 dropped this piece from the wardrobe after loading a save, so it can’t be saved.')]
       : st.why === 'other' ? ['is-no', 'sign-caution', 'Won’t show in the game', esc('This piece is made for the other character, so it can’t be saved.')]
@@ -4255,6 +4265,7 @@
       <p class="note${on ? ' warn' : ''}" id="wd-exp-help">Shows extra options that haven’t been tested on a PS5 yet. They can make the game hide an outfit or drop a piece of clothing, so keep a backup of your save.</p>
       ${on ? `<ul class="wd-exp-list">
         <li><span>Save clothes the game hasn’t given the character, one outfit at a time:</span> ${go('editor', 'Outfit editor')} <span>(Advanced options)</span></li>
+        <li><span>Save pieces marked “Not tested yet”, worn an untested way:</span> ${go('editor', 'Outfit editor')} <span>(Advanced options)</span></li>
         <li><span>Save untested ways of wearing a piece, and untested outfit names:</span> ${go('editor', 'Outfit editor')} <span>(Advanced options)</span></li>
         <li><span>Put on or take off an item by its code, untested places too:</span> ${go('tools', 'Tools & hair')}</li>
         <li><span>More than one hairstyle in one edit:</span> ${go('clothing', 'Clothing & style')} <span>(Hair)</span></li></ul>` : ''}
@@ -4750,6 +4761,7 @@
     unverified_garment: 'One piece won’t show in the game, so the outfit can’t be saved with it. Take it off, or allow it under Advanced options (experimental).',
     unowned_garment: 'One piece can’t be added to the wardrobe, and outfits mixed with pieces like that were hidden in the game. Take it off to save, or allow it under Advanced options (experimental).',
     unwritten_garment: 'You allowed a piece the game hasn’t given this character. The game may hide the outfit or drop the piece.',
+    untested_state: 'You allowed pieces with an untested way of wearing. The game may hide the outfit or show a piece differently.',
     garment_dropped: 'One piece was dropped by the game on a PS5. Take it off to save.',
     hides_outfit: 'One piece made the game hide a whole outfit on a PS5. Take it off to save.',
     slot_clash: 'Two pieces cover the same part of the body, which hides the outfit in the game. Keep one of them.',
@@ -4766,7 +4778,7 @@
     if (ch.refused) return [ch.refused];
     const ack = draftOf(file).outfitEditor?.[who]?.acknowledgeUnverified;
     const ps = Object.values(ch.problems?.[who] || {}).flat();
-    return ack ? [] : ps.filter(p => p !== 'unwritten_garment');
+    return ack ? [] : ps.filter(p => p !== 'unwritten_garment' && p !== 'untested_state');
   }
   function oeMain(s, who) {
     const head = `<div class="section-head of-head oe-head"><h3>Outfit editor</h3>${riskTag('experimental')}
@@ -4826,13 +4838,13 @@
           ${esc(staged.by === 'add' ? 'Change this outfit here and that one goes into the next free outfit instead.' : 'Undo it under Saved outfits before changing this outfit here.')}</p>
           <button type="button" class="btn small quiet" data-act="wd-sub" data-sub="outfits">Open Saved outfits</button></div></div>` : ''}`;
       // saving: the automatic check's findings, Undo and the one primary button
-      const block = oeBlocking(s.file, who), ch = OE.check[s.file], allowedNote = Object.values(ch?.problems?.[who] || {}).flat().includes('unwritten_garment');
+      const block = oeBlocking(s.file, who), ch = OE.check[s.file], allowedFound = Object.values(ch?.problems?.[who] || {}).flat(), allowedNote = allowedFound.includes('unwritten_garment'), guessNote = allowedFound.includes('untested_state');
       const msg = !n ? (undo ? 'Your changes are undone.' : 'Tap clothes to try them on. Nothing is changed until you save.')
         : block === null ? 'Checking the outfit…' : block.length ? '' : `${n === 1 ? 'Ready to save.' : `${nf.format(n)} outfits changed, ready to save.`}`;
       const save = `<div class="w3e-save${block?.length ? ' is-bad' : n ? ' is-on' : ''}">
         <div class="w3e-save-txt" role="status" aria-live="polite">${block?.length ? `<p class="w3e-save-bad">${ic('sign-caution')}<span>${/^[0-9a-f]{8}$/.test(ch?.detail || '') ? `<strong data-no-i18n>${esc(name(ch.detail))}</strong> ` : ''}${esc(oeSays(block[0]))}</span></p>${block.length > 1 ? `<p class="w3e-fine">${esc(block.slice(1).map(oeSays).filter((v, j, a) => a.indexOf(v) === j && v !== oeSays(block[0])).join(' '))}</p>` : ''}
             ${ch?.detail ? `<details class="w3e-why"><summary><span class="w3e-why-q">Details</span></summary><p data-no-i18n>${esc(`${oeErr[block[0]] || block[0]} ${ch.detail}`)}</p></details>` : ''}`
-          : `<p>${n && block && !block.length ? ic('check-circle') : ''}<span>${esc(msg)}</span></p>${allowedNote ? `<p class="w3e-fine">${esc(oeSays('unwritten_garment'))}</p>` : ''}`}</div>
+          : `<p>${n && block && !block.length ? ic('check-circle') : ''}<span>${esc(msg)}</span></p>${allowedNote ? `<p class="w3e-fine">${esc(oeSays('unwritten_garment'))}</p>` : ''}${guessNote ? `<p class="w3e-fine">${esc(oeSays('untested_state'))}</p>` : ''}`}</div>
         <div class="w3e-save-acts"><button type="button" class="btn quiet" data-act="oe-undo" ${undo ? '' : 'disabled'}>${ic('restore')}<span>Undo</span></button>
           <button type="button" class="btn primary" data-act="oe-save" ${n && !block?.length && !running() ? '' : 'disabled'}>${ic('save')}<span>Save outfit</span></button></div></div>`;
       const stateRows = kits.map(([id, st]) => `<li><span class="w3e-adv-nm" data-no-i18n>${esc(name(id))}</span>${oeStatePick(c, {id, state: st})}${oeHash(id)}</li>`).join('');
@@ -4857,7 +4869,9 @@
           <div class="w3e-adv-sec"><h5>Files</h5><p class="w3e-fine">Keep an outfit as a file, or load one made with Save Garage.</p>
             <div class="w3e-adv-row"><button class="btn small quiet" data-act="oe-export" ${t ? '' : 'disabled'}>${ic('download')}<span>Export as a file</span></button>
               <label class="btn small quiet file-btn">${ic('upload')}<span>Import a file</span><input type="file" accept="application/json,.json" data-oe="import" class="vh"></label></div></div>
-          ${exp || t?.allowUnwritten || dr.acknowledgeUnverified ? `<div class="w3e-adv-sec is-exp"><h5>Experimental ${riskTag('caution')}</h5>
+          ${exp || t?.allowUnwritten || dr.acknowledgeUnverified || dr.allowUntested ? `<div class="w3e-adv-sec is-exp"><h5>Experimental ${riskTag('caution')}</h5>
+            <label class="toggle"><input type="checkbox" role="switch" data-oe="untested" aria-describedby="oe-untested-warn" ${dr.allowUntested ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Allow pieces with an untested way of wearing (experimental)</label>
+            <p class="w3e-fine" id="oe-untested-warn">For pieces marked “Not tested yet”: they are saved worn the way other colours of them are, or the usual way, and show “Untested: may not show in the game”. The game may hide the whole outfit. Pieces a PS5 showed hiding an outfit stay refused.</p>
             <label class="toggle"><input type="checkbox" role="switch" data-oe="allow" aria-describedby="oe-allow-warn" ${t?.allowUnwritten ? 'checked' : ''} ${t?.kits?.length ? '' : 'disabled'}><span class="track" aria-hidden="true"></span> Allow pieces the game hasn’t given ${esc(whoName(who))} (this outfit only)</label>
             <p class="w3e-fine" id="oe-allow-warn">The game may hide the whole outfit, or drop the piece when the save loads. Pieces a PS5 showed hiding an outfit, and the other character’s clothes, stay refused.</p>
             <label class="toggle"><input type="checkbox" role="switch" data-oe="ack" ${dr.acknowledgeUnverified ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Also save untested ways of wearing a piece and untested names</label></div>`
@@ -4876,7 +4890,7 @@
     const id = hash.replace(/^0x/i, '').toLowerCase().padStart(8, '0');
     const known = oeKitInfo(c, id);
     const seen = [c.current, ...c.slots].flatMap(x => x?.kits || []).find(k => k.id === id);
-    const state = seen?.state || c.shown?.[id]?.[0] || st || '44e21c90';            // unknown: BASE, which the check flags as unverified
+    const state = seen?.state || c.shown?.[id]?.[0] || st || c.modelStates?.[id] || c.guessStates?.[id] || '44e21c90';   // unknown: BASE, which the check flags as unverified
     const t = oeNow(s.file, who, c, slot) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
     if (t.kits.some(k => k[0] === id)) return;
     oeSet(s.file, who, slot, {...t, kits: [...t.kits, [id, state]]});
@@ -4990,6 +5004,9 @@
     if (k === 'slot') { (OE.sel[s.file] ||= {})[who] = el.value; OE.q = ''; wdRender(true); return; }
     if (k === 'q' || k === 'hash') return;                     // typed: the code is read by Add
     if (k === 'ack') { oeDraft(s.file, who).acknowledgeUnverified = el.checked; delete OE.check[s.file]; oeAutoCheck(s.file); wdRender(true); $('[data-oe="ack"]')?.focus(); return; }
+    if (k === 'untested') {                                    // per character (outfiteditor.py UNTESTED)
+      const d = oeDraft(s.file, who); if (el.checked) d.allowUntested = true; else delete d.allowUntested;
+      delete OE.check[s.file]; oeAutoCheck(s.file); wdRender(true); $('[data-oe="untested"]')?.focus(); return; }
     if (k === 'with-props' || !c || sel === 'current') return;
     const t = oeNow(s.file, who, c, sel) || {kits: [], label: '00000000', flag: 0};
     if (k === 'allow') { const x = {...t}; if (el.checked) x.allowUnwritten = true; else delete x.allowUnwritten; oeSet(s.file, who, sel, x); wdRender(true); $('[data-oe="allow"]')?.focus(); return; }
@@ -6997,7 +7014,7 @@
       const locked = car.kind === 'car' && car.v.mods?.slots?.[sl.slot]?.locked;
       const opts = (sl.options || []).map((p, i) => {
         const no3d = src.gv && G3D_MOD_SYNC && !G3D_MOD_SYNC.hasModel(src.gv, p);
-        return `<option value="${esc(p)}"${p === cur ? ' selected' : ''}>${esc(T(`Option ${i + 1}`))}${(sl.stock || []).includes(p) ? esc(` · ${T('Stock')}`) : ''}${no3d ? esc(` · ${T('no 3D model')}`) : ''}</option>`;
+        return `<option value="${esc(p)}"${p === cur ? ' selected' : ''}>${esc(T(`Option ${i + 1}`))}${(sl.stock || []).includes(p) ? esc(` · ${T('Stock')}`) : ''}${no3d ? esc(` · ${T(car.kind === 'model' ? 'No 3D model yet' : 'No 3D model yet: it will still be fitted')}`) : ''}</option>`;
       }).join('');
       const id = `ge-sl-${esc(sl.slot)}`, changed = Object.prototype.hasOwnProperty.call(picks, sl.slot);
       return `<div class="ge-slot${changed ? ' is-changed' : ''}"><label for="${id}">${ic(GE_ICON[sl.slot] || 'wrench')}<span>${esc(T(geSlotLabel(sl)))}</span></label>
@@ -7040,7 +7057,7 @@
             <label class="m3d-opt">Detail <select data-ge-sel="tier" ${GE.busy ? 'disabled' : ''}><option value="hd"${tier === 'hd' ? ' selected' : ''}>${esc(T('High detail'))}</option><option value="web"${tier === 'web' ? ' selected' : ''}>${esc(T('Fast (phones, slow connections)'))}</option></select></label>
             ${cfgs.length > 1 ? `<label class="m3d-opt">Look <select data-ge-sel="cfg" ${GE.busy ? 'disabled' : ''}>${cfgs.map(c => `<option value="${esc(c)}"${c === src.cfg ? ' selected' : ''}>${esc(T(`Game configuration ${c}`))}${src.gv.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}
           </div>
-          <p class="note m3d-src">${srcNote}${asm?.missing?.length ? ` <span>${esc(T('Some parts picked have no 3D model yet, so the car is shown without them.'))}</span>` : ''}</p>
+          <p class="note m3d-src">${srcNote}${asm?.missing?.length ? ` <span>${esc(T(car.kind === 'model' ? 'Some parts picked have no 3D model yet, so the car is shown without them.' : 'Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.'))}</span>` : ''}</p>
         </section>
         <div class="ge-shop ge-mods" aria-labelledby="ge-mods-h">
           <div class="ge-shop-head"><h4 class="ga-sub" id="ge-mods-h">Mods and livery</h4>
@@ -7837,7 +7854,7 @@
   const PREVIEW_PART = {stats: 'Stats', guns: 'Guns', items: 'Wardrobe and gear', garage: 'Garage', compendium: 'Compendium',
     discovery: 'Map discoveries', challenges: 'Challenges', gyms: 'Gym memberships', activities: 'Meditation spots',
     robberies: 'Robberies', fencing: 'Fencing', activities2: 'Activities', hoops: 'Basketball hoops', vehicles: 'Vehicle compendium',
-    collectibles: 'Collectibles', tasks: 'Optional tasks', gangs: 'Gang operations', stuntDiscovery: 'Stunts'};
+    collectibles: 'Collectibles', tasks: 'Optional tasks', gangs: 'Gang operations', sidemissions: 'Optional tasks recorded', stuntDiscovery: 'Stunts'};
   const previewFailureLabel = part => PREVIEW_PART[part] || sentence(String(part).replace(/[_-]+/g, ' '));
 
   // the code of the first refusal: detail is its repr(), FeatureError('item_limit') or SaveError('verify_failed')
@@ -8054,16 +8071,19 @@
     const C = S.comp[s.file].hideoutWatches;
     if (!C) return '<p class="note">This part of the save can’t be read yet.</p>';
     if (C.problem) return `<div class="callout">${esc(ERR['save_' + C.problem] || ERR.save_layout_changed)}</div>`;
-    const picked = new Set(draftOf(s.file).completion.hideoutWatches?.locations || []);
+    const D = draftOf(s.file).completion.hideoutWatches, picked = new Set(D?.locations || []);
     const who = w => w === 'jason' ? 'Jason' : 'Lucia';
     const names = gs => gs.map(g => `${who(g.who)}: ${g.label || g.name}`).join('; ');
     const card = x => {
       let body;
       if (!x.canRepair) body = `<span class="why">${esc(HW_WHY[x.why] || HW_WHY.not_owned)}</span>`;
-      else {
-        const what = x.basis === 'bulk'
-          ? `Which watch this hideout gives isn’t known yet, so this removes every ${x.item.replace(/ Watch$/, '')} watch that came from a bulk add: ${nf.format(x.garments.length)}.`
-          : 'Removes the watch this hideout gives.';
+      else if (x.basis === 'bulk') {   // the watch isn't mapped: each candidate is a choice of its own, unticked
+        const mine = new Set(D?.watches?.[x.owner] || []);
+        body = `<span class="note">${esc(`Which watch this hideout gives isn’t known yet. These ${nf.format(x.garments.length)} ${x.item.replace(/ Watch$/, '')} watches came from a bulk add and one of them is probably it. Tick the ones to remove; none is removed unless you tick it.`)}</span>`
+          + x.garments.map(g => `<label class="opt-row"><input type="checkbox" data-act="hw-watch" data-loc="${esc(x.owner)}" data-id="${esc(g.id)}" ${mine.has(g.id) ? 'checked' : ''}><span class="opt-text" data-no-i18n>${esc(`${who(g.who)}: ${g.label || g.name}`)}</span></label>`).join('')
+          + (mine.size ? '<span class="note">Will be removed. Save edits to apply it. Then go back to this hideout in the game and pick the watch up again.</span>' : '');
+      } else {
+        const what = 'Removes the watch this hideout gives.';
         body = `<label class="toggle"><input type="checkbox" role="switch" data-act="hw-pick" data-loc="${esc(x.owner)}" ${picked.has(x.owner) ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Remove the watch</label>`
           + `<span class="note">${esc(what)}</span><span class="note" data-no-i18n>${esc(names(x.garments))}</span>`
           + (picked.has(x.owner) ? '<span class="note">Will be removed. Save edits to apply it. Then go back to this hideout in the game and pick the watch up again.</span>' : '');
@@ -8076,6 +8096,32 @@
         <p>For a gang hideout that keeps saying its key items aren’t all collected when only a luxury watch is left (issue #116). The pickup seems not to count when the character already owns that watch, usually from Add everything in the Wardrobe of an older Save Garage. This takes that watch out of the wardrobe, so picking it up in the hideout can give it again.</p>
         <p>Experimental: not tested on a PS5. Only the watch garments are removed; the gang operation itself isn’t changed. Watches from hideouts already looted, Jason’s watch from the Halifax mission and watches known to come from a luxury watch collectible are kept (${nf.format((C.keep || []).length)} in this save). Keep a copy of this save.</p></div>
         <div class="fields">${list.length ? list.map(card).join('') : '<p class="note">No hideout in this save has a luxury watch left to pick up.</p>'}</div></div>`;
+  }
+
+  // ---- optional tasks recorded as done (engine/sidemissions.py, pull request #128 by NexusRisen, reworked for 1.51.0):
+  // GET /api/completion carries 'sidemissions' on a PS5 save; the pick goes in draftOf(file).completion.sidemissions as
+  // {experimental: true, tasks: [ids]}. Only tasks the save offers (state 'offered') can be picked, and only with the
+  // Completion tab's "Include experiments" switch on.
+  const OT_KIND = {objective: 'Objective', mission: 'Side mission'};
+  function optionalTasks(s) {
+    const C = S.comp[s.file]?.sidemissions;
+    if (!C) return '<p class="note">Not available for this save.</p>';
+    const n = k => nf.format(C.count?.[k] || 0);
+    const exp = !!S.compExp[s.file], pick = draftOf(s.file).completion.sidemissions, picked = new Set(pick?.tasks || []);
+    const offered = (C.tasks || []).filter(x => x.state === 'offered');
+    const head = `<div class="section-head"><h3>Record optional tasks as done</h3>${riskTag('nexus')}
+        <p>Marks optional tasks this save has on offer as done, the way the game records a finished one: the task’s record, its objective and its map pin. Each one counts towards OPTIONAL TASKS COMPLETED.</p>
+        <p>Only tasks the game recorded in game-written saves are listed, and only those this save offers now. Choice tasks, where taking one option closes the others, and the events under Missed events are never written.</p>
+        <p>Tested on a PS5 by NexusRisen: the save loads and plays. Not tested: whether the game still offers a recorded task, gives its reward, or carries on a side-mission strand. Keep a copy of the save.</p></div>
+      <p class="note">${n('done')} done, ${n('offered')} on offer now, ${n('not_offered')} not offered yet, ${nf.format((C.count?.withdrawn || 0) + (C.count?.refused || 0))} closed in this save.</p>`;
+    if (!exp) return `<div class="group">${head}<p class="why">Turn on “Include experiments” at the top of this tab to use it.</p></div>`;
+    if (!offered.length) return `<div class="group">${head}<p class="note">This save has no optional task on offer that Save Garage can record.</p></div>`;
+    const row = x => `<label class="opt-row ot-row"><input type="checkbox" data-ot-task="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''}>
+        <span class="opt-text"><span data-no-i18n>${esc(x.title || x.id)}</span><small>${esc(OT_KIND[x.kind] || '')}</small></span></label>`;
+    return `<div class="group">${head}
+      <div class="row"><button class="btn small" data-act="ot-all">Pick all ${nf.format(offered.length)} on offer</button>${picked.size ? '<button class="btn small" data-act="ot-none">Clear picks</button>' : ''}</div>
+      ${picked.size ? `<p class="note">${nf.format(picked.size)} picked. Save edits to apply them.</p>` : ''}
+      <div class="ot-list">${offered.map(row).join('')}</div></div>`;
   }
 
   function panelCompletion(s) {
@@ -8091,6 +8137,7 @@
         <p class="note">The same edits in finer steps, plus extras the checklist doesn’t count: map discoveries, gym memberships, convenience-store robberies, single challenge categories, and the experiments.</p>
         ${stuntGroups(s)}${compParts(s)}</details>
       <details class="more-opts" data-keep="compMissed" ${S.keep.compMissed ? 'open' : ''}><summary>Missed events</summary>${missedEvents(s)}</details>
+      ${S.comp[s.file].sidemissions ? `<details class="more-opts" data-keep="compTasks" ${S.keep.compTasks || draftOf(s.file).completion.sidemissions ? 'open' : ''}><summary>Record optional tasks</summary>${optionalTasks(s)}</details>` : ''}
       <details class="more-opts" data-keep="compFixes" ${(S.keep.compFixes ?? S.comp[s.file].storyFixes?.fixes?.some(f => f.canFix)) ? 'open' : ''}><summary>Story fixes</summary>${storyFixes(s)}</details>
       <details class="more-opts" data-keep="compWatches" ${(S.keep.compWatches ?? S.comp[s.file].hideoutWatches?.offered) ? 'open' : ''}><summary>Gang hideout watches</summary>${hideoutWatches(s)}</details>
       <details class="more-opts" data-keep="compCheats" ${S.keep.compCheats ? 'open' : ''}><summary>Cheats</summary>${cheatParts(s)}</details>
@@ -9611,7 +9658,7 @@
     fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', fixVariants: 'Weapon variants', consumables: 'Consumables',
     missingAmmo: 'Ammo', ammo: 'Ammo', money: 'Money', stats: 'Stats', raw: 'Save data', outfits: 'Saved outfits',
     outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events',
-    'completion.storyFixes': 'Story fixes', 'completion.hideoutWatches': 'Hideout watch repair', 'completion.cheats': 'Cheats', 'world.teleport': 'Teleport', 'world.fog': 'Map',
+    'completion.storyFixes': 'Story fixes', 'completion.hideoutWatches': 'Hideout watch repair', 'completion.cheats': 'Cheats', 'completion.sidemissions': 'Record optional tasks', 'world.teleport': 'Teleport', 'world.fog': 'Map',
     'world.levels': 'Strength, cardio and focus', 'world.growth': 'Health, stamina, melee and focus bars'};
   function badRequestMessage(part, field) {
     const p = String(part);
@@ -10409,9 +10456,11 @@
       cp.hoops && {label: 'Basketball hoops: all', value: '', newValue: 'scored'},
       cp.vehicles && {label: cp.vehicles.count === 'all' ? 'Vehicle compendium: every vehicle' : 'Vehicle compendium: up to 200 base models', value: '', newValue: 'discovered'},
       cp.collectibles && {label: 'Collectibles: ' + cp.collectibles.categories.join(', '), value: '', newValue: 'found'},
+      cp.sidemissions && {label: 'Optional tasks recorded as done (experimental)', value: '', newValue: nf.format((cp.sidemissions.tasks || []).length)},
       cp.awards && {label: 'Profile awards: all ' + (S.trophies[s.file]?.awards?.of ?? 54), value: S.trophies[s.file]?.awards?.done ?? '', newValue: 'completed'},
       ...Object.keys(cp.storyFixes || {}).filter(k => cp.storyFixes[k]).map(k => ({label: 'Story fix: ' + (S.comp[s.file]?.storyFixes?.fixes?.find(f => f.key === k)?.name || k), value: '', newValue: 'applied'})),
       ...(cp.hideoutWatches?.locations || []).map(o => ({label: 'Hideout watch repair: ' + (S.comp[s.file]?.hideoutWatches?.locations?.find(x => x.owner === o)?.label || o), value: '', newValue: 'watch removed'})),
+      ...Object.entries(cp.hideoutWatches?.watches || {}).filter(([, v]) => v.length).map(([o, v]) => ({label: 'Hideout watch repair: ' + (S.comp[s.file]?.hideoutWatches?.locations?.find(x => x.owner === o)?.label || o), value: '', newValue: v.length + ' watches removed'})),
       ...cheatReview(cp.cheats, S.comp[s.file]?.cheats)].filter(Boolean);
     const gunList = ['lucia', 'jason'].flatMap(k => {
       const added = (Array.isArray(d.guns?.[k]) ? d.guns[k].length : 0) + (Array.isArray(d.guns?.experimental?.[k]) ? d.guns.experimental[k].length : 0);
@@ -10584,7 +10633,12 @@
     if (!b || b.disabled) return;
     const a = b.dataset.act;
     if (a === 'deleted') { S.deleted = b.checked; const up = $('[data-act="upload"]'); if (up) up.disabled = !((S.deleted || S.overwrite) && !running()); return; }
-    if (a === 'pick-exp') { S.compExp[S.slot] = b.checked; return; }
+    if (a === 'pick-exp') {
+      S.compExp[S.slot] = b.checked;
+      if (!b.checked && draftOf(S.slot).completion.sidemissions) { delete draftOf(S.slot).completion.sidemissions; renderPending(); renderCounts(); }
+      if (S.comp[S.slot]?.sidemissions) { S.mainKey = ''; renderMain(); $('[data-act="pick-exp"]')?.focus(); }
+      return;
+    }
     if (a === 'backup-service') {               // saved in data/config.json as backupService (false only)
       const on = b.checked;
       api('/api/backup/settings', {on}).then(v => { if (S.state) S.state.backupService = v; })
@@ -10855,6 +10909,14 @@
       return;
     }
     if (a === 'trophy-set-all') { setAllTrophies(S.slot); return; }
+    if (a === 'ot-all' || a === 'ot-none') {
+      const s = slotOf(S.slot), d = draftOf(s.file).completion, C = S.comp[s.file]?.sidemissions;
+      const ids = a === 'ot-all' ? (C?.tasks || []).filter(x => x.state === 'offered').map(x => x.id) : [];
+      if (ids.length && S.compExp[s.file]) d.sidemissions = {experimental: true, tasks: ids};
+      else delete d.sidemissions;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
     if (a === 'coll-add' || a === 'coll-undo') {
       const s = slotOf(S.slot), d = draftOf(s.file).completion, v = b.dataset.value;
       const cur = new Set(d.collectibles?.categories || []);
@@ -10957,8 +11019,18 @@
     }
     if (a === 'hw-pick') {                      // repair a stuck hideout's watch, or take it back (hideoutwatches.py)
       const d = draftOf(S.slot).completion, key = b.dataset.loc, hw = d.hideoutWatches || (d.hideoutWatches = {locations: []});
-      hw.locations = hw.locations.filter(x => x !== key).concat(b.checked ? [key] : []);
-      if (!hw.locations.length) delete d.hideoutWatches;
+      hw.locations = (hw.locations || []).filter(x => x !== key).concat(b.checked ? [key] : []);
+      if (!hw.locations.length && !Object.keys(hw.watches || {}).length) delete d.hideoutWatches;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
+    if (a === 'hw-watch') {                     // one watch of a hideout whose watch isn't mapped (hideoutwatches.py)
+      const d = draftOf(S.slot).completion, key = b.dataset.loc, id = b.dataset.id, hw = d.hideoutWatches || (d.hideoutWatches = {locations: []});
+      const w = hw.watches || (hw.watches = {});
+      w[key] = (w[key] || []).filter(x => x !== id).concat(b.checked ? [id] : []);
+      if (!w[key].length) delete w[key];
+      if (!Object.keys(w).length) delete hw.watches;
+      if (!(hw.locations || []).length && !hw.watches) delete d.hideoutWatches;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
@@ -11618,6 +11690,15 @@
     if (el.dataset.wdWatch !== undefined) { S.wd.watch = el.checked; wdRender(true); $('[data-wd-watch]')?.focus(); }
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
+    if (el.dataset.otTask !== undefined && el.type === 'checkbox') {   // one optional task in or out (sidemissions.py)
+      const s = slotOf(S.slot), d = draftOf(s.file).completion, cur = new Set(d.sidemissions?.tasks || []);
+      if (el.checked) cur.add(el.dataset.otTask); else cur.delete(el.dataset.otTask);
+      if (cur.size && S.compExp[s.file]) d.sidemissions = {experimental: true, tasks: [...cur]};
+      else delete d.sidemissions;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      $(`[data-ot-task="${CSS.escape(el.dataset.otTask)}"]`)?.focus();
+      return;
+    }
     if (el.id === 'cheat-flag') onCheatFlag(el);
     if (el.dataset.sr !== undefined && el.type === 'checkbox') {   // one shooting-range course in or out
       const p = srPicked(S.slot);

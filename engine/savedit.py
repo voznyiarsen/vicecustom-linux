@@ -446,7 +446,7 @@ def apply(b, edits):
             import outfits
             _adds, clears, places = _step('outfits', outfits._choice, saved_outfits)
             norm = _step('outfitEditor', outfiteditor._norm, edits['outfitEditor'])
-            for who, (slots, _ack) in norm.items():
+            for who, (slots, *_flags) in norm.items():
                 if set(slots) & (set(clears.get(who, ())) | set(places.get(who, {}).values())):
                     raise SaveError('outfit_slot_twice')
         b, xlog = _step('outfitEditor', outfiteditor.apply, b, edits['outfitEditor'])
@@ -465,13 +465,14 @@ def apply(b, edits):
         log += hlog
     comp = edits.get('completion') or {}
     if comp:
-        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, tasks, gangs, hideoutwatches
+        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, tasks, gangs, sidemissions, hideoutwatches
         import collectibles2 as collectibles
         steps = [('compendium', compendium.apply), ('discovery', discovery.apply), ('challenges', challenges.apply),
                  ('cheats', challenges.apply_cheats), ('awards', challenges.apply_awards), ('gyms', gyms.apply),
                  ('activities', activities.apply), ('robberies', robberies.apply), ('fencing', fencing.apply),
                  ('activities2', activities2.apply), ('hoops', hoops.apply), ('vehicles', vehicles_compendium.apply),
                  ('collectibles', collectibles.apply), ('tasks', tasks.apply), ('gangs', gangs.apply),
+                 ('sidemissions', sidemissions.apply),
                  ('missedEvents', socialposts.apply), ('storyFixes', storyfixes.apply),
                  ('hideoutWatches', hideoutwatches.apply)]
         steps = [(k, fn, comp.get(k)) for k, fn in steps]
@@ -814,7 +815,8 @@ STUNT_GROUPS = (
 )
 STUNTS_FOR_100 = 300            # the 100% checklist asks for any 300 of the game's 397 stunts
 COMPLETION_PARTS = ('compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles',
-                    'tasks', 'gangs')       # tasks and gangs: counter-only experiments (tasks.apply, gangs.apply)
+                    'tasks', 'gangs', 'sidemissions')       # tasks and gangs: counter-only experiments (tasks.apply, gangs.apply);
+# sidemissions: offered optional tasks recorded as done (sidemissions.apply, experimental, PS5 saves only)
 # Every key a Completion edit may hold. No 100% line counts the cheats (their trackers, unlock states or the story
 # marker), so 'cheats' alone doesn't make the 100% figure be worked out again (COMPLETION_PARTS and the stunts do).
 # 'missedEvents' (socialposts.py) is the same: a social-media post flag changes no 100% line, so it is a Completion key

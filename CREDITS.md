@@ -144,6 +144,8 @@ The reports, investigations and tests that went into a release.
 | **Necrul** (on Discord) | Found why weapon variants added by Save Garage couldn't be equipped (their unlock state stayed 0) and confirmed on a PS5 that state 15 makes them equippable, the fix in 1.44.1. | Discord, 3 Dec 2026 |
 | **mr.moony_** (on Discord) | Reported that his Police '19 Buffalo had a tracker and no mod shop would take it, behind the tracker fix (1.50.0). | Discord, 4 Dec 2026 |
 | **.pedro22.** (on Discord) | Gave the hash of Jason's Senator mask (`19755ec5`), added to the Wardrobe's item catalogue as an edited item and named in the Wardrobe (1.49.0). | Discord, 4 Dec 2026 |
+| **NeoK182** | Tested the Xbox cloud transfer on Windows x64 with 1.50.0: money edits and the re-offered 1010 x Grotti Collab worked on his Xbox. | |
+| **jays8043** | Tested the Xbox send-back: the re-offered 1010 x Grotti Collab event worked on the Xbox. | |
 
 ## Art, fonts and icons
 

@@ -84,7 +84,7 @@ class Repair(unittest.TestCase):
                 b = _load(p)
                 r = HW.read(b)
                 out, log = HW.apply(b, {'locations': 'all'})
-                gone = {(g['who'], g['name']) for x in r['locations'] for g in x['garments']}
+                gone = {(g['who'], g['name']) for x in r['locations'] if x['basis'] == 'known' for g in x['garments']}
                 self.assertEqual({(x['character'], n) for x in log for n in x['items']}, gone)
                 before, after = _watch_names(b), _watch_names(out)
                 for w in before:
@@ -99,8 +99,23 @@ class Repair(unittest.TestCase):
                     for name in (n for v, n in gone if v == w):
                         left = [x for x in left if x[0] != fl.joaat(name)]
                     self.assertEqual(left, r2[w])                       # every other row, in order
-                self.assertFalse(HW.read(out)['offered'])
+                left = [x['label'] for x in HW.read(out)['locations'] if x['canRepair']]
+                self.assertEqual(left, ['Watson Bay Safehouse'] if p == ISSUE else [])   # 'all' never takes the unmapped one
                 self.assertEqual(HW.apply(out, {'locations': 'all'})[1], [])    # a second run changes nothing
+
+    def test_an_unmapped_hideout_removes_only_the_watches_ticked(self):
+        b = _load(ISSUE)
+        w = next(x for x in HW.read(b)['locations'] if x['label'] == 'Watson Bay Safehouse')
+        self.assertEqual(HW.apply(b, {'locations': [w['owner']]})[1], [])          # listing it alone removes nothing
+        two = [w['garments'][0]['id'], w['garments'][1]['id']]          # two of Lucia's
+        out, log = HW.apply(b, {'watches': {w['owner']: two}})
+        self.assertEqual(sorted(n for x in log for n in x['items']), sorted([w['garments'][0]['name'], w['garments'][1]['name']]))
+        self.assertEqual(HW.apply(out, {'watches': {w['owner']: two}})[1], [])     # again: nothing
+        w2 = next(x for x in HW.read(out)['locations'] if x['label'] == 'Watson Bay Safehouse')
+        self.assertEqual(len(w2['garments']), len(w['garments']) - 2)
+        for bad in ({w['owner']: ['7df8abe8']}, {w['owner']: ['zz']}, {'compoundguardiabrothersstagingpoint': ['7df8abe8']}):
+            with self.subTest(bad=bad), self.assertRaises(fl.FeatureError):
+                HW.apply(b, {'watches': bad})                                 # a Crowex, junk, a mapped hideout
 
     def test_one_hideout_only(self):
         b = _load(ISSUE)
@@ -118,7 +133,7 @@ class Repair(unittest.TestCase):
 
     def test_bad_requests(self):
         b = _load(SARC2)
-        for c in (None, {}, {'locations': 'some'}, {'locations': [1]}, {'other': 1}, {'locations': ['nowhere']}):
+        for c in (None, {'locations': 'some'}, {'locations': [1]}, {'other': 1}, {'locations': ['nowhere']}):
             with self.subTest(c=c), self.assertRaises(fl.FeatureError):
                 HW.apply(b, c)
         self.assertEqual(HW.apply(b, {'locations': ['compoundpttyabandonedcommunitycenter']})[1], [])   # Novak: nothing
@@ -140,7 +155,8 @@ class Page(unittest.TestCase):
         self.assertIn('${hideoutWatches(s)}', js)
         self.assertIn("data-act=\"hw-pick\"", js)
         en = ['Gang hideout watches', 'Remove the watch', 'Removes the watch this hideout gives.',
-              'Which watch this hideout gives isn’t known yet, so this removes every {0} watch that came from a bulk add: {1}.',
+              'Which watch this hideout gives isn’t known yet.', 'These {0} {1} watches came from a bulk add and one of them is probably it.',
+              'Tick the ones to remove; none is removed unless you tick it.',
               'Experimental: not tested on a PS5.', 'A luxury watch to remove is being worn.']
         for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
             d = json.loads(f.read_text(encoding='utf-8'))

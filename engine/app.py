@@ -1256,20 +1256,33 @@ def cached(key, fn):
     return CACHE[k]
 
 
+def is_ps5_session():
+    """Whether the open save is a PS5 one (a console transfer or a PS5 file): recording optional tasks (sidemissions.py,
+    experimental) is offered on PS5 saves only, the only platform it was tried on. False for Xbox Series, VIctory and
+    Whiplash saves."""
+    plat = STATE.get('platform')
+    if not isinstance(plat, dict):
+        return True
+    return str(plat.get('source') or 'ps5').lower() == 'ps5'
+
+
 def completion_readers(b, parts=None):
     """(key, reader) for every part of the Completion tab. The checklist comes last: run in order with parts = the dict
     the results go into, it checks each line against the other parts' items (itemsAgree) without reading them again."""
-    import compendium, discovery, challenges, gyms, activities, checklist, tasks, gangs, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, hideoutwatches
+    import compendium, discovery, challenges, gyms, activities, checklist, tasks, gangs, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, sidemissions, hideoutwatches
     import collectibles2 as collectibles
-    return [('stunts', lambda: savedit.stunts(savedit.section(b, money.SEC_STAT))), ('compendium', lambda: compendium.read(b)),
-            ('discovery', lambda: discovery.read(b)), ('challenges', lambda: challenges.read(b)), ('gyms', lambda: gyms.read(b)),
-            ('activities', lambda: activities.read(b)), ('tasks', lambda: tasks.read(b)),
-            ('gangs', lambda: gangs.read(b)), ('robberies', lambda: robberies.read(b)), ('fencing', lambda: fencing.read(b)),
-            ('activities2', lambda: activities2.read(b)), ('hoops', lambda: hoops.read(b)), ('vehicles', lambda: vehicles_compendium.read(b)),
-            ('collectibles', lambda: collectibles.read(b)), ('missedEvents', lambda: socialposts.read(b)), ('storyFixes', lambda: storyfixes.read(b)),
-            ('hideoutWatches', lambda: hideoutwatches.read(b)),
-            ('cheats', lambda: challenges.read_cheats(b)),
-            ('checklist', lambda: checklist.read(b, parts=parts))]
+    readers = [('stunts', lambda: savedit.stunts(savedit.section(b, money.SEC_STAT))), ('compendium', lambda: compendium.read(b)),
+               ('discovery', lambda: discovery.read(b)), ('challenges', lambda: challenges.read(b)), ('gyms', lambda: gyms.read(b)),
+               ('activities', lambda: activities.read(b)), ('tasks', lambda: tasks.read(b)),
+               ('gangs', lambda: gangs.read(b)), ('robberies', lambda: robberies.read(b)), ('fencing', lambda: fencing.read(b)),
+               ('activities2', lambda: activities2.read(b)), ('hoops', lambda: hoops.read(b)), ('vehicles', lambda: vehicles_compendium.read(b)),
+               ('collectibles', lambda: collectibles.read(b)), ('missedEvents', lambda: socialposts.read(b)), ('storyFixes', lambda: storyfixes.read(b)),
+               ('hideoutWatches', lambda: hideoutwatches.read(b)),
+               ('cheats', lambda: challenges.read_cheats(b))]
+    if is_ps5_session():
+        readers.append(('sidemissions', lambda: sidemissions.read(b)))
+    readers.append(('checklist', lambda: checklist.read(b, parts=parts)))
+    return readers
 
 
 def completion_preview(slot, body):
@@ -1280,6 +1293,8 @@ def completion_preview(slot, body):
     if not isinstance(c, dict) or not isinstance(body.get('stats') or [], list) or not isinstance(body.get('guns') or {}, dict) \
             or not isinstance(body.get('items') or {}, dict) or not isinstance(body.get('garage') or {}, dict):
         raise ValueError('completion, guns, items and garage must be objects and stats a list')
+    if c.get('sidemissions') and not is_ps5_session():
+        return {'ok': False, 'failed': ['sidemissions'], 'detail': 'ps5_only'}
     edits = {'stats': body.get('stats') or [], 'completion': {k: c[k] for k in savedit.COMPLETION_KEYS if c.get(k)}}
     for part in ('guns', 'items', 'garage'):
         if body.get(part):
@@ -2303,6 +2318,8 @@ def patch_prepare(slot_file, edits):
     slot = slot_by_file(slot_file)
     if not slot:
         raise Fail('bad_slot')
+    if (edits.get('completion') or {}).get('sidemissions') and not is_ps5_session():
+        raise Fail('save_ps5_only', 'recording optional tasks is offered on PS5 saves only')
     stage('patching')
     src = Path(slot['dir']) / slot['inner']
     try:
@@ -3601,8 +3618,9 @@ def same_subnet(host):
 
 
 # ---------------- Xbox cloud saves: EXPERIMENTAL, Windows only (engine/xbox_cloud, by LotteWS; docs/API.md) ----------------
-# Tested on an Xbox Series X by LotteWS, not by us. The /api/xbox-cloud/ endpoints answer this computer only (H._local_only),
-# and state.xboxCloud (the Xbox account's gamertag and XUID, and local folders) goes only to a page on this computer.
+# Tested on Xbox by players (LotteWS on a Series X, NeoK182, jays8043), not by us. The /api/xbox-cloud/ endpoints answer
+# this computer only (H._local_only), and state.xboxCloud (the Xbox account's gamertag and XUID, and local folders) goes
+# only to a page on this computer.
 _XBOX_CLOUD = None
 REQUEST = threading.local()                     # .loopback: whether the request being answered comes from this computer
 

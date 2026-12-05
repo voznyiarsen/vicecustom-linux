@@ -417,9 +417,37 @@ class WayBackText(unittest.TestCase):
         self.assertNotIn("can't go back onto an Xbox console yet", readme)
         # 1.50.0: saving back to an Xbox works on Windows, said near the top and in Other platforms, with the steps
         self.assertIn('- **Xbox Series, back to the Xbox (Windows, experimental, new in 1.50.0):** saving back to an Xbox now works.', readme)
-        self.assertIn('- **Back to an Xbox (Windows, experimental):** saving back to an Xbox works on Windows.', readme)
+        self.assertIn('- **Back to an Xbox (Windows, experimental, tested by players):** saving back to an Xbox works on '
+                      'Windows.', readme)
         self.assertIn('choose **Xbox Series X|S**; sign in through the Xbox app', readme)
-        self.assertIn('Tested on an Xbox Series X by LotteWS', readme)
+        # 1.51.0: tested on Xbox by players (LotteWS on a Series X, NeoK182, jays8043, others), still Windows only
+        self.assertIn('Tested on Xbox by players, not by us: LotteWS on an Xbox', readme)
+        for name in ('NeoK182', 'jays8043'):
+            self.assertIn(name, readme)
+        self.assertNotIn('not tested by us.**', readme)
+
+    def test_tested_by_players_ui(self):
+        # 1.51.0: the Xbox steps and the console choice say it is tested by players, in every language; the account-risk
+        # note and the acknowledgement tick stay
+        js = (self.REPO / 'ui' / 'xbox-download.js').read_text(encoding='utf-8')
+        choice = (self.REPO / 'ui' / 'platform-choice.js').read_text(encoding='utf-8')
+        tag = 'Experimental, tested by players, Windows only'
+        note = ('Tested on Xbox by players: LotteWS on an Xbox Series X; NeoK182 on Windows x64, whose money edits and '
+                '1010 x Grotti Collab re-offer worked; jays8043, whose 1010 x Grotti Collab event worked through the '
+                'send-back to Xbox; and other players who report that it works.')
+        self.assertIn(tag, js)
+        self.assertIn(tag, choice)
+        self.assertIn(note, js)
+        self.assertNotIn('Not tested by us.', js)
+        self.assertIn('Microsoft doesn’t offer this to other apps, so it may stop working at any time.', js)
+        self.assertIn('I understand this is experimental, and I have a copy of my save', js)
+        for f in sorted((self.REPO / 'ui' / 'i18n').glob('*.json')):
+            d = json.loads(f.read_text(encoding='utf-8'))
+            for s in (tag, note):
+                self.assertTrue(d.get(s), (f.name, s))
+                self.assertNotIn('—', d[s])
+            self.assertNotIn('Tested on an Xbox Series X by LotteWS. Not tested by us.', d)
+            self.assertNotIn('Experimental, Windows only', d)
 
 
 if __name__ == '__main__':

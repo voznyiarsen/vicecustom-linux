@@ -27,9 +27,10 @@ game-written save where it isn't taken, the garment is missing:
   Leonida Carrier Warehouse (Crowex)-> Lucia  garment_s01_watchcrowex_fr1_002_003   (4 playthroughs)
   Kamar Devon Community Center gives a Novak watch: no Novak garment exists, so there is nothing to remove.
   Watson Bay Safehouse (Blanc & Giroux, label 415c4713) has never been taken in a save checked, so its garment is
-  unknown. For it (and any other hideout watch not in the table) the repair falls back to every watch of that brand
-  the character holds, but only for a character who owns the brand's whole set (the sign of a bulk add: no
-  game-written save holds a whole set) and never one in KEEP.
+  unknown. For it (and any other hideout watch not in the table) the page lists every watch of that brand the
+  character holds, but only for a character who owns the brand's whole set or one of its watches only ever seen in
+  edited saves (the sign of a bulk add: no game-written save holds either) and never one in KEEP, as an explicit choice: each watch unticked, and only the ones the
+  player ticks go (choice 'watches'). 'all' and 'locations' never remove them.
   Whether the garment depends on which character picks the watch up isn't known: each hideout was looted by the same
   character in every save seen.
 
@@ -43,7 +44,7 @@ KEPT (never removed)
 OFFERED only when the signature matches: a hideout watch slot not taken and the watch to remove owned (worn watches
 can't be removed: take it off at a wardrobe first, 'worn').
 
-choice: {'locations': [stats owner name, ...]} (the hideouts read() offers) or {'locations': 'all'}.
+choice: {'locations': [stats owner name, ...] | 'all', 'watches': {owner: ['<8 hex>', ...]}} (see apply).
 REFUSED (FeatureError, nothing written): bad_request, not_offered, items_layout, garment_worn, inventory_damaged,
 verify_failed.
 RISK: experimental (not tested on a PS5).
@@ -143,8 +144,11 @@ def read(b):
             basis = 'bulk'
             for w in ('lucia', 'jason'):
                 whole = _watches(w, brand)
-                if whole and set(whole) <= owned[w]:        # the brand's whole set: a bulk add, never the game's own
-                    targets |= {(w, h) for h in whole}
+                mine = set(whole) & owned[w]
+                # the sign of a bulk add: the brand's whole set, or a watch of it only ever seen in edited saves (tag
+                # 'edited'; so a partly done choice stays offered). No game-written save shows either.
+                if whole and (set(whole) <= owned[w] or any('edited' in items.ITEMS[h]['tg'] for h in mine)):
+                    targets |= {(w, h) for h in mine}
         targets -= keep
         is_worn = sorted(items.ITEMS[h]['n'] for w, h in targets if h in worn[w])
         why = ('no_garment' if basis == 'no_garment' else 'worn' if is_worn
@@ -164,30 +168,52 @@ def gangs_owners():
 
 
 def apply(b, choice=None):
-    """choice: {'locations': [owner, ...] | 'all'} -> (new bytes, log). Only the hideouts read() offers (canRepair)."""
-    if not isinstance(choice, dict) or set(choice) - {'locations'}:
+    """choice: {'locations': [owner, ...] | 'all', 'watches': {owner: ['<8 hex>', ...]}} -> (new bytes, log).
+    'locations' repairs the hideouts whose watch is mapped (basis 'known'): their one watch goes. A hideout whose watch
+    isn't mapped (basis 'bulk', Watson Bay Safehouse) is never repaired by 'locations' or 'all': only the watches picked
+    for it one by one in 'watches' go, each of them one read() lists for that hideout. Only hideouts read() offers."""
+    if not isinstance(choice, dict) or set(choice) - {'locations', 'watches'}:
         raise fl.FeatureError('bad_request')
-    want = choice.get('locations')
+    want = choice.get('locations', [])
     if want != 'all' and (not isinstance(want, list) or not all(isinstance(x, str) for x in want)):
+        raise fl.FeatureError('bad_request')
+    each = choice.get('watches', {})
+    if not isinstance(each, dict) or not all(isinstance(k, str) and isinstance(v, list) and all(isinstance(i, str) for i in v)
+                                             for k, v in each.items()):
         raise fl.FeatureError('bad_request')
     r = read(b)
     if r.get('problem'):
         raise fl.FeatureError(r['problem'])
     offered = {x['owner']: x for x in r['locations'] if x['canRepair']}
-    if want == 'all':
-        picks = list(offered)
-    else:
-        if any(x['owner'] in want and x['why'] == 'worn' for x in r['locations']):
-            raise fl.FeatureError('garment_worn')
-        stuck = {x['owner'] for x in r['locations']}
-        if any(x not in stuck and x not in gangs_owners() for x in want):
-            raise fl.FeatureError('not_offered')            # not a hideout at all
-        # a hideout no longer stuck (its watch taken meanwhile, or nothing of it owned): nothing to do for it
-        picks = [x for x in want if x in offered]
+    asked = set(offered) if want == 'all' else set(want) | set(each)
+    if any(x['owner'] in asked and x['why'] == 'worn' for x in r['locations']) and want != 'all':
+        raise fl.FeatureError('garment_worn')
+    stuck = {x['owner'] for x in r['locations']}
+    if any(x not in stuck and x not in gangs_owners() for x in asked):
+        raise fl.FeatureError('not_offered')                # not a hideout at all
+    # a hideout no longer stuck (its watch taken meanwhile, or nothing of it owned): nothing to do for it
     targets = {'lucia': set(), 'jason': set()}
-    for o in picks:
-        for gm in offered[o]['garments']:
-            targets[gm['who']].add(int(gm['id'], 16))
+    picks = []
+    for o in sorted(asked & set(offered)):
+        loc = offered[o]
+        if loc['basis'] == 'known':
+            if each.get(o):
+                raise fl.FeatureError('not_offered')        # a mapped hideout's watch isn't picked one by one
+            if want == 'all' or o in want:
+                targets_add = [(g['who'], int(g['id'], 16)) for g in loc['garments']]
+            else:
+                continue
+        else:                                           # unmapped: only the watches picked one by one
+            ids = {g['id']: g for g in loc['garments']}
+            chosen = [x.lower() for x in each.get(o, [])]
+            brand = {'%08x' % h for w in ('lucia', 'jason') for h in _watches(w, loc['brand'])}
+            if any(x not in brand for x in chosen):
+                raise fl.FeatureError('not_offered')        # not a watch of this hideout's brand
+            targets_add = [(ids[x]['who'], int(x, 16)) for x in chosen if x in ids]   # one gone already: nothing to do
+        if targets_add:
+            picks.append(o)
+        for w, h in targets_add:
+            targets[w].add(h)
     if not any(targets.values()):
         return b, []
     s = fl.Save(b)
