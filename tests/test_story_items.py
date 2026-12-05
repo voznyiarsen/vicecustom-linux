@@ -34,7 +34,7 @@ class Catalogue(unittest.TestCase):
         text = (ROOT / 'engine' / 'itemcatalog.py').read_text(encoding='utf-8')
         new, n = G.build(text)
         self.assertEqual(new, text)                          # tools/gen_storyitems.py --check
-        self.assertEqual(n, 146)                             # 133 + Credit Check's four masks (1.49.0) + 9 around Thrillbillies (1.50.0)
+        self.assertEqual(n, 146)                             # 133 + Credit Check's four masks (1.49.0) + 8 around Thrillbillies and the Cellerica cap (1.50.0)
         self.assertEqual(G.build(new)[0], new)               # idempotent
 
     def test_tagged_garments(self):
@@ -114,8 +114,9 @@ class LuxuryWatches(unittest.TestCase):
 
 class MudClub(unittest.TestCase):
     """1.50.0: the garments given around Thrillbillies, Billy's Mud Club race (Chapter 2), are story items: a player who
-    added all clothing without story items found the mission wouldn't start."""
-    IDS = {'lucia': {'8d2fbcf5', '57091078', '6970846a'},
+    added all clothing without story items found the mission wouldn't start. Lucia's casual cap 8d2fbcf5, first found
+    with them, is Climbing the Cellerichain's (the game's intro scene of that mission puts it on her): its own group."""
+    IDS = {'lucia': {'57091078', '6970846a'},
            'jason': {'2ee206ee', '3a8aaeef', '9c4880c9', 'ac0c448a', 'aec558f3', 'f927f34a'}}
 
     def test_left_out_without_story_items(self):
@@ -127,7 +128,14 @@ class MudClub(unittest.TestCase):
                 self.assertEqual(G.wanted()[i][0], 'mudclub')
             self.assertFalse(ids & set(items.clothing_ids(who, story=False)))
             self.assertTrue(ids <= set(items.clothing_ids(who)))
-        self.assertEqual(items.ITEMS[0x8d2fbcf5]['n'], 'garment_s01_hatcapcasual_fr1_009_003')
+
+    def test_cellerica_cap(self):
+        e = items.ITEMS[0x8d2fbcf5]
+        self.assertEqual((e['n'], e['l'], e['c'], e['tg']), ('garment_s01_hatcapcasual_fr1_009_003', 4, 'L', ['game', 'story']))
+        self.assertIn('Climbing the Cellerichain', e['sn'])
+        self.assertEqual(G.wanted()['8d2fbcf5'][:3:2], ('cellerica', 'lucia'))
+        self.assertNotIn('8d2fbcf5', items.clothing_ids('lucia', story=False))
+        self.assertEqual(G.STORY['cellerica']['jason'].split(), [])
 
 
 class Engine(unittest.TestCase):
