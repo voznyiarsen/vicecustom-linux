@@ -1604,7 +1604,7 @@
     ['Stats', 'Fitness, overpowers and buffs, time played, distances, earnings, wanted levels and trophy counters, with the game’s own labels.', 'tested', 'stats'],
     ['Completion', 'Complete lines of the 100% checklist: robberies, fencing, collectibles, races and activities, stunts, challenges, hoops and the compendium. The new percentage shows before you save.', 'tested', 'checklist'],
     ['World', 'Time of day, health, armour and the map, plus Lucia’s and Jason’s skills, special meter, criminal profile and relationship. Partly tested on PS5.', 'caution', 'world'],
-    ['Teleport', 'Place a marker on a 3D map of Leonida, and the save loads in there. Experimental: tested once on a PS5.', 'caution', 'pin'],
+    ['Teleport', 'Place a marker on a 3D map of Leonida, and the save loads in there. Experimental: it doesn’t fully work yet.', 'caution', 'pin'],
     ['All stats and Save data', 'Every one of the save’s values, with names or descriptions for almost all of them. For experts.', 'danger', 'data']];
 
   const fw = f => /^[0-9a-f]{8}$/i.test(f || '') ? `${Number(f.slice(0, 2))}.${f.slice(2, 4)}` : (f || 'unknown');
@@ -1931,7 +1931,7 @@
                          experimental: `<span class="risk caution">${sign('caution')}Experimental, not tested on a PS5 yet</span>`,
                          fogLeave: `<span class="risk caution">${sign('caution')}Trophy tested on a PS5, the fog fix not yet</span>`,   // fog.py leave one region (1.50.0)
                          reported: `<span class="risk caution">${sign('caution')}Experimental: reported working on PS5 by players</span>`,
-                         tpOnce: `<span class="risk caution">${sign('caution')}Experimental, tested once on a PS5</span>`,   // Teleport (teleport.py PS5 TEST)
+                         tpOnce: `<span class="risk caution">${sign('caution')}Experimental, doesn’t fully work yet</span>`,   // Teleport (teleport.py PS5 TEST, ROAD DECKS)
                          platform: `<span class="risk caution">${sign('caution')}Experimental, not tested yet</span>`,   // saves from other platforms
                          stacks: `<span class="risk caution">${sign('caution')}May not be spendable</span>`})[r] || '';
   // a road sign: tested (green square), caution (yellow diamond), danger (red octagon)
@@ -6682,8 +6682,8 @@
   const xyz = p => `${nf2.format(p.x)}, ${nf2.format(p.y)}, ${nf2.format(p.z)}`;
   const tpName = x => { const b = x.kind === 'save' ? T('Save spot') + (x.what ? ': ' + x.what : '') : T(x.what); return x.n ? `${b} ${x.n}` : b; };
   const tpFull = x => `${x.area}, ${tpName(x)}`;
-  const TP_CONF = {ground: 'At street level', shore: 'At the water’s edge', lower: 'Lowest level', upper: 'Upper floor or roof', named: 'A named spot', custom: 'Your own height'};
-  const TP_RISK = {ground: 'tested', shore: 'caution', lower: 'caution', upper: 'caution', named: 'caution', custom: 'danger'};
+  const TP_CONF = {ground: 'At street level', shore: 'At the water’s edge', lower: 'Lowest level', upper: 'Upper floor or roof', deck: 'Probably a road deck', named: 'A named spot', custom: 'Your own height'};
+  const TP_RISK = {ground: 'tested', shore: 'caution', lower: 'caution', upper: 'caution', deck: 'danger', named: 'caution', custom: 'danger'};
   const TP_LEVELS = [['street', 'Street level'], ['lowest', 'Lowest level'], ['upper', 'Upper floor or roof']];
   const tpLevel = st => TP_LEVELS.some(([k]) => k === st.level) ? st.level : 'street';
   const r1 = v => Math.round(v * 10) / 10;
@@ -6693,7 +6693,7 @@
   function panelTeleport(s) {
     const P = tpTeleport(s);
     const head = `<div class="section-head"><h2>Teleport</h2>${riskTag('tpOnce')}
-      <p>Place a marker on the map of Leonida, and the save loads in there.</p></div>`;
+      <p>Place a marker on the map of Leonida, and the save loads in there. Experimental: it doesn’t fully work yet.</p></div>`;
     if (!P || P.problem) return `${head}<div class="callout">${esc(P ? ERR['save_' + P.problem] || ERR.save_layout_changed : 'This part of the save can’t be read yet.')}</div>`;
     const st = tpx(s.file), t = draftOf(s.file).world.teleport;
     tpFromDraft(s, st, t);
@@ -6711,7 +6711,7 @@
       : `<div class="tpm-wait">${ic('spinner')}<span>Loading the map…</span></div>`;
     const key = (cls, text) => `<li><span class="tpm-key ${cls}" aria-hidden="true"></span>${text}</li>`;
     return `${head}
-      <div class="callout">Experimental. ${who === 'Jason' ? 'Only Jason, the character this save was made as, moves.' : 'Only Lucia, the character this save was made as, moves.'} The save keeps a position for that character alone. Inside a building, or somewhere only open during a mission, the game may not let them in. A save made during a mission may put them back where the mission needs them. The car they parked stays where it was. Tested once on a PS5, with a spot from the old list: Lucia loaded in near the spot, not exactly on it. Keep your backup.</div>
+      <div class="callout">Experimental, and it doesn’t fully work yet. Street markers loaded on a PS5 in the owner’s test, but a rooftop or upper-floor marker can load the player under a bridge or an overpass instead. ${who === 'Jason' ? 'Only Jason, the character this save was made as, moves.' : 'Only Lucia, the character this save was made as, moves.'} The save keeps a position for that character alone. Inside a building, or somewhere only open during a mission, the game may not let them in. A save made during a mission may put them back where the mission needs them. The car they parked stays where it was. Keep a backup.</div>
       <div class="tp-grid">
         <div class="tpm">
           <div class="tpm-bar" role="group" aria-label="Map">
@@ -6771,12 +6771,14 @@
     const r = st.res, c = r.confidence, lines = [], m = nf.format(P.cell), lift = nf.format(P.lift);
     if (c === 'ground' || c === 'shore') lines.push(`The walkable surface at street level in this ${m} m square of the game’s navigation mesh, plus ${lift} m, so the player drops a little rather than loading into the ground.`);
     if (c === 'lower') lines.push(`The lowest walkable surface in this ${m} m square, plus ${lift} m: a canal path, an underpass, a basement or a tunnel.`);
+    if (c === 'deck') lines.push(`The highest walkable surface in this ${m} m square, plus ${lift} m. A motorway or a main road runs through here, so this is probably that road on a bridge or an overpass, not a roof. In the owner’s PS5 test the game moved the player off one, to the ground under it.`);
     if (c === 'upper') lines.push(`The highest walkable surface in this ${m} m square, plus ${lift} m: a roof, an upper floor, a bridge or a hillside. Inside a building, the game may not let the player in.`);
     if (r.same && r.level === 'upper') lines.push('Nothing walkable is higher than street level here, so street level is used.');
     if (r.same && r.level === 'lowest') lines.push('Nothing walkable is lower than street level here, so street level is used.');
     if (c === 'ground' || c === 'shore') {
       if (r.low != null) lines.push(`A lower walkable level is ${nf2.format(r.street - r.low)} m down here (a canal path, an underpass, a basement or a tunnel). Choose Lowest level to use it.`);
-      if (r.high != null) lines.push(`Something walkable is ${nf2.format(r.high - r.street)} m higher here (a roof, a bridge, an upper floor or a slope). Choose Upper floor or roof to use it.`);
+      if (r.high != null) lines.push(r.deck ? `Something walkable is ${nf2.format(r.high - r.street)} m higher here, probably a road on a bridge or an overpass. The game may move the player off it.`
+        : `Something walkable is ${nf2.format(r.high - r.street)} m higher here (a roof, a bridge, an upper floor or a slope). Choose Upper floor or roof to use it.`);
     }
     if (c === 'shore') lines.push('At sea level next to water: this may be the beach or shallow water.');
     if (c === 'named') lines.push(r.spot.kind === 'save' ? 'Where the game itself loaded a player in.' : 'A place the game recorded a crime at.', r.spot.high ? 'High up, maybe indoors.' : '');

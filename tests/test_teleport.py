@@ -220,7 +220,7 @@ class Grid(unittest.TestCase):
         self.assertLess(teleport.GRID_FILE.stat().st_size, 2000000)
 
     def test_street_level_plus_the_lift(self):
-        x, y = self.find(lambda s, d, u: s > 1 and d == 0 and u >= 100)     # one level at street, a roof 10 m up or more
+        x, y = self.find(lambda s, d, u: s > 1 and d == 0 and 100 <= u < teleport.ROAD_BIT)   # a roof 10 m up or more, no road
         s, d, u = self.codes(x, y)
         r = teleport.ground(x, y)
         street, high = round((s - 4000) / 10, 1), round((s + u - 4000) / 10, 1)
@@ -232,6 +232,22 @@ class Grid(unittest.TestCase):
         lo = teleport.ground(x, y, 'lowest')               # nothing under street level: street level, said in 'same'
         self.assertEqual((lo['surface'], lo['same'], lo['confidence'] in ('ground', 'shore')), (street, True, True))
         self.assertEqual(teleport.LIFT, 1.5)
+
+    def test_road_decks(self):
+        """The owner's PS5 test (5 Dec 2026): the marker at x -1048, y -552 with Upper floor or roof loaded Jason under
+        the bridge. That cell's upper surface is an elevated highway at 29.4 m over a car park at 1.7 m: 'deck'."""
+        u = teleport.ground(-1048.0, -552.0, 'upper')
+        self.assertEqual((u['surface'], u['z'], u['confidence'], u['deck'], u['street']), (29.4, 30.9, 'deck', True, 1.7))
+        st = teleport.ground(-1048.0, -552.0)
+        self.assertEqual((st['confidence'], st['deck'], st['z']), ('ground', True, 3.2))
+        street = teleport.ground(-1107.0, 223.0)                # the street marker that loaded where asked
+        self.assertEqual((street['confidence'], street['z']), ('ground', 3.3))
+        out, log = teleport.apply(make(), {'marker': {'x': -1048.0, 'y': -552.0, 'level': 'upper'}})
+        self.assertIn('road deck', log[0]['to'])
+        g = teleport.grid()
+        flagged = sum(1 for v in g['up'] if v & teleport.ROAD_BIT)
+        self.assertTrue(40000 < flagged < 100000, flagged)
+        self.assertFalse(any(v & teleport.ROAD_BIT for v, s in zip(g['up'][:300000], g['street'][:300000]) if v == teleport.ROAD_BIT))
 
     def test_a_lower_level_under_the_street(self):
         """A cell whose lowest surface is well under the ground around it (a canal path, an underpass): street level by
@@ -319,7 +335,7 @@ class Grid(unittest.TestCase):
         self.assertEqual(log2, [])
         up, log3 = teleport.apply(make(), {'marker': {'x': -1000.0, 'y': 250.5, 'level': 'upper'}})
         self.assertEqual(positions(up)[0], (-1000.0, 250.5, r['high'] + teleport.LIFT))
-        self.assertIn('upper floor or roof', log3[0]['to'])
+        self.assertIn(teleport.MARKER_LABEL[teleport.ground(-1000.0, 250.5, 'upper')['confidence']], log3[0]['to'])
 
     def test_marker_refusals_write_nothing(self):
         b = make()
@@ -357,7 +373,8 @@ class PageAgrees(unittest.TestCase):
         rnd = random.Random(150)
         B = teleport.bounds()
         pts = [(round(rnd.uniform(*B['x']), 1), round(rnd.uniform(*B['y']), 1), rnd.choice(teleport.LEVELS)) for _ in range(4000)]
-        pts += [(s[5], s[6], 'street') for s in teleportdata.SPOTS] + [(B['x'][0] - 1, 0, 'street'), (-1000.0, 250.5, 'upper')]
+        pts += [(s[5], s[6], 'street') for s in teleportdata.SPOTS] + [(B['x'][0] - 1, 0, 'street'), (-1000.0, 250.5, 'upper'),
+                                                                     (-1048.0, -552.0, 'upper'), (-1048.0, -552.0, 'street')]
         pts += [(x + 0.1, y, lv) for x, y in (Grid.find(lambda s, d, u: s > 1 and d >= 30), Grid.find(lambda s, d, u: s == 1 and u > 1))
                 for lv in teleport.LEVELS]
         root = pathlib.Path(__file__).resolve().parent.parent
@@ -368,7 +385,7 @@ const fs = require('fs'), zlib = require('zlib');
   const raw = zlib.gunzipSync(fs.readFileSync(%s));
   const G = m.parseGround(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
   const pts = JSON.parse(fs.readFileSync(0, 'utf8'));
-  console.log(JSON.stringify(pts.map(([x, y, lv]) => { const r = m.groundAt(G, x, y, lv); return r.problem ? r.problem : [r.z, r.confidence, r.same, r.street, r.low, r.high]; })));
+  console.log(JSON.stringify(pts.map(([x, y, lv]) => { const r = m.groundAt(G, x, y, lv); return r.problem ? r.problem : [r.z, r.confidence, r.same, r.street, r.low, r.high, r.deck]; })));
 })();""" % (json.dumps((root / 'ui' / 'teleport-map.js').as_uri()), json.dumps(str(root / 'ui' / 'map' / 'ground.bin.gz')))
         res = subprocess.run(['node', '-e', js], input=json.dumps(pts), capture_output=True, text=True, timeout=60)
         self.assertEqual(res.returncode, 0, res.stderr[-2000:])
@@ -376,7 +393,7 @@ const fs = require('fs'), zlib = require('zlib');
         for (x, y, lv), j in zip(pts, got):
             try:
                 r = teleport.ground(float(x), float(y), lv)
-                want = [r['z'], r['confidence'], r['same'], r['street'], r['low'], r['high']]
+                want = [r['z'], r['confidence'], r['same'], r['street'], r['low'], r['high'], r['deck']]
             except fl.FeatureError as e:
                 want = str(e)
             self.assertEqual(j, want, (x, y, lv))

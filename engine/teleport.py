@@ -40,7 +40,16 @@ files; the page reads the same file, so the map shows the height this module wri
     * ground: at street level;
     * shore: at most SHORE_Z m up within SHORE_CELLS cells of water: may be the beach or shallow water;
     * lower, upper: the lowest or the highest surface, asked for and different from street level (else street level,
-      and 'same' says so).
+      and 'same' says so);
+    * deck: 'upper' in a cell a motorway or a main road runs through (see ROAD DECKS).
+  ROAD DECKS (owner's PS5 test, 5 Dec 2026, saves built by the 1.50.0 engine): a street-level marker (x -1107, y 223,
+  z 3.3) loaded Jason on that street. An upper-level marker at x -1048, y -552, z 30.9, picked as a rooftop, loaded
+  him under a bridge at the Tequesta river and highway interchange. That cell's highest walkable surface, 29.4 m, is
+  not a roof: the game's road graph has an elevated Highway there at 29.4 to 29.5 m, flat over the 5 x 5 cells around,
+  over a car park at 1.7 m. So the height written was the road deck's own (not its underside), and the game moved the
+  player off the highway to the ground under it when the save loaded (as it moved Lucia off the water at Slam Dunk).
+  The grid now marks the cells a motorway or a main road runs through, and an upper surface there is 'deck', which the
+  page warns about; nothing else changes.
   REFUSED: teleport_water (the water itself, and no pier or bridge there for 'upper'), teleport_no_ground (no walkable
   surface in the cell: off the map, or ground nobody can stand on), out_of_range (outside bounds()).
 
@@ -91,6 +100,7 @@ BELOW_M = 3.0                  # a custom z may be at most this far under the ce
 Z_RANGE = (-100.0, 1000.0)     # a custom z
 LEVELS = ('street', 'lowest', 'upper')
 NONE, WATER = 0, 1             # grid codes; any other code v is z = (v - 4000) / 10
+ROAD_BIT = 0x8000              # in the grid's UP: a motorway or a main road runs through the cell (a road deck above?)
 SPOTS = {s[0]: s for s in teleportdata.SPOTS}
 _GRID = {}
 
@@ -205,7 +215,8 @@ def ground(x, y, level='street'):
     """Where a marker at x, y puts the player (see THE GROUND GRID above) -> {'x', 'y'; 'level': as asked; 'surface': the
     height stood on; 'z': with the lift; 'street', 'low', 'high': the cell's street-level, lowest and upper surface
     (None where it has none; 'low' and 'high' also None when they are the street level); 'confidence': 'ground' |
-    'shore' | 'lower' | 'upper'; 'same': the level asked has no surface of its own here, so street level is used}.
+    'shore' | 'lower' | 'upper' | 'deck'; 'deck': the upper surface is probably a road on a bridge or an overpass (see
+    ROAD DECKS); 'same': the level asked has no surface of its own here, so street level is used}.
     Raises FeatureError bad_request, out_of_range, teleport_water or teleport_no_ground."""
     if not (_number(x) and _number(y)) or level not in LEVELS:
         raise fl.FeatureError('bad_request')
@@ -215,6 +226,8 @@ def ground(x, y, level='street'):
     c, r = int((x - g['x_min']) // g['cell']), int((g['y_max'] - y) // g['cell'])
     i = r * g['w'] + c
     s, d, u = g['street'][i], g['down'][i], g['up'][i]
+    deck = bool(u & ROAD_BIT)
+    u &= ~ROAD_BIT
     if s == WATER:
         if level != 'upper' or not u:
             raise fl.FeatureError('teleport_water')
@@ -227,7 +240,7 @@ def ground(x, y, level='street'):
     same = want is None
     surface = street if same else want
     if level == 'upper' and not same:
-        conf = 'upper'
+        conf = 'deck' if deck else 'upper'
     elif level == 'lowest' and not same:
         conf = 'lower'
     elif surface <= SHORE_Z and _near_water(g, c, r):
@@ -235,7 +248,7 @@ def ground(x, y, level='street'):
     else:
         conf = 'ground'
     return {'x': float(x), 'y': float(y), 'level': level, 'surface': surface, 'z': round(surface + LIFT, 2),
-            'street': street, 'low': low, 'high': high, 'confidence': conf, 'same': same}
+            'street': street, 'low': low, 'high': high, 'deck': deck and high is not None, 'confidence': conf, 'same': same}
 
 
 def _near_water(g, c, r):
@@ -266,7 +279,8 @@ def read(b):
 
 
 MARKER_LABEL = {'ground': 'Map marker at street level', 'shore': "Map marker at the water's edge",
-                'lower': 'Map marker on the lowest level', 'upper': 'Map marker on an upper floor or roof'}
+                'lower': 'Map marker on the lowest level', 'upper': 'Map marker on an upper floor or roof',
+                'deck': 'Map marker on a road deck (bridge or overpass)'}
 
 
 def _target(choice):

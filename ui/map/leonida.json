@@ -13,7 +13,8 @@
   "water": 2260182,
   "streetNotLowest": 25721,
   "upper": 386604,
-  "piers": 24430
+  "piers": 24430,
+  "upperOnRoad": 57854
  },
  "terrain": {
   "width": 304,
@@ -53,7 +54,7 @@
  "lift": 1.5,
  "waterZ": 1.5,
  "files": {
-  "ground.bin.gz": 1637027,
+  "ground.bin.gz": 1671379,
   "world.bin.gz": 112235,
   "relief.webp": 122012
  },

@@ -51,7 +51,7 @@ export function groundAt(G, x, y, level = 'street') {
   if (!(Number.isFinite(x) && Number.isFinite(y)) || !['street', 'lowest', 'upper'].includes(level)) return {problem: 'bad_request'};
   if (!(B.x[0] <= x && x < B.x[1] && B.y[0] < y && y <= B.y[1])) return {problem: 'out_of_range'};
   const c = Math.floor((x - G.xMin) / G.cell), r = Math.floor((G.yMax - y) / G.cell), i = r * G.w + c;
-  const s = G.street[i], d = G.down[i], u = G.up[i];
+  const s = G.street[i], d = G.down[i], deck = (G.up[i] & 0x8000) !== 0, u = G.up[i] & 0x7fff;   // bit 15: a motorway or main road runs through
   let street, low, high;
   if (s === WATER) {
     if (level !== 'upper' || !u) return {problem: 'teleport_water'};
@@ -60,10 +60,10 @@ export function groundAt(G, x, y, level = 'street') {
   else { street = zOf(s); low = d ? zOf(s - d) : null; high = u ? zOf(s + u) : null; }
   const want = {street, lowest: low, upper: high}[level], same = want === null, surface = same ? street : want;
   let confidence = 'ground';
-  if (level === 'upper' && !same) confidence = 'upper';
+  if (level === 'upper' && !same) confidence = deck ? 'deck' : 'upper';
   else if (level === 'lowest' && !same) confidence = 'lower';
   else if (surface <= SHORE_Z && nearWater(G, c, r)) confidence = 'shore';
-  return {x, y, level, surface, z: r2(surface + LIFT), street, low, high, confidence, same};
+  return {x, y, level, surface, z: r2(surface + LIFT), street, low, high, deck: deck && high !== null, confidence, same};
 }
 function nearWater(G, c, r) {
   const k = SHORE_CELLS;

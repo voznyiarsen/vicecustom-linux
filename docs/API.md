@@ -612,7 +612,9 @@ Where a marker on the Teleport tab's map puts the player (no save needed, nothin
 `ui/map/ground.bin.gz` (the page works it out from the same file): `x`, `y`, `level`, `street` (the walkable surface at
 street level in the marker's 8 m square), `low` and `high` (a lower level and an upper surface, `null` where there is
 none), `surface` (the level asked for, or street level when it has none, said in `same`), `z` (`surface` plus the 1.5 m
-lift), `confidence` (`ground`; `shore`: at most 1 m up within 16 m of water; `lower`; `upper`) and `problem` null.
+lift), `deck` (a motorway or a main road runs through the square, so its upper surface is probably that road on a bridge
+or an overpass, which the game may move the player off), `confidence` (`ground`; `shore`: at most 1 m up within 16 m of
+water; `lower`; `upper`; `deck`: `upper` where `deck` is true) and `problem` null.
 Water (with no pier or bridge for `upper`), a square with no walkable surface, or a point outside the grid gives only
 `problem`: `teleport_water`, `teleport_no_ground` or `out_of_range`. A missing or non-numeric `x` or `y`, or another
 `level`, is refused with HTTP 400 `bad_request`.

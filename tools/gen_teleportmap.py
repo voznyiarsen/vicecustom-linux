@@ -25,7 +25,10 @@ width x height u16 arrays, each as two byte planes (all low bytes, then all high
   * STREET: 0 where no walkable navmesh, 1 for water, else the street-level surface's code (see streets());
   * DOWN: how far the cell's lowest walkable surface is under STREET, in 0.1 m (0: street level is the lowest);
   * UP: on land, how far the highest walkable surface is above STREET in 0.1 m, when that is UPPER_MIN or more (else
-    0); on water, the code of a pier, a deck or a bridge over it (0 if none).
+    0); on water, the code of a pier, a deck or a bridge over it (0 if none). Bit 15 (ROAD_BIT) is set when there is
+    such a surface and a motorway or a main road runs through the cell: the upper surface is then probably that road
+    on a bridge or an overpass (the owner's PS5 test, 5 Dec 2026: a marker on an elevated highway at x -1048,
+    y -552, 29.4 m, loaded Jason in at the car park under it).
   A code v >= 2 is z = (v - 4000) / 10 metres. Water: a cell whose centre is water on the relief (the water mask) and
   whose lowest surface is at about sea level (z <= WATER_Z); its highest surface is kept only when it is
   HIGH_ABOVE_WATER m above that and above WATER_Z itself. engine/teleport.py puts the player LIFT (1.5 m) above the
@@ -60,6 +63,8 @@ MULTI_M = 3.0               # a cell whose walkable surfaces span more than this
 NEAR_CELLS = 3              # the neighbourhood for street level: 7 x 7 cells of 8 m
 STREET_M = 2.0              # a surface this close to the neighbourhood's typical ground is street level
 UPPER_MIN = 2.0             # a highest surface less than this above street level isn't an upper floor (stored as none)
+ROAD_BIT = 0x8000           # set in UP where a motorway or a main road runs through the cell (road_cells)
+DECK_CLASSES = ('Expressway', 'Highway', 'A')
 WATER_RGB = (38, 70, 110)   # the relief's water colour
 SHADED_BOX = (-13000.0, 7000.0, -9000.0, 11000.0)
 MOTORWAYS, MAIN = ('Expressway', 'Highway'), ('A',)     # road classes drawn
@@ -115,15 +120,39 @@ def ground(derived, shaded):
     code = np.where(land, street, np.where(water, 1, 0))
     down = np.where(land, street - low, 0)
     up = np.where(land, np.where((high > 0) & (high - street >= UPPER_MIN * 10), high - street, 0), high)
-    assert down.min() >= 0 and up.min() >= 0 and code.max() < 65536 and up.max() < 65536
+    assert down.min() >= 0 and up.min() >= 0 and code.max() < 65536 and up.max() < ROAD_BIT
     x_min, y_max = int(g8['x_min'] + c0 * 8), int(g8['y_max'] - r0 * 8)
+    roads_here = road_cells(derived, x_min, y_max, *code.shape)
+    up = np.where((up > 0) & roads_here, up | ROAD_BIT, up)
     h, w = code.shape
     head = b'SGGR' + struct.pack('<HHHHii', 2, 8, w, h, x_min, y_max)
     body = head + planes(code) + planes(down) + planes(up)
     info = {'cell': 8, 'width': w, 'height': h, 'xMin': x_min, 'yMax': y_max, 'xMax': x_min + w * 8, 'yMin': y_max - h * 8,
             'ground': int(land.sum()), 'water': int((code == 1).sum()), 'streetNotLowest': int((land & (down > 0)).sum()),
-            'upper': int((land & (up > 0)).sum()), 'piers': int(((code == 1) & (up > 0)).sum())}
+            'upper': int((land & (up > 0)).sum()), 'piers': int(((code == 1) & (up > 0)).sum()),
+            'upperOnRoad': int(((up & ROAD_BIT) > 0).sum())}
     return body, info, code
+
+
+def road_cells(derived, x_min, y_max, h, w):
+    """Cells a motorway or a main road (DECK_CLASSES) runs through, within one cell: where a cell's upper surface is
+    most likely that road on a bridge or an overpass, not a roof. The road graph has no heights here, so a road at
+    ground level marks its cells too; that only matters where the cell also has a surface well above street level."""
+    g = json.load(open(derived / 'map' / 'roads_global.geojson'))
+    mark = np.zeros((h, w), bool)
+    for f in g['features']:
+        if f['properties'].get('c') not in DECK_CLASSES:
+            continue
+        (ax, ay), (bx, by) = f['geometry']['coordinates'][:2]
+        n = max(1, int(np.hypot(bx - ax, by - ay) / 2))
+        t = np.linspace(0, 1, n + 1)
+        c = np.floor((ax + (bx - ax) * t - x_min) / 8).astype(int)
+        r = np.floor((y_max - (ay + (by - ay) * t)) / 8).astype(int)
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                ok = (r + dr >= 0) & (r + dr < h) & (c + dc >= 0) & (c + dc < w)
+                mark[r[ok] + dr, c[ok] + dc] = True
+    return mark
 
 
 def streets(low, high, land):
