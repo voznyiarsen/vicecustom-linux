@@ -70,15 +70,17 @@ The whole app state, polled about once a second by the UI.
 ```
 
 `backupService` is Save Garage's backup service for the save crypto (engine/relayworker.py, `RelayCrypto`). When
-GarlicSaves can't decrypt, encrypt or re-sign a save because it is busy, down or unreachable (a rate limit, a 5xx or no
-answer; never a refusal about the request or the sign-in), an official build sends the same job to savegarage.dev's
-relay (`POST /relay/crypt`), which runs it on the maintainer's worker console and answers with what GarlicSaves would
+GarlicSaves cannot finish a decrypt, encrypt or re-sign job because of a rate limit, a 5xx, no answer, or a job timeout,
+an official build can send the same job to savegarage.dev's relay (`POST /relay/crypt`). The relay runs it on the
+maintainer's worker console and answers with what GarlicSaves would
 have. The save goes with it (and, to encrypt or re-sign, the PSN account ID), over HTTPS; the relay keeps it in memory
 for the request only and stores nothing. `available` is `true` only in an official build (it carries the relay token)
 without a worker of the user's own in `config.json`; `on` is the user's setting (`config.json` `"backupService"`,
-on unless `false`; `/api/backup/settings`). It only ever steps in behind GarlicSaves, so it needs a GarlicSaves sign-in
-like everything else. Each time it steps in, the job log says so (and whether it managed), and `job.backup` lists the
-operations it finished in this job (`"decrypt"`, `"encrypt"`, `"resign"`; empty when GarlicSaves did everything).
+on unless `false`; `/api/backup/settings`). It needs a GarlicSaves sign-in. A save job still queued after 180 seconds can
+try the backup early. If it succeeds, other jobs try the backup first for 120 seconds from the queue observation.
+If the early backup fails, Save Garage continues with GarlicSaves, polling the same job if it was already submitted.
+The job log records each backup attempt. `job.backup` lists the operations it finished (`"decrypt"`, `"encrypt"`, or
+`"resign"`).
 
 `garlicHealth` says how GarlicSaves has been answering lately, from Save Garage's own requests only (nothing is sent to
 find out): `state` is `ok`, `slow` (keys took 10 s or more, or a decrypt, encrypt or re-sign job waited a minute or more
@@ -742,8 +744,9 @@ without an automatic retry, and a `detail` such as `GarlicSaves is limiting requ
 or 403 also sets `state.garlic.refused`, so the page says the sign-in was refused and offers to sign in again. One that
 GarlicSaves (or Cloudflare in front of it) answers with an HTTP 5xx, down or overloaded, ends with `garlic_unavailable`
 and a `detail` such as `GarlicSaves is unavailable (HTTP 503)`: a job is sent up to 4 times, and a running job's status
-asked for up to 4 times in a row, 3, 6 and 9 s apart, before it ends; so does a re-sign for another account. The other
-codes are `not_paired`, `not_signed_in`, `garlic_unreachable`, `console_rejected`, `download_failed`, `no_gta_save` and
+asked for up to 4 times in a row, 3, 6 and 9 s apart, before it ends; so does a re-sign for another account. The primary
+save job has a 20-minute polling budget. A timeout that reaches the application is reported as `garlic_unavailable`.
+The other codes are `not_paired`, `not_signed_in`, `garlic_unreachable`, `console_rejected`, `download_failed`, `no_gta_save` and
 `no_story_slot`.
 
 Each story save is decrypted and checked: a copy that isn't a JSAV save (GarlicSaves has sent back damaged copies now and

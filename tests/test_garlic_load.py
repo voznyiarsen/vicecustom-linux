@@ -169,7 +169,7 @@ class JobChecks(unittest.TestCase):
             waits.append(s)
             clock[0] += s
         g._curl = lambda args, **kw: ok({'status': 'queued' if clock[0] < 300 else 'done'})
-        fake_time = SimpleNamespace(time=lambda: clock[0], monotonic=time.monotonic, sleep=sleep)
+        fake_time = SimpleNamespace(monotonic=lambda: clock[0], sleep=sleep)
         with patch.object(garlic, 'time', fake_time):
             self.assertEqual(g._wait('j1')['status'], 'done')
         self.assertLess(len(waits), 90)                             # every 1.5 s for 5 minutes: 200
