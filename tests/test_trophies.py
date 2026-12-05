@@ -77,8 +77,8 @@ class TrophyData(unittest.TestCase):
     def test_settable_split(self):
         settable = [t for t in trophydata.TROPHIES if t.back]
         notset = [t for t in trophydata.TROPHIES if not t.back]
-        self.assertEqual(len(settable), 13)
-        self.assertEqual(len(notset), 42)
+        self.assertEqual(len(settable), 12)
+        self.assertEqual(len(notset), 43)
 
     def test_every_settable_uses_an_existing_primitive(self):
         """A settable trophy maps only to: a checklist line the module layer can complete AND the UI can pick, the
@@ -138,7 +138,7 @@ class TrophyData(unittest.TestCase):
     def test_read_shape_on_synth(self):
         out = trophydata.read(synth_save())
         self.assertEqual(out['summary']['total'], 55)
-        self.assertEqual(out['summary']['settable'], 13)
+        self.assertEqual(out['summary']['settable'], 12)
         self.assertEqual(out['summary']['byGrade'], {'platinum': 1, 'gold': 2, 'silver': 6, 'bronze': 46})
         self.assertEqual(len(out['trophies']), 55)
         for r in out['trophies']:
@@ -155,6 +155,15 @@ class TrophyData(unittest.TestCase):
         hi = {r['id']: r for r in trophydata.read(synth_save(counters={'challenges': 99, 'vaults': 8}))['trophies']}
         self.assertEqual(hi['one_last_thing']['state'], 'done')
         self.assertEqual(hi['maximum_withdrawal']['state'], 'done')    # 5 vaults, counter 8
+
+    def test_card_sets_are_not_offered(self):
+        """GitHub #121 (PS5): every card marked found, and Don't Touch My Deck stayed at 0 of 3; the game counts sets
+        completed from the card items, which the cards edit can't give. So the trophy is not settable."""
+        out = {r['id']: r for r in trophydata.read(synth_save())['trophies']}
+        self.assertFalse(out['dont_touch_my_deck']['settable'])
+        self.assertIsNone(out['dont_touch_my_deck']['plan'])
+        self.assertEqual(out['dont_touch_my_deck']['reason'], 'cards')
+        self.assertFalse(any(t.back and t.back[0] == 'line' and t.back[1] == 'cardsets' for t in trophydata.TROPHIES))
 
     def test_not_settable_have_no_live_state_write(self):
         """Story / one-off trophies carry a reason and no plan, so the UI can't offer a set button for them."""
@@ -174,7 +183,7 @@ class TrophyDataRealSave(unittest.TestCase):
     def test_read_a_real_save(self):
         out = trophydata.read(open(REAL, 'rb').read())
         self.assertEqual(out['summary']['total'], 55)
-        self.assertEqual(out['summary']['settable'], 13)
+        self.assertEqual(out['summary']['settable'], 12)
         # the stunt and map trophies read a real value on a real save (not 'unknown')
         by = {r['id']: r for r in out['trophies']}
         self.assertIn(by['cunning_stunts']['state'], ('none', 'partial', 'done'))

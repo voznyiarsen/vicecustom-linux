@@ -11,21 +11,31 @@ WHAT IT CHANGES
 
 LEAVE ONE REGION (choice {'leave': '<name>'}, from the Discord request of .88888.)
   Everything as above except one named region the player hasn't visited and the map hasn't uncovered yet: its own map
-  entry isn't added and its 'Region visited' stays false. The player then goes there in the game, the game marks the
-  last region itself, and the trophy (The Goodtime State, "Reveal every region of the map") gets its in-game moment.
-  The unnamed cells are all added: nothing in the saves ties a cell to its named region, so how much fog stays over
-  the region left is not known (not tested on a PS5). The default is Maroon Key (LEAVE_PREFER: small keys the highway
-  runs past, then towns with a 24/7 store), or the first region that can be left; any such region can be chosen.
+  entry isn't added, its 'Region visited' stays false, and its fog stays as the save has it. The player then goes
+  there in the game, the game marks the last region itself, and the trophy (The Goodtime State, "Reveal every region
+  of the map") gets its in-game moment. PS5 (.88888., 1.49.0): entering the region left popped the trophy.
+  ITS FOG (1.50.0; .88888.'s map showed the region left with no fog): 1.49.0 added every unnamed cell, the left
+  region's own cells with them. No save or game file found says which cell lies in which named region, but the saves
+  show when a cell was uncovered: a named region joins the map list together with cells as soon as part of it is
+  uncovered (3 regions with 8 cells, 1 with 40, 11 with 250 between game-written saves). So a cell already in a
+  game-written list that lacks region R was uncovered while none of R was: it is not one of R's cells. fogleave.py
+  holds the 13 distinct lists of the owner's game-written saves (two playthroughs, 43 to 721 regions); for a region
+  left, only the cells held in one of them that lacks it are added (CLEAR), and every other cell stays as the save has
+  it, uncovered or not. That keeps the region's own cells as they were, and those at its borders too, but also
+  leaves covered whatever the saves can't tell apart from it: the three islands (Saint Attaway, Frampton, Zephyr)
+  turned up together, so leaving one keeps the fog on all three; leaving a region the saves had early on (Maroon Key)
+  adds no cell at all. read() reports per region how many cells would stay covered ('keptCovered'), and the default
+  (leaveDefault) is the region that keeps the fewest, then LEAVE_PREFER (small keys the highway runs past, then towns
+  with a 24/7 store), never a region on the water or off the road (AVOID) unless nothing else can be left.
   'Region visited' looks like being inside the region rather than seeing it: Watson Bay, Vice Beach and Permit Keys
   are on the map in 14 of the owner's saves and visited in none, so a region on the water or off the road is a poor
-  pick.
+  pick. This fog fix is not tested on a PS5 yet.
   ONLY A REGION NOT ON THE MAP YET (PS5 test, 4 Dec 2026): on the owner's End of the Road save, Abismo Key was on the
   map list already but not visited; leaving it kept its flag false, and the map in the game showed no fog anywhere.
-  A region the map has uncovered can't be covered again: the game only ever adds to the list, a named region turns up
-  together with many cells (11 named regions and 250 cells between two of the owner's saves, 3 and 8 between two
-  others), and no save says which cells are whose, so taking entries out can't restore the fog a save had before that
-  region was revealed. So a region already on the map is refused (fog_leave_revealed), and a save whose map has every
-  named region has none to leave (read() gives leaveDefault None; the page turns the option off).
+  A region the map has uncovered can't be covered again: the game only ever adds to the list, and taking entries out
+  can't restore the fog a save had before that region was revealed. So a region already on the map is refused
+  (fog_leave_revealed), and a save whose map has every named region has none to leave (read() gives leaveDefault
+  None; the page turns the option off).
 
 WHY 'REGION VISITED' (the trophy didn't come with the map alone: .88888. on Discord)
   * In every game-written save that reveals the whole map (the mega save, both copies of the "100%" save, and both
@@ -63,15 +73,16 @@ REFUSED (FeatureError, nothing written): fog_version (dataVersion is not 9); fog
   has that Save Garage doesn't know is kept as it is (none is known to exist).
 
 RISK: tested for the map (one section, appends only): on a PS5 after title update 930.087.001 (30 Nov 2026) the
-whole map showed as explored. The 'Region visited' flags and leaving a region are experimental: leaving a region the
-map had uncovered already was tested on a PS5 (4 Dec 2026) and left no fog, which is why only a region not on the map
-yet can be left now; that, and whether the trophy comes when the region is visited, are not tested on a PS5.
+whole map showed as explored. Leaving a region: tested on a PS5 by .88888. (1.49.0), entering the region left popped
+The Goodtime State. Keeping that region's fog (1.50.0) is experimental and not tested on a PS5 yet; whether the trophy
+still comes while other regions keep some fog is not known either.
 """
 import json
 import re
 
 import featurelib as fl
 import fogdata
+import fogleave
 
 FEATURE = 'fog'
 SEC = 0x6ac593ca
@@ -104,13 +115,29 @@ PLACE = {
     'wildhogpoint': 'Wild Hog Point', 'zephyrislands': 'Zephyr Islands',
 }
 REGION_ID = {n[len('region_'):]: fl.joaat(n) for n in fogdata.NAMED}
-# the default to leave, the first one that can be left (not visited, not on the map yet): small keys the highway runs
-# past, then towns the game's text gives a 24/7 store (so a road leads in)
-LEAVE_PREFER = ('maroonkey', 'abismokey', 'corsairkey', 'bobcatkey', 'millport', 'waningsands', 'belville',
-                'emeraldsprings', 'hamlet')
+# among the regions that keep the fewest cells covered, the default to leave: Saint Attaway Islands (where .88888.'s
+# PS5 popped the trophy), then small keys the highway runs past, then towns the game's text gives a 24/7 store (so a
+# road leads in)
+LEAVE_PREFER = ('saintattawayislands', 'maroonkey', 'abismokey', 'corsairkey', 'bobcatkey', 'millport', 'waningsands',
+                'belville', 'emeraldsprings', 'hamlet')
+# never the default to leave (still offered): on the map in 14 of the owner's saves and visited in none
+AVOID = ('watsonbay', 'vice_beach', 'permitkeys')
 ORDER = NAMED_IDS + tuple(fogdata.CELLS)       # the order new entries are appended in
 KNOWN = dict([(i, NAMED) for i in NAMED_IDS] + [(i, CELL) for i in fogdata.CELLS])
 _UINT = re.compile(rb'0|[1-9][0-9]{0,9}')
+
+
+def _clear():
+    """{region name: the cells known not to be that region's}: the cells of every snapshot whose list lacks it."""
+    snaps = []
+    for _, nb, cb in fogleave.SNAPSHOTS:
+        nb, cb = int(nb, 16), int(cb, 16)
+        snaps.append(({n[len('region_'):] for k, n in enumerate(fogdata.NAMED) if nb >> k & 1},
+                      {c for k, c in enumerate(fogdata.CELLS) if cb >> k & 1}))
+    return {n: frozenset().union(*[c for names, c in snaps if n not in names]) for n in REGION_ID}
+
+
+CLEAR = _clear()
 
 
 def _uint(tok):
@@ -170,11 +197,19 @@ def _visited(s):
     return st, out
 
 
+def _kept(name, ids):
+    """How many known cells stay covered when name is left: those not on the map yet that may be its own."""
+    return sum(1 for c in fogdata.CELLS if c not in ids and c not in CLEAR[name])
+
+
 def _leave_default(visited, ids):
-    """The region the page offers to leave: the first of LEAVE_PREFER that can be left (not visited, not on the map
-    list yet), else the first such region by name; None when there is none (a map with every named region on it)."""
+    """The region the page offers to leave, of those that can be left (not visited, not on the map list yet): the one
+    that keeps the fewest cells covered, then LEAVE_PREFER's order, then by name; AVOID only when nothing else can be
+    left. None when there is none (a map with every named region on it)."""
     open_ = [n for n in sorted(PLACE, key=PLACE.get) if visited.get(n) is False and REGION_ID[n] not in ids]
-    return next((n for n in LEAVE_PREFER if n in open_), open_[0] if open_ else None)
+    pick = [n for n in open_ if n not in AVOID] or open_
+    rank = {n: k for k, n in enumerate(LEAVE_PREFER)}
+    return min(pick, key=lambda n: (_kept(n, ids), rank.get(n, len(rank)))) if pick else None
 
 
 def read(b):
@@ -187,8 +222,8 @@ def read(b):
         have, problem = [], str(e)
     ids = {i for i, _ in have}
     _, visited = _visited(s)
-    named = [{'key': n, 'name': PLACE[n], 'revealed': REGION_ID[n] in ids, 'visited': visited.get(n)}
-             for n in sorted(PLACE, key=PLACE.get)]
+    named = [{'key': n, 'name': PLACE[n], 'revealed': REGION_ID[n] in ids, 'visited': visited.get(n),
+              'keptCovered': None if problem else _kept(n, ids)} for n in sorted(PLACE, key=PLACE.get)]
     return {'feature': FEATURE, 'regions': len(have), 'named': sum(1 for _, k in have if k == NAMED),
             'cells': sum(1 for _, k in have if k == CELL), 'unknown': sum(1 for i in ids if i not in KNOWN),
             'known': len(KNOWN), 'knownNamed': len(NAMED_IDS), 'knownCells': len(fogdata.CELLS), 'mapTotal': MAP_TOTAL,
@@ -209,8 +244,9 @@ def _choice(choice):
 
 
 def apply(b, choice):
-    """choice: 'known' (every region Save Garage knows) or {'leave': '<region name>'} (all of them but that named
-    region, which must not be visited yet nor on the map list) -> (new bytes, log). A second run finds nothing to add."""
+    """choice: 'known' (every region Save Garage knows) or {'leave': '<region name>'} (every named region but that one,
+    which must not be visited yet nor on the map list, and only the cells known not to be its own: CLEAR) -> (new
+    bytes, log). A second run finds nothing to add."""
     leave = _choice(choice)
     s = fl.Save(b)
     t = s.text(SEC)
@@ -222,7 +258,7 @@ def apply(b, choice):
     skip = REGION_ID[leave] if leave else None
     if skip is not None and skip in ids:           # on the map already: its fog can't be put back (see above)
         raise fl.FeatureError('fog_leave_revealed')
-    add = [i for i in ORDER if i not in ids and i != skip]
+    add = [i for i in ORDER if i not in ids and i != skip and (skip is None or KNOWN[i] == NAMED or i in CLEAR[leave])]
     flags = [n for n, v in visited.items() if not v and n != leave]
     if not add and not flags:
         return b, []
@@ -245,7 +281,8 @@ def apply(b, choice):
     out = s.build()
     r = read(out)                              # read back: nothing left to add but the region left for the game
     _, vis = _visited(fl.Save(out))
-    if r['problem'] or r['missing'] != (1 if skip and skip not in ids else 0) or \
+    kept = _kept(leave, ids) if leave else 0       # the left region's possible cells: none added, none taken out
+    if r['problem'] or r['missing'] != ((1 + kept) if leave else 0) or \
             any(not v for n, v in vis.items() if n != leave) or (leave and vis.get(leave) is not False):
         raise fl.FeatureError('verify_failed')
     return out, log

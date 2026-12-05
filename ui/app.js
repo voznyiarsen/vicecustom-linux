@@ -1927,6 +1927,7 @@
   const riskTag = r => ({tested: `<span class="risk tested">${sign('tested')}Tested on PS5</span>`, caution: `<span class="risk caution">${sign('caution')}Not tested yet</span>`,
                          danger: `<span class="risk danger">${sign('danger')}Can break your save</span>`, untested: `<span class="risk caution">${sign('caution')}Not tested on a PS5 yet</span>`,
                          experimental: `<span class="risk caution">${sign('caution')}Experimental, not tested on a PS5 yet</span>`,
+                         fogLeave: `<span class="risk caution">${sign('caution')}Trophy tested on a PS5, the fog fix not yet</span>`,   // fog.py leave one region (1.50.0)
                          reported: `<span class="risk caution">${sign('caution')}Experimental: reported working on PS5 by players</span>`,
                          tpOnce: `<span class="risk caution">${sign('caution')}Experimental, tested once on a PS5</span>`,   // Teleport (teleport.py PS5 TEST)
                          platform: `<span class="risk caution">${sign('caution')}Experimental, not tested yet</span>`,   // saves from other platforms
@@ -6480,7 +6481,7 @@
 
   // collectibles: the proven kinds, the experimental ones (no save has one to copy), and the ones that can't be written yet
   const COLL = {
-    cards: ['Collectible cards', c => `All ${c.entries} cards in their 18 sets (the checklist needs 15); ${c.found} found in this save.${c.turnedIn ? ` ${c.turnedIn === 1 ? '1 card turned in.' : `${nf.format(c.turnedIn)} cards turned in.`}` : ''} The cards don’t appear in Lucia’s pocket.`],
+    cards: ['Collectible cards', c => `All ${c.entries} cards in their 18 sets (the checklist needs 15); ${c.found} found in this save.${c.turnedIn ? ` ${c.turnedIn === 1 ? '1 card turned in.' : `${nf.format(c.turnedIn)} cards turned in.`}` : ''} This fills the checklist line only. You don’t get the cards or the card sets, and the Don’t Touch My Deck trophy doesn’t count them: on a PS5 it stayed at 0 of 3, and the cards were still on the map. If you want that trophy, collect the cards in the game before using this, or keep your backup.`],
     magazines: ['Magazines, books and comics', c => `The ${c.entries} identified so far; ${c.found} found. They count toward MAGAZINES, BOOKS & COMICS (${c.line?.value ?? '?'} of ${c.line?.of ?? 30}).`],
     watches: ['Luxury watches', c => `All ${c.entries} watches, which count as discovered styles (${c.line?.value ?? '?'} of ${c.line?.of ?? 70}); ${c.found} found. The watches themselves aren’t added to the wardrobe.`],
     bookswaps: ['Book swaps (experimental)', c => `${c.entries} library book swaps that count toward magazines, books and comics. No save has one yet, so how the game records it is a best guess. Tested on a PS5: the game counts them.`],
@@ -6655,15 +6656,15 @@
       // only a region not visited and not on the map yet: one the map has uncovered can't be covered again (fog.py;
       // a PS5 test on a save with it uncovered showed no fog at all)
       const named = F.namedRegions || [], open = named.filter(r => r.visited === false && !r.revealed);
-      const lhelp = 'For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again. The map’s smaller areas are all uncovered, because the save doesn’t say which belong to which region.';
+      const lhelp = 'For the trophy The Goodtime State. Reveals the map and marks every named region visited except the one you pick. Go there in the game, and the game uncovers the last region itself. Tested on a PS5 by .88888: entering the region left popped The Goodtime State. It only works on a save where that region isn’t revealed yet: a region already on the map can’t be covered again. The region you pick keeps its fog: only the map’s smaller areas known to lie outside it are uncovered, so a little fog can stay nearby too. Saint Attaway, Frampton and Zephyr Islands always turned up together, so leaving one keeps all three covered. Keeping the fog is new and not tested on a PS5 yet.';
       const left = d.fog?.leave && named.find(r => r.key === d.fog.leave);
-      const lctl = left ? `<span class="note">Will be revealed except one region. Save edits to apply it.</span> <span class="note">Left for the game:</span> <b data-no-i18n>${esc(left.name)}</b> <button class="btn small" data-act="world-undo" data-what="fog">Undo</button>`
+      const lctl = left ? `<span class="note">Will be revealed except one region. Save edits to apply it.</span> <span class="note">Left for the game:</span> <b data-no-i18n>${esc(left.name)}</b> ${left.keptCovered ? `<span class="note">${nf.format(left.keptCovered)} of the map’s smaller areas stay covered.</span> ` : ''}<button class="btn small" data-act="world-undo" data-what="fog">Undo</button>`
         : open.length ? `<label class="vh" for="w-fog-leave">Region to leave</label><select id="w-fog-leave">${open.map(r => `<option value="${esc(r.key)}" ${r.key === F.leaveDefault ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>`
           + ` <button class="btn small" data-act="world-fill" data-what="fogLeave">Reveal all but this region</button>`
         : `<button class="btn small" disabled>Reveal all but this region</button> <span class="note">${named.some(r => r.visited === false)
           ? 'Every named region is already revealed on this save’s map, so there is none to leave. This only works on a save where a region isn’t revealed yet.'
           : 'Every named region is visited already in this save, so there is none to leave.'}</span>`;
-      leave = worldField('Reveal the map, but leave one region', 'experimental', lhelp, lctl);
+      leave = worldField('Reveal the map, but leave one region', 'fogLeave', lhelp, lctl);
     }
     return `<div class="group"><div class="section-head"><h3>Map</h3></div><div class="fields">${worldField('Reveal the map', 'tested', help, ctl)}${leave}</div></div>`;
   }
@@ -7260,8 +7261,9 @@
     waink: 'The save doesn’t record which spots are scanned, so this can’t be set here.',
     gangs: 'A gang clear is written in several places and hands out its own rewards, so it isn’t safe to set here.',
     mirror: 'This tracks your Criminal Profile, which looks like the trophy mirror Save Garage never edits.',
-    gym: 'The World tab takes Lucia’s strength to level 5 and Jason’s to level 4. Jason’s last level has to come from the gym in the game, because a level 5 written into the save gets stuck.'};
-  const TROPHY_REASON_ORDER = ['story', 'oneoff', 'gym', 'money', 'hundred', 'waink', 'gangs', 'mirror', 'platinum'];
+    gym: 'The World tab takes Lucia’s strength to level 5 and Jason’s to level 4. Jason’s last level has to come from the gym in the game, because a level 5 written into the save gets stuck.',
+    cards: 'The game counts a card set once you hold its cards and complete it. Marking cards found in the Completion tab doesn’t give you the cards, so on a PS5 this trophy stayed at 0 of 3. Collect the cards in the game.'};
+  const TROPHY_REASON_ORDER = ['story', 'oneoff', 'gym', 'cards', 'money', 'hundred', 'waink', 'gangs', 'mirror', 'platinum'];
   const gradeBadge = g => { const [label, color] = TGRADE[g] || TGRADE.bronze;
     return `<span class="tgrade" style="display:inline-flex;align-items:center;gap:.3rem;font-size:var(--sg-text-label);font-weight:600;color:var(--sg-text-3)"><i aria-hidden="true" style="display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:${color}"></i>${label}</span>`; };
   const trophyProg = d => d && d.value != null ? (d.unit === 'dollars' ? `$${nf.format(d.value)} of $${nf.format(d.of)}` : `${nf.format(d.value)} of ${nf.format(d.of)}`) : '';
@@ -8463,7 +8465,7 @@
     const worldList = [w.time && {label: 'Time of day', value: now ? `${two(now.clock.hour)}:${two(now.clock.minute)}` : '', newValue: `${two(w.time.hour)}:${two(w.time.minute)}`},
       w.health != null && {label: 'Health', value: now ? now.health : '', newValue: w.health},
       w.armour && {label: 'Armour', value: now ? now.armour : '', newValue: 'full'},
-      w.fog && {label: 'Map regions uncovered', value: F ? F.regions : '', newValue: F ? F.regions + F.missing - (w.fog.leave && !F.namedRegions?.find(r => r.key === w.fog.leave)?.revealed ? 1 : 0) : 'all known'},
+      w.fog && {label: 'Map regions uncovered', value: F ? F.regions : '', newValue: F ? F.regions + F.missing - (w.fog.leave && !F.namedRegions?.find(r => r.key === w.fog.leave)?.revealed ? 1 + (F.namedRegions.find(r => r.key === w.fog.leave).keptCovered || 0) : 0) : 'all known'},
       w.fog && F?.visited != null && {label: 'Named regions visited', value: F.visited, newValue: F.visited + F.visitedMissing - (w.fog.leave ? 1 : 0)},
       w.fog?.leave && {label: 'Region left for the game', value: '', newValue: F?.namedRegions?.find(r => r.key === w.fog.leave)?.name || w.fog.leave},
       w.teleport && {label: 'Load-in position', value: now?.teleport?.position ? xyz(now.teleport.position) : '',

@@ -54,6 +54,8 @@ REASONS = (
     'gangs',     # a gang clear is written in several places and hands out rewards
     'mirror',    # the Criminal Profile looks like the trophy mirror, never edited
     'gym',       # the last strength level comes from the gym: Save Garage stops Jason's strength one below the top
+    'cards',     # a set counts once the game completes it from the card items and turns it in; the cards edit gives no
+                 # items (GitHub #121, PS5: every card marked found, the trophy stayed at 0 of 3)
 )
 
 
@@ -67,7 +69,7 @@ def _n(id, name, grade, req, reason, hidden=False):
     return Trophy(id, name, grade, hidden, req, None, reason)
 
 
-# The 55 launch trophies, in the game's list order. Settable ones (13) map to an existing edit; the rest give a reason.
+# The 55 launch trophies, in the game's list order. Settable ones (12) map to an existing edit; the rest give a reason.
 TROPHIES = (
     _n('vice_got_a_price', 'Vice Got a Price!', PLATINUM, 'Earn every other trophy in the game.', 'platinum'),
     _n('just_like_paradise', 'Just Like Paradise', BRONZE, 'Finish the opening mission, Gone Fishing.', 'story', hidden=True),
@@ -98,7 +100,13 @@ TROPHIES = (
     _n('spin_on_this', 'Spin On This!', BRONZE, "Finish Tyrone's last mission.", 'story', hidden=True),
     _s('positive_mental_attitude', 'Positive Mental Attitude', BRONZE, 'Meditate at every meditation spot.', ('line', 'meditation', None, 'count')),
     _s('fair_game', 'Fair Game', BRONZE, 'Hunt a unique animal for Bret.', ('line', 'bret', 1, 'count')),
-    _s('dont_touch_my_deck', "Don't Touch My Deck", SILVER, 'Collect and complete three full card sets.', ('line', 'cardsets', 3, 'count')),
+    # not 'line cardsets' since 1.50.0 (GitHub #121, BrokenGPU on a PS5): with all 480 cards marked found the
+    # Collections menu showed them, the cards still lay on the map, a set completed by picking up a duplicate kept the
+    # trophy at 0 of 3, and no card or card set was in the inventory to pawn. In the 100% save VIC, the one save with
+    # sets turned in, 39 cards have turnedInCounts 1 and numcollected.3207163f is 3: the game counts sets completed from
+    # the card items and turned in, which the cards edit can't give (which card key is which item is known for 3 cards,
+    # which card is in which set for none), so a set "minus one card" can't be built either.
+    _n('dont_touch_my_deck', "Don't Touch My Deck", SILVER, 'Collect and complete three full card sets.', 'cards'),
     _n('you_wainker', 'You WAiNKer!', SILVER, 'Use the WAiNK app at 100 different spots.', 'waink'),
     _s('one_last_thing', 'One Last Thing', BRONZE, "Complete 50 of the map's challenges.", ('line', 'challenges', 50, 'count')),
     _n('hot_together', 'Hot Together', BRONZE, 'Reach 4 stars with your partner, then lose the cops together.', 'oneoff'),

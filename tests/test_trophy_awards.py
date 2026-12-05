@@ -201,7 +201,7 @@ class Trophies(unittest.TestCase):
         self.assertFalse(by['personal_best']['settable'])
         self.assertEqual(by['personal_best']['reason'], 'gym')
         self.assertTrue(by['cunning_stunts']['tested'])
-        self.assertEqual(out['summary']['settable'], 13)
+        self.assertEqual(out['summary']['settable'], 12)
 
 
 class StatsMax(unittest.TestCase):
