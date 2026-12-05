@@ -1,0 +1,155 @@
+# Copyright (C) 2026 LotteWS. GNU GPL v3; see LICENSE.
+"""Own-account Xbox-app native broker. Credentials stay in the hidden broker process.
+
+Windows only. windows/launch_xbox_app_broker.ps1 starts windows/native_storage_broker.ps1 inside the Xbox app's package
+(Invoke-CommandInDesktopPackage), where the Xbox app's own sign-in can sign requests. The broker:
+- runs as the signed-in Windows user, never elevated, and installs or downloads nothing;
+- signs and sends only GETs of this account's Title Hub history (to find GTA VI) and requests under GTA VI's own
+  Connected Storage for this account (titlestorage.xboxlive.com/connectedstorage/users/xuid(<you>)/scids/<GTA VI>);
+- talks to this process over a named pipe only this Windows user can open, and exits when the pipe closes, or after a
+  minute if nothing connects. No token, cookie or password is written anywhere or passed to this process."""
+import io
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import time
+import uuid
+
+from .common import ToolError, read_json, require_gta6, target_metadata
+
+CREATE_NO_WINDOW = 0x08000000
+
+
+def powershell():
+    """Windows PowerShell by its full path, so a powershell.exe next to Save Garage or in the current folder is never run."""
+    exe = Path(os.environ.get('SystemRoot') or r'C:\Windows') / 'System32' / 'WindowsPowerShell' / 'v1.0' / 'powershell.exe'
+    if not exe.is_file():
+        raise ToolError('xbox_windows_required')
+    return str(exe)
+
+
+def broker_command(script, metadata, ready, pipe_name):
+    """The launcher's command line. Paths are ours (the data folder); still, none may hold a quote the launcher could
+    be confused by, and the pipe name is a fixed pattern."""
+    if not re.fullmatch(r'XboxSaveTransfer-[0-9a-f]{32}', pipe_name):
+        raise ToolError('Invalid broker pipe name')
+    for p in (script, metadata, ready):
+        if any(c in str(p) for c in '"\r\n\x00'):
+            raise ToolError('The data folder path holds a character the Xbox broker cannot use')
+    return [powershell(), '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script),
+            '-Metadata', str(metadata), '-Output', str(ready), '-PipeName', pipe_name]
+
+
+class NativeBroker:
+    def __init__(self, target=None, *, data_dir, scripts_dir):
+        from .common import write_json
+        if target:
+            self.target = require_gta6(target_metadata(target))
+            if not self.target['xuid']:
+                raise ToolError('Native broker requires a confirmed account XUID')
+        else:   # sign-in: the profile and Title Hub only; no storage address is usable with this all-zero SCID
+            self.target = {'xuid': '', 'scid': '00000000-0000-0000-0000-000000000000', 'pfn': ''}
+        script = Path(scripts_dir) / 'launch_xbox_app_broker.ps1'
+        if os.name != 'nt' or not script.is_file():
+            raise ToolError('xbox_windows_required')
+        self.stream = None
+        self.state = {}
+        self.job = Path(data_dir) / 'broker' / uuid.uuid4().hex
+        self.job.mkdir(parents=True)
+        try:
+            metadata, ready = self.job / 'target.json', self.job / 'state.json'
+            write_json(metadata, self.target)
+            self.pipe_name = 'XboxSaveTransfer-' + uuid.uuid4().hex
+            command = broker_command(script, metadata, ready, self.pipe_name)
+            launched = subprocess.run(command, capture_output=True, timeout=30, creationflags=CREATE_NO_WINDOW)
+            if launched.returncode:
+                raise ToolError('Could not start the native Xbox package-context broker')
+            self._connect(ready)
+        except BaseException:
+            self.close()
+            raise
+
+    def _connect(self, ready):
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            try:
+                state = read_json(ready)
+            except (FileNotFoundError, PermissionError, ValueError):
+                time.sleep(0.1)
+                continue
+            if state.get('errorType'):
+                raise ToolError('Native broker initialization failed: ' + str(state.get('hresult')))
+            if state.get('ready'):
+                # Connect first, so a refusal below can tell the broker to stop rather than leave it waiting.
+                raw = open('\\\\.\\pipe\\' + self.pipe_name, 'r+b', buffering=0)
+                self.stream = io.BufferedRWPair(raw, raw, 65536)
+                if ((self.target['xuid'] and state.get('xuid') != self.target['xuid']) or not state.get('server_profile_verified')
+                        or not re.fullmatch(r'\d{1,20}', str(state.get('xuid', '')))):
+                    raise ToolError('Native broker account/profile mismatch')
+                self.target['xuid'] = state['xuid']
+                self.state = state
+                return
+            time.sleep(0.1)
+        raise ToolError('Native broker startup timed out; no app login state inferred')
+
+    def exchange(self, payload):
+        if self.stream is None:
+            raise ToolError('Native broker connection is closed')
+        raw = json.dumps(payload, ensure_ascii=True, separators=(',', ':')).encode() + b'\n'
+        self.stream.write(raw)
+        self.stream.flush()
+        line = self.stream.readline()
+        if not line:
+            raise ToolError('Native broker disconnected; inspect the upload journal before retrying')
+        result = json.loads(line)
+        if result.get('native_error'):
+            raise ToolError('Native request failed: ' + str(result.get('hresult')) + ' / ' +
+                            str(result.get('stage')) + ' / ' + str(result.get('native_error')) + ' / ' +
+                            str(result.get('diagnostic', '')))
+        return result
+
+    def close(self):
+        if self.stream:
+            try:
+                self.exchange({'command': 'close'})
+            except (OSError, ValueError, ToolError):
+                pass
+            try:
+                self.stream.close()
+            except OSError:
+                pass
+            self.stream = None
+        # target.json and state.json hold the account's XUID and gamertag: they go with the session.
+        if getattr(self, 'job', None) is not None:
+            shutil.rmtree(self.job, ignore_errors=True)
+
+
+class NativeIdentity:
+    strategy = 'native'
+    signer = None
+    native_signing = True
+    sandbox = 'RETAIL'
+    relying_party = 'http://xboxlive.com'
+    device_present = None  # Native broker owns the actual device context; no invented token claims.
+
+    def __init__(self, broker):
+        self.broker = broker
+        self.xuid = broker.target['xuid']
+        self.token = self
+
+    def validate(self):
+        if self.broker.stream is None or not self.broker.state.get('server_profile_verified'):
+            raise ToolError('Native broker session is not authenticated')
+
+    def authorization_header(self):
+        # This marker is removed by Transport before the broker sees the request and is NEVER sent to a service.
+        return 'NativeBroker-PerRequest-Credentials'
+
+    def summary(self):
+        self.validate()
+        return {'xuid': self.xuid, 'gamertag': self.broker.state.get('gamertag'), 'strategy': 'native',
+                'server_profile_verified': True, 'signature': True, 'sandbox': self.sandbox,
+                'device_present': None, 'credential_source': 'current Windows Xbox app native broker'}

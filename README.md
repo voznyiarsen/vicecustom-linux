@@ -199,8 +199,8 @@ Transfer haven't been tested yet.
   VIctory's Saves folder, then F1, then IMPORT SAVE); for Whiplash, your backup with the save in it, to put in place of
   the `7952987A` folder with the game closed (Whiplash has no published import; a build with F1, then IMPORT SAVE, takes
   the VIctory zip); or just the slot's folder, for either. For an Xbox, the edited Save Game Data and Save Game Header
-  files, for PC builds. **Saves can't go back onto an Xbox console yet**: Xbox cloud storage refuses uploads from other
-  apps.
+  files, for PC builds. Xbox cloud storage refuses uploads from other apps, so the only way back onto an Xbox is the
+  experimental [Xbox cloud saves on Windows](#xbox-cloud-saves-on-windows-experimental) below.
 - **From an Xbox to a PS5:** on the Xbox, play and go back to the Home screen so the save reaches the cloud; download
   your own cloud save on a computer with a read-only tool such as
   [xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) (you sign in on Microsoft's own
@@ -212,6 +212,37 @@ Transfer haven't been tested yet.
   replaces in Garlic Manager (`sdimg_sce_sdmemory` for the Autosave, `sdimg_SAVEDATASARC0000` and up for manual saves),
   replace `memory.dat` or the `SARC` file in it with the download, under the same name, and unmount. Don't use **Export the
   file** for this: it gives the decrypted save, without the container the game reads.
+
+### Xbox cloud saves on Windows (experimental)
+
+From 1.50.0, on Windows, Save Garage can download GTA VI's cloud saves from your Xbox account and send edited ones
+back, thanks to [LotteWS](https://github.com/LotteWS) ([#120](https://github.com/NotHGM/save-garage/pull/120)).
+**Experimental: tested on an Xbox Series X by LotteWS, not tested by us.** On the Connect step, choose
+**Xbox Series X|S** (the choice is only there on Windows; Save Garage remembers it, and **Choose your console** changes
+it).
+
+1. Sign in to the Xbox app on this PC with the account you play GTA VI on. On the Xbox, save, close GTA VI and wait
+   for it to sync.
+2. Read Before you start, tick "I understand this is experimental, and I have a copy of my save", then click
+   **Check Xbox account** and **Use this account**.
+3. **Download saves** keeps a complete copy of GTA VI's cloud saves in the data folder (`xbox-cloud/downloads/<date>`),
+   untouched, with an editable copy next to it. **Save timestamped backup** copies it to a folder you choose.
+4. Edit the saves, then **Send to Xbox**. Save Garage checks that the cloud saves haven't changed since your download,
+   downloads a fresh backup of them (`xbox-cloud/transfers/`), replaces only the saves you edited, and reads them back
+   to check them. **Restore backup** puts back the saves from before the send (until you close Save Garage; the backup
+   stays in the data folder).
+5. Sending makes Microsoft close GTA VI if it is running on the Xbox, and you lose anything unsaved: save and close it
+   first.
+
+How it works: it uses the Xbox app's own sign-in on this PC. A PowerShell script (`engine/xbox_cloud/windows`) runs
+inside the Xbox app's package, as you and never as administrator, signs each request there and sends it; no password,
+token or cookie reaches Save Garage or is written to disk, and the script installs and downloads nothing. It reads only
+your gamertag and your game history (to find GTA VI), and reads or writes only GTA VI's own cloud storage (title
+`7952987A`). Microsoft doesn't offer this to other apps, so it may stop working at any time, and Microsoft doesn't
+support replacing cloud saves this way: use it at your own risk, with a copy of your save.
+
+LotteWS's tests on the Xbox: the BuckMe balance, Strength level 5, and Focus and Cardio level 4 worked; **9,999 sticky
+bombs and storing a police vehicle didn't**. Restoring a backup and editing an earlier download again weren't tested.
 
 ### Jailbroken PS5, or no Data Transfer (experimental)
 
@@ -324,6 +355,16 @@ From version 1.30.0, Save Garage also asks GitHub whether a new version is out (
 carries nothing about you, your PS5 or your saves.
 If you click Download the key file (for saves from other platforms), it downloads that one file from GitHub; that request
 carries nothing about you or your saves either.
+
+**Xbox cloud saves (Windows, experimental).** Only when you use them, Save Garage talks to Microsoft, signed in
+through the Xbox app on your PC (which gets that sign-in from Microsoft as it always does): `profile.xboxlive.com` for
+your gamertag, `titlehub.xboxlive.com` for your game history (to find GTA VI; other games in it are skipped and not
+kept), `titlestorage.xboxlive.com` for GTA VI's cloud saves (listed and downloaded, and replaced when you send), and,
+when you send, the `blob.core.windows.net` upload address Microsoft gives for each new file. Microsoft gets your Xbox
+sign-in (added by the Xbox app), your Xbox user ID (XUID) in those addresses, and the edited saves when you send.
+Nothing about your Xbox account goes anywhere else, and no password or token is kept. The downloads, backups and send
+records (which hold your XUID) stay in the data folder under `xbox-cloud`, and the gamertag and XUID are shown only
+to a page on this computer.
 
 ## Signing in to GarlicSaves
 
@@ -655,6 +696,7 @@ The app also links to **[xbox-cloud-save-downloader](https://github.com/ardax12/
 | **[bacedgod](https://github.com/bacedgod)** | The export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5. | [#109](https://github.com/NotHGM/save-garage/pull/109) |
 | **[HelloMoon-1](https://github.com/HelloMoon-1)** | PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix, and the plate and spot-picker ideas. | [#10](https://github.com/NotHGM/save-garage/pull/10), [#14](https://github.com/NotHGM/save-garage/pull/14), [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23), [#35](https://github.com/NotHGM/save-garage/pull/35), [#31](https://github.com/NotHGM/save-garage/issues/31), [#32](https://github.com/NotHGM/save-garage/pull/32), [#33](https://github.com/NotHGM/save-garage/pull/33), [#34](https://github.com/NotHGM/save-garage/pull/34), [#40](https://github.com/NotHGM/save-garage/pull/40), [#42](https://github.com/NotHGM/save-garage/pull/42), [#41](https://github.com/NotHGM/save-garage/pull/41) |
 | **[ImNotTom](https://github.com/ImNotTom)** | The PS5 Pro findings behind the send-back fix. | [#10](https://github.com/NotHGM/save-garage/pull/10) |
+| **[LotteWS](https://github.com/LotteWS)** | The experimental Xbox cloud transfer on Windows: downloading GTA VI's cloud saves from an Xbox and sending edited ones back, tested on an Xbox Series X. | [#120](https://github.com/NotHGM/save-garage/pull/120) |
 | **[marczukmichal](https://github.com/marczukmichal)** | The Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask's hash. | [#104](https://github.com/NotHGM/save-garage/issues/104), [#105](https://github.com/NotHGM/save-garage/pull/105), [#106](https://github.com/NotHGM/save-garage/pull/106), [#107](https://github.com/NotHGM/save-garage/pull/107) |
 | **[NexusRisen](https://github.com/NexusRisen)** | Fixes for cash stats, edit ordering and GarlicSaves outages, the plate idea, and the Wardrobe's tabs, body-slot previews, 3D model links, outfit photos and 18 more weapon pictures. | [#38](https://github.com/NotHGM/save-garage/pull/38), [#118](https://github.com/NotHGM/save-garage/pull/118) |
 | **[ShujiJaeger](https://github.com/ShujiJaeger)** | The strength, cardio and focus levels and the capacity bars. | [HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4), [#22](https://github.com/NotHGM/save-garage/pull/22) |
