@@ -5,6 +5,13 @@ images in this folder show Grand Theft Auto VI. GTA VI and everything shown in t
 Take-Two Interactive. They are not covered by Save Garage's licence (the GNU GPL v3): the GPL covers Save
 Garage's own code and drawings only.
 
+## Standout vehicle captures
+
+DKSus17 took the 53 images in `standouts/` on his own PlayStation 5 (firmware 14.40) on 4 December 2026, for pull
+request #92. Each is cropped and resized to 720 x 405 and, since 1.51.0, re-encoded as WebP. The file name is the
+catalogue's model and preset hashes. The Firebug Dominator has no photo yet, and the Valiant Tempesta's is not used
+(it is in the Police & emergency section).
+
 ## GTA VI artwork
 
 From Rockstar Games' GTA VI website, resized and re-encoded as WebP. GTA VI artwork (c) Rockstar Games.
