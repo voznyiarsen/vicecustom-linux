@@ -1722,6 +1722,70 @@ def police_models():
     return [mh for mh in MODELS if _police_build(mh) is not None]
 
 
+# POLICE AND EMERGENCY SECTION (1.51.0): the page's "Police & emergency" tab lists every look above, the two police looks
+# ("Police Tempesta", "Police '19 Buffalo") and every police variant, as cards in groups. The adds are exactly the ones
+# the rows of Add a car sent (police: true, record donor, and the variant key with experimental: true): nothing here
+# changes what is written or refused. Groups: fire_ems (kind ambulance or fire), slicktop (a police car with no roof
+# light bar part), sheriff_highway (a police look the game's data names for a sheriff's or highway patrol department:
+# none does yet, the game's vehicle data names no department, so it is empty until one is known), police (the rest of
+# the police cars) and other (any other kind).
+POLICE_GROUPS = ('police', 'sheriff_highway', 'slicktop', 'fire_ems', 'other')
+SHERIFF_HIGHWAY = frozenset()          # variant keys known to be a sheriff's or highway patrol look (none yet)
+# the two police looks, tested on the owner's PS5: 1.48.0, both arrive with the look and can be fuelled; 5 Dec 2026 (1.50.0),
+# a trackerless Police '19 Buffalo delivered and went into a mod shop, and Remove tracker on a police Tempesta worked
+POLICE_LOOK_PS5 = frozenset({0x1044926f, 0x36f2d2cf})
+
+
+def _police_group(kind, slicktop, key=None):
+    if kind in ('ambulance', 'fire'):
+        return 'fire_ems'
+    if kind != 'police':
+        return 'other'
+    if slicktop:
+        return 'slicktop'
+    return 'sheriff_highway' if key in SHERIFF_HIGHWAY else 'police'
+
+
+def _closest_config(mh):
+    """The game configuration a police look (Neon Tide's patrol list) matches best, by the share of parts it has with
+    each police variant of the model (each is one of the game's configurations): (config, share) or (None, 0)."""
+    have = set(gp.police_parts(mh) or ())
+    best = (None, 0.0)
+    for v in gpv.of_model(mh):
+        p = set(v['parts'])
+        share = len(have & p) / max(1, len(have | p))
+        if share > best[1]:
+            best = (v['config'], round(share, 3))
+    return best
+
+
+def police_looks():
+    """The cards of the Police & emergency section: every look the Garage adds with "police": true, in groups (POLICE
+    AND EMERGENCY SECTION in the module notes). Each card: id (the model for a police look, the variant key for a
+    variant), model, variant (None for a police look), label, model label and name, config (the game's configuration
+    number; for a police look the closest one, configExact False), kind, group, slicktop, roofBar (the roof light bar
+    parts), tested (on a PS5), experimental (added only with "experimental": true, as apply() requires) and standout."""
+    out = []
+    bars = {gp._joaat(n): n for v in gpv.VARIANTS for n in v['roof_bar']}
+    for mh in police_models():
+        cfg, share = _closest_config(mh)
+        roof = [bars[p] for p in gp.police_parts(mh) if p in bars]
+        out.append({'id': fl.hexid(mh), 'model': fl.hexid(mh), 'variant': None, 'label': 'Police %s' % model_label(mh),
+                    'modelLabel': model_label(mh), 'modelName': MODELS[mh]['name'], 'config': cfg, 'configExact': False,
+                    'configShare': share, 'kind': 'police', 'group': _police_group('police', not roof),
+                    'slicktop': not roof, 'roofBar': roof, 'tested': mh in POLICE_LOOK_PS5, 'experimental': False, 'standout': False})
+    for v in gpv.VARIANTS:
+        mh = v['model']
+        if mh in HELD_BACK or _police_build(mh, v['key']) is None:
+            continue
+        out.append({'id': fl.hexid(v['key']), 'model': fl.hexid(mh), 'variant': fl.hexid(v['key']), 'label': v['label'],
+                    'modelLabel': model_label(mh), 'modelName': v['model_name'], 'config': v['config'], 'configExact': True,
+                    'configShare': 1.0, 'kind': v['kind'], 'group': _police_group(v['kind'], v['slicktop'], v['key']),
+                    'slicktop': v['slicktop'], 'roofBar': list(v['roof_bar']), 'tested': v['ps5'] is not None,
+                    'experimental': True, 'standout': v['preset'] is not None})
+    return out
+
+
 def _is_police_look(row, recs, rec_by_id):
     """True when a vehicle row's record is a police look (POLICE LOOK in the module notes): it names a model with a
     police list here, under that model's own spec item, and its parts hold every one of gp.POLICE_MARKERS, which no
@@ -3238,6 +3302,7 @@ def read(b):
                               'note': d['note']} if d else None,
                     'editionCar': EDITIONS[mh]['edition'] if mh in EDITIONS else None})
     out['catalogue'] = cat
+    out['policeLooks'] = police_looks()                  # the Police & emergency section (POLICE AND EMERGENCY SECTION)
     # the Experimental special-vehicle set, in a fixed curated order: only the ones that still have a donor record, each
     # flagged with whether a PS5 has shown it. The UI offers these on their own, never mixed into the normal car list.
     out['special'] = [{'model': fl.hexid(mh), 'tested': mh in SPECIAL_PS5_TESTED}

@@ -289,6 +289,15 @@ View in 3D (`engine/models3d.py`, the page's `ui/viewer3d.js`). Static, no save 
   body: the page binds a skinned garment to its bones by name. `paint` lists parts of the material names that are the
   paint. The host must allow the page's origin (CORS).
 
+  Since 1.51.0 the page also reads the web3d export's format, `"format": "save-garage-web3d/1"` (`ui/garage3d.js`
+  readGarage, the Garage's 3D editor and View in 3D): `vehicles` keyed by model hash, each a `body` (files always shown),
+  `pieces` (`{key: {file, bytes, role}}`: wheels, brakes, switchable parts) and `configurations` (the game's, by number:
+  `pieces`, `body_hidden` nodes, `colour_rgb`, `paint_linear`, `emergency`), and `palettes` (the game's colour lists).
+  Materials named `*#paint` are the body paint. A high-detail tier, when the export adds one, is read from a vehicle's
+  `hd` (or `tiers.hd`) as another `body` and `pieces` with the same keys; a piece it lacks comes from the web tier. These
+  files are meshopt-compressed (`EXT_meshopt_compression`): the page decodes them with meshoptimizer's decoder
+  (`ui/vendor/meshoptimizer`), and only these: GTA VI Explorer's files are still refused with it.
+
 ### GET /api/models3d/file?f=<file>
 
 One of GTA VI Explorer's files, fetched now from `https://six.mics.dev/explorer/assets/glb/<file>` (curl, HTTPS only,
@@ -1306,6 +1315,15 @@ game's configuration number; `standout`: one of the Law & Order set). `read()` g
 key) and `policeVariantLabel` when its record holds 80% of a variant's own parts (of two, the one with more of them),
 and marks it `policeLook`. Tested on a PS5 in Save Garage's form for the three with `ps5` set; the others not yet (the
 Enforcer Coquette was also tested by someasshole, built TwistIt's way).
+
+**Police & emergency section (1.51.0).** `GET /api/garage` gives `policeLooks`, every look the Garage adds with
+`"police": true` (`garage.police_looks()`): `[{"id", "model", "variant", "label", "modelLabel", "modelName", "config",
+"configExact", "configShare", "kind", "group", "slicktop", "roofBar", "tested", "experimental", "standout"}]`. `variant`
+is null for the two police looks (the Police Tempesta and Police '19 Buffalo), whose `config` is the closest game
+configuration by shared parts (`configExact` false). `group`: `police`, `sheriff_highway` (none yet: the game's data
+names no department), `slicktop`, `fire_ems` or `other`. `tested`: tested on a PS5 (the two police looks, the Enforcer
+Coquette, the Valiant Tempesta and the '19 Buffalo slicktop, configuration 7). `experimental`: added only with
+`"experimental": true`, as above. The page's cards send exactly the adds above; nothing new is written or refused.
 
 **Tracker removal (experimental, tested on PS5).** `"tracker": true` writes the values Randy's optional mission
 "¡Dale Mamba!" (task `e3d0f7e5`) writes when it unlocks the removal of advanced trackers, so a mod shop customises a car

@@ -1164,7 +1164,7 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 
 /* Segmented Garage sub-tabs */
 .ga-tabs {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; padding: .35rem;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; padding: .35rem;
   margin-bottom: var(--sg-space-5); border-radius: var(--sg-radius-md);
   background: var(--sg-surface-sunken); border: 1px solid var(--sg-line-1);
 }
@@ -1621,6 +1621,7 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 }
 @media (max-width: 780px) {
   .ga-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ga-tabs > .ga-tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .ga-tab-lbl { white-space: normal; overflow: visible; text-align: center; min-width: 0; }
   .ga-vcard.is-open .ga-vcard-top { grid-template-columns: minmax(0, 1fr); }
 }
@@ -2584,6 +2585,41 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .m3d-tools .btn { flex: 1 1 calc(50% - var(--sg-space-2)); justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .m3d-spin .icon { animation-duration: 3s; } }
+
+/* Garage, Police & emergency (1.51.0): the 3D editor above the cards (one showroom stage, kept across redraws), the
+   groups and the cards. The stage is wide on a desktop and square-ish on a phone; the controls wrap under it */
+.gp-editor { display: grid; gap: var(--sg-space-2); padding: var(--sg-space-4); margin-bottom: var(--sg-space-5);
+  border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); min-width: 0; }
+.gp-ed-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem var(--sg-space-3); }
+.gp-ed-head .ga-sub { margin: 0; }
+.gp-ed-name { font-weight: 650; overflow-wrap: anywhere; }
+.gp-stage-wrap { position: relative; }
+.gp-stage { aspect-ratio: 16 / 8; max-height: 58vh;
+  background: radial-gradient(80% 70% at 50% 40%, rgb(255 255 255 / .12), transparent 72%), linear-gradient(#24262c, #121317); }
+.gp-poster { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .4rem; padding: var(--sg-space-3); text-align: center; }
+.gp-poster .note { margin: 0; max-width: 34rem; }
+.gp-paint { display: grid; gap: .35rem; }
+.gp-paint-lbl { font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.gp-swatches { display: flex; flex-wrap: wrap; gap: .35rem; }
+.gp-sw { width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 2px solid rgb(255 255 255 / .25); background: var(--sw); cursor: pointer; padding: 0;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .35); }
+.gp-sw[aria-checked="true"] { border-color: var(--sg-text-1); box-shadow: 0 0 0 2px var(--sg-flamingo), inset 0 0 0 1px rgb(0 0 0 / .35); }
+.gp-sw:disabled { opacity: .45; cursor: default; }
+.gp-sw:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.gp-group { margin-top: var(--sg-space-4); }
+.gp-group .ga-sub .n { color: var(--sg-text-3); font-weight: 600; font-variant-numeric: tabular-nums; }
+.gp-card.is-sel { border-color: rgb(70 222 214 / .7); }
+.gp-card .ga-card-foot { display: grid; grid-template-columns: 1fr 1fr; }
+.gp-card .ga-card-foot .btn { white-space: nowrap; padding-inline: .5rem; }
+.gp-hint { margin-bottom: var(--sg-space-3); }
+@media (max-width: 420px) {
+  .gp-editor { padding: var(--sg-space-3); }
+  .gp-stage { aspect-ratio: 4 / 3; }
+  .gp-tools .btn { flex: 1 1 calc(50% - var(--sg-space-2)); justify-content: center; }
+  .gp-opts .m3d-opt { flex: 1 1 100%; display: grid; gap: .25rem; }
+  .gp-opts select { min-width: 0; width: 100%; }
+  .gp-card .ga-card-foot { grid-template-columns: 1fr; }
+}
 
 /* ================================================================ the update prompt (1.49.0): the masthead's version pill
    (lit with a sunset dot while a new version waits) and a modal <dialog> like Support's: the version, its release notes

@@ -18,7 +18,10 @@ TWO SOURCES, BOTH OPTIONAL
 
 check_glb is the same check the page's viewer (ui/viewer3d.js) runs on every file before it parses it: a glTF 2.0
 binary whose buffers and images are all inside the file (no URI, so nothing else is loaded from anywhere), with no
-extension that needs a decoder (Draco, meshopt, Basis), none of which is bundled.
+extension that needs a decoder (Draco, meshopt, Basis). The one exception is the page's own: the Save Garage assets
+(the web3d export, manifest format "save-garage-web3d/1") are meshopt-compressed, so the viewer bundles meshoptimizer's
+decoder (ui/vendor/meshoptimizer, MIT) and lets EXT_meshopt_compression through for those files only. GTA VI
+Explorer's files, the ones this module fetches, never use it, and check_glb still refuses it.
 """
 import json
 import re
@@ -204,10 +207,14 @@ def page_csp(html, cfg):
               for m in IMPORTMAP.finditer(html)]
     connect = ["'self'", 'blob:']
     o = origin_of(settings(cfg)['assetsBase'])
+    script = ["'self'"] + hashes
     if o:
         connect.append(o)
+        # the Save Garage assets are meshopt-compressed: the decoder (ui/vendor/meshoptimizer) compiles its own
+        # WebAssembly, which needs 'wasm-unsafe-eval' (WebAssembly only: JavaScript eval stays refused)
+        script.append("'wasm-unsafe-eval'")
     return '; '.join([
-        "default-src 'self'", "script-src 'self' %s" % ' '.join(hashes) if hashes else "script-src 'self'",
+        "default-src 'self'", 'script-src ' + ' '.join(script),
         "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'",
         'connect-src ' + ' '.join(connect), "media-src 'self'", "worker-src 'none'", "object-src 'none'", "base-uri 'none'",
         "form-action 'self'", "frame-ancestors 'none'"])
