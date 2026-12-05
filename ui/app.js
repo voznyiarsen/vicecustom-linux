@@ -7914,6 +7914,36 @@
   const tpx = file => ((S.tpx ||= {})[file] ||= {});
   const tpTeleport = s => S.world[s.file]?.teleport;
   const tpGround = () => S.tpData?.d?.ground;
+  // the map's three views: the pause-menu style flat map and its tilted 3D version (teleport-gamemap.js), and the
+  // detailed 3D map; the choice is kept in this browser. Phones start on the flat one; without WebGL it is the only one.
+  const TP_VIEW_KEY = 'save-garage-teleport-view';
+  const TP_VIEWS = [['game2d', 'Game map (2D)'], ['game3d', 'Game map (3D)'], ['detail', 'Detailed 3D']];
+  const tpGL = () => (S.tpGL ??= (() => { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch { return false; } })());
+  function tpView() {
+    if (!S.tpView) {
+      let v = '';
+      try { v = localStorage.getItem(TP_VIEW_KEY) || ''; } catch { /* storage off */ }
+      S.tpView = TP_VIEWS.some(([k]) => k === v) ? v : (window.matchMedia?.('(max-width: 40rem)').matches ? 'game2d' : 'detail');
+    }
+    return tpGL() ? S.tpView : 'game2d';
+  }
+  // another view: the old map goes, the new one opens on the same place
+  function tpSwitch(v) {
+    if (!TP_VIEWS.some(([k]) => k === v) || v === tpView()) return;
+    S.tpView = v;
+    try { localStorage.setItem(TP_VIEW_KEY, v); } catch { /* this page only */ }
+    if (S.tpMap?.dispose) { S.tpStart = S.tpMap.where?.() || null; S.tpMap.dispose(); }
+    S.tpMap = null;
+    S.mainKey = ''; renderMain();
+  }
+  function tpHelp() {
+    const mode = S.tpMap?.mode || (tpView() === 'detail' ? '3d' : tpView());
+    const kb = 'With the keyboard: the arrow keys move the marker (with Shift, further), plus and minus zoom, T looks straight down and 0 shows the whole map.';
+    const no3d = tpGL() ? '' : 'This browser can’t show 3D maps, so only the flat game map is offered. ';
+    if (mode === 'game2d') return no3d + 'Click or tap the map to place the marker. Drag to move the map, and use the mouse wheel or pinch to zoom. With the keyboard: the arrow keys move the marker (with Shift, further), plus and minus zoom and 0 shows the whole map.';
+    if (mode === '2d') return 'This browser can’t show the 3D map, so this is a flat relief map. Click or tap the map to place the marker. Drag to move the map, and use the mouse wheel or pinch to zoom. ' + kb;
+    return 'Click or tap the map to place the marker. Drag to move the map, drag with the right mouse button or two fingers to turn it, and use the mouse wheel or pinch to zoom. ' + kb;
+  }
   function panelTeleport(s) {
     const P = tpTeleport(s);
     const head = `<div class="section-head"><h2>Teleport</h2>${riskTag('tpOnce')}
@@ -7934,19 +7964,22 @@
     const wait = D?.failed ? `<div class="tpm-wait callout danger">The map couldn’t be loaded. The named spots and the custom position below still work.</div>`
       : `<div class="tpm-wait">${ic('spinner')}<span>Loading the map…</span></div>`;
     const key = (cls, text) => `<li><span class="tpm-key ${cls}" aria-hidden="true"></span>${text}</li>`;
+    const view = tpView(), mode = S.tpMap?.mode, game = mode ? /^game/.test(mode) : view !== 'detail', flat = mode ? mode === 'game2d' || mode === '2d' : view === 'game2d';
     return `${head}
       <div class="callout">Experimental, and it doesn’t fully work yet. Street markers loaded on a PS5 in the owner’s test, but a rooftop or upper-floor marker can load the player under a bridge or an overpass instead. ${who === 'Jason' ? 'Only Jason, the character this save was made as, moves.' : 'Only Lucia, the character this save was made as, moves.'} The save keeps a position for that character alone. Inside a building, or somewhere only open during a mission, the game may not let them in. A save made during a mission may put them back where the mission needs them. The car they parked stays where it was. Keep a backup.</div>
       <div class="tp-grid">
         <div class="tpm">
+          <fieldset class="tp-view"><legend class="vh">Map view</legend>${TP_VIEWS.map(([k, label]) => `<label><input type="radio" name="tp-view" value="${k}" data-tp-view ${view === k ? 'checked' : ''} ${k !== 'game2d' && !tpGL() ? 'disabled' : ''}><span>${label}</span></label>`).join('')}</fieldset>
           <div class="tpm-bar" role="group" aria-label="Map">
             <button class="btn small" data-act="tpm-zoom" data-z="in" aria-label="Zoom in">${ic('plus')}</button><button class="btn small" data-act="tpm-zoom" data-z="out" aria-label="Zoom out">${ic('minus')}</button>
-            <button class="btn small" data-act="tpm-zoom" data-z="top">Top-down</button><button class="btn small" data-act="tpm-zoom" data-z="now">Where it loads in now</button><button class="btn small" data-act="tpm-zoom" data-z="fit">Whole map</button>
+            ${flat ? '' : '<button class="btn small" data-act="tpm-zoom" data-z="top">Top-down</button>'}<button class="btn small" data-act="tpm-zoom" data-z="now">Where it loads in now</button><button class="btn small" data-act="tpm-zoom" data-z="fit">Whole map</button>
             <fieldset class="tp-level"><legend class="vh">Height</legend>${TP_LEVELS.map(([k, label]) => `<label><input type="radio" name="tp-level" value="${k}" data-tp-level ${tpLevel(st) === k ? 'checked' : ''}><span>${label}</span></label>`).join('')}</fieldset>
           </div>
           <div class="tpm-box" data-tpm-host>${S.tpMap ? '' : wait}</div>
-          <p class="note" id="tpm-help">${S.tpMap?.mode === '2d' ? 'This browser can’t show the 3D map, so this is a flat relief map. ' : ''}Click or tap the map to place the marker. Drag to move the map, ${S.tpMap?.mode === '2d' ? '' : 'drag with the right mouse button or two fingers to turn it, '}and use the mouse wheel or pinch to zoom. With the keyboard: the arrow keys move the marker (with Shift, further), plus and minus zoom, T looks straight down and 0 shows the whole map.</p>
+          <p class="note" id="tpm-help">${tpHelp()}</p>
           <p class="vh" id="tpm-live" role="status" aria-live="polite"></p>
-          <ul class="tpm-legend">${key('k-pin', 'The marker')}${key('k-now', 'Where the save loads in now')}${key('k-spot', 'Named spots')}${key('k-motorway', 'Motorways')}${key('k-road', 'Main roads')}${key('k-street', 'Streets')}${key('k-building', 'Buildings')}${key('k-shallow', 'Shallow to deep water')}</ul>
+          <ul class="tpm-legend">${game ? key('k-gpin', 'The marker') + key('k-gnow', 'Where the save loads in now') + key('k-gspot', 'Named spots') + key('k-ghwy', 'Highways') + key('k-gstreet', 'Streets') + key('k-gblock', 'Buildings') + key('k-gpark', 'Parks') + key('k-gwater', 'Shallow to deep water')
+            : key('k-pin', 'The marker') + key('k-now', 'Where the save loads in now') + key('k-spot', 'Named spots') + key('k-motorway', 'Motorways') + key('k-road', 'Main roads') + key('k-street', 'Streets') + key('k-building', 'Buildings') + key('k-shallow', 'Shallow to deep water')}</ul>
         </div>
         <div class="tp-side">
           <div class="tp-read" id="tp-read">${tpReadout(s, P, st, t)}</div>
@@ -8039,7 +8072,7 @@
     const st = tpx(file), r = st.res;
     M.setMarker(st.m ? {x: st.m.x, y: st.m.y, z: r ? r.z - P.lift : 0, bad: !!st.problem} : null);
     M.setNow(P.position || null);
-    if (M.spotsFor !== file) { M.setSpots(P.spots.map(x => ({id: x.id, x: x.x, y: x.y, z: x.z - (x.kind === 'ground' ? P.lift : 0)}))); M.spotsFor = file; }
+    if (M.spotsFor !== file) { M.setSpots(P.spots.map(x => ({id: x.id, x: x.x, y: x.y, z: x.z - (x.kind === 'ground' ? P.lift : 0), kind: x.kind}))); M.spotsFor = file; }
   }
   // the parts that change as the marker moves, without drawing the tab again (the map keeps its focus and its view)
   function tpRedraw(file, announce) {
@@ -8089,8 +8122,10 @@
       if (!S.tpMap) {
         const P = tpTeleport(slotOf(S.slot) || {});
         S.tpMap = {mode: 'loading'};
-        if (!S.models3d) await m3dLoad().catch(() => {});  // the Save Garage assets address: the game's city models for the map, when it has them
+        if (!S.models3d && tpView() === 'detail') await m3dLoad().catch(() => {});  // the Save Garage assets address: the game's city models for the detailed map, when it has them
+        const start = S.tpStart; S.tpStart = null;
         S.tpMap = await S.tpData.m.createMap(host, S.tpData.d, {
+          view: tpView(), start,
           assetsBase: S.models3d?.assets?.base || '',
           describedBy: 'tpm-help', label: {role: T('map'), name: 'Teleport map of Leonida'},   // the name is translated on the page, as it changes language
           onPick: (x, y) => tpSetMarker(S.slot, x, y),
@@ -8103,7 +8138,7 @@
             tpSetMarker(S.slot, x, y);
             S.tpMap.keepInView(x, y);
           }});
-        if (S.tpMap.mode === '2d') { S.tpMounting = false; S.mainKey = ''; renderMain(); return; }   // the help text for the flat map
+        S.tpMounting = false; S.mainKey = ''; renderMain(); return;   // the help text, the legend and the buttons for this view
       }
       const h = $('[data-tpm-host]');
       if (h && S.tpMap.el && S.tpMap.el.parentNode !== h) { h.querySelector('.tpm-wait')?.remove(); h.append(S.tpMap.el); }
@@ -10975,6 +11010,7 @@
     if (el.id === 'ga-standout-garage') { S.ga.standoutGarage = el.value; S.ga.standoutSpot = ''; gaRender(); return; }
     if (el.id === 'ga-standout-spot') { S.ga.standoutSpot = el.value; return; }
     if (el.dataset.worldProfile !== undefined) { onProfilePick(el); return; }   // World: the criminal profile pick
+    if (el.dataset.tpView !== undefined) { tpSwitch(el.value); return; }   // Teleport: the game map (2D or 3D) or the detailed 3D map
     if (el.dataset.tpLevel !== undefined) {         // Teleport: street level, lowest level or upper floor, for the marker as it is and the next one
       const st = tpx(S.slot);
       st.level = el.value;
