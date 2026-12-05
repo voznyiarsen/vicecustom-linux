@@ -404,13 +404,48 @@ class MapFiles(unittest.TestCase):
     def test_sizes_and_names(self):
         d = pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'map'
         files = sorted(f.name for f in d.iterdir())
-        self.assertEqual(files, ['ground.bin.gz', 'leonida.json', 'relief.webp', 'world.bin.gz'])
-        self.assertLess(sum((d / f).stat().st_size for f in files), 3 * 1024 * 1024)
+        self.assertEqual(files, ['ground.bin.gz', 'land.webp', 'leonida.json', 'world.bin.gz'])
+        self.assertLess(sum((d / f).stat().st_size for f in files), 5 * 1024 * 1024)
         meta = json.loads((d / 'leonida.json').read_text('utf-8'))
         for f, n in meta['files'].items():
             self.assertEqual((d / f).stat().st_size, n, f)
         self.assertEqual([a['name'] for a in meta['areas']], list(teleportdata.AREA_ORDER))
         self.assertEqual((meta['ground']['xMin'], meta['ground']['yMax']), (teleport.grid()['x_min'], teleport.grid()['y_max']))
+        # 1.51.0: the map's picture covers the ground grid; the game's place names, with the five counties
+        L, g = meta['land'], meta['ground']
+        self.assertTrue(L['xMin'] <= g['xMin'] and L['xMax'] >= g['xMax'] and L['yMin'] <= g['yMin'] and L['yMax'] >= g['yMax'])
+        kinds = {}
+        for p in meta['places']:
+            kinds.setdefault(p['kind'], []).append(p['name'])
+            self.assertTrue(g['xMin'] <= p['x'] <= g['xMax'] and g['yMin'] <= p['y'] <= g['yMax'], p)
+        self.assertEqual(sorted(kinds['county']), ['Kelly County', 'Leonard County', 'Lummox County', 'Mariana County', 'Vice-Dale County'])
+        self.assertIn('Vice City', kinds['town'])
+        self.assertEqual([r['kind'] for r in meta['roads']], [0, 1, 2, 3, 4, 5])
+
+    def test_world_parses(self):
+        """world.bin.gz (version 2) as the page reads it: every part used up, the buildings on the picture's grid."""
+        import gzip, struct
+        d = pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'map'
+        b = gzip.decompress((d / 'world.bin.gz').read_bytes())
+        meta = json.loads((d / 'leonida.json').read_text('utf-8'))
+        self.assertEqual(b[:4], b'SGWD')
+        self.assertEqual(struct.unpack_from('<H', b, 4)[0], 2)
+        tw, th = struct.unpack_from('<HH', b, 6)
+        o = 6 + 16 + 2 * tw * th
+
+        def lines(o, dims):
+            n = struct.unpack_from('<I', b, o + 8)[0]
+            counts = struct.unpack_from('<%dH' % n, b, o + 12)
+            return o + 12 + 2 * n + sum(counts) * 2 * dims
+        o = lines(o, 2)
+        layers = b[o]; o += 1
+        self.assertEqual(layers, len(meta['roads']))
+        for k in range(layers):
+            o = lines(o + 1, 3)
+        o = lines(o, 2)
+        x_min, y_max, n = struct.unpack_from('<iiI', b, o)
+        self.assertEqual((x_min, y_max, n), (meta['land']['xMin'], meta['land']['yMax'], meta['land']['buildings']))
+        self.assertEqual(len(b), o + 12 + n * (2 + 2 + 1 + 1 + 1 + 2))
 
     def test_three_js_vendored(self):
         v = pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'vendor' / 'three'
