@@ -35,10 +35,16 @@ links to its file page and names its uploader.
 - AdB FRA (`adb-fra-192.webp`, weaponspec_autorifle_battle_default): [File:FRA-GTAVI.png](https://gta.wiki/w/File:FRA-GTAVI.png), uploaded by Mr kai5476
 - AdB M350 (`adb-m350-192.webp`, weaponspec_heavy_combatmg_default): [File:M350-GTAVI.png](https://gta.wiki/w/File:M350-GTAVI.png), uploaded by Mr kai5476
 - AdB PD-90 (`adb-pd-90-192.webp`, weaponspec_smg_assault_default): [File:PD-90-GTAVI.png](https://gta.wiki/w/File:PD-90-GTAVI.png), uploaded by Mr kai5476
+- Arras Bullhead (`arras-bullhead-192.webp`, weaponspec_launched_speargun_default): [File:Bullhead-GTAVI.png](https://gta.wiki/w/File:Bullhead-GTAVI.png), uploaded by Lucas7yoshi
+- Assassin Nipper .38 (`nipper-38-assassin-192.webp`, weaponkit_pistol_civilian_excon_puzzbwsb_01): [File:Nipper38-GTAVI-Variants-Assassin.png](https://gta.wiki/w/File:Nipper38-GTAVI-Variants-Assassin.png), uploaded by Lucas7yoshi
 - Bat (`bat-192.webp`, weaponspec_melee_bat_default): [File:BASEBALLBAT-GTAVI.png](https://gta.wiki/w/File:BASEBALLBAT-GTAVI.png), uploaded by Mr kai5476
 - Brass Knuckles (`brass-knuckles-192.webp`, weaponspec_melee_knuckle_default): [File:BRASSKNUCKLES-GTAVI.png](https://gta.wiki/w/File:BRASSKNUCKLES-GTAVI.png), uploaded by Mr kai5476
 - Bushcraft Knife (`bushcraft-knife-192.webp`, weaponspec_melee_knife_fixed): [File:BUSHCRAFTKNIFE-GTAVI.png](https://gta.wiki/w/File:BUSHCRAFTKNIFE-GTAVI.png), uploaded by Mr kai5476
 - BZI Vatra (`bzi-vatra-192.webp`, weaponspec_smg_heavy_default): [File:VATRA-GTAVI.png](https://gta.wiki/w/File:VATRA-GTAVI.png), uploaded by Mr kai5476
+- Clunker 556 (`duke-556-clunker-192.webp`, weaponkit_autorifle_carbine_reward_kolt_01): [File:556-GTAVI-Variants-Clunker.png](https://gta.wiki/w/File:556-GTAVI-Variants-Clunker.png), uploaded by Lucas7yoshi
+- Cockroach Xtreme 556 (`duke-556-cockroach-xtreme-192.webp`, weaponkit_autorifle_carbine_excon_discopsu_01): [File:556-GTAVI-Variants-CockroachXtreme.png](https://gta.wiki/w/File:556-GTAVI-Variants-CockroachXtreme.png), uploaded by Lucas7yoshi
+- Coil Shocker (`coil-shocker-192.webp`, weaponspec_special_stungun_default): [File:Shocker-GTAVI.png](https://gta.wiki/w/File:Shocker-GTAVI.png), uploaded by Lucas7yoshi
+- Cold War 556 (`duke-556-cold-war-192.webp`, weaponkit_autorifle_carbine_excon_puzzbwsh_01): [File:556-GTAVI-Variants-ColdWar.png](https://gta.wiki/w/File:556-GTAVI-Variants-ColdWar.png), uploaded by Lucas7yoshi
 - Combat Knife (`combat-knife-192.webp`, weaponspec_melee_knife_combat): [File:COMBATKNIFE-GTAVI.png](https://gta.wiki/w/File:COMBATKNIFE-GTAVI.png), uploaded by Mr kai5476
 - Deever Tech DSG (`deever-tech-dsg-192.webp`, weaponspec_smg_tactical_default): [File:DSG-GTAVI.png](https://gta.wiki/w/File:DSG-GTAVI.png), uploaded by Mr kai5476
 - Deever Tech GLR40 (`deever-tech-glr40-192.webp`, weaponspec_launched_grenade_default): [File:GLR40-GTAVI.png](https://gta.wiki/w/File:GLR40-GTAVI.png), uploaded by Mr kai5476
@@ -61,6 +67,7 @@ links to its file page and names its uploader.
 - Girardi Verro (`girardi-verro-192.webp`, weaponspec_shotgun_semiauto_short): [File:VERRO-GTAVI.png](https://gta.wiki/w/File:VERRO-GTAVI.png), uploaded by Mr kai5476
 - Goodwin Comshot 12 (`goodwin-comshot-12-192.webp`, weaponspec_shotgun_assault_default): [File:COMSHOT12-GTAVI.png](https://gta.wiki/w/File:COMSHOT12-GTAVI.png), uploaded by Mr kai5476
 - Goodwin LMG 6 (`goodwin-lmg-6-192.webp`, weaponspec_heavy_gpmg_default): [File:LMG6-GTAVI.png](https://gta.wiki/w/File:LMG6-GTAVI.png), uploaded by Mr kai5476
+- GRX 556 (`duke-556-grx-192.webp`, weaponkit_autorifle_carbine_reward_cmp_wpnex_02): [File:556-GTAVI-Variants-GRX.png](https://gta.wiki/w/File:556-GTAVI-Variants-GRX.png), uploaded by Lucas7yoshi
 - Hawk & Little .38 (`hawk-little-38-192.webp`, weaponspec_revolver_civilian_default): [File:POINT38-GTAVI.png](https://gta.wiki/w/File:POINT38-GTAVI.png), uploaded by Mr kai5476
 - Hawk & Little Mediator (`hawk-little-mediator-192.webp`, weaponspec_tacrifle_carbine_default): [File:MEDIATOR-GTAVI.png](https://gta.wiki/w/File:MEDIATOR-GTAVI.png), uploaded by Mr kai5476
 - Hawk & Little Morgan (`hawk-little-morgan-192.webp`, weaponspec_revolver_long_default): [File:Morgan-GTAVI-StoreMenu.png](https://gta.wiki/w/File:Morgan-GTAVI-StoreMenu.png), uploaded by Grade Echo
@@ -69,14 +76,22 @@ links to its file page and names its uploader.
 - Hillinger M306 (`hillinger-m306-192.webp`, weaponspec_tacrifle_marksman_default): [File:M306-GTAVI.png](https://gta.wiki/w/File:M306-GTAVI.png), uploaded by Mr kai5476
 - Hillinger M306 TMR (`hillinger-m306-tmr-192.webp`, weaponspec_tacrifle_marksman_adv): [File:M306TMR-GTAVI.png](https://gta.wiki/w/File:M306TMR-GTAVI.png), uploaded by Mr kai5476
 - Hunting Knife (`hunting-knife-192.webp`, weaponspec_melee_knife_default): [File:HUNTINGKNIFE-GTAVI.png](https://gta.wiki/w/File:HUNTINGKNIFE-GTAVI.png), uploaded by Mr kai5476
+- Kingfishers W-22 (`w22-kingfishers-192.webp`, weaponkit_tacrifle_sporting_reward_kfish_01): [File:W22-GTAVI-Variants-Kingfishers.png](https://gta.wiki/w/File:W22-GTAVI-Variants-Kingfishers.png), uploaded by Lucas7yoshi
 - Klose K17 (`klose-k17-192.webp`, weaponspec_pistol_polymer_default): [File:K17-GTAVI.png](https://gta.wiki/w/File:K17-GTAVI.png), uploaded by Mr kai5476
 - Klose K17 MCD (`klose-k17-mcd-192.webp`, weaponspec_pistol_polymer_auto): [File:K17MCD-GTAVI.png](https://gta.wiki/w/File:K17MCD-GTAVI.png), uploaded by Mr kai5476
+- Kolt & Associates 556 (`duke-556-kolt-associates-192.webp`, weaponkit_autorifle_carbine_reward_kolt_02): [File:556-GTAVI-Variants-KoltAssociates.png](https://gta.wiki/w/File:556-GTAVI-Variants-KoltAssociates.png), uploaded by Lucas7yoshi
 - Kozlov Hind (`kozlov-hind-192.webp`, weaponspec_autorifle_assault_short): [File:HIND-GTAVI.png](https://gta.wiki/w/File:HIND-GTAVI.png), uploaded by Mr kai5476
 - Kozlov KVGA-12 (`kozlov-kvga-12-192.webp`, weaponspec_shotgun_auto_default): [File:KVGA-GTAVI.png](https://gta.wiki/w/File:KVGA-GTAVI.png), uploaded by Mr kai5476
 - Kozlov KZ-59 (`kozlov-kz-59-192.webp`, weaponspec_autorifle_assault_default): [File:KZ59-GTAVI.png](https://gta.wiki/w/File:KZ59-GTAVI.png), uploaded by Mr kai5476
+- Low Point Nipper .38 (`nipper-38-low-point-192.webp`, weaponkit_pistol_civilian_character_lucia_prologue): [File:Nipper38-GTAVI-Variants-LowPoint.png](https://gta.wiki/w/File:Nipper38-GTAVI-Variants-LowPoint.png), uploaded by Lucas7yoshi
+- Mahi Nipper .38 (`nipper-38-mahi-192.webp`, weaponkit_pistol_civilian_shop_featured_01): [File:Nipper38-GTAVI-Variants-Mahi.png](https://gta.wiki/w/File:Nipper38-GTAVI-Variants-Mahi.png), uploaded by Lucas7yoshi
 - Mason & Keen Longshot (`mason-keen-longshot-192.webp`, weaponspec_shotgun_double_default): [File:LONGSHOT-GTAVI.png](https://gta.wiki/w/File:LONGSHOT-GTAVI.png), uploaded by Mr kai5476
 - Mason & Keen Shortstraw (`mason-keen-shortstraw-192.webp`, weaponspec_shotgun_double_short): [File:SHORTSTRAW-GTAVI.png](https://gta.wiki/w/File:SHORTSTRAW-GTAVI.png), uploaded by Mr kai5476
 - Molotov (`molotov-192.webp`, weaponspec_thrown_molotov_default): [File:Molotov-GTAVI-AnExtendedLook-HUDIcon.png](https://gta.wiki/w/File:Molotov-GTAVI-AnExtendedLook-HUDIcon.png), uploaded by TurboLight
+- Mossy Mediator (`mediator-mossy-192.webp`, weaponkit_tacrifle_carbine_shop_featured_01): [File:Mediator-GTAVI-Variants-Mossy.png](https://gta.wiki/w/File:Mediator-GTAVI-Variants-Mossy.png), uploaded by Lucas7yoshi
+- Raul's CQB 556 (`duke-556-rauls-cqb-192.webp`, weaponkit_autorifle_carbine_character_raul_01): [File:556-GTAVI-Variants-RaulsCQB.png](https://gta.wiki/w/File:556-GTAVI-Variants-RaulsCQB.png), uploaded by Lucas7yoshi
+- Raul's Heist 556 (`duke-556-rauls-heist-192.webp`, weaponkit_autorifle_carbine_character_raul_02): [File:556-GTAVI-Variants-RaulsHeist.png](https://gta.wiki/w/File:556-GTAVI-Variants-RaulsHeist.png), uploaded by Lucas7yoshi
+- Redneck W-22 (`w22-redneck-192.webp`, weaponkit_tacrifle_sporting_excon_discotif_01): [File:W22-GTAVI-Variants-Redneck.png](https://gta.wiki/w/File:W22-GTAVI-Variants-Redneck.png), uploaded by Lucas7yoshi
 - Schlamm DRX (`schlamm-drx-192.webp`, weaponspec_pistol_tactical_default): [File:DRX-GTAVI.png](https://gta.wiki/w/File:DRX-GTAVI.png), uploaded by Mr kai5476
 - Schlamm DW-9 (`schlamm-dw-9-192.webp`, weaponspec_smg_combatpdw_default): [File:DW9-GTAVI.png](https://gta.wiki/w/File:DW9-GTAVI.png), uploaded by Mr kai5476
 - Scorpio Akulus (`scorpio-akulus-192.webp`, weaponspec_revolver_heavy_default): [File:AKULUS-GTAVI.png](https://gta.wiki/w/File:AKULUS-GTAVI.png), uploaded by Mr kai5476
@@ -85,9 +100,11 @@ links to its file page and names its uploader.
 - Shrewsbury Hobo (`shrewsbury-hobo-192.webp`, weaponspec_shotgun_sbs_short): [File:HOBO-GTAVI.png](https://gta.wiki/w/File:HOBO-GTAVI.png), uploaded by Mr kai5476
 - Shrewsbury SM-69 (`shrewsbury-sm-69-192.webp`, weaponspec_sniper_hunter_default): [File:SM69-GTAVI.png](https://gta.wiki/w/File:SM69-GTAVI.png), uploaded by Mr kai5476
 - Shrewsbury SMS-01 (`shrewsbury-sms-01-192.webp`, weaponspec_sniper_hunter_adv): [File:SMS01-GTAVI.png](https://gta.wiki/w/File:SMS01-GTAVI.png), uploaded by Mr kai5476
+- Star Spangled 556 (`duke-556-star-spangled-192.webp`, weaponkit_autorifle_carbine_shop_featured_01): [File:556-GTAVI-Variants-StarSpangled.png](https://gta.wiki/w/File:556-GTAVI-Variants-StarSpangled.png), uploaded by Lucas7yoshi
 - Sticky Bomb (`sticky-bomb-192.webp`, weaponspec_thrown_bomb_default): [File:STICKYBOMB-GTAVI.png](https://gta.wiki/w/File:STICKYBOMB-GTAVI.png), uploaded by Mr kai5476
 - Survival Knife (`survival-knife-192.webp`, weaponspec_melee_knife_survival): [File:SURVIVALKNIFE-GTAVI.png](https://gta.wiki/w/File:SURVIVALKNIFE-GTAVI.png), uploaded by Mr kai5476
 - Switchblade (`switchblade-192.webp`, weaponspec_melee_knife_switchblade): [File:SWITCHBLADE-GTAVI.png](https://gta.wiki/w/File:SWITCHBLADE-GTAVI.png), uploaded by Mr kai5476
+- Turnt Nipper .38 (`nipper-38-turnt-192.webp`, weaponkit_pistol_civilian_excon_discocp1_01): [File:Nipper38-GTAVI-Variants-Turnt.png](https://gta.wiki/w/File:Nipper38-GTAVI-Variants-Turnt.png), uploaded by Lucas7yoshi
 - Vom Feuer VF-G1 (`vom-feuer-vf-g1-192.webp`, weaponspec_autorifle_special_default): [File:VFG1-GTAVI.png](https://gta.wiki/w/File:VFG1-GTAVI.png), uploaded by Mr kai5476
 - Vom Feuer VF5 (`vom-feuer-vf5-192.webp`, weaponspec_smg_compact_default): [File:VF5-GTAVI.png](https://gta.wiki/w/File:VF5-GTAVI.png), uploaded by Mr kai5476
 - Vom Feuer VF5C (`vom-feuer-vf5c-192.webp`, weaponspec_smg_compact_short): [File:VF5C-GTAVI.png](https://gta.wiki/w/File:VF5C-GTAVI.png), uploaded by Mr kai5476
@@ -96,6 +113,7 @@ links to its file page and names its uploader.
 - Wortham W-22 (`wortham-w-22-192.webp`, weaponspec_tacrifle_sporting_default): [File:W22-GTAVI.png](https://gta.wiki/w/File:W22-GTAVI.png), uploaded by Mr kai5476
 - Wortham WCR1 (`wortham-wcr1-192.webp`, weaponspec_revolver_compact_default): [File:WCR1-GTAVI.png](https://gta.wiki/w/File:WCR1-GTAVI.png), uploaded by Mr kai5476
 - Zhang Wu Type 9 (`zhang-wu-type-9-192.webp`, weaponspec_smg_machine_default): [File:TYPE9-GTAVI.png](https://gta.wiki/w/File:TYPE9-GTAVI.png), uploaded by Mr kai5476
+- Zodiac Nipper .38 (`nipper-38-zodiac-192.webp`, weaponkit_pistol_civilian_reward_3am_01): [File:Nipper38-GTAVI-Variants-Zodiac.png](https://gta.wiki/w/File:Nipper38-GTAVI-Variants-Zodiac.png), uploaded by Lucas7yoshi
 
 ### Vehicles
 
