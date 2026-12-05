@@ -1228,7 +1228,7 @@ button.w3e-wpic { cursor: pointer; }
 
 /* the picker */
 .w3e-picker { min-width: 0; position: sticky; top: var(--sg-space-3); }
-.w3e-picker-body { max-height: calc(100vh - var(--bar-h, 0px) - 2rem); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.w3e-picker-body { max-height: calc(100vh - var(--bar-h, 0px) - 2rem); overflow: auto; scrollbar-width: thin; }   /* at its end the wheel goes on to the page */
 .w3e-sheetb { display: none; }
 .w3e-search .search { width: 100%; }
 .w3e-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.3rem, 1fr)); gap: .4rem; }
@@ -1328,7 +1328,7 @@ button.w3e-wpic { cursor: pointer; }
   .w3e-sheetb .icon { width: 1.1rem; height: 1.1rem; color: var(--sg-text-accent); }
   .w3e-picker:not(.is-open) .w3e-picker-body { display: none; }
   .w3e-picker.is-open { bottom: 0; z-index: calc(var(--sg-z-bar) + 1); }   /* open, the sheet covers the save bar while picking */
-  .w3e-picker.is-open .w3e-picker-body { max-height: 78vh; }
+  .w3e-picker.is-open .w3e-picker-body { max-height: 78vh; overscroll-behavior: contain; }   /* the sheet's list doesn't move the page under it */
   .w3e-picker-body { max-height: 78vh; border: 0; border-radius: 0; background: transparent; padding-top: 0; }
   .w3e-cats { grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); }
   .w3e-tiles { grid-template-columns: repeat(auto-fill, minmax(6.9rem, 1fr)); gap: .8rem .55rem; }

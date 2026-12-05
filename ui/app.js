@@ -766,6 +766,32 @@
   }
 
   // ------------------------------------------------------------ main views
+  // Drawing the screen again (renderMain) replaces every element, so a panel that scrolls on its own (the wardrobe
+  // editor's clothes list, its row of outfits, a sheet on a phone) was put back at its top on every pick and on the
+  // automatic check after it: the owner's "scrolling the Wardrobe pulls me back to the top" (1.51.0). keepScrolls
+  // notes each scrolled element under main by its classes and its place among elements with the same classes, and the
+  // function it returns puts the new drawing's matching elements back there.
+  function keepScrolls() {
+    const sel = el => el.tagName.toLowerCase() + [...el.classList].filter(c => !c.startsWith('is-')).map(c => '.' + CSS.escape(c)).join('');
+    const out = [];
+    for (const el of main.querySelectorAll('*')) {
+      if (!el.scrollTop && !el.scrollLeft) continue;
+      const q = sel(el);
+      out.push([q, [...main.querySelectorAll(q)].indexOf(el), el.scrollTop, el.scrollLeft]);
+    }
+    return () => {
+      for (const [q, n, top, left] of out) { const el = main.querySelectorAll(q)[n]; if (el) { el.scrollTop = top; el.scrollLeft = left; } }
+    };
+  }
+  // The wheel over a 3D view on the page (the wardrobe editor's character, the Garage's and the Mod shop's car) scrolls the page; it zooms
+  // only with Ctrl (a trackpad's pinch sends that too) or once the view has keyboard focus. The view filled most of
+  // the screen, so its zoom took every turn of the wheel and the page stopped scrolling (1.51.0). The View in 3D
+  // dialog keeps the wheel for zooming.
+  document.addEventListener('wheel', e => {
+    const v = e.target.closest?.('.opv-3d-view, [data-gp3d-host], [data-ge3d-host]');
+    if (!v || !main.contains(v) || e.ctrlKey || v.matches(':focus-visible')) return;
+    e.stopPropagation();                         // before the viewer's own listener (OrbitControls), without preventDefault
+  }, {capture: true, passive: true});
   function renderMain() {
     const st = S.state;
     const view = viewFor(st);
@@ -787,7 +813,7 @@
     const newView = view !== S.shownView;
     const had = main.contains(document.activeElement) && document.activeElement !== main ? focusKey(document.activeElement) : null;
     S.mainKey = key; S.shownView = view;
-    const scroll = window.scrollY;
+    const scroll = window.scrollY, inner = keepScrolls();
     main.innerHTML = (xboxUI() && view === 'edit' ? window.SGXboxFlow.editorNav() : '') + ({connect: viewConnect, signin: viewSignin, pair: viewPair, download: viewDownload, edit: viewEdit, send: viewSend, credits: viewCredits, help: viewHelp, usage: viewUsage})[view]();
     if (xboxUI() && view === 'edit') main.insertAdjacentHTML('beforeend', window.SGXboxFlow.editorSend());
     const recent = main.querySelector('[data-local-recent]');
@@ -803,6 +829,7 @@
     if (view === 'edit') {                       // the save chosen stays in view in its row, which scrolls sideways on phones
       afterEdit(); main.querySelector('.saves .save[aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'}); window.scrollTo(0, scroll);
     }
+    if (!newView) inner();                       // the panels that scroll on their own (the Wardrobe's clothes picker) stay where they were
     if (S.refocus) { main.querySelector('.round[aria-selected="true"]')?.focus({preventScroll: true}); S.refocus = false; }   // keyboard: stay on the section buttons
     else if (had && !newView) { try { main.querySelector(had)?.focus({preventScroll: true}); } catch { /* not a selector */ } }
     const to = S.scrollTo && document.getElementById(S.scrollTo);   // a character card's Edit: their part of World
