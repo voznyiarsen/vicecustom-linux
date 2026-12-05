@@ -3199,11 +3199,11 @@
 "On a PS5 a score of {0} showed as Professional and {1} to {2} as Hardened.": "En una PS5, una puntuación de {0} se mostró como Professional y de {1} a {2} como Hardened.",
 "Where the other three begin isn’t known yet, so only these two are offered.": "Aún no se sabe dónde empiezan los otros tres, así que solo se ofrecen estos dos.",
 "Its level is {0}: shown only, as what it counts isn’t known yet.": "Su nivel es {0}: solo se muestra, porque aún no se sabe qué cuenta.",
-"Not missed in this save: Chase was met, and the save shows no sign the police killed him.": "No perdido en esta partida: Chase apareció, y nada en la partida indica que la policía lo matara.",
 "“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "“No Paws Clause” es el nombre que el propio juego da a este encuentro (hash de texto 4e808b50).",
 "Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "Volver a ofrecerlo quita los cinco indicadores que el juego escribió cuando la policía mató a Chase. Nada más cambia en la partida: la noticia y la publicación de la cuenta furry se quedan.",
 "The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "El encuentro puede volver de noche en Miramar Drive, en Crosstown. No se sabe si vuelve, ni si la recompensa se da otra vez.",
 "Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "Ya se volvió a ofrecer en esta partida: los indicadores que el juego escribió cuando la policía mató a Chase están borrados.",
 "This save doesn’t show this event as missed, so it is left as it is.": "Esta partida no muestra este evento como perdido, así que no se toca.",
-"This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Esta parte de la partida no es como Save Garage espera, así que este evento no se toca."
+"This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Esta parte de la partida no es como Save Garage espera, así que este evento no se toca.",
+"Done in this save: Chase survived the encounter.": "Hecho en esta partida: Chase sobrevivió al encuentro."
 }

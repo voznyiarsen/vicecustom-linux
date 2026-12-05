@@ -5399,8 +5399,9 @@
   const ME_STATE = {not_reached: 'The post hasn’t appeared in this save yet, so there’s nothing to re-offer.',
                     opened: 'This post is already marked read in this save.',
                     done: 'Done in this save.', done_likely: 'Probably done in this save.', missed: 'Missed in this save.',
-                    open: 'Not missed in this save: it can still turn up.', unknown: 'This save can’t tell yet.',
-                    met: 'Not missed in this save: Chase was met, and the save shows no sign the police killed him.'};
+                    open: 'Not missed in this save: it can still turn up.', unknown: 'This save can’t tell yet.'};
+  // what 'done' means for an event, where the save can say more than "done"
+  const ME_DONE = {noPawsClause: 'Done in this save: Chase survived the encounter.'};
   const ME_POST_STATE = {missed: 'Missed: the post was never opened, and its chapter is over.',
                          unopened: 'The post is in the save but hasn’t been opened yet.'};
   const ME_MODE = {read: ['Mark the post read', 'Writes the value the forum method uses (recommended).'],
@@ -5426,7 +5427,7 @@
         + (ME_EXP[ev.key] || []).map(x => `<span class="note">${esc(x)}</span>`).join('')
         + (picked ? (post ? `<fieldset class="me-modes"><legend class="vh">Which value to write</legend>${meMode(ev, 'read', mode)}${meMode(ev, 'delivered', mode)}</fieldset>` : '')
           + `<span class="note">Will be re-offered. Save edits to apply it.</span>` : '');
-      else body = `<span class="why">${esc(ME_STATE[state] || ME_STATE.unknown)}</span>`
+      else body = `<span class="why">${esc((state === 'done' && ME_DONE[ev.key]) || ME_STATE[state] || ME_STATE.unknown)}</span>`
         + (!post && state === 'missed' ? `<span class="note">${esc(!exp ? 'Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.'
           : ev.alreadyOn ? ME_AGAIN[ev.key] || '' : ERR.save_event_layout)}</span>` : '');
       const tag = can ? ` ${riskTag(ev.status === 'tested' || ME_TESTED[ev.key] ? 'tested' : exp ? 'experimental' : 'untested')}` : '';

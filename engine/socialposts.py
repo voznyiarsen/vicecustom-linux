@@ -47,22 +47,26 @@ THE OTHER MISSABLES (1.49.0, detect only; No Paws Clause re-offer since 1.50.0, 
     * No Paws Clause (the "furry" event; the game's own name, text 4e808b50 = joaat('ie_polcc')). A night-time random
       encounter from Chapter 3 on: police corner Chase, a man in a fox costume, on Miramar Drive in Crosstown; give
       him a ride, lose the cops and take him to the Furverts' hideout on Starfish Island. Reward: the Furry DW-9 or
-      $12,500, and the hideout. It is lost when the police kill Chase. 'missed' is any one of (the first that matches
+      $12,500, and the hideout. It is lost when the police kill Chase. 'missed' is either of (the first that matches
       is the evidence):
         - ScriptContentPersistent (c5c89169 / 45a134ec) GlobalPersistentBoolData 7e28a2a9 holds 170620f5 = true,
           2831d744 = false, 2cd19999 = true and aa20df6a = true (all four, these values: every killed save, 4 of 4
           players, and no other save);
         - the news article ed837404 "Vice City police release furry from its miserable life" (ScriptNewsApp
-          94038a79, NewsArticleSaveData fd98f03c, ArticleId 4e58752b);
-        - the post 43eb0f17 "AWOOO AWOOO! Isn't it funny cops hate furries..." (the furry account's slot 1707; slots
-          1703-1706 hold its four earlier posts from the game's start).
-      'met': GlobalPersistentIntData 0924889d holds 222ce3c0 (written when the encounter happens, whatever the
-      outcome) and none of the above: Chase was met and not killed (rescued or left), so it is not missed. Then
-      'open' from Chapter 3, 'not_reached' before. The article 91a0570c "Young people fear the future not the
+          94038a79, NewsArticleSaveData fd98f03c, ArticleId 4e58752b).
+      'done' (Chase survived) when neither matches and the save holds GlobalPersistentIntData 0924889d 222ce3c0
+      (written when the encounter happens, whatever the outcome) or the post 43eb0f17 "AWOOO AWOOO! Isn't it funny cops
+      hate furries..." (the furry account's slot 1707; slots 1703-1706 hold its four earlier posts from the game's
+      start). Up to the first 1.50.0 build that post was a 'missed' sign, but the first rescued save (an Xbox save,
+      the Furry DW-9 received; events-research notes 2c) has it too: it marks "met Chase", not "killed". Then 'open'
+      from Chapter 3, 'not_reached' before. The Furry DW-9 (item and unlock 879291fc) decides nothing: the rescued
+      save has it at unlock 15, but so does a never-met save another editor touched, and two killed saves own it.
+      The article 91a0570c "Young people fear the future not the
       furries" is NOT a sign of anything: it was read as a success marker up to 1.49.0, but it is generic late-game
       news (a save where Chase was killed has it too), so 1.49.0 called that killed save "probably done". Missed is
-      now checked first and 91a0570c is not read at all; neither is the Furry DW-9 (editors add every weapon).
-      RE-OFFER (experimental, not tested on a PS5): only on a 'missed' save, remove {222ce3c0} from 0924889d and the
+      now checked first and 91a0570c is not read at all.
+      RE-OFFER (experimental, not tested on a PS5): only on a 'missed' save (the bools or the article: never on a
+      rescued or met save), remove {222ce3c0} from 0924889d and the
       four bools from 7e28a2a9, nothing else (the article, the post, 3eeac45c and the inventory stay). A deleted key
       reads as its default, which is what every save that never met Chase has. Whether this re-arms the encounter
       (about 40 % by the research: the script may also check something we can't see) and whether the reward is given
@@ -113,14 +117,15 @@ SEEN = 0x10001                                    # bit 0 (Lucia) / 16 (Jason): 
 # The other missables (see THE OTHER MISSABLES). 'missed' / 'done': the evidence that marks it in a save, in the order
 # it is checked (missed first), as (kind, id): 'article' = a ScriptNewsApp ArticleId, 'post' = a social PostId anywhere
 # in the table, 'record' = a ScriptGameCompletion content id, 'bools' = a {key: value} set of
-# ScriptContentPersistent bools that must all be there with these values. 'met': an int key whose presence (with no
-# missed sign) means the event happened and wasn't missed. 'closed' = the chapter after which no record means missed.
+# ScriptContentPersistent bools that must all be there with these values, 'int' = a ScriptContentPersistent int key
+# that is there (any value). 'closed' = the chapter after which no record means missed.
 # 'doneGrade' says how sure the 'done' reading is. 'reoffer': the event can be re-offered (_nopaws_plan).
 NP_BOOLS = {0x170620f5: True, 0x2831d744: False, 0x2cd19999: True, 0xaa20df6a: True}   # written when Chase is killed
 NP_MET = 0x222ce3c0                               # Int: the encounter happened (either outcome)
 MISSABLES = [
     {'key': 'noPawsClause', 'name': 'No Paws Clause', 'chapter': 3, 'kind': 'encounter', 'label': 0x4e808b50,
-     'missed': [('bools', NP_BOOLS), ('article', 0xed837404), ('post', 0x43eb0f17)], 'met': NP_MET,
+     'missed': [('bools', NP_BOOLS), ('article', 0xed837404)],
+     'done': [('int', NP_MET), ('post', 0x43eb0f17)], 'doneGrade': 'confirmed',          # met Chase, not killed
      'reoffer': 'experimental'},
     {'key': 'badDriver', 'name': 'Bad Driver!', 'chapter': 4, 'kind': 'task',
      'done': [('record', 0x0aabbf63)], 'closed': 4, 'doneGrade': 'confirmed'},
@@ -287,12 +292,12 @@ def _bools_match(bools, want):
 
 
 def _missable_state(m, ch, articles, post_ids, records, gp=None):
-    """(state, evidence) of a missable: 'missed', 'done', 'met' (the event happened and wasn't missed), 'open' (in or
+    """(state, evidence) of a missable: 'missed', 'done' ('done_likely' for a done sign graded likely), 'open' (in or
     past its window, no sign either way), 'not_reached' or 'unknown'. evidence: the (kind, hex id) that decided it, or
     None. Missed is checked first: a sign of the miss outranks anything else the save holds (1.49.0 checked 'done'
     first and read a killed No Paws Clause save as probably done)."""
-    stores = {'article': articles, 'post': post_ids, 'record': records}
     bools, ints = gp if gp else (None, None)
+    stores = {'article': articles, 'post': post_ids, 'record': records, 'int': ints}
     for kind, x in m.get('missed', ()):
         if kind == 'bools':
             if bools is not None and _bools_match(bools, x):
@@ -302,8 +307,6 @@ def _missable_state(m, ch, articles, post_ids, records, gp=None):
     for kind, x in m.get('done', ()):
         if stores[kind] is not None and x in stores[kind]:
             return ('done' if m['doneGrade'] == 'confirmed' else 'done_likely'), (kind, fl.hexid(x))
-    if 'met' in m and ints is not None and m['met'] in ints:
-        return 'met', ('int', fl.hexid(m['met']))
     reached = _reached(ch, m['chapter'])
     if 'closed' in m and ch is not None and ch[1] >= m['closed']:
         need = [k for k, _ in m['done']]

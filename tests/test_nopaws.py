@@ -1,6 +1,6 @@
-"""No Paws Clause in the Missed events panel (socialposts, 1.50.0). Detection on the three shapes the saves show
-(killed: the four ScriptContentPersistent bools, the police article or the furry account's post; met but not killed:
-Int 222ce3c0 alone; never met: none of them), the 1.49.0 bug where a killed save read "probably done" because of the
+"""No Paws Clause in the Missed events panel (socialposts, 1.50.0). Detection on the shapes the saves show (killed:
+the four ScriptContentPersistent bools or the police article; rescued: Int 222ce3c0 and the furry account's post
+43eb0f17, neither killed sign; met with no outcome sign: Int 222ce3c0 alone; never met: none of them), the 1.49.0 bug where a killed save read "probably done" because of the
 generic article 91a0570c, the experimental re-offer (exactly the five keys leave ScriptContentPersistent, every other
 byte of the save stays), its refusals and the read-back. Synthetic saves first (no player data), then the owner's and
 other players' saves when they are on this machine (read only)."""
@@ -78,19 +78,32 @@ class Detect(unittest.TestCase):
     def test_each_sign_alone_reads_missed(self):
         self.assertEqual(np(save(bools=KILLED, ints=[(MET, 0)]))['evidence'][0], 'bools')
         self.assertEqual(np(save(ints=[(MET, 0)], articles=[KILL_ARTICLE]))['evidence'], ['article', 'ed837404'])
-        self.assertEqual(np(save(ints=[(MET, 0)], posts=[KILL_POST]))['evidence'], ['post', '43eb0f17'])
         for b in (save(bools=KILLED), save(ints=[(MET, 0)], articles=[KILL_ARTICLE])):
             self.assertEqual((np(b)['state'], np(b)['canReoffer']), ('missed', True))
 
     def test_the_bools_count_only_with_the_killed_values(self):
-        self.assertEqual(np(save(bools=KILLED[:3], ints=[(MET, 0)]))['state'], 'met')
-        self.assertEqual(np(save(bools=[(0x2831d744, True)] + KILLED[1:], ints=[(MET, 0)]))['state'], 'met')
+        self.assertEqual(np(save(bools=KILLED[:3], ints=[(MET, 0)]))['state'], 'done')
+        self.assertEqual(np(save(bools=[(0x2831d744, True)] + KILLED[1:], ints=[(MET, 0)]))['state'], 'done')
 
-    def test_met_but_not_killed_is_not_missed(self):
+    def test_met_but_not_killed_is_done(self):
         for v in (0, -862726045):                     # 0 or a hash-like value, as the saves have it
             ev = np(save(ints=[(MET, v)], articles=[DONE_ARTICLE]))
             self.assertEqual((ev['state'], ev['evidence'], ev['canReoffer'], ev['reason']),
-                             ('met', ['int', '222ce3c0'], False, 'not_missed'))
+                             ('done', ['int', '222ce3c0'], False, 'not_missed'))
+
+    def test_the_rescued_signature_reads_done(self):
+        # the first rescued save (events-research 2c), as its shape: 222ce3c0 = 0 after 3eeac45c = -1 (the filler),
+        # the cop-car post in the furry account's slot, no killed bools, no police article. 1.50.0's first build read
+        # it as missed because of the post, and offered the re-offer.
+        b = save(ints=[(MET, 0)], posts=[KILL_POST])
+        ev = np(b)
+        self.assertEqual((ev['state'], ev['evidence'], ev['canReoffer'], ev['alreadyOn'], ev['remove']),
+                         ('done', ['int', '222ce3c0'], False, False, []))
+        self.assertEqual(np(save(posts=[KILL_POST]))['evidence'], ['post', '43eb0f17'])   # the post alone: met too
+        for x in (b, save(posts=[KILL_POST])):
+            with self.assertRaises(fl.FeatureError) as e:
+                S.apply(x, {'noPawsClause': True})
+            self.assertEqual(str(e.exception), 'event_not_missed')
 
     def test_never_met(self):
         self.assertEqual((np(save())['state'], np(save())['canReoffer']), ('open', False))
@@ -140,7 +153,7 @@ class Reoffer(unittest.TestCase):
     def test_removes_only_the_keys_that_are_there(self):
         nb, log = S.apply(save(bools=KILLED, articles=[KILL_ARTICLE]), {'noPawsClause': True})
         self.assertEqual(log[0]['removed'], FIVE[1:])
-        nb, log = S.apply(save(ints=[(MET, 7)], posts=[KILL_POST]), {'noPawsClause': True})
+        nb, log = S.apply(save(ints=[(MET, 7)], articles=[KILL_ARTICLE], posts=[KILL_POST]), {'noPawsClause': True})
         self.assertEqual(log[0]['removed'], ['222ce3c0'])
 
     def test_read_back_and_idempotent(self):
@@ -172,6 +185,7 @@ class Refusals(unittest.TestCase):
 
     def test_any_state_but_missed(self):
         self.refused(save(ints=[(MET, 0)], articles=[DONE_ARTICLE]), 'event_not_missed')   # met, not killed
+        self.refused(save(ints=[(MET, 0)], posts=[KILL_POST]), 'event_not_missed')          # rescued
         self.refused(save(), 'event_not_missed')                                          # never met
         self.refused(save(ch=(2, 1)), 'event_not_missed')                                 # before Chapter 3
         self.refused(save(bools=KILLED[:3], ints=[(MET, 0)]), 'event_not_missed')         # not the killed record
@@ -199,6 +213,7 @@ A = ROOT + 'research_scratch/local_save_structure/data/decrypted-original/sdimg_
 KILLED_SAVES = {'A2': A % (2, 2), 'A5': A % (5, 5), 'DEC': ROOT + 'research_scratch/newsaves/extracted/DECRYPTED/sdimg_SAVEDATASARC0000/SARC0000',
                 'U178': ROOT + 'saves/SARC0000', 'D1': ROOT + 'saves/SARC0001'}
 MET_SAVE = ROOT + 'research_scratch/megasave/vic100/dec/sdimg_SAVEDATASARC0000/sdimg_SAVEDATASARC0000/SARC0000'
+RESCUED = '/home/helm/sandbox/furry-rescued/sdimg_SAVEDATASARC0001/SARC0001'   # another player's, read only
 NEVER = {'A1': A % (1, 1), 'U157': ROOT + 'saves/SARC0000 (2)', 'S5': ROOT + 'saves/SARC0005'}
 
 
@@ -221,7 +236,7 @@ class RealSaves(unittest.TestCase):
 
     def test_met_and_never_met(self):
         if os.path.exists(MET_SAVE):
-            self.assertEqual((np(load(MET_SAVE))['state'], np(load(MET_SAVE))['canReoffer']), ('met', False))
+            self.assertEqual((np(load(MET_SAVE))['state'], np(load(MET_SAVE))['canReoffer']), ('done', False))
         for name, p in NEVER.items():
             if os.path.exists(p):
                 self.assertIn(np(load(p))['state'], ('open',), name)
@@ -243,6 +258,14 @@ class RealSaves(unittest.TestCase):
         self.assertEqual((ev['state'], ev['canReoffer'], ev['alreadyOn']), ('missed', False, True))
         self.assertEqual(S.apply(nb, {'noPawsClause': True}), (nb, []))
 
+    @unittest.skipUnless(os.path.exists(RESCUED), 'the rescued save is not on this machine')
+    def test_the_rescued_save_reads_done_and_is_refused(self):
+        b = load(RESCUED)
+        ev = np(b)
+        self.assertEqual((ev['state'], ev['canReoffer']), ('done', False))
+        with self.assertRaises(fl.FeatureError):
+            S.apply(b, {'noPawsClause': True})
+
     @unittest.skipUnless(os.path.exists(MET_SAVE), 'no met save on this machine')
     def test_met_save_is_refused(self):
         with self.assertRaises(fl.FeatureError):
@@ -251,7 +274,7 @@ class RealSaves(unittest.TestCase):
 
 class TheWords(unittest.TestCase):
     REPO = pathlib.Path(__file__).resolve().parent.parent
-    EN = ['Not missed in this save: Chase was met, and the save shows no sign the police killed him.',
+    EN = ['Done in this save: Chase survived the encounter.',
           '“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).',
           'Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.',
           'The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.',

@@ -136,9 +136,12 @@ class NoPawsClause(unittest.TestCase):
         self.assertEqual(self.state(tags=chapter_tags(4, 3), articles=[KILL_ARTICLE, 0x11111111]),
                          ('missed', ['article', 'ed837404']))
 
-    def test_missed_by_the_follow_up_post(self):
+    def test_the_follow_up_post_means_met_not_killed(self):
+        # a rescued save has post 43eb0f17 too (events-research 2c): it reads done, and the article still wins
         self.assertEqual(self.state(tags=chapter_tags(4, 3), articles=[], extra=[(150, KILL_POST, 0)]),
-                         ('missed', ['post', '43eb0f17']))
+                         ('done', ['post', '43eb0f17']))
+        self.assertEqual(self.state(tags=chapter_tags(4, 3), articles=[KILL_ARTICLE], extra=[(150, KILL_POST, 0)]),
+                         ('missed', ['article', 'ed837404']))
 
     def test_the_late_game_article_is_not_a_done_sign(self):
         # 91a0570c was read as "rescued" up to 1.49.0; it is generic late-game news (a killed save has it too)
@@ -194,7 +197,7 @@ class DetectOnlyIsNeverWritten(unittest.TestCase):
     def test_every_event_has_a_key_name_state_and_window(self):
         for ev in S.read(save(tags=chapter_tags(5, 4), articles=[], records=[]))['events']:
             self.assertTrue(ev['key'] and ev['name'] and ev['state'] and ev['chapterWindow'])
-            self.assertIn(ev['state'], ('missed', 'unopened', 'opened', 'done', 'done_likely', 'met', 'open', 'not_reached', 'unknown'))
+            self.assertIn(ev['state'], ('missed', 'unopened', 'opened', 'done', 'done_likely', 'open', 'not_reached', 'unknown'))
 
 
 # ---------------------------------------------------------------- the real saves (owner's playthrough A, other players)
@@ -234,8 +237,8 @@ class RealSaves(unittest.TestCase):
     @unittest.skipUnless(os.path.exists(HUNDRED), 'no 100% save from another player')
     def test_hundred_percent_save(self):
         ev = real(HUNDRED)
-        # met Chase (222ce3c0) with no sign he was killed: not missed, and not offered again
-        self.assertEqual((ev['noPawsClause']['state'], ev['badDriver']['state']), ('met', 'missed'))
+        # met Chase (222ce3c0) with no sign he was killed: done (he survived), and not offered again
+        self.assertEqual((ev['noPawsClause']['state'], ev['badDriver']['state']), ('done', 'missed'))
         self.assertFalse(ev['noPawsClause']['canReoffer'])
 
 
