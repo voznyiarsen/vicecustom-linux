@@ -1,0 +1,95 @@
+/* Xbox send-back cinematic — Save Garage 1.48.0. SVG/CSS/JS only; no video or image mockups. */
+.sgxs-page { min-height:clamp(510px,67vh,730px); }
+.sgxs-cinema {
+  --sgxs-logo-size: clamp(176px, 22vw, 274px);
+  --sgxs-pill-wide: min(670px, calc(100vw - 88px));
+  position:relative; display:flex; flex-direction:column; align-items:center;
+  min-height:clamp(490px,62vh,660px); max-width:100%; overflow:visible;
+}
+.sgxs-stage { width:100%; display:flex; flex-direction:column; align-items:center; padding-top:clamp(60px,8vh,96px); }
+.sgxs-hero { width:var(--sgxs-logo-size); height:var(--sgxs-logo-size); position:relative; isolation:isolate; }
+.sgxs-xbox-holder { position:absolute; inset:0; transform-origin:center; will-change:transform,filter; }
+.sgxs-xbox-drift { position:absolute; inset:0; display:block; animation:sgxs-breath 3.35s cubic-bezier(.65,0,.35,1) infinite; }
+.sgxs-xbox-shake { position:absolute; inset:0; display:block; }
+.sgxs-xbox-image { width:100%; height:100%; display:block; object-fit:contain; user-select:none; }
+@keyframes sgxs-breath { 0%,100% {transform:translateY(0) scale(1)} 50%{transform:translateY(-9px) scale(.92)} }
+/* Compression: first quick, then decelerates near 20%; shake belongs to a nested element so it cannot overwrite scale. */
+.sgxs-stage[data-phase="compress"] .sgxs-xbox-drift,
+.sgxs-stage[data-phase="shake-light"] .sgxs-xbox-drift,
+.sgxs-stage[data-phase="shake-hard"] .sgxs-xbox-drift,
+.sgxs-stage[data-phase="flash"] .sgxs-xbox-drift { animation:none; }
+.sgxs-stage[data-phase="compress"] .sgxs-xbox-holder,
+.sgxs-stage[data-phase="shake-light"] .sgxs-xbox-holder,
+.sgxs-stage[data-phase="shake-hard"] .sgxs-xbox-holder,
+.sgxs-stage[data-phase="flash"] .sgxs-xbox-holder {
+  animation:sgxs-compress 1120ms linear both;
+}
+@keyframes sgxs-compress {
+  0%   {transform:scale(1);animation-timing-function:cubic-bezier(.6,0,.8,.7)}
+  34%  {transform:scale(.50);animation-timing-function:cubic-bezier(.5,0,.8,.8)}
+  57%  {transform:scale(.25);animation-timing-function:cubic-bezier(.12,0,.18,1)}
+  100% {transform:scale(.20)}
+}
+.sgxs-stage[data-phase="shake-light"] .sgxs-xbox-shake {animation:sgxs-tremble-light 90ms infinite linear;}
+.sgxs-stage[data-phase="shake-hard"] .sgxs-xbox-shake {animation:sgxs-tremble-hard 48ms infinite linear;}
+@keyframes sgxs-tremble-light {0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(1.2px,-1px) rotate(-1deg)}75%{transform:translate(-1.4px,1px) rotate(1deg)}}
+@keyframes sgxs-tremble-hard {0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(3px,-2px) rotate(-4deg)}50%{transform:translate(-3px,2.6px) rotate(4deg)}75%{transform:translate(2px,3px) rotate(-3deg)}}
+.sgxs-stage[data-phase="flash"] .sgxs-xbox-image {filter:brightness(0) invert(1) drop-shadow(0 0 25px #fff);}
+.sgxs-stage[data-phase="flash"] .sgxs-xbox-shake {animation:none;}
+.sgxs-stage[data-phase="flash"] .sgxs-hero::after {content:"";position:absolute;inset:35%;background:#fff;border-radius:50%;filter:blur(16px);animation:sgxs-white-flash 110ms ease-out both;}
+@keyframes sgxs-white-flash {0%{opacity:0;transform:scale(.5)}50%{opacity:1;transform:scale(2)}100%{opacity:0;transform:scale(2.6)}}
+.sgxs-trophy { position:absolute; top:50%;left:50%;width:calc(var(--sgxs-logo-size) * 2.08);height:calc(var(--sgxs-logo-size) * 2.08);transform:translate(-50%,-50%) scale(.2);opacity:0;pointer-events:none; }
+.sgxs-trophy img{width:100%;height:100%;display:block;object-fit:contain;user-select:none;}
+.sgxs-stage[data-phase="trophy"] .sgxs-xbox-holder,
+.sgxs-stage[data-phase="trophy-fade"] .sgxs-xbox-holder,
+.sgxs-stage[data-phase^="toast"] .sgxs-xbox-holder,
+.sgxs-stage[data-phase="done"] .sgxs-xbox-holder {visibility:hidden;}
+/* 0→300ms: 20%→120%, then 300→550ms: 120%→100%. Trophy asset's inner disc is 48% of its canvas. */
+.sgxs-stage[data-phase="trophy"] .sgxs-trophy {opacity:1;animation:sgxs-trophy-pop 550ms both;}
+@keyframes sgxs-trophy-pop {
+  0%{transform:translate(-50%,-50%) scale(.2);opacity:1;animation-timing-function:cubic-bezier(.16,.6,.25,1)}
+  54.545%{transform:translate(-50%,-50%) scale(1.2);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+  100%{transform:translate(-50%,-50%) scale(1);opacity:1}
+}
+.sgxs-stage[data-phase="trophy-fade"] .sgxs-trophy {opacity:1;transform:translate(-50%,-50%) scale(1);animation:sgxs-trophy-dissolve 760ms ease-in-out both;}
+@keyframes sgxs-trophy-dissolve {from{opacity:1;filter:brightness(1);transform:translate(-50%,-50%) scale(1)}to{opacity:0;filter:brightness(1.08);transform:translate(-50%,-50%) scale(1.035)}}
+.sgxs-stage[data-phase^="toast"] .sgxs-trophy,
+.sgxs-stage[data-phase="done"] .sgxs-trophy {opacity:0;}
+/* Center-aligned announcement: first a small green ball, then opens left/right into an Xbox-style capsule. */
+.sgxs-notification-space { position:relative;width:100%;height:112px;margin-top:32px;display:flex;align-items:center;justify-content:center; }
+.sgxs-pill { width:68px;height:80px;max-width:100%;border-radius:100px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(110deg,#54c82c 0%,#087d14 38%,#006714 82%,#055b11 100%);
+  box-shadow:0 0 24px rgb(58 211 73 / .22), inset 0 1px 2px rgb(255 255 255 / .14);
+  overflow:hidden;opacity:0;white-space:nowrap;will-change:width,opacity;
+}
+.sgxs-pill-content { flex:none; width:var(--sgxs-pill-wide);display:flex;align-items:center;gap:16px;height:100%;opacity:0; padding:0 19px 0 0; box-sizing:border-box;}
+.sgxs-pill-icon {height:80px;width:80px;flex:none;border-radius:50%;background:linear-gradient(130deg,#95d923,#48ab28);display:grid;place-items:center;}
+.sgxs-pill-icon img{width:68px;height:68px;display:block;object-fit:contain;pointer-events:none;user-select:none;}
+.sgxs-pill-g { flex:none; height:48px;width:48px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#158136;font-family:Arial,sans-serif;font-weight:750;font-size:28px;}
+.sgxs-pill-text {min-width:0;color:#fff;font-family:var(--sg-font-text,Arial,sans-serif);font-size:clamp(14px,2.1vw,24px);font-weight:650;line-height:1.2;white-space:normal;text-align:left;overflow-wrap:break-word;}
+.sgxs-stage[data-phase="toast-ball"] .sgxs-pill {opacity:1;transform:scale(.1);animation:sgxs-ball-pop 160ms cubic-bezier(.2,.8,.2,1) both;}
+@keyframes sgxs-ball-pop{from{transform:scale(.1);opacity:0}to{transform:scale(1);opacity:1}}
+.sgxs-stage[data-phase="toast-expand"] .sgxs-pill {opacity:1;animation:sgxs-pill-expand 440ms cubic-bezier(.22,1,.36,1) both;}
+.sgxs-stage[data-phase="toast-hold"] .sgxs-pill {opacity:1;width:var(--sgxs-pill-wide);}
+.sgxs-stage[data-phase="toast-expand"] .sgxs-pill-content {animation:sgxs-text-reveal 440ms ease-out both;}
+.sgxs-stage[data-phase="toast-hold"] .sgxs-pill-content {opacity:1;}
+@keyframes sgxs-pill-expand {from{width:68px}to{width:var(--sgxs-pill-wide)}}
+@keyframes sgxs-text-reveal {0%,35%{opacity:0}100%{opacity:1}}
+.sgxs-stage[data-phase="toast-collapse"] .sgxs-pill {opacity:1;animation:sgxs-pill-collapse 500ms cubic-bezier(.65,0,.35,1) both;}
+.sgxs-stage[data-phase="toast-collapse"] .sgxs-pill-content {animation:sgxs-text-hide 170ms linear both;}
+@keyframes sgxs-text-hide{from{opacity:1}to{opacity:0}}
+@keyframes sgxs-pill-collapse {0%{width:var(--sgxs-pill-wide);opacity:1}80%{width:68px;opacity:1}100%{width:68px;opacity:0;transform:scale(.05)}}
+.sgxs-actions {margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;}
+.sgxs-actions[hidden] {display:none!important;}
+.sgxs-error {margin:28px auto 0;max-width:680px;color:var(--sg-sign-red-text,#ff979c);text-align:center;}
+.sgxs-error[hidden]{display:none!important;}
+.sgxs-btn[disabled] {opacity:.45;cursor:not-allowed;}
+@media (max-width:600px) {
+  .sgxs-cinema{--sgxs-logo-size:clamp(162px,44vw,230px);--sgxs-pill-wide:min(96vw,670px);}
+  .sgxs-pill {height:72px;} .sgxs-pill-icon{width:72px;height:72px;} .sgxs-pill-g{width:36px;height:36px;font-size:22px;}
+  .sgxs-pill-content{gap:9px}.sgxs-pill-text{font-size:clamp(12px,3.3vw,17px);}
+}
+@media (prefers-reduced-motion:reduce) {
+  .sgxs-xbox-drift{animation:none!important;}
+  .sgxs-xbox-holder,.sgxs-xbox-shake,.sgxs-trophy,.sgxs-pill,.sgxs-pill-content {animation-duration:1ms!important;}
+}

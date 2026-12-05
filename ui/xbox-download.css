@@ -1,0 +1,13 @@
+/* Save Garage 1.48.0 Xbox download page. No animated elements. */
+.sgxb-page { width:100%; min-height:clamp(450px, 63vh, 720px); }
+.sgxb-nav { display:flex; justify-content:flex-end; flex-wrap:wrap; align-items:center; gap:var(--sg-space-2, .6rem); margin-bottom:var(--sg-space-4,1rem); }
+.sgxb-download-content {display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.05rem; margin:clamp(1.4rem, 3vw, 2.5rem) auto 0; max-width: min(100%, 760px); text-align:center; }
+.sgxb-folder {width:clamp(114px, 15vw, 164px); height:clamp(114px, 15vw, 164px); display:block; object-fit:contain; flex:none; transform:none !important; animation:none !important; transition:none !important; }
+.sgxb-timestamp {font-family:var(--sg-font-display, sans-serif); font-size:clamp(1.35rem, 3vw, 2rem); letter-spacing:.015em; font-variant-numeric:tabular-nums; line-height:1.3; overflow-wrap:anywhere; color:var(--sg-text-1,#f8f0e8); }
+.sgxb-status {width:min(100%,680px); border-top:1px solid var(--sg-line-2,#474168); margin-top:clamp(1.4rem,3vw,2.4rem); padding:1.35rem .8rem 0; color:var(--sg-text-1,#f8f0e8); display:grid; gap:.65rem; min-height:100px; }
+.sgxb-status strong {font-size:1.09rem; font-weight:650; }
+.sgxb-status p {font-size:var(--sg-text-body,1rem); line-height:1.55; color:var(--sg-text-2,#c4c1d8); overflow-wrap:anywhere; margin:0; }
+.sgxb-status--done strong {color:var(--sg-sign-green-text,#a1e9aa);}
+.sgxb-status--error strong {color:var(--sg-sign-red-text,#ff979c);}
+.sgxb-placeholder {margin-top:2rem; max-width:620px;}
+@media (max-width:620px) { .sgxb-nav {justify-content:space-between;} .sgxb-download-content {margin-top:1rem;} }
