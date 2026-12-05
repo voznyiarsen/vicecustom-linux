@@ -1213,19 +1213,32 @@ def cached(key, fn):
     return CACHE[k]
 
 
+def is_ps5_session():
+    """Return True when the active session is a PS5 save (console transfer or PS5 JSAV/ASAV v1).
+    Returns False for Xbox Series, VIctory, and Whiplash format sessions."""
+    plat = STATE.get('platform')
+    if not isinstance(plat, dict):
+        return True
+    src = (plat.get('source') or 'ps5').lower()
+    return src == 'ps5'
+
+
 def completion_readers(b, parts=None):
     """(key, reader) for every part of the Completion tab. The checklist comes last: run in order with parts = the dict
     the results go into, it checks each line against the other parts' items (itemsAgree) without reading them again."""
-    import compendium, discovery, challenges, gyms, activities, checklist, tasks, gangs, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes
+    import compendium, discovery, challenges, gyms, activities, checklist, tasks, gangs, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, sidemissions
     import collectibles2 as collectibles
-    return [('stunts', lambda: savedit.stunts(savedit.section(b, money.SEC_STAT))), ('compendium', lambda: compendium.read(b)),
-            ('discovery', lambda: discovery.read(b)), ('challenges', lambda: challenges.read(b)), ('gyms', lambda: gyms.read(b)),
-            ('activities', lambda: activities.read(b)), ('tasks', lambda: tasks.read(b)),
-            ('gangs', lambda: gangs.read(b)), ('robberies', lambda: robberies.read(b)), ('fencing', lambda: fencing.read(b)),
-            ('activities2', lambda: activities2.read(b)), ('hoops', lambda: hoops.read(b)), ('vehicles', lambda: vehicles_compendium.read(b)),
-            ('collectibles', lambda: collectibles.read(b)), ('missedEvents', lambda: socialposts.read(b)), ('storyFixes', lambda: storyfixes.read(b)),
-            ('cheats', lambda: challenges.read_cheats(b)),
-            ('checklist', lambda: checklist.read(b, parts=parts))]
+    readers = [('stunts', lambda: savedit.stunts(savedit.section(b, money.SEC_STAT))), ('compendium', lambda: compendium.read(b)),
+               ('discovery', lambda: discovery.read(b)), ('challenges', lambda: challenges.read(b)), ('gyms', lambda: gyms.read(b)),
+               ('activities', lambda: activities.read(b)), ('tasks', lambda: tasks.read(b)),
+               ('gangs', lambda: gangs.read(b)), ('robberies', lambda: robberies.read(b)), ('fencing', lambda: fencing.read(b)),
+               ('activities2', lambda: activities2.read(b)), ('hoops', lambda: hoops.read(b)), ('vehicles', lambda: vehicles_compendium.read(b)),
+               ('collectibles', lambda: collectibles.read(b)), ('missedEvents', lambda: socialposts.read(b)), ('storyFixes', lambda: storyfixes.read(b)),
+               ('cheats', lambda: challenges.read_cheats(b))]
+    if is_ps5_session() and sidemissions.is_ps5_save(b, STATE.get('platform')):
+        readers.append(('sidemissions', lambda: sidemissions.read(b, platform_info=STATE.get('platform'))))
+    readers.append(('checklist', lambda: checklist.read(b, parts=parts)))
+    return readers
 
 
 def completion_preview(slot, body):
@@ -1236,6 +1249,8 @@ def completion_preview(slot, body):
     if not isinstance(c, dict) or not isinstance(body.get('stats') or [], list) or not isinstance(body.get('guns') or {}, dict) \
             or not isinstance(body.get('items') or {}, dict) or not isinstance(body.get('garage') or {}, dict):
         raise ValueError('completion, guns, items and garage must be objects and stats a list')
+    if c.get('sidemissions') and not is_ps5_session():
+        return {'ok': False, 'failed': ['sidemissions'], 'detail': 'ps5_only'}
     edits = {'stats': body.get('stats') or [], 'completion': {k: c[k] for k in savedit.COMPLETION_KEYS if c.get(k)}}
     for part in ('guns', 'items', 'garage'):
         if body.get(part):
@@ -2166,6 +2181,8 @@ def job_patch(slot_file, edits):
     slot = slot_by_file(slot_file)
     if not slot:
         raise Fail('bad_slot')
+    if (edits.get('completion') or {}).get('sidemissions') and not is_ps5_session():
+        raise Fail('save_ps5_only', 'PS5-only feature (JSAV/ASAV v1); Xbox, VIctory, and Whiplash saves are ignored.')
     stage('patching')
     src = Path(slot['dir']) / slot['inner']
     try:
@@ -2558,9 +2575,55 @@ def cloud_risk(image, folder):
         return False
 
 
+def _zip_mod(mod, z):
+    with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for root, ds, fs in os.walk(mod):
+            ds.sort()
+            for f in sorted(fs):
+                fp = Path(root) / f
+                zf.write(fp, fp.relative_to(mod.parent).as_posix())
+
+
+def _std_ps5_128_layout(orig_layout):
+    """Build the standard 8 MiB (128-block = 64 savedata + 64 system) GTA VI PS5 manual-save chives.json."""
+    layout = json.loads(orig_layout.decode('utf-8'))
+    if str(layout.get('platform', 'PS5')).upper() != 'PS5':
+        return None
+    pfs = layout.get('pfs')
+    if not isinstance(pfs, dict) or pfs.get('block_size_bytes') != encsave.PFS_BLOCK:
+        return None
+    if pfs.get('block_count') == 128 and layout.get('original_image_size_bytes') == 128 * encsave.PFS_BLOCK:
+        return None
+    layout['original_image_size_bytes'] = 128 * encsave.PFS_BLOCK
+    pfs['block_count'] = 128
+    pfs['fs_ext'] = 64
+    layout.pop('sfo', None)
+    if isinstance(layout.get('ownership'), list):
+        for entry in layout['ownership']:
+            if isinstance(entry, dict) and entry.get('path') == 'sce_sys':
+                entry['path'] = 'sce_sys/'
+    return (json.dumps(layout, indent=2) + '\n').encode('utf-8')
+
+
 def encrypt_and_import(sess, slot, mod):
+    chives_p = mod / 'chives.dat'
+    sfo_p = mod / 'sce_sys' / 'param.sfo'
+    layout_p = mod / 'chives.json'
+    orig_chives = chives_p.read_bytes() if chives_p.is_file() else None
+    orig_sfo = sfo_p.read_bytes() if sfo_p.is_file() else None
+    orig_layout = layout_p.read_bytes() if layout_p.is_file() else None
+
     make_room(mod, slot['inner'])
     alloc = normalize_allocation(mod, slot['file'])
+    room_changed = orig_chives is not None and chives_p.is_file() and chives_p.read_bytes() != orig_chives
+    alloc_changed = (
+        (orig_sfo is not None and sfo_p.is_file() and sfo_p.read_bytes() != orig_sfo)
+        or (orig_layout is not None and layout_p.is_file() and layout_p.read_bytes() != orig_layout)
+    )
+    mod_chives = chives_p.read_bytes() if room_changed else None
+    mod_sfo = sfo_p.read_bytes() if (alloc_changed and sfo_p.is_file()) else None
+    mod_layout = layout_p.read_bytes() if (alloc_changed and layout_p.is_file()) else None
+
     cache = slotreuse.scope(console_dir(), STATE['user']['id'], STATE['title'], slot['file'])
     try:
         saved = slotreuse.cached_image(cache, mod, slot['account'])
@@ -2582,15 +2645,74 @@ def encrypt_and_import(sess, slot, mod):
         return saved
     (sess / 'mod').mkdir(exist_ok=True)
     z = sess / 'mod' / (slot['file'] + '.zip')
-    with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        for root, ds, fs in os.walk(mod):
-            ds.sort()
-            for f in sorted(fs):
-                fp = Path(root) / f
-                zf.write(fp, fp.relative_to(mod.parent).as_posix())
+    _zip_mod(mod, z)
     stage('encrypting')
     enc = sess / 'enc'; enc.mkdir(exist_ok=True)
-    out = W.encrypt(str(z), slot['account'], str(enc / slot['file']), on_status=lambda s: log('encrypt: ' + s))
+
+    # GarlicSaves' CoW PFS finalizer can fail with "Cannot finalize the populated CoW image" on shrunk/rebuilt
+    # manual saves (e.g. 163-block / 35 savedata + 64 system images) or mutated pre-encrypt metadata.
+    # For non-standard manual PS5 saves, fall back to the official 8 MiB (128-block = 64 + 64) PS5 geometry first,
+    # keeping keystone, icon, account, PARAMS and save data intact.
+    std128_sfo, std128_layout = None, None
+    if slot['file'] != savedit.AUTOSAVE_FILE and orig_sfo is not None and orig_layout is not None:
+        try:
+            counts = encsave.sfo_blocks(orig_sfo)
+            if counts and counts[1] == 64:
+                cand = _std_ps5_128_layout(orig_layout)
+                if cand is not None:
+                    std128_sfo = encsave.with_savedata_blocks(orig_sfo, 64)
+                    std128_layout = cand
+        except (encsave.EncSaveError, ValueError):
+            pass
+
+    fallbacks = []
+    if std128_sfo is not None and std128_layout is not None:
+        if room_changed:
+            fallbacks.append(('standard 8 MiB PS5 geometry (128 blocks, 64+64, roomy chives.dat)', 'mod', 'std128'))
+        fallbacks.append(('standard 8 MiB PS5 geometry (128 blocks, 64+64, original chives.dat)', 'orig', 'std128'))
+    if alloc_changed:
+        fallbacks.append(('original param.sfo/chives.json allocation', 'mod' if room_changed else 'orig', 'orig'))
+    if room_changed:
+        fallbacks.append(('original chives.dat template', 'orig', 'mod' if alloc_changed else 'orig'))
+    if alloc_changed and room_changed:
+        fallbacks.append(('original unmodified chives.dat + param.sfo/chives.json', 'orig', 'orig'))
+
+    try:
+        out = W.encrypt(str(z), slot['account'], str(enc / slot['file']), on_status=lambda s: log('encrypt: ' + s))
+    except garlic.JobFailed as first_err:
+        if not fallbacks:
+            raise
+        out = None
+        last_err = first_err
+        for desc, chives_mode, alloc_mode in fallbacks:
+            log('Encrypt failed (%s); retrying %s with %s.' % (str(last_err)[:120], slot['file'], desc))
+            if orig_chives is not None:
+                chives_p.write_bytes(mod_chives if (chives_mode == 'mod' and mod_chives is not None) else orig_chives)
+            if alloc_mode == 'std128':
+                sfo_p.write_bytes(std128_sfo)
+                layout_p.write_bytes(std128_layout)
+                alloc = encsave.check_allocation(str(mod))
+            elif alloc_mode == 'mod':
+                if mod_sfo is not None:
+                    sfo_p.write_bytes(mod_sfo)
+                if mod_layout is not None:
+                    layout_p.write_bytes(mod_layout)
+                alloc = encsave.check_allocation(str(mod))
+            else:
+                if orig_sfo is not None:
+                    sfo_p.write_bytes(orig_sfo)
+                if orig_layout is not None:
+                    layout_p.write_bytes(orig_layout)
+                alloc = encsave.check_allocation(str(mod))
+            _zip_mod(mod, z)
+            try:
+                out = W.encrypt(str(z), slot['account'], str(enc / slot['file']), on_status=lambda s: log('encrypt: ' + s))
+                break
+            except garlic.JobFailed as retry_err:
+                last_err = retry_err
+        if out is None:
+            raise last_err
+
     image_size_note(sess, slot['file'], Path(out))
     slot['cloudRisk'] = bool(allocation_warning(out, alloc, slot['file']))
     stage('importing')

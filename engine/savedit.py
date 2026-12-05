@@ -465,13 +465,14 @@ def apply(b, edits):
         log += hlog
     comp = edits.get('completion') or {}
     if comp:
-        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, tasks, gangs
+        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, tasks, gangs, sidemissions
         import collectibles2 as collectibles
         steps = [(compendium.apply, comp.get('compendium')), (discovery.apply, comp.get('discovery')), (challenges.apply, comp.get('challenges')),
                  (challenges.apply_cheats, comp.get('cheats')), (challenges.apply_awards, comp.get('awards')), (gyms.apply, comp.get('gyms')),
                  (activities.apply, comp.get('activities')), (robberies.apply, comp.get('robberies')), (fencing.apply, comp.get('fencing')),
                  (activities2.apply, comp.get('activities2')), (hoops.apply, comp.get('hoops')), (vehicles_compendium.apply, comp.get('vehicles')),
                  (collectibles.apply, comp.get('collectibles')), (tasks.apply, comp.get('tasks')), (gangs.apply, comp.get('gangs')),
+                 (sidemissions.apply, comp.get('sidemissions')),
                  (socialposts.apply, comp.get('missedEvents')), (storyfixes.apply, comp.get('storyFixes'))]
         if comp.get('stuntDiscovery'):         # the stunt categories in the map's Discovery section follow the stunts
             steps.append((discovery.apply, {'categories': [STUNT_DISCOVERY[i] for g in comp['stuntDiscovery'] for i in STUNT_DISCOVERY_IDS.get(g, ())],
@@ -811,7 +812,7 @@ STUNT_GROUPS = (
 )
 STUNTS_FOR_100 = 300            # the 100% checklist asks for any 300 of the game's 397 stunts
 COMPLETION_PARTS = ('compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles',
-                    'tasks', 'gangs')       # tasks and gangs: counter-only experiments (tasks.apply, gangs.apply)
+                    'tasks', 'gangs', 'sidemissions')       # tasks and gangs: counter-only experiments; sidemissions: strictly PS5-only
 # Every key a Completion edit may hold. No 100% line counts the cheats (their trackers, unlock states or the story
 # marker), so 'cheats' alone doesn't make the 100% figure be worked out again (COMPLETION_PARTS and the stunts do).
 # 'missedEvents' (socialposts.py) is the same: a social-media post flag changes no 100% line, so it is a Completion key
