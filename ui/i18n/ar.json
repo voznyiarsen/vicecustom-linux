@@ -3293,5 +3293,12 @@
 "A higher score is better.": "القيمة الأعلى أفضل.",
 "On a PS5 a score of {0} showed as Professional and {1} to {2} as Hardened.": "على PS5 ظهرت القيمة {0} على أنها Professional والقيم من {1} إلى {2} على أنها Hardened.",
 "Where the other three begin isn’t known yet, so only these two are offered.": "لا يُعرف بعد أين تبدأ الثلاثة الأخرى، لذا لا يُعرض إلا هذان.",
-"Its level is {0}: shown only, as what it counts isn’t known yet.": "مستواه {0}: يُعرض فقط، لأن ما يعدّه غير معروف بعد."
+"Its level is {0}: shown only, as what it counts isn’t known yet.": "مستواه {0}: يُعرض فقط، لأن ما يعدّه غير معروف بعد.",
+"Not missed in this save: Chase was met, and the save shows no sign the police killed him.": "لم يفُت في هذا الحفظ: تم لقاء Chase، ولا شيء في ملف الحفظ يدل على أن الشرطة قتلته.",
+"“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "“No Paws Clause” هو الاسم الذي تعطيه اللعبة نفسها لهذا اللقاء (تجزئة النص 4e808b50).",
+"Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "إعادة عرضه تزيل العلامات الخمس التي كتبتها اللعبة عندما قتلت الشرطة Chase. لا يتغير شيء آخر في ملف الحفظ: يبقى المقال الإخباري ومنشور حساب furry.",
+"The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "قد يعود اللقاء ليلًا في Miramar Drive في Crosstown. لا يُعرف هل سيعود، ولا هل ستُمنح المكافأة مرة أخرى.",
+"Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "أُعيد عرضه بالفعل في هذا الحفظ: العلامات التي كتبتها اللعبة عندما قتلت الشرطة Chase مُسحت.",
+"This save doesn’t show this event as missed, so it is left as it is.": "ملف الحفظ هذا لا يُظهر هذا الحدث على أنه فائت، لذا يُترك كما هو.",
+"This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "هذا الجزء من ملف الحفظ لا يبدو كما يتوقع Save Garage، لذا يُترك هذا الحدث كما هو."
 }

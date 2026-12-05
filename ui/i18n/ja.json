@@ -3293,5 +3293,12 @@
 "A higher score is better.": "値が高いほど良い状態です。",
 "On a PS5 a score of {0} showed as Professional and {1} to {2} as Hardened.": "PS5 では値 {0} が Professional、{1}～{2} が Hardened と表示されました。",
 "Where the other three begin isn’t known yet, so only these two are offered.": "他の3つがどこから始まるかはまだ分からないため、この2つだけを選べます。",
-"Its level is {0}: shown only, as what it counts isn’t known yet.": "レベルは {0} です：何を数えているかまだ分からないため、表示のみです。"
+"Its level is {0}: shown only, as what it counts isn’t known yet.": "レベルは {0} です：何を数えているかまだ分からないため、表示のみです。",
+"Not missed in this save: Chase was met, and the save shows no sign the police killed him.": "このセーブでは逃していません: Chase とは出会っており、警察に殺された形跡はセーブにありません。",
+"“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "「No Paws Clause」はこの遭遇にゲーム自身が付けている名前です（テキストハッシュ 4e808b50）。",
+"Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "再提供すると、警察が Chase を殺したときにゲームが書き込んだ5つのフラグを削除します。セーブのそれ以外は変わりません: ニュース記事と furry アカウントの投稿は残ります。",
+"The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "この遭遇は夜に Crosstown の Miramar Drive で再び起きる可能性があります。実際に起きるかどうか、報酬がもう一度もらえるかどうかは分かっていません。",
+"Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "このセーブでは再提供済みです: 警察が Chase を殺したときにゲームが書き込んだフラグは消去されています。",
+"This save doesn’t show this event as missed, so it is left as it is.": "このセーブではこのイベントを逃したことになっていないため、変更しません。",
+"This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "セーブのこの部分がSave Garageの想定と異なるため、このイベントは変更しません。"
 }

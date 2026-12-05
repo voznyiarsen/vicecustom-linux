@@ -3293,5 +3293,12 @@
 "A higher score is better.": "Wyższy wynik jest lepszy.",
 "On a PS5 a score of {0} showed as Professional and {1} to {2} as Hardened.": "Na PS5 wynik {0} był pokazany jako Professional, a od {1} do {2} jako Hardened.",
 "Where the other three begin isn’t known yet, so only these two are offered.": "Nie wiadomo jeszcze, gdzie zaczynają się pozostałe trzy, więc oferowane są tylko te dwa.",
-"Its level is {0}: shown only, as what it counts isn’t known yet.": "Jego poziom to {0}: tylko wyświetlany, bo nie wiadomo jeszcze, co liczy."
+"Its level is {0}: shown only, as what it counts isn’t known yet.": "Jego poziom to {0}: tylko wyświetlany, bo nie wiadomo jeszcze, co liczy.",
+"Not missed in this save: Chase was met, and the save shows no sign the police killed him.": "Niepominięte w tym zapisie: Chase został spotkany i nic w zapisie nie wskazuje, że policja go zabiła.",
+"“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "„No Paws Clause” to nazwa, jaką gra sama nadaje temu spotkaniu (hash tekstu 4e808b50).",
+"Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "Ponowne zaoferowanie usuwa pięć flag, które gra zapisała, gdy policja zabiła Chase’a. Nic innego w zapisie się nie zmienia: artykuł z wiadomości i post konta furry zostają.",
+"The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "Spotkanie może wrócić nocą na Miramar Drive w Crosstown. Nie wiadomo, czy wróci, ani czy nagroda zostanie dana ponownie.",
+"Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "Już ponownie zaoferowane w tym zapisie: flagi, które gra zapisała, gdy policja zabiła Chase’a, są wyczyszczone.",
+"This save doesn’t show this event as missed, so it is left as it is.": "Ten zapis nie pokazuje tego wydarzenia jako pominiętego, więc zostaje bez zmian.",
+"This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Ta część zapisu nie wygląda tak, jak oczekuje Save Garage, więc to wydarzenie zostaje bez zmian."
 }
