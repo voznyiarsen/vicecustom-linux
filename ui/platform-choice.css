@@ -1,86 +1,17 @@
-/* Save Garage platform selector, only the content area of Step 1.
- * Original Save Garage header, route, tokens, typography and PS5 pages are untouched.
- */
-.sgpm-first {
-  --sgpm-diameter: clamp(176px, 22vw, 274px);
-  --sgpm-ease: cubic-bezier(.22, 1, .36, 1);
-  color: var(--sg-text-1, #f8f0e8);
-  width: 100%;
-}
-.sgpm-first-heading { margin-bottom: clamp(1.4rem, 3vw, 2.7rem); }
-.sgpm-first-heading h1 { font-family: var(--sg-font-display, sans-serif); }
-.sgpm-platforms {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  justify-items: center;
-  align-items: center;
-  gap: clamp(1rem, 3.5vw, 4rem);
-  padding: clamp(.6rem, 1.5vw, 1.5rem) 2.5% 2rem;
-}
+/* Save Garage - the console choice on Connect (Windows only, ui/platform-choice.js). Uses the page's own tokens. */
+.sgpm-platforms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sg-space-4, 1rem); margin-top: var(--sg-space-4, 1rem); }
 .sgpm-choice {
-  appearance: none;
-  display: grid;
-  place-items: center;
-  position: relative;
-  width: min(100%, calc(var(--sgpm-diameter) + 40px));
-  min-height: calc(var(--sgpm-diameter) + 45px);
-  padding: 14px;
-  margin: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 28px;
-  color: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; text-align: start;
+  padding: var(--sg-space-5, 1.5rem); border-radius: var(--sg-radius-lg, 16px); cursor: pointer; color: var(--sg-text-1);
+  background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); box-shadow: var(--sg-elev-1);
+  font: inherit; min-height: 11rem; transition: border-color 160ms ease, background 160ms ease;
 }
-.sgpm-choice:focus-visible {outline: 3px solid var(--sg-focus,#fbd26b);outline-offset: 4px;}
-.sgpm-art-float {
-  display: grid;
-  place-items: center;
-  width: var(--sgpm-diameter);
-  height: var(--sgpm-diameter);
-  animation: sgpm-floating-breath 4.6s cubic-bezier(.45, 0, .55, 1) infinite;
-  will-change: transform;
-}
-.sgpm-choice--playstation .sgpm-art-float {animation-delay: -.55s;}
-.sgpm-art {
-  display: block;
-  object-fit: contain;
-  max-width: none;
-  flex: none;
-  user-select: none;
-  pointer-events: none;
-  -webkit-user-drag: none;
-  transform: scale(1);
-  transition: transform 340ms cubic-bezier(.18, 1.2, .34, 1), filter 250ms ease;
-}
-.sgpm-art--xbox {width: var(--sgpm-diameter);height: var(--sgpm-diameter);}
-.sgpm-art--playstation {
-  width: calc(var(--sgpm-diameter) * .90);
-  height: calc(var(--sgpm-diameter) * .90);
-}
-@keyframes sgpm-floating-breath {
-  0%,100% {transform: translateY(0px) scale(1);}
-  50% {transform: translateY(-4px) scale(.99);}
-}
-@media (hover: hover) and (pointer: fine) {
-  .sgpm-choice:hover .sgpm-art {transform: scale(1.025);}
-}
-.sgpm-choice:active .sgpm-art,
-.sgpm-choice.sgpm-is-pressed .sgpm-art {
-  transform: scale(.982) !important;
-  transition-duration: 110ms;
-}
-@media (max-width: 620px) {
-  .sgpm-first {--sgpm-diameter: clamp(130px, 34vw, 200px);}
-  .sgpm-platforms {gap: clamp(.2rem,2vw,1rem);padding-inline:0;}
-  .sgpm-choice {width:100%;min-height:calc(var(--sgpm-diameter) + 25px);padding:5px;}
-}
-@media (prefers-reduced-motion: reduce) {
-  .sgpm-art-float {animation:none;}
-  .sgpm-art {transition:none;}
-}
-
-/* Small exit link on every original PlayStation screen (not on selector or Xbox). */
-.sgpm-return-row {display:flex;justify-content:flex-end;margin:0 0 .5rem;}
-.sgpm-return {font-size:var(--sg-text-small, .875rem);white-space:nowrap;}
+.sgpm-choice > .icon { width: 2rem; height: 2rem; color: var(--sg-text-2); }
+.sgpm-name { font-family: var(--sg-font-display, inherit); font-size: 1.35rem; font-weight: 700; }
+.sgpm-note { color: var(--sg-text-2); font-size: var(--sg-text-small); }
+@media (hover: hover) and (pointer: fine) { .sgpm-choice:hover { background: var(--sg-surface-2); border-color: rgb(255 255 255 / .24); } }
+.sgpm-choice:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 3px; }
+.sgpm-return-row { display: flex; justify-content: flex-end; margin: 0 0 .5rem; }
+.sgpm-return { font-size: var(--sg-text-small); white-space: nowrap; }
+@media (max-width: 620px) { .sgpm-platforms { grid-template-columns: 1fr; } .sgpm-choice { min-height: 0; } }
+@media (prefers-reduced-motion: reduce) { .sgpm-choice { transition: none; } }

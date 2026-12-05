@@ -1,75 +1,58 @@
+// Save Garage - platform choice for the experimental Xbox cloud transfer (pull request #120 by LotteWS). GNU GPL v3; see LICENSE.
+// Shown only where the Xbox transfer can work (Windows: state.xboxCloud.supported), only on the Connect step, and only
+// until a platform is chosen (kept in this browser). Everywhere else getPlatform() is 'playstation' and the PS5 flow
+// is exactly as before.
 (function (window, document) {
   'use strict';
-  const SOURCE = document.currentScript?.src || document.baseURI;
-  const ASSETS = Object.freeze({
-    xbox: new URL('art/sgpm-xbox.svg', SOURCE).href,
-    playstation: new URL('art/sgpm-playstation.svg', SOURCE).href,
-  });
-  let platform = null;
+  const KEY = 'save-garage-platform';
+  const stored = () => { try { return window.localStorage.getItem(KEY); } catch { return null; } };
+  let platform = ['xbox', 'playstation'].includes(stored()) ? stored() : null;
+  let supported = false;
   let refresh = () => {};
-  let selecting = false;
 
   function platformChoiceHTML() {
-    return `<div class="sgpm sgpm-first" data-sgpm-screen="platform">
-      <section class="title-card sgpm-first-heading">
-        <span class="chip">Step 1</span>
-        <h1>Choose your platform</h1>
-      </section>
-      <div class="sgpm-platforms" role="group" aria-label="Choose your platform">
-        <button class="sgpm-choice sgpm-choice--xbox" type="button"
-          data-sgpm-choice="xbox" aria-label="Xbox" title="Xbox">
-          <span class="sgpm-art-float"><img class="sgpm-art sgpm-art--xbox" src="${ASSETS.xbox}" alt="" draggable="false"></span>
+    return `<div class="sgpm" data-sgpm-screen="platform">
+      <section class="title-card"><span class="chip">Step 1</span><h1>Choose your console</h1>
+        <p>Save Garage edits GTA VI story saves from a PS5. On Windows it can also try an Xbox Series console, through your Xbox cloud saves.</p></section>
+      <div class="sgpm-platforms" role="group" aria-label="Choose your console">
+        <button class="sgpm-choice" type="button" data-sgpm-choice="playstation">
+          <svg class="icon" aria-hidden="true"><use href="#i-console"/></svg>
+          <span class="sgpm-name">PS5</span>
+          <span class="sgpm-note">Pair with your PS5 over your home network.</span>
         </button>
-        <button class="sgpm-choice sgpm-choice--playstation" type="button"
-          data-sgpm-choice="playstation" aria-label="PlayStation" title="PlayStation">
-          <span class="sgpm-art-float"><img class="sgpm-art sgpm-art--playstation" src="${ASSETS.playstation}" alt="" draggable="false"></span>
+        <button class="sgpm-choice" type="button" data-sgpm-choice="xbox">
+          <svg class="icon" aria-hidden="true"><use href="#i-pc"/></svg>
+          <span class="sgpm-name">Xbox Series X|S</span>
+          <span class="risk caution"><svg aria-hidden="true"><use href="#i-sign-caution"/></svg>Experimental, Windows only</span>
+          <span class="sgpm-note">Through the Xbox app on this PC and your Xbox cloud saves.</span>
         </button>
       </div>
     </div>`;
   }
 
-  // The original PS5 view is rendered by Save Garage's unchanged viewConnect() body.
-  // The Xbox branch exposes a real integration hook, not a pretend cloud connection.
-  function xboxViewHTML() {
-    const integrated = window.SGXboxFlow;
-    if (integrated && typeof integrated.renderFirstStep === 'function') {
-      return integrated.renderFirstStep();
-    }
-    return '';
-  }
-
   function selectPlatform(value) {
-    if (![null,'xbox','playstation'].includes(value)) throw new TypeError('Unknown platform');
-    if (value === platform) return;
-    if (platform === 'xbox' && value !== 'xbox') window.SGXboxSendMotion?.onLeave();
+    if (![null, 'xbox', 'playstation'].includes(value)) throw new TypeError('Unknown platform');
     platform = value;
-    document.dispatchEvent(new CustomEvent('sgpm:platform-selected', {detail:{platform:value}}));
+    try { value ? window.localStorage.setItem(KEY, value) : window.localStorage.removeItem(KEY); } catch { /* private window */ }
+    document.dispatchEvent(new CustomEvent('sgpm:platform-selected', {detail: {platform: value}}));
     refresh();
   }
-  function onChoiceClick(event) {
+
+  document.addEventListener('click', event => {
     const button = event.target.closest?.('[data-sgpm-choice]');
     if (!button || button.disabled) return;
     event.preventDefault();
-    if (selecting) return;
-    const value = button.dataset.sgpmChoice === 'reset' ? null : button.dataset.sgpmChoice;
-    // A visible press response before switching view (do not cut the frame instantly).
-    if (value !== null) {
-      selecting = true;
-      button.classList.add('sgpm-is-pressed');
-      window.setTimeout(() => {
-        selecting = false;
-        if (button.isConnected) button.classList.remove('sgpm-is-pressed');
-        selectPlatform(value);
-      }, 165);
-    } else selectPlatform(null);
-  }
-  document.addEventListener('click', onChoiceClick);
+    selectPlatform(button.dataset.sgpmChoice === 'reset' ? null : button.dataset.sgpmChoice);
+  });
+
   window.SGPlatformChoice = Object.freeze({
-    getPlatform: () => platform,
+    // 'xbox' only on Windows, after the user chose it; otherwise 'playstation' (or null while the choice is open)
+    getPlatform: () => !supported ? 'playstation' : platform,
+    needsChoice: () => supported && !platform,
+    isSupported: () => supported,
+    setSupported: value => { supported = value === true; },
     setRefresh: fn => { if (typeof fn !== 'function') throw new TypeError('refresh must be a function'); refresh = fn; },
     selectPlatform,
     platformChoiceHTML,
-    xboxViewHTML,
-    assets: ASSETS,
   });
 })(window, document);

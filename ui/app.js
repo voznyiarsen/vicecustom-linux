@@ -374,11 +374,12 @@
   // views outside the steps, opened from the masthead, the footer or a Help link; the steps stay as they are under them
   const SIDE = ['credits', 'help', 'usage'];
   // the screen to show: Credits or Help when one was opened, else the step the flow is at
+  // the experimental Xbox cloud transfer (pull request #120, ui/xbox-download.js): only on Windows, once chosen there;
+  // everywhere else this is false and the steps below are the PS5's, as before
   const xboxUI = () => window.SGPlatformChoice?.getPlatform() === 'xbox';
   const viewFor = st => SIDE.includes(S.manualView) ? S.manualView : flowView(st);
   function flowView(st) {
     if (xboxUI()) return window.SGXboxFlow.getStep();
-    if (!window.SGPlatformChoice?.getPlatform()) return 'connect';
     if (st.xboxCloudSession && S.manualView === 'connect') return 'connect';
     if (st.localEdit) return 'edit';
     const job = st.job || {};
@@ -474,6 +475,7 @@
       if (returnTarget) S.slot = returnTarget;
     }
     S.state = st;
+    window.SGPlatformChoice.setSupported(st.xboxCloud?.supported === true);
     window.SGXboxFlow.update(st);
     if (supportDlg?.dataset.mode === 'ask' && job.status === 'running') supportClose();   // never during a job
     if (prevJob && prevJob !== jobKey && job.status === 'done') jobDone(job);
@@ -752,8 +754,8 @@
     if (!codeShown && main.querySelector('[data-signin-code]')) main.querySelector('[data-signin-open]')?.focus();   // the code came: next, open GarlicSaves
   }
 
-  window.SGPlatformChoice.setRefresh(() => {
-    S.manualView = 'connect'; S.mainKey = ''; S.shownView = null;
+  window.SGPlatformChoice.setRefresh(() => {      // "Choose your console" opens the choice on Connect; PS5 goes on where it was
+    S.manualView = window.SGPlatformChoice.needsChoice() ? 'connect' : null; S.mainKey = ''; S.shownView = null;
     renderStatus(); renderRoute(); renderMain(); renderPending();
   });
   window.SGXboxFlow.bind({
@@ -1554,8 +1556,8 @@
   }
 
   function viewConnect() {
-    if (!window.SGPlatformChoice.getPlatform()) return window.SGPlatformChoice.platformChoiceHTML();
-    return '<div class="row"><button class="btn quiet" data-sgpm-choice="reset">← Choose platform</button></div>' + viewPSConnect();
+    if (window.SGPlatformChoice.needsChoice()) return window.SGPlatformChoice.platformChoiceHTML();
+    return (window.SGPlatformChoice.isSupported() ? '<div class="sgpm-return-row"><button class="btn quiet sgpm-return" type="button" data-sgpm-choice="reset">Choose your console</button></div>' : '') + viewPSConnect();
   }
 
   function viewPSConnect() {
@@ -7554,10 +7556,10 @@
       'The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.', 'MIT']];
   // [name, where to find them when it isn't GitHub, what they did]
   const PEOPLE = [
-    ['LotteWS', '', 'Xbox cloud saves and platform workflow.'],
     ['bacedgod', '', 'the export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5.'],
     ['HelloMoon-1', '', 'PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix, and the plate and spot-picker ideas.'],
     ['ImNotTom', '', 'the PS5 Pro findings behind the send-back fix.'],
+    ['LotteWS', '', 'the experimental Xbox cloud transfer on Windows: downloading GTA VI’s cloud saves from an Xbox and sending edited ones back, tested on an Xbox Series X.'],
     ['marczukmichal', '', 'the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.'],
     ['NexusRisen', '', 'fixes for cash stats, edit ordering and GarlicSaves outages, and the plate idea.'],
     ['ShujiJaeger', '', 'the strength, cardio and focus levels and the capacity bars.'],
