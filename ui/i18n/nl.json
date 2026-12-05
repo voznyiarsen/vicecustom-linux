@@ -3169,5 +3169,10 @@
 "Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "Save Garage kan deze tracker niet verwijderen: het record van de auto is niet opgebouwd zoals verwacht.",
 "The tracker comes out when you save.": "De tracker gaat eruit als je opslaat.",
 "Remove tracker": "Tracker verwijderen",
-"Keep the tracker": "Tracker houden"
+"Keep the tracker": "Tracker houden",
+"Experimental": "Experimenteel",
+"Tested on a PS5 by someasshole": "Getest op een PS5 door someasshole",
+"Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "Op die PS5 op de manier van TwistIt gebouwd. De manier waarop Save Garage hem toevoegt, is nog niet getest.",
+"One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "Een van de eigen politieauto’s van de game (uit de Law & Order-set), uit onderzoek van someasshole. Toegevoegd zoals de politielook, zonder de tracker die de game erin zet. Alleen met Experimenteel aan.",
+"That police car isn’t one Save Garage can add for this model.": "Die politieauto kan Save Garage niet toevoegen voor dit model."
 }

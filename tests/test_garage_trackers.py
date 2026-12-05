@@ -34,6 +34,7 @@ import featurelib as fl
 import garage
 import garagedata as gd
 import garagepolice as gp
+import garagepolicevariants as gpv
 import garagestock as gs
 import garagetracker as gt
 import money
@@ -353,6 +354,54 @@ class OnCarsTheGameSaved(unittest.TestCase):
         with self.assertRaises(fl.FeatureError) as e:
             garage.apply(b, {'untrack': [next(v['key'] for v in hit if not v['trackerEdit'])]})
         self.assertEqual(str(e.exception), 'read_only')
+
+
+class PoliceVariants(unittest.TestCase):
+    """The police variants (garage.py POLICE VARIANTS, from police-150) follow the same rule: written without a tracker,
+    and a parked one that has one (another editor's, or the game's own on first build) can have it taken out."""
+    def test_their_builds_and_rows_carry_none(self):
+        self.assertEqual(len(gpv.BY_PRESET), 3)
+        self.assertEqual(set(gpv.TRACKER_ITEMS), set(garage.TRACKER_ITEMS))
+        self.assertTrue(garage.OMITTED_PARTS <= garage.VARIANT_OMITTED)
+        for pre, x in gpv.BY_PRESET.items():
+            for write in (False, True):                              # new in 1.50.0: never one, whatever the switch
+                with mock.patch.object(garage, 'WRITE_TRACKERS', write):
+                    words = words_of(garage._police_build(x['model'], pre))
+                    rows = garage._written_child_rows(x['model'], True, pre)
+                self.assertFalse(set(words) & set(garage.TRACKER_WORDS), x['label'])
+                self.assertFalse(any(i in garage.TRACKER_ITEMS for i, _s, _e in rows), x['label'])
+
+    @unittest.skipUnless(HAVE[GAME], 'the game-written save A6a is not on this machine')
+    def test_added_then_given_a_tracker_then_untracked(self):
+        base = open(GAME, 'rb').read()
+        for pre, x in gpv.BY_PRESET.items():
+            out, _ = garage.apply(base, {'add': [{'model': '%08x' % x['model'], 'spot': FREE, 'record': 'donor', 'police': True,
+                                                  'variant': '%08x' % pre}], 'experimental': True})
+            (car,) = [v for v in cars(out) if v['spotId'] == FREE]
+            self.assertEqual((car['policeVariant'], car['trackerKind']), ('%08x' % pre, None), x['label'])
+            # the record as another editor (or the game on first build) would leave it: the integrated word appended
+            s = fl.Save(out)
+            recs = fl.payload(s.text(garage.SEC_VEH), garage.SEC_VEH)[garage.K_RECORDS]
+            idx = next(i for i, r in enumerate(recs) if '%08x' % (r[garage.K_REC_ID] & M32) == car['key'])
+            vt, _ = garage._write_record_edits(s.text(garage.SEC_VEH), recs, [], [{'index': idx, 'words': [INT]}])
+            s.set_text(garage.SEC_VEH, vt)
+            tracked = s.build()
+            (car2,) = [v for v in cars(tracked) if v['spotId'] == FREE]
+            self.assertEqual((car2['policeVariant'], car2['trackerKind'], car2['trackerEdit']), ('%08x' % pre, 'integrated', True))
+            fixed, log = garage.apply(tracked, {'untrack': [car['key']]})
+            self.assertTrue(same_save(fixed, out), x['label'])
+            self.assertEqual(log[0]['from'], 'integrated tracker')
+
+
+class RoofBars(unittest.TestCase):
+    """garagepolice's note: each patrol list has one roof light bar part, a different one."""
+    def test_each_list_has_its_own(self):
+        bar1, bar2 = J('cmn_siren_roofbar1_01'), J('cmn_siren_roofbar1_02')
+        self.assertEqual((bar1, bar2), (0x5d95d924, 0xb7ec0dd7))
+        self.assertIn(bar1, gp.police_parts(TEMPESTA))
+        self.assertNotIn(bar2, gp.police_parts(TEMPESTA))
+        self.assertIn(bar2, gp.police_parts(BUFFALO6))
+        self.assertNotIn(bar1, gp.police_parts(BUFFALO6))
 
 
 class PoliceLookFlag(unittest.TestCase):

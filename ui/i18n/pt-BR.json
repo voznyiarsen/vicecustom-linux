@@ -3169,5 +3169,10 @@
 "Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "O Save Garage não consegue remover este rastreador: o registro do carro não está no formato esperado.",
 "The tracker comes out when you save.": "O rastreador sai quando você salvar.",
 "Remove tracker": "Remover rastreador",
-"Keep the tracker": "Manter o rastreador"
+"Keep the tracker": "Manter o rastreador",
+"Experimental": "Experimental",
+"Tested on a PS5 by someasshole": "Testado no PS5 por someasshole",
+"Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "Montado do jeito do TwistIt naquele PS5. O jeito como o Save Garage o adiciona ainda não foi testado.",
+"One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "Um dos carros de polícia do próprio jogo (do conjunto Law & Order), da pesquisa de someasshole. Adicionado como o visual de polícia, sem o rastreador que o jogo coloca nele. Só com Experimental ligado.",
+"That police car isn’t one Save Garage can add for this model.": "O Save Garage não pode adicionar esse carro de polícia para este modelo."
 }

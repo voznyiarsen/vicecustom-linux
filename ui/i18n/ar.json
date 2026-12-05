@@ -3169,5 +3169,10 @@
 "Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "لا يستطيع Save Garage إزالة جهاز التتبّع هذا: سجل السيارة ليس بالبنية المتوقعة.",
 "The tracker comes out when you save.": "سيُزال جهاز التتبّع عند الحفظ.",
 "Remove tracker": "إزالة جهاز التتبّع",
-"Keep the tracker": "إبقاء جهاز التتبّع"
+"Keep the tracker": "إبقاء جهاز التتبّع",
+"Experimental": "تجريبي",
+"Tested on a PS5 by someasshole": "اختُبر على PS5 بواسطة someasshole",
+"Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "بُني على طريقة TwistIt على ذلك الـPS5. الطريقة التي يضيفه بها Save Garage لم تُختبَر بعد.",
+"One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "إحدى سيارات الشرطة الخاصة باللعبة نفسها (من مجموعة Law & Order)، من بحث someasshole. تُضاف بطريقة مظهر الشرطة، من دون جهاز التتبّع الذي تضعه اللعبة فيها. فقط عند تشغيل الوضع التجريبي.",
+"That police car isn’t one Save Garage can add for this model.": "لا يستطيع Save Garage إضافة سيارة الشرطة هذه لهذا الطراز."
 }

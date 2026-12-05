@@ -12,7 +12,8 @@ garage.py writes neither tracker (garage.py TRACKERS, POLICE LOOK THE TRACKER).
 WHAT A POLICE CAR IS IN A SAVE (what Neon Tide found, read from its code and changelog, never run)
   A vehicle record (Vehicles section 7e56d644) names a spec and a model and lists the car's parts (tag-1 words). The
   game has a second spec for 30 models, <model>_police_spec, and its patrol cars carry parts no civilian build has: the
-  roof light bar of most of them (cmn_siren_roofbar1_02, 0xb7ec0dd7), the department's markings (a paint job, one part
+  roof light bar of most of them (cmn_siren_roofbar1_02 0xb7ec0dd7 on the '19 Buffalo, cmn_siren_roofbar1_01 0x5d95d924
+  on the Tempesta), the department's markings (a paint job, one part
   like any other) and a few unnamed police parts (POLICE_MARKERS are in every police list Neon Tide read). Neon Tide
   read the full part list of two patrol cars the game itself put on the street and that a player drove in a save: a
   Pegassi Tempesta (128 parts, the Vice Beach patrol car) and a '19 Bravado Buffalo (157 parts). Those two lists are
@@ -135,8 +136,9 @@ _MOD_ROWS = {
 }
 
 # Two unnamed parts that Neon Tide found in every police build it read (the police Montagne's configuration, the patrol
-# '19 Buffalo, the patrol Tempesta) and in no civilian build: a check that a list here is a patrol car's. The '19 Buffalo
-# also has the roof light bar cmn_siren_roofbar1_02 (0xb7ec0dd7); the Tempesta's list does not name that part.
+# '19 Buffalo, the patrol Tempesta) and in no civilian build: a check that a list here is a patrol car's. Each list also
+# has one roof light bar part: the '19 Buffalo's cmn_siren_roofbar1_02 (0xb7ec0dd7), the Tempesta's cmn_siren_roofbar1_01
+# (0x5d95d924); the bars differ, so neither is a marker (tests/test_garage_trackers.py checks both).
 POLICE_MARKERS = (0xbae6a806, 0xe98f6ca0)
 
 

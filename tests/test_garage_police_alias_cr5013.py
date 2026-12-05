@@ -197,9 +197,9 @@ console.log(JSON.stringify(out));
         self.assertEqual(json.loads(r.stdout), {
             'police': [{'key': '00001001', 'model': '36f2d2cf', 'police': True}], 'label': "Police '19 Buffalo",
             'plain': [{'key': '00001001', 'model': '36f2d2cf'}], 'noLook': [{'key': '00001001', 'model': '16186345'}]})
-        # the Add button's handler passes the row's police flag both ways
-        self.assertIn("gaReplacePick(s.file, b.dataset.id, b.dataset.police === '1')", app)
-        self.assertIn("gaAdd(s.file, b.dataset.id, b.dataset.police === '1')", app)
+        # the Add button's handler passes the row's police flag both ways (and, since 1.50.0, its police variant)
+        self.assertIn("gaReplacePick(s.file, b.dataset.id, b.dataset.police === '1', b.dataset.variant || '')", app)
+        self.assertIn("gaAdd(s.file, b.dataset.id, b.dataset.police === '1', b.dataset.variant || '')", app)
 
 
 if __name__ == '__main__':

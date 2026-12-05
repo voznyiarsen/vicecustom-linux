@@ -3169,5 +3169,10 @@
 "Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.": "Save Garage가 이 추적기를 뺄 수 없어요: 차량 기록이 예상한 구조가 아니에요.",
 "The tracker comes out when you save.": "저장할 때 추적기가 빠져요.",
 "Remove tracker": "추적기 빼기",
-"Keep the tracker": "추적기 유지"
+"Keep the tracker": "추적기 유지",
+"Experimental": "실험적",
+"Tested on a PS5 by someasshole": "someasshole이 PS5에서 테스트함",
+"Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "그 PS5에서는 TwistIt 방식으로 만들었습니다. Save Garage가 추가하는 방식은 아직 테스트되지 않았습니다.",
+"One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "게임 자체의 경찰차 중 하나(Law & Order 세트)로, someasshole의 조사에서 가져왔습니다. 경찰 외형과 같은 방식으로, 게임이 다는 추적기 없이 추가됩니다. 실험적 기능을 켰을 때만 가능합니다.",
+"That police car isn’t one Save Garage can add for this model.": "Save Garage는 이 모델에 그 경찰차를 추가할 수 없습니다."
 }
