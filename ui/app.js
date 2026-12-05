@@ -30,7 +30,7 @@
     edit: ['texture-night-city-1600.webp', '50% 62%'], send: ['place-port-gellhorn-1600.webp', '30% 40%']};
   // the Edit step's sections, as round buttons: [tab, name, icon]; Overview shows Lucia, Jason and the bank
   const SECTIONS = [['overview', 'Overview', 'gauge'], ['money', 'Money', 'cash'], ['ammo', 'Ammo', 'ammo'], ['consumables', 'Consumables', 'health'], ['wardrobe', 'Wardrobe and gear', 'shirt'], ['garage', 'Garage', 'car'], ['stats', 'Stats', 'stats'],
-    ['completion', 'Completion', 'checklist'], ['world', 'World', 'world'], ['all', 'All stats', 'search'], ['data', 'Save data', 'data'], ['trophies', 'Trophies', 'trophy']];
+    ['completion', 'Completion', 'checklist'], ['world', 'World', 'world'], ['teleport', 'Teleport', 'pin'], ['all', 'All stats', 'search'], ['data', 'Save data', 'data'], ['trophies', 'Trophies', 'trophy']];
   // weapon and vehicle pictures (art/pictures.js, from the art manifests; credited in the Credits view and art/CREDITS.md)
   const ART = window.SG_ART || {weapons: {}, vehicles: {}, credits: {weapons: [], vehicles: []}};
   const WEAPON_BY_NAME = Object.fromEntries(Object.values(ART.weapons).map(w => [w[0].toLowerCase(), w]));
@@ -129,6 +129,9 @@
     save_fog_leave_revealed: 'The region to leave is already revealed on this save’s map, and a revealed region can’t be covered again. Pick one that isn’t revealed yet.',
     save_teleport_no_player: 'This save has no player position yet, so where the player loads in can’t be changed.',
     save_teleport_character: 'The player in this save isn’t the character the save was made as, so the position is left alone.',
+    save_teleport_water: 'That point is water, with no walkable ground, so the position is left alone.',
+    save_teleport_no_ground: 'There is no walkable ground at that point, so the position is left alone.',
+    save_teleport_below_ground: 'The height asked for is under the walkable ground there, so the position is left alone.',
     save_attributes_layout: 'This character’s attributes don’t have the 37 values Save Garage expects, so they are left alone.',
     save_relationship_locked: 'The game has locked the relationship at this point in the story, so it can’t be changed.',
     save_relationship_disabled: 'The game has switched the relationship off at this point in the story, so it can’t be changed.',
@@ -719,6 +722,7 @@
     const pendingDec = main.querySelector('[data-pending-decrypt]');
     if (pendingDec) showPendingDecrypt(pendingDec);
     if (newView && motionOK()) { main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering'); }   // a new screen rises in
+    if (view === 'edit' && S.tab === 'teleport' && main.querySelector('[data-tpm-host]')) tpMount();   // the 3D map, moved into this drawing
     if (view === 'edit') {                       // the save chosen stays in view in its row, which scrolls sideways on phones
       afterEdit(); main.querySelector('.saves .save[aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'}); window.scrollTo(0, scroll);
     }
@@ -1535,6 +1539,7 @@
     ['Stats', 'Fitness, overpowers and buffs, time played, distances, earnings, wanted levels and trophy counters, with the game’s own labels.', 'tested', 'stats'],
     ['Completion', 'Complete lines of the 100% checklist: robberies, fencing, collectibles, races and activities, stunts, challenges, hoops and the compendium. The new percentage shows before you save.', 'tested', 'checklist'],
     ['World', 'Time of day, health, armour and the map, plus Lucia’s and Jason’s skills, special meter, criminal profile and relationship. Partly tested on PS5.', 'caution', 'world'],
+    ['Teleport', 'Place a marker on a 3D map of Leonida, and the save loads in there. Experimental: tested once on a PS5.', 'caution', 'pin'],
     ['All stats and Save data', 'Every one of the save’s values, with names or descriptions for almost all of them. For experts.', 'danger', 'data']];
 
   const fw = f => /^[0-9a-f]{8}$/i.test(f || '') ? `${Number(f.slice(0, 2))}.${f.slice(2, 4)}` : (f || 'unknown');
@@ -1780,6 +1785,7 @@
     if (S.tab === 'money') return panelMoney(s);
     if (S.tab === 'wardrobe') return S.catalog?.failed ? failed(S.catalog.failed) : S.items[s.file]?.failed ? failed(S.items[s.file].failed) : panelWardrobe(s);
     if (S.tab === 'garage') return S.garage[s.file]?.failed ? failed(S.garage[s.file].failed) : S.garage[s.file] ? panelGarage(s) : loading('Reading this save…');
+    if (S.tab === 'teleport') return S.world[s.file]?.failed ? failed(S.world[s.file].failed) : S.world[s.file] ? panelTeleport(s) : loading('Reading this save…');
     const d = S.detail[s.file];
     if (!d) return loading('Reading this save…');
     if (d.failed) return failed(d.failed);
@@ -1858,6 +1864,7 @@
                          danger: `<span class="risk danger">${sign('danger')}Can break your save</span>`, untested: `<span class="risk caution">${sign('caution')}Not tested on a PS5 yet</span>`,
                          experimental: `<span class="risk caution">${sign('caution')}Experimental, not tested on a PS5 yet</span>`,
                          reported: `<span class="risk caution">${sign('caution')}Experimental: reported working on PS5 by players</span>`,
+                         tpOnce: `<span class="risk caution">${sign('caution')}Experimental, tested once on a PS5</span>`,   // Teleport (teleport.py PS5 TEST)
                          platform: `<span class="risk caution">${sign('caution')}Experimental, not tested yet</span>`,   // saves from other platforms
                          stacks: `<span class="risk caution">${sign('caution')}May not be spendable</span>`})[r] || '';
   // a road sign: tested (green square), caution (yellow diamond), danger (red octagon)
@@ -3482,7 +3489,7 @@
     return `<div class="section-head of-head"><h3>Equip item by hash</h3>${riskTag('experimental')}
         <p>Equips or unequips one wardrobe item for ${whoName(who)} by its hash, for items the in-game wardrobe doesn’t list (gloves, bags and so on). It writes the two marks the game writes for a worn garment, and only the armour vest’s are checked against game-written saves. In a PS5 test, Jason’s sports gloves 0xD63D6549 didn’t show when put on this way; they also hide any saved outfit that holds them, so they are refused. In another, Jason wore the Senator mask when the save loaded, but it was gone after the game saved and loaded again. Nothing is written until you save the changes.</p>
         <p class="note">Masks and some face items come off when the game saves and loads again; add the outfit with the mask to a car trunk, or wear it from the wardrobe.</p></div>
-      <form class="row" data-eq-form onsubmit="return false"><label class="vh" for="eq-hash">Item hash</label>
+      <form class="row" data-eq-form><label class="vh" for="eq-hash">Item hash</label>
         <input id="eq-hash" class="in" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="0xD63D6549" value="${esc(mine?.hash || '')}" data-eq-hash>
         <button class="btn small primary" type="submit" data-act="eq-look" ${EQ.busy ? 'disabled' : ''}>Look up</button></form>
       ${eqSearch(who)}
@@ -6285,7 +6292,7 @@
           <div class="inputs">${d.armour === 'full' ? '<span class="note">Will be filled. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="armour">Undo</button>'
             : `<button class="btn small" data-act="world-fill" data-what="armour" ${w.armour >= w.armourMax ? 'disabled' : ''}>${w.armour >= w.armourMax ? 'Already full' : 'Fill armour'}</button>`}</div></div>
       </div>
-      ${mapGroup(s)}${TELEPORT ? teleportGroup(s) : ''}${characterGroups(s)}`;
+      ${mapGroup(s)}${characterGroups(s)}`;
   }
 
   // a World field with its own risk label; help is plain text
@@ -6329,45 +6336,224 @@
     return `<div class="group"><div class="section-head"><h3>Map</h3></div><div class="fields">${worldField('Reveal the map', 'tested', help, ctl)}${leave}</div></div>`;
   }
 
-  // Teleport is held back from 1.49.0 (the owner is redesigning it): the block isn't drawn, and the server leaves the
-  // key out of the World tab's edits while savedit.TELEPORT is off. Turn both on together.
-  const TELEPORT = false;
-  // where the player loads in (teleport.py, experimental): a spot from the list, or a custom x/y/z under "Custom
-  // position". A spot's name is the area and a mission title (names, kept) and the kind of place (translated here,
-  // since a select's options are never translated by the page)
+  // ---- Teleport (teleport.py, experimental; its own tab since 1.50.0): where the player loads in. A 3D map of the
+  // ground (ui/teleport-map.js with three.js, or a flat relief where WebGL isn't available) drawn from map data
+  // derived from the game's files (ui/map/, tools/gen_teleportmap.py). A marker placed on it takes its height from the
+  // 16 m ground grid, worked out here exactly as the engine does when it writes (teleport.ground()). The named spots
+  // are a searchable list and pins; a custom x/y/z is the other way in. The choice travels with the World edits
+  // (draft.world.teleport: {marker: {x, y, upper}}, {spot} or {custom}). S.tpx[file]: {mode, m (the marker's x, y),
+  // upper, res, problem, q, raw}; S.tpData: the module and the map data (loaded once), S.tpMap: the map (made once,
+  // moved into each new drawing of the tab)
   const xyz = p => `${nf2.format(p.x)}, ${nf2.format(p.y)}, ${nf2.format(p.z)}`;
   const tpName = x => { const b = x.kind === 'save' ? T('Save spot') + (x.what ? ': ' + x.what : '') : T(x.what); return x.n ? `${b} ${x.n}` : b; };
   const tpFull = x => `${x.area}, ${tpName(x)}`;
-  function teleportGroup(s) {
-    const P = S.world[s.file].teleport, t = draftOf(s.file).world.teleport;
-    const head = `<div class="section-head"><h3>Teleport</h3>${riskTag('experimental')}<p>Changes where the player loads in when the game opens this save. The save keeps one position, for the character it was made as, so the other character isn’t moved.</p></div>`;
-    if (!P || P.problem) return `<div class="group">${head}<div class="callout">${esc(P ? ERR['save_' + P.problem] || ERR.save_layout_changed : 'This part of the save can’t be read yet.')}</div></div>`;
-    const spot = t?.spot ? P.spots.find(x => x.id === t.spot) : null, custom = t?.custom;
-    const opt = x => `<option value="${esc(x.id)}" ${spot && spot.id === x.id ? 'selected' : ''}>${esc(tpName(x) + (x.high ? ' ' + T('(high up, maybe indoors)') : ''))}</option>`;
-    const groups = P.areas.map(a => [a, P.spots.filter(x => x.area === a)]).filter(([, xs]) => xs.length)
-      .map(([a, xs]) => `<optgroup label="${esc(a)}">${xs.map(opt).join('')}</optgroup>`).join('');
-    const pick = `<label class="ga-sel tp-sel"><span>Teleport to</span><select data-tp-spot>${`<option value="" ${spot ? '' : 'selected'}>${esc(T('Where the save was made (no change)'))}</option>`}${groups}</select></label>`;
-    const note = spot || custom ? `<span class="note">Will load in here. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="teleport">Undo</button>` : '';
-    const now = `<span class="help">Now at ${esc(xyz(P.position))}.</span><span class="help">${P.character === 'jason' ? 'Saved as Jason.' : 'Saved as Lucia.'}</span>`
-      + `<span class="help">Nearest spot in the list: <span data-no-i18n>${esc(tpFull(P.nearest))}</span> (${nf2.format(P.nearest.distance)} m away).</span>`;
-    const B = P.bounds, c = custom ? {x: custom.x, y: custom.y, z: custom.z} : (S.tp?.[s.file] || {});
+  const TP_CONF = {ground: 'On walkable ground', shore: 'At the water’s edge', upper: 'Upper floor or roof', named: 'A named spot', custom: 'Your own height'};
+  const TP_RISK = {ground: 'tested', shore: 'caution', upper: 'caution', named: 'caution', custom: 'danger'};
+  const r1 = v => Math.round(v * 10) / 10;
+  const tpx = file => ((S.tpx ||= {})[file] ||= {});
+  const tpTeleport = s => S.world[s.file]?.teleport;
+  const tpGround = () => S.tpData?.d?.ground;
+  function panelTeleport(s) {
+    const P = tpTeleport(s);
+    const head = `<div class="section-head"><h2>Teleport</h2>${riskTag('tpOnce')}
+      <p>Place a marker on the map of Leonida, and the save loads in there.</p></div>`;
+    if (!P || P.problem) return `${head}<div class="callout">${esc(P ? ERR['save_' + P.problem] || ERR.save_layout_changed : 'This part of the save can’t be read yet.')}</div>`;
+    const st = tpx(s.file), t = draftOf(s.file).world.teleport;
+    tpFromDraft(s, st, t);
+    const who = P.character === 'jason' ? 'Jason' : 'Lucia';
+    const B = P.bounds;
+    const c = t?.custom ? {x: t.custom.x, y: t.custom.y, z: t.custom.z} : (st.raw || {});
     const cell = (a, label) => `<div class="cell narrow"><label for="tp-${a}">${label}</label><span class="with-unit"><input id="tp-${a}" type="number" step="any" min="${B[a][0]}" max="${B[a][1]}" value="${esc(c[a] ?? '')}" data-tp="${a}"></span></div>`;
-    const open = S.keep.tpCustom || !!custom;
-    const exp = `<details class="plat-more tp-custom" data-keep="tpCustom" ${open ? 'open' : ''}><summary><span class="pm-text"><span>Custom position</span>${riskTag('experimental')}</span></summary>
-      <div class="plat-more-body"><p class="note">Any point on the map: x from ${nf.format(B.x[0])} to ${nf.format(B.x[1])}, y from ${nf.format(B.y[0])} to ${nf.format(B.y[1])}. ${nf.format(P.lift)} m is added to the height, so the player stands on the ground rather than in it. The height is the part most likely to go wrong: start from a spot nearby and change it a little.</p>
-      <div class="fields"><div class="field"><div class="name">Custom position<span class="help">${custom ? 'Will load in here. Save edits to apply it.' : 'Fill in all three to use it.'}</span></div>
+    const custom = `<details class="plat-more tp-custom" data-keep="tpCustom" ${S.keep.tpCustom || t?.custom ? 'open' : ''}><summary><span class="pm-text"><span>Custom x, y and z</span>${riskTag('experimental')}</span></summary>
+      <div class="plat-more-body"><p class="note">For advanced users, and an alternative to the map. x and y must be on walkable ground (x ${nf.format(B.x[0])} to ${nf.format(B.x[1])}, y ${nf.format(B.y[0])} to ${nf.format(B.y[1])}). The height is your own: ${nf.format(P.lift)} m is added to it, so a ground height puts the player on the ground rather than in it, and a height more than ${nf.format(P.belowM)} m under the lowest walkable ground there is refused.</p>
+      <div class="fields"><div class="field"><div class="name">Custom position<span class="help" data-tp-help>${t?.custom ? 'Will load in here. Save edits to apply it.' : 'Fill in all three to use it.'}</span></div>
         <div class="inputs">${cell('x', 'X (east)')}${cell('y', 'Y (north)')}${cell('z', 'Z (height)')}
-          <div class="world-acts"><button class="btn small" data-act="tp-fill" data-from="${spot ? 'spot' : 'now'}">${spot ? 'Start from the chosen spot' : 'Start from the current position'}</button></div></div></div></div></div></details>`;
-    return `<div class="group tp">${head}
-      <div class="callout">Keep your backup. A wrong height can drop the player or leave them under the map. Inside a building, or somewhere only open during a mission, the game may not let them in. A save made during a mission may put them back where the mission needs them. The car they parked stays where it was.</div>
-      <div class="fields"><div class="field"><div class="name">Load in at ${riskTag('experimental')}${now}</div>
-        <div class="inputs">${pick}${note ? `<div class="world-acts">${note}</div>` : ''}</div></div></div>${exp}</div>`;
+          <div class="world-acts"><button class="btn small" data-act="tp-fill">${st.m && st.res && !st.problem ? 'Start from the marker' : 'Start from the current position'}</button></div></div></div></div></div></details>`;
+    const D = S.tpData;
+    const wait = D?.failed ? `<div class="tpm-wait callout danger">The map couldn’t be loaded. The named spots and the custom position below still work.</div>`
+      : `<div class="tpm-wait">${ic('spinner')}<span>Loading the map…</span></div>`;
+    const key = (cls, text) => `<li><span class="tpm-key ${cls}" aria-hidden="true"></span>${text}</li>`;
+    return `${head}
+      <div class="callout">Experimental. ${who === 'Jason' ? 'Only Jason, the character this save was made as, moves.' : 'Only Lucia, the character this save was made as, moves.'} The save keeps a position for that character alone. Inside a building, or somewhere only open during a mission, the game may not let them in. A save made during a mission may put them back where the mission needs them. The car they parked stays where it was. Tested once on a PS5, with a spot from the old list: Lucia loaded in near the spot, not exactly on it. Keep your backup.</div>
+      <div class="tp-grid">
+        <div class="tpm">
+          <div class="tpm-bar" role="group" aria-label="Map">
+            <button class="btn small" data-act="tpm-zoom" data-z="in" aria-label="Zoom in">${ic('plus')}</button><button class="btn small" data-act="tpm-zoom" data-z="out" aria-label="Zoom out">${ic('minus')}</button>
+            <button class="btn small" data-act="tpm-zoom" data-z="top">Top-down</button><button class="btn small" data-act="tpm-zoom" data-z="now">Where it loads in now</button><button class="btn small" data-act="tpm-zoom" data-z="fit">Whole map</button>
+            <label class="tp-upper"><input type="checkbox" data-tp-upper ${st.upper ? 'checked' : ''}><span>Upper floor or roof</span></label>
+          </div>
+          <div class="tpm-box" data-tpm-host>${S.tpMap ? '' : wait}</div>
+          <p class="note" id="tpm-help">${S.tpMap?.mode === '2d' ? 'This browser can’t show the 3D map, so this is a flat relief map. ' : ''}Click or tap the map to place the marker. Drag to move the map, ${S.tpMap?.mode === '2d' ? '' : 'drag with the right mouse button or two fingers to turn it, '}and use the mouse wheel or pinch to zoom. With the keyboard: the arrow keys move the marker (with Shift, further), plus and minus zoom, T looks straight down and 0 shows the whole map.</p>
+          <p class="vh" id="tpm-live" role="status" aria-live="polite"></p>
+          <ul class="tpm-legend">${key('k-pin', 'The marker')}${key('k-now', 'Where the save loads in now')}${key('k-spot', 'Named spots')}${key('k-motorway', 'Motorways')}${key('k-road', 'Main roads')}${key('k-coast', 'Coastline')}</ul>
+        </div>
+        <div class="tp-side">
+          <div class="tp-read" id="tp-read">${tpReadout(s, P, st, t)}</div>
+          <div class="tp-spots"><h3 id="tp-spots-h">Named spots</h3>
+            <p class="note">Where the game loaded a player in, and places it recorded a crime at. Picking one moves the marker there.</p>
+            <label class="vh" for="tp-q">Search the named spots</label><input type="search" id="tp-q" placeholder="Search the named spots" value="${esc(st.q || '')}" data-tp-q autocomplete="off">
+            <ul class="tp-list" id="tp-list" aria-labelledby="tp-spots-h">${tpList(P, st, t)}</ul></div>
+        </div>
+      </div>
+      <div class="tp-about"><h3>Where the heights come from</h3>
+        <p class="note">The map and the heights come from the game’s own files: its height map, coastline and roads, and the navigation mesh that says where people can walk. A marker’s height is the lowest walkable surface in its 16 m square, plus ${nf.format(P.lift)} m, as the game saves a player standing there. With Upper floor or roof, it is the highest walkable surface there instead. Checked against 112 places where the game saved a player, half were within 2 m. Water, and places where no one can walk, are refused. The area names are rough.</p></div>
+      ${custom}`;
   }
-  // the custom position's three fields: all valid, it is the choice; anything else clears a custom choice
+  // the draft's choice when the tab is drawn again (another tab, a reload): the marker goes back where it was
+  function tpFromDraft(s, st, t) {
+    const P = tpTeleport(s);
+    if (!t) { if (!(st.mode === 'marker' && st.problem)) { st.m = null; st.res = null; st.problem = null; st.mode = null; } return; }   // a refused marker stays, to say why
+    if (t.marker && !(st.mode === 'marker' && st.m && st.m.x === t.marker.x && st.m.y === t.marker.y && !!st.upper === !!t.marker.upper)) {
+      st.mode = 'marker'; st.m = {x: t.marker.x, y: t.marker.y}; st.upper = !!t.marker.upper; st.problem = null;
+      st.res = tpGround() ? tpWork(st) : null;
+    }
+    if (st.mode === 'marker' && st.m && !st.res && !st.problem && tpGround()) st.res = tpWork(st);   // the grid came after the draft
+    if (t.spot && !(st.mode === 'spot' && st.res?.spot?.id === t.spot)) { const x = P.spots.find(q => q.id === t.spot); if (x) tpSpotState(st, x, P); }
+    if (t.custom && st.mode !== 'custom') { st.mode = 'custom'; st.m = {x: t.custom.x, y: t.custom.y}; st.res = {confidence: 'custom', x: t.custom.x, y: t.custom.y, z: t.custom.z + P.lift}; st.problem = null; }
+  }
+  function tpSpotState(st, x, P) {
+    st.mode = 'spot'; st.m = {x: x.x, y: x.y}; st.problem = null;
+    st.res = {confidence: 'named', x: x.x, y: x.y, z: x.z, spot: x};
+  }
+  // the marker's height from the grid (teleport-map.js groundAt, the engine's teleport.ground()); null with st.problem set
+  function tpWork(st) {
+    const r = S.tpData.m.groundAt(tpGround(), st.m.x, st.m.y, !!st.upper);
+    if (r.problem) { st.problem = r.problem; return null; }
+    st.problem = null;
+    return r;
+  }
+  // what the marker does: where the player goes, the height and where it comes from, how sure that is, and the choice
+  function tpReadout(s, P, st, t) {
+    const row = (dt, dd, raw) => `<dt>${dt}</dt><dd ${raw ? '' : 'data-no-i18n'}>${dd}</dd>`;
+    const now = `<dl class="tp-dl tp-now">${row('Loads in now', esc(xyz(P.position)))}${P.area ? row('Area, roughly', esc(P.area)) : ''}${row('Saved as', P.character === 'jason' ? 'Jason' : 'Lucia', true)}</dl>`;
+    if (!st.m) return `<h3>The marker</h3><p class="note">No marker yet. Click or tap the map, or pick a named spot.</p>${now}`;
+    const area = S.tpData?.m && st.problem !== 'out_of_range' ? row('Area, roughly', esc(S.tpData.m.areaOf(st.m.x, st.m.y))) : '';
+    const at = row('Marker at', esc(`x ${nf2.format(st.m.x)}, y ${nf2.format(st.m.y)}`));
+    if (st.mode === 'marker' && !st.res && !st.problem) return `<h3>The marker</h3><dl class="tp-dl">${at}</dl><p class="note">Loading the map…</p>${now}`;
+    if (st.problem) return `<h3>The marker</h3><p class="tp-conf">${riskTagText('danger', 'No walkable ground here')}</p><dl class="tp-dl">${at}${area}</dl><div class="callout danger">${esc(tpProblem(st.problem, P, st))}</div>${now}`;
+    const r = st.res, c = r.confidence, lines = [];
+    if (c === 'ground' || c === 'shore') lines.push(`The lowest walkable surface in this 16 m square of the game’s navigation mesh, plus ${nf.format(P.lift)} m.`);
+    if (c === 'upper') lines.push(`The highest walkable surface in this 16 m square, plus ${nf.format(P.lift)} m: a roof, an upper floor, a bridge or a hillside. Inside a building, the game may not let the player in.`);
+    if (r.same) lines.push('Nothing walkable is higher than the ground here, so the ground is used.');
+    if ((c === 'ground' || c === 'shore') && r.span >= 2) lines.push(`Something walkable is ${nf2.format(r.span)} m higher in this square (a roof, a bridge, an upper floor or a slope). Turn on Upper floor or roof to use it.`);
+    if (c === 'shore') lines.push('At sea level next to water: this may be the beach or shallow water.');
+    if (c === 'named') lines.push(r.spot.kind === 'save' ? 'Where the game itself loaded a player in.' : `A place the game recorded a crime at, ${nf.format(P.lift)} m above its floor.`, r.spot.high ? 'High up, maybe indoors.' : '');
+    if (c === 'custom') lines.push('Your own height: only checked against the lowest walkable ground here.');
+    const dl = `<dl class="tp-dl">${at}${area}${c === 'named' ? row('Named spot', esc(tpFull(r.spot))) : ''}${row('Loads in at', esc(xyz(r)))}`
+      + (r.low != null ? row('Ground here', esc(nf2.format(r.low) + ' m')) : '') + (r.high != null && r.span >= 2 ? row('Highest surface here', esc(nf2.format(r.high) + ' m')) : '') + '</dl>';
+    const act = t ? `<div class="world-acts"><span class="note">Will load in here. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="teleport">Undo</button></div>` : '';
+    return `<h3>The marker</h3><p class="tp-conf">${riskTagText(TP_RISK[c], TP_CONF[c])}</p>${dl}${lines.filter(Boolean).map(x => `<p class="note">${x}</p>`).join('')}${act}${now}`;
+  }
+  // a road sign with the page's own words
+  const riskTagText = (r, text) => `<span class="risk ${r === 'tested' ? 'tested' : r === 'danger' ? 'danger' : 'caution'}">${sign(r === 'tested' ? 'tested' : r === 'danger' ? 'danger' : 'caution')}${esc(text)}</span>`;
+  function tpProblem(code, P, st) {
+    const B = P.bounds;
+    if (code === 'out_of_range') return `Outside the map: x ${nf.format(B.x[0])} to ${nf.format(B.x[1])}, y ${nf.format(B.y[0])} to ${nf.format(B.y[1])}.`;
+    if (code === 'teleport_water') return st?.upper ? 'Water, with no pier, deck or bridge here. Pick a point on land.' : 'Water: there is no walkable ground here. Pick a point on land, or turn on Upper floor or roof for a pier or a bridge.';
+    if (code === 'teleport_no_ground') return 'No walkable ground here: off the map, or a place no one can walk. Pick another point.';
+    if (code === 'teleport_below_ground') return `This height is more than ${nf.format(P.belowM)} m under the lowest walkable ground here, so the player would be under the map.`;
+    return ERR[code] || ERR.internal;
+  }
+  // the named spots, filtered by the search: a button each, the chosen one pressed
+  function tpList(P, st, t) {
+    const q = (st.q || '').trim().toLowerCase();
+    const xs = P.spots.filter(x => !q || `${x.area} ${tpName(x)} ${x.what}`.toLowerCase().includes(q));
+    if (!xs.length) return `<li class="note">No named spot matches.</li>`;
+    return xs.map(x => `<li><button type="button" class="tp-spot" data-act="tp-spot" data-id="${esc(x.id)}" aria-pressed="${t?.spot === x.id}">
+      <span class="t" data-no-i18n>${esc(tpName(x))}</span><small><span data-no-i18n>${esc(x.area)}</span>${x.high ? ', <span>high up, maybe indoors</span>' : ''}</small></button></li>`).join('');
+  }
+  // the map's marks for this save: the marker, where it loads in now, the named spots
+  function tpMarks(file) {
+    const s = slotOf(file), P = s && tpTeleport(s), M = S.tpMap;
+    if (!P || !M || !M.setMarker) return;
+    const st = tpx(file), r = st.res;
+    M.setMarker(st.m ? {x: st.m.x, y: st.m.y, z: r ? r.z - P.lift : 0, bad: !!st.problem} : null);
+    M.setNow(P.position || null);
+    if (M.spotsFor !== file) { M.setSpots(P.spots.map(x => ({id: x.id, x: x.x, y: x.y, z: x.z - (x.kind === 'ground' ? P.lift : 0)}))); M.spotsFor = file; }
+  }
+  // the parts that change as the marker moves, without drawing the tab again (the map keeps its focus and its view)
+  function tpRedraw(file, announce) {
+    const s = slotOf(file), P = s && tpTeleport(s);
+    if (!P || S.slot !== file || S.tab !== 'teleport') return;
+    const st = tpx(file), t = draftOf(file).world.teleport;
+    tpMarks(file);
+    const read = $('#tp-read'); if (read) read.innerHTML = tpReadout(s, P, st, t);
+    const list = $('#tp-list'); if (list) for (const b of $$('.tp-spot', list)) b.setAttribute('aria-pressed', String(t?.spot === b.dataset.id));
+    const fill = $('[data-act="tp-fill"]'); if (fill) fill.textContent = T(st.m && st.res && !st.problem ? 'Start from the marker' : 'Start from the current position');
+    if (announce) { const live = $('#tpm-live'); if (live) live.textContent = tpSay(P, st); }
+    renderPending(); renderCounts();
+  }
+  function tpSay(P, st) {
+    if (!st.m) return '';
+    const at = `x ${nf2.format(st.m.x)}, y ${nf2.format(st.m.y)}. `;
+    if (st.problem) return T(at) + T(tpProblem(st.problem, P, st));
+    if (!st.res) return T(at);
+    return T(at) + T(TP_CONF[st.res.confidence]) + '. ' + T(`Height ${nf2.format(st.res.z)} m.`);
+  }
+  // the marker placed (map, keyboard): its height from the grid, and the choice when there is ground
+  function tpSetMarker(file, x, y) {
+    const s = slotOf(file), P = s && tpTeleport(s);
+    if (!P || P.problem || !tpGround()) return;
+    const st = tpx(file), d = draftOf(file).world;
+    st.mode = 'marker'; st.m = {x: r1(x), y: r1(y)};
+    st.res = tpWork(st);
+    if (st.res) d.teleport = {marker: {x: st.m.x, y: st.m.y, upper: !!st.upper}};
+    else if (d.teleport) delete d.teleport;             // refused: no choice (a spot or a custom position gives way too)
+    tpRedraw(file, true);
+  }
+  // the map: the module and its data once, then the map moved into this drawing of the tab
+  async function tpMount() {
+    const host0 = $('[data-tpm-host]');
+    if (!host0 || S.tpMounting) return;
+    S.tpMounting = true;
+    try {
+      if (!S.tpData) {
+        try { const m = await import('./teleport-map.js'); S.tpData = {m, d: await m.loadData('map/')}; }
+        catch (e) { console.error('Teleport map', e); S.tpData = {failed: true}; }
+        S.tpMounting = false;
+        if (S.tab === 'teleport') { S.mainKey = ''; renderMain(); }   // the marker's height, now the grid is here (and the map)
+        return;
+      }
+      const host = $('[data-tpm-host]');
+      if (!host || S.tpData.failed) return;
+      if (!S.tpMap) {
+        const P = tpTeleport(slotOf(S.slot) || {});
+        S.tpMap = {mode: 'loading'};
+        S.tpMap = await S.tpData.m.createMap(host, S.tpData.d, {
+          describedBy: 'tpm-help', label: {role: T('map'), name: 'Teleport map of Leonida'},   // the name is translated on the page, as it changes language
+          onPick: (x, y) => tpSetMarker(S.slot, x, y),
+          onSpot: id => tpPickSpot(id),
+          onArrow: (dx, dy, big) => {
+            const s = slotOf(S.slot), P2 = s && tpTeleport(s);
+            if (!P2 || P2.problem || !S.tpMap.step) return;
+            const st = tpx(S.slot), from = st.m || P2.position, k = S.tpMap.step() * (big ? 5 : 1);
+            const x = from.x + dx * k, y = from.y + dy * k;
+            tpSetMarker(S.slot, x, y);
+            S.tpMap.keepInView(x, y);
+          }});
+        if (S.tpMap.mode === '2d') { S.tpMounting = false; S.mainKey = ''; renderMain(); return; }   // the help text for the flat map
+      }
+      const h = $('[data-tpm-host]');
+      if (h && S.tpMap.el && S.tpMap.el.parentNode !== h) { h.querySelector('.tpm-wait')?.remove(); h.append(S.tpMap.el); }
+      h?.querySelector('.tpm-wait')?.remove();
+      tpMarks(S.slot);
+      S.tpMap.resize?.();
+    } finally { S.tpMounting = false; }
+  }
+  function tpPickSpot(id) {
+    const s = slotOf(S.slot), P = s && tpTeleport(s), x = P?.spots.find(q => q.id === id);
+    if (!x) return;
+    const st = tpx(s.file);
+    draftOf(s.file).world.teleport = {spot: x.id}; tpSpotState(st, x, P);
+    S.tpMap?.centre?.(x.x, x.y, 2500);
+    tpRedraw(s.file, true);
+  }
+  // the custom position's three fields: all valid and on walkable ground, it is the choice; anything else clears a
+  // custom choice
   function onTeleport(el) {
-    const s = slotOf(S.slot), P = s && S.world[s.file]?.teleport;
+    const s = slotOf(S.slot), P = s && tpTeleport(s);
     if (!P || P.problem) return;
-    const d = draftOf(s.file).world, box = el.closest('.tp-custom'), v = {}, raw = {};
+    const d = draftOf(s.file).world, st = tpx(s.file), box = el.closest('.tp-custom'), v = {}, raw = {};
     let ok = true;
     for (const a of ['x', 'y', 'z']) {
       const inp = box.querySelector(`[data-tp="${a}"]`), n = Number(inp.value), lo = P.bounds[a][0], hi = P.bounds[a][1];
@@ -6376,11 +6562,19 @@
       inp.setAttribute('aria-invalid', good || inp.value.trim() === '' ? 'false' : 'true');
       if (good) v[a] = n; else ok = false;
     }
-    (S.tp ||= {})[s.file] = raw;
-    if (ok) d.teleport = {custom: v}; else if (d.teleport?.custom) delete d.teleport;
-    const sel = $('[data-tp-spot]'); if (sel && ok) sel.value = '';
-    const help = box.querySelector('.field .help'); if (help) help.textContent = ok ? 'Will load in here. Save edits to apply it.' : 'Fill in all three to use it.';
-    renderPending(); renderCounts();
+    st.raw = raw;
+    let why = '';
+    if (ok && tpGround()) {                              // the engine's checks: walkable ground at x, y, the height not under it
+      const g = S.tpData.m.groundAt(tpGround(), v.x, v.y, false);
+      const floor = g.problem ? null : g.low ?? g.high;
+      if (g.problem) why = tpProblem(g.problem, P, {upper: true});
+      else if (v.z < floor - P.belowM) why = tpProblem('teleport_below_ground', P);
+      if (why) ok = false;
+    }
+    if (ok) { d.teleport = {custom: v}; st.mode = 'custom'; st.m = {x: v.x, y: v.y}; st.problem = null; st.res = {confidence: 'custom', x: v.x, y: v.y, z: v.z + P.lift}; }
+    else if (d.teleport?.custom) { delete d.teleport; st.m = null; st.res = null; st.mode = null; }
+    const help = box.querySelector('[data-tp-help]'); if (help) help.textContent = why || T(ok ? 'Will load in here. Save edits to apply it.' : 'Fill in all three to use it.');
+    tpRedraw(s.file, false);
   }
 
   // Lucia and Jason: special meter, skills, levels, capacity bars, criminal profile and a vest each, then their
@@ -6844,7 +7038,7 @@
         delete S.worldBusy[file];
         const panelEl = $('#panel');
         if (S.slot === file && viewFor(S.state) === 'edit') {
-          if (S.tab === 'world') { S.mainKey = ''; renderMain(); }
+          if (S.tab === 'world' || S.tab === 'teleport') { S.mainKey = ''; renderMain(); }
           else if (panelEl && S.tab === 'overview') panelEl.innerHTML = panelOverview(slotOf(file));   // only the cards: the page keeps its focus
         }
       }
@@ -6871,7 +7065,15 @@
       if (!S.garage[file].failed && !S.garage[file].problem) gaTidy(file);
       S.mainKey = ''; renderMain(); renderPending(); return;
     }
-    if (S.tab !== 'money' && S.tab !== 'trophies' && S.tab !== 'wardrobe' && S.tab !== 'garage' && !S.detail[file]) {
+    if (S.tab === 'teleport' && !S.world[file]) {                 // the position and the map come with World (read once: it takes seconds)
+      if (S.worldBusy?.[file]) return;
+      (S.worldBusy ??= {})[file] = true;
+      try { S.world[file] = await api('/api/world?file=' + encodeURIComponent(file)); } catch (e) { S.world[file] = {failed: e.code || 'request_failed'}; }
+      delete S.worldBusy[file];
+      if (S.slot === file && S.tab === 'teleport') { S.mainKey = ''; renderMain(); }
+      return;
+    }
+    if (S.tab !== 'money' && S.tab !== 'trophies' && S.tab !== 'wardrobe' && S.tab !== 'garage' && S.tab !== 'teleport' && !S.detail[file]) {
       try { S.detail[file] = await api('/api/slot?file=' + encodeURIComponent(file)); } catch (e) { S.detail[file] = {failed: e.code || 'request_failed', featured: [], ammo: []}; }
       S.mainKey = ''; renderMain(); return;
     }
@@ -6907,7 +7109,7 @@
     const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns) + consCount(d.missingAmmo), consumables: consCount(d.consumables), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
-    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0) + fiCount(d.fixInventory); n.garage = gaCount(d.garage);
+    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world) - (d.world?.teleport ? 1 : 0); n.teleport = d.world?.teleport ? 1 : 0; n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0) + fiCount(d.fixInventory); n.garage = gaCount(d.garage);
     n.wardrobe += shCount(d.storyHair);                             // a story hairstyle (storyhair.py)
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
@@ -7058,6 +7260,9 @@
         <section aria-labelledby="cr-type"><h2 id="cr-type">Fonts and icons</h2>
           <p>Archivo and Onest, SIL Open Font License 1.1. Icons from Lucide, ISC licence, and the GitHub mark from Simple Icons, CC0. The wordmark, the app icon and the gun and ammo icons were drawn for Save Garage.</p>
           <ul class="src-links" data-no-i18n><li>${outLink('fonts/Archivo-OFL.txt', 'Archivo-OFL.txt')}</li><li>${outLink('fonts/Onest-OFL.txt', 'Onest-OFL.txt')}</li><li>${outLink('icons-LICENSE.txt', 'icons-LICENSE.txt')}</li></ul></section>
+        <section aria-labelledby="cr-map"><h2 id="cr-map">Teleport map</h2>
+          <p>The Teleport tab’s map and ground heights are derived from the game’s own files: its height map, water, roads and navigation mesh. Save Garage’s own tool turns them into small height grids and lines; the game files themselves aren’t included. The 3D map is drawn with three.js (version 170), MIT licence.</p>
+          <ul class="src-links" data-no-i18n><li>${outLink('vendor/three/LICENSE', 'three.js LICENSE')}</li></ul></section>
         <div class="row"><button class="btn primary" data-act="go" data-view="back">Continue${ic('arrow-right', 1)}</button></div>
       </div>`;
   }
@@ -7908,6 +8113,7 @@
       w.fog?.leave && {label: 'Region left for the game', value: '', newValue: F?.namedRegions?.find(r => r.key === w.fog.leave)?.name || w.fog.leave},
       w.teleport && {label: 'Load-in position', value: now?.teleport?.position ? xyz(now.teleport.position) : '',
         newValue: w.teleport.custom ? xyz({x: w.teleport.custom.x, y: w.teleport.custom.y, z: w.teleport.custom.z + (now?.teleport?.lift ?? 1)})
+          : w.teleport.marker ? (r => r ? xyz(r) : `${nf2.format(w.teleport.marker.x)}, ${nf2.format(w.teleport.marker.y)}`)(S.tpx?.[s.file]?.mode === 'marker' && S.tpx[s.file].res)
           : (x => x ? tpFull(x) : w.teleport.spot)(now?.teleport?.spots?.find(x => x.id === w.teleport.spot))},
       ...['lucia', 'jason'].flatMap(k => {
         const e = w[k], c = who(k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
@@ -8724,13 +8930,20 @@
       }
       return;
     }
+    if (a === 'tp-spot') { tpPickSpot(b.dataset.id); return; }   // Teleport: a named spot, the marker moves there
+    if (a === 'tpm-zoom') {                         // Teleport map: zoom in or out, straight down, the save's position, the whole map
+      const M = S.tpMap, z = b.dataset.z;
+      if (!M?.view) return;
+      if (z === 'in' || z === 'out') M.zoom(z === 'in' ? 1.5 : 1 / 1.5); else M.view(z === 'fit' ? 'all' : z);
+      return;
+    }
     if (a === 'sd-home') { S.sd[S.slot].cur = null; S.sd[S.slot].node = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'sd-open') { sdOpen(S.slot, b.dataset.section, JSON.parse(b.dataset.path), b.dataset.label, false); return; }
     if (a === 'sd-more') { const c = S.sd[S.slot].cur; sdOpen(S.slot, c.section, c.path, null, true); return; }
-    if (a === 'tp-fill') {                          // Teleport: the custom fields start from the save's position or the chosen spot
-      const s = slotOf(S.slot), P = s && S.world[s.file]?.teleport, d = s && draftOf(s.file).world;
+    if (a === 'tp-fill') {                          // Teleport: the custom fields start from the marker or the save's position
+      const s = slotOf(S.slot), P = s && S.world[s.file]?.teleport, st = s && tpx(s.file);
       if (!P || P.problem) return;
-      const x = b.dataset.from === 'spot' ? P.spots.find(q => q.id === d.teleport?.spot) : P.position;
+      const x = st.m && st.res && !st.problem ? st.res : P.position;
       if (!x) return;
       const box = b.closest('.tp-custom'), r = v => String(Math.round(v * 100) / 100);
       const z = Math.max(P.bounds.z[0], x.z - P.lift);    // the lift is added again when it is written
@@ -8768,7 +8981,7 @@
         if (Object.keys(ch).length) d[who] = ch; else delete d[who];
       } else if (what === 'fog') { if (a === 'world-fill') d.fog = 'known'; else delete d.fog; }
       else if (what === 'fogLeave') { const r = $('#w-fog-leave')?.value; if (r) d.fog = {leave: r}; }   // fog.py's leave-one choice
-      else if (what === 'teleport') { delete d.teleport; delete S.tp?.[s.file]; }
+      else if (what === 'teleport') { delete d.teleport; const st = tpx(s.file); st.m = st.res = st.problem = st.mode = st.raw = null; }
       else if (what === 'relationshipForce') { if (a === 'world-fill') d.relationshipForce = true; else delete d.relationshipForce; }
       else if (what === 'health') d.health = w.healthMax;
       else if (a === 'world-fill') d.armour = 'full';
@@ -8974,6 +9187,10 @@
     if (el.dataset.edit && el.type !== 'checkbox') onEdit(el);
     if (el.dataset.world) onWorld(el);
     if (el.dataset.tp) onTeleport(el);
+    if (el.dataset.tpQ !== undefined) {             // Teleport: the named spots, as you type
+      const s = slotOf(S.slot), P = s && tpTeleport(s);
+      if (P) { const st = tpx(s.file); st.q = el.value; const list = $('#tp-list'); if (list) list.innerHTML = tpList(P, st, draftOf(s.file).world.teleport); }
+    }
     if (el.dataset.raw && el.type !== 'checkbox') onRaw(el);
     if (el.hasAttribute('data-enc-account')) {      // the account an encrypted save is encrypted for: checked as it is typed
       encState().account = el.value;
@@ -9015,10 +9232,10 @@
   document.addEventListener('change', e => {
     const el = e.target;
     if (el.dataset.worldProfile !== undefined) { onProfilePick(el); return; }   // World: the criminal profile pick
-    if (el.dataset.tpSpot !== undefined) {         // Teleport: a spot from the list replaces a custom position
-      const s = slotOf(S.slot);
-      if (s) { const d = draftOf(s.file).world; if (el.value) d.teleport = {spot: el.value}; else delete d.teleport; delete S.tp?.[s.file]; }
-      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+    if (el.dataset.tpUpper !== undefined) {         // Teleport: Upper floor or roof, for the marker as it is and the next one
+      const st = tpx(S.slot);
+      st.upper = el.checked;
+      if (st.mode === 'marker' && st.m) tpSetMarker(S.slot, st.m.x, st.m.y);
       return;
     }
     if (el.dataset.gun && el.type === 'checkbox') onGun(el);
@@ -9091,6 +9308,7 @@
 
   document.addEventListener('submit', e => {
     const f = e.target;
+    if (f.dataset.eqForm !== undefined) { e.preventDefault(); return; }   // the item-hash form: Enter does nothing (no inline handler: the page's CSP)
     if (f.dataset.form !== 'ip') return;
     e.preventDefault();
     const host = $('#ip').value.trim();

@@ -71,6 +71,7 @@ In detail:
 | **[GTA VI Explorer](https://six.mics.dev)** | Fan website about the game's files | Its data for the game's own outfits gave the model, colour and hash of unnamed costume pieces (`docs/outfit-notes.md`). The clothing data links each garment to its model's page there, and some saved outfits to the game outfit with the same models. Only addresses are bundled: model file names and outfit numbers in `engine/garmentdata.py`. Two names were found via GTA VI Explorer (six.mics.dev) by Mic Scripts and checked with joaat: the internal name of Jason's board shorts `c04b24aa` (`engine/outfitdata.py`) and the model of Lucia's Chapter 2 waves hair, `hairlob_fr1_016_wavy_l07` (`engine/storyhair.py`); it also showed the model family of the Senator mask `19755ec5`. |
 | **[GTA Fits](https://gtafits.com)** | Fan website about the game's clothes | Its pictures, named by garment hash, showed which garments exist as items and what colour they are (`docs/outfit-notes.md`). Nothing from it is bundled. |
 | **[psutil](https://github.com/giampaolo/psutil)** | Python library by Giampaolo Rodola, BSD 3-Clause License (its licence is in the package) | Finds the IPv6 address of the network adapter a PS5 uses when it asks for IPv6 data. |
+| **[three.js](https://threejs.org)** | JavaScript 3D library by the three.js authors, MIT licence (`ui/vendor/three/LICENSE`); version 0.170.0 from npm, its sha512 checked against the registry (`ui/vendor/three/SOURCE.txt`) | Draws the Teleport tab's 3D map (`three.module.min.js` and `OrbitControls.js`). `GLTFLoader.js` and the `BufferGeometryUtils.js` it needs are bundled too, unchanged, for 3D model previews. |
 
 ## Contributors
 
@@ -148,6 +149,7 @@ These are not covered by the GPL, which covers Save Garage's own code and drawin
 | **[Onest](https://fonts.google.com/specimen/Onest)** font | The Onest project authors | SIL Open Font License 1.1 (`ui/fonts/Onest-OFL.txt`) |
 | **[Lucide](https://lucide.dev)** icons | Lucide Icons and contributors | ISC licence (`ui/icons-LICENSE.txt`) |
 | **GitHub mark** | [Simple Icons](https://simpleicons.org) | CC0 |
+| **Teleport map data** (`ui/map`) | Derived from GTA VI's own files (the world height map, the water, the road graph and the navigation mesh) by `tools/gen_teleportmap.py`: height grids, terrain heights, a coastline, major roads and a shaded relief | Game data (c) Rockstar Games / Take-Two Interactive, used in a fan-made tool. Only the numbers and pictures made from it ship; no game file is included |
 
 - **GTA VI artwork and game images are (c) Rockstar Games / Take-Two Interactive**, used in a fan-made tool. Save
   Garage is not made, approved or endorsed by Rockstar Games or Take-Two Interactive.

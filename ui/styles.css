@@ -1671,9 +1671,65 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .capbar span { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--p, 0%); border-radius: inherit; background: var(--tube, var(--sg-orchid)); box-shadow: 0 0 8px color-mix(in oklab, var(--tube, var(--sg-orchid)) 60%, transparent); transition: width var(--sg-dur-slow) var(--sg-ease-out); }
 .cell.changed .capbar span { background: var(--sg-sunset); box-shadow: 0 0 10px rgb(250 40 137 / .6); }
 .world-acts { display: flex; flex-wrap: wrap; gap: var(--sg-space-2); width: 100%; }
-/* Teleport (World tab): the spot list is wide enough for an area's longest name; the warning sits under the heading */
-.tp-sel { width: min(24rem, 100%); }
-.group.tp > .callout { margin-block: 0 var(--sg-space-3); }
+/* Teleport tab: the 3D map (ui/teleport-map.js) beside the marker's readout and the named spots, stacked on a narrow
+   screen. The map fills its box; area names are laid over it; the 2D relief (no WebGL) uses the same box */
+.tp-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr); gap: var(--sg-space-4); align-items: start; margin-top: var(--sg-space-3); }
+@media (max-width: 52rem) { .tp-grid { grid-template-columns: minmax(0, 1fr); } }
+.tpm { min-width: 0; }
+.tpm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2); margin-bottom: var(--sg-space-2); }
+.tpm-bar .btn .icon { margin: 0; }
+.tp-upper { display: inline-flex; align-items: center; gap: .45rem; margin-inline-start: auto; font-size: var(--sg-text-small); color: var(--sg-text-1); cursor: pointer; padding: .3rem .1rem; }
+.tp-upper input { width: 1.05rem; height: 1.05rem; accent-color: var(--sg-sunset); margin: 0; }
+.tpm-box { position: relative; height: min(68vh, 44rem); min-height: 18rem; width: 100%; border-radius: var(--sg-radius-md); overflow: hidden;
+  background: #0a1224; box-shadow: inset 0 0 0 1px var(--sg-line-1); }
+@media (max-width: 30rem) { .tpm-box { height: 62vh; min-height: 16rem; } .tp-upper { margin-inline-start: 0; } }
+.tpm-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .5rem; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.tpm-wait.callout { inset: auto var(--sg-space-3) var(--sg-space-3); }
+.tpm-stage, .tpm-surface { position: absolute; inset: 0; }
+.tpm-surface { overflow: hidden; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; outline: none; }
+.tpm-surface:focus-visible { box-shadow: inset 0 0 0 2px var(--sg-focus); }
+.tpm-canvas { display: block; width: 100%; height: 100%; }
+.tpm-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tpm-area { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  color: #f3eee2; text-shadow: 0 0 3px #0a1224, 0 0 6px #0a1224, 0 1px 2px #000; opacity: .85; }
+/* the 2D relief map: the picture, and the marks laid over it */
+.tpm-relief { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; image-rendering: auto; pointer-events: none; }
+.tpm-layer { position: absolute; inset: 0; pointer-events: none; }
+.tpm-layer > span { position: absolute; left: 0; top: 0; }
+.tpm-spot2 { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #f6c945; box-shadow: 0 0 0 1px #10122a; }
+.tpm-now2 { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 3px solid #2ee6d6; box-shadow: 0 0 0 1px #10122a; }
+.tpm-pin2::before { content: ""; position: absolute; width: 22px; height: 22px; left: -11px; top: -27px; background: #ff2e88; border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg); box-shadow: 0 0 0 1.5px #10122a; }
+.tpm-pin2.is-bad::before { background: #8a8fa8; }
+.tpm-legend { display: flex; flex-wrap: wrap; gap: .35rem var(--sg-space-4); list-style: none; margin: var(--sg-space-2) 0 0; padding: 0; font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.tpm-legend li { display: inline-flex; align-items: center; gap: .4rem; }
+.tpm-key { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; flex: none; }
+.tpm-key.k-pin { background: #ff2e88; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+.tpm-key.k-now { box-shadow: inset 0 0 0 2.5px #2ee6d6; }
+.tpm-key.k-spot { width: .5rem; height: .5rem; background: #f6c945; }
+.tpm-key.k-motorway, .tpm-key.k-road, .tpm-key.k-coast { width: 1rem; height: 3px; border-radius: 2px; }
+.tpm-key.k-motorway { background: #ffb347; }
+.tpm-key.k-road { background: #e9e1cf; opacity: .7; }
+.tpm-key.k-coast { background: #9fe6f2; }
+.tp-side { display: grid; gap: var(--sg-space-4); min-width: 0; }
+.tp-read, .tp-spots { padding: var(--sg-space-3) var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); min-width: 0; }
+.tp-read h3, .tp-spots h3 { margin: 0 0 .4rem; }
+.tp-read p { margin: .3rem 0; }
+.tp-read .callout { margin: .4rem 0; }
+.tp-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .2rem var(--sg-space-3); margin: .4rem 0; font-size: var(--sg-text-small); }
+.tp-dl dt { color: var(--sg-text-3); }
+.tp-dl dd { margin: 0; color: var(--sg-text-1); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tp-dl.tp-now { margin-top: var(--sg-space-3); padding-top: var(--sg-space-2); border-top: 1px solid var(--sg-line-1); }
+.tp-spots input[type="search"] { width: 100%; margin: .2rem 0 .5rem; }
+.tp-list { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow-y: auto; display: grid; gap: 2px; scrollbar-width: thin; }
+.tp-spot { display: grid; width: 100%; text-align: start; padding: .45rem .6rem; border-radius: var(--sg-radius-sm); border: 1px solid transparent; background: none; color: var(--sg-text-1); font: inherit; cursor: pointer; }
+.tp-spot:hover { background: var(--sg-surface-2); }
+.tp-spot[aria-pressed="true"] { border-color: var(--sg-sunset); background: var(--sg-surface-2); }
+.tp-spot:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: -2px; }
+.tp-spot .t { font-weight: 600; font-size: var(--sg-text-small); }
+.tp-spot small { color: var(--sg-text-3); }
+.tp-about { margin-top: var(--sg-space-4); }
+.tp-about h3 { margin: 0 0 .3rem; }
 .tp-custom { margin-top: var(--sg-space-3); }
 
 /* vehicle compendium: the vehicles still missing, as pictures */

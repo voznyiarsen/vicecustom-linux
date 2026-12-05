@@ -56,10 +56,34 @@ SHELL = SHELL if re.fullmatch(r'[a-z][a-z-]{0,15}/[0-9][0-9.]{0,15}', SHELL) els
 CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Save Garage</title>'
                '<body style="font:16px system-ui,sans-serif;background:#100f27;color:#f8f0e8;margin:3em">'
                '<h1>This Save Garage page has closed</h1><p>Open Save Garage again from its app.</p></body>').encode('utf-8')
+# The page's Content-Security-Policy (sent with ui/index.html): everything is served from this computer. Scripts are
+# the page's own files and three.js's modules under ui/vendor/three/ (the Teleport tab's 3D map), plus the one inline
+# script, the import map that names them, allowed by its hash (worked out from the page as it is served). Styles allow
+# inline style attributes (the page sets a few); pictures may be data: or blob: URLs (the icons, a chosen photo).
+CSP = ("default-src 'self'; script-src 'self'{hashes}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+       "font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; "
+       "form-action 'self'; frame-ancestors 'none'")
+
+
+# the page's own file types, named here rather than by the system's MIME table (Windows can map .js to text/plain, which
+# a module script with nosniff refuses)
+STATIC_TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+                '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2',
+                '.gz': 'application/octet-stream'}
+
+
+def page_csp(html):
+    """CSP for a page: the inline import map(s) by SHA-256, no other inline script."""
+    import base64
+    hashes = ''.join(" 'sha256-%s'" % base64.b64encode(hashlib.sha256(m.group(1)).digest()).decode()
+                     for m in re.finditer(rb'<script type="importmap">(.*?)</script>', html, re.S))
+    return CSP.format(hashes=hashes)
+
+
 GTA_TITLES = ['PPSA01547', 'PPSA38500', 'PPSA29660']   # GTA VI title IDs (regions); PPSA29660: GarlicSaves treats it as GTA VI too
 # the World tab's edits: world.py (time, health, armour), player.py (each character and the relationship), levels.py
 # (strength, cardio and focus), growth.py (the four capacity bars), fog.py (the map), and teleport.py (where the player
-# loads in) only while savedit.TELEPORT is on (held back from 1.49.0)
+# loads in, the Teleport tab) while savedit.TELEPORT is on (held back from 1.49.0, on in 1.50.0)
 WORLD_KEYS = ('time', 'health', 'armour', 'lucia', 'jason', 'relationship', 'relationshipForce', 'levels', 'growth',
               'fog') + (('teleport',) if savedit.TELEPORT else ())
 NOWIN = 0x08000000 if os.name == 'nt' else 0
@@ -4283,7 +4307,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, savebrowse.node(b, int(q['section'][0], 16), p, offset, 200))
             except Exception as e:
                 return self._send(400, {'error': 'bad_request', 'detail': repr(e)[:300]})
-        if path == '/api/world':                        # time of day, health and armour, the characters, levels, capacities, the map (and the position, while savedit.TELEPORT is on)
+        if path == '/api/world':                        # time of day, health and armour, the characters, levels, capacities, the map and the position (the Teleport tab, while savedit.TELEPORT is on)
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
                 return self._send(404, {'error': 'no_slot'})
@@ -4301,6 +4325,22 @@ class H(BaseHTTPRequestHandler):
                 except Exception as e:
                     out[key], out['errors'][key] = None, repr(e)[:200]
             return self._send(200, out)
+        if path == '/api/teleport/ground':              # where a marker on the Teleport tab's map puts the player (no save needed, nothing written)
+            if not savedit.TELEPORT:
+                return self._send(404, {'error': 'not_found'})
+            q = parse_qs(url.query)
+            try:
+                import teleport
+                x, y = (float((q.get(a) or [''])[0]) for a in ('x', 'y'))
+                upper = (q.get('upper') or ['0'])[0] == '1'
+                return self._send(200, dict(teleport.ground(x, y, upper), problem=None))
+            except ValueError:
+                return self._send(400, {'error': 'bad_request'})
+            except Exception as e:
+                import featurelib
+                if isinstance(e, featurelib.FeatureError):      # out_of_range, teleport_water, teleport_no_ground: said on the page
+                    return self._send(200, {'problem': str(e)})
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path == '/api/completion':                   # the Completion tab: stunts and their counters
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
@@ -4449,7 +4489,11 @@ class H(BaseHTTPRequestHandler):
         if f.name == 'index.html':
             data = re.sub(rb'(src|href)="([^"?]+\.(?:js|css))"',
                           rb'\1="\2?v=' + VERSION.encode() + rb'"', data)
-        self._send(200, raw=data, ctype=(mimetypes.guess_type(str(f))[0] or 'application/octet-stream') + ('; charset=utf-8' if f.suffix in ('.html', '.js', '.css') else ''))
+        headers = {'X-Content-Type-Options': 'nosniff'}
+        if f.suffix == '.html':
+            headers.update({'Content-Security-Policy': page_csp(data), 'Referrer-Policy': 'no-referrer'})
+        ctype = STATIC_TYPES.get(f.suffix.lower()) or mimetypes.guess_type(str(f))[0] or 'application/octet-stream'
+        self._send(200, raw=data, ctype=ctype + ('; charset=utf-8' if f.suffix in ('.html', '.js', '.css') else ''), headers=headers)
 
     def do_POST(self):
         if not self._local_only():
