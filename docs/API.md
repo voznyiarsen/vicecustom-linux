@@ -1080,8 +1080,9 @@ game's own (the outfit being worn, story outfits, sets of dozens of garments) an
 
 The outfits offered are the mega save's 11 named outfits a character; 9 a character are the same record in the same
 slot in the "100%" save (`src` `both`). Jason: Dirt Bike, Football, Jumpsuit, Officer XXX, Mascot, Soldier, SWAT, Diver,
-Nudist, Police and Costume Party. Lucia: Dirt Bike, Lingerie, Stripper, Diver, Jumpsuit, Waitress, Colossus, Officer XXX,
-Nudist (twice) and Police. The names are the game's text for their labels. The 100% save's only other one, its
+Nudist, Police and Costume Party. Lucia: Dirt Bike, Lingerie, Stripper, Diver, Jumpsuit, Waitress, Colossus,
+Nudist (twice) and Police; her Officer XXX (`l-ca6379ea`) was offered up to 1.47.0 and taken out in 1.48.0, and a pick of
+it kept from an older version is skipped with a note (`outfits.RETIRED`). Jason's Officer XXX stays. The names are the game's text for their labels. The 100% save's only other one, its
 player's own everyday outfit, is not offered.
 
 What it changes:
