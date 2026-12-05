@@ -3229,3 +3229,72 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .ga-mini-plate.is-none { background: transparent; border: 1px dashed var(--sg-line-2); color: var(--sg-text-2);
   font-family: inherit; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 .ga-plate-pv.ga-plate-ro { margin: .25rem 0 .4rem; }
+
+/* PS5 Side Missions, 1st-Place Races & 100% Checklist panel */
+.sm-panel { display: grid; gap: var(--sg-space-3); }
+.sm-ps5-tag {
+  display: inline-block; margin-inline-start: .5rem; padding: .1rem .45rem;
+  font: 600 .7rem/1.4 var(--sg-font-mono); letter-spacing: .04em;
+  border-radius: var(--sg-radius-xs); background: rgb(88 166 255 / .16);
+  color: var(--sg-accent, #79c0ff); border: 1px solid rgb(88 166 255 / .35);
+  vertical-align: middle;
+}
+.sm-metrics {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--sg-space-2);
+}
+.sm-metric {
+  display: grid; gap: .15rem; padding: .55rem .7rem;
+  border: 1px solid var(--sg-line-1); border-radius: var(--sg-radius-sm);
+  background: var(--sg-surface-sunken);
+}
+.sm-metric span { font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.sm-metric strong { font-size: 1rem; font-variant-numeric: tabular-nums; color: var(--sg-text-1); }
+.sm-actions { flex-wrap: wrap; gap: var(--sg-space-2); }
+.sm-filters {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2);
+  margin: var(--sg-space-2) 0 var(--sg-space-3);
+}
+.sm-filters select, .sm-filters input[type="search"] {
+  min-height: 2rem; padding: .25rem .55rem; font-size: var(--sg-text-small);
+  border: 1px solid var(--sg-line-1); border-radius: var(--sg-radius-sm);
+  background: var(--sg-surface-sunken); color: var(--sg-text-1);
+}
+.sm-filters input[type="search"] { flex: 1 1 13rem; }
+.sm-groups { display: grid; gap: var(--sg-space-3); max-height: 30rem; overflow: auto; padding-inline-end: .25rem; }
+.sm-group { border: 1px solid var(--sg-line-1); border-radius: var(--sg-radius-sm); background: var(--sg-surface-sunken); }
+.sm-group-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--sg-space-2);
+  padding: .45rem .7rem; border-bottom: 1px solid var(--sg-line-1);
+  font-size: var(--sg-text-small); color: var(--sg-text-2);
+}
+.sm-group-head strong { color: var(--sg-text-1); }
+.sm-rows { display: grid; }
+.sm-row {
+  display: flex; align-items: flex-start; gap: .6rem; padding: .45rem .7rem;
+  border-bottom: 1px solid rgb(255 255 255 / .04); cursor: pointer;
+}
+.sm-row:last-child { border-bottom: none; }
+.sm-row.is-done { opacity: .82; }
+.sm-row.is-staged { background: rgb(88 166 255 / .08); }
+.sm-row input[type="checkbox"] { margin-top: .2rem; flex: none; }
+.sm-row-main { display: grid; gap: .25rem; min-width: 0; flex: 1; }
+.sm-row-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem; }
+.sm-title { font-weight: 600; color: var(--sg-text-1); font-size: var(--sg-text-small); }
+.sm-hash {
+  font-family: var(--sg-font-mono); font-size: .74rem; color: var(--sg-text-3);
+  padding: .05rem .3rem; border-radius: var(--sg-radius-xs); background: rgb(255 255 255 / .05);
+}
+.sm-badges { display: flex; flex-wrap: wrap; gap: .3rem; }
+.sm-badge {
+  font-size: .72rem; line-height: 1.3; padding: .08rem .4rem;
+  border-radius: var(--sg-radius-xs); border: 1px solid var(--sg-line-1);
+  color: var(--sg-text-2); background: rgb(255 255 255 / .03);
+}
+.sm-missable { border-color: rgb(245 158 11 / .45); color: #fbbf24; background: rgb(245 158 11 / .12); }
+.sm-trophy { border-color: rgb(168 85 247 / .45); color: #d8b4fe; background: rgb(168 85 247 / .12); }
+.sm-done { border-color: rgb(34 197 94 / .45); color: #86efac; background: rgb(34 197 94 / .12); }
+.sm-will { border-color: rgb(88 166 255 / .5); color: #93c5fd; background: rgb(88 166 255 / .14); }
+.sm-warn { border-color: rgb(249 115 22 / .45); color: #fdba74; background: rgb(249 115 22 / .12); }
+.sm-todo { color: var(--sg-text-3); }
+.sm-note { font-size: .76rem; color: var(--sg-text-3); }

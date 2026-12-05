@@ -210,6 +210,8 @@
     save_no_police_build: 'Save Garage has no police parts list for that car. Only the Tempesta and the ’19 Buffalo can have the police look.',
     save_no_police_variant: 'That police car isn’t one Save Garage can add for this model.',
     save_tracker_too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
+    save_ps5_only: 'PS5-only feature (JSAV / ASAV v1). Xbox, VIctory, and Whiplash saves are ignored.',
+    save_story_hash_protected: 'A story-only mission hash was protected and left untouched.',
     save_tracker_layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.',
     save_record_shared: 'That car shares its record with another vehicle, so Save Garage won’t remove it. Reload the page and try again.',
     // the 3D garage editor's mods and liveries (garage.py MODS): the page offers only what read() gives, so these come
@@ -352,6 +354,7 @@
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
     preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, garments: null, outfitArt: null,
+    sm: {giver: '', chapter: '', protagonist: '', trophy: '', timeSensitive: false, q: ''},
     wd: {who: 'lucia', sub: 'clothing', cat: 'tops', gearCat: 'weapons', q: '', gun: null, partKind: '', game: false, story: false, watch: false, view: 'grid', ofQ: '', ofFilter: 'all', ofOpen: {}, limit: 120},
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: false, target: null, replaceFor: null, open: {},
                      sub: 'mine', mineQ: '', garageKey: '', looseFilter: '', propFilter: 'all',
@@ -2099,7 +2102,7 @@
                            ...(eqCount(d.equip) ? {equip: JSON.parse(JSON.stringify(d.equip))} : {}),
                            ...(oeCount(d.outfitEditor) ? {outfitEditor: oeEdit(d.outfitEditor)} : {})});
   // the Completion parts the 100% checklist counts, one change each
-  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs'];
+  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs', 'sidemissions'];
   const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
   // the cheats pick (challenges.apply_cheats): {cheats: 'all' | [ids], story_flag: true}, or the older {trackers}, as
   // [unlocks cheats, sets the story flag]. On a save whose cheats are read, what it has already isn't a change (a pick
@@ -7833,7 +7836,7 @@
   const PREVIEW_PART = {stats: 'Stats', guns: 'Guns', items: 'Wardrobe and gear', garage: 'Garage', compendium: 'Compendium',
     discovery: 'Map discoveries', challenges: 'Challenges', gyms: 'Gym memberships', activities: 'Meditation spots',
     robberies: 'Robberies', fencing: 'Fencing', activities2: 'Activities', hoops: 'Basketball hoops', vehicles: 'Vehicle compendium',
-    collectibles: 'Collectibles', tasks: 'Optional tasks', gangs: 'Gang operations', stuntDiscovery: 'Stunts'};
+    collectibles: 'Collectibles', tasks: 'Optional tasks', gangs: 'Gang operations', sidemissions: 'PS5 Side Missions & 1st-Place Races', stuntDiscovery: 'Stunts'};
   const previewFailureLabel = part => PREVIEW_PART[part] || sentence(String(part).replace(/[_-]+/g, ' '));
 
   // the code of the first refusal: detail is its repr(), FeatureError('item_limit') or SaveError('verify_failed')
@@ -8038,6 +8041,119 @@
         <div class="fields">${(C.fixes || []).map(card).join('')}</div></div>`;
   }
 
+  function smFilteredMissions(SM) {
+    const f = S.sm, q = (f.q || '').trim().toLowerCase();
+    return (SM.missions || []).filter(m => {
+      if (f.giver && m.giver !== f.giver) return false;
+      if (f.chapter && m.chapter !== f.chapter) return false;
+      if (f.protagonist && m.protagonist !== f.protagonist) return false;
+      if (f.trophy && m.trophy !== f.trophy) return false;
+      if (f.timeSensitive && !m.timeSensitive) return false;
+      if (q && !(m.title.toLowerCase().includes(q) || m.internalKey.toLowerCase().includes(q)
+          || m.hash.toLowerCase().includes(q) || m.giver.toLowerCase().includes(q)
+          || (m.trophy && m.trophy.toLowerCase().includes(q)))) return false;
+      return true;
+    });
+  }
+
+  function smListHtml(s) {
+    const SM = S.comp[s.file]?.sidemissions;
+    if (!SM) return '';
+    const pick = draftOf(s.file).completion.sidemissions;
+    const allMissionsStaged = pick && (pick.mode === 'all' || pick.mode === 'missions99');
+    const selectedSet = new Set(pick?.mode === 'selected' ? (pick.hashes || []).map(x => String(x).toLowerCase()) : []);
+    const list = smFilteredMissions(SM);
+    if (!list.length) return '<p class="note">No optional side missions match the current filters.</p>';
+    const byGiver = new Map();
+    for (const m of list) {
+      if (!byGiver.has(m.giver)) byGiver.set(m.giver, []);
+      byGiver.get(m.giver).push(m);
+    }
+    const statusLabel = (m, staged) => m.done ? '<span class="sm-badge sm-done">Completed</span>'
+      : staged ? '<span class="sm-badge sm-will">Will Complete</span>'
+      : m.status === 'in_progress' ? '<span class="sm-badge sm-warn">In Progress</span>'
+      : m.status === 'active' ? '<span class="sm-badge sm-warn">Active</span>'
+      : m.status === 'partial' ? '<span class="sm-badge sm-warn">Partial</span>'
+      : '<span class="sm-badge sm-todo">Not Started</span>';
+    return `<div class="sm-groups">${[...byGiver.entries()].map(([giver, rows]) => {
+      const doneN = rows.filter(m => m.done).length;
+      return `<div class="sm-group"><div class="sm-group-head"><strong>${esc(giver)}</strong><span>${doneN} / ${rows.length} completed</span></div>
+        <div class="sm-rows">${rows.map(m => {
+          const staged = !m.done && (allMissionsStaged || selectedSet.has(m.hash.toLowerCase()));
+          return `<label class="sm-row${m.done ? ' is-done' : staged ? ' is-staged' : ''}">
+            <input type="checkbox" data-sm-hash="${esc(m.hash)}" ${(m.done || staged) ? 'checked' : ''} ${(m.done || allMissionsStaged) ? 'disabled' : ''}>
+            <div class="sm-row-main">
+              <div class="sm-row-top"><span class="sm-title" data-no-i18n>${esc(m.title)}</span><code class="sm-hash">${esc(m.hash)}</code></div>
+              <div class="sm-badges">
+                <span class="sm-badge">${esc(m.chapter)}</span>
+                <span class="sm-badge">${esc(m.protagonist)}</span>
+                ${m.timeSensitive ? `<span class="sm-badge sm-missable" title="${esc(m.missableNote || 'Time-sensitive / missable')}">⏳ Missable</span>` : ''}
+                ${m.trophy ? `<span class="sm-badge sm-trophy">${esc(m.trophy)}</span>` : ''}
+                <span class="sm-badge sm-req">${esc(m.requirementType)}</span>
+                ${statusLabel(m, staged)}
+              </div>
+              ${m.missableNote ? `<div class="sm-note">${esc(m.missableNote)}</div>` : ''}
+            </div>
+          </label>`;
+        }).join('')}</div></div>`;
+    }).join('')}</div>`;
+  }
+
+  function sideMissionsPanel(s) {
+    if (otherPlatform(S.state?.platform?.source)) return '';
+    const SM = S.comp[s.file]?.sidemissions;
+    if (!SM) return '';
+    const sum = SM.summary || {}, F = SM.filters || {}, f = S.sm;
+    const pick = draftOf(s.file).completion.sidemissions;
+    const allComplete = sum.optional99Done >= sum.optional99Total && sum.subTasksDone >= sum.subTasksTotal
+      && sum.ambientObjectivesDone >= sum.ambientObjectivesTotal && sum.racesAllFirstPlace
+      && sum.checklistDoneLines >= sum.checklistTotalLines;
+    const opt = (vals, cur, allLabel) => `<option value="">${esc(allLabel)}</option>`
+      + (vals || []).map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+    const stagedDesc = !pick ? '' : pick.mode === 'all'
+      ? 'Staged: All 99 optional side missions, 186 sub-tasks/labs, 10 ambient objectives, 1st-place all 41 races/series, 13 gold race challenges, 42 drone trials & full 100% checklist. ScriptFlow & story locks stay untouched.'
+      : pick.mode === 'missions99'
+      ? 'Staged: All 99 optional side missions, 186 sub-tasks/labs & 10 ambient objectives (Completed + Victory).'
+      : pick.mode === 'races'
+      ? 'Staged: 1st-Place (Rank = 1) on all 41 races, all 6 series, race ContentPools, VC persistent records, 13 gold race challenges & 42 drone time trials.'
+      : `Staged: ${(pick.hashes || []).length} selected optional side mission hash${(pick.hashes || []).length === 1 ? '' : 'es'} (Completed + Victory).`;
+    const filtered = smFilteredMissions(SM), openFiltered = filtered.filter(m => !m.done).length;
+    return `<div class="group sm-panel">
+      <div class="section-head">
+        <h3>PS5 Side Missions, 1st-Place Races & 100% Checklist <span class="sm-ps5-tag">PS5 JSAV ONLY</span></h3>
+        <p>Upserts every side mission, missable task, sub-stage, and race individually by its unique 32-bit <code>joaat</code> hash into PS5 <code>ScriptGameCompletion</code>, <code>ScriptAmbientObjective</code>, <code>Discovery</code>, <code>ContentPools</code>, <code>ScriptContentPersistent</code>, and <code>Stats</code>. Existing story records, <code>ScriptFlow</code>, and story-chapter locks are never modified, and every write is verified on read-back.</p>
+      </div>
+      <div class="sm-metrics">
+        <div class="sm-metric"><span>99 Optional Missions</span><strong>${sum.optional99Done} / ${sum.optional99Total}</strong></div>
+        <div class="sm-metric"><span>Sub-Tasks & Labs</span><strong>${sum.subTasksDone} / ${sum.subTasksTotal}</strong></div>
+        <div class="sm-metric"><span>⏳ Missables</span><strong>${sum.timeSensitiveDone} / ${sum.timeSensitiveTotal}</strong></div>
+        <div class="sm-metric"><span>1st-Place Races</span><strong>${sum.racesWon} / ${sum.racesTotal} ${sum.racesAllFirstPlace ? '✓ 1st' : '⚠'}</strong></div>
+        <div class="sm-metric"><span>Race Challenges Gold</span><strong>${sum.raceChallengesGold} / ${sum.raceChallengesTotal}</strong></div>
+        <div class="sm-metric"><span>Drone Time Trials</span><strong>${sum.droneRoutesDone} / ${sum.droneRoutesTotal}</strong></div>
+      </div>
+      <div class="row sm-actions">
+        <button class="btn primary" data-act="sm-preset" data-mode="all" ${allComplete && !pick ? 'disabled' : ''}>${allComplete ? 'All 99 Side Missions, Races & 100% Complete' : 'Complete All 99 Side Missions, 1st-Place Races & 100% Checklist'}</button>
+        <button class="btn small" data-act="sm-preset" data-mode="missions99" ${sum.totalOptionalDone >= sum.totalOptionalTotal && sum.ambientObjectivesDone >= sum.ambientObjectivesTotal ? 'disabled' : ''}>Complete All 99 Side Missions</button>
+        <button class="btn small" data-act="sm-preset" data-mode="races" ${sum.racesAllFirstPlace ? 'disabled' : ''}>1st-Place All Races & Time Trials</button>
+        ${pick ? '<button class="btn small" data-act="sm-clear">Clear PS5 Pick</button>' : ''}
+      </div>
+      ${stagedDesc ? `<div class="callout">${esc(stagedDesc)} Save edits to apply.</div>` : ''}
+      <details class="more-opts" data-keep="compSmList" ${S.keep.compSmList ? 'open' : ''}>
+        <summary>Browse & filter all 99 optional side missions (${filtered.length} shown)</summary>
+        <div class="sm-filters">
+          <select data-sm-filter="giver" aria-label="Filter by Quest Giver">${opt(F.givers, f.giver, 'All Givers')}</select>
+          <select data-sm-filter="chapter" aria-label="Filter by Chapter">${opt(F.chapters, f.chapter, 'All Chapters')}</select>
+          <select data-sm-filter="protagonist" aria-label="Filter by Protagonist">${opt(F.protagonists, f.protagonist, 'All Protagonists')}</select>
+          <select data-sm-filter="trophy" aria-label="Filter by Trophy">${opt(F.trophies, f.trophy, 'All Trophies')}</select>
+          <label class="toggle small"><input type="checkbox" role="switch" data-sm-filter="timeSensitive" ${f.timeSensitive ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ⏳ Missable only</label>
+          <input type="search" data-sm-q value="${esc(f.q || '')}" placeholder="Search title, script key, or 0x hash…" aria-label="Search side missions">
+          ${openFiltered ? `<button class="btn small" data-act="sm-pick-filtered">Select ${openFiltered} filtered</button>` : ''}
+        </div>
+        <div id="sm-list">${smListHtml(s)}</div>
+      </details>
+    </div>`;
+  }
+
   function panelCompletion(s) {
     const C = S.comp[s.file];
     const missing = Object.keys(C.errors || {});
@@ -8045,6 +8161,7 @@
     return `<div class="section-head"><h2>Completion</h2>${riskTag('tested')}
         <p>The game’s own 100% checklist for this save. Pick the lines to complete, or pick everything at once, and the figure it would reach shows before you save.</p></div>
       ${compSummary(s)}
+      ${sideMissionsPanel(s)}
       ${missing.length ? `<div class="callout">Some parts can’t be read in this save yet, usually because it’s early in the story: ${missing.map(esc).join(', ')}. Everything else works.</div>` : ''}
       ${checklistSections(s)}
       <details class="more-opts" data-keep="compMore" ${S.keep.compMore ? 'open' : ''}><summary>Every option, part by part</summary>
@@ -10360,6 +10477,10 @@
       cp.hoops && {label: 'Basketball hoops: all', value: '', newValue: 'scored'},
       cp.vehicles && {label: cp.vehicles.count === 'all' ? 'Vehicle compendium: every vehicle' : 'Vehicle compendium: up to 200 base models', value: '', newValue: 'discovered'},
       cp.collectibles && {label: 'Collectibles: ' + cp.collectibles.categories.join(', '), value: '', newValue: 'found'},
+      cp.sidemissions && {label: cp.sidemissions.mode === 'all' ? 'PS5: All 99 side missions, 1st-place races & 100% checklist'
+        : cp.sidemissions.mode === 'missions99' ? 'PS5: All 99 side missions & sub-tasks'
+        : cp.sidemissions.mode === 'races' ? 'PS5: 1st-place all races, race challenges & drone trials'
+        : `PS5: ${(cp.sidemissions.hashes || []).length} selected side missions`, value: '', newValue: 'completed + audited'},
       cp.awards && {label: 'Profile awards: all ' + (S.trophies[s.file]?.awards?.of ?? 54), value: S.trophies[s.file]?.awards?.done ?? '', newValue: 'completed'},
       ...Object.keys(cp.storyFixes || {}).filter(k => cp.storyFixes[k]).map(k => ({label: 'Story fix: ' + (S.comp[s.file]?.storyFixes?.fixes?.find(f => f.key === k)?.name || k), value: '', newValue: 'applied'})),
       ...cheatReview(cp.cheats, S.comp[s.file]?.cheats)].filter(Boolean);
@@ -10805,6 +10926,30 @@
       return;
     }
     if (a === 'trophy-set-all') { setAllTrophies(S.slot); return; }
+    if (a === 'sm-preset') {
+      const s = slotOf(S.slot), d = draftOf(s.file).completion, mode = b.dataset.mode;
+      d.sidemissions = mode === 'all' ? {mode: 'all', include_subtasks: true, include_races: true, include_checklist: true}
+        : mode === 'missions99' ? {mode: 'missions99', include_subtasks: true, include_races: false, include_checklist: false}
+        : {mode: 'races', include_subtasks: false, include_races: true, include_checklist: false};
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
+    if (a === 'sm-pick-filtered') {
+      const s = slotOf(S.slot), SM = S.comp[s.file]?.sidemissions, d = draftOf(s.file).completion;
+      if (SM) {
+        const cur = new Set(d.sidemissions?.mode === 'selected' ? (d.sidemissions.hashes || []) : []);
+        for (const m of smFilteredMissions(SM)) if (!m.done) cur.add(m.hash);
+        if (cur.size) d.sidemissions = {mode: 'selected', hashes: [...cur], include_races: false, include_checklist: false};
+        S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      }
+      return;
+    }
+    if (a === 'sm-clear') {
+      const s = slotOf(S.slot), d = draftOf(s.file).completion;
+      delete d.sidemissions;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
     if (a === 'coll-add' || a === 'coll-undo') {
       const s = slotOf(S.slot), d = draftOf(s.file).completion, v = b.dataset.value;
       const cur = new Set(d.collectibles?.categories || []);
@@ -11504,6 +11649,11 @@
       clearTimeout(S.gaMT);
       S.gaMT = setTimeout(() => { const m = $('#ga-mine-body'), s = slotOf(S.slot); if (m && s && S.garage[s.file]) m.innerHTML = gaMineBody(s, gaPlan(s.file)); }, 120);
     }
+    if (el.dataset.smQ !== undefined) {
+      S.sm.q = el.value;
+      const box = $('#sm-list'), s = slotOf(S.slot);
+      if (box && s) box.innerHTML = smListHtml(s);
+    }
     if (el.dataset.find === 'q') {
       S.find.q = el.value; S.find.limit = 150;
       clearTimeout(S.findT);
@@ -11561,6 +11711,21 @@
     if (el.dataset.wdWatch !== undefined) { S.wd.watch = el.checked; wdRender(true); $('[data-wd-watch]')?.focus(); }
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
+    if (el.dataset.smFilter !== undefined) {
+      const k = el.dataset.smFilter;
+      S.sm[k] = el.type === 'checkbox' ? el.checked : el.value;
+      S.mainKey = ''; renderMain();
+      return;
+    }
+    if (el.dataset.smHash !== undefined && el.type === 'checkbox') {
+      const s = slotOf(S.slot), d = draftOf(s.file).completion, h = el.dataset.smHash;
+      const cur = new Set(d.sidemissions?.mode === 'selected' ? (d.sidemissions.hashes || []) : []);
+      if (el.checked) cur.add(h); else cur.delete(h);
+      if (cur.size) d.sidemissions = {mode: 'selected', hashes: [...cur], include_races: false, include_checklist: false};
+      else delete d.sidemissions;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
     if (el.id === 'cheat-flag') onCheatFlag(el);
     if (el.dataset.sr !== undefined && el.type === 'checkbox') {   // one shooting-range course in or out
       const p = srPicked(S.slot);
