@@ -179,8 +179,11 @@ def crypto_failover(op, phase, error):
     Save Garage's backup service, the step marked in state.job.backup so the page can say so. No save content: the
     operation, the reason GarlicSaves gave (its type and HTTP status) and the fallback's error text, scrubbed by log."""
     service = getattr(W.fallback, 'SERVICE', 'the worker')
-    if phase == 'start':
-        if isinstance(error, (garlic.QueueBusy, garlic.JobTimedOut)):
+    if phase == 'start' and isinstance(error, garlic.QueueBusy):
+        log("GarlicSaves hasn't started this %s (%s), so %s is trying it first; if it can't, GarlicSaves does it"
+            % (op, error, service))
+    elif phase == 'start':
+        if isinstance(error, garlic.JobTimedOut):
             why = str(error)
         elif isinstance(error, garlic.RateLimited):
             why = 'it is limiting requests'
@@ -195,6 +198,8 @@ def crypto_failover(op, phase, error):
             with LOCK:
                 if JOB.get('status') == 'running' and op not in JOB.setdefault('backup', []):
                     JOB['backup'].append(op)
+    elif phase == 'resume':
+        log('Waiting for GarlicSaves to %s it instead' % op)
     else:
         log("%s couldn't %s it either: %s" % (service, op, str(error)[:200]))
 
@@ -312,6 +317,7 @@ JOB = {'id': 0, 'kind': None, 'status': 'idle', 'stage': None, 'needPower': Fals
        'wait': None, 'log': [], 'backup': []}
 CHOICE = {'event': threading.Event(), 'owner': None}      # the PS5 account picked on the download page
 CANCEL = threading.Event()                                  # set by /api/cancel, so a job waiting between tries stops
+G.stop = CANCEL                                             # ... and one waiting for a GarlicSaves save job (garlic.Cancelled)
 PROC = {'p': None}
 RELAY = {'r': None}
 
@@ -565,6 +571,8 @@ def start_job(kind, fn):
             failed(e.code, e.detail)
         except garlic.NotSignedIn:              # a backstop: no job that needs the key starts without one, and Sign out waits
             failed('not_signed_in', '')
+        except garlic.Cancelled:                # Cancel while a GarlicSaves save job was waited for
+            failed('cancelled', '')
         except garlic.GarlicRefused as e:       # its text is the HTTP status and the wait, never GarlicSaves' words
             failed(GARLIC_REFUSED.get(e.reason, 'internal'), e)
         except (garlic.Unavailable, garlic.JobTimedOut) as e:
@@ -1054,7 +1062,7 @@ def copy_to_user(sess, lib, entry_id, target):
                 log('resign %s: GarlicSaves is limiting requests, trying again in %d s' % (src.name, wait))
                 if pause(wait):
                     raise Fail('cancelled')
-            except (garlic.GarlicRefused, garlic.Unavailable, garlic.NetworkError):
+            except (garlic.GarlicRefused, garlic.Unavailable, garlic.NetworkError, garlic.JobTimedOut):
                 raise
             except garlic.GarlicError as e:
                 raise Fail('resign_failed', '%s: %s' % (src.name, e))

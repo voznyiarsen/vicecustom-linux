@@ -16,7 +16,8 @@ import time
 import unittest
 import zipfile
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'engine'))
 import garlic
@@ -273,6 +274,91 @@ class FailoverToTheBackup(Base):
         self.assertEqual(Path(f.decrypt(str(self.image), str(self.dir / 'dec'))), self.dir / 'dec' / NAME)
 
 
+class EarlyTryAndABusyRelay(Base):
+    """Pull request #122 (1.50.0): a GarlicSaves job still queued after 3 minutes tries the backup early. The relay has
+    one worker console (one job at a time, a queue of 2, 4 requests a minute from one address): a busy (503) or
+    rate-limited (429) answer to an early try is not waited for, the job carries on with GarlicSaves, and no early try
+    goes to the relay for a while after."""
+
+    def setUp(self):
+        super().setUp()
+        self.elapsed = 0.0
+        clock = patch.object(garlic, 'time', SimpleNamespace(monotonic=lambda: self.elapsed, sleep=self.sleep))
+        clock.start()
+        self.addCleanup(clock.stop)
+        self.done_at = 240
+        self.g = garlic.Garlic('https://garlic.invalid', 'k' * 32, '')
+        self.g._submit = Mock(return_value='j1')
+        self.g._json = Mock(side_effect=lambda *a, **k: {'status': 'queued' if self.elapsed < self.done_at else 'done'})
+        self.g._result = Mock(side_effect=self.garlic_result)
+        self.heard = []
+        self.w = garlic.FailoverGarlic(self.g, self.crypto(), allowed=lambda: True,
+                                       notify=lambda op, phase, e: self.heard.append((op, phase)))
+
+    def sleep(self, seconds):
+        self.elapsed += seconds
+
+    @staticmethod
+    def garlic_result(job_id, dest):
+        with zipfile.ZipFile(dest, 'w') as z:
+            z.writestr('image', b'G' * 0x1000)
+
+    def encrypt(self, name='out'):
+        out = self.dir / name
+        self.assertEqual(self.w.encrypt(str(self.ws), ACCOUNT, str(out)), str(out))
+        return out.read_bytes()
+
+    def check_busy_early_try(self, answer):
+        FakeCrypt.script = [answer] * 4
+        self.assertEqual(self.encrypt(), b'G' * 0x1000)                         # GarlicSaves' own result
+        self.assertEqual(len(FakeCrypt.seen), 1)                                # asked once, never again for it
+        self.assertEqual(self.slept, [])                                        # its Retry-After isn't waited out
+        self.assertEqual(self.heard, [('encrypt', 'start'), ('encrypt', 'failed'), ('encrypt', 'resume')])
+        self.g._result.assert_called_once()
+        self.assertFalse(self.g.queue_busy())
+        # the next job queued as long doesn't go to the relay while it is held off
+        self.done_at = self.elapsed + 240
+        self.assertEqual(self.encrypt('out2'), b'G' * 0x1000)
+        self.assertEqual(len(FakeCrypt.seen), 1)
+        # once the hold is over, an early try is made again, and this time the relay does it
+        FakeCrypt.script = []
+        self.elapsed += garlic.FailoverGarlic.EARLY_HOLD
+        self.done_at = self.elapsed + 600
+        self.assertEqual(self.encrypt('out3'), RESULT_IMAGE)
+        self.assertEqual(len(FakeCrypt.seen), 2)
+
+    def test_a_busy_relay_ends_the_early_try_at_once_and_garlicsaves_finishes(self):
+        self.check_busy_early_try((503, b'busy', {'Retry-After': '30'}))
+
+    def test_a_rate_limited_relay_ends_the_early_try_at_once_and_garlicsaves_finishes(self):
+        self.check_busy_early_try((429, b'rate_limited', {'Retry-After': '12'}))
+
+    def test_a_busy_relay_in_the_backup_first_window_sends_the_job_to_garlicsaves(self):
+        self.g.set_queue_busy(True)
+        FakeCrypt.script = [(503, b'busy', {'Retry-After': '5'})]
+        self.done_at = 30
+        self.assertEqual(self.encrypt(), b'G' * 0x1000)
+        self.assertEqual(len(FakeCrypt.seen), 1)
+        self.g._submit.assert_called_once()
+        self.assertFalse(self.g.queue_busy())
+
+    def test_a_busy_relay_after_garlicsaves_fails_is_still_waited_for(self):
+        g = Stub('G', {'resign': garlic.Unavailable(503)})
+        f = garlic.FailoverGarlic(g, self.crypto())
+        FakeCrypt.script = [(503, b'busy', {'Retry-After': '30'})]
+        f.resign(str(self.image), ACCOUNT, str(self.dir / 'res'))
+        self.assertEqual(self.slept, [30])                                      # the usual patience there
+        self.assertEqual(len(FakeCrypt.seen), 2)
+
+    def test_switched_off_sends_nothing_early_or_late(self):
+        self.w.allowed = lambda: False
+        self.g.set_queue_busy(True)
+        self.done_at = 2000
+        with self.assertRaises(garlic.JobTimedOut):
+            self.encrypt()
+        self.assertEqual(FakeCrypt.seen, [])
+
+
 def post(app, path, body):
     data = json.dumps(body).encode()
     h = app.H.__new__(app.H)
@@ -354,6 +440,24 @@ class AppSetting(unittest.TestCase):
             self.assertIn("Save Garage's backup service couldn't encrypt it either: Save Garage's backup service is busy "
                           "(HTTP 503)", text)
             self.assertTrue(app.public_state()['backupService'] == app.backup_state())
+
+    def test_an_early_try_is_logged_and_so_is_garlicsaves_going_on(self):
+        app = self.app
+        fake = type('B', (), {'SERVICE': "Save Garage's backup service"})()
+        w = garlic.FailoverGarlic(Stub('G'), fake)
+        with patch.object(app, 'W', w), patch.object(app, 'BACKUP', fake), \
+                patch.dict(app.JOB, {'status': 'running', 'log': [], 'backup': []}):
+            app.crypto_failover('encrypt', 'start', garlic.QueueBusy('still queued after 180 s'))
+            app.crypto_failover('encrypt', 'failed', relayworker.BackupUnavailable(503, 'busy'))
+            app.crypto_failover('encrypt', 'resume', None)
+            app.crypto_failover('resign', 'start', garlic.QueueBusy('still queued after 181 s'))
+            app.crypto_failover('resign', 'done', None)
+            text = '\n'.join(l['m'] for l in app.JOB['log'])
+            self.assertIn("GarlicSaves hasn't started this encrypt (still queued after 180 s), so Save Garage's backup "
+                          "service is trying it first; if it can't, GarlicSaves does it", text)
+            self.assertIn('Waiting for GarlicSaves to encrypt it instead', text)
+            self.assertIn("Save Garage's backup service: resign finished", text)
+            self.assertEqual(app.JOB['backup'], ['resign'])
 
 
 if __name__ == '__main__':

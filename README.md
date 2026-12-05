@@ -330,16 +330,19 @@ That upload includes your PSN account ID, which is stored in the save. GarlicSav
 its own. Its consoles also work out the keys for each Data Transfer session. Every request to GarlicSaves carries the
 key of your GarlicSaves sign-in (below), so GarlicSaves knows which account it works for.
 
-**When GarlicSaves is down.** If GarlicSaves is busy or unreachable, or a decrypt, encrypt or re-sign job times out,
-the official Save Garage downloads can hand that step to Save Garage's own backup service at
-savegarage.dev instead. The save then goes over HTTPS to savegarage.dev, together with your PSN account ID when it is
-encrypted or re-signed (as it would go to GarlicSaves), and is processed by savegarage.dev's server and a PS5 the Save
-Garage maintainer runs. The service holds the save in memory only while it works on it, doesn't store it, and logs
-nothing about it or your account beyond a count of jobs. A save job still queued after three minutes can try the backup.
-If that works, new jobs can start with the backup for two minutes from the queue observation. If the backup fails while
-the primary job is queued, Save Garage keeps polling that job within its original 20-minute window. The job log says
-when the backup service did a step. You can switch it off on the Sign in step ("Use Save Garage's backup service if
-GarlicSaves is down"). The backup service is available in official builds.
+**When GarlicSaves is down or slow.** If GarlicSaves can't decrypt, encrypt or re-sign a save because it is busy,
+down or unreachable, or the job has waited three minutes in its queue without starting, the official Save Garage
+downloads hand that one step to Save Garage's own backup service at savegarage.dev. The save then goes over HTTPS to
+savegarage.dev, together with your PSN account ID when it is encrypted or re-signed (as it would go to GarlicSaves), and
+is processed by savegarage.dev's server and a PS5 the Save Garage maintainer runs. The service holds the save in memory
+only while it works on it, doesn't store it, and logs nothing about it or your account beyond a count of jobs. When
+the backup steps in for a job still waiting in GarlicSaves' queue, GarlicSaves already has that save too: the job
+stays in its queue (it can't be called back), but Save Garage never uses its result. If the backup service is busy or
+can't do it, Save Garage goes on waiting for GarlicSaves, for up to 20 minutes a job. After the backup did a waiting
+job, the next steps in the following two minutes go to the backup service first, and to GarlicSaves only if the
+backup can't do them. The job log says each time the backup service is asked and whether it did the step. You can
+switch it off on the Sign in step ("Use Save Garage's backup service if GarlicSaves is down or slow"); then nothing
+goes to it. A build from source, or a fork, never uses it.
 
 Nothing else is uploaded. The editor runs only on your computer, and by default only your computer can open it.
 Originals and backups stay in `%LOCALAPPDATA%\SaveGarage` on Windows, `~/Library/Application Support/SaveGarage`
@@ -704,6 +707,7 @@ The app also links to **[xbox-cloud-save-downloader](https://github.com/ardax12/
 | **[NexusRisen](https://github.com/NexusRisen)** | Fixes for cash stats, edit ordering and GarlicSaves outages, the plate idea, and the Wardrobe's tabs, body-slot previews, 3D model links, outfit photos and 18 more weapon pictures. | [#38](https://github.com/NotHGM/save-garage/pull/38), [#118](https://github.com/NotHGM/save-garage/pull/118) |
 | **[ShujiJaeger](https://github.com/ShujiJaeger)** | The strength, cardio and focus levels and the capacity bars. | [HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4), [#22](https://github.com/NotHGM/save-garage/pull/22) |
 | **[Tushar49](https://github.com/Tushar49)** | Taking off items the game keeps outside the outfit, from the Outfit editor, and room for 60 garments in one outfit. | [#114](https://github.com/NotHGM/save-garage/pull/114), [#115](https://github.com/NotHGM/save-garage/pull/115) |
+| **[Zhiuannnn](https://github.com/Zhiuannnn)** | Handing a GarlicSaves save job that stays queued or times out to the backup service, instead of ending with an internal error. | [#122](https://github.com/NotHGM/save-garage/pull/122) |
 | **slaysohard** (on Discord) | The fully unlocked save used to research garages, clothing, properties, the bank tier and the full map. | |
 
 The research, saves, reports and tests behind Save Garage, and where its artwork, fonts and icons come from, are

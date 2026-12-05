@@ -123,12 +123,14 @@ class RelayWorker:
 
 
 # ---------------------------------------------------------------- Save Garage's backup service for the save crypto
-# When GarlicSaves can't decrypt, encrypt or re-sign a save (busy, down or unreachable), an official build can have the
-# same job done by savegarage.dev's relay instead (POST /relay/crypt), which runs it on the maintainer's worker console.
+# When GarlicSaves can't decrypt, encrypt or re-sign a save (busy, down or unreachable), or the job has waited three
+# minutes in its queue, an official build can have the same job done by savegarage.dev's relay instead (POST
+# /relay/crypt), which runs it on the maintainer's worker console.
 # Unlike the key relay above, this one carries the save: the encrypted image (decrypt, re-sign) or the edited save's
 # folder (encrypt), and for encrypt and re-sign the PSN account ID the save is signed for, as GarlicSaves gets them.
 # The relay keeps them in memory for the length of the request only. The user can switch it off (config.json
-# "backupService": false); engine/app.py only uses it as a fallback behind GarlicSaves, never on its own.
+# "backupService": false); engine/app.py only uses it with a GarlicSaves sign-in, through garlic.FailoverGarlic, never on
+# its own.
 CRYPT_URL = os.environ.get('SAVEGARAGE_RELAY_CRYPT_URL') or 'https://savegarage.dev/relay/crypt'
 NAME_RE = __import__('re').compile(r'[A-Za-z0-9_][A-Za-z0-9_-]{0,63}\Z')    # an image's name, as the relay takes it
 ACCOUNT_RE = __import__('re').compile(r'[0-9A-Fa-f]{16}\Z')
@@ -189,7 +191,9 @@ class RelayCrypto:
         return self.available()
 
     # ---- the three jobs
-    def decrypt(self, image_path, out_dir, on_status=None):
+    # busy_tries: tries in all while the service says it is busy, BUSY_TRIES unless given. garlic.FailoverGarlic gives 1
+    # when it tries the service early, while GarlicSaves still has the job queued: a busy answer then ends the try at once.
+    def decrypt(self, image_path, out_dir, on_status=None, *, busy_tries=None):
         """Encrypted image -> extracted into out_dir; returns the top-level folder (as Garlic.decrypt)."""
         import localworker
         name = self._name(image_path)
@@ -197,7 +201,7 @@ class RelayCrypto:
         base = os.path.join(out_dir, '.%s.backup-%s' % (name, uuid.uuid4().hex))
         result, staged = base + '.zip', base + '.d'
         try:
-            self._call('decrypt', image_path, 'application/octet-stream', name, '', result, on_status)
+            self._call('decrypt', image_path, 'application/octet-stream', name, '', result, on_status, busy_tries)
             try:
                 return localworker._extract(result, out_dir, staged)
             except localworker.LocalWorkerError as e:
@@ -205,14 +209,14 @@ class RelayCrypto:
         finally:
             localworker._remove(result, staged)
 
-    def encrypt(self, workspace_zip, account_id_hex, out_path, on_status=None):
+    def encrypt(self, workspace_zip, account_id_hex, out_path, on_status=None, *, busy_tries=None):
         """The workspace ZIP of a decrypted save's folder -> the encrypted image for account_id_hex, at out_path."""
-        return self._image('encrypt', workspace_zip, 'application/zip', '', account_id_hex, out_path, on_status)
+        return self._image('encrypt', workspace_zip, 'application/zip', '', account_id_hex, out_path, on_status, busy_tries)
 
-    def resign(self, image_path, account_id_hex, out_path, on_status=None):
+    def resign(self, image_path, account_id_hex, out_path, on_status=None, *, busy_tries=None):
         """An encrypted image -> the same save signed for another PSN account, at out_path."""
         return self._image('resign', image_path, 'application/octet-stream', self._name(image_path), account_id_hex,
-                           out_path, on_status)
+                           out_path, on_status, busy_tries)
 
     @staticmethod
     def _name(path):
@@ -221,7 +225,7 @@ class RelayCrypto:
             raise BackupError("backup service: the save's file name isn't one it takes")
         return name
 
-    def _image(self, op, src, ctype, name, account, out_path, on_status):
+    def _image(self, op, src, ctype, name, account, out_path, on_status, busy_tries=None):
         if not isinstance(account, str) or not ACCOUNT_RE.match(account):
             raise BackupError('backup service: the account ID must be 16 hex digits')
         folder = os.path.dirname(os.path.abspath(out_path))
@@ -229,7 +233,7 @@ class RelayCrypto:
         base = os.path.join(folder, '.%s.backup-%s' % (os.path.basename(out_path), uuid.uuid4().hex))
         result = base + '.bin'
         try:
-            self._call(op, src, ctype, name, account, result, on_status)
+            self._call(op, src, ctype, name, account, result, on_status, busy_tries)
             with open(result, 'rb') as f:
                 head = f.read(2)
             if os.path.getsize(result) < 0x1000 or head == b'PK':
@@ -243,9 +247,11 @@ class RelayCrypto:
                 pass
 
     # ---- the request
-    def _call(self, op, src, ctype, name, account, dest, on_status):
+    def _call(self, op, src, ctype, name, account, dest, on_status, busy_tries=None):
         """POST the file src to the relay, signed, and leave a 200's body at dest. Waits and tries again while the relay
-        says it is busy (up to BUSY_TRIES tries, BUSY_WAIT seconds a wait); raises the Backup* errors otherwise."""
+        says it is busy (up to busy_tries or BUSY_TRIES tries, BUSY_WAIT seconds a wait); raises the Backup* errors
+        otherwise."""
+        tries = max(1, busy_tries or self.BUSY_TRIES)
         if not self.token:
             raise garlic.NotSignedIn()
         h = hashlib.sha256()
@@ -253,7 +259,7 @@ class RelayCrypto:
             for part in iter(lambda: f.read(1024 * 1024), b''):
                 h.update(part)
         digest = h.hexdigest()
-        for attempt in range(1, self.BUSY_TRIES + 1):
+        for attempt in range(1, tries + 1):
             if on_status:
                 on_status("sent to Save Garage's backup service")
             status, headers, body = self._post(op, src, ctype, name, account, digest, dest)
@@ -268,7 +274,7 @@ class RelayCrypto:
             code = body.strip() if CODE_RE.match(body.strip()) else b''
             wait = retry_after(headers.get('retry-after'))
             if status in (429, 503) and code in (b'busy', b'rate_limited') and wait is not None \
-                    and wait <= self.BUSY_WAIT and attempt < self.BUSY_TRIES:
+                    and wait <= self.BUSY_WAIT and attempt < tries:
                 if on_status:
                     on_status("Save Garage's backup service is busy, trying again in %d s" % wait)
                 self.sleep(wait)

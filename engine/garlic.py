@@ -132,7 +132,13 @@ class JobTimedOut(GarlicError):
 
 
 class QueueBusy(GarlicError):
-    """A save job waited long enough in GarlicSaves' queue to try a backup."""
+    """A save job waited long enough in GarlicSaves' queue to try a backup. Never raised: FailoverGarlic's notify gets it
+    as the reason the fallback stepped in early."""
+
+
+class Cancelled(Exception):
+    """The user cancelled the job (Garlic.stop was set) while a save job was being waited for. Not a GarlicError, so
+    nothing that handles GarlicSaves' own errors turns it into one; engine/app.py ends the job as cancelled."""
 
 
 class NetworkError(GarlicError):
@@ -378,7 +384,9 @@ class Garlic:
         self.curl = (os.path.join(os.environ.get('SystemRoot') or r'C:\Windows', 'System32', 'curl.exe') if os.name == 'nt'
                      else shutil.which('curl') or 'curl')
         self.limited_until = 0.0                # time.monotonic() until which GarlicSaves said it is limiting requests
-        self.queue_busy_until = 0.0              # a recent save job stayed queued and the backup processed it
+        self.queue_busy_until = 0.0             # time.monotonic() until which the backup goes first (a job stayed queued)
+        self._queue_lock = threading.Lock()     # queue_busy_until is shared by every job that uses this sign-in
+        self.stop = None                        # a threading.Event that cancels a wait for a save job (engine/app.py CANCEL)
         self.refused_key = None                 # the key GarlicSaves turned down in its latest answer (KeyDisabled)
         self.health = Health()                  # how it has been answering lately, from these requests' timings
 
@@ -488,7 +496,21 @@ class Garlic:
 
     def queue_busy(self):
         """Whether recent save jobs suggest asking the backup first, while this sign-in is usable."""
-        return valid_key(self.key) and not self.refused() and time.monotonic() < self.queue_busy_until
+        with self._queue_lock:
+            until = self.queue_busy_until
+        return valid_key(self.key) and not self.refused() and time.monotonic() < until
+
+    def set_queue_busy(self, busy):
+        """Prefer the backup for QUEUE_BACKOFF seconds from now (a job stayed queued and the backup did it), or not."""
+        with self._queue_lock:
+            self.queue_busy_until = time.monotonic() + self.QUEUE_BACKOFF if busy else 0.0
+
+    def _pause(self, seconds):
+        """Sleep between status checks; raises Cancelled at once when stop is set."""
+        if self.stop is None:
+            time.sleep(seconds)
+        elif self.stop.wait(seconds):
+            raise Cancelled()
 
     def _wait(self, job_id, timeout=SAVE_JOB_TIMEOUT, on_status=None, on_queue_busy=None):
         """Return the completed job, or None if on_queue_busy finished the save using the backup."""
@@ -501,6 +523,8 @@ class Garlic:
                 self.health.job(time.monotonic() - t0, left_queue=False)
 
         while (remaining := deadline - time.monotonic()) > 0:
+            if self.stop is not None and self.stop.is_set():
+                raise Cancelled()
             try:
                 j = self._json([self.server + '/api/v1/jobs/' + job_id], timeout=min(60, max(11, remaining)))
             except (Unavailable, NetworkError) as e:    # the job may still be running: asked again, as _submit asks
@@ -510,7 +534,7 @@ class Garlic:
                     raise
                 if on_status and isinstance(e, NetworkError):
                     on_status('no answer from GarlicSaves, asking again')
-                time.sleep(min(3 * down, max(0, deadline - time.monotonic())))
+                self._pause(min(3 * down, max(0, deadline - time.monotonic())))
                 continue
             down = 0
             if j.get('status') != last and on_status:
@@ -519,7 +543,7 @@ class Garlic:
             waited = time.monotonic() - t0
             if queued and last not in (None, 'queued', 'pending'):
                 queued = False                  # a worker has it: how long it waited in the queue
-                self.queue_busy_until = 0.0
+                self.set_queue_busy(False)
                 self.health.job(waited)
             if last == 'done':
                 return j
@@ -527,12 +551,14 @@ class Garlic:
                 raise JobFailed(j.get('error') or 'job failed')
             if queued and last in ('queued', 'pending') and waited >= Health.JOB_BUSY and on_queue_busy is not None:
                 self.health.job(waited, left_queue=False)
-                busy_until = time.monotonic() + self.QUEUE_BACKOFF
                 try_backup, on_queue_busy = on_queue_busy, None    # one attempt, then keep polling this job if needed
-                if try_backup(QueueBusy('a save job was still queued after %d s' % round(waited))):
-                    self.queue_busy_until = busy_until
+                # The backup runs here, in this thread, while this job is not polled: when it succeeds this job is left
+                # in GarlicSaves' queue (it has no way to cancel one) and its result is never downloaded, so only one
+                # result is ever used. When it fails, the polling goes on with this same job.
+                if try_backup(QueueBusy('still queued after %d s' % round(waited))):
+                    self.set_queue_busy(True)   # from when the backup finished, not from when it started
                     return None
-            time.sleep(min(self.check_every(waited), max(0, deadline - time.monotonic())))
+            self._pause(min(self.check_every(waited), max(0, deadline - time.monotonic())))
         given_up()
         raise JobTimedOut('the save job timed out after %g s' % timeout)
 
@@ -1037,15 +1063,24 @@ class FailoverGarlic:
     The fallback is a worker on the user's own console or Save Garage's backup service (relayworker.RelayCrypto).
     Every other attribute is GarlicSaves' own. .failovers counts the attempts to use the fallback.
 
+    An early try (QueueBusy) asks the fallback once only: a fallback that is busy or limiting requests (the backup
+    service's 503 or 429) is not waited for, and no early try is made for EARLY_HOLD seconds after, so a backed-up
+    GarlicSaves doesn't pile jobs on the backup's one console; the job carries on with GarlicSaves.
+
     allowed, when given, is asked each time before the fallback runs (the user's "use the backup service" setting); while
-    it says no, GarlicSaves' error stands. notify(op, phase, error), when given, hears about each fallback: phase
-    'start' (error: what GarlicSaves raised), then 'done' (error None) or 'failed' (error: what the fallback raised)."""
+    it says no, GarlicSaves' error stands and nothing goes to the fallback. notify(op, phase, error), when given, hears
+    about each fallback: phase 'start' (error: what GarlicSaves raised, or QueueBusy), then 'done' (error None) or
+    'failed' (error: what the fallback raised), and after an early try that failed, 'resume' (error None): GarlicSaves
+    goes on with the job."""
     RETRYABLE = (RateLimited, Unavailable, NetworkError, JobTimedOut)
+    EARLY_HOLD = 300        # seconds with no early try after the fallback was busy, limiting or unreachable on one
 
     def __init__(self, primary, fallback, allowed=None, notify=None):
         self.primary, self.fallback = primary, fallback
         self.allowed, self.notify = allowed, notify
         self.failovers = {'decrypt': 0, 'encrypt': 0, 'resign': 0}
+        self.early_hold_until = 0.0
+        self._lock = threading.Lock()
 
     def _tell(self, op, phase, error):
         if self.notify is not None:
@@ -1057,8 +1092,19 @@ class FailoverGarlic:
     def _can_failover(self):
         return self.fallback is not None and (self.allowed is None or self.allowed())
 
+    def _early_ok(self):
+        """Whether an early try may go to the fallback now: allowed, and not just after it was busy on one."""
+        with self._lock:
+            held = time.monotonic() < self.early_hold_until
+        return not held and self._can_failover()
+
+    def _hold_early(self):
+        with self._lock:
+            self.early_hold_until = time.monotonic() + self.EARLY_HOLD
+
     def _run_fallback(self, op, args, kw, reason):
-        self.failovers[op] += 1
+        with self._lock:
+            self.failovers[op] += 1
         self._tell(op, 'start', reason)
         try:
             out = getattr(self.fallback, op)(*args, **kw)
@@ -1070,24 +1116,31 @@ class FailoverGarlic:
 
     def _run(self, op, args, kw):
         tried_backup, backup_result = False, None
+        # an early try asks the backup service once, without waiting out its busy answers (relayworker.RelayCrypto)
+        early_kw = dict(kw, busy_tries=1) if getattr(self.fallback, 'BUSY_TRIES', None) else kw
 
         def try_early_backup(reason):
             nonlocal tried_backup, backup_result
-            if not self._can_failover():
+            if not self._early_ok():            # asked again here: the setting may have changed while the job waited
                 return False
             tried_backup = True
             try:
-                backup_result = self._run_fallback(op, args, kw, reason)
+                backup_result = self._run_fallback(op, args, early_kw, reason)
                 return True
-            except GarlicError:
-                return False                    # give the original job the rest of its time
+            except Cancelled:
+                raise
+            except Exception as e:              # whatever went wrong there, GarlicSaves gets the rest of its time
+                if isinstance(e, self.RETRYABLE):
+                    self._hold_early()          # busy, limiting or unreachable: leave it alone for a while
+                self._tell(op, 'resume', None)
+                return False
 
         primary_kw = kw
-        if isinstance(self.primary, Garlic) and self._can_failover():
+        if isinstance(self.primary, Garlic) and self._early_ok():
             if self.primary.queue_busy():
-                if try_early_backup(QueueBusy('its save queue was recently backed up')):
+                if try_early_backup(QueueBusy('its queue was backed up a moment ago')):
                     return backup_result
-                self.primary.queue_busy_until = 0.0
+                self.primary.set_queue_busy(False)
             if not tried_backup:
                 primary_kw = dict(kw, on_queue_busy=try_early_backup)
         try:

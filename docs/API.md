@@ -76,10 +76,15 @@ maintainer's worker console and answers with what GarlicSaves would
 have. The save goes with it (and, to encrypt or re-sign, the PSN account ID), over HTTPS; the relay keeps it in memory
 for the request only and stores nothing. `available` is `true` only in an official build (it carries the relay token)
 without a worker of the user's own in `config.json`; `on` is the user's setting (`config.json` `"backupService"`,
-on unless `false`; `/api/backup/settings`). It needs a GarlicSaves sign-in. A save job still queued after 180 seconds can
-try the backup early. If it succeeds, other jobs try the backup first for 120 seconds from the queue observation.
-If the early backup fails, Save Garage continues with GarlicSaves, polling the same job if it was already submitted.
-The job log records each backup attempt. `job.backup` lists the operations it finished (`"decrypt"`, `"encrypt"`, or
+on unless `false`; `/api/backup/settings`). It needs a GarlicSaves sign-in, and while `on` is `false` nothing goes to
+it. A save job still queued at GarlicSaves after 180 seconds (`Health.JOB_BUSY`) tries the backup early, once: the
+GarlicSaves job is left in its queue (there is no way to call it back) and its result is never downloaded, so only one
+result is used. If that early try succeeds, the next decrypt, encrypt or re-sign jobs in the 120 seconds after it go to
+the backup first. An early try asks the relay once: a busy (503) or rate-limited (429) answer, or none, ends it at once,
+Save Garage goes on waiting for the same GarlicSaves job (or sends it to GarlicSaves, when it went to the backup
+first), and no early try is made for the next 300 seconds. A GarlicSaves job gets 20 minutes in all; `/api/cancel`
+stops the wait (`cancelled`). The job log says each time the backup is asked, whether it did the step, and when
+GarlicSaves goes on with the job instead. `job.backup` lists the operations it finished (`"decrypt"`, `"encrypt"`, or
 `"resign"`).
 
 `garlicHealth` says how GarlicSaves has been answering lately, from Save Garage's own requests only (nothing is sent to
@@ -637,7 +642,7 @@ World tab sets the levels in it).
 | `/api/console/last` | none | Selects the PS5 used last (`last_console.json`) when it answers, as `/api/console` does: `{"found": true, "state": …}`, else `{"found": false}` |
 | `/api/pair` | none | Starts pairing (once per console and firmware) |
 | `/api/pair/settings` | `{"remember": true \| false}` | Saves `rememberPairing` in `config.json` (default `true`; `false` stores pairings in a private temp folder deleted on exit) and returns the updated state |
-| `/api/backup/settings` | `{"on": true \| false}` | Lets Save Garage's backup service step in when GarlicSaves can't do a decrypt, encrypt or re-sign (`true`, the default), or keeps it out (`false`, saved as `"backupService": false` in `config.json`); returns `backupService` |
+| `/api/backup/settings` | `{"on": true \| false}` | Lets Save Garage's backup service step in when GarlicSaves can't do a decrypt, encrypt or re-sign, or has kept one queued for 3 minutes (`true`, the default), or keeps it out (`false`, saved as `"backupService": false` in `config.json`); returns `backupService` |
 | `/api/pair/forget` | none | Removes the saved pairing for the selected console and firmware and returns the updated state |
 | `/api/download` | optional `{"reuse": true}` | Downloads, backs up and decrypts the GTA VI saves (`reuse`: see [Download reuse](#download-reuse)) |
 | `/api/retry-decrypt` | none | Retries GarlicSaves decryption on the latest restorable download for the selected PS5 that still has undecrypted story saves (matching the account recorded in `download-entry.txt`), without reconnecting to the PS5. Refused with `no_pending_download` when none is waiting |
