@@ -3160,5 +3160,10 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Ce qui change : une étape du déroulement de l’histoire (0x377F9929) repasse de la liste des étapes terminées à celle des étapes actives, avec un compteur d’activation de {0} et aucun résultat déclenché. Rien d’autre ne change dans la sauvegarde : ni mission, ni argent, ni honoraires, ni contact, ni minuteur.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "Après avoir chargé la sauvegarde : passe à Lucia et marche pendant {0} à {1} minutes. Raul devrait appeler, puis Lucia appelle Jason et le marqueur Meet Raul apparaît. Garde une copie de la sauvegarde bloquée.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Cette sauvegarde n’est pas bloquée de la façon que ce correctif répare, elle reste donc telle quelle.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage ne connaît pas ce correctif d’histoire. Recharge la page et réessaie."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage ne connaît pas ce correctif d’histoire. Recharge la page et réessaie.",
+"Luxury watch": "Montre de luxe",
+"Luxury watch: gang hideouts hand these out.": "Montre de luxe : les planques des gangs en donnent.",
+"Owning one first may stop a hideout’s watch counting as picked up.": "En posséder une avant peut empêcher que la montre d’une planque compte comme ramassée.",
+"Include luxury watches": "Inclure les montres de luxe",
+"Only if you’ve looted the gang hideouts’ watches.": "Seulement si tu as déjà pillé les montres des planques des gangs."
 }

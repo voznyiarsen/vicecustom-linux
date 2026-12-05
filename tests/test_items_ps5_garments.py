@@ -31,8 +31,8 @@ KEPT = {'lucia': ['008ef27d', '0099f1ef', '00aa9854'], 'jason': ['01b8f8cf', '02
 def kept():
     """The PS5-kept garments as the catalogue has them: game-tagged clothing with a garment name and no game text, which
     the generated part of the catalogue never has together."""
-    return [e for e in itemcatalog.ITEMS if e['k'] == 'clothing' and e['tg'] == ['game'] and 't' not in e and NAME.fullmatch(e.get('n', ''))
-            and e['id'] in KEPT_IDS]
+    return [e for e in itemcatalog.ITEMS if e['k'] == 'clothing' and e['tg'] in (['game'], ['game', 'watch']) and 't' not in e
+            and NAME.fullmatch(e.get('n', '')) and e['id'] in KEPT_IDS]                # 'watch': the luxury watches (1.50.0)
 
 
 KEPT_IDS = set()

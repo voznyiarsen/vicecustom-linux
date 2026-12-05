@@ -116,25 +116,29 @@ def catalog():
             'labels': garmentnames.LABELS, 'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX}
 
 
-def clothing_ids(who, story=True):
+def clothing_ids(who, story=True, watches=True):
     """Every garment the catalogue has for this character, in catalogue order: its wardrobe-list items (list 4: clothing,
     accessories and the game's own piercings); story=False leaves out the garments tagged 'story' (the story gives them;
     owning one before its mission can stop that mission, as Bird in the Hand's wardrobe step: the page's Add everything
-    and Unlock all clothing for both leave them out unless "Include story items" is on). Owning a garment is only this: a row for the item under the character's
+    and Unlock all clothing for both leave them out unless "Include story items" is on); watches=False leaves out the
+    luxury watches, tagged 'watch' (gang hideouts hand them out; issue #116, tools/gen_storyitems.py: the same two buttons
+    leave them out unless "Include luxury watches" is on). Owning a garment is only this: a row for the item under the character's
     wardrobe container, as add puts it there, and, where the garment is in the unlock lists, a state other than 0: at 0
     the game doesn't show it (weaponunlocks.py raises an owned garment from 0 to 15 after every add, as the game hands
     one out; a garment in neither list needs nothing). The saves sold as clothing and outfit unlocks hold no more than
     the rows (127 to 408 of these for Lucia, 116 to 117 for Jason, plus the body rows every save has), and
     UnlocksMarkedNew only drives the "new" badge."""
     code = WHO_CODE[who]
-    return [e['id'] for e in itemcatalog.ITEMS if e['l'] == 4 and code in e['c'] and (story or 'story' not in e['tg'])]
+    return [e['id'] for e in itemcatalog.ITEMS if e['l'] == 4 and code in e['c'] and (story or 'story' not in e['tg'])
+            and (watches or 'watch' not in e['tg'])]
 
 
-def clothing_choice(who=None, story=True):
+def clothing_choice(who=None, story=True, watches=True):
     """The apply choice that gives one character (or both, who None) every catalogue garment: {'add': [{'owner', 'item'}]}
-    (story=False: without the 'story' garments, as the page's Unlock all clothing for both by default). apply skips what
-    a character has, so this is safe on any save."""
-    return {'add': [{'owner': w, 'item': i} for w, _, _ in CHARACTERS if who in (None, w) for i in clothing_ids(w, story)]}
+    (story=False: without the 'story' garments, watches=False: without the luxury watches, as the page's Unlock all
+    clothing for both by default). apply skips what a character has, so this is safe on any save."""
+    return {'add': [{'owner': w, 'item': i} for w, _, _ in CHARACTERS if who in (None, w)
+                    for i in clothing_ids(w, story, watches)]}
 
 
 def clothing_status(b):

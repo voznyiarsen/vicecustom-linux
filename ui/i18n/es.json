@@ -3160,5 +3160,10 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Qué cambia: un paso del flujo de la historia (0x377F9929) pasa de la lista de pasos terminados a la de pasos activos, con un contador de activación de {0} y ningún resultado activado. Nada más cambia en la partida: ni misiones, ni dinero, ni honorarios, ni contactos, ni temporizadores.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "Después de cargar la partida: cambia a Lucia y camina durante {0} a {1} minutos. Raul debería llamar, luego Lucia llama a Jason y aparece el marcador Meet Raul. Guarda una copia de la partida atascada.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Esta partida no está atascada de la forma que repara este arreglo, así que se queda como está.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage no conoce este arreglo de la historia. Recarga la página y vuelve a intentarlo."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage no conoce este arreglo de la historia. Recarga la página y vuelve a intentarlo.",
+"Luxury watch": "Reloj de lujo",
+"Luxury watch: gang hideouts hand these out.": "Reloj de lujo: los escondites de las bandas los dan.",
+"Owning one first may stop a hideout’s watch counting as picked up.": "Tener uno antes puede hacer que el reloj de un escondite no cuente como recogido.",
+"Include luxury watches": "Incluir relojes de lujo",
+"Only if you’ve looted the gang hideouts’ watches.": "Solo si ya has saqueado los relojes de los escondites de las bandas."
 }

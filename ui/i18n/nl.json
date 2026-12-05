@@ -3160,5 +3160,10 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Wat er verandert: één stap in het verhaalverloop (0x377F9929) gaat van de lijst met afgeronde stappen terug naar de lijst met actieve stappen, met een activeringsteller van {0} en zonder geactiveerde resultaten. Verder verandert er niets in de savegame: geen missie, geld, honorarium, contact of timer.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "Na het laden van de savegame: wissel naar Lucia en loop {0} tot {1} minuten rond. Raul zou moeten bellen, daarna belt Lucia Jason en verschijnt de markering Meet Raul. Bewaar een kopie van de vastgelopen savegame.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Deze savegame zit niet vast op de manier die deze fix herstelt, dus hij blijft zoals hij is.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage kent deze verhaalfix niet. Laad de pagina opnieuw en probeer het nog eens."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage kent deze verhaalfix niet. Laad de pagina opnieuw en probeer het nog eens.",
+"Luxury watch": "Luxe horloge",
+"Luxury watch: gang hideouts hand these out.": "Luxe horloge: bendeschuilplaatsen geven deze.",
+"Owning one first may stop a hideout’s watch counting as picked up.": "Heb je er al een, dan telt het horloge van een schuilplaats misschien niet als opgepakt.",
+"Include luxury watches": "Luxe horloges meenemen",
+"Only if you’ve looted the gang hideouts’ watches.": "Alleen als je de horloges uit de bendeschuilplaatsen al hebt buitgemaakt."
 }

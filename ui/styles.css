@@ -683,7 +683,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .wd-list li:has(input:disabled) label { cursor: default; }
 .wd-tag { display: inline-flex; align-items: center; min-height: 1.5rem; padding: .1rem .55rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2);
   color: var(--sg-text-2); font-size: .75rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
-.wd-tag--edited, .wd-tag--story { color: var(--sg-sign-yellow-text); border-color: rgb(246 215 50 / .4); }
+.wd-tag--edited, .wd-tag--story, .wd-tag--watch { color: var(--sg-sign-yellow-text); border-color: rgb(246 215 50 / .4); }
 .wd-tag--edition { border-style: dashed; color: var(--sg-text-1); }
 .wd-foot { margin-top: var(--sg-space-6); padding-top: var(--sg-space-5); border-top: 1px solid var(--sg-line-1); display: grid; gap: var(--sg-space-2); }
 .wd-legend { margin: var(--sg-space-5) 0 0; display: grid; gap: .45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }

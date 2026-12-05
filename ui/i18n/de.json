@@ -3160,5 +3160,10 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Was sich ändert: Ein Schritt im Story-Ablauf (0x377F9929) wandert von der Liste der erledigten Schritte zurück in die Liste der aktiven, mit einem Aktivierungszähler von {0} und ohne ausgelöste Ergebnisse. Sonst ändert sich nichts im Spielstand: keine Mission, kein Geld, kein Honorar, kein Kontakt und kein Timer.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "Nach dem Laden des Spielstands: Wechsle zu Lucia und laufe {0} bis {1} Minuten herum. Raul sollte anrufen, danach ruft Lucia Jason an und die Markierung Meet Raul erscheint. Behalte eine Kopie des festhängenden Spielstands.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Dieser Spielstand hängt nicht so fest, wie es diese Korrektur behebt, daher bleibt er, wie er ist.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage kennt diese Story-Korrektur nicht. Lade die Seite neu und versuche es noch einmal."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage kennt diese Story-Korrektur nicht. Lade die Seite neu und versuche es noch einmal.",
+"Luxury watch": "Luxusuhr",
+"Luxury watch: gang hideouts hand these out.": "Luxusuhr: Gangverstecke geben diese aus.",
+"Owning one first may stop a hideout’s watch counting as picked up.": "Besitzt du eine schon vorher, zählt die Uhr eines Verstecks vielleicht nicht als aufgehoben.",
+"Include luxury watches": "Luxusuhren einbeziehen",
+"Only if you’ve looted the gang hideouts’ watches.": "Nur wenn du die Uhren der Gangverstecke schon geplündert hast."
 }

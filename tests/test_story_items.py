@@ -89,6 +89,29 @@ class CreditCheckMasks(unittest.TestCase):
             self.assertTrue(mine <= set(items.clothing_ids(who)))
 
 
+class LuxuryWatches(unittest.TestCase):
+    """1.50.0, issue #116: the luxury watches (garment_s01_watch*) are tagged 'watch', and the bulk adds leave them out by
+    default, as they do story items."""
+
+    def test_every_watch_is_tagged(self):
+        watches = {e['id'] for e in itemcatalog.ITEMS if e['l'] == 4 and e.get('n', '').startswith('garment_s01_watch')}
+        self.assertEqual(len(watches), 26)
+        self.assertEqual({e['id'] for e in itemcatalog.ITEMS if 'watch' in e['tg']}, watches)
+        self.assertIn('watch', itemcatalog.TAGS)
+
+    def test_left_out_unless_included(self):
+        for who in ('lucia', 'jason'):
+            all_ids, no_watch = items.clothing_ids(who), items.clothing_ids(who, watches=False)
+            watch = {i for i in all_ids if 'watch' in items.ITEMS[int(i, 16)]['tg']}
+            self.assertEqual(len(watch), {'lucia': 14, 'jason': 12}[who])
+            self.assertEqual(set(no_watch), set(all_ids) - watch)
+            both = set(items.clothing_ids(who, story=False, watches=False))
+            self.assertFalse(both & watch)
+            self.assertFalse(any('story' in items.ITEMS[int(i, 16)]['tg'] for i in both))
+        ids = {a['item'] for a in items.clothing_choice(watches=False)['add']}
+        self.assertFalse(any('watch' in items.ITEMS[int(i, 16)]['tg'] for i in ids))
+
+
 class Engine(unittest.TestCase):
     def test_clothing_ids(self):
         for who in ('lucia', 'jason'):
@@ -114,12 +137,13 @@ class Engine(unittest.TestCase):
 class Page(unittest.TestCase):
     def test_bulk_buttons_leave_story_out(self):
         js = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        self.assertIn("const wdBulkOK = e => S.wd.story || !e.tg.includes('story');", js)
+        self.assertIn("const wdBulkOK = e => (S.wd.story || !e.tg.includes('story')) && (S.wd.watch || !e.tg.includes('watch'));", js)
         add_all = re.search(r'function wdAddAll\(.*?\n  \}\n', js, re.S).group(0)
         clothing = re.search(r'function wdAddClothing\(.*?\n  \}\n', js, re.S).group(0)
         self.assertIn('wdBulkOK(e)', add_all)                # Add everything
         self.assertIn('!wdBulkOK(e)', clothing)              # Unlock all clothing for both
         self.assertIn('story: false', js)                    # "Include story items" starts off
+        self.assertIn('watch: false', js)                    # and "Include luxury watches"
         self.assertIn("t === 'story' && e.sn", js)           # the note shows on the Story tag
 
 
