@@ -3030,28 +3030,67 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .ga-exp-here { align-items: center; gap: var(--sg-space-2); }
 .ga-exp-lbl { font-weight: 600; }
 
-/* Garage, 3D editor (1.51.0): the car picker, the showroom stage (the Police section's), and a grid of mod slots, each a
-   label over a select; the livery slot spans the row. One column on a phone */
+/* Garage, the Mod shop (1.51.0), in the wardrobe editor's style (.w3e): the cars as a row of cards on top; the car in 3D
+   as the hero with its camera buttons over it; the shop beside it (under it on a phone): sections with icons, a row per
+   slot, "Shown only" on what isn't written. Token colours only, so the light theme follows. */
 .ge { min-width: 0; max-width: 100%; }
 .ge .ge-exp { margin: var(--sg-space-2) 0 0; }
 .ge select { max-width: 100%; }
-.ge-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2); margin: var(--sg-space-3) 0; }
-.ge-pick select { flex: 1 1 18rem; min-width: 0; max-width: 40rem; }
-.ge-pick-lbl { font-weight: 650; }
-.ge-mods { padding: var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); }
-.ge-mods .ga-mod-sec-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2); }
-.ge-mods .ga-mod-sec-head .ga-sub { margin: 0; }
-.ge-mods .ga-mod-sec-head .btn { margin-left: auto; }
-.ge-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--sg-space-3); margin-top: var(--sg-space-3); }
-.ge-slot { display: grid; gap: .3rem; align-content: start; min-width: 0; }
-.ge-slot label { font-size: var(--sg-text-small); color: var(--sg-text-2); font-weight: 600; }
+.ge :is(button, select):focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.ge-pick { display: grid; gap: .5rem; margin: var(--sg-space-3) 0; }
+.ge-sec-h { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: var(--sg-text-body); font-weight: 700; color: var(--sg-text-1); }
+.ge-sec-h .icon { width: 1.05rem; height: 1.05rem; color: var(--sg-text-accent); }
+.ge-only { margin-inline-start: auto; font-size: .72rem; font-weight: 600; color: var(--sg-text-3); }
+.ge-fine { margin: 0; font-size: var(--sg-text-label); line-height: 1.45; color: var(--sg-text-3); }
+.ge-cars { list-style: none; margin: 0; padding: 2px 2px .5rem; display: grid; grid-auto-flow: column; grid-auto-columns: 12rem; gap: .5rem;
+  overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: inline proximity; scrollbar-width: thin; }
+.ge-cars > li { scroll-snap-align: start; }
+.ge-card { width: 100%; height: 100%; display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); align-items: center; gap: .6rem; padding: .45rem;
+  font: inherit; text-align: start; color: var(--sg-text-2); cursor: pointer; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-1); background: var(--sg-surface-1);
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), background-color var(--sg-dur-fast) var(--sg-ease-out); }
+.ge-card:hover { border-color: var(--sg-line-2); background: var(--sg-surface-2); }
+.ge-card.is-on { border-color: var(--sg-text-accent); background: var(--sg-surface-2); box-shadow: var(--sg-elev-1); }
+.ge-card-pic { width: 4.2rem; height: 2.8rem; object-fit: contain; border-radius: 6px; background: var(--sg-surface-sunken); display: grid; place-items: center; }
+.ge-card-pic.is-fallback .icon { width: 1.3rem; height: 1.3rem; color: var(--sg-text-3); }
+.ge-card-txt { display: grid; gap: .1rem; min-width: 0; }
+.ge-card-nm { font-weight: 700; color: var(--sg-text-1); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ge-card-sub { font-size: .74rem; color: var(--sg-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ge-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(20rem, 1fr); gap: var(--sg-space-4); align-items: start; }
+.ge-main.gp-editor { margin: 0; }
+.ge-view .gp-stage { aspect-ratio: 16 / 10; max-height: 64vh; }
+.ge-cams { position: absolute; inset-inline: .6rem; bottom: .6rem; display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; pointer-events: none; }
+.ge-cams button { pointer-events: auto; display: inline-grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; padding: .3rem .5rem; font: inherit; font-size: 1.15rem; line-height: 1;
+  color: #e9e7f5; cursor: pointer; border-radius: var(--sg-radius-md); border: 1px solid rgb(255 255 255 / .12); background: rgb(13 12 32 / .72); backdrop-filter: blur(8px); }
+.ge-cams button .icon { width: 1.1rem; height: 1.1rem; }
+.ge-cams button:hover { background: rgb(37 33 66 / .9); }
+.ge-cams button[aria-pressed="true"] { border-color: var(--sg-text-accent); }
+.ge-cams button:disabled { opacity: .45; cursor: default; }
+.ge-shop { display: grid; gap: var(--sg-space-3); align-content: start; padding: var(--sg-space-3) var(--sg-space-4); border-radius: var(--sg-radius-lg); border: 1px solid var(--sg-line-1); background: var(--sg-surface-1); }
+.ge-shop-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2); }
+.ge-shop-head .ga-sub { margin: 0; }
+.ge-shop-head .btn { margin-inline-start: auto; }
+.ge-sec { display: grid; gap: .55rem; padding-top: var(--sg-space-2); border-top: 1px solid var(--sg-line-1); }
+.ge-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .55rem .75rem; }
+.ge-slot { display: grid; gap: .25rem; align-content: start; min-width: 0; padding: .35rem; border-radius: var(--sg-radius-md); border: 1px solid transparent; }
+.ge-slot.is-changed { border-color: color-mix(in srgb, var(--sg-sun-gold) 45%, transparent); }
+.ge-slot label { display: flex; align-items: center; gap: .35rem; font-size: var(--sg-text-small); color: var(--sg-text-2); font-weight: 650; }
+.ge-slot label .icon { width: .9rem; height: .9rem; color: var(--sg-text-3); }
 .ge-slot select { min-width: 0; width: 100%; }
-.ge-slot.is-livery { grid-column: 1 / -1; }
 .ge-slot .ga-flag { justify-self: start; }
+.ge-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.ge-chip { min-height: 2.4rem; padding: .3rem .75rem; font: inherit; font-size: var(--sg-text-small); font-weight: 650; color: var(--sg-text-2); cursor: pointer;
+  border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2); background: var(--sg-surface-2); }
+.ge-chip[aria-checked="true"] { color: var(--sg-text-1); border-color: var(--sg-text-accent); box-shadow: var(--sg-elev-1); }
+.ge-chip:disabled { opacity: .5; cursor: default; }
+.ge-open { white-space: nowrap; }
+@media (max-width: 960px) { .ge-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 420px) {
-  .ge-mods { padding: var(--sg-space-3); }
+  .ge-shop { padding: var(--sg-space-3); }
   .ge-slots { grid-template-columns: 1fr; }
-  .ge-pick > * { flex: 1 1 100%; }
+  .ge-cars { grid-auto-columns: 10.5rem; }
+  .ge-view .gp-stage { aspect-ratio: 1 / 1; }
+  .ge-cams { flex-wrap: nowrap; gap: .2rem; inset-inline: .3rem; bottom: .3rem; }
+  .ge-cams button { min-width: 2.5rem; min-height: 2.5rem; padding: .2rem; font-size: 1rem; }
 }
 
 /* ================================================================ the update prompt (1.49.0): the masthead's version pill

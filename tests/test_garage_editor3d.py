@@ -97,7 +97,7 @@ console.log(JSON.stringify({f: urls(a), hidden: a.hidden, changed: a.changed, st
 class ThePage(unittest.TestCase):
     def test_editor_and_request(self):
         app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
-        self.assertIn("['studio', '3D editor', 'eye'", app)
+        self.assertIn("['studio', 'Mod shop', 'wrench'", app)
         self.assertIn("sub === 'studio' ? geEditor(s, plan)", app)
         self.assertIn("if (main.querySelector('[data-ge3d-host]')) geMount(); else if (GE.viewer || S.ga.ge.want) geClose();", app)
         # the request garage.py MODS takes: parked cars by record id, an add's own mods, Experimental with them

@@ -933,6 +933,7 @@ export class Showroom extends Viewer {
           // glass: see-through and glossy, tinted a little where the file gives it no picture
           Object.assign(c, {transparent: true, opacity: Math.min(c.opacity, 0.35), roughness: 0.02, metalness: 0, envMapIntensity: 1.2, depthWrite: false});
           if (!c.map) c.color.set(0x20262c);
+          c.userData.sgGlass = {opacity: c.opacity, colour: c.color.clone()};
         } else if (m.transparent) {
           Object.assign(c, {opacity: Math.min(c.opacity, 0.7), roughness: 0.05, depthWrite: false});      // lamp lenses
         } else if (c.metalness >= 0.75) {
@@ -1067,6 +1068,21 @@ export class Showroom extends Viewer {
       if ((this.spin || (this.sirens.on && !REDUCED())) && document.visibilityState !== 'hidden') this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
+  }
+  // window tint, shown only (the game's five: stock, light smoke, dark smoke, limo, pure black): the glass dress() marked
+  setWindowTint(level = 0, draw = true) {
+    if (!this.vehicle) return;
+    const k = [0, 0.3, 0.55, 0.75, 0.9][Math.max(0, Math.min(4, level | 0))];
+    this.vehicle.root.traverse(o => {
+      if (!o.isMesh) return;
+      for (const m of [].concat(o.material)) {
+        const g = m.userData.sgGlass;
+        if (!g) continue;
+        m.opacity = g.opacity + (0.97 - g.opacity) * k;
+        m.color.copy(g.colour).lerp(new THREE.Color(0x050608), k);
+      }
+    });
+    if (draw) this.render();
   }
   // the body paint: the materials dress() marked as the primary paint ('#rrggbb' sRGB, null for the file's own)
   setPaint(rgb, draw = true) {

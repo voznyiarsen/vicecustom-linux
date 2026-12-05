@@ -354,7 +354,7 @@
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: false, target: null, replaceFor: null, open: {},
                      sub: 'mine', mineQ: '', garageKey: '', looseFilter: '', propFilter: 'all',
                      pol: {group: '', sel: null, want: false, tier: null, lights: true, cfg: {}, paint: {}},
-                     ge: {sel: '', want: false, tier: null, cfg: {}, paint: {}}},
+                     ge: {sel: '', want: false, tier: null, cfg: {}, paint: {}, look: {}, tint: {}}},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
     restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}, sideFrom: null, stall: null,
     ipv4: (() => { try { return localStorage.getItem(IPV4_KEY) === '1'; } catch { return false; } })(),
@@ -5677,6 +5677,10 @@
     const src = `art/${variant ? 'standouts' : 'vehicles'}/${esc(x[1])}`, size = variant ? ' width="720" height="405"' : ` width="${x[2]}" height="${x[3]}"`;
     return `<button type="button" class="${cls} pic-btn" data-act="art-preview" data-kind="vehicle" data-src="${src}" data-title="${esc(title)}" data-sub="${esc(sub)}" aria-label="${esc(T(`Preview ${title}`))}"><img src="${src}" alt=""${size} loading="lazy" decoding="async"></button>`;
   };
+  // a car's way into the Mod shop (the Garage's 3D editor): a parked car by its record ('v:<key>'), any model to try
+  const geBtn = (id, label) => `<button type="button" class="btn small quiet ge-open" data-act="ge-open" data-car="${esc(id)}"${label ? ` aria-label="${esc(`${T('Mod shop')}: ${label}`)}"` : ''}>${ic('wrench')}Mod shop</button>`;
+  // a model's picture alone (inside another button: the Mod shop's car cards), or its class icon
+  const gaPicImg = m => { const x = gaArt(m); return x ? `<img class="ge-card-pic" src="art/vehicles/${esc(x[1])}" alt="" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async">` : `<span class="ge-card-pic is-fallback">${ic(gaIcon(m))}</span>`; };
   // a vehicle's View in 3D button (the Save Garage assets' model of that model hash), or ''
   const gaM3d = m => (m?.model ? m3dBtn('vehicle', m.model, {title: m.label || m.name || m.model, sub: m.class ? T(gaClass(m.class)) : ''}) : '') || '';
   const gaVehicles = (file, plan) => (S.garage[file].vehicles || []).length + Object.keys(gaDraft(file).add).length - Object.keys(gaDraft(file).remove || {}).length;
@@ -5718,7 +5722,7 @@
     const addActive = !!(S.ga.replaceFor?.file === s.file || gaTarget(s.file, plan));
     const tabs = [
       ['mine', 'Your garages', 'car', nf.format(totalCars), mineStaged],
-      ['studio', '3D editor', 'eye', nf.format(geCars(s, plan).length), Object.keys(g.mods || {}).length + Object.values(g.add).filter(a => a.mods && Object.keys(a.mods).length).length],
+      ['studio', 'Mod shop', 'wrench', nf.format(geCars(s, plan).length), Object.keys(g.mods || {}).length + Object.values(g.add).filter(a => a.mods && Object.keys(a.mods).length).length],
       ['add', 'Add a car', 'plus', nf.format(visCatalog), addPicks, addActive],
       ['police', 'Police & emergency', 'wanted', nf.format((G.policeLooks || []).length), polPicks],
       ['special', 'Edition & Special', 'trophy', nf.format(edSpecCount), specPicks],
@@ -5932,7 +5936,7 @@
     const trackBtn = v.trackerEdit && v.key
       ? `<button class="btn small quiet ga-untrack${g.untrack[v.key] ? ' is-on' : ''}" data-act="ga-untrack" data-key="${esc(v.key)}" aria-pressed="${!!g.untrack[v.key]}" aria-describedby="${sid}-n">${ic('restore')}${g.untrack[v.key] ? 'Keep the tracker' : 'Remove tracker'}</button>`
       : '';
-    return `<div class="ga-car-acts">${custBtn}${untagBtn}${trackBtn}
+    return `<div class="ga-car-acts">${v.key ? geBtn('v:' + v.key, v.label) : ''}${custBtn}${untagBtn}${trackBtn}
       ${canReplace ? `<button class="btn small quiet ga-repl${replacing ? ' is-on' : ''}" data-act="ga-replace" data-spot="${spot}" data-ident="${esc(ident)}" aria-pressed="${!!replacing}" aria-describedby="${sid}-n">${ic('refresh')}${replacing ? 'Choosing…' : 'Replace'}</button>` : ''}
       <button class="btn small quiet ga-danger" data-act="ga-rmcar" data-spot="${spot}" data-ident="${esc(ident)}" aria-describedby="${sid}-n">Remove</button></div>`;
   }
@@ -6156,7 +6160,7 @@
               <span class="ga-spot-badge">${gaLooseWhere(v)}</span>
               ${topRight ? `<div class="ga-vcard-badges">${topRight}</div>` : ''}</div>
             <div class="ga-vcard-body">
-              <div class="ga-vcard-title"><span class="nm" id="${lid}-n" data-no-i18n>${esc(m.label || m.name || m.model)}</span>${subLine}${gaM3d(m)}</div>
+              <div class="ga-vcard-title"><span class="nm" id="${lid}-n" data-no-i18n>${esc(m.label || m.name || m.model)}</span>${subLine}${gaM3d(m)}${geBtn('m:' + m.model, m.label || m.name)}</div>
               ${metaChips ? `<div class="ga-car-meta">${metaChips}</div>` : ''}${rm ? '' : gaTrackerNote(s.file, v)}
               ${warn}${act}
             </div>
@@ -6404,7 +6408,7 @@
           <div class="ga-card-body"><span class="nm" data-no-i18n>${esc(v.name)}</span>
             <span class="sub"><span>Base model:</span> <span data-no-i18n>${esc(m?.label || m?.name || v.model)}</span>${m ? ` · <span>${esc(gaClass(m.class))}</span>` : ''}</span>
             <div class="ga-card-tags"><span class="wd-tag ga-tag--exp">Experimental</span>${v.image ? '' : '<span class="wd-tag">No photo yet</span>'}</div></div>
-          <div class="ga-card-foot">${gaM3d(m)}<button type="button" class="btn small" data-act="ga-standout-add" data-id="${esc(id)}"
+          <div class="ga-card-foot">${gaM3d(m)}${geBtn('m:' + m.model, m.label || m.name)}<button type="button" class="btn small" data-act="ga-standout-add" data-id="${esc(id)}"
             aria-label="${esc(`${T('Add')}: ${v.name}`)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button></div>
         </li>`;
       }).join('')}</ul>`;
@@ -6486,7 +6490,7 @@
             <span class="sub"><span>${esc(gaClass(m.class))}</span>${m.edition ? `<span data-no-i18n> · ${esc(m.edition)}</span>` : ''}</span>
             <div class="ga-card-tags">${gaTagChip(m.tag)}${gaRecordChip(m)}${parked}</div>
           </div>
-          <div class="ga-card-foot">${gaM3d(m)}${addBtn(m)}</div>
+          <div class="ga-card-foot">${gaM3d(m)}${geBtn('m:' + m.model, m.label || m.name)}${addBtn(m)}</div>
         </li>`;
       }).join('');
       return `${hint}${meta}<ul class="ga-grid">${cards}</ul>${more}`;
@@ -6494,7 +6498,7 @@
     const rows = shown.map(m => `<li class="${n[gaRowKey(m)] ? 'on' : ''}"${why(m)}><div class="ga-mrow">${gaPic(m)}
         <span class="txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span><span class="sub"><span>${esc(gaClass(m.class))}</span>${m.edition ? `<span data-no-i18n> · ${esc(m.edition)}</span>` : ''}</span></span>
         <span class="tags">${gaTagChip(m.tag)}${gaRecordChip(m)}${m.owned && !m.policeRow ? '<span class="wd-tag">In this save</span>' + gaParked(s.file, plan, m.model) : ''}${n[gaRowKey(m)] ? `<span class="wd-tag ga-tag--picked">${esc(`${nf.format(n[gaRowKey(m)])} picked`)}</span>` : ''}</span>
-        ${gaM3d(m)}${addBtn(m)}</div></li>`).join('');
+        ${gaM3d(m)}${geBtn('m:' + m.model, m.label || m.name)}${addBtn(m)}</div></li>`).join('');
     return `${hint}${meta}<ul class="ga-list${shown.some(gaArt) ? ' with-pics' : ''}">${rows}</ul>${more}`;
   }
 
@@ -6849,6 +6853,12 @@
       const m = X.byId.get(a.model);
       out.push({id: 'a:' + key, kind: 'add', a, key, model: a.model, label: (a.police ? 'Police ' : '') + (m?.label || a.model), where: T('Will be added')});
     }
+    // any other car of the game opened from Add a car, Edition & Special or Police & emergency: tried on here only
+    const sel = S.ga.ge.sel;
+    if (/^m:[0-9a-f]{8}$/.test(sel || '') && !out.some(c => c.id === sel)) {
+      const m = X.byId.get(sel.slice(2));
+      out.push({id: sel, kind: 'model', model: sel.slice(2), label: m?.label || m?.name || sel.slice(2), where: T('Try it on')});
+    }
     return out;
   }
   // the engine's slots for a model: the save's catalogue, else what /api/garage/mods gave (fetched once per model)
@@ -6866,6 +6876,7 @@
   function gePicks(file, car) {
     const g = gaDraft(file);
     if (car.kind === 'add') return car.a.mods || {};
+    if (car.kind === 'model') return S.ga.ge.look[car.id] || {};
     return g.mods[car.v.key] || {};
   }
   // the mods to show, as the 3D assets key them ({slot hash: part}): the car's record, then the picks; null = stock
@@ -6890,82 +6901,98 @@
     if (r?.src) return {one: r.src};                     // our own plain model of the car, without its parts
     return {none: true};
   }
+  // the Mod shop (1.51.0): one screen for any car. The cars as a row of cards on top; the car in 3D as the hero with its
+  // camera buttons over it; beside it (under it on a phone) the shop: parts by slot, livery, paint, windows and plate,
+  // each saying whether it is written to the save or only shown. Undo puts the car back as it was.
+  const GE_ICON = {livery: 'sparkles', rims: 'gauge', tyres: 'gauge', exhaust: 'wrench', bonnet: 'car', roof: 'car', roof_attachments: 'car'};
+  const GE_TINTS = ['Stock', 'Light smoke', 'Dark smoke', 'Limo', 'Pure black'];
   function geEditor(s, plan) {
-    const G = S.garage[s.file], E = S.ga.ge, cars = geCars(s, plan), expOn = gaExpOn(s.file);
-    const head = `<div class="section-head"><h3>3D garage editor</h3>${riskTag('experimental')}
-      <p>Pick a car parked in your garages, or one you’re adding, and see it in 3D: change its bumpers, spoiler, skirts, hood, exhaust, wheels and livery, and save the edit to write them into the car’s record, so the car has them in the game. Paint colours are shown only.</p>
+    const G = S.garage[s.file], E = S.ga.ge, cars = geCars(s, plan), expOn = gaExpOn(s.file), X = gaIndex(G);
+    const head = `<div class="section-head"><h3>Mod shop</h3>${riskTag('experimental')}
+      <p>Your cars in 3D. Pick a car, then try parts, a livery, paint and window tint on it. Parts and liveries are written into the car when you save; paint and tint are shown only.</p>
       <p class="callout warn ge-exp" id="ge-exp">${esc(T(GE_EXP))}</p></div>`;
     if (!cars.length) return `<div class="group ge">${head}<div class="empty">${ic('car')}<p>No car in your garages yet.</p><div class="row"><button type="button" class="btn small primary" data-act="ga-sub" data-sub="add">${ic('plus')}Add a car</button></div></div></div>`;
     if (!cars.some(c => c.id === E.sel)) E.sel = cars[0].id;
     const car = cars.find(c => c.id === E.sel), src = geSource(car), tier = E.tier || 'web', vw = GE.viewer;
     const loaded = !!vw && GE.key.startsWith(car.id + '|');
     const slots = geSlots(s.file, car.model);
-    const canWrite = car.kind === 'car' ? !!car.v.modEdit : car.a.record === 'donor' && !car.a.edition;
-    const why = car.kind === 'car' && !car.v.modEdit ? ({not_parked: 'This car isn’t parked in a garage spot, so its mods can’t be changed here.',
+    const canWrite = car.kind === 'car' ? !!car.v.modEdit : car.kind === 'add' ? car.a.record === 'donor' && !car.a.edition && !car.a.standout : false;
+    const why = car.kind === 'model' ? 'Add this car to write its parts. You can try them on here.'
+      : car.kind === 'car' && !car.v.modEdit ? ({not_parked: 'This car isn’t parked in a garage spot, so its mods can’t be changed here.',
       no_record: 'This car has no record yet, so there is nothing to write its mods into. Call it once in the game and park it in a garage.',
       shared: 'Another car shares this car’s record, so its mods are left alone.', street_record: 'The game holds this car’s record in its street form, so its mods are left alone. Park it in a garage in the game and save.',
       layout: 'This car’s record doesn’t look the way Save Garage expects, so its mods are left alone.', no_slots: 'The game has no mod slots for this model.'}[car.v.modWhy] || 'This car’s mods can’t be changed.')
       : car.kind === 'add' && !canWrite ? 'A car added without a record has no parts to change. Pick the car record for it under Add a car.' : '';
     const picks = gePicks(s.file, car), view = slots ? geView(s.file, car, slots) : {};
     const dis = loaded && !GE.busy ? '' : 'disabled';
-    const tool = (a, label, icon) => `<button type="button" class="btn small quiet" data-act="ge-3d" data-do="${a}" ${dis}>${icon}${label}</button>`;
+    const cam = (a, label, icon, cls = '') => `<button type="button" class="${cls}" data-act="ge-3d" data-do="${a}" ${dis} aria-label="${esc(T(label))}" title="${esc(T(label))}">${icon}</button>`;
     const host = (() => { try { return new URL(S.models3d?.assets?.base || '').host; } catch { return ''; } })();
     const cfgs = src.gv ? Object.keys(src.gv.configs) : [];
     const sw = src.gv && G3D_MOD_SYNC ? G3D_MOD_SYNC.swatches(src.gv, src.cfg) : [];
     const paint = E.paint[car.id] || (src.gv ? src.gv.configs[src.cfg]?.paint : null);
     const asm = src.gv && G3D_MOD_SYNC ? G3D_MOD_SYNC.assemble(src.gv, src.cfg, tier, {mods: view}) : null;
-    const srcNote = src.gv ? `<span>${esc(T('Model from Save Garage 3D assets'))}</span> <span data-no-i18n>(${esc(host)})</span>.`
-      : src.one ? `<span>${esc(T('Model from Save Garage 3D assets'))}</span> <span data-no-i18n>(${esc(host)})</span>.`
+    const srcNote = src.gv || src.one ? `<span>${esc(T('Model from Save Garage 3D assets'))}</span> <span data-no-i18n>(${esc(host)})</span>.`
       : src.wait ? '<span>Looking for a 3D model…</span>' : '<span>No 3D model yet.</span>';
-    // the slots: a select each, the stock part first; a part the 3D assets have no model for says so
-    const slotRows = !slots ? '<p class="note">Looking up this car’s mod slots…</p>' : !slots.length ? '<p class="note">The game has no mod slots for this model.</p>'
-      : slots.map(sl => {
-        const h = sl.hash || joaat(sl.slot), cur = Object.prototype.hasOwnProperty.call(picks, sl.slot) ? picks[sl.slot] : (car.kind === 'car' ? car.v.mods?.slots?.[sl.slot]?.part ?? null : null);
-        const locked = car.kind === 'car' && car.v.mods?.slots?.[sl.slot]?.locked;
-        const opts = (sl.options || []).map((p, i) => {
-          const no3d = src.gv && G3D_MOD_SYNC && !G3D_MOD_SYNC.hasModel(src.gv, p);
-          return `<option value="${esc(p)}"${p === cur ? ' selected' : ''}>${esc(T(`Option ${i + 1}`))}${(sl.stock || []).includes(p) ? esc(` · ${T('Stock')}`) : ''}${no3d ? esc(` · ${T('no 3D model')}`) : ''}</option>`;
-        }).join('');
-        const id = `ge-sl-${esc(sl.slot)}`;
-        return `<div class="ge-slot${sl.slot === 'livery' ? ' is-livery' : ''}"><label for="${id}">${esc(T(geSlotLabel(sl)))}</label>
-          <select id="${id}" data-ge-slot="${esc(sl.slot)}" ${canWrite && expOn && !locked ? '' : 'disabled'}>
-            ${sl.nullable !== false ? `<option value=""${cur == null ? ' selected' : ''}>${esc(T('Stock'))}</option>` : ''}${opts}</select>
-          ${Object.prototype.hasOwnProperty.call(picks, sl.slot) ? '<span class="ga-flag new">Will be changed</span>' : ''}</div>`;
+    const live = canWrite && expOn;
+    // a slot's row: its icon, its name, the part picked (Stock first); a part with no 3D model says so
+    const slotRow = sl => {
+      const cur = Object.prototype.hasOwnProperty.call(picks, sl.slot) ? picks[sl.slot] : (car.kind === 'car' ? car.v.mods?.slots?.[sl.slot]?.part ?? null : null);
+      const locked = car.kind === 'car' && car.v.mods?.slots?.[sl.slot]?.locked;
+      const opts = (sl.options || []).map((p, i) => {
+        const no3d = src.gv && G3D_MOD_SYNC && !G3D_MOD_SYNC.hasModel(src.gv, p);
+        return `<option value="${esc(p)}"${p === cur ? ' selected' : ''}>${esc(T(`Option ${i + 1}`))}${(sl.stock || []).includes(p) ? esc(` · ${T('Stock')}`) : ''}${no3d ? esc(` · ${T('no 3D model')}`) : ''}</option>`;
       }).join('');
+      const id = `ge-sl-${esc(sl.slot)}`, changed = Object.prototype.hasOwnProperty.call(picks, sl.slot);
+      return `<div class="ge-slot${changed ? ' is-changed' : ''}"><label for="${id}">${ic(GE_ICON[sl.slot] || 'wrench')}<span>${esc(T(geSlotLabel(sl)))}</span></label>
+        <select id="${id}" data-ge-slot="${esc(sl.slot)}" ${(live || car.kind === 'model') && !locked ? '' : 'disabled'}>
+          ${sl.nullable !== false ? `<option value=""${cur == null ? ' selected' : ''}>${esc(T('Stock'))}</option>` : ''}${opts}</select>
+        ${changed ? `<span class="ga-flag new">${car.kind === 'model' ? esc(T('Tried on')) : 'Will be changed'}</span>` : ''}</div>`;
+    };
+    const livery = (slots || []).filter(sl => sl.slot === 'livery'), parts = (slots || []).filter(sl => sl.slot !== 'livery');
     const nPicked = Object.keys(picks).length;
-    const sel = `<label class="ge-pick-lbl" for="ge-car">Car</label><select id="ge-car" data-ge-sel="car">
-      ${cars.some(c => c.kind === 'car') ? `<optgroup label="${esc(T('Parked in your garages'))}">${cars.filter(c => c.kind === 'car').map(c => `<option value="${esc(c.id)}"${c.id === car.id ? ' selected' : ''}>${esc(c.label)} · ${esc(c.where)}</option>`).join('')}</optgroup>` : ''}
-      ${cars.some(c => c.kind === 'add') ? `<optgroup label="${esc(T('Cars to add'))}">${cars.filter(c => c.kind === 'add').map(c => `<option value="${esc(c.id)}"${c.id === car.id ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</optgroup>` : ''}</select>`;
+    const cards = cars.map(c => `<li><button type="button" class="ge-card${c.id === car.id ? ' is-on' : ''}" data-act="ge-car" data-car="${esc(c.id)}" aria-pressed="${c.id === car.id}">
+        ${gaPicImg(X.byId.get(c.model))}<span class="ge-card-txt"><span class="ge-card-nm" data-no-i18n>${esc(c.label)}</span><span class="ge-card-sub">${esc(c.where)}</span></span></button></li>`).join('');
+    const plate = car.kind === 'car' && car.v.plateEdit ? `<section class="ge-sec"><h4 class="ge-sec-h">${ic('tag')}Plate</h4>
+        <p class="ge-fine"><span data-no-i18n>${esc(car.v.plate || '')}</span> <button type="button" class="link" data-act="ga-sub" data-sub="mine">Change it under Your garages</button></p></section>` : '';
     return `<div class="group ge">${head}
-      ${expOn ? '' : `<div class="callout ga-target"><span>Turn on Experimental at the top of the Garage tab to write mods and liveries. You can look at them in 3D without it.</span><button type="button" class="btn small primary" data-act="ga-exp-goto">Experimental</button></div>`}
-      <div class="ge-pick">${sel}<button type="button" class="btn small quiet" data-act="ga-sub" data-sub="add">${ic('plus')}Add a car</button></div>
-      <section class="gp-editor ge-editor" id="ge-editor" aria-labelledby="ge-ed-h">
-        <div class="gp-ed-head"><h4 class="ga-sub" id="ge-ed-h">3D view</h4><span class="gp-ed-name" data-no-i18n>${esc(car.label)}</span></div>
-        <div class="gp-stage-wrap">
-          <div class="gp-stage m3d-stage" data-ge3d-host data-no-i18n tabindex="0" role="img" aria-roledescription="${esc(T('3D model'))}" aria-label="${esc(`${T('3D model')}: ${car.label}`)}" aria-describedby="ge-keys"></div>
-          ${loaded || E.want ? '' : `<div class="gp-poster">${src.gv || src.one ? `<button type="button" class="btn primary" data-act="ge-load">${ic('eye')}Load the 3D view</button>
-            <p class="note">${esc(`About ${M3D_MB(asm?.bytes || src.one?.size || 0)} MB`)}</p>` : `<p class="note">${srcNote}</p>`}</div>`}
+      ${expOn || car.kind === 'model' ? '' : `<div class="callout ga-target"><span>Turn on Experimental at the top of the Garage tab to write mods and liveries. You can look at them in 3D without it.</span><button type="button" class="btn small primary" data-act="ga-exp-goto">Experimental</button></div>`}
+      <div class="ge-pick"><h4 class="ge-sec-h" id="ge-cars-h">Your cars</h4><ul class="ge-cars" aria-labelledby="ge-cars-h">${cards}</ul></div>
+      <div class="ge-grid">
+        <section class="ge-main gp-editor ge-editor" id="ge-editor" aria-labelledby="ge-ed-h">
+          <div class="gp-ed-head"><h4 class="ga-sub vh" id="ge-ed-h">3D view</h4><span class="gp-ed-name" data-no-i18n>${esc(car.label)}</span></div>
+          <div class="gp-stage-wrap ge-view">
+            <div class="gp-stage m3d-stage" data-ge3d-host data-no-i18n tabindex="0" role="img" aria-roledescription="${esc(T('3D model'))}" aria-label="${esc(`${T('3D model')}: ${car.label}`)}" aria-describedby="ge-keys"></div>
+            ${loaded || E.want ? '' : `<div class="gp-poster">${src.gv || src.one ? `<button type="button" class="btn primary" data-act="ge-load">${ic('eye')}Load the 3D view</button>
+              <p class="note">${esc(`About ${M3D_MB(asm?.bytes || src.one?.size || 0)} MB`)}</p>` : `<p class="note">${srcNote}</p>`}</div>`}
+            <div class="ge-cams" role="group" aria-label="${esc(T('View controls'))}">
+              ${cam('left', 'Turn left', '⟲', 'is-turn')}${cam('in', 'Zoom in', ic('plus'))}${cam('reset', 'Reset view', ic('refresh'))}${cam('out', 'Zoom out', ic('minus'))}${cam('right', 'Turn right', '⟳', 'is-turn')}
+              <button type="button" data-act="ge-spin" aria-pressed="${!!vw?.spin}" ${dis} aria-label="${esc(T('Turntable'))}" title="${esc(T('Turntable'))}">${ic('refresh')}</button>
+              ${vw?.hasSirens ? `<button type="button" data-act="ge-lights" aria-pressed="${!!vw.sirens.on}" ${dis} aria-label="${esc(T('Light bar'))}" title="${esc(T('Light bar'))}">${ic('sparkles')}</button>` : ''}
+            </div>
+          </div>
+          <p class="vh" id="ge-keys">Arrow keys turn the car, plus and minus zoom.</p>
+          <p class="m3d-msg ge-msg${GE.err ? ' is-err' : ''}" role="status" aria-live="polite">${esc(GE.msg)}</p>
+          <div class="m3d-opts gp-opts">
+            <label class="m3d-opt">Detail <select data-ge-sel="tier" ${GE.busy ? 'disabled' : ''}><option value="hd"${tier === 'hd' ? ' selected' : ''}>${esc(T('High detail'))}</option><option value="web"${tier === 'web' ? ' selected' : ''}>${esc(T('Fast (phones, slow connections)'))}</option></select></label>
+            ${cfgs.length > 1 ? `<label class="m3d-opt">Look <select data-ge-sel="cfg" ${GE.busy ? 'disabled' : ''}>${cfgs.map(c => `<option value="${esc(c)}"${c === src.cfg ? ' selected' : ''}>${esc(T(`Game configuration ${c}`))}${src.gv.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}
+          </div>
+          <p class="note m3d-src">${srcNote}${asm?.missing?.length ? ` <span>${esc(T('Some parts picked have no 3D model yet, so the car is shown without them.'))}</span>` : ''}</p>
+        </section>
+        <div class="ge-shop ge-mods" aria-labelledby="ge-mods-h">
+          <div class="ge-shop-head"><h4 class="ga-sub" id="ge-mods-h">Mods and livery</h4>
+            ${nPicked ? `<button type="button" class="btn small quiet" data-act="ge-reset">${ic('restore')}Undo changes to this car</button>` : ''}</div>
+          ${why ? `<p class="note warn">${esc(T(why))}</p>` : ''}
+          <p class="ge-fine">One part per slot, from the game’s own parts for this model.</p>
+          ${livery.length ? `<section class="ge-sec"><h4 class="ge-sec-h">${ic('sparkles')}Livery</h4><div class="ge-slots">${livery.map(slotRow).join('')}</div></section>` : ''}
+          <section class="ge-sec"><h4 class="ge-sec-h">${ic('wrench')}Parts</h4>
+            ${!slots ? '<p class="note">Looking up this car’s mod slots…</p>' : !parts.length ? '<p class="note">The game has no mod slots for this model.</p>' : `<div class="ge-slots">${parts.map(slotRow).join('')}</div>`}</section>
+          ${sw.length ? `<section class="ge-sec"><h4 class="ge-sec-h" id="ge-paint-h">${ic('palette')}Paint <span class="ge-only">${esc(T('Shown only, not written'))}</span></h4><div role="radiogroup" aria-labelledby="ge-paint-h" class="gp-swatches">${sw.map((c, i) => `<button type="button" class="gp-sw ge-sw" role="radio" aria-checked="${c === paint}" tabindex="${c === paint || (!sw.includes(paint) && i === 0) ? 0 : -1}" data-act="ge-paint" data-rgb="${c}" style="--sw:${c}" aria-label="${esc(`${T('Paint colour')} ${c}`)}" title="${c}" ${dis}></button>`).join('')}</div></section>` : ''}
+          <section class="ge-sec"><h4 class="ge-sec-h" id="ge-tint-h">${ic('eye')}Window tint <span class="ge-only">${esc(T('Shown only, not written'))}</span></h4>
+            <div class="ge-chips" role="radiogroup" aria-labelledby="ge-tint-h">${GE_TINTS.map((t, i) => `<button type="button" class="ge-chip" role="radio" aria-checked="${(E.tint[car.id] || 0) === i}" data-act="ge-tint" data-tint="${i}" ${dis}>${esc(T(t))}</button>`).join('')}</div></section>
+          ${plate}
+          <p class="ge-fine">${esc(T(GE_EXP))} Save edits, at the bottom of the page, writes them.</p>
         </div>
-        <p class="vh" id="ge-keys">Arrow keys turn the car, plus and minus zoom.</p>
-        <p class="m3d-msg ge-msg${GE.err ? ' is-err' : ''}" role="status" aria-live="polite">${esc(GE.msg)}</p>
-        <div class="m3d-tools gp-tools" role="group" aria-label="View controls">
-          ${tool('left', 'Turn left', '<span aria-hidden="true">⟲</span> ')}${tool('right', 'Turn right', '<span aria-hidden="true">⟳</span> ')}
-          ${tool('in', 'Zoom in', ic('plus'))}${tool('out', 'Zoom out', ic('minus'))}${tool('reset', 'Reset view', ic('refresh'))}
-          <button type="button" class="btn small quiet" data-act="ge-spin" aria-pressed="${!!vw?.spin}" ${dis}>${ic('refresh')}Turntable</button>
-          ${vw?.hasSirens ? `<button type="button" class="btn small quiet" data-act="ge-lights" aria-pressed="${!!vw.sirens.on}" ${dis}>${ic('sparkles')}Light bar</button>` : ''}
-        </div>
-        <div class="m3d-opts gp-opts">
-          <label class="m3d-opt">Detail <select data-ge-sel="tier" ${GE.busy ? 'disabled' : ''}><option value="hd"${tier === 'hd' ? ' selected' : ''}>${esc(T('High detail'))}</option><option value="web"${tier === 'web' ? ' selected' : ''}>${esc(T('Fast (phones, slow connections)'))}</option></select></label>
-          ${cfgs.length > 1 ? `<label class="m3d-opt">Look <select data-ge-sel="cfg" ${GE.busy ? 'disabled' : ''}>${cfgs.map(c => `<option value="${esc(c)}"${c === src.cfg ? ' selected' : ''}>${esc(T(`Game configuration ${c}`))}${src.gv.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}
-        </div>
-        ${sw.length ? `<div class="gp-paint"><span class="gp-paint-lbl" id="ge-paint-h">Paint colour, from the car’s palette (shown only, not written)</span><div role="radiogroup" aria-labelledby="ge-paint-h" class="gp-swatches">${sw.map((c, i) => `<button type="button" class="gp-sw ge-sw" role="radio" aria-checked="${c === paint}" tabindex="${c === paint || (!sw.includes(paint) && i === 0) ? 0 : -1}" data-act="ge-paint" data-rgb="${c}" style="--sw:${c}" aria-label="${esc(`${T('Paint colour')} ${c}`)}" title="${c}" ${dis}></button>`).join('')}</div></div>` : ''}
-        <p class="note m3d-src">${srcNote}${asm?.missing?.length ? ` <span>${esc(T('Some parts picked have no 3D model yet, so the car is shown without them.'))}</span>` : ''}</p>
-      </section>
-      <section class="ge-mods" aria-labelledby="ge-mods-h"><div class="ga-mod-sec-head"><h4 class="ga-sub" id="ge-mods-h">Mods and livery</h4>${riskTag('experimental')}
-        ${nPicked ? `<button type="button" class="btn small quiet" data-act="ge-reset">${ic('restore')}Reset this car</button>` : ''}</div>
-        ${why ? `<p class="note warn">${esc(T(why))}</p>` : ''}
-        <p class="note">One part per slot, from the game’s own parts for this model. ${esc(T(GE_EXP))}</p>
-        <div class="ge-slots">${slotRows}</div></section></div>`;
+      </div></div>`;
   }
   // after a redraw: the kept canvas into the new drawing, and the car loaded if asked for (closed when not shown)
   async function geMount() {
@@ -7008,6 +7035,7 @@
       if (ctl.signal.aborted) return;
       const paint = S.ga.ge.paint[car.id];
       if (paint) GE.viewer.setPaint(paint);
+      GE.viewer.setWindowTint?.(S.ga.ge.tint[car.id] || 0);
       if (same && GE.viewer.spin) GE.viewer.setSpin(false);
       GE.key = key; GE.msg = '';
     } catch (e) {
@@ -7043,9 +7071,12 @@
   function geAct(b) {
     const E = S.ga.ge, a = b.dataset.act, v = GE.viewer, s = slotOf(S.slot);
     if (a === 'ge-load') { E.want = true; geMount(); $('[data-ge3d-host]')?.focus({preventScroll: true}); return; }
+    if (a === 'ge-open') { E.sel = b.dataset.car; E.want = true; S.ga.sub = 'studio'; gaRender(); $('#ga-tab-studio')?.scrollIntoView({block: 'start', behavior: motionOK() ? 'smooth' : 'auto'}); $('[data-ge3d-host]')?.focus({preventScroll: true}); return; }
+    if (a === 'ge-car') { E.sel = b.dataset.car; E.want = E.want || gpAuto(); gaRender(); $('[data-ge3d-host]')?.focus({preventScroll: true}); return; }
+    if (a === 'ge-tint') { E.tint[E.sel] = +b.dataset.tint || 0; v?.setWindowTint?.(+b.dataset.tint || 0); geRefresh(); return; }
     if (a === 'ge-reset') {
       const car = geCar(), g = s && gaDraft(s.file);
-      if (car?.kind === 'car') delete g.mods[car.v.key]; else if (car?.kind === 'add') delete car.a.mods;
+      if (car?.kind === 'car') delete g.mods[car.v.key]; else if (car?.kind === 'add') delete car.a.mods; else if (car) delete E.look[car.id];
       gaTidy(s.file); gaRender(); return;
     }
     if (!v) return;
@@ -7077,6 +7108,11 @@
     else if (d.geSel === 'cfg') { E.cfg[E.sel] = el.value; delete E.paint[E.sel]; }
     else if (d.geSlot !== undefined) {
       const car = geCar(), slot = d.geSlot, part = el.value || null, g = gaDraft(s.file);
+      if (car?.kind === 'model') {                       // tried on only: kept for the view, never written
+        const set = {...(E.look[car.id] || {})};
+        if (part == null) delete set[slot]; else set[slot] = part;
+        E.look[car.id] = set; geRefresh(); return;
+      }
       if (!car || !gaExpOn(s.file)) return;
       const rec = car.kind === 'car' ? car.v.mods?.slots?.[slot]?.part ?? null : null;
       const set = car.kind === 'car' ? {...(g.mods[car.v.key] || {})} : {...(car.a.mods || {})};
