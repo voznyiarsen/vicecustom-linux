@@ -3307,5 +3307,7 @@
 "Built from the game’s own outfit, without the hair": "게임 자체의 의상으로 만들었으며 헤어스타일은 뺐습니다",
 "From the game’s outfit data": "게임의 의상 데이터에서",
 "Built from the game’s own outfit data. Not tested on a PS5 yet.": "게임 자체의 의상 데이터로 만들었습니다. 아직 PS5에서 테스트하지 않았습니다.",
-"(bunny pyjamas)": "(토끼 잠옷)"
+"(bunny pyjamas)": "(토끼 잠옷)",
+"Game outfit data": "게임 의상 데이터",
+"Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "게임 자체의 의상 중 하나에서 착용되지만, 세이브에서 옷장 아이템으로 나온 적은 없습니다. 게임이 없앨 수 있습니다. PS5에서 테스트하지 않았습니다."
 }

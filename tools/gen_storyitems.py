@@ -120,7 +120,8 @@ WATCH_PREFIX = 'garment_s01_watch'
 TAGS_LINE = 'TAGS = '
 TAGS = {'game': 'seen in a game-written save', 'edited': 'only seen in edited saves: the game may drop it',
         'edition': 'edition or bonus item', 'story': 'story item: adding it before its mission may clash',
-        'watch': 'luxury watch: gang hideouts hand these out; owning one first may stop a hideout watch counting as picked up'}
+        'watch': 'luxury watch: gang hideouts hand these out; owning one first may stop a hideout watch counting as picked up',
+        'gamedata': 'from the game\'s own outfits, never seen as a wardrobe item in a save: the game may drop it'}   # tools/gen_gamewardrobe.py
 
 
 def wanted():

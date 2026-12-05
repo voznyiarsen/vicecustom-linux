@@ -1,6 +1,6 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Adds the wardrobe pieces Save Garage takes from the game's own outfit data: ready-made saved outfits (outfitdata
-OUTFITS rows, src 'game') and wardrobe items (itemcatalog ITEMS rows, tag 'gamedata').
+OUTFITS rows, src 'game') and wardrobe items (itemcatalog ITEMS rows, tag 'gamedata', with the TAGS entry).
 
     python3 -I tools/gen_gamewardrobe.py <peds dir> [--check]
 
@@ -57,6 +57,22 @@ OUTFITS = (
 )
 
 
+# wardrobe items from the game's outfits (tag 'gamedata'): (item, who, the game outfit id it is worn in). Its slot is the
+# one every catalogue garment on the same layer has (LAYER_SLOT, from the game's looks and the catalogue: a layer is
+# taken only when all its catalogue garments share one slot, ten at least); its name is outfitdata.NAMES's where known.
+ITEMS = (
+    # Police uniforms (1.50.0). Jason's Police outfit in the game's data (outfit 43, e9687b60) is the bundled "Police"
+    # (j-fd375f91) kit for kit and state for state (checked below); its cap and duty shirt go in the Wardrobe. Its belt
+    # 03b49e0f (layer db8e40fc) has no catalogue garment to give its slot, so it stays in the outfit only.
+    ('c8d69f59', 'jason', 'e9687b60'),       # uniform cap (hatuniform mr1 002), also Officer XXX's
+    ('24323a74', 'jason', 'e9687b60'),       # police duty shirt
+    ('ac6b0b9b', 'jason', '59735d5e'),       # police cap of the game's sheriff looks (outfits 184, 185, 214)
+)
+# bundled outfits that are a game outfit kit for kit (a check: the generator stops when one isn't)
+SAME = (('j-fd375f91', 'jason', 'e9687b60', 43),)
+MIN_LAYER = 10
+
+
 def load_peds(peds):
     peds = Path(peds)
     out = {}
@@ -109,12 +125,93 @@ def outfit_rows(data, shown):
     return rows
 
 
+def layer_slots(data, catalog):
+    """{layer: (slot, cat, examples)} for the layers whose catalogue garments all sit at one slot (MIN_LAYER at least)."""
+    seen = {}
+    for who in MODEL:
+        for o in data[who]['look']:
+            for p in o['parts']:
+                e = catalog.get(p['item'])
+                if e and e['l'] == 4 and p.get('layer'):
+                    seen.setdefault(p['layer'], {}).setdefault((e['s'], e['cat']), set()).add(p['item'])
+    out = {}
+    for layer, by in seen.items():
+        if len({s for s, _ in by}) == 1:
+            (s, cat), ids = max(by.items(), key=lambda kv: len(kv[1]))
+            n = sum(len(v) for v in by.values())
+            if n >= MIN_LAYER:
+                out[layer] = (s, cat, n)
+    return out
+
+
+def item_rows(data, catalog, names):
+    slots = layer_slots(data, catalog)
+    rows = []
+    for item, who, oid in ITEMS:
+        d = data[who]
+        v = d['var'].get(oid)
+        if v is None or item not in {i['item'] for i in v['items']}:
+            raise SystemExit('%s is not in %s outfit %s' % (item, who, oid))
+        layer = next(i.get('layer') for i in v['items'] if i['item'] == item)
+        k = d['kind'].get(item)
+        if k is None or k[0] not in ('clothing', 'accessory') or BODY_SLOTS.match(k[1]):
+            raise SystemExit('%s is not a garment' % item)
+        if layer not in slots:
+            raise SystemExit('no slot known for layer %s (%s)' % (layer, item))
+        if item in catalog and 'gamedata' not in catalog[item]['tg']:
+            raise SystemExit('%s is in the catalogue already' % item)
+        s, cat, n = slots[layer]
+        e = {'id': item, 'k': 'clothing', 'l': 4, 'c': 'L' if who == 'lucia' else 'J', 's': s, 'cat': cat, 'tg': ['gamedata']}
+        if names.get(item):
+            if '%08x' % fl.joaat(names[item]) != item:
+                raise SystemExit('name of %s fails joaat' % item)
+            e['n'] = names[item]
+        rows.append(e)
+    return rows
+
+
+def check_same(data, outfits):
+    by = {o['id']: o for o in outfits}
+    for oid, who, game_id, index in SAME:
+        if by[oid]['kits'] != garments(data, who, game_id, index):
+            raise SystemExit('%s is not the game outfit %s' % (oid, game_id))
+
+
+def build_catalog(text, rows):
+    lines = text.split('\n')
+    keep, have = [], {}
+    for x in lines:
+        if x.startswith('    {"id":') and x.endswith('},'):
+            e = json.loads(x[4:-1])
+            if 'gamedata' in e['tg']:
+                continue
+        keep.append(x)
+    lines = paragraph(keep, MARK_ITEMS, [
+        MARK_ITEMS + ' %d garments worn in the game\'s own outfits (tag gamedata, 1.50.0, tools/gen_gamewardrobe.py): ' % len(rows)
+        + ', '.join(r['id'] for r in rows) + '.',
+        '  Their slot is the one every catalogue garment on the same layer of the game\'s looks has. No game-written save holds',
+        '  them as wardrobe items, so the game may drop them; not tested on a PS5.'], before='STORY GARMENTS:')
+    tags = next(i for i, x in enumerate(lines) if x.startswith('TAGS = '))
+    t = json.loads(lines[tags][len('TAGS = '):])
+    t['gamedata'] = 'from the game\'s own outfits, never seen as a wardrobe item in a save: the game may drop it'
+    lines[tags] = 'TAGS = ' + lit(t)
+    start = lines.index('ITEMS = (')
+    end = lines.index(')', start)
+    body = lines[start + 1:end]
+    for r in rows:                                      # into the clothing block, in id order
+        cl = [i for i, x in enumerate(body) if x.startswith('    {"id":"') and '"k":"clothing"' in x]
+        pos = next((i for i in cl if body[i][11:19] > r['id']), cl[-1] + 1)
+        body.insert(pos, '    ' + lit(r) + ',')
+    return '\n'.join(lines[:start + 1] + body + lines[end:])
+
+
 def lit(x):
     return json.dumps(x, ensure_ascii=False, separators=(',', ':'))
 
 
-def paragraph(lines, mark, para):
-    """lines with the paragraph that starts with mark replaced by para (put at the end of the docstring if absent)."""
+def paragraph(lines, mark, para, before=None):
+    """lines with the paragraph that starts with mark replaced by para, at the end of the docstring, or before the
+    paragraph that starts with `before` (another generator's, which puts its own last)."""
     out, skip = [], False
     for line in lines:
         if line.startswith(mark):
@@ -126,6 +223,8 @@ def paragraph(lines, mark, para):
             skip = False
         out.append(line)
     end = out.index('"""', 1)
+    if before:
+        end = next((i for i, x in enumerate(out[:end]) if x.startswith(before)), end)
     return out[:end] + para + out[end:]
 
 
@@ -148,17 +247,24 @@ def main(argv):
     if len(args) != 1:
         raise SystemExit(__doc__)
     data = load_peds(args[0])
+    import itemcatalog
     import outfitdata
-    old_o = OUTFITDATA.read_text(encoding='utf-8')
+    old_o, old_c = OUTFITDATA.read_text(encoding='utf-8'), CATALOG.read_text(encoding='utf-8')
+    check_same(data, outfitdata.OUTFITS)
     rows = outfit_rows(data, outfitdata.SHOWN_LABELS)
     new_o = build_outfitdata(old_o, rows)
+    items = item_rows(data, {e['id']: e for e in itemcatalog.ITEMS}, outfitdata.NAMES)
+    new_c = build_catalog(old_c, items)
     if '--check' in argv:
-        same = new_o == old_o
+        same = new_o == old_o and new_c == old_c
         print('up to date' if same else 'differs')
         return 0 if same else 1
     OUTFITDATA.write_text(new_o, encoding='utf-8')
+    CATALOG.write_text(new_c, encoding='utf-8')
     for r in rows:
         print('%s %s: %s' % (r['who'], r['id'], ' '.join('%s/%s' % tuple(k) for k in r['kits'])))
+    for e in items:
+        print('item %s %s %s %s %s' % (e['id'], e['c'], e['s'], e['cat'], e.get('n', '')))
     return 0
 
 

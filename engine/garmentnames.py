@@ -3869,7 +3869,7 @@ LABELS = {
     "c87f9baa": ["Cropped T-shirt", 10, 40, None, "name"],
     "c8a9cfe2": ["Square sunglasses", 4, 13, None, "name"],
     "c8c19db6": ["Baseball cap", 9, 37, 1, "search"],
-    "c8d69f59": ["Uniform cap (Officer XXX costume)", 2, 2, 1, "costume"],
+    "c8d69f59": ["Uniform cap", 2, 2, 1, "name"],
     "c8e155f7": ["Bikini top", 2, 7, None, "name"],
     "c8eafe73": ["Track trousers", 12, 10, None, "name"],
     "c8f0042d": ["Sneakers", 62, 14, None, "name"],

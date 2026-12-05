@@ -230,6 +230,34 @@ What's left, in the order to test it:
 3. Then one build per piece: the bracelet and earrings with only `eb09bc87`, with only `12510f45`, and with only `0db60faf`. That shows which
    piece hides it, and whether a hiding piece needs to be a wardrobe item first (an inventory row at unlock state 15).
 
+## Police uniforms (1.50.0, from the game's own data)
+
+Asked for on Discord (mr_bird.: badges, belts, holsters, hats). What the game's data holds, read from the owner's copy:
+
+- **Game data (models):** both player bodies have police badge, duty belt, waist and shoulder holster, uniform cap and
+  SWAT armour models (fr1 for Lucia, mr1 for Jason); Lucia also a dress uniform, Jason police and SWAT patches.
+- **Game data (items):** a model is only something Save Garage can add once the game gives it an item id (the hash a
+  save holds). Of the police pieces, the player's own story outfits give item ids only to: Jason's uniform cap
+  `c8d69f59`, duty belt `03b49e0f` and duty shirt `24323a74` (his outfit 43), the police cap `ac6b0b9b` of his sheriff
+  looks (184, 185, 214), another uniform cap `24c25467` (outfit 56, with the VCIA polo), and SWAT, military and police
+  armour pieces of both. No badge, holster or patch is worn in any of their outfits, and none of those names hashes to
+  an item id in the shop swatch table, the wardrobe definitions or any save here, so they can't be added.
+- **Save:** none of these pieces is a wardrobe row in any of the 34 game-written saves read again for 1.50.0. They are
+  costume pieces the game wears in outfits; the duty shirt `9319f3ea` (another colour) is the one police piece the
+  catalogue had.
+- **What 1.50.0 adds** (tag `gamedata`, `tools/gen_gamewardrobe.py`): Jason's uniform cap, police cap and duty shirt.
+  Their slot is the one every catalogue garment on the same drawing layer of the game's looks has (hats `a037e99f`,
+  42 of 42; tops `f3c4b861`, 11 of 11). Not added: the belt (its layer has no catalogue garment, so its slot isn't
+  known), the armour (it sits on the armour vest's layer; vests can hide an outfit), `24c25467` (no name yet).
+- **Jason's Police outfit:** the game's own police outfit for Jason (43, `e9687b60`) is the bundled "Police"
+  (`j-fd375f91`) kit for kit and state for state, so it is offered already; the generator checks they stay the same.
+  His PS5-tested sheriff Police (`j-ca6379ea-ps5`) is the game's outfits 184 and 185 without the gloves `7b3dc03d`.
+- **Lucia:** her story outfits hold no police piece but armour, so nothing is added for her; her two Police outfits stay
+  as they are.
+
+PS5 test: add the three pieces to Jason, load, save in the game and load again: are they still in his wardrobe, and
+does the cap show at the wardrobe's hats? If the game drops them, they stay usable in the Police outfits.
+
 ## Garments the game keeps that aren't in the item catalogue
 
 These 183 garments have a wardrobe row in a save the game wrote, and were kept after loads and saves. They aren't in the 1.46.0 catalogue, and no version of

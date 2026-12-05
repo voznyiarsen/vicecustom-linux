@@ -3307,5 +3307,7 @@
 "Built from the game’s own outfit, without the hair": "ゲーム自体の衣装から作成、髪型は除く",
 "From the game’s outfit data": "ゲームの衣装データから",
 "Built from the game’s own outfit data. Not tested on a PS5 yet.": "ゲーム自体の衣装データから作成。PS5ではまだテストしていません。",
-"(bunny pyjamas)": "(うさぎのパジャマ)"
+"(bunny pyjamas)": "(うさぎのパジャマ)",
+"Game outfit data": "ゲームの衣装データ",
+"Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "ゲーム自体の衣装の1つで着用されていますが、セーブデータでワードローブのアイテムとして見つかったことはありません。ゲームが削除する可能性があります。PS5ではテストしていません。"
 }

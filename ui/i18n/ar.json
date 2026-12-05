@@ -3307,5 +3307,7 @@
 "Built from the game’s own outfit, without the hair": "مبني من زيّ اللعبة نفسها، من دون الشعر",
 "From the game’s outfit data": "من بيانات أزياء اللعبة",
 "Built from the game’s own outfit data. Not tested on a PS5 yet.": "مبني من بيانات أزياء اللعبة نفسها. لم يُختبر على PS5 بعد.",
-"(bunny pyjamas)": "(بيجامة الأرنب)"
+"(bunny pyjamas)": "(بيجامة الأرنب)",
+"Game outfit data": "بيانات أزياء اللعبة",
+"Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "يُلبس في أحد أزياء اللعبة نفسها، لكنه لم يُرَ قط كقطعة في خزانة الملابس في أي حفظ: قد تحذفه اللعبة. لم يُختبر على PS5."
 }

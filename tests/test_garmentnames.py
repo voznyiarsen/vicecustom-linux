@@ -79,7 +79,9 @@ class Coverage(unittest.TestCase):
         from the internal name."""
         self.assertEqual(GN.label('05040263'), 'Racer jacket (Blacked-out biker costume), style 0, colour 2, variant 1')
         self.assertEqual(GN.parts('05040263')[4], 'costume')
-        self.assertEqual(GN.parts('c8d69f59')[0], 'Uniform cap (Officer XXX costume)')
+        # c8d69f59 was named "Uniform cap (Officer XXX costume)" until 1.50.0 put it in the catalogue (tag gamedata):
+        # a catalogue item is named from its internal name
+        self.assertEqual(GN.parts('c8d69f59')[:1] + GN.parts('c8d69f59')[4:], ['Uniform cap', 'name'])
         self.assertEqual(GN.parts('46c38801')[0], 'Earpiece')                                    # not "Earbuds"
         self.assertEqual(GN.label('4f4a1246'), 'Hoop earrings, style 1, colour 4, variant 822')  # a catalogue item
         self.assertEqual(GN.label('c04b24aa'), 'Board shorts, style 3, colour 2, variant 244')   # via GTA VI Explorer

@@ -3310,5 +3310,7 @@
 "Built from the game’s own outfit, without the hair": "根据游戏自带的服装构建，不含发型",
 "From the game’s outfit data": "来自游戏的服装数据",
 "Built from the game’s own outfit data. Not tested on a PS5 yet.": "根据游戏自带的服装数据构建。尚未在 PS5 上测试。",
-"(bunny pyjamas)": "(兔子睡衣)"
+"(bunny pyjamas)": "(兔子睡衣)",
+"Game outfit data": "游戏服装数据",
+"Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "在游戏自带的某套服装中穿着，但从未在存档中作为衣柜物品出现过：游戏可能会删除它。未在 PS5 上测试。"
 }

@@ -651,6 +651,18 @@ class GameOutfits(unittest.TestCase):
                                      ['12510f45', '44e21c90'], ['0db60faf', '44e21c90']])
         self.assertNotIn('c3705dc9', {g for g, _ in o['kits']})
 
+    def test_police_uniform_pieces_in_the_wardrobe(self):
+        # Jason's police cap, uniform cap and duty shirt, from the game's own police outfits; slots from the layer every
+        # catalogue garment on it shares (hats a037e99f, the duty shirt's tops f3c4b861 as garment_s01_shirtduty_mr1_005_003)
+        got = {e['id']: (e['c'], e['s'], e['cat'], e['tg']) for e in items.ITEMS.values() if 'gamedata' in e['tg']}
+        self.assertEqual(got, {'c8d69f59': ('J', 'a037e99f', 'hats', ['gamedata']), 'ac6b0b9b': ('J', 'a037e99f', 'hats', ['gamedata']),
+                               '24323a74': ('J', 'f3c4b861', 'tops', ['gamedata'])})
+        self.assertEqual(items.ITEMS[0x9319f3ea]['s'], 'f3c4b861')
+        self.assertEqual(items.ITEMS[0xc8d69f59]['n'], 'garment_hatuniform_mr1_002_002_001')
+        # the game's police outfit for Jason (43, e9687b60) is the bundled Police, kit for kit (the generator checks it)
+        police = next(o for o in D.OUTFITS if o['id'] == 'j-fd375f91')
+        self.assertEqual([g for g, _ in police['kits']], ['c8d69f59', '03b49e0f', 'cf058940', 'e928138c', '24323a74', '7714ce5e'])
+
     def test_none_is_said_tested(self):
         self.assertTrue(self.GAME)
         for o in self.GAME:
