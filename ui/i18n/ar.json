@@ -3300,5 +3300,9 @@
 "Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "أُعيد عرضه بالفعل في هذا الحفظ: العلامات التي كتبتها اللعبة عندما قتلت الشرطة Chase مُسحت.",
 "This save doesn’t show this event as missed, so it is left as it is.": "ملف الحفظ هذا لا يُظهر هذا الحدث على أنه فائت، لذا يُترك كما هو.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "هذا الجزء من ملف الحفظ لا يبدو كما يتوقع Save Garage، لذا يُترك هذا الحدث كما هو.",
-"Done in this save: Chase survived the encounter.": "مُنجز في هذا الحفظ: نجا Chase من اللقاء."
+"Done in this save: Chase survived the encounter.": "مُنجز في هذا الحفظ: نجا Chase من اللقاء.",
+"This save’s image isn’t the size its param.sfo declares. It loads on the PS5, but a PS Plus cloud copy of it may fail to download (CE-{0}-{1}). Keep the original save as your backup.": "صورة هذا الحفظ ليست بالحجم الذي يعلنه ملف param.sfo الخاص بها. سيُحمَّل على PS5، لكن قد يفشل تنزيل نسخته من التخزين السحابي لـ PS Plus (CE-{0}-{1}). احتفظ بالحفظ الأصلي كنسخة احتياطية.",
+"The decrypted copy describes its image in a way that doesn’t add up, so Save Garage won’t encrypt it. The save on your PS5 is unchanged. Try again later.": "النسخة المفكوكة التشفير تصف صورتها بطريقة غير متسقة، لذلك لن يشفّرها Save Garage. الحفظ على جهاز PS5 لم يتغير. حاول مرة أخرى لاحقًا.",
+"The encrypted save that came back isn’t a whole PS5 save image, so it wasn’t kept. Try again.": "الحفظ المشفَّر الذي عاد ليس صورة حفظ PS5 كاملة، لذلك لم يُحتفظ به. حاول مرة أخرى.",
+"Signing keeps each save’s encrypted image as it is, so Save Garage can check the size it declares for one copy only, not every save it signs.": "التوقيع يُبقي صورة كل حفظ المشفَّرة كما هي، لذلك يستطيع Save Garage التحقق من الحجم المعلن لنسخة واحدة فقط، لا لكل حفظ يوقّعه."
 }

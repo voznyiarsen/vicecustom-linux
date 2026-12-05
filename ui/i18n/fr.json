@@ -3300,5 +3300,9 @@
 "Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "Déjà reproposé dans cette sauvegarde : les indicateurs que le jeu a écrits quand la police a tué Chase sont effacés.",
 "This save doesn’t show this event as missed, so it is left as it is.": "Cette sauvegarde ne montre pas cet événement comme manqué, donc il n’est pas touché.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Cette partie de la sauvegarde ne ressemble pas à ce qu’attend Save Garage, donc cet événement n’est pas touché.",
-"Done in this save: Chase survived the encounter.": "Fait dans cette sauvegarde : Chase a survécu à la rencontre."
+"Done in this save: Chase survived the encounter.": "Fait dans cette sauvegarde : Chase a survécu à la rencontre.",
+"This save’s image isn’t the size its param.sfo declares. It loads on the PS5, but a PS Plus cloud copy of it may fail to download (CE-{0}-{1}). Keep the original save as your backup.": "L’image de cette sauvegarde n’a pas la taille que déclare son param.sfo. Elle se charge sur la PS5, mais une copie dans le stockage cloud PS Plus risque de ne pas se télécharger (CE-{0}-{1}). Garde la sauvegarde d’origine comme copie de secours.",
+"The decrypted copy describes its image in a way that doesn’t add up, so Save Garage won’t encrypt it. The save on your PS5 is unchanged. Try again later.": "La copie déchiffrée décrit son image d’une façon incohérente, donc Save Garage ne la chiffre pas. La sauvegarde sur ta PS5 n’a pas changé. Réessaie plus tard.",
+"The encrypted save that came back isn’t a whole PS5 save image, so it wasn’t kept. Try again.": "La sauvegarde chiffrée renvoyée n’est pas une image de sauvegarde PS5 complète, donc elle n’a pas été gardée. Réessaie.",
+"Signing keeps each save’s encrypted image as it is, so Save Garage can check the size it declares for one copy only, not every save it signs.": "La signature garde l’image chiffrée de chaque sauvegarde telle quelle, donc Save Garage ne peut vérifier la taille déclarée que pour une copie, pas pour chaque sauvegarde signée."
 }

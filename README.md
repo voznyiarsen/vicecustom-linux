@@ -524,7 +524,10 @@ backups or GarlicSaves sign-in.
 - **Back up the original save, not the edited one.** Save Garage keeps the original on your computer, and you can upload
   it to PS Plus cloud storage before you delete it on the PS5. Don't rely on a cloud copy of an edited save for now: one
   player's edited save failed to download back from the cloud with CE-100028-1 ("not enough free space"), while the
-  original was fine.
+  original was fine. From 1.50.0 Save Garage checks that each image it encrypts is the size its param.sfo declares,
+  repairs the one known mismatch, and warns about any other (the save still loads on the PS5; keep the original as
+  your backup). Thanks to someasshole, who found that rebuilt saves bigger than their param.sfo declares fail this
+  way. A cloud round trip with this check is not tested on a PS5 yet.
 - **Trophies can't be written by a save editor.** Spending money you added still unlocks money trophies the normal way.
   Trophy-hunting sites such as PSNProfiles may flag trophies earned with a save editor.
 - **Online play isn't affected.** Save Garage edits story-mode saves only.

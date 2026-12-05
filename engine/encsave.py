@@ -252,7 +252,10 @@ def newer_chives(chives, now=None):
 # zeros after the container's end, which the game ignores (it reads to the end the header names, 0x168). A template
 # that already has more room than that loses the excess, so a save an older version inflated shrinks back on its next
 # send-back as far as its container allows. The Autosave's memory.dat is a fixed 2 MiB file and is left alone; the local
-# worker packs manual saves itself and ignores what follows the container.
+# worker packs manual saves itself and ignores what follows the container. It is not proven to be what CE-100028-1 comes
+# from: a failing package someasshole looked at was compressed in every manual save already. The image's allocation
+# (normalize_allocation, below) is checked as well, and the two are independent: this changes a file inside the image,
+# never the image's size or param.sfo's counts.
 SLOT_SLACK = 0x10000                             # at least 64 KiB more than the edited save packs to
 SLOT_MARGIN = 16                                 # or a sixteenth more, for a packer a little less tight than ours
 
@@ -323,13 +326,219 @@ def image_size_of(top):
         return None
 
 
+# ---------------------------------------------------------------- the image's allocation (cloud download, CE-100028-1)
+# A PS5 save image is (SAVEDATA_BLOCKS + SYSTEM_BLOCKS) blocks of 64 KiB, the two counts its param.sfo declares (8 bytes
+# each, little-endian). Every image the game wrote that we have follows it: a manual save 64 + 64 = 128 blocks (8 MiB),
+# the Autosave 160 + 160 = 320 (20 MiB), the Player and settings saves 48 + 48 = 96 (6 MiB); chives.json's pfs.block_count
+# and original_image_size_bytes agree with it, and so does the block count in the image's own plain PFS header (0x38).
+# The size and layout of a re-encrypted image come from chives.json; the param.sfo inside it is the one we give.
+#
+# someasshole (TwistIt) found rebuilt saves whose image was bigger than their param.sfo declares, by exactly one
+# SYSTEM_BLOCKS region (32 + 64 declared, 160 blocks in the image), and that such a save uploaded to PS Plus cloud
+# storage won't download back (CE-100028-1, "not enough free space"). Setting SAVEDATA_BLOCKS to 160 - 64 = 96, with
+# everything else kept, and encrypting again fixed the download in their test; padding, compression and leaving out the
+# Autosave didn't. So before an encrypt (normalize_allocation, on the copy that goes to the encrypt, never the source):
+# - image == savedata + system: nothing changes;
+# - image == savedata + 2 * system, with a PS5 geometry we know (PFS version 2, mode 13, 64 KiB blocks, the system
+#   region's size in chives.json the same as SYSTEM_BLOCKS): SAVEDATA_BLOCKS becomes image - system, in param.sfo and in
+#   chives.json's "sfo" copy when it has one. Those 8 bytes only: the account, SYSTEM_BLOCKS, PARAMS, icon, keystone and
+#   the save itself are kept;
+# - anything else is never guessed at: it is sent as it is, logged, and the page warns that a PS Plus cloud copy of it
+#   may not download back (a save that loaded before still loads); only a geometry that contradicts itself is refused
+#   (enc_bad_layout);
+# - a folder without the geometry (no chives.json pfs, a zero or missing count, not a PS5 save) is "unchecked" and left
+#   as it is, so nothing is invented.
+# After the encrypt, check_allocation_result compares the image with what its param.sfo declares: a different size is a
+# warning, an image that contradicts itself (enc_bad_result) is refused. An image is never cut down or padded to fit the
+# formula. A re-sign of an encrypted image, and the Garlic Manager export (only the save file inside an
+# image already on the PS5), can't be checked this way: their param.sfo is inside the encrypted image.
+SFO_BLOCKS_KEYS = ('SAVEDATA_BLOCKS', 'SYSTEM_BLOCKS')
+SFO_BINARY = 0x004                               # param.sfo's raw-bytes format (the block counts, ACCOUNT_ID)
+PS5_PFS_VERSION = 2
+PS5_PFS_MODE = 13                                # chives.json's pfs.mode_raw on every GTA VI image seen (0x0d at 0x1C)
+PFS_HDR_BLOCKS = 0x38                            # the image's block count in its plain PFS header, a u64
+
+
+def sfo_blocks(sfo):
+    """param.sfo's (SAVEDATA_BLOCKS, SYSTEM_BLOCKS), or None when it lacks either or holds one in another form than 8 raw
+    bytes. EncSaveError('enc_bad_sfo') when param.sfo itself can't be read."""
+    found = {}
+    for key, fmt, ln, at in _sfo_entries(sfo):
+        if key in SFO_BLOCKS_KEYS:
+            if fmt != SFO_BINARY or ln != 8 or at + 8 > len(sfo):
+                return None
+            found[key] = struct.unpack_from('<Q', sfo, at)[0]
+    if len(found) != 2:
+        return None
+    return found['SAVEDATA_BLOCKS'], found['SYSTEM_BLOCKS']
+
+
+def with_savedata_blocks(sfo, blocks):
+    """param.sfo with SAVEDATA_BLOCKS set to blocks; every other byte as it was."""
+    for key, fmt, ln, at in _sfo_entries(sfo):
+        if key == 'SAVEDATA_BLOCKS' and fmt == SFO_BINARY and ln == 8 and at + 8 <= len(sfo):
+            out = bytearray(sfo)
+            struct.pack_into('<Q', out, at, blocks)
+            return bytes(out)
+    raise EncSaveError('enc_bad_sfo', 'param.sfo has no SAVEDATA_BLOCKS')
+
+
+def _read_json(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            v = json.load(f)
+        return v if isinstance(v, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _count(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else None
+
+
+def image_geometry(layout):
+    """The image's geometry from chives.json (a dict): {'blocks', 'blockSize', 'bytes', 'version', 'mode', 'fsExt', 'sfo':
+    (savedata, system) from its "sfo" copy or None}, or None when it doesn't say (an older decrypt, no pfs) or isn't a
+    PS5 save. A geometry that contradicts itself (block count times block size isn't the size it gives) is refused."""
+    if not isinstance(layout, dict) or str(layout.get('platform', 'PS5')).upper() != 'PS5':
+        return None
+    pfs = layout.get('pfs')
+    if not isinstance(pfs, dict):
+        return None
+    blocks, bs = _count(pfs.get('block_count')), _count(pfs.get('block_size_bytes'))
+    if blocks is None or bs is None:
+        return None
+    size = layout.get('original_image_size_bytes')
+    if size is not None and size != blocks * bs:
+        raise EncSaveError('enc_bad_layout', 'chives.json: %r blocks of %r bytes, but %r bytes' % (blocks, bs, size))
+    copy = layout.get('sfo')
+    sfo_copy = None
+    if isinstance(copy, dict) and ('savedata_blocks' in copy or 'system_blocks' in copy):
+        sfo_copy = (copy.get('savedata_blocks'), copy.get('system_blocks'))
+    return {'blocks': blocks, 'blockSize': bs, 'bytes': blocks * bs, 'version': pfs.get('version'),
+            'mode': pfs.get('mode_raw'), 'fsExt': pfs.get('fs_ext'), 'sfo': sfo_copy}
+
+
+def check_allocation(top):
+    """What normalize_allocation would do with the decrypted folder top, without changing it: a dict with 'status' ('ok',
+    'repair', 'mismatch' or 'unchecked'), and for a checked folder 'imageBlocks', 'imageBytes', 'savedata', 'system' and
+    'newSavedata'; 'mismatch' (an image the counts don't explain, which is sent as it is, with a warning) and 'unchecked'
+    also give 'why'. EncSaveError('enc_bad_layout') for a geometry that contradicts itself, enc_bad_sfo for a param.sfo
+    that can't be read."""
+    try:
+        with open(os.path.join(top, 'sce_sys', 'param.sfo'), 'rb') as f:
+            sfo = f.read()
+    except OSError:
+        return {'status': 'unchecked', 'why': 'no param.sfo'}
+    counts = sfo_blocks(sfo)
+    if counts is None or not all(counts):
+        return {'status': 'unchecked', 'why': 'param.sfo gives no block counts'}
+    geo = image_geometry(_read_json(os.path.join(top, 'chives.json')))
+    if geo is None:
+        return {'status': 'unchecked', 'why': 'chives.json gives no PS5 image geometry'}
+    savedata, system = counts
+    out = {'imageBlocks': geo['blocks'], 'imageBytes': geo['bytes'], 'savedata': savedata, 'system': system,
+           'newSavedata': savedata}
+    detail = 'image %d blocks, param.sfo %d savedata + %d system' % (geo['blocks'], savedata, system)
+    if geo['blockSize'] != PFS_BLOCK:
+        raise EncSaveError('enc_bad_layout', detail + ', blocks of %d bytes' % geo['blockSize'])
+    if geo['sfo'] is not None and geo['sfo'] != (savedata, system):
+        return dict(out, status='mismatch', why=detail + ', chives.json says %r + %r' % geo['sfo'])
+    if geo['blocks'] == savedata + system:
+        return dict(out, status='ok')
+    if geo['blocks'] == savedata + 2 * system:
+        trusted = (geo['version'] == PS5_PFS_VERSION and geo['mode'] == PS5_PFS_MODE and geo['fsExt'] == system)
+        if not trusted:
+            return dict(out, status='mismatch', why=detail + ', a PFS geometry not known well enough to repair')
+        return dict(out, status='repair', newSavedata=geo['blocks'] - system)
+    return dict(out, status='mismatch', why=detail)
+
+
+def _replace(path, data):
+    tmp = path + '.alloc.tmp'
+    with open(tmp, 'wb') as f:
+        f.write(data)
+    os.replace(tmp, path)
+
+
+def normalize_allocation(top):
+    """Make the decrypted folder top (a copy about to be encrypted, never the source kept for Undo) declare the image it
+    will become: check_allocation, and for 'repair' SAVEDATA_BLOCKS set to image - system in sce_sys/param.sfo and in
+    chives.json's "sfo" copy, both written or neither, then read back. Idempotent: a repaired folder checks 'ok'.
+    Returns check_allocation's dict, with 'status' 'repaired' when it changed something."""
+    report = check_allocation(top)
+    if report['status'] != 'repair':
+        return report
+    sfo_path, layout_path = os.path.join(top, 'sce_sys', 'param.sfo'), os.path.join(top, 'chives.json')
+    with open(sfo_path, 'rb') as f:
+        old_sfo = f.read()
+    new_sfo = with_savedata_blocks(old_sfo, report['newSavedata'])
+    with open(layout_path, 'rb') as f:
+        old_layout = f.read()
+    layout = json.loads(old_layout.decode('utf-8'))
+    new_layout = None
+    if isinstance(layout.get('sfo'), dict) and 'savedata_blocks' in layout['sfo']:
+        layout['sfo']['savedata_blocks'] = report['newSavedata']
+        new_layout = (json.dumps(layout, indent=2) + '\n').encode('utf-8')
+    _replace(sfo_path, new_sfo)
+    try:
+        if new_layout is not None:
+            _replace(layout_path, new_layout)
+        back = check_allocation(top)
+        if back['status'] != 'ok' or back['savedata'] != report['newSavedata']:
+            raise EncSaveError('enc_bad_layout', 'the repaired counts do not read back')
+    except BaseException:
+        _replace(sfo_path, old_sfo)
+        _replace(layout_path, old_layout)
+        raise
+    return dict(report, status='repaired')
+
+
+def allocation_line(name, report):
+    """The job log's line for normalize_allocation's report: block counts only, never an account."""
+    if report['status'] == 'unchecked':
+        return 'Image allocation of %s: unchecked (%s).' % (name, report.get('why', ''))
+    line = 'Image allocation of %s: %d blocks, param.sfo %d savedata + %d system' % (
+        name, report['imageBlocks'], report['savedata'], report['system'])
+    if report['status'] == 'repaired':
+        return line + '; SAVEDATA_BLOCKS %d -> %d.' % (report['savedata'], report['newSavedata'])
+    if report['status'] == 'repair':
+        return line + '; SAVEDATA_BLOCKS goes to %d when it is encrypted.' % report['newSavedata']
+    if report['status'] == 'mismatch':
+        return line + '; not the declared size and not a known pattern, so left as it is (a PS Plus cloud copy may not ' \
+            'download back, CE-100028-1).'
+    return line + ', as declared.'
+
+
+def check_allocation_result(path, report):
+    """The encrypted image the encrypt gave back, against normalize_allocation's report. EncSaveError('enc_bad_result')
+    only for an image that contradicts itself (no PFS magic, not whole 64 KiB blocks, or a block count in its plain PFS
+    header that isn't its size). Otherwise None when it is the size its param.sfo declares, or for an 'unchecked'
+    folder; else a warning (the image's and the declared block counts) for the job log and the page: such an image loads
+    on a PS5, but a PS Plus cloud copy of it may not download back (CE-100028-1). It is not refused."""
+    with open(path, 'rb') as f:
+        head = f.read(PFS_HDR_BLOCKS + 8)
+    got = os.path.getsize(path)
+    blocks = struct.unpack_from('<Q', head, PFS_HDR_BLOCKS)[0] if len(head) == PFS_HDR_BLOCKS + 8 else None
+    if report.get('status') not in ('ok', 'repaired', 'mismatch'):
+        return None
+    if head[8:12] != PFS_MAGIC or got % PFS_BLOCK or blocks != got // PFS_BLOCK:
+        raise EncSaveError('enc_bad_result', '%d bytes back, header %r blocks' % (got, blocks))
+    declared = report['newSavedata'] + report['system']
+    if got == declared * PFS_BLOCK:
+        return None
+    return 'the encrypted image is %d blocks, its param.sfo declares %d + %d = %d' % (
+        got // PFS_BLOCK, report['newSavedata'], report['system'], declared)
+
+
 def build_workspace(source, image, jsav, account, work, now=None):
     """The encrypt input for an edited save: the source image's whole decrypted folder (source: its sce_sys with param.sfo,
     keystone and icon0.png, chives.json, chives.dat), copied into work/ws/<image>, with the save file replaced by jsav,
-    chives.dat's header made the newest (newer_chives) and its file given room for jsav packed (roomy_chives), and, when
-    account isn't the one param.sfo names, param.sfo's
-    ACCOUNT_ID set to it. Zipped as app.encrypt_and_import zips a send-back: entries under "<image>/". Returns
-    (zip path, {'time': the new header time, 'account', 'accountChanged'})."""
+    chives.dat's header made the newest (newer_chives) and its file given room for jsav packed (roomy_chives), its
+    param.sfo made to declare the image's own size (normalize_allocation), and, when account isn't the one param.sfo
+    names, param.sfo's ACCOUNT_ID set to it. Zipped as app.encrypt_and_import zips a send-back: entries under "<image>/".
+    Returns (zip path, {'time': the new header time, 'account', 'accountChanged', 'allocation': normalize_allocation's
+    report, for check_allocation_result})."""
     problem = sce_sys_problem(source)
     if problem:
         raise EncSaveError(problem, 'in the decrypted copy')
@@ -346,6 +555,7 @@ def build_workspace(source, image, jsav, account, work, now=None):
     chives = roomy_chives(chives, jsav, inner_name(image))[0]
     with open(os.path.join(ws, 'chives.dat'), 'wb') as f:
         f.write(chives)
+    alloc = normalize_allocation(ws)
     sfo_path = os.path.join(ws, 'sce_sys', 'param.sfo')
     with open(sfo_path, 'rb') as f:
         sfo = f.read()
@@ -360,7 +570,7 @@ def build_workspace(source, image, jsav, account, work, now=None):
             for f in sorted(fs):
                 fp = os.path.join(root, f)
                 zf.write(fp, os.path.relpath(fp, ws_root).replace(os.sep, '/'))
-    return z, {'time': when, 'account': account, 'accountChanged': changed}
+    return z, {'time': when, 'account': account, 'accountChanged': changed, 'allocation': alloc}
 
 
 def check_result(path, size):
