@@ -82,7 +82,8 @@ WHICH 39 COUNT (settled in round 16)
   In the save each found valuable becomes an Enterprises Task; the four cleared locations have all of theirs resolved.
 
 NAMES
-  7fc09fac = frontcriminalbarbershopdrugs (likely; brute force). Its location is confirmed as one of the 39: PowerPyx's
+  7fc09fac = frontcriminalbarbershopdrugs (brute force, then confirmed in 1.50.0: someasshole's TwistIt research names the
+  owner FrontCriminalBarberShopDrugs, and it hashes to 7fc09fac). Its location is confirmed as one of the 39: PowerPyx's
   'Backroom Weed Front', and the game text has 'Barbershop Weed Front' and the internal-style 'Front Barbershop Weed'
   (like 'Criminal Gas Station Meth' for frontcriminalgasstationmeth). e6902700 has no name: the earlier weak crack
   'compoundkoltarmadillotycoon' was rejected in round 16 (no 'Tycoon' anywhere in the game text; a rerun of the grammar
@@ -192,7 +193,7 @@ LOCATIONS = (
     ('bankdruthers', None, 'bank', 'Bank (Druthers)', None),
     ('bankfleecavcia', None, 'bank', 'Bank (Fleeca VCIA)', None),
 )
-CRACKED = {0x7fc09fac: ('frontcriminalbarbershopdrugs', 'likely')}
+CRACKED = {0x7fc09fac: ('frontcriminalbarbershopdrugs', 'confirmed')}
 # operations per gang on the GANGS pages (PowerPyx's 39; they sum to the checklist's 39)
 TOTALS = {'kingfishers': 3, 'koltandassociates': 5, 'm7': 2, 'lapolillanegra': 2, 'finalchapter': 4, 'san4san': 5, 'ptty': 2,
           'guardiabrothers': 3, 'criminal': 13}

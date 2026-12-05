@@ -49,6 +49,9 @@ How each finding is known:
 | `a03cdd16` | `hoodup` | **Name**, and it fits: on Lucia's hoodie `eaba8bc0` in Prologue |
 | `30f6ae8b` | `gloves_alt` | **Name**, and it fits: on the motocross gloves `53a416ea` in Jason's Dirt Bike |
 | `f4fa40f6` / `fa6fcbe5` | `var_003` / `var_001` | **Name:** `var_003` is on Jason's Police belt |
+| `07b2e66b` / `cc446f8f` | `var_002` / `var_007` | **Name** (1.50.0): `var_002` is on two pieces of Jason's PS5-tested outfits; `var_007` isn't on any record here |
+| `e5b8a1a9` | `state_002` | **Name** (1.50.0): on a piece of one of Jason's PS5-tested outfits |
+| `b84fc004` | `up_helmet` | **Name** (1.50.0), and it fits: on the Soldier safety goggles `b83b6662` of one of Jason's PS5-tested outfits, worn up on the helmet |
 
 Words not found: `1e2f0834` (on footwear), `3b218482` and `eb7ff01d` (the SWAT trousers and top, cut away under the pads), `64fd3727` (Lucia's motocross top), `cb0c56d7`, `9a169951`,
 `8b3a54bc`, `daff4881`, `4c281f72`, `c8619955`.
