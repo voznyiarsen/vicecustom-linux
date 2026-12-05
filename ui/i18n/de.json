@@ -3165,5 +3165,12 @@
 "Tested on a PS5 by someasshole": "Auf einer PS5 getestet von someasshole",
 "Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "Auf dieser PS5 auf TwistIt-Art gebaut. Die Art, wie Save Garage es hinzufügt, ist noch nicht getestet.",
 "One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "Eines der eigenen Polizeiautos des Spiels (aus seinem Law & Order-Set), nach Recherchen von someasshole. Wird wie der Polizei-Look hinzugefügt, ohne den Tracker, den das Spiel ihm gibt. Nur mit eingeschaltetem Experimentell.",
-"That police car isn’t one Save Garage can add for this model.": "Dieses Polizeiauto kann Save Garage für dieses Modell nicht hinzufügen."
+"That police car isn’t one Save Garage can add for this model.": "Dieses Polizeiauto kann Save Garage für dieses Modell nicht hinzufügen.",
+"Not missed in this save: Chase was met, and the save shows no sign the police killed him.": "In diesem Spielstand nicht verpasst: Chase wurde getroffen, und nichts im Spielstand deutet darauf hin, dass die Polizei ihn getötet hat.",
+"“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "„No Paws Clause“ ist der Name, den das Spiel selbst dieser Begegnung gibt (Text-Hash 4e808b50).",
+"Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "Das erneute Anbieten entfernt die fünf Flags, die das Spiel geschrieben hat, als die Polizei Chase getötet hat. Sonst ändert sich nichts im Spielstand: Der Nachrichtenartikel und der Post des Furry-Accounts bleiben.",
+"The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "Die Begegnung kann nachts auf dem Miramar Drive in Crosstown wiederkommen. Ob sie das tut und ob es die Belohnung noch einmal gibt, ist unbekannt.",
+"Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "In diesem Spielstand schon erneut angeboten: Die Flags, die das Spiel geschrieben hat, als die Polizei Chase getötet hat, sind entfernt.",
+"This save doesn’t show this event as missed, so it is left as it is.": "Dieser Spielstand zeigt dieses Ereignis nicht als verpasst, deshalb bleibt es unverändert.",
+"This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Dieser Teil des Spielstands sieht nicht so aus, wie Save Garage es erwartet, deshalb bleibt dieses Ereignis unverändert."
 }

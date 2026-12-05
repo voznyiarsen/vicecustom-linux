@@ -3165,5 +3165,12 @@
 "Tested on a PS5 by someasshole": "someasshole이 PS5에서 테스트함",
 "Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "그 PS5에서는 TwistIt 방식으로 만들었습니다. Save Garage가 추가하는 방식은 아직 테스트되지 않았습니다.",
 "One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "게임 자체의 경찰차 중 하나(Law & Order 세트)로, someasshole의 조사에서 가져왔습니다. 경찰 외형과 같은 방식으로, 게임이 다는 추적기 없이 추가됩니다. 실험적 기능을 켰을 때만 가능합니다.",
-"That police car isn’t one Save Garage can add for this model.": "Save Garage는 이 모델에 그 경찰차를 추가할 수 없습니다."
+"That police car isn’t one Save Garage can add for this model.": "Save Garage는 이 모델에 그 경찰차를 추가할 수 없습니다.",
+"Not missed in this save: Chase was met, and the save shows no sign the police killed him.": "이 세이브에서 놓치지 않음: Chase를 만났고, 경찰이 그를 죽였다는 흔적은 세이브에 없어요.",
+"“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "“No Paws Clause”는 게임이 직접 이 조우에 붙인 이름이에요(텍스트 해시 4e808b50).",
+"Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "다시 제공하면 경찰이 Chase를 죽였을 때 게임이 기록한 플래그 다섯 개를 지워요. 세이브의 다른 부분은 바뀌지 않아요: 뉴스 기사와 furry 계정의 게시물은 그대로 남아요.",
+"The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "이 조우는 밤에 Crosstown의 Miramar Drive에서 다시 나올 수 있어요. 실제로 다시 나오는지, 보상을 다시 주는지는 알려지지 않았어요.",
+"Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "이 세이브에서 이미 다시 제공됨: 경찰이 Chase를 죽였을 때 게임이 기록한 플래그가 지워져 있어요.",
+"This save doesn’t show this event as missed, so it is left as it is.": "이 세이브는 이 이벤트를 놓친 것으로 보여주지 않아서 그대로 둬요.",
+"This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "세이브의 이 부분이 Save Garage가 예상한 모습과 달라서 이 이벤트는 그대로 둬요."
 }

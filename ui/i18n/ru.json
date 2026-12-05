@@ -3165,5 +3165,12 @@
 "Tested on a PS5 by someasshole": "Проверено на PS5 пользователем someasshole",
 "Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "Собрано способом TwistIt на той PS5. Способ, которым его добавляет Save Garage, ещё не проверен.",
 "One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "Одна из собственных полицейских машин игры (из её набора Law & Order), по исследованию someasshole. Добавляется как полицейский вид, без трекера, который ей даёт игра. Только при включённом режиме «Экспериментально».",
-"That police car isn’t one Save Garage can add for this model.": "Save Garage не может добавить эту полицейскую машину для этой модели."
+"That police car isn’t one Save Garage can add for this model.": "Save Garage не может добавить эту полицейскую машину для этой модели.",
+"Not missed in this save: Chase was met, and the save shows no sign the police killed him.": "В этом сохранении не пропущено: встреча с Chase была, и ничто в сохранении не говорит, что полиция его убила.",
+"“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "«No Paws Clause»: это название, которое этой встрече даёт сама игра (хеш текста 4e808b50).",
+"Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "Повторное предложение удаляет пять флагов, которые игра записала, когда полиция убила Chase. Больше в сохранении ничего не меняется: новостная статья и пост furry-аккаунта остаются.",
+"The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "Встреча может снова случиться ночью на Miramar Drive в Crosstown. Случится ли она и будет ли награда выдана снова, неизвестно.",
+"Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "В этом сохранении уже предложено снова: флаги, которые игра записала, когда полиция убила Chase, удалены.",
+"This save doesn’t show this event as missed, so it is left as it is.": "Это сохранение не показывает это событие как пропущенное, поэтому оно не меняется.",
+"This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Эта часть сохранения выглядит не так, как ожидает Save Garage, поэтому это событие не меняется."
 }

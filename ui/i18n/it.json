@@ -3165,5 +3165,12 @@
 "Tested on a PS5 by someasshole": "Testato su PS5 da someasshole",
 "Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "Costruito alla maniera di TwistIt su quella PS5. Il modo in cui Save Garage lo aggiunge non è ancora testato.",
 "One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "Una delle auto della polizia del gioco stesso (il suo set Law & Order), dalle ricerche di someasshole. Aggiunta come il look della polizia, senza il localizzatore che il gioco le dà. Solo con Sperimentale attivo.",
-"That police car isn’t one Save Garage can add for this model.": "Save Garage non può aggiungere quell’auto della polizia per questo modello."
+"That police car isn’t one Save Garage can add for this model.": "Save Garage non può aggiungere quell’auto della polizia per questo modello.",
+"Not missed in this save: Chase was met, and the save shows no sign the police killed him.": "Non perso in questo salvataggio: Chase è stato incontrato, e nulla nel salvataggio indica che la polizia l’abbia ucciso.",
+"“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "“No Paws Clause” è il nome che il gioco stesso dà a questo incontro (hash del testo 4e808b50).",
+"Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "Riproporlo rimuove i cinque flag che il gioco ha scritto quando la polizia ha ucciso Chase. Nient’altro cambia nel salvataggio: l’articolo di notizie e il post dell’account furry restano.",
+"The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "L’incontro potrebbe tornare di notte su Miramar Drive a Crosstown. Non si sa se torna, né se la ricompensa viene data di nuovo.",
+"Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "Già riproposto in questo salvataggio: i flag che il gioco ha scritto quando la polizia ha ucciso Chase sono cancellati.",
+"This save doesn’t show this event as missed, so it is left as it is.": "Questo salvataggio non mostra questo evento come perso, quindi resta com’è.",
+"This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Questa parte del salvataggio non è come Save Garage si aspetta, quindi questo evento resta com’è."
 }
