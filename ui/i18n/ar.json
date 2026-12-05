@@ -4251,5 +4251,7 @@
 "{0} s": "{0} ث",
 "Trying the backup service": "تجربة الخدمة الاحتياطية",
 "The first good result is used.": "تُستخدم أول نتيجة سليمة.",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "عندما لا يستطيع GarlicSaves فك تشفير ملف حفظ أو تشفيره أو إعادة توقيعه، أو يتأخر في البدء به، تقوم به أيضًا خدمة Save Garage الخاصة على savegarage.dev، وتُستخدم أول نتيجة سليمة. يذهب ملف الحفظ ومعرّف حساب PSN إليها عبر HTTPS، ويُعالَجان في الذاكرة فقط ولا يُخزَّنان."
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "عندما لا يستطيع GarlicSaves فك تشفير ملف حفظ أو تشفيره أو إعادة توقيعه، أو يتأخر في البدء به، تقوم به أيضًا خدمة Save Garage الخاصة على savegarage.dev، وتُستخدم أول نتيجة سليمة. يذهب ملف الحفظ ومعرّف حساب PSN إليها عبر HTTPS، ويُعالَجان في الذاكرة فقط ولا يُخزَّنان.",
+"No 3D model yet: it will still be fitted": "لا نموذج ثلاثي الأبعاد بعد: ستُركَّب مع ذلك",
+"Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.": "بعض القطع المختارة ليس لها نموذج ثلاثي الأبعاد بعد، لذا تُعرض السيارة بدونها. ستُركَّب مع ذلك عند الحفظ."
 }

@@ -4251,5 +4251,7 @@
 "{0} s": "{0} s",
 "Trying the backup service": "De reservedienst wordt geprobeerd",
 "The first good result is used.": "Het eerste goede resultaat wordt gebruikt.",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Als GarlicSaves een savegame niet kan ontsleutelen, versleutelen of opnieuw ondertekenen, of er traag mee begint, doet de eigen dienst van Save Garage op savegarage.dev het ook, en het eerste goede resultaat wordt gebruikt. De savegame en zijn PSN-account-ID gaan daarheen via HTTPS, worden alleen in het geheugen verwerkt en niet bewaard."
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Als GarlicSaves een savegame niet kan ontsleutelen, versleutelen of opnieuw ondertekenen, of er traag mee begint, doet de eigen dienst van Save Garage op savegarage.dev het ook, en het eerste goede resultaat wordt gebruikt. De savegame en zijn PSN-account-ID gaan daarheen via HTTPS, worden alleen in het geheugen verwerkt en niet bewaard.",
+"No 3D model yet: it will still be fitted": "Nog geen 3D-model: wordt toch gemonteerd",
+"Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.": "Sommige gekozen onderdelen hebben nog geen 3D-model, dus de auto wordt zonder getoond. Bij het opslaan worden ze toch gemonteerd."
 }
