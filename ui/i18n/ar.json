@@ -3608,5 +3608,16 @@
 "The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "تغيّر الحفظ السحابي بعد تنزيله. نزّله مرة أخرى، وأعد تعديلاتك، ثم أرسله.",
 "Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "تخزين Xbox السحابي مشغول أو متوقف حاليًا. انتظر بضع دقائق، ثم حاول مجددًا.",
 "Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "تعذّر على Save Garage الوصول إلى تخزين Xbox السحابي. تحقق من اتصالك بالإنترنت أو VPN أو جدار الحماية، ثم حاول مجددًا.",
-"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "وصلت كل الملفات إلى PS5، لكنه لم يؤكد انتهاء النقل. حمّل الحفظ في GTA VI: إذا كانت تعديلاتك موجودة فقد انتهيت. وإلا فأرسله مرة أخرى. نسختك الاحتياطية آمنة."
+"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "وصلت كل الملفات إلى PS5، لكنه لم يؤكد انتهاء النقل. حمّل الحفظ في GTA VI: إذا كانت تعديلاتك موجودة فقد انتهيت. وإلا فأرسله مرة أخرى. نسختك الاحتياطية آمنة.",
+"The phone lists at most {0} vehicles, and this edit would go past that.": "يعرض الهاتف {0} مركبة على الأكثر، وهذا التعديل سيتجاوز ذلك.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too.": "تُحتسب أيضًا السيارات المحجوزة والسيارات في المخزن وسيارات الإصدارات التي بانتظار التسليم.",
+"Remove a car under Your garages to add another.": "أزل سيارة من قسم مرائبك لتضيف أخرى.",
+"The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on.": "الأماكن الفارغة الوحيدة في موقف مخبأ من القصة، ولا يقبل سيارة إلا مع تشغيل الوضع التجريبي.",
+"Turn it on under Garages and properties, or give a garage there.": "شغّله من قسم المرائب والعقارات، أو امنح مرآبًا من هناك.",
+"The phone lists at most {0} vehicles, and this save has {1} with your picks.": "يعرض الهاتف {0} مركبة على الأكثر، وفي هذا الحفظ {1} مع اختياراتك.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free.": "تُحتسب أيضًا السيارات المحجوزة والسيارات في المخزن وسيارات الإصدارات التي بانتظار التسليم، لذا لا يمكن إضافة أي سيارة حتى مع وجود أماكن فارغة.",
+"Only with Experimental on": "فقط مع تشغيل الوضع التجريبي",
+"Marks every race won, with the game’s own race results for Hit 'n' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known.": "يضع علامة على كل سباق كفائز، مع نتائج السباقات الخاصة باللعبة لـ Hit 'n' Run VC وAnimal Crackers وسباقات Gellhorn Raceway وMud Club المعروفة معرّفاتها.",
+"Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them.": "يضع علامة على كل مسار كمُطار دون زمنه المرجعي وكل موقع كمُكتشَف، مع النتيجة الخاصة بكل مسار، كما يحفظها حفظ طارت فيه كل المسارات.",
+"Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.": "ظهور المسارات كمكتملة في قائمة المواقع وعلى الخريطة جديد في هذا الإصدار ولم يُختبر على PS5 بعد."
 }

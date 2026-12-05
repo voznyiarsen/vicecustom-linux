@@ -3608,5 +3608,16 @@
 "The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "다운로드한 뒤 클라우드 세이브가 바뀌었습니다. 다시 다운로드하고 편집을 다시 한 뒤 보내세요.",
 "Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "Xbox 클라우드 저장소가 지금 혼잡하거나 중단되었습니다. 몇 분 기다린 뒤 다시 시도하세요.",
 "Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage가 Xbox 클라우드 저장소에 연결하지 못했습니다. 인터넷 연결, VPN 또는 방화벽을 확인한 뒤 다시 시도하세요.",
-"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "모든 파일이 PS5에 도착했지만 PS5가 전송 완료를 확인하지 않았습니다. GTA VI에서 세이브를 불러오세요. 편집 내용이 있으면 끝난 것입니다. 없으면 다시 보내세요. 백업은 안전합니다."
+"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "모든 파일이 PS5에 도착했지만 PS5가 전송 완료를 확인하지 않았습니다. GTA VI에서 세이브를 불러오세요. 편집 내용이 있으면 끝난 것입니다. 없으면 다시 보내세요. 백업은 안전합니다.",
+"The phone lists at most {0} vehicles, and this edit would go past that.": "휴대폰에는 차량이 최대 {0}대까지 표시되는데, 이 편집은 그 수를 넘게 돼요.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too.": "견인된 차, 보관 중인 차, 인도 대기 중인 에디션 차량도 수에 들어가요.",
+"Remove a car under Your garages to add another.": "다른 차를 추가하려면 내 차고에서 차를 한 대 제거하세요.",
+"The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on.": "남은 빈자리는 스토리 은신처의 주차장뿐인데, 그곳은 실험적 기능을 켰을 때만 차를 받아요.",
+"Turn it on under Garages and properties, or give a garage there.": "차고와 부동산에서 켜거나, 거기서 차고를 지급하세요.",
+"The phone lists at most {0} vehicles, and this save has {1} with your picks.": "휴대폰에는 차량이 최대 {0}대까지 표시되는데, 이 세이브에는 선택한 차를 포함해 {1}대가 있어요.",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free.": "견인된 차, 보관 중인 차, 인도 대기 중인 에디션 차량도 수에 들어가서, 빈자리가 있어도 차를 추가할 수 없어요.",
+"Only with Experimental on": "실험적 기능을 켰을 때만",
+"Marks every race won, with the game’s own race results for Hit 'n' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known.": "Hit 'n' Run VC, Animal Crackers, 그리고 ID가 알려진 Gellhorn Raceway와 Mud Club 레이스에 대해 게임 자체의 레이스 결과와 함께 모든 레이스를 우승으로 표시해요.",
+"Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them.": "모든 경로를 비행한 세이브에 담긴 그대로, 각 경로의 결과와 함께 모든 경로를 기준 시간 안에 비행 완료로, 모든 장소를 발견으로 표시해요.",
+"Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.": "장소 목록과 지도에서 경로가 완료로 보이는 것은 이번 버전에서 새로 추가됐고 아직 PS5에서 테스트하지 않았어요."
 }

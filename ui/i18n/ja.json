@@ -3608,5 +3608,16 @@
 "The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "ダウンロード後にクラウドのセーブが変更されました。もう一度ダウンロードし、編集をやり直してから送信してください。",
 "Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "Xbox クラウドストレージが混雑しているか停止しています。数分待ってから、もう一度お試しください。",
 "Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage が Xbox クラウドストレージに接続できませんでした。インターネット接続、VPN、ファイアウォールを確認してから、もう一度お試しください。",
-"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "すべてのファイルが PS5 に届きましたが、PS5 が転送の完了を確認しませんでした。GTA VI でセーブをロードしてください。編集が反映されていれば完了です。反映されていなければ、もう一度送信してください。バックアップは無事です。"
+"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "すべてのファイルが PS5 に届きましたが、PS5 が転送の完了を確認しませんでした。GTA VI でセーブをロードしてください。編集が反映されていれば完了です。反映されていなければ、もう一度送信してください。バックアップは無事です。",
+"The phone lists at most {0} vehicles, and this edit would go past that.": "スマホに表示される車両は最大{0}台で、この編集ではそれを超えてしまいます。",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too.": "押収中の車、保管中の車、納車待ちのエディションの車も数に入ります。",
+"Remove a car under Your garages to add another.": "別の車を追加するには、「あなたのガレージ」で車を1台削除してください。",
+"The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on.": "空いているのはストーリーのセーフハウスの駐車場だけで、そこには「実験的」をオンにしたときしか車を置けません。",
+"Turn it on under Garages and properties, or give a garage there.": "「ガレージと物件」でオンにするか、そこでガレージを付与してください。",
+"The phone lists at most {0} vehicles, and this save has {1} with your picks.": "スマホに表示される車両は最大{0}台で、このセーブには選んだ車を含めて{1}台あります。",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free.": "押収中の車、保管中の車、納車待ちのエディションの車も数に入るため、空きスペースがあっても車を追加できません。",
+"Only with Experimental on": "「実験的」がオンのときのみ",
+"Marks every race won, with the game’s own race results for Hit 'n' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known.": "Hit 'n' Run VC、Animal Crackers、そしてIDが分かっているGellhorn RacewayとMud Clubのレースについて、ゲーム自身のレース結果とともにすべてのレースを勝利済みにします。",
+"Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them.": "ゲームですべてのルートを飛んだセーブと同じように、各ルートの結果とともに、すべてのルートを基準タイム以内で飛行済みに、すべての会場を発見済みにします。",
+"Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.": "会場リストとマップでルートが完了と表示されるのはこのバージョンからで、まだPS5ではテストしていません。"
 }

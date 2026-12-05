@@ -3611,5 +3611,16 @@
 "The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "下载后云存档已发生变化。请重新下载，重做修改后再发送。",
 "Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "Xbox 云存储目前繁忙或不可用。请等几分钟后再试。",
 "Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage 无法连接 Xbox 云存储。请检查网络连接、VPN 或防火墙后再试。",
-"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "所有文件都已到达 PS5，但 PS5 没有确认传输结束。请在 GTA VI 中载入存档：如果修改都在，就完成了。如果没有，请再发送一次。你的备份是安全的。"
+"Every file reached the PS5, but it didn’t confirm the end of the transfer. Load the save in GTA VI: if your edits are there, you’re done. If not, send it again. Your backup is safe.": "所有文件都已到达 PS5，但 PS5 没有确认传输结束。请在 GTA VI 中载入存档：如果修改都在，就完成了。如果没有，请再发送一次。你的备份是安全的。",
+"The phone lists at most {0} vehicles, and this edit would go past that.": "手机最多列出 {0} 辆载具，这次编辑会超过这个数量。",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too.": "被扣押的车、存放中的车和等待交付的版本车辆也计算在内。",
+"Remove a car under Your garages to add another.": "在“你的车库”中移除一辆车，才能添加另一辆。",
+"The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on.": "仅剩的空车位在剧情安全屋的停车场里，只有开启“实验性”时才能停车。",
+"Turn it on under Garages and properties, or give a garage there.": "在“车库和房产”中开启它，或在那里赠送一个车库。",
+"The phone lists at most {0} vehicles, and this save has {1} with your picks.": "手机最多列出 {0} 辆载具，加上你的选择，这个存档有 {1} 辆。",
+"Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free.": "被扣押的车、存放中的车和等待交付的版本车辆也计算在内，因此即使有空车位也无法添加车辆。",
+"Only with Experimental on": "仅在开启“实验性”时",
+"Marks every race won, with the game’s own race results for Hit 'n' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known.": "将每场比赛标记为获胜，并附上游戏自身的比赛结果：Hit 'n' Run VC、Animal Crackers，以及 id 已知的 Gellhorn Raceway 和 Mud Club 比赛。",
+"Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them.": "按照一个所有路线都已飞过的存档的方式，将每条路线标记为在标准时间内飞完、每个场地标记为已找到，并附上每条路线自己的结果。",
+"Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.": "在场地列表和地图上将路线显示为已完成是此版本新增的，尚未在 PS5 上测试。"
 }
