@@ -3594,5 +3594,18 @@
 "Looking for a 3D model…": "Een 3D-model zoeken…",
 "Loading 3D models from GTA VI Explorer is off, and no Save Garage 3D assets address is set.": "3D-modellen laden van GTA VI Explorer staat uit, en er is geen adres voor de 3D-assets van Save Garage ingesteld.",
 "No 3D model is known for this car yet.": "Voor deze auto is nog geen 3D-model bekend.",
-"This car’s game configuration isn’t in the 3D assets yet, so configuration {0} is shown.": "De spelconfiguratie van deze auto zit nog niet in de 3D-assets, dus configuratie {0} wordt getoond."
+"This car’s game configuration isn’t in the 3D assets yet, so configuration {0} is shown.": "De spelconfiguratie van deze auto zit nog niet in de 3D-assets, dus configuratie {0} wordt getoond.",
+"Save Garage couldn’t start inside the Xbox app. Install or update the Xbox app from the Microsoft Store, open it once, then try again.": "Save Garage kon niet starten in de Xbox-app. Installeer of werk de Xbox-app bij via de Microsoft Store, open hem één keer en probeer het opnieuw.",
+"The Xbox app’s sign-in parts are missing or out of date. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again.": "De aanmeldonderdelen van de Xbox-app ontbreken of zijn verouderd. Werk de Xbox-app en Gaming Services bij in de Microsoft Store, start de pc opnieuw op en probeer het opnieuw.",
+"No account is signed in to the Xbox app. Open the Xbox app, sign in with the account that plays GTA VI, then try again.": "Er is geen account aangemeld in de Xbox-app. Open de Xbox-app, meld je aan met het account waarmee je GTA VI speelt en probeer het opnieuw.",
+"The Xbox app is now signed in to a different account. Go back to Sign in and start again.": "De Xbox-app is nu aangemeld met een ander account. Ga terug naar Aanmelden en begin opnieuw.",
+"The Xbox app didn’t answer in time. Open the Xbox app, check that you’re signed in, then try again.": "De Xbox-app reageerde niet op tijd. Open de Xbox-app, controleer of je bent aangemeld en probeer het opnieuw.",
+"The Xbox app couldn’t sign you in for Save Garage. Open the Xbox app, sign out and back in, then try again.": "De Xbox-app kon je niet aanmelden voor Save Garage. Open de Xbox-app, meld je af en weer aan en probeer het opnieuw.",
+"The connection to the Xbox app closed. Go back to Sign in, then try again.": "De verbinding met de Xbox-app is gesloten. Ga terug naar Aanmelden en probeer het opnieuw.",
+"The Xbox app couldn’t sign the request. Open the Xbox app, sign out and back in, then try again.": "De Xbox-app kon het verzoek niet ondertekenen. Open de Xbox-app, meld je af en weer aan en probeer het opnieuw.",
+"Xbox cloud storage refused this account. Check that it’s the account that owns and plays GTA VI, then sign in again.": "Xbox-cloudopslag heeft dit account geweigerd. Controleer of dit het account is dat GTA VI bezit en speelt, en meld je opnieuw aan.",
+"Xbox cloud storage has no GTA VI saves for this account. Play GTA VI on the Xbox while online, save once, wait a minute for it to sync, then try again.": "Xbox-cloudopslag heeft geen GTA VI-saves voor dit account. Speel GTA VI online op de Xbox, sla één keer op, wacht een minuut tot het gesynchroniseerd is en probeer het opnieuw.",
+"The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "De cloudsave is gewijzigd nadat je hem hebt gedownload. Download hem opnieuw, doe je bewerkingen opnieuw en verstuur hem dan.",
+"Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "Xbox-cloudopslag is nu druk of niet bereikbaar. Wacht een paar minuten en probeer het opnieuw.",
+"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage kon Xbox-cloudopslag niet bereiken. Controleer je internetverbinding, vpn of firewall en probeer het opnieuw."
 }

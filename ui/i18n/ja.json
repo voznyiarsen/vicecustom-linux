@@ -3594,5 +3594,18 @@
 "Looking for a 3D model…": "3D モデルを探しています…",
 "Loading 3D models from GTA VI Explorer is off, and no Save Garage 3D assets address is set.": "GTA VI Explorer からの 3D モデルの読み込みはオフで、Save Garage の 3D アセットのアドレスも設定されていません。",
 "No 3D model is known for this car yet.": "この車の 3D モデルはまだ見つかっていません。",
-"This car’s game configuration isn’t in the 3D assets yet, so configuration {0} is shown.": "この車のゲームのコンフィグはまだ 3D アセットにないため、コンフィグ {0} を表示しています。"
+"This car’s game configuration isn’t in the 3D assets yet, so configuration {0} is shown.": "この車のゲームのコンフィグはまだ 3D アセットにないため、コンフィグ {0} を表示しています。",
+"Save Garage couldn’t start inside the Xbox app. Install or update the Xbox app from the Microsoft Store, open it once, then try again.": "Save Garage を Xbox アプリ内で起動できませんでした。Microsoft Store から Xbox アプリをインストールまたは更新し、一度開いてから、もう一度お試しください。",
+"The Xbox app’s sign-in parts are missing or out of date. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again.": "Xbox アプリのサインイン用コンポーネントがないか、古くなっています。Microsoft Store で Xbox アプリと Gaming Services を更新し、PC を再起動してから、もう一度お試しください。",
+"No account is signed in to the Xbox app. Open the Xbox app, sign in with the account that plays GTA VI, then try again.": "Xbox アプリにサインインしているアカウントがありません。Xbox アプリを開き、GTA VI をプレイしているアカウントでサインインしてから、もう一度お試しください。",
+"The Xbox app is now signed in to a different account. Go back to Sign in and start again.": "Xbox アプリが別のアカウントでサインインしています。サインインに戻ってやり直してください。",
+"The Xbox app didn’t answer in time. Open the Xbox app, check that you’re signed in, then try again.": "Xbox アプリが時間内に応答しませんでした。Xbox アプリを開き、サインインしていることを確認してから、もう一度お試しください。",
+"The Xbox app couldn’t sign you in for Save Garage. Open the Xbox app, sign out and back in, then try again.": "Xbox アプリで Save Garage 用にサインインできませんでした。Xbox アプリを開き、サインアウトしてもう一度サインインしてから、お試しください。",
+"The connection to the Xbox app closed. Go back to Sign in, then try again.": "Xbox アプリとの接続が切れました。サインインに戻ってから、もう一度お試しください。",
+"The Xbox app couldn’t sign the request. Open the Xbox app, sign out and back in, then try again.": "Xbox アプリがリクエストに署名できませんでした。Xbox アプリを開き、サインアウトしてもう一度サインインしてから、お試しください。",
+"Xbox cloud storage refused this account. Check that it’s the account that owns and plays GTA VI, then sign in again.": "Xbox クラウドストレージがこのアカウントを拒否しました。GTA VI を所有しプレイしているアカウントか確認してから、もう一度サインインしてください。",
+"Xbox cloud storage has no GTA VI saves for this account. Play GTA VI on the Xbox while online, save once, wait a minute for it to sync, then try again.": "このアカウントの Xbox クラウドストレージに GTA VI のセーブがありません。Xbox でオンラインのまま GTA VI をプレイして一度セーブし、同期まで 1 分待ってから、もう一度お試しください。",
+"The cloud save changed after you downloaded it. Download it again, redo your edits, then send.": "ダウンロード後にクラウドのセーブが変更されました。もう一度ダウンロードし、編集をやり直してから送信してください。",
+"Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.": "Xbox クラウドストレージが混雑しているか停止しています。数分待ってから、もう一度お試しください。",
+"Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.": "Save Garage が Xbox クラウドストレージに接続できませんでした。インターネット接続、VPN、ファイアウォールを確認してから、もう一度お試しください。"
 }
