@@ -638,6 +638,7 @@ More answers, named after the exact messages the app shows, are in the
 | Problem | Fix |
 |---|---|
 | The PS5 doesn't list Save Garage Pairing | Check the PS5 and computer are on the same network, and that your firewall allows TCP 1004-1005 and UDP 1006 from the PS5. |
+| The PS5 says it can't find the other console (CE-112025-1) when pairing | The PS5 couldn't reach this computer. On Windows, set the network to **Private** and allow Python through the firewall on private networks. Check that your firewall allows TCP 1004-1005 and UDP 1006 from the PS5 (on Linux, see [Linux notes](#linux-notes)). Keep the PS5 and the computer on the same home network: no guest Wi-Fi, no VPN on the computer and no client isolation on the router. Open Data Transfer on the PS5 within 5 minutes of clicking **Start pairing**, because pairing waits only that long. |
 | Pairing or sending fails at once with a permission error | On Linux, ports below 1024 need permission. See [Linux notes](#linux-notes). |
 | Ports 1004 to 1006 are in use | Close any other save-transfer tool or second copy of Save Garage. |
 | The PS5 says there's nothing to transfer (CE-120064-3), or sending back says "The PS5 stopped before any file arrived" | A GTA VI save is still on the console. Delete it, then open Data Transfer again. The Japan-only PS5 Digital Edition 日本語専用 can also refuse a send-back for another reason: from 1.37.0, download once, even if no GTA VI save is found, then send back again. |
@@ -665,6 +666,19 @@ keeps those for root. Allow them while you use Save Garage, and set it back afte
 ```sh
 sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1004
 sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1024
+```
+
+If a firewall is on, also let the PS5 reach those ports. With ufw:
+
+```sh
+sudo ufw allow 1004:1005/tcp
+sudo ufw allow 1006/udp
+```
+
+With firewalld (add `--permanent` to keep the rule after a restart, then run `sudo firewall-cmd --reload`):
+
+```sh
+sudo firewall-cmd --add-port=1004-1005/tcp --add-port=1006/udp
 ```
 
 To use the editor from another device on your network, start it with your computer's address, for example
