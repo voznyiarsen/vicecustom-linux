@@ -126,7 +126,7 @@ class TheShowroom(unittest.TestCase):
         self.assertIn('function rgbOnly(geo)', js)                                     # COLOR_0's alpha mask is dropped
         self.assertIn('clearcoat: 1, clearcoatRoughness: 0.03', js)
         self.assertIn('THREE.ACESFilmicToneMapping', js)
-        self.assertIn('function studio()', js)
+        self.assertIn('RoomEnvironment', js)
         self.assertIn("role === 'decal'", js)
         self.assertIn('getMaxAnisotropy', js)
         self.assertNotIn('—', js)

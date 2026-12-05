@@ -328,7 +328,8 @@ def read(b):
     slot, what adding it on its own would do ('state': 'add' into an empty outfit slot, 'has' when an outfit slot holds
     it already, at 'at', or 'slot_in_use' when there is no room: every outfit slot holds another outfit, or LIMIT do),
     'tested' (confirmed on a PS5: every 'leonida' one, and the bundled ones outfitdata marks), 'notes' (what that
-    testing showed, short English phrases, or []) and its garments, each with
+    testing showed, short English phrases, or []), 'gameOutfit' (the game's own outfit id it was built from, for the
+    whole look in 3D; None for the others) and its garments, each with
     'catalog' (clothing the Wardrobe can add to this character), 'owned' (in its inventory; None when the inventory can't
     be read) and the name a hash search found ('n', for garments the catalogue doesn't name). Per character also the
     room for more outfits ('free': the empty listed outfit slots an add may fill, at most LIMIT less the slots in use),
@@ -383,7 +384,7 @@ def read(b):
             at = _at(recs, o) if recs else None
             c['outfits'].append({'id': oid, 'name': o['name'], 'variant': o.get('variant'), 'number': n, 'label': o['label'],
                                  'slot': o['slot'], 'src': o['src'], 'tested': o['src'] == 'leonida' or bool(o.get('tested')),
-                                 'notes': list(o.get('notes', ())),
+                                 'notes': list(o.get('notes', ())), 'gameOutfit': o.get('gameOutfit'),
                                  'state': _state(recs, o) if recs else None, 'at': None if at is None else '%08x' % at,
                                  'garments': garments})
         if recs:                                            # each outfit slot's occupancy, for the clear/replace controls

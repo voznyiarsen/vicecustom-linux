@@ -211,22 +211,20 @@ Only the ten ordinary ammo types with known full loads are offered (`pistol`, `r
 
 Notes on garments, as data (engine/garments.py, read only, the same for every save): every garment the app knows, the bundled
 saved outfits with their garments, the StateName words and the categories. Nothing here is used to decide what an edit
-writes. A garment carries the name of one 3D model file (`link`) for a link to that model's page on GTA VI Explorer
-(`explorer.item` + `link`), which shows the model in a colour the site picked. No picture is bundled. The Wardrobe shows
-the links (3D, or 3D? for a candidate), the 3D outfit links and the notes; the links open in a new tab.
+writes. No picture, model or link to another site is bundled (from 1.51.0 a garment's 3D model comes from Save
+Garage's own models, `GET /api/models3d`). The Wardrobe shows the notes.
 
 ```jsonc
 {
   "garments": [{"id": "5d61ba5b", "label": "Fishnet stockings", "name": "garment_s01_basebottomstights_fr1_002_001",
                 "nameFrom": "search", "grade": "confirmed", "type": "basebottomstights", "body": "fr1", "model": "002",
                 "colour": "001", "cat": "underwear", "kind": "clothing", "who": ["lucia"], "slot": "75eb6957",
-                "tags": ["edited"], "inCatalogue": true, "note": "…", "link": "basebottomstights_fr1_002_stockings_lw_long_full"}, …],
+                "tags": ["edited"], "inCatalogue": true, "note": "…"}, …],
   "outfits": [{"id": "j-880274e1", "who": "jason", "name": "Jumpsuit", "slot": "880274e1",
-               "kits": [["fe635241", "44e21c90"], …], "explorer": [169, 4, 4]}, …],
+               "kits": [["fe635241", "44e21c90"], …]}, …],
   "states": {"44e21c90": "base", "026594cd": "down", …},
   "slots": {"75eb6957": "slotid_wardrobe_undergarments_lower", …},
-  "categories": ["tops", …, "piercings", "costume"],
-  "explorer": {"item": "https://six.mics.dev/clothes?item=", "outfit": "https://six.mics.dev/customize?who={who}&outfit={n}"}
+  "categories": ["tops", …, "piercings", "costume"]
 }
 ```
 
@@ -237,11 +235,9 @@ colour of the same model named too, or not), or from the hand-checked notes `con
 reading for has no `grade` and the label "Costume piece". `model` and `colour` are the two
 numbers of the name; `who` the characters that can have it (the catalogue's, else the bundled outfits', else the name's
 body code). `outfits` lists the bundled outfits that hold the garment and `states` the StateNames they use.
-`candidates` (on a few costume pieces) are model files it may be, never shown as its own. `hidesOutfit` lists the
+`hidesOutfit` lists the
 characters for whom a PS5 showed the garment hiding a whole saved outfit (`equip.HIDES`); the Outfit editor and Equip
-item by hash refuse it for them (`hides_outfit`). An outfit's `explorer` is
-[the game outfit number on GTA VI Explorer whose models include every named garment of it, the named garments, all its
-garments]: a candidate, as unnamed pieces are not compared.
+item by hash refuse it for them (`hides_outfit`).
 
 ## GET /api/outfit-art
 
@@ -260,22 +256,50 @@ the new list, and only this computer (a client SAVEGARAGE_ALLOW lets in gets 403
 
 ## GET /api/models3d
 
-View in 3D (`engine/models3d.py`, the page's `ui/viewer3d.js`). Static, no save needed, nothing written:
+Every 3D view (`engine/models3d.py`, the page's `ui/viewer3d.js`, `ui/garage3d.js`). Static, no save needed, nothing
+written, nothing fetched by the engine. One source: Save Garage's own 3D models (1.51.0 removed GTA VI Explorer, its
+proxy `GET /api/models3d/file`, its setting and `POST /api/models3d/settings`):
 
 ```json
 {"feature": "models3d",
- "six": {"on": true, "origin": "https://six.mics.dev", "pageItem": "https://six.mics.dev/clothes?item=",
-         "garments": {"<drawable>": ["<file>", <bytes>]}, "vehicles": {"<model hash>": ["<file>", <bytes>, "<page path>"]}},
- "assets": {"base": ""},
+ "assets": {"base": "https://savegarage.dev/assets3d/", "default": "https://savegarage.dev/assets3d/"},
  "source": "..."}
 ```
 
-- `six`: GTA VI Explorer's model files (`engine/models3ddata.py`, from `tools/gen_models3d.py`). `garments` is keyed by
-  the drawable `garmentdata.LINKS` links to (`/api/garments` gives it as a garment's `link`, or `candidates`, which stay
-  "possible" models); `vehicles` by model hash, for the models whose hash the site gives as well. `on` is the setting
-  (config.json `"models3d": {"six": false}` turns it off; then the page only links to the site).
-- `assets.base`: where the Save Garage assets are (config.json `"models3d": {"assetsBase": "https://.../"}`), or `""`
-  (off, the default). The page reads `<base>manifest.json` itself:
+- `assets.base`: where the models are: `https://savegarage.dev/assets3d/` (`default`) unless config.json
+  `"models3d": {"assetsBase": "https://.../"}` names another address (testing only: an `https://` folder, or
+  `http://127.0.0.1:<port>/` and `http://localhost:<port>/`), or `""` (3D off). There is no setting in the page. The
+  page reads `<base>manifest.json` itself. Without an engine (the savegarage.dev demo) the page tries `/assets3d/` on
+  its own site.
+
+  From 1.51.0 the manifest is the web3d export's, `"format": "save-garage-web3d/1"`:
+
+```json
+{"format": "save-garage-web3d/1",
+ "characters": {"lucia": {"base": {"file": "characters/lucia/base.glb", "bytes": 664712, "body_shape": "63c708e9",
+                                   "mesh_layers": {"<drawable GUID>": "<layer hash>"}},
+                          "hair": {"file": "characters/lucia/base_hair.glb", "bytes": 464696},
+                          "poses": {"named_heavy": {"file": "characters/lucia/poses/named_heavy.json", "bytes": 9000}}}},
+ "garments": [{"item_id": "0db60faf", "character": "lucia", "slot": "top", "layer": "15793985",
+               "hides": [["<layer hash>", "<64 hex digits>"]], "preset_rgb": [245, 240, 215], "strand_hair": false,
+               "file": "wardrobe/lucia/0db60faf_9dd9261fe427abf9.glb", "bytes": 91140,
+               "hd": {"file": "hd/wardrobe/lucia/0db60faf_9dd9261fe427abf9.glb", "bytes": 300000}}],
+ "garments_by_item": {"lucia:0db60faf": [0]},
+ "looks": {"lucia": [{"outfit_id": "fe59f3f4", "hd": {"file": "hd/looks/lucia/217.glb", "bytes": 2500000,
+                                                       "hair": {"file": "hd/looks/lucia/217_hair.glb"}}}]}}
+```
+
+  The 3D outfit view (Outfit editor, Saved outfits) loads the character's base, binds each worn garment to its bones by
+  name (a bone is shared only when its rest pose and parent match; the others are grafted under their parent), hides
+  the triangles other worn pieces cover (`COLOR_1` regions against the `hides` masks of the mesh's layer), and adds the
+  base hair unless strand hair is worn. Dress in 3D (an outfit slot in the Outfit editor) lists the manifest's
+  garments per `slot` and drawable, each item id a colour (its `preset_rgb` the swatch); a pick is an Outfit editor
+  draft change like any other (same Check, refusals and Undo). A body shape is a pose: per bone glTF TRS over the base's rest pose. Saved
+  outfits built from the game's own outfit (`gameOutfit`) show that whole look instead, on High detail. Quality: `hd`
+  files on High detail (the default on a computer), the web tier on Light (the default on a phone, a small screen or a
+  slow connection); the pick is kept in the browser. Colours are baked into the files; `preset_rgb` is applied only
+  to a garment marked `"colours_baked": false`. Files use EXT_meshopt_compression, which the page decodes with
+  meshoptimizer's plain-JavaScript decoder (no WASM, no worker). The earlier flat layout below is still read:
 
 ```json
 {"version": 1,
@@ -287,7 +311,8 @@ View in 3D (`engine/models3d.py`, the page's `ui/viewer3d.js`). Static, no save 
 
   `file` is a path under the base (no `..`, ending in `.glb`); `tint` is `#rrggbb` or `[r, g, b]`. A base is a skinned
   body: the page binds a skinned garment to its bones by name. `paint` lists parts of the material names that are the
-  paint. The host must allow the page's origin (CORS).
+  paint. The host must allow the page's origin (CORS): savegarage.dev sends `Access-Control-Allow-Origin: *` for
+  /assets3d/. `tools/serve_assets3d.py <folder>` serves a local copy on 127.0.0.1 for testing.
 
   Since 1.51.0 the page also reads the web3d export's format, `"format": "save-garage-web3d/1"` (`ui/garage3d.js`
   readGarage, the Garage's 3D editor and View in 3D): `vehicles` keyed by model hash, each a `body` (files always shown),
@@ -296,7 +321,7 @@ View in 3D (`engine/models3d.py`, the page's `ui/viewer3d.js`). Static, no save 
   Materials named `*#paint` are the body paint. A high-detail tier, when the export adds one, is read from a vehicle's
   `hd` (or `tiers.hd`) as another `body` and `pieces` with the same keys; a piece it lacks comes from the web tier. These
   files are meshopt-compressed (`EXT_meshopt_compression`): the page decodes them with meshoptimizer's decoder
-  (`ui/vendor/meshoptimizer`), and only these: GTA VI Explorer's files are still refused with it.
+  (`ui/vendor/meshoptimizer`, the plain-JavaScript reference decoder: no WebAssembly), and only these.
 
   Since 1.51.0 the Teleport tab's 3D map also reads `<base>map/manifest.json`, when there is one: the game's distant
   city models, in 1024 m tiles, which it loads near the camera in place of its own building boxes (without them, or
@@ -314,29 +339,13 @@ View in 3D (`engine/models3d.py`, the page's `ui/viewer3d.js`). Static, no save 
   already in world space. The tiles Save Garage hosts are GTA VI Explorer's world3d `slod4` models (six.mics.dev, by
   Mic Scripts), repacked with their pictures inside each file: 215 tiles, about 25 MB.
 
-### GET /api/models3d/file?f=<file>
-
-One of GTA VI Explorer's files, fetched now from `https://six.mics.dev/explorer/assets/glb/<file>` (curl, HTTPS only,
-no redirects, the user's proxy, at most 48 MB, two at a time) and handed on as `model/gltf-binary` with
-`Cache-Control: private, max-age=604800`, so only the browser's cache keeps it. `<file>` must be one
-`models3ddata.py` lists. The site sends no CORS headers, so the page can't read its files itself. Every file is
-checked first (`check_glb`): glTF 2.0 binary, every buffer and image inside the file (no URI), no extension that needs
-a decoder (Draco, meshopt, Basis). Errors: `models3d_off` (403, the setting is off), `models3d_unknown` (404),
-`models3d_bad`, `models3d_too_large`, `models3d_offline` (502).
-
-### POST /api/models3d/settings
-
-`{"six": false}` and/or `{"assetsBase": "https://host/folder/"}` (or `""`); answers `{"six": …, "assetsBase": …}`.
-`assetsBase` must be an `https://` address of a folder, with no query, fragment or user name (`http://127.0.0.1:<port>/`
-and `http://localhost:<port>/` too, for testing). The page's Content-Security-Policy, sent with the page, lets it
-connect to that origin alone, so a change takes effect when the page reloads.
-
 ### The page's Content-Security-Policy
 
 `index.html` is sent with `default-src 'self'; script-src 'self' '<hash of its import map>'; style-src 'self'
 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: [the Save Garage assets origin,
 while set]; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`. `blob:` is how the viewer
-reads a model's own pictures; GTA VI Explorer is never listed, as this server fetches its files.
+reads a model's own pictures (the 3D viewer reads them as `<img>` from `blob:`). No eval and no WebAssembly: the meshopt
+decoder is plain JavaScript.
 
 ## GET /api/items/catalog
 

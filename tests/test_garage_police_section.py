@@ -23,9 +23,9 @@ import models3d
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TESTED = {"Police '19 Buffalo", 'Police Tempesta', 'Enforcer Coquette', 'Valiant Tempesta', "Police '19 Buffalo slicktop (config 7)"}
-MESHOPT = {   # npm meshoptimizer 1.1.1 (integrity sha512-oRFNWJRDA/WTrVj7NWvqa5HqE1t9MYDj2VaWirQCzCCrAd2GHrqR/sQezCxiWATPNlKTcRaPRHPJwIRoPBAp5g==)
+MESHOPT = {   # npm meshoptimizer 1.3.0: its plain-JavaScript reference decoder (no WebAssembly)
     'LICENSE.md': 'f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26',
-    'meshopt_decoder.mjs': 'd428e73a000057c6c94bfcedc3412d0c2dc14ca8800e88553aab05113ad2bf19',
+    'meshopt_decoder_reference.js': '207f64595be3d5d0c0d728a981673c3fee8b4d9e671341831d556485d96de8dc',
 }
 
 
@@ -97,13 +97,14 @@ class TheAddsAreTheSame(unittest.TestCase):
 
 
 class ThePolicy(unittest.TestCase):
-    def test_wasm_only_with_the_assets(self):
+    def test_no_wasm_or_eval_even_with_the_assets(self):
+        # the meshopt decoder is plain JavaScript: the policy never needs 'wasm-unsafe-eval'
         html = (ROOT / 'ui' / 'index.html').read_bytes()
-        off = dict(p.split(' ', 1) for p in models3d.page_csp(html, {}).split('; '))
+        off = dict(p.split(' ', 1) for p in models3d.page_csp(html, {'models3d': {'assetsBase': ''}}).split('; '))
         self.assertNotIn('wasm', off['script-src'])
         on = dict(p.split(' ', 1) for p in models3d.page_csp(html, {'models3d': {'assetsBase': 'https://savegarage.dev/web3d/'}}).split('; '))
-        self.assertIn("'wasm-unsafe-eval'", on['script-src'])
-        self.assertNotIn("'unsafe-eval'", on['script-src'].replace("'wasm-unsafe-eval'", ''))
+        self.assertNotIn('wasm', on['script-src'])
+        self.assertNotIn('eval', on['script-src'])
         self.assertEqual((on['worker-src'], on['connect-src']), ("'none'", "'self' blob: https://savegarage.dev"))
         # GTA VI Explorer's files still never pass with meshopt
         self.assertIn('EXT_meshopt_compression', models3d.NEEDS_DECODER)
@@ -117,7 +118,7 @@ class Vendored(unittest.TestCase):
 
     def test_viewer_decodes_only_assets(self):
         js = (ROOT / 'ui' / 'viewer3d.js').read_text('utf-8')
-        self.assertIn("import('./vendor/meshoptimizer/meshopt_decoder.mjs')", js)
+        self.assertIn("from './vendor/meshoptimizer/meshopt_decoder_reference.js'", js)
         self.assertIn('checkGlb(buf, {meshopt})', js)
         self.assertIn("{meshopt: !!src?.meshopt}", js)
         self.assertNotIn('useWorkers', js)

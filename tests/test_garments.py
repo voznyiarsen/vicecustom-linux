@@ -48,10 +48,9 @@ class Names(unittest.TestCase):
         for name, _ in G.FOUND.values():
             self.assertIn(PATTERN.match(name).group(1), types)
 
-    def test_links_belong_to_the_model(self):
-        for key, drawable in G.LINKS.items():
-            t, body, model = key.rsplit('_', 2)
-            self.assertRegex(drawable, r'^(?:s01_|sc_|cs_|player_story000_0[01]_)?%s_%s_%s_' % (t, body, model))
+    def test_no_links_to_other_sites(self):
+        # 1.51.0: 3D comes from Save Garage's own models only; no GTA VI Explorer page addresses are bundled
+        self.assertFalse(hasattr(G, 'LINKS') or hasattr(G, 'OUTFIT_LINKS'))
 
 
 class Priority(unittest.TestCase):
@@ -67,7 +66,6 @@ class Priority(unittest.TestCase):
         g = self.g['5d61ba5b']
         self.assertEqual(g['name'], 'garment_s01_basebottomstights_fr1_002_001')
         self.assertEqual((g['label'], g['grade'], g['who'], g['cat']), ('Fishnet stockings', 'confirmed', ['lucia'], 'underwear'))
-        self.assertTrue(g['link'].startswith('basebottomstights_fr1_002_stockings'))
 
     def test_mission_pieces_named(self):
         self.assertEqual(self.g['4df03376']['name'], 'garment_s01_shoessneakers_fr1_050_012')
@@ -95,7 +93,6 @@ class Priority(unittest.TestCase):
                 self.assertEqual((g['name'], g['nameFrom']), ('garment_tapepasties_fr1_002_002_001', 'outfits'))
             else:
                 self.assertNotIn('name', g, h)              # unnamed: nothing pretends otherwise
-            self.assertNotIn('link', g, h)                  # a candidate model is never the garment's own link
             if h in ('fc317d49', 'bdfb6b05', 'e91b96f1', '5fbc5b9f', '5981b546', '11a1bdcf'):   # seen on a PS5
                 self.assertEqual(g['grade'], 'ps5', h)
             else:                                           # no reading at all: no grade, the generic label
@@ -118,10 +115,11 @@ class Priority(unittest.TestCase):
         self.assertTrue({g['cat'] for g in self.b['garments']} <= set(self.b['categories']))
 
     def test_no_pictures_in_the_garments(self):
-        # no 3D file and no picture anywhere, only links
+        # no 3D file, no picture and no link to another site anywhere
         self.assertNotRegex(json.dumps(self.b), r'\.glb\b')
         self.assertNotRegex(json.dumps(self.b['garments']), r'\.(?:webp|png|jpe?g|glb)\b')
-        self.assertEqual(set(self.b['explorer']), {'item', 'outfit'})
+        self.assertNotIn('explorer', self.b)
+        self.assertNotIn('six.mics.dev', json.dumps(self.b))
 
 
 class EngineUntouched(unittest.TestCase):
