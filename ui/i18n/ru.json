@@ -3160,5 +3160,10 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Что меняется: один шаг сюжетного потока (0x377F9929) возвращается из списка завершённых шагов в список активных, со счётчиком активаций {0} и без сработавших результатов. Больше в сохранении ничего не меняется: ни миссии, ни деньги, ни гонорар, ни контакты, ни таймеры.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "После загрузки сохранения: переключись на Лусию и походи {0}-{1} минуты. Рауль должен позвонить, затем Лусия звонит Джейсону и появляется метка Meet Raul. Сохрани копию застрявшего сохранения.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Это сохранение застряло не так, как исправляет это исправление, поэтому оно остаётся как есть.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage не знает это исправление сюжета. Перезагрузи страницу и попробуй снова."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage не знает это исправление сюжета. Перезагрузи страницу и попробуй снова.",
+"Experimental": "Экспериментально",
+"Tested on a PS5 by someasshole": "Проверено на PS5 пользователем someasshole",
+"Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "Собрано способом TwistIt на той PS5. Способ, которым его добавляет Save Garage, ещё не проверен.",
+"One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "Одна из собственных полицейских машин игры (из её набора Law & Order), по исследованию someasshole. Добавляется как полицейский вид, без трекера, который ей даёт игра. Только при включённом режиме «Экспериментально».",
+"That police car isn’t one Save Garage can add for this model.": "Save Garage не может добавить эту полицейскую машину для этой модели."
 }

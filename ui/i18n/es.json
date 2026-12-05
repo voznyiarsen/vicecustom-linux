@@ -3160,5 +3160,10 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Qué cambia: un paso del flujo de la historia (0x377F9929) pasa de la lista de pasos terminados a la de pasos activos, con un contador de activación de {0} y ningún resultado activado. Nada más cambia en la partida: ni misiones, ni dinero, ni honorarios, ni contactos, ni temporizadores.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "Después de cargar la partida: cambia a Lucia y camina durante {0} a {1} minutos. Raul debería llamar, luego Lucia llama a Jason y aparece el marcador Meet Raul. Guarda una copia de la partida atascada.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Esta partida no está atascada de la forma que repara este arreglo, así que se queda como está.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage no conoce este arreglo de la historia. Recarga la página y vuelve a intentarlo."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage no conoce este arreglo de la historia. Recarga la página y vuelve a intentarlo.",
+"Experimental": "Experimental",
+"Tested on a PS5 by someasshole": "Probado en una PS5 por someasshole",
+"Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "Construido al modo de TwistIt en esa PS5. La forma en que Save Garage lo añade aún no está probada.",
+"One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "Uno de los coches de policía del propio juego (de su set Law & Order), según la investigación de someasshole. Se añade como el aspecto de policía, sin el rastreador que le pone el juego. Solo con Experimental activado.",
+"That police car isn’t one Save Garage can add for this model.": "Save Garage no puede añadir ese coche de policía para este modelo."
 }

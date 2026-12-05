@@ -3160,5 +3160,10 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Co się zmienia: jeden krok przebiegu fabuły (0x377F9929) wraca z listy ukończonych kroków na listę aktywnych, z licznikiem aktywacji {0} i bez wywołanych wyników. Nic innego w zapisie się nie zmienia: żadna misja, pieniądze, honorarium, kontakt ani licznik czasu.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "Po wczytaniu zapisu: przełącz się na Lucię i pochodź przez {0}-{1} minuty. Raul powinien zadzwonić, potem Lucia dzwoni do Jasona i pojawia się znacznik Meet Raul. Zachowaj kopię zablokowanego zapisu.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Ten zapis nie utknął w sposób, który naprawia ta poprawka, więc zostaje bez zmian.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage nie zna tej poprawki fabuły. Odśwież stronę i spróbuj ponownie."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage nie zna tej poprawki fabuły. Odśwież stronę i spróbuj ponownie.",
+"Experimental": "Eksperymentalne",
+"Tested on a PS5 by someasshole": "Przetestowane na PS5 przez someasshole",
+"Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "Zbudowane na tej PS5 sposobem TwistIt. Sposób, w jaki dodaje je Save Garage, nie jest jeszcze przetestowany.",
+"One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "Jeden z własnych radiowozów gry (z jej zestawu Law & Order), według badań someasshole. Dodawany jak wygląd policyjny, bez lokalizatora, który daje mu gra. Tylko z włączoną opcją Eksperymentalne.",
+"That police car isn’t one Save Garage can add for this model.": "Save Garage nie może dodać tego radiowozu dla tego modelu."
 }

@@ -3160,5 +3160,10 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "Wat er verandert: één stap in het verhaalverloop (0x377F9929) gaat van de lijst met afgeronde stappen terug naar de lijst met actieve stappen, met een activeringsteller van {0} en zonder geactiveerde resultaten. Verder verandert er niets in de savegame: geen missie, geld, honorarium, contact of timer.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "Na het laden van de savegame: wissel naar Lucia en loop {0} tot {1} minuten rond. Raul zou moeten bellen, daarna belt Lucia Jason en verschijnt de markering Meet Raul. Bewaar een kopie van de vastgelopen savegame.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "Deze savegame zit niet vast op de manier die deze fix herstelt, dus hij blijft zoals hij is.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage kent deze verhaalfix niet. Laad de pagina opnieuw en probeer het nog eens."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage kent deze verhaalfix niet. Laad de pagina opnieuw en probeer het nog eens.",
+"Experimental": "Experimenteel",
+"Tested on a PS5 by someasshole": "Getest op een PS5 door someasshole",
+"Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "Op die PS5 op de manier van TwistIt gebouwd. De manier waarop Save Garage hem toevoegt, is nog niet getest.",
+"One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "Een van de eigen politieauto’s van de game (uit de Law & Order-set), uit onderzoek van someasshole. Toegevoegd zoals de politielook, zonder de tracker die de game erin zet. Alleen met Experimenteel aan.",
+"That police car isn’t one Save Garage can add for this model.": "Die politieauto kan Save Garage niet toevoegen voor dit model."
 }

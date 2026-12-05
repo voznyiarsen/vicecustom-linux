@@ -3160,5 +3160,10 @@
 "What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of {0} and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.": "바뀌는 내용: 스토리 흐름 단계 하나(0x377F9929)가 완료 목록에서 활성 목록으로 돌아가며, 활성화 횟수는 {0}, 발생한 결과는 없음으로 설정됩니다. 세이브의 다른 것은 바뀌지 않아요: 미션, 돈, 수임료, 연락처, 타이머 모두 그대로예요.",
 "After loading the save: switch to Lucia and walk around for {0} to {1} minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.": "세이브를 불러온 뒤: Lucia로 전환하고 {0}~{1}분 동안 돌아다니세요. Raul이 전화하고, 이어서 Lucia가 Jason에게 전화하며 Meet Raul 마커가 나타날 거예요. 막힌 세이브의 사본은 보관해 두세요.",
 "This save isn’t stuck the way this fix repairs, so it is left as it is.": "이 세이브는 이 수정이 고치는 방식으로 막혀 있지 않아서 그대로 둡니다.",
-"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage가 이 스토리 수정을 알지 못해요. 페이지를 새로고침한 뒤 다시 시도하세요."
+"Save Garage doesn’t know this story fix. Reload the page and try again.": "Save Garage가 이 스토리 수정을 알지 못해요. 페이지를 새로고침한 뒤 다시 시도하세요.",
+"Experimental": "실험적",
+"Tested on a PS5 by someasshole": "someasshole이 PS5에서 테스트함",
+"Built TwistIt’s way on that PS5. The way Save Garage adds it is not tested yet.": "그 PS5에서는 TwistIt 방식으로 만들었습니다. Save Garage가 추가하는 방식은 아직 테스트되지 않았습니다.",
+"One of the game’s own police cars (its Law & Order set), from research by someasshole. Added the police look’s way, without the tracker the game gives it. Only with Experimental on.": "게임 자체의 경찰차 중 하나(Law & Order 세트)로, someasshole의 조사에서 가져왔습니다. 경찰 외형과 같은 방식으로, 게임이 다는 추적기 없이 추가됩니다. 실험적 기능을 켰을 때만 가능합니다.",
+"That police car isn’t one Save Garage can add for this model.": "Save Garage는 이 모델에 그 경찰차를 추가할 수 없습니다."
 }
