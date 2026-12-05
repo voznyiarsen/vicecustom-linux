@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -15,8 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'vendor'))
 import app
 import xboxsave as X
 from xbox_cloud import backup, uploads, workspaces
-from xbox_cloud.common import ToolError
+from xbox_cloud.common import GTA6_TITLE_ID, ToolError, require_gta6
 from xbox_cloud.controller import Controller, gta_vi
+from xbox_cloud import discovery, native_bridge, transport
 from test_xboxsave import KEYS, sample_jsav, template, jsav_like, section, SCRIPT
 from test_money_cash import save as cash_save
 
@@ -29,7 +31,7 @@ def story_jsav(cash=12):
 
 class MemoryStorage:
     def __init__(self):
-        self.target = {'xuid': '1000', 'title_id': '2000', 'scid': str(uuid.UUID(int=1)),
+        self.target = {'xuid': '1000', 'title_id': GTA6_TITLE_ID, 'scid': '00000000-0000-0000-0000-00007952987a',
                        'pfn': 'Example.Game_0000000000000', 'name': 'Grand Theft Auto VI'}
         self.identity = SimpleNamespace(xuid='1000', validate=lambda: None)
         self.http = SimpleNamespace(audit=SimpleNamespace(environment='mock'), mock=True, close=lambda: None)
@@ -186,10 +188,12 @@ class CloudRoundTrips(unittest.TestCase):
     def test_repeated_local_backup_uses_distinct_timestamp_folders(self):
         self.c.download()
         result = SimpleNamespace(returncode=0, stdout=str(self.data/'exports'))
-        with patch('xbox_cloud.controller.subprocess.run', return_value=result):
+        with patch('xbox_cloud.controller.subprocess.run', return_value=result) as run, \
+                patch('xbox_cloud.native_bridge.powershell', return_value='C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'):
             self.c.choose_backup(); first = self.c.exported
             self.c.choose_backup(); second = self.c.exported
         self.assertNotEqual(first, second)
+        self.assertEqual(run.call_args[0][0][0], 'C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe')
         self.assertTrue((first/'backup.json').exists())
         self.assertTrue((second/'backup.json').exists())
 
@@ -219,6 +223,169 @@ class CloudRoundTrips(unittest.TestCase):
             self.assertTrue(gta_vi(name))
         for name in ('Grand Theft Auto V', 'GTA Online', 'GTA VI fan trailer'):
             self.assertFalse(gta_vi(name))
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCID = '00000000-0000-0000-0000-00007952987a'
+STORE = 'https://titlestorage.xboxlive.com/connectedstorage/users/xuid(1000)/scids/' + SCID
+
+
+class FakeBroker:
+    """Answers like the native broker, keeping what it was asked; never starts PowerShell or contacts anything."""
+    def __init__(self, titles=()):
+        self.state = {'xuid': '1000', 'gamertag': 'Tester', 'server_profile_verified': True}
+        self.target = {'xuid': '1000'}
+        self.stream = object()
+        self.sent, self.titles = [], list(titles)
+
+    def exchange(self, payload):
+        self.sent.append(payload)
+        body = json.dumps({'titles': self.titles}).encode() if 'titlehub' in payload['url'] else b'{}'
+        import base64
+        return {'status': 200, 'headers': {'ETag': '"1"'}, 'body_base64': base64.b64encode(body).decode()}
+
+    def close(self):
+        self.stream = None
+
+
+class SecurityFixes(unittest.TestCase):
+    """The changes made while reviewing pull request #120."""
+
+    def test_only_gta6_is_a_target(self):
+        good = {'title_id': GTA6_TITLE_ID, 'scid': SCID}
+        self.assertIs(require_gta6(good), good)
+        for bad in ({'title_id': '2000', 'scid': SCID}, {'title_id': GTA6_TITLE_ID, 'scid': str(uuid.UUID(int=1))}, {}):
+            with self.assertRaisesRegex(ToolError, 'xbox_game_missing'):
+                require_gta6(bad)
+
+    def test_discovery_keeps_gta6_only(self):
+        gta = {'titleId': GTA6_TITLE_ID, 'name': 'Grand Theft Auto VI', 'scid': SCID, 'pfn': 'RockstarGamesInc.28872443D20A7_k2ss7vbb13xte'}
+        other = {'titleId': '1234', 'name': 'GTA VI', 'scid': str(uuid.UUID(int=2)), 'pfn': 'Other.Game_abc'}
+        fake = {'titleId': '99', 'name': 'Grand Theft Auto VI', 'scid': '00000000-0000-0000-0000-000000000099', 'pfn': 'Fake.Game_abc'}
+        games = discovery.discover(FakeBroker([other, gta, fake]))
+        self.assertEqual([g['id'] for g in games], [GTA6_TITLE_ID])
+        self.assertEqual(games[0]['target']['xuid'], '1000')
+
+    def test_addresses_allowlist(self):
+        self.assertEqual(transport.check_url(STORE + '?maxItems=100'), 'broker')
+        self.assertEqual(transport.check_url(STORE + '/atoms/X?commit=true&continuationToken=ab%2Fcd'), 'broker')
+        self.assertEqual(transport.check_url('https://abc123.blob.core.windows.net/c/x?sv=1&sig=a%2Fb%2B%3D&comp=block'), 'blob')
+        for bad in (STORE + '/../../scids/other', STORE + '/%2e%2e/x', STORE + '/a%2Fb', STORE + '#x', STORE + '\\x',
+                    'http://titlestorage.xboxlive.com/connectedstorage/x', 'https://titlestorage.xboxlive.com:444/connectedstorage/x',
+                    'https://u@titlestorage.xboxlive.com/connectedstorage/x', 'https://titlestorage.xboxlive.com/other',
+                    'https://profile.xboxlive.com/users/me', 'https://evil.example/connectedstorage/x',
+                    'https://blob.core.windows.net.evil.example/x', 'https://a.b.blob.core.windows.net/x', 'https://example.com/'):
+            with self.assertRaises(ToolError, msg=bad):
+                transport.check_url(bad)
+
+    def test_transport_routes_and_strips_credentials(self):
+        broker, direct = FakeBroker(), []
+        t = transport.Transport(broker, direct=lambda *a: direct.append(a) or transport.Response(201, {}, b''))
+        r = t.request('GET', STORE + '/SARC0003,savedGame', stage='ReadManifest',
+                      headers={'Authorization': 'x', 'Signature': 'y', 'Cookie': 'z', 'x-xbl-pfn': 'p'})
+        self.assertEqual(r.headers['etag'], '"1"')
+        self.assertEqual(broker.sent[0]['headers'], {'x-xbl-pfn': 'p'})
+        t.request('PUT', 'https://abc123.blob.core.windows.net/c/x?sig=a', stage='UploadBlocks', data=b'1', expected=(201,))
+        self.assertEqual(len(direct), 1)
+        self.assertEqual(len(broker.sent), 1)
+        with self.assertRaises(ToolError):
+            t.request('GET', 'https://example.com/', stage='x')
+        self.assertEqual((len(direct), len(broker.sent)), (1, 1))      # refused before anything was sent
+
+    def test_storage_refuses_other_titles_and_blob_hosts(self):
+        from xbox_cloud.storage import Storage
+        ident = SimpleNamespace(xuid='1000', validate=lambda: None, sandbox='RETAIL', relying_party='', signer=None,
+                                device_present=None, token=SimpleNamespace(authorization_header=lambda: 'm'))
+        target = {'xuid': '1000', 'title_id': GTA6_TITLE_ID, 'scid': SCID, 'pfn': 'P.Q_r'}
+        with self.assertRaises(ToolError):
+            Storage(transport.Transport(FakeBroker()), ident, dict(target, title_id='2000'))
+        s = Storage(transport.Transport(FakeBroker()), ident, target)
+        for uri in ('https://evil.example/x', 'http://abc.blob.core.windows.net/x', 'https://abc.blob.core.windows.net.evil.example/x'):
+            s.http = SimpleNamespace(request=lambda *a, uri=uri, **k: transport.Response(200, {}, json.dumps({'blobUri': uri}).encode()))
+            with self.assertRaisesRegex(ToolError, 'Untrusted BlobUri'):
+                s.get_uri('A', 1)
+
+    def test_broker_command_line(self):
+        with tempfile.TemporaryDirectory() as root:
+            exe = Path(root) / 'System32' / 'WindowsPowerShell' / 'v1.0' / 'powershell.exe'
+            exe.parent.mkdir(parents=True)
+            exe.write_bytes(b'')
+            with patch.dict('os.environ', {'SystemRoot': root}):
+                cmd = native_bridge.broker_command('C:/sg/launch.ps1', 'C:/d/target.json', 'C:/d/state.json', 'XboxSaveTransfer-' + 'a' * 32)
+                self.assertEqual(cmd[0], str(exe))                     # by full path, never found on PATH or in the current folder
+                self.assertNotIn('-Command', cmd)
+                for args in (('C:/sg/launch.ps1', 'C:/d"x/target.json', 'C:/d/state.json', 'XboxSaveTransfer-' + 'a' * 32),
+                             ('C:/sg/launch.ps1', 'C:/d/target.json', 'C:/d/state.json', 'XboxSaveTransfer-x" -Command y')):
+                    with self.assertRaises(ToolError):
+                        native_bridge.broker_command(*args)
+
+    def test_broker_scripts(self):
+        broker = (ROOT / 'engine/xbox_cloud/windows/native_storage_broker.ps1').read_text('utf-8')
+        launch = (ROOT / 'engine/xbox_cloud/windows/launch_xbox_app_broker.ps1').read_text('utf-8')
+        for text in (broker, launch):
+            self.assertIn("ValidatePattern('^XboxSaveTransfer-[0-9a-f]{32}$')", text)
+            for word in ('Invoke-WebRequest', 'Invoke-RestMethod', 'DownloadString', 'DownloadFile', 'Start-BitsTransfer',
+                         'RunAs', 'Set-ExecutionPolicy', 'ScheduledTask', 'New-ItemProperty', 'Set-ItemProperty', 'CurrentVersion\\Run',
+                         'New-Service', 'Add-MpPreference', 'Invoke-Expression', 'iex ', 'EncodedCommand'):
+                self.assertNotIn(word, text)
+        self.assertIn('WaitForConnectionAsync', broker)                # gives up when nothing connects
+        self.assertNotIn('WaitForConnection()', broker)
+        self.assertIn("'7952987a'", broker)                           # GTA VI only
+        self.assertIn('Test-BrokerUrl', broker)
+        self.assertIn('FullControl', broker)                          # the pipe: this Windows user only
+        self.assertIn('SetAccessRuleProtection($true, $false)', broker)
+
+    def test_no_new_dependency(self):
+        reqs = (ROOT / 'requirements.txt').read_text()
+        self.assertNotIn('httpx', reqs)
+        import ast
+        allowed = set(sys.stdlib_module_names)
+        for f in (ROOT / 'engine/xbox_cloud').glob('*.py'):
+            for node in ast.walk(ast.parse(f.read_text('utf-8'))):
+                if isinstance(node, ast.Import):
+                    names = [a.name for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and not node.level:
+                    names = [node.module]
+                else:
+                    continue
+                for name in names:
+                    self.assertIn(name.split('.')[0], allowed, f.name)
+
+    def test_cloud_writes_need_confirmation_and_windows(self):
+        c = Controller(app)
+        with self.assertRaises(app.Fail) as e:
+            c.dispatch('upload', {'confirmed': True})
+        if os.name != 'nt':
+            self.assertEqual(e.exception.code, 'xbox_windows_required')
+        fake_os = SimpleNamespace(name='nt', startfile=lambda p: None)
+        with patch('xbox_cloud.controller.os', fake_os):
+            for action, body in (('upload', {}), ('restore', {'confirmed': 1}), ('upload', {'confirmed': 'true'})):
+                with self.assertRaises(app.Fail) as e:
+                    c.dispatch(action, body)
+                self.assertEqual(e.exception.code, 'xbox_confirm_needed')
+            for action, body in (('folder', {'which': '../x'}), ('nothing', {})):
+                with self.assertRaises(app.Fail) as e:
+                    c.dispatch(action, body)
+                self.assertEqual(e.exception.code, 'bad_request')
+
+    def test_state_keeps_the_account_on_this_computer(self):
+        cloud = app.xbox_cloud()
+        cloud.identity = {'gamertag': 'Tester', 'xuid': '1000'}
+        try:
+            app.REQUEST.loopback = False
+            self.assertEqual(app.public_state()['xboxCloud'], {'supported': False})
+            app.REQUEST.loopback = True
+            self.assertEqual(app.public_state()['xboxCloud']['identity']['xuid'], '1000')
+        finally:
+            cloud.identity = None
+            app.REQUEST.loopback = False
+
+    def test_xbox_cloud_endpoints_are_local_only(self):
+        for client, ok in (('127.0.0.1', True), ('192.168.1.20', False)):
+            h = SimpleNamespace(client_address=(client, 1), path='/api/xbox-cloud/upload', command='POST',
+                                headers={'Host': '127.0.0.1:7283'})
+            with patch.object(app, 'ALLOW_NETS', [app.ipaddress.ip_network('0.0.0.0/0')]):
+                self.assertEqual(app.H._local_only(h, token=False), ok)
 
 
 if __name__ == '__main__':

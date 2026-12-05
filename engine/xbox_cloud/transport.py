@@ -1,15 +1,51 @@
 # Copyright (C) 2026 LotteWS. GNU GPL v3; see LICENSE.
+"""HTTPS for the Xbox cloud branch, with the standard library only (no extra dependency).
+
+Exactly two kinds of request leave this computer:
+- titlestorage.xboxlive.com/connectedstorage/... (GTA VI's Connected Storage): handed to the native broker, which signs
+  it inside the Xbox app's package and sends it. No credential ever reaches this process.
+- <account>.blob.core.windows.net: the upload address Microsoft's title storage returned for one new file (a SAS URL,
+  HTTPS only). It is sent directly, without credentials, proxies or redirects.
+Anything else is refused before it is sent."""
 from __future__ import annotations
 
+import base64
 import json
 import re
+import ssl
 import time
-from pathlib import Path
+import urllib.error
+import urllib.request
 from urllib.parse import urlsplit
 
-import httpx
+from .common import ToolError, now
 
-from .common import ToolError, now, sha
+STORAGE_HOST = 'titlestorage.xboxlive.com'
+BLOB_SUFFIX = '.blob.core.windows.net'
+MAX_RESPONSE = 64 * 1024 * 1024                  # a GTA VI save is a few MB; nothing the service answers is near this
+
+
+class Headers(dict):
+    """Response headers, by lower-case name."""
+    def __init__(self, items=()):
+        super().__init__((str(k).lower(), str(v)) for k, v in dict(items).items())
+
+    def get(self, key, default=None):
+        return super().get(str(key).lower(), default)
+
+    def __getitem__(self, key):
+        return super().__getitem__(str(key).lower())
+
+    def __contains__(self, key):
+        return super().__contains__(str(key).lower())
+
+
+class Response:
+    def __init__(self, status, headers, content):
+        self.status_code, self.headers, self.content = int(status), Headers(headers), bytes(content)
+
+    def json(self):
+        return json.loads(self.content)
 
 
 class ServiceError(ToolError):
@@ -64,76 +100,90 @@ def error_code(response):
 
 
 class Audit:
-    """Allowlisted fields only: never log arbitrary bodies, URLs, headers or exceptions."""
-    def __init__(self, path=None, *, environment="microsoft-live", strategy="none"):
-        self.path = Path(path) if path else None
-        self.environment, self.strategy = environment, strategy
+    """In memory only, allowlisted fields: never bodies, URLs, headers or credentials. Nothing is written to disk."""
+    def __init__(self, *, environment="microsoft-live"):
+        self.environment = environment
         self.events = []
 
     def emit(self, **fields):
-        entry = {"time_utc": now(), "environment": self.environment,
-                 "strategy": self.strategy, **fields}
-        self.events.append(entry)
-        if self.path:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            with self.path.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        self.events.append({"time_utc": now(), "environment": self.environment, **fields})
+        del self.events[:-200]
 
-    def response_hook(self, response):
-        response.read()
-        r = response.request
-        default_stage = {"device.auth.xboxlive.com": "DeviceAuthentication",
-                         "user.auth.xboxlive.com": "UserAuthentication",
-                         "xsts.auth.xboxlive.com": "XSTSAuthorization",
-                         "login.live.com": "MicrosoftOAuth"}.get(r.url.host, "Authentication")
-        stage = r.extensions.get("stage", default_stage)
-        # Paths and query strings may contain SAS/device codes. Record host and phase only.
-        self.emit(stage=stage, method=r.method, host=r.url.host,
-                  status=response.status_code, service_code=error_code(response),
-                  service_description=error_description(response) if response.status_code >= 400 else None,
-                  response_bytes=len(response.content), response_sha256=sha(response.content))
 
-    def request_hook(self, request):
-        stage = request.extensions.get("stage") or {
-            "device.auth.xboxlive.com": "DeviceAuthentication", "user.auth.xboxlive.com": "UserAuthentication",
-            "xsts.auth.xboxlive.com": "XSTSAuthorization", "login.live.com": "MicrosoftOAuth"
-        }.get(request.url.host, "Authentication")
-        self.emit(stage=stage, method=request.method, host=request.url.host, status=None, event="request-started")
+def check_url(url):
+    """Which way a URL may go: 'broker' (Connected Storage), 'blob' (an upload address), or a ToolError."""
+    if not isinstance(url, str) or any(c in url for c in '\\# \t\r\n'):
+        raise ToolError('Refused an unexpected Xbox cloud address')
+    p = urlsplit(url)
+    # The query may hold percent-encoded opaque values (a SAS signature, a block ID); the path may not climb or hide one.
+    if (p.scheme != 'https' or '@' in p.netloc or p.port not in (None, 443) or not p.hostname
+            or re.search(r'(?i)\.\.|//|%2e|%2f|%5c|%00', p.path)):
+        raise ToolError('Refused an unexpected Xbox cloud address')
+    host = p.hostname.lower()
+    if host == STORAGE_HOST and p.path.startswith('/connectedstorage/'):
+        return 'broker'
+    if host.endswith(BLOB_SUFFIX) and re.fullmatch(r'[a-z0-9]{3,24}', host[:-len(BLOB_SUFFIX)]):
+        return 'blob'
+    raise ToolError('Refused an unexpected Xbox cloud address')
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def _direct(method, url, headers, body, timeout):
+    """One request to an upload address: TLS verified, no proxy, no cookies, no redirects."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect(),
+                                         urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    req = urllib.request.Request(url, data=body, headers=headers or {}, method=method)
+    try:
+        with opener.open(req, timeout=timeout) as r:
+            return Response(r.status, r.headers.items(), r.read(MAX_RESPONSE + 1)[:MAX_RESPONSE])
+    except urllib.error.HTTPError as e:
+        with e:
+            return Response(e.code, e.headers.items() if e.headers else (), e.read(65536))
 
 
 class Transport:
-    def __init__(self, audit=None, *, timeout=30, retries=2, client=None, mock=False):
-        self.audit = audit or Audit(environment="mock" if mock else "microsoft-live")
-        self.retries, self.mock = retries, mock
-        self.client = client or httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False,
-                                            event_hooks={"request": [self.audit.request_hook], "response": [self.audit.response_hook]})
+    """Sends the cloud branch's requests (see the module's docstring)."""
+    mock = False
+
+    def __init__(self, broker, *, timeout=60, retries=2, direct=_direct):
+        self.broker, self.timeout, self.retries, self.direct = broker, timeout, retries, direct
+        self.audit = Audit()
 
     def close(self):
-        self.client.close()
+        if self.broker:
+            self.broker.close()
 
-    def request(self, method, url, *, stage, headers=None, data=None, json_body=None,
-                expected=(200,), retry=False):
-        p = urlsplit(url)
-        if self.mock and p.hostname not in {"127.0.0.1", "localhost"}:
-            raise ToolError("Mock transport can only contact loopback hosts")
-        if p.scheme != "https" and not (self.mock and p.scheme == "http" and p.hostname in {"127.0.0.1", "localhost"}):
-            raise ToolError("HTTPS required (HTTP allowed only for loopback Mock Server)")
+    def _send(self, method, url, headers, body):
+        if check_url(url) == 'broker':
+            # The broker adds the credentials; nothing that looks like one is passed to it.
+            clean = {k.lower(): v for k, v in (headers or {}).items()
+                     if k.lower() not in {'authorization', 'signature', 'host', 'content-length', 'cookie'}}
+            reply = self.broker.exchange({'command': 'http', 'method': method, 'url': url, 'headers': clean,
+                                          'body_base64': base64.b64encode(body or b'').decode()})
+            return Response(reply['status'], reply.get('headers') or {}, base64.b64decode(reply.get('body_base64') or ''))
+        return self.direct(method, url, headers, body, self.timeout)
+
+    def request(self, method, url, *, stage, headers=None, data=None, json_body=None, expected=(200,), retry=False):
+        body = json.dumps(json_body, separators=(",", ":")).encode() if json_body is not None else data
         for attempt in range(self.retries + 1):
             try:
-                body = json.dumps(json_body, separators=(",", ":")).encode() if json_body is not None else data
-                r = self.client.request(method, url, headers=headers, content=body, extensions={"stage": stage})
-            except httpx.TransportError as exc:
+                r = self._send(method, url, headers, body)
+            except (OSError, ssl.SSLError) as exc:
                 self.audit.emit(stage=stage, method=method, status=None, error_type=type(exc).__name__, attempt=attempt)
                 if retry and attempt < self.retries:
                     time.sleep(min(0.1 * 2**attempt, 1))
                     continue
-                raise ToolError(f"{stage}: network failure ({type(exc).__name__}); inspect journal before retry") from None
+                raise ToolError(f"{stage}: network failure ({type(exc).__name__})") from None
+            self.audit.emit(stage=stage, method=method, host=urlsplit(url).hostname, status=r.status_code)
             if r.status_code in expected:
                 return r
             if retry and r.status_code in {429, 500, 502, 503, 504} and attempt < self.retries:
-                delay = r.headers.get("retry-after", "0.1")
                 try:
-                    seconds = float(delay)
+                    seconds = float(r.headers.get("retry-after", "0.1"))
                 except ValueError:
                     seconds = 1
                 if seconds > 30:

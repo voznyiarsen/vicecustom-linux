@@ -1,9 +1,10 @@
 # Copyright (C) 2026 LotteWS. GNU GPL v3; see LICENSE.
-"""Discover exact games for the account verified by the native Xbox broker."""
+"""Find GTA VI in the title history of the account the native Xbox broker verified. Other games in the history are
+skipped as they are read: none is kept, shown or stored."""
 import base64
 import json
 from urllib.parse import urlencode
-from .common import ToolError, target_metadata
+from .common import GTA6_TITLE_ID, ToolError, require_gta6, target_metadata
 
 
 def discover(broker):
@@ -19,11 +20,11 @@ def discover(broker):
         payload=json.loads(base64.b64decode(reply['body_base64']))
         if not isinstance(payload.get('titles'),list):raise ToolError('Game discovery did not return a titles list')
         for raw in payload['titles']:
-            if not isinstance(raw,dict) or not str(raw.get('titleId','')).isdigit():continue
+            if not isinstance(raw,dict) or str(raw.get('titleId',''))!=GTA6_TITLE_ID:continue
             item={'id':str(raw['titleId']),'name':str(raw.get('name') or raw['titleId']),
                   'devices':raw.get('devices') if isinstance(raw.get('devices'),list) else [],'ready':False}
             try:
-                target=target_metadata(raw);target['xuid']=xuid
+                target=require_gta6(target_metadata(raw));target['xuid']=xuid
                 item.update(ready=True,target=target)
             except ToolError:
                 item['reason']='missing_metadata'

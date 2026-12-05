@@ -1,11 +1,28 @@
 # Own-user protected IPC. Native credentials stay inside the Xbox package process.
-param([Parameter(Mandatory=$true)][string]$Metadata, [Parameter(Mandatory=$true)][string]$PipeName, [Parameter(Mandatory=$true)][string]$ReadyFile)
+# Signs and sends only: GETs of this account's Title Hub history, and requests under GTA VI's Connected Storage for this
+# account. Exits when Save Garage closes the pipe, or after a minute if nothing connects.
+param([Parameter(Mandatory=$true)][ValidatePattern('^[^"\r\n]+$')][string]$Metadata,
+      [Parameter(Mandatory=$true)][ValidatePattern('^XboxSaveTransfer-[0-9a-f]{32}$')][string]$PipeName,
+      [Parameter(Mandatory=$true)][ValidatePattern('^[^"\r\n]+$')][string]$ReadyFile)
 $ErrorActionPreference = 'Stop'
 $state = [ordered]@{ ready = $false; complete = $false; source = 'Xbox-app-native-broker' }
 $manager = $null
 $pipe = $null
 $client = $null
 function Save-State { $script:state | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $ReadyFile -Encoding UTF8 }
+# GTA VI's title (0x7952987A): every Xbox SCID ends in its title ID. The all-zero SCID is the sign-in session's, which
+# reaches no storage at all.
+$gta6ScidSuffix = '7952987a'
+$zeroScid = '00000000-0000-0000-0000-000000000000'
+function Test-BrokerUrl([string]$url) {
+    # Raw checks first: [Uri] would quietly resolve '..' segments and decode escapes before any prefix comparison.
+    if ($url -match '[\\#\s]') { return $false }
+    $pathPart = $url.Split('?')[0]
+    if ($pathPart -match '\.\.|%2e|%2f|%5c|%00' -or $pathPart.Substring([Math]::Min(8, $pathPart.Length)).Contains('//')) { return $false }
+    $parsed = $null
+    if (-not [Uri]::TryCreate($url, [UriKind]::Absolute, [ref]$parsed)) { return $false }
+    return $parsed.Scheme -eq 'https' -and $parsed.IsDefaultPort -and [string]::IsNullOrEmpty($parsed.UserInfo)
+}
 function Await-Native($operation, $resultType) {
     $pending = $asTask.MakeGenericMethod($resultType).Invoke($null, @($operation))
     if (-not $pending.Wait(30000)) { throw 'Native authentication timed out' }
@@ -53,6 +70,11 @@ function Send-Native([string]$method, [string]$url, $headers, [byte[]]$body) {
 }
 try {
     $target = Get-Content -LiteralPath $Metadata -Raw | ConvertFrom-Json
+    $scid = ([string]$target.scid).ToLowerInvariant()
+    if ($scid -notmatch '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') { throw 'Invalid SCID' }
+    if ($scid -ne $zeroScid -and -not $scid.EndsWith($gta6ScidSuffix)) { throw 'Only GTA VI cloud storage is permitted' }
+    if ($target.xuid -and [string]$target.xuid -notmatch '^[0-9]{1,20}$') { throw 'Invalid XUID' }
+    $target.scid = $scid
     Add-Type -AssemblyName System.Runtime.WindowsRuntime
     Add-Type -AssemblyName System.Net.Http
     $initType = [Type]::GetType('Microsoft.GamePlatform.Services.Identity.XboxAuthInitializationArgs, Microsoft.GamePlatform.Services, ContentType=WindowsRuntime', $true)
@@ -84,13 +106,15 @@ try {
     $security.SetAccessRuleProtection($true, $false)
     $rule = [System.IO.Pipes.PipeAccessRule]::new($ownerSid, [System.IO.Pipes.PipeAccessRights]::FullControl, [System.Security.AccessControl.AccessControlType]::Allow)
     $security.AddAccessRule($rule)
-    $pipe = [System.IO.Pipes.NamedPipeServerStream]::new($PipeName, [System.IO.Pipes.PipeDirection]::InOut, 1, [System.IO.Pipes.PipeTransmissionMode]::Byte, [System.IO.Pipes.PipeOptions]::None, 65536, 65536, $security)
+    $pipe = [System.IO.Pipes.NamedPipeServerStream]::new($PipeName, [System.IO.Pipes.PipeDirection]::InOut, 1, [System.IO.Pipes.PipeTransmissionMode]::Byte, [System.IO.Pipes.PipeOptions]::Asynchronous, 65536, 65536, $security)
     $state.ready = $true
     $state.xuid = [string]$target.xuid
     $state.gamertag = [string]$user.Gamertag
     $state.server_profile_verified = $true
     Save-State
-    $pipe.WaitForConnection()
+    # Never wait forever: if Save Garage stopped before connecting, stop too.
+    $connecting = $pipe.WaitForConnectionAsync()
+    if (-not $connecting.Wait(60000)) { throw 'Save Garage did not connect to the broker' }
     $reader = [IO.StreamReader]::new($pipe, [Text.UTF8Encoding]::new($false), $false, 65536, $true)
     $writer = [IO.StreamWriter]::new($pipe, [Text.UTF8Encoding]::new($false), 65536, $true)
     $writer.AutoFlush = $true
@@ -102,10 +126,12 @@ try {
         try {
             $url = [string]$command.url
             $method = ([string]$command.method).ToUpperInvariant()
-            $isDiscovery = $method -eq 'GET' -and $url.StartsWith($titlePrefix)
-            if (-not ($isDiscovery -or $url -eq $storagePrefix -or $url.StartsWith($storagePrefix + '/') -or $url.StartsWith($storagePrefix + '?'))) { throw 'Broker target outside confirmed account/title' }
+            if (-not (Test-BrokerUrl $url)) { throw 'Broker target outside confirmed account/title' }
+            $isDiscovery = $method -eq 'GET' -and $url.StartsWith($titlePrefix, [StringComparison]::Ordinal)
+            $isStorage = $scid -ne $zeroScid -and ($url -eq $storagePrefix -or $url.StartsWith($storagePrefix + '/', [StringComparison]::Ordinal) -or $url.StartsWith($storagePrefix + '?', [StringComparison]::Ordinal))
+            if (-not ($isDiscovery -or $isStorage)) { throw 'Broker target outside confirmed account/title' }
             if ($method -notin @('GET', 'POST', 'PUT', 'DELETE')) { throw 'Unsupported broker HTTP method' }
-            if ($method -eq 'DELETE' -and -not $url.StartsWith($storagePrefix + '/lock?')) { throw 'Only lock release DELETE is permitted' }
+            if ($method -eq 'DELETE' -and -not $url.StartsWith($storagePrefix + '/lock?', [StringComparison]::Ordinal)) { throw 'Only lock release DELETE is permitted' }
             $body = [Convert]::FromBase64String([string]$command.body_base64)
             $reply = Send-Native $method $url $command.headers $body
         } catch {
@@ -129,5 +155,5 @@ try {
     if ($null -ne $client) { $client.Dispose() }
     if ($null -ne $manager) { try { $manager.Dispose() } catch {} }
     $state.complete = $true
-    Save-State
+    try { Save-State } catch {}   # Save Garage may already have removed the session folder
 }

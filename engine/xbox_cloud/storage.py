@@ -7,7 +7,7 @@ import re
 import uuid
 from urllib.parse import quote, urlencode, urlsplit, parse_qsl, urlunsplit
 
-from .common import ToolError, sha, canonical
+from .common import ToolError, canonical, require_gta6, sha
 
 
 def _build_headers(*, url, xsts_token, pfn, contract_version, accept_language, signer):
@@ -84,8 +84,9 @@ class Storage:
     def __init__(self, transport, identity, target, *, base=BASE, contract="107", update_method="PUT"):
         self.http, self.identity, self.target = transport, identity, target
         self.base, self.contract, self.update_method = base.rstrip("/"), contract, update_method
-        if not transport.mock and self.base != BASE:
+        if self.base != BASE:
             raise ToolError("Live service base must be Microsoft's title storage endpoint")
+        require_gta6(target)
         identity.validate()
         if target.get("xuid") and target["xuid"] != identity.xuid:
             raise ToolError("Metadata belongs to another Xbox account")
@@ -163,12 +164,12 @@ class Storage:
         uri = p.get("blobUri", p.get("BlobUri"))
         if not uri:
             raise ToolError("GetBlobUri succeeded without an upload URL")
-        u = urlsplit(uri)
-        if self.http.mock:
-            allowed = u.hostname in {"localhost", "127.0.0.1"}
-        else:
-            allowed = u.scheme == "https" and bool(u.hostname) and u.hostname.endswith(".blob.core.windows.net")
-        if not allowed or u.username or u.password or u.fragment:
+        from .transport import check_url
+        try:
+            allowed = isinstance(uri, str) and check_url(uri) == "blob"
+        except ToolError:
+            allowed = False
+        if not allowed:
             raise ToolError("Untrusted BlobUri host; no data sent")
         return uri
 

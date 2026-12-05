@@ -3,7 +3,6 @@
 import re
 import shutil
 from pathlib import Path
-from zipfile import ZipFile,ZIP_DEFLATED
 from .backup import verify
 from .common import ToolError,read_json,write_json,safe_file,sha,canonical
 
@@ -63,19 +62,6 @@ def describe(root):
     return result
 
 
-def export_zip(root,destination):
-    root=Path(root).resolve();load(root)
-    b=verify(root);w=read_json(root/'workspace.json')
-    members={'backup.json','workspace.json',*b['files'],*(f['path'] for c in w['containers'] for f in c['files'])}
-    with ZipFile(destination,'x',ZIP_DEFLATED) as z:
-        for name in sorted(members):z.write(safe_file(root,name),name)
-    with ZipFile(destination) as z:
-        if z.testzip():raise ToolError('Exported archive failed CRC validation')
-        for name in members:
-            if sha(z.read(name))!=sha(safe_file(root,name).read_bytes()):raise ToolError('Local files changed while exporting; export again')
-    return Path(destination)
-
-
 def copy_workspace(root,destination):
     root=Path(root).resolve();destination=Path(destination).resolve();b=verify(root)
     members={'backup.json',*b['files']}
@@ -88,25 +74,3 @@ def copy_workspace(root,destination):
     if not (destination/'workspace.json').exists():create(destination)
     load(destination)
     return destination
-
-
-def import_zip(path,destination):
-    destination=Path(destination).resolve();destination.mkdir(parents=True,exist_ok=False)
-    with ZipFile(path) as z:
-        members=z.infolist()
-        if len(members)>200000 or sum(p.file_size for p in members)>16*1024**3:raise ToolError('Backup archive is too large')
-        names=[p.filename for p in members]
-        if len(names)!=len(set(names)):raise ToolError('Duplicate archive entries')
-        for p in members:
-            if '\\' in p.filename or ':' in p.filename or (p.external_attr>>16)&0o170000==0o120000:raise ToolError('Invalid archive member')
-            safe_file(destination,p.filename)
-        for p in members:
-            if p.is_dir():continue
-            target=safe_file(destination,p.filename);target.parent.mkdir(parents=True,exist_ok=True)
-            with z.open(p) as source,target.open('xb') as out:shutil.copyfileobj(source,out)
-    candidates=list(destination.rglob('backup.json'))
-    if len(candidates)!=1:raise ToolError('Select a backup containing exactly one backup.json')
-    root=candidates[0].parent
-    if not (root/'workspace.json').exists():create(root)
-    load(root)
-    return root

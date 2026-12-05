@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 from . import workspaces
 from .backup import backup,verify,select_container
-from .common import ToolError,read_json,write_json,safe_file,sha,canonical,now
+from .common import ToolError,read_json,require_gta6,write_json,safe_file,sha,canonical,now
 from .storage import atoms_of,rebuild_manifest,reference_fingerprint
 
 
@@ -69,7 +69,7 @@ def same_target(a,b):
 
 
 def execute(storage,directory,after_path,progress=lambda *args,**kwargs:None):
-    directory=Path(directory);plan,source=validate_plan(directory)
+    directory=Path(directory);plan,source=validate_plan(directory);require_gta6(plan['target']);require_gta6(storage.target)
     if not same_target(plan['target'],storage.target) or storage.identity.xuid!=plan['target']['xuid']:raise ToolError('The connected account or game differs from the upload preview')
     if storage.http.audit.environment!='microsoft-live' and not storage.http.mock:raise ToolError('Unsupported transport environment')
     if source['environment']!=storage.http.audit.environment:raise ToolError('Backup and connection environments differ')

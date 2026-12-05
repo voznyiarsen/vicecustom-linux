@@ -12,7 +12,7 @@ import subprocess
 import uuid
 
 from . import backup, discovery, uploads, workspaces
-from .common import ToolError, read_json, safe_file, sha
+from .common import GTA6_TITLE_ID, ToolError, read_json, require_gta6, safe_file, sha
 
 
 def gta_vi(name):
@@ -48,7 +48,7 @@ class Controller:
 
     def public(self):
         with self.app.LOCK:
-            return {'supported': os.name == 'nt', 'identity': self.identity,
+            return {'supported': os.name == 'nt', 'experimental': True, 'tested': False, 'identity': self.identity,
                     'games': [{'id': g['id'], 'name': g['name']} for g in self.games],
                     'connected': self.storage is not None, 'batch': self.batch.name if self.batch else None,
                     'folder': str(self.batch) if self.batch else None, 'backupFolder': str(self.exported) if self.exported else None,
@@ -72,7 +72,7 @@ class Controller:
         self.app.stage('xbox_signing_in')
         broker = self.broker_for()
         try:
-            games = [g for g in discovery.discover(broker) if g['ready'] and gta_vi(g['name'])]
+            games = [g for g in discovery.discover(broker) if g['ready'] and g['id'] == GTA6_TITLE_ID]
             self.identity = {'gamertag': broker.state.get('gamertag', ''), 'xuid': broker.state['xuid']}
             self.games = games
         finally:
@@ -80,21 +80,19 @@ class Controller:
         self.app.stage('xbox_account_ready')
 
     def confirm(self, title_id):
-        from .native_bridge import NativeIdentity, NativeRoutingTransport
+        from .native_bridge import NativeIdentity
         from .storage import Storage
         from .transport import Transport
-        import httpx
         game = next((g for g in self.games if g['id'] == title_id), None)
         if not game or not self.identity:
             raise ToolError('xbox_game_missing')
+        require_gta6(game['target'])
         self.close()
         self.app.stage('xbox_connecting')
         broker = self.broker_for(game['target'])
         try:
             identity = NativeIdentity(broker)
-            client = httpx.Client(transport=NativeRoutingTransport(broker), timeout=60, trust_env=False,
-                                  follow_redirects=False)
-            storage = Storage(Transport(client=client), identity, game['target'])
+            storage = Storage(Transport(broker), identity, game['target'])
             storage.list_containers()           # require actual cloud read permission, not a cached token
         except Exception:
             broker.close()
@@ -289,7 +287,8 @@ class Controller:
         script = ("[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); "
                   "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.FolderBrowserDialog; "
                   "$d.Description='Choose a backup directory'; if($d.ShowDialog() -eq 'OK'){[Console]::Write($d.SelectedPath)}")
-        result = subprocess.run(['powershell.exe', '-NoProfile', '-STA', '-Command', script],
+        from .native_bridge import powershell
+        result = subprocess.run([powershell(), '-NoProfile', '-STA', '-Command', script],
                                 capture_output=True, text=True, encoding='utf-8', timeout=300, creationflags=self.app.NOWIN)
         if result.returncode:
             raise ToolError('xbox_folder_failed')
@@ -306,21 +305,26 @@ class Controller:
         os.startfile(str(p))
 
     def dispatch(self, action, body):
+        if os.name != 'nt':
+            raise self.app.Fail('xbox_windows_required')
         if action == 'app':
-            if os.name != 'nt':
-                raise self.app.Fail('xbox_windows_required')
             os.startfile(r'shell:AppsFolder\Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App')
             return {'opened': True}
         if action == 'folder':
+            if body.get('which') not in ('download', 'backup'):
+                raise self.app.Fail('bad_request')
             self.open_folder(body.get('which'))
             return {'opened': True}
         operations = {'signin': self.sign_in, 'confirm': lambda: self.confirm(str(body.get('titleId', ''))),
                       'download': self.download, 'editor': lambda: self.open_editor(body.get('fetchKeys') is True),
                       'upload': self.upload, 'restore': lambda: self.upload(True), 'backup': self.choose_backup,
-                      'prepared': lambda: self.import_prepared(body.get('container'), body.get('data', b'')),
+                      'prepared': lambda: self.import_prepared(str(body.get('container') or ''), bytes(body.get('data') or b'')),
                       'leave': self.leave_editor}
         if action not in operations:
             raise self.app.Fail('bad_request')
+        # Writing to the cloud save needs the page's own confirmation in the request, never just a POST.
+        if action in ('upload', 'restore') and body.get('confirmed') is not True:
+            raise self.app.Fail('xbox_confirm_needed')
         def run():
             try:
                 if os.name != 'nt':

@@ -15,6 +15,20 @@ class ToolError(RuntimeError):
     pass
 
 
+# GTA VI on Xbox Series (research_scratch/xbox_research: the Microsoft Store catalog, and the 7952987A folder name the
+# game itself uses). Every Xbox SCID ends in its title's ID in hex. The broker, discovery and storage only ever work on
+# this one title: nothing here can read or write another game's cloud saves.
+GTA6_TITLE_ID = '2035456122'                     # 0x7952987A
+GTA6_SCID_SUFFIX = '7952987a'
+
+
+def require_gta6(target):
+    """Refuse any target that isn't GTA VI's own title and service configuration."""
+    if str(target.get('title_id', '')) != GTA6_TITLE_ID or not str(target.get('scid', '')).lower().endswith(GTA6_SCID_SUFFIX):
+        raise ToolError('xbox_game_missing')
+    return target
+
+
 def now():
     return datetime.now(timezone.utc).isoformat()
 

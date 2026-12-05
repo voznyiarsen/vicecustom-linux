@@ -26,7 +26,7 @@ elif os.name == 'nt':
     APP_SUPPORT = Path(os.environ.get('LOCALAPPDATA', str(Path.home())))
 else:
     APP_SUPPORT = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
-DATA = Path(os.environ['SAVEGARAGE_DATA']) if os.environ.get('SAVEGARAGE_DATA') else (APP_SUPPORT / 'SaveGarage' if DESKTOP else ROOT / 'data')
+DATA = APP_SUPPORT / 'SaveGarage' if DESKTOP else ROOT / 'data'
 # GarlicTransfer (Electron) user-data folder, used to reuse a pairing it already made.
 if MAC:
     GT_DIR = Path.home() / 'Library' / 'Application Support' / 'garlic-transfer'
@@ -3328,7 +3328,11 @@ def same_subnet(host):
         return None
 
 
+# ---------------- Xbox cloud saves: EXPERIMENTAL, Windows only (engine/xbox_cloud, by LotteWS; docs/API.md) ----------------
+# Tested on an Xbox Series X by LotteWS, not by us. The /api/xbox-cloud/ endpoints answer this computer only (H._local_only),
+# and state.xboxCloud (the Xbox account's gamertag and XUID, and local folders) goes only to a page on this computer.
 _XBOX_CLOUD = None
+REQUEST = threading.local()                     # .loopback: whether the request being answered comes from this computer
 
 
 def xbox_cloud():
@@ -3368,7 +3372,7 @@ def public_state(polling=False):
         if s['console']:
             s['console']['sameSubnet'] = same_subnet(s['console']['host'])
         s['job'] = json.loads(json.dumps(JOB)); s['job']['log'] = s['job']['log'][-40:]
-        s['xboxCloud'] = xbox_cloud().public()
+        s['xboxCloud'] = xbox_cloud().public() if getattr(REQUEST, 'loopback', False) else {'supported': False}
         s['titles'] = GTA_TITLES
         s['rememberPairing'] = remember_pairing()
         s['canQuit'] = DESKTOP
@@ -4288,10 +4292,12 @@ class H(BaseHTTPRequestHandler):
             return self._send(500, {'error': 'internal', 'detail': scrub(repr(e))[:300]})
 
     def _local_only(self, token=True):
+        REQUEST.loopback = False
         try:                                    # only clients from SAVEGARAGE_ALLOW networks
             client = ipaddress.ip_address(self.client_address[0])
         except ValueError:
             return False
+        REQUEST.loopback = client.is_loopback
         path = urlsplit(self.path).path
         if not client.is_loopback and (path.startswith(('/api/local-', '/api/xbox-cloud/')) or path in
                 ('/api/open-history', '/api/recover-slot', '/api/offline-backups', '/api/open-backup-slot')
@@ -4613,8 +4619,10 @@ class H(BaseHTTPRequestHandler):
                     return self._send(200, xbox_cloud().dispatch('prepared', {'container': container, 'data': raw}))
                 if not 0 <= n <= 131072:
                     raise Fail('bad_request')
-                body = self._json_body(n)
-                return self._send(200, xbox_cloud().dispatch(urlsplit(self.path).path.rsplit('/', 1)[-1], body))
+                action = urlsplit(self.path).path[len('/api/xbox-cloud/'):]
+                if not re.fullmatch(r'[a-z]{2,12}', action):
+                    raise Fail('bad_request')
+                return self._send(200, xbox_cloud().dispatch(action, self._json_body(n)))
             if urlsplit(self.path).path.startswith(('/api/xbox/', '/api/platform/')):
                 return self._xbox('POST', urlsplit(self.path), n)
             if urlsplit(self.path).path.startswith('/api/local-enc/'):
