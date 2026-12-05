@@ -3897,5 +3897,15 @@
 "All full body": "Wszystkie całe stroje",
 "All footwear": "Całe obuwie",
 "All accessories": "Wszystkie dodatki",
-"All equipment": "Całe wyposażenie"
+"All equipment": "Całe wyposażenie",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit.": "Autozapis (memory.dat) byłby zbyt duży, by go odesłać: mieści się w nim najwyżej {0} bajtów.",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit. Make these edits on a manual save instead, or add fewer items.": "Autozapis (memory.dat) byłby zbyt duży, by go odesłać: mieści się w nim najwyżej {0} bajtów. Wprowadź te zmiany w zapisie ręcznym albo dodaj mniej przedmiotów.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit.": "Twoje zmiany mieszczą się w tym zapisie ręcznym, ale kopia do autozapisu się nie mieści.",
+"The Autosave (memory.dat) can hold at most {0} bytes.": "Autozapis (memory.dat) mieści najwyżej {0} bajtów.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most {0} bytes.": "Twoje zmiany mieszczą się w tym zapisie ręcznym, ale kopia do autozapisu się nie mieści. Autozapis (memory.dat) mieści najwyżej {0} bajtów.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back.": "To dotyczy autozapisu (memory.dat), nie tego zapisu ręcznego: jego zmiany sprawiłyby, że byłby zbyt duży, by go odesłać.",
+"Your edits fit this manual save.": "Twoje zmiany mieszczą się w tym zapisie ręcznym.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "To dotyczy autozapisu (memory.dat), nie tego zapisu ręcznego: jego zmiany sprawiłyby, że byłby zbyt duży, by go odesłać. Twoje zmiany mieszczą się w tym zapisie ręcznym.",
+"Save edits to all saves but the Autosave": "Zapisz zmiany we wszystkich zapisach oprócz autozapisu",
+"Leave the Autosave out": "Pomiń autozapis"
 }

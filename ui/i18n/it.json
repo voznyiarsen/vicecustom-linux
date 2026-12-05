@@ -3897,5 +3897,15 @@
 "All full body": "Tutti i completi interi",
 "All footwear": "Tutte le calzature",
 "All accessories": "Tutti gli accessori",
-"All equipment": "Tutto l’equipaggiamento"
+"All equipment": "Tutto l’equipaggiamento",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit.": "Il salvataggio automatico (memory.dat) diventerebbe troppo grande per essere rimandato: ci stanno al massimo {0} byte.",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit. Make these edits on a manual save instead, or add fewer items.": "Il salvataggio automatico (memory.dat) diventerebbe troppo grande per essere rimandato: ci stanno al massimo {0} byte. Fai queste modifiche su un salvataggio manuale, oppure aggiungi meno oggetti.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit.": "Le tue modifiche ci stanno in questo salvataggio manuale, ma la copia nel salvataggio automatico non ci sta.",
+"The Autosave (memory.dat) can hold at most {0} bytes.": "Il salvataggio automatico (memory.dat) può contenere al massimo {0} byte.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most {0} bytes.": "Le tue modifiche ci stanno in questo salvataggio manuale, ma la copia nel salvataggio automatico non ci sta. Il salvataggio automatico (memory.dat) può contenere al massimo {0} byte.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back.": "Questo riguarda il salvataggio automatico (memory.dat), non questo salvataggio manuale: le sue modifiche lo renderebbero troppo grande per essere rimandato.",
+"Your edits fit this manual save.": "Le tue modifiche ci stanno in questo salvataggio manuale.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "Questo riguarda il salvataggio automatico (memory.dat), non questo salvataggio manuale: le sue modifiche lo renderebbero troppo grande per essere rimandato. Le tue modifiche ci stanno in questo salvataggio manuale.",
+"Save edits to all saves but the Autosave": "Salva le modifiche a tutti i salvataggi tranne quello automatico",
+"Leave the Autosave out": "Lascia fuori il salvataggio automatico"
 }

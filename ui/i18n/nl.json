@@ -3897,5 +3897,15 @@
 "All full body": "Alle hele outfits",
 "All footwear": "Al het schoeisel",
 "All accessories": "Alle accessoires",
-"All equipment": "Alle uitrusting"
+"All equipment": "Alle uitrusting",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit.": "De automatisch opgeslagen savegame (memory.dat) zou te groot worden om terug te sturen: er passen hoogstens {0} bytes in.",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit. Make these edits on a manual save instead, or add fewer items.": "De automatisch opgeslagen savegame (memory.dat) zou te groot worden om terug te sturen: er passen hoogstens {0} bytes in. Doe deze bewerkingen in plaats daarvan in een handmatig opgeslagen savegame, of voeg minder items toe.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit.": "Je wijzigingen passen in deze handmatige savegame, maar de kopie naar de automatisch opgeslagen savegame past niet.",
+"The Autosave (memory.dat) can hold at most {0} bytes.": "De automatisch opgeslagen savegame (memory.dat) kan hoogstens {0} bytes bevatten.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most {0} bytes.": "Je wijzigingen passen in deze handmatige savegame, maar de kopie naar de automatisch opgeslagen savegame past niet. De automatisch opgeslagen savegame (memory.dat) kan hoogstens {0} bytes bevatten.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back.": "Dit gaat over de automatisch opgeslagen savegame (memory.dat), niet over deze handmatige savegame: de wijzigingen daarin zouden hem te groot maken om terug te sturen.",
+"Your edits fit this manual save.": "Je wijzigingen passen in deze handmatige savegame.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "Dit gaat over de automatisch opgeslagen savegame (memory.dat), niet over deze handmatige savegame: de wijzigingen daarin zouden hem te groot maken om terug te sturen. Je wijzigingen passen in deze handmatige savegame.",
+"Save edits to all saves but the Autosave": "Wijzigingen in alle savegames behalve de automatisch opgeslagen opslaan",
+"Leave the Autosave out": "Automatisch opgeslagen savegame overslaan"
 }

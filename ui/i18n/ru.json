@@ -3897,5 +3897,15 @@
 "All full body": "Все цельные",
 "All footwear": "Вся обувь",
 "All accessories": "Все аксессуары",
-"All equipment": "Всё снаряжение"
+"All equipment": "Всё снаряжение",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit.": "Автосохранение (memory.dat) станет слишком большим, чтобы отправить его обратно: в него помещается не больше {0} байт.",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit. Make these edits on a manual save instead, or add fewer items.": "Автосохранение (memory.dat) станет слишком большим, чтобы отправить его обратно: в него помещается не больше {0} байт. Внеси эти изменения в ручное сохранение или добавь меньше предметов.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit.": "Ваши изменения помещаются в это ручное сохранение, но копия в автосохранение не помещается.",
+"The Autosave (memory.dat) can hold at most {0} bytes.": "Автосохранение (memory.dat) вмещает не больше {0} байт.",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most {0} bytes.": "Ваши изменения помещаются в это ручное сохранение, но копия в автосохранение не помещается. Автосохранение (memory.dat) вмещает не больше {0} байт.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back.": "Это касается автосохранения (memory.dat), а не этого ручного сохранения: его изменения сделали бы его слишком большим, чтобы отправить обратно.",
+"Your edits fit this manual save.": "Ваши изменения помещаются в это ручное сохранение.",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "Это касается автосохранения (memory.dat), а не этого ручного сохранения: его изменения сделали бы его слишком большим, чтобы отправить обратно. Ваши изменения помещаются в это ручное сохранение.",
+"Save edits to all saves but the Autosave": "Сохранить изменения во всех сохранениях, кроме автосохранения",
+"Leave the Autosave out": "Не трогать автосохранение"
 }

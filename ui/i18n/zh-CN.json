@@ -3900,5 +3900,15 @@
 "All full body": "全部全身装",
 "All footwear": "全部鞋履",
 "All accessories": "全部配饰",
-"All equipment": "全部装备"
+"All equipment": "全部装备",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit.": "自动存档（memory.dat）会变得太大而无法传回：最多只能容纳 {0} 字节。",
+"The Autosave (memory.dat) would get too big to send back: at most {0} bytes fit. Make these edits on a manual save instead, or add fewer items.": "自动存档（memory.dat）会变得太大而无法传回：最多只能容纳 {0} 字节。请改为在手动存档上进行这些修改，或少添加一些物品。",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit.": "你的修改能放进这个手动存档，但复制到自动存档的修改放不下。",
+"The Autosave (memory.dat) can hold at most {0} bytes.": "自动存档（memory.dat）最多只能容纳 {0} 字节。",
+"Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most {0} bytes.": "你的修改能放进这个手动存档，但复制到自动存档的修改放不下。自动存档（memory.dat）最多只能容纳 {0} 字节。",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back.": "这条提示针对的是自动存档（memory.dat），不是这个手动存档：自动存档的修改会让它太大而无法传回。",
+"Your edits fit this manual save.": "你的修改能放进这个手动存档。",
+"This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.": "这条提示针对的是自动存档（memory.dat），不是这个手动存档：自动存档的修改会让它太大而无法传回。你的修改能放进这个手动存档。",
+"Save edits to all saves but the Autosave": "将修改保存到除自动存档外的所有存档",
+"Leave the Autosave out": "不包括自动存档"
 }
