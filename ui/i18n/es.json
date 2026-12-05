@@ -4251,5 +4251,7 @@
 "{0} s": "{0} s",
 "Trying the backup service": "Probando el servicio de respaldo",
 "The first good result is used.": "Se usa el primer resultado correcto.",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Cuando GarlicSaves no puede descifrar, cifrar o volver a firmar una partida, o tarda en empezar, el servicio propio de Save Garage en savegarage.dev también lo hace, y se usa el primer resultado correcto. La partida y su ID de cuenta de PSN van allí por HTTPS, se procesan solo en memoria y no se guardan."
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "Cuando GarlicSaves no puede descifrar, cifrar o volver a firmar una partida, o tarda en empezar, el servicio propio de Save Garage en savegarage.dev también lo hace, y se usa el primer resultado correcto. La partida y su ID de cuenta de PSN van allí por HTTPS, se procesan solo en memoria y no se guardan.",
+"No 3D model yet: it will still be fitted": "Aún sin modelo 3D: se montará igualmente",
+"Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.": "Algunas piezas elegidas aún no tienen modelo 3D, así que el coche se muestra sin ellas. Se montarán igualmente al guardar."
 }

@@ -4251,5 +4251,7 @@
 "{0} s": "{0}秒",
 "Trying the backup service": "バックアップサービスも試しています",
 "The first good result is used.": "最初に届いた正しい結果が使われます。",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "GarlicSavesがセーブデータの復号・暗号化・再署名をできないとき、または開始が遅いときは、savegarage.devにあるSave Garage独自のサービスも同じ処理を行い、最初に届いた正しい結果が使われます。セーブデータとPSNアカウントIDはHTTPSでそこへ送られ、メモリ上だけで処理され、保存されません。"
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "GarlicSavesがセーブデータの復号・暗号化・再署名をできないとき、または開始が遅いときは、savegarage.devにあるSave Garage独自のサービスも同じ処理を行い、最初に届いた正しい結果が使われます。セーブデータとPSNアカウントIDはHTTPSでそこへ送られ、メモリ上だけで処理され、保存されません。",
+"No 3D model yet: it will still be fitted": "3Dモデルはまだありません：それでも装着されます",
+"Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.": "選んだパーツの一部にはまだ3Dモデルがないため、それらなしで表示しています。保存するとそれでも装着されます。"
 }

@@ -6993,7 +6993,7 @@
       const locked = car.kind === 'car' && car.v.mods?.slots?.[sl.slot]?.locked;
       const opts = (sl.options || []).map((p, i) => {
         const no3d = src.gv && G3D_MOD_SYNC && !G3D_MOD_SYNC.hasModel(src.gv, p);
-        return `<option value="${esc(p)}"${p === cur ? ' selected' : ''}>${esc(T(`Option ${i + 1}`))}${(sl.stock || []).includes(p) ? esc(` · ${T('Stock')}`) : ''}${no3d ? esc(` · ${T('no 3D model')}`) : ''}</option>`;
+        return `<option value="${esc(p)}"${p === cur ? ' selected' : ''}>${esc(T(`Option ${i + 1}`))}${(sl.stock || []).includes(p) ? esc(` · ${T('Stock')}`) : ''}${no3d ? esc(` · ${T(car.kind === 'model' ? 'No 3D model yet' : 'No 3D model yet: it will still be fitted')}`) : ''}</option>`;
       }).join('');
       const id = `ge-sl-${esc(sl.slot)}`, changed = Object.prototype.hasOwnProperty.call(picks, sl.slot);
       return `<div class="ge-slot${changed ? ' is-changed' : ''}"><label for="${id}">${ic(GE_ICON[sl.slot] || 'wrench')}<span>${esc(T(geSlotLabel(sl)))}</span></label>
@@ -7036,7 +7036,7 @@
             <label class="m3d-opt">Detail <select data-ge-sel="tier" ${GE.busy ? 'disabled' : ''}><option value="hd"${tier === 'hd' ? ' selected' : ''}>${esc(T('High detail'))}</option><option value="web"${tier === 'web' ? ' selected' : ''}>${esc(T('Fast (phones, slow connections)'))}</option></select></label>
             ${cfgs.length > 1 ? `<label class="m3d-opt">Look <select data-ge-sel="cfg" ${GE.busy ? 'disabled' : ''}>${cfgs.map(c => `<option value="${esc(c)}"${c === src.cfg ? ' selected' : ''}>${esc(T(`Game configuration ${c}`))}${src.gv.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}
           </div>
-          <p class="note m3d-src">${srcNote}${asm?.missing?.length ? ` <span>${esc(T('Some parts picked have no 3D model yet, so the car is shown without them.'))}</span>` : ''}</p>
+          <p class="note m3d-src">${srcNote}${asm?.missing?.length ? ` <span>${esc(T(car.kind === 'model' ? 'Some parts picked have no 3D model yet, so the car is shown without them.' : 'Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.'))}</span>` : ''}</p>
         </section>
         <div class="ge-shop ge-mods" aria-labelledby="ge-mods-h">
           <div class="ge-shop-head"><h4 class="ga-sub" id="ge-mods-h">Mods and livery</h4>

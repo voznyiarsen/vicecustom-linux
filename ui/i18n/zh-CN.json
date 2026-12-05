@@ -4254,5 +4254,7 @@
 "{0} s": "{0} 秒",
 "Trying the backup service": "正在尝试备用服务",
 "The first good result is used.": "使用最先得到的正确结果。",
-"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "当 GarlicSaves 无法解密、加密或重新签名存档，或迟迟不开始处理时，Save Garage 在 savegarage.dev 上的自有服务也会处理，并使用最先得到的正确结果。存档及其 PSN 账户 ID 通过 HTTPS 发送到那里，只在内存中处理，不会被保存。"
+"When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.": "当 GarlicSaves 无法解密、加密或重新签名存档，或迟迟不开始处理时，Save Garage 在 savegarage.dev 上的自有服务也会处理，并使用最先得到的正确结果。存档及其 PSN 账户 ID 通过 HTTPS 发送到那里，只在内存中处理，不会被保存。",
+"No 3D model yet: it will still be fitted": "暂无 3D 模型：仍会装上",
+"Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.": "所选部分零件还没有 3D 模型，因此显示的车辆不含这些零件。保存时仍会装上。"
 }
