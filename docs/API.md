@@ -1899,12 +1899,21 @@ then writes only that row's flag. An equip is refused with `kept_elsewhere` as b
   both set here and cleared under Saved outfits is refused with `outfit_slot_twice`.
 
 
-## Windows Xbox cloud branch
+## Windows Xbox cloud branch (experimental)
+
+By LotteWS (pull request #120). EXPERIMENTAL, Windows only: tested on an Xbox Series X by LotteWS, not tested by the
+maintainer. `engine/xbox_cloud` works on GTA VI only (title ID `2035456122`, `0x7952987A`, and an SCID ending in
+`7952987a`): discovery, the broker, `Storage` and uploads all refuse any other target. Requests go to the native broker
+(Connected Storage on `titlestorage.xboxlive.com`, signed inside the Xbox app's package) or, for an upload address
+Microsoft returned, directly to `https://<account>.blob.core.windows.net` without credentials, proxies or redirects;
+any other address is refused before it is sent (`transport.check_url`). No extra Python package is needed.
 
 `state.xboxCloud` describes the Windows-native sign-in, explicit account confirmation, current download batch,
-recognised story saves (title, slot, percentage and timestamp), local folders and the most recent verified transfer.
-No credential or SAS URL is included. `state.xboxCloudSession` identifies an Xbox batch open in the local editor.
-The existing `selectionId` guard also protects multi-slot local Xbox edits.
+recognised story saves (title, slot, percentage and timestamp), local folders and the most recent verified transfer,
+with `supported` (Windows), `experimental: true` and `tested: false`. No credential or SAS URL is included. It is
+sent only to a page on this computer: a client from another network that `SAVEGARAGE_ALLOW` lets in gets
+`{"supported": false}`. `state.xboxCloudSession` identifies an Xbox batch open in the local editor. The existing
+`selectionId` guard also protects multi-slot local Xbox edits.
 
 The following POST endpoints are loopback-only and use the same Host, Origin and desktop-session checks as local
 file editing. All jobs share the existing single-job lock; moving between screens neither cancels nor starts jobs.
@@ -1917,13 +1926,15 @@ file editing. All jobs share the existing single-job lock; moving between screen
 | `/api/xbox-cloud/download` | `{}` | Job: full raw download, immutable hashes and a separate editable tree; replace the current list with this batch only. |
 | `/api/xbox-cloud/editor` | `{"fetchKeys":true}` | Job: open all recognised story saves through the existing local editor. Fetch format keys only when explicitly requested. |
 | `/api/xbox-cloud/backup` | `{}` | Job: choose a directory and copy the verified batch to its timestamped child folder. |
-| `/api/xbox-cloud/folder` | `{"which":"download"}` or `{"which":"backup"}` | Open that actual existing directory. |
+| `/api/xbox-cloud/folder` | `{"which":"download"}` or `{"which":"backup"}` (nothing else) | Open that actual existing directory. |
 | `/api/xbox-cloud/prepared?container=...` | ASAV bytes, `application/octet-stream` | Job: authenticate and import a prepared story save into that existing slot, preserving other saved edits. |
-| `/api/xbox-cloud/upload` | `{}` | Job: validate story pairs, back up again, require matching account/game and cloud revisions, replace changed existing containers, read back to verify. |
-| `/api/xbox-cloud/restore` | `{}` | Job: restore all containers selected in the last send from its independent pre-write backup. |
+| `/api/xbox-cloud/upload` | `{"confirmed":true}` | Job: validate story pairs, back up again, require matching account/game and cloud revisions, replace changed existing containers, read back to verify. |
+| `/api/xbox-cloud/restore` | `{"confirmed":true}` | Job: restore all containers selected in the last send from its independent pre-write backup. |
 | `/api/xbox-cloud/leave` | `{}` | Job: keep the Xbox editing session and restore the previous PlayStation editor context. |
 
 `xboxCloud.transfer.status` is `running`, `verified` or `error`. A timer, HTTP acceptance or screen navigation is never
 evidence of a successful send. A failed or uncertain send keeps its pre-write recovery point when one exists. The
 Connected Storage journal is local runtime recovery data and contains no authentication credential. Uploads are not
 automatically retried. The existing local format APIs and PlayStation transfer endpoints keep their original meaning.
+Errors: `xbox_windows_required` (not Windows; refused before a job starts), `xbox_confirm_needed` (upload or restore
+without `"confirmed": true`), `bad_request` (an unknown action or folder), and the `xbox_` codes of the job.
