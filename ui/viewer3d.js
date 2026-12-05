@@ -789,13 +789,13 @@ export class Showroom extends Viewer {
     super(host, {view: [-0.62, 0.28, -1], ...o, quality, floor: false});
     const r = this.renderer;
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 0.9;
+    r.toneMappingExposure = 1.0;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     // the Viewer's neutral studio (three.js's RoomEnvironment, made here) lights the car; of its key, fill and rim
     // lights only soft ones stay, as a car's clear coat shows a strong light as a blown-out hot spot
     this.setLights('studio', false);
     this.key.intensity = 1.1; this.fill.intensity = 0.3; this.rim.intensity = 0.55;
-    this.scene.environmentIntensity = 0.8;
+    this.scene.environmentIntensity = 0.9;
     this.floor = new THREE.Group();
     this.scene.add(this.floor);
     this.shadowTex = contactShadow();
@@ -883,8 +883,8 @@ export class Showroom extends Viewer {
     const box = new THREE.Box3().setFromObject(this.root, true);
     if (box.isEmpty()) return;
     const size = box.getSize(new THREE.Vector3()), fov = THREE.MathUtils.degToRad(this.camera.fov);
-    const need = Math.max(size.y * 0.5 / Math.tan(fov / 2), Math.max(size.x, size.z) * 0.5 / Math.tan(Math.atan(Math.tan(fov / 2) * this.camera.aspect))) * 1.45;
-    const off = this.camera.position.clone().sub(this.controls.target).setLength(Math.max(need, size.length() * 0.6));
+    const need = Math.max(size.y * 0.5 / Math.tan(fov / 2), Math.max(size.x, size.z) * 0.5 / Math.tan(Math.atan(Math.tan(fov / 2) * this.camera.aspect))) * 1.12;
+    const off = this.camera.position.clone().sub(this.controls.target).setLength(Math.max(need, size.length() * 0.5));
     this.camera.position.copy(this.controls.target).add(off);
     this.controls.update();
     this.home = {target: this.controls.target.clone(), position: this.camera.position.clone()};
@@ -915,6 +915,11 @@ export class Showroom extends Viewer {
           const p = new THREE.MeshPhysicalMaterial();
           THREE.MeshStandardMaterial.prototype.copy.call(p, m);
           Object.assign(p, {metalness: 0.3, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1, side: THREE.FrontSide});
+          // a paint material's picture that is a colour strip (16 x 256: the game's trim palette, which the export
+          // also binds to the paint) made a car's paint near-black on the panels whose UVs fall in its dark rows
+          // (the Comet S2): the paint is the configuration's colour on its own, as GTA VI Explorer shows it
+          const im = p.map?.image;
+          if (im && Math.min(im.width || 0, im.height || 0) <= 32 && Math.max(im.width || 0, im.height || 0) >= 128) p.map = null;
           p.userData.sgPaint = true;
           m.dispose();
           return p;
