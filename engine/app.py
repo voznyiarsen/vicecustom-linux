@@ -139,9 +139,8 @@ def _failover_backend():
 
 
 LOCAL_WORKER = _failover_backend()
-# GarlicSaves stays the primary for the save crypto. A local worker that can run the codec (official build, codec keys,
-# own console) is a fallback for decrypt/encrypt/resign when GarlicSaves is busy, down or unreachable; otherwise W is G,
-# byte for byte the same as before.
+# A local worker that can run the codec (official build, codec keys and own console) can back up GarlicSaves for
+# decrypt, encrypt and resign.
 _CRYPTO_FALLBACK = LOCAL_WORKER if getattr(LOCAL_WORKER, 'keys', None) is not None else None
 BACKUP_SETTING = 'backupService'                            # its entry in config.json: false switches the backup off
 
@@ -149,8 +148,8 @@ BACKUP_SETTING = 'backupService'                            # its entry in confi
 def _backup_service():
     """Save Garage's backup service for the save crypto (relayworker.RelayCrypto, savegarage.dev's relay running the job
     on the maintainer's worker console): only in an official build (it carries the relay token), and only when the user
-    has no worker of their own in config.json. It is a fallback behind GarlicSaves, never used on its own, and only
-    while backup_on() (the user can switch it off). None otherwise."""
+    has no worker of their own in config.json. It needs a GarlicSaves sign-in and only runs while backup_on().
+    None otherwise."""
     w = CFG.get('worker') if isinstance(CFG, dict) else None
     if isinstance(w, dict) and w.get('host'):
         return None
@@ -173,9 +172,14 @@ def crypto_failover(op, phase, error):
     operation, the reason GarlicSaves gave (its type and HTTP status) and the fallback's error text, scrubbed by log."""
     service = getattr(W.fallback, 'SERVICE', 'the worker')
     if phase == 'start':
-        why = ('it is limiting requests' if isinstance(error, garlic.RateLimited)
-               else 'it is down or overloaded (HTTP %s)' % getattr(error, 'status', '?') if isinstance(error, garlic.Unavailable)
-               else 'no answer from it')
+        if isinstance(error, (garlic.QueueBusy, garlic.JobTimedOut)):
+            why = str(error)
+        elif isinstance(error, garlic.RateLimited):
+            why = 'it is limiting requests'
+        elif isinstance(error, garlic.Unavailable):
+            why = 'it is down or overloaded (HTTP %s)' % error.status
+        else:
+            why = 'no answer from it'
         log("GarlicSaves couldn't %s this save (%s), so %s is doing it" % (op, why, service))
     elif phase == 'done':
         log('%s: %s finished' % (service, op))
@@ -523,8 +527,8 @@ class Fail(Exception):
 
 
 # A decrypt or encrypt job GarlicSaves turned down (garlic.GarlicRefused) ends with these codes; an invalid request is 'internal'.
-# One it couldn't take, a 5xx (garlic.Unavailable), ends with garlic_unavailable; no answer at all (garlic.NetworkError),
-# after the tries garlic.py makes, with garlic_unreachable.
+# An HTTP 5xx or a save job that times out ends with garlic_unavailable. No answer at all after the tries garlic.py
+# makes ends with garlic_unreachable.
 GARLIC_REFUSED = {'rate_limited': 'garlic_rate_limited', 'key_disabled': 'garlic_key_disabled'}
 
 
@@ -555,7 +559,7 @@ def start_job(kind, fn):
             failed('not_signed_in', '')
         except garlic.GarlicRefused as e:       # its text is the HTTP status and the wait, never GarlicSaves' words
             failed(GARLIC_REFUSED.get(e.reason, 'internal'), e)
-        except garlic.Unavailable as e:         # a 5xx: GarlicSaves (or Cloudflare in front of it) is down or overloaded
+        except (garlic.Unavailable, garlic.JobTimedOut) as e:
             failed('garlic_unavailable', e)
         except garlic.NetworkError as e:        # no answer at all, after the tries garlic.py makes: the connection or GarlicSaves
             failed('garlic_unreachable', e)
