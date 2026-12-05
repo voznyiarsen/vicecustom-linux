@@ -1259,7 +1259,7 @@ def cached(key, fn):
 def completion_readers(b, parts=None):
     """(key, reader) for every part of the Completion tab. The checklist comes last: run in order with parts = the dict
     the results go into, it checks each line against the other parts' items (itemsAgree) without reading them again."""
-    import compendium, discovery, challenges, gyms, activities, checklist, tasks, gangs, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes
+    import compendium, discovery, challenges, gyms, activities, checklist, tasks, gangs, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, hideoutwatches
     import collectibles2 as collectibles
     return [('stunts', lambda: savedit.stunts(savedit.section(b, money.SEC_STAT))), ('compendium', lambda: compendium.read(b)),
             ('discovery', lambda: discovery.read(b)), ('challenges', lambda: challenges.read(b)), ('gyms', lambda: gyms.read(b)),
@@ -1267,6 +1267,7 @@ def completion_readers(b, parts=None):
             ('gangs', lambda: gangs.read(b)), ('robberies', lambda: robberies.read(b)), ('fencing', lambda: fencing.read(b)),
             ('activities2', lambda: activities2.read(b)), ('hoops', lambda: hoops.read(b)), ('vehicles', lambda: vehicles_compendium.read(b)),
             ('collectibles', lambda: collectibles.read(b)), ('missedEvents', lambda: socialposts.read(b)), ('storyFixes', lambda: storyfixes.read(b)),
+            ('hideoutWatches', lambda: hideoutwatches.read(b)),
             ('cheats', lambda: challenges.read_cheats(b)),
             ('checklist', lambda: checklist.read(b, parts=parts))]
 

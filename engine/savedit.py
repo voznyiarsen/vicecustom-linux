@@ -465,14 +465,15 @@ def apply(b, edits):
         log += hlog
     comp = edits.get('completion') or {}
     if comp:
-        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, tasks, gangs
+        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, tasks, gangs, hideoutwatches
         import collectibles2 as collectibles
         steps = [('compendium', compendium.apply), ('discovery', discovery.apply), ('challenges', challenges.apply),
                  ('cheats', challenges.apply_cheats), ('awards', challenges.apply_awards), ('gyms', gyms.apply),
                  ('activities', activities.apply), ('robberies', robberies.apply), ('fencing', fencing.apply),
                  ('activities2', activities2.apply), ('hoops', hoops.apply), ('vehicles', vehicles_compendium.apply),
                  ('collectibles', collectibles.apply), ('tasks', tasks.apply), ('gangs', gangs.apply),
-                 ('missedEvents', socialposts.apply), ('storyFixes', storyfixes.apply)]
+                 ('missedEvents', socialposts.apply), ('storyFixes', storyfixes.apply),
+                 ('hideoutWatches', hideoutwatches.apply)]
         steps = [(k, fn, comp.get(k)) for k, fn in steps]
         if comp.get('stuntDiscovery'):         # the stunt categories in the map's Discovery section follow the stunts
             try:
@@ -819,7 +820,9 @@ COMPLETION_PARTS = ('compendium', 'discovery', 'challenges', 'gyms', 'activities
 # 'missedEvents' (socialposts.py) is the same: a social-media post flag changes no 100% line, so it is a Completion key
 # but not a Completion part. 'awards' (challenges.apply_awards, the Trophies tab's profile awards) is the same: no line.
 # 'storyFixes' (storyfixes.py, the experimental Story fixes) moves one story-flow step and changes no 100% line either.
-COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats', 'missedEvents', 'awards', 'storyFixes')
+# 'hideoutWatches' (hideoutwatches.py, the experimental gang hideout watch repair, issue #116) only takes luxury watch
+# garments out of the wardrobe and changes no 100% line either.
+COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats', 'missedEvents', 'awards', 'storyFixes', 'hideoutWatches')
 # Discovery section categories for each stunt type (their found bits mirror numfound.<type> in every game save)
 STUNT_DISCOVERY = {'jumps': 0x07b59c95, 'base': 0xec841e35, 'bridges': 0x0f25b442, 'knife': 0xc8c1866f}
 STUNT_DISCOVERY_IDS = {'jumps': ('jumps',), 'base': ('base',), 'bridges': ('bridges', 'knife')}

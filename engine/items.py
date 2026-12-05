@@ -1054,6 +1054,74 @@ def remove_vests(inv_txt, whos):
     return t2, out
 
 
+# ---------------------------------------------------------------- removing wardrobe garments (issue #116, luxury watches)
+def _garment_plan(inv, who, garments):
+    """The wardrobe rows of `garments` (item hashes) in one character's inventory: ({4: positions}, [rows]). Each row must
+    be laid out as the game writes a luxury watch (wardrobe list 4, under the wardrobe container, no row under it, not
+    worn) or the whole edit is refused: items_layout, or garment_worn for one the character has on."""
+    v = guns._view(inv, who)
+    wl = inv[K_WARDROBE]
+    if not isinstance(wl, dict) or tuple(wl) != WARDROBE_COLUMNS:
+        raise fl.FeatureError('items_layout')
+    flags = _column(wl[F])
+    parents_in_use = {r['parent_guid'] for r in v['rows'] if r['parent_guid'] != r['guid']}
+    rows = []
+    for r in v['rows']:
+        if r['item'] not in garments:
+            continue
+        parent = v['by_guid'].get(r['parent_guid'])
+        if r['list'] != 4 or r['guid'] in parents_in_use or parent is None or parent['item'] != WARDROBE:
+            raise fl.FeatureError('items_layout')
+        if r['pos'] >= len(flags) or flags[r['pos']] is not False:
+            raise fl.FeatureError('garment_worn')
+        rows.append(r)
+    if not rows:
+        return {}, []
+    gone = {(r['list'], r['pos']) for r in rows}
+    if {r['parent'] for r in v['rows'] if (r['list'], r['pos']) not in gone} != set(range(len(v['parents']))):
+        raise fl.FeatureError('items_layout')                   # the wardrobe keeps its body and saved-outfit rows
+    return {4: {r['pos'] for r in rows}}, rows
+
+
+def remove_garments(inv_txt, want):
+    """Take the wardrobe rows of the garments in want ({who: set of item hashes}) out of those characters' inventories,
+    in the Inventory section's text -> (new text, {who: [item hashes removed]}). Only rows laid out as the game writes a
+    luxury watch are taken (_garment_plan); a garment the character doesn't have is skipped, so a second run changes
+    nothing. Every kept token stays the bytes the game wrote (_drop_edit), the result is checked value by value against
+    the expected inventory (_drop_verify), and the text outside the edited inventories must be unchanged.
+    Refused (FeatureError, nothing changed): items_layout, garment_worn, inventory_damaged, verify_failed."""
+    top, invs = guns._inventories(inv_txt)
+    plans = {}
+    for who, garments in want.items():
+        if garments:
+            drop, rows = _garment_plan(invs[NTH[who]], who, set(garments))
+            if rows:
+                plans[who] = (drop, rows)
+    if not plans:
+        return inv_txt, {}
+    t2 = inv_txt
+    for who in sorted(plans, key=lambda w: -NTH[w]):             # Jason's inventory comes later in the text: it goes first
+        t2 = _drop_edit(t2, NTH[who], invs[NTH[who]], plans[who][0])
+    top2, invs2 = guns._inventories(t2)
+    if len(invs2) != len(invs) or {k: v for k, v in top2.items() if k != K_INVS} != {k: v for k, v in top.items() if k != K_INVS}:
+        raise fl.FeatureError('verify_failed')
+    if not _outside_unchanged(inv_txt, t2, {NTH[w] for w in plans}):
+        raise fl.FeatureError('verify_failed')
+    out = {}
+    for i, (a, z) in enumerate(zip(invs, invs2)):
+        who = next((w for w, n in NTH.items() if n == i), None)
+        if who not in plans:
+            if a != z:
+                raise fl.FeatureError('verify_failed')
+            continue
+        drop, rows = plans[who]
+        _drop_verify(a, z, who, drop)
+        if _garment_plan(z, who, set(want[who]))[1]:             # nothing of them is left
+            raise fl.FeatureError('verify_failed')
+        out[who] = [r['item'] for r in rows]
+    return t2, out
+
+
 # ---------------------------------------------------------------- read
 def read(b):
     """What each character has of the catalogue, for the page (GET /api/items): per character the catalogue items it

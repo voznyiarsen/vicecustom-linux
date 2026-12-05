@@ -1,0 +1,202 @@
+# Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
+"""Gang hideout watch repair (issue #116; Save Garage feature module, shown in the Completion tab; EXPERIMENTAL, not
+tested on a PS5).
+
+THE BUG
+  A gang hideout keeps saying 'key items not all collected' after the player has looted everything. In both affected
+  saves (the reporter's and SARC0002) every hideout stuck this way has exactly one item slot left un-taken, and it is a
+  luxury watch (gangs.py: stats 0e3a164e = taken, 6112a557 = the item's label), while the character already owns that
+  watch garment from a bulk add (Wardrobe 'Add everything' before 1.50.0: Lucia 14 of 14 luxury watches, Jason 12 of
+  12). The likely cause: the pickup gives the watch garment, and a garment already owned makes the pickup not register.
+  Not proven: no save shows a pickup with the watch already owned (gangs.py WATCHES).
+
+THE REPAIR (option (a) on board card gta-main-58)
+  Take out of the wardrobe the luxury watch garments the character owns but never picked up in the game, so the
+  hideout pickup can give the watch again. Only the watch rows go (items.remove_garments: wardrobe list 4 rows under
+  the wardrobe container, not worn, nothing under them; every kept token stays byte for byte). Nothing in the gang
+  operation itself (stats, Enterprises, the map) is written: the player loots the watch again in the game.
+
+WHICH WATCH EACH HIDEOUT GIVES (LOCATION_GARMENT, from the game-written saves; the scan scripts stay outside the
+repository). In every save where the hideout's watch slot is taken, the character holds that garment; in every
+game-written save where it isn't taken, the garment is missing:
+  Kingpin Bowling (Crowex)          -> Jason  garment_s01_watchcrowex_mr1_002_002   (10 saves taken, 4 playthroughs)
+  Palmer Fishing Warehouse (Crowex) -> Lucia  garment_s01_watchcrowex_fr1_002_001   (owner's A4 -> A5: the pickup and
+                                                                                     the garment arrive together)
+  Casa Guardia (Crowex)             -> Lucia  garment_s01_watchcrowex_fr1_000_001   (4 playthroughs)
+  Saber Shipping Facility (B & G)   -> Jason  garment_s01_watchblancgiroux_mr1_000_003 (4 playthroughs)
+  Leonida Carrier Warehouse (Crowex)-> Lucia  garment_s01_watchcrowex_fr1_002_003   (4 playthroughs)
+  Kamar Devon Community Center gives a Novak watch: no Novak garment exists, so there is nothing to remove.
+  Watson Bay Safehouse (Blanc & Giroux, label 415c4713) has never been taken in a save checked, so its garment is
+  unknown. For it (and any other hideout watch not in the table) the repair falls back to every watch of that brand
+  the character holds, but only for a character who owns the brand's whole set (the sign of a bulk add: no
+  game-written save holds a whole set) and never one in KEEP.
+  Whether the garment depends on which character picks the watch up isn't known: each hideout was looted by the same
+  character in every save seen.
+
+KEPT (never removed)
+  * The watch of every hideout whose watch slot is taken (LOCATION_GARMENT).
+  * Jason's Crowex mr1_002_001, the Halifax mission's watch (garments.py).
+  * A watch tied to a luxury-watch collectible marked found (COLLECTIBLE_GARMENT): blancgiroux005 -> Lucia's Blanc &
+    Giroux fr1_000_001 (A1), blancgiroux003 -> Jason's Blanc & Giroux mr1_001_001 (A5 -> A5as). The other collectible
+    watches give a garment that isn't known, so a found collectible can't protect any other garment.
+
+OFFERED only when the signature matches: a hideout watch slot not taken and the watch to remove owned (worn watches
+can't be removed: take it off at a wardrobe first, 'worn').
+
+choice: {'locations': [stats owner name, ...]} (the hideouts read() offers) or {'locations': 'all'}.
+REFUSED (FeatureError, nothing written): bad_request, not_offered, items_layout, garment_worn, inventory_damaged,
+verify_failed.
+RISK: experimental (not tested on a PS5).
+"""
+import featurelib as fl
+import gangs
+import garmentnames
+import items
+import money
+
+FEATURE = 'hideoutWatches'
+J = money.joaat
+
+BRANDS = {'Crowex Watch': 'crowex', 'Blanc & Giroux Watch': 'blancgiroux', 'Novak Watch': 'novak'}
+LOCATION_GARMENT = {
+    'compoundkoltbowlingalley': ('jason', 'garment_s01_watchcrowex_mr1_002_002'),
+    'compoundlapolillanegrafishwarehouse': ('lucia', 'garment_s01_watchcrowex_fr1_002_001'),
+    'compoundguardiabrothersstagingpoint': ('lucia', 'garment_s01_watchcrowex_fr1_000_001'),
+    'compoundguardiabrothersdistributioncenter': ('jason', 'garment_s01_watchblancgiroux_mr1_000_003'),
+    'compoundcriminalweaponsexport': ('lucia', 'garment_s01_watchcrowex_fr1_002_003'),
+}
+STORY_WATCHES = (('jason', 'garment_s01_watchcrowex_mr1_002_001'),)           # the Halifax mission's watch
+COLLECTIBLE_GARMENT = {'blancgiroux005': ('lucia', 'garment_s01_watchblancgiroux_fr1_000_001'),
+                       'blancgiroux003': ('jason', 'garment_s01_watchblancgiroux_mr1_001_001')}
+WHO_CODE = {'lucia': 'L', 'jason': 'J'}
+
+
+def _watches(who, brand=None):
+    """The catalogue's luxury watch garments of one character (tag 'watch'), of one brand or all: {hash: name}."""
+    return {h: e['n'] for h, e in items.ITEMS.items() if 'watch' in e.get('tg', []) and e.get('c') == WHO_CODE[who]
+            and (brand is None or e['n'].startswith('garment_s01_watch' + brand + '_'))}
+
+
+def _owned(b):
+    """{who: set of luxury watch garment hashes in its wardrobe, worn or not}, {who: set of those worn}."""
+    _, invs = items.guns._inventories(fl.Save(b).text(money.SEC_INV))
+    owned, worn = {}, {}
+    for who, _, nth in items.CHARACTERS:
+        inv = invs[nth]
+        v = items.guns._view(inv, who)
+        flags = items._column(inv[items.K_WARDROBE][items.F])
+        mine = _watches(who)
+        rows = [r for r in v['rows'] if r['item'] in mine and r['list'] == 4]
+        owned[who] = {r['item'] for r in rows}
+        worn[who] = {r['item'] for r in rows if r['pos'] < len(flags) and flags[r['pos']] is True}
+    return owned, worn
+
+
+def _collectibles_found(b):
+    """The luxury-watch collectibles marked found (collectibles2), or an empty set when that section can't be read."""
+    import collectibles2 as c2
+    try:
+        tabs = c2._tables(fl.Save(b).text(c2.SEC))
+    except (fl.FeatureError, money.SaveError, KeyError, ValueError, IndexError):
+        return set()
+    out = set()
+    for name, h in c2.WATCHES.items():
+        ps = tabs['U']['pos'].get(h & fl.M32)
+        if ps and c2._entry(tabs, 'U', ps[0])[1] in (c2.DONE, c2.RETURNED):
+            out.add(name)
+    return out
+
+
+def read(b):
+    """{'feature', 'locations': [{owner, label, brand, slot, garments: [{who, name}], basis, canRepair, why}], 'keep',
+    'offered'}: every hideout watch slot not taken, with the watches the repair would remove for it."""
+    try:
+        g = gangs.read(b)
+        owned, worn = _owned(b)
+    except (fl.FeatureError, money.SaveError, KeyError, ValueError, IndexError, TypeError):
+        return {'feature': FEATURE, 'locations': [], 'problem': 'layout_changed', 'risk': 'experimental', 'offered': False}
+    found = _collectibles_found(b)
+    keep = {(w, J(n)) for w, n in STORY_WATCHES}
+    keep |= {(w, J(n)) for c, (w, n) in COLLECTIBLE_GARMENT.items() if c in found}
+    taken_watch = []
+    stuck = []
+    for loc in g['locations']:
+        for sl in loc['items']:
+            brand = BRANDS.get(sl['item'] or '')
+            if brand is None:
+                continue
+            (taken_watch if sl['taken'] else stuck).append((loc, sl, brand))
+    for loc, _, _ in taken_watch:
+        if loc['owner'] in LOCATION_GARMENT:
+            w, n = LOCATION_GARMENT[loc['owner']]
+            keep.add((w, J(n)))
+    out = []
+    for loc, sl, brand in stuck:
+        targets, basis = set(), 'known'
+        if brand == 'novak':
+            basis = 'no_garment'
+        elif loc['owner'] in LOCATION_GARMENT:
+            w, n = LOCATION_GARMENT[loc['owner']]
+            if J(n) in owned[w]:
+                targets.add((w, J(n)))
+        else:
+            basis = 'bulk'
+            for w in ('lucia', 'jason'):
+                whole = _watches(w, brand)
+                if whole and set(whole) <= owned[w]:        # the brand's whole set: a bulk add, never the game's own
+                    targets |= {(w, h) for h in whole}
+        targets -= keep
+        is_worn = sorted(items.ITEMS[h]['n'] for w, h in targets if h in worn[w])
+        why = ('no_garment' if basis == 'no_garment' else 'worn' if is_worn
+               else 'not_owned' if not targets else None)
+        out.append({'owner': loc['owner'], 'label': loc['label'], 'gang': loc['gang'], 'item': sl['item'], 'brand': brand,
+                    'slot': sl['slot'], 'basis': basis, 'canRepair': why is None, 'why': why, 'worn': is_worn,
+                    'garments': [{'who': w, 'name': items.ITEMS[h]['n'], 'id': '%08x' % h, 'label': (garmentnames.parts(h) or [None])[0]}
+                                 for w, h in sorted(targets, key=lambda x: (x[0] != 'lucia', items.ITEMS[x[1]]['n']))]})
+    return {'feature': FEATURE, 'locations': out, 'risk': 'experimental', 'offered': any(x['canRepair'] for x in out),
+            'keep': [{'who': w, 'name': items.ITEMS[h]['n']} for w, h in sorted(keep) if h in owned.get(w, ())]}
+
+
+def gangs_owners():
+    """Every hideout's stats owner name as read() reports it."""
+    return {name if isinstance(name, str) else (gangs.CRACKED[name][0] if name in gangs.CRACKED else fl.hexid(name))
+            for name, *_ in gangs.LOCATIONS}
+
+
+def apply(b, choice=None):
+    """choice: {'locations': [owner, ...] | 'all'} -> (new bytes, log). Only the hideouts read() offers (canRepair)."""
+    if not isinstance(choice, dict) or set(choice) - {'locations'}:
+        raise fl.FeatureError('bad_request')
+    want = choice.get('locations')
+    if want != 'all' and (not isinstance(want, list) or not all(isinstance(x, str) for x in want)):
+        raise fl.FeatureError('bad_request')
+    r = read(b)
+    if r.get('problem'):
+        raise fl.FeatureError(r['problem'])
+    offered = {x['owner']: x for x in r['locations'] if x['canRepair']}
+    if want == 'all':
+        picks = list(offered)
+    else:
+        if any(x['owner'] in want and x['why'] == 'worn' for x in r['locations']):
+            raise fl.FeatureError('garment_worn')
+        stuck = {x['owner'] for x in r['locations']}
+        if any(x not in stuck and x not in gangs_owners() for x in want):
+            raise fl.FeatureError('not_offered')            # not a hideout at all
+        # a hideout no longer stuck (its watch taken meanwhile, or nothing of it owned): nothing to do for it
+        picks = [x for x in want if x in offered]
+    targets = {'lucia': set(), 'jason': set()}
+    for o in picks:
+        for gm in offered[o]['garments']:
+            targets[gm['who']].add(int(gm['id'], 16))
+    if not any(targets.values()):
+        return b, []
+    s = fl.Save(b)
+    t2, removed = items.remove_garments(s.text(money.SEC_INV), targets)
+    if not removed:
+        return b, []
+    s.set_text(money.SEC_INV, t2)
+    log = [{'what': 'completion', 'label': 'Hideout watches removed (%s)' % items.NAME[w], 'from': '', 'to': len(hs),
+            'character': w, 'items': sorted(items.ITEMS[h]['n'] for h in hs),
+            'hideouts': [offered[o]['label'] for o in picks]}
+           for w, hs in removed.items()]
+    return s.build(), log

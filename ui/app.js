@@ -159,6 +159,7 @@
     save_attributes_layout: 'This character’s attributes don’t have the 37 values Save Garage expects, so they are left alone.',
     save_relationship_locked: 'The game has locked the relationship at this point in the story, so it can’t be changed.',
     save_relationship_disabled: 'The game has switched the relationship off at this point in the story, so it can’t be changed.',
+    save_profile_not_held: 'Nothing holds this character’s criminal profile, so there is nothing to override. Pick a profile instead.',
     save_no_vest: 'This character wears no armour and has no vest in the wardrobe to put on.',
     save_armour_layout: 'This character’s body armour doesn’t look the way Save Garage expects, so it is left as it is.',
     save_guns_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so no guns are added.',
@@ -168,6 +169,7 @@
     save_item_limit: 'There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to 5,328 slots, the most a save has been tested with on a PS5. Pick fewer.',
     save_not_offered: 'That item can’t be added to this character. Reload the page and try again.',
     save_items_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so no items are added.',
+    save_garment_worn: 'A luxury watch to remove is being worn. Take it off at a wardrobe in the game, save, and try again.',
     save_consumables_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.',
     save_ammo_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so missing ammo is left as it is.',
     save_outfits_layout: 'The saved outfits in this save don’t look the way Save Garage expects, so none are added.',
@@ -2114,11 +2116,13 @@
   const meCount = c => Object.values(c?.missedEvents || {}).filter(Boolean).length;
   // the Story fixes picks (storyfixes.py): one change per fix turned on
   const sfCount = c => Object.values(c?.storyFixes || {}).filter(Boolean).length;
+  // the gang hideout watch repair picks (hideoutwatches.py): one change per hideout repaired
+  const hwCount = c => (c?.hideoutWatches?.locations || []).length;
   // Completion picks as changes: one per part, the cheats up to two (unlocking them, using them before the ending), and
   // each missed event re-offered
-  const compCount = (c, file) => partCount(c) + meCount(c) + sfCount(c) + (c?.awards ? 1 : 0) + cheatPick(c?.cheats, S.comp[file]?.cheats).filter(Boolean).length;
+  const compCount = (c, file) => partCount(c) + meCount(c) + sfCount(c) + hwCount(c) + (c?.awards ? 1 : 0) + cheatPick(c?.cheats, S.comp[file]?.cheats).filter(Boolean).length;
   // what the checklist preview works with: the cheats, the missed events and the story fixes change no 100% line, so they're left out of it
-  const checklistPicks = c => Object.fromEntries(Object.entries(c || {}).filter(([k]) => k !== 'cheats' && k !== 'missedEvents' && k !== 'storyFixes' && k !== 'awards'));
+  const checklistPicks = c => Object.fromEntries(Object.entries(c || {}).filter(([k]) => k !== 'cheats' && k !== 'missedEvents' && k !== 'storyFixes' && k !== 'hideoutWatches' && k !== 'awards'));
   // World edits: each key is one change, except a character's object ({meter, skills, profile, vest}), where each counts,
   // and the levels and capacities ({lucia: {muscle, cardio, focus}, jason: {...}}), where each value counts
   const worldCount = w => Object.entries(w || {}).reduce((n, [k, v]) => n + (k === 'lucia' || k === 'jason' ? Object.keys(v || {}).length
@@ -8038,6 +8042,42 @@
         <div class="fields">${(C.fixes || []).map(card).join('')}</div></div>`;
   }
 
+  // ---- gang hideout watches (engine/hideoutwatches.py, issue #116): a hideout that keeps saying its key items aren't all
+  // collected, with only a luxury watch left, while the character already owns that watch (a bulk add). The repair takes
+  // the watch out of the wardrobe so the pickup can give it again. GET /api/completion carries 'hideoutWatches'; picks
+  // go in draftOf(file).completion.hideoutWatches as {locations: [stats owner]}, and change no 100% line. A hideout is
+  // only offered when the save shows the sign: its watch slot not taken and the watch already owned ('canRepair').
+  const HW_WHY = {no_garment: 'A Novak watch is left here. The game has no Novak watch to wear, so there is nothing to remove for it.',
+                  worn: 'The watch to remove is being worn. Take it off at a wardrobe in the game first, then save there.',
+                  not_owned: 'The watch this hideout gives isn’t in the wardrobe, so there is nothing to remove. Pick it up in the game.'};
+  function hideoutWatches(s) {
+    const C = S.comp[s.file].hideoutWatches;
+    if (!C) return '<p class="note">This part of the save can’t be read yet.</p>';
+    if (C.problem) return `<div class="callout">${esc(ERR['save_' + C.problem] || ERR.save_layout_changed)}</div>`;
+    const picked = new Set(draftOf(s.file).completion.hideoutWatches?.locations || []);
+    const who = w => w === 'jason' ? 'Jason' : 'Lucia';
+    const names = gs => gs.map(g => `${who(g.who)}: ${g.label || g.name}`).join('; ');
+    const card = x => {
+      let body;
+      if (!x.canRepair) body = `<span class="why">${esc(HW_WHY[x.why] || HW_WHY.not_owned)}</span>`;
+      else {
+        const what = x.basis === 'bulk'
+          ? `Which watch this hideout gives isn’t known yet, so this removes every ${x.item.replace(/ Watch$/, '')} watch that came from a bulk add: ${nf.format(x.garments.length)}.`
+          : 'Removes the watch this hideout gives.';
+        body = `<label class="toggle"><input type="checkbox" role="switch" data-act="hw-pick" data-loc="${esc(x.owner)}" ${picked.has(x.owner) ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Remove the watch</label>`
+          + `<span class="note">${esc(what)}</span><span class="note" data-no-i18n>${esc(names(x.garments))}</span>`
+          + (picked.has(x.owner) ? '<span class="note">Will be removed. Save edits to apply it. Then go back to this hideout in the game and pick the watch up again.</span>' : '');
+      }
+      return `<div class="field"><div class="name"><span>${esc(x.label)}</span>${x.canRepair ? ` ${riskTag('experimental')}` : ''}<span class="help">${esc(`The ${x.item} here isn’t picked up.`)}</span></div>
+          <div class="inputs">${body}</div></div>`;
+    };
+    const list = C.locations || [];
+    return `<div class="group"><div class="section-head"><h3>Gang hideout watches</h3>${riskTag('experimental')}
+        <p>For a gang hideout that keeps saying its key items aren’t all collected when only a luxury watch is left (issue #116). The pickup seems not to count when the character already owns that watch, usually from Add everything in the Wardrobe of an older Save Garage. This takes that watch out of the wardrobe, so picking it up in the hideout can give it again.</p>
+        <p>Experimental: not tested on a PS5. Only the watch garments are removed; the gang operation itself isn’t changed. Watches from hideouts already looted, Jason’s watch from the Halifax mission and watches known to come from a luxury watch collectible are kept (${nf.format((C.keep || []).length)} in this save). Keep a copy of this save.</p></div>
+        <div class="fields">${list.length ? list.map(card).join('') : '<p class="note">No hideout in this save has a luxury watch left to pick up.</p>'}</div></div>`;
+  }
+
   function panelCompletion(s) {
     const C = S.comp[s.file];
     const missing = Object.keys(C.errors || {});
@@ -8052,6 +8092,7 @@
         ${stuntGroups(s)}${compParts(s)}</details>
       <details class="more-opts" data-keep="compMissed" ${S.keep.compMissed ? 'open' : ''}><summary>Missed events</summary>${missedEvents(s)}</details>
       <details class="more-opts" data-keep="compFixes" ${(S.keep.compFixes ?? S.comp[s.file].storyFixes?.fixes?.some(f => f.canFix)) ? 'open' : ''}><summary>Story fixes</summary>${storyFixes(s)}</details>
+      <details class="more-opts" data-keep="compWatches" ${(S.keep.compWatches ?? S.comp[s.file].hideoutWatches?.offered) ? 'open' : ''}><summary>Gang hideout watches</summary>${hideoutWatches(s)}</details>
       <details class="more-opts" data-keep="compCheats" ${S.keep.compCheats ? 'open' : ''}><summary>Cheats</summary>${cheatParts(s)}</details>
       <details class="more-opts" data-keep="compLeft" ${S.keep.compLeft ? 'open' : ''}><summary>What’s left to play in the game</summary>${leftToPlay(s) || '<p class="note">Not available for this save.</p>'}</details>`;
   }
@@ -8772,11 +8813,17 @@
       + ' The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable. A higher score is better.'
       + ` On a PS5 a score of +4 showed as Professional and -24.2 to -27 as Hardened. Where the other three begin isn’t known yet, so only these two are offered.`
       + (PROFILE_PS5[c.key] ? ' ' + PROFILE_PS5[c.key] : '')
-      + (c.profileLevel != null ? ` Its level is ${nf.format(c.profileLevel)}: shown only, as what it counts isn’t known yet.` : '');
+      + (c.profileLevel != null ? ` Its level is ${nf.format(c.profileLevel)}.` : '')
+      + (c.profileHeld ? ' The level counts the breaking points the game warns of: at 3 the game says the profile is now irredeemable and that this is permanent, so a new score alone doesn’t change the profile shown.'
+        + ` Save Garage can override that: it sets the level back to ${nf.format(P.profileForceLevel ?? 0)}, as in every save that never broke, and the score to the profile picked here, or Professional (+4) if none is picked.`
+        + ' Experimental and not tested on a PS5: the game may still keep the profile irredeemable, or count the breaking points again.' : '');
+    const force = !c.profileHeld ? '' : dc.profileForce
+      ? `<span class="note">The level will be set to ${nf.format(P.profileForceLevel ?? 0)}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="profileForce" data-who="${c.key}">Undo</button>`
+      : `<button class="btn small" data-act="world-fill" data-what="profileForce" data-who="${c.key}">Override the hold</button>`;
     const opts = [`<option value="" ${pick == null ? 'selected' : ''}>${esc(T('Keep it as it is'))}</option>`]
       .concat((P.profiles || []).map(x => `<option value="${x.value}" ${pick === x.value ? 'selected' : ''}>${esc(T(PROFILE_WHAT[x.key] || x.name) + ' (' + sign(x.value) + ')')}</option>`));
     return worldField('Criminal profile', P.risk?.profile?.[c.key] || 'experimental', help, `<div class="cell ${pick != null ? 'changed' : ''}"><label class="ga-sel"><span>Profile</span>
-      <select data-world-profile data-who="${c.key}">${opts.join('')}</select></label><span class="was">${pick != null ? 'was ' + esc(was) : ''}</span></div>`);
+      <select data-world-profile data-who="${c.key}">${opts.join('')}</select></label><span class="was">${pick != null ? 'was ' + esc(was) : ''}</span></div>${force ? `<div class="world-acts">${force} ${riskTag(P.risk?.profileForce || 'experimental')}</div>` : ''}`);
   }
   function onProfilePick(el) {
     const s = slotOf(S.slot);
@@ -9564,7 +9611,7 @@
     fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', fixVariants: 'Weapon variants', consumables: 'Consumables',
     missingAmmo: 'Ammo', ammo: 'Ammo', money: 'Money', stats: 'Stats', raw: 'Save data', outfits: 'Saved outfits',
     outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events',
-    'completion.storyFixes': 'Story fixes', 'completion.cheats': 'Cheats', 'world.teleport': 'Teleport', 'world.fog': 'Map',
+    'completion.storyFixes': 'Story fixes', 'completion.hideoutWatches': 'Hideout watch repair', 'completion.cheats': 'Cheats', 'world.teleport': 'Teleport', 'world.fog': 'Map',
     'world.levels': 'Strength, cardio and focus', 'world.growth': 'Health, stamina, melee and focus bars'};
   function badRequestMessage(part, field) {
     const p = String(part);
@@ -10335,6 +10382,8 @@
         return !e ? [] : [e.meter && {label: `Special meter (${name})`, value: c?.meter ?? '', newValue: P?.meterFull ?? 100},
           e.skills != null && {label: `Skills (${name})`, value: c?.skills ? Math.min(...c.skills) : '', newValue: e.skills},
           e.profile != null && {label: `Criminal profile (${name})`, value: c?.profile ?? '', newValue: e.profile},
+          e.profileForce && {label: `Criminal profile level (${name})`, value: c?.profileLevel ?? '', newValue: P?.profileForceLevel ?? 0},
+          e.profileForce && e.profile == null && {label: `Criminal profile (${name})`, value: c?.profile ?? '', newValue: 4},
           e.vest && {label: `Vest (${name})`, value: c?.vest?.armour ?? '', newValue: P?.vestArmour ?? 150},
           e.wearVest && {label: `Wear the vest (${name})`, value: '', newValue: 'on'},
           e.removeVest && {label: `Remove body armour (${name})`, value: c?.vest?.vests ?? '', newValue: 'removed'}];
@@ -10362,6 +10411,7 @@
       cp.collectibles && {label: 'Collectibles: ' + cp.collectibles.categories.join(', '), value: '', newValue: 'found'},
       cp.awards && {label: 'Profile awards: all ' + (S.trophies[s.file]?.awards?.of ?? 54), value: S.trophies[s.file]?.awards?.done ?? '', newValue: 'completed'},
       ...Object.keys(cp.storyFixes || {}).filter(k => cp.storyFixes[k]).map(k => ({label: 'Story fix: ' + (S.comp[s.file]?.storyFixes?.fixes?.find(f => f.key === k)?.name || k), value: '', newValue: 'applied'})),
+      ...(cp.hideoutWatches?.locations || []).map(o => ({label: 'Hideout watch repair: ' + (S.comp[s.file]?.hideoutWatches?.locations?.find(x => x.owner === o)?.label || o), value: '', newValue: 'watch removed'})),
       ...cheatReview(cp.cheats, S.comp[s.file]?.cheats)].filter(Boolean);
     const gunList = ['lucia', 'jason'].flatMap(k => {
       const added = (Array.isArray(d.guns?.[k]) ? d.guns[k].length : 0) + (Array.isArray(d.guns?.experimental?.[k]) ? d.guns.experimental[k].length : 0);
@@ -10902,6 +10952,13 @@
       const d = draftOf(S.slot).completion, key = b.dataset.fix, sf = d.storyFixes || (d.storyFixes = {});
       if (b.checked) sf[key] = true; else delete sf[key];
       if (!Object.keys(sf).length) delete d.storyFixes;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
+    if (a === 'hw-pick') {                      // repair a stuck hideout's watch, or take it back (hideoutwatches.py)
+      const d = draftOf(S.slot).completion, key = b.dataset.loc, hw = d.hideoutWatches || (d.hideoutWatches = {locations: []});
+      hw.locations = hw.locations.filter(x => x !== key).concat(b.checked ? [key] : []);
+      if (!hw.locations.length) delete d.hideoutWatches;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }

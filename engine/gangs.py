@@ -106,6 +106,9 @@ WATCHES (1.50.0, issue #116; research only, nothing written)
   have to take the item (0e3a164e), count it (uniqueitemsfound for the location, the gang and allgangs), resolve its
   Task and then clear the location in all three places, which WHY NOT EDITABLE rules out without a game-written
   before and after of that pickup. The bulk adds leave the watches out by default since 1.50.0 (tag 'watch').
+  1.51.0: hideoutwatches.py offers the other repair, (a) on board card gta-main-58: take the owned watch garment
+  out of the wardrobe so the pickup can give it again (which hideout gives which garment is mapped there). Nothing
+  here is written by it.
 
 RISK: none (read-only).
 """
@@ -242,7 +245,10 @@ ITEM_LABELS = {0x6a3946ae: 'Crowex Watch', 0x0368ccbe: 'Crowex Watch', 0x15c9170
                0x14992ded: 'Office Safe', 0x6cec4ead: 'Office Safe', 0xaf92fd7c: 'Dock Warehouse Safe',
                0xa39646d3: 'Lieutenant Room Safe', 0x03e1b604: 'Warehouse Safe', 0xb394172f: 'Garage Safe',
                0x4f219949: 'Locked Safe', 0x216552c8: 'Locked Safe', 0x214f74f7: 'Unique Truck', 0xf9b9ccb4: 'Custom vehicle',
-               0x883fe265: 'Unique Variant'}
+               0x883fe265: 'Unique Variant',
+               # 1.51.0 (issue #116): the other watch labels in the game text (table 0898), Watson Bay Safehouse's among them
+               0x415c4713: 'Blanc & Giroux Watch', 0xee789964: 'Blanc & Giroux Watch', 0xf68c21a0: 'Crowex Watch',
+               0x7966aa6a: 'Novak Watch'}
 PER_GANG = (('discovered', 'ganglocationsdiscovered'), ('cleared', 'ganglocationscleared'), ('goodsStolen', 'valuestolen'),
             ('encounters', 'uniqueencounters'), ('membersKilled', 'kills'), ('hits', 'successfulhits'),
             ('uniqueHits', 'uniquehits'), ('itemsFound', 'uniqueitemsfound'))
