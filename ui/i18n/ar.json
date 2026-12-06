@@ -4339,5 +4339,19 @@
 "{0} whose records don’t agree": "{0} لا تتفق سجلاتها",
 "Clearing gang operations is an experiment: turn on “Include experiments” at the top of the Completion tab first.": "إنهاء عمليات العصابات تجربة: شغّل أولًا «تضمين التجارب» أعلى تبويب الإكمال.",
 "That gang operation can’t be cleared this way: only operations you’ve found, with every item you’ve seen taken.": "لا يمكن إنهاء عملية العصابة هذه بهذه الطريقة: فقط العمليات التي وجدتها، مع أخذ كل غرض رأيته.",
-"Gang operations already found, cleared (experimental)": "عمليات عصابات وُجدت وأُنهيت (تجريبي)"
+"Gang operations already found, cleared (experimental)": "عمليات عصابات وُجدت وأُنهيت (تجريبي)",
+"Windows Firewall blocks Save Garage": "جدار حماية Windows يحظر Save Garage",
+"A rule in Windows Firewall blocks the PS5’s connections to Save Garage, so pairing and sending back can fail with CE-{0}-{1}. Open Windows Security, then Firewall & network protection, then Allow an app through firewall, and allow Python or Save Garage on private networks. Then check again.": "قاعدة في جدار حماية Windows تحظر اتصالات PS5 بـ Save Garage، لذا قد يفشل الإقران والإرسال بالخطأ CE-{0}-{1}. افتح أمن Windows، ثم جدار الحماية وحماية الشبكة، ثم السماح لتطبيق عبر جدار الحماية، واسمح لـ Python أو Save Garage على الشبكات الخاصة. ثم تحقق مرة أخرى.",
+"Windows Firewall has no rule for Save Garage": "لا توجد في جدار حماية Windows قاعدة لـ Save Garage",
+"Without one, the PS5 can’t reach Save Garage and says it can’t find the other console (CE-{0}-{1}).": "من دونها لا يصل PS5 إلى Save Garage ويقول إنه لا يجد الجهاز الآخر (CE-{0}-{1}).",
+"Allow Save Garage through Windows Firewall": "السماح لـ Save Garage عبر جدار حماية Windows",
+"Windows asks for your permission first. Save Garage then adds two rules for private networks: TCP ports {0} and {1}, and UDP port {2}, for Save Garage only and from your home network only. Nothing changes if you say no.": "يطلب Windows إذنك أولًا. ثم يضيف Save Garage قاعدتين للشبكات الخاصة: منفذا TCP {0} و{1}، ومنفذ UDP {2}، لـ Save Garage فقط ومن شبكتك المنزلية فقط. لا يتغير شيء إذا رفضت.",
+"The firewall rules were added. Start pairing again.": "أُضيفت قواعد جدار الحماية. ابدأ الإقران مرة أخرى.",
+"Nothing was changed, because Windows’ permission prompt was declined.": "لم يتغير شيء، لأن طلب الإذن من Windows رُفض.",
+"The firewall rules couldn’t be added. Open Help, Connecting and pairing, for the rule to add by hand.": "تعذّرت إضافة قواعد جدار الحماية. افتح المساعدة، الاتصال والإقران، لترى القاعدة التي تضيفها يدويًا.",
+"This computer’s network is set to Public": "شبكة هذا الكمبيوتر مضبوطة على عامة",
+"Windows Firewall treats a Public network as untrusted, so rules for private networks don’t apply to it. If this is your home network, set it to Private: open Settings, then Network & internet, then Wi-Fi or Ethernet, pick your network and set Network profile type to Private.": "يعامل جدار حماية Windows الشبكة العامة على أنها غير موثوقة، لذا لا تنطبق عليها قواعد الشبكات الخاصة. إذا كانت هذه شبكتك المنزلية فاضبطها على خاصة: افتح الإعدادات، ثم الشبكة والإنترنت، ثم Wi-Fi أو Ethernet، واختر شبكتك واضبط نوع ملف تعريف الشبكة على خاصة.",
+"Another firewall is installed": "يوجد جدار حماية آخر مثبّت",
+"Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports {0} and {1} and UDP port {2} from the PS5.": "لحزم الأمان مثل Avast أو Norton جدار حماية خاص بها لا تغيّره قواعد جدار حماية Windows. في إعداداته، اسمح لـ Save Garage على شبكتك المنزلية، أو اسمح بمنفذي TCP {0} و{1} ومنفذ UDP {2} من PS5.",
+"The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "تتحقق خطوة الإقران من جدار حماية Windows وتعرض زرًا يضيف القواعد التي يحتاجها Save Garage."
 }

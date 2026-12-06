@@ -4342,5 +4342,19 @@
 "{0} whose records don’t agree": "{0} 个记录不一致",
 "Clearing gang operations is an experiment: turn on “Include experiments” at the top of the Completion tab first.": "清除帮派据点是实验功能：请先在“完成度”选项卡顶部打开“包含实验功能”。",
 "That gang operation can’t be cleared this way: only operations you’ve found, with every item you’ve seen taken.": "这个帮派据点不能用这种方式清除：仅限你已发现、且见过的每件物品都已拿走的据点。",
-"Gang operations already found, cleared (experimental)": "已发现的帮派据点已清除（实验性）"
+"Gang operations already found, cleared (experimental)": "已发现的帮派据点已清除（实验性）",
+"Windows Firewall blocks Save Garage": "Windows 防火墙阻止了 Save Garage",
+"A rule in Windows Firewall blocks the PS5’s connections to Save Garage, so pairing and sending back can fail with CE-{0}-{1}. Open Windows Security, then Firewall & network protection, then Allow an app through firewall, and allow Python or Save Garage on private networks. Then check again.": "Windows 防火墙中的一条规则阻止了 PS5 到 Save Garage 的连接，因此配对和传回可能因 CE-{0}-{1} 失败。打开 Windows 安全中心，然后是防火墙和网络保护，然后是允许应用通过防火墙，并在专用网络上允许 Python 或 Save Garage。然后再检查一次。",
+"Windows Firewall has no rule for Save Garage": "Windows 防火墙没有 Save Garage 的规则",
+"Without one, the PS5 can’t reach Save Garage and says it can’t find the other console (CE-{0}-{1}).": "没有规则时，PS5 无法连接到 Save Garage，并提示找不到另一台主机（CE-{0}-{1}）。",
+"Allow Save Garage through Windows Firewall": "允许 Save Garage 通过 Windows 防火墙",
+"Windows asks for your permission first. Save Garage then adds two rules for private networks: TCP ports {0} and {1}, and UDP port {2}, for Save Garage only and from your home network only. Nothing changes if you say no.": "Windows 会先请求你的许可。然后 Save Garage 为专用网络添加两条规则：TCP 端口 {0} 和 {1}，以及 UDP 端口 {2}，仅限 Save Garage，且仅限来自你的家庭网络。如果你拒绝，什么都不会改变。",
+"The firewall rules were added. Start pairing again.": "防火墙规则已添加。请重新开始配对。",
+"Nothing was changed, because Windows’ permission prompt was declined.": "由于拒绝了 Windows 的权限提示，没有做任何更改。",
+"The firewall rules couldn’t be added. Open Help, Connecting and pairing, for the rule to add by hand.": "无法添加防火墙规则。打开帮助中的“连接和配对”，查看手动添加的规则。",
+"This computer’s network is set to Public": "这台电脑的网络被设为公用",
+"Windows Firewall treats a Public network as untrusted, so rules for private networks don’t apply to it. If this is your home network, set it to Private: open Settings, then Network & internet, then Wi-Fi or Ethernet, pick your network and set Network profile type to Private.": "Windows 防火墙把公用网络视为不受信任，因此专用网络的规则对它不起作用。如果这是你的家庭网络，请把它设为专用：打开设置，然后是网络和 Internet，然后是 WLAN 或以太网，选择你的网络并把网络配置文件类型设为专用。",
+"Another firewall is installed": "安装了其他防火墙",
+"Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports {0} and {1} and UDP port {2} from the PS5.": "Avast 或 Norton 等安全套件有自己的防火墙，Windows 防火墙规则不会改变它。请在它的设置中允许 Save Garage 使用家庭网络，或允许来自 PS5 的 TCP 端口 {0} 和 {1} 以及 UDP 端口 {2}。",
+"The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "配对步骤会检查 Windows 防火墙，并提供一个按钮来添加 Save Garage 需要的规则。"
 }

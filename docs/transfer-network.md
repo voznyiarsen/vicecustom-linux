@@ -9,12 +9,14 @@ $program = (Resolve-Path -LiteralPath '.\app\python\python.exe' -ErrorAction Sto
 New-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005' -Direction Inbound -Action Allow -Program $program -Profile Private -Protocol TCP -LocalPort 1004-1005 -RemoteAddress LocalSubnet
 ~~~
 
+Since 1.52.0, on Windows, the Pair step reads Windows Firewall's inbound rules (read only) and, when TCP 1004-1005 or UDP 1006 isn't allowed for Save Garage on the Private profile, offers **Allow Save Garage through Windows Firewall** (experimental). Only when clicked, it runs `netsh advfirewall firewall add rule` for both rules (`Save Garage PS5 TCP 1004-1005` and `Save Garage PS5 UDP 1006`, program Save Garage's own Python or executable, profile Private, remote addresses on the local subnet) in one elevated `netsh -f` run, through PowerShell's `Start-Process -Verb RunAs`, so Windows shows its UAC prompt. It also says when the network profile is Public and when Windows Security Center lists another firewall (Avast, Norton and others).
+
 Keep Save Garage open, then search again on the console. A line containing `[data] connection from` in the transfer log indicates that the connection reached the data listener.
 
 To remove the rule:
 
 ~~~powershell
-Remove-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005', 'Save Garage PS5 data TCP 1005' -ErrorAction SilentlyContinue
+Remove-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005', 'Save Garage PS5 UDP 1006', 'Save Garage PS5 data TCP 1005' -ErrorAction SilentlyContinue
 ~~~
 
 The rule in versions before 1.37.2 covered TCP 1005 only; the command above removes that one too.

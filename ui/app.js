@@ -830,6 +830,8 @@
     if (recent && !recent.closest('details:not([open])')) showRecent(recent);
     const pendingDec = main.querySelector('[data-pending-decrypt]');
     if (pendingDec) showPendingDecrypt(pendingDec);
+    const fwBox = main.querySelector('[data-fw-check]');
+    if (fwBox) showFirewall(fwBox);
     if (main.querySelector('[data-cloud-check]')) cloudMount();      // Check my saves for cloud problems (cloudcheck.py)
     if (newView && motionOK()) { main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering'); }   // a new screen rises in
     if (view === 'edit' && S.tab === 'teleport' && main.querySelector('[data-tpm-host]')) tpMount();   // the 3D map, moved into this drawing
@@ -1682,6 +1684,7 @@
           <div class="inputs"><button class="btn primary small" data-act="pick" data-host="${esc(c.host)}">${ic('console')}Use this PS5</button></div></div>`).join('')}</div>`
           : empty('No PS5 answered. Check it is on and on the same network, or type its IP address.', 'console')) : ''}
         ${jobBox('connect')}
+        ${list && !list.length ? '<div data-fw-check></div>' : ''}
         ${returnFile ? '' : openLocal()}
       </div>
       <section class="caps" aria-labelledby="caps-h"><h2 id="caps-h">What you can change</h2>
@@ -1837,8 +1840,57 @@
         </div>
         <div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-pair-remember aria-describedby="pair-remember-help" ${keep ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Remember pairing across restarts</label>
           <p class="help" id="pair-remember-help">When off, pairing is kept only until Save Garage closes.</p></div>
+        <div data-fw-check></div>
         ${jobBox('pair')}
       </div>`;
+  }
+
+  // Windows Firewall and pairing (1.52.0, winfirewall.py): players hit CE-112025-1 ("can't find your other console") when
+  // Windows has no inbound rule for Save Garage. On the Pair step (and on Connect when no PS5 answered), Windows only: a
+  // missing or blocking rule for TCP 1004-1005 and UDP 1006 on the Private profile, a Public network, and a third-party
+  // firewall. The button adds the two rules elevated, only when clicked: Windows shows its UAC prompt. Read once a page.
+  const FW = {data: null, asked: false, busy: false, result: null};
+  const IS_WIN = /win/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+  function firewallHTML() {
+    const f = FW.data;
+    if (!f?.supported || !f.checked) return '';
+    const out = [];
+    if (f.blocked?.length) out.push(`<div class="callout danger" role="alert"><div><strong>Windows Firewall blocks Save Garage</strong>
+        <p>A rule in Windows Firewall blocks the PS5’s connections to Save Garage, so pairing and sending back can fail with CE-112025-1. Open Windows Security, then Firewall &amp; network protection, then Allow an app through firewall, and allow Python or Save Garage on private networks. Then check again.</p>
+        <p class="note" data-no-i18n>${esc(f.blocked.join(', '))}</p>
+        <div class="row"><button class="btn small" type="button" data-act="fw-recheck" ${FW.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button></div></div></div>`);
+    else if (f.missing?.length) out.push(`<div class="callout info"><div><strong>Windows Firewall has no rule for Save Garage</strong>
+        <p>Without one, the PS5 can’t reach Save Garage and says it can’t find the other console (CE-112025-1).</p>
+        <div class="row"><button class="btn primary small" type="button" data-act="fw-allow" ${FW.busy ? 'disabled aria-busy="true"' : ''}>${ic(FW.busy ? 'spinner' : 'check')}Allow Save Garage through Windows Firewall</button>
+          <span class="risk caution">${sign('caution')}Experimental, not tested yet</span></div>
+        <p class="note">Windows asks for your permission first. Save Garage then adds two rules for private networks: TCP ports 1004 and 1005, and UDP port 1006, for Save Garage only and from your home network only. Nothing changes if you say no.</p></div></div>`);
+    if (FW.result === 'added') out.push('<div class="callout info" role="status">The firewall rules were added. Start pairing again.</div>');
+    else if (FW.result === 'cancelled') out.push('<div class="callout" role="status">Nothing was changed, because Windows’ permission prompt was declined.</div>');
+    else if (FW.result === 'failed') out.push('<div class="callout danger" role="alert">The firewall rules couldn’t be added. Open Help, Connecting and pairing, for the rule to add by hand.</div>');
+    if (f.public?.length) out.push(`<div class="callout info"><div><strong>This computer’s network is set to Public</strong>
+        <p>Windows Firewall treats a Public network as untrusted, so rules for private networks don’t apply to it. If this is your home network, set it to Private: open Settings, then Network &amp; internet, then Wi-Fi or Ethernet, pick your network and set Network profile type to Private.</p>
+        <p class="note" data-no-i18n>${esc(f.public.join(', '))}</p></div></div>`);
+    if (f.thirdParty?.length) out.push(`<div class="callout"><div><strong>Another firewall is installed</strong>
+        <p>Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports 1004 and 1005 and UDP port 1006 from the PS5.</p>
+        <p class="note" data-no-i18n>${esc(f.thirdParty.join(', '))}</p></div></div>`);
+    return out.join('');
+  }
+  function showFirewall(box, again) {
+    if (!IS_WIN || !box) return;
+    box.innerHTML = firewallHTML();
+    if (FW.asked && !again) return;
+    FW.asked = true;
+    api('/api/firewall').then(f => { FW.data = f; }).catch(() => {}).finally(() => {
+      const el = $('[data-fw-check]'); if (el) el.innerHTML = firewallHTML();
+    });
+  }
+  async function firewallAllow() {
+    if (FW.busy) return;
+    FW.busy = true; FW.result = null; showFirewall($('[data-fw-check]'), false);
+    try { const r = await api('/api/firewall/allow', {}); FW.data = r.status || FW.data; FW.result = r.result; }
+    catch { FW.result = 'failed'; }
+    FW.busy = false;
+    const el = $('[data-fw-check]'); if (el) el.innerHTML = firewallHTML();
   }
 
   // a recent download for this PS5 that still needs decryption (asked for on the Download step, never in /api/state)
@@ -9558,7 +9610,7 @@
   // the firewall rule from docs/transfer-network.md, for an administrator PowerShell in the Windows download's folder
   const PS_RULE = "$program = (Resolve-Path -LiteralPath '.\\app\\python\\python.exe' -ErrorAction Stop).Path\n"
     + "New-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005' -Direction Inbound -Action Allow -Program $program -Profile Private -Protocol TCP -LocalPort 1004-1005 -RemoteAddress LocalSubnet";
-  const PS_UNDO = "Remove-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005', 'Save Garage PS5 data TCP 1005' -ErrorAction SilentlyContinue";
+  const PS_UNDO = "Remove-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005', 'Save Garage PS5 UDP 1006', 'Save Garage PS5 data TCP 1005' -ErrorAction SilentlyContinue";
   const LINUX_PORTS = 'sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1004\nsudo sysctl -w net.ipv4.ip_unprivileged_port_start=1024';
   const osSteps = () => `<dl class="os-steps">${[['Windows', IPV6_HOW.win32], ['Mac', IPV6_HOW.darwin], ['Linux', IPV6_HOW.linux]]
     .map(([os, how]) => `<div><dt data-no-i18n>${os}</dt><dd>${how}</dd></div>`).join('')}</dl>`;
@@ -9588,7 +9640,7 @@
       ['not-listed', 'The PS5 doesn’t list Save Garage Pairing',
         para('Check that the PS5 and this computer are on the same network, and that your firewall allows TCP ports 1004 and 1005 and UDP port 1006 from the PS5.')],
       ['ce-112025', 'The PS5 says it can’t find the other console (CE-112025-1) when pairing',
-        para('On Windows, set the network to Private and allow Python through the firewall.',
+        para('On Windows, set the network to Private and allow Python through the firewall. The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.',
           'Check that the PS5 and this computer are on the same network, and that your firewall allows TCP ports 1004 and 1005 and UDP port 1006 from the PS5.',
           'Don’t use guest Wi-Fi, a VPN on this computer or client isolation on the router.',
           'Open Data Transfer on the PS5 within 5 minutes of clicking Start pairing.')],
@@ -10781,6 +10833,8 @@
     // pairing, downloading, saving edits and sending need the GarlicSaves sign-in: without it, the sign-in step comes first
     if (['pair', 'download', 'retry-decrypt', 'upload'].includes(a) && mustSignIn(S.state)) { goSignIn(SIGNIN_BACK[a]); return; }
     if (a === 'pair') { act('/api/pair'); return; }
+    if (a === 'fw-allow') { firewallAllow(); return; }
+    if (a === 'fw-recheck') { FW.result = null; showFirewall($('[data-fw-check]'), true); return; }
     if (a === 'pair-forget') {
       if (running()) return;
       act('/api/pair/forget', {}, st => { onState(st); toast('Pairing removed.', 'ok'); });
