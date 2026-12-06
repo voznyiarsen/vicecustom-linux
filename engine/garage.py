@@ -373,6 +373,11 @@ STANDOUT VEHICLES (add with "standout": "<preset>", only with "experimental": tr
   (4 Dec 2026), with their trackers then. This form (1.51.0: without trackers) is tested offline only. He saw the
   Firebug Dominator grey with a closed hood (its reference is red, supercharged) and an orange tracker light on the
   Rocket Slamvan, whose recipe has no tracker part; both stay as they are.
+  TRUNK (issue #136, pull request #147 by dylldev, 1.53.0): the recipes' child rows have no trunk row, so a Truth &
+  Justice Caracara added from one couldn't stow a bag. Game-made Kamacho and Caracara 4x4 cars carry
+  vehicle_trunk_storage_6 at slotid_trunk (eq False, the main list), and with that row added a Caracara kept a stowed
+  bag across a save and reload on a PS5. _standout_build adds that row to every recipe of a STANDOUT_TRUNK_6 model that
+  has none. A car added before this keeps its rows.
 
 GAME CONFIGURATION LOOKS (add with "standout": "<key>", only with "experimental": true; 1.52.0; NOT TESTED ON A PS5)
   Discord, beeb.o (1.51.0): the Mod shop fits the RWB-style wing of the street racer's '88 Comet but not its wide fenders.
@@ -3378,8 +3383,11 @@ def _record_raw_bytes(d, plate=None, footer=DEFAULT_FOOTER, key=None):
     return raw, crc
 
 
-# Game-written trunk rows confirmed for these two Standout trucks in issue #136.
-STANDOUT_TRUNK_6 = {(J('kamacho'), 0x9a7e96f5), (J('caracara4x4'), 0x1220ebb7)}
+# Standout models whose game-made cars carry a size-6 trunk row (issue #136: a game-made Kamacho and Caracara 4x4 have
+# vehicle_trunk_storage_6 at slotid_trunk, eq False; a Truth & Justice Caracara with that row added kept a stowed bag
+# across a save and reload on a PS5). The trunk is the model's, so every standout recipe of these models gets it: the
+# Gunrunner and Black Moth Kamacho and the Truth & Justice Caracara. The recipes' own child rows have none.
+STANDOUT_TRUNK_6 = frozenset({J('kamacho'), J('caracara4x4')})
 
 
 def _standout_build(mh, preset, recipe):
@@ -3420,7 +3428,7 @@ def _standout_build(mh, preset, recipe):
         slots.add(slot)
     if type(recipe['checksum']) is not int or recipe['checksum'] != standout.checksum(mh, preset, recipe):
         raise fl.FeatureError('invalid_standout')
-    if (mh, preset) in STANDOUT_TRUNK_6 and not any(slot == S_TRUNK for _, slot, _ in children):
+    if mh in STANDOUT_TRUNK_6 and not any(slot == S_TRUNK for _, slot, _ in children):
         children += ((TRUNK_ITEM[6], S_TRUNK, False),)
     return {'kind': 'stock', 'key': preset, 'model': mh, 'preset': recipe['saved_preset'], 'spec': recipe['spec'],
             'config': 0, 'parts': parts, 'children': children, 'name': recipe['name'], 'source': recipe['source'],
