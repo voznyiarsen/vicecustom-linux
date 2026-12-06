@@ -7536,9 +7536,10 @@
     return gaPlateField({id: `ga-pplate-${a.uid}`, data: `data-ga-pick-plate="${esc(key)}"`, l: h.l, r: h.r, pic: a.plate && !h.error ? gaLay(h.l, h.r) : plate,
       pick: true, hold: plate, describe: `${key.startsWith('e:') ? 'ga-eplate-note' : 'ga-pplate-note'} ga-pplate-err-${a.uid}`});
   };
-  // a plate for a car the Garage adds isn't working yet (PS5, 30 Nov 2026: a Banshee added with HGM  TST, called with the
-  // phone, came with a plate of the game's own): said once above the plate fields; the field stays for a later fix
-  const gaPickPlateNote = id => `<p class="note ga-pplate-note" id="${id}">A plate for a car you add isn’t working yet: when you first call the car with the phone, the game gives it a plate of its own. Once the car is parked in one of your garages you can set its plate like any car already there.</p>`;
+  // a plate for a car the Garage adds (garage.py PLATE WORD, pull request #149): a record's plate_text word made the game
+  // show its own plate (PS5, 30 Nov 2026: a Banshee added with HGM  TST); the word is now taken out when a plate is given,
+  // and on a PS5 (6 Dec 2026) added cars kept their plates. Said once above the plate fields.
+  const gaPickPlateNote = id => `<p class="note ga-pplate-note" id="${id}">The plate you give a car you add is written into its record, and on a PS5 added cars kept their plates when called with the phone. If the game still gives one a plate of its own, park the car in one of your garages and set its plate like any car already there.</p>`;
   function gaRecordSelect(key, a, m) {
     if (!m?.donor) return `<span class="ga-sel ga-none"><span>Record</span><span class="ga-val">Without a car record</span></span>`;
     const up = m.donor.source !== 'native' && (m.donor.upgrades || []).length;
@@ -7800,12 +7801,12 @@
       const state = m.owned ? `<span class="ga-flag">In this save</span>${gaParked(s.file, plan, m.model)}`
         : picked ? '<span class="ga-flag new">Will be added</span>'
         : `<button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button>`;
-      // each card says whether a PS5 has shown it (garage.py SPECIAL_PS5_TESTED: the Rhino Tank, Brigade and '20 Marshall)
+      // each card says whether a PS5 has shown it (garage.py SPECIAL_PS5_TESTED: the Rhino Tank, Brigade, '20 Marshall and '92 Patriot)
       return `<li class="ga-ed${picked ? ' is-new' : ''}${tested ? ' is-tested' : ''}">${gaPic(m)}<div class="ga-ed-txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span>
           <span class="sub"><span>${esc(gaClass(m.class))}</span></span><span class="ga-ed-risk">${tested ? GA_TESTED : riskTag('untested')}</span></div>
         <div class="ga-ed-act">${state}</div></li>`;
     }).join('');
-    const intro = `<p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade and ’20 Marshall have been confirmed on a PS5 — they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. They’re too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p>`;
+    const intro = `<p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade, ’20 Marshall and ’92 Patriot have been confirmed on a PS5 — they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. The first three are too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p>`;
     const rest = `${gaBlockNote(s.file, plan, why)}
         <ul class="ga-ed-list">${cards}</ul>`;
     if (openByDefault) {
@@ -10789,9 +10790,14 @@
     if (!st?.hasSession || st.localEdit) return;
     const sig = cloudSig(st);
     if (!force && C.sig === sig && (C.report || C.busy || C.error)) { cloudDraw(); return; }
+    const request = C.request = Symbol();
     C.sig = sig; C.busy = true; C.error = null; cloudDraw();
-    try { C.report = await api('/api/cloud-check'); } catch (e) { C.report = null; C.error = e.code || 'request_failed'; }
-    C.busy = false; if (C.sig === cloudSig(S.state)) cloudDraw();
+    let report = null, error = null;
+    try { report = await api('/api/cloud-check'); } catch (e) { error = e.code || 'request_failed'; }
+    if (C.request !== request) return;
+    C.busy = false;
+    if (sig !== cloudSig(S.state)) { C.sig = null; return; }
+    C.report = report; C.error = error; cloudDraw();
   }
   function cloudDraw() {
     const host = main.querySelector('[data-cloud-check]'), C = S.cloud || {}, st = S.state;
@@ -10831,15 +10837,23 @@
     if (!st?.hasSession || st.localEdit) return;
     const sig = wdcSig(st);
     if (C.sig === sig) { wdcDraw(); return; }
+    const request = C.request = Symbol();
     C.sig = sig; C.report = null;
-    try { C.report = await api('/api/wardrobe-check'); } catch (e) { C.report = null; }
-    if (C.sig === wdcSig(S.state)) wdcDraw();
+    let report = null;
+    try { report = await api('/api/wardrobe-check'); } catch { /* no advice without a report */ }
+    if (C.request !== request) return;
+    if (sig !== wdcSig(S.state)) { C.sig = null; return; }
+    C.report = report; wdcDraw();
   }
   function wdcDraw() {
     const host = main.querySelector('[data-wd-check]'), C = S.wdc || {}, r = C.report, st = S.state;
     if (!host) return;
-    if (!r || !['missing', 'elsewhere'].includes(r.status) || C.hidden === C.sig) { host.innerHTML = ''; return; }
+    if (!r || !['missing', 'elsewhere', 'unchecked'].includes(r.status) || C.hidden === C.sig) { host.innerHTML = ''; return; }
     const name = f => { const sl = (st.slots || []).find(y => y.file === f) || {file: f, inner: f}; return `<strong>${esc(label(sl))}</strong>`; };
+    if (r.status === 'unchecked') {
+      host.innerHTML = '<div class="callout info wd-check" role="note">Some saves could not be read, so Save Garage could not check whether your earlier clothing edit is missing.</div>';
+      return;
+    }
     const missing = r.status === 'missing';
     host.innerHTML = `<div class="callout ${missing ? 'danger' : 'info'} wd-check" role="alert"><div>
       <h2 class="h3">${missing ? 'Your earlier clothing edit isn’t in these saves' : 'Your earlier clothing edit is in another save'}</h2>
@@ -13020,7 +13034,7 @@
       const s = slotOf(S.slot), to = otherSlots(S.state, s).map(x => x.file).filter(f => S.copyTo[f]);
       if (!to.length) { toast('Pick at least one save to copy to.'); return; }
       S.copyBusy = true; renderPending();
-      api('/api/copy-edits', {from: s.file, to, edits: draftList(draftOf(s.file))}).then(out => {
+      api('/api/copy-edits', {from: s.file, to, edits: draftList(draftOf(s.file)), selectionId: S.state.selectionId}).then(out => {
         let copied = 0, left = 0;
         for (const [f, r] of Object.entries(out.results || {})) {
           if (r.error || !r.count) { left += (r.skipped || []).length; continue; }
