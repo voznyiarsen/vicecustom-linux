@@ -4601,5 +4601,12 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "Importado en el atuendo {0}. Revísalo y luego pulsa Guardar atuendo.",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "Comparte este atuendo como código para pegar en un chat, o como archivo. Los códigos y archivos de otros entran con Importar un atuendo compartido, encima de los atuendos.",
 "Download Lucia’s outfits as one file": "Descargar los atuendos de Lucia en un solo archivo",
-"Download Jason’s outfits as one file": "Descargar los atuendos de Jason en un solo archivo"
+"Download Jason’s outfits as one file": "Descargar los atuendos de Jason en un solo archivo",
+"You are sending an edited Autosave.": "Vas a enviar un autoguardado editado.",
+"This is the Autosave.": "Este es el autoguardado.",
+"Start GTA VI with Continue and load nothing else first. Loading any other save makes the game autosave over your edits.": "Inicia GTA VI con Continuar y no cargues nada más antes. Si cargas otra partida, el juego hace un autoguardado encima de tus cambios.",
+"The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "El juego sobrescribe el autoguardado en cuanto vuelve a guardar, así que sus cambios se pierden con facilidad.",
+"For edits that stick, save to a manual slot in the game, download again and edit that save.": "Para que los cambios se mantengan, guarda en una ranura manual en el juego, descárgala de nuevo y edita esa partida.",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "Quita los piercings que quedaron en sus looks, que no lleva puestos y que el vestuario del juego no siempre puede quitar (un cambio de peinado puede volver a mostrar uno), y devuelve un peinado de la historia que quedó en otro estado a como se lleva normalmente. No cambia nada más. Probado en una PS5 por presidentsdaughter: en una partida manual, los piercings desaparecieron en el juego.",
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "Probado en una PS5 por presidentsdaughter: en una partida manual, los piercings desaparecieron en el juego."
 }

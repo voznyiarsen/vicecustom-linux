@@ -2454,7 +2454,32 @@ def patch_prepare(slot_file, edits):
         shutil.rmtree(mod)
     shutil.copytree(slot['dir'], mod)
     (mod / slot['inner']).write_bytes(data)
-    return {'slot': slot, 'mod': mod, 'edits': edits, 'plog': plog}
+    dated = date_edited(mod, slot['file'])
+    if slot['file'] == savedit.AUTOSAVE_FILE:            # 1.52.0: the one edit players lost; the page says it too
+        log('This is the Autosave: start the game with Continue and load nothing else first, or the game autosaves over '
+            'these edits. A manual save keeps them for sure.')
+    return {'slot': slot, 'mod': mod, 'edits': edits, 'plog': plog, 'dated': dated}
+
+
+def date_edited(mod, name):
+    """1.52.0: an edited save sent back to the PS5 dated now (encsave.newer_chives on mod/chives.dat, the template whose
+    header the encrypt copies: title, slot, time). Until 1.52.0 a send-back kept the time of the save it was made from, so
+    the game took the edited save as older than any save it wrote after it: Continue loaded a newer, unedited save, and
+    the game's next autosave went over an edited Autosave (presidentsdaughter, scaryie and others on 1.51.0: "changes
+    aren't appearing", outfits and piercing removal). The encrypted-file export (encsave.build_workspace) and the
+    VIctory export (platforms.newest) date an edited save the same way. Only the container's time and header checksum
+    change; a chives.dat without a container that checks out is left as it is, and said in the log. Returns the new
+    time, or None."""
+    path = mod / 'chives.dat'
+    try:
+        out, when = encsave.newer_chives(path.read_bytes())
+    except (OSError, encsave.EncSaveError) as e:
+        log('Could not date the edited save %s now (%s); it keeps the time of the save it came from.'
+            % (name, getattr(e, 'detail', None) or type(e).__name__))
+        return None
+    path.write_bytes(out)
+    log('Edited save %s dated %s, so the game lists it as the newest save.' % (name, savetimes.iso(when) or when))
+    return when
 
 
 def patch_finish(ready, enc=None):
@@ -2470,6 +2495,8 @@ def patch_finish(ready, enc=None):
         (sess / 'mod' / (slot['file'] + suffix)).write_text(json.dumps(kept), 'utf-8')
     with LOCK:
         slot['modified'] = True; slot['applied'] = edits; slot['changes'] = changes
+        # the time the edited save now carries (date_edited), as the game's Load Game lists it: the Done screen names it
+        slot['editedAt'] = savetimes.iso(ready.get('dated')) if ready.get('dated') else None
         STATE['readyToUpload'] = True
 
 

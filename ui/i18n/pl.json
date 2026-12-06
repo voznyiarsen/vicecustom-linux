@@ -4601,5 +4601,12 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "Zaimportowano do stroju {0}. Sprawdź go, a potem naciśnij Zapisz strój.",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "Udostępnij ten strój jako kod do wklejenia na czacie albo jako plik. Kody i pliki od innych dodajesz przez Importuj udostępniony strój, nad strojami.",
 "Download Lucia’s outfits as one file": "Pobierz stroje Lucii jako jeden plik",
-"Download Jason’s outfits as one file": "Pobierz stroje Jasona jako jeden plik"
+"Download Jason’s outfits as one file": "Pobierz stroje Jasona jako jeden plik",
+"You are sending an edited Autosave.": "Wysyłasz edytowany autozapis.",
+"This is the Autosave.": "To jest autozapis.",
+"Start GTA VI with Continue and load nothing else first. Loading any other save makes the game autosave over your edits.": "Uruchom GTA VI przez Kontynuuj i najpierw nie wczytuj niczego innego. Wczytanie innego zapisu sprawi, że gra zapisze automatycznie na twoich zmianach.",
+"The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "Gra nadpisuje autozapis, gdy tylko znów zapisuje, więc zmiany w nim łatwo stracić.",
+"For edits that stick, save to a manual slot in the game, download again and edit that save.": "Aby zmiany zostały, zapisz grę w ręcznym slocie, pobierz ponownie i edytuj ten zapis.",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "Usuwa kolczyki pozostawione w jej wyglądach, których nie nosi i których garderoba gry nie zawsze potrafi zdjąć (zmiana fryzury może jeden z nich znów pokazać), i przywraca fryzurę z fabuły pozostawioną w innym stanie do tego, jak jest zwykle noszona. Nic innego się nie zmienia. Przetestowane na PS5 przez presidentsdaughter: na ręcznym zapisie kolczyki zniknęły w grze.",
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "Przetestowane na PS5 przez presidentsdaughter: na ręcznym zapisie kolczyki zniknęły w grze."
 }

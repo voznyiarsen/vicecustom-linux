@@ -4601,5 +4601,12 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "衣装 {0} にインポートしました。確認してから「衣装を保存」を押してください。",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "この衣装を、チャットに貼れるコードかファイルとして共有します。他の人のコードやファイルは、衣装の上にある「共有された衣装をインポート」から入れます。",
 "Download Lucia’s outfits as one file": "Lucia の衣装を1つのファイルでダウンロード",
-"Download Jason’s outfits as one file": "Jason の衣装を1つのファイルでダウンロード"
+"Download Jason’s outfits as one file": "Jason の衣装を1つのファイルでダウンロード",
+"You are sending an edited Autosave.": "編集したオートセーブを送ろうとしています。",
+"This is the Autosave.": "これはオートセーブです。",
+"Start GTA VI with Continue and load nothing else first. Loading any other save makes the game autosave over your edits.": "GTA VIは「コンティニュー」で始め、その前にほかのセーブをロードしないでください。ほかのセーブをロードすると、ゲームが編集の上にオートセーブします。",
+"The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "ゲームは次にセーブするとすぐにオートセーブを上書きするので、オートセーブへの編集は失われやすいです。",
+"For edits that stick, save to a manual slot in the game, download again and edit that save.": "編集を確実に残すには、ゲームで手動スロットにセーブし、もう一度ダウンロードしてそのセーブを編集してください。",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "彼女が身に着けておらず、ゲームのワードローブでは外せないことがある、ルックに残ったピアスを取り除き（髪型を変えると再び見えることがあります）、別の状態のままのストーリー髪型を通常の状態に戻します。ほかには何も変わりません。presidentsdaughterがPS5でテスト済み：手動セーブでは、ゲーム内でピアスが消えていました。",
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "presidentsdaughterがPS5でテスト済み：手動セーブでは、ゲーム内でピアスが消えていました。"
 }

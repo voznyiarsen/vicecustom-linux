@@ -4601,5 +4601,12 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "Импортировано в наряд {0}. Проверь его, затем нажми «Сохранить наряд».",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "Поделись этим нарядом в виде кода для чата или в виде файла. Коды и файлы других игроков добавляются через «Импортировать чужой наряд» над нарядами.",
 "Download Lucia’s outfits as one file": "Скачать наряды Lucia одним файлом",
-"Download Jason’s outfits as one file": "Скачать наряды Jason одним файлом"
+"Download Jason’s outfits as one file": "Скачать наряды Jason одним файлом",
+"You are sending an edited Autosave.": "Вы отправляете изменённое автосохранение.",
+"This is the Autosave.": "Это автосохранение.",
+"Start GTA VI with Continue and load nothing else first. Loading any other save makes the game autosave over your edits.": "Запустите GTA VI через «Продолжить» и сначала больше ничего не загружайте. Если загрузить другое сохранение, игра сделает автосохранение поверх ваших изменений.",
+"The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "Игра перезаписывает автосохранение, как только снова сохраняется, поэтому изменения в нём легко потерять.",
+"For edits that stick, save to a manual slot in the game, download again and edit that save.": "Чтобы изменения остались, сохранитесь в игре в ручной слот, скачайте заново и измените это сохранение.",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "Убирает пирсинг, оставшийся в её образах, который она не носит и который гардероб игры не всегда может снять (смена причёски может снова его показать), и возвращает сюжетную причёску, оставшуюся в другом состоянии, к обычному виду. Больше ничего не меняется. Проверено на PS5 игроком presidentsdaughter: в ручном сохранении пирсинг в игре исчез.",
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "Проверено на PS5 игроком presidentsdaughter: в ручном сохранении пирсинг в игре исчез."
 }

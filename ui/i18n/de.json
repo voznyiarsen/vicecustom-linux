@@ -4601,5 +4601,12 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "In Outfit Nr. {0} importiert. Prüfe es und drück dann „Outfit speichern“.",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "Teile dieses Outfit als Code zum Einfügen in einen Chat oder als Datei. Codes und Dateien von anderen kommen über „Geteiltes Outfit importieren“ über den Outfits hinein.",
 "Download Lucia’s outfits as one file": "Lucias Outfits als eine Datei herunterladen",
-"Download Jason’s outfits as one file": "Jasons Outfits als eine Datei herunterladen"
+"Download Jason’s outfits as one file": "Jasons Outfits als eine Datei herunterladen",
+"You are sending an edited Autosave.": "Du sendest eine bearbeitete automatische Speicherung.",
+"This is the Autosave.": "Das ist die automatische Speicherung.",
+"Start GTA VI with Continue and load nothing else first. Loading any other save makes the game autosave over your edits.": "Starte GTA VI mit Fortsetzen und lade vorher nichts anderes. Lädst du einen anderen Spielstand, überschreibt das Spiel deine Änderungen mit einer automatischen Speicherung.",
+"The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "Das Spiel überschreibt die automatische Speicherung, sobald es wieder speichert, deshalb gehen Änderungen daran leicht verloren.",
+"For edits that stick, save to a manual slot in the game, download again and edit that save.": "Damit Änderungen bleiben: Speichere im Spiel auf einem manuellen Platz, lade erneut herunter und bearbeite diesen Spielstand.",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "Entfernt die Piercings, die in ihren Looks geblieben sind, die sie nicht trägt und die die Garderobe des Spiels nicht immer abnehmen kann (eine Frisuränderung kann eines wieder sichtbar machen), und setzt eine Story-Frisur in einem anderen Zustand wieder so, wie sie normalerweise getragen wird. Sonst ändert sich nichts. Auf einer PS5 von presidentsdaughter getestet: Bei einem manuellen Spielstand waren die Piercings im Spiel weg.",
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "Auf einer PS5 von presidentsdaughter getestet: Bei einem manuellen Spielstand waren die Piercings im Spiel weg."
 }

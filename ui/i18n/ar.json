@@ -4601,5 +4601,12 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "تم الاستيراد إلى الزي {0}. راجعه ثم اضغط «حفظ الزي».",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "شارك هذا الزي كرمز تلصقه في محادثة، أو كملف. رموز الآخرين وملفاتهم تدخل عبر «استيراد زي مُشارَك» فوق الأزياء.",
 "Download Lucia’s outfits as one file": "تنزيل أزياء Lucia في ملف واحد",
-"Download Jason’s outfits as one file": "تنزيل أزياء Jason في ملف واحد"
+"Download Jason’s outfits as one file": "تنزيل أزياء Jason في ملف واحد",
+"You are sending an edited Autosave.": "أنت ترسل حفظًا تلقائيًا معدّلًا.",
+"This is the Autosave.": "هذا هو الحفظ التلقائي.",
+"Start GTA VI with Continue and load nothing else first. Loading any other save makes the game autosave over your edits.": "ابدأ GTA VI بخيار المتابعة ولا تحمّل أي شيء آخر أولًا. تحميل أي حفظ آخر يجعل اللعبة تحفظ تلقائيًا فوق تعديلاتك.",
+"The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "تكتب اللعبة فوق الحفظ التلقائي بمجرد أن تحفظ مجددًا، لذا تضيع التعديلات عليه بسهولة.",
+"For edits that stick, save to a manual slot in the game, download again and edit that save.": "لتعديلات تبقى، احفظ في خانة يدوية داخل اللعبة، ثم نزّل مجددًا وعدّل ذلك الحفظ.",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "يزيل الثقوب المتبقية في إطلالاتها التي لا ترتديها والتي لا تستطيع خزانة اللعبة إزالتها دائمًا (قد يعيد تغيير الشعر إظهار أحدها)، ويعيد تسريحة القصة المتروكة في حالة أخرى إلى طريقتها المعتادة. لا يتغير شيء آخر. اختبرته presidentsdaughter على PS5: في حفظ يدوي، اختفت الثقوب في اللعبة.",
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "اختبرته presidentsdaughter على PS5: في حفظ يدوي، اختفت الثقوب في اللعبة."
 }

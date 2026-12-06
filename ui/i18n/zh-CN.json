@@ -4604,5 +4604,12 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "已导入到服装 {0}。检查一下，然后点“保存服装”。",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "把这套服装分享为可粘贴到聊天里的代码，或分享为文件。别人的代码和文件通过服装上方的“导入分享的服装”放进来。",
 "Download Lucia’s outfits as one file": "把 Lucia 的服装下载为一个文件",
-"Download Jason’s outfits as one file": "把 Jason 的服装下载为一个文件"
+"Download Jason’s outfits as one file": "把 Jason 的服装下载为一个文件",
+"You are sending an edited Autosave.": "你正在发送一个已编辑的自动存档。",
+"This is the Autosave.": "这是自动存档。",
+"Start GTA VI with Continue and load nothing else first. Loading any other save makes the game autosave over your edits.": "用“继续”启动 GTA VI，之前不要载入其他存档。载入其他存档会让游戏自动存档并覆盖你的编辑。",
+"The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "游戏一旦再次存档就会覆盖自动存档，所以对它的编辑很容易丢失。",
+"For edits that stick, save to a manual slot in the game, download again and edit that save.": "想让编辑保留下来，请在游戏中存到手动存档位，再次下载并编辑那个存档。",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "去掉她造型中残留的、她没有佩戴且游戏衣柜不一定能摘下的穿孔（换发型可能让它再次显示），并把处于其他状态的剧情发型恢复成通常的样子。其他内容不变。已由 presidentsdaughter 在 PS5 上测试：在手动存档中，游戏里的穿孔消失了。",
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "已由 presidentsdaughter 在 PS5 上测试：在手动存档中，游戏里的穿孔消失了。"
 }

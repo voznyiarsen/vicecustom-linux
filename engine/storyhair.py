@@ -414,7 +414,7 @@ def preview(b, edit):
 
 def apply(b, edit):
     """{'lucia': {'style': '<hex>', 'colour': 'story' | 'keep', 'repair': bool}} -> (bytes, log). 'repair' (1.51.0,
-    lookrepair.py, experimental) runs first: "Fix Lucia's look after a story hairstyle"; a request may hold it alone,
+    lookrepair.py, tested on a PS5 by presidentsdaughter on a manual save) runs first: "Fix Lucia's look after a story hairstyle"; a request may hold it alone,
     without a style. Then the style: only the planned KitName tokens change (see the docstring); nothing is written
     unless every check passes. The same edit again returns the bytes unchanged."""
     if not isinstance(edit, dict):
