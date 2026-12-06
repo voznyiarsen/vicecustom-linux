@@ -4380,11 +4380,17 @@
     if (has('untested_state')) return {k: 'guess'};
     return guess.k === 'add' ? guess : {k: 'ok'};
   }
-  const w3eAllowHint = () => ` <span>${esc(wdExp() ? 'To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).' : 'Experimental options at the top of Wardrobe and gear can allow it anyway, at your own risk.')}</span>`;
+  const w3eAllowHint = () => ` <span>${esc(wdExp() ? 'To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).' : 'Experimental options at the end of Wardrobe and gear can allow it anyway, at your own risk.')}</span>`;
   // the status as one plain chip, with a "why?" where there is something to say (short: nothing when it is fine)
   function w3eChip(st, who, short = false) {
     if (st.k === 'ok') return short ? '' : `<span class="w3e-st is-ok">${ic('check')}<span>OK</span></span>`;
-    const [cls, icon, label, why] = st.k === 'add' ? ['is-add', 'plus', 'Will be added to your wardrobe',
+    const [cls, icon, label, why] = w3eWhy(st, who);
+    return `<details class="w3e-why ${cls}"><summary><span class="w3e-st ${cls}">${ic(icon)}<span>${label}</span></span> <span class="w3e-why-q">Why?</span></summary><p>${why}</p></details>`;
+  }
+  // [class, icon, label, why (HTML)] of a status other than 'ok'; hint: the experimental way out, for the chip (the
+  // problem card says it as its own "how to fix it")
+  function w3eWhy(st, who, hint = true) {
+    return st.k === 'add' ? ['is-add', 'plus', 'Will be added to your wardrobe',
         esc(who === 'jason' ? 'Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.'
           : 'Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.')]
       : st.k === 'allowed' ? ['is-allowed', 'sign-caution', 'Allowed (experimental)', esc('Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.')]
@@ -4395,13 +4401,26 @@
       : st.why === 'other' ? ['is-no', 'sign-caution', 'Won’t show in the game', esc('This piece is made for the other character, so it can’t be saved.')]
       : ['is-no', 'sign-caution', 'Won’t show in the game', (st.why === 'own'
         ? esc(`${whoName(who)} doesn’t own this piece and it can’t be added to the wardrobe: it only comes with one of the game’s own outfits. An outfit mixed with pieces like this was hidden in the game, so saving is refused.`)
-        : esc(`The game hasn’t given this piece to ${whoName(who)} in any save Save Garage knows. Saving is refused while the outfit has it, so the outfit isn’t hidden in the game.`)) + w3eAllowHint()];
-    return `<details class="w3e-why ${cls}"><summary><span class="w3e-st ${cls}">${ic(icon)}<span>${label}</span></span> <span class="w3e-why-q">Why?</span></summary><p>${why}</p></details>`;
+        : esc(`The game hasn’t given this piece to ${whoName(who)} in any save Save Garage knows. Saving is refused while the outfit has it, so the outfit isn’t hidden in the game.`)) + (hint ? w3eAllowHint() : '')];
+  }
+  // 1.53.0 redesign: a piece the outfit can't be saved with, in What you're wearing: what is wrong and how to fix it,
+  // in plain words, with the buttons that fix it (take it off; the rest of its game outfit; the experimental switch)
+  function w3eProblem(st, who, r) {
+    const [, , label, why] = w3eWhy(st, who, false);
+    const off = `<button type="button" class="btn small" data-act="oe-remove" data-id="${esc(r.id)}" aria-label="${esc(`${T('Take it off')}: ${r.name}`)}">${ic('minus')}<span>Take it off</span></button>`;
+    const rest = r.rest ? `<button type="button" class="btn small quiet w3e-rest" data-act="oe-complete" data-id="${esc(r.id)}">${esc(r.rest === 1 ? 'Add the 1 other piece of its outfit' : `Add the ${nf.format(r.rest)} other pieces of its outfit`)}</button>` : '';
+    const allowable = st.k === 'untested' || (st.k === 'no' && (st.why === 'x' || st.why === 'own'));
+    const fix = st.why === 'own' && r.rest ? 'Take it off, or add the other pieces of the game outfit it comes with.'
+      : !allowable ? 'Take it off. The outfit can then be saved.'
+      : wdExp() ? 'Take it off. Or, at your own risk, allow pieces like this under Advanced options at the end of the Outfit editor (experimental).'
+      : 'Take it off. Or, at your own risk, turn on Experimental options at the end of Wardrobe and gear and allow it there.';
+    return wd3Problem({title: label, what: why, fix: esc(fix),
+      acts: off + rest + (allowable && wdExp() ? `<button type="button" class="btn small quiet" data-act="w3e-adv-open">${ic('wrench')}<span>Open Advanced options</span></button>` : '')});
   }
 
   // Choose who: two big cards
   function w3eWho(who) {
-    return `<div class="w3e-step"><h4 class="w3e-h" id="w3e-who-h">Who are you dressing?</h4>
+    return `<div class="w3e-step"><h4 class="w3e-h wd3-h" id="w3e-who-h"><span class="wd3-num" aria-hidden="true">1</span><span>Pick who</span></h4>
       <div class="w3e-whos" role="group" aria-labelledby="w3e-who-h">${['lucia', 'jason'].map(k => `<button type="button" class="w3e-whob is-${k}" data-act="wd-who" data-who="${k}" aria-pressed="${who === k}">
         <img src="art/${k}-avatar-256.webp" alt="" width="48" height="48" decoding="async"><span data-no-i18n>${esc(whoName(k))}</span>${who === k ? ic('check') : ''}</button>`).join('')}</div></div>`;
   }
@@ -4422,7 +4441,8 @@
         + (sl.unknown && !x.edited ? '<span class="w3e-pill">Not known to Save Garage</span>' : '');
       return card(sl.slot, nm, t ? t.kits.map(k => k[0]) : [], t ? pieces(t.kits.length) : T('Empty'), flags);
     }).join('');
-    return `<div class="w3e-step"><h4 class="w3e-h" id="w3e-slot-h">Choose an outfit</h4>
+    return `<div class="w3e-step"><h4 class="w3e-h wd3-h" id="w3e-slot-h"><span class="wd3-num" aria-hidden="true">2</span><span>Pick an outfit slot</span></h4>
+      <p class="w3e-fine wd3-hint">${esc('Wearing now is what the game has on the character. To change clothes, pick one of the outfits.')}</p>
       <ul class="w3e-slots" role="group" aria-labelledby="w3e-slot-h">${now}${rest}</ul></div>`;
   }
   // the 3D character, camera chips with icons, a once-only drag hint, and the view settings tucked away
@@ -4450,20 +4470,29 @@
   }
   // "What you're wearing": one row per piece. In an outfit slot the picture is a button that takes the piece off (with
   // a small remove icon too); Wearing now is read only, apart from Take off and Keep on for what the game keeps outside it
-  function w3eWearing(who, c, sel, rows, extra = '') {
+  // 1.53.0 redesign: in an outfit being changed, a piece that isn't in the save's outfit says New, the pieces taken off
+  // are listed under it with Put back (diff: {gone: [ids]}), and a piece the outfit can't be saved with says what is
+  // wrong and how to fix it in the row (w3eProblem), not behind a Why?
+  function w3eWearing(who, c, sel, rows, extra = '', diff = null) {
+    const bad = r => r.rm && (r.st?.k === 'no' || r.st?.k === 'untested');
     const row = r => {
       const hid = W3.hidden.has(r.id), m3 = w3dReady(who) && w3dItem(who, r.id);
       const pic = r.rm ? `<button type="button" class="w3e-wpic" data-act="oe-remove" data-id="${esc(r.id)}" aria-label="${esc(`${T('Remove')} ${r.name}`)}">${w3ePic(who, r.id, 'w3e-limg')}<span class="w3e-over" aria-hidden="true">${ic('minus')}<span>Tap to remove</span></span></button>`
         : `<span class="w3e-wpic">${w3ePic(who, r.id, 'w3e-limg')}</span>`;
       return `<li class="w3e-wear${r.off ? ' is-off' : ''}${hid ? ' is-hidden' : ''}${r.st?.k === 'no' || r.st?.k === 'untested' ? ' is-warn' : ''}" data-w3d-row="${esc(r.id)}">
         ${pic}
-        <span class="w3e-ltxt"><span class="w3e-lnm" data-no-i18n>${esc(r.name)}</span><span class="w3e-lsub">${esc(r.sub)}</span>${r.st ? w3eChip(r.st, who) : ''}${r.rest ? `<button type="button" class="link w3e-rest" data-act="oe-complete" data-id="${esc(r.id)}">${esc(r.rest === 1 ? 'Add the 1 other piece of its outfit' : `Add the ${nf.format(r.rest)} other pieces of its outfit`)}</button>` : ''}</span>
-        <span class="w3e-lacts">${gmNote(r.id) ? `<details class="w3e-info"><summary class="w3e-icon" title="${esc(T('About this piece'))}" aria-label="${esc(`${T('About this piece')}: ${r.name}`)}">${ic('info')}</summary><p data-no-i18n>${esc(gmNote(r.id))}</p></details>` : ''}${m3 ? `<button type="button" class="w3e-icon" data-act="w3d-eye" data-id="${esc(r.id)}" aria-pressed="${!hid}" title="${esc(T(hid ? 'Show on the model' : 'Hide on the model (preview only)'))}" aria-label="${esc(`${T(hid ? 'Show on the model' : 'Hide on the model (preview only)')}: ${r.name}`)}">${ic(hid ? 'eyeoff' : 'eye')}</button>` : ''}${r.act || ''}</span></li>`;
+        <span class="w3e-ltxt"><span class="w3e-lnm"><span data-no-i18n>${esc(r.name)}</span>${r.isNew ? '<span class="wd3-new">New</span>' : ''}</span><span class="w3e-lsub">${esc(r.sub)}</span>${r.st && !bad(r) ? w3eChip(r.st, who) : ''}${r.rest && !bad(r) ? `<button type="button" class="link w3e-rest" data-act="oe-complete" data-id="${esc(r.id)}">${esc(r.rest === 1 ? 'Add the 1 other piece of its outfit' : `Add the ${nf.format(r.rest)} other pieces of its outfit`)}</button>` : ''}</span>
+        <span class="w3e-lacts">${gmNote(r.id) ? `<details class="w3e-info"><summary class="w3e-icon" title="${esc(T('About this piece'))}" aria-label="${esc(`${T('About this piece')}: ${r.name}`)}">${ic('info')}</summary><p data-no-i18n>${esc(gmNote(r.id))}</p></details>` : ''}${m3 ? `<button type="button" class="w3e-icon" data-act="w3d-eye" data-id="${esc(r.id)}" aria-pressed="${!hid}" title="${esc(T(hid ? 'Show on the model' : 'Hide on the model (preview only)'))}" aria-label="${esc(`${T(hid ? 'Show on the model' : 'Hide on the model (preview only)')}: ${r.name}`)}">${ic(hid ? 'eyeoff' : 'eye')}</button>` : ''}${r.act || ''}</span>${bad(r) ? w3eProblem(r.st, who, r) : ''}</li>`;
     };
+    const added = rows.filter(r => r.isNew).length, gone = diff?.gone || [];
+    const diffLine = diff && (added || gone.length) ? `<p class="wd3-diff">${ic('restore')}<span>${esc(`Compared with your save: ${nf.format(added)} new, ${nf.format(gone.length)} taken off.`)}</span></p>` : '';
+    const goneList = gone.length ? `<div class="wd3-gone"><h5 class="wd3-gone-h">${esc(T('Taken off'))}</h5><ul class="w3e-list">${gone.map(id => { const nm = w3eNice(w3dName(id, who), who, id);
+        return `<li class="w3e-wear is-gone"><span class="w3e-wpic">${w3ePic(who, id, 'w3e-limg')}</span><span class="w3e-ltxt"><span class="w3e-lnm" data-no-i18n>${esc(nm)}</span><span class="w3e-lsub">${esc(T(w3eKindName(who, id)))}</span></span>
+          <span class="w3e-lacts"><button type="button" class="btn small quiet" data-act="w3d-wear" data-id="${esc(id)}" aria-label="${esc(`${T('Put back')}: ${nm}`)}">${ic('restore')}<span>Put back</span></button></span></li>`; }).join('')}</ul></div>` : '';
     const head = sel === 'current' ? `What ${whoName(who)} is wearing` : 'What you’re wearing';
     return `<section class="w3e-wearing" aria-labelledby="w3e-wear-h"><div class="w3e-sec-h"><h4 class="w3e-h" id="w3e-wear-h">${esc(head)}</h4><span class="w3e-count" data-no-i18n>${rows.length ? nf.format(rows.length) : ''}</span></div>
-      ${rows.length ? `<ul class="w3e-list">${rows.map(row).join('')}</ul>` : `<p class="w3e-empty">${ic('hanger')}<span>${esc(sel === 'current' ? 'The game lists nothing worn here.' : 'Nothing on yet. Tap clothes in the picker to try them on.')}</span></p>`}
-      ${extra}</section>`;
+      ${diffLine}${rows.length ? `<ul class="w3e-list">${rows.map(row).join('')}</ul>` : `<p class="w3e-empty">${ic('hanger')}<span>${esc(sel === 'current' ? 'The game lists nothing worn here.' : 'Nothing on yet. Tap clothes in the picker to try them on.')}</span></p>`}
+      ${goneList}${extra}</section>`;
   }
   // the clothes picker: categories with icons, then subcategories, a search, and picture tiles with colour swatches
   function w3ePicker(who, c, kits, readOnly, allow = false, sel = '') {
@@ -4504,8 +4533,11 @@
     W3E.order = {key: listKey, at: new Map(tiles.map((k, i) => [k.x.model, i]))};
     const wornIn = k => all.some(x => worn.has(x.id) && w3eIn(x, k));
     const count = n => `<span class="w3e-n" data-no-i18n>${nf.format(n)}</span>`;
+    // 1.53.0 redesign: a category holding something worn shows that piece's picture in place of its icon, so what is on
+    // each part of the body shows before a category is opened
     const catBtn = (k, l, i, on) => { const n = tilesOf(k === 'all' ? hits : hits.filter(x => w3eIn(x, k)));
-      return `<button type="button" class="w3e-catb${on ? ' is-on' : ''}${n ? '' : ' is-none'}" data-act="w3e-cat" data-k="${k}" aria-pressed="${on}">${ic(i)}<span>${esc(l)}</span>${count(n)}${k !== 'all' && wornIn(k) ? `<span class="w3e-dot" title="${esc(T('Something worn is in here'))}"></span>` : ''}</button>`; };
+      const w = k === 'all' || k === 'npc' ? null : all.find(x => worn.has(x.id) && w3eIn(x, k)), pic = w && w3eThumb(who, w.id) ? w3ePic(who, w.id, 'wd3-catpic') : ic(i);
+      return `<button type="button" class="w3e-catb${on ? ' is-on' : ''}${n ? '' : ' is-none'}${w ? ' wd3-has' : ''}" data-act="w3e-cat" data-k="${k}" aria-pressed="${on}">${pic}<span>${esc(l)}</span>${count(n)}${k !== 'all' && wornIn(k) ? `<span class="w3e-dot" title="${esc(T('Something worn is in here'))}"></span>` : ''}</button>`; };
     const subN = k => tilesOf(hits.filter(x => inCat(x) && (k === 'all' || x.sub === k)));
     const tile = k => {
       const x = k.x, on = k.xs.filter(y => worn.has(y.id)), w = on.length > 0, st = w3eStatus(c, who, (on[0] || x).id, [...worn], allow);
@@ -4516,7 +4548,7 @@
           return `<button type="button" class="w3e-sw${yon ? ' is-on' : ''}${['no', 'untested'].includes(w3eStatus(c, who, y.id, [...worn], allow).k) ? ' is-x' : ''}" style="--sw: ${esc(w3dRgb(y))}" data-act="${yon ? 'oe-remove' : 'w3d-wear'}" data-id="${y.id}" aria-pressed="${yon}" title="${esc(lab)}" aria-label="${esc(`${T(yon ? 'Remove' : 'Try on')} ${lab}${['no', 'untested'].includes(w3eStatus(c, who, y.id, [...worn], allow).k) ? ', ' + T('can’t be saved yet') : ''}`)}" ${readOnly ? 'disabled' : ''}></button>`; }).join('')}${swx.length > max ? `<button type="button" class="w3e-swmore" data-act="w3e-colours" data-k="${esc(x.model)}" aria-label="${esc(`${T('Show all colours')}: ${x.name}`)}">+${nf.format(swx.length - max)}</button>` : ''}</span>` : '';
       const sub = (swx.length ? T(`${nf.format(swx.length)} colours`) : m3 && x.model[0] === 'i' ? `${T(w3eKindName(who, x.id))}, ${T('no 3D preview')}` : w3eTag(x.tag) || T(w3eKindName(who, x.id)))
         + (x.similar ? `, ${T('similar model')}` : '');
-      const act = w ? 'oe-remove' : 'w3d-wear', lab = `${T(w ? 'Remove' : 'Try on')} ${x.name}${x.tag && !swx.length ? ', ' + w3eTag(x.tag) : ''}`;
+      const act = w ? 'oe-remove' : 'w3d-wear', lab = `${w ? T('Wearing') + ': ' : ''}${T(w ? 'Remove' : 'Try on')} ${x.name}${x.tag && !swx.length ? ', ' + w3eTag(x.tag) : ''}`;   // the badge's word first (label in name)
       return `<li class="w3e-tile${w ? ' is-worn' : ''}${bad ? ' is-warn' : ''}" data-key="${esc(x.model)}">
         <button type="button" class="w3e-tpic" data-act="${act}" data-id="${x.id}" aria-pressed="${w}" aria-label="${esc(lab)}" ${readOnly ? 'disabled' : ''}>
           ${w3ePic(who, x.id, 'w3e-img')}${w ? `<span class="w3e-badge">${ic('check')}<span>Wearing</span></span><span class="w3e-over" aria-hidden="true">${ic('minus')}<span>Tap to remove</span></span>` : ''}</button>
@@ -4546,12 +4578,19 @@
       </div></section>`;
   }
   // the whole editor
-  function w3eHtml(s, who, c, sel, {kits, ids, title, look, rows, wearExtra = '', save = '', adv = '', top = '', stage = '', allow = false}) {
+  // 1.53.0 redesign: the editor as four plain steps: 1 Pick who, 2 Pick an outfit slot (Import a shared outfit beside
+  // it), 3 Change the clothes (the 3D view, what is worn and the picker), 4 Save (the save line, in step 3's column).
+  // The steps' hints are the same text whichever outfit is picked: a hint of another length moved the page when the
+  // player switched between Wearing now and an outfit (tools/wardrobe_steady.py)
+  function w3eHtml(s, who, c, sel, {kits, ids, title, look, rows, wearExtra = '', save = '', adv = '', top = '', stage = '', allow = false, imp = '', diff = null}) {
     return `<div class="w3e" data-w3e-who="${who}">
       <div class="w3e-head">${w3eWho(who)}${w3eSlots(s, who, c, sel)}</div>
+      ${imp}
       ${top}
+      <div class="wd3-step3"><h4 class="w3e-h wd3-h"><span class="wd3-num" aria-hidden="true">3</span><span>${esc(T(sel === 'current' ? 'Look at the clothes' : 'Change the clothes'))}</span></h4>
+        <p class="w3e-fine wd3-hint">${esc('Tap a picture to put it on, and tap it again to take it off. Nothing changes in your save until you save.')}</p></div>
       <div class="w3e-grid">
-        <div class="w3e-main">${stage || w3eStage(who, `oe:${who}:${sel}`, ids, title, look)}${w3eWearing(who, c, sel, rows, wearExtra)}${save}</div>
+        <div class="w3e-main">${stage || w3eStage(who, `oe:${who}:${sel}`, ids, title, look)}${w3eWearing(who, c, sel, rows, wearExtra, diff)}${save}</div>
         ${w3ePicker(who, c, kits, sel === 'current', allow, sel)}
       </div>
       ${adv}
@@ -4565,6 +4604,11 @@
     else if (a === 'w3e-more') W3E.limit += 36;
     else if (a === 'w3e-colours') W3E.open.add(k);
     else if (a === 'w3e-adv') { W3E.adv = !W3E.adv; wdRender(true); $('[data-act="w3e-adv"]')?.focus({preventScroll: true}); return; }
+    else if (a === 'w3e-adv-open') {             // from a problem card: Advanced options opened and brought into view
+      W3E.adv = true; wdRender(true);
+      const sm = $('[data-act="w3e-adv"]');
+      sm?.scrollIntoView({block: 'start', behavior: motionOK() ? 'smooth' : 'auto'}); sm?.focus({preventScroll: true}); return;
+    }
     else if (a === 'w3e-sheet') {
       W3E.sheet = !W3E.sheet; wdRender(true);
       (W3E.sheet ? $('[data-w3e="q"]') : $('[data-act="w3e-sheet"]'))?.focus({preventScroll: true}); return;
@@ -5032,31 +5076,67 @@
     const oc = ofChar(s.file, who), edCount = oc && !oc.problem && oc.inUse != null ? `${nf.format(oc.inUse)}/${nf.format(ofData(s.file)?.slots || 11)}` : '';
     const edStaged = Object.keys(d.outfitEditor?.[who]?.slots || {}).length;
     const tools = wdToolsCount(s, who);
+    // 1.53.0 redesign: five big tiles, each with one line on what it is for, and a dot counting what is picked there (how
+    // many items each part offers shows in the part itself, so the tiles carry no second number)
     const tabs = [
-      ['clothing', 'Clothing & style', 'shirt', nf.format(styleAvail), styleStaged],
-      ['weapons', 'Weapons & gear', 'gun', nf.format(wepAvail), wepStaged],
-      ['outfits', 'Saved outfits', 'hanger', nf.format(outfitAvail), outfitStaged],
-      ['editor', 'Outfit editor', 'sliders', edCount, edStaged],
-      ['tools', 'Tools & hair', 'wrench', tools.avail ? nf.format(tools.avail) : '', tools.staged],
+      ['clothing', 'Clothing & style', 'shirt', 'Clothes, shoes, jewellery and phone mods', nf.format(styleAvail), styleStaged],
+      ['weapons', 'Weapons & gear', 'gun', 'Weapons and parts for your guns', nf.format(wepAvail), wepStaged],
+      ['outfits', 'Saved outfits', 'hanger', 'Ready-made and story outfits', nf.format(outfitAvail), outfitStaged],
+      ['editor', 'Outfit editor', 'sliders', 'Make your own outfit in 3D', edCount, edStaged],
+      ['tools', 'Tools & hair', 'wrench', 'Hair, tattoos and repairs', tools.avail ? nf.format(tools.avail) : '', tools.staged],
     ];
-    return `<nav class="ga-tabs wd-tabs" role="tablist" aria-label="Wardrobe sections">${tabs.map(([id, label, icon, count, staged]) => `
-      <button type="button" class="ga-tab wd-tab${sub === id ? ' is-on' : ''}" role="tab" id="wd-tab-${id}" aria-selected="${sub === id}" aria-controls="wd-stage" tabindex="${sub === id ? 0 : -1}" data-act="wd-sub" data-sub="${id}">
-        ${ic(icon)}<span class="ga-tab-lbl">${esc(label)}</span>${count ? `<span class="ga-tab-n" data-no-i18n>${esc(count)}</span>` : ''}
+    return `<nav class="ga-tabs wd-tabs wd3-tabs" role="tablist" aria-label="Wardrobe sections">${tabs.map(([id, label, icon, line, count, staged]) => `
+      <button type="button" class="ga-tab wd-tab wd3-tab${sub === id ? ' is-on' : ''}" role="tab" id="wd-tab-${id}" aria-selected="${sub === id}" aria-controls="wd-stage" tabindex="${sub === id ? 0 : -1}" data-act="wd-sub" data-sub="${id}">
+        <span class="wd3-tab-ic" aria-hidden="true">${ic(icon)}</span><span class="wd3-tab-txt"><span class="ga-tab-lbl">${esc(label)}</span><span class="wd3-tab-sub">${esc(line)}</span></span>
         ${staged ? `<span class="ga-tab-dot" title="${esc(T(`${staged} picked`))}" data-no-i18n>${nf.format(staged)}</span>` : ''}</button>`).join('')}</nav>`;
+  }
+  // ---- 1.53.0 redesign of Wardrobe and gear (rd3-wardrobe): each part starts with one sentence on what it does and its
+  // main action (wd3Intro); long explanations fold under "How it works" (wd3Fold, kept open or closed like any
+  // data-keep panel); a refusal says what is wrong and how to fix it, next to the thing, with the button that fixes it
+  // (wd3Problem)
+  const wd3Intro = (icon, text, act = '', more = '') => `<div class="wd3-intro"><span class="wd3-intro-ic" aria-hidden="true">${ic(icon)}</span><p class="wd3-intro-t">${esc(text)}</p>${act ? `<div class="wd3-intro-act">${act}</div>` : ''}${more ? `<div class="wd3-intro-more">${more}</div>` : ''}</div>`;
+  const wd3Fold = (key, summary, body, cls = '') => `<details class="wd3-fold${cls ? ' ' + cls : ''}" data-keep="${key}" ${S.keep[key] ? 'open' : ''}><summary>${ic('chevron-down')}<span>${esc(summary)}</span></summary><div class="wd3-fold-body">${body}</div></details>`;
+  // TODO(rd3 merge: pb- problem card): once rd3-errors' shared problem card (CSS prefix pb-) is merged, draw these with
+  // it. The fields map one to one: title (what the card is about), what (what is wrong), fix (how to fix it) and acts
+  // (the buttons that fix it). Every Wardrobe refusal goes through here (the Outfit editor's pieces and its save line).
+  // what and fix are HTML (the callers escape their text).
+  const wd3Problem = ({title, what = '', fix = '', acts = '', id = ''}) => `<div class="wd3-problem" data-wd3-problem${id ? ` id="${id}"` : ''}>${sign('caution')}<div class="wd3-problem-body">
+      <p class="wd3-problem-t">${esc(title)}</p>${what ? `<p class="wd3-problem-what"><span class="wd3-problem-k">What is wrong:</span> ${what}</p>` : ''}${fix ? `<p class="wd3-problem-fix"><span class="wd3-problem-k">How to fix it:</span> ${fix}</p>` : ''}
+      ${acts ? `<div class="wd3-problem-acts">${acts}</div>` : ''}</div></div>`;
+  // Lucia or Jason, as two big toggles (every part but the Outfit editor, which has them as its step 1)
+  function wd3Who(s, who) {
+    const X = WDX, card = k => {
+      const ck = wdChar(s.file, k), n = wdPickCount(s.file, k);
+      const slots = ck && !ck.problem ? (k === 'lucia' ? luciaSlots(s.file) : ck.items + wdEstimate(s.file, k).rows + consRows(s.file, 'jason') + missingAmmoRows(s.file, 'jason') + ofRows(s.file, 'jason')) : null;
+      return `<button type="button" class="wd-who-card wd3-who-card${who === k ? ' is-on' : ''} is-${k}" data-act="wd-who" data-who="${k}" aria-pressed="${who === k}">
+        <img class="wd-who-bg" src="art/${k}-portrait-1200.webp" alt="" aria-hidden="true" decoding="async">
+        <span class="wd-who-inner">
+          <img class="wd-who-av" src="art/${k}-avatar-256.webp" alt="" width="48" height="48" decoding="async">
+          <span class="wd-who-txt"><span class="wd-who-nm" data-no-i18n>${whoName(k)}</span>
+            ${slots != null ? `<span class="wd-who-sub" title="${esc(T('Inventory slots'))}" data-no-i18n>${nf.format(slots)} / ${nf.format(X.max)}</span>` : ''}</span>
+          ${n ? `<span class="m fig" data-no-i18n>${nf.format(n)}</span>` : ''}
+          ${who === k ? `<span class="wd3-who-on" aria-hidden="true">${ic('check')}</span>` : ''}
+        </span></button>`;
+    };
+    return `<div class="wd3-who-row"><h3 class="wd3-step-h" id="wd3-who-h">Who?</h3>
+      <div class="wd-who wd-hero wd3-who" role="group" aria-labelledby="wd3-who-h">${card('lucia')}${card('jason')}</div></div>`;
   }
   // The switches that let Add everything and Unlock all clothing for both take items they leave out by default (wdBulkOK):
   // [S.wd key and data-wd- attribute, label, the warning shown while it is on]
   const WD_BULK = [['story', 'Include story items', () => `Only if you’ve finished the story. ${WD_LEGEND.story}`],
                    ['watch', 'Include luxury watches', () => `Only if you’ve looted the gang hideouts’ watches. ${WD_LEGEND.watch}`]];
+  // 1.53.0 redesign: Unlock all clothing for both is the part's main action, in its first line (wd3Intro); Add everything
+  // and Clear all categories sit under it, and the two switches with what they do fold under "Options for these buttons"
+  // (a warning shows while one is on, folded or not)
   function wdBulkBar(s, who) {
-    const W = S.wd;
-    return `<div class="wd-bulk-card"><div class="wd-bulk-row">
-        <div class="row"><button class="btn small primary" data-act="wd-clothing">${ic('plus')}Unlock all clothing for both</button>
-          <button class="btn small" data-act="wd-everything" data-who="${who}">${ic('plus')}${who === 'jason' ? 'Add everything for Jason' : 'Add everything for Lucia'}</button>
+    const W = S.wd, on = WD_BULK.filter(([k]) => W[k]);
+    return wd3Intro('shirt', 'Pick clothes by category below, or add every garment at once.', `<button class="btn primary" data-act="wd-clothing">${ic('plus')}Unlock all clothing for both</button>`, `<div class="wd3-bulk">
+        <div class="row"><button class="btn small" data-act="wd-everything" data-who="${who}">${ic('plus')}${who === 'jason' ? 'Add everything for Jason' : 'Add everything for Lucia'}</button>
           <button class="btn small quiet" data-act="wd-clear-all" data-who="${who}" ${wdPickCount(s.file, who) ? '' : 'disabled'}>Clear all categories</button></div>
-        <div class="wd-bulk-switches">${WD_BULK.map(([k, label]) => `<label class="toggle"><input type="checkbox" role="switch" data-wd-${k} ${W[k] ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${label}</label>`).join('')}</div></div>
-      <p class="note">Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits. Both leave out story items unless you include them. A mission can get stuck when you already own its outfit: after every garment was added in Chapter 4, the first Chapter 5 mission’s wardrobe step wouldn’t open.</p>
-      ${WD_BULK.filter(([k]) => W[k]).map(([, , warn]) => `<div class="callout danger">${warn()}</div>`).join('')}</div>`;
+      ${wd3Fold('wd3-bulk-opts', on.length ? `Options for these buttons (${on.length} on)` : 'Options for these buttons', `
+        <div class="wd-bulk-switches">${WD_BULK.map(([k, label]) => `<label class="toggle"><input type="checkbox" role="switch" data-wd-${k} ${W[k] ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${label}</label>`).join('')}</div>
+        <p class="note">Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets. Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits. Both leave out story items unless you include them. A mission can get stuck when you already own its outfit: after every garment was added in Chapter 4, the first Chapter 5 mission’s wardrobe step wouldn’t open.</p>`)}
+      ${on.map(([, , warn]) => `<div class="callout danger">${warn()}</div>`).join('')}</div>`);
   }
   function wdClothingStage(s, gunsHere) {
     const W = S.wd, who = W.who, X = WDX, catNow = wdActiveCat();
@@ -5073,7 +5153,7 @@
     }).join('');
     return wdBulkBar(s, who) + `<div class="wd-layout"><nav aria-label="Categories"><ul class="wd-cats">${cats}</ul></nav>
         <div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div></div>
-      <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
+      ${wdLegend()}`;
   }
   function wdWeaponsStage(s, gunsHere) {
     const W = S.wd, who = W.who, X = WDX, mode = W.gearCat === 'gear' ? 'gear' : 'weapons';
@@ -5084,37 +5164,32 @@
     const switcher = `<div class="wd-mode-bar" role="group" aria-label="Categories">
       <button type="button" class="ga-pill${mode === 'weapons' ? ' is-on' : ''}" data-act="wd-gearcat" data-cat="weapons" aria-pressed="${mode === 'weapons'}">${ic('gun')}<span>Weapons</span><span class="n" data-no-i18n>${wepP ? `<b>${nf.format(wepP)}</b> / ` : ''}${nf.format(wepN)}</span></button>
       <button type="button" class="ga-pill${mode === 'gear' ? ' is-on' : ''}" data-act="wd-gearcat" data-cat="gear" aria-pressed="${mode === 'gear'}">${ic('wrench')}<span>Weapon parts</span><span class="n" data-no-i18n>${gearP ? `<b>${nf.format(gearP)}</b> / ` : ''}${nf.format(gearN)}</span></button></div>`;
-    return `${switcher}<div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div>
-      <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
+    return wd3Intro('gun', 'Pick weapons first, then the parts for the guns the character has.')
+      + `${switcher}<div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div>
+      ${wdLegend()}`;
   }
+  // what the labels on the items mean, folded (1.53.0: it was always open under the list)
+  const wdLegend = () => wd3Fold('wd3-legend', 'What the labels mean', `<dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`);
   function wdToolsStage(s, who) {
     const fixes = [wdRemoveShops(s, who), wdRemoveClothes(s, who), wdFixVariants(s), wdFixInventory(s, who)].filter(Boolean).join('');
-    return `<div class="wd-tools-grid">
+    return wd3Intro('wrench', 'Change hairstyles and tattoos, put on an item by its code, and fix the shops and the wardrobe.') + `<div class="wd-tools-grid">
       <section class="group wd-tool-sec">${shBlock(s, true)}</section>
       ${ttBlock(s, who) ? `<section class="group wd-tool-sec">${ttBlock(s, who)}</section>` : ''}
       <section class="group wd-tool-sec">${eqMain(s, who)}</section>
       ${fixes ? `<div class="wd-fixes-wrap">${fixes}</div>` : ''}</div>`;
   }
+  // 1.53.0 redesign: the title and one sentence (the rest under How it works), Who (two big toggles), the five parts as
+  // big tiles, then the part, which starts with its own sentence and main action. The counts (Picked, inventory slots,
+  // outfit slots, size) and Experimental options come last, under "Space in this save and options"; the counts' own
+  // warnings (too big for the Autosave, too many slots) show at the top while they apply
   function panelWardrobe(s) {
     const X = wdIndex(), R = S.items[s.file], W = S.wd;
     if (!X || !R) return loading('Reading this save…');
     const who = W.who, c = wdChar(s.file, who);
-    const heroCard = k => {
-      const ck = wdChar(s.file, k), n = wdPickCount(s.file, k);
-      const slots = ck && !ck.problem ? (k === 'lucia' ? luciaSlots(s.file) : ck.items + wdEstimate(s.file, k).rows + consRows(s.file, 'jason') + missingAmmoRows(s.file, 'jason') + ofRows(s.file, 'jason')) : null;
-      return `<button type="button" class="wd-who-card${who === k ? ' is-on' : ''} is-${k}" data-act="wd-who" data-who="${k}" aria-pressed="${who === k}">
-        <img class="wd-who-bg" src="art/${k}-portrait-1200.webp" alt="" aria-hidden="true" decoding="async">
-        <span class="wd-who-inner">
-          <img class="wd-who-av" src="art/${k}-avatar-256.webp" alt="" width="48" height="48" decoding="async">
-          <span class="wd-who-txt"><span class="wd-who-nm" data-no-i18n>${whoName(k)}</span>
-            ${slots != null ? `<span class="wd-who-sub" data-no-i18n>${nf.format(slots)} / ${nf.format(X.max)}</span>` : ''}</span>
-          ${n ? `<span class="m fig" data-no-i18n>${nf.format(n)}</span>` : ''}
-        </span></button>`;
-    };
-    const head = `<div class="section-head"><h2>Wardrobe and gear</h2>${riskTag('caution')}
-        <p>Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory. It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those, and filling them in breaks the shops. Add those one at a time from their lists if you want them. Everything listed was seen in a save, most of it only in saves another tool had edited, so the game may drop some items. Nothing a character has already is added again, and nothing is worn or fitted: do that in the game. Tested on a PS5 for clothing: it shows in the wardrobe once the save loads. Not checked yet: the other items, and whether everything stays after the game saves and loads again.</p></div>
-      <div class="wd-who wd-hero" role="group" aria-label="Whose inventory">${heroCard('lucia')}${heroCard('jason')}</div>`;
-    if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'items_layout')] || ERR.save_items_layout)}</div>` + wdFixInventory(s, who);
+    const head = `<div class="section-head wd3-head"><h2>Wardrobe and gear</h2>${riskTag('caution')}
+        <p class="wd3-lead">Give Lucia and Jason clothes, outfits and weapons. Nothing changes in your save until you save your edits.</p>
+        ${wd3Fold('wd3-about', 'How it works', `<p>Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory. It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those, and filling them in breaks the shops. Add those one at a time from their lists if you want them. Everything listed was seen in a save, most of it only in saves another tool had edited, so the game may drop some items. Nothing a character has already is added again, and nothing is worn or fitted: do that in the game. Tested on a PS5 for clothing: it shows in the wardrobe once the save loads. Not checked yet: the other items, and whether everything stays after the game saves and loads again.</p>`, 'wd3-about')}</div>`;
+    if (!c || c.problem) return head + wd3Who(s, who) + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'items_layout')] || ERR.save_items_layout)}</div>` + wdFixInventory(s, who);
     const gunsHere = [...wdGuns(s.file, who)].filter(g => (X.fits[g] || []).length).sort((a, b) => (X.byId.get(a)?.name || a).localeCompare(X.byId.get(b)?.name || b));
     if (!gunsHere.includes(W.gun)) W.gun = gunsHere[0] || null;
     const sub = ['clothing', 'weapons', 'outfits', 'editor', 'tools'].includes(W.sub) ? W.sub : 'clothing';
@@ -5123,9 +5198,12 @@
       : sub === 'editor' ? `<div class="group wd-stage-card">${oeMain(s, who)}</div>`
       : sub === 'tools' ? wdToolsStage(s, who)
       : wdClothingStage(s, gunsHere);
-    return head + wdExpPanel() + `<div class="wd-sum" id="wd-sum" aria-live="polite">${wdSummary(s)}</div>`
-      + wdSubTabs(s, gunsHere, sub)
-      + `<div class="wd-stage" id="wd-stage" role="tabpanel" aria-labelledby="wd-tab-${sub}">${stage}</div>`;
+    return head + `<h3 class="wd3-step-h wd3-what-h">What do you want to do?</h3>` + wdSubTabs(s, gunsHere, sub)
+      + (sub === 'editor' ? '' : wd3Who(s, who))
+      + `<div class="wd3-sum-warn" id="wd3-sum-warn" aria-live="polite">${wdSummary(s, true)}</div>`
+      + `<div class="wd-stage" id="wd-stage" role="tabpanel" aria-labelledby="wd-tab-${sub}">${stage}</div>`
+      + `<section class="wd3-foot" aria-labelledby="wd3-foot-h"><h3 class="wd3-step-h" id="wd3-foot-h">Space in this save and options</h3>
+        <div class="wd-sum wd3-sum" id="wd-sum" aria-live="polite">${wdSummary(s)}</div>${wdExpPanel()}</section>`;
   }
 
   // "Fix the inventory" (engine invrepair.py, staged as fixInventory, experimental): a character whose inventory breaks a
@@ -5412,7 +5490,7 @@
     $(`[data-tt="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
   }
 
-  // ---- Experimental options: one switch at the top of Wardrobe and gear (kept in this browser) shows the wardrobe's
+  // ---- Experimental options: one switch at the end of Wardrobe and gear (kept in this browser) shows the wardrobe's
   // options a PS5 hasn't confirmed, with what each can do. Each keeps its own scope (the override is per outfit); off,
   // they are hidden unless already on in the draft, so nothing staged ever disappears from view.
   const WD_EXP = 'sg-wardrobe-experimental';
@@ -5420,7 +5498,7 @@
     if (S.wd.exp == null) { try { S.wd.exp = localStorage.getItem(WD_EXP) === '1'; } catch { S.wd.exp = false; } }
     return S.wd.exp;
   }
-  const WD_EXP_GO = 'Turn on Experimental options at the top of Wardrobe and gear to use it.';
+  const WD_EXP_GO = 'Turn on Experimental options at the end of Wardrobe and gear to use it.';
   function wdExpPanel() {
     const on = wdExp(), go = (sub, label) => `<button type="button" class="link" data-act="wd-sub" data-sub="${sub}">${esc(label)}</button>`;
     return `<div class="wd-exp${on ? ' is-on' : ''}">
@@ -5473,8 +5551,9 @@
   }
   const wdTag = t => `<span class="wd-tag wd-tag--${t}">${WD_TAG[t]}</span>`;
 
-  // live 4-tile capacity HUD: picked edits, inventory slots, outfit slots left, and save / Autosave size
-  function wdSummary(s) {
+  // live 4-tile capacity HUD: picked edits, inventory slots, outfit slots left, and save / Autosave size. 1.53.0: the
+  // tiles sit at the end of the section, their warnings (warn: true) above the part, where they are seen
+  function wdSummary(s, warnOnly = false) {
     const who = S.wd.who, c = wdChar(s.file, who), X = WDX;
     if (!c || c.problem) return '';
     // the whole save's size and Lucia's slots count the Garage's picks too: they go in her inventory, and in the same file
@@ -5499,7 +5578,7 @@
     if (z.limit && z.add && z.size > z.limit) warn.push(`<div class="callout danger">${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take. Pick fewer items, or add them to a manual save instead.`)}</div>${autosaveNote(s.file)}`);
     if (slots > X.max) warn.push(`<div class="callout danger">${esc(`More than Save Garage adds: at most ${nf.format(X.max)} slots. Pick fewer items.`)}</div>`);
     else if (slots > X.limit) warn.push(`<div class="callout">${esc(`More than the ${nf.format(X.limit)} slots most saves stay under. The game itself has saved ${nf.format(ITEM_SEEN)} for one character, and a ${nf.format(X.max)}-slot save loaded on a PS5 in a contributor’s test.`)}</div>`);
-    return `<div class="wd-stats ga-hud">${tiles.join('')}</div>${warn.join('')}`;
+    return warnOnly ? warn.join('') : `<div class="wd-stats ga-hud">${tiles.join('')}</div>`;
   }
 
   // the category's tools and a page of its items (visual gun picker & part filters for Weapon parts; Grid/List for Weapons)
@@ -5547,7 +5626,7 @@
         <button type="button" class="ga-vbtn" data-act="wd-view" data-value="list" aria-pressed="${W.view === 'list'}">${ic('list')}List</button></div>` : '';
     const tools = `${picker}${partBar}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search this category" aria-label="Search items" value="${esc(W.q)}" data-wd-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
       ${viewSwitch}
-      <div class="row"><button class="btn small primary" data-act="wd-all" ${list.length && pickedHere < list.length && (cat !== 'hair' || W.hairMulti) ? '' : 'disabled'}>Add all in this category</button>
+      <div class="row"><button class="btn small${S.wd.sub === 'clothing' ? '' : ' primary'}" data-act="wd-all" ${list.length && pickedHere < list.length && (cat !== 'hair' || W.hairMulti) ? '' : 'disabled'}>Add all in this category</button>
         <button class="btn small quiet" data-act="wd-none" ${pickedHere ? '' : 'disabled'}>Clear</button></div>
       <label class="toggle"><input type="checkbox" role="switch" data-wd-game ${W.game ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only items seen in a game-written save</label></div>
       ${cat === 'gear' && all.some(wdVariant) ? '<p class="note">Weapon variants are listed with this switch on too: they’re added already unlocked, so the weapon locker equips them (tested on a PS5 by Necrul).</p>' : ''}
@@ -5672,11 +5751,12 @@
     if (!s) return;
     if (full) { S.mainKey = ''; renderMain(); }
     else {
-      const sum = $('#wd-sum');
+      const sum = $('#wd-sum'), sumWarn = $('#wd3-sum-warn');
       if (sum) sum.innerHTML = wdSummary(s);
+      if (sumWarn) sumWarn.innerHTML = wdSummary(s, true);
       for (const b of $$('.wd-who .wd-who-card')) {
         const k = b.dataset.who, n = wdPickCount(s.file, k), inner = b.querySelector('.wd-who-inner'), m = inner?.querySelector('.m');
-        if (n && !m && inner) inner.insertAdjacentHTML('beforeend', `<span class="m fig" data-no-i18n>${nf.format(n)}</span>`);
+        if (n && !m && inner) (inner.querySelector('.wd3-who-on') || inner).insertAdjacentHTML(inner.querySelector('.wd3-who-on') ? 'beforebegin' : 'beforeend', `<span class="m fig" data-no-i18n>${nf.format(n)}</span>`);
         else if (m) { if (n) m.textContent = nf.format(n); else m.remove(); }
         const sub = inner?.querySelector('.wd-who-sub'), ck = wdChar(s.file, k);
         if (sub && ck && !ck.problem && WDX) {
@@ -5975,6 +6055,20 @@
     slot_worn: 'This is the outfit being worn right now, so it can’t be changed here.',
     slot_unknown: 'Save Garage doesn’t know this outfit’s record, so it can only be emptied here.'};
   const oeSays = code => oeSay[code] || oeErr[code] || code;
+  // 1.53.0 redesign: the save line's refusal as a problem card (wd3Problem): the piece by its name, what is wrong (the
+  // friendly words above), how to fix it, and the button that does (Take it off; Open Advanced options)
+  const OE_ADV = new Set(['unknown_state', 'unknown_label', 'unverified_flag', 'unnamed_outfit']);
+  const OE_PIECE = new Set(['not_compatible', 'unverified_garment', 'unowned_garment', 'garment_dropped', 'hides_outfit', 'bad_state']);
+  function oeSaveProblem(code, piece, name) {
+    const fix = OE_ADV.has(code) ? 'Press Open Advanced options and change it there.'
+      : OE_PIECE.has(code) ? (piece ? 'Press Take it off, or change it under What you’re wearing, where the piece says what is wrong.' : 'Take off the piece marked in yellow under What you’re wearing.')
+      : code === 'slot_clash' ? 'Take off one of the two pieces under What you’re wearing.'
+      : code === 'too_many_kits' ? 'Take off some pieces.'
+      : code === 'slot_worn' ? 'Pick another outfit in step 2.' : '';
+    const acts = OE_ADV.has(code) ? `<button type="button" class="btn small" data-act="w3e-adv-open">${ic('wrench')}<span>Open Advanced options</span></button>`
+      : OE_PIECE.has(code) && piece ? `<button type="button" class="btn small" data-act="oe-remove" data-id="${esc(piece)}">${ic('minus')}<span>Take it off</span></button>` : '';
+    return wd3Problem({title: 'This outfit can’t be saved yet', what: (piece ? `<strong data-no-i18n>${esc(name(piece))}</strong>: ` : '') + esc(oeSays(code)), fix: esc(fix), acts});
+  }
   // a save refused for one edited outfit (outfiteditor.py _where: part 'outfitEditor', field '<who>:<slot>', the detail
   // the garment for a garment's refusal), 1.52.0: whose outfit, which piece by its name, what to do, and a button
   // straight to that outfit, instead of the bare code (Discord: "Something went wrong" and just 05040263)
@@ -6031,7 +6125,8 @@
   }
   function oeMain(s, who) {
     const head = `<div class="section-head of-head oe-head"><h3>Outfit editor</h3>${riskTag('experimental')}
-        <p>Dress ${whoName(who)} in any of the game’s clothes and keep it as one of the outfits in the wardrobe. In the game, pick the outfit at a wardrobe to wear it. <span>pxrpxo tested an earlier version of this editor on a PS5, and Lucia’s bunny pyjamas with a police belt and gloves added in it showed in the game and could be worn.</span></p></div>`;
+        <p class="wd3-lead">Make your own outfit from any of the game’s clothes, in four steps. In the game, pick it at a wardrobe to wear it.</p>
+        ${wd3Fold('wd3-oe-about', 'How it works', `<p>Dress ${whoName(who)} in any of the game’s clothes and keep it as one of the outfits in the wardrobe. In the game, pick the outfit at a wardrobe to wear it. pxrpxo tested an earlier version of this editor on a PS5, and Lucia’s bunny pyjamas with a police belt and gloves added in it showed in the game and could be worn.</p>`)}</div>`;
     const D_ = OE.data[s.file];
     const skel = `<div class="w3e is-loading" aria-busy="true"><p class="vh" role="status">Reading the outfits…</p><div class="w3e-skel-head"><span></span><span></span><span></span><span></span></div>
       <div class="w3e-grid"><div class="w3e-main"><div class="w3e-view"><div class="w3e-skel"><span></span></div></div></div><div class="w3e-picker"><ul class="w3e-tiles is-skel">${'<li class="w3e-tile"><span class="w3e-tpic"></span><span class="w3e-tnm"></span></li>'.repeat(6)}</ul></div></div></div>`;
@@ -6043,6 +6138,9 @@
     if (OSH.file !== s.file) oshReset(s.file);
     if (OSH.open) return head + `<div class="w3e osh-wrap">${w3eWho(who)}${oshPanel(s, who, c)}</div>`;   // Import a shared outfit, in place of the editor until it closes
     const sel = (OE.sel[s.file] ||= {})[who] || 'current', dr = draftOf(s.file).outfitEditor?.[who] || {slots: {}};
+    // Import a shared outfit: under step 2, a quiet second way to fill an outfit
+    const imp = `<div class="osh-bar wd3-imp"><button type="button" class="btn small quiet" data-act="osh-open">${ic('upload')}<span>Import a shared outfit</span></button>
+      <span class="w3e-fine">${esc(T('From a code (SG1-…) or an outfit file.'))}</span></div>`;
     const ready = w3dReady(who), name = id => w3eNice(w3dName(id, who), who, id), kind = id => w3eKindName(who, id);
     const flatStage = (title, art) => `<section class="w3e-view is-flat" aria-label="${esc(title)}">${art ? `<img class="w3e-flat-img" src="${esc(art.src)}" alt="${esc(title)}" loading="lazy" decoding="async">`
       : `<div class="w3e-flat-empty">${ic('hanger')}<span>${esc(T('The 3D view isn’t available here. The list shows what is worn.'))}</span></div>`}</section>`;
@@ -6069,7 +6167,7 @@
         <div class="w3e-adv-body"><div class="w3e-adv-sec"><h5>Codes</h5><p class="w3e-fine">${esc('Each piece has a code (a hash) that other tools use. Tap one to copy it.')}</p>
           <ul class="w3e-codes">${[...(cur.kits || []).map(k => k.id), ...cur.wornElsewhere].map(id => `<li><span data-no-i18n>${esc(name(id))}</span>${oeHash(id)}</li>`).join('')}</ul></div></div></details>`;
       o = w3eHtml(s, who, c, 'current', {kits: (cur.kits || []).map(k => [k.id, k.state]), ids: [...(cur.kits || []).map(k => k.id), ...elsewhere],
-        title: `What ${whoName(who)} has on`, rows, wearExtra, adv, stage: ready ? '' : flatStage(`What ${whoName(who)} has on`, null)});
+        title: `What ${whoName(who)} has on`, rows, wearExtra, adv, imp, stage: ready ? '' : flatStage(`What ${whoName(who)} has on`, null)});
     } else {
       const t = oeNow(s.file, who, c, sel), kits = t ? t.kits : [], i = c.slots.findIndex(x => x.slot === sel);
       const labels = c.labels.map(l => `<option value="${l.hash}" ${t && t.label === l.hash ? 'selected' : ''}>${esc(l.name || '0x' + l.hash.toUpperCase())}</option>`).join('');
@@ -6080,8 +6178,9 @@
       const heldOutfit = heldId ? oc?.outfits?.find(z => z.id === heldId) : null;
       const slotArt = ready ? null : outfitArtFor({id: !edited && heldId ? heldId : null, who, slot: sel, slotNum: i + 1, title: x.name, variant: !edited ? heldOutfit?.variant : null});
       const pcs = OE.check[s.file]?.pieces?.[who]?.[sel];
+      const origIds = new Set((oeOrig(c, sel)?.kits || []).map(k => k[0]));   // the save's own outfit here: New and Taken off compare with it
       const rows = kits.map(([id]) => { const st = w3ePieceSt(pcs?.[id], w3eStatus(c, who, id, kits.map(k => k[0]), !!t?.allowUnwritten), !!dr.acknowledgeUnverified);
-        return {id, name: name(id), sub: kind(id), rm: true, st, rest: st.k === 'no' && st.why === 'own' ? oeRest(c, id, kits.map(k => k[0]))?.length || 0 : 0,
+        return {id, name: name(id), sub: kind(id), rm: true, st, isNew: edited && !origIds.has(id), rest: st.k === 'no' && st.why === 'own' ? oeRest(c, id, kits.map(k => k[0]))?.length || 0 : 0,
         act: `<button type="button" class="w3e-icon" data-act="oe-remove" data-id="${esc(id)}" title="${esc(T('Remove'))}" aria-label="${esc(`${T('Remove')} ${name(id)}`)}">${ic('trash')}</button>`}; });
       const top = `${c.slots[i].listed === false ? `<p class="w3e-note">${ic('info')}<span>${esc('The game doesn’t show this outfit at the wardrobe, so changes here won’t show in the game.')}</span></p>` : ''}
         ${c.slots[i].unknown ? `<p class="w3e-note">${ic('info')}<span>${esc('Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).')}</span></p>` : ''}
@@ -6094,7 +6193,8 @@
       const msg = !n ? (undo ? 'Your changes are undone.' : 'Tap clothes to try them on. Nothing is changed until you save.')
         : block === null ? 'Checking the outfit…' : block.length ? '' : `${n === 1 ? 'Ready to save.' : `${nf.format(n)} outfits changed, ready to save.`}`;
       const save = `<div class="w3e-save${block?.length ? ' is-bad' : n ? ' is-on' : ''}">
-        <div class="w3e-save-txt" role="status" aria-live="polite">${block?.length ? `<p class="w3e-save-bad">${ic('sign-caution')}<span>${/^[0-9a-f]{8}$/.test(ch?.detail || '') ? `<strong data-no-i18n>${esc(name(ch.detail))}</strong> ` : ''}${esc(oeSays(block[0]))}</span></p>${block.length > 1 ? `<p class="w3e-fine">${esc(block.slice(1).map(oeSays).filter((v, j, a) => a.indexOf(v) === j && v !== oeSays(block[0])).join(' '))}</p>` : ''}
+        <h4 class="w3e-h wd3-h wd3-save-h"><span class="wd3-num" aria-hidden="true">4</span><span>Save</span></h4>
+        <div class="w3e-save-txt" role="status" aria-live="polite">${block?.length ? `${oeSaveProblem(block[0], /^[0-9a-f]{8}$/.test(ch?.detail || '') ? ch.detail : '', name)}${block.length > 1 ? `<p class="w3e-fine">${esc(block.slice(1).map(oeSays).filter((v, j, a) => a.indexOf(v) === j && v !== oeSays(block[0])).join(' '))}</p>` : ''}
             ${ch?.detail ? `<details class="w3e-why"><summary><span class="w3e-why-q">Details</span></summary><p data-no-i18n>${esc(`${oeErr[block[0]] || block[0]} ${ch.detail}`)}</p></details>` : ''}`
           : `<p>${n && block && !block.length ? ic('check-circle') : ''}<span>${esc(msg)}</span></p>${allowedNote ? `<p class="w3e-fine">${esc(oeSays('unwritten_garment'))}</p>` : ''}${guessNote ? `<p class="w3e-fine">${esc(oeSays('untested_state'))}</p>` : ''}`}</div>
         <div class="w3e-save-acts">${t?.kits?.length && t.label !== '00000000' ? oshMenu(`oe:${who}:${sel}`, x.name || `Outfit ${i + 1}`) : ''}<button type="button" class="btn quiet" data-act="oe-undo" ${undo ? '' : 'disabled'}>${ic('restore')}<span>Undo</span></button>
@@ -6129,14 +6229,13 @@
             <label class="toggle"><input type="checkbox" role="switch" data-oe="allow" aria-describedby="oe-allow-warn" ${t?.allowUnwritten ? 'checked' : ''} ${t?.kits?.length ? '' : 'disabled'}><span class="track" aria-hidden="true"></span> Allow pieces the game hasn’t given ${esc(whoName(who))} (this outfit only)</label>
             <p class="w3e-fine" id="oe-allow-warn">The game may hide the whole outfit, or drop the piece when the save loads. Pieces a PS5 showed hiding an outfit, and the other character’s clothes, stay refused.</p>
             <label class="toggle"><input type="checkbox" role="switch" data-oe="ack" ${dr.acknowledgeUnverified ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Also save untested ways of wearing a piece and untested names</label></div>`
-          : `<p class="w3e-fine">${esc('More options, untested on a PS5, show when you turn on Experimental options at the top of Wardrobe and gear.')}</p>`}
+          : `<p class="w3e-fine">${esc('More options, untested on a PS5, show when you turn on Experimental options at the end of Wardrobe and gear.')}</p>`}
         </div></details>`;
-      o = w3eHtml(s, who, c, sel, {kits, ids: kits.map(k => k[0]), title: x.name || `Outfit ${i + 1}`, rows, top, save, adv, allow: !!t?.allowUnwritten,
+      o = w3eHtml(s, who, c, sel, {kits, ids: kits.map(k => k[0]), title: x.name || `Outfit ${i + 1}`, rows, top, save, adv, allow: !!t?.allowUnwritten, imp,
+        diff: edited ? {gone: [...origIds].filter(id => !kits.some(k => k[0] === id))} : null,
         stage: ready ? '' : flatStage(x.name || `Outfit ${i + 1}`, slotArt)});
     }
-    const imp = `<div class="osh-bar"><button type="button" class="btn small" data-act="osh-open">${ic('upload')}<span>Import a shared outfit</span></button>
-      <span class="w3e-fine">${esc(T('From a code (SG1-…) or an outfit file.'))}</span></div>`;
-    return head + imp + o;
+    return head + o;
   }
   async function oeAddHash(s, who, slot, hash) {
     const c = oeChar(s.file, who);
@@ -6192,7 +6291,7 @@
       const edit = oeEdit(draftOf(s.file).outfitEditor);
       if (!Object.keys(edit).length) return;
       try { OE.check[s.file] = await api('/api/outfit-editor/check', {file: s.file, edit}); } catch (e) { OE.check[s.file] = {refused: e.code || 'request_failed'}; }
-      if (oeBlocking(s.file, who)?.length) { wdRender(true); $('.w3e-save-bad')?.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); return; }
+      if (oeBlocking(s.file, who)?.length) { wdRender(true); $('.w3e-save [data-wd3-problem], .w3e-save-bad')?.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); return; }
       if (saveCurrentSlot()) toast('Saving the outfit…', 'info');
       wdRender(true); return;
     }
@@ -6649,6 +6748,11 @@
     const m = /^garment_s01_([a-z]+)_(?:fr1|mr1)_\d{3}_\d{3}$/.exec(g.n || '');
     return m ? S.catalog?.types?.[m[1]] || ofData(S.slot)?.types?.[m[1]] || m[1] : null;
   }
+  // 1.53.0 redesign: up to four of an outfit's pieces as pictures (the garment pictures of the 3D assets), '' when none has one
+  function wd3Mosaic(who, ids, max = 4) {
+    const pics = [...new Set(ids)].filter(id => w3eThumb(who, id)).slice(0, max);
+    return pics.length ? `<span class="wd3-mos n${pics.length}" aria-hidden="true">${pics.map(id => w3ePic(who, id, 'wd3-mos-img')).join('')}</span>` : '';
+  }
   // an outfit as a card: its box, its name (the game's) or number, where it was found and whether it was tested on a PS5,
   // a short list of its garments (the catalogue's names; costume pieces no save holds as an item are counted), what PS5
   // testing showed about wearing it (outfitdata 'notes', translated) and what picking it does, or why it can't be.
@@ -6663,6 +6767,8 @@
       if (add) adds.push(g.id);
     }
     if (pieces) names.push(`<li class="of-pieces">${pieces === 1 ? '1 costume piece' : `${nf.format(pieces)} costume pieces`}</li>`);
+    // 1.53.0 redesign: the first four pieces, the rest one tap away (Show all), so the cards keep one size
+    const allNames = names.length > 5 ? `${names.slice(0, 4).join('')}<li class="wd3-more-pieces"><details><summary>${esc(T(`Show all ${nf.format(names.length)}`))}</summary><ul>${names.slice(4).join('')}</ul></details></li>` : names.join('');
     const note = ofHas(c, o) ? 'Already in this save.'
       : !can ? 'Its wardrobe items can’t be added to this inventory.'
       : replacing ? 'Will replace one of your outfits.'
@@ -6676,8 +6782,11 @@
     const kitList = (o.garments || []).map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)}));
     const miniA = art ? null : dollAnalyze(c.key, kitList);
     const miniZones = miniA ? DOLL_ZONES.filter(([z]) => miniA.zoneStatus[z]?.on).map(([, lab]) => lab) : [];
+    const mos = art ? '' : wd3Mosaic(c.key, kitList.map(k => k.id));
     const preview = art
       ? `<div class="of-card-media"><button type="button" class="of-card-pic pic-btn" data-act="art-preview" data-kind="outfit" data-src="${esc(art.src)}" data-title="${esc(title || `Outfit ${o.number}`)}" aria-label="${esc(T(`Preview ${title || `Outfit ${o.number}`}`))}"><img src="${esc(art.src)}"${art.width ? ` width="${art.width}" height="${art.height}"` : ''} alt="" loading="lazy" decoding="async"></button><span class="wd-zoom-hint" aria-hidden="true">${ic('zoom')}</span></div>`
+      : mos ? `<div class="of-card-media is-pics"><button type="button" class="of-card-stage" data-act="of-preview" data-id="${esc(o.id)}" tabindex="-1" aria-hidden="true">${mos}
+          <span class="of-card-zcount">${esc(kitList.length === 1 ? '1 garment' : `${nf.format(kitList.length)} garments`)}</span></button></div>`
       : `<div class="of-card-media is-doll is-${c.key}"><button type="button" class="of-card-stage" data-act="of-preview" data-id="${esc(o.id)}" tabindex="-1" aria-hidden="true">
           <span class="of-card-doll">${wdDollSvg(c.key, miniA.zoneStatus)}</span>
           <span class="of-card-zmeta"><span class="of-card-zcount">${esc(kitList.length === 1 ? '1 garment' : `${nf.format(kitList.length)} garments`)}</span>
@@ -6686,20 +6795,22 @@
     const drawer = isOpen ? `<div class="of-card-preview">${outfitPreviewHtml({
       who: c.key, title: title || `Outfit ${o.number}`, kits: kitList, art: null, photoKey: '', compact: true, key3d: `of:${c.key}:${o.id}`, look3d: o.gameOutfit || '',
     })}</div>` : '';
+    // 1.53.0 redesign: Preview, and the rest (a photo of your own, Share) under More
     const acts = `<div class="of-card-acts">
       <button type="button" class="btn small quiet of-pv-btn${isOpen ? ' is-open' : ''}" data-act="of-preview" data-id="${esc(o.id)}" aria-expanded="${isOpen}">${ic('eye')}<span>${isOpen ? 'Hide preview' : 'Preview'}</span></button>
+      <details class="wd3-menu"><summary class="btn small quiet">${ic('chevron-down')}<span>More</span></summary><div class="wd3-menu-body">
       <label class="btn small quiet of-photo-pick">${ic('image')}<span>${art ? 'Change photo' : 'Set photo'}</span><input type="file" accept="image/webp,image/png,image/jpeg,.webp,.png,.jpg,.jpeg" data-of-photo="${esc(o.id)}" class="vh"></label>
       ${art?.removable ? `<button type="button" class="btn small quiet of-photo-rm" data-act="of-art-remove" data-key="${esc(art.key)}" title="Remove photo" aria-label="Remove photo">${ic('trash')}</button>` : ''}
       ${o.garments?.length ? oshMenu(`of:${c.key}:${o.id}`, title || `Outfit ${o.number}`) : ''}
-    </div>`;
+    </div></details></div>`;
     return `<li class="of-card${checked ? ' on' : ''}${pickable ? '' : ' off'}${o.tested ? ' is-tested' : ''}${isOpen ? ' is-preview' : ''}">${preview}<label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${pickable ? '' : 'disabled'}
           aria-describedby="${id}-g${note ? ` ${id}-note` : ''}">
         <span class="wd-ic-badge sm is-outfit" aria-hidden="true">${ic('hanger')}</span>
         <span class="txt">${title ? ofTitleHtml(o, title) : `<span class="nm">${esc(`Outfit ${o.number}`)}</span>`}
-        ${o.src === 'leonida' ? '' : o.src === 'game' ? `<span class="wd-tag" title="${o.tested ? 'Built from the game’s own outfit data.' : 'Built from the game’s own outfit data. Not tested on a PS5 yet.'}">From the game’s outfit data</span>`
-          : `<span class="wd-tag">${o.src === 'both' ? 'Found in 2 players’ saves' : 'Found in 1 player’s save'}</span>`}
-        ${o.tested ? '<span class="wd-tag ga-tag--tested">Tested on PS5</span>' : ''}</span></label>
-      <ul class="of-garments" id="${id}-g">${names.join('')}</ul>
+        ${o.tested ? '<span class="wd-tag ga-tag--tested">Tested on PS5</span>' : ''}
+        ${o.src === 'leonida' ? '' : o.src === 'game' ? `<span class="wd3-of-src" title="${o.tested ? 'Built from the game’s own outfit data.' : 'Built from the game’s own outfit data. Not tested on a PS5 yet.'}">From the game’s outfit data</span>`
+          : `<span class="wd3-of-src">${o.src === 'both' ? 'Found in 2 players’ saves' : 'Found in 1 player’s save'}</span>`}</span></label>
+      <ul class="of-garments" id="${id}-g">${allNames}</ul>
       ${o.notes?.length ? `<ul class="of-tips">${o.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}${acts}${drawer}</li>`;
   }
   // an outfit's name as the page shows it: the game's name (numbered when two share it) and the variant in the page's words
@@ -6748,7 +6859,8 @@
         : 'Lucia is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.')}</span>`
       : r.edited ? `<button type="button" class="btn small quiet" data-act="wd-sub" data-sub="editor">Change it in the Outfit editor</button>`
       : `<label class="of-slot-ctl"><span class="vh">${esc(`What to do with ${ofSlotNum(r)}`)}</span><select data-of-slot="${key}">${opts.join('')}</select></label>`;
-    return `<li class="of-slot${choice === 'keep' && !r.by ? '' : ' on'}"><span class="of-slot-held"><b class="of-slot-n">${esc(ofSlotNum(r))}</b>${name ? `: ${name}` : ''}
+    const mos = wd3Mosaic(who, h.kits.map(g => g.id));      // 1.53.0 redesign: the slot's pieces as pictures, its number and name on one line
+    return `<li class="of-slot${choice === 'keep' && !r.by ? '' : ' on'}${mos ? ' wd3-has-pics' : ''}">${mos ? `<span class="wd3-srow-pics">${mos}</span>` : ''}<span class="of-slot-held"><span class="wd3-slot-t"><b class="of-slot-n">${esc(ofSlotNum(r))}</b>${name ? `: ${name}` : ''}</span>
         ${status ? `<span class="ga-flag new">${esc(status)}</span>` : ''}
         <span class="of-slot-kits">${pieces}</span>
         ${r.listed === false ? '<span class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</span>' : ''}
@@ -6762,10 +6874,14 @@
   function ofMain(s, who) {
     const O = ofData(s.file), lim = ofLimit(s.file);
     const ps5 = w => O?.characters?.find(x => x.key === w)?.outfits.filter(o => o.src === 'leonida').length || 0;
+    // 1.53.0 redesign: one sentence, then How it works (the rest of the intro, the car trunk tip, the Discord's outfit
+    // showcase and the game's limit)
     const head = `<div class="section-head of-head"><h3>Saved outfits</h3>${riskTag('tested')}
-        <p>Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and ${nf.format(ps5('lucia') || 18)} of Lucia’s and ${nf.format(ps5('jason') || 7)} of Jason’s that were tested on a PS5. Each outfit goes into an empty outfit slot, up to the ${nf.format(lim)} the game shows, and a slot you already use can be emptied or replaced with any of them below.</p>
+        <p class="wd3-lead">Put ready-made or story outfits into the character’s outfit slots. Each one goes into a free slot when you save.</p>
+        ${wd3Fold('wd3-of-about', 'How it works', `<p>Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and ${nf.format(ps5('lucia') || 18)} of Lucia’s and ${nf.format(ps5('jason') || 7)} of Jason’s that were tested on a PS5. Each outfit goes into an empty outfit slot, up to the ${nf.format(lim)} the game shows, and a slot you already use can be emptied or replaced with any of them below.</p>
         <p class="note">Add an outfit to a car trunk (Add to trunk) to keep props like goggles, tanks, masks and bandanas.</p>
-        <p class="note"><a href="${OF_DISCORD}" target="_blank" rel="noopener noreferrer">See every outfit in the Discord’s outfit showcase.${ic('external', 1)}</a></p></div>`;
+        <p class="note"><a href="${OF_DISCORD}" target="_blank" rel="noopener noreferrer">See every outfit in the Discord’s outfit showcase.${ic('external', 1)}</a></p>
+        <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O?.slots || 11)} outfit slots at most, starting from the first empty one.</p>`)}</div>`;
     if (!O) return head + '<div class="callout">This part of the save can’t be read yet.</div>';
     const c = O.characters.find(x => x.key === who);
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'outfits_layout')] || ERR.save_outfits_layout)}${c?.problemDetail ? `<br><span class="note" data-no-i18n>${esc(c.problemDetail)}</span>` : ''}</div>`;
@@ -6824,30 +6940,36 @@
         <div class="row"><button type="button" class="btn small quiet" data-act="of-art-refresh">${ic('refresh')}Refresh screenshots</button></div>
       </div></details>`;
     const usedSlots = plan ? Math.min(lim, plan.filled) : Math.max(0, lim - projFree), pct = lim > 0 ? Math.min(100, Math.round(100 * usedSlots / lim)) : 0;
-    return head + artTip + `<div class="callout">Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.</div>
+    // 1.53.0 redesign: the outfit slots meter, then one list at a time: Ready-made outfits, Story outfits or Your outfit
+    // slots (S.wd.ofView, as big toggles; Find a feature opens the right one)
+    const nStory = ofStoryList(c).length, views = [['ready', 'Ready-made outfits', 'hanger', ready.length], ...(nStory ? [['story', 'Story outfits', 'flag', nStory]] : []), ['slots', 'Your outfit slots', 'grid', occupied.length]];
+    const view = views.some(v => v[0] === S.wd.ofView) ? S.wd.ofView : 'ready';
+    const viewBar = `<div class="wd3-views" role="group" aria-label="${esc(T('Which outfits'))}">${views.map(([k, label, icon, n]) => `<button type="button" class="wd3-view${view === k ? ' is-on' : ''}" data-act="wd-ofview" data-v="${k}" aria-pressed="${view === k}">
+        ${ic(icon)}<span class="wd3-view-lbl">${esc(label)}</span><span class="wd3-view-n" data-no-i18n>${nf.format(n)}</span></button>`).join('')}</div>`;
+    const readyView = `<div class="of-ready" id="of-ready"><h4>Ready-made outfits</h4>
+        <p class="note of-flow">Tick the outfits you want below, then add them: each goes into a free outfit slot when you save edits.</p>
+        <div class="row of-acts"><button class="btn primary" data-act="of-these" data-who="${who}" ${addWhy ? 'aria-disabled="true" aria-describedby="of-these-why"' : ''}>${esc(addLabel)}</button>
+          <button class="btn small" data-act="of-all" ${leftAll ? '' : 'disabled'}>Add all saved outfits</button>
+          <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size || selected.length ? '' : 'disabled'}>Clear picks</button>
+          ${addWhy ? `<span class="note" id="of-these-why">${esc(addWhy)}</span>` : ''}</div>
+        ${open.length || picks.size || occupied.length ? '' : empty('Nothing to add: each outfit is in this save already, or its slot holds another outfit.', 'check')}
+        ${ofBar}
+        <div id="of-list-wrap">${cards ? `<ul class="of-list wd3-of-list" aria-label="Saved outfits">${cards}</ul>` : '<p class="note">No outfits match.</p>'}</div>
+        ${wd3Fold('wd3-of-more', 'About these outfits', `<p class="note">“Found in 2 players’ saves” or “1 player’s save”: copied from saves other players shared. “Tested on PS5”: listed and worn in the game on a PS5.</p>
+          <p class="note">Most of their garments are costume pieces that no save holds as an item. Those can’t be added to the wardrobe, so the outfits keep them as the two saves do. Garments that are wardrobe items are added first, if the character hasn’t got them.</p>
+          <p class="note of-note-all">Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed, up to the ${nf.format(lim)} the game shows.</p>${artTip}`)}
+        <div class="ga-up-bar of-to-editor"><span class="ga-up-bar-txt">${ic('sliders')}<span><b>Want your own outfit?</b> Build one from any garments, or change a saved one, in the Outfit editor.</span></span>
+          <span class="ga-up-bar-acts"><button type="button" class="btn small" data-act="wd-sub" data-sub="editor">Open the Outfit editor${ic('chevron-right', 1)}</button></span></div></div>`;
+    return head + `
       ${c.itemsProblem ? `<p class="note">${esc(ERR['save_' + c.itemsProblem] || ERR.save_items_layout)}</p>` : ''}
-      <div class="of-meter"><div class="of-meter-top"><span class="lbl">Outfit slots used</span><b class="wd-val">${esc(`${nf.format(usedSlots)}/${nf.format(lim)} used`)}</b></div>
+      <div class="of-meter wd3-meter"><div class="of-meter-top"><span class="lbl">Outfit slots used</span><b class="wd-val">${esc(`${nf.format(usedSlots)}/${nf.format(lim)} used`)}</b></div>
         <span class="ga-bar" aria-hidden="true"><span class="${projFree === 0 ? 'is-warn' : 'is-cool'}" style="width:${pct}%"></span></span></div>
-      <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O.slots || 11)} outfit slots at most, starting from the first empty one.</p>
       ${c.over ? `<div class="callout of-over" role="status">All ${nf.format(c.inUse)} outfit slots are in use, but the game shows ${nf.format(lim)}, so one of these outfits may not show.</div>` : ''}
       ${ofUnknownNote(c)}
       ${c.leftovers ? `<p class="note of-leftovers">${c.leftovers === 1 ? 'One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.'
         : esc(`${nf.format(c.leftovers)} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.`)} Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).</p>` : ''}
-      <p class="note of-flow">Tick the outfits you want below, then add them: each goes into a free outfit slot when you save edits.</p>
-      <div class="row of-acts"><button class="btn small primary" data-act="of-these" data-who="${who}" ${addWhy ? 'aria-disabled="true" aria-describedby="of-these-why"' : ''}>${esc(addLabel)}</button>
-        <button class="btn small" data-act="of-all" ${leftAll ? '' : 'disabled'}>Add all saved outfits</button>
-        <button class="btn small quiet" data-act="of-none" data-who="${who}" ${picks.size || selected.length ? '' : 'disabled'}>Clear picks</button>
-        ${addWhy ? `<span class="note" id="of-these-why">${esc(addWhy)}</span>` : ''}</div>
-      <p class="note of-note-all">Add all saved outfits fills the empty outfit slots Lucia and Jason have, in the order listed, up to the ${nf.format(lim)} the game shows.</p>
-      <div class="ga-up-bar of-to-editor"><span class="ga-up-bar-txt">${ic('sliders')}<span><b>Want your own outfit?</b> Build one from any garments, or change a saved one, in the Outfit editor.</span></span>
-        <span class="ga-up-bar-acts"><button type="button" class="btn small" data-act="wd-sub" data-sub="editor">Open the Outfit editor${ic('chevron-right', 1)}</button></span></div>
-      ${open.length || picks.size || occupied.length ? '' : empty('Nothing to add: each outfit is in this save already, or its slot holds another outfit.', 'check')}
-      <div class="of-ready"><h4>Ready-made outfits</h4>
-        <p class="note">“Found in 2 players’ saves” or “1 player’s save”: copied from saves other players shared. “Tested on PS5”: listed and worn in the game on a PS5.</p>
-        ${ofBar}
-        <div id="of-list-wrap">${cards ? `<ul class="of-list" aria-label="Saved outfits">${cards}</ul>` : '<p class="note">No outfits match.</p>'}</div></div>
-      ${ofStory(s, c)}
-      ${slots}`;
+      ${viewBar}
+      <div class="wd3-view-body">${view === 'story' ? ofStory(s, c) : view === 'slots' ? (slots || `<div class="of-slots"><h4>Your outfit slots</h4>${empty('No outfit slots are in use yet.', 'hanger')}</div>`) : readyView}</div>`;
   }
   // ---- Story outfits (1.53.0, outfits.py STORY OUTFITS): the game's own story and mission looks of the character,
   // built from the game's outfit data as the PS5-tested Overnight Charges and Coming Home are (src 'game'). Grouped by
@@ -6885,14 +7007,15 @@
     const first = new Set(o.descIds || []), order = [...o.garments.filter(g => first.has(g.id)), ...o.garments.filter(g => !first.has(g.id))];   // the main pieces first
     const names = order.map(g => ofGarmentName(g)).filter(Boolean), main = [...new Set(names)].slice(0, 5), more = o.garments.length - main.length;
     const notes = (o.notes || []).filter(n => n !== 'Built from the game’s own outfit, without the hair');
-    const tag = o.tested ? '<span class="wd-tag ga-tag--tested">Tested on PS5</span>' : '<span class="wd-tag of-tag-exp">Experimental</span>';
+    const tag = o.tested ? '<span class="wd-tag ga-tag--tested">Tested on PS5</span>' : expMark();   // 1.53.0: the one Experimental style
     const ctl = has ? '<span class="of-srow-state">In this save</span>'
       : picked ? `<span class="of-srow-state is-on">Added</span><button type="button" class="btn small quiet" data-act="of-unpick" data-who="${who}" data-id="${esc(o.id)}">Don’t add it</button>`
       : !can ? '<span class="of-srow-state">Its wardrobe items can’t be added to this inventory.</span>'
       : `<button type="button" class="btn small" data-act="of-sadd" data-who="${who}" data-id="${esc(o.id)}" ${room ? '' : 'aria-disabled="true"'} title="${esc(T(room ? 'Goes into a free outfit slot when you save.' : 'No free outfit slots: empty or replace one in Your outfit slots.'))}">${ic('plus')}<span>Add to a free slot</span></button>`;
     const drawer = isOpen ? `<div class="of-card-preview">${outfitPreviewHtml({who, title: o.title || o.name || '', compact: true, art: null, photoKey: '', key3d: `of:${who}:${o.id}`, look3d: o.gameOutfit || '',
       kits: o.garments.map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)}))})}</div>` : '';
-    return `<li class="of-srow${picked || has ? ' on' : ''}" data-sid="${esc(o.id)}"><span class="of-srow-main"><span class="of-srow-title"><b>${ofStoryTitle(o)}</b> ${tag}</span>
+    const mos = wd3Mosaic(who, order.map(g => g.id));
+    return `<li class="of-srow${picked || has ? ' on' : ''}${mos ? ' wd3-has-pics' : ''}" data-sid="${esc(o.id)}">${mos ? `<button type="button" class="wd3-srow-pics" data-act="of-preview" data-id="${esc(o.id)}" tabindex="-1" aria-hidden="true">${mos}</button>` : ''}<span class="of-srow-main"><span class="of-srow-title"><b>${ofStoryTitle(o)}</b> ${tag}</span>
         <span class="of-slot-kits"><span data-no-i18n>${esc(main.join(', '))}</span>${more > 0 ? ` <span>${esc(more === 1 ? '+1 more' : `+${nf.format(more)} more`)}</span>` : ''}</span>
         ${notes.length ? `<ul class="of-tips">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</span>
       <span class="of-slot-acts"><button type="button" class="btn small quiet of-pv-btn${isOpen ? ' is-open' : ''}" data-act="of-preview" data-id="${esc(o.id)}" aria-expanded="${isOpen}">${ic('eye')}<span>${isOpen ? 'Hide preview' : 'Preview'}</span></button>${ctl}</span>${drawer}</li>`;
@@ -7584,7 +7707,7 @@
     if (z.limit && z.add && z.size > z.limit) warn.push(`<div class="callout danger">${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take. Pick fewer cars and garages, or add them to a manual save instead.`)}</div>${autosaveNote(s.file)}`);
     if (cars > max) warn.push(`<div class="callout danger">${esc(`More than the ${nf.format(max)} vehicles the phone lists. Pick fewer cars.`)}</div>`);
     if (slots != null && slots > itemMax) warn.push(`<div class="callout danger">${esc(`There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to ${nf.format(itemMax)} slots, the most a save has been tested with on a PS5. Pick fewer.`)}</div>`);
-    return `<div class="wd-stats ga-hud">${tiles.join('')}</div>${warn.join('')}`;
+    return warnOnly ? warn.join('') : `<div class="wd-stats ga-hud">${tiles.join('')}</div>`;
   }
 
   // the garages the save owns (and the ones given in this edit), each spot with what stands in it; then the cars that
@@ -12335,8 +12458,10 @@
     ['Include luxury watches', [W_EDIT, W_WD, 'Clothing & style'], 'watches hideout luxury', {tab: 'wardrobe', wd: 'clothing', find: 'Include luxury watches'}],
     ['Weapons & gear', [W_EDIT, W_WD], 'weapons gear knives melee parts unlock guns', {tab: 'wardrobe', wd: 'weapons'}],
     ['Saved outfits', [W_EDIT, W_WD], 'outfits saved ready-made share code', {tab: 'wardrobe', wd: 'outfits'}],
-    ['Story outfits', [W_EDIT, W_WD, 'Saved outfits'], 'mission outfits chapter story looks', {tab: 'wardrobe', wd: 'outfits', find: 'Story outfits'}],
-    ['Ready-made outfits', [W_EDIT, W_WD, 'Saved outfits'], 'ready made outfits share codes import', {tab: 'wardrobe', wd: 'outfits', find: 'Ready-made outfits'}],
+    ['Story outfits', [W_EDIT, W_WD, 'Saved outfits'], 'mission outfits chapter story looks', {tab: 'wardrobe', wd: 'outfits', ofv: 'story', find: 'Story outfits'}],
+    ['Ready-made outfits', [W_EDIT, W_WD, 'Saved outfits'], 'ready made outfits share codes import', {tab: 'wardrobe', wd: 'outfits', ofv: 'ready', find: 'Ready-made outfits'}],
+    ['Your outfit slots', [W_EDIT, W_WD, 'Saved outfits'], 'empty replace remove outfit slot download outfits file', {tab: 'wardrobe', wd: 'outfits', ofv: 'slots', find: 'Your outfit slots'}],
+    ['Import a shared outfit', [W_EDIT, W_WD, 'Outfit editor'], 'share code SG1 outfit file import paste', {tab: 'wardrobe', wd: 'editor', find: 'Import a shared outfit'}],
     ['Outfit editor', [W_EDIT, W_WD], 'outfit editor build custom outfit hash pieces 3d', {tab: 'wardrobe', wd: 'editor'}],
     ['Tools & hair', [W_EDIT, W_WD], 'tools hair salon tattoos', {tab: 'wardrobe', wd: 'tools'}],
     ['Story hairstyles', [W_EDIT, W_WD, 'Tools & hair'], 'hair hairstyle chapter 2 braid ponytail lucia', {tab: 'wardrobe', wd: 'tools', find: 'Story hairstyles'}],
@@ -12503,6 +12628,7 @@
       S.tab = go.tab;
       if (go.tab === 'world' && /^(Lucia|Jason)$/.test(go.find || '')) S.pp3Who = go.find.toLowerCase();   // a phone shows that column
       if (go.wd) S.wd.sub = go.wd;
+      if (go.ofv) S.wd.ofView = go.ofv;        // Saved outfits: which list (rd3-wardrobe)
       if (go.ga) S.ga.sub = go.ga;
       show('edit');
     } else if (go.view) {
@@ -14100,6 +14226,10 @@
         else if (cat === 'weapons' || cat === 'gear') { W.sub = 'weapons'; W.gearCat = cat; }
         else { W.sub = 'clothing'; W.cat = cat; }
         W.limit = WD_PAGE; W.q = ''; W.partKind = ''; wdRender(true); return;
+      }
+      if (a === 'wd-ofview') {                   // Saved outfits: Ready-made, Story or Your outfit slots (1.53.0 redesign)
+        W.ofView = ['ready', 'story', 'slots'].includes(b.dataset.v) ? b.dataset.v : 'ready'; wdRender(true);
+        $(`[data-act="wd-ofview"][data-v="${W.ofView}"]`)?.focus({preventScroll: true}); return;
       }
       if (a === 'wd-gearcat') { W.sub = 'weapons'; W.gearCat = b.dataset.cat === 'gear' ? 'gear' : 'weapons'; W.limit = WD_PAGE; W.q = ''; W.partKind = ''; wdRender(true); return; }
       if (a === 'wd-gun') { W.gun = b.dataset.gun; W.limit = WD_PAGE; W.q = ''; W.partKind = ''; const m = $('#wd-main'); if (m) m.innerHTML = wdMain(s); $(`[data-act="wd-gun"][data-gun="${CSS.escape(W.gun)}"]`)?.focus({preventScroll: true}); return; }
