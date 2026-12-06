@@ -3263,6 +3263,10 @@ def registry_note(line):
 
 
 UPLOAD_RECEIPT_WAIT = 120
+# dt_source's lines for the data channel's 0x92 (Echo), which the PS5 on system software 14.40 asks for with 4,000,000
+# bytes and then sends nothing (issue #126): what was asked and how far it got go in the details as they are (sizes,
+# flags and timings only). Each record's own line ("echo record") stays out.
+ECHO_LINES = ('[data] echo request:', '[data] echo stopped:', '[data] echo done:')
 # the transfer code's lines for a request from the PS5 it had no answer for (pull request #40, GitHub issue #43): a
 # control or data request it doesn't support, or a user registry key it has no value for. They name the request without
 # its payload or the PS5 user's ID, and go in the details as they are.
@@ -3504,6 +3508,8 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
         note = registry_note(line)
         if note:
             log(note)
+        if low.startswith(ECHO_LINES):          # the data channel's 0x92 (issue #126): its size, how far it got
+            log(line[len('[data] '):])
         if 'session ended' in low or 'connection ended' in low or 'traceback' in low or 'error' in low:
             refused_key_request(t0)             # a channel closed because GarlicSaves turned its key request down
         if 'could not read windows network adapters' in low:

@@ -31,3 +31,16 @@ The PS5 asked for the newer kind of answer, with its data over IPv6, and the net
 
 1. Turn on IPv6 for the adapter the page names. On Windows: press Win + R, open `ncpa.cpl`, open that adapter's properties and tick Internet Protocol Version 6 (TCP/IPv6). On a Mac: System Settings, Network, the connection, Details, TCP/IP, and set Configure IPv6 to Automatically or Link-local only. On Linux: set the connection's IPv6 to automatic or link-local.
 2. Or switch on **Send over IPv4, the way older versions did** (Experimental). It is on the Send back step, under the numbered steps and above **Send save to PS5**. The page's message has a button that switches it on and starts the send-back again.
+
+# Send-back on PS5 system software 14.40 never completes (issue #126)
+
+On one PS5 on 14.40.00.05 the console opens the data connection, downloads the transfer catalogue (`0xb2`, file type 1), then sends `0x92` (Echo) with `body=4000000` and nothing else. Save Garage echoes what the console sends on `0x92`, as the earlier firmware expects, so it waits for those 4,000,000 bytes until the socket's 310 s timeout, and the console reports NW-102232-0. The console never asks for a save file (`0xb2` with file type 2), so pushing save bytes as the Echo's answer, as tried in the issue, isn't a send-back the console accepts, and its final header is refused.
+
+Since 1.52.0 Show details has the Echo's lines: the size and flags the console asked for, and how many bytes came in how many records before it stopped (or that nothing came). Each record is now read at its own sequence number.
+
+What is still needed to change the behaviour safely (older consoles need the Echo as it is):
+
+1. A timestamped log from 1.52.0 of a failed send-back on 14.40, with Show details copied in full: the `echo request` line with its flags, and the `echo stopped` line.
+2. A download (PS5 to PC) log from the same console, which shows how this firmware sends records.
+3. The system software of a console where send-back works, for comparison.
+4. Please don't try workarounds that cut the body short or change the GFP5 framing on a console whose only copy of the save is on the PC.

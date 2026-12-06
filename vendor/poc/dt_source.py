@@ -665,6 +665,36 @@ def data_server(listener, oracle_host, oracle_port):
                 print(f"[data] connection ended: {type(exc).__name__}: {exc}", flush=True)
 
 
+def echo_body(client, recv_key, recv_nonce, sequence, send_key, send_nonce, send_sequence, size, flags=0):
+    """The data channel's 0x92 (Echo): read the records the console sends, size bytes in all, and send each back.
+    Issue #126 (PS5 14.40.00.05): the console asked 0x92 body=4000000 and sent nothing, so the read waited for the
+    socket's 310 s timeout. What it does there isn't known yet, so this only says what happened, for the job's details:
+    the request's flags, each record's size and when the first one came, and how far it got when it stopped. Each
+    record is read at its own sequence number. Returns (sequence, send_sequence) after the echo."""
+    started = time.monotonic()
+    got = records = 0
+    first = None
+    print(f"[data] echo request: {size} bytes, flags={flags:#x}", flush=True)
+    try:
+        while got < size:
+            chunk = recv_record(client, recv_key, recv_nonce, sequence)
+            sequence += 1
+            if first is None:
+                first = time.monotonic() - started
+            records += 1
+            got += len(chunk)
+            print(f"[data] echo record {records}: {len(chunk)} bytes", flush=True)
+            send_record(client, send_key, send_nonce, send_sequence, chunk)
+            send_sequence += 1
+    except Exception as exc:
+        when = "nothing came" if first is None else f"the first after {first:.1f} s"
+        print(f"[data] echo stopped: {got} of {size} bytes in {records} records ({when}), after "
+              f"{time.monotonic() - started:.1f} s: {type(exc).__name__}", flush=True)
+        raise
+    print(f"[data] echo done: {got} bytes in {records} records, after {time.monotonic() - started:.1f} s", flush=True)
+    return sequence, send_sequence
+
+
 def serve_data(client, oracle_host, oracle_port):
     client.settimeout(310)
     client_value = recv_exact(client, 64)[:16]
@@ -690,12 +720,7 @@ def serve_data(client, oracle_host, oracle_port):
             response = struct.pack("<BBHIQ", cmd, sub, version, 0, size)
             send_record(client, send_key, send_nonce, send_sequence, response)
             send_sequence += 1
-            remaining = size
-            while remaining:
-                chunk = recv_record(client, recv_key, recv_nonce, sequence)
-                send_record(client, send_key, send_nonce, send_sequence, chunk)
-                send_sequence += 1
-                remaining -= len(chunk)
+            echo_body(client, recv_key, recv_nonce, sequence, send_key, send_nonce, send_sequence, size, flags)
             break
         body = b""
         if size and cmd != 0x92:
