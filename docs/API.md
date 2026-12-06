@@ -1408,7 +1408,8 @@ model is offered, as the owner chose; the tag and the catalogue's `reason` say w
 that some save holds (53 models: 32 from the owner's saves, 13 from the 100% save, 8 from the mega save), kept in the
 garage form the game writes when it parks a car: the header and the parts word stream as they were, one plate TLV
 (the template's `SGARAGE `, which is never written: the record gets the add's `plate` or Save Garage's own `SAV  GAR`,
-which the game doesn't show yet: see Plates), and
+and a record that carries a `plate_text` part word shows that word's plate instead, so the word is taken out when the
+add names a plate: see Plates), and
 its CRC-32 worked out again. It is written to the Vehicles section under a new id, which becomes the row's
 SaveKey. `"none"` writes SaveKey 0, as the game does for an edition car it hasn't delivered yet; the game makes the
 record when the car first spawns. `"auto"` uses the donor unless it still carries upgrade words (17 donors: game-written

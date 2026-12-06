@@ -4010,6 +4010,8 @@ def _apply(b, req):
         if new != expect + want or {k: x for k, x in whole2.items() if k != K_RECORDS} != {k: x for k, x in whole.items() if k != K_RECORDS} \
                 or any(zlib.crc32(bytes(r[K_REC_BYTES]['$data'])) & M32 != r[K_REC_CRC] & M32 for r in changed) \
                 or any(record_plate(bytes(new[p['index']][K_REC_BYTES]['$data']))[2] != p['new'] for p in plates) \
+                or any(set(record_words(bytes(new[p['index']][K_REC_BYTES]['$data'])) or ()) & gpl.PLATE_TEXT_WORDS
+                       for p in plates) \
                 or any(not set(u['words']).issubset(record_words(bytes(new[u['index']][K_REC_BYTES]['$data'])) or ()) for u in upgrades):
             raise fl.FeatureError('verify_failed')
         # an added car's mods (MODS): each slot asked holds exactly the part asked (or none for the stock), no tracker
