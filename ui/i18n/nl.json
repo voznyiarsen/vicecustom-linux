@@ -4556,5 +4556,8 @@
 "Keep a copy of your save.": "Bewaar een kopie van je savegame.",
 "Game configuration looks": "Configuraties uit de game",
 "The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "De eigen versies van de game van een auto, met onderdelen die de Modshop niet kan monteren, zoals de brede spatborden van de ’88 Comet van de straatracer. Elke versie wordt toegevoegd met de onderdelenlijst die de game ervoor gebruikt, zonder tracker, op een vrije plek in een garage die je al hebt.",
-"Game look": "Uit de game"
+"Game look": "Uit de game",
+"This can be repaired safely.": "Dit is veilig te herstellen.",
+"Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "Regels die zijn achtergebleven van een container die niet meer in de savegame staat, zoals de onderdelen van een auto die een andere tool heeft weggehaald, worden weggehaald, verder niets.",
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "Regels waarvan de container nog in de savegame staat, komen er weer onder, waar de game ze bewaart."
 }

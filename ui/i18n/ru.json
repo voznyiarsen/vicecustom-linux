@@ -4556,5 +4556,8 @@
 "Keep a copy of your save.": "Сохрани копию своего сохранения.",
 "Game configuration looks": "Конфигурации из игры",
 "The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "Собственные версии машины из игры с деталями, которые тюнинг-мастерская не ставит, например широкие крылья ’88 Comet уличного гонщика. Каждая добавляется со списком деталей, который игра для неё использует, без трекера, на свободное место в гараже, который у тебя уже есть.",
-"Game look": "Версия из игры"
+"Game look": "Версия из игры",
+"This can be repaired safely.": "Это можно безопасно исправить.",
+"Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "Строки, оставшиеся от контейнера, которого больше нет в сохранении, например детали машины, которую убрал другой инструмент, убираются, и ничего больше.",
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "Строки, чей контейнер ещё есть в сохранении, возвращаются под него, туда, где их держит игра."
 }

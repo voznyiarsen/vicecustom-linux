@@ -4556,5 +4556,8 @@
 "Keep a copy of your save.": "Garde une copie de ta sauvegarde.",
 "Game configuration looks": "Configurations du jeu",
 "The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "Les versions d’une voiture propres au jeu, avec des pièces que l’atelier de modifs ne peut pas monter, comme les ailes élargies de la ’88 Comet du pilote de rue. Chacune est ajoutée avec la liste de pièces que le jeu utilise pour elle, sans traceur, sur une place libre d’un garage que vous possédez déjà.",
-"Game look": "Version du jeu"
+"Game look": "Version du jeu",
+"This can be repaired safely.": "Ceci peut être réparé sans risque.",
+"Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "Les lignes laissées par un conteneur qui n’est plus dans la sauvegarde, comme les pièces d’une voiture qu’un autre outil a retirée, sont retirées, rien d’autre.",
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "Les lignes dont le conteneur est encore dans la sauvegarde sont remises dessous, là où le jeu les garde."
 }

@@ -4509,11 +4509,19 @@
 
   // "Fix the inventory" (engine invrepair.py, staged as fixInventory, experimental): a character whose inventory breaks a
   // rule the game keeps, which closes Wardrobe and gear for them. Rows written twice exactly alike and Item list entries
-  // listed twice are taken out, keeping the first; anything else is only named, as repairing it would mean guessing.
+  // listed twice are taken out, keeping the first; rows whose parent is missing (1.52.0) are put back under the container
+  // the game keeps them under, or taken out when that container is gone (a car another tool took out, its parts left);
+  // anything else is only named, as repairing it would mean guessing.
   const FI_PROBLEMS = [['duplicate_rows', 'Rows written twice, exactly alike: {0}.'], ['items_listed_twice', 'Item list entries listed twice: {0}.'],
                        ['guid_twice', 'Rows that differ but share one ID: {0}.'], ['parents_twice', 'IDs listed twice in the parent list: {0}.'],
                        ['items_missing', 'Rows the item list doesn’t list: {0}.'], ['items_unknown', 'Item list entries with no row: {0}.'],
                        ['parent_dangling', 'Rows whose parent is missing: {0}.'], ['parent_unused', 'Parent list entries with nothing under them: {0}.']];
+  function fiHow(c) {                // what the repair does, for what this character's inventory needs
+    const copies = c?.rows || c?.items, gone = c?.orphans, back = c?.reparented;
+    return [copies ? 'This can be repaired safely: the first of each is kept and only the exact copies another tool wrote are taken out, nothing else.' : 'This can be repaired safely.',
+      gone ? 'Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.' : '',
+      back ? 'Rows whose container is still in the save are put back under it, where the game keeps them.' : ''].filter(Boolean).join(' ');
+  }
   function wdFixInventory(s, who) {
     const R = S.items[s.file]?.invRepair?.characters?.find(x => x.key === who);
     if (!R || (R.state !== 'repairable' && R.state !== 'damaged')) return '';
@@ -4523,7 +4531,7 @@
         <p class="note">These can’t be repaired safely, because each needs a guess about what the tool that wrote them meant. Restore a download from before that tool’s edit, if you have one.</p></div>`;
     return `<div class="wd-foot wd-fixinv"><ul class="note">${list}</ul><div class="row">
         <button class="btn${on ? ' quiet' : ''}" data-act="wd-fix-inventory" data-who="${who}" aria-pressed="${on}">${ic(on ? 'restore' : 'check')}${on ? 'Leave the inventory as it is' : 'Fix the inventory'}</button></div>
-        <p class="note">This can be repaired safely: the first of each is kept and only the exact copies another tool wrote are taken out, nothing else. It is checked again after writing. The download stays in Earlier downloads, so restoring it undoes this. Once the fixed save is sent back and downloaded again, the rest of Wardrobe and gear opens for this character. ${riskTag('experimental')}</p></div>`;
+        <p class="note">${fiHow(R.changes)} It is checked again after writing. The download stays in Earlier downloads, so restoring it undoes this. Once the fixed save is sent back and downloaded again, the rest of Wardrobe and gear opens for this character. ${riskTag('experimental')}</p></div>`;
   }
   // "Fix the hair, make-up and tattoo shops": when a save has been filled with the shop cosmetics (hair, make-up, nails,
   // grillz, tattoos) that break the barber, salon and tattoo parlour, offer to take them all back out (engine items.remove,
@@ -11554,7 +11562,7 @@
       .concat(shReview(d.storyHair, s.file))
       .concat(ttReview(d.tattoos, s.file))
       .concat((d.fixInventory || []).map(k => { const R = S.items[s.file]?.invRepair?.characters?.find(x => x.key === k);
-        return {label: k === 'lucia' ? 'Inventory fixed (Lucia)' : 'Inventory fixed (Jason)', value: '', newValue: R?.changes ? R.changes.rows + R.changes.items : 'yes'}; }))
+        return {label: k === 'lucia' ? 'Inventory fixed (Lucia)' : 'Inventory fixed (Jason)', value: '', newValue: R?.changes ? R.changes.rows + R.changes.items + (R.changes.orphans || 0) + (R.changes.reparented || 0) : 'yes'}; }))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.garments ? [{label: 'Owned garments shown in the wardrobe', value: '', newValue: S.items[s.file].variantStates.garments}] : []);
     // a consumable as the engine's log names it, "Adrenaline (Lucia)", from what it carries to the most (once the Ammo tab has read it)
     const consList = Object.entries(d.consumables || {}).flatMap(([k, ids]) => (Array.isArray(ids) ? ids : []).map(id => {

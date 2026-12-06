@@ -4556,5 +4556,8 @@
 "Keep a copy of your save.": "احتفظ بنسخة من حفظك.",
 "Game configuration looks": "إعدادات من اللعبة",
 "The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "نسخ اللعبة نفسها من سيارة، بقطع لا تستطيع ورشة التعديل تركيبها، مثل الرفارف العريضة لسيارة ’88 Comet الخاصة بمتسابق الشوارع. تضاف كل نسخة بقائمة القطع التي تستخدمها اللعبة لها، بدون جهاز تتبع، في مكان فارغ في مرآب تملكه بالفعل.",
-"Game look": "نسخة من اللعبة"
+"Game look": "نسخة من اللعبة",
+"This can be repaired safely.": "يمكن إصلاح هذا بأمان.",
+"Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "تُزال الصفوف التي تركتها حاوية لم تعد في ملف الحفظ، مثل قطع سيارة أزالتها أداة أخرى، لا شيء غير ذلك.",
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "الصفوف التي ما زالت حاويتها في ملف الحفظ تُعاد تحتها، حيث تحفظها اللعبة."
 }

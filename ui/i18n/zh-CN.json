@@ -4559,5 +4559,8 @@
 "Keep a copy of your save.": "请保留一份存档副本。",
 "Game configuration looks": "游戏内配置",
 "The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "游戏自带的车辆版本，带有改装店装不上的部件，例如街头车手那辆 ’88 Comet 的宽体翼子板。每个版本都按游戏为它使用的部件列表添加，不带追踪器，放进你已拥有车库的空车位。",
-"Game look": "游戏配置"
+"Game look": "游戏配置",
+"This can be repaired safely.": "这可以安全修复。",
+"Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "移除存档中已不存在的容器留下的行（例如其他工具删掉的汽车留下的零件），不改动其他任何内容。",
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "容器仍在存档中的行会放回它下面，也就是游戏存放它们的位置。"
 }
