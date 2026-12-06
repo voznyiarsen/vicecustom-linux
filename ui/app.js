@@ -10512,7 +10512,7 @@
     }
     // the column's head: the portrait, the name, the edits waiting and the one quick action, Max everything (the levels,
     // the four bars and the special meter, each to the highest the game writes)
-    const everything = L && !L.problem && G && !G.problem ? `<button class="btn small" data-act="world-fill" data-what="everything" data-who="${c.key}">Max everything</button>` : '';
+    const everything = G && !G.problem && G.characters.some(x => x.key === c.key) ? `<button class="btn small" data-act="world-fill" data-what="everything" data-who="${c.key}">Max everything</button>` : '';
     return `<section class="group pp3-char" id="who-${c.key}" data-who="${c.key}" style="--tube: var(--sg-tube-${key})" aria-labelledby="who-${c.key}-h">
       <header class="pp3-char-head"><img class="pp3-face" src="art/${key}-avatar-256.webp" alt="" width="256" height="256" decoding="async">
         <div class="pp3-char-t"><h3 id="who-${c.key}-h">${esc(c.name)}</h3><span class="pp3-edits"><span>Edits waiting</span> <span class="tag" data-count="world-${c.key}"></span></span></div>${everything}</header>
