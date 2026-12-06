@@ -459,7 +459,7 @@ marks it "Experimental, not tested on a PS5 yet".
 
 ## Before you start
 
-- A PS5 with GTA VI (PPSA01547, PPSA38500 or PPSA29660). Tested on system software 14.23 and 14.40.
+- A PS5 with GTA VI (PPSA01547, PPSA38500 or PPSA29660). Tested on system software 14.23. On 14.40.00.05 downloading works, but send-back doesn't finish on some consoles yet ([#126](https://github.com/NotHGM/save-garage/issues/126)).
 - A Windows 10 or 11 PC, a Mac, or a Linux computer on the **same home network** as the PS5.
 - An internet connection: decrypting and re-encrypting the save runs on the [GarlicSaves](https://garlicsaves.com) service.
 - A GarlicSaves account. From version 1.30.0 Save Garage asks you to sign in to GarlicSaves once on each computer (see
