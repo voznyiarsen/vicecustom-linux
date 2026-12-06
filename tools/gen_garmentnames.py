@@ -2,7 +2,7 @@
 """Builds engine/garmentnames.py: a readable name for every wardrobe item and every bundled outfit piece, for the page
 only (DISPLAY ONLY: nothing that checks or writes a save may read the table; engine/garments.py says so).
 
-    python3 tools/gen_garmentnames.py --research <names research dir> [--check]
+    python3 tools/gen_garmentnames.py --research <names research dir> [--parts <outfit parts tsv>] [--check]
 
 --research  the directory of the name research (2026-12-04), laid out as:
               a2/names.json  hash -> {name, source 'joaat', confidence}: internal names, each checked here again
@@ -13,13 +13,22 @@ only (DISPLAY ONLY: nothing that checks or writes a save may read the table; eng
                              public shop list); only entries of 'medium' confidence or more are used, and a4's colour
                              words are dropped (its colour order is a guess): the colour number is the internal name's
               a5/tokens.json garment type token -> English words ("tshirtcrewneck" -> "Crewneck T-shirt")
+--parts     (1.52.0) the story outfit parts table derived from the game's own files (gamefiles/derived/
+              clothing_story_outfit_parts.tsv: item_id and the drawable, the garment model it wears), for the 'model'
+              names below; without it only the internal names give an item's model
 --check     build and compare with engine/garmentnames.py; exit 1 when they differ (nothing written)
 
 THE ORDER (the first source with a name wins)
   1. game     the item catalogue's game text (itemcatalog 't'), as the game shows it; then the game's own name from its
               item database (engine/gamenames.py, tools/gen_gamenames.py: "Pajama T-Shirt (Cream Bunny Print)"), with
-              the internal name's numbers, unless a tested label (2) starts with that name: such a label is the game's
-              name with a note ("Old Person Mask (old man)") and is kept
+              the internal name's numbers; then Save Garage's table of the game's item names (itemnames.ITEM_LABELS,
+              "Bathrobe"). A tested label (2) that starts with the game's name adds its note to the game's colour
+              (1.52.0: "Old Person Mask (Weathered Red, old man)"), since the game gives two masks one text
+  1b. model   (1.52.0) an item the game's item database doesn't hold (a costume piece) whose garment model (the type,
+              body and model number of its internal name, or of its drawable in --parts) is the model of shop items
+              that all share one game name: that name ("Tactical Cargos"), with the internal name's numbers. Only
+              where every named item of the model has the same name, so a graphic T-shirt's model, shared by dozens of
+              prints, names nothing (nor does a model whose only name is a print's, "... Graphic Top")
   2. tested   a garments.EVIDENCE label, unless it is a 'candidate' (seen on a PS5, or proven twice)
   3. shop     a shop name of medium confidence or more, with the internal name's colour number
   4. name     the internal name the app already holds, made readable: the catalogue's 'n', outfitdata.NAMES,
@@ -31,9 +40,12 @@ THE ORDER (the first source with a name wins)
   6. search   a2's joaat-checked internal name, made readable the same way
   7. kind     the word for the item's kind ("Makeup", "Tattoo", "Costume piece")
 A name is checked against its hash (joaat) before it is used; one that fails is skipped and printed.
+COLOURWAYS (1.52.0): an item whose name label has no text in the game but whose colour label has (gamenames.COLOURWAYS,
+  "Black Satin") gets that colour in brackets after the words from 2 to 7 ("Dress trousers (Black Satin)"), src 'colour'.
 """
 import argparse
 import collections
+import csv
 import json
 import re
 import sys
@@ -47,6 +59,7 @@ import gamenames as GA  # noqa: E402
 import garmentdata as G  # noqa: E402
 import garments  # noqa: E402
 import itemcatalog as IC  # noqa: E402
+import itemnames  # noqa: E402
 import outfitdata as D  # noqa: E402
 
 OUT = ROOT / 'engine' / 'garmentnames.py'
@@ -134,11 +147,35 @@ def pretty(name, words):
     return None
 
 
+DRAWABLE = re.compile(r'^(?:player_story000_0[0-9]_)?([a-z]+)_([mf]r1)_([0-9]{3})_')
+
+
+def model_of(name):
+    """(type, body, model number) of an internal name (garment_s01_...) or a drawable, or None."""
+    m = GARMENT.match(name or '')
+    if m:
+        return m.group(1), m.group(2), m.group(3)
+    m = DRAWABLE.match(name or '')
+    return m.groups() if m else None
+
+
+def read_parts(path):
+    """{item hash: {(type, body, model)}} of the story outfit parts table, or {} without one."""
+    out = collections.defaultdict(set)
+    if path:
+        with open(path, encoding='utf-8', newline='') as f:
+            for r in csv.DictReader(f, delimiter='\t'):
+                k = model_of(r['drawable (garment model)'])
+                if k and re.fullmatch(r'[0-9a-f]{8}', r['item_id']):
+                    out[r['item_id']].add(k)
+    return out
+
+
 def verified(h, name):
     return name and '%08x' % fl.joaat(name) == h
 
 
-def build(research):
+def build(research, parts_path=None):
     """{hash: [words, style, colour, variant, src]} and the skipped names."""
     tok = json.loads((research / 'a5' / 'tokens.json').read_text('utf-8'))
     words = {t: v['words'] for t, v in tok['tokens'].items()}
@@ -151,6 +188,21 @@ def build(research):
     extra = {'%08x' % h: n for h, n in equip.EXTRA_NAMES.items()}
     ids = set(cat) | pieces | set(G.FOUND) | set(garments.EVIDENCE) | set(a3)
     skipped, out = [], {}
+    # 1.52.0: the game's names of each garment model, from the items with a joaat-checked internal name and a game name
+    internal_of = {}
+    for h in set(cat) | pieces | set(a2) | set(D.NAMES) | set(extra) | set(G.FOUND):
+        for n in ((cat.get(h) or {}).get('n'), D.NAMES.get(h), extra.get(h), (G.FOUND.get(h) or [None])[0], (a2.get(h) or {}).get('name')):
+            if n and verified(h, n):
+                internal_of[h] = n
+                break
+    by_model = collections.defaultdict(set)
+    for h, n in internal_of.items():
+        if h in GA.ITEMS and GARMENT.match(n):
+            by_model[model_of(n)].add(GA.ITEMS[h][0])
+    for k, names in by_model.items():
+        if any('Graphic' in x for x in names):                 # a print's name: another print of the model isn't it
+            by_model[k] = set()
+    drawn = read_parts(parts_path)
     for h in sorted(ids):
         e = cat.get(h, {})
         known = [n for n in (e.get('n'), D.NAMES.get(h), extra.get(h), (G.FOUND.get(h) or [None])[0]) if n]
@@ -167,11 +219,22 @@ def build(research):
         shop = shops.get(h)
         tested = ev.get('label') if ev.get('grade') != 'candidate' else None
         game = GA.ITEMS.get(h)
+        listed = itemnames.ITEM_LABELS.get(int(h, 16))
+        models = ({model_of(internal_of[h])} if h in internal_of and model_of(internal_of[h]) else set()) | drawn.get(h, set())
+        model_names = set().union(*(by_model.get(k, set()) for k in models)) if models else set()
+        num = internal or pretty(found, words) or [None, None, None, None]
         if e.get('t'):
             r = [e['t'], None, None, None, 'game']
-        elif game and not (tested and tested.startswith(game[0])):
-            num = internal or pretty(found, words) or [None, None, None, None]
+        elif game and tested and tested.startswith(game[0]) and tested != game[0]:
+            note = tested[len(game[0]):].strip().strip('()').strip()            # "(old man)" -> "old man"
+            inner = ', '.join(x for x in (game[1], note) if x)
+            r = [game[0] + (' (%s)' % inner if inner else '')] + num[1:] + ['game']
+        elif game:
             r = [GA.text(h)] + num[1:] + ['game']
+        elif listed:
+            r = [listed] + num[1:] + ['game']
+        elif not game and not GA.colourway(h) and len(model_names) == 1:
+            r = [next(iter(model_names))] + num[1:] + ['model']
         elif tested:
             r = [tested, None, None, None, 'tested']
         elif shop:
@@ -188,6 +251,9 @@ def build(research):
             r = pretty(found, words) + ['search']
         else:
             r = [KINDS.get(e.get('k'), 'Garment') if e else KINDS['costume'], None, None, None, 'kind']
+        if GA.colourway(h) and r[4] not in ('game', 'model'):
+            base = re.sub(r'\s*\([^)]*\)$', '', r[0]).strip()          # the game's colour in place of any note
+            r = [base + ' (%s)' % GA.colourway(h)] + r[1:4] + ['colour']
         out[h] = r
     return out, skipped
 
@@ -203,6 +269,8 @@ outfitdata, equip and the save itself, never by a name here (tests/test_garmentn
 LABELS: item hash -> [words, style, colour, variant, src]. words: the name; style, colour and variant: the numbers of
   the internal name (int, or null where there are none). src, the first of these that has a name:
     game     the game's text: itemcatalog 't', or the game's item database (gamenames.py), the variant in brackets
+    model    the game's name of the item's garment model, shared by every shop item of that model (1.52.0)
+    colour   Save Garage's words for the garment and the game's name of its colour in brackets (1.52.0)
     tested   a garments.EVIDENCE label (seen on a PS5, or proven twice)
     shop     a shop name of medium confidence or more (the game's text dump, a public shop list), without the shop's
              colour words, which are a guess; the colour number is the internal name's
@@ -245,9 +313,10 @@ def label(h):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--research', required=True, type=Path)
+    ap.add_argument('--parts', type=Path)
     ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
-    table, skipped = build(a.research)
+    table, skipped = build(a.research, a.parts)
     text = render(table)
     for h, n in skipped:
         print('skipped (joaat does not match):', h, n)

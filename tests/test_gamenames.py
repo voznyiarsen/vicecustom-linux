@@ -27,7 +27,7 @@ CATALOG = GAME / 'work' / 'itemdb' / 'catalog_sp.zmt'
 TEXT = GAME / 'out' / 'text' / 'data.rpf' / 'data' / 'lang' / 'american_final.rpf'
 VEHICLES = GAME / 'out' / 'vehicles' / 'vehicles' / 'vehicles.json'
 # the only modules that read the table, all for what the page shows (guns.py doesn't: it offers to copy only named guns)
-READERS = {'items.py', 'compendium.py', 'hashnames.py', 'garage.py'}
+READERS = {'items.py', 'compendium.py', 'hashnames.py', 'garage.py', 'storyhair.py'}   # storyhair: name() only (1.52.0)
 
 
 class Table(unittest.TestCase):
@@ -81,8 +81,9 @@ class Shown(unittest.TestCase):
         self.assertGreater(len(game), 4400)
         self.assertEqual(GN.label('0db60faf'), 'Pajama T-Shirt (Cream Bunny Print), style 35, colour 24')
         for e in game:
-            if not e.get('t'):
-                self.assertEqual(GN.parts(e['id'])[0], GA.text(e['id']), e['id'])
+            if not e.get('t') and GA.text(e['id']):
+                self.assertTrue(GN.parts(e['id'])[0] == GA.text(e['id'])                       # or a tested note added
+                                or GN.parts(e['id'])[0].startswith(GA.text(e['id'])[:-1] + ', '), e['id'])
 
     def test_gear_with_no_game_text_gets_the_games_name_on_the_page(self):
         shown = {e['id']: e for e in items.catalog()['items']}
@@ -115,6 +116,11 @@ class DisplayOnly(unittest.TestCase):
                 readers.add(path.name)
         self.assertEqual(readers, READERS)
         self.assertNotRegex((ENGINE / 'guns.py').read_text('utf-8'), re.compile(r'\bgamenames\b'))
+        # storyhair reads it only to name a hair kit for the page, never where it finds or writes one
+        tree = ast.parse((ENGINE / 'storyhair.py').read_text('utf-8'))
+        users = {f.name for f in tree.body if isinstance(f, ast.FunctionDef)
+                 and any(isinstance(n, ast.Name) and n.id == 'gamenames' for n in ast.walk(f))}
+        self.assertEqual(users, {'name'})
 
 
 if __name__ == '__main__':

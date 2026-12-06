@@ -92,6 +92,7 @@ import json
 import re
 
 import featurelib as fl
+import gamenames
 import garmentdata
 import hairdata
 import items
@@ -154,10 +155,12 @@ def is_colour(h):
 
 
 def name(h):
-    """A hair kit's readable name: a story style's own, the story or barber colour's, else hairdata.NAMES (the game's
-    label or the hair model's name, made readable), else None."""
-    return (next((n for i, n, _, _ in STYLES if int(i, 16) == h), None) or COLOUR_NAMES.get(h)
-            or hairdata.NAMES.get('%08x' % h))
+    """A hair kit's readable name: a story style's own, the game's own name from its item database (gamenames.py, 1.52.0:
+    the barber's "Intense Dark Brown", "Long Straight Ponytail"), the story or barber colour's, else hairdata.NAMES
+    (the hair model's name, made readable), else None. Display only: nothing that finds or writes a kit reads it."""
+    hair = '%08x' % h in hairdata.NAMES or _catalogue_slot(h) is not None or h in COLOUR_NAMES
+    return (next((n for i, n, _, _ in STYLES if int(i, 16) == h), None) or (gamenames.text(h) if hair else None)
+            or COLOUR_NAMES.get(h) or hairdata.NAMES.get('%08x' % h))
 
 
 def _named(hs):

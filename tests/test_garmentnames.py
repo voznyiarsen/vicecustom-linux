@@ -27,7 +27,7 @@ ENGINE = pathlib.Path(__file__).resolve().parents[1] / 'engine'
 GEAR = ('weapon', 'weapon_kit', 'attachment', 'camo', 'finish')
 WARDROBE = [e for e in IC.ITEMS if e['k'] not in GEAR]
 PIECES = sorted({g for o in D.OUTFITS for g, _ in o['kits']})
-SRC = ('game', 'tested', 'shop', 'name', 'costume', 'search', 'kind')
+SRC = ('game', 'model', 'colour', 'tested', 'shop', 'name', 'costume', 'search', 'kind')
 # the only places that may read the table, all of them views for the page
 READERS = {'items.py': {'catalog'}, 'equip.py': {'resolve'}, 'outfiteditor.py': {'component'}, 'garments.py': {'build'},
            'hideoutwatches.py': {'read'}}     # 1.51.0: the watch names the hideout watch repair shows
@@ -57,8 +57,9 @@ class Coverage(unittest.TestCase):
                 self.assertEqual(GN.parts(e['id'])[:1] + GN.parts(e['id'])[4:], [e['t'], 'game'])
         self.assertEqual(GN.label('5d61ba5b'), 'Fishnet Tights (Black), style 2, colour 1')   # 1.50.0: the game's name wins
         self.assertEqual(GN.parts('5d61ba5b')[4], 'game')
-        self.assertEqual(GN.label('3ca00518'), "Crowex Octane 'Bobby Ambrose'")          # the Halifax mission watch (ricothebold)
-        self.assertEqual(GN.parts('3ca00518')[4], 'tested')                             # a tested label that is the game's name, kept
+        self.assertEqual(GN.parts('3ca00518')[0], "Crowex Octane 'Bobby Ambrose' (Gold & Green)")   # the Halifax mission watch
+        self.assertEqual(GN.parts('3ca00518')[4], 'game')                               # 1.52.0: with the game's colour
+        self.assertEqual(GN.parts('ac5c6ab0')[0], 'Old Person Mask (Weathered Red, old man)')   # a tested note is kept
 
     def test_an_internal_name_reads_as_words_and_numbers(self):
         e = next(e for e in WARDROBE if e.get('n') == 'garment_s01_tshirtcrewneck_fr1_031_034')    # no game name (1.50.0)
@@ -68,7 +69,8 @@ class Coverage(unittest.TestCase):
 
     def test_shop_names_keep_the_colour_number_not_the_shops_colour_words(self):
         shop = [e['id'] for e in WARDROBE if GN.parts(e['id'])[4] == 'shop']
-        self.assertTrue(0 < len(shop) <= 10)                   # 1.50.0: only where the game's item database has no name
+        self.assertTrue(len(shop) <= 10)                       # 1.50.0: only where the game's item database has no name
+        # (1.52.0: none left, the game's colour names the three linen pants: src 'colour')
         for h in shop:
             self.assertNotIn('(', GN.parts(h)[0], h)
 
@@ -106,7 +108,7 @@ class SenatorMask(unittest.TestCase):
         self.assertEqual((e['c'], e['tg']), ('J', ['edited']))
 
     def test_its_name(self):
-        self.assertEqual(GN.label('19755ec5'), 'Senator mask')
+        self.assertEqual(GN.parts('19755ec5')[0], 'Senator Mask')                  # 1.52.0: the game's name of its model
 
 
 class CreditCheckMasks(unittest.TestCase):
@@ -115,12 +117,13 @@ class CreditCheckMasks(unittest.TestCase):
     labels, which are the game's names with a note."""
 
     def test_names(self):
-        self.assertEqual(GN.label('ac5c6ab0'), 'Old Person Mask (old man)')
-        self.assertEqual(GN.label('7da2183b'), 'Old Person Mask (old woman)')
-        self.assertEqual(GN.label('96ca337c'), 'Caricature Mask (smiling face)')
+        # 1.52.0: the game's colour with the tested note
+        self.assertEqual(GN.parts('ac5c6ab0')[0], 'Old Person Mask (Weathered Red, old man)')
+        self.assertEqual(GN.parts('7da2183b')[0], 'Old Person Mask (Weathered Red, old woman)')
+        self.assertEqual(GN.parts('96ca337c')[0], 'Caricature Mask (Putty, smiling face)')
         self.assertEqual(GN.label('295fd6ea'), 'Creepy Woman Mask (Putty), style 27, colour 1')
         for h in ('ac5c6ab0', '7da2183b', '96ca337c', '295fd6ea'):
-            self.assertEqual(GN.parts(h)[4], 'game' if h == '295fd6ea' else 'tested', h)
+            self.assertEqual(GN.parts(h)[4], 'game', h)                               # 1.52.0: all four the game's
             self.assertEqual('%08x' % fl.joaat(items.ITEMS[int(h, 16)]['n']), h)
             self.assertNotIn('—', GN.label(h))
 
