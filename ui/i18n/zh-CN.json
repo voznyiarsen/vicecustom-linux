@@ -4638,5 +4638,18 @@
 "The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "游戏一旦再次存档就会覆盖自动存档，所以对它的编辑很容易丢失。",
 "For edits that stick, save to a manual slot in the game, download again and edit that save.": "想让编辑保留下来，请在游戏中存到手动存档位，再次下载并编辑那个存档。",
 "Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "去掉她造型中残留的、她没有佩戴且游戏衣柜不一定能摘下的穿孔（换发型可能让它再次显示），并把处于其他状态的剧情发型恢复成通常的样子。其他内容不变。已由 presidentsdaughter 在 PS5 上测试：在手动存档中，游戏里的穿孔消失了。",
-"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "已由 presidentsdaughter 在 PS5 上测试：在手动存档中，游戏里的穿孔消失了。"
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "已由 presidentsdaughter 在 PS5 上测试：在手动存档中，游戏里的穿孔消失了。",
+"Already have a save for your PS5?": "已经有 PS5 存档了？",
+"Put a save you already have (one you edited, or got from somewhere) straight onto your PS5, in place of one of your saves.": "把你已有的存档（你修改过的，或从别处得到的）直接放到你的 PS5 上，替换你的一个存档。",
+"You don’t have to edit it first.": "不需要先修改它。",
+"Choose your save file": "选择你的存档文件",
+"Connect to your PS5 and download from it, then choose the save your file replaces.": "连接你的 PS5 并从中下载，然后选择你的文件要替换的存档。",
+"Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory.": "向 Lucia 或 Jason 的物品栏添加各种颜色的服装、穿孔饰品、手机改装、武器、版本物品和武器配件。",
+"It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those, and filling them in breaks the shops.": "不包括头发、妆容和纹身，因为它们由游戏自己的商店（理发店、美容院、纹身店）管理，填满它们会让商店坏掉。",
+"Add those one at a time from their lists if you want them.": "如果需要，请从各自的列表中逐个添加。",
+"Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets.": "“添加全部”会选择除头发、妆容和纹身（由游戏商店管理）以外每个类别的每件物品，以及角色已有或将获得的枪的每个配件。",
+"Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.": "“为两人解锁全部服装”只选择 Lucia 和 Jason 的每件服装，不选别的；服装套装在“已保存的服装”里。",
+"Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here.": "余额为 0 的钱包现金和家庭储蓄不会存在存档里，所以这里不显示。",
+"An empty bank account or bed stash can be filled below (experimental).": "空的银行账户或床下藏钱处可以在下面填入（实验性）。",
+"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "藏在安全屋藏钱处的现金，{1} 个藏钱处最多共 ${0}。"
 }

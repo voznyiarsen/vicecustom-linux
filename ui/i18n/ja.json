@@ -4635,5 +4635,18 @@
 "The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "ゲームは次にセーブするとすぐにオートセーブを上書きするので、オートセーブへの編集は失われやすいです。",
 "For edits that stick, save to a manual slot in the game, download again and edit that save.": "編集を確実に残すには、ゲームで手動スロットにセーブし、もう一度ダウンロードしてそのセーブを編集してください。",
 "Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "彼女が身に着けておらず、ゲームのワードローブでは外せないことがある、ルックに残ったピアスを取り除き（髪型を変えると再び見えることがあります）、別の状態のままのストーリー髪型を通常の状態に戻します。ほかには何も変わりません。presidentsdaughterがPS5でテスト済み：手動セーブでは、ゲーム内でピアスが消えていました。",
-"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "presidentsdaughterがPS5でテスト済み：手動セーブでは、ゲーム内でピアスが消えていました。"
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "presidentsdaughterがPS5でテスト済み：手動セーブでは、ゲーム内でピアスが消えていました。",
+"Already have a save for your PS5?": "PS5用のセーブデータをもう持っていますか？",
+"Put a save you already have (one you edited, or got from somewhere) straight onto your PS5, in place of one of your saves.": "持っているセーブデータ（自分で編集したものや、どこかで手に入れたもの）を、あなたのセーブデータの1つと置き換えてPS5に直接入れます。",
+"You don’t have to edit it first.": "先に編集する必要はありません。",
+"Choose your save file": "セーブファイルを選択",
+"Connect to your PS5 and download from it, then choose the save your file replaces.": "PS5に接続してダウンロードし、ファイルで置き換えるセーブデータを選びます。",
+"Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory.": "LuciaまたはJasonのインベントリに、全色の服、ピアス、スマホのMOD、武器、エディション、武器パーツを追加します。",
+"It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those, and filling them in breaks the shops.": "髪、メイク、タトゥーは含みません。ゲーム内のショップ（理髪店、サロン、タトゥーショップ）が管理していて、まとめて入れるとショップが壊れるためです。",
+"Add those one at a time from their lists if you want them.": "必要なら、それぞれのリストから1つずつ追加してください。",
+"Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets.": "「すべて追加」は、髪、メイク、タトゥー（ゲームのショップが管理）を除くすべてのカテゴリーのすべてのアイテムと、キャラクターが持っている、または手に入れる銃のすべてのパーツを選びます。",
+"Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.": "「二人の服をすべてアンロック」は、LuciaとJasonの服をすべて選び、それ以外は選びません。衣装は「保存済みの衣装」にあります。",
+"Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here.": "残高0の財布の現金と家族の貯金はセーブデータに保存されないため、ここには表示されません。",
+"An empty bank account or bed stash can be filled below (experimental).": "空の銀行口座やベッドの隠し場所は、下で入れられます（実験的）。",
+"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "隠れ家の隠し場所にある現金。{1}か所の隠し場所に合計で最大${0}。"
 }
