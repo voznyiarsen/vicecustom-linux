@@ -20,7 +20,7 @@ import time
 import uuid
 
 from .common import ToolError, read_json, require_gta6, target_metadata
-from .errors import CodedError, broker_init
+from .errors import CodedError, broker_detail, broker_init
 
 CREATE_NO_WINDOW = 0x08000000
 
@@ -74,6 +74,57 @@ def broker_command(script, metadata, ready, pipe_name):
             '-Metadata', str(metadata), '-Output', str(ready), '-PipeName', pipe_name]
 
 
+# How long a starting broker may take to say ready or failed. The broker's own waits: the Xbox app's silent sign-in
+# (up to 30 s) and the profile check, which asks again for up to ~25 s when Xbox Live refuses or is busy (1.53.0, #160).
+STARTUP_SECONDS = 90
+# A session folder (broker/<32 hex>) left by a Save Garage that closed without cleaning up: it holds the account's XUID
+# and gamertag and is never used again. Nothing else is touched: the Xbox app's own sign-in and its tokens are the Xbox
+# app's, and Save Garage keeps no sign-in of its own that could go stale.
+STALE_SESSION_SECONDS = 3600
+SESSION_RE = re.compile(r'[0-9a-f]{32}')
+# Start failures worth one more go with a new broker (a new PowerShell and a new Xbox app sign-in object): an unexplained
+# start failure, a profile check Xbox Live refused, a dropped connection. Not timeouts (another full wait), not a busy
+# service (the broker already waited), not account problems (the person has to act).
+RETRY_START = ('xbox_broker_failed', 'xbox_profile_check_failed', 'xbox_network')
+RETRY_PAUSE = 3
+
+
+def clear_stale_sessions(root, now=None):
+    """Removes leftover broker session folders under root older than STALE_SESSION_SECONDS. Only folders named like a
+    session (32 hex digits); never a link or a file. Returns how many went."""
+    now = time.time() if now is None else now
+    try:
+        entries = list(Path(root).iterdir())
+    except OSError:
+        return 0
+    removed = 0
+    for p in entries:
+        try:
+            if not SESSION_RE.fullmatch(p.name) or p.is_symlink() or not p.is_dir():
+                continue
+            if now - p.stat().st_mtime < STALE_SESSION_SECONDS:
+                continue
+        except OSError:
+            continue
+        shutil.rmtree(p, ignore_errors=True)
+        removed += 1
+    return removed
+
+
+def start(target=None, *, data_dir, scripts_dir, log=None):
+    """A ready NativeBroker. A start that failed in a way a new broker might not (RETRY_START) is tried once more after a
+    short pause; the first failure goes to the job log either way."""
+    try:
+        return NativeBroker(target, data_dir=data_dir, scripts_dir=scripts_dir)
+    except CodedError as e:
+        if e.code not in RETRY_START:
+            raise
+        if log:
+            log('Xbox app sign-in failed (%s: %s); trying once more' % (e.code, e.detail))
+    time.sleep(RETRY_PAUSE)
+    return NativeBroker(target, data_dir=data_dir, scripts_dir=scripts_dir)
+
+
 # broker failures that, on Windows on ARM, may well be the processor: the sign-in library didn't load or never answered
 ARM_SUSPECT = ('xbox_app_missing', 'xbox_gaming_services', 'xbox_broker_failed', 'xbox_broker_timeout')
 
@@ -92,6 +143,7 @@ class NativeBroker:
             raise ToolError('xbox_windows_required')
         self.stream = None
         self.state = {}
+        clear_stale_sessions(Path(data_dir) / 'broker')
         self.job = Path(data_dir) / 'broker' / uuid.uuid4().hex
         self.job.mkdir(parents=True)
         try:
@@ -120,7 +172,7 @@ class NativeBroker:
             raise
 
     def _connect(self, ready):
-        deadline = time.monotonic() + 60
+        deadline = time.monotonic() + STARTUP_SECONDS
         while time.monotonic() < deadline:
             try:
                 state = read_json(ready)
@@ -128,8 +180,7 @@ class NativeBroker:
                 time.sleep(0.1)
                 continue
             if state.get('errorType'):
-                raise CodedError(broker_init(state), 'Native broker initialization failed: ' + str(state.get('hresult'))
-                                 + ' / ' + str(state.get('errorType')) + (' / ' + str(state['reason']) if state.get('reason') else ''))
+                raise CodedError(broker_init(state), broker_detail(state))
             if state.get('ready'):
                 # Connect first, so a refusal below can tell the broker to stop rather than leave it waiting.
                 raw = open('\\\\.\\pipe\\' + self.pipe_name, 'r+b', buffering=0)

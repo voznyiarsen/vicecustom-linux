@@ -6,6 +6,11 @@ param([Parameter(Mandatory=$true)][ValidatePattern('^[^"\r\n]+$')][string]$Metad
       [Parameter(Mandatory=$true)][ValidatePattern('^[^"\r\n]+$')][string]$ReadyFile)
 $ErrorActionPreference = 'Stop'
 $state = [ordered]@{ ready = $false; complete = $false; source = 'Xbox-app-native-broker' }
+# What a failure report needs (1.53.0, #160): how far the broker got, and the language mode, since a PC policy
+# (AppLocker, WDAC) that puts scripts in Constrained Language Mode stops the broker while loading the Xbox app's library.
+$state.languageMode = [string]$ExecutionContext.SessionState.LanguageMode
+$state.stage = 'Start'
+$requestStage = ''
 $manager = $null
 $pipe = $null
 $client = $null
@@ -28,9 +33,14 @@ function Await-Native($operation, $resultType) {
     if (-not $pending.Wait(30000)) { throw 'Native authentication timed out' }
     return $pending.Result
 }
-function Get-Credentials([string]$method, [string]$url, [byte[]]$body) {
+function Get-Credentials([string]$method, [string]$url, [byte[]]$body, [bool]$forceRefresh) {
     $request = [Activator]::CreateInstance($requestType, [object[]]@($method, $url))
     $request.IgnoreTitleIdentity = $true
+    if ($forceRefresh) {
+        # Ask for a new token rather than the Xbox app's cached one, where this version of the library offers it.
+        $refresh = $requestType.GetProperty('ForceRefresh')
+        if ($null -ne $refresh -and $refresh.CanWrite) { $refresh.SetValue($request, $true, $null); $script:state.forceRefresh = $true }
+    }
     if ($null -ne $body -and $body.Length -gt 0) {
         $buffer = [System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions]::AsBuffer($body)
         $requestType.GetProperty('Body').SetValue($request, $buffer, $null)
@@ -38,9 +48,9 @@ function Get-Credentials([string]$method, [string]$url, [byte[]]$body) {
     # Credentials are generated natively for this method, URL and body; headers are sent below.
     return Await-Native ($user.GetTokenAndSignatureAsync($request)) $tokenType
 }
-function Send-Native([string]$method, [string]$url, $headers, [byte[]]$body) {
+function Send-Native([string]$method, [string]$url, $headers, [byte[]]$body, [bool]$forceRefresh = $false) {
     $script:requestStage = 'GetNativeCredentials'
-    $credentials = Get-Credentials $method $url $body
+    $credentials = Get-Credentials $method $url $body $forceRefresh
     $message = New-Object System.Net.Http.HttpRequestMessage ([System.Net.Http.HttpMethod]::new($method)), $url
     try {
         if ($null -ne $body -and $body.Length -gt 0) { $message.Content = [System.Net.Http.ByteArrayContent]::new($body) }
@@ -68,6 +78,39 @@ function Send-Native([string]$method, [string]$url, $headers, [byte[]]$body) {
         } finally { $response.Dispose() }
     } finally { $message.Dispose() }
 }
+# The first signed request: Xbox Live has to accept the Xbox app's sign-in for this account. A refused one (401, 403) is
+# asked again with a new token, a busy service (429, 5xx) or a dropped connection after a pause, all within ~25 s so
+# Save Garage's wait for the broker still covers it. The status and Xbox's own error number (x-err) go into the state
+# file, so a report says which it was (#160: only "Native server profile verification failed" was known).
+function Confirm-ServerProfile([string]$url) {
+    $headers = [pscustomobject]@{ 'x-xbl-contract-version' = '2' }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $script:state.profileAttempts = $attempt
+        $refresh = $attempt -gt 1 -and $script:state.profileStatus -in @(401, 403)
+        try {
+            $reply = Send-Native 'GET' $url $headers $null $refresh
+        } catch {
+            # A token the Xbox app wouldn't give (GetNativeCredentials) keeps its own error; a failed send is retried.
+            if ($script:requestStage -ne 'HttpSend' -or $attempt -eq 3 -or $clock.Elapsed.TotalSeconds -gt 25) { throw }
+            Start-Sleep -Seconds (2 * $attempt)
+            continue
+        }
+        $script:state.profileStatus = [int]$reply.status
+        $xerr = [string]$reply.headers['x-err']
+        if ($xerr -match '^-?[0-9]{1,12}$|^0x[0-9A-Fa-f]{1,8}$') { $script:state.profileXErr = $xerr }
+        if ($reply.status -eq 200) { return $reply }
+        $busy = $reply.status -eq 429 -or $reply.status -ge 500
+        # A redirect or any other refusal won't change on a second try.
+        if (-not ($busy -or $reply.status -in @(401, 403)) -or $attempt -eq 3) { break }
+        $wait = 2 * $attempt
+        $after = 0
+        if ($busy -and [int]::TryParse([string]$reply.headers['retry-after'], [ref]$after)) { $wait = [Math]::Min([Math]::Max($after, 1), 8) }
+        if ($clock.Elapsed.TotalSeconds + $wait -gt 25) { break }
+        Start-Sleep -Seconds $wait
+    }
+    throw 'Native server profile verification failed'
+}
 try {
     $target = Get-Content -LiteralPath $Metadata -Raw | ConvertFrom-Json
     $scid = ([string]$target.scid).ToLowerInvariant()
@@ -75,6 +118,7 @@ try {
     if ($scid -ne $zeroScid -and -not $scid.EndsWith($gta6ScidSuffix)) { throw 'Only GTA VI cloud storage is permitted' }
     if ($target.xuid -and [string]$target.xuid -notmatch '^[0-9]{1,20}$') { throw 'Invalid XUID' }
     $target.scid = $scid
+    $state.stage = 'LoadXboxApp'
     Add-Type -AssemblyName System.Runtime.WindowsRuntime
     Add-Type -AssemblyName System.Net.Http
     $initType = [Type]::GetType('Microsoft.GamePlatform.Services.Identity.XboxAuthInitializationArgs, Microsoft.GamePlatform.Services, ContentType=WindowsRuntime', $true)
@@ -85,6 +129,7 @@ try {
     $asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetGenericArguments().Count -eq 1 -and $_.GetParameters().Count -eq 1 } | Select-Object -First 1
     $init = [Activator]::CreateInstance($initType, [object[]]@('000000004424da1f', [uint32]704208617))
     $manager = [Activator]::CreateInstance($managerType, [object[]]@($init))
+    $state.stage = 'SignIn'
     $user = Await-Native ($manager.TryAddDefaultUserSilentlyAsync()) $userType
     if ($null -eq $user -or -not [string]$user.XuidStr) { throw 'No Xbox app account is signed in' }
     if ($target.xuid -and [string]$user.XuidStr -ne [string]$target.xuid) { throw 'Selected Xbox app account mismatch' }
@@ -95,11 +140,11 @@ try {
     $handler.UseProxy = $false
     $client = [System.Net.Http.HttpClient]::new($handler)
     $client.Timeout = [TimeSpan]::FromSeconds(30)
-    $profileUrl = 'https://profile.xboxlive.com/users/me/profile/settings?settings=Gamertag'
-    $profile = Send-Native 'GET' $profileUrl ([pscustomobject]@{ 'x-xbl-contract-version' = '2' }) $null
-    if ($profile.status -ne 200) { throw 'Native server profile verification failed' }
+    $state.stage = 'ProfileCheck'
+    $profile = Confirm-ServerProfile 'https://profile.xboxlive.com/users/me/profile/settings?settings=Gamertag'
     $profileJson = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($profile.body_base64)) | ConvertFrom-Json
     if ([string]$profileJson.profileUsers[0].id -ne [string]$target.xuid) { throw 'Native profile identity mismatch' }
+    $state.stage = 'Pipe'
     $storagePrefix = 'https://titlestorage.xboxlive.com/connectedstorage/users/xuid(' + $target.xuid + ')/scids/' + $target.scid
     $titlePrefix = 'https://titlehub.xboxlive.com/users/xuid(' + $target.xuid + ')/titles/titlehistory/'
     $security = [System.IO.Pipes.PipeSecurity]::new()
@@ -151,6 +196,7 @@ try {
     $state.errorType = $deep.GetType().FullName
     $state.hresult = ('0x{0:X8}' -f ($deep.HResult -band 0xffffffffL))
     $state.errorLine = $_.InvocationInfo.ScriptLineNumber
+    if ($state.stage -eq 'ProfileCheck' -and $script:requestStage) { $state.requestStage = $script:requestStage }
     # Only this script's own reasons are copied (they name no account), so Save Garage can say what to do.
     $knownReasons = @('No Xbox app account is signed in', 'Native server profile verification failed', 'Selected Xbox app account mismatch',
                       'Native profile identity mismatch', 'Native authentication timed out')
