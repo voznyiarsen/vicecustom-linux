@@ -11942,6 +11942,15 @@
     return `${rows}<div class="row"><button class="link" data-act="cancel">Cancel</button></div>`;
   }
 
+  // Save edits under way, in the bar (1.53.0: it showed the step's name only, for minutes while GarlicSaves had the save):
+  // about how long is left (state.job.estimate) or that it is taking longer than usual, which service has the save and
+  // its place in the queue, and the steps with the time the current one has taken
+  const saveProgress = job => {
+    const est = job.estimate;
+    const eta = !est ? '' : est.late ? '<span>Taking longer than usual</span>'
+      : `<span>About ${ago(est.seconds)} to go</span> <small>Estimated from your recent saves</small>`;
+    return `${eta ? `<div class="detail eta">${eta}</div>` : ''}${cryptoLines(job)}<div class="detail">${stageList(job)}</div>`;
+  };
   // a step Save Garage's backup service did because GarlicSaves couldn't (state.job.backup); Show details names it
   const backupNote = job => (job.backup || []).length ? `<div class="callout backup-used"><div>GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.</div></div>` : '';
   // tabindex: a long log scrolls inside its box, so the keyboard can scroll it too
@@ -12176,7 +12185,7 @@
     const review = S.reviewOpen ? `<ul class="review">${list.map(c => `<li><span>${esc(c.label || 'Change')}</span><span>${esc(fmtChange(c.value))} to ${esc(fmtChange(c.newValue))}</span></li>`).join('')}</ul>` : '';
     const job = st.job || {};
     const jobLine = job.kind === 'patch' && job.status !== 'idle' && !(job.status === 'done' && !isDirty)
-      ? `<div class="job-line">${job.status === 'error' ? `${patchError(job.error, s, job.slotCount > 1)}${signinFix(job.error?.code, 'patch')}${job.error?.detail ? `<div class="detail">${esc(job.error.detail)}</div>` : ''}${logBlock(job)}` : `<span class="pill"><span class="dot ${job.status === 'done' ? 'ok' : 'wait'}"></span>${esc(STAGE[job.stage] || job.stage)}</span>${job.slotCount > 1 && job.slotIndex ? ` <small>Save ${job.slotIndex} of ${job.slotCount}</small>` : ''}`}</div>` : '';
+      ? `<div class="job-line">${job.status === 'error' ? `${patchError(job.error, s, job.slotCount > 1)}${signinFix(job.error?.code, 'patch')}${job.error?.detail ? `<div class="detail">${esc(job.error.detail)}</div>` : ''}${logBlock(job)}` : `<span class="pill"><span class="dot ${job.status === 'done' ? 'ok' : 'wait'}"></span>${esc(STAGE[job.stage] || job.stage)}</span>${job.slotCount > 1 && job.slotIndex ? ` <small>Save ${job.slotIndex} of ${job.slotCount}</small>` : ''}${job.status === 'running' ? saveProgress(job) : ''}`}</div>` : '';
     const z = isDirty && s.file === AUTOSAVE ? editSize(s.file) : null;
     const big = job.kind === 'patch' && job.status === 'error' && tooBig(job.error?.code) ? (s.file === AUTOSAVE ? autosaveNote(s.file) : '')
       : z?.limit && z.add && z.size > z.limit ? `<div class="job-line"><span class="risk danger">${sign('danger')}${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take.`)}</span></div>${autosaveNote(s.file)}` : '';
