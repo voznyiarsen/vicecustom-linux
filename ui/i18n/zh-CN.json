@@ -4754,5 +4754,13 @@
 "Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.": "还没有可发送的内容：你没有修改这次下载中的任何存档。打开编辑器进行修改，选择“将修改保存到此存档”，然后选择“发送至 Xbox”。",
 "Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.": "没有新内容可发送：你的 Xbox 已经有这些修改。在 Xbox 上启动 GTA VI 即可载入，或先做更多修改。",
 "Download Xbox saves first (step 3), then edit them.": "请先下载 Xbox 存档（第 3 步），再进行编辑。",
-"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "Save Garage 通常会拒绝这件衣物。由于你在高级选项中为此服装开启了实验性选项，它仍会被保存。读取存档时，游戏可能会隐藏整套服装，或丢弃这件衣物。"
+"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "Save Garage 通常会拒绝这件衣物。由于你在高级选项中为此服装开启了实验性选项，它仍会被保存。读取存档时，游戏可能会隐藏整套服装，或丢弃这件衣物。",
+"None of the saves in this download could be read, even after asking GarlicSaves and Save Garage’s backup service to decrypt them. The saves on your PS5 are fine. In the game, make a manual save, close the game fully, then download again.": "即使请 GarlicSaves 和 Save Garage 的备用服务解密，这次下载中的存档仍然都无法读取。你 PS5 上的存档没有问题。请在游戏中手动存档，完全关闭游戏，然后重新下载。",
+"The story saves in this download are empty: GTA VI hasn’t saved anything in them yet. Nothing is wrong with your PS5 or Save Garage. In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "这次下载中的剧情存档是空的：GTA VI 还没有在里面保存任何内容。你的 PS5 和 Save Garage 都没有问题。请在游戏中手动存档，完全关闭游戏，然后重新下载。如果你在另一个 PS5 账号上玩，请在下载时选择那个账号。",
+"This save is empty: GTA VI hasn’t saved anything in it yet. Choose another save, or make a manual save in the game first.": "这个存档是空的：GTA VI 还没有在里面保存任何内容。请选择另一个存档，或先在游戏中手动存档。",
+"No readable copy of this save came back. In the game, make a manual save, close the game fully, then download again.": "没有拿回这个存档的可读副本。请在游戏中手动存档，完全关闭游戏，然后重新下载。",
+"This save is empty on the PS5: the game hasn’t saved anything in it yet.": "这个存档在 PS5 上是空的：游戏还没有在里面保存任何内容。",
+"A save is empty": "有存档是空的",
+"A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "PS5 上可能有还没有任何内容的存档位，例如某个打开过 GTA VI 但还没存过档的 PS5 账号的自动存档。Save Garage 会跳过空存档，它会原样保留在 PS5 上。",
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "请在游戏中手动存档，完全关闭游戏，然后重新下载。如果你在另一个 PS5 账号上玩，请在下载时选择那个账号。"
 }

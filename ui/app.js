@@ -128,6 +128,11 @@
   // a model Save Garage no longer adds (garage.py HELD BACK, 1.49.0): the CR5013 crashed the game when called on a PS5
   const GA_HELD_ADD = 'Save Garage no longer adds that vehicle: on a PS5 it crashed the game when it was called.';
   const GA_HELD = 'Save Garage no longer adds this vehicle: on a PS5 it crashed the game when it was called. If the game crashes when you call it, remove it here.';
+  // what the page says about a save left out of a download, by why (state.skipped[].why); damaged and empty in 1.53.0
+  const SKIP_NOTE = {
+    decrypt: 'This save couldn’t be decrypted, the others are fine.',
+    damaged: 'No readable copy of this save came back. In the game, make a manual save, close the game fully, then download again.',
+    empty: 'This save is empty on the PS5: the game hasn’t saved anything in it yet.'};
   const ERR = {
     garlic_unreachable: 'Check your internet connection, then try again. The decryption service (garlicsaves.com) can’t be reached.',
     cancelled: 'You cancelled this task.',
@@ -152,7 +157,9 @@
     // GarlicSaves kept sending back a damaged copy of every story save in the download (issue #11)
     decrypt_bad: 'None of the saves in this download could be read, even after asking GarlicSaves to decrypt them again. The saves on your PS5 are fine. Wait a few minutes, then download again.',
     // GarlicSaves' copy and the backup service's were both damaged (1.52.0)
-    decrypt_bad_backup: 'None of the saves in this download could be read, even after asking GarlicSaves and Save Garage’s backup service to decrypt them. The saves on your PS5 are fine. Wait a few minutes, then download again.',
+    decrypt_bad_backup: 'None of the saves in this download could be read, even after asking GarlicSaves and Save Garage’s backup service to decrypt them. The saves on your PS5 are fine. In the game, make a manual save, close the game fully, then download again.',
+    // every story save in the download is a good copy of a slot the game hasn't saved in yet, such as a new Autosave (1.53.0, #157)
+    story_slots_empty: 'The story saves in this download are empty: GTA VI hasn’t saved anything in them yet. Nothing is wrong with your PS5 or Save Garage. In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.',
     decrypt_failed: 'GarlicSaves couldn’t decrypt any of the saves in this download. The saves on your PS5 are fine. Wait a few minutes, then download again.',
     pair_failed: 'Pairing failed or timed out. Start pairing again.',
     save_layout_changed: 'The save layout is different from what this editor knows. Download again. If it still fails, the editor needs an update.',
@@ -335,6 +342,7 @@
     enc_decrypt_bad: 'GarlicSaves couldn’t give back a readable copy of this save, even after asking again. The save on your PS5 is fine. Wait a few minutes, then try again.',
     enc_decrypt_bad_backup: 'No readable copy of this save came back, even after asking GarlicSaves and Save Garage’s backup service. The save on your PS5 is fine. Wait a few minutes, then try again.',
     enc_decrypt_failed: 'GarlicSaves couldn’t decrypt this save. The save on your PS5 is fine. Wait a few minutes, then try again.',
+    enc_save_empty: 'This save is empty: GTA VI hasn’t saved anything in it yet. Choose another save, or make a manual save in the game first.',
     enc_no_keystone: 'The decrypted copy has no keystone file. A PS5 deletes a save that comes back without it, so Save Garage won’t use this copy. Try again later.',
     enc_no_sfo: 'The decrypted copy has no param.sfo, so Save Garage can’t encrypt it again for your PS5. Try again later.',
     enc_no_template: 'The decrypted copy has no chives.dat, so Save Garage can’t encrypt it again for your PS5. Try again later.',
@@ -2227,7 +2235,7 @@
       ${s.recovered && !returnFile ? `<div class="callout info recovered">This save holds your file from this computer now, and it goes to the PS5 with the rest of this download. It keeps its own mission title on the PS5.</div>${S.journeyFrom && st.recoveredSlot === s.file ? `<div class="plat-journey">${journey('send', S.journeyFrom, true)}</div>` : ''}` : ''}
       ${onThisComputer() ? `<details class="other-save" data-keep="otherSave" ${S.keep.otherSave ? 'open' : ''}><summary>${ic('chevron-down')}Open another save</summary>${openLocal()}</details>${downloadOut()}` : ''}`}
       ${(st.skipped || []).length ? `<div class="callout skipped"><div>Save Garage couldn’t read these saves, so they can’t be edited this time. They stay on the PS5 as they are, and you can edit the other saves as usual. Downloading again later may help.<ul class="skipped-list">${st.skipped.map(x => `
-        <li><span>${label(x)}</span>: <span data-no-i18n>${esc(skippedName(x))}</span>${saved(x.savedAt)}${x.why === 'decrypt' ? ' <span class="note">This save couldn’t be decrypted, the others are fine.</span>' : ''}</li>`).join('')}</ul></div></div>` : ''}
+        <li><span>${label(x)}</span>: <span data-no-i18n>${esc(skippedName(x))}</span>${saved(x.savedAt)}${SKIP_NOTE[x.why] ? ` <span class="note">${SKIP_NOTE[x.why]}</span>` : ''}</li>`).join('')}</ul></div></div>` : ''}
       <div class="sections" role="tablist" aria-label="What to edit">${SECTIONS.map(([id, name, icon]) => `
         <button class="round" role="tab" id="tab-${id}" aria-selected="${sel === id}" aria-controls="panel" tabindex="${sel === id ? 0 : -1}" data-act="tab" data-tab="${id}"><span class="disc">${ic(icon)}<span class="tag" data-count="${id}"></span></span><span class="lbl">${name}</span></button>`).join('')}</div>
       <section role="tabpanel" id="panel" aria-labelledby="tab-${sel}">${panel(s)}</section>`;
@@ -11140,7 +11148,10 @@
         para('GarlicSaves takes only so many requests a minute from each sign-in. Before the power prompt, Save Garage waits as long as GarlicSaves asks, about a minute, and tries once more by itself. If that is limited too, wait a minute and try again. Nothing is wrong with your PS5 or Save Garage.')],
       ['no-answer', quote('The PS5 didn’t answer.'), para('Go back to the PS5 home screen, make sure no other tool is using Data Transfer, and try again.')],
       ['unreadable', 'Some saves couldn’t be read',
-        para('GarlicSaves now and then sends back a damaged copy of a save. Save Garage asks for it again twice. Saves that are still damaged are left out. They stay on the PS5 as they are, and you can edit the other saves as usual. Downloading again later may help.')]]],
+        para('GarlicSaves now and then sends back a damaged copy of a save. Save Garage asks for it again twice. Saves that are still damaged are left out. They stay on the PS5 as they are, and you can edit the other saves as usual. Downloading again later may help.')],
+      ['empty', 'A save is empty',
+        para('A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.',
+          'In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.')]]],
     ['edit', 'Editing', 'gauge', 0, [
       ['not-in-game', 'My edits don’t show when the game starts',
         para('Each save keeps its own values, and the game starts on the Autosave: it’s the one Continue loads. An edit to another save doesn’t show there.',
@@ -11272,7 +11283,7 @@
     console_not_found: ['connect', 'not-found'], pair_failed: ['connect', 'not-listed'], port_in_use: ['connect', 'ports'],
     garlic_unreachable: ['signin', 'offline'], garlic_unavailable: ['signin', 'offline'], key_disabled: ['signin', 'refused'], garlic_key_disabled: ['signin', 'refused'],
     power_timeout: ['download', 'power'], key_timeout: ['download', 'key-busy'], key_rate_limited: ['download', 'limited'], garlic_rate_limited: ['download', 'limited'],
-    console_timeout: ['download', 'no-answer'], decrypt_bad: ['download', 'unreadable'], decrypt_bad_backup: ['download', 'unreadable'], decrypt_failed: ['download', 'unreadable'], download_failed: ['download'], upload_failed: ['send', 'nw']};
+    console_timeout: ['download', 'no-answer'], decrypt_bad: ['download', 'unreadable'], decrypt_bad_backup: ['download', 'unreadable'], story_slots_empty: ['download', 'empty'], decrypt_failed: ['download', 'unreadable'], download_failed: ['download'], upload_failed: ['send', 'nw']};
   const errHelp = (code, perm) => { const t = perm ? ['connect', 'permission'] : HELP_ERR[code]; return t ? `<div class="row">${helpLink(...t)}</div>` : ''; };
   // the Help view's group, with the answer open, scrolled to and focused
   function helpGo(group, entry) {

@@ -952,7 +952,8 @@ DECRYPT_TRIES = 3                       # decrypts of one slot, in all, before i
 class Unreadable(Exception):
     """A story slot that can't be read: why is 'damaged' (GarlicSaves kept sending back a copy that isn't a save),
     'decrypt' (the decrypt job itself failed on this file, garlic.JobFailed: 'No saves could be decrypted' for an
-    Autosave whose manual saves decrypted fine) or 'layout' (a save, but not laid out the way Save Garage knows).
+    Autosave whose manual saves decrypted fine), 'layout' (a save, but not laid out the way Save Garage knows) or
+    'empty' (1.53.0: a good copy of a slot the game hasn't saved anything in, empty_copy()).
     backup: Save Garage's backup service was asked for this slot too and sent back a damaged copy as well (1.52.0)."""
 
     def __init__(self, name, why, detail='', backup=False):
@@ -973,10 +974,41 @@ def inner_name(name):
     return 'memory.dat' if name == 'sdimg_sce_sdmemory' else name.replace('sdimg_SAVEDATA', '')
 
 
+EMPTY_HEAD = 0x170                      # an ASAV header's size: the game writes its save from the file's first byte
+
+
+def empty_copy(name, top):
+    """Whether a decrypted slot folder is a good copy of a slot with no save in it (1.53.0, GitHub #157). The Autosave's
+    memory.dat is a fixed 2 MiB file that starts out as zeros, and the game writes its save container (ASAV) from byte 0
+    (every Autosave seen, 40 copies from three title IDs, holds one at 0 and only there). Until the game saves there, or
+    for a PS5 account that opened the game without saving, the file is still zeros. GarlicSaves and Save Garage's backup
+    service both hand such a file back as it is, so asking them again can't help: its first EMPTY_HEAD bytes are zero
+    and chives.dat (the file as the game wrote it, when the service keeps it) holds no ASAV either. A damaged copy
+    (issue #11: a save file starting with ASAV, chives.dat missing) never looks like this."""
+    f = top / inner_name(name)
+    if not f.is_file() or not (top / 'sce_sys' / 'param.sfo').is_file():
+        return False
+    with open(f, 'rb') as fh:
+        head = fh.read(EMPTY_HEAD)
+    if not head or any(head):
+        return False
+    chives = top / 'chives.dat'
+    if chives.is_file():
+        try:
+            with open(chives, 'rb') as fh:
+                wrapped = fh.read(xboxsave.MAX_FILE + xboxsave.PS5_AUTOSAVE_SIZE + 64)
+        except OSError:
+            return False
+        if xboxsave.unwrap_slayer(wrapped) is not None:
+            return False                    # the game's save is in there: a copy that wasn't taken apart, so damaged
+    return True
+
+
 def damaged(name, top):
     """Why a decrypted slot folder isn't a readable save copy, or None. GarlicSaves has sent back a damaged copy now and
     then (issue #11: the slot's save file replaced by a 450 KB file starting with ASAV and its chives.dat missing), while
-    the same image decrypted fine before and after."""
+    the same image decrypted fine before and after. A good copy of an empty slot (empty_copy()) isn't damaged: None, and
+    the caller leaves it out as 'empty' instead of asking for it again (1.53.0)."""
     f = top / inner_name(name)
     if not f.is_file():
         return 'no %s in it' % inner_name(name)
@@ -985,6 +1017,8 @@ def damaged(name, top):
     with open(f, 'rb') as fh:
         head = fh.read(4)
     if head != b'JSAV':
+        if empty_copy(name, top):
+            return None
         return 'its save file starts with %r, not JSAV' % head
     return None
 
@@ -998,7 +1032,8 @@ def load_slot(sess, name, enc_path, backend=None):
     On W with a fallback the user lets step in (garlic.FailoverGarlic), each copy is checked as it comes back (1.52.0):
     a damaged one from GarlicSaves has the fallback (Save Garage's backup service, or the user's own worker) asked for
     the slot at once, and the first good copy is used. When the fallback's copy is damaged too, the slot is left out
-    without asking again (Unreadable 'damaged', backup=True when it was Save Garage's backup service)."""
+    without asking again (Unreadable 'damaged', backup=True when it was Save Garage's backup service). A good copy of
+    an empty slot (empty_copy()) is Unreadable 'empty' at once, without asking anyone again (1.53.0)."""
     dec_root = sess / 'dec'
     via = backend or W
     for n in range(1, DECRYPT_TRIES + 1):
@@ -1022,6 +1057,9 @@ def load_slot(sess, name, enc_path, backend=None):
             raise Unreadable(name, 'decrypt', scrub(str(e))[:200])
         else:
             problem = damaged(name, top)
+            if not problem and empty_copy(name, top):
+                log('decrypt %s: the slot is empty, the game hasn\'t saved anything in it' % name)
+                raise Unreadable(name, 'empty')
             if not problem:
                 try:
                     return read_slot(name, top)
@@ -1867,6 +1905,8 @@ def _decrypt_download(sess, lib, entry_id, owner, uname, title, imgs, reuse_sour
             try:
                 cache = slotreuse.scope(console_dir(), owner, title, f.name)
                 dest = sess / 'dec' / f.name
+                if dest.is_dir() and not damaged(f.name, dest) and empty_copy(f.name, dest):
+                    raise Unreadable(f.name, 'empty')   # decrypted before: still no save in it, not asked for again
                 if dest.is_dir() and not damaged(f.name, dest):
                     try:
                         slots.append(read_slot(f.name, dest))
@@ -1890,14 +1930,18 @@ def _decrypt_download(sess, lib, entry_id, owner, uname, title, imgs, reuse_sour
                 except (OSError, ValueError):
                     log('Could not cache the decrypted slot.')
             except Unreadable as u:             # left as it is: the PS5 gets its own copy back unchanged
-                log('%s: left out, it can\'t be read (%s)' % (f.name, u))
+                if u.why == 'empty':
+                    log('%s: left out, the game hasn\'t saved anything in it yet' % f.name)
+                else:
+                    log('%s: left out, it can\'t be read (%s)' % (f.name, u))
                 skipped.append(skipped_slot(sess, f.name, u.why))
                 backup_bad = backup_bad or u.backup
     if not slots:
         if skipped:
             whys = {s['why'] for s in skipped}
             bad = 'decrypt_bad_backup' if backup_bad else 'decrypt_bad'     # the backup service sent a damaged copy too
-            raise Fail(bad if 'damaged' in whys else 'decrypt_failed' if 'decrypt' in whys else 'save_layout_changed',
+            raise Fail(bad if 'damaged' in whys else 'decrypt_failed' if 'decrypt' in whys
+                       else 'save_layout_changed' if 'layout' in whys else 'story_slots_empty',
                        ', '.join(s['file'] for s in skipped))
         raise Fail('no_story_slot')
     slots.sort(key=lambda s: s['file'])
@@ -1994,7 +2038,7 @@ def restore_session(selected_session=None):
     for f in sorted((lib / 'Saves' / owner / title).glob('sdimg_*')):
         top = sess / 'dec' / f.name
         if SLOT_RE.fullmatch(f.name) and top.is_dir():
-            why = 'damaged' if damaged(f.name, top) else None
+            why = 'damaged' if damaged(f.name, top) else 'empty' if empty_copy(f.name, top) else None
             if not why:
                 try:
                     s = read_slot(f.name, top)
@@ -4550,7 +4594,7 @@ def job_enc_open(image, name, upload, backend):
             slot = load_slot(work, name, image, backend)
         except Unreadable as u:
             raise Fail({'damaged': 'enc_decrypt_bad_backup' if u.backup else 'enc_decrypt_bad',
-                        'decrypt': 'enc_decrypt_failed'}.get(u.why, 'save_layout_changed'), name)
+                        'decrypt': 'enc_decrypt_failed', 'empty': 'enc_save_empty'}.get(u.why, 'save_layout_changed'), name)
         stage('enc_checking')
         top = Path(slot['dir'])
         problem = encsave.sce_sys_problem(str(top))
