@@ -3579,3 +3579,183 @@ details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); 
 .edit-nav .en-save .saved { white-space: nowrap; }
 @media (max-width: 600px) { .edit-nav .en-save .saved { display: none; } }
 .edit-local { margin: calc(-1 * var(--sg-space-4)) 0 var(--sg-space-7); }
+
+/* ==== 1.53.0 redesign: Wardrobe and gear (rd3-wardrobe) =============================================================
+   Calm, task-first parts: one sentence and the main action first (wd3-intro), big tiles for the five parts and for
+   Lucia or Jason, the Outfit editor as four numbered steps, refusals as problem cards next to the thing (wd3-problem;
+   to become the shared pb- card after the merge), outfit cards of one size with pictures. Every class here starts
+   with wd3-, and the rules that restyle an older class are scoped under a wd3- class. Nothing above this block changes. */
+.wd3-head .wd3-lead { max-width: var(--sg-measure); margin: .4rem 0 0; font-size: var(--sg-text-lead); line-height: 1.45; color: var(--sg-text-1); }
+.of-head .wd3-lead { font-size: var(--sg-text-body); color: var(--sg-text-1); max-width: var(--sg-measure); margin: .35rem 0 0; }
+.wd3-fold { margin-top: .25rem; }
+.wd3-fold > summary { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: 0 .3rem; margin-inline-start: -.3rem; border-radius: var(--sg-radius-sm);
+  list-style: none; cursor: pointer; color: var(--sg-text-accent); font-weight: 650; font-size: var(--sg-text-small); }
+.wd3-fold > summary::-webkit-details-marker { display: none; }
+.wd3-fold > summary .icon { width: 1rem; height: 1rem; flex: none; transition: transform var(--sg-dur-fast) var(--sg-ease-out); }
+.wd3-fold[open] > summary .icon { transform: rotate(180deg); }
+.wd3-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.wd3-fold-body { display: grid; gap: .55rem; max-width: var(--sg-measure); padding: .2rem 0 .6rem; color: var(--sg-text-2); }
+.wd3-fold-body > p { margin: 0; }
+.wd3-step-h { margin: var(--sg-space-6) 0 var(--sg-space-3); font: 700 var(--sg-text-body)/1.25 var(--sg-font-text); color: var(--sg-text-1); letter-spacing: 0; }
+.wd3-what-h { margin-top: var(--sg-space-5); }
+
+/* the five parts: big tiles, an icon, the name and one line on what it is for */
+.ga-tabs.wd3-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sg-space-3); padding: 0; margin-bottom: 0; background: none; border: 0; border-radius: 0; }
+.ga-tab.wd3-tab { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-content: stretch; align-items: center; gap: .7rem; min-height: 4.9rem;
+  padding: .8rem .9rem; border-radius: var(--sg-radius-lg); border: 1px solid var(--sg-line-1); background: var(--sg-surface-1); box-shadow: var(--sg-elev-1); text-align: start; }
+.wd3-tab-ic { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--sg-surface-2); border: 1px solid var(--sg-line-1); }
+.wd3-tab-ic .icon, .ga-tab.wd3-tab .wd3-tab-ic .icon { display: block; width: 1.25rem; height: 1.25rem; }
+.wd3-tab-txt { display: grid; gap: .2rem; min-width: 0; }
+.wd3-tab .ga-tab-lbl { text-align: start; font-size: .95rem; font-weight: 700; color: var(--sg-text-1); }
+.wd3-tab-sub { font-size: .78rem; font-weight: 500; line-height: 1.3; color: var(--sg-text-3); overflow-wrap: break-word; }
+.wd3-tab .ga-tab-dot { position: absolute; top: .45rem; inset-inline-end: .45rem; }
+.ga-tab.wd3-tab.is-on { border-color: rgb(253 93 98 / .7); background: linear-gradient(180deg, rgb(250 40 137 / .16), rgb(253 93 98 / .08)), var(--sg-surface-2);
+  box-shadow: 0 0 0 1px rgb(253 93 98 / .25), 0 2px 12px rgb(250 40 137 / .18); }
+@media (hover: hover) and (pointer: fine) { .ga-tab.wd3-tab:not(.is-on):hover { border-color: var(--sg-line-2); background: var(--sg-surface-2); } }
+.ga-tab.wd3-tab.is-on .wd3-tab-ic { border-color: rgb(253 93 98 / .55); background: rgb(250 40 137 / .14); }
+.ga-tab.wd3-tab.is-on .wd3-tab-sub { color: var(--sg-text-2); }
+
+/* Who: two big toggles */
+.ga-tabs.wd3-tabs { margin-bottom: var(--sg-space-5); }
+.wd3-who-row { margin-top: 0; }
+.wd3-who-row .wd3-step-h { margin-top: 0; }
+.wd3-who.wd-hero { margin-bottom: var(--sg-space-5); }
+.wd3-who-card .wd-who-inner { min-height: 4.6rem; padding: .8rem 1rem; }
+.wd3-who-card .wd-who-nm { font-size: 1.15rem; }
+.wd3-who-on { display: grid; place-items: center; flex: none; width: 1.8rem; height: 1.8rem; margin-inline-start: auto; border-radius: 50%; background: var(--sg-text-accent); color: var(--sg-text-on-accent); }
+.wd3-who-on .icon { width: 1rem; height: 1rem; }
+.wd3-who-card .m + .wd3-who-on { margin-inline-start: .5rem; }
+.wd3-who-card .m:has(+ .wd3-who-on) { margin-inline-start: auto; }
+
+/* a part's first line: what it does, and its main action */
+.wd3-intro { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-3) var(--sg-space-4); margin-bottom: var(--sg-space-4);
+  padding: var(--sg-space-4) var(--sg-space-5); border-radius: var(--sg-radius-lg); border: 1px solid var(--sg-line-1); background: var(--sg-surface-1); }
+.wd3-intro-ic { display: grid; place-items: center; flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--sg-surface-2); color: var(--sg-text-accent); }
+.wd3-intro-ic .icon { width: 1.25rem; height: 1.25rem; }
+.wd3-intro-t { flex: 1 1 16rem; margin: 0; font-size: 1.02rem; line-height: 1.45; color: var(--sg-text-1); }
+.wd3-intro-act .btn { min-height: 3rem; padding-inline: 1.3rem; }
+.wd3-intro-more { flex-basis: 100%; min-width: 0; padding-top: var(--sg-space-3); border-top: 1px solid var(--sg-line-1); }
+.wd3-bulk { display: grid; gap: .3rem; }
+.wd3-bulk > .row { margin: 0; }
+.wd3-bulk > .callout { margin: .3rem 0 0; }
+.wd3-bulk .wd-bulk-switches { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; }
+.wd3-sum-warn:empty { display: none; }
+.wd3-sum-warn { display: grid; gap: var(--sg-space-2); margin-bottom: var(--sg-space-4); }
+
+/* the end of the section: the counts and Experimental options */
+.wd3-foot { margin-top: var(--sg-space-8); padding-top: var(--sg-space-5); border-top: 1px solid var(--sg-line-1); }
+.wd3-foot .wd3-step-h { margin-top: 0; }
+.wd3-sum .ga-hud { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--sg-space-2); }
+
+/* a problem: what is wrong, how to fix it, and the buttons that do (the shared pb- card after the merge) */
+.wd3-problem { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .65rem; padding: .8rem .95rem; border-radius: var(--sg-radius-md);
+  border: 1px solid color-mix(in srgb, var(--sg-sign-yellow-text) 55%, transparent); background: color-mix(in srgb, var(--sg-sign-yellow) 7%, var(--sg-surface-1)); color: var(--sg-text-1); }
+.wd3-problem > svg { width: 1.25rem; height: 1.25rem; margin-top: .1rem; }
+.wd3-problem-body { display: grid; gap: .3rem; min-width: 0; font-size: var(--sg-text-small); line-height: 1.45; }
+.wd3-problem-body > p { margin: 0; color: var(--sg-text-2); }
+.wd3-problem-body > .wd3-problem-t { font-size: var(--sg-text-body); font-weight: 700; color: var(--sg-text-1); }
+.wd3-problem-k { font-weight: 700; color: var(--sg-text-1); }
+.wd3-problem-acts { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .25rem; }
+.wd3-problem-acts .btn { min-height: 2.75rem; }
+.w3e-wear > .wd3-problem { grid-column: 1 / -1; }
+.w3e-save > .wd3-problem, .w3e-save-txt > .wd3-problem { width: 100%; }
+.w3e-save-txt .wd3-problem-body > p { display: block; }   /* not the save line's own icon-and-text rows */
+
+/* the Outfit editor's four steps */
+.w3e-h.wd3-h { display: flex; align-items: center; gap: .55rem; font-size: 1.05rem; }
+.wd3-num { display: inline-grid; place-items: center; flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 1px solid var(--sg-line-2);
+  background: var(--sg-surface-3); font: 750 .85rem/1 var(--sg-font-text); color: var(--sg-text-1); }
+.wd3-hint { margin: 0; max-width: var(--sg-measure); }
+.w3e .w3e-head { grid-template-columns: minmax(0, 1fr); gap: var(--sg-space-5); }
+.w3e .w3e-whos { gap: var(--sg-space-3); }
+.w3e .w3e-whob { min-width: 12rem; min-height: 4.6rem; font-size: 1.08rem; font-weight: 700; }
+.w3e .w3e-whob img { width: 3.2rem; height: 3.2rem; }
+.wd3-imp.osh-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: calc(-1 * var(--sg-space-2)) 0 0; }
+.wd3-step3 { display: grid; gap: .35rem; margin: var(--sg-space-5) 0 var(--sg-space-3); }
+.w3e-save > .wd3-save-h { flex-basis: 100%; }
+.w3e-save-txt:has(> .wd3-problem) { flex-basis: 100%; }
+.w3e-catb.wd3-has { color: var(--sg-text-1); }
+/* the worn piece's picture takes the icon's height in the layout (a tile never grows when something is put on, so the
+   list under the categories never moves: the wardrobe jump check) */
+.wd3-catpic { display: block; width: 1.8rem; height: 1.8rem; margin-block: -.225rem; border-radius: 7px; object-fit: contain; background: var(--w3e-pic); }
+
+/* What you're wearing: what is new, what was taken off, and Put back */
+.wd3-new { display: inline-block; margin-inline-start: .45rem; padding: .05rem .45rem; border-radius: var(--sg-radius-pill); vertical-align: .1em;
+  background: rgb(148 231 177 / .16); border: 1px solid rgb(148 231 177 / .45); color: var(--sg-sign-green-text); font-size: .7rem; font-weight: 700; }
+.wd3-diff { display: flex; align-items: center; gap: .45rem; margin: 0 0 .5rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.wd3-diff .icon { width: 1rem; height: 1rem; flex: none; color: var(--sg-text-3); }
+.wd3-gone { margin-top: var(--sg-space-3); padding-top: var(--sg-space-3); border-top: 1px dashed var(--sg-line-2); }
+.wd3-gone-h { margin: 0 0 .4rem; font-size: var(--sg-text-small); font-weight: 700; color: var(--sg-text-2); }
+.w3e-wear.is-gone .w3e-wpic { opacity: .6; filter: grayscale(.6); }
+.w3e-wear.is-gone .w3e-lnm { text-decoration: line-through; text-decoration-color: var(--sg-text-3); color: var(--sg-text-2); }
+.w3e-wear.is-gone .btn { min-height: 2.75rem; }
+
+/* Saved outfits: one list at a time, outfit cards of one size with pictures */
+.wd3-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: var(--sg-space-3); margin: var(--sg-space-5) 0; }
+.wd3-view { display: flex; align-items: center; gap: .6rem; min-height: 3.6rem; padding: .7rem 1rem; border-radius: var(--sg-radius-lg);
+  border: 1px solid var(--sg-line-1); background: var(--sg-surface-1); color: var(--sg-text-2); font: 650 var(--sg-text-body)/1.2 var(--sg-font-text); text-align: start; cursor: pointer;
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), background-color var(--sg-dur-fast) var(--sg-ease-out), color var(--sg-dur-fast) var(--sg-ease-out); }
+.wd3-view .icon { width: 1.2rem; height: 1.2rem; flex: none; }
+.wd3-view-n { margin-inline-start: auto; font-size: .8rem; font-weight: 600; color: var(--sg-text-3); font-variant-numeric: tabular-nums; }
+.wd3-view.is-on { color: var(--sg-text-1); border-color: rgb(253 93 98 / .55); background: linear-gradient(180deg, rgb(250 40 137 / .14), rgb(253 93 98 / .06)), var(--sg-surface-2); }
+.wd3-view.is-on .icon { color: var(--sg-flamingo); }
+.wd3-view:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .wd3-view:not(.is-on):hover { color: var(--sg-text-1); border-color: var(--sg-line-2); } }
+.wd3-meter.of-meter { max-width: 26rem; }
+.wd3-view-body .of-ready > h4, .wd3-view-body .of-story > h4, .wd3-view-body .of-slots > h4 { margin-top: 0; }
+.wd3-view-body .of-acts { margin-block: var(--sg-space-3); }
+.wd3-view-body .of-acts .btn.primary { min-height: 3rem; }
+.of-list.wd3-of-list { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--sg-space-3); align-items: stretch; margin-block: var(--sg-space-3); }
+.wd3-of-list > .of-card { display: flex; flex-direction: column; gap: .45rem; padding: .75rem .85rem .85rem; border-radius: var(--sg-radius-md); }
+.wd3-of-list > .of-card > .of-card-media { margin: -.75rem -.85rem .25rem; flex: none; }
+.wd3-of-list > .of-card > .of-card-acts { margin-top: auto; padding-inline-start: 0; }
+.wd3-of-list > .of-card.is-preview { grid-column: 1 / -1; }
+.wd3-of-list > .of-card > label { grid-template-columns: auto minmax(0, 1fr); }
+.wd3-of-list > .of-card > label > .wd-ic-badge { display: none; }   /* the pictures say it is an outfit */
+.wd3-of-src { flex-basis: 100%; font-size: .78rem; font-weight: 500; color: var(--sg-text-3); }
+.wd3-more-pieces { list-style: none; }
+.wd3-more-pieces > details > summary { cursor: pointer; color: var(--sg-text-accent); font-weight: 600; min-height: 2rem; display: inline-flex; align-items: center; }
+.wd3-more-pieces ul { margin: .2rem 0 0; padding-inline-start: 1rem; }
+.of-card-media.is-pics { aspect-ratio: 16 / 9; background: var(--sg-surface-sunken); }
+.of-card-media.is-pics .of-card-stage { display: block; position: relative; padding: 0; }
+.of-card-media.is-pics .of-card-zcount { position: absolute; inset-inline-start: .5rem; bottom: .5rem; padding: .25rem .5rem; border-radius: var(--sg-radius-pill);
+  background: rgb(16 15 39 / .78); color: var(--sg-text-1); font-size: .75rem; }
+.wd3-mos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 2px; width: 100%; height: 100%; }
+.wd3-mos.n1 { grid-template-columns: minmax(0, 1fr); }
+.wd3-mos.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.wd3-mos.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.wd3-mos-img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; background: radial-gradient(75% 75% at 50% 40%, #f3f4f7, #d9dce3); }
+.wd3-menu > summary { list-style: none; }
+.wd3-menu > summary::-webkit-details-marker { display: none; }
+.wd3-menu > summary .icon { transition: transform var(--sg-dur-fast) var(--sg-ease-out); }
+.wd3-menu[open] > summary .icon { transform: rotate(180deg); }
+.wd3-menu-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .35rem; padding-top: .35rem; }
+.of-card-acts:has(.wd3-menu[open]) .wd3-menu { flex-basis: 100%; }
+.of-card-acts .btn { min-height: 2.75rem; }
+/* story outfits: a row of pictures in front of each */
+.wd3-slot-t { color: var(--sg-text-1); font-weight: 600; }
+.of-slot.wd3-has-pics, .of-srow.wd3-has-pics { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; align-items: center; }
+.of-srow.wd3-has-pics > .of-card-preview, .of-slot.wd3-has-pics > .of-card-preview { grid-column: 1 / -1; }
+.wd3-srow-pics { display: block; width: 6.5rem; height: 4.6rem; padding: 0; border: 0; border-radius: var(--sg-radius-sm); overflow: hidden; background: var(--sg-surface-sunken); cursor: pointer; }
+.of-srow .of-slot-acts .btn { min-height: 2.75rem; }
+
+@media (max-width: 1100px) {
+  .ga-tabs.wd3-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .ga-tabs.wd3-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sg-space-2); }
+  .ga-tabs.wd3-tabs > .wd3-tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .ga-tab.wd3-tab { grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: start; gap: .45rem; min-height: 6.4rem; padding: .75rem; }
+  .wd3-tab-ic { width: 2.2rem; height: 2.2rem; }
+  .wd3-intro { padding: var(--sg-space-4); }
+  .wd3-intro-act, .wd3-intro-act .btn { width: 100%; justify-content: center; }
+  .wd3-who-card .wd-who-inner { min-height: 4rem; padding: .65rem .75rem; gap: .55rem; }
+  .w3e .w3e-whob { min-width: 0; }
+  .of-srow.wd3-has-pics, .of-slot.wd3-has-pics { grid-template-columns: 5rem minmax(0, 1fr); }
+  .of-srow.wd3-has-pics > .of-slot-acts, .of-slot.wd3-has-pics > .of-slot-acts { grid-column: 1 / -1; }
+  .wd3-srow-pics { width: 5rem; height: 4rem; }
+  .wd3-views { grid-template-columns: minmax(0, 1fr); gap: var(--sg-space-2); }
+  .wd3-sum .ga-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .wd3-fold > summary .icon, .wd3-menu > summary .icon { transition: none; } }
+/* ==== end of the 1.53.0 Wardrobe and gear redesign (rd3-wardrobe) ==== */
