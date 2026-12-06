@@ -108,6 +108,15 @@ THE OUTFIT BEING WORN (1.52.0)
   page offers no Remove or Replace for it; a clear or a place for it in an edit (one saved by an older version) is left
   out, with a line in the log saying so. To free it, the player wears something else in the game and saves there.
 
+STORY OUTFITS (1.53.0, experimental)
+  outfitdata's rows with 'story' are the game's own looks of the two characters (tools/gen_gamewardrobe.py, STORY
+  OUTFITS: every whole player look, duplicates left out, hair and body left out, a piece equip.HIDES lists taken
+  out), written exactly as the PS5-tested game outfits (Overnight Charges, the two Coming Home ones): the look's garments
+  in the states the game gives them, a label the game shows (a mission's text key, else "Outfit"), flag 0. They are
+  bundled outfits like the others here (has, place, the 10-outfit limit, the catalogue garments added first), with
+  'title', 'group' (the mission, else the chapter), 'chapter', 'mission' and 'descIds' for the page's Story outfits
+  list, which adds them one at a time: 'all' leaves them out. None is tested on a PS5.
+
 RISK: shown in the Wardrobe (no switch). The bundled outfits were tested on a PS5 after title update 930.087.001 (30 Nov
 2026, the owner's SARC0006), each in its own slot: they were listed in the game and could be worn. The nine 'leonida'
 outfits of Lucia's were tested on the owner's PS5 on 2-3 Dec 2026 in the slots outfitdata gives them, two of them in a
@@ -433,6 +442,10 @@ def read(b):
             c['outfits'].append({'id': oid, 'name': o['name'], 'variant': o.get('variant'), 'number': n, 'label': o['label'], 'flag': o['flag'],
                                  'slot': o['slot'], 'src': o['src'], 'tested': o['src'] == 'leonida' or bool(o.get('tested')),
                                  'notes': list(o.get('notes', ())), 'gameOutfit': o.get('gameOutfit'),
+                                 **({'story': True, 'title': o['title'], 'group': o['group'], 'mission': o['mission'],
+                                     'chapter': o['chapter'], 'grade': o['grade'], 'look': o['look'], 'descIds': o['descIds'],
+                                     'descWords': o['descWords'], 'storyNumber': o['number']} if o.get('story') else
+                                    {'group': o['group'], 'chapter': o.get('chapter')} if o.get('group') else {}),
                                  'state': _state(recs, o) if recs else None, 'at': None if at is None else '%08x' % at,
                                  'garments': garments})
         if recs:                                            # each outfit slot's occupancy, for the clear/replace controls
@@ -492,7 +505,7 @@ def _choice(choice):
             add, clear, place = spec, None, None
         ids = []
         if add == 'all':
-            ids = list(ORDER[who])
+            ids = [i for i in ORDER[who] if not BY_ID[i].get('story')]     # the story outfits only one by one (STORY OUTFITS)
         elif add is not None:
             if not isinstance(add, list) or not all(isinstance(x, str) for x in add):
                 raise fl.FeatureError('bad_request')

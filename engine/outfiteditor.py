@@ -93,6 +93,13 @@ UNOWNED: A PIECE THE CHARACTER DOESN'T OWN AND CAN'T BE GIVEN (1.51.0, experimen
   refusals), not_compatible, bad_state and slot_clash are checked as before. Not tested on a PS5: such an outfit is a
   part of a game outfit, which no PS5 has shown yet.
 
+STORY OUTFITS (1.53.0, experimental, not tested on a PS5)
+  The story outfits (outfitdata rows with 'story', built by tools/gen_gamewardrobe.py from the game's own looks) count
+  as whole outfits and their labels as bundled labels, as the other bundled outfits do, so one written whole (Saved
+  outfits' Story outfits, or the same garments here) keeps its costume pieces. Their garments' states are evidence only
+  for those garments (story_states): a garment in a state a game look wears it in is not 'unverified_garment' or
+  'unknown_state', and nothing else about the other garments' states changes.
+
 WHAT IT CHANGES
   The garments the records will hold that are catalogue wardrobe items the character lacks are added to its wardrobe
   first (items.apply, as outfits.py does: an outfit can't hold a garment the character doesn't own and keep it). Then
@@ -141,7 +148,10 @@ BUNDLED_LABELS = {}
 for _o in D.OUTFITS:
     if _o['name']:
         BUNDLED_LABELS.setdefault(int(_o['label'], 16), _o['name'])
-BUNDLED = {w: [o for o in D.OUTFITS if o['who'] == w] for w in WHO}
+BUNDLED = {w: [o for o in D.OUTFITS if o['who'] == w and not o.get('story')] for w in WHO}
+# the story outfits (outfitdata 'story', 1.53.0: the game's own looks, STORY OUTFITS below): whole outfits and labels like
+# the bundled ones, but their states are only evidence for those garments in those states (story_states)
+STORY = {w: [o for o in D.OUTFITS if o['who'] == w and o.get('story')] for w in WHO}
 # garment and StateName pairs seen in a saved outfit on marczukmichal's PS5 (issue #104), kept by the game after a save and load (3 Dec 2026), that the
 # bundled outfits don't have: a tucked long-sleeved top and T-shirt, the black surgical mask, black tactical and sports gloves
 PS5_SEEN = {'jason': {(0xf8511dd0, 0x7374b376), (0xfbb41b17, 0xcf0f312f), (0x6fa0a94b, 0x44e21c90), (0x7b3dc03d, 0x44e21c90),
@@ -219,10 +229,18 @@ class _Evidence:
                 self.states.setdefault(g, set()).add(s)
             self.whole.add((tuple(kits), int(o['label'], 16), o['flag']))
             self.whole_kits.add(frozenset(g for g, _ in kits))
+        self.story_states = {}                                  # STORY OUTFITS: the game's own looks
+        for o in STORY[who]:
+            kits = [(int(g, 16), int(s, 16)) for g, s in o['kits']]
+            for g, s in kits:
+                self.story_states.setdefault(g, set()).add(s)
+            self.whole.add((tuple(kits), int(o['label'], 16), o['flag']))
+            self.whole_kits.add(frozenset(g for g, _ in kits))
         # every StateName the game is known to write: the known words, and each state of this character's records, its
         # bundled outfits and the PS5 pairs. A state outside it is bad_state (never written)
         self.known_states = (set(equip.STATES) | {x for v in self.states.values() for x in v} | {st for _, st in PS5_SEEN[who]}
-                             | {x for _, sts in wearstates.GAME[who].values() for x in sts})
+                             | {x for _, sts in wearstates.GAME[who].values() for x in sts}
+                             | {x for v in self.story_states.values() for x in v})
         self.labels = {GENERIC: 'Outfit'}
         for lab, name in BUNDLED_LABELS.items():
             self.labels.setdefault(lab, name)
@@ -265,10 +283,11 @@ class _Evidence:
             return []
         cat = self.catalog(g)
         seen = self.states.get(g)
-        if cat == 'other' and not seen:
+        story = self.story_states.get(g, ())
+        if cat == 'other' and not seen and not story:
             return ['not_compatible']
         out = []
-        if cat is None and not seen:
+        if cat is None and not seen and not story:
             if not allow:
                 return ['unverified_garment']
             if g in HIDES_ANY:
@@ -280,7 +299,9 @@ class _Evidence:
             if not allow:
                 return ['unowned_garment']
             out.append('unwritten_garment')
-        if seen:
+        if s in story:                                  # a state the game's own look wears it in (STORY OUTFITS)
+            pass
+        elif seen:
             if s not in seen:
                 out.append('unknown_state')
         else:

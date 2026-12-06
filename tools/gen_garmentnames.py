@@ -83,6 +83,12 @@ EXTRA_WORDS = {
     'fullbodysport': 'Sports bodysuit', 'tagname': 'Name tag', 'costumeanimal': 'Animal costume',
     'haircaesar': 'Caesar cut', 'hairbuzzcut': 'Buzz cut', 'hairbob': 'Bob', 'hairflow': 'Flow', 'hairlob': 'Lob',
     'hairdutchbraid': 'Dutch braids', 'chesthairfull': 'Full chest hair',
+    # 1.53.0: the story outfits' pieces (the game's own looks) whose type a5 has no words for
+    'medicaldressing': 'Medical dressing', 'gilethivis': 'Hi-vis vest', 'undiestanga': 'Tanga briefs', 'gloveswork': 'Work gloves',
+    'tshirtoffshoulder': 'Off-shoulder T-shirt', 'camerahelmet': 'Helmet camera', 'armorlegswat': 'SWAT leg pads',
+    'pantsscrubs': 'Scrub trousers', 'bootschelsea': 'Chelsea boots', 'necklacemulti': 'Layered necklace',
+    'tshirtscoop': 'Scoop-neck T-shirt', 'helmetsafety': 'Safety helmet', 'basetopscrew': 'Crew-neck base layer top',
+    'brafullcup': 'Full-cup bra', 'tshirtvneck': 'V-neck T-shirt', 'dresshospital': 'Hospital gown', 'undiesbriefs': 'Briefs',
     'piercingsdangle': 'Dangle earrings', 'shortsports': 'Sports shorts', 'shoesneakers': 'Sneakers',
     'basetoptights': 'Tights top', 'necklacebeaded': 'Beaded necklace', 'basebottomsports': 'Sports base layer bottoms',
     'brabustier': 'Bustier bra', 'watchsports': 'Sports watch',

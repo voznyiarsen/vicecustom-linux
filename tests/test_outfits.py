@@ -154,13 +154,15 @@ class Data(unittest.TestCase):
         self.assertNotIn('Officer XXX', {o['name'] for o in D.OUTFITS if o['who'] == 'lucia'})
         self.assertIn('Officer XXX', {o['name'] for o in D.OUTFITS if o['who'] == 'jason'})
         # six of Lucia's bundled outfits and the three bundled Nudists confirmed on a PS5 in 1.48.0; no other bundled one
-        # but Lucia's bunny pyjamas, built from the game's own outfit data (src 'game'), confirmed on a PS5 on 5 Dec 2026
+        # but Lucia's bunny pyjamas (5 Dec 2026) and her two Chapter 1 blue crop top outfits (6 Dec 2026), built from the
+        # game's own outfit data (src 'game'), confirmed on a PS5
+        game_tested = ['l-bunny-pyjamas-game', 'l-ch1-blue-crop-jeans-game', 'l-ch1-blue-crop-shorts-game']
         self.assertEqual(sorted(o['id'] for o in D.OUTFITS if o.get('tested')),
-                         ['j-e251a9c6', 'l-563e915a', 'l-6d89bedc', 'l-880274e1', 'l-9c0b9d3b', 'l-9dc7a0b3', 'l-a1205245',
-                          'l-bunny-pyjamas-game', 'l-e251a9c6', 'l-fd375f91'])
-        self.assertTrue(all(o['src'] in ('both', 'mega') or o['id'] == 'l-bunny-pyjamas-game' for o in D.OUTFITS if o.get('tested')))
-        # notes: short English phrases for the cards, no em dash, each a non-empty list
-        noted = {o['id']: o['notes'] for o in D.OUTFITS if 'notes' in o}
+                         sorted(['j-e251a9c6', 'l-563e915a', 'l-6d89bedc', 'l-880274e1', 'l-9c0b9d3b', 'l-9dc7a0b3', 'l-a1205245',
+                                 'l-e251a9c6', 'l-fd375f91'] + game_tested))
+        self.assertTrue(all(o['src'] in ('both', 'mega') or o['id'] in game_tested for o in D.OUTFITS if o.get('tested')))
+        # notes: short English phrases for the cards, no em dash, each a non-empty list (the story outfits' in GameOutfits)
+        noted = {o['id']: o['notes'] for o in D.OUTFITS if 'notes' in o and not o.get('story')}
         self.assertEqual(len(noted), 17)   # 1.52.0: + the two Chapter 1 blue crop top outfits
         for oid, notes in noted.items():
             self.assertTrue(notes and all(isinstance(n, str) and n and n == n.strip() and '\u2014' not in n for n in notes), oid)
@@ -192,8 +194,9 @@ class Data(unittest.TestCase):
         for o in D.OUTFITS:
             self.assertTrue(o['kits'])
             self.assertIn(o['src'], ('both', 'mega', 'modded', 'leonida', 'game'))
-            self.assertEqual(bool(o['name']), o['src'] != 'modded')                      # named unless 'modded'
-            self.assertEqual(int(o['label'], 16) == OUTFIT, o['src'] == 'modded')        # only 'modded' use the generic label
+            self.assertEqual(bool(o['name']), o['src'] != 'modded' and o['label'] != 'cbe62f7c')   # named unless 'modded' or a story look's "Outfit"
+            if int(o['label'], 16) == OUTFIT:                                             # only 'modded' and story looks use the generic label
+                self.assertTrue(o['src'] == 'modded' or o.get('story'), o['id'])
             self.assertEqual(O._body(O.outfit_text(o, 0x563e915a)), O._body(O.outfit_text(o)))   # another slot: only the key
             self.assertTrue(O.RECORD.fullmatch(O.outfit_text(o)))
             self.assertEqual(json.loads(O.outfit_text(o)), record(int(o['slot'], 16), [(int(g, 16), int(s, 16)) for g, s in o['kits']],
@@ -207,7 +210,7 @@ class Data(unittest.TestCase):
         table (SHOWN_LABELS), under its name."""
         import gamelabels
         for o in D.OUTFITS:
-            if o['src'] == 'modded':
+            if o['src'] == 'modded' or (o.get('story') and o['label'] == 'cbe62f7c'):   # the game's own "Outfit"
                 continue
             title = gamelabels.OWNER_LABELS.get(int(o['label'], 16))
             shown = D.SHOWN_LABELS.get(o['label'])
@@ -244,11 +247,12 @@ class Read(unittest.TestCase):
         states = {o['id']: o['state'] for o in c['lucia']['outfits']}
         # e251a9c6 holds her own outfit, but ten outfit slots are empty: every outfit can go into one of them
         self.assertEqual(states['l-e251a9c6'], 'add')
-        self.assertTrue(all(st == 'add' for st in states.values()) and len(states) == 32)
+        self.assertTrue(all(st == 'add' for st in states.values()))
+        self.assertEqual(sum(1 for o in c['lucia']['outfits'] if not o.get('story')), 32)
         self.assertTrue(all(o['at'] is None for o in c['lucia']['outfits']))
         self.assertTrue(all(o['state'] == 'add' for o in c['jason']['outfits']))
-        self.assertEqual([o['number'] for o in c['jason']['outfits']], list(range(1, 21)))      # 11 + 2 'modded' + 7 'leonida'
-        self.assertEqual([o['number'] for o in c['lucia']['outfits']], list(range(1, 33)))   # 1.50.0: + the bunny pyjamas ('game'); 1.52.0: + 2 Chapter 1
+        self.assertEqual([o['number'] for o in c['jason']['outfits'] if not o.get('story')], list(range(1, 21)))   # 11 + 2 'modded' + 7 'leonida'
+        self.assertEqual([o['number'] for o in c['lucia']['outfits'] if not o.get('story')], list(range(1, 33)))   # 1.50.0: + the bunny pyjamas ('game'); 1.52.0: + 2 Chapter 1
         modded = [o for o in c['jason']['outfits'] if o['src'] == 'modded']       # shown as "Outfit N" (no name)
         self.assertEqual([(o['number'], o['name']) for o in modded], [(12, None), (13, None)])
         self.assertTrue(all(g['catalog'] for o in modded for g in o['garments']))
@@ -618,7 +622,7 @@ class Copy(unittest.TestCase):
     def test_copy_edits(self):
         """copyedits keeps the outfits the other save can take (translate itself runs on real saves in the dev test)."""
         dst = save(lucia=own_outfit(), lucia_owned=OWN)
-        choice = {'lucia': [o['id'] for o in D.OUTFITS if o['who'] == 'lucia'], 'jason': [by('jason', 'SWAT')['id']]}
+        choice = {'lucia': [o['id'] for o in D.OUTFITS if o['who'] == 'lucia' and not o.get('story')], 'jason': [by('jason', 'SWAT')['id']]}
         skipped = []
         out = copyedits._outfits(dst, choice, skipped)
         # her own outfit and nine more make the 10 the game lists: the first nine of hers; the other 22 find no room
@@ -632,6 +636,7 @@ class Copy(unittest.TestCase):
         self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 23}])
         skipped = []
         self.assertEqual(copyedits._outfits(dst, {'jason': 'all'}, skipped), {'jason': O.ORDER['jason'][:10]})
+        self.assertFalse(any(O.BY_ID[i].get('story') for i in O.ORDER['jason'][:20]))      # the story outfits come last
         bad = save(app=appearance(lucia={0x563e915a: ([(1, 2)], 0, 0)}))
         skipped = []
         self.assertEqual(copyedits._outfits(bad, choice, skipped), {})
@@ -667,11 +672,13 @@ class GameOutfits(unittest.TestCase):
         police = next(o for o in D.OUTFITS if o['id'] == 'j-fd375f91')
         self.assertEqual([g for g, _ in police['kits']], ['c8d69f59', '03b49e0f', 'cf058940', 'e928138c', '24323a74', '7714ce5e'])
 
-    def test_only_the_pyjamas_are_said_tested(self):
-        # the bunny pyjamas: listed as Overnight Charges and wearable on the owner's PS5 (5 Dec 2026)
+    def test_only_the_three_ps5_ones_are_said_tested(self):
+        # the bunny pyjamas: listed as Overnight Charges and wearable on the owner's PS5 (5 Dec 2026); the two Coming Home
+        # blue crop top outfits the same (6 Dec 2026). None of the story outfits (1.53.0) is tested yet
         self.assertTrue(self.GAME)
         for o in self.GAME:
-            self.assertEqual(o.get('tested', False), o['id'] == 'l-bunny-pyjamas-game', o['id'])
+            self.assertEqual(o.get('tested', False), o['id'] in ('l-bunny-pyjamas-game', 'l-ch1-blue-crop-jeans-game',
+                                                                  'l-ch1-blue-crop-shorts-game'), o['id'])
             self.assertIn(o['slot'], D.OUTFIT_SLOTS)
             self.assertTrue(o['notes'])
 
@@ -696,7 +703,7 @@ class GameOutfits(unittest.TestCase):
         import subprocess
         root = pathlib.Path(__file__).resolve().parent.parent
         r = subprocess.run([sys.executable, '-I', str(root / 'tools' / 'gen_gamewardrobe.py'), '/home/helm/sandbox/gamefiles/out/peds',
-                            '--check'], capture_output=True, text=True, timeout=300)
+                            '--missions', str(root / 'tools' / 'story_missions'), '--check'], capture_output=True, text=True, timeout=300)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 

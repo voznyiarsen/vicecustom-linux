@@ -983,6 +983,19 @@
   // parts drawn later (a tab's data, a job box) and a details opened by hand get the same treatment
   new MutationObserver(declutter).observe(main, {childList: true, subtree: true});
   main.addEventListener('toggle', declutter, true);
+  // a Story outfits group opened or closed by hand: kept for the next render, and its outfits listed when it opens
+  // (only the open groups hold them), in place, so nothing above it moves
+  main.addEventListener('toggle', e => {
+    const d = e.target;
+    if (!(d instanceof HTMLDetailsElement) || !d.dataset.ofSg || (S.wd.ofSq || '').trim()) return;
+    (S.wd.ofSgOpen ||= {})[d.dataset.ofSg] = d.open;
+    const body = d.querySelector('.of-sgroup-body');
+    if (d.open && body && !body.childElementCount) {
+      const s = slotOf(S.slot), c = s && ofChar(s.file, S.wd.who), m = $('#of-story-list');
+      if (c && !c.problem && m) { const y = d.getBoundingClientRect().top; m.innerHTML = ofStoryBody(s, c); const n = m.querySelector(`[data-of-sg="${CSS.escape(d.dataset.ofSg)}"]`);
+        if (n) { const dy = n.getBoundingClientRect().top - y; if (dy) scrollBy(0, dy); n.querySelector('summary')?.focus({preventScroll: true}); } }
+    }
+  }, true);
   addEventListener('resize', () => { for (const el of $$('[data-clamp]', main)) if (!el.classList.contains('is-long')) delete el.dataset.clamp; declutter(); });
   // another language: the texts change length, so they are measured again
   new MutationObserver(() => {
@@ -6000,7 +6013,7 @@
   // Outfit editor (1.52.0: a removed one can be added again, and "In this save" counts what stays)
   const ofHas = (c, o) => o.state === 'has' && !(o.at && c._file && ((ofClears(c._file, c.key).includes(o.at) && !ofWornSlot(c._file, c.key, o.at))
     || o.at in (draftOf(c._file).outfitEditor?.[c.key]?.slots || {})));
-  const ofOpen = (file, who) => { const c = ofChar(file, who); return c && !c.problem ? c.outfits.filter(o => ofCan(c, o)) : []; };
+  const ofOpen = (file, who) => { const c = ofChar(file, who); return c && !c.problem ? c.outfits.filter(o => !o.story && ofCan(c, o)) : []; };
   // the occupied outfit slots (the character's own outfits, or ones copied before), for the clear/replace controls
   const ofOccupied = (file, who) => { const c = ofChar(file, who); return c && !c.problem ? (c.outfitSlots || []).filter(sl => !sl.empty) : []; };
   // the picked outfits that replace a slot (their place is a slot being cleared), and the ones that go into an empty slot
@@ -6179,7 +6192,7 @@
     const preview = open && h.kits.length ? `<div class="of-card-preview">${outfitPreviewHtml({who, title: ofSlotNum(r), compact: true, art: null, photoKey: '',
       key3d: `ofs:${who}:${r.slot}`, look3d: !r.edited ? h.o?.gameOutfit || '' : '',
       kits: h.kits.map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)}))})}</div>` : '';
-    const reps = r.listed === false ? [] : c.outfits.filter(o => ofCan(c, o));     // nothing goes into the slot the game doesn't list
+    const reps = r.listed === false ? [] : c.outfits.filter(o => !o.story && ofCan(c, o));     // nothing goes into the slot the game doesn't list (the story outfits: their own list)
     const opts = [`<option value="keep"${choice === 'keep' ? ' selected' : ''}>Keep it</option>`,
                   `<option value="remove"${choice === 'remove' ? ' selected' : ''}>Remove (empty the slot)</option>`]
       .concat(reps.map(o => `<option value="replace:${esc(o.id)}"${choice === 'replace:' + o.id ? ' selected' : ''}>Replace with ${esc(titleDisp(o))}</option>`));
@@ -6208,7 +6221,7 @@
     if (!O) return head + '<div class="callout">This part of the save can’t be read yet.</div>';
     const c = O.characters.find(x => x.key === who);
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'outfits_layout')] || ERR.save_outfits_layout)}</div>`;
-    const picks = new Set(ofPicks(s.file, who)), open = c.outfits.filter(o => ofCan(c, o));
+    const picks = new Set(ofPicks(s.file, who)), ready = c.outfits.filter(o => !o.story), open = ready.filter(o => ofCan(c, o));
     const placed = new Set(ofPlaced(s.file, who).map(o => o.id)), room = ofLeft(s.file, who);
     const nSel = ofSelected(s.file, who).length;
     const addLabel = nSel === 1 ? 'Add 1 selected outfit to free slots' : nSel ? `Add ${nf.format(nSel)} selected outfits to free slots` : 'Add selected outfits to free slots';
@@ -6217,15 +6230,16 @@
     const leftAll = ['lucia', 'jason'].reduce((n, w) => n + Math.min(ofLeft(s.file, w), ofOpen(s.file, w).filter(o => !ofPicks(s.file, w).includes(o.id)).length), 0);
     const projFree = Math.max(0, Math.min(lim, room));   // empty-slot adds lower it, pure clears raise it, replaces are net zero
     const key = o => o.name + '|' + (o.variant || '');
-    const num = {}; for (const o of c.outfits) if (o.name) num[key(o)] = (num[key(o)] || 0) + 1;
+    const num = {}; for (const o of ready) if (o.name) num[key(o)] = (num[key(o)] || 0) + 1;
     const seen = {}, titleGame = {};                     // two outfits with one name (Lucia's Jumpsuit, Jason's Police) are numbered
-    for (const o of c.outfits) titleGame[o.id] = o.name ? o.name + (num[key(o)] > 1 ? ` (${seen[key(o)] = (seen[key(o)] || 0) + 1})` : '') : null;
+    for (const o of ready) titleGame[o.id] = o.name ? o.name + (num[key(o)] > 1 ? ` (${seen[key(o)] = (seen[key(o)] || 0) + 1})` : '') : null;
+    for (const o of c.outfits) if (o.story) titleGame[o.id] = o.title;     // the story outfits: their own title (ofStoryTitle)
     const titleDisp = o => (titleGame[o.id] || `Outfit ${o.number}`) + (o.variant && OF_VARIANT[o.variant] ? ' ' + OF_VARIANT[o.variant] : '');
     const titleOf = o => titleGame[o.id] ? ofTitleHtml(o, titleGame[o.id]) : `<span>${esc(`Outfit ${o.number}`)}</span>`;
     const ofFilteredList = () => {
       const f = ['all', 'tested', 'available', 'owned'].includes(S.wd.ofFilter) ? S.wd.ofFilter : 'all';
       const qWords = (S.wd.ofQ || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-      return c.outfits.filter(o => {
+      return ready.filter(o => {
         if (f === 'tested' && !o.tested) return false;
         if (f === 'available' && !ofCan(c, o)) return false;
         if (f === 'owned' && !ofHas(c, o)) return false;
@@ -6238,10 +6252,10 @@
     const selected = ofSelected(s.file, who), selIds = new Set(selected.map(o => o.id));
     const cards = shownOutfits.map(o => ofCard(c, o, titleGame[o.id], picks.has(o.id), placed.has(o.id), room > selected.length, lim, selIds.has(o.id))).join('');
     const fCounts = {
-      all: c.outfits.length,
-      tested: c.outfits.filter(o => o.tested).length,
+      all: ready.length,
+      tested: ready.filter(o => o.tested).length,
       available: open.length,
-      owned: c.outfits.filter(o => ofHas(c, o)).length,
+      owned: ready.filter(o => ofHas(c, o)).length,
     };
     const ofF = ['all', 'tested', 'available', 'owned'].includes(S.wd.ofFilter) ? S.wd.ofFilter : 'all';
     const ofBar = `<div class="of-tools"><span class="search ga-mine-search">${ic('search')}<input type="search" id="of-q" placeholder="Search outfits" aria-label="Search outfits" value="${esc(S.wd.ofQ || '')}" data-of-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
@@ -6283,7 +6297,88 @@
         <p class="note">“Found in 2 players’ saves” or “1 player’s save”: copied from saves other players shared. “Tested on PS5”: listed and worn in the game on a PS5.</p>
         ${ofBar}
         <div id="of-list-wrap">${cards ? `<ul class="of-list" aria-label="Saved outfits">${cards}</ul>` : '<p class="note">No outfits match.</p>'}</div></div>
+      ${ofStory(s, c)}
       ${slots}`;
+  }
+  // ---- Story outfits (1.53.0, outfits.py STORY OUTFITS): the game's own story and mission looks of the character,
+  // built from the game's outfit data as the PS5-tested Overnight Charges and Coming Home are (src 'game'). Grouped by
+  // chapter, then by mission (collapsed: only the groups opened, or holding a search match, list their outfits), each
+  // with its garments, a 3D preview of the game's whole look and "Add to a free slot", which stages it as Saved outfits'
+  // own picks do. Only the three PS5-tested ones are tagged tested; the rest are experimental
+  const ofStoryList = c => c.outfits.filter(o => o.src === 'game');
+  // a story outfit's title: the mission's name and number (the game's words, kept as they are), else "Chapter 2 look 03"
+  // (the page's words) and its two main pieces, named as the Wardrobe names them (in the page's language where it can)
+  function ofStoryTitle(o) {
+    if (!o.story) return `<span data-no-i18n>${esc(o.name || '')}</span>${o.variant && OF_VARIANT[o.variant] ? ` <span class="of-var">${OF_VARIANT[o.variant]}</span>` : ''}`;
+    if (o.mission) return `<span data-no-i18n>${esc(o.title)}</span>`;
+    const num = String(o.storyNumber || 0).padStart(2, '0');
+    const head = Number.isInteger(o.chapter) ? `Chapter ${o.chapter} look ${num}` : `Story look ${num}`;
+    const pieces = (o.descIds || []).map((id, i) => { const g = o.garments.find(x => x.id === id); return (g && ofGarmentName(g)) || o.descWords?.[i] || ''; }).filter(Boolean);
+    return `<span>${esc(head)}</span>${pieces.length ? `: <span data-no-i18n>${esc(pieces.join(', '))}</span>` : ''}`;
+  }
+  const ofStoryText = o => `${o.title || o.name || ''} ${o.mission || ''} ${o.group || ''} ${Number.isInteger(o.chapter) ? `chapter ${o.chapter}` : o.chapter === 'side' ? 'side mission' : ''} ${(o.descWords || []).join(' ')} ${(o.garments || []).map(g => ofGarmentName(g) || '').join(' ')}`.toLowerCase();
+  // the groups: per chapter (side missions, then unknown, last), then per mission or group, in the game's order
+  function ofStoryGroups(c) {
+    const chapters = new Map();
+    for (const o of ofStoryList(c)) {
+      const ck = o.chapter ? `c${o.chapter}` : 'c-';
+      if (!chapters.has(ck)) chapters.set(ck, {key: ck, chapter: o.chapter || null, groups: new Map()});
+      const ch = chapters.get(ck), gk = o.group || o.name || '';
+      if (!ch.groups.has(gk)) ch.groups.set(gk, {name: gk, mission: !!(o.mission || !o.story), list: []});
+      ch.groups.get(gk).list.push(o);
+    }
+    const rank = ch => Number.isInteger(ch.chapter) ? ch.chapter : ch.chapter ? 1e8 : 1e9;
+    return [...chapters.values()].sort((a, b) => rank(a) - rank(b));
+  }
+  function ofStoryRow(c, o, room) {
+    const file = c._file, who = c.key, picked = ofPicks(file, who).includes(o.id), has = ofHas(c, o), can = ofCan(c, o);
+    const isOpen = !!S.wd.ofOpen?.[o.id];
+    const first = new Set(o.descIds || []), order = [...o.garments.filter(g => first.has(g.id)), ...o.garments.filter(g => !first.has(g.id))];   // the main pieces first
+    const names = order.map(g => ofGarmentName(g)).filter(Boolean), main = [...new Set(names)].slice(0, 5), more = o.garments.length - main.length;
+    const notes = (o.notes || []).filter(n => n !== 'Built from the game’s own outfit, without the hair');
+    const tag = o.tested ? '<span class="wd-tag ga-tag--tested">Tested on PS5</span>' : '<span class="wd-tag of-tag-exp">Experimental</span>';
+    const ctl = has ? '<span class="of-srow-state">In this save</span>'
+      : picked ? `<span class="of-srow-state is-on">Added</span><button type="button" class="btn small quiet" data-act="of-unpick" data-who="${who}" data-id="${esc(o.id)}">Don’t add it</button>`
+      : !can ? '<span class="of-srow-state">Its wardrobe items can’t be added to this inventory.</span>'
+      : `<button type="button" class="btn small" data-act="of-sadd" data-who="${who}" data-id="${esc(o.id)}" ${room ? '' : 'aria-disabled="true"'} title="${esc(T(room ? 'Goes into a free outfit slot when you save.' : 'No free outfit slots: empty or replace one in Your outfit slots.'))}">${ic('plus')}<span>Add to a free slot</span></button>`;
+    const drawer = isOpen ? `<div class="of-card-preview">${outfitPreviewHtml({who, title: o.title || o.name || '', compact: true, art: null, photoKey: '', key3d: `of:${who}:${o.id}`, look3d: o.gameOutfit || '',
+      kits: o.garments.map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)}))})}</div>` : '';
+    return `<li class="of-srow${picked || has ? ' on' : ''}" data-sid="${esc(o.id)}"><span class="of-srow-main"><span class="of-srow-title"><b>${ofStoryTitle(o)}</b> ${tag}</span>
+        <span class="of-slot-kits"><span data-no-i18n>${esc(main.join(', '))}</span>${more > 0 ? ` <span>${esc(more === 1 ? '+1 more' : `+${nf.format(more)} more`)}</span>` : ''}</span>
+        ${notes.length ? `<ul class="of-tips">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</span>
+      <span class="of-slot-acts"><button type="button" class="btn small quiet of-pv-btn${isOpen ? ' is-open' : ''}" data-act="of-preview" data-id="${esc(o.id)}" aria-expanded="${isOpen}">${ic('eye')}<span>${isOpen ? 'Hide preview' : 'Preview'}</span></button>${ctl}</span>${drawer}</li>`;
+  }
+  // the groups' list: a search opens every group with a match and lists only the matches; otherwise a group lists its
+  // outfits only once opened (S.wd.ofSgOpen, kept across renders), so the page stays short and calm
+  function ofStoryBody(s, c) {
+    const words = (S.wd.ofSq || '').trim().toLowerCase().split(/\s+/).filter(Boolean), room = ofLeft(s.file, c.key) > 0;
+    const open = S.wd.ofSgOpen ||= {};
+    const out = [];
+    let shown = 0;
+    for (const ch of ofStoryGroups(c)) {
+      const groups = [...ch.groups.values()].map(g => ({...g, list: words.length ? g.list.filter(o => words.every(w => ofStoryText(o).includes(w))) : g.list})).filter(g => g.list.length);
+      const n = groups.reduce((a, g) => a + g.list.length, 0);
+      if (!n) continue;
+      shown += n;
+      const key = `${c.key}|${ch.key}`, isOpen = words.length ? true : !!open[key];
+      const added = groups.reduce((a, g) => a + g.list.filter(o => ofPicks(s.file, c.key).includes(o.id)).length, 0);
+      const body = isOpen ? groups.map(g => `<div class="of-sgroup-part">${g.mission || ch.groups.size > 1 ? `<h5>${g.mission ? `<span data-no-i18n>${esc(g.name)}</span>` : 'Other looks'}</h5>` : ''}
+          <ul class="of-slot-list" aria-label="${esc(T(g.mission ? g.name : 'Other looks'))}">${g.list.map(o => ofStoryRow(c, o, room)).join('')}</ul></div>`).join('') : '';
+      out.push(`<details class="of-sgroup" data-of-sg="${esc(key)}"${isOpen ? ' open' : ''}><summary><span class="of-sgroup-name">${esc(Number.isInteger(ch.chapter) ? `Chapter ${ch.chapter}` : ch.chapter === 'side' ? 'Side missions' : 'Chapter not known')}</span>
+          <span class="of-sgroup-meta">${esc(n === 1 ? '1 outfit' : `${nf.format(n)} outfits`)}${added ? ` <span class="ga-flag new">${esc(added === 1 ? '1 added' : `${nf.format(added)} added`)}</span>` : ''}</span></summary>
+        <div class="of-sgroup-body">${body}</div></details>`);
+    }
+    return shown ? out.join('') : '<p class="note">No story outfits match.</p>';
+  }
+  function ofStory(s, c) {
+    const list = ofStoryList(c);
+    if (!list.length) return '';
+    const tested = list.filter(o => o.tested).length, nm = whoName(c.key);
+    return `<div class="of-story" id="of-story"><h4>Story outfits</h4>
+        <p class="note">${esc(`${nm}’s own story and mission looks, built from the game’s outfit data the same way as the tested Overnight Charges and Coming Home outfits: the game’s garments, in the way the game wears them, without the hair.`)}</p>
+        <p class="note">${riskTag('experimental')} ${esc(!tested ? 'None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.' : tested === 1 ? 'Only 1 of them is tested on a PS5 so far: the others may not show in the game’s wardrobe.' : `Only ${nf.format(tested)} of them are tested on a PS5 so far: the others may not show in the game’s wardrobe.`)}</p>
+        <div class="of-tools"><span class="search ga-mine-search">${ic('search')}<input type="search" id="of-sq" placeholder="Search story outfits" aria-label="Search story outfits" value="${esc(S.wd.ofSq || '')}" data-of-sq></span></div>
+        <div id="of-story-list">${ofStoryBody(s, c)}</div></div>`;
   }
   // Add these outfits (the character shown), Add all saved outfits (both characters) and Clear picks (the character shown).
   // Adding picks the outfits listed first, as many as there are empty slots, and keeps any clears/replaces already chosen;
@@ -6318,6 +6413,16 @@
     }
     const s = slotOf(S.slot);
     if (!s || !ofData(s.file)) return;
+    // Story outfits: Add to a free slot stages that one outfit, as a pick (1.53.0)
+    if (a === 'of-sadd') {
+      const who = b.dataset.who, id = b.dataset.id;
+      if (!ofLeft(s.file, who)) { toast('No free outfit slots: empty or replace one in Your outfit slots.'); return; }
+      if (!ofPicks(s.file, who).includes(id)) ofSetDraft(s.file, who, [...ofPicks(s.file, who), id], ofClears(s.file, who), ofPlaces(s.file, who));
+      toast('1 outfit added. It goes into a free slot when you save.', 'ok');
+      wdRender(true);
+      $(`.of-srow[data-sid="${CSS.escape(id)}"] [data-act="of-unpick"]`)?.focus({preventScroll: true});
+      return;
+    }
     // Add N selected outfits to free slots: only the ticked ones, never others (1.51.0, THATDONFC); none ticked or no
     // room: nothing changes and the page says why
     if (a === 'of-these') {
@@ -6336,6 +6441,7 @@
       const who = b.dataset.who, id = b.dataset.id;
       ofSetDraft(s.file, who, ofPicks(s.file, who).filter(i => i !== id), ofClears(s.file, who), ofPlaces(s.file, who));
       wdRender(true);
+      $(`.of-srow[data-sid="${CSS.escape(id)}"] [data-act="of-sadd"]`)?.focus({preventScroll: true});
       return;
     }
     const pick = who => { const have = new Set(ofPicks(s.file, who)), more = ofOpen(s.file, who).filter(o => !have.has(o.id)).slice(0, ofLeft(s.file, who));
@@ -13102,6 +13208,14 @@
       S.wd.q = el.value; S.wd.limit = WD_PAGE;
       clearTimeout(S.wdT);
       S.wdT = setTimeout(() => { const m = $('#wd-items'), s = slotOf(S.slot); if (m && s) { m.innerHTML = wdList(s); wdButtons(s); } }, 160);
+    }
+    if (el.dataset.ofSq !== undefined) {        // Story outfits' search: only its list is drawn again, so nothing else moves
+      S.wd.ofSq = el.value;
+      clearTimeout(S.ofSqT);
+      S.ofSqT = setTimeout(() => {
+        const s = slotOf(S.slot), m = $('#of-story-list'), c = s && ofChar(s.file, S.wd.who);
+        if (m && c && !c.problem) m.innerHTML = ofStoryBody(s, c);
+      }, 160);
     }
     if (el.dataset.ofQ !== undefined) {
       S.wd.ofQ = el.value;

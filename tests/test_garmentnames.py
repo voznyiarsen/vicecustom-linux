@@ -26,7 +26,7 @@ import test_outfits as T
 ENGINE = pathlib.Path(__file__).resolve().parents[1] / 'engine'
 GEAR = ('weapon', 'weapon_kit', 'attachment', 'camo', 'finish')
 WARDROBE = [e for e in IC.ITEMS if e['k'] not in GEAR]
-PIECES = sorted({g for o in D.OUTFITS for g, _ in o['kits']})
+PIECES = sorted({g for o in D.OUTFITS if not o.get('story') for g, _ in o['kits']})   # the story outfits' (1.53.0): StoryPieces
 SRC = ('game', 'model', 'colour', 'described', 'tested', 'shop', 'name', 'costume', 'search', 'kind')
 # the only places that may read the table, all of them views for the page
 READERS = {'items.py': {'catalog'}, 'equip.py': {'resolve'}, 'outfiteditor.py': {'component'}, 'garments.py': {'build'},
@@ -51,6 +51,15 @@ class Coverage(unittest.TestCase):
         self.assertLessEqual(len(kind), 110)                    # 102 when generated: makeup, a few hairstyles and garments
         self.assertGreaterEqual(len(WARDROBE) - len(kind), 4490)
         self.assertEqual([g for g in PIECES if GN.parts(g)[4] == 'kind'], [])        # every outfit piece has a real name
+
+    def test_the_story_outfits_pieces_have_names(self):
+        """1.53.0: the story outfits' garments (the game's own looks) are named like the bundled ones, from the game's
+        story outfit parts ('drawn' and the rest); two drawables whose names the parts table can't read ('cs_raul_' and
+        's01_' prefixes) are only known by their kind."""
+        story = sorted({g for o in D.OUTFITS if o.get('story') for g, _ in o['kits']})
+        self.assertGreater(len(story), 600)
+        self.assertTrue(all(GN.parts(g) for g in story))
+        self.assertLessEqual(sum(1 for g in story if GN.parts(g)[4] == 'kind'), 2)
 
     def test_the_game_text_and_tested_labels_win(self):
         for e in WARDROBE:

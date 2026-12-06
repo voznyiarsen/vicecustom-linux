@@ -106,6 +106,8 @@ VERIFIED_SLOTS = {P.VEST_SLOT: 'the armour vest: worn in 3 game-written saves, b
 # tactical pants at another state (Bird in the Hand, 1.47.0) say nothing about Lucia's garments at that slot
 STATES_SEEN, STATES_SEEN_BY = {}, {}
 for _o in D.OUTFITS:
+    if _o.get('story'):                 # the game's own looks (1.53.0): their states are the Outfit editor's evidence only
+        continue
     for _g, _s in _o['kits']:
         _e = items.ITEMS.get(int(_g, 16))
         _sl = int(_e['s'], 16) if _e else NAMED_SLOT.get(int(_g, 16))

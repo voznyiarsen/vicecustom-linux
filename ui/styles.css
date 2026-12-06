@@ -1490,6 +1490,36 @@ button.w3e-wpic { cursor: pointer; }
 .of-ready { margin: var(--sg-space-4) 0; }
 .of-ready h4 { margin: 0 0 var(--sg-space-1); }
 .of-ready > .note { margin: 0 0 var(--sg-space-2); }
+/* Story outfits (1.53.0): collapsed chapter groups, mission headings inside, compact rows like Your outfit slots */
+.of-story { margin: var(--sg-space-5) 0 var(--sg-space-4); }
+.of-story h4 { margin: 0 0 var(--sg-space-1); }
+.of-story > .note { margin: 0 0 var(--sg-space-2); }
+#of-story-list { display: grid; gap: var(--sg-space-2); }
+.of-sgroup { border: 1px solid var(--sg-line-1); border-radius: var(--sg-radius-sm); background: var(--sg-surface-1); }
+.of-sgroup > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem var(--sg-space-3);
+  min-height: 2.5rem; padding: .45rem .75rem; cursor: pointer; list-style: none; }
+.of-sgroup > summary::-webkit-details-marker { display: none; }
+.of-sgroup > summary::before { content: "▸"; font-size: .8em; color: var(--sg-text-2); margin-inline-end: .2rem; }
+.of-sgroup[open] > summary::before { content: "▾"; }
+.of-sgroup > summary:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .of-sgroup > summary:hover { background: var(--sg-surface-3); } }
+.of-sgroup-name { flex: 1 1 auto; font-weight: 600; color: var(--sg-text-1); }
+.of-sgroup-meta { color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.of-sgroup-body { padding: 0 .75rem .75rem; }
+.of-sgroup-body:empty { display: none; }
+.of-sgroup-part + .of-sgroup-part { margin-top: var(--sg-space-3); }
+.of-sgroup-part h5 { margin: var(--sg-space-2) 0 var(--sg-space-1); font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.of-srow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem var(--sg-space-4);
+  padding: .5rem .75rem; border-radius: var(--sg-radius-sm); background: var(--sg-surface-2, var(--sg-surface-1)); border: 1px solid var(--sg-line-1); min-width: 0; }
+.of-srow.on { border-color: rgb(253 93 98 / .7); background: rgb(253 93 98 / .1); }
+.of-srow-main { display: grid; gap: .2rem; min-width: 0; flex: 1 1 16rem; overflow-wrap: anywhere; color: var(--sg-text-2); }
+.of-srow-title b { color: var(--sg-text-1); font-weight: 600; }
+.of-srow-state { color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.of-srow-state.is-on { color: var(--sg-text-1); }
+.of-srow > .of-card-preview { flex-basis: 100%; }
+.of-srow .of-tips { padding-inline-start: 0; }
+.of-tag-exp { color: var(--sg-sign-yellow-text); }
+.of-srow [aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 /* Outfit editor: the slot picker (the outfit worn now and the 11 outfit slots), the chosen slot's panel with its name,
    flag and garments (readable name first, the numbers, where it goes and the hash, which copies; how it is worn; Remove),
    the add-a-garment search, the slot's tools, and the bar that checks and undoes the changes. Built from the Wardrobe's

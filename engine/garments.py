@@ -234,7 +234,8 @@ def build():
     types, cats = _types(), _type_cat()
     cat = {e['id']: e for e in IC.ITEMS if e['k'] in ('clothing', 'piercing')}
     in_outfits, states = {}, {}
-    for o in D.OUTFITS:
+    bundled = [o for o in D.OUTFITS if not o.get('story')]       # the story outfits (1.53.0) are Saved outfits' own list
+    for o in bundled:
         for g, s in o['kits']:
             in_outfits.setdefault(g, []).append(o['id'])
             st = states.setdefault(g, [])
@@ -243,7 +244,7 @@ def build():
     extra = {'%08x' % h: n for h, n in equip.EXTRA_NAMES.items()}
     hides = {'%08x' % g: [w for w in ('lucia', 'jason') if g in equip.HIDES.get(w, {})] for x in equip.HIDES.values() for g in x}
     ids = sorted(set(cat) | set(in_outfits) | set(G.FOUND) | set(EVIDENCE) | set(hides))
-    who_of = {o['id']: o['who'] for o in D.OUTFITS}
+    who_of = {o['id']: o['who'] for o in bundled}
     out = []
     for h in ids:
         e = cat.get(h)
@@ -282,7 +283,7 @@ def build():
              'states': states.get(h, []), 'note': ev.get('note'),
              'hidesOutfit': hides.get(h, [])}                    # equip.HIDES: never written by the editors
         out.append({k: v for k, v in g.items() if v not in (None, [], False) or k in ('who', 'inCatalogue')})
-    outfits = [{'id': o['id'], 'who': o['who'], 'name': o['name'], 'slot': o['slot'], 'kits': o['kits']} for o in D.OUTFITS]
+    outfits = [{'id': o['id'], 'who': o['who'], 'name': o['name'], 'slot': o['slot'], 'kits': o['kits']} for o in bundled]
     slots = sorted({g['slot'] for g in out if g.get('slot')})
     return {'feature': FEATURE, 'garments': out, 'outfits': outfits, 'states': STATES, 'categories': list(CATEGORIES),
             'slots': {s: equip.SLOT_NAME.get(int(s, 16)) for s in slots},
