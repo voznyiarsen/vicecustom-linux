@@ -289,12 +289,12 @@
     save_no_police_variant: 'That police car isn’t one Save Garage can add for this model.',
     save_tracker_too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
     save_ps5_only: 'Recording optional tasks is offered on PS5 saves only.',
-    save_experimental_off: 'Recording optional tasks is an experiment: turn on “Include experiments” at the top of the Completion tab first.',
+    save_experimental_off: 'Recording optional tasks is an experiment: turn on “Include experiments” under Experiments on the Completion tab first.',
     save_task_refused: 'That task is a choice between options or a missable event, so Save Garage never records it.',
     save_task_unknown: 'Save Garage doesn’t know that task.',
     save_task_not_offered: 'That task isn’t on offer in this save yet.',
     save_task_withdrawn: 'That task was closed in this save: missed, or another option was taken.',
-    save_gang_experimental_off: 'Clearing gang operations is an experiment: turn on “Include experiments” at the top of the Completion tab first.',
+    save_gang_experimental_off: 'Clearing gang operations is an experiment: turn on “Include experiments” under Experiments on the Completion tab first.',
     save_gang_not_offered: 'That gang operation can’t be cleared this way: only operations you’ve found, with every item you’ve seen taken.',
     save_tracker_layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.',
     save_record_shared: 'That car shares its record with another vehicle, so Save Garage won’t remove it. Reload the page and try again.',
@@ -9343,6 +9343,68 @@
     return `<div class="callout danger">${parts}${picked ? ` <span>${esc(picked)}</span>` : ''}${why ? ` <span>${esc(why)}</span>` : ''} <span>Undo them, or reload the save.</span></div>`;
   }
 
+  // ---- 1.53.0 redesign of the tab (rd3-completion; CSS prefix cp3-). The owner: calm, simple, not overwhelming, and
+  // nothing hidden. It opens on the figure now and after the picks with one main action (Complete everything safe), then
+  // the checklist as five plain categories, a card each with its progress, done of total and one button, its lines folded
+  // under it with a search and a filter; the experiments in one marked part of their own; the other parts folded below,
+  // each with its state in its title. Every line, part, id, data-act and keep-key stays where Find a feature and the
+  // tests expect it.
+  //
+  // A refusal or a warning says what is wrong and how to fix it, next to the thing it is about (cp3Problem).
+  // TODO(pb-): once the shared problem card of rd3-errors (CSS prefix pb-) is merged, draw cp3Problem with it: every
+  // caller already passes what is wrong and how to fix it, as HTML, and is marked data-problem.
+  // (labels: the two headings, for a card that explains rather than refuses, such as a trophy that can't be set here)
+  const cp3Problem = (what, fix, cls = '', labels = ['What’s wrong:', 'How to fix it:']) => `<div class="cp3-problem${cls ? ' ' + cls : ''}" data-problem>${sign(cls === 'danger' ? 'danger' : 'caution')}<div>
+      <p><b>${labels[0]}</b> ${what}</p>${fix ? `<p><b>${labels[1]}</b> ${fix}</p>` : ''}</div></div>`;
+  const CP3_EARLY = 'This is usually because the save is early in the story. Play on, save in the game, and download the save again.';
+  // the checklist's lines in five plain categories (a line this list doesn't name goes by the game's own section)
+  const CP3_CATS = [
+    ['story', 'Story and side tasks', 'The story, optional tasks and gang operations.', ['story', 'optionaltasks', 'gangs']],
+    ['crime', 'Robberies and fencing', 'Bank jobs, stick ups, vaults, and goods sold to a fence.',
+      ['bankjobs', 'paydayloans', 'smashngrabs', 'stickups', 'vaults', 'narcotics', 'jewelry', 'markedbills', 'vehiclesfenced']],
+    ['collect', 'Collectibles', 'Cards, magazines, watches, scans and other things to find.',
+      ['cardsets', 'magazines', 'styles', 'kenton', 'waink', 'underwater', 'flamingos_or_playlists_1', 'flamingos_or_playlists_2']],
+    ['acts', 'Activities', 'Races, ranges, hoops, stunts, challenges and games.',
+      ['meditation', 'races', 'racechallenges', 'shootingranges', 'videogames', 'pool', 'minigolf', 'hoops', 'drones', 'stunts', 'challenges', 'bret']],
+    ['disc', 'Discovery', 'Vehicles, weapons and animals in the compendium.', ['vehicles', 'weapons', 'animals']]];
+  const CP3_SEC = {'STORY & TASKS': 'story', 'EXPLORATION & ACTIVITIES': 'acts', DISCOVERY: 'disc'};
+  const cp3Cat = l => CP3_CATS.find(c => c[3].includes(l.key))?.[0] || CP3_SEC[l.section] || 'acts';
+  const lineFull = l => !!(l && (l.done || (l.percent ?? 0) >= 100));
+  // a line a category's button completes: still open, not an experiment, readable and not held back
+  function cp3Safe(file, l) {
+    const p = LINE_PICK[l.key];
+    if (!p || lineFull(l) || EXP_LINES.has(l.key) || !lineReady(file, l.key) || lineHeld(file, l.key)) return false;
+    return p[0] !== 'stunts' || openStunts(file).length > 0;
+  }
+  // a category's button: its safe lines picked, or every pick in it taken back
+  async function cp3PickCat(file, cat, on) {
+    const lines = (S.comp[file]?.checklist?.lines || []).filter(l => cp3Cat(l) === cat);
+    let stunts = null;
+    for (const l of lines) {
+      if (on ? !cp3Safe(file, l) : !linePicked(file, l.key)) continue;
+      if (LINE_PICK[l.key][0] === 'stunts') { stunts = on ? openStunts(file) : []; continue; }
+      setLine(file, l.key, on);
+    }
+    if (stunts) await setStunts(file, stunts);                    // re-renders
+    else { S.mainKey = ''; renderMain(); renderPending(); renderCounts(); }
+  }
+  // each category's search and filter, per save: kept across redraws, applied to the lines in place
+  const CP3_VIEWS = new Map();
+  const cp3View = (file, cat) => { const k = file + '|' + cat; if (!CP3_VIEWS.has(k)) CP3_VIEWS.set(k, {q: '', f: ''}); return CP3_VIEWS.get(k); };
+  const cp3Shown = (v, text, state) => (!v.f || v.f === state) && (!v.q.trim() || text.includes(v.q.trim().toLowerCase()));
+  const cp3Count = (n, all) => `Showing ${nf.format(n)} of ${nf.format(all)} lines.`;
+  function cp3Filter(host) {
+    const v = cp3View(host.dataset.cp3File, host.dataset.cp3Cat), rows = $$('[data-cp3-name]', host);
+    let n = 0;
+    for (const li of rows) {
+      const on = cp3Shown(v, (li.dataset.cp3Name + ' ' + ($('.cp3-line-name', li)?.textContent || '')).toLowerCase(), li.dataset.cp3State);
+      li.hidden = !on; n += on ? 1 : 0;
+    }
+    for (const b of $$('[data-act="cp3-filter"]', host)) b.setAttribute('aria-pressed', String(b.dataset.value === v.f));
+    const c = $('[data-cp3-count]', host);
+    if (c) c.textContent = cp3Count(n, rows.length);
+  }
+
   function compSummary(s) {
     const C = S.comp[s.file], ck = C.checklist, P = S.preview[s.file] || {}, d = draftOf(s.file);
     const now = ck?.overall ? (ck.overall.stored ?? ck.overall.computed) : null;
@@ -9353,9 +9415,16 @@
     const w = v => `${Math.max(0, Math.min(100, v || 0))}%`;
     const failed = P.data && !P.data.ok && !P.busy ? (P.data.failed || []) : [];
     const exp = compExpOn(s.file);
-    // the notes under it: one short note with one More help (1.52.0, it was four notes in a row), what a pick does
-    // first; each part stays its own span, so each keeps its translation
-    return `<div class="comp-summary">
+    // what is picked so far, in plain words: the checklist lines, and whether other changes on this tab are picked too
+    const c = d.completion || {}, lines = (ck?.lines || []).filter(l => linePicked(s.file, l.key)).length;
+    const lineColl = ['cards', 'magazines', 'watches', 'scantargets', 'kenton', 'flamingoplaylists'];
+    const other = compCount(c, s.file) - partCount(c) - (c.awards ? 1 : 0) > 0 || !!(c.discovery || c.gyms || c.sidemissions || c.gangs?.clear_found?.length
+      || (c.challenges && c.challenges.categories !== 'all') || c.robberies?.lines?.includes('convenience') || (c.collectibles?.categories || []).some(k => !lineColl.includes(k)));
+    const wait = lines || other ? `${lines ? `<span>Lines picked: ${nf.format(lines)}.</span> ` : ''}${other ? '<span>Other changes are picked further down this page.</span> ' : ''}<span>Save edits to apply them.</span>`
+      : '<span>Nothing picked yet.</span>';
+    // the notes under it: one short note with one More help (1.52.0), what a pick does first; the notes on the
+    // experiments are under Experiments (cp3Exp). Each part stays its own span, so each keeps its translation
+    return `<div class="comp-summary cp3-hero">
         <div class="nums">
           <div><span class="lbl">100% completion now</span><span class="big">${pct(now)}</span></div>
           <div class="after${picks ? '' : ' muted'}"><span class="lbl">After your picks</span><span class="big">${!picks ? '–' : P.busy ? '…' : pct(after)}</span>
@@ -9363,33 +9432,50 @@
         </div>
         <div class="meter" role="img" aria-label="${now == null ? '' : `${nf2.format(now)}% now${after != null ? `, ${nf2.format(after)}% after your picks` : ''}`}">
           <span class="now" style="width:${w(now)}"></span>${after != null && after > now ? `<span class="gain" style="inset-inline-start:${w(now)};width:${w(after - now)}"></span>` : ''}</div>
-        <div class="row">
-          <button class="btn primary" data-act="pick-all">Pick everything that can be done</button>
+        <p class="cp3-wait${lines || other ? ' is-on' : ''}">${wait}</p>
+        <div class="cp3-main">
+          <button class="btn primary" data-act="pick-all">${exp ? 'Complete everything, experiments included' : 'Complete everything safe'}</button>
           ${picks ? '<button class="btn" data-act="pick-none">Clear picks</button>' : ''}
-          <label class="toggle small exp-switch"><input type="checkbox" role="switch" data-act="pick-exp" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <span>Include experiments (Bret’s decks, book swaps, magazine styles, cocaine flamingos)</span>${expMark()}</label>
         </div>
+        <p class="cp3-sub">${exp ? 'Experiments are on, so this picks them too. Turn them off under Experiments to pick only what is tested.'
+          : 'Safe means tested on a PS5. Experiments stay off unless you turn them on under Experiments.'}</p>
         ${P.data && !P.data.ok && !P.busy ? previewFailureCallout(failed, P.data.detail, d) : ''}
-        <p class="note clamp comp-notes"><span>Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</span> <span>Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</span> <span>Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</span> <span>The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.</span></p>
+        <p class="note clamp comp-notes"><span>Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</span> <span>Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</span></p>
       </div>`;
   }
 
-  function lineRow(s, l, a) {
+  // a line held back on this save (collectibles2 scan_gate: the 146 scan targets hold the wrecks Wyman's Classic Car
+  // Collection waits for): what is wrong, and what the save still waits for
+  function heldProblem(file, key) {
+    const code = lineHeld(file, key), p = LINE_PICK[key];
+    if (code !== 'mission_scans') return cp3Problem(esc(ERR['save_' + code] || ERR.save_layout_changed), '');
+    const cat = (S.comp[file]?.collectibles?.categories || []).find(c => c.key === p?.[1]) || {};
+    const g = cat.scanGate || {}, wait = g.waitingFor || [], cars = Object.values(g.wymanCars || {}).filter(Boolean).length;
+    const fix = wait.includes('story') && wait.includes('wyman') ? `Finish the story and collect all five of Wyman’s cars in the game (${cars} of 5 so far), then download the save again.`
+      : wait.includes('story') ? 'Finish the story in the game, then download the save again.'
+      : `Collect all five of Wyman’s cars in the game (${cars} of 5 so far), then download the save again.`;
+    return cp3Problem(esc('Some of these scans are the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones. Marking them all now can leave that mission stuck.'), esc(fix));
+  }
+
+  function lineRow(s, l, a, v) {
     const money = l.of != null && l.of >= 1000;
     const fmt = (v, of) => of == null ? (typeof v === 'number' ? nf2.format(v) + '%' : '') : money ? `$${nf.format(v)} of $${nf.format(of)}` : `${nf.format(v)} of ${nf.format(of)}`;
     const p = LINE_PICK[l.key], picked = linePicked(s.file, l.key), exp = EXP_LINES.has(l.key);
-    const full = l.done || (l.percent ?? 0) >= 100;
+    const full = lineFull(l);
     const raise = p?.[0] === 'act' && canRaise((S.comp[s.file].activities2?.lines || []).find(x => x.key === p[1]));
     // a done line the same pick would still change (an older version completed it; reapply.py): Apply again picks it
     const again = full && !raise && lineReady(s.file, l.key) && S.comp[s.file].again?.[l.key];
-    let act;
+    // the tag beside a pick: the one Experimental mark, or a line not tested yet (every other line is tested on a PS5)
+    const tag = exp ? expMark() : TESTED_LINES.has(l.key) ? '' : '<small class="untested">Not tested on a PS5 yet</small>';
+    let act = '', prob = '';
     if (full && raise) act = `<button class="btn small pick${picked ? ' on' : ''}" data-act="line-pick" data-line="${esc(l.key)}" aria-pressed="${picked}">${picked ? 'Picked' : 'Raise to gold'}</button>`;
     else if (again && picked) act = `<button class="btn small pick on" data-act="line-pick" data-line="${esc(l.key)}" aria-pressed="true">Picked</button><small class="tested">Will be applied again.</small>`;
     else if (again) act = `<span class="done-mark">Done, can be updated</span> <button class="btn small" data-act="line-again" data-line="${esc(l.key)}">Apply again</button><small class="tested">This version of Save Garage writes more for this line.</small>`;
     else if (full) act = '<span class="done-mark">Done</span>';
     else if (!p) act = `<span class="why">${esc(LINE_WHY[l.key] || 'Not possible from the save yet.')}</span>`;
-    else if (!lineReady(s.file, l.key)) act = '<span class="why">This part of the save can’t be read yet.</span>';
-    else if (lineHeld(s.file, l.key)) act = `<span class="why">${esc(ERR['save_' + lineHeld(s.file, l.key)] || ERR.save_layout_changed)}</span>`;
-    else act = `<button class="btn small pick${picked ? ' on' : ''}" data-act="line-pick" data-line="${esc(l.key)}" aria-pressed="${picked}">${picked ? 'Picked' : exp ? 'Try it' : 'Complete'}</button>${exp ? '<small>Experiment</small>' : ''}${TESTED_LINES.has(l.key) ? '<small class="tested">Tested on PS5</small>' : ''}`;
+    else if (!lineReady(s.file, l.key)) prob = cp3Problem(esc('This part of the save can’t be read yet.'), esc(CP3_EARLY));
+    else if (lineHeld(s.file, l.key)) prob = heldProblem(s.file, l.key);
+    else act = `<button class="btn small pick${picked ? ' on' : ''}" data-act="line-pick" data-line="${esc(l.key)}" aria-pressed="${picked}">${picked ? 'Picked' : exp ? 'Try it' : 'Complete'}</button>${tag}`;
     const moved = a && a.value !== l.value;
     // 1.52.0 (#124): the races', drones' and ranges' own records only go into pools the game has made, which it does
     // when that series or range is first opened; say how many aren't there yet, so a line doesn't read complete in the
@@ -9397,32 +9483,61 @@
     const al = p?.[0] === 'act' ? (S.comp[s.file].activities2?.lines || []).find(x => x.key === p[1]) : null;
     const absent = Array.isArray(al?.records) ? al.records.filter(r => r && r.present === false).length : 0;
     const notYet = absent && (full || picked) ? `<small class="tested">${absent === 1 ? `1 of ${al.records.length} of its record lists isn’t in this save yet.` : `${nf.format(absent)} of ${al.records.length} of its record lists aren’t in this save yet.`} The game makes each one when you first open that race series or range. Open them in the game, save, download again and use Apply again.</small>` : '';
+    // the card sets line fills the checklist only (collectibles2: no card items), which the trophy doesn't count
+    const hint = l.key === 'cardsets' && !full ? `<p class="cp3-hint">${sign('caution')}<span>This fills the checklist line only. You don’t get the cards, and the Don’t Touch My Deck trophy won’t count them. For that trophy, collect the cards in the game.</span></p>` : '';
     const pctNow = Math.max(0, Math.min(100, l.percent ?? 0)), pctAfter = moved ? Math.max(0, Math.min(100, a.percent ?? 0)) : pctNow;
-    return `<tr class="${picked ? 'picked' : ''}${full ? ' full' : ''}">
-        <td class="key">${esc(sentence(l.label))}${l.grade === 'partial' ? '<small>Only part of this can be done here.</small>' : ''}
-          <span class="mini" aria-hidden="true"><span style="width:${pctNow}%"></span>${pctAfter > pctNow ? `<span class="add" style="inset-inline-start:${pctNow}%;width:${pctAfter - pctNow}%"></span>` : ''}</span></td>
-        <td class="num">${fmt(l.value, l.of)}${moved ? `<small class="after">${fmt(a.value, a.of)} after</small>` : ''}${itemsChip(l)}</td>
-        <td class="num">${l.weight}%</td><td class="act">${act}${notYet}</td></tr>`;
+    const name = sentence(l.label), state = full ? 'done' : 'left';
+    return `<li class="cp3-line${picked ? ' is-picked' : ''}${full ? ' is-done' : ''}" data-cp3-name="${esc(name.toLowerCase())}" data-cp3-state="${state}"${v && !cp3Shown(v, name.toLowerCase(), state) ? ' hidden' : ''}>
+        <div class="cp3-line-main"><span class="cp3-line-name">${esc(name)}</span>${l.grade === 'partial' ? '<small>Only part of this can be done here.</small>' : ''}
+          <span class="mini" aria-hidden="true"><span style="width:${pctNow}%"></span>${pctAfter > pctNow ? `<span class="add" style="inset-inline-start:${pctNow}%;width:${pctAfter - pctNow}%"></span>` : ''}</span>
+          <span class="cp3-line-meta"><span class="num">${fmt(l.value, l.of)}</span>${moved ? `<small class="after">${fmt(a.value, a.of)} after</small>` : ''}<small class="cp3-worth">Worth ${l.weight}%</small>${itemsChip(l)}</span></div>
+        <div class="cp3-line-act">${act}${notYet}</div>${hint}${prob}</li>`;
   }
 
   // whether the items behind a line (records, map flags, per-item rows) agree with it (checklist.py itemsAgree): shown on
   // lines with some progress, and always where they don't
   const itemsChip = l => l.itemsAgree === false ? '<small class="ia bad">Set without its items</small>'
     : !(l.value > 0 || (l.percent ?? 0) > 0) ? '' : l.itemsAgree === true ? '<small class="ia ok">Items agree</small>' : '<small class="ia">Can’t be checked</small>';
+  // the checklist as five category cards; a card opened to its lines takes the whole row
   function checklistSections(s) {
     const C = S.comp[s.file], ck = C.checklist, P = S.preview[s.file] || {};
-    if (!ck?.lines) return '<div class="callout danger">This save’s 100% checklist can’t be read, so the lines below can’t be shown. The parts further down still work.</div>';
+    if (!ck?.lines) return cp3Problem(esc('This save’s 100% checklist can’t be read, so the lines below can’t be shown. The parts further down still work.'),
+      esc('Download the save from your PS5 again and open it here once more.'), 'danger');
     const bad = (ck.items?.disagree || []).length;
     const set = !bad ? '' : `<div class="callout">${bad === 1 ? '1 line was set without the items behind it.' : `${nf.format(bad)} lines were set without the items behind them.`}</div>`;
     const after = P.data?.ok && !P.busy ? Object.fromEntries(P.data.lines.map(l => [l.key, l])) : {};
-    const secs = [...new Set(ck.lines.map(l => l.section))];
-    return set + secs.map(sec => {
-      const lines = ck.lines.filter(l => l.section === sec);
-      const done = lines.filter(l => l.done || (l.percent ?? 0) >= 100).length;
-      return `<div class="group"><div class="section-head"><h3>${esc(sentence(sec).replace(' & ', ' and '))}</h3><span class="note">${done} of ${lines.length} lines done</span></div>
-        <table class="raw ck"><thead><tr><th>Line</th><th class="num">In this save</th><th class="num">Worth</th><th><span class="vh">Complete</span></th></tr></thead>
-          <tbody>${lines.map(l => lineRow(s, l, after[l.key])).join('')}</tbody></table></div>`;
+    const cards = CP3_CATS.map(([key, title, blurb]) => {
+      const lines = ck.lines.filter(l => cp3Cat(l) === key), n = lines.length;
+      if (!n) return '';
+      const wsum = lines.reduce((t, l) => t + (l.weight || 0), 0);
+      const pc = l => Math.max(0, Math.min(100, l.percent ?? (lineFull(l) ? 100 : 0)));
+      const avg = get => wsum ? lines.reduce((t, l) => t + (l.weight || 0) * pc(get(l)), 0) / wsum : lines.reduce((t, l) => t + pc(get(l)), 0) / n;
+      const now = avg(l => l), aft = avg(l => after[l.key] || l);
+      const done = lines.filter(lineFull).length, doneAfter = lines.filter(l => lineFull(after[l.key] || l)).length;
+      const open = lines.filter(l => cp3Safe(s.file, l) && !linePicked(s.file, l.key)), picked = lines.filter(l => linePicked(s.file, l.key));
+      const act = open.length ? `<button class="btn cp3-do" data-act="cp3-cat" data-cat="${key}" data-value="on">${open.length === 1 ? 'Complete 1 line' : `Complete ${nf.format(open.length)} lines`}</button>`
+        : picked.length ? `<button class="btn cp3-do" data-act="cp3-cat" data-cat="${key}" data-value="off">Undo</button>`
+        : done === n ? '<span class="done-mark">All done</span>'
+        : '<span class="cp3-none">Nothing here is safe to set from the save. Open the lines to see why.</span>';
+      const v = cp3View(s.file, key);
+      const rows = lines.map(l => lineRow(s, l, after[l.key], v)).join('');
+      const shown = lines.filter(l => cp3Shown(v, sentence(l.label).toLowerCase(), lineFull(l) ? 'done' : 'left')).length;
+      const seg = (val, label) => `<button type="button" class="btn small" data-act="cp3-filter" data-cat="${key}" data-value="${val}" aria-pressed="${v.f === val}">${label}</button>`;
+      const tools = n > 5 ? `<div class="finder cp3-finder"><span class="search">${ic('search')}<input type="search" id="cp3-q-${key}" data-cp3-q placeholder="Search these lines" aria-label="Search these lines" value="${esc(v.q)}" autocomplete="off" spellcheck="false"></span>
+          <div class="cp3-seg" role="group" aria-label="Which lines to show">${seg('', 'All')}${seg('left', 'Left to do')}${seg('done', 'Done')}</div></div>
+        <p class="cp3-count" data-cp3-count role="status" aria-live="polite">${cp3Count(shown, n)}</p>` : '';
+      const r1 = x => Math.round(x);
+      return `<section class="cp3-card${picked.length ? ' is-picked' : ''}${done === n ? ' is-done' : ''}" aria-labelledby="cp3-h-${key}">
+          <div class="cp3-card-head"><h3 id="cp3-h-${key}">${title}</h3><span class="cp3-of">${nf.format(done)} of ${nf.format(n)} done</span></div>
+          <p class="cp3-desc">${blurb}</p>
+          <div class="cp3-bar" role="img" aria-label="${r1(now)}% now${aft > now ? `, ${r1(aft)}% after your picks` : ''}"><span class="now" style="width:${now}%"></span>${aft > now ? `<span class="gain" style="inset-inline-start:${now}%;width:${aft - now}%"></span>` : ''}</div>
+          ${doneAfter > done ? `<p class="cp3-gain">${nf.format(doneAfter)} of ${nf.format(n)} done after your picks.</p>` : ''}
+          <div class="cp3-act">${act}${picked.length ? `<span class="cp3-picked">${nf.format(picked.length)} picked. Save edits to apply them.</span>` : ''}</div>
+          <details class="cp3-lines" data-keep="cp3-${key}" ${S.keep['cp3-' + key] ? 'open' : ''}><summary>${ic('chevron-down')}<span>See each line (${nf.format(n)})</span></summary>
+            <div class="cp3-lines-body" data-cp3-file="${esc(s.file)}" data-cp3-cat="${key}">${tools}<ul class="cp3-list">${rows}</ul></div></details>
+        </section>`;
     }).join('');
+    return set + `<div class="cp3-cards">${cards}</div>`;
   }
 
   function stuntGroups(s) {
@@ -9458,6 +9573,7 @@
   const ME_EXP = {noPawsClause: ['Re-offering it puts back what the save held before you met Chase: it removes the five flags the game wrote when the police killed him and the three records that mark the encounter as over, and restores the one that waits for it. Nothing else in the save changes: the news article and the furry account’s post stay.',
                                  'The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.',
                                  'Found with dewrano’s saves from before and after the encounter. Not tested on a PS5 yet.']};
+  const ME_NO_FIX = 'There is no fix from the save yet. A later version of Save Garage may add one.';
   const ME_AGAIN = {noPawsClause: 'Re-offered already in this save: the records that mark the encounter as over are cleared.'};
   const ME_STATE = {not_reached: 'The post hasn’t appeared in this save yet, so there’s nothing to re-offer.',
                     opened: 'This post is already marked read in this save.',
@@ -9490,17 +9606,17 @@
         + (ME_EXP[ev.key] || []).map(x => `<span class="note">${esc(x)}</span>`).join('')
         + (picked ? (post ? `<fieldset class="me-modes"><legend class="vh">Which value to write</legend>${meMode(ev, 'read', mode)}${meMode(ev, 'delivered', mode)}</fieldset>` : '')
           + `<span class="note">Will be re-offered. Save edits to apply it.</span>` : '');
-      else body = `<span class="why">${esc((state === 'done' && ME_DONE[ev.key]) || ME_STATE[state] || ME_STATE.unknown)}</span>`
-        + (!post && state === 'missed' ? `<span class="note">${esc(!exp || ev.reason === 'not_working' ? 'Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.'
-          : ev.alreadyOn ? ME_AGAIN[ev.key] || '' : ERR.save_event_layout)}</span>` : '');
+      else if (state === 'missed') {   // missed, and no way back from the save: what is wrong, and what can be done
+        const [why, fix] = post ? [ME_POST_STATE.missed, ME_NO_FIX] : !exp || ev.reason === 'not_working' ? ['Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.', ME_NO_FIX]
+          : ev.alreadyOn ? [ME_AGAIN[ev.key] || '', ME_EXP[ev.key]?.[1] || ''] : [ERR.save_event_layout, 'Download the save from your PS5 again and open it here once more.'];
+        body = cp3Problem(post ? `<span>${esc(why)}</span>` : `<span>${esc(ME_STATE.missed)}</span>${why ? ` <span>${esc(why)}</span>` : ''}`, esc(fix));
+      } else body = `<span class="why">${esc((state === 'done' && ME_DONE[ev.key]) || ME_STATE[state] || ME_STATE.unknown)}</span>`;
       const tag = can ? ` ${riskTag(ev.status === 'tested' || ME_TESTED[ev.key] ? 'tested' : exp ? 'experimental' : 'untested')}` : '';
-      return `<div class="field me-event" data-state="${esc(state)}"><div class="name"><span data-no-i18n>${esc(ev.name)}</span>${tag}<span class="help">${esc(ME_HELP[ev.key] || '')}</span>${ME_NAME[ev.key] ? `<span class="help">${esc(ME_NAME[ev.key])}</span>` : ''}${can && ME_TESTED[ev.key] ? `<span class="help">${esc(ME_TESTED[ev.key])}</span>` : ''}</div>
+      return `<div class="field me-event" data-state="${esc(state)}"><div class="name"><span data-no-i18n>${esc(ev.name)}</span>${tag}<span class="help">${esc(ME_HELP[ev.key] || '')}</span>${ME_NAME[ev.key] ? `<details class="cp3-details"><summary>Show details</summary><p class="help">${esc(ME_NAME[ev.key])}</p></details>` : ''}${can && ME_TESTED[ev.key] ? `<span class="help">${esc(ME_TESTED[ev.key])}</span>` : ''}</div>
           <div class="inputs">${body}</div></div>`;
     };
     return `<div class="group"><div class="section-head"><h3>Missed events</h3>${riskTag('tested')}
-        <p>Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.</p>
-        <p>Confirmed in game, including on a save already past the story, where the activity normally can’t be started again. The method was found by eversi1ver on a GTA forum, and Kumima wrote up the steps in issue #68.</p>
-        <p>Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.</p></div>
+        <p><span>Re-offer a time-limited side activity that can no longer be started, by marking its announcement post read in the save.</span> <span>Confirmed in game, including on a save already past the story, where the activity normally can’t be started again. The method was found by eversi1ver on a GTA forum, and Kumima wrote up the steps in issue #68.</span> <span>Other missable events are listed too, so you can see what this save missed. Only an event with a switch can be brought back.</span></p></div>
         <div class="fields">${C.events.map(card).join('')}</div>
         <p class="note">Only the post’s state is changed, not the murals, code, car or garage: you play the activity in the game.</p></div>`;
   }
@@ -9524,17 +9640,17 @@
     const d = draftOf(s.file).completion.storyFixes || {};
     const card = f => {
       const picked = !!d[f.key], can = !!f.canFix;
-      let body = `<span class="${can ? 'note' : 'why'}">${esc(SF_STATE[f.state] || SF_STATE.unknown)}</span>`;
+      let body = f.state === 'no_sign' && !can ? cp3Problem(esc('This save doesn’t show the known sign of this bug, so the fix isn’t offered.'), esc('The call may still come: play as Lucia for a few minutes.'))
+        : `<span class="${can ? 'note' : 'why'}">${esc(SF_STATE[f.state] || SF_STATE.unknown)}</span>`;
       if (can) body += (f.photoShoot === false ? `<span class="note">Photo/Shoot isn’t done in this save yet. Guides say Raul calls after it and after Abe’s fee is paid, so finish those first if you can.</span>` : '')
         + `<label class="toggle"><input type="checkbox" role="switch" data-act="sf-pick" data-fix="${esc(f.key)}" ${picked ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Fix this</label>`
-        + `<span class="note">${esc(SF_WHAT[f.key] || '')}</span>`
+        + (SF_WHAT[f.key] ? `<details class="cp3-details"><summary>Show details</summary><p class="note">${esc(SF_WHAT[f.key])}</p></details>` : '')
         + (picked ? `<span class="note">Will be fixed. Save edits to apply it.</span><span class="note">${esc(SF_AFTER[f.key] || '')}</span>` : '');
       return `<div class="field sf-fix" data-state="${esc(f.state)}"><div class="name"><span>${esc(f.name)}</span>${can ? ` ${riskTag(f.status === 'reported' ? 'reported' : 'experimental')}` : ''}<span class="help">${esc(SF_HELP[f.key] || '')}</span></div>
           <div class="inputs">${body}</div></div>`;
     };
     return `<div class="group"><div class="section-head"><h3>Story fixes</h3>${riskTag('experimental')}
-        <p>Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.</p>
-        <p>Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.</p></div>
+        <p><span>Repair a known story softlock in the save. A fix is only offered when this save shows the sign of that bug.</span> <span>Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.</span></p></div>
         <div class="fields">${(C.fixes || []).map(card).join('')}</div></div>`;
   }
 
@@ -9543,9 +9659,9 @@
   // the watch out of the wardrobe so the pickup can give it again. GET /api/completion carries 'hideoutWatches'; picks
   // go in draftOf(file).completion.hideoutWatches as {locations: [stats owner]}, and change no 100% line. A hideout is
   // only offered when the save shows the sign: its watch slot not taken and the watch already owned ('canRepair').
-  const HW_WHY = {no_garment: 'A Novak watch is left here. The game has no Novak watch to wear, so there is nothing to remove for it.',
-                  worn: 'The watch to remove is being worn. Take it off at a wardrobe in the game first, then save there.',
-                  not_owned: 'The watch this hideout gives isn’t in the wardrobe, so there is nothing to remove. Pick it up in the game.'};
+  const HW_WHY = {no_garment: ['A Novak watch is left here, and the game has no Novak watch to wear, so there is nothing to remove for it.', 'Pick the watch up in the game.'],
+                  worn: ['The watch to remove is being worn.', 'Take it off at a wardrobe in the game, save there, then download the save again.'],
+                  not_owned: ['The watch this hideout gives isn’t in the wardrobe, so there is nothing to remove.', 'Pick it up in the game.']};
   function hideoutWatches(s) {
     const C = S.comp[s.file].hideoutWatches;
     if (!C) return '<p class="note">This part of the save can’t be read yet.</p>';
@@ -9555,7 +9671,7 @@
     const names = gs => gs.map(g => `${who(g.who)}: ${g.label || g.name}`).join('; ');
     const card = x => {
       let body;
-      if (!x.canRepair) body = `<span class="why">${esc(HW_WHY[x.why] || HW_WHY.not_owned)}</span>`;
+      if (!x.canRepair) { const [what, fix] = HW_WHY[x.why] || HW_WHY.not_owned; body = cp3Problem(esc(what), esc(fix)); }
       else if (x.basis === 'bulk') {   // the watch isn't mapped: each candidate is a choice of its own, unticked
         const mine = new Set(D?.watches?.[x.owner] || []);
         body = `<span class="note">${esc(`Which watch this hideout gives isn’t known yet. These ${nf.format(x.garments.length)} ${x.item.replace(/ Watch$/, '')} watches came from a bulk add and one of them is probably it. Tick the ones to remove; none is removed unless you tick it.`)}</span>`
@@ -9575,8 +9691,7 @@
     };
     const list = C.locations || [];
     return `<div class="group"><div class="section-head"><h3>Gang hideout watches</h3>${riskTag('experimental')}
-        <p>For a gang hideout that keeps saying its key items aren’t all collected when only a luxury watch is left (issue #116). The pickup seems not to count when the character already owns that watch, usually from Add everything in the Wardrobe of an older Save Garage. This takes that watch out of the wardrobe, so picking it up in the hideout can give it again.</p>
-        <p>Experimental: not tested on a PS5. Only the watch garments are removed; the gang operation itself isn’t changed. Watches from hideouts already looted, Jason’s watch from the Halifax mission and watches known to come from a luxury watch collectible are kept (${nf.format((C.keep || []).length)} in this save). Keep a copy of this save.</p></div>
+        <p><span>For a gang hideout that keeps saying its key items aren’t all collected when only a luxury watch is left (issue #116). The pickup seems not to count when the character already owns that watch, usually from Add everything in the Wardrobe of an older Save Garage. This takes that watch out of the wardrobe, so picking it up in the hideout can give it again.</span> <span>Experimental: not tested on a PS5. Only the watch garments are removed; the gang operation itself isn’t changed. Watches from hideouts already looted, Jason’s watch from the Halifax mission and watches known to come from a luxury watch collectible are kept (${nf.format((C.keep || []).length)} in this save). Keep a copy of this save.</span></p></div>
         <div class="fields">${list.length ? list.map(card).join('') : '<p class="note">No hideout in this save has a luxury watch left to pick up.</p>'}</div></div>`;
   }
 
@@ -9586,6 +9701,24 @@
   // of the checklist line), only with "Include experiments" on.
   const GC_WHY = {not_found: n => `${n} not found yet`, items_left: n => `${n} with an item you’ve seen there not taken yet`,
                   no_record: n => `${n} the game has no record of yet`, out_of_step: n => `${n} whose records don’t agree`};
+  // the operations not offered, by why, each kind saying what is wrong and what to do; a hideout left only with a luxury
+  // watch says what the 1.52.1 brand rule needs (gangs.py _watch116: both characters own every watch of its brand)
+  function gangHeld(s, locs, held) {
+    const n = Object.values(held).reduce((t, x) => t + x, 0);
+    if (!n) return '';
+    const list = k => locs.filter(x => !x.canClear && x.counted !== false && x.clearWhy === k);
+    const names = xs => `<span data-no-i18n>${xs.map(x => esc(x.label || x.owner || x.id)).join(', ')}</span>`;
+    const left = x => (x.items || []).filter(i => i.item && !i.taken).map(i => i.item);
+    const watchOnly = x => { const l = left(x); return l.length > 0 && l.every(i => / Watch$/.test(i)); };
+    const pb = [];
+    if (list('not_found').length) pb.push(cp3Problem(`<span>Not found yet:</span> ${names(list('not_found'))}.`, esc('Go there in the game until it shows as found on the map, then download the save again.')));
+    for (const x of list('items_left')) pb.push(cp3Problem(`${names([x])}: <span>${watchOnly(x) ? 'only a luxury watch you’ve seen there isn’t taken yet:' : 'something you’ve seen there isn’t taken yet:'}</span> <span data-no-i18n>${esc(left(x).join(', '))}</span>.`,
+      esc(watchOnly(x) ? 'Pick it up in the game. If the game won’t count it because you already own that watch, Lucia and Jason both need to own every watch of its brand the game hands out (Wardrobe and gear). Then this can clear it.'
+        : 'Take it in the game, then download the save again.')));
+    if (list('no_record').length) pb.push(cp3Problem(`<span>The game has no record of these yet:</span> ${names(list('no_record'))}.`, esc('Play them in the game. Save Garage can only clear an operation the game has a record of.')));
+    if (list('out_of_step').length) pb.push(cp3Problem(`<span>Their records don’t agree, so they’re left alone:</span> ${names(list('out_of_step'))}.`, esc('Clear them in the game.')));
+    return `<details class="cp3-details cp3-why" data-keep="compGangsWhy" ${S.keep.compGangsWhy ? 'open' : ''}><summary>${n === 1 ? 'Why 1 isn’t offered' : `Why ${nf.format(n)} aren’t offered`}</summary>${pb.join('')}</details>`;
+  }
   function gangClear(s) {
     const g = S.comp[s.file].gangs, exp = compExpOn(s.file), picked = new Set(draftOf(s.file).completion.gangs?.clear_found || []);
     const byGang = Object.fromEntries((g.gangs || []).map(x => [x.key, x.name]));
@@ -9593,13 +9726,9 @@
     const held = {};
     for (const x of locs) if (!x.canClear && x.counted !== false && GC_WHY[x.clearWhy]) held[x.clearWhy] = (held[x.clearWhy] || 0) + 1;
     const head = `<div class="section-head"><h3>Clear gang operations already found</h3>${riskTag('nexus')}
-        <p>Clears gang operations you’ve found but not cleared, the way the game records a cleared one: in the operation’s own record, on the map and in the stats, with the gang counters worked out again. Each one counts towards GANG OPERATIONS CLEARED.</p>
-        <p>Only operations the game already has a record of, that you’ve found, and where every item you’ve seen is taken. Valuables there you haven’t found yet aren’t given. A hideout stuck on a luxury watch you already own (issue #116) is included: its watch is marked as picked up, and the watch stays in your wardrobe.</p>
-        <p>That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.</p>
-        <p>Tested on a PS5 by NexusRisen: the save loads and the three places stay in step. Not tested: the map icons, and whether the operation’s weapons, vehicles or the Pest Control trophy still come. Keep a copy of the save.</p></div>`;
-    const why = Object.entries(held).map(([k, n]) => `<li>${esc(GC_WHY[k](nf.format(n)))}</li>`).join('');
-    const foot = why ? `<p class="note">Not offered here:</p><ul class="note">${why}</ul>` : '';
-    if (!exp) return `<div class="group">${head}<p class="why">Turn on “Include experiments” at the top of this tab to use it.</p>${foot}</div>`;
+        <p><span>Clears gang operations you’ve found but not cleared, the way the game records a cleared one: in the operation’s own record, on the map and in the stats, with the gang counters worked out again. Each one counts towards GANG OPERATIONS CLEARED.</span> <span>Only operations the game already has a record of, that you’ve found, and where every item you’ve seen is taken. Valuables there you haven’t found yet aren’t given. A hideout stuck on a luxury watch you already own (issue #116) is included: its watch is marked as picked up, and the watch stays in your wardrobe.</span> <span>That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.</span> <span>Tested on a PS5 by NexusRisen: the save loads and the three places stay in step. Not tested: the map icons, and whether the operation’s weapons, vehicles or the Pest Control trophy still come. Keep a copy of the save.</span></p></div>`;
+    const foot = gangHeld(s, locs, held);
+    if (!exp) return `<div class="group">${head}${cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on “Include experiments” above.'))}${foot}</div>`;
     if (!offered.length) return `<div class="group">${head}<p class="note">No gang operation in this save can be cleared this way.</p>${foot}</div>`;
     const row = x => `<label class="opt-row ot-row"><input type="checkbox" data-gc-loc="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''}>
         <span class="opt-text"><span data-no-i18n>${esc(x.label || x.owner || x.id)}</span><small data-no-i18n>${esc(byGang[x.gang] || x.gang || '')}</small>${x.watch116 ? '<small>Its luxury watch is marked as picked up (issue #116).</small>' : ''}</span></label>`;
@@ -9621,11 +9750,9 @@
     const exp = compExpOn(s.file), pick = draftOf(s.file).completion.sidemissions, picked = new Set(pick?.tasks || []);
     const offered = (C.tasks || []).filter(x => x.state === 'offered');
     const head = `<div class="section-head"><h3>Record optional tasks as done</h3>${riskTag('nexus')}
-        <p>Marks optional tasks this save has on offer as done, the way the game records a finished one: the task’s record, its objective and its map pin. Each one counts towards OPTIONAL TASKS COMPLETED.</p>
-        <p>Only tasks the game recorded in game-written saves are listed, and only those this save offers now. Choice tasks, where taking one option closes the others, and the events under Missed events are never written.</p>
-        <p>Tested on a PS5 by NexusRisen: the save loads and plays. Not tested: whether the game still offers a recorded task, gives its reward, or carries on a side-mission strand. Keep a copy of the save.</p></div>
+        <p><span>Marks optional tasks this save has on offer as done, the way the game records a finished one: the task’s record, its objective and its map pin. Each one counts towards OPTIONAL TASKS COMPLETED.</span> <span>Only tasks the game recorded in game-written saves are listed, and only those this save offers now. Choice tasks, where taking one option closes the others, and the events under Missed events are never written.</span> <span>Tested on a PS5 by NexusRisen: the save loads and plays. Not tested: whether the game still offers a recorded task, gives its reward, or carries on a side-mission strand. Keep a copy of the save.</span></p></div>
       <p class="note">${n('done')} done, ${n('offered')} on offer now, ${n('not_offered')} not offered yet, ${nf.format((C.count?.withdrawn || 0) + (C.count?.refused || 0))} closed in this save.</p>`;
-    if (!exp) return `<div class="group">${head}<p class="why">Turn on “Include experiments” at the top of this tab to use it.</p></div>`;
+    if (!exp) return `<div class="group">${head}${cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on “Include experiments” above.'))}</div>`;
     if (!offered.length) return `<div class="group">${head}<p class="note">This save has no optional task on offer that Save Garage can record.</p></div>`;
     const row = x => `<label class="opt-row ot-row"><input type="checkbox" data-ot-task="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''}>
         <span class="opt-text"><span data-no-i18n>${esc(x.title || x.id)}</span><small>${esc(OT_KIND[x.kind] || '')}</small></span></label>`;
@@ -9635,25 +9762,52 @@
       <div class="ot-list">${offered.map(row).join('')}</div></div>`;
   }
 
+  // a fold of the tab, drawn as a card: its title, and its state in plain words so it needn't be opened to know
+  const cp3Fold = (key, open, title, state, body, picked) => `<details class="more-opts cp3-fold${picked ? ' is-picked' : ''}" data-keep="${key}" ${open ? 'open' : ''}>
+      <summary><span class="cp3-sum-t">${title}</span>${picked ? '<span class="cp3-sum-s is-picked">Picked. Save edits to apply it.</span>' : state ? `<span class="cp3-sum-s">${state}</span>` : ''}</summary>
+      <div class="cp3-fold-body">${body}</div></details>`;
+  // the experiments, together under one mark: the switch, what they risk in one sentence, and the experimental parts
+  function cp3Exp(s) {
+    const C = S.comp[s.file], d = draftOf(s.file).completion, exp = compExpOn(s.file);
+    const sm = C.sidemissions, g = C.gangs, sf = C.storyFixes, hw = C.hideoutWatches;
+    const gOk = (g?.locations || []).filter(x => !x.cleared && x.canClear).length;
+    const sfOk = (sf?.fixes || []).some(f => f.canFix), sfPick = Object.values(d.storyFixes || {}).some(Boolean);
+    const hwPick = !!(d.hideoutWatches?.locations?.length || Object.values(d.hideoutWatches?.watches || {}).some(x => x?.length));
+    return `<section class="cp3-exp" aria-labelledby="cp3-exp-h">
+        <div class="cp3-exp-head"><h3 id="cp3-exp-h">Experiments</h3>${expMark()}</div>
+        <p class="cp3-risk">${sign('caution')}<span>Not fully tested on a PS5 yet. They may do nothing in the game, or need a fix later. Keep a copy of your save.</span></p>
+        <label class="toggle small exp-switch"><input type="checkbox" role="switch" data-act="pick-exp" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <span>Include experiments (Bret’s decks, book swaps, magazine styles, cocaine flamingos)</span>${expMark()}</label>
+        <p class="note clamp comp-notes"><span>Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</span> <span>The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.</span></p>
+        <div class="cp3-folds">
+        ${sm ? cp3Fold('compTasks', S.keep.compTasks || d.sidemissions, 'Record optional tasks', exp ? `${nf.format(sm.count?.offered || 0)} on offer now` : 'Turn on Include experiments to use it', optionalTasks(s), !!d.sidemissions) : ''}
+        ${g ? cp3Fold('compGangs', S.keep.compGangs || d.gangs?.clear_found, 'Clear gang operations already found', exp ? (gOk === 1 ? '1 can be cleared' : `${nf.format(gOk)} can be cleared`) : 'Turn on Include experiments to use it', gangClear(s), !!d.gangs?.clear_found?.length) : ''}
+        ${cp3Fold('compFixes', S.keep.compFixes ?? sfOk, 'Story fixes', !sf || sf.problem ? '' : sfOk ? 'A fix is offered for this save' : 'No fix needed for this save', storyFixes(s), sfPick)}
+        ${cp3Fold('compWatches', S.keep.compWatches ?? hw?.offered, 'Gang hideout watches', !hw || hw.problem ? '' : hw.offered ? 'A repair is offered for this save' : 'No repair needed for this save', `${hideoutWatches(s)}`, hwPick)}
+        </div></section>`;
+  }
+
   function panelCompletion(s) {
     const C = S.comp[s.file];
     const missing = Object.keys(C.errors || {});
     schedulePreview(s.file);
+    const d = draftOf(s.file).completion;
+    const ev = C.missedEvents?.events || [], evOk = ev.filter(e => e.canReoffer ?? (e.kind === 'post' && e.present)).length;
+    const ch = C.cheats && !C.cheats.problem ? C.cheats : null, chPick = cheatPick(d.cheats, C.cheats).some(Boolean);
     return `<div class="section-head"><h2>Completion</h2>${riskTag('tested')}
-        <p>The game’s own 100% checklist for this save. Pick the lines to complete, or pick everything at once, and the figure it would reach shows before you save.</p></div>
+        <p>The game’s own 100% checklist for this save. Complete everything safe at once, or one part at a time, and see the new figure before you save.</p></div>
       ${compSummary(s)}
-      ${missing.length ? `<div class="callout">Some parts can’t be read in this save yet, usually because it’s early in the story: ${missing.map(esc).join(', ')}. Everything else works.</div>` : ''}
+      ${missing.length ? cp3Problem(`<span>Some parts can’t be read in this save yet:</span> <span data-no-i18n>${missing.map(esc).join(', ')}</span>. <span>Everything else works.</span>`, esc(CP3_EARLY)) : ''}
       ${checklistSections(s)}
-      <details class="more-opts" data-keep="compMore" ${S.keep.compMore ? 'open' : ''}><summary>Every option, part by part</summary>
-        <p class="note">The same edits in finer steps, plus extras the checklist doesn’t count: map discoveries, gym memberships, convenience-store robberies, single challenge categories, and the experiments.</p>
-        ${stuntGroups(s)}${compParts(s)}</details>
-      <details class="more-opts" data-keep="compMissed" ${S.keep.compMissed ? 'open' : ''}><summary>Missed events</summary>${missedEvents(s)}</details>
-      ${S.comp[s.file].sidemissions ? `<details class="more-opts" data-keep="compTasks" ${S.keep.compTasks || draftOf(s.file).completion.sidemissions ? 'open' : ''}><summary>Record optional tasks</summary>${optionalTasks(s)}</details>` : ''}
-      <details class="more-opts" data-keep="compFixes" ${(S.keep.compFixes ?? S.comp[s.file].storyFixes?.fixes?.some(f => f.canFix)) ? 'open' : ''}><summary>Story fixes</summary>${storyFixes(s)}</details>
-      <details class="more-opts" data-keep="compWatches" ${(S.keep.compWatches ?? S.comp[s.file].hideoutWatches?.offered) ? 'open' : ''}><summary>Gang hideout watches</summary>${hideoutWatches(s)}</details>
-      ${S.comp[s.file].gangs ? `<details class="more-opts" data-keep="compGangs" ${S.keep.compGangs || draftOf(s.file).completion.gangs?.clear_found ? 'open' : ''}><summary>Clear gang operations already found</summary>${gangClear(s)}</details>` : ''}
-      <details class="more-opts" data-keep="compCheats" ${S.keep.compCheats ? 'open' : ''}><summary>Cheats</summary>${cheatParts(s)}</details>
-      <details class="more-opts" data-keep="compLeft" ${S.keep.compLeft ? 'open' : ''}><summary>What’s left to play in the game</summary>${leftToPlay(s) || '<p class="note">Not available for this save.</p>'}</details>`;
+      ${cp3Exp(s)}
+      <section class="cp3-rest" aria-labelledby="cp3-rest-h"><h3 id="cp3-rest-h">More you can do</h3>
+        <div class="cp3-folds">
+        ${cp3Fold('compMissed', S.keep.compMissed, 'Missed events', !C.missedEvents || C.missedEvents.problem ? '' : evOk === 1 ? '1 can be offered again' : evOk ? `${nf.format(evOk)} can be offered again` : 'Nothing to offer again', missedEvents(s), Object.values(d.missedEvents || {}).some(Boolean))}
+        ${cp3Fold('compCheats', S.keep.compCheats, 'Cheats', ch ? `${nf.format(ch.unlocked)} of ${nf.format(ch.cheats.length)} unlocked` : '', cheatParts(s), chPick)}
+        ${cp3Fold('compMore', S.keep.compMore, 'Every option, part by part', 'The same edits in finer steps, and extras',
+          `<p class="note">The same edits in finer steps, plus extras the checklist doesn’t count: map discoveries, gym memberships, convenience-store robberies, single challenge categories, and the experiments.</p>${stuntGroups(s)}${compParts(s)}`,
+          !!(d.discovery || d.gyms || d.robberies?.lines?.includes('convenience') || (d.challenges && d.challenges.categories !== 'all')))}
+        ${cp3Fold('compLeft', S.keep.compLeft, 'What’s left to play in the game', '', leftToPlay(s) || '<p class="note">Not available for this save.</p>')}
+        </div></section>`;
   }
 
   // ---- cheats: GTA VI's 62 story cheats (challenges.read_cheats; engine/cheatdata.py holds EizoVoid's 61 from
@@ -9803,7 +9957,7 @@
         : `<button class="btn small" data-act="coll-add" data-value="${c.key}" ${c.found >= c.entries ? 'disabled' : ''}>${c.found >= c.entries ? 'All found' : 'Mark found'}</button>`}</div></div>`).join('');
     const refused = (C.collectibles.categories || []).filter(c => c.state === 'refused' && c.key !== 'kenton').map(c => esc((c.label || c.key).charAt(0) + (c.label || c.key).slice(1).toLowerCase().replace('waink', 'WAiNK')));
     return `<div class="group"><div class="section-head"><h3>Collectibles</h3><p>Marked found the way the game records a pickup. Marking one found may stop it appearing in the world, so keep your backup until the PS5 shows it counted.</p></div>
-      <div class="fields">${rows}</div>${flamingoInspection(s, cats.find(c => c.key === 'flamingos'))}${refused.length ? `<p class="note">Not possible yet, because the save doesn’t show which entries they are or how the game records them: <span data-no-i18n>${refused.join(', ')}</span>.</p>` : ''}</div>`;
+      <div class="fields">${rows}</div>${flamingoInspection(s, cats.find(c => c.key === 'flamingos'))}${refused.length ? cp3Problem(`<span>Not possible yet, because the save doesn’t show which entries they are or how the game records them:</span> <span data-no-i18n>${refused.join(', ')}</span>.`, esc('Find them in the game: they count there as usual.')) : ''}</div>`;
   }
 
   // activities, hoops and the vehicle compendium
@@ -10698,52 +10852,87 @@
     else { S.mainKey = ''; renderMain(); renderPending(); renderCounts(); }
   }
 
+  // how to get a trophy that can't be set here, by the same kinds (TROPHY_REASON says why; 1.53.0 redesign)
+  const TROPHY_FIX = {
+    story: 'Play the story missions in the game.',
+    oneoff: 'Do it in the game.',
+    money: 'Spend the money in the game: buying things is what counts.',
+    hundred: 'Use the Completion tab for most of the way, then finish the rest in the game.',
+    platinum: 'Earn every other trophy.',
+    waink: 'Scan the WAiNK spots in the game.',
+    gangs: 'Clear the gang operations in the game.',
+    mirror: 'Do things in the game that change your Criminal Profile.',
+    gym: 'Train Jason at a gym in the game for his last strength level.',
+    cards: 'Collect the cards in the game and complete the sets.'};
+
   function trophyRow(s, t) {
     const file = s.file, settable = t.settable, picked = settable && trophyPicked(file, t);
     const done = settable && t.state === 'done' && !picked, ready = settable && trophyReady(file, t);
     const pctNow = trophyPct(t.detail), pctAfter = picked ? 100 : pctNow;
-    let act = '';
-    if (settable && done) act = '';                                   // the "In this save" column already shows Done
-    else if (settable && picked) act = `<span class="note">Marked done. Save edits to apply it.</span> <button class="btn small" data-act="trophy-set" data-id="${esc(t.id)}">Undo</button>`;
-    else if (settable && !ready) act = '<span class="why">This part of the save can’t be read yet.</span>';
-    else if (settable) act = `<button class="btn small pick" data-act="trophy-set" data-id="${esc(t.id)}">Set done</button><small class="${t.tested === false ? 'untested' : 'tested'}">${t.tested === false ? 'Not tested on a PS5 yet' : 'Tested on PS5'}</small>`;
+    let act = '', prob = '';
+    if (settable && done) act = '<span class="done-mark">Done</span>';
+    else if (settable && picked) act = `<span class="cp3-picked">Marked done. Save edits to apply it.</span> <button class="btn small" data-act="trophy-set" data-id="${esc(t.id)}">Undo</button>`;
+    else if (settable && !ready) prob = cp3Problem(esc('This part of the save can’t be read yet.'), esc(CP3_EARLY));
+    else if (settable) act = `<button class="btn small pick" data-act="trophy-set" data-id="${esc(t.id)}">Set done</button>${t.tested === false ? '<small class="untested">Not tested on a PS5 yet</small>' : ''}`;
     const prog = settable && !done ? trophyProg(t.detail) : '';
-    return `<tr class="${picked ? 'picked' : ''}${done ? ' full' : ''}">
-        <td class="key"><span data-no-i18n>${esc(t.name)}</span> ${gradeBadge(t.grade)}<small data-no-i18n>${esc(t.req)}</small>${settable
-          ? `<span class="mini" aria-hidden="true"><span style="width:${pctNow}%"></span>${pctAfter > pctNow ? `<span class="add" style="inset-inline-start:${pctNow}%;width:${pctAfter - pctNow}%"></span>` : ''}</span>` : ''}</td>
-        <td class="num">${settable ? (done ? '<span class="done-mark">Done</span>' : prog) : ''}</td>
-        <td class="act">${act}</td></tr>`;
+    return `<li class="cp3-line cp3-trophy${picked ? ' is-picked' : ''}${done ? ' is-done' : ''}">
+        <div class="cp3-line-main"><span class="cp3-line-name"><span data-no-i18n>${esc(t.name)}</span> ${gradeBadge(t.grade)}</span><small class="cp3-req" data-no-i18n>${esc(t.req)}</small>${settable
+          ? `<span class="mini" aria-hidden="true"><span style="width:${pctNow}%"></span>${pctAfter > pctNow ? `<span class="add" style="inset-inline-start:${pctNow}%;width:${pctAfter - pctNow}%"></span>` : ''}</span>` : ''}
+          ${prog ? `<span class="cp3-line-meta"><span class="num">${prog}</span>${picked ? '<small class="after">Done after your picks</small>' : ''}</span>` : ''}</div>
+        ${settable ? `<div class="cp3-line-act">${act}</div>` : ''}${prob}</li>`;
   }
 
+  // 1.53.0 redesign (rd3-completion): how many settable trophies are done now and after the picks, one main action, the
+  // risk in one sentence (the three facts under More), the trophies to set as a list, the profile awards as the
+  // experiment they are, and the ones that can't be set folded, each kind saying why and how to get it
   function panelTrophies(s) {
     const data = S.trophies[s.file], list = data.trophies || [];
     const settable = list.filter(t => t.settable);
     const canSet = settable.filter(t => t.state !== 'done' && trophyReady(s.file, t) && !trophyPicked(s.file, t)).length;
-    const notice = `<div class="facts">
+    const doneN = settable.filter(t => t.state === 'done').length, pickedN = settable.filter(t => t.state !== 'done' && trophyPicked(s.file, t)).length;
+    const N = settable.length || 1, w = v => `${Math.max(0, Math.min(100, v / N * 100))}%`;
+    const hero = `<div class="comp-summary cp3-hero cp3-tr-hero">
+        <div class="nums">
+          <div><span class="lbl">Trophies you can set, done in this save</span><span class="big">${nf.format(doneN)} <small>of ${nf.format(settable.length)}</small></span></div>
+          <div class="after${pickedN ? '' : ' muted'}"><span class="lbl">After your picks</span><span class="big">${pickedN ? `${nf.format(doneN + pickedN)} <small>of ${nf.format(settable.length)}</small>` : '–'}</span></div>
+        </div>
+        <div class="meter" role="img" aria-label="${nf.format(doneN)} of ${nf.format(settable.length)} done${pickedN ? `, ${nf.format(doneN + pickedN)} after your picks` : ''}">
+          <span class="now" style="width:${w(doneN)}"></span>${pickedN ? `<span class="gain" style="inset-inline-start:${w(doneN)};width:${w(pickedN)}"></span>` : ''}</div>
+        <p class="cp3-wait${pickedN ? ' is-on' : ''}">${pickedN ? `<span>Trophies marked: ${nf.format(pickedN)}.</span> <span>Save edits to apply them.</span>` : '<span>Nothing picked yet.</span>'}</p>
+        <div class="cp3-main">${canSet ? '<button class="btn primary" data-act="trophy-set-all">Set all that can be done</button>' : '<span class="done-mark">Nothing left to set here</span>'}</div>
+        <p class="cp3-sub">This sets the progress in your save. The game decides the trophy when you next play.</p>
+      </div>`;
+    const risk = `<div class="cp3-riskbox">${sign('danger')}<div>
+        <p><b>Before you start:</b> trophy sites such as PSNProfiles can flag a trophy list that used a save editor, even when the game itself awarded the trophy.</p>
+        <details class="cp3-details" data-keep="trRisk" ${S.keep.trRisk ? 'open' : ''}><summary>More about trophies and risk</summary>
+        <div class="facts">
         <div class="fact maybe"><svg class="mark" aria-hidden="true"><use href="#i-sign-caution"/></svg><div><h3>Set the save progress, not the trophy</h3><p>Each trophy below shows the progress in your save that counts toward it, and lets you set that progress to its done state. Nobody has tested this on GTA VI yet, and the game may only award a trophy at the moment the real thing happens.</p></div></div>
         <div class="fact no"><svg class="mark" aria-hidden="true"><use href="#i-sign-danger"/></svg><div><h3>Trophies can’t be edited directly</h3><p>The PS5 keeps trophies outside the game save and syncs them to PSN. No public tool can write them on system software 14.23, and any “no jailbreak trophy unlocker” is a scam or malware.</p></div></div>
         <div class="fact no"><svg class="mark" aria-hidden="true"><use href="#i-sign-danger"/></svg><div><h3>Trophy sites can flag save edits</h3><p>PSNProfiles’ rules list save editors as a reason to flag a trophy list, even when the game itself awarded the trophy. Sony’s terms forbid modifying game data, though no ban for single-player save edits has been reported. Never give your PSN login to a trophy service.</p></div></div>
-      </div>`;
-    const setBlock = `<div class="group"><div class="section-head"><h2>Trophies you can set here</h2>
-        ${canSet > 1 ? '<button class="btn small" data-act="trophy-set-all">Set all that can be done</button>' : ''}
+        </div></details></div></div>`;
+    const setBlock = `<section class="cp3-trset" aria-labelledby="cp3-tr-set"><div class="section-head"><h2 id="cp3-tr-set">Trophies you can set here</h2>
         <p>Setting one puts its progress to the game’s own total in your save, then the game decides the trophy when you next play.</p></div>
-        <table class="raw ck"><thead><tr><th>Trophy</th><th class="num">In this save</th><th><span class="vh">Set done</span></th></tr></thead>
-          <tbody>${settable.map(t => trophyRow(s, t)).join('')}</tbody></table></div>`;
+        <p class="cp3-sub">All of these are tested on a PS5 unless marked.</p>
+        <ul class="cp3-list">${settable.map(t => trophyRow(s, t)).join('')}</ul></section>`;
     const A = data.awards, picked = !!draftOf(s.file).completion.awards;
-    const awardsBlock = !A || A.problem || A.done == null ? '' : `<div class="group"><div class="section-head"><h2>Profile awards</h2>
-        ${A.done >= A.of ? '' : picked ? '<button class="btn small" data-act="awards-undo">Undo</button>'
-          : `<button class="btn small pick" data-act="awards-add">Set all ${nf.format(A.of)} awards</button>`}
-        <p>Your save holds ${nf.format(A.of)} profile-wide awards, one fewer than the trophy list, and they carry over to a new playthrough the way trophies do. They are very likely the save’s copy of the trophy list, but their names are unknown, so they can only be set all together, not one per trophy. Done in this save: <strong>${nf.format(A.done)} of ${nf.format(A.of)}</strong>${picked ? '. Marked to be set. Save edits to apply it' : ''}.
-        A 100% completion save has all of them. Nobody has tested whether the game then awards trophies, and it can’t edit the trophies themselves.</p></div></div>`;
+    const awardsBlock = !A || A.problem || A.done == null ? '' : `<section class="cp3-exp cp3-awards" aria-labelledby="cp3-tr-aw"><div class="cp3-exp-head"><h2 id="cp3-tr-aw">Profile awards</h2>${expMark()}</div>
+        <p class="cp3-risk">${sign('caution')}<span>Nobody has tested whether the game then awards trophies.</span></p>
+        <p class="cp3-of-big">Done in this save: <strong>${nf.format(A.done)} of ${nf.format(A.of)}</strong></p>
+        <div class="cp3-main">${A.done >= A.of ? '<span class="done-mark">All done</span>' : picked ? '<span class="cp3-picked">Marked to be set. Save edits to apply it.</span> <button class="btn" data-act="awards-undo">Undo</button>'
+          : `<button class="btn pick" data-act="awards-add">Set all ${nf.format(A.of)} awards</button>`}</div>
+        <p class="note">Your save holds ${nf.format(A.of)} profile-wide awards, one fewer than the trophy list, and they carry over to a new playthrough the way trophies do. They are very likely the save’s copy of the trophy list, but their names are unknown, so they can only be set all together, not one per trophy. A 100% completion save has all of them. Save Garage can’t edit the trophies themselves.</p></section>`;
+    const not = list.filter(t => !t.settable);
     const groups = TROPHY_REASON_ORDER.map(kind => {
-      const rows = list.filter(t => !t.settable && t.reason === kind);
+      const rows = not.filter(t => t.reason === kind);
       if (!rows.length) return '';
-      return `<div class="group"><div class="section-head"><p class="note">${TROPHY_REASON[kind]}</p></div>
-          <table class="raw ck"><tbody>${rows.map(t => trophyRow(s, t)).join('')}</tbody></table></div>`;
+      return `<div class="cp3-trgroup">${kind === 'money' ? cp3Problem(esc(TROPHY_FIX.money), esc(TROPHY_REASON.money), 'info', ['Why it can’t be set here:', 'How to get it:'])   // its reason is the how
+        : cp3Problem(esc(TROPHY_REASON[kind]), esc(TROPHY_FIX[kind] || ''), 'info', ['Why it can’t be set here:', 'How to get it:'])}
+          <ul class="cp3-list">${rows.map(t => trophyRow(s, t)).join('')}</ul></div>`;
     }).join('');
-    const notBlock = `<div class="section-head"><h2>Trophies you can’t set here</h2></div>${groups}`;
+    const notBlock = not.length ? `<details class="more-opts cp3-fold" data-keep="trNot" ${S.keep.trNot ? 'open' : ''}><summary><span class="cp3-sum-t">Trophies you can’t set here</span><span class="cp3-sum-s">${nf.format(not.length)} trophies, with why and how to get each</span></summary>
+        <div class="cp3-fold-body">${groups}</div></details>` : '';
     return `<div class="section-head"><h2>Trophies</h2><p>Every GTA VI story trophy, and the save progress behind it.</p></div>
-      ${notice}${setBlock}${awardsBlock}${notBlock}`;
+      ${hero}${risk}${setBlock}${awardsBlock}${notBlock}`;
   }
 
   // ---- after the edit view renders: load what it needs
@@ -12851,6 +13040,12 @@
       return;
     }
     if (a === 'pick-all') { pickEverything(S.slot, compExpOn(S.slot)); return; }
+    if (a === 'cp3-cat') { cp3PickCat(S.slot, b.dataset.cat, b.dataset.value === 'on'); return; }   // a category card's one button
+    if (a === 'cp3-filter') {                     // a category's lines: all, left to do, or done (in place, no redraw)
+      const host = b.closest('[data-cp3-cat]');
+      if (host) { cp3View(host.dataset.cp3File, host.dataset.cp3Cat).f = b.dataset.value; cp3Filter(host); }
+      return;
+    }
     if (a === 'pick-none') { clearPicks(S.slot); return; }
     if (a === 'trophy-set') {
       const file = S.slot, t = (S.trophies[file]?.trophies || []).find(x => x.id === b.dataset.id);
@@ -13582,6 +13777,7 @@
   document.addEventListener('input', e => {
     const el = e.target;
     if (el.hasAttribute('data-flamingo-q')) { filterFlamingos(el); return; }
+    if (el.hasAttribute('data-cp3-q')) { const host = el.closest('[data-cp3-cat]'); if (host) { cp3View(host.dataset.cp3File, host.dataset.cp3Cat).q = el.value; cp3Filter(host); } return; }
     if (el.dataset.osh === 'code') OSH.text = el.value;         // Import a shared outfit: kept across redraws, read by Read the code
     if (el.dataset.edit && el.type !== 'checkbox') onEdit(el);
     if (el.dataset.world) onWorld(el);
