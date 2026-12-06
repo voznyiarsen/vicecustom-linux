@@ -4804,5 +4804,14 @@
 "A mask under a helmet. Not tested on a PS5 yet: the game may hide the outfit.": "Маска под шлемом. Ещё не проверено на PS5: игра может скрыть наряд.",
 "A mask with a hat. Not tested on a PS5 yet: the game may hide the outfit.": "Маска со шляпой. Ещё не проверено на PS5: игра может скрыть наряд.",
 "Hood up with a hat. One of the game’s own looks does this; not tested on a PS5 yet.": "Капюшон поверх шляпы. Так сделан один из собственных образов игры; ещё не проверено на PS5.",
-"The game takes masks and face covers off when you wear this outfit from Saved Outfits. To keep them on, add it to your car’s trunk in the game (Add to trunk in the wardrobe, up to 5 outfits) and change at the trunk.": "Игра снимает маски и то, что закрывает лицо, когда ты надеваешь этот наряд из сохранённых нарядов. Чтобы они остались, положи его в игре в багажник своей машины (Add to trunk в гардеробе, до 5 нарядов) и переодевайся у багажника."
+"The game takes masks and face covers off when you wear this outfit from Saved Outfits. To keep them on, add it to your car’s trunk in the game (Add to trunk in the wardrobe, up to 5 outfits) and change at the trunk.": "Игра снимает маски и то, что закрывает лицо, когда ты надеваешь этот наряд из сохранённых нарядов. Чтобы они остались, положи его в игре в багажник своей машины (Add to trunk в гардеробе, до 5 нарядов) и переодевайся у багажника.",
+"Which account and copy of GTA VI do you want to edit?": "Какой аккаунт и какую версию GTA VI ты хочешь изменить?",
+"This PS5 has GTA VI from more than one PlayStation Store region, and each copy keeps its own saves. The edited saves go back to the copy they came from.": "На этой PS5 есть GTA VI из нескольких регионов PlayStation Store, и у каждой версии свои сохранения. Изменённые сохранения возвращаются в ту версию, из которой они взяты.",
+"Europe and Australia": "Европа и Австралия",
+"Americas": "Америка",
+"Japan": "Япония",
+"Asia": "Азия",
+"Korea": "Корея",
+"Region not known": "Регион неизвестен",
+"Game copy:": "Версия игры:"
 }

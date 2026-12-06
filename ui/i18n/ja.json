@@ -4804,5 +4804,14 @@
 "A mask under a helmet. Not tested on a PS5 yet: the game may hide the outfit.": "ヘルメットの下にマスク。PS5では未検証です：ゲームが衣装を非表示にすることがあります。",
 "A mask with a hat. Not tested on a PS5 yet: the game may hide the outfit.": "帽子とマスク。PS5では未検証です：ゲームが衣装を非表示にすることがあります。",
 "Hood up with a hat. One of the game’s own looks does this; not tested on a PS5 yet.": "フードをかぶって帽子。ゲーム自身のルックの一つがこうなっています。PS5では未検証です。",
-"The game takes masks and face covers off when you wear this outfit from Saved Outfits. To keep them on, add it to your car’s trunk in the game (Add to trunk in the wardrobe, up to 5 outfits) and change at the trunk.": "保存済みの衣装からこの衣装を着ると、ゲームはマスクや顔を覆う小物を外します。外さずに残すには、ゲーム内でこの衣装を車のトランクに入れ（ワードローブの Add to trunk、最大5着）、トランクで着替えてください。"
+"The game takes masks and face covers off when you wear this outfit from Saved Outfits. To keep them on, add it to your car’s trunk in the game (Add to trunk in the wardrobe, up to 5 outfits) and change at the trunk.": "保存済みの衣装からこの衣装を着ると、ゲームはマスクや顔を覆う小物を外します。外さずに残すには、ゲーム内でこの衣装を車のトランクに入れ（ワードローブの Add to trunk、最大5着）、トランクで着替えてください。",
+"Which account and copy of GTA VI do you want to edit?": "どのアカウントの、どのGTA VIを編集しますか？",
+"This PS5 has GTA VI from more than one PlayStation Store region, and each copy keeps its own saves. The edited saves go back to the copy they came from.": "このPS5には複数のPlayStation Store地域のGTA VIがあり、それぞれに別のセーブデータがあります。編集したセーブデータは、元のGTA VIに戻ります。",
+"Europe and Australia": "ヨーロッパ・オーストラリア",
+"Americas": "南北アメリカ",
+"Japan": "日本",
+"Asia": "アジア",
+"Korea": "韓国",
+"Region not known": "地域不明",
+"Game copy:": "ゲームの版："
 }

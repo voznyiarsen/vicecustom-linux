@@ -1996,6 +1996,22 @@
   new MutationObserver(() => { for (const el of $$('[data-saved]')) el.innerHTML = savedBody(el.dataset.saved, el.hasAttribute('data-newest')); })
     .observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
 
+  // GTA VI copies (issue #159): a PS5 with the game from two store regions has a save folder for each title ID. The
+  // region is the one the engine read from the PS5's catalogue (engine/gtatitles.py); without one only the title ID shows.
+  const REGION = {americas: 'Americas', europe: 'Europe and Australia', japan: 'Japan', asia: 'Asia', korea: 'Korea'};
+  const gtaCopy = (title, region) => `<span class="gta-copy"><span data-no-i18n>GTA VI</span><span>${esc(REGION[region] || 'Region not known')}</span>`
+    + `<span class="tid" data-no-i18n>${esc(title || '')}</span></span>`;
+  // The download's question when several PS5 accounts, or one account's two GTA VI copies, have a save: one button for
+  // each account and copy, with the copy and when it was last saved when the PS5 has more than one copy.
+  function accountPicker(accounts) {
+    const several = new Set(accounts.map(a => a.title)).size > 1;
+    return `<div class="accounts"><strong>${several ? 'Which account and copy of GTA VI do you want to edit?' : 'Which account’s save do you want to edit?'}</strong>
+      <div class="row">${accounts.map(a => `<button class="btn primary acct" data-act="choose-account" data-owner="${esc(a.id)}"${a.title ? ` data-title="${esc(a.title)}"` : ''}>${ic('user')}<span class="acct-text"><span class="acct-name" data-no-i18n>${esc(a.name)}</span>
+        ${several ? gtaCopy(a.title, a.region) + saved(a.savedAt) : ''}</span></button>`).join('')}</div>
+      <div class="detail">${several ? 'This PS5 has GTA VI from more than one PlayStation Store region, and each copy keeps its own saves. The edited saves go back to the copy they came from.'
+        : 'These accounts each have a GTA VI save on this PS5.'}</div></div>`;
+  }
+
   // Save Garage's backup service (state.backupService): official builds only. When GarlicSaves can't decrypt, encrypt
   // or re-sign a save, or is slow to start the job (1.51.0: 15 s queued while the relay is free), savegarage.dev's relay
   // does it too on the maintainer's console, and the first good result is used. On by default; saved in config.json.
@@ -2224,6 +2240,7 @@
     return `
       <section class="title-card"><span class="chip">${label(s)}</span><h1 data-no-i18n>${esc(missionName(s))}</h1>
         ${st.user?.name ? `<p>PS5 account: <strong>${esc(st.user.name)}</strong></p>` : ''}
+        ${st.titleCopy?.several ? `<p>Game copy: <strong>${gtaCopy(st.titleCopy.title, st.titleCopy.region)}</strong></p>` : ''}
         <p>${moneySummary(s) || 'No money balances in this save'}.${overallOf(s) != null ? ` 100% completion: <strong>${nf2.format(overallOf(s))}%</strong>${afterOf(s) != null ? `, <strong class="gold">${nf2.format(afterOf(s))}%</strong> after your edits` : ''}.` : ''}${s.file === 'sdimg_sce_sdmemory' ? ' Continue in the game loads this save.' : ''}${s.modified && !st.localEdit ? ' This save has edits waiting to be sent.' : ''}</p></section>
       <div class="saves" role="group" aria-label="Choose a save">${sortedSlots(st).map(x => `
         <button class="save" data-act="slot" data-file="${esc(x.file)}" aria-pressed="${x.file === s.file}">
@@ -11913,9 +11930,7 @@
             ${stageList(job)}
             ${job.needPower ? `<div class="power"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 12a16 16 0 1 0 18 0"/><line x1="24" y1="5" x2="24" y2="22"/></svg>
               <div><strong>Hold the PS5 power button for about one second</strong>Then let go. The PS5 beeps and restarts into transfer mode. Holding it longer turns the PS5 off. You have about 5 minutes.</div></div>` : ''}
-            ${job.stage === 'choose_account' && job.accounts ? `<div class="accounts"><strong>Which account’s save do you want to edit?</strong>
-              <div class="row">${job.accounts.map(a => `<button class="btn primary" data-act="choose-account" data-owner="${esc(a.id)}">${ic('user')}<span data-no-i18n>${esc(a.name)}</span></button>`).join('')}</div>
-              <div class="detail">These accounts each have a GTA VI save on this PS5.</div></div>` : ''}
+            ${job.stage === 'choose_account' && job.accounts ? accountPicker(job.accounts) : ''}
             ${job.kind === 'upload' && ['waiting_console', 'console_connected'].includes(job.stage) ? `<div class="callout"><strong>${NO_POWER}</strong>
               <div>${NO_POWER_WHY}</div><div class="row">${helpLink('send', 'no-power', 'More help')}</div></div>` : ''}
             ${uploadNetworkHelp(job.hint)}
@@ -12474,7 +12489,7 @@
     }
     if (a === 'download') { act('/api/download', {reuse: S.reuse === true}); return; }
     if (a === 'retry-decrypt') { act('/api/retry-decrypt'); return; }
-    if (a === 'choose-account') { act('/api/choose-account', {owner: b.dataset.owner}); return; }
+    if (a === 'choose-account') { act('/api/choose-account', {owner: b.dataset.owner, ...(b.dataset.title ? {title: b.dataset.title} : {})}); return; }
     if (a === 'cancel') { act('/api/cancel'); return; }
     if (a === 'update-check') {                 // checks now, and the prompt shows what it finds
       if (!updDlg) openUpdate(false, b);

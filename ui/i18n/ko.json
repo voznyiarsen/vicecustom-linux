@@ -4804,5 +4804,14 @@
 "A mask under a helmet. Not tested on a PS5 yet: the game may hide the outfit.": "헬멧 아래 마스크. 아직 PS5에서 테스트되지 않음: 게임이 의상을 숨길 수 있습니다.",
 "A mask with a hat. Not tested on a PS5 yet: the game may hide the outfit.": "모자와 마스크. 아직 PS5에서 테스트되지 않음: 게임이 의상을 숨길 수 있습니다.",
 "Hood up with a hat. One of the game’s own looks does this; not tested on a PS5 yet.": "모자 위에 후드를 쓴 모습. 게임 자체 룩 중 하나가 이렇게 합니다. 아직 PS5에서 테스트되지 않았습니다.",
-"The game takes masks and face covers off when you wear this outfit from Saved Outfits. To keep them on, add it to your car’s trunk in the game (Add to trunk in the wardrobe, up to 5 outfits) and change at the trunk.": "저장된 의상에서 이 의상을 입으면 게임이 마스크와 얼굴 가리개를 벗겨요. 그대로 쓰려면 게임에서 이 의상을 차 트렁크에 넣고(옷장의 Add to trunk, 최대 5벌) 트렁크에서 갈아입으세요."
+"The game takes masks and face covers off when you wear this outfit from Saved Outfits. To keep them on, add it to your car’s trunk in the game (Add to trunk in the wardrobe, up to 5 outfits) and change at the trunk.": "저장된 의상에서 이 의상을 입으면 게임이 마스크와 얼굴 가리개를 벗겨요. 그대로 쓰려면 게임에서 이 의상을 차 트렁크에 넣고(옷장의 Add to trunk, 최대 5벌) 트렁크에서 갈아입으세요.",
+"Which account and copy of GTA VI do you want to edit?": "어느 계정의 어떤 GTA VI를 편집할까요?",
+"This PS5 has GTA VI from more than one PlayStation Store region, and each copy keeps its own saves. The edited saves go back to the copy they came from.": "이 PS5에는 둘 이상의 PlayStation Store 지역에서 받은 GTA VI가 있고, 각각 세이브가 따로 있어요. 편집한 세이브는 원래 있던 GTA VI로 돌아가요.",
+"Europe and Australia": "유럽 및 호주",
+"Americas": "미주",
+"Japan": "일본",
+"Asia": "아시아",
+"Korea": "한국",
+"Region not known": "지역 알 수 없음",
+"Game copy:": "게임 버전:"
 }
