@@ -430,7 +430,7 @@ def read(b):
                 garments.append({'id': g, 'state': st_, 'catalog': cat, 'owned': None if have is None else int(g, 16) in have,
                                  'n': D.NAMES.get(g)})
             at = _at(recs, o) if recs else None
-            c['outfits'].append({'id': oid, 'name': o['name'], 'variant': o.get('variant'), 'number': n, 'label': o['label'],
+            c['outfits'].append({'id': oid, 'name': o['name'], 'variant': o.get('variant'), 'number': n, 'label': o['label'], 'flag': o['flag'],
                                  'slot': o['slot'], 'src': o['src'], 'tested': o['src'] == 'leonida' or bool(o.get('tested')),
                                  'notes': list(o.get('notes', ())), 'gameOutfit': o.get('gameOutfit'),
                                  'state': _state(recs, o) if recs else None, 'at': None if at is None else '%08x' % at,
