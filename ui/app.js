@@ -5783,6 +5783,7 @@
   function oshResolve(key) {
     const s = slotOf(S.slot), [kind, who, id] = String(key).split(':');
     if (!s || !['lucia', 'jason'].includes(who)) return null;
+    if (kind === 'md') { const lk = mdLooks(who).find(x => x.id === id); return lk ? {who, t: lk.target, name: lk.title} : null; }
     if (kind === 'oe') {
       const c = oeChar(s.file, who), sl = c?.slots.find(x => x.slot === id);
       const t = c && sl && oeNow(s.file, who, c, id);
@@ -6320,6 +6321,7 @@
         ${ofBar}
         <div id="of-list-wrap">${cards ? `<ul class="of-list" aria-label="Saved outfits">${cards}</ul>` : '<p class="note">No outfits match.</p>'}</div></div>
       ${ofStory(s, c)}
+      ${ofModded(s, c)}
       ${slots}`;
   }
   // ---- Story outfits (1.53.0, outfits.py STORY OUTFITS): the game's own story and mission looks of the character,
@@ -6402,10 +6404,55 @@
         <div class="of-tools"><span class="search ga-mine-search">${ic('search')}<input type="search" id="of-sq" placeholder="Search story outfits" aria-label="Search story outfits" value="${esc(S.wd.ofSq || '')}" data-of-sq></span></div>
         <div id="of-story-list">${ofStoryBody(s, c)}</div></div>`;
   }
+  // ---- Tryhard and modded (1.53.0, engine/moddedlooks.py): ready-made looks like GTA V's "modded outfits" (pieces the
+  // in-game wardrobe won't put together) and tryhard looks. Each goes into a free outfit slot through the Outfit
+  // editor's own path (oeSet: its check, refusals and allow switches, and Save edits), never around it. A look that
+  // needs a combination the wardrobe doesn't offer is tagged Experimental, with a line per combination and its evidence
+  const MD = {data: null, loading: false, failed: false};
+  async function mdLoad() {
+    if (MD.data || MD.loading) return;
+    MD.loading = true;
+    try { MD.data = await api('/api/modded-looks'); MD.failed = false; } catch { MD.failed = true; }
+    MD.loading = false;
+    if (S.tab === 'wardrobe') wdRender(true);
+  }
+  const mdLooks = who => MD.data?.looks?.[who] || [];
+  const mdName = (who, id) => oshPieceName(who, id) || ofGarmentName({id}) || `0x${id.toUpperCase()}`;
+  const mdEvidence = {ps5: 'Seen on a PS5', game: 'In the game’s own outfits', untested: 'Not tested yet'};
+  // the slot the Outfit editor's draft holds this look in, if any
+  const mdAt = (file, who, lk) => Object.entries(draftOf(file).outfitEditor?.[who]?.slots || {}).find(([, t]) => t && JSON.stringify(t) === JSON.stringify(lk.target))?.[0] || null;
+  // a free slot for a look: listed, not the one worn, empty after every staged change and not taken by a pick's add
+  const mdFreeSlot = (file, who) => ofSlotPlan(file, who)?.rows.find(r => !r.occupied && r.listed !== false && !r.worn && !r.by)?.slot || null;
+  function mdRow(s, c, lk, room) {
+    const who = c.key, at = mdAt(s.file, who, lk), key = `md:${lk.id}`, isOpen = !!S.wd.ofOpen?.[key];
+    const names = lk.target.kits.map(([id]) => mdName(who, id));
+    const tag = lk.experimental ? '<span class="wd-tag of-tag-exp">Experimental</span>' : '<span class="wd-tag">Wardrobe pieces</span>';
+    const notes = lk.combos.map(x => `<li><span>${esc(x.note)}</span> <span aria-hidden="true">·</span> <span class="w3e-fine">${esc(mdEvidence[x.evidence] || x.evidence)}</span></li>`);
+    if (lk.anime) notes.push(`<li>${esc('No anime mask is in the game’s files, so this look uses the closest mask there is.')}</li>`);
+    const n = at ? (oeChar(s.file, who)?.slots.findIndex(x => x.slot === at) ?? -1) + 1 : 0;
+    const ctl = at ? `<span class="of-srow-state is-on">${esc(n ? `In Outfit ${n} (Outfit editor)` : 'Added')}</span><button type="button" class="btn small quiet" data-act="wd-sub" data-sub="editor">Open the Outfit editor</button>`
+      : `<button type="button" class="btn small" data-act="of-mdadd" data-who="${who}" data-id="${esc(lk.id)}" ${room ? '' : 'aria-disabled="true"'} title="${esc(T(room ? 'Goes into a free outfit slot through the Outfit editor.' : 'No free outfit slots: empty or replace one in Your outfit slots.'))}">${ic('plus')}<span>Add to a free slot</span></button>`;
+    const drawer = isOpen ? `<div class="of-card-preview">${outfitPreviewHtml({who, title: lk.title, compact: true, art: null, photoKey: '', key3d: `md:${who}:${lk.id}`,
+      kits: lk.target.kits.map(([id, state]) => ({id, state, name: null, displayName: mdName(who, id)}))})}</div>` : '';
+    return `<li class="of-srow${at ? ' on' : ''}" data-mdid="${esc(lk.id)}"><span class="of-srow-main"><span class="of-srow-title"><b>${esc(lk.title)}</b> ${tag}</span>
+        <span class="of-slot-kits"><span data-no-i18n>${esc(names.join(', '))}</span></span>
+        ${notes.length ? `<ul class="of-tips">${notes.join('')}</ul>` : ''}</span>
+      <span class="of-slot-acts"><button type="button" class="btn small quiet of-pv-btn${isOpen ? ' is-open' : ''}" data-act="of-preview" data-id="${esc(key)}" aria-expanded="${isOpen}">${ic('eye')}<span>${isOpen ? 'Hide preview' : 'Preview'}</span></button>${oshMenu(`md:${who}:${lk.id}`, lk.title)}${ctl}</span>${drawer}</li>`;
+  }
+  function ofModded(s, c) {
+    if (!MD.data) { if (!MD.failed) mdLoad(); return ''; }
+    const list = mdLooks(c.key);
+    if (!list.length) return '';
+    const room = !!mdFreeSlot(s.file, c.key) && ofLeft(s.file, c.key) > 0;
+    return `<div class="of-story of-modded" id="of-modded"><h4>Tryhard and modded</h4>
+        <p class="note">${esc(`Looks like GTA V’s modded and tryhard outfits for ${whoName(c.key)}: masks, gloves, all black, and pieces the wardrobe won’t put together. Each goes into a free outfit slot through the Outfit editor, with all its checks, and can be shared with a code.`)}</p>
+        <p class="note">${riskTag('experimental')} ${esc('Experimental looks use a combination the game’s wardrobe doesn’t offer. The game may hide such an outfit.')}</p>
+        <ul class="of-slot-list" aria-label="${esc(T('Tryhard and modded'))}">${list.map(lk => mdRow(s, c, lk, room)).join('')}</ul></div>`;
+  }
   // Add these outfits (the character shown), Add all saved outfits (both characters) and Clear picks (the character shown).
   // Adding picks the outfits listed first, as many as there are empty slots, and keeps any clears/replaces already chosen;
   // Clear picks drops that character's picks and replaces, and keeps the slots removed under Your outfit slots
-  function onOutfits(a, b) {
+  async function onOutfits(a, b) {
     if (a === 'of-preview') {
       const id = b.dataset.id;
       if (!id) return;
@@ -6443,6 +6490,21 @@
       toast('1 outfit added. It goes into a free slot when you save.', 'ok');
       wdRender(true);
       $(`.of-srow[data-sid="${CSS.escape(id)}"] [data-act="of-unpick"]`)?.focus({preventScroll: true});
+      return;
+    }
+    if (a === 'of-mdadd') {                       // Tryhard and modded: into a free slot, through the Outfit editor
+      const who = b.dataset.who, lk = mdLooks(who).find(x => x.id === b.dataset.id);
+      if (!lk) return;
+      if (!oeChar(s.file, who)) await oeLoad(s.file);
+      const c = oeChar(s.file, who), slot = mdFreeSlot(s.file, who);
+      if (!c || c.problem) { toast(oeErr[c?.problem] || 'The Outfit editor can’t read this save’s outfits.', 'error'); return; }
+      if (!slot || !ofLeft(s.file, who)) { toast('No free outfit slots: empty or replace one in Your outfit slots.'); return; }
+      oeSet(s.file, who, slot, JSON.parse(JSON.stringify(lk.target)));
+      (OE.sel[s.file] ||= {})[who] = slot;
+      const n = c.slots.findIndex(x => x.slot === slot) + 1;
+      toast(T(`Added to Outfit ${n} in the Outfit editor. Check it, then press Save edits to this save.`), 'ok', {act: 'oe-undo', label: T('Undo')});
+      wdRender(true);
+      $(`.of-srow[data-mdid="${CSS.escape(lk.id)}"] [data-sub="editor"]`)?.focus({preventScroll: true});
       return;
     }
     // Add N selected outfits to free slots: only the ticked ones, never others (1.51.0, THATDONFC); none ticked or no
