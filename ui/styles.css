@@ -3811,3 +3811,144 @@ button.ga3-free-btn:disabled { opacity: .5; cursor: not-allowed; }
 .ga3-full .icon { margin-top: .15rem; }
 .ge-sec.ga3-pgroup { border: 0; margin: 0; padding: .35rem 0 0; }
 .ga3-pgroup + .ga3-pgroup { border-top: 1px dashed var(--sg-line-1); padding-top: .6rem; margin-top: .35rem; }
+/* ==== 1.53.0 redesign: Completion and Trophies (rd3-completion, prefix cp3-) ====================================
+   One figure and one main action at the top, the checklist as five category cards (progress bar, done of total, one
+   button, the lines folded under it with a search and a filter), the experiments in one marked part, the rest as
+   folded cards whose title says their state. Large targets and one column on phones. */
+.cp3-hero { gap: var(--sg-space-4); }
+.cp3-hero .meter { height: 12px; }
+.cp3-wait { margin: 0; color: var(--sg-text-3); font-size: var(--sg-text-small); }
+.cp3-wait.is-on { color: var(--sg-text-projected); font-weight: 600; }
+.cp3-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-3); }
+.cp3-main .btn { min-height: var(--sg-control-h-lg); }
+.cp3-sub { margin: 0; color: var(--sg-text-2); font-size: var(--sg-text-small); max-width: 70ch; }
+.cp3-tr-hero .big small { font-size: .45em; color: var(--sg-text-2); font-weight: 600; }
+.cp3-tr-hero .after .big small { color: inherit; }
+
+/* a refusal or a warning: what is wrong, then how to fix it (TODO(pb-): the shared problem card replaces this) */
+.cp3-problem { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); gap: var(--sg-space-3); margin: var(--sg-space-2) 0 0; padding: var(--sg-space-3) var(--sg-space-4);
+  border-radius: var(--sg-radius-md); border: 1px solid rgb(246 215 50 / .35); background: rgb(246 215 50 / .06); color: var(--sg-text-1); font-size: var(--sg-text-small); text-align: start; }
+.cp3-problem > svg { width: 1.1rem; height: 1.1rem; margin-top: .15rem; }
+.cp3-problem.danger { border-color: rgb(253 93 98 / .45); background: rgb(253 93 98 / .07); }
+.cp3-problem.info { border-color: var(--sg-line-2); background: var(--sg-surface-2); }
+.cp3-problem.info > svg { color: var(--sg-text-3); }
+.cp3-problem p { margin: 0; max-width: 72ch; }
+.cp3-problem p + p { margin-top: .35rem; }
+.cp3-problem b { color: var(--sg-text-1); }
+.cp3-problem p + p b { color: var(--sg-sign-green-text); }
+.cp3-hint { display: flex; gap: .5rem; grid-column: 1 / -1; margin: .3rem 0 0; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.cp3-hint svg { width: 1rem; height: 1rem; flex: none; margin-top: .15rem; }
+
+/* the five categories */
+.cp3-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: var(--sg-space-4); margin: 0 0 var(--sg-space-8); }
+.cp3-card { display: flex; flex-direction: column; gap: var(--sg-space-3); min-width: 0; padding: var(--sg-space-5); border-radius: var(--sg-radius-lg);
+  border: 1px solid var(--sg-line-2); background: var(--sg-surface-1); box-shadow: var(--sg-elev-1); }
+.cp3-card:has(> details[open]) { grid-column: 1 / -1; }
+.cp3-card.is-picked { border-color: rgb(251 210 107 / .45); }
+.cp3-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem var(--sg-space-3); }
+.cp3-card-head h3 { margin: 0; font-size: calc(var(--sg-display-scale) * 1.375rem); }
+.cp3-of { color: var(--sg-text-2); font-size: var(--sg-text-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cp3-card.is-done .cp3-of { color: var(--sg-sign-green-text); font-weight: 600; }
+.cp3-desc { margin: 0; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.cp3-bar { position: relative; height: 10px; border-radius: var(--sg-radius-pill); background: var(--sg-surface-sunken); box-shadow: inset 0 0 0 1px var(--sg-line-1); overflow: hidden; }
+.cp3-bar span { position: absolute; inset-block: 0; inset-inline-start: 0; transition: width var(--sg-dur-slow) var(--sg-ease-out); }
+.cp3-bar .now { background: var(--sg-text-2); border-radius: inherit; }
+.cp3-card.is-done .cp3-bar .now { background: var(--sg-sign-green); }
+.cp3-bar .gain { background: var(--sg-sun-gold); box-shadow: 0 0 10px rgb(251 210 107 / .6); }
+.cp3-gain { margin: 0; color: var(--sg-text-projected); font-size: var(--sg-text-small); font-weight: 600; }
+.cp3-act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2) var(--sg-space-3); margin-top: auto; padding-top: var(--sg-space-2); }
+.cp3-act .btn { min-height: 2.75rem; }
+.cp3-picked { color: var(--sg-text-projected); font-size: var(--sg-text-small); font-weight: 600; }
+.cp3-none { color: var(--sg-text-2); font-size: var(--sg-text-small); }
+details.cp3-lines { border-top: 1px solid var(--sg-line-1); margin-top: var(--sg-space-1); }
+details.cp3-lines > summary { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding-top: var(--sg-space-2); cursor: pointer; list-style: none;
+  color: var(--sg-text-1); font-weight: 600; font-size: var(--sg-text-small); border-radius: var(--sg-radius-sm); }
+details.cp3-lines > summary::-webkit-details-marker { display: none; }
+details.cp3-lines > summary .icon { width: 1rem; height: 1rem; color: var(--sg-text-accent); transition: transform var(--sg-dur-base) var(--sg-ease-out); }
+details.cp3-lines[open] > summary .icon { transform: rotate(180deg); }
+.cp3-lines-body { padding-top: var(--sg-space-3); }
+.cp3-finder { margin-bottom: var(--sg-space-2); }
+.cp3-finder .search { flex: 1 1 16rem; }
+.cp3-seg { display: inline-flex; flex-wrap: wrap; gap: var(--sg-space-2); }
+.cp3-seg .btn { min-height: 2.5rem; }
+.cp3-seg .btn[aria-pressed="true"] { border-color: var(--sg-coral); background: rgb(253 93 98 / .12); color: var(--sg-text-1); }
+.cp3-count { margin: 0 0 var(--sg-space-2); color: var(--sg-text-3); font-size: var(--sg-text-label); }
+
+/* a line (or a trophy): its name, a small bar and what the save holds, then its one action */
+.cp3-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.cp3-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sg-space-2) var(--sg-space-4); padding: var(--sg-space-4) var(--sg-space-2);
+  border-top: 1px solid var(--sg-line-1); }
+.cp3-line:first-child { border-top: 0; }
+.cp3-line[hidden] { display: none; }
+.cp3-line.is-picked { background: rgb(251 210 107 / .05); border-radius: var(--sg-radius-sm); }
+.cp3-line-main { display: grid; gap: .25rem; min-width: 0; }
+.cp3-line-name { font-weight: 600; color: var(--sg-text-1); }
+.cp3-line-main > small, .cp3-req { color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.cp3-line .mini { position: relative; display: block; height: 5px; max-width: 18rem; margin-top: .2rem; border-radius: var(--sg-radius-pill); background: var(--sg-surface-sunken); overflow: hidden; }
+.cp3-line .mini span { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--sg-text-3); border-radius: inherit; }
+.cp3-line .mini span.add { background: var(--sg-sun-gold); box-shadow: 0 0 8px rgb(251 210 107 / .6); }
+.cp3-line.is-done .mini span { background: var(--sg-sign-green); }
+.cp3-line-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.cp3-line-meta .num { font-variant-numeric: tabular-nums; color: var(--sg-text-1); }
+.cp3-line-meta .after { color: var(--sg-text-projected); font-weight: 600; }
+.cp3-line-meta .cp3-worth, .cp3-line-meta .ia { color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.cp3-line-meta .ia.bad { color: var(--sg-sign-yellow-text); font-weight: 600; }
+.cp3-line-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem .6rem; max-width: 22rem; text-align: end; }
+.cp3-line-act .btn { min-height: 2.75rem; min-width: 7rem; justify-content: center; }
+.cp3-line-act small { flex-basis: 100%; color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.cp3-line-act small.tested { color: var(--sg-sign-green-text); }
+.cp3-line-act small.untested { color: var(--sg-sign-yellow-text); }
+.cp3-line-act .why { color: var(--sg-text-2); font-size: var(--sg-text-small); max-width: 30ch; }
+.cp3-line > .cp3-problem { grid-column: 1 / -1; margin-top: 0; }
+
+/* the experiments, together under the one Experimental mark */
+.cp3-exp { display: grid; gap: var(--sg-space-3); margin: 0 0 var(--sg-space-8); padding: var(--sg-space-5) var(--sg-space-6); border-radius: var(--sg-radius-lg);
+  border: 1px dashed rgb(246 215 50 / .45); background: rgb(246 215 50 / .03); }
+.cp3-exp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-3); }
+.cp3-exp-head :is(h2, h3) { margin: 0; }
+.cp3-risk { display: flex; gap: .55rem; margin: 0; color: var(--sg-text-1); max-width: 70ch; }
+.cp3-risk svg { width: 1.1rem; height: 1.1rem; flex: none; margin-top: .2rem; }
+.cp3-exp > .exp-switch { min-height: 2.75rem; }
+.cp3-exp > .comp-notes { margin: 0; }
+.cp3-of-big { margin: 0; color: var(--sg-text-2); }
+
+/* the other parts, as folded cards whose title says their state */
+.cp3-rest > h3 { margin: 0 0 var(--sg-space-3); }
+.cp3-folds { display: grid; gap: var(--sg-space-3); }
+details.more-opts.cp3-fold { margin: 0; border: 1px solid var(--sg-line-2); border-radius: var(--sg-radius-lg); background: var(--sg-surface-1); }
+details.more-opts.cp3-fold.is-picked { border-color: rgb(251 210 107 / .45); }
+details.more-opts.cp3-fold > summary { flex-wrap: wrap; min-height: 3.5rem; padding: var(--sg-space-3) var(--sg-space-5); row-gap: .15rem; }
+.cp3-sum-t { flex: 1 1 auto; }
+.cp3-sum-s { flex: 0 1 auto; font: 500 var(--sg-text-small)/1.3 var(--sg-font-text); color: var(--sg-text-2); }
+.cp3-sum-s.is-picked { color: var(--sg-text-projected); font-weight: 600; }
+.cp3-fold-body { padding: 0 var(--sg-space-5) var(--sg-space-5); }
+.cp3-fold-body > .group:first-child, .cp3-fold-body > .note:first-child { margin-top: 0; }
+details.cp3-details { margin-top: .4rem; }
+details.cp3-details > summary { display: inline-flex; align-items: center; min-height: 2.5rem; cursor: pointer; color: var(--sg-text-accent); font-size: var(--sg-text-small); font-weight: 600; }
+.cp3-why { margin-top: var(--sg-space-3); }
+
+/* Trophies: the risk in one sentence, the three facts under More */
+.cp3-riskbox { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: var(--sg-space-3); margin: 0 0 var(--sg-space-7); padding: var(--sg-space-4) var(--sg-space-5);
+  border-radius: var(--sg-radius-lg); border: 1px solid rgb(253 93 98 / .4); background: rgb(253 93 98 / .06); }
+.cp3-riskbox > svg { width: 1.25rem; height: 1.25rem; margin-top: .15rem; }
+.cp3-riskbox p { margin: 0; max-width: 72ch; }
+.cp3-riskbox .facts { margin-top: var(--sg-space-3); }
+.cp3-trset { margin: 0 0 var(--sg-space-8); }
+.cp3-trset > .cp3-sub { margin-bottom: var(--sg-space-2); }
+.cp3-trgroup + .cp3-trgroup { margin-top: var(--sg-space-6); }
+.cp3-trgroup > .cp3-problem { margin-bottom: var(--sg-space-2); }
+.cp3-trophy .tgrade { margin-inline-start: .35rem; vertical-align: .05em; }
+
+@media (max-width: 600px) {
+  .cp3-hero .nums { gap: var(--sg-space-3) var(--sg-space-6); }
+  .cp3-main .btn, .cp3-act .btn { flex: 1 1 100%; justify-content: center; }
+  .cp3-card, .cp3-exp { padding: var(--sg-space-4); }
+  .cp3-line { grid-template-columns: minmax(0, 1fr); }
+  .cp3-line-act { justify-content: flex-start; max-width: none; text-align: start; }
+  .cp3-line-act .btn { flex: 1 1 100%; min-height: 2.75rem; }
+  details.more-opts.cp3-fold > summary { padding-inline: var(--sg-space-4); }
+  .cp3-fold-body { padding-inline: var(--sg-space-4); }
+  .cp3-seg { width: 100%; }
+  .cp3-seg .btn { flex: 1 1 0; justify-content: center; }
+}
+/* ==== end of the Completion and Trophies redesign (cp3-) ==== */
