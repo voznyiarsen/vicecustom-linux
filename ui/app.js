@@ -5755,7 +5755,7 @@
   // what the editor's check says, in 3D where the models are), and put into the slot the player picks through the
   // editor's own path (oeSet): its check, its refusals and its allow switches, and Save outfit, as for an outfit built
   // by hand. Pieces the save doesn't own that the wardrobe can take are added when it saves, as the editor does.
-  const OSH = {file: '', open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, src: ''};
+  const OSH = {file: '', open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, reading: null, src: ''};
   const oshErr = {share_empty: 'Paste a code first, or open an outfit file.',
     share_too_long: 'That is too long to be an outfit code. Outfit codes are under 1,000 characters.',
     share_not_code: 'That isn’t an outfit code. Outfit codes start with SG1-L- (Lucia) or SG1-J- (Jason).',
@@ -5765,7 +5765,7 @@
     share_bad_file: 'That file isn’t a valid Save Garage outfit file, so it wasn’t read.',
     share_too_big: 'That file is too big for an outfit file (more than 50 outfits, or over 256 KB).'};
   const oshSays = code => oshErr[code] || oeErr[code] || 'Couldn’t read that outfit.';
-  function oshReset(file) { Object.assign(OSH, {file, open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, src: ''}); }
+  function oshReset(file) { Object.assign(OSH, {file, open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, reading: null, src: ''}); }
   // a piece's name for the file (display only: the importing page uses its own names)
   const oshPieceName = (who, id) => { try { return w3eNice(w3dName(id, who), who, id) || null; } catch { return null; } };
   const oshOutfit = (who, t, name) => ({character: who, label: t.label, flag: t.flag || 0, kits: t.kits.map(k => [k[0], k[1]]), name: name || '',
@@ -5834,13 +5834,15 @@
     if (S.tab === 'wardrobe' && slotOf(S.slot)?.file === file) w3eKeepFocus(() => wdRender(true));
   }
   // a code or a file's text, read by the page and then by the engine (the engine's answer counts)
-  async function oshRead(file, who, kind, text) {
+  async function oshRead(file, who, kind, text, reading = Symbol()) {
+    OSH.reading = reading;
     const SH = window.SGOutfitShare;
     Object.assign(OSH, {err: null, detail: '', list: null, pick: 0, slot: '', allow: false, check: null, checking: false, src: kind});
     try { kind === 'code' ? SH.decode(text) : SH.parseFile(text); }
     catch (e) { OSH.err = e.code || 'share_bad_file'; OSH.detail = e.detail || ''; wdRender(true); $('#osh-msg')?.focus({preventScroll: true}); return; }
     let r;
     try { r = await api('/api/outfit-editor/import', kind === 'code' ? {code: text} : {file: text}); } catch (e) { r = {refused: e.code || 'request_failed'}; }
+    if (OSH.reading !== reading || OSH.file !== file || S.slot !== file) return;
     if (r.refused || !Array.isArray(r.outfits) || !r.outfits.length) { OSH.err = r.refused || 'share_bad_file'; OSH.detail = r.detail || ''; }
     else {
       OSH.list = r.outfits; OSH.who = who;
@@ -5955,10 +5957,12 @@
     if (k === 'code') return;                                  // typed: read by Read the code
     if (k === 'file' && el.files?.[0]) {
       const f = el.files[0]; el.value = '';
+      const reading = OSH.reading = Symbol();
       if (f.size > window.SGOutfitShare.MAX_FILE) { Object.assign(OSH, {err: 'share_too_big', detail: '', list: null, check: null}); wdRender(true); $('#osh-msg')?.focus({preventScroll: true}); return; }
       let text = '';
       try { text = await f.text(); } catch { text = ''; }
-      await oshRead(s.file, who, 'file', text);
+      if (OSH.reading !== reading || S.slot !== s.file) return;
+      await oshRead(s.file, who, 'file', text, reading);
       return;
     }
     if (k === 'pick') { OSH.pick = Number(el.value) || 0; OSH.check = null; }
@@ -10782,7 +10786,10 @@
     room: 'Its save file is far bigger than the save inside needs: room an older send-back left behind.',
     allocation_repair: 'Its image is bigger than its param.sfo declares, the pattern Save Garage 1.50.0 repairs.',
     allocation_mismatch: 'Its image isn’t the size its param.sfo declares, in a way Save Garage can’t repair. A re-pack won’t fix this one: in the game, save over this slot from a save that works, or delete it on the PS5.',
-    oversized: 'Its image is bigger than the game makes this kind of save. A re-pack makes its param.sfo declare that size.'};
+    oversized: 'Its image is bigger than the game makes this kind of save. A re-pack makes its param.sfo declare that size.',
+    // its param.sfo declares that size already (or the slot was re-packed): a re-pack keeps an image's size, so it has
+    // nothing left to change (PR #146; a PS Plus copy re-packed on 1.52.0 still didn't download, CE-107174-0)
+    oversized_kept: 'Its image is bigger than the game makes this kind of save, and a re-pack keeps that size, so it won’t change this one. A PS Plus cloud copy of it may still fail to download: keep the save on your PS5.'};
   const cloudSig = st => `${st.selectionId}|${(st.slots || []).map(x => x.modified ? 1 : 0).join('')}`;
   const cloudMb = n => `${(n / 1e6).toFixed(1)} MB`;
   async function cloudMount(force) {
@@ -10812,9 +10819,9 @@
       const rows = r.slots.filter(x => x.flagged || x.repacked);
       const name = x => { const sl = (st.slots || []).find(y => y.file === x.file) || {file: x.file, inner: x.file}; return `${esc(label(sl))}: <span data-no-i18n>${esc(missionName(sl))}</span>`; };
       const total = r.totalBytes ? `<p class="note">Together the saves of this download take ${esc(cloudMb(r.totalBytes))}. The Autosave and all 15 manual saves take about ${esc(cloudMb(r.fullSetBytes))}, so a total like this isn’t too big in itself: the PS5 checks each save on its own when it downloads the cloud copy.</p>` : '';
-      const list = rows.length ? `<ul class="cloud-list">${rows.map(x => `<li class="${x.repacked ? 'is-done' : x.fixable ? 'is-fix' : 'is-bad'}"><strong>${name(x)}</strong>
+      const list = rows.length ? `<ul class="cloud-list">${rows.map(x => `<li class="${!x.flagged ? 'is-done' : x.fixable ? 'is-fix' : 'is-bad'}"><strong>${name(x)}</strong>
           ${x.repacked && !x.flagged ? '<span>Already re-packed in this session. It goes back with the fixes of 1.49.0 and 1.50.0.</span>'
-            : x.problems.map(c => `<span>${esc(CLOUD_PROBLEM[c] || c)}</span>`).join('')}
+            : x.problems.map(c => `<span>${esc(CLOUD_PROBLEM[c === 'oversized' && x.unfixable.includes(c) ? 'oversized_kept' : c] || c)}</span>`).join('')}
           ${x.imageBytes && x.imageBytes !== x.normalBytes ? `<span class="note">Image ${esc(cloudMb(x.imageBytes))}, the game’s own ${esc(cloudMb(x.normalBytes))}.</span>` : ''}</li>`).join('')}</ul>` : '';
       const n = r.fixable;
       const fix = n ? `<details class="other-save cloud-why" data-keep="cloudWhy" ${S.keep.cloudWhy ? 'open' : ''}><summary>${ic('chevron-down')}What a re-pack does</summary>

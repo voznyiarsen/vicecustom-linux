@@ -1318,6 +1318,8 @@ def is_ps5_session():
     """Whether the open save is a PS5 one (a console transfer or a PS5 file): recording optional tasks (sidemissions.py,
     experimental) is offered on PS5 saves only, the only platform it was tried on. False for Xbox Series, VIctory and
     Whiplash saves."""
+    if STATE.get('xboxCloudSession'):
+        return False
     plat = STATE.get('platform')
     if not isinstance(plat, dict):
         return True
@@ -2973,7 +2975,9 @@ def cloud_check():
     for row in report['slots']:                 # a re-pack or a send-back of this session that came back the wrong size
         s = slot_by_file(row['file'])
         if row['repacked'] and s and s.get('cloudRisk'):
-            row['problems'], row['unfixable'], row['flagged'] = ['allocation_mismatch'], ['allocation_mismatch'], True
+            row['problems'].append('allocation_mismatch')
+            row['unfixable'].append('allocation_mismatch')
+            row['flagged'] = True
     report['flagged'] = sum(r['flagged'] for r in report['slots'])
     return report
 

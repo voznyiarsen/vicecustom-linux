@@ -112,7 +112,23 @@ class Slot(unittest.TestCase):
         with TemporaryDirectory() as d:
             r = C.check_slot(MANUAL, str(slot(d, savedata=96, system=64, blocks=160)), str(pathlib.Path(d, 'orig', MANUAL)))
             self.assertEqual(codes(r), ['oversized'])
-            self.assertTrue(r['fixable'])
+            self.assertFalse(r['fixable'])
+
+    def test_repacked_image_still_reports_its_oversized_transfer_copy(self):
+        with TemporaryDirectory() as d:
+            top = slot(d, savedata=96, system=64, blocks=160)
+            report = C.check([(MANUAL, str(top), True)], None, str(pathlib.Path(d, 'orig')))
+            row = report['slots'][0]
+            self.assertTrue(row['repacked'])
+            self.assertEqual(codes(row), ['oversized'])
+            self.assertFalse(row['fixable'])
+
+    def test_a_repacked_image_of_the_games_size_is_done(self):
+        with TemporaryDirectory() as d:
+            top = slot(d)
+            for lib in (str(pathlib.Path(d, 'orig')), None, str(pathlib.Path(d, 'nowhere'))):
+                row = C.check([(MANUAL, str(top), True)], None, lib)['slots'][0]
+                self.assertEqual((row['repacked'], codes(row), row['flagged'], row['fixable']), (True, [], False, False))
 
     def test_the_autosave(self):
         with TemporaryDirectory() as d:
@@ -242,7 +258,7 @@ class Page(unittest.TestCase):
     def test_texts_in_every_language(self):
         m = re.search(r"const CLOUD_PROBLEM = \{(.*?)\};", self.JS, re.S)
         problems = re.findall(r": '([^']+)'", m.group(1))
-        self.assertEqual(len(problems), 5)
+        self.assertEqual(len(problems), 6)
         # as ui/i18n.js keys them: a number (3, 1.49 of 1.49.0) becomes {n}
         keys = [re.sub(r'\b1\.(49|50)\.0', '{1}.0' if 'times' in t else '{0}.0', t).replace('about 3 times', 'about {0} times')
                 for t in problems]

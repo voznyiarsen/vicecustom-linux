@@ -111,9 +111,10 @@ def check_slot(image, top, image_path=None):
     img = out['imageBytes']
     if img is not None and img > out['normalBytes']:
         # an image bigger than the game's own: a re-pack never changes its size, it only makes param.sfo declare it
-        # (allocation_repair); without that, nothing Save Garage does makes it right
-        problems.append({'code': 'oversized', 'fixable': alloc['status'] in ('ok', 'repair')
-                         and out['declaredBytes'] is not None})
+        # (allocation_repair, the one pattern a PS5 test showed fixed). One that declares its size already ('ok') has
+        # nothing left for a re-pack to change, so it stays flagged and isn't offered one (PR #146; a PS Plus copy
+        # re-packed on 1.52.0 still failed to download, with CE-107174-0 instead of CE-100028-1)
+        problems.append({'code': 'oversized', 'fixable': alloc['status'] == 'repair'})
     out['problems'] = problems
     out['flagged'] = bool(problems)
     out['fixable'] = bool(problems) and all(p['fixable'] for p in problems)
@@ -123,14 +124,26 @@ def check_slot(image, top, image_path=None):
 def check(slots, orig_dir, lib_dir=None):
     """Every slot of a download: slots is [(image name, its decrypted folder, modified)], orig_dir the folder of the
     downloaded encrypted images. A slot already re-encrypted in this session (modified: edited, or re-packed) went
-    through the 1.49.0 and 1.50.0 steps, so it is reported as such ('repacked') and not checked again. lib_dir, when
-    given, is the title's folder in the transfer library, for the size of everything the PS5 gets back. Returns
+    through the 1.49.0 and 1.50.0 steps, so it is reported as such ('repacked') and not checked again, except for its
+    size: an image in the transfer library bigger than the game's own stays flagged 'oversized' (not fixable), as a
+    re-pack keeps an image's size. lib_dir, when given, is the title's folder in the transfer library, for those sizes
+    and the size of everything the PS5 gets back. Returns
     {'slots', 'flagged', 'fixable', 'totalBytes', 'fullSetBytes'}."""
     rows = []
     for image, top, modified in slots:
         if modified:
-            rows.append({'file': image, 'kind': kind_of(image), 'repacked': True, 'problems': [], 'flagged': False,
-                         'fixable': False})
+            kind = kind_of(image)
+            normal = NORMAL_BLOCKS[kind] * BLOCK
+            size = None
+            if lib_dir:
+                try:
+                    size = os.path.getsize(os.path.join(lib_dir, image))
+                except OSError:
+                    pass
+            oversized = size is not None and size > normal
+            problems = [{'code': 'oversized', 'fixable': False}] if oversized else []
+            rows.append({'file': image, 'kind': kind, 'imageBytes': size, 'normalBytes': normal,
+                         'repacked': True, 'problems': problems, 'flagged': oversized, 'fixable': False})
             continue
         row = check_slot(image, top, os.path.join(orig_dir, image) if orig_dir else None)
         row['repacked'] = False
