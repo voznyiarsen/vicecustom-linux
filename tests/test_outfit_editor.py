@@ -67,10 +67,10 @@ class Read(unittest.TestCase):
         self.assertIsNone(c['jason']['problem'])
 
     def test_a_layout_it_cant_edit_says_why(self):
-        bad = T.save(app=T.appearance(lucia={0x563e915a: ([(1, 2)], 0, 0)}))
+        bad = T.save(app=T.appearance(lucia={0x1116fccb: ([(1, 2)], T.OUTFIT, 0)}))     # a game slot named
         c = chars(bad)['lucia']
         self.assertEqual(c['problem'], 'outfits_layout')
-        self.assertIn('garments without a name', c['problemDetail'])
+        self.assertIn('game slot 1116fccb is named', c['problemDetail'])
         self.assertEqual(code(lambda: X.apply(bad, {'jason': {'slots': {'%08x' % EMPTY_J: None}}})), 'outfits_layout')
 
 
