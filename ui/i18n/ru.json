@@ -4354,5 +4354,17 @@
 "Another firewall is installed": "Установлен другой брандмауэр",
 "Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports {0} and {1} and UDP port {2} from the PS5.": "У пакетов защиты, таких как Avast или Norton, есть свой брандмауэр, который правила брандмауэра Windows не меняют. В его настройках разреши Save Garage в домашней сети или разреши TCP-порты {0} и {1} и UDP-порт {2} от PS5.",
 "The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "Шаг Сопряжение проверяет брандмауэр Windows и предлагает кнопку, которая добавляет правила, нужные Save Garage.",
-"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "Когда служба ключей GarlicSaves недоступна или медленная, она также выдаёт ключи передачи для сопряжения, загрузки и отправки обратно, при этом сохранение не отправляется."
+"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "Когда служба ключей GarlicSaves недоступна или медленная, она также выдаёт ключи передачи для сопряжения, загрузки и отправки обратно, при этом сохранение не отправляется.",
+"Remove owned clothing": "Убрать имеющуюся одежду",
+"Takes garments back out of {0}’s wardrobe, for a save where every garment was added and a mission now has nothing to give or sell, such as the Mud Club merch stall in Thrillbillies.": "Убирает вещи из гардероба персонажа {0} для сохранения, в которое добавили всю одежду и где задание теперь ничего не может выдать или продать, например ларёк с атрибутикой Mud Club в Thrillbillies.",
+"Tick the ones to remove, or remove them all.": "Отметь вещи, которые нужно убрать, или убери все.",
+"Buy or find them again in the game.": "Купи или найди их в игре снова.",
+"Keep {0}’s clothing": "Оставить одежду персонажа {0}",
+"Remove all of {0}’s clothing ({1})": "Убрать всю одежду персонажа {0} ({1})",
+"{0} garment ticked": "Отмечено вещей: {0}",
+"{0} garments ticked": "Отмечено вещей: {0}",
+"Search owned clothing": "Искать в имеющейся одежде",
+"{0} garment stays:": "Остаётся вещей ({0}):",
+"{0} garments stay:": "Остаётся вещей ({0}):",
+"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "Save Garage никогда не убирает сюжетную одежду, надетую одежду и одежду из сохранённого образа."
 }

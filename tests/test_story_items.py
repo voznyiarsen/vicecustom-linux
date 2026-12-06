@@ -34,7 +34,7 @@ class Catalogue(unittest.TestCase):
         text = (ROOT / 'engine' / 'itemcatalog.py').read_text(encoding='utf-8')
         new, n = G.build(text)
         self.assertEqual(new, text)                          # tools/gen_storyitems.py --check
-        self.assertEqual(n, 147)                             # 133 + Credit Check's four masks (1.49.0) + 8 around Thrillbillies and the Cellerica cap (1.50.0) + Fresh Evidence's gloves (1.51.0)
+        self.assertEqual(n, 191)                             # 133 + Credit Check's four masks (1.49.0) + 8 around Thrillbillies and the Cellerica cap (1.50.0) + Fresh Evidence's gloves (1.51.0) + the Mud Club stall's 44 (1.52.0)
         self.assertEqual(G.build(new)[0], new)               # idempotent
 
     def test_tagged_garments(self):
@@ -67,6 +67,31 @@ class Catalogue(unittest.TestCase):
         for g, d in G.STORY.items():
             self.assertRegex(d['note'], r'Bird in the Hand|Chapter \d|Fresh Evidence')   # Fresh Evidence: its chapter isn't known yet
             self.assertNotIn('—', d['note'])             # no em dashes
+
+
+class MudClubStall(unittest.TestCase):
+    """1.52.0, issue #129: the Mud Club merch stall's stock (Thrillbillies' "Buy a new outfit at the merch stall"), from
+    the game's shop catalogue, is story-tagged, so Unlock all clothing for both leaves it out by default."""
+    NAMED = {'6413ce09': 'L', '5871bdc2': 'J', '87421b52': 'J',          # Mud Club Cap
+             '62ae0a73': 'J', '916767e5': 'J',                           # Thrillbilly Mud Club T-Shirt
+             'a76cb8ab': 'L', '65540ede': 'L', 'e055d3ce': 'J'}          # Mud Club Girls Tank, Mud Club Bikini Top, Mudflaps Tank
+
+    def test_the_stall_group(self):
+        d = G.STORY['mudstall']
+        self.assertEqual((len(d['lucia'].split()), len(d['jason'].split())), (23, 21))
+        self.assertIn('merch stall', d['note'])
+        self.assertIn('Thrillbillies', d['note'])
+        for h, who in self.NAMED.items():
+            e = items.ITEMS[int(h, 16)]
+            self.assertIn('story', e['tg'])
+            self.assertIn('merch stall', e['sn'])
+            self.assertIn(who, e['c'])
+
+    def test_left_out_of_unlock_all_clothing_by_default(self):
+        stall = {int(h, 16) for who in ('lucia', 'jason') for h in G.STORY['mudstall'][who].split()}
+        for who in ('lucia', 'jason'):
+            self.assertFalse(stall & set(int(i, 16) if isinstance(i, str) else i for i in items.clothing_ids(who, story=False)))
+            self.assertTrue(stall & set(int(i, 16) if isinstance(i, str) else i for i in items.clothing_ids(who, story=True)))
 
 
 class CreditCheckMasks(unittest.TestCase):

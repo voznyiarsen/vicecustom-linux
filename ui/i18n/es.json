@@ -4354,5 +4354,17 @@
 "Another firewall is installed": "Hay otro firewall instalado",
 "Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports {0} and {1} and UDP port {2} from the PS5.": "Las suites de seguridad como Avast o Norton tienen su propio firewall, que las reglas del Firewall de Windows no cambian. En su configuración, permite Save Garage en tu red doméstica, o permite los puertos TCP {0} y {1} y el puerto UDP {2} desde la PS5.",
 "The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "El paso Emparejar comprueba el Firewall de Windows y ofrece un botón que añade las reglas que Save Garage necesita.",
-"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "Cuando el servicio de claves de GarlicSaves no responde o va lento, también da las claves de transferencia para emparejar, descargar y enviar de vuelta, sin enviar ninguna partida."
+"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "Cuando el servicio de claves de GarlicSaves no responde o va lento, también da las claves de transferencia para emparejar, descargar y enviar de vuelta, sin enviar ninguna partida.",
+"Remove owned clothing": "Quitar ropa que tienes",
+"Takes garments back out of {0}’s wardrobe, for a save where every garment was added and a mission now has nothing to give or sell, such as the Mud Club merch stall in Thrillbillies.": "Quita prendas del armario de {0}, para una partida a la que se añadieron todas las prendas y en la que ahora una misión no tiene nada que dar ni vender, como el puesto de recuerdos del Mud Club en Thrillbillies.",
+"Tick the ones to remove, or remove them all.": "Marca las que quieras quitar, o quítalas todas.",
+"Buy or find them again in the game.": "Cómpralas o encuéntralas de nuevo en el juego.",
+"Keep {0}’s clothing": "Conservar la ropa de {0}",
+"Remove all of {0}’s clothing ({1})": "Quitar toda la ropa de {0} ({1})",
+"{0} garment ticked": "{0} prenda marcada",
+"{0} garments ticked": "{0} prendas marcadas",
+"Search owned clothing": "Buscar en la ropa que tienes",
+"{0} garment stays:": "{0} prenda se queda:",
+"{0} garments stay:": "{0} prendas se quedan:",
+"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "Save Garage nunca quita prendas de la historia, prendas que se llevan puestas ni prendas de un conjunto guardado."
 }

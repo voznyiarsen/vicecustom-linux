@@ -426,6 +426,10 @@ def apply(b, edits):
         import items
         b, rlog = _step('removeItems', items.remove, b, edits['removeItems'])
         log += rlog
+    if edits.get('removeClothing'):                   # take owned garments back out of the wardrobe (removeclothes.py, #129, experimental)
+        import removeclothes
+        b, rlog = _step('removeClothing', removeclothes.apply, b, edits['removeClothing'])
+        log += rlog
     if edits.get('fixVariants'):                     # weapon variants owned but locked (added by 1.44.0 or earlier):
         import weaponunlocks                         # their unlock state to the owned one, 15 (PS5-confirmed by Necrul)
         b, vlog = _step('fixVariants', weaponunlocks.apply, b, edits['fixVariants'])

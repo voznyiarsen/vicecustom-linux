@@ -4354,5 +4354,17 @@
 "Another firewall is installed": "يوجد جدار حماية آخر مثبّت",
 "Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports {0} and {1} and UDP port {2} from the PS5.": "لحزم الأمان مثل Avast أو Norton جدار حماية خاص بها لا تغيّره قواعد جدار حماية Windows. في إعداداته، اسمح لـ Save Garage على شبكتك المنزلية، أو اسمح بمنفذي TCP {0} و{1} ومنفذ UDP {2} من PS5.",
 "The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "تتحقق خطوة الإقران من جدار حماية Windows وتعرض زرًا يضيف القواعد التي يحتاجها Save Garage.",
-"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "عندما يتعذّر الوصول إلى خدمة مفاتيح GarlicSaves أو تكون بطيئة، يقدّم أيضًا مفاتيح النقل للإقران والتنزيل والإرسال، دون إرسال أي حفظ."
+"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "عندما يتعذّر الوصول إلى خدمة مفاتيح GarlicSaves أو تكون بطيئة، يقدّم أيضًا مفاتيح النقل للإقران والتنزيل والإرسال، دون إرسال أي حفظ.",
+"Remove owned clothing": "إزالة الملابس المملوكة",
+"Takes garments back out of {0}’s wardrobe, for a save where every garment was added and a mission now has nothing to give or sell, such as the Mud Club merch stall in Thrillbillies.": "يخرج قطع الملابس من خزانة {0}، لحفظ أُضيفت إليه كل القطع وصارت فيه مهمة بلا شيء تعطيه أو تبيعه، مثل كشك بضائع Mud Club في Thrillbillies.",
+"Tick the ones to remove, or remove them all.": "حدّد القطع التي تريد إزالتها، أو أزلها كلها.",
+"Buy or find them again in the game.": "اشترها أو اعثر عليها من جديد في اللعبة.",
+"Keep {0}’s clothing": "الإبقاء على ملابس {0}",
+"Remove all of {0}’s clothing ({1})": "إزالة كل ملابس {0} ({1})",
+"{0} garment ticked": "قطع محددة: {0}",
+"{0} garments ticked": "قطع محددة: {0}",
+"Search owned clothing": "البحث في الملابس المملوكة",
+"{0} garment stays:": "تبقى قطع ({0}):",
+"{0} garments stay:": "تبقى قطع ({0}):",
+"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "لا يزيل Save Garage أبدًا ملابس القصة أو الملابس التي يرتديها الشخص أو الملابس الموجودة في زي محفوظ."
 }

@@ -4354,5 +4354,17 @@
 "Another firewall is installed": "다른 방화벽이 설치되어 있습니다",
 "Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports {0} and {1} and UDP port {2} from the PS5.": "Avast나 Norton 같은 보안 제품에는 자체 방화벽이 있어 Windows 방화벽 규칙으로는 바뀌지 않습니다. 그 설정에서 홈 네트워크의 Save Garage를 허용하거나, PS5에서 오는 TCP 포트 {0}과 {1}, UDP 포트 {2}를 허용하세요.",
 "The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "페어링 단계에서 Windows 방화벽을 확인하고 Save Garage에 필요한 규칙을 추가하는 버튼을 보여 줍니다.",
-"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "GarlicSaves 키 서비스에 연결할 수 없거나 느릴 때는 페어링, 다운로드, 되돌려 보내기에 쓰는 전송 키도 이 서비스가 제공하며, 이때 세이브는 보내지 않습니다."
+"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "GarlicSaves 키 서비스에 연결할 수 없거나 느릴 때는 페어링, 다운로드, 되돌려 보내기에 쓰는 전송 키도 이 서비스가 제공하며, 이때 세이브는 보내지 않습니다.",
+"Remove owned clothing": "보유한 옷 제거",
+"Takes garments back out of {0}’s wardrobe, for a save where every garment was added and a mission now has nothing to give or sell, such as the Mud Club merch stall in Thrillbillies.": "{0}의 옷장에서 옷을 다시 빼냅니다. 모든 옷이 추가되어 미션에서 줄 것이나 팔 것이 없어진 세이브용입니다(Thrillbillies의 Mud Club 굿즈 가판대 등).",
+"Tick the ones to remove, or remove them all.": "제거할 옷을 체크하거나 모두 제거하세요.",
+"Buy or find them again in the game.": "게임에서 다시 사거나 찾으세요.",
+"Keep {0}’s clothing": "{0}의 옷 유지",
+"Remove all of {0}’s clothing ({1})": "{0}의 옷 모두 제거({1})",
+"{0} garment ticked": "옷 {0}벌 체크됨",
+"{0} garments ticked": "옷 {0}벌 체크됨",
+"Search owned clothing": "보유한 옷 검색",
+"{0} garment stays:": "옷 {0}벌은 남습니다:",
+"{0} garments stay:": "옷 {0}벌은 남습니다:",
+"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "Save Garage는 스토리 옷, 입고 있는 옷, 저장된 의상의 옷은 절대 제거하지 않습니다."
 }

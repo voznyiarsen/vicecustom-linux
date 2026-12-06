@@ -1,0 +1,161 @@
+# Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
+"""Remove owned clothing (1.52.0, issue #129; Save Garage feature module, the Wardrobe and gear section; EXPERIMENTAL,
+not tested on a PS5).
+
+WHY
+  A save that got every garment (Unlock all clothing, Add everything, or another editor) can leave a mission nothing to
+  give or sell: Thrillbillies' "Buy a new outfit at the merch stall" found the whole stall owned (TempleKa, #129). This
+  lets a player mid-playthrough take garments back out of Lucia's or Jason's wardrobe, picked one by one or all at once,
+  instead of going back to an old backup.
+
+WHAT IT CHANGES
+  Only wardrobe rows: items.remove_garments takes out each picked garment's row (wardrobe list 4, under the wardrobe
+  container, nothing under it, not worn), renumbers Items, keeps every other token as the game wrote it, checks the
+  result value by value and checks the text outside the edited inventories is unchanged. The unlock lists are left as
+  they are: an unowned garment is at 0, 2, 14 or 15 in game-written saves (weaponunlocks.py, GARMENTS), so its state
+  doesn't say whether it is owned.
+
+NEVER REMOVED (status leaves them out; a pick of one is refused, not_offered, and nothing is written)
+  * a garment tagged story (tools/gen_storyitems.py: the story or a mission gives it, or a mission's shop sells it);
+  * a garment the character has on (EquippedFlags true; items.remove_garments refuses that too, garment_worn);
+  * a garment one of the character's saved outfits holds (PlayerSavedOutfits, outfits.py), so no outfit loses a piece;
+  * the armour vest (items.VEST_GARMENTS: World > armour has its own remove) and anything the catalogue doesn't call
+    clothing for that character (body rows, saved-outfit slots, hair, cosmetics);
+  * a row not laid out as the game writes a bought garment (another list, another parent, rows under it).
+
+choice: {'remove': [{'owner': 'lucia' | 'jason', 'item': '<8 hex>'}, ...]} or {'all': ['lucia', 'jason']} (every
+garment status offers for those characters), or both.
+REFUSED (FeatureError, nothing written): bad_request, not_offered, items_layout, garment_worn, inventory_damaged,
+verify_failed.
+RISK: experimental (not tested on a PS5).
+"""
+import featurelib as fl
+import guns
+import items
+import money
+import outfits
+
+FEATURE = 'removeClothing'
+KEPT_WHY = ('story', 'worn', 'outfit', 'other')
+
+
+def _outfit_garments(b):
+    """{who: set of garment hashes its saved outfits hold}; {} for a character whose outfits can't be read (then nothing
+    of theirs is offered: it can't be told which garments an outfit needs)."""
+    try:
+        t = fl.Save(b).text(outfits.SEC)
+        spans = outfits._layout(t)
+    except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, IndexError):
+        return {}
+    out = {}
+    for who in ('lucia', 'jason'):
+        recs = outfits._slots(t, spans[who])
+        out[who] = {int(g, 16) for rec in recs.values() for g, _ in outfits._what(rec)[2]}
+    return out
+
+
+def _clothing(item, who):
+    c = items.ITEMS.get(item)
+    return c is not None and c['l'] == 4 and items.WHO_CODE[who] in c['c'] and item not in items.VEST_GARMENTS
+
+
+def _plan(inv, who, in_outfits):
+    """(offered item hashes, {why: count} kept, kept item hashes) for one character's inventory."""
+    v = guns._view(inv, who)
+    wl = inv[items.K_WARDROBE]
+    if not isinstance(wl, dict) or tuple(wl) != items.WARDROBE_COLUMNS:
+        raise fl.FeatureError('items_layout')
+    flags = items._column(wl[items.F])
+    parents_in_use = {r['parent_guid'] for r in v['rows'] if r['parent_guid'] != r['guid']}
+    offered, kept, kept_ids = set(), dict.fromkeys(KEPT_WHY, 0), set()
+    for r in v['rows']:
+        if r['list'] != 4 or not _clothing(r['item'], who):
+            continue
+        parent = v['by_guid'].get(r['parent_guid'])
+        if 'story' in items.ITEMS[r['item']]['tg']:
+            kept['story'] += 1
+        elif r['pos'] >= len(flags) or flags[r['pos']] is not False:
+            kept['worn'] += 1
+        elif r['item'] in in_outfits:
+            kept['outfit'] += 1
+        elif r['guid'] in parents_in_use or parent is None or parent['item'] != items.WARDROBE:
+            kept['other'] += 1
+        else:
+            offered.add(r['item'])
+            continue
+        kept_ids.add(r['item'])
+    # an item twice (two rows of one garment) goes with both rows, as remove_garments takes it; one of them kept keeps it
+    return offered - kept_ids, kept, kept_ids
+
+
+def status(b):
+    """{who: {'items': [<8 hex>], 'count', 'kept': {story, worn, outfit, other}} | {'problem': code}}. Read only."""
+    return {w: {k: v for k, v in p.items() if k != 'keptItems'} for w, p in _status(b).items()}
+
+
+def _status(b):
+    """status() with each character's kept item hashes too ('keptItems')."""
+    try:
+        _, invs = guns._inventories(fl.Save(b).text(money.SEC_INV))
+    except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, IndexError):
+        return {w: {'problem': 'items_layout'} for w, _, _ in items.CHARACTERS}
+    worn_in = _outfit_garments(b)
+    out = {}
+    for who, _, nth in items.CHARACTERS:
+        if who not in worn_in:
+            out[who] = {'problem': 'outfits_layout'}
+            continue
+        try:
+            offered, kept, kept_ids = _plan(invs[nth], who, worn_in[who])
+        except fl.FeatureError as e:
+            out[who] = {'problem': str(e)}
+            continue
+        except (IndexError, KeyError, TypeError):
+            out[who] = {'problem': 'items_layout'}
+            continue
+        out[who] = {'items': sorted('%08x' % h for h in offered), 'count': len(offered), 'kept': kept, 'keptItems': kept_ids}
+    return out
+
+
+def apply(b, choice):
+    """Take the picked garments out (see the module docstring) -> (new bytes, log)."""
+    if not isinstance(choice, dict) or not choice or set(choice) - {'remove', 'all'}:
+        raise fl.FeatureError('bad_request')
+    picks, every = choice.get('remove', []), choice.get('all', [])
+    if not isinstance(picks, list) or not isinstance(every, list) or any(w not in items.NTH for w in every):
+        raise fl.FeatureError('bad_request')
+    want = {}
+    for e in picks:
+        if not isinstance(e, dict) or set(e) != {'owner', 'item'} or e['owner'] not in items.NTH:
+            raise fl.FeatureError('bad_request')
+        want.setdefault(e['owner'], set()).add(items._hex(e['item']))
+    if not want and not every:
+        return b, []
+    st = _status(b)
+    targets = {}
+    for who in set(want) | set(every):
+        info = st.get(who) or {}
+        if 'problem' in info:
+            raise fl.FeatureError('items_layout' if info['problem'] == 'outfits_layout' else info['problem'])
+        offered = {int(h, 16) for h in info['items']}
+        for h in want.get(who, ()):
+            if h in offered:
+                continue
+            if h in info['keptItems'] or not _clothing(h, who) or 'story' in items.ITEMS[h]['tg']:
+                raise fl.FeatureError('not_offered', '%s is kept: Save Garage never removes story garments, worn ones '
+                                      "or ones in a saved outfit, and only removes clothing" % items._what(h))
+            # else: not owned (gone already, or never had it): nothing to do
+        targets[who] = (offered if who in every else set()) | (want.get(who, set()) & offered)
+    targets = {w: hs for w, hs in targets.items() if hs}
+    if not targets:
+        return b, []
+    s = fl.Save(b)
+    t2, removed = items.remove_garments(s.text(money.SEC_INV), targets)
+    if not removed:
+        return b, []
+    s.set_text(money.SEC_INV, t2)
+    out = s.build()
+    log = [{'what': 'items', 'label': 'Clothing removed (%s)' % items.NAME[w], 'from': '', 'to': len(set(hs)),
+            'character': w, 'removed': {'clothing': len(set(hs))}, 'rows': len(hs)} for w, hs in sorted(removed.items())]
+    log[0]['bytes'] = len(out) - len(b)
+    return out, log

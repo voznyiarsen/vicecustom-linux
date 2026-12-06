@@ -1398,6 +1398,11 @@ def slot_items(slot):
         out = items.read(b)
         out['sizeLimit'] = slot.get('sizeLimit')
         out['removable'] = items.removable_status(b)       # shop cosmetics (hair, make-up, tattoos) the Remove button can take out
+        try:                                    # owned garments Remove owned clothing can take out (removeclothes.py, issue #129)
+            import removeclothes
+            out['removableClothing'] = removeclothes.status(b)
+        except Exception as e:                  # a save this can't read leaves the rest of the section working
+            out['removableClothing'] = {'lucia': {'problem': 'items_layout'}, 'jason': {'problem': 'items_layout'}}
         import weaponunlocks
         out['variantStates'] = weaponunlocks.status(b)     # owned weapon variants the locker won't equip yet (fixVariants)
         try:
@@ -2158,6 +2163,10 @@ def patch_edits(body):
         if not isinstance(body['removeItems'], dict):
             raise ValueError('removeItems must be an object')
         edits['removeItems'] = body['removeItems']
+    if body.get('removeClothing'):              # take owned garments back out of the wardrobe (removeclothes.py, issue #129)
+        if not isinstance(body['removeClothing'], dict):
+            raise ValueError('removeClothing must be an object')
+        edits['removeClothing'] = body['removeClothing']
     if body.get('fixVariants') is not None:     # owned weapon variants made equippable (weaponunlocks.py)
         if body['fixVariants'] is not True and body['fixVariants'] is not False:
             raise ValueError('fixVariants must be true or false')

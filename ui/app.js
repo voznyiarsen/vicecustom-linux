@@ -2093,6 +2093,7 @@
     for (const [who, v] of Object.entries(a.equip || {})) if (v && typeof v === 'object') d.equip[who] = JSON.parse(JSON.stringify(v));
     for (const p of a.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     for (const p of a.removeItems?.remove || []) d.removeItems[`${p.owner}:${p.item}`] = p;
+    if (a.removeClothing) d.removeClothes = {all: [...(a.removeClothing.all || [])], pick: Object.fromEntries((a.removeClothing.remove || []).map(p => [`${p.owner}:${p.item}`, p]))};
     if (a.fixVariants === true) d.fixVariants = true;              // saved with the weapon variants made equippable
     if (Array.isArray(a.fixInventory?.characters)) d.fixInventory = [...a.fixInventory.characters];   // saved with an inventory repaired
     if (a.storyHair && typeof a.storyHair === 'object') d.storyHair = JSON.parse(JSON.stringify(a.storyHair));   // saved with a story hairstyle
@@ -2154,6 +2155,7 @@
   const draftList = d => ({money: Object.values(d.money), ammo: Object.values(d.ammo), stats: Object.values(d.stats), world: {...(d.world || {})},
                            raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {})),
                            ...(wdCount(d.items) ? {items: {add: Object.values(d.items)}} : {}), ...(rmCount(d.removeItems) ? {removeItems: {remove: Object.values(d.removeItems)}} : {}),
+                           ...(rcCount(d.removeClothes) ? {removeClothing: rcEdit(d.removeClothes)} : {}),
                            ...(d.fixVariants ? {fixVariants: true} : {}),
                            ...(fiCount(d.fixInventory) ? {fixInventory: {characters: [...d.fixInventory]}} : {}),
                            ...(shCount(d.storyHair) ? {storyHair: shEdit(d.storyHair)} : {}),
@@ -2200,7 +2202,7 @@
   const armoryCount = g => ARMORY.filter(k => k !== 'named' && armoryOn(g, k)).length;
   const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
-                         + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
+                         + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
                          + shCount(d.storyHair) + fiCount(d.fixInventory)
                          + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
@@ -2217,8 +2219,9 @@
   // the shop cosmetics staged for removal ({remove: [{owner, item}]}): part of what a save's edits are, so staging them
   // alone makes the save dirty and shows Save edits (they were left out here, and the bar said "Edits saved" instead)
   const rmKey = r => (r?.remove || []).map(p => `${p.owner}:${p.item}`).sort().join(',');
+  const rcKey = r => [...(r?.all || [])].sort().join(',') + '/' + rmKey(r);    // Remove owned clothing ({all, remove}), the same way
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
-    + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + rmKey(e?.removeItems) + '|' + gaSig(e?.garage)
+    + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + rmKey(e?.removeItems) + '|' + rcKey(e?.removeClothing) + '|' + gaSig(e?.garage)
     + '|' + stable(shEdit(e?.storyHair))
     + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + stable(eqEdit(e?.equip)) + '|' + stable(oeEdit(e?.outfitEditor)) + '|' + (e?.fixVariants === true ? 'v' : '') + '|' + [...(e?.fixInventory?.characters || [])].sort().join(',');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
@@ -3926,6 +3929,12 @@
   const wdPickCount = (file, who) => wdPicks(file, who).length + ofPicks(file, who).length;
   const wdCount = items => Object.keys(items || {}).length;
   const rmCount = r => Object.keys(r || {}).length;                 // shop cosmetics staged for removal (removeItems draft)
+  // Remove owned clothing (1.52.0, issue #129): {all: [who], pick: {'who:id': {owner, item}}} -> the removeClothing edit
+  const rcCount = r => (r?.all?.length || 0) + Object.values(r?.pick || {}).filter(p => !r.all?.includes(p.owner)).length;
+  const rcEdit = r => {
+    const all = [...(r?.all || [])], remove = Object.values(r?.pick || {}).filter(p => !all.includes(p.owner));
+    return {...(all.length ? {all} : {}), ...(remove.length ? {remove} : {})};
+  };
   const fiCount = f => (Array.isArray(f) ? f.length : 0);           // characters whose inventory is staged for repair (fixInventory draft)
   // guns that will be there after the edit: owned, picked here as weapons, or picked on the Ammo tab
   function wdGuns(file, who) {
@@ -4031,6 +4040,8 @@
     const rem = R?.removable?.[who];
     if (rem?.count) avail++;
     if (Object.values(d.removeItems || {}).some(x => x.owner === who)) staged++;
+    if (R?.removableClothing?.[who]?.count) avail++;
+    if (d.removeClothes?.all?.includes(who) || Object.values(d.removeClothes?.pick || {}).some(x => x.owner === who)) staged++;
     const v = R?.variantStates;
     if (v && !v.problem && (v.count || v.garments)) avail++;
     if (d.fixVariants) staged++;
@@ -4108,7 +4119,7 @@
       <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
   }
   function wdToolsStage(s, who) {
-    const fixes = [wdRemoveShops(s, who), wdFixVariants(s), wdFixInventory(s, who)].filter(Boolean).join('');
+    const fixes = [wdRemoveShops(s, who), wdRemoveClothes(s, who), wdFixVariants(s), wdFixInventory(s, who)].filter(Boolean).join('');
     return `<div class="wd-tools-grid">
       <section class="group wd-tool-sec">${shBlock(s, true)}</section>
       <section class="group wd-tool-sec">${eqMain(s, who)}</section>
@@ -4181,6 +4192,32 @@
           ? `Keep ${whoName(who)}’s hair, make-up and tattoos`
           : `Remove ${whoName(who)}’s hair, make-up and tattoos (${nf.format(rem.count)})`}</button></div>
         <p class="note">${whoName(who)} has ${esc(kinds)} in this save. A save filled with every hairstyle, make-up or tattoo (for example by “Add everything” in an older version) can stop the game’s barber, salon and tattoo shops working. This takes them all back out so the shops work again; buy the ones you want again in the game. ${riskTag('caution')}</p></div>`;
+  }
+  // "Remove owned clothing" (1.52.0, issue #129; engine removeclothes.py, staged as a removeClothing edit; experimental):
+  // take garments back out of a character's wardrobe, all of them or the ones ticked, for a save where every garment was
+  // added and a mission now has nothing to give or sell (Thrillbillies' Mud Club merch stall). The engine never offers
+  // story garments, worn ones or ones in a saved outfit; how many it keeps is said under the list.
+  const RC_PAGE = 120;
+  function wdRemoveClothes(s, who) {
+    const rc = S.items[s.file]?.removableClothing?.[who];
+    if (!rc || rc.problem || !rc.count) return '';
+    const d = draftOf(s.file), r = d.removeClothes || {}, all = (r.all || []).includes(who), X = WDX, W = S.wd;
+    const q = (W.rcQ || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const list = rc.items.map(id => X?.byId.get(id) || {id, name: id, sub: '', text: id}).filter(e => q.every(w => (e.text || '').includes(w)));
+    const shown = list.slice(0, W.rcLimit || RC_PAGE);
+    const picked = Object.values(r.pick || {}).filter(p => p.owner === who).length;
+    const k = rc.kept || {}, keptN = (k.story || 0) + (k.worn || 0) + (k.outfit || 0) + (k.other || 0);
+    const rows = all ? '' : `<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search owned clothing" aria-label="Search owned clothing" value="${esc(W.rcQ || '')}" data-rc-q></span></div>
+        <ul class="rc-list">${shown.map(e => `<li><label class="check"><input type="checkbox" data-act="rc-pick" data-who="${who}" data-item="${esc(e.id)}" ${r.pick?.[`${who}:${e.id}`] ? 'checked' : ''}><span data-no-i18n>${esc(e.name)}${e.sub ? ` <small>${esc(e.sub)}</small>` : ''}</span></label></li>`).join('')}</ul>
+        ${list.length > shown.length ? `<div class="row"><button class="btn small quiet" type="button" data-act="rc-more">Show more (${nf.format(list.length - shown.length)} left)</button></div>` : ''}`;
+    return `<div class="wd-foot wd-rmclothes"><h3 class="h4">Remove owned clothing ${riskTag('experimental')}</h3>
+        <p class="note">Takes garments back out of ${whoName(who)}’s wardrobe, for a save where every garment was added and a mission now has nothing to give or sell, such as the Mud Club merch stall in Thrillbillies. Tick the ones to remove, or remove them all. Buy or find them again in the game.</p>
+        <div class="row"><button class="btn${all ? ' quiet' : ''}" type="button" data-act="rc-all" data-who="${who}" aria-pressed="${all}">${ic(all ? 'restore' : 'trash')}${all
+          ? `Keep ${whoName(who)}’s clothing`
+          : `Remove all of ${whoName(who)}’s clothing (${nf.format(rc.count)})`}</button>
+          ${!all && picked ? `<span class="note">${picked === 1 ? '1 garment ticked' : `${nf.format(picked)} garments ticked`}</span>` : ''}</div>
+        ${rows}
+        <p class="note">${keptN ? `${keptN === 1 ? '1 garment stays' : `${nf.format(keptN)} garments stay`}: Save Garage never removes story garments, garments being worn or garments in a saved outfit.` : 'Save Garage never removes story garments, garments being worn or garments in a saved outfit.'} Not tested on a PS5 yet.</p></div>`;
   }
   // "Make added weapon variants equippable": a weapon variant (an edition, character or reward kit) that Save Garage
   // 1.44.0 or earlier added shows under Progress > Weapons > Variants but the weapon locker won't equip it, because its
@@ -9370,7 +9407,7 @@
     const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns) + consCount(d.missingAmmo), consumables: consCount(d.consumables), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
-    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world) - (d.world?.teleport ? 1 : 0); n.teleport = d.world?.teleport ? 1 : 0; n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0) + fiCount(d.fixInventory); n.garage = gaCount(d.garage);
+    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world) - (d.world?.teleport ? 1 : 0); n.teleport = d.world?.teleport ? 1 : 0; n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0) + fiCount(d.fixInventory); n.garage = gaCount(d.garage);
     n.wardrobe += shCount(d.storyHair);                             // a story hairstyle (storyhair.py)
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
@@ -9780,7 +9817,7 @@
   }
   // save_bad_request with the part of the edit the engine refused and what in it (savedit.named, 1.51.0): the part as the
   // page names it, so a report says where to look. The field is the engine's own words, left in English.
-  const BAD_PART = {garage: 'Garage', guns: 'Weapons', items: 'Wardrobe and gear', removeItems: 'Wardrobe and gear',
+  const BAD_PART = {garage: 'Garage', guns: 'Weapons', items: 'Wardrobe and gear', removeItems: 'Wardrobe and gear', removeClothing: 'Wardrobe and gear',
     fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', fixVariants: 'Weapon variants', consumables: 'Consumables',
     missingAmmo: 'Ammo', ammo: 'Ammo', money: 'Money', stats: 'Stats', raw: 'Save data', outfits: 'Saved outfits',
     outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events',
@@ -11257,6 +11294,16 @@
         wdRender(true);
         return;
       }
+      if (a === 'rc-all' || a === 'rc-pick') {    // Remove owned clothing: all of a character's, or one garment ticked
+        const who = b.dataset.who, r = d.removeClothes ||= {all: [], pick: {}};
+        r.all ||= []; r.pick ||= {};
+        if (a === 'rc-all') r.all = r.all.includes(who) ? r.all.filter(w => w !== who) : [...r.all, who];
+        else { const k = `${who}:${b.dataset.item}`; if (r.pick[k]) delete r.pick[k]; else r.pick[k] = {owner: who, item: b.dataset.item}; }
+        if (!rcCount(r)) delete d.removeClothes;
+        wdRender(true);
+        return;
+      }
+      if (a === 'rc-more') { W.rcLimit = (W.rcLimit || RC_PAGE) + RC_PAGE; wdRender(true); return; }
       if (a === 'wd-remove-shops') {              // stage or unstage removing a character's shop cosmetics (hair, make-up, tattoos)
         const who = b.dataset.who, rem = S.items[s.file]?.removable?.[who];
         if (rem && rem.count) {
@@ -11601,7 +11648,7 @@
     const s = slotOf(S.slot);
     if (!s) return false;
     const d = draftList(draftOf(s.file));
-    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.removeItems?.remove?.length && !d.fixVariants && !d.fixInventory && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor && !d.storyHair;
+    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.removeItems?.remove?.length && !d.removeClothing && !d.fixVariants && !d.fixInventory && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor && !d.storyHair;
     if (none && !s.modified) return false;
     if (none) {
       // this save's original only: the other saves keep their edits, saved or not
@@ -11671,6 +11718,12 @@
       clearTimeout(oeTimer);
       oeTimer = setTimeout(() => { EQ.q = el.value; const pos = el.selectionStart; wdRender(true);
         const n = $('[data-eq-q]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
+      return;
+    }
+    if (el.dataset?.rcQ !== undefined) {             // Remove owned clothing's search
+      clearTimeout(oeTimer);
+      oeTimer = setTimeout(() => { S.wd.rcQ = el.value; S.wd.rcLimit = RC_PAGE; const pos = el.selectionStart; wdRender(true);
+        const n = $('[data-rc-q]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
       return;
     }
     if (el.dataset?.w3e === 'q') {                   // the 3D editor's catalogue search

@@ -4354,5 +4354,17 @@
 "Another firewall is installed": "Er is een andere firewall geïnstalleerd",
 "Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports {0} and {1} and UDP port {2} from the PS5.": "Beveiligingspakketten zoals Avast of Norton hebben hun eigen firewall, die regels van Windows Firewall niet veranderen. Sta in de instellingen ervan Save Garage toe op je thuisnetwerk, of sta TCP-poorten {0} en {1} en UDP-poort {2} vanaf de PS5 toe.",
 "The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "De stap Koppelen controleert Windows Firewall en biedt een knop die de regels toevoegt die Save Garage nodig heeft.",
-"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "Als de sleuteldienst van GarlicSaves niet bereikbaar of traag is, geeft hij ook de overdrachtssleutels voor koppelen, downloaden en terugsturen, waarvoor geen savegame wordt verstuurd."
+"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "Als de sleuteldienst van GarlicSaves niet bereikbaar of traag is, geeft hij ook de overdrachtssleutels voor koppelen, downloaden en terugsturen, waarvoor geen savegame wordt verstuurd.",
+"Remove owned clothing": "Kleding in bezit verwijderen",
+"Takes garments back out of {0}’s wardrobe, for a save where every garment was added and a mission now has nothing to give or sell, such as the Mud Club merch stall in Thrillbillies.": "Haalt kledingstukken weer uit de kledingkast van {0}, voor een savegame waaraan elk kledingstuk is toegevoegd en waarin een missie nu niets meer te geven of te verkopen heeft, zoals de merchandisekraam van de Mud Club in Thrillbillies.",
+"Tick the ones to remove, or remove them all.": "Vink de stukken aan die weg moeten, of verwijder ze allemaal.",
+"Buy or find them again in the game.": "Koop of vind ze opnieuw in de game.",
+"Keep {0}’s clothing": "Kleding van {0} houden",
+"Remove all of {0}’s clothing ({1})": "Alle kleding van {0} verwijderen ({1})",
+"{0} garment ticked": "{0} kledingstuk aangevinkt",
+"{0} garments ticked": "{0} kledingstukken aangevinkt",
+"Search owned clothing": "Kleding in bezit zoeken",
+"{0} garment stays:": "{0} kledingstuk blijft:",
+"{0} garments stay:": "{0} kledingstukken blijven:",
+"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "Save Garage verwijdert nooit verhaalkleding, kleding die gedragen wordt of kleding in een opgeslagen outfit."
 }

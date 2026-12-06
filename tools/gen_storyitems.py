@@ -78,9 +78,17 @@ GAME DATA (1.50.0; the decoded game files stay outside the repository, only the 
     c5f74a85, but nothing shows the game gives them (a scene can dress a character without a wardrobe row), so they are
     not tagged.
   Thrillbillies' own clothing step is "Buy a new outfit at the merch stall" (mtl_mud text 3bc96b4a): the player buys
-  from the Mud Club stall's stock (shop texts "Mud Club Cap", "Thrillbilly Mud Club T-Shirt" and others), so owning all
-  of that stock may be what stops it. The game data seen so far doesn't link a shop label to a wardrobe item, so those
-  garments are not identified or tagged yet.
+  from the Mud Club stall's stock, so owning all of that stock stops it (issue #129, TempleKa: with every garment added,
+  story items left out, everything at the stall was owned and the mission couldn't go on).
+  * mudstall (1.52.0, issue #129): the stall's stock, from the game's shop catalogue (story000.rpf/data/itemdatabase/
+    catalog_shop_sp.rpf/catalog_shop_sp.zmt, the same PSO form as catalog_sp, read with gen_gamenames.Pso). Its root
+    member 1c51e604 holds 453 shop shelves {id e9806307, kind 3165b05d, items a8a86a60: [{item d3b360c4, price group
+    c4fe8af4}]}. Exactly two shelves hold the 20 garments the item database names "Mud Club ..." or "Thrillbilly ..."
+    (gen_gamenames' NAME and VARIANT labels, idb_clothing: "Mud Club Cap", "Thrillbilly Mud Club T-Shirt", "Mud Club Girls
+    Tank", "Show Me Your Mudflaps Tank", "Thrillbilly Life T-Shirt" and others): shelf 1d5bd7ed (Jason, 23 items) and
+    7cc11a84 (Lucia, 24 items). Their other items (shooting glasses, US flag and camo swimwear, a redneck cap, cutoffs
+    and cargo shorts) are on no other shelf of the 453, so these two are the stall. All 44 of their items that the
+    catalogue offers that character are tagged; three aren't in the catalogue.
 Only garments the catalogue offers that character (list 4, its letter in 'c') are tagged. A player past the grant owns
 them already, so leaving them out of the bulk adds costs nothing; a player before it gets them from the story.
 
@@ -99,12 +107,13 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CATALOG = ROOT / 'engine' / 'itemcatalog.py'
 MARK = 'STORY GARMENTS:'
-PARA = [MARK + ' 147 garments the story gives (tag story, with sn: when the game gives it), from consecutive',
+PARA = [MARK + ' 191 garments the story gives (tag story, with sn: when the game gives it), from consecutive',
         '  wardrobe rows the game wrote for both characters at once in three playthroughs; Bird in the Hand\'s outfit and the',
         '  sets around it (the mission\'s script names that outfit), and the Chapter 3 and 4 wardrobe sets; the four masks of',
         '  Credit Check\'s mask choice (1.49.0); the 8 garments given around Thrillbillies, the Mud Club race, and Lucia\'s',
         '  Cellerica cap from Climbing the Cellerichain (1.50.0); Jason\'s Blue Surgeon Gloves from Fresh Evidence (1.51.0, a',
-        '  player\'s report) (tools/gen_storyitems.py says how they were found).',
+        '  player\'s report); the 44 garments of the Mud Club merch stall in Thrillbillies (1.52.0, issue #129, from the',
+        '  game\'s shop catalogue) (tools/gen_storyitems.py says how they were found).',
         '  The 26 luxury watches (garment_s01_watch*, 14 for Lucia, 12 for Jason) are tagged watch (1.50.0, issue #116): gang',
         '  hideouts hand them out, so the bulk adds leave them out unless they are included.']
 
@@ -150,6 +159,15 @@ STORY = {
                 'this cap in its essentials kit; owning it before may clash with that step',
         'lucia': '8d2fbcf5',                            # casual cap fr1_009_003, put on Lucia in csc_mlm_dlvr1's intro scene
         'jason': ''},
+    'mudstall': {
+        'note': 'Sold at the Mud Club merch stall in Thrillbillies (Chapter 2), and nowhere else; the mission asks you to buy '
+                'a new outfit there, and owning the stall\'s stock first can leave nothing to buy, so the mission stops '
+                '(issue #129)',
+        'lucia': '03a335c5 0894970c 26f77cef 31d5a7e2 33c695c7 342b975b 37327447 434e35a0 5090d025 6413ce09 65540ede '
+                 '8126e940 84054c40 9319ea69 a76cb8ab b5efd5b1 c4d5737c d4ffd87f d7af164b ea653bb7 f0ec9058 f5f852dd '
+                 'fc7c62c9',
+        'jason': '349c8d36 4665b0c8 5028444d 5871bdc2 62ae0a73 6ec63d37 70bbc12e 7f18c348 87421b52 87ddef72 8d88af91 '
+                 '916767e5 91e0d92f 94af362c 96178be5 bdfd1079 c019b5a0 c0eac5b3 d9dae922 e055d3ce f03ef4fc'},
     'freshevidence': {
         'note': 'Fresh Evidence gives these (reported by a player; the game wears them in two of Jason\'s outfits); '
                 'owning them before the mission may clash with it. Not tested on a PS5',

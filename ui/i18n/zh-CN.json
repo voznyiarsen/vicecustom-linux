@@ -4357,5 +4357,17 @@
 "Another firewall is installed": "安装了其他防火墙",
 "Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports {0} and {1} and UDP port {2} from the PS5.": "Avast 或 Norton 等安全套件有自己的防火墙，Windows 防火墙规则不会改变它。请在它的设置中允许 Save Garage 使用家庭网络，或允许来自 PS5 的 TCP 端口 {0} 和 {1} 以及 UDP 端口 {2}。",
 "The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "配对步骤会检查 Windows 防火墙，并提供一个按钮来添加 Save Garage 需要的规则。",
-"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "当 GarlicSaves 的密钥服务无法连接或很慢时，它也会提供配对、下载和传回所需的传输密钥，此时不会发送任何存档。"
+"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "当 GarlicSaves 的密钥服务无法连接或很慢时，它也会提供配对、下载和传回所需的传输密钥，此时不会发送任何存档。",
+"Remove owned clothing": "移除已拥有的服装",
+"Takes garments back out of {0}’s wardrobe, for a save where every garment was added and a mission now has nothing to give or sell, such as the Mud Club merch stall in Thrillbillies.": "把服装从 {0} 的衣橱中移出，适用于添加了所有服装、导致某个任务已无物可给或可卖的存档，例如 Thrillbillies 中的 Mud Club 周边摊位。",
+"Tick the ones to remove, or remove them all.": "勾选要移除的服装，或全部移除。",
+"Buy or find them again in the game.": "在游戏中重新购买或找到它们。",
+"Keep {0}’s clothing": "保留 {0} 的服装",
+"Remove all of {0}’s clothing ({1})": "移除 {0} 的全部服装（{1}）",
+"{0} garment ticked": "已勾选 {0} 件",
+"{0} garments ticked": "已勾选 {0} 件",
+"Search owned clothing": "搜索已拥有的服装",
+"{0} garment stays:": "{0} 件保留：",
+"{0} garments stay:": "{0} 件保留：",
+"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "Save Garage 绝不会移除剧情服装、正在穿的服装或已保存装扮中的服装。"
 }
