@@ -980,3 +980,28 @@ def xbox_zip(asav, slot, jsav, keys, readme=None):
     if data is None or X.decode(data, keys)[0] != bytes(jsav) or got.get('%s/%s' % (slot, X.BLOB_HEADER)) != X.save_game_header(data):
         raise PlatformError('xbox_verify_failed', 'the zip does not give the save back')
     return z, {'how': 'blobs'}
+
+
+def fit_slot(asav, keys, slot, expect=None):
+    """1.52.0: someone else's story save (any platform's ASAV container, a PS5 Autosave file too) made to fit one of
+    this player's Xbox slots, for the Xbox cloud transfer. What ties a save to its slot is in the ASAV header alone: the
+    slot's name (0x128), its number (0x15C) and the Autosave mark (0x150), with the header checksum over them; the
+    version becomes 2 (Xbox). The integrity trailer covers the header, so it is sealed again (with the game's own fixed
+    key values, the same for every player: no account or console is part of it). The encrypted game data is kept
+    byte for byte, so the save inside is exactly the one given; the title, time, list value and percentage stay. The
+    "Save Game Header" blob is made from the result (xboxsave.save_game_header) and has no slot field of its own.
+    expect: the JSAV the container must hold. The result is decoded again and must give the same save."""
+    h = X.parse_header(asav)
+    X.check_story_header(h, len(asav))
+    keys = X._need(keys)
+    before, _ = X.decode(asav, keys)
+    if expect is not None and before != bytes(expect):
+        raise PlatformError('xbox_container_mismatch', 'the container does not hold this save')
+    head = bytearray(retarget(asav[:X.HDR], slot))
+    struct.pack_into('<I', head, 4, X.XBOX)
+    out = X._seal(head, asav[X.HDR:h.end - X.TAG], keys)
+    after, ah = X.decode(out, keys)
+    if after != before or (ah.slot, ah.version, ah.index) != (slot, X.XBOX, int(slot[4:])) or \
+            (ah.autosave != 0) != (slot == X.AUTOSAVE_SLOT) or out[X.HDR:-X.TAG] != asav[X.HDR:h.end - X.TAG]:
+        raise PlatformError('xbox_verify_failed', 'the container moved to %s does not give the same save' % slot)
+    return out

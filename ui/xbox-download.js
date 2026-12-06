@@ -13,6 +13,9 @@
   const ic = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   let step = 'connect', bridge, state = {}, revision = '', message = '', understood = false;
   let requestPending = false, leaving = false;
+  // Open a save from this computer (1.52.0, Pilliwinx): what /api/platform/inspect said of the file, folder or zip
+  // (info), the save of it to use (save), the slot of this account to replace (container), and the read in progress
+  let place = {};
   const cloud = () => state.xboxCloud || {};
   const busy = () => requestPending || state.job?.status === 'running';
   function button(action, text, disabled=false) {
@@ -42,8 +45,18 @@
     if(ol.dataset.html!==html){ol.innerHTML=html;ol.dataset.html=html;ol.style.setProperty('--count',6);}
   }
   const percent = s => s.percent==null ? '' : esc(s.percent)+'%';
+  // an ISO 8601 time as "6 Dec 2026, 07:27" in the page's language and this computer's time zone ('' when unknown)
+  function when(iso) {
+    const d=new Date(typeof iso==='string'?iso:NaN);
+    if(isNaN(d))return '';
+    try{return new Intl.DateTimeFormat(document.documentElement.lang||undefined,{dateStyle:'medium',timeStyle:'short'}).format(d);}
+    catch{return d.toISOString().slice(0,16).replace('T',' ');}
+  }
+  // a labelled line of a save card: the label is translated, the value (a time, a name) is not
+  const fact = (label, value) => value ? `<small class="sgxb-fact"><span>${label}</span> <span data-no-i18n>${esc(value)}</span></small>` : '';
+  // savedAt: the time the game wrote into the save's own header; cloudAt: when the console last stored it in the cloud
   function saveList() {
-    return `<div class="sgxb-saves">${(cloud().saves||[]).map(s=>`<div class="save"><span class="t" data-no-i18n>${esc(s.title||s.slot)}</span><strong data-no-i18n>${percent(s)}</strong><small data-no-i18n>${esc(s.slot)} · ${esc(s.savedAt)}</small></div>`).join('')}</div>`;
+    return `<div class="sgxb-saves">${(cloud().saves||[]).map(s=>`<div class="save"><span class="t" data-no-i18n>${esc(s.title||s.slot)}</span><strong data-no-i18n>${percent(s)}</strong><small data-no-i18n>${esc(s.slot)}</small>${fact('Saved in the game:',when(s.savedAt))}${fact('Stored in the Xbox cloud:',when(s.cloudAt))}${s.replaced?`<small class="sgxb-replaced">Put here from this computer. It replaces the old save in this slot when you choose Send to Xbox.</small>${fact('From:',s.replaced.from)}`:''}</div>`).join('')}</div>`;
   }
   function localPanel() {
     return `<div class="callout info">Edits stay on this computer until you choose Send to Xbox.</div>`;
@@ -51,9 +64,29 @@
   function editorSend() {
     return `${uploadNotice()}<div class="sgxb-editor-send">${button('send-edits','Send to Xbox',busy())}</div>`;
   }
-  function preparedPicker() {
-    const c=cloud();
-    return `<div class="panel"><label for="xbox-prepared-slot">Choose a save</label><select id="xbox-prepared-slot">${(c.saves||[]).map(s=>`<option value="${esc(s.container)}">${esc(s.title||s.slot)} · ${esc(s.slot)}${s.percent==null?'':' · '+percent(s)}</option>`).join('')}</select><div class="row">${!c.keys?button('keys','Download the key file',busy()):''}${button('prepared-pick','Import prepared save',busy()||!c.keys||!c.saves?.length)}</div><input type="file" id="xbox-prepared-file" hidden></div>`;
+  // Open a save from this computer: someone else's save (or the player's own from another platform) into one of this
+  // account's cloud slots. The engine moves it into the slot (platforms.fit_slot); Send to Xbox sends it.
+  function placePanel() {
+    const c=cloud(), saves=c.saves||[], off=busy()||place.busy;
+    if(!place.container||!saves.some(s=>s.container===place.container))place.container=saves[0]?.container;
+    const target=saves.find(s=>s.container===place.container);
+    const info=place.info, ok=(info?.saves||[]).filter(x=>x.supported);
+    if(info&&!ok.some(x=>x.id===place.save))place.save=ok[0]?.id;
+    const chosen=ok.find(x=>x.id===place.save);
+    const label=x=>[x.title||x.name||x.slot||x.path||'',x.slot||'',x.percent==null?'':x.percent+'%'].filter(Boolean).join(' · ');
+    const found = place.busy ? `<p class="sgxb-status">${ic('spinner')}Reading the file…</p>`
+      : place.error ? `<p class="sgxb-status sgxb-status--error" role="alert">${ic('danger')}${esc(place.error)}</p>`
+      : info ? `${fact('File:',info.fileName)}${ok.length>1?`<label for="xbox-place-save">Save to put on your Xbox</label><select id="xbox-place-save">${ok.map(x=>`<option value="${x.id}" ${x.id===place.save?'selected':''}>${esc(label(x))}</option>`).join('')}</select>`:chosen?fact('Save to put on your Xbox:',label(chosen)):''}` : '';
+    return `<div class="panel sgxb-place"><h2>Open a save from this computer</h2>
+      <p>Someone else’s save, or your own from another platform: a file, the folder holding Save Game Data and Save Game Header, or a zip.</p>
+      <div class="row"><label class="btn file-btn">${ic('upload')}<span>Choose a file</span><input type="file" id="xbox-place-file" hidden ${off?'disabled':''}></label><label class="btn file-btn">${ic('upload')}<span>Choose a folder</span><input type="file" id="xbox-place-folder" webkitdirectory hidden ${off?'disabled':''}></label></div>
+      ${found}
+      ${chosen?`<label for="xbox-place-slot">Slot to replace</label><select id="xbox-place-slot">${saves.map(s=>`<option value="${esc(s.container)}" ${s.container===place.container?'selected':''}>${esc(s.title||s.slot)} · ${esc(s.slot)}${s.percent==null?'':' · '+percent(s)}</option>`).join('')}</select>
+      ${target?`<div class="callout sgxb-replace"><p>${fact('This slot will be replaced:',`${target.title||target.slot} · ${target.slot}`)}${c.identity?fact('Xbox account:',c.identity.gamertag):''}</p><p>The save there is replaced when you choose Send to Xbox. Your download stays as it was, and Send to Xbox downloads a fresh backup first, so Restore backup can put the old save back.</p></div>`:''}
+      <p>Only the slot’s name and number change, so the game accepts the save in this slot. The game data stays exactly as it is.</p>
+      <p class="note">Xbox saves carry no account signature that Save Garage knows of: they are sealed with the game’s own key, which is the same for every player. If the game also checks inside the save who made it, that can’t be changed here. This is experimental and not tested on an Xbox yet.</p>
+      <div class="row">${!c.keys?button('keys','Download the key file',busy()):''}${button('place','Put it in this slot',off||!c.keys||!target)}</div>`:''}
+    </div>`;
   }
   // Step 1: what this is, before anything happens. Nothing is contacted until "Check Xbox account" on step 2.
   function intro() {
@@ -92,7 +125,7 @@
     const c=cloud(), disabled=busy();
     if(step==='connect')return intro();
     if(step==='signin')return `<section class="title-card"><span class="chip">Step 2 of 6</span><h1>Sign in to Xbox</h1><p>Open the Xbox app to choose or change your account, then check the account here.</p><div class="row">${button('app','Open Xbox app')}${button('signin','Check Xbox account',disabled)}</div>${c.identity?`<div class="panel"><h2>Confirm your Xbox account</h2><p data-no-i18n>${esc(c.identity.gamertag)} · ${esc(c.identity.xuid)}</p><label for="xbox-title">Game</label><select id="xbox-title">${(c.games||[]).map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select><div class="row">${button('confirm','Use this account',disabled||!c.games?.length)}</div>${!c.games?.length?'<p>No GTA VI cloud storage metadata was found for this account.</p>':''}</div>`:''}</section>`;
-    if(step==='download')return `<section class="title-card"><span class="chip">Step 3 of 6</span><h1>Download Xbox saves</h1><p>Download a complete backup of this account’s GTA VI cloud saves.</p><div class="row">${button('download','Download saves',disabled||!c.connected)}</div></section><div class="sgxb-download-content"><button type="button" class="btn" data-xbox-action="folder" ${c.batch?'':'disabled'}>${ic('data')}Open download directory</button><div class="sgxb-timestamp" data-no-i18n>${esc(c.batch||'')}</div><p>${c.batch?'Download complete':'No download yet'}</p></div>${saveList()}`;
+    if(step==='download')return `<section class="title-card"><span class="chip">Step 3 of 6</span><h1>Download Xbox saves</h1><p>Download a complete backup of this account’s GTA VI cloud saves.</p><div class="row">${button('download','Download saves',disabled||!c.connected)}</div></section><div class="sgxb-download-content"><button type="button" class="btn" data-xbox-action="folder" ${c.batch?'':'disabled'}>${ic('data')}Open download directory</button><div class="sgxb-timestamp" data-no-i18n>${esc(c.batch||'')}</div><p>${!c.batch?'No download yet':c.restored?'Last download, kept on this computer. Download saves again before you send if you played since.':'Download complete'}</p></div>${saveList()}`;
     if(step==='operations')return `<section class="title-card"><span class="chip">Step 4 of 6</span><h1>Operations</h1><p>The original download is kept intact. Prepared files belong in its editable folder.</p><div class="row">${button('backup','Save timestamped backup',disabled||!c.batch)}${button('folder','Open download directory',!c.batch)}${button('backup-folder','Open backup directory',!c.backupFolder)}</div><p class="sgxb-path" data-no-i18n>${esc(c.backupFolder||c.folder||'')}</p><div class="row">${button('editor',c.keys?'Open editor':'Download format keys and open editor',disabled||!c.saves?.length)}</div></section>${saveList()}`;
     if(step==='edit')return `<section class="title-card"><span class="chip">Step 5 of 6</span><h1>Edit</h1><p>${c.batch?'Open the downloaded story saves in the editor.':'Download Xbox saves first.'}</p><div class="row">${button('editor',c.keys?'Open editor':'Download format keys and open editor',disabled||!c.saves?.length)}</div></section>`;
     return sendPage();
@@ -121,16 +154,16 @@
     return '';
   }
   function renderInto(main) {
-    const key=[step,revision,understood,requestPending,message].join('|');
+    const key=[step,revision,understood,requestPending,message,JSON.stringify(place)].join('|');
     if(main.dataset.xboxKey!==key || !main.querySelector('[data-sgxb-screen]')) {
       main.dataset.xboxKey=key;
       const note = step==='send'||step==='connect' ? '' : `<p class="sgxb-message" role="status">${esc(errorText()||(busy()?'Working…':''))}</p>${errorDetails()}`;
-      main.innerHTML=`<div class="sgxb-page" data-sgxb-screen="${step}">${navMarkup()}${pageBody()}${step==='operations'?preparedPicker():''}${note}</div>`;
+      main.innerHTML=`<div class="sgxb-page" data-sgxb-screen="${step}">${navMarkup()}${pageBody()}${step==='operations'&&cloud().batch?placePanel():''}${note}</div>`;
     }
   }
   async function perform(action) {
     if(requestPending)return;
-    if(action==='prepared-pick'){document.querySelector('#xbox-prepared-file')?.click();return;}
+    if(action==='place'){await placeSave();return;}
     if(action==='next'){if(understood)go('signin');return;}
     if(['upload','send-edits'].includes(action)){await send(false);return;}
     if(action==='restore'){await send(true);return;}
@@ -152,19 +185,40 @@
     } catch(e){message=errors[e.code]||e.message||errors.xbox_cloud_failed;}
     finally{requestPending=false;bridge.refresh();}
   }
-  async function importPrepared(file) {
-    if(!file||busy())return;
-    const container=document.querySelector('#xbox-prepared-slot')?.value;
+  // a file, or a folder made into one zip as the PS5 flow does (bridge.zipFolder): kept and read by /api/platform/inspect
+  async function placeOpen(blob, name) {
+    if(busy()||place.busy)return;
+    place={container:place.container,busy:true};message='';bridge.refresh();
+    try {
+      if(!blob||!blob.size)throw Object.assign(new Error(''),{code:'platform_no_saves'});
+      const info=await bridge.request('/api/platform/inspect?'+new URLSearchParams({name}),blob);
+      if(!info.supported)throw Object.assign(new Error(''),{code:info.why||'platform_no_saves'});
+      place={container:place.container,info};
+    } catch(e){place={container:place.container,error:errText(e)};}
+    bridge.refresh();
+  }
+  async function placeFolder(files) {
+    if(busy()||place.busy||!files?.length)return;
+    place={container:place.container,busy:true};bridge.refresh();
+    const got=await bridge.zipFolder([...files]);
+    place={container:place.container};
+    if(got.error){place.error=errText({code:got.error});bridge.refresh();return;}
+    placeOpen(got.zip,got.name);
+  }
+  async function placeSave() {
+    const c=cloud(), target=(c.saves||[]).find(s=>s.container===place.container);
+    if(!place.info||place.save==null||!target||busy())return;
+    if(!window.confirm(T('This slot will be replaced:')+' '+(target.title||target.slot)+' · '+target.slot+'\n\n'+T('The save there is replaced when you choose Send to Xbox. Your download stays as it was, and Send to Xbox downloads a fresh backup first, so Restore backup can put the old save back.')))return;
     requestPending=true;message='';bridge.refresh();
     try {
-      const response=await fetch('/api/xbox-cloud/prepared?container='+encodeURIComponent(container),{
-        method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file});
-      const result=await response.json();
-      if(!response.ok)throw new Error(errors[result.error]||errors.xbox_cloud_failed);
-      await waitJob(result.job);message='Prepared save imported.';
-    }catch(e){message=e.message;}
+      const out=await bridge.request('/api/xbox-cloud/place',{upload:place.info.id,save:place.save,container:target.container});
+      await waitJob(out.job);
+      place={container:place.container};message='The save is in the slot. Choose Send to Xbox to put it on your Xbox.';
+    } catch(e){message=errText(e);}
     finally{requestPending=false;bridge.refresh();}
   }
+  // a code's text: the Xbox flow's own, else the page's (bridge.errText: the platform and file errors of Open a save)
+  const errText = e => errors[e?.code] || bridge?.errText?.(e?.code) || e?.message || errors.xbox_cloud_failed;
   async function waitJob(id) {
     while(true) {
       await new Promise(r=>setTimeout(r,300));
@@ -195,7 +249,9 @@
     xbox_no_story_saves:'No editable GTA VI story saves were found in this download.',
     xbox_keys_missing:'Download the format keys before opening or sending a story save.',
     xbox_only_story_saves:'Only recognised GTA VI story saves can be sent from this editor.',
-    xbox_slot_mismatch:'The prepared save belongs to a different slot or platform.',
+    xbox_slot_mismatch:'A save in the editable folder belongs to another slot. Use Open a save from this computer instead: it makes the save fit the slot you choose.',
+    xbox_no_such_slot:'That slot isn’t in this download any more. Download Xbox saves again.',
+    xbox_no_such_save:'Choose a save from the file first.',
     xbox_no_restore:'There is no verified pre-upload backup to restore.',
     xbox_readback_failed:'Cloud readback verification failed.',
     xbox_no_changes:'No local changes to upload.',
@@ -227,7 +283,10 @@
   },true);
   document.addEventListener('change',e=>{
     if(!active())return;
-    if(e.target.id==='xbox-prepared-file')importPrepared(e.target.files?.[0]);
+    if(e.target.id==='xbox-place-file'){const f=e.target.files?.[0];if(f)placeOpen(f,f.name);}
+    if(e.target.id==='xbox-place-folder')placeFolder(e.target.files);
+    if(e.target.id==='xbox-place-save'){place.save=Number(e.target.value);bridge?.refresh();}
+    if(e.target.id==='xbox-place-slot'){place.container=e.target.value;bridge?.refresh();}
     if(e.target.matches?.('[data-xbox-ack]')){understood=e.target.checked;bridge?.refresh();}
   });
   window.SGXboxFlow=Object.freeze({steps,errors,bind:b=>{bridge=b;},update,go,getStep:()=>step,renderInto,
