@@ -1,7 +1,10 @@
-"""Adding guns is experimental (1.53.0). PS5 test of 6 Dec 2026, round 2: none of the guns Save Garage added showed up in
-the weapon wheel. Every way the page adds a gun row the character doesn't have (the offered list, More guns, Copy guns,
-the guns of Everything, weapons in Wardrobe and gear) waits for an Experimental switch; ammo, and finishes and parts for
-guns a character owns, don't. The switch helper runs here under Node with a stand-in localStorage."""
+"""Adding guns is experimental, and added guns go to the car's trunk (1.53.0). PS5 tests of 6 Dec 2026: no added gun was in
+the weapon wheel (rounds 1 and 2), which holds only carried weapons; in round 4 the added Duke 1922 and Girardi Super400
+were in the car's trunk and the Duke was taken and holstered, and the added grenade and sticky bomb were in the wheel.
+Every way the page adds a gun row the character doesn't have (the offered list, More guns, Copy guns, the guns of
+Everything, weapons in Wardrobe and gear) waits for an Experimental switch, whose line says where they go; ammo, and
+finishes and parts for guns a character owns, don't. Guns are written stored, as the game writes a bought one; thrown
+weapons carried. The switch helper runs here under Node with a stand-in localStorage."""
 import json
 import pathlib
 import shutil
@@ -16,12 +19,12 @@ from test_guns_copy_recipes import make_save
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 UI = ROOT / 'ui' / 'app.js'
-LINE = 'Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.'
-TEXTS = [LINE, 'Everything: every finish and part',
-         'Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):',
-         'Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns '
-         'whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each '
-         'gun takes a few inventory slots, up to {0} in all.']
+LINE = 'Added guns go to your car’s trunk, like guns you buy: open the trunk to take one. Grenades and sticky bombs go straight to the weapon wheel. Finishes, ammo and parts for guns you already own work as before.'
+TEXTS = [LINE, 'Everything: every finish and part', 'Add guns a character doesn’t have (they go to the car’s trunk):',
+         'Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on '
+         'a PS5: a Duke {0} added this way was in the car’s trunk, and Jason took it and carried it. Only guns whose parts '
+         'Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a '
+         'few inventory slots, up to {1} in all.']
 
 
 def cut(js, start, end):
@@ -49,9 +52,35 @@ console.log(JSON.stringify(out));
 
 
 class Engine(unittest.TestCase):
-    def test_read_says_adding_doesnt_work_yet(self):
-        self.assertFalse(guns.ADD_WORKING)
-        self.assertIs(guns.read(make_save())['addWorking'], False)
+    def test_read_says_where_they_go(self):
+        G = guns.read(make_save())
+        self.assertIs(G['addWorking'], True)
+        self.assertEqual(G['addedTo'], 'trunk')
+
+    def test_written_stored_thrown_carried(self):
+        # a gun lands stored (Locations 0, no attach point), where the game keeps a bought one: the car's trunk; a long
+        # gun written carried was put back in storage by the game (round 4), so nothing is written carried but the
+        # thrown weapons, which the game writes carried and which showed in the wheel
+        b = make_save()
+        c = {x['key']: x for x in guns.read(b)['characters']}
+        picks = {who: [g['id'] for g in c[who]['offered']] for who in ('lucia', 'jason')}
+        out, _ = guns.apply(b, picks)
+        _, invs = guns._inventories(guns.fl.Save(out).text(guns.SEC))
+        seen = 0
+        for who, _, nth in guns.CHARACTERS:
+            inv = invs[nth]
+            v = guns._view(inv, who)
+            col = lambda k: guns._column(inv[guns.K_WEAPONS][k], False)
+            for r in v['rows']:
+                if r['list'] != 3:
+                    continue
+                seen += 1
+                at, loc, src = col(guns.ATTACH)[r['pos']], col(guns.LOCATIONS)[r['pos']], col(guns.SOURCES)[r['pos']]
+                if r['slot'] == guns.UNOWNED_SLOT:
+                    self.assertEqual((at, loc, src), (0xffffffff, guns.INVENTORY_ID[who], 0))
+                else:
+                    self.assertEqual((at, loc, src), (0xffffffff, 0, guns.INVENTORY_ID[who]))
+        self.assertGreater(seen, 10)
 
 
 class Page(unittest.TestCase):
@@ -66,6 +95,7 @@ class Page(unittest.TestCase):
         sec = cut(self.js, '  function gunsSection(s, d) {', '\n  // ---- legendary weapons')
         self.assertIn("riskTag('experimental')", sec)
         self.assertNotIn('show up in the loadout', sec)
+        self.assertNotIn('weapon wheel yet', self.js)
         self.assertIn('data-guns-exp', sec)
         self.assertIn("const adds = expOn ? `<div class=\"fields\">${rows}</div>${copySection}${expSection}` : '';", sec)
         self.assertIn('${legendary}${armory}', sec)                     # finishes, parts and discovery stay

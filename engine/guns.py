@@ -84,11 +84,12 @@ NOT WORKING YET (1.52.0, LEGENDARY_WORKING False). PS5 test, 6 Dec 2026, on the 
   stays for that fix; the tests run it with LEGENDARY_WORKING switched on.
 
 GUNS WITH ONLY A FINISH (1.53.0; PS5 test of 6 Dec 2026 on the owner's "Garage and guns" save: the Kozlov KVGA-12 and
-  the Hillinger Heathen added by Everything were not in the game). Seven More guns (Kozlov KVGA-12, Hillinger Heathen,
+  the Hillinger Heathen added by Everything were not in the weapon wheel, which holds no stored gun; see WHERE ADDED
+  GUNS GO). Seven More guns (Kozlov KVGA-12, Hillinger Heathen,
   Girardi ES18, Scorpio Akulus, Goodwin Comshot 12, Fairview FF-50, Shrewsbury SMS-01) had gunvariants.py's
   "story-given" recipe: one reward, ex-con, import or featured finish equipped under the gun and no parts. The game
   kept those rows when it saved again (its autosave of that evening holds them, and it put their finishes in
-  OwnedWeaponsHistory), so the rows were read, but the guns weren't usable. No game-written save holds a shop gun that
+  OwnedWeaponsHistory), so the rows were read; the owner looked for them in the weapon wheel, where no stored gun is (WHERE ADDED GUNS GO). No game-written save holds a shop gun that
   way: wherever one of the seven is held by a game-written save, its default kit with its parts is there, equipped,
   and any finish sits beside it (gamekits.py has the evidence). They now come from gamekits.RECIPES, the shop's default
   kit and parts from the item database, as the TMR did in 1.51.0; "Every finish" adds the old finish beside it, not
@@ -97,14 +98,24 @@ GUNS WITH ONLY A FINISH (1.53.0; PS5 test of 6 Dec 2026 on the owner's "Garage a
   The guns written with the shop's shape (gundata.py, 1.32.0) showed up in the loadout on a PS5; the seven with their
   new recipe and the bare melee and tool rows (gunvariants.RECIPES with no kit) are not tested on a PS5 yet.
 
-ADDING GUNS NOT WORKING YET (1.53.0, ADD_WORKING False). PS5 test of 6 Dec 2026, round 2 (release-153-ps5-r2, the same
-  edit with the seven above given the shop's kit): none of the guns Save Garage added were in the weapon wheel, the
-  seven or any other, for either character. What else the game needs for a gun a character gets isn't known yet.
-  read() says so (addWorking false) and the page puts every edit that adds a gun row behind an Experimental switch;
-  the engine still writes them when asked. Ammo, and finishes and parts under guns a character already has, are not
-  affected.
+WHERE ADDED GUNS GO (1.53.0, PS5 test rounds 1 to 4 of 6 Dec 2026). The weapon wheel holds only what a character
+  carries: weapons-list rows whose Locations is the character's InventoryId (two handguns, AttachPoints 2 and 3; at most
+  one long gun on the back, 9 or 10; melee, thrown weapons, tools). Every other owned gun has Locations 0 (7,538 rows in
+  154 saves) and is kept in the car's trunk; a gun the game sells you lands there too (47 of the 48 bought between
+  A5as_mod and A6a). Save Garage writes an added gun the same way, so in rounds 1 and 2 the owner found none in the
+  wheel. Round 4: Jason's added Duke 1922 and Girardi Super400 were in the car's trunk, and the game's autosave of 21:35
+  shows the Duke taken from the trunk and holstered (AttachPoints 2, Locations his InventoryId), as the game writes a
+  gun the player carries. The added frag grenade and sticky bomb (thrown weapons, which the game writes carried) were in
+  both characters' wheels. A long gun written carried (the Super400 for Jason, the Kozlov KVGA-12 for Lucia, AttachPoints
+  9) was put back in storage by the game (the same autosave: Locations 0, AttachPoints 0xFFFFFFFF), so guns stay written
+  stored, as the game writes a bought one. Lucia's Kozlov KVGA-12 wasn't found in her trunk, though the game kept it
+  exactly as it kept Jason's Super400 (the row, its standard kit and its 11 parts, moved to storage, in
+  OwnedWeaponsHistory); her frag grenade and sticky bomb, written in the same edit with the same GUID prefix, were in her
+  wheel. Nothing in the save says why; the More guns list is not confirmed on a PS5. read() says where added guns go
+  (addedTo 'trunk'); the page keeps adding a gun behind its Experimental switch and says to look in the car's trunk.
 
-RISK: experimental. Adding guns: not working on a PS5 yet (above); the Legendary weapons group: not working either.
+RISK: experimental. Added guns go to the car's trunk (PS5-tested for a Duke 1922, round 4; the More guns list not
+confirmed); the Legendary weapons group: not working.
 """
 import json
 import re
@@ -217,7 +228,8 @@ def _legendary_table():
 
 
 LEGENDARY = _legendary_table()
-ADD_WORKING = False                 # 1.53.0: no gun Save Garage added showed in a PS5's weapon wheel (ADDING GUNS NOT WORKING YET)
+ADD_WORKING = True                  # 1.53.0: an added gun works, from the car's trunk (WHERE ADDED GUNS GO)
+ADDED_TO = 'trunk'                  # where the game keeps an owned gun a character doesn't carry
 LEGENDARY_WORKING = False           # withdrawn in 1.52.0: the Little Friend W-10 added this way didn't show on a PS5 (above)
 
 
@@ -622,7 +634,7 @@ def read(b):
     return {'feature': FEATURE, 'characters': chars, 'discover': disc, 'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_MAX,
             'notOffered': {who: [dict(zip(('label', 'kind'), _label(sp)), id=fl.hexid(J(sp))) for sp in gundata.NOT_OFFERED[who]]
                            for who, _, _ in CHARACTERS},
-            'legendaryWorking': LEGENDARY_WORKING, 'addWorking': ADD_WORKING, 'risk': 'experimental'}
+            'legendaryWorking': LEGENDARY_WORKING, 'addWorking': ADD_WORKING, 'addedTo': ADDED_TO, 'risk': 'experimental'}
 
 
 # ---------------------------------------------------------------- apply
