@@ -2293,7 +2293,7 @@
                           ? `Your bank account is empty ($0). Adding money to an empty account creates new money entries in the save and hasn’t been tested on a PS5 yet. Up to $${nf.format(x.max)}: what the bank’s own money boxes hold at this point in the story.`
                           : `Up to $${nf.format(x.max)}: what the bank’s own money boxes hold at this point in the story. Shops can spend all of it. The limit grows as the story goes on.`,
                         savings: `Up to $${nf.format(x.max)}.`,
-                        pending: `Queued BuckMe deposits (up to $${nf.format(x.max)}), stored in one inventory slot and split into $${nf.format(x.chunkSize || 0)} ledger chunks so each clears automatically as checking space opens up. Not tested on a PS5 yet.`,
+                        pending: `Queued BuckMe deposits (up to $${nf.format(x.max)}), stored in one inventory slot and split into $${nf.format(x.chunkSize || 0)} ledger chunks so each clears automatically as checking space opens up. Tested on a PS5 by NexusRisen: the money showed as pending in BuckMe, and the game paid it into the account.`,
                         stash: `Cash hidden in your safehouse stash, up to $${nf.format(x.max)} across ${nf.format(x.boxes || 10)} stash spots. Not tested on a PS5 yet.`,
                         cash: `Up to $${nf.format(x.max)}, the size of the wallet.`})[x.kind];
     const stacksOpt = (x, key, on) => `<div class="stacks-opt">
@@ -2305,7 +2305,7 @@
     const rows = items.map(x => {
         const key = `${x.inv}:${x.idx}`, exp = x.kind === 'bank' && x.maxStacks > x.max, on = exp && stacksOn(s.file, key), lim = on ? x.maxStacks : x.max;
         return `
-        <div class="field${x.kind === 'cash' ? ' cashfield' : ''}" style="--tube: var(--sg-tube-${x.inv === 0 ? 'lucia' : 'jason'})"><div class="name">${who(x)}${esc(name(x))}${x.kind === 'bank' && TIER[x.tier] ? `<span class="tier">${TIER[x.tier]}</span>` : ''}${x.experimental ? ` ${riskTag('experimental')}` : ''}<span class="help${over(x) || extra(x) ? ' warn' : ''}">${esc(help(x) + fixNote(x))}</span></div>
+        <div class="field${x.kind === 'cash' ? ' cashfield' : ''}" style="--tube: var(--sg-tube-${x.inv === 0 ? 'lucia' : 'jason'})"><div class="name">${who(x)}${esc(name(x))}${x.kind === 'bank' && TIER[x.tier] ? `<span class="tier">${TIER[x.tier]}</span>` : ''}${x.experimental ? ` ${riskTag(x.tested ? 'tested' : 'experimental')}` : ''}<span class="help${over(x) || extra(x) ? ' warn' : ''}">${esc(help(x) + fixNote(x))}</span></div>
           <div class="inputs">${cell({kind: 'money', key, label: 'Amount in dollars', value: x.value, display: String(x.value), unit: 'money', type: 'int', max: lim, wide: true, money: true,
             attrs: `data-inv="${x.inv}" data-idx="${x.idx}" data-label="${esc(name(x))}"`, extra: `<button class="btn small quiet" data-act="fill" data-to="${lim}">Max</button>`
               + (x.stuck > 0 ? ` <button class="btn small primary" data-act="unstick" data-inv="${x.inv}" data-idx="${x.idx}" data-value="${x.value}" data-to="${Math.min(x.value, x.max)}">Make it spendable</button>` : '')
@@ -4196,7 +4196,7 @@
         <button class="btn${on ? ' quiet' : ''}" data-act="wd-remove-shops" data-who="${who}">${ic(on ? 'restore' : 'refresh')}${on
           ? `Keep ${whoName(who)}’s hair, make-up and tattoos`
           : `Remove ${whoName(who)}’s hair, make-up and tattoos (${nf.format(rem.count)})`}</button></div>
-        <p class="note">${whoName(who)} has ${esc(kinds)} in this save. A save filled with every hairstyle, make-up or tattoo (for example by “Add everything” in an older version) can stop the game’s barber, salon and tattoo shops working. This takes them all back out so the shops work again; buy the ones you want again in the game. ${riskTag('caution')}</p></div>`;
+        <p class="note">${whoName(who)} has ${esc(kinds)} in this save. A save filled with every hairstyle, make-up or tattoo (for example by “Add everything” in an older version) can stop the game’s barber, salon and tattoo shops working. This takes them all back out so the shops work again; buy the ones you want again in the game. Tested on a PS5 by albi, shadowrx_, Spiker and WWRRRYYYYY: hair and tattoos could be changed in the shops again. ${riskTag('tested')}</p></div>`;
   }
   // "Remove owned clothing" (1.52.0, issue #129; engine removeclothes.py, staged as a removeClothing edit; experimental):
   // take garments back out of a character's wardrobe, all of them or the ones ticked, for a save where every garment was
@@ -8425,10 +8425,10 @@
     const chosen = new Set(d.activities2?.lines || []);
     const lines = C.activities2.lines;
     const open = lines.filter(l => !l.done_line && l.counter < l.of && !chosen.has(l.key) && l.key !== 'bret');
-    const help = l => l.key === 'shootingranges' ? 'Wins gold on every course, with the medal and unlock counters a completed save has. Scores aren’t written. With every course picked, it also writes each course’s own medals the way a completed save holds them, for the ranges the game has opened in this save (tested on a PS5 by NexusRisen; whether the map then shows gold and the gold finishes unlock isn’t tested yet).'
+    const help = l => l.key === 'shootingranges' ? 'Wins gold on every course, with the medal and unlock counters a completed save has. Scores aren’t written. With every course picked, it also writes each course’s own medals the way a completed save holds them, for the ranges the game has opened in this save. Tested on a PS5 by NexusRisen and sauronshotdogs: the game keeps them, and the map shows gold. In that test the reward gun didn’t unlock, and the silver and gold finishes aren’t tested yet.'
       : l.confidence === 'verified' ? 'Marks each one played.'
       : l.key === 'races' ? 'Marks every race won, with the game’s own race results for Hit \'n\' Run VC, Animal Crackers, and the Gellhorn Raceway and Mud Club races whose ids are known. Tested on a PS5: the trophy Earn Cash, Not Kudos came.'
-      : l.key === 'drones' ? 'Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them. Best times aren’t written. Tested on a PS5: the trophy Top Fun came. Showing the routes as done in the venue list and on the map is new in this version and not tested on a PS5 yet.'
+      : l.key === 'drones' ? 'Marks every route flown under its par time and every venue found, with each route’s own result, the way a save with every route flown holds them. Best times aren’t written. Tested on a PS5: the trophy Top Fun came. Tested on a PS5 by sauronshotdogs: with the routes’ own results written, the drone races count as finished and the drone reward came to his residence.'
       : l.key === 'bret' ? 'Sets the count only: deck progress isn’t in the save.' : 'Sets the checklist count; the individual results aren’t written, since no save has one played to copy.';
     const vc = C.activities2.vc;
     const vcField = vc ? `<div class="field"><div class="name"><span data-no-i18n>${esc(vc.label)}</span>

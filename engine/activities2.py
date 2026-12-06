@@ -183,8 +183,10 @@ SHOOTING RANGE RECORDS (ContentPools ba7a26ca, 1.51.0; from pull request #128 by
               records; a pool the game hasn't created is skipped (the log's 'skipped': open that range in the game
               first). Only with the whole line: a course-by-course pick (choice['courses']) writes the stats only,
               since the course of each ContentId isn't known. Nothing removed, nothing else in ContentPools moves.
-  tested      NexusRisen (PS5, Dec 2026) wrote the 42 with his pull request and the game kept them. Whether the map then
-              shows gold and the finishes unlock is not tested yet: the rewards are the game's to give.
+  tested      NexusRisen (PS5, Dec 2026) wrote the 42 with his pull request and the game kept them. Map icons tested on a
+              PS5 by sauronshotdogs (1.51.0's Apply again, issue #117, 6 Dec 2026): "gun range shows gold on map as well
+              as on the range". In the same test the reward gun did NOT unlock ("but the gun isn't unlocked"), and whether
+              the silver and gold finishes unlock is not tested: the rewards are the game's to give (open, below).
   refused     from the same pull request: removing dnf/failed pairs (the 100% saves keep them), creating a range's pool
               the game hasn't made, and rewriting the whole ContentPools text.
   open (1.52.0, #117; read only, nothing written for these yet)
@@ -193,8 +195,8 @@ SHOOTING RANGE RECORDS (ContentPools ba7a26ca, 1.51.0; from pull request #128 by
                 opened still has no pool, and nothing can be written for it until it is opened in the game.
               * Map icons: in the two independent game-written gold saves (VIC, saves/SARC0001) all 12 pools hold every
                 course's pairs, while Save Garage's gold saves hold 0 to 3 pools without pairs; no other range-keyed
-                difference was found (Discovery, ScriptContentPersistent). Needed: a save edited with 1.51.0 or later
-                (pairs written) and loaded on a PS5, saying whether the map then shows gold.
+                difference was found (Discovery, ScriptContentPersistent). Settled: with the pairs written (1.51.0's
+                Apply again) the map shows gold on a PS5 (sauronshotdogs, #117, 6 Dec 2026).
               * Weapon finishes (the all-silver and all-gold rewards): the unlock lists (weaponunlocks.py) of VIC and
                 SARC0001 (85% overall, all 42 golds) hold 18 ids at 15 that no other save scanned (60+) lists at all:
                 Stainless Steel (Polished) 1b24390f 40a4e837 49bec8f8 bf23b9b4 (the "silver"), Gold Plating (Polished)
@@ -248,7 +250,9 @@ DRONE TIME TRIALS COMPLETED 0/42 (drones; the page writes 'full', TESTED ON A PS
   1.51.0      1.49.0 and 1.50.0 wrote completionstate 1 and no records. hotcrispy (PS5, 5 Dec 2026): the Top Fun trophy
               came, but the Top Fun Drones venue list kept every route as not done on the map. 'full' now writes 3
               (bit 2 added to a route at 1) and the 84 pairs at the end of the droneracing pool, as that save holds
-              them, and Apply again offers it on a save an older version completed. NOT TESTED ON A PS5 YET. The
+              them, and Apply again offers it on a save an older version completed. Tested on a PS5 by sauronshotdogs
+              (1.51.0's Apply again, issue #117, 6 Dec 2026): "Drones are now completed, as it gives me drone at my
+              residence" (the reward the game gives once every route is done). The
               Discovery section was compared too: no flag or name follows the routes there (one FlagState entry,
               daltonislanddronevenue_route_a, holds the same 0x80200 in that save and in VIC), so it is not written.
   writes      found = true; completionstate 3 where lower (bits added); attempts >= 1; routescompleted per venue and the two
@@ -1365,9 +1369,10 @@ def apply(b, choice=None):
     if records:
         log.append(dict(rinfo, what='race_records', confidence='tested' if levels.get('races') == 'full' else 'experimental'))
         if POOL_NAME[DRONE_POOL_ID] in rinfo['added']:
-            log[-1]['drones'] = 'untested'          # the routes' records (1.51.0): from a game-written save, not PS5-tested
+            log[-1]['drones'] = 'tested by sauronshotdogs'   # the routes' records (1.51.0): PS5-tested, issue #117
         if any(POOL_NAME[p] in rinfo['added'] for p in RANGE_CONTENT):
-            log[-1]['ranges'] = 'tested by NexusRisen'      # the courses' medals (1.51.0, pull request #128)
+            log[-1]['ranges'] = 'tested by NexusRisen'      # the courses' medals (1.51.0, pull request #128); the map's
+                                                            # gold tested by sauronshotdogs (#117)
     medals = 0
     if levels.get('racechallenges') == 'full' and SCRIPT_PERSISTENT not in records:   # the map's medal (RACE_MEDAL_INT)
         try:

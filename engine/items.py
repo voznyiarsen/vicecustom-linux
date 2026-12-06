@@ -57,7 +57,8 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
 RISK: experimental. On a PS5 after title update 930.087.001 (30 Nov 2026) the clothing "Add everything" gives showed in
 the wardrobe once the save loaded, with 4,273 Items entries for Lucia. The 1,466 PS5-kept garments stayed after the
 game loaded and saved again (2 Dec 2026). The other items, and whether they stay after the game saves and loads again,
-aren't tested yet.
+aren't tested yet. Removing the shop cosmetics (remove()) is tested on a PS5 by players: the shops worked again (albi,
+shadowrx_, WWRRRYYYYY, Spiker; see removing shop cosmetics below).
 """
 import json
 from collections import Counter, defaultdict
@@ -652,6 +653,10 @@ def apply(b, choice):
 # container, with no children of their own and no WearStatus column, so a row can be dropped without touching anything
 # a gun, a kit or a garment needs. remove() takes out exactly the chosen rows, renumbers the main list's Items indices
 # and leaves every other list, the ParentGuids and the history byte for byte, then checks all of that before it writes.
+# Tested on a PS5 by players on Discord (1.43.4 to 1.49.0): albi and shadowrx_ (2-3 Dec 2026, the hair shops worked
+# again), WWRRRYYYYY (4 Dec, the salon no longer stuck on one style) and Spiker (4 Dec, "i can finally change my tattoos
+# and hair"). One report (Patch, 5 Dec, 1.50.0) of Lucia's tattoos still stuck after Add everything, unclear whether
+# this remove was used.
 REMOVABLE_KINDS = frozenset({'hair', 'makeup', 'nail_polish', 'toenail_polish', 'grillz', 'tattoo'})
 
 

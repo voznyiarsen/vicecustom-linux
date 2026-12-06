@@ -1,5 +1,5 @@
 """money: BuckMe pending deposits account (0x72151ac3 under slotid_banks, holding currency_cash at slotid_currency)
-paired with the pending queue ($0x92a8e532) in ScriptBankLedger (experimental, not tested on a PS5 yet)."""
+paired with the pending queue ($0x92a8e532) in ScriptBankLedger (experimental; tested on a PS5 by NexusRisen)."""
 import json
 import pathlib
 import sys

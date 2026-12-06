@@ -81,7 +81,7 @@ class Drones(unittest.TestCase):
         self.assertEqual({st.value('completionstate', r, v) for v in A.DRONE_VENUES for r in A.DRONE_ROUTES}, {3})
         self.assertEqual(R.pool_pairs(out)['0x49400941'], [(c, u) for c in A.DRONE_CONTENT for u in A.DRONE_PLACES])
         rec = next(x for x in log if x['what'] == 'race_records')
-        self.assertEqual((rec['added'], rec['drones']), ({'droneracing': 84}, 'untested'))
+        self.assertEqual((rec['added'], rec['drones']), ({'droneracing': 84}, 'tested by sauronshotdogs'))
         line = next(x for x in A.read(out)['lines'] if x['key'] == 'drones')
         self.assertEqual([(r['pool'], r['present'], r['known'], r['won']) for r in line['records']], [('droneracing', True, 42, 42)])
         self.assertEqual(A.apply(out, DRONES), (out, []))

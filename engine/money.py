@@ -521,7 +521,10 @@ def scan(b):
                           'type': v['slot'][pend['money_row']] if pend['money_row'] is not None else PENDING_SLOT,
                           'kind': 'pending', 'value': pend['qty'], 'max': cap,
                           'chunkSize': chunk, 'maxEntries': PENDING_MAX_ENTRIES, 'entries': 0,
-                          'empty': pend['money_row'] is None, 'experimental': True})
+                          'empty': pend['money_row'] is None, 'experimental': True,
+                          # tested on a PS5 by NexusRisen (2 Dec 2026, 1.43): the queued money showed as pending in
+                          # BuckMe and the game paid it into the account ("you get paid legit by an unknown employer")
+                          'tested': True})
         sboxes = _stash(v)
         if sboxes:
             seen |= {r for x in sboxes for r in x['rows']}
