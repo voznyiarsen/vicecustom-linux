@@ -99,6 +99,15 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   (item_limit, items_layout, inventory_damaged, guid_overflow), verify_failed (the section read back isn't the old one
   with exactly the planned outfit-slot records replaced, or step 1 changed it).
 
+THE OUTFIT BEING WORN (1.52.0)
+  A character's ActiveOutfitSlot ($0x6a7e136d) can name one of its outfit slots: the game wears a saved outfit directly
+  there (Lucia's "Crime Wave" in game-written saves), as well as a copy in its own slot. That slot is never cleared or
+  replaced here, as the Outfit editor never rewrites it (slot_worn): what the character has on would point at an empty
+  record, and a game that writes what is worn back into it would bring the outfit back (Discord, 1.51.0: "you remove
+  them, they still show", "then they are just randomly back"; not tested on a PS5). read() marks it ('worn') and the
+  page offers no Remove or Replace for it; a clear or a place for it in an edit (one saved by an older version) is left
+  out, with a line in the log saying so. To free it, the player wears something else in the game and saves there.
+
 RISK: shown in the Wardrobe (no switch). The bundled outfits were tested on a PS5 after title update 930.087.001 (30 Nov
 2026, the owner's SARC0006), each in its own slot: they were listed in the game and could be worn. The nine 'leonida'
 outfits of Lucia's were tested on the owner's PS5 on 2-3 Dec 2026 in the slots outfitdata gives them, two of them in a
@@ -258,6 +267,16 @@ def _vacant(slot, rec):
     return rec == empty_text(slot) or _leftover(slot, rec)
 
 
+def _worn(t):
+    """{who: the slot (int) its ActiveOutfitSlot names} in the section text t (THE OUTFIT BEING WORN)."""
+    out = {}
+    for e in json.loads(t)[fl.CODE][fl.key(SEC)][K_PLAYERS]:
+        for who, h in ENTRIES:
+            if e.get('$key') == '0x%08x' % h:
+                out[who] = int(e[ENTRY_KEYS[2]]['$data'], 16)
+    return out
+
+
 def _in_use(recs):
     """How many of one character's outfit slots hold an outfit (neither the empty record nor a leftover)."""
     return sum(1 for slot, rec in recs.items() if not _vacant(slot, rec))
@@ -360,7 +379,8 @@ def read(b):
     the listed slots empty ('empty', leftovers included) and the outfit slots in use ('inUse', HIDDEN included; a leftover
     is not), 'leftovers' (the slots holding a name and no garments, LEFTOVERS), 'over' (True when more than LIMIT are in use: the game may not show one),
     each of the 11 outfit slots in turn ('outfitSlots': [{'slot', 'number': its place among the 11 in the save's order,
-    1 to 11, as the Outfit editor numbers them (6 is HIDDEN), 'empty', 'has': the id of
+    1 to 11, as the Outfit editor numbers them (6 is HIDDEN), 'empty', 'worn' (the slot its ActiveOutfitSlot names: never
+    cleared or replaced, THE OUTFIT BEING WORN), 'has': the id of
     a bundled outfit that fills it, or None, 'listed': False for HIDDEN, which the game doesn't list, 'leftover', 'label'
     (hex), 'labelName' (label_name: display only), 'flag', 'kits' [{'id', 'state'}]: what the record holds, so the page
     can say which slot is which (1.51.0)}], None when the
@@ -394,6 +414,7 @@ def read(b):
         except fl.FeatureError as e:
             c['itemsProblem'] = str(e)
         recs = _slots(t, spans[who]) if spans else None
+        worn = _worn(t).get(who) if recs else None
         if recs:
             empty = {slot for slot, rec in recs.items() if _vacant(slot, rec)}          # leftovers too (LEFTOVERS)
             leftover = {slot for slot, rec in recs.items() if _leftover(slot, rec)}
@@ -423,7 +444,7 @@ def read(b):
             for n, slot in enumerate(OUTFIT_ORDER, 1):
                 label, flag, kits = _what(recs[slot])
                 c['outfitSlots'].append({'slot': '%08x' % slot, 'number': n, 'empty': slot in empty, 'has': has_by_slot.get('%08x' % slot),
-                                         'listed': slot != HIDDEN, 'leftover': slot in leftover,
+                                         'listed': slot != HIDDEN, 'leftover': slot in leftover, 'worn': slot == worn,
                                          'label': None if label is None else '%08x' % label,
                                          'labelName': label_name(label) if label else None, 'flag': flag,
                                          'kits': [{'id': g, 'state': st} for g, st in kits]})
@@ -573,6 +594,11 @@ def apply(b, choice):
         return b, []
     t0 = fl.Save(b).text(SEC)
     spans0 = _layout(t0)
+    worn, kept = _worn(t0), {}                                     # THE OUTFIT BEING WORN: never cleared or replaced
+    for who in list(clears):
+        if worn.get(who) in clears[who]:
+            kept[who] = worn[who]
+            clears[who] = [sl for sl in clears[who] if sl != worn[who]]
     # the records to actually rewrite, {who: {slot: new bytes}}: a write whose record equals the one already there is
     # dropped (clearing an empty slot, or an outfit replaced by itself, changes nothing)
     writes, added = {}, []
@@ -587,6 +613,8 @@ def apply(b, choice):
                 added.append((who, BY_ID[i], slot))
     if not writes:
         return b, []
+    log_kept = [{'what': 'outfits', 'label': 'Outfit slot %08x kept: it is the outfit %s is wearing' % (sl, NAME[who]), 'from': '',
+                 'to': 'kept', 'character': who, 'kept': '%08x' % sl} for who, sl in sorted(kept.items(), key=lambda x: NTH[x[0]])]
     added.sort(key=lambda x: (NTH[x[0]], ORDER[x[0]].index(x[1]['id'])))
     # 1. the garments the Wardrobe can add for the outfits being written, through its own add path; refused, nothing written
     plan, need, lacking = {}, {}, {}
@@ -642,4 +670,4 @@ def apply(b, choice):
                         'itemsAdded': len(lacking.get(who, [])), 'notItems': notitems,
                         **({'bytes': len(t2) - len(t)} if first else {})})
             first = False
-    return out, log
+    return out, log + log_kept
