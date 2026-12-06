@@ -180,7 +180,12 @@ def crypto_failover(op, phase, error):
     Save Garage's backup service, the step marked in state.job.backup so the page can say so. No save content: the
     operation, the reason GarlicSaves gave (its type and HTTP status) and the fallback's error text, scrubbed by log."""
     service = getattr(W.fallback, 'SERVICE', 'the worker')
-    if phase == 'start' and isinstance(error, garlic.QueueBusy):
+    refused = error.error if isinstance(error, garlic.ResultRefused) else None
+    if phase == 'start' and isinstance(refused, DamagedCopy):
+        log('GarlicSaves sent back a damaged copy (%s), so %s is decrypting it' % (refused, service))
+    elif phase == 'start' and refused is not None:
+        log("GarlicSaves sent back a result that failed Save Garage's check, so %s is doing the %s" % (service, op))
+    elif phase == 'start' and isinstance(error, garlic.QueueBusy):
         log("GarlicSaves hasn't finished this %s yet (%s), so %s is trying it too; the first good result is used, and "
             "only that one" % (op, error, service))
     elif phase == 'start':
@@ -207,6 +212,10 @@ def crypto_failover(op, phase, error):
         log('Waiting for GarlicSaves to %s it instead' % op)
     elif phase == 'superseded':
         log("GarlicSaves finished the %s first, so %s's try was stopped and not used" % (op, service))
+    elif isinstance(refused, DamagedCopy):
+        log('%s sent back a damaged copy too (%s)' % (service, refused))
+    elif refused is not None:
+        log("%s's result failed Save Garage's check too" % service)
     else:
         log("%s couldn't %s it either: %s" % (service, op, str(error)[:200]))
 
@@ -943,11 +952,21 @@ DECRYPT_TRIES = 3                       # decrypts of one slot, in all, before i
 class Unreadable(Exception):
     """A story slot that can't be read: why is 'damaged' (GarlicSaves kept sending back a copy that isn't a save),
     'decrypt' (the decrypt job itself failed on this file, garlic.JobFailed: 'No saves could be decrypted' for an
-    Autosave whose manual saves decrypted fine) or 'layout' (a save, but not laid out the way Save Garage knows)."""
+    Autosave whose manual saves decrypted fine) or 'layout' (a save, but not laid out the way Save Garage knows).
+    backup: Save Garage's backup service was asked for this slot too and sent back a damaged copy as well (1.52.0)."""
 
-    def __init__(self, name, why, detail=''):
+    def __init__(self, name, why, detail='', backup=False):
         super().__init__('%s: %s %s' % (name, why, detail))
-        self.why = why
+        self.why, self.backup = why, backup
+
+
+class DamagedCopy(Exception):
+    """load_slot's check of a decrypted copy (W's check=): the copy at path isn't a readable save, and why (damaged()).
+    garlic.FailoverGarlic takes it as a refused result and asks its fallback for the slot (1.52.0)."""
+
+    def __init__(self, problem, path):
+        super().__init__(problem)
+        self.path = path
 
 
 def inner_name(name):
@@ -975,27 +994,46 @@ def load_slot(sess, name, enc_path, backend=None):
     raises Unreadable when the slot still can't be read. A decrypt job that fails (garlic.JobFailed) is about this file
     only and isn't asked for again: Unreadable 'decrypt' at once, so the download goes on with the other slots. Refusals,
     a GarlicSaves that is down and no connection still end the whole job (they would fail every slot the same way).
-    backend: what decrypts it, W unless given (an encrypted save file opened on its own picks its own, enc_backend)."""
+    backend: what decrypts it, W unless given (an encrypted save file opened on its own picks its own, enc_backend).
+    On W with a fallback the user lets step in (garlic.FailoverGarlic), each copy is checked as it comes back (1.52.0):
+    a damaged one from GarlicSaves has the fallback (Save Garage's backup service, or the user's own worker) asked for
+    the slot at once, and the first good copy is used. When the fallback's copy is damaged too, the slot is left out
+    without asking again (Unreadable 'damaged', backup=True when it was Save Garage's backup service)."""
     dec_root = sess / 'dec'
+    via = backend or W
     for n in range(1, DECRYPT_TRIES + 1):
+        refused = []
+
+        def check(path, refused=refused):
+            problem = damaged(name, Path(path))
+            if problem:
+                refused.append(problem)
+                raise DamagedCopy(problem, path)
         try:
             try:
-                top = Path((backend or W).decrypt(str(enc_path), str(dec_root), on_status=lambda s: log('decrypt %s: %s' % (name, s)),
-                                                  **({} if backend is not None else crypto_kw(name, 'decrypt'))))
+                top = Path(via.decrypt(str(enc_path), str(dec_root), on_status=lambda s: log('decrypt %s: %s' % (name, s)),
+                                       **(crypto_kw(name, 'decrypt', check=check) if via is W else {})))
             finally:
                 crypto_end(name)
+        except DamagedCopy as e:                # refused by the check: the fallback was off, busy or damaged too
+            problem, top = str(e), Path(e.path)
         except garlic.JobFailed as e:
             log('decrypt %s: the decrypt job failed (%s)' % (name, scrub(str(e))[:200]))
             raise Unreadable(name, 'decrypt', scrub(str(e))[:200])
-        problem = damaged(name, top)
-        if not problem:
-            try:
-                return read_slot(name, top)
-            except Exception as e:              # a JSAV copy laid out in a way the reader doesn't know
-                raise Unreadable(name, 'layout', repr(e))
-        log('decrypt %s: GarlicSaves sent back a damaged copy (%s)%s' % (name, problem, '; asking again' if n < DECRYPT_TRIES else ''))
+        else:
+            problem = damaged(name, top)
+            if not problem:
+                try:
+                    return read_slot(name, top)
+                except Exception as e:          # a JSAV copy laid out in a way the reader doesn't know
+                    raise Unreadable(name, 'layout', repr(e))
         if top.parent == dec_root and top.is_dir():
             shutil.rmtree(top)              # so the next copy isn't mixed with this one's files
+        if len(refused) > 1:                # GarlicSaves' copy and the fallback's: both damaged, so not asked again
+            service = getattr(getattr(W, 'fallback', None), 'SERVICE', 'the worker')
+            log('decrypt %s: GarlicSaves and %s both sent back a damaged copy (%s)' % (name, service, problem))
+            raise Unreadable(name, 'damaged', problem, backup=BACKUP is not None and W.fallback is BACKUP)
+        log('decrypt %s: GarlicSaves sent back a damaged copy (%s)%s' % (name, problem, '; asking again' if n < DECRYPT_TRIES else ''))
     raise Unreadable(name, 'damaged')
 
 
@@ -1130,7 +1168,20 @@ def copy_to_user(sess, lib, entry_id, target):
         created = [src for src, _ in fresh]
         probe = min((d for d in created if SLOT_RE.fullmatch(d.name)), key=lambda d: d.stat().st_size, default=created[0])
         stage('resign_check')
-        top = Path(W.decrypt(str(probe), str(work / 'check'), on_status=lambda s: log('check %s: %s' % (probe.name, s))))
+
+        def readable(path):                     # a damaged copy from GarlicSaves: the fallback decrypts it (1.52.0)
+            problem = damaged(probe.name, Path(path)) if SLOT_RE.fullmatch(probe.name) else None
+            if problem:
+                raise DamagedCopy(problem, path)
+        try:
+            try:
+                top = Path(W.decrypt(str(probe), str(work / 'check'), on_status=lambda s: log('check %s: %s' % (probe.name, s)),
+                                     **crypto_kw(probe.name, 'decrypt', check=readable)))
+            finally:
+                crypto_end(probe.name)
+        except DamagedCopy as e:
+            log('check %s: the decrypted copy is damaged (%s)' % (probe.name, e))
+            raise Fail('resign_failed', "the copy couldn't be checked: its decrypted copy is damaged")
         got = sfo_fields(top / 'sce_sys' / 'param.sfo').get('_account')
         if got != account:
             raise Fail('resign_failed', 'the copy is still signed for another account')
@@ -1776,6 +1827,7 @@ def _decrypt_download(sess, lib, entry_id, owner, uname, title, imgs, reuse_sour
     reused = 0
     stage('decrypting')
     slots, skipped = [], []
+    backup_bad = False                          # Save Garage's backup service sent back a damaged copy of one too
     for f in imgs:
         if SLOT_RE.fullmatch(f.name):
             try:
@@ -1806,10 +1858,12 @@ def _decrypt_download(sess, lib, entry_id, owner, uname, title, imgs, reuse_sour
             except Unreadable as u:             # left as it is: the PS5 gets its own copy back unchanged
                 log('%s: left out, it can\'t be read (%s)' % (f.name, u))
                 skipped.append(skipped_slot(sess, f.name, u.why))
+                backup_bad = backup_bad or u.backup
     if not slots:
         if skipped:
             whys = {s['why'] for s in skipped}
-            raise Fail('decrypt_bad' if 'damaged' in whys else 'decrypt_failed' if 'decrypt' in whys else 'save_layout_changed',
+            bad = 'decrypt_bad_backup' if backup_bad else 'decrypt_bad'     # the backup service sent a damaged copy too
+            raise Fail(bad if 'damaged' in whys else 'decrypt_failed' if 'decrypt' in whys else 'save_layout_changed',
                        ', '.join(s['file'] for s in skipped))
         raise Fail('no_story_slot')
     slots.sort(key=lambda s: s['file'])
@@ -4339,7 +4393,8 @@ def job_enc_open(image, name, upload, backend):
         try:
             slot = load_slot(work, name, image, backend)
         except Unreadable as u:
-            raise Fail({'damaged': 'enc_decrypt_bad', 'decrypt': 'enc_decrypt_failed'}.get(u.why, 'save_layout_changed'), name)
+            raise Fail({'damaged': 'enc_decrypt_bad_backup' if u.backup else 'enc_decrypt_bad',
+                        'decrypt': 'enc_decrypt_failed'}.get(u.why, 'save_layout_changed'), name)
         stage('enc_checking')
         top = Path(slot['dir'])
         problem = encsave.sce_sys_problem(str(top))

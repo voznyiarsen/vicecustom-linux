@@ -4372,5 +4372,7 @@
 "{0} of {1} of its record lists isn’t in this save yet.": "{0} van de {1} resultatenlijsten staat nog niet in deze savegame.",
 "{0} of {1} of its record lists aren’t in this save yet.": "{0} van de {1} resultatenlijsten staan nog niet in deze savegame.",
 "The game makes each one when you first open that race series or range.": "De game maakt elke lijst aan als je die raceserie of schietbaan voor het eerst opent.",
-"Open them in the game, save, download again and use Apply again.": "Open ze in de game, sla op, download opnieuw en gebruik Opnieuw toepassen."
+"Open them in the game, save, download again and use Apply again.": "Open ze in de game, sla op, download opnieuw en gebruik Opnieuw toepassen.",
+"None of the saves in this download could be read, even after asking GarlicSaves and Save Garage’s backup service to decrypt them. The saves on your PS5 are fine. Wait a few minutes, then download again.": "Geen van de savegames in deze download kon worden gelezen, ook niet nadat GarlicSaves en de reservedienst van Save Garage ze hadden ontsleuteld. De savegames op je PS5 zijn in orde. Wacht een paar minuten en download ze dan opnieuw.",
+"No readable copy of this save came back, even after asking GarlicSaves and Save Garage’s backup service. The save on your PS5 is fine. Wait a few minutes, then try again.": "Er kwam geen leesbare kopie van deze savegame terug, ook niet na het vragen aan GarlicSaves en de reservedienst van Save Garage. De savegame op je PS5 is in orde. Wacht een paar minuten en probeer het dan opnieuw."
 }

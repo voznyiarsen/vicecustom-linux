@@ -137,6 +137,16 @@ class BadResult(GarlicError):
     not the save: FailoverGarlic has the other service do the job."""
 
 
+class ResultRefused(BadResult):
+    """FailoverGarlic's check (the caller's) turned down what a service sent back: service is 'garlic' or 'backup',
+    error is what the check raised (for a decrypt, Save Garage's damaged-copy check: app.DamagedCopy). The reason the
+    other service is asked, in FailoverGarlic's notify."""
+
+    def __init__(self, service, error):
+        super().__init__('%s: its result was refused (%s)' % (service, type(error).__name__))
+        self.service, self.error = service, error
+
+
 class QueueBusy(GarlicError):
     """A save job waited long enough in GarlicSaves' queue (or its queue is long, or GarlicSaves stopped answering for a
     moment) to have the backup try it too. Never raised: FailoverGarlic's notify gets it as the reason the fallback
@@ -1265,7 +1275,8 @@ class FailoverGarlic:
       * Right after a job the backup did because GarlicSaves' queue was long (Garlic.queue_busy), the backup goes first,
         and GarlicSaves gets the job too after PRIMARY_DELAY seconds, or at once if the backup fails.
     Exactly one result is used: the first try to end with a result that passes the caller's check (check=, a callable
-    given the result's path) wins, under a lock; only its output is moved to the path asked for, the other try is called
+    given the result's path; a result it refuses is a ResultRefused, so the other service is asked: 1.52.0, a damaged
+    decrypted copy from GarlicSaves goes to the backup at once) wins, under a lock; only its output is moved to the path asked for, the other try is called
     off (GarlicSaves' job is never downloaded; the backup's request is cut) and whatever it wrote is removed. A hedge
     takes the backup's one place at a time (the relay takes one request per address), so two saves at once never send
     it two. Cancel (primary.stop) stops both at once.
@@ -1449,7 +1460,7 @@ class FailoverGarlic:
                     return finish(r, ('err', Cancelled()))
                 except BaseException as e:      # the caller turned this result down: the other service may do better
                     r.checked = e
-                    return finish(r, ('err', BadResult('%s: its result was refused (%s)' % (r.name, type(e).__name__))))
+                    return finish(r, ('err', ResultRefused(r.name, e)))
             finish(r, ('ok', val))
 
         def start_primary():
@@ -1596,7 +1607,8 @@ class FailoverGarlic:
                             raise failure(r)        # about the save or the sign-in: never the backup's to do
                         if backup is not None and backup.outcome is None:
                             continue                # the backup is at it already
-                        if (backup is None or (isinstance(backup.outcome[1], self.RETRYABLE) and race['tries'] < self.BACKUP_TRIES)) \
+                        if (backup is None or (isinstance(backup.outcome[1], self.RETRYABLE) and backup.checked is None
+                                                and race['tries'] < self.BACKUP_TRIES)) \
                                 and self._can_failover():
                             gate(True)
                             start_backup(e, early=False)
@@ -1606,7 +1618,7 @@ class FailoverGarlic:
                     self._tell(op, 'failed', e)
                     if r is not backup:
                         continue                    # an earlier try; a later one is under way already
-                    if r.early and isinstance(e, self.RETRYABLE):
+                    if r.early and isinstance(e, self.RETRYABLE) and r.checked is None:
                         self._hold_early()          # busy, limiting or unreachable: no hedge for a while
                     if primary is None:
                         self._tell(op, 'resume', None)
@@ -1615,13 +1627,14 @@ class FailoverGarlic:
                         self._tell(op, 'resume', None)
                     else:                           # both failed
                         pe = failure(primary)
-                        if r.early and isinstance(e, self.RETRYABLE) and self._failover_error(primary.outcome[1]) \
-                                and race['tries'] < self.BACKUP_TRIES and self._can_failover():
+                        if r.early and isinstance(e, self.RETRYABLE) and r.checked is None \
+                                and self._failover_error(primary.outcome[1]) and race['tries'] < self.BACKUP_TRIES and self._can_failover():
                             gate(True)
                             start_backup(primary.outcome[1], early=False)
                             continue
-                        if isinstance(primary.outcome[1], JobFailed) or r.early:
-                            raise pe                # GarlicSaves' own error names the trouble on the page
+                        if isinstance(primary.outcome[1], JobFailed) or r.early or \
+                                (primary.checked is not None and r.checked is None):
+                            raise pe                # GarlicSaves' own error (or its refused result) names the trouble
                         raise failure(r)
                 now = time.monotonic()
                 backup, primary = runners.get('backup'), runners.get('primary')

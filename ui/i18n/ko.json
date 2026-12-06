@@ -4372,5 +4372,7 @@
 "{0} of {1} of its record lists isn’t in this save yet.": "기록 목록 {1}개 중 {0}개가 아직 이 세이브에 없습니다.",
 "{0} of {1} of its record lists aren’t in this save yet.": "기록 목록 {1}개 중 {0}개가 아직 이 세이브에 없습니다.",
 "The game makes each one when you first open that race series or range.": "게임은 그 레이스 시리즈나 사격장을 처음 열 때 각 목록을 만듭니다.",
-"Open them in the game, save, download again and use Apply again.": "게임에서 열고 저장한 뒤 다시 다운로드하고 다시 적용을 사용하세요."
+"Open them in the game, save, download again and use Apply again.": "게임에서 열고 저장한 뒤 다시 다운로드하고 다시 적용을 사용하세요.",
+"None of the saves in this download could be read, even after asking GarlicSaves and Save Garage’s backup service to decrypt them. The saves on your PS5 are fine. Wait a few minutes, then download again.": "GarlicSaves와 Save Garage 백업 서비스에 복호화를 요청했지만 이 다운로드의 세이브를 하나도 읽지 못했어요. PS5에 있는 세이브는 안전해요. 몇 분 기다린 뒤 다시 다운로드하세요.",
+"No readable copy of this save came back, even after asking GarlicSaves and Save Garage’s backup service. The save on your PS5 is fine. Wait a few minutes, then try again.": "GarlicSaves와 Save Garage 백업 서비스에 요청해도 이 세이브의 읽을 수 있는 복사본이 돌아오지 않았어요. PS5에 있는 세이브는 괜찮아요. 몇 분 기다린 다음 다시 시도하세요."
 }

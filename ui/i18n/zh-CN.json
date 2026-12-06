@@ -4375,5 +4375,7 @@
 "{0} of {1} of its record lists isn’t in this save yet.": "{1} 个记录列表中有 {0} 个还不在这个存档里。",
 "{0} of {1} of its record lists aren’t in this save yet.": "{1} 个记录列表中有 {0} 个还不在这个存档里。",
 "The game makes each one when you first open that race series or range.": "游戏会在你第一次打开该赛事系列或靶场时创建对应的列表。",
-"Open them in the game, save, download again and use Apply again.": "在游戏中打开它们，保存，重新下载，然后使用“再次应用”。"
+"Open them in the game, save, download again and use Apply again.": "在游戏中打开它们，保存，重新下载，然后使用“再次应用”。",
+"None of the saves in this download could be read, even after asking GarlicSaves and Save Garage’s backup service to decrypt them. The saves on your PS5 are fine. Wait a few minutes, then download again.": "即使请 GarlicSaves 和 Save Garage 的备用服务解密，这次下载中的存档仍然都无法读取。你 PS5 上的存档没有问题。请等几分钟，然后重新下载。",
+"No readable copy of this save came back, even after asking GarlicSaves and Save Garage’s backup service. The save on your PS5 is fine. Wait a few minutes, then try again.": "即使向 GarlicSaves 和 Save Garage 的备用服务请求，也没有拿到这个存档的可读副本。你 PS5 上的存档没有问题。请等几分钟后再试。"
 }
