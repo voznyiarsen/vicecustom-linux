@@ -67,6 +67,85 @@ from inside the chain.
   - the save he plays now (after the sweep);
   - and, from any Ultimate Edition player, the saves listed below.
 
+## The reporter's stuck save (1.53.0, 6 Dec 2026)
+
+aliamin2006 then sent his current saves: encrypted PS5 images, decrypted on the owner's local helper with the
+codec keys. Like the earlier ones, they are kept outside the repo, and only derived findings are written here. Three
+of the story saves are the same pre-chain saves as before (Swamped, Girls' Trip, Welcome to Vice City). The fourth
+and the profile are new:
+
+- **Profile (sdimg_SAVEDATAPlayer):** not a story save, so not read.
+- **SARC0004, "Bricked Up", saved 6 Dec 2026, story 64.3%:** this is the stuck save.
+
+### What the sweep marked in SARC0004
+
+The sweep is in it, as one edit. A single timestamp, the save time of an edit about 2.5 days earlier, is on 386 unique
+and 460 infinite entries:
+
+| Category | Swept | Game-written |
+| -------- | ----- | ------------ |
+| 146 family | 134 | 12 (#046 to #051 from the old dive, #099 to #103, #106) |
+| Unnamed 112 | 100 | 12 |
+| Flamingos | 125 | |
+| Watches | 27 | |
+| Infinite table | 460 | |
+
+So it wasn't the WAiNK pick alone. The flamingos and playlists pick, or Pick everything with experiments, was in it
+too. The checklist reads 100% on waink, underwater, both flamingo/playlist rows, Kenton and card sets.
+
+### The chain state in SARC0004
+
+- **Unlock entry:** `unlock_flow_story000_wyman_cars` is 2.
+- **The Transgressor:** `wymantransgressorvehicle` is **(1, 5)**, and the other four Wyman entries are (0, 0). Save
+  Garage never writes these keys, so (1, 5) is how the game marks a collected car. This confirms the second condition
+  of the gate.
+- **Wyman's text thread (ScriptTextMessage, d78473bf, entries {9525e813: text hash, 943db143: flags}), in order:**
+  1. "Project cars..."
+  2. "Any luck on that Transgressor?"
+  3. "YES!! ... I'll send Sparky out to grab it."
+  4. "Hell yeah ... Should only need one more."
+  5. "Last one!" (three Transgressor shells)
+  6. "Any luck on those '70 Riata shells?" / "Still looking."
+  7. Six texts with unresolved hashes.
+  8. "Looks like we can finally get started on this Kit Car."
+  9. "Got one here. Someone's been taking care of it."
+  10. "That's a wrap on the '70 Riata."
+  11. "Abandoned gas station in Shoeless Keys." / "Come get it."
+
+  He says he never found those Riata wrecks. So after the sweep the script took the swept keys for found shells:
+  - it sent the location texts;
+  - it moved the Riata on to being built ("I'll let you know when we're done with it");
+  - it started the Kit Car.
+
+  It then never finished the build, never sent the BuckMe request and never showed the W marker: the reported state.
+  The ledger has no Wyman row in this save.
+- **Where the Transgressor shells are:** three unnamed keys, 459290fb, 53c7ad65 and b02ce62e. These are game-written,
+  within half an hour of each other, in the same order in both saves below. They are found in exactly the two
+  game-written saves whose thread shows Transgressor shells found: his, and saves/SARC0001 (two Transgressor and two
+  Mamba GT shells by its texts). They are found in none of the 30 game-written saves with the chain offered but no
+  shell found. #106 is not one of them: it is found in a save with no Wyman texts. So the shells are most likely
+  among the 112 unnamed keys, not in the 146 family. The 146 family stays gated as well, since nothing shows it is
+  free of mission scans. The Riata, Mamba GT and Kit Car shell keys are not pinned.
+
+### What 1.53.0 changes
+
+- **Unnamed keys gated too.** scan_gate now also holds back the unnamed keys:
+  - the category is `unidentified`, with the aliases `playlists` and `flamingoplaylists`;
+  - naming any of them raises `mission_scans`;
+  - 'everything' leaves them out and logs `unidentified_left_out`;
+  - the two flamingo/playlist lines on the Completion tab say why;
+  - the flamingos alone are still offered.
+- **The Transgressor shells are reported.** read() lists them (`WYMAN_SHELLS`, never written).
+
+### Still no repair
+
+- **The chain stage moved on the swept keys:** the Riata is "wrapped" and the Kit Car is started. Where the script
+  keeps that is not located, so clearing the keys back to (0, 0) would not give a state any game-written save holds.
+  It could leave the chain further off than now.
+- **The other cars' shell keys are not pinned:** the Riata's, Mamba GT's and Kit Car's.
+- **What would settle it:** a game-written save just before and just after one Riata shell is found in normal play,
+  from any Ultimate Edition player. That would show both the key and whether a stage record moves with the text.
+
 ## What 1.52.0 does
 
 - **Sweep held back.** collectibles2 `scan_gate()` opens the 146 family only when:

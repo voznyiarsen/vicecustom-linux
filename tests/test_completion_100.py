@@ -117,7 +117,7 @@ class Members(unittest.TestCase):
         self.assertTrue(any(x.get('what') == 'flamingo_percent_not_written' for x in log))
 
     def test_flamingoplaylists_alias_sets_both_unnamed_rows(self):
-        out, log = K.apply(base.save(), {'categories': ['flamingoplaylists'], 'experimental': ['flamingoplaylists']})
+        out, log = K.apply(done_save(), {'categories': ['flamingoplaylists'], 'experimental': ['flamingoplaylists']})
         self.assertEqual((pct(out, 'flamingos_or_playlists_1'), pct(out, 'flamingos_or_playlists_2')), (100.0, 100.0))
         self.assertFalse(any(x.get('what') == 'flamingo_percent_not_written' for x in log))
 
