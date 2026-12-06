@@ -4861,5 +4861,8 @@
 "Open ESET, then Setup, Network protection, Firewall, Configure, Rules. Add an inbound rule that allows Save Garage’s python.exe.": "ESETを開き、設定、ネットワーク保護、ファイアウォール、構成、ルールの順に進みます。Save Garageのpython.exeを許可する受信ルールを追加してください。",
 "Open Kaspersky, then Settings, Security settings, Firewall, Application network rules. Set Save Garage’s python.exe to Trusted.": "Kasperskyを開き、設定、セキュリティ設定、ファイアウォール、アプリケーションのネットワークルールの順に進みます。Save Garageのpython.exeを信頼済みに設定してください。",
 "Open Comodo, then Settings, Firewall, Application Rules. Add Save Garage’s python.exe as an Allowed Application.": "Comodoを開き、設定、ファイアウォール、アプリケーションルールの順に進みます。Save Garageのpython.exeを許可されたアプリケーションとして追加してください。",
-"Open ZoneAlarm, then Firewall, Application Control, View Programs. Set Save Garage’s python.exe to Allow.": "ZoneAlarmを開き、ファイアウォール、アプリケーション制御、プログラムの表示の順に進みます。Save Garageのpython.exeを許可に設定してください。"
+"Open ZoneAlarm, then Firewall, Application Control, View Programs. Set Save Garage’s python.exe to Allow.": "ZoneAlarmを開き、ファイアウォール、アプリケーション制御、プログラムの表示の順に進みます。Save Garageのpython.exeを許可に設定してください。",
+"A plate takes up to {0} letters or numbers on each side of the state emblem, or {1} or {2} in one row across it.": "ナンバープレートには州の紋章の左右それぞれに英字か数字を{0}文字まで、または紋章をまたいで1列に{1}文字か{2}文字入れられます。",
+"Select Customize on a parked car to change its plate or install Turbo, Transmission and Nitrous, confirmed on a PS5. Plates take up to {0} letters or numbers on each side of the state emblem, or {1} or {2} in one row across it. Engine stages and visual mods vary by vehicle and aren’t editable yet.": "駐車中の車で「カスタマイズ」を選ぶと、ナンバーの変更やターボ、トランスミッション、ニトロの取り付けができます（PS5 で確認済み）。ナンバーは州の紋章の左右それぞれ最大 {0} 文字の英数字、または紋章をまたいで1列に {1} 文字か {2} 文字です。エンジンの段階や外装パーツは車によって異なり、まだ編集できません。",
+"This plate ends in a blank, so in game the car keeps its own registered plate instead. A plate typed here ends at the last position and stays, for example “AB CD”.": "このナンバーは最後が空白なので、ゲーム内ではこの車は代わりに登録済みのナンバーのままになります。ここで入力したナンバーは最後の位置で終わるので残ります（例：“AB CD”）。"
 }

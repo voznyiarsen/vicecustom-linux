@@ -301,9 +301,8 @@
     save_remove_unsupported: 'That car has parts Save Garage doesn’t recognise, so it won’t remove it rather than risk the save. Reload the page and try again.',
     save_bad_spot: 'That spot isn’t one a car can go in. Reload the page and try again.',
     save_bad_plate: 'A plate needs 1 to 3 letters or numbers left of the state emblem, and takes up to 3 right of it.',
-    save_plate_too_long: 'A plate takes up to 3 letters or numbers on each side of the state emblem.',
+    save_plate_too_long: 'A plate takes up to 3 letters or numbers on each side of the state emblem, or 7 or 8 in one row across it.',
     save_plate_characters: 'A plate takes only the letters A to Z and the numbers 0 to 9.',
-    save_plate_right_short: 'To stay on the car in game, a plate needs 3 letters or numbers on the right of the state emblem (the left side can be shorter). For example “AB CDE”, not “ABC DE”.',
     // the Autosave goes back into a fixed 2 MiB file: an edit that makes it bigger than this is refused (app.py)
     save_autosave_too_big: 'The Autosave (memory.dat) would get too big to send back: at most 2,080,000 bytes fit. Make these edits on a manual save instead, or add fewer items.',
     save_cheats_layout: 'This save’s cheat lists don’t look the way Save Garage expects, so they are left alone.',
@@ -7410,7 +7409,7 @@
       looseCount ? `<button type="button" class="ga-pill${gk === '__loose' ? ' is-on' : ''}" data-act="ga-gfilter" data-key="__loose" aria-pressed="${gk === '__loose'}"><span>Not in a garage</span><span class="n" data-no-i18n>${nf.format(looseCount)}</span></button>` : '',
     ].filter(Boolean).join('');
     return `<div class="group ga-own"><div class="section-head"><h3>Your garages</h3>${riskTag('tested')}
-        <p id="ga-plate-help">Select Customize on a parked car to change its plate or install Turbo, Transmission and Nitrous, confirmed on a PS5. Plates take up to 3 letters or numbers on each side of the state emblem (3 on the right). Engine stages and visual mods vary by vehicle and aren’t editable yet.</p></div>
+        <p id="ga-plate-help">Select Customize on a parked car to change its plate or install Turbo, Transmission and Nitrous, confirmed on a PS5. Plates take up to 3 letters or numbers on each side of the state emblem, or 7 or 8 in one row across it. Engine stages and visual mods vary by vehicle and aren’t editable yet.</p></div>
       <p class="note">${esc(T(GA_TAG_NOTE))}</p>
       <div class="ga-mine-bar">
         <span class="search ga-mine-search">${ic('search')}<input type="search" id="ga-mine-q" placeholder="Search your vehicles, plates or garages" aria-label="Search your vehicles" value="${esc(S.ga.mineQ || '')}" data-ga-mine-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
@@ -7611,28 +7610,37 @@
     return `<label class="ga-sel"><span>Spot</span><select id="ga-spot-${a.uid}" data-ga-spot="${esc(key)}">${opts.join('')}</select></label>`;
   }
   // plates as the game lays them out (garage.py's PLATES): a half of up to 3 letters or numbers either side of the state
-  // emblem, which covers positions 4 and 5; a half shorter than 3 starts at its first position and ends in spaces, as the
-  // game's own short half does (its placeholder BOB  RU). Built on NexusRisen's pull request #38 and HelloMoon-1's #41
+  // emblem, which covers positions 4 and 5; a short left half starts at position 1, a short right half ends at position 8
+  // (the game drops a plate whose last position is blank; #161). More than 3 in the right box makes one block of 7 or 8
+  // with the left box, across the emblem and ending at position 8 (PLATE BLOCK: PAR + TYGRL is PARTYGRL). Built on
+  // NexusRisen's pull request #38 and HelloMoon-1's #41
   const GA_HALF = 3, GA_GAP = 2, GA_DONOR = 'SAV  GAR';                // garage.py's PLATE_HALF, PLATE_GAP and DONOR_PLATE
-  const gaLay = (l, r) => l.padEnd(GA_HALF) + ' '.repeat(GA_GAP) + r.padEnd(GA_HALF);          // the plate's 8 positions
+  const GA_LEN = 2 * GA_HALF + GA_GAP;
+  const gaLay = (l, r) => r.length > GA_HALF ? (l + r).padStart(GA_LEN)                                // the plate's 8 positions
+    : l.padEnd(GA_HALF) + ' '.repeat(GA_GAP) + r.padStart(GA_HALF);
   const gaPlateText = (l, r) => gaLay(l, r).replace(/ +$/, '');                                  // the plate as read() shows it
   // what garage.py refuses two halves with (its codes), or null
-  const gaPlateProblem = (l, r) => /[^A-Z0-9]/.test(l + r) ? 'plate_characters' : l.length > GA_HALF || r.length > GA_HALF ? 'plate_too_long'
-    : !l || gaLay(l, r).trimEnd() === 'BOB  RU' ? 'bad_plate' : null;
-  // a plate's halves as garage.py reads a plate written as text: split at the spaces, or after 3 without one
+  const gaPlateProblem = (l, r) => /[^A-Z0-9]/.test(l + r) ? 'plate_characters'
+    : l.length > GA_HALF || r.length > GA_HALF + GA_GAP || (r.length > GA_HALF && l.length + r.length < GA_LEN - 1) ? 'plate_too_long'
+    : !l || (l === 'BOB' && r === 'RU') ? 'bad_plate' : null;
+  // a plate's halves as garage.py reads a plate written as text: split at the spaces, before the last 3 without one, or
+  // a block of 7 or 8 (also from position 2, as read() shows a block of 7) as its first 3 and the rest
   function gaParsePlate(t) {
     t = String(t ?? '');
     if (/[^A-Z0-9 ]/.test(t)) return {l: '', r: '', error: 'plate_characters'};
+    if (t.length === GA_LEN && t[0] === ' ' && !t.slice(1).includes(' ')) t = t.slice(1);
     const m = /^([A-Z0-9]+)(?: +([A-Z0-9]+))?$/.exec(t);
     if (!m) return {l: '', r: '', error: 'bad_plate'};
-    const [l, r] = m[2] !== undefined ? [m[1], m[2]] : m[1].length > 2 * GA_HALF ? [m[1], ''] : [m[1].slice(0, GA_HALF), m[1].slice(GA_HALF)];
-    return {l, r, error: gaPlateProblem(l, r)};
+    const n = m[1].length;
+    const [l, r] = m[2] !== undefined ? [m[1], m[2]] : n > GA_LEN ? [m[1], ''] : n > 2 * GA_HALF ? [m[1].slice(0, GA_HALF), m[1].slice(GA_HALF)]
+      : [m[1].slice(0, Math.max(0, n - GA_HALF)), m[1].slice(Math.max(0, n - GA_HALF))];
+    return {l, r, error: m[2] !== undefined && r.length > GA_HALF ? 'plate_too_long' : gaPlateProblem(l, r)};
   }
-  // the halves of a plate read() gave, when it is in the game's layout (null for a story plate, or one another editor
-  // wrote with characters under the emblem)
+  // the halves of a plate read() gave, when it is in a layout the plate boxes write (null for a story plate, or one
+  // another editor wrote with a gap the boxes can't make)
   function gaHalves(plate) {
-    const p = String(plate || '').padEnd(8), l = p.slice(0, GA_HALF).trimEnd(), r = p.slice(GA_HALF + GA_GAP).trimEnd();
-    return p.length === 8 && /^[A-Z0-9]+$/.test(l) && /^[A-Z0-9]*$/.test(r) && gaLay(l, r) === p ? {l, r} : null;
+    const p = String(plate || '').padEnd(GA_LEN), h = gaParsePlate(String(plate || ''));
+    return p.length === GA_LEN && !h.error && gaLay(h.l, h.r) === p ? {l: h.l, r: h.r} : null;
   }
   // the plate as the game lays it out: its 8 positions, the state emblem over the 4th and 5th (a character there is
   // under it, as 1.37.0's NZTEST1 was on the PS5)
@@ -7647,7 +7655,7 @@
   function gaPlateField(o) {
     const {id, data, l, r, pic, describe, hold = ''} = o;
     const half = (side, value, label, ph) => `<label><span class="vh">${label}</span><input type="text" id="${id}-${side}" ${data} data-half="${side}" value="${esc(value)}"
-        ${ph ? `placeholder="${ph}"` : ''} maxlength="${GA_HALF}" size="${GA_HALF}" autocomplete="off" autocapitalize="characters" spellcheck="false" data-no-i18n aria-describedby="${describe}"></label>`;
+        ${ph ? `placeholder="${ph}"` : ''} maxlength="${side === 'r' ? GA_HALF + GA_GAP : GA_HALF}" size="${GA_HALF}"${side === 'r' && value.length > GA_HALF ? ' class="is-long"' : ''} autocomplete="off" autocapitalize="characters" spellcheck="false" data-no-i18n aria-describedby="${describe}"></label>`;
     return `<div class="ga-plate${o.pick ? ' ga-pplate' : ''}" role="group" aria-labelledby="${id}-lbl"><span class="ga-plate-lbl" id="${id}-lbl">Plate</span>
         <span class="ga-plate-row"><span class="ga-plate-in" dir="ltr">${half('l', l, 'Left of the state emblem', hold.slice(0, GA_HALF))}<span class="ga-plate-gap" aria-hidden="true"></span>${half('r', r, 'Right of the state emblem', hold.slice(GA_HALF + GA_GAP).trim())}</span>
         <span class="ga-plate-pv" id="${id}-pv" data-no-i18n dir="ltr" title="${esc(T(o.pick ? 'As written into the car record' : 'As the game shows it'))}">${gaPlatePic(pic)}</span></span></div>`;
@@ -7674,7 +7682,7 @@
     // 1.51.0: a placeholder plate or a street-form record can be changed too, not tested on a PS5 yet
     const untested = v.plateWhy === 'no_plate' ? 'The save holds no plate for this car (the game’s placeholder, BOB RU), so the game picks one when it comes out. Setting a plate here isn’t tested on a PS5 yet.'
       : v.plateWhy === 'street_record' ? 'The game sometimes saves this car’s plate as its placeholder instead. Changing it isn’t tested on a PS5 yet, and the new plate may not stay.' : '';
-    const warn = (untested ? `<p class="note" id="ga-plate-untested-${k}">${untested}</p>` : '') + (v.plateReverts && !p ? `<p class="note warn" id="ga-plate-revert-${k}">This plate is too short, so in game the car keeps its own registered plate instead. Put 3 characters on the right of the emblem (the left side can be shorter) to set one that stays, for example “AB CDE”.</p>` : '');
+    const warn = (untested ? `<p class="note" id="ga-plate-untested-${k}">${untested}</p>` : '') + (v.plateReverts && !p ? `<p class="note warn" id="ga-plate-revert-${k}">This plate ends in a blank, so in game the car keeps its own registered plate instead. A plate typed here ends at the last position and stays, for example “AB CD”.</p>` : '');
     // the error's id goes last: the typing handler finds the error box as the last of them
     const desc = [`${sid}-n`, untested ? `ga-plate-untested-${k}` : '', v.plateReverts && !p ? `ga-plate-revert-${k}` : '', `ga-plate-err-${k}`].filter(Boolean).join(' ');
     return gaPlateField({id: `ga-plate-${k}`, data: `data-ga-plate="${k}"`, l: h.l, r: h.r, pic: p && !h.error ? gaLay(h.l, h.r) : v.plate || '',
@@ -9012,6 +9020,7 @@
     }
     const g = gaDraft(s.file), pick = el.dataset.gaPickPlate !== undefined, l = L.value.toUpperCase(), r = R.value.toUpperCase();
     const none = !l && !r, problem = none ? null : gaPlateProblem(l, r);
+    R.classList.toggle('is-long', r.length > GA_HALF);                  // a block across the emblem: room for 5
     L.setAttribute('aria-invalid', String(!!problem && (problem !== 'plate_characters' || /[^A-Z0-9]/.test(l))));
     R.setAttribute('aria-invalid', String(problem === 'plate_characters' && /[^A-Z0-9]/.test(r)));
     const err = document.getElementById(L.getAttribute('aria-describedby')?.split(' ').pop() || '');
@@ -9094,7 +9103,7 @@
     const h = gaParsePlate(t.replace(/\s+/g, ' '));
     if (h.error === 'plate_characters' || (!h.l && !h.r)) return;
     e.preventDefault();
-    L.value = h.l.slice(0, GA_HALF); R.value = h.r.slice(0, GA_HALF);
+    L.value = h.l.slice(0, GA_HALF); R.value = h.r.slice(0, GA_HALF + GA_GAP);
     gaPlateInput(L, true);
     R.focus(); R.setSelectionRange(R.value.length, R.value.length);
   }

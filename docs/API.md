@@ -1475,13 +1475,19 @@ view shows); a standout has `"look": false` and `"config": null`.
 TLV, 8 bytes, which the game draws one position each; on a Leonida plate the state emblem covers positions 4 and 5. So
 the game writes its plates as 3 characters, 2 blanks, 3 characters: `EN4  76T`, its vanity-style `ZR0  FKS`, its
 placeholder `BOB  RU ` (40 of the 47 record/plate pairs in the owner's game-written saves; the other 7 are story and
-special plates). A plate written here is laid out the same way: up to 3 of `A-Z` and `0-9` left of the emblem and up
-to 3 right of it, a half shorter than 3 from its first position with spaces at its end, as the placeholder's `RU` is:
-`"NZT EST"` (or `"NZT  EST"`, as `read()` shows it, or `"NZTEST"`: without a space the first 3 go left) is `NZT  EST`,
-`"AB CDE"` is `AB   CDE`, `"ABC DE"` is `ABC  DE `, `"ABC"` is `ABC     `. Refused: `plate_characters` (anything but
-`A-Z`, `0-9` and the spaces between the halves, lower case too), `plate_too_long` (more than 3 on a side, or more than
-6 without a space, such as 1.37.0's earlier `NZTEST1`), `bad_plate` (nothing left of the emblem, a space at the start
-or the end, a third group, the game's placeholder `BOB  RU`, or not text). An add with a record may name its `plate`;
+special plates). A plate written here is laid out the same way: 1 to 3 of `A-Z` and `0-9` left of the emblem and 1
+to 3 right of it, a short left half from position 1 with spaces at its end, a short right half ending at position 8
+(the game drops a plate whose last position is blank, and its own plates such as the 1010 Cheetah's `10    10` lay a
+short right half out that way; #161): `"NZT EST"` (or `"NZT  EST"`, as `read()` shows it, or `"NZTEST"`: without a
+space the last 3 go right) is `NZT  EST`, `"AB CDE"` is `AB   CDE`, `"ABC DE"` is `ABC   DE`, `"2F 2F"` is `2F    2F`.
+7 or 8 characters without a space are one block across the emblem, ending at position 8, as the game's own
+`47936504` and the GTA+ Elegy's `VBFIGHTR` are: `"PARTYGRL"` is `PARTYGRL`, `"PARTYGR"` is ` PARTYGR` (also accepted
+as `read()` shows it, with the leading space). Tested on a PS5 Pro (14.40.00.05, 6 Dec 2026, nichtlegacy): a Vitello's
+`2F    2F` and a Comet S2's `PARTYGRL` (the emblem behind the T and the Y); a block of 7 isn't tested. Refused:
+`plate_characters` (anything but `A-Z`, `0-9` and the spaces between the halves, lower case too), `plate_too_long`
+(more than 3 on a side, or more than 8 without a space), `bad_plate` (nothing left of the emblem, such as `"ABC"`
+alone, a space at the start or the end, a third group, the game's placeholder `BOB  RU` or its halves `BOB` and `RU`
+in any layout, or not text). An add with a record may name its `plate`;
 without one it gets Save Garage's own `SAV  GAR` (an add without a record has none: `bad_request`). **Plate word.** A
 record's tag-1 word list can hold one of the game's 923 `plate_text` part words (slot `a622a940`, `engine/garageplates.py`,
 taken from the game's item database), each standing for a fixed plate string (`8ef0e7d4` is `BN8  21X`). The game shows
