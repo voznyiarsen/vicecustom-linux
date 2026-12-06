@@ -4538,5 +4538,8 @@
 "Added {0}. No free spot for the other {1}.": "{0} hinzugefügt. Für die anderen {1} gibt es keinen freien Stellplatz.",
 "{0} added to Cars to add.": "{0} zu den hinzuzufügenden Autos gelegt.",
 "No room: the phone lists at most {0} vehicles.": "Kein Platz: Das Handy listet höchstens {0} Fahrzeuge.",
-"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "Nur der Tempesta, der ’{0} Buffalo und der Lowline können den Polizei-Look bekommen."
+"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "Nur der Tempesta, der ’{0} Buffalo und der Lowline können den Polizei-Look bekommen.",
+"Game configuration looks": "Spiel-Konfigurationen",
+"The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "Die eigenen Varianten des Spiels für ein Auto, mit Teilen, die die Tuningwerkstatt nicht anbauen kann, etwa die breiten Kotflügel des ’88 Comet des Straßenrennfahrers. Jede wird mit der Teileliste hinzugefügt, die das Spiel dafür verwendet, ohne Tracker, auf einen freien Platz in einer Garage, die du schon besitzt.",
+"Game look": "Spiel-Variante"
 }

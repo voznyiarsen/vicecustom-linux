@@ -4538,5 +4538,8 @@
 "Added {0}. No free spot for the other {1}.": "أُضيفت {0}. لا مكان فارغًا لـ {1} الأخرى.",
 "{0} added to Cars to add.": "أُضيفت {0} إلى السيارات المراد إضافتها.",
 "No room: the phone lists at most {0} vehicles.": "لا مكان: يعرض الهاتف {0} مركبة على الأكثر.",
-"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "وحدها Tempesta و’{0} Buffalo وLowline يمكن أن تأخذ مظهر الشرطة."
+"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "وحدها Tempesta و’{0} Buffalo وLowline يمكن أن تأخذ مظهر الشرطة.",
+"Game configuration looks": "إعدادات من اللعبة",
+"The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "نسخ اللعبة نفسها من سيارة، بقطع لا تستطيع ورشة التعديل تركيبها، مثل الرفارف العريضة لسيارة ’88 Comet الخاصة بمتسابق الشوارع. تضاف كل نسخة بقائمة القطع التي تستخدمها اللعبة لها، بدون جهاز تتبع، في مكان فارغ في مرآب تملكه بالفعل.",
+"Game look": "نسخة من اللعبة"
 }

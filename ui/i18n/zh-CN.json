@@ -4541,5 +4541,8 @@
 "Added {0}. No free spot for the other {1}.": "已添加 {0} 辆。其余 {1} 辆没有空车位。",
 "{0} added to Cars to add.": "已把 {0} 加入“要添加的车”。",
 "No room: the phone lists at most {0} vehicles.": "没有空位：手机最多列出 {0} 辆车。",
-"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "只有 Tempesta、’{0} Buffalo 和 Lowline 可以用警车外观。"
+"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "只有 Tempesta、’{0} Buffalo 和 Lowline 可以用警车外观。",
+"Game configuration looks": "游戏内配置",
+"The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "游戏自带的车辆版本，带有改装店装不上的部件，例如街头车手那辆 ’88 Comet 的宽体翼子板。每个版本都按游戏为它使用的部件列表添加，不带追踪器，放进你已拥有车库的空车位。",
+"Game look": "游戏配置"
 }

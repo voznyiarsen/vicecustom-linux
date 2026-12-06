@@ -9,6 +9,7 @@ import sys
 import zlib
 
 from money import joaat
+import garagelooks
 from standoutdata import RECIPES
 
 ART = Path(getattr(sys, '_MEIPASS', None) or Path(__file__).resolve().parents[1]) / 'ui' / 'art' / 'standouts'
@@ -20,7 +21,26 @@ TRACKER_PARTS = frozenset({0x3a402c7e, 0x499debec, 0x6cfddd3e, 0xbcd8a25f})
 TRACKER_ITEMS = frozenset({0x24532939, 0x2650b00f})     # vehiclemod_integrated_tracker, vehiclemod_advanced_tracker
 # the recipes by preset hash (the value the game writes in a standout's row), so that no preset is offered both here
 # and in the Police & emergency section (tests/test_garage_police_variants.py checks every engine BY_PRESET)
-BY_PRESET = {preset: (model, preset) for model, preset in RECIPES}
+# GAME CONFIGURATION LOOKS (garage.py; garagelooks.py, 1.52.0): the game's own configurations of a car that carry a part
+# the Mod shop can't fit, in the recipes' shape and added the same way ("standout": <key>); ALL is what the Garage offers
+CONFIG_LOOKS = garagelooks.LOOKS
+ALL = {**RECIPES, **CONFIG_LOOKS}
+BY_PRESET = {preset: (model, preset) for model, preset in ALL}
+
+
+def recipe(model, preset):
+    """The recipe of a standout or a game configuration look, or None."""
+    return RECIPES.get((model, preset)) or CONFIG_LOOKS.get((model, preset))
+
+
+def offered():
+    """[((model, preset), recipe)]: the standouts, then the game configuration looks."""
+    return [*RECIPES.items(), *CONFIG_LOOKS.items()]
+
+
+def config(model, preset):
+    """The game's configuration number a look is (what the 3D view shows), or None for a standout."""
+    return garagelooks.CONFIG.get((model, preset))
 
 
 def tracker_slot(model):

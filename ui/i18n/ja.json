@@ -4538,5 +4538,8 @@
 "Added {0}. No free spot for the other {1}.": "{0}台を追加しました。残りの{1}台には空きスペースがありません。",
 "{0} added to Cars to add.": "{0}を「追加する車」に入れました。",
 "No room: the phone lists at most {0} vehicles.": "空きがありません：スマホに表示される車は最大{0}台です。",
-"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "パトカー仕様にできるのは Tempesta、’{0} Buffalo、Lowline だけです。"
+"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "パトカー仕様にできるのは Tempesta、’{0} Buffalo、Lowline だけです。",
+"Game configuration looks": "ゲーム内の構成",
+"The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "カスタムショップでは付けられないパーツを持つ、ゲーム自身が用意した車のバージョンです（ストリートレーサーの ’88 Comet のワイドフェンダーなど）。それぞれゲームがその車に使うパーツリストのまま、トラッカーなしで、すでに持っているガレージの空きスペースに追加されます。",
+"Game look": "ゲームの構成"
 }

@@ -4538,5 +4538,8 @@
 "Added {0}. No free spot for the other {1}.": "{0}대를 추가했어요. 나머지 {1}대는 빈자리가 없어요.",
 "{0} added to Cars to add.": "{0}을(를) 추가할 차에 넣었어요.",
 "No room: the phone lists at most {0} vehicles.": "자리가 없어요: 휴대폰은 차량을 최대 {0}대까지 보여줘요.",
-"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "경찰 외형은 Tempesta, ’{0} Buffalo, Lowline만 가능해요."
+"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "경찰 외형은 Tempesta, ’{0} Buffalo, Lowline만 가능해요.",
+"Game configuration looks": "게임 속 구성",
+"The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "튜닝 숍에서는 달 수 없는 부품이 있는, 게임이 직접 만든 차량 버전이에요. 스트리트 레이서의 ’88 Comet 와이드 펜더가 그런 예예요. 각각 게임이 그 차에 쓰는 부품 목록 그대로, 추적기 없이, 이미 가진 차고의 빈자리에 추가돼요.",
+"Game look": "게임 구성"
 }
