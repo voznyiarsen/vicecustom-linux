@@ -29,6 +29,7 @@ SAMPLE = {
                  'bbbb0000': {'slot': '805d8f10', 'pieces': [], 'hides': []},
                  'bbbb0001': {'slot': '805d8f10', 'pieces': [], 'hides': []}},
         'decals': {'bbbb0001': {'file': 'garage/%s/decal_bbbb0001.glb' % H, 'bytes': 50, 'hd': {'file': 'hd/garage/%s/decal_bbbb0001.glb' % H, 'bytes': 500}},
+                   'dddd0000': {'file': 'garage/%s/decal_dddd0000.glb' % H, 'bytes': 60, 'slot': '805d8f10'},
                    'evil': {'file': 'x.glb'}},
         'palettes': [['#5b5a5c']],
         'configurations': {
@@ -36,7 +37,11 @@ SAMPLE = {
                   'pieces': ['p_bf0', 'w@lf_lr'], 'body_hidden': [], 'emergency': False, 'exact': True,
                   'hd': {'file': 'hd/garage/%s/0.glb' % H, 'bytes': 3000}},
             '3': {'colour_rgb': '#5b5a5c', 'parts': ['aaaa0000', 'bbbb0001', 'cccc0000', '11111111', '33333333'],
-                  'pieces': ['p_bf0', 'p_bar', 'w@lf_lr'], 'body_hidden': [], 'emergency': True, 'exact': True}}}}}
+                  'pieces': ['p_bf0', 'p_bar', 'w@lf_lr'], 'body_hidden': [], 'emergency': True, 'exact': True},
+            # a police configuration whose livery comes through its part groups (the Police Tempesta's configuration 3)
+            '5': {'colour_rgb': '#5b5a5c', 'parts': ['aaaa0000', '11111111', '44444444'], 'implied': ['dddd0000'],
+                  'pieces': ['p_bf0', 'w@lf_lr'], 'body_hidden': [], 'emergency': True, 'exact': True,
+                  'hd': {'file': 'hd/garage/%s/5.glb' % H, 'bytes': 3000}}}}}}
 
 
 @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
@@ -54,7 +59,7 @@ class Assemble(unittest.TestCase):
         self.assertEqual(out['slots'], {'e7a4b1f5': 'aaaa0000', '805d8f10': 'bbbb0000'})
         self.assertEqual(out['s3'], {'e7a4b1f5': 'aaaa0000', '805d8f10': 'bbbb0001'})
         self.assertEqual(out['paint'], '#a1a0a2')                 # linear grey as sRGB: the silver GTA VI Explorer shows
-        self.assertEqual(out['decals'], ['bbbb0001'])             # a file outside the assets is dropped
+        self.assertEqual(out['decals'], ['bbbb0001', 'dddd0000'])  # a file outside the assets is dropped
         self.assertEqual(out['names']['e7a4b1f5'], 'bumper_f')
 
     def test_a_mod_replaces_its_slot(self):
@@ -75,6 +80,21 @@ console.log(JSON.stringify({f: urls(a), hidden: a.hidden, changed: a.changed, st
         self.assertIn(['garage/%s/decal_bbbb0001.glb' % H, 'decal'], out['on0'])
         self.assertFalse(any(r == 'decal' for _, r in out['off3']))
         self.assertIn(['hd/garage/%s/decal_bbbb0001.glb' % H, 'decal'], out['hd'])
+
+    def test_implied_livery(self):
+        # a livery that is only stickers is a part of its slot; a configuration's implied parts are fitted with its own
+        out = self.node("""const a = G.assemble(V, 5, 'web'), b = G.assemble(V, 5, 'web', {mods: {'805d8f10': 'bbbb0001'}});
+console.log(JSON.stringify({slot: V.mods.dddd0000?.slot, s5: V.configs['5'].slots, a: urls(a), b: urls(b), changed: a.changed,
+  hd: urls(G.assemble(V, 5, 'hd')), opts: G.slotOptions(V, '805d8f10', 5), on0: urls(G.assemble(V, 0, 'web', {mods: {'805d8f10': 'dddd0000'}}))}));""")
+        self.assertEqual(out['slot'], '805d8f10')
+        self.assertEqual(out['s5'], {'e7a4b1f5': 'aaaa0000', '805d8f10': 'dddd0000'})
+        self.assertIn(['garage/%s/decal_dddd0000.glb' % H, 'decal'], out['a'])
+        self.assertFalse(out['changed'])
+        self.assertNotIn(['garage/%s/decal_dddd0000.glb' % H, 'decal'], out['b'])   # another livery replaces it
+        self.assertIn(['garage/%s/decal_bbbb0001.glb' % H, 'decal'], out['b'])
+        self.assertEqual(out['hd'][0], ['hd/garage/%s/5.glb' % H, 'body'])
+        self.assertEqual(out['opts'][0], 'dddd0000')
+        self.assertIn(['garage/%s/decal_dddd0000.glb' % H, 'decal'], out['on0'])
 
     def test_high_detail(self):
         out = self.node("""console.log(JSON.stringify({whole: urls(G.assemble(V, 0, 'hd')), modded: urls(G.assemble(V, 0, 'hd', {mods: {e7a4b1f5: 'aaaa0001'}}))}));""")
