@@ -74,9 +74,17 @@ UNOWNED: A PIECE THE CHARACTER DOESN'T OWN AND CAN'T BE GIVEN (1.51.0, experimen
   Lucia's Police (PS5 test)'), never mixed into another outfit. So a garment that isn't in the character's wardrobe
   and isn't a catalogue item for it (Evidence.ownable) is 'unowned_garment', never written, unless the record holds the
   whole game outfit it comes from (every garment of one of this save's records or of a bundled outfit:
-  that is how the bundled outfits and "Copy into a new outfit" write them). The slot's allowUnwritten lets it through
-  as 'unwritten_garment'. Whether an unowned piece is what hid that outfit isn't proven: it is the one thing the
+  that is how the bundled outfits and "Copy into a new outfit" write them), or the slot held that piece already in this
+  save (1.52.0, below). The slot's allowUnwritten lets it through as 'unwritten_garment'. Whether an unowned piece is what hid that outfit isn't proven: it is the one thing the
   hidden outfit had that the PS5-tested ones don't. Catalogue items the character lacks are still added first (below).
+  KEPT PIECES (1.52.0, Discord, 1.51.0): a player took one piece off a game (mission) outfit in its own slot, and Save
+  failed with only 'save_unowned_garment 05040263': without that piece the record no longer held the whole game outfit,
+  so the costume piece left in it became unowned_garment. A costume piece the slot's record already holds in this save
+  (the record before the edit, which the game keeps: a record it rejects it writes back without garments, LEFTOVERS in
+  outfits.py) stays writable in that slot, so taking pieces off an outfit never refuses the ones left. It isn't
+  allowed into another slot, and only unowned_garment is relaxed: hides_outfit, garment_dropped (the PS5-proven
+  refusals), not_compatible, bad_state and slot_clash are checked as before. Not tested on a PS5: such an outfit is a
+  part of a game outfit, which no PS5 has shown yet.
 
 WHAT IT CHANGES
   The garments the records will hold that are catalogue wardrobe items the character lacks are added to its wardrobe
@@ -89,7 +97,8 @@ REFUSED (FeatureError, nothing written)
   outfits_layout (with .detail), bad_request, bad_hash, bad_state, bad_label, hides_outfit, slot_clash, not_offered (not an outfit slot), slot_worn (the slot is the
   character's ActiveOutfitSlot: the game usually wears a copy in its own slot, but can wear a saved outfit directly, as
   Lucia's "Crime Wave" in game-written saves; the outfit being worn is never rewritten), not_compatible, too_many_kits,
-  unnamed_outfit, unverified_garment and unowned_garment (unless the slot allows them; with .detail, the garment), garment_dropped, unverified_flag, unknown_state, unknown_label (the last two unless acknowledged),
+  unnamed_outfit, unverified_garment and unowned_garment (unless the slot allows them; with .detail, the garment), garment_dropped, unverified_flag, unknown_state, unknown_label (the last two unless acknowledged;
+  each of these refusals of one slot has .part 'outfitEditor' and .field '<who>:<slot hex>', _where),
   bad_export (an import that isn't this editor's export), items.apply's refusals, verify_failed.
 """
 import json
@@ -391,7 +400,8 @@ def read(b):
     """For the page (GET /api/outfit-editor): per character the outfit it has on ('current': its slot, the preferred
     slot, its garments, the wardrobe rows flagged worn that aren't among them, which the game keeps elsewhere, and
     'takeOff', those of them equip.py can take off), its 11
-    outfit slots in the game's order (garments, label and its name where known, flag, empty, 'listed': False for
+    outfit slots in the game's order (garments, label and its name where known, flag, empty, 'leftover' (a name and no
+    garments other than "Outfit": free for an outfit, as outfits.py counts it, LEFTOVERS), 'listed': False for
     outfits.HIDDEN, the slot the game's wardrobe doesn't list), the labels it may use,
     the StateNames the page offers (every one seen for this character and every one with a known word), 'shown' (each
     garment's StateNames in the evidence), 'owned' (the garments in its wardrobe, None when it can't be read) and
@@ -433,7 +443,8 @@ def read(b):
             if slot not in O.OUTFIT_SLOTS:
                 continue
             k, label, flag = ev.recs[slot]
-            c['slots'].append({'slot': _hex(slot), 'empty': not k and not label and not flag, 'label': _hex(label),
+            c['slots'].append({'slot': _hex(slot), 'empty': not k and not label and not flag, 'leftover': not k and label not in (0, GENERIC),
+                               'label': _hex(label),
                                'labelName': ev.labels.get(label) if label else None, 'flag': flag,
                                'kits': [ev.component(g, st) for g, st in k], 'listed': slot != O.HIDDEN})
         c['labels'] = [{'hash': _hex(h), 'name': n} for h, n in sorted(ev.labels.items(), key=lambda x: (x[1] is None, x[1] or '', x[0]))]
@@ -554,6 +565,22 @@ def _allowed(edit):
     return out
 
 
+def _whole(ev, si, kits):
+    """The garments of a slot's new kits that the not-owned rule leaves alone (UNOWNED): those of each whole game
+    outfit the record holds (all the garments of one of this save's records or of a bundled outfit), and those the
+    slot's own record holds already in this save (KEPT PIECES)."""
+    have = {g for g, _ in kits}
+    out = {g for w in ev.whole_kits if w and have.issuperset(w) for g in w}
+    return out | (have & {g for g, _ in ev.recs.get(si, ((), 0, 0))[0]})
+
+
+def _where(e, who, si):
+    """A refusal of one slot, saying which: .part 'outfitEditor' and .field '<who>:<slot hex>', which the job's error
+    carries to the page (app.Fail), so its message can name the outfit and open it in the Outfit editor."""
+    e.part, e.field = 'outfitEditor', '%s:%s' % (who, _hex(si))
+    return e
+
+
 def check(b, edit):
     """Every slot's problems, nothing written: {who: {slot hex: [codes]}} (an empty list: fine). Raises for what can
     never be written (bad shapes, layout, not_compatible, hides_outfit, unverified_garment, bad_state, slot_clash,
@@ -572,26 +599,25 @@ def check(b, edit):
         res = {}
         for si, (kits, label, flag) in slots.items():
             if si == worn:
-                raise fl.FeatureError('slot_worn')
+                raise _where(fl.FeatureError('slot_worn'), who, si)
             probs = []
-            have = {g for g, _ in kits}                         # the game's whole outfits this record holds (UNOWNED)
-            whole = {g for w in ev.whole_kits if w and have.issuperset(w) for g in w}
+            whole = _whole(ev, si, kits)
             for g, st in kits:
                 p = ev.garment(g, st, si in allowed.get(who, ()), g in whole, unt)
                 for hard in HARD_CODES:
                     if hard in p:
-                        raise fl.FeatureError(hard, _hex(g))
+                        raise _where(fl.FeatureError(hard, _hex(g)), who, si)
                 probs += [x for x in p if x not in probs]
             at = [equip._kit_slot(g, ev.rowmap) for g, _ in kits]                # one garment a wardrobe slot (docstring)
             at = [x for x in at if x is not None]
             if len(at) != len(set(at)):
-                raise fl.FeatureError('slot_clash')
+                raise _where(fl.FeatureError('slot_clash'), who, si)
             if label and label not in ev.labels:
                 if label not in gamelabels.OWNER_LABELS:
-                    raise fl.FeatureError('bad_label')
+                    raise _where(fl.FeatureError('bad_label'), who, si)
                 probs.append('unknown_label')
             if flag and ev.recs[si][2] != flag and (tuple(kits), label, flag) not in ev.whole:
-                raise fl.FeatureError('unverified_flag')
+                raise _where(fl.FeatureError('unverified_flag'), who, si)
             res[_hex(si)] = probs
         out[who] = res
     return out
@@ -611,8 +637,7 @@ def check_pieces(b, edit):
         ev = _Evidence(t, inv, who)
         res = out.setdefault(who, {})
         for si, (kits, label, flag) in slots.items():
-            have = {g for g, _ in kits}
-            whole = {g for w in ev.whole_kits if w and have.issuperset(w) for g in w}
+            whole = _whole(ev, si, kits)
             res[_hex(si)] = {_hex(g): ev.garment(g, st, si in allowed.get(who, ()), g in whole, unt) for g, st in kits}
     return out
 
@@ -627,7 +652,7 @@ def apply(b, edit):
         for sk, probs in problems[who].items():
             acks = [p for p in probs if p not in ALLOWED_CODES]
             if acks and not ack:
-                raise fl.FeatureError(acks[0])
+                raise _where(fl.FeatureError(acks[0]), who, int(sk, 16))
     s0 = fl.Save(b)
     t0 = s0.text(SEC)
     spans0 = O._layout(t0)

@@ -117,7 +117,7 @@ console.log(JSON.stringify(out));
 
     def test_save_does_not_treat_a_removal_as_no_edits(self):
         app = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        body = app.split('  function saveCurrentSlot() {\n', 1)[1].split('\n  }\n', 1)[0]
+        body = app.split('  function saveCurrentSlot(checked = false) {\n', 1)[1].split('\n  }\n', 1)[0]
         none = next(line for line in body.split('\n') if 'const none =' in line)
         self.assertIn('!d.removeItems?.remove?.length', none)
         self.assertIn('!d.fixVariants', none)

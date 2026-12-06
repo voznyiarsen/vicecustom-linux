@@ -236,7 +236,7 @@ class Read(unittest.TestCase):
         self.assertEqual([s['slot'] for s in ls], sorted('%08x' % s for s in O.OUTFIT_SLOTS))
         self.assertEqual([(s['empty'], s['has']) for s in ls if not s['empty']], [(False, None)])   # only e251a9c6, her own outfit
         self.assertEqual(next(s for s in ls if s['slot'] == 'e251a9c6'), {'slot': 'e251a9c6', 'empty': False, 'has': None, 'listed': True,
-                                                                         'leftover': False, 'number': 9, 'label': 'cbe62f7c',
+                                                                         'leftover': False, 'worn': False, 'number': 9, 'label': 'cbe62f7c',
                                                                          'labelName': 'Outfit', 'flag': 0,
                                                                          'kits': [{'id': g, 'state': '44e21c90'} for g in OWN]})
         self.assertEqual([s['slot'] for s in ls if not s['listed']], ['a1205245'])  # the one the game's wardrobe doesn't list
