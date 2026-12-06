@@ -191,6 +191,12 @@ SHOOTING RANGE RECORDS (ContentPools ba7a26ca, 1.51.0; from pull request #128 by
               2026), so the golds Save Garage wrote count towards it. The silver and gold finishes then unlocked in the game once he
               started and failed a challenge at each range ("If the wraps aren't unlocked, you just need to go and fail a
               challenge at each range", #117, 6 Dec 2026): the game hands them out itself, nothing written for them.
+              .88888 (PS5, Discord, 6 Dec 2026) confirms the map icons: after Save Garage's golds every course shows a
+              gold medal on the map (3-Point Range: Beginner, Intermediate and Advanced), while the gun shop still had
+              the Griffin exclusive Pocketblast DSG locked ("Get gold in all Griffin ranges"). So the page says: the
+              range rewards (the exclusive guns and the silver and gold finishes) unlock in the game once a challenge
+              is started at each range, even a failed one; a range never opened gets no medals until it is opened once
+              and the line applied again.
   refused     from the same pull request: removing dnf/failed pairs (the 100% saves keep them), creating a range's pool
               the game hasn't made, and rewriting the whole ContentPools text.
   open (1.52.0, #117; read only, nothing written for these yet)
@@ -200,7 +206,8 @@ SHOOTING RANGE RECORDS (ContentPools ba7a26ca, 1.51.0; from pull request #128 by
               * Map icons: in the two independent game-written gold saves (VIC, saves/SARC0001) all 12 pools hold every
                 course's pairs, while Save Garage's gold saves hold 0 to 3 pools without pairs; no other range-keyed
                 difference was found (Discovery, ScriptContentPersistent). Settled: with the pairs written (1.51.0's
-                Apply again) the map shows gold on a PS5 (sauronshotdogs, #117, 6 Dec 2026).
+                Apply again) the map shows gold on a PS5 (sauronshotdogs, #117, 6 Dec 2026; .88888, Discord, 6 Dec
+                2026: gold medal icons on every course).
               * Weapon finishes (the all-silver and all-gold rewards): the unlock lists (weaponunlocks.py) of VIC and
                 SARC0001 (85% overall, all 42 golds) hold 18 ids at 15 that no other save scanned (60+) lists at all:
                 Stainless Steel (Polished) 1b24390f 40a4e837 49bec8f8 bf23b9b4 (the "silver"), Gold Plating (Polished)
@@ -357,7 +364,8 @@ LEVELS AND RISK
   not given.
 
 RISK: low for videogames; medium for the rest (counters are what the screen reads; shooting ranges' rows are what a
-genuine completion holds, without its scores; the other per-item encodings are inferred).
+genuine completion holds, without its scores, and their map medals are tested on a PS5 by sauronshotdogs and .88888;
+the other per-item encodings are inferred).
 """
 import json
 
