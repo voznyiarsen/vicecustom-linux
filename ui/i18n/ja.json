@@ -5843,5 +5843,7 @@
 "Easter eggs and mysteries": "イースターエッグと謎",
 "Vehicle spawns": "車両の出現場所",
 "This browser can’t show 3D maps, so only the flat maps are offered.": "このブラウザーでは3Dマップを表示できないため、平面のマップのみ利用できます。",
-"Map data: the places on the Teleport map, with their categories, names and notes, come from its data, which its author lets anyone reuse.": "マップデータ：テレポートマップ上の場所とそのカテゴリー、名前、メモは、作者が誰でも再利用できるとしているこのデータから来ています。"
+"Map data: the places on the Teleport map, with their categories, names and notes, come from its data, which its author lets anyone reuse.": "マップデータ：テレポートマップ上の場所とそのカテゴリー、名前、メモは、作者が誰でも再利用できるとしているこのデータから来ています。",
+"Taking longer than usual": "いつもより時間がかかっています",
+"Estimated from your recent saves": "最近の保存にかかった時間からの目安"
 }

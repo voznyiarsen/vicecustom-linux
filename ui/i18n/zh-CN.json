@@ -5846,5 +5846,7 @@
 "Easter eggs and mysteries": "彩蛋与谜团",
 "Vehicle spawns": "载具刷新点",
 "This browser can’t show 3D maps, so only the flat maps are offered.": "此浏览器无法显示 3D 地图，因此只提供平面地图。",
-"Map data: the places on the Teleport map, with their categories, names and notes, come from its data, which its author lets anyone reuse.": "地图数据：传送地图上的地点及其分类、名称和备注都来自它的数据，其作者允许任何人重复使用。"
+"Map data: the places on the Teleport map, with their categories, names and notes, come from its data, which its author lets anyone reuse.": "地图数据：传送地图上的地点及其分类、名称和备注都来自它的数据，其作者允许任何人重复使用。",
+"Taking longer than usual": "比平时耗时更长",
+"Estimated from your recent saves": "根据你最近几次保存估算"
 }

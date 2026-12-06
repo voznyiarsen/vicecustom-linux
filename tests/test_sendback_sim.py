@@ -76,6 +76,17 @@ class SendBack(unittest.TestCase):
     def test_cancel(self):
         self.scenario('cancel')
 
+    def test_submit_hang(self):
+        self.scenario('submit_hang')
+
+    def test_garlicsaves_down(self):
+        self.scenario('garlic_down')
+
+    def test_the_next_save_in_an_outage_goes_to_the_backup_first(self):
+        r = self.scenario('outage_next_save')
+        self.assertEqual(r['again']['outcome'], 'backup', r)
+        self.assertLess(r['again']['seconds'], 15, r)                         # no wait for GarlicSaves to fail again
+
     def test_both_at_once(self):
         for _ in range(3):
             self.scenario('both_at_once')

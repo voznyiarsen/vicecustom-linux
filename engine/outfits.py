@@ -354,6 +354,11 @@ def _layout(t):
         raise err from e
 
 
+# 1.53.0 (speed): the layout of a text seen a moment ago (the Outfit editor's check and a save ask for it several times
+# on the same text, a whole scan of the section each time)
+_layout = fl.TextMemo(_layout, copy=lambda spans: {who: dict(v) for who, v in spans.items()})
+
+
 def _slots(t, spans):
     """One character's outfit slots: {slot: record bytes}, in the save's order."""
     return {slot: t[spans[slot][0]:spans[slot][1]] for slot in OUTFIT_ORDER}

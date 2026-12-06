@@ -589,7 +589,8 @@ def start_job(kind, fn):
         if JOB['status'] == 'running' or RESTART.is_set():      # nothing new starts while Save Garage restarts
             raise Fail('busy')
         JOB.update(id=JOB['id'] + 1, kind=kind, status='running', stage='starting', needPower=False, progress=None, error=None, hint=None, accounts=None,
-                   wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False, backup=[], crypto={})
+                   wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False, backup=[], crypto={},
+                   started=time.time(), stageSince=time.time(), timings=[])
         CANCEL.clear()
 
     def failed(code, detail, part=None, field=None, slot=None):
@@ -609,6 +610,9 @@ def start_job(kind, fn):
     def run():
         try:
             fn()
+            with LOCK:
+                _stage_ended(time.time())
+            remember_stage_times()              # before the job reads as done, so the next one has them
             with LOCK:
                 JOB.update(status='done', needPower=False, accounts=None)
         except Fail as e:
@@ -643,8 +647,82 @@ def start_job(kind, fn):
 
 def stage(s, **kw):
     with LOCK:
+        now = time.time()
+        if s != JOB.get('stage') or kw.get('slotIndex', JOB.get('slotIndex')) != JOB.get('slotIndex'):
+            _stage_ended(now)
+            JOB['stageSince'] = now
         JOB.update(stage=s, **kw)
     log('stage: ' + s)
+
+
+# ---------------- how long a save takes, for the page's estimate (1.53.0) ----------------
+# The time each stage of a Save edits job took, the last STAGE_TIMES_KEEP of each, kept in <DATA>/stage-times.json (only
+# seconds: nothing about the save). public_state turns them into state.job.estimate while a save of one file runs:
+# about how long is left, from this computer's own recent saves, or None until there is one of each stage.
+STAGE_TIMES = None
+STAGE_TIMES_KEEP = 8
+TIMED_STAGES = ('patching', 'encrypting', 'importing')
+
+
+def _stage_ended(now):
+    """Under LOCK: the stage that ends now, with how long it took, in JOB['timings'] (a Save edits job of one save)."""
+    if JOB.get('kind') == 'patch' and JOB.get('stage') in TIMED_STAGES and (JOB.get('slotCount') or 1) == 1 \
+            and JOB.get('stageSince'):
+        JOB.setdefault('timings', []).append((JOB['stage'], max(0.0, now - JOB['stageSince'])))
+
+
+def stage_times():
+    """{stage: [seconds, ...]} of the last Save edits jobs (stage-times.json), read once."""
+    global STAGE_TIMES
+    if STAGE_TIMES is None:
+        try:
+            got = json.loads((DATA / 'stage-times.json').read_text('utf-8'))
+            STAGE_TIMES = {k: [float(x) for x in got.get(k, [])][-STAGE_TIMES_KEEP:] for k in TIMED_STAGES}
+        except (OSError, ValueError, TypeError, AttributeError):
+            STAGE_TIMES = {k: [] for k in TIMED_STAGES}
+    return STAGE_TIMES
+
+
+def remember_stage_times():
+    """The stage times of the job that just ended well, added to stage-times.json (a job that reused an encrypted
+    image or kept its edits on this computer is left out: it says nothing about the next send-back)."""
+    with LOCK:
+        done = list(JOB.get('timings') or [])
+    if {k for k, _ in done} != set(TIMED_STAGES):
+        return
+    times = stage_times()
+    for k, secs in done:
+        times[k] = (times[k] + [round(secs, 2)])[-STAGE_TIMES_KEEP:]
+    try:
+        write_private(DATA / 'stage-times.json', json.dumps(times))
+    except OSError:
+        pass
+
+
+def job_estimate(job, now):
+    """{'seconds': about how long is left, 'late': the current stage is taking much longer than usual} for a running
+    Save edits job of one save, from stage_times() (GarlicSaves' own ETA for the encrypt when it gives one); None when
+    there is nothing to go on yet, or for any other job."""
+    if job.get('kind') != 'patch' or job.get('status') != 'running' or (job.get('slotCount') or 1) != 1:
+        return None
+    cur = job.get('stage')
+    if cur == 'starting':
+        cur = 'patching'
+    if cur not in TIMED_STAGES:
+        return None
+    times = stage_times()
+    if not all(times[k] for k in TIMED_STAGES):
+        return None
+    med = {k: sorted(v)[len(v) // 2] for k, v in times.items()}
+    spent = max(0.0, now - (job.get('stageSince') or now))
+    left = med[cur] - spent
+    late = spent > max(2 * med[cur], med[cur] + 15)
+    etas = [c.get('eta') for c in (job.get('crypto') or {}).values() if c.get('eta') is not None]
+    if cur == 'encrypting' and etas:
+        left = max(etas)
+        late = False
+    rest = TIMED_STAGES[TIMED_STAGES.index(cur) + 1:]
+    return {'seconds': int(round(max(1.0, left) + sum(med[k] for k in rest))), 'late': late}
 
 
 def kill_proc():
@@ -1359,11 +1437,29 @@ def slot_bytes(slot):
     return (Path(slot['dir']) / slot['inner']).read_bytes()
 
 
+CACHE_BUILDING = {}                             # key -> the lock its one build holds (cached)
+_MISSING = object()
+
+
 def cached(key, fn):
+    """fn() for this session, built once: the page asks for the same data from several places at once (four GET
+    /api/items when Wardrobe and gear opened, each building it, 1.53.0), so a second request for a key being built
+    waits for that build instead of starting its own."""
     k = (STATE['session'],) + key
-    if k not in CACHE:
-        CACHE[k] = fn()
-    return CACHE[k]
+    got = CACHE.get(k, _MISSING)
+    if got is not _MISSING:
+        return got
+    with LOCK:
+        building = CACHE_BUILDING.setdefault(k, threading.Lock())
+    with building:
+        try:
+            got = CACHE.get(k, _MISSING)
+            if got is _MISSING:
+                got = CACHE[k] = fn()
+        finally:
+            with LOCK:
+                CACHE_BUILDING.pop(k, None)
+    return got
 
 
 def is_ps5_session():
@@ -2404,7 +2500,8 @@ def patch_edits(body):
 # Saves encrypted at the same time by "Save edits to all saves" (1.51.0). Each encrypt waits in GarlicSaves' queue, so
 # one after the other a batch waited for the queue once per save; two at a time it waits about half as long. The
 # backup service still gets one request at a time (garlic.FailoverGarlic's gate). The saves are still imported, and
-# their outcome decided, in order.
+# their outcome decided, in order. 1.53.0: a save's encrypt starts as soon as its edits are applied, while the next
+# saves' edits are applied, instead of after all of them.
 ENCRYPT_AT_ONCE = 2
 
 
@@ -2413,87 +2510,103 @@ def job_patch_many(items):
     would get too big (save_autosave_too_big) is passed over too: the other saves are still saved, and the job ends with
     that refusal, naming the Autosave (1.51.0: a manual save's edits copied to the Autosave by Copy to other saves stopped
     "Save edits to all saves" before the manual save was saved). Any other refusal stops the job there, and the saves
-    before it stay saved. The edits are applied one save after the other, then the edited saves are encrypted
-    ENCRYPT_AT_ONCE at a time and imported in order; a save whose encrypt fails stops the job at that save, as before
-    (the saves after it are not imported, and no new encrypt starts)."""
-    done, too_big, failure, prepared = [], None, None, []
-    for n, (slot_file, edits) in enumerate(items, 1):
-        stage('patching', slotFile=slot_file, slotIndex=n, slotCount=len(items))
-        try:
-            ready = patch_prepare(slot_file, edits)
-        except Fail as e:
-            if e.code == 'no_change':
-                continue
-            f = Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save %d of %d: %s)' % (n, len(items), slot_file),
-                     e.part, e.field, slot_file)
-            if e.code == 'save_autosave_too_big' and len(items) > 1:
-                log('The Autosave would get too big, so its edits were not saved; the other saves go on.')
-                too_big = f
-                continue
-            failure = f
-            break
-        if ready is None:                        # kept on this computer (an encrypted-file session): nothing to encrypt
-            done.append(slot_file)
-        else:
-            prepared.append((n, slot_file, ready))
-    if done:
-        xbox_sync()                              # Xbox cloud saves: the ones saved go into the download, once (1.53.0)
-    if len(prepared) == 1:                       # one save: encrypted and imported as Save edits does it
-        n, slot_file, ready = prepared[0]
-        try:
-            patch_finish(ready)
-            done.append(slot_file)
-        except Fail as e:
-            failure = Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save %d of %d: %s)' % (n, len(items), slot_file),
-                           e.part, e.field, slot_file)
-    elif prepared:
-        stage('encrypting', slotFile=prepared[0][1], slotIndex=prepared[0][0], slotCount=len(items))
-        sess = Path(STATE['session'])
-        results = [None] * len(prepared)
-        ended = [threading.Event() for _ in prepared]
-        lock, at = threading.Lock(), {'next': 0, 'stop': False}
+    before it stay saved. The edits are applied one save after the other, and each edited save is encrypted as soon as
+    it is ready, ENCRYPT_AT_ONCE at a time; the saves are imported in order; a save whose encrypt fails stops the job at
+    that save, as before (the saves after it are not imported, and no new encrypt starts)."""
+    if len(items) == 1:                          # one save: encrypted and imported as Save edits does it
+        return _patch_one_of_many(items)
+    done, too_big, failure = [], None, None
+    sess = Path(STATE['session'])
+    prepared, results, ended, threads = [], [], [], []
+    cond, at = threading.Condition(), {'next': 0, 'stop': False, 'closed': False}
 
-        def worker():
-            while True:
-                with lock:
-                    i = at['next']
-                    if i >= len(prepared) or at['stop']:
-                        return
-                    at['next'] += 1
-                try:
-                    results[i] = ('ok', encrypt_slot(sess, prepared[i][2]['slot'], prepared[i][2]['mod']))
-                except BaseException as e:
-                    results[i] = ('err', e)
-                    with lock:
-                        at['stop'] = True        # no new encrypt starts after one failed
-                finally:
-                    ended[i].set()
-        threads = [threading.Thread(target=worker, daemon=True) for _ in range(min(ENCRYPT_AT_ONCE, len(prepared)))]
-        for t in threads:
-            t.start()
-        try:
-            for i, (n, slot_file, ready) in enumerate(prepared):
-                while not ended[i].wait(0.2):
-                    if not any(t.is_alive() for t in threads):
-                        break
-                kind, val = results[i] or ('err', None)
-                if kind == 'err':
-                    if val is None:              # never started: an earlier one failed
-                        break
-                    if isinstance(val, Fail):
-                        failure = Fail(val.code, (val.detail + ' ' if val.detail else '') + '(save %d of %d: %s)'
-                                       % (n, len(items), slot_file), val.part, val.field, slot_file)
-                    else:
-                        failure = val
-                    break
-                stage('importing', slotFile=slot_file, slotIndex=n, slotCount=len(items))
-                patch_finish(ready, val)
+    def worker():
+        while True:
+            with cond:
+                while at['next'] >= len(prepared) and not at['closed'] and not at['stop']:
+                    cond.wait(0.2)
+                if at['stop'] or at['next'] >= len(prepared):
+                    return
+                i = at['next']
+                at['next'] += 1
+                ready = prepared[i][2]
+            try:
+                results[i] = ('ok', encrypt_slot(sess, ready['slot'], ready['mod'], announce=False))
+            except BaseException as e:
+                results[i] = ('err', e)
+                with cond:
+                    at['stop'] = True            # no new encrypt starts after one failed
+            finally:
+                ended[i].set()
+
+    def where(e, n, slot_file):
+        return Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save %d of %d: %s)' % (n, len(items), slot_file),
+                    e.part, e.field, slot_file)
+    try:
+        for n, (slot_file, edits) in enumerate(items, 1):
+            stage('patching', slotFile=slot_file, slotIndex=n, slotCount=len(items))
+            try:
+                ready = patch_prepare(slot_file, edits)
+            except Fail as e:
+                if e.code == 'no_change':
+                    continue
+                f = where(e, n, slot_file)
+                if e.code == 'save_autosave_too_big':
+                    log('The Autosave would get too big, so its edits were not saved; the other saves go on.')
+                    too_big = f
+                    continue
+                failure = f
+                break
+            if ready is None:                    # kept on this computer (an encrypted-file session): nothing to encrypt
                 done.append(slot_file)
-        finally:
-            with lock:
-                at['stop'] = True
-            for t in threads:                    # an encrypt still running ends (or is cancelled) before the job does
-                t.join()
+                continue
+            with cond:
+                if at['stop']:                   # an encrypt failed already: the job stops at that save
+                    break
+                prepared.append((n, slot_file, ready))
+                results.append(None)
+                ended.append(threading.Event())
+                cond.notify_all()
+            # the encrypts start once a second save is ready (one save alone is encrypted and imported as Save edits
+            # does it, below), and go on while the next saves' edits are applied
+            while len(prepared) > 1 and len(threads) < min(ENCRYPT_AT_ONCE, len(prepared)):
+                threads.append(threading.Thread(target=worker, daemon=True))
+                threads[-1].start()
+        with cond:
+            at['closed'] = True
+            cond.notify_all()
+        if done:
+            xbox_sync()                          # Xbox cloud saves: the ones saved go into the download, once (1.53.0)
+        if len(prepared) == 1:                   # one save to encrypt: as Save edits does it
+            n, slot_file, ready = prepared[0]
+            try:
+                patch_finish(ready)
+                done.append(slot_file)
+            except Fail as e:
+                failure = where(e, n, slot_file)
+            prepared = []
+        if prepared and not all(e.is_set() for e in ended):
+            first = next(p for p, e in zip(prepared, ended) if not e.is_set())
+            stage('encrypting', slotFile=first[1], slotIndex=first[0], slotCount=len(items))
+        for i, (n, slot_file, ready) in enumerate(prepared):
+            while not ended[i].wait(0.2):
+                if not any(t.is_alive() for t in threads):
+                    break
+            kind, val = results[i] or ('err', None)
+            if kind == 'err':
+                if val is None:                  # never started: an earlier one failed
+                    break
+                failure = where(val, n, slot_file) if isinstance(val, Fail) else val
+                break
+            stage('importing', slotFile=slot_file, slotIndex=n, slotCount=len(items))
+            patch_finish(ready, val)
+            done.append(slot_file)
+    finally:
+        with cond:
+            at['stop'] = at['closed'] = True
+            cond.notify_all()
+        for t in threads:                        # an encrypt still running ends (or is cancelled) before the job does
+            t.join()
     if failure is not None:
         raise failure
     if too_big:                                  # slotCount stays: the page says the Autosave's part of several saves didn't fit
@@ -2501,6 +2614,26 @@ def job_patch_many(items):
         raise too_big
     if not done:
         raise Fail('no_change')
+    stage('ready_to_upload', slotFile=None, slotIndex=None, slotCount=None)
+
+
+def _patch_one_of_many(items):
+    """job_patch_many for one save: its edits applied, encrypted and imported as Save edits does it."""
+    (slot_file, edits), = items
+    stage('patching', slotFile=slot_file, slotIndex=1, slotCount=1)
+    try:
+        ready = patch_prepare(slot_file, edits)
+    except Fail as e:
+        if e.code == 'no_change':
+            raise Fail('no_change')
+        raise Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save 1 of 1: %s)' % slot_file, e.part, e.field, slot_file)
+    if ready is None:
+        xbox_sync()
+    else:
+        try:
+            patch_finish(ready)
+        except Fail as e:
+            raise Fail(e.code, (e.detail + ' ' if e.detail else '') + '(save 1 of 1: %s)' % slot_file, e.part, e.field, slot_file)
     stage('ready_to_upload', slotFile=None, slotIndex=None, slotCount=None)
 
 
@@ -2996,9 +3129,10 @@ def crypto_end(key):
         (JOB.get('crypto') or {}).pop(key, None)
 
 
-def encrypt_slot(sess, slot, mod):
+def encrypt_slot(sess, slot, mod, announce=True):
     """An edited save's folder -> its encrypted image, or the cached one when the same folder was encrypted for the same
-    account before (slotreuse). {'path', 'reused', 'alloc', 'cache', 'mod'} for import_slot."""
+    account before (slotreuse). {'path', 'reused', 'alloc', 'cache', 'mod'} for import_slot. announce: set the job's
+    stage to encrypting (not while job_patch_many applies the next saves' edits meanwhile)."""
     make_room(mod, slot['inner'])
 
     alloc = normalize_allocation(mod, slot['file'])
@@ -3026,7 +3160,8 @@ def encrypt_slot(sess, slot, mod):
             for f in sorted(fs):
                 fp = Path(root) / f
                 zf.write(fp, fp.relative_to(mod.parent).as_posix())
-    stage('encrypting')
+    if announce:
+        stage('encrypting')
     enc = sess / 'enc'; enc.mkdir(exist_ok=True)
     many = (JOB.get('slotCount') or 1) > 1
     try:
@@ -3983,6 +4118,13 @@ def public_state(polling=False):
         now = time.time()
         for c in (s['job'].get('crypto') or {}).values():      # seconds since the save job started, for the page
             c['elapsed'] = max(0, int(now - c.pop('since', now)))
+        job = s['job']                                          # seconds since the job and its stage started, and the estimate
+        job['estimate'] = job_estimate(job, now)
+        started, since = job.pop('started', None), job.pop('stageSince', None)
+        running = job.get('status') == 'running'
+        job['elapsed'] = int(max(0, now - started)) if running and started else None
+        job['stageElapsed'] = int(max(0, now - since)) if running and since else None
+        job.pop('timings', None)
         s['xboxCloud'] = xbox_cloud().public() if getattr(REQUEST, 'loopback', False) else {'supported': False}
         s['titles'] = GTA_TITLES
         s['rememberPairing'] = remember_pairing()
@@ -5152,8 +5294,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(404, {'error': 'no_slot'})
             try:
                 import outfiteditor
-                if path == '/api/outfit-editor':
-                    return self._send(200, outfiteditor.read(slot_bytes(slot)))
+                if path == '/api/outfit-editor':          # read once a save (the page asks again after each save and undo)
+                    return self._send(200, cached(('outfitEditor', slot['file']), lambda: outfiteditor.read(slot_bytes(slot))))
                 return self._send(200, outfiteditor.export(slot_bytes(slot), (q.get('who') or [''])[0], (q.get('slot') or [''])[0]))
             except Exception as e:
                 code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
@@ -5186,7 +5328,7 @@ class H(BaseHTTPRequestHandler):
                 import equip
                 import featurelib as _fl
                 who, h = (q.get('who') or [''])[0], (q.get('hash') or [''])[0]
-                out = {'item': equip.inspect(slot_bytes(slot), who, h)}
+                out = {'item': cached(('equip', slot['file'], who, h), lambda: equip.inspect(slot_bytes(slot), who, h))}
                 mode = (q.get('mode') or [''])[0]
                 if mode in ('equip', 'unequip'):          # what applying it would do (nothing is written)
                     edit = {who: {mode: [h], 'addIfMissing': (q.get('add') or [''])[0] == '1',
