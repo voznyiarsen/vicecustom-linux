@@ -509,10 +509,27 @@
   // the steps: a Save Garage from before 1.30.0 has no GarlicSaves sign-in (no state.garlic), so no Sign in step either
   const stepsOf = st => xboxUI() ? window.SGXboxFlow.steps : st?.garlic ? STEPS : STEPS.filter(([id]) => id !== 'signin');
   // a step's chip: where you are, out of how many, and what comes next (the steps on the masthead show only numbers on a phone)
+  // 1.53.0 (st3): "You are here: Step 2 of 6", Next, and a row of dots, one a step, the done ones lit
   function stepChip(id, st) {
     const steps = stepsOf(st), i = steps.findIndex(([x]) => x === id), next = steps[i + 1];
-    return `<span class="step-chips"><span class="chip">Step ${i + 1} of ${steps.length}</span>${next ? `<span class="chip chip-next"><span>Next:</span> <span>${next[1]}</span></span>` : ''}</span>`;
+    return `<div class="st3-where"><span class="step-chips"><span class="chip"><span class="st3-here">You are here:</span> <span>Step ${i + 1} of ${steps.length}</span></span>${next ? `<span class="chip chip-next"><span>Next:</span> <span>${next[1]}</span></span>` : ''}</span>
+      <ol class="st3-dots" aria-hidden="true">${steps.map((_, k) => `<li class="${k < i ? 'is-done' : k === i ? 'is-here' : ''}"></li>`).join('')}</ol></div>`;
   }
+  // ---- the steps outside Edit, calm (1.53.0, st3): each step says what to do now, why in one sentence, what must be
+  // true first (st3Ready), the PS5's own menus as a picture (st3Menu in st3Screen), the common trap in one line
+  // (st3Trap) and how long it takes (st3Time)
+  const st3Ready = items => items.length ? `<section class="st3-ready" aria-labelledby="st3-ready-h"><h2 class="st3-ready-h" id="st3-ready-h">Before you start, check that:</h2>
+      <ul>${items.map(t => `<li>${ic('check-circle')}<span>${t}</span></li>`).join('')}</ul></section>` : '';
+  // the PS5's menus, each a key the page translates as the PS5 names it in that language; the last one is the one to pick
+  const PS5_MENU_TRANSFER = ['Settings', 'System', 'System Software', 'Data Transfer'];
+  const PS5_MENU_DELETE = ['Settings', 'Saved Data and Game/App Settings', 'Saved Data (PS5)', 'Upload or Delete from Console Storage', 'Delete'];
+  const st3Menu = (items, label = 'On the PS5, open') => `<ol class="st3-menu" aria-label="${label}">${items.map((t, i) => `<li${i === items.length - 1 ? ' class="is-target"' : ''}><span>${t}</span></li>`).join('')}</ol>`;
+  // a picture of the PS5's screen: a dark frame with the words on it
+  const st3Screen = inner => `<div class="st3-screen"><span class="st3-screen-lbl">${ic('console')}<span>On your PS5</span></span>${inner}</div>`;
+  // one item of a list on the PS5, picked
+  const st3Pick = (name, icon = 'pair') => `<ul class="st3-pick" role="list"><li>${ic(icon)}<span data-no-i18n>${name}</span><span class="st3-pick-tag">${ic('check')}<span>Pick this</span></span></li></ul>`;
+  const st3Trap = (text, kind = 'caution') => `<p class="st3-trap">${sign(kind)}<span>${text}</span></p>`;
+  const st3Time = text => `<p class="st3-time">${ic('time')}<span>${text}</span></p>`;
   // pairing, downloads, saving edits and sending go through GarlicSaves: without a sign-in the page asks for one first
   const mustSignIn = st => !!(!st?.localEdit && st?.garlic && !st.garlic.signedIn);
 
@@ -1057,7 +1074,8 @@
       view === 'connect' ? [S.searching, JSON.stringify(S.consoles)].join(',') : '',
       view === 'send' ? [st.backupReady, job.kind === 'upload' && job.stage === 'uploaded', (st.slots || []).map(x => x.modified).join(''),
         (st.users || []).map(u => u.id).join(' '), S.sendTo || ''].join(',') : '',
-      ['signin', 'pair', 'download'].includes(view) ? signinKey(st) : ''].join('|');
+      ['signin', 'pair', 'download'].includes(view) ? signinKey(st) : '',
+      ['pair', 'download', 'send'].includes(view) ? job.status === 'running' : ''].join('|');   // st3: the time hint moves into the job box while it runs
     if (key === S.mainKey) return;
     const codeShown = !!main.querySelector('[data-signin-code]');
     const newView = view !== S.shownView;
@@ -1930,23 +1948,27 @@
   function viewPSConnect() {
     const list = S.consoles, found = !!list?.length;
     return `
-      <section class="title-card">${stepChip('connect', S.state)}<h1>Find your PS5</h1>
-        <p>Turn the PS5 on and leave it on the home screen. It has to be on the same home network as this computer.</p></section>
-      <div class="stack">
+      <section class="title-card st3-head">${stepChip('connect', S.state)}<h1>Find your PS5</h1>
+        <p>Save Garage talks to your PS5 over your home network, so it finds it first.</p></section>
+      <div class="stack st3-body">
         ${returnFile ? returnNote() : ''}
-        <div class="find">
+        ${st3Ready(['The PS5 is on and shows its home screen.', 'The PS5 and this computer are on the same home network.'])}
+        <div class="find st3-go">
           <button class="btn ${found ? '' : 'primary'}" data-act="discover" ${S.searching ? 'disabled aria-busy="true"' : ''}>${ic(S.searching ? 'spinner' : 'search')}${S.searching ? 'Searching…' : 'Find my PS5'}</button>
-          <form data-form="ip"><label class="note" for="ip">Or type its IP address</label>
-            <input id="ip" class="ip" inputmode="decimal" autocomplete="off" placeholder="192.168.1.50">
-            <button class="btn" type="submit">Use this address</button></form>
         </div>
-        ${list ? (list.length ? `<div class="fields">${list.map(c => `
+        ${S.searching ? st3Time('This takes a few seconds.') : ''}
+        ${list ? (list.length ? `<div class="fields st3-found">${list.map(c => `
           <div class="field"><div class="name">${esc(c.name)}<span class="help">${esc(c.host)}, system software ${esc(fw(c.firmware))}</span></div>
           <div class="inputs"><button class="btn primary small" data-act="pick" data-host="${esc(c.host)}">${ic('console')}Use this PS5</button></div></div>`).join('')}</div>`
           : empty('No PS5 answered. Check it is on and on the same network, or type its IP address.', 'console')) : ''}
         ${jobBox('connect')}
         ${list && !list.length ? '<div data-fw-check></div>' : ''}
-        ${returnFile ? '' : `<div class="row">${localButton()}</div>${localFold()}`}
+        <details class="other-save adv st3-fold" data-keep="ipFold" ${list && !list.length || S.keep.ipFold ? 'open' : ''}><summary>${ic('chevron-down')}Type the PS5’s IP address instead</summary>
+          <div class="adv-body"><form data-form="ip" class="st3-ip"><label class="note" for="ip">Or type its IP address</label>
+            <input id="ip" class="ip" inputmode="decimal" autocomplete="off" placeholder="192.168.1.50">
+            <button class="btn" type="submit">Use this address</button></form>
+            <p class="note">The PS5 shows its IP address here:</p>${st3Menu(['Settings', 'Network', 'Connection Status', 'View Connection Status'])}</div></details>
+        ${returnFile ? '' : `<div class="st3-other"><p class="st3-other-h">No PS5 with you, or a save from somewhere else?</p><div class="row">${localButton()}</div>${localFold()}</div>`}
       </div>
       <details class="caps" data-keep="caps" ${S.keep.caps ? 'open' : ''}><summary><h2 id="caps-h">What you can change</h2>${ic('chevron-down')}</summary>
         <p class="note">Story mode only. Every edit is made on a copy, checked against the value it replaces, and can be put back.</p>
@@ -2033,13 +2055,14 @@
     const err = s.status === 'error' ? `<div class="callout danger" role="alert">${esc(signinError(s))}</div>` : '';
     if (g.signedIn && !busy) {
       return `
-      <section class="title-card">${chip}<h1>Signed in to GarlicSaves</h1>
+      <section class="title-card st3-head">${chip}<h1>Signed in to GarlicSaves</h1>
         ${g.username ? `<p>GarlicSaves account: <strong data-no-i18n>${esc(g.username)}</strong></p>` : ''}
         <p>Save Garage needs your sign-in to pair, download, save edits and send saves back.</p></section>
-      <div class="stack">
+      <div class="stack st3-body">
+        ${g.refused ? '' : `<p class="st3-done">${ic('check-circle')}<span>You’re signed in. Nothing more to do here.</span></p>`}
         ${g.refused ? '<div class="callout danger" role="alert">GarlicSaves refused this sign-in. It may have been turned off, or it may have expired. Sign in again to go on.</div>' : ''}
         ${err}
-        <div class="row">${g.refused ? `<button class="btn primary" data-act="signin">${ic('sign-in', 1)}Sign in again</button>` : `<button class="btn primary" data-act="signin-done">Continue${ic('arrow-right', 1)}</button>`}
+        <div class="row st3-go">${g.refused ? `<button class="btn primary" data-act="signin">${ic('sign-in', 1)}Sign in again</button>` : `<button class="btn primary" data-act="signin-done">Continue${ic('arrow-right', 1)}</button>`}
           ${g.stored ? `<button class="btn" data-act="signout" ${running() ? 'disabled' : ''}>Sign out</button>` : ''}</div>
         ${g.stored ? '<p class="note">Signing out only forgets the key on this computer.</p>' : ''}
         ${st.backupService?.available ? advanced('signinAdvanced', false, backupToggle(st)) : ''}
@@ -2055,24 +2078,27 @@
           <p class="note">To use another device, open this address there: <span class="addr" data-no-i18n>${esc(link)}</span></p>` : ''}
         </div>` : '';
     return `
-      <section class="title-card">${chip}<h1>Sign in to GarlicSaves</h1>
-        <p>Save Garage decrypts and encrypts saves through GarlicSaves, which now asks each app that uses it to sign in with your own GarlicSaves account. You do this once on this computer.</p></section>
-      <div class="stack">
+      <section class="title-card st3-head">${chip}<h1>Sign in to GarlicSaves</h1>
+        <p>Save Garage opens and locks your saves through GarlicSaves, which needs your own account. You do this once on this computer.</p></section>
+      <div class="stack st3-body">
         ${S.signinFor && !busy ? `<div class="callout">${esc(ERR.not_signed_in)}</div>` : ''}
         ${err}
+        ${busy ? '' : st3Ready(['This computer is connected to the internet.', 'You can open a web page on this computer or on your phone.'])}
         ${busy ? `${waiting}
         <div class="job" role="status"><div class="stage">${s.status === 'waiting' ? 'Waiting for you to approve the sign-in on GarlicSaves' : 'Asking GarlicSaves for a sign-in code…'}</div>
           ${s.status === 'waiting' ? '<div class="detail" data-signin-left></div>' : ''}
           <div class="bar"><span></span></div>
           <div class="row"><button class="link" data-act="signin-cancel">Cancel</button></div></div>` : `
-        <ol class="how">
+        <div class="st3-steps"><ol class="how">
           <li><strong>Click Sign in to GarlicSaves below.</strong><span class="path">Save Garage asks GarlicSaves for a code.</span></li>
           <li><strong>Open the GarlicSaves page, sign in and enter the code.</strong><span class="path">You can open it on this computer or on your phone.</span></li>
           <li><strong>Come back here.</strong><span class="path">Save Garage carries on by itself once you have approved the sign-in.</span></li>
-        </ol>
-        <div class="row"><button class="btn primary" data-act="signin">${ic('sign-in', 1)}Sign in to GarlicSaves</button></div>`}
-        <p class="note">GarlicSaves gives Save Garage on this computer a key of its own. Save Garage keeps it in its data folder, readable only by you, and sends it only to GarlicSaves. It never appears on this page.</p>
+        </ol></div>
+        ${st3Trap('Keep this page open while you sign in.')}
+        <div class="row st3-go"><button class="btn primary" data-act="signin">${ic('sign-in', 1)}Sign in to GarlicSaves</button></div>`}
         ${jobBox('signin')}
+        <details class="other-save adv st3-fold" data-keep="signinKey" ${S.keep.signinKey ? 'open' : ''}><summary>${ic('chevron-down')}Where your sign-in is kept</summary>
+          <div class="adv-body"><p class="note">GarlicSaves gives Save Garage on this computer a key of its own. Save Garage keeps it in its data folder, readable only by you, and sends it only to GarlicSaves. It never appears on this page.</p></div></details>
       </div>`;
   }
 
@@ -2090,23 +2116,28 @@
 
   function viewPair() {
     const st = S.state, prev = st.pairingStatus === 'previous', keep = st.rememberPairing !== false;
+    const ready = ['The PS5 is on and shows its home screen.', 'The PS5 and this computer are on the same home network.'];
+    if (IS_WIN) ready.push('Windows calls this network Private, not Public.');
     return `
-      <section class="title-card">${stepChip('pair', st)}<h1>Pair your PS5</h1>
-        <p>${keep ? 'You only do this once for each PS5.' : 'Pairing is kept for this session only.'} Pairing waits up to 5 minutes for you.</p></section>
-      <div class="stack">
+      <section class="title-card st3-head">${stepChip('pair', st)}<h1>Pair your PS5</h1>
+        <p>${keep ? 'You only do this once for each PS5.' : 'Pairing is kept for this session only.'} Pairing lets your PS5 and this computer swap saves.</p></section>
+      <div class="stack st3-body">
         ${returnFile && (!S.state.hasSession || !S.state.paired) ? returnNote() : ''}
         ${signinFirst('pair')}
         ${prev ? '<div class="callout">This PS5 was paired on an earlier system software version. Pair it again for the new version.</div>' : ''}
-        <ol class="how">
+        ${st3Ready(ready)}
+        <div class="st3-steps"><ol class="how">
           <li><strong>Click Start pairing below.</strong></li>
-          <li><strong>On the PS5, open Data Transfer.</strong><span class="path">${PS5_TRANSFER}.</span></li>
-          <li><strong>Pick “Save Garage Pairing” from the list.</strong><span class="path">The PS5 then says it can’t transfer data. That’s expected: the pairing has already happened.</span></li>
-        </ol>
-        <p class="note pair-help">${helpLink('connect', 'not-listed', 'Save Garage Pairing isn’t in the list?')}</p>
-        <div class="row">
+          <li><strong>On the PS5, open Data Transfer.</strong>${st3Screen(st3Menu(PS5_MENU_TRANSFER))}</li>
+          <li><strong>Pick “Save Garage Pairing” from the list.</strong>${st3Screen(st3Pick('Save Garage Pairing'))}
+            ${st3Trap('The PS5 then says it can’t transfer data. That’s expected: the pairing has already happened.', 'tested')}</li>
+        </ol></div>
+        <div class="row st3-go">
           <button class="btn primary" data-act="pair" ${running() ? 'disabled' : ''}>${ic('pair')}Start pairing</button>
           ${st.paired ? `<button class="btn quiet" data-act="pair-forget" ${running() ? 'disabled' : ''}>Forget pairing</button>` : ''}
         </div>
+        ${running() ? '' : st3Time(JOB_TIME.pair)}
+        ${st3Trap(`<span>Save Garage Pairing isn’t in the list?</span> ${helpLink('connect', 'not-listed', 'Check the firewall and network')}`)}
         <div data-fw-check></div>
         ${jobBox('pair')}
         ${advanced('pairAdvanced', !keep, `<div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-pair-remember aria-describedby="pair-remember-help" ${keep ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Remember pairing across restarts</label>
@@ -2181,23 +2212,28 @@
   function viewDownload() {
     const again = S.state.hasSession;
     return `
-      <section class="title-card">${stepChip('download', S.state)}<h1>Download your save</h1>
-        <p>The PS5 restarts into transfer mode during the download and restarts again when it’s done.</p></section>
-      <div class="stack">
+      <section class="title-card st3-head">${stepChip('download', S.state)}<h1>Download your save</h1>
+        <p>Save Garage copies your GTA VI saves from the PS5 to this computer, so you can edit them.</p></section>
+      <div class="stack st3-body">
         ${returnFile && (!S.state.hasSession || !S.state.paired) ? returnNote() : ''}
         ${signinFirst('download')}
         <div data-pending-decrypt></div>
         ${again ? '<div class="callout">You already have a save downloaded. Downloading again replaces it here, and edits you haven’t sent are lost.</div>' : ''}
-        <ol class="how">
-          <li><strong>In GTA VI, save to a manual slot (pause menu, then Game, then Save), then go back to the PS5 home screen.</strong><span class="path">A manual save keeps your edits best. ${helpLink('edit', 'which-save', 'Which save should I edit?')}</span></li>
+        ${st3Ready(['In GTA VI, you saved to a manual slot (pause menu, then Game, then Save).', 'GTA VI is closed and the PS5 shows its home screen.'])}
+        <p class="note st3-why">A manual save keeps your edits best. ${helpLink('edit', 'which-save', 'Which save should I edit?')}</p>
+        <div class="st3-steps"><ol class="how">
           <li><strong>Click Download save.</strong></li>
-          <li><strong>When this page asks, hold the PS5 power button for about one second, then let go. It beeps after you let go.</strong></li>
-        </ol>
-        <div class="row"><button class="btn primary" data-act="download" ${running() ? 'disabled' : ''}>${ic('download')}Download save</button>${localButton()}</div>
+          <li><strong>When this page asks, hold the PS5 power button for about one second, then let go. It beeps after you let go.</strong>
+            <div class="st3-screen st3-power" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M15 12a16 16 0 1 0 18 0"/><line x1="24" y1="5" x2="24" y2="22"/></svg><span class="st3-hold"><span>1 second</span></span></div>
+            ${st3Trap('Holding it longer turns the PS5 off.')}</li>
+          <li><strong>Wait here.</strong><span class="path">The PS5 restarts into transfer mode during the download and restarts again when it’s done.</span></li>
+        </ol></div>
+        <div class="row st3-go"><button class="btn primary" data-act="download" ${running() ? 'disabled' : ''}>${ic('download')}Download save</button></div>
+        ${running() ? '' : st3Time(JOB_TIME.download)}
         ${jobBox('download')}
         ${advanced('dlAdvanced', S.reuse, `<div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-reuse-download aria-describedby="reuse-help" ${S.reuse ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Use an earlier download again if the saves on the PS5 look unchanged</label>
           <p class="help" id="reuse-help">This skips copying the saves from the PS5. It goes only by the dates and sizes the PS5 reports, so it can’t see saves sent to the PS5 from another computer, another data folder or an older Save Garage. If you sent saves that way, leave this off: it would give you the older copy.</p></div>`)}
-        ${localFold()}
+        ${onThisComputer() ? `<div class="st3-other"><p class="st3-other-h">A save from somewhere else, or an earlier download?</p><div class="row">${localButton()}</div>${localFold()}</div>` : ''}
       </div>`;
   }
 
@@ -10027,7 +10063,7 @@
   function panelTeleport(s) {
     const P = tpTeleport(s);
     const head = `<div class="section-head"><h2>Teleport</h2>${riskTag('tpOnce')}
-      <p>Place a marker on the map of Leonida, and the save loads in there.</p></div>`;   // the tag says it doesn't fully work yet, once
+      <p>Tap the map where you want to be. The save loads in there.</p></div>`;   // the tag says it doesn't fully work yet, once
     if (!P || P.problem) return `${head}<div class="callout">${esc(P ? ERR['save_' + P.problem] || ERR.save_layout_changed : 'This part of the save can’t be read yet.')}</div>`;
     const st = tpx(s.file), t = draftOf(s.file).world.teleport;
     tpFromDraft(s, st, t);
@@ -10045,32 +10081,39 @@
       : `<div class="tpm-wait">${ic('spinner')}<span>Loading the map…</span></div>`;
     const key = (cls, text) => `<li><span class="tpm-key ${cls}" aria-hidden="true"></span>${text}</li>`;
     const view = tpView(), mode = S.tpMap?.mode, game = mode ? /^game/.test(mode) : view !== 'detail', flat = mode ? mode === 'game2d' || mode === '2d' : view === 'game2d';
+    const whoLine = who === 'Jason' ? 'Only Jason, the character this save was made as, moves.' : 'Only Lucia, the character this save was made as, moves.';
     return `${head}
-      <div class="callout">Street markers loaded on a PS5 in the owner’s test, but a rooftop or upper-floor marker can load the player under a bridge or an overpass instead. ${who === 'Jason' ? 'Only Jason, the character this save was made as, moves.' : 'Only Lucia, the character this save was made as, moves.'} The save keeps a position for that character alone. Inside a building, or somewhere only open during a mission, the game may not let them in. A save made during a mission may put them back where the mission needs them. The car they parked stays where it was. Keep a backup.</div>
-      <div class="tp-grid">
+      ${st3Trap(`<span>${whoLine}</span> <span>Street level works best. Keep a backup.</span>`)}
+      <div class="tp-grid st3-tp">
         <div class="tpm">
-          <fieldset class="tp-view"><legend class="vh">Map view</legend>${TP_VIEWS.map(([k, label]) => `<label><input type="radio" name="tp-view" value="${k}" data-tp-view ${view === k ? 'checked' : ''} ${k !== 'game2d' && !tpGL() ? 'disabled' : ''}><span>${label}</span></label>`).join('')}</fieldset>
           <div class="tpm-bar" role="group" aria-label="Map">
             <button class="btn small" data-act="tpm-zoom" data-z="in" aria-label="Zoom in">${ic('plus')}</button><button class="btn small" data-act="tpm-zoom" data-z="out" aria-label="Zoom out">${ic('minus')}</button>
-            ${flat ? '' : '<button class="btn small" data-act="tpm-zoom" data-z="top">Top-down</button>'}<button class="btn small" data-act="tpm-zoom" data-z="now">Where it loads in now</button><button class="btn small" data-act="tpm-zoom" data-z="fit">Whole map</button>
-            <fieldset class="tp-level"><legend class="vh">Height</legend>${TP_LEVELS.map(([k, label]) => `<label><input type="radio" name="tp-level" value="${k}" data-tp-level ${tpLevel(st) === k ? 'checked' : ''}><span>${label}</span></label>`).join('')}</fieldset>
+            <button class="btn small" data-act="tpm-zoom" data-z="fit">Whole map</button>
           </div>
           <div class="tpm-box" data-tpm-host>${S.tpMap ? '' : wait}</div>
-          <p class="note" id="tpm-help">${tpHelp()}</p>
           <p class="vh" id="tpm-live" role="status" aria-live="polite"></p>
-          <ul class="tpm-legend">${game ? key('k-gpin', 'The marker') + key('k-gnow', 'Where the save loads in now') + key('k-gspot', 'Named spots') + key('k-ghwy', 'Highways') + key('k-gstreet', 'Streets') + key('k-gblock', 'Buildings') + key('k-gpark', 'Parks') + key('k-gwater', 'Shallow to deep water')
-            : key('k-pin', 'The marker') + key('k-now', 'Where the save loads in now') + key('k-spot', 'Named spots') + key('k-motorway', 'Motorways') + key('k-road', 'Main roads') + key('k-street', 'Streets') + key('k-building', 'Buildings') + key('k-shallow', 'Shallow to deep water')}</ul>
+          <details class="other-save adv st3-fold" data-keep="tpMore" ${S.keep.tpMore ? 'open' : ''}><summary>${ic('chevron-down')}More map controls and how to use the map</summary>
+            <div class="adv-body stack">
+              <fieldset class="tp-view"><legend class="vh">Map view</legend>${TP_VIEWS.map(([k, label]) => `<label><input type="radio" name="tp-view" value="${k}" data-tp-view ${view === k ? 'checked' : ''} ${k !== 'game2d' && !tpGL() ? 'disabled' : ''}><span>${label}</span></label>`).join('')}</fieldset>
+              <div class="row">${flat ? '' : '<button class="btn small" data-act="tpm-zoom" data-z="top">Top-down</button>'}<button class="btn small" data-act="tpm-zoom" data-z="now">Where it loads in now</button></div>
+              <p class="note" id="tpm-help">${tpHelp()}</p>
+              <ul class="tpm-legend">${game ? key('k-gpin', 'The marker') + key('k-gnow', 'Where the save loads in now') + key('k-gspot', 'Named spots') + key('k-ghwy', 'Highways') + key('k-gstreet', 'Streets') + key('k-gblock', 'Buildings') + key('k-gpark', 'Parks') + key('k-gwater', 'Shallow to deep water')
+                : key('k-pin', 'The marker') + key('k-now', 'Where the save loads in now') + key('k-spot', 'Named spots') + key('k-motorway', 'Motorways') + key('k-road', 'Main roads') + key('k-street', 'Streets') + key('k-building', 'Buildings') + key('k-shallow', 'Shallow to deep water')}</ul>
+              <div class="tp-about"><h3>Where the heights come from</h3>
+                <p class="note">The map and the heights come from the game’s own files: its height map, coastline and roads, and the navigation mesh that says where people can walk. A marker stands on the walkable surface at street level in its ${nf.format(P.cell)} m square, plus ${nf.format(P.lift)} m, so the player drops a little rather than loading into the ground. Where a square has several levels, street level is the one nearest the ground around it; Lowest level picks a canal path, an underpass or a basement below it, and Upper floor or roof the highest surface. At the 26 places where the game itself loaded a player in, 19 were within 1 m, and only the 6 on upper floors were below it. Water, and places where no one can walk, are refused. The area names are rough.</p></div>
+            </div></details>
         </div>
         <div class="tp-side">
           <div class="tp-read" id="tp-read">${tpReadout(s, P, st, t)}</div>
+          <fieldset class="tp-level st3-level"><legend>Which floor</legend>${TP_LEVELS.map(([k, label]) => `<label><input type="radio" name="tp-level" value="${k}" data-tp-level ${tpLevel(st) === k ? 'checked' : ''}><span>${label}</span></label>`).join('')}</fieldset>
           <div class="tp-spots"><h3 id="tp-spots-h">Named spots</h3>
             <p class="note">Where the game loaded a player in, and places it recorded a crime at. Picking one moves the marker there.</p>
             <label class="vh" for="tp-q">Search the named spots</label><input type="search" id="tp-q" placeholder="Search the named spots" value="${esc(st.q || '')}" data-tp-q autocomplete="off">
             <ul class="tp-list" id="tp-list" aria-labelledby="tp-spots-h">${tpList(P, st, t)}</ul></div>
         </div>
       </div>
-      <div class="tp-about"><h3>Where the heights come from</h3>
-        <p class="note">The map and the heights come from the game’s own files: its height map, coastline and roads, and the navigation mesh that says where people can walk. A marker stands on the walkable surface at street level in its ${nf.format(P.cell)} m square, plus ${nf.format(P.lift)} m, so the player drops a little rather than loading into the ground. Where a square has several levels, street level is the one nearest the ground around it; Lowest level picks a canal path, an underpass or a basement below it, and Upper floor or roof the highest surface. At the 26 places where the game itself loaded a player in, 19 were within 1 m, and only the 6 on upper floors were below it. Water, and places where no one can walk, are refused. The area names are rough.</p></div>
+      <details class="other-save adv st3-fold" data-keep="tpRisk" ${S.keep.tpRisk ? 'open' : ''}><summary>${ic('chevron-down')}What can go wrong with Teleport</summary>
+        <div class="adv-body"><div class="callout">Street markers loaded on a PS5 in the owner’s test, but a rooftop or upper-floor marker can load the player under a bridge or an overpass instead. ${whoLine} The save keeps a position for that character alone. Inside a building, or somewhere only open during a mission, the game may not let them in. A save made during a mission may put them back where the mission needs them. The car they parked stays where it was. Keep a backup.</div></div></details>
       ${custom}`;
   }
   // the draft's choice when the tab is drawn again (another tab, a reload): the marker goes back where it was
@@ -10100,11 +10143,14 @@
   function tpReadout(s, P, st, t) {
     const row = (dt, dd, raw) => `<dt>${dt}</dt><dd ${raw ? '' : 'data-no-i18n'}>${dd}</dd>`;
     const now = `<dl class="tp-dl tp-now">${row('Loads in now', esc(xyz(P.position)))}${P.area ? row('Area, roughly', esc(P.area)) : ''}${row('Saved as', P.character === 'jason' ? 'Jason' : 'Lucia', true)}</dl>`;
-    if (!st.m) return `<h3>The marker</h3><p class="note">No marker yet. Click or tap the map, or pick a named spot.</p>${now}`;
+    const nowLine = `<p class="st3-now">${ic('pin')}<span><span>Loads in now:</span> <strong data-no-i18n>${esc(P.area || xyz(P.position))}</strong></span></p>`;
+    const more = body => `<details class="st3-more" data-keep="tpDetails" ${S.keep.tpDetails ? 'open' : ''}><summary>${ic('chevron-down')}Show details</summary>${body}</details>`;
+    if (!st.m) return `<h3>The marker</h3><p class="st3-place st3-place-empty">No marker yet. Click or tap the map, or pick a named spot.</p>${nowLine}${more(now)}`;
     const area = S.tpData?.m && st.problem !== 'out_of_range' ? row('Area, roughly', esc(S.tpData.m.areaOf(st.m.x, st.m.y))) : '';
     const at = row('Marker at', esc(`x ${nf2.format(st.m.x)}, y ${nf2.format(st.m.y)}`));
-    if (st.mode === 'marker' && !st.res && !st.problem) return `<h3>The marker</h3><dl class="tp-dl">${at}</dl><p class="note">Loading the map…</p>${now}`;
-    if (st.problem) return `<h3>The marker</h3><p class="tp-conf">${riskTagText('danger', 'No walkable ground here')}</p><dl class="tp-dl">${at}${area}</dl><div class="callout danger">${esc(tpProblem(st.problem, P, st))}</div>${now}`;
+    const placeName = S.tpData?.m && st.problem !== 'out_of_range' ? S.tpData.m.areaOf(st.m.x, st.m.y) : '';
+    if (st.mode === 'marker' && !st.res && !st.problem) return `<h3>The marker</h3><p class="note">Loading the map…</p>${more(`<dl class="tp-dl">${at}</dl>${now}`)}`;
+    if (st.problem) return `<h3>The marker</h3>${placeName ? `<p class="st3-place" data-no-i18n>${esc(placeName)}</p>` : ''}<p class="tp-conf">${riskTagText('danger', 'No walkable ground here')}</p><div class="callout danger">${esc(tpProblem(st.problem, P, st))}</div>${nowLine}${more(`<dl class="tp-dl">${at}${area}</dl>${now}`)}`;
     const r = st.res, c = r.confidence, lines = [], m = nf.format(P.cell), lift = nf.format(P.lift);
     if (c === 'ground' || c === 'shore') lines.push(`The walkable surface at street level in this ${m} m square of the game’s navigation mesh, plus ${lift} m, so the player drops a little rather than loading into the ground.`);
     if (c === 'lower') lines.push(`The lowest walkable surface in this ${m} m square, plus ${lift} m: a canal path, an underpass, a basement or a tunnel.`);
@@ -10125,7 +10171,8 @@
       + (r.street != null ? row('Street level here', h(r.street)) : '') + (r.low != null ? row('Lowest level here', h(r.low)) : '')
       + (r.high != null ? row('Highest surface here', h(r.high)) : '') + '</dl>';
     const act = t ? `<div class="world-acts"><span class="note">Will load in here. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="teleport">Undo</button></div>` : '';
-    return `<h3>The marker</h3><p class="tp-conf">${riskTagText(TP_RISK[c], TP_CONF[c])}</p>${dl}${lines.filter(Boolean).map(x => `<p class="note">${x}</p>`).join('')}${act}${now}`;
+    const name = c === 'named' ? tpFull(r.spot) : placeName;
+    return `<h3>The marker</h3>${name ? `<p class="st3-place" data-no-i18n>${esc(name)}</p>` : ''}<p class="tp-conf">${riskTagText(TP_RISK[c], TP_CONF[c])}</p>${act}${nowLine}${more(`${dl}${lines.filter(Boolean).map(x => `<p class="note">${x}</p>`).join('')}${now}`)}`;
   }
   // a road sign with the page's own words
   const riskTagText = (r, text) => `<span class="risk ${r === 'tested' ? 'tested' : r === 'danger' ? 'danger' : 'caution'}">${sign(r === 'tested' ? 'tested' : r === 'danger' ? 'danger' : 'caution')}${esc(text)}</span>`;
@@ -10844,11 +10891,11 @@
     const others = (st.users || []).filter(u => u.id !== String(st.user?.id || '').toLowerCase());
     if (!others.length) return '';
     const target = sendTarget(st);
-    return `<div class="panel"><h2 class="h3">Send to another account on this PS5</h2>
+    return `<details class="panel st3-acct" data-keep="sendAcct" ${target || S.keep.sendAcct ? 'open' : ''}><summary><h2 class="h3">Send to another account on this PS5</h2>${ic('chevron-down')}</summary>
       <p class="detail">The saves are signed for the account you pick, through GarlicSaves, before they go to the PS5. The account you downloaded from keeps its own saves.</p>
       <p class="note">Signing keeps each save’s encrypted image as it is, so Save Garage can check the size it declares for one copy only, not every save it signs.</p>
       <div class="saves" role="group" aria-label="Send to"><button class="save" data-act="sendto" data-user="" aria-pressed="${!target}"><span class="t" data-no-i18n>${esc(st.user?.name || '')}</span></button>${others.map(u => `
-        <button class="save" data-act="sendto" data-user="${esc(u.id)}" aria-pressed="${target?.id === u.id}"><span class="t" data-no-i18n>${esc(u.name)}</span></button>`).join('')}</div></div>`;
+        <button class="save" data-act="sendto" data-user="${esc(u.id)}" aria-pressed="${target?.id === u.id}"><span class="t" data-no-i18n>${esc(u.name)}</span></button>`).join('')}</div></details>`;
   }
 
   // ---- Check my saves for cloud problems (engine/cloudcheck.py, 1.51.0): what an older send-back left in the saves of
@@ -10983,45 +11030,48 @@
           <div class="row"><button class="btn primary" data-act="go" data-view="download">${ic('download')}Download save</button>
             <button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Undo all edits</button></div>${jobBox('restore')}</div>`;
     if (done) {
-      return `<section class="title-card"><span class="chip">Done</span><h1>Your save is back on the PS5</h1>
+      return `<section class="title-card st3-head st3-success"><span class="st3-ok-mark" aria-hidden="true">${ic('check')}</span><span class="chip">Done</span><h1>Your save is back on the PS5</h1>
           <p>Start GTA VI and load the save you edited. Check the values in the game before you play on.</p></section>
-        <div class="stack">
+        <div class="stack st3-body">
           ${loadGuide(st)}
-          ${supportCard()}
-          <div class="panel stack"><h2 class="h3">If the save won’t load</h2>
-            <ol class="how"><li><strong>Delete the GTA VI save on the PS5 again.</strong><span class="path">${PS5_DELETE}.</span></li>
+          <div class="row"><button class="btn" data-act="go" data-view="edit">Edit more</button></div>
+          <details class="other-save adv st3-fold" data-keep="sendWontLoad" ${S.keep.sendWontLoad || running() ? 'open' : ''}><summary>${ic('chevron-down')}If the save won’t load</summary>
+            <div class="adv-body stack"><div class="st3-steps"><ol class="how"><li><strong>Delete the GTA VI save on the PS5 again.</strong>${st3Screen(st3Menu(PS5_MENU_DELETE))}</li>
               <li><strong>Click Put the originals back.</strong><span class="path">This swaps your untouched saves back in.</span></li>
-              <li><strong>Send the save to the PS5 again from this page.</strong></li></ol>
-            <div class="row"><button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Put the originals back</button>
-              <button class="btn" data-act="go" data-view="edit">Edit more</button></div>
-            <p class="note">Your backup is the original save, which Save Garage keeps on this computer. Don’t upload the edited save to PS Plus cloud storage as a backup for now: one player’s edited save wouldn’t download back from the cloud (CE-100028-1), while the original did.</p></div>
+              <li><strong>Send the save to the PS5 again from this page.</strong></li></ol></div>
+            <div class="row"><button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Put the originals back</button></div>
+            <p class="note">Your backup is the original save, which Save Garage keeps on this computer. Don’t upload the edited save to PS Plus cloud storage as a backup for now: one player’s edited save wouldn’t download back from the cloud (CE-100028-1), while the original did.</p></div></details>
           ${jobBox('restore')}
+          ${supportCard()}
         </div>`;
     }
     if (!st.readyToUpload && !target) {
-      return `<section class="title-card">${stepChip('send', st)}<h1>Nothing to send yet</h1><p>Save some edits first. They’ll wait here until you send them.</p></section>
-        <div class="stack"><div class="row"><button class="btn primary" data-act="go" data-view="edit">Edit a save</button></div>${accountChoice(st)}${jobBox('restore upload')}${stallSlot}${CLOUD_HOST}</div>`;
+      return `<section class="title-card st3-head">${stepChip('send', st)}<h1>Nothing to send yet</h1><p>Save some edits first. They’ll wait here until you send them.</p></section>
+        <div class="stack st3-body"><div class="row st3-go"><button class="btn primary" data-act="go" data-view="edit">Edit a save</button></div>${accountChoice(st)}${jobBox('restore upload')}${stallSlot}${CLOUD_HOST}</div>`;
     }
     return `
-      <section class="title-card">${stepChip('send', st)}<h1>Send your save back</h1>
-        <p>Your edits are encrypted and waiting. The PS5 won’t overwrite a save, so the old ones have to be deleted first. Every save of this account comes back, and the originals stay backed up on this computer.</p></section>
-      <div class="stack">
-        ${accountChoice(st)}
+      <section class="title-card st3-head">${stepChip('send', st)}<h1>Send your save back</h1>
+        <p>Your edits are ready. The PS5 only takes a save when its old one is gone, so you delete that first.</p></section>
+      <div class="stack st3-body">
         ${uploading || NO_FILES.includes(job.hint) ? '' : sendMusts(total)}
         ${edited.some(x => x.file === AUTOSAVE) ? autosaveWarn('send') : ''}
-        ${summary || allList ? `<div class="send-lists">${summary}${allList}</div>` : ''}
-        <ol class="how">
-          <li><strong>Optional: back up the original save to PS Plus cloud storage first.</strong><span class="path clamp">The save on the PS5 is still the original now, and Save Garage keeps it on this computer too. Don’t rely on a cloud copy of the edited save for now: one player’s edited save wouldn’t download back from the cloud (CE-100028-1), while the original did. Turn off auto-sync for GTA VI until you know the edited save works.</span></li>
-          <li><strong>${target ? 'Switch the PS5 to that account and delete its GTA VI save.' : 'Delete the GTA VI save on the PS5.'}</strong><span class="path">${PS5_DELETE}, then pick Grand Theft Auto VI.</span>
+        ${accountChoice(st)}
+        <div class="st3-steps"><ol class="how">
+          <li><strong>${target ? 'Switch the PS5 to that account and delete its GTA VI save.' : 'Delete the GTA VI save on the PS5.'}</strong>${st3Screen(st3Menu([...PS5_MENU_DELETE, 'Grand Theft Auto VI']))}
             <label class="check"><input type="checkbox" data-act="deleted" ${S.deleted ? 'checked' : ''}><span>I deleted the GTA VI save on my PS5</span></label></li>
-          <li><strong>Click Send save to PS5, then start the transfer on the PS5.</strong><span class="path">${PS5_TRANSFER}, then pick “Save Garage” and choose Start Transfer.</span></li>
-        </ol>
+          <li><strong>Click Send save to PS5, then start the transfer on the PS5.</strong>${st3Screen(`${st3Menu(PS5_MENU_TRANSFER)}${st3Pick('Save Garage', 'send')}${st3Menu(['Start Transfer'], 'Then choose')}`)}</li>
+        </ol></div>
         ${snapshotNote(st)}
         ${st.slots.some(slot => slot.recovered) ? '<div class="callout info">Saves that hold your file from this computer keep their own mission titles on the PS5.</div>' : ''}
         ${st.slots.some(slot => slot.modified && slot.cloudRisk) ? `<div class="callout cloud-risk">${esc(CLOUD_RISK)}</div>` : ''}
-        <div class="row"><button class="btn primary" data-act="upload" ${(S.deleted || S.overwrite) && !running() ? '' : 'disabled'}>${ic('send', 1)}Send save to PS5</button>
+        <div class="row st3-go"><button class="btn primary" data-act="upload" ${(S.deleted || S.overwrite) && !running() ? '' : 'disabled'}>${ic('send', 1)}Send save to PS5</button>
           <button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Undo all edits</button></div>
+        ${S.deleted || S.overwrite || running() ? '' : '<p class="note st3-why">Tick “I deleted the GTA VI save on my PS5” above first.</p>'}
+        ${running() ? '' : st3Time(JOB_TIME.upload)}
         ${jobBox('upload restore')}${stallSlot}
+        ${summary || allList ? `<div class="send-lists">${summary}${allList}</div>` : ''}
+        <details class="other-save adv st3-fold" data-keep="sendCloudFirst" ${S.keep.sendCloudFirst ? 'open' : ''}><summary>${ic('chevron-down')}Back up the original to PS Plus first (optional)</summary>
+          <div class="adv-body"><p class="note">The save on the PS5 is still the original now, and Save Garage keeps it on this computer too. Don’t rely on a cloud copy of the edited save for now: one player’s edited save wouldn’t download back from the cloud (CE-100028-1), while the original did. Turn off auto-sync for GTA VI until you know the edited save works.</p></div></details>
         ${advanced('sendAdvanced', S.ipv4 || S.globalIpv6 || S.overwrite, `
         <div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-ipv4-send aria-describedby="ipv4-help" ${S.ipv4 ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Send over IPv4, the way older versions did</label> ${riskTag('experimental')}
           <p class="help" id="ipv4-help">Try this if the PS5 shows a network error right after you pick Save Garage. Some PS5s ask to get the save over IPv6, which some home networks block.</p></div>
@@ -11275,8 +11325,9 @@
               <div class="qa-a">${typeof a === 'function' ? a() : a}</div></details>`).join('')}</div>
         </section>`).join('');
     return `
-      <section class="title-card"><h1>Help</h1>
-        <p>Find the message or the problem you see. When a step fails, Show details lists what happened.</p></section>
+      <section class="title-card st3-head"><h1>Help</h1>
+        <p>Find the message or the problem you see. When a step fails, Show details lists what happened.</p>
+        <div class="row"><button type="button" class="btn small" data-act="find-open">${ic('search')}Find a feature</button></div></section>
       <div class="help">
         <nav class="help-toc" aria-label="Help"><ol>${toc}</ol></nav>
         <div class="help-groups">${groups}
@@ -11339,6 +11390,7 @@
   const FIND = [
     // the steps and what they hold
     ['Find my PS5', ['Connect'], 'connect console ip address network search', {view: 'connect'}],
+    ['Type the PS5’s IP address instead', ['Connect'], 'ip address manual network connection status not found', {view: 'connect', open: 'ipFold'}],
     ['Open a save on this computer', ['Download'], 'victory whiplash xbox pc file folder zip decrypted memory.dat sarc import local offline earlier downloads backup', {view: 'download', open: 'localPick', find: 'Open a save on this computer'}],
     ['Sign in', ['Sign in'], 'garlicsaves login account code sign out', {view: 'signin'}],
     ['Pair', ['Pair'], 'pairing save garage pairing data transfer ps5', {view: 'pair'}],
@@ -11349,6 +11401,7 @@
     ['Send back', ['Send back'], 'upload send to ps5 transfer return', {view: 'send'}],
     ['If sending fails', ['Send back'], 'ipv4 ipv6 replace without deleting overwrite stuck 0%', {view: 'send', open: 'sendAdvanced', find: 'If sending fails'}],
     ['Send to another account on this PS5', ['Send back'], 'other user account profile resign copy progress', {view: 'send', find: 'Send to another account on this PS5'}],
+    ['Back up the original to PS Plus first (optional)', ['Send back'], 'ps plus cloud backup upload original auto-sync', {view: 'send', open: 'sendCloudFirst'}],
     ['Check my saves for cloud problems', ['Send back'], 'ps plus cloud ce-100028-1 re-pack repack storage', {view: 'send', find: 'Check my saves for cloud problems'}],
     ['Put the originals back', ['Send back'], 'undo restore original revert backup', {view: 'send'}],
     ['Help', [], 'faq troubleshooting problems questions', {view: 'help'}],
@@ -11421,6 +11474,8 @@
     ['Lucia', [W_EDIT, W_WORLD], 'strength cardio focus skills levels health stamina special meter', {tab: 'world', find: 'Lucia'}],
     ['Jason', [W_EDIT, W_WORLD], 'strength cardio focus skills levels health stamina special meter', {tab: 'world', find: 'Jason'}],
     ['Teleport', [W_EDIT], 'teleport position location move spawn', {tab: 'teleport'}],
+    ['What can go wrong with Teleport', [W_EDIT, 'Teleport'], 'teleport risk bridge overpass rooftop building mission backup', {tab: 'teleport', open: 'tpRisk', find: 'What can go wrong with Teleport'}],
+    ['More map controls and how to use the map', [W_EDIT, 'Teleport'], 'teleport map view 2d 3d detailed top-down legend keyboard heights', {tab: 'teleport', open: 'tpMore', find: 'More map controls and how to use the map'}],
     ['All stats', [W_EDIT], 'every stat raw stats search', {tab: 'all'}],
     ['Save data', [W_EDIT], 'json raw save data inspect read-only', {tab: 'data'}],
     ['Trophies', [W_EDIT], 'trophy trophies platinum awards', {tab: 'trophies'}],
@@ -11582,13 +11637,19 @@
     setTimeout(() => el.classList.remove('is-found'), 2600);
   }
   // Fix a problem: the problems players report, each opening its tool or answer
+  // 1.53.0 (st3): one big list in two groups (in the game; connecting and sending), each problem in the players' words
+  // with one line and one labelled button: the fix itself, or the Help answer for it
+  const fixGroup = go => go.view === 'send' || (go.help && go.help[0] !== 'edit') ? 'net' : 'game';
   function panelFix() {
-    return `<div class="fix"><div class="section-head"><h2>Fix a problem</h2></div>
+    const row = ([t, line, go], i) => `<li class="st3-fix"><div class="st3-fix-text"><span class="fix-t" id="fix-t-${i}">${t}</span><span class="fix-d">${line}</span></div>
+        <button type="button" class="btn st3-fix-btn" data-act="fix-go" aria-describedby="fix-t-${i}" data-i="${i}">${go.help ? `${ic('help', 1)}<span>Read how to fix it</span>` : `<span>Open the fix</span>${ic('chevron-right', 1)}`}</button></li>`;
+    const group = (g, title) => `<section class="st3-fix-group" aria-labelledby="fix-h-${g}"><h3 id="fix-h-${g}">${title}</h3>
+        <ul class="st3-fix-list" role="list">${FIXES.map((f, i) => fixGroup(f[2]) === g ? row(f, i) : '').join('')}</ul></section>`;
+    return `<div class="fix st3-fixes"><div class="section-head"><h2>Fix a problem</h2></div>
       <p class="detail">Pick what you see in the game. Each one opens the tool or the answer for it.</p>
-      <ul class="fix-list" role="list">${FIXES.map(([t, line, go], i) => `<li><button type="button" class="fix-item" data-act="fix-go" data-i="${i}">
-        <span class="fix-t">${t}</span><span class="fix-d">${line}</span><span class="fix-go" aria-hidden="true">${ic(go.help ? 'help' : 'chevron-right', 1)}</span></button></li>`).join('')}</ul>
-      <p class="note">Not listed? Search every option with Find a feature, or open Help.</p>
-      <div class="row"><button type="button" class="btn small" data-act="find-open">${ic('search')}Find a feature</button><button type="button" class="btn small quiet" data-act="go" data-view="help">${ic('help', 1)}Help</button></div></div>`;
+      ${group('game', 'In the game')}${group('net', 'Pairing, sending and PS Plus')}
+      <div class="st3-other"><p class="st3-other-h">Not listed? Search every option with Find a feature, or open Help.</p>
+      <div class="row"><button type="button" class="btn small" data-act="find-open">${ic('search')}Find a feature</button><button type="button" class="btn small quiet" data-act="go" data-view="help">${ic('help', 1)}Help</button></div></div></div>`;
   }
 
   // ---- Support Save Garage (1.37.0). Save Garage is free; a player it helped can leave a tip on savegarage.dev/support,
@@ -12111,6 +12172,9 @@
     for (const box of $$('[data-stall]')) if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
   }
 
+  // how long a running job usually takes, in plain words, in its job box (1.53.0, st3)
+  const JOB_TIME = {pair: 'Pairing waits up to 5 minutes for you.', download: 'Usually a few minutes. Keep this page open.',
+    upload: 'Usually a few minutes. Keep this page open until it says Done.'};
   function renderJob() {
     const st = S.state;
     if (!st) return;
@@ -12127,6 +12191,7 @@
           const p = job.progress;
           const pct = p && p.total ? Math.round(100 * p.files / p.total) : null;
           html = `<div class="job"><div class="stage">${esc(stage)}</div>
+            ${JOB_TIME[job.kind] ? st3Time(JOB_TIME[job.kind]) : ''}
             ${p ? `<div class="detail">${p.total ? `File ${p.files} of ${p.total}` : `${p.files} files so far`}</div>` : ''}
             ${job.stage === 'key_rate_wait' && job.wait != null ? `<div class="detail">Trying again in ${esc(job.wait)} s</div>` : ''}
             ${cryptoLines(job)}

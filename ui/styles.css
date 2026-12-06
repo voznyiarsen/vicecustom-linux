@@ -3579,3 +3579,152 @@ details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); 
 .edit-nav .en-save .saved { white-space: nowrap; }
 @media (max-width: 600px) { .edit-nav .en-save .saved { display: none; } }
 .edit-local { margin: calc(-1 * var(--sg-space-4)) 0 var(--sg-space-7); }
+
+/* ================================================================ st3: the steps outside Edit, calm (1.53.0)
+   Connect, Sign in, Pair, Download, Send back, the console choice, the Xbox steps, Help, Teleport and Fix a problem.
+   Each step: "You are here" with a row of dots, one big title, one sentence why, a "Before you start" checklist, the
+   steps as cards with a picture of the PS5's own menus, the one trap in one line, one main button, a time hint, and
+   the extras folded under clear labels. More room, one column of reading width, 44 px targets on phones. */
+.st3-head { gap: .75rem; }
+.st3-where { display: grid; gap: .55rem; }
+.st3-here { color: var(--sg-text-3); font-weight: 500; }
+.st3-dots { display: flex; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.st3-dots li { width: 1.75rem; height: 6px; border-radius: var(--sg-radius-pill); background: var(--sg-tube-off); }
+.st3-dots li.is-done { background: color-mix(in oklab, var(--sg-coral) 55%, var(--sg-tube-off)); }
+.st3-dots li.is-here { background: var(--sg-sunset); box-shadow: 0 0 10px rgb(250 40 137 / .55); width: 2.75rem; }
+.st3-body { gap: var(--sg-space-6); }
+.st3-body { max-width: 52rem; }   /* one column of reading width: every card the same width */
+.st3-body > details.st3-fold, .st3-body > .st3-trap, .st3-body > .st3-time, .st3-body > .st3-why { margin-block: calc(-1 * var(--sg-space-3)) 0; }
+
+/* what must be true first */
+.st3-ready { display: grid; gap: var(--sg-space-3); padding: var(--sg-space-5); border-radius: var(--sg-radius-lg); background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); }
+.st3-ready .st3-ready-h, .sgxb-about.st3-ready > h2 { margin: 0; font: 600 var(--sg-text-body)/1.3 var(--sg-font-text); letter-spacing: 0; color: var(--sg-text-1); }
+.st3-ready ul { display: grid; gap: var(--sg-space-3); margin: 0; padding: 0; list-style: none; }
+.st3-ready li { display: flex; align-items: flex-start; gap: .7rem; font-size: 1.0625rem; line-height: 1.45; }
+.st3-ready li > .icon { width: 1.4rem; height: 1.4rem; margin-top: .05rem; color: var(--sg-ok); }
+.sgxb-about.st3-ready li { padding-inline-start: 2.1rem; position: relative; font-size: var(--sg-text-body); }
+.sgxb-about.st3-ready li::before { content: ""; position: absolute; inset-inline-start: .35rem; top: .3rem; width: .55rem; height: .9rem; border: solid var(--sg-ok); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+
+/* the steps, each a card */
+.st3-steps > .how { gap: var(--sg-space-4); max-width: none; }
+.st3-steps > .how > li { grid-template-columns: 2.75rem minmax(0, 1fr); gap: .35rem var(--sg-space-4); padding: var(--sg-space-5); border-radius: var(--sg-radius-lg);
+  background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); }
+.st3-steps > .how > li::before { width: 2.75rem; height: 2.75rem; border-color: color-mix(in oklab, var(--sg-coral) 60%, var(--sg-tube-off)); font-size: 1.3rem; }
+.st3-steps > .how > li > strong { padding-top: .55rem; font-size: 1.0625rem; line-height: 1.4; }
+.st3-steps > .how > li > .path { font-size: var(--sg-text-body); }
+.st3-steps .check { margin-top: var(--sg-space-3); }
+
+/* a picture of the PS5's screen: its menus in order, the one to pick lit */
+.st3-screen { display: grid; gap: .65rem; margin-top: var(--sg-space-3); padding: var(--sg-space-4); border-radius: var(--sg-radius-md);
+  background: linear-gradient(180deg, #0b0d24, #070817); border: 2px solid var(--sg-line-2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .04); }
+.st3-screen-lbl { display: inline-flex; align-items: center; gap: .4rem; font-size: var(--sg-text-label); font-weight: 600; letter-spacing: var(--sg-tracking-label); text-transform: uppercase; color: var(--sg-text-3); }
+.st3-screen-lbl .icon { width: 1rem; height: 1rem; }
+.st3-menu { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .3rem; margin: 0; padding: 0; list-style: none; }
+.st3-menu li { display: inline-flex; align-items: center; gap: .3rem; }
+.st3-menu li > span { display: inline-block; padding: .4rem .75rem; border-radius: var(--sg-radius-sm); background: rgb(255 255 255 / .06); border: 1px solid rgb(255 255 255 / .1); font-size: var(--sg-text-small); font-weight: 500; line-height: 1.3; }
+.st3-menu li:not(:last-child)::after { content: ""; flex: none; width: .45rem; height: .45rem; margin-inline: .2rem .1rem; border: solid var(--sg-text-3); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+[dir="rtl"] .st3-menu li:not(:last-child)::after { transform: rotate(-135deg); }
+.st3-menu li.is-target > span { background: rgb(253 93 98 / .14); border: 2px solid var(--sg-coral); color: var(--sg-text-1); font-weight: 700; }
+.st3-pick { margin: 0; padding: 0; list-style: none; }
+.st3-pick li { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; padding: .7rem 1rem; border-radius: var(--sg-radius-sm); border: 2px solid var(--sg-coral); background: rgb(253 93 98 / .12); font-weight: 700; }
+.st3-pick li > .icon { color: var(--sg-coral); }
+.st3-pick-tag { display: inline-flex; align-items: center; gap: .3rem; margin-inline-start: auto; font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-accent); }
+.st3-pick-tag .icon { width: 1rem; height: 1rem; }
+.st3-power { grid-auto-flow: column; justify-content: start; align-items: center; gap: var(--sg-space-4); }
+.st3-power svg { width: 3rem; height: 3rem; fill: none; stroke: var(--sg-text-1); stroke-width: 3.5; stroke-linecap: round; }
+.st3-hold { padding: .35rem .8rem; border-radius: var(--sg-radius-pill); border: 2px solid var(--sg-coral); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* the one trap, the time it takes, a line of reassurance */
+.st3-trap, .st3-time, .st3-done { display: flex; align-items: flex-start; gap: .6rem; margin: 0; line-height: 1.45; }
+.st3-trap { margin-top: var(--sg-space-3); color: var(--sg-text-1); }
+.st3-trap > svg { flex: none; width: 1.15rem; height: 1.15rem; margin-top: .15rem; }
+.st3-trap .help-link { margin-inline-start: .25rem; }
+.st3-time { color: var(--sg-text-2); }
+.st3-time > .icon, .st3-done > .icon { margin-top: .1rem; }
+.st3-done { font-size: var(--sg-text-lead); font-weight: 600; }
+.st3-done > .icon { width: 1.5rem; height: 1.5rem; color: var(--sg-ok); }
+.job .st3-time { font-size: var(--sg-text-small); }
+
+/* the main button: bigger, and alone on its row on a phone */
+.st3-go .btn.primary { min-height: var(--sg-control-h-lg); padding-inline: 1.75rem; font-size: 1.0625rem; }
+.st3-other { display: grid; gap: var(--sg-space-3); padding-top: var(--sg-space-5); border-top: 1px solid var(--sg-line-1); }
+.st3-other-h { margin: 0; color: var(--sg-text-2); font-size: var(--sg-text-small); font-weight: 600; }
+.st3-other > details.other-save { margin: 0; }
+.st3-ip { display: flex; flex-wrap: wrap; gap: var(--sg-space-2) var(--sg-space-3); align-items: end; }
+.st3-ip label { flex-basis: 100%; }
+.st3-why { margin: 0; }
+
+/* Send back: the account choice folded, the Done screen's big tick, the save list inside the numbered steps */
+details.st3-acct > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--sg-space-3); min-height: var(--sg-control-h); cursor: pointer; list-style: none; }
+details.st3-acct > summary::-webkit-details-marker { display: none; }
+details.st3-acct > summary .icon { color: var(--sg-text-3); transition: transform var(--sg-dur-base) var(--sg-ease-out); }
+details.st3-acct[open] > summary .icon { transform: rotate(180deg); color: var(--sg-text-accent); }
+details.st3-acct[open] > summary { margin-bottom: var(--sg-space-3); }
+.st3-success .st3-ok-mark { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; border: 3px solid var(--sg-ok);
+  background: rgb(53 194 109 / .14); color: var(--sg-ok); box-shadow: 0 0 28px rgb(53 194 109 / .35); }
+.st3-success .st3-ok-mark .icon { width: 2.4rem; height: 2.4rem; stroke-width: 3; }
+.st3-success .chip { color: var(--sg-ok); font-size: var(--sg-text-body); }
+.how .review > li, .how .st3-menu li, .how .st3-pick li { counter-increment: none; }
+.how .review > li { display: flex; }
+.how .st3-menu li { display: inline-flex; }
+.how .st3-pick li { display: flex; }
+.how .review > li::before, .how .st3-menu li::before, .how .st3-pick li::before { content: none; }
+.how .st3-menu li > *, .how .st3-pick li > * { grid-column: auto; }
+.next-steps .how.next > li > strong { font-size: 1.0625rem; }
+
+/* Teleport: the map first and the place by its name */
+.st3-tp .tpm-bar { margin-bottom: var(--sg-space-3); }
+.st3-tp .tpm-bar .btn { min-height: 2.75rem; min-width: 2.75rem; }
+.st3-tp .tpm > details.st3-fold { margin: var(--sg-space-3) 0 0; }
+.st3-tp .tp-about { margin-top: 0; }
+.st3-tp + details.st3-fold { margin: var(--sg-space-5) 0 0; }
+.st3-xwhere { align-items: baseline; }
+.st3-xwhere .st3-here { font-size: var(--sg-text-label); letter-spacing: var(--sg-tracking-label); }
+.st3-place { margin: .1rem 0 .35rem; font: var(--sg-display-weight) calc(var(--sg-display-scale) * var(--sg-text-h3))/1.15 var(--sg-font-display); font-stretch: var(--sg-display-stretch); }
+.st3-place.st3-place-empty { font: 500 var(--sg-text-body)/1.45 var(--sg-font-text); color: var(--sg-text-2); }
+.st3-now { display: flex; align-items: flex-start; gap: .45rem; margin: var(--sg-space-3) 0 0; padding-top: var(--sg-space-3); border-top: 1px solid var(--sg-line-1); font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.st3-now strong { color: var(--sg-text-1); }
+.st3-now .icon { width: 1rem; height: 1rem; margin-top: .15rem; }
+.st3-more { margin-top: var(--sg-space-2); }
+.st3-more > summary { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; cursor: pointer; list-style: none; color: var(--sg-text-2); font-size: var(--sg-text-small); font-weight: 600; }
+.st3-more > summary::-webkit-details-marker { display: none; }
+.st3-more > summary .icon { width: 1rem; height: 1rem; transition: transform var(--sg-dur-base) var(--sg-ease-out); }
+.st3-more[open] > summary .icon { transform: rotate(180deg); color: var(--sg-text-accent); }
+.st3-level { margin: 0; border-radius: var(--sg-radius-md); padding: .4rem; }
+.st3-level legend { padding: 0 .4rem; font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-2); }
+.st3-level span { padding: .5rem .8rem; }
+.st3-level input:checked + span { color: var(--sg-text-on-accent); }   /* dark on the sunset, as the main button: white was 3.7:1 */
+
+/* Fix a problem: one readable list, a labelled button each */
+.st3-fixes { display: grid; gap: var(--sg-space-5); }
+.st3-fixes > .detail { margin: 0; font-size: var(--sg-text-lead); }
+.st3-fix-group { display: grid; gap: var(--sg-space-3); }
+.st3-fix-group > h3 { margin: var(--sg-space-2) 0 0; font-size: calc(var(--sg-display-scale) * var(--sg-text-h3)); }
+.st3-fix-list { display: grid; gap: var(--sg-space-3); margin: 0; padding: 0; list-style: none; max-width: 56rem; }
+.st3-fix { display: flex; align-items: center; gap: var(--sg-space-5); padding: var(--sg-space-4) var(--sg-space-5); border-radius: var(--sg-radius-lg);
+  background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); }
+.st3-fix-text { display: grid; gap: .3rem; flex: 1; min-width: 0; }
+.st3-fix .fix-t { font-size: 1.125rem; font-weight: 650; line-height: 1.35; }
+.st3-fix .fix-d { font-size: var(--sg-text-body); color: var(--sg-text-2); line-height: 1.45; }
+.st3-fix .fix-t, .st3-fix .fix-d { grid-area: auto; }
+.st3-fix-btn { flex: none; }
+.st3-fixes > .st3-other { max-width: 56rem; }
+
+/* Help: room between answers, taller rows to tap */
+.help .qa > summary { min-height: 3.25rem; }
+
+@media (max-width: 40rem) {
+  .st3-body { gap: var(--sg-space-5); }
+  .st3-ready { padding: var(--sg-space-4); }
+  .st3-steps > .how > li { grid-template-columns: 2.25rem minmax(0, 1fr); padding: var(--sg-space-4); gap: .3rem var(--sg-space-3); }
+  .st3-steps > .how > li::before { width: 2.25rem; height: 2.25rem; font-size: 1.1rem; }
+  .st3-steps > .how > li > .st3-screen, .st3-steps > .how > li > .st3-trap, .st3-steps > .how > li > .check { grid-column: 1 / -1; }
+  .st3-screen { padding: var(--sg-space-3); }
+  .st3-go > .btn { flex: 1 1 100%; }
+  .st3-dots li { width: 1.25rem; } .st3-dots li.is-here { width: 2rem; }
+  .st3-fix { flex-direction: column; align-items: stretch; gap: var(--sg-space-3); padding: var(--sg-space-4); }
+  .st3-fix-btn { width: 100%; min-height: 2.75rem; }
+  .st3-tp .tpm-bar { gap: var(--sg-space-2); }
+  .st3-other .row > .btn { width: 100%; }
+}
+/* the end of the st3 block */
