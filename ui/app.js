@@ -196,6 +196,7 @@
     save_ledger_not_found: 'This save’s money records aren’t where Save Garage expects them, so nothing was changed.',
     save_growth_layout: 'This save’s health, stamina, melee and focus bars don’t look the way Save Garage expects, so they are left as they are.',
     save_levels_layout: 'This save’s strength, cardio and focus levels don’t look the way Save Garage expects, so they are left as they are.',
+    save_tattoo_layout: 'Jason’s tattoos or looks in this save aren’t stored the way the game writes them, so no tattoo is added.',
     save_experimental_only: 'That Garage change is experimental. Turn on Experimental in the Garage to make it.',
     save_no_donor: 'No game save has a record to copy for that car yet, so it can’t be added that way.',
     save_no_edition_car: 'That car isn’t one of the edition cars. Reload the page and try again.',
@@ -2190,6 +2191,7 @@
     if (a.fixVariants === true) d.fixVariants = true;              // saved with the weapon variants made equippable
     if (Array.isArray(a.fixInventory?.characters)) d.fixInventory = [...a.fixInventory.characters];   // saved with an inventory repaired
     if (a.storyHair && typeof a.storyHair === 'object') d.storyHair = JSON.parse(JSON.stringify(a.storyHair));   // saved with a story hairstyle
+    for (const p of a.tattoos?.add || []) (d.tattoos ||= {})[`${p.owner}:${p.item}`] = {owner: p.owner, item: p.item};   // saved with a retired tattoo
     if (a.garage) gaMerge(d, a.garage);
     if (a.world) d.world = JSON.parse(JSON.stringify(a.world));
     if (a.completion) d.completion = JSON.parse(JSON.stringify(a.completion));
@@ -2252,6 +2254,7 @@
                            ...(d.fixVariants ? {fixVariants: true} : {}),
                            ...(fiCount(d.fixInventory) ? {fixInventory: {characters: [...d.fixInventory]}} : {}),
                            ...(shCount(d.storyHair) ? {storyHair: shEdit(d.storyHair)} : {}),
+                           ...(ttCount(d.tattoos) ? {tattoos: {add: Object.values(d.tattoos)}} : {}),
                            ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
                            ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {}),
                            ...(consCount(d.missingAmmo) ? {missingAmmo: JSON.parse(JSON.stringify(d.missingAmmo))} : {}),
@@ -2296,7 +2299,7 @@
   const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
-                         + shCount(d.storyHair) + fiCount(d.fixInventory)
+                         + shCount(d.storyHair) + ttCount(d.tattoos) + fiCount(d.fixInventory)
                          + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
@@ -2315,7 +2318,7 @@
   const rcKey = r => [...(r?.all || [])].sort().join(',') + '/' + rmKey(r);    // Remove owned clothing ({all, remove}), the same way
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
     + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + rmKey(e?.removeItems) + '|' + rcKey(e?.removeClothing) + '|' + gaSig(e?.garage)
-    + '|' + stable(shEdit(e?.storyHair))
+    + '|' + stable(shEdit(e?.storyHair)) + '|' + ttKey(e)
     + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + stable(eqEdit(e?.equip)) + '|' + stable(oeEdit(e?.outfitEditor)) + '|' + (e?.fixVariants === true ? 'v' : '') + '|' + [...(e?.fixInventory?.characters || [])].sort().join(',');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
@@ -4252,6 +4255,7 @@
     if (inv && inv.state === 'repairable') avail++;
     if ((d.fixInventory || []).includes(who)) staged++;
     if (shCount(d.storyHair)) staged += shCount(d.storyHair);
+    staged += Object.values(d.tattoos || {}).filter(p => p.owner === who).length;
     staged += (d.equip?.[who]?.equip?.length || 0) + (d.equip?.[who]?.unequip?.length || 0);
     return {avail, staged};
   }
@@ -4325,6 +4329,7 @@
     const fixes = [wdRemoveShops(s, who), wdRemoveClothes(s, who), wdFixVariants(s), wdFixInventory(s, who)].filter(Boolean).join('');
     return `<div class="wd-tools-grid">
       <section class="group wd-tool-sec">${shBlock(s, true)}</section>
+      ${ttBlock(s, who) ? `<section class="group wd-tool-sec">${ttBlock(s, who)}</section>` : ''}
       <section class="group wd-tool-sec">${eqMain(s, who)}</section>
       ${fixes ? `<div class="wd-fixes-wrap">${fixes}</div>` : ''}</div>`;
   }
@@ -4566,6 +4571,45 @@
     const focus = el.dataset.shStyle !== undefined ? `[data-sh-style="${CSS.escape(el.dataset.shStyle)}"]` : el.dataset.shRepair !== undefined ? '[data-sh-repair]' : `[data-sh-colour="${CSS.escape(el.dataset.shColour)}"]`;
     wdRender(true);
     $(focus)?.focus();
+  }
+
+  // ---- Tattoos the parlours no longer sell (engine/tattoos.py, experimental): Jason's Wreath, in its three styles,
+  // written the way a game-written save holds a bought tattoo (his wardrobe row, and the tattoo worn in his looks). What
+  // he has comes with GET /api/items (tattoos); the picks are d.tattoos = {'jason:<id>': {owner, item}}, no key while
+  // none is picked. Shown with the Experimental options switch on, or when one is already picked.
+  function ttCount(t) { return Object.keys(t || {}).length; }
+  function ttKey(e) { return (e?.tattoos?.add || []).map(p => `${p.owner}:${p.item}`).sort().join(','); }
+  function ttReview(t, file) {
+    const R = S.items[file]?.tattoos;
+    return Object.values(t || {}).map(p => {
+      const o = R?.offer?.find(x => x.id === p.item && x.who === p.owner);
+      return {label: `Tattoo added (${whoName(p.owner)})`, value: '', newValue: o ? `${o.name} (${o.style})` : p.item};
+    });
+  }
+  function ttBlock(s, who) {
+    const R = S.items[s.file]?.tattoos, mine = (R?.offer || []).filter(o => o.who === who);
+    if (!R || !mine.length) return '';
+    const head = `<div class="section-head"><h3>Tattoos the parlours no longer sell</h3> ${riskTag('experimental')}</div>`;
+    const intro = `<p class="note">Gives Jason a tattoo the tattoo parlours took out of their menus. It is written the way the game writes a tattoo he bought: owned, and worn in each of his looks. Not tested on a PS5 yet, so keep a backup of your save.</p>`;
+    if (R.problem) return `<div class="wd-foot wd-tattoos is-standalone">${head}${intro}<p class="note">${esc(ERR['save_' + R.problem] || ERR.save_layout_changed)}</p>${R.detail ? `<p class="note" data-no-i18n>${esc(R.detail)}</p>` : ''}</div>`;
+    const d = draftOf(s.file).tattoos || {}, on = wdExp() || mine.some(o => d[`${who}:${o.id}`]);
+    const rows = mine.map(o => {
+      const k = `${who}:${o.id}`, has = o.owned && o.worn;
+      const sub = has ? 'He has it.' : o.seen ? 'Seen in a player’s game-written save.' : 'Not seen in any save yet.';
+      return `<li><label class="toggle small"><input type="checkbox" role="switch" data-tt="${esc(k)}" ${d[k] || has ? 'checked' : ''} ${has || !on ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> <span data-no-i18n>${esc(o.name)} (${esc(o.style)})</span></label> <span class="note">${esc(sub)}</span></li>`;
+    }).join('');
+    return `<div class="wd-foot wd-tattoos is-standalone">${head}${intro}
+      ${on ? '' : `<p class="note">${esc(WD_EXP_GO)}</p>`}<ul class="tt-list">${rows}</ul>
+      <p class="note">After loading the save, check that the tattoo shows on Jason, then save in the game, load again and open a tattoo parlour once to check it still works.</p></div>`;
+  }
+  function onTattoo(el) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    const d = draftOf(s.file), k = el.dataset.tt, [owner, item] = k.split(':');
+    if (el.checked) (d.tattoos ||= {})[k] = {owner, item};
+    else if (d.tattoos) { delete d.tattoos[k]; if (!ttCount(d.tattoos)) delete d.tattoos; }
+    wdRender(true);
+    $(`[data-tt="${CSS.escape(k)}"]`)?.focus();
   }
 
   // ---- Experimental options: one switch at the top of Wardrobe and gear (kept in this browser) shows the wardrobe's
@@ -9195,7 +9239,7 @@
   // strength, cardio and focus: the save counts levels from 0, the page from 1 as the game shows them
   const LEVELS = ['muscle', 'cardio', 'focus'];
   const LEVEL_LABEL = {muscle: 'Strength', cardio: 'Cardio', focus: 'Focus'};
-  const LEVEL_REVIEW = {muscle: n => `Strength level (${n})`, cardio: n => `Cardio level (${n})`, focus: n => `Focus level (${n})`};
+  const LEVEL_REVIEW = {muscle: n => `Strength level (${n})`, cardio: n => `Cardio level (${n})`, focus: n => `Focus level (${n})`, weight: n => `Weight level (${n})`};
   const CAPACITIES = ['healthmax', 'staminamax', 'meleestaminamax', 'specialabilitymax'];
   const CAPACITY_LABEL = {healthmax: 'Health bar', staminamax: 'Stamina bar', meleestaminamax: 'Melee bar', specialabilitymax: 'Focus bar'};
   const CAPACITY_REVIEW = {healthmax: 'Health capacity', staminamax: 'Stamina capacity', meleestaminamax: 'Melee stamina capacity', specialabilitymax: 'Focus capacity'};
@@ -9218,7 +9262,8 @@
     const capped = c.levels.muscle.max < L.max.muscle;
     const help = `Strength goes up to level ${c.levels.muscle.max + 1}, cardio and focus up to level ${c.levels.cardio.max + 1}.`
       + (capped ? ` Jason’s last strength level has to come from the gym in the game: a level ${L.max.muscle + 1} written into the save gets stuck there.` : '')
-      + ' The game keeps each level in two places, and both are changed together.';
+      + ' The game keeps each level in two places, and both are changed together.'
+      + (c.weight ? ' Strength also sets the body’s muscle; the weight below is kept.' : '');
     // a level past that top (or a copy of it): the fix sets the top in both places, as choosing it does
     const stuck = LEVELS.filter(a => c.levels[a].stuck);
     const fixed = stuck.length && stuck.every(a => dl[a] === c.levels[a].max);
@@ -9226,6 +9271,20 @@
       : ` <span class="note">This level is above what Save Garage writes, which can leave it stuck in the game.</span> <button class="btn small primary" data-act="world-fill" data-what="levelsFix" data-who="${key}">Fix the level</button>`;
     return worldField(name, 'experimental', help,
       `<div class="levels">${cells}</div><div class="world-acts"><button class="btn small" data-act="world-fill" data-what="levels" data-who="${key}" ${atMax ? 'disabled' : ''}>Max all</button>${fix}</div>`);
+  }
+
+  // the weight level (levels.py WEIGHT, experimental): kept beside strength, and part of the body value the stats page
+  // shows as Body Shape (4 x strength + weight), so a strength change keeps it. Levels from 1 on the page, from 0 in
+  // the draft (d.levels[who].weight); offered up to the highest a game save holds, and not at all where the save has none.
+  function weightField(L, key, dl) {
+    const c = L && !L.problem ? L.characters.find(x => x.key === key) : null, x = c?.weight;
+    if (!x) return '';
+    const top = L.weightMax ?? x.max, pick = dl.weight, cur = pick ?? x.value;
+    const opts = Array.from({length: top + 1}, (_, v) => `<button type="button" class="btn small${cur === v ? ' primary' : ''}" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${v}" aria-pressed="${cur === v}">${v + 1}</button>`).join(' ');
+    const lost = x.consistent ? '' : ` A strength change by an older Save Garage took the weight out of the body value. Choose ${x.value + 1} again to put it back.`;
+    const help = `Weight level ${x.value + 1} of ${top + 1}. The game keeps it beside strength and adds it to the body value its stats page shows as Body Shape, so changing strength here keeps it. ${top + 1} is the highest a game-written save holds. Not tested on a PS5 yet.` + lost;
+    const note = pick != null ? ` <span class="note">Will be set to ${pick + 1}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="weight" data-who="${key}">Undo</button>` : '';
+    return worldField('Weight', 'experimental', help, `<div class="world-acts">${opts}${note}</div>`);
   }
 
   // the length of the four bars: two copies in the attribute set and the points and rank in the stats, all written
@@ -9261,6 +9320,7 @@
           extra: P.skillChoices.map(v => `<button class="btn small" data-act="world-fill" data-what="skills" data-who="${c.key}" data-to="${v}">${v}</button>`).join('')}));
     }
     rows += levelsField(L, c.key, dl);
+    rows += weightField(L, c.key, dl);
     rows += capacityField(G, c.key, dg);
     if (c.profile != null) rows += profileField(P, c, dc);
     // the game shows a vest's armour only while the vest is worn, and keeps it while the vest is off (stored); the vest
@@ -9729,7 +9789,7 @@
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
     n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world) - (d.world?.teleport ? 1 : 0); n.teleport = d.world?.teleport ? 1 : 0; n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0) + fiCount(d.fixInventory); n.garage = gaCount(d.garage);
-    n.wardrobe += shCount(d.storyHair);                             // a story hairstyle (storyhair.py)
+    n.wardrobe += shCount(d.storyHair) + ttCount(d.tattoos);        // a story hairstyle (storyhair.py), a retired tattoo (tattoos.py)
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
   }
@@ -10139,7 +10199,7 @@
   // save_bad_request with the part of the edit the engine refused and what in it (savedit.named, 1.51.0): the part as the
   // page names it, so a report says where to look. The field is the engine's own words, left in English.
   const BAD_PART = {garage: 'Garage', guns: 'Weapons', items: 'Wardrobe and gear', removeItems: 'Wardrobe and gear', removeClothing: 'Wardrobe and gear',
-    fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', fixVariants: 'Weapon variants', consumables: 'Consumables',
+    fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', tattoos: 'Wardrobe and gear', fixVariants: 'Weapon variants', consumables: 'Consumables',
     missingAmmo: 'Ammo', ammo: 'Ammo', money: 'Money', stats: 'Stats', raw: 'Save data', outfits: 'Saved outfits',
     outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events',
     'completion.storyFixes': 'Story fixes', 'completion.hideoutWatches': 'Hideout watch repair', 'completion.cheats': 'Cheats', 'completion.sidemissions': 'Record optional tasks', 'world.teleport': 'Teleport', 'world.fog': 'Map',
@@ -10921,7 +10981,7 @@
       }),
       ...Object.entries(w.levels || {}).flatMap(([k, ch]) => {
         const c = now?.levels?.characters?.find(x => x.key === k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
-        return Object.entries(ch || {}).map(([a, v]) => ({label: LEVEL_REVIEW[a] ? LEVEL_REVIEW[a](name) : a, value: c?.levels?.[a] ? c.levels[a].value + 1 : '', newValue: v + 1}));
+        return Object.entries(ch || {}).map(([a, v]) => ({label: LEVEL_REVIEW[a] ? LEVEL_REVIEW[a](name) : a, value: (a === 'weight' ? c?.weight : c?.levels?.[a]) ? (a === 'weight' ? c.weight : c.levels[a]).value + 1 : '', newValue: v + 1}));
       }),
       ...Object.entries(w.growth || {}).flatMap(([k, ch]) => {
         const c = now?.growth?.characters?.find(x => x.key === k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
@@ -10959,6 +11019,7 @@
       .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.count !== 0 ? [{label: 'Weapon variants made equippable', value: '', newValue: S.items[s.file]?.variantStates?.count || 'all'}] : [])
       .concat(shReview(d.storyHair, s.file))
+      .concat(ttReview(d.tattoos, s.file))
       .concat((d.fixInventory || []).map(k => { const R = S.items[s.file]?.invRepair?.characters?.find(x => x.key === k);
         return {label: k === 'lucia' ? 'Inventory fixed (Lucia)' : 'Inventory fixed (Jason)', value: '', newValue: R?.changes ? R.changes.rows + R.changes.items : 'yes'}; }))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.garments ? [{label: 'Owned garments shown in the wardrobe', value: '', newValue: S.items[s.file].variantStates.garments}] : []);
@@ -11856,7 +11917,7 @@
     if (a === 'world-fill' || a === 'world-undo') {
       const s = slotOf(S.slot), w = S.world[s.file], d = draftOf(s.file).world, what = b.dataset.what, who = b.dataset.who;
       if (what === 'levels' || what === 'everything') {   // one character's strength, cardio and focus, to the highest
-        const c = w.levels?.characters?.find(x => x.key === who), all = d.levels || {}, ch = {};
+        const c = w.levels?.characters?.find(x => x.key === who), all = d.levels || {}, ch = all[who]?.weight != null ? {weight: all[who].weight} : {};
         for (const a of LEVELS) { const x = c?.levels?.[a]; if (x && (x.value !== x.max || x.stuck)) ch[a] = x.max; }
         if (Object.keys(ch).length) all[who] = ch; else delete all[who];
         if (Object.keys(all).length) d.levels = all; else delete d.levels;
@@ -11865,6 +11926,12 @@
         for (const a of LEVELS) { const x = c?.levels?.[a]; if (x?.stuck) ch[a] = x.max; }
         if (Object.keys(ch).length) all[who] = ch;
         if (Object.keys(all).length) d.levels = all;
+      } else if (what === 'weight') {             // one character's weight level (levels.py WEIGHT); the same level again
+        const x = w.levels?.characters?.find(c => c.key === who)?.weight, all = d.levels || {}, ch = all[who] || {};   // repairs a body value an older strength edit reset
+        const to = Number(b.dataset.to);
+        if (a === 'world-undo' || !x || !Number.isInteger(to) || (to === x.value && x.consistent)) delete ch.weight; else ch.weight = to;
+        if (Object.keys(ch).length) all[who] = ch; else delete all[who];
+        if (Object.keys(all).length) d.levels = all; else delete d.levels;
       } else if (what === 'capacities') {         // one character's four bars, each to the maximum the game writes
         const c = w.growth?.characters?.find(x => x.key === who), all = d.growth || {}, ch = {};
         if (a === 'world-fill') for (const q of CAPACITIES) { const x = c?.capacities?.[q]; if (x && (x.value !== x.max || x.consistent === false)) ch[q] = x.max; }
@@ -11978,7 +12045,7 @@
     const s = slotOf(S.slot);
     if (!s) return false;
     const d = draftList(draftOf(s.file));
-    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.removeItems?.remove?.length && !d.removeClothing && !d.fixVariants && !d.fixInventory && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor && !d.storyHair;
+    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.removeItems?.remove?.length && !d.removeClothing && !d.fixVariants && !d.fixInventory && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor && !d.storyHair && !ttCount(d.tattoos);
     if (none && !s.modified) return false;
     if (none) {
       // this save's original only: the other saves keep their edits, saved or not
@@ -12195,6 +12262,7 @@
     if (el.dataset.oe !== undefined) onOutfitEditorChange(el);
     if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays
     if (el.dataset.shStyle !== undefined || el.dataset.shColour !== undefined || el.dataset.shRepair !== undefined) onStoryHair(el);   // Story hairstyles (Lucia)
+    if (el.dataset.tt !== undefined) onTattoo(el);   // Tattoos the parlours no longer sell (Jason)
     if (el.dataset.wdExp !== undefined) {          // Experimental options (this browser): show the wardrobe's unconfirmed options
       S.wd.exp = el.checked;
       try { localStorage.setItem(WD_EXP, el.checked ? '1' : '0'); } catch { /* this page only */ }
