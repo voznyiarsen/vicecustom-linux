@@ -4478,5 +4478,20 @@
 "Wait a minute and try again. GarlicSaves is getting too many requests right now, so it is briefly limiting them. Nothing is wrong with your PS5 or Save Garage.": "انتظر دقيقة وحاول مرة أخرى. يتلقى GarlicSaves الآن طلبات كثيرة جدًا، لذلك يحدّ منها لفترة قصيرة. لا توجد أي مشكلة في جهاز PS5 لديك أو في Save Garage.",
 "Wait a minute and try again. GarlicSaves’ key service didn’t answer in time, because its worker consoles are busy. Nothing is wrong with your PS5 or Save Garage.": "انتظر دقيقة وحاول مرة أخرى. لم تستجب خدمة المفاتيح في GarlicSaves في الوقت المناسب، لأن أجهزة الكونسول التي تحسب المفاتيح مشغولة. لا توجد أي مشكلة في جهاز PS5 لديك أو في Save Garage.",
 "This is Jason’s piece, so Lucia can’t wear it. Add it to one of Jason’s outfits instead.": "هذه القطعة لجيسون، لذا لا يمكن للوسيا ارتداؤها. أضفها إلى أحد أزياء جيسون بدلاً من ذلك.",
-"This is Lucia’s piece, so Jason can’t wear it. Add it to one of Lucia’s outfits instead.": "هذه القطعة للوسيا، لذا لا يمكن لجيسون ارتداؤها. أضفها إلى أحد أزياء لوسيا بدلاً من ذلك."
+"This is Lucia’s piece, so Jason can’t wear it. Add it to one of Lucia’s outfits instead.": "هذه القطعة للوسيا، لذا لا يمكن لجيسون ارتداؤها. أضفها إلى أحد أزياء لوسيا بدلاً من ذلك.",
+"Why the salon may be stuck": "لماذا قد يتعطل الصالون",
+"Something here doesn’t look like a save the game wrote. The list says what and where.": "شيء هنا لا يبدو كحفظ كتبته اللعبة. القائمة تقول ماذا وأين.",
+"Nothing here looks unusual: a save the game writes holds one hair style, one hair colour, one make-up and one nail polish.": "لا شيء غير عادي هنا: الحفظ الذي تكتبه اللعبة فيه تسريحة واحدة ولون شعر واحد ومكياج واحد وطلاء أظافر واحد.",
+"If a shop is still stuck after Remove, report it with these lines and two saves: the edited save after the game has loaded it and saved again (download it from the PS5 again), and a save from before the first edit if you still have one.": "إذا بقي متجر معطلاً بعد الإزالة، أبلغ عن ذلك مع هذه الأسطر وحفظين: الحفظ المعدّل بعد أن تحمّله اللعبة وتحفظه من جديد (نزّله من PS5 مرة أخرى)، وحفظ من قبل أول تعديل إن كان لا يزال لديك.",
+"This now also takes out hair, make-up and nail items Save Garage’s list doesn’t name, such as the game’s own story hair, which earlier versions left behind.": "يزيل هذا الآن أيضاً عناصر الشعر والمكياج والأظافر التي لا تسميها قائمة Save Garage، مثل تسريحات القصة الخاصة باللعبة، التي تركتها الإصدارات السابقة.",
+"Worn by other characters": "ترتديها شخصيات أخرى",
+"Worn by": "ترتديه",
+"Same garment as": "نفس القطعة التي ترتديها",
+"These are clothes other characters wear in the story that Lucia can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "هذه ملابس ترتديها شخصيات أخرى في القصة ويمكن أن تمتلكها Lucia: نفس العناصر التي تبيعها متاجر اللعبة، تُضاف مثل أي قطعة أخرى. «نفس القطعة التي ترتديها» تعني نفس القطعة بألوان المتاجر، لا اللون نفسه الذي ترتديه الشخصية.",
+"These are clothes other characters wear in the story that Jason can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "هذه ملابس ترتديها شخصيات أخرى في القصة ويمكن أن يمتلكها Jason: نفس العناصر التي تبيعها متاجر اللعبة، تُضاف مثل أي قطعة أخرى. «نفس القطعة التي ترتديها» تعني نفس القطعة بألوان المتاجر، لا اللون نفسه الذي ترتديه الشخصية.",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Lucia at all.": "بقية ملابسهم ليست هنا: ليس للعبة عنصر متجر لها، لذا تنزعها عند تحميل الحفظ. الملابس المصنوعة لجسم آخر (الأطفال، البنية الأكبر) لا تناسب Lucia إطلاقاً.",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Jason at all.": "بقية ملابسهم ليست هنا: ليس للعبة عنصر متجر لها، لذا تنزعها عند تحميل الحفظ. الملابس المصنوعة لجسم آخر (الأطفال، البنية الأكبر) لا تناسب Jason إطلاقاً.",
+"(blue crop top, jeans)": "(توب قصير أزرق، جينز)",
+"(blue crop top, shorts)": "(توب قصير أزرق، شورت)",
+"Includes her ankle monitor": "مع سوار الكاحل الإلكتروني"
 }

@@ -4481,5 +4481,20 @@
 "Wait a minute and try again. GarlicSaves is getting too many requests right now, so it is briefly limiting them. Nothing is wrong with your PS5 or Save Garage.": "请等一分钟后重试。GarlicSaves 目前收到的请求太多，正在暂时限制请求。你的 PS5 和 Save Garage 都没有问题。",
 "Wait a minute and try again. GarlicSaves’ key service didn’t answer in time, because its worker consoles are busy. Nothing is wrong with your PS5 or Save Garage.": "请等一分钟后重试。负责计算密钥的主机正忙，所以 GarlicSaves 的密钥服务没有及时响应。你的 PS5 和 Save Garage 都没有问题。",
 "This is Jason’s piece, so Lucia can’t wear it. Add it to one of Jason’s outfits instead.": "这是杰森的服饰，露西娅无法穿戴。请改为添加到杰森的某套服装中。",
-"This is Lucia’s piece, so Jason can’t wear it. Add it to one of Lucia’s outfits instead.": "这是露西娅的服饰，杰森无法穿戴。请改为添加到露西娅的某套服装中。"
+"This is Lucia’s piece, so Jason can’t wear it. Add it to one of Lucia’s outfits instead.": "这是露西娅的服饰，杰森无法穿戴。请改为添加到露西娅的某套服装中。",
+"Why the salon may be stuck": "沙龙可能卡住的原因",
+"Something here doesn’t look like a save the game wrote. The list says what and where.": "这里有些内容不像游戏自己写的存档。列表会说明是什么、在哪里。",
+"Nothing here looks unusual: a save the game writes holds one hair style, one hair colour, one make-up and one nail polish.": "这里没有异常：游戏写的存档里只有一个发型、一个发色、一个妆容和一个指甲油。",
+"If a shop is still stuck after Remove, report it with these lines and two saves: the edited save after the game has loaded it and saved again (download it from the PS5 again), and a save from before the first edit if you still have one.": "如果移除后商店仍然卡住，请附上这些行和两个存档来反馈：游戏读取并重新保存后的已编辑存档（从 PS5 重新下载），以及如果还有的话，第一次编辑之前的存档。",
+"This now also takes out hair, make-up and nail items Save Garage’s list doesn’t name, such as the game’s own story hair, which earlier versions left behind.": "现在也会移除 Save Garage 列表中没有名称的头发、妆容和指甲物品，例如早期版本留下的游戏自带剧情发型。",
+"Worn by other characters": "其他角色穿的衣服",
+"Worn by": "穿着者：",
+"Same garment as": "同款衣物：",
+"These are clothes other characters wear in the story that Lucia can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "这些是其他角色在剧情中穿、Lucia 可以拥有的衣服：与游戏商店出售的物品相同，像其他衣物一样添加。“同款衣物”指商店颜色的同一件衣物，而不是该角色所穿的确切颜色。",
+"These are clothes other characters wear in the story that Jason can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "这些是其他角色在剧情中穿、Jason 可以拥有的衣服：与游戏商店出售的物品相同，像其他衣物一样添加。“同款衣物”指商店颜色的同一件衣物，而不是该角色所穿的确切颜色。",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Lucia at all.": "他们的其余衣服不在这里：游戏没有对应的商店物品，所以读取存档时会被脱下。为其他体型（儿童、较大体型）制作的衣服完全不能穿在 Lucia 身上。",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Jason at all.": "他们的其余衣服不在这里：游戏没有对应的商店物品，所以读取存档时会被脱下。为其他体型（儿童、较大体型）制作的衣服完全不能穿在 Jason 身上。",
+"(blue crop top, jeans)": "（蓝色露脐上衣，牛仔裤）",
+"(blue crop top, shorts)": "（蓝色露脐上衣，短裤）",
+"Includes her ankle monitor": "包括她的脚踝监控器"
 }

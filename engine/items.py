@@ -116,6 +116,13 @@ GEAR_KINDS = ('weapon', 'weapon_kit') + PART_KINDS
 # from its item database (gamenames.py, 1.50.0), for display only; nothing else changes, and itemcatalog stays as it is.
 SHOWN_ITEMS = [dict(e, t=gamenames.text(e['id'])) if e['k'] in GEAR_KINDS and not e.get('t') and gamenames.text(e['id']) else e
                for e in itemcatalog.ITEMS]
+# 1.52.0, "Worn by other characters": who else wears a catalogue garment (npcgarments.py, from the game's ped data), for
+# the page only: 'wb' the characters wearing exactly this item, 'wm' those wearing the same garment model in a colour
+# that can't be owned. Nothing that checks or writes reads these.
+import npcgarments  # noqa: E402
+SHOWN_ITEMS = [dict(e, **({'wb': npcgarments.WORN_BY[e['id']]} if e['id'] in npcgarments.WORN_BY else {}),
+                    **({'wm': npcgarments.SAME_MODEL[e['id']]} if e['id'] in npcgarments.SAME_MODEL else {}))
+               if e['id'] in npcgarments.WORN_BY or e['id'] in npcgarments.SAME_MODEL else e for e in SHOWN_ITEMS]
 
 
 def catalog():
@@ -802,9 +809,46 @@ def _remove_verify(old_inv, new_inv, who, del_pos):
     _drop_verify(old_inv, new_inv, who, {1: set(del_pos)})
 
 
+# 1.52.0 (TPlatt, Discord 6 Dec 2026: "done it twice and still won't let my wife change Lucia hair or nails"): the
+# button only knew the catalogue's cosmetics. The game keeps exactly ONE row at each of these slots per character (69
+# distinct saves on the development machine: every game-written one has one hair style, one hair colour, one make-up and
+# one nail polish row for Lucia, one facial hair, beard colour and chest hair row for Jason; only edited saves have more).
+# A row at one of them that the catalogue doesn't list stayed behind: the game's own story hair (hairdata, such as
+# Lucia's 'Wavy Ponytail' a6beb8f3 and 'Light Brown' fc48b3fd), item-database cosmetics Save Garage never offers
+# (gamewardrobeitems.NOT_OFFERED, among them two 'Nails' items), and whatever another tool wrote. So two or more rows at
+# a slot could survive the button, which is the state that sticks the salon. Now every main-list row at these slots
+# under the wardrobe row comes out too, whichever item it is. Tattoos aren't here: a character owns many tattoos in a
+# game-written save (story and reward tattoos the shops don't sell), so only the catalogue's are taken out, as before.
+SHOP_SLOTS = {0x68146fbf: 'hair', 0xc428c925: 'hair',             # hair style, hair colour (both characters)
+              0xd1845892: 'makeup', 0x908ce235: 'nail_polish', 0x6d815602: 'toenail_polish',
+              0x6c67c3c3: 'grillz',
+              0x1eeeb258: 'hair', 0x104ddb0a: 'hair', 0xda736954: 'hair'}   # Jason: facial hair, its colour, chest hair
+SLOT_NAMES = {0x68146fbf: 'hair style', 0xc428c925: 'hair colour', 0xd1845892: 'make-up', 0x908ce235: 'nail polish',
+              0x6d815602: 'toenail polish', 0x6c67c3c3: 'grillz', 0x1eeeb258: 'facial hair', 0x104ddb0a: 'facial hair colour',
+              0xda736954: 'body hair', 0x1e13e02c: 'tattoos'}
+TATTOO_SLOT = 0x1e13e02c
+
+
+def _shop_kind(r, v):
+    """The REMOVABLE_KINDS kind of a main-list row the Remove button takes out, else None: a catalogue hair, make-up,
+    nail, grillz or tattoo item, or (1.52.0) any other item at one of SHOP_SLOTS whose parent is the wardrobe row,
+    unless the catalogue lists it as something else. A row with rows under it is never one."""
+    if r['list'] != 1:
+        return None
+    e = ITEMS.get(r['item'])
+    if e is not None:
+        return e['k'] if e['k'] in REMOVABLE_KINDS else None
+    if r['slot'] not in SHOP_SLOTS:
+        return None
+    p = v['by_guid'].get(r['parent_guid'])
+    if p is None or p['list'] != 1 or p['item'] != WARDROBE:
+        return None
+    return SHOP_SLOTS[r['slot']]
+
+
 def removable_status(b):
-    """What each character has of the shop cosmetics remove() can take out: {who: {'items': [<8 hex>], 'count', 'byKind'}}
-    or {'problem': code}. Read only."""
+    """What each character has of the shop cosmetics remove() can take out: {who: {'items': [<8 hex>], 'count', 'byKind',
+    'unlisted'}} or {'problem': code}; 'unlisted' counts the rows the catalogue doesn't list (1.52.0). Read only."""
     try:
         _, invs = guns._inventories(fl.Save(b).text(SEC))
     except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, IndexError):
@@ -816,10 +860,81 @@ def removable_status(b):
         except (fl.FeatureError, IndexError, KeyError, TypeError):
             out[who] = {'problem': 'items_layout'}
             continue
-        rows = [r for r in v['rows'] if r['list'] == 1 and ITEMS.get(r['item'], {}).get('k') in REMOVABLE_KINDS]
-        out[who] = {'items': ['%08x' % r['item'] for r in rows], 'count': len(rows),
-                    'byKind': dict(Counter(ITEMS[r['item']]['k'] for r in rows))}
+        rows = [(r, k) for r in v['rows'] if (k := _shop_kind(r, v))]
+        ids = list(dict.fromkeys('%08x' % r['item'] for r, _ in rows))
+        out[who] = {'items': ids, 'count': len(rows), 'byKind': dict(Counter(k for _, k in rows)),
+                    'unlisted': sum(1 for r, _ in rows if r['item'] not in ITEMS)}
     return out
+
+
+def _shop_name(h):
+    """A shop cosmetic's name for the report (display only): the catalogue's game text, the game's item database text, the
+    hair tables' name or NOT_OFFERED's, else None."""
+    import gamewardrobeitems
+    import hairdata
+    e = ITEMS.get(h) or {}
+    no = gamewardrobeitems.NOT_OFFERED.get('%08x' % h)
+    return e.get('t') or gamenames.text('%08x' % h) or hairdata.NAMES.get('%08x' % h) or (no[0] if no else None)
+
+
+def salon_report(b):
+    """Why the barber, salon or tattoo shop may still be stuck (1.52.0, Show details under the Remove button). Read only.
+    Per character: each shop slot with the rows the inventory holds there ('rows': item, name, list, listed, removable),
+    and 'flags', the things that don't look like a game-written save:
+      several     more than one row at a slot where the game keeps one (the state that sticks the shop)
+      unlisted    a row the catalogue doesn't list (taken out by the button since 1.52.0)
+      kept        a row at a shop slot the button can't take out (not in the main list, not under the wardrobe row, or a
+                  row with rows under it): the button leaves it, and it is named so a report can say which
+      worn_not_owned  her current hair style or colour (storyhair) isn't one of her rows: normal after the button, until
+                  she buys one; listed for the report only
+      look_skipped    a look of hers that storyhair can't read (two styles, an odd kit), with its reason
+    {'characters': {who: {...}}, 'problem': code or None}."""
+    try:
+        _, invs = guns._inventories(fl.Save(b).text(SEC))
+    except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, IndexError):
+        return {'problem': 'items_layout', 'characters': {}}
+    out = {}
+    for who, _, nth in CHARACTERS:
+        try:
+            v = guns._view(invs[nth], who)
+        except (fl.FeatureError, IndexError, KeyError, TypeError):
+            out[who] = {'problem': 'items_layout'}
+            continue
+        parents = {r['parent_guid'] for r in v['rows'] if r['parent_guid'] != r['guid']}
+        slots, flags = {}, []
+        for r in v['rows']:
+            if r['slot'] not in SHOP_SLOTS and r['slot'] != TATTOO_SLOT:
+                continue
+            e = ITEMS.get(r['item'])
+            if e is not None and e['k'] not in REMOVABLE_KINDS:
+                continue
+            kind = _shop_kind(r, v)
+            removable = bool(kind) and r['guid'] not in parents
+            row = {'item': '%08x' % r['item'], 'name': _shop_name(r['item']),
+                   'list': r['list'], 'listed': e is not None, 'removable': removable}
+            slots.setdefault('%08x' % r['slot'], []).append(row)
+            if not removable and (r['slot'] != TATTOO_SLOT or r['list'] != 1):  # the game's own tattoos: many is normal
+                flags.append({'flag': 'kept', 'slot': '%08x' % r['slot'], 'item': row['item'], 'list': r['list']})
+            elif e is None:
+                flags.append({'flag': 'unlisted', 'slot': '%08x' % r['slot'], 'item': row['item']})
+        for sl, rows in slots.items():
+            if int(sl, 16) != TATTOO_SLOT and len(rows) > 1:
+                flags.append({'flag': 'several', 'slot': sl, 'count': len(rows)})
+        out[who] = {'slots': slots, 'flags': flags}
+    try:
+        import storyhair
+        for c in storyhair.read(b)['characters']:
+            o = out.get(c['key'])
+            if not o or 'slots' not in o:
+                continue
+            for part, sl in (('style', '68146fbf'), ('colour', 'c428c925')):
+                if c.get(part) and c[part] not in {x['item'] for x in o['slots'].get(sl, [])}:
+                    o['flags'].append({'flag': 'worn_not_owned', 'slot': sl, 'item': c[part]})
+            for sk in c.get('skipped') or []:
+                o['flags'].append({'flag': 'look_skipped', 'record': sk['record'], 'reason': sk['reason']})
+    except Exception:                                   # the looks are only extra detail: the inventory part stands alone
+        pass
+    return {'problem': None, 'characters': out}
 
 
 def remove_choice(b, who=None):
@@ -844,9 +959,9 @@ def remove(b, choice):
             raise fl.FeatureError('bad_request')
         item = _hex(e.get('item'))
         c = ITEMS.get(item)
-        if c is None or c['k'] not in REMOVABLE_KINDS:          # whichever character the catalogue has it for
+        if c is not None and c['k'] not in REMOVABLE_KINDS:     # whichever character the catalogue has it for; an item the
             raise fl.FeatureError('not_offered', "Item %s isn't a hairstyle, make-up, nail, grillz or tattoo item, so it isn't removed"
-                                  % _what(item))
+                                  % _what(item))                # catalogue doesn't list: only its rows at SHOP_SLOTS go (_shop_kind)
         targets[e['owner']].add(item)
     if not any(targets.values()):
         return b, []
@@ -860,12 +975,12 @@ def remove(b, choice):
         parents = {r['parent_guid'] for r in v['rows'] if r['parent_guid'] != r['guid']}
         del_pos, removed, del_rows = [], Counter(), []
         for r in v['rows']:
-            if r['list'] == 1 and r['item'] in want:
+            if r['list'] == 1 and r['item'] in want and (kind := _shop_kind(r, v)):
                 if r['guid'] in parents:                         # a cosmetic is a leaf; never pull one out from under a child
                     raise fl.FeatureError('items_layout')
                 del_pos.append(r['pos'])
                 del_rows.append(r)
-                removed[ITEMS[r['item']]['k']] += 1
+                removed[kind] += 1
         if del_pos:
             # every ParentGuids entry must still have a row under it after the removal (never orphan the wardrobe
             # container). On a real save its body and clothing rows keep it; refuse rather than leave a damaged save.

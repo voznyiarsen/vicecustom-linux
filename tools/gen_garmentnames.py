@@ -39,6 +39,9 @@ THE ORDER (the first source with a name wins)
   5. costume  the costume-piece label of a3
   6. search   a2's joaat-checked internal name, made readable the same way
   7. described (1.52.0) Save Garage's own description of an item the game names nowhere (DESCRIBED)
+  7b. drawn   (1.52.0) a garment of Lucia's or Jason's own outfits in the game's data (--parts) with no name above: the
+              words for its garment model's type and the model's number ("Jeans", style 34), where those words are
+              translated in every page language already (the others stay unnamed until they are)
   8. kind     the word for the item's kind ("Makeup", "Tattoo", "Costume piece")
 A name is checked against its hash (joaat) before it is used; one that fails is skipped and printed.
 COLOURWAYS (1.52.0): an item whose name label has no text in the game but whose colour label has (gamenames.COLOURWAYS,
@@ -97,6 +100,9 @@ DESCRIBED = {
     '8d8ecee5': 'Makeup look 3 (no name in the game)', '9f50f269': 'Makeup look 4 (no name in the game)',
     '176b1b7d': 'Award phone wallpaper (no name in the game)', 'ac16f4d6': 'Award phone wallpaper (no name in the game)',
     'e78d82f5': 'Underwear piece (no name in the game)',
+    # 1.52.0: Lucia's Chapter 1 look (her outfits 6 and 127 in the game's data, the bundled l-ch1-blue-crop-*-game)
+    '936336fd': 'Light blue crop top (Chapter 1 look)', '843b3916': 'Ankle monitor (Chapter 1 look)',
+    'f92ec956': 'Denim shorts (Chapter 1 look)', 'c616dc84': 'Gray flip-flops (Chapter 1 look)',
 }
 KINDS = {'clothing': 'Garment', 'piercing': 'Piercing', 'hair': 'Hairstyle', 'makeup': 'Makeup', 'tattoo': 'Tattoo',
          'nail_polish': 'Nail polish', 'toenail_polish': 'Toenail polish', 'grillz': 'Grillz', 'phone_case': 'Phone case',
@@ -168,16 +174,24 @@ def model_of(name):
     return m.groups() if m else None
 
 
-def read_parts(path):
-    """{item hash: {(type, body, model)}} of the story outfit parts table, or {} without one."""
+def read_parts(path, kinds=None):
+    """{item hash: {(type, body, model)}} of the story outfit parts table, or {} without one; with kinds, only parts of
+    those kinds (clothing, accessory)."""
     out = collections.defaultdict(set)
     if path:
         with open(path, encoding='utf-8', newline='') as f:
             for r in csv.DictReader(f, delimiter='\t'):
                 k = model_of(r['drawable (garment model)'])
-                if k and re.fullmatch(r'[0-9a-f]{8}', r['item_id']):
+                if k and re.fullmatch(r'[0-9a-f]{8}', r['item_id']) and (kinds is None or r['kind'] in kinds):
                     out[r['item_id']].add(k)
     return out
+
+
+def translated_everywhere(words):
+    """Words Save Garage's descriptive names already have in every page language (garmentnames_i18n.DESC), so a
+    'drawn' name never shows untranslated."""
+    import garmentnames_i18n
+    return all(words in d for d in garmentnames_i18n.DESC.values())
 
 
 def verified(h, name):
@@ -195,7 +209,13 @@ def build(research, parts_path=None):
     cat = {e['id']: e for e in IC.ITEMS if e['k'] not in GEAR}
     pieces = {g for o in D.OUTFITS for g, _ in o['kits']}
     extra = {'%08x' % h: n for h, n in equip.EXTRA_NAMES.items()}
-    ids = set(cat) | pieces | set(G.FOUND) | set(garments.EVIDENCE) | set(a3)
+    drawn = read_parts(parts_path)
+    worn = read_parts(parts_path, ('clothing', 'accessory'))
+    # 1.52.0: every garment of Lucia's and Jason's own outfits in the game's data (--parts), so a story piece a save's
+    # records hold is named even when no catalogue item or bundled outfit has it (presidentsdaughter: "her real clothes
+    # ... unrecognized by Save Garage")
+    ids = set(cat) | pieces | set(G.FOUND) | set(garments.EVIDENCE) | set(a3) | {
+        h for h, ks in worn.items() if translated_everywhere(words_for(sorted(ks)[0][0], words))}
     skipped, out = [], {}
     # 1.52.0: the game's names of each garment model, from the items with a joaat-checked internal name and a game name
     internal_of = {}
@@ -211,7 +231,6 @@ def build(research, parts_path=None):
     for k, names in by_model.items():
         if any('Graphic' in x for x in names):                 # a print's name: another print of the model isn't it
             by_model[k] = set()
-    drawn = read_parts(parts_path)
     for h in sorted(ids):
         e = cat.get(h, {})
         known = [n for n in (e.get('n'), D.NAMES.get(h), extra.get(h), (G.FOUND.get(h) or [None])[0]) if n]
@@ -260,6 +279,9 @@ def build(research, parts_path=None):
             r = pretty(found, words) + ['search']
         elif h in DESCRIBED:
             r = [DESCRIBED[h], None, None, None, 'described']
+        elif worn.get(h):
+            t, _, model = sorted(worn[h])[0]                       # the garment model the game's outfit draws it with
+            r = [words_for(t, words), int(model), None, None, 'drawn']
         else:
             r = [KINDS.get(e.get('k'), 'Garment') if e else KINDS['costume'], None, None, None, 'kind']
         if GA.colourway(h) and r[4] not in ('game', 'model'):
@@ -283,6 +305,8 @@ LABELS: item hash -> [words, style, colour, variant, src]. words: the name; styl
     model    the game's name of the item's garment model, shared by every shop item of that model (1.52.0)
     colour   Save Garage's words for the garment and the game's name of its colour in brackets (1.52.0)
     described Save Garage's description of an item the game names nowhere (1.52.0)
+    drawn    a piece of Lucia's or Jason's own story outfits in the game's data that nothing else names: the words for
+             its garment model's type and the model's number (1.52.0)
     tested   a garments.EVIDENCE label (seen on a PS5, or proven twice)
     shop     a shop name of medium confidence or more (the game's text dump, a public shop list), without the shop's
              colour words, which are a guess; the colour number is the internal name's

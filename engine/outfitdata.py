@@ -76,9 +76,9 @@ NAMES: garment -> name, found by a hash search (joaat), for garments the item ca
   Explorer's model names of the outfit pieces, and the decoy-checked name search), and c04b24aa, found via GTA VI
   Explorer (six.mics.dev) by Mic Scripts. Each is joaat-checked (tests/test_outfits.py).
 TYPES: garment type -> words, for the types in NAMES that itemcatalog.TYPES lacks.
-GAME OUTFITS: 1 outfit built from the game's own wardrobe definition by tools/gen_gamewardrobe.py (src
+GAME OUTFITS: 3 outfits built from the game's own wardrobe definition by tools/gen_gamewardrobe.py (src
   'game', 1.50.0): the garments of one of the character's outfits in the game's data, each in the state the game
-  gives it, with 'gameOutfit' its id there; hair and body items left out. Tested on a PS5 (listed and wearable): lucia: l-bunny-pyjamas-game; not tested yet: none.
+  gives it, with 'gameOutfit' its id there; hair and body items left out. Tested on a PS5 (listed and wearable): lucia: l-bunny-pyjamas-game; not tested yet: lucia: l-ch1-blue-crop-jeans-game, lucia: l-ch1-blue-crop-shorts-game.
 """
 SLOTS = ('1116fccb', '13cbed55', '1d58649e', '2750d0b2', '3db5f65a', '41e5e6b6', '44a72b72', '548503aa', '563e915a', '5ced8cf1', '5f255430', '687cb981', '6d89bedc', '765d2dbe', '85cfe63f', '880274e1', '89db5aec', '9c0b9d3b', '9d26590d', '9dc7a0b3', 'a1205245', 'a714bf1a', 'b8a05664', 'ca6379ea', 'd7dcbfc1', 'e251a9c6', 'e2c176d8', 'ebb951c3', 'fad4d047', 'fd375f91', 'fefd631d')
 OUTFIT_SLOTS = ('563e915a', '6d89bedc', '880274e1', '9c0b9d3b', '9dc7a0b3', 'a1205245', 'b8a05664', 'ca6379ea', 'e251a9c6', 'fd375f91', 'fefd631d')
@@ -133,6 +133,8 @@ OUTFITS = (
     {"id":"l-hidden-charges-ps5","who":"lucia","slot":"563e915a","label":"373641d7","name":"Hidden Charges","variant":"hospital_gown","flag":0,"src":"leonida","kits":[["c3705dc9","44e21c90"],["a9de4911","44e21c90"],["111eb5c6","44e21c90"]]},
     {"id":"l-vcia-cream-ps5","who":"lucia","slot":"6d89bedc","label":"37108ffc","name":"VCIA Takedown","variant":"cream_suit","flag":0,"src":"leonida","kits":[["0ae2597b","44e21c90"],["c1795585","44e21c90"],["88c9200b","44e21c90"],["11a61c28","44e21c90"],["a562360d","44e21c90"],["9b8c3c63","44e21c90"],["cd4ec2e1","44e21c90"],["09b38f1f","44e21c90"],["af0a0cf2","dbae842c"]]},
     {"id":"l-bunny-pyjamas-game","who":"lucia","slot":"e251a9c6","label":"e5de4b4d","name":"Overnight Charges","variant":"bunny_pyjamas","flag":0,"src":"game","gameOutfit":"fe59f3f4","tested":True,"notes":["Built from the game’s own outfit, without the hair"],"kits":[["6539db49","44e21c90"],["4f4a1246","44e21c90"],["eb09bc87","44e21c90"],["12510f45","44e21c90"],["0db60faf","44e21c90"]]},
+    {"id":"l-ch1-blue-crop-jeans-game","who":"lucia","slot":"9c0b9d3b","label":"97628e9f","name":"Coming Home","variant":"blue_crop_jeans","flag":0,"src":"game","gameOutfit":"93b26265","notes":["Built from the game’s own outfit, without the hair","Includes her ankle monitor"],"kits":[["843b3916","44e21c90"],["c616dc84","44e21c90"],["6539db49","44e21c90"],["c3a087dc","84ad9a62"],["936336fd","44e21c90"],["0e60a265","44e21c90"]]},
+    {"id":"l-ch1-blue-crop-shorts-game","who":"lucia","slot":"9dc7a0b3","label":"97628e9f","name":"Coming Home","variant":"blue_crop_shorts","flag":0,"src":"game","gameOutfit":"f9f1502a","notes":["Built from the game’s own outfit, without the hair","Includes her ankle monitor"],"kits":[["c3a087dc","84ad9a62"],["4f4a1246","44e21c90"],["6539db49","44e21c90"],["843b3916","44e21c90"],["f92ec956","44e21c90"],["c616dc84","44e21c90"],["936336fd","44e21c90"]]},
 )
 # the bundled outfits' labels and the game text table each comes from (see SHOWN_LABELS above; research_scratch/names/
 # round2/items_keys/work/labels.json): 'shared' tables are loaded all the time, and a PS5 showed names from the first three

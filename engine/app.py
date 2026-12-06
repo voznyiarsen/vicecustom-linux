@@ -1449,6 +1449,10 @@ def slot_items(slot):
         out = items.read(b)
         out['sizeLimit'] = slot.get('sizeLimit')
         out['removable'] = items.removable_status(b)       # shop cosmetics (hair, make-up, tattoos) the Remove button can take out
+        try:                                    # 1.52.0: why the salon may be stuck (Show details under the Remove button)
+            out['salonReport'] = items.salon_report(b)
+        except Exception:
+            out['salonReport'] = {'problem': 'items_layout', 'characters': {}}
         try:                                    # owned garments Remove owned clothing can take out (removeclothes.py, issue #129)
             import removeclothes
             out['removableClothing'] = removeclothes.status(b)
