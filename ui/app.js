@@ -776,10 +776,11 @@
     const isNew = updIsNew(u) && u.latest !== u.skip && !(S.restarting || u.restarting);
     const label = isNew ? 'Update available' : `v${u.current}`;
     const aria = isNew ? `Update available: Save Garage ${u.latest}` : `Save Garage ${u.current}. Check for updates`;
-    const html = `${ic('refresh')}<span class="mast-pill-label"${isNew ? '' : ' data-no-i18n'}>${esc(label)}</span>${isNew ? '<span class="upd-dot" aria-hidden="true"></span>' : ''}`;
+    // the button's name starts with what it shows (WCAG 2.5.3): the version, then what it does, for screen readers
+    const html = `${ic('refresh')}<span class="mast-pill-label"${isNew ? '' : ' data-no-i18n'}>${esc(label)}</span>${isNew ? '<span class="upd-dot" aria-hidden="true"></span>' : '<span class="vh"> Check for updates</span>'}`;
     if (pill.dataset.html !== html) { pill.innerHTML = html; pill.dataset.html = html; }
     pill.classList.toggle('is-new', isNew);
-    pill.setAttribute('aria-label', aria);
+    if (isNew) pill.setAttribute('aria-label', aria); else pill.removeAttribute('aria-label');
     pill.title = aria;
     pill.hidden = false;
   }
@@ -5293,7 +5294,7 @@
     kept_elsewhere: 'In this save the game keeps what is worn at this slot outside the outfit (as it does for hats and glasses), so Equip item by hash won’t write it. Use a saved outfit and an in-game wardrobe instead.',
     same_slot: 'Two items for the same slot are staged; only one can be worn.',
     hides_outfit: 'On a PS5 this item made the game hide a whole saved outfit, and didn’t show when put on this way, so Save Garage won’t put it on.',
-    equip_layout: 'This save’s wardrobe or worn outfit isn’t laid out the way Save Garage expects, so nothing can be equipped.', verify_failed: 'The change did not read back as planned, so nothing was written.'};
+    equip_layout: 'This save’s wardrobe or worn outfit isn’t laid out the way Save Garage expects, so nothing can be equipped. If another tool edited this save, try a save the game wrote itself, or look under Fix a problem.', verify_failed: 'The change did not read back as planned, so nothing was written.'};
   function eqMain(s, who) {
     const r = EQ.r[s.file], d = draftOf(s.file).equip?.[who] || {}, mine = r && r.who === who ? r : null, it = mine?.item;
     const staged = [...(d.equip || []).map(h => ['Equip', h]), ...(d.unequip || []).map(h => ['Unequip', h])];
@@ -5395,7 +5396,7 @@
     bad_state: 'A garment’s StateName is a value the game never writes.', bad_label: 'The name is a value the game has no text for.',
     unknown_state: 'A garment’s StateName (how it’s worn) isn’t one the game has used for it.', unknown_label: 'The name isn’t one of the game’s outfit names this save or the bundled outfits use.',
     unverified_flag: 'The flag has a value no game-written record shows here. Set it back to 0.', unnamed_outfit: 'An outfit with garments needs a name.', too_many_kits: 'Too many garments for one outfit.',
-    outfits_layout: 'The saved outfits in this save aren’t laid out the way Save Garage expects.', bad_export: 'That isn’t an outfit exported by Save Garage.', not_offered: 'That isn’t an outfit slot.',
+    outfits_layout: 'The saved outfits in this save aren’t laid out the way Save Garage expects. If another tool edited this save, try a save the game wrote itself, or look under Fix a problem.', bad_export: 'That isn’t an outfit exported by Save Garage.', not_offered: 'That isn’t an outfit slot.',
     bad_hash: 'That isn’t a valid hash.', bad_request: 'The outfit isn’t valid (each garment once, hashes in hex, no flag without garments).',
     slot_worn: 'That slot is the outfit the character is wearing; it can’t be edited here.'};
   async function oeLoad(file, force) {
@@ -11339,7 +11340,7 @@
     ['Open a save on this computer', ['Download'], 'victory whiplash xbox pc file folder zip decrypted memory.dat sarc import local offline earlier downloads backup', {view: 'download', open: 'localPick', find: 'Open a save on this computer'}],
     ['Sign in', ['Sign in'], 'garlicsaves login account code sign out', {view: 'signin'}],
     ['Pair', ['Pair'], 'pairing save garage pairing data transfer ps5', {view: 'pair'}],
-    ['Allow through Windows Firewall', ['Pair'], 'firewall windows ports 1004 1005 1006 ce-112025-1 private network blocked python avast', {view: 'pair', find: 'Windows Firewall'}],
+    ['Allow Save Garage through Windows Firewall', ['Pair'], 'firewall windows ports 1004 1005 1006 ce-112025-1 private network blocked python avast', {view: 'pair', find: 'Windows Firewall'}],
     ['Download save', ['Download'], 'download get save from ps5 power button', {view: 'download'}],
     ['Use an earlier download again if the saves on the PS5 look unchanged', ['Download', 'Advanced options'], 'reuse earlier download skip copying', {view: 'download', open: 'dlAdvanced'}],
     ['Use this save on an Xbox, VIctory or Whiplash', [W_EDIT], 'export xbox victory whiplash convert pc other platform', {tab: 'overview', open: 'platOut', find: 'Use this save on an Xbox, VIctory or Whiplash'}],
@@ -11450,7 +11451,7 @@
     for (const [t, line, go] of FIXES) list.push({t, w: [W_EDIT, 'Fix a problem'], k: fold(line), go, line});
     return list;
   }
-  const FIND_START = ['Open a save on this computer', 'Which save should I edit?', 'Bank account', 'Unlock all clothing for both', 'Add a car', 'Allow through Windows Firewall', 'What does Experimental mean?', 'My edits don’t show in the game'];
+  const FIND_START = ['Open a save on this computer', 'Which save should I edit?', 'Bank account', 'Unlock all clothing for both', 'Add a car', 'Allow Save Garage through Windows Firewall', 'What does Experimental mean?', 'My edits don’t show in the game'];
   function findResults(q) {
     const all = findIndex();
     const words = fold(q).split(/\s+/).filter(Boolean);
@@ -11469,13 +11470,13 @@
   function findOpen() {
     if (!findDlg) {
       findDlg = document.createElement('dialog');
-      findDlg.className = 'ffd'; findDlg.id = 'find-dialog'; findDlg.setAttribute('aria-labelledby', 'find-h');
-      findDlg.innerHTML = `<div class="find-box"><div class="find-head"><h2 class="vh" id="find-h">Find a feature</h2>
+      findDlg.className = 'ffd'; findDlg.id = 'find-dialog'; findDlg.setAttribute('aria-labelledby', 'find-h'); findDlg.setAttribute('aria-modal', 'true');
+      findDlg.innerHTML = `<section class="find-box" aria-labelledby="find-h"><div class="find-head"><h2 class="vh" id="find-h">Find a feature</h2>
           <label class="find-field">${ic('search')}<span class="vh">Find a feature</span><input type="search" id="find-q" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="find-list" placeholder="Find a feature: money, underglow, VIctory, firewall…" autocomplete="off" spellcheck="false"></label>
           <button type="button" class="btn small quiet find-x" data-find-close>Close</button></div>
         <p class="find-hint" id="find-hint">Every option of Save Garage is here, even the ones under a fold or in another step.</p>
         <ul class="find-list" id="find-list" role="listbox" aria-label="Results" aria-describedby="find-hint"></ul>
-        <p class="vh" role="status" id="find-live"></p></div>`;
+        <p class="vh" role="status" id="find-live"></p></section>`;
       document.body.append(findDlg);
       const input = $('#find-q', findDlg);
       input.addEventListener('input', () => { findSel = 0; findDraw(input.value); });

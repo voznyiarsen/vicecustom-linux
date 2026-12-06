@@ -3517,7 +3517,7 @@ details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); 
 .exp-switch input:checked + .track::after { background: var(--sg-night-900); }
 
 /* Open a save on this computer, beside the step's main action */
-.row .olp-d { flex-basis: 100%; color: var(--sg-text-3); font-size: var(--sg-text-small); }
+.row .olp-d { flex-basis: 100%; color: var(--sg-text-2); font-size: var(--sg-text-small); }
 .pair-help { margin-top: calc(-1 * var(--sg-space-2)); }
 
 /* What to do next, after a send-back */
