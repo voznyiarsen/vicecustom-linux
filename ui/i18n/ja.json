@@ -4635,5 +4635,11 @@
 "The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "ゲームは次にセーブするとすぐにオートセーブを上書きするので、オートセーブへの編集は失われやすいです。",
 "For edits that stick, save to a manual slot in the game, download again and edit that save.": "編集を確実に残すには、ゲームで手動スロットにセーブし、もう一度ダウンロードしてそのセーブを編集してください。",
 "Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "彼女が身に着けておらず、ゲームのワードローブでは外せないことがある、ルックに残ったピアスを取り除き（髪型を変えると再び見えることがあります）、別の状態のままのストーリー髪型を通常の状態に戻します。ほかには何も変わりません。presidentsdaughterがPS5でテスト済み：手動セーブでは、ゲーム内でピアスが消えていました。",
-"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "presidentsdaughterがPS5でテスト済み：手動セーブでは、ゲーム内でピアスが消えていました。"
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "presidentsdaughterがPS5でテスト済み：手動セーブでは、ゲーム内でピアスが消えていました。",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks or outfits.": "直すものはありません：着けていないピアスは見た目にも衣装にも残っていません。",
+"taken out of the outfit she has on": "今着ている衣装から外す",
+"taken out of an outfit": "衣装から外す",
+"Takes out the piercings left in her looks and outfits that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change, or an outfit she wears, can bring one back), and puts a story hairstyle left in another state back to how it’s normally worn. The story outfits’ own earrings and the piercings she owns stay. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "彼女が身に着けておらず、ゲームのワードローブでは外せないことがある、ルックと衣装に残ったピアスを取り除き（髪型の変更や着ている衣装で戻ってくることがあります）、別の状態のままのストーリー髪型を通常の状態に戻します。ストーリー衣装の元々のイヤリングと、彼女が持っているピアスはそのまま残ります。ほかには何も変わりません。presidentsdaughterがPS5でテスト済み：手動セーブでは、ゲーム内でピアスが消えていました。",
+"Some of them are in her outfits, which put them back on her each time the game loads a save with that outfit on. Taking them out of an outfit isn’t tested on a PS5 yet.": "その一部は彼女の衣装に入っていて、その衣装を着たセーブをゲームが読み込むたびに再び着けられます。衣装から外す処理はまだPS5でテストされていません。",
+"Piercings taken out of her outfits (Lucia)": "衣装から外したピアス（ルシア）"
 }

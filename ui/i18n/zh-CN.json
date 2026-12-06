@@ -4638,5 +4638,11 @@
 "The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "游戏一旦再次存档就会覆盖自动存档，所以对它的编辑很容易丢失。",
 "For edits that stick, save to a manual slot in the game, download again and edit that save.": "想让编辑保留下来，请在游戏中存到手动存档位，再次下载并编辑那个存档。",
 "Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "去掉她造型中残留的、她没有佩戴且游戏衣柜不一定能摘下的穿孔（换发型可能让它再次显示），并把处于其他状态的剧情发型恢复成通常的样子。其他内容不变。已由 presidentsdaughter 在 PS5 上测试：在手动存档中，游戏里的穿孔消失了。",
-"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "已由 presidentsdaughter 在 PS5 上测试：在手动存档中，游戏里的穿孔消失了。"
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "已由 presidentsdaughter 在 PS5 上测试：在手动存档中，游戏里的穿孔消失了。",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks or outfits.": "无需修复：她的造型和服装中没有残留她未佩戴的穿孔饰品。",
+"taken out of the outfit she has on": "已从她正穿着的服装中移除",
+"taken out of an outfit": "已从一套服装中移除",
+"Takes out the piercings left in her looks and outfits that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change, or an outfit she wears, can bring one back), and puts a story hairstyle left in another state back to how it’s normally worn. The story outfits’ own earrings and the piercings she owns stay. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "去掉她造型和服装中残留的、她没有佩戴且游戏衣柜不一定能摘下的穿孔（换发型或她穿的服装可能让它再次出现），并把处于其他状态的剧情发型恢复成通常的样子。剧情服装自带的耳环和她拥有的穿孔会保留。其他内容不变。已由 presidentsdaughter 在 PS5 上测试：在手动存档中，游戏里的穿孔消失了。",
+"Some of them are in her outfits, which put them back on her each time the game loads a save with that outfit on. Taking them out of an outfit isn’t tested on a PS5 yet.": "其中一些在她的服装里，每次游戏读取穿着该服装的存档时都会重新给她戴上。从服装中移除尚未在 PS5 上测试。",
+"Piercings taken out of her outfits (Lucia)": "从服装中移除的穿孔饰品（露西娅）"
 }

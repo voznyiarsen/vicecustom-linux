@@ -4691,7 +4691,9 @@
   // "Fix Lucia's look after a story hairstyle" (engine lookrepair.py; tested on a PS5 by presidentsdaughter on 6 Dec 2026,
   // a manual save of Credit Check: the 6 piercings in her look 3db5f65a were gone in the game): piercings left in her looks that she
   // isn't wearing (a hair change can bring one back into view, and one with no wardrobe row can't be taken off in the game),
-  // and a story style left in another state, put back as the game writes them
+  // and a story style left in another state, put back as the game writes them. 1.52.0: also a piercing she doesn't own in
+  // one of her outfits (where 'outfit'; worn: the outfit she has on), which put the 6 back on her at every reload while she
+  // wore a story outfit (her report, 6 Dec 2026); the story outfits' own earrings and piercings she owns stay. Not PS5-tested.
   const LR_WHY = {items_layout: 'Her wardrobe can’t be read, so what she wears isn’t known.', look_layout: 'One of her looks isn’t written the way the game writes it.',
     hair_layout: 'Her looks can’t be read.'};
   function shRepairBlock(s, R) {
@@ -4700,10 +4702,13 @@
     const head = `<h4 class="sh-fix-h">Fix Lucia’s look after a story hairstyle ${riskTag('tested')}</h4>`;    // presidentsdaughter, 6 Dec 2026
     if (X.problem) return `<div class="sh-fix">${head}<p class="note">${esc(`Not offered for this save. ${LR_WHY[X.problem] || ''}`.trim())}</p>${X.detail ? `<p class="note" data-no-i18n>${esc(X.problem + ': ' + X.detail)}</p>` : ''}</div>`;
     const list = X.lucia || [];
-    if (!list.length) return `<div class="sh-fix">${head}<p class="note">Nothing to fix: no piercing she isn’t wearing is left in her looks.</p></div>`;
-    const rows = list.map(x => `<li>${x.action === 'base' ? `<span>${esc(shName(x.kit, R))}</span>: <span>back to how it’s normally worn</span>` : `${gnName(x.kit, null, 'Piercing')}: <span>taken out</span>`} <span class="note" data-no-i18n>${esc(`record ${x.record}, kit ${x.kit}`)}</span></li>`).join('');
+    if (!list.length) return `<div class="sh-fix">${head}<p class="note">Nothing to fix: no piercing she isn’t wearing is left in her looks or outfits.</p></div>`;
+    const out = x => x.where !== 'outfit' ? 'taken out' : x.worn ? 'taken out of the outfit she has on' : 'taken out of an outfit';
+    const rows = list.map(x => `<li>${x.action === 'base' ? `<span>${esc(shName(x.kit, R))}</span>: <span>back to how it’s normally worn</span>` : `${gnName(x.kit, null, 'Piercing')}: <span>${out(x)}</span>`} <span class="note" data-no-i18n>${esc(`record ${x.record}, kit ${x.kit}`)}</span></li>`).join('');
+    const inOutfit = list.some(x => x.where === 'outfit');
     return `<div class="sh-fix">${head}
-        <p class="note">Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.</p>
+        <p class="note">Takes out the piercings left in her looks and outfits that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change, or an outfit she wears, can bring one back), and puts a story hairstyle left in another state back to how it’s normally worn. The story outfits’ own earrings and the piercings she owns stay. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.</p>
+        ${inOutfit ? '<p class="note">Some of them are in her outfits, which put them back on her each time the game loads a save with that outfit on. Taking them out of an outfit isn’t tested on a PS5 yet.</p>' : ''}
         <ul class="sh-fix-list">${rows}</ul>
         <label class="toggle"><input type="checkbox" role="switch" data-sh-repair ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${esc(list.length === 1 ? 'Fix 1 piece when I save' : `Fix ${nf.format(list.length)} pieces when I save`)}</label></div>`;
   }
