@@ -43,7 +43,7 @@ class Overlap(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def encrypt_slot(self, sess, slot, mod):
+    def encrypt_slot(self, sess, slot, mod, announce=True):
         with self.lock:
             self.active += 1
             self.most = max(self.most, self.active)
@@ -57,9 +57,10 @@ class Overlap(unittest.TestCase):
             with self.lock:
                 self.active -= 1
 
-    def run_job(self, items):
+    def run_job(self, items, apply=None):
+        how = {'side_effect': apply} if apply else {'return_value': (b'JSAV edited', LOG)}
         with patch.dict(app.STATE, self.state), patch.dict(app.JOB), patch.object(app, 'kill_proc'), \
-                patch.object(app.savedit, 'apply', return_value=(b'JSAV edited', LOG)), \
+                patch.object(app.savedit, 'apply', **how), \
                 patch.object(app, 'encrypt_slot', side_effect=self.encrypt_slot), \
                 patch.object(app, 'import_slot', side_effect=lambda sess, slot, enc: self.imported.append(slot['file'])):
             app.start_job('patch', lambda: app.job_patch_many(items))
@@ -84,6 +85,26 @@ class Overlap(unittest.TestCase):
         self.assertEqual(self.imported, [SLOTS[0]])                          # the save before it stays saved
         self.assertEqual([s['modified'] for s in self.slots], [True, False, False, False])
         self.assertNotIn(SLOTS[3], self.started)                             # no new encrypt after the failure
+
+    def test_encrypts_start_while_the_next_saves_edits_are_applied(self):
+        # 1.53.0: a save's encrypt starts as soon as a second save is ready, not after every save's edits
+        events = []
+
+        def apply(data, edits):
+            events.append('apply')
+            time.sleep(0.05)
+            return b'JSAV edited', LOG
+        real = self.encrypt_slot
+
+        def enc(sess, slot, mod, announce=True):
+            events.append('encrypt')
+            self.assertFalse(announce)                   # the stage stays on the edits being applied meanwhile
+            return real(sess, slot, mod)
+        self.encrypt_slot = enc
+        job = self.run_job([(s, {'items': {}}) for s in SLOTS], apply=apply)
+        self.assertEqual(job['status'], 'done', job.get('error'))
+        self.assertLess(events.index('encrypt'), len(events) - 1 - events[::-1].index('apply'))   # before the last apply
+        self.assertEqual(self.imported, SLOTS)
 
     def test_progress_for_the_page(self):
         w = garlic.FailoverGarlic(garlic.Garlic('https://garlic.invalid', 'k' * 32, ''), object())

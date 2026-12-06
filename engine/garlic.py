@@ -397,6 +397,10 @@ class Health:
 class Garlic:
     SAVE_JOB_TIMEOUT = 20 * 60      # seconds to wait for an accepted decrypt, encrypt or resign job
     QUEUE_BACKOFF = 120             # seconds to prefer the backup after observing a backed-up save queue
+    # seconds to prefer the backup after GarlicSaves gave no answer or a 5xx and the backup did the job
+    # (1.53.0: GarlicSaves was down for about an hour; each save waited for it to fail again before the backup started).
+    # GarlicSaves still gets each job too after FailoverGarlic.PRIMARY_DELAY, and one it takes ends this at once.
+    OUTAGE_BACKOFF = 600
 
     def __init__(self, server=None, key=None, proxy=None):
         self.server = (server or DEFAULT_SERVER).rstrip('/')
@@ -523,10 +527,12 @@ class Garlic:
     # How long one request of a save job may take (1.51.0; before, a status check could hang for 60 s and sending a save
     # for 310 s, four times each, before the backup was asked). A request that moves no byte for STALL_TIME seconds is
     # given up (curl --speed-limit/--speed-time), so a slow upload of a big save still goes through, a hung one doesn't.
+    # 1.53.0 (speed): a status check gets 10 s (it answers in well under one; 20 before) and a request moving nothing is
+    # given up after 15 s (30 before), so a GarlicSaves that hangs hands the job to the backup sooner.
     CONNECT_TIMEOUT = 10        # seconds to connect
-    POLL_TIMEOUT = 20           # seconds for a status check in all
+    POLL_TIMEOUT = 10           # seconds for a status check in all
     SEND_TIMEOUT = 320          # seconds for sending a save (the job's request) or downloading a result in all
-    STALL_TIME = 30             # seconds with nothing moving before a request is given up
+    STALL_TIME = 15             # seconds with nothing moving before a request is given up
     DOWN_WAITS = (3, 6, 9)      # seconds between the tries after a 5xx or no answer (DOWN_TRIES tries in all)
 
     def check_every(self, waited, running=False):
@@ -542,10 +548,11 @@ class Garlic:
             until = self.queue_busy_until
         return valid_key(self.key) and not self.refused() and time.monotonic() < until
 
-    def set_queue_busy(self, busy):
-        """Prefer the backup for QUEUE_BACKOFF seconds from now (a job stayed queued and the backup did it), or not."""
+    def set_queue_busy(self, busy, seconds=None):
+        """Prefer the backup for QUEUE_BACKOFF seconds from now (a job stayed queued and the backup did it; `seconds`
+        for another span, OUTAGE_BACKOFF after GarlicSaves didn't answer), or not."""
         with self._queue_lock:
-            self.queue_busy_until = time.monotonic() + self.QUEUE_BACKOFF if busy else 0.0
+            self.queue_busy_until = time.monotonic() + (self.QUEUE_BACKOFF if seconds is None else seconds) if busy else 0.0
 
     def _stopped(self, stop=None):
         """Raise Cancelled when the user cancelled (self.stop) or this one job was called off (stop: FailoverGarlic's
@@ -1295,7 +1302,7 @@ class FailoverGarlic:
     WORKER_FAILED = ('populated CoW image',)
     EARLY_HOLD = 300        # seconds with no hedge after the fallback was busy, limiting or unreachable on one
     HEDGE_AFTER = 15        # seconds queued at GarlicSaves before an idle backup starts too
-    SEND_HEDGE = 45         # seconds of sending the save to GarlicSaves, with no job ID yet, before an idle backup starts
+    SEND_HEDGE = 30         # seconds of sending the save to GarlicSaves, with no job ID yet, before an idle backup starts
     EARLY_AFTER = 60        # seconds queued before a backup that can't tell its state is tried once
     LONG_QUEUE = 3          # GarlicSaves puts the job this far back in its queue (when it says): the backup starts now
     LONG_ETA = 45           # or says it starts in this many seconds or more
@@ -1359,6 +1366,17 @@ class FailoverGarlic:
                                     at=time.monotonic(), busy=False)
         threading.Thread(target=ask, daemon=True).start()
         return st['value']
+
+    def _prefer_backup(self, outage):
+        """The next jobs go to the backup first for a while (Garlic.set_queue_busy): QUEUE_BACKOFF after a long queue,
+        OUTAGE_BACKOFF when GarlicSaves didn't answer."""
+        seconds = getattr(self.primary, 'OUTAGE_BACKOFF', None) if outage else None
+        if seconds is not None:
+            try:
+                return self.primary.set_queue_busy(True, seconds)
+            except TypeError:                   # a stand-in for GarlicSaves without the span
+                pass
+        self.primary.set_queue_busy(True)
 
     def _failover_error(self, e):
         """Whether GarlicSaves' error e may send the job to the backup."""
@@ -1538,8 +1556,14 @@ class FailoverGarlic:
                 _discard(r.private)
             if r.name == 'backup':
                 self._tell(op, 'done', None)
-                if r.early and 'primary' in runners and race['progress'].get('status') in ('queued', 'pending', 'sending', None):
-                    self.primary.set_queue_busy(True)   # from when the backup finished
+                primary = runners.get('primary')
+                down = race['trouble'] is not None or (primary is not None and primary.outcome is not None and
+                                                        isinstance(primary.outcome[1], (Unavailable, NetworkError)))
+                if r.early and primary is not None and race['progress'].get('status') in ('queued', 'pending', 'sending', None):
+                    # from when the backup finished; longer when GarlicSaves wasn't answering or never took the save
+                    self._prefer_backup(down or race['progress'].get('status') in ('sending', None))
+                elif not r.early and down:
+                    self._prefer_backup(True)   # GarlicSaves failed this one for want of an answer: the next goes to the backup first
             elif any(x.name == 'backup' for x in still):
                 self._tell(op, 'superseded', None)
             return val

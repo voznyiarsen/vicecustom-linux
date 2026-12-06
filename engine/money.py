@@ -168,10 +168,34 @@ def repad(b):
     return b[:end] + jsav_padding(end)
 
 
+# Sections _rebuild has seen parse ({hash(text): [texts]}), so a section an edit left as it was isn't parsed again by
+# every module that rebuilds the file (1.53.0, speed: a big edit rebuilt the whole save a dozen times, a second of
+# json.loads). A text counts only when it is byte for byte one that parsed; at most PARSED_MAX bytes are kept.
+_PARSED, _PARSED_BYTES = {}, [0]
+PARSED_MAX = 64 << 20
+
+
+def _parses(s):
+    """json.loads(s) as a check (ValueError when s isn't JSON), skipped for a text already seen to parse."""
+    if not isinstance(s, bytes):
+        json.loads(s)
+        return
+    k = hash(s)
+    seen = _PARSED.get(k)
+    if seen is not None and s in seen:
+        return
+    json.loads(s)
+    if _PARSED_BYTES[0] + len(s) > PARSED_MAX:
+        _PARSED.clear()
+        _PARSED_BYTES[0] = 0
+    _PARSED.setdefault(k, []).append(s)
+    _PARSED_BYTES[0] += len(s)
+
+
 def _rebuild(head, ents, secs, gaps, tail, min_len):
     out = bytearray(head)
     for i, s in enumerate(secs):
-        json.loads(s)
+        _parses(s)
         ents[i][3], ents[i][4] = len(out), len(s); out += s
         if i < len(secs) - 1:
             out += gaps[i]
@@ -627,6 +651,69 @@ def _parent_index(txt, nth, guid):
     if guid in v['parents']:
         return txt, v['parents'].index(guid)
     return _append(txt, nth, K_PARENTS, b'%d' % guid), len(v['parents'])
+
+
+class RowBatch:
+    """Rows added to the nth inventory of a section text exactly as _parent_index and _add_row add them one at a time
+    (the same Guids, indexes, values and order, so the same bytes), but with the inventory read once and kept up to date
+    here (.v, what _inventory would read now), and the appends written in one pass by flush(). 1.53.0 (speed): adding a
+    gun's kit and parts read the whole inventory section twice a row, 2,500 reads (half a minute) for "Everything".
+    .txt is the text as of the last flush; edit the text in between only after flush(), and give the result back to .txt."""
+
+    def __init__(self, txt, nth):
+        self.txt, self.nth = txt, nth
+        self.v = _inventory(txt, nth)
+        self._calls = []                        # (key, value) in the order they were asked for
+
+    def parent_index(self, guid):
+        """_parent_index: the index of a Guid in ParentGuids, appended when missing."""
+        parents = self.v['parents']
+        if guid in parents:
+            return parents.index(guid)
+        self._calls.append((K_PARENTS, b'%d' % guid))
+        parents.append(guid)
+        self.v['used'].add(guid)
+        return len(parents) - 1
+
+    def add_row(self, parent_idx, item, slot, qty, equipped=False):
+        """_add_row: a row in the main list, registered in Items; returns (row, Guid)."""
+        v = self.v
+        g = _fresh_guid(v)
+        row = len(v['guid'])
+        for key, val in ((K_GUID, g), (K_PARENT, parent_idx), (K_ITEM, item), (K_SLOT, slot), (K_QTY, qty)):
+            self._calls.append((key, b'%d' % val))
+        self._calls.append((K_FLAG, b'true' if equipped else b'false'))
+        self._calls.append((K_ITEMS, b'%d' % ((row << 4) | 1)))
+        for k, val in (('guid', g), ('parent', parent_idx), ('item', item), ('slot', slot), ('qty', qty)):
+            v[k].append(val)
+        v['items_n'] += 1
+        return row, g
+
+    def flush(self):
+        """The text with every append asked for so far; the same bytes as making them one after the other with _append.
+        Each one goes before its list's closing bracket, so the brackets of the others don't move relative to their keys,
+        and all of a list's values go in at once, in order. Two lists found ending at one bracket (never in a save the
+        game wrote) are done one at a time, as before."""
+        if not self._calls:
+            return self.txt
+        txt, nth, calls = self.txt, self.nth, self._calls
+        vals = {}
+        for k, val in calls:
+            vals.setdefault(k, []).append(val)
+        ends = {k: _array_end(txt, nth, k) for k in vals}
+        if len(set(ends.values())) != len(ends):
+            for k, val in calls:
+                txt = _append(txt, nth, k, val)
+        else:
+            parts, last = [], len(txt)
+            for k in sorted(ends, key=ends.get, reverse=True):
+                e = ends[k]
+                parts += [txt[e:last], b',' + b','.join(vals[k])]
+                last = e
+            parts.append(txt[:last])
+            txt = b''.join(reversed(parts))
+        self.txt, self._calls = txt, []
+        return txt
 
 
 def _set_account(txt, nth, kind, target):

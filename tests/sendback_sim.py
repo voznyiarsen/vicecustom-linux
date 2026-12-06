@@ -202,16 +202,19 @@ class Sim:
     def build(self, tmp):
         garlic, relayworker, K = self.garlic, self.relayworker, self.scale
         self.gs = Fake(GarlicHandler, self)
+        garlic_url = 'http://127.0.0.1:9' if self.sc.get('garlic', {}).get('down') else self.gs.url    # nothing listens there
         if self.sc.get('relay', {}).get('crypt') == 'down':
             self.rs = None                       # nothing listens there
             relay_url = 'http://127.0.0.1:9/relay/crypt'
         else:
             self.rs = Fake(RelayHandler, self)
             relay_url = self.rs.url + '/relay/crypt'
-        g = garlic.Garlic(self.gs.url, 'k' * 32, '')
+        g = garlic.Garlic(garlic_url, 'k' * 32, '')
         g.CHECK_EVERY = ((30 / K, 1.5 / K), (120 / K, 3.0 / K), (None, 5.0 / K))
         g.SAVE_JOB_TIMEOUT = garlic.Garlic.SAVE_JOB_TIMEOUT / K
         g.QUEUE_BACKOFF = garlic.Garlic.QUEUE_BACKOFF / K
+        if 'OUTAGE_BACKOFF' in vars(garlic.Garlic):
+            g.OUTAGE_BACKOFF = garlic.Garlic.OUTAGE_BACKOFF / K
         for name in ('RUNNING_EVERY', 'POLL_TIMEOUT', 'CONNECT_TIMEOUT'):
             if name in vars(garlic.Garlic):
                 setattr(g, name, getattr(garlic.Garlic, name) / K)
@@ -259,16 +262,23 @@ class Sim:
             if cancel_at is not None:
                 threading.Timer(cancel_at / K, self.stop.set).start()
             kw = {} if legacy else {'check': image_check}
-            t0 = time.monotonic()
-            try:
-                self.w.encrypt(str(self.ws), ACCOUNT, str(self.out), **kw)
-                data = self.out.read_bytes()
-                outcome = 'garlic' if data == G_IMAGE else 'backup' if data == R_IMAGE else 'WRONG'
-                if outcome != 'WRONG':
-                    image_check(str(self.out))
-            except BaseException as e:
-                outcome = type(e).__name__
-            seconds = (time.monotonic() - t0) * K
+            def one():
+                t0 = time.monotonic()
+                try:
+                    self.w.encrypt(str(self.ws), ACCOUNT, str(self.out), **kw)
+                    data = self.out.read_bytes()
+                    outcome = 'garlic' if data == G_IMAGE else 'backup' if data == R_IMAGE else 'WRONG'
+                    if outcome != 'WRONG':
+                        image_check(str(self.out))
+                except BaseException as e:
+                    outcome = type(e).__name__
+                return outcome, (time.monotonic() - t0) * K
+            outcome, seconds = one()
+            again = None
+            if self.sc.get('again'):             # the next save of the same session, 'again' seconds later (1.53.0)
+                time.sleep(self.sc['again'] / K)
+                self.out.unlink(missing_ok=True)
+                again = one()
             time.sleep(0.3)                      # a try that was called off has its moment to clean up after itself
             files = sorted(os.listdir(self.out_dir))
             self.closing.set()
@@ -279,6 +289,7 @@ class Sim:
                     s.shutdown()
                     s.server_close()
         return {'outcome': outcome, 'seconds': round(seconds, 1), 'files': files, 'garlic_jobs': self.g_posts,
+                'again': None if again is None else {'outcome': again[0], 'seconds': round(again[1], 1)},
                 'garlic_results': self.g_results, 'relay_posts': self.r_posts, 'relay_max_at_once': self.r_max,
                 'relay_status': self.r_status, 'notes': self.notes}
 
@@ -309,6 +320,14 @@ SCENARIOS = {
                   {'garlic': {'queue': 120, 'run': 5}, 'allowed': False}, ('garlic',), 140),
     'cancel': ('GarlicSaves never starts, the backup takes 60 s, Cancel at 30 s',
                {'garlic': {'queue': None}, 'relay': {'job': 60}, 'cancel': 30}, ('Cancelled',), 40),
+    # 1.53.0: GarlicSaves down (it was, for about an hour, on 6 Dec 2026): the backup starts at the first sign of it, and
+    # the next save of the session goes to the backup first (Garlic.OUTAGE_BACKOFF) instead of waiting for it again
+    # (curl gives up on a request moving nothing after whole seconds only, so here the hang lasts 1 real second, SCALE
+    # player seconds, rather than STALL_TIME)
+    'submit_hang': ('GarlicSaves takes the connection and never answers', {'garlic': {'submit': 'hang'}}, ('backup',), 60),
+    'garlic_down': ('Nothing answers at GarlicSaves (connection refused)', {'garlic': {'down': True}}, ('backup',), 20),
+    'outage_next_save': ('GarlicSaves never answers, then the next save 3 min 20 s later',
+                         {'garlic': {'submit': 'hang'}, 'again': 200}, ('backup',), 60),
     'both_at_once': ('Both finish within the same moment',
                      {'garlic': {'queue': 16, 'run': 6}, 'relay': {'job': 7}}, ('garlic', 'backup'), 40),
 }
@@ -336,9 +355,10 @@ def main():
         what, _, allowed, bound = SCENARIOS[name]
         r = run(engine, name, a.scale)
         ok = r['outcome'] in allowed and r['seconds'] <= bound
-        print('%-20s %-7s %-20s %7.1f s  garlic jobs %d, results %d; backup requests %d (at once %d), status %d  %s'
+        print('%-20s %-7s %-20s %7.1f s  garlic jobs %d, results %d; backup requests %d (at once %d), status %d  %s%s'
               % (name, 'ok' if ok else 'MISSED', r['outcome'], r['seconds'], r['garlic_jobs'], r['garlic_results'],
-                 r['relay_posts'], r['relay_max_at_once'], r['relay_status'], r['files']), flush=True)
+                 r['relay_posts'], r['relay_max_at_once'], r['relay_status'], r['files'],
+                 '  next save: %s %.1f s' % (r['again']['outcome'], r['again']['seconds']) if r.get('again') else ''), flush=True)
 
 
 if __name__ == '__main__':

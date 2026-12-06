@@ -181,6 +181,11 @@ def _wardrobes(inv_txt):
     return out
 
 
+# 1.53.0 (speed): the wardrobes of an inventory text seen a moment ago (the Outfit editor's check reads them for each
+# character, in each of its steps); each caller gets lists of its own (apply changes them)
+_wardrobes = fl.TextMemo(_wardrobes, copy=lambda out: {w: (n, list(rows)) for w, (n, rows) in out.items()})
+
+
 def worn_slot(t, who):
     """The slot (int) of the outfit `who` has on (its ActiveOutfitSlot), or None when it can't be read."""
     try:
@@ -242,19 +247,28 @@ def _kit_slot(k, rowmap):
     return rowmap.get(k) or _slot_of_kit(k)
 
 
+def _records_by_key(t):
+    """{entry $key: [(kit, state)] of every SavedOutfits record of that entry} in the section text, in order."""
+    doc = json.loads(t)
+    out = {}
+    for e in doc[fl.CODE][fl.key(LOOKS)][K_OUTFITS]:
+        got = out.setdefault(e.get('$key'), [])
+        for r in e.get(K_SAVED, []):
+            for k in r.get(K_KITS, []):
+                try:
+                    got.append((int(k[K_KIT]['$data'], 16), int(k[K_STATE]['$data'], 16)))
+                except (KeyError, TypeError, ValueError):
+                    pass
+    return out
+
+
+# 1.53.0 (speed): one read of the records a text (state_for asks for them once a garment)
+_records_by_key = fl.TextMemo(_records_by_key)
+
+
 def _records(t, who):
     """[(kit, state)] of every SavedOutfits record of `who` in the section text (all 31), for the state evidence."""
-    doc = json.loads(t)
-    out = []
-    for e in doc[fl.CODE][fl.key(LOOKS)][K_OUTFITS]:
-        if e.get('$key') == '0x%08x' % P.OUTFIT_KEY[who]:
-            for r in e.get(K_SAVED, []):
-                for k in r.get(K_KITS, []):
-                    try:
-                        out.append((int(k[K_KIT]['$data'], 16), int(k[K_STATE]['$data'], 16)))
-                    except (KeyError, TypeError, ValueError):
-                        pass
-    return out
+    return list(_records_by_key(t).get('0x%08x' % P.OUTFIT_KEY[who], ()))
 
 
 # ---------------------------------------------------------------- kinds of garment the game never wears in BASE (1.53.0)

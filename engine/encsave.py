@@ -260,12 +260,24 @@ SLOT_SLACK = 0x10000                             # at least 64 KiB more than the
 SLOT_MARGIN = 16                                 # or a sixteenth more, for a packer a little less tight than ours
 
 
+_PACKED = []                    # [(jsav, packed size)] of the last few saves sized (packed_size), the newest last
+_PACKED_KEEP = 4
+
+
 def packed_size(jsav):
     """The bytes a container holding jsav takes when it is packed as the game packs it: the header, the LZ4 block
     (xboxsave.lz4_compress, within about 2% of the game's and GarlicSaves' own on real saves) padded to 16 bytes, and
-    the integrity trailer."""
+    the integrity trailer. Packing a save takes about a second, so the answer for the last few saves is kept (1.53.0,
+    speed: Try again after an encrypt that failed sizes the same save again); only for a save byte for byte the same."""
+    jsav = bytes(jsav)
+    for seen, size in list(_PACKED):
+        if seen == jsav:
+            return size
     comp = len(xboxsave.lz4_compress(jsav))
-    return xboxsave.HDR + comp + 16 - comp % 16 + xboxsave.TAG
+    size = xboxsave.HDR + comp + 16 - comp % 16 + xboxsave.TAG
+    _PACKED.append((jsav, size))
+    del _PACKED[:-_PACKED_KEEP]
+    return size
 
 
 def slot_for(jsav):

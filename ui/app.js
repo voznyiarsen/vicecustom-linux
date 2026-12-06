@@ -465,14 +465,29 @@
     found: null, plat: {}, keysBusy: null, keysError: null, journeyFrom: null};   // saves from other platforms: what a file holds, where a save goes, the key file, a save on its way to a PS5
 
   // ------------------------------------------------------------ api
+  // a GET of a path already under way shares that request's answer (1.53.0: opening Wardrobe and gear sent GET /api/items
+  // four times at once, and the catalogue twice); each caller still gets data of its own
+  const GETS = new Map();
+  function getOnce(path) {
+    let p = GETS.get(path);
+    if (!p) {
+      p = fetch(path, {cache: 'no-store', signal: AbortSignal.timeout(30000)}).then(async r => ({ok: r.ok, text: await r.text()}));
+      GETS.set(path, p);
+      const done = () => { if (GETS.get(path) === p) GETS.delete(path); };
+      p.then(done, done);
+    }
+    return p;
+  }
   async function api(path, body) {
     const post = body !== undefined;
     const binary = body instanceof Blob;
-    const r = await fetch(path, post
-      ? {method: 'POST', headers: {'Content-Type': binary ? 'application/octet-stream' : 'application/json'}, body: binary ? body : JSON.stringify(body), signal: AbortSignal.timeout(90000)}
-      : {cache: 'no-store', signal: AbortSignal.timeout(30000)});
+    let r;
+    if (post) {
+      const res = await fetch(path, {method: 'POST', headers: {'Content-Type': binary ? 'application/octet-stream' : 'application/json'}, body: binary ? body : JSON.stringify(body), signal: AbortSignal.timeout(90000)});
+      r = {ok: res.ok, text: await res.text()};
+    } else r = await getOnce(path);
     let data = null;
-    try { data = await r.json(); } catch { /* empty body */ }
+    try { data = JSON.parse(r.text); } catch { /* empty body */ }
     if (!r.ok) {
       const e = new Error((data && data.error) || 'request_failed');
       e.code = (data && data.error) || 'request_failed';
@@ -5854,9 +5869,9 @@
       const takingOff = new Set(draftOf(s.file).equip?.[who]?.unequip || []);
       const props = ($('[data-oe="with-props"]')?.checked ? c.current.wornElsewhere : []).filter(h => !takingOff.has(h));
       const kits = c.current.kits.map(k => [k.id, k.state]);
-      for (const h of props) {                                 // the game's own saved outfits hold the worn hat or glasses too
-        try { const r = await api(`/api/equip?file=${encodeURIComponent(s.file)}&who=${who}&hash=${h}`); kits.push([h, r.item?.state || '44e21c90']); } catch { kits.push([h, '44e21c90']); }
-      }
+      // the game's own saved outfits hold the worn hat or glasses too: their states looked up at once, kept in order
+      kits.push(...await Promise.all(props.map(h => api(`/api/equip?file=${encodeURIComponent(s.file)}&who=${who}&hash=${h}`)
+        .then(r => [h, r.item?.state || '44e21c90'], () => [h, '44e21c90']))));
       oeSet(s.file, who, empty.slot, {kits, label: 'cbe62f7c', flag: 0});
       OE.sel[s.file][who] = empty.slot; wdRender(true); return;
     }
@@ -12401,10 +12416,14 @@
       } else if (kinds.includes(job.kind) && job.status !== 'idle') {
         const stage = STAGE[job.stage] || job.stage || '';
         if (job.status === 'running') {
-          const p = job.progress;
-          const pct = p && p.total ? Math.round(100 * p.files / p.total) : null;
+          const p = job.progress, est = job.estimate;
+          // a save's time left (state.job.estimate, 1.53.0: from this computer's recent saves) fills the bar as far as it
+          // has got, never all the way; past the usual time it says so instead
+          const pct = p && p.total ? Math.round(100 * p.files / p.total)
+            : est && !est.late && job.elapsed != null ? Math.min(95, Math.round(100 * job.elapsed / Math.max(1, job.elapsed + est.seconds))) : null;
           html = `<div class="job"><div class="stage">${esc(stage)}</div>
             ${p ? `<div class="detail">${p.total ? `File ${p.files} of ${p.total}` : `${p.files} files so far`}</div>` : ''}
+            ${est ? `<div class="detail eta">${est.late ? '<span>Taking longer than usual</span>' : `<span>About ${ago(est.seconds)} to go</span> <small>Estimated from your recent saves</small>`}</div>` : ''}
             ${job.stage === 'key_rate_wait' && job.wait != null ? `<div class="detail">Trying again in ${esc(job.wait)} s</div>` : ''}
             ${cryptoLines(job)}
             <div class="bar ${pct != null ? 'fixed' : ''}"><span ${pct != null ? `style="width:${pct}%"` : ''}></span></div>
@@ -12463,7 +12482,9 @@
   function stageList(job) {
     const list = STAGES[job.kind], at = list ? list.indexOf(STAGE_AT[job.stage] || job.stage) : -1;
     if (at < 0) return '';
-    return `<ol class="stages">${list.map((k, i) => `<li${i < at ? ' class="done"' : i === at ? ' aria-current="step"' : ''}>${esc(STAGE[k])}</li>`).join('')}</ol>`;
+    // the step under way with how long it has taken so far (state.job.stageElapsed), so a long wait doesn't look frozen
+    const took = i => i === at && job.status === 'running' && job.stageElapsed != null ? ` <span class="m">${esc(ago(job.stageElapsed))}</span>` : '';
+    return `<ol class="stages">${list.map((k, i) => `<li${i < at ? ' class="done"' : i === at ? ' aria-current="step"' : ''}>${esc(STAGE[k])}${took(i)}</li>`).join('')}</ol>`;
   }
 
   // which service is working on a save's decrypt, encrypt or re-sign (state.job.crypto, 1.51.0), for how long, and its
@@ -12485,6 +12506,15 @@
     return `${rows}<div class="row"><button class="link" data-act="cancel">Cancel</button></div>`;
   }
 
+  // Save edits under way, in the bar (1.53.0: it showed the step's name only, for minutes while GarlicSaves had the save):
+  // about how long is left (state.job.estimate) or that it is taking longer than usual, which service has the save and
+  // its place in the queue, and the steps with the time the current one has taken
+  const saveProgress = job => {
+    const est = job.estimate;
+    const eta = !est ? '' : est.late ? '<span>Taking longer than usual</span>'
+      : `<span>About ${ago(est.seconds)} to go</span> <small>Estimated from your recent saves</small>`;
+    return `${eta ? `<div class="detail eta">${eta}</div>` : ''}${cryptoLines(job)}<div class="detail">${stageList(job)}</div>`;
+  };
   // a step Save Garage's backup service did because GarlicSaves couldn't (state.job.backup); Show details names it
   const backupNote = job => (job.backup || []).length ? `<div class="callout backup-used"><div>GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.</div></div>` : '';
   // tabindex: a long log scrolls inside its box, so the keyboard can scroll it too
@@ -12720,7 +12750,7 @@
     const review = S.reviewOpen ? `<ul class="review">${list.map(c => `<li><span>${esc(c.label || 'Change')}</span><span>${esc(fmtChange(c.value))} to ${esc(fmtChange(c.newValue))}</span></li>`).join('')}</ul>` : '';
     const job = st.job || {};
     const jobLine = job.kind === 'patch' && job.status !== 'idle' && !(job.status === 'done' && !isDirty)
-      ? `<div class="job-line">${job.status === 'error' ? `${patchError(job.error, s, job.slotCount > 1)}${signinFix(job.error?.code, 'patch')}${job.error?.detail ? `<div class="detail">${esc(job.error.detail)}</div>` : ''}${logBlock(job)}` : `<span class="pill"><span class="dot ${job.status === 'done' ? 'ok' : 'wait'}"></span>${esc(STAGE[job.stage] || job.stage)}</span>${job.slotCount > 1 && job.slotIndex ? ` <small>Save ${job.slotIndex} of ${job.slotCount}</small>` : ''}`}</div>` : '';
+      ? `<div class="job-line">${job.status === 'error' ? `${patchError(job.error, s, job.slotCount > 1)}${signinFix(job.error?.code, 'patch')}${job.error?.detail ? `<div class="detail">${esc(job.error.detail)}</div>` : ''}${logBlock(job)}` : `<span class="pill"><span class="dot ${job.status === 'done' ? 'ok' : 'wait'}"></span>${esc(STAGE[job.stage] || job.stage)}</span>${job.slotCount > 1 && job.slotIndex ? ` <small>Save ${job.slotIndex} of ${job.slotCount}</small>` : ''}${job.status === 'running' ? saveProgress(job) : ''}`}</div>` : '';
     const z = isDirty && s.file === AUTOSAVE ? editSize(s.file) : null;
     const big = job.kind === 'patch' && job.status === 'error' && tooBig(job.error?.code) ? (s.file === AUTOSAVE ? autosaveNote(s.file) : '')
       : z?.limit && z.add && z.size > z.limit ? `<div class="job-line"><span class="risk danger">${sign('danger')}${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take.`)}</span></div>${autosaveNote(s.file)}` : '';
