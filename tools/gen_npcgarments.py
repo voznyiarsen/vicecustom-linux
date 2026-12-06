@@ -57,8 +57,43 @@ def _model_of_drawable(d):
 def _pretty(model):
     """A character the set gives no display name: its model name without the cast prefix (cs_iris -> Iris,
     hc_cs_big_mike -> Big Mike), which is how the game's files name who it is."""
+    if model.startswith('ie_'):                 # a random event's character kit (ie_stawc_f_00): its text names no one
+        return 'Random event character'
     n = re.sub(r'^(?:hc_)?(?:cs|u|sc|hc)_', '', model)
     return ' '.join(w.capitalize() for w in n.split('_') if w) or None
+
+
+# PC saves (presidentsdaughter, 6 Dec 2026, written before any reload) with saved outfits made of NPC clothes, which
+# the game swaps for Lucia's default pieces on the next load. Only item ids from it, no personal data. (look,
+# the NPC set it comes from, its pieces in the record's order). dev_notes/npc_clothing.md has the decoding.
+SWAPPED_LOOKS = (
+    ("Andy's look", 'cs_andy', ('41c0cd39', 'cc8f05f5', 'b341856d', '13371736', 'd2d63048')),
+    ("Valentina's look", 'cs_valentina', ('750d87d6', '335d8185', '6ae9492b', '66cb1d28', 'da26a2e7', 'a2db0e89')),
+    ("Vicki's look", 'cs_vicki', ('25f7f467', '2bef8f94', 'f92ec956', 'f851c44b', '222a479c', '95291f3d', 'a617fc3f')),
+    ("Vicki's beach look", 'cs_vicki', ('5981b546', '222a479c', '54451fcd', 'b9871841', 'aa0bc8d2', '11a1bdcf', '18b3299a')),
+    # a second save of hers (6 Dec 2026): the random event character kit ie_stawc_f_00 (joaat 7959c120, in
+    # character_kits_streamed.rpf), its outfit 3 (a320849d, "undies gstring, bra bikini"), piece for piece
+    ('Beach look (ambient)', 'ie_stawc_f_00', ('610aef6a', '67af8a89', 'cb5ba5db', '5358c372', '8b902ec1', 'd9ba856c')),
+)
+
+
+def looks(parts_dir, by_model, cat):
+    """SWAPPED_LOOKS with, per piece, whether it is a catalogue item and the catalogue items of its garment model for
+    Lucia (the shops' colours of the same piece, uncapped): [(name, npc, [(piece, model, in catalogue, [items])])]."""
+    drawable = {}
+    for f in Path(parts_dir).glob('*/parts.json'):
+        d = json.loads(f.read_text())
+        for p in d.get('parts', []):
+            for v in p.get('variants', []):
+                drawable.setdefault(v['item'], p.get('drawable', ''))
+    out = []
+    for name, npc, pieces in SWAPPED_LOOKS:
+        rows = []
+        for g in pieces:
+            mo = _model_of_drawable(drawable.get(g, ''))
+            rows.append((g, mo, g in cat and 'L' in cat[g]['c'], sorted(by_model.get((mo, 'L'), ())) if mo else []))
+        out.append((name, npc, rows))
+    return out
 
 
 def build(parts_dir):
@@ -104,10 +139,10 @@ def build(parts_dir):
                     people.setdefault(who, code)
     for i in exact:                              # an exact match says more than a same-model one
         model.pop(i, None)
-    return exact, model, counts, people, fits
+    return exact, model, counts, people, fits, looks(parts_dir, by_model, cat)
 
 
-def render(exact, model, counts, people, fits):
+def render(exact, model, counts, people, fits, swapped):
     from collections import Counter
     fc = Counter(v for k, v in fits.items() if k not in PLAYERS)
     def table(d):
@@ -127,7 +162,12 @@ def render(exact, model, counts, people, fits):
             + 'WORN_BY = ' + table(exact) + '\n'
             + 'SAME_MODEL = ' + table(model) + '\n'
             + 'COUNTS = %s\n' % json.dumps(counts, sort_keys=True)
-            + 'PEOPLE = %s\n' % json.dumps(dict(sorted(people.items())), ensure_ascii=False))
+            + 'PEOPLE = %s\n' % json.dumps(dict(sorted(people.items())), ensure_ascii=False)
+            + '# SWAPPED_LOOKS: NPC looks two PC saves held as Lucia\'s saved outfits, which the game swaps for her default\n'
+            + '# pieces on load (dev_notes/npc_clothing.md): per piece [item, garment model, a catalogue item for Lucia,\n'
+            + '# the catalogue items of its model for Lucia]. None of the pieces can be owned, so none is offered.\n'
+            + 'SWAPPED_LOOKS = [\n' + ''.join('    [%s, %s, [\n%s    ]],\n' % (json.dumps(n), json.dumps(npc), ''.join(
+                '        [%s, %s, %s, %s],\n' % (json.dumps(r[0]), json.dumps(r[1]), r[2], json.dumps(r[3])) for r in rows)) for n, npc, rows in swapped) + ']\n')
 
 
 def main():
