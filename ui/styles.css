@@ -3952,3 +3952,156 @@ details.cp3-details > summary { display: inline-flex; align-items: center; min-h
   .cp3-seg .btn { flex: 1 1 0; justify-content: center; }
 }
 /* ==== end of the Completion and Trophies redesign (cp3-) ==== */
+/* ==================================================================================================================
+   1.53.0 rd3: the inside of Money, Guns and ammo, and Consumables (prefix mg3-). Each section opens with one line on
+   what it does and one big action; every balance, ammo type and consumable is a card of one size with what the save
+   holds now, the box and its button; a card that is edited lights up and says so; a problem sits next to the thing it
+   is about with what is wrong and how to fix it (TODO(pb-): the shared pb- problem card after the merge).
+   ================================================================================================================== */
+.mg3 .section-head .mg3-lead { color: var(--sg-text-1); font-size: var(--sg-text-lead); line-height: 1.45; }
+.mg3-line { display: flex; align-items: flex-start; gap: .55rem; margin: 0; color: var(--sg-text-2); font-size: var(--sg-text-small); line-height: 1.45; max-width: var(--sg-measure); }
+.mg3-line svg { flex: none; width: 1.05rem; height: 1.05rem; margin-top: .12rem; }
+.mg3-line.is-caution { color: var(--sg-sign-yellow-text); }
+.mg3-count { display: inline-flex; align-items: center; min-width: 1.6rem; justify-content: center; padding: .05rem .5rem; border-radius: var(--sg-radius-pill);
+  background: var(--sg-surface-2); color: var(--sg-text-2); font-size: var(--sg-text-label); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* the one big action, and how far each character is from it */
+.mg3-hero { display: grid; gap: var(--sg-space-4); justify-items: start; margin: 0 0 var(--sg-space-6); padding: var(--sg-space-5);
+  border-radius: var(--sg-radius-lg); border: 1px solid var(--sg-line-2); background: var(--sg-surface-1); box-shadow: var(--sg-elev-1); }
+.mg3-hero-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-3); }
+.btn.mg3-big { min-height: 3.25rem; padding-inline: 1.75rem; font-size: 1.125rem; }
+.btn.mg3-big .icon { width: 1.4rem; height: 1.4rem; }
+.mg3-status { display: flex; flex-wrap: wrap; gap: var(--sg-space-3) var(--sg-space-6); margin: 0; padding: 0; list-style: none; border-radius: var(--sg-radius-sm); }
+.mg3-status li { display: flex; align-items: center; gap: .6rem; color: var(--sg-text-2); }
+.mg3-status .who { gap: .5rem; font-weight: 600; color: var(--sg-text-1); }
+.mg3-status .who img { width: 2rem; height: 2rem; }
+.mg3-status:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 4px; }
+
+/* one card per balance or ammo type: the same size in a row, roomy, the edited one lit */
+.mg3-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--sg-space-4); align-items: stretch; }
+.mg3-guns .mg3-cards { grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr)); }
+.field.mg3-card { display: flex; flex-direction: column; align-items: stretch; gap: var(--sg-space-3); min-width: 0; padding: var(--sg-space-5);
+  border: 1px solid var(--sg-line-2); border-radius: var(--sg-radius-lg); background: var(--sg-surface-1); box-shadow: var(--sg-elev-1);
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out); }
+.field.mg3-card > * { margin: 0; }
+.mg3-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
+.mg3-name { margin: 0; font: 600 1.125rem/1.3 var(--sg-font-text); color: var(--sg-text-1); }
+.mg3-name .av { width: 1.75rem; height: 1.75rem; margin-inline-end: .55rem; border-radius: 50%; object-fit: cover; vertical-align: -.45rem;
+  box-shadow: 0 0 0 2px var(--sg-bg), 0 0 0 3px color-mix(in oklab, var(--tube, var(--sg-orchid)) 70%, transparent); }
+.mg3-card-head .tier { display: inline-flex; align-items: center; padding: .05rem .55rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2);
+  color: var(--sg-text-2); font-size: var(--sg-text-label); font-weight: 600; }
+.mg3-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.mg3-now .fig { font-family: var(--sg-font-display); font-stretch: var(--sg-num-stretch); font-weight: 720; font-size: 1.375rem; line-height: 1.1; color: var(--sg-text-1);
+  font-variant-numeric: tabular-nums lining-nums; }
+.mg3-money .mg3-now .fig { color: var(--sg-cash); direction: ltr; }
+.mg3-card .inputs { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
+.mg3-card .cell { min-width: 0; }
+.mg3-card .cell .was { display: none; }                   /* "In the save now" says it */
+.mg3-card .inputs > .cell { flex: 1 1 100%; }
+.mg3-card .with-unit { flex-wrap: nowrap; }
+.mg3-card .cell input[type="number"], .mg3-card .cell.wide input[type="number"] { flex: 1 1 7rem; width: auto; min-width: 0; max-width: 14rem; }
+.mg3-card .help { margin: 0; color: var(--sg-text-2); font-size: var(--sg-text-small); max-width: var(--sg-measure-narrow); }
+.mg3-card .stacks-opt { max-width: none; padding-top: var(--sg-space-2); }
+.mg3-wait { display: none; align-items: center; gap: .45rem; color: var(--sg-text-accent); font-size: var(--sg-text-small); font-weight: 600; }
+.mg3-wait .icon { width: 1.05rem; height: 1.05rem; flex: none; }
+.mg3-card:has(.cell.changed) { border-color: rgb(253 93 98 / .6); box-shadow: var(--sg-elev-1), 0 0 0 1px rgb(253 93 98 / .22), 0 10px 26px -16px rgb(250 40 137 / .8); }
+.mg3-card:has(.cell.changed) .mg3-wait { display: flex; }
+
+/* Money: the BuckMe card beside the bank's own card, which has the bigger box and the quick amounts */
+.mg3-money-top { display: grid; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); gap: var(--sg-space-5); align-items: start; margin-bottom: var(--sg-space-5); }
+.mg3-money-top .bank-face { max-width: 22rem; }
+.mg3-main.field.mg3-card { padding: var(--sg-space-5) var(--sg-space-6); }
+.mg3-main .mg3-name { font: var(--sg-display-weight) calc(var(--sg-display-scale) * var(--sg-text-h3))/var(--sg-leading-heading) var(--sg-font-display); font-stretch: var(--sg-display-stretch); }
+.mg3-main .cell.wide input[type="number"] { flex: 0 1 15rem; max-width: none; min-height: 3.25rem; font-size: 1.375rem; }
+.mg3-main .with-unit { flex-wrap: wrap; gap: var(--sg-space-2); }
+.mg3-main .with-unit .btn.small { min-height: var(--sg-control-h); padding-inline: 1rem; font-size: var(--sg-text-body); }
+.mg3-cards + .mg3-limits, .mg3-limits + .mg3-cards { margin-top: var(--sg-space-5); }
+/* the limits in plain words */
+.mg3-limits { padding: var(--sg-space-5); border-radius: var(--sg-radius-lg); border: 1px dashed var(--sg-line-2); background: rgb(255 255 255 / .02); }
+.mg3-limits h3 { display: flex; align-items: center; gap: .55rem; margin: 0 0 var(--sg-space-3); font: 600 1.0625rem/1.3 var(--sg-font-text); color: var(--sg-text-1); }
+.mg3-limits h3 .icon { width: 1.2rem; height: 1.2rem; color: var(--sg-text-accent); }
+.mg3-limits ul { display: grid; gap: var(--sg-space-3); margin: 0; padding: 0; list-style: none; }
+.mg3-limits li { display: flex; align-items: flex-start; gap: .65rem; color: var(--sg-text-2); line-height: 1.5; max-width: var(--sg-measure); }
+.mg3-limits li > svg, .mg3-limits li > .icon { flex: none; width: 1.1rem; height: 1.1rem; margin-top: .2rem; color: var(--sg-text-3); }
+
+/* folds inside a card or under a heading: more than the safe maximum, and how a section works */
+.mg3-over > summary, .mg3-about > summary { display: flex; align-items: center; gap: .5rem; min-height: var(--sg-control-h); width: fit-content; cursor: pointer; list-style: none;
+  border-radius: var(--sg-radius-sm); color: var(--sg-text-2); font-weight: 600; }
+.mg3-over > summary::-webkit-details-marker, .mg3-about > summary::-webkit-details-marker { display: none; }
+.mg3-over > summary .icon, .mg3-about > summary .icon { width: 1.1rem; height: 1.1rem; color: var(--sg-text-accent); transform: rotate(-90deg); transition: transform var(--sg-dur-base) var(--sg-ease-out); }
+[dir="rtl"] .mg3-over > summary .icon, [dir="rtl"] .mg3-about > summary .icon { transform: rotate(90deg); }
+.mg3-over[open] > summary .icon, .mg3-about[open] > summary .icon { transform: none; }
+.mg3-over > summary:focus-visible, .mg3-about > summary:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .mg3-over > summary:hover, .mg3-about > summary:hover { color: var(--sg-text-1); } }
+.mg3-card .mg3-over { border-top: 1px solid var(--sg-line-1); padding-top: var(--sg-space-2); }
+.mg3-about { margin: calc(-1 * var(--sg-space-2)) 0 var(--sg-space-4); }
+.mg3-about-body { display: grid; gap: var(--sg-space-2); padding: 0 0 var(--sg-space-2); padding-inline-start: 1.6rem; color: var(--sg-text-2); font-size: var(--sg-text-small); max-width: var(--sg-measure); }
+.mg3-about-body > p { margin: 0; }
+
+/* a problem next to its thing: what is wrong, how to fix it, the button that does */
+.mg3-problem { display: flex; align-items: flex-start; gap: .75rem; padding: var(--sg-space-4); border-radius: var(--sg-radius-md);
+  border: 1px solid rgb(246 215 50 / .45); background: rgb(246 215 50 / .07); }
+.mg3-problem > svg { flex: none; width: 1.3rem; height: 1.3rem; margin-top: .1rem; }
+.mg3-problem.is-done { border-color: rgb(53 194 109 / .5); background: rgb(53 194 109 / .07); }
+.mg3-pb-body { display: grid; gap: .45rem; min-width: 0; }
+.mg3-pb-body > p { margin: 0; color: var(--sg-text-1); line-height: 1.5; max-width: var(--sg-measure); }
+.mg3-pb-body strong { color: var(--sg-sign-yellow-text); }
+.mg3-problem.is-done strong { color: var(--sg-sign-green-text); }
+.mg3-names { display: block; margin-top: .2rem; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.mg3-pb-act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-3); padding-top: .2rem; }
+.gunfield .inputs > .mg3-problem { width: 100%; }
+
+/* Guns and ammo: one character at a time, the gun lists under the name, grouped by type */
+.mg3-who { margin-top: var(--sg-space-6); }
+.mg3-who > .section-head { margin-bottom: var(--sg-space-3); }
+.mg3-carried { margin-top: var(--sg-space-3); }
+.mg3-wgroup + .mg3-wgroup { margin-top: var(--sg-space-3); }
+.mg3-wtype { display: flex; align-items: center; gap: .5rem; margin: 0 0 .4rem; color: var(--sg-text-2); font-size: var(--sg-text-small); font-weight: 600; }
+.mg3-wgroup > .weapons { margin: 0; }
+.mg3-guns .field.gunfield { grid-template-columns: minmax(0, 1fr); gap: var(--sg-space-3); }
+.mg3-guns .field.gunfield .inputs { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: stretch; }   /* a wrapping column measured the type groups at one card wide */
+.mg3-guns .field.gunfield .inputs > .row { justify-content: flex-start; }
+.mg3-guns .field.gunfield .name { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem var(--sg-space-4); }
+.mg3-guns .field.gunfield .name .help { margin: 0; }
+.mg3-guns .group.guns { margin-top: var(--sg-space-7); padding-top: var(--sg-space-6); border-top: 1px solid var(--sg-line-1); }
+
+/* Consumables: a plain list, one row per item, the same size in a row */
+.mg3-cons-list { display: grid; gap: var(--sg-space-6); }
+.mg3-cons .mg3-who { margin: 0; }
+.mg3-cons .mg3-who > h3 { margin: 0 0 var(--sg-space-3); font: 600 1.25rem/1.2 var(--sg-font-text); }
+.mg3-cons .mg3-who > .mg3-problem { margin-bottom: var(--sg-space-3); }
+.mg3-cons .cons { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--sg-space-3); }
+.mg3-cons .cons li { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; grid-template-rows: auto auto auto; grid-template-areas: "nm nm btn" "bar bar btn" "n was btn";
+  align-items: center; column-gap: var(--sg-space-3); row-gap: .3rem; padding: .8rem 1rem; border-radius: var(--sg-radius-md); border-color: var(--sg-line-2); min-height: 6.25rem; }
+.mg3-cons .cons .nm { grid-area: nm; font-size: var(--sg-text-body); }
+.mg3-cons .cons .n { grid-area: n; font-size: 1.125rem; }
+.mg3-cons .cons .was { grid-area: was; min-height: 0; }
+.mg3-cons .cons .btn, .mg3-cons .cons .cons-done { grid-area: btn; align-self: center; margin: 0; }
+.mg3-cons .cons .btn.small { min-height: var(--sg-control-h); min-width: 5.5rem; font-size: var(--sg-text-body); }
+.mg3-bar { grid-area: bar; justify-self: stretch; display: block; height: .4rem; border-radius: var(--sg-radius-pill); background: var(--sg-tube-off); overflow: hidden; }
+.mg3-bar > i { display: block; height: 100%; width: calc(var(--f, 0) * 100%); border-radius: inherit; background: var(--sg-text-3); }
+.cons li.on .mg3-bar > i { background: var(--sg-sunset); }
+@media (prefers-reduced-motion: no-preference) { .mg3-bar > i { transition: width var(--sg-dur-slow) var(--sg-ease-out); } }
+
+@media (max-width: 760px) {
+  .mg3-money-top { grid-template-columns: minmax(0, 1fr); }
+  .mg3-money-top .bank-face { max-width: none; }
+}
+@media (max-width: 600px) {
+  .mg3 .section-head .mg3-lead { font-size: var(--sg-text-body); }
+  .mg3-hero { padding: var(--sg-space-4); }
+  .mg3-hero-row, .btn.mg3-big { width: 100%; }
+  .mg3-hero-row .btn.quiet { width: 100%; }
+  .mg3-status { flex-direction: column; gap: var(--sg-space-2); }
+  .mg3-cards, .mg3-guns .mg3-cards, .mg3-cons .cons { grid-template-columns: minmax(0, 1fr); gap: var(--sg-space-3); }
+  .field.mg3-card, .mg3-main.field.mg3-card { padding: var(--sg-space-4); }
+  .mg3-main .with-unit { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); width: 100%; }
+  .mg3-main .with-unit input { grid-column: 1 / -1; }
+  .mg3-main .with-unit [data-act="fill"] { grid-column: 1 / -1; }
+  .mg3-money-top .bank-face { aspect-ratio: auto; min-height: 8.5rem; }   /* a shorter card on phones: the bank's own card follows */
+  .mg3-main .cell, .mg3-main .inputs > .cell { width: 100%; }
+  .mg3-main .cell.wide input[type="number"] { width: 100%; }
+  .mg3-limits { padding: var(--sg-space-4); }
+  .mg3-problem { padding: var(--sg-space-3); }
+  .mg3-about-body { padding-inline-start: 0; }
+}

@@ -2916,50 +2916,90 @@
     const over = x => x.kind === 'bank' && !(x.stuck > 0) && x.value > x.max;
     // Family Savings boxes an older version put under the bank raise BuckMe's limit even when empty (issue #19)
     const extra = x => x.kind === 'bank' && x.foreignBoxes > 0;
-    const fixNote = x => !extra(x) ? '' : x.stuck > 0 ? ' It also takes those boxes out of the bank, so BuckMe’s limit is the game’s own again.'
-      : ` BuckMe shows a limit $${nf.format(x.extraLimit)} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.`;
-    const help = x => ({bank: x.stuck > 0
-                          ? `BuckMe shows $${nf.format(x.value)}, but $${nf.format(x.stuck)} of it sits in Family Savings boxes that an older version of Save Garage put under the bank, and the game can’t spend it. Moving it puts as much as fits, up to $${nf.format(x.max)}, in the bank’s own money boxes.`
-                          : over(x)
-                          ? `$${nf.format(x.value - x.max)} of the $${nf.format(x.value)} in the bank sits in extra stacks the game may not let you spend. Setting the bank to $${nf.format(x.max)} or less keeps everything spendable.`
-                            + ((x.stacks || 0) + (x.extraRows || 0) > (x.stackCap ?? 100) ? ' This many stacks can make the game nearly freeze when it pays.' : '')
-                          : x.empty
-                          ? `Your bank account is empty ($0). Adding money to an empty account creates new money entries in the save and hasn’t been tested on a PS5 yet. Up to $${nf.format(x.max)}: what the bank’s own money boxes hold at this point in the story.`
-                          : `Up to $${nf.format(x.max)}: what the bank’s own money boxes hold at this point in the story. Shops can spend all of it. The limit grows as the story goes on.`,
-                        savings: `Up to $${nf.format(x.max)}.`,
+    const help = x => ({savings: `Up to $${nf.format(x.max)}.`,
                         pending: `Queued BuckMe deposits (up to $${nf.format(x.max)}), stored in one inventory slot and split into $${nf.format(x.chunkSize || 0)} ledger chunks so each clears automatically as checking space opens up. Tested on a PS5 by NexusRisen: the money showed as pending in BuckMe, and the game paid it into the account.`,
                         stash: `Cash hidden in your safehouse stash, up to $${nf.format(x.max)} across ${nf.format(x.boxes || 10)} stash spots. Not tested on a PS5 yet.`,
-                        cash: `Up to $${nf.format(x.max)}, the size of the wallet.`})[x.kind];
-    const stacksOpt = (x, key, on) => `<div class="stacks-opt">
+                        cash: `Up to $${nf.format(x.max)}, the size of the wallet.`})[x.kind] || '';
+    // 1.53.0 (rd3): the switch past the bank's boxes or BuckMe's default cap sits in a fold under its card ("Need more
+    // than $2,000,000?"), open while it is on; the switch, its data-stacks and its help are as before
+    const stacksOpt = (x, key, on) => `<details class="mg3-over" data-keep="mg3Over-${x.kind}" ${on || S.keep['mg3Over-' + x.kind] ? 'open' : ''}><summary>${ic('chevron-down')}<span>Need more than $${nf.format(x.max)}?</span></summary>
+      <div class="stacks-opt">
         <div class="row"><label class="toggle small exp-switch"><input type="checkbox" role="switch" data-stacks="${key}" data-max="${x.max}" data-max-stacks="${x.maxStacks}" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <span>Allow more than $${nf.format(x.max)}</span>${expMark()}</label>${riskTag(x.kind === 'pending' ? 'untested' : 'stacks')}</div>
         <span class="help">${x.kind === 'pending'
           // BuckMe pending past 100 chunks of half the BuckMe limit (1.52.0, adam3735): larger chunks, still at most 100 entries
           ? `Up to $${nf.format(x.maxStacks)}. Above $${nf.format(x.max)}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most ${nf.format(x.maxEntries || 100)} entries. The game may refuse deposits above half the BuckMe limit or more than ${nf.format(x.maxEntries || 100)} entries. Not tested on a PS5 yet. Keep a copy of your save.`
-          : `Up to $${nf.format(x.maxStacks)}. Amounts above $${nf.format(x.max)} go into extra stacks the game may not let you spend: a player couldn’t make a phone payment with them. Save Garage adds at most ${nf.format(x.stackCap ?? 100)} stacks: with thousands of them, the game nearly froze whenever it paid. Use it only if you’re fine with that.`}</span></div>`;
+          : `Up to $${nf.format(x.maxStacks)}. Amounts above $${nf.format(x.max)} go into extra stacks the game may not let you spend: a player couldn’t make a phone payment with them. Save Garage adds at most ${nf.format(x.stackCap ?? 100)} stacks: with thousands of them, the game nearly froze whenever it paid. Use it only if you’re fine with that.`}</span></div></details>`;
     const d = draftOf(s.file), shown = x => { const dr = x && d.money[`${x.inv}:${x.idx}`]; return dr ? dr.newValue : x?.value; };
     const bank = items.find(x => x.kind === 'bank'), sav = items.find(x => x.kind === 'savings');
     const who = x => x.kind !== 'cash' ? '' : `<img class="av" src="art/${x.inv === 0 ? 'lucia' : 'jason'}-avatar-256.webp" alt="" width="256" height="256" decoding="async">`;
-    const rows = items.map(x => {
-        const key = `${x.inv}:${x.idx}`, exp = (x.kind === 'bank' || x.kind === 'pending') && x.maxStacks > x.max;
-        // a pending queue already past the default cap (queued with the option before) keeps the option on, so an edit isn't cut back
-        if (exp && x.kind === 'pending' && x.value > x.max) (d.stacksOn ??= {})[key] = true;
-        const on = exp && stacksOn(s.file, key), lim = on ? x.maxStacks : x.max;
-        return `
-        <div class="field${x.kind === 'cash' ? ' cashfield' : ''}" style="--tube: var(--sg-tube-${x.inv === 0 ? 'lucia' : 'jason'})"><div class="name">${who(x)}${esc(name(x))}${x.kind === 'bank' && TIER[x.tier] ? `<span class="tier">${TIER[x.tier]}</span>` : ''}${x.experimental ? ` ${riskTag(x.tested ? 'tested' : 'experimental')}` : ''}<span class="help${over(x) || extra(x) ? ' warn' : ''}">${esc(help(x) + fixNote(x))}</span></div>
+    // what is wrong with the bank and how to fix it, next to it, with the button that fixes it.
+    // TODO(pb-): adopt the shared problem card from rd3-errors after the merge: mg3Problem's {what, fix, act} map onto it
+    const problem = (x, key) => {
+      if (x.stuck > 0) return mg3Problem('money-stuck',
+        `$${nf.format(x.stuck)} of the $${nf.format(x.value)} in your bank can’t be spent. An older version of Save Garage put it in Family Savings boxes under the bank, and the game can’t spend from those.`,
+        `Press Make it spendable. It moves as much as fits, up to $${nf.format(x.max)}, into the bank’s own money boxes.` + (extra(x) ? ' It also takes the Family Savings boxes out of the bank, so the BuckMe limit is the game’s own again.' : ''),
+        `<button class="btn primary" data-act="unstick" data-inv="${x.inv}" data-idx="${x.idx}" data-value="${x.value}" data-to="${Math.min(x.value, x.max)}">Make it spendable</button>`);
+      if (over(x)) return mg3Problem('money-over',
+        `$${nf.format(x.value - x.max)} of the $${nf.format(x.value)} in your bank is above the safe maximum of $${nf.format(x.max)}. The game may not let you spend it.`
+          + ((x.stacks || 0) + (x.extraRows || 0) > (x.stackCap ?? 100) ? ' This many stacks can make the game nearly freeze when it pays.' : ''),
+        `Press Make it spendable to set the bank to $${nf.format(x.max)}, or type an amount of $${nf.format(x.max)} or less.`,
+        `<button class="btn primary" data-act="unstack" data-to="${x.max}">Make it spendable</button>`);
+      if (extra(x)) return repairOn(s.file, key)
+        ? mg3Problem('money-limit', `BuckMe shows a limit $${nf.format(x.extraLimit)} higher than the game gives you.`, 'Will be fixed. Save edits to apply it.',
+            `<button class="btn" data-act="repair-undo" data-key="${key}">Undo</button>`, true)
+        : mg3Problem('money-limit',
+          `BuckMe shows a limit $${nf.format(x.extraLimit)} higher than the game gives you. An older version of Save Garage put Family Savings boxes under the bank.`,
+          'Press Fix the BuckMe limit. It takes those boxes out of the bank. The money in your bank stays as it is.',
+          `${riskTag('untested')} <button class="btn primary" data-act="repair" data-inv="${x.inv}" data-idx="${x.idx}" data-value="${x.value}" data-stacks="${x.value > x.max ? 1 : 0}">Fix the BuckMe limit</button>`);
+      return '';
+    };
+    // one card per balance: its name, what the save holds now, the amount box and Max; the bank's card is the big one,
+    // with quick amounts and the safe maximum in one line
+    const card = x => {
+      const key = `${x.inv}:${x.idx}`, exp = (x.kind === 'bank' || x.kind === 'pending') && x.maxStacks > x.max, main = x.kind === 'bank';
+      // a pending queue already past the default cap (queued with the option before) keeps the option on, so an edit isn't cut back
+      if (exp && x.kind === 'pending' && x.value > x.max) (d.stacksOn ??= {})[key] = true;
+      const on = exp && stacksOn(s.file, key), lim = on ? x.maxStacks : x.max, hid = `mg3-n-${x.kind}-${x.inv}`;
+      const quick = main && x.value < lim ? [100000, 1000000].filter(v => v < lim).map(v => `<button class="btn small mg3-quick" data-act="mg3-add" data-by="${v}" aria-describedby="${hid}">+$${nf.format(v)}</button>`).join('') : '';
+      const tag = x.kind === 'bank' && TIER[x.tier] ? `<span class="tier">${TIER[x.tier]}</span>` : x.experimental ? riskTag(x.tested ? 'tested' : 'experimental') : '';
+      const safe = !main ? `<p class="help">${esc(help(x))}</p>`
+        : x.empty ? `<p class="mg3-line is-caution">${sign('caution')}<span>Your bank account is empty. Filling it adds new money entries to the save, which hasn’t been tested on a PS5 yet. Safe maximum: $${nf.format(x.max)}.</span></p>`
+        : `<p class="mg3-line is-ok">${sign('tested')}<span>Safe maximum: $${nf.format(x.max)}. Shops can spend all of it.</span></p>`;
+      return `
+        <section class="field mg3-card${main ? ' mg3-main' : ''}${x.kind === 'cash' ? ' cashfield' : ''}" aria-labelledby="${hid}" style="--tube: var(--sg-tube-${x.inv === 0 ? 'lucia' : 'jason'})">
+          <div class="mg3-card-head"><h3 class="mg3-name" id="${hid}">${who(x)}${esc(name(x))}</h3>${tag}</div>
+          <p class="mg3-now"><span>In the save now:</span> <b class="fig">$${nf.format(x.value)}</b></p>
+          ${problem(x, key)}
           <div class="inputs">${cell({kind: 'money', key, label: 'Amount in dollars', value: x.value, display: String(x.value), unit: 'money', type: 'int', max: lim, wide: true, money: true,
-            attrs: `data-inv="${x.inv}" data-idx="${x.idx}" data-label="${esc(name(x))}"`, extra: `<button class="btn small quiet" data-act="fill" data-to="${lim}">Max</button>`
-              + (x.stuck > 0 ? ` <button class="btn small primary" data-act="unstick" data-inv="${x.inv}" data-idx="${x.idx}" data-value="${x.value}" data-to="${Math.min(x.value, x.max)}">Make it spendable</button>` : '')
-              + (over(x) ? ` <button class="btn small primary" data-act="unstack" data-to="${x.max}">Make it spendable</button>` : '')
-              + (extra(x) && !(x.stuck > 0) ? (repairOn(s.file, key) ? ` <span class="note">Will be fixed. Save edits to apply it.</span> <button class="btn small" data-act="repair-undo" data-key="${key}">Undo</button>`
-                : ` ${riskTag('untested')} <button class="btn small primary" data-act="repair" data-inv="${x.inv}" data-idx="${x.idx}" data-value="${x.value}" data-stacks="${x.value > x.max ? 1 : 0}">Fix the BuckMe limit</button>`) : '')})}
-          ${exp ? stacksOpt(x, key, on) : ''}</div></div>`;
-      }).join('');
+            attrs: `data-inv="${x.inv}" data-idx="${x.idx}" data-label="${esc(name(x))}"`, extra: quick + `<button class="btn small" data-act="fill" data-to="${lim}" aria-describedby="${hid}">Max</button>`})}</div>
+          ${safe}
+          <p class="mg3-wait">${ic('check')}<span>Changed. Press Save edits to keep it.</span></p>
+          ${exp ? stacksOpt(x, key, on) : ''}</section>`;
+    };
+    const order = ['bank', 'savings', 'pending', 'stash', 'cash'], rest = items.filter(x => x !== bank).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.inv - b.inv);
+    const pend = items.find(x => x.kind === 'pending');
+    // the limits, in plain words, so nobody wonders why money doesn't show up in the game
+    const limits = `<section class="mg3-limits" aria-labelledby="mg3-lim-h"><h3 id="mg3-lim-h">${ic('info')}Why money might not show in the game</h3><ul>
+        ${bank ? `<li>${sign('tested')}<span>Up to $${nf.format(bank.max)} in the bank is safe. Shops can spend all of it. This limit grows as the story goes on.</span></li>` : ''}
+        ${bank && bank.maxStacks > bank.max ? `<li>${sign('caution')}<span>Above $${nf.format(bank.max)}, the rest goes into extra stacks. The game may not let you spend them.</span></li>` : ''}
+        ${pend ? `<li>${ic('time')}<span>BuckMe pending is money on its way. BuckMe shows it as pending, and the game pays it into the bank bit by bit, when there is room under the limit.</span></li>` : ''}
+        <li>${ic('info')}<span>Cash or Family Savings of $0 isn’t stored in the save, so it isn’t listed here. Get a little in the game, save, and download again to edit it.</span></li></ul></section>`;
     return `
-      <div class="group"><div class="section-head"><h2>Money</h2>${riskTag('tested')}
-        <p>Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here. Get a little money in the game, save, and download again to edit them. An empty bank account or bed stash can be filled below (experimental).</p></div>
-      ${!items.length ? empty('This save has no money balances to edit.', 'cash')
-        : bank || sav ? `<div class="money-top"><div class="bank-stack" aria-hidden="true">${bankFace(bank, sav, shown)}</div><div class="fields">${rows}</div></div>`
-        : `<div class="fields">${rows}</div>`}</div>`;
+      <div class="group mg3 mg3-money"><div class="section-head"><h2>Money</h2>${riskTag('tested')}
+        <p class="mg3-lead">Change how much money is in your bank and the other places money is kept.</p></div>
+      ${!items.length ? empty('This save has no money balances to edit.', 'cash') + limits
+        : `<div class="mg3-money-top">${bank || sav ? `<div class="bank-stack" aria-hidden="true">${bankFace(bank, sav, shown)}</div>` : ''}${bank ? card(bank) : ''}</div>
+          ${limits}
+          ${rest.length ? `<div class="mg3-cards">${rest.map(card).join('')}</div>` : ''}`}</div>`;
+  }
+  // a problem next to the thing it is about: what is wrong, how to fix it (left out when the text already says), and the
+  // button that does it. what and fix are HTML (the page's own words, with game names in data-no-i18n); key names the
+  // problem for the shared problem card. TODO(pb-): swap this for rd3-errors' pb- problem card after the merge
+  function mg3Problem(key, what, fix, act = '', done = false) {
+    return `<div class="mg3-problem${done ? ' is-done' : ''}" data-problem="${key}">${sign(done ? 'tested' : 'caution')}<div class="mg3-pb-body">
+        <p><strong>What is wrong:</strong> <span>${what}</span></p>
+        ${fix ? `<p><strong>${done ? 'Fixed when you save:' : 'How to fix it:'}</strong> <span>${fix}</span></p>` : ''}
+        ${act ? `<div class="mg3-pb-act">${act}</div>` : ''}</div></div>`;
   }
 
   // ticking the bank's extra stacks raises its field and Max to maxStacks, and its change asks for stacks; unticking
@@ -2981,29 +3021,55 @@
   }
 
   // ---- ammo
+  // 1.53.0 (rd3): the section opens with Fill all ammo and how full each character is; each ammo type is a card of one
+  // size (what the save holds now, the box, Full); the weapons carried fold away, grouped by type
   function panelAmmo(s, d) {
+    const dm = draftOf(s.file).ammo || {}, cur = a => dm[`${a.inv}:${a.idx}`]?.newValue ?? a.value;
     const by = inv => d.ammo.filter(a => a.inv === inv);
+    const toFill = inv => by(inv).filter(a => a.full && cur(a) < a.full).length;
+    const status = inv => { const n = toFill(inv); return !n ? 'Every ammo type is full.' : n === 1 ? '1 ammo type isn’t full.' : `${nf.format(n)} ammo types aren’t full.`; };
     const block = (inv, who) => {
       const rows = by(inv);
       if (!rows.length) return '';
-      const carried = (d.weapons || []).filter(w => w.inv === inv), unnamed = carried.filter(w => !w.label).length;
-      const guns = carried.filter(w => w.label).map(w => gunTile(w)).join('')
-        + (unnamed ? `<li class="kind more">${unnamed} more not identified yet</li>` : '');
-      return `<div class="group"><div class="section-head"><h3>${person(inv ? 'jason' : 'lucia', who)}</h3><div class="head-actions"><button class="btn small" data-act="fillall" data-scope="ammo-${inv}">Refill all</button></div></div>
-        ${guns ? `<p class="note">Weapons carried</p><ul class="weapons">${guns}</ul>` : ''}
-        <div class="fields">${rows.map(a => {
-          const help = a.full ? `A full load is ${nf.format(a.full)}.` : `Can go up to ${nf.format(a.max)}. The game’s full load for this isn’t known yet.`;
-          return `<div class="field"><div class="name">${esc(a.label)}<span class="help">${help}</span></div>
+      const carried = (d.weapons || []).filter(w => w.inv === inv), named = carried.filter(w => w.label), unnamed = carried.length - named.length;
+      const fold = carried.length ? `<details class="plat-more mg3-carried" data-keep="mg3Carried-${inv}" ${S.keep['mg3Carried-' + inv] ? 'open' : ''}><summary><span class="pm-text"><span>Weapons carried</span><span class="mg3-count">${nf.format(carried.length)}</span></span></summary>
+          <div class="plat-more-body">${mg3Grouped(named, w => w.name, gunTile, 'weapons', `mg3-c${inv}`)}${unnamed ? `<p class="note">${unnamed === 1 ? '1 more isn’t identified yet.' : `${nf.format(unnamed)} more aren’t identified yet.`}</p>` : ''}</div></details>` : '';
+      const cards = rows.map(a => {
+        const id = `mg3-a-${a.inv}-${a.idx}`;
+        return `<div class="field mg3-card mg3-ammo"><div class="mg3-card-head"><span class="mg3-name" id="${id}">${esc(a.label)}</span></div>
+            <p class="mg3-now"><span>In the save now:</span> <b class="fig">${a.full ? `${nf.format(a.value)} of ${nf.format(a.full)}` : nf.format(a.value)}</b></p>
             <div class="inputs" data-scope="ammo-${inv}">${cell({kind: 'ammo', key: `${a.inv}:${a.idx}`, label: a.type.startsWith('thrown') ? 'How many' : 'Rounds', value: a.value, display: String(a.value), unit: 'count', type: 'int', min: 1, max: a.max,
               attrs: `data-inv="${a.inv}" data-idx="${a.idx}" data-label="${esc(a.label + ', ' + who)}" data-full="${a.full || ''}" data-max="${a.max}"`,
-              extra: a.full ? `<button class="btn small quiet" data-act="fill" data-to="${a.full}">Full</button>` : `<button class="btn small quiet" data-act="fill" data-to="${a.max}">Max</button>`})}</div></div>`;
-        }).join('')}</div></div>`;
+              extra: a.full ? `<button class="btn small" data-act="fill" data-to="${a.full}" aria-describedby="${id}">Full</button>` : `<button class="btn small" data-act="fill" data-to="${a.max}" aria-describedby="${id}">Max</button>`})}</div>
+            ${a.full ? '' : `<p class="help">Can go up to ${nf.format(a.max)}. The game’s full load for this isn’t known yet.</p>`}
+            <p class="mg3-wait">${ic('check')}<span>Changed. Press Save edits to keep it.</span></p></div>`;
+      }).join('');
+      return `<section class="group mg3-who" aria-labelledby="mg3-ammo-${inv}"><div class="section-head"><h3 id="mg3-ammo-${inv}">${person(inv ? 'jason' : 'lucia', who)}</h3><div class="head-actions"><button class="btn small" data-act="fillall" data-scope="ammo-${inv}" ${toFill(inv) ? '' : 'disabled'}>Refill all</button></div></div>
+        <div class="mg3-cards">${cards}</div>${fold}</section>`;
     };
-    return `<div class="section-head"><h2>Ammo</h2>${riskTag('tested')}
-        <p>Carried ammo is listed below. Tested on a PS5: the game keeps up to a full load and cuts larger amounts back to it. Missing ordinary ammo types can also be added below (experimental).</p></div>
+    const any = toFill(0) + toFill(1);
+    const hero = d.ammo.length ? `<div class="mg3-hero"><button class="btn primary mg3-big" data-act="mg3-ammo-all" ${any ? '' : 'disabled'}>${ic('ammo')}<span>Fill all ammo</span></button>
+        <ul class="mg3-status" id="mg3-ammo-status" tabindex="-1">${[[0, 'lucia', 'Lucia'], [1, 'jason', 'Jason']].filter(([inv]) => by(inv).length).map(([inv, k, n]) => `<li>${person(k, n)}<span>${status(inv)}</span></li>`).join('')}</ul>
+        <p class="mg3-line is-ok">${sign('tested')}<span>Tested on a PS5. The game keeps up to a full load and cuts larger amounts back to it.</span></p></div>` : '';
+    return `<div class="mg3 mg3-guns"><div class="section-head"><h2>Guns and ammo</h2>${riskTag('tested')}
+        <p class="mg3-lead">Fill up Lucia’s and Jason’s ammo, and give them guns they don’t have yet.</p></div>
+      ${hero}
       ${d.ammo.length ? block(0, 'Lucia') + block(1, 'Jason') : empty('Neither character is carrying ammo in this save.', 'ammo')}
       ${expFold('mammo', 'Missing ammo', consCount(draftOf(s.file).missingAmmo || {}), missingAmmoSection(s, d))}
-      ${gunsSection(s, d)}`;
+      ${gunsSection(s, d)}</div>`;
+  }
+  // guns as picture cards grouped by type (Pistols and revolvers, SMGs, Rifles, ...), from the weapon's spec name; the
+  // type names are the page's words, the guns' names the game's (.weapons isn't translated)
+  const MG3_WTYPES = [['Pistols and revolvers', /^weaponspec_(pistol|revolver)_/], ['SMGs', /^weaponspec_smg_/], ['Shotguns', /^weaponspec_shotgun_/],
+    ['Rifles', /^weaponspec_(autorifle|tacrifle|rifle)_/], ['Sniper rifles', /^weaponspec_sniper_/], ['Heavy weapons and launchers', /^weaponspec_(heavy|launched|launcher|minigun)_/],
+    ['Melee weapons', /^weaponspec_melee_/], ['Thrown weapons', /^weaponspec_thrown_/], ['Tools and other', /./]];
+  function mg3Grouped(list, nameOf, render, cls, idp) {
+    const groups = MG3_WTYPES.map(([title, re]) => [title, list.filter(g => re.test(nameOf(g) || '') || (title === 'Tools and other' && !nameOf(g)))]);
+    const seen = new Set();
+    const parts = groups.map(([title, gs]) => [title, gs.filter(g => !seen.has(g) && seen.add(g))]).filter(([, gs]) => gs.length);
+    if (parts.length < 2) return `<ul class="${cls}">${list.map(render).join('')}</ul>`;
+    return parts.map(([title, gs], i) => `<div class="mg3-wgroup"><p class="mg3-wtype" id="${idp}-${i}">${title} <span class="mg3-count">${nf.format(gs.length)}</span></p>
+      <ul class="${cls}" aria-labelledby="${idp}-${i}">${gs.map(render).join('')}</ul></div>`).join('');
   }
 
   // Consumables on their own tab (issue #84, asked for by Cy9oz): the pocket boosters Lucia and Jason carry. The section
@@ -3083,29 +3149,43 @@
     const C = d.consumables, picks = draftOf(s.file).consumables || {};
     const open = (C?.characters || []).filter(c => !c.problem).flatMap(c => c.consumables.filter(consOpen).map(x => [c.key, x.id]));
     const left = open.filter(([who, id]) => !(picks[who] || []).includes(id)).length;
-    const head = `<div class="group consumables" id="consumables"><div class="section-head"><h2>Consumables</h2>${riskTag('caution')}
+    // 1.53.0 (rd3): one line on what it does, Fill all consumables as the one big action, then a plain list per
+    // character (name, a bar, how many of the most, Max or Undo); the longer explanation folds under How it works
+    const head = `<div class="group consumables mg3 mg3-cons" id="consumables"><div class="section-head"><h2>Consumables</h2>${riskTag('caution')}
+        <p class="mg3-lead">Fill up the pocket items Lucia and Jason carry, such as Adrenaline, Zombix and Cigarettes.</p></div>
+        <details class="mg3-about" data-keep="mg3AboutCons" ${S.keep.mg3AboutCons ? 'open' : ''}><summary>${ic('chevron-down')}<span>How filling consumables works</span></summary><div class="mg3-about-body">
         <p>Fills Lucia’s and Jason’s consumables to the most a character can carry. The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.</p>
-        <p>If a character has none of one, it is added, which takes one inventory slot. The Driip Vape, the Joint and the two Manifesticks are included alongside Adrenaline, Zombix, Cigarettes and the Macizo Cigar. The Coke Baggie isn’t offered yet (its item isn’t in the names). Tested on a PS5 for Lucia’s Adrenaline and Zombix; the rest take the same route but haven’t been checked yet.</p></div>`;
+        <p>If a character has none of one, it is added, which takes one inventory slot. The Driip Vape, the Joint and the two Manifesticks are included alongside Adrenaline, Zombix, Cigarettes and the Macizo Cigar. The Coke Baggie isn’t offered yet (its item isn’t in the names). Tested on a PS5 for Lucia’s Adrenaline and Zombix; the rest take the same route but haven’t been checked yet.</p></div></details>`;
     if (!C) return head + '<div class="callout">This part of the save can’t be read yet.</div></div>';
-    const acts = `<div class="row cons-acts"><button class="btn small" data-act="cons-all" ${left ? '' : 'disabled'}>Max all consumables</button>
-        <button class="btn small quiet" data-act="cons-none" ${consCount(picks) ? '' : 'disabled'}>Clear</button></div>`;
+    const status = c => {
+      if (c.problem) return 'Can’t be read.';
+      const mine = new Set(picks[c.key] || []), n = c.consumables.filter(x => consOpen(x) && !mine.has(x.id)).length;
+      return !n ? 'Nothing left to fill.' : n === 1 ? '1 item can be filled.' : `${nf.format(n)} items can be filled.`;
+    };
+    const acts = `<div class="mg3-hero"><div class="mg3-hero-row"><button class="btn primary mg3-big" data-act="cons-all" ${left ? '' : 'disabled'}>${ic('health')}<span>Fill all consumables</span></button>
+        <button class="btn quiet" data-act="cons-none" ${consCount(picks) ? '' : 'disabled'}>Clear</button></div>
+        <ul class="mg3-status">${C.characters.map(c => `<li>${person(c.key, c.name)}<span>${status(c)}</span></li>`).join('')}</ul></div>`;
     const rows = C.characters.map(c => {
       const who = `<span id="cons-who-${c.key}">${person(c.key, c.name)}</span>`;
-      if (c.problem) return `<div class="field consfield"><div class="name">${who}<span class="help">${esc(ERR['save_' + c.problem] || ERR.save_layout_changed)}</span></div><div class="inputs"></div></div>`;
+      // TODO(pb-): the character's problem and the no-room refusal use mg3Problem until the shared pb- problem card lands
+      if (c.problem) return `<section class="mg3-who consfield"><h3>${who}</h3>${mg3Problem('cons-read', esc(ERR['save_' + c.problem] || ERR.save_layout_changed), '')}</section>`;
       const mine = new Set(picks[c.key] || []), room = (c.itemsFree ?? 0) - consAdds(c, mine) - missingAmmoRows(s.file, c.key);
-      const cards = c.consumables.map(x => {
-        const on = mine.has(x.id), id = `cons-${c.key}-${x.id}`;
+      const blocked = room < 1 && c.consumables.some(x => x.state === 'add' && !mine.has(x.id));
+      const items = c.consumables.map(x => {
+        const on = mine.has(x.id), id = `cons-${c.key}-${x.id}`, now = on ? x.max : x.value;
         const btn = (act, text, cls, off) => `<button class="btn small${cls}" id="${id}-b" data-act="${act}" data-who="${c.key}" data-id="${x.id}" aria-labelledby="${id}-b ${id}-n cons-who-${c.key}" ${off ? 'disabled' : ''}>${text}</button>`;
         const ctl = on ? btn('cons-undo', 'Undo', ' quiet') : consOpen(x) ? btn('cons-max', 'Max', '', x.state === 'add' && room < 1) : '<span class="cons-done">Maxed out</span>';
         return `<li class="${on ? 'on' : ''}"><span class="nm" id="${id}-n" data-no-i18n>${esc(x.label)}</span>
-          <span class="n">${nf.format(on ? x.max : x.value)} of ${nf.format(x.max)}</span><span class="was">${on ? `was ${nf.format(x.value)}` : ''}</span>${ctl}</li>`;
+          <span class="mg3-bar" aria-hidden="true"><i style="--f: ${x.max ? Math.min(1, now / x.max).toFixed(3) : 0}"></i></span>
+          <span class="n">${nf.format(now)} of ${nf.format(x.max)}</span><span class="was">${on ? `was ${nf.format(x.value)}` : ''}</span>${ctl}</li>`;
       }).join('');
-      const help = c.consumables.some(consOpen) ? '' : '<span class="help">Carries the most of each already.</span>';
-      return `<div class="field consfield"><div class="name">${who}${help}</div><div class="inputs"><ul class="cons" aria-labelledby="cons-who-${c.key}">${cards}</ul></div></div>`;
+      const pb = blocked ? mg3Problem('cons-room', 'This character has no free inventory slots left, so items they have none of can’t be added.',
+        'Undo another pick here or under Missing ammo on the Guns and ammo page.') : '';
+      return `<section class="mg3-who consfield" aria-labelledby="cons-who-${c.key}"><h3>${who}</h3>${pb}<ul class="cons" aria-labelledby="cons-who-${c.key}">${items}</ul></section>`;
     }).join('');
-    return head + acts + `<div class="fields">${rows}</div></div>`;
+    return head + acts + `<div class="mg3-cons-list">${rows}</div></div>`;
   }
-  // Max on one consumable, its Undo, Max all consumables (every one both characters can take, adds as far as the free
+  // Max on one consumable, its Undo, Fill all consumables (every one both characters can take, adds as far as the free
   // inventory slots go) and Clear
   function onCons(a, b) {
     const s = slotOf(S.slot), d = draftOf(s.file), C = S.detail[s.file]?.consumables;
@@ -3170,24 +3250,30 @@
     const known = (G?.characters || []).flatMap(c => [...c.offered, ...c.owned, ...(c.experimental || []), ...(c.experimentalOwned || [])]);
     const amount = kind => known.find(g => g.name === `weaponspec_thrown_${kind}_default`)?.ammo;
     const amounts = [amount('grenade'), amount('bomb')].filter(x => x != null);
-    const head = `<div class="group guns"><div class="section-head"><h2>Guns</h2>${riskTag('tested')}
+    const head = `<div class="group guns"><div class="section-head"><h2>Add guns</h2>${riskTag('tested')}
+        <p class="mg3-lead">Give Lucia or Jason guns they don’t have yet. Tick the ones you want.</p></div>
+        <details class="mg3-about" data-keep="mg3AboutGuns" ${S.keep.mg3AboutGuns ? 'open' : ''}><summary>${ic('chevron-down')}<span>How adding guns works</span></summary><div class="mg3-about-body">
         <p>Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: they show up in the loadout, as guns you buy do. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to ${nf.format(G?.itemMax ?? 5328)} in all.</p>
-        <p>Guns come without ammo: buy some in the game, or pick some up, and refill it here next time.${amounts.length === 2 ? ` Grenades and sticky bombs come with ${nf.format(amounts[0])} and ${nf.format(amounts[1])}, as many as the game gave when they were bought.` : ''} A gun the compendium doesn’t list yet is added to it too, as the game does, which can raise STANDARD ISSUE WEAPONS and the 100% figure.</p></div>`;
+        <p>Guns come without ammo: buy some in the game, or pick some up, and refill it here next time.${amounts.length === 2 ? ` Grenades and sticky bombs come with ${nf.format(amounts[0])} and ${nf.format(amounts[1])}, as many as the game gave when they were bought.` : ''} A gun the compendium doesn’t list yet is added to it too, as the game does, which can raise STANDARD ISSUE WEAPONS and the 100% figure.</p></div></details>`;
     if (!G) return head + '<div class="callout">This part of the save can’t be read yet.</div></div>';
     const rows = G.characters.map(c => {
       const picked = new Set(gunModeList(picks, 'verified', c.key));
-      let help, ctl = '';
-      if (c.problem) help = esc(ERR['save_' + c.problem] || ERR.save_layout_changed);
+      let help, ctl = '', pb = '';
+      // TODO(pb-): these three refusals use mg3Problem until the shared pb- problem card lands (rd3-errors)
+      if (c.problem) { help = ''; pb = mg3Problem('guns-read', esc(ERR['save_' + c.problem] || ERR.save_layout_changed), ''); }
       else if (!c.offered.length) help = c.owned.length ? `Already has all ${nf.format(c.owned.length)} guns Save Garage can add.` : 'No guns can be added to this character.';
       else {
         help = `${c.offered.length === 1 ? '1 gun can be added.' : `${nf.format(c.offered.length)} guns can be added.`} <span data-gun-sum="verified:${c.key}">${gunSum(c, picks, 'verified')}</span>`;
-        ctl = `<ul class="weapons guns">${c.offered.map(g => gunItem(c.key, g, picked.has(g.id), 'verified')).join('')}</ul>
+        ctl = `${mg3Grouped(c.offered, g => g.name, g => gunItem(c.key, g, picked.has(g.id), 'verified'), 'weapons guns', `mg3-gv-${c.key}`)}
           <div class="row"><button class="btn small" data-act="guns-all" data-gun-mode="verified" data-who="${c.key}" ${picked.size === c.offered.length ? 'disabled' : ''}>Pick all</button>
             <button class="btn small quiet" data-act="guns-none" data-gun-mode="verified" data-who="${c.key}" ${picked.size ? '' : 'disabled'}>Clear</button></div>`;
       }
-      if (c.left?.length) help += ` ${c.left.length === 1 ? '1 is' : `${nf.format(c.left.length)} are`} left alone: the character has its ammo without the weapon, which no save has shown.`;
-      if (c.items > (G.itemLimit ?? 4095)) help += ` ${esc(`More than the ${nf.format(G.itemLimit ?? 4095)} slots most saves stay under. The game itself has saved ${nf.format(ITEM_SEEN)} for one character, and a ${nf.format(G.itemMax ?? 5328)}-slot save loaded on a PS5 in a contributor’s test.`)}`;   // a long Items array: over the usual size, not damaged
-      return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}<span class="help">${help}</span></div><div class="inputs">${ctl}</div></div>`;
+      if (c.left?.length) pb += mg3Problem('guns-left', `<span>${c.left.length === 1 ? '1 gun is left out: the character has its ammo but not the gun, and no save has shown that yet.' : `${nf.format(c.left.length)} guns are left out: the character has their ammo but not the guns, and no save has shown that yet.`}</span>
+          <span class="mg3-names" data-no-i18n>${esc(c.left.map(g => g.label).filter(Boolean).join(', '))}</span>`,
+        'Get the gun in the game (buy it or pick it up), save, and download again. Nothing else here changes.');
+      if (c.items > (G.itemLimit ?? 4095)) pb += mg3Problem('guns-slots', `More than the ${nf.format(G.itemLimit ?? 4095)} slots most saves stay under. The game itself has saved ${nf.format(ITEM_SEEN)} for one character, and a ${nf.format(G.itemMax ?? 5328)}-slot save loaded on a PS5 in a contributor’s test.`,
+        'Nothing has to be done. If the game has trouble loading the save, add fewer guns or finishes.');   // a long Items array: over the usual size, not damaged
+      return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}${help ? `<span class="help">${help}</span>` : ''}</div><div class="inputs">${pb}${ctl}</div></div>`;
     }).join('');
     // Copy guns between Lucia and Jason (experimental)
     const anyCopy = G.characters.some(c => (c.copyable || []).length);
@@ -3198,7 +3284,7 @@
       if (!list.length) return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}<span class="help">Already carries every gun ${otherName} has that can be copied.</span></div><div class="inputs"></div></div>`;
       const picked = new Set(gunModeList(picks, 'copy', c.key));
       const help = `${list.length === 1 ? `1 gun can be copied from ${otherName}.` : `${nf.format(list.length)} guns can be copied from ${otherName}.`} <span data-gun-sum="copy:${c.key}">${gunSum(c, picks, 'copy')}</span>`;
-      const ctl = `<ul class="weapons guns">${list.map(g => gunItem(c.key, g, picked.has(g.id), 'copy')).join('')}</ul>
+      const ctl = `${mg3Grouped(list, g => g.name, g => gunItem(c.key, g, picked.has(g.id), 'copy'), 'weapons guns', `mg3-gc-${c.key}`)}
         <div class="row"><button class="btn small" data-act="guns-all" data-gun-mode="copy" data-who="${c.key}" ${picked.size === list.length ? 'disabled' : ''}>Pick all</button>
           <button class="btn small quiet" data-act="guns-none" data-gun-mode="copy" data-who="${c.key}" ${picked.size ? '' : 'disabled'}>Clear</button></div>`;
       return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}<span class="help">${help}</span></div><div class="inputs">${ctl}</div></div>`;
@@ -3216,12 +3302,13 @@
       if (!list.length) help = 'Already carries every additional gun offered here.';
       else {
         help = `${list.length === 1 ? '1 additional gun can be added.' : `${nf.format(list.length)} additional guns can be added.`} <span data-gun-sum="experimental:${c.key}">${gunSum(c, picks, 'experimental')}</span>`;
-        ctl = `<ul class="weapons guns">${list.map(g => gunItem(c.key, g, picked.has(g.id), 'experimental')).join('')}</ul>
+        ctl = `${mg3Grouped(list, g => g.name, g => gunItem(c.key, g, picked.has(g.id), 'experimental'), 'weapons guns', `mg3-ge-${c.key}`)}
           <div class="row"><button class="btn small" data-act="guns-all" data-gun-mode="experimental" data-who="${c.key}" ${picked.size === list.length ? 'disabled' : ''}>Pick all</button>
             <button class="btn small quiet" data-act="guns-none" data-gun-mode="experimental" data-who="${c.key}" ${picked.size ? '' : 'disabled'}>Clear</button></div>`;
       }
-      if (c.experimentalLeft?.length) help += ` ${c.experimentalLeft.length === 1 ? '1 is' : `${nf.format(c.experimentalLeft.length)} are`} left alone: the character has its ammo without the weapon.`;
-      return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}<span class="help">${help}</span></div><div class="inputs">${ctl}</div></div>`;
+      const pb = !c.experimentalLeft?.length ? '' : mg3Problem('guns-left', `<span>${c.experimentalLeft.length === 1 ? '1 gun is left out: the character has its ammo but not the gun, and no save has shown that yet.' : `${nf.format(c.experimentalLeft.length)} guns are left out: the character has their ammo but not the guns, and no save has shown that yet.`}</span>
+          <span class="mg3-names" data-no-i18n>${esc(c.experimentalLeft.map(g => g.label).filter(Boolean).join(', '))}</span>`, 'Get the gun in the game (buy it or pick it up), save, and download again. Nothing else here changes.');   // TODO(pb-)
+      return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}<span class="help">${help}</span></div><div class="inputs">${pb}${ctl}</div></div>`;
     }).join('');
     const expPicked = ['lucia', 'jason'].reduce((n, w) => n + gunModeList(picks, 'experimental', w).length, 0);
     const expSection = `<details class="plat-more guns-exp" data-keep="expGuns" ${S.keep.expGuns || expPicked ? 'open' : ''}><summary><span class="pm-text"><span>More guns</span>${riskTag('experimental')}</span></summary>
@@ -3231,8 +3318,11 @@
     const legendary = legendarySection(G, picks);
     const offered = new Set(known.map(g => g.id));       // a gun one character can't be given but the other can isn't listed
     const no = [...new Map(Object.values(G.notOffered || {}).flat().filter(g => !offered.has(g.id)).map(g => [g.id, g])).values()];
-    const left = no.length ? `<p class="note">Can’t be added by recipe yet, because no game save shows their default parts:</p>
-      <ul class="weapons">${no.map(g => gunTile(g)).join('')}</ul>` : '';
+    // TODO(pb-): the reason uses mg3Problem until the shared pb- problem card lands (rd3-errors)
+    const left = no.length ? `<details class="plat-more mg3-cant" data-keep="mg3Cant" ${S.keep.mg3Cant ? 'open' : ''}><summary><span class="pm-text"><span>Guns that can’t be added yet</span><span class="mg3-count">${nf.format(no.length)}</span></span></summary>
+      <div class="plat-more-body">${mg3Problem('guns-parts', 'Can’t be added by recipe yet, because no game save shows their default parts.',
+        'Nothing to do here for now. To get one, buy it or pick it up in the game. A later version of Save Garage may add them.')}
+      <ul class="weapons">${no.map(g => gunTile(g)).join('')}</ul></div></details>` : '';
     return head + `<div class="fields">${rows}</div>${copySection}${expSection}${legendary}${armory}${left}</div>`;
   }
 
@@ -3249,7 +3339,8 @@
     if (!ch.length) return '';
     // withdrawn in 1.52.0 (guns.py LEGENDARY_WORKING): on a PS5 a Little Friend W-10 added this way didn't show up
     if (G.legendaryWorking === false) return `<details class="plat-more guns-exp" data-keep="legendary" ${S.keep.legendary ? 'open' : ''}><summary><span class="pm-text"><span>Legendary weapons</span>${riskTag('notWorking')}</span></summary>
-        <div class="plat-more-body"><p class="note">Not offered for now. In a PS5 test, a Little Friend W-10 added this way didn’t show up in the game, so the game needs something more that isn’t known yet. Legendary weapons you found yourself are never changed or removed.</p></div></details>`;
+        <div class="plat-more-body">${mg3Problem('guns-legendary', 'Not offered for now. In a PS5 test, a Little Friend W-10 added this way didn’t show up in the game, so the game needs something more that isn’t known yet.',
+          'Nothing to do here for now: find them in the game. Legendary weapons you found yourself are never changed or removed.')}</div></details>`;   // TODO(pb-): shared problem card
     const rows = ch.map(c => {
       const list = c.legendary || [], have = (c.legendaryOwned || []).length;
       const picked = new Set(gunModeList(picks, 'legendary', c.key));
@@ -3257,7 +3348,7 @@
       if (!list.length) help = have ? `Already has all ${nf.format(have)} legendary weapons offered here.` : 'No legendary weapons can be added to this character.';
       else {
         help = `${list.length === 1 ? '1 legendary weapon can be added.' : `${nf.format(list.length)} legendary weapons can be added.`}${have ? ` ${nf.format(have)} already found.` : ''} <span data-gun-sum="legendary:${c.key}">${gunSum(c, picks, 'legendary')}</span>`;
-        ctl = `<ul class="weapons guns">${list.map(g => legendaryItem(c.key, g, picked.has(g.id))).join('')}</ul>
+        ctl = `${mg3Grouped(list, g => g.name, g => legendaryItem(c.key, g, picked.has(g.id)), 'weapons guns', `mg3-gl-${c.key}`)}
           <div class="row"><button class="btn small" data-act="guns-all" data-gun-mode="legendary" data-who="${c.key}" ${picked.size === list.length ? 'disabled' : ''}>Pick all</button>
             <button class="btn small quiet" data-act="guns-none" data-gun-mode="legendary" data-who="${c.key}" ${picked.size ? '' : 'disabled'}>Clear</button></div>`;
       }
@@ -11993,13 +12084,14 @@
     ['Family Savings', [W_EDIT, 'Money'], 'savings family', {tab: 'money', find: 'Family Savings'}],
     ['Bed stash', [W_EDIT, 'Money'], 'stash safehouse cash hidden', {tab: 'money', find: 'Bed stash'}],
     ['BuckMe pending', [W_EDIT, 'Money'], 'pending deposits queued employer more than 100 million', {tab: 'money', find: 'BuckMe pending'}],
-    ['Guns and ammo', [W_EDIT], 'ammo bullets rounds guns weapons', {tab: 'ammo'}],
+    ['Guns and ammo', [W_EDIT], 'ammo bullets rounds guns weapons fill all refill full', {tab: 'ammo'}],
+    ['Add guns', [W_EDIT, 'Guns and ammo'], 'add guns weapons pick give buy', {tab: 'ammo', find: 'Add guns'}],
     ['Missing ammo', [W_EDIT, 'Guns and ammo'], 'ammo types not listed', {tab: 'ammo', find: 'Missing ammo'}],
     ['Copy guns between Lucia and Jason', [W_EDIT, 'Guns and ammo'], 'share weapons copy', {tab: 'ammo', find: 'Copy guns between Lucia and Jason'}],
     ['More guns', [W_EDIT, 'Guns and ammo'], 'unlock guns weapons add', {tab: 'ammo', find: 'More guns'}],
     ['Legendary weapons', [W_EDIT, 'Guns and ammo'], 'little friend legendary', {tab: 'ammo', find: 'Legendary weapons'}],
     ['Finishes, extra parts and discovery', [W_EDIT, 'Guns and ammo'], 'camo finish skin attachment parts variants gold silver', {tab: 'ammo', find: 'Finishes, extra parts and discovery'}],
-    ['Consumables', [W_EDIT], 'adrenaline zombox cigarettes snacks drinks vape items', {tab: 'consumables'}],
+    ['Consumables', [W_EDIT], 'adrenaline zombox zombix cigarettes snacks drinks vape items fill all max', {tab: 'consumables'}],
     ['Wardrobe and gear', [W_EDIT], 'clothes clothing outfits wardrobe gear', {tab: 'wardrobe'}],
     ['Clothing & style', [W_EDIT, W_WD], 'clothes unlock all clothing tops shoes hats jewellery watches', {tab: 'wardrobe', wd: 'clothing'}],
     ['Unlock all clothing for both', [W_EDIT, W_WD, 'Clothing & style'], 'unlock everything all clothes add all', {tab: 'wardrobe', wd: 'clothing', find: 'Unlock all clothing for both'}],
@@ -13487,6 +13579,17 @@
       toast(`The bank will be set to $${nf.format(+b.dataset.to)}, all in its own money boxes, when you save edits.`);
       return;
     }
+    if (a === 'mg3-add') {      // 1.53.0 quick amounts on the bank (+$100,000, +$1,000,000): add to what the box holds, up to its Max
+      const input = b.parentElement.querySelector('input[type="number"]');
+      if (!input) return;
+      const v = fromDisplay(input.value, 'money', 'int'), from = v != null && input.getAttribute('aria-invalid') !== 'true' ? v : Number(input.dataset.init);
+      const to = Math.min(Number(input.max), from + Number(b.dataset.by));
+      if (!(to > from)) { input.focus(); return; }          // already at (or past) the most it can take: never lower it
+      const face = $(`[data-face="${input.dataset.key}"]`), was = face ? Number(face.textContent.replace(/[^0-9]/g, '')) : null;
+      input.value = to; onEdit(input);
+      if (face && was != null) roll(face, was, to);
+      return;
+    }
     if (a === 'fill') {
       const input = b.parentElement.querySelector('input[type="number"]');
       const face = input && $(`[data-face="${input.dataset.key}"]`), from = face ? Number(face.textContent.replace(/[^0-9]/g, '')) : null;
@@ -14036,12 +14139,16 @@
       setStunts(file, [...sel]);
       return;
     }
-    if (a === 'fillall') {                       // each ammo type with a known full load, to that load
-      for (const w of $$(`.inputs[data-scope="${b.dataset.scope}"]`)) {
+    if (a === 'fillall' || a === 'mg3-ammo-all') {   // each ammo type with a known full load, to that load: one character's (Refill all) or both (Fill all ammo)
+      for (const w of $$(a === 'fillall' ? `.inputs[data-scope="${b.dataset.scope}"]` : '.inputs[data-scope^="ammo-"]')) {
         const input = w.querySelector('input[type="number"]');
         const to = input && input.dataset.full;
         if (to) { input.value = to; onEdit(input); }
       }
+      // drawn again so how full each character is (and which buttons have anything left to do) is up to date
+      const at = a === 'fillall' ? `[data-act="fillall"][data-scope="${b.dataset.scope}"]` : '[data-act="mg3-ammo-all"]';
+      S.mainKey = ''; renderMain();
+      ($(at + ':not(:disabled)') || $('#mg3-ammo-status'))?.focus({preventScroll: true});
       return;
     }
     if (a === 'reload') { const f = S.slot; delete S.detail[f]; delete S.stats[f]; delete S.comp[f]; delete S.world[f]; delete S.sd[f]; delete S.preview[f]; delete S.items[f]; delete S.garage[f]; eqForget(f); oeForget(f);
