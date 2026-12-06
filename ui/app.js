@@ -3157,14 +3157,14 @@
         // the catalogue's garment pictures (tools/thumbs3d), when the assets have them
         out.thumbs = {lucia: new Set(), jason: new Set()};
         try {
-          const t = await fetch(new URL('thumbs/manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', signal: AbortSignal.timeout(15000)});
+          const t = await fetch(new URL('thumbs/manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(15000)});
           const tj = t.ok ? await t.json() : null;
           if (tj?.format === 'save-garage-thumbs/1') for (const w of ['lucia', 'jason']) out.thumbs[w] = new Set((tj.items?.[w] || []).filter(id => hex(id, 8)));
         } catch { /* no pictures: the cards show an icon */ }
         // the hairstyles' pictures (tools/thumbs3d --hair: each hair kit on the character's head), for Story hairstyles
         out.hairThumbs = {lucia: new Set(), jason: new Set()};
         try {
-          const t = await fetch(new URL('thumbs/hair/manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', signal: AbortSignal.timeout(15000)});
+          const t = await fetch(new URL('thumbs/hair/manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(15000)});
           const tj = t.ok ? await t.json() : null;
           if (tj?.format === 'save-garage-hair-thumbs/1') for (const w of ['lucia', 'jason']) out.hairThumbs[w] = new Set((tj.items?.[w] || []).filter(id => hex(id, 8)));
         } catch { /* no pictures: the cards show the scissors */ }
