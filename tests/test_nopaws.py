@@ -68,6 +68,18 @@ def others(b):
     return {e[0]: t for e, t in zip(s.ents, s.secs) if e[0] != S.SEC_SCP}
 
 
+_WAS = S.NOPAWS_REOFFER
+
+
+def setUpModule():
+    """The re-offer is withdrawn in 1.52.0 (a PS5 showed it doesn't re-arm the encounter); its mechanics stay tested."""
+    S.NOPAWS_REOFFER = True
+
+
+def tearDownModule():
+    S.NOPAWS_REOFFER = _WAS
+
+
 class Detect(unittest.TestCase):
     def test_the_killed_signature_reads_missed_not_probably_done(self):
         # the 1.49.0 bug: this shape read 'done_likely' because 91a0570c was a 'done' rule checked before 'missed'

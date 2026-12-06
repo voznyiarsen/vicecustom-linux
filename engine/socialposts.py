@@ -89,6 +89,10 @@ the "entry 89, 0 -> 1" method, and Kumima who wrote the steps up in issue #68.
 No Paws Clause's re-offer (1.50.0) is experimental and NOT tested on a PS5: the detection is confirmed on every killed
 save we have (4 of 4 players), the re-arm is a guess. PS5 test plan: dev_scratch/nopaws_150_ps5_test_plan.md (a copy
 of a killed End of the Road save with the five keys removed, then Miramar Drive at night).
+WITHDRAWN in 1.52.0: tested on a PS5 by dewrano (Discord, 6 Dec 2026): with the five keys removed, the encounter
+didn't come back over about ten in-game nights. So removing them isn't enough to re-arm it, and the re-offer is no
+longer offered (NOPAWS_REOFFER False: canReoffer False, reason 'not_working'; _apply_nopaws refuses with
+event_not_missed). Detection stays.
 """
 import featurelib as fl
 
@@ -121,6 +125,7 @@ SEEN = 0x10001                                    # bit 0 (Lucia) / 16 (Jason): 
 # that is there (any value). 'closed' = the chapter after which no record means missed.
 # 'doneGrade' says how sure the 'done' reading is. 'reoffer': the event can be re-offered (_nopaws_plan).
 NP_BOOLS = {0x170620f5: True, 0x2831d744: False, 0x2cd19999: True, 0xaa20df6a: True}   # written when Chase is killed
+NOPAWS_REOFFER = False                           # withdrawn in 1.52.0: removing the keys didn't re-arm it on a PS5
 NP_MET = 0x222ce3c0                               # Int: the encounter happened (either outcome)
 MISSABLES = [
     {'key': 'noPawsClause', 'name': 'No Paws Clause', 'chapter': 3, 'kind': 'encounter', 'label': 0x4e808b50,
@@ -348,6 +353,8 @@ def _nopaws_info(gp, state):
     except fl.FeatureError:
         return {'canReoffer': False, 'alreadyOn': False, 'reason': 'layout', 'remove': []}
     keys = [fl.hexid(k) for k in ints + bools]
+    if not NOPAWS_REOFFER:
+        return {'canReoffer': False, 'alreadyOn': not keys, 'reason': 'not_working', 'remove': keys}
     return {'canReoffer': bool(keys), 'alreadyOn': not keys, 'reason': None if keys else 'nothing_to_remove',
             'remove': keys}
 
@@ -525,7 +532,7 @@ def _apply_nopaws(b):
     keys gone."""
     s = fl.Save(b)
     state, _, gp = _nopaws_state(s)
-    if state != 'missed':
+    if state != 'missed' or not NOPAWS_REOFFER:
         raise fl.FeatureError('event_not_missed')
     rm_bools, rm_ints = _nopaws_plan(gp)
     if not rm_bools and not rm_ints:

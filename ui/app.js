@@ -8504,7 +8504,7 @@
         + (picked ? (post ? `<fieldset class="me-modes"><legend class="vh">Which value to write</legend>${meMode(ev, 'read', mode)}${meMode(ev, 'delivered', mode)}</fieldset>` : '')
           + `<span class="note">Will be re-offered. Save edits to apply it.</span>` : '');
       else body = `<span class="why">${esc((state === 'done' && ME_DONE[ev.key]) || ME_STATE[state] || ME_STATE.unknown)}</span>`
-        + (!post && state === 'missed' ? `<span class="note">${esc(!exp ? 'Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.'
+        + (!post && state === 'missed' ? `<span class="note">${esc(!exp || ev.reason === 'not_working' ? 'Save Garage can’t bring this one back yet: the record that would re-arm it is still unknown.'
           : ev.alreadyOn ? ME_AGAIN[ev.key] || '' : ERR.save_event_layout)}</span>` : '');
       const tag = can ? ` ${riskTag(ev.status === 'tested' || ME_TESTED[ev.key] ? 'tested' : exp ? 'experimental' : 'untested')}` : '';
       return `<div class="field me-event" data-state="${esc(state)}"><div class="name"><span data-no-i18n>${esc(ev.name)}</span>${tag}<span class="help">${esc(ME_HELP[ev.key] || '')}</span>${ME_NAME[ev.key] ? `<span class="help">${esc(ME_NAME[ev.key])}</span>` : ''}${can && ME_TESTED[ev.key] ? `<span class="help">${esc(ME_TESTED[ev.key])}</span>` : ''}</div>
