@@ -3144,7 +3144,7 @@
           out.items[w][id] = {src: tiers(e), slot: typeof e.slot === 'string' ? e.slot.slice(0, 40) : '', layer: hex(e.layer, 8) ? e.layer : '',
             hides: hides(e.hides), rgb: rgb(e.preset_rgb), tint: e.colours_baked === false ? rgb(e.preset_rgb) : null, hair: e.strand_hair === true,
             drawable: hex(e.drawable_hash, 8) ? e.drawable_hash : id, body: e.kind === 'body',
-            tag: typeof e.colour_tag === 'string' ? e.colour_tag.slice(0, 24) : '',
+            tag: typeof e.colour_tag === 'string' ? e.colour_tag.slice(0, 24) : '', similar: e.stand_in === true,   // a similar model of the same type (its own isn't in the game files)
             n: typeof e.hash_db?.name === 'string' && /^[a-z0-9_]{1,80}$/.test(e.hash_db.name) ? e.hash_db.name : ''};
           out.garments[id] ||= {src: out.items[w][id].src.web, slot: out.items[w][id].slot, tint: out.items[w][id].tint};
         }
@@ -3720,7 +3720,8 @@
   const W3E_EQUIP = /holster|armou?r|kevlar|badge|patch|beltattachment|radio/;
   const W3E_SLOT_CAT = {top: 'tops', outer: 'tops', bottom: 'bottoms', full: 'full', feet: 'feet', hat: 'acc', mask: 'acc', neck: 'acc', watch: 'acc', bracelet: 'acc', gloves: 'acc', accessory: 'acc'};
   // the item catalogue's categories, for the clothes picked without the 3D models
-  const W3E_WD_CAT = {tops: 'tops', bottoms: 'bottoms', shoes: 'feet', hats: 'acc', glasses: 'acc', jewellery: 'acc', underwear: 'under', bags: 'acc', other: 'other'};
+  // (piercings: earrings the Outfit editor writes like any wardrobe item, 1.52.0)
+  const W3E_WD_CAT = {tops: 'tops', bottoms: 'bottoms', shoes: 'feet', hats: 'acc', glasses: 'acc', jewellery: 'acc', piercings: 'acc', underwear: 'under', bags: 'acc', other: 'other'};
   // a garment's type word: from its name (garment_s01_<type>_...), the catalogue's or the models' own
   function w3eType(who, id) {
     const n = WDX?.byId?.get(id)?.n || w3dItem(who, id)?.n || '';
@@ -3732,12 +3733,16 @@
     return {...w3eCatOf1(who, id), npc: !!(e?.wb || e?.wm)};
   }
   function w3eCatOf1(who, id) {
-    const g = w3dItem(who, id), t = w3eType(who, id), e = WDX?.byId?.get(id);
+    const g0 = w3dItem(who, id), t = w3eType(who, id), e = WDX?.byId?.get(id);
+    // a model on the generic accessory slot (most of those added for the catalogue: glasses, specs, balaclavas, rings,
+    // corsets) goes by the catalogue's own category, as one without a model does
+    const g = g0 && !(g0.slot === 'accessory' && W3E_WD_CAT[e?.cat] && e.cat !== 'other') ? g0 : null;
     let cat = W3E_EQUIP.test(t) ? 'equip' : /sock/.test(t) ? 'feet' : g ? W3E_SLOT_CAT[g.slot] || 'other' : W3E_WD_CAT[e?.cat] || 'other';
     if (cat === 'acc' && /belt/.test(t)) cat = 'equip';
     if (cat === 'under') return {top: 'under', sub: /bra|bikini/.test(t) ? 'bras' : /swim/.test(t) ? 'swim' : 'under', type: t};
-    if (!g && e?.cat === 'hats') return {top: 'hats', sub: /mask/.test(t) ? 'masks' : 'hats', type: t};
+    if (!g && e?.cat === 'hats') return {top: 'hats', sub: /mask|balaclava/.test(t) ? 'masks' : 'hats', type: t};
     if (!g && e?.cat === 'glasses') return {top: 'glasses', sub: 'glasses', type: t};
+    if (e?.cat === 'piercings') return {top: 'jewellery', sub: 'ears', type: t};
     if (!g && e?.cat === 'jewellery') return {top: 'jewellery', sub: (W3E_SUBS.acc.find(x => x[2].test(t)) || ['wrist'])[0], type: t};
     const sub = (W3E_SUBS[cat] || []).find(x => x[2].test(t))?.[0] || 'more';
     const top = cat === 'tops' ? (['bras', 'swim', 'corsets'].includes(sub) ? 'under' : 'tops')
@@ -3765,9 +3770,14 @@
     // a garment's name in the page's language and in English (the same in English), both searched
     const named = (id, f) => { const name = w3eNice(f(), who, id); return {name, en: local ? gnEnglish(() => w3eNice(f(), who, id)) : name}; };
     if (A?.web3d) {
+      // one tile per style: its model and the game's English name before the colourway ("Twin Shells T-Shirt"). 1.52.0:
+      // the models added for the catalogue share one mesh across many styles (71 printed crop tees on one model), so
+      // a tile per mesh listed only 549 tiles for Lucia, each other style hidden as a "colour" of another's tile
+      const style = id => String(S.catalog?.labels?.[id]?.[0] || '').replace(/\s*\([^()]*\)\s*$/, '').trim().toLowerCase();
       for (const [id, g] of Object.entries(A.items[who] || {})) {
         if (g.body || g.hair) continue;
-        out.push({id, model: 'm' + g.drawable, ...named(id, () => w3dName(id, who)), tag: g.tag || '', rgb: g.rgb, ...w3eCatOf(who, id)});
+        const st = style(id);
+        out.push({id, model: 'm' + g.drawable + (st ? '|' + st : ''), ...named(id, () => w3dName(id, who)), tag: g.tag || '', rgb: g.rgb, similar: !!g.similar, ...w3eCatOf(who, id)});
       }
       // and the catalogue's clothes for this character that have no 3D model yet (Lucia's fishnets, say): one tile each,
       // with an icon, tried on as the picker without 3D models does (1.52.0: a search for "fishnets" found nothing)
@@ -3932,7 +3942,8 @@
       .sort((a, b) => (a === 'more') - (b === 'more') || (W3E_SUB_NAME[a] || '').localeCompare(W3E_SUB_NAME[b] || ''));
     if (W3E.sub !== 'all' && !subs.includes(W3E.sub)) W3E.sub = 'all';
     const items = hits.filter(x => inCat(x) && (W3E.sub === 'all' || x.sub === W3E.sub));
-    const tilesOf = xs => new Set(xs.map(x => x.model)).size;          // what a chip's count counts: tiles, as the list shows them
+    // what the counts count: garments (each colourway is one the Outfit editor writes; a tile holds a style's colourways)
+    const tilesOf = xs => xs.length;
     // one tile per model, its colours as swatches
     const by = new Map();
     for (const x of items) (by.get(x.model) || (by.set(x.model, []), by.get(x.model))).push(x);
@@ -3958,7 +3969,8 @@
       const open = W3E.open.has(x.model), max = open ? 40 : 7, swx = k.xs.length > 1 ? k.xs : [];
       const sw = swx.length ? `<span class="w3e-sws" role="group" aria-label="${esc(`${T('Colours')}: ${x.name}`)}">${swx.slice(0, max).map(y => { const yon = worn.has(y.id), lab = `${y.name}${y.tag && y.name === x.name ? ', ' + w3eTag(y.tag) : ''}`;
           return `<button type="button" class="w3e-sw${yon ? ' is-on' : ''}${['no', 'untested'].includes(w3eStatus(c, who, y.id, [...worn], allow).k) ? ' is-x' : ''}" style="--sw: ${esc(w3dRgb(y))}" data-act="${yon ? 'oe-remove' : 'w3d-wear'}" data-id="${y.id}" aria-pressed="${yon}" title="${esc(lab)}" aria-label="${esc(`${T(yon ? 'Remove' : 'Try on')} ${lab}${['no', 'untested'].includes(w3eStatus(c, who, y.id, [...worn], allow).k) ? ', ' + T('can’t be saved yet') : ''}`)}" ${readOnly ? 'disabled' : ''}></button>`; }).join('')}${swx.length > max ? `<button type="button" class="w3e-swmore" data-act="w3e-colours" data-k="${esc(x.model)}" aria-label="${esc(`${T('Show all colours')}: ${x.name}`)}">+${nf.format(swx.length - max)}</button>` : ''}</span>` : '';
-      const sub = swx.length ? T(`${nf.format(swx.length)} colours`) : m3 && x.model[0] === 'i' ? `${T(w3eKindName(who, x.id))}, ${T('no 3D preview')}` : w3eTag(x.tag) || T(w3eKindName(who, x.id));
+      const sub = (swx.length ? T(`${nf.format(swx.length)} colours`) : m3 && x.model[0] === 'i' ? `${T(w3eKindName(who, x.id))}, ${T('no 3D preview')}` : w3eTag(x.tag) || T(w3eKindName(who, x.id)))
+        + (x.similar ? `, ${T('similar model')}` : '');
       const act = w ? 'oe-remove' : 'w3d-wear', lab = `${T(w ? 'Remove' : 'Try on')} ${x.name}${x.tag && !swx.length ? ', ' + w3eTag(x.tag) : ''}`;
       return `<li class="w3e-tile${w ? ' is-worn' : ''}${bad ? ' is-warn' : ''}" data-key="${esc(x.model)}">
         <button type="button" class="w3e-tpic" data-act="${act}" data-id="${x.id}" aria-pressed="${w}" aria-label="${esc(lab)}" ${readOnly ? 'disabled' : ''}>
@@ -3966,7 +3978,7 @@
         <span class="w3e-tnm" data-no-i18n>${esc(x.name)}</span><span class="w3e-tsub" data-no-i18n>${esc(sub)}</span>${sw}
         ${bad ? w3eChip(st, who, true) : ''}</li>`;
     };
-    const shown = tiles.slice(0, W3E.limit);
+    const shown = tiles.slice(0, W3E.limit), nItems = tiles.reduce((n, k) => n + k.xs.length, 0), nLeft = tiles.slice(W3E.limit).reduce((n, k) => n + k.xs.length, 0);
     const skel = !m3 && !WDX ? `<ul class="w3e-tiles is-skel" aria-hidden="true">${'<li class="w3e-tile"><span class="w3e-tpic"></span><span class="w3e-tnm"></span></li>'.repeat(6)}</ul>` : '';
     // nothing to show: say why, and the way on (the matches in other categories, or fewer words)
     const elsewhere = words.length && !tiles.length ? tilesOf(hits) : 0;
@@ -3977,7 +3989,7 @@
     return `<section class="w3e-picker${W3E.sheet ? ' is-open' : ''}" id="w3e-picker" aria-labelledby="w3e-pick-h" data-keep="${esc(who)}" data-list="${esc(listKey)}">
       <button type="button" class="w3e-sheetb" data-act="w3e-sheet" aria-expanded="${W3E.sheet}" aria-controls="w3e-picker-body">${ic(W3E.sheet ? 'chevron-down' : 'plus')}<span>${esc(T(W3E.sheet ? 'Close the clothes' : 'Add clothes'))}</span></button>
       <div class="w3e-picker-body" id="w3e-picker-body">
-      <div class="w3e-sec-h"><h4 class="w3e-h" id="w3e-pick-h">Add clothes</h4><span class="w3e-count" role="status">${esc(words.length ? (tiles.length === 1 ? '1 match' : `${nf.format(tiles.length)} matches`) : tiles.length === 1 ? '1 item' : `${nf.format(tiles.length)} items`)}</span>
+      <div class="w3e-sec-h"><h4 class="w3e-h" id="w3e-pick-h">Add clothes</h4><span class="w3e-count" role="status">${esc(words.length ? (nItems === 1 ? '1 match' : `${nf.format(nItems)} matches`) : nItems === 1 ? '1 item' : `${nf.format(nItems)} items`)}</span>
         <button type="button" class="btn small quiet w3e-pick-undo" data-act="oe-undo" ${undo ? '' : 'disabled'} title="${esc(T('Undo the last change'))}">${ic('restore')}<span>Undo</span></button></div>
       <search class="finder w3e-search"><span class="search">${ic('search')}<input type="search" class="in" data-w3e="q" aria-label="${esc(T('Search clothes'))}" aria-describedby="w3e-search-help" placeholder="${esc(T('Search clothes, like “bunny” or “boots”'))}" value="${esc(W3E.q)}" autocomplete="off" spellcheck="false" enterkeyhint="search"></span>
         <span class="vh" id="w3e-search-help">${esc(T('Searches the names, colours and categories. Escape clears it.'))}</span></search>
@@ -3985,7 +3997,7 @@
       ${subs.length > 1 ? `<div class="w3e-subs" role="group" aria-label="${esc(T('Show only'))}">${[['all', `All ${w3eTopName(W3E.cat).toLowerCase()}`], ...subs.map(k => [k, k === 'more' ? 'Other' : W3E_SUB_NAME[k] || 'Other'])].map(([k, l]) => `<button type="button" class="w3e-chip${W3E.sub === k ? ' is-on' : ''}" data-act="w3e-sub" data-k="${k}" aria-pressed="${W3E.sub === k}"><span>${esc(l)}</span> ${count(subN(k))}</button>`).join('')}</div>` : ''}
       ${readOnly ? `<p class="w3e-ro">${ic('info')}<span>${esc(`Pick one of ${whoName(who)}’s outfits above to change clothes. What is worn now can’t be changed here.`)}</span></p>` : ''}
       ${skel || (shown.length ? `<ul class="w3e-tiles" aria-label="${esc(T('Clothes'))}">${shown.map(tile).join('')}</ul>` : empty)}
-      ${tiles.length > shown.length ? `<div class="more"><button class="btn small" data-act="w3e-more">${esc(`Show more (${nf.format(tiles.length - shown.length)} left)`)}</button></div>` : ''}
+      ${tiles.length > shown.length ? `<div class="more"><button class="btn small" data-act="w3e-more">${esc(`Show more (${nf.format(nLeft)} left)`)}</button></div>` : ''}
       </div></section>`;
   }
   // the whole editor
