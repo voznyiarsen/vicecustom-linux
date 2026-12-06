@@ -5342,6 +5342,12 @@ class H(BaseHTTPRequestHandler):
                 import outfiteditor
                 import featurelib as _fl
                 if path == '/api/outfit-editor/import':
+                    if 'code' in body or 'file' in body:      # a share code or an outfit file (outfitshare.py): read, nothing checked against a save yet
+                        import outfitshare
+                        try:
+                            return self._send(200, outfitshare.read(body))
+                        except _fl.FeatureError as e:
+                            return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None)})
                     try:
                         who, sk, target = outfiteditor.from_export(body.get('data'))
                     except _fl.FeatureError as e:

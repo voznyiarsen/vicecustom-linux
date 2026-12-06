@@ -5403,6 +5403,8 @@
     if (D_.failed) return head + `<div class="callout danger">${esc(ERR[D_.failed] || 'Couldn’t read the outfits (' + D_.failed + ').')}</div>`;
     const c = oeChar(s.file, who);
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR.save_outfits_layout)}${c?.problemDetail ? `<br><span class="note" data-no-i18n>${esc(c.problemDetail)}</span>` : ''}</div>`;
+    if (OSH.file !== s.file) oshReset(s.file);
+    if (OSH.open) return head + `<div class="w3e osh-wrap">${w3eWho(who)}${oshPanel(s, who, c)}</div>`;   // Import a shared outfit, in place of the editor until it closes
     const sel = (OE.sel[s.file] ||= {})[who] || 'current', dr = draftOf(s.file).outfitEditor?.[who] || {slots: {}};
     const ready = w3dReady(who), name = id => w3eNice(w3dName(id, who), who, id), kind = id => w3eKindName(who, id);
     const flatStage = (title, art) => `<section class="w3e-view is-flat" aria-label="${esc(title)}">${art ? `<img class="w3e-flat-img" src="${esc(art.src)}" alt="${esc(title)}" loading="lazy" decoding="async">`
@@ -5457,7 +5459,7 @@
         <div class="w3e-save-txt" role="status" aria-live="polite">${block?.length ? `<p class="w3e-save-bad">${ic('sign-caution')}<span>${/^[0-9a-f]{8}$/.test(ch?.detail || '') ? `<strong data-no-i18n>${esc(name(ch.detail))}</strong> ` : ''}${esc(oeSays(block[0]))}</span></p>${block.length > 1 ? `<p class="w3e-fine">${esc(block.slice(1).map(oeSays).filter((v, j, a) => a.indexOf(v) === j && v !== oeSays(block[0])).join(' '))}</p>` : ''}
             ${ch?.detail ? `<details class="w3e-why"><summary><span class="w3e-why-q">Details</span></summary><p data-no-i18n>${esc(`${oeErr[block[0]] || block[0]} ${ch.detail}`)}</p></details>` : ''}`
           : `<p>${n && block && !block.length ? ic('check-circle') : ''}<span>${esc(msg)}</span></p>${allowedNote ? `<p class="w3e-fine">${esc(oeSays('unwritten_garment'))}</p>` : ''}${guessNote ? `<p class="w3e-fine">${esc(oeSays('untested_state'))}</p>` : ''}`}</div>
-        <div class="w3e-save-acts"><button type="button" class="btn quiet" data-act="oe-undo" ${undo ? '' : 'disabled'}>${ic('restore')}<span>Undo</span></button>
+        <div class="w3e-save-acts">${t?.kits?.length && t.label !== '00000000' ? oshMenu(`oe:${who}:${sel}`, x.name || `Outfit ${i + 1}`) : ''}<button type="button" class="btn quiet" data-act="oe-undo" ${undo ? '' : 'disabled'}>${ic('restore')}<span>Undo</span></button>
           <button type="button" class="btn primary" data-act="oe-save" ${n && !block?.length && !running() ? '' : 'disabled'}>${ic('save')}<span>Save outfit</span></button></div></div>`;
       const stateRows = kits.map(([id, st]) => `<li><span class="w3e-adv-nm" data-no-i18n>${esc(name(id))}</span>${oeStatePick(c, {id, state: st})}${oeHash(id)}</li>`).join('');
       const exp = wdExp();
@@ -5478,9 +5480,10 @@
             ${saves.length ? `<label class="ga-sel"><span>Copy to another save</span><select data-oe="copy"><option value="">${esc(T('Choose a save'))}</option>${saves.map(z => `<option value="${esc(z.file)}">${esc(z.subtitle || z.inner || z.file)}</option>`).join('')}</select></label>` : ''}</div>
             <div class="w3e-adv-row"><button class="btn small quiet" data-act="oe-clear" ${t ? '' : 'disabled'}>${ic('trash')}<span>Empty this outfit</span></button>
               <button class="btn small quiet" data-act="oe-restore" ${edited ? '' : 'disabled'}>${ic('restore')}<span>Put back the original</span></button></div></div>
-          <div class="w3e-adv-sec"><h5>Files</h5><p class="w3e-fine">Keep an outfit as a file, or load one made with Save Garage.</p>
-            <div class="w3e-adv-row"><button class="btn small quiet" data-act="oe-export" ${t ? '' : 'disabled'}>${ic('download')}<span>Export as a file</span></button>
-              <label class="btn small quiet file-btn">${ic('upload')}<span>Import a file</span><input type="file" accept="application/json,.json" data-oe="import" class="vh"></label></div></div>
+          <div class="w3e-adv-sec"><h5>Share</h5><p class="w3e-fine">Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.</p>
+            <div class="w3e-adv-row"><button class="btn small quiet" data-act="osh-copy" data-key="oe:${who}:${esc(sel)}" ${t?.kits?.length && t.label !== '00000000' ? '' : 'disabled'}>${ic('copy')}<span>Copy code</span></button>
+              <button class="btn small quiet" data-act="osh-file" data-key="oe:${who}:${esc(sel)}" ${t?.kits?.length && t.label !== '00000000' ? '' : 'disabled'}>${ic('download')}<span>Download file</span></button>
+              <button class="btn small quiet" data-act="osh-open">${ic('upload')}<span>Import a shared outfit</span></button></div></div>
           ${exp || t?.allowUnwritten || dr.acknowledgeUnverified || dr.allowUntested ? `<div class="w3e-adv-sec is-exp"><h5>Experimental ${riskTag('caution')}</h5>
             <label class="toggle"><input type="checkbox" role="switch" data-oe="untested" aria-describedby="oe-untested-warn" ${dr.allowUntested ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Allow pieces with an untested way of wearing (experimental)</label>
             <p class="w3e-fine" id="oe-untested-warn">For pieces marked “Not tested yet”: they are saved worn the way other colours of them are, or the usual way, and show “Untested: may not show in the game”. The game may hide the whole outfit. Pieces a PS5 showed hiding an outfit stay refused.</p>
@@ -5492,7 +5495,9 @@
       o = w3eHtml(s, who, c, sel, {kits, ids: kits.map(k => k[0]), title: x.name || `Outfit ${i + 1}`, rows, top, save, adv, allow: !!t?.allowUnwritten,
         stage: ready ? '' : flatStage(x.name || `Outfit ${i + 1}`, slotArt)});
     }
-    return head + o;
+    const imp = `<div class="osh-bar"><button type="button" class="btn small" data-act="osh-open">${ic('upload')}<span>Import a shared outfit</span></button>
+      <span class="w3e-fine">${esc(T('From a code (SG1-…) or an outfit file.'))}</span></div>`;
+    return head + imp + o;
   }
   async function oeAddHash(s, who, slot, hash) {
     const c = oeChar(s.file, who);
@@ -5610,15 +5615,6 @@
     else if (a === 'oe-add-hash') { const v = $('[data-oe="hash"]')?.value.trim(); if (v) await oeAddHash(s, who, sel, v); return; }
     else if (a === 'oe-clear') oeSet(s.file, who, sel, null);
     else if (a === 'oe-restore') { oeSnap(s.file); delete oeDraft(s.file, who).slots[sel]; delete OE.check[s.file]; oeAutoCheck(s.file); }
-    else if (a === 'oe-export') {
-      try {
-        const x = sel in (draftOf(s.file).outfitEditor?.[who]?.slots || {}) ? null : await api(`/api/outfit-editor/export?file=${encodeURIComponent(s.file)}&who=${who}&slot=${sel}`);
-        const data = x || {format: 'save-garage-outfit', version: 1, character: who, slot: sel, label: t.label, labelName: c.labels.find(l => l.hash === t.label)?.name || null, flag: t.flag, kits: t.kits};
-        const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
-        link.download = `outfit-${who}-${sel}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-      } catch (e) { toast(oeErr[e.code] || 'Couldn’t export it.'); }
-      return;
-    }
     wdRender(true);
   }
   async function onOutfitEditorChange(el) {
@@ -5643,15 +5639,230 @@
     else if (k === 'copy' && el.value) {
       const d2 = draftOf(el.value); d2.outfitEditor ||= {}; (d2.outfitEditor[who] ||= {slots: {}}).slots[sel] = t ? JSON.parse(JSON.stringify(t)) : null;
       toast('Copied into the other save, same outfit. Save it there too.'); renderPending?.();
-    } else if (k === 'import' && el.files?.[0]) {
-      try {
-        const r = await api('/api/outfit-editor/import', {data: JSON.parse(await el.files[0].text())});
-        if (r.refused) toast(oeErr[r.refused] || r.refused);
-        else if (r.character !== who) toast(`That outfit is ${whoName(r.character)}’s.`);
-        else { oeSet(s.file, who, sel, r.target); toast('Imported into this outfit.'); }
-      } catch (e) { toast(oeErr.bad_export); }
     }
     wdRender(true);
+  }
+  // ---- Share an outfit (ui/outfitshare.js, engine/outfitshare.py, docs/outfit-share.md; 1.52.0, a player's "share
+  // outfits via codes or through files"): Copy code (SG1-L-... or SG1-J-..., short enough for a chat) and Download file
+  // (.sgoutfit.json, one outfit or a character's whole set) on each outfit in the Outfit editor and Saved outfits, and
+  // Import a shared outfit in the Outfit editor. A code or file is someone else's input: it is read strictly (by the
+  // engine, POST /api/outfit-editor/import, after the page's own reading), shown first (the pieces with their names and
+  // what the editor's check says, in 3D where the models are), and put into the slot the player picks through the
+  // editor's own path (oeSet): its check, its refusals and its allow switches, and Save outfit, as for an outfit built
+  // by hand. Pieces the save doesn't own that the wardrobe can take are added when it saves, as the editor does.
+  const OSH = {file: '', open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, src: ''};
+  const oshErr = {share_empty: 'Paste a code first, or open an outfit file.',
+    share_too_long: 'That is too long to be an outfit code. Outfit codes are under 1,000 characters.',
+    share_not_code: 'That isn’t an outfit code. Outfit codes start with SG1-L- (Lucia) or SG1-J- (Jason).',
+    share_version: 'This code or file was made by a newer version of Save Garage. Update Save Garage, then try again.',
+    share_checksum: 'This code doesn’t add up: a character is wrong or missing. Copy the whole code again and paste it.',
+    share_bad_code: 'This code adds up, but what is in it isn’t a valid outfit, so it wasn’t read.',
+    share_bad_file: 'That file isn’t a valid Save Garage outfit file, so it wasn’t read.',
+    share_too_big: 'That file is too big for an outfit file (more than 50 outfits, or over 256 KB).'};
+  const oshSays = code => oshErr[code] || oeErr[code] || 'Couldn’t read that outfit.';
+  function oshReset(file) { Object.assign(OSH, {file, open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, src: ''}); }
+  // a piece's name for the file (display only: the importing page uses its own names)
+  const oshPieceName = (who, id) => { try { return w3eNice(w3dName(id, who), who, id) || null; } catch { return null; } };
+  const oshOutfit = (who, t, name) => ({character: who, label: t.label, flag: t.flag || 0, kits: t.kits.map(k => [k[0], k[1]]), name: name || '',
+    pieces: Object.fromEntries(t.kits.map(([id]) => [id, oshPieceName(who, id)]).filter(([, n]) => n))});
+  // what a Share button shares: 'oe:<who>:<slot>' (the Outfit editor's outfit as it is now), 'of:<who>:<id>' (a
+  // ready-made outfit), 'ofs:<who>:<slot>' (a slot under Your outfit slots, as it will be when you save)
+  function oshResolve(key) {
+    const s = slotOf(S.slot), [kind, who, id] = String(key).split(':');
+    if (!s || !['lucia', 'jason'].includes(who)) return null;
+    if (kind === 'oe') {
+      const c = oeChar(s.file, who), sl = c?.slots.find(x => x.slot === id);
+      const t = c && sl && oeNow(s.file, who, c, id);
+      return t ? {who, t, name: oeSlotLabel(c, sl, s.file, who).name || `Outfit ${c.slots.indexOf(sl) + 1}`} : null;
+    }
+    const c = ofChar(s.file, who);
+    if (!c) return null;
+    const bundled = o => ({kits: o.garments.map(g => [g.id, g.state]), label: o.label, flag: o.flag || 0});
+    if (kind === 'of') { const o = c.outfits.find(x => x.id === id); return o ? {who, t: bundled(o), name: o.name || `Outfit ${o.number}`} : null; }
+    if (kind === 'ofs') {
+      const r = ofSlotPlan(s.file, who)?.rows.find(x => x.slot === id);
+      if (!r || r.by === 'clear' || (r.edited && !r.target)) return null;
+      const o = (r.by === 'add' || r.by === 'replace') ? c.outfits.find(x => x.id === r.outfit) : null;
+      const t = r.edited ? r.target : o ? bundled(o) : {kits: (r.kits || []).map(k => [k.id, k.state]), label: r.label || '00000000', flag: r.flag || 0};
+      const name = o ? o.name || `Outfit ${o.number}` : r.edited ? oeChar(s.file, who)?.labels?.find(l => l.hash === t.label)?.name : r.labelName;
+      return {who, t, name: name || `Outfit ${r.number}`};
+    }
+    return null;
+  }
+  const oshCan = x => !!(x && x.t.kits.length && x.t.label && x.t.label !== '00000000');
+  // the Share control: Copy code and Download file, folded under one button
+  const oshMenu = (key, label) => `<details class="osh-menu"><summary class="btn small quiet">${ic('send')}<span>Share</span></summary>
+      <div class="osh-pop" role="group" aria-label="${esc(`${T('Share')}: ${label}`)}"><button type="button" class="btn small quiet" data-act="osh-copy" data-key="${esc(key)}">${ic('copy')}<span>Copy code</span></button>
+        <button type="button" class="btn small quiet" data-act="osh-file" data-key="${esc(key)}">${ic('download')}<span>Download file</span></button></div></details>`;
+  function oshClip(text) {
+    const done = () => toast(T('Code copied. Paste it in a chat, or in Import a shared outfit in the Outfit editor.'), 'ok');
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.className = 'vh'; document.body.append(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch { /* no clipboard */ } ta.remove();
+      if (ok) done(); else toast(T('Couldn’t copy the code. Use Download file instead.'), 'error'); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  }
+  function oshDownload(outfits, base) {
+    const SH = window.SGOutfitShare;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([SH.buildFile(outfits)], {type: 'application/json'}));
+    link.download = SH.fileName(base); document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  }
+  // the slots a shared outfit may go into: listed, and not the one being worn (the editor never rewrites that one)
+  const oshSlots = c => c.slots.filter(sl => sl.listed !== false && sl.slot !== c.current?.slot);
+  const oshPicked = () => OSH.list?.[OSH.pick] || null;
+  const oshTarget = o => ({kits: o.kits.map(k => [k[0], k[1]]), label: o.label, flag: o.flag, ...(OSH.allow && o.kits.length ? {allowUnwritten: true} : {})});
+  // the editor's check of the picked outfit in the chosen slot (or the first it may go into, for the pieces' status)
+  async function oshCheck(file, who) {
+    const o = oshPicked(), c = oeChar(file, who);
+    if (!o || !c || o.character !== who) { OSH.check = null; return; }
+    const slot = OSH.slot || oshSlots(c)[0]?.slot;
+    if (!slot) { OSH.check = null; return; }
+    const dr = draftOf(file).outfitEditor?.[who] || {};
+    const edit = {[who]: {slots: {[slot]: oshTarget(o)}, ...(dr.acknowledgeUnverified ? {acknowledgeUnverified: true} : {}), ...(dr.allowUntested ? {allowUntested: true} : {})}};
+    const sent = JSON.stringify(edit);
+    OSH.checking = sent;
+    let r;
+    try { r = await api('/api/outfit-editor/check', {file, edit}); } catch (e) { r = {refused: e.code || 'request_failed'}; }
+    if (OSH.checking !== sent) return;                       // changed meanwhile: that check counts
+    OSH.check = {...r, slot}; OSH.checking = false;
+    if (S.tab === 'wardrobe' && slotOf(S.slot)?.file === file) w3eKeepFocus(() => wdRender(true));
+  }
+  // a code or a file's text, read by the page and then by the engine (the engine's answer counts)
+  async function oshRead(file, who, kind, text) {
+    const SH = window.SGOutfitShare;
+    Object.assign(OSH, {err: null, detail: '', list: null, pick: 0, slot: '', allow: false, check: null, checking: false, src: kind});
+    try { kind === 'code' ? SH.decode(text) : SH.parseFile(text); }
+    catch (e) { OSH.err = e.code || 'share_bad_file'; OSH.detail = e.detail || ''; wdRender(true); $('#osh-msg')?.focus({preventScroll: true}); return; }
+    let r;
+    try { r = await api('/api/outfit-editor/import', kind === 'code' ? {code: text} : {file: text}); } catch (e) { r = {refused: e.code || 'request_failed'}; }
+    if (r.refused || !Array.isArray(r.outfits) || !r.outfits.length) { OSH.err = r.refused || 'share_bad_file'; OSH.detail = r.detail || ''; }
+    else {
+      OSH.list = r.outfits; OSH.who = who;
+      OSH.pick = Math.max(0, r.outfits.findIndex(o => o.character === who));
+      const c = oeChar(file, who), free = c ? oshSlots(c).find(sl => oeFree(file, who, c, sl)) : null;
+      OSH.slot = free?.slot || '';
+      oshCheck(file, who);
+    }
+    wdRender(true);
+    $('#osh-msg')?.focus({preventScroll: true});
+  }
+  // the Import a shared outfit panel: paste or open, then the preview, the slot and Put it in
+  function oshPanel(s, who, c) {
+    const o = oshPicked(), dr = draftOf(s.file).outfitEditor?.[who] || {}, other = who === 'lucia' ? 'jason' : 'lucia';
+    if (o && OSH.who !== who) {                                // switched character: its own free slot and its own check
+      OSH.who = who; OSH.slot = oshSlots(c).find(sl => oeFree(s.file, who, c, sl))?.slot || ''; OSH.check = null; OSH.checking = false;
+    }
+    if (o && o.character === who && !OSH.check && !OSH.checking) oshCheck(s.file, who);
+    const input = `<div class="osh-in"><label class="osh-lab" for="osh-code">Outfit code</label>
+        <textarea id="osh-code" class="in" data-osh="code" rows="3" placeholder="SG1-L-…" spellcheck="false" autocomplete="off" autocapitalize="off" data-no-i18n>${esc(OSH.text)}</textarea>
+        <div class="row"><button type="button" class="btn small primary" data-act="osh-read">${ic('search')}<span>Read the code</span></button>
+          <label class="btn small quiet file-btn">${ic('upload')}<span>Open outfit file</span><input type="file" accept=".json,application/json" data-osh="file" class="vh"></label>
+          <button type="button" class="btn small quiet" data-act="osh-close">Close</button></div></div>`;
+    const err = OSH.err ? `<div class="w3e-note is-bad" id="osh-msg" tabindex="-1" role="alert">${ic('sign-caution')}<div><p>${esc(oshSays(OSH.err))}</p>
+        ${OSH.detail ? `<details class="w3e-why"><summary><span class="w3e-why-q">Details</span></summary><p data-no-i18n>${esc(`${OSH.err} ${OSH.detail}`)}</p></details>` : ''}</div></div>` : '';
+    let prev = '';
+    if (o) {
+      const many = OSH.list.length > 1 ? `<fieldset class="osh-list"><legend>${esc(T('Outfits in this file'))}</legend>${OSH.list.map((x, i) => `<label class="osh-opt"><input type="radio" name="osh-pick" data-osh="pick" value="${i}" ${i === OSH.pick ? 'checked' : ''}>
+          <span>${esc(whoName(x.character))}: <span data-no-i18n>${esc(x.name || 'Outfit')}</span> <span class="w3e-fine">${esc(x.kits.length === 1 ? '1 piece' : `${nf.format(x.kits.length)} pieces`)}</span></span></label>`).join('')}</fieldset>` : '';
+      if (o.character !== who) {
+        prev = `${many}<div class="w3e-note is-bad" id="osh-msg" tabindex="-1" role="alert">${ic('sign-caution')}<div><p>${esc(o.character === 'jason'
+          ? 'This outfit is Jason’s, so it can’t go on Lucia: their clothes don’t fit each other. Switch to Jason to import it.'
+          : 'This outfit is Lucia’s, so it can’t go on Jason: their clothes don’t fit each other. Switch to Lucia to import it.')}</p>
+          <button type="button" class="btn small" data-act="wd-who" data-who="${other}">${esc(other === 'jason' ? 'Switch to Jason' : 'Switch to Lucia')}</button></div></div>`;
+      } else {
+        const ids = o.kits.map(k => k[0]), ch = OSH.check, slot = ch?.slot, pcs = ch?.pieces?.[who]?.[slot];
+        const ack = !!dr.acknowledgeUnverified, nm = id => w3eNice(w3dName(id, who), who, id);
+        const sts = o.kits.map(([id]) => w3ePieceSt(pcs?.[id], w3eStatus(c, who, id, ids, OSH.allow), ack));
+        const rows = o.kits.map(([id], i) => `<li class="w3e-wear${['no', 'untested'].includes(sts[i].k) ? ' is-warn' : ''}"${w3dReady(who) ? ` data-w3d-row="${esc(id)}"` : ''}><span class="w3e-wpic">${w3ePic(who, id, 'w3e-limg')}</span>
+            <span class="w3e-ltxt"><span class="w3e-lnm" data-no-i18n>${esc(nm(id))}</span><span class="w3e-lsub">${esc(T(w3eKindName(who, id)))} <span class="fig" data-no-i18n>0x${esc(id.toUpperCase())}</span></span>${w3eChip(sts[i], who)}</span></li>`).join('');
+        const lab = c.labels.find(l => l.hash === o.label)?.name || (o.label === 'cbe62f7c' ? 'Outfit' : null);
+        const opts = oshSlots(c).map(sl => { const n = c.slots.indexOf(sl) + 1, now = oeNow(s.file, who, c, sl.slot), held = oeSlotLabel(c, sl, s.file, who).name;
+          const txt = oeFree(s.file, who, c, sl) ? T(`Outfit ${n} (empty)`) : `${T(`Outfit ${n}`)}: ${held || T('Outfit')} (${T('replaced')})`;
+          return `<option value="${sl.slot}" ${OSH.slot === sl.slot ? 'selected' : ''}${now && !oeFree(s.file, who, c, sl) ? ' data-taken="1"' : ''}>${esc(txt)}</option>`; }).join('');
+        const adds = sts.filter(x => x.k === 'add').length;
+        const block = !ch ? null : ch.refused ? [ch.refused] : ack ? [] : Object.values(ch.problems?.[who] || {}).flat().filter(p => p !== 'unwritten_garment' && p !== 'untested_state');
+        const verdict = OSH.checking || !ch ? `<p>${esc(T('Checking the outfit…'))}</p>`
+          : block.length ? `<p class="w3e-save-bad">${ic('sign-caution')}<span>${/^[0-9a-f]{8}$/.test(ch.detail || '') ? `<strong data-no-i18n>${esc(nm(ch.detail))}</strong> ` : ''}${esc(oeSays(block[0]))}</span></p>
+              <p class="w3e-fine">${esc(T('You can still put it in, then change it in the Outfit editor. Save outfit stays off until the check passes.'))}</p>`
+          : `<p>${ic('check-circle')}<span>${esc(T('This outfit passes the Outfit editor’s check.'))}</span></p>`;
+        const allowSw = wdExp() || OSH.allow ? `<label class="toggle"><input type="checkbox" role="switch" data-osh="allow" ${OSH.allow ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Allow pieces the game hasn’t given ${esc(whoName(who))} (this outfit only)</label>
+            <p class="w3e-fine">The game may hide the whole outfit, or drop the piece when the save loads. Pieces a PS5 showed hiding an outfit, and the other character’s clothes, stay refused.</p>` : '';
+        const stage = w3dReady(who) ? w3eStage(who, `osh:${who}`, ids, o.name || lab || 'Outfit', '') : '';
+        prev = `${many}<div class="osh-prev" id="osh-msg" tabindex="-1" aria-labelledby="osh-prev-h">
+          <h5 id="osh-prev-h">${esc(T('Preview'))}: <span data-no-i18n>${esc(o.name || lab || 'Outfit')}</span></h5>
+          <p class="w3e-fine osh-facts"><span>${esc(o.kits.length === 1 ? '1 piece' : `${nf.format(o.kits.length)} pieces`)}</span> <span aria-hidden="true">·</span> <span>Name in the game:</span> <span data-no-i18n>${esc(lab || '0x' + o.label.toUpperCase())}</span>${o.flag ? ` <span aria-hidden="true">·</span> <span>Flag</span> <span data-no-i18n>${nf.format(o.flag)}</span>` : ''}</p>
+          <div class="osh-grid">${stage}<section class="w3e-wearing"><ul class="w3e-list">${rows}</ul></section></div>
+          ${adds ? `<p class="w3e-fine">${esc(adds === 1 ? `1 piece isn’t in ${whoName(who)}’s wardrobe yet. Saving adds it, as the Outfit editor does.` : `${nf.format(adds)} pieces aren’t in ${whoName(who)}’s wardrobe yet. Saving adds them, as the Outfit editor does.`)}</p>` : ''}
+          <div class="w3e-save${block?.length ? ' is-bad' : ''}"><div class="w3e-save-txt" role="status" aria-live="polite">${verdict}</div></div>
+          ${allowSw}
+          <div class="row osh-put"><label class="ga-sel"><span>Put it in</span><select data-osh="slot"><option value="">${esc(T('Choose an outfit'))}</option>${opts}</select></label>
+            <button type="button" class="btn primary" data-act="osh-put" ${OSH.slot ? '' : 'disabled'}>${ic('plus')}<span>Put it in this outfit</span></button></div>
+          <p class="w3e-fine">Nothing is saved yet: it goes into the Outfit editor, where Save outfit writes it after the same check as any outfit.</p></div>`;
+      }
+    }
+    return `<section class="osh-imp" aria-labelledby="osh-h"><div class="w3e-sec-h"><h4 class="w3e-h" id="osh-h">Import a shared outfit</h4></div>
+      <p class="w3e-fine">Paste a code someone shared (it starts with SG1-), or open an outfit file (.sgoutfit.json). You see the outfit and what the check says before anything changes.</p>
+      ${input}${err}${prev}</section>`;
+  }
+  async function onShare(a, b) {
+    const s = slotOf(S.slot); if (!s) return;
+    const SH = window.SGOutfitShare;
+    if (!SH) { toast(T('Couldn’t load the share tools. Reload the page.'), 'error'); return; }
+    if (OSH.file !== s.file) oshReset(s.file);
+    const who = S.wd.who;
+    if (a === 'osh-copy' || a === 'osh-file') {
+      const x = oshResolve(b.dataset.key);
+      b.closest('details')?.removeAttribute('open');
+      if (!oshCan(x)) { toast(T('Only an outfit with clothes and a name can be shared.')); return; }
+      try {
+        if (a === 'osh-copy') oshClip(SH.encode(x.who, x.t.kits, x.t.label, x.t.flag || 0));
+        else { oshDownload([oshOutfit(x.who, x.t, x.name)], `${whoName(x.who)}-${x.name}`); toast(T('Outfit file saved to your downloads.'), 'ok'); }
+      } catch (e) { toast(oshSays(e.code), 'error'); }
+      return;
+    }
+    if (a === 'osh-pack') {                                    // every outfit a character's slots will hold, in one file
+      const w = b.dataset.who, rows = ofSlotPlan(s.file, w)?.rows || [];
+      const list = rows.map(r => oshResolve(`ofs:${w}:${r.slot}`)).filter(oshCan).map(x => oshOutfit(x.who, x.t, x.name));
+      if (!list.length) { toast(T('No outfits to put in a file yet.')); return; }
+      try { oshDownload(list, `${whoName(w)}-outfits`); toast(T('Outfit file saved to your downloads.'), 'ok'); } catch (e) { toast(oshSays(e.code), 'error'); }
+      return;
+    }
+    if (a === 'osh-open') { OSH.open = true; wdRender(true); $('#osh-code')?.focus({preventScroll: true}); return; }
+    if (a === 'osh-close') { oshReset(s.file); wdRender(true); $('[data-act="osh-open"]')?.focus({preventScroll: true}); return; }
+    if (a === 'osh-read') { OSH.text = $('#osh-code')?.value || OSH.text; await oshRead(s.file, who, 'code', OSH.text); return; }
+    if (a === 'osh-put') {
+      const o = oshPicked(), c = oeChar(s.file, who);
+      if (!o || !c || o.character !== who || !OSH.slot) return;
+      const n = c.slots.findIndex(sl => sl.slot === OSH.slot) + 1;
+      oeSet(s.file, who, OSH.slot, oshTarget(o));
+      (OE.sel[s.file] ||= {})[who] = OSH.slot;
+      oshReset(s.file);
+      wdRender(true);
+      toast(T(`Imported into Outfit ${n}. Check it, then press Save outfit.`), 'ok', {act: 'oe-undo', label: T('Undo')});
+      $('.w3e-save')?.scrollIntoView({block: 'nearest', behavior: motionOK() ? 'smooth' : 'auto'});
+    }
+  }
+  async function onShareChange(el) {
+    const s = slotOf(S.slot); if (!s) return;
+    if (OSH.file !== s.file) oshReset(s.file);
+    const who = S.wd.who, k = el.dataset.osh;
+    if (k === 'code') return;                                  // typed: read by Read the code
+    if (k === 'file' && el.files?.[0]) {
+      const f = el.files[0]; el.value = '';
+      if (f.size > window.SGOutfitShare.MAX_FILE) { Object.assign(OSH, {err: 'share_too_big', detail: '', list: null, check: null}); wdRender(true); $('#osh-msg')?.focus({preventScroll: true}); return; }
+      let text = '';
+      try { text = await f.text(); } catch { text = ''; }
+      await oshRead(s.file, who, 'file', text);
+      return;
+    }
+    if (k === 'pick') { OSH.pick = Number(el.value) || 0; OSH.check = null; }
+    else if (k === 'slot') OSH.slot = el.value;
+    else if (k === 'allow') OSH.allow = el.checked;
+    else return;
+    oshCheck(s.file, who);
+    wdRender(true);
+    $(`[data-osh="${k}"]${k === 'pick' ? `[value="${OSH.pick}"]` : ''}`)?.focus({preventScroll: true});
   }
   // ---- Saved outfits (engine/outfits.py): ready-made saved outfits copied into Lucia's and Jason's outfit slots (the
   // outfits of two finished saves from other players, and 18 of Lucia's and seven of Jason's tested on a PS5), and
@@ -5835,6 +6046,7 @@
       <button type="button" class="btn small quiet of-pv-btn${isOpen ? ' is-open' : ''}" data-act="of-preview" data-id="${esc(o.id)}" aria-expanded="${isOpen}">${ic('eye')}<span>${isOpen ? 'Hide preview' : 'Preview'}</span></button>
       <label class="btn small quiet of-photo-pick">${ic('image')}<span>${art ? 'Change photo' : 'Set photo'}</span><input type="file" accept="image/webp,image/png,image/jpeg,.webp,.png,.jpg,.jpeg" data-of-photo="${esc(o.id)}" class="vh"></label>
       ${art?.removable ? `<button type="button" class="btn small quiet of-photo-rm" data-act="of-art-remove" data-key="${esc(art.key)}" title="Remove photo" aria-label="Remove photo">${ic('trash')}</button>` : ''}
+      ${o.garments?.length ? oshMenu(`of:${c.key}:${o.id}`, title || `Outfit ${o.number}`) : ''}
     </div>`;
     return `<li class="of-card${checked ? ' on' : ''}${pickable ? '' : ' off'}${o.tested ? ' is-tested' : ''}${isOpen ? ' is-preview' : ''}">${preview}<label><input type="checkbox" id="${id}" data-of="${c.key}" data-id="${esc(o.id)}" ${checked ? 'checked' : ''} ${pickable ? '' : 'disabled'}
           aria-describedby="${id}-g${note ? ` ${id}-note` : ''}">
@@ -5889,7 +6101,7 @@
         <span class="of-slot-kits">${pieces}</span>
         ${r.listed === false ? '<span class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</span>' : ''}</span>
       <span class="of-slot-acts">${h.kits.length ? `<button type="button" class="btn small quiet" data-act="of-slot-preview" data-key="${esc(key)}" aria-expanded="${open}">${ic('eye')}<span>${open ? 'Hide preview' : 'Preview'}</span></button>` : ''}
-        ${ctl}</span>${preview}</li>`;
+        ${oshCan(oshResolve(`ofs:${who}:${r.slot}`)) ? oshMenu(`ofs:${who}:${r.slot}`, ofSlotNum(r)) : ''}${ctl}</span>${preview}</li>`;
   }
   // the part's page: the intro (with the car trunk tip and the Discord's outfit showcase), the room left under the game's
   // limit of 10 (and a warning when a save has 11 filled), the actions, the ready-made outfits' cards, then the occupied
@@ -5947,7 +6159,8 @@
     const plan = ofSlotPlan(s.file, who), occupied = plan ? plan.rows.filter(r => !r.empty || r.by) : [];
     const slots = occupied.length ? `<div class="of-slots"><h4>Your outfit slots</h4>
         <p class="note">Each outfit slot this save uses, numbered as in the Outfit editor (the game doesn’t list slot 6), with what it will hold when you save. Empty one to free it, or replace it with any of the saved outfits below.</p>
-        <ul class="of-slot-list" aria-label="Your outfit slots">${occupied.map(r => ofSlotRow(c, s.file, r, titleDisp, titleOf)).join('')}</ul></div>` : '';
+        <ul class="of-slot-list" aria-label="Your outfit slots">${occupied.map(r => ofSlotRow(c, s.file, r, titleDisp, titleOf)).join('')}</ul>
+        <div class="row"><button type="button" class="btn small quiet" data-act="osh-pack" data-who="${who}">${ic('download')}<span>${esc(`Download ${whoName(who)}’s outfits as one file`)}</span></button></div></div>` : '';
     const artCount = Object.keys(S.outfitArt?.items || {}).length + Object.keys(ART.outfits || {}).length;
     const artTip = `<details class="of-art-tip"><summary>${ic('image')}<span>Local outfit screenshots</span><span class="ga-flag" data-no-i18n>${nf.format(artCount)}</span></summary>
       <div class="of-art-tip-body">
@@ -12149,6 +12362,7 @@
     if (a.startsWith('of-')) { onOutfits(a, b); return; }
     if (a.startsWith('eq-')) { onEquip(a, b); return; }
     if (a.startsWith('oe-')) { onOutfitEditor(a, b); return; }
+    if (a.startsWith('osh-')) { onShare(a, b); return; }
     if (a === 'guns-complete' || a === 'guns-complete-clear') {
       const s = slotOf(S.slot), d = draftOf(s.file), chars = S.detail[s.file]?.guns?.characters || [];
       for (const k of ARMORY) setArmory(d, k, a === 'guns-complete' && k !== 'named');
@@ -12728,6 +12942,7 @@
 
   document.addEventListener('input', e => {
     const el = e.target;
+    if (el.dataset.osh === 'code') OSH.text = el.value;         // Import a shared outfit: kept across redraws, read by Read the code
     if (el.dataset.edit && el.type !== 'checkbox') onEdit(el);
     if (el.dataset.world) onWorld(el);
     if (el.dataset.tp) onTeleport(el);
@@ -12803,6 +13018,7 @@
     if (el.dataset.ofPhoto !== undefined && el.files?.[0]) { oaUpload(el.dataset.ofPhoto, el.files[0]); el.value = ''; return; }
     if (el.dataset.ofSlot !== undefined) onOutfitSlot(el);
     if (el.dataset.oe !== undefined) onOutfitEditorChange(el);
+    if (el.dataset.osh !== undefined) onShareChange(el);
     if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays
     if (el.dataset.shStyle !== undefined || el.dataset.shColour !== undefined || el.dataset.shRepair !== undefined) onStoryHair(el);   // Story hairstyles (Lucia)
     if (el.dataset.tt !== undefined) onTattoo(el);   // Tattoos the parlours no longer sell (Jason)
