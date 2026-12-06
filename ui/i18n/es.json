@@ -4948,5 +4948,7 @@
 "Turbo": "Turbo",
 "Transmission": "Transmisión",
 "Nitrous": "Nitro",
-"This save doesn’t own that garage yet. Pick a spot in a garage it owns, or a car to replace.": "Esta partida aún no tiene ese garaje. Elige una plaza en un garaje que tenga, o un coche que reemplazar."
+"This save doesn’t own that garage yet. Pick a spot in a garage it owns, or a car to replace.": "Esta partida aún no tiene ese garaje. Elige una plaza en un garaje que tenga, o un coche que reemplazar.",
+"A shared car carries something that isn’t a car part, such as a gun, a garment or another vehicle, so it wasn’t added.": "Un coche compartido lleva algo que no es una pieza de coche, como un arma, una prenda u otro vehículo, así que no se añadió.",
+"This car carries something that isn’t a car part, such as a gun, a garment or another vehicle, so it can’t be added.": "Este coche lleva algo que no es una pieza de coche, como un arma, una prenda u otro vehículo, así que no se puede añadir."
 }

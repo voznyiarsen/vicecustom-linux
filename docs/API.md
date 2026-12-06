@@ -2263,6 +2263,7 @@ then writes only that row's flag. An equip is refused with `kept_elsewhere` as b
   `appName`, `name`, `words`, `rows`, `parts` (mod slots the parts fill), `installed`, `upgrades`, `trunk`), `check` the
   catalogue's view (`label`, `class`, `tag`, `variant` (a standout or look the preset names), `edition`) and `refused`
   what Save Garage refuses it with against this save (`share_edition_missing`, `share_tracker`, `share_wrong_part`,
+  `share_foreign_row`,
   `model_held_back`, `share_edition_car`, ...). With `"target": {"spot": "<spot id>"}` or `{"replace": "<car>"}` (and
   optionally `"plate"` and `"name"`) and one car, `trial` is the whole Garage edit tried on the save, `{log}` or
   `{refused, detail}`; nothing is kept. The page then sends the car as a `shared` Garage edit (below).

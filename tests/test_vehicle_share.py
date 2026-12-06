@@ -58,7 +58,7 @@ def err(fn, *a, **k):
 
 
 def car_save(words=None, plate=b'GT3  RSS', name=(DREAM, CAR), preset=0x25fd8a86, extra=(), tracker=True, cargo=True,
-             second='comet7'):
+             second='comet7', paint_qty=1):
     """A garage with a modded Chavos XS at spot 0 (key 1001: a name, a preset, mod rows, a tracker row, a trunk with a
     bag in it), a Comet S2 at spot 1 (key 1002) and spot 2 free."""
     kids = [TRUNK, TURBO_ROW, WEAR, PAINT, ODD] + ([TRACKER_ROW] if tracker else []) + list(extra)
@@ -76,7 +76,7 @@ def car_save(words=None, plate=b'GT3  RSS', name=(DREAM, CAR), preset=0x25fd8a86
     sl = main[g.S]['$data']
     pw = sl.index(WEAR[0])
     main[g.F][pw] = True                                       # an equipped row
-    main[g.Q]['$data'][sl.index(PAINT[0])] = 3                 # a quantity other than 1
+    main[g.Q]['$data'][sl.index(PAINT[0])] = paint_qty         # 3: a quantity other than 1 (the code carries it; an import refuses it)
     if cargo:                                                  # a bag in the trunk: cargo, not shared
         parents = inv[money.K_PARENTS]['$data']
         tg = main[g.G]['$data'][sl.index(TRUNK[0])]
@@ -335,7 +335,7 @@ class ExportImport(unittest.TestCase):
         return vs.export(b, key, parking=True, **k)
 
     def test_export_drops_tracker_cargo_and_keeps_the_rest(self):
-        x = vs.export(self.b, '00001001')
+        x = vs.export(car_save(paint_qty=3), '00001001')
         car = x['car']
         self.assertEqual(car['name'], ['18da80ad', 'f476ce8c'])
         self.assertEqual(x['appName'], 'Dream Car')
@@ -504,6 +504,27 @@ class ExportImport(unittest.TestCase):
         self.assertEqual(go(car(words=x['car']['words'] + ['%08x' % foreign])), 'share_wrong_part')
         other_slot = '%08x' % (g.J('slotid_vmod_comet7_base_bumper_f') & M32)
         self.assertEqual(go(car(rows=x['car']['rows'] + [['00000077', other_slot, False, 1]])), 'share_wrong_part')
+        # ROWS UNDER A CAR: a row that is no car's (a gun or garment, another vehicle, a count other than 1, a trunk or
+        # registration row that isn't one) is refused, whatever the code says
+        import itemcatalog as ic
+        gun = next(i['id'] for i in ic.ITEMS if i['k'] == 'weapon')
+        garment = next(i for i in ic.ITEMS if i['k'] == 'clothing')
+        rows = x['car']['rows']
+        for bad in ([gun, '0badc0d1', False, 1], ['%08x' % g.MODELS[H['comet7']]['item'], '0badc0d1', False, 1],
+                    ['0badf00e', garment['s'], False, 1], ['0badf00e', '0badc0d1', False, 2],
+                    [garment['id'], '0badc0d1', False, 1], ['0badf00e', '%08x' % g.S_REGISTRATION, True, 1],
+                    ['%08x' % g.REGISTRATION_ITEM, '%08x' % g.S_REGISTRATION, False, 1],
+                    ['%08x' % g.REGISTRATION_ITEM, '0badc0d1', True, 1]):
+            self.assertEqual(go(car(rows=rows + [bad])), 'share_foreign_row', bad)
+        trunk = next(i for i, r in enumerate(rows) if r[1] == '%08x' % g.S_TRUNK)
+        for bad in (['0badf00e', '%08x' % g.S_TRUNK, False, 1], [rows[trunk][0], '%08x' % g.S_TRUNK, True, 1]):
+            self.assertEqual(go(car(rows=rows[:trunk] + [bad] + rows[trunk + 1:])), 'share_foreign_row', bad)
+        self.assertEqual(go(car(rows=rows + [[rows[trunk][0], '0badc0d1', False, 1]])), 'share_foreign_row')
+        self.assertEqual(go({'code': vs.export(car_save(paint_qty=3), '00001001')['code']}), 'share_foreign_row')
+        # the registration row the game writes under the edition cars, and a trunk of size 10 (a game-written Toros)
+        ok = rows[:trunk] + [['%08x' % (g.J('vehicle_trunk_storage_10') & M32), '%08x' % g.S_TRUNK, False, 1]] + \
+            rows[trunk + 1:] + [['%08x' % g.REGISTRATION_ITEM, '%08x' % g.S_REGISTRATION, True, 1]]
+        self.assertIsNone(vs.catalogue_check(vs.check_car(dict(x['car'], rows=ok)))['variant'])
         # a shared rim or tow hitch of another model is no sign of a wrong code (the owner's cars carry them)
         rim = next(w for mh, sl in gm.MODS.items() if mh != H['chavosxs'] and 'rims' in sl for w in gm.words(sl['rims'][0])
                    if w not in vs._own_words(H['chavosxs']))
@@ -613,6 +634,7 @@ class Api(unittest.TestCase):
         js = (ROOT / 'ui' / 'app.js').read_text('utf-8')
         codes = set(re.findall(r"_err\('([a-z_]+)'", src))
         self.assertIn('share_wrong_part', codes)
+        self.assertIn('share_foreign_row', codes)
         for c in codes:
             self.assertIn('save_%s:' % c, js, c)
 

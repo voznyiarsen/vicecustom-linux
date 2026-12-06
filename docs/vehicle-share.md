@@ -161,6 +161,11 @@ A code or a file comes from someone else, so it never goes into a save directly:
    - `share_tracker`: a tracker word, the non-spawnable marker, or a tracker row;
    - `share_wrong_part`: a body part Save Garage knows only for other models (not a rim, livery, aerial or tow hitch,
      which the game shares between models), or a row at another model's part slot;
+   - `share_foreign_row`: a row under the car that is no car's own row: a quantity other than 1, an item or slot of
+     the Wardrobe and gear catalogue (a gun, a garment, a gun part), another vehicle's item, or a trunk or registration
+     row that isn't one (a trunk is a `vehicle_trunk_storage_<n>` item, not equipped; a registration is the game's
+     registration item, equipped). Every row under the 85 game-written cars Save Garage was checked against (6 Dec
+     2026, 2,076 rows) keeps these rules;
    - everything the Garage's add refuses: `no_free_spot`, `spot_taken`, `vehicle_limit`, `item_limit`, ...
 4. The player picks a free spot or a car to replace (optionally a new plate and app name), and the car goes into the
    pending changes as a Garage edit, `"shared"`, written with the next save like every other edit: **experimental**

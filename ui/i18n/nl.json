@@ -4948,5 +4948,7 @@
 "Turbo": "Turbo",
 "Transmission": "Transmissie",
 "Nitrous": "Nitro",
-"This save doesn’t own that garage yet. Pick a spot in a garage it owns, or a car to replace.": "Deze savegame heeft die garage nog niet. Kies een plek in een garage die hij wel heeft, of een auto om te vervangen."
+"This save doesn’t own that garage yet. Pick a spot in a garage it owns, or a car to replace.": "Deze savegame heeft die garage nog niet. Kies een plek in een garage die hij wel heeft, of een auto om te vervangen.",
+"A shared car carries something that isn’t a car part, such as a gun, a garment or another vehicle, so it wasn’t added.": "Een gedeelde auto bevat iets dat geen auto-onderdeel is, zoals een wapen, een kledingstuk of een ander voertuig, dus hij is niet toegevoegd.",
+"This car carries something that isn’t a car part, such as a gun, a garment or another vehicle, so it can’t be added.": "Deze auto bevat iets dat geen auto-onderdeel is, zoals een wapen, een kledingstuk of een ander voertuig, dus hij kan niet worden toegevoegd."
 }

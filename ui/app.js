@@ -290,6 +290,7 @@
     save_share_edition_missing: 'A shared car comes with an edition this save doesn’t have, so it wasn’t added.',
     save_share_tracker: 'A shared car carries a tracker. Save Garage never writes trackers, so it wasn’t added.',
     save_share_wrong_part: 'A shared car has a part Save Garage knows only on other models, so it wasn’t added.',
+    save_share_foreign_row: 'A shared car carries something that isn’t a car part, such as a gun, a garment or another vehicle, so it wasn’t added.',
     save_share_unsupported: 'A shared car holds something a vehicle code can’t carry.',
     save_share_not_parked: 'Only a car parked in a garage spot can be shared.',
     save_share_no_record: 'That car has no parts record yet, so it can’t be shared.',
@@ -7085,6 +7086,7 @@
     share_edition_missing: 'This car comes with a game edition this save doesn’t have.',
     share_tracker: 'This car carries a tracker. Save Garage never writes trackers, so it can’t go in.',
     share_wrong_part: 'This car has a part Save Garage knows only on other models. The code may be damaged, or made for another car.',
+    share_foreign_row: 'This car carries something that isn’t a car part, such as a gun, a garment or another vehicle, so it can’t be added.',
     share_not_parked: 'Only a car parked in a garage spot can be shared. Park it in a garage in the game first.',
     // the list's own reason for an edition car in its edition garage (the engine says share_not_parked, detail exclusive)
     share_edition_spot: 'An edition car in its edition garage isn’t shared.',

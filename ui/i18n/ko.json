@@ -4948,5 +4948,7 @@
 "Turbo": "터보",
 "Transmission": "변속기",
 "Nitrous": "니트로",
-"This save doesn’t own that garage yet. Pick a spot in a garage it owns, or a car to replace.": "이 세이브는 아직 그 차고를 갖고 있지 않아요. 갖고 있는 차고의 자리나 바꿀 차를 고르세요."
+"This save doesn’t own that garage yet. Pick a spot in a garage it owns, or a car to replace.": "이 세이브는 아직 그 차고를 갖고 있지 않아요. 갖고 있는 차고의 자리나 바꿀 차를 고르세요.",
+"A shared car carries something that isn’t a car part, such as a gun, a garment or another vehicle, so it wasn’t added.": "공유받은 차에 총, 옷, 다른 차량처럼 차 부품이 아닌 것이 들어 있어서 추가하지 않았어요.",
+"This car carries something that isn’t a car part, such as a gun, a garment or another vehicle, so it can’t be added.": "이 차에는 총, 옷, 다른 차량처럼 차 부품이 아닌 것이 들어 있어서 추가할 수 없어요."
 }

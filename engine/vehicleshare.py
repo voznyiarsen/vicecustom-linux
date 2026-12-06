@@ -1,7 +1,7 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Vehicle share codes and vehicle files (Save Garage feature module, the Garage's Share and Import a shared car;
-EXPERIMENTAL, NOT TESTED ON A PS5): one parked car as a text code to paste in a chat, or several as a .sgvehicle.json
-file. Modelled on the outfit share codes (outfitshare.py, docs/outfit-share.md); docs/vehicle-share.md has the format
+EXPERIMENTAL, two cars tested on one PS5: see TESTED): one parked car as a text code to paste in a chat, or several as a
+.sgvehicle.json file. Modelled on the outfit share codes (outfitshare.py, docs/outfit-share.md); docs/vehicle-share.md has the format
 for other tools. Nothing here writes a save: a shared car goes in through the Garage's normal edit (garage.apply,
 "shared"), with the add path's checks, fresh identities, and the read-back check of every other Garage edit.
 
@@ -38,7 +38,8 @@ UNTRUSTED INPUT (codes and files come from other people)
   Read strictly: a size limit first, only the fields above, hashes as exactly 8 hex digits, at most 1,024 words and 256
   rows, no 0 or ffffffff word, each word once, each row slot once and no garage or property slot, quantities 1 to
   65,535, a name only from the game's 119 words, a plate only in the game's characters.
-  check() then holds the car against Save Garage's catalogue and the save it would go into.
+  catalogue_check() then holds the car against Save Garage's catalogue (a row under the car must be a car's own row:
+  ROWS UNDER A CAR at _rows_check) and preview() and the Garage edit against the save it would go into.
 
 REFUSED (FeatureError, .detail says more where it helps)
   share_empty, share_too_long, share_not_code, share_outfit_code (an outfit code: Outfit editor's Import), share_version,
@@ -46,7 +47,9 @@ REFUSED (FeatureError, .detail says more where it helps)
   share_bad_file, share_too_big, share_base_changed (made from a build this Save Garage has differently),
   share_unknown_model, model_held_back, share_edition_car (an edition car: the Garage's Edition cars add those),
   share_edition_missing (a car of an edition this save doesn't have), share_tracker (a tracker word or row),
-  share_wrong_part (a body part Save Garage knows only for other models, or another model's part slot).
+  share_wrong_part (a body part Save Garage knows only for other models, or another model's part slot),
+  share_foreign_row (a row under the car that is no car's: quantity not 1, a catalogue item or slot, another vehicle,
+  a trunk or registration row that isn't one; ROWS UNDER A CAR at _rows_check).
   Export: stale_item (no car with that key), share_not_parked (not in a garage spot: out in the world, a personal or
   phone-list car, impounded, an edition car), read_only (a story car in a safehouse's parking, a record that isn't the
   row's model), vehicle_active (the car the game tracks as driven), share_no_record (no record of its own),
@@ -724,6 +727,39 @@ def _vmod_owner():
     return invrepair._vmod_slots()
 
 
+# rows under a car (ROWS UNDER A CAR): every row under a car of the 85 game-written cars of the owner's and players' saves
+# (2,076 rows, 6 Dec 2026) has quantity 1 and is a car part, wear, trunk or registration row; none is an item the
+# Wardrobe, gear or guns catalogue knows or another vehicle. A code is written by anyone, so a row that isn't that
+# shape (a gun, a garment, a car under a car, 65,535 of anything) is refused before it can reach a save.
+TRUNK_ITEMS = frozenset(J('vehicle_trunk_storage_%d' % n) & M32 for n in range(1, 17))   # sizes 2 to 10 seen
+_FOREIGN = None
+
+
+def _foreign():
+    """(items, slots) that are never a row under a car: every item and slot of the Wardrobe and gear catalogue
+    (garments, guns, gun parts, kits, cosmetics), and every vehicle's own item (a car under a car)."""
+    global _FOREIGN
+    if _FOREIGN is None:
+        import garagepolice as gp
+        import itemcatalog as ic
+        items = {int(x['id'], 16) for x in ic.ITEMS} | {x['item'] & M32 for x in g.MODELS.values()} | \
+            {x & M32 for x in gp.POLICE_ITEMS}
+        slots = {int(x['s'], 16) for x in ic.ITEMS if x.get('s')}
+        _FOREIGN = (frozenset(items), frozenset(slots))
+    return _FOREIGN
+
+
+def _rows_check(rows):
+    """Raises share_foreign_row for a row under the car that isn't a car's own row (ROWS UNDER A CAR)."""
+    items, slots = _foreign()
+    for it, sl, eq, qty in rows:
+        if qty != 1 or it in items or sl in slots \
+                or (sl == g.S_TRUNK and (it not in TRUNK_ITEMS or eq)) \
+                or (sl == g.S_REGISTRATION and (it != g.REGISTRATION_ITEM or not eq)) \
+                or (it in TRUNK_ITEMS and sl != g.S_TRUNK) or (it == g.REGISTRATION_ITEM and sl != g.S_REGISTRATION):
+            raise _err('share_foreign_row', '%s at %s' % (_h(it), _h(sl)))
+
+
 def has_edition(v, edition):
     """True when the save holds a car or the garage of the edition named (an EDITIONS car of it, or its garage)."""
     for mh, e in g.EDITIONS.items():
@@ -761,6 +797,7 @@ def catalogue_check(car):
     for it, sl, _, _ in rows:
         if sl in vmod and vmod[sl] != m['item']:
             raise _err('share_wrong_part', _h(sl))
+    _rows_check(rows)
     preset = int(car['preset'], 16)
     so = sd.RECIPES.get((mh, preset)) or gl.LOOKS.get((mh, preset))
     return {'model': car['model'], 'label': g.model_label(mh), 'class': m['class'], 'tag': m['tag'],
