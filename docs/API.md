@@ -219,6 +219,10 @@ character has no row of that gun, so the gun is added first by its recipe, and `
 gun in the gun's kit slot (1, not equipped, the finish in use stays as it is), the way a save holds one found in the
 game, and makes it equippable (state 15, as for any owned variant). A kit the character has is skipped; one that isn't
 offered refuses with `not_offered`.
+**Not working yet (1.52.0):** on a PS5 a Little Friend W-10 added this way didn't show up in the game, so `guns` has
+`"legendaryWorking": false`, every character's `legendary` list is empty (`legendaryOwned` still lists the found ones),
+`"all"` adds nothing and a kit named by id refuses with `not_offered`, until a game-written save shows what else the game
+writes for a picked-up ex-con weapon.
 
 Every guns edit, and every save edit as a whole (`/api/patch`, except one with Save data `raw` values), is checked
 afterwards against what the characters held before: every weapon row, kit, part and camo under the weapon container must

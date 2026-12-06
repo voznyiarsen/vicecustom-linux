@@ -4601,5 +4601,7 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "衣装 {0} にインポートしました。確認してから「衣装を保存」を押してください。",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "この衣装を、チャットに貼れるコードかファイルとして共有します。他の人のコードやファイルは、衣装の上にある「共有された衣装をインポート」から入れます。",
 "Download Lucia’s outfits as one file": "Lucia の衣装を1つのファイルでダウンロード",
-"Download Jason’s outfits as one file": "Jason の衣装を1つのファイルでダウンロード"
+"Download Jason’s outfits as one file": "Jason の衣装を1つのファイルでダウンロード",
+"Not working yet": "まだ動作しません",
+"Not offered for now. In a PS5 test, a Little Friend W-{0} added this way didn’t show up in the game, so the game needs something more that isn’t known yet. Legendary weapons you found yourself are never changed or removed.": "現在は提供していません。PS5でのテストで、この方法で追加したLittle Friend W-{0}がゲーム内に表示されなかったため、ゲームにはまだ分かっていない何かが必要です。自分で見つけた伝説の武器が変更・削除されることはありません。"
 }
