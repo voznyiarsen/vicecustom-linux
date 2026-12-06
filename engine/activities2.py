@@ -466,7 +466,7 @@ def _places(pool):
     RANGE_PLACES for a shooting-range course at gold."""
     return POOL_PLACES.get(pool, PLACES)
 
-RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (0x9caae678, None), (0xf1ce4060, None),
+RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (0x9caae678, None), ('gellhornracewayambienttimetrial', 'Gellhorn Raceway time trial'),
                    ('gellhornracewaydragstrip', 'Gellhorn Raceway drag strip'), ('mountkalagadownhillmtb', 'Mount Kalaga downhill MTB'),
                    ('hamletbackyardbmx', 'Hamlet backyard BMX'), (0x5d16f293, None),
                    ('mudclubairtime', 'Mud Club air time'), ('mudclubhillclimb', 'Mud Club hill climb'),
@@ -484,7 +484,11 @@ RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (
 # On a PS5 (sauronshotdogs, 1.51.0's Apply again, issue #117, 6 Dec 2026) the map still showed the Motocross Stunt Run,
 # the BMX Stunt Run and the Cycling Trial as not done or at bronze or silver: probably among the challenges whose medal
 # int key isn't known, so nothing is raised for them. Not working for those yet.
-RACE_MEDAL_INT = {0x5f1c728d: 0xe833ba3a, 0x9caae678: 0xe12a0d32, 0xf1ce4060: 0x7cb93563,
+# The Gellhorn Raceway time trial (f1ce4060 is joaat 'gellhornracewayambienttimetrial'): its best time int is 3740a1c1
+# and its medal int 7cb93563. dewrano (Discord, 6 Dec 2026) set both by hand on a PS5 save: on loading, the game said
+# "Map updated" and the race showed the new time and medal in both Stats and the map, so this is the mechanism the map
+# reads (tested on a PS5 for this challenge).
+RACE_MEDAL_INT = {0x5f1c728d: 0xe833ba3a, 0x9caae678: 0xe12a0d32, 'gellhornracewayambienttimetrial': 0x7cb93563,
                   'gellhornracewaydragstrip': 0xc346c9d9, 'mudclubairtime': 0xc36ba446, 'mudclubhillclimb': 0xb0084465,
                   'mudclubswamprun': 0x1374efb3, 'mudclubdragstrip': 0x6b2c8da5}
 MEDAL_INT_GOLD = 3

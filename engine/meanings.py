@@ -87,7 +87,7 @@ QUALIFIER = {
     0xe35c2fcd: 'Unidentified DeZombifier challenge',
     0xec650ccf: 'Unidentified food or drink',
     0xef63bc28: 'Unidentified ammo type',
-    0xf1ce4060: 'Unidentified time trial',
+    0xf1ce4060: 'Gellhorn Raceway time trial',
     0xf7bed7e4: 'All targets (people and animals)',
     0xf90bea73: 'Unidentified DeZombifier challenge',
     0xfa9776a4: 'Unidentified vehicle make',

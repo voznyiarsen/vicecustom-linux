@@ -28,7 +28,7 @@ def ints(b):
 
 class MedalInts(unittest.TestCase):
     def test_raises_only_known_ints_below_gold(self):
-        gell, f1 = A.RACE_MEDAL_INT['gellhornracewaydragstrip'], A.RACE_MEDAL_INT[0xf1ce4060]
+        gell, f1 = A.RACE_MEDAL_INT['gellhornracewaydragstrip'], A.RACE_MEDAL_INT['gellhornracewayambienttimetrial']
         t = persistent([(0x88bf5d7b, 11196), (gell, 2), (f1, 3), (0x12345678, 1), (0xd50b94ee, 858941160)])
         new, n = A._medal_ints(t)
         self.assertEqual(n, 1)
