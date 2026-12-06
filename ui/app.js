@@ -364,7 +364,7 @@
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
     preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, garments: null, outfitArt: null,
     wd: {who: 'lucia', sub: 'clothing', cat: 'tops', gearCat: 'weapons', q: '', gun: null, partKind: '', game: false, story: false, watch: false, view: 'grid', ofQ: '', ofFilter: 'all', ofOpen: {}, limit: 120},
-    garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: false, target: null, replaceFor: null, open: {},
+    garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: null, target: null, replaceFor: null, open: {},
                      sub: 'mine', mineQ: '', garageKey: '', looseFilter: '', propFilter: 'all',
                      pol: {group: '', sel: null, want: false, tier: null, lights: true, cfg: {}, paint: {}},
                      ge: {sel: '', want: false, tier: null, cfg: {}, paint: {}, look: {}, tint: {}}},
@@ -5712,7 +5712,17 @@
   const gaPropIn = p => gaPropTitle(p).replace('class="nm"', 'class="ga-pn"');
   // the same as one line of text for a select's options (no markup there; T() translates the word now)
   const gaPropText = p => gaPropName(p) || `${T(['garage', 'unavailable'].includes(p?.kind) ? 'Garage' : 'Property')} ${p?.id || ''}`;
-  const gaExpOn = file => S.ga.exp || gaNeedsExp(file);
+  // the Experimental switch stays as it was set, across saves and when the page loads again (kept in this browser)
+  const GA_EXP_KEY = 'sg-garage-experimental';
+  function gaExpSaved() {
+    if (S.ga.exp == null) { try { S.ga.exp = localStorage.getItem(GA_EXP_KEY) === '1'; } catch { S.ga.exp = false; } }
+    return S.ga.exp;
+  }
+  function gaExpSet(on) {
+    S.ga.exp = on;
+    try { localStorage.setItem(GA_EXP_KEY, on ? '1' : '0'); } catch { /* this page only */ }
+  }
+  const gaExpOn = file => gaExpSaved() || gaNeedsExp(file);
   function gaNeedsExp(file) {
     const G = S.garage[file], g = gaDraft(file);
     if (Object.values(g.add).some(a => a.standout || /:ambient:/.test(a.spot || ''))) return true;
@@ -7416,7 +7426,7 @@
       const a = g.add[d.gaPolice];
       if (a) { if (el.value === 'police') { a.police = true; a.record = 'donor'; } else delete a.police; }   // a police look is its record
     } else if (d.gaGive !== undefined) gaGive(s.file, d.gaGive, el.checked);
-    else if (d.gaExp !== undefined) { if (el.checked) S.ga.exp = true; else gaExpOff(s.file); }
+    else if (d.gaExp !== undefined) { if (el.checked) gaExpSet(true); else gaExpOff(s.file); }
     else if (d.gaTracker !== undefined) { if (el.checked) g.tracker = true; else delete g.tracker; }   // garage.py TRACKER REMOVAL
     else if (d.gaUp !== undefined) {
       const k = d.gaUp, id = d.gaUpId, cur = new Set(g.upgrades[k] || []);
@@ -7626,7 +7636,7 @@
     }
     for (const [spot, r] of Object.entries(g.replace || {})) { const m = X.byId.get(r.model); if (gaBare(m) || (m && m.tag === 'garage_unseen' && !m.special && !r.police)) delete g.replace[spot]; }
     g.mods = {};
-    S.ga.exp = false;
+    gaExpSet(false);
     gaTidy(file);
   }
   // the review list's lines for the garage picks (in English, as the review keeps the game's names)
@@ -7880,11 +7890,24 @@
     if (on) g.add(group); else g.delete(group);
     if (g.size) d.compendium = {groups: [...g]}; else delete d.compendium;
   }
+  // Completion's "Include experiments", per save: as it was set (kept in this browser, by the save's file), and on while the
+  // draft holds an experimental pick (one saved before, say), so it never reads off over picks it shows
+  const COMP_EXP_KEY = 'sg-completion-experimental';
+  const compExpKept = () => { try { const m = JSON.parse(localStorage.getItem(COMP_EXP_KEY) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
+  function compExpOn(file) {
+    if (!(file in S.compExp)) S.compExp[file] = !!compExpKept()[file];
+    const c = S.drafts[file]?.completion;
+    return S.compExp[file] || !!(c?.sidemissions?.experimental || c?.gangs?.experimental);
+  }
+  function compExpSet(file, on) {
+    S.compExp[file] = on;
+    try { const m = compExpKept(); if (on) m[file] = 1; else delete m[file]; localStorage.setItem(COMP_EXP_KEY, JSON.stringify(m)); } catch { /* this page only */ }
+  }
   // counter-only parts (optional tasks, gang operations): the counter and the percentage, no records (tasks.py, gangs.py)
   // the experimental gang clear's picks (location ids), next to a counter pick of the gangs line; quiet: no re-render
   function setGangClear(file, ids, quiet) {
     const d = draftOf(file).completion, counter = !!d.gangs?.counter_only;
-    if (ids.length && S.compExp[file]) d.gangs = {...(counter ? {counter_only: true} : {}), clear_found: ids, experimental: true};
+    if (ids.length && compExpOn(file)) d.gangs = {...(counter ? {counter_only: true} : {}), clear_found: ids, experimental: true};
     else if (counter) d.gangs = {counter_only: true};
     else delete d.gangs;
     if (!quiet) { S.mainKey = ''; renderMain(); }
@@ -8011,7 +8034,7 @@
     const pct = v => v == null ? '–' : `${nf2.format(v)}%`;
     const w = v => `${Math.max(0, Math.min(100, v || 0))}%`;
     const failed = P.data && !P.data.ok && !P.busy ? (P.data.failed || []) : [];
-    const exp = !!S.compExp[s.file];
+    const exp = compExpOn(s.file);
     return `<div class="comp-summary">
         <div class="nums">
           <div><span class="lbl">100% completion now</span><span class="big">${pct(now)}</span></div>
@@ -8241,7 +8264,7 @@
   const GC_WHY = {not_found: n => `${n} not found yet`, items_left: n => `${n} with an item you’ve seen there not taken yet`,
                   no_record: n => `${n} the game has no record of yet`, out_of_step: n => `${n} whose records don’t agree`};
   function gangClear(s) {
-    const g = S.comp[s.file].gangs, exp = !!S.compExp[s.file], picked = new Set(draftOf(s.file).completion.gangs?.clear_found || []);
+    const g = S.comp[s.file].gangs, exp = compExpOn(s.file), picked = new Set(draftOf(s.file).completion.gangs?.clear_found || []);
     const byGang = Object.fromEntries((g.gangs || []).map(x => [x.key, x.name]));
     const locs = (g.locations || []).filter(x => !x.cleared), offered = locs.filter(x => x.canClear);
     const held = {};
@@ -8271,7 +8294,7 @@
     const C = S.comp[s.file]?.sidemissions;
     if (!C) return '<p class="note">Not available for this save.</p>';
     const n = k => nf.format(C.count?.[k] || 0);
-    const exp = !!S.compExp[s.file], pick = draftOf(s.file).completion.sidemissions, picked = new Set(pick?.tasks || []);
+    const exp = compExpOn(s.file), pick = draftOf(s.file).completion.sidemissions, picked = new Set(pick?.tasks || []);
     const offered = (C.tasks || []).filter(x => x.state === 'offered');
     const head = `<div class="section-head"><h3>Record optional tasks as done</h3>${riskTag('nexus')}
         <p>Marks optional tasks this save has on offer as done, the way the game records a finished one: the task’s record, its objective and its map pin. Each one counts towards OPTIONAL TASKS COMPLETED.</p>
@@ -10807,7 +10830,7 @@
     const a = b.dataset.act;
     if (a === 'deleted') { S.deleted = b.checked; const up = $('[data-act="upload"]'); if (up) up.disabled = !((S.deleted || S.overwrite) && !running()); return; }
     if (a === 'pick-exp') {
-      S.compExp[S.slot] = b.checked;
+      compExpSet(S.slot, b.checked);
       if (!b.checked && draftOf(S.slot).completion.sidemissions) { delete draftOf(S.slot).completion.sidemissions; renderPending(); renderCounts(); }
       if (!b.checked && draftOf(S.slot).completion.gangs?.clear_found) { setGangClear(S.slot, [], true); }
       if (S.comp[S.slot]?.sidemissions || S.comp[S.slot]?.gangs) { S.mainKey = ''; renderMain(); $('[data-act="pick-exp"]')?.focus(); }
@@ -11077,7 +11100,7 @@
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
-    if (a === 'pick-all') { pickEverything(S.slot, !!S.compExp[S.slot]); return; }
+    if (a === 'pick-all') { pickEverything(S.slot, compExpOn(S.slot)); return; }
     if (a === 'pick-none') { clearPicks(S.slot); return; }
     if (a === 'trophy-set') {
       const file = S.slot, t = (S.trophies[file]?.trophies || []).find(x => x.id === b.dataset.id);
@@ -11093,7 +11116,7 @@
     if (a === 'ot-all' || a === 'ot-none') {
       const s = slotOf(S.slot), d = draftOf(s.file).completion, C = S.comp[s.file]?.sidemissions;
       const ids = a === 'ot-all' ? (C?.tasks || []).filter(x => x.state === 'offered').map(x => x.id) : [];
-      if (ids.length && S.compExp[s.file]) d.sidemissions = {experimental: true, tasks: ids};
+      if (ids.length && compExpOn(s.file)) d.sidemissions = {experimental: true, tasks: ids};
       else delete d.sidemissions;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
@@ -11897,7 +11920,7 @@
     if (el.dataset.otTask !== undefined && el.type === 'checkbox') {   // one optional task in or out (sidemissions.py)
       const s = slotOf(S.slot), d = draftOf(s.file).completion, cur = new Set(d.sidemissions?.tasks || []);
       if (el.checked) cur.add(el.dataset.otTask); else cur.delete(el.dataset.otTask);
-      if (cur.size && S.compExp[s.file]) d.sidemissions = {experimental: true, tasks: [...cur]};
+      if (cur.size && compExpOn(s.file)) d.sidemissions = {experimental: true, tasks: [...cur]};
       else delete d.sidemissions;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       $(`[data-ot-task="${CSS.escape(el.dataset.otTask)}"]`)?.focus();
