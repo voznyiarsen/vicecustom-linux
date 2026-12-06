@@ -4538,5 +4538,20 @@
 "Added {0}. No free spot for the other {1}.": "{0}대를 추가했어요. 나머지 {1}대는 빈자리가 없어요.",
 "{0} added to Cars to add.": "{0}을(를) 추가할 차에 넣었어요.",
 "No room: the phone lists at most {0} vehicles.": "자리가 없어요: 휴대폰은 차량을 최대 {0}대까지 보여줘요.",
-"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "경찰 외형은 Tempesta, ’{0} Buffalo, Lowline만 가능해요."
+"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "경찰 외형은 Tempesta, ’{0} Buffalo, Lowline만 가능해요.",
+"Your earlier clothing edit isn’t in these saves": "이전에 한 옷 편집이 이 세이브에 없어요",
+"Your earlier clothing edit is in another save": "이전에 한 옷 편집이 다른 세이브에 있어요",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage가 이전 다운로드에서 세이브에 옷을 추가했지만, 이번에 PS5가 보낸 세이브 중 어디에도 그 옷이 없어요. 그래서 어떤 세이브를 불러와도 게임에 보이지 않아요.",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage가 이전 다운로드에서 세이브에 옷을 추가했어요. 그 세이브에는 지금 없지만 다른 세이브에 있어요. 게임의 ‘Load Game’(불러오기)에서 그 세이브를 불러오세요.",
+"Edited:": "편집한 세이브:",
+"in the download of": "다운로드 날짜:",
+"Has the clothes now:": "지금 옷이 있는 세이브:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "보통은 되돌려 보내기가 끝나지 않았거나, PS Plus 자동 동기화가 예전 사본을 되돌렸거나, 다른 세이브(예: 다른 사람의 세이브)로 바뀐 경우예요.",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "고치려면 ‘이전 다운로드’에서 그 다운로드를 열어 편집한 세이브를 다시 보내거나, 지금 플레이하는 세이브에서 다시 편집하세요. 그다음 그 세이브를 ‘Continue’(이어하기)가 아니라 ‘Load Game’(불러오기)에서 불러오세요.",
+"If you put the original back on purpose, you can ignore this.": "일부러 원본을 되돌렸다면 이 내용은 무시해도 돼요.",
+"Hide this": "숨기기",
+"Allow more than {0} (experimental)": "{0} 초과 허용(실험적)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "{0}을(를) 넘는 금액은 BuckMe 한도의 절반보다 큰 금액으로 나뉘어 대기열에 들어가며, 항목은 여전히 최대 {1}개입니다.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "게임이 BuckMe 한도의 절반을 넘는 입금이나 {0}개를 넘는 항목을 거부할 수 있습니다.",
+"Keep a copy of your save.": "세이브 파일의 사본을 보관하세요."
 }

@@ -4538,5 +4538,20 @@
 "Added {0}. No free spot for the other {1}.": "أُضيفت {0}. لا مكان فارغًا لـ {1} الأخرى.",
 "{0} added to Cars to add.": "أُضيفت {0} إلى السيارات المراد إضافتها.",
 "No room: the phone lists at most {0} vehicles.": "لا مكان: يعرض الهاتف {0} مركبة على الأكثر.",
-"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "وحدها Tempesta و’{0} Buffalo وLowline يمكن أن تأخذ مظهر الشرطة."
+"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "وحدها Tempesta و’{0} Buffalo وLowline يمكن أن تأخذ مظهر الشرطة.",
+"Your earlier clothing edit isn’t in these saves": "تعديل الملابس السابق ليس في ملفات الحفظ هذه",
+"Your earlier clothing edit is in another save": "تعديل الملابس السابق موجود في ملف حفظ آخر",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "أعطى Save Garage ملابس لملف حفظ في تنزيل سابق، لكن لا يحتويها أي من ملفات الحفظ التي أرسلها PS5 هذه المرة. لذلك لا تستطيع اللعبة عرضها، أيًّا كان ملف الحفظ الذي تحمّله.",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "أعطى Save Garage ملابس لملف حفظ في تنزيل سابق. ذلك الملف لا يحتويها الآن، لكن ملفًا آخر يحتويها. حمّل ذلك الملف من «Load Game» (تحميل اللعبة) داخل اللعبة.",
+"Edited:": "المعدَّل:",
+"in the download of": "في تنزيل",
+"Has the clothes now:": "الملابس الآن في:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "عادةً لم يكتمل الإرسال، أو أعادت المزامنة التلقائية في PS Plus نسخة أقدم، أو استبدله ملف حفظ آخر (لشخص آخر مثلًا).",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "لإصلاح ذلك، افتح ذلك التنزيل من «تنزيلات سابقة» وأرسل ملف الحفظ المعدَّل منه، أو أعد التعديل على ملف الحفظ الذي تلعب به. ثم حمّل ذلك الملف من «Load Game» (تحميل اللعبة)، لا من «Continue» (متابعة).",
+"If you put the original back on purpose, you can ignore this.": "إذا أعدت النسخة الأصلية عن قصد، يمكنك تجاهل هذا.",
+"Hide this": "إخفاء",
+"Allow more than {0} (experimental)": "السماح بأكثر من {0} (تجريبي)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "فوق {0} تُوضع الإيداعات في قائمة الانتظار بمبالغ أكبر، كل منها أكثر من نصف حد BuckMe لديك، وبما لا يزيد عن {1} إدخالًا.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "قد ترفض اللعبة الإيداعات التي تتجاوز نصف حد BuckMe أو أكثر من {0} إدخالًا.",
+"Keep a copy of your save.": "احتفظ بنسخة من حفظك."
 }

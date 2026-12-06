@@ -54,6 +54,8 @@ CASH_SLOT = joaat('slotid_currency_cash_20000')         # 4163145158
 PENDING_ACCOUNT = 0x72151ac3                            # BuckMe pending account under slotid_banks (holds currency_cash directly)
 PENDING_SLOT = joaat('slotid_currency')                 # 0xce548cf5: slot used by currency_cash under PENDING_ACCOUNT
 PENDING_MAX_ENTRIES = 100                               # cap on queued ledger entries (same size the checking ledger keeps)
+# A pending change with 'stacks': True (experimental, 1.52.0) goes past chunkSize x PENDING_MAX_ENTRIES up to BANK_CEILING:
+# _pending_chunks then writes chunks larger than half the BuckMe limit, still at most PENDING_MAX_ENTRIES of them.
 CASH_MAX = 20000
 PROPERTY_STORAGE = joaat('property_storage')            # holds the safehouse bed-stash cash boxes (10 x $20,000)
 # The box under property_storage seen holding stashed cash in game-written PS5 saves; filled first when starting empty.
@@ -521,6 +523,11 @@ def scan(b):
                           'type': v['slot'][pend['money_row']] if pend['money_row'] is not None else PENDING_SLOT,
                           'kind': 'pending', 'value': pend['qty'], 'max': cap,
                           'chunkSize': chunk, 'maxEntries': PENDING_MAX_ENTRIES, 'entries': 0,
+                          # 1.52.0, experimental and not tested on a PS5: a change with 'stacks': True may queue up to
+                          # BANK_CEILING, in larger chunks (still at most PENDING_MAX_ENTRIES of them, so each is past
+                          # half the BuckMe limit; the game may refuse those). adam3735 couldn't queue more than 8.6
+                          # million at the default cap.
+                          'maxStacks': max(cap, BANK_CEILING),
                           'empty': pend['money_row'] is None, 'experimental': True,
                           # tested on a PS5 by NexusRisen (2 Dec 2026, 1.43): the queued money showed as pending in
                           # BuckMe and the game paid it into the account ("you get paid legit by an unknown employer")
@@ -953,7 +960,7 @@ def patch(b, changes):
         if not 0 <= nv <= 2147483647:
             raise SaveError('out_of_range')
         lim = it.get('max', nv)
-        if stacks:                  # the bank's extra stacks, asked for (other kinds have no maxStacks)
+        if stacks:                  # the bank's extra stacks, or BuckMe pending's larger chunks (other kinds have no maxStacks)
             lim = it.get('maxStacks', lim)
         nv = min(nv, lim); old = it['value']
         if nv == old and not it.get('stuck'):      # same total, but money the game cannot spend still has to be moved

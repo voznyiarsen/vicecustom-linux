@@ -4538,5 +4538,20 @@
 "Added {0}. No free spot for the other {1}.": "{0} hinzugefügt. Für die anderen {1} gibt es keinen freien Stellplatz.",
 "{0} added to Cars to add.": "{0} zu den hinzuzufügenden Autos gelegt.",
 "No room: the phone lists at most {0} vehicles.": "Kein Platz: Das Handy listet höchstens {0} Fahrzeuge.",
-"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "Nur der Tempesta, der ’{0} Buffalo und der Lowline können den Polizei-Look bekommen."
+"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "Nur der Tempesta, der ’{0} Buffalo und der Lowline können den Polizei-Look bekommen.",
+"Your earlier clothing edit isn’t in these saves": "Deine frühere Kleidungsänderung ist in diesen Spielständen nicht drin",
+"Your earlier clothing edit is in another save": "Deine frühere Kleidungsänderung ist in einem anderen Spielstand",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage hat einem Spielstand in einem früheren Download Kleidung gegeben, aber keiner der Spielstände, die die PS5 diesmal geschickt hat, enthält sie. Deshalb kann das Spiel sie nicht zeigen, egal welchen Spielstand du lädst.",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage hat einem Spielstand in einem früheren Download Kleidung gegeben. Dieser Spielstand hat sie jetzt nicht mehr, aber ein anderer schon. Lade diesen im Spiel über „Spiel laden“.",
+"Edited:": "Bearbeitet:",
+"in the download of": "im Download vom",
+"Has the clothes now:": "Hat die Kleidung jetzt:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "Meist ist das Zurückschicken nicht fertig geworden, die automatische Synchronisierung von PS Plus hat eine ältere Kopie zurückgespielt, oder ein anderer Spielstand (zum Beispiel einer von jemand anderem) hat ihn ersetzt.",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "So behebst du es: Öffne diesen Download unter „Frühere Downloads“ und schick seinen bearbeiteten Spielstand zurück, oder mach die Änderung noch einmal an dem Spielstand, den du spielst. Lade diesen Spielstand dann über „Spiel laden“, nicht mit „Fortsetzen“.",
+"If you put the original back on purpose, you can ignore this.": "Wenn du das Original absichtlich zurückgespielt hast, kannst du das hier ignorieren.",
+"Hide this": "Ausblenden",
+"Allow more than {0} (experimental)": "Mehr als {0} erlauben (experimentell)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "Über {0} werden die Einzahlungen in größeren Beträgen vorgemerkt, jeder über der Hälfte deines BuckMe-Limits, weiterhin in höchstens {1} Einträgen.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "Das Spiel lehnt Einzahlungen über der Hälfte des BuckMe-Limits oder mehr als {0} Einträge eventuell ab.",
+"Keep a copy of your save.": "Behalte eine Kopie deines Spielstands."
 }

@@ -4538,5 +4538,20 @@
 "Added {0}. No free spot for the other {1}.": "{0} aggiunte. Nessun posto libero per le altre {1}.",
 "{0} added to Cars to add.": "{0} aggiunta ad Auto da aggiungere.",
 "No room: the phone lists at most {0} vehicles.": "Non c’è spazio: il telefono elenca al massimo {0} veicoli.",
-"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "Solo la Tempesta, la ’{0} Buffalo e la Lowline possono avere il look della polizia."
+"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "Solo la Tempesta, la ’{0} Buffalo e la Lowline possono avere il look della polizia.",
+"Your earlier clothing edit isn’t in these saves": "La tua modifica ai vestiti precedente non è in questi salvataggi",
+"Your earlier clothing edit is in another save": "La tua modifica ai vestiti precedente è in un altro salvataggio",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage ha dato dei vestiti a un salvataggio in un download precedente, ma nessuno dei salvataggi inviati dalla PS5 questa volta li ha. Per questo il gioco non può mostrarli, qualunque salvataggio carichi.",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage ha dato dei vestiti a un salvataggio in un download precedente. Quel salvataggio ora non li ha, ma un altro sì. Carica quello da Carica partita nel gioco.",
+"Edited:": "Modificato:",
+"in the download of": "nel download del",
+"Has the clothes now:": "Ha i vestiti ora:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "Di solito l’invio non è finito, la sincronizzazione automatica di PS Plus ha rimesso una copia più vecchia, oppure un altro salvataggio (di qualcun altro, per esempio) l’ha sostituito.",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "Per risolvere, apri quel download in Download precedenti e rimanda il suo salvataggio modificato, oppure rifai la modifica sul salvataggio che giochi. Poi carica quel salvataggio da Carica partita, non con Continua.",
+"If you put the original back on purpose, you can ignore this.": "Se hai rimesso l’originale apposta, puoi ignorare questo messaggio.",
+"Hide this": "Nascondi",
+"Allow more than {0} (experimental)": "Consenti più di {0} (sperimentale)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "Oltre {0}, i depositi vengono messi in coda in importi più grandi, ciascuno oltre la metà del tuo limite BuckMe, sempre in al massimo {1} voci.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "Il gioco potrebbe rifiutare depositi oltre la metà del limite BuckMe o più di {0} voci.",
+"Keep a copy of your save.": "Tieni una copia del tuo salvataggio."
 }

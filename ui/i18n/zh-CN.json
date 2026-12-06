@@ -4541,5 +4541,20 @@
 "Added {0}. No free spot for the other {1}.": "已添加 {0} 辆。其余 {1} 辆没有空车位。",
 "{0} added to Cars to add.": "已把 {0} 加入“要添加的车”。",
 "No room: the phone lists at most {0} vehicles.": "没有空位：手机最多列出 {0} 辆车。",
-"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "只有 Tempesta、’{0} Buffalo 和 Lowline 可以用警车外观。"
+"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "只有 Tempesta、’{0} Buffalo 和 Lowline 可以用警车外观。",
+"Your earlier clothing edit isn’t in these saves": "你之前的服装修改不在这些存档里",
+"Your earlier clothing edit is in another save": "你之前的服装修改在另一个存档里",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage 在之前的一次下载中给某个存档添加了服装，但这次 PS5 发来的存档里都没有这些服装。所以无论读取哪个存档，游戏都无法显示它们。",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage 在之前的一次下载中给某个存档添加了服装。那个存档现在没有这些服装，但另一个存档有。请在游戏中从“读取游戏”读取那个存档。",
+"Edited:": "修改过的存档：",
+"in the download of": "所在下载：",
+"Has the clothes now:": "现在有这些服装的存档：",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "通常是发回没有完成、PS Plus 自动同步放回了较旧的副本，或者另一个存档（比如别人的存档）替换了它。",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "解决方法：在“之前的下载”中打开那次下载并发回其中修改过的存档，或者在你玩的存档上重新修改一次。然后从“读取游戏”读取那个存档，不要用“继续”。",
+"If you put the original back on purpose, you can ignore this.": "如果你是故意放回原版的，可以忽略这条提示。",
+"Hide this": "隐藏",
+"Allow more than {0} (experimental)": "允许超过 {0}（实验性）",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "超过 {0} 的部分会以更大的金额排队存入，每笔都超过你 BuckMe 限额的一半，条目仍最多 {1} 条。",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "游戏可能会拒绝超过 BuckMe 限额一半的存款，或超过 {0} 条的条目。",
+"Keep a copy of your save.": "请保留一份存档副本。"
 }

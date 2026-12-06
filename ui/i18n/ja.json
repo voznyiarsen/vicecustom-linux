@@ -4538,5 +4538,20 @@
 "Added {0}. No free spot for the other {1}.": "{0}台を追加しました。残りの{1}台には空きスペースがありません。",
 "{0} added to Cars to add.": "{0}を「追加する車」に入れました。",
 "No room: the phone lists at most {0} vehicles.": "空きがありません：スマホに表示される車は最大{0}台です。",
-"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "パトカー仕様にできるのは Tempesta、’{0} Buffalo、Lowline だけです。"
+"Only the Tempesta, the ’{0} Buffalo and the Lowline can have the police look.": "パトカー仕様にできるのは Tempesta、’{0} Buffalo、Lowline だけです。",
+"Your earlier clothing edit isn’t in these saves": "以前の服の編集がこれらのセーブデータに入っていません",
+"Your earlier clothing edit is in another save": "以前の服の編集は別のセーブデータに入っています",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage は以前のダウンロードでセーブデータに服を追加しましたが、今回 PS5 から届いたセーブデータのどれにも入っていません。そのため、どのセーブデータを読み込んでもゲームには表示されません。",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage は以前のダウンロードでセーブデータに服を追加しました。そのセーブデータには今は入っていませんが、別のセーブデータに入っています。ゲームの「ロード」からそちらを読み込んでください。",
+"Edited:": "編集したセーブデータ:",
+"in the download of": "ダウンロード日時:",
+"Has the clothes now:": "今服が入っているセーブデータ:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "よくある原因は、送り返しが最後まで終わらなかった、PS Plus の自動同期が古いコピーを戻した、または別のセーブデータ（ほかの人のものなど）で置き換えられた、のいずれかです。",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "直すには、「以前のダウンロード」からそのダウンロードを開いて編集済みのセーブデータを送り返すか、遊んでいるセーブデータでもう一度編集してください。その後、そのセーブデータを「続きから」ではなく「ロード」から読み込みます。",
+"If you put the original back on purpose, you can ignore this.": "わざと元のデータに戻した場合は、この表示は気にしなくて大丈夫です。",
+"Hide this": "非表示にする",
+"Allow more than {0} (experimental)": "{0}を超える額を許可する（実験的）",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "{0} を超える分は、BuckMe の上限の半分を超える大きな金額に分けて予約されます。エントリーは最大 {1} 件のままです。",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "BuckMe の上限の半分を超える入金や {0} 件を超えるエントリーは、ゲームに拒否される可能性があります。",
+"Keep a copy of your save.": "セーブデータのコピーを残しておいてください。"
 }
