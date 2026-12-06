@@ -1392,7 +1392,7 @@ button.w3e-wpic { cursor: pointer; }
   .w3e-sheetb .icon { width: 1.1rem; height: 1.1rem; color: var(--sg-text-accent); }
   .w3e-picker:not(.is-open) .w3e-picker-body { display: none; }
   .w3e-picker.is-open { bottom: 0; z-index: calc(var(--sg-z-bar) + 1); }   /* open, the sheet covers the save bar while picking */
-  .w3e-picker.is-open .w3e-picker-body { max-height: 78vh; overscroll-behavior: contain; }   /* the sheet's list doesn't move the page under it */
+  .w3e-picker.is-open .w3e-picker-body { height: 78vh; max-height: 78vh; overscroll-behavior: contain; }   /* the sheet's list doesn't move the page under it; its height stays as a search or category changes its list (1.52.0) */
   .w3e-picker-body { max-height: 78vh; border: 0; border-radius: 0; background: transparent; padding-top: 0; }
   .w3e-search { top: 0; background: var(--sg-surface-2); }
   .w3e-cats { grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); }
