@@ -83,3 +83,41 @@ class ChapterOneTop(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SwappedLooks(unittest.TestCase):
+    """presidentsdaughter's PC saves (6 Dec 2026): four NPC looks and an ambient one as saved outfits, every piece swapped for Lucia's default
+    on load. None of the pieces is ownable, so none is offered, and no ready-made outfit is made of them."""
+
+    def test_four_looks_and_their_pieces(self):
+        self.assertEqual([l[0] for l in N.SWAPPED_LOOKS], ["Andy's look", "Valentina's look", "Vicki's look", "Vicki's beach look",
+                                                           'Beach look (ambient)'])
+        pieces = {p[0] for l in N.SWAPPED_LOOKS for p in l[2]}
+        self.assertEqual(len(pieces), 30)
+
+    def test_no_piece_is_owned_or_offered(self):
+        for _, _, rows in N.SWAPPED_LOOKS:
+            for g, model, in_cat, alts in rows:
+                self.assertFalse(in_cat, g)
+                self.assertNotIn(g, CAT)
+                self.assertNotIn(g, N.WORN_BY)
+                self.assertNotIn(g, N.SAME_MODEL)
+                for a in alts:                                   # the shops' colours of the same model: Lucia's items
+                    self.assertIn('L', CAT[a]['c'])
+                    self.assertEqual(CAT[a]['l'], 4)
+
+    def test_no_ready_made_outfit_holds_them_outside_the_games_own(self):
+        pieces = {p[0] for l in N.SWAPPED_LOOKS for p in l[2]}
+        for o in D.OUTFITS:
+            held = pieces & {g for g, _ in o['kits']}
+            if held:                                             # only the game's own outfits (Stripper, Chapter 1)
+                self.assertIn(o['src'], ('both', 'game'), o['id'])
+
+    def test_offered_alternatives(self):
+        andy = dict((p[0], p[3]) for p in N.SWAPPED_LOOKS[0][2])
+        self.assertEqual(len(andy['cc8f05f5']), 4)                 # the tie-front shirt in the shops' 4 colours
+        vicki = dict((p[0], p[3]) for p in N.SWAPPED_LOOKS[2][2])
+        self.assertIn('0ecebfac', vicki['2bef8f94'])               # Wedge Buckle Strap Sandals (White Leather)
+        beach = dict((p[0], (p[1], p[3])) for p in N.SWAPPED_LOOKS[4][2])
+        self.assertEqual(beach['67af8a89'], ('shoessandals_fr1_001', []))   # the pink wedges: an NPC-only model, not the Wedge Buckle sandals
+        self.assertIn('8190efb9', beach['8b902ec1'][1])            # the gold cuff: Chunky Cuff Bangle (Gold)
