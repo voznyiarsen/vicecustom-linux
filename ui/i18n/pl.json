@@ -4465,5 +4465,16 @@
 "Weight level (Lucia)": "Poziom wagi (Lucia)",
 "Weight level (Jason)": "Poziom wagi (Jason)",
 "Left out for now. These scan targets include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.": "Na razie pominięte. Wśród tych celów do zeskanowania są wraki, na które czeka kolekcja klasycznych aut Wymana, a zapis nie mówi, które to są. Oznaczenie wszystkich może zablokować tę misję. Dostępne, gdy fabuła zostanie ukończona, a wszystkie pięć aut Wymana odebrane.",
-"The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.": "Podwodne cele do zeskanowania i cele WAiNK są pomijane, dopóki fabuła nie zostanie ukończona, a wszystkie pięć aut Wymana odebrane: część z nich to wraki, na które czeka kolekcja klasycznych aut Wymana, a oznaczenie ich jako zeskanowanych blokuje tę misję."
+"The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.": "Podwodne cele do zeskanowania i cele WAiNK są pomijane, dopóki fabuła nie zostanie ukończona, a wszystkie pięć aut Wymana odebrane: część z nich to wraki, na które czeka kolekcja klasycznych aut Wymana, a oznaczenie ich jako zeskanowanych blokuje tę misję.",
+"Step {0} of {1}": "Krok {0} z {1}",
+"Next:": "Dalej:",
+"Less help": "Mniej pomocy",
+"If sending fails": "Jeśli wysyłanie się nie uda",
+"Show the saves": "Pokaż zapisy",
+"Check your internet connection, then try again. The decryption service (garlicsaves.com) can’t be reached.": "Sprawdź połączenie z internetem, a potem spróbuj ponownie. Nie można połączyć się z usługą deszyfrowania (garlicsaves.com).",
+"Go back to the PS5 home screen and try again. The power-button wait timed out.": "Wróć do ekranu głównego PS5 i spróbuj ponownie. Minął czas oczekiwania na przycisk zasilania.",
+"Wait a few minutes, then try again. GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage.": "Poczekaj kilka minut, a potem spróbuj ponownie. Serwery GarlicSaves są teraz niedostępne albo przeciążone. Z twoją konsolą PS5 i z Save Garage wszystko jest w porządku.",
+"Go back to the PS5 home screen, make sure no other tool is using Data Transfer, and try again. The PS5 didn’t answer.": "Wróć do ekranu głównego PS5, upewnij się, że żadne inne narzędzie nie używa Przenoszenie danych, i spróbuj ponownie. Konsola PS5 nie odpowiedziała.",
+"Wait a minute and try again. GarlicSaves is getting too many requests right now, so it is briefly limiting them. Nothing is wrong with your PS5 or Save Garage.": "Poczekaj minutę i spróbuj ponownie. GarlicSaves dostaje teraz zbyt wiele zapytań, więc na chwilę je ogranicza. Z twoją konsolą PS5 i z Save Garage wszystko jest w porządku.",
+"Wait a minute and try again. GarlicSaves’ key service didn’t answer in time, because its worker consoles are busy. Nothing is wrong with your PS5 or Save Garage.": "Poczekaj minutę i spróbuj ponownie. Usługa kluczy GarlicSaves nie odpowiedziała na czas, bo konsole, które obliczają klucze, są zajęte. Z twoją konsolą PS5 i z Save Garage wszystko jest w porządku."
 }

@@ -3270,3 +3270,49 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 /* Record optional tasks (sidemissions.py, 1.51.0): the tasks the save offers, a column of checkboxes */
 .ot-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .25rem var(--sg-space-3); margin-top: var(--sg-space-2); }
 .ot-row small { color: var(--sg-text-2); }
+
+/* ---- calmer screens (1.52.0): long help in two lines with More help, advanced options folded, one warning at a time */
+.is-clamped { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.more-help { position: relative; display: block; width: fit-content; margin-top: .2rem; color: var(--sg-text-accent); font-weight: 600; text-decoration: none; }
+.more-help::after { content: ""; position: absolute; inset: -.6rem -.5rem; }   /* a 44px target on phones without moving the text */
+@media (hover: hover) and (pointer: fine) { .more-help:hover { text-decoration: underline; } }
+.more-help:focus-visible, .musts-why:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 3px; }
+.section-head > .more-help { grid-column: 1 / -1; justify-self: start; margin-top: -.35rem; }
+.title-card > .more-help { margin-top: .1rem; font-size: var(--sg-text-body); }
+.more-help { font-size: var(--sg-text-small); }
+.opt > .more-help { margin-inline-start: 3.45rem; }
+.how .path.is-clamped { display: -webkit-box; }
+/* Advanced options and If sending fails under a step's main action (details.other-save, as Open another save) */
+.adv-body { display: grid; gap: var(--sg-space-4); padding: var(--sg-space-2) 0 var(--sg-space-4); }
+.adv-body > .opt { margin: 0; }
+.stack > details.other-save { margin: 0; }
+details.cloud-why { margin: var(--sg-space-2) 0 0; }
+details.cloud-why > p { margin: 0 0 var(--sg-space-3); color: var(--sg-text-2); font-size: var(--sg-text-small); max-width: var(--sg-measure); }
+/* What you can change, folded on Connect */
+details.caps > summary { display: flex; align-items: center; gap: .6rem; min-height: var(--sg-control-h); cursor: pointer; list-style: none; border-radius: var(--sg-radius-sm); }
+details.caps > summary::-webkit-details-marker { display: none; }
+details.caps > summary h2 { margin: 0; }
+details.caps > summary .icon { width: 1.1rem; height: 1.1rem; color: var(--sg-text-2); transition: transform var(--sg-dur-base) var(--sg-ease-out); }
+details.caps[open] > summary .icon { transform: rotate(180deg); color: var(--sg-text-accent); }
+details.caps > summary:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 3px; }
+/* Before you send: the reasons wait under Why? */
+.send-musts:not(.is-why) .why { display: none; }
+.send-musts .musts-why { position: relative; margin-top: .5rem; color: var(--sg-text-1); font-weight: 600; }
+.send-musts .musts-why::after { content: ""; position: absolute; inset: -.6rem -.5rem; }
+/* a second warning in view: one line with its first sentence, opened again by a click */
+details.note-fold { margin: 0; }
+details.note-fold > summary { display: flex; align-items: center; gap: .5rem; min-height: var(--sg-control-h); padding: .35rem .9rem; cursor: pointer; list-style: none;
+  border: 1px dashed var(--sg-line-2); border-radius: var(--sg-radius-md, 12px); color: var(--sg-text-2); font-size: var(--sg-text-small); }
+details.note-fold > summary::-webkit-details-marker { display: none; }
+details.note-fold > summary svg { width: 1rem; height: 1rem; flex: none; color: var(--sg-sign-yellow-text); }
+details.note-fold > summary span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+details.note-fold[open] > summary { border-style: solid; margin-bottom: var(--sg-space-2); }
+details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { details.caps > summary .icon { transition: none; } }
+.step-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .9rem; }
+.chip-next { color: var(--sg-text-3); font-weight: 500; }
+.chip-next::before { content: ""; width: .3rem; height: .3rem; border-radius: 50%; background: currentColor; margin-inline-end: .5rem; }
+.stack > details.other-save + details.other-save { margin-top: calc(-1 * var(--sg-space-4)); }
+.panel details.other-save { margin: var(--sg-space-2) 0 0; }
+/* phones: a step's main action spans the width, so it is the obvious thing to press */
+@media (max-width: 40rem) { #main .stack > .row > .btn.primary:first-child { flex: 1 1 100%; } }
