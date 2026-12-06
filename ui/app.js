@@ -445,7 +445,9 @@
     if (st.xboxCloudSession && S.manualView === 'connect') return 'connect';
     if (st.localEdit) return 'edit';
     const job = st.job || {};
-    if (job.status === 'running') return {pair: 'pair', download: 'download', patch: 'edit', restore: 'send', upload: 'send'}[job.kind] || 'edit';
+    // a Re-pack from "Check my saves for cloud problems" runs where that check is, on the Send back step, so its progress
+    // shows in the check's own job box (1.52.0: it went to the Edit step, where nothing showed it)
+    if (job.status === 'running') return {pair: 'pair', download: 'download', patch: 'edit', restore: 'send', upload: 'send', repack: 'send'}[job.kind] || 'edit';
     const ok = id => available(id, st), mv = SIDE.includes(S.manualView) ? S.sideFrom : S.manualView;   // under Credits or Help: the step it was opened from
     if (mv && ok(mv)) return mv;
     if (!st.console) return 'connect';
@@ -9440,7 +9442,9 @@
     const r = S.cloud?.report, st = S.state;
     if (!r || running()) return;
     const files = r.slots.filter(x => x.fixable).map(x => x.file);
-    if (files.length) act('/api/cloud-fix', {files, selectionId: st.selectionId});
+    if (!files.length) return;
+    if (!SIDE.includes(S.manualView)) S.manualView = 'send';   // stay on Send back once the re-pack is done, too
+    act('/api/cloud-fix', {files, selectionId: st.selectionId});
   }
 
   function viewSend() {
