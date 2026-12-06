@@ -4733,5 +4733,19 @@
 "Clear this slot (experimental)": "إفراغ هذه الخانة (تجريبي)",
 "Save Garage doesn’t know this record (pieces with no outfit name, probably written by another tool), so it leaves it as it is unless you clear it. Clearing writes the game’s own empty outfit and is not tested on a PS5.": "لا يعرف Save Garage هذا السجل (قطع بلا اسم زي، كتبتها على الأرجح أداة أخرى)، لذلك يتركه كما هو ما لم تفرغه. الإفراغ يكتب الزي الفارغ الخاص باللعبة، ولم يُختبر على PS5.",
 "Not known to Save Garage": "غير معروف لـ Save Garage",
-"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "لا يعرف Save Garage سجل هذا الزي (قطع بلا اسم زي، كتبتها على الأرجح أداة أخرى)، لذلك لا يمكن تغييره هنا. خيار إفراغ هذا الزي في الخيارات المتقدمة يفرغه (تجريبي)."
+"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "لا يعرف Save Garage سجل هذا الزي (قطع بلا اسم زي، كتبتها على الأرجح أداة أخرى)، لذلك لا يمكن تغييره هنا. خيار إفراغ هذا الزي في الخيارات المتقدمة يفرغه (تجريبي).",
+"Setting the weight isn’t working yet, so it is switched off in this version.": "ضبط الوزن لا يعمل بعد، لذلك هو متوقف في هذا الإصدار.",
+"Setting the weight is switched off for now: after a weight or strength edit some players found the body stuck in the game, and why isn’t known yet.": "ضبط الوزن متوقف حاليًا: بعد تعديل الوزن أو القوة وجد بعض اللاعبين أن الجسم عالق في اللعبة، ولا يُعرف السبب بعد.",
+"A level at the top can’t go higher in the game.": "المستوى الأعلى لا يمكن أن يرتفع أكثر في اللعبة.",
+"Repair body after an edit": "إصلاح الجسم بعد تعديل",
+"Nothing to repair: the body values agree, as in a save the game wrote.": "لا شيء لإصلاحه: قيم الجسم متوافقة، كما في حفظ كتبته اللعبة.",
+"A strength at the top can’t go higher in the game, so pick a lower level if the gym should still raise it.": "القوة في أعلى مستوى لا يمكن أن ترتفع أكثر في اللعبة، لذا اختر مستوى أقل إذا كان على النادي الرياضي أن يرفعها بعد.",
+"Will be repaired at strength level {0}.": "سيتم الإصلاح بمستوى القوة {0}.",
+"Repair body (Lucia)": "إصلاح الجسم (Lucia)",
+"Repair body (Jason)": "إصلاح الجسم (Jason)",
+"The body value doesn’t match the strength and weight levels, most likely after an earlier edit.": "قيمة الجسم لا تطابق مستويي القوة والوزن، والأرجح أن ذلك بعد تعديل سابق.",
+"The game only changes the body when a level moves, so it stays stuck.": "اللعبة لا تغيّر الجسم إلا عندما يتغير مستوى، لذلك يبقى عالقًا.",
+"The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "يعيد الإصلاح كتابتها كما تفعل اللعبة، بمستوى القوة الذي تختاره، ويحتفظ بالوزن.",
+"Choosing a level writes it together with strength and the body value, the way the game does.": "اختيار مستوى يكتبه مع القوة وقيمة الجسم معًا، كما تفعل اللعبة.",
+"A weight at the top can’t go higher in the game.": "الوزن في أعلى مستوى لا يمكن أن يرتفع أكثر في اللعبة."
 }

@@ -4733,5 +4733,19 @@
 "Clear this slot (experimental)": "このスロットを空にする（試験的）",
 "Save Garage doesn’t know this record (pieces with no outfit name, probably written by another tool), so it leaves it as it is unless you clear it. Clearing writes the game’s own empty outfit and is not tested on a PS5.": "Save Garage はこのレコード（衣装名のないアイテム。おそらく別のツールが書き込んだもの）を知らないため、空にしない限りそのままにします。空にするとゲーム自身の空の衣装が書き込まれます。PS5では未検証です。",
 "Not known to Save Garage": "Save Garage が知らないもの",
-"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage はこの衣装のレコード（衣装名のないアイテム。おそらく別のツールが書き込んだもの）を知らないため、ここでは変更できません。詳細オプションの「この衣装を空にする」で空にできます（試験的）。"
+"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage はこの衣装のレコード（衣装名のないアイテム。おそらく別のツールが書き込んだもの）を知らないため、ここでは変更できません。詳細オプションの「この衣装を空にする」で空にできます（試験的）。",
+"Setting the weight isn’t working yet, so it is switched off in this version.": "体重の設定はまだ機能しないため、このバージョンではオフになっています。",
+"Setting the weight is switched off for now: after a weight or strength edit some players found the body stuck in the game, and why isn’t known yet.": "体重の設定は当面オフです。体重や筋力の変更のあと、一部のプレイヤーでゲーム内の体が変わらなくなり、その理由はまだ分かっていません。",
+"A level at the top can’t go higher in the game.": "最高レベルはゲーム内でそれ以上上がりません。",
+"Repair body after an edit": "変更後の体を修復",
+"Nothing to repair: the body values agree, as in a save the game wrote.": "修復は不要です。体の値は、ゲームが書き込んだセーブと同じように一致しています。",
+"A strength at the top can’t go higher in the game, so pick a lower level if the gym should still raise it.": "最高の筋力はゲーム内でそれ以上上がらないので、ジムでまだ上げたい場合は低いレベルを選んでください。",
+"Will be repaired at strength level {0}.": "筋力レベル{0}で修復されます。",
+"Repair body (Lucia)": "体を修復（Lucia）",
+"Repair body (Jason)": "体を修復（Jason）",
+"The body value doesn’t match the strength and weight levels, most likely after an earlier edit.": "体の値が筋力と体重のレベルと一致していません。以前の変更によるものと思われます。",
+"The game only changes the body when a level moves, so it stays stuck.": "ゲームはレベルが動いたときだけ体を変えるため、そのまま変わらなくなります。",
+"The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "修復では、選んだ筋力レベルで、ゲームと同じ方法で値を書き戻し、体重はそのまま保ちます。",
+"Choosing a level writes it together with strength and the body value, the way the game does.": "レベルを選ぶと、筋力と体の値と一緒に、ゲームと同じ方法で書き込みます。",
+"A weight at the top can’t go higher in the game.": "最高の体重はゲーム内でそれ以上上がりません。"
 }

@@ -4733,5 +4733,19 @@
 "Clear this slot (experimental)": "Svuota questo slot (sperimentale)",
 "Save Garage doesn’t know this record (pieces with no outfit name, probably written by another tool), so it leaves it as it is unless you clear it. Clearing writes the game’s own empty outfit and is not tested on a PS5.": "Save Garage non conosce questo record (capi senza nome di outfit, probabilmente scritti da un altro strumento), quindi lo lascia com’è a meno che tu non lo svuoti. Svuotarlo scrive l’outfit vuoto del gioco stesso e non è testato su PS5.",
 "Not known to Save Garage": "Sconosciuto a Save Garage",
-"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage non conosce il record di questo outfit (capi senza nome di outfit, probabilmente scritti da un altro strumento), quindi qui non si può cambiare. Svuota questo outfit, in Opzioni avanzate, lo svuota (sperimentale)."
+"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage non conosce il record di questo outfit (capi senza nome di outfit, probabilmente scritti da un altro strumento), quindi qui non si può cambiare. Svuota questo outfit, in Opzioni avanzate, lo svuota (sperimentale).",
+"Setting the weight isn’t working yet, so it is switched off in this version.": "Impostare il peso non funziona ancora, quindi in questa versione è disattivato.",
+"Setting the weight is switched off for now: after a weight or strength edit some players found the body stuck in the game, and why isn’t known yet.": "Impostare il peso è disattivato per ora: dopo una modifica del peso o della forza ad alcuni giocatori il corpo è rimasto bloccato nel gioco, e non si sa ancora perché.",
+"A level at the top can’t go higher in the game.": "Un livello al massimo non può salire oltre nel gioco.",
+"Repair body after an edit": "Ripara il corpo dopo una modifica",
+"Nothing to repair: the body values agree, as in a save the game wrote.": "Niente da riparare: i valori del corpo coincidono, come in un salvataggio scritto dal gioco.",
+"A strength at the top can’t go higher in the game, so pick a lower level if the gym should still raise it.": "Una forza al massimo non può salire oltre nel gioco, quindi scegli un livello più basso se la palestra deve ancora aumentarla.",
+"Will be repaired at strength level {0}.": "Verrà riparato al livello di forza {0}.",
+"Repair body (Lucia)": "Ripara il corpo (Lucia)",
+"Repair body (Jason)": "Ripara il corpo (Jason)",
+"The body value doesn’t match the strength and weight levels, most likely after an earlier edit.": "Il valore del corpo non corrisponde ai livelli di forza e di peso, molto probabilmente dopo una modifica precedente.",
+"The game only changes the body when a level moves, so it stays stuck.": "Il gioco cambia il corpo solo quando un livello si muove, quindi resta bloccato.",
+"The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "La riparazione li riscrive come fa il gioco, al livello di forza che scegli, e mantiene il peso.",
+"Choosing a level writes it together with strength and the body value, the way the game does.": "Scegliere un livello lo scrive insieme alla forza e al valore del corpo, come fa il gioco.",
+"A weight at the top can’t go higher in the game.": "Un peso al massimo non può salire oltre nel gioco."
 }

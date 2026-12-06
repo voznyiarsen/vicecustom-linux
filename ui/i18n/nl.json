@@ -4733,5 +4733,19 @@
 "Clear this slot (experimental)": "Deze plek leegmaken (experimenteel)",
 "Save Garage doesn’t know this record (pieces with no outfit name, probably written by another tool), so it leaves it as it is unless you clear it. Clearing writes the game’s own empty outfit and is not tested on a PS5.": "Save Garage kent dit record niet (stukken zonder outfitnaam, waarschijnlijk door een andere tool geschreven), dus het blijft zoals het is tenzij je het leegmaakt. Leegmaken schrijft de eigen lege outfit van de game en is niet getest op een PS5.",
 "Not known to Save Garage": "Onbekend voor Save Garage",
-"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage kent het record van deze outfit niet (stukken zonder outfitnaam, waarschijnlijk door een andere tool geschreven), dus het kan hier niet gewijzigd worden. Deze outfit leegmaken onder Geavanceerde opties maakt het leeg (experimenteel)."
+"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage kent het record van deze outfit niet (stukken zonder outfitnaam, waarschijnlijk door een andere tool geschreven), dus het kan hier niet gewijzigd worden. Deze outfit leegmaken onder Geavanceerde opties maakt het leeg (experimenteel).",
+"Setting the weight isn’t working yet, so it is switched off in this version.": "Het gewicht instellen werkt nog niet, dus het staat uit in deze versie.",
+"Setting the weight is switched off for now: after a weight or strength edit some players found the body stuck in the game, and why isn’t known yet.": "Het gewicht instellen staat voorlopig uit: na een gewichts- of krachtwijziging zat bij sommige spelers het lichaam in het spel vast, en waarom is nog niet bekend.",
+"A level at the top can’t go higher in the game.": "Een niveau aan de top kan in het spel niet hoger.",
+"Repair body after an edit": "Lichaam herstellen na een wijziging",
+"Nothing to repair: the body values agree, as in a save the game wrote.": "Niets te herstellen: de lichaamswaarden kloppen met elkaar, zoals in een save die het spel schreef.",
+"A strength at the top can’t go higher in the game, so pick a lower level if the gym should still raise it.": "Kracht aan de top kan in het spel niet hoger, dus kies een lager niveau als de sportschool het nog moet verhogen.",
+"Will be repaired at strength level {0}.": "Wordt hersteld op krachtniveau {0}.",
+"Repair body (Lucia)": "Lichaam herstellen (Lucia)",
+"Repair body (Jason)": "Lichaam herstellen (Jason)",
+"The body value doesn’t match the strength and weight levels, most likely after an earlier edit.": "De lichaamswaarde past niet bij het kracht- en gewichtsniveau, waarschijnlijk na een eerdere wijziging.",
+"The game only changes the body when a level moves, so it stays stuck.": "Het spel verandert het lichaam alleen als een niveau verschuift, dus het blijft vastzitten.",
+"The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "Het herstel schrijft ze terug zoals het spel dat doet, op het krachtniveau dat je kiest, en houdt het gewicht.",
+"Choosing a level writes it together with strength and the body value, the way the game does.": "Een niveau kiezen schrijft het samen met kracht en de lichaamswaarde, zoals het spel dat doet.",
+"A weight at the top can’t go higher in the game.": "Een gewicht aan de top kan in het spel niet hoger."
 }

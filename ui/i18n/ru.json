@@ -4733,5 +4733,19 @@
 "Clear this slot (experimental)": "Очистить этот слот (экспериментально)",
 "Save Garage doesn’t know this record (pieces with no outfit name, probably written by another tool), so it leaves it as it is unless you clear it. Clearing writes the game’s own empty outfit and is not tested on a PS5.": "Save Garage не знает эту запись (предметы без названия наряда, вероятно, записанные другим инструментом), поэтому оставляет её как есть, если ты её не очистишь. При очистке записывается собственный пустой наряд игры; это не проверено на PS5.",
 "Not known to Save Garage": "Неизвестно Save Garage",
-"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage не знает запись этого наряда (предметы без названия наряда, вероятно, записанные другим инструментом), поэтому здесь его нельзя изменить. «Очистить этот наряд» в разделе «Дополнительные параметры» очищает его (экспериментально)."
+"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage не знает запись этого наряда (предметы без названия наряда, вероятно, записанные другим инструментом), поэтому здесь его нельзя изменить. «Очистить этот наряд» в разделе «Дополнительные параметры» очищает его (экспериментально).",
+"Setting the weight isn’t working yet, so it is switched off in this version.": "Настройка веса пока не работает, поэтому в этой версии она отключена.",
+"Setting the weight is switched off for now: after a weight or strength edit some players found the body stuck in the game, and why isn’t known yet.": "Настройка веса пока отключена: после изменения веса или силы у некоторых игроков тело в игре застревало, и почему, пока неизвестно.",
+"A level at the top can’t go higher in the game.": "Уровень на максимуме не может расти дальше в игре.",
+"Repair body after an edit": "Исправить тело после изменения",
+"Nothing to repair: the body values agree, as in a save the game wrote.": "Исправлять нечего: значения тела согласованы, как в сохранении, записанном игрой.",
+"A strength at the top can’t go higher in the game, so pick a lower level if the gym should still raise it.": "Сила на максимуме не может расти дальше в игре, поэтому выбери уровень ниже, если спортзал должен её ещё поднять.",
+"Will be repaired at strength level {0}.": "Будет исправлено на уровне силы {0}.",
+"Repair body (Lucia)": "Исправить тело (Lucia)",
+"Repair body (Jason)": "Исправить тело (Jason)",
+"The body value doesn’t match the strength and weight levels, most likely after an earlier edit.": "Значение тела не совпадает с уровнями силы и веса, скорее всего после прежнего изменения.",
+"The game only changes the body when a level moves, so it stays stuck.": "Игра меняет тело только когда меняется уровень, поэтому оно застревает.",
+"The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "Исправление записывает их заново так, как это делает игра, с выбранным тобой уровнем силы, и сохраняет вес.",
+"Choosing a level writes it together with strength and the body value, the way the game does.": "Выбор уровня записывает его вместе с силой и значением тела, как это делает игра.",
+"A weight at the top can’t go higher in the game.": "Вес на максимуме не может расти дальше в игре."
 }

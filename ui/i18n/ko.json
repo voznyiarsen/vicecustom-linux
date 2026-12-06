@@ -4733,5 +4733,19 @@
 "Clear this slot (experimental)": "이 슬롯 비우기(실험적)",
 "Save Garage doesn’t know this record (pieces with no outfit name, probably written by another tool), so it leaves it as it is unless you clear it. Clearing writes the game’s own empty outfit and is not tested on a PS5.": "Save Garage가 이 기록(의상 이름이 없는 아이템, 아마 다른 도구가 기록한 것)을 모르기 때문에 비우지 않는 한 그대로 둡니다. 비우면 게임 자체의 빈 의상이 기록되며, PS5에서 테스트되지 않았습니다.",
 "Not known to Save Garage": "Save Garage가 모르는 기록",
-"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage가 이 의상의 기록(의상 이름이 없는 아이템, 아마 다른 도구가 기록한 것)을 모르기 때문에 여기서는 바꿀 수 없습니다. 고급 옵션의 이 의상 비우기로 비울 수 있습니다(실험적)."
+"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage가 이 의상의 기록(의상 이름이 없는 아이템, 아마 다른 도구가 기록한 것)을 모르기 때문에 여기서는 바꿀 수 없습니다. 고급 옵션의 이 의상 비우기로 비울 수 있습니다(실험적).",
+"Setting the weight isn’t working yet, so it is switched off in this version.": "체중 설정은 아직 작동하지 않아서 이 버전에서는 꺼져 있어요.",
+"Setting the weight is switched off for now: after a weight or strength edit some players found the body stuck in the game, and why isn’t known yet.": "체중 설정은 당분간 꺼져 있어요. 체중이나 근력을 바꾼 뒤 일부 플레이어의 몸이 게임에서 더 이상 변하지 않았고, 그 이유는 아직 알 수 없어요.",
+"A level at the top can’t go higher in the game.": "최고 레벨은 게임에서 더 올라가지 않아요.",
+"Repair body after an edit": "편집 후 몸 복구",
+"Nothing to repair: the body values agree, as in a save the game wrote.": "복구할 것이 없어요. 몸 값이 게임이 기록한 세이브처럼 서로 맞아요.",
+"A strength at the top can’t go higher in the game, so pick a lower level if the gym should still raise it.": "최고 근력은 게임에서 더 올라가지 않으니, 헬스장에서 아직 올리고 싶다면 더 낮은 레벨을 고르세요.",
+"Will be repaired at strength level {0}.": "근력 {0}레벨로 복구돼요.",
+"Repair body (Lucia)": "몸 복구(Lucia)",
+"Repair body (Jason)": "몸 복구(Jason)",
+"The body value doesn’t match the strength and weight levels, most likely after an earlier edit.": "몸 값이 근력과 체중 레벨과 맞지 않아요. 이전 편집 때문일 가능성이 커요.",
+"The game only changes the body when a level moves, so it stays stuck.": "게임은 레벨이 움직일 때만 몸을 바꾸기 때문에 몸이 그대로 멈춰 있어요.",
+"The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "복구는 고른 근력 레벨로 게임과 같은 방식으로 값을 다시 기록하고, 체중은 그대로 유지해요.",
+"Choosing a level writes it together with strength and the body value, the way the game does.": "레벨을 고르면 근력과 몸 값과 함께 게임과 같은 방식으로 기록해요.",
+"A weight at the top can’t go higher in the game.": "최고 체중은 게임에서 더 올라가지 않아요."
 }

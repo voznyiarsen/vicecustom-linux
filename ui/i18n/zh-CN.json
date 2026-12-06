@@ -4736,5 +4736,19 @@
 "Clear this slot (experimental)": "清空此槽位（实验性）",
 "Save Garage doesn’t know this record (pieces with no outfit name, probably written by another tool), so it leaves it as it is unless you clear it. Clearing writes the game’s own empty outfit and is not tested on a PS5.": "Save Garage 不认识此记录（没有服装名称的物品，可能由其他工具写入），因此除非你清空它，否则会保持原样。清空会写入游戏自己的空服装，尚未在 PS5 上测试。",
 "Not known to Save Garage": "Save Garage 不认识",
-"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage 不认识此服装的记录（没有服装名称的物品，可能由其他工具写入），因此无法在这里修改。在“高级选项”中使用“清空此服装”可清空它（实验性）。"
+"Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).": "Save Garage 不认识此服装的记录（没有服装名称的物品，可能由其他工具写入），因此无法在这里修改。在“高级选项”中使用“清空此服装”可清空它（实验性）。",
+"Setting the weight isn’t working yet, so it is switched off in this version.": "设置体重目前还不起作用，所以在此版本中已关闭。",
+"Setting the weight is switched off for now: after a weight or strength edit some players found the body stuck in the game, and why isn’t known yet.": "设置体重暂时关闭：修改体重或力量后，一些玩家发现游戏中的身体不再变化，原因还不清楚。",
+"A level at the top can’t go higher in the game.": "已在最高的等级在游戏中无法再提高。",
+"Repair body after an edit": "修改后修复身体",
+"Nothing to repair: the body values agree, as in a save the game wrote.": "无需修复：身体数值彼此一致，与游戏写入的存档相同。",
+"A strength at the top can’t go higher in the game, so pick a lower level if the gym should still raise it.": "已在最高的力量在游戏中无法再提高，如果还想通过健身房提升，请选择更低的等级。",
+"Will be repaired at strength level {0}.": "将以力量等级 {0} 修复。",
+"Repair body (Lucia)": "修复身体（Lucia）",
+"Repair body (Jason)": "修复身体（Jason）",
+"The body value doesn’t match the strength and weight levels, most likely after an earlier edit.": "身体数值与力量和体重等级不一致，很可能来自之前的修改。",
+"The game only changes the body when a level moves, so it stays stuck.": "游戏只在等级变化时才改变身体，所以身体会一直卡住。",
+"The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "修复会按游戏的方式重新写入这些数值，使用你选择的力量等级，并保留体重。",
+"Choosing a level writes it together with strength and the body value, the way the game does.": "选择等级会把它与力量和身体数值一起写入，方式与游戏相同。",
+"A weight at the top can’t go higher in the game.": "已在最高的体重在游戏中无法再提高。"
 }
