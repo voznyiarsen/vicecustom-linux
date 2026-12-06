@@ -10128,12 +10128,18 @@
   function weightField(L, key, dl) {
     const c = L && !L.problem ? L.characters.find(x => x.key === key) : null, x = c?.weight;
     if (!x) return '';
-    const top = L.weightMax ?? x.max, pick = dl.weight, cur = pick ?? x.value;
+    // 1.52.1: the shown level is always within 1 to top + 1 (x.value comes clamped); a save holding more (x.outOfRange:
+    // the record, its stat or the body value past the range, "4 of 2" in 1.52.0) is offered the repair, which sets the
+    // record's level brought into range everywhere the game keeps it
+    const top = L.weightMax ?? x.max, pick = dl.weight, out = !!x.outOfRange, cur = pick ?? (out ? null : x.value);
     const opts = Array.from({length: top + 1}, (_, v) => `<button type="button" class="btn small${cur === v ? ' primary' : ''}" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${v}" aria-pressed="${cur === v}">${v + 1}</button>`).join(' ');
-    const lost = x.consistent ? '' : ` A strength change by an older Save Garage took the weight out of the body value. Choose ${x.value + 1} again to put it back.`;
-    const help = `Weight level ${x.value + 1} of ${top + 1}. The game keeps it beside strength and adds it to the body value its stats page shows as Body Shape, so changing strength here keeps it. ${top + 1} is the highest a game-written save holds. Not tested on a PS5 yet.` + lost;
+    const lost = out || x.consistent ? '' : ` A strength change by an older Save Garage took the weight out of the body value. Choose ${x.value + 1} again to put it back.`;
+    const help = out
+      ? `This save holds a weight past the ${top + 1} levels the game writes, from another editor or a strength edit by Save Garage 1.52.0. Put it back in range to set level ${x.value + 1} wherever the game keeps it, or choose a level. Not tested on a PS5 yet.`
+      : `Weight level ${x.value + 1} of ${top + 1}. The game keeps it beside strength and adds it to the body value its stats page shows as Body Shape, so changing strength here keeps it. ${top + 1} is the highest a game-written save holds. Whether the body in the game follows it isn’t known yet. Not tested on a PS5 yet.` + lost;
+    const fix = out && pick == null ? ` <button class="btn small primary" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${x.value}">Put it back in range</button>` : '';
     const note = pick != null ? ` <span class="note">Will be set to ${pick + 1}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="weight" data-who="${key}">Undo</button>` : '';
-    return worldField('Weight', 'experimental', help, `<div class="world-acts">${opts}${note}</div>`);
+    return worldField('Weight', 'experimental', help, `<div class="world-acts">${opts}${fix}${note}</div>`);
   }
 
   // the length of the four bars: two copies in the attribute set and the points and rank in the stats, all written
@@ -11864,7 +11870,7 @@
       }),
       ...Object.entries(w.levels || {}).flatMap(([k, ch]) => {
         const c = now?.levels?.characters?.find(x => x.key === k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
-        return Object.entries(ch || {}).map(([a, v]) => ({label: LEVEL_REVIEW[a] ? LEVEL_REVIEW[a](name) : a, value: (a === 'weight' ? c?.weight : c?.levels?.[a]) ? (a === 'weight' ? c.weight : c.levels[a]).value + 1 : '', newValue: v + 1}));
+        return Object.entries(ch || {}).map(([a, v]) => ({label: LEVEL_REVIEW[a] ? LEVEL_REVIEW[a](name) : a, value: (a === 'weight' ? c?.weight : c?.levels?.[a]) ? (a === 'weight' ? c.weight.raw ?? c.weight.value : c.levels[a].value) + 1 : '', newValue: v + 1}));
       }),
       ...Object.entries(w.growth || {}).flatMap(([k, ch]) => {
         const c = now?.growth?.characters?.find(x => x.key === k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
@@ -12826,7 +12832,7 @@
       } else if (what === 'weight') {             // one character's weight level (levels.py WEIGHT); the same level again
         const x = w.levels?.characters?.find(c => c.key === who)?.weight, all = d.levels || {}, ch = all[who] || {};   // repairs a body value an older strength edit reset
         const to = Number(b.dataset.to);
-        if (a === 'world-undo' || !x || !Number.isInteger(to) || (to === x.value && x.consistent)) delete ch.weight; else ch.weight = to;
+        if (a === 'world-undo' || !x || !Number.isInteger(to) || to < 0 || to > (w.levels?.weightMax ?? x.max) || (to === x.value && x.consistent && !x.outOfRange)) delete ch.weight; else ch.weight = to;
         if (Object.keys(ch).length) all[who] = ch; else delete all[who];
         if (Object.keys(all).length) d.levels = all; else delete d.levels;
       } else if (what === 'capacities') {         // one character's four bars, each to the maximum the game writes

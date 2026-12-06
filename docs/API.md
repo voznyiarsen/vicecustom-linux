@@ -727,7 +727,11 @@ and `errors` says why:
   for cardio and focus), and `stuck`, true when either copy or the strength progress is past that; strength also has
   `progress`, its progress in quarter levels, and `progressConsistent`, whether that falls inside the level); `max`
   (the game's own tops), `charMax` (the tops per character), `repair` (the `levels` choice that takes every stuck
-  level back to its top, or null) and `problem` (a refusal code).
+  level back to its top, and a weight out of range into it, or null) and `problem` (a refusal code). Each character
+  also has `weight` (null where the save doesn't hold it): `value` (the weight level, 0 to `weightMax`, brought into
+  that range), `raw` (what the record holds), `stat`, `max`, `inShape` (the weight part of `$0x98a91935`),
+  `consistent`, `bodyShape` and, from 1.52.1, `outOfRange` (the record, its stat or `inShape` past `weightMax`, 1:
+  the repair sets the record's level brought into range everywhere).
 - `growth`: `characters`, one per character (`key`, `name` and `capacities`: `healthmax`, `staminamax`,
   `meleestaminamax` and `specialabilitymax`, each `{"value", "label", "max", "consistent"}`); `max` (100) and
   `problem` (a refusal code). `consistent` says whether the save's four copies of that capacity agree.

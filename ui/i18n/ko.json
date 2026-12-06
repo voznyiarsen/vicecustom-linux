@@ -4683,5 +4683,9 @@
 "Index (from zero)": "인덱스 (0부터)",
 "No matching records.": "일치하는 기록이 없습니다.",
 "Gun parts left out (Lucia), no standard kit to fit them on: {0}": "총기 부품 제외(Lucia), 장착할 기본 키트가 없음: {0}",
-"Gun parts left out (Jason), no standard kit to fit them on: {0}": "총기 부품 제외(Jason), 장착할 기본 키트가 없음: {0}"
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "총기 부품 제외(Jason), 장착할 기본 키트가 없음: {0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "이 세이브에는 게임이 기록하는 {0}단계를 넘는 체중이 들어 있습니다. 다른 편집기나 Save Garage {1}의 근력 변경 때문입니다.",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "범위 안으로 되돌리기는 게임이 보관하는 모든 곳에 {0}단계를 설정합니다. 단계를 직접 골라도 됩니다.",
+"Whether the body in the game follows it isn’t known yet.": "게임에서 몸이 이를 따르는지는 아직 알 수 없습니다.",
+"Put it back in range": "범위 안으로 되돌리기"
 }

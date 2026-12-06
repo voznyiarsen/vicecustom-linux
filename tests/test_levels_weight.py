@@ -86,6 +86,51 @@ class Weight(unittest.TestCase):
         out, _ = L.apply(b, {'lucia': {'muscle': 2}})                              # strength as before: 4 x the level
         self.assertEqual(state(out, 'lucia')[:2], (2, 8))
 
+    # 1.52.1 (Patch on Discord: "Weight level 4 of 2"): a weight past the range the game writes
+    def test_out_of_range_is_shown_in_range_and_flagged(self):
+        b = save(strength=(4, 2), weight=(3, 0), progress=(19, 8))                # 1.52.0 kept a weight of 3 in the body value
+        c = L.read(b)['characters']
+        w = c[0]['weight']
+        self.assertEqual((w['value'], w['raw'], w['max'], w['outOfRange']), (1, 3, 1, True))
+        self.assertLessEqual(w['value'], w['max'])                               # never "4 of 2"
+        self.assertFalse(c[1]['weight']['outOfRange'])
+        self.assertEqual(L.read(b)['repair'], {'lucia': {'weight': 1}})
+
+    def test_repair_puts_it_back_in_range(self):
+        b = save(strength=(4, 2), weight=(3, 0), progress=(19, 8))
+        out, log = L.repair(b)
+        self.assertEqual(state(out, 'lucia'), (4, 17, 1, 1))                      # 4 x 4 + 1
+        self.assertEqual(state(out, 'jason'), state(b, 'jason'))
+        w = L.read(out)['characters'][0]['weight']
+        self.assertFalse(w['outOfRange'])
+        self.assertTrue(w['consistent'])
+        self.assertIsNone(L.read(out)['repair'])
+        self.assertEqual(L.repair(out), (out, []))                               # again: nothing
+        self.assertEqual([(x['label'], x['from'], x['to']) for x in log], [('Weight level (Lucia)', 4, 2)])
+
+    def test_stat_or_body_value_out_of_range(self):
+        b = save(strength=(1, 0), weight=(0, 0), progress=(7, 0))                # body value 4 x 1 + 3
+        self.assertTrue(L.read(b)['characters'][0]['weight']['outOfRange'])
+        self.assertEqual(L.read(b)['repair'], {'lucia': {'weight': 0}})           # the record's own level, in range
+        out, _ = L.repair(b)
+        self.assertEqual(state(out, 'lucia'), (1, 4, 0, 0))
+        self.assertFalse(L.read(out)['characters'][0]['weight']['outOfRange'])
+
+    def test_strength_never_writes_a_weight_out_of_range(self):
+        b = save(strength=(0, 0), weight=(3, 0), progress=(3, 0))
+        out, _ = L.apply(b, {'lucia': {'muscle': 4}})
+        self.assertEqual(state(out, 'lucia')[:2], (4, 17))                       # 4 x 4 + 1, not + 3
+        # the same strength again still brings a body value out of range back
+        b2 = save(strength=(2, 0), weight=(0, 0), progress=(11, 0))
+        out2, _ = L.apply(b2, {'lucia': {'muscle': 2, 'cardio': 1}})
+        self.assertEqual(state(out2, 'lucia')[:2], (2, 8))
+
+    def test_choosing_a_level_repairs_too(self):
+        b = save(strength=(1, 0), weight=(3, 0), progress=(7, 0))
+        out, _ = L.apply(b, {'lucia': {'weight': 0}})
+        self.assertEqual(state(out, 'lucia'), (1, 4, 0, 0))
+        self.assertEqual(self._code(lambda: L.apply(b, {'lucia': {'weight': 3}})), 'out_of_range')
+
     @staticmethod
     def _code(fn):
         try:

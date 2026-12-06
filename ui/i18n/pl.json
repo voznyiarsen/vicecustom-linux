@@ -4683,5 +4683,9 @@
 "Index (from zero)": "Indeks (od zera)",
 "No matching records.": "Brak pasujących wpisów.",
 "Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Pominięte części broni (Lucia), brak zestawu standardowego, na którym można je zamontować: {0}",
-"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Pominięte części broni (Jason), brak zestawu standardowego, na którym można je zamontować: {0}"
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Pominięte części broni (Jason), brak zestawu standardowego, na którym można je zamontować: {0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "Ten zapis ma wagę powyżej {0} poziomów, które zapisuje gra, z innego edytora albo ze zmiany siły w Save Garage {1}.",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "Przywróć do zakresu ustawia poziom {0} wszędzie tam, gdzie gra go przechowuje, albo wybierz poziom.",
+"Whether the body in the game follows it isn’t known yet.": "Nie wiadomo jeszcze, czy ciało w grze za tym podąża.",
+"Put it back in range": "Przywróć do zakresu"
 }

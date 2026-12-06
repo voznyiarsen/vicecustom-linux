@@ -4683,5 +4683,9 @@
 "Index (from zero)": "インデックス（0から）",
 "No matching records.": "一致する記録はありません。",
 "Gun parts left out (Lucia), no standard kit to fit them on: {0}": "武器パーツを除外（Lucia）、取り付ける標準キットがありません：{0}",
-"Gun parts left out (Jason), no standard kit to fit them on: {0}": "武器パーツを除外（Jason）、取り付ける標準キットがありません：{0}"
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "武器パーツを除外（Jason）、取り付ける標準キットがありません：{0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "このセーブデータには、ゲームが書き込む{0}段階を超える体重が入っています。別のエディター、またはSave Garage {1}による筋力の変更によるものです。",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "「範囲内に戻す」で、ゲームが保持しているすべての場所にレベル{0}を設定します。レベルを選ぶこともできます。",
+"Whether the body in the game follows it isn’t known yet.": "ゲーム内で体がこれに合わせて変わるかはまだ分かっていません。",
+"Put it back in range": "範囲内に戻す"
 }

@@ -4683,5 +4683,9 @@
 "Index (from zero)": "Index (vanaf nul)",
 "No matching records.": "Geen overeenkomende records.",
 "Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Wapenonderdelen weggelaten (Lucia), geen standaardkit om ze op te monteren: {0}",
-"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Wapenonderdelen weggelaten (Jason), geen standaardkit om ze op te monteren: {0}"
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Wapenonderdelen weggelaten (Jason), geen standaardkit om ze op te monteren: {0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "Deze save bevat een gewicht boven de {0} niveaus die het spel schrijft, van een andere editor of een krachtwijziging door Save Garage {1}.",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "Met Terugzetten binnen bereik wordt niveau {0} overal gezet waar het spel het bewaart, of kies een niveau.",
+"Whether the body in the game follows it isn’t known yet.": "Of het lichaam in het spel dit volgt, is nog niet bekend.",
+"Put it back in range": "Terugzetten binnen bereik"
 }

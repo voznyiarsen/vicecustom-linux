@@ -4683,5 +4683,9 @@
 "Index (from zero)": "الفهرس (من الصفر)",
 "No matching records.": "لا توجد سجلات مطابقة.",
 "Gun parts left out (Lucia), no standard kit to fit them on: {0}": "أجزاء أسلحة لم تُضف (Lucia)، لا توجد مجموعة قياسية لتركيبها عليها: {0}",
-"Gun parts left out (Jason), no standard kit to fit them on: {0}": "أجزاء أسلحة لم تُضف (Jason)، لا توجد مجموعة قياسية لتركيبها عليها: {0}"
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "أجزاء أسلحة لم تُضف (Jason)، لا توجد مجموعة قياسية لتركيبها عليها: {0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "يحتوي هذا الحفظ على وزن يتجاوز المستويات الـ {0} التي تكتبها اللعبة، من محرر آخر أو من تعديل للقوة بواسطة Save Garage {1}.",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "إعادته إلى النطاق تضبط المستوى {0} في كل مكان تحفظه فيه اللعبة، أو اختر مستوى.",
+"Whether the body in the game follows it isn’t known yet.": "لا يُعرف بعد ما إذا كان الجسم في اللعبة يتبعه.",
+"Put it back in range": "إعادته إلى النطاق"
 }

@@ -4683,5 +4683,9 @@
 "Index (from zero)": "Indice (da zero)",
 "No matching records.": "Nessun record corrispondente.",
 "Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Parti d’arma lasciate fuori (Lucia), nessun kit standard su cui montarle: {0}",
-"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Parti d’arma lasciate fuori (Jason), nessun kit standard su cui montarle: {0}"
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Parti d’arma lasciate fuori (Jason), nessun kit standard su cui montarle: {0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "Questo salvataggio ha un peso oltre i {0} livelli che il gioco scrive, da un altro editor o da una modifica della forza fatta con Save Garage {1}.",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "Riporta nell’intervallo imposta il livello {0} ovunque il gioco lo conservi, oppure scegli un livello.",
+"Whether the body in the game follows it isn’t known yet.": "Non si sa ancora se il corpo nel gioco lo segue.",
+"Put it back in range": "Riporta nell’intervallo"
 }
