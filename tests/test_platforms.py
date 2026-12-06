@@ -421,6 +421,28 @@ class Writing(unittest.TestCase):
         self.assertEqual((X.parse_header(n).title, round(X.parse_header(n).percent, 2)), ('From a file', 40.0))
         self.assertEqual(X.parse_header(P.make_asav(self.jsav, KEYS, 'SARC0003', X.PS5, container=self.xbox, original=self.jsav)).version, 1)
 
+    def test_an_edited_save_is_dated_now(self):
+        # 1.52.0 (presidentsdaughter): an edited save for VIctory kept the time of the save it came from, so it looked
+        # older than any save the game wrote after it. newest() dates it now; only the time, the header checksum and the
+        # trailer change, the encrypted save stays as it is
+        e = P.make_asav(self.edited, KEYS, 'SARC0015', container=self.xbox, original=self.jsav)
+        h0 = X.parse_header(e)
+        out = P.newest(e, self.edited, KEYS, now=h0.time + 5000)
+        h = X.parse_header(out)
+        self.assertEqual((h.time, h.slot, h.title, h.autosave, h.list_param, h.percent, h.end, h.checksum_ok),
+                         (h0.time + 5000, h0.slot, h0.title, h0.autosave, h0.list_param, h0.percent, h0.end, True))
+        self.assertEqual(out[X.HDR:h.end - X.TAG], e[X.HDR:h0.end - X.TAG])
+        self.assertEqual([i for i in range(X.HDR) if out[i] != e[i]],
+                         [i for i in range(X.HDR) if X.OFF_TIME <= i < X.OFF_TIME + 8 or X.OFF_CHECKSUM <= i < X.OFF_CHECKSUM + 4
+                          if out[i] != e[i]])
+        self.assertEqual(X.decode(out, KEYS)[0], self.edited)
+        self.assertEqual(X.read_save_game_header(P.slot_files(out)['1'])['time'], h0.time + 5000)
+        self.assertEqual(X.parse_header(P.newest(e, self.edited, KEYS, now=1)).time, h0.time + 1)   # never older than it was
+        with self.assertRaises(P.PlatformError):
+            P.newest(self.ps5, self.jsav, KEYS)                                                         # a PS5 container
+        with self.assertRaises(P.PlatformError):
+            P.newest(e, self.jsav, KEYS)                                                                # not the save it holds
+
     def test_victory_import_keeps_the_profile_and_changes_one_slot(self):
         other = xbox_of(sample_jsav(), 'SARC0015', '(Autosave) Gear Up')
         entries = profile_entries({'SARC0003': self.xbox, 'SARC0015': other})

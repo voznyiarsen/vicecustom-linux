@@ -31,7 +31,11 @@ WORN = 0x9d26590d                                       # the game slot she wear
 OTHER = 0x5981c47e                                      # a StateName other than BASE
 
 
-def looks(extra_style_state=None, worn_kits=()):
+HEAD = 0x9b098d4e                                       # her head kit (lookrepair.HEADS)
+FACE, ODD = 0x13cbed55, 0xa714bf1a                      # two more looks of hers, for the 1.52.0 cases
+
+
+def looks(extra_style_state=None, worn_kits=(), extra=None):
     hair = [(STYLE, BASE), (COLOUR, BASE)]
     rec = {LOOK: ([(0x239be3cc, BASE), (STRAY, BASE)] + hair, 0, 0),
            LOOK2: ([(STRAY, BASE), (KEPT, BASE)] + hair, 0, 0),
@@ -39,6 +43,7 @@ def looks(extra_style_state=None, worn_kits=()):
            WORN: (list(worn_kits) or [(0x239be3cc, BASE)], 0, 0)}
     if extra_style_state:
         rec[0x13cbed55] = ([(0xa187dec1, extra_style_state), (COLOUR, BASE)], 0, 0)
+    rec.update(extra or {})
     return T.appearance(lucia=rec, jason={LOOK: ([(STRAY, BASE), (0xcce8414e, BASE)], 0, 0)})
 
 
@@ -126,6 +131,40 @@ class Repair(unittest.TestCase):
         s = fl.Save(b)
         s.set_text(M.SEC_INV, b'{"CodeSaveBlock":{}}')
         self.assertEqual(L.read(s.build())['problem'], 'items_layout')
+
+
+class FaceLooks(unittest.TestCase):
+    """1.52.0 (presidentsdaughter, 6 Dec 2026): a stray piercing sits in her looks with her head and hair. A face look
+    storyhair skips (two styles) still loses it, with its hair as it was; a skipped look without her head stays."""
+    def test_a_skipped_face_look_loses_only_the_piercing(self):
+        two = [(HEAD, BASE), (STYLE, BASE), (0xa187dec1, BASE), (COLOUR, BASE)]
+        b = save(worn_flag={KEPT}, worn_kits=[(KEPT, BASE)],
+                 extra={FACE: ([(HEAD, BASE), (STRAY, BASE), (STYLE, BASE), (0xa187dec1, BASE), (COLOUR, BASE)], 0, 0),
+                        ODD: ([(STRAY, BASE), (STYLE, BASE), (0xa187dec1, BASE)], 0, 0)})
+        self.assertIn(('%08x' % FACE, 'two_styles'), [(x['record'], x['reason']) for x in H.read(b)['characters'][0]['skipped']])
+        r = L.read(b)
+        self.assertIsNone(r['problem'])
+        self.assertIn(('%08x' % FACE, '%08x' % STRAY, 'removed'), [(x['record'], x['kit'], x['action']) for x in r['lucia']])
+        self.assertNotIn('%08x' % ODD, [x['record'] for x in r['lucia']])
+        out, log = L.apply(b)
+        self.assertEqual(kits(out, 'lucia', FACE), two)                                       # its hair: as it was
+        self.assertEqual(kits(out, 'lucia', ODD), kits(b, 'lucia', ODD))                      # no head: as it was
+        self.assertEqual(kits(out, 'lucia', OUTFIT), kits(b, 'lucia', OUTFIT))
+        self.assertEqual(L.apply(out), (out, []))
+
+    def test_a_skipped_face_look_with_an_odd_kit_is_left_as_before(self):
+        b = save(worn_flag={KEPT}, worn_kits=[(KEPT, BASE)],
+                 extra={FACE: ([(HEAD, BASE), (STRAY, BASE), (STYLE, BASE), (0xa187dec1, BASE)], 0, 0)})
+        s = fl.Save(b)
+        t = s.text(P.LOOKS)
+        kit = b'{"$0x65121749":{"$data":"0x%08x"},"$0x3eaddcd7":{"$data":"0x44e21c90"}}' % HEAD
+        at = t.index(b'"0x%08x"' % FACE, t.index(b'"$key":"0x%08x"' % P.OUTFIT_KEY['lucia']))
+        i = t.index(kit, at)
+        s.set_text(P.LOOKS, t[:i] + b'{"$0x3eaddcd7":{"$data":"0x44e21c90"},"$0x65121749":{"$data":"0x%08x"}}' % HEAD + t[i + len(kit):])
+        odd = s.build()
+        self.assertNotIn('%08x' % FACE, [x['record'] for x in L.read(odd)['lucia']])
+        out, _ = L.apply(odd)
+        self.assertEqual(kits(out, 'lucia', FACE), kits(odd, 'lucia', FACE))
 
 
 class Guard(unittest.TestCase):

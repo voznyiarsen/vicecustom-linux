@@ -4017,9 +4017,13 @@ EXPERIMENTAL: NOT TESTED ON VICTORY YET. Keep the zip VIctory makes of your save
 
 1. Put this zip in the Saves folder beside game_scarlett_master.exe (where F1 > EXPORT SAVE puts its zips).
 2. In the game, press F1 > IMPORT SAVE and pick this zip.
-3. Restart the game. VIctory puts the import in place at the start, after zipping your old saves into the Saves folder
-   ("backup before import ...").
-4. Load the save from Load Game.
+3. Close the game and start it again. VIctory puts the import in place at the start, after zipping your old saves into
+   the Saves folder ("backup before import ..."). No new "backup before import" zip there means the import didn't run,
+   and the game is still on your old saves: import again and restart.
+4. Open Load Game and load this save ({what}) before you play. The game rewrites its Autosave as you play, and
+   loading another save brings back that save's look. Once it is loaded, save to a manual slot.
+
+Save Garage dates an edited save with the time you made it, so it is the newest save the game lists.
 
 {keeps}
 ''',
@@ -4273,6 +4277,9 @@ def platform_export(body):
         asav = platforms.make_asav(jsav, keys, dest, version, container=container, original=jsav if unchanged else None,
                                    template=template, title=src['title'],
                                    percent=platform_percent(jsav) if container is None and template is None else None)
+        fresh = target in ('victory', 'whiplash') and not (unchanged and dest == src['slot'])
+        if fresh:          # 1.52.0: an edited save dated now, so the game lists it as the newest (platforms.newest)
+            asav = platforms.newest(asav, jsav, keys)
         h = xboxsave.parse_header(asav)
         what = '%s, "%s"' % (dest, h.title)
         if target == 'xbox':
@@ -4300,7 +4307,7 @@ def platform_export(body):
             data, summary = platforms.whiplash_backup(asav, dest, jsav, keys, profile, readme)
             name = 'Save Garage - %s for Whiplash.zip' % dest
         summary.update(title=h.title, header='container' if container is not None else 'template' if template is not None else 'made',
-                       unchanged=unchanged and dest == src['slot'])
+                       unchanged=unchanged and dest == src['slot'], time=h.time, dated=fresh)
     root = platform_dir() / 'exports'
     eid = secrets.token_hex(12)
     d = root / eid

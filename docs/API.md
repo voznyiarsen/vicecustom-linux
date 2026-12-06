@@ -1830,7 +1830,10 @@ Each zip has a `README - Save Garage.txt` saying the same, and that it is experi
 its slot: an unchanged save in its own slot keeps the game's encrypted bytes (only the version, the header checksum and
 the integrity trailer differ between PS5 and Xbox, "1 to 1"); an edited one is packed under the header it came with,
 else the destination slot's header from the player's profile, else a header made for it (its title, now, and the 100%
-figure the checklist reads; the PS5's list value, which follows the mission, can't be worked out and is 0). Every zip
+figure the checklist reads; the PS5's list value, which follows the mission, can't be worked out and is 0). For VIctory
+and Whiplash (1.52.0) an edited save, or one moved to another slot, is dated now (never earlier than its own time plus
+one second), so the game lists it as the newest save and Continue loads it; `summary.dated` says so and `summary.time`
+gives the time it carries. Every zip
 written is read back like an upload: the slot must decode to exactly the save, and every other entry must be unchanged.
 
 The answer is kept (the newest 12, in `platform/exports/`):
@@ -1839,7 +1842,7 @@ The answer is kept (the newest 12, in `platform/exports/`):
 {"id": "<24 hex digits>", "name": "Save Garage - SARC0003 for VIctory.zip", "size": 2502144, "target": "victory",
  "mode": "profile", "slot": "SARC0003", "from": "SARC0003", "source": "xbox", "created": 1795000000,
  "summary": {"how": "replaced", "version": 4, "others": ["SARC0001", "SARC0015"], "player": true, "withProfile": true,
-             "title": "Hidden Charges", "header": "container", "unchanged": false},
+             "title": "Hidden Charges", "header": "container", "unchanged": false, "time": 1795000000, "dated": true},
  "experimental": true, "tested": false}
 ```
 
