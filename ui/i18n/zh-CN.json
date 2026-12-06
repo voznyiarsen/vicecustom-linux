@@ -4724,5 +4724,19 @@
 "Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade, ’{0} Marshall and ’{1} Patriot have been confirmed on a PS5 — they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. The first three are too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.": "在故事中无法以任何方式拥有的军用、紧急和公务载具。每辆都像普通汽车一样添加，并带有记录，以便游戏能够交付。Rhino Tank、Brigade、’{0} Marshall 和 ’{1} Patriot 已在 PS5 上确认：它们会出现在你手机的载具应用（ScooterBrothers）中，你可以从那里呼叫。前三辆太大，无法开出车库，所以请始终用应用呼叫，而不要去车库取。其余载具走同样的流程，但还没有 PS5 显示过它们。",
 "Some saves could not be read, so Save Garage could not check whether your earlier clothing edit is missing.": "部分存档无法读取，因此 Save Garage 无法检查你之前的服装修改是否丢失。",
 "The plate you give a car you add is written into its record, and on a PS5 added cars kept their plates when called with the phone. If the game still gives one a plate of its own, park the car in one of your garages and set its plate like any car already there.": "你给添加的车设置的车牌会写入它的记录；在 PS5 上，添加的车用手机呼叫时保留了车牌。如果游戏仍给它分配了自己的车牌，请把车停进你的某个车库，然后像设置已在那里的车一样设置车牌。",
-"Its image is bigger than the game makes this kind of save, and a re-pack keeps that size, so it won’t change this one. A PS Plus cloud copy of it may still fail to download: keep the save on your PS5.": "其映像比游戏为这类存档创建的更大，而重新打包会保持这个大小，所以不会改变它。它的 PS Plus 云端副本可能仍然无法下载：请把存档保留在 PS5 上。"
+"Its image is bigger than the game makes this kind of save, and a re-pack keeps that size, so it won’t change this one. A PS Plus cloud copy of it may still fail to download: keep the save on your PS5.": "其映像比游戏为这类存档创建的更大，而重新打包会保持这个大小，所以不会改变它。它的 PS Plus 云端副本可能仍然无法下载：请把存档保留在 PS5 上。",
+"Setting the weight isn’t working yet, so it is switched off in this version.": "设置体重目前还不起作用，所以在此版本中已关闭。",
+"Setting the weight is switched off for now: after a weight or strength edit some players found the body stuck in the game, and why isn’t known yet.": "设置体重暂时关闭：修改体重或力量后，一些玩家发现游戏中的身体不再变化，原因还不清楚。",
+"A level at the top can’t go higher in the game.": "已在最高的等级在游戏中无法再提高。",
+"Repair body after an edit": "修改后修复身体",
+"Nothing to repair: the body values agree, as in a save the game wrote.": "无需修复：身体数值彼此一致，与游戏写入的存档相同。",
+"A strength at the top can’t go higher in the game, so pick a lower level if the gym should still raise it.": "已在最高的力量在游戏中无法再提高，如果还想通过健身房提升，请选择更低的等级。",
+"Will be repaired at strength level {0}.": "将以力量等级 {0} 修复。",
+"Repair body (Lucia)": "修复身体（Lucia）",
+"Repair body (Jason)": "修复身体（Jason）",
+"The body value doesn’t match the strength and weight levels, most likely after an earlier edit.": "身体数值与力量和体重等级不一致，很可能来自之前的修改。",
+"The game only changes the body when a level moves, so it stays stuck.": "游戏只在等级变化时才改变身体，所以身体会一直卡住。",
+"The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "修复会按游戏的方式重新写入这些数值，使用你选择的力量等级，并保留体重。",
+"Choosing a level writes it together with strength and the body value, the way the game does.": "选择等级会把它与力量和身体数值一起写入，方式与游戏相同。",
+"A weight at the top can’t go higher in the game.": "已在最高的体重在游戏中无法再提高。"
 }

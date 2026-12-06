@@ -729,11 +729,15 @@ and `errors` says why:
   for cardio and focus), and `stuck`, true when either copy or the strength progress is past that; strength also has
   `progress`, its progress in quarter levels, and `progressConsistent`, whether that falls inside the level); `max`
   (the game's own tops), `charMax` (the tops per character), `repair` (the `levels` choice that takes every stuck
-  level back to its top, and a weight out of range into it, or null) and `problem` (a refusal code). Each character
-  also has `weight` (null where the save doesn't hold it): `value` (the weight level, 0 to `weightMax`, brought into
-  that range), `raw` (what the record holds), `stat`, `max`, `inShape` (the weight part of `$0x98a91935`),
-  `consistent`, `bodyShape` and, from 1.52.1, `outOfRange` (the record, its stat or `inShape` past `weightMax`, 1:
-  the repair sets the record's level brought into range everywhere).
+  level back to its top and repairs every body whose copies disagree, `{"body": n}`, or null), `weightMax` (3 from
+  1.53.0), `weightOffered` (whether a `weight` choice is taken) and `problem` (a refusal code). Each character also has
+  `weight` (null where the save doesn't hold it): `value` (the weight level, 0 to `weightMax`, brought into that range),
+  `raw` (what the record holds), `stat`, `max`, `inShape` (the weight part of `$0x98a91935`), `consistent`, `bodyShape`
+  and `outOfRange` (the record, its stat or `inShape` past `weightMax`); and, from 1.53.0, `body` (null where the save
+  doesn't hold the weight): `value` (`$0x98a91935`, 4 x strength + weight), `level` (the record's strength), `weight`
+  (the record's weight brought into range), `pick` (the strength the repair keeps: the record's, at most the top),
+  `expected` (4 x `pick` + `weight`), `problems` (`above_top`, `body_value`, `weight_range`, `weight_copies`,
+  `points`: each way the copies differ from a game-written save) and `needsRepair`.
 - `growth`: `characters`, one per character (`key`, `name` and `capacities`: `healthmax`, `staminamax`,
   `meleestaminamax` and `specialabilitymax`, each `{"value", "label", "max", "consistent"}`); `max` (100) and
   `problem` (a refusal code). `consistent` says whether the save's four copies of that capacity agree.
@@ -1025,7 +1029,15 @@ Every key may be left out, and every edit is checked against the save before any
   levels (`$0x98a91935` in the same record; the level is that value divided by 4, rounded down, in every game-written
   save) is set to 4 times the level, the start of it, unless it is already inside the level; a save an older version
   left at strength 4 with 0 is put right when strength is set again. Refused when a record or stat isn't where Save
-  Garage expects (`levels_layout`).
+  Garage expects (`levels_layout`). From 1.53.0, in a save whose record and stats hold the weight, `$0x98a91935` is the
+  body value, 4 x strength + weight (0 to 3), which the game only moves when a level moves. Every strength or weight
+  write (`muscle`, `weight` 0 to 3, or `body`: n, "Repair body after an edit" at strength n keeping the record's
+  weight) writes the body as a game-written save holds it: the strength in both copies, the weight in the record and
+  the stats (`numlevelups` so that ups minus downs gives it), `$0x98a91935` = 4 x strength + weight from those levels,
+  the strength and weight points 0, and a level that moves has its sessions counter (`$0x9e5680ec` strength,
+  `$0x62d12a89` cardio) set to 0, as the game does at a level-up. `body` and `muscle` together must be the same level;
+  `body` or `weight` on a save without the weight is refused (`levels_layout`). The result is read back and must agree
+  in every copy (`verify_failed`). `weight_withdrawn` refuses a `weight` choice when `weightOffered` is false.
 - `growth` sets a health, stamina, melee-stamina or focus capacity (0 to 100), the length of the bar rather than the
   level. All four copies are set alike: attribute slots 0-3 and their repeats at 30-33, plus the `points` and `rank`
   rows in the stats. A game save can hold different values in those copies; in that case all four are set to the
