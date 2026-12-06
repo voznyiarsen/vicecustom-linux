@@ -4681,5 +4681,7 @@
 "Flags": "العلامات",
 "Timestamp (seconds)": "الطابع الزمني (بالثواني)",
 "Index (from zero)": "الفهرس (من الصفر)",
-"No matching records.": "لا توجد سجلات مطابقة."
+"No matching records.": "لا توجد سجلات مطابقة.",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "أجزاء أسلحة لم تُضف (Lucia)، لا توجد مجموعة قياسية لتركيبها عليها: {0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "أجزاء أسلحة لم تُضف (Jason)، لا توجد مجموعة قياسية لتركيبها عليها: {0}"
 }

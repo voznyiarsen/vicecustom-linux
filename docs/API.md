@@ -1126,9 +1126,14 @@ loads again, aren't tested yet.
 Refused, with nothing written: `inventory_damaged` (as for the guns), `items_layout` (the inventory isn't shaped as the
 guns need it, or the wardrobe list's columns, or a container an item goes under, aren't as the game writes them), `item_limit` (an inventory would pass
 5,328 Items entries), `not_offered` (not in the catalogue, not for that character, or not for that gun), `gun_not_owned`
-(a part, camo, finish or kit for a gun the character has not got and isn't added in the same edit), `no_base_kit` (a
-part, camo or finish for a gun without its standard kit), `guid_overflow` (no GUID left in the console's range),
-`bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
+(a part, camo, finish or kit for a gun the character has not got and isn't added in the same edit), `guid_overflow`
+(no GUID left in the console's range), `bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
+
+Left out, the rest written (1.52.1): a part, camo or finish for a gun without its standard kit (one held with only a
+reward or story kit, one another tool wrote, or one the Guns tab adds by such a recipe) is never written, and the log
+gets `{"what": "items", "step": "no_base_kit", "label": "Gun parts left out (Lucia), no standard kit to fit them on:
+Kozlov KVGA-12", "to": 35, "leftOut": 35, "guns": [...], "parts": [{"item", "gun"}]}`. Until 1.52.0 this refused the
+whole save as `no_base_kit`.
 
 ### Consumables to fill (Ammo tab)
 

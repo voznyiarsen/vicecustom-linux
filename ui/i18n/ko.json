@@ -4681,5 +4681,7 @@
 "Flags": "플래그",
 "Timestamp (seconds)": "타임스탬프 (초)",
 "Index (from zero)": "인덱스 (0부터)",
-"No matching records.": "일치하는 기록이 없습니다."
+"No matching records.": "일치하는 기록이 없습니다.",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "총기 부품 제외(Lucia), 장착할 기본 키트가 없음: {0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "총기 부품 제외(Jason), 장착할 기본 키트가 없음: {0}"
 }

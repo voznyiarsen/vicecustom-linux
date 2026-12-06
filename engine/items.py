@@ -41,9 +41,20 @@ research_scratch/megasave/notes/inventory.md section 9 describes it:
   Anything the character already has is skipped: a garment or appearance item anywhere in the inventory, a weapon in
   any weapons-list row, a kit on that gun, a part under that gun's base kit; so applying the same edit again changes
   nothing. A part, camo, finish or kit needs its gun: owned, or added in the same edit (gun_not_owned otherwise); a
-  part, camo or finish also the gun's base kit, owned or added (no_base_kit). The rows are appended column by column in
+  part, camo or finish also the gun's base kit, owned or added (else left out: NO STANDARD KIT below). The rows are
+  appended column by column in
   the section's own text, never re-serialised; the inventory is checked before and after, and the edit is refused
   when it isn't exactly the old one plus the new rows.
+
+NO STANDARD KIT (1.52.1; corepanic, 100ip, muzzylord and 0_cbz on Discord, 6 Dec 2026)
+  A part, camo or finish goes under the gun's standard (base) kit. Some guns have none: one the save holds with only a
+  reward or story kit (the Little Friend W-10's micro SMG), one another tool wrote, or one the Guns tab adds by a recipe
+  a game-written save shows with only such a kit (the More guns list: Kozlov KVGA-12 with the Final Chapter kit,
+  Hillinger Heathen, Goodwin Comshot 12, ...). Until 1.52.0 such a part refused the whole save (no_base_kit), so the
+  Guns tab's Everything together with the gear picks for those guns could never be saved. Now that one part is left
+  out (never written: the game holds no part without a kit to go under), the rest of the edit is written, and the log
+  gets a line naming the guns ('step': 'no_base_kit', 'leftOut', 'parts'). Picking the gun's standard kit in the same
+  edit (the page does that for a gun the save holds) fits the parts as before.
 
 SIZE
   Items may go up to money.ITEM_MAX (5,328: the game wrote 4,850, and 5,328 loaded on a PS5; see money.py); past
@@ -52,7 +63,8 @@ SIZE
 CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   inventory_damaged (guns._view's rules), items_layout (guns._view's layout checks, the wardrobe list's columns, or a
   container an item goes under, aren't as the game writes them), item_limit, not_offered (not in the catalogue, not for
-  that character or not for that gun), gun_not_owned, no_base_kit, guid_overflow, bad_request, verify_failed.
+  that character or not for that gun), gun_not_owned, guid_overflow, bad_request, verify_failed. (no_base_kit is
+  only a skip reason now: classify() reports it, apply() leaves the part out.)
 
 RISK: experimental. On a PS5 after title update 930.087.001 (30 Nov 2026) the clothing "Add everything" gives showed in
 the wardrobe once the save loaded, with 4,273 Items entries for Lucia. The 1,466 PS5-kept garments stayed after the
@@ -294,6 +306,7 @@ class _Plan:
         self.new_items = set()
         self.done = Counter()                                    # kind -> entries added
         self.skipped = Counter()                                 # why -> entries skipped
+        self.left_out = []                                       # (part, gun): no standard kit to fit it on, not written
 
     def add(self, li, item, slot, parent, qty=1, eq=False, extra=None):
         self.rows.append({'list': li, 'item': item, 'slot': slot, 'parent': parent, 'qty': qty, 'eq': eq, 'extra': extra or {}})
@@ -356,8 +369,9 @@ class _Plan:
         c, info = ITEMS[x], self.gun(w)
         if info is None:
             raise fl.FeatureError('gun_not_owned')
-        if info['base'] is None:
-            raise fl.FeatureError('no_base_kit')
+        if info['base'] is None:                                 # 1.52.1: left out, not refused (see NO STANDARD KIT)
+            self.left_out.append((x, w))
+            return 'no_base_kit'
         if x in info['parts']:
             return 'has'
         self.add(1, x, _h((c.get('gs') or {}).get('%08x' % w) or c['s']), info['base'])
@@ -584,9 +598,10 @@ def apply(b, choice):
     t = s.text(SEC)
     top, invs = guns._inventories(t)
     plans, _ = _plans(t, entries)
+    left_log = _left_out_log(plans)                              # parts with no standard kit to go under: noted, not written
     plans = {w: p for w, p in plans.items() if p.rows}
     if not plans:
-        return b, []
+        return b, left_log
     high, used, low = _console(invs)
 
     def next_guid():
@@ -650,7 +665,29 @@ def apply(b, choice):
     out, ulog = weaponunlocks.after_edit(out)
     log += ulog
     log[0]['bytes'] = len(out) - len(b)
-    return out, log
+    return out, log + left_log
+
+
+def _gun_name(w):
+    e = ITEMS.get(w) or {}
+    return e.get('t') or gamenames.text('%08x' % w) or e.get('n') or '0x%08X' % w
+
+
+def _left_out_log(plans):
+    """One log line per character whose plan left parts out for want of a standard kit (NO STANDARD KIT): the guns by
+    name and how many parts, so the page's list of changes says what wasn't added and why."""
+    out = []
+    for who in sorted(plans, key=NTH.get):
+        lo = plans[who].left_out
+        if not lo:
+            continue
+        per_gun = Counter(w for _, w in lo)
+        names = sorted({_gun_name(w) for w in per_gun}, key=str.lower)
+        out.append({'what': 'items', 'label': 'Gun parts left out (%s), no standard kit to fit them on: %s' % (NAME[who], ', '.join(names)),
+                    'from': '', 'to': len(lo), 'character': who, 'step': 'no_base_kit', 'leftOut': len(lo),
+                    'guns': ['%08x' % w for w in sorted(per_gun)],
+                    'parts': [{'item': '%08x' % x, 'gun': '%08x' % w} for x, w in lo]})
+    return out
 
 
 # ---------------------------------------------------------------- removing shop cosmetics

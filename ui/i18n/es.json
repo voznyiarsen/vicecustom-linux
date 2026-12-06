@@ -4681,5 +4681,7 @@
 "Flags": "Indicadores",
 "Timestamp (seconds)": "Marca de tiempo (segundos)",
 "Index (from zero)": "Índice (desde cero)",
-"No matching records.": "No hay registros que coincidan."
+"No matching records.": "No hay registros que coincidan.",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Piezas de arma omitidas (Lucia), sin kit estándar en el que montarlas: {0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Piezas de arma omitidas (Jason), sin kit estándar en el que montarlas: {0}"
 }

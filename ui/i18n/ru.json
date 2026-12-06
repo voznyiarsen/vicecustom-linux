@@ -4681,5 +4681,7 @@
 "Flags": "Флаги",
 "Timestamp (seconds)": "Отметка времени (секунды)",
 "Index (from zero)": "Индекс (с нуля)",
-"No matching records.": "Нет подходящих записей."
+"No matching records.": "Нет подходящих записей.",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Детали оружия пропущены (Lucia), нет стандартного комплекта, на который их можно поставить: {0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Детали оружия пропущены (Jason), нет стандартного комплекта, на который их можно поставить: {0}"
 }

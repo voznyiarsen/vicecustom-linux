@@ -4681,5 +4681,7 @@
 "Flags": "Flags",
 "Timestamp (seconds)": "Zeitstempel (Sekunden)",
 "Index (from zero)": "Index (ab null)",
-"No matching records.": "Keine passenden Einträge."
+"No matching records.": "Keine passenden Einträge.",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Waffenteile weggelassen (Lucia), kein Standard-Kit, an dem sie angebracht werden können: {0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Waffenteile weggelassen (Jason), kein Standard-Kit, an dem sie angebracht werden können: {0}"
 }

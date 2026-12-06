@@ -4681,5 +4681,7 @@
 "Flags": "フラグ",
 "Timestamp (seconds)": "タイムスタンプ（秒）",
 "Index (from zero)": "インデックス（0から）",
-"No matching records.": "一致する記録はありません。"
+"No matching records.": "一致する記録はありません。",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "武器パーツを除外（Lucia）、取り付ける標準キットがありません：{0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "武器パーツを除外（Jason）、取り付ける標準キットがありません：{0}"
 }

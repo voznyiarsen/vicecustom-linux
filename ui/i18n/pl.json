@@ -4681,5 +4681,7 @@
 "Flags": "Flagi",
 "Timestamp (seconds)": "Znacznik czasu (sekundy)",
 "Index (from zero)": "Indeks (od zera)",
-"No matching records.": "Brak pasujących wpisów."
+"No matching records.": "Brak pasujących wpisów.",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Pominięte części broni (Lucia), brak zestawu standardowego, na którym można je zamontować: {0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Pominięte części broni (Jason), brak zestawu standardowego, na którym można je zamontować: {0}"
 }

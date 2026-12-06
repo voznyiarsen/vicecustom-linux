@@ -4681,5 +4681,7 @@
 "Flags": "Vlaggen",
 "Timestamp (seconds)": "Tijdstempel (seconden)",
 "Index (from zero)": "Index (vanaf nul)",
-"No matching records.": "Geen overeenkomende records."
+"No matching records.": "Geen overeenkomende records.",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Wapenonderdelen weggelaten (Lucia), geen standaardkit om ze op te monteren: {0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Wapenonderdelen weggelaten (Jason), geen standaardkit om ze op te monteren: {0}"
 }

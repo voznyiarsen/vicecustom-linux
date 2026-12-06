@@ -4684,5 +4684,7 @@
 "Flags": "标志",
 "Timestamp (seconds)": "时间戳（秒）",
 "Index (from zero)": "索引（从零开始）",
-"No matching records.": "没有匹配的记录。"
+"No matching records.": "没有匹配的记录。",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "已略过的武器部件（Lucia），没有可安装它们的标准套件：{0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "已略过的武器部件（Jason），没有可安装它们的标准套件：{0}"
 }
