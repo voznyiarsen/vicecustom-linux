@@ -4553,5 +4553,8 @@
 "Allow more than {0} (experimental)": "Zezwól na więcej niż {0} (eksperymentalne)",
 "Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "Powyżej {0} wpłaty trafiają do kolejki w większych kwotach, każda powyżej połowy twojego limitu BuckMe, nadal w najwyżej {1} wpisach.",
 "The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "Gra może odrzucić wpłaty powyżej połowy limitu BuckMe lub więcej niż {0} wpisów.",
-"Keep a copy of your save.": "Zachowaj kopię swojego zapisu."
+"Keep a copy of your save.": "Zachowaj kopię swojego zapisu.",
+"Game configuration looks": "Konfiguracje z gry",
+"The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "Własne wersje auta z gry, z częściami, których warsztat tuningu nie zamontuje, takimi jak szerokie błotniki ’88 Comet ulicznego kierowcy. Każda jest dodawana z listą części, której gra dla niej używa, bez lokalizatora, na wolne miejsce w garażu, który już masz.",
+"Game look": "Wersja z gry"
 }

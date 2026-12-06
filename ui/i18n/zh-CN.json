@@ -4556,5 +4556,8 @@
 "Allow more than {0} (experimental)": "允许超过 {0}（实验性）",
 "Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "超过 {0} 的部分会以更大的金额排队存入，每笔都超过你 BuckMe 限额的一半，条目仍最多 {1} 条。",
 "The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "游戏可能会拒绝超过 BuckMe 限额一半的存款，或超过 {0} 条的条目。",
-"Keep a copy of your save.": "请保留一份存档副本。"
+"Keep a copy of your save.": "请保留一份存档副本。",
+"Game configuration looks": "游戏内配置",
+"The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "游戏自带的车辆版本，带有改装店装不上的部件，例如街头车手那辆 ’88 Comet 的宽体翼子板。每个版本都按游戏为它使用的部件列表添加，不带追踪器，放进你已拥有车库的空车位。",
+"Game look": "游戏配置"
 }

@@ -3184,14 +3184,14 @@
   }
   // the 3D button of a row: null when the page doesn't know yet, '' for none
   // wear: open with the piece on the character (the dialog's "On Lucia" switch on), as Story hairstyles' buttons do
-  function m3dBtn(kind, key, {compact = true, title = '', sub = '', wear = false} = {}) {
+  function m3dBtn(kind, key, {compact = true, title = '', sub = '', wear = false, config = null} = {}) {
     const r = m3dFor(kind, key);
     if (r === undefined) return null;
     if (!r) return '';
     if (r.src || r.garage) {
       const t = kind === 'garment' && !title ? m3dGarmentText(key) : {title, sub};
       const label = compact ? '3D' : 'View in 3D', tip = 'View in 3D';
-      return `<button type="button" class="wd-3d-link${compact ? ' is-sm' : ''}" data-act="m3d" data-kind="${kind}" data-key="${esc(key)}" data-title="${esc(t.title)}" data-sub="${esc(t.sub)}"${wear ? ' data-wear="1"' : ''} title="${esc(T(tip))}" aria-label="${esc(`${T(tip)}: ${t.title}`)}" aria-haspopup="dialog"><span${compact ? ' data-no-i18n' : ''}>${esc(label)}</span></button>`;
+      return `<button type="button" class="wd-3d-link${compact ? ' is-sm' : ''}" data-act="m3d" data-kind="${kind}" data-key="${esc(key)}" data-title="${esc(t.title)}" data-sub="${esc(t.sub)}"${wear ? ' data-wear="1"' : ''}${Number.isInteger(config) ? ` data-config="${config}"` : ''} title="${esc(T(tip))}" aria-label="${esc(`${T(tip)}: ${t.title}`)}" aria-haspopup="dialog"><span${compact ? ' data-no-i18n' : ''}>${esc(label)}</span></button>`;
     }
     return '';
   }
@@ -3227,7 +3227,9 @@
     let turning = kind === 'garment' && motionOK(), wear = wearable && info.wear === '1';
     const gv = veh ? r.garage : null;
     const configs = gv ? Object.keys(gv.configs) : veh ? Object.keys(r.configs || {}) : [];
-    const gvFirst = gv ? (Object.keys(gv.configs).find(n => gv.configs[n].exact) ?? configs[0]) : null;
+    // a game configuration look opens on its own configuration (info.config, data-config on its 3D button)
+    const gvFirst = gv ? (/^\d{1,3}$/.test(info.config || '') && gv.configs[info.config] ? info.config
+      : Object.keys(gv.configs).find(n => gv.configs[n].exact) ?? configs[0]) : null;
     d.innerHTML = `<div class="dialog-box lightbox-box m3d-box">
       <div class="lightbox-head">
         <div class="lightbox-txt"><h2 id="m3d-title" data-no-i18n>${esc(name)}</h2><p class="lightbox-sub" id="m3d-sub" data-no-i18n>${esc(sub)}</p></div>
@@ -6423,7 +6425,7 @@
   // a model's picture alone (inside another button: the Mod shop's car cards), or its class icon
   const gaPicImg = m => { const x = gaArt(m); return x ? `<img class="ge-card-pic" src="art/vehicles/${esc(x[1])}" alt="" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async">` : `<span class="ge-card-pic is-fallback">${ic(gaIcon(m))}</span>`; };
   // a vehicle's View in 3D button (the Save Garage assets' model of that model hash), or ''
-  const gaM3d = m => (m?.model ? m3dBtn('vehicle', m.model, {title: m.label || m.name || m.model, sub: m.class ? T(gaClass(m.class)) : ''}) : '') || '';
+  const gaM3d = (m, config = null) => (m?.model ? m3dBtn('vehicle', m.model, {title: m.label || m.name || m.model, sub: m.class ? T(gaClass(m.class)) : '', config}) : '') || '';
   const gaVehicles = (file, plan) => (S.garage[file].vehicles || []).length + Object.keys(gaDraft(file).add).length - Object.keys(gaDraft(file).remove || {}).length;
 
   function panelGarage(s) {
@@ -6816,11 +6818,11 @@
       const subLine = m?.class ? `<span class="ga-vcard-sub">${esc(gaClass(m.class))}</span>` : '';
       return `<li id="${sid}" tabindex="-1" class="ga-vcard ${cls}${on ? ' is-target' : ''}${open ? ' is-open' : ''}">
         <div class="ga-vcard-top">
-          <div class="ga-vcard-media">${gaPic(m, 'ga-vcard-pic', so)}
+          <div class="ga-vcard-media">${gaPic(m, 'ga-vcard-pic', so?.look ? null : so)}
             <span class="ga-spot-badge" id="${sid}-n">${esc(`Spot ${o.index + 1}`)}</span>
             ${topRight ? `<div class="ga-vcard-badges">${topRight}</div>` : ''}</div>
           <div class="ga-vcard-body">
-            <div class="ga-vcard-title">${carName(so ? {label: so.name} : m)}${subLine}${gaM3d(m)}</div>
+            <div class="ga-vcard-title">${carName(so ? {label: so.name} : m)}${subLine}${gaM3d(m, so?.config ?? null)}</div>
             ${rep ? `<div class="ga-repl-banner">${ic('arrow-right', true)}${carName(rep.police ? {label: rep.label} : repM || {label: rep.label || rep.model})}</div>` : ''}
             ${meta}
             ${c?.v ? gaCarActions(s.file, c.v, o, sid) : c?.pick ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="ga-remove" data-key="${esc(c.key)}">${ic('restore')}Remove</button></div>` : ''}
@@ -7152,7 +7154,7 @@
       const pv = a.police && a.variant ? gaVariant(m, a.variant) : null, so = gaStandout(X, a);
       // the character it is registered to (garage.py OWNERS): experimental, so only with Experimental on
       const pickOwner = expOn && !a.edition ? `<label class="ga-sel" for="ga-pown-${a.uid}"><span>Registered to</span><select id="ga-pown-${a.uid}" data-ga-pick-owner="${esc(key)}"><option value=""${!a.owner ? ' selected' : ''}>Shared</option><option value="jason"${a.owner === 'jason' ? ' selected' : ''}>Jason</option><option value="lucia"${a.owner === 'lucia' ? ' selected' : ''}>Lucia</option></select></label>` : '';
-      return `<li>${gaPic(m, 'ga-thumb', so)}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc(so ? so.name : pv ? pv.label : a.police && m ? `Police ${m.label || m.name}` : m?.label || a.model)}</span>${so && m ? `<span class="sub" data-no-i18n>${esc(m.label || m.name)}</span>` : m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
+      return `<li>${gaPic(m, 'ga-thumb', so?.look ? null : so)}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc(so ? so.name : pv ? pv.label : a.police && m ? `Police ${m.label || m.name}` : m?.label || a.model)}</span>${so && m ? `<span class="sub" data-no-i18n>${esc(m.label || m.name)}</span>` : m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
         <span class="ga-pick-ctl">${gaSpotSelect(s.file, plan, key, a)}${pickOwner}${so ? '' : gaLookSelect(s.file, key, a, m)}${a.police || so ? '' : gaRecordSelect(key, a, m)}${gaPickPlate(key, a, so?.plate || GA_DONOR)}
         <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}</li>`;
     }).join('')}</ul>${gaAddNote(picks.some(([, a]) => a.police))}`;
@@ -7210,26 +7212,47 @@
   function gaStandoutCards(s, plan, query, can) {
     const X = gaIndex(S.garage[s.file]), g = gaDraft(s.file);
     const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    const n = {};
-    for (const a of Object.values(g.add)) if (a.standout) n[a.model + ':' + a.standout] = (n[a.model + ':' + a.standout] || 0) + 1;
+    const n = gaStandoutPicked(g);
     const list = [...X.standouts].filter(([, v]) => {
+      if (v.look) return false;                    // the game configuration looks have their own list (gaConfigLooks)
       const m = X.byId.get(v.model);
       const text = `${v.name} ${m?.label || ''} ${m?.name || ''} ${m ? T(gaClass(m.class)) : ''}`.toLowerCase();
       return words.every(w => text.includes(w));
     }).sort(([, a], [, b]) => a.name.replace(/^\W+/, '').localeCompare(b.name.replace(/^\W+/, '')));
     if (!list.length) return '<div class="empty"><p>No vehicles match. Clear the search.</p></div>';
     return `<div class="ga-meta"><span class="ga-count">${esc(list.length === 1 ? '1 vehicle' : `${nf.format(list.length)} vehicles`)}</span></div>
-      <ul class="ga-grid so-grid">${list.map(([id, v]) => {
-        const m = X.byId.get(v.model), picked = n[id] || 0;
-        return `<li class="ga-card${picked ? ' on' : ''}">
-          <div class="ga-card-media">${gaPic(m || {model: v.model}, 'ga-card-pic', v)}${picked ? `<div class="ga-card-badges"><span class="wd-tag ga-tag--picked">${esc(`${nf.format(picked)} picked`)}</span></div>` : ''}</div>
+      <ul class="ga-grid so-grid">${list.map(([id, v]) => gaStandoutCard(X, id, v, n[id] || 0, can)).join('')}</ul>`;
+  }
+  const gaStandoutPicked = g => {
+    const n = {};
+    for (const a of Object.values(g.add)) if (a.standout) n[a.model + ':' + a.standout] = (n[a.model + ':' + a.standout] || 0) + 1;
+    return n;
+  };
+  // one card: a standout (its photo) or a game configuration look (the game's configuration in 3D: its config number)
+  function gaStandoutCard(X, id, v, picked, can) {
+    const m = X.byId.get(v.model);
+    const tags = v.look ? '<span class="wd-tag ga-tag--exp">Experimental</span><span class="wd-tag">Game look</span>'
+      : `<span class="wd-tag ga-tag--exp">Experimental</span>${v.image ? '' : '<span class="wd-tag">No photo yet</span>'}`;
+    return `<li class="ga-card${picked ? ' on' : ''}">
+          <div class="ga-card-media">${gaPic(m || {model: v.model}, 'ga-card-pic', v.look ? null : v)}${picked ? `<div class="ga-card-badges"><span class="wd-tag ga-tag--picked">${esc(`${nf.format(picked)} picked`)}</span></div>` : ''}</div>
           <div class="ga-card-body"><span class="nm" data-no-i18n>${esc(v.name)}</span>
             <span class="sub"><span>Base model:</span> <span data-no-i18n>${esc(m?.label || m?.name || v.model)}</span>${m ? ` · <span>${esc(gaClass(m.class))}</span>` : ''}</span>
-            <div class="ga-card-tags"><span class="wd-tag ga-tag--exp">Experimental</span>${v.image ? '' : '<span class="wd-tag">No photo yet</span>'}</div></div>
-          <div class="ga-card-foot">${gaM3d(m)}${geBtn('m:' + m.model, m.label || m.name)}<button type="button" class="btn small" data-act="ga-standout-add" data-id="${esc(id)}"
+            <div class="ga-card-tags">${tags}</div></div>
+          <div class="ga-card-foot">${gaM3d(m, v.config)}${geBtn('m:' + m.model, m.label || m.name)}<button type="button" class="btn small" data-act="ga-standout-add" data-id="${esc(id)}"
             aria-label="${esc(`${T('Add')}: ${v.name}`)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button></div>
         </li>`;
-      }).join('')}</ul>`;
+  }
+  // Game configuration looks (garage.py GAME CONFIGURATION LOOKS; 1.52.0): the game's own configurations of a car with a
+  // part the Mod shop can't fit (the '88 Comet's wide fenders, a body kit), added whole the way the standouts are, into
+  // the garage and spot picked above. Not tested on a PS5.
+  function gaConfigLooks(s, can) {
+    const X = gaIndex(S.garage[s.file]), n = gaStandoutPicked(gaDraft(s.file));
+    const list = [...X.standouts].filter(([, v]) => v.look);
+    if (!list.length) return '';
+    return `<div class="ga-looks" id="ga-config-looks"><div class="section-head"><h3>Game configuration looks</h3>${riskTag('experimental')}
+        <p>The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.</p>
+        <p>Not tested on a PS5 yet.</p></div>
+      <ul class="ga-grid so-grid">${list.map(([id, v]) => gaStandoutCard(X, id, v, n[id] || 0, can)).join('')}</ul></div>`;
   }
   function gaStandouts(s, plan) {
     const G = S.garage[s.file], X = gaIndex(G), W = S.ga, g = gaDraft(s.file);
@@ -7252,7 +7275,8 @@
           ${garages.map(x => `<option value="${esc(x.key)}" ${x === garage ? 'selected' : ''}>${esc(gaPropText(x.prop))}</option>`).join('') || `<option value="">${esc(T('No garage with a free spot'))}</option>`}</select></label>
         <label class="ga-sel"><span>Spot</span><select id="ga-standout-spot" ${exp && spots.length ? '' : 'disabled'}>
           ${spots.map(o => `<option value="${esc(o.id)}" ${o === spot ? 'selected' : ''}>${esc(T(`Spot ${o.index + 1}`))}</option>`).join('') || `<option value="">${esc(T('No free spot'))}</option>`}</select></label></div>
-      <div id="ga-standout-cards">${gaStandoutCards(s, plan, query, !!(exp && room && spot))}</div></div>`;
+      <div id="ga-standout-cards">${gaStandoutCards(s, plan, query, !!(exp && room && spot))}</div>
+      ${gaConfigLooks(s, !!(exp && room && spot))}</div>`;
   }
 
   // the models the class, the filter and the search leave: the search reads the class in the page's language too, and
@@ -7858,7 +7882,9 @@
       const gv = r.garage, E = S.ga.ge, words = car.kind === 'car' ? car.v.mods?.words : null;
       const pick = E.cfg[car.id], s = slotOf(S.slot);
       // a police look being added shows its own game configuration (the Police & emergency card's)
-      const look = car.kind === 'add' && car.a.police && s ? gpLooks(S.garage[s.file]).find(x => x.model === car.model && (car.a.variant ? x.variant === car.a.variant : !x.variant)) : null;
+      const look = car.kind === 'add' && car.a.police && s ? gpLooks(S.garage[s.file]).find(x => x.model === car.model && (car.a.variant ? x.variant === car.a.variant : !x.variant))
+        // a game configuration look being added shows its own configuration (GAME CONFIGURATION LOOKS)
+        : car.kind === 'add' && car.a.standout && s ? gaIndex(S.garage[s.file]).standouts.get(car.model + ':' + car.a.standout) : null;
       const cfg = pick != null && gv.configs[pick] ? String(pick) : look?.config != null && gv.configs[look.config] ? String(look.config)
         : words?.length && G3D_MOD_SYNC ? G3D_MOD_SYNC.closestConfig(gv, words) : Object.keys(gv.configs).find(k => !gv.configs[k].emergency) ?? Object.keys(gv.configs)[0];
       return {gv, cfg};

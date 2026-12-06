@@ -1545,6 +1545,7 @@ button.w3e-wpic { cursor: pointer; }
 .so-tools { align-items: end; }
 .so-tools .ga-sel { flex: 0 1 14rem; min-width: 8rem; }
 .so-tools .ga-sel + .ga-sel { flex-basis: 8rem; }
+.ga-looks { margin-top: 2rem; }
 .oe-acts { margin-top: var(--sg-space-1); }
 .oe-bar { display: grid; gap: var(--sg-space-2); margin-top: var(--sg-space-4); padding: var(--sg-space-3) var(--sg-space-4); border-radius: var(--sg-radius-md);
   background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); }

@@ -39,7 +39,7 @@ class Standout(unittest.TestCase):
         return {'model': fl.hexid(model), 'standout': fl.hexid(preset), 'spot': self.spot}
 
     def test_all_recipes_round_trip(self):
-        self.assertEqual(len(self.garage['standouts']), 54)
+        self.assertEqual(len([r for r in self.garage['standouts'] if not r['look']]), 54)   # and 3 game looks (1.52.0)
         self.assertEqual(len(standout.RECIPES), 54)
         self.assertTrue(all('status' not in row for row in self.garage['standouts']))
         for (model, preset), recipe in standout.RECIPES.items():

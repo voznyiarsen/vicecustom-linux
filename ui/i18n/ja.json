@@ -4553,5 +4553,8 @@
 "Allow more than {0} (experimental)": "{0}を超える額を許可する（実験的）",
 "Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "{0} を超える分は、BuckMe の上限の半分を超える大きな金額に分けて予約されます。エントリーは最大 {1} 件のままです。",
 "The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "BuckMe の上限の半分を超える入金や {0} 件を超えるエントリーは、ゲームに拒否される可能性があります。",
-"Keep a copy of your save.": "セーブデータのコピーを残しておいてください。"
+"Keep a copy of your save.": "セーブデータのコピーを残しておいてください。",
+"Game configuration looks": "ゲーム内の構成",
+"The game’s own versions of a car with parts the Mod shop can’t fit, such as the wide fenders of the street racer’s ’88 Comet. Each one is added with the part list the game uses for it, without a tracker, into a free spot of a garage you already own.": "カスタムショップでは付けられないパーツを持つ、ゲーム自身が用意した車のバージョンです（ストリートレーサーの ’88 Comet のワイドフェンダーなど）。それぞれゲームがその車に使うパーツリストのまま、トラッカーなしで、すでに持っているガレージの空きスペースに追加されます。",
+"Game look": "ゲームの構成"
 }
