@@ -85,8 +85,8 @@ class Controller:
                     'pending': len(self.pending()), 'sent': bool(self.batch and self.sent)}
 
     def broker_for(self, target=None):
-        from .native_bridge import NativeBroker
-        return NativeBroker(target, data_dir=self.root, scripts_dir=Path(__file__).parent / 'windows')
+        from . import native_bridge
+        return native_bridge.start(target, data_dir=self.root, scripts_dir=Path(__file__).parent / 'windows', log=self.app.log)
 
     def sign_in(self):
         # Sign-in never silently selects or confirms the account used for writing.

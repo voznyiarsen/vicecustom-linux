@@ -291,6 +291,7 @@
     xbox_account_changed:'The Xbox app is now signed in to a different account. Go back to Sign in and start again.',
     xbox_broker_timeout:'The Xbox app didn’t answer in time. Open the Xbox app, check that you’re signed in, then try again.',
     xbox_broker_failed:'The Xbox app couldn’t sign you in for Save Garage. Open the Xbox app, sign out and back in, then try again.',
+    xbox_profile_check_failed:'The Xbox app is signed in, but Xbox Live didn’t accept its sign-in for Save Garage. Open the Xbox app, sign out, sign back in with the account that plays GTA VI, check that Windows sets the time automatically, restart the PC, then try again. If it still fails, Xbox Live may be having problems: wait an hour, then try again.',
     xbox_broker_closed:'The connection to the Xbox app closed. Go back to Sign in, then try again.',
     xbox_signin_expired:'The Xbox app couldn’t sign the request. Open the Xbox app, sign out and back in, then try again.',
     xbox_cloud_denied:'Xbox cloud storage refused this account. Check that it’s the account that owns and plays GTA VI, then sign in again.',

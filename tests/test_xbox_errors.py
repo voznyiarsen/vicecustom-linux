@@ -22,7 +22,7 @@ from xbox_cloud.transport import ServiceError
 
 CODES = ['xbox_app_missing', 'xbox_gaming_services', 'xbox_signed_out', 'xbox_account_changed', 'xbox_broker_timeout',
          'xbox_broker_failed', 'xbox_broker_closed', 'xbox_signin_expired', 'xbox_cloud_denied', 'xbox_cloud_not_found',
-         'xbox_cloud_changed', 'xbox_service_busy', 'xbox_network', 'xbox_windows_arm']
+         'xbox_cloud_changed', 'xbox_service_busy', 'xbox_network', 'xbox_windows_arm', 'xbox_profile_check_failed']
 
 
 def ui_errors():
@@ -63,7 +63,7 @@ class Classify(unittest.TestCase):
 
     def test_broker_init(self):
         for state, code in (({'errorType': 'System.Management.Automation.RuntimeException', 'reason': 'No Xbox app account is signed in'}, 'xbox_signed_out'),
-                            ({'reason': 'Native server profile verification failed'}, 'xbox_signed_out'),
+                            ({'reason': 'Native server profile verification failed'}, 'xbox_profile_check_failed'),   # #160
                             ({'reason': 'Selected Xbox app account mismatch'}, 'xbox_account_changed'),
                             ({'reason': 'Native authentication timed out'}, 'xbox_broker_timeout'),
                             ({'errorType': 'System.TypeLoadException', 'hresult': '0x80131522'}, 'xbox_gaming_services'),
@@ -84,7 +84,7 @@ class Classify(unittest.TestCase):
                 b._connect(ready)
             self.assertEqual(e.exception.code, 'xbox_signed_out')
             self.assertIn('0x80131501', e.exception.detail)
-            with patch.object(native_bridge.time, 'monotonic', side_effect=[0, 61]):
+            with patch.object(native_bridge.time, 'monotonic', side_effect=[0, native_bridge.STARTUP_SECONDS + 1]):
                 ready.unlink()
                 with self.assertRaises(errors.CodedError) as e:
                     b._connect(ready)

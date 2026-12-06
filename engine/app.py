@@ -5392,7 +5392,16 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/firewall/allow':          # Windows only, on the player's click: add the two rules elevated (UAC prompt)
                 if not winfirewall.supported():
                     raise Fail('not_supported')
-                return self._send(200, winfirewall.allow(DATA, PY))
+                body = body if isinstance(body, dict) else {}
+                public = body.get('public') is True                # the rules for Public networks too: only when the player chose it
+                return self._send(200, winfirewall.allow(DATA, PY, public=public, private=not public or body.get('private') is not False))
+            if path == '/api/firewall/disable':        # Windows only, on the player's click: turn off the block rules it was shown (UAC prompt)
+                if not winfirewall.supported():
+                    raise Fail('not_supported')
+                ids = body.get('ids') if isinstance(body, dict) else None
+                if not isinstance(ids, list) or not ids or len(ids) > 64 or not all(isinstance(i, str) and 0 < len(i) <= 1024 for i in ids):
+                    raise Fail('bad_request')
+                return self._send(200, winfirewall.disable_blocks(ids, PY))
             if STATE.get('localEdit'):
                 xbox_multi = STATE.get('xboxCloudSession') and path in ('/api/patch-many', '/api/copy-edits')
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
