@@ -59,6 +59,7 @@ import json
 import re
 
 import featurelib as fl
+import garmentdata
 import garmentnames
 import itemnames
 import items
@@ -66,6 +67,7 @@ import jsonedit as je
 import money
 import outfitdata as D
 import player as P
+import wearstates
 
 FEATURE = 'equip'
 LOOKS, K_OUTFITS, K_ACTIVE, K_SAVED, K_KITS, K_KIT, K_STATE = P.LOOKS, P.K_OUTFITS, P.K_ACTIVE, P.K_SAVED, P.K_KITS, P.K_KIT, P.K_KIT_STATE
@@ -255,6 +257,50 @@ def _records(t, who):
     return out
 
 
+# ---------------------------------------------------------------- kinds of garment the game never wears in BASE (1.53.0)
+# A PS5 (owner, 6 Dec 2026, Save Garage 1.53.0 test round): Jason's "All-black tryhard" (Tryhard and modded) held the
+# Hoxxoh Hoodie dab21d5b (garment_s01_hoodiepullover_mr1_010_001) in BASE, and the game left the whole outfit out of
+# Saved Outfits, while his other new outfit in the same save (same cargos and boots, no hoodie) was listed. Every
+# pullover hoodie in the game's own outfit definitions (wearstates: 14 of Jason's, 8 of Lucia's) and in every
+# game-written save on hand is worn hood down (9ed83011) or hood up (a03cdd16), never BASE: BASE came from state_for's
+# slot rule (every garment seen at the tops slot is BASE), which is right for a T-shirt and wrong for a hoodie. So
+# state_for no longer answers BASE for a garment whose kind (the word after garment_s01_ in its internal name) the game's
+# outfit definitions wear at least KIND_MIN times and never in BASE; kind_states gives the states they do use, which the
+# Outfit editor accepts for such a garment.
+KIND_MIN = 3
+_KINDS = {}
+
+
+def garment_kind(h):
+    """The kind word of a garment's internal name (hoodiepullover in garment_s01_hoodiepullover_mr1_010_001), or None."""
+    e = items.ITEMS.get(h) or {}
+    n = e.get('n') or (garmentdata.FOUND.get('%08x' % h) or [None])[0] or ''
+    m = re.match(r'garment_s01_([a-z]+)_(?:fr1|mr1)_\d', n)
+    return m.group(1) if m else None
+
+
+def kind_states(who, h):
+    """(StateName, ...) the game's own outfit definitions (wearstates, every kind of evidence) give garments of h's kind
+    for this character, most used first, when they wear that kind at least KIND_MIN times; () otherwise."""
+    if who not in _KINDS:
+        acc = {}
+        for g, (_k, sts) in wearstates.GAME.get(who, {}).items():
+            kd = garment_kind(g)
+            if kd:
+                c = acc.setdefault(kd, {})
+                for st in sts:
+                    c[st] = c.get(st, 0) + 1
+        _KINDS[who] = {kd: tuple(sorted(c, key=lambda st: (-c[st], st))) for kd, c in acc.items() if sum(c.values()) >= KIND_MIN}
+    kd = garment_kind(h)
+    return _KINDS[who].get(kd, ()) if kd else ()
+
+
+def no_base(who, h):
+    """Whether the game never wears garments of h's kind in BASE (kind_states, KIND_MIN): a pullover hoodie."""
+    sts = kind_states(who, h)
+    return bool(sts) and BASE not in sts
+
+
 def state_for(t, who, h, slot, rowmap):
     """(StateName to write, why). The game's own state for this very garment when any of the character's records holds
     it (one state only); else BASE when every state seen at this slot (this character's bundled outfits and this save) is BASE or
@@ -266,6 +312,8 @@ def state_for(t, who, h, slot, rowmap):
     if len(mine) > 1:
         return None, 'this garment has more than one state in the save'
     seen = {st for k, st in recs if _kit_slot(k, rowmap) == slot} | {int(x, 16) for x in STATES_SEEN_BY.get(who, {}).get(slot, {})}
+    if seen <= {BASE} and no_base(who, h):
+        return None, 'the game wears this kind of garment only in other states (%s)' % garment_kind(h)
     if seen <= {BASE}:
         return BASE, 'BASE: every garment seen at this slot uses it' if seen else 'BASE: no garment at this slot was ever seen worn (a guess)'
     return None, 'garments at this slot use states other than BASE'

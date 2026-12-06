@@ -146,6 +146,7 @@ import re
 
 import featurelib as fl
 import gamelabels
+import garmentdata
 import guns
 import items
 import money
@@ -179,6 +180,68 @@ _KIT = rb'\{"\$0x65121749":\{"\$data":"0x[0-9a-f]{8}"\},"\$0x3eaddcd7":\{"\$data
 RECORD = re.compile(rb'\{"\$key":"0x([0-9a-f]{8})","\$0xfb5bb20d":\[((?:' + _KIT + rb'(?:,' + _KIT + rb')*)?)\],'
                     rb'"\$0x890aca98":\[\],"\$0xce95106e":\{"\$data":"0x([0-9a-f]{8})"\},"\$0xd690d968":([0-9]+)\}')
 KEY_LEN = len(b'{"$key":"0x00000000"')                          # a record's text up to its first comma: the slot key
+
+
+# ---------------------------------------------------------------- what Saved Outfits takes off: the car trunk tip (1.53.0)
+# PS5 (owner, 6 Dec 2026, Save Garage 1.53.0 test round, Manual save 2): worn from Wardrobe > Saved Outfits, every
+# outfit kept its clothes, glasses (The Cartel Heist's sunglasses, VCIA Takedown's glasses) and caps (Gone Fishing's
+# baseball cap), but lost its mask: Lucia's 1 Hole Ski Mask 44f79a15 and Creepy Woman Mask 7b4ab8f2 (both at the
+# wardrobe's mask slot, headwear_03) and Jason's black surgical mask 6fa0a94b (a costume piece; an earlier PS5 test had
+# shown it, then seen it taken off inside the apartment). The owner's earlier tests (3 Dec 2026, outfitdata notes on
+# Diver, Jumpsuit and The Cartel Heist) found the diving mask and air tank, the full respirator and the bandana stay on
+# when the outfit is worn from a car trunk instead (the game's own text: "add them to your trunk from your wardrobe",
+# up to five a character). A player (Discord, 6 Dec 2026) found a mascot costume's head came off even from the trunk,
+# so full-head costume pieces get no trunk tip (TRUNK_COSTUME below).
+# WHERE THE GAME KEEPS A TRUNK OUTFIT IS NOT KNOWN: no game-written save on hand (72, the owner's console backups from
+# 2 to 6 Dec included) holds one. Every save has the ten character_player_outfit_saved_001..010 rows in each
+# character's wardrobe (slotid_loadout_0_kit_looks, never anywhere else, the same columns in every save), nothing
+# references their GUIDs, no other section holds outfit kits and no list of up to five appears anywhere. So Save
+# Garage can't put an outfit in a trunk: it says which pieces need one, and the player adds it in the game.
+TRUNK_SLOT = 0x31ef8d0c                                         # slotid_wardrobe_headwear_03: masks and face covers
+TRUNK_KINDS = re.compile(r'masks[a-z]*|wrapbalaclava|wrapneckgaiter|wrapbandana|backpacktank')   # internal name kinds
+# costume pieces with no internal name known: the black surgical mask (PS5: taken off) and the two Cartel Heist neck
+# gaiters (Lucia's is the "skull bandana" a trunk kept on, 3 Dec 2026). Never by the readable names table, which is
+# for display only; a mascot costume's head (b6f2da7a, which a trunk didn't keep) has no name and stays out
+TRUNK_COSTUME = frozenset({0x6fa0a94b, 0x796bab68, 0xcbab7572})
+
+
+def trunk_piece(g):
+    """Whether Saved Outfits takes this garment (int or hex) off and a car trunk keeps it (the tip above): a piece at
+    the wardrobe's mask slot, a face piece or air tank by its internal name's kind (catalogue, hashed names, bundled
+    outfit names), or one of TRUNK_COSTUME."""
+    g = int(g, 16) if isinstance(g, str) else g
+    if g in TRUNK_COSTUME:
+        return True
+    e = items.ITEMS.get(g) or {}
+    if e.get('s') and int(e['s'], 16) == TRUNK_SLOT:
+        return True
+    name = e.get('n') or (garmentdata.FOUND.get('%08x' % g) or [None])[0] or D.NAMES.get('%08x' % g) or ''
+    m = re.match(r'garment_s01_([a-z]+)_', name)
+    return bool(m and TRUNK_KINDS.fullmatch(m.group(1)))
+
+
+def trunk_pieces(kits):
+    """The garments (hex) of an outfit's kits ([garment, state] pairs or garments, int or hex) that trunk_piece names."""
+    out = []
+    for k in kits:
+        g = k[0] if isinstance(k, (list, tuple)) else k
+        h = g if isinstance(g, str) else '%08x' % g
+        if trunk_piece(h) and h not in out:
+            out.append(h)
+    return out
+
+
+_TRUNK_IDS = None
+
+
+def trunk_ids():
+    """Every known garment (hex, sorted) trunk_piece names: the catalogue's, the hashed names', the bundled outfits'
+    named pieces and TRUNK_COSTUME (for the Outfit editor, which checks the pieces of an outfit as it is being dressed)."""
+    global _TRUNK_IDS
+    if _TRUNK_IDS is None:
+        cand = set(items.ITEMS) | {int(x, 16) for x in garmentdata.FOUND} | {int(x, 16) for x in D.NAMES} | TRUNK_COSTUME
+        _TRUNK_IDS = sorted('%08x' % g for g in cand if trunk_piece(g))
+    return _TRUNK_IDS
 
 
 def record_text(slot, kits, label, flag):
@@ -420,7 +483,8 @@ def read(b):
     slot, what adding it on its own would do ('state': 'add' into an empty outfit slot, 'has' when an outfit slot holds
     it already, at 'at', or 'slot_in_use' when there is no room: every outfit slot holds another outfit, or LIMIT do),
     'tested' (confirmed on a PS5: every 'leonida' one, and the bundled ones outfitdata marks), 'notes' (what that
-    testing showed, short English phrases, or []), 'gameOutfit' (the game's own outfit id it was built from, for the
+    testing showed, short English phrases, or []), 'trunkPieces' (1.53.0: the garments Saved Outfits takes off and a
+    car trunk keeps, trunk_piece; the page's trunk tip), 'gameOutfit' (the game's own outfit id it was built from, for the
     whole look in 3D; None for the others) and its garments, each with
     'catalog' (clothing the Wardrobe can add to this character), 'owned' (in its inventory; None when the inventory can't
     be read) and the name a hash search found ('n', for garments the catalogue doesn't name). Per character also the
@@ -434,7 +498,7 @@ def read(b):
     cleared or replaced, THE OUTFIT BEING WORN), 'has': the id of
     a bundled outfit that fills it, or None, 'listed': False for HIDDEN, which the game doesn't list, 'leftover', 'label'
     (hex), 'labelName' (label_name: display only), 'flag', 'kits' [{'id', 'state'}]: what the record holds, so the page
-    can say which slot is which (1.51.0)}], None when the
+    can say which slot is which (1.51.0), 'trunkPieces'}], None when the
     section can't be read, for the Wardrobe's clear/replace controls), the inventory's Items and those left under ITEM_MAX; 'problem' when PlayerSavedOutfits can't be changed
     (outfits_layout), 'itemsProblem' when the inventory can't (then no garment can be added)."""
     s = fl.Save(b)
@@ -493,7 +557,7 @@ def read(b):
                                      'descWords': o['descWords'], 'storyNumber': o['number']} if o.get('story') else
                                     {'group': o['group'], 'chapter': o.get('chapter')} if o.get('group') else {}),
                                  'state': _state(recs, o) if recs else None, 'at': None if at is None else '%08x' % at,
-                                 'garments': garments})
+                                 'trunkPieces': trunk_pieces(o['kits']), 'garments': garments})
         if recs:                                            # each outfit slot's occupancy, for the clear/replace controls
             has_by_slot = {}
             for o in c['outfits']:
@@ -507,7 +571,7 @@ def read(b):
                                          'unknown': slot in odd, 'pieces': len(kits),
                                          'label': None if label is None else '%08x' % label,
                                          'labelName': label_name(label) if label else None, 'flag': flag,
-                                         'kits': [{'id': g, 'state': st} for g, st in kits]})
+                                         'trunkPieces': trunk_pieces(kits), 'kits': [{'id': g, 'state': st} for g, st in kits]})
         chars.append(c)
     return {'feature': FEATURE, 'characters': chars, 'types': D.TYPES, 'slots': len(OUTFIT_SLOTS), 'limit': LIMIT, 'itemLimit': ITEM_LIMIT,
             'itemMax': ITEM_MAX, 'risk': 'experimental'}
