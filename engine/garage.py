@@ -98,6 +98,20 @@ SHARED CARS (experimental; two cars tested on one PS5, 6 Dec 2026; vehicleshare.
   as for an add. _verify_shared reads every shared car back from the written save (row, columns, rows, record words and
   plate); with _verify_inventory and the record check, nothing else may change. The same import with the spot it took
   changes nothing (_same_shared).
+AIRCRAFT CALLED WITH SCOOTERBROTHERS (experimental; PS5-tested by a community tester, 6 Dec 2026; 1.53.0)
+  An add of an aircraft (AIRCRAFT: the Aircraft class, the planes and helicopters, and the P-996 LAZER) may carry
+  "slotModel": <8 hex>, a garage_seen road car (SLOT_CARS: not a bike, not held back, not an edition car). The
+  inventory row then takes that road car's ItemId, and only that: the record (0x7e56d644, linked by SaveKey) is the
+  aircraft's own build, with its model hash at offset 20, as are the serial, SaveKey, preset, the rows under it and the
+  compendium. ScooterBrothers lists and delivers a vehicle by the ItemId on its row, so it shows the aircraft under the
+  road car's name; spawning reads the record, so the aircraft comes. Tested on a PS5: a P-996 LAZER in a Banshee's slot
+  showed in ScooterBrothers as "Banshee" and, called outside in an open area, a flyable P-996 LAZER came. Don't open the
+  garage door where it is parked: it clips and explodes. read() shows such a car as modded with slotModel (the road
+  car's label), as for any car whose record names another model (_display_model). Needs "experimental": true (an
+  aircraft without it is model_not_garageable already; experimental_only otherwise) and a record: "record": "none" is
+  bad_request, and the add always takes the donor record (no_donor when the aircraft has none). bad_slot_model: a slotModel that isn't a road car of SLOT_CARS, or on an add that isn't an
+  aircraft, or is an edition car, a police look or a standout. The "owned already" no-op of an add without a spot doesn't
+  apply (the row's ItemId is another model's); the same add again into the same spot changes nothing.
 
 PLATES (how the game lays one out, and what a plate written here may be)
   The game draws each of a plate's 8 positions in its own place, and the state emblem in the middle of a Leonida plate
@@ -168,7 +182,8 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     "experimental": true (GTA+ ELEGY below). no_police_build: "police": true on a model with no police look (POLICE
     LOOK below). no_police_variant: a "variant" that isn't one of that model's police variants (POLICE VARIANTS below;
     since 1.51.0 a police look or variant needs no "experimental", nor does its model when it is garage_unseen).
-    unknown_standout: a "standout" preset the catalogue doesn't have for that model; invalid_standout: a recipe that
+    bad_slot_model: a "slotModel" that isn't a road car, or on an add that isn't a plain aircraft (AIRCRAFT CALLED WITH
+    SCOOTERBROTHERS above). unknown_standout: a "standout" preset the catalogue doesn't have for that model; invalid_standout: a recipe that
     fails its checks; a standout without "experimental": true is experimental_only, and one without an indoor spot of
     an owned standard garage bad_spot (STANDOUT VEHICLES below). tracker_too_early, tracker_layout ("tracker": true, TRACKER REMOVAL below). untag (RED TAG below): stale_item, a record id no
     car has; read_only, a car with the tag that isn't one an editor added (or isn't parked, or is an edition car).
@@ -784,6 +799,15 @@ for _m in MODELS.values():                    # a label that is only the model n
     if (not _m['label'] or _m['label'] == _m['name']) and gamenames.vehicle(_m['hash']):
         _m['label'] = gamenames.vehicle(_m['hash'])
 EDITIONS = {J(name): dict(e, model=name) for name, e in gd.EDITION_CARS.items()}
+# AIRCRAFT CALLED WITH SCOOTERBROTHERS (module notes): the aircraft an add may give a road car's inventory slot
+# ("slotModel"), and the road cars that can lend theirs. AIRCRAFT: the Aircraft class and every plane and helicopter,
+# with the P-996 LAZER (gameClass VC_MILITARY), the model the PS5 test used.
+AIRCRAFT = frozenset(mh for mh, m in MODELS.items()
+                     if m['class'] == 'Aircraft' or m['gameClass'] in ('VC_PLANE', 'VC_HELICOPTER') or mh == 0xb39b0ae6)
+SLOT_CARS = frozenset(mh for mh, m in MODELS.items()
+                      if m['tag'] == 'garage_seen' and m['class'] != 'Bikes' and m['item'] and mh not in HELD_BACK
+                      and mh not in EDITIONS)
+SLOT_DEFAULT = 0xc1e908d2                                # the Banshee, the slot the PS5 test used
 PROPERTIES = {p[0]: dict(zip(('id', 'kind', 'name', 'label', 'storage', 'containers', 'layout', 'section', 'state', 'counted',
                               'sold', 'storyGiven'), p)) for p in gd.PROPERTIES}
 UPGRADES_NOTE = ('Turbo, transmission and nitrous work on parked garage cars — confirmed on a PS5. Engine stages and '
@@ -2314,7 +2338,7 @@ def _choice(choice):
             raise fl.FeatureError('bad_request')
         if set(a) & UPGRADE_KEYS_ADD:
             raise fl.FeatureError('not_supported_yet')
-        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate', 'police', 'variant', 'standout', 'mods', 'siren', 'owner'}:
+        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate', 'police', 'variant', 'standout', 'mods', 'siren', 'owner', 'slotModel'}:
             raise fl.FeatureError('bad_request')
         mh = _hexid(a['model'], 'bad_request')
         if mh not in MODELS:
@@ -2387,6 +2411,17 @@ def _choice(choice):
                 raise fl.FeatureError('bad_request')
         pick = {'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate, 'police': police,
                 'variant': variant, 'mods': amods, 'siren': asiren, 'owner': aowner}
+        if a.get('slotModel') is not None:
+            # AIRCRAFT CALLED WITH SCOOTERBROTHERS: an aircraft on a road car's inventory slot, EXPERIMENTAL, with its record
+            slot_mh = _hexid(a['slotModel'], 'bad_slot_model')
+            if not exp:
+                raise fl.FeatureError('experimental_only')
+            if record == 'none':
+                raise fl.FeatureError('bad_request')    # the record is what spawns the aircraft
+            if slot_mh not in SLOT_CARS or mh not in AIRCRAFT or edition or police or variant is not None \
+                    or 'standout' in a:
+                raise fl.FeatureError('bad_slot_model')
+            pick.update(record='donor', slot_model=slot_mh)
         if 'standout' in a:
             # a Standout Vehicle (STANDOUT VEHICLES in the module notes) or a game configuration look (GAME
             # CONFIGURATION LOOKS): its generated recipe, checked here, before anything in the request is written
@@ -2837,7 +2872,7 @@ def _plan(req, v, ctx):
                 raise fl.FeatureError('share_edition_missing')
         spot = a['spot']
         if spot is None:
-            if not sh and any(r['item'] == MODELS[a['model']]['item'] for r in v['vehicles']):
+            if not sh and not a.get('slot_model') and any(r['item'] == MODELS[a['model']]['item'] for r in v['vehicles']):
                 continue                                # owned already: applying the edit again changes nothing
             pick = None
             prio = {'garage': 0, 'unavailable': 0, 'safehouse': 1, 'story': 1, 'edition': 2}
@@ -2874,7 +2909,7 @@ def _plan(req, v, ctx):
             if a.get('standout') and (g['kind'] != 'garage' or g['row'] is None):
                 raise fl.FeatureError('bad_spot')
             if k is None:
-                if not sh and g['row'] is not None and any(r['parent_guid'] == g['row']['guid'] and r['item'] == MODELS[a['model']]['item']
+                if not sh and not a.get('slot_model') and g['row'] is not None and any(r['parent_guid'] == g['row']['guid'] and r['item'] == MODELS[a['model']]['item']
                                                 for r in v['vehicles']):
                     continue                            # that garage holds the model already: applying again changes nothing
                 k = next((x for x in SPOT_ORDER[(g['capacity'], ambient)] if (pid, ambient, x) not in taken), None)
@@ -2887,6 +2922,13 @@ def _plan(req, v, ctx):
                 if sh:
                     if here and _same_shared(v, ctx, here[0], sh):
                         continue                        # the spot holds this shared car already: applying again changes nothing
+                    raise fl.FeatureError('spot_taken')
+                if here and a.get('slot_model'):
+                    # AIRCRAFT CALLED WITH SCOOTERBROTHERS: the same one is the road car's ItemId over this aircraft's record
+                    entry = ctx['records'].get(here[0]['cols'][V_KEY] & M32)
+                    if here[0]['item'] == MODELS[a['slot_model']]['item'] and entry and \
+                            _record_model(_record_raw(entry)) == a['model']:
+                        continue
                     raise fl.FeatureError('spot_taken')
                 if here and here[0]['item'] == MODELS[a['model']]['item']:
                     so = a.get('standout')
@@ -3324,7 +3366,9 @@ def _build(v, ctx, gives, adds, upgrades=()):
             for idx, (item, slot_h, eq, qty) in enumerate(sh['rows'], 1):
                 rows.append(_main_row(block[idx], block[0], item, slot_h, qty=qty, eq=eq))
         else:
-            rows.append(_vehicle_row(block[0], gguid, MODELS[mh]['item'], SPOT[k], SPOT[k], serial, key,
+            # AIRCRAFT CALLED WITH SCOOTERBROTHERS: the road car's ItemId on the row, everything else the aircraft's own
+            inv_mh = a.get('slot_model') or mh
+            rows.append(_vehicle_row(block[0], gguid, MODELS[inv_mh]['item'], SPOT[k], SPOT[k], serial, key,
                                      PARKED_BITS if key else 0, g['pid'], preset, owner=a.get('owner', 0)))
         for idx, (item, slot_h, eq) in enumerate(child_specs, 1):
             if item in TRACKER_ITEMS and not WRITE_TRACKERS:
@@ -4235,7 +4279,9 @@ def _apply(b, req):
                         'label': 'Vehicle added: %s%s (%s%s, spot %d of %d)' % (
                             so['name'] if so else model_label(mh),
                             (' (%s, police look)' % gpv.BY_KEY[a['variant']]['label']) if a.get('variant')
-                            else ' (police look)' if a.get('police') else '', property_label(g['pid']),
+                            else ' (police look)' if a.get('police') else
+                            ' (called with ScooterBrothers as %s)' % model_label(a['slot_model']) if a.get('slot_model') else '',
+                            property_label(g['pid']),
                             ', parking' if g['ambient'] else '', a['k'] + 1, g['capacity']),
                         'from': '', 'to': 'added', 'spot': o['spot'], 'property': fl.hexid(g['pid']), 'record': a['mode'],
                         'donor': rec, 'plate': plate, 'plateWordDropped': word, 'trunk': m['trunk'] or None,
@@ -4243,7 +4289,8 @@ def _apply(b, req):
                         'variant': fl.hexid(a['variant']) if a.get('variant') else None,
                         'mods': {sl: fl.hexid(w) if w is not None else None for sl, w in a['mods']} if a.get('mods') else None,
                         'standout': fl.hexid(so['key']) if so else None,
-                        'experimental': bool(so) or g['ambient'] or PROPERTIES[g['pid']]['kind'] in EXPERIMENTAL_KINDS})
+                        'slotModel': fl.hexid(a['slot_model']) if a.get('slot_model') else None,
+                        'experimental': bool(so) or bool(a.get('slot_model')) or g['ambient'] or PROPERTIES[g['pid']]['kind'] in EXPERIMENTAL_KINDS})
     txt, slog = st.apply()
     if slog:
         s.set_text(fl.STATS, txt)
@@ -4537,8 +4584,12 @@ def read(b):
                     'registered': any(slot == S_REGISTRATION for _, slot, _ in child_rows),
                     'donor': {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']),
                               'note': d['note']} if d else None,
-                    'editionCar': EDITIONS[mh]['edition'] if mh in EDITIONS else None})
+                    'editionCar': EDITIONS[mh]['edition'] if mh in EDITIONS else None,
+                    # AIRCRAFT CALLED WITH SCOOTERBROTHERS: an aircraft that can take a road car's slot (it has a record),
+                    # and a road car that can lend its slot ("slotModel")
+                    'callable': mh in AIRCRAFT and d is not None, 'slotCar': mh in SLOT_CARS})
     out['catalogue'] = cat
+    out['slotDefault'] = fl.hexid(SLOT_DEFAULT)
     # the mod editor's slots and options (MODS; EXPERIMENTAL): for the models of the save's cars, and which models Add a
     # car can add with a record
     # car can add with a record (addModels; their slots come from mod_catalogue, the /api/garage/mods route, to keep

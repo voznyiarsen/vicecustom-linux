@@ -5850,5 +5850,11 @@
 "Taking longer than usual": "比平时耗时更长",
 "Estimated from your recent saves": "根据你最近几次保存估算",
 "Simple background": "简单背景",
-"Show a plain background instead of the game’s room": "显示纯色背景，而不是游戏中的房间"
+"Show a plain background instead of the game’s room": "显示纯色背景，而不是游戏中的房间",
+"Call it with ScooterBrothers (experimental)": "用 ScooterBrothers 呼叫（实验性）",
+"Road car’s slot": "占用的公路车辆位置",
+"It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "它在 ScooterBrothers 中以该公路车辆的名字显示。请在室外开阔处呼叫。不要打开它所停车库的门：可能会爆炸。",
+"Called as {0}": "以 {0} 呼叫",
+"ScooterBrothers lists it under this name.": "ScooterBrothers 以这个名字列出它。",
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "只有飞行器能用 ScooterBrothers 呼叫，并且只能占用公路车辆的位置。没有写入任何内容。"
 }

@@ -5847,5 +5847,11 @@
 "Taking longer than usual": "يستغرق وقتًا أطول من المعتاد",
 "Estimated from your recent saves": "تقدير مبني على عمليات الحفظ الأخيرة",
 "Simple background": "خلفية بسيطة",
-"Show a plain background instead of the game’s room": "عرض خلفية سادة بدلًا من الغرفة من اللعبة"
+"Show a plain background instead of the game’s room": "عرض خلفية سادة بدلًا من الغرفة من اللعبة",
+"Call it with ScooterBrothers (experimental)": "استدعه عبر ScooterBrothers (تجريبي)",
+"Road car’s slot": "خانة سيارة الطريق",
+"It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "يظهر في ScooterBrothers باسم سيارة الطريق. استدعه في الخارج في مكان مفتوح. لا تفتح باب المرآب الذي يقف فيه: قد ينفجر.",
+"Called as {0}": "يُستدعى باسم {0}",
+"ScooterBrothers lists it under this name.": "يعرضه ScooterBrothers بهذا الاسم.",
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "لا يمكن استدعاء غير الطائرات عبر ScooterBrothers، وفي خانة سيارة طريق فقط. لم يُكتب شيء."
 }

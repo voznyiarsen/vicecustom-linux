@@ -5847,5 +5847,11 @@
 "Taking longer than usual": "Duurt langer dan normaal",
 "Estimated from your recent saves": "Geschat op basis van je laatste keren opslaan",
 "Simple background": "Eenvoudige achtergrond",
-"Show a plain background instead of the game’s room": "Een effen achtergrond tonen in plaats van de kamer uit de game"
+"Show a plain background instead of the game’s room": "Een effen achtergrond tonen in plaats van de kamer uit de game",
+"Call it with ScooterBrothers (experimental)": "Oproepen met ScooterBrothers (experimenteel)",
+"Road car’s slot": "Plek van de straatauto",
+"It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "Het staat in ScooterBrothers onder de naam van de straatauto. Roep het buiten op een open plek op. Open de garagedeur niet waar het geparkeerd staat: het kan ontploffen.",
+"Called as {0}": "Opgeroepen als {0}",
+"ScooterBrothers lists it under this name.": "ScooterBrothers toont het onder deze naam.",
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Alleen een luchtvaartuig kan met ScooterBrothers worden opgeroepen, en alleen op de plek van een straatauto. Er is niets geschreven."
 }

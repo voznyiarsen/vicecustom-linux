@@ -5847,5 +5847,11 @@
 "Taking longer than usual": "Ci vuole più del solito",
 "Estimated from your recent saves": "Stima basata sui tuoi ultimi salvataggi",
 "Simple background": "Sfondo semplice",
-"Show a plain background instead of the game’s room": "Mostra uno sfondo semplice invece della stanza del gioco"
+"Show a plain background instead of the game’s room": "Mostra uno sfondo semplice invece della stanza del gioco",
+"Call it with ScooterBrothers (experimental)": "Chiamalo con ScooterBrothers (sperimentale)",
+"Road car’s slot": "Posto dell’auto da strada",
+"It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "Compare in ScooterBrothers con il nome dell’auto da strada. Chiamalo all’aperto, in una zona libera. Non aprire la porta del garage dove è parcheggiato: può esplodere.",
+"Called as {0}": "Chiamato come {0}",
+"ScooterBrothers lists it under this name.": "ScooterBrothers lo elenca con questo nome.",
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Solo un velivolo può essere chiamato con ScooterBrothers, e solo nel posto di un’auto da strada. Non è stato scritto nulla."
 }
