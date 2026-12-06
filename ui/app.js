@@ -1754,7 +1754,7 @@
     const b = st.backupService;
     if (!b?.available) return '';
     return `<div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-act="backup-service" aria-describedby="backup-service-help" ${b.on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Use Save Garage’s backup service if GarlicSaves is down or slow</label>
-        <p class="note" id="backup-service-help">When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored.</p></div>`;
+        <p class="note" id="backup-service-help">When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored. When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.</p></div>`;
   }
 
   // ---- signing in to GarlicSaves (state.garlic): the code to enter on GarlicSaves, the wait, the result

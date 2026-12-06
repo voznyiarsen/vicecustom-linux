@@ -4356,5 +4356,6 @@
 "Windows Firewall treats a Public network as untrusted, so rules for private networks don’t apply to it. If this is your home network, set it to Private: open Settings, then Network & internet, then Wi-Fi or Ethernet, pick your network and set Network profile type to Private.": "Windows 防火墙把公用网络视为不受信任，因此专用网络的规则对它不起作用。如果这是你的家庭网络，请把它设为专用：打开设置，然后是网络和 Internet，然后是 WLAN 或以太网，选择你的网络并把网络配置文件类型设为专用。",
 "Another firewall is installed": "安装了其他防火墙",
 "Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports {0} and {1} and UDP port {2} from the PS5.": "Avast 或 Norton 等安全套件有自己的防火墙，Windows 防火墙规则不会改变它。请在它的设置中允许 Save Garage 使用家庭网络，或允许来自 PS5 的 TCP 端口 {0} 和 {1} 以及 UDP 端口 {2}。",
-"The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "配对步骤会检查 Windows 防火墙，并提供一个按钮来添加 Save Garage 需要的规则。"
+"The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "配对步骤会检查 Windows 防火墙，并提供一个按钮来添加 Save Garage 需要的规则。",
+"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "当 GarlicSaves 的密钥服务无法连接或很慢时，它也会提供配对、下载和传回所需的传输密钥，此时不会发送任何存档。"
 }

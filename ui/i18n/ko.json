@@ -4353,5 +4353,6 @@
 "Windows Firewall treats a Public network as untrusted, so rules for private networks don’t apply to it. If this is your home network, set it to Private: open Settings, then Network & internet, then Wi-Fi or Ethernet, pick your network and set Network profile type to Private.": "Windows 방화벽은 공용 네트워크를 신뢰하지 않으므로 개인 네트워크용 규칙이 적용되지 않습니다. 집 네트워크라면 개인으로 바꾸세요: 설정을 열고 네트워크 및 인터넷, Wi-Fi 또는 이더넷 순으로 들어가 네트워크를 고른 뒤 네트워크 프로필 유형을 개인으로 설정합니다.",
 "Another firewall is installed": "다른 방화벽이 설치되어 있습니다",
 "Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports {0} and {1} and UDP port {2} from the PS5.": "Avast나 Norton 같은 보안 제품에는 자체 방화벽이 있어 Windows 방화벽 규칙으로는 바뀌지 않습니다. 그 설정에서 홈 네트워크의 Save Garage를 허용하거나, PS5에서 오는 TCP 포트 {0}과 {1}, UDP 포트 {2}를 허용하세요.",
-"The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "페어링 단계에서 Windows 방화벽을 확인하고 Save Garage에 필요한 규칙을 추가하는 버튼을 보여 줍니다."
+"The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.": "페어링 단계에서 Windows 방화벽을 확인하고 Save Garage에 필요한 규칙을 추가하는 버튼을 보여 줍니다.",
+"When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.": "GarlicSaves 키 서비스에 연결할 수 없거나 느릴 때는 페어링, 다운로드, 되돌려 보내기에 쓰는 전송 키도 이 서비스가 제공하며, 이때 세이브는 보내지 않습니다."
 }
