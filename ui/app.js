@@ -29,8 +29,22 @@
     pair: ['texture-sunset-palms-1600.webp', '50% 50%'], download: ['extra-vice-city-sign-1600.webp', '40% 70%'],
     edit: ['texture-night-city-1600.webp', '50% 62%'], send: ['place-port-gellhorn-1600.webp', '30% 40%']};
   // the Edit step's sections, as round buttons: [tab, name, icon]; Overview shows Lucia, Jason and the bank
-  const SECTIONS = [['overview', 'Overview', 'gauge'], ['money', 'Money', 'cash'], ['ammo', 'Ammo', 'ammo'], ['consumables', 'Consumables', 'health'], ['wardrobe', 'Wardrobe and gear', 'shirt'], ['garage', 'Garage', 'car'], ['stats', 'Stats', 'stats'],
-    ['completion', 'Completion', 'checklist'], ['world', 'World', 'world'], ['teleport', 'Teleport', 'pin'], ['all', 'All stats', 'search'], ['data', 'Save data', 'data'], ['trophies', 'Trophies', 'trophy']];
+  const SECTIONS = [['overview', 'Overview', 'gauge'], ['money', 'Money', 'cash'], ['ammo', 'Guns and ammo', 'gun'], ['consumables', 'Consumables', 'health'], ['wardrobe', 'Wardrobe and gear', 'shirt'], ['garage', 'Garage', 'car'], ['stats', 'Stats', 'stats'],
+    ['completion', 'Completion', 'checklist'], ['world', 'World', 'world'], ['teleport', 'Teleport', 'pin'], ['all', 'All stats', 'search'], ['data', 'Save data', 'data'], ['trophies', 'Trophies', 'trophy'],
+    ['fix', 'Fix a problem', 'wrench']];
+  // 1.53.0: the Edit step opens on what people come to do, not on the save's parts (players asked where things live:
+  // "where can I change the relationship?", "where are the guns?"). Each task opens a section, with a line on what it
+  // covers; the sections a task doesn't name stay one click away under More tools, and every section keeps its tab id.
+  // [task, title, what it covers, icon, section, Wardrobe or Garage sub-tab, the sections whose edit counts it shows]
+  const TASKS = [
+    ['money', 'Money', 'Bank, Family Savings, cash, the bed stash and BuckMe deposits.', 'cash', 'money', '', ['money']],
+    ['clothes', 'Clothes and outfits', 'Unlock clothing, saved and story outfits, the outfit editor, hair and tattoos.', 'shirt', 'wardrobe', 'clothing', ['wardrobe']],
+    ['guns', 'Guns and ammo', 'Fill ammo, add guns, legendary weapons, finishes and parts.', 'gun', 'ammo', '', ['ammo']],
+    ['cars', 'Cars and garages', 'Add, remove and customise cars, plates, police cars and garages.', 'car', 'garage', '', ['garage']],
+    ['complete', '100% and trophies', 'The 100% checklist, collectibles, medals, missed events and trophies.', 'checklist', 'completion', '', ['completion', 'trophies']],
+    ['people', 'Lucia and Jason', 'Skill levels, health, armour, criminal profile, relationship and the map.', 'world', 'world', '', ['world']],
+    ['fix', 'Fix a problem', 'A stuck shop, a broken wardrobe, a hideout that won’t complete, money you can’t spend.', 'wrench', 'fix', '', []]];
+  const MORE_TOOLS = ['consumables', 'stats', 'teleport', 'trophies', 'all', 'data'];
   // weapon and vehicle pictures (art/pictures.js, from the art manifests; credited in the Credits view and art/CREDITS.md)
   const ART = window.SG_ART || {weapons: {}, vehicles: {}, credits: {weapons: [], vehicles: []}};
   const WEAPON_BY_NAME = Object.fromEntries(Object.values(ART.weapons).map(w => [w[0].toLowerCase(), w]));
@@ -81,9 +95,15 @@
     const auto = edited.filter(x => label(x) === 'Autosave'), manual = edited.filter(x => label(x) !== 'Autosave');
     const name = x => /^sdimg_(SAVEDATASARC\d{4}|sce_sdmemory)$/.test(x.file || '') ? encName(x.file) : label(x);
     const rows = edited.map(x => `<li><span><span class="k">${esc(name(x))}</span>: <span data-no-i18n>${esc(missionName(x))}</span></span>${S.overwrite ? '' : saved(x.editedAt || x.savedAt)}</li>`).join('');
-    return `<div class="panel stack load-guide"><h2 class="h3">${edited.length > 1 ? 'Load one of the saves you edited' : 'Load the save you edited'}</h2>
-      <ul class="review" style="max-height:none">${rows}</ul>
-      ${manual.length ? '<p><strong>Pick it from Load Game in the game’s menu.</strong> Continue loads the Autosave, not a manual save.</p>' : ''}
+    // 1.53.0: as numbered steps under What to do next, the save named by its slot, title and save time (players loaded
+    // another save with Continue and thought the edit failed)
+    return `<div class="panel stack load-guide next-steps"><h2 class="h3">What to do next</h2>
+      <ol class="how next">
+        <li><strong>Start GTA VI on the PS5.</strong></li>
+        ${manual.length ? '<li><strong>Pick it from Load Game in the game’s menu.</strong><span class="path">Pause menu, then Game, then Load Game. Continue loads the Autosave, not a manual save.</span></li>'
+          : '<li><strong>Load it with Continue before you load anything else.</strong></li>'}
+        <li><strong>${edited.length > 1 ? 'Load one of the saves you edited' : 'Load the save you edited'}</strong><ul class="review" style="max-height:none">${rows}</ul></li>
+        <li><strong>Check your changes before you play on.</strong></li></ol>
       ${auto.length ? '<div class="callout danger"><strong>You edited the Autosave.</strong> <span>Load it with Continue before you load anything else. If you load another save first, the game autosaves over it and your edits are gone.</span></div>' : ''}
       <div class="callout"><strong>Turn off PS Plus auto-sync for GTA VI.</strong> <span>If it’s on, it can replace this save with the older copy in cloud storage, and your edits are gone.</span></div></div>`;
   }
@@ -1176,6 +1196,9 @@
   // the picker, folded away under the step's own action (Connect and Download): one main action on the screen, the other
   // ways to open a save one click away, open again next time when it was left open
   const localFold = () => onThisComputer() ? `<details class="other-save" data-keep="localPick" ${S.keep.localPick ? 'open' : ''}><summary>${ic('chevron-down')}Open a save on this computer</summary>${openLocal(false)}</details>` : '';
+  // the picker, also as a plain button beside the step's main action (1.53.0): under 1.52.0's fold alone, players didn't
+  // find where to open a VIctory, Xbox or Whiplash save any more. It opens the fold and brings it into view.
+  const localButton = () => onThisComputer() ? `<button type="button" class="btn" data-act="open-local-pick" aria-describedby="olp-d">${ic('pc')}Open a save on this computer</button><span class="note olp-d" id="olp-d">A VIctory, Xbox or Whiplash save, a decrypted file, or an earlier download.</span>` : '';
   // an edited file waiting for a download of its PS5 to go back in (Send to PS5, with no download open)
   const returnNote = () => `<div class="callout info return-note"><span><span>${slotLabel(returnFile.name)}</span>: <span>${S.state?.console ? 'Your save is ready to send to your PS5. Download from it below, or open an earlier download, then choose the save your file replaces.' : 'Your save is ready to send to your PS5. Find your PS5 below: a recent download from it that wasn’t sent back opens by itself.'}</span></span>
       <button class="link" type="button" data-act="return-cancel">Cancel</button></div>${journey('pick', otherPlatform(returnFrom) ? returnFrom : 'ps5', true)}`;
@@ -1922,7 +1945,7 @@
           : empty('No PS5 answered. Check it is on and on the same network, or type its IP address.', 'console')) : ''}
         ${jobBox('connect')}
         ${list && !list.length ? '<div data-fw-check></div>' : ''}
-        ${returnFile ? '' : localFold()}
+        ${returnFile ? '' : `<div class="row">${localButton()}</div>${localFold()}`}
       </div>
       <details class="caps" data-keep="caps" ${S.keep.caps ? 'open' : ''}><summary><h2 id="caps-h">What you can change</h2>${ic('chevron-down')}</summary>
         <p class="note">Story mode only. Every edit is made on a copy, checked against the value it replaces, and can be put back.</p>
@@ -2078,6 +2101,7 @@
           <li><strong>On the PS5, open Data Transfer.</strong><span class="path">${PS5_TRANSFER}.</span></li>
           <li><strong>Pick “Save Garage Pairing” from the list.</strong><span class="path">The PS5 then says it can’t transfer data. That’s expected: the pairing has already happened.</span></li>
         </ol>
+        <p class="note pair-help">${helpLink('connect', 'not-listed', 'Save Garage Pairing isn’t in the list?')}</p>
         <div class="row">
           <button class="btn primary" data-act="pair" ${running() ? 'disabled' : ''}>${ic('pair')}Start pairing</button>
           ${st.paired ? `<button class="btn quiet" data-act="pair-forget" ${running() ? 'disabled' : ''}>Forget pairing</button>` : ''}
@@ -2164,11 +2188,11 @@
         <div data-pending-decrypt></div>
         ${again ? '<div class="callout">You already have a save downloaded. Downloading again replaces it here, and edits you haven’t sent are lost.</div>' : ''}
         <ol class="how">
-          <li><strong>In GTA VI, save your game, then go back to the PS5 home screen.</strong></li>
+          <li><strong>In GTA VI, save to a manual slot (pause menu, then Game, then Save), then go back to the PS5 home screen.</strong><span class="path">A manual save keeps your edits best. ${helpLink('edit', 'which-save', 'Which save should I edit?')}</span></li>
           <li><strong>Click Download save.</strong></li>
           <li><strong>When this page asks, hold the PS5 power button for about one second, then let go. It beeps after you let go.</strong></li>
         </ol>
-        <div class="row"><button class="btn primary" data-act="download" ${running() ? 'disabled' : ''}>${ic('download')}Download save</button></div>
+        <div class="row"><button class="btn primary" data-act="download" ${running() ? 'disabled' : ''}>${ic('download')}Download save</button>${localButton()}</div>
         ${jobBox('download')}
         ${advanced('dlAdvanced', S.reuse, `<div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-reuse-download aria-describedby="reuse-help" ${S.reuse ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Use an earlier download again if the saves on the PS5 look unchanged</label>
           <p class="help" id="reuse-help">This skips copying the saves from the PS5. It goes only by the dates and sizes the PS5 reports, so it can’t see saves sent to the PS5 from another computer, another data folder or an older Save Garage. If you sent saves that way, leave this off: it would give you the older copy.</p></div>`)}
@@ -2208,25 +2232,67 @@
     const s = slotOf(S.slot);
     if (!s) return empty('No story saves were found in this download.', 'save');
     const sel = SECTIONS.some(([id]) => id === S.tab) ? S.tab : 'overview';
+    const home = sel === 'overview';
     const newest = newestOf(st.slots || []);
-    return `
-      <section class="title-card"><span class="chip">${label(s)}</span><h1 data-no-i18n>${esc(missionName(s))}</h1>
-        ${st.user?.name ? `<p>PS5 account: <strong>${esc(st.user.name)}</strong></p>` : ''}
-        <p>${moneySummary(s) || 'No money balances in this save'}.${overallOf(s) != null ? ` 100% completion: <strong>${nf2.format(overallOf(s))}%</strong>${afterOf(s) != null ? `, <strong class="gold">${nf2.format(afterOf(s))}%</strong> after your edits` : ''}.` : ''}${s.file === 'sdimg_sce_sdmemory' ? ' Continue in the game loads this save.' : ''}${s.modified && !st.localEdit ? ' This save has edits waiting to be sent.' : ''}</p></section>
-      <div class="saves" role="group" aria-label="Choose a save">${sortedSlots(st).map(x => `
+    // the save being edited, said at the top of every Edit screen (1.53.0): which slot, its mission and when the game wrote
+    // it, so "which save am I editing" never needs the save row. On the home screen it also has the account, money and
+    // 100%; in a section it is a slim bar that stays at the top while the section scrolls.
+    const head = `<section class="title-card save-head" aria-labelledby="save-h">
+        <div class="sh-meta">${slotTag(s)}${saved(s.savedAt, newest)}${s.modified && !st.localEdit ? '<span class="m">Edited</span>' : ''}</div>
+        <h1 id="save-h" data-no-i18n>${esc(missionName(s))}</h1>
+        ${home ? `${st.user?.name ? `<p>PS5 account: <strong>${esc(st.user.name)}</strong></p>` : ''}
+        <p>${moneySummary(s) || 'No money balances in this save'}.${overallOf(s) != null ? ` 100% completion: <strong>${nf2.format(overallOf(s))}%</strong>${afterOf(s) != null ? `, <strong class="gold">${nf2.format(afterOf(s))}%</strong> after your edits` : ''}.` : ''}${isAuto(s) ? ' Continue in the game loads this save.' : ''}${s.modified && !st.localEdit ? ' This save has edits waiting to be sent.' : ''}</p>` : ''}</section>`;
+    // the Autosave, said plainly where it is chosen: edits to it were the ones players lost (1.52.0), a manual save keeps them
+    const autoNote = isAuto(s) && !st.localEdit && home ? `<div class="callout autosave-head" role="note"><strong>This is the Autosave.</strong>
+        <span>The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.</span>
+        <span>For edits that stick, save to a manual slot in the game, download again and edit that save.</span></div>` : '';
+    const otherWays = !st.localEdit && onThisComputer() ? `<details class="other-save" data-keep="otherSave" ${S.keep.otherSave ? 'open' : ''}><summary>${ic('chevron-down')}Open another save</summary>${openLocal()}</details>${downloadOut()}` : '';
+    const row = `<div class="saves" role="group" aria-label="Choose a save">${sortedSlots(st).map(x => `
         <button class="save" data-act="slot" data-file="${esc(x.file)}" aria-pressed="${x.file === s.file}">
-          <span class="k">${slotTag(x)}</span><span class="t" data-no-i18n>${esc(missionName(x))}</span>${x.xboxContainer && x.percent != null ? `<span>${nf2.format(x.percent)}%</span>` : ''}${saved(x.savedAt, newest)}${x.modified ? '<span class="m">Edited</span>' : ''}</button>`).join('')}</div>
+          <span class="k">${slotTag(x)}</span><span class="t" data-no-i18n>${esc(missionName(x))}</span>${x.xboxContainer && x.percent != null ? `<span>${nf2.format(x.percent)}%</span>` : ''}${saved(x.savedAt, newest)}${x.modified ? '<span class="m">Edited</span>' : ''}</button>`).join('')}</div>`;
+    // in a section the slim bar names the save (its h1), and the other saves wait one click away under Change save
+    return `
+      ${home ? head + autoNote + row : sectionNav(sel) + `<details class="other-save change-save" data-keep="changeSave" ${S.keep.changeSave ? 'open' : ''}><summary>${ic('chevron-down')}Change save</summary>${row}</details>`}
       ${st.reuseSummary?.localGroup ? `<div class="callout info reused">Save Garage used an earlier download again instead of copying the saves from the PS5.${st.reuseSummary.sourceDate ? ` Download date: ${when(st.reuseSummary.sourceDate)}` : ''}</div>` : ''}
       ${snapshotNote(st)}
       ${st.localEdit ? (xboxUI() ? window.SGXboxFlow.localPanel() : localPanel(s)) : `${WDC_HOST}
       ${returnFile ? returnPanel(s) : ''}
-      ${s.recovered && !returnFile ? `<div class="callout info recovered">This save holds your file from this computer now, and it goes to the PS5 with the rest of this download. It keeps its own mission title on the PS5.</div>${S.journeyFrom && st.recoveredSlot === s.file ? `<div class="plat-journey">${journey('send', S.journeyFrom, true)}</div>` : ''}` : ''}
-      ${onThisComputer() ? `<details class="other-save" data-keep="otherSave" ${S.keep.otherSave ? 'open' : ''}><summary>${ic('chevron-down')}Open another save</summary>${openLocal()}</details>${downloadOut()}` : ''}`}
+      ${s.recovered && !returnFile ? `<div class="callout info recovered">This save holds your file from this computer now, and it goes to the PS5 with the rest of this download. It keeps its own mission title on the PS5.</div>${S.journeyFrom && st.recoveredSlot === s.file ? `<div class="plat-journey">${journey('send', S.journeyFrom, true)}</div>` : ''}` : ''}`}
       ${(st.skipped || []).length ? `<div class="callout skipped"><div>Save Garage couldn’t read these saves, so they can’t be edited this time. They stay on the PS5 as they are, and you can edit the other saves as usual. Downloading again later may help.<ul class="skipped-list">${st.skipped.map(x => `
         <li><span>${label(x)}</span>: <span data-no-i18n>${esc(skippedName(x))}</span>${saved(x.savedAt)}${x.why === 'decrypt' ? ' <span class="note">This save couldn’t be decrypted, the others are fine.</span>' : ''}</li>`).join('')}</ul></div></div>` : ''}
-      <div class="sections" role="tablist" aria-label="What to edit">${SECTIONS.map(([id, name, icon]) => `
-        <button class="round" role="tab" id="tab-${id}" aria-selected="${sel === id}" aria-controls="panel" tabindex="${sel === id ? 0 : -1}" data-act="tab" data-tab="${id}"><span class="disc">${ic(icon)}<span class="tag" data-count="${id}"></span></span><span class="lbl">${name}</span></button>`).join('')}</div>
-      <section role="tabpanel" id="panel" aria-labelledby="tab-${sel}">${panel(s)}</section>`;
+      ${home ? taskHub(s) : ''}
+      <section ${home ? 'id="panel" aria-labelledby="glance-h"' : `role="tabpanel" id="panel" aria-labelledby="tab-${sel}"`}>${home ? `<h2 class="h3 glance-h" id="glance-h">At a glance</h2>` : ''}${panel(s)}</section>
+      ${home && otherWays ? `<div class="edit-more">${otherWays}</div>` : ''}`;
+  }
+
+  // the home of the Edit step: what people come to do, each a card with what it covers and its edits so far; the other
+  // sections as small buttons under More tools (nothing is left out: every section is one click from here)
+  function taskHub(s) {
+    const pct = overallOf(s);
+    const status = {money: (() => { const bank = (s.items || []).find(x => x.kind === 'bank'); return bank ? `<span>Bank</span> <span class="cash fig">$${nf.format(bank.value)}</span>` : ''; })(),
+      complete: pct != null ? `<span class="fig">${esc(`${nf2.format(pct)}% complete`)}</span>` : ''};
+    return `<section class="hub" aria-labelledby="hub-h"><h2 class="hub-h" id="hub-h">What do you want to change?</h2>
+      <ul class="hub-grid" role="list">${TASKS.map(([id, title, line, icon, tab, sub, counts]) => `
+        <li><button type="button" class="task${id === 'fix' ? ' is-fix' : ''}" data-act="tab" data-tab="${tab}"${sub ? ` data-sub="${sub}"` : ''} id="task-${id}" aria-describedby="task-${id}-d">
+          <span class="task-ic" aria-hidden="true">${ic(icon)}</span>
+          <span class="task-t">${title}${counts.map(c => `<span class="tag" data-count="${c}"></span>`).join('')}</span>
+          <span class="task-d" id="task-${id}-d">${line}</span>
+          ${status[id] ? `<span class="task-s">${status[id]}</span>` : ''}
+          <span class="task-go" aria-hidden="true">${ic('chevron-right', 1)}</span></button></li>`).join('')}</ul>
+      <div class="more-tools"><h3 class="more-tools-h" id="more-tools-h">More tools</h3>
+        <ul class="tool-row" role="list" aria-labelledby="more-tools-h">${MORE_TOOLS.map(id => { const [, name, icon] = SECTIONS.find(x => x[0] === id); return `
+          <li><button type="button" class="chip-btn" data-act="tab" data-tab="${id}">${ic(icon)}<span>${name}</span><span class="tag" data-count="${id}"></span></button></li>`; }).join('')}</ul></div>
+      </section>`;
+  }
+  // inside a section: back to the tasks, and every section as a chip (the same tabs as before, smaller); the bar stays at
+  // the top of the window while the section scrolls, with the save's slot and mission, so the save is always in view
+  function sectionNav(sel) {
+    const s = slotOf(S.slot);
+    return `<div class="edit-nav" data-edit-nav>
+        <div class="en-row"><button type="button" class="btn small quiet en-back" data-act="tab" data-tab="overview">${ic('chevron-right')}All tasks</button>
+          <span class="en-save">${slotTag(s)}<h1 class="en-t" id="save-h" data-no-i18n>${esc(missionName(s))}</h1>${saved(s.savedAt)}</span></div>
+        <div class="sections" role="tablist" aria-label="What to edit">${SECTIONS.filter(([id]) => id !== 'overview').map(([id, name, icon]) => `
+          <button class="round" role="tab" id="tab-${id}" aria-selected="${sel === id}" aria-controls="panel" tabindex="${sel === id ? 0 : -1}" data-act="tab" data-tab="${id}"><span class="disc">${ic(icon)}<span class="tag" data-count="${id}"></span></span><span class="lbl">${name}</span></button>`).join('')}</div></div>`;
   }
 
   // reading part of the save: what is happening, then the shape of what is coming
@@ -2235,6 +2301,7 @@
 
   function panel(s) {
     if (!SECTIONS.some(([id]) => id === S.tab) || S.tab === 'overview') return panelOverview(s);
+    if (S.tab === 'fix') return panelFix(s);
     if (S.tab === 'trophies') return S.trophies[s.file]?.failed ? failed(S.trophies[s.file].failed) : S.trophies[s.file] ? panelTrophies(s) : loading('Reading this save…');
     if (S.tab === 'money') return panelMoney(s);
     if (S.tab === 'wardrobe') return S.catalog?.failed ? failed(S.catalog.failed) : S.items[s.file]?.failed ? failed(S.items[s.file].failed) : panelWardrobe(s);
@@ -2324,6 +2391,9 @@
                          platform: `<span class="risk caution">${sign('caution')}Experimental, not tested yet</span>`,   // saves from other platforms
                          stacks: `<span class="risk caution">${sign('caution')}May not be spendable</span>`,
                          notWorking: `<span class="risk caution">${sign('caution')}Not working yet</span>`})[r] || '';   // guns.py legendary (1.52.0)
+  // 1.53.0: every switch that turns on something experimental says so the same way: the yellow diamond and the word
+  // Experimental beside its label (.exp-switch), and its track lights yellow, not sunset, while it is on
+  const expMark = () => `<span class="exp-mark">${sign('caution')}<span>Experimental</span></span>`;
   // a road sign: tested (green square), caution (yellow diamond), danger (red octagon)
   function sign(kind) { return `<svg aria-hidden="true"><use href="#i-sign-${kind}"/></svg>`; }
 
@@ -2542,7 +2612,7 @@
                         stash: `Cash hidden in your safehouse stash, up to $${nf.format(x.max)} across ${nf.format(x.boxes || 10)} stash spots. Not tested on a PS5 yet.`,
                         cash: `Up to $${nf.format(x.max)}, the size of the wallet.`})[x.kind];
     const stacksOpt = (x, key, on) => `<div class="stacks-opt">
-        <div class="row"><label class="toggle small"><input type="checkbox" role="switch" data-stacks="${key}" data-max="${x.max}" data-max-stacks="${x.maxStacks}" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Allow more than $${nf.format(x.max)} (experimental)</label>${riskTag(x.kind === 'pending' ? 'untested' : 'stacks')}</div>
+        <div class="row"><label class="toggle small exp-switch"><input type="checkbox" role="switch" data-stacks="${key}" data-max="${x.max}" data-max-stacks="${x.maxStacks}" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <span>Allow more than $${nf.format(x.max)}</span>${expMark()}</label>${riskTag(x.kind === 'pending' ? 'untested' : 'stacks')}</div>
         <span class="help">${x.kind === 'pending'
           // BuckMe pending past 100 chunks of half the BuckMe limit (1.52.0, adam3735): larger chunks, still at most 100 entries
           ? `Up to $${nf.format(x.maxStacks)}. Above $${nf.format(x.max)}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most ${nf.format(x.maxEntries || 100)} entries. The game may refuse deposits above half the BuckMe limit or more than ${nf.format(x.maxEntries || 100)} entries. Not tested on a PS5 yet. Keep a copy of your save.`
@@ -4892,7 +4962,7 @@
   function wdExpPanel() {
     const on = wdExp(), go = (sub, label) => `<button type="button" class="link" data-act="wd-sub" data-sub="${sub}">${esc(label)}</button>`;
     return `<div class="wd-exp${on ? ' is-on' : ''}">
-      <label class="toggle"><input type="checkbox" role="switch" data-wd-exp aria-describedby="wd-exp-help" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <strong>Experimental options</strong></label>
+      <label class="toggle exp-switch"><input type="checkbox" role="switch" data-wd-exp aria-describedby="wd-exp-help" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${sign('caution')}<strong>Experimental options</strong></label>
       <p class="note${on ? ' warn' : ''}" id="wd-exp-help">Shows extra options that haven’t been tested on a PS5 yet. They can make the game hide an outfit or drop a piece of clothing, so keep a backup of your save.</p>
       ${on ? `<ul class="wd-exp-list">
         <li><span>Save clothes the game hasn’t given the character, one outfit at a time:</span> ${go('editor', 'Outfit editor')} <span>(Advanced options)</span></li>
@@ -5589,7 +5659,7 @@
               <button class="btn small quiet" data-act="osh-file" data-key="oe:${who}:${esc(sel)}" ${t?.kits?.length && t.label !== '00000000' ? '' : 'disabled'}>${ic('download')}<span>Download file</span></button>
               <button class="btn small quiet" data-act="osh-open">${ic('upload')}<span>Import a shared outfit</span></button></div></div>
           ${exp || t?.allowUnwritten || dr.acknowledgeUnverified || dr.allowUntested ? `<div class="w3e-adv-sec is-exp"><h5>Experimental ${riskTag('caution')}</h5>
-            <label class="toggle"><input type="checkbox" role="switch" data-oe="untested" aria-describedby="oe-untested-warn" ${dr.allowUntested ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Allow pieces with an untested way of wearing (experimental)</label>
+            <label class="toggle exp-switch"><input type="checkbox" role="switch" data-oe="untested" aria-describedby="oe-untested-warn" ${dr.allowUntested ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <span>Allow pieces with an untested way of wearing</span>${expMark()}</label>
             <p class="w3e-fine" id="oe-untested-warn">For pieces marked “Not tested yet”: they are saved worn the way other colours of them are, or the usual way, and show “Untested: may not show in the game”. The game may hide the whole outfit. Pieces a PS5 showed hiding an outfit stay refused.</p>
             <label class="toggle"><input type="checkbox" role="switch" data-oe="allow" aria-describedby="oe-allow-warn" ${t?.allowUnwritten ? 'checked' : ''} ${t?.kits?.length ? '' : 'disabled'}><span class="track" aria-hidden="true"></span> Allow pieces the game hasn’t given ${esc(whoName(who))} (this outfit only)</label>
             <p class="w3e-fine" id="oe-allow-warn">The game may hide the whole outfit, or drop the piece when the save loads. Pieces a PS5 showed hiding an outfit, and the other character’s clothes, stay refused.</p>
@@ -5891,7 +5961,7 @@
           : block.length ? `<p class="w3e-save-bad">${ic('sign-caution')}<span>${/^[0-9a-f]{8}$/.test(ch.detail || '') ? `<strong data-no-i18n>${esc(nm(ch.detail))}</strong> ` : ''}${esc(oeSays(block[0]))}</span></p>
               <p class="w3e-fine">${esc(T('You can still put it in, then change it in the Outfit editor. Save edits to this save stays off until the check passes.'))}</p>`
           : `<p>${ic('check-circle')}<span>${esc(T('This outfit passes the Outfit editor’s check.'))}</span></p>`;
-        const allowSw = wdExp() || OSH.allow ? `<label class="toggle"><input type="checkbox" role="switch" data-osh="allow" ${OSH.allow ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Allow pieces the game hasn’t given ${esc(whoName(who))} (this outfit only)</label>
+        const allowSw = wdExp() || OSH.allow ? `<label class="toggle exp-switch"><input type="checkbox" role="switch" data-osh="allow" ${OSH.allow ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <span>Allow pieces the game hasn’t given ${esc(whoName(who))} (this outfit only)</span>${expMark()}</label>
             <p class="w3e-fine">The game may hide the whole outfit, or drop the piece when the save loads. Pieces a PS5 showed hiding an outfit, and the other character’s clothes, stay refused.</p>` : '';
         const stage = w3dReady(who) ? w3eStage(who, `osh:${who}`, ids, o.name || lab || 'Outfit', '') : '';
         prev = `${many}<div class="osh-prev" id="osh-msg" tabindex="-1" aria-labelledby="osh-prev-h">
@@ -6853,7 +6923,7 @@
       : gaGarages(s, plan) + gaTracker(s);
     // the Experimental switch (1.51.0: at the top of the tab, where it is seen; Garages and properties points here)
     const expOn = gaExpOn(s.file);
-    const expBar = `<div class="ga-exp-top${expOn ? ' is-on' : ''}"><label class="toggle"><input type="checkbox" role="switch" id="ga-exp" data-ga-exp aria-describedby="ga-exp-top-help" ${expOn ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <strong>Experimental</strong></label>
+    const expBar = `<div class="ga-exp-top${expOn ? ' is-on' : ''}"><label class="toggle exp-switch"><input type="checkbox" role="switch" id="ga-exp" data-ga-exp aria-describedby="ga-exp-top-help" ${expOn ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${sign('caution')}<strong>Experimental</strong></label>
       <p class="note" id="ga-exp-top-help">Unlocks what no PS5 has tested yet: story safehouses, impound lots, garages never on sale, cars without a record, and mods and liveries from the 3D editor.</p></div>`;
     return head + expBar + `<div class="ga-sum" id="ga-sum">${gaSummary(s, plan)}</div>` + gaSubTabs(s, plan, sub) + `<div class="ga-stage" id="ga-stage" role="tabpanel" aria-labelledby="ga-tab-${sub}">${body}</div>`;
   }
@@ -9288,7 +9358,7 @@
         <div class="row">
           <button class="btn primary" data-act="pick-all">Pick everything that can be done</button>
           ${picks ? '<button class="btn" data-act="pick-none">Clear picks</button>' : ''}
-          <label class="toggle small"><input type="checkbox" role="switch" data-act="pick-exp" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include experiments (Bret’s decks, book swaps, magazine styles, cocaine flamingos)</label>
+          <label class="toggle small exp-switch"><input type="checkbox" role="switch" data-act="pick-exp" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <span>Include experiments (Bret’s decks, book swaps, magazine styles, cocaine flamingos)</span>${expMark()}</label>
         </div>
         ${P.data && !P.data.ok && !P.busy ? previewFailureCallout(failed, P.data.detail, d) : ''}
         <p class="note clamp comp-notes"><span>Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</span> <span>Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</span> <span>Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</span> <span>The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.</span></p>
@@ -10933,7 +11003,7 @@
           <p class="help" id="ipv4-help">Try this if the PS5 shows a network error right after you pick Save Garage. Some PS5s ask to get the save over IPv6, which some home networks block.</p></div>
         <div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-global-ipv6 aria-describedby="global-ipv6-help" ${S.globalIpv6 ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Send over your main IPv6 address</label> ${riskTag('experimental')}
           <p class="help" id="global-ipv6-help">For a PS5 Pro that never opens the save connection (it reaches the native transfer screen but the send-back stalls). It points the PS5 at this computer’s main IPv6 address instead of its link-local one. Save Garage already switches to this on its own if the first tries don’t connect; this just forces it from the start.</p></div>
-        <div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-overwrite-send aria-describedby="overwrite-help" ${S.overwrite ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Try replacing without deleting the save on the PS5</label> ${riskTag('experimental')}
+        <div class="opt"><label class="toggle small exp-switch"><input type="checkbox" role="switch" data-overwrite-send aria-describedby="overwrite-help" ${S.overwrite ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> <span>Try replacing without deleting the save on the PS5</span></label> ${riskTag('experimental')}
           <p class="help" id="overwrite-help">Stamps the current time on the outgoing save list and file headers, clears cloud auto-sync flags, and uses a fresh source console ID so the PS5 may replace the existing GTA VI save without deleting it first. Keep a backup first. If the PS5 still says there’s nothing to transfer, turn this off and delete the GTA VI save on the PS5 as usual.</p></div>`, 'If sending fails')}
         ${uploading ? '' : CLOUD_HOST}
       </div>`;
@@ -11059,7 +11129,8 @@
         'Then type the PS5’s IP address instead. To find it on the PS5, open Settings, then Network, then Connection Status, then View Connection Status.',
         'When Windows Firewall asks about Python, allow it on private networks.')],
       ['not-listed', 'The PS5 doesn’t list Save Garage Pairing',
-        para('Check that the PS5 and this computer are on the same network, and that your firewall allows TCP ports 1004 and 1005 and UDP port 1006 from the PS5.')],
+        para('Check that the PS5 and this computer are on the same network, and that your firewall allows TCP ports 1004 and 1005 and UDP port 1006 from the PS5.',
+          'Still not listed on Windows? Turn on Internet Connection Sharing: press Win + R, open ncpa.cpl, open the Properties of the adapter that has internet, then Sharing, and tick Allow other network users to connect. A player’s pairing worked after that.')],
       ['ce-112025', 'The PS5 says it can’t find the other console (CE-112025-1) when pairing',
         para('On Windows, set the network to Private and allow Python through the firewall. The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.',
           'Check that the PS5 and this computer are on the same network, and that your firewall allows TCP ports 1004 and 1005 and UDP port 1006 from the PS5.',
@@ -11085,6 +11156,13 @@
       ['unreadable', 'Some saves couldn’t be read',
         para('GarlicSaves now and then sends back a damaged copy of a save. Save Garage asks for it again twice. Saves that are still damaged are left out. They stay on the PS5 as they are, and you can edit the other saves as usual. Downloading again later may help.')]]],
     ['edit', 'Editing', 'gauge', 0, [
+      ['which-save', 'Which save should I edit?',
+        para('A manual save. In the game, open the pause menu, then Game, then Save, and save to a slot right before you download.',
+          'The Autosave works too, but the game writes over it as soon as it saves again, so its edits are easy to lose.',
+          'After sending back, load that same save from Load Game. Continue loads the newest save, which is often the Autosave.')],
+      ['experimental', 'What does Experimental mean?',
+        para('Experimental options haven’t been tested on a PS5 yet, or only by a few players. They are marked with a yellow diamond and stay off until you turn them on.',
+          'Keep a copy before you use one: every download stays on this computer, and Put the originals back on the Send back step undoes your edits.')],
       ['not-in-game', 'My edits don’t show when the game starts',
         para('Each save keeps its own values, and the game starts on the Autosave: it’s the one Continue loads. An edit to another save doesn’t show there.',
           'Load the save you edited in the game, or copy your edits to the Autosave:')
@@ -11225,6 +11303,268 @@
     if (!to) return;
     to.scrollIntoView({block: 'start', behavior: motionOK() ? 'smooth' : 'auto'});
     (d ? d.querySelector('summary') : sec.querySelector('h2')).focus({preventScroll: true});
+  }
+
+  // ---- Find a feature (1.53.0). Players asked where things live ("where can I change the relationship?", "where is the
+  // underglow?", "how do I open a VIctory save now?"), so nothing is hidden behind a fold or a tab: the search pill in the
+  // masthead (or the / key, or Ctrl+K) lists every section, sub-tab, tool, step option and Help answer, and opens it with
+  // the place highlighted. Each entry: [title, where (the names of the places on the way), English search words, target].
+  // A target is {view} for a step, {tab, wd, ga} for an Edit section (and sub-tab), {help: [group, answer]}, plus
+  // find: the heading or label to bring into view there, open: a fold (its data-keep) to open first.
+  const W_EDIT = 'Edit', W_WD = 'Wardrobe and gear', W_GA = 'Garage', W_COMP = 'Completion', W_WORLD = 'World';
+  const FIND = [
+    // the steps and what they hold
+    ['Find my PS5', ['Connect'], 'connect console ip address network search', {view: 'connect'}],
+    ['Open a save on this computer', ['Download'], 'victory whiplash xbox pc file folder zip decrypted memory.dat sarc import local offline earlier downloads backup', {view: 'download', open: 'localPick', find: 'Open a save on this computer'}],
+    ['Sign in', ['Sign in'], 'garlicsaves login account code sign out', {view: 'signin'}],
+    ['Pair', ['Pair'], 'pairing save garage pairing data transfer ps5', {view: 'pair'}],
+    ['Allow through Windows Firewall', ['Pair'], 'firewall windows ports 1004 1005 1006 ce-112025-1 private network blocked python avast', {view: 'pair', find: 'Windows Firewall'}],
+    ['Download save', ['Download'], 'download get save from ps5 power button', {view: 'download'}],
+    ['Use an earlier download again if the saves on the PS5 look unchanged', ['Download', 'Advanced options'], 'reuse earlier download skip copying', {view: 'download', open: 'dlAdvanced'}],
+    ['Use this save on an Xbox, VIctory or Whiplash', [W_EDIT], 'export xbox victory whiplash convert pc other platform', {tab: 'overview', open: 'platOut', find: 'Use this save on an Xbox, VIctory or Whiplash'}],
+    ['Send back', ['Send back'], 'upload send to ps5 transfer return', {view: 'send'}],
+    ['If sending fails', ['Send back'], 'ipv4 ipv6 replace without deleting overwrite stuck 0%', {view: 'send', open: 'sendAdvanced', find: 'If sending fails'}],
+    ['Send to another account on this PS5', ['Send back'], 'other user account profile resign copy progress', {view: 'send', find: 'Send to another account on this PS5'}],
+    ['Check my saves for cloud problems', ['Send back'], 'ps plus cloud ce-100028-1 re-pack repack storage', {view: 'send', find: 'Check my saves for cloud problems'}],
+    ['Put the originals back', ['Send back'], 'undo restore original revert backup', {view: 'send'}],
+    ['Help', [], 'faq troubleshooting problems questions', {view: 'help'}],
+    ['Credits', [], 'contributors thanks image credits', {view: 'credits'}],
+    ['Language', [], 'language translate deutsch français español português italiano polski русский العربية 日本語 한국어 中文', {lang: true}],
+    ['Check for updates', [], 'update version new release automatically', {foot: '[data-act="update-check"], #update'}],
+    // Edit: the sections, then what is inside them
+    ['Money', [W_EDIT], 'cash bank savings dollars buckme rich', {tab: 'money'}],
+    ['Bank account', [W_EDIT, 'Money'], 'bank buckme limit allow more spendable max 2m million', {tab: 'money', find: 'Bank account'}],
+    ['Family Savings', [W_EDIT, 'Money'], 'savings family', {tab: 'money', find: 'Family Savings'}],
+    ['Bed stash', [W_EDIT, 'Money'], 'stash safehouse cash hidden', {tab: 'money', find: 'Bed stash'}],
+    ['BuckMe pending', [W_EDIT, 'Money'], 'pending deposits queued employer more than 100 million', {tab: 'money', find: 'BuckMe pending'}],
+    ['Guns and ammo', [W_EDIT], 'ammo bullets rounds guns weapons', {tab: 'ammo'}],
+    ['Missing ammo', [W_EDIT, 'Guns and ammo'], 'ammo types not listed', {tab: 'ammo', find: 'Missing ammo'}],
+    ['Copy guns between Lucia and Jason', [W_EDIT, 'Guns and ammo'], 'share weapons copy', {tab: 'ammo', find: 'Copy guns between Lucia and Jason'}],
+    ['More guns', [W_EDIT, 'Guns and ammo'], 'unlock guns weapons add', {tab: 'ammo', find: 'More guns'}],
+    ['Legendary weapons', [W_EDIT, 'Guns and ammo'], 'little friend legendary', {tab: 'ammo', find: 'Legendary weapons'}],
+    ['Finishes, extra parts and discovery', [W_EDIT, 'Guns and ammo'], 'camo finish skin attachment parts variants gold silver', {tab: 'ammo', find: 'Finishes, extra parts and discovery'}],
+    ['Consumables', [W_EDIT], 'adrenaline zombox cigarettes snacks drinks vape items', {tab: 'consumables'}],
+    ['Wardrobe and gear', [W_EDIT], 'clothes clothing outfits wardrobe gear', {tab: 'wardrobe'}],
+    ['Clothing & style', [W_EDIT, W_WD], 'clothes unlock all clothing tops shoes hats jewellery watches', {tab: 'wardrobe', wd: 'clothing'}],
+    ['Unlock all clothing for both', [W_EDIT, W_WD, 'Clothing & style'], 'unlock everything all clothes add all', {tab: 'wardrobe', wd: 'clothing', find: 'Unlock all clothing for both'}],
+    ['Include story items', [W_EDIT, W_WD, 'Clothing & style'], 'story clothes mission items', {tab: 'wardrobe', wd: 'clothing', find: 'Include story items'}],
+    ['Include luxury watches', [W_EDIT, W_WD, 'Clothing & style'], 'watches hideout luxury', {tab: 'wardrobe', wd: 'clothing', find: 'Include luxury watches'}],
+    ['Weapons & gear', [W_EDIT, W_WD], 'weapons gear knives melee parts unlock guns', {tab: 'wardrobe', wd: 'weapons'}],
+    ['Saved outfits', [W_EDIT, W_WD], 'outfits saved ready-made share code', {tab: 'wardrobe', wd: 'outfits'}],
+    ['Story outfits', [W_EDIT, W_WD, 'Saved outfits'], 'mission outfits chapter story looks', {tab: 'wardrobe', wd: 'outfits', find: 'Story outfits'}],
+    ['Ready-made outfits', [W_EDIT, W_WD, 'Saved outfits'], 'ready made outfits share codes import', {tab: 'wardrobe', wd: 'outfits', find: 'Ready-made outfits'}],
+    ['Outfit editor', [W_EDIT, W_WD], 'outfit editor build custom outfit hash pieces 3d', {tab: 'wardrobe', wd: 'editor'}],
+    ['Tools & hair', [W_EDIT, W_WD], 'tools hair salon tattoos', {tab: 'wardrobe', wd: 'tools'}],
+    ['Story hairstyles', [W_EDIT, W_WD, 'Tools & hair'], 'hair hairstyle chapter 2 braid ponytail lucia', {tab: 'wardrobe', wd: 'tools', find: 'Story hairstyles'}],
+    ['Fix Lucia’s look after a story hairstyle', [W_EDIT, W_WD, 'Tools & hair'], 'piercings look fix', {tab: 'wardrobe', wd: 'tools', find: 'Fix Lucia’s look after a story hairstyle'}],
+    ['Equip item by hash', [W_EDIT, W_WD, 'Tools & hair'], 'hash code equip 0x', {tab: 'wardrobe', wd: 'tools', find: 'Equip item by hash'}],
+    ['Remove owned clothing', [W_EDIT, W_WD, 'Tools & hair'], 'remove clothes take off mission merch', {tab: 'wardrobe', wd: 'tools', find: 'Remove owned clothing'}],
+    ['Why the salon may be stuck', [W_EDIT, W_WD, 'Tools & hair'], 'salon barber tattoo shop stuck make-up nails remove hair', {tab: 'wardrobe', wd: 'tools', find: 'Why the salon may be stuck'}],
+    ['Garage', [W_EDIT], 'cars vehicles garage', {tab: 'garage'}],
+    ['Your garages', [W_EDIT, W_GA], 'my cars remove replace plates', {tab: 'garage', ga: 'mine'}],
+    ['Tracker removal', [W_EDIT, W_GA, 'Your garages'], 'tracker red tag mamba randy', {tab: 'garage', ga: 'mine', find: 'Tracker removal'}],
+    ['Mod shop', [W_EDIT, W_GA], 'mods livery underglow neon wheels rims spoiler bumper tint paint plate tuning', {tab: 'garage', ga: 'studio'}],
+    ['Add a car', [W_EDIT, W_GA], 'add car vehicle new spawn', {tab: 'garage', ga: 'add'}],
+    ['Police & emergency', [W_EDIT, W_GA], 'police cop vcpd sheriff fire ems ambulance lights siren', {tab: 'garage', ga: 'police'}],
+    ['Edition & Special', [W_EDIT, W_GA], 'edition standout special planes helicopters tank rhino lazer caracara', {tab: 'garage', ga: 'special'}],
+    ['Standout vehicles', [W_EDIT, W_GA, 'Edition & Special'], 'standout unique', {tab: 'garage', ga: 'special', find: 'Standout vehicles'}],
+    ['Game configuration looks', [W_EDIT, W_GA, 'Edition & Special'], 'widebody comet config', {tab: 'garage', ga: 'special', find: 'Game configuration looks'}],
+    ['Special vehicles', [W_EDIT, W_GA, 'Edition & Special'], 'planes helicopters tank aircraft', {tab: 'garage', ga: 'special', find: 'Special vehicles'}],
+    ['Garages and properties', [W_EDIT, W_GA], 'property safehouse garage own buy', {tab: 'garage', ga: 'props'}],
+    ['Stats', [W_EDIT], 'statistics progress records', {tab: 'stats'}],
+    ['Completion', [W_EDIT], '100% completion checklist percentage', {tab: 'completion'}],
+    ['Stunts', [W_EDIT, W_COMP], 'stunt jumps', {tab: 'completion', find: 'Stunts'}],
+    ['Challenges', [W_EDIT, W_COMP], 'challenges', {tab: 'completion', find: 'Challenges'}],
+    ['Gym memberships', [W_EDIT, W_COMP], 'gym', {tab: 'completion', find: 'Gym memberships'}],
+    ['Robberies', [W_EDIT, W_COMP], 'robbery heist', {tab: 'completion', find: 'Robberies'}],
+    ['Activities', [W_EDIT, W_COMP], 'races shooting range drone golds medals hit n run', {tab: 'completion', find: 'Activities'}],
+    ['Basketball hoops', [W_EDIT, W_COMP], 'hoops basketball', {tab: 'completion', find: 'Basketball hoops'}],
+    ['Vehicle compendium', [W_EDIT, W_COMP], 'vehicles discovered', {tab: 'completion', find: 'Vehicle compendium'}],
+    ['Collectibles', [W_EDIT, W_COMP], 'cards deck doubloons meteorites signal jammers ahol collectables', {tab: 'completion', find: 'Collectibles'}],
+    ['Missed events', [W_EDIT, W_COMP], '1010 grotti collab re-offer side event missed missables', {tab: 'completion', find: 'Missed events'}],
+    ['Record optional tasks as done', [W_EDIT, W_COMP], 'optional tasks side missions', {tab: 'completion', find: 'Record optional tasks as done'}],
+    ['Story fixes', [W_EDIT, W_COMP], 'story stuck raul mission fix', {tab: 'completion', find: 'Story fixes'}],
+    ['Gang hideout watches', [W_EDIT, W_COMP], 'hideout watches gang not counted', {tab: 'completion', find: 'Gang hideout watches'}],
+    ['Clear gang operations already found', [W_EDIT, W_COMP], 'gang operations clear', {tab: 'completion', find: 'Clear gang operations already found'}],
+    ['Cheat unlocks', [W_EDIT, W_COMP], 'cheats super jump codes', {tab: 'completion', find: 'Cheat unlocks'}],
+    ['World', [W_EDIT], 'world', {tab: 'world'}],
+    ['Time of day', [W_EDIT, W_WORLD], 'time clock hour', {tab: 'world', find: 'Time of day'}],
+    ['Map', [W_EDIT, W_WORLD], 'fog of war reveal map regions', {tab: 'world', find: 'Map'}],
+    ['Weight', [W_EDIT, W_WORLD], 'body weight fat thin muscle bodybuilder shape', {tab: 'world', find: 'Weight'}],
+    ['Criminal profile', [W_EDIT, W_WORLD], 'criminal profile professional hardened irredeemable', {tab: 'world', find: 'Criminal profile'}],
+    ['Relationship', [W_EDIT, W_WORLD], 'relationship holding hands jason lucia couple', {tab: 'world', find: 'Relationship'}],
+    ['Remove body armour', [W_EDIT, W_WORLD], 'armour armor vest body armour', {tab: 'world', find: 'Remove body armour'}],
+    ['Lucia', [W_EDIT, W_WORLD], 'strength cardio focus skills levels health stamina special meter', {tab: 'world', find: 'Lucia'}],
+    ['Jason', [W_EDIT, W_WORLD], 'strength cardio focus skills levels health stamina special meter', {tab: 'world', find: 'Jason'}],
+    ['Teleport', [W_EDIT], 'teleport position location move spawn', {tab: 'teleport'}],
+    ['All stats', [W_EDIT], 'every stat raw stats search', {tab: 'all'}],
+    ['Save data', [W_EDIT], 'json raw save data inspect read-only', {tab: 'data'}],
+    ['Trophies', [W_EDIT], 'trophy trophies platinum awards', {tab: 'trophies'}],
+    ['Profile awards', [W_EDIT, 'Trophies'], 'awards profile', {tab: 'trophies', find: 'Profile awards'}],
+    ['Fix a problem', [W_EDIT], 'repair broken stuck fix', {tab: 'fix'}]];
+  // the problems players bring to Discord, in their words, each opening the tool or answer that fixes it (Fix a problem):
+  // [problem, what to do, target]
+  const FIXES = [
+    ['My edits don’t show in the game', 'Usually another save was loaded. Load the save you edited from Load Game.', {help: ['edit', 'not-in-game']}],
+    ['The hair, make-up or tattoo shop is stuck', 'Take out the hair, make-up and tattoos an older edit filled the save with.', {tab: 'wardrobe', wd: 'tools', find: 'Why the salon may be stuck'}],
+    ['Lucia’s look broke after a story hairstyle', 'Put back the piercings and make-up the game expects.', {tab: 'wardrobe', wd: 'tools', find: 'Fix Lucia’s look after a story hairstyle'}],
+    ['A mission wants clothes I own taken off', 'Remove owned clothing takes pieces back out of the wardrobe.', {tab: 'wardrobe', wd: 'tools', find: 'Remove owned clothing'}],
+    ['The wardrobe or a weapon finish looks broken', 'The wardrobe shows a repair here when it finds a problem it can fix.', {tab: 'wardrobe', wd: 'clothing'}],
+    ['Money I added can’t be spent', 'Make the bank money spendable, or fix the BuckMe limit.', {tab: 'money', find: 'Bank account'}],
+    ['A gang hideout won’t complete', 'Remove the hideout watches it still waits for.', {tab: 'completion', find: 'Gang hideout watches'}],
+    ['A story mission won’t start or call', 'Story fixes set what the game waits for.', {tab: 'completion', find: 'Story fixes'}],
+    ['I missed a side event', 'Missed events offers some of them again.', {tab: 'completion', find: 'Missed events'}],
+    ['A finished race or range still shows on the map', 'Apply the line again to write the map medals too.', {tab: 'completion', find: 'Activities'}],
+    ['A car has a tracker or a red tag', 'Unlock tracker removal, or take a car’s tag off.', {tab: 'garage', ga: 'mine', find: 'Tracker removal'}],
+    ['The PS Plus cloud copy won’t download (CE-100028-1)', 'Check my saves for cloud problems finds and re-packs those saves.', {view: 'send', find: 'Check my saves for cloud problems'}],
+    ['Sending back fails or stops', 'What the PS5’s messages mean, and what to change.', {help: ['send', 'nw']}],
+    ['The PS5 doesn’t list Save Garage Pairing', 'Firewall, network and the Windows sharing setting.', {help: ['connect', 'not-listed']}]];
+  const fold = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '');
+  const stripTags = h => String(h).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  // every entry, with the Help answers added (their questions, under Help and their group)
+  function findIndex() {
+    const list = FIND.map(([t, w, k, go]) => ({t, w, k, go}));
+    for (const [g, name, , , answers] of HELP)
+      for (const [id, q] of answers) list.push({t: stripTags(q), w: ['Help', name], k: '', go: {help: [g, id]}, help: true});
+    for (const [t, line, go] of FIXES) list.push({t, w: [W_EDIT, 'Fix a problem'], k: fold(line), go, line});
+    return list;
+  }
+  const FIND_START = ['Open a save on this computer', 'Which save should I edit?', 'Bank account', 'Unlock all clothing for both', 'Add a car', 'Allow through Windows Firewall', 'What does Experimental mean?', 'My edits don’t show in the game'];
+  function findResults(q) {
+    const all = findIndex();
+    const words = fold(q).split(/\s+/).filter(Boolean);
+    if (!words.length) return FIND_START.map(t => all.find(e => e.t === t)).filter(Boolean);
+    const scored = [];
+    for (const e of all) {
+      const title = fold(T(e.t)) + ' ' + fold(e.t), where = e.w.map(x => fold(T(x)) + ' ' + fold(x)).join(' '), hay = `${title} ${where} ${e.k} ${fold(T(e.line || ''))}`;
+      if (!words.every(w => hay.includes(w))) continue;
+      const first = words[0];
+      const score = (fold(T(e.t)).startsWith(first) || fold(e.t).startsWith(first) ? 0 : title.includes(first) ? 1 : 2) + (e.help ? .5 : 0) + e.w.length * .01;
+      scored.push([score, e]);
+    }
+    return scored.sort((a, b) => a[0] - b[0]).slice(0, 40).map(x => x[1]);
+  }
+  let findDlg = null, findSel = 0, findList = [];
+  function findOpen() {
+    if (!findDlg) {
+      findDlg = document.createElement('dialog');
+      findDlg.className = 'ffd'; findDlg.id = 'find-dialog'; findDlg.setAttribute('aria-labelledby', 'find-h');
+      findDlg.innerHTML = `<div class="find-box"><div class="find-head"><h2 class="vh" id="find-h">Find a feature</h2>
+          <label class="find-field">${ic('search')}<span class="vh">Find a feature</span><input type="search" id="find-q" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="find-list" placeholder="Find a feature: money, underglow, VIctory, firewall…" autocomplete="off" spellcheck="false"></label>
+          <button type="button" class="btn small quiet find-x" data-find-close>Close</button></div>
+        <p class="find-hint" id="find-hint">Every option of Save Garage is here, even the ones under a fold or in another step.</p>
+        <ul class="find-list" id="find-list" role="listbox" aria-label="Results" aria-describedby="find-hint"></ul>
+        <p class="vh" role="status" id="find-live"></p></div>`;
+      document.body.append(findDlg);
+      const input = $('#find-q', findDlg);
+      input.addEventListener('input', () => { findSel = 0; findDraw(input.value); });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); findSel = (findSel + (e.key === 'ArrowDown' ? 1 : -1) + findList.length) % Math.max(1, findList.length); findMark(); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (findList[findSel]) findPick(findList[findSel]); }
+      });
+      findDlg.addEventListener('click', e => {
+        if (e.target === findDlg || e.target.closest('[data-find-close]')) { findDlg.close(); return; }
+        const li = e.target.closest('[data-find-i]');
+        if (li) findPick(findList[Number(li.dataset.findI)]);
+      });
+      findDlg.addEventListener('close', () => $('#find-pill')?.focus({preventScroll: true}));
+    }
+    const input = $('#find-q', findDlg);
+    input.value = ''; findSel = 0; findDraw('');
+    findDlg.showModal(); input.focus();
+  }
+  function findDraw(q) {
+    findList = findResults(q);
+    const ul = $('#find-list', findDlg);
+    ul.innerHTML = findList.length ? findList.map((e, i) => `<li role="option" id="find-o${i}" data-find-i="${i}" aria-selected="${i === findSel}">
+        <span class="fo-t">${e.help ? ic('help', 1) : e.go.view || e.go.lang || e.go.foot ? ic('arrow-right', 1) : ic('chevron-right', 1)}<span>${esc(e.t)}</span></span>
+        ${e.w.length ? `<span class="fo-w">${e.w.map(x => `<span>${esc(x)}</span>`).join('<span aria-hidden="true"> › </span>')}</span>` : ''}${e.line ? `<span class="fo-d">${esc(e.line)}</span>` : ''}</li>`).join('')
+      : `<li class="find-none" role="presentation">Nothing found. Try another word, or open Help.</li>`;
+    $('#find-live', findDlg).textContent = q ? T(findList.length === 1 ? '1 result' : `${findList.length} results`) : '';
+    findMark();
+  }
+  function findMark() {
+    const input = $('#find-q', findDlg);
+    $$('[role="option"]', findDlg).forEach((li, i) => li.setAttribute('aria-selected', String(i === findSel)));
+    const cur = $(`#find-o${findSel}`, findDlg);
+    if (cur) { input.setAttribute('aria-activedescendant', cur.id); cur.scrollIntoView({block: 'nearest'}); } else input.removeAttribute('aria-activedescendant');
+  }
+  function findPick(e) {
+    findDlg?.close();
+    findGo(e.go);
+  }
+  // go to a target: a step, an Edit section (and sub-tab), a Help answer; then open the fold and bring the place into view
+  function findGo(go) {
+    const show = v => {
+      if (SIDE.includes(v) && !SIDE.includes(S.manualView)) S.sideFrom = S.manualView;
+      S.localError = null; S.manualView = v; S.mainKey = '';
+      renderRoute(); renderMain(); renderSigninLeft(); renderJob(); renderPending();
+    };
+    if (go.lang) { const sel = $('#lang'); sel?.scrollIntoView({block: 'center'}); sel?.focus(); return; }
+    if (go.foot) { const el = $(go.foot) || $('.foot'); el?.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); findFlash(el); return; }
+    if (go.help) { show('help'); helpGo(go.help[0], go.help[1]); findFlash(document.getElementById('help-' + go.help[1])); return; }
+    const st = S.state || {};
+    if (go.tab) {
+      if (!available('edit', st) || !slotOf(S.slot)) {
+        toast(T('Open a save first: download one from your PS5, or open a save on this computer. Then this is in Edit.'));
+        show(available('download', st) ? 'download' : 'connect');
+        return;
+      }
+      S.tab = go.tab;
+      if (go.wd) S.wd.sub = go.wd;
+      if (go.ga) S.ga.sub = go.ga;
+      show('edit');
+    } else if (go.view) {
+      if (!available(go.view, st) && !SIDE.includes(go.view)) {
+        toast(T('That step isn’t open yet. Finish the steps before it first.'));
+        return;
+      }
+      show(go.view);
+    }
+    if (go.open) {
+      S.keep[go.open] = true; try { localStorage.setItem(KEEP_KEY, JSON.stringify(S.keep)); } catch { /* private mode */ }
+      const d = main.querySelector(`details[data-keep="${go.open}"]`);
+      if (d) d.open = true;
+    }
+    findLocate(go.find, go.open, go.wd ? '#wd-tab-' + go.wd : go.ga ? '#ga-tab-' + go.ga : go.tab ? '#panel h2, #panel h3, #hub-h' : '');
+  }
+  // the heading, fold or label the entry names, once the section has read its part of the save (up to 10 s)
+  function findLocate(text, open, at) {
+    const want = text ? [fold(T(text)), fold(text)] : [];
+    let tries = 0;
+    const look = () => {
+      let el = null;
+      if (want.length) {
+        const cands = $$('h1, h2, h3, h4, summary, legend, label, .name, button, .lbl, strong', main).filter(x => x.getClientRects().length || x.closest('details:not([open])'));
+        const textOf = x => fold((x.innerText || x.textContent || '').replace(/\s+/g, ' ').trim());
+        el = cands.find(x => want.includes(textOf(x))) || cands.find(x => want.some(w => textOf(x).startsWith(w)));
+      } else if (open) el = main.querySelector(`details[data-keep="${open}"] > summary`);
+      else if (at) el = main.querySelector(at);
+      if (!el && tries++ < 50 && (want.length || open || at)) { setTimeout(look, 200); return; }
+      if (!el) el = main.querySelector('[data-edit-nav] .round[aria-selected="true"]') || main.querySelector('h1');
+      for (let d = el?.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+      if (el?.tagName === 'SUMMARY') el.parentElement.open = true;
+      if (!el) return;
+      el.scrollIntoView({block: 'start', behavior: motionOK() ? 'smooth' : 'auto'});   // below the sticky bar (scroll-margin-top)
+      if (!el.matches('button, summary, a, input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');
+      el.focus({preventScroll: true});
+      findFlash(el);
+    };
+    setTimeout(look, 60);
+  }
+  function findFlash(el) {
+    if (!el) return;
+    el.classList.remove('is-found'); void el.offsetWidth; el.classList.add('is-found');
+    setTimeout(() => el.classList.remove('is-found'), 2600);
+  }
+  // Fix a problem: the problems players report, each opening its tool or answer
+  function panelFix() {
+    return `<div class="fix"><div class="section-head"><h2>Fix a problem</h2></div>
+      <p class="detail">Pick what you see in the game. Each one opens the tool or the answer for it.</p>
+      <ul class="fix-list" role="list">${FIXES.map(([t, line, go], i) => `<li><button type="button" class="fix-item" data-act="fix-go" data-i="${i}">
+        <span class="fix-t">${t}</span><span class="fix-d">${line}</span><span class="fix-go" aria-hidden="true">${ic(go.help ? 'help' : 'chevron-right', 1)}</span></button></li>`).join('')}</ul>
+      <p class="note">Not listed? Search every option with Find a feature, or open Help.</p>
+      <div class="row"><button type="button" class="btn small" data-act="find-open">${ic('search')}Find a feature</button><button type="button" class="btn small quiet" data-act="go" data-view="help">${ic('help', 1)}Help</button></div></div>`;
   }
 
   // ---- Support Save Garage (1.37.0). Save Garage is free; a player it helped can leave a tip on savegarage.dev/support,
@@ -12393,13 +12733,30 @@
     }
     if (a === 'slot') { S.slot = b.dataset.file; if (returnFile) returnTarget = S.slot; S.reviewOpen = false; S.copyOpen = false; S.copyTo = {}; S.mainKey = ''; renderMain(); renderPending(); return; }
     if (a === 'sendto') { S.sendTo = b.dataset.user || null; S.mainKey = ''; renderMain(); return; }
-    if (a === 'tab') {                         // a section, from its round button or from a card on the overview
+    if (a === 'find-open') { findOpen(); return; }
+    if (a === 'open-local-pick') { findGo({open: 'localPick'}); return; }
+    if (a === 'fix-go') { const f = FIXES[Number(b.dataset.i)]; if (f) findGo(f[2]); return; }
+    if (a === 'tab') {                         // a section, from its chip, a task card on the Edit home or a card's Edit
       const was = S.tab;
       S.tab = b.dataset.tab;
       if (b.dataset.who) S.scrollTo = 'who-' + b.dataset.who;
+      if (b.dataset.sub && S.tab === 'wardrobe') S.wd.sub = b.dataset.sub;
+      if (b.dataset.sub && S.tab === 'garage') S.ga.sub = b.dataset.sub;
       S.refocus = b.classList.contains('round') && document.activeElement === b;
+      const fromHome = was === 'overview' && S.tab !== 'overview', toHome = S.tab === 'overview' && was !== 'overview';
       S.mainKey = ''; renderMain();
       if (was !== S.tab) ignite($(`.round[data-tab="${S.tab}"]`));
+      // from the tasks into a section: the section starts at the top of the window, its chip focused; back to the tasks:
+      // the task card of the section left, so the keyboard picks up where it was
+      if (fromHome && !b.dataset.who) {
+        const nav = $('[data-edit-nav]');
+        if (nav) window.scrollTo({top: Math.max(0, nav.getBoundingClientRect().top + window.scrollY - 8), behavior: 'auto'});
+        $('.round[aria-selected="true"]')?.focus({preventScroll: true});
+      } else if (toHome) {
+        const t = TASKS.find(x => x[4] === was);
+        const card = t ? $('#task-' + t[0]) : $(`.chip-btn[data-tab="${was}"]`);
+        card?.scrollIntoView({block: 'center'}); card?.focus({preventScroll: true});
+      }
       return;
     }
     if (a === 'lvl-step') {                    // Lower and Raise: step the level's own input, as typing would
@@ -13086,11 +13443,13 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('#passed').hidden) { $('#passed').hidden = true; return; }   // "Edits saved" closes on Escape too
     if (e.key === 'Escape' && e.target.type === 'search' && !e.target.value) { e.target.blur(); return; }
+    if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey) && !e.altKey && !$('dialog[open]')) { e.preventDefault(); findOpen(); return; }   // Find a feature
     if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !$('dialog[open]')) {
       const tag = e.target.tagName;
       if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !e.target.isContentEditable) {
         const box = $('input[type="search"]', main);
         if (box && box.offsetParent !== null) { e.preventDefault(); box.focus(); box.select(); return; }
+        if (!findDlg?.open) { e.preventDefault(); findOpen(); return; }   // no search on the page: Find a feature
       }
     }
     if (e.target.dataset?.half) { gaPlateKey(e); return; }                                      // between a plate's halves
