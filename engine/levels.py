@@ -16,9 +16,9 @@ WHAT IT CHANGES (each value is replaced in place after its old token is checked;
     the game. Leaving them would keep progress made toward a different level (focus points reach 156 within level
     1), which could move the level again as soon as the game counts them. The floats, timestamps and lists beside
     them stay as the game wrote them.
-  * The same record's $0x98a91935, strength progress in quarter levels: the strength level is floor(value / 4) in every
-    game-written record (0, 4, 8, 16, and 1 at level 0). When strength is set and the value is outside the new level,
-    it becomes 4 x the level, the start of it (an older Save Garage edit left 0 at level 4).
+  * The same record's $0x98a91935, the body value: 4 x strength + weight (THE BODY below). Strength and weight are
+    written with it, so that every copy agrees as in a game-written save (BODY STUCK below), and a level that moves
+    has its sessions counter ($0x9e5680ec strength, $0x62d12a89 cardio) set to 0, as the game does at a level-up.
   * Stats section 0635cbd9: currentlevel.muscle, currentlevel.cardio and currentlevel.focus for charlucia and charjason.
     For cardio and focus numlevelups is set too, so that currentlevel = numlevelups - numleveldowns, as it is in every
     save of the owner's two playthroughs. The game doesn't keep that as a rule (in the 100% save cardio went up 5 and 4
@@ -98,27 +98,66 @@ WEIGHT (1.52.0, vitherenegade on Discord: "The weight option is missing; maxing 
   WEIGHT_MAX, the highest the game writes; the page counts from 1, as the other levels. A save whose record or stats
   don't hold the weight is offered no weight control, and its strength is written as before.
   RISK: experimental, not tested on a PS5. Whether the body follows the record, the stats or $0x98a91935 isn't known;
-  all three are written alike.
+  all three are written alike. 1.53.0 (THE BODY, BODY STUCK below): the game writes weight 0 to 3, and the body value
+  is written from the record's strength.
 
 WEIGHT OUT OF RANGE (1.52.1; Patch on Discord: "Weight level 4 of 2", vitherenegade: the body doesn't change)
-  1.52.0 read a record weight up to 3 and showed it as it was, so a save holding 3 (another editor, or a hand edit)
-  showed level 4 of 2. Worse, a strength edit then kept that weight in $0x98a91935 (4 x strength + 3), a body value no
-  game save holds. Now:
-  * every weight Save Garage writes is 0 to WEIGHT_MAX: the record, the stats, and the weight part of $0x98a91935
-    (a strength edit on such a save keeps at most WEIGHT_MAX there), checked again after writing;
-  * read() reports the weight 'outOfRange' when the record, currentlevel.weight or the weight part of $0x98a91935 is
-    past WEIGHT_MAX (or below 0), with 'value' the shown level clamped into range and 'raw' what the record holds;
-  * the repair (repair(), the page's Put it back in range) sets the record's level brought into range (3 -> 1) in
-    all three places, exactly as choosing it does; a second run changes nothing.
-  A record that isn't a whole number, or a save without the three weight stats, still gets no weight control.
+  1.52.0 read a record weight up to 3 and showed it as it was ("4 of 2"), and a strength edit kept that 3 in
+  $0x98a91935. 1.52.1 brought every weight it wrote into 0..WEIGHT_MAX, but a strength edit on such a save then wrote
+  4 x strength + 1 while the record and the stats still held 3: three copies that disagree. 3 is a weight the game
+  writes (THE BODY): WEIGHT_MAX is 3 from 1.53.0, and the body repair below replaces Put it back in range.
 
-REPAIR (repair(), and the World tab's fix): a save that holds Jason's strength above 3 in either copy, or progress
-  past level 3, gets the consistent level 3 state, the one a game save holds at that level: level 3 in both copies,
-  points 0 when the level moves, progress 12 (4 x 3). That is the same write as choosing level 3, so running it
-  again changes nothing. Everything else in the record and the strength counters stay as written.
+THE BODY (1.53.0, docs/physique-notes.md "The body value and its copies")
+  $0x98a91935 = 4 x strength + weight, weight 0 to 3: in 197 of the 210 character records of the 105 distinct
+  decrypted saves on the development machine (the other 13 are edits: 12 at strength 4, another editor's maximum, in
+  10; Save Garage's old level-only edit; Jason's 16 at strength 3 twice), and in every record of vitherenegade's own
+  playthrough (Lucia 3, 7, 11 at strength 0, 1, 2 with weight 3; Jason 3 and 6 at weight 3 and 2). It is the stats
+  page's Body Shape (someasshole: 0 Lean, 8 Ripped, 12 Shredded). The copies beside it: the strength and weight levels
+  in the record, currentlevel.muscle and currentlevel.weight (with numlevelups - numleveldowns = the weight) in the
+  stats, and two attribute slots of PlayerCharacter the game works out from the body value: slot 29 (40, 60, 80, 90,
+  100 for Lucia's strength 0 to 4; 40, 60, 80, 100 for Jason's 0 to 3) and slot 14, BodyWeight by the game's own name
+  (40, 60, 80, 100 for weight 0 to 3). Those slots are left to the game. The strength and weight points are 0 in every
+  game-written record.
+  How the game moves it (vitherenegade's saves before and after a gym session, 6 Dec): Lucia's strength 1 -> 2 took
+  the body value 7 -> 11 (+4, the weight part kept), currentlevel.muscle and numlevelups.muscle +1, slot 29 60 -> 80,
+  her health capacity 80 -> 90, and set $0x9e5680ec 2 -> 0 and cleared her workout list $0xbb2bc1be; Jason's
+  cardio level-up (0 -> 1) set $0x62d12a89 2 -> 0. So $0x9e5680ec and $0x62d12a89 count the sessions toward the next
+  strength and cardio level (0 to 2), and a level-up starts them again (METER).
+  What the game doesn't do: work the body value out again from the levels. His "The End of the Road" save holds
+  Lucia at strength 4 and weight 3 (both at the top) with the body value 0, and slots 29 and 14 at 40 (worked out from
+  the 0), through many game saves after the edit (lists and timestamps moved on). The game only moves the body value
+  when a level moves, and neither level can rise past its top, so that body stays at 0: low muscle, low fat, stuck.
+
+BODY STUCK (1.53.0; vitherenegade, ChibakoShiba and Patch on Discord: after Save Garage changed strength or weight the
+  characters can't gain or lose weight or muscle in the game)
+  The cause: a body value that doesn't equal 4 x strength + weight, left by an edit, which the game then never puts
+  right. Save Garage wrote such values: up to 1.51.0 every strength edit wrote 4 x strength, dropping a weight the
+  game had given; 1.52.0's weight edit wrote 4 x (the body value's own strength part) + weight, so on a body value
+  already at 0 it wrote 0 or 1 whatever the strength ("Weight 1 = low fat and low muscle"); 1.52.1 took a real weight
+  of 3 for out of range and wrote 4 x strength + 1 beside 3 in the record and the stats; older versions wrote Jason's
+  strength 4 (the body value 16, past his scale). A level at its top adds to it: the game has nothing left to add.
+  Now every strength or weight write (a level, 'weight', or 'body') writes the body as a game-written save holds it:
+  the strength in both copies, the weight (0 to WEIGHT_MAX) in the record and the stats (numlevelups so that ups -
+  downs = the weight), $0x98a91935 = 4 x strength + weight from the record's levels, the strength and weight points
+  0, and a level that moves has its sessions counter (METER) set to 0, as at a game level-up. The calorie balance
+  $0xd8540c1f, the timestamps, the lists and the attribute slots stay as the game wrote them.
+  read() gives each character 'body' with the 'problems' found (above_top, body_value, weight_range, weight_copies,
+  points) and 'pick', the strength the repair keeps (the record's, at most the top). 'body': n in the choice is
+  "Repair body after an edit" at strength n, keeping the record's weight; read()['repair'] and repair() use the pick.
+  The result is read back and must have no problems left, or verify_failed. A save without the weight in the record
+  and the stats is refused 'body' and 'weight' (levels_layout). A second run changes nothing.
+  RISK: experimental, not tested on a PS5. It writes the states game-written saves hold. Strength 4 for Lucia and 3
+  for Jason with a weight above 0 (the body values 17 to 19, 13 to 15) are in no game-written save here, so the
+  page suggests a strength below the top, which also leaves the gym room to raise it.
+
+REPAIR (repair(), and the World tab's fix): a save that holds Jason's strength above 3 in either copy, or a body value
+  past level 3, gets the consistent level 3 state, the one a game save holds at that level (BODY STUCK above), and
+  every body whose copies disagree is written as above at the record's strength and weight. That is the same write
+  as choosing those levels, so running it again changes nothing.
 
 REFUSED (FeatureError, nothing written): levels_layout (a record, level or stat isn't where or what this module
-  expects), out_of_range (also Jason's strength above 3), bad_request, verify_failed.
+  expects), out_of_range (also Jason's strength above 3), weight_withdrawn (a weight choice while WEIGHT_OFFERED is
+  off), bad_request, verify_failed.
 
 RISK: experimental. Not tested on a PS5 yet.
 """
@@ -136,14 +175,17 @@ NAME = {'lucia': 'Lucia', 'jason': 'Jason'}
 ATTRS = ('muscle', 'cardio', 'focus')
 LEVEL = {'muscle': '$0x2c4379f2', 'cardio': '$0x381bd0ae', 'focus': '$0xd3de8c6b'}
 POINTS = {'muscle': '$0x6d5fdcac', 'cardio': '$0xbbacaf36', 'focus': '$0x168792d9'}
-PROGRESS = '$0x98a91935'                             # strength progress in quarter levels (level = floor(value / 4))
+PROGRESS = '$0x98a91935'                             # the body value: 4 x strength + weight (THE BODY above)
 LEVEL_MAX = {'muscle': 4, 'cardio': 3, 'focus': 3}   # counted from 0: five strength levels, four of cardio and focus
 # what Save Garage writes, per character: Jason's strength stops at 3 (JASON'S STRENGTH STOPS AT 3 above)
 CHAR_MAX = {'lucia': dict(LEVEL_MAX), 'jason': dict(LEVEL_MAX, muscle=3)}
 LABEL = {'muscle': 'Strength', 'cardio': 'Cardio', 'focus': 'Focus'}
 KEEP_COUNTS = ('cardio', 'focus', 'weight')          # currentlevel = numlevelups - numleveldowns
 WEIGHT_LEVEL, WEIGHT_POINTS = '$0x1f03ac22', '$0x08afad69'   # the weight level and its points (WEIGHT above)
-WEIGHT_MAX = 1                                       # the highest weight level a game-written save holds
+WEIGHT_MAX = 3                                       # the highest weight level a game-written save holds (THE BODY)
+WEIGHT_OFFERED = True                                # 1.53.0: written with the body (BODY STUCK); False refuses it
+# the sessions done toward the next level (0 to 2), set back to 0 by the game at a level-up (THE BODY)
+METER = {'muscle': '$0x9e5680ec', 'cardio': '$0x62d12a89'}
 _INT = re.compile(rb'-?(?:0|[1-9][0-9]*)')
 
 
@@ -164,6 +206,11 @@ def _physique(t):
            for who in RECORD}
     for who in RECORD:
         out[who]['muscle']['progress'] = _token(t, who, PROGRESS)
+        for a, k in METER.items():                    # optional: a record without it keeps the rest
+            try:
+                out[who][a]['meter'] = _token(t, who, k)
+            except fl.FeatureError:
+                out[who][a]['meter'] = None
         try:                                          # the weight (WEIGHT): optional, a save without it keeps the rest
             out[who]['weight'] = {'level': _token(t, who, WEIGHT_LEVEL), 'points': _token(t, who, WEIGHT_POINTS)}
         except fl.FeatureError:
@@ -184,7 +231,8 @@ def _load(b):
         raise fl.FeatureError('levels_layout')
     for who in RECORD:                               # the weight only where the record and all three stats hold it
         w = ph[who]['weight']
-        if w is not None and any(st.row(k, 'weight', OWNER[who]) is None for k in ('currentlevel', 'numlevelups', 'numleveldowns')):
+        if w is not None and any(not isinstance(st.value(k, 'weight', OWNER[who]), int)
+                                 for k in ('currentlevel', 'numlevelups', 'numleveldowns')):
             ph[who]['weight'] = None                 # any whole number is read: past WEIGHT_MAX it is out of range (repairable)
     return s, ph, st
 
@@ -193,11 +241,33 @@ def _in_range(v):
     return min(max(v, 0), WEIGHT_MAX)
 
 
-def _weight_now(ph, who):
-    """The weight part $0x98a91935 should keep: the record's weight level brought into 0..WEIGHT_MAX (WEIGHT OUT OF
-    RANGE), or 0 where the save has none (as before)."""
+def _body(ph, st, who):
+    """The body of a character whose record and stats hold the weight (THE BODY, BODY STUCK), or None:
+    value ($0x98a91935), level (the record's strength), weight (the record's weight brought into 0..WEIGHT_MAX, the
+    weight a repair keeps), pick (the strength a repair offers: the record's, at most the character's top), expected
+    (4 x pick + weight, what a repair writes), problems (each way the copies differ from every game-written save) and
+    needsRepair."""
     w = ph[who]['weight']
-    return _in_range(w['level'][1]) if w is not None else 0
+    if w is None:
+        return None
+    o = OWNER[who]
+    lvl, prog, raw = ph[who]['muscle']['level'][1], ph[who]['muscle']['progress'][1], w['level'][1]
+    stat, ups, downs = (st.value(k, 'weight', o) for k in ('currentlevel', 'numlevelups', 'numleveldowns'))
+    top = CHAR_MAX[who]['muscle']
+    problems = []
+    if lvl > top or (st.value('currentlevel', 'muscle', o) or 0) > top or prog // 4 > top:
+        problems.append('above_top')                 # Jason's strength 4 (JASON'S STRENGTH STOPS AT 3)
+    if prog != 4 * lvl + raw:
+        problems.append('body_value')                # the body value doesn't hold the record's strength and weight
+    if not 0 <= raw <= WEIGHT_MAX or not 0 <= stat <= WEIGHT_MAX:
+        problems.append('weight_range')              # a weight no game-written save holds
+    if stat != raw or ups - downs != stat:
+        problems.append('weight_copies')             # the stats' weight differs from the record's
+    if ph[who]['muscle']['points'][1] or w['points'][1]:
+        problems.append('points')                    # 0 in every game-written save
+    pick, weight = min(lvl, top), _in_range(raw)
+    return {'value': prog, 'level': lvl, 'weight': weight, 'pick': pick, 'expected': 4 * pick + weight,
+            'problems': problems, 'needsRepair': bool(problems)}
 
 
 def read(b):
@@ -218,95 +288,128 @@ def read(b):
             for a in ATTRS:                               # past what Save Garage writes: the repair takes it back
                 top, x = CHAR_MAX[who][a], lv[a]
                 x['stuck'] = x['value'] > top or (x['stat'] or 0) > top or (a == 'muscle' and prog // 4 > top)
-        weight = None
+        weight = body = None
         if not problem and ph[who]['weight'] is not None:
             wv = ph[who]['weight']['level'][1]
             stat = st.value('currentlevel', 'weight', OWNER[who])
-            out = any(not 0 <= x <= WEIGHT_MAX for x in (wv, stat if stat is not None else 0, prog % 4))
+            out = any(not 0 <= x <= WEIGHT_MAX for x in (wv, stat, prog % 4))
             weight = {'value': _in_range(wv), 'raw': wv, 'stat': stat, 'max': WEIGHT_MAX, 'outOfRange': out,
                       'inShape': prog % 4, 'consistent': prog % 4 == wv, 'bodyShape': prog}
-        chars.append({'key': who, 'name': NAME[who], 'levels': lv, 'weight': weight})
+            body = _body(ph, st, who)
+        chars.append({'key': who, 'name': NAME[who], 'levels': lv, 'weight': weight, 'body': body})
     return {'feature': FEATURE, 'characters': chars, 'max': LEVEL_MAX, 'charMax': CHAR_MAX, 'weightMax': WEIGHT_MAX,
-            'problem': problem, 'repair': _repair_choice(chars), 'risk': 'experimental'}
+            'weightOffered': WEIGHT_OFFERED, 'problem': problem, 'repair': _repair_choice(chars), 'risk': 'experimental'}
 
 
 def _repair_choice(chars):
-    """The choice that takes every level past what Save Garage writes back to its top, and a weight out of range to
-    the record's level brought into range (WEIGHT OUT OF RANGE), or None."""
+    """The choice that takes every level past what Save Garage writes back to its top and repairs every body whose
+    copies differ from a game-written save's (BODY STUCK: at the record's strength, at most the top), or None."""
     out = {}
     for ch in chars:
+        body = ch.get('body')
         for a, x in ch['levels'].items():
-            if x.get('stuck'):
+            if x.get('stuck') and not (a == 'muscle' and body):
                 out.setdefault(ch['key'], {})[a] = CHAR_MAX[ch['key']][a]
-        if (ch.get('weight') or {}).get('outOfRange'):
-            out.setdefault(ch['key'], {})['weight'] = ch['weight']['value']    # the record's level, brought into range
+        if body and body['needsRepair']:
+            out.setdefault(ch['key'], {})['body'] = body['pick']
     return out or None
 
 
 def _checked(choice):
-    """choice: {'lucia': {'muscle': 0-4, 'cardio': 0-3, 'focus': 0-3, 'weight': 0-1}, 'jason': {'muscle': 0-3, ...}};
-    any part may be left out."""
+    """choice: {'lucia': {'muscle': 0-4, 'cardio': 0-3, 'focus': 0-3, 'body': 0-4}, 'jason': {'muscle': 0-3, ...}};
+    any part may be left out. 'body' is the repair (BODY STUCK) at that strength; with 'muscle' too, both must be the
+    same level. 'weight': 0-3, written with the body (refused as weight_withdrawn while WEIGHT_OFFERED is off)."""
     if not isinstance(choice, dict) or not choice or set(choice) - set(RECORD):
         raise fl.FeatureError('bad_request')
     out = {}
     for who, c in choice.items():
-        if not isinstance(c, dict) or set(c) - set(ATTRS) - {'weight'}:
+        if not isinstance(c, dict) or set(c) - set(ATTRS) - {'weight', 'body'}:
             raise fl.FeatureError('bad_request')
         for a, v in c.items():
             if isinstance(v, bool) or not isinstance(v, int):
                 raise fl.FeatureError('bad_request')
-            if not 0 <= v <= (WEIGHT_MAX if a == 'weight' else CHAR_MAX[who][a]):
+            if a == 'weight' and not WEIGHT_OFFERED:
+                raise fl.FeatureError('weight_withdrawn')
+            top = WEIGHT_MAX if a == 'weight' else CHAR_MAX[who]['muscle' if a == 'body' else a]
+            if not 0 <= v <= top:
                 raise fl.FeatureError('out_of_range')
             out.setdefault(who, {})[a] = v
+        if 'body' in c and 'muscle' in c and c['body'] != c['muscle']:
+            raise fl.FeatureError('bad_request')
     return out
 
 
 def apply(b, choice):
     """choice as _checked takes it -> (new bytes, log). Both copies of each chosen level are set; a level that already
-    holds the chosen value in both is left alone, so applying the same choice again changes nothing."""
+    holds the chosen value in both is left alone, so applying the same choice again changes nothing. In a save whose
+    record and stats hold the weight, strength ('muscle' or 'body') and the weight are written together, the way a
+    game-written save holds them (BODY STUCK): both strength copies, the weight in the record and the stats, the body
+    value 4 x strength + weight, the points 0. A level that moves also has its sessions counter set to 0, as the game
+    does at a level-up."""
     want = _checked(choice)
     s, ph, st = _load(b)
-    if any('weight' in c and ph[who]['weight'] is None for who, c in want.items()):
-        raise fl.FeatureError('levels_layout', "this save doesn't hold the weight level where the game keeps it")
+    if any(('body' in c or 'weight' in c) and ph[who]['weight'] is None for who, c in want.items()):
+        raise fl.FeatureError('levels_layout', "this save doesn't hold the weight where the game keeps it")
     t = s.text(SEC)
     edits, log = [], []
+
+    def meter(who, a):                                # a level moved: its sessions toward the next level start again
+        m = ph[who][a].get('meter')
+        if m is not None and m[1]:
+            edits.append((m[0], 0))
+
     for who, c in want.items():
         o = OWNER[who]
-        if 'weight' in c:                                 # the weight (WEIGHT): the record, its points, the stats, the body
-            v = c['weight']
-            (span, now), (pspan, points) = ph[who]['weight']['level'], ph[who]['weight']['points']
-            label = 'Weight level (%s)' % NAME[who]
-            stat_now = st.value('currentlevel', 'weight', o)
-            if now != v:
-                edits.append((span, v))
-                if points:
-                    edits.append((pspan, 0))
-            st.set('currentlevel', 'weight', v, label, owner=o)
-            ups, downs = st.value('numlevelups', 'weight', o), st.value('numleveldowns', 'weight', o)
-            if ups - downs != v:
-                st.set('numlevelups', 'weight', v + downs, label, owner=o)
+        c = dict(c)
+        if 'body' in c:
+            c['muscle'] = c.pop('body')
+        w = ph[who]['weight']
+        if w is not None and ('weight' in c or 'muscle' in c):
+            # the body (BODY STUCK): every copy as a game-written save holds it
+            (span, now), (pspan, points) = ph[who]['muscle']['level'], ph[who]['muscle']['points']
+            (wspan, raw), (wpspan, wpoints) = w['level'], w['points']
             prog_span, prog = ph[who]['muscle']['progress']
-            shaped = prog % 4 != v and 'muscle' not in c   # with strength chosen too, the strength step writes it
-            if shaped:
-                edits.append((prog_span, 4 * (prog // 4) + v))
-            if now != v or stat_now != v or shaped:
-                log.append({'what': 'world', 'label': label, 'from': now + 1, 'to': v + 1})
-        for a, v in c.items():
-            if a == 'weight':
-                continue
+            sv = c.get('muscle', min(now, CHAR_MAX[who]['muscle']))
+            wv = c.get('weight', _in_range(raw))
+            label, wlabel = 'Strength level (%s)' % NAME[who], 'Weight level (%s)' % NAME[who]
+            stat_now, wstat = st.value('currentlevel', 'muscle', o), st.value('currentlevel', 'weight', o)
+            ups, downs = st.value('numlevelups', 'weight', o), st.value('numleveldowns', 'weight', o)
+            if now != sv:
+                edits.append((span, sv))
+                meter(who, 'muscle')
+            if points:
+                edits.append((pspan, 0))
+            if raw != wv:
+                edits.append((wspan, wv))
+            if wpoints:
+                edits.append((wpspan, 0))
+            if prog != 4 * sv + wv:
+                edits.append((prog_span, 4 * sv + wv))
+            st.set('currentlevel', 'muscle', sv, label, owner=o)
+            st.set('currentlevel', 'weight', wv, wlabel, owner=o)
+            if ups - downs != wv:
+                st.set('numlevelups', 'weight', wv + downs, wlabel, owner=o)
+            # each entry when its copies or its part of the body value move
+            if now != sv or stat_now != sv or prog // 4 != sv or points:
+                log.append({'what': 'world', 'label': label, 'from': now + 1, 'to': sv + 1})
+            if raw != wv or wstat != wv or ups - downs != wv or wpoints or prog % 4 != wv:
+                log.append({'what': 'world', 'label': wlabel, 'from': raw + 1, 'to': wv + 1})
+            c.pop('muscle', None)
+            c.pop('weight', None)
+        for a, v in c.items():                        # cardio, focus, and strength in a save without the weight
             (span, now), (pspan, points) = ph[who][a]['level'], ph[who][a]['points']
             label = '%s level (%s)' % (LABEL[a], NAME[who])
             stat_now = st.value('currentlevel', a, o)
             if now != v:
                 edits.append((span, v))
+                meter(who, a)
                 if points:
                     edits.append((pspan, 0))
             moved = False
-            if a == 'muscle':                             # progress outside the level: 4 x level + the weight (WEIGHT)
+            if a == 'muscle':                         # no weight in this save: 4 x the level, as before
                 prog_span, prog = ph[who][a]['progress']
-                weight = c.get('weight', _weight_now(ph, who))
-                if prog // 4 != v or ('weight' in c and prog % 4 != weight) or prog % 4 > WEIGHT_MAX:
-                    edits.append((prog_span, 4 * v + weight))
+                if prog // 4 != v or prog % 4 > WEIGHT_MAX:
+                    edits.append((prog_span, 4 * v))
                     moved = True
             st.set('currentlevel', a, v, label, owner=o)
             if a in KEEP_COUNTS:
@@ -324,32 +427,34 @@ def apply(b, choice):
     txt, _ = st.apply()
     s.set_text(fl.STATS, txt)
     out = s.build()
-    after = read(out)                                     # read back: both copies hold the chosen levels
+    after = read(out)                                     # read back: both copies hold the chosen levels, the body agrees
     if after['problem']:
         raise fl.FeatureError('verify_failed')
     for ch in after['characters']:
-        for a, v in want.get(ch['key'], {}).items():
+        c = dict(want.get(ch['key'], {}))
+        if 'body' in c:
+            c['muscle'] = c.pop('body')
+        for a, v in c.items():
             if a == 'weight':
+                if not ch['weight'] or ch['weight']['raw'] != v or ch['weight']['stat'] != v:
+                    raise fl.FeatureError('verify_failed')
                 continue
             if ch['levels'][a]['value'] != v or ch['levels'][a]['stat'] != v:
                 raise fl.FeatureError('verify_failed')
             if a == 'muscle' and not ch['levels'][a]['progressConsistent']:
                 raise fl.FeatureError('verify_failed')
-        c = want.get(ch['key'], {})
-        if 'weight' in c:
-            w = ch['weight']
-            if not w or w['raw'] != c['weight'] or w['stat'] != c['weight'] or not w['consistent'] or w['outOfRange']:
+        if ('muscle' in c or 'weight' in c) and ch['body'] is not None:
+            body = ch['body']
+            if body['needsRepair'] or body['value'] != 4 * ch['levels']['muscle']['value'] + ch['weight']['raw']:
                 raise fl.FeatureError('verify_failed')
-        if 'muscle' in c and ch['weight'] and not 0 <= ch['weight']['inShape'] <= WEIGHT_MAX:
-            raise fl.FeatureError('verify_failed')          # never a weight past the range in the body value
     return out, log
 
 
 def repair(b):
-    """-> (new bytes, log): a level past what Save Garage writes (Jason's strength above 3, in either copy or in the
-    progress) goes back to the top it writes, as choosing that level does, and a weight out of range into the range
-    (WEIGHT OUT OF RANGE). A save with nothing to repair comes back
-    as it was, with an empty log, so a second run changes nothing."""
+    """-> (new bytes, log): read(b)['repair'] applied. A level past what Save Garage writes (Jason's strength above 3,
+    in either copy or in the body value) goes back to the top it writes, and a body whose copies differ from a
+    game-written save's is written as one (BODY STUCK) at the record's strength. A save with nothing to repair comes
+    back as it was, with an empty log, so a second run changes nothing."""
     choice = read(b)
     if choice['problem']:
         raise fl.FeatureError(choice['problem'])

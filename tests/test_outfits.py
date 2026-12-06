@@ -239,7 +239,7 @@ class Read(unittest.TestCase):
         self.assertEqual([s['slot'] for s in ls], sorted('%08x' % s for s in O.OUTFIT_SLOTS))
         self.assertEqual([(s['empty'], s['has']) for s in ls if not s['empty']], [(False, None)])   # only e251a9c6, her own outfit
         self.assertEqual(next(s for s in ls if s['slot'] == 'e251a9c6'), {'slot': 'e251a9c6', 'empty': False, 'has': None, 'listed': True,
-                                                                         'leftover': False, 'worn': False, 'number': 9, 'label': 'cbe62f7c',
+                                                                         'leftover': False, 'worn': False, 'unknown': False, 'pieces': 2, 'number': 9, 'label': 'cbe62f7c',
                                                                          'labelName': 'Outfit', 'flag': 0,
                                                                          'kits': [{'id': g, 'state': '44e21c90'} for g in OWN]})
         self.assertEqual([s['slot'] for s in ls if not s['listed']], ['a1205245'])  # the one the game's wardrobe doesn't list
@@ -282,13 +282,17 @@ class Read(unittest.TestCase):
         self.assertTrue(all(o['state'] == 'slot_in_use' for o in c['outfits']))
 
     def test_layout_problem(self):
-        bad = save(app=appearance(lucia={0x563e915a: ([(1, 2)], 0, 0)}))           # an outfit slot holding unnamed garments
+        bad = save(app=appearance(lucia={0x563e915a: ([(1, 2)], OUTFIT, 0)}, jason={0x1116fccb: ([(1, 2)], OUTFIT, 0)}))   # a game slot named
         c = chars(bad)
         self.assertEqual(c['lucia']['problem'], 'outfits_layout')
         self.assertTrue(all(o['state'] is None for o in c['lucia']['outfits']))
         self.assertIsNone(c['lucia']['outfitSlots'])                             # unreadable: no per-slot occupancy
-        self.assertIn('outfit slot 563e915a holds garments without a name', c['lucia']['problemDetail'])   # says why, not just "no"
+        self.assertIn('game slot 1116fccb is named', c['lucia']['problemDetail'])   # says why, not just "no"
         self.assertIsNone(chars(save())['lucia']['problemDetail'])
+        # an outfit slot holding unnamed garments is that slot's problem only (UNKNOWN SLOTS, test_outfits_unknown_slot.py)
+        odd = chars(save(app=appearance(lucia={0x563e915a: ([(1, 2)], 0, 0)})))['lucia']
+        self.assertIsNone(odd['problem'])
+        self.assertEqual(odd['unknownSlots'], [{'slot': '563e915a', 'number': O.OUTFIT_ORDER.index(0x563e915a) + 1, 'pieces': 1}])
 
     def test_layout_problem_says_which_check_failed(self):
         def detail(b):
@@ -467,7 +471,7 @@ class Apply(unittest.TestCase):
             '30 records': [entry(J_, recs()[:30]), entry(L_, recs())],
             'records out of order': [entry(J_, recs()[1:] + recs()[:1]), entry(L_, recs())],
             'a game slot named': [entry(J_, recs({0x1116fccb: ([(1, 2)], OUTFIT, 0)})), entry(L_, recs())],
-            'an empty record with a flag': [entry(J_, recs({0x563e915a: ((), 0, 1)})), entry(L_, recs())],
+            'a game slot\'s empty record with a flag': [entry(J_, recs({0x9d26590d: ((), 0, 1)})), entry(L_, recs())],
         }
         for what, ents in cases.items():
             b = save(app=appearance(entries=ents))
@@ -483,7 +487,7 @@ class Apply(unittest.TestCase):
         s = fl.Save(b)                                                           # a record with one more key
         s.set_text(O.SEC, t.replace(b'"$0xd690d968":0}', b'"$0xd690d968":0,"$0x00000001":0}', 1))
         self.assertEqual(code(lambda: O.apply(s.build(), {'jason': 'all'})), 'outfits_layout')
-        s.set_text(O.SEC, t.replace(b'"$0xd690d968":0}', b'"$0xd690d968":2}', 1))   # a flag on an empty record
+        s.set_text(O.SEC, t.replace(b'"$0xd690d968":0}', b'"$0xd690d968":2}', 1))   # a flag on a game slot's empty record (1116fccb)
         self.assertEqual(code(lambda: O.apply(s.build(), {'jason': 'all'})), 'outfits_layout')
         # the flag is a small number: the game writes 2 and 3 on player-saved outfits
         named = save(app=appearance(entries=[entry(J_, recs()), entry(L_, recs({0x9c0b9d3b: ([(0x0dcfc490, 0x44e21c90)], OUTFIT, 2),
@@ -602,7 +606,7 @@ class ClearReplace(unittest.TestCase):
 
     def test_unexpected_layout_refused(self):
         """A PlayerSavedOutfits laid out otherwise is refused (outfits_layout) with nothing written, clear or replace."""
-        bad = save(app=appearance(lucia={0x563e915a: ([(1, 2)], 0, 0)}))     # an outfit slot holding unnamed garments
+        bad = save(app=appearance(lucia={0x1116fccb: ([(1, 2)], OUTFIT, 0)}))   # a game slot named
         for choice in ({'lucia': {'clear': ['e251a9c6']}},
                        {'lucia': {'clear': ['e251a9c6'], 'add': [self.nud['id']]}}):
             self.assertEqual(code(lambda: O.apply(bad, choice)), 'outfits_layout', choice)
@@ -637,7 +641,7 @@ class Copy(unittest.TestCase):
         skipped = []
         self.assertEqual(copyedits._outfits(dst, {'jason': 'all'}, skipped), {'jason': O.ORDER['jason'][:10]})
         self.assertFalse(any(O.BY_ID[i].get('story') for i in O.ORDER['jason'][:20]))      # the story outfits come last
-        bad = save(app=appearance(lucia={0x563e915a: ([(1, 2)], 0, 0)}))
+        bad = save(app=appearance(lucia={0x1116fccb: ([(1, 2)], OUTFIT, 0)}))     # a game slot named
         skipped = []
         self.assertEqual(copyedits._outfits(bad, choice, skipped), {})
         self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits', 'why': 'outfits_layout'}])

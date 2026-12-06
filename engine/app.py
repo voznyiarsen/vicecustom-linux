@@ -2343,6 +2343,8 @@ def job_patch_many(items):
             done.append(slot_file)
         else:
             prepared.append((n, slot_file, ready))
+    if done:
+        xbox_sync()                              # Xbox cloud saves: the ones saved go into the download, once (1.53.0)
     if len(prepared) == 1:                       # one save: encrypted and imported as Save edits does it
         n, slot_file, ready = prepared[0]
         try:
@@ -2415,6 +2417,7 @@ def job_patch(slot_file, edits):
     whatever the edits are."""
     ready = patch_prepare(slot_file, edits)
     if ready is None:
+        xbox_sync()                              # an Xbox cloud save's edits: into its download now (1.53.0)
         return
     patch_finish(ready)
     stage('ready_to_upload')
@@ -3840,6 +3843,20 @@ def xbox_cloud():
             from xbox_cloud.controller import Controller
             _XBOX_CLOUD = Controller(sys.modules[__name__])
         return _XBOX_CLOUD
+
+
+def xbox_sync():
+    """In the Xbox cloud editor: the edits just saved (or undone) written into the download's editable files at once
+    (Controller.sync), so they survive closing or restarting Save Garage before Send to Xbox. Until 1.53.0 they only got
+    there on Send, and a restart in between left nothing to send (xbox_no_changes, Discord, 6 Dec 2026). A failure here
+    leaves the edits in the editor as before: Send to Xbox writes them again and says what is wrong."""
+    if not STATE.get('xboxCloudSession'):
+        return
+    try:
+        xbox_cloud().sync()
+    except Exception as e:
+        log('The edits are saved in the editor, but could not be written into the Xbox download yet (%s). Send to Xbox '
+            'tries again.' % (getattr(e, 'code', None) or str(e) or type(e).__name__))
 
 
 def public_state(polling=False):
@@ -5270,6 +5287,7 @@ class H(BaseHTTPRequestHandler):
                         (Path(STATE['session']) / 'edited' / sl['inner']).unlink(missing_ok=True)
                         sl.update(modified=False, applied=None, changes=[])
                         enc_refresh()
+                    xbox_sync()                 # an Xbox cloud save: the download gets back the save it opened with
                     return self._send(200, public_state())
             elif path in ('/api/patch', '/api/restore') and body.get('selectionId') and body['selectionId'] != STATE.get('selectionId'):
                 raise Fail('selection_changed')         # a page that shows another download (a save's file names repeat)

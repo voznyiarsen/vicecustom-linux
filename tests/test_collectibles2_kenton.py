@@ -21,7 +21,7 @@ def tables(unique=None, infinite=None):
     """The two tables with every key the module reads; unique/infinite: {key: entry tuple} to set."""
     u = (K.HOOPS + list(K.FLAMINGOS.values()) + K.AHOL + list(K.MAGAZINES.values()) + list(K.MAGAZINE_UNNAMED.values()) +
          list(K.BOOKSWAPS.values()) + list(K.WATCHES.values()) + list(K.MAGSTYLES.values()) + list(K.WYMAN.values()) +
-         K.SCAN146 + list(K.KENTON_TREASURES))
+         K.SCAN146 + list(K.KENTON_TREASURES) + [k for ks in K.WYMAN_SHELLS.values() for k in ks])
     u += [0x10000000 + i for i in range(K.N_ENTRIES['U'] - len(u))]
     i = K.CARDS + K.DOUBLOONS_OCIO + K.GOLD_DOUBLOONS + K.INF303
     i += [K.INF303[268]] * (K.N_ENTRIES['I'] - len(i))           # the game lists one key twice

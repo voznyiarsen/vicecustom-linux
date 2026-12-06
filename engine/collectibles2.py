@@ -158,6 +158,21 @@ THE SCAN FAMILY AND THE MISSIONS (1.52.0; Discord, aliamin2006, Save Garage 1.50
   for a played save this stays shut until a save shows how the game marks a car collected. The 'everything' pick
   leaves the family out and logs scantargets_left_out; naming scantargets, waink or underwater raises mission_scans.
   No repair is offered yet: which family numbers are Wyman's shells, and where the chain keeps its stage, are unknown.
+  1.53.0, the reporter's own saves (dev_notes/wyman_chain.md): his stuck save shows one sweep (one timestamp on 386
+  unique and 460 infinite entries), and it was not the WAiNK pick alone: it also marked the flamingos and 100 of the
+  112 unnamed keys (the flamingos and playlists pick, or Pick everything with experiments). The Wyman shells are
+  most likely among those 112, not in the 146 family:
+    * WYMAN_SHELLS['transgressor'] (459290fb, 53c7ad65, b02ce62e, all unnamed keys) are found, within half an hour of
+      each other, in exactly the two game-written saves whose Wyman text thread has Transgressor shells found (his: three,
+      'YES!!', 'one more', 'Last one!'), and in none of 30 game-written saves that don't;
+    * after the sweep his thread gained 'That's a wrap on the '70 Riata' and 'Looks like we can finally get started on
+      this Kit Car', with location texts he never sent (Shoeless Keys), so the script took the swept keys for shells.
+  So the unnamed keys (category unidentified; aliases playlists and flamingoplaylists) have the same gate. His save
+  also shows the game marks a collected Wyman car (1, 5): wymantransgressorvehicle was (1, 5) with the Transgressor
+  paid for and collected, and Save Garage never writes those keys, so the gate's second condition is what the game
+  writes. Still no repair: the chain had moved on (the Riata 'wrapped') on the swept keys, and where the script keeps
+  that stage is not located, so putting the keys back to (0, 0) alone would not give a state any game-written save
+  holds.
 
 RISK: medium for the proven writes (card and watch items are not added; marked cards still spawn on the map, and
 picked up then they count as duplicates: Don't Touch My Deck stayed at 0 of 3 on a PS5, #121),
@@ -233,6 +248,9 @@ MAGSTYLE_GROUPS = (('tattoo', 17, 'Magazine Tattoos'), ('makeup', 8, "Lucia's Ma
                    ('hairstylefemale', 7, "Lucia's Magazine Styles"), ('hairstylemale', 7, "Jason's Magazine Styles"))
 MAGSTYLES = {'%s%03d' % (g, n): fl.joaat('uniquelook%s%03d' % (g, n)) for g, k, _ in MAGSTYLE_GROUPS for n in range(1, k + 1)}
 WYMAN = {c: fl.joaat('wyman%svehicle' % c) for c in ('kitcar', 'mamba', 'riata', 'transgressor', 'deviant')}
+# shells of Wyman's cars among the unnamed unique keys, as far as game-written saves show them (THE SCAN FAMILY AND THE
+# MISSIONS, 1.53.0): read only, never written
+WYMAN_SHELLS = {'transgressor': (0x459290fb, 0x53c7ad65, 0xb02ce62e)}
 SCAN146 = _family(0x73eb3813, '%03d', range(1, 147))      # underwater discoveries + other scan targets (not split)
 UNDERWATER_KNOWN = (0xe1551980,)                           # #046, found at A0 two minutes before the Ocio doubloons
 DOUBLOONS_OCIO = _family(0xf69a5e42, '%d', range(0, 4))
@@ -404,6 +422,9 @@ def _line(st, key):
             'of': ln['of'], 'percentRow': 'totalprogressmade.%s' % (ln['qual'] if isinstance(ln['qual'], str) else fl.hexid(ln['qual']))}
 
 
+GATED = ('scantargets', 'unidentified')     # the categories scan_gate holds back
+
+
 def scan_gate(tabs, st):
     """Whether the 146-key scan family may be swept (THE SCAN FAMILY AND THE MISSIONS): {'open', 'waitingFor' (subset
     of ['story', 'wyman']), 'storyPercent', 'wymanCars': {car: collected}}."""
@@ -541,7 +562,8 @@ def read(b):
         dict(held, underwaterLine=_line(st, 'underwater'), needs='both lines are set to 100 when all 146 are found'))
     unk_keys = [k for k in tabs[U]['pos'] if k not in _known_sets()[0]]
     cat('unidentified', 'UNIDENTIFIED COLLECTIBLES (112 unnamed unique keys, the playlist posters among them)', len(unk_keys),
-        _found(tabs, U, unk_keys), {'label': 'UNIQUE PLAYLISTS COMPLETED', 'of': 2, 'percentRowCandidates': _unnamed_pct(st)})
+        _found(tabs, U, unk_keys), {'label': 'UNIQUE PLAYLISTS COMPLETED', 'of': 2, 'percentRowCandidates': _unnamed_pct(st)},
+        dict(held, wymanShells={c: _found(tabs, U, ks)[0] for c, ks in WYMAN_SHELLS.items()}))
     ex_u, ex_i = list(AHOL), list(GOLD_DOUBLOONS) + list(INF303)
     fx_u, fx_i = _found(tabs, U, ex_u), _found(tabs, I, ex_i)
     cat('extras', 'EXTRA COLLECTIBLES (Ahol street art, gold doubloons, meteorites)', len(ex_u) + len(set(ex_i)),
@@ -553,7 +575,7 @@ def read(b):
     cat('waink', 'WAiNK LOCATIONS SCANNED', 108, (0, 0, 0), _line(st, 'waink'), dict(held, identified=0, needed=100))
     cat('playlists', 'UNIQUE PLAYLISTS COMPLETED', 5, (0, 0, 0),
         {'label': 'UNIQUE PLAYLISTS COMPLETED', 'of': 2, 'percentRowCandidates': _unnamed_pct(st)},
-        {'identified': 0, 'posters': {'The Sniper of La Perle': 4, 'The Vault Radio': 1}})
+        dict(held, identified=0, posters={'The Sniper of La Perle': 4, 'The Vault Radio': 1}))
     dbl = [_entry(tabs, I, tabs[I]['pos'][k][0]) for k in DOUBLOONS_OCIO]
     tre = [_entry(tabs, U, tabs[U]['pos'][k][0]) for k in KENTON_TREASURES if k in tabs[U]['pos']]
     kl, sets = _line(st, 'kenton'), st.value(*KENTON_SETS)
@@ -758,14 +780,17 @@ def apply(b, choice=None):
     now = _save_time(s)
     st = fl.Stats(s.text(fl.STATS))
     gate_log = []
-    if 'scantargets' in cats:
+    names = [x for x in (raw if isinstance(raw, (list, tuple)) else ()) if x != 'everything']
+    for held_cat in GATED:
+        if held_cat not in cats:
+            continue
         gate = scan_gate(tabs, st)
-        if not gate['open']:
-            named = [x for x in (raw if isinstance(raw, (list, tuple)) else ()) if x in ('scantargets', 'waink', 'underwater')]
-            if named:
-                raise fl.FeatureError('mission_scans')
-            cats.remove('scantargets')            # 'everything': the family is left out (THE SCAN FAMILY AND THE MISSIONS)
-            gate_log.append({'what': 'scantargets_left_out', 'code': 'mission_scans', 'waitingFor': gate['waitingFor']})
+        if gate['open']:
+            continue
+        if any(held_cat in ALIASES.get(x, (x,)) for x in names):
+            raise fl.FeatureError('mission_scans')
+        cats.remove(held_cat)                     # 'everything': left out (THE SCAN FAMILY AND THE MISSIONS)
+        gate_log.append({'what': held_cat + '_left_out', 'code': 'mission_scans', 'waitingFor': gate['waitingFor']})
     sels = {c: (_select(choice.get(c, 'all'), _universe(c, tabs), SEL_CODES[c]) if c not in NO_SELECT else None)
             for c in cats}
     edits, log, marked = {}, list(gate_log), {}

@@ -209,7 +209,8 @@
     save_garment_worn: 'A luxury watch to remove is being worn. Take it off at a wardrobe in the game, save, and try again.',
     save_consumables_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.',
     save_ammo_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so missing ammo is left as it is.',
-    save_outfits_layout: 'The saved outfits in this save don’t look the way Save Garage expects, so none are added.',
+    save_outfits_layout: 'The saved outfits in this save aren’t laid out the way the game writes them, so Save Garage leaves all of them as they are. The rest of Wardrobe and gear still works.',
+    save_slot_unknown: 'An outfit slot holds a record Save Garage doesn’t know, so the Outfit editor can only empty it. Put it back in the Outfit editor, or empty it.',
     save_unverified_slot: 'This item’s slot is unverified, so it wasn’t equipped. Tick “I understand this slot is unverified” under Equip item by hash.',
     save_not_owned: 'The character doesn’t have this item, so it wasn’t equipped.', save_no_wardrobe_row: 'The item has no wardrobe row at its own slot, so it wasn’t equipped.',
     save_unknown_item: 'Save Garage doesn’t know this item, so it wasn’t equipped.', save_not_compatible: 'This item isn’t for this character.',
@@ -230,6 +231,7 @@
     save_ledger_not_found: 'This save’s money records aren’t where Save Garage expects them, so nothing was changed.',
     save_growth_layout: 'This save’s health, stamina, melee and focus bars don’t look the way Save Garage expects, so they are left as they are.',
     save_levels_layout: 'This save’s strength, cardio and focus levels don’t look the way Save Garage expects, so they are left as they are.',
+    save_weight_withdrawn: 'Setting the weight isn’t working yet, so it is switched off in this version.',   // levels.py BODY STUCK (1.53.0)
     save_tattoo_layout: 'Jason’s tattoos or looks in this save aren’t stored the way the game writes them, so no tattoo is added.',
     save_experimental_only: 'That Garage change is experimental. Turn on Experimental in the Garage to make it.',
     save_no_donor: 'No game save has a record to copy for that car yet, so it can’t be added that way.',
@@ -246,7 +248,7 @@
     save_card_items_unknown: 'This save’s cards don’t look the way Save Garage expects, so they are left as they are.',
     save_watch_items_unknown: 'This save’s watches don’t look the way Save Garage expects, so they are left as they are.',
     save_unproven_format: 'This save’s collectibles are in a layout no tested save has, so they are left as they are.',
-    save_mission_scans: 'Left out for now. These scan targets include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.',
+    save_mission_scans: 'Left out for now. These collectibles include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.',
     save_counter_only_required: 'Only the counter can be set for this part in this save. Reload the page and try again.',
     save_not_reofferable: 'No known edit brings that missed event back, so it is left as it is.',
     save_post_missing: 'This save is from before that event, so there is nothing to offer again.',
@@ -777,7 +779,7 @@
       if (after) after(out);
     } catch (e) {
       S.localError = {code: e.code || 'request_failed', detail: e.detail || '', at: Date.now()};
-      renderJob();
+      renderJob(); renderPending();             // on the Edit step the bar is where it shows (localErrLine)
     }
   }
 
@@ -1434,6 +1436,8 @@
     // flow's Open a save file, and the platform and file errors read as they do there
     zipFolder: files => folderZip(files),
     errText: code => code ? platErr(code) : '',
+    // edits not saved yet in the Xbox editor: Send to Xbox saves them first (save below), so there is something to send
+    hasDrafts: () => !!S.state && dirtySlots(S.state).length > 0,
     save: async () => {
       if (running()) throw new Error(T('Wait for the current operation to finish.'));
       const items = dirtySlots(S.state).map(s => ({slot: s.file, ...draftList(draftOf(s.file))}));
@@ -4375,7 +4379,7 @@
     const [cls, icon, label, why] = st.k === 'add' ? ['is-add', 'plus', 'Will be added to your wardrobe',
         esc(who === 'jason' ? 'Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.'
           : 'Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.')]
-      : st.k === 'allowed' ? ['is-allowed', 'sign-caution', 'Allowed (experimental)', esc('You allowed pieces like this for this outfit. The game may hide the whole outfit, or drop the piece when the save loads.')]
+      : st.k === 'allowed' ? ['is-allowed', 'sign-caution', 'Allowed (experimental)', esc('Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.')]
       : st.k === 'untested' ? ['is-no', 'sign-caution', 'Not tested yet', esc('Save Garage doesn’t know yet how the game wears this piece in an outfit, so saving is refused. Experimental options can let it through: turn them on, then “Allow pieces with an untested way of wearing” under Advanced options.')]
       : st.k === 'guess' ? ['is-allowed', 'sign-caution', 'Untested: may not show in the game', esc('No outfit the game wrote shows how it wears this piece, so Save Garage uses the way other colours of it are worn, or the usual one. You allowed such pieces under Advanced options. The game may hide the whole outfit, or show the piece differently.')]
       : st.why === 'hides' ? ['is-no', 'sign-caution', 'Won’t show in the game', esc('A PS5 showed this piece hiding a whole outfit, so it can’t be saved.')]
@@ -4406,7 +4410,8 @@
       const x = oeSlotLabel(c, sl, s.file, who), p = oeStaged(s.file, who, sl.slot), t = x.t;
       const nm = `<span>${esc(`Outfit ${i + 1}`)}</span>${t && x.name !== 'Outfit' ? `<span class="w3e-slot-gn" data-no-i18n>${esc(x.name)}</span>` : ''}`;
       const flags = (x.edited ? '<span class="w3e-pill is-new">Changed</span>' : '') + (p ? `<span class="w3e-pill">${esc(p.by === 'clear' ? 'Emptied in Saved outfits' : 'From Saved outfits')}</span>` : '')
-        + (sl.listed === false ? '<span class="w3e-pill">Hidden in the game</span>' : '');
+        + (sl.listed === false ? '<span class="w3e-pill">Hidden in the game</span>' : '')
+        + (sl.unknown && !x.edited ? '<span class="w3e-pill">Not known to Save Garage</span>' : '');
       return card(sl.slot, nm, t ? t.kits.map(k => k[0]) : [], t ? pieces(t.kits.length) : T('Empty'), flags);
     }).join('');
     return `<div class="w3e-step"><h4 class="w3e-h" id="w3e-slot-h">Choose an outfit</h4>
@@ -5846,7 +5851,8 @@
     unverified_flag: 'The flag has a value no game-written record shows here. Set it back to 0.', unnamed_outfit: 'An outfit with garments needs a name.', too_many_kits: 'Too many garments for one outfit.',
     outfits_layout: 'The saved outfits in this save aren’t laid out the way Save Garage expects. If another tool edited this save, try a save the game wrote itself, or look under Fix a problem.', bad_export: 'That isn’t an outfit exported by Save Garage.', not_offered: 'That isn’t an outfit slot.',
     bad_hash: 'That isn’t a valid hash.', bad_request: 'The outfit isn’t valid (each garment once, hashes in hex, no flag without garments).',
-    slot_worn: 'That slot is the outfit the character is wearing; it can’t be edited here.'};
+    slot_worn: 'That slot is the outfit the character is wearing; it can’t be edited here.',
+    slot_unknown: 'That outfit slot holds a record Save Garage doesn’t know; it can only be emptied.'};
   async function oeLoad(file, force) {
     if (OE.data[file] && !force) return;
     OE.data[file] = {loading: true};
@@ -5958,7 +5964,8 @@
     unknown_label: 'The outfit’s name isn’t one the game uses here. Pick another name under Advanced options, or allow it there.',
     unverified_flag: 'The outfit’s number (flag) isn’t one the game wrote. Set it back to 0 under Advanced options.',
     unnamed_outfit: 'An outfit with clothes needs a name. Pick one under Advanced options.', too_many_kits: 'That’s too many pieces for one outfit.',
-    slot_worn: 'This is the outfit being worn right now, so it can’t be changed here.'};
+    slot_worn: 'This is the outfit being worn right now, so it can’t be changed here.',
+    slot_unknown: 'Save Garage doesn’t know this outfit’s record, so it can only be emptied here.'};
   const oeSays = code => oeSay[code] || oeErr[code] || code;
   // a save refused for one edited outfit (outfiteditor.py _where: part 'outfitEditor', field '<who>:<slot>', the detail
   // the garment for a garment's refusal), 1.52.0: whose outfit, which piece by its name, what to do, and a button
@@ -6001,7 +6008,7 @@
     }
     if (!bad) return true;
     S.localError = {...bad, slot: file, at: Date.now()};
-    renderJob(); if (S.tab === 'wardrobe') wdRender(true);
+    renderJob(); renderPending(); if (S.tab === 'wardrobe') wdRender(true);
     $('[data-job] .job.err')?.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'});
     return false;
   }
@@ -6016,7 +6023,7 @@
   }
   function oeMain(s, who) {
     const head = `<div class="section-head of-head oe-head"><h3>Outfit editor</h3>${riskTag('experimental')}
-        <p>Dress ${whoName(who)} in any of the game’s clothes and keep it as one of the outfits in the wardrobe. In the game, pick the outfit at a wardrobe to wear it. PxrpXO tested an earlier version of this editor on a PS5, and Lucia’s bunny pyjamas with a police belt and gloves added in it showed in the game and could be worn.</p></div>`;
+        <p>Dress ${whoName(who)} in any of the game’s clothes and keep it as one of the outfits in the wardrobe. In the game, pick the outfit at a wardrobe to wear it. <span>pxrpxo tested an earlier version of this editor on a PS5, and Lucia’s bunny pyjamas with a police belt and gloves added in it showed in the game and could be worn.</span></p></div>`;
     const D_ = OE.data[s.file];
     const skel = `<div class="w3e is-loading" aria-busy="true"><p class="vh" role="status">Reading the outfits…</p><div class="w3e-skel-head"><span></span><span></span><span></span><span></span></div>
       <div class="w3e-grid"><div class="w3e-main"><div class="w3e-view"><div class="w3e-skel"><span></span></div></div></div><div class="w3e-picker"><ul class="w3e-tiles is-skel">${'<li class="w3e-tile"><span class="w3e-tpic"></span><span class="w3e-tnm"></span></li>'.repeat(6)}</ul></div></div></div>`;
@@ -6069,6 +6076,7 @@
         return {id, name: name(id), sub: kind(id), rm: true, st, rest: st.k === 'no' && st.why === 'own' ? oeRest(c, id, kits.map(k => k[0]))?.length || 0 : 0,
         act: `<button type="button" class="w3e-icon" data-act="oe-remove" data-id="${esc(id)}" title="${esc(T('Remove'))}" aria-label="${esc(`${T('Remove')} ${name(id)}`)}">${ic('trash')}</button>`}; });
       const top = `${c.slots[i].listed === false ? `<p class="w3e-note">${ic('info')}<span>${esc('The game doesn’t show this outfit at the wardrobe, so changes here won’t show in the game.')}</span></p>` : ''}
+        ${c.slots[i].unknown ? `<p class="w3e-note">${ic('info')}<span>${esc('Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).')}</span></p>` : ''}
         ${staged ? `<div class="w3e-note is-info">${ic('info')}<div><p>${esc(staged.by === 'clear' ? 'Saved outfits will empty this outfit when you save.'
           : `Saved outfits will put ${staged.name} here when you save${staged.by === 'replace' ? ', in place of what is here' : ''}.`)}
           ${esc(staged.by === 'add' ? 'Change this outfit here and that one goes into the next free outfit instead.' : staged.by === 'clear' ? 'Its slot is free: dress the character here to make a new outfit in it.' : 'Undo it under Saved outfits before changing this outfit here.')}</p>
@@ -6333,7 +6341,7 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   }
   // the slots a shared outfit may go into: listed, and not the one being worn (the editor never rewrites that one)
-  const oshSlots = c => c.slots.filter(sl => sl.listed !== false && sl.slot !== c.current?.slot);
+  const oshSlots = c => c.slots.filter(sl => sl.listed !== false && !sl.unknown && sl.slot !== c.current?.slot);   // never a slot Save Garage doesn't know (outfits.py UNKNOWN SLOTS)
   const oshPicked = () => OSH.list?.[OSH.pick] || null;
   const oshTarget = o => ({kits: o.kits.map(k => [k[0], k[1]]), label: o.label, flag: o.flag, ...(OSH.allow && o.kits.length ? {allowUnwritten: true} : {})});
   // the editor's check of the picked outfit in the chosen slot (or the first it may go into, for the pieces' status)
@@ -6701,6 +6709,13 @@
   // one row of Your outfit slots: its real number, its name, its main garments, a preview, and the control: keep it,
   // empty it, or replace it with any saved outfit this save hasn't got. A slot the Outfit editor changes is shown as it
   // will be, and is changed there (one slot is never changed by both)
+  // the outfit slots Save Garage doesn't know (outfits.py UNKNOWN SLOTS, 1.53.0): each named, left as it is, and what
+  // still works; one such slot no longer blocks the others
+  const ofUnknownLine = sl => sl.pieces === 1 ? `Outfit slot ${nf.format(sl.number)}: 1 piece with no outfit name, a record Save Garage doesn’t know. It is left as it is.`
+    : sl.pieces ? `Outfit slot ${nf.format(sl.number)}: ${nf.format(sl.pieces)} pieces with no outfit name, a record Save Garage doesn’t know. It is left as it is.`
+    : `Outfit slot ${nf.format(sl.number)}: an empty record with a number, which Save Garage doesn’t know. It is left as it is.`;
+  const ofUnknownNote = c => c.unknownSlots?.length ? `<div class="callout of-unknown" role="status">${c.unknownSlots.map(sl => `<p>${esc(ofUnknownLine(sl))}</p>`).join('')}
+      <p class="note">${esc('Everything else still works: add outfits to the other slots, change them in the Outfit editor, and add Story outfits. To empty it, choose Clear this slot (experimental) under Your outfit slots.')}</p></div>` : '';
   function ofSlotRow(c, file, r, titleDisp, titleOf) {
     const who = c.key, choice = ofSlotChoice(file, who, r.slot), h = ofSlotHeld(c, r);
     const labWords = h.label && h.label !== '00000000' ? (h.label === 'cbe62f7c' ? 'Outfit'
@@ -6715,9 +6730,10 @@
     const preview = open && h.kits.length ? `<div class="of-card-preview">${outfitPreviewHtml({who, title: ofSlotNum(r), compact: true, art: null, photoKey: '',
       key3d: `ofs:${who}:${r.slot}`, look3d: !r.edited ? h.o?.gameOutfit || '' : '',
       kits: h.kits.map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)}))})}</div>` : '';
-    const reps = r.listed === false ? [] : c.outfits.filter(o => !o.story && ofCan(c, o));     // nothing goes into the slot the game doesn't list (the story outfits: their own list)
+    // nothing goes into the slot the game doesn't list, or one Save Garage doesn't know (the story outfits: their own list)
+    const reps = r.listed === false || r.unknown ? [] : c.outfits.filter(o => !o.story && ofCan(c, o));
     const opts = [`<option value="keep"${choice === 'keep' ? ' selected' : ''}>Keep it</option>`,
-                  `<option value="remove"${choice === 'remove' ? ' selected' : ''}>Remove (empty the slot)</option>`]
+                  `<option value="remove"${choice === 'remove' ? ' selected' : ''}>${r.unknown ? 'Clear this slot (experimental)' : 'Remove (empty the slot)'}</option>`]
       .concat(reps.map(o => `<option value="replace:${esc(o.id)}"${choice === 'replace:' + o.id ? ' selected' : ''}>Replace with ${esc(titleDisp(o))}</option>`));
     const ctl = r.by === 'add' ? `<button type="button" class="btn small quiet" data-act="of-unpick" data-who="${who}" data-id="${esc(r.outfit)}">Don’t add it</button>`
       : r.worn ? `<span class="note">${esc(who === 'jason' ? 'Jason is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.'
@@ -6727,7 +6743,8 @@
     return `<li class="of-slot${choice === 'keep' && !r.by ? '' : ' on'}"><span class="of-slot-held"><b class="of-slot-n">${esc(ofSlotNum(r))}</b>${name ? `: ${name}` : ''}
         ${status ? `<span class="ga-flag new">${esc(status)}</span>` : ''}
         <span class="of-slot-kits">${pieces}</span>
-        ${r.listed === false ? '<span class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</span>' : ''}</span>
+        ${r.listed === false ? '<span class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</span>' : ''}
+        ${r.unknown && !r.edited ? '<span class="note">Save Garage doesn’t know this record (pieces with no outfit name, probably written by another tool), so it leaves it as it is unless you clear it. Clearing writes the game’s own empty outfit and is not tested on a PS5.</span>' : ''}</span>
       <span class="of-slot-acts">${h.kits.length ? `<button type="button" class="btn small quiet" data-act="of-slot-preview" data-key="${esc(key)}" aria-expanded="${open}">${ic('eye')}<span>${open ? 'Hide preview' : 'Preview'}</span></button>` : ''}
         ${oshCan(oshResolve(`ofs:${who}:${r.slot}`)) ? oshMenu(`ofs:${who}:${r.slot}`, ofSlotNum(r)) : ''}${ctl}</span>${preview}</li>`;
   }
@@ -6743,7 +6760,7 @@
         <p class="note"><a href="${OF_DISCORD}" target="_blank" rel="noopener noreferrer">See every outfit in the Discord’s outfit showcase.${ic('external', 1)}</a></p></div>`;
     if (!O) return head + '<div class="callout">This part of the save can’t be read yet.</div>';
     const c = O.characters.find(x => x.key === who);
-    if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'outfits_layout')] || ERR.save_outfits_layout)}</div>`;
+    if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'outfits_layout')] || ERR.save_outfits_layout)}${c?.problemDetail ? `<br><span class="note" data-no-i18n>${esc(c.problemDetail)}</span>` : ''}</div>`;
     const picks = new Set(ofPicks(s.file, who)), ready = c.outfits.filter(o => !o.story), open = ready.filter(o => ofCan(c, o));
     const placed = new Set(ofPlaced(s.file, who).map(o => o.id)), room = ofLeft(s.file, who);
     const nSel = ofSelected(s.file, who).length;
@@ -6805,6 +6822,7 @@
         <span class="ga-bar" aria-hidden="true"><span class="${projFree === 0 ? 'is-warn' : 'is-cool'}" style="width:${pct}%"></span></span></div>
       <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O.slots || 11)} outfit slots at most, starting from the first empty one.</p>
       ${c.over ? `<div class="callout of-over" role="status">All ${nf.format(c.inUse)} outfit slots are in use, but the game shows ${nf.format(lim)}, so one of these outfits may not show.</div>` : ''}
+      ${ofUnknownNote(c)}
       ${c.leftovers ? `<p class="note of-leftovers">${c.leftovers === 1 ? 'One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.'
         : esc(`${nf.format(c.leftovers)} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.`)} Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).</p>` : ''}
       <p class="note of-flow">Tick the outfits you want below, then add them: each goes into a free outfit slot when you save edits.</p>
@@ -9868,7 +9886,9 @@
   // a line whose part of the save couldn't be read can't be picked
   // 1.52.0: a collectibles category the engine holds back on this save (collectibles2 scan_gate: the 146 scan targets
   // include the wrecks Wyman's Classic Car Collection waits for), so its lines get no pick
-  const collHeld = (file, cat) => (S.comp[file]?.collectibles?.categories || []).find(c => c.key === cat)?.blocked || '';
+  // 1.53.0: the unnamed keys too (the flamingos and playlists lines pick them with the flamingos), where the shells are
+  const collHeld = (file, cat) => { const cs = S.comp[file]?.collectibles?.categories || [], want = cat === 'flamingoplaylists' ? ['flamingos', 'unidentified'] : [cat];
+    return cs.filter(c => want.includes(c.key)).map(c => c.blocked).find(Boolean) || ''; };
   const lineHeld = (file, key) => { const p = LINE_PICK[key]; return p?.[0] === 'coll' ? collHeld(file, p[1]) : ''; };
   const lineReady = (file, key) => {
     const p = LINE_PICK[key], C = S.comp[file];
@@ -10056,7 +10076,7 @@
         <p class="cp3-sub">${exp ? 'Experiments are on, so this picks them too. Turn them off under Experiments to pick only what is tested.'
           : 'Safe means tested on a PS5. Experiments stay off unless you turn them on under Experiments.'}</p>
         ${P.data && !P.data.ok && !P.busy ? previewFailureCallout(failed, P.data.detail, d) : ''}
-        <p class="note clamp comp-notes"><span>Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</span> <span>Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</span></p>
+        <p class="note clamp comp-notes"><span>Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</span> <span>Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</span> <span>Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</span> <span>The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.</span></p>
       </div>`;
   }
 
@@ -11117,7 +11137,8 @@
   // strength, cardio and focus: the save counts levels from 0, the page from 1 as the game shows them
   const LEVELS = ['muscle', 'cardio', 'focus'];
   const LEVEL_LABEL = {muscle: 'Strength', cardio: 'Cardio', focus: 'Focus'};
-  const LEVEL_REVIEW = {muscle: n => `Strength level (${n})`, cardio: n => `Cardio level (${n})`, focus: n => `Focus level (${n})`, weight: n => `Weight level (${n})`};
+  const LEVEL_REVIEW = {muscle: n => `Strength level (${n})`, cardio: n => `Cardio level (${n})`, focus: n => `Focus level (${n})`, weight: n => `Weight level (${n})`,
+                       body: n => `Repair body (${n})`};
   const CAPACITIES = ['healthmax', 'staminamax', 'meleestaminamax', 'specialabilitymax'];
   const CAPACITY_LABEL = {healthmax: 'Health bar', staminamax: 'Stamina bar', meleestaminamax: 'Melee bar', specialabilitymax: 'Focus bar'};
   const CAPACITY_REVIEW = {healthmax: 'Health capacity', staminamax: 'Stamina capacity', meleestaminamax: 'Melee stamina capacity', specialabilitymax: 'Focus capacity'};
@@ -11142,6 +11163,7 @@
     const help = line
       + (capped ? ` Jason’s last strength level has to come from the gym in the game: a level ${L.max.muscle + 1} written into the save gets stuck there.` : '')
       + ' The game keeps each level in two places, and both are changed together.'
+      + ' A level at the top can’t go higher in the game.'
       + (c.weight ? ' Strength also sets the body’s muscle; the weight below is kept.' : '');
     // a level past that top (or a copy of it): the fix sets the top in both places, as choosing it does
     const stuck = LEVELS.filter(a => c.levels[a].stuck);
@@ -11153,28 +11175,36 @@
       `<div class="levels">${cells}</div><div class="world-acts"><button class="btn small" data-act="world-fill" data-what="levels" data-who="${key}" ${atMax ? 'disabled' : ''}>Max all</button>${fix}</div>`, line);
   }
 
-  // the weight level (levels.py WEIGHT, experimental): kept beside strength, and part of the body value the stats page
-  // shows as Body Shape (4 x strength + weight), so a strength change keeps it. Levels from 1 on the page, from 0 in
-  // the draft (d.levels[who].weight); offered up to the highest a game save holds, and not at all where the save has none.
+  // the weight level (levels.py WEIGHT, THE BODY): 0 to 3 in the save (Body Fat low to max), 1 to 4 on the page; the
+  // draft holds it from 0 (d.levels[who].weight). The engine writes it with strength and the body value 4 x strength +
+  // weight, from the record's levels (1.53.0, BODY STUCK). With L.weightOffered off it is shown, not offered.
   function weightField(L, key, dl) {
     const c = L && !L.problem ? L.characters.find(x => x.key === key) : null, x = c?.weight;
     if (!x) return '';
-    // 1.52.1: the shown level is always within 1 to top + 1 (x.value comes clamped); a save holding more (x.outOfRange:
-    // the record, its stat or the body value past the range, "4 of 2" in 1.52.0) is offered the repair, which sets the
-    // record's level brought into range everywhere the game keeps it
-    const top = L.weightMax ?? x.max, pick = dl.weight, out = !!x.outOfRange, cur = pick ?? (out ? null : x.value);
-    const opts = Array.from({length: top + 1}, (_, v) => `<button type="button" class="btn small pp3-pick${cur === v ? ' primary' : ''}" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${v}" aria-pressed="${cur === v}">${v + 1}</button>`).join(' ');
-    const lost = out || x.consistent ? '' : ` A strength change by an older Save Garage took the weight out of the body value. Choose ${x.value + 1} again to put it back.`;
-    const help = out
-      ? `This save holds a weight past the ${top + 1} levels the game writes, from another editor or a strength edit by Save Garage 1.52.0. Put it back in range to set level ${x.value + 1} wherever the game keeps it, or choose a level. Not tested on a PS5 yet.`
-      : `Weight level ${x.value + 1} of ${top + 1}. The game keeps it beside strength and adds it to the body value its stats page shows as Body Shape, so changing strength here keeps it. ${top + 1} is the highest a game-written save holds. Whether the body in the game follows it isn’t known yet. Not tested on a PS5 yet.` + lost;
-    // what is wrong and what to do, beside the levels (the full text stays under Show details)
-    const problem = out && pick == null ? pp3Problem(`This save holds a weight past the ${top + 1} levels the game writes.`, `Put it back in range sets level ${x.value + 1}, or choose a level below.`)
-      : lost && pick == null ? pp3Problem('A strength change by an older Save Garage took the weight out of the body value.', `Choose ${x.value + 1} again to put it back.`) : '';
-    const fix = out && pick == null ? ` <button class="btn small primary" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${x.value}">Put it back in range</button>` : '';
-    const note = pick != null ? ' ' + pp3Waiting(`Will be set to ${pick + 1}.`, `data-act="world-undo" data-what="weight" data-who="${key}"`) : '';
-    return worldField('Weight', 'experimental', help, `${problem}<div class="world-acts" role="group" aria-label="Weight level">${opts}${fix}${note}</div>`,
-      out ? '' : `Weight level ${x.value + 1} of ${top + 1}.`);
+    const top = L.weightMax ?? x.max;
+    if (!L.weightOffered) return worldField('Weight', 'notWorking', `Weight level ${x.value + 1} of ${top + 1}. Setting the weight is switched off for now: after a weight or strength edit some players found the body stuck in the game, and why isn’t known yet.`, '');
+    const pick = dl.weight, cur = pick ?? x.value;
+    const opts = Array.from({length: top + 1}, (_, v) => `<button type="button" class="btn small${cur === v ? ' primary' : ''}" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${v}" aria-pressed="${cur === v}">${v + 1}</button>`).join(' ');
+    const help = `Weight level ${x.value + 1} of ${top + 1}. Choosing a level writes it together with strength and the body value, the way the game does. A weight at the top can’t go higher in the game. Not tested on a PS5 yet.`;
+    const note = pick != null ? ` <span class="note">Will be set to ${pick + 1}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="weight" data-who="${key}">Undo</button>` : '';
+    return worldField('Weight', 'experimental', help, `<div class="world-acts">${opts}${note}</div>`);
+  }
+
+  // Repair body after an edit (levels.py BODY STUCK, experimental): the body value, the strength and the weight written
+  // back the way a game-written save holds them, at a strength level the user picks (d.levels[who].body, from 0).
+  // Offered where the copies disagree (c.body.needsRepair); the record's weight is kept (brought into 0 to 3).
+  function bodyField(L, key, dl) {
+    const name = 'Repair body after an edit';
+    const c = L && !L.problem ? L.characters.find(x => x.key === key) : null, B = c?.body;
+    if (!B) return '';
+    const pick = dl.body;
+    if (!B.needsRepair && pick == null) return worldField(name, 'experimental', 'Nothing to repair: the body values agree, as in a save the game wrote.', '');
+    const opts = Array.from({length: c.levels.muscle.max + 1}, (_, v) => `<button type="button" class="btn small${pick === v ? ' primary' : ''}" data-act="world-fill" data-what="body" data-who="${key}" data-to="${v}" aria-pressed="${pick === v}">${v + 1}</button>`).join(' ');
+    const help = 'The body value doesn’t match the strength and weight levels, most likely after an earlier edit. The game only changes the body when a level moves, so it stays stuck.'
+      + ' The repair writes them back as the game does, at the strength level you pick, and keeps the weight.'
+      + ' A strength at the top can’t go higher in the game, so pick a lower level if the gym should still raise it. Not tested on a PS5 yet.';
+    const note = pick != null ? ` <span class="note">Will be repaired at strength level ${pick + 1}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="body" data-who="${key}">Undo</button>` : '';
+    return worldField(name, 'experimental', help, `<div class="world-acts"><span class="note">Strength</span> ${opts}${note}</div>`);
   }
 
   // the length of the four bars: two copies in the attribute set and the points and rank in the stats, all written
@@ -11201,7 +11231,7 @@
     const pending = (what, text) => pp3Waiting(text, `data-act="world-undo" data-what="${what}" data-who="${c.key}"`);
     const key = c.key === 'jason' ? 'jason' : 'lucia';
     // body and skills first, then the meter and attribute skills, the criminal profile and the vest
-    let rows = levelsField(L, c.key, dl) + capacityField(G, c.key, dg) + weightField(L, c.key, dl);
+    let rows = levelsField(L, c.key, dl) + capacityField(G, c.key, dg) + weightField(L, c.key, dl) + bodyField(L, c.key, dl);
     if (c.attributesProblem || !c.skills) rows += worldField('Special meter and skills', 'experimental', ERR['save_' + c.attributesProblem] || ERR.save_layout_changed, '');
     else {
       const full = c.meter >= P.meterFull, lo = Math.min(...c.skills), hi = Math.max(...c.skills), now = lo === hi ? String(lo) : `${lo} to ${hi}`;
@@ -11366,6 +11396,7 @@
       const same = v - 1 === x.value && !x.stuck;          // a stuck level written again at its own value is the fix
       const all = d.levels || {}, ch = all[who] || {};
       if (!ok || same) delete ch[what]; else ch[what] = v - 1;
+      if (what === 'muscle' && ch.muscle != null) delete ch.body;   // a strength change writes the body too (levels.py BODY STUCK)
       if (Object.keys(ch).length) all[who] = ch; else delete all[who];
       if (Object.keys(all).length) d.levels = all; else delete d.levels;
       mark(el.closest('.cell'), ok && !same, el);
@@ -13241,6 +13272,17 @@
     return problemCard({...err, log}, {compact: true, ctx: pbCtx('patch', err), whyHtml: oe, fixHtml: oe ? oeFixButton({...err, slot: err?.slot || s.file}) : ''});
   }
 
+  // Save edits refused before any job ran (S.localError: the Outfit editor's check in oeGate, or the request itself, such
+  // as selection_changed), in the bar next to the button. 1.52.0 left these for a [data-job] box, which the Edit step
+  // doesn't have, so Save edits looked like it did nothing (Discord, 6 Dec 2026: "the save edits to this save button
+  // does nothing", outfits that "won't save").
+  function localErrLine(err) {
+    // TODO(pb-): use the shared problem card (pb- classes) once it lands; this line is the stopgap
+    if (!err) return '';
+    const oe = oeErrHtml(err);
+    return `<div class="job-line" role="alert"><span class="risk danger">${sign('danger')}<span>${oe || esc(ERR[err.code] || ERR.internal)}</span></span>${oe ? oeErrFix(err) : errHelp(err.code)}${err.detail && !oe ? `<div class="detail">${esc(err.detail)}</div>` : ''}</div>`;
+  }
+
   function renderPending() {
     if (xboxUI() && window.SGXboxFlow.getStep() !== 'edit') { pendingEl.hidden = true; $('#passed').hidden = true; return; }
     const st = S.state;
@@ -13278,7 +13320,8 @@
       }),
       ...Object.entries(w.levels || {}).flatMap(([k, ch]) => {
         const c = now?.levels?.characters?.find(x => x.key === k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
-        return Object.entries(ch || {}).map(([a, v]) => ({label: LEVEL_REVIEW[a] ? LEVEL_REVIEW[a](name) : a, value: (a === 'weight' ? c?.weight : c?.levels?.[a]) ? (a === 'weight' ? c.weight.raw ?? c.weight.value : c.levels[a].value) + 1 : '', newValue: v + 1}));
+        return Object.entries(ch || {}).map(([a, v]) => { const x = a === 'weight' ? c?.weight : c?.levels?.[a === 'body' ? 'muscle' : a];   // body: the strength it repairs at
+          return {label: LEVEL_REVIEW[a] ? LEVEL_REVIEW[a](name) : a, value: x ? (a === 'weight' ? x.raw ?? x.value : x.value) + 1 : '', newValue: v + 1}; });
       }),
       ...Object.entries(w.growth || {}).flatMap(([k, ch]) => {
         const c = now?.growth?.characters?.find(x => x.key === k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
@@ -13373,7 +13416,8 @@
     const big = job.kind === 'patch' && job.status === 'error' && tooBig(job.error?.code) ? (s.file === AUTOSAVE ? autosaveNote(s.file) : '')
       : z?.limit && z.add && z.size > z.limit ? `<div class="job-line"><span class="risk danger">${sign('danger')}${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take.`)}</span></div>${autosaveNote(s.file)}` : '';
     const auto = s.file === AUTOSAVE && !st.localEdit && !big ? autosaveWarn('save') : '';     // 1.52.0: edits to it are easy to lose
-    const full = html + jobLine + big + auto + (S.copyOpen ? copyPanel(st, s) : '') + review;
+    const localLine = gate ? '' : localErrLine(S.localError);     // the gate shows as a problem card; anything else refused before a job ran shows here
+    const full = html + localLine + jobLine + big + auto + (S.copyOpen ? copyPanel(st, s) : '') + review;
     if (pendingEl.dataset.html !== full) {
       pendingEl.innerHTML = full; pendingEl.dataset.html = full;
       const k = pendingEl.querySelector('[data-pb-key]')?.dataset.pbKey; if (k) requestAnimationFrame(() => pbReveal(pendingEl, k));
@@ -14307,19 +14351,29 @@
     if (a === 'world-fill' || a === 'world-undo') {
       const s = slotOf(S.slot), w = S.world[s.file], d = draftOf(s.file).world, what = b.dataset.what, who = b.dataset.who;
       if (what === 'levels' || what === 'everything') {   // one character's strength, cardio and focus, to the highest
-        const c = w.levels?.characters?.find(x => x.key === who), all = d.levels || {}, ch = all[who]?.weight != null ? {weight: all[who].weight} : {};
+        const c = w.levels?.characters?.find(x => x.key === who), all = d.levels || {}, ch = {};
         for (const a of LEVELS) { const x = c?.levels?.[a]; if (x && (x.value !== x.max || x.stuck)) ch[a] = x.max; }
+        if (all[who]?.body != null && ch.muscle == null) ch.body = all[who].body;   // a body repair stays unless strength moves
+        if (all[who]?.weight != null) ch.weight = all[who].weight;
         if (Object.keys(ch).length) all[who] = ch; else delete all[who];
         if (Object.keys(all).length) d.levels = all; else delete d.levels;
       } else if (what === 'levelsFix') {          // a level stuck past what Save Garage writes: its top, in both places (levels.py)
         const c = w.levels?.characters?.find(x => x.key === who), all = d.levels || {}, ch = all[who] || {};
         for (const a of LEVELS) { const x = c?.levels?.[a]; if (x?.stuck) ch[a] = x.max; }
+        if (ch.muscle != null) delete ch.body;      // the strength write repairs the body too (levels.py BODY STUCK)
         if (Object.keys(ch).length) all[who] = ch;
         if (Object.keys(all).length) d.levels = all;
-      } else if (what === 'weight') {             // one character's weight level (levels.py WEIGHT); the same level again
-        const x = w.levels?.characters?.find(c => c.key === who)?.weight, all = d.levels || {}, ch = all[who] || {};   // repairs a body value an older strength edit reset
+      } else if (what === 'weight') {             // one character's weight level, written with the body (levels.py BODY STUCK)
+        const x = w.levels?.characters?.find(c => c.key === who)?.weight, all = d.levels || {}, ch = all[who] || {};
         const to = Number(b.dataset.to);
-        if (a === 'world-undo' || !x || !Number.isInteger(to) || to < 0 || to > (w.levels?.weightMax ?? x.max) || (to === x.value && x.consistent && !x.outOfRange)) delete ch.weight; else ch.weight = to;
+        if (a === 'world-undo' || !x || !w.levels.weightOffered || !Number.isInteger(to) || to < 0 || to > w.levels.weightMax || (to === x.raw && x.consistent)) delete ch.weight; else ch.weight = to;
+        if (Object.keys(ch).length) all[who] = ch; else delete all[who];
+        if (Object.keys(all).length) d.levels = all; else delete d.levels;
+      } else if (what === 'body') {               // Repair body after an edit at the picked strength (levels.py BODY STUCK)
+        const c = w.levels?.characters?.find(x => x.key === who), all = d.levels || {}, ch = all[who] || {};
+        const to = Number(b.dataset.to);
+        if (a === 'world-undo' || !c?.body || !Number.isInteger(to) || to < 0 || to > c.levels.muscle.max) delete ch.body;
+        else { ch.body = to; delete ch.muscle; }
         if (Object.keys(ch).length) all[who] = ch; else delete all[who];
         if (Object.keys(all).length) d.levels = all; else delete d.levels;
       } else if (what === 'capacities') {         // one character's four bars, each to the maximum the game writes
@@ -14385,7 +14439,7 @@
     if (a === 'review') { S.reviewOpen = !S.reviewOpen; renderPending(); return; }
     if (a === 'discard') {
       const s = slotOf(S.slot);
-      delete S.drafts[s.file]; delete S.stuntSel[s.file]; delete S.stuntKeys[s.file]; seedDraft(s); S.mainKey = ''; renderMain(); renderPending(); return;
+      delete S.drafts[s.file]; delete S.stuntSel[s.file]; delete S.stuntKeys[s.file]; seedDraft(s); S.localError = null; S.mainKey = ''; renderMain(); renderPending(); return;
     }
     if (a === 'copy-open' || a === 'copy-cancel') { S.copyOpen = a === 'copy-open' && !S.copyOpen; renderPending(); return; }
     if (a === 'copy-open-manual') {             // from the Autosave's size note: Copy to other saves, a lone manual save picked

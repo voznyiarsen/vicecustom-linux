@@ -108,7 +108,50 @@ some of them.
   brought into range and is offered Put it back in range. Save Garage never writes a weight past 1 now, in any of the
   three places. vitherenegade and others see no change in the body at either weight: still to be tested on a PS5.
 
+## The body value and its copies (1.53.0)
+
+Players reported that after Save Garage changed strength or weight, the characters could no longer gain or lose
+weight or muscle in the game (vitherenegade, ChibakoShiba, Patch on Discord, 6 Dec). The 1.53.0 work covered 105
+distinct decrypted saves (210 character records) and vitherenegade's own session: four manual saves and the Autosave,
+two of them from before and after a gym session, and the stuck save.
+
+- **Save:** `$0x98a91935` = 4 x strength + weight in 197 of the 210 records; the other 13 are edits (12 at strength 4,
+  another editor's maximum, in 10; Save Garage's old level-only edit; Jason's 16 at strength 3 twice). In
+  vitherenegade's playthrough every record fits with weights above 1: Lucia 3, 7 and 11 at strength 0, 1 and 2 with
+  weight 3, Jason 3 and 6 at weight 3 and 2. **The game writes weight 0 to 3** (Body Fat low to max), so the "4 of 2"
+  Patch saw in 1.52.0 was a real weight, and 1.52.1 was wrong to take it for out of range.
+- **Save:** attribute slot 14 (BodyWeight, the executable's name) is 40, 60, 80, 100 for weight 0 to 3. Slot 29 is
+  40, 60, 80, 90, 100 for Lucia's strength 0 to 4 and 40, 60, 80, 100 for Jason's 0 to 3. Both follow the body value
+  (in the stuck save, both are 40 for a body value of 0 while the levels read 4 and 3), and the game rewrites them
+  itself, so they aren't written.
+- **Save (the gym session):** Lucia's strength went 1 to 2. The body value went 7 to 11 (+4, the weight part kept),
+  `currentlevel.muscle` and `numlevelups.muscle` +1, slot 29 60 to 80, her health capacity 80 to 90 (slots 0 and 30),
+  `$0x9e5680ec` 2 to 0, her workout list `$0xbb2bc1be` cleared, and the calorie balance `$0xd8540c1f` -6 to -50.
+  Jason's cardio went 0 to 1 and his `$0x62d12a89` 2 to 0. So `$0x9e5680ec` and `$0x62d12a89` count the sessions
+  toward the next strength and cardio level (0 to 2), and a level-up starts them again.
+- **Save (the stuck save, "The End of the Road"):** Lucia at strength 4 and weight 3, both at their top, with the body
+  value 0. The game kept saving it (the lists and timestamps moved on, slots 14 and 29 follow the 0) without putting
+  the body value right. So the game never works the body value out from the levels: it moves it only when a level
+  moves. With both levels at the top it can't move up, so the body stays at 0: low muscle and low fat, stuck.
+
+How Save Garage got there:
+
+| Version | Edit | Left in the save |
+|---|---|---|
+| up to 1.51.0 | strength | `$0x98a91935` = 4 x strength, the weight dropped, while the record and the stats kept it |
+| 1.52.0 | weight | 4 x (the body value's own strength part) + weight: on a body value already at 0, just 0 or 1 ("Weight 1 = low fat and low muscle") |
+| 1.52.1 | strength on weight 3 | 4 x strength + 1 beside 3 in the record and the stats |
+| up to 1.48 | Jason's strength 4 | the body value 16, past his scale (slot 29 then goes to 40) |
+
+1.53.0 writes every strength or weight change the way a game-written save holds it: both strength copies, the weight
+(0 to 3) in the record and the stats, the body value 4 x strength + weight from those levels, the points 0, and the
+sessions counter of a level that moves back to 0. "Repair body after an edit" does the same for a save whose copies
+disagree, at a strength level the player picks (a strength at the top can't rise any more, so a lower one leaves room
+for the gym), keeping the weight. Not tested on a PS5 yet: `dev_notes/body_153.md` has the test.
+
 ## Still unknown
+
+(1.53.0: slots 14 and 29 follow `$0x98a91935`, and the game rewrites them; see "The body value and its copies".)
 
 - Whether the body follows `$0x98a91935`, slot 29, the level, or none of them (a look fixed by the outfit's preset).
 - Whether the game picks presets like the Jason family above by strength, and whether Lucia has any equivalent.
