@@ -5825,7 +5825,7 @@
   // what the editor's check says, in 3D where the models are), and put into the slot the player picks through the
   // editor's own path (oeSet): its check, its refusals and its allow switches, and Save outfit, as for an outfit built
   // by hand. Pieces the save doesn't own that the wardrobe can take are added when it saves, as the editor does.
-  const OSH = {file: '', open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, src: ''};
+  const OSH = {file: '', open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, reading: null, src: ''};
   const oshErr = {share_empty: 'Paste a code first, or open an outfit file.',
     share_too_long: 'That is too long to be an outfit code. Outfit codes are under 1,000 characters.',
     share_not_code: 'That isn’t an outfit code. Outfit codes start with SG1-L- (Lucia) or SG1-J- (Jason).',
@@ -5835,7 +5835,7 @@
     share_bad_file: 'That file isn’t a valid Save Garage outfit file, so it wasn’t read.',
     share_too_big: 'That file is too big for an outfit file (more than 50 outfits, or over 256 KB).'};
   const oshSays = code => oshErr[code] || oeErr[code] || 'Couldn’t read that outfit.';
-  function oshReset(file) { Object.assign(OSH, {file, open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, src: ''}); }
+  function oshReset(file) { Object.assign(OSH, {file, open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, reading: null, src: ''}); }
   // a piece's name for the file (display only: the importing page uses its own names)
   const oshPieceName = (who, id) => { try { return w3eNice(w3dName(id, who), who, id) || null; } catch { return null; } };
   const oshOutfit = (who, t, name) => ({character: who, label: t.label, flag: t.flag || 0, kits: t.kits.map(k => [k[0], k[1]]), name: name || '',
@@ -5904,13 +5904,15 @@
     if (S.tab === 'wardrobe' && slotOf(S.slot)?.file === file) w3eKeepFocus(() => wdRender(true));
   }
   // a code or a file's text, read by the page and then by the engine (the engine's answer counts)
-  async function oshRead(file, who, kind, text) {
+  async function oshRead(file, who, kind, text, reading = Symbol()) {
+    OSH.reading = reading;
     const SH = window.SGOutfitShare;
     Object.assign(OSH, {err: null, detail: '', list: null, pick: 0, slot: '', allow: false, check: null, checking: false, src: kind});
     try { kind === 'code' ? SH.decode(text) : SH.parseFile(text); }
     catch (e) { OSH.err = e.code || 'share_bad_file'; OSH.detail = e.detail || ''; wdRender(true); $('#osh-msg')?.focus({preventScroll: true}); return; }
     let r;
     try { r = await api('/api/outfit-editor/import', kind === 'code' ? {code: text} : {file: text}); } catch (e) { r = {refused: e.code || 'request_failed'}; }
+    if (OSH.reading !== reading || OSH.file !== file || S.slot !== file) return;
     if (r.refused || !Array.isArray(r.outfits) || !r.outfits.length) { OSH.err = r.refused || 'share_bad_file'; OSH.detail = r.detail || ''; }
     else {
       OSH.list = r.outfits; OSH.who = who;
@@ -6025,10 +6027,12 @@
     if (k === 'code') return;                                  // typed: read by Read the code
     if (k === 'file' && el.files?.[0]) {
       const f = el.files[0]; el.value = '';
+      const reading = OSH.reading = Symbol();
       if (f.size > window.SGOutfitShare.MAX_FILE) { Object.assign(OSH, {err: 'share_too_big', detail: '', list: null, check: null}); wdRender(true); $('#osh-msg')?.focus({preventScroll: true}); return; }
       let text = '';
       try { text = await f.text(); } catch { text = ''; }
-      await oshRead(s.file, who, 'file', text);
+      if (OSH.reading !== reading || S.slot !== s.file) return;
+      await oshRead(s.file, who, 'file', text, reading);
       return;
     }
     if (k === 'pick') { OSH.pick = Number(el.value) || 0; OSH.check = null; }
@@ -7606,9 +7610,10 @@
     return gaPlateField({id: `ga-pplate-${a.uid}`, data: `data-ga-pick-plate="${esc(key)}"`, l: h.l, r: h.r, pic: a.plate && !h.error ? gaLay(h.l, h.r) : plate,
       pick: true, hold: plate, describe: `${key.startsWith('e:') ? 'ga-eplate-note' : 'ga-pplate-note'} ga-pplate-err-${a.uid}`});
   };
-  // a plate for a car the Garage adds isn't working yet (PS5, 30 Nov 2026: a Banshee added with HGM  TST, called with the
-  // phone, came with a plate of the game's own): said once above the plate fields; the field stays for a later fix
-  const gaPickPlateNote = id => `<p class="note ga-pplate-note" id="${id}">A plate for a car you add isn’t working yet: when you first call the car with the phone, the game gives it a plate of its own. Once the car is parked in one of your garages you can set its plate like any car already there.</p>`;
+  // a plate for a car the Garage adds (garage.py PLATE WORD, pull request #149): a record's plate_text word made the game
+  // show its own plate (PS5, 30 Nov 2026: a Banshee added with HGM  TST); the word is now taken out when a plate is given,
+  // and on a PS5 (6 Dec 2026) added cars kept their plates. Said once above the plate fields.
+  const gaPickPlateNote = id => `<p class="note ga-pplate-note" id="${id}">The plate you give a car you add is written into its record, and on a PS5 added cars kept their plates when called with the phone. If the game still gives one a plate of its own, park the car in one of your garages and set its plate like any car already there.</p>`;
   function gaRecordSelect(key, a, m) {
     if (!m?.donor) return `<span class="ga-sel ga-none"><span>Record</span><span class="ga-val">Without a car record</span></span>`;
     const up = m.donor.source !== 'native' && (m.donor.upgrades || []).length;
@@ -7870,12 +7875,12 @@
       const state = m.owned ? `<span class="ga-flag">In this save</span>${gaParked(s.file, plan, m.model)}`
         : picked ? '<span class="ga-flag new">Will be added</span>'
         : `<button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button>`;
-      // each card says whether a PS5 has shown it (garage.py SPECIAL_PS5_TESTED: the Rhino Tank, Brigade and '20 Marshall)
+      // each card says whether a PS5 has shown it (garage.py SPECIAL_PS5_TESTED: the Rhino Tank, Brigade, '20 Marshall and '92 Patriot)
       return `<li class="ga-ed${picked ? ' is-new' : ''}${tested ? ' is-tested' : ''}">${gaPic(m)}<div class="ga-ed-txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span>
           <span class="sub"><span>${esc(gaClass(m.class))}</span></span><span class="ga-ed-risk">${tested ? GA_TESTED : riskTag('untested')}</span></div>
         <div class="ga-ed-act">${state}</div></li>`;
     }).join('');
-    const intro = `<p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade and ’20 Marshall have been confirmed on a PS5 — they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. They’re too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p>`;
+    const intro = `<p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade, ’20 Marshall and ’92 Patriot have been confirmed on a PS5 — they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. The first three are too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p>`;
     const rest = `${gaBlockNote(s.file, plan, why)}
         <ul class="ga-ed-list">${cards}</ul>`;
     if (openByDefault) {
@@ -10851,7 +10856,10 @@
     room: 'Its save file is far bigger than the save inside needs: room an older send-back left behind.',
     allocation_repair: 'Its image is bigger than its param.sfo declares, the pattern Save Garage 1.50.0 repairs.',
     allocation_mismatch: 'Its image isn’t the size its param.sfo declares, in a way Save Garage can’t repair. A re-pack won’t fix this one: in the game, save over this slot from a save that works, or delete it on the PS5.',
-    oversized: 'Its image is bigger than the game makes this kind of save. A re-pack makes its param.sfo declare that size.'};
+    oversized: 'Its image is bigger than the game makes this kind of save. A re-pack makes its param.sfo declare that size.',
+    // its param.sfo declares that size already (or the slot was re-packed): a re-pack keeps an image's size, so it has
+    // nothing left to change (PR #146; a PS Plus copy re-packed on 1.52.0 still didn't download, CE-107174-0)
+    oversized_kept: 'Its image is bigger than the game makes this kind of save, and a re-pack keeps that size, so it won’t change this one. A PS Plus cloud copy of it may still fail to download: keep the save on your PS5.'};
   const cloudSig = st => `${st.selectionId}|${(st.slots || []).map(x => x.modified ? 1 : 0).join('')}`;
   const cloudMb = n => `${(n / 1e6).toFixed(1)} MB`;
   async function cloudMount(force) {
@@ -10859,9 +10867,14 @@
     if (!st?.hasSession || st.localEdit) return;
     const sig = cloudSig(st);
     if (!force && C.sig === sig && (C.report || C.busy || C.error)) { cloudDraw(); return; }
+    const request = C.request = Symbol();
     C.sig = sig; C.busy = true; C.error = null; cloudDraw();
-    try { C.report = await api('/api/cloud-check'); } catch (e) { C.report = null; C.error = e.code || 'request_failed'; }
-    C.busy = false; if (C.sig === cloudSig(S.state)) cloudDraw();
+    let report = null, error = null;
+    try { report = await api('/api/cloud-check'); } catch (e) { error = e.code || 'request_failed'; }
+    if (C.request !== request) return;
+    C.busy = false;
+    if (sig !== cloudSig(S.state)) { C.sig = null; return; }
+    C.report = report; C.error = error; cloudDraw();
   }
   function cloudDraw() {
     const host = main.querySelector('[data-cloud-check]'), C = S.cloud || {}, st = S.state;
@@ -10876,9 +10889,9 @@
       const rows = r.slots.filter(x => x.flagged || x.repacked);
       const name = x => { const sl = (st.slots || []).find(y => y.file === x.file) || {file: x.file, inner: x.file}; return `${esc(label(sl))}: <span data-no-i18n>${esc(missionName(sl))}</span>`; };
       const total = r.totalBytes ? `<p class="note">Together the saves of this download take ${esc(cloudMb(r.totalBytes))}. The Autosave and all 15 manual saves take about ${esc(cloudMb(r.fullSetBytes))}, so a total like this isn’t too big in itself: the PS5 checks each save on its own when it downloads the cloud copy.</p>` : '';
-      const list = rows.length ? `<ul class="cloud-list">${rows.map(x => `<li class="${x.repacked ? 'is-done' : x.fixable ? 'is-fix' : 'is-bad'}"><strong>${name(x)}</strong>
+      const list = rows.length ? `<ul class="cloud-list">${rows.map(x => `<li class="${!x.flagged ? 'is-done' : x.fixable ? 'is-fix' : 'is-bad'}"><strong>${name(x)}</strong>
           ${x.repacked && !x.flagged ? '<span>Already re-packed in this session. It goes back with the fixes of 1.49.0 and 1.50.0.</span>'
-            : x.problems.map(c => `<span>${esc(CLOUD_PROBLEM[c] || c)}</span>`).join('')}
+            : x.problems.map(c => `<span>${esc(CLOUD_PROBLEM[c === 'oversized' && x.unfixable.includes(c) ? 'oversized_kept' : c] || c)}</span>`).join('')}
           ${x.imageBytes && x.imageBytes !== x.normalBytes ? `<span class="note">Image ${esc(cloudMb(x.imageBytes))}, the game’s own ${esc(cloudMb(x.normalBytes))}.</span>` : ''}</li>`).join('')}</ul>` : '';
       const n = r.fixable;
       const fix = n ? `<details class="other-save cloud-why" data-keep="cloudWhy" ${S.keep.cloudWhy ? 'open' : ''}><summary>${ic('chevron-down')}What a re-pack does</summary>
@@ -10901,15 +10914,23 @@
     if (!st?.hasSession || st.localEdit) return;
     const sig = wdcSig(st);
     if (C.sig === sig) { wdcDraw(); return; }
+    const request = C.request = Symbol();
     C.sig = sig; C.report = null;
-    try { C.report = await api('/api/wardrobe-check'); } catch (e) { C.report = null; }
-    if (C.sig === wdcSig(S.state)) wdcDraw();
+    let report = null;
+    try { report = await api('/api/wardrobe-check'); } catch { /* no advice without a report */ }
+    if (C.request !== request) return;
+    if (sig !== wdcSig(S.state)) { C.sig = null; return; }
+    C.report = report; wdcDraw();
   }
   function wdcDraw() {
     const host = main.querySelector('[data-wd-check]'), C = S.wdc || {}, r = C.report, st = S.state;
     if (!host) return;
-    if (!r || !['missing', 'elsewhere'].includes(r.status) || C.hidden === C.sig) { host.innerHTML = ''; return; }
+    if (!r || !['missing', 'elsewhere', 'unchecked'].includes(r.status) || C.hidden === C.sig) { host.innerHTML = ''; return; }
     const name = f => { const sl = (st.slots || []).find(y => y.file === f) || {file: f, inner: f}; return `<strong>${esc(label(sl))}</strong>`; };
+    if (r.status === 'unchecked') {
+      host.innerHTML = '<div class="callout info wd-check" role="note">Some saves could not be read, so Save Garage could not check whether your earlier clothing edit is missing.</div>';
+      return;
+    }
     const missing = r.status === 'missing';
     host.innerHTML = `<div class="callout ${missing ? 'danger' : 'info'} wd-check" role="alert"><div>
       <h2 class="h3">${missing ? 'Your earlier clothing edit isn’t in these saves' : 'Your earlier clothing edit is in another save'}</h2>
@@ -13377,7 +13398,7 @@
       const s = slotOf(S.slot), to = otherSlots(S.state, s).map(x => x.file).filter(f => S.copyTo[f]);
       if (!to.length) { toast('Pick at least one save to copy to.'); return; }
       S.copyBusy = true; renderPending();
-      api('/api/copy-edits', {from: s.file, to, edits: draftList(draftOf(s.file))}).then(out => {
+      api('/api/copy-edits', {from: s.file, to, edits: draftList(draftOf(s.file)), selectionId: S.state.selectionId}).then(out => {
         let copied = 0, left = 0;
         for (const [f, r] of Object.entries(out.results || {})) {
           if (r.error || !r.count) { left += (r.skipped || []).length; continue; }
