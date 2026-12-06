@@ -790,6 +790,28 @@ def make_asav(jsav, keys, slot, version=X.XBOX, container=None, original=None, t
     return X.encode(bytes(jsav), head, keys, version)
 
 
+def newest(asav, jsav, keys, now=None):
+    """1.52.0: an edited save for VIctory or Whiplash (Xbox format), dated now, never earlier than its own time + 1, so
+    it is the newest save the game lists: Continue loads the newest (encsave.py), and the time a save keeps from the
+    game's first write made an edited save older than any save made after it (presidentsdaughter, 6 Dec 2026: her
+    edited Autosave kept the time of the save she opened, and the saves the game wrote after the import were from an
+    older, unedited state). Only the time, the header checksum and the integrity trailer change; the encrypted save
+    stays as it is. The result is decoded again and must give jsav back. An unchanged save isn't passed here: it goes
+    back as the game wrote it."""
+    h = X.parse_header(asav)
+    X.check_story_header(h, len(asav))
+    if h.version != X.XBOX or len(asav) != h.end:
+        raise PlatformError('platform_not_xbox', 'version %d' % h.version)
+    when = max(int(time.time() if now is None else now), h.time + 1)
+    head = bytearray(asav[:X.HDR])
+    struct.pack_into('<Q', head, X.OFF_TIME, when)
+    out = X._seal(head, asav[X.HDR:h.end - X.TAG], X._need(keys))
+    back, bh = X.decode(out, keys)
+    if back != bytes(jsav) or (bh.version, bh.slot, bh.time, bh.title) != (X.XBOX, h.slot, when, h.title):
+        raise PlatformError('xbox_verify_failed', 'the dated container does not give the save back')
+    return out
+
+
 def ps5_container(asav, jsav, keys, now=None):
     """The save file as a PS5 keeps it inside a save image (sdimg_...), for a tool that mounts the image on a jailbroken
     PS5 and replaces the file in it, such as Garlic Manager: the encrypted container, not the decrypted JSAV. asav is a

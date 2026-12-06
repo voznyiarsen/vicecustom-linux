@@ -14,8 +14,19 @@ WHAT WAS FOUND (1.51.0)
   look record is a look the game applies again, so a hair edit can bring such a piercing back into view, and one with
   no wardrobe row stays on. That is the likeliest cause; it isn't proven on a console.
 
+WHERE THE STRAY PIERCINGS ARE (1.52.0, presidentsdaughter: "facial piercings and one stuck on her head", 6 Dec 2026)
+  Her own game-written saves hold one: 'Right Helix & Tragus Set (Gold & Diamond)' 8875e24c in her base look 3db5f65a
+  and in 2750d0b2, the two looks with her hair and her head, with no wardrobe row and not in the outfit she has on, so the
+  game's wardrobe can't take it off. Across the 77 distinct saves on the development machine, each piercing of hers
+  outside the saved outfits and the outfit she has on, and not marked worn, sits in such a look (38) or is an earring
+  of one of the game's own story outfits (33, left alone). Nothing else holds one: not RPGData (her make-up), not the kit
+  variation list, not the inventory. 1.51.0's repair already reaches those looks; 1.52.0 also reaches a look with her
+  head kit (HEADS) that storyhair skips (two styles, an odd hair kit), taking out only the piercing and leaving its hair.
+  Make-up she has on is not a piercing and stays: it is a group of face kits in her base look and RPGData's MakeupKit
+  (the Remove button takes out only the shop's inventory rows); the salon changes it.
+
 WHAT IT CHANGES ({'lucia': {'repair': true}}, through storyhair.apply, before any story hairstyle in the same edit)
-  Only Lucia's own game records that hold a hair kit (storyhair's records: never a saved outfit, never Jason):
+  Only Lucia's own game records that hold a hair kit or her head kit (never a saved outfit, never Jason):
   * a piercing kit (an item-catalogue piercing, or a garment whose internal name is garment_s01_piercing...) that is not
     in the outfit she has on (her ActiveOutfitSlot record) and not marked worn in her wardrobe is taken out of the
     record ('removed');
@@ -42,6 +53,10 @@ import storyhair as H
 
 FEATURE = 'lookrepair'
 PIERCING = re.compile(r'^garment_s01_piercing')
+# Her head kit (player_story000_00_head_fr1_lat_000_m_eyes, GTA6 wardrobe research outfit-kits.json): every look of hers
+# that holds it is her face and body, never an outfit. In the 77 distinct saves scanned on 6 Dec 2026 every look with
+# hair holds it, and no outfit does.
+HEADS = frozenset({0x9b098d4e})
 
 
 def is_piercing(h):
@@ -67,6 +82,18 @@ def _entry(t, who):
     return mine[0]
 
 
+def _face_only(t, ra, slot):
+    """1.52.0: a look storyhair skips (two styles, an odd hair kit) as (slot, None, None, None) when it is one of hers
+    with a key and a list of kits, so a face look among them still loses a stray piercing (its hair is never touched
+    here); None for a saved outfit or a look that can't be read that far."""
+    if slot is None or slot in H.OUTFIT_SLOTS or t[ra] != ord('{'):
+        return None
+    rm = {k: (vs, ve) for k, vs, ve in fl.members(t, ra)}
+    if H.K_KITS not in rm or t[rm[H.K_KITS][0]] != ord('['):
+        return None
+    return slot, None, None, None
+
+
 def plan(t, inv_txt, who='lucia'):
     """[(record slot, (start, end) of its kits list text, the new text, [(kit, state, 'removed' | 'base')])], records
     with nothing to fix left out."""
@@ -82,29 +109,32 @@ def plan(t, inv_txt, who='lucia'):
     recs, active = [], set()
     for ra, _ in fl.elements(t, m[H.K_SAVED][0]):
         try:
-            r = H._record(t, ra)
-        except fl.FeatureError:
-            continue                                       # a look storyhair skips: not touched here either
+            r, hair_ok = H._record(t, ra), True
+        except fl.FeatureError as e:
+            r, hair_ok = _face_only(t, ra, getattr(e, 'slot', None)), False   # 1.52.0: a face look storyhair skips
         if r is None:
             continue
         rm = {k: (vs, ve) for k, vs, ve in fl.members(t, ra)}
         kits = [(t[ka:kz], H.KIT.fullmatch(t[ka:kz])) for ka, kz in fl.elements(t, rm[H.K_KITS][0])]
         if r[0] == act:
             active |= {int(k.group(1), 16) for _, k in kits if k}
-        if r[1] or r[2] or r[3]:                           # a record with her hair
-            recs.append((r[0], rm[H.K_KITS], kits))
+        names = {int(k.group(1), 16) for _, k in kits if k}
+        if (hair_ok and (r[1] or r[2] or r[3])) or names & HEADS:     # a record with her hair, or her face (1.52.0)
+            recs.append((r[0], rm[H.K_KITS], kits, hair_ok))
     out = []
-    for slot, (va, vz), kits in recs:
+    for slot, (va, vz), kits, hair_ok in recs:
         keep, changes = [], []
         for text, k in kits:
             h, st = (int(k.group(1), 16), int(k.group(2), 16)) if k else (None, None)
             if k and is_piercing(h) and h not in active and h not in worn:
                 changes.append((h, st, 'removed'))
-            elif k and h in H.STYLE_IDS and st != H.BASE:
+            elif k and hair_ok and h in H.STYLE_IDS and st != H.BASE:
                 changes.append((h, st, 'base'))
                 keep.append(text[:-len(b'%08x"}}' % 0)] + b'%08x"}}' % H.BASE)
             else:
                 keep.append(text)
+        if changes and not hair_ok and any(k is None for _, k in kits):
+            continue                                       # a skipped look with a kit not in the game's form: as before
         if changes:
             if any(k is None for _, k in kits):            # a record to change holding a kit not in the game's form
                 raise fl.FeatureError('look_layout', '%08x' % slot)

@@ -163,11 +163,24 @@ class PlatformApi(unittest.TestCase):
         base = P.SAVES + P.container_folder('SARC0003') + '/v3/'
         self.assertEqual(got[base + '0'], self.xbox)
         # edited: the editor's save, the rest of the profile kept, settings and storage left to VIctory
+        self.assertFalse(out['summary']['dated'])
+        self.assertEqual(out['summary']['time'], X.parse_header(self.xbox).time)
         edited = self.save_edit(st, 4321)
+        before = int(time.time())
         out, data = self.export(st, target='victory')
         got = entries_of(data)
         self.assertFalse(out['summary']['unchanged'])
         self.assertEqual(X.decode(got[base + '0'], KEYS)[0], edited)
+        # 1.52.0: dated now, so the game lists it as the newest save; the README says how to check the import ran
+        h = X.parse_header(got[base + '0'])
+        self.assertTrue(out['summary']['dated'])
+        self.assertGreaterEqual(h.time, before)
+        self.assertGreater(h.time, X.parse_header(self.xbox).time)
+        self.assertEqual(X.read_save_game_header(got[base + '1'])['time'], h.time)
+        readme = got[P.README].decode('utf-8')
+        self.assertIn('backup before import', readme)
+        self.assertIn('Load Game and load this save (SARC0003, "(Test) Slam Dunk")', readme)
+        self.assertNotIn('\u2014', readme)
         auto = P.SAVES + P.container_folder('SARC0015') + '/v3/0'
         self.assertEqual(got[auto], self.auto)
         self.assertIn(P.SAVES + P.container_folder('Player') + '/v41/0', got)
