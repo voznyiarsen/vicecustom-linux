@@ -4813,5 +4813,16 @@
 "Asia": "آسيا",
 "Korea": "كوريا",
 "Region not known": "المنطقة غير معروفة",
-"Game copy:": "نسخة اللعبة:"
+"Game copy:": "نسخة اللعبة:",
+"Remove the Mud Club merch ({0})": "إزالة بضائع Mud Club ({0})",
+"Keep the Mud Club merch": "الإبقاء على بضائع Mud Club",
+"The Mud Club merch is what the merch stall in Thrillbillies sells, and nothing else in the game gives it.": "بضائع Mud Club هي ما يبيعه كشك البضائع في Thrillbillies، ولا شيء آخر في اللعبة يعطيها.",
+"Remove it before that mission so the stall has an outfit to sell you.": "أزلها قبل تلك المهمة ليجد الكشك زيًا يبيعه لك.",
+"After that mission, it takes out the ones you bought there too.": "بعد تلك المهمة، يزيل أيضًا ما اشتريته هناك.",
+"Save Garage never removes clothing the story gives you, because the game won’t give it again and a later mission may need it.": "لا يزيل Save Garage أبدًا الملابس التي تعطيك إياها القصة، لأن اللعبة لن تعطيها مرة أخرى وقد تحتاجها مهمة لاحقة.",
+"It also keeps garments being worn and garments in a saved outfit.": "ويبقي أيضًا الملابس التي يرتديها الشخص والملابس الموجودة في زي محفوظ.",
+"Clothing removed (Lucia)": "أُزيلت ملابس (Lucia)",
+"Clothing removed (Jason)": "أُزيلت ملابس (Jason)",
+"Items removed (Lucia)": "أُزيلت عناصر (Lucia)",
+"Items removed (Jason)": "أُزيلت عناصر (Jason)"
 }

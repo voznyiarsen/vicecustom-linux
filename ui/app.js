@@ -4406,6 +4406,13 @@
     const all = [...(r?.all || [])], remove = Object.values(r?.pick || {}).filter(p => !all.includes(p.owner));
     return {...(all.length ? {all} : {}), ...(remove.length ? {remove} : {})};
   };
+  // the Review panel's lines for both (1.53.0, issue #129: they were counted and saved but not listed), named as the
+  // engine's log names them; a character's "remove all" counts what the engine offers for it
+  const rmReview = r => ['lucia', 'jason'].map(k => [k, Object.values(r || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
+    .map(([k, n]) => ({label: `Items removed (${whoName(k)})`, value: '', newValue: n}));
+  const rcReview = (r, file) => ['lucia', 'jason'].map(k => [k, r?.all?.includes(k) ? S.items[file]?.removableClothing?.[k]?.count || 'all'
+    : Object.values(r?.pick || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
+    .map(([k, n]) => ({label: `Clothing removed (${whoName(k)})`, value: '', newValue: n}));
   const fiCount = f => (Array.isArray(f) ? f.length : 0);           // characters whose inventory is staged for repair (fixInventory draft)
   // guns that will be there after the edit: owned, picked here as weapons, or picked on the Ammo tab
   function wdGuns(file, who) {
@@ -4703,7 +4710,10 @@
   // "Remove owned clothing" (1.52.0, issue #129; engine removeclothes.py, staged as a removeClothing edit; experimental):
   // take garments back out of a character's wardrobe, all of them or the ones ticked, for a save where every garment was
   // added and a mission now has nothing to give or sell (Thrillbillies' Mud Club merch stall). The engine never offers
-  // story garments, worn ones or ones in a saved outfit; how many it keeps is said under the list.
+  // garments the story gives, worn ones or ones in a saved outfit; how many it keeps is said under the list. 1.53.0
+  // (issue #129, TempleKa): the Mud Club stall's garments are story garments the story only sells, so the engine offers
+  // them again (rc.shop.mudstall), and "Remove the Mud Club merch" ticks just those (TempleKa's idea). The rc- actions
+  // have their own branch in the click handler (onRemoveClothes): inside the wd- one they were never reached.
   const RC_PAGE = 120;
   function wdRemoveClothes(s, who) {
     const rc = S.items[s.file]?.removableClothing?.[who];
@@ -4714,6 +4724,7 @@
     const shown = list.slice(0, W.rcLimit || RC_PAGE);
     const picked = Object.values(r.pick || {}).filter(p => p.owner === who).length;
     const k = rc.kept || {}, keptN = (k.story || 0) + (k.worn || 0) + (k.outfit || 0) + (k.other || 0);
+    const mud = rc.shop?.mudstall || [], mudOn = mud.length && mud.every(id => r.pick?.[`${who}:${id}`]);
     const rows = all ? '' : `<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search owned clothing" aria-label="Search owned clothing" value="${esc(W.rcQ || '')}" data-rc-q></span></div>
         <ul class="rc-list">${shown.map(e => `<li><label class="check"><input type="checkbox" data-act="rc-pick" data-who="${who}" data-item="${esc(e.id)}" ${r.pick?.[`${who}:${e.id}`] ? 'checked' : ''}><span data-no-i18n>${esc(e.name)}${e.sub ? ` <small>${esc(e.sub)}</small>` : ''}</span></label></li>`).join('')}</ul>
         ${list.length > shown.length ? `<div class="row"><button class="btn small quiet" type="button" data-act="rc-more">Show more (${nf.format(list.length - shown.length)} left)</button></div>` : ''}`;
@@ -4723,8 +4734,29 @@
           ? `Keep ${whoName(who)}’s clothing`
           : `Remove all of ${whoName(who)}’s clothing (${nf.format(rc.count)})`}</button>
           ${!all && picked ? `<span class="note">${picked === 1 ? '1 garment ticked' : `${nf.format(picked)} garments ticked`}</span>` : ''}</div>
+        ${mud.length && !all ? `<div class="row"><button class="btn${mudOn ? ' quiet' : ''}" type="button" data-act="rc-mudstall" data-who="${who}" aria-pressed="${!!mudOn}">${ic(mudOn ? 'restore' : 'trash')}${mudOn
+          ? 'Keep the Mud Club merch' : `Remove the Mud Club merch (${nf.format(mud.length)})`}</button></div>
+        <p class="note">The Mud Club merch is what the merch stall in Thrillbillies sells, and nothing else in the game gives it. Remove it before that mission so the stall has an outfit to sell you. After that mission, it takes out the ones you bought there too.</p>` : ''}
         ${rows}
-        <p class="note">${keptN ? `${keptN === 1 ? '1 garment stays' : `${nf.format(keptN)} garments stay`}: Save Garage never removes story garments, garments being worn or garments in a saved outfit.` : 'Save Garage never removes story garments, garments being worn or garments in a saved outfit.'} Not tested on a PS5 yet.</p></div>`;
+        <p class="note">${keptN ? `${keptN === 1 ? '1 garment stays' : `${nf.format(keptN)} garments stay`}: ` : ''}Save Garage never removes clothing the story gives you, because the game won’t give it again and a later mission may need it. It also keeps garments being worn and garments in a saved outfit. Not tested on a PS5 yet.</p></div>`;
+  }
+  // the rc- actions (Remove owned clothing): all of a character's, one garment ticked, the Mud Club merch, Show more
+  function onRemoveClothes(a, b) {
+    const s = slotOf(S.slot);
+    if (!s || !WDX) return;
+    const d = draftOf(s.file), who = b.dataset.who;
+    if (a === 'rc-more') { S.wd.rcLimit = (S.wd.rcLimit || RC_PAGE) + RC_PAGE; wdRender(true); return; }
+    if (!['lucia', 'jason'].includes(who)) return;
+    const r = d.removeClothes ||= {all: [], pick: {}};
+    r.all ||= []; r.pick ||= {};
+    if (a === 'rc-all') r.all = r.all.includes(who) ? r.all.filter(w => w !== who) : [...r.all, who];
+    else if (a === 'rc-pick') { const k = `${who}:${b.dataset.item}`; if (r.pick[k]) delete r.pick[k]; else r.pick[k] = {owner: who, item: b.dataset.item}; }
+    else if (a === 'rc-mudstall') {
+      const ids = S.items[s.file]?.removableClothing?.[who]?.shop?.mudstall || [], on = ids.length && ids.every(id => r.pick[`${who}:${id}`]);
+      for (const id of ids) { const k = `${who}:${id}`; if (on) delete r.pick[k]; else r.pick[k] = {owner: who, item: id}; }
+    }
+    if (!rcCount(r)) delete d.removeClothes;
+    wdRender(true);
   }
   // "Make added weapon variants equippable": a weapon variant (an edition, character or reward kit) that Save Garage
   // 1.44.0 or earlier added shows under Progress > Weapons > Variants but the weapon locker won't equip it, because its
@@ -12189,6 +12221,7 @@
     const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
       .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.count !== 0 ? [{label: 'Weapon variants made equippable', value: '', newValue: S.items[s.file]?.variantStates?.count || 'all'}] : [])
+      .concat(rmReview(d.removeItems), rcReview(d.removeClothes, s.file))
       .concat(shReview(d.storyHair, s.file))
       .concat(ttReview(d.tattoos, s.file))
       .concat((d.fixInventory || []).map(k => { const R = S.items[s.file]?.invRepair?.characters?.find(x => x.key === k);
@@ -12787,6 +12820,7 @@
     if (a.startsWith('cons-')) { onCons(a, b); return; }
     if (a.startsWith('mammo-')) { onMissingAmmo(a, b); return; }
     if (a.startsWith('of-')) { onOutfits(a, b); return; }
+    if (a.startsWith('rc-')) { onRemoveClothes(a, b); return; }
     if (a.startsWith('eq-')) { onEquip(a, b); return; }
     if (a.startsWith('oe-')) { onOutfitEditor(a, b); return; }
     if (a.startsWith('osh-')) { onShare(a, b); return; }
@@ -12867,16 +12901,6 @@
         wdRender(true);
         return;
       }
-      if (a === 'rc-all' || a === 'rc-pick') {    // Remove owned clothing: all of a character's, or one garment ticked
-        const who = b.dataset.who, r = d.removeClothes ||= {all: [], pick: {}};
-        r.all ||= []; r.pick ||= {};
-        if (a === 'rc-all') r.all = r.all.includes(who) ? r.all.filter(w => w !== who) : [...r.all, who];
-        else { const k = `${who}:${b.dataset.item}`; if (r.pick[k]) delete r.pick[k]; else r.pick[k] = {owner: who, item: b.dataset.item}; }
-        if (!rcCount(r)) delete d.removeClothes;
-        wdRender(true);
-        return;
-      }
-      if (a === 'rc-more') { W.rcLimit = (W.rcLimit || RC_PAGE) + RC_PAGE; wdRender(true); return; }
       if (a === 'wd-remove-shops') {              // stage or unstage removing a character's shop cosmetics (hair, make-up, tattoos)
         const who = b.dataset.who, rem = S.items[s.file]?.removable?.[who];
         if (rem && rem.count) {

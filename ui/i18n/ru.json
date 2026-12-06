@@ -4813,5 +4813,16 @@
 "Asia": "Азия",
 "Korea": "Корея",
 "Region not known": "Регион неизвестен",
-"Game copy:": "Версия игры:"
+"Game copy:": "Версия игры:",
+"Remove the Mud Club merch ({0})": "Убрать атрибутику Mud Club ({0})",
+"Keep the Mud Club merch": "Оставить атрибутику Mud Club",
+"The Mud Club merch is what the merch stall in Thrillbillies sells, and nothing else in the game gives it.": "Атрибутику Mud Club продаёт ларёк в Thrillbillies, и больше ничто в игре её не выдаёт.",
+"Remove it before that mission so the stall has an outfit to sell you.": "Убери её до этого задания, чтобы ларьку было что тебе продать.",
+"After that mission, it takes out the ones you bought there too.": "После этого задания убирается и то, что ты там купил.",
+"Save Garage never removes clothing the story gives you, because the game won’t give it again and a later mission may need it.": "Save Garage никогда не убирает одежду, которую выдаёт сюжет: игра не выдаст её снова, а она может понадобиться в более позднем задании.",
+"It also keeps garments being worn and garments in a saved outfit.": "Надетая одежда и одежда из сохранённого образа тоже остаются.",
+"Clothing removed (Lucia)": "Одежда убрана (Lucia)",
+"Clothing removed (Jason)": "Одежда убрана (Jason)",
+"Items removed (Lucia)": "Предметы убраны (Lucia)",
+"Items removed (Jason)": "Предметы убраны (Jason)"
 }

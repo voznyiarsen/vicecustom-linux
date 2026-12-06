@@ -4813,5 +4813,16 @@
 "Asia": "Asia",
 "Korea": "Corea",
 "Region not known": "Región desconocida",
-"Game copy:": "Versión del juego:"
+"Game copy:": "Versión del juego:",
+"Remove the Mud Club merch ({0})": "Quitar los recuerdos del Mud Club ({0})",
+"Keep the Mud Club merch": "Conservar los recuerdos del Mud Club",
+"The Mud Club merch is what the merch stall in Thrillbillies sells, and nothing else in the game gives it.": "Los recuerdos del Mud Club son lo que vende el puesto de recuerdos de Thrillbillies, y nada más en el juego los da.",
+"Remove it before that mission so the stall has an outfit to sell you.": "Quítalos antes de esa misión para que el puesto tenga un conjunto que venderte.",
+"After that mission, it takes out the ones you bought there too.": "Después de esa misión, también quita los que compraste allí.",
+"Save Garage never removes clothing the story gives you, because the game won’t give it again and a later mission may need it.": "Save Garage nunca quita la ropa que te da la historia, porque el juego no la vuelve a dar y una misión posterior puede necesitarla.",
+"It also keeps garments being worn and garments in a saved outfit.": "También conserva las prendas que se llevan puestas y las de un conjunto guardado.",
+"Clothing removed (Lucia)": "Ropa quitada (Lucia)",
+"Clothing removed (Jason)": "Ropa quitada (Jason)",
+"Items removed (Lucia)": "Objetos quitados (Lucia)",
+"Items removed (Jason)": "Objetos quitados (Jason)"
 }

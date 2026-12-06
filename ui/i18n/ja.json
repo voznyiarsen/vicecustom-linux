@@ -4813,5 +4813,16 @@
 "Asia": "アジア",
 "Korea": "韓国",
 "Region not known": "地域不明",
-"Game copy:": "ゲームの版："
+"Game copy:": "ゲームの版：",
+"Remove the Mud Club merch ({0})": "Mud Clubグッズを削除（{0}）",
+"Keep the Mud Club merch": "Mud Clubグッズを残す",
+"The Mud Club merch is what the merch stall in Thrillbillies sells, and nothing else in the game gives it.": "Mud ClubグッズはThrillbilliesのグッズ売り場で売られている服で、ゲーム内のほかの場所では手に入りません。",
+"Remove it before that mission so the stall has an outfit to sell you.": "売り場で衣装を買えるように、そのミッションの前に削除してください。",
+"After that mission, it takes out the ones you bought there too.": "そのミッションの後は、そこで買ったものも削除されます。",
+"Save Garage never removes clothing the story gives you, because the game won’t give it again and a later mission may need it.": "Save Garageはストーリーでもらう服を削除しません。ゲームはそれを再びくれず、後のミッションで必要になることがあるためです。",
+"It also keeps garments being worn and garments in a saved outfit.": "着ている服と保存した衣装の服も残します。",
+"Clothing removed (Lucia)": "服を削除（Lucia）",
+"Clothing removed (Jason)": "服を削除（Jason）",
+"Items removed (Lucia)": "アイテムを削除（Lucia）",
+"Items removed (Jason)": "アイテムを削除（Jason）"
 }
