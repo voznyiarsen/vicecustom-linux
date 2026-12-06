@@ -223,7 +223,7 @@ RED TAG (Discord "Jugular gifted", 1 and 3 Dec 2026: "can't customize because of
 
 POLICE LOOK (add with "police": true; Neon Tide's method, GPL-3.0-or-later; garagepolice.py has the details)
   The patrol car's parts (light bar where it has one, markings, police parts) under the model's NORMAL spec, item and
-  configuration, parked in a garage spot as any added car: offered for the Tempesta and the '19 Buffalo, the two
+  configuration, parked in a garage spot as any added car: offered for the Tempesta and the '19 Buffalo (and the Lowline: below), the two
   models Neon Tide read a patrol car's part list for. Neon Tide tried this on a PS5: delivered, takes fuel, can be
   modded. Its other way, the police build (the record naming <model>_police_spec), was delivered and driven but takes
   no fuel and no mods, and its row item is a guess for most models, so it isn't offered. Tested by Save Garage on the
@@ -251,6 +251,14 @@ POLICE LOOK (add with "police": true; Neon Tide's method, GPL-3.0-or-later; gara
   before Randy's Mamba mission went into a mod shop with no tracker message, and so did the police '19 Buffalo and
   Tempesta of an end-of-story save once "untrack" took their trackers out. The owner's 1.45.0 PS5 test reported both
   cars modded; which mod shop or mod was tried isn't recorded.
+
+  THE POLICE LOWLINE (pull request #132 by NexusRisen, 1.52.0): the third police look, the same way with another
+  source. Neon Tide read no patrol list for it; its list in garagepolice is the 159 parts of the street patrol Lowline
+  a game-written save of the owner's holds (garagedata.DONORS, under lowline_police_spec), word for word and in order,
+  written under the NORMAL spec lowline_base_spec and its item, less the integrated tracker word (158 parts). No save
+  holds a Lowline under its base spec, so _police_build takes a donor under <model>_police_spec only when the model's
+  row item is vehiclespec_<model>_base_spec_item. Tested on a PS5 by NexusRisen (his report on the pull request, built
+  on 1.51.0): delivered, takes fuel, and an auto body shop customised it. Not tested on the owner's PS5.
 
 POLICE VARIANTS (add with "police": true and "variant": "<key>"; 1.50.0. Since 1.51.0, the owner's decision, no longer
   only with "experimental": true: every police and emergency look in the Police & emergency section is added with
@@ -309,6 +317,27 @@ POLICE VARIANTS (add with "police": true and "variant": "<key>"; 1.50.0. Since 1
   picker's catalogue has no preset of garagepolicevariants.BY_PRESET or BY_KEY (its generator leaves the Valiant
   Tempesta out, and _standout_build refuses one), and tests/test_garage_police_variants.py checks that no preset is
   offered twice (standout.BY_PRESET among the tables).
+
+LIGHTS AND SIREN ("sirens": [{"key", "bar"}] for a parked car, or "siren": {"bar"} on a police add; pull request #132
+  by NexusRisen, 1.52.0; EXPERIMENTAL, NOT TESTED ON A PS5: only with "experimental": true)
+  Swaps a police car's roof light bar part for another of the five the game's own police and emergency configurations
+  use (garagepolice.ROOF_BARS), or takes it out ("bar": null, a bare roof), in its place among the record's words,
+  every other word kept in order, never a tracker word more. Only on a model with a police spec whose record is
+  already a patrol car's (both POLICE_MARKERS or a roof light bar part: _siren_ok), parked in a garage spot; never a
+  civilian build (bad_request). Each bar is in at least one configuration of the game, but on other models: what the
+  game draws when a model gets a bar none of its own configurations uses, and whether its lights still work, is not
+  known. The police markers themselves (POLICE_MARKERS, unnamed parts) are not offered: what they do in the game isn't
+  known, and read() names a police look by them. Written and checked as MODS is (_write_record_edits, every other
+  record unchanged, each read back). Parked cars' edits name one save's record ids, so a copy leaves them out.
+
+OWNERS ("owners": [{"key", "owner"}] for a parked car, or "owner" on an add; pull request #132 by NexusRisen, 1.52.0;
+  EXPERIMENTAL, NOT TESTED ON A PS5: only with "experimental": true)
+  The vehicle row's Owners column (V_OWNER): joaat player_jason, player_lucia, or 0 (shared), the three values the game
+  writes for cars in garage spots (20 game-written saves on the development machine: 13 garaged rows Jason's, 15
+  Lucia's, 68 shared, and 4 holding -1, which is never written over). What the game does with a value changed by an
+  editor is not known (which character sees or can take the car out). Only for a car parked in a garage spot, not
+  impounded (read_only otherwise; read() says ownerEdit), changed in place with every other column and row checked.
+  An add's "owner" is written in its new row (not on an edition car). Edits of parked cars aren't copied to another save.
 
 STANDOUT VEHICLES (add with "standout": "<preset>", only with "experimental": true; pull request #92 by DKSus17, 1.51.0)
   The game's standout looks of ordinary cars, 54 of them, from DKSus17's research: standoutdata.py, generated by
@@ -530,6 +559,8 @@ LEDGER_CAP = 100
 PROPERTY_STORAGE, IMPOUND_STORAGE, EXCLUSIVE = J('property_storage'), J('property_storage_impound'), J('vehicle_storage_exclusive')
 VEHICLE_STORAGE_PERSONAL, VEHICLE_STORAGE_POOL = J('vehicle_storage_personal'), 0xd74179c5
 OWNER_JASON, OWNER_LUCIA = J('player_jason'), J('player_lucia')
+OWNER_MAP = {'jason': OWNER_JASON, 'lucia': OWNER_LUCIA}
+OWNER_LABEL = {0: 'Shared', OWNER_JASON: 'Jason', OWNER_LUCIA: 'Lucia'}
 # ScriptVehicleTracking (39f9d084): $0x45a134ec wraps five lists that name a vehicle by its SerialNumber ($0xfc9de891).
 # How the game itself empties each one (167 decrypted saves read, 3 Dec 2026; pull request #86): DROP lists lose the
 # entry (0e889caa, the personal vehicles, holds 1 or 2 and never a 0 serial; e2508dec, the world positions, 1 to 5),
@@ -1698,6 +1729,229 @@ def _mods_for_build(mh, d, pairs):
     return d2, [(item, slot, False) for item, slot in add]
 
 
+def _owner_val(raw):
+    """A character registration for "owner" (OWNERS in the module notes): 'jason', 'lucia', or None/'' for shared (0)."""
+    if raw is None or raw == '':
+        return 0
+    if isinstance(raw, str) and raw.lower() in OWNER_MAP:
+        return OWNER_MAP[raw.lower()]
+    raise fl.FeatureError('bad_request')
+
+
+def _plan_owners(req, v):
+    """The cars whose V_OWNER (character registration: Jason, Lucia, or Shared 0) to update: [(row, old, new)]."""
+    if not req['owners']:
+        return []
+    plan = []
+    for e in req['owners']:
+        if e['kind'] == 'guid':
+            r = v['by_guid'].get(e['val'])
+            if r is None or r['list'] != 2:
+                raise fl.FeatureError('stale_item')
+        else:
+            hits = [x for x in v['vehicles'] if x['cols'][V_KEY] & M32 == e['val']]
+            if not hits:
+                raise fl.FeatureError('stale_item')
+            if len(hits) != 1:
+                raise fl.FeatureError('record_shared')
+            r = hits[0]
+        # OWNERS: only a car parked in a garage spot (not a character's personal car in storage, not an impounded one),
+        # and only from a value the game writes there (0, Jason, Lucia), never over another one (some rows hold -1)
+        if not r['cols'][V_PROP] or (r['cols'][V_PARK] & M32) not in SPOT_INDEX or r['cols'][V_IMPOUND] \
+                or (r['cols'][V_OWNER] & M32) not in OWNER_LABEL:
+            raise fl.FeatureError('read_only')
+        old = r['cols'][V_OWNER]
+        new = _s32(e['owner'])
+        if old != new:
+            plan.append((r, old, new))
+    return plan
+
+
+def _write_owners(t, v, plan):
+    """Update V_OWNER in place for each planned vehicle row, verifying every other row and column is unchanged."""
+    k = b'"%s":' % K_VEH.encode()
+    for r, old, new in plan:
+        vs = t.index(k, money._main(t, 0)) + len(k)
+        cols = {kk: a for kk, a, _z in fl.members(t, vs)}
+        if tuple(cols) != VEH_COLUMNS:
+            raise fl.FeatureError('garage_layout')
+        t = fl.typed_set(t, cols[V_OWNER], r['pos'], _tok(old), _tok(new))
+    v2 = _view(t)
+    want = {r['guid']: new for r, _old, new in plan}
+    if len(v2['rows']) != len(v['rows']):
+        raise fl.FeatureError('verify_failed')
+    for a, b in zip(v['rows'], v2['rows']):
+        if a['list'] != b['list'] or a['guid'] != b['guid'] or a['parent_guid'] != b['parent_guid'] or a['item'] != b['item'] \
+                or a['slot'] != b['slot']:
+            raise fl.FeatureError('verify_failed')
+        if a['list'] == 2:
+            exp = dict(a['cols'], **({V_OWNER: want[a['guid']]} if a['guid'] in want else {}))
+            if b['cols'] != exp:
+                raise fl.FeatureError('verify_failed')
+        elif (a['qty'], a['eq']) != (b['qty'], b['eq']):
+            raise fl.FeatureError('verify_failed')
+    if v2['items'] != v['items'] or v2['parents'] != v['parents']:
+        raise fl.FeatureError('verify_failed')
+    return t, v2
+
+
+def _siren_spec(raw):
+    """A roof light bar choice (LIGHTS AND SIREN in the module notes): {'bar': one of gp.ROOF_BARS as 8 hex digits, or
+    None for no bar}."""
+    if not isinstance(raw, dict) or set(raw) != {'bar'}:
+        raise fl.FeatureError('bad_request')
+    b = raw['bar']
+    if b is None or b == '':
+        return {'bar': None}
+    bh = _hexid(b, 'bad_request')
+    if bh not in gp.ROOF_BAR_BY_HASH:
+        raise fl.FeatureError('bad_request')
+    return {'bar': bh}
+
+
+def _siren_ok(mh, words):
+    """True when a record may have its roof light bar changed (LIGHTS AND SIREN): a model with a police spec whose
+    record is already a patrol car's (both POLICE_MARKERS, or a roof light bar part). Never a civilian build."""
+    w = set(words or ())
+    return mh in gp.POLICE_MODEL_HASHES and (set(gp.POLICE_MARKERS) <= w or bool(w & set(gp.ROOF_BAR_BY_HASH)))
+
+
+def _siren_words(words, spec):
+    """A record's part words with its roof light bar set to spec['bar'] (in the old bar's place, else at the end; None:
+    no bar), every other word kept in its order; never a tracker word more (TRACKERS)."""
+    new = list(words)
+    idx = next((i for i, w in enumerate(new) if w in gp.ROOF_BAR_BY_HASH), None)
+    new = [w for w in new if w not in gp.ROOF_BAR_BY_HASH]
+    if spec['bar'] is not None:
+        new.insert(idx if idx is not None and idx <= len(new) else len(new), spec['bar'])
+    if set(new) & set(TRACKER_WORDS) - set(words):
+        raise fl.FeatureError('verify_failed')
+    return new
+
+
+def _siren_for_build(d, spec, mh):
+    """An added car's build (a police look or variant) with its roof light bar changed (LIGHTS AND SIREN)."""
+    if not spec:
+        return d
+    words = _build_words(d)
+    if not _siren_ok(mh, words):
+        raise fl.FeatureError('bad_request')
+    new = _siren_words(words, spec)
+    if new == words:
+        return d
+    if set(new) & set(TRACKER_WORDS):
+        raise fl.FeatureError('verify_failed')
+    if d.get('kind') == 'stock':
+        return dict(d, parts_hex=struct.pack('<%dI' % len(new), *new).hex(), words=len(new),
+                    bytes=d['bytes'] + 4 * (len(new) - len(words)))
+    raw, crc = record_set_words(bytes.fromhex(d['hex']), new)
+    return dict(d, hex=raw.hex(), crc=crc, words=len(new), bytes=len(raw))
+
+
+def _car_sirens(v, recs, cars=None):
+    """{vehicle row GUID: state} for changing the roof light bar of a parked police car (LIGHTS AND SIREN;
+    EXPERIMENTAL): why is None when it can be changed ('not_police' for any other car)."""
+    cars = _plates(v, recs) if cars is None else cars
+    by_item = {m['item']: m for m in MODELS.values()}
+    out = {}
+    for r in v['vehicles']:
+        car = cars.get(r['guid']) or {'key': None, 'index': None, 'why': 'layout'}
+        m = by_item.get(r['item'])
+        why = None if car['why'] in (None, 'no_plate') else car['why']
+        st = {'key': car['key'], 'index': car['index'], 'model': m['hash'] if m else None, 'why': why, 'words': None,
+              'bar': None}
+        out[r['guid']] = st
+        if why is not None:
+            continue
+        raw = _record_raw(recs[car['index']])
+        words = record_words(raw) if raw is not None else None
+        if words is None:
+            st['why'] = 'layout'
+            continue
+        st['words'] = list(words)
+        if not _siren_ok(st['model'], words) or (r['cols'][V_PARK] & M32) not in SPOT_INDEX or not r['cols'][V_PROP]:
+            st['why'] = 'not_police'
+            continue
+        st['bar'] = next((w for w in words if w in gp.ROOF_BAR_BY_HASH), None)
+    return out
+
+
+def _siren_view(st):
+    """read()'s view of a parked police car's roof light bar, or None when it can't be changed."""
+    if not st or st['why'] is not None:
+        return None
+    bar = st['bar']
+    return {'bar': fl.hexid(bar) if bar is not None else None,
+            'barName': gp.ROOF_BAR_BY_HASH[bar] if bar is not None else None}
+
+
+def _apply_sirens(b, req):
+    """Change the roof light bar of parked police cars in place (LIGHTS AND SIREN; EXPERIMENTAL), checked as MODS is:
+    only the records named change, and each reads back with the words planned."""
+    s = fl.Save(b)
+    v = _view(s.text(SEC_INV))
+    vt = s.text(SEC_VEH)
+    try:
+        whole = fl.payload(vt, SEC_VEH)
+        old = whole[K_RECORDS]
+        if not isinstance(old, list):
+            raise ValueError
+    except (KeyError, ValueError, TypeError, money.SaveError):
+        raise fl.FeatureError('garage_layout')
+    state = _car_sirens(v, old)
+    plan = []
+    for e in req['sirens']:
+        hits = [r for r in v['vehicles'] if r['cols'][V_KEY] & M32 == e['key']]
+        if not hits:
+            raise fl.FeatureError('stale_item')
+        if len(hits) != 1:
+            raise fl.FeatureError('record_shared')
+        r = hits[0]
+        st = state[r['guid']]
+        if st['why'] is not None:
+            raise fl.FeatureError('read_only')
+        new_words = _siren_words(st['words'], e['spec'])
+        if new_words != st['words']:
+            plan.append({'guid': r['guid'], 'row': r, 'state': st, 'words': new_words, 'spec': e['spec']})
+    if not plan:
+        return b, []
+    sets = [{'index': p['state']['index'], 'words': p['words']} for p in plan]
+    vt2, edited = _write_record_edits(vt, old, [], [], sets=sets)
+    whole2 = fl.payload(vt2, SEC_VEH)
+    expect = list(old)
+    for idx, (raw_bytes, crc) in edited.items():
+        expect[idx] = dict(old[idx], **{K_REC_CRC: _s32(crc) if old[idx][K_REC_CRC] < 0 else crc,
+                                        K_REC_BYTES: {'$content': 'char_array', '$data': list(raw_bytes)}})
+    if whole2[K_RECORDS] != expect or set(edited) != {x['index'] for x in sets} or \
+            {k: x for k, x in whole2.items() if k != K_RECORDS} != {k: x for k, x in whole.items() if k != K_RECORDS}:
+        raise fl.FeatureError('verify_failed')
+    s.set_text(SEC_VEH, vt2)
+    out = s.build()
+    s2 = fl.Save(out)
+    v2 = _view(s2.text(SEC_INV))
+    recs2 = fl.payload(s2.text(SEC_VEH), SEC_VEH)[K_RECORDS]
+    after = _car_sirens(v2, recs2)
+    for p in plan:
+        st2 = after.get(p['guid'])
+        if st2 is None or st2['words'] is None or list(st2['words']) != list(p['words']):
+            raise fl.FeatureError('verify_failed')
+    log = []
+    for p in plan:
+        r, st = p['row'], p['state']
+        cont = v['by_guid'][v['by_guid'][r['parent_guid']]['parent_guid']]
+        mh = st['model']
+        old_bar = gp.ROOF_BAR_BY_HASH[st['bar']] if st['bar'] in gp.ROOF_BAR_BY_HASH else 'none'
+        new_bar_h = next((w for w in p['words'] if w in gp.ROOF_BAR_BY_HASH), None)
+        new_bar = gp.ROOF_BAR_BY_HASH[new_bar_h] if new_bar_h in gp.ROOF_BAR_BY_HASH else 'none'
+        log.append({'what': 'garage', 'step': 'sirens', 'model': fl.hexid(mh) if mh is not None else None,
+                    'key': st['key'], 'experimental': True, 'tested': False,
+                    'label': 'Roof light bar (experimental): %s (%s, spot %d)' % (
+                        model_label(mh) if mh is not None else st['key'],
+                        property_label(v['by_guid'][cont['parent_guid']]['item']), SPOT_INDEX[r['slot']] + 1),
+                    'from': old_bar, 'to': new_bar})
+    return out, log
+
+
 def _write_record_edits(t, recs, plates, upgrades, drops=(), sets=()):
     """Apply plate changes, upgrade word appends, tracker word removals (drops: {'index', 'words'}, REMOVE TRACKER)
     and/or whole word lists (sets: {'index', 'words'}, MODS) in place to existing records in the Vehicles section."""
@@ -1805,7 +2059,7 @@ def _choice(choice):
     if set(choice) & UPGRADE_KEYS_TOP:
         raise fl.FeatureError('not_supported_yet')
     if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'remove', 'replace', 'untag', 'untrack', 'tracker', 'experimental',
-                      'autosave', 'mods'}:
+                      'autosave', 'mods', 'sirens', 'owners'}:
         raise fl.FeatureError('bad_request')
     # untrack: the record ids of parked cars whose tracker to take out (REMOVE TRACKER, _plan_untrack)
     untrack_raw = choice.get('untrack')
@@ -1894,6 +2148,47 @@ def _choice(choice):
         mods.append({'key': key, 'set': _mod_set(x['set'])})
     if mods and not exp:
         raise fl.FeatureError('experimental_only')
+    # sirens: the roof light bar of parked police cars (LIGHTS AND SIREN in the module notes), EXPERIMENTAL only
+    sirens_raw = choice.get('sirens')
+    sirens_raw = [] if sirens_raw is None else sirens_raw
+    if not isinstance(sirens_raw, list):
+        raise fl.FeatureError('bad_request')
+    sirens = []
+    for x in sirens_raw:
+        if not isinstance(x, dict) or set(x) != {'key', 'bar'}:
+            raise fl.FeatureError('bad_request')
+        key = _hexid(x['key'], 'bad_request')
+        if not key or any(e['key'] == key for e in sirens):
+            raise fl.FeatureError('bad_request')
+        sirens.append({'key': key, 'spec': _siren_spec({'bar': x['bar']})})
+    if sirens and not exp:
+        raise fl.FeatureError('experimental_only')
+    # owners: the character a parked car is registered to (OWNERS in the module notes), EXPERIMENTAL only
+    owners_raw = choice.get('owners')
+    owners_raw = [] if owners_raw is None else owners_raw
+    if not isinstance(owners_raw, list):
+        raise fl.FeatureError('bad_request')
+    owners, owner_seen = [], set()
+    for x in owners_raw:
+        if not isinstance(x, dict) or set(x) != {'key', 'owner'}:
+            raise fl.FeatureError('bad_request')
+        raw_k = x['key']
+        if isinstance(raw_k, str) and _GUID.fullmatch(raw_k):
+            kind, val = 'guid', int(_GUID.fullmatch(raw_k).group(1), 16)
+            if not val:
+                raise fl.FeatureError('bad_request')
+            tid = 'guid:%016x' % (val & M64)
+        else:
+            kind, val = 'key', _hexid(raw_k, 'bad_request')
+            if not val:
+                raise fl.FeatureError('bad_request')
+            tid = fl.hexid(val)
+        if tid in owner_seen:
+            raise fl.FeatureError('bad_request')
+        owner_seen.add(tid)
+        owners.append({'kind': kind, 'val': val, 'owner': _owner_val(x['owner'])})
+    if owners and not exp:
+        raise fl.FeatureError('experimental_only')
     adds = choice.get('add')
     props = choice.get('properties')
     adds = [] if adds is None else adds
@@ -1920,7 +2215,7 @@ def _choice(choice):
             raise fl.FeatureError('bad_request')
         if set(a) & UPGRADE_KEYS_ADD:
             raise fl.FeatureError('not_supported_yet')
-        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate', 'police', 'variant', 'standout', 'mods'}:
+        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate', 'police', 'variant', 'standout', 'mods', 'siren', 'owner'}:
             raise fl.FeatureError('bad_request')
         mh = _hexid(a['model'], 'bad_request')
         if mh not in MODELS:
@@ -1939,6 +2234,13 @@ def _choice(choice):
         police = a.get('police', False)
         if not isinstance(police, bool):
             raise fl.FeatureError('bad_request')
+        aowner = _owner_val(a.get('owner'))
+        if aowner:
+            # OWNERS: a character's registration on an added car, EXPERIMENTAL only, not on an edition car
+            if not exp:
+                raise fl.FeatureError('experimental_only')
+            if edition:
+                raise fl.FeatureError('bad_request')
         variant = _variant_of(a, mh, police, exp)
         if police:
             # the police look (POLICE LOOK in the module notes): a patrol car's parts on the normal car, Neon Tide's
@@ -1977,8 +2279,15 @@ def _choice(choice):
             if edition or record == 'none' or 'standout' in a:
                 raise fl.FeatureError('bad_request')
             _check_mods(mh, amods)
+        asiren = _siren_spec(a['siren']) if a.get('siren') is not None else None
+        if asiren:
+            # LIGHTS AND SIREN on an added car: EXPERIMENTAL, and only on a police look or variant (its build's words)
+            if not exp:
+                raise fl.FeatureError('experimental_only')
+            if not police or edition or record == 'none' or 'standout' in a:
+                raise fl.FeatureError('bad_request')
         pick = {'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate, 'police': police,
-                'variant': variant, 'mods': amods}
+                'variant': variant, 'mods': amods, 'siren': asiren, 'owner': aowner}
         if 'standout' in a:
             # a Standout Vehicle (STANDOUT VEHICLES in the module notes): its generated recipe, checked here, before
             # anything in the request is written
@@ -2042,7 +2351,7 @@ def _choice(choice):
                         'police': police, 'variant': variant})
     return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave, 'plates': edits,
             'upgrades': upgrades, 'remove': remove, 'replace': replace, 'untag': untag, 'untrack': untrack, 'tracker': tracker,
-            'mods': mods}
+            'mods': mods, 'sirens': sirens, 'owners': owners}
 
 
 def _variant_of(a, mh, police, exp):
@@ -2212,7 +2521,10 @@ def _police_build(mh, variant=None):
         return None
     src = gs.STOCK.get(mh) or gd.DONORS.get(mh)
     spec = J(m['name'] + '_base_spec')
-    if src is None or src['spec'] & M32 != spec:
+    pol_spec = J(m['name'] + '_police_spec')
+    if src is None or src['spec'] & M32 not in (spec, pol_spec):
+        return None
+    if src['spec'] & M32 == pol_spec and m['item'] != J('vehiclespec_%s_base_spec_item' % m['name']):
         return None
     # with WRITE_TRACKERS on, what 1.49.0 left out of a police look: the marker and the advanced tracker, not the integrated
     # one; a variant (new in 1.50.0) never carries one
@@ -2221,7 +2533,8 @@ def _police_build(mh, variant=None):
             'words': len(words), 'bytes': 42 + 4 * len(words) + 12 + PLATE_LEN + 12, 'upgrades': (),
             'note': ('police look: the game\'s %s on the normal car (%s)' % (
                 v['label'], 'someasshole\'s data' if v['preset'] is not None else 'the game\'s vehicle data')) if v else
-            'police look: a patrol car\'s parts on the normal car (Neon Tide)',
+            'police look: a patrol car\'s parts on the normal car (%s)' % (
+                'street donor' if src['spec'] & M32 == pol_spec else 'Neon Tide'),
             'parts_hex': struct.pack('<%dI' % len(words), *words).hex()}
 
 
@@ -2255,7 +2568,8 @@ POLICE_GROUPS = ('police', 'sheriff_highway', 'slicktop', 'fire_ems', 'other')
 SHERIFF_HIGHWAY = frozenset()          # variant keys known to be a sheriff's or highway patrol look (none yet)
 # the two police looks, tested on the owner's PS5: 1.48.0, both arrive with the look and can be fuelled; 5 Dec 2026 (1.50.0),
 # a trackerless Police '19 Buffalo delivered and went into a mod shop, and Remove tracker on a police Tempesta worked
-POLICE_LOOK_PS5 = frozenset({0x1044926f, 0x36f2d2cf})
+# The Police Lowline (POLICE LOOK THE POLICE LOWLINE): NexusRisen's PS5 (pull request #132), not the owner's
+POLICE_LOOK_PS5 = frozenset({0x1044926f, 0x36f2d2cf, 0x57a536c6})
 
 
 def _police_group(kind, slicktop, key=None):
@@ -2791,10 +3105,10 @@ def _main_row(guid, parent_guid, item, slot, qty=1, eq=False):
     return {'list': 1, 'guid': guid, 'parent_guid': parent_guid, G: guid, I: item & M32, S: slot & M32, Q: qty, F: eq}
 
 
-def _vehicle_row(guid, parent_guid, item, slot, park, serial, key, bits, prop, preset):
+def _vehicle_row(guid, parent_guid, item, slot, park, serial, key, bits, prop, preset, owner=0):
     return {'list': 2, 'guid': guid, 'parent_guid': parent_guid, G: guid, I: item & M32, S: slot & M32, Q: 1, F: False,
             V_IMPOUND: 0, V_PARK: _s32(park), V_SERIAL: _s32(serial), V_B3: 0, V_A5: 0, V_KEY: _s32(key), V_BITS: bits,
-            V_OWNER: 0, V_PROP: _s32(prop), V_REPAIR: 0, V_PRESET: _s32(preset), V_X95: True, V_RADIO: 0}
+            V_OWNER: _s32(owner), V_PROP: _s32(prop), V_REPAIR: 0, V_PRESET: _s32(preset), V_X95: True, V_RADIO: 0}
 
 
 def _build(v, ctx, gives, adds, upgrades=()):
@@ -2847,6 +3161,10 @@ def _build(v, ctx, gives, adds, upgrades=()):
             if rec_src is None:
                 raise fl.FeatureError('mod_no_record')
             rec_src, mod_rows = _mods_for_build(mh, rec_src, a['mods'])
+        if a.get('siren'):                              # LIGHTS AND SIREN on an added police car (EXPERIMENTAL)
+            if rec_src is None:
+                raise fl.FeatureError('mod_no_record')
+            rec_src = _siren_for_build(rec_src, a['siren'], mh)
         block = guids.block(1 + len(child_specs) + len(mod_rows))
         gguid = g['row']['guid'] if g['row'] is not None else garage_guid[(g['pid'], g['ambient'])]
         # a serial of its own, never the build's configuration hash: no row of the owner's game-written saves has a
@@ -2858,7 +3176,7 @@ def _build(v, ctx, gives, adds, upgrades=()):
             key = _fresh32('sgarage/record/%08x/%d' % (mh, block[0] & M32), key_taken)
             records.append((key, rec_src, a['plate']))
         rows.append(_vehicle_row(block[0], gguid, MODELS[mh]['item'], SPOT[k], SPOT[k], serial, key,
-                                 PARKED_BITS if key else 0, g['pid'], preset))
+                                 PARKED_BITS if key else 0, g['pid'], preset, owner=a.get('owner', 0)))
         for idx, (item, slot_h, eq) in enumerate(child_specs, 1):
             if item in TRACKER_ITEMS and not WRITE_TRACKERS:
                 continue                                # TRACKERS: never written; its GUID stays unused, so the car's
@@ -3485,7 +3803,10 @@ def apply(b, choice):
     ...] (optional, REMOVE TRACKER: runs after remove and replace, before the rest), 'properties': {'give': [property ids], 'ledger':
     bool}, 'plates': [{'key': record id, 'from': the plate read() gave, 'to': text}], 'upgrades': [{'key': record id,
     'add': ['turbo' | 'transmission' | 'nitrous']}], 'mods': [{'key': record id, 'set': {slot: part hex | None}}]
-    (optional, experimental only: MODS; an add takes 'mods': {slot: part hex | None} too), 'remove': [car ...], 'replace': [{'key': car, 'model': hash,
+    (optional, experimental only: MODS; an add takes 'mods': {slot: part hex | None} too), 'sirens': [{'key': record id,
+    'bar': roof light bar hex | None}] (optional, experimental only: LIGHTS AND SIREN; a police add takes 'siren': {'bar'}),
+    'owners': [{'key': record id or 'guid:<16 hex>', 'owner': 'jason' | 'lucia' | None}] (optional, experimental only:
+    OWNERS; an add takes 'owner' too), 'remove': [car ...], 'replace': [{'key': car, 'model': hash,
     'record': 'auto' | 'donor' | 'none' (optional), 'plate': text (optional), 'police': bool (optional, the police
     look), 'variant': a police variant's key (optional, as for an add)}], 'experimental': bool,
     'autosave': bool (optional)} -> (new bytes, log).
@@ -3542,7 +3863,10 @@ def _apply(b, req):
     if req['mods']:                                     # the mods of parked cars (MODS; EXPERIMENTAL), in place
         b, mlog = _apply_mods(b, req)
         log += mlog
-    if not req['add'] and not req['give'] and not req['plates'] and not req['upgrades'] and not req['untag']:
+    if req['sirens']:                                   # the roof light bar of parked police cars (EXPERIMENTAL)
+        b, slog = _apply_sirens(b, req)
+        log += slog
+    if not req['add'] and not req['give'] and not req['plates'] and not req['upgrades'] and not req['untag'] and not req['owners']:
         return b, log
     s = fl.Save(b)
     t = s.text(SEC_INV)
@@ -3561,12 +3885,22 @@ def _apply(b, req):
                         'label': 'Red tag cleared: %s (%s, spot %d)' % (model_label(mh) if mh is not None else fl.hexid(r['item']),
                                                                        property_label(v['by_guid'][cont['parent_guid']]['item']),
                                                                        SPOT_INDEX[r['slot']] + 1)})
+    owners_plan = _plan_owners(req, v)
+    if owners_plan:
+        t, v = _write_owners(t, v, owners_plan)
+        s.set_text(SEC_INV, t)
+        for r, old, new in owners_plan:
+            mh = next((m['hash'] for m in MODELS.values() if m['item'] == r['item']), None)
+            log.append({'what': 'garage', 'step': 'owner', 'model': fl.hexid(mh) if mh is not None else None,
+                        'key': fl.hexid(r['cols'][V_KEY]) if r['cols'][V_KEY] else 'guid:%016x' % (r['guid'] & M64),
+                        'from': OWNER_LABEL.get(old & M32, fl.hexid(old)), 'to': OWNER_LABEL.get(new & M32, fl.hexid(new)),
+                        'label': 'Registered character: %s' % (model_label(mh) if mh is not None else fl.hexid(r['item']))})
     ctx = _context(s, v)
     gives, adds = _plan(req, v, ctx)
     plates = _plan_plates(req, s, v)
     upgrades = _plan_upgrades(req, s, v)
     if not gives and not adds and not plates and not upgrades:
-        return (s.build() if untag else b), log
+        return (s.build() if (untag or owners_plan) else b), log
     rows, records, objects = _build(v, ctx, gives, adds, upgrades)
     if len(v['items']) + len(rows) > ITEM_BUDGET and rows:
         raise fl.FeatureError('item_limit')
@@ -3795,8 +4129,9 @@ def read(b):
             ups = _upgrades(v, recs_list, cars)
             trackers = _car_trackers(v, recs_list)
             car_mods = _car_mods(v, recs_list, cars)
+            car_sirens = _car_sirens(v, recs_list, cars)
         except (KeyError, ValueError, TypeError, money.SaveError):
-            recs_list, cars, ups, trackers, car_mods = [], {}, {}, {}, {}
+            recs_list, cars, ups, trackers, car_mods, car_sirens = [], {}, {}, {}, {}, {}
         rec_by_id = {}
         for i, rec in enumerate(recs_list):
             if isinstance(rec, dict) and isinstance(rec.get(K_REC_ID), int):
@@ -3880,7 +4215,13 @@ def read(b):
                              # shop item under the car for it
                              'modEdit': r['guid'] in car_mods and car_mods[r['guid']]['why'] is None,
                              'modWhy': (car_mods.get(r['guid']) or {'why': 'layout'})['why'],
-                             'mods': _mods_view(car_mods.get(r['guid']))})
+                             'mods': _mods_view(car_mods.get(r['guid'])),
+                             'sirenEdit': r['guid'] in car_sirens and car_sirens[r['guid']]['why'] is None,
+                             'sirenWhy': (car_sirens.get(r['guid']) or {'why': 'layout'})['why'],
+                             'siren': _siren_view(car_sirens.get(r['guid'])),
+                             # OWNERS: a car in a garage spot whose registration is one the game writes there
+                             'ownerEdit': bool(r['cols'][V_PROP]) and (r['cols'][V_PARK] & M32) in SPOT_INDEX
+                             and not r['cols'][V_IMPOUND] and ow in OWNER_LABEL})
             if mh is not None:
                 mod_models.add(mh)
         out['vehicles'] = vehicles
@@ -3948,6 +4289,8 @@ def read(b):
     # this payload small)
     out['mods'] = dict(mod_catalogue(sorted(mod_models)),
                        addModels=[c['model'] for c in cat if not c['noRecord'] and not c['edition'] and gmods.slots(int(c['model'], 16))])
+    out['sirens'] = {'experimental': True, 'tested': False,
+                     'options': [{'hash': fl.hexid(h), 'name': name} for h, name in gp.ROOF_BARS]}
     out['policeLooks'] = police_looks()                  # the Police & emergency section (POLICE AND EMERGENCY SECTION)
     # the Experimental special-vehicle set, in a fixed curated order: only the ones that still have a donor record, each
     # flagged with whether a PS5 has shown it. The UI offers these on their own, never mixed into the normal car list.
