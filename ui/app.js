@@ -6982,7 +6982,7 @@
       ${c.leftovers ? `<p class="note of-leftovers">${c.leftovers === 1 ? 'One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.'
         : esc(`${nf.format(c.leftovers)} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.`)} Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).</p>` : ''}
       ${viewBar}
-      <div class="wd3-view-body">${view === 'story' ? ofStory(s, c) : view === 'slots' ? (slots || `<div class="of-slots"><h4>Your outfit slots</h4>${empty('No outfit slots are in use yet.', 'hanger')}</div>`) : readyView + ofModded(s, c)}</div>`;
+      <div class="wd3-view-body">${view === 'story' ? ofStory(s, c) : view === 'slots' ? (slots || `<div class="of-slots"><h4>Your outfit slots</h4>${empty('No outfit slots are in use yet.', 'hanger')}</div>`) : `${readyView}${ofModded(s, c)}`}</div>`;
   }
   // ---- Story outfits (1.53.0, outfits.py STORY OUTFITS): the game's own story and mission looks of the character,
   // built from the game's outfit data as the PS5-tested Overnight Charges and Coming Home are (src 'game'). Grouped by
