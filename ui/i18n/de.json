@@ -4518,5 +4518,9 @@
 "Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "Meist ist das Zurückschicken nicht fertig geworden, die automatische Synchronisierung von PS Plus hat eine ältere Kopie zurückgespielt, oder ein anderer Spielstand (zum Beispiel einer von jemand anderem) hat ihn ersetzt.",
 "To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "So behebst du es: Öffne diesen Download unter „Frühere Downloads“ und schick seinen bearbeiteten Spielstand zurück, oder mach die Änderung noch einmal an dem Spielstand, den du spielst. Lade diesen Spielstand dann über „Spiel laden“, nicht mit „Fortsetzen“.",
 "If you put the original back on purpose, you can ignore this.": "Wenn du das Original absichtlich zurückgespielt hast, kannst du das hier ignorieren.",
-"Hide this": "Ausblenden"
+"Hide this": "Ausblenden",
+"Allow more than {0} (experimental)": "Mehr als {0} erlauben (experimentell)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "Über {0} werden die Einzahlungen in größeren Beträgen vorgemerkt, jeder über der Hälfte deines BuckMe-Limits, weiterhin in höchstens {1} Einträgen.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "Das Spiel lehnt Einzahlungen über der Hälfte des BuckMe-Limits oder mehr als {0} Einträge eventuell ab.",
+"Keep a copy of your save.": "Behalte eine Kopie deines Spielstands."
 }

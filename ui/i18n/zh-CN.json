@@ -4521,5 +4521,9 @@
 "Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "通常是发回没有完成、PS Plus 自动同步放回了较旧的副本，或者另一个存档（比如别人的存档）替换了它。",
 "To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "解决方法：在“之前的下载”中打开那次下载并发回其中修改过的存档，或者在你玩的存档上重新修改一次。然后从“读取游戏”读取那个存档，不要用“继续”。",
 "If you put the original back on purpose, you can ignore this.": "如果你是故意放回原版的，可以忽略这条提示。",
-"Hide this": "隐藏"
+"Hide this": "隐藏",
+"Allow more than {0} (experimental)": "允许超过 {0}（实验性）",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "超过 {0} 的部分会以更大的金额排队存入，每笔都超过你 BuckMe 限额的一半，条目仍最多 {1} 条。",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "游戏可能会拒绝超过 BuckMe 限额一半的存款，或超过 {0} 条的条目。",
+"Keep a copy of your save.": "请保留一份存档副本。"
 }

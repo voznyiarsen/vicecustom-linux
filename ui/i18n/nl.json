@@ -4518,5 +4518,9 @@
 "Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "Meestal is het terugsturen niet afgemaakt, heeft automatisch synchroniseren van PS Plus een oudere kopie teruggezet, of heeft een andere savegame (bijvoorbeeld een van iemand anders) hem vervangen.",
 "To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "Zo los je het op: open die download onder Eerdere downloads en stuur de bewerkte savegame terug, of doe de wijziging opnieuw op de savegame die je speelt. Laad die savegame daarna via Load Game, niet met Continue.",
 "If you put the original back on purpose, you can ignore this.": "Heb je het origineel expres teruggezet, dan kun je dit negeren.",
-"Hide this": "Verbergen"
+"Hide this": "Verbergen",
+"Allow more than {0} (experimental)": "Meer dan {0} toestaan (experimenteel)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "Boven {0} worden de stortingen in grotere bedragen in de wachtrij gezet, elk meer dan de helft van je BuckMe-limiet, nog steeds in hoogstens {1} posten.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "De game kan stortingen boven de helft van de BuckMe-limiet of meer dan {0} posten weigeren.",
+"Keep a copy of your save.": "Bewaar een kopie van je savegame."
 }

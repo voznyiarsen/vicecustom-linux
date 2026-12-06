@@ -4518,5 +4518,9 @@
 "Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "보통은 되돌려 보내기가 끝나지 않았거나, PS Plus 자동 동기화가 예전 사본을 되돌렸거나, 다른 세이브(예: 다른 사람의 세이브)로 바뀐 경우예요.",
 "To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "고치려면 ‘이전 다운로드’에서 그 다운로드를 열어 편집한 세이브를 다시 보내거나, 지금 플레이하는 세이브에서 다시 편집하세요. 그다음 그 세이브를 ‘Continue’(이어하기)가 아니라 ‘Load Game’(불러오기)에서 불러오세요.",
 "If you put the original back on purpose, you can ignore this.": "일부러 원본을 되돌렸다면 이 내용은 무시해도 돼요.",
-"Hide this": "숨기기"
+"Hide this": "숨기기",
+"Allow more than {0} (experimental)": "{0} 초과 허용(실험적)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "{0}을(를) 넘는 금액은 BuckMe 한도의 절반보다 큰 금액으로 나뉘어 대기열에 들어가며, 항목은 여전히 최대 {1}개입니다.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "게임이 BuckMe 한도의 절반을 넘는 입금이나 {0}개를 넘는 항목을 거부할 수 있습니다.",
+"Keep a copy of your save.": "세이브 파일의 사본을 보관하세요."
 }
