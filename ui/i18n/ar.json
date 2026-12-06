@@ -4648,5 +4648,13 @@
 "Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.": "فتح كل الملابس للاثنين يختار كل قطعة ملابس لـ Lucia ولـ Jason، لا شيء غير ذلك؛ والأزياء موجودة في الأزياء المحفوظة.",
 "Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here.": "النقد في المحفظة ومدخرات العائلة برصيد 0 لا تُحفظ في ملف الحفظ، لذلك لا تظهر هنا.",
 "An empty bank account or bed stash can be filled below (experimental).": "يمكن ملء حساب مصرفي أو مخبأ سرير فارغ أدناه (تجريبي).",
-"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "نقود مخبأة في مخبأ ملجئك، حتى ${0} موزعة على {1} مخابئ."
+"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "نقود مخبأة في مخبأ ملجئك، حتى ${0} موزعة على {1} مخابئ.",
+"Send, export or close": "إرسال أو تصدير أو إغلاق",
+"This saves the outfit together with your other edits, the same as the bar at the bottom of the page.": "يحفظ هذا الزي مع تعديلاتك الأخرى، مثل الشريط أسفل الصفحة تمامًا.",
+"Imported into Outfit {0}. Check it, then press Save edits to this save.": "تم الاستيراد إلى الزي {0}. راجعه ثم اضغط «حفظ التعديلات في ملف الحفظ هذا».",
+"You can still put it in, then change it in the Outfit editor. Save edits to this save stays off until the check passes.": "لا يزال بإمكانك وضعه ثم تغييره في محرر الأزياء. يبقى «حفظ التعديلات في ملف الحفظ هذا» معطلًا حتى ينجح الفحص.",
+"Nothing is saved yet: it goes into the Outfit editor, where Save edits to this save writes it after the same check as any outfit.": "لم يُحفظ شيء بعد: يذهب الزي إلى محرر الأزياء، حيث يكتبه «حفظ التعديلات في ملف الحفظ هذا» بعد الفحص نفسه الذي يمر به أي زي.",
+"Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.": "التجارب المعلَّمة بـ«جرّبه» هي ما تُظهره ملفات الحفظ المكتملة 100%: جداول المقتنيات المعلَّمة كمعثور عليها دفعة واحدة (أهداف المسح تحت الماء وأهداف WAiNK، وغير المسمّاة، ومجموعات Kenton) وعدّادات مضبوطة دون مهام أو عمليات وراءها (المهام الاختيارية، عمليات العصابات). تجعل القائمة تُظهر 100% لكنها لا تفتح شيئًا: لا مكافآت ولا عناصر ولا عناصر مفتوحة معها.",
+"Confirmed in game, including on a save already past the story, where the activity normally can’t be started again.": "تم التأكد منه في اللعبة، بما في ذلك على ملف حفظ بعد انتهاء القصة، حيث لا يمكن عادةً بدء النشاط من جديد.",
+"The method was found by eversi1ver on a GTA forum, and Kumima wrote up the steps in issue #{0}.": "وجد eversi1ver هذه الطريقة في منتدى GTA، وكتب Kumima الخطوات في البلاغ #{0}."
 }

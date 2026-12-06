@@ -4651,5 +4651,13 @@
 "Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.": "“为两人解锁全部服装”只选择 Lucia 和 Jason 的每件服装，不选别的；服装套装在“已保存的服装”里。",
 "Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here.": "余额为 0 的钱包现金和家庭储蓄不会存在存档里，所以这里不显示。",
 "An empty bank account or bed stash can be filled below (experimental).": "空的银行账户或床下藏钱处可以在下面填入（实验性）。",
-"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "藏在安全屋藏钱处的现金，{1} 个藏钱处最多共 ${0}。"
+"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "藏在安全屋藏钱处的现金，{1} 个藏钱处最多共 ${0}。",
+"Send, export or close": "发送、导出或关闭",
+"This saves the outfit together with your other edits, the same as the bar at the bottom of the page.": "这会把服装和你的其他修改一起保存，和页面底部的栏一样。",
+"Imported into Outfit {0}. Check it, then press Save edits to this save.": "已导入到服装 {0}。检查一下，然后点“将修改保存到此存档”。",
+"You can still put it in, then change it in the Outfit editor. Save edits to this save stays off until the check passes.": "你仍然可以放进去，然后在服装编辑器中修改。检查通过之前，“将修改保存到此存档”保持不可用。",
+"Nothing is saved yet: it goes into the Outfit editor, where Save edits to this save writes it after the same check as any outfit.": "还没有保存任何内容：它会进入服装编辑器，在那里经过与任何服装相同的检查后，由“将修改保存到此存档”写入。",
+"Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.": "标有“试试”的实验性项目就是 100% 存档里显示的内容：一次性标记为已找到的收集品表（水下和 WAiNK 扫描目标、无名的那些、Kenton 的套组），以及背后没有任务或行动的计数（可选任务、帮派行动）。它们让清单显示 100%，但不会解锁任何东西：没有奖励、物品或解锁。",
+"Confirmed in game, including on a save already past the story, where the activity normally can’t be started again.": "已在游戏中确认，包括在已经通关剧情的存档上，那时这项活动通常无法再次开始。",
+"The method was found by eversi1ver on a GTA forum, and Kumima wrote up the steps in issue #{0}.": "这个方法是 eversi1ver 在一个 GTA 论坛上发现的，Kumima 在 issue #{0} 中写下了步骤。"
 }

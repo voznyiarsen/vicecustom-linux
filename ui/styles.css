@@ -1272,6 +1272,7 @@ button.w3e-wpic { cursor: pointer; }
 .w3e-save-bad { color: var(--sg-text-1) !important; font-weight: 600; }
 .w3e-save-bad .icon { color: var(--sg-sign-yellow-text) !important; }
 .w3e-save-acts { display: flex; gap: .5rem; flex-wrap: wrap; }
+.w3e-save-same { flex-basis: 100%; }   /* under the buttons: the editor's save and the page's save bar are one save */
 .w3e-save-acts .btn { min-height: 2.9rem; white-space: nowrap; }
 .w3e-save-acts .btn.primary { padding-inline: 1.4rem; }
 
@@ -2920,6 +2921,16 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 /* the Edit step for a save file: where it is from, then where it goes */
 .lf-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
 .lf-head > h2 { margin-inline-end: auto; }
+/* the box folds to its heading line (open by default on a computer, closed on a phone) */
+.lf-fold > summary { cursor: pointer; list-style: none; border-radius: var(--sg-radius-sm); }
+.lf-fold > summary::-webkit-details-marker { display: none; }
+.lf-fold > summary > .icon { width: 1.1rem; height: 1.1rem; flex: none; color: var(--sg-text-2); transition: transform var(--sg-dur-base) var(--sg-ease-out); }
+.lf-fold[open] > summary > .icon { transform: rotate(180deg); color: var(--sg-text-accent); }
+.lf-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 4px; }
+.lf-hint { color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.lf-fold[open] .lf-hint { display: none; }
+.lf-body { display: grid; gap: var(--sg-space-3); margin-top: var(--sg-space-3); }
+.lf-body > * { margin: 0; min-width: 0; }
 .plat-out { display: grid; gap: var(--sg-space-4); min-width: 0; }
 .plat-out > * { margin: 0; min-width: 0; }
 .plat-out .callout > div + div { margin-top: .35rem; }
@@ -2952,7 +2963,9 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .plat-pick { padding-inline: .7rem .8rem; gap: .5rem; min-width: 0; }
   .plat-pick .plat-tag .icon { display: none; }    /* the ring and the name are enough on a phone */
   .plat-pick .plat-tag { white-space: normal; overflow-wrap: anywhere; }
-  .lf-head > h2 { flex-basis: 100%; }
+  .lf-fold[open] .lf-head > h2 { flex-basis: 100%; }
+  .lf-fold:not([open]) .lf-head > h2 { font-size: 1.05rem; }
+  .local-file:has(.lf-fold:not([open])) { padding-block: var(--sg-space-3); }
   .plat-slot { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {

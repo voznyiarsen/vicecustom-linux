@@ -4648,5 +4648,13 @@
 "Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.": "「二人の服をすべてアンロック」は、LuciaとJasonの服をすべて選び、それ以外は選びません。衣装は「保存済みの衣装」にあります。",
 "Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here.": "残高0の財布の現金と家族の貯金はセーブデータに保存されないため、ここには表示されません。",
 "An empty bank account or bed stash can be filled below (experimental).": "空の銀行口座やベッドの隠し場所は、下で入れられます（実験的）。",
-"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "隠れ家の隠し場所にある現金。{1}か所の隠し場所に合計で最大${0}。"
+"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "隠れ家の隠し場所にある現金。{1}か所の隠し場所に合計で最大${0}。",
+"Send, export or close": "送信、書き出し、閉じる",
+"This saves the outfit together with your other edits, the same as the bar at the bottom of the page.": "衣装をほかの編集と一緒に保存します。ページ下部のバーと同じ保存です。",
+"Imported into Outfit {0}. Check it, then press Save edits to this save.": "衣装 {0} にインポートしました。確認してから「このセーブデータに編集を保存」を押してください。",
+"You can still put it in, then change it in the Outfit editor. Save edits to this save stays off until the check passes.": "それでも入れることはでき、その後衣装エディターで変更できます。チェックに通るまで「このセーブデータに編集を保存」は押せません。",
+"Nothing is saved yet: it goes into the Outfit editor, where Save edits to this save writes it after the same check as any outfit.": "まだ何も保存されていません。衣装エディターに入り、他の衣装と同じチェックの後で「このセーブデータに編集を保存」が書き込みます。",
+"Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.": "「試す」が付いた実験的な項目は、100%のセーブデータに見られるものです。まとめて発見済みにしたコレクションの表（水中とWAiNKのスキャン対象、名前のないもの、Kentonのセット）と、裏に依頼や作戦のないカウンター（任意の依頼、ギャングの作戦）です。チェックリストは100%になりますが、何も解放されません。報酬、アイテム、アンロックは付きません。",
+"Confirmed in game, including on a save already past the story, where the activity normally can’t be started again.": "ゲーム内で確認済みです。ストーリーを終えたセーブデータでも確認しました。通常はそのアクティビティを再び始められません。",
+"The method was found by eversi1ver on a GTA forum, and Kumima wrote up the steps in issue #{0}.": "この方法はeversi1verがGTAのフォーラムで見つけ、Kumimaがissue #{0}に手順をまとめました。"
 }
