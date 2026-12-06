@@ -3694,9 +3694,10 @@ def same_subnet(host):
 
 
 # ---------------- Xbox cloud saves: EXPERIMENTAL, Windows only (engine/xbox_cloud, by LotteWS; docs/API.md) ----------------
-# Tested on Xbox by players (LotteWS on a Series X, NeoK182, jays8043), not by us. The /api/xbox-cloud/ endpoints answer
-# this computer only (H._local_only), and state.xboxCloud (the Xbox account's gamertag and XUID, and local folders) goes
-# only to a page on this computer.
+# Tested on Xbox by players (LotteWS on a Series X, NeoK182, jays8043; Bruh Momentum, иииии on a Series X and mezy on a
+# Series S on Discord, 5-6 Dec 2026), not by us. The /api/xbox-cloud/ endpoints answer this computer only
+# (H._local_only), and state.xboxCloud (the Xbox account's gamertag and XUID, and local folders) goes only to a page on
+# this computer.
 _XBOX_CLOUD = None
 REQUEST = threading.local()                     # .loopback: whether the request being answered comes from this computer
 
