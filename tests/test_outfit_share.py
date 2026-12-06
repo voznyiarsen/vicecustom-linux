@@ -323,7 +323,7 @@ class Page_(unittest.TestCase):
            'This outfit is Jason’s, so it can’t go on Lucia: their clothes don’t fit each other. Switch to Jason to import it.',
            'This outfit is Lucia’s, so it can’t go on Jason: their clothes don’t fit each other. Switch to Lucia to import it.',
            'Switch to Jason', 'Switch to Lucia', 'This outfit passes the Outfit editor’s check.',
-           'Imported into Outfit {0}. Check it, then press Save outfit.']
+           'Imported into Outfit {0}. Check it, then press Save edits to this save.']
 
     def test_loaded_before_app_js(self):
         html = (ROOT / 'ui' / 'index.html').read_text('utf-8')

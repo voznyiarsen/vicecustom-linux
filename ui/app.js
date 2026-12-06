@@ -1739,15 +1739,19 @@
   // (with saves from other platforms: where it is from, then where it goes, PS5 first, each with its steps)
   const localPanel = s => {
     const p = S.state.platform, src = p?.source || 'ps5', at = p && p.kind !== 'download' && p.kind !== 'jsav';
-    return `<section class="panel local-file" aria-labelledby="lf-h">
-      <div class="lf-head"><h2 class="h3" id="lf-h">A save file on this computer</h2>${platTag(src)}${otherPlatform(src) ? riskTag('platform') : ''}</div>
+    // 1.52.0 (the owner: "not overwhelming"): on a phone the box took a whole screen before every section, so there it
+    // is one line that opens on tap; on a computer it starts open. Opened or closed by hand, it stays that way
+    const open = S.keep.localFile ?? !matchMedia('(max-width: 600px)').matches;
+    return `<section class="panel local-file" aria-labelledby="lf-h"><details class="lf-fold" data-keep="localFile" ${open ? 'open' : ''}>
+      <summary class="lf-head"><h2 class="h3" id="lf-h">A save file on this computer</h2>${platTag(src)}${otherPlatform(src) ? riskTag('platform') : ''}<span class="lf-hint">Send, export or close</span>${ic('chevron-down')}</summary>
+      <div class="lf-body">
       ${at ? `<p class="detail lf-from"><span>${kindText(p.kind, src)}</span>${p.fileName ? ` <span class="fn" data-no-i18n>${esc(p.fileName)}</span>` : ''}</p>` : ''}
       <p class="detail">${otherPlatform(src) ? 'You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.' : 'You’re editing a decrypted copy, without the PS5.'}</p>
       ${S.state.encrypted ? `${encPanel(s)}<details class="other-save" data-keep="encOther" ${S.keep.encOther ? 'open' : ''}><summary>${ic('chevron-down')}Other ways to use this save</summary>` : ''}
       <fieldset class="plat-dest"><legend>Where you’ll play it</legend><div class="plat-picks">${['ps5', ...XBOX_FORMAT].map(d => destPick('local', d, platState('local').dest)).join('')}</div></fieldset>
       <div class="plat-out" data-plat-out="local">${destBody('local')}</div>${S.state.encrypted ? '</details>' : ''}
       <div class="row"><button class="btn quiet" data-act="local-close">Close the file</button></div>
-      <div data-pick-msg>${pickNote()}</div></section>`;
+      <div data-pick-msg>${pickNote()}</div></div></details></section>`;
   };
 
   // ---- encrypted PS5 saves (engine/encsave.py; docs/API.md, "Encrypted PS5 saves"). EXPERIMENTAL. For a PS5 that can't
@@ -3692,7 +3696,8 @@
   }, {capture: true, passive: true});
   // the picker's categories, plain words with an icon each
   const W3E_TOP = [['tops', 'Tops', 'shirt'], ['bottoms', 'Bottoms', 'pants'], ['shoes', 'Shoes', 'shoe'], ['hats', 'Hats & masks', 'hat'],
-    ['glasses', 'Glasses', 'glasses'], ['jewellery', 'Jewellery', 'gem'], ['under', 'Underwear & swim', 'heart'], ['full', 'Full outfits', 'hanger'], ['other', 'Other', 'bag']];
+    ['glasses', 'Glasses', 'glasses'], ['jewellery', 'Jewellery', 'gem'], ['under', 'Underwear & swim', 'heart'], ['full', 'Full outfits', 'hanger'], ['other', 'Other', 'bag'],
+    ['npc', 'Worn by other characters', 'user']];   // 1.52.0: as under Clothing & style; a garment's own category keeps it too (w3eIn)
   // the subcategories: a garment's type word first (socks are shoes, a holster is other), then its body slot
   const W3E_SUBS = {
     tops: [['jackets', 'Jackets', /jacket|coat|blazer|bomber|parka|windbreaker|puffer|anorak/], ['gilets', 'Gilets', /gilet|vest/],
@@ -3723,6 +3728,10 @@
   }
   // {top: the picker's category, sub: its subcategory}
   function w3eCatOf(who, id) {
+    const e = WDX?.byId?.get(id);
+    return {...w3eCatOf1(who, id), npc: !!(e?.wb || e?.wm)};
+  }
+  function w3eCatOf1(who, id) {
     const g = w3dItem(who, id), t = w3eType(who, id), e = WDX?.byId?.get(id);
     let cat = W3E_EQUIP.test(t) ? 'equip' : /sock/.test(t) ? 'feet' : g ? W3E_SLOT_CAT[g.slot] || 'other' : W3E_WD_CAT[e?.cat] || 'other';
     if (cat === 'acc' && /belt/.test(t)) cat = 'equip';
@@ -3738,6 +3747,9 @@
     return {top, sub, type: t};
   }
   const w3eTopName = k => W3E_TOP.find(x => x[0] === k)?.[1] || 'Other';
+  // whether a picker item is in a category: its own (x.top), or Worn by other characters for a garment story characters
+  // wear in the game's own data (the catalogue's wb and wm, engine npcgarments.py), which has no subcategories
+  const w3eIn = (x, k) => x.top === k || (k === 'npc' && x.npc);
   const w3eKindName = (who, id) => { const k = w3eCatOf(who, id); return k.sub !== 'more' && W3E_SUB_NAME[k.sub] ? W3E_SUB_NAME[k.sub] : w3eTopName(k.top); };
   // a name a person reads: no hash in it (the hash is under Advanced options)
   const w3eNice = (name, who, id) => String(name || '').replace(/\s*\(?0x[0-9a-f]{6,8}\)?/ig, '').trim() || w3eKindName(who, id);
@@ -3902,7 +3914,7 @@
   function w3ePicker(who, c, kits, readOnly, allow = false, sel = '') {
     const all = w3eItems(who, c), worn = new Set(kits.map(k => k[0]));
     const ok = id => w3dWritable(c, who, id), m3 = !!S.models3d?.manifest?.web3d;
-    if (W3E.cat !== 'all' && !all.some(x => x.top === W3E.cat)) { W3E.cat = 'all'; W3E.sub = 'all'; }
+    if (W3E.cat !== 'all' && !all.some(x => w3eIn(x, W3E.cat))) { W3E.cat = 'all'; W3E.sub = 'all'; }
     // the search (ui/garmentsearch.js): every word, in any order, in the name (in the page's language or English), the
     // colour or the category; plurals, accents and case don't count
     const m = window.SGSearch?.compile(W3E.q) || {words: W3E.q.trim().toLowerCase().split(/\s+/).filter(Boolean), test: () => 1};
@@ -3911,12 +3923,12 @@
     const hits = all.filter(x => score.has(x));
     // 1.52.0 preview: typing "fishnets" with Tops open showed 0 matches and a button to search everything. A search just
     // typed that finds nothing in the open category goes to Everything; a category picked after it still shows its own
-    if (W3E.typed && words.length && W3E.cat !== 'all' && hits.length && !hits.some(x => x.top === W3E.cat && (W3E.sub === 'all' || x.sub === W3E.sub))) {
+    if (W3E.typed && words.length && W3E.cat !== 'all' && hits.length && !hits.some(x => w3eIn(x, W3E.cat) && (W3E.sub === 'all' || x.sub === W3E.sub))) {
       W3E.cat = 'all'; W3E.sub = 'all'; w3eRemember();
     }
     W3E.typed = false;
-    const inCat = x => W3E.cat === 'all' || x.top === W3E.cat;
-    const subs = W3E.cat === 'all' ? [] : [...new Set(all.filter(inCat).map(x => x.sub))]
+    const inCat = x => W3E.cat === 'all' || w3eIn(x, W3E.cat);
+    const subs = W3E.cat === 'all' || W3E.cat === 'npc' ? [] : [...new Set(all.filter(inCat).map(x => x.sub))]
       .sort((a, b) => (a === 'more') - (b === 'more') || (W3E_SUB_NAME[a] || '').localeCompare(W3E_SUB_NAME[b] || ''));
     if (W3E.sub !== 'all' && !subs.includes(W3E.sub)) W3E.sub = 'all';
     const items = hits.filter(x => inCat(x) && (W3E.sub === 'all' || x.sub === W3E.sub));
@@ -3934,9 +3946,9 @@
     const listKey = [who, sel, W3E.cat, W3E.sub, words.join(' '), GNL.lang].join('|'), was = W3E.order?.key === listKey ? W3E.order.at : null;
     tiles.sort(was ? (a, b) => (was.get(a.x.model) ?? 1e9) - (was.get(b.x.model) ?? 1e9) || byRank(a, b) : byRank);
     W3E.order = {key: listKey, at: new Map(tiles.map((k, i) => [k.x.model, i]))};
-    const wornIn = k => all.some(x => worn.has(x.id) && x.top === k);
+    const wornIn = k => all.some(x => worn.has(x.id) && w3eIn(x, k));
     const count = n => `<span class="w3e-n" data-no-i18n>${nf.format(n)}</span>`;
-    const catBtn = (k, l, i, on) => { const n = tilesOf(k === 'all' ? hits : hits.filter(x => x.top === k));
+    const catBtn = (k, l, i, on) => { const n = tilesOf(k === 'all' ? hits : hits.filter(x => w3eIn(x, k)));
       return `<button type="button" class="w3e-catb${on ? ' is-on' : ''}${n ? '' : ' is-none'}" data-act="w3e-cat" data-k="${k}" aria-pressed="${on}">${ic(i)}<span>${esc(l)}</span>${count(n)}${k !== 'all' && wornIn(k) ? `<span class="w3e-dot" title="${esc(T('Something worn is in here'))}"></span>` : ''}</button>`; };
     const subN = k => tilesOf(hits.filter(x => inCat(x) && (k === 'all' || x.sub === k)));
     const tile = k => {
@@ -3969,7 +3981,7 @@
         <button type="button" class="btn small quiet w3e-pick-undo" data-act="oe-undo" ${undo ? '' : 'disabled'} title="${esc(T('Undo the last change'))}">${ic('restore')}<span>Undo</span></button></div>
       <search class="finder w3e-search"><span class="search">${ic('search')}<input type="search" class="in" data-w3e="q" aria-label="${esc(T('Search clothes'))}" aria-describedby="w3e-search-help" placeholder="${esc(T('Search clothes, like “bunny” or “boots”'))}" value="${esc(W3E.q)}" autocomplete="off" spellcheck="false" enterkeyhint="search"></span>
         <span class="vh" id="w3e-search-help">${esc(T('Searches the names, colours and categories. Escape clears it.'))}</span></search>
-      <div class="w3e-cats" role="group" aria-label="${esc(T('Categories'))}">${catBtn('all', 'Everything', 'grid', W3E.cat === 'all')}${W3E_TOP.filter(([k]) => all.some(x => x.top === k)).map(([k, l, i]) => catBtn(k, l, i, W3E.cat === k)).join('')}</div>
+      <div class="w3e-cats" role="group" aria-label="${esc(T('Categories'))}">${catBtn('all', 'Everything', 'grid', W3E.cat === 'all')}${W3E_TOP.filter(([k]) => all.some(x => w3eIn(x, k))).map(([k, l, i]) => catBtn(k, l, i, W3E.cat === k)).join('')}</div>
       ${subs.length > 1 ? `<div class="w3e-subs" role="group" aria-label="${esc(T('Show only'))}">${[['all', `All ${w3eTopName(W3E.cat).toLowerCase()}`], ...subs.map(k => [k, k === 'more' ? 'Other' : W3E_SUB_NAME[k] || 'Other'])].map(([k, l]) => `<button type="button" class="w3e-chip${W3E.sub === k ? ' is-on' : ''}" data-act="w3e-sub" data-k="${k}" aria-pressed="${W3E.sub === k}"><span>${esc(l)}</span> ${count(subN(k))}</button>`).join('')}</div>` : ''}
       ${readOnly ? `<p class="w3e-ro">${ic('info')}<span>${esc(`Pick one of ${whoName(who)}’s outfits above to change clothes. What is worn now can’t be changed here.`)}</span></p>` : ''}
       ${skel || (shown.length ? `<ul class="w3e-tiles" aria-label="${esc(T('Clothes'))}">${shown.map(tile).join('')}</ul>` : empty)}
@@ -5526,7 +5538,8 @@
             ${ch?.detail ? `<details class="w3e-why"><summary><span class="w3e-why-q">Details</span></summary><p data-no-i18n>${esc(`${oeErr[block[0]] || block[0]} ${ch.detail}`)}</p></details>` : ''}`
           : `<p>${n && block && !block.length ? ic('check-circle') : ''}<span>${esc(msg)}</span></p>${allowedNote ? `<p class="w3e-fine">${esc(oeSays('unwritten_garment'))}</p>` : ''}${guessNote ? `<p class="w3e-fine">${esc(oeSays('untested_state'))}</p>` : ''}`}</div>
         <div class="w3e-save-acts">${t?.kits?.length && t.label !== '00000000' ? oshMenu(`oe:${who}:${sel}`, x.name || `Outfit ${i + 1}`) : ''}<button type="button" class="btn quiet" data-act="oe-undo" ${undo ? '' : 'disabled'}>${ic('restore')}<span>Undo</span></button>
-          <button type="button" class="btn primary" data-act="oe-save" ${n && !block?.length && !running() ? '' : 'disabled'}>${ic('save')}<span>Save outfit</span></button></div></div>`;
+          <button type="button" class="btn primary" data-act="oe-save" ${n && !block?.length && !running() ? '' : 'disabled'}>${ic('save')}<span>Save edits to this save</span></button></div>
+        ${n ? '<p class="w3e-fine w3e-save-same">This saves the outfit together with your other edits, the same as the bar at the bottom of the page.</p>' : ''}</div>`;
       const stateRows = kits.map(([id, st]) => `<li><span class="w3e-adv-nm" data-no-i18n>${esc(name(id))}</span>${oeStatePick(c, {id, state: st})}${oeHash(id)}</li>`).join('');
       const exp = wdExp();
       const adv = `<details class="w3e-adv"${W3E.adv ? ' open' : ''}><summary data-act="w3e-adv" aria-expanded="${W3E.adv}">${ic('wrench')}<span>Advanced options</span><span class="w3e-adv-sub">${esc(T('Name, how pieces are worn, codes, copy and files'))}</span></summary>
@@ -5612,7 +5625,8 @@
         (b.isConnected && !b.disabled ? b : $(`${part}[data-act="oe-undo"]:not(:disabled)`) || $('[data-act="oe-undo"]:not(:disabled)'))?.focus({preventScroll: true}); }
       return;
     }
-    // Save outfit: the check once more (now), then the page's own Save edits for this save when nothing stops it
+    // Save edits to this save (the editor's own button, 1.52.0; it was Save outfit, which read as a second, separate save):
+    // the check once more (now), then the page's own Save edits for this save when nothing stops it
     if (a === 'oe-save') {
       clearTimeout(oeAutoT);
       const edit = oeEdit(draftOf(s.file).outfitEditor);
@@ -5850,7 +5864,7 @@
         const block = !ch ? null : ch.refused ? [ch.refused] : ack ? [] : Object.values(ch.problems?.[who] || {}).flat().filter(p => p !== 'unwritten_garment' && p !== 'untested_state');
         const verdict = OSH.checking || !ch ? `<p>${esc(T('Checking the outfit…'))}</p>`
           : block.length ? `<p class="w3e-save-bad">${ic('sign-caution')}<span>${/^[0-9a-f]{8}$/.test(ch.detail || '') ? `<strong data-no-i18n>${esc(nm(ch.detail))}</strong> ` : ''}${esc(oeSays(block[0]))}</span></p>
-              <p class="w3e-fine">${esc(T('You can still put it in, then change it in the Outfit editor. Save outfit stays off until the check passes.'))}</p>`
+              <p class="w3e-fine">${esc(T('You can still put it in, then change it in the Outfit editor. Save edits to this save stays off until the check passes.'))}</p>`
           : `<p>${ic('check-circle')}<span>${esc(T('This outfit passes the Outfit editor’s check.'))}</span></p>`;
         const allowSw = wdExp() || OSH.allow ? `<label class="toggle"><input type="checkbox" role="switch" data-osh="allow" ${OSH.allow ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Allow pieces the game hasn’t given ${esc(whoName(who))} (this outfit only)</label>
             <p class="w3e-fine">The game may hide the whole outfit, or drop the piece when the save loads. Pieces a PS5 showed hiding an outfit, and the other character’s clothes, stay refused.</p>` : '';
@@ -5864,7 +5878,7 @@
           ${allowSw}
           <div class="row osh-put"><label class="ga-sel"><span>Put it in</span><select data-osh="slot"><option value="">${esc(T('Choose an outfit'))}</option>${opts}</select></label>
             <button type="button" class="btn primary" data-act="osh-put" ${OSH.slot ? '' : 'disabled'}>${ic('plus')}<span>Put it in this outfit</span></button></div>
-          <p class="w3e-fine">Nothing is saved yet: it goes into the Outfit editor, where Save outfit writes it after the same check as any outfit.</p></div>`;
+          <p class="w3e-fine">Nothing is saved yet: it goes into the Outfit editor, where Save edits to this save writes it after the same check as any outfit.</p></div>`;
       }
     }
     return `<section class="osh-imp" aria-labelledby="osh-h"><div class="w3e-sec-h"><h4 class="w3e-h" id="osh-h">Import a shared outfit</h4></div>
@@ -5905,7 +5919,7 @@
       (OE.sel[s.file] ||= {})[who] = OSH.slot;
       oshReset(s.file);
       wdRender(true);
-      toast(T(`Imported into Outfit ${n}. Check it, then press Save outfit.`), 'ok', {act: 'oe-undo', label: T('Undo')});
+      toast(T(`Imported into Outfit ${n}. Check it, then press Save edits to this save.`), 'ok', {act: 'oe-undo', label: T('Undo')});
       $('.w3e-save')?.scrollIntoView({block: 'nearest', behavior: motionOK() ? 'smooth' : 'auto'});
     }
   }
@@ -9143,6 +9157,8 @@
     const w = v => `${Math.max(0, Math.min(100, v || 0))}%`;
     const failed = P.data && !P.data.ok && !P.busy ? (P.data.failed || []) : [];
     const exp = compExpOn(s.file);
+    // the notes under it: one short note with one More help (1.52.0, it was four notes in a row), what a pick does
+    // first; each part stays its own span, so each keeps its translation
     return `<div class="comp-summary">
         <div class="nums">
           <div><span class="lbl">100% completion now</span><span class="big">${pct(now)}</span></div>
@@ -9157,10 +9173,7 @@
           <label class="toggle small"><input type="checkbox" role="switch" data-act="pick-exp" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include experiments (Bret’s decks, book swaps, magazine styles, cocaine flamingos)</label>
         </div>
         ${P.data && !P.data.ok && !P.busy ? previewFailureCallout(failed, P.data.detail, d) : ''}
-        <p class="note">Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</p>
-        <p class="note">The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.</p>
-        <p class="note">Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</p>
-        <p class="note">Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</p>
+        <p class="note clamp comp-notes"><span>Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</span> <span>Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</span> <span>Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</span> <span>The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.</span></p>
       </div>`;
   }
 
@@ -9768,7 +9781,7 @@
   function panelTeleport(s) {
     const P = tpTeleport(s);
     const head = `<div class="section-head"><h2>Teleport</h2>${riskTag('tpOnce')}
-      <p>Place a marker on the map of Leonida, and the save loads in there. Experimental: it doesn’t fully work yet.</p></div>`;
+      <p>Place a marker on the map of Leonida, and the save loads in there.</p></div>`;   // the tag says it doesn't fully work yet, once
     if (!P || P.problem) return `${head}<div class="callout">${esc(P ? ERR['save_' + P.problem] || ERR.save_layout_changed : 'This part of the save can’t be read yet.')}</div>`;
     const st = tpx(s.file), t = draftOf(s.file).world.teleport;
     tpFromDraft(s, st, t);
@@ -9787,7 +9800,7 @@
     const key = (cls, text) => `<li><span class="tpm-key ${cls}" aria-hidden="true"></span>${text}</li>`;
     const view = tpView(), mode = S.tpMap?.mode, game = mode ? /^game/.test(mode) : view !== 'detail', flat = mode ? mode === 'game2d' || mode === '2d' : view === 'game2d';
     return `${head}
-      <div class="callout">Experimental, and it doesn’t fully work yet. Street markers loaded on a PS5 in the owner’s test, but a rooftop or upper-floor marker can load the player under a bridge or an overpass instead. ${who === 'Jason' ? 'Only Jason, the character this save was made as, moves.' : 'Only Lucia, the character this save was made as, moves.'} The save keeps a position for that character alone. Inside a building, or somewhere only open during a mission, the game may not let them in. A save made during a mission may put them back where the mission needs them. The car they parked stays where it was. Keep a backup.</div>
+      <div class="callout">Street markers loaded on a PS5 in the owner’s test, but a rooftop or upper-floor marker can load the player under a bridge or an overpass instead. ${who === 'Jason' ? 'Only Jason, the character this save was made as, moves.' : 'Only Lucia, the character this save was made as, moves.'} The save keeps a position for that character alone. Inside a building, or somewhere only open during a mission, the game may not let them in. A save made during a mission may put them back where the mission needs them. The car they parked stays where it was. Keep a backup.</div>
       <div class="tp-grid">
         <div class="tpm">
           <fieldset class="tp-view"><legend class="vh">Map view</legend>${TP_VIEWS.map(([k, label]) => `<label><input type="radio" name="tp-view" value="${k}" data-tp-view ${view === k ? 'checked' : ''} ${k !== 'game2d' && !tpGL() ? 'disabled' : ''}><span>${label}</span></label>`).join('')}</fieldset>

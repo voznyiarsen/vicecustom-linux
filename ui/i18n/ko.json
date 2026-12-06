@@ -4654,5 +4654,13 @@
 "taken out of an outfit": "의상에서 제거됨",
 "Takes out the piercings left in her looks and outfits that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change, or an outfit she wears, can bring one back), and puts a story hairstyle left in another state back to how it’s normally worn. The story outfits’ own earrings and the piercings she owns stay. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "그녀가 착용하지 않았고 게임의 옷장으로는 항상 뺄 수 없는, 룩과 의상에 남은 피어싱을 빼고(헤어 변경이나 그녀가 입는 의상 때문에 다시 생길 수 있어요), 다른 상태로 남은 스토리 헤어스타일을 평소 모습으로 되돌려요. 스토리 의상에 원래 있는 귀걸이와 그녀가 가진 피어싱은 그대로 남아요. 그 밖에는 바뀌지 않아요. presidentsdaughter가 PS5에서 테스트함: 수동 저장에서 게임 속 피어싱이 사라졌어요.",
 "Some of them are in her outfits, which put them back on her each time the game loads a save with that outfit on. Taking them out of an outfit isn’t tested on a PS5 yet.": "그중 일부는 그녀의 의상에 들어 있어서, 게임이 그 의상을 입은 저장을 불러올 때마다 다시 착용돼요. 의상에서 빼는 것은 아직 PS5에서 테스트하지 않았어요.",
-"Piercings taken out of her outfits (Lucia)": "의상에서 제거한 피어싱 (루시아)"
+"Piercings taken out of her outfits (Lucia)": "의상에서 제거한 피어싱 (루시아)",
+"Send, export or close": "보내기, 내보내기 또는 닫기",
+"This saves the outfit together with your other edits, the same as the bar at the bottom of the page.": "의상을 다른 수정 사항과 함께 저장해요. 페이지 아래쪽 막대와 같은 저장이에요.",
+"Imported into Outfit {0}. Check it, then press Save edits to this save.": "의상 {0}에 가져왔어요. 확인한 다음 ‘이 세이브에 수정 사항 저장’을 누르세요.",
+"You can still put it in, then change it in the Outfit editor. Save edits to this save stays off until the check passes.": "그래도 넣은 다음 의상 편집기에서 바꿀 수 있어요. 검사를 통과할 때까지 ‘이 세이브에 수정 사항 저장’은 꺼져 있어요.",
+"Nothing is saved yet: it goes into the Outfit editor, where Save edits to this save writes it after the same check as any outfit.": "아직 아무것도 저장되지 않았어요. 의상 편집기로 들어가고, 다른 의상과 같은 검사를 거친 뒤 ‘이 세이브에 수정 사항 저장’이 기록해요.",
+"Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.": "‘시도하기’가 붙은 실험 항목은 100% 세이브에 보이는 것들이에요. 한꺼번에 찾은 것으로 표시된 수집품 표(수중 및 WAiNK 스캔 대상, 이름 없는 것, Kenton의 세트)와, 뒤에 임무나 작전이 없는 카운터(선택 임무, 갱 작전)예요. 체크리스트는 100%가 되지만 아무것도 풀리지 않아요. 보상, 아이템, 잠금 해제는 없어요.",
+"Confirmed in game, including on a save already past the story, where the activity normally can’t be started again.": "게임에서 확인했어요. 스토리를 마친 세이브에서도 확인했는데, 보통은 그 활동을 다시 시작할 수 없어요.",
+"The method was found by eversi1ver on a GTA forum, and Kumima wrote up the steps in issue #{0}.": "이 방법은 eversi1ver가 GTA 포럼에서 찾았고, Kumima가 issue #{0}에 단계를 정리했어요."
 }

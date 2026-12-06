@@ -4657,5 +4657,13 @@
 "taken out of an outfit": "已从一套服装中移除",
 "Takes out the piercings left in her looks and outfits that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change, or an outfit she wears, can bring one back), and puts a story hairstyle left in another state back to how it’s normally worn. The story outfits’ own earrings and the piercings she owns stay. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "去掉她造型和服装中残留的、她没有佩戴且游戏衣柜不一定能摘下的穿孔（换发型或她穿的服装可能让它再次出现），并把处于其他状态的剧情发型恢复成通常的样子。剧情服装自带的耳环和她拥有的穿孔会保留。其他内容不变。已由 presidentsdaughter 在 PS5 上测试：在手动存档中，游戏里的穿孔消失了。",
 "Some of them are in her outfits, which put them back on her each time the game loads a save with that outfit on. Taking them out of an outfit isn’t tested on a PS5 yet.": "其中一些在她的服装里，每次游戏读取穿着该服装的存档时都会重新给她戴上。从服装中移除尚未在 PS5 上测试。",
-"Piercings taken out of her outfits (Lucia)": "从服装中移除的穿孔饰品（露西娅）"
+"Piercings taken out of her outfits (Lucia)": "从服装中移除的穿孔饰品（露西娅）",
+"Send, export or close": "发送、导出或关闭",
+"This saves the outfit together with your other edits, the same as the bar at the bottom of the page.": "这会把服装和你的其他修改一起保存，和页面底部的栏一样。",
+"Imported into Outfit {0}. Check it, then press Save edits to this save.": "已导入到服装 {0}。检查一下，然后点“将修改保存到此存档”。",
+"You can still put it in, then change it in the Outfit editor. Save edits to this save stays off until the check passes.": "你仍然可以放进去，然后在服装编辑器中修改。检查通过之前，“将修改保存到此存档”保持不可用。",
+"Nothing is saved yet: it goes into the Outfit editor, where Save edits to this save writes it after the same check as any outfit.": "还没有保存任何内容：它会进入服装编辑器，在那里经过与任何服装相同的检查后，由“将修改保存到此存档”写入。",
+"Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.": "标有“试试”的实验性项目就是 100% 存档里显示的内容：一次性标记为已找到的收集品表（水下和 WAiNK 扫描目标、无名的那些、Kenton 的套组），以及背后没有任务或行动的计数（可选任务、帮派行动）。它们让清单显示 100%，但不会解锁任何东西：没有奖励、物品或解锁。",
+"Confirmed in game, including on a save already past the story, where the activity normally can’t be started again.": "已在游戏中确认，包括在已经通关剧情的存档上，那时这项活动通常无法再次开始。",
+"The method was found by eversi1ver on a GTA forum, and Kumima wrote up the steps in issue #{0}.": "这个方法是 eversi1ver 在一个 GTA 论坛上发现的，Kumima 在 issue #{0} 中写下了步骤。"
 }
