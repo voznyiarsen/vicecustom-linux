@@ -386,7 +386,8 @@ def apply(b, edits):
     (weaponunlocks.py, for saves an older version added variants to); 'consumables' is consumables.py's ({'lucia': [...] | 'all', 'jason': ...}, the Ammo tab);
     'missingAmmo' is ammo.py's ({'lucia': [...] | 'all', 'jason': ...}, missing ordinary ammo on the Ammo tab); 'outfits' is
     outfits.py's ({'lucia': [outfit ids] | 'all', 'jason': ...}, the Wardrobe's Saved outfits); 'storyHair' is
-    storyhair.py's ({'lucia': {'style': hex, 'colour': 'story' | 'keep'}}, the Wardrobe's Story hairstyles); 'fixInventory'
+    storyhair.py's ({'lucia': {'style': hex, 'colour': 'story' | 'keep'}}, the Wardrobe's Story hairstyles); 'tattoos' is
+    tattoos.py's ({'add': [{'owner': 'jason', 'item': hex}]}, the Wardrobe's retired tattoos); 'fixInventory'
     is invrepair.py's ({'characters': ['lucia', 'jason']}, run before everything else); 'completion' holds
     one choice per Completion part, 'cheats' (challenges.apply_cheats: {'cheats': 'all' | [ids], 'story_flag': bool}, or
     the older {'trackers': ...}) among them; 'world' holds world.py's time, health
@@ -467,6 +468,10 @@ def apply(b, edits):
         import storyhair                             # her game records, after the outfit parts (it never touches a saved outfit)
         b, hlog = _step('storyHair', storyhair.apply, b, edits['storyHair'])
         log += hlog
+    if edits.get('tattoos'):                         # tattoos the parlours no longer sell (tattoos.py, experimental): the
+        import tattoos                               # wardrobe row and the kit in the look records, after the hair
+        b, tlog = _step('tattoos', tattoos.apply, b, edits['tattoos'])
+        log += tlog
     comp = edits.get('completion') or {}
     if comp:
         import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, tasks, gangs, sidemissions, hideoutwatches

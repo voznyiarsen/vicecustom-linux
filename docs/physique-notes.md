@@ -89,6 +89,21 @@ some of them.
   strength. No PSO file of the extracted set (2,281 files) holds a muscle control hash, ScriptCharacterPhysique's
   hashes or the attribute set's; the preset ids appear only in the two characters' look data.
 
+## The weight level (1.52.0)
+
+- **Save:** the stats hold a fourth leveled attribute, `weight` (`currentlevel`, `numlevelups`, `numleveldowns` for
+  `charlucia` and `charjason`), and the physique record holds it in `$0x1f03ac22` (with `$0x08afad69`, always 0, as
+  strength has its points). They agree in all 184 records of the 92 distinct saves, and currentlevel = ups - downs.
+  The game writes 0 and 1 (one record at 1, 35 records where the weight went up once and back down).
+- **Save:** `$0x98a91935` = 4 x strength + weight: 0, 4, 8, 12 or 16 at weight 0, and the one record at weight 1 holds
+  1 at strength 0. So a strength edit that wrote 4 x the level (every Save Garage before 1.52.0) set the weight part
+  to 0, the "very low weight" a player reported after maxing strength.
+- 1.52.0 keeps the weight when strength is set and offers a Weight control (0 to 1 in the save, 1 to 2 on the page),
+  writing the record, the stats and `$0x98a91935` alike (`engine/levels.py`, WEIGHT). Not tested on a PS5: whether the
+  body follows the record, the stats or `$0x98a91935` is what the test has to show (weight 1 against 0, Jason in the same
+  outfit, photographed from the same spot, plus the stats page's Weight, Body Fat and Body Shape; then save in the game
+  and check which values it kept).
+
 ## Still unknown
 
 - Whether the body follows `$0x98a91935`, slot 29, the level, or none of them (a look fixed by the outfit's preset).
