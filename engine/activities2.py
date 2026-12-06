@@ -162,6 +162,31 @@ SHOOTING RANGE GOLD MEDALS 0/42 (shootingranges; verified against VIC's genuine 
               recount (bronze/silver/gold = courses at >= 2/3/4, total = sum of highestmedal - 1), never lowered;
               unlock counters raised to their full values (courses, ranges, venues). Scores, accuracy, hits, shots,
               bullseyes and times are left at 0 (VIC has real ones: not written).
+  records     (1.51.0, SHOOTING RANGE RECORDS below) 'full' on the whole line also writes each course's own medals in
+              ContentPools.
+
+SHOOTING RANGE RECORDS (ContentPools ba7a26ca, 1.51.0; from pull request #128 by NexusRisen, tested on a PS5 by him)
+  layout      one pool per range (RANGE_CONTENT: 12 pools, names not cracked), one ContentId per course, 6 pools of 4
+              and 6 of 3 = 42 (Griffin's ranges have 3 tiers, Rodgers' 4). A course at gold holds finished,
+              passed_bronze, passed_silver and passed_gold (RANGE_PLACES, cumulative like the race places). Which pool
+              and ContentId is which range and course is not known.
+  evidence    the 42 ids are the same in the three game-written 100% saves here (VIC, saves/SARC0001, furry-rescued's
+              SARC0001), each with all four unlocks on every course; NexusRisen's pull request brought the same 42 from
+              his own 100% save. The pairs are in no fixed order (the game's set order). Earlier saves hold only the
+              pools of the ranges opened (U178: 3 pools, all empty; a 45% save: 6, three of them partly filled), so a
+              pool appears with its range, before any course is played. The game keeps dnf (d56f86b2) and failed
+              (ff6220a6) pairs next to the medals in all three 100% saves (VIC: 4 of them), so they are not removed.
+              Issue #117: medals read gold on the Progress page but not on the map, and a player reports that the
+              all-gold rewards (the gold and silver weapon finishes) follow the map (sk666, 5 Dec 2026); until 1.51.0
+              'full' wrote highestmedal and the counters only.
+  writes      the missing RANGE_PLACES pairs of every known course, appended at the end of its pool's list, as the races'
+              records; a pool the game hasn't created is skipped (the log's 'skipped': open that range in the game
+              first). Only with the whole line: a course-by-course pick (choice['courses']) writes the stats only,
+              since the course of each ContentId isn't known. Nothing removed, nothing else in ContentPools moves.
+  tested      NexusRisen (PS5, Dec 2026) wrote the 42 with his pull request and the game kept them. Whether the map then
+              shows gold and the finishes unlock is not tested yet: the rewards are the game's to give.
+  refused     from the same pull request: removing dnf/failed pairs (the 100% saves keep them), creating a range's pool
+              the game hasn't made, and rewriting the whole ContentPools text.
 
 POOL OPPONENTS DEFEATED 0/5 (pool; per-venue flag meaning inferred)
   rows        <68ea5b9f>.pool<venue> (bool) and gameswon.pool<venue> (int32) at 7 venues (delights, kowaachobee,
@@ -281,6 +306,15 @@ EXTRAS (choice['extras']: off unless named)
   gamestats       invented play times, kills, shots and earnings. Save Garage doesn't make up stats.
   never written   map entries of activities (Discovery FlagState 0xC0 and a Discovered name for golf, races, trials,
                   stunt routes, pool tables and drone venues): a PS5 load reset them to 0x80 and dropped the names.
+                  1.51.0, pull request #128 (NexusRisen): 63 activity blips (13 ranges, 13 race trials, 7 race hubs,
+                  8 meditations, 17 pool tables, 5 golf courses) set to 0x80 with 0x40 cleared, appended where missing.
+                  Not taken: 0x80 is no 'done' mark. In every game-written save checked (41 saves, 9 players) every
+                  one of these blips the save has is 0x80 from the first saves on (playthrough B's first saves, with
+                  no range, trial or table played), 0x40 is the map's 'new' badge (VIC, at 100%, keeps it on its 8
+                  meditations, 2 trials, 5 tables), and the race hubs acrdr_hub_mud 534de859 and acrdr_hub_mx f13dbbb8
+                  are missing or at 0x40 alone until the game opens them (missing in VIC). NexusRisen's PS5 reload
+                  pruned the FlagState entries written for unplayed ScriptFlow-gated content, so an appended hub would
+                  go too. What a done race or stunt icon reads is the stats and ContentPools records above.
 
 LEVELS AND RISK
   choice['level'][line] = 'full' (the default) writes the rows above; 'counter' writes only the line counter and
@@ -377,10 +411,34 @@ RACE_POOL = {x[0]: x for x in RACE_CONTENT}
 # the drone routes' pool (the drones line's 'full' write): finished and passed_bronze for each route
 DRONE_RECORDS = (DRONE_POOL_ID, POOL_NAME[DRONE_POOL_ID], 'Top Fun Drones', DRONE_CONTENT)
 POOL_PLACES = {DRONE_POOL_ID: DRONE_PLACES}
+# the shooting ranges' pools (1.51.0, the shooting ranges line's 'full' write; SHOOTING RANGE RECORDS in the docstring):
+# one pool per range, one ContentId per course (6 ranges of 4, 6 of 3 = 42), each course at gold holding finished and
+# the three cumulative medals. The ids are the same in three game-written 100% saves (VIC, saves/SARC0001 and
+# furry-rescued's SARC0001); pull request #128 (NexusRisen, PS5-tested) brought the same 42. Pool names not cracked
+PASSED_SILVER, PASSED_GOLD = 0xc9640383, 0x8e75a817   # joaat passed_silver / passed_gold
+RANGE_PLACES = (FINISHED, PASSED_BRONZE, PASSED_SILVER, PASSED_GOLD)
+RANGE_CONTENT = {
+    0x04568609: (1266998497607000677, 6342875203752408810, 7112492926169769459, 17755525892020059654),
+    0x221f58b9: (2908334972579631325, 4286371680943094641, 16522880508720091561),
+    0x29599ac6: (6850977082086619714, 9192273206800276847, 13058373672855897417, 18234754049824416322),
+    0x497a0275: (383217073626607894, 4093830732807198962, 9592705838641115843, 12518284252023920304),
+    0x63acff42: (10557320226159751714, 16150325733209210039, 16602979514217345571, 16888870782849082784),
+    0x757835cd: (1269590257762147020, 2399550262736985747, 10345690698236803592),
+    0x7dd2739b: (3955991114221052024, 10223261383821064265, 14598885440337317649),
+    0xb3583c6e: (3909298865207905063, 9245209368774687383, 10900087899059952685, 12599801405407404151),
+    0xb4f50292: (1541248851683874159, 4988272920934956961, 5947786715749315982),
+    0xd18158f7: (8229224806223751813, 10443663353677035379, 12798492895183194883),
+    0xe4621753: (12372877472561642149, 12717927685298038575, 15480239481353023918),
+    0xeafc3832: (2885215567372060597, 3255546525470252280, 8243069277582074320, 11545445617655797326),
+}
+POOL_NAME.update({p: '0x%08x' % p for p in RANGE_CONTENT})
+POOL_PLACES.update({p: RANGE_PLACES for p in RANGE_CONTENT})
+RANGE_RECORDS = tuple((p, POOL_NAME[p], 'Shooting range', c) for p, c in sorted(RANGE_CONTENT.items()))
 
 
 def _places(pool):
-    """The unlocks a done content of the pool holds: PLACES for a race (a win), DRONE_PLACES for a drone route."""
+    """The unlocks a done content of the pool holds: PLACES for a race (a win), DRONE_PLACES for a drone route,
+    RANGE_PLACES for a shooting-range course at gold."""
     return POOL_PLACES.get(pool, PLACES)
 
 RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (0x9caae678, None), (0xf1ce4060, None),
@@ -691,6 +749,8 @@ def read(b):
             r['records'] = _read_records(s)          # the game's own results per race pool (THE GAME'S RACE RECORDS)
         if key == 'drones':
             r['records'] = _read_records(s, (DRONE_RECORDS,))     # the routes' own results (DRONE TIME TRIALS)
+        if key == 'shootingranges':
+            r['records'] = _read_records(s, RANGE_RECORDS)        # the courses' own medals (SHOOTING RANGE RECORDS)
         if any(ln == key for _, ln in UNLOCKS):
             r['unlocks'] = _read_unlocks(states, key)
         lines.append(dict(r, key=key, label=label, counter=cnt, of=total, shown=None if cnt is None else min(cnt, total),
@@ -1272,6 +1332,11 @@ def apply(b, choice=None):
     pools = list(RACE_CONTENT) if levels.get('races') == 'full' else [RACE_POOL[VC_POOL_ID]] if vc else []
     if levels.get('drones') == 'full':
         pools.append(DRONE_RECORDS)                 # every route's own result, as a save with all 42 flown holds them
+    # every course's own medals (SHOOTING RANGE RECORDS), when the whole line is written: which pool and ContentId is
+    # which course isn't known, so a course-by-course pick writes the stats only
+    ranges = levels.get('shootingranges') == 'full' and (only is None or only >= COURSE_IDS)
+    if ranges:
+        pools += list(RANGE_RECORDS)
     records, expect, rinfo = _race_records(s, pools, {VC_POOL_ID} if vc else set()) if pools else ({}, {}, None)
     if vc:
         new = _apply_vc(ed)
@@ -1284,6 +1349,8 @@ def apply(b, choice=None):
         log.append(dict(rinfo, what='race_records', confidence='tested' if levels.get('races') == 'full' else 'experimental'))
         if POOL_NAME[DRONE_POOL_ID] in rinfo['added']:
             log[-1]['drones'] = 'untested'          # the routes' records (1.51.0): from a game-written save, not PS5-tested
+        if any(POOL_NAME[p] in rinfo['added'] for p in RANGE_CONTENT):
+            log[-1]['ranges'] = 'tested by NexusRisen'      # the courses' medals (1.51.0, pull request #128)
     medals = 0
     if levels.get('racechallenges') == 'full' and SCRIPT_PERSISTENT not in records:   # the map's medal (RACE_MEDAL_INT)
         try:

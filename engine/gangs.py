@@ -1,10 +1,13 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Gang operations: the 100% checklist line 'GANG OPERATIONS CLEARED x / 39' and the PROGRESS / GANGS pages
-(Save Garage feature module; apply() is a COUNTER-ONLY experiment).
+(Save Garage feature module; apply() is a COUNTER-ONLY experiment, and since 1.51.0 the experimental 'Clear gang
+operations already found').
 
-Clearing gang operations for real is not offered (see WHY NOT EDITABLE); apply() at the end only sets the counter and the
-percentage, as the 100% saves show.
-read() maps every operation, what is done and what is left, so they can be played.
+Clearing gang operations in general is not offered (see WHY NOT EDITABLE). Since 1.51.0 one safe subset is (THE SAFE
+SUBSET, from pull request #128 by NexusRisen, tested on a PS5 by him): an operation the game has registered and the
+player has found, with nothing seen there left to take, cleared in all three places. apply()'s counter_only only sets
+the counter and the percentage, as the 100% saves show.
+read() maps every operation, what is done and what is left, so they can be played, and which ones the clear offers.
 
 WHERE IT LIVES (three sections that agree in every one of the 20 saves)
   * Stats 0635cbd9, one owner per location (44 owners: 35 compound*, 6 front*, bankdruthers, bankfleecavcia):
@@ -63,6 +66,40 @@ WHY NOT EDITABLE
   A counter-only edit of ganglocationscleared.allgangs is possible through the stats editor and changes the screen,
   but completes nothing and would be pushed past 39 by later real clears.
 
+THE SAFE SUBSET (1.51.0, 'Clear gang operations already found'; experimental)
+  Pull request #128's follow-up (NexusRisen, commit 138ed4c) syncs a clear across Enterprises, the map flags and the
+  stats for the operations that have an Enterprises record, and he tested it on a PS5 (Dec 2026): the save loads,
+  read() reads every location in step, and a second write changes nothing. Checked here against the game-written saves
+  (41 saves, 9 players): every cleared record holds Status 0x8be (tip received) or 0x8ba (0x83e once, no hit) with
+  TasksUnlocked, map flags 0x380 or 0x280, stats discovered and cleared, and every item seen there taken; a resolved
+  Task always has Progress 1. Each objection above has an answer for that subset only:
+  * the record and its TipId, Tasks and item slots are the game's own (a record is never made up), so nothing is
+    invented;
+  * the three places are written together and read back in step (inSync), and the per-gang and allgangs counters are
+    raised to the recount of the locations (never lowered: a counter an earlier counter-only pick filled stays), so a
+    later real clear has nothing left to count;
+  * only operations the player has found are offered: discovered in all three places (stats, Status 0x10 with
+    TasksUnlocked, map flag 0x200), and every item seen there already taken, so no seen item is lost. Valuables not
+    found yet there are not given.
+  Written: Status | 0x8ba without 0x400 (the tip bit kept), every Task IsResolved with Progress 1, map flags | 0x80
+  without 0x400 and 0x800 (the settled 0x380 / 0x280), stats ganglocationcleared true and successfulhits at least 1,
+  the counters recounted, totalprogressmade.allgangs = pct32(cleared, 39) and the overall figure. Nothing else: no
+  record, map flag or category is added, IsKnown, Cooldowns and the gang's map category stay as they are (a category's
+  bits are the gang's known locations, set when one is tipped or found, and a found location's gang is known in every
+  save checked).
+  Refused (clearWhy): not one of the 39 (not_counted), no Enterprises record (no_record: the 23 above), not found
+  (not_found: a tip or a record the game made before the player got there), any of the three places out of step
+  (out_of_step), or an item seen there not taken (items_left: pick it up). Not taken from the pull request: records
+  that are only tipped or registered (his write cleared any registered record and appended map flags for those without
+  one; NexusRisen's own PS5 reload found the game prunes Discovery.FlagState entries written ahead of the story),
+  completing gang map categories, and setting IsKnown.
+  Issue #116: a hideout stuck on a luxury watch already owned (hideoutwatches.py, LOCATION_GARMENT, the character owns
+  that garment) is offered too, as the only item left; its clear also marks the watch slot taken (0e3a164e) and counts
+  it (uniqueitemsfound for the location, the gang and allgangs), as the pickup records it. It is the other way out of
+  that bug: the watch is kept in the wardrobe, and the hideout watch repair has nothing left to do there.
+  Not tested: what the map icons show afterwards, whether a custom weapon or vehicle a cleared location would have given
+  is still given, the Pest Control trophy and the partner filter.
+
 WHICH 39 COUNT (settled in round 16)
   PowerPyx lists the 39 by gang in the game's menu order, with their map names: Kingfishers 3, Kolt & Associates 5,
   M7 2, La Polilla Negra 2, Final Chapter 4, San4San 5, PTT Youngin$ 2, Guardia Brothers 3, Other criminals 13 (TOTALS).
@@ -110,8 +147,10 @@ WATCHES (1.50.0, issue #116; research only, nothing written)
   out of the wardrobe so the pickup can give it again (which hideout gives which garment is mapped there). Nothing
   here is written by it.
 
-RISK: none (read-only).
+RISK: read() none; apply() counter_only experimental; clear_found experimental (tested on a PS5 by NexusRisen).
 """
+import json
+
 import featurelib as fl
 
 FEATURE = 'gangs'
@@ -291,6 +330,57 @@ def hit_in_step(rec, hits, cleared):
     return rec['hit'] == bool(hits) or (rec['hit'] and rec['cleared'] and bool(cleared))
 
 
+CLEAR_TESTED = ('NexusRisen, PS5, Dec 2026 (pull request #128): the save loads, the three places stay in step, and a '
+                'second write changes nothing. Not tested: the map icons, rewards and trophies.')
+TS_DISCOVERED, TS_CLEARED = 0x10, 0x800
+ST_CLEAR_SET = 0x8ba                    # what every game-written cleared record holds besides its tip bit (0x8ba / 0x8be)
+ST_TRANSIENT = 0x400                    # only in the save right after a change; settled saves never keep it on a clear
+FS_TRANSIENT = 0xc00                    # the same for the map flags (0x780 -> 0x380)
+K_TASKS_UNLOCKED = fl.key('TasksUnlocked')
+WATCH_LABELS = ('Crowex Watch', 'Blanc & Giroux Watch', 'Novak Watch')
+
+
+def _clear_why(counted, cleared, discovered, rec, e, f, sync, slots):
+    """Why 'Clear gang operations already found' can't clear this location, or None (see WHY NOT EDITABLE, THE SAFE
+    SUBSET). An item seen and not taken gives 'items_left'; read() turns it into an offer when it is only the luxury
+    watch of issue #116, already owned."""
+    if cleared:
+        return 'cleared'
+    if not counted:
+        return 'not_counted'
+    if e is None:
+        return 'no_record'
+    if not (discovered and rec['discovered'] and e.get(K_TASKS_UNLOCKED) is True and f is not None and f & FS_DISCOVERED):
+        return 'not_found'
+    if not sync:
+        return 'out_of_step'
+    if any(sl['item'] and not sl['taken'] for sl in slots):
+        return 'items_left'
+    return None
+
+
+def _watch116(b, locations):
+    """Locations held back only by a luxury watch seen and not taken whose garment the character already owns (issue
+    #116, hideoutwatches.py): offered, and the clear takes the watch the way the pickup records it. {owner: [slot]}."""
+    stuck = [x for x in locations if x['clearWhy'] == 'items_left'
+             and all(sl['taken'] or sl['item'] in WATCH_LABELS for sl in x['items'] if sl['item'])]
+    if not stuck:
+        return {}
+    import hideoutwatches as hw                       # here: hideoutwatches imports this module
+    try:
+        owned, _ = hw._owned(b)
+    except (fl.FeatureError, KeyError, ValueError, IndexError, TypeError):
+        return {}
+    out = {}
+    for x in stuck:
+        if x['owner'] not in hw.LOCATION_GARMENT:
+            continue
+        who, name = hw.LOCATION_GARMENT[x['owner']]
+        if hw.J(name) in owned.get(who, ()):
+            out[x['owner']] = [sl['slot'] for sl in x['items'] if sl['item'] and not sl['taken']]
+    return out
+
+
 def read(b):
     s = fl.Save(b)
     st = fl.Stats(s.text(fl.STATS))
@@ -343,13 +433,15 @@ def read(b):
         if f is not None:
             sync = sync and bool(f & FS_DISCOVERED) == bool(discovered) and bool(f & FS_CLEARED) == bool(cleared)
         in_sync = in_sync and sync
+        why_not = _clear_why(counted, cleared, discovered, rec, e, f, sync, slots)
         locations.append({'id': fl.hexid(o), 'owner': own,
                           'nameConfidence': CRACKED[o][1] if o in CRACKED else ('known' if isinstance(name, str) else 'unknown'),
                           'gang': gang, 'kind': kind, 'label': map_name, 'mapName': map_name if counted else None,
                           'operation': label, 'counted': counted, 'countedWhy': why, 'menuOrder': order, 'hint': hint,
                           'state': _state(cleared, hits or items, discovered, tipped, e is not None),
                           'discovered': bool(discovered), 'cleared': bool(cleared), 'hits': hits, 'itemsFound': items,
-                          'items': slots, 'enterprise': rec, 'mapFlags': None if f is None else '0x%x' % f, 'inSync': sync})
+                          'items': slots, 'enterprise': rec, 'mapFlags': None if f is None else '0x%x' % f, 'inSync': sync,
+                          'canClear': why_not is None, 'clearWhy': why_not})
         if gang:
             g = sums.setdefault(gang, {'discovered': 0, 'cleared': 0, 'hits': 0, 'itemsFound': 0, 'uniqueHits': 0})
             g['discovered'] += bool(discovered)
@@ -358,6 +450,9 @@ def read(b):
             g['itemsFound'] += items
             g['uniqueHits'] += bool(hits)
 
+    for o, slots_left in _watch116(b, locations).items():
+        x = next(x for x in locations if x['owner'] == o)
+        x.update(canClear=True, clearWhy=None, watch116=slots_left)
     gangs = []
     for key, q, display, cat in GANGS:
         counters = {k: stat(base, q) for k, base in PER_GANG}
@@ -408,6 +503,8 @@ def read(b):
             'left': OF - min(cleared or 0, OF),
             'editable': False,
             'risk': 'not offered',
+            'clearFound': {'risk': 'experimental', 'tested': CLEAR_TESTED,
+                           'offered': [x['id'] for x in locations if x['canClear']]},
             'why': ['A clear is written in three places (stats, Enterprises, the map), and they agree in every game-written save.',
                     '23 of 44 locations have no Enterprises record; their tip, tasks and unique items are not in the save.',
                     'The unique items (custom weapons, vehicles, watches, safe cash) would never be given, and a later real '
@@ -420,16 +517,166 @@ def read(b):
                       'Hints are from the game\'s own descriptions, matched by place words; check them in game.']}
 
 
+def _clear_found(b, want):
+    """'Clear gang operations already found' (THE SAFE SUBSET in WHY NOT EDITABLE): -> (new bytes, log)."""
+    import checklist
+    r = read(b)
+    offered = {x['id']: x for x in r['locations'] if x['canClear']}
+    if want == 'all':
+        ids = sorted(offered)
+    else:
+        if not isinstance(want, list) or not all(isinstance(x, str) for x in want):
+            raise fl.FeatureError('bad_request')
+        ids = list(dict.fromkeys(x.lower().removeprefix('0x') for x in want))
+        known = {x['id']: x for x in r['locations']}
+        for i in ids:
+            if i not in offered:
+                x = known.get(i)
+                if x is not None and x['cleared']:
+                    continue                                    # cleared meanwhile: nothing to do
+                raise fl.FeatureError('gang_not_offered', (x['label'] if x else i) + (': ' + x['clearWhy'] if x else ''))
+        ids = [i for i in ids if i in offered]
+    if not ids:
+        return b, []
+    todo = {int(i, 16): offered[i] for i in ids}
+    s = fl.Save(b)
+
+    # Enterprises: Status | 0x8ba without 0x400 (tip bit kept), every Task resolved with Progress 1
+    et = s.text(SEC_ENTERPRISES)
+    exp_ent = json.loads(et)
+    arr = fl.walk(et, fl.CODE, fl.key(SEC_ENTERPRISES), K_DATA)[0]
+    edits = []
+    for (x, _), rec in zip(fl.elements(et, arr), exp_ent[fl.CODE][fl.key(SEC_ENTERPRISES)][K_DATA]):
+        o = rec[K_ID] & fl.M32
+        if o not in todo:
+            continue
+        new_st = (rec[K_STATUS] & ~ST_TRANSIENT) | ST_CLEAR_SET
+        if new_st != rec[K_STATUS]:
+            edits.append((*fl.member(et, x, K_STATUS), b'%d' % new_st))
+            rec[K_STATUS] = new_st
+        tasks = rec.get(K_TASKS) or []
+        if tasks:
+            tarr = fl.member(et, x, K_TASKS)[0]
+            for (y, _), t in zip(fl.elements(et, tarr), tasks):
+                if t[K_TASK_RESOLVED] is not True:
+                    edits.append((*fl.member(et, y, K_TASK_RESOLVED), b'true'))
+                    t[K_TASK_RESOLVED] = True
+                if K_TASK_PROGRESS not in t:
+                    raise fl.FeatureError('layout_changed')
+                if t[K_TASK_PROGRESS] < 1:
+                    edits.append((*fl.member(et, y, K_TASK_PROGRESS), b'1'))
+                    t[K_TASK_PROGRESS] = 1
+    for a, z, tok in sorted(edits, key=lambda e: -e[0]):
+        et = et[:a] + tok + et[z:]
+
+    # Discovery: the location's map flags 0x200 (| 0x100 tipped) -> | 0x80, without 0x400 / 0x800
+    dt = s.text(SEC_DISCOVERY)
+    exp_dis = json.loads(dt)
+    arr = fl.walk(dt, fl.CODE, fl.key(SEC_DISCOVERY), K_FLAGSTATE)[0]
+    edits = []
+    for (x, _), e in zip(fl.elements(dt, arr), exp_dis[fl.CODE][fl.key(SEC_DISCOVERY)][K_FLAGSTATE]):
+        if _hash(e[K_NAME]) in todo:
+            new_f = (e[K_STATEFLAGS] & ~FS_TRANSIENT) | FS_CLEARED
+            if new_f != e[K_STATEFLAGS]:
+                edits.append((*fl.member(dt, x, K_STATEFLAGS), b'%d' % new_f))
+                e[K_STATEFLAGS] = new_f
+    for a, z, tok in sorted(edits, key=lambda e: -e[0]):
+        dt = dt[:a] + tok + dt[z:]
+
+    # Stats: cleared, one successful hit, the #116 watch taken and counted; per-gang and allgangs counters recounted
+    st = fl.Stats(s.text(fl.STATS))
+    for o, x in todo.items():
+        lab = x['label']
+        if not st.set('ganglocationcleared', 0, True, lab + ': cleared', o):
+            raise fl.FeatureError('layout_changed')
+        if (st.value('successfulhits', 0, o) or 0) < 1:
+            st.set('successfulhits', 0, 1, lab + ': successful hits', o)
+        for slot in x.get('watch116') or []:
+            q = int(slot, 16)
+            if not st.set(B_SLOT_TAKEN, q, True, lab + ': watch picked up', o):
+                raise fl.FeatureError('layout_changed')
+            st.set('uniqueitemsfound', 0, (st.value('uniqueitemsfound', 0, o) or 0) + 1, lab + ': items found', o)
+    sums = {}
+    for name, gang, *_ in LOCATIONS:
+        if gang is None:
+            continue
+        o = _owner(name)
+        g = sums.setdefault(gang, {'ganglocationsdiscovered': 0, 'ganglocationscleared': 0, 'successfulhits': 0,
+                                   'uniquehits': 0, 'uniqueitemsfound': 0})
+        hits = st.value('successfulhits', 0, o) or 0
+        g['ganglocationsdiscovered'] += bool(st.value('ganglocationdiscovered', 0, o))
+        g['ganglocationscleared'] += bool(st.value('ganglocationcleared', 0, o))
+        g['successfulhits'] += hits
+        g['uniquehits'] += bool(hits)
+        g['uniqueitemsfound'] += st.value('uniqueitemsfound', 0, o) or 0
+    total = {}
+    for key, q, display, _ in GANGS:
+        for base, n in sums.get(key, {}).items():
+            total[base] = total.get(base, 0) + n
+            cur = st.value(base, q)
+            if cur is not None and cur < n:                 # raised to the recount, never lowered
+                st.set(base, q, n, '%s: %s' % (display, base))
+    for base, n in total.items():
+        cur = st.value(base, ALL)
+        if cur is not None and cur < n:
+            st.set(base, ALL, n, 'All gangs: ' + base)
+    st.set('totalprogressmade', ALL, fl.pct32(st.value('ganglocationscleared', ALL) or 0, OF),
+           'Gang operations, part of 100% completion')
+    if checklist.refresh_overall(st) is None:
+        raise fl.FeatureError('layout_changed')
+    stxt, slog = st.apply()
+
+    s.set_text(SEC_ENTERPRISES, et)
+    s.set_text(SEC_DISCOVERY, dt)
+    s.set_text(fl.STATS, stxt)
+    out = s.build()
+
+    # checked: only the three sections changed, the two JSON ones exactly as worked out on the parsed original, and
+    # every location cleared reads cleared and in step in all three places
+    s0, s1 = fl.Save(b), fl.Save(out)
+    for sec in range(len(s0.secs)):
+        if s0.ents[sec][0] not in (SEC_ENTERPRISES, SEC_DISCOVERY, fl.STATS) and s0.secs[sec] != s1.secs[sec]:
+            raise fl.FeatureError('verify_failed')
+    if json.loads(s1.text(SEC_ENTERPRISES)) != exp_ent or json.loads(s1.text(SEC_DISCOVERY)) != exp_dis:
+        raise fl.FeatureError('verify_failed')
+    after = {x['id']: x for x in read(out)['locations']}
+    for i in ids:
+        x = after[i]
+        if not (x['cleared'] and x['discovered'] and x['inSync'] and x['enterprise']['cleared']
+                and x['enterprise']['tasks']['resolved'] == x['enterprise']['tasks']['of']
+                and not any(sl['item'] and not sl['taken'] for sl in x['items'])):
+            raise fl.FeatureError('verify_failed')
+    log = [{'what': 'gang_clear', 'label': 'Gang operation cleared: ' + todo[int(i, 16)]['label'], 'from': '', 'to': 'cleared',
+            'id': i, 'watch116': bool(todo[int(i, 16)].get('watch116')), 'confidence': 'experimental'} for i in ids]
+    return out, log + slog
+
+
 def apply(b, choice=None):
-    """COUNTER-ONLY, EXPERIMENTAL: choice = {'counter_only': True} sets ganglocationscleared.allgangs/story000 to 39 and
-    totalprogressmade.allgangs to 100, then recomputes the overall figure. -> (new bytes, log).
+    """choice = {'counter_only': True} and/or {'clear_found': 'all' | [location ids], 'experimental': True}
+    -> (new bytes, log). 'clear_found' is the experimental 'Clear gang operations already found' (WHY NOT EDITABLE, THE
+    SAFE SUBSET): only the locations read() offers (canClear), each cleared in all three places; any other location
+    asked for is FeatureError('gang_not_offered'), and without experimental True FeatureError('gang_experimental_off').
+    It runs first, so a counter-only pick in the same choice adds nothing a clear already counted.
+
+    counter_only: COUNTER-ONLY, EXPERIMENTAL: sets ganglocationscleared.allgangs/story000 to 39 and
+    totalprogressmade.allgangs to 100, then recomputes the overall figure.
 
     Nothing else changes: not the per-gang counters, the 44 locations' stats, Enterprises or the map. The checklist line
     and its 3 points read complete; the operations are not cleared (no items are given, the map still shows them) and a
     real clear later would count again. The 100% saves show the same thing (allgangs 39 with 15 locations flagged in stats
     only), kept by the game through later saves. read() reports the mismatch (sectionsInSync / countersMatchLocations).
-    Needs choice['counter_only'] = True, otherwise FeatureError('counter_only_required'). A counter already >= 39 stays."""
+    Needs choice['counter_only'] = True or 'clear_found', otherwise FeatureError('counter_only_required'). A counter
+    already >= 39 stays."""
     choice = choice or {}
+    if not isinstance(choice, dict) or set(choice) - {'counter_only', 'clear_found', 'experimental'}:
+        raise fl.FeatureError('bad_request')
+    log = []
+    if choice.get('clear_found') is not None:
+        if choice.get('experimental') is not True:
+            raise fl.FeatureError('gang_experimental_off', 'clearing gang operations is experimental')
+        b, log = _clear_found(b, choice['clear_found'])
+        if choice.get('counter_only') is not True:
+            return b, log
     if choice.get('counter_only') is not True:
         raise fl.FeatureError('counter_only_required')
     import checklist
@@ -443,8 +690,8 @@ def apply(b, choice=None):
     st.set('totalprogressmade', 'allgangs', fl.pct32(OF, OF), 'Gang operations, part of 100% completion')
     if checklist.refresh_overall(st) is None:
         raise fl.FeatureError('layout_changed')
-    txt, log = st.apply()
-    if not log:
-        return b, []
+    txt, clog = st.apply()
+    if not clog:
+        return b, log
     s.set_text(fl.STATS, txt)
-    return s.build(), log + [{'what': 'counter_only', 'note': 'no location was cleared; only the counter and the percentage'}]
+    return s.build(), log + clog + [{'what': 'counter_only', 'note': 'no location was cleared; only the counter and the percentage'}]
