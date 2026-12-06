@@ -25,7 +25,8 @@ Not tested on a PS5 yet: offered with the other experimental guns.
   SMS-01 came from gunvariants.py as "a story-given gun": the gun row with one reward, ex-con, import or featured
   finish equipped and no parts (the Kozlov with the Final Chapter kit, the Heathen with the Vice City kit). That shape
   only ever came from saves an editor wrote (the reference saves, Save Garage's own More guns). In the owner's PS5 test
-  the Kozlov and the Heathen added that way were not there in the game, though the game kept their rows and listed
+  the Kozlov and the Heathen added that way weren't in the weapon wheel (no stored gun is: guns.py WHERE ADDED GUNS
+  GO), though the game kept their rows and listed
   their finishes in OwnedWeaponsHistory when it saved again (the autosave of 19:42 that day). What the game writes for
   these guns:
   * the gun shop sells all seven (catalog_shop_sp names each gun and its _001 kit, as it does the TMR);

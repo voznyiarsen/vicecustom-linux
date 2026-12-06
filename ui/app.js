@@ -3001,11 +3001,12 @@
   const gunPicksOf = (g, who) => [...(Array.isArray(g?.[who]) ? g[who] : []),
     ...(Array.isArray(g?.experimental?.[who]) ? g.experimental[who] : []),
     ...(Array.isArray(g?.copy?.[who]) ? g.copy[who] : [])];
-  // the Guns tab's Experimental switch (1.53.0): a PS5 showed none of the guns Save Garage added in its weapon wheel, so
-  // anything that adds a gun row the character doesn't have (the lists, More guns, Copy guns, Everything's guns, and
+  // the Guns tab's Experimental switch (1.53.0): an added gun isn't in the weapon wheel but in the car's trunk, where the
+  // game keeps every gun a character owns and doesn't carry (PS5 test, round 4); grenades and sticky bombs go to the wheel.
+  // Anything that adds a gun row the character doesn't have (the lists, More guns, Copy guns, Everything's guns, and
   // weapons in Wardrobe and gear) waits for it; kept in this browser, and on while the draft holds gun picks
   const GUNS_EXP_KEY = 'sg-guns-experimental';
-  const GUNS_EXP_LINE = 'Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.';
+  const GUNS_EXP_LINE = 'Added guns go to your car’s trunk, like guns you buy: open the trunk to take one. Grenades and sticky bombs go straight to the weapon wheel. Finishes, ammo and parts for guns you already own work as before.';
   function gunsExpSaved() {
     if (S.gunsExp == null) { try { S.gunsExp = localStorage.getItem(GUNS_EXP_KEY) === '1'; } catch { S.gunsExp = false; } }
     return S.gunsExp;
@@ -3553,8 +3554,8 @@
     const head = `<div class="group guns"><div class="section-head"><h2>Add guns</h2>${riskTag('experimental')}
         <p class="mg3-lead">Give Lucia or Jason guns they don’t have yet. Tick the ones you want.</p></div>
         <details class="mg3-about" data-keep="mg3AboutGuns" ${S.keep.mg3AboutGuns ? 'open' : ''}><summary>${ic('chevron-down')}<span>How adding guns works</span></summary><div class="mg3-about-body">
-        <p>Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to ${nf.format(G?.itemMax ?? 5328)} in all.</p>
-        <p>Guns come without ammo: buy some in the game, or pick some up, and refill it here next time.${amounts.length === 2 ? ` Grenades and sticky bombs come with ${nf.format(amounts[0])} and ${nf.format(amounts[1])}, as many as the game gave when they were bought.` : ''} A gun the compendium doesn’t list yet is added to it too, as the game does, which can raise STANDARD ISSUE WEAPONS and the 100% figure.</p></div></details>`;
+        <p>Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: a Duke 1922 added this way was in the car’s trunk, and Jason took it and carried it. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to ${nf.format(G?.itemMax ?? 5328)} in all.</p>
+        <p>Guns come without ammo: buy some in the game, or pick some up, and refill it here next time.${amounts.length === 2 ? ` Grenades and sticky bombs come with ${nf.format(amounts[0])} and ${nf.format(amounts[1])}, as many as the game gave when they were bought.` : ''} A gun the compendium doesn’t list yet is added to it too, as the game does, which can raise STANDARD ISSUE WEAPONS and the 100% figure.</p></div>`;
     if (!G) return head + '<div class="callout">This part of the save can’t be read yet.</div></div>';
     // 1.53.0: on a PS5 no added gun showed up in the weapon wheel, so adding a gun row is behind this switch (kept in this browser)
     const expBar = `<div class="ga-exp-top guns-exp-top${expOn ? ' is-on' : ''}"><label class="toggle"><input type="checkbox" role="switch" id="guns-exp" data-guns-exp aria-describedby="guns-exp-help" ${expOn ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <strong>Experimental</strong></label>
@@ -3616,16 +3617,16 @@
     const expPicked = ['lucia', 'jason'].reduce((n, w) => n + gunModeList(picks, 'experimental', w).length, 0);
     const expSection = `<details class="plat-more guns-exp" data-keep="expGuns" ${S.keep.expGuns || expPicked ? 'open' : ''}><summary><span class="pm-text"><span>More guns</span>${riskTag('experimental')}</span></summary>
         <div class="plat-more-body"><p class="note">Additional guns whose default parts come from game-written saves or the game’s own item data, plus verified guns not yet checked on the other character. Not tested on a PS5 yet.</p>
-        <p class="note">The Kozlov KVGA-12, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot 12, Fairview FF-50 and Shrewsbury SMS-01 now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-12 and Hillinger Heathen added that way didn’t show up in the game.</p>
+        <p class="note">The Kozlov KVGA-12, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot 12, Fairview FF-50 and Shrewsbury SMS-01 now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish. Not confirmed on a PS5 yet: in a test, a Kozlov KVGA-12 added for Lucia wasn’t found in her car’s trunk.</p>
         <div class="fields">${expRows}</div></div></details>`;
     const armory = armorySection(G, picks);
     const legendary = legendarySection(G, picks);
     // guns an earlier version added with only a finish (guns.py finishOnly): they didn't show up in the game on a PS5,
     // and nothing here changes a gun a character has, so say which ones and what to do
     const finishOnly = G.characters.filter(c => !c.problem && (c.finishOnly || []).length).map(c => `<div class="callout danger guns-finish-only" role="note">
-        <strong>${esc(c.name)}: these guns may not show up in the game</strong>
+        <strong>${esc(c.name)}: these guns may not work in the game</strong>
         <ul class="weapons">${c.finishOnly.map(g => gunTile(g)).join('')}</ul>
-        <p>An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.</p></div>`).join('');
+        <p>An earlier version of Save Garage added them with only a finish and no standard kit, a way the game never writes a gun. Look for them in your car’s trunk first. Save Garage never changes a gun a character already has, so if they aren’t there, open a download from before that edit under Earlier downloads and add them again there.</p></div>`).join('');
     const offered = new Set(known.map(g => g.id));       // a gun one character can't be given but the other can isn't listed
     const no = [...new Map(Object.values(G.notOffered || {}).flat().filter(g => !offered.has(g.id)).map(g => [g.id, g])).values()];
     // TODO(pb-): the reason uses mg3Problem until the shared pb- problem card lands (rd3-errors)
@@ -5927,7 +5928,7 @@
         <li><span>Save untested ways of wearing a piece, and untested outfit names:</span> ${go('editor', 'Outfit editor')} <span>(Advanced options)</span></li>
         <li><span>Put on or take off an item by its code, untested places too:</span> ${go('tools', 'Tools & hair')}</li>
         <li><span>More than one hairstyle in one edit:</span> ${go('clothing', 'Clothing & style')} <span>(Hair)</span></li>
-        <li><span>Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):</span> ${go('weapons', 'Weapons & gear')}</li></ul>` : ''}
+        <li><span>Add guns a character doesn’t have (they go to the car’s trunk):</span> ${go('weapons', 'Weapons & gear')}</li></ul>` : ''}
     </div>`;
   }
 

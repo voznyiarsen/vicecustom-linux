@@ -233,17 +233,18 @@ offered refuses with `not_offered`.
 `"all"` adds nothing and a kit named by id refuses with `not_offered`, until a game-written save shows what else the game
 writes for a picked-up ex-con weapon.
 
-`"addWorking": false` (1.53.0): in a PS5 test no gun Save Garage added (a weapons-list row the character didn't have:
-the offered list, More guns, Copy guns, the guns of `complete`, a weapon in the Wardrobe and gear edit) showed up in the
-game's weapon wheel. The edits still write them; the page puts them behind an Experimental switch. Ammo, finishes and
-parts for guns a character already has are not affected.
+`"addWorking": true, "addedTo": "trunk"` (1.53.0): an added gun (a weapons-list row the character didn't have) is written
+stored, as the game writes a gun you buy, and the game keeps stored guns in the car's trunk: in a PS5 test an added Duke
+1922 was in the trunk and Jason took it and carried it. The weapon wheel holds only carried weapons; added grenades and
+sticky bombs are written carried and show there. The page keeps gun adds behind an Experimental switch (the More guns
+list isn't confirmed: a Kozlov KVGA-12 added for Lucia wasn't found in her trunk).
 
 Each character also has `finishOnly` (1.53.0): guns it holds that the gun shop sells with a standard kit but that hold
 only other kits, the way the More guns list added the Kozlov KVGA-12, Hillinger Heathen, Girardi ES18, Scorpio Akulus,
-Goodwin Comshot 12, Fairview FF-50 and Shrewsbury SMS-01 before 1.53.0 (one finish, no parts). In a PS5 test the Kozlov
-and the Heathen added that way didn't show up in the game. An entry is `{"id": "62315124", "label": "Kozlov KVGA-12",
+Goodwin Comshot 12, Fairview FF-50 and Shrewsbury SMS-01 before 1.53.0 (one finish, no parts), a shape no game-written save
+shows. An entry is `{"id": "62315124", "label": "Kozlov KVGA-12",
 "kind": "", "name": "weaponspec_shotgun_auto_default", "finish": "79e5735b"}` (`finish`: the finish the old recipe wrote,
-when the gun holds it). Nothing changes such a gun; the page says it may not show up. These seven are now added with the
+when the gun holds it). Nothing changes such a gun; the page says it may not work and to look in the car's trunk first. These seven are now added with the
 shop's standard kit and its parts from the game's item database (`engine/gamekits.py`), and "Every finish" puts the old
 finish beside it, not equipped.
 

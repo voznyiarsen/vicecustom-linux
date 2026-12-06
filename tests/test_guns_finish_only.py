@@ -193,19 +193,19 @@ class HeldTheOldWay(unittest.TestCase):
 
 class Page(unittest.TestCase):
     ROOT = pathlib.Path(__file__).resolve().parents[1]
-    TEXTS = ['Lucia: these guns may not show up in the game', 'Jason: these guns may not show up in the game',
-             'An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added '
-             'that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, '
-             'open a download from before that edit under Earlier downloads and add them again there.',
+    TEXTS = ['Lucia: these guns may not work in the game', 'Jason: these guns may not work in the game',
+             'An earlier version of Save Garage added them with only a finish and no standard kit, a way the game never '
+             'writes a gun. Look for them in your car’s trunk first. Save Garage never changes a gun a character already has, '
+             'so if they aren’t there, open a download from before that edit under Earlier downloads and add them again there.',
              'The Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} and '
              'Shrewsbury SMS-{3} now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions '
-             'gave them only a finish, and in a PS5 test the Kozlov KVGA-{4} and Hillinger Heathen added that way didn’t '
-             'show up in the game.']
+             'gave them only a finish. Not confirmed on a PS5 yet: in a test, a Kozlov KVGA-{4} added for Lucia wasn’t found '
+             'in her car’s trunk.']
 
     def test_the_page_names_them(self):
         js = (self.ROOT / 'ui' / 'app.js').read_text('utf-8')
         self.assertIn('c.finishOnly', js)
-        self.assertIn(': these guns may not show up in the game', js)
+        self.assertIn(': these guns may not work in the game', js)
         self.assertIn(self.TEXTS[2], js)
 
     def test_translated(self):
