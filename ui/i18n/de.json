@@ -5622,5 +5622,18 @@
 "Everything: every finish and part": "Alles: jedes Finish und jedes Teil",
 "Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "Waffen hinzufügen, die eine Figur nicht hat (sie erscheinen noch nicht im Waffenrad des Spiels):",
 "Each gun takes a few inventory slots, up to {0} in all.": "Jede Waffe belegt ein paar Inventarplätze, insgesamt bis zu {0}.",
-"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Fügt Waffen hinzu, die eine Figur noch nicht hat, jede mit dem Kit und den Standardteilen, die das Spiel einer gekauften Waffe mitgibt. Angeboten werden nur Waffen, deren Teile Save Garage das Spiel schon schreiben sehen hat, und nichts, was eine Figur bereits hat, wird verändert. Jede Waffe belegt ein paar Inventarplätze, insgesamt bis zu {0}."
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Fügt Waffen hinzu, die eine Figur noch nicht hat, jede mit dem Kit und den Standardteilen, die das Spiel einer gekauften Waffe mitgibt. Angeboten werden nur Waffen, deren Teile Save Garage das Spiel schon schreiben sehen hat, und nichts, was eine Figur bereits hat, wird verändert. Jede Waffe belegt ein paar Inventarplätze, insgesamt bis zu {0}.",
+"Something went wrong saving. Copy details and send them to us.": "Beim Speichern ist etwas schiefgelaufen. Kopiere die Details und schick sie uns.",
+"Something went wrong saving": "Beim Speichern ist etwas schiefgelaufen",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "Save Garage ist auf etwas Unerwartetes gestoßen, bevor das Speichern beginnen konnte. Deine Änderungen sind noch da.",
+"Try Save edits to this save again.": "Versuche es noch einmal mit „Änderungen in diesem Spielstand speichern“.",
+"Save edits waits for the task running now. It works again when that ends.": "Das Speichern wartet auf den Vorgang, der gerade läuft. Danach geht es wieder.",
+"Changes not saved yet": "Änderungen noch nicht gespeichert",
+"Unsaved changes": "Nicht gespeicherte Änderungen",
+"You have 1 unsaved change from {0}.": "Du hast 1 nicht gespeicherte Änderung vom {0}.",
+"You have {0} unsaved changes from {1}.": "Du hast {0} nicht gespeicherte Änderungen vom {1}.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Sie wurden nicht gespeichert, bevor Save Garage geschlossen wurde. Behalte sie, um dort weiterzumachen, wo du aufgehört hast.",
+"Keep them": "Behalten",
+"Your changes are back. Save them when you’re ready.": "Deine Änderungen sind wieder da. Speichere sie, wenn du so weit bist.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "Wähle unten „Details kopieren“ und schick sie uns auf Discord oder GitHub."
 }

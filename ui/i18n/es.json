@@ -5622,5 +5622,18 @@
 "Everything: every finish and part": "Todo: cada acabado y cada pieza",
 "Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "Añadir armas que un personaje no tiene (aún no aparecen en la rueda de armas del juego):",
 "Each gun takes a few inventory slots, up to {0} in all.": "Cada arma ocupa unos cuantos huecos del inventario, hasta {0} en total.",
-"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Añade las armas que un personaje aún no tiene, cada una con el kit y las piezas de serie que el juego da con un arma comprada. Solo se ofrecen armas cuyas piezas Save Garage ha visto escribir al juego, y no se cambia nada de lo que un personaje ya tiene. Cada arma ocupa unos cuantos huecos del inventario, hasta {0} en total."
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Añade las armas que un personaje aún no tiene, cada una con el kit y las piezas de serie que el juego da con un arma comprada. Solo se ofrecen armas cuyas piezas Save Garage ha visto escribir al juego, y no se cambia nada de lo que un personaje ya tiene. Cada arma ocupa unos cuantos huecos del inventario, hasta {0} en total.",
+"Something went wrong saving. Copy details and send them to us.": "Algo salió mal al guardar. Copia los detalles y envíanoslos.",
+"Something went wrong saving": "Algo salió mal al guardar",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "Save Garage encontró algo inesperado antes de poder empezar a guardar. Tus cambios siguen aquí.",
+"Try Save edits to this save again.": "Vuelve a probar Guardar los cambios en esta partida.",
+"Save edits waits for the task running now. It works again when that ends.": "Guardar espera a que termine la tarea en curso. Volverá a funcionar cuando acabe.",
+"Changes not saved yet": "Cambios sin guardar",
+"Unsaved changes": "Cambios sin guardar",
+"You have 1 unsaved change from {0}.": "Tienes 1 cambio sin guardar del {0}.",
+"You have {0} unsaved changes from {1}.": "Tienes {0} cambios sin guardar del {1}.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "No se guardaron antes de que Save Garage se cerrara. Consérvalos para seguir donde lo dejaste.",
+"Keep them": "Conservarlos",
+"Your changes are back. Save them when you’re ready.": "Tus cambios han vuelto. Guárdalos cuando quieras.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "Elige Copiar detalles abajo y envíanoslos por Discord o GitHub."
 }

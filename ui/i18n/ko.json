@@ -5622,5 +5622,18 @@
 "Everything: every finish and part": "전부: 모든 피니시와 부품",
 "Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "캐릭터에게 없는 무기 추가 (아직 게임의 무기 휠에 나타나지 않아요):",
 "Each gun takes a few inventory slots, up to {0} in all.": "무기마다 인벤토리 칸을 몇 개씩 쓰고, 모두 합쳐 {0}칸까지 쓸 수 있어요.",
-"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "캐릭터에게 아직 없는 무기를 추가해요. 무기마다 게임이 구매한 무기에 주는 키트와 기본 부품이 함께 들어가요. 게임이 부품을 기록하는 것을 Save Garage가 확인한 무기만 보여 주고, 캐릭터가 이미 가진 것은 전혀 바꾸지 않아요. 무기마다 인벤토리 칸을 몇 개씩 쓰고, 모두 합쳐 {0}칸까지 쓸 수 있어요."
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "캐릭터에게 아직 없는 무기를 추가해요. 무기마다 게임이 구매한 무기에 주는 키트와 기본 부품이 함께 들어가요. 게임이 부품을 기록하는 것을 Save Garage가 확인한 무기만 보여 주고, 캐릭터가 이미 가진 것은 전혀 바꾸지 않아요. 무기마다 인벤토리 칸을 몇 개씩 쓰고, 모두 합쳐 {0}칸까지 쓸 수 있어요.",
+"Something went wrong saving. Copy details and send them to us.": "저장하는 중에 문제가 생겼어요. 자세한 내용을 복사해서 보내 주세요.",
+"Something went wrong saving": "저장하는 중에 문제가 생겼어요",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "저장을 시작하기 전에 Save Garage에서 예상하지 못한 문제가 생겼어요. 수정 사항은 그대로 있어요.",
+"Try Save edits to this save again.": "이 세이브에 수정 사항 저장을 다시 시도해 보세요.",
+"Save edits waits for the task running now. It works again when that ends.": "저장은 지금 진행 중인 작업을 기다리고 있어요. 작업이 끝나면 다시 쓸 수 있어요.",
+"Changes not saved yet": "저장 안 된 변경",
+"Unsaved changes": "저장 안 된 변경",
+"You have 1 unsaved change from {0}.": "{0}에 만든 저장 안 된 변경이 1개 있어요.",
+"You have {0} unsaved changes from {1}.": "{1}에 만든 저장 안 된 변경이 {0}개 있어요.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Save Garage가 닫히기 전에 저장되지 않았어요. 유지하면 하던 곳부터 이어서 할 수 있어요.",
+"Keep them": "유지하기",
+"Your changes are back. Save them when you’re ready.": "변경 사항을 되살렸어요. 준비되면 저장하세요.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "아래의 ‘자세한 내용 복사’를 선택해 Discord나 GitHub로 보내 주세요."
 }

@@ -5622,5 +5622,18 @@
 "Everything: every finish and part": "Tout : chaque finition et chaque pièce",
 "Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "Ajouter des armes qu’un personnage n’a pas (elles n’apparaissent pas encore dans la roue des armes du jeu) :",
 "Each gun takes a few inventory slots, up to {0} in all.": "Chaque arme occupe quelques emplacements d’inventaire, jusqu’à {0} au total.",
-"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Ajoute les armes qu’un personnage n’a pas encore, chacune avec le kit et les pièces d’origine que le jeu donne avec une arme achetée. Seules les armes dont Save Garage a vu le jeu écrire les pièces sont proposées, et rien de ce qu’un personnage possède déjà n’est modifié. Chaque arme occupe quelques emplacements d’inventaire, jusqu’à {0} au total."
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Ajoute les armes qu’un personnage n’a pas encore, chacune avec le kit et les pièces d’origine que le jeu donne avec une arme achetée. Seules les armes dont Save Garage a vu le jeu écrire les pièces sont proposées, et rien de ce qu’un personnage possède déjà n’est modifié. Chaque arme occupe quelques emplacements d’inventaire, jusqu’à {0} au total.",
+"Something went wrong saving. Copy details and send them to us.": "Un problème est survenu pendant l’enregistrement. Copie les détails et envoie-les-nous.",
+"Something went wrong saving": "Un problème est survenu pendant l’enregistrement",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "Save Garage a rencontré quelque chose d’inattendu avant de pouvoir commencer l’enregistrement. Tes modifications sont toujours là.",
+"Try Save edits to this save again.": "Réessaie Enregistrer les modifications de cette sauvegarde.",
+"Save edits waits for the task running now. It works again when that ends.": "L’enregistrement attend la fin de la tâche en cours. Il refonctionnera ensuite.",
+"Changes not saved yet": "Modifications pas encore enregistrées",
+"Unsaved changes": "Modifications non enregistrées",
+"You have 1 unsaved change from {0}.": "Tu as 1 modification non enregistrée du {0}.",
+"You have {0} unsaved changes from {1}.": "Tu as {0} modifications non enregistrées du {1}.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Elles n’ont pas été enregistrées avant la fermeture de Save Garage. Garde-les pour reprendre là où tu t’étais arrêté.",
+"Keep them": "Les garder",
+"Your changes are back. Save them when you’re ready.": "Tes modifications sont de retour. Enregistre-les quand tu es prêt.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "Choisis « Copier les détails » ci-dessous et envoie-les-nous sur Discord ou GitHub."
 }

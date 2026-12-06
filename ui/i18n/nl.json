@@ -5622,5 +5622,18 @@
 "Everything: every finish and part": "Alles: elke afwerking en elk onderdeel",
 "Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "Wapens toevoegen die een personage niet heeft (ze verschijnen nog niet in het wapenwiel van de game):",
 "Each gun takes a few inventory slots, up to {0} in all.": "Elk wapen neemt een paar inventarisplekken in, tot {0} in totaal.",
-"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Voegt wapens toe die een personage nog niet heeft, elk met de kit en de standaardonderdelen die de game meegeeft aan een gekocht wapen. Alleen wapens waarvan Save Garage de game de onderdelen heeft zien schrijven worden aangeboden, en niets wat een personage al heeft wordt veranderd. Elk wapen neemt een paar inventarisplekken in, tot {0} in totaal."
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Voegt wapens toe die een personage nog niet heeft, elk met de kit en de standaardonderdelen die de game meegeeft aan een gekocht wapen. Alleen wapens waarvan Save Garage de game de onderdelen heeft zien schrijven worden aangeboden, en niets wat een personage al heeft wordt veranderd. Elk wapen neemt een paar inventarisplekken in, tot {0} in totaal.",
+"Something went wrong saving. Copy details and send them to us.": "Er ging iets mis bij het opslaan. Kopieer de details en stuur ze naar ons.",
+"Something went wrong saving": "Er ging iets mis bij het opslaan",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "Save Garage liep tegen iets onverwachts aan voordat het opslaan kon beginnen. Je wijzigingen zijn er nog.",
+"Try Save edits to this save again.": "Probeer Wijzigingen in deze savegame opslaan opnieuw.",
+"Save edits waits for the task running now. It works again when that ends.": "Opslaan wacht op de taak die nu bezig is. Daarna werkt het weer.",
+"Changes not saved yet": "Wijzigingen nog niet opgeslagen",
+"Unsaved changes": "Niet-opgeslagen wijzigingen",
+"You have 1 unsaved change from {0}.": "Je hebt 1 niet-opgeslagen wijziging van {0}.",
+"You have {0} unsaved changes from {1}.": "Je hebt {0} niet-opgeslagen wijzigingen van {1}.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Ze zijn niet opgeslagen voordat Save Garage sloot. Houd ze om verder te gaan waar je gebleven was.",
+"Keep them": "Houden",
+"Your changes are back. Save them when you’re ready.": "Je wijzigingen zijn terug. Sla ze op wanneer je klaar bent.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "Kies hieronder “Details kopiëren” en stuur ze naar ons op Discord of GitHub."
 }

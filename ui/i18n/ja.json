@@ -5622,5 +5622,18 @@
 "Everything: every finish and part": "すべて：すべてのフィニッシュとパーツ",
 "Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "キャラクターが持っていない武器を追加（まだゲームの武器ホイールに表示されません）：",
 "Each gun takes a few inventory slots, up to {0} in all.": "武器はそれぞれインベントリ枠をいくつか使い、合計{0}枠まで使えます。",
-"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "キャラクターがまだ持っていない武器を追加します。どの武器にも、購入した武器にゲームが付けるキットと標準パーツが付きます。ゲームがパーツを書き込むのをSave Garageが確認できた武器だけが表示され、キャラクターがすでに持っているものは一切変更されません。武器はそれぞれインベントリ枠をいくつか使い、合計{0}枠まで使えます。"
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "キャラクターがまだ持っていない武器を追加します。どの武器にも、購入した武器にゲームが付けるキットと標準パーツが付きます。ゲームがパーツを書き込むのをSave Garageが確認できた武器だけが表示され、キャラクターがすでに持っているものは一切変更されません。武器はそれぞれインベントリ枠をいくつか使い、合計{0}枠まで使えます。",
+"Something went wrong saving. Copy details and send them to us.": "保存中に問題が発生しました。詳細をコピーして私たちに送ってください。",
+"Something went wrong saving": "保存中に問題が発生しました",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "保存を始める前に、Save Garage で予期しない問題が起きました。編集内容はそのまま残っています。",
+"Try Save edits to this save again.": "もう一度「このセーブデータに編集を保存」を試してください。",
+"Save edits waits for the task running now. It works again when that ends.": "保存は実行中の処理が終わるのを待っています。終わればまた使えます。",
+"Changes not saved yet": "未保存の変更",
+"Unsaved changes": "未保存の変更",
+"You have 1 unsaved change from {0}.": "{0} の未保存の変更が1件あります。",
+"You have {0} unsaved changes from {1}.": "{1} の未保存の変更が{0}件あります。",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Save Garage が閉じる前に保存されませんでした。残しておけば、続きから作業できます。",
+"Keep them": "残す",
+"Your changes are back. Save them when you’re ready.": "変更が戻りました。準備ができたら保存してください。",
+"Choose Copy details below and send them to us on Discord or GitHub.": "下の「詳細をコピー」を選び、DiscordかGitHubで私たちに送ってください。"
 }

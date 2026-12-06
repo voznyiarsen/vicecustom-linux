@@ -309,7 +309,7 @@ class Page(unittest.TestCase):
         pending = cut(self.JS, '  function renderPending() {', '\n  // the bar leaves when')
         self.assertIn('const localLine = localErrLine(', pending)
         self.assertIn('html + localLine + jobLine', pending)
-        self.assertIn('TODO(pb-)', cut(self.JS, '  function localErrLine(', '\n  }\n'))
+        self.assertIn('patchError(err, s, false)', cut(self.JS, '  function localErrLine(', '\n  }\n'))   # the problem card (1.53.0, sv3)
         gate = cut(self.JS, '  async function oeGate(file) {', '\n  // the problems of the check')
         self.assertIn('renderPending();', gate)
         act = cut(self.JS, '  async function act(path, body, after) {', '\n  }\n')
@@ -317,22 +317,25 @@ class Page(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('node'), 'Node is not on this computer')
     def test_the_line_says_what_stopped_the_save(self):
-        fn = cut(self.JS, '  function localErrLine(err) {', '\n  function renderPending() {')
+        fn = cut(self.JS, '  function localErrLine(err, s) {', '\n  // the bar, drawn;')
         script = r"""
 const ERR = {selection_changed: 'Selection changed words.', internal: 'Something went wrong.'};
 const esc = s => String(s).replace(/</g, '&lt;');
 const sign = k => '<svg ' + k + '>';
+const STAGE = {};
 const oeErrHtml = e => e.part === 'outfitEditor' ? 'Jason’s Outfit 2 can’t be saved yet.' : '';
 const oeErrFix = e => '<button data-act="oe-goto">Open this outfit in the Outfit editor</button>';
-const errHelp = code => '';
+// the bar's problem card (patchError): its words, and the outfit's way to it
+const patchError = (e, s) => '<section class="pb-card"><div role="alert">' + (oeErrHtml(e) || ERR[e.code] || ERR.internal) + '</div>' + (oeErrHtml(e) ? oeErrFix(e) : '') + '</section>';
 %s
-console.log(JSON.stringify([localErrLine(null), localErrLine({code: 'selection_changed', detail: 'x'}),
-  localErrLine({code: 'save_unowned_garment', part: 'outfitEditor', field: 'jason:563e915a'})]));
+console.log(JSON.stringify([localErrLine(null, {}), localErrLine({code: 'selection_changed', detail: 'x', at: 5}, {}),
+  localErrLine({code: 'save_unowned_garment', part: 'outfitEditor', field: 'jason:563e915a'}, {})]));
 """ % fn
         none, plain, outfit = json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True,
                                                         check=True).stdout)
         self.assertEqual(none, '')
         self.assertIn('role="alert"', plain)
+        self.assertIn('data-pb-key="local|selection_changed|5"', plain)
         self.assertIn('Selection changed words.', plain)
         self.assertIn('Jason’s Outfit 2 can’t be saved yet.', outfit)
         self.assertIn('data-act="oe-goto"', outfit)

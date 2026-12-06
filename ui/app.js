@@ -410,6 +410,8 @@
     internal: 'Something went wrong. Open the details below.',
     busy: 'Another task is running. Wait for it to finish.',
     bad_request: 'That choice is no longer available. Start the download again.',
+    // Save edits hit something the page didn't expect (an exception, or a request the engine couldn't take): said, with the details (1.53.0, sv3)
+    save_unexpected: 'Something went wrong saving. Copy details and send them to us.',
     no_console: 'No PS5 selected. Connect first.',
     no_session: 'No save downloaded yet.',
     nothing_to_upload: 'There are no saved edits to send.',
@@ -535,6 +537,8 @@
     no_session: {tone: 'warn', title: 'No save downloaded yet', why: 'There is no save to work on yet.', steps: ['Download a save from your PS5, or open one on this computer.'], fix: {go: {view: 'download'}, label: 'Go to Download'}},
     // saving edits
     no_change: {tone: 'warn', title: 'Nothing to save yet', why: ERR.no_change, steps: ['Change a value first, then save.']},
+    save_unexpected: {title: 'Something went wrong saving', why: 'Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.',
+      steps: [PB_SEND, 'Try Save edits to this save again.']},
     tool_failed: {title: 'Save Garage couldn’t finish with the save', why: 'Something went wrong while working on the save.', steps: PB_UNKNOWN_STEPS},
     save_autosave_too_big: {tone: 'warn', title: 'Too much for the Autosave', why: ERR.save_autosave_too_big, steps: ['Make these edits on a manual save instead.', 'Or pick fewer items or cars.']},
     save_bad_request: {tone: 'warn', title: 'This edit doesn’t fit this save any more', why: null, steps: ['Reload the page.', 'Make the edit again.']},
@@ -943,12 +947,13 @@
       const keepDrafts = recovered ? Object.fromEntries(Object.entries(S.drafts).filter(([file]) => file !== st.recoveredSlot)) : {};
       S.sig = sig; S.detail = {}; S.stats = {}; S.comp = {}; S.trophies = {}; S.world = {}; S.sd = {}; S.stuntSel = {}; S.stuntKeys = {}; S.drafts = keepDrafts; S.items = {}; S.garage = {}; S.preview = {};
       eqForget(); oeForget();                  // Equip by hash and Outfit editor caches: an old save's slots must never seed a new one
+      dkForget();                              // the kept drafts: asked for again for what is open now, never dropped for it unasked
       const slots = sortedSlots(st);
       S.slot = recovered && slots.some(x => x.file === st.recoveredSlot) ? st.recoveredSlot : slots.length ? slots[0].file : null;
     }
     if (S.restartDrafts && st.hasSession && !st.update?.restarting && !S.restarting) {
       if (S.restartDrafts.sig === sig) {
-        S.drafts = S.restartDrafts.drafts;
+        S.drafts = draftsFix(S.restartDrafts.drafts);     // a page from an older version: drafts in its shapes
         S.slot = S.restartDrafts.slot;
       }
       S.restartDrafts = null;
@@ -964,6 +969,7 @@
     if (supportDlg?.dataset.mode === 'ask' && job.status === 'running') supportClose();   // never during a job
     if (prevJob && prevJob !== jobKey && job.status === 'done') jobDone(job);
     if (prevJob && prevJob !== jobKey && job.status === 'error') { S.localError = null; pendingReturnAfterSave = false; }
+    if (prevJob !== jobKey && S.localError?.code === 'busy') S.localError = null;   // the job it waited for moved on: never a stale "busy"
     const downloadFailed = !!(prevJob && prevJob !== jobKey && job.kind === 'download' && job.status === 'error');
     S.lastJob = jobKey;
     const signin = st.garlic?.signin?.status;
@@ -973,16 +979,23 @@
     // edits being saved make any export made before them out of date: its download goes (the destination picked stays).
     // Cleared while the save runs, not when it ends, so an export made after it is never cleared.
     if ((job.kind === 'patch' || job.kind === 'restore') && job.status === 'running') for (const P of Object.values(S.plat || {})) { P.result = null; P.error = null; }
-    for (const s of st.slots || []) seedDraft(s);
-    renderStatus();
-    renderFoot();
-    renderRoute();
-    renderMain();
-    if (downloadFailed) showPendingDecrypt(main.querySelector('[data-pending-decrypt]'));
+    for (const s of st.slots || []) safely('seed', () => seedDraft(s));
+    // each part drawn on its own: one that fails (a section's data in a shape it doesn't expect) never stops the bar and
+    // the job boxes being drawn (1.52.0: it did, so a save's progress or error never showed, and the poll took the
+    // exception for Save Garage not answering)
+    safely('status', renderStatus);
+    safely('foot', renderFoot);
+    safely('route', renderRoute);
+    safely('main', renderMain);
+    if (downloadFailed) safely('decrypt', () => showPendingDecrypt(main.querySelector('[data-pending-decrypt]')));
     for (const btn of $$('[data-act="retry-decrypt"]')) btn.disabled = running();
-    renderSigninLeft();
-    renderJob();
+    safely('signin', renderSigninLeft);
+    safely('job', renderJob);
     renderPending();
+    safely('drafts', () => dkState(st));
+  }
+  function safely(what, fn) {
+    try { fn(); } catch (e) { try { console.error('Drawing ' + what, e); } catch { /* no console */ } }
   }
 
   // a sign-in just went through: say so, then go back to what needed it (or on to the next step)
@@ -1045,7 +1058,7 @@
     try {
       const st = await api('/api/state');
       S.failures = 0; S.offline = false;
-      onState(st);
+      try { onState(st); } catch (e) { console.error('State', e); }   // a drawing problem isn't Save Garage not answering
     } catch {
       if (S.restarting) {
         S.restarting.down = true;
@@ -2077,7 +2090,7 @@
     const st = S.state, current = slotOf(S.slot);
     if (running() || !current) return;
     if (action === 'local-return' && dirty(current)) {
-      if (saveCurrentSlot()) { pendingReturnAfterSave = true; return; }
+      if (saveGuard(() => saveCurrentSlot())) { pendingReturnAfterSave = true; return; }
       return;
     }
     if (dirty(current) && !confirm(T(action === 'local-close' ? 'Close the file? Edits you haven’t saved here are lost.' : 'Edits you haven’t saved yet are left out. Go on?'))) return;
@@ -2946,6 +2959,122 @@
     + '|' + stable(shEdit(e?.storyHair)) + '|' + ttKey(e)
     + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + stable(eqEdit(e?.equip)) + '|' + stable(oeEdit(e?.outfitEditor)) + '|' + (e?.fixVariants === true ? 'v' : '') + '|' + [...(e?.fixInventory?.characters || [])].sort().join(',');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
+
+  // ---- unsaved edits kept across a restart (1.53.0, sv3; engine/drafts.py). Each save's draft goes to Save Garage's
+  // data folder (POST /api/drafts) a moment after each change, with a copy in this browser's localStorage, under the
+  // save's draftKey (a hash of its file name and the bytes the draft is relative to, read_slot). When that very save is
+  // open again (after closing Save Garage, an update restart, a reload), the page offers them back: "You have N unsaved
+  // changes from <time>", Keep them or Discard. Never for another save or a newer download of it (another key). A draft
+  // whose edits are all saved is dropped: the save itself keeps those.
+  const DRAFT_PARTS = ['money', 'ammo', 'stats', 'world', 'raw', 'completion', 'guns', 'items', 'removeItems', 'consumables', 'missingAmmo', 'outfits', 'equip', 'outfitEditor', 'stacksOn', 'repairOn'];
+  // a draft from somewhere else (an older version's page, a kept copy) in the shapes this page works with, or null when
+  // it can't be: a missing part comes back empty, so counting and saving it never throws
+  function draftFix(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+    const out = {...d};
+    for (const k of DRAFT_PARTS) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
+    if (out.fixInventory != null && !Array.isArray(out.fixInventory)) delete out.fixInventory;
+    for (const k of ['garage', 'storyHair', 'tattoos', 'removeClothes']) if (out[k] != null && (typeof out[k] !== 'object' || Array.isArray(out[k]))) delete out[k];
+    try { norm(draftList(out)); editCount(out, ''); } catch { return null; }
+    return out;
+  }
+  const draftsFix = all => Object.fromEntries(Object.entries(all && typeof all === 'object' ? all : {}).map(([f, d]) => [f, draftFix(d)]).filter(([, d]) => d));
+  const DK_LOCAL = 'save-garage-drafts';
+  // asked: draftKey -> true once Save Garage was asked for its draft (false while asking); offers: drafts waiting for
+  // Keep them or Discard (never overwritten meanwhile); sent: the draft last kept, as JSON (null: none kept)
+  const DK = {asked: {}, offers: {}, sent: {}, timer: 0, busy: false};
+  const dkLocal = () => { try { const v = JSON.parse(localStorage.getItem(DK_LOCAL) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
+  function dkLocalSet(key, rec) {
+    try {
+      const all = dkLocal(), now = Date.now() / 1000;
+      if (rec) all[key] = rec; else delete all[key];
+      const keep = Object.entries(all).filter(([, r]) => r && now - (r.at || 0) < 30 * 86400).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 12);
+      let text = JSON.stringify(Object.fromEntries(keep));
+      while (text.length > 2000000 && keep.length > 1) { keep.pop(); text = JSON.stringify(Object.fromEntries(keep)); }
+      localStorage.setItem(DK_LOCAL, text);
+    } catch { /* private mode, or full: the copy in Save Garage's data folder is the one */ }
+  }
+  // each state: ask once for the drafts kept for the saves open now, then keep the drafts up to date
+  function dkState(st) {
+    const ask = (st.slots || []).filter(x => x.draftKey && !(x.draftKey in DK.asked));
+    if (ask.length && !DK.busy) {
+      DK.busy = true;
+      for (const x of ask) DK.asked[x.draftKey] = false;
+      api('/api/drafts?keys=' + ask.map(x => x.draftKey).join(',')).then(r => r?.drafts || {}, () => ({})).then(server => {
+        const local = dkLocal();
+        for (const x of ask) {
+          DK.asked[x.draftKey] = true;
+          const rec = server[x.draftKey] || (local[x.draftKey]?.key === x.draftKey ? local[x.draftKey] : null);
+          if (rec) { try { dkOffer(x.draftKey, rec); } catch { dkDrop(x.draftKey); } }
+        }
+      }).finally(() => { DK.busy = false; safely('keep', renderKeep); dkSchedule(); });
+    }
+    renderKeep();
+    dkSchedule();
+  }
+  function dkOffer(key, rec) {
+    const s = (S.state?.slots || []).find(y => y.draftKey === key), d = draftFix(rec.draft);
+    if (!s || !d) { dkDrop(key); return; }
+    const want = norm(draftList(d));
+    if (want === norm(s.applied)) { dkDrop(key); return; }          // nothing in it left unsaved: the save has it all
+    const cur = S.drafts[s.file];
+    if (cur && norm(draftList(cur)) === want) { DK.sent[key] = JSON.stringify(cur); return; }   // here already (Restart now, a reload)
+    DK.offers[key] = {file: s.file, at: Number(rec.at) || 0, count: Number(rec.count) || editCount(d, s.file), draft: d, stunts: Array.isArray(rec.stunts) ? rec.stunts : []};
+  }
+  function dkDrop(key) {
+    delete DK.offers[key]; DK.sent[key] = null; dkLocalSet(key, null);
+    api('/api/drafts', {key, draft: null}).catch(() => { /* gone with the save, or Save Garage closed */ });
+  }
+  function dkForget() {
+    clearTimeout(DK.timer); DK.timer = 0;
+    for (const m of [DK.asked, DK.offers, DK.sent]) for (const k of Object.keys(m)) delete m[k];
+  }
+  function dkSchedule() { if (!DK.timer) DK.timer = setTimeout(() => dkFlush(false), 800); }
+  // the drafts that changed, kept (final: the page is going away, so the request outlives it)
+  function dkFlush(final) {
+    clearTimeout(DK.timer); DK.timer = 0;
+    const sent = [];
+    for (const s of S.state?.slots || []) {
+      const key = s.draftKey;
+      if (!key || DK.asked[key] !== true || DK.offers[key]) continue;   // not asked yet, or waiting for Keep them or Discard
+      const d = S.drafts[s.file];
+      let json = null, count = 0;
+      try { if (d && dirty(s) && (count = editCount(d, s.file))) json = JSON.stringify(d); } catch { continue; }
+      if (json === (DK.sent[key] ?? null)) continue;
+      DK.sent[key] = json;
+      const stunts = [...(S.stuntKeys[s.file] || [])];
+      dkLocalSet(key, json ? {key, file: s.file, at: Math.floor(Date.now() / 1000), count, stunts, draft: d} : null);
+      const body = json ? {key, file: s.file, count, stunts, draft: d} : {key, draft: null};
+      if (final) {
+        const text = JSON.stringify(body);
+        try { fetch('/api/drafts', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: text, keepalive: text.length < 60000}).catch(() => {}); } catch { /* going away */ }
+      } else sent.push(api('/api/drafts', body).catch(e => { if (e?.code !== 'draft_too_big') DK.sent[key] = undefined; }));   // tried again with the next change (one too big stays in this browser's copy)
+    }
+    return Promise.all(sent);
+  }
+  addEventListener('pagehide', () => dkFlush(true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') dkFlush(true); });
+  // the calm banner over the Edit step: "You have N unsaved changes from <time>", for the save, Keep them or Discard
+  let keepEl = null;
+  function renderKeep() {
+    const st = S.state;
+    const list = Object.entries(DK.offers).map(([key, o]) => [key, o, (st?.slots || []).find(x => x.draftKey === key && x.file === o.file)]).filter(([, , s]) => s);
+    if (!st || !list.length || viewFor(st) !== 'edit') { if (keepEl) keepEl.hidden = true; return; }
+    if (!keepEl) {
+      keepEl = document.createElement('section');
+      keepEl.className = 'sv3-keep'; keepEl.setAttribute('aria-label', T('Unsaved changes'));
+      main.before(keepEl);
+    }
+    const lang = document.documentElement.lang || undefined;
+    const when = at => { try { return new Date(at * 1000).toLocaleString(lang, {dateStyle: 'medium', timeStyle: 'short'}); } catch { return new Date(at * 1000).toLocaleString(); } };
+    const html = list.map(([key, o, s]) => `<div class="sv3-keep-row" role="status">${ic('save')}<div class="sv3-keep-txt">
+        <p class="sv3-keep-say">${esc(o.count === 1 ? `You have 1 unsaved change from ${when(o.at)}.` : `You have ${nf.format(o.count)} unsaved changes from ${when(o.at)}.`)}</p>
+        ${slotLine(s)}<p class="sv3-keep-sub">They weren’t saved before Save Garage closed. Keep them to carry on where you left off.</p></div>
+        <div class="row"><button type="button" class="btn primary" data-act="sv3-keep" data-key="${esc(key)}">${ic('check')}Keep them</button>
+          <button type="button" class="btn quiet" data-act="sv3-drop" data-key="${esc(key)}">Discard</button></div></div>`).join('');
+    if (keepEl.dataset.html !== html) { keepEl.innerHTML = html; keepEl.dataset.html = html; }
+    keepEl.hidden = false;
+  }
 
   // a numeric input cell. kind: money|ammo|stat; init = value shown in the field
   function cell(o) {
@@ -6372,9 +6501,10 @@
       clearTimeout(oeAutoT);
       const edit = oeEdit(draftOf(s.file).outfitEditor);
       if (!Object.keys(edit).length) return;
-      try { OE.check[s.file] = await api('/api/outfit-editor/check', {file: s.file, edit}); } catch (e) { OE.check[s.file] = {refused: e.code || 'request_failed'}; }
+      // a check that couldn't be made doesn't stop the save (as oeGate): the save's own checks decide (1.52.0 showed the bare code)
+      try { OE.check[s.file] = await api('/api/outfit-editor/check', {file: s.file, edit}); } catch { delete OE.check[s.file]; }
       if (oeBlocking(s.file, who)?.length) { wdRender(true); $('.w3e-save [data-wd3-problem], .w3e-save-bad')?.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); return; }
-      if (saveCurrentSlot()) toast('Saving the outfit…', 'info');
+      if (saveGuard(() => saveCurrentSlot())) toast('Saving the outfit…', 'info');
       wdRender(true); return;
     }
     if (a === 'oe-from-current') {
@@ -13259,7 +13389,8 @@
   }
   function updRestart() {
     const from = S.state?.version, host = S.state?.console?.host || null;
-    api('/api/update/restart', {}).then(() => { S.updWant = null; S.restartDrafts = {sig: S.sig, drafts: S.drafts, slot: S.slot}; S.restarting = {from, host, down: false, at: Date.now()}; renderUpdate(); renderStatus(); })
+    // the drafts kept before Save Garage goes (they come back after it, offered if Restart now's own copy is gone)
+    dkFlush(false).then(() => api('/api/update/restart', {})).then(() => { S.updWant = null; S.restartDrafts = {sig: S.sig, drafts: S.drafts, slot: S.slot}; S.restarting = {from, host, down: false, at: Date.now()}; renderUpdate(); renderStatus(); })
       .catch(e => { S.updErr = e.code || 'internal'; S.updWant = null; problemToast(e); updRender(); });
   }
   // each state: a version the user chose to install restarts as soon as it is staged and no task runs
@@ -13556,18 +13687,52 @@
     return problemCard({...err, log}, {compact: true, ctx: pbCtx('patch', err), whyHtml: oe, fixHtml: oe ? oeFixButton({...err, slot: err?.slot || s.file}) : ''});
   }
 
-  // Save edits refused before any job ran (S.localError: the Outfit editor's check in oeGate, or the request itself, such
-  // as selection_changed), in the bar next to the button. 1.52.0 left these for a [data-job] box, which the Edit step
-  // doesn't have, so Save edits looked like it did nothing (Discord, 6 Dec 2026: "the save edits to this save button
-  // does nothing", outfits that "won't save").
-  function localErrLine(err) {
-    // TODO(pb-): use the shared problem card (pb- classes) once it lands; this line is the stopgap
+  // Save edits refused before any job ran (S.localError: the Outfit editor's check in oeGate, the request itself, such
+  // as selection_changed, or something unexpected, save_unexpected), in the bar next to the button. 1.52.0 left these for
+  // a [data-job] box, which the Edit step doesn't have, so Save edits looked like it did nothing (Discord, 6 Dec 2026:
+  // "the save edits to this save button does nothing", outfits that "won't save"). 1.53.0: the shared problem card, with
+  // Show details and Copy details.
+  function localErrLine(err, s) {
     if (!err) return '';
-    const oe = oeErrHtml(err);
-    return `<div class="job-line" role="alert"><span class="risk danger">${sign('danger')}<span>${oe || esc(ERR[err.code] || ERR.internal)}</span></span>${oe ? oeErrFix(err) : errHelp(err.code)}${err.detail && !oe ? `<div class="detail">${esc(err.detail)}</div>` : ''}</div>`;
+    return `<div class="job-line pb-line sv3-msg" data-pb-key="${esc('local|' + (err.code || '') + '|' + (err.at || ''))}">${patchError(err, s, false)}</div>`;
+  }
+  // the bar's question before saving (S.saveAsk), in place of the confirm() 1.52.0 asked: a browser told to stop
+  // showing dialogs answers a confirm() No at once, and Save edits then did nothing
+  function saveAskLine(q, s) {
+    if (!q || q.file !== s.file) return '';
+    const text = q.kind === 'restore' ? 'You removed every edit for this save. Put its original back instead?'
+      : 'Some of these edits come from All stats, where most values have unknown meanings and can break the save. Keep the originals backed up and check the save loads. Continue?';
+    const [yes, no] = q.kind === 'restore' ? ['Yes', 'No'] : ['Continue', 'Cancel'];
+    return `<div class="job-line sv3-msg sv3-ask" role="alert"><span class="risk caution">${sign('caution')}<span>${esc(text)}</span></span>
+      <span class="row"><button type="button" class="btn small primary" data-act="sv3-ask-yes">${esc(yes)}</button><button type="button" class="btn small quiet" data-act="sv3-ask-no">${esc(no)}</button></span></div>`;
+  }
+  // another job running (a download, an export, a send): Save edits waits for it, and says so (1.52.0 only greyed it out)
+  function saveWaitLine(st) {
+    const job = st.job || {};
+    if (job.status !== 'running' || job.kind === 'patch') return '';
+    const stage = STAGE[job.stage] || job.stage || '';
+    return `<div class="job-line sv3-msg sv3-wait" role="status"><span class="risk caution">${sign('caution')}<span>Save edits waits for the task running now. It works again when that ends.</span></span>${stage ? ` <span class="pill"><span class="dot wait"></span>${esc(stage)}</span>` : ''}</div>`;
   }
 
+  // the bar, drawn; if drawing it fails, a plain bar that still saves and says what went wrong (1.52.0: an exception
+  // here left the bar as it was, so a save's progress or its error never showed)
   function renderPending() {
+    try { renderPendingBar(); } catch (e) { pendingFallback(e); }
+  }
+  function pendingFallback(e) {
+    try { console.error('The bar', e); } catch { /* no console */ }
+    const s = slotOf(S.slot);
+    if (!S.state || !s || !S.drafts[s.file]) { hideBar(false); return; }
+    const busy = running() || !!S.saving;
+    const err = {code: 'save_unexpected', detail: String(e?.stack || e?.message || e), at: 0};
+    const full = `<div class="sum"><span id="pending-title">Changes not saved yet</span>${slotLine(s)}</div>
+      <div class="row"><button class="btn quiet" data-act="discard">Discard</button><button class="btn primary" data-act="save" ${busy ? 'disabled' : ''}>${ic(busy ? 'spinner' : 'save')}${busy ? 'Saving…' : 'Save edits to this save'}</button></div>`
+      + localErrLine(S.localError, s) + `<div class="job-line pb-line sv3-msg" data-pb-key="bar|${esc(pbHash(err.detail))}">${problemCard(err, {compact: true})}</div>`;
+    if (pendingEl.dataset.html !== full) { pendingEl.innerHTML = full; pendingEl.dataset.html = full; }
+    pendingEl.hidden = false; pendingEl.classList.remove('is-leaving');
+    barHeight();
+  }
+  function renderPendingBar() {
     if (xboxUI() && window.SGXboxFlow.getStep() !== 'edit') { pendingEl.hidden = true; $('#passed').hidden = true; return; }
     const st = S.state;
     const s = slotOf(S.slot);
@@ -13576,7 +13741,8 @@
     const n = editCount(d, s.file);
     const isDirty = dirty(s);
     main.querySelector('[data-act="local-return"]')?.classList.toggle('primary', !isDirty);     // the bar's Save edits is the one then
-    const busy = running();
+    if (S.saving && Date.now() - S.saving.at > 180000) S.saving = null;   // never stuck on: the request ended long ago
+    const busy = running() || !!S.saving, saving = !!S.saving || (running() && st.job.kind === 'patch');
     main.querySelector('[data-act="attach-local"]')?.classList.toggle('primary', !n && !s.modified);
     if (!n && !s.modified) { hideBar(true); return; }
     const w = d.world || {}, now = S.world[s.file], P = now?.player, F = now?.fog;
@@ -13687,25 +13853,29 @@
       ? `<div class="sum"><span id="pending-title">${n === 1 ? '1 change not saved yet' : `${nf.format(n)} changes not saved yet`}</span>${slotLine(s)}<small>${st.localEdit ? 'Saving keeps an edited copy on this computer.' : 'Saving encrypts the save through GarlicSaves and gets it ready to send.'}</small></div>
          <div class="row"><button class="btn quiet" data-act="review" aria-expanded="${S.reviewOpen}">${S.reviewOpen ? 'Hide list' : 'Review'}</button>
            <button class="btn quiet" data-act="discard">Discard</button>${copyButton(st)}${saveAllButton(st, busy)}
-           <button class="btn primary" data-act="save" ${busy ? 'disabled' : ''}${busy && st.job.kind === 'patch' ? ' aria-busy="true"' : ''}>${ic(busy && st.job.kind === 'patch' ? 'spinner' : 'save')}${busy && st.job.kind === 'patch' ? 'Saving…' : 'Save edits to this save'}</button></div>`
+           <button class="btn primary" data-act="save" ${busy ? 'disabled' : ''}${saving ? ' aria-busy="true"' : ''}>${ic(saving ? 'spinner' : 'save')}${saving ? 'Saving…' : 'Save edits to this save'}</button></div>`
       : `<div class="sum"><span id="pending-title">Edits saved</span>${slotLine(s)}<small>${n === 1 ? '1 change.' : `${n} changes.`} ${xboxUI() ? 'Edit another save, or send them back to Xbox.' : 'Edit another save, or send them back to the PS5.'}</small></div>
          <div class="row"><button class="btn quiet" data-act="review" aria-expanded="${S.reviewOpen}">${S.reviewOpen ? 'Hide list' : 'Review'}</button>${copyButton(st)}${saveAllButton(st, busy)}
            <button class="btn primary" data-act="go" data-view="send">${ic('send', 1)}Go to send back</button></div>`;
     const review = S.reviewOpen ? `<ul class="review">${list.map(c => `<li><span>${esc(c.label || 'Change')}</span><span>${esc(fmtChange(c.value))} to ${esc(fmtChange(c.newValue))}</span></li>`).join('')}</ul>` : '';
     const job = st.job || {};
-    const gate = S.localError && (/^save_/.test(S.localError.code) || S.localError.part) ? S.localError : null;     // the Outfit editor's check stopped it
-    const jobLine = gate ? `<div class="job-line pb-line" data-pb-key="${esc('gate|' + (gate.at || ''))}">${patchError(gate, s, false)}</div>`
+    const gate = S.localError;     // a refusal before any job ran (the Outfit editor's check, the request, something unexpected)
+    const jobLine = gate || S.saving ? ''
       : job.kind === 'patch' && job.status !== 'idle' && !(job.status === 'done' && !isDirty)
       ? `<div class="job-line${job.status === 'error' ? ' pb-line" data-pb-key="' + esc('job|' + (job.id ?? '') + '|' + (job.error?.code || '')) : ''}">${job.status === 'error' ? patchError(job.error, s, job.slotCount > 1, job.log || []) : `<span class="pill"><span class="dot ${job.status === 'done' ? 'ok' : 'wait'}"></span>${esc(STAGE[job.stage] || job.stage)}</span>${job.slotCount > 1 && job.slotIndex ? ` <small>Save ${job.slotIndex} of ${job.slotCount}</small>` : ''}`}</div>` : '';
     const z = isDirty && s.file === AUTOSAVE ? editSize(s.file) : null;
     const big = job.kind === 'patch' && job.status === 'error' && tooBig(job.error?.code) ? (s.file === AUTOSAVE ? autosaveNote(s.file) : '')
       : z?.limit && z.add && z.size > z.limit ? `<div class="job-line"><span class="risk danger">${sign('danger')}${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take.`)}</span></div>${autosaveNote(s.file)}` : '';
     const auto = s.file === AUTOSAVE && !st.localEdit && !big ? autosaveWarn('save') : '';     // 1.52.0: edits to it are easy to lose
-    const localLine = localErrLine(gate ? null : S.localError);     // the gate shows as a problem card; anything else refused before a job ran shows here
+    const localLine = localErrLine(gate, s) + (isDirty ? saveAskLine(S.saveAsk, s) + saveWaitLine(st) : '');
     const full = html + localLine + jobLine + big + auto + (S.copyOpen ? copyPanel(st, s) : '') + review;
     if (pendingEl.dataset.html !== full) {
+      const had = pendingEl.querySelector('.sv3-msg')?.outerHTML || '';
       pendingEl.innerHTML = full; pendingEl.dataset.html = full;
       const k = pendingEl.querySelector('[data-pb-key]')?.dataset.pbKey; if (k) requestAnimationFrame(() => pbReveal(pendingEl, k));
+      // a new message: on a phone it is drawn at the top of the bar (styles.css, sv3-), which scrolls back up to it
+      const msg = pendingEl.querySelector('.sv3-msg');
+      if (msg && msg.outerHTML !== had && matchMedia('(max-width: 600px)').matches) pendingEl.scrollTop = 0;
     }
     const rising = pendingEl.hidden || pendingEl.classList.contains('is-leaving');
     pendingEl.classList.remove('is-leaving');
@@ -14720,7 +14890,7 @@
     if (a === 'review') { S.reviewOpen = !S.reviewOpen; renderPending(); return; }
     if (a === 'discard') {
       const s = slotOf(S.slot);
-      delete S.drafts[s.file]; delete S.stuntSel[s.file]; delete S.stuntKeys[s.file]; seedDraft(s); S.localError = null; S.mainKey = ''; renderMain(); renderPending(); return;
+      delete S.drafts[s.file]; delete S.stuntSel[s.file]; delete S.stuntKeys[s.file]; seedDraft(s); S.localError = null; S.saveAsk = null; S.mainKey = ''; renderMain(); renderPending(); return;
     }
     if (a === 'copy-open' || a === 'copy-cancel') { S.copyOpen = a === 'copy-open' && !S.copyOpen; renderPending(); return; }
     if (a === 'copy-open-manual') {             // from the Autosave's size note: Copy to other saves, a lone manual save picked
@@ -14750,16 +14920,15 @@
       }).catch(e => { S.copyBusy = false; renderPending(); problemToast(e); });
       return;
     }
-    if (a === 'save-all') {
-      if (mustSignIn(S.state)) { goSignIn('edit'); return; }
-      const items = dirtySlots(S.state).map(x => ({slot: x.file, ...draftList(draftOf(x.file))}));
-      if (items.length) act('/api/patch-many', {items, ...(xboxUI() ? {selectionId: S.state.selectionId} : {})});
-      return;
-    }
-    if (a === 'save-all-but-auto') {          // from the Autosave's size error: every other save with edits, the Autosave left as it is
-      if (mustSignIn(S.state)) { goSignIn('edit'); return; }
-      const items = dirtySlots(S.state).filter(x => x.file !== AUTOSAVE).map(x => ({slot: x.file, ...draftList(draftOf(x.file))}));
-      if (items.length) act('/api/patch-many', {items, ...(xboxUI() ? {selectionId: S.state.selectionId} : {})});
+    if (a === 'save-all' || a === 'save-all-but-auto') {   // save-all-but-auto: from the Autosave's size error, the Autosave left as it is
+      saveGuard(() => {
+        if (S.saving) return;
+        if (mustSignIn(S.state)) { goSignIn('edit'); return; }
+        if (running()) { saveRefused('busy', STAGE[S.state.job.stage] || S.state.job.stage || ''); return; }
+        const items = dirtySlots(S.state).filter(x => a === 'save-all' || x.file !== AUTOSAVE).map(x => ({slot: x.file, ...draftList(draftOf(x.file))}));
+        if (!items.length) { saveRefused('no_change'); return; }
+        return saveAct('/api/patch-many', {items, ...(xboxUI() ? {selectionId: S.state.selectionId} : {})});
+      });
       return;
     }
     if (a === 'drop-auto') {                  // the Autosave's edits not saved yet (the ones copied to it) dropped; its saved edits stay
@@ -14767,32 +14936,92 @@
       if (auto) { delete S.drafts[AUTOSAVE]; delete S.stuntSel[AUTOSAVE]; delete S.stuntKeys[AUTOSAVE]; seedDraft(auto); }
       renderPending(); renderCounts(); return;
     }
-    if (a === 'save') { saveCurrentSlot(); }
+    if (a === 'save') { saveGuard(() => saveSlot(S.slot)); return; }
+    if (a === 'sv3-keep' || a === 'sv3-drop') {   // the drafts kept from before a restart: back, or gone
+      const key = b.dataset.key, o = DK.offers[key];
+      if (!o) return;
+      if (a === 'sv3-drop') { dkDrop(key); renderKeep(); return; }
+      delete DK.offers[key];
+      S.drafts[o.file] = o.draft; S.stuntKeys[o.file] = new Set(o.stunts);
+      DK.sent[key] = undefined;                // kept again, with the time of this choice
+      const G = S.garage[o.file];
+      if (o.draft.garage && G && !G.failed && !G.problem) safely('garage', () => gaTidy(o.file));
+      S.slot = o.file; S.saveAsk = null; S.localError = null; S.mainKey = '';
+      renderKeep(); safely('main', renderMain); renderPending(); safely('counts', renderCounts); dkSchedule();
+      toast('Your changes are back. Save them when you’re ready.', 'ok');
+      return;
+    }
+    if (a === 'sv3-ask-yes' || a === 'sv3-ask-no') {   // the bar's question before saving (S.saveAsk)
+      const q = S.saveAsk; S.saveAsk = null;
+      if (a === 'sv3-ask-no' || !q) { renderPending(); return; }
+      if (q.kind === 'restore') { renderPending(); act('/api/restore', {selectionId: S.state.selectionId, slot: q.file}, () => dropDrafts([q.file])); return; }
+      saveGuard(() => saveSlot(q.file, {...q.opts, risky: true}));
+      return;
+    }
   });
 
-  function saveCurrentSlot(checked = false) {
-    const s = slotOf(S.slot);
-    if (!s) return false;
+  // ---- Save edits (1.53.0, sv3). Discord, 6 Dec 2026 (1.52.0, PS5 and Xbox): "Save edits to this save does nothing".
+  // Every way through here ends in a save job whose progress the bar shows, or in a plain message in the bar next to the
+  // button: a refusal before any job ran (S.localError, drawn as a problem card by renderPending), a question that used
+  // to be a confirm() (S.saveAsk: a browser told to stop showing dialogs answered it No at once, so nothing happened),
+  // or, for anything unexpected (an exception building the request, a request the engine couldn't take), "Something
+  // went wrong saving" with the details to copy (saveCrash). S.saving covers the time between the click and the job
+  // showing in /api/state (the Outfit editor's check, the request itself): the button says Saving… and a second click
+  // can't start a second save, which the engine refused as busy and the bar then kept saying.
+  function saveCurrentSlot(checked = false) { return saveSlot(S.slot, {checked}); }
+  function saveSlot(file, opts = {}) {
+    const s = slotOf(file);
+    if (!s) { saveRefused('bad_slot', String(file || '')); return false; }
+    if (S.saving && !opts.again) return false;
+    if (running()) { saveRefused('busy', STAGE[S.state.job.stage] || S.state.job.stage || ''); return false; }
+    S.saveAsk = null;
     const d = draftList(draftOf(s.file));
     const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.removeItems?.remove?.length && !d.removeClothing && !d.fixVariants && !d.fixInventory && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor && !d.storyHair && !ttCount(d.tattoos);
-    if (none && !s.modified) return false;
-    if (none) {
-      // this save's original only: the other saves keep their edits, saved or not
-      if (confirm(T('You removed every edit for this save. Put its original back instead?'))) act('/api/restore', {selectionId: S.state.selectionId, slot: s.file}, () => dropDrafts([s.file]));
-      return false;
+    if (none && !s.modified) { saveRefused('no_change'); return false; }          // was a silent return
+    if (none) {                                // this save's original only: the other saves keep their edits, saved or not
+      S.saving = null; S.saveAsk = {file: s.file, kind: 'restore'}; renderPending(); return false;
     }
-    if (mustSignIn(S.state)) { goSignIn('edit'); return false; }   // the drafts stay here while signing in
-    if (d.outfitEditor && !checked) {          // the Outfit editor's check first: an outfit it refuses never fails the save late
-      const file = s.file;
-      oeGate(file).then(ok => { if (ok && S.slot === file) saveCurrentSlot(true); });
+    if (mustSignIn(S.state)) { S.saving = null; goSignIn('edit'); return false; }   // the drafts stay here while signing in
+    if (d.outfitEditor && !opts.checked) {     // the Outfit editor's check first: an outfit it refuses never fails the save late
+      S.saving = {file: s.file, at: Date.now()}; S.localError = null; renderPending();
+      // the save clicked for is saved, even when another save was opened while the check ran (1.52.0 dropped it silently)
+      oeGate(s.file).then(ok => { if (ok) return saveSlot(s.file, {...opts, checked: true, again: true}); S.saving = null; renderPending(); }).catch(saveCrash);
       return true;
     }
     const stuntKeys = S.stuntKeys[s.file] || new Set();
     const risky = d.stats.some(c => !stuntKeys.has(`${c.group}:${c.row}`) && !(S.detail[s.file]?.featured || []).some(f => f.entries.some(e => e.group === c.group && e.row === c.row)));
-    if (risky && !confirm(T('Some of these edits come from All stats, where most values have unknown meanings and can break the save. Keep the originals backed up and check the save loads. Continue?'))) return false;
-    act('/api/patch', {slot: s.file, selectionId: S.state.selectionId, ...d});
+    if (risky && !opts.risky) { S.saving = null; S.saveAsk = {file: s.file, kind: 'risky', opts}; renderPending(); return false; }
+    saveAct('/api/patch', {slot: s.file, selectionId: S.state.selectionId, ...d});
     return true;
   }
+  // a Save edits refusal said in the bar
+  function saveRefused(code, detail = '') {
+    S.saving = null; S.localError = {code, detail, at: Date.now()};
+    renderJob(); renderPending();
+  }
+  // the save request: the job's progress (the state is read at once, not at the next poll), or what stopped it
+  function saveAct(path, body) {
+    S.localError = null; S.saveAsk = null;
+    S.saving = {file: body.slot || null, at: Date.now()};
+    renderPending();
+    return api(path, body).then(() => api('/api/state').then(onState).catch(() => { /* the next poll shows the job */ }), e => {
+      const code = e?.code;                    // no code: fetch itself failed (Save Garage closed, or no answer in time)
+      S.localError = !code ? {code: 'request_failed', detail: String(e?.message || e || ''), at: Date.now()}
+        : /^(bad_request|internal|not_found|forbidden)$/.test(code) ? {code: 'save_unexpected', detail: [code, e.detail].filter(Boolean).join(': '), at: Date.now()}
+        : {code, detail: e.detail || '', ...(e.part ? {part: e.part} : {}), at: Date.now()};
+    }).finally(() => { S.saving = null; renderJob(); renderPending(); });
+  }
+  // the last resort: an exception anywhere on the way to a save job is said, with its details, instead of nothing
+  function saveCrash(e) {
+    try { console.error('Save edits', e); } catch { /* no console */ }
+    S.saving = null;
+    S.localError = {code: 'save_unexpected', detail: String(e?.stack || e?.message || e || 'unknown'), at: Date.now()};
+    try { renderJob(); renderPending(); } catch { toast(ERR.save_unexpected, 'error'); }
+  }
+  function saveGuard(fn) {
+    try { const r = fn(); if (r && typeof r.catch === 'function') r.catch(saveCrash); return r; } catch (e) { saveCrash(e); return false; }
+  }
+
 
   // the Garage's select options are translated as they are drawn (the page's translation leaves options alone): drawn
   // again when the language changes
@@ -14840,7 +15069,7 @@
   })();
   $('#quit').addEventListener('click', () => {
     if (!confirm(T('Quit Save Garage? Edits you haven\u2019t saved here are lost.'))) return;
-    api('/api/quit', {}).then(() => { document.body.innerHTML = '<main id="main"><section class="title-card"><h1>Save Garage has closed</h1><p>You can close this tab.</p></section></main>'; })
+    dkFlush(false).then(() => api('/api/quit', {})).then(() => { document.body.innerHTML = '<main id="main"><section class="title-card"><h1>Save Garage has closed</h1><p>You can close this tab.</p></section></main>'; })
       .catch(e => problemToast(e));
   });
 

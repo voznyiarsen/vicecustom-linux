@@ -5625,5 +5625,18 @@
 "Everything: every finish and part": "全部：每种涂装和零件",
 "Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "加入角色没有的武器（它们还不会出现在游戏的武器轮盘里）：",
 "Each gun takes a few inventory slots, up to {0} in all.": "每把武器占用几个物品栏位，总共最多 {0} 个。",
-"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "添加角色还没有的武器，每把都带有游戏随购买的武器附送的套件和原厂部件。只提供 Save Garage 见过游戏写入其部件的武器，角色已有的东西一概不会改动。每把武器占用几个物品栏位，总共最多 {0} 个。"
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "添加角色还没有的武器，每把都带有游戏随购买的武器附送的套件和原厂部件。只提供 Save Garage 见过游戏写入其部件的武器，角色已有的东西一概不会改动。每把武器占用几个物品栏位，总共最多 {0} 个。",
+"Something went wrong saving. Copy details and send them to us.": "保存时出了问题。请复制详情并发给我们。",
+"Something went wrong saving": "保存时出了问题",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "Save Garage 在开始保存前遇到了意外情况。你的修改仍然保留着。",
+"Try Save edits to this save again.": "请再试一次“将修改保存到此存档”。",
+"Save edits waits for the task running now. It works again when that ends.": "保存正在等待当前任务。任务结束后即可再次使用。",
+"Changes not saved yet": "修改尚未保存",
+"Unsaved changes": "未保存的修改",
+"You have 1 unsaved change from {0}.": "你有 1 项来自 {0} 的未保存修改。",
+"You have {0} unsaved changes from {1}.": "你有 {0} 项来自 {1} 的未保存修改。",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Save Garage 关闭前它们没有被保存。保留它们即可从上次的地方继续。",
+"Keep them": "保留",
+"Your changes are back. Save them when you’re ready.": "你的修改已恢复。准备好后再保存。",
+"Choose Copy details below and send them to us on Discord or GitHub.": "请选择下方的“复制详情”，然后通过 Discord 或 GitHub 发给我们。"
 }
