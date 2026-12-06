@@ -3,7 +3,7 @@
 experimental): read what each character wears and holds in its 11 saved-outfit slots, and rewrite one or more of those
 slots with a chosen list of garments, a name label and the flag.
 
-TESTED ON A PS5 (Discord, 5 Dec 2026, Save Garage 1.50.0): PxrpXO added a police belt and gloves to Lucia's bunny
+TESTED ON A PS5 (Discord, 5 Dec 2026, Save Garage 1.50.0): pxrpxo added a police belt and gloves to Lucia's bunny
 pyjamas (Overnight Charges) with the editor and wore the outfit in the game (photo of the TV): "that fit is just default
 pyjamas outfit that was added last update, but i added police belt and gloves", "all within save garages app". Which
 belt and gloves isn't known: if they were the police duty belt ccffceef and the black gloves e91b96f1, an unowned
@@ -108,7 +108,9 @@ WHAT IT CHANGES
   already holds writes nothing; so the same edit again changes nothing.
 
 REFUSED (FeatureError, nothing written)
-  outfits_layout (with .detail), bad_request, bad_hash, bad_state, bad_label, hides_outfit, slot_clash, not_offered (not an outfit slot), slot_worn (the slot is the
+  outfits_layout (with .detail), bad_request, bad_hash, bad_state, bad_label, hides_outfit, slot_clash, not_offered (not an outfit slot),
+  slot_unknown (1.53.0: a slot Save Garage doesn't know, outfits.py UNKNOWN SLOTS, set to anything but empty; emptying
+  it is allowed, experimental), slot_worn (the slot is the
   character's ActiveOutfitSlot: the game usually wears a copy in its own slot, but can wear a saved outfit directly, as
   Lucia's "Crime Wave" in game-written saves; the outfit being worn is never rewritten), not_compatible, too_many_kits,
   unnamed_outfit, unverified_garment and unowned_garment (unless the slot allows them; with .detail, the garment), garment_dropped, unverified_flag, unknown_state, unknown_label (the last two unless acknowledged;
@@ -218,7 +220,13 @@ class _Evidence:
         self.states = {}
         self.whole = set()                                      # exact (kits, label, flag) records the game or a bundle has
         self.whole_kits = set()                                 # the same, garments only: a whole outfit of the game's
+        # the outfit slots Save Garage doesn't know (outfits.py UNKNOWN SLOTS): no game wrote them as far as anything
+        # shows, so their garments, states and records are no evidence, and only a clear may be written there
+        self.unknown = {slot for slot, (kits, label, flag) in self.recs.items()
+                        if slot in O.OUTFIT_SLOTS and not label and (kits or flag)}
         for slot, (kits, label, flag) in self.recs.items():
+            if slot in self.unknown:
+                continue
             for g, s in kits:
                 self.states.setdefault(g, set()).add(s)
             self.whole.add((tuple(kits), label, flag))
@@ -434,8 +442,9 @@ def read(b):
     the StateNames the page offers (every one seen for this character and every one with a known word), 'shown' (each
     garment's StateNames in the evidence), 'owned' (the garments in its wardrobe, None when it can't be read) and
     'wholeOutfits' (the garment lists of the game's own outfits, UNOWNED), 'untested' (Evidence.untested),
-    'modelStates' (Evidence.model_states), 'guessStates' (Evidence.guesses), and 'problem'/'problemDetail' when
-    PlayerSavedOutfits can't be edited."""
+    'modelStates' (Evidence.model_states), 'guessStates' (Evidence.guesses), 'unknown' and 'pieces' per slot and
+    'unknownSlots' ([{'slot', 'number', 'pieces'}]: the slots Save Garage doesn't know, outfits.py UNKNOWN SLOTS, which
+    can only be emptied), and 'problem'/'problemDetail' when PlayerSavedOutfits can't be edited at all."""
     s = fl.Save(b)
     try:
         t = s.text(SEC)
@@ -472,9 +481,12 @@ def read(b):
                 continue
             k, label, flag = ev.recs[slot]
             c['slots'].append({'slot': _hex(slot), 'empty': not k and not label and not flag, 'leftover': not k and label not in (0, GENERIC),
+                               'unknown': slot in ev.unknown, 'pieces': len(k),
                                'label': _hex(label),
                                'labelName': ev.labels.get(label) if label else None, 'flag': flag,
                                'kits': [ev.component(g, st) for g, st in k], 'listed': slot != O.HIDDEN})
+        c['unknownSlots'] = [{'slot': _hex(sl), 'number': n, 'pieces': len(ev.recs[sl][0])}
+                             for n, sl in enumerate((x for x in O.SLOTS if x in O.OUTFIT_SLOTS), 1) if sl in ev.unknown]
         c['labels'] = [{'hash': _hex(h), 'name': n} for h, n in sorted(ev.labels.items(), key=lambda x: (x[1] is None, x[1] or '', x[0]))]
         seen = {s for x in ev.states.values() for s in x} | set(equip.STATES)
         c['states'] = [{'hash': _hex(s), 'name': equip.STATES.get(s)} for s in sorted(seen, key=lambda s: (s != BASE, equip.STATES.get(s) or '~', s))]
@@ -628,6 +640,8 @@ def check(b, edit):
         for si, (kits, label, flag) in slots.items():
             if si == worn:
                 raise _where(fl.FeatureError('slot_worn'), who, si)
+            if si in ev.unknown and (kits or label or flag):        # outfits.py UNKNOWN SLOTS: emptied at most
+                raise _where(fl.FeatureError('slot_unknown'), who, si)
             probs = []
             whole = _whole(ev, si, kits)
             for g, st in kits:

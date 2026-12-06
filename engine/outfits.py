@@ -94,10 +94,25 @@ WHAT IT CHANGES
 
 CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   outfits_layout (PlayerSavedOutfits isn't laid out exactly as above: not the two entries in that order with their 11
-  keys, not the 31 slots in order, a record of any other shape, a game slot named or an outfit slot holding unnamed
-  garments, an empty record (no garments, no name) with a flag), not_offered, bad_request, items.apply's refusals for the garments
+  keys, not the 31 slots in order, a record of any other shape, a game slot named or a game slot's empty record with a
+  flag; .detail names the slot, as "outfit slot 6 (a1205245)"), not_offered, bad_request, items.apply's refusals for the garments
   (item_limit, items_layout, inventory_damaged, guid_overflow), verify_failed (the section read back isn't the old one
   with exactly the planned outfit-slot records replaced, or step 1 changed it).
+
+UNKNOWN SLOTS: ONE ODD RECORD NO LONGER BLOCKS THE REST (1.53.0)
+  A user's save (Discord, 1.52.0, "The End of the Road", manual save 12): Lucia's outfit slot a1205245 held garments
+  with WardrobeName 0, a record no game-written save shows (the game names every outfit it saves; another tool probably
+  wrote it). Until 1.52.0 that one record made outfits_layout refuse every outfit slot of both characters, here and in
+  the Outfit editor, with "outfit slot a1205245 holds garments without a name". The check was never about which
+  garments a slot holds (nothing here checks a saved outfit's garment hashes against the catalogue): it was a guard
+  against a misread layout, and the record itself is the game's shape (RECORD), so the slots around it are read right.
+  So now an outfit slot whose record is the game's shape but holds garments without a name, or no garments, no name
+  and a flag (_unknown), is only that slot's problem: read() lists it ('unknown', 'pieces', and the character's
+  'unknownSlots'), it counts as in use, no outfit is written into it (by an add or a place, even with the slot cleared
+  in the same edit), the Outfit editor won't rewrite it, and its garments aren't evidence there. It can be cleared
+  (experimental, not tested on a PS5): the game's own empty record (empty_text) is written, and the section read back
+  is verified as for any clear. Every other slot, and the Story outfits, work as before. A structurally broken layout
+  (above) still refuses everything.
 
 THE OUTFIT BEING WORN (1.52.0)
   A character's ActiveOutfitSlot ($0x6a7e136d) can name one of its outfit slots: the game wears a saved outfit directly
@@ -196,6 +211,29 @@ def _catalog(g, who):
 
 
 # ---------------------------------------------------------------- the layout
+def slot_words(slot):
+    """A slot as the page names it: "outfit slot 6 (a1205245)" (its number among the 11 outfit slots, 1 to 11, as the
+    Outfit editor numbers them), else "game slot 1116fccb"."""
+    if slot in OUTFIT_SLOTS:
+        return 'outfit slot %d (%08x)' % (OUTFIT_ORDER.index(slot) + 1, slot)
+    return 'game slot %08x' % slot
+
+
+def _unknown(rec):
+    """Whether an outfit slot's record is one Save Garage doesn't know (UNKNOWN SLOTS): the game's record shape (RECORD),
+    but garments with no WardrobeName, or no garments, no name and a flag. False for any other record."""
+    m = RECORD.fullmatch(rec)
+    if not m or m.group(3) != b'00000000':
+        return False
+    return bool(m.group(2)) or m.group(4) != b'0'
+
+
+def unknown_slots(recs):
+    """{slot: the number of garments its record holds} of one character's outfit slots ({slot: record bytes}) that
+    Save Garage doesn't know (UNKNOWN SLOTS)."""
+    return {slot: len(_KITS.findall(rec)) for slot, rec in recs.items() if _unknown(rec)}
+
+
 def _bad(detail):
     """outfits_layout, with `detail` saying which expectation the save broke (shown on the page, so a save this can't
     edit says why instead of silently adding nothing)."""
@@ -232,16 +270,16 @@ def _layout(t):
             for slot, (ra, rz) in zip(SLOTS, recs):
                 m = RECORD.fullmatch(t[ra:rz])
                 if not m:
-                    raise _bad('%s: slot %08x is not a record of the expected shape (kits, WardrobeName, flag)' % (who, slot))
+                    raise _bad('%s: %s is not a record of the expected shape (kits, WardrobeName, flag)' % (who, slot_words(slot)))
                 if int(m.group(1), 16) != slot:
-                    raise _bad('%s: slot %08x is where %s was expected (the slots are in another order)' % (who, int(m.group(1), 16), '%08x' % slot))
+                    raise _bad('%s: slot %08x is where %s was expected (the slots are in another order)' % (who, int(m.group(1), 16), slot_words(slot)))
                 kits, named = bool(m.group(2)), m.group(3) != b'00000000'
-                if slot in OUTFIT_SLOTS and kits and not named:      # a name without garments is a real outfit: a naked one the player saved
-                    raise _bad('%s: outfit slot %08x holds garments without a name' % (who, slot))
+                # an outfit slot holding garments without a name, or an empty record with a flag, is the game's record
+                # shape with values no game-written save shows: that slot alone is left alone (UNKNOWN SLOTS, 1.53.0)
                 if slot not in OUTFIT_SLOTS and named:
                     raise _bad('%s: game slot %08x is named (this save uses a slot Save Garage treats as the game\'s own)' % (who, slot))
-                if not kits and not named and m.group(4) != b'0':   # only a named record may carry the flag (1 is seen, 2-3 reported)
-                    raise _bad('%s: slot %08x is empty but its flag is set' % (who, slot))
+                if slot not in OUTFIT_SLOTS and not kits and not named and m.group(4) != b'0':
+                    raise _bad('%s: game slot %08x is empty but its flag is set' % (who, slot))
                 spans[slot] = (ra, rz)
             out[who] = spans
         return out
@@ -334,10 +372,12 @@ def _plan(recs, adds, clears, places):
     by another outfit, even when its place was skipped; an outfit an outfit slot holds already (one that stays: not
     being cleared) is 'has' and written nowhere. THE 10-OUTFIT LIMIT: an outfit that would leave more than LIMIT slots
     filled is 'slot_in_use' and written nowhere, except a place into a slot that held an outfit before (a replace: the
-    count stays as it was)."""
+    count stays as it was). A slot Save Garage doesn't know (UNKNOWN SLOTS) gets no outfit, even when cleared: a place
+    into it is 'slot_in_use'."""
     target = {slot: empty_text(slot) for slot in clears}
     vacant = [slot for slot in OUTFIT_ORDER if slot in clears or _vacant(slot, recs[slot])]   # leftovers too (LEFTOVERS)
-    free = [slot for slot in vacant if slot != HIDDEN]             # where an outfit may go: a listed slot
+    odd = unknown_slots(recs)                                      # UNKNOWN SLOTS: cleared at most, never written into
+    free = [slot for slot in vacant if slot != HIDDEN and slot not in odd]   # where an outfit may go: a listed slot
     held = {_body(rec) for slot, rec in recs.items() if slot not in clears and not _vacant(slot, rec)}   # what stays
     states, where, chosen = {}, {}, set(places.values())
     filled = len(OUTFIT_ORDER) - len(vacant)                       # the slots that stay in use, HIDDEN included
@@ -386,9 +426,11 @@ def read(b):
     be read) and the name a hash search found ('n', for garments the catalogue doesn't name). Per character also the
     room for more outfits ('free': the empty listed outfit slots an add may fill, at most LIMIT less the slots in use),
     the listed slots empty ('empty', leftovers included) and the outfit slots in use ('inUse', HIDDEN included; a leftover
-    is not), 'leftovers' (the slots holding a name and no garments, LEFTOVERS), 'over' (True when more than LIMIT are in use: the game may not show one),
+    is not), 'leftovers' (the slots holding a name and no garments, LEFTOVERS), 'unknownSlots' ([{'slot', 'number',
+    'pieces'}]: the outfit slots Save Garage doesn't know and leaves alone, UNKNOWN SLOTS), 'over' (True when more than LIMIT are in use: the game may not show one),
     each of the 11 outfit slots in turn ('outfitSlots': [{'slot', 'number': its place among the 11 in the save's order,
-    1 to 11, as the Outfit editor numbers them (6 is HIDDEN), 'empty', 'worn' (the slot its ActiveOutfitSlot names: never
+    1 to 11, as the Outfit editor numbers them (6 is HIDDEN), 'empty', 'unknown' (UNKNOWN SLOTS: only a clear is offered),
+    'pieces' (how many garments it holds), 'worn' (the slot its ActiveOutfitSlot names: never
     cleared or replaced, THE OUTFIT BEING WORN), 'has': the id of
     a bundled outfit that fills it, or None, 'listed': False for HIDDEN, which the game doesn't list, 'leftover', 'label'
     (hex), 'labelName' (label_name: display only), 'flag', 'kits' [{'id', 'state'}]: what the record holds, so the page
@@ -411,7 +453,8 @@ def read(b):
     chars = []
     for who, name, nth in guns.CHARACTERS:
         c = {'key': who, 'name': name, 'problem': problem, 'problemDetail': detail, 'itemsProblem': None, 'items': None, 'itemsFree': None,
-             'free': None, 'empty': None, 'inUse': None, 'over': None, 'leftovers': None, 'outfitSlots': None, 'outfits': []}
+             'free': None, 'empty': None, 'inUse': None, 'over': None, 'leftovers': None, 'unknownSlots': None, 'outfitSlots': None,
+             'outfits': []}
         have = None
         try:
             if invs is None:
@@ -431,6 +474,9 @@ def read(b):
             c['leftovers'] = len(leftover)
             c['free'] = max(0, min(c['empty'], LIMIT - c['inUse']))     # THE 10-OUTFIT LIMIT: the room an add may fill
             c['over'] = c['inUse'] > LIMIT
+            odd = unknown_slots(recs)                                # UNKNOWN SLOTS: listed, left alone, clearable
+            c['unknownSlots'] = [{'slot': '%08x' % slot, 'number': OUTFIT_ORDER.index(slot) + 1, 'pieces': n}
+                                 for slot, n in odd.items()]
         for n, oid in enumerate(ORDER[who], 1):
             o = BY_ID[oid]
             garments = []
@@ -458,6 +504,7 @@ def read(b):
                 label, flag, kits = _what(recs[slot])
                 c['outfitSlots'].append({'slot': '%08x' % slot, 'number': n, 'empty': slot in empty, 'has': has_by_slot.get('%08x' % slot),
                                          'listed': slot != HIDDEN, 'leftover': slot in leftover, 'worn': slot == worn,
+                                         'unknown': slot in odd, 'pieces': len(kits),
                                          'label': None if label is None else '%08x' % label,
                                          'labelName': label_name(label) if label else None, 'flag': flag,
                                          'kits': [{'id': g, 'state': st} for g, st in kits]})
@@ -615,8 +662,10 @@ def apply(b, choice):
     # the records to actually rewrite, {who: {slot: new bytes}}: a write whose record equals the one already there is
     # dropped (clearing an empty slot, or an outfit replaced by itself, changes nothing)
     writes, added = {}, []
+    odd_cleared = {}
     for who in sorted(set(adds) | set(clears), key=lambda w: NTH[w]):
         recs = _slots(t0, spans0[who])
+        odd_cleared[who] = sorted('%08x' % sl for sl in unknown_slots(recs) if sl in clears.get(who, ()))
         target, _, where = _plan(recs, adds.get(who, []), clears.get(who, ()), places.get(who, {}))
         for slot, rec in target.items():
             if rec != recs[slot]:
@@ -672,7 +721,9 @@ def apply(b, choice):
         cleared = sorted('%08x' % slot for slot, rec in writes.get(who, {}).items() if rec == empty_text(slot))
         if cleared:
             log.append({'what': 'outfits', 'label': 'Saved outfit slots cleared (%s)' % NAME[who], 'from': '',
-                        'to': len(cleared), 'character': who, 'cleared': cleared, **({'bytes': len(t2) - len(t)} if first else {})})
+                        'to': len(cleared), 'character': who, 'cleared': cleared,
+                        **({'unknownCleared': odd_cleared[who]} if odd_cleared.get(who) else {}),
+                        **({'bytes': len(t2) - len(t)} if first else {})})
             first = False
         os_ = [(o, slot) for w, o, slot in added if w == who]
         if os_:

@@ -189,7 +189,8 @@
     save_garment_worn: 'A luxury watch to remove is being worn. Take it off at a wardrobe in the game, save, and try again.',
     save_consumables_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.',
     save_ammo_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so missing ammo is left as it is.',
-    save_outfits_layout: 'The saved outfits in this save don’t look the way Save Garage expects, so none are added.',
+    save_outfits_layout: 'The saved outfits in this save aren’t laid out the way the game writes them, so Save Garage leaves all of them as they are. The rest of Wardrobe and gear still works.',
+    save_slot_unknown: 'An outfit slot holds a record Save Garage doesn’t know, so the Outfit editor can only empty it. Put it back in the Outfit editor, or empty it.',
     save_unverified_slot: 'This item’s slot is unverified, so it wasn’t equipped. Tick “I understand this slot is unverified” under Equip item by hash.',
     save_not_owned: 'The character doesn’t have this item, so it wasn’t equipped.', save_no_wardrobe_row: 'The item has no wardrobe row at its own slot, so it wasn’t equipped.',
     save_unknown_item: 'Save Garage doesn’t know this item, so it wasn’t equipped.', save_not_compatible: 'This item isn’t for this character.',
@@ -3887,7 +3888,8 @@
       const x = oeSlotLabel(c, sl, s.file, who), p = oeStaged(s.file, who, sl.slot), t = x.t;
       const nm = `<span>${esc(`Outfit ${i + 1}`)}</span>${t && x.name !== 'Outfit' ? `<span class="w3e-slot-gn" data-no-i18n>${esc(x.name)}</span>` : ''}`;
       const flags = (x.edited ? '<span class="w3e-pill is-new">Changed</span>' : '') + (p ? `<span class="w3e-pill">${esc(p.by === 'clear' ? 'Emptied in Saved outfits' : 'From Saved outfits')}</span>` : '')
-        + (sl.listed === false ? '<span class="w3e-pill">Hidden in the game</span>' : '');
+        + (sl.listed === false ? '<span class="w3e-pill">Hidden in the game</span>' : '')
+        + (sl.unknown && !x.edited ? '<span class="w3e-pill">Not known to Save Garage</span>' : '');
       return card(sl.slot, nm, t ? t.kits.map(k => k[0]) : [], t ? pieces(t.kits.length) : T('Empty'), flags);
     }).join('');
     return `<div class="w3e-step"><h4 class="w3e-h" id="w3e-slot-h">Choose an outfit</h4>
@@ -5327,7 +5329,8 @@
     unverified_flag: 'The flag has a value no game-written record shows here. Set it back to 0.', unnamed_outfit: 'An outfit with garments needs a name.', too_many_kits: 'Too many garments for one outfit.',
     outfits_layout: 'The saved outfits in this save aren’t laid out the way Save Garage expects.', bad_export: 'That isn’t an outfit exported by Save Garage.', not_offered: 'That isn’t an outfit slot.',
     bad_hash: 'That isn’t a valid hash.', bad_request: 'The outfit isn’t valid (each garment once, hashes in hex, no flag without garments).',
-    slot_worn: 'That slot is the outfit the character is wearing; it can’t be edited here.'};
+    slot_worn: 'That slot is the outfit the character is wearing; it can’t be edited here.',
+    slot_unknown: 'That outfit slot holds a record Save Garage doesn’t know; it can only be emptied.'};
   async function oeLoad(file, force) {
     if (OE.data[file] && !force) return;
     OE.data[file] = {loading: true};
@@ -5439,7 +5442,8 @@
     unknown_label: 'The outfit’s name isn’t one the game uses here. Pick another name under Advanced options, or allow it there.',
     unverified_flag: 'The outfit’s number (flag) isn’t one the game wrote. Set it back to 0 under Advanced options.',
     unnamed_outfit: 'An outfit with clothes needs a name. Pick one under Advanced options.', too_many_kits: 'That’s too many pieces for one outfit.',
-    slot_worn: 'This is the outfit being worn right now, so it can’t be changed here.'};
+    slot_worn: 'This is the outfit being worn right now, so it can’t be changed here.',
+    slot_unknown: 'Save Garage doesn’t know this outfit’s record, so it can only be emptied here.'};
   const oeSays = code => oeSay[code] || oeErr[code] || code;
   // a save refused for one edited outfit (outfiteditor.py _where: part 'outfitEditor', field '<who>:<slot>', the detail
   // the garment for a garment's refusal), 1.52.0: whose outfit, which piece by its name, what to do, and a button
@@ -5497,7 +5501,7 @@
   }
   function oeMain(s, who) {
     const head = `<div class="section-head of-head oe-head"><h3>Outfit editor</h3>${riskTag('experimental')}
-        <p>Dress ${whoName(who)} in any of the game’s clothes and keep it as one of the outfits in the wardrobe. In the game, pick the outfit at a wardrobe to wear it. PxrpXO tested an earlier version of this editor on a PS5, and Lucia’s bunny pyjamas with a police belt and gloves added in it showed in the game and could be worn.</p></div>`;
+        <p>Dress ${whoName(who)} in any of the game’s clothes and keep it as one of the outfits in the wardrobe. In the game, pick the outfit at a wardrobe to wear it. <span>pxrpxo tested an earlier version of this editor on a PS5, and Lucia’s bunny pyjamas with a police belt and gloves added in it showed in the game and could be worn.</span></p></div>`;
     const D_ = OE.data[s.file];
     const skel = `<div class="w3e is-loading" aria-busy="true"><p class="vh" role="status">Reading the outfits…</p><div class="w3e-skel-head"><span></span><span></span><span></span><span></span></div>
       <div class="w3e-grid"><div class="w3e-main"><div class="w3e-view"><div class="w3e-skel"><span></span></div></div></div><div class="w3e-picker"><ul class="w3e-tiles is-skel">${'<li class="w3e-tile"><span class="w3e-tpic"></span><span class="w3e-tnm"></span></li>'.repeat(6)}</ul></div></div></div>`;
@@ -5550,6 +5554,7 @@
         return {id, name: name(id), sub: kind(id), rm: true, st, rest: st.k === 'no' && st.why === 'own' ? oeRest(c, id, kits.map(k => k[0]))?.length || 0 : 0,
         act: `<button type="button" class="w3e-icon" data-act="oe-remove" data-id="${esc(id)}" title="${esc(T('Remove'))}" aria-label="${esc(`${T('Remove')} ${name(id)}`)}">${ic('trash')}</button>`}; });
       const top = `${c.slots[i].listed === false ? `<p class="w3e-note">${ic('info')}<span>${esc('The game doesn’t show this outfit at the wardrobe, so changes here won’t show in the game.')}</span></p>` : ''}
+        ${c.slots[i].unknown ? `<p class="w3e-note">${ic('info')}<span>${esc('Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).')}</span></p>` : ''}
         ${staged ? `<div class="w3e-note is-info">${ic('info')}<div><p>${esc(staged.by === 'clear' ? 'Saved outfits will empty this outfit when you save.'
           : `Saved outfits will put ${staged.name} here when you save${staged.by === 'replace' ? ', in place of what is here' : ''}.`)}
           ${esc(staged.by === 'add' ? 'Change this outfit here and that one goes into the next free outfit instead.' : staged.by === 'clear' ? 'Its slot is free: dress the character here to make a new outfit in it.' : 'Undo it under Saved outfits before changing this outfit here.')}</p>
@@ -5814,7 +5819,7 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   }
   // the slots a shared outfit may go into: listed, and not the one being worn (the editor never rewrites that one)
-  const oshSlots = c => c.slots.filter(sl => sl.listed !== false && sl.slot !== c.current?.slot);
+  const oshSlots = c => c.slots.filter(sl => sl.listed !== false && !sl.unknown && sl.slot !== c.current?.slot);   // never a slot Save Garage doesn't know (outfits.py UNKNOWN SLOTS)
   const oshPicked = () => OSH.list?.[OSH.pick] || null;
   const oshTarget = o => ({kits: o.kits.map(k => [k[0], k[1]]), label: o.label, flag: o.flag, ...(OSH.allow && o.kits.length ? {allowUnwritten: true} : {})});
   // the editor's check of the picked outfit in the chosen slot (or the first it may go into, for the pieces' status)
@@ -6178,6 +6183,13 @@
   // one row of Your outfit slots: its real number, its name, its main garments, a preview, and the control: keep it,
   // empty it, or replace it with any saved outfit this save hasn't got. A slot the Outfit editor changes is shown as it
   // will be, and is changed there (one slot is never changed by both)
+  // the outfit slots Save Garage doesn't know (outfits.py UNKNOWN SLOTS, 1.53.0): each named, left as it is, and what
+  // still works; one such slot no longer blocks the others
+  const ofUnknownLine = sl => sl.pieces === 1 ? `Outfit slot ${nf.format(sl.number)}: 1 piece with no outfit name, a record Save Garage doesn’t know. It is left as it is.`
+    : sl.pieces ? `Outfit slot ${nf.format(sl.number)}: ${nf.format(sl.pieces)} pieces with no outfit name, a record Save Garage doesn’t know. It is left as it is.`
+    : `Outfit slot ${nf.format(sl.number)}: an empty record with a number, which Save Garage doesn’t know. It is left as it is.`;
+  const ofUnknownNote = c => c.unknownSlots?.length ? `<div class="callout of-unknown" role="status">${c.unknownSlots.map(sl => `<p>${esc(ofUnknownLine(sl))}</p>`).join('')}
+      <p class="note">${esc('Everything else still works: add outfits to the other slots, change them in the Outfit editor, and add Story outfits. To empty it, choose Clear this slot (experimental) under Your outfit slots.')}</p></div>` : '';
   function ofSlotRow(c, file, r, titleDisp, titleOf) {
     const who = c.key, choice = ofSlotChoice(file, who, r.slot), h = ofSlotHeld(c, r);
     const labWords = h.label && h.label !== '00000000' ? (h.label === 'cbe62f7c' ? 'Outfit'
@@ -6192,9 +6204,10 @@
     const preview = open && h.kits.length ? `<div class="of-card-preview">${outfitPreviewHtml({who, title: ofSlotNum(r), compact: true, art: null, photoKey: '',
       key3d: `ofs:${who}:${r.slot}`, look3d: !r.edited ? h.o?.gameOutfit || '' : '',
       kits: h.kits.map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)}))})}</div>` : '';
-    const reps = r.listed === false ? [] : c.outfits.filter(o => !o.story && ofCan(c, o));     // nothing goes into the slot the game doesn't list (the story outfits: their own list)
+    // nothing goes into the slot the game doesn't list, or one Save Garage doesn't know (the story outfits: their own list)
+    const reps = r.listed === false || r.unknown ? [] : c.outfits.filter(o => !o.story && ofCan(c, o));
     const opts = [`<option value="keep"${choice === 'keep' ? ' selected' : ''}>Keep it</option>`,
-                  `<option value="remove"${choice === 'remove' ? ' selected' : ''}>Remove (empty the slot)</option>`]
+                  `<option value="remove"${choice === 'remove' ? ' selected' : ''}>${r.unknown ? 'Clear this slot (experimental)' : 'Remove (empty the slot)'}</option>`]
       .concat(reps.map(o => `<option value="replace:${esc(o.id)}"${choice === 'replace:' + o.id ? ' selected' : ''}>Replace with ${esc(titleDisp(o))}</option>`));
     const ctl = r.by === 'add' ? `<button type="button" class="btn small quiet" data-act="of-unpick" data-who="${who}" data-id="${esc(r.outfit)}">Don’t add it</button>`
       : r.worn ? `<span class="note">${esc(who === 'jason' ? 'Jason is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.'
@@ -6204,7 +6217,8 @@
     return `<li class="of-slot${choice === 'keep' && !r.by ? '' : ' on'}"><span class="of-slot-held"><b class="of-slot-n">${esc(ofSlotNum(r))}</b>${name ? `: ${name}` : ''}
         ${status ? `<span class="ga-flag new">${esc(status)}</span>` : ''}
         <span class="of-slot-kits">${pieces}</span>
-        ${r.listed === false ? '<span class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</span>' : ''}</span>
+        ${r.listed === false ? '<span class="note">The game doesn’t list this slot at the wardrobe, so an outfit in it doesn’t show.</span>' : ''}
+        ${r.unknown && !r.edited ? '<span class="note">Save Garage doesn’t know this record (pieces with no outfit name, probably written by another tool), so it leaves it as it is unless you clear it. Clearing writes the game’s own empty outfit and is not tested on a PS5.</span>' : ''}</span>
       <span class="of-slot-acts">${h.kits.length ? `<button type="button" class="btn small quiet" data-act="of-slot-preview" data-key="${esc(key)}" aria-expanded="${open}">${ic('eye')}<span>${open ? 'Hide preview' : 'Preview'}</span></button>` : ''}
         ${oshCan(oshResolve(`ofs:${who}:${r.slot}`)) ? oshMenu(`ofs:${who}:${r.slot}`, ofSlotNum(r)) : ''}${ctl}</span>${preview}</li>`;
   }
@@ -6220,7 +6234,7 @@
         <p class="note"><a href="${OF_DISCORD}" target="_blank" rel="noopener noreferrer">See every outfit in the Discord’s outfit showcase.${ic('external', 1)}</a></p></div>`;
     if (!O) return head + '<div class="callout">This part of the save can’t be read yet.</div>';
     const c = O.characters.find(x => x.key === who);
-    if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'outfits_layout')] || ERR.save_outfits_layout)}</div>`;
+    if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'outfits_layout')] || ERR.save_outfits_layout)}${c?.problemDetail ? `<br><span class="note" data-no-i18n>${esc(c.problemDetail)}</span>` : ''}</div>`;
     const picks = new Set(ofPicks(s.file, who)), ready = c.outfits.filter(o => !o.story), open = ready.filter(o => ofCan(c, o));
     const placed = new Set(ofPlaced(s.file, who).map(o => o.id)), room = ofLeft(s.file, who);
     const nSel = ofSelected(s.file, who).length;
@@ -6282,6 +6296,7 @@
         <span class="ga-bar" aria-hidden="true"><span class="${projFree === 0 ? 'is-warn' : 'is-cool'}" style="width:${pct}%"></span></span></div>
       <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O.slots || 11)} outfit slots at most, starting from the first empty one.</p>
       ${c.over ? `<div class="callout of-over" role="status">All ${nf.format(c.inUse)} outfit slots are in use, but the game shows ${nf.format(lim)}, so one of these outfits may not show.</div>` : ''}
+      ${ofUnknownNote(c)}
       ${c.leftovers ? `<p class="note of-leftovers">${c.leftovers === 1 ? 'One outfit slot holds a name but no garments: the game emptied it and doesn’t list it.'
         : esc(`${nf.format(c.leftovers)} outfit slots hold a name but no garments: the game emptied them and doesn’t list them.`)} Save Garage counts these as empty and may put an outfit there (not tested on a PS5 yet).</p>` : ''}
       <p class="note of-flow">Tick the outfits you want below, then add them: each goes into a free outfit slot when you save edits.</p>
