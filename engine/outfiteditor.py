@@ -207,6 +207,11 @@ def _recs(entry):
     return out
 
 
+# 1.53.0 (speed): the PlayerAppearance text parsed once for the evidence of both characters and every step of a check
+# (read only: nothing changes what it gives)
+_parsed = fl.TextMemo(json.loads, size=3)
+
+
 class _Evidence:
     """What this save (and the bundled outfits) show for one character: each garment's states, the labels in use, the
     records that exist, the wardrobe rows."""
@@ -214,7 +219,7 @@ class _Evidence:
     def __init__(self, t, inv_txt, who):
         self.who = who
         self.t = t
-        doc = json.loads(t)
+        doc = _parsed(t)
         self.entry = _entry(doc, who)
         self.recs = _recs(self.entry)
         self.states = {}
