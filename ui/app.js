@@ -9180,7 +9180,7 @@
 
   // ---- missed events (engine/socialposts.py): the save's missable events and what it shows about each. A post event
   // that the save shows unopened or missed can be re-offered by marking its announcement post read; No Paws Clause
-  // (experimental) by removing the records the game wrote when Chase was killed; the others are detected only.
+  // (experimental) by putting back the records the save held before Chase was met; the others are detected only.
   // GET /api/completion carries 'missedEvents'; picks go in draftOf(file).completion.missedEvents as {event key:
   // 'read' | 'delivered'} for a post event and {noPawsClause: true}, and change no 100% line.
   const ME_HELP = {collab1010: 'A Chapter 3 side task: photograph five murals, enter the code 1010 at the garage behind Slator Towing, and win a one-off ’95 Grotti Cheetah and its garage.',
@@ -9192,9 +9192,10 @@
   const ME_NAME = {noPawsClause: '“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).'};
   // an event re-offered by removing the records the game wrote when it was missed (status 'experimental'): what the
   // edit changes, and what may happen in the game
-  const ME_EXP = {noPawsClause: ['Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.',
-                                 'The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.']};
-  const ME_AGAIN = {noPawsClause: 'Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.'};
+  const ME_EXP = {noPawsClause: ['Re-offering it puts back what the save held before you met Chase: it removes the five flags the game wrote when the police killed him and the three records that mark the encounter as over, and restores the one that waits for it. Nothing else in the save changes: the news article and the furry account’s post stay.',
+                                 'The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.',
+                                 'Found with dewrano’s saves from before and after the encounter. Not tested on a PS5 yet.']};
+  const ME_AGAIN = {noPawsClause: 'Re-offered already in this save: the records that mark the encounter as over are cleared.'};
   const ME_STATE = {not_reached: 'The post hasn’t appeared in this save yet, so there’s nothing to re-offer.',
                     opened: 'This post is already marked read in this save.',
                     done: 'Done in this save.', done_likely: 'Probably done in this save.', missed: 'Missed in this save.',

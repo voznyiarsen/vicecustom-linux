@@ -3288,9 +3288,7 @@
 "Where the other three begin isn’t known yet, so only these two are offered.": "나머지 세 개가 어디서 시작하는지 아직 모르므로 이 두 개만 제공합니다.",
 "Its level is {0}: shown only, as what it counts isn’t known yet.": "레벨은 {0}입니다: 무엇을 세는지 아직 몰라서 표시만 합니다.",
 "“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "“No Paws Clause”는 게임이 직접 이 조우에 붙인 이름이에요(텍스트 해시 4e808b50).",
-"Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "다시 제공하면 경찰이 Chase를 죽였을 때 게임이 기록한 플래그 다섯 개를 지워요. 세이브의 다른 부분은 바뀌지 않아요: 뉴스 기사와 furry 계정의 게시물은 그대로 남아요.",
 "The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "이 조우는 밤에 Crosstown의 Miramar Drive에서 다시 나올 수 있어요. 실제로 다시 나오는지, 보상을 다시 주는지는 알려지지 않았어요.",
-"Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "이 세이브에서 이미 다시 제공됨: 경찰이 Chase를 죽였을 때 게임이 기록한 플래그가 지워져 있어요.",
 "This save doesn’t show this event as missed, so it is left as it is.": "이 세이브는 이 이벤트를 놓친 것으로 보여주지 않아서 그대로 둬요.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "세이브의 이 부분이 Save Garage가 예상한 모습과 달라서 이 이벤트는 그대로 둬요.",
 "Done in this save: Chase survived the encounter.": "이 세이브에서 완료: Chase는 이 조우에서 살아남았어요.",
@@ -4606,5 +4604,8 @@
 "Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "세이브에 더 이상 없는 컨테이너가 남긴 행(다른 도구가 뺀 차의 부품 같은)을 빼요. 그 밖에는 아무것도 바꾸지 않아요.",
 "Rows whose container is still in the save are put back under it, where the game keeps them.": "컨테이너가 아직 세이브에 있는 행은 게임이 두는 그 컨테이너 아래로 다시 넣어요.",
 "Not working yet": "아직 작동하지 않아요",
-"Not offered for now. In a PS5 test, a Little Friend W-{0} added this way didn’t show up in the game, so the game needs something more that isn’t known yet. Legendary weapons you found yourself are never changed or removed.": "지금은 제공하지 않아요. PS5 테스트에서 이 방법으로 추가한 Little Friend W-{0}가 게임에 나타나지 않았어요. 게임에 아직 알려지지 않은 무언가가 더 필요해요. 직접 찾은 전설 무기는 절대 바뀌거나 제거되지 않아요."
+"Not offered for now. In a PS5 test, a Little Friend W-{0} added this way didn’t show up in the game, so the game needs something more that isn’t known yet. Legendary weapons you found yourself are never changed or removed.": "지금은 제공하지 않아요. PS5 테스트에서 이 방법으로 추가한 Little Friend W-{0}가 게임에 나타나지 않았어요. 게임에 아직 알려지지 않은 무언가가 더 필요해요. 직접 찾은 전설 무기는 절대 바뀌거나 제거되지 않아요.",
+"Re-offering it puts back what the save held before you met Chase: it removes the five flags the game wrote when the police killed him and the three records that mark the encounter as over, and restores the one that waits for it. Nothing else in the save changes: the news article and the furry account’s post stay.": "다시 제공하면 Chase를 만나기 전 세이브 상태로 되돌려요: 경찰이 그를 죽였을 때 게임이 기록한 플래그 다섯 개와 조우가 끝났다고 표시하는 기록 세 개를 지우고, 조우를 기다리는 기록을 되살려요. 세이브의 다른 부분은 바뀌지 않아요: 뉴스 기사와 furry 계정의 게시물은 그대로 남아요.",
+"Found with dewrano’s saves from before and after the encounter. Not tested on a PS5 yet.": "dewrano의 조우 전후 세이브로 찾아냈어요. 아직 PS5에서 테스트되지 않았어요.",
+"Re-offered already in this save: the records that mark the encounter as over are cleared.": "이 세이브에서 이미 다시 제공됨: 조우가 끝났다고 표시하는 기록이 지워져 있어요."
 }

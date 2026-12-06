@@ -65,12 +65,30 @@ THE OTHER MISSABLES (1.49.0, detect only; No Paws Clause re-offer since 1.50.0, 
       furries" is NOT a sign of anything: it was read as a success marker up to 1.49.0, but it is generic late-game
       news (a save where Chase was killed has it too), so 1.49.0 called that killed save "probably done". Missed is
       now checked first and 91a0570c is not read at all.
-      RE-OFFER (experimental, not tested on a PS5): only on a 'missed' save (the bools or the article: never on a
-      rescued or met save), remove {222ce3c0} from 0924889d and the
-      four bools from 7e28a2a9, nothing else (the article, the post, 3eeac45c and the inventory stay). A deleted key
-      reads as its default, which is what every save that never met Chase has. Whether this re-arms the encounter
-      (about 40 % by the research: the script may also check something we can't see) and whether the reward is given
-      again are unknown. See NP_BOOLS, NP_MET, _nopaws_plan() and _apply_nopaws().
+      WHAT MARKS IT OVER (dewrano's capture series, PS5, 6 Dec 2026: manual saves before the encounter, while it
+      runs, rescued, and, from a reload of the "before" save, running again and killed). The moment it ends, both
+      outcomes write the same three things, and nothing in ScriptContentPersistent:
+        - ContentTags ActiveContentTags gets the tag 289f15b1 (the rescue adds 0308b043 too);
+        - ScriptFlow (d9851844 / 45a134ec / b1c573d9) done list e528edb8 gets the node 7393ef18, plus ed699cde when
+          Chase is killed (d263d73e when he is rescued);
+        - ScriptFlow's active list aabfe8db loses the node a3cc9723 {fd24cf9c 1, 7c27f103 0}, there in every Chapter
+          3+ save that never met Chase (it waits for the encounter), and gains short-lived nodes whose timers run in
+          ScriptCachedTimer (f8a16809 both, f3ec076f and 4b5f36ad killed, c68c257c and 05d7f1a2 rescued). Those
+          timers are gone in every later save: they are the delay before the aftermath.
+      The four bools, 222ce3c0, the article and post 43eb0f17 are that aftermath, written later (none of them is in
+      the captures). Checked on every save we have: the tag and 7393ef18 + ed699cde are in all 53 killed saves (4
+      players), 7393ef18 + d263d73e and both tags in the rescued one, none of them in any save that never met Chase.
+      An owner save from Chapter 3 right after a kill has exactly the capture's killed shape, timers included. The
+      noise baseline (the capture's two "running" saves, from one "before" save) differs in none of them. 1.50.0's
+      re-offer left all three in place, which fits dewrano's PS5 test where the encounter never came back.
+      Note: VIC's 100% save has 222ce3c0 = 0 but none of the three markers, so 222ce3c0 doesn't prove Chase was met.
+      RE-OFFER (experimental, 1.52.0, not tested on a PS5 yet): only on a 'missed' save (the bools or the article:
+      never on a rescued or met save), put back what the "before" save held, where the save differs: remove
+      {222ce3c0} from 0924889d and the four bools from 7e28a2a9, the tag 289f15b1 from ActiveContentTags, the nodes
+      7393ef18 and ed699cde from ScriptFlow's done list, and put a3cc9723 back in its active list (at its sorted
+      place, written as the game writes it), nothing else (the article, the post, 3eeac45c, 0308b043, the timers and
+      the inventory stay). Whether this re-arms the encounter and whether the reward is given again need a PS5 test.
+      See NP_BOOLS, NP_MET, NP_TAG, NP_FLOW_DONE, NP_FLOW_WAIT, _nopaws_plan() and _apply_nopaws().
     * Bad Driver! (completion record 0aabbf63). A Chapter 4 task: find Felipe at the bar in Millport before Power
       Play. Done = the record is in ScriptGameCompletion; missed = no record once flowchapter4complete is set (a 100%
       save from another player has every other side task and not this one). Re-offering it would mean re-opening a
@@ -86,13 +104,12 @@ RISK: tested in game. A user confirmed the edit re-opens the activity on a save 
 later), where it normally can no longer be started; the forum method was reported on a Chapter 3 save (eversi1ver's
 play-through). sk666 then played the re-offered task to the end on a PS5 and got the car and the garage (issue #68). Card gta-main-11, issues #29 and #68. Credit: eversi1ver and the GTA forum post whose author described
 the "entry 89, 0 -> 1" method, and Kumima who wrote the steps up in issue #68.
-No Paws Clause's re-offer (1.50.0) is experimental and NOT tested on a PS5: the detection is confirmed on every killed
-save we have (4 of 4 players), the re-arm is a guess. PS5 test plan: dev_scratch/nopaws_150_ps5_test_plan.md (a copy
-of a killed End of the Road save with the five keys removed, then Miramar Drive at night).
-WITHDRAWN in 1.52.0: tested on a PS5 by dewrano (Discord, 6 Dec 2026): with the five keys removed, the encounter
-didn't come back over about ten in-game nights. So removing them isn't enough to re-arm it, and the re-offer is no
-longer offered (NOPAWS_REOFFER False: canReoffer False, reason 'not_working'; _apply_nopaws refuses with
-event_not_missed). Detection stays.
+No Paws Clause's re-offer (1.50.0) was experimental and NOT tested on a PS5: it removed the five keys only.
+WITHDRAWN in 1.52.0's first build: tested on a PS5 by dewrano (Discord, 6 Dec 2026): with the five keys removed, the
+encounter didn't come back over about ten in-game nights.
+BACK in 1.52.0 (experimental, NOT tested on a PS5 yet): dewrano's capture series found the markers the five keys
+missed (WHAT MARKS IT OVER), and the re-offer now clears them too. Credit: dewrano, for the PS5 test and the captures.
+PS5 test wanted: a killed save re-offered with 1.52.0, then Miramar Drive at night.
 """
 import featurelib as fl
 
@@ -125,8 +142,15 @@ SEEN = 0x10001                                    # bit 0 (Lucia) / 16 (Jason): 
 # that is there (any value). 'closed' = the chapter after which no record means missed.
 # 'doneGrade' says how sure the 'done' reading is. 'reoffer': the event can be re-offered (_nopaws_plan).
 NP_BOOLS = {0x170620f5: True, 0x2831d744: False, 0x2cd19999: True, 0xaa20df6a: True}   # written when Chase is killed
-NOPAWS_REOFFER = False                           # withdrawn in 1.52.0: removing the keys didn't re-arm it on a PS5
+NOPAWS_REOFFER = True                            # back in 1.52.0 (experimental): it now also clears the "over" markers
 NP_MET = 0x222ce3c0                               # Int: the encounter happened (either outcome)
+# The encounter's own "over" markers (dewrano's capture series, 6 Dec 2026; see THE OTHER MISSABLES): written the moment
+# it ends, rescued or killed, and the re-offer takes them back to what the save held before Chase was met.
+NP_TAG = 0x289f15b1                               # ContentTags: the encounter is over (both outcomes)
+NP_RESCUED_TAG = 0x0308b043                       # ContentTags: Chase was rescued (read only, never written)
+NP_FLOW_DONE = [0x7393ef18, 0xed699cde]           # ScriptFlow done list: the encounter's node, its "killed" node
+NP_FLOW_WAIT = 0xa3cc9723                         # ScriptFlow active list: the node waiting for the encounter
+NP_FLOW_WAIT_ROW = b'{"$0xe30a73b2":%d,"$0xfd24cf9c":1,"$0x7c27f103":0}' % (NP_FLOW_WAIT - (1 << 32))   # as the game writes it
 MISSABLES = [
     {'key': 'noPawsClause', 'name': 'No Paws Clause', 'chapter': 3, 'kind': 'encounter', 'label': 0x4e808b50,
      'missed': [('bools', NP_BOOLS), ('article', 0xed837404)],
@@ -152,6 +176,10 @@ CHAPTER_DONE_TAGS = {0xb09393b7: 1, 0xb3156907: 2, 0xcc9b51b9: 3, 0x009dfbed: 4}
 SEC_SCP = 0xc5c89169                              # ScriptContentPersistent (script block)
 K_GP_INTS, K_GP_BOOLS = '$0x0924889d', '$0x7e28a2a9'   # GlobalPersistentIntData / GlobalPersistentBoolData
 K_GP_ID, K_GP_VAL = '$0x6098a50e', '$0xf4e53011'       # each entry: {key: {"$data": "0x........"}, value}
+SEC_FLOW = 0xd9851844                             # ScriptFlow (script block)
+K_FLOW = '$0xb1c573d9'
+K_FLOW_ACTIVE, K_FLOW_DONE = '$0xaabfe8db', '$0xe528edb8'   # active nodes {id, fd24cf9c, 7c27f103}; done nodes {id}
+K_FLOW_ID = '$0xe30a73b2'                         # a signed 32-bit int; both lists are sorted by it
 
 
 # ---------------------------------------------------------------- reading the post table
@@ -326,11 +354,46 @@ def _missable_state(m, ch, articles, post_ids, records, gp=None):
 
 
 # ---------------------------------------------------------------- No Paws Clause re-offer (experimental)
-def _nopaws_plan(gp):
-    """What the No Paws Clause re-offer removes from this save, given _globals(): ([bool keys], [int keys]), only the
-    keys that are there. Raises FeatureError event_layout when the five keys aren't as the game writes them (a key
-    twice, an int that isn't an int, the four bools only partly there or with other values: a state no save of ours
-    has, so it is refused rather than guessed at)."""
+NP_EMPTY = {'ints': [], 'bools': [], 'tags': [], 'flowDone': [], 'flowWait': False}
+
+
+def _signed(h):
+    """An unsigned 32-bit id as the signed int ScriptFlow writes."""
+    return h - (1 << 32) if h & 0x80000000 else h
+
+
+def _flow(save):
+    """(active ids, done ids, {id: active entry}) of ScriptFlow, ids unsigned, or None when the save has no such
+    section or another layout."""
+    d = _section_doc(save, SEC_FLOW, 'script')
+    try:
+        f = d[K_FLOW]
+        act, done = f[K_FLOW_ACTIVE], f[K_FLOW_DONE]
+        rows = {}
+        for e in act:
+            rows.setdefault(e[K_FLOW_ID] & fl.M32, []).append(e)
+        return [e[K_FLOW_ID] & fl.M32 for e in act], [e[K_FLOW_ID] & fl.M32 for e in done], rows
+    except (KeyError, TypeError, AttributeError):
+        return None
+
+
+def _tag_ids(save):
+    """[tag id] of ActiveContentTags as the save lists them (a tag twice shows twice), or None."""
+    d = _section_doc(save, SEC_TAGS, 'code')
+    if not isinstance(d, dict) or not isinstance(d.get(K_ACTIVE_TAGS), list):
+        return None
+    return [_id(e.get(K_TAG_ID)) if isinstance(e, dict) else None for e in d[K_ACTIVE_TAGS]]
+
+
+def _nopaws_plan(s):
+    """What the No Paws Clause re-offer changes in this parsed save, only what is there to change: {'ints': [int keys
+    to remove from GlobalPersistentIntData], 'bools': [bool keys to remove from GlobalPersistentBoolData], 'tags':
+    [NP_TAG if the save has it], 'flowDone': [the NP_FLOW_DONE ids in ScriptFlow's done list], 'flowWait': True when
+    the waiting node NP_FLOW_WAIT is missing from ScriptFlow's active list}. Raises FeatureError event_layout when any
+    of it isn't as the game writes it (a key or id twice, an int that isn't an int, the four bools only partly there or
+    with other values, the waiting node with other values, a list or section that can't be read): a state no save of
+    ours has, so it is refused rather than guessed at."""
+    gp = _globals(s)
     if gp is None:
         raise fl.FeatureError('event_layout')
     bools, ints = gp
@@ -340,23 +403,40 @@ def _nopaws_plan(gp):
     met = ints.get(NP_MET)
     if met is not None and (len(met) != 1 or not isinstance(met[0], int) or isinstance(met[0], bool)):
         raise fl.FeatureError('event_layout')
-    return have, ([NP_MET] if met is not None else [])
+    tags, flow = _tag_ids(s), _flow(s)
+    if tags is None or None in tags or flow is None or tags.count(NP_TAG) > 1:
+        raise fl.FeatureError('event_layout')
+    act, done, rows = flow
+    if any(done.count(h) > 1 for h in NP_FLOW_DONE) or len(rows.get(NP_FLOW_WAIT, ())) > 1:
+        raise fl.FeatureError('event_layout')
+    wait = rows.get(NP_FLOW_WAIT)
+    if wait and wait[0] != {K_FLOW_ID: _signed(NP_FLOW_WAIT), '$0xfd24cf9c': 1, '$0x7c27f103': 0}:
+        raise fl.FeatureError('event_layout')                # the node is there with other values: not save 2's state
+    return {'ints': [NP_MET] if met is not None else [], 'bools': have, 'tags': [NP_TAG] if NP_TAG in tags else [],
+            'flowDone': [h for h in NP_FLOW_DONE if h in done], 'flowWait': not wait}
 
 
-def _nopaws_info(gp, state):
-    """read()'s re-offer fields for No Paws Clause: canReoffer (missed, and something left to remove), alreadyOn
-    (missed, and the five keys are gone already: re-offered, or a save that never had them), and the keys there."""
+def _plan_keys(plan):
+    """(ids the re-offer removes, ids it puts back) as hex strings, in the order the log gives them."""
+    return ([fl.hexid(k) for k in plan['ints'] + plan['bools'] + plan['tags'] + plan['flowDone']],
+            [fl.hexid(NP_FLOW_WAIT)] if plan['flowWait'] else [])
+
+
+def _nopaws_info(s, state):
+    """read()'s re-offer fields for No Paws Clause: canReoffer (missed, and something left to change), alreadyOn
+    (missed, and nothing left to change: re-offered, or a save that never had the markers), and what would change:
+    'remove' (the five keys, the tag and the done nodes that are there) and 'restore' (the waiting node, if missing)."""
     if state != 'missed':
-        return {'canReoffer': False, 'alreadyOn': False, 'reason': 'not_missed', 'remove': []}
+        return {'canReoffer': False, 'alreadyOn': False, 'reason': 'not_missed', 'remove': [], 'restore': []}
     try:
-        bools, ints = _nopaws_plan(gp)
+        keys, back = _plan_keys(_nopaws_plan(s))
     except fl.FeatureError:
-        return {'canReoffer': False, 'alreadyOn': False, 'reason': 'layout', 'remove': []}
-    keys = [fl.hexid(k) for k in ints + bools]
+        return {'canReoffer': False, 'alreadyOn': False, 'reason': 'layout', 'remove': [], 'restore': []}
+    todo = bool(keys or back)
     if not NOPAWS_REOFFER:
-        return {'canReoffer': False, 'alreadyOn': not keys, 'reason': 'not_working', 'remove': keys}
-    return {'canReoffer': bool(keys), 'alreadyOn': not keys, 'reason': None if keys else 'nothing_to_remove',
-            'remove': keys}
+        return {'canReoffer': False, 'alreadyOn': not todo, 'reason': 'not_working', 'remove': keys, 'restore': back}
+    return {'canReoffer': todo, 'alreadyOn': not todo, 'reason': None if todo else 'nothing_to_remove',
+            'remove': keys, 'restore': back}
 
 
 def read(b):
@@ -396,7 +476,7 @@ def read(b):
         if m.get('label') is not None:
             ev['label'] = fl.hexid(m['label'])                # the game's text key for its name
         if m.get('reoffer'):
-            ev.update(_nopaws_info(gp, state), status=m['reoffer'])
+            ev.update(_nopaws_info(s, state), status=m['reoffer'])
         events.append(ev)
     return {'feature': FEATURE, 'events': events, 'values': dict(MODES), 'default': DEFAULT_MODE, 'risk': 'tested',
             'chapter': list(ch) if ch else None}
@@ -487,16 +567,37 @@ def _apply_posts(b, wanted):
 
 
 def _nopaws_state(s):
-    """(state, evidence, _globals()) of No Paws Clause in a parsed save, read exactly as read() reads it."""
+    """(state, evidence) of No Paws Clause in a parsed save, read exactly as read() reads it."""
     m = next(x for x in MISSABLES if x['key'] == 'noPawsClause')
     try:
         t = s.text(SEC)
         post_ids = {_post_id(t, span) for span in _posts(t)[1]}
     except (fl.FeatureError, fl.money.SaveError, ValueError, KeyError, IndexError):
         post_ids = None
-    gp = _globals(s)
-    state, evidence = _missable_state(m, chapter(s), _articles(s), post_ids, _records(s), gp)
-    return state, evidence, gp
+    return _missable_state(m, chapter(s), _articles(s), post_ids, _records(s), _globals(s))
+
+
+def _compact(t, span, els):
+    """True when the array at span is written compactly, element after element, as the game writes it."""
+    return t[span[0]:span[1]] == b'[' + b','.join(t[x:y] for x, y in els) + b']'
+
+
+def _rewrite(before, edits):
+    """Section text with each list span replaced by '[' + its chunks + ']'. edits: [((start, end), [chunk])], spans
+    not overlapping. Checks afterwards that every byte outside the lists is unchanged; raises verify_failed if not."""
+    t = before
+    for (ls, le), chunks in sorted(edits, key=lambda e: -e[0][0]):   # the later list first, so the earlier span holds
+        t = fl.splice(t, ls, le, b'[' + b','.join(chunks) + b']')
+    pos_b = pos_a = 0
+    for (ls, le), chunks in sorted(edits, key=lambda e: e[0][0]):
+        n = len(b'[' + b','.join(chunks) + b']')
+        if before[pos_b:ls] != t[pos_a:pos_a + ls - pos_b]:
+            raise fl.FeatureError('verify_failed')
+        pos_a += ls - pos_b + n
+        pos_b = le
+    if before[pos_b:] != t[pos_a:]:
+        raise fl.FeatureError('verify_failed')
+    return t
 
 
 def _gp_lists(t):
@@ -508,7 +609,7 @@ def _gp_lists(t):
         for k in (K_GP_INTS, K_GP_BOOLS):
             ls, le = fl.member(t, inner_s, k)
             els = fl.elements(t, ls)
-            if t[ls:le] != b'[' + b','.join(t[x:y] for x, y in els) + b']':
+            if not _compact(t, (ls, le), els):
                 raise fl.FeatureError('event_layout')
             ids = []
             for x, _ in els:
@@ -521,66 +622,139 @@ def _gp_lists(t):
         raise fl.FeatureError('event_layout')
 
 
-def _apply_nopaws(b):
-    """Re-offer No Paws Clause (experimental, see THE OTHER MISSABLES): on a save that reads 'missed', remove the
-    entry 222ce3c0 from GlobalPersistentIntData and the four killed-Chase bools from GlobalPersistentBoolData in
-    ScriptContentPersistent, the keys that are there and nothing else. -> (new bytes, log). Refused with
-    event_not_missed on any other state, event_layout when the keys or lists aren't as the game writes them (or a
-    list would be left empty). Nothing to remove (re-offered already) changes nothing. Read back: every other section
-    byte-identical, the section's bytes outside the two lists identical, every other entry of the two lists
-    byte-identical and in order, the parsed section equal to the old one minus exactly those entries, and the five
-    keys gone."""
-    s = fl.Save(b)
-    state, _, gp = _nopaws_state(s)
-    if state != 'missed' or not NOPAWS_REOFFER:
-        raise fl.FeatureError('event_not_missed')
-    rm_bools, rm_ints = _nopaws_plan(gp)
-    if not rm_bools and not rm_ints:
-        return b, []
+def _np_scp(before, plan):
+    """ScriptContentPersistent text without the planned int and bool entries (each list keeps its other entries, byte
+    for byte and in order; a list is never left empty). Read back: the parsed section equals the old one minus exactly
+    those entries."""
     import json
-    before = s.text(SEC_SCP)
     lists = _gp_lists(before)
-    remove = {K_GP_INTS: set(rm_ints), K_GP_BOOLS: set(rm_bools)}
-    t = before
-    kept = {}
-    for k in sorted(lists, key=lambda k: -lists[k][0][0]):    # the later list first, so the earlier span holds
-        (ls, le), els, ids = lists[k]
+    remove = {K_GP_INTS: set(plan['ints']), K_GP_BOOLS: set(plan['bools'])}
+    edits = []
+    for k, ((ls, le), els, ids) in lists.items():
         hit = [i for i, h in enumerate(ids) if h in remove[k]]
         if len(hit) != len(remove[k]):
             raise fl.FeatureError('event_layout')             # a key twice, or the parsed and the raw lists disagree
         keep = [before[x:y] for i, (x, y) in enumerate(els) if i not in hit]
         if not keep:
             raise fl.FeatureError('event_layout')             # never leave a list empty: how the game writes that is unknown
-        kept[k] = keep
-        t = fl.splice(t, ls, le, b'[' + b','.join(keep) + b']')
-    # read back
-    try:
-        after = _gp_lists(t)
-    except fl.FeatureError:
-        raise fl.FeatureError('verify_failed')
-    spans_b = sorted(v[0] for v in lists.values())
-    spans_a = sorted(v[0] for v in after.values())
-    cut = lambda txt, sp: [txt[:sp[0][0]], txt[sp[0][1]:sp[1][0]], txt[sp[1][1]:]]
-    if cut(before, spans_b) != cut(t, spans_a):
-        raise fl.FeatureError('verify_failed')                # a byte outside the two lists changed
-    for k, (_, els, ids) in after.items():
-        if [t[x:y] for x, y in els] != kept[k] or set(ids) & remove[k]:
-            raise fl.FeatureError('verify_failed')
+        edits.append(((ls, le), keep))
+    t = _rewrite(before, edits)
     exp = json.loads(before)
     inner = exp[SCRIPT][fl.key(SEC_SCP)][INNER]
     for k in (K_GP_INTS, K_GP_BOOLS):
         inner[k] = [e for e in inner[k] if _id(e[K_GP_ID]) not in remove[k]]
     if json.loads(t) != exp:
         raise fl.FeatureError('verify_failed')
-    s.set_text(SEC_SCP, t)
+    return t
+
+
+def _np_tags(before):
+    """ContentTags text without the NP_TAG entry of ActiveContentTags (every other tag byte for byte and in order).
+    Read back: the parsed section equals the old one minus exactly that entry."""
+    import json
+    try:
+        ls, le = fl.walk(before, CODE, fl.key(SEC_TAGS), K_ACTIVE_TAGS)
+        els = fl.elements(before, ls)
+        ids = [_id(json.loads(before[x:y]).get(K_TAG_ID)) for x, y in els]
+    except (fl.FeatureError, ValueError, IndexError, AttributeError):
+        raise fl.FeatureError('event_layout')
+    hit = [i for i, h in enumerate(ids) if h == NP_TAG]
+    if not _compact(before, (ls, le), els) or len(hit) != 1 or len(els) < 2:
+        raise fl.FeatureError('event_layout')
+    t = _rewrite(before, [((ls, le), [before[x:y] for i, (x, y) in enumerate(els) if i != hit[0]])])
+    exp = json.loads(before)
+    lst = exp[CODE][fl.key(SEC_TAGS)][K_ACTIVE_TAGS]
+    exp[CODE][fl.key(SEC_TAGS)][K_ACTIVE_TAGS] = [e for e in lst if _id(e[K_TAG_ID]) != NP_TAG]
+    if json.loads(t) != exp:
+        raise fl.FeatureError('verify_failed')
+    return t
+
+
+def _np_flow(before, plan):
+    """ScriptFlow text with the planned NP_FLOW_DONE ids out of the done list and, when planned, the waiting node
+    NP_FLOW_WAIT put back in the active list at its sorted place, written as the game writes it. Every other node is
+    kept byte for byte and in order. Both lists must be sorted by id, as the game writes them. Read back: the parsed
+    section equals the old one with exactly those changes."""
+    import json
+    try:
+        obj, _ = fl.walk(before, SCRIPT, fl.key(SEC_FLOW), INNER, K_FLOW)
+        lists = {}
+        for k in (K_FLOW_ACTIVE, K_FLOW_DONE):
+            span = fl.member(before, obj, k)
+            els = fl.elements(before, span[0])
+            ids = [json.loads(before[x:y])[K_FLOW_ID] for x, y in els]
+            if not _compact(before, span, els) or any(not isinstance(i, int) or isinstance(i, bool) for i in ids) \
+                    or ids != sorted(set(ids)):
+                raise fl.FeatureError('event_layout')
+            lists[k] = (span, els, ids)
+    except (fl.FeatureError, ValueError, IndexError, KeyError, TypeError):
+        raise fl.FeatureError('event_layout')
+    edits = []
+    rm = {_signed(h) for h in plan['flowDone']}
+    if rm:
+        span, els, ids = lists[K_FLOW_DONE]
+        keep = [before[x:y] for (x, y), i in zip(els, ids) if i not in rm]
+        if len(keep) != len(els) - len(rm) or not keep:
+            raise fl.FeatureError('event_layout')
+        edits.append((span, keep))
+    wait = _signed(NP_FLOW_WAIT)
+    if plan['flowWait']:
+        span, els, ids = lists[K_FLOW_ACTIVE]
+        if wait in ids:
+            raise fl.FeatureError('event_layout')
+        at = sum(1 for i in ids if i < wait)
+        chunks = [before[x:y] for x, y in els]
+        edits.append((span, chunks[:at] + [NP_FLOW_WAIT_ROW] + chunks[at:]))
+    t = _rewrite(before, edits)
+    exp = json.loads(before)
+    f = exp[SCRIPT][fl.key(SEC_FLOW)][INNER][K_FLOW]
+    f[K_FLOW_DONE] = [e for e in f[K_FLOW_DONE] if e[K_FLOW_ID] not in rm]
+    if plan['flowWait']:
+        act = f[K_FLOW_ACTIVE]
+        at = sum(1 for e in act if e[K_FLOW_ID] < wait)
+        f[K_FLOW_ACTIVE] = act[:at] + [{K_FLOW_ID: wait, '$0xfd24cf9c': 1, '$0x7c27f103': 0}] + act[at:]
+    if json.loads(t) != exp:
+        raise fl.FeatureError('verify_failed')
+    return t
+
+
+def _apply_nopaws(b):
+    """Re-offer No Paws Clause (experimental, see THE OTHER MISSABLES): on a save that reads 'missed', put back what
+    the save held before Chase was met (dewrano's save 2), only where it differs: remove the entry 222ce3c0 from
+    GlobalPersistentIntData and the four killed-Chase bools from GlobalPersistentBoolData in ScriptContentPersistent,
+    the tag 289f15b1 from ActiveContentTags, the done nodes 7393ef18 and ed699cde from ScriptFlow's done list, and put
+    the waiting node a3cc9723 back in ScriptFlow's active list. -> (new bytes, log). Refused with event_not_missed on
+    any other state, event_layout when something isn't as the game writes it (or a list would be left empty). Nothing
+    left to change (re-offered already) changes nothing. Read back: every other section byte-identical, each edited
+    section identical outside its edited lists, every other entry kept byte for byte and in order, each parsed section
+    equal to the old one with exactly the planned changes, and the plan empty on the result."""
+    s = fl.Save(b)
+    state, _ = _nopaws_state(s)
+    if state != 'missed' or not NOPAWS_REOFFER:
+        raise fl.FeatureError('event_not_missed')
+    plan = _nopaws_plan(s)
+    if plan == NP_EMPTY:
+        return b, []
+    new = {}
+    if plan['ints'] or plan['bools']:
+        new[SEC_SCP] = _np_scp(s.text(SEC_SCP), plan)
+    if plan['tags']:
+        new[SEC_TAGS] = _np_tags(s.text(SEC_TAGS))
+    if plan['flowDone'] or plan['flowWait']:
+        new[SEC_FLOW] = _np_flow(s.text(SEC_FLOW), plan)
+    for sec, t in new.items():
+        s.set_text(sec, t)
     out = s.build()
-    s2 = fl.Save(out)
-    if {e[0]: x for e, x in zip(s2.ents, s2.secs) if e[0] != SEC_SCP} != \
-            {e[0]: x for e, x in zip(s.ents, s.secs) if e[0] != SEC_SCP} or s2.text(SEC_SCP) != t:
+    s2, s0 = fl.Save(out), fl.Save(b)
+    if [e[0] for e in s2.ents] != [e[0] for e in s0.ents] or \
+            any(x != (new[e[0]] if e[0] in new else y) for e, x, y in zip(s2.ents, s2.secs, s0.secs)):
+        raise fl.FeatureError('verify_failed')                # a section we didn't plan to touch changed
+    try:
+        if _nopaws_plan(s2) != NP_EMPTY:
+            raise fl.FeatureError('verify_failed')            # something planned is still there, or no longer readable
+    except fl.FeatureError:
         raise fl.FeatureError('verify_failed')
-    if _nopaws_plan(_globals(s2)) != ([], []):
-        raise fl.FeatureError('verify_failed')
-    keys = [fl.hexid(k) for k in rm_ints + rm_bools]
+    keys, back = _plan_keys(plan)
     return out, [{'what': 'missed_event', 'event': 'noPawsClause', 'label': 'Re-offer: No Paws Clause',
-                  'name': 'No Paws Clause', 'mode': 'remove', 'section': fl.hexid(SEC_SCP), 'removed': keys,
-                  'experimental': True}]
+                  'name': 'No Paws Clause', 'mode': 'remove', 'sections': [fl.hexid(x) for x in new],
+                  'removed': keys, 'restored': back, 'experimental': True}]

@@ -3288,9 +3288,7 @@
 "Where the other three begin isn’t known yet, so only these two are offered.": "لا يُعرف بعد أين تبدأ الثلاثة الأخرى، لذا لا يُعرض إلا هذان.",
 "Its level is {0}: shown only, as what it counts isn’t known yet.": "مستواه {0}: يُعرض فقط، لأن ما يعدّه غير معروف بعد.",
 "“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "“No Paws Clause” هو الاسم الذي تعطيه اللعبة نفسها لهذا اللقاء (تجزئة النص 4e808b50).",
-"Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "إعادة عرضه تزيل العلامات الخمس التي كتبتها اللعبة عندما قتلت الشرطة Chase. لا يتغير شيء آخر في ملف الحفظ: يبقى المقال الإخباري ومنشور حساب furry.",
 "The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "قد يعود اللقاء ليلًا في Miramar Drive في Crosstown. لا يُعرف هل سيعود، ولا هل ستُمنح المكافأة مرة أخرى.",
-"Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "أُعيد عرضه بالفعل في هذا الحفظ: العلامات التي كتبتها اللعبة عندما قتلت الشرطة Chase مُسحت.",
 "This save doesn’t show this event as missed, so it is left as it is.": "ملف الحفظ هذا لا يُظهر هذا الحدث على أنه فائت، لذا يُترك كما هو.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "هذا الجزء من ملف الحفظ لا يبدو كما يتوقع Save Garage، لذا يُترك هذا الحدث كما هو.",
 "Done in this save: Chase survived the encounter.": "مُنجز في هذا الحفظ: نجا Chase من اللقاء.",
@@ -4606,5 +4604,8 @@
 "Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "تُزال الصفوف التي تركتها حاوية لم تعد في ملف الحفظ، مثل قطع سيارة أزالتها أداة أخرى، لا شيء غير ذلك.",
 "Rows whose container is still in the save are put back under it, where the game keeps them.": "الصفوف التي ما زالت حاويتها في ملف الحفظ تُعاد تحتها، حيث تحفظها اللعبة.",
 "Not working yet": "لا يعمل بعد",
-"Not offered for now. In a PS5 test, a Little Friend W-{0} added this way didn’t show up in the game, so the game needs something more that isn’t known yet. Legendary weapons you found yourself are never changed or removed.": "غير متاح حاليًا. في اختبار على PS5 لم يظهر Little Friend W-{0} المضاف بهذه الطريقة في اللعبة، لذا تحتاج اللعبة إلى شيء آخر غير معروف بعد. الأسلحة الأسطورية التي وجدتها بنفسك لا تُغيَّر ولا تُزال أبدًا."
+"Not offered for now. In a PS5 test, a Little Friend W-{0} added this way didn’t show up in the game, so the game needs something more that isn’t known yet. Legendary weapons you found yourself are never changed or removed.": "غير متاح حاليًا. في اختبار على PS5 لم يظهر Little Friend W-{0} المضاف بهذه الطريقة في اللعبة، لذا تحتاج اللعبة إلى شيء آخر غير معروف بعد. الأسلحة الأسطورية التي وجدتها بنفسك لا تُغيَّر ولا تُزال أبدًا.",
+"Re-offering it puts back what the save held before you met Chase: it removes the five flags the game wrote when the police killed him and the three records that mark the encounter as over, and restores the one that waits for it. Nothing else in the save changes: the news article and the furry account’s post stay.": "إعادة عرضه تُرجع ما كان في ملف الحفظ قبل أن تلتقي Chase: تزيل العلامات الخمس التي كتبتها اللعبة عندما قتلته الشرطة والسجلات الثلاثة التي تُعلّم اللقاء بأنه انتهى، وتُعيد السجل الذي ينتظره. لا يتغير شيء آخر في ملف الحفظ: يبقى المقال الإخباري ومنشور حساب furry.",
+"Found with dewrano’s saves from before and after the encounter. Not tested on a PS5 yet.": "وُجد بفضل ملفات حفظ dewrano من قبل اللقاء وبعده. لم يُختبر على PS5 بعد.",
+"Re-offered already in this save: the records that mark the encounter as over are cleared.": "أُعيد عرضه بالفعل في هذا الحفظ: السجلات التي تُعلّم اللقاء بأنه انتهى مُسحت."
 }
