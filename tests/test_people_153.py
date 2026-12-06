@@ -88,6 +88,7 @@ class PeopleSections(unittest.TestCase):
     def test_new_css_is_one_marked_block_of_pp3_classes(self):
         self.assertEqual(CSS.count(MARK), 1)
         head, block = CSS.split(MARK, 1)
+        block = block.split('/* ==== 1.53.0 redesign: Wardrobe and gear', 1)[0]     # the other rd3 blocks follow it after the merge (rd3-all)
         known = set(re.findall(r'\.([a-zA-Z][\w-]*)', head)) | {'lvl'}   # .cell.lvl: the level cells' own class (app.js)
         for cls in set(re.findall(r'\.([a-zA-Z][\w-]*)', re.sub(r'/\*.*?\*/', '', block, flags=re.S))):
             self.assertTrue(cls.startswith('pp3') or cls in known, cls)
