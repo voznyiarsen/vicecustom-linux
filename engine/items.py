@@ -48,9 +48,10 @@ research_scratch/megasave/notes/inventory.md section 9 describes it:
 
 NO STANDARD KIT (1.52.1; corepanic, 100ip, muzzylord and 0_cbz on Discord, 6 Dec 2026)
   A part, camo or finish goes under the gun's standard (base) kit. Some guns have none: one the save holds with only a
-  reward or story kit (the Little Friend W-10's micro SMG), one another tool wrote, or one the Guns tab adds by a recipe
-  a game-written save shows with only such a kit (the More guns list: Kozlov KVGA-12 with the Final Chapter kit,
-  Hillinger Heathen, Goodwin Comshot 12, ...). Until 1.52.0 such a part refused the whole save (no_base_kit), so the
+  reward or story kit (the Little Friend W-10's micro SMG), one another tool wrote, or one an earlier Save Garage's More
+  guns list added with only a finish (Kozlov KVGA-12 with the Final Chapter kit, Hillinger Heathen, Goodwin Comshot 12,
+  ...; since 1.53.0 the Guns tab gives those seven the shop's standard kit, gamekits.py, so their parts fit). Until
+  1.52.0 such a part refused the whole save (no_base_kit), so the
   Guns tab's Everything together with the gear picks for those guns could never be saved. Now that one part is left
   out (never written: the game holds no part without a kit to go under), the rest of the edit is written, and the log
   gets a line naming the guns ('step': 'no_base_kit', 'leftOut', 'parts'). Picking the gun's standard kit in the same

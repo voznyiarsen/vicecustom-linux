@@ -2849,14 +2849,21 @@
     const expPicked = ['lucia', 'jason'].reduce((n, w) => n + gunModeList(picks, 'experimental', w).length, 0);
     const expSection = `<details class="plat-more guns-exp" data-keep="expGuns" ${S.keep.expGuns || expPicked ? 'open' : ''}><summary><span class="pm-text"><span>More guns</span>${riskTag('experimental')}</span></summary>
         <div class="plat-more-body"><p class="note">Additional guns whose default parts come from game-written saves or the game’s own item data, plus verified guns not yet checked on the other character. Not tested on a PS5 yet.</p>
+        <p class="note">The Kozlov KVGA-12, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot 12, Fairview FF-50 and Shrewsbury SMS-01 now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-12 and Hillinger Heathen added that way didn’t show up in the game.</p>
         <div class="fields">${expRows}</div></div></details>`;
     const armory = armorySection(G, picks);
     const legendary = legendarySection(G, picks);
+    // guns an earlier version added with only a finish (guns.py finishOnly): they didn't show up in the game on a PS5,
+    // and nothing here changes a gun a character has, so say which ones and what to do
+    const finishOnly = G.characters.filter(c => !c.problem && (c.finishOnly || []).length).map(c => `<div class="callout danger guns-finish-only" role="note">
+        <strong>${esc(c.name)}: these guns may not show up in the game</strong>
+        <ul class="weapons">${c.finishOnly.map(g => gunTile(g)).join('')}</ul>
+        <p>An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.</p></div>`).join('');
     const offered = new Set(known.map(g => g.id));       // a gun one character can't be given but the other can isn't listed
     const no = [...new Map(Object.values(G.notOffered || {}).flat().filter(g => !offered.has(g.id)).map(g => [g.id, g])).values()];
     const left = no.length ? `<p class="note">Can’t be added by recipe yet, because no game save shows their default parts:</p>
       <ul class="weapons">${no.map(g => gunTile(g)).join('')}</ul>` : '';
-    return head + `<div class="fields">${rows}</div>${copySection}${expSection}${legendary}${armory}${left}</div>`;
+    return head + `${finishOnly}<div class="fields">${rows}</div>${copySection}${expSection}${legendary}${armory}${left}</div>`;
   }
 
   // ---- legendary weapons: the reward and ex-con finishes (Little Friend W-10, Cursed Knife, ...) under a gun the

@@ -229,6 +229,15 @@ offered refuses with `not_offered`.
 `"all"` adds nothing and a kit named by id refuses with `not_offered`, until a game-written save shows what else the game
 writes for a picked-up ex-con weapon.
 
+Each character also has `finishOnly` (1.53.0): guns it holds that the gun shop sells with a standard kit but that hold
+only other kits, the way the More guns list added the Kozlov KVGA-12, Hillinger Heathen, Girardi ES18, Scorpio Akulus,
+Goodwin Comshot 12, Fairview FF-50 and Shrewsbury SMS-01 before 1.53.0 (one finish, no parts). In a PS5 test the Kozlov
+and the Heathen added that way didn't show up in the game. An entry is `{"id": "62315124", "label": "Kozlov KVGA-12",
+"kind": "", "name": "weaponspec_shotgun_auto_default", "finish": "79e5735b"}` (`finish`: the finish the old recipe wrote,
+when the gun holds it). Nothing changes such a gun; the page says it may not show up. These seven are now added with the
+shop's standard kit and its parts from the game's item database (`engine/gamekits.py`), and "Every finish" puts the old
+finish beside it, not equipped.
+
 Every guns edit, and every save edit as a whole (`/api/patch`, except one with Save data `raw` values), is checked
 afterwards against what the characters held before: every weapon row, kit, part and camo under the weapon container must
 still be there, as the same row under the same parent (for the guns edit also in the same slot, quantity and equipped
@@ -1153,7 +1162,7 @@ guns need it, or the wardrobe list's columns, or a container an item goes under,
 (no GUID left in the console's range), `bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
 
 Left out, the rest written (1.52.1): a part, camo or finish for a gun without its standard kit (one held with only a
-reward or story kit, one another tool wrote, or one the Guns tab adds by such a recipe) is never written, and the log
+reward or story kit, or one another tool or an earlier Save Garage wrote that way) is never written, and the log
 gets `{"what": "items", "step": "no_base_kit", "label": "Gun parts left out (Lucia), no standard kit to fit them on:
 Kozlov KVGA-12", "to": 35, "leftOut": 35, "guns": [...], "parts": [{"item", "gun"}]}`. Until 1.52.0 this refused the
 whole save as `no_base_kit`.

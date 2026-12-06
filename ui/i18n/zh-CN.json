@@ -4762,5 +4762,9 @@
 "This save is empty on the PS5: the game hasn’t saved anything in it yet.": "这个存档在 PS5 上是空的：游戏还没有在里面保存任何内容。",
 "A save is empty": "有存档是空的",
 "A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "PS5 上可能有还没有任何内容的存档位，例如某个打开过 GTA VI 但还没存过档的 PS5 账号的自动存档。Save Garage 会跳过空存档，它会原样保留在 PS5 上。",
-"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "请在游戏中手动存档，完全关闭游戏，然后重新下载。如果你在另一个 PS5 账号上玩，请在下载时选择那个账号。"
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "请在游戏中手动存档，完全关闭游戏，然后重新下载。如果你在另一个 PS5 账号上玩，请在下载时选择那个账号。",
+"The Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} and Shrewsbury SMS-{3} now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-{4} and Hillinger Heathen added that way didn’t show up in the game.": "Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2}、Shrewsbury SMS-{3} 现在会像游戏出售时那样，带着枪店的标准套件和零件加入。以前的版本只给它们一个涂装，在 PS5 测试中，用这种方式加入的 Kozlov KVGA-{4} 和 Hillinger Heathen 没有出现在游戏里。",
+"An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.": "早前版本的 Save Garage 只用一个涂装、不带标准套件加入了它们。在 PS5 测试中，用这种方式加入的武器没有出现在游戏里。Save Garage 从不改动角色已有的武器，所以要得到它们，请在“之前的下载”中打开那次编辑之前的下载，在那里重新加入。",
+"Lucia: these guns may not show up in the game": "Lucia：这些武器可能不会在游戏中出现",
+"Jason: these guns may not show up in the game": "Jason：这些武器可能不会在游戏中出现"
 }
