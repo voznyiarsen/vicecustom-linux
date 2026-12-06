@@ -4322,5 +4322,7 @@
 "That task was closed in this save: missed, or another option was taken.": "そのタスクはこのセーブで終了しています：見逃したか、別の選択肢が選ばれました。",
 "Which watch this hideout gives isn’t known yet.": "このアジトがどの腕時計をくれるかはまだ分かりません。",
 "These {0} {1} watches came from a bulk add and one of them is probably it.": "この {1} の腕時計 {0} 個は一括追加で入ったもので、そのどれかがおそらく該当します。",
-"Tick the ones to remove; none is removed unless you tick it.": "取り除くものにチェックを入れてください。チェックしないものは取り除かれません。"
+"Tick the ones to remove; none is removed unless you tick it.": "取り除くものにチェックを入れてください。チェックしないものは取り除かれません。",
+"Pick a story hairstyle first.": "先にストーリーの髪型を選んでください。",
+"For the story hairstyle you picked.": "選んだストーリーの髪型に使われます。"
 }

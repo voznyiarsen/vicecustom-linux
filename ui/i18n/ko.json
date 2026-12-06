@@ -4322,5 +4322,7 @@
 "That task was closed in this save: missed, or another option was taken.": "그 과제는 이 세이브에서 닫혔습니다: 놓쳤거나 다른 옵션을 골랐습니다.",
 "Which watch this hideout gives isn’t known yet.": "이 은신처가 어떤 시계를 주는지 아직 모릅니다.",
 "These {0} {1} watches came from a bulk add and one of them is probably it.": "이 {1} 시계 {0}개는 일괄 추가로 들어온 것이며 그중 하나가 해당 시계일 가능성이 높습니다.",
-"Tick the ones to remove; none is removed unless you tick it.": "제거할 것을 체크하세요. 체크하지 않은 것은 제거되지 않습니다."
+"Tick the ones to remove; none is removed unless you tick it.": "제거할 것을 체크하세요. 체크하지 않은 것은 제거되지 않습니다.",
+"Pick a story hairstyle first.": "먼저 스토리 헤어스타일을 고르세요.",
+"For the story hairstyle you picked.": "고른 스토리 헤어스타일에 적용됩니다."
 }

@@ -851,23 +851,44 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .wd-fixes-wrap .wd-foot { margin: 0; padding: var(--sg-space-4); border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); }
 .oe-kit-row { display: flex; align-items: center; gap: .65rem; min-width: 0; }
 
-/* Story hairstyles visual card grid */
+/* Story hairstyles visual card grid: equal-height cards that wrap at every width. Each card holds its picture (when
+   the assets have the hair pictures), the pick (radio, scissors, name, tested chip: the whole label picks it), and its
+   own action row with View in 3D, inside the card's border */
 .wd-storyhair.is-standalone { display: grid; gap: var(--sg-space-3); }
-.wd-storyhair .sh-now { display: inline-flex; align-items: center; gap: .5rem; }
+.wd-storyhair .sh-now { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
 .sh-av { width: 1.65rem; height: 1.65rem; border-radius: 50%; object-fit: cover; border: 1px solid var(--sg-orchid); }
-.sh-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); gap: var(--sg-space-2); }
-.sh-card { border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-1); background: var(--sg-surface-sunken); transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }
-.sh-card label { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: .35rem .6rem; align-items: center; padding: .6rem .75rem; cursor: pointer; height: 100%; }
-.sh-card input { width: 1.1rem; height: 1.1rem; margin: 0; }
+.sh-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); grid-auto-rows: 1fr; gap: var(--sg-space-3); }
+.sh-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-1); background: var(--sg-surface-sunken);
+  transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }
+.sh-pick { flex: 1 1 auto; display: grid; grid-template-rows: auto auto 1fr; align-content: start; gap: .5rem; padding: .7rem .8rem; cursor: pointer; min-width: 0; }
+.sh-media { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; margin: -.7rem -.8rem .1rem; overflow: hidden; color: var(--sg-text-3);
+  background: radial-gradient(80% 90% at 50% 40%, rgb(199 151 253 / .14), transparent 72%), var(--sg-surface-1); border-bottom: 1px solid var(--sg-line-1); }
+.sh-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 72%; }
+.sh-media .icon { width: 1.75rem; height: 1.75rem; opacity: .6; }
+.sh-line { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: .6rem; align-items: center; min-width: 0; }
 .sh-card .txt { display: grid; gap: .1rem; min-width: 0; }
 .sh-card .nm { font-weight: 650; color: var(--sg-text-1); overflow-wrap: anywhere; }
-.sh-card .sub { font-size: var(--sg-text-label); color: var(--sg-text-3); }
-.sh-card .tags { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: .25rem; }
+.sh-card .sub { font-size: var(--sg-text-label); color: var(--sg-text-3); overflow-wrap: anywhere; }
+.sh-card .tags { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .25rem; padding-inline-start: calc(1.15rem + .6rem); }
+.sh-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .5rem .8rem .65rem; border-top: 1px solid var(--sg-line-1); min-width: 0; }
+.sh-acts > .wd-3d-link { min-height: var(--sg-control-h-sm); padding: 0 .75rem; justify-content: center; border-radius: var(--sg-radius-pill); font-size: var(--sg-text-label); }
 .sh-card.on { border-color: rgb(253 93 98 / .72); background: rgb(253 93 98 / .1); }
+.sh-card.on .sh-acts { border-top-color: rgb(253 93 98 / .3); }
 @media (hover: hover) and (pointer: fine) { .sh-card:not(.on):hover { border-color: rgb(255 255 255 / .26); background: var(--sg-surface-2); } }
-.sh-card:has(input:focus-visible) { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
-.sh-card > .wd-3d-link { margin: 0 .75rem .6rem calc(.75rem + 1.1rem + .6rem); }
-.sh-now .wd-3d-link { margin-inline-start: .5rem; }
+.sh-card:has(.sh-pick input:focus-visible) { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+
+/* the styled radio (Story hairstyles' cards and hair colour): a ring, a coral dot when picked, the disabled look of the
+   other controls */
+.sg-radio { appearance: none; -webkit-appearance: none; flex: none; display: inline-grid; place-content: center; width: 1.15rem; height: 1.15rem; margin: 0;
+  border-radius: 50%; border: 1.5px solid var(--sg-line-control); background: var(--sg-input-bg); cursor: pointer;
+  transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }
+.sg-radio::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--sg-coral); transform: scale(0); transition: transform var(--sg-dur-fast) var(--sg-ease-out); }
+.sg-radio:checked { border-color: var(--sg-coral); }
+.sg-radio:checked::before { transform: scale(1); }
+@media (hover: hover) and (pointer: fine) { .sg-radio:not(:disabled):hover { border-color: var(--sg-input-border-hover); } .sg-radio:checked:not(:disabled):hover { border-color: var(--sg-coral); } }
+.sg-radio:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.sg-radio:disabled { opacity: .42; cursor: not-allowed; }
+@media (forced-colors: active) { .sg-radio { appearance: auto; -webkit-appearance: auto; } .sg-radio::before { display: none; } }
 
 /* Saved outfits visual meter, search/filters, and upgraded cards */
 .of-meter { display: grid; gap: .4rem; max-width: 24rem; margin: var(--sg-space-4) 0 var(--sg-space-3); padding: .7rem .9rem; border-radius: var(--sg-radius-md); background: var(--sg-surface-sunken); border: 1px solid var(--sg-line-1); }
@@ -1409,11 +1430,17 @@ button.w3e-wpic { cursor: pointer; }
 .wd-storyhair .sh-now { margin: 0; color: var(--sg-text-2); font-size: var(--sg-text-small); }
 .wd-storyhair .sh-now b { color: var(--sg-text-1); font-weight: 600; }
 .wd-storyhair .sh-list { margin-top: var(--sg-space-2); max-width: 44rem; }
-.sh-colour { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem var(--sg-space-5); margin: var(--sg-space-2) 0 0; padding: 0; border: 0; }
-.sh-colour > legend { float: left; margin: 0 var(--sg-space-3) 0 0; padding: 0; font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-1); }
-.sh-colour-opt { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.25rem; cursor: pointer; }
-.sh-colour-opt input { width: 1.1rem; height: 1.1rem; margin: 0; }
-.sh-colour-opt:has(input:disabled) { opacity: .5; cursor: default; }
+.sh-colour { display: grid; gap: .45rem; margin: var(--sg-space-2) 0 0; padding: .7rem .8rem; min-width: 0; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-1); background: var(--sg-surface-1); }
+.sh-colour > legend { float: left; width: 100%; margin: 0; padding: 0; font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-1); }
+.sh-colour-opts { display: flex; flex-wrap: wrap; gap: .5rem; clear: both; }
+.sh-colour-opt { display: inline-flex; align-items: center; gap: .55rem; min-height: var(--sg-control-h-sm); padding: .3rem .85rem .3rem .65rem; border-radius: var(--sg-radius-pill);
+  border: 1px solid var(--sg-line-1); background: var(--sg-surface-sunken); color: var(--sg-text-1); font-size: var(--sg-text-small); cursor: pointer;
+  transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }
+.sh-colour-opt:has(input:checked) { border-color: rgb(253 93 98 / .72); background: rgb(253 93 98 / .1); }
+@media (hover: hover) and (pointer: fine) { .sh-colour:not(:disabled) .sh-colour-opt:not(:has(input:checked)):hover { border-color: rgb(255 255 255 / .26); } }
+.sh-colour:disabled .sh-colour-opt { color: var(--sg-text-3); cursor: not-allowed; }
+.sh-colour:disabled .sh-colour-opt:has(input:checked) { border-color: var(--sg-line-1); background: var(--sg-surface-sunken); }
+.sh-colour-help { margin: 0; font-size: var(--sg-text-label); }
 .wd-salon { margin-bottom: var(--sg-space-4); }
 .wd-salon .toggle { margin-top: .35rem; }
 /* Wardrobe and gear's Saved outfits: the Experimental switch, the empty outfit slots, then a card per outfit with its box,

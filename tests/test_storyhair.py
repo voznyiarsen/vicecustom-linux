@@ -498,9 +498,13 @@ class Preview(unittest.TestCase):
     export holds the game's hair models by hair kit) or GTA VI Explorer; the page reads the export's hair entries."""
     def test_page_wiring(self):
         app = (pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'app.js').read_text(encoding='utf-8')
-        for s in ("const view3d = (id, name) => id ? (m3dBtn('garment', id, {title: name, sub: 'Lucia’s hair'}) || '') : '';",
+        for s in ("const view3d = (id, name, compact = true) => id ? (m3dBtn('garment', id, {title: name, sub: T('Lucia’s hair'), compact, wear: true}) || '') : '';",
                   "j.garments.filter(g => g && g.slot === 'hair' && typeof g.item_id === 'string')",
-                  '<b>${esc(shName(c.style, R))}</b>${view3d(c.style, shName(c.style, R))}', 'function shDetails(c) {'):
+                  # 1.51.0 polish: the button sits in the card's own action row (none where a style has no model), the
+                  # dialog opens with the hair on Lucia, and a kit the export has twice uses its biggest file
+                  '${b3d ? `<div class="sh-acts">${b3d}</div>` : \'\'}', "wear = wearable && info.wear === '1'",
+                  "(a.slot === 'hair' && b.slot === 'hair' ? (Number(b.bytes) || 0) - (Number(a.bytes) || 0) : 0)",
+                  "thumbs/hair/manifest.json", 'function shDetails(c) {'):
             self.assertIn(s, app)
 
     @unittest.skipUnless(os.path.exists(WEB3D), 'the web3d export is not on this machine')

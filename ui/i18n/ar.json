@@ -4322,5 +4322,7 @@
 "That task was closed in this save: missed, or another option was taken.": "أُغلقت هذه المهمة في هذا الحفظ: فاتت، أو اختير خيار آخر.",
 "Which watch this hideout gives isn’t known yet.": "لا يُعرف بعد أي ساعة يعطيها هذا المخبأ.",
 "These {0} {1} watches came from a bulk add and one of them is probably it.": "جاءت ساعات {1} هذه ({0}) من إضافة جماعية، وإحداها على الأرجح هي المطلوبة.",
-"Tick the ones to remove; none is removed unless you tick it.": "حدّد ما تريد إزالته؛ لا يُزال شيء ما لم تحدّده."
+"Tick the ones to remove; none is removed unless you tick it.": "حدّد ما تريد إزالته؛ لا يُزال شيء ما لم تحدّده.",
+"Pick a story hairstyle first.": "اختر أولًا تسريحة من القصة.",
+"For the story hairstyle you picked.": "للتسريحة التي اخترتها من القصة."
 }

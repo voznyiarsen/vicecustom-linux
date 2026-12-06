@@ -4322,5 +4322,7 @@
 "That task was closed in this save: missed, or another option was taken.": "Это задание закрыто в этом сохранении: пропущено, или был выбран другой вариант.",
 "Which watch this hideout gives isn’t known yet.": "Какие часы даёт это укрытие, пока неизвестно.",
 "These {0} {1} watches came from a bulk add and one of them is probably it.": "Эти часы {1} ({0} шт.) получены массовым добавлением, и одни из них, вероятно, нужные.",
-"Tick the ones to remove; none is removed unless you tick it.": "Отметь те, которые нужно убрать; без отметки ничего не убирается."
+"Tick the ones to remove; none is removed unless you tick it.": "Отметь те, которые нужно убрать; без отметки ничего не убирается.",
+"Pick a story hairstyle first.": "Сначала выберите сюжетную причёску.",
+"For the story hairstyle you picked.": "Для выбранной сюжетной причёски."
 }

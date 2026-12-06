@@ -4325,5 +4325,7 @@
 "That task was closed in this save: missed, or another option was taken.": "该任务在此存档中已关闭：已错过，或选择了另一个选项。",
 "Which watch this hideout gives isn’t known yet.": "还不知道这个据点给哪块手表。",
 "These {0} {1} watches came from a bulk add and one of them is probably it.": "这 {0} 块 {1} 手表来自批量添加，其中一块很可能就是它。",
-"Tick the ones to remove; none is removed unless you tick it.": "勾选要移除的手表；不勾选就不会移除。"
+"Tick the ones to remove; none is removed unless you tick it.": "勾选要移除的手表；不勾选就不会移除。",
+"Pick a story hairstyle first.": "请先选择一个剧情发型。",
+"For the story hairstyle you picked.": "用于你选的剧情发型。"
 }

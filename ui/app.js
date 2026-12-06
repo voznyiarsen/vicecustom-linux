@@ -2768,7 +2768,9 @@
         for (const [k, list] of Object.entries(j.garments_by_item || {})) {
           const [w, id] = k.split(':');
           if (!out.items[w] || !hex(id, 8) || !Array.isArray(list)) continue;
-          const e = list.map(i => G[i]).find(g => g && g.character === w && g.item_id === id && tiers(g));
+          // a hair kit the export has twice (a short stub and the whole style): the biggest file
+          const e = list.map(i => G[i]).filter(g => g && g.character === w && g.item_id === id && tiers(g))
+            .sort((a, b) => (a.slot === 'hair' && b.slot === 'hair' ? (Number(b.bytes) || 0) - (Number(a.bytes) || 0) : 0))[0];
           if (!e) continue;
           out.items[w][id] = {src: tiers(e), slot: typeof e.slot === 'string' ? e.slot.slice(0, 40) : '', layer: hex(e.layer, 8) ? e.layer : '',
             hides: hides(e.hides), rgb: rgb(e.preset_rgb), tint: e.colours_baked === false ? rgb(e.preset_rgb) : null, hair: e.strand_hair === true,
@@ -2790,6 +2792,13 @@
           const tj = t.ok ? await t.json() : null;
           if (tj?.format === 'save-garage-thumbs/1') for (const w of ['lucia', 'jason']) out.thumbs[w] = new Set((tj.items?.[w] || []).filter(id => hex(id, 8)));
         } catch { /* no pictures: the cards show an icon */ }
+        // the hairstyles' pictures (tools/thumbs3d --hair: each hair kit on the character's head), for Story hairstyles
+        out.hairThumbs = {lucia: new Set(), jason: new Set()};
+        try {
+          const t = await fetch(new URL('thumbs/hair/manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', signal: AbortSignal.timeout(15000)});
+          const tj = t.ok ? await t.json() : null;
+          if (tj?.format === 'save-garage-hair-thumbs/1') for (const w of ['lucia', 'jason']) out.hairThumbs[w] = new Set((tj.items?.[w] || []).filter(id => hex(id, 8)));
+        } catch { /* no pictures: the cards show the scissors */ }
         out.web3d = true;
         out.hd = Object.values(out.chars).some(c => c.base.hd) || Object.values(out.items).some(m => Object.values(m).some(g => g.src.hd));
       }
@@ -2855,14 +2864,15 @@
     return {title, sub: [cat && T(cat), slot && `${T('slot')}: ${slot}`].filter(Boolean).join(' · ')};
   }
   // the 3D button of a row: null when the page doesn't know yet, '' for none
-  function m3dBtn(kind, key, {compact = true, title = '', sub = ''} = {}) {
+  // wear: open with the piece on the character (the dialog's "On Lucia" switch on), as Story hairstyles' buttons do
+  function m3dBtn(kind, key, {compact = true, title = '', sub = '', wear = false} = {}) {
     const r = m3dFor(kind, key);
     if (r === undefined) return null;
     if (!r) return '';
     if (r.src || r.garage) {
       const t = kind === 'garment' && !title ? m3dGarmentText(key) : {title, sub};
       const label = compact ? '3D' : 'View in 3D', tip = 'View in 3D';
-      return `<button type="button" class="wd-3d-link${compact ? ' is-sm' : ''}" data-act="m3d" data-kind="${kind}" data-key="${esc(key)}" data-title="${esc(t.title)}" data-sub="${esc(t.sub)}" title="${esc(T(tip))}" aria-label="${esc(`${T(tip)}: ${t.title}`)}" aria-haspopup="dialog"><span${compact ? ' data-no-i18n' : ''}>${esc(label)}</span></button>`;
+      return `<button type="button" class="wd-3d-link${compact ? ' is-sm' : ''}" data-act="m3d" data-kind="${kind}" data-key="${esc(key)}" data-title="${esc(t.title)}" data-sub="${esc(t.sub)}"${wear ? ' data-wear="1"' : ''} title="${esc(T(tip))}" aria-label="${esc(`${T(tip)}: ${t.title}`)}" aria-haspopup="dialog"><span${compact ? ' data-no-i18n' : ''}>${esc(label)}</span></button>`;
     }
     return '';
   }
@@ -2895,7 +2905,7 @@
     d.setAttribute('aria-describedby', 'm3d-sub m3d-keys');
     const veh = r.from === 'assets' && kind === 'vehicle';
     const wearable = kind === 'garment' && r.from === 'assets' && r.item && !!w3dChar(r.who);
-    let turning = kind === 'garment' && motionOK(), wear = false;
+    let turning = kind === 'garment' && motionOK(), wear = wearable && info.wear === '1';
     const gv = veh ? r.garage : null;
     const configs = gv ? Object.keys(gv.configs) : veh ? Object.keys(r.configs || {}) : [];
     const gvFirst = gv ? (Object.keys(gv.configs).find(n => gv.configs[n].exact) ?? configs[0]) : null;
@@ -2918,7 +2928,7 @@
         <button type="button" class="btn small quiet" data-m3d="reset" disabled>${ic('refresh')}Reset view</button>
         ${kind === 'garment' ? `<button type="button" class="btn small quiet" data-m3d="spin" aria-pressed="false" disabled>Turntable</button>` : ''}
       </div>
-      ${wearable ? `<div class="m3d-opts"><label class="toggle small"><input type="checkbox" role="switch" data-m3d-wear disabled><span class="track" aria-hidden="true"></span> ${esc(T(`On ${whoName(r.who)}`))}</label></div>` : ''}
+      ${wearable ? `<div class="m3d-opts"><label class="toggle small"><input type="checkbox" role="switch" data-m3d-wear disabled${wear ? ' checked' : ''}><span class="track" aria-hidden="true"></span> ${esc(T(`On ${whoName(r.who)}`))}</label></div>` : ''}
       ${veh && (r.paint?.length || gv) ? `<div class="m3d-opts"><label class="m3d-opt">Paint colour <input type="color" value="${esc(gv?.configs[gvFirst]?.paint || '#b01818')}" data-m3d-paint disabled></label>` : veh && configs.length ? '<div class="m3d-opts">' : ''}${veh && configs.length ? `<label class="m3d-opt">Configuration <select data-m3d-config disabled>${gv ? '' : '<option value="">Standard</option>'}${configs.map(c => `<option value="${esc(c)}" data-no-i18n${c === gvFirst ? ' selected' : ''}>${esc(c)}${gv?.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}${veh && (r.paint?.length || gv || configs.length) ? '</div>' : ''}
       ${r.from === 'assets' ? `<p class="note m3d-src">${esc(T('Model from Save Garage 3D assets'))} <span data-no-i18n>(${esc(host)})</span>.</p>` : ''}
       <div class="m3d-foot"></div>
@@ -4213,20 +4223,33 @@
     const other = c.otherState?.length || 0, skipped = c.skipped?.length || 0;
     const pick = draftOf(s.file).storyHair?.[who], cur = pick?.style || '', col = pick?.colour === 'keep' ? 'keep' : 'story';
     const now = c.styles.length === 1 ? c.styles[0] : null;
-    // each style's 3D model, from the Save Garage assets (the web3d export holds every story style's hair) or GTA VI Explorer
-    const view3d = (id, name) => id ? (m3dBtn('garment', id, {title: name, sub: 'Lucia’s hair'}) || '') : '';
-    const row = (id, name, tag, sub, model = id) => `<li class="sh-card${cur === id ? ' on' : ''}"><label><input type="radio" name="sh-style" data-sh-style="${esc(id)}" ${cur === id ? 'checked' : ''}>
+    // each style's 3D model on Lucia, from the Save Garage assets (the web3d export holds every story style's hair):
+    // no button where a style has none
+    const view3d = (id, name, compact = true) => id ? (m3dBtn('garment', id, {title: name, sub: T('Lucia’s hair'), compact, wear: true}) || '') : '';
+    // each style's picture (tools/thumbs3d --hair: the hair on her head), when the assets have the hair pictures
+    const HT = S.models3d?.manifest?.hairThumbs?.[who], htBase = S.models3d?.assets?.base;
+    const media = id => !HT?.size ? '' : `<span class="sh-media" aria-hidden="true">${id && HT.has(id) && htBase
+      ? `<img src="${esc(new URL(`thumbs/hair/${who}/${id}.webp`, htBase).href)}" alt="" width="256" height="256" loading="lazy" decoding="async">` : ic('scissors')}</span>`;
+    // a card per style: its picture, then the radio, the scissors, the name and the tested chip (the whole label picks
+    // it), and View in 3D in the card's own action row
+    const row = (id, name, tag, sub, model = id) => {
+      const b3d = view3d(model, name, false);
+      return `<li class="sh-card${cur === id ? ' on' : ''}"><label class="sh-pick">${media(model)}
+        <span class="sh-line"><input type="radio" class="sg-radio" name="sh-style" data-sh-style="${esc(id)}" ${cur === id ? 'checked' : ''}>
         <span class="wd-ic-badge sm is-hair" aria-hidden="true">${ic('scissors')}</span>
-        <span class="txt"><span class="nm">${esc(name)}</span>${sub}</span>${tag ? `<span class="tags">${tag}</span>` : ''}</label>${view3d(model, name)}</li>`;
+        <span class="txt"><span class="nm">${esc(name)}</span>${sub}</span></span>${tag ? `<span class="tags">${tag}</span>` : ''}</label>${b3d ? `<div class="sh-acts">${b3d}</div>` : ''}</li>`;
+    };
     const opts = [row('', 'Keep her current hairstyle', '', `<span class="sub">${esc(shName(c.style, R))}</span>`, c.style),
       ...R.styles.map(x => row(x.id, x.name, riskTag(x.tested ? 'tested' : 'caution'), now === x.id ? '<span class="sub">She has this one now</span>' : ''))];
-    const colours = SH_COLOURS.map(([k, label]) => `<label class="sh-colour-opt"><input type="radio" name="sh-colour" data-sh-colour="${k}" ${col === k ? 'checked' : ''} ${cur ? '' : 'disabled'}><span>${label}</span></label>`).join('');
+    // the colour goes with a story style: off, with the reason, until one is picked
+    const colours = SH_COLOURS.map(([k, label]) => `<label class="sh-colour-opt"><input type="radio" class="sg-radio" name="sh-colour" data-sh-colour="${k}" ${col === k ? 'checked' : ''}><span>${label}</span></label>`).join('');
+    const colourHelp = cur ? 'For the story hairstyle you picked.' : 'Pick a story hairstyle first.';
     return `<div class="${wrapCls}">${head}
         <p class="note">Gives Lucia a hairstyle from the story, which the barber doesn’t sell. It is swapped in each of her looks in this save; her inventory and saved outfits stay as they are.</p>
-        <p class="sh-now"><img class="sh-av" src="art/lucia-avatar-256.webp" alt="" width="24" height="24"><span>Her hairstyle now:</span> <b>${esc(shName(c.style, R))}</b>${view3d(c.style, shName(c.style, R))}</p>
+        <p class="sh-now"><img class="sh-av" src="art/lucia-avatar-256.webp" alt="" width="24" height="24"><span>Her hairstyle now:</span> <b>${esc(shName(c.style, R))}</b></p>
         ${S.models3d?.manifest ? '' : '<p class="note">Set a Save Garage 3D assets address under Help to see each hairstyle in 3D.</p>'}
         <ul class="sh-grid" aria-label="Story hairstyle">${opts.join('')}</ul>
-        <fieldset class="sh-colour"><legend>Hair colour</legend>${colours}</fieldset>
+        <fieldset class="sh-colour" aria-describedby="sh-colour-help"${cur ? '' : ' disabled'}><legend>Hair colour</legend><span class="sh-colour-opts">${colours}</span><p class="note sh-colour-help" id="sh-colour-help">${colourHelp}</p></fieldset>
         ${other ? `<p class="note">${esc(other === 1 ? 'One of her looks wears her hair a special way for a part of the story: it gets the new style worn the same way, and keeps its colour. Not tested on a PS5 yet.' : `${nf.format(other)} of her looks wear her hair a special way for a part of the story: they get the new style worn the same way, and keep their colour. Not tested on a PS5 yet.`)}</p>` : ''}
         ${skipped ? `<p class="note">${esc(skipped === 1 ? 'One of her looks isn’t stored the way the game writes it, so it is left as it is. The others are changed.' : `${nf.format(skipped)} of her looks aren’t stored the way the game writes them, so they are left as they are. The others are changed.`)}</p>` : ''}
         ${shDetails(c)}

@@ -2,12 +2,15 @@
 // Renders a 256 px picture of every garment of the Save Garage 3D models (the web3d export), for the 3D wardrobe
 // editor's catalogue cards, with the app's own viewer in headless Chromium (no npm, nothing fetched but 127.0.0.1):
 //
-//   node tools/thumbs3d/render.mjs <web3d folder> <out folder> [--only lucia|jason] [--port 8921]
+//   node tools/thumbs3d/render.mjs <web3d folder> <out folder> [--only lucia|jason] [--port 8921] [--hair] [--ids id,id]
 //
 // Writes <out>/<character>/<item id>.webp and <out>/manifest.json {"format": "save-garage-thumbs/1", "size": 256,
 // "items": {"lucia": [item ids], "jason": [...]}}. Upload <out> as <assets>/thumbs/ beside manifest.json; the page
 // reads <assets>/thumbs/manifest.json and shows a garment's picture when it is listed. Strand hair and body parts are
 // left out (the catalogue doesn't list them). A garment already rendered is kept (delete it to render it again).
+// --hair renders the hairstyles instead (Story hairstyles' cards): each hair kit on its character's head, from the
+// front, into <out>/hair/<character>/<item id>.webp and <out>/hair/manifest.json {"format":
+// "save-garage-hair-thumbs/1", "size": 256, "items": {...}}; upload <out>/hair as <assets>/thumbs/hair/.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, rmSync } from 'node:fs';
@@ -17,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 const [, , W3, OUT, ...rest] = process.argv;
 if (!W3 || !OUT) { console.error('usage: node tools/thumbs3d/render.mjs <web3d folder> <out folder> [--only lucia|jason] [--port 8921]'); process.exit(2); }
 const arg = k => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : null; };
+const HAIR = rest.includes('--hair'), IDS = arg('--ids') ? new Set(arg('--ids').split(',')) : null;
 const ONLY = arg('--only'), PORT = Number(arg('--port') || 8921), CDP = PORT + 1;
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.glb': 'model/gltf-binary', '.json': 'application/json'};
@@ -35,10 +39,18 @@ const m = JSON.parse(readFileSync(join(W3, 'manifest.json'), 'utf8'));
 const jobs = [];
 for (const [k, list] of Object.entries(m.garments_by_item || {})) {
   const [who, id] = k.split(':');
-  if (ONLY && who !== ONLY) continue;
+  if ((ONLY && who !== ONLY) || (IDS && !IDS.has(id))) continue;
+  if (HAIR) {
+    // a hair kit on its character: the biggest file where the export has two (a short stub and the whole style)
+    const g = list.map(i => m.garments[i]).filter(x => x?.file && x.slot === 'hair' && x.character === who).sort((a, b) => (b.bytes || 0) - (a.bytes || 0))[0];
+    const c = m.characters?.[who]?.base;
+    if (g && c?.file) jobs.push({who, id, file: g.file, base: c.file, layers: c.mesh_layers || {}, layer: g.layer || '', hides: g.hides || []});
+    continue;
+  }
   const g = list.map(i => m.garments[i]).find(x => x?.file && !x.strand_hair && x.kind !== 'body');
   if (g) jobs.push({who, id, file: g.file});
 }
+const DEST = HAIR ? join(OUT, 'hair') : OUT;
 const profile = `/tmp/sg-thumbs3d-${CDP}`;
 rmSync(profile, {recursive: true, force: true});
 const chrome = spawn('chromium', ['--headless=new', '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
@@ -57,9 +69,9 @@ for (let i = 0; i < 200 && (await js('document.title')) !== 'READY'; i++) await 
 const done = {lucia: [], jason: []};
 let made = 0, kept = 0, failed = 0;
 for (const j of jobs) {
-  const f = join(OUT, j.who, j.id + '.webp');
+  const f = join(DEST, j.who, j.id + '.webp');
   if (existsSync(f)) { done[j.who].push(j.id); kept++; continue; }
-  const d = await js(`thumb(${JSON.stringify(j.file)}).catch(e => 'ERR ' + e.message)`);
+  const d = await js(HAIR ? `hairThumb(${JSON.stringify(j)}).catch(e => 'ERR ' + e.message)` : `thumb(${JSON.stringify(j.file)}).catch(e => 'ERR ' + e.message)`);
   if (typeof d !== 'string' || !d.startsWith('data:image/webp;base64,')) { failed++; console.error('failed', j.who, j.id, String(d).slice(0, 80)); continue; }
   mkdirSync(dirname(f), {recursive: true});
   writeFileSync(f, Buffer.from(d.split(',')[1], 'base64'));
@@ -67,6 +79,7 @@ for (const j of jobs) {
   if (made % 50 === 0) console.log(`${made} rendered`);
 }
 for (const k of Object.keys(done)) done[k].sort();
-writeFileSync(join(OUT, 'manifest.json'), JSON.stringify({format: 'save-garage-thumbs/1', size: 256, items: done}));
+mkdirSync(DEST, {recursive: true});
+writeFileSync(join(DEST, 'manifest.json'), JSON.stringify({format: HAIR ? 'save-garage-hair-thumbs/1' : 'save-garage-thumbs/1', size: 256, items: done}));
 console.log(`${made} rendered, ${kept} kept, ${failed} failed, of ${jobs.length}`);
 stop(); process.exit(failed ? 1 : 0);

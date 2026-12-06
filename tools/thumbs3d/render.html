@@ -4,8 +4,9 @@
 <html><head><meta charset="utf-8"><title>thumbs3d</title>
 <script type="importmap">{"imports": {"three": "/ui/vendor/three/build/three.module.min.js", "three/addons/": "/ui/vendor/three/examples/jsm/"}}</script>
 <style>html,body{margin:0;background:transparent}#h{width:256px;height:256px;position:relative}</style></head>
-<body><div id="h"></div>
+<body><div id="h"></div><div id="hh" style="width:256px;height:256px;position:relative"></div>
 <script type="module">
+import * as THREE from 'three';
 import {Viewer} from '/ui/viewer3d.js';
 const v = new Viewer(document.getElementById('h'), {view: [0.18, 0.12, 1], quality: 'hd', floor: false, lights: 'studio'});
 v.renderer.setPixelRatio(1);
@@ -16,6 +17,28 @@ window.thumb = async file => {
   v.zoom(0.9);
   v.render();
   return v.renderer.domElement.toDataURL('image/webp', 0.86);
+};
+// a hairstyle (render.mjs --hair) on its character's bare head, framed on the head and the hair from the front
+const hv = new Viewer(document.getElementById('hh'), {view: [0.7, 0.1, 1], quality: 'hd', floor: false, lights: 'studio'});
+hv.renderer.setPixelRatio(1);
+hv.resize();
+let hb = '';
+window.hairThumb = async ({base, file, layers, layer, hides}) => {
+  if (hb !== base) { await hv.loadBase({url: '/assets/' + base, meshopt: true}, {meshLayers: layers}); hb = base; }
+  await hv.setSlot('hair', {url: '/assets/' + file, meshopt: true}, {layer, hides});
+  hv.cull();
+  hv.root.updateMatrixWorld(true);
+  // head and shoulders: centred a little above the head bone (the top of the neck), about 0.5 m across
+  const hd = hv.base.bones.get('SKEL_Head');
+  const c = hd ? hd.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.1, 0))
+    : new THREE.Box3().setFromObject(hv.base.root).getCenter(new THREE.Vector3());
+  const dist = 0.25 / Math.tan(THREE.MathUtils.degToRad(hv.camera.fov) / 2);
+  hv.camera.near = dist / 50; hv.camera.far = dist * 10; hv.camera.updateProjectionMatrix();
+  hv.controls.minDistance = 0; hv.controls.maxDistance = Infinity;
+  hv.camera.position.copy(c).addScaledVector(hv.view, dist);
+  hv.controls.target.copy(c); hv.controls.update();
+  hv.render();
+  return hv.renderer.domElement.toDataURL('image/webp', 0.86);
 };
 document.title = 'READY';
 </script></body></html>
