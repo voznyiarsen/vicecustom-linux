@@ -4763,5 +4763,16 @@
 "The Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} and Shrewsbury SMS-{3} now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-{4} and Hillinger Heathen added that way didn’t show up in the game.": "Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} и Shrewsbury SMS-{3} теперь добавляются со стандартным комплектом и деталями из оружейного магазина, как их продаёт игра. Прежние версии давали им только отделку, и в тесте на PS5 добавленные так Kozlov KVGA-{4} и Hillinger Heathen не появились в игре.",
 "An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.": "Прежняя версия Save Garage добавила их только с отделкой, без стандартного комплекта. В тесте на PS5 оружие, добавленное так, не появилось в игре. Save Garage никогда не меняет оружие, которое у персонажа уже есть, поэтому, чтобы получить его, откройте в разделе «Предыдущие загрузки» загрузку до той правки и добавьте его там заново.",
 "Lucia: these guns may not show up in the game": "Lucia: это оружие может не появиться в игре",
-"Jason: these guns may not show up in the game": "Jason: это оружие может не появиться в игре"
+"Jason: these guns may not show up in the game": "Jason: это оружие может не появиться в игре",
+"Remove the Mud Club merch ({0})": "Убрать атрибутику Mud Club ({0})",
+"Keep the Mud Club merch": "Оставить атрибутику Mud Club",
+"The Mud Club merch is what the merch stall in Thrillbillies sells, and nothing else in the game gives it.": "Атрибутику Mud Club продаёт ларёк в Thrillbillies, и больше ничто в игре её не выдаёт.",
+"Remove it before that mission so the stall has an outfit to sell you.": "Убери её до этого задания, чтобы ларьку было что тебе продать.",
+"After that mission, it takes out the ones you bought there too.": "После этого задания убирается и то, что ты там купил.",
+"Save Garage never removes clothing the story gives you, because the game won’t give it again and a later mission may need it.": "Save Garage никогда не убирает одежду, которую выдаёт сюжет: игра не выдаст её снова, а она может понадобиться в более позднем задании.",
+"It also keeps garments being worn and garments in a saved outfit.": "Надетая одежда и одежда из сохранённого образа тоже остаются.",
+"Clothing removed (Lucia)": "Одежда убрана (Lucia)",
+"Clothing removed (Jason)": "Одежда убрана (Jason)",
+"Items removed (Lucia)": "Предметы убраны (Lucia)",
+"Items removed (Jason)": "Предметы убраны (Jason)"
 }

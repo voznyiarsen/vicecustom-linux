@@ -4763,5 +4763,16 @@
 "The Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} and Shrewsbury SMS-{3} now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-{4} and Hillinger Heathen added that way didn’t show up in the game.": "Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} i Shrewsbury SMS-{3} dostają teraz standardowy zestaw i części ze sklepu z bronią, tak jak sprzedaje je gra. Wcześniejsze wersje dawały im tylko wykończenie, a w teście na PS5 dodane tak Kozlov KVGA-{4} i Hillinger Heathen nie pojawiły się w grze.",
 "An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.": "Wcześniejsza wersja Save Garage dodała je tylko z wykończeniem, bez standardowego zestawu. W teście na PS5 tak dodane bronie nie pojawiły się w grze. Save Garage nigdy nie zmienia broni, którą postać już ma, więc aby je dostać, otwórz w sekcji Wcześniejsze pobrania pobranie sprzed tej edycji i dodaj je tam ponownie.",
 "Lucia: these guns may not show up in the game": "Lucia: te bronie mogą nie pojawić się w grze",
-"Jason: these guns may not show up in the game": "Jason: te bronie mogą nie pojawić się w grze"
+"Jason: these guns may not show up in the game": "Jason: te bronie mogą nie pojawić się w grze",
+"Remove the Mud Club merch ({0})": "Usuń gadżety Mud Club ({0})",
+"Keep the Mud Club merch": "Zachowaj gadżety Mud Club",
+"The Mud Club merch is what the merch stall in Thrillbillies sells, and nothing else in the game gives it.": "Gadżety Mud Club sprzedaje stoisko z gadżetami w Thrillbillies i nic innego w grze ich nie daje.",
+"Remove it before that mission so the stall has an outfit to sell you.": "Usuń je przed tą misją, żeby stoisko miało strój do sprzedania.",
+"After that mission, it takes out the ones you bought there too.": "Po tej misji zabiera też te, które tam kupiono.",
+"Save Garage never removes clothing the story gives you, because the game won’t give it again and a later mission may need it.": "Save Garage nigdy nie usuwa ubrań, które daje fabuła, bo gra nie da ich ponownie, a późniejsza misja może ich potrzebować.",
+"It also keeps garments being worn and garments in a saved outfit.": "Zostawia też ubrania, które postać ma na sobie, i ubrania z zapisanego stroju.",
+"Clothing removed (Lucia)": "Usunięte ubrania (Lucia)",
+"Clothing removed (Jason)": "Usunięte ubrania (Jason)",
+"Items removed (Lucia)": "Usunięte przedmioty (Lucia)",
+"Items removed (Jason)": "Usunięte przedmioty (Jason)"
 }

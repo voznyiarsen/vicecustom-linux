@@ -89,6 +89,18 @@ GAME DATA (1.50.0; the decoded game files stay outside the repository, only the 
     7cc11a84 (Lucia, 24 items). Their other items (shooting glasses, US flag and camo swimwear, a redneck cap, cutoffs
     and cargo shorts) are on no other shelf of the 453, so these two are the stall. All 44 of their items that the
     catalogue offers that character are tagged; three aren't in the catalogue.
+  REMOVABLE (1.53.0, issue #129): the stall's garments also get "shop":"mudstall" in the catalogue, after 'sn' (the
+  group's 'shop' below). Remove owned clothing (engine/removeclothes.py) takes a 'shop' story garment out like any other
+  garment, and keeps every other story garment. Why it is safe for these and not for the rest, from the data above:
+  - the story gives none of them: they are on the stall's two shelves and no other shelf of the 453, and in no grant run;
+  - no mission dresses a character in them: the only mission scripts that name a player outfit are coastguardstealhelis
+    and robbergetvehicle, and cd780540's outfits, none of which holds a stall garment; motelmudclub names no garment;
+  - no scene puts one on: of the 1,547 LUCIA and JASON wardrobe events only the Cellerica cap is a tagged garment.
+  Two game outfits named Thrillbillies (Lucia's look 39, Jason's look 37, outfitdata.py) and Jason's Story look 57 hold
+  some of them; the mission doesn't name these outfits. So taking one out only puts it back on the stall's shelf (the
+  mission needs it there), and a player past Thrillbillies loses only the ones bought. A garment the story gives is
+  different: taking it out after the grant, the game doesn't give it again, and a mission that needs it (Bird in the
+  Hand's wardrobe step, say) may stop; so those stay.
 Only garments the catalogue offers that character (list 4, its letter in 'c') are tagged. A player past the grant owns
 them already, so leaving them out of the bulk adds costs nothing; a player before it gets them from the story.
 
@@ -113,7 +125,8 @@ PARA = [MARK + ' 191 garments the story gives (tag story, with sn: when the game
         '  Credit Check\'s mask choice (1.49.0); the 8 garments given around Thrillbillies, the Mud Club race, and Lucia\'s',
         '  Cellerica cap from Climbing the Cellerichain (1.50.0); Jason\'s Blue Surgeon Gloves from Fresh Evidence (1.51.0, a',
         '  player\'s report); the 44 garments of the Mud Club merch stall in Thrillbillies (1.52.0, issue #129, from the',
-        '  game\'s shop catalogue) (tools/gen_storyitems.py says how they were found).',
+        '  game\'s shop catalogue) (tools/gen_storyitems.py says how they were found). The stall\'s garments also carry',
+        '  shop: mudstall (1.53.0): the story sells them and never gives them, so Remove owned clothing may take them out.',
         '  The 26 luxury watches (garment_s01_watch*, 14 for Lucia, 12 for Jason) are tagged watch (1.50.0, issue #116): gang',
         '  hideouts hand them out, so the bulk adds leave them out unless they are included.']
 
@@ -167,7 +180,8 @@ STORY = {
                  '8126e940 84054c40 9319ea69 a76cb8ab b5efd5b1 c4d5737c d4ffd87f d7af164b ea653bb7 f0ec9058 f5f852dd '
                  'fc7c62c9',
         'jason': '349c8d36 4665b0c8 5028444d 5871bdc2 62ae0a73 6ec63d37 70bbc12e 7f18c348 87421b52 87ddef72 8d88af91 '
-                 '916767e5 91e0d92f 94af362c 96178be5 bdfd1079 c019b5a0 c0eac5b3 d9dae922 e055d3ce f03ef4fc'},
+                 '916767e5 91e0d92f 94af362c 96178be5 bdfd1079 c019b5a0 c0eac5b3 d9dae922 e055d3ce f03ef4fc',
+        'shop': True},                                  # sold, never given: Remove owned clothing may take these out (1.53.0)
     'freshevidence': {
         'note': 'Fresh Evidence gives these (reported by a player; the game wears them in two of Jason\'s outfits); '
                 'owning them before the mission may clash with it. Not tested on a PS5',
@@ -218,6 +232,7 @@ def build(text):
             e = json.loads(line[4:-1])
             if 'sn' in e:                               # tagged by this script before: start again
                 e.pop('sn')
+                e.pop('shop', None)
                 e['tg'] = [t for t in e['tg'] if t != 'story']
             e['tg'] = [t for t in e['tg'] if t != 'watch']
             if e['l'] == 4 and e.get('n', '').startswith(WATCH_PREFIX):
@@ -227,11 +242,13 @@ def build(text):
                 g, note, who = want[e['id']]
                 if e['l'] != 4 or CODE[who] not in e['c']:
                     sys.exit('%s (%s) is not a %s garment in the catalogue' % (e['id'], g, who))
-                e2 = {}                                 # 'story' at the end of tg, 'sn' right after it
+                e2 = {}                                 # 'story' at the end of tg, 'sn' right after it, then 'shop'
                 for k, v in e.items():
                     e2[k] = v + ['story'] if k == 'tg' else v
                     if k == 'tg':
                         e2['sn'] = note
+                        if STORY[g].get('shop'):
+                            e2['shop'] = g
                 e = e2
                 done.add(e['id'])
             line = '    ' + lit(e) + ','

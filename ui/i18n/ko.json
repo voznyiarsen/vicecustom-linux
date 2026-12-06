@@ -4763,5 +4763,16 @@
 "The Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} and Shrewsbury SMS-{3} now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-{4} and Hillinger Heathen added that way didn’t show up in the game.": "Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2}, Shrewsbury SMS-{3}는 이제 게임에서 파는 것처럼 총포상의 기본 키트와 부품을 갖춰 추가돼요. 이전 버전은 피니시만 붙였고, PS5 테스트에서 그렇게 추가한 Kozlov KVGA-{4}와 Hillinger Heathen은 게임에 나타나지 않았어요.",
 "An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.": "이전 버전의 Save Garage가 이 무기들을 기본 키트 없이 피니시만으로 추가했어요. PS5 테스트에서 그렇게 추가한 무기는 게임에 나타나지 않았어요. Save Garage는 캐릭터가 이미 가진 무기를 절대 바꾸지 않으니, 받으려면 이전 다운로드에서 그 편집 전의 다운로드를 열어 거기서 다시 추가하세요.",
 "Lucia: these guns may not show up in the game": "Lucia: 이 무기들은 게임에 나타나지 않을 수 있어요",
-"Jason: these guns may not show up in the game": "Jason: 이 무기들은 게임에 나타나지 않을 수 있어요"
+"Jason: these guns may not show up in the game": "Jason: 이 무기들은 게임에 나타나지 않을 수 있어요",
+"Remove the Mud Club merch ({0})": "Mud Club 굿즈 제거 ({0})",
+"Keep the Mud Club merch": "Mud Club 굿즈 유지",
+"The Mud Club merch is what the merch stall in Thrillbillies sells, and nothing else in the game gives it.": "Mud Club 굿즈는 Thrillbillies의 굿즈 가판대에서 파는 옷이며, 게임의 다른 곳에서는 얻을 수 없어요.",
+"Remove it before that mission so the stall has an outfit to sell you.": "가판대에서 의상을 살 수 있도록 그 미션 전에 제거하세요.",
+"After that mission, it takes out the ones you bought there too.": "그 미션 후에는 거기서 산 것도 제거돼요.",
+"Save Garage never removes clothing the story gives you, because the game won’t give it again and a later mission may need it.": "Save Garage는 스토리에서 받는 옷은 절대 제거하지 않아요. 게임이 다시 주지 않고, 나중 미션에 필요할 수 있기 때문이에요.",
+"It also keeps garments being worn and garments in a saved outfit.": "입고 있는 옷과 저장된 의상의 옷도 남겨 둬요.",
+"Clothing removed (Lucia)": "옷 제거됨 (Lucia)",
+"Clothing removed (Jason)": "옷 제거됨 (Jason)",
+"Items removed (Lucia)": "아이템 제거됨 (Lucia)",
+"Items removed (Jason)": "아이템 제거됨 (Jason)"
 }

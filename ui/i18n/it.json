@@ -4763,5 +4763,16 @@
 "The Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} and Shrewsbury SMS-{3} now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-{4} and Hillinger Heathen added that way didn’t show up in the game.": "Le Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} e Shrewsbury SMS-{3} ora arrivano con il kit standard e i componenti dell’armeria, come le vende il gioco. Le versioni precedenti davano loro solo una finitura, e in un test su PS5 la Kozlov KVGA-{4} e la Hillinger Heathen aggiunte così non sono comparse nel gioco.",
 "An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.": "Una versione precedente di Save Garage le ha aggiunte solo con una finitura e senza kit standard. In un test su PS5, le armi aggiunte così non sono comparse nel gioco. Save Garage non modifica mai un’arma che un personaggio ha già: per averle, apri in Download precedenti un download di prima di quella modifica e aggiungile di nuovo lì.",
 "Lucia: these guns may not show up in the game": "Lucia: queste armi potrebbero non comparire nel gioco",
-"Jason: these guns may not show up in the game": "Jason: queste armi potrebbero non comparire nel gioco"
+"Jason: these guns may not show up in the game": "Jason: queste armi potrebbero non comparire nel gioco",
+"Remove the Mud Club merch ({0})": "Rimuovi il merchandising del Mud Club ({0})",
+"Keep the Mud Club merch": "Tieni il merchandising del Mud Club",
+"The Mud Club merch is what the merch stall in Thrillbillies sells, and nothing else in the game gives it.": "Il merchandising del Mud Club è quello che vende la bancarella in Thrillbillies, e nient’altro nel gioco lo dà.",
+"Remove it before that mission so the stall has an outfit to sell you.": "Rimuovilo prima di quella missione, così la bancarella ha un outfit da venderti.",
+"After that mission, it takes out the ones you bought there too.": "Dopo quella missione, toglie anche quelli che hai comprato lì.",
+"Save Garage never removes clothing the story gives you, because the game won’t give it again and a later mission may need it.": "Save Garage non rimuove mai i vestiti che ti dà la storia, perché il gioco non li ridà e una missione successiva potrebbe averne bisogno.",
+"It also keeps garments being worn and garments in a saved outfit.": "Tiene anche i capi indossati e quelli di un outfit salvato.",
+"Clothing removed (Lucia)": "Vestiti rimossi (Lucia)",
+"Clothing removed (Jason)": "Vestiti rimossi (Jason)",
+"Items removed (Lucia)": "Oggetti rimossi (Lucia)",
+"Items removed (Jason)": "Oggetti rimossi (Jason)"
 }

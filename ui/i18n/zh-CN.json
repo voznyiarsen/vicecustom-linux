@@ -4766,5 +4766,16 @@
 "The Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} and Shrewsbury SMS-{3} now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-{4} and Hillinger Heathen added that way didn’t show up in the game.": "Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2}、Shrewsbury SMS-{3} 现在会像游戏出售时那样，带着枪店的标准套件和零件加入。以前的版本只给它们一个涂装，在 PS5 测试中，用这种方式加入的 Kozlov KVGA-{4} 和 Hillinger Heathen 没有出现在游戏里。",
 "An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.": "早前版本的 Save Garage 只用一个涂装、不带标准套件加入了它们。在 PS5 测试中，用这种方式加入的武器没有出现在游戏里。Save Garage 从不改动角色已有的武器，所以要得到它们，请在“之前的下载”中打开那次编辑之前的下载，在那里重新加入。",
 "Lucia: these guns may not show up in the game": "Lucia：这些武器可能不会在游戏中出现",
-"Jason: these guns may not show up in the game": "Jason：这些武器可能不会在游戏中出现"
+"Jason: these guns may not show up in the game": "Jason：这些武器可能不会在游戏中出现",
+"Remove the Mud Club merch ({0})": "移除 Mud Club 周边（{0}）",
+"Keep the Mud Club merch": "保留 Mud Club 周边",
+"The Mud Club merch is what the merch stall in Thrillbillies sells, and nothing else in the game gives it.": "Mud Club 周边是 Thrillbillies 中周边摊位出售的服装，游戏中没有其他途径获得。",
+"Remove it before that mission so the stall has an outfit to sell you.": "请在该任务之前移除，这样摊位才有装扮可以卖给你。",
+"After that mission, it takes out the ones you bought there too.": "该任务之后，你在那里买的服装也会被移除。",
+"Save Garage never removes clothing the story gives you, because the game won’t give it again and a later mission may need it.": "Save Garage 绝不会移除剧情给你的服装，因为游戏不会再给一次，之后的任务可能还需要它。",
+"It also keeps garments being worn and garments in a saved outfit.": "正在穿的服装和已保存装扮中的服装也会保留。",
+"Clothing removed (Lucia)": "已移除服装（Lucia）",
+"Clothing removed (Jason)": "已移除服装（Jason）",
+"Items removed (Lucia)": "已移除物品（Lucia）",
+"Items removed (Jason)": "已移除物品（Jason）"
 }
