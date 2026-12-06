@@ -310,7 +310,7 @@ class _Evidence:
         if s in story:                                  # a state the game's own look wears it in (STORY OUTFITS)
             pass
         elif seen:
-            if s not in seen:
+            if s not in seen and s not in self.kind_states(g):  # 1.53.0: a hoodie in BASE in this save may be put hood down
                 out.append('unknown_state')
         else:
             slot = equip._kit_slot(g, self.rowmap)
