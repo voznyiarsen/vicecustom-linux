@@ -3397,7 +3397,13 @@ details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); 
 .osh-imp { display: grid; gap: var(--sg-space-3); margin-top: var(--sg-space-3); }
 .osh-in { display: grid; gap: .45rem; }
 .osh-lab { font-size: var(--sg-text-small); color: var(--sg-text-2); }
-.osh-in textarea { width: 100%; min-height: 4.5rem; resize: vertical; font-family: var(--sg-font-mono, ui-monospace, monospace); font-size: .82rem; word-break: break-all; }
+.osh-in textarea { box-sizing: border-box; width: 100%; min-height: 4.5rem; resize: vertical; padding: .55rem .7rem; border-radius: var(--sg-radius-md);
+  border: 1px solid var(--sg-input-border); background: var(--sg-input-bg); color: var(--sg-text-1); color-scheme: dark;
+  font-family: var(--sg-font-mono, ui-monospace, monospace); font-size: .82rem; line-height: 1.45; word-break: break-all;
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out); }
+.osh-in textarea::placeholder { color: var(--sg-text-3); }
+@media (hover: hover) and (pointer: fine) { .osh-in textarea:hover { border-color: var(--sg-input-border-hover); } }
+.osh-in textarea:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
 .w3e-note.is-bad { border-color: color-mix(in srgb, var(--sg-sign-yellow-text) 55%, transparent); }
 .w3e-note.is-bad > .icon { color: var(--sg-sign-yellow-text); }
 .osh-list { display: grid; gap: .3rem; margin: 0; padding: .6rem .8rem; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-2); }
@@ -3407,3 +3413,48 @@ details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); 
 .osh-grid { display: grid; gap: var(--sg-space-3); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .osh-grid:has(> .w3e-view) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .osh-put { align-items: flex-end; }
+
+/* ---- Share & import (vehicle share codes, engine/vehicleshare.py; experimental) */
+.ga-mod-chip.is-name { color: var(--sg-text-1); border-color: var(--sg-line-2); background: var(--sg-surface-2, var(--sg-surface-1)); font-style: italic; }
+.vsh .osh-in { max-width: 46rem; }
+.vsh-card { display: grid; gap: var(--sg-space-3); padding: var(--sg-space-3); border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-2); background: var(--sg-surface-1); }
+.vsh-card .ga-vcard-top { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: var(--sg-space-3); align-items: start; }
+@media (max-width: 640px) { .vsh-card .ga-vcard-top { grid-template-columns: minmax(0, 1fr); } }
+.vsh-card .ga-vcard-media { position: relative; aspect-ratio: 16 / 9; border-radius: var(--sg-radius-sm, 6px); overflow: hidden; background: var(--sg-surface-0, transparent); }
+.vsh-card .ga-vcard-pic, .vsh-card .ga-vcard-pic img { width: 100%; height: 100%; object-fit: cover; }
+.vsh-card.is-bad { border-color: rgb(243 65 60 / .45); }
+.vsh-card.is-done { border-color: rgb(53 194 109 / .45); }
+.vsh-facts { margin: .2rem 0 0; }
+.vsh-parts { flex-wrap: wrap; }
+.vsh-opts { display: grid; gap: var(--sg-space-3); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); align-items: end; }
+.vsh-plate input { box-sizing: border-box; width: 100%; min-height: var(--sg-control-h-sm); padding: 0 .6rem; border-radius: var(--sg-radius-sm);
+  border: 1px solid var(--sg-input-border); background: var(--sg-input-bg); color: var(--sg-text-1); font: 650 var(--sg-text-small)/1.2 var(--sg-font-mono);
+  text-transform: uppercase; letter-spacing: .08em; transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out); }
+.vsh-plate input::placeholder { color: var(--sg-text-3); }
+@media (hover: hover) and (pointer: fine) { .vsh-plate input:hover { border-color: var(--sg-input-border-hover); } }
+.vsh-plate input:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
+.vsh-card .ga-vcard-title > .wd-3d-link { justify-self: start; margin-inline-start: 0; }
+.vsh .osh-prev { margin-top: var(--sg-space-3); }
+.vsh-name-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .4rem; }
+.vsh-ok { display: flex; gap: .45rem; align-items: center; margin: 0; color: var(--sg-sign-green-text); }
+.vsh-pending { display: grid; gap: .5rem; margin-top: var(--sg-space-3); }
+.vsh-pending h5 { margin: 0; }
+.vsh-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.vsh-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; padding: .45rem .7rem; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-1); }
+.vsh-list > li .nm { font-weight: 600; }
+.vsh-list > li > .osh-menu, .vsh-list > li > .vsh-why, .vsh-list > li > .btn { margin-inline-start: auto; }
+.vsh-list > li.is-off { opacity: .72; }
+.vsh-why { color: var(--sg-text-3); }
+/* a row without Share keeps the height of one with it, so the list reads as one even column */
+.vsh-list > li > .vsh-why { display: inline-flex; align-items: center; min-height: var(--sg-control-h-sm); }
+/* in the car list, Share opens over the rows below instead of growing its row (an outfit's opens in its card) */
+.vsh-list .osh-pop { position: absolute; inset-inline-end: 0; top: 100%; z-index: 5; flex-wrap: nowrap; white-space: nowrap; box-shadow: 0 8px 24px rgb(0 0 0 / .45); }
+.w3e-note.is-warn { border-color: color-mix(in srgb, var(--sg-sign-yellow-text) 55%, transparent); }
+.w3e-note.is-warn > .icon { color: var(--sg-sign-yellow-text); }
+.vsh-park p { margin: 0; }
+/* the Garage with Share & import has seven tabs: one row cuts "Garages and properties" mid-word, so two even rows (4 + 3) */
+@media (min-width: 781px) {
+  .ga-tabs:not(.wd-tabs):has(> .ga-tab:nth-child(7):last-child) { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .ga-tabs:not(.wd-tabs):has(> .ga-tab:nth-child(7):last-child) > .ga-tab { grid-column: span 3; }
+  .ga-tabs:not(.wd-tabs):has(> .ga-tab:nth-child(7):last-child) > .ga-tab:nth-child(n+5) { grid-column: span 4; }
+}

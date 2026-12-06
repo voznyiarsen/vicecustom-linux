@@ -562,6 +562,13 @@ the plate bytes, so it is removed whenever Save Garage writes a plate; see below
 (`no_record`, `not_parked`, `shared` or `layout` when it can't be changed; `street_record` or `no_plate` for the two
 untested kinds that can). `plates` says how a plate is laid out: `length` 8,
 `half` 3, `gap` 2 (the positions under the state emblem), `chars` (A-Z and 0-9) and `donor` (`SAV  GAR`).
+Each vehicle also has `appName` (its name in the phone's vehicle app, Scooter Bros: the two words of `NameOptions1`
+and `NameOptions2` joined, such as `Dream Car`, or `null`), `nameWords` (those two columns as 8 hex, `00000000` for no
+word), `shareable` and `shareWhy` (whether it can be shared as a vehicle code, and the code why not:
+`share_not_parked`, `read_only`, `vehicle_active`, `share_no_record`, `model_held_back`, `share_edition_car`; see
+[vehicle-share.md](vehicle-share.md)). `appNames` lists the app's 119 name words in the game's order (`{hash, text,
+list}`, `list` `first` or `last`) and `share` says the feature is `experimental` and `tested` (two cars on one PS5;
+[vehicle-share.md](vehicle-share.md), "PS5 test").
 
 ## GET /api/stats?file=…
 
@@ -1426,6 +1433,8 @@ game delivered when asked; nothing else here is confirmed on a PS5 yet.
   "untag": "all",                                       // experimental: clear the red tag flag on cars an editor added (or a list of record ids)
   "untrack": ["958e300a"],                              // experimental: take the tracker out of parked cars, by record id
   "tracker": true,                                      // experimental: unlock tracker removal before Randy's Mamba mission
+  "shared": [{"code": "SGV1-...", "spot": "3ce76600:1"},  // experimental: a car someone shared, into a free spot
+             {"car": {...}, "replace": "958e300a", "plate": "NEW 123", "name": ["18da80ad", "f476ce8c"]}],  // or in a car's place
   "experimental": false,                                // true to give safehouses, impound lots and the like, or park in a safehouse's parking
   "autosave": true                                      // optional: this file is the Autosave, so keep it within the size limit
 }
@@ -1450,6 +1459,17 @@ SaveKey. `"none"` writes SaveKey 0, as the game does for an edition car it hasn'
 record when the car first spawns. `"auto"` uses the donor unless it still carries upgrade words (17 donors: game-written
 nitrous or upgrade words in the stream, listed in `upgrades`), and for an edition car means `"none"`. `"donor"` for a
 model without one is refused (`no_donor`).
+
+**Shared cars** (experimental, two cars tested on one PS5; [vehicle-share.md](vehicle-share.md)). A car in a parking
+(`:ambient:`) spot was never listed by the phone's vehicle app on a PS5, so the page offers a garage spot first. Each
+`shared` entry is a car from a vehicle share code (`"code"`) or file (`"car"`, as `/api/garage/import` returns it) with
+a free `"spot"` or a car to `"replace"` (by record id, spot id or `guid:`; neither: the first free spot), and optionally
+a `"plate"` the player writes (as for `plates`: its `plate_text` words go) and an app `"name"` (two 8-hex words of
+`appNames`, `00000000` for none). It needs `"experimental": true` (`experimental_only`). It is refused with the codes
+`/api/garage/import` lists and every add check (`spot_taken`, `no_free_spot`, `vehicle_limit`, `item_limit`, ...); it is
+written the add path's way with fresh identities and read back exactly (`verify_failed` otherwise). Its log line is
+`step: "shared"`, with `key`, `spot`, `property`, `plate`, `appName`, `words`, `rows`, `experimental: true`, `tested:
+false`. The same import into the spot it took changes nothing.
 
 **Standout vehicles** (pull request #92 by DKSus17, 1.51.0). An `add` with `"standout": "<preset hash>"` picks the
 generated recipe for that model and preset (`engine/standoutdata.py`, 54 of them). It requires `"experimental": true`
@@ -2233,6 +2253,26 @@ then writes only that row's flag. An equip is refused with `kept_elsewhere` as b
 
 - `GET /api/outfit-editor?file=` returns `outfiteditor.read`: per character the outfit worn (with `wornElsewhere`, the wardrobe rows worn outside its kits, and `takeOff`, those Take off can clear), the 11 outfit slots, the labels it may use, the StateNames (`states`: hash and word, where known), `shown` (each garment's StateNames in the evidence), `owned` (the garments in the character's wardrobe, `null` when it can't be read), `wholeOutfits` (the garment lists of the game's own outfits: a piece the character can't own is written only inside its whole outfit, `unowned_garment` otherwise), `untested` (catalogue garments no state is known for, `unknown_state` whatever the page picks) and `modelStates` (the state of a never-worn colour, from its model's other colours) and `problem`/`problemDetail`.
 - `GET /api/outfit-editor/export?file=&who=&slot=` returns one slot as `{"format": "save-garage-outfit", "version": 1, "character", "slot", "label", "labelName", "flag", "kits": [[garment, state]]}`.
+- `POST /api/garage/share {"file", "key": "<record id>"}` or `{"file", "keys": [...]}` (1 to 40) makes vehicle share codes of
+  parked cars of that save (engine/vehicleshare.py; [vehicle-share.md](vehicle-share.md)). It returns `{"cars": [{car, code,
+  key, model, label, plate, appName, length, tablesLength, plainLength, base, dropped, spot}], "file": "<the text of a
+  .sgvehicle.json holding them all>", "fileExt", "experimental": true, "tested": true}` or `{refused, detail}` (`stale_item`,
+  `share_not_parked`, `read_only`, `vehicle_active`, `share_no_record`, `record_shared`, `model_held_back`,
+  `share_edition_car`, `share_unsupported`, `bad_request`). `dropped` counts what was left out (`trackerWords`,
+  `trackerRows`, `marker`, `plateWords`, `cargoRows`). Nothing is written.
+- `POST /api/garage/import {"file", "code": "SGV1-..."}`, `{"file", "text": "<the text of a .sgvehicle.json>"}` or
+  `{"file", "car": {...}}` reads a shared car or file and holds each car against that save (`file` names the save, as
+  everywhere). It returns `{"cars": [{car, code, summary, check, refused, detail, trial, sent, experimental, tested}]}`
+  or `{refused, detail}` for what can't be read (`share_empty`, `share_too_long`, `share_not_code`,
+  `share_outfit_code`, `share_version`, `share_checksum`, `share_bad_code`, `share_bad_file`, `share_too_big`,
+  `share_base_changed`, `share_unknown_model`). Per car, `summary` is what the page shows (`plate`, `placeholder`,
+  `appName`, `name`, `words`, `rows`, `parts` (mod slots the parts fill), `installed`, `upgrades`, `trunk`), `check` the
+  catalogue's view (`label`, `class`, `tag`, `variant` (a standout or look the preset names), `edition`) and `refused`
+  what Save Garage refuses it with against this save (`share_edition_missing`, `share_tracker`, `share_wrong_part`,
+  `share_foreign_row`,
+  `model_held_back`, `share_edition_car`, ...). With `"target": {"spot": "<spot id>"}` or `{"replace": "<car>"}` (and
+  optionally `"plate"` and `"name"`) and one car, `trial` is the whole Garage edit tried on the save, `{log}` or
+  `{refused, detail}`; nothing is kept. The page then sends the car as a `shared` Garage edit (below).
 - `POST /api/outfit-editor/import {"code": "SG1-L-..."}` or `{"file": "<the text of a .sgoutfit.json>"}` reads a share code or an outfit file (engine/outfitshare.py; the format is in [outfit-share.md](outfit-share.md)) and returns `{"outfits": [{character, label, flag, kits, name?, pieces?}]}` or `{refused, detail}` (`share_empty`, `share_too_long`, `share_not_code`, `share_version`, `share_checksum`, `share_bad_code`, `share_bad_file`, `share_too_big`). Nothing is checked against a save there: the page puts the outfit into a slot of the Outfit editor's draft, and `check` and the save job check it as any outfit. The older `{"data": <export>}` returns `{character, slot, target}` or `{refused}`. `POST /api/outfit-editor/check {"file", "edit"}` returns `{problems, preview, pieces}` or `{refused, detail, pieces}` (`detail`: the garment, for a garment's refusal; `pieces`: each garment's own codes, `{who: {slot: {garment: [codes]}}}`, for the page's status of each piece). Neither writes anything.
 - The change is the `outfitEditor` edit of the save job: `{"outfitEditor": {"lucia": {"slots": {"563e915a": {"kits": [["51a1206f", "44e21c90"]], "label": "cbe62f7c", "flag": 0}}, "acknowledgeUnverified": false}}}` (a slot set to `null` is emptied).
   `flag` is 0-999 in shape, and must be 0 on a record without garments. `acknowledgeUnverified` lets through only `unknown_state` (a known
