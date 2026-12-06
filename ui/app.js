@@ -2279,7 +2279,7 @@
     if (Array.isArray(a.fixInventory?.characters)) d.fixInventory = [...a.fixInventory.characters];   // saved with an inventory repaired
     if (a.storyHair && typeof a.storyHair === 'object') d.storyHair = JSON.parse(JSON.stringify(a.storyHair));   // saved with a story hairstyle
     for (const p of a.tattoos?.add || []) (d.tattoos ||= {})[`${p.owner}:${p.item}`] = {owner: p.owner, item: p.item};   // saved with a retired tattoo
-    if (a.garage) gaMerge(d, a.garage);
+    if (a.garage) gaMerge(d, a.garage, true);
     if (a.world) d.world = JSON.parse(JSON.stringify(a.world));
     if (a.completion) d.completion = JSON.parse(JSON.stringify(a.completion));
     if (a.guns) d.guns = JSON.parse(JSON.stringify(a.guns));
@@ -2295,6 +2295,8 @@
     for (const c of a.ammo || []) d.ammo[`${c.inv}:${c.idx}`] = c;
     for (const c of a.stats || []) d.stats[`${c.group}:${c.row}`] = c;
     S.drafts[s.file] = d;
+    const G = S.garage[s.file];
+    if (d.garage && G && !G.failed && !G.problem) gaTidy(s.file);
   }
 
   // a save's drafts and its picks on the Completion tab, gone: the next state seeds the draft again from what is saved
@@ -6040,12 +6042,16 @@
   const gaPut = (g, a) => { if (!a.uid) a.uid = ++g.seq; g.add[gaKey(a)] = a; return a; };
   // a garage edit (saved earlier, or copied from another save) into a draft's picks. A copy has no spots: its cars wait for
   // the first free spot, and copying the same edit again adds no more of them
-  function gaMerge(d, e) {
+  function gaMerge(d, e, sameSave = false) {
     const g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, exp: false, seq: 0}), had = {}, got = {};
     g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {};
-    // untag and untrack name cars by record id of this save, as remove does: not carried to another save
-    // remove and replace name a car by its record id or a spot of this save: they are not carried to another save (a
-    // copy or a restore drops them), the way a spot is, so a car of another save is never taken out by mistake
+    // These targets belong to the original save. Restore them when reopening that save only.
+    if (sameSave) {
+      for (const ident of e.remove || []) g.remove[ident] = {ident};
+      for (const {key: ident, ...r} of e.replace || []) g.replace[ident] = {...r, ident};
+      for (const key of e.untag || []) g.untag[key] = true;
+      for (const key of e.untrack || []) g.untrack[key] = true;
+    }
     for (const a of Object.values(g.add)) if (!a.edition && !a.spot) had[a.model] = (had[a.model] || 0) + 1;
     for (const a of e.add || []) {
       const m = String(a.model || '').toLowerCase();
@@ -6227,12 +6233,28 @@
   // after any change: a car whose spot can't be had any more moves to the first free spot, or goes when there is none
   function gaTidy(file) {
     const g = gaDraft(file);
-    // drop any remove/replace whose target no longer exists in the save (its data changed under the draft)
-    const vehicles = S.garage[file]?.vehicles || [];
-    const occupied = new Set(vehicles.map(v => v.spotId).filter(Boolean));
-    const removable = new Set([...occupied, ...vehicles.map(v => gaLooseId(v)).filter(Boolean)]);
-    for (const id of Object.keys(g.remove || {})) if (!removable.has(id)) delete g.remove[id];
-    for (const spot of Object.keys(g.replace || {})) if (!occupied.has(spot)) delete g.replace[spot];
+    // A saved edit can name a record or GUID. Once the garage loads, key it the way the parked and loose car controls do.
+    const vehicles = S.garage[file]?.vehicles || [], spotIds = new Set((S.garage[file]?.spots || []).map(sp => sp.id));
+    const target = ident => vehicles.find(v => v.key === ident || v.spotId === ident || gaLooseId(v) === ident);
+    // the spot a car shows in, as gaPlan places it: a car whose spot isn't listed, or a second car naming a spot the
+    // first one holds, shows with the loose cars, and its pick is keyed by its loose id there
+    const placedAt = v => v.spotId && spotIds.has(v.spotId) && vehicles.find(x => x.spotId === v.spotId) === v ? v.spotId : '';
+    g.remove = Object.fromEntries(Object.values(g.remove).flatMap(r => {
+      const v = target(r.ident);
+      if (!v) return [];
+      const spot = placedAt(v), id = spot || gaLooseId(v);
+      if (!id) return [];
+      const car = spot ? gaCarAt(file, spot) : gaLooseCar(file, id);
+      return [[id, {ident: r.ident, model: v.model, label: car.label, ...(spot ? {spot} : {rid: id, from: car.from})}]];
+    }));
+    g.replace = Object.fromEntries(Object.values(g.replace).flatMap(r => {
+      const v = target(r.ident), spot = v && placedAt(v);
+      if (!spot) return [];
+      const m = gaIndex(S.garage[file]).byId.get(r.model);
+      const variant = r.police && r.variant ? gaVariant(m, r.variant) : null;
+      const label = variant?.label || `${r.police ? 'Police ' : ''}${m?.label || m?.name || r.model}`;
+      return [[spot, {...r, spot, label}]];
+    }));
     // a red-tag repair only for a car read() still offers it on, and not on a car going out
     const going = new Set([...Object.values(g.remove || {}), ...Object.values(g.replace || {})].map(r => r.ident));
     for (const k of Object.keys(g.untag || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.untagEdit)) delete g.untag[k];
