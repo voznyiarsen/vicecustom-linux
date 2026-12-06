@@ -83,6 +83,20 @@ NOT WORKING YET (1.52.0, LEGENDARY_WORKING False). PS5 test, 6 Dec 2026, on the 
   empty; legendaryOwned still lists the found ones) and apply() refuses a legendary pick with not_offered. The code
   stays for that fix; the tests run it with LEGENDARY_WORKING switched on.
 
+GUNS WITH ONLY A FINISH (1.53.0; PS5 test of 6 Dec 2026 on the owner's "Garage and guns" save: the Kozlov KVGA-12 and
+  the Hillinger Heathen added by Everything were not in the game). Seven More guns (Kozlov KVGA-12, Hillinger Heathen,
+  Girardi ES18, Scorpio Akulus, Goodwin Comshot 12, Fairview FF-50, Shrewsbury SMS-01) had gunvariants.py's
+  "story-given" recipe: one reward, ex-con, import or featured finish equipped under the gun and no parts. The game
+  kept those rows when it saved again (its autosave of that evening holds them, and it put their finishes in
+  OwnedWeaponsHistory), so the rows were read, but the guns weren't usable. No game-written save holds a shop gun that
+  way: wherever one of the seven is held by a game-written save, its default kit with its parts is there, equipped,
+  and any finish sits beside it (gamekits.py has the evidence). They now come from gamekits.RECIPES, the shop's default
+  kit and parts from the item database, as the TMR did in 1.51.0; "Every finish" adds the old finish beside it, not
+  equipped. read() lists a gun a save still holds the old way for each character (finishOnly) so the page can say it
+  may not show in the game; nothing here changes such a gun (no row a character holds is ever changed).
+  The guns written with the shop's shape (gundata.py, 1.32.0) showed up in the loadout on a PS5; the seven with their
+  new recipe and the bare melee and tool rows (gunvariants.RECIPES with no kit) are not tested on a PS5 yet.
+
 RISK: experimental. Not tested on a PS5 yet (the Legendary weapons group: not working, see above).
 """
 import json
@@ -121,7 +135,8 @@ CONTAINER, CONTAINER_SLOT = J('weapon_container'), J('slotid_weapon_container')
 OWNED_SLOT, UNOWNED_SLOT, AMMO_SLOT = J('slotid_owned_weapons_0'), J('slotid_unowned_weapons_0'), J('slotid_ammo')
 OFFERED = {'lucia': gundata.LUCIA, 'jason': gundata.JASON}
 # gunvariants.RECIPES: guns the reference saves add; gamekits.RECIPES: guns the shop sells, from the game's own default
-# kits, over a reward finish the saves showed instead (the Hillinger M306 TMR, 1.51.0)
+# kits, over a reward finish the saves showed instead (the Hillinger M306 TMR, 1.51.0; seven more in 1.53.0, see GUNS WITH
+# ONLY A FINISH)
 ALL_RECIPES = {**gundata.ALL_RECIPES, **gunvariants.RECIPES, **gamekits.RECIPES}
 EXPERIMENTAL = {who: tuple(sorted(set(gundata.EXPERIMENTAL[who]) | set(gunvariants.RECIPES) | set(gamekits.RECIPES)))
                 for who in gundata.EXPERIMENTAL}
@@ -384,6 +399,35 @@ def _legendary_states(view, who):
     return out
 
 
+_SHOP_KITS = {J(n): n for n in gamekits.RECIPES}
+
+
+def _finish_only(view):
+    """Guns the character holds (its row at slotid_owned_weapons_0) that the shop sells with a default kit (gamekits.RECIPES)
+    but that have kits and none of them is that default kit: the shape Save Garage's More guns wrote before 1.53.0 (one
+    finish, no parts), which didn't show in the game on a PS5 (gamekits.py). Only read, never changed here:
+    [{'id', 'label', 'kind', 'name', 'finish'}], 'finish' the finish's hash when it is the one the old recipe wrote."""
+    by_parent = {}
+    for r in view['rows']:
+        by_parent.setdefault(r['parent_guid'], []).append(r)
+    out = []
+    for r in view['rows']:
+        if r['list'] != 3 or r['parent_guid'] != view['container'] or r['slot'] != OWNED_SLOT:
+            continue
+        spec = _SHOP_KITS.get(r['item'])
+        if spec is None:
+            continue
+        kits = {c['item'] for c in by_parent.get(r['guid'], ()) if c['list'] == 1}
+        if not kits or _h(gamekits.RECIPES[spec][0]) in kits:
+            continue
+        label, kind = _label(spec)
+        old = gamekits.FINISH_ONLY_BEFORE.get(r['item'])
+        out.append({'id': fl.hexid(r['item']), 'label': label, 'kind': kind, 'name': spec,
+                    'finish': fl.hexid(old) if old in kits else None})
+    out.sort(key=lambda x: (x['label'].lower(), x['id']))
+    return out
+
+
 def _legendary_entry(k, state, who):
     e = LEGENDARY[k]
     spec = _ITEMS_BY_HASH.get(e['gun'])
@@ -516,6 +560,7 @@ def read(b):
     for who, name, nth in CHARACTERS:
         c = {'key': who, 'name': name, 'problem': problems.get(who), 'offered': [], 'owned': [], 'left': [],
              'experimental': [], 'experimentalOwned': [], 'experimentalLeft': [], 'copyable': [], 'legendary': [], 'legendaryOwned': [],
+             'finishOnly': [],
              'items': None, 'itemsFree': None}
         if who not in views:
             chars.append(c)
@@ -542,6 +587,7 @@ def read(b):
                      'discovered': None if found is None else J(spec) in found, 'experimental': True}
             state = _state(spec, view)
             c['experimental' if state == 'can_add' else 'experimentalOwned' if state == 'owned' else 'experimentalLeft'].append(entry)
+        c['finishOnly'] = _finish_only(view)
         leg = _legendary_states(view, who)
         c['legendary'] = sorted((_legendary_entry(k, st, who) for k, st in leg.items() if st in ('add', 'with_gun')),
                                 key=lambda x: (x['gunLabel'].lower(), x['label'].lower())) if LEGENDARY_WORKING else []

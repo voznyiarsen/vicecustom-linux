@@ -10,7 +10,8 @@ WHERE THEY COME FROM
   every part and its slot); the other 4 differ by a part or two the saves had swapped or not yet had. So a gun the
   saves only show with a reward finish can be given the way the shop sells it.
 
-RECIPES: weapon -> (kit, kit slot, ((part, part slot), ...)), gundata.py's shape, in the table's order.
+RECIPES: weapon -> (kit, kit slot, ((part, part slot), ...)), gundata.py's shape, in the table's order (names, or hashes
+  where the names aren't known).
 LABELS: weapon hash -> the game's name for it (the item database's name label), for guns itemnames.py has no name for.
 Not tested on a PS5 yet: offered with the other experimental guns.
 
@@ -18,6 +19,25 @@ Not tested on a PS5 yet: offered with the other experimental guns.
   gun shop (catalog_shop_sp lists it and its default kit). The saves we have only show it with the Black Eagle Import
   finish (weaponkit_tacrifle_marksman_adv_excon_puzzbew_01), an award (catalog_awards_sp), which gunvariants.py took
   as its recipe with no parts; this gives it the shop's default kit and its 10 parts instead.
+
+  The other seven More guns with only a finish (1.53.0, PS5 test of 6 Dec 2026: "the guns didnt work i didnt see them").
+  Kozlov KVGA-12, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot 12, Fairview FF-50 and Shrewsbury
+  SMS-01 came from gunvariants.py as "a story-given gun": the gun row with one reward, ex-con, import or featured
+  finish equipped and no parts (the Kozlov with the Final Chapter kit, the Heathen with the Vice City kit). That shape
+  only ever came from saves an editor wrote (the reference saves, Save Garage's own More guns). In the owner's PS5 test
+  the Kozlov and the Heathen added that way were not there in the game, though the game kept their rows and listed
+  their finishes in OwnedWeaponsHistory when it saved again (the autosave of 19:42 that day). What the game writes for
+  these guns:
+  * the gun shop sells all seven (catalog_shop_sp names each gun and its _001 kit, as it does the TMR);
+  * the item database's table gives each a default kit, in the slot every kit of that gun sits in
+    (gunvariants.KIT_SLOT), with one part per slot, each 1 and equipped;
+  * a player's game-written saves (one console's GUIDs throughout, six slots, 6 Dec 2026) hold the Girardi ES18 and
+    the Scorpio Akulus as exactly that: the default kit equipped and its 9 and 5 parts, matching the table part for
+    part, with no finish; and wherever a save holds one of the seven with a finish, the default kit carrying the parts
+    is beside it (the owner's 1 Dec save, the 100% save), the finish not equipped.
+  So each is now given the way the shop sells it, like the TMR, and a finish ("Every finish") goes beside it, not
+  equipped, as in those saves. Its parts in Wardrobe and gear then have a kit to go under (items.py NO STANDARD KIT).
+  Names are not known for these kits and parts, so they are hashes, as the item database has them.
 """
 
 RECIPES = {
@@ -33,6 +53,93 @@ RECIPES = {
         ('weaponmod_tacrifle_marksman_muzzle_regular_01', 'slotid_weaponmod_tacrifle_marksman_muzzle'),
         ('weaponmod_tacrifle_marksman_barrel_regular_01', 'slotid_weaponmod_tacrifle_marksman_barrel'),
     )),
+    # 1.53.0: the seven that came with only a finish (above); kit, kit slot and parts as the item database has them
+    'weaponspec_shotgun_auto_default': (0xe0a915ad, 0x55c29e75, (          # Kozlov KVGA-12
+        (0x16e7a6aa, 0x3be6c585),
+        (0x1e3588d9, 0x1a4fa682),
+        (0x1fa0df46, 0x3a0220bc),
+        (0x67d0b629, 0xbf044503),
+        (0x83105da7, 0x97848529),
+        (0xa082f909, 0x97aef7d1),
+        (0xb2678d98, 0xfe5ea24d),
+        (0xc38af2b1, 0xecfab70e),
+        (0xd2e3ffec, 0x23b49915),
+        (0xea798e50, 0x529f9d5d),
+        (0xf19afa3a, 0x7c007222),
+    )),
+    'weaponspec_autorifle_bullpup_default': (0xf1ed4101, 0xa4dbd8ca, (     # Hillinger Heathen
+        (0x13229dd1, 0x94e13db5),
+        (0x39ddc11d, 0x59b77b43),
+        (0x3b3eb55d, 0x37cca895),
+        (0x5cd36538, 0x5dbd085d),
+        (0x6e7062a0, 0x939ef002),
+        (0x70092165, 0x480546e9),
+        (0x7549ab39, 0xd0c15a3b),
+        (0x858771e4, 0xdbd3ca8f),
+        (0xb7af74ed, 0xfb42d686),
+        (0xd197dfd3, 0xb89af8b2),
+    )),
+    'weaponspec_pistol_military_burst': (0xda862409, 0x8dd79903, (         # Girardi ES18
+        (0x2ae4a682, 0x56e2e477),
+        (0x505e4b62, 0x741525ab),
+        (0x5f5bc59f, 0x155872eb),
+        (0x629f205a, 0xfcd39fe0),
+        (0x67d95084, 0x747eb7eb),
+        (0x8e5fdf83, 0xd819b52f),
+        (0x9377e92e, 0x386173cc),
+        (0xb9b8643e, 0x800eceb3),
+        (0xee48726a, 0xe5120b4e),
+    )),
+    'weaponspec_revolver_heavy_default': (0xd964b0e1, 0x2522b031, (        # Scorpio Akulus
+        (0x294483dd, 0x35bcef9d),
+        (0x464ac00a, 0x8504d67a),
+        (0x7888dd44, 0xf28d8856),
+        (0x87be46d8, 0xee626bf6),
+        (0x91a7607c, 0xb7349d3b),
+    )),
+    'weaponspec_shotgun_assault_default': (0xd4ca8a71, 0x6d6a06cf, (       # Goodwin Comshot 12
+        (0x12e4ff6f, 0x84f73a2b),
+        (0x25711c1f, 0x90ff1adf),
+        (0x2fc69d3c, 0x47e821cc),
+        (0x52c52d9c, 0xf5a9ce40),
+        (0x60f61749, 0x3c958572),
+        (0x68787a2a, 0x41c4a664),
+        (0x74567ebf, 0x7bdaa6d8),
+        (0xa4d5876a, 0x9998fa8a),
+        (0xc925b138, 0x951b14ac),
+        (0xdaca97b5, 0xdc37ece0),
+        (0xe050acd5, 0x73bcd2e8),
+    )),
+    'weaponspec_sniper_heavy_default': (0x8b6e8985, 0x3339b2cd, (          # Fairview FF-50
+        (0x0e01b3bc, 0x334cfbef),
+        (0x267c1966, 0xd3cae0dd),
+        (0x365d973a, 0x88ff161c),
+        (0x3eeaa0f2, 0x89a83161),
+        (0x449bb9d2, 0xf169c2c6),
+        (0x517353fc, 0x7debef7d),
+        (0x544ed262, 0x57625c88),
+        (0xa140ad7e, 0x38120d6d),
+        (0xc225ffb3, 0x26d668e6),
+    )),
+    'weaponspec_sniper_hunter_adv': (0x11e019aa, 0xe865fab8, (             # Shrewsbury SMS-01
+        (0x0cdf0a9f, 0x65c4047b),
+        (0xa18bc3b1, 0x1c2a61e1),
+        (0xaeeeb143, 0x17e5a82d),
+        (0xdfb3d1e8, 0xb15a34ad),
+        (0xed009058, 0xc2922389),
+    )),
+}
+
+# the guns above that held only a finish before 1.53.0, with that finish (guns.read names one a save still holds that way)
+FINISH_ONLY_BEFORE = {
+    0x62315124: 0x79e5735b,       # Kozlov KVGA-12: weaponkit_shotgun_auto_reward_fchapter_01
+    0x1cdd313e: 0x1cdb2cbb,       # Hillinger Heathen: weaponkit_autorifle_bullpup_shop_featured_01
+    0xb46f4efe: 0xab657cd9,       # Girardi ES18: weaponkit_pistol_military_burst_reward_guardia_01
+    0xa96d4140: 0xcfe4614a,       # Scorpio Akulus: weaponkit_revolver_heavy_reward_kfish_01
+    0x8a47693c: 0xa634a68b,       # Goodwin Comshot 12: weaponkit_shotgun_assault_excon_discoklmg_01
+    0xf6f083a9: 0x811509a3,       # Fairview FF-50: weaponkit_sniper_heavy_ie_murder_01
+    0xc4e9d4ed: 0x9ba43839,       # Shrewsbury SMS-01: weaponkit_sniper_hunter_adv_ie_gunnt_01
+    0xcf339c0d: 0xd6856f41,       # Hillinger M306 TMR (1.51.0): weaponkit_tacrifle_marksman_adv_excon_puzzbew_01
 }
 
 # the hashes of the names above, so a test can check them against the item database's own (catalog_sp, 5b78db8f)
@@ -50,4 +157,11 @@ HASHES = {
 
 LABELS = {
     0xcf339c0d: 'Hillinger M306 TMR',
+    0x62315124: 'Kozlov KVGA-12',
+    0x1cdd313e: 'Hillinger Heathen',
+    0xb46f4efe: 'Girardi ES18',
+    0xa96d4140: 'Scorpio Akulus',
+    0x8a47693c: 'Goodwin Comshot 12',
+    0xf6f083a9: 'Fairview FF-50',
+    0xc4e9d4ed: 'Shrewsbury SMS-01',
 }

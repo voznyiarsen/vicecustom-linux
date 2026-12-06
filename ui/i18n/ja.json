@@ -5552,5 +5552,9 @@
 "Show all {0}": "すべて表示（{0}）",
 "More": "その他",
 "Wearing now is what the game has on the character. To change clothes, pick one of the outfits.": "着用中は、ゲームでキャラクターが今着ているものです。服を変えるには、衣装のどれかを選んでください。",
-"Tap a picture to put it on, and tap it again to take it off. Nothing changes in your save until you save.": "画像をタップすると着せ、もう一度タップすると脱がせます。保存するまでセーブデータは変わりません。"
+"Tap a picture to put it on, and tap it again to take it off. Nothing changes in your save until you save.": "画像をタップすると着せ、もう一度タップすると脱がせます。保存するまでセーブデータは変わりません。",
+"The Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} and Shrewsbury SMS-{3} now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-{4} and Hillinger Heathen added that way didn’t show up in the game.": "Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2}、Shrewsbury SMS-{3} は、ゲームでの販売と同じく、ガンショップの標準キットとパーツ付きで追加されるようになりました。以前のバージョンではフィニッシュだけを付けていたため、PS5でのテストでは、この方法で追加した Kozlov KVGA-{4} と Hillinger Heathen がゲームに表示されませんでした。",
+"An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.": "以前のバージョンの Save Garage は、これらをフィニッシュだけで標準キットなしで追加しました。PS5でのテストでは、この方法で追加した武器はゲームに表示されませんでした。Save Garage はキャラクターがすでに持っている武器を変更しません。入手するには、「以前のダウンロード」からその編集より前のダウンロードを開き、そこで追加し直してください。",
+"Lucia: these guns may not show up in the game": "Lucia: これらの武器はゲームに表示されない可能性があります",
+"Jason: these guns may not show up in the game": "Jason: これらの武器はゲームに表示されない可能性があります"
 }
