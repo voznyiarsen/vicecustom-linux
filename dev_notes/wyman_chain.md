@@ -38,6 +38,35 @@ dev_scratch/ and /home/helm/sandbox)
 - The script data (out/script_code) is empty and the PSO script files hold no Wyman or shell hash, so the game files
   don't settle it either.
 
+## The reporter's saves (6 Dec 2026)
+
+aliamin2006 sent three decrypted manual saves from one playthrough. They are kept outside the repo as private,
+untrusted data, and only derived findings are written here. None of the three is from after the sweep, and none is
+from inside the chain.
+
+| Save | Saved (UTC) | Subtitle | Story |
+| ---- | ----------- | -------- | ----- |
+| 1    | 20 Nov 2026 | Swamped | 18.8% |
+| 2    | 20 Nov 2026 | Girls' Trip | 30.7% |
+| 3    | 22 Nov 2026 | Welcome to Vice City | 39.6% |
+
+- **Scan family:** 6 of 146 found in all three. They are #046 to #051, each with its own game timestamp, from one
+  dive (#046 a day earlier). A sweep would have marked all 146 with one shared save time. The WAiNK line is 0% and the
+  underwater line is 18.18% (6 of 33).
+- **Wyman:**
+  - `unlock_flow_story000_wyman_cars` is 0 in all three;
+  - the five Wyman entries are (0, 0);
+  - no Wyman car is in a garage.
+
+  So Wyman's Classic Car Collection hadn't been offered yet.
+- **Only save 3 has Wyman as a contact:** the group-chat text in ScriptTextMessage (d7cf1098), plus entries in
+  ScriptCellphoneSim, ScriptSocialMedia and PersChars. ScriptBankLedger has a $50 row with Wyman as the other party
+  (f0e40798 = 0x01d27a98, amount a662d8be, type 6d0bd92f 0xC0000002). His BuckMe request for a car would likely be a
+  row of this ledger, and his texts would be in ScriptTextMessage: diff these first in the saves listed below.
+- Nothing here locates the shells, the stage or the request. The repair stays out. Still needed:
+  - the save he plays now (after the sweep);
+  - and, from any Ultimate Edition player, the saves listed below.
+
 ## What 1.52.0 does
 
 - **Sweep held back.** collectibles2 `scan_gate()` opens the 146 family only when:
