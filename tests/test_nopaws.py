@@ -1,9 +1,12 @@
-"""No Paws Clause in the Missed events panel (socialposts, 1.50.0). Detection on the shapes the saves show (killed:
-the four ScriptContentPersistent bools or the police article; rescued: Int 222ce3c0 and the furry account's post
-43eb0f17, neither killed sign; met with no outcome sign: Int 222ce3c0 alone; never met: none of them), the 1.49.0 bug where a killed save read "probably done" because of the
-generic article 91a0570c, the experimental re-offer (exactly the five keys leave ScriptContentPersistent, every other
-byte of the save stays), its refusals and the read-back. Synthetic saves first (no player data), then the owner's and
-other players' saves when they are on this machine (read only)."""
+"""No Paws Clause in the Missed events panel (socialposts, 1.50.0; re-offer reworked in 1.52.0). Detection on the
+shapes the saves show (killed: the four ScriptContentPersistent bools or the police article; rescued: Int 222ce3c0 and
+the furry account's post 43eb0f17, neither killed sign; met with no outcome sign: Int 222ce3c0 alone; never met: none of
+them), the 1.49.0 bug where a killed save read "probably done" because of the generic article 91a0570c, the experimental
+re-offer (the five keys leave ScriptContentPersistent, the "over" tag 289f15b1 leaves ContentTags, the done nodes
+7393ef18 and ed699cde leave ScriptFlow's done list and the waiting node a3cc9723 is back in its active list, as
+dewrano's capture series shows them; every other byte of the save stays), its refusals and the read-back. Synthetic
+saves first (no player data, shapes mirroring the captures), then the owner's and other players' saves when they are
+on this machine (read only)."""
 import os
 import pathlib
 import sys
@@ -42,11 +45,40 @@ def gp_section(bools=(), ints=(), filler=True):
     return ('{"$0x24d043f2":{"$0xc5c89169":{"$0x45a134ec":%s}}}' % inner).encode()
 
 
-def save(bools=(), ints=(), articles=(), posts=(), ch=(5, 4), records=None, filler=True, gp=True, collab=0):
+TAG, RESCUED_TAG = 0x289f15b1, 0x0308b043
+DONE_NODE, KILLED_NODE, RESCUED_NODE, WAIT = 0x7393ef18, 0xed699cde, 0xd263d73e, 0xa3cc9723
+OVER = ['289f15b1', '7393ef18', 'ed699cde']
+ALL = FIVE + OVER
+
+
+def sid(h):
+    return h - (1 << 32) if h & 0x80000000 else h
+
+
+def flow_section(active=(), done=(), filler=True):
+    """ScriptFlow d9851844 laid out as the game writes it: the current-node object, the active list aabfe8db
+    ({id, fd24cf9c, 7c27f103}) and the done list e528edb8 ({id}), both sorted by the signed id, and three counters.
+    With filler, unrelated nodes on both sides of the given ones. active: [(id, fd24cf9c)]."""
+    act = sorted([(sid(h), v) for h, v in active] + ([(-2143856861, 1), (-1551637291, 1), (-1524018932, 2), (98038178 + 1, 1)] if filler else []))
+    dn = sorted([sid(h) for h in done] + ([-2000000000, 1939074840 - 1, 1939074840 + 1, 2000000000] if filler else []))
+    return ('{"$0x24d043f2":{"$0xd9851844":{"$0x45a134ec":{"$0xb1c573d9":{"$0x34a340f1":{"$0x53149a19":4101,'
+            '"$0xe30a73b2":1532948478,"$0xacec22be":0,"$0x8ef931f5":true,"$0x35500787":true,"$0x0b7eba0f":4101},'
+            '"$0xaabfe8db":[%s],"$0xe528edb8":[%s],"$0xab5cbcd4":1,"$0x7abacb52":1,"$0x93206268":58}}}}}'
+            % (','.join('{"$0xe30a73b2":%d,"$0xfd24cf9c":%d,"$0x7c27f103":0}' % x for x in act),
+               ','.join('{"$0xe30a73b2":%d}' % x for x in dn))).encode()
+
+
+def save(bools=(), ints=(), articles=(), posts=(), ch=(5, 4), records=None, filler=True, gp=True, collab=0,
+         tags=(), done=(), wait=True, flow=True):
+    """A save with the given No Paws Clause shape. tags: extra content tags; done: ScriptFlow done nodes; wait: the
+    waiting node a3cc9723 in the active list (every save that never met Chase, from Chapter 3)."""
     secs = [(S.SEC, social_with((COLLAB, collab), [(150 + i, p, 0) for i, p in enumerate(posts)])),
-            (S.SEC_TAGS, tags_section(chapter_tags(*ch))), (S.SEC_NEWS, news_section(articles))]
+            (S.SEC_TAGS, tags_section(chapter_tags(*ch)[:1] + list(tags) + chapter_tags(*ch)[1:])),
+            (S.SEC_NEWS, news_section(articles))]
     if gp:
         secs.append((S.SEC_SCP, gp_section(bools, ints, filler)))
+    if flow:
+        secs.append((S.SEC_FLOW, flow_section([(WAIT, 1)] if wait else [], done)))
     if records is not None:
         secs.append((S.SEC_COMPLETION, completion_section(records)))
     return synth.container(secs)
@@ -58,26 +90,25 @@ def np(b):
 
 def killed(**kw):
     """The shape of every killed save we have: the four bools, 222ce3c0, the article and the post (and the generic
-    late-game article, as in the End of the Road save)."""
+    late-game article, as in the End of the Road save), the "over" tag, the done and killed nodes, and (in most of
+    them) no waiting node."""
     kw.setdefault('articles', [DONE_ARTICLE, KILL_ARTICLE])
+    kw.setdefault('tags', [TAG])
+    kw.setdefault('done', [DONE_NODE, KILLED_NODE])
+    kw.setdefault('wait', False)
     return save(bools=KILLED, ints=[(MET, 0)], posts=[KILL_POST], **kw)
+
+
+EDITED = (S.SEC_SCP, S.SEC_TAGS, S.SEC_FLOW)
 
 
 def others(b):
     s = fl.Save(b)
-    return {e[0]: t for e, t in zip(s.ents, s.secs) if e[0] != S.SEC_SCP}
+    return {e[0]: t for e, t in zip(s.ents, s.secs) if e[0] not in EDITED}
 
 
-_WAS = S.NOPAWS_REOFFER
-
-
-def setUpModule():
-    """The re-offer is withdrawn in 1.52.0 (a PS5 showed it doesn't re-arm the encounter); its mechanics stay tested."""
-    S.NOPAWS_REOFFER = True
-
-
-def tearDownModule():
-    S.NOPAWS_REOFFER = _WAS
+def section(b, sec):
+    return fl.Save(b).text(sec)
 
 
 class Detect(unittest.TestCase):
@@ -85,7 +116,25 @@ class Detect(unittest.TestCase):
         # the 1.49.0 bug: this shape read 'done_likely' because 91a0570c was a 'done' rule checked before 'missed'
         ev = np(killed())
         self.assertEqual((ev['state'], ev['evidence']), ('missed', ['bools', '170620f5/2831d744/2cd19999/aa20df6a']))
-        self.assertEqual((ev['canReoffer'], ev['alreadyOn'], ev['status'], ev['remove']), (True, False, 'experimental', FIVE))
+        self.assertEqual((ev['canReoffer'], ev['alreadyOn'], ev['status'], ev['remove'], ev['restore']),
+                         (True, False, 'experimental', ALL, ['a3cc9723']))
+
+    def test_the_over_markers_alone_do_not_make_it_missed(self):
+        # dewrano's killed capture (save 6) has the markers but not yet the aftermath: still 'open', nothing offered
+        ev = np(save(ch=(3, 2), tags=[TAG], done=[DONE_NODE, KILLED_NODE], wait=False))
+        self.assertEqual((ev['state'], ev['canReoffer'], ev['remove']), ('open', False, []))
+
+    def test_the_re_offer_is_on(self):
+        self.assertTrue(S.NOPAWS_REOFFER)
+        S.NOPAWS_REOFFER = False
+        try:
+            ev = np(killed())
+            self.assertEqual((ev['canReoffer'], ev['reason'], ev['remove']), (False, 'not_working', ALL))
+            with self.assertRaises(fl.FeatureError) as e:
+                S.apply(killed(), {'noPawsClause': True})
+            self.assertEqual(str(e.exception), 'event_not_missed')
+        finally:
+            S.NOPAWS_REOFFER = True
 
     def test_each_sign_alone_reads_missed(self):
         self.assertEqual(np(save(bools=KILLED, ints=[(MET, 0)]))['evidence'][0], 'bools')
@@ -129,23 +178,60 @@ class Detect(unittest.TestCase):
 
 
 class Reoffer(unittest.TestCase):
-    def test_exactly_the_five_entries_leave_the_section(self):
+    def test_exactly_the_planned_entries_change(self):
         b = killed(records=[0x0aabbf63])
         nb, log = S.apply(b, {'noPawsClause': True})
         self.assertEqual(others(nb), others(b))                       # every other section byte for byte
-        old = fl.Save(b).text(S.SEC_SCP)
-        want = old
-        for h, v in [(MET, 0)] + KILLED:                              # the text minus each entry and its comma
+        # ScriptContentPersistent: the text minus each of the five entries and its comma
+        want = section(b, S.SEC_SCP)
+        for h, v in [(MET, 0)] + KILLED:
             row = b'{"$0x6098a50e":{"$data":"0x%08x"},"$0xf4e53011":%s}' % (h, json.dumps(v).encode())
             self.assertEqual(want.count(b',' + row), 1)
             want = want.replace(b',' + row, b'')
-        self.assertEqual(fl.Save(nb).text(S.SEC_SCP), want)
-        self.assertEqual(len(log), 1)
-        self.assertEqual((log[0]['event'], log[0]['removed'], log[0]['section'], log[0]['experimental']),
-                         ('noPawsClause', FIVE, 'c5c89169', True))
+        self.assertEqual(section(nb, S.SEC_SCP), want)
+        # ContentTags: the text minus the "over" tag's entry and its comma
+        row = b',{"$0x964561c1":{"$data":"0x289f15b1"},"$0xc4a17a2d":0,"$0x75ccd129":0}'
+        self.assertEqual(section(b, S.SEC_TAGS).count(row), 1)
+        self.assertEqual(section(nb, S.SEC_TAGS), section(b, S.SEC_TAGS).replace(row, b''))
+        # ScriptFlow: exactly the text of the "before" shape (save 2): no done or killed node, the waiting node back
+        self.assertEqual(section(nb, S.SEC_FLOW), flow_section([(WAIT, 1)], []))
+        self.assertEqual((log[0]['event'], log[0]['removed'], log[0]['restored'], log[0]['sections'], log[0]['experimental']),
+                         ('noPawsClause', ALL, ['a3cc9723'], ['c5c89169', '8496351d', 'd9851844'], True))
 
-    def test_leaves_the_article_the_post_and_3eeac45c(self):
-        nb, _ = S.apply(killed(), {'noPawsClause': 'remove'})
+    def test_the_result_has_the_before_shape(self):
+        # after the re-offer, the three sections read as a save that never met Chase, apart from the aftermath the
+        # re-offer leaves (the article and the post)
+        nb, _ = S.apply(killed(), {'noPawsClause': True})
+        before = save(articles=[DONE_ARTICLE, KILL_ARTICLE], posts=[KILL_POST])
+        for sec in EDITED:
+            self.assertEqual(json.loads(section(nb, sec)), json.loads(section(before, sec)), hex(sec))
+
+    def test_the_waiting_node_goes_in_at_its_sorted_place(self):
+        nb, _ = S.apply(killed(), {'noPawsClause': True})
+        d = json.loads(section(nb, S.SEC_FLOW))['$0x24d043f2']['$0xd9851844']['$0x45a134ec']['$0xb1c573d9']
+        ids = [e['$0xe30a73b2'] for e in d['$0xaabfe8db']]
+        self.assertEqual(ids, sorted(ids))
+        self.assertEqual(ids.index(sid(WAIT)), 2)                      # between -1551637291 and -1524018932
+        self.assertIn(S.NP_FLOW_WAIT_ROW, section(nb, S.SEC_FLOW))
+
+    def test_a_killed_save_that_kept_its_waiting_node(self):
+        # two killed saves (the End of the Road one among them) still hold a3cc9723: it stays as it is
+        b = killed(wait=True)
+        nb, log = S.apply(b, {'noPawsClause': True})
+        self.assertEqual((log[0]['removed'], log[0]['restored']), (ALL, []))
+        self.assertEqual(section(nb, S.SEC_FLOW), flow_section([(WAIT, 1)], []))
+
+    def test_a_save_re_offered_by_1_50_gets_the_rest(self):
+        # the five keys gone already (1.50.0 / 1.51.0's re-offer), the article keeps it missed: the markers go now
+        b = save(articles=[KILL_ARTICLE], posts=[KILL_POST], tags=[TAG], done=[DONE_NODE, KILLED_NODE], wait=False)
+        ev = np(b)
+        self.assertEqual((ev['state'], ev['canReoffer'], ev['remove'], ev['restore']), ('missed', True, OVER, ['a3cc9723']))
+        nb, log = S.apply(b, {'noPawsClause': True})
+        self.assertEqual(log[0]['sections'], ['8496351d', 'd9851844'])
+        self.assertEqual(section(nb, S.SEC_SCP), section(b, S.SEC_SCP))
+
+    def test_leaves_the_article_the_post_3eeac45c_and_the_rescue_tag(self):
+        nb, _ = S.apply(killed(tags=[TAG, RESCUED_TAG]), {'noPawsClause': 'remove'})
         s = fl.Save(nb)
         self.assertEqual(S._articles(s), {DONE_ARTICLE, KILL_ARTICLE})
         t = s.text(S.SEC)
@@ -154,6 +240,7 @@ class Reoffer(unittest.TestCase):
         self.assertEqual(ints[0x3eeac45c], [-1])
         self.assertFalse(set(S.NP_BOOLS) & set(bools) or MET in ints)
         self.assertEqual(len(bools), 3)                               # the three unrelated bools stay
+        self.assertEqual([x for x in S._tag_ids(s) if x in (TAG, RESCUED_TAG)], [RESCUED_TAG])
 
     def test_the_first_entry_of_a_list_can_go(self):
         b = save(bools=KILLED + [(0x11111111, True)], ints=[(MET, 0), (0x22222222, 5)], articles=[KILL_ARTICLE], filler=False)
@@ -162,18 +249,19 @@ class Reoffer(unittest.TestCase):
         self.assertEqual(d['$0x7e28a2a9'], [{'$0x6098a50e': {'$data': '0x11111111'}, '$0xf4e53011': True}])
         self.assertEqual(d['$0x0924889d'], [{'$0x6098a50e': {'$data': '0x22222222'}, '$0xf4e53011': 5}])
 
-    def test_removes_only_the_keys_that_are_there(self):
+    def test_removes_only_what_is_there(self):
         nb, log = S.apply(save(bools=KILLED, articles=[KILL_ARTICLE]), {'noPawsClause': True})
-        self.assertEqual(log[0]['removed'], FIVE[1:])
-        nb, log = S.apply(save(ints=[(MET, 7)], articles=[KILL_ARTICLE], posts=[KILL_POST]), {'noPawsClause': True})
-        self.assertEqual(log[0]['removed'], ['222ce3c0'])
+        self.assertEqual((log[0]['removed'], log[0]['sections']), (FIVE[1:], ['c5c89169']))
+        nb, log = S.apply(save(ints=[(MET, 7)], articles=[KILL_ARTICLE], posts=[KILL_POST], done=[DONE_NODE]),
+                          {'noPawsClause': True})
+        self.assertEqual(log[0]['removed'], ['222ce3c0', '7393ef18'])
 
     def test_read_back_and_idempotent(self):
         nb, _ = S.apply(killed(), {'noPawsClause': True})
         ev = np(nb)
-        # still missed (the article and post stay), nothing left to remove: shown as re-offered, no switch
-        self.assertEqual((ev['state'], ev['evidence'], ev['canReoffer'], ev['alreadyOn'], ev['remove']),
-                         ('missed', ['article', 'ed837404'], False, True, []))
+        # still missed (the article and post stay), nothing left to change: shown as re-offered, no switch
+        self.assertEqual((ev['state'], ev['evidence'], ev['canReoffer'], ev['alreadyOn'], ev['remove'], ev['restore']),
+                         ('missed', ['article', 'ed837404'], False, True, [], []))
         self.assertEqual(S.apply(nb, {'noPawsClause': True}), (nb, []))
 
     def test_with_the_1010_collab_in_one_go_and_through_savedit(self):
@@ -182,7 +270,9 @@ class Reoffer(unittest.TestCase):
         self.assertEqual(slot(nb), (COLLAB, 1))
         self.assertEqual([x['event'] for x in log], ['collab1010', 'noPawsClause'])
         nb2, _ = savedit.apply(b, {'completion': {'missedEvents': {'noPawsClause': True}}})
-        self.assertEqual(fl.Save(nb2).text(S.SEC_SCP), fl.Save(S.apply(b, {'noPawsClause': True})[0]).text(S.SEC_SCP))
+        alone = S.apply(b, {'noPawsClause': True})[0]
+        for sec in EDITED:
+            self.assertEqual(section(nb2, sec), section(alone, sec))
 
     def test_off_changes_nothing(self):
         b = killed()
@@ -209,6 +299,18 @@ class Refusals(unittest.TestCase):
         self.refused(save(bools=KILLED, ints=[(MET, 'x')]), 'event_layout')               # not an int
         self.refused(save(bools=KILLED, ints=[(MET, 0)], filler=False), 'event_layout')   # a list would be left empty
         self.refused(save(articles=[KILL_ARTICLE], gp=False), 'event_layout')             # no ScriptContentPersistent
+        self.refused(killed(flow=False), 'event_layout')                                  # no ScriptFlow
+        self.refused(killed(tags=[TAG, TAG]), 'event_layout')                             # the tag twice
+        self.refused(killed(done=[DONE_NODE, DONE_NODE, KILLED_NODE]), 'event_layout')    # a done node twice
+        self.refused(killed(wait=True, done=[DONE_NODE]).replace(
+            b'{"$0xe30a73b2":%d,"$0xfd24cf9c":1,' % sid(WAIT), b'{"$0xe30a73b2":%d,"$0xfd24cf9c":4,' % sid(WAIT)),
+            'event_layout')                                                               # the waiting node, other values
+
+    def test_an_unsorted_flow_list_is_refused_and_nothing_written(self):
+        b = killed()
+        x, y = b'{"$0xe30a73b2":-2143856861,"$0xfd24cf9c":1,"$0x7c27f103":0}', b'{"$0xe30a73b2":-1551637291,"$0xfd24cf9c":1,"$0x7c27f103":0}'
+        self.assertEqual(b.count(x + b',' + y), 1)
+        self.refused(b.replace(x + b',' + y, y + b',' + x), 'event_layout')
 
     def test_bad_values(self):
         for val in ('read', 'delivered', 1, [True]):
@@ -234,6 +336,15 @@ def load(path):
         return f.read()
 
 
+# dewrano's capture series (PS5, 6 Dec 2026; another player's saves, read only, never copied): manual saves 2 to 6 are
+# SARC0001..SARC0005 (before, running, rescued, running again from a reload of save 2, killed)
+CAPTURE = '/home/helm/sandbox/untrusted/nopaws-dewrano/sdimg_SAVEDATASARC%04d/SARC%04d'
+
+
+def cap(n):
+    return load(CAPTURE % (n - 1, n - 1))
+
+
 class RealSaves(unittest.TestCase):
     def test_every_killed_player_reads_missed(self):
         seen = 0
@@ -242,7 +353,7 @@ class RealSaves(unittest.TestCase):
                 continue
             seen += 1
             ev = np(load(p))
-            self.assertEqual((ev['state'], ev['evidence'][0], ev['canReoffer'], ev['remove']), ('missed', 'bools', True, FIVE), name)
+            self.assertEqual((ev['state'], ev['evidence'][0], ev['canReoffer'], ev['remove']), ('missed', 'bools', True, ALL), name)
         if not seen:
             self.skipTest('no killed save on this machine')
 
@@ -258,7 +369,7 @@ class RealSaves(unittest.TestCase):
         b = load(KILLED_SAVES['D1'])
         self.assertEqual(np(b)['state'], 'missed')                    # 1.49.0 said 'done_likely' here
         nb, log = S.apply(b, {'noPawsClause': True})
-        self.assertEqual(log[0]['removed'], FIVE)
+        self.assertEqual((log[0]['removed'], log[0]['restored']), (ALL, []))   # this save kept its waiting node
         self.assertEqual(others(nb), others(b))
         old = json.loads(fl.Save(b).text(S.SEC_SCP))['$0x24d043f2']['$0xc5c89169']['$0x45a134ec']
         new = json.loads(fl.Save(nb).text(S.SEC_SCP))['$0x24d043f2']['$0xc5c89169']['$0x45a134ec']
@@ -266,6 +377,8 @@ class RealSaves(unittest.TestCase):
         for k, n in (('$0x0924889d', 1), ('$0x7e28a2a9', 4)):
             self.assertEqual(len(old[k]) - len(new[k]), n)
             self.assertEqual([e for e in old[k] if e['$0x6098a50e']['$data'][2:] not in FIVE], new[k])
+        self.assertEqual(len(S._tag_ids(fl.Save(b))) - len(S._tag_ids(fl.Save(nb))), 1)
+        self.assertEqual(len(S._flow(fl.Save(b))[1]) - len(S._flow(fl.Save(nb))[1]), 2)
         ev = np(nb)
         self.assertEqual((ev['state'], ev['canReoffer'], ev['alreadyOn']), ('missed', False, True))
         self.assertEqual(S.apply(nb, {'noPawsClause': True}), (nb, []))
@@ -283,14 +396,29 @@ class RealSaves(unittest.TestCase):
         with self.assertRaises(fl.FeatureError):
             S.apply(load(MET_SAVE), {'noPawsClause': True})
 
+    @unittest.skipUnless(os.path.exists(CAPTURE % (5, 5)), "dewrano's capture series is not on this machine")
+    def test_the_capture_series(self):
+        plans = {n: S._nopaws_plan(fl.Save(cap(n))) for n in range(2, 7)}
+        self.assertEqual(plans[2], S.NP_EMPTY)                        # before: the shape the re-offer writes back
+        self.assertEqual(plans[3], S.NP_EMPTY)                        # running: nothing written yet
+        self.assertEqual(plans[5], S.NP_EMPTY)
+        self.assertEqual(plans[4], dict(S.NP_EMPTY, tags=[TAG], flowDone=[DONE_NODE], flowWait=True))         # rescued
+        self.assertEqual(plans[6], dict(S.NP_EMPTY, tags=[TAG], flowDone=[DONE_NODE, KILLED_NODE], flowWait=True))  # killed
+        self.assertIn(RESCUED_TAG, S._tag_ids(fl.Save(cap(4))))
+        self.assertNotIn(RESCUED_TAG, S._tag_ids(fl.Save(cap(6))))
+        self.assertEqual(S._flow(fl.Save(cap(2)))[2][WAIT], [{'$0xe30a73b2': sid(WAIT), '$0xfd24cf9c': 1, '$0x7c27f103': 0}])
+        for n in range(2, 7):                                         # no aftermath yet in any of them
+            self.assertEqual((np(cap(n))['state'], np(cap(n))['canReoffer']), ('open', False), n)
+
 
 class TheWords(unittest.TestCase):
     REPO = pathlib.Path(__file__).resolve().parent.parent
     EN = ['Done in this save: Chase survived the encounter.',
           '“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).',
-          'Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.',
+          'Re-offering it puts back what the save held before you met Chase: it removes the five flags the game wrote when the police killed him and the three records that mark the encounter as over, and restores the one that waits for it. Nothing else in the save changes: the news article and the furry account’s post stay.',
           'The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.',
-          'Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.',
+          'Found with dewrano’s saves from before and after the encounter. Not tested on a PS5 yet.',
+          'Re-offered already in this save: the records that mark the encounter as over are cleared.',
           'This save doesn’t show this event as missed, so it is left as it is.',
           'This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.']
 
@@ -313,8 +441,9 @@ class TheWords(unittest.TestCase):
 
     def test_readme(self):
         readme = (self.REPO / 'README.md').read_text(encoding='utf-8')
-        self.assertIn('its re-offer is withdrawn in 1.52.0', readme)
-        self.assertIn("Re-offering No Paws Clause didn't work on a PS5", readme)
+        self.assertIn('can re-offer it (experimental, not tested on a PS5 yet)', readme)
+        self.assertIn("1.52.0's re-offer clears that too; it needs a PS5 test", readme)
+        self.assertNotIn('its re-offer is withdrawn', readme)
 
 
 if __name__ == '__main__':

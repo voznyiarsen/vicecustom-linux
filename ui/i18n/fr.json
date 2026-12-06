@@ -3288,9 +3288,7 @@
 "Where the other three begin isn’t known yet, so only these two are offered.": "On ne sait pas encore où commencent les trois autres, donc seuls ces deux-là sont proposés.",
 "Its level is {0}: shown only, as what it counts isn’t known yet.": "Son niveau est {0} : seulement affiché, car on ne sait pas encore ce qu’il compte.",
 "“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "« No Paws Clause » est le nom que le jeu donne lui-même à cette rencontre (hash du texte 4e808b50).",
-"Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "Le reproposer retire les cinq indicateurs que le jeu a écrits quand la police a tué Chase. Rien d’autre ne change dans la sauvegarde : l’article de presse et la publication du compte furry restent.",
 "The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "La rencontre peut revenir la nuit sur Miramar Drive à Crosstown. On ne sait pas si elle revient, ni si la récompense est donnée de nouveau.",
-"Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "Déjà reproposé dans cette sauvegarde : les indicateurs que le jeu a écrits quand la police a tué Chase sont effacés.",
 "This save doesn’t show this event as missed, so it is left as it is.": "Cette sauvegarde ne montre pas cet événement comme manqué, donc il n’est pas touché.",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "Cette partie de la sauvegarde ne ressemble pas à ce qu’attend Save Garage, donc cet événement n’est pas touché.",
 "Done in this save: Chase survived the encounter.": "Fait dans cette sauvegarde : Chase a survécu à la rencontre.",
@@ -4604,5 +4602,8 @@
 "Download Jason’s outfits as one file": "Télécharger les tenues de Jason en un seul fichier",
 "This can be repaired safely.": "Ceci peut être réparé sans risque.",
 "Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "Les lignes laissées par un conteneur qui n’est plus dans la sauvegarde, comme les pièces d’une voiture qu’un autre outil a retirée, sont retirées, rien d’autre.",
-"Rows whose container is still in the save are put back under it, where the game keeps them.": "Les lignes dont le conteneur est encore dans la sauvegarde sont remises dessous, là où le jeu les garde."
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "Les lignes dont le conteneur est encore dans la sauvegarde sont remises dessous, là où le jeu les garde.",
+"Re-offering it puts back what the save held before you met Chase: it removes the five flags the game wrote when the police killed him and the three records that mark the encounter as over, and restores the one that waits for it. Nothing else in the save changes: the news article and the furry account’s post stay.": "Le reproposer remet ce que la sauvegarde contenait avant ta rencontre avec Chase : il retire les cinq indicateurs que le jeu a écrits quand la police l’a tué et les trois enregistrements qui marquent la rencontre comme terminée, et remet celui qui l’attend. Rien d’autre ne change dans la sauvegarde : l’article de presse et la publication du compte furry restent.",
+"Found with dewrano’s saves from before and after the encounter. Not tested on a PS5 yet.": "Trouvé grâce aux sauvegardes de dewrano d’avant et d’après la rencontre. Pas encore testé sur une PS5.",
+"Re-offered already in this save: the records that mark the encounter as over are cleared.": "Déjà reproposé dans cette sauvegarde : les enregistrements qui marquent la rencontre comme terminée sont effacés."
 }

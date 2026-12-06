@@ -3291,9 +3291,7 @@
 "Where the other three begin isn’t known yet, so only these two are offered.": "其他三种从哪里开始还不清楚，所以只提供这两种。",
 "Its level is {0}: shown only, as what it counts isn’t known yet.": "它的等级是 {0}：只显示，因为还不知道它计算的是什么。",
 "“No Paws Clause” is the game’s own name for this encounter (text hash 4e808b50).": "“No Paws Clause”是游戏自己为这次遭遇起的名字（文本哈希 4e808b50）。",
-"Re-offering it removes the five flags the game wrote when the police killed Chase. Nothing else in the save changes: the news article and the furry account’s post stay.": "重新提供会删除警察杀死 Chase 时游戏写入的五个标记。存档中的其他内容都不变：新闻报道和 furry 账号的帖子都会保留。",
 "The encounter may come back at night on Miramar Drive in Crosstown. Whether it does, and whether the reward is given again, is unknown.": "这次遭遇可能会在夜间于 Crosstown 的 Miramar Drive 再次出现。是否真的会出现，以及是否会再次给予奖励，目前未知。",
-"Re-offered already in this save: the flags the game wrote when the police killed Chase are cleared.": "此存档已重新提供过：警察杀死 Chase 时游戏写入的标记已清除。",
 "This save doesn’t show this event as missed, so it is left as it is.": "此存档未显示此事件为已错过，因此保持不变。",
 "This part of the save doesn’t look the way Save Garage expects, so this event is left as it is.": "存档的这一部分与 Save Garage 预期的不一致，因此此事件保持不变。",
 "Done in this save: Chase survived the encounter.": "此存档中已完成：Chase 在这次遭遇中活了下来。",
@@ -4607,5 +4605,8 @@
 "Download Jason’s outfits as one file": "把 Jason 的服装下载为一个文件",
 "This can be repaired safely.": "这可以安全修复。",
 "Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "移除存档中已不存在的容器留下的行（例如其他工具删掉的汽车留下的零件），不改动其他任何内容。",
-"Rows whose container is still in the save are put back under it, where the game keeps them.": "容器仍在存档中的行会放回它下面，也就是游戏存放它们的位置。"
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "容器仍在存档中的行会放回它下面，也就是游戏存放它们的位置。",
+"Re-offering it puts back what the save held before you met Chase: it removes the five flags the game wrote when the police killed him and the three records that mark the encounter as over, and restores the one that waits for it. Nothing else in the save changes: the news article and the furry account’s post stay.": "重新提供会恢复你遇到 Chase 之前存档里的内容：删除警察杀死他时游戏写入的五个标记，以及标记这次遭遇已结束的三条记录，并恢复等待这次遭遇的那条记录。存档中的其他内容都不变：新闻报道和 furry 账号的帖子都会保留。",
+"Found with dewrano’s saves from before and after the encounter. Not tested on a PS5 yet.": "借助 dewrano 在遭遇前后的存档找到。尚未在 PS5 上测试。",
+"Re-offered already in this save: the records that mark the encounter as over are cleared.": "此存档已重新提供过：标记这次遭遇已结束的记录已清除。"
 }
