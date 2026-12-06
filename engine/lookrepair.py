@@ -145,7 +145,7 @@ def _saved_outfit(t, ra):
 def story_piercings(who):
     """The piercings an outfit of this character keeps whatever its wardrobe says: the game's own outfits' (STORY_PIERCINGS)
     and the bundled outfits' (outfitdata.OUTFITS)."""
-    return STORY_PIERCINGS.get(who, frozenset()) | {int(k, 16) for o in D.OUTFITS if o['who'] == who for k, _ in o['kits']
+    return STORY_PIERCINGS.get(who, frozenset()) | {int(k, 16) for o in D.OUTFITS if o['who'] == who and not o.get('story') for k, _ in o['kits']
                                                      if is_piercing(int(k, 16))}
 
 

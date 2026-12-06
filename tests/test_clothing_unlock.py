@@ -33,11 +33,12 @@ class Data(unittest.TestCase):
                                            and 'itemdb' not in e['tg']))          # 1.52.0: untested rows, one at a time
 
     def test_outfit_garments_are_covered(self):
-        # every catalogue garment an outfit holds is among the garments one unlock gives
+        # every catalogue garment an outfit holds is among the garments one unlock gives (1.53.0: not the story outfits',
+        # the game's own looks, which hold items the item database alone has: Saved outfits adds those with the outfit)
         for who in ('lucia', 'jason'):
             ids = set(items.clothing_ids(who))
             for o in D.OUTFITS:
-                if o['who'] == who:
+                if o['who'] == who and not o.get('story'):
                     for g, _ in o['kits']:
                         if O._catalog(g, who):
                             self.assertIn(g, ids if items.ITEMS[int(g, 16)]['l'] == 4 else ids | {g})
@@ -79,6 +80,8 @@ class Unlock(unittest.TestCase):
         self.assertEqual((c['lucia']['free'], c['jason']['free']), (0, 0))              # all 11 outfit slots a character
         for who in ('lucia', 'jason'):
             for o in c[who]['outfits']:
+                if o.get('story'):                          # the story outfits (1.53.0): 'all' leaves them out
+                    continue
                 for g in o['garments']:
                     if g['catalog']:
                         self.assertTrue(g['owned'])                                     # every garment an outfit can own is owned

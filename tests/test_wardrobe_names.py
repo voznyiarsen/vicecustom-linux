@@ -23,7 +23,7 @@ import storyhair as H
 
 GEAR = ('weapon', 'weapon_kit', 'attachment', 'camo', 'finish')
 WARDROBE = [e for e in IC.ITEMS if e['k'] not in GEAR]
-PIECES = sorted({g for o in D.OUTFITS for g, _ in o['kits']})
+PIECES = sorted({g for o in D.OUTFITS if not o.get('story') for g, _ in o['kits']})   # the story outfits' (1.53.0): StoryPieces
 RAW = re.compile(r'(^|\s)(0x)?[0-9a-fA-F]{8}($|\s)|garment_|groom_|cosmetic_s01_|phone_mod_|\bunknown\b', re.I)
 
 # Items the game names nowhere (in its item database with no link to a text label, no internal name, no award text):
@@ -142,7 +142,7 @@ class Outfits(unittest.TestCase):
     def test_every_bundled_outfit_has_its_name(self):
         for o in D.OUTFITS:
             with self.subTest(o['id']):
-                if o['id'] in GENERIC_OUTFITS:
+                if o['id'] in GENERIC_OUTFITS or (o.get('story') and o['label'] == 'cbe62f7c'):   # a story look's "Outfit"
                     self.assertEqual(o['label'], 'cbe62f7c')
                     self.assertEqual(O.label_name(int(o['label'], 16)), 'Outfit')
                 else:
@@ -151,7 +151,7 @@ class Outfits(unittest.TestCase):
 
     def test_the_outfit_editor_names_a_mission_title_label(self):
         import gamelabels
-        h, title = next(iter(gamelabels.OWNER_LABELS.items()))
+        h, title = next((h, t) for h, t in gamelabels.OWNER_LABELS.items() if h not in X.BUNDLED_LABELS)   # 1.53.0: the story outfits use many
         self.assertEqual(O.label_name(h), title)
         self.assertNotIn(h, X.BUNDLED_LABELS)       # so the editor names it through outfits.label_name, not its bundle
 

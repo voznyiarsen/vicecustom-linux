@@ -224,7 +224,7 @@ class PageWords(unittest.TestCase):
     def test_both_views_and_the_counts(self):
         self.assertIn("if (r.by === 'clear') return {o: null, kits: [], label: null};", self.app)       # Your outfit slots
         self.assertIn("return slot in d ? d[slot] : oeGone(file, who, slot) ? null : oeOrig(c, slot); };", self.app)   # the editor
-        for f in ("owned: c.outfits.filter(o => ofHas(c, o)).length,", "const ofCan = (c, o) => !ofHas(c, o) &&"):
+        for f in ("owned: ready.filter(o => ofHas(c, o)).length,", "const ofCan = (c, o) => !ofHas(c, o) &&"):
             self.assertIn(f, self.app)
         self.assertNotIn("o.state === 'has' ? 'Already", self.app)
 

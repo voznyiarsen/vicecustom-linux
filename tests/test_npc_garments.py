@@ -73,7 +73,7 @@ class ChapterOneTop(unittest.TestCase):
         self.assertEqual(set(rows), {'l-ch1-blue-crop-jeans-game', 'l-ch1-blue-crop-shorts-game'})
         for o in rows.values():
             self.assertEqual((o['who'], o['src'], o['label']), ('lucia', 'game', '97628e9f'))
-            self.assertFalse(o.get('tested'))
+            self.assertTrue(o.get('tested'))                  # listed and wearable on the owner's PS5 (6 Dec 2026)
             self.assertIn('936336fd', [g for g, _ in o['kits']])
             self.assertIn(o['variant'], APP)
         # it can't be owned: the PS5 dropped it from the wardrobe, and the catalogue doesn't offer it

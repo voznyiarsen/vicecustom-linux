@@ -138,7 +138,7 @@ class Data(unittest.TestCase):
             for g, s in o['kits']:
                 e = O.items.ITEMS.get(int(g, 16))
                 self.assertTrue(e is None or e['k'] in ('clothing', 'piercing'), g)
-        self.assertEqual(O.ORDER['jason'][-7:], [o['id'] for o in JASON])          # listed after the others: numbers kept
+        self.assertEqual([i for i in O.ORDER['jason'] if not O.BY_ID[i].get('story')][-7:], [o['id'] for o in JASON])          # listed after the others: numbers kept
         kits = {o['name']: [g for g, _ in o['kits']] for o in JASON}
         self.assertNotIn('7b3dc03d', kits['Police'])                                # the camo shorts that hid the sheriff look
         self.assertNotIn('03fc7fc1', kits['Bird in the Hand'])                      # the green vest that hid it
