@@ -588,7 +588,8 @@ def start_job(kind, fn):
         if JOB['status'] == 'running' or RESTART.is_set():      # nothing new starts while Save Garage restarts
             raise Fail('busy')
         JOB.update(id=JOB['id'] + 1, kind=kind, status='running', stage='starting', needPower=False, progress=None, error=None, hint=None, accounts=None,
-                   wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False, backup=[], crypto={})
+                   wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False, backup=[], crypto={},
+                   started=time.time(), stageSince=time.time(), timings=[])
         CANCEL.clear()
 
     def failed(code, detail, part=None, field=None, slot=None):
@@ -609,7 +610,9 @@ def start_job(kind, fn):
         try:
             fn()
             with LOCK:
+                _stage_ended(time.time())
                 JOB.update(status='done', needPower=False, accounts=None)
+            remember_stage_times()
         except Fail as e:
             failed(e.code, e.detail, e.part, e.field, e.slot)
         except garlic.NotSignedIn:              # a backstop: no job that needs the key starts without one, and Sign out waits
@@ -642,8 +645,82 @@ def start_job(kind, fn):
 
 def stage(s, **kw):
     with LOCK:
+        now = time.time()
+        if s != JOB.get('stage') or kw.get('slotIndex', JOB.get('slotIndex')) != JOB.get('slotIndex'):
+            _stage_ended(now)
+            JOB['stageSince'] = now
         JOB.update(stage=s, **kw)
     log('stage: ' + s)
+
+
+# ---------------- how long a save takes, for the page's estimate (1.53.0) ----------------
+# The time each stage of a Save edits job took, the last STAGE_TIMES_KEEP of each, kept in <DATA>/stage-times.json (only
+# seconds: nothing about the save). public_state turns them into state.job.estimate while a save of one file runs:
+# about how long is left, from this computer's own recent saves, or None until there is one of each stage.
+STAGE_TIMES = None
+STAGE_TIMES_KEEP = 8
+TIMED_STAGES = ('patching', 'encrypting', 'importing')
+
+
+def _stage_ended(now):
+    """Under LOCK: the stage that ends now, with how long it took, in JOB['timings'] (a Save edits job of one save)."""
+    if JOB.get('kind') == 'patch' and JOB.get('stage') in TIMED_STAGES and (JOB.get('slotCount') or 1) == 1 \
+            and JOB.get('stageSince'):
+        JOB.setdefault('timings', []).append((JOB['stage'], max(0.0, now - JOB['stageSince'])))
+
+
+def stage_times():
+    """{stage: [seconds, ...]} of the last Save edits jobs (stage-times.json), read once."""
+    global STAGE_TIMES
+    if STAGE_TIMES is None:
+        try:
+            got = json.loads((DATA / 'stage-times.json').read_text('utf-8'))
+            STAGE_TIMES = {k: [float(x) for x in got.get(k, [])][-STAGE_TIMES_KEEP:] for k in TIMED_STAGES}
+        except (OSError, ValueError, TypeError, AttributeError):
+            STAGE_TIMES = {k: [] for k in TIMED_STAGES}
+    return STAGE_TIMES
+
+
+def remember_stage_times():
+    """The stage times of the job that just ended well, added to stage-times.json (a job that reused an encrypted
+    image or kept its edits on this computer is left out: it says nothing about the next send-back)."""
+    with LOCK:
+        done = list(JOB.get('timings') or [])
+    if {k for k, _ in done} != set(TIMED_STAGES):
+        return
+    times = stage_times()
+    for k, secs in done:
+        times[k] = (times[k] + [round(secs, 2)])[-STAGE_TIMES_KEEP:]
+    try:
+        write_private(DATA / 'stage-times.json', json.dumps(times))
+    except OSError:
+        pass
+
+
+def job_estimate(job, now):
+    """{'seconds': about how long is left, 'late': the current stage is taking much longer than usual} for a running
+    Save edits job of one save, from stage_times() (GarlicSaves' own ETA for the encrypt when it gives one); None when
+    there is nothing to go on yet, or for any other job."""
+    if job.get('kind') != 'patch' or job.get('status') != 'running' or (job.get('slotCount') or 1) != 1:
+        return None
+    cur = job.get('stage')
+    if cur == 'starting':
+        cur = 'patching'
+    if cur not in TIMED_STAGES:
+        return None
+    times = stage_times()
+    if not all(times[k] for k in TIMED_STAGES):
+        return None
+    med = {k: sorted(v)[len(v) // 2] for k, v in times.items()}
+    spent = max(0.0, now - (job.get('stageSince') or now))
+    left = med[cur] - spent
+    late = spent > max(2 * med[cur], med[cur] + 15)
+    etas = [c.get('eta') for c in (job.get('crypto') or {}).values() if c.get('eta') is not None]
+    if cur == 'encrypting' and etas:
+        left = max(etas)
+        late = False
+    rest = TIMED_STAGES[TIMED_STAGES.index(cur) + 1:]
+    return {'seconds': int(round(max(1.0, left) + sum(med[k] for k in rest))), 'late': late}
 
 
 def kill_proc():
@@ -3991,6 +4068,13 @@ def public_state(polling=False):
         now = time.time()
         for c in (s['job'].get('crypto') or {}).values():      # seconds since the save job started, for the page
             c['elapsed'] = max(0, int(now - c.pop('since', now)))
+        job = s['job']                                          # seconds since the job and its stage started, and the estimate
+        job['estimate'] = job_estimate(job, now)
+        started, since = job.pop('started', None), job.pop('stageSince', None)
+        running = job.get('status') == 'running'
+        job['elapsed'] = int(max(0, now - started)) if running and started else None
+        job['stageElapsed'] = int(max(0, now - since)) if running and since else None
+        job.pop('timings', None)
         s['xboxCloud'] = xbox_cloud().public() if getattr(REQUEST, 'loopback', False) else {'supported': False}
         s['titles'] = GTA_TITLES
         s['rememberPairing'] = remember_pairing()
