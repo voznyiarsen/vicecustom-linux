@@ -4717,5 +4717,6 @@
 "Put it back in range": "範囲内に戻す",
 "That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "これには、Watson Bay Safehouseのように時計がまだ分かっていない隠れ家も含まれます。LuciaとJasonの両方が、ゲームが配るそのブランドの時計をすべて持っていれば、どれが手に入るにしてもすでに持っていることになります。",
 "Removing watches hasn’t made this hideout count for players so far.": "時計を取り除いても、プレイヤーの環境ではこの隠れ家はまだカウントされていません。",
-"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "代わりに「発見済みのギャング拠点を制圧済みにする」で制圧できます（「実験的な項目も含める」をオンにしてください）。時計は拾ったものとして記録され、時計は衣装棚に残ります。"
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "代わりに「発見済みのギャング拠点を制圧済みにする」で制圧できます（「実験的な項目も含める」をオンにしてください）。時計は拾ったものとして記録され、時計は衣装棚に残ります。",
+"Its image is bigger than the game makes this kind of save, and a re-pack keeps that size, so it won’t change this one. A PS Plus cloud copy of it may still fail to download: keep the save on your PS5.": "イメージが、ゲームがこの種類のセーブに作るサイズより大きく、再パックしてもそのサイズは変わらないため、このセーブには効果がありません。PS Plus のクラウドコピーは引き続きダウンロードに失敗する可能性があります。セーブは PS5 に残しておいてください。"
 }

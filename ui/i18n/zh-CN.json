@@ -4720,5 +4720,6 @@
 "Put it back in range": "恢复到范围内",
 "That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "这也包括手表尚不明确的据点，例如 Watson Bay Safehouse：只要 Lucia 和 Jason 都已拥有游戏发放的该品牌每一块手表，无论它给哪一块，你都已经有了。",
 "Removing watches hasn’t made this hideout count for players so far.": "到目前为止，移除手表并没有让玩家的这个据点被计入。",
-"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "可以改用“清除已发现的帮派据点”来清除它（需开启“包括实验性项目”）：它的手表会被记为已拾取，手表也会留在衣柜里。"
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "可以改用“清除已发现的帮派据点”来清除它（需开启“包括实验性项目”）：它的手表会被记为已拾取，手表也会留在衣柜里。",
+"Its image is bigger than the game makes this kind of save, and a re-pack keeps that size, so it won’t change this one. A PS Plus cloud copy of it may still fail to download: keep the save on your PS5.": "其映像比游戏为这类存档创建的更大，而重新打包会保持这个大小，所以不会改变它。它的 PS Plus 云端副本可能仍然无法下载：请把存档保留在 PS5 上。"
 }

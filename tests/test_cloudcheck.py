@@ -123,6 +123,13 @@ class Slot(unittest.TestCase):
             self.assertEqual(codes(row), ['oversized'])
             self.assertFalse(row['fixable'])
 
+    def test_a_repacked_image_of_the_games_size_is_done(self):
+        with TemporaryDirectory() as d:
+            top = slot(d)
+            for lib in (str(pathlib.Path(d, 'orig')), None, str(pathlib.Path(d, 'nowhere'))):
+                row = C.check([(MANUAL, str(top), True)], None, lib)['slots'][0]
+                self.assertEqual((row['repacked'], codes(row), row['flagged'], row['fixable']), (True, [], False, False))
+
     def test_the_autosave(self):
         with TemporaryDirectory() as d:
             r = C.check_slot(AUTO, str(slot(d, AUTO, 160, 160, 320)), str(pathlib.Path(d, 'orig', AUTO)))
@@ -251,7 +258,7 @@ class Page(unittest.TestCase):
     def test_texts_in_every_language(self):
         m = re.search(r"const CLOUD_PROBLEM = \{(.*?)\};", self.JS, re.S)
         problems = re.findall(r": '([^']+)'", m.group(1))
-        self.assertEqual(len(problems), 5)
+        self.assertEqual(len(problems), 6)
         # as ui/i18n.js keys them: a number (3, 1.49 of 1.49.0) becomes {n}
         keys = [re.sub(r'\b1\.(49|50)\.0', '{1}.0' if 'times' in t else '{0}.0', t).replace('about 3 times', 'about {0} times')
                 for t in problems]

@@ -10785,7 +10785,10 @@
     room: 'Its save file is far bigger than the save inside needs: room an older send-back left behind.',
     allocation_repair: 'Its image is bigger than its param.sfo declares, the pattern Save Garage 1.50.0 repairs.',
     allocation_mismatch: 'Its image isn’t the size its param.sfo declares, in a way Save Garage can’t repair. A re-pack won’t fix this one: in the game, save over this slot from a save that works, or delete it on the PS5.',
-    oversized: 'Its image is bigger than the game makes this kind of save. A re-pack makes its param.sfo declare that size.'};
+    oversized: 'Its image is bigger than the game makes this kind of save. A re-pack makes its param.sfo declare that size.',
+    // its param.sfo declares that size already (or the slot was re-packed): a re-pack keeps an image's size, so it has
+    // nothing left to change (PR #146; a PS Plus copy re-packed on 1.52.0 still didn't download, CE-107174-0)
+    oversized_kept: 'Its image is bigger than the game makes this kind of save, and a re-pack keeps that size, so it won’t change this one. A PS Plus cloud copy of it may still fail to download: keep the save on your PS5.'};
   const cloudSig = st => `${st.selectionId}|${(st.slots || []).map(x => x.modified ? 1 : 0).join('')}`;
   const cloudMb = n => `${(n / 1e6).toFixed(1)} MB`;
   async function cloudMount(force) {
@@ -10812,9 +10815,7 @@
       const total = r.totalBytes ? `<p class="note">Together the saves of this download take ${esc(cloudMb(r.totalBytes))}. The Autosave and all 15 manual saves take about ${esc(cloudMb(r.fullSetBytes))}, so a total like this isn’t too big in itself: the PS5 checks each save on its own when it downloads the cloud copy.</p>` : '';
       const list = rows.length ? `<ul class="cloud-list">${rows.map(x => `<li class="${!x.flagged ? 'is-done' : x.fixable ? 'is-fix' : 'is-bad'}"><strong>${name(x)}</strong>
           ${x.repacked && !x.flagged ? '<span>Already re-packed in this session. It goes back with the fixes of 1.49.0 and 1.50.0.</span>'
-            : x.problems.map(c => `<span>${esc(c === 'oversized' && x.unfixable.includes(c)
-              ? 'Its image is bigger than the game makes this kind of save. Re-packing keeps its current size.'
-              : CLOUD_PROBLEM[c] || c)}</span>`).join('')}
+            : x.problems.map(c => `<span>${esc(CLOUD_PROBLEM[c === 'oversized' && x.unfixable.includes(c) ? 'oversized_kept' : c] || c)}</span>`).join('')}
           ${x.imageBytes && x.imageBytes !== x.normalBytes ? `<span class="note">Image ${esc(cloudMb(x.imageBytes))}, the game’s own ${esc(cloudMb(x.normalBytes))}.</span>` : ''}</li>`).join('')}</ul>` : '';
       const n = r.fixable;
       const fix = n ? `<details class="other-save cloud-why" data-keep="cloudWhy" ${S.keep.cloudWhy ? 'open' : ''}><summary>${ic('chevron-down')}What a re-pack does</summary>
