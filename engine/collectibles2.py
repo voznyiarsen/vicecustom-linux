@@ -65,6 +65,10 @@ WHAT apply() WRITES
              The trophy is not offered (trophydata 'cards'), and "three sets minus one card" can't be built: which
              card key is which item is known for 3 cards (see collectibles.md), which card is in which of the 18 sets
              for none (VIC's 39 turned-in cards are 3 sets, but which cards go together is not in the save).
+             1.52.0 (#121, sauronshotdogs, a pickup between two PS5 saves): picking up a card the edit had marked
+             wrote (pickup time, 5, 2, 0), both counters + 1 and one pocket row of the card item (dacfae14 ->
+             aed8c9f4) under the picker's character row; no set, trophy or map record. Item ids stay pinned for 4 of
+             480 cards, so no card items are given (dev_notes/cards_121.md).
   watches    (proven, needs choice['watch_items'] == 'skip')  (save time, 5), the shape of all four game examples;
              numcollected.collectibles += n (A4 -> A5 12 -> 13, A5 -> A5as 13 -> 16 with two cards);
              totalprogressmade.styles = pct32(line + n, 70) (A4 -> A5 2.857143 -> 4.285715, A5 -> A5as -> 5.714286).
