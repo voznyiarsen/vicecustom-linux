@@ -4628,5 +4628,12 @@
 "The save is in the slot. Choose Send to Xbox to put it on your Xbox.": "세이브가 슬롯에 들어갔어요. Xbox에 넣으려면 Xbox로 보내기를 선택하세요.",
 "A save in the editable folder belongs to another slot. Use Open a save from this computer instead: it makes the save fit the slot you choose.": "편집 가능한 폴더의 세이브가 다른 슬롯의 것입니다. 대신 이 컴퓨터의 세이브 열기를 사용하세요: 선택한 슬롯에 맞게 세이브를 맞춰 줍니다.",
 "That slot isn’t in this download any more. Download Xbox saves again.": "그 슬롯은 이 다운로드에 더 이상 없어요. Xbox 저장 파일을 다시 다운로드하세요.",
-"Choose a save from the file first.": "먼저 파일에서 세이브를 선택하세요."
+"Choose a save from the file first.": "먼저 파일에서 세이브를 선택하세요.",
+"You are sending an edited Autosave.": "편집한 자동 저장을 보내고 있어요.",
+"This is the Autosave.": "이것은 자동 저장이에요.",
+"Start GTA VI with Continue and load nothing else first. Loading any other save makes the game autosave over your edits.": "GTA VI를 계속하기로 시작하고 그 전에 다른 것을 불러오지 마세요. 다른 저장을 불러오면 게임이 수정 내용 위에 자동 저장해요.",
+"The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "게임이 다시 저장하는 즉시 자동 저장을 덮어쓰기 때문에, 자동 저장의 수정 내용은 잃기 쉬워요.",
+"For edits that stick, save to a manual slot in the game, download again and edit that save.": "수정 내용을 확실히 남기려면 게임에서 수동 슬롯에 저장하고, 다시 다운로드한 뒤 그 저장을 수정하세요.",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "그녀가 착용하지 않았고 게임의 옷장으로는 항상 뺄 수 없는, 룩에 남은 피어싱을 빼고(헤어 변경으로 다시 보일 수 있어요), 다른 상태로 남은 스토리 헤어스타일을 평소 모습으로 되돌려요. 그 밖에는 바뀌지 않아요. presidentsdaughter가 PS5에서 테스트함: 수동 저장에서 게임 속 피어싱이 사라졌어요.",
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "presidentsdaughter가 PS5에서 테스트함: 수동 저장에서 게임 속 피어싱이 사라졌어요."
 }

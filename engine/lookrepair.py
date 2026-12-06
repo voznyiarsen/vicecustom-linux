@@ -1,8 +1,13 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""Fix Lucia's look after a story hairstyle (Save Garage feature module, experimental, not tested on a PS5): the Tools &
+"""Fix Lucia's look after a story hairstyle (Save Garage feature module; tested on a PS5, see RISK): the Tools &
 hair repair for piercings that show on her after a hair change (Discord, 1.50.0: "I changed my hair and it glitched and
 caused me to have facial piercings. I took them all off but there's one floating on my head"; Patch: "a random piercing
 in her hair").
+
+RISK: tested on a PS5 by presidentsdaughter on 6 Dec 2026: on a manual save of Credit Check (54%), the repair took out
+  the 6 piercings in her base look 3db5f65a, and once sent back and loaded from Load Game they were gone in the game.
+  The same repair on the Autosave of that save changed nothing she could see: the game writes the Autosave over as soon
+  as it saves again (app.date_edited, 1.52.0, and the page's Autosave notes), not a fault of the repair.
 
 WHAT WAS FOUND (1.51.0)
   The story-hair write of 1.48.0 to 1.50.0 replaced only the 8 KitName digits of hair kits: run again on copies of the 68

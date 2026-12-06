@@ -62,7 +62,17 @@
       <li><strong>Close GTA VI first.</strong> <span class="why">Close the game on the PS5 before you delete its save and send. A game left open or in rest mode still has the old save, and can save it again over your edits.</span></li>
       <li><strong>${esc(`Stopped at 0 of ${total} files?`)}</strong> <span>Your GTA VI saves are still on the PS5. Delete them on the PS5 first, then send again.</span></li></ul>
     <button class="link musts-why" type="button" data-act="musts-why" aria-expanded="${!!S.mustsWhy}">${S.mustsWhy ? 'Less help' : 'Why?'}</button></div>`;
-  // after a send-back: which save to load in the game, by its title and save time, a warning when the Autosave was
+  // 1.52.0: an edited Autosave is the one edit players lost (presidentsdaughter, 6 Dec 2026: "Fix Lucia's look" on the
+  // Autosave of Credit Check changed nothing on her PS5, the same fix on a manual save of it took the piercings away).
+  // The game writes the Autosave over as soon as it saves again, so loading any other save first loses its edits. Said
+  // when the Autosave has edits, at Save (the pending bar) and at Send (before the steps), with a manual save as the way
+  // to edits that stick. The Done screen's load guide says it once more.
+  const autosaveWarn = where => `<div class="callout danger autosave-warn" role="note"><strong>${where === 'send' ? 'You are sending an edited Autosave.' : 'This is the Autosave.'}</strong>
+    <span>${where === 'send' ? 'Start GTA VI with Continue and load nothing else first. Loading any other save makes the game autosave over your edits.'
+      : 'The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.'}</span>
+    <span>For edits that stick, save to a manual slot in the game, download again and edit that save.</span></div>`;
+  // after a send-back: which save to load in the game, by its title and save time (1.52.0: an edited save is dated when
+  // it was saved, editedAt, the time Load Game lists for it; app.date_edited), a warning when the Autosave was
   // edited (loading another save first autosaves over it), and PS Plus auto-sync, which can put the cloud copy back.
   // Most "nothing changed" reports were the wrong save loaded, an Autosave overwritten or a cloud copy synced back.
   function loadGuide(st) {
@@ -70,7 +80,7 @@
     if (!edited.length) return '';
     const auto = edited.filter(x => label(x) === 'Autosave'), manual = edited.filter(x => label(x) !== 'Autosave');
     const name = x => /^sdimg_(SAVEDATASARC\d{4}|sce_sdmemory)$/.test(x.file || '') ? encName(x.file) : label(x);
-    const rows = edited.map(x => `<li><span><span class="k">${esc(name(x))}</span>: <span data-no-i18n>${esc(missionName(x))}</span></span>${S.overwrite ? '' : saved(x.savedAt)}</li>`).join('');
+    const rows = edited.map(x => `<li><span><span class="k">${esc(name(x))}</span>: <span data-no-i18n>${esc(missionName(x))}</span></span>${S.overwrite ? '' : saved(x.editedAt || x.savedAt)}</li>`).join('');
     return `<div class="panel stack load-guide"><h2 class="h3">${edited.length > 1 ? 'Load one of the saves you edited' : 'Load the save you edited'}</h2>
       <ul class="review" style="max-height:none">${rows}</ul>
       ${manual.length ? '<p><strong>Pick it from Load Game in the game’s menu.</strong> Continue loads the Autosave, not a manual save.</p>' : ''}
@@ -4678,7 +4688,8 @@
         ...(v.colour === 'story' && c?.colour !== R?.storyColour ? [{label: `Story hair colour (${whoName(w)})`, value: c ? shName(c.colour, R) : '', newValue: 'Story dark'}] : [])];
     });
   }
-  // "Fix Lucia's look after a story hairstyle" (engine lookrepair.py, experimental): piercings left in her looks that she
+  // "Fix Lucia's look after a story hairstyle" (engine lookrepair.py; tested on a PS5 by presidentsdaughter on 6 Dec 2026,
+  // a manual save of Credit Check: the 6 piercings in her look 3db5f65a were gone in the game): piercings left in her looks that she
   // isn't wearing (a hair change can bring one back into view, and one with no wardrobe row can't be taken off in the game),
   // and a story style left in another state, put back as the game writes them
   const LR_WHY = {items_layout: 'Her wardrobe can’t be read, so what she wears isn’t known.', look_layout: 'One of her looks isn’t written the way the game writes it.',
@@ -4686,13 +4697,13 @@
   function shRepairBlock(s, R) {
     const X = R?.repair, on = !!draftOf(s.file).storyHair?.lucia?.repair;
     if (!X) return '';
-    const head = `<h4 class="sh-fix-h">Fix Lucia’s look after a story hairstyle ${riskTag('experimental')}</h4>`;
+    const head = `<h4 class="sh-fix-h">Fix Lucia’s look after a story hairstyle ${riskTag('tested')}</h4>`;    // presidentsdaughter, 6 Dec 2026
     if (X.problem) return `<div class="sh-fix">${head}<p class="note">${esc(`Not offered for this save. ${LR_WHY[X.problem] || ''}`.trim())}</p>${X.detail ? `<p class="note" data-no-i18n>${esc(X.problem + ': ' + X.detail)}</p>` : ''}</div>`;
     const list = X.lucia || [];
     if (!list.length) return `<div class="sh-fix">${head}<p class="note">Nothing to fix: no piercing she isn’t wearing is left in her looks.</p></div>`;
     const rows = list.map(x => `<li>${x.action === 'base' ? `<span>${esc(shName(x.kit, R))}</span>: <span>back to how it’s normally worn</span>` : `${gnName(x.kit, null, 'Piercing')}: <span>taken out</span>`} <span class="note" data-no-i18n>${esc(`record ${x.record}, kit ${x.kit}`)}</span></li>`).join('');
     return `<div class="sh-fix">${head}
-        <p class="note">Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Not tested on a PS5 yet.</p>
+        <p class="note">Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.</p>
         <ul class="sh-fix-list">${rows}</ul>
         <label class="toggle"><input type="checkbox" role="switch" data-sh-repair ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${esc(list.length === 1 ? 'Fix 1 piece when I save' : `Fix ${nf.format(list.length)} pieces when I save`)}</label></div>`;
   }
@@ -10677,6 +10688,7 @@
       <div class="stack">
         ${accountChoice(st)}
         ${uploading || NO_FILES.includes(job.hint) ? '' : sendMusts(total)}
+        ${edited.some(x => x.file === AUTOSAVE) ? autosaveWarn('send') : ''}
         ${summary || allList ? `<div class="send-lists">${summary}${allList}</div>` : ''}
         <ol class="how">
           <li><strong>Optional: back up the original save to PS Plus cloud storage first.</strong><span class="path clamp">The save on the PS5 is still the original now, and Save Garage keeps it on this computer too. Don’t rely on a cloud copy of the edited save for now: one player’s edited save wouldn’t download back from the cloud (CE-100028-1), while the original did. Turn off auto-sync for GTA VI until you know the edited save works.</span></li>
@@ -11834,7 +11846,8 @@
     const z = isDirty && s.file === AUTOSAVE ? editSize(s.file) : null;
     const big = job.kind === 'patch' && job.status === 'error' && tooBig(job.error?.code) ? (s.file === AUTOSAVE ? autosaveNote(s.file) : '')
       : z?.limit && z.add && z.size > z.limit ? `<div class="job-line"><span class="risk danger">${sign('danger')}${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take.`)}</span></div>${autosaveNote(s.file)}` : '';
-    const full = html + jobLine + big + (S.copyOpen ? copyPanel(st, s) : '') + review;
+    const auto = s.file === AUTOSAVE && !st.localEdit && !big ? autosaveWarn('save') : '';     // 1.52.0: edits to it are easy to lose
+    const full = html + jobLine + big + auto + (S.copyOpen ? copyPanel(st, s) : '') + review;
     if (pendingEl.dataset.html !== full) { pendingEl.innerHTML = full; pendingEl.dataset.html = full; }
     const rising = pendingEl.hidden || pendingEl.classList.contains('is-leaving');
     pendingEl.classList.remove('is-leaving');

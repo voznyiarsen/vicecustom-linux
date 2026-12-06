@@ -4628,5 +4628,12 @@
 "The save is in the slot. Choose Send to Xbox to put it on your Xbox.": "La partida está en la ranura. Elige Enviar a Xbox para ponerla en tu Xbox.",
 "A save in the editable folder belongs to another slot. Use Open a save from this computer instead: it makes the save fit the slot you choose.": "Una partida de la carpeta editable pertenece a otra ranura. Usa mejor Abrir una partida de este ordenador: así la partida encaja en la ranura que elijas.",
 "That slot isn’t in this download any more. Download Xbox saves again.": "Esa ranura ya no está en esta descarga. Vuelve a descargar las partidas de Xbox.",
-"Choose a save from the file first.": "Elige primero una partida del archivo."
+"Choose a save from the file first.": "Elige primero una partida del archivo.",
+"You are sending an edited Autosave.": "Vas a enviar un autoguardado editado.",
+"This is the Autosave.": "Este es el autoguardado.",
+"Start GTA VI with Continue and load nothing else first. Loading any other save makes the game autosave over your edits.": "Inicia GTA VI con Continuar y no cargues nada más antes. Si cargas otra partida, el juego hace un autoguardado encima de tus cambios.",
+"The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.": "El juego sobrescribe el autoguardado en cuanto vuelve a guardar, así que sus cambios se pierden con facilidad.",
+"For edits that stick, save to a manual slot in the game, download again and edit that save.": "Para que los cambios se mantengan, guarda en una ranura manual en el juego, descárgala de nuevo y edita esa partida.",
+"Takes out the piercings left in her looks that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change can bring one back into view), and puts a story hairstyle left in another state back to how it’s normally worn. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "Quita los piercings que quedaron en sus looks, que no lleva puestos y que el vestuario del juego no siempre puede quitar (un cambio de peinado puede volver a mostrar uno), y devuelve un peinado de la historia que quedó en otro estado a como se lleva normalmente. No cambia nada más. Probado en una PS5 por presidentsdaughter: en una partida manual, los piercings desaparecieron en el juego.",
+"Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "Probado en una PS5 por presidentsdaughter: en una partida manual, los piercings desaparecieron en el juego."
 }

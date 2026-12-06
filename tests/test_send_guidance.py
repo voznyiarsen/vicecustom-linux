@@ -56,7 +56,7 @@ class SendGuidance(unittest.TestCase):
             self.assertIn(text, guide)
         self.assertIn('x.modified', guide)                 # only the saves that were edited
         self.assertIn("label(x) === 'Autosave'", guide)    # the Autosave warning only when it was edited
-        self.assertIn('saved(x.savedAt)', guide)          # its save time, as Load Game lists it
+        self.assertIn('saved(x.editedAt || x.savedAt)', guide)     # its save time, as Load Game lists it: dated now (1.52.0)
 
     def test_every_text_in_every_language(self):
         self.assertEqual(len(LANGS), 12)
@@ -73,3 +73,38 @@ class SendGuidance(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AutosaveEdits(unittest.TestCase):
+    """1.52.0 (presidentsdaughter, 6 Dec 2026): "Fix Lucia's look" on the Autosave of Credit Check changed nothing on her
+    PS5, the same fix on a manual save of it took the piercings away. An edited Autosave is said at Save (the pending
+    bar) and at Send (before the steps), with a manual save as the way to edits that stick, in all 12 languages."""
+    NEW = ['You are sending an edited Autosave.', 'This is the Autosave.',
+           'Start GTA VI with Continue and load nothing else first. Loading any other save makes the game autosave over your edits.',
+           'The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.',
+           'For edits that stick, save to a manual slot in the game, download again and edit that save.',
+           'Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.']
+
+    def test_said_at_save_and_at_send(self):
+        warn = JS[JS.index('const autosaveWarn'):JS.index('function loadGuide(st)')]
+        for text in self.NEW[:5]:
+            self.assertIn(text, warn)
+        view = JS[JS.index('function viewSend()'):JS.index('const stallSlot')]
+        self.assertIn("${edited.some(x => x.file === AUTOSAVE) ? autosaveWarn('send') : ''}", view)
+        self.assertLess(view.index("autosaveWarn('send')"), view.index('<ol class="how">', view.index("autosaveWarn('send')")))
+        pending = JS[JS.index('function renderPending()'):JS.index('const barHeight')]
+        self.assertIn("s.file === AUTOSAVE && !st.localEdit && !big ? autosaveWarn('save') : ''", pending)
+        self.assertIn('+ auto +', pending)
+
+    def test_look_repair_tested(self):
+        block = JS[JS.index('function shRepairBlock'):JS.index('function shBlock')]
+        self.assertIn("riskTag('tested')", block)
+        self.assertNotIn("riskTag('experimental')", block)
+        self.assertIn(self.NEW[5], block)
+        self.assertNotIn('Not tested on a PS5 yet.', block)
+
+    def test_translated(self):
+        self.assertEqual(len(LANGS), 12)
+        for d in LANGS:
+            for text in self.NEW:
+                self.assertTrue(d.get(text), text)

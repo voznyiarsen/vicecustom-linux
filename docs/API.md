@@ -47,6 +47,7 @@ The whole app state, polled about once a second by the UI.
     "sizeLimit": 2080000 | null,                      // the Autosave's limit (null for a manual save): see below
     "savedAt": "2026-11-27T14:02:34Z" | null,         // when the PS5 last wrote the save, in UTC: see below
     "modified": false,
+    "editedAt": "2026-12-06T05:50:21Z" | null,        // 1.52.0: the time an edited save now carries (Load Game lists it): see below
     "recovered": false,                               // holds a file from this computer (a recovery)
     "changes": [{"kind": "bank", "from": 5000, "to": 85000}],
     "applied": {"money": [], "ammo": [], "stats": []} | null
@@ -122,6 +123,10 @@ after a restart has both; putting the save's original back (`/api/restore`) remo
 compression (as GarlicSaves has done for some manual saves, about 0.4% over the save) would not fit much past that, so
 `/api/patch` refuses any Autosave edit whose result is bigger, with `save_autosave_too_big`. Manual saves have no such
 slot, so `sizeLimit` is `null` for them.
+
+`editedAt` (1.52.0) is set when Save edits has encrypted the save: the time its game header was given then
+(app.date_edited, encsave.newer_chives), so the game lists the edited save as its newest. Before 1.52.0 an edited save
+kept the time of the save it was made from, and the game took it as older than any save it wrote after it.
 
 `savedAt` is when the PS5 last wrote the save, the time its own list of saved data shows: ISO 8601 in UTC, to the
 second (the page shows it in the computer's time zone), or `null` when it isn't known (engine/savetimes.py).
