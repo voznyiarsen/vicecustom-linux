@@ -4253,3 +4253,171 @@ details.st3-acct[open] > summary { margin-bottom: var(--sg-space-3); }
   .st3-other .row > .btn { width: 100%; }
 }
 /* the end of the st3 block */
+/* ==========================================================================================================================
+   1.53.0 (rd3-people): Lucia and Jason (World), Stats, All stats, Save data and the At a glance cards. Every class here
+   starts with pp3-. Calm cards of one size, one plain line each, the full text under Show details, the change in view
+   (was, the field's edge, Edits waiting), problems beside what they are about, and 44px targets on phones.
+   ========================================================================================================================== */
+.pp3 { --pp3-gap: var(--sg-space-4); }
+.pp3-head { margin-bottom: var(--sg-space-5); }
+.pp3-head > p { font-size: var(--sg-text-body); }
+/* a card per field: the name and its test status, one line, the control, Show details */
+.pp3-cards { display: grid; gap: var(--pp3-gap); }
+.pp3-group .pp3-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: stretch; }
+.pp3-group + .pp3-group, .pp3-duo + .pp3-group { margin-top: var(--sg-space-7); }
+.pp3-field {
+  display: grid; align-content: start; gap: var(--sg-space-3); min-width: 0; padding: var(--sg-space-5);
+  border-radius: var(--sg-radius-lg); background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); box-shadow: var(--sg-elev-1);
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out);
+}
+/* an edit waiting in this card: its edge in the change colour, so it is seen at a glance */
+.pp3-field:has(.changed, .pp3-wait-note) { border-color: color-mix(in oklab, var(--sg-flamingo) 55%, transparent); box-shadow: var(--sg-elev-1), inset 3px 0 0 var(--sg-flamingo); }
+[dir="rtl"] .pp3-field:has(.changed, .pp3-wait-note) { box-shadow: var(--sg-elev-1), inset -3px 0 0 var(--sg-flamingo); }
+.pp3-field-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem var(--sg-space-3); }
+.pp3-field-head .name { font: 650 1.125rem/1.3 var(--sg-font-text); color: var(--sg-text-1); margin: 0; }
+.pp3-line { color: var(--sg-text-2); font-size: var(--sg-text-body); line-height: var(--sg-leading-body); max-width: var(--sg-measure); margin: 0; }
+.pp3-ctl { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sg-space-3) var(--sg-space-4); min-width: 0; }
+.pp3-ctl > .levels, .pp3-ctl > .caps-bars, .pp3-ctl > .world-acts, .pp3-ctl > .pp3-problem { flex: 1 1 100%; }
+.pp3-ctl .world-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2) var(--sg-space-3); margin: 0; }
+.pp3-range-note { font-size: var(--sg-text-label); color: var(--sg-text-3); font-variant-numeric: tabular-nums; }
+/* "was 3": a small pill in the change colour, beside the field it belongs to */
+.pp3 .changed .was:not(:empty) { justify-self: start; padding: .1rem .55rem; border-radius: var(--sg-radius-pill); background: color-mix(in oklab, var(--sg-flamingo) 14%, transparent); color: var(--sg-text-accent); font-weight: 600; }
+.pp3 .was:empty { display: none; }
+.pp3-wait-note { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2) var(--sg-space-3); }
+.pp3-wait-note .note { color: var(--sg-text-accent); font-weight: 600; }
+/* Show details: a quiet line with a chevron; the text under it is whole (never shortened) */
+.pp3-more > summary { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem; cursor: pointer; list-style: none; color: var(--sg-text-2); font-size: var(--sg-text-small); font-weight: 600; border-radius: var(--sg-radius-sm); }
+.pp3-more > summary::-webkit-details-marker { display: none; }
+.pp3-more > summary .icon { width: 1rem; height: 1rem; transition: transform var(--sg-dur-fast) var(--sg-ease-out); }
+.pp3-more[open] > summary .icon { transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) { .pp3-more > summary:hover { color: var(--sg-text-1); } }
+.pp3-more > summary:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.pp3-more-body { display: grid; gap: var(--sg-space-2); padding: var(--sg-space-2) 0 0; color: var(--sg-text-2); font-size: var(--sg-text-small); max-width: var(--sg-measure); }
+.pp3-more-body p { margin: 0; }
+.pp3-more-body code, .pp3-raw { font-family: var(--sg-font-mono); font-size: var(--sg-text-label); color: var(--sg-text-3); overflow-wrap: anywhere; }
+/* a problem beside the thing it is about (TODO pb-: the shared problem card after the merge) */
+.pp3-problem { display: flex; align-items: flex-start; gap: var(--sg-space-3); padding: var(--sg-space-3) var(--sg-space-4); border-radius: var(--sg-radius-md);
+  background: color-mix(in oklab, var(--sg-sign-yellow) 9%, transparent); border: 1px solid color-mix(in oklab, var(--sg-sign-yellow) 35%, transparent); }
+.pp3-problem.is-danger { background: color-mix(in oklab, var(--sg-sign-red) 10%, transparent); border-color: color-mix(in oklab, var(--sg-sign-red) 45%, transparent); }
+.pp3-problem > svg { width: 1.15rem; height: 1.15rem; flex: none; margin-top: .15rem; }
+.pp3-problem p { margin: 0; color: var(--sg-text-1); font-size: var(--sg-text-small); line-height: var(--sg-leading-body); }
+.pp3-problem strong { font-weight: 650; }
+.pp3-problem span { color: var(--sg-text-2); }
+.pp3-bad { flex-basis: 100%; color: var(--sg-sign-red-text); font-size: var(--sg-text-label); font-weight: 600; }
+/* a slider beside a number field: a long, easy target that moves the number */
+.pp3-range { -webkit-appearance: none; appearance: none; width: 100%; min-width: 8rem; height: 1.75rem; margin: 0; background: transparent; cursor: pointer; accent-color: var(--tube, var(--sg-flamingo)); }
+.pp3-range::-webkit-slider-runnable-track { height: 6px; border-radius: var(--sg-radius-pill); background: var(--sg-surface-sunken); box-shadow: inset 0 0 0 1px var(--sg-line-1); }
+.pp3-range::-moz-range-track { height: 6px; border-radius: var(--sg-radius-pill); background: var(--sg-surface-sunken); }
+.pp3-range::-moz-range-progress { height: 6px; border-radius: var(--sg-radius-pill); background: var(--tube, var(--sg-flamingo)); }
+.pp3-range::-webkit-slider-thumb { -webkit-appearance: none; width: 1.375rem; height: 1.375rem; margin-top: -8px; border-radius: 50%; background: var(--sg-shell); border: 3px solid var(--tube, var(--sg-flamingo)); box-shadow: var(--sg-elev-1); }
+.pp3-range::-moz-range-thumb { width: 1rem; height: 1rem; border-radius: 50%; background: var(--sg-shell); border: 3px solid var(--tube, var(--sg-flamingo)); }
+.cell.pp3-slide { flex: 1 1 13rem; min-width: 0; }
+.pp3 .caps-bars { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--sg-space-5) var(--sg-space-5); }
+.pp3 .caps-bars input[type="number"] { width: 5.5rem; }
+.pp3 .pp3-pick { min-width: 2.75rem; }
+
+/* Lucia and Jason: two columns, one at a time on a narrower screen (the switch) */
+.pp3-switch { display: flex; gap: var(--sg-space-2); padding: 4px; margin-bottom: var(--sg-space-4); border-radius: var(--sg-radius-pill); background: var(--sg-surface-sunken); border: 1px solid var(--sg-line-1); }
+.pp3-sw { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--sg-space-2); min-height: 3rem; border: 0; border-radius: var(--sg-radius-pill); background: transparent; color: var(--sg-text-2); font: 650 var(--sg-text-body)/1 var(--sg-font-text); cursor: pointer; }
+.pp3-sw .who img { width: 2rem; height: 2rem; }
+.pp3-sw[aria-pressed="true"] { background: var(--sg-surface-2); color: var(--sg-text-1); box-shadow: var(--sg-elev-1), inset 0 -2px 0 var(--tube, var(--sg-flamingo)); }
+.pp3-sw:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.pp3-duo { display: grid; gap: var(--sg-space-6); align-items: start; }
+.pp3-char, .pp3-duo > .pp3-char + .pp3-char { --pp3-gap: var(--sg-space-3); min-width: 0; margin: 0; }
+.pp3-char-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-3) var(--sg-space-4); padding: 0 0 var(--sg-space-4); margin-bottom: var(--sg-space-4); border-bottom: 2px solid color-mix(in oklab, var(--tube) 60%, transparent); }
+.pp3-face { width: 4rem; height: 4rem; border-radius: 50%; object-fit: cover; outline: 2px solid var(--tube); outline-offset: 2px; flex: none; }
+.pp3-char-t { display: grid; gap: .2rem; margin-inline-end: auto; }
+.pp3-char-t h3 { font-size: calc(var(--sg-display-scale) * 2rem); line-height: 1; margin: 0; }
+.pp3-edits { display: inline-flex; align-items: center; gap: .35rem; font-size: var(--sg-text-label); color: var(--sg-text-accent); font-weight: 600; }
+.pp3-edits:has(.tag:empty) { visibility: hidden; }
+.pp3-sw .tag:empty { display: none; }
+@media (min-width: 60rem) {
+  .pp3-switch { display: none; }
+  .pp3-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 59.99rem) {
+  .pp3-duo[data-show="lucia"] > .pp3-char:not([data-who="lucia"]), .pp3-duo[data-show="jason"] > .pp3-char:not([data-who="jason"]) { display: none; }
+}
+@media (max-width: 600px) {
+  .pp3-field { padding: var(--sg-space-4); }
+  .pp3-group .pp3-cards { grid-template-columns: minmax(0, 1fr); }
+  .pp3-more > summary { min-height: var(--sg-control-h); }
+  .pp3-char-head .btn { flex: 1 1 100%; min-height: var(--sg-control-h); }
+  .pp3 .btn.small { min-height: var(--sg-control-h); }
+  /* each level a row on a phone: its ring and name, then the stepper, so all three fit without wrapping */
+  .pp3 .levels { display: grid; gap: var(--sg-space-3); }
+  .pp3 .levels .cell.lvl { --sg-ring-size: 3.25rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: start; column-gap: var(--sg-space-3); }
+  .pp3 .levels .cell.lvl .ring { grid-auto-flow: column; justify-items: start; align-items: center; gap: var(--sg-space-3); text-align: start; }
+  .pp3 .levels .cell.lvl .was { grid-column: 1 / -1; }
+}
+
+/* Stats, All stats and Save data: Advanced, said once at the top; a search; rows that read as a list */
+.pp3-adv { display: grid; gap: var(--sg-space-2); margin-bottom: var(--sg-space-5); padding: var(--sg-space-5); border-radius: var(--sg-radius-lg);
+  background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); box-shadow: var(--sg-elev-1), inset 3px 0 0 var(--sg-sign-yellow); }
+[dir="rtl"] .pp3-adv { box-shadow: var(--sg-elev-1), inset -3px 0 0 var(--sg-sign-yellow); }
+.pp3-adv-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2) var(--sg-space-4); }
+.pp3-adv-head h2 { margin: 0; }
+.pp3-adv-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .7rem; border-radius: var(--sg-radius-pill); border: 1px solid color-mix(in oklab, var(--sg-sign-yellow) 45%, transparent);
+  color: var(--sg-sign-yellow-text); font-size: var(--sg-text-label); font-weight: 650; letter-spacing: var(--sg-tracking-label); }
+.pp3-adv-chip svg { width: .95rem; height: .95rem; }
+.pp3-adv-line { margin: 0; color: var(--sg-text-1); font-size: var(--sg-text-body); max-width: var(--sg-measure); }
+.pp3-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-3) var(--sg-space-5); margin-bottom: var(--sg-space-4); }
+.pp3-tools .search { flex: 1 1 22rem; }
+.pp3-tools input[type="search"] { width: 100%; padding-inline-start: 2.6rem; font-weight: 400; font-size: var(--sg-text-body); }
+.pp3-filters { display: flex; flex-wrap: wrap; gap: var(--sg-space-1) var(--sg-space-5); flex: 1 1 100%; }
+.pp3-jump { display: flex; flex-wrap: wrap; gap: var(--sg-space-2); margin-bottom: var(--sg-space-5); }
+.pp3-jump a { text-decoration: none; }
+.pp3-boost { display: grid; gap: var(--sg-space-2); margin-bottom: var(--sg-space-6); padding: var(--sg-space-4) var(--sg-space-5); border-radius: var(--sg-radius-lg); border: 1px dashed var(--sg-line-2); }
+.pp3-boost-acts { display: flex; flex-wrap: wrap; gap: var(--sg-space-2); }
+.pp3-boost .help { color: var(--sg-text-2); font-size: var(--sg-text-small); max-width: var(--sg-measure); }
+.pp3-sgroup { scroll-margin-top: 8.5rem; }
+.pp3-sgroup + .pp3-sgroup { margin-top: var(--sg-space-7); }
+.pp3-sgroup .section-head > .pp3-problem, .pp3-sgroup .section-head > .pp3-more { grid-column: 1 / -1; max-width: var(--sg-measure); }
+.pp3-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sg-space-2); }
+/* a stat: its name and limit on one side, its fields on the other; one under the other on a phone */
+.pp3-stat, .pp3-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: start; gap: var(--sg-space-3) var(--sg-space-5);
+  padding: var(--sg-space-4) var(--sg-space-5); border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1);
+}
+.pp3-stat[hidden], .pp3-item[hidden], .pp3-sgroup[hidden] { display: none; }
+.pp3-stat:has(.changed), .pp3-item.changed { border-color: color-mix(in oklab, var(--sg-flamingo) 55%, transparent); box-shadow: inset 3px 0 0 var(--sg-flamingo); }
+[dir="rtl"] :is(.pp3-stat:has(.changed), .pp3-item.changed) { box-shadow: inset -3px 0 0 var(--sg-flamingo); }
+.pp3-stat-main, .pp3-item-main { display: grid; align-content: start; gap: .3rem; min-width: 0; }
+.pp3-stat .name, .pp3-item-name { font-weight: 650; font-size: var(--sg-text-body); color: var(--sg-text-1); overflow-wrap: anywhere; }
+.pp3-item-name.described { font-style: italic; font-weight: 500; }
+.pp3-who { font-size: var(--sg-text-label); color: var(--sg-text-2); }
+.pp3-why { font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.pp3-stat-vals { display: flex; flex-wrap: wrap; gap: var(--sg-space-3) var(--sg-space-4); justify-content: flex-end; align-items: flex-start; }
+.pp3-val { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sg-space-2) var(--sg-space-3); min-width: 0; }
+.pp3-val input[type="number"] { width: 10rem; }
+.pp3-item.changed .pp3-val input[type="number"] { border-color: rgb(253 93 98 / .55); background: var(--sg-sunset) bottom / 100% 2px no-repeat, var(--sg-input-bg); }
+.pp3-item.changed .was:not(:empty) { padding: .1rem .55rem; border-radius: var(--sg-radius-pill); background: color-mix(in oklab, var(--sg-flamingo) 14%, transparent); color: var(--sg-text-accent); font-weight: 600; }
+.pp3-val .means, .pp3-val .means-own { flex-basis: 100%; text-align: end; }
+.pp3-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sg-space-4); }
+.pp3-sub > .pp3-more[open] { flex-basis: 100%; }
+.pp3-stat { padding-block: var(--sg-space-3); }
+.pp3-none { display: grid; justify-items: start; gap: var(--sg-space-3); }
+.pp3-count { margin: 0 0 var(--sg-space-2); color: var(--sg-text-3); font-size: var(--sg-text-small); }
+.pp3-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2); margin-bottom: var(--sg-space-4); color: var(--sg-text-3); }
+.pp3-data > .pp3-problem { margin-bottom: var(--sg-space-4); }
+@media (max-width: 600px) {
+  .pp3-adv { padding: var(--sg-space-4); }
+  .pp3-stat, .pp3-item { grid-template-columns: minmax(0, 1fr); padding: var(--sg-space-4); }
+  .pp3-stat-vals, .pp3-val { justify-content: flex-start; }
+  /* Lucia, Jason and the total side by side, so a stat stays one short card */
+  .pp3-stat-vals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sg-space-3) var(--sg-space-2); align-items: stretch; }
+  .pp3-stat-vals .cell.narrow input[type="number"] { width: 100%; }
+  .pp3-stat-vals .cell > label, .pp3-stat-vals .cell .lbl { overflow-wrap: anywhere; }
+  .pp3-stat-vals .cell { grid-template-rows: 1fr auto auto; }
+  .pp3-stat-vals .cell > label, .pp3-stat-vals .cell > .lbl { align-self: end; }
+  .pp3-val .means, .pp3-val .means-own { text-align: start; }
+  .pp3-jump { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--sg-gutter)); padding: 2px var(--sg-gutter); scrollbar-width: none; }
+  .pp3-jump a { flex: none; min-height: var(--sg-control-h); }
+  .pp3-val input[type="number"] { width: 100%; max-width: 14rem; }
+}
+
+/* At a glance: the criminal profile under the rings, and the edits waiting beside Edit */
+.pp3-fact { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: 0; padding: var(--sg-space-2) var(--sg-space-5) var(--sg-space-3); font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.pp3-fact b { color: var(--sg-text-1); font-weight: 650; }
+.char-foot .pp3-edits { margin-inline-start: auto; }
+.char-foot .pp3-edits:has(.tag:empty) { display: none; }
