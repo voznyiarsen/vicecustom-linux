@@ -88,6 +88,7 @@ class PeopleSections(unittest.TestCase):
     def test_new_css_is_one_marked_block_of_pp3_classes(self):
         self.assertEqual(CSS.count(MARK), 1)
         head, block = CSS.split(MARK, 1)
+        block = block.split('/* ==== mp3:', 1)[0]           # the Teleport places' block comes after it (test_map_153.py)
         known = set(re.findall(r'\.([a-zA-Z][\w-]*)', head)) | {'lvl'}   # .cell.lvl: the level cells' own class (app.js)
         for cls in set(re.findall(r'\.([a-zA-Z][\w-]*)', re.sub(r'/\*.*?\*/', '', block, flags=re.S))):
             self.assertTrue(cls.startswith('pp3') or cls in known, cls)

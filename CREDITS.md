@@ -18,6 +18,7 @@ app's Credits view lists the same projects and contributors.
 | **[gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory)** | [Noamb15](https://github.com/Noamb15) | MIT | Save Garage reads and writes the game's save container with code ported from it, for saves from an Xbox, VIctory and Whiplash. |
 | **[SaveRift native vehicle catalog](https://github.com/Joshhooger/HTOS-web/tree/main/static/gta6-cars/native)** | SaveRift contributors | Apache-2.0 | Stock vehicle part lists and configuration hashes (`engine/garagestock.py`) so added garage cars spawn complete with wheels, tyres, doors and bodywork. |
 | **[Neon Tide](https://github.com/NeonTideVI/neon-tide)** | [NeonTideVI](https://github.com/NeonTideVI) | GPL-3.0-or-later | Base wear-row findings, shared community vehicle part lists for `garage_seen` models absent from the native catalog and `garagedata.DONORS`, and the police look: the patrol Tempesta's and '19 Buffalo's part lists, the rows of a game-made Tempesta and the record number in bytes 24-25 (`engine/garagepolice.py`). |
+| **[GTAVIMap](https://jeanropke.github.io/GTAVIMap/)** | [jeanropke](https://github.com/jeanropke) | Its data may be reused, subject to the rights of the game's owners (its code may not) | Map data: the places on the Teleport map (`ui/map/places.json`, `ui/map/places-vehicles.json`): their positions, categories, names and notes. |
 | **[gta6-hash-database](https://github.com/NotHGM/gta6-hash-database)** | [NotHGM](https://github.com/NotHGM) | MIT | The clothing data (`engine/garmentdata.py`) names garments by hashing over the game's model file names it lists, and links each garment to its model. |
 
 In detail:
@@ -56,6 +57,13 @@ In detail:
   its list of models with a police spec (`vehicles.rs` `SERVICE`), the `vehiclespec_<model>_police_spec_item` naming
   that identifies `0x4e72e665` as the police Gauntlet Hellfire, and the way it numbers a built record (bytes 24-25).
   Its code was read, never run.
+- **GTAVIMap:** "Map data: GTAVIMap by jeanropke". The site's terms ("Use of data and source code") say: "You may reuse
+  the data collected by GTAVIMap, subject to the rights of the game's owners. Reusing or redistributing the site's
+  original source code requires the author's permission." `tools/gen_places.py` converts a snapshot of its data
+  (fetched 6 Dec 2026) into Save Garage's own format; only the data is used. The map drawing, the icons and all the
+  code are Save Garage's own; none of GTAVIMap's code, styling, icons, map pictures or screenshots is used. Which
+  places the Teleport map ticks as done in a save comes from Save Garage's own reading of the save, matched only where
+  GTAVIMap's key carries the very hash the save uses.
 - **gta6-hash-database:** `tools/gen_garmentdata.py` reads the drawable (3D model file) names in its
   `data/community/hashes_*.tsv` to find garment names by hashing. The names it found are bundled in
   `engine/garmentdata.py` (from commit ea9a3ac),

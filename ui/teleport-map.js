@@ -16,11 +16,15 @@
 //   {mode: 'game2d' | 'game3d' | '3d' | '2d', setMarker({x, y, z, bad} | null), setNow({x, y, z} | null),
 //    setSpots([{id, x, y, z, kind}]), view('all' | 'top' | 'now'), zoom(f), centre(x, y), step(): metres an arrow key
 //    moves the marker, where(): {x, y, span} (the middle and the metres seen top to bottom), resize(), dispose()}
-// opts.view picks it: 'game2d' and 'game3d' are the pause-menu style maps (teleport-gamemap.js, gamemap.bin.gz),
+// opts.view picks it: 'game2d' and 'game3d' are the pause-menu style maps (teleport-gamemap.js, gamemap.bin.gz), 'dark'
+// the flat one in a dark palette,
 // 'detail' the detailed 3D map below (three.js, ui/vendor/three/); the flat relief picture is the last fallback.
 // opts.start {x, y, span} opens it on a place (the view the last one showed).
 // and calls opts.onPick(x, y) for a click or tap on the map, opts.onSpot(id) for one on a named spot's pin,
-// opts.onArrow(dx, dy, big) for the arrow keys. opts.assetsBase: the Save Garage assets address, whose map/ tiles
+// opts.onArrow(dx, dy, big) for the arrow keys.
+// Every view's controller also has project(x, y) (where a world point is on the map, in pixels; NaN when it can't be
+// seen) and redraw(); opts.onFrame() runs after each drawing and opts.onTap(px, py, pointerType) first on a click or
+// tap, true meaning it was taken (the places over the map: ui/teleport-places.js). opts.assetsBase: the Save Garage assets address, whose map/ tiles
 // (the game's distant city models) the 3D map loads near the camera when there are any.
 
 const WATER = 1;
@@ -217,8 +221,8 @@ export function clicks(target, onClick) {
 // a 3D view without WebGL, or a game view whose data can't be loaded, falls back to what can be shown
 export async function createMap(host, D, opts = {}) {
   const gl = webglOK();
-  if (opts.view === 'game2d' || (opts.view === 'game3d' && gl) || (!gl && opts.view !== 'relief')) {
-    try { const g = await import('./teleport-gamemap.js'); return await g.createGameMap(host, D, {...opts, view: gl ? opts.view : 'game2d'}); }
+  if (opts.view === 'game2d' || opts.view === 'dark' || (opts.view === 'game3d' && gl) || (!gl && opts.view !== 'relief')) {
+    try { const g = await import('./teleport-gamemap.js'); return await g.createGameMap(host, D, {...opts, view: gl || opts.view === 'dark' ? opts.view : 'game2d'}); }
     catch (e) { console.warn('Teleport map: the game map is unavailable', e); }
   }
   if (!opts.force2d && gl) {
@@ -582,6 +586,7 @@ async function create3d(host, D, opts) {
     nearWork(d);
     renderer.render(scene, camera);
     placeLabels(d);
+    opts.onFrame?.();
   }
   // buildings and tiles near the camera's target, built or loaded a few at a time; far ones dropped again
   function nearWork(d) {
@@ -671,6 +676,8 @@ async function create3d(host, D, opts) {
 
   const ctl = {
     mode: '3d', el, surface,
+    project(x, y) { v3.copy(S(x, y, Math.max(0.5, terrainZ(T, x, y) ?? 0))).project(camera); return v3.z > 1 ? [NaN, NaN] : [(v3.x + 1) / 2 * w, (1 - v3.y) / 2 * h]; },
+    redraw: () => request(),
     setMarker(m) {
       pin.visible = !!m;
       if (m) { pin.position.copy(S(m.x, m.y, m.z ?? 0)); pinMat.color.set(m.bad ? 0x8a8fa8 : 0xff2e88); }
@@ -730,6 +737,7 @@ async function create3d(host, D, opts) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   clicks(renderer.domElement, e => {
     const r = renderer.domElement.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    if (opts.onTap?.(px, py, e.pointerType)) return;
     let best = null, bd = 12;
     for (const s of spots) {
       v3.copy(S(s.x, s.y, s.z)).project(camera);
@@ -791,6 +799,7 @@ function create2d(host, D, opts) {
       e.hidden = !(k >= lo && k <= hi);
       if (!e.hidden) { const [sx, sy] = toScreen(a.x, a.y); e.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%)`; }
     }
+    opts.onFrame?.();
   }
   const clamp = () => {
     cx = Math.min(B.x[1], Math.max(B.x[0], cx)); cy = Math.min(B.y[1], Math.max(B.y[0], cy));
@@ -835,6 +844,7 @@ function create2d(host, D, opts) {
   }, {passive: false});
   clicks(surface, e => {
     const r = surface.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    if (opts.onTap?.(px, py, e.pointerType)) return;
     let best = null, bd = 12;
     spots.forEach(s => { const [sx, sy] = toScreen(s.x, s.y), d = Math.hypot(sx - px, sy - py); if (d < bd) { bd = d; best = s; } });
     if (best) { opts.onSpot?.(best.id); return; }
@@ -843,6 +853,8 @@ function create2d(host, D, opts) {
   });
   const ctl = {
     mode: '2d', el, surface,
+    project: (x, y) => toScreen(x, y),
+    redraw: () => draw(),
     setMarker(m) { marker = m; draw(); },
     setNow(p) { now = p; draw(); },
     setSpots(list) {

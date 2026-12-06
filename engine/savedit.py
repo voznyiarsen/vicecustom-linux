@@ -900,11 +900,12 @@ def stunts(sec_txt):
     ref = _stunt_index(sec_txt)
     out = []
     for gid, label, hashes, _, game_total in STUNT_GROUPS:
-        states = [ref('completionstate', h) for h in hashes]
-        states = [s for s in states if s]
+        rows = [(h, ref('completionstate', h)) for h in hashes]
+        states = [s for _, s in rows if s]
         out.append({'id': gid, 'label': label, 'count': len(states), 'gameTotal': game_total,
                     'done': sum(1 for s in states if s['value']),
-                    'doneExtra': sum(1 for s in states if s['value'] & 2)})
+                    'doneExtra': sum(1 for s in states if s['value'] & 2),
+                    'doneKeys': ['%08x' % h for h, s in rows if s and s['value']]})   # each stunt done (the Teleport map)
     pct = ref('totalprogressmade', 'totalstunts')
     unique = ref('uniquestuntscompleted', 'totalstunts')
     return {'groups': out, 'uniqueTotal': unique['value'] if unique else None, 'pct': pct['value'] if pct else None,

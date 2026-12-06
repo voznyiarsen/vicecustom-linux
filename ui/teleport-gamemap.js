@@ -7,10 +7,12 @@
 // and parks, and the building blocks at six heights, as shapes filed by 1 km square; the roads come from world.bin.
 // Nothing in it is a game picture: it is all drawn here from shapes made from the game's height data.
 //
-// createGameMap(host, D, opts) with opts.view 'game2d' (flat, top down: a canvas drawn in tiles, sharp at any zoom) or
+// createGameMap(host, D, opts) with opts.view 'game2d' (flat, top down: a canvas drawn in tiles, sharp at any zoom),
+// 'dark' (the same, in a calm dark palette: the Teleport tab's default since 1.53.0, under the places from GTAVIMap) or
 // 'game3d' (three.js: the same drawing as the ground, the blocks raised a little, a tilted camera). It returns the
 // same controller as teleport-map.js's createMap: {mode, setMarker, setNow, setSpots, view, zoom, centre, keepInView,
-// step, where, resize, dispose}.
+// step, where, project, redraw, resize, dispose}. opts.onFrame() runs after each drawing (the places are drawn then) and
+// opts.onTap(px, py) first on a click or tap: true means it was a place and the map does nothing more.
 
 import {shell, keys, clicks, groundBounds, reduceMotion} from './teleport-map.js';
 
@@ -82,6 +84,13 @@ export const PAL = {
   park: '#68ad85', block: '#a5b6cc', blockEdge: '#8a9db8', roof: ['#b4c3d6', '#adbdd2', '#a6b7cd', '#9fb1c9', '#99acc5', '#93a7c1'],
   wall: '#8497b3',
 };
+// the dark palette ('dark' view): night-blue water, slate land, muted parks and blocks, quiet roads with amber highways
+export const PAL_DARK = {
+  deep: '#0a1322', depth: ['#0c1728', '#0e1b2e', '#101f34', '#12233a', '#142740', '#172c47', '#1a324f'], land: '#1c212d', sand: '#252a33', wild: '#1a2723',
+  park: '#1d3529', block: '#272e3d', blockEdge: '#323a4c',
+  roads: {track: {fill: '#343a46'}, rail: {fill: '#4a5060'}, minor: {fill: '#2e3442', edge: null}, street: {fill: '#384052', edge: null},
+    main: {fill: '#4a536b', edge: '#151923'}, motorway: {fill: '#86703f', edge: '#2a2519'}},
+};
 // roads: metres wide, the fewest CSS pixels, the fill, the outline, shown up to this many metres a pixel, dashed
 const RS = {
   track: {w: 3, px: 0.8, fill: '#e6e0cf', far: 5, dash: [6, 5]},
@@ -91,6 +100,7 @@ const RS = {
   main: {w: 10, px: 1.5, fill: '#f7f8f9', edge: '#a4adb8', far: 30},
   motorway: {w: 12, px: 2.2, fill: '#efe3a8', edge: '#b8a868', far: Infinity},
 };
+const PAL_LIGHT = PAL;
 const ROAD_ORDER = ['track', 'rail', 'minor', 'street', 'main', 'motorway'];
 const PAD = 24;                                            // metres a chunk's area shapes reach past its square
 
@@ -153,6 +163,7 @@ function roadPath(s) {
 // Draws the map into ctx: the world box from x0 (west) and y1 (north), mpp metres a canvas pixel, w x h pixels; px:
 // canvas pixels to a CSS pixel (the fewest-pixel widths). opt.blocks false leaves the buildings out (3D raises them).
 export function drawRegion(ctx, G, x0, y1, mpp, w, h, px = 1, opt = {}) {
+  const PAL = opt.pal || PAL_LIGHT;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = PAL.deep;
   ctx.fillRect(0, 0, w, h);
@@ -179,7 +190,7 @@ export function drawRegion(ctx, G, x0, y1, mpp, w, h, px = 1, opt = {}) {
   // the roads: every outline, then every fill, the minor ones first, so crossings join
   const shown = ROAD_ORDER.filter(k => one <= RS[k].far && G.roads[k]?.length);
   for (const pass of ['edge', 'fill']) for (const k of shown) {
-    const st = RS[k];
+    const st = PAL.roads ? {...RS[k], ...PAL.roads[k]} : RS[k];
     if (pass === 'edge' && !st.edge) continue;
     const wFill = Math.max(st.w, st.px * one), wEdge = wFill + Math.max(2.2, 1.3 * one);
     ctx.lineWidth = pass === 'edge' ? wEdge : wFill;
@@ -249,7 +260,7 @@ const put = (e, x, y) => { e.style.transform = `translate(${x.toFixed(1)}px, ${y
 
 export async function createGameMap(host, D, opts = {}) {
   const G = await loadGameMap(D);
-  return opts.view === 'game3d' ? create3d(host, D, G, opts) : create2d(host, D, G, opts);
+  return opts.view === 'game3d' ? create3d(host, D, G, opts) : create2d(host, D, G, opts, opts.view === 'dark' ? PAL_DARK : null);
 }
 
 // -------------------------------------------------------------------------------------------------------------- 2D
@@ -258,10 +269,11 @@ export async function createGameMap(host, D, opts = {}) {
 // copying pictures. Until a tile is ready, the nearest coarser one stands in, scaled.
 const TS = 256, ZMIN = -3, ZMAX = 6;
 const keep = dpr => (dpr > 1.5 ? 64 : 160);              // tiles kept (a quarter or a whole megabyte each)
-function create2d(host, D, G, opts) {
-  const B = groundBounds(D.ground);
+function create2d(host, D, G, opts, pal = null) {
+  const B = groundBounds(D.ground), deep = (pal || PAL).deep;
   const {el, surface, tags} = shell(host, opts, opts.label || {role: 'map', name: 'Map'});
   el.classList.add('is-game');
+  if (pal) el.classList.add('is-dark');
   const canvas = document.createElement('canvas');
   canvas.className = 'tpm-canvas';
   surface.append(canvas);
@@ -282,7 +294,7 @@ function create2d(host, D, G, opts) {
   function makeTile(z, tx, ty) {
     const size = TS * 2 ** z, n = Math.round(TS * dpr), c = document.createElement('canvas');
     c.width = c.height = n;
-    drawRegion(c.getContext('2d'), G, tx * size, -ty * size, size / n, n, n, n / TS);
+    drawRegion(c.getContext('2d'), G, tx * size, -ty * size, size / n, n, n, n / TS, {pal});
     tiles.set(z + '/' + tx + '/' + ty, {c, used: performance.now()});
     if (tiles.size > keep(dpr)) {                         // the longest unused go
       const old = [...tiles.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, tiles.size - keep(dpr));
@@ -294,7 +306,7 @@ function create2d(host, D, G, opts) {
     if (!w || !h || disposed) return;
     const z = level(), size = TS * 2 ** z;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = PAL.deep;
+    ctx.fillStyle = deep;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const tx0 = Math.floor((cx - w / 2 * k) / size), tx1 = Math.floor((cx + w / 2 * k) / size);
@@ -327,6 +339,7 @@ function create2d(host, D, G, opts) {
     M.now.hidden = !now; if (now) put(M.now, ...toScreen(now.x, now.y));
     spotEls.forEach((e, i) => put(e, ...toScreen(spots[i].x, spots[i].y)));
     layoutNames(labels, k, w, h, toScreen);
+    opts.onFrame?.();
   }
   const request = () => { if (!frame && !disposed) frame = requestAnimationFrame(draw); };
   const fitK = () => Math.max((B.x[1] - B.x[0]) / (w || 1), (B.y[1] - B.y[0]) / (h || 1)) * 0.92;
@@ -391,6 +404,7 @@ function create2d(host, D, G, opts) {
   }, {passive: false});
   clicks(surface, e => {
     const r = surface.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    if (opts.onTap?.(px, py, e.pointerType)) return;
     let best = null, bd = 14;
     spots.forEach(s => { const [sx, sy] = toScreen(s.x, s.y), d = Math.hypot(sx - px, sy - py); if (d < bd) { bd = d; best = s; } });
     if (best) { opts.onSpot?.(best.id); return; }
@@ -398,7 +412,9 @@ function create2d(host, D, G, opts) {
     opts.onPick?.(p.x, p.y);
   });
   const ctl = {
-    mode: 'game2d', el, surface,
+    mode: pal ? 'dark' : 'game2d', el, surface,
+    project: (x, y) => toScreen(x, y),
+    redraw: () => request(),
     setMarker(m) { marker = m; request(); },
     setNow(p) { now = p; request(); },
     setSpots(list) { spots = list || []; spotEls = M.spots(spots); request(); },
@@ -579,6 +595,7 @@ async function create3d(host, D, G, opts) {
     M.now.hidden = !now; if (now) at(M.now, now.x, now.y);
     spotEls.forEach((e, i) => at(e, spots[i].x, spots[i].y));
     layoutNames(labels, d / Math.max(1, h) * 1.15, w, h, toScreen);
+    opts.onFrame?.();
   }
   const request = () => { if (!frame && !disposed) frame = requestAnimationFrame(render); };
   controls.addEventListener('change', () => { clampTarget(); request(); });
@@ -618,6 +635,8 @@ async function create3d(host, D, G, opts) {
   const fitDist = () => Math.min(controls.maxDistance, spanToDist(Math.max((B.x[1] - B.x[0]) * Math.max(1, (h || 1) / (w || 1)), (B.y[1] - B.y[0]) * 0.92)) * 0.9);
   const ctl = {
     mode: 'game3d', el, surface,
+    project: (x, y) => toScreen(x, y),
+    redraw: () => request(),
     setMarker(m) { marker = m; request(); },
     setNow(p) { now = p; request(); },
     setSpots(list) { spots = list || []; spotEls = M.spots(spots); request(); },
@@ -655,6 +674,7 @@ async function create3d(host, D, G, opts) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
   clicks(renderer.domElement, e => {
     const r = renderer.domElement.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    if (opts.onTap?.(px, py, e.pointerType)) return;
     let best = null, bd = 14;
     for (const s of spots) {
       const [sx, sy] = toScreen(s.x, s.y);
