@@ -13416,7 +13416,7 @@
     const big = job.kind === 'patch' && job.status === 'error' && tooBig(job.error?.code) ? (s.file === AUTOSAVE ? autosaveNote(s.file) : '')
       : z?.limit && z.add && z.size > z.limit ? `<div class="job-line"><span class="risk danger">${sign('danger')}${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take.`)}</span></div>${autosaveNote(s.file)}` : '';
     const auto = s.file === AUTOSAVE && !st.localEdit && !big ? autosaveWarn('save') : '';     // 1.52.0: edits to it are easy to lose
-    const localLine = gate ? '' : localErrLine(S.localError);     // the gate shows as a problem card; anything else refused before a job ran shows here
+    const localLine = localErrLine(gate ? null : S.localError);     // the gate shows as a problem card; anything else refused before a job ran shows here
     const full = html + localLine + jobLine + big + auto + (S.copyOpen ? copyPanel(st, s) : '') + review;
     if (pendingEl.dataset.html !== full) {
       pendingEl.innerHTML = full; pendingEl.dataset.html = full;

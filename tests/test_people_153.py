@@ -62,7 +62,9 @@ class PeopleSections(unittest.TestCase):
         self.assertIn('TODO(pb-)', JS)
         self.assertIn('data-pb-hook', JS)
         weight = between('  function weightField(L, key, dl) {', '  // the length of the four bars')
-        self.assertIn('pp3Problem(`This save holds a weight past the ${top + 1} levels the game writes.`', weight)
+        # 1.53.0 body fix (body-153): weight is 1 to 4 again and a stuck body gets Repair body after an edit
+        self.assertIn('data-what="weight"', weight)
+        self.assertIn('function bodyField(L, key, dl)', JS)
         stats = between('  function panelStats(s, d) {', '  // Max all: every stat below')
         self.assertIn("pp3Problem('Raising a trophy counter", stats)
         self.assertIn('pp3Check(el)', JS)                                # a number a field won't take: why, under it

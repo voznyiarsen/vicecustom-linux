@@ -72,7 +72,8 @@ class Completion(unittest.TestCase):
     def test_css_block_last(self):
         start = CSS.index('/* ==== 1.53.0 redesign: Completion and Trophies (rd3-completion, prefix cp3-)')
         block = CSS[start:CSS.index('/* ==== end of the Completion and Trophies redesign (cp3-) ==== */')]
-        self.assertTrue(CSS.rstrip().endswith('/* ==== end of the Completion and Trophies redesign (cp3-) ==== */'))
+        # the other rd3 blocks follow it once the sections are merged (rd3-all); it stays one marked block
+        self.assertEqual(CSS.count('/* ==== end of the Completion and Trophies redesign (cp3-) ==== */'), 1)
         for sel in re.findall(r'(?m)^\s*([.#][\w-]+)', block):
             if sel.startswith('.'):
                 self.assertTrue(sel.startswith(('.cp3-', '.comp-summary', '.btn', '.more-opts')), sel)
