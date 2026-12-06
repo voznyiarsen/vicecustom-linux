@@ -4372,5 +4372,7 @@
 "{0} of {1} of its record lists isn’t in this save yet.": "{0} de sus {1} listas de resultados aún no está en esta partida.",
 "{0} of {1} of its record lists aren’t in this save yet.": "{0} de sus {1} listas de resultados aún no están en esta partida.",
 "The game makes each one when you first open that race series or range.": "El juego crea cada una la primera vez que abres esa serie de carreras o ese campo de tiro.",
-"Open them in the game, save, download again and use Apply again.": "Ábrelas en el juego, guarda, descarga de nuevo y usa Aplicar de nuevo."
+"Open them in the game, save, download again and use Apply again.": "Ábrelas en el juego, guarda, descarga de nuevo y usa Aplicar de nuevo.",
+"None of the saves in this download could be read, even after asking GarlicSaves and Save Garage’s backup service to decrypt them. The saves on your PS5 are fine. Wait a few minutes, then download again.": "No se pudo leer ninguna de las partidas de esta descarga, ni siquiera después de pedir a GarlicSaves y al servicio de respaldo de Save Garage que las descifraran. Las partidas de tu PS5 están bien. Espera unos minutos y vuelve a descargarlas.",
+"No readable copy of this save came back, even after asking GarlicSaves and Save Garage’s backup service. The save on your PS5 is fine. Wait a few minutes, then try again.": "No llegó ninguna copia legible de esta partida, ni siquiera tras pedirla a GarlicSaves y al servicio de respaldo de Save Garage. La partida de tu PS5 está bien. Espera unos minutos y vuelve a intentarlo."
 }

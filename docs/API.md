@@ -89,7 +89,9 @@ each try writes to a path of its own and only the winner's is moved into place; 
 job is left in its queue, as there is no way to call it back, and its result is never downloaded; the relay request is
 cut) and what it wrote is removed. When GarlicSaves fails in a way that isn't about the save or the sign-in (a rate
 limit, 5xx, no answer, a 20-minute timeout, a result that isn't a save image, or the worker's CoW step), the backup does
-the job with its usual patience; after a hedge that found it busy, it gets that one more try. A refusal (400, 401/403)
+the job with its usual patience. So does a decrypted copy that isn't a readable save (1.52.0: no JSAV save file, or no
+`param.sfo`), which the backup is asked for at once instead of GarlicSaves again, and a copy that fails the re-sign
+check's decrypt; after a hedge that found it busy, it gets that one more try. A refusal (400, 401/403)
 ends the job without the backup. One backup request at a time goes out from one installation. If a hedge did the job
 while GarlicSaves still had it queued, the next jobs in the 120 seconds after go to the backup first, and to GarlicSaves
 too after 30 seconds or at once if the backup fails. A busy (503) or rate-limited (429) answer, or none, to a hedge holds
@@ -832,9 +834,13 @@ The other codes are `not_paired`, `not_signed_in`, `garlic_unreachable`, `consol
 `no_story_slot`.
 
 Each story save is decrypted and checked: a copy that isn't a JSAV save (GarlicSaves has sent back damaged copies now and
-then, GitHub issue #11) is asked for again, up to three decrypts in all. A save that still can't be read is left out and
+then, GitHub issue #11) is asked for again, up to three decrypts in all. With the backup service on (or a worker of the
+user's own), a damaged copy from GarlicSaves goes to it at once, the job log says "GarlicSaves sent back a damaged copy
+(...), so Save Garage's backup service is decrypting it", and `job.backup` gets `"decrypt"` when its copy is used; when
+its copy is damaged too, the save is left out without asking again (1.52.0). A save that still can't be read is left out and
 listed in `state.skipped` (`why` is `damaged`, or `layout` for a JSAV save the reader can't follow); its file goes back
-to the PS5 unchanged. When no story save can be read the download ends with `decrypt_bad` (a damaged copy among them) or
+to the PS5 unchanged. When no story save can be read the download ends with `decrypt_bad` (a damaged copy among them),
+`decrypt_bad_backup` (1.52.0: the same, and Save Garage's backup service sent back a damaged copy too) or
 `save_layout_changed`. While sending back, a PS5 that asked for its data over IPv6 (a console that sends `01000000` at
 bytes 52-55 of its power request, issue #7) when the computer's network adapter for it has no link-local IPv6 address
 sets `job.hint` to `{"code": "local_ipv6", "adapter": "<adapter name, or empty>", "platform": "win32" | "darwin" | "linux"}`
@@ -1901,7 +1907,8 @@ opened this way.
 
 Errors, HTTP 409 or a job's `error.code`: `enc_not_image`, `enc_bad_name` (renamed, so the save can't be told),
 `enc_decrypted` (a decrypted save: Open a save file takes it), `enc_none`, `enc_too_big`, `enc_two_copies`,
-`enc_no_upload`, `enc_decrypt_bad`, `save_layout_changed`, `enc_no_keystone`, `enc_no_sfo`, `enc_no_template`,
+`enc_no_upload`, `enc_decrypt_bad`, `enc_decrypt_bad_backup` (1.52.0: the backup service's copy was damaged too),
+`save_layout_changed`, `enc_no_keystone`, `enc_no_sfo`, `enc_no_template`,
 `enc_no_layout`, `enc_bad_template`, `enc_bad_sfo`, `enc_no_account`, `enc_bad_account`, `enc_bad_checksum`,
 `enc_size_changed`, `enc_bad_layout`, `enc_cow_layout`, `enc_cow_failed`, `enc_bad_result`, `save_autosave_too_big`, `enc_not_open`, `enc_no_export`, `not_signed_in`, `selection_changed`,
 `bad_slot`, `busy`, and the GarlicSaves codes of a download's decrypt.
