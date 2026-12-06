@@ -55,7 +55,7 @@ The whole app state, polled about once a second by the UI.
   "job": {"id": 3, "kind": "download", "status": "running", "stage": "need_power", "needPower": true,
           "progress": {"files": 2, "total": 5} | null, "hint": null, "error": null, "wait": null, "log": [], "backup": [],
           "crypto": {}},
-  "skipped": [{"file": "sdimg_SAVEDATASARC0003", "subtitle": "Mission name", "why": "damaged", "savedAt": "2026-11-23T16:50:01Z" | null}],   // story saves left out: "damaged" or "layout"
+  "skipped": [{"file": "sdimg_SAVEDATASARC0003", "subtitle": "Mission name", "why": "damaged", "savedAt": "2026-11-23T16:50:01Z" | null}],   // story saves left out: "damaged", "decrypt", "layout" or "empty" (1.53.0)
   "users": [{"id": "1447854d", "name": "Name"}],   // the users of the PS5 the session came from (its transfer data)
   "fileCount": 11,                                    // saves of the downloaded account, all of which go back to the PS5
   "version": "1.52.0",
@@ -918,9 +918,14 @@ user's own), a damaged copy from GarlicSaves goes to it at once, the job log say
 (...), so Save Garage's backup service is decrypting it", and `job.backup` gets `"decrypt"` when its copy is used; when
 its copy is damaged too, the save is left out without asking again (1.52.0). A save that still can't be read is left out and
 listed in `state.skipped` (`why` is `damaged`, or `layout` for a JSAV save the reader can't follow); its file goes back
-to the PS5 unchanged. When no story save can be read the download ends with `decrypt_bad` (a damaged copy among them),
-`decrypt_bad_backup` (1.52.0: the same, and Save Garage's backup service sent back a damaged copy too) or
-`save_layout_changed`. While sending back, a PS5 that asked for its data over IPv6 (a console that sends `01000000` at
+to the PS5 unchanged. A copy whose save file starts with zeros where the game's save header goes (the first 0x170
+bytes), with no save of the game's in its chives.dat either, is a good copy of a slot the game hasn't saved anything in
+yet (1.53.0, GitHub #157): the Autosave's memory.dat is a fixed 2 MiB file of zeros until the game's first Autosave, and
+a PS5 account that opened GTA VI without saving has only that. It isn't asked for again or from the backup; it is left
+out with `why` `empty`, and an already decrypted one isn't decrypted again on a retry. When no story save can be read
+the download ends with `decrypt_bad` (a damaged copy among them), `decrypt_bad_backup` (1.52.0: the same, and Save
+Garage's backup service sent back a damaged copy too), `decrypt_failed`, `save_layout_changed` or, when every story save
+is empty, `story_slots_empty` (1.53.0). An encrypted save opened on its own that is empty ends with `enc_save_empty`. While sending back, a PS5 that asked for its data over IPv6 (a console that sends `01000000` at
 bytes 52-55 of its power request, issue #7) when the computer's network adapter for it has no link-local IPv6 address
 sets `job.hint` to `{"code": "local_ipv6", "adapter": "<adapter name, or empty>", "platform": "win32" | "darwin" | "linux"}`
 (pull request #14); the job keeps waiting (stage `waiting_console`), and the next connection from the PS5 clears it.

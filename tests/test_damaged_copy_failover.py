@@ -20,11 +20,12 @@ import garlic
 from test_retry_decrypt import CONSOLE, make_download_session, make_jsav, make_sfo, write_decrypted_slot
 
 AUTO = 'sdimg_sce_sdmemory'
+DAMAGED = b'ASAV' + bytes(4092)          # issue #11: the game's container back instead of its JSAV (1.53.0: zeros are an empty slot)
 SERVICE = "Save Garage's backup service"
 
 
 def write_copy(dest, name, good, account_hex='0102030405060708'):
-    write_decrypted_slot(dest, name, make_jsav() if good else b'\0' * 4096)
+    write_decrypted_slot(dest, name, make_jsav() if good else DAMAGED)
     (dest / 'sce_sys' / 'param.sfo').write_bytes(make_sfo(account_hex=account_hex))
     return str(dest)
 
@@ -101,8 +102,8 @@ class DownloadDecrypt(Base):
         self.assertEqual(g.calls, [('decrypt', AUTO)])                      # not asked again: the backup at once
         self.assertEqual(b.calls, [('decrypt', AUTO)])
         self.assertEqual(self.job['backup'], ['decrypt'])                   # the page says the backup helped
-        self.assertIn("GarlicSaves sent back a damaged copy (its save file starts with b'\\x00\\x00\\x00\\x00', not "
-                      "JSAV), so Save Garage's backup service is decrypting it", self.text())
+        self.assertIn("GarlicSaves sent back a damaged copy (its save file starts with b'ASAV', not JSAV), so Save "
+                      "Garage's backup service is decrypting it", self.text())
         dec = Path(slots[0]['dir'])
         self.assertEqual((dec / 'memory.dat').read_bytes()[:4], b'JSAV')
         self.assertEqual(sorted(p.name for p in dec.parent.iterdir()), [AUTO])     # no try's folder left behind
