@@ -2571,8 +2571,8 @@
     else if (FW.result === 'disabled') out.push('<div class="callout info" role="status">The block rules were turned off. Start pairing again.</div>');
     else if (FW.result === 'cancelled') out.push('<div class="callout" role="status">Nothing was changed, because Windows’ permission prompt was declined.</div>');
     else if (FW.result === 'failed') out.push(problemCard({pb: true, code: 'firewall_failed', tone: 'bad', title: 'The firewall rules couldn’t be added',
-    else if (FW.result === 'disable_failed') out.push('<div class="callout danger" role="alert">Save Garage couldn’t turn off the block rules. Turn them off by hand in wf.msc, as shown above, then check again.</div>');
         why: 'Windows didn’t let Save Garage add its two rules.', steps: ['Open Help, Connecting and pairing.', 'Add the rule by hand, as it shows.', 'Start pairing again.'], help: ['connect', 'ce-112025']}, {level: 3}));
+    else if (FW.result === 'disable_failed') out.push('<div class="callout danger" role="alert">Save Garage couldn’t turn off the block rules. Turn them off by hand in wf.msc, as shown above, then check again.</div>');
     if (f.public?.length) out.push(problemCard({pb: true, code: 'firewall_public', tone: 'warn', title: 'This computer’s network is set to Public',
         why: 'Windows Firewall treats a Public network as untrusted, so rules for private networks don’t apply to it.',
         steps: ['If this is your home network, open Settings, then Network & internet.', 'Choose Wi-Fi or Ethernet, then pick your network.', 'Set Network profile type to Private.', 'Start pairing again.'],
