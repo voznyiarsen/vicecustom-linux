@@ -3731,6 +3731,12 @@ details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); 
   .pp3-adv { padding: var(--sg-space-4); }
   .pp3-stat, .pp3-item { grid-template-columns: minmax(0, 1fr); padding: var(--sg-space-4); }
   .pp3-stat-vals, .pp3-val { justify-content: flex-start; }
+  /* Lucia, Jason and the total side by side, so a stat stays one short card */
+  .pp3-stat-vals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sg-space-3) var(--sg-space-2); align-items: stretch; }
+  .pp3-stat-vals .cell.narrow input[type="number"] { width: 100%; }
+  .pp3-stat-vals .cell > label, .pp3-stat-vals .cell .lbl { overflow-wrap: anywhere; }
+  .pp3-stat-vals .cell { grid-template-rows: 1fr auto auto; }
+  .pp3-stat-vals .cell > label, .pp3-stat-vals .cell > .lbl { align-self: end; }
   .pp3-val .means, .pp3-val .means-own { text-align: start; }
   .pp3-jump { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--sg-gutter)); padding: 2px var(--sg-gutter); scrollbar-width: none; }
   .pp3-jump a { flex: none; min-height: var(--sg-control-h); }
