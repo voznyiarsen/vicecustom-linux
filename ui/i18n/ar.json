@@ -3347,6 +3347,8 @@
 "Built from the game’s own outfit data. Not tested on a PS5 yet.": "مبني من بيانات أزياء اللعبة نفسها. لم يُختبر على PS5 بعد.",
 "(bunny pyjamas)": "(بيجامة الأرنب)",
 "Game outfit data": "بيانات أزياء اللعبة",
+"Game item list": "قائمة عناصر اللعبة",
+"In the game’s own item list, but never seen in a save: the game may drop it. Not tested on a PS5, and left out of the bulk unlocks.": "موجود في قائمة عناصر اللعبة نفسها، لكنه لم يظهر قط في أي حفظ: قد تزيله اللعبة. لم يُختبر على PS5، ومستبعد من فتح العناصر دفعة واحدة.",
 "Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "يُلبس في أحد أزياء اللعبة نفسها، لكنه لم يُرَ قط كقطعة في خزانة الملابس في أي حفظ: قد تحذفه اللعبة. لم يُختبر على PS5.",
 "A named spot": "مكان مُسمّى",
 "A save made during a mission may put them back where the mission needs them.": "الحفظ الذي صُنع أثناء مهمة قد يعيدهم إلى حيث تحتاجهم المهمة.",

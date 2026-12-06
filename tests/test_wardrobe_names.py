@@ -10,6 +10,8 @@ import unittest
 
 import synth  # noqa: F401  (puts engine/ on the path)
 import gamenames as GA
+import gamewardrobeitems as GW
+import items
 import garmentnames as GN
 import hairdata
 import itemcatalog as IC
@@ -24,16 +26,13 @@ WARDROBE = [e for e in IC.ITEMS if e['k'] not in GEAR]
 PIECES = sorted({g for o in D.OUTFITS for g, _ in o['kits']})
 RAW = re.compile(r'(^|\s)(0x)?[0-9a-fA-F]{8}($|\s)|garment_|groom_|cosmetic_s01_|phone_mod_|\bunknown\b', re.I)
 
-# Items the game's item database holds with no name link at all (no relation to a text label), so the game has no name
-# for them: only the kind is known, and the page lists them after the named ones with their hash to tell them apart.
-KIND_ONLY = {
-    '1b3fcbdd': 'makeup from an edited save, no name link in the item database',
-    '5549e0bc': 'makeup from an edited save, no name link in the item database',
-    '8d8ecee5': 'makeup from an edited save, no name link in the item database',
-    '9f50f269': 'makeup from an edited save, no name link in the item database',
-    '176b1b7d': 'phone wallpaper (an award), no name link in the item database',
-    'ac16f4d6': 'phone wallpaper (an award), no name link in the item database',
-    'e78d82f5': 'underwear from an edited save, not in the item database, no internal name or model known',
+# Items the game names nowhere (in its item database with no link to a text label, no internal name, no award text):
+# Save Garage's own plain description (src 'described', 1.52.0; they read as only their kind before).
+DESCRIBED = {
+    '1b3fcbdd': 'makeup from an edited save', '5549e0bc': 'makeup from an edited save',
+    '8d8ecee5': 'makeup from an edited save', '9f50f269': 'makeup from an edited save',
+    '176b1b7d': 'phone wallpaper an award gives', 'ac16f4d6': 'phone wallpaper an award gives',
+    'e78d82f5': 'underwear from an edited save',
 }
 # Bundled saved outfits under the game's generic "Outfit" name (cbe62f7c), the name the game gives an outfit a player
 # saves: the game's own name for them, which the page numbers ("Outfit 1").
@@ -55,11 +54,14 @@ class Garments(unittest.TestCase):
                 self.assertNotRegex(GN.label(h), RAW)
                 self.assertNotIn('—', GN.label(h))
 
-    def test_only_the_allowlist_is_known_by_its_kind_alone(self):
+    def test_nothing_is_known_by_its_kind_alone(self):
         kind = {e['id'] for e in WARDROBE if GN.parts(e['id'])[4] == 'kind'} | {g for g in PIECES if GN.parts(g)[4] == 'kind'}
-        self.assertEqual(kind, set(KIND_ONLY))
-        for h in KIND_ONLY:
-            self.assertIsNone(game_name(h), h)                      # the game has no name for it: nothing to show
+        self.assertEqual(kind, set())
+        described = {e['id'] for e in WARDROBE if GN.parts(e['id'])[4] == 'described'}
+        self.assertEqual(described, set(DESCRIBED))
+        for h in DESCRIBED:
+            self.assertIsNone(game_name(h), h)                      # the game has no name for it
+            self.assertIn('no name in the game', GN.parts(h)[0])
 
     def test_the_games_name_wins_wherever_it_has_one(self):
         for h in [e['id'] for e in WARDROBE] + PIECES:
@@ -89,8 +91,51 @@ class Garments(unittest.TestCase):
 
     def test_counts(self):
         game = sum(1 for e in WARDROBE if GN.parts(e['id'])[4] == 'game')
-        self.assertGreaterEqual(game, 4542)
+        self.assertGreaterEqual(game, 5112)
         self.assertGreaterEqual(sum(1 for g in PIECES if GN.parts(g)[4] in ('game', 'model')), 72)
+
+
+GAME = pathlib.Path('/home/helm/sandbox/gamefiles')
+CATALOG = GAME / 'work' / 'itemdb' / 'catalog_sp.zmt'
+TEXT = GAME / 'out' / 'text' / 'data.rpf' / 'data' / 'lang' / 'american_final.rpf'
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+class Complete(unittest.TestCase):
+    """1.52.0: every garment and cosmetic in the game's item database is in the catalogue or named as not offered."""
+    def test_every_game_wardrobe_item_is_in_the_catalogue_or_not_offered(self):
+        cat = {e['id'] for e in IC.ITEMS}
+        missing = sorted(h for h in GW.GAME_ITEMS if h not in cat and h not in GW.NOT_OFFERED)
+        self.assertEqual(missing, [])
+        self.assertEqual(set(GW.NOT_OFFERED) & cat, set())
+        self.assertGreater(len(GW.GAME_ITEMS), 6000)
+
+    def test_not_offered_items_have_a_reason_and_a_name_where_the_game_has_one(self):
+        for h, (name, kind, who, why) in GW.NOT_OFFERED.items():
+            self.assertIn(kind, ('garment', 'cosmetic'))
+            self.assertTrue(why and '\u2014' not in why, h)
+            if name:
+                self.assertNotRegex(name, RAW)
+            else:
+                self.assertEqual(why, "no name in the game's text", h)
+
+    def test_item_database_rows_are_offered_one_at_a_time(self):
+        rows = [e for e in IC.ITEMS if 'itemdb' in e['tg']]
+        self.assertGreater(len(rows), 500)
+        for e in rows:
+            self.assertEqual(e['tg'], ['itemdb'])
+            self.assertIn(e['c'], ('L', 'J'))
+            self.assertEqual(GN.parts(e['id'])[4], 'game', e['id'])           # every one has the game's name
+        for who in ('lucia', 'jason'):
+            self.assertFalse({e['id'] for e in rows} & set(items.clothing_ids(who)))    # not in the bulk unlocks
+        self.assertIn('itemdb', IC.TAGS)
+
+    @unittest.skipUnless(CATALOG.exists() and TEXT.exists(), "the owner's game files are not on this machine")
+    def test_the_generator_finds_nothing_new(self):
+        import subprocess
+        r = subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'gen_itemdbwardrobe.py'), '--catalog', str(CATALOG),
+                            '--text', str(TEXT), '--check'], capture_output=True, text=True, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 class Outfits(unittest.TestCase):

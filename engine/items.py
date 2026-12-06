@@ -139,7 +139,7 @@ def clothing_ids(who, story=True, watches=True):
     UnlocksMarkedNew only drives the "new" badge."""
     code = WHO_CODE[who]
     return [e['id'] for e in itemcatalog.ITEMS if e['l'] == 4 and code in e['c'] and (story or 'story' not in e['tg'])
-            and (watches or 'watch' not in e['tg'])]
+            and (watches or 'watch' not in e['tg']) and 'itemdb' not in e['tg']]   # 1.52.0: untested item database rows: one at a time
 
 
 def clothing_choice(who=None, story=True, watches=True):

@@ -29,7 +29,8 @@ class Data(unittest.TestCase):
                 self.assertEqual(e['l'], 4)                                            # the wardrobe list only
                 self.assertIn(code, e['c'])                                            # never the other sex's garment
                 self.assertIn(e['k'], ('clothing', 'piercing'))
-            self.assertEqual(len(ids), sum(1 for e in itemcatalog.ITEMS if e['l'] == 4 and code in e['c']))
+            self.assertEqual(len(ids), sum(1 for e in itemcatalog.ITEMS if e['l'] == 4 and code in e['c']
+                                           and 'itemdb' not in e['tg']))          # 1.52.0: untested rows, one at a time
 
     def test_outfit_garments_are_covered(self):
         # every catalogue garment an outfit holds is among the garments one unlock gives

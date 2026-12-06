@@ -3350,6 +3350,8 @@
 "Built from the game’s own outfit data. Not tested on a PS5 yet.": "根据游戏自带的服装数据构建。尚未在 PS5 上测试。",
 "(bunny pyjamas)": "(兔子睡衣)",
 "Game outfit data": "游戏服装数据",
+"Game item list": "游戏物品列表",
+"In the game’s own item list, but never seen in a save: the game may drop it. Not tested on a PS5, and left out of the bulk unlocks.": "在游戏自己的物品列表中，但从未在存档里出现过：游戏可能会将其移除。未在 PS5 上测试，也不包含在批量解锁中。",
 "Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "在游戏自带的某套服装中穿着，但从未在存档中作为衣柜物品出现过：游戏可能会删除它。未在 PS5 上测试。",
 "A named spot": "有名称的地点",
 "A save made during a mission may put them back where the mission needs them.": "在任务中保存的存档可能会把他们送回任务需要的地方。",

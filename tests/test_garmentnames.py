@@ -27,7 +27,7 @@ ENGINE = pathlib.Path(__file__).resolve().parents[1] / 'engine'
 GEAR = ('weapon', 'weapon_kit', 'attachment', 'camo', 'finish')
 WARDROBE = [e for e in IC.ITEMS if e['k'] not in GEAR]
 PIECES = sorted({g for o in D.OUTFITS for g, _ in o['kits']})
-SRC = ('game', 'model', 'colour', 'tested', 'shop', 'name', 'costume', 'search', 'kind')
+SRC = ('game', 'model', 'colour', 'described', 'tested', 'shop', 'name', 'costume', 'search', 'kind')
 # the only places that may read the table, all of them views for the page
 READERS = {'items.py': {'catalog'}, 'equip.py': {'resolve'}, 'outfiteditor.py': {'component'}, 'garments.py': {'build'},
            'hideoutwatches.py': {'read'}}     # 1.51.0: the watch names the hideout watch repair shows

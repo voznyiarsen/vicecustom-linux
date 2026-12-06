@@ -3347,6 +3347,8 @@
 "Built from the game’s own outfit data. Not tested on a PS5 yet.": "Собран из собственных данных о нарядах игры. Ещё не проверен на PS5.",
 "(bunny pyjamas)": "(пижама с кроликом)",
 "Game outfit data": "Данные нарядов игры",
+"Game item list": "Список предметов игры",
+"In the game’s own item list, but never seen in a save: the game may drop it. Not tested on a PS5, and left out of the bulk unlocks.": "Есть в собственном списке предметов игры, но ни разу не встречался в сохранении: игра может его убрать. Не проверено на PS5 и не входит в массовые разблокировки.",
 "Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "Носится в одном из собственных нарядов игры, но ни разу не встречался как предмет гардероба в сохранении: игра может его убрать. Не проверено на PS5.",
 "A named spot": "Именованное место",
 "A save made during a mission may put them back where the mission needs them.": "Сохранение, сделанное во время миссии, может вернуть их туда, где они нужны миссии.",

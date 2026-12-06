@@ -38,7 +38,8 @@ THE ORDER (the first source with a name wins)
               colour 2, variant 1; src costume): the internal name stays secondary (garments.py keeps it for search)
   5. costume  the costume-piece label of a3
   6. search   a2's joaat-checked internal name, made readable the same way
-  7. kind     the word for the item's kind ("Makeup", "Tattoo", "Costume piece")
+  7. described (1.52.0) Save Garage's own description of an item the game names nowhere (DESCRIBED)
+  8. kind     the word for the item's kind ("Makeup", "Tattoo", "Costume piece")
 A name is checked against its hash (joaat) before it is used; one that fails is skipped and printed.
 COLOURWAYS (1.52.0): an item whose name label has no text in the game but whose colour label has (gamenames.COLOURWAYS,
   "Black Satin") gets that colour in brackets after the words from 2 to 7 ("Dress trousers (Black Satin)"), src 'colour'.
@@ -89,6 +90,14 @@ EXTRA_WORDS = {
 FIT = {'short': 'short', 'medium': 'medium', 'long': 'long', 'straight': 'straight', 'wavy': 'wavy', 'braided': 'braided'}
 SIDE = {'lt': 'left', 'rt': 'right', 'lwr': 'lower', 'upr': 'upper', 'ctr': 'centre', 'bck': 'back', 'se': 'special edition'}
 PHONE_WORDS = {'case': 'Phone case', 'tint': 'Phone colour', 'ringtone': 'Ringtone', 'wallpaper': 'Wallpaper'}
+# 1.52.0: items the game has no name for at all (in the item database with no link to a text label, no internal name, no
+# award text): Save Garage's own plain description, numbered where several would read alike (src 'described')
+DESCRIBED = {
+    '1b3fcbdd': 'Makeup look 1 (no name in the game)', '5549e0bc': 'Makeup look 2 (no name in the game)',
+    '8d8ecee5': 'Makeup look 3 (no name in the game)', '9f50f269': 'Makeup look 4 (no name in the game)',
+    '176b1b7d': 'Award phone wallpaper (no name in the game)', 'ac16f4d6': 'Award phone wallpaper (no name in the game)',
+    'e78d82f5': 'Underwear piece (no name in the game)',
+}
 KINDS = {'clothing': 'Garment', 'piercing': 'Piercing', 'hair': 'Hairstyle', 'makeup': 'Makeup', 'tattoo': 'Tattoo',
          'nail_polish': 'Nail polish', 'toenail_polish': 'Toenail polish', 'grillz': 'Grillz', 'phone_case': 'Phone case',
          'phone_ringtone': 'Ringtone', 'phone_tint': 'Phone colour', 'phone_wallpaper': 'Wallpaper', 'costume': 'Costume piece'}
@@ -249,6 +258,8 @@ def build(research, parts_path=None):
             r = [a3[h]['name'], None, None, None, 'costume']
         elif found and pretty(found, words):
             r = pretty(found, words) + ['search']
+        elif h in DESCRIBED:
+            r = [DESCRIBED[h], None, None, None, 'described']
         else:
             r = [KINDS.get(e.get('k'), 'Garment') if e else KINDS['costume'], None, None, None, 'kind']
         if GA.colourway(h) and r[4] not in ('game', 'model'):
@@ -271,6 +282,7 @@ LABELS: item hash -> [words, style, colour, variant, src]. words: the name; styl
     game     the game's text: itemcatalog 't', or the game's item database (gamenames.py), the variant in brackets
     model    the game's name of the item's garment model, shared by every shop item of that model (1.52.0)
     colour   Save Garage's words for the garment and the game's name of its colour in brackets (1.52.0)
+    described Save Garage's description of an item the game names nowhere (1.52.0)
     tested   a garments.EVIDENCE label (seen on a PS5, or proven twice)
     shop     a shop name of medium confidence or more (the game's text dump, a public shop list), without the shop's
              colour words, which are a guess; the colour number is the internal name's

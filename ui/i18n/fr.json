@@ -3347,6 +3347,8 @@
 "Built from the game’s own outfit data. Not tested on a PS5 yet.": "Construite à partir des données de tenues du jeu lui-même. Pas encore testée sur une PS5.",
 "(bunny pyjamas)": "(pyjama lapin)",
 "Game outfit data": "Données de tenues du jeu",
+"Game item list": "Liste d’objets du jeu",
+"In the game’s own item list, but never seen in a save: the game may drop it. Not tested on a PS5, and left out of the bulk unlocks.": "Dans la liste d’objets du jeu, mais jamais vu dans une sauvegarde : le jeu peut le retirer. Non testé sur PS5 et exclu des déblocages groupés.",
 "Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "Porté dans une des tenues du jeu lui-même, mais jamais vu comme article de la garde-robe dans une sauvegarde : le jeu peut le retirer. Pas testé sur une PS5.",
 "A named spot": "Un lieu nommé",
 "A save made during a mission may put them back where the mission needs them.": "Une sauvegarde faite pendant une mission peut les remettre là où la mission a besoin d’eux.",
