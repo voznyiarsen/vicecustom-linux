@@ -3485,7 +3485,6 @@
 "Xbox cloud operation failed. Check the Xbox app account and try again.": "Falló la operación en la nube de Xbox. Comprueba la cuenta en la aplicación Xbox e inténtalo de nuevo.",
 "The backup directory could not be selected.": "No se pudo seleccionar la carpeta de copias.",
 "Runs on your own computer. Xbox saves are transferred through your Microsoft account’s cloud storage.": "Se ejecuta en tu ordenador. Las partidas de Xbox se transfieren mediante la nube de tu cuenta Microsoft.",
-"No local changes to upload.": "No hay cambios locales que enviar.",
 "Restore backup": "Restaurar copia",
 "Import prepared save": "Importar partida preparada",
 "Prepared save imported.": "Partida preparada importada.",
@@ -4075,7 +4074,6 @@
 "Details": "Detalles",
 "Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Lucia todavía no tiene esta prenda. Al guardar, también se añade a su vestuario para que el atuendo pueda usarla. Esto es experimental y aún no se ha probado en una PS5.",
 "Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Jason todavía no tiene esta prenda. Al guardar, también se añade a su vestuario para que el atuendo pueda usarla. Esto es experimental y aún no se ha probado en una PS5.",
-"You allowed pieces like this for this outfit. The game may hide the whole outfit, or drop the piece when the save loads.": "Has permitido prendas así en este atuendo. El juego puede ocultar todo el atuendo o quitar la prenda al cargar la partida.",
 "To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).": "Para guardarlo de todos modos, abre Opciones avanzadas debajo del atuendo y permite prendas así (experimental).",
 "Experimental options at the top of Wardrobe and gear can allow it anyway, at your own risk.": "Las Opciones experimentales arriba en Vestuario y equipo pueden permitirlo de todos modos, por tu cuenta y riesgo.",
 "Tap clothes to try them on. Nothing is changed until you save.": "Toca prendas para probártelas. No se cambia nada hasta que guardes.",
@@ -4747,5 +4745,9 @@
 "The game only changes the body when a level moves, so it stays stuck.": "El juego solo cambia el cuerpo cuando se mueve un nivel, así que se queda bloqueado.",
 "The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "La reparación los vuelve a escribir como lo hace el juego, con el nivel de fuerza que elijas, y mantiene el peso.",
 "Choosing a level writes it together with strength and the body value, the way the game does.": "Elegir un nivel lo escribe junto con la fuerza y el valor del cuerpo, como lo hace el juego.",
-"A weight at the top can’t go higher in the game.": "Un peso en el máximo no puede subir más en el juego."
+"A weight at the top can’t go higher in the game.": "Un peso en el máximo no puede subir más en el juego.",
+"Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.": "Aún no hay nada que enviar: no has cambiado nada en esta descarga. Abre el editor, haz tus cambios, elige Guardar los cambios en esta partida y luego Enviar a Xbox.",
+"Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.": "No hay nada nuevo que enviar: tu Xbox ya tiene estos cambios. Inicia GTA VI en la Xbox para cargarlos, o haz más cambios primero.",
+"Download Xbox saves first (step 3), then edit them.": "Primero descarga las partidas de Xbox (paso 3) y luego edítalas.",
+"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "Normalmente Save Garage rechazaría esta prenda. Se guarda de todos modos porque activaste una opción experimental para este atuendo en Opciones avanzadas. El juego puede ocultar todo el atuendo o quitar la prenda al cargar la partida."
 }

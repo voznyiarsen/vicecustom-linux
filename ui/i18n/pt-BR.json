@@ -3485,7 +3485,6 @@
 "Xbox cloud operation failed. Check the Xbox app account and try again.": "A operação na nuvem Xbox falhou. Verifique a conta no aplicativo Xbox e tente novamente.",
 "The backup directory could not be selected.": "Não foi possível selecionar a pasta de backups.",
 "Runs on your own computer. Xbox saves are transferred through your Microsoft account’s cloud storage.": "Executado no seu computador. Os salvamentos Xbox são transferidos pela nuvem da sua conta Microsoft.",
-"No local changes to upload.": "Nenhuma alteração local para enviar.",
 "Restore backup": "Restaurar backup",
 "Import prepared save": "Importar salvamento preparado",
 "Prepared save imported.": "Salvamento preparado importado.",
@@ -4075,7 +4074,6 @@
 "Details": "Detalhes",
 "Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "A Lucia ainda não tem esta peça. Salvar também a adiciona ao guarda-roupa dela, para que o traje possa usá-la. Isso é experimental e ainda não foi testado no PS5.",
 "Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "O Jason ainda não tem esta peça. Salvar também a adiciona ao guarda-roupa dele, para que o traje possa usá-la. Isso é experimental e ainda não foi testado no PS5.",
-"You allowed pieces like this for this outfit. The game may hide the whole outfit, or drop the piece when the save loads.": "Você permitiu peças assim neste traje. O jogo pode esconder o traje inteiro ou descartar a peça quando o save carregar.",
 "To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).": "Para salvar mesmo assim, abra Opções avançadas abaixo do traje e permita essas peças (experimental).",
 "Experimental options at the top of Wardrobe and gear can allow it anyway, at your own risk.": "As Opções experimentais no topo de Guarda-roupa e equipamento podem permitir isso mesmo assim, por sua conta e risco.",
 "Tap clothes to try them on. Nothing is changed until you save.": "Toque nas roupas para experimentá-las. Nada muda até você salvar.",
@@ -4747,5 +4745,9 @@
 "The game only changes the body when a level moves, so it stays stuck.": "O jogo só muda o corpo quando um nível se move, então ele fica travado.",
 "The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "O reparo os grava de volta como o jogo faz, no nível de força que você escolher, e mantém o peso.",
 "Choosing a level writes it together with strength and the body value, the way the game does.": "Escolher um nível o grava junto com a força e o valor do corpo, como o jogo faz.",
-"A weight at the top can’t go higher in the game.": "Um peso no máximo não pode subir mais no jogo."
+"A weight at the top can’t go higher in the game.": "Um peso no máximo não pode subir mais no jogo.",
+"Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.": "Nada para enviar ainda: você não alterou nada neste download. Abra o editor, faça suas alterações, escolha Salvar as alterações neste save e depois Enviar ao Xbox.",
+"Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.": "Nada novo para enviar: seu Xbox já tem essas alterações. Abra GTA VI no Xbox para carregá-las, ou faça mais alterações antes.",
+"Download Xbox saves first (step 3), then edit them.": "Baixe os salvamentos Xbox primeiro (etapa 3) e depois edite-os.",
+"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "Normalmente o Save Garage recusaria esta peça. Ela é salva mesmo assim porque você ativou uma opção experimental para este traje em Opções avançadas. O jogo pode esconder o traje inteiro ou descartar a peça quando o save carregar."
 }

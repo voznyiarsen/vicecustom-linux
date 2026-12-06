@@ -20,6 +20,9 @@ def gta_vi(name):
     return re.sub(r'[^a-z0-9]', '', name.casefold()) in {'grandtheftautovi', 'grandtheftauto6', 'gtavi', 'gta6'}
 
 
+# In an editor's session folder (1.53.0): the save each slot opened with, as the download held it (<slot>), and the sha256 of
+# what the editor last wrote into the download for it (<slot>.written), so an Undo puts the opened save back (prepare_edits)
+BASE_DIR = 'xbox-base'
 STAMP_RE = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}_[0-9]{6}')
 
 
@@ -53,6 +56,8 @@ class Controller:
         self.transfer = None
         self.restore_point = None
         self.restored = False
+        self.sent = False                       # this download is the cloud read back after a send (adopt)
+        self._pending = None                    # pending()'s answer, kept while the editable files stay as they are
         atexit.register(self.close)
         try:
             self.restore_last()
@@ -76,7 +81,8 @@ class Controller:
                     'restored': bool(self.batch and self.restored),
                     'editorActive': bool(self.batch and self.app.STATE.get('xboxCloudSession') == self.batch.name),
                     'keys': self.app.xbox_keys() is not None,
-                    'transfer': copy.deepcopy(self.transfer), 'canRestore': self.restore_point is not None}
+                    'transfer': copy.deepcopy(self.transfer), 'canRestore': self.restore_point is not None,
+                    'pending': len(self.pending()), 'sent': bool(self.batch and self.sent)}
 
     def broker_for(self, target=None):
         from .native_bridge import NativeBroker
@@ -90,7 +96,7 @@ class Controller:
         self.games = []
         self.batch = self.editor = self.exported = self.restore_point = self.transfer = None
         self.saves = []
-        self.restored = False
+        self.restored = self.sent = False
         self.app.stage('xbox_signing_in')
         broker = self.broker_for()
         try:
@@ -137,7 +143,7 @@ class Controller:
         w = workspaces.create(folder)
         self.batch, self.saves, self.editor = folder, self.story_saves(folder, b, w), None
         self.exported = self.transfer = self.restore_point = None
-        self.restored = False
+        self.restored = self.sent = False
         self.app.stage('xbox_downloaded')
 
     def story_saves(self, folder, b, w):
@@ -208,6 +214,7 @@ class Controller:
                 continue
             self.batch, self.saves, self.editor, self.restored = folder, saves, None, True
             self.exported = self.transfer = self.restore_point = None
+            self.sent = (folder / 'sent.json').is_file()
             return
 
     def leave_editor(self):
@@ -257,11 +264,21 @@ class Controller:
             slot.update(subtitle=save['title'], savedAt=save['savedAt'], percent=save['percent'],
                         xboxContainer=save['container'])
             slots.append(slot)
+            base = session / BASE_DIR
+            base.mkdir(exist_ok=True)
+            (base / save['slot']).write_bytes(safe_file(self.batch, save['dataPath']).read_bytes())
         self.app.STATE.update(slots=slots, fileCount=len(slots), xboxCloudSession=self.batch.name)
         self.editor = {k: self.app.STATE.get(k) for k in self.app.SESSION_FIELDS}
         self.app.stage('xbox_editor_ready')
 
     def prepare_edits(self):
+        """The editor's saved edits written into the download's editable files (each edited save encoded again, its
+        Save Game Header made from it), then every changed story pair checked. Returns the changed containers.
+        Since 1.53.0 this also runs each time the editor saves or undoes edits (sync), not only on Send to Xbox. Before,
+        edits saved in the editor stayed in its session until a send: closing or restarting Save Garage in between
+        (an update restart too) lost them, and Send to Xbox then said xbox_no_changes (Discord, 6 Dec 2026). A save
+        whose edits were undone gets back the save the editor opened (BASE_DIR), only while the download still holds
+        what the editor wrote for it: a prepared file put in the editable folder by hand stays."""
         if not self.batch:
             raise ToolError('xbox_no_download')
         X = self.app.xboxsave
@@ -270,12 +287,24 @@ class Controller:
         if context:
             for slot in context['slots']:
                 save = next(s for s in self.saves if s['container'] == slot['xboxContainer'])
-                if not slot['modified']:
+                data = safe_file(self.batch, save['dataPath'])
+                base = Path(context['session']) / BASE_DIR / slot['inner']
+                written = base.with_name(base.name + '.written')
+                if slot['modified']:
+                    raw = X.encode((Path(context['session']) / 'edited' / slot['inner']).read_bytes(),
+                                   safe_file(self.batch, save['original']).read_bytes(), keys, version=X.XBOX)
+                elif written.is_file() and base.is_file() and sha(data.read_bytes()) == written.read_text('ascii').strip():
+                    raw = base.read_bytes()             # the edits were undone: the save it opened with
+                else:
                     continue
-                raw = X.encode((Path(context['session']) / 'edited' / slot['inner']).read_bytes(),
-                               safe_file(self.batch, save['original']).read_bytes(), keys, version=X.XBOX)
-                safe_file(self.batch, save['dataPath']).write_bytes(raw)
-                safe_file(self.batch, save['headerPath']).write_bytes(X.save_game_header(raw))
+                if data.read_bytes() != raw:
+                    data.write_bytes(raw)
+                    safe_file(self.batch, save['headerPath']).write_bytes(X.save_game_header(raw))
+                if base.parent.is_dir():
+                    if slot['modified']:
+                        written.write_text(sha(raw), 'ascii')
+                    else:
+                        written.unlink(missing_ok=True)
         # The operations page also allows prepared ASAVs in the editable directory. Validate every changed
         # story pair, and refuse edits to unrecognised containers instead of sending arbitrary game data.
         changed = [c for c in workspaces.describe(self.batch) if c['changed']]
@@ -380,7 +409,8 @@ class Controller:
             else:
                 selected = self.prepare_edits()
                 if not selected:
-                    raise ToolError('xbox_no_changes')
+                    # xbox_sent_already: this download is the cloud read back after a send, and nothing changed since
+                    raise ToolError('xbox_sent_already' if self.sent else 'xbox_no_changes')
                 root = self.batch
             directory = self.root / 'transfers' / operation
             uploads.prepare(root, selected, 'restore' if restore else 'edited', directory)
@@ -390,6 +420,11 @@ class Controller:
                 raise ToolError('xbox_readback_failed')
             if not restore:
                 self.restore_point = (Path(journal['before']), selected)
+            try:
+                self.adopt(journal, restore)
+            except Exception as e:                  # the send itself is done and checked: only the next one needs a download
+                self.app.log('The download could not be updated to the saves just sent (%s). Download saves again before '
+                             'you send more edits.' % (getattr(e, 'detail', None) or str(e) or type(e).__name__))
             # Never permit a stale local snapshot to overwrite a newer cloud revision on the next send.
             self.transfer.update(status='verified')
             self.app.stage('xbox_restored' if restore else 'xbox_uploaded')
@@ -402,6 +437,60 @@ class Controller:
                     backup.verify(before)
                     self.restore_point = (before, selected)
             raise
+
+    def adopt(self, journal, restore=False):
+        """After a verified send or restore: the cloud as Save Garage read it back then (the journal's 'after' backup)
+        becomes the download, copied to downloads/<time> as Download saves would make it, with sent.json saying it
+        came from a send. The editor stays open with its edits. Before 1.53.0 the download stayed the one from before
+        the send, so the next send (more edits, or the same download again after a restart) was always refused with
+        xbox_cloud_changed: the cloud held the send itself (Discord, 6 Dec 2026). Without a read-back (the journal's
+        'warning': refresh_failed) the download stays as it was. True when adopted."""
+        after = journal.get('after')
+        if not after or not self.batch:
+            return False
+        folder = self.root / 'downloads' / stamp()
+        workspaces.copy_workspace(Path(after), folder)
+        (folder / 'sent.json').write_text(json.dumps({'restore': bool(restore), 'from': self.batch.name}), 'utf-8')
+        w, b = workspaces.load(folder)
+        saves = self.story_saves(folder, b, w)
+        if {s['container'] for s in saves} != {s['container'] for s in self.saves}:
+            raise ToolError('the saves read back are not the ones downloaded')
+        old = self.batch.name
+        self.batch, self.saves, self.restored, self.sent = folder, saves, False, not restore
+        if self.app.STATE.get('xboxCloudSession') == old:
+            self.app.STATE['xboxCloudSession'] = folder.name
+        return True
+
+    def pending(self):
+        """The containers Send to Xbox would write now: those whose story save in the editable files isn't the one
+        downloaded, and those with edits the editor saved that aren't written there yet (sync failed, BASE_DIR's
+        .written isn't what the file holds). Kept while the files' sizes and times and the edited saves stay the same
+        (state.xboxCloud is read every poll)."""
+        if not self.batch:
+            return []
+        context = self.app.STATE if self.app.STATE.get('xboxCloudSession') else self.editor
+        edited = {s['xboxContainer']: s['inner'] for s in (context or {}).get('slots') or [] if s.get('modified')}
+        try:
+            key = (self.batch, context and context.get('session'), tuple(sorted(edited)),
+                   tuple((s['container'], st.st_size, st.st_mtime_ns) for s in self.saves
+                         for st in [safe_file(self.batch, s['dataPath']).stat()]))
+            if not self._pending or self._pending[0] != key:
+                out = []
+                for s in self.saves:
+                    raw = safe_file(self.batch, s['dataPath']).read_bytes()
+                    written = Path(context['session']) / BASE_DIR / (edited[s['container']] + '.written') if s['container'] in edited else None
+                    if raw != safe_file(self.batch, s['original']).read_bytes() or \
+                            (written and not (written.is_file() and written.read_text('ascii').strip() == sha(raw))):
+                        out.append(s['container'])
+                self._pending = (key, out)
+            return list(self._pending[1])
+        except (OSError, ToolError):
+            return []
+
+    def sync(self):
+        """After the editor saved or undid edits (app.xbox_sync): written into the download now (prepare_edits)."""
+        if self.batch and self.app.STATE.get('xboxCloudSession') == self.batch.name:
+            self.prepare_edits()
 
     def choose_backup(self):
         if not self.batch:

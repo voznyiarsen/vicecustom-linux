@@ -3485,7 +3485,6 @@
 "Xbox cloud operation failed. Check the Xbox app account and try again.": "Xbox 클라우드 작업에 실패했습니다. Xbox 앱의 계정을 확인한 후 다시 시도하세요.",
 "The backup directory could not be selected.": "백업 폴더를 선택할 수 없습니다.",
 "Runs on your own computer. Xbox saves are transferred through your Microsoft account’s cloud storage.": "사용자의 컴퓨터에서 실행됩니다. Xbox 저장 파일은 Microsoft 계정의 클라우드 저장소를 통해 전송됩니다.",
-"No local changes to upload.": "업로드할 로컬 변경 사항이 없습니다.",
 "Restore backup": "백업 복원",
 "Import prepared save": "준비한 저장 파일 가져오기",
 "Prepared save imported.": "준비한 저장 파일을 가져왔습니다.",
@@ -4075,7 +4074,6 @@
 "Details": "세부사항",
 "Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Lucia는 아직 이 아이템을 갖고 있지 않아요. 저장하면 옷장에도 추가되어 의상에서 쓸 수 있어요. 실험적 기능이며 아직 PS5에서 테스트되지 않았어요.",
 "Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Jason은 아직 이 아이템을 갖고 있지 않아요. 저장하면 옷장에도 추가되어 의상에서 쓸 수 있어요. 실험적 기능이며 아직 PS5에서 테스트되지 않았어요.",
-"You allowed pieces like this for this outfit. The game may hide the whole outfit, or drop the piece when the save loads.": "이 의상에 이런 아이템을 허용했어요. 세이브를 불러올 때 게임이 의상 전체를 숨기거나 아이템을 빼 버릴 수 있어요.",
 "To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).": "그래도 저장하려면 의상 아래의 ‘고급 옵션’을 열고 이런 아이템을 허용하세요 (실험적).",
 "Experimental options at the top of Wardrobe and gear can allow it anyway, at your own risk.": "‘옷장과 장비’ 맨 위의 ‘실험적 옵션’에서 직접 책임지고 허용할 수도 있어요.",
 "Tap clothes to try them on. Nothing is changed until you save.": "옷을 탭해서 입어 보세요. 저장하기 전까지는 아무것도 바뀌지 않아요.",
@@ -4747,5 +4745,9 @@
 "The game only changes the body when a level moves, so it stays stuck.": "게임은 레벨이 움직일 때만 몸을 바꾸기 때문에 몸이 그대로 멈춰 있어요.",
 "The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "복구는 고른 근력 레벨로 게임과 같은 방식으로 값을 다시 기록하고, 체중은 그대로 유지해요.",
 "Choosing a level writes it together with strength and the body value, the way the game does.": "레벨을 고르면 근력과 몸 값과 함께 게임과 같은 방식으로 기록해요.",
-"A weight at the top can’t go higher in the game.": "최고 체중은 게임에서 더 올라가지 않아요."
+"A weight at the top can’t go higher in the game.": "최고 체중은 게임에서 더 올라가지 않아요.",
+"Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.": "아직 보낼 것이 없어요: 이 다운로드에서 바꾼 것이 없습니다. 편집기를 열어 수정한 다음 이 세이브에 수정 사항 저장을 누르고, Xbox로 보내기를 누르세요.",
+"Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.": "새로 보낼 것이 없어요: Xbox에 이미 이 수정 사항이 있습니다. Xbox에서 GTA VI를 실행해 불러오거나, 먼저 더 수정하세요.",
+"Download Xbox saves first (step 3), then edit them.": "먼저 Xbox 저장 파일을 다운로드(3단계)한 다음 편집하세요.",
+"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "보통 Save Garage는 이 아이템을 거부합니다. 이 의상에 대해 고급 옵션에서 실험적 옵션을 켰기 때문에 그래도 저장돼요. 세이브를 불러올 때 게임이 의상 전체를 숨기거나 아이템을 빼 버릴 수 있어요."
 }

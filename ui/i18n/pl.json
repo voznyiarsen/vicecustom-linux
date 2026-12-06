@@ -3485,7 +3485,6 @@
 "Xbox cloud operation failed. Check the Xbox app account and try again.": "Operacja w chmurze Xbox nie powiodła się. Sprawdź konto w aplikacji Xbox i spróbuj ponownie.",
 "The backup directory could not be selected.": "Nie udało się wybrać folderu kopii.",
 "Runs on your own computer. Xbox saves are transferred through your Microsoft account’s cloud storage.": "Działa na twoim komputerze. Zapisy Xbox są przesyłane przez chmurę konta Microsoft.",
-"No local changes to upload.": "Brak lokalnych zmian do wysłania.",
 "Restore backup": "Przywróć kopię",
 "Import prepared save": "Importuj przygotowany zapis",
 "Prepared save imported.": "Zaimportowano przygotowany zapis.",
@@ -4075,7 +4074,6 @@
 "Details": "Szczegóły",
 "Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Lucia nie ma jeszcze tego elementu. Zapis doda go też do jej garderoby, aby strój mógł go użyć. To funkcja eksperymentalna, jeszcze nie przetestowana na PS5.",
 "Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Jason nie ma jeszcze tego elementu. Zapis doda go też do jego garderoby, aby strój mógł go użyć. To funkcja eksperymentalna, jeszcze nie przetestowana na PS5.",
-"You allowed pieces like this for this outfit. The game may hide the whole outfit, or drop the piece when the save loads.": "W tym stroju zezwolono na takie elementy. Gra może ukryć cały strój albo pominąć element przy wczytywaniu zapisu.",
 "To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).": "Aby mimo to zapisać, otwórz „Opcje zaawansowane” pod strojem i zezwól na takie elementy (eksperymentalne).",
 "Experimental options at the top of Wardrobe and gear can allow it anyway, at your own risk.": "„Opcje eksperymentalne” na górze sekcji „Garderoba i wyposażenie” mogą mimo to na to zezwolić, na własne ryzyko.",
 "Tap clothes to try them on. Nothing is changed until you save.": "Stuknij ubrania, aby je przymierzyć. Nic się nie zmieni, dopóki nie zapiszesz.",
@@ -4747,5 +4745,9 @@
 "The game only changes the body when a level moves, so it stays stuck.": "Gra zmienia ciało tylko wtedy, gdy zmienia się poziom, więc ciało utyka.",
 "The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "Naprawa zapisuje je z powrotem tak, jak robi to gra, na wybranym przez ciebie poziomie siły, i zachowuje wagę.",
 "Choosing a level writes it together with strength and the body value, the way the game does.": "Wybranie poziomu zapisuje go razem z siłą i wartością ciała, tak jak robi to gra.",
-"A weight at the top can’t go higher in the game.": "Waga na samej górze nie może w grze wzrosnąć wyżej."
+"A weight at the top can’t go higher in the game.": "Waga na samej górze nie może w grze wzrosnąć wyżej.",
+"Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.": "Na razie nie ma czego wysłać: w tym pobraniu nic nie zmieniono. Otwórz edytor, wprowadź zmiany, wybierz Zapisz zmiany w tym zapisie, a potem Wyślij na Xbox.",
+"Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.": "Nie ma nic nowego do wysłania: Xbox ma już te zmiany. Uruchom GTA VI na Xbox, aby je wczytać, albo najpierw wprowadź kolejne zmiany.",
+"Download Xbox saves first (step 3), then edit them.": "Najpierw pobierz zapisy Xbox (krok 3), a potem je edytuj.",
+"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "Zwykle Save Garage odrzuciłby ten element. Zostaje zapisany, bo w Opcjach zaawansowanych włączono dla tego stroju opcję eksperymentalną. Gra może ukryć cały strój albo pominąć element przy wczytywaniu zapisu."
 }

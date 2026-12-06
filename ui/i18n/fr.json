@@ -3485,7 +3485,6 @@
 "Xbox cloud operation failed. Check the Xbox app account and try again.": "L’opération cloud Xbox a échoué. Vérifiez le compte dans l’application Xbox et réessayez.",
 "The backup directory could not be selected.": "Le dossier de sauvegarde n’a pas pu être sélectionné.",
 "Runs on your own computer. Xbox saves are transferred through your Microsoft account’s cloud storage.": "Fonctionne sur votre ordinateur. Les sauvegardes Xbox passent par le stockage cloud de votre compte Microsoft.",
-"No local changes to upload.": "Aucune modification locale à envoyer.",
 "Restore backup": "Restaurer la sauvegarde",
 "Import prepared save": "Importer une sauvegarde préparée",
 "Prepared save imported.": "Sauvegarde préparée importée.",
@@ -4075,7 +4074,6 @@
 "Details": "Détails",
 "Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Lucia ne possède pas encore cette pièce. L’enregistrement l’ajoute aussi à sa garde-robe, pour que la tenue puisse l’utiliser. C’est expérimental et pas encore testé sur une PS5.",
 "Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Jason ne possède pas encore cette pièce. L’enregistrement l’ajoute aussi à sa garde-robe, pour que la tenue puisse l’utiliser. C’est expérimental et pas encore testé sur une PS5.",
-"You allowed pieces like this for this outfit. The game may hide the whole outfit, or drop the piece when the save loads.": "Tu as autorisé ce genre de pièces pour cette tenue. Le jeu peut masquer toute la tenue, ou retirer la pièce au chargement de la sauvegarde.",
 "To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).": "Pour l’enregistrer quand même, ouvre Options avancées sous la tenue et autorise ce genre de pièces (expérimental).",
 "Experimental options at the top of Wardrobe and gear can allow it anyway, at your own risk.": "Les Options expérimentales en haut de Garde-robe et équipement peuvent l’autoriser quand même, à tes risques et périls.",
 "Tap clothes to try them on. Nothing is changed until you save.": "Touche des vêtements pour les essayer. Rien n’est modifié tant que tu n’enregistres pas.",
@@ -4747,5 +4745,9 @@
 "The game only changes the body when a level moves, so it stays stuck.": "Le jeu ne change le corps que quand un niveau bouge, donc il reste bloqué.",
 "The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "La réparation les réécrit comme le fait le jeu, au niveau de force que tu choisis, et garde le poids.",
 "Choosing a level writes it together with strength and the body value, the way the game does.": "Choisir un niveau l’écrit avec la force et la valeur du corps, comme le fait le jeu.",
-"A weight at the top can’t go higher in the game.": "Un poids au maximum ne peut plus monter dans le jeu."
+"A weight at the top can’t go higher in the game.": "Un poids au maximum ne peut plus monter dans le jeu.",
+"Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.": "Rien à envoyer pour l’instant : tu n’as rien modifié dans ce téléchargement. Ouvre l’éditeur, fais tes modifications, choisis Enregistrer les modifications de cette sauvegarde, puis Envoyer vers Xbox.",
+"Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.": "Rien de nouveau à envoyer : ta Xbox a déjà ces modifications. Lance GTA VI sur la Xbox pour les charger, ou fais d’abord d’autres modifications.",
+"Download Xbox saves first (step 3), then edit them.": "Télécharge d’abord les sauvegardes Xbox (étape 3), puis modifie-les.",
+"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "Normalement, Save Garage refuserait cette pièce. Elle est enregistrée quand même parce que tu as activé une option expérimentale pour cette tenue dans Options avancées. Le jeu peut masquer toute la tenue, ou retirer la pièce au chargement de la sauvegarde."
 }
