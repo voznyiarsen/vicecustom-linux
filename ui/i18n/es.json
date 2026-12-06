@@ -4708,5 +4708,14 @@
 "Holds a luxury watch: owning it first may stop a hideout watch counting as picked up": "Lleva un reloj de lujo: tenerlo antes puede hacer que un reloj de escondite no cuente como recogido",
 "Includes mission armour": "Incluye blindaje de misión",
 "Shirtless": "Sin camiseta",
-"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "Ninguno está probado todavía en una PS5: pueden no aparecer en el armario del juego."
+"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "Ninguno está probado todavía en una PS5: pueden no aparecer en el armario del juego.",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Piezas de arma omitidas (Lucia), sin kit estándar en el que montarlas: {0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Piezas de arma omitidas (Jason), sin kit estándar en el que montarlas: {0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "Esta partida tiene un peso por encima de los {0} niveles que escribe el juego, de otro editor o de un cambio de fuerza hecho con Save Garage {1}.",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "Devolver al rango pone el nivel {0} en todos los sitios donde lo guarda el juego, o elige un nivel.",
+"Whether the body in the game follows it isn’t known yet.": "Aún no se sabe si el cuerpo lo sigue en el juego.",
+"Put it back in range": "Devolver al rango",
+"That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "Eso incluye un escondite cuyo reloj aún no se conoce, como Watson Bay Safehouse, en cuanto Lucia y Jason tengan los dos todos los relojes de su marca que reparte el juego, así que el que dé ya es tuyo.",
+"Removing watches hasn’t made this hideout count for players so far.": "Quitar relojes no ha hecho que este escondite cuente para los jugadores hasta ahora.",
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "Completar operaciones de banda ya encontradas puede completarlo en su lugar, con Incluir experimentos activado: su reloj se marca como recogido y los relojes se quedan en el vestuario."
 }

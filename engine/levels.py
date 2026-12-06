@@ -100,6 +100,18 @@ WEIGHT (1.52.0, vitherenegade on Discord: "The weight option is missing; maxing 
   RISK: experimental, not tested on a PS5. Whether the body follows the record, the stats or $0x98a91935 isn't known;
   all three are written alike.
 
+WEIGHT OUT OF RANGE (1.52.1; Patch on Discord: "Weight level 4 of 2", vitherenegade: the body doesn't change)
+  1.52.0 read a record weight up to 3 and showed it as it was, so a save holding 3 (another editor, or a hand edit)
+  showed level 4 of 2. Worse, a strength edit then kept that weight in $0x98a91935 (4 x strength + 3), a body value no
+  game save holds. Now:
+  * every weight Save Garage writes is 0 to WEIGHT_MAX: the record, the stats, and the weight part of $0x98a91935
+    (a strength edit on such a save keeps at most WEIGHT_MAX there), checked again after writing;
+  * read() reports the weight 'outOfRange' when the record, currentlevel.weight or the weight part of $0x98a91935 is
+    past WEIGHT_MAX (or below 0), with 'value' the shown level clamped into range and 'raw' what the record holds;
+  * the repair (repair(), the page's Put it back in range) sets the record's level brought into range (3 -> 1) in
+    all three places, exactly as choosing it does; a second run changes nothing.
+  A record that isn't a whole number, or a save without the three weight stats, still gets no weight control.
+
 REPAIR (repair(), and the World tab's fix): a save that holds Jason's strength above 3 in either copy, or progress
   past level 3, gets the consistent level 3 state, the one a game save holds at that level: level 3 in both copies,
   points 0 when the level moves, progress 12 (4 x 3). That is the same write as choosing level 3, so running it
@@ -172,16 +184,20 @@ def _load(b):
         raise fl.FeatureError('levels_layout')
     for who in RECORD:                               # the weight only where the record and all three stats hold it
         w = ph[who]['weight']
-        if w is not None and (any(st.row(k, 'weight', OWNER[who]) is None for k in ('currentlevel', 'numlevelups', 'numleveldowns'))
-                              or not 0 <= w['level'][1] <= 3):
-            ph[who]['weight'] = None
+        if w is not None and any(st.row(k, 'weight', OWNER[who]) is None for k in ('currentlevel', 'numlevelups', 'numleveldowns')):
+            ph[who]['weight'] = None                 # any whole number is read: past WEIGHT_MAX it is out of range (repairable)
     return s, ph, st
 
 
+def _in_range(v):
+    return min(max(v, 0), WEIGHT_MAX)
+
+
 def _weight_now(ph, who):
-    """The weight part $0x98a91935 should keep: the record's weight level, or 0 where the save has none (as before)."""
+    """The weight part $0x98a91935 should keep: the record's weight level brought into 0..WEIGHT_MAX (WEIGHT OUT OF
+    RANGE), or 0 where the save has none (as before)."""
     w = ph[who]['weight']
-    return w['level'][1] if w is not None else 0
+    return _in_range(w['level'][1]) if w is not None else 0
 
 
 def read(b):
@@ -205,7 +221,9 @@ def read(b):
         weight = None
         if not problem and ph[who]['weight'] is not None:
             wv = ph[who]['weight']['level'][1]
-            weight = {'value': wv, 'stat': st.value('currentlevel', 'weight', OWNER[who]), 'max': WEIGHT_MAX,
+            stat = st.value('currentlevel', 'weight', OWNER[who])
+            out = any(not 0 <= x <= WEIGHT_MAX for x in (wv, stat if stat is not None else 0, prog % 4))
+            weight = {'value': _in_range(wv), 'raw': wv, 'stat': stat, 'max': WEIGHT_MAX, 'outOfRange': out,
                       'inShape': prog % 4, 'consistent': prog % 4 == wv, 'bodyShape': prog}
         chars.append({'key': who, 'name': NAME[who], 'levels': lv, 'weight': weight})
     return {'feature': FEATURE, 'characters': chars, 'max': LEVEL_MAX, 'charMax': CHAR_MAX, 'weightMax': WEIGHT_MAX,
@@ -213,12 +231,15 @@ def read(b):
 
 
 def _repair_choice(chars):
-    """The choice that takes every level past what Save Garage writes back to its top, or None."""
+    """The choice that takes every level past what Save Garage writes back to its top, and a weight out of range to
+    the record's level brought into range (WEIGHT OUT OF RANGE), or None."""
     out = {}
     for ch in chars:
         for a, x in ch['levels'].items():
             if x.get('stuck'):
                 out.setdefault(ch['key'], {})[a] = CHAR_MAX[ch['key']][a]
+        if (ch.get('weight') or {}).get('outOfRange'):
+            out.setdefault(ch['key'], {})['weight'] = ch['weight']['value']    # the record's level, brought into range
     return out or None
 
 
@@ -284,7 +305,7 @@ def apply(b, choice):
             if a == 'muscle':                             # progress outside the level: 4 x level + the weight (WEIGHT)
                 prog_span, prog = ph[who][a]['progress']
                 weight = c.get('weight', _weight_now(ph, who))
-                if prog // 4 != v or ('weight' in c and prog % 4 != weight):
+                if prog // 4 != v or ('weight' in c and prog % 4 != weight) or prog % 4 > WEIGHT_MAX:
                     edits.append((prog_span, 4 * v + weight))
                     moved = True
             st.set('currentlevel', a, v, label, owner=o)
@@ -317,14 +338,17 @@ def apply(b, choice):
         c = want.get(ch['key'], {})
         if 'weight' in c:
             w = ch['weight']
-            if not w or w['value'] != c['weight'] or w['stat'] != c['weight'] or not w['consistent']:
+            if not w or w['raw'] != c['weight'] or w['stat'] != c['weight'] or not w['consistent'] or w['outOfRange']:
                 raise fl.FeatureError('verify_failed')
+        if 'muscle' in c and ch['weight'] and not 0 <= ch['weight']['inShape'] <= WEIGHT_MAX:
+            raise fl.FeatureError('verify_failed')          # never a weight past the range in the body value
     return out, log
 
 
 def repair(b):
     """-> (new bytes, log): a level past what Save Garage writes (Jason's strength above 3, in either copy or in the
-    progress) goes back to the top it writes, as choosing that level does. A save with nothing to repair comes back
+    progress) goes back to the top it writes, as choosing that level does, and a weight out of range into the range
+    (WEIGHT OUT OF RANGE). A save with nothing to repair comes back
     as it was, with an empty log, so a second run changes nothing."""
     choice = read(b)
     if choice['problem']:

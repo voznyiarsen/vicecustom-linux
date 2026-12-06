@@ -727,7 +727,11 @@ and `errors` says why:
   for cardio and focus), and `stuck`, true when either copy or the strength progress is past that; strength also has
   `progress`, its progress in quarter levels, and `progressConsistent`, whether that falls inside the level); `max`
   (the game's own tops), `charMax` (the tops per character), `repair` (the `levels` choice that takes every stuck
-  level back to its top, or null) and `problem` (a refusal code).
+  level back to its top, and a weight out of range into it, or null) and `problem` (a refusal code). Each character
+  also has `weight` (null where the save doesn't hold it): `value` (the weight level, 0 to `weightMax`, brought into
+  that range), `raw` (what the record holds), `stat`, `max`, `inShape` (the weight part of `$0x98a91935`),
+  `consistent`, `bodyShape` and, from 1.52.1, `outOfRange` (the record, its stat or `inShape` past `weightMax`, 1:
+  the repair sets the record's level brought into range everywhere).
 - `growth`: `characters`, one per character (`key`, `name` and `capacities`: `healthmax`, `staminamax`,
   `meleestaminamax` and `specialabilitymax`, each `{"value", "label", "max", "consistent"}`); `max` (100) and
   `problem` (a refusal code). `consistent` says whether the save's four copies of that capacity agree.
@@ -1126,9 +1130,14 @@ loads again, aren't tested yet.
 Refused, with nothing written: `inventory_damaged` (as for the guns), `items_layout` (the inventory isn't shaped as the
 guns need it, or the wardrobe list's columns, or a container an item goes under, aren't as the game writes them), `item_limit` (an inventory would pass
 5,328 Items entries), `not_offered` (not in the catalogue, not for that character, or not for that gun), `gun_not_owned`
-(a part, camo, finish or kit for a gun the character has not got and isn't added in the same edit), `no_base_kit` (a
-part, camo or finish for a gun without its standard kit), `guid_overflow` (no GUID left in the console's range),
-`bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
+(a part, camo, finish or kit for a gun the character has not got and isn't added in the same edit), `guid_overflow`
+(no GUID left in the console's range), `bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
+
+Left out, the rest written (1.52.1): a part, camo or finish for a gun without its standard kit (one held with only a
+reward or story kit, one another tool wrote, or one the Guns tab adds by such a recipe) is never written, and the log
+gets `{"what": "items", "step": "no_base_kit", "label": "Gun parts left out (Lucia), no standard kit to fit them on:
+Kozlov KVGA-12", "to": 35, "leftOut": 35, "guns": [...], "parts": [{"item", "gun"}]}`. Until 1.52.0 this refused the
+whole save as `no_base_kit`.
 
 ### Consumables to fill (Ammo tab)
 

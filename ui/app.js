@@ -9482,7 +9482,10 @@
         const mine = new Set(D?.watches?.[x.owner] || []);
         body = `<span class="note">${esc(`Which watch this hideout gives isn’t known yet. These ${nf.format(x.garments.length)} ${x.item.replace(/ Watch$/, '')} watches came from a bulk add and one of them is probably it. Tick the ones to remove; none is removed unless you tick it.`)}</span>`
           + x.garments.map(g => `<label class="opt-row"><input type="checkbox" data-act="hw-watch" data-loc="${esc(x.owner)}" data-id="${esc(g.id)}" ${mine.has(g.id) ? 'checked' : ''}><span class="opt-text" data-no-i18n>${esc(`${who(g.who)}: ${g.label || g.name}`)}</span></label>`).join('')
-          + (mine.size ? '<span class="note">Will be removed. Save edits to apply it. Then go back to this hideout in the game and pick the watch up again.</span>' : '');
+          + (mine.size ? '<span class="note">Will be removed. Save edits to apply it. Then go back to this hideout in the game and pick the watch up again.</span>' : '')
+          // 1.52.1: removing watches didn't make an unmapped hideout count for players; the clear offers it when both own the brand
+          + ((S.comp[s.file].gangs?.locations || []).some(l => l.owner === x.owner && l.watch116)
+            ? '<span class="note">Removing watches hasn’t made this hideout count for players so far. Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.</span>' : '');
       } else {
         const what = 'Removes the watch this hideout gives.';
         body = `<label class="toggle"><input type="checkbox" role="switch" data-act="hw-pick" data-loc="${esc(x.owner)}" ${picked.has(x.owner) ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Remove the watch</label>`
@@ -9514,6 +9517,7 @@
     const head = `<div class="section-head"><h3>Clear gang operations already found</h3>${riskTag('nexus')}
         <p>Clears gang operations you’ve found but not cleared, the way the game records a cleared one: in the operation’s own record, on the map and in the stats, with the gang counters worked out again. Each one counts towards GANG OPERATIONS CLEARED.</p>
         <p>Only operations the game already has a record of, that you’ve found, and where every item you’ve seen is taken. Valuables there you haven’t found yet aren’t given. A hideout stuck on a luxury watch you already own (issue #116) is included: its watch is marked as picked up, and the watch stays in your wardrobe.</p>
+        <p>That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.</p>
         <p>Tested on a PS5 by NexusRisen: the save loads and the three places stay in step. Not tested: the map icons, and whether the operation’s weapons, vehicles or the Pest Control trophy still come. Keep a copy of the save.</p></div>`;
     const why = Object.entries(held).map(([k, n]) => `<li>${esc(GC_WHY[k](nf.format(n)))}</li>`).join('');
     const foot = why ? `<p class="note">Not offered here:</p><ul class="note">${why}</ul>` : '';
@@ -10234,12 +10238,18 @@
   function weightField(L, key, dl) {
     const c = L && !L.problem ? L.characters.find(x => x.key === key) : null, x = c?.weight;
     if (!x) return '';
-    const top = L.weightMax ?? x.max, pick = dl.weight, cur = pick ?? x.value;
+    // 1.52.1: the shown level is always within 1 to top + 1 (x.value comes clamped); a save holding more (x.outOfRange:
+    // the record, its stat or the body value past the range, "4 of 2" in 1.52.0) is offered the repair, which sets the
+    // record's level brought into range everywhere the game keeps it
+    const top = L.weightMax ?? x.max, pick = dl.weight, out = !!x.outOfRange, cur = pick ?? (out ? null : x.value);
     const opts = Array.from({length: top + 1}, (_, v) => `<button type="button" class="btn small${cur === v ? ' primary' : ''}" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${v}" aria-pressed="${cur === v}">${v + 1}</button>`).join(' ');
-    const lost = x.consistent ? '' : ` A strength change by an older Save Garage took the weight out of the body value. Choose ${x.value + 1} again to put it back.`;
-    const help = `Weight level ${x.value + 1} of ${top + 1}. The game keeps it beside strength and adds it to the body value its stats page shows as Body Shape, so changing strength here keeps it. ${top + 1} is the highest a game-written save holds. Not tested on a PS5 yet.` + lost;
+    const lost = out || x.consistent ? '' : ` A strength change by an older Save Garage took the weight out of the body value. Choose ${x.value + 1} again to put it back.`;
+    const help = out
+      ? `This save holds a weight past the ${top + 1} levels the game writes, from another editor or a strength edit by Save Garage 1.52.0. Put it back in range to set level ${x.value + 1} wherever the game keeps it, or choose a level. Not tested on a PS5 yet.`
+      : `Weight level ${x.value + 1} of ${top + 1}. The game keeps it beside strength and adds it to the body value its stats page shows as Body Shape, so changing strength here keeps it. ${top + 1} is the highest a game-written save holds. Whether the body in the game follows it isn’t known yet. Not tested on a PS5 yet.` + lost;
+    const fix = out && pick == null ? ` <button class="btn small primary" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${x.value}">Put it back in range</button>` : '';
     const note = pick != null ? ` <span class="note">Will be set to ${pick + 1}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="weight" data-who="${key}">Undo</button>` : '';
-    return worldField('Weight', 'experimental', help, `<div class="world-acts">${opts}${note}</div>`);
+    return worldField('Weight', 'experimental', help, `<div class="world-acts">${opts}${fix}${note}</div>`);
   }
 
   // the length of the four bars: two copies in the attribute set and the points and rank in the stats, all written
@@ -11970,7 +11980,7 @@
       }),
       ...Object.entries(w.levels || {}).flatMap(([k, ch]) => {
         const c = now?.levels?.characters?.find(x => x.key === k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
-        return Object.entries(ch || {}).map(([a, v]) => ({label: LEVEL_REVIEW[a] ? LEVEL_REVIEW[a](name) : a, value: (a === 'weight' ? c?.weight : c?.levels?.[a]) ? (a === 'weight' ? c.weight : c.levels[a]).value + 1 : '', newValue: v + 1}));
+        return Object.entries(ch || {}).map(([a, v]) => ({label: LEVEL_REVIEW[a] ? LEVEL_REVIEW[a](name) : a, value: (a === 'weight' ? c?.weight : c?.levels?.[a]) ? (a === 'weight' ? c.weight.raw ?? c.weight.value : c.levels[a].value) + 1 : '', newValue: v + 1}));
       }),
       ...Object.entries(w.growth || {}).flatMap(([k, ch]) => {
         const c = now?.growth?.characters?.find(x => x.key === k), name = c?.name || (k === 'lucia' ? 'Lucia' : 'Jason');
@@ -12932,7 +12942,7 @@
       } else if (what === 'weight') {             // one character's weight level (levels.py WEIGHT); the same level again
         const x = w.levels?.characters?.find(c => c.key === who)?.weight, all = d.levels || {}, ch = all[who] || {};   // repairs a body value an older strength edit reset
         const to = Number(b.dataset.to);
-        if (a === 'world-undo' || !x || !Number.isInteger(to) || (to === x.value && x.consistent)) delete ch.weight; else ch.weight = to;
+        if (a === 'world-undo' || !x || !Number.isInteger(to) || to < 0 || to > (w.levels?.weightMax ?? x.max) || (to === x.value && x.consistent && !x.outOfRange)) delete ch.weight; else ch.weight = to;
         if (Object.keys(ch).length) all[who] = ch; else delete all[who];
         if (Object.keys(all).length) d.levels = all; else delete d.levels;
       } else if (what === 'capacities') {         // one character's four bars, each to the maximum the game writes

@@ -4711,5 +4711,14 @@
 "Holds a luxury watch: owning it first may stop a hideout watch counting as picked up": "含有奢华手表：提前拥有可能导致藏身处的手表不被算作已拾取",
 "Includes mission armour": "包含任务护甲",
 "Shirtless": "赤膊",
-"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "目前还没有一套在 PS5 上测试过：它们可能不会出现在游戏的衣柜里。"
+"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "目前还没有一套在 PS5 上测试过：它们可能不会出现在游戏的衣柜里。",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "已略过的武器部件（Lucia），没有可安装它们的标准套件：{0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "已略过的武器部件（Jason），没有可安装它们的标准套件：{0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "此存档中的体重超出了游戏写入的 {0} 个等级，来自其他编辑器，或 Save Garage {1} 对力量的修改。",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "“恢复到范围内”会在游戏保存它的每个位置设为等级 {0}，你也可以选择一个等级。",
+"Whether the body in the game follows it isn’t known yet.": "目前还不知道游戏中的身体是否会随之变化。",
+"Put it back in range": "恢复到范围内",
+"That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "这也包括手表尚不明确的据点，例如 Watson Bay Safehouse：只要 Lucia 和 Jason 都已拥有游戏发放的该品牌每一块手表，无论它给哪一块，你都已经有了。",
+"Removing watches hasn’t made this hideout count for players so far.": "到目前为止，移除手表并没有让玩家的这个据点被计入。",
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "可以改用“清除已发现的帮派据点”来清除它（需开启“包括实验性项目”）：它的手表会被记为已拾取，手表也会留在衣柜里。"
 }

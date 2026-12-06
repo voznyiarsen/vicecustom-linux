@@ -4708,5 +4708,14 @@
 "Holds a luxury watch: owning it first may stop a hideout watch counting as picked up": "高級腕時計を含みます：先に持っていると、隠れ家の腕時計が拾ったものとして数えられない場合があります",
 "Includes mission armour": "ミッション用アーマー付き",
 "Shirtless": "上半身裸",
-"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "まだPS5でテストしたものはありません。ゲームのワードローブに表示されない場合があります。"
+"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "まだPS5でテストしたものはありません。ゲームのワードローブに表示されない場合があります。",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "武器パーツを除外（Lucia）、取り付ける標準キットがありません：{0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "武器パーツを除外（Jason）、取り付ける標準キットがありません：{0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "このセーブデータには、ゲームが書き込む{0}段階を超える体重が入っています。別のエディター、またはSave Garage {1}による筋力の変更によるものです。",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "「範囲内に戻す」で、ゲームが保持しているすべての場所にレベル{0}を設定します。レベルを選ぶこともできます。",
+"Whether the body in the game follows it isn’t known yet.": "ゲーム内で体がこれに合わせて変わるかはまだ分かっていません。",
+"Put it back in range": "範囲内に戻す",
+"That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "これには、Watson Bay Safehouseのように時計がまだ分かっていない隠れ家も含まれます。LuciaとJasonの両方が、ゲームが配るそのブランドの時計をすべて持っていれば、どれが手に入るにしてもすでに持っていることになります。",
+"Removing watches hasn’t made this hideout count for players so far.": "時計を取り除いても、プレイヤーの環境ではこの隠れ家はまだカウントされていません。",
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "代わりに「発見済みのギャング拠点を制圧済みにする」で制圧できます（「実験的な項目も含める」をオンにしてください）。時計は拾ったものとして記録され、時計は衣装棚に残ります。"
 }

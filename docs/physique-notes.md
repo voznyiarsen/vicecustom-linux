@@ -103,6 +103,10 @@ some of them.
   body follows the record, the stats or `$0x98a91935` is what the test has to show (weight 1 against 0, Jason in the same
   outfit, photographed from the same spot, plus the stats page's Weight, Body Fat and Body Shape; then save in the game
   and check which values it kept).
+- 1.52.1: a save holding a weight past 1 (Patch's showed "Weight level 4 of 2" on 1.52.0, so its record held 3, from
+  another editor or a hand edit; 1.52.0 then kept that 3 in `$0x98a91935` at every strength edit) shows the level
+  brought into range and is offered Put it back in range. Save Garage never writes a weight past 1 now, in any of the
+  three places. vitherenegade and others see no change in the body at either weight: still to be tested on a PS5.
 
 ## Still unknown
 

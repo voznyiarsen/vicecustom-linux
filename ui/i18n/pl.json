@@ -4708,5 +4708,14 @@
 "Holds a luxury watch: owning it first may stop a hideout watch counting as picked up": "Zawiera luksusowy zegarek: posiadanie go wcześniej może sprawić, że zegarek z kryjówki nie zaliczy się jako podniesiony",
 "Includes mission armour": "Z pancerzem z misji",
 "Shirtless": "Bez koszulki",
-"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "Żadnego z nich nie przetestowano jeszcze na PS5: mogą nie pojawić się w garderobie gry."
+"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "Żadnego z nich nie przetestowano jeszcze na PS5: mogą nie pojawić się w garderobie gry.",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Pominięte części broni (Lucia), brak zestawu standardowego, na którym można je zamontować: {0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Pominięte części broni (Jason), brak zestawu standardowego, na którym można je zamontować: {0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "Ten zapis ma wagę powyżej {0} poziomów, które zapisuje gra, z innego edytora albo ze zmiany siły w Save Garage {1}.",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "Przywróć do zakresu ustawia poziom {0} wszędzie tam, gdzie gra go przechowuje, albo wybierz poziom.",
+"Whether the body in the game follows it isn’t known yet.": "Nie wiadomo jeszcze, czy ciało w grze za tym podąża.",
+"Put it back in range": "Przywróć do zakresu",
+"That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "Dotyczy to też kryjówki, której zegarek nie jest jeszcze znany, na przykład Watson Bay Safehouse, gdy Lucia i Jason mają oboje każdy zegarek tej marki, który daje gra, więc ten, który da, już do ciebie należy.",
+"Removing watches hasn’t made this hideout count for players so far.": "Usuwanie zegarków jak dotąd nie sprawiło, że ta kryjówka zaczęła się liczyć u graczy.",
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "Zalicz znalezione już operacje gangów może ją zamiast tego zaliczyć, przy włączonym Uwzględnij eksperymenty: jej zegarek zostaje oznaczony jako podniesiony, a zegarki zostają w garderobie."
 }

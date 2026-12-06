@@ -4708,5 +4708,14 @@
 "Holds a luxury watch: owning it first may stop a hideout watch counting as picked up": "Enthält eine Luxusuhr: Wer sie schon besitzt, dem wird eine Versteck-Uhr vielleicht nicht als eingesammelt gezählt",
 "Includes mission armour": "Mit Missionspanzerung",
 "Shirtless": "Oberkörperfrei",
-"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "Noch keines davon ist auf einer PS5 getestet: Sie erscheinen vielleicht nicht im Kleiderschrank des Spiels."
+"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "Noch keines davon ist auf einer PS5 getestet: Sie erscheinen vielleicht nicht im Kleiderschrank des Spiels.",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Waffenteile weggelassen (Lucia), kein Standard-Kit, an dem sie angebracht werden können: {0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Waffenteile weggelassen (Jason), kein Standard-Kit, an dem sie angebracht werden können: {0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "Dieser Spielstand enthält ein Gewicht über den {0} Stufen, die das Spiel schreibt, von einem anderen Editor oder einer Stärke-Änderung durch Save Garage {1}.",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "Mit „Wieder in den Bereich bringen“ wird Stufe {0} überall gesetzt, wo das Spiel sie speichert, oder wähle eine Stufe.",
+"Whether the body in the game follows it isn’t known yet.": "Ob der Körper im Spiel dem folgt, ist noch nicht bekannt.",
+"Put it back in range": "Wieder in den Bereich bringen",
+"That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "Dazu gehört auch ein Versteck, dessen Uhr noch nicht bekannt ist, etwa Watson Bay Safehouse, sobald Lucia und Jason beide jede Uhr seiner Marke besitzen, die das Spiel vergibt, sodass dir die Uhr, die es gibt, schon gehört.",
+"Removing watches hasn’t made this hideout count for players so far.": "Das Entfernen von Uhren hat dieses Versteck bei Spielern bisher nicht zählen lassen.",
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "Bereits gefundene Gang-Operationen abschließen kann es stattdessen abschließen, wenn „Experimente einbeziehen“ an ist: Seine Uhr wird als aufgehoben markiert und die Uhren bleiben in der Garderobe."
 }

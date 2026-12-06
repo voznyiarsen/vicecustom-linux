@@ -4708,5 +4708,14 @@
 "Holds a luxury watch: owning it first may stop a hideout watch counting as picked up": "Tem um relógio de luxo: ter um antes pode fazer um relógio de esconderijo não contar como pego",
 "Includes mission armour": "Inclui blindagem de missão",
 "Shirtless": "Sem camisa",
-"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "Nenhuma foi testada no PS5 ainda: elas podem não aparecer no guarda-roupa do jogo."
+"None of them is tested on a PS5 yet: they may not show in the game’s wardrobe.": "Nenhuma foi testada no PS5 ainda: elas podem não aparecer no guarda-roupa do jogo.",
+"Gun parts left out (Lucia), no standard kit to fit them on: {0}": "Peças de arma deixadas de fora (Lucia), sem kit padrão para montá-las: {0}",
+"Gun parts left out (Jason), no standard kit to fit them on: {0}": "Peças de arma deixadas de fora (Jason), sem kit padrão para montá-las: {0}",
+"This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "Este save tem um peso acima dos {0} níveis que o jogo grava, vindo de outro editor ou de uma mudança de força feita pelo Save Garage {1}.",
+"Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "Voltar ao intervalo define o nível {0} em todos os lugares onde o jogo o guarda, ou escolha um nível.",
+"Whether the body in the game follows it isn’t known yet.": "Ainda não se sabe se o corpo acompanha isso no jogo.",
+"Put it back in range": "Voltar ao intervalo",
+"That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "Isso inclui um esconderijo cujo relógio ainda não é conhecido, como Watson Bay Safehouse, assim que Lucia e Jason tiverem os dois todos os relógios dessa marca que o jogo entrega, então o que ele der já é seu.",
+"Removing watches hasn’t made this hideout count for players so far.": "Remover relógios não fez este esconderijo contar para os jogadores até agora.",
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "Concluir operações de gangue já encontradas pode concluí-lo no lugar, com Incluir experimentos ligado: o relógio dele é marcado como pego e os relógios ficam no guarda-roupa."
 }
