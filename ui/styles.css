@@ -1116,7 +1116,7 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .w3e-step { display: grid; gap: .55rem; min-width: 0; }
 .w3e-fine { margin: 0; font-size: var(--sg-text-label); line-height: 1.45; color: var(--sg-text-3); max-width: 60ch; }
 .w3e-count { font-size: var(--sg-text-label); color: var(--sg-text-3); font-variant-numeric: tabular-nums; }
-.w3e-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.w3e-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 .w3e :is(button, summary, input):focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
 
 /* who: two big cards */
@@ -1277,7 +1277,21 @@ button.w3e-wpic { cursor: pointer; }
 
 /* the picker */
 .w3e-picker { min-width: 0; position: sticky; top: var(--sg-space-3); }
-.w3e-picker-body { max-height: calc(100vh - var(--bar-h, 0px) - 2rem); overflow: auto; scrollbar-width: thin; }   /* at its end the wheel goes on to the page */
+.w3e-picker-body { max-height: calc(100vh - var(--bar-h, 0px) - 2rem); overflow: auto; scrollbar-width: thin; overflow-anchor: none; }   /* at its end the wheel goes on to the page */
+/* overflow-anchor: Chrome's scroll anchoring pulled the list back up by a row as it scrolled (the tiles' hover lift and
+   the sticky picker moved its anchor): "scrolling the images list teleports back up" (1.52.0). The list only changes
+   when the picker draws it, and keepPicker (app.js) keeps its place then. */
+.w3e-search { position: sticky; top: calc(-1 * var(--sg-space-3)); z-index: 2; margin-inline: -.25rem; padding: .25rem; background: var(--sg-surface-1); border-radius: var(--sg-radius-md); }
+.w3e-sec-h .w3e-count { margin-inline-start: auto; }
+.w3e-pick-undo { align-self: center; }
+.w3e-pick-undo:disabled { visibility: hidden; }
+.w3e-n { font-size: .68rem; font-weight: 700; color: var(--sg-text-3); font-variant-numeric: tabular-nums; }
+.w3e-catb.is-on .w3e-n, .w3e-chip.is-on .w3e-n { color: var(--sg-text-2); }
+.w3e-catb.is-none { opacity: .55; }
+.w3e-empty > div { display: grid; gap: .5rem; }
+.w3e-empty p { margin: 0; }
+.w3e-empty-acts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.w3e-empty-acts:empty { display: none; }
 .w3e-sheetb { display: none; }
 .w3e-search .search { width: 100%; }
 .w3e-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.3rem, 1fr)); gap: .4rem; }
@@ -1305,6 +1319,7 @@ button.w3e-wpic { cursor: pointer; }
 .w3e-tpic:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--sg-elev-2); }
 .w3e-tpic:disabled { cursor: default; }
 .w3e-tile.is-worn .w3e-tpic { border-color: var(--w3e-on); }
+.w3e-tile.is-worn .w3e-tnm { color: var(--sg-text-accent); }
 .w3e-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .w3e-img.is-ic { display: grid; place-items: center; color: #6b6f7c; }
 .w3e-img.is-ic .icon { width: 2.2rem; height: 2.2rem; }
@@ -1379,6 +1394,7 @@ button.w3e-wpic { cursor: pointer; }
   .w3e-picker.is-open { bottom: 0; z-index: calc(var(--sg-z-bar) + 1); }   /* open, the sheet covers the save bar while picking */
   .w3e-picker.is-open .w3e-picker-body { max-height: 78vh; overscroll-behavior: contain; }   /* the sheet's list doesn't move the page under it */
   .w3e-picker-body { max-height: 78vh; border: 0; border-radius: 0; background: transparent; padding-top: 0; }
+  .w3e-search { top: 0; background: var(--sg-surface-2); }
   .w3e-cats { grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); }
   .w3e-tiles { grid-template-columns: repeat(auto-fill, minmax(6.9rem, 1fr)); gap: .8rem .55rem; }
   .w3e-save { position: static; }

@@ -1507,6 +1507,19 @@ def garment_catalog():
     return ITEM_CATALOG['g']
 
 
+def garment_names(lang):
+    """The wardrobe's garment names in one of the page's languages (garmentnames_i18n.py, display only) as JSON bytes,
+    built once per language: {"lang", "names": {item hash: name}, "types": {type token: word}, "gameText": whether the
+    game ships text in it}. An unknown language (or English) answers empty maps."""
+    key = 'n:' + lang
+    if key not in ITEM_CATALOG:
+        import garmentnames_i18n as N
+        known = lang in N.LANGS
+        ITEM_CATALOG[key] = json.dumps({'lang': lang if known else 'en', 'names': N.names(lang), 'types': N.types(lang),
+                                        'gameText': bool(N.LANGS.get(lang))}, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    return ITEM_CATALOG[key]
+
+
 OUTFIT_ART_EXTS = {'.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
 OUTFIT_ART_ORDER = {'.webp': 0, '.png': 1, '.jpg': 2, '.jpeg': 3}
 OUTFIT_ART_MAX = 16 * 1024 * 1024
@@ -4858,6 +4871,12 @@ class H(BaseHTTPRequestHandler):
         if path == '/api/garments':                    # the clothing catalogue (static, no save needed, nothing written)
             try:
                 return self._send(200, raw=garment_catalog())
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/garment-names':              # the garments' names in the page's language (static, display only)
+            try:
+                lang = (parse_qs(url.query).get('lang') or [''])[0]
+                return self._send(200, raw=garment_names(lang if re.fullmatch(r'[a-zA-Z]{2}(?:-[A-Za-z]{2})?', lang) else 'en'))
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path == '/api/models3d':                    # 3D: where the Save Garage 3D models are (static)
