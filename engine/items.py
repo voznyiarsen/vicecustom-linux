@@ -133,6 +133,9 @@ SHOWN_ITEMS = [dict(e, t=gamenames.text(e['id'])) if e['k'] in GEAR_KINDS and no
 # the page only: 'wb' the characters wearing exactly this item, 'wm' those wearing the same garment model in a colour
 # that can't be owned. Nothing that checks or writes reads these.
 import npcgarments  # noqa: E402
+import garmentfamilies  # noqa: E402
+
+FAMILIES_PAGE = garmentfamilies.for_page()
 SHOWN_ITEMS = [dict(e, **({'wb': npcgarments.WORN_BY[e['id']]} if e['id'] in npcgarments.WORN_BY else {}),
                     **({'wm': npcgarments.SAME_MODEL[e['id']]} if e['id'] in npcgarments.SAME_MODEL else {}))
                if e['id'] in npcgarments.WORN_BY or e['id'] in npcgarments.SAME_MODEL else e for e in SHOWN_ITEMS]
@@ -141,9 +144,10 @@ SHOWN_ITEMS = [dict(e, **({'wb': npcgarments.WORN_BY[e['id']]} if e['id'] in npc
 def catalog():
     """The catalogue as the page uses it (GET /api/items/catalog). 'labels' are the readable names of the wardrobe items
     and outfit pieces (garmentnames.LABELS: hash -> [words, style, colour, variant, src]), for display only; gear the
-    catalogue has no game text for carries the game's name as its 't' (SHOWN_ITEMS)."""
+    catalogue has no game text for carries the game's name as its 't' (SHOWN_ITEMS). 'families' (1.53.0) groups the
+    garments by model and style, their colours as variants (garmentfamilies.for_page), for display only."""
     return {'tags': itemcatalog.TAGS, 'types': itemcatalog.TYPES, 'guns': itemcatalog.GUNS, 'items': SHOWN_ITEMS,
-            'labels': garmentnames.LABELS, 'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX}
+            'labels': garmentnames.LABELS, 'families': FAMILIES_PAGE, 'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX}
 
 
 def clothing_ids(who, story=True, watches=True):
