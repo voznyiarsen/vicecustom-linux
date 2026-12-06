@@ -4601,5 +4601,8 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "Импортировано в наряд {0}. Проверь его, затем нажми «Сохранить наряд».",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "Поделись этим нарядом в виде кода для чата или в виде файла. Коды и файлы других игроков добавляются через «Импортировать чужой наряд» над нарядами.",
 "Download Lucia’s outfits as one file": "Скачать наряды Lucia одним файлом",
-"Download Jason’s outfits as one file": "Скачать наряды Jason одним файлом"
+"Download Jason’s outfits as one file": "Скачать наряды Jason одним файлом",
+"This can be repaired safely.": "Это можно безопасно исправить.",
+"Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "Строки, оставшиеся от контейнера, которого больше нет в сохранении, например детали машины, которую убрал другой инструмент, убираются, и ничего больше.",
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "Строки, чей контейнер ещё есть в сохранении, возвращаются под него, туда, где их держит игра."
 }

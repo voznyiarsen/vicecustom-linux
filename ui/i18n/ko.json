@@ -4601,5 +4601,8 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "의상 {0}에 가져왔어요. 확인한 다음 ‘의상 저장’을 누르세요.",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "이 의상을 채팅에 붙여 넣을 코드나 파일로 공유해요. 다른 사람의 코드와 파일은 의상 위의 ‘공유받은 의상 가져오기’로 넣어요.",
 "Download Lucia’s outfits as one file": "Lucia의 의상을 파일 하나로 다운로드",
-"Download Jason’s outfits as one file": "Jason의 의상을 파일 하나로 다운로드"
+"Download Jason’s outfits as one file": "Jason의 의상을 파일 하나로 다운로드",
+"This can be repaired safely.": "이건 안전하게 고칠 수 있어요.",
+"Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "세이브에 더 이상 없는 컨테이너가 남긴 행(다른 도구가 뺀 차의 부품 같은)을 빼요. 그 밖에는 아무것도 바꾸지 않아요.",
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "컨테이너가 아직 세이브에 있는 행은 게임이 두는 그 컨테이너 아래로 다시 넣어요."
 }

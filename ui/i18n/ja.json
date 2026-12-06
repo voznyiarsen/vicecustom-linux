@@ -4601,5 +4601,8 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "衣装 {0} にインポートしました。確認してから「衣装を保存」を押してください。",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "この衣装を、チャットに貼れるコードかファイルとして共有します。他の人のコードやファイルは、衣装の上にある「共有された衣装をインポート」から入れます。",
 "Download Lucia’s outfits as one file": "Lucia の衣装を1つのファイルでダウンロード",
-"Download Jason’s outfits as one file": "Jason の衣装を1つのファイルでダウンロード"
+"Download Jason’s outfits as one file": "Jason の衣装を1つのファイルでダウンロード",
+"This can be repaired safely.": "これは安全に修復できます。",
+"Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "セーブデータにもう無いコンテナが残した行（別のツールが取り除いた車のパーツなど）を取り除きます。ほかには何も変えません。",
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "コンテナがまだセーブデータにある行は、ゲームが置いている場所であるそのコンテナの下に戻します。"
 }

@@ -63,7 +63,8 @@ class Read(unittest.TestCase):
 
     def test_a_row_written_twice(self):
         c = state(build(copy_row(clean(), 3)))
-        self.assertEqual((c['state'], c['problems'], c['changes']), ('repairable', {'duplicate_rows': 1}, {'rows': 1, 'items': 0}))
+        self.assertEqual((c['state'], c['problems'], c['changes']),
+                         ('repairable', {'duplicate_rows': 1}, {'rows': 1, 'items': 0, 'orphans': 0, 'reparented': 0}))
 
     def test_an_item_listed_twice(self):
         c = state(build(repeat_item(clean(), 2)))
@@ -91,6 +92,9 @@ class Read(unittest.TestCase):
         inv = clean()
         inv[M.K_MAIN][M.K_PARENT]['$data'][2] = 9                   # a parent index outside ParentGuids
         self.assertEqual(state(build(inv))['problems'], {'parent_dangling': 1})
+        inv = clean()
+        inv[M.K_PARENTS]['$data'][1] = 12345                        # a parent entry at a GUID no row has
+        self.assertEqual(state(build(inv))['problems'], {'parent_dangling': 4})
         inv = clean()
         inv[M.K_PARENTS]['$data'].append(inv[M.K_PARENTS]['$data'][0])
         self.assertIn('parents_twice', state(build(inv))['problems'])
@@ -150,6 +154,190 @@ class Apply(unittest.TestCase):
         import app
         self.assertEqual(app.patch_edits({'fixInventory': {'characters': ['lucia']}})['fixInventory'], {'characters': ['lucia']})
         self.assertIn('Inventory fixed (Lucia)', [c['label'] for c in app.summarize(log)])
+
+
+# ---------------------------------------------------------------- rows whose parent is gone (parent_dangling, 1.52.0)
+J = M.joaat
+GAUNTLET, TEMPESTA = 0x981cf7ea, 0x30261540                        # Gauntlet Hellfire, Tempesta (garage.MODELS items)
+CAR, CAR2, WARDROBE = (tc.HIGH << 32) | 900, (tc.HIGH << 32) | 1000, (tc.HIGH << 32) | 1100
+PARTS = ((0x37055c7c, J('slotid_trunk')), (0x7521f812, J('slotid_vmod_gauntlet4_base_wear_bodywork')),
+         (0x11112222, J('slotid_vmod_gauntlet4_base_bumper_f')))
+
+def add_row(inv, li, guid, parent, item, slot, qty=1):
+    """A row at the end of list li (1 to 5), its Items entry at the end."""
+    obj = inv[guns.LISTS[li - 1]]
+    vals = {M.K_GUID: guid, M.K_PARENT: parent, M.K_ITEM: item, M.K_SLOT: slot, M.K_QTY: qty}
+    n = len(R._values(obj[M.K_GUID]))
+    for k, v in obj.items():
+        x = vals.get(k, False if isinstance(v, list) or k in guns.BOOL_COLUMNS else 0)
+        if isinstance(v, list):
+            v.append(x)
+        else:
+            v.setdefault('$data', []).append(x)
+    inv[M.K_ITEMS]['$data'].append((n << 4) | li)
+    return inv
+
+
+def add_parent(inv, guid):
+    inv[M.K_PARENTS]['$data'].append(guid)
+    return len(inv[M.K_PARENTS]['$data']) - 1
+
+
+def with_car(model=GAUNTLET, parts=PARTS):
+    """clean() with a car (vehicles list, under the character) and its parts under it, as the game keeps them."""
+    inv = add_row(clean(), 2, CAR, 1, model, J('slotid_vehicle_0'))
+    at = add_parent(inv, CAR)
+    for k, (item, slot) in enumerate(parts):
+        add_row(inv, 1, CAR + 10 + k, at, item, slot)
+    return inv
+
+
+def car_parts_left_behind(parts=PARTS, index=None):
+    """What another tool left: the car's parts, at a parent index one past ParentGuids, with no car and no entry."""
+    inv = clean()
+    at = len(inv[M.K_PARENTS]['$data']) if index is None else index
+    for k, (item, slot) in enumerate(parts):
+        add_row(inv, 1, CAR + 10 + k, at, item, slot)
+    return inv
+
+
+def with_wardrobe():
+    inv = clean()
+    add_row(inv, 1, WARDROBE, 1, J('wardrobe'), J('slotid_wardrobe'))
+    at = add_parent(inv, WARDROBE)
+    add_row(inv, 4, WARDROBE + 10, at, 0x00663c84, J('slotid_wardrobe_footwear_02'))
+    return inv, at
+
+
+def norm(inv):
+    """An inventory with empty columns written either way ({'$content'} or with '$data': [])."""
+    inv = copy.deepcopy(inv)
+    for v in [inv[L] for L in guns.LISTS]:
+        for c in v.values():
+            if isinstance(c, dict) and not c.get('$data', True):
+                del c['$data']
+    return inv
+
+
+class Orphans(unittest.TestCase):
+    def fixed(self, inv):
+        b = build(inv)
+        out, log = R.apply(b, {'characters': ['lucia']})
+        self.assertEqual(state(out)['state'], 'ok')
+        guns._view(lucia(out), 'lucia')                             # every rule kept
+        import items
+        self.assertIsNone(items.read(out)['characters'][0].get('problem'))
+        return out, log
+
+    def test_a_cars_parts_left_behind_are_taken_out(self):
+        inv = car_parts_left_behind()
+        c = state(build(inv))
+        self.assertEqual((c['state'], c['problems'], c['changes']),
+                         ('repairable', {'parent_dangling': 3}, {'rows': 0, 'items': 0, 'orphans': 3, 'reparented': 0}))
+        out, log = self.fixed(inv)
+        self.assertEqual(lucia(out), lucia(build(clean())))
+        self.assertEqual(fl.Save(out).text(M.SEC_INV), fl.Save(build(clean())).text(M.SEC_INV))     # byte for byte
+        self.assertEqual((log[0]['orphans'], log[0]['reparented'], log[0]['to']), (3, 0, '3 rows whose container is gone taken out'))
+
+    def test_two_gone_cars_and_rows_after_them(self):
+        """Two cars' parts at two indices past the end, in the middle of the list: the rows after them numbered down."""
+        inv = car_parts_left_behind()
+        n = len(inv[M.K_PARENTS]['$data'])
+        for k, (item, slot) in enumerate(((0x37055c7c, J('slotid_trunk')), (0x2222, J('slotid_vmod_tempesta_base_rims')))):
+            add_row(inv, 1, CAR2 + 10 + k, n + 1, item, slot)
+        add_row(inv, 1, CAR2 + 50, 1, tc.CARD, J('slotid_pocket'))   # a good row after them
+        it = inv[M.K_ITEMS]['$data']
+        it.insert(0, it.pop())                                      # its Items entry first
+        out, _ = self.fixed(inv)
+        rows = R._rows(lucia(out))
+        self.assertEqual([r['guid'] for r in rows if r['list'] == 1][-1], CAR2 + 50)
+        self.assertEqual(lucia(out)[M.K_ITEMS]['$data'][0], ((len([r for r in rows if r['list'] == 1]) - 1) << 4) | 1)
+
+    def test_parent_entry_lost_but_the_car_is_there_reparented(self):
+        good = with_car()
+        inv = copy.deepcopy(good)
+        inv[M.K_PARENTS]['$data'].pop()                             # the car's entry gone, the car and its parts kept
+        c = state(build(inv))
+        self.assertEqual(c['changes'], {'rows': 0, 'items': 0, 'orphans': 0, 'reparented': 3})
+        out, log = self.fixed(inv)
+        self.assertEqual(norm(lucia(out)), norm(lucia(build(good))))
+        self.assertEqual(log[0]['to'], '3 rows put back under their container')
+
+    def test_parent_entry_at_a_wrong_guid_set_back(self):
+        good = with_car()
+        inv = copy.deepcopy(good)
+        inv[M.K_PARENTS]['$data'][-1] = 4242                        # inside ParentGuids, at a GUID no row has
+        out, _ = self.fixed(inv)
+        self.assertEqual(norm(lucia(out)), norm(lucia(build(good))))
+
+    def test_a_garment_goes_back_under_the_wardrobe(self):
+        good, at = with_wardrobe()
+        inv = copy.deepcopy(good)
+        inv[guns.LISTS[3]][M.K_PARENT]['$data'][-1] = 40            # the wardrobe row's index outside ParentGuids
+        self.assertEqual(state(build(inv))['changes']['reparented'], 1)
+        out, _ = self.fixed(inv)
+        self.assertEqual(norm(lucia(out)), norm(lucia(build(good))))
+
+    def test_guesses_refused(self):
+        def damaged(inv):
+            c = state(build(inv))
+            self.assertEqual(c['state'], 'damaged', c)
+            with self.assertRaises(fl.FeatureError) as e:
+                R.apply(build(inv), {'characters': ['lucia']})
+            self.assertEqual(str(e.exception), 'not_repairable')
+        # two cars of the model, neither with parts: which one can't be told
+        inv = with_car()
+        inv[M.K_PARENTS]['$data'].pop()
+        add_row(inv, 2, CAR2, 1, GAUNTLET, J('slotid_vehicle_1'))
+        damaged(inv)
+        # two parents' rows that would both go under the one car
+        inv = with_car()
+        inv[M.K_PARENTS]['$data'].pop()
+        add_row(inv, 1, CAR + 30, 8, *PARTS[1])
+        damaged(inv)
+        # the car is there but has its own parts already: a second trunk would be a guess
+        inv = with_car()
+        for k, (item, slot) in enumerate(PARTS):
+            add_row(inv, 1, CAR + 30 + k, 9, item, slot)
+        damaged(inv)
+        # a story item among the rows left behind is never taken out
+        story = next(int(e['id'], 16) for e in __import__('itemcatalog').ITEMS if 'story' in e['tg'] and e['l'] == 1)
+        damaged(car_parts_left_behind(PARTS + ((story, J('slotid_pocket')),)))
+        # a garment whose wardrobe is gone is never taken out
+        inv = clean()
+        add_row(inv, 4, WARDROBE + 10, 7, 0x00663c84, J('slotid_wardrobe_footwear_02'))
+        damaged(inv)
+        # a row left behind that has rows under it
+        inv = car_parts_left_behind()
+        add_parent(inv, CAR + 10)
+        add_row(inv, 1, CAR + 40, len(inv[M.K_PARENTS]['$data']) - 1, tc.CARD, J('slotid_pocket'))
+        inv[M.K_MAIN][M.K_PARENT]['$data'][-4:-1] = [9, 9, 9]
+        damaged(inv)
+        # one index, two containers named (a garment and a car part)
+        inv, at = with_wardrobe()
+        inv[guns.LISTS[3]][M.K_PARENT]['$data'][-1] = 9
+        add_row(inv, 2, CAR, 1, GAUNTLET, J('slotid_vehicle_0'))
+        add_row(inv, 1, CAR + 10, 9, *PARTS[1])
+        damaged(inv)
+        # inside ParentGuids at a GUID no row has, and no container to name: taking the rows out would leave the entry empty
+        inv = clean()
+        at = add_parent(inv, 4242)
+        add_row(inv, 1, CAR + 10, at, *PARTS[0])
+        damaged(inv)
+
+    def test_through_the_save_pipeline(self):
+        b = build(car_parts_left_behind())
+        out, log = savedit.apply(b, {'fixInventory': {'characters': ['lucia']}, 'consumables': {'lucia': 'all'}})
+        self.assertEqual(log[0]['feature'], 'invrepair')
+        self.assertEqual(state(out)['state'], 'ok')
+
+    def test_the_page_offers_it(self):
+        app = (pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'app.js').read_text(encoding='utf-8')
+        body = app.split('  function wdFixInventory(s, who) {\n', 1)[1].split('\n  }\n', 1)[0]
+        self.assertIn('fiHow(R.changes)', body)
+        how = app.split('  function fiHow(c) {', 1)[1].split('\n  }\n', 1)[0]
+        self.assertIn('c?.orphans', how)
+        self.assertIn('c?.reparented', how)
 
 
 @unittest.skipUnless(os.path.isfile(REAL), "the owner's decrypted save is not on this computer")

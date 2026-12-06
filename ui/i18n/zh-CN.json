@@ -4604,5 +4604,8 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "已导入到服装 {0}。检查一下，然后点“保存服装”。",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "把这套服装分享为可粘贴到聊天里的代码，或分享为文件。别人的代码和文件通过服装上方的“导入分享的服装”放进来。",
 "Download Lucia’s outfits as one file": "把 Lucia 的服装下载为一个文件",
-"Download Jason’s outfits as one file": "把 Jason 的服装下载为一个文件"
+"Download Jason’s outfits as one file": "把 Jason 的服装下载为一个文件",
+"This can be repaired safely.": "这可以安全修复。",
+"Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "移除存档中已不存在的容器留下的行（例如其他工具删掉的汽车留下的零件），不改动其他任何内容。",
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "容器仍在存档中的行会放回它下面，也就是游戏存放它们的位置。"
 }

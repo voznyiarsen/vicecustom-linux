@@ -4601,5 +4601,8 @@
 "Imported into Outfit {0}. Check it, then press Save outfit.": "Importado no Traje {0}. Confira e depois toque em Salvar traje.",
 "Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.": "Compartilhe este traje como um código para colar em um chat, ou como um arquivo. Códigos e arquivos de outras pessoas entram por Importar um traje compartilhado, acima dos trajes.",
 "Download Lucia’s outfits as one file": "Baixar os trajes da Lucia em um só arquivo",
-"Download Jason’s outfits as one file": "Baixar os trajes do Jason em um só arquivo"
+"Download Jason’s outfits as one file": "Baixar os trajes do Jason em um só arquivo",
+"This can be repaired safely.": "Isso pode ser consertado com segurança.",
+"Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "As linhas deixadas por um contêiner que não está mais no save, como as peças de um carro que outra ferramenta tirou, são tiradas, nada mais.",
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "As linhas cujo contêiner ainda está no save voltam para debaixo dele, onde o jogo as guarda."
 }
