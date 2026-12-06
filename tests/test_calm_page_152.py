@@ -75,7 +75,7 @@ class CalmPage(unittest.TestCase):
         job = between('function renderJob()', '// for an error a sign-in fixes')
         self.assertNotIn('<div class="detail">${esc(detail)}</div>', job)
         self.assertNotIn('<div class="detail">${esc(err.detail)}</div>', job)
-        self.assertIn('logBlock(detail && !perm ?', job)
+        self.assertIn("jobProblem({...job.error, slot: job.error?.slot || job.slotFile, log: job.log || []}", job)   # 1.53.0: a problem card, its Show details
 
     def test_step_chip(self):
         self.assertIn('Step ${i + 1} of ${steps.length}', JS)

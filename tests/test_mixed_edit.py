@@ -233,7 +233,7 @@ class NamedTests(unittest.TestCase):
 
     def test_the_page_names_the_part(self):
         js = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-        self.assertIn("if (code === 'save_bad_request' && e.part) return badRequestMessage(e.part, e.field);", js)
+        self.assertIn("if (raw === 'save_bad_request' && e.part) p.why = badRequestMessage(e.part, e.field);", js)   # 1.53.0: the problem card's Why
         for part in ('garage', 'outfitEditor', 'equip', "'completion.missedEvents'", "'world.teleport'"):
             self.assertIn(part + ':', js[js.index('const BAD_PART'):js.index('function badRequestMessage')])
         import json
