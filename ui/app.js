@@ -870,16 +870,22 @@
   // Patches the element a (on the page) to look like b (just drawn), keeping a's elements where they are the same: their
   // pictures stay loaded, their focus and their scroll stay. Children with data-key are matched by it (they may move),
   // the others by place. An open <details> stays open. Text boxes keep what is typed in them.
+  // A <details> opened by hand stays open; one whose summary is a button of the page's (data-act) follows the drawing.
+  // An element marked data-morph-own keeps its children: the 3D view's slot holds the live view (W3.host), which is
+  // never taken out and put back on a pick (1.52.0).
   function morph(a, b) {
     const key = n => (n.nodeType === 1 ? n.getAttribute('data-key') : null);
     if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || key(a) !== key(b)) { a.replaceWith(b); return; }
     if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
-    for (const {name} of [...a.attributes]) if (!b.hasAttribute(name) && !(name === 'open' && a.tagName === 'DETAILS')) a.removeAttribute(name);
+    const ownOpen = a.tagName === 'DETAILS' && !b.querySelector(':scope > summary[data-act]');
+    for (const {name} of [...a.attributes]) if (!b.hasAttribute(name) && !(name === 'open' && ownOpen)) a.removeAttribute(name);
     for (const {name, value} of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
     if (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT') {
       if (a !== document.activeElement && a.value !== b.value) a.value = b.value;
+      if (a.tagName === 'INPUT' && (a.type === 'checkbox' || a.type === 'radio') && a.checked !== b.checked) a.checked = b.checked;
       if (a.tagName !== 'SELECT') return;
     }
+    if (a.hasAttribute('data-morph-own')) return;
     const keyed = new Map();
     for (const n of a.childNodes) if (key(n) != null) keyed.set(key(n), n);
     const kids = [...b.childNodes];
@@ -892,25 +898,33 @@
       morph(na, nb);
     });
     while (a.childNodes.length > kids.length) a.lastChild.remove();
+    if (a.tagName === 'SELECT' && a !== document.activeElement && a.value !== b.value) a.value = b.value;
   }
-  // The wardrobe editor's clothes picker is kept from one drawing to the next (renderMain): the new drawing's picker is
-  // patched into the one on the page. A full drawing used to replace its every tile, after each try-on and again after
-  // the automatic check, so the list lost its place, its pictures loaded again and focus jumped ("scrolling the images
-  // list teleports back up", 1.52.0). Returns the function that puts it back, or null.
-  function keepPicker(newView) {
-    const old = !newView && main.querySelector('.w3e-picker[data-keep]');
+  // The wardrobe editor (the Outfit editor: who, the outfits, the 3D view, What you're wearing, the save line and the
+  // clothes picker) is kept from one drawing to the next (renderMain): the new drawing is patched into the one on the
+  // page. A full drawing used to replace its every tile, after each try-on and again after the automatic check, so the
+  // list lost its place, its pictures loaded again and focus jumped ("scrolling the images list teleports back up",
+  // 1.52.0); the picker alone was kept then, and the page still jumped up by a screen's worth on a pick ("really glitchy
+  // still and keeps jumping up", 1.52.0): so the whole editor is kept, the 3D view never leaves its place, and the page
+  // is put back by the editor's own top (the anchor), not only by its scroll. Returns the function that puts it back.
+  function keepEditor(newView) {
+    const old = !newView && main.querySelector('.w3e[data-w3e-who]');
     if (!old) return null;
     const body = old.querySelector('.w3e-picker-body'), y = body?.scrollTop || 0, f = old.contains(document.activeElement) ? document.activeElement : null;
     const caret = f && 'selectionStart' in f ? [f.selectionStart, f.selectionEnd] : null;
-    return () => {
-      const now = main.querySelector('.w3e-picker[data-keep]');
-      if (!now || now.dataset.keep !== old.dataset.keep) return false;
+    const mark = old.querySelector('.w3e-grid') || old, at = mark.getBoundingClientRect().top;   // the 3D view's and the picker's row
+    const put = () => {
+      const now = main.querySelector('.w3e[data-w3e-who]');
+      if (!now || now.dataset.w3eWho !== old.dataset.w3eWho) return false;
       now.replaceWith(old);
       morph(old, now);
       if (body?.isConnected) body.scrollTop = y;
-      if (f?.isConnected) { f.focus({preventScroll: true}); if (caret) try { f.setSelectionRange(...caret); } catch { /* not a text box */ } }
+      if (f?.isConnected && f !== document.activeElement) { f.focus({preventScroll: true}); if (caret) try { f.setSelectionRange(...caret); } catch { /* not a text box */ } }
       return true;
     };
+    // after the page's scroll is back: the editor where it was on the screen, whatever changed above it
+    put.anchor = () => { if (!mark.isConnected) return; const d = mark.getBoundingClientRect().top - at; if (Math.abs(d) >= 0.5) window.scrollBy(0, d); };
+    return put;
   }
   // a picker drawn new (back from another tab, say) goes back to where its list was, when it is the same list
   function pickerBack() {
@@ -926,7 +940,7 @@
   //   then the first one), and each other one folds into a line with its first sentence that opens it again. Errors
   //   (role="alert"), information callouts and callouts in job boxes are left alone.
   const CLAMP = '.title-card > p, .section-head > p, p.help, span.help, p.note, p.detail, .lp-head > p, .clamp';
-  const CLAMP_SKIP = '.w3e-picker, .callout, .job, [data-job], [data-stall], .send-musts, .signin-code, .copy-panel, .help-groups, .credits, dialog, .caps dd, .review, .local-recent';
+  const CLAMP_SKIP = '.w3e, .callout, .job, [data-job], [data-stall], .send-musts, .signin-code, .copy-panel, .help-groups, .credits, dialog, .caps dd, .review, .local-recent';
   const moreOpen = new Set(), foldOpen = new Set();
   const textKey = el => el.textContent.replace(/\s+/g, ' ').trim().slice(0, 80);
   function clampLong() {
@@ -984,6 +998,14 @@
     b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Less help' : 'More help';
   });
 
+  // the save chosen in view in its row of saves, which scrolls sideways on phones: the row alone scrolls (scrollIntoView
+  // scrolled the page up to it too, for a moment, on every drawing)
+  function savesRowShow() {
+    const b = main.querySelector('.saves .save[aria-pressed="true"]'), row = b?.parentElement;
+    if (!row || row.scrollWidth <= row.clientWidth) return;
+    const r = b.getBoundingClientRect(), w = row.getBoundingClientRect();
+    if (r.left < w.left) row.scrollLeft -= w.left - r.left; else if (r.right > w.right) row.scrollLeft += r.right - w.right;
+  }
   function renderMain() {
     const st = S.state;
     const view = viewFor(st);
@@ -1005,9 +1027,10 @@
     const newView = view !== S.shownView;
     const had = main.contains(document.activeElement) && document.activeElement !== main ? focusKey(document.activeElement) : null;
     S.mainKey = key; S.shownView = view;
-    const scroll = window.scrollY, inner = keepScrolls(), picker = view === 'edit' ? keepPicker(newView) : null;
+    const scroll = window.scrollY, inner = keepScrolls(), editor = view === 'edit' ? keepEditor(newView) : null;
     main.innerHTML = (xboxUI() && view === 'edit' ? window.SGXboxFlow.editorNav() : '') + ({connect: viewConnect, signin: viewSignin, pair: viewPair, download: viewDownload, edit: viewEdit, send: viewSend, credits: viewCredits, help: viewHelp, usage: viewUsage})[view]();
     if (xboxUI() && view === 'edit') main.insertAdjacentHTML('beforeend', window.SGXboxFlow.editorSend());
+    const kept = editor ? editor() : false;      // the wardrobe editor: the same elements, patched (keepEditor), before anything mounts in it
     const recent = main.querySelector('[data-local-recent]');
     if (recent && !recent.closest('details:not([open])')) showRecent(recent);
     const pendingDec = main.querySelector('[data-pending-decrypt]');
@@ -1021,14 +1044,17 @@
     w3dMount();                                  // the Wardrobe's 3D outfit view, moved into this drawing (or let go)
     if (main.querySelector('[data-gp3d-host]')) gpMount(); else if (GP.viewer || S.ga.pol.want) gpClose();   // the Police section's 3D preview
     if (main.querySelector('[data-ge3d-host]')) geMount(); else if (GE.viewer || S.ga.ge.want) geClose();   // the 3D garage editor
+    // the long texts shortened (More help) and the warnings folded now, not a frame later: the page has its final height
+    // before its scroll goes back, so nothing moves after (the 1.52.0 jump of 100 to 200 pixels on every pick)
+    if (!['help', 'credits', 'usage'].includes(view)) { clampLong(); foldWarnings(); }
     if (view === 'edit') {                       // the save chosen stays in view in its row, which scrolls sideways on phones
-      afterEdit(); main.querySelector('.saves .save[aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'}); window.scrollTo(0, scroll);
+      afterEdit(); savesRowShow(); window.scrollTo(0, scroll);
+      if (kept) editor.anchor();
     }
-    const kept = picker ? picker() : false;      // the clothes picker: the same elements, patched (keepPicker)
     if (!newView) inner();                       // the panels that scroll on their own (the Wardrobe's clothes picker) stay where they were
     if (!kept) pickerBack();
     if (S.refocus) { main.querySelector('.round[aria-selected="true"]')?.focus({preventScroll: true}); S.refocus = false; }   // keyboard: stay on the section buttons
-    else if (had && !newView && !(kept && main.querySelector('.w3e-picker')?.contains(document.activeElement))) { try { main.querySelector(had)?.focus({preventScroll: true}); } catch { /* not a selector */ } }
+    else if (had && !newView && !(kept && main.querySelector('.w3e')?.contains(document.activeElement))) { try { main.querySelector(had)?.focus({preventScroll: true}); } catch { /* not a selector */ } }
     const to = S.scrollTo && document.getElementById(S.scrollTo);   // a character card's Edit: their part of World
     if (to) { S.scrollTo = null; to.scrollIntoView({block: 'start', behavior: motionOK() ? 'smooth' : 'auto'}); }
     if (!codeShown && main.querySelector('[data-signin-code]')) main.querySelector('[data-signin-open]')?.focus();   // the code came: next, open GarlicSaves
@@ -3837,7 +3863,7 @@
     const C = w3dChar(who), poses = W3_POSES.filter(([k]) => C.poses[k]);
     const cams = [['reset', 'Full body', 'user'], ['face', 'Face', 'focus'], ['torso', 'Top', 'shirt'], ['legs', 'Legs', 'pants'], ['feet', 'Shoes', 'shoe']];
     return `<section class="w3e-view opv-3d" data-w3d-host data-w3d-key="${esc(key)}" data-w3d-who="${who}" data-w3d-ids="${esc(ids.join(','))}" data-w3d-look="${esc(look || '')}" data-w3d-title="${esc(title || '')}" aria-label="${esc(T('3D model'))}">
-      <div class="opv-3d-slot"></div>
+      <div class="opv-3d-slot" data-morph-own></div>
       <div class="w3e-skel" aria-hidden="true"><span></span></div>
       ${w3eHintSeen() ? '' : `<p class="w3e-hint" aria-hidden="true">${ic('refresh')}<span>Drag to turn ${esc(whoName(who))} around</span></p>`}
       <button type="button" class="btn small opv-3d-idle" data-act="w3d-here" data-key="${esc(key)}">${ic('eye')}<span>Show in 3D</span></button>
@@ -4762,7 +4788,7 @@
     } else if (cur) cur.colour = el.dataset.shColour === 'keep' ? 'keep' : 'story';
     const focus = el.dataset.shStyle !== undefined ? `[data-sh-style="${CSS.escape(el.dataset.shStyle)}"]` : el.dataset.shRepair !== undefined ? '[data-sh-repair]' : `[data-sh-colour="${CSS.escape(el.dataset.shColour)}"]`;
     wdRender(true);
-    $(focus)?.focus();
+    $(focus)?.focus({preventScroll: true});
   }
 
   // ---- Tattoos the parlours no longer sell (engine/tattoos.py, experimental): Jason's Wreath, in its three styles,
@@ -4801,7 +4827,7 @@
     if (el.checked) (d.tattoos ||= {})[k] = {owner, item};
     else if (d.tattoos) { delete d.tattoos[k]; if (!ttCount(d.tattoos)) delete d.tattoos; }
     wdRender(true);
-    $(`[data-tt="${CSS.escape(k)}"]`)?.focus();
+    $(`[data-tt="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
   }
 
   // ---- Experimental options: one switch at the top of Wardrobe and gear (kept in this browser) shows the wardrobe's
@@ -5602,7 +5628,7 @@
         const eq = d.equip[who];
         if (eq) { eq.unequip = eq.unequip.filter(x => x !== h); eq.takeOffKept = eq.unequip.some(x => c.current.wornElsewhere.includes(x));
           if (!eq.equip.length && !eq.unequip.length) delete d.equip[who]; }
-        wdRender(true); $(`#oe-off-${h}`)?.focus(); return;
+        wdRender(true); $(`#oe-off-${h}`)?.focus({preventScroll: true}); return;
       }
       const eq = d.equip[who] ||= {equip: [], unequip: [], addIfMissing: false, acknowledgeUnverified: false, takeOffKept: false};
       if (eq.unequip.includes(h) || eq.unequip.length >= 8) return;
@@ -5613,7 +5639,7 @@
       const now = d.equip[who] ||= {equip: [], unequip: [], addIfMissing: false, acknowledgeUnverified: false, takeOffKept: false};   // the draft after the wait
       if (!now.unequip.includes(h) && now.unequip.length < 8) now.unequip.push(h);
       now.takeOffKept = true;
-      wdRender(true); $(`#oe-keep-${h}`)?.focus(); return;
+      wdRender(true); $(`#oe-keep-${h}`)?.focus({preventScroll: true}); return;
     }
     if (sel === 'current') return;
     const t = oeNow(s.file, who, c, sel);
@@ -5649,18 +5675,18 @@
     const who = S.wd.who, c = oeChar(s.file, who), k = el.dataset.oe, sel = OE.sel[s.file]?.[who] || 'current';
     if (k === 'slot') { (OE.sel[s.file] ||= {})[who] = el.value; OE.q = ''; wdRender(true); return; }
     if (k === 'q' || k === 'hash') return;                     // typed: the code is read by Add
-    if (k === 'ack') { oeDraft(s.file, who).acknowledgeUnverified = el.checked; delete OE.check[s.file]; oeAutoCheck(s.file); wdRender(true); $('[data-oe="ack"]')?.focus(); return; }
+    if (k === 'ack') { oeDraft(s.file, who).acknowledgeUnverified = el.checked; delete OE.check[s.file]; oeAutoCheck(s.file); wdRender(true); $('[data-oe="ack"]')?.focus({preventScroll: true}); return; }
     if (k === 'untested') {                                    // per character (outfiteditor.py UNTESTED)
       const d = oeDraft(s.file, who); if (el.checked) d.allowUntested = true; else delete d.allowUntested;
-      delete OE.check[s.file]; oeAutoCheck(s.file); wdRender(true); $('[data-oe="untested"]')?.focus(); return; }
+      delete OE.check[s.file]; oeAutoCheck(s.file); wdRender(true); $('[data-oe="untested"]')?.focus({preventScroll: true}); return; }
     if (k === 'with-props' || !c || sel === 'current') return;
     const t = oeNow(s.file, who, c, sel) || {kits: [], label: '00000000', flag: 0};
-    if (k === 'allow') { const x = {...t}; if (el.checked) x.allowUnwritten = true; else delete x.allowUnwritten; oeSet(s.file, who, sel, x); wdRender(true); $('[data-oe="allow"]')?.focus(); return; }
+    if (k === 'allow') { const x = {...t}; if (el.checked) x.allowUnwritten = true; else delete x.allowUnwritten; oeSet(s.file, who, sel, x); wdRender(true); $('[data-oe="allow"]')?.focus({preventScroll: true}); return; }
     if (k === 'label') oeSet(s.file, who, sel, el.value === '00000000' && !t.kits.length ? null : {...t, label: el.value});
     else if (k === 'flag') { const f = Number(el.value); if (Number.isInteger(f) && f >= 0 && f <= 999) oeSet(s.file, who, sel, {...t, flag: f}); else wdRender(true); }
     else if (k === 'state') {
       oeSet(s.file, who, sel, {...t, kits: t.kits.map(([g, st]) => [g, g === el.dataset.id ? el.value : st])});
-      wdRender(true); $(`[data-oe="state"][data-id="${el.dataset.id}"]`)?.focus(); return;
+      wdRender(true); $(`[data-oe="state"][data-id="${el.dataset.id}"]`)?.focus({preventScroll: true}); return;
     }
     else if (k === 'dup' && el.value) { oeSet(s.file, who, el.value, t ? JSON.parse(JSON.stringify(t)) : null); OE.sel[s.file][who] = el.value; }
     else if (k === 'copy' && el.value) {
