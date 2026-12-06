@@ -4507,5 +4507,9 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "المعلَّم بإصدار: قد لا تعترف به اللعبة إلا في الإصدار الذي يأتي معه. المعلَّم بأنه لم يظهر في ملف حفظ من اللعبة: لم تُظهره حتى الآن إلا ملفات حفظ معدَّلة.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "لم يُكتب شيء: كان التعديل سيفقد أو يغيّر سلاحًا أو تشطيبًا أو قطعة موجودة في ملف الحفظ. يرجى الإبلاغ عن ذلك.",
 "Legendary weapons added (Lucia)": "أُضيفت أسلحة أسطورية (Lucia)",
-"Legendary weapons added (Jason)": "أُضيفت أسلحة أسطورية (Jason)"
+"Legendary weapons added (Jason)": "أُضيفت أسلحة أسطورية (Jason)",
+"Allow more than {0} (experimental)": "السماح بأكثر من {0} (تجريبي)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "فوق {0} تُوضع الإيداعات في قائمة الانتظار بمبالغ أكبر، كل منها أكثر من نصف حد BuckMe لديك، وبما لا يزيد عن {1} إدخالًا.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "قد ترفض اللعبة الإيداعات التي تتجاوز نصف حد BuckMe أو أكثر من {0} إدخالًا.",
+"Keep a copy of your save.": "احتفظ بنسخة من حفظك."
 }

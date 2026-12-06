@@ -4507,5 +4507,9 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "에디션 표시: 게임이 해당 에디션에서만 인정할 수 있어요. 게임 세이브에서 본 적 없음 표시: 지금까지 편집된 세이브에서만 나왔어요.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "아무것도 쓰지 않았어요: 이 편집은 세이브에 이미 있는 무기, 마감 또는 부품을 잃거나 바꿨을 거예요. 제보해 주세요.",
 "Legendary weapons added (Lucia)": "전설 무기 추가됨 (Lucia)",
-"Legendary weapons added (Jason)": "전설 무기 추가됨 (Jason)"
+"Legendary weapons added (Jason)": "전설 무기 추가됨 (Jason)",
+"Allow more than {0} (experimental)": "{0} 초과 허용(실험적)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "{0}을(를) 넘는 금액은 BuckMe 한도의 절반보다 큰 금액으로 나뉘어 대기열에 들어가며, 항목은 여전히 최대 {1}개입니다.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "게임이 BuckMe 한도의 절반을 넘는 입금이나 {0}개를 넘는 항목을 거부할 수 있습니다.",
+"Keep a copy of your save.": "세이브 파일의 사본을 보관하세요."
 }

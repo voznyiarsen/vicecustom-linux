@@ -4507,5 +4507,9 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Segnata edizione: il gioco potrebbe riconoscerla solo nell’edizione che la include. Segnata mai vista in un salvataggio del gioco: finora l’hanno mostrata solo salvataggi modificati.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Non è stato scritto nulla: la modifica avrebbe perso o cambiato un’arma, una finitura o un pezzo che il salvataggio ha già. Per favore segnalalo.",
 "Legendary weapons added (Lucia)": "Armi leggendarie aggiunte (Lucia)",
-"Legendary weapons added (Jason)": "Armi leggendarie aggiunte (Jason)"
+"Legendary weapons added (Jason)": "Armi leggendarie aggiunte (Jason)",
+"Allow more than {0} (experimental)": "Consenti più di {0} (sperimentale)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "Oltre {0}, i depositi vengono messi in coda in importi più grandi, ciascuno oltre la metà del tuo limite BuckMe, sempre in al massimo {1} voci.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "Il gioco potrebbe rifiutare depositi oltre la metà del limite BuckMe o più di {0} voci.",
+"Keep a copy of your save.": "Tieni una copia del tuo salvataggio."
 }

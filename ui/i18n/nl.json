@@ -4507,5 +4507,9 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Gemarkeerd als editie: de game erkent het misschien alleen in de editie waar het bij hoort. Gemarkeerd als niet gezien in een savegame van de game: tot nu toe hebben alleen bewerkte savegames het laten zien.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Er is niets geschreven: de wijziging zou een wapen, uitvoering of onderdeel dat de savegame al heeft, kwijtraken of veranderen. Meld het alsjeblieft.",
 "Legendary weapons added (Lucia)": "Legendarische wapens toegevoegd (Lucia)",
-"Legendary weapons added (Jason)": "Legendarische wapens toegevoegd (Jason)"
+"Legendary weapons added (Jason)": "Legendarische wapens toegevoegd (Jason)",
+"Allow more than {0} (experimental)": "Meer dan {0} toestaan (experimenteel)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "Boven {0} worden de stortingen in grotere bedragen in de wachtrij gezet, elk meer dan de helft van je BuckMe-limiet, nog steeds in hoogstens {1} posten.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "De game kan stortingen boven de helft van de BuckMe-limiet of meer dan {0} posten weigeren.",
+"Keep a copy of your save.": "Bewaar een kopie van je savegame."
 }

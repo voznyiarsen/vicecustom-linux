@@ -4507,5 +4507,9 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "エディションの印: ゲームはそれが付属するエディションでしか認めない可能性があります。ゲームのセーブでは未確認の印: これまで編集済みのセーブでしか確認されていません。",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "何も書き込まれていません: この編集では、セーブにすでにある武器、仕上げ、パーツが失われるか変更されるところでした。報告してください。",
 "Legendary weapons added (Lucia)": "伝説の武器を追加 (Lucia)",
-"Legendary weapons added (Jason)": "伝説の武器を追加 (Jason)"
+"Legendary weapons added (Jason)": "伝説の武器を追加 (Jason)",
+"Allow more than {0} (experimental)": "{0}を超える額を許可する（実験的）",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "{0} を超える分は、BuckMe の上限の半分を超える大きな金額に分けて予約されます。エントリーは最大 {1} 件のままです。",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "BuckMe の上限の半分を超える入金や {0} 件を超えるエントリーは、ゲームに拒否される可能性があります。",
+"Keep a copy of your save.": "セーブデータのコピーを残しておいてください。"
 }

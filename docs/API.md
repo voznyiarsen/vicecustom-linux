@@ -150,7 +150,9 @@ listed as `kind: "pending"` with `chunkSize` (half the checking account's own-bo
 `entries` (active queued ledger entries), `empty` and `experimental: true` (experimental, not tested on a PS5 yet):
 editing it stores the total in one inventory slot, splits the ledger queue into `Balance: -1` chunks of `chunkSize` so
 each clears automatically as checking room opens up, and moves `moneyownednowbank` and `moneyownednow` by the same
-delta. The game adds one own box per
+delta. Its `max` is `chunkSize` times `maxEntries`; its `maxStacks` (1.52.0, experimental, not tested on a PS5) is
+999,999,999: a pending change with `"stacks": true` may go up to it, queued in chunks larger than `chunkSize` (still at
+most `maxEntries` of them). The game may refuse deposits above half the BuckMe limit or more than 100 entries. The game adds one own box per
 BuckMe tier, and `tier` names the highest the save has: `standard` ($15,000), `silver` ($100,000), `gold` ($500,000)
 or `black` ($2,000,000, the tier the game calls Premium and its own top limit: 15,000 + 85,000 + 400,000 + 1,500,000,
 one money row in each box).
@@ -789,7 +791,8 @@ World tab sets the levels in it).
 Each edit names the value it replaces (`value`) and the new one (`newValue`); an edit whose `value` no longer matches
 the save is refused. A money edit is `{"inv": 0, "idx": 384, "value": 85000, "newValue": 500000}`, and a value above the
 item's `max` is written as `max`. A bank edit with `"stacks": true` goes up to `maxStacks` instead, putting what is past
-the bank's own boxes in extra $85,000 stacks (experimental: the game may not let you spend them); `stacks` must be `true`
+the bank's own boxes in extra $85,000 stacks (experimental: the game may not let you spend them), and a BuckMe pending
+edit with it goes up to its `maxStacks` in larger ledger chunks (experimental); `stacks` must be `true`
 or `false` (HTTP 400 otherwise). A lower bank balance is always written and empties the stacks it no longer needs, so an
 edit without `stacks` brings a bank that is in stacks back within its own boxes. `"repair": true` on a bank change (`true`
 or `false`, bank only) also takes those Family Savings boxes and their money rows out of the bank once they are empty,

@@ -4507,5 +4507,9 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Отмечено как издание: игра может признавать его только в том издании, к которому оно относится. Отмечено как не встречалось в сохранениях игры: пока его показывали только изменённые сохранения.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Ничего не записано: изменение потеряло бы или изменило оружие, вариант или деталь, которые уже есть в сохранении. Пожалуйста, сообщи об этом.",
 "Legendary weapons added (Lucia)": "Добавлено легендарное оружие (Lucia)",
-"Legendary weapons added (Jason)": "Добавлено легендарное оружие (Jason)"
+"Legendary weapons added (Jason)": "Добавлено легендарное оружие (Jason)",
+"Allow more than {0} (experimental)": "Разрешить больше {0} (экспериментально)",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "Свыше {0} пополнения ставятся в очередь более крупными суммами, каждая больше половины твоего лимита BuckMe, по-прежнему не более {1} записей.",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "Игра может отклонить пополнения больше половины лимита BuckMe или больше {0} записей.",
+"Keep a copy of your save.": "Сохрани копию своего сохранения."
 }

@@ -4510,5 +4510,9 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "标记为版本内容：游戏可能只在附带它的版本中承认它。标记为未在游戏存档中见过：目前只有编辑过的存档出现过它。",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "未写入任何内容：这次编辑会丢失或改变存档中已有的武器、涂装或配件。请反馈这个问题。",
 "Legendary weapons added (Lucia)": "已添加传奇武器 (Lucia)",
-"Legendary weapons added (Jason)": "已添加传奇武器 (Jason)"
+"Legendary weapons added (Jason)": "已添加传奇武器 (Jason)",
+"Allow more than {0} (experimental)": "允许超过 {0}（实验性）",
+"Above {0}, the deposits are queued in larger amounts, each more than half your BuckMe limit, still in at most {1} entries.": "超过 {0} 的部分会以更大的金额排队存入，每笔都超过你 BuckMe 限额的一半，条目仍最多 {1} 条。",
+"The game may refuse deposits above half the BuckMe limit or more than {0} entries.": "游戏可能会拒绝超过 BuckMe 限额一半的存款，或超过 {0} 条的条目。",
+"Keep a copy of your save.": "请保留一份存档副本。"
 }
