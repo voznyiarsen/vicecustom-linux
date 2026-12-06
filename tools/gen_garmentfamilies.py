@@ -40,7 +40,7 @@ THE MODEL of an item, the first that applies:
   An item the export shows on a stand-in model (stand_in: its own model isn't in the game files) without an internal
   name is a family of its own ('i' + its hash).
 
-COLOURS: the name, the first that applies: 'game' the variant label's English text (gamenames ITEMS / COLOURWAYS);
+COLOURS (and 'looks', the nearest colour word to the colour itself, for the search): the name, the first that applies: 'game' the variant label's English text (gamenames ITEMS / COLOURWAYS);
   'tag' the game's colour word for it in its outfit data (colour_tag); 'derived' the nearest of those same words to its
   colour, worked out here. The colour itself: 'swatch' (the game's shop swatch), 'preset' (the game's garment preset),
   'thumb' (derived from its picture) or none.
@@ -181,6 +181,19 @@ def build(web3d, hashdb, catalog, fingers=None, thumbs=None):
             items[e['id']] = WHO[e['c']]
     for h, e in entry.items():
         items.setdefault(h, e['character'])
+    # and every other garment Save Garage knows: the pieces of the bundled and story outfits, the names found by
+    # hashing and the tested ones (garments.build), each alone or with its model's others where its name gives the model
+    def garment(h):                                               # not a bare kind word, not a hair kit
+        lab = GN.LABELS.get(h)
+        return lab is not None and lab[4] != 'kind' and not lab[0].startswith('Hair')
+    for o in D.OUTFITS:
+        for g, _ in o['kits']:
+            if garment(g):
+                items.setdefault(g, o['who'])
+    import garments
+    for g in garments.build()['garments']:
+        if len(g.get('who') or []) == 1 and garment(g['id']):
+            items.setdefault(g['id'], g['who'][0])
 
     rows = {}
     for h, who in sorted(items.items()):
@@ -220,7 +233,8 @@ def build(web3d, hashdb, catalog, fingers=None, thumbs=None):
             colour, cfrom = None, None
         dname = draws.get(draw) if draw and not e.get('stand_in') else None
         rows[h] = {'who': who, 'model': model, 'mfrom': mfrom, 'style': style, 'draw': dname, 'drawh': draw if not e.get('stand_in') else None,
-                   'colour': colour, 'cfrom': cfrom, 'rgb': rgb_hex(rgb) if rgb else None, 'rfrom': rfrom}
+                   'colour': colour, 'cfrom': cfrom, 'rgb': rgb_hex(rgb) if rgb else None, 'rfrom': rfrom,
+                   'looks': colour_word(rgb) if rgb else None}
 
     # the families: a model's products (name labels); unlabelled items join a model's one product
     styles = collections.defaultdict(set)
@@ -278,17 +292,18 @@ FAMILIES: key -> [who, model, type, style, name, words, items]. key: '<L|J>:<mod
   (a drawable with no name) or 'i'+item hash (a stand-in model: the item alone); style the game's name label (8 hex
   digits) or null; name the game's English name of the style or null; words what the mesh is ('fingerless', 'long
   sleeves', 'short sleeves', 'sleeveless'); items its variants in the game's colour order.
-VARIANTS: item -> [key, colour, colour from, rgb, rgb from]. colour from: 'game' (the game's name of this variant),
+VARIANTS: item -> [key, colour, colour from, rgb, rgb from, looks]. colour from: 'game' (the game's name of this variant),
   'tag' (the game's colour word for it in its outfit data) or 'derived' (Save Garage's nearest colour word to its
   colour). rgb '#rrggbb' or null; rgb from 'swatch' (the game's shop swatch), 'preset' (the game's garment preset),
-  'thumb' or 'derived' (worked out from its picture or its name).
+  'thumb' or 'derived' (worked out from its picture or its name). looks: Save Garage's nearest colour word to the rgb
+  (derived, for the search: "white gloves" finds a glove the game calls khaki that looks off-white), or null.
 """
 '''
     body = 'FAMILIES = {\n' + ''.join('    %s: %s,\n' % (json.dumps(k), json.dumps(
         [f['who'], f['model'], f['type'], f['style'], f['name'], f['words'], f['items']], ensure_ascii=False).replace('null', 'None'))
         for k, f in sorted(fams.items())) + '}\n'
     body += '\nVARIANTS = {\n' + ''.join('    %s: %s,\n' % (json.dumps(h), json.dumps(
-        [r['key'], r['colour'], r['cfrom'], r['rgb'], r['rfrom']], ensure_ascii=False).replace('null', 'None'))
+        [r['key'], r['colour'], r['cfrom'], r['rgb'], r['rfrom'], r['looks']], ensure_ascii=False).replace('null', 'None'))
         for h, r in sorted(rows.items())) + '}\n'
     tail = '''
 
@@ -304,14 +319,14 @@ def family(h):
 def for_page():
     """The table as the page reads it (items.catalog 'families'): {'keys': [family key], 'fams': [[who, name, words]]
     (in the order of keys), 'vars': {item: [family index, colour, colour from ('g' game, 't' tag, 'd' derived), rgb,
-    rgb from]}}, the items family by family in the game's colour order."""
+    rgb from, looks]}}, the items family by family in the game's colour order."""
     keys = sorted(FAMILIES)
     at = {k: i for i, k in enumerate(keys)}
     out = {}
     for k in keys:
         for h in FAMILIES[k][6]:
             v = VARIANTS[h]
-            out[h] = [at[k], v[1], (v[2] or '')[:1] or None, v[3], v[4]]
+            out[h] = [at[k], v[1], (v[2] or '')[:1] or None, v[3], v[4], v[5]]
     return {'keys': keys, 'fams': [[FAMILIES[k][0], FAMILIES[k][4], FAMILIES[k][5]] for k in keys], 'vars': out}
 '''
     return head + body + tail

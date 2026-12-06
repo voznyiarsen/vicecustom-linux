@@ -4421,3 +4421,78 @@ details.st3-acct[open] > summary { margin-bottom: var(--sg-space-3); }
 .pp3-fact b { color: var(--sg-text-1); font-weight: 650; }
 .char-foot .pp3-edits { margin-inline-start: auto; }
 .char-foot .pp3-edits:has(.tag:empty) { display: none; }
+
+/* ==== gg3: garment families (1.53.0): one tile per garment, its colours as big swatches (Outfit editor picker,
+   Clothing & style, Saved outfits previews). Everything here is prefixed gg3-. ==== */
+/* the swatches: big round chips of the game's swatch colour, the chosen one ringed, a search match marked */
+.gg3-sws { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin: 0; padding: .15rem 0 0; list-style: none; }
+.w3e-sw.gg3-sw, .gg3-osw { width: 2.1rem; height: 2.1rem; }
+.gg3-sw.is-cur:not(.is-on) { box-shadow: 0 0 0 2px var(--sg-text-3), inset 0 0 0 1px rgb(0 0 0 / .2); }
+.gg3-sw.gg3-hit { outline: 2px dotted var(--sg-text-accent); outline-offset: 3px; }
+.gg3-more { min-width: 2.25rem; height: 2.25rem; padding: 0 .5rem; border-radius: 999px; font: inherit; font-size: .78rem; font-weight: 650; cursor: pointer;
+  color: var(--sg-text-1); background: var(--sg-surface-2); border: 1px solid var(--sg-surface-3, var(--sg-surface-2)); }
+.gg3-cur { font-size: .76rem; color: var(--sg-text-2); line-height: 1.25; overflow-wrap: anywhere; }
+.gg3-n { font-size: .72rem; color: var(--sg-text-3); }
+.gg3-words { display: flex; flex-wrap: wrap; gap: .25rem; }
+.gg3-word { font-size: .68rem; font-weight: 650; padding: .05rem .45rem; border-radius: 999px; background: var(--sg-surface-2); color: var(--sg-text-1); border: 1px solid var(--sg-surface-3, var(--sg-surface-2)); }
+.gg3-tile .w3e-tsub { white-space: normal; }
+
+/* Clothing & style: a card per garment, its picture beside the name and the colour checkboxes */
+.gg3-wlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: .8rem; }
+.gg3-wtile { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: .75rem; align-items: start; padding: .75rem; border-radius: 14px;
+  background: var(--sg-surface-1); border: 1px solid var(--sg-surface-2); min-width: 0; }
+.gg3-wtile.has-picks { border-color: var(--sg-text-accent); }
+.gg3-pic { width: 5.5rem; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--sg-surface-2); display: grid; place-items: center; }
+.gg3-pic .gg3-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gg3-pic .is-ic .icon { width: 2rem; height: 2rem; }
+.gg3-body { display: grid; gap: .25rem; min-width: 0; }
+.gg3-nm { font-weight: 650; color: var(--sg-text-1); line-height: 1.25; overflow-wrap: anywhere; }
+.gg3-body .tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+.gg3-acts { display: flex; }
+.gg3-wtile > .gg3-wsws, .gg3-foot { grid-column: 1 / -1; }
+.gg3-foot { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.gg3-foot:empty { display: none; }
+.gg3-foot .tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+.gg3-wsws .gg3-sw { position: relative; }
+.gg3-wsws label { display: block; cursor: pointer; }
+.gg3-box { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.gg3-chip { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--sw);
+  border: 2px solid var(--sg-surface-1); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25), 0 0 0 1px var(--sg-surface-3, rgb(255 255 255 / .12)); }
+.gg3-wsws label:hover .gg3-chip { box-shadow: 0 0 0 2px var(--sg-text-2), inset 0 0 0 1px rgb(0 0 0 / .25); }
+.gg3-box:focus-visible + .gg3-chip { outline: 3px solid var(--sg-focus, var(--sg-text-accent)); outline-offset: 2px; }
+.gg3-sw.on .gg3-chip { box-shadow: 0 0 0 3px var(--sg-text-accent), inset 0 0 0 1px rgb(0 0 0 / .25); }
+.gg3-sw.is-cur:not(.on) .gg3-chip { box-shadow: 0 0 0 2px var(--sg-text-3), inset 0 0 0 1px rgb(0 0 0 / .25); }
+/* a tick on a colour picked or owned, in a disc that reads on light and dark chips */
+.gg3-sw.on .gg3-chip::after, .gg3-sw.is-own .gg3-chip::after { content: '✓'; display: grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 50%;
+  font-size: .75rem; font-weight: 800; line-height: 1; background: rgb(0 0 0 / .6); color: #fff; }
+.gg3-sw.is-own label { cursor: default; }
+.gg3-sw.is-own .gg3-chip { opacity: .55; }
+
+/* Saved outfits: a piece's other colours under it in the preview */
+.gg3-osws { display: grid; gap: .3rem; margin-top: .35rem; }
+.gg3-osw { padding: 0; cursor: pointer; border-radius: 50%; border: 2px solid var(--sg-surface-1); background: var(--sw);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25), 0 0 0 1px var(--sg-surface-3, rgb(255 255 255 / .12)); }
+.gg3-osw:hover { box-shadow: 0 0 0 2px var(--sg-text-2), inset 0 0 0 1px rgb(0 0 0 / .25); }
+.gg3-osw.is-on { box-shadow: 0 0 0 3px var(--sg-text-accent), inset 0 0 0 1px rgb(0 0 0 / .25); }
+.gg3-osw.is-own-colour:not(.is-on) { box-shadow: 0 0 0 2px var(--sg-text-3), inset 0 0 0 1px rgb(0 0 0 / .25); }
+.gg3-note { font-size: .72rem; color: var(--sg-text-3); }
+
+@media (max-width: 640px) {
+  .gg3-wlist { grid-template-columns: 1fr; }
+  .gg3-wtile { grid-template-columns: 4.5rem 1fr; }
+  .gg3-pic { width: 4.5rem; }
+  .gg3-acts { grid-column: 2; }
+  .gg3-wtile > .gg3-wsws, .gg3-foot { grid-column: 1 / -1; }
+  .w3e-sw.gg3-sw, .gg3-osw, .gg3-chip { width: 2.4rem; height: 2.4rem; }
+}
+
+/* the searches (1.53.0): every garment of both characters; close matches after a divider; the other character's and
+   costume-only colours shown, not pickable */
+.gg3-scope { margin: 0 0 .6rem; }
+.gg3-part { grid-column: 1 / -1; list-style: none; padding: .4rem 0 .1rem; font-size: .8rem; font-weight: 650; color: var(--sg-text-2);
+  border-top: 1px dashed var(--sg-surface-3, var(--sg-surface-2)); }
+.gg3-other .w3e-tpic, .gg3-wtile.gg3-other .gg3-pic { opacity: .75; }
+.gg3-word.is-who { background: var(--sg-text-accent); color: var(--sg-surface-0, #111); border-color: transparent; }
+.gg3-sw.is-na .gg3-chip { opacity: .7; border-style: dashed; }
+.gg3-sw.is-na .gg3-chip::after { content: none; }
+/* ==== end gg3 ==== */

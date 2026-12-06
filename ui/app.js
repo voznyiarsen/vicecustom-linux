@@ -4294,14 +4294,81 @@
   const w3eKindName = (who, id) => { const k = w3eCatOf(who, id); return k.sub !== 'more' && W3E_SUB_NAME[k.sub] ? W3E_SUB_NAME[k.sub] : w3eTopName(k.top); };
   // a name a person reads: no hash in it (the hash is under Advanced options)
   const w3eNice = (name, who, id) => String(name || '').replace(/\s*\(?0x[0-9a-f]{6,8}\)?/ig, '').trim() || w3eKindName(who, id);
+  // ---- Garment families (1.53.0, engine/garmentfamilies.py, sent with the catalogue as 'families'): garments grouped the
+  // way the game groups them, one garment model and style (the item database's name label) with its colours as variants.
+  // DISPLAY ONLY: a colour picked still writes that variant's own item hash, by the same data-act and payload as before.
+  // GG3: {fams: [{key, who, name, words, items}], byId: Map item -> {fam, colour, cfrom ('g' the game's name of the
+  // colour, 't' the game's colour word, 'd' derived by Save Garage), rgb ('#rrggbb', the game's shop swatch or preset),
+  // rfrom}}
+  let GG3 = null;
+  function gg3Index() {
+    const F = S.catalog?.families;
+    if (!F?.keys || !F.vars) return null;
+    if (GG3?.src === F) return GG3;
+    const fams = F.keys.map((key, i) => ({key, who: F.fams[i]?.[0] || '', name: F.fams[i]?.[1] || '', words: F.fams[i]?.[2] || [], items: []}));
+    const byId = new Map();
+    for (const [id, v] of Object.entries(F.vars)) {
+      const f = fams[v[0]];
+      if (!f) continue;
+      f.items.push(id);
+      byId.set(id, {fam: f, colour: v[1] || '', cfrom: v[2] || '', rgb: /^#[0-9a-f]{6}$/i.test(v[3] || '') ? v[3] : '', rfrom: v[4] || '', looks: v[5] || ''});
+    }
+    return (GG3 = {src: F, fams, byId});
+  }
+  const gg3Of = id => gg3Index()?.byId.get(id) || null;
+  // what a family's mesh is, in the page's words (the engine's mesh words)
+  const GG3_WORD = {fingerless: 'Fingerless', 'long sleeves': 'Long sleeves', 'short sleeves': 'Short sleeves', sleeveless: 'Sleeveless'};
+  const gg3Words = f => (f?.words || []).filter(w => GG3_WORD[w]).map(w => T(GG3_WORD[w]));
+  const gg3Cap = w => (w ? w.charAt(0).toUpperCase() + w.slice(1) : '');
+  // a variant's colour name: the game's own (in the page's language: the brackets of its name there), else the game's
+  // colour word or Save Garage's derived one, translated; en: in English, for the search
+  function gg3Colour(id, en = false) {
+    const v = gg3Of(id);
+    if (!v?.colour) return '';
+    if (v.cfrom === 'g') {
+      const m = !en && /\(([^()]+)\)\s*$/.exec(gnLocal(id) || '');
+      return m ? m[1] : v.colour;
+    }
+    return en ? gg3Cap(v.colour) : T(gg3Cap(v.colour));
+  }
+  // a swatch's words: the colour, marked when Save Garage worked it out rather than the game naming it
+  const gg3ColourLabel = id => { const c = gg3Colour(id), v = gg3Of(id); return c && v?.cfrom === 'd' ? `${c} (${T('estimated')})` : c; };
+  // a family's name: the game's name of the style (in the page's language where a variant's name has it), else the
+  // name given, without its colour in brackets
+  function gg3Name(f, fallback = '') {
+    const strip = s => String(s || '').replace(/\s*\([^()]*\)\s*$/, '').trim();
+    if (f?.name) {
+      const id = f.items.find(i => gg3Of(i)?.cfrom === 'g' && gnLocal(i));
+      return id ? strip(gnLocal(id)) || f.name : f.name;
+    }
+    // no game name: the words of a variant named after its model or type ("Tactical gloves"), not after one colour of it
+    const id = f?.items.length > 1 && f.items.find(i => ['model', 'drawn', 'name', 'search'].includes(S.catalog?.labels?.[i]?.[4]));
+    if (id) return strip(gnLocal(id) || S.catalog.labels[id][0]);
+    return strip(fallback) || String(fallback || '');
+  }
+  // a swatch's colour: the game's swatch, else the 3D model's tint, else a neutral one
+  const gg3Rgb = (id, g) => gg3Of(id)?.rgb || (g ? w3dRgb(g) : 'var(--sg-surface-1)');
+  // the texts a search looks through for a variant: its colour (in both languages) and its family's mesh words
+  // (the colour it looks too, Save Garage's nearest colour word to its swatch, and whose it is)
+  const gg3Hay = id => { const v = gg3Of(id); if (!v) return []; return [gg3Colour(id), gg3Colour(id, true), v.looks, v.looks ? T(gg3Cap(v.looks)) : '', ...(v.fam.words || []), ...gg3Words(v.fam), v.fam.name, whoName(v.fam.who)]; };
+  // the picture beside a family follows the colour pointed at or focused (data-gg3-pic on a swatch: its thumbnail; the
+  // tile's .gg3-cur says its colour), so each colour can be seen before it is picked
+  for (const ev of ['pointerover', 'focusin']) document.addEventListener(ev, e => {
+    const sw = e.target?.closest?.('[data-gg3-pic]');
+    if (!sw) return;
+    const tile = sw.closest('[data-gg3]'), img = tile?.querySelector('img.gg3-img'), cur = tile?.querySelector('.gg3-cur');
+    if (img && sw.dataset.gg3Pic && img.getAttribute('src') !== sw.dataset.gg3Pic) img.src = sw.dataset.gg3Pic;
+    if (cur && sw.dataset.gg3Name) cur.textContent = sw.dataset.gg3Name;
+  });
   let W3EC = null;                               // {who: [items]} for the manifest (or the catalogue) in use
   // every garment the picker offers this character: the 3D models' (with their colours), else the item catalogue's
   // wardrobe items and what the game has written for them (one tile each)
   function w3eItems(who, c) {
     const A = S.models3d?.manifest, src = A?.web3d ? A : WDX;
     if (!src) return [];
-    if (W3EC?.src === src && W3EC.lang === GNL.lang && W3EC.wdx === WDX && W3EC[who]) return W3EC[who];
-    if (W3EC?.src !== src || W3EC.lang !== GNL.lang || W3EC.wdx !== WDX) W3EC = {src, lang: GNL.lang, wdx: WDX};
+    const gg = gg3Index();
+    if (W3EC?.src === src && W3EC.lang === GNL.lang && W3EC.wdx === WDX && W3EC.gg === gg && W3EC[who]) return W3EC[who];
+    if (W3EC?.src !== src || W3EC.lang !== GNL.lang || W3EC.wdx !== WDX || W3EC.gg !== gg) W3EC = {src, lang: GNL.lang, wdx: WDX, gg};
     const out = [], local = !!GNL.names;
     // a garment's name in the page's language and in English (the same in English), both searched
     const named = (id, f) => { const name = w3eNice(f(), who, id); return {name, en: local ? gnEnglish(() => w3eNice(f(), who, id)) : name}; };
@@ -4312,8 +4379,8 @@
       const style = id => String(S.catalog?.labels?.[id]?.[0] || '').replace(/\s*\([^()]*\)\s*$/, '').trim().toLowerCase();
       for (const [id, g] of Object.entries(A.items[who] || {})) {
         if (g.body || g.hair) continue;
-        const st = style(id);
-        out.push({id, model: 'm' + g.drawable + (st ? '|' + st : ''), ...named(id, () => w3dName(id, who)), tag: g.tag || '', rgb: g.rgb, similar: !!g.similar, ...w3eCatOf(who, id)});
+        const st = style(id), gf = gg3Of(id);                  // 1.53.0: the engine's family, where it has one (garmentfamilies)
+        out.push({id, model: gf ? 'f' + gf.fam.key : 'm' + g.drawable + (st ? '|' + st : ''), ...named(id, () => w3dName(id, who)), tag: g.tag || '', rgb: g.rgb, similar: !!g.similar, ...w3eCatOf(who, id)});
       }
       // and the catalogue's clothes for this character that have no 3D model yet (Lucia's fishnets, say): one tile each,
       // with an icon, tried on as the picker without 3D models does (1.52.0: a search for "fishnets" found nothing)
@@ -4321,13 +4388,15 @@
         const code = who === 'jason' ? 'J' : 'L', has = new Set(out.map(x => x.id));
         for (const e of WDX.byId.values()) if (e.l === 4 && e.c.includes(code) && W3E_WD_CAT[e.cat] && !has.has(e.id)) {
           has.add(e.id);
-          out.push({id: e.id, model: 'i' + e.id, ...named(e.id, () => gnParts(e.id)?.[0] || wdName(e, S.catalog?.types || {})), tag: '', rgb: null, ...w3eCatOf(who, e.id)});
+          const gf = gg3Of(e.id);
+          out.push({id: e.id, model: gf ? 'f' + gf.fam.key : 'i' + e.id, ...named(e.id, () => gnParts(e.id)?.[0] || wdName(e, S.catalog?.types || {})), tag: '', rgb: null, ...w3eCatOf(who, e.id)});
         }
       }
     } else {
       const code = who === 'jason' ? 'J' : 'L', seen = new Set();
       const add = id => { if (seen.has(id)) return; seen.add(id); const e = WDX.byId.get(id);
-        out.push({id, model: 'i' + id, ...named(id, () => gnParts(id)?.[0] || (e ? wdName(e, S.catalog?.types || {}) : '')), tag: '', rgb: null, ...w3eCatOf(who, id)}); };
+        const gf = gg3Of(id);
+        out.push({id, model: gf ? 'f' + gf.fam.key : 'i' + id, ...named(id, () => gnParts(id)?.[0] || (e ? wdName(e, S.catalog?.types || {}) : '')), tag: '', rgb: null, ...w3eCatOf(who, id)}); };
       for (const e of WDX.byId.values()) if (e.l === 4 && e.c.includes(code) && W3E_WD_CAT[e.cat]) add(e.id);
       for (const id of Object.keys(c?.shown || {})) add(id);
     }
@@ -4337,7 +4406,7 @@
   const w3eTag = t => (t ? T(t.charAt(0).toUpperCase() + t.slice(1)) : '');
   // what the search looks through: the name in both languages, the colour, the type word and the categories, the code
   const w3eHay = x => (x.hay ||= window.SGSearch?.prep([x.name, x.en, x.tag, w3eTag(x.tag), x.type, w3eTopName(x.top), T(w3eTopName(x.top)),
-    W3E_SUB_NAME[x.sub] || '', W3E_SUB_NAME[x.sub] ? T(W3E_SUB_NAME[x.sub]) : '', x.id]) || null);
+    W3E_SUB_NAME[x.sub] || '', W3E_SUB_NAME[x.sub] ? T(W3E_SUB_NAME[x.sub]) : '', x.id, ...gg3Hay(x.id)]) || null);
   const w3eThumb = (who, id) => (S.models3d?.manifest?.thumbs?.[who]?.has(id) ? new URL(`thumbs/${who}/${id}.webp`, S.models3d.assets.base).href : '');
   const w3ePic = (who, id, cls) => { const u = w3eThumb(who, id); return u ? `<img class="${cls}" src="${esc(u)}" alt="" loading="lazy" decoding="async">` : `<span class="${cls} is-ic" aria-hidden="true">${ic(wdGarmentIcon(id))}</span>`; };
   // a piece's status in an outfit (outfiteditor.py: UNOWNED and the evidence rules): 'ok'; 'add' (a catalogue item the
@@ -4459,12 +4528,17 @@
   }
   // the clothes picker: categories with icons, then subcategories, a search, and picture tiles with colour swatches
   function w3ePicker(who, c, kits, readOnly, allow = false, sel = '') {
-    const all = w3eItems(who, c), worn = new Set(kits.map(k => k[0]));
+    const mine = w3eItems(who, c), worn = new Set(kits.map(k => k[0]));
+    // 1.53.0: a search looks through the other character's clothes too, shown as theirs ("Jason only") and not wearable
+    // here, so nothing is missing from a search because it is the other one's
+    const other = who === 'jason' ? 'lucia' : 'jason';
+    const all = W3E.q.trim() ? [...mine, ...w3eItems(other, null).map(x => ({...x, other, model: 'o:' + x.model, hay: x.hay}))] : mine;
     const ok = id => w3dWritable(c, who, id), m3 = !!S.models3d?.manifest?.web3d;
     if (W3E.cat !== 'all' && !all.some(x => w3eIn(x, W3E.cat))) { W3E.cat = 'all'; W3E.sub = 'all'; }
     // the search (ui/garmentsearch.js): every word, in any order, in the name (in the page's language or English), the
-    // colour or the category; plurals, accents and case don't count
-    const m = window.SGSearch?.compile(W3E.q) || {words: W3E.q.trim().toLowerCase().split(/\s+/).filter(Boolean), test: () => 1};
+    // colour or the category; plurals, accents, case, filler words and small typos don't count; garments matching most
+    // of the words come after those matching them all (1.53.0)
+    const m = window.SGSearch?.compile(W3E.q, {partial: true}) || {words: W3E.q.trim().toLowerCase().split(/\s+/).filter(Boolean), test: () => 1, full: () => true};
     const words = m.words, score = new Map();
     for (const x of all) { const sc = words.length ? m.test(w3eHay(x) || [x.name, x.en, x.tag, x.id]) : 1; if (sc) score.set(x, sc); }
     const hits = all.filter(x => score.has(x));
@@ -4481,15 +4555,22 @@
     const items = hits.filter(x => inCat(x) && (W3E.sub === 'all' || x.sub === W3E.sub));
     // what the counts count: garments (each colourway is one the Outfit editor writes; a tile holds a style's colourways)
     const tilesOf = xs => xs.length;
-    // one tile per model, its colours as swatches
-    const by = new Map();
-    for (const x of items) (by.get(x.model) || (by.set(x.model, []), by.get(x.model))).push(x);
-    const fine = id => ok(id) && !['no', 'untested'].includes(w3eStatus(c, who, id, [...worn], allow).k);
-    const tiles = [...by.values()].map(xs => ({xs, x: xs.find(y => worn.has(y.id)) || xs.find(y => fine(y.id)) || xs[0], sc: Math.max(...xs.map(y => score.get(y)))}));
+    // one tile per family (1.53.0: the engine's garment families, else the model and style as before), with all its
+    // colours as swatches: a family matches when any of its colours does, and the tile shows the best match (or what is
+    // worn), its other colours still there to try
+    const fam = new Map();
+    for (const x of all) (fam.get(x.model) || (fam.set(x.model, []), fam.get(x.model))).push(x);
+    const by = new Map(), itemSet = new Set(items);
+    for (const x of items) if (!by.has(x.model)) by.set(x.model, (fam.get(x.model) || [x]).filter(y => y.id === x.id || inCat(y) || y.model[0] === 'f'));
+    const others = new Set(all.filter(x => x.other).map(x => x.id));
+    const fine = id => !others.has(id) && ok(id) && !['no', 'untested'].includes(w3eStatus(c, who, id, [...worn], allow).k);
+    const best = xs => xs.filter(y => score.has(y)).sort((p, q) => score.get(q) - score.get(p))[0];
+    const tiles = [...by.values()].map(xs => ({xs, x: xs.find(y => worn.has(y.id)) || (words.length && best(xs)) || xs.find(y => fine(y.id)) || xs[0],
+      sc: Math.max(0, ...xs.map(y => score.get(y) || 0)), hits: xs.filter(y => itemSet.has(y)).length}));
     // the order: worn first, then the pieces with a 3D model, then what saves, then the best match and the name, worked out
     // when the list changes (another character, outfit, category or search); trying clothes on keeps it, so a tile never
     // jumps from under the pointer
-    const rank = k => (k.xs.some(y => worn.has(y.id)) ? 0 : 4) + (m3 && k.x.model[0] === 'i' ? 2 : 0) + (k.xs.some(y => fine(y.id)) ? 0 : 1);
+    const rank = k => (k.xs.some(y => worn.has(y.id)) ? 0 : 4) + (words.length && !m.full(k.sc) ? 16 : 0) + (k.x.other ? 8 : 0) + (m3 && k.x.model[0] === 'i' ? 2 : 0) + (k.xs.some(y => fine(y.id)) ? 0 : 1);
     const byRank = (a, b) => rank(a) - rank(b) || b.sc - a.sc || a.x.name.localeCompare(b.x.name);
     const listKey = [who, sel, W3E.cat, W3E.sub, words.join(' '), GNL.lang].join('|'), was = W3E.order?.key === listKey ? W3E.order.at : null;
     tiles.sort(was ? (a, b) => (was.get(a.x.model) ?? 1e9) - (was.get(b.x.model) ?? 1e9) || byRank(a, b) : byRank);
@@ -4500,22 +4581,40 @@
       return `<button type="button" class="w3e-catb${on ? ' is-on' : ''}${n ? '' : ' is-none'}" data-act="w3e-cat" data-k="${k}" aria-pressed="${on}">${ic(i)}<span>${esc(l)}</span>${count(n)}${k !== 'all' && wornIn(k) ? `<span class="w3e-dot" title="${esc(T('Something worn is in here'))}"></span>` : ''}</button>`; };
     const subN = k => tilesOf(hits.filter(x => inCat(x) && (k === 'all' || x.sub === k)));
     const tile = k => {
-      const x = k.x, on = k.xs.filter(y => worn.has(y.id)), w = on.length > 0, st = w3eStatus(c, who, (on[0] || x).id, [...worn], allow);
+      const x = k.x, on = k.xs.filter(y => worn.has(y.id)), w = on.length > 0, st = x.other ? {k: 'ok'} : w3eStatus(c, who, (on[0] || x).id, [...worn], allow);
+      if (x.other) return w3eOtherTile(k, x);
       const off = q => q.k === 'no' || q.k === 'untested';
       const bad = off(st) && (w || !k.xs.some(y => !off(w3eStatus(c, who, y.id, [...worn], allow))));
-      const open = W3E.open.has(x.model), max = open ? 40 : 7, swx = k.xs.length > 1 ? k.xs : [];
-      const sw = swx.length ? `<span class="w3e-sws" role="group" aria-label="${esc(`${T('Colours')}: ${x.name}`)}">${swx.slice(0, max).map(y => { const yon = worn.has(y.id), lab = `${y.name}${y.tag && y.name === x.name ? ', ' + w3eTag(y.tag) : ''}`;
-          return `<button type="button" class="w3e-sw${yon ? ' is-on' : ''}${['no', 'untested'].includes(w3eStatus(c, who, y.id, [...worn], allow).k) ? ' is-x' : ''}" style="--sw: ${esc(w3dRgb(y))}" data-act="${yon ? 'oe-remove' : 'w3d-wear'}" data-id="${y.id}" aria-pressed="${yon}" title="${esc(lab)}" aria-label="${esc(`${T(yon ? 'Remove' : 'Try on')} ${lab}${['no', 'untested'].includes(w3eStatus(c, who, y.id, [...worn], allow).k) ? ', ' + T('can’t be saved yet') : ''}`)}" ${readOnly ? 'disabled' : ''}></button>`; }).join('')}${swx.length > max ? `<button type="button" class="w3e-swmore" data-act="w3e-colours" data-k="${esc(x.model)}" aria-label="${esc(`${T('Show all colours')}: ${x.name}`)}">+${nf.format(swx.length - max)}</button>` : ''}</span>` : '';
-      const sub = (swx.length ? T(`${nf.format(swx.length)} colours`) : m3 && x.model[0] === 'i' ? `${T(w3eKindName(who, x.id))}, ${T('no 3D preview')}` : w3eTag(x.tag) || T(w3eKindName(who, x.id)))
+      const gf = x.model[0] === 'f' ? gg3Of(x.id)?.fam : null, name = gf ? gg3Name(gf, x.name) : x.name;
+      // each colour's words: the game's colour name (or the colour word), else its own name; an estimated one says so
+      const cname = y => gg3ColourLabel(y.id) || (y.name !== name ? y.name : '') || w3eTag(y.tag);
+      const open = W3E.open.has(x.model), max = open ? 60 : 9, swx = k.xs.length > 1 ? k.xs : [];
+      const sw = swx.length ? `<span class="w3e-sws gg3-sws" role="group" aria-label="${esc(`${T('Colours')}: ${name}`)}">${swx.slice(0, max).map(y => { const yon = worn.has(y.id), lab = cname(y) || y.name, nope = ['no', 'untested'].includes(w3eStatus(c, who, y.id, [...worn], allow).k);
+          return `<button type="button" class="w3e-sw gg3-sw${yon ? ' is-on' : ''}${nope ? ' is-x' : ''}${words.length && score.has(y) && !k.xs.every(z => score.has(z)) ? ' gg3-hit' : ''}${y.id === x.id ? ' is-cur' : ''}" style="--sw: ${esc(gg3Rgb(y.id, y))}" data-act="${yon ? 'oe-remove' : 'w3d-wear'}" data-id="${y.id}" data-gg3-pic="${esc(w3eThumb(who, y.id))}" data-gg3-name="${esc(lab)}" aria-pressed="${yon}" title="${esc(lab)}" aria-label="${esc(`${T(yon ? 'Remove' : 'Try on')} ${name}, ${lab}${nope ? ', ' + T('can’t be saved yet') : ''}`)}" ${readOnly ? 'disabled' : ''}></button>`; }).join('')}${swx.length > max ? `<button type="button" class="w3e-swmore gg3-more" data-act="w3e-colours" data-k="${esc(x.model)}" aria-label="${esc(`${T('Show all colours')}: ${name}`)}">+${nf.format(swx.length - max)}</button>` : ''}</span>` : '';
+      const sub = (swx.length ? T(`${nf.format(swx.length)} colours`) : m3 && x.model[0] === 'i' ? `${T(w3eKindName(who, x.id))}, ${T('no 3D preview')}` : cname(x) || T(w3eKindName(who, x.id)))
         + (x.similar ? `, ${T('similar model')}` : '');
-      const act = w ? 'oe-remove' : 'w3d-wear', lab = `${T(w ? 'Remove' : 'Try on')} ${x.name}${x.tag && !swx.length ? ', ' + w3eTag(x.tag) : ''}`;
-      return `<li class="w3e-tile${w ? ' is-worn' : ''}${bad ? ' is-warn' : ''}" data-key="${esc(x.model)}">
+      const mesh = gf ? gg3Words(gf) : [];
+      const act = w ? 'oe-remove' : 'w3d-wear', lab = `${T(w ? 'Remove' : 'Try on')} ${name}${cname(x) ? ', ' + cname(x) : ''}`;
+      return `<li class="w3e-tile gg3-tile${w ? ' is-worn' : ''}${bad ? ' is-warn' : ''}" data-key="${esc(x.model)}" data-gg3="${esc(x.model)}">
         <button type="button" class="w3e-tpic" data-act="${act}" data-id="${x.id}" aria-pressed="${w}" aria-label="${esc(lab)}" ${readOnly ? 'disabled' : ''}>
-          ${w3ePic(who, x.id, 'w3e-img')}${w ? `<span class="w3e-badge">${ic('check')}<span>Wearing</span></span><span class="w3e-over" aria-hidden="true">${ic('minus')}<span>Tap to remove</span></span>` : ''}</button>
-        <span class="w3e-tnm" data-no-i18n>${esc(x.name)}</span><span class="w3e-tsub" data-no-i18n>${esc(sub)}</span>${sw}
+          ${w3ePic(who, x.id, 'w3e-img gg3-img')}${w ? `<span class="w3e-badge">${ic('check')}<span>Wearing</span></span><span class="w3e-over" aria-hidden="true">${ic('minus')}<span>Tap to remove</span></span>` : ''}</button>
+        <span class="w3e-tnm" data-no-i18n>${esc(name)}</span>${swx.length ? `<span class="gg3-cur" data-no-i18n>${esc(cname(x))}</span>` : ''}<span class="w3e-tsub gg3-n" data-no-i18n>${esc(sub)}</span>
+        ${mesh.length ? `<span class="gg3-words">${mesh.map(m => `<span class="gg3-word" data-no-i18n>${esc(m)}</span>`).join('')}</span>` : ''}${sw}
         ${bad ? w3eChip(st, who, true) : ''}</li>`;
     };
-    const shown = tiles.slice(0, W3E.limit), nItems = tiles.reduce((n, k) => n + k.xs.length, 0), nLeft = tiles.slice(W3E.limit).reduce((n, k) => n + k.xs.length, 0);
+    // the other character's garments: shown so a search finds them, but not wearable here (the picker's tiles, without
+    // the try-on and with whose they are)
+    function w3eOtherTile(k, x) {
+      const gf = x.model.startsWith('o:f') ? gg3Of(x.id)?.fam : null, name = gf ? gg3Name(gf, x.name) : x.name;
+      const sw = k.xs.length > 1 ? `<span class="w3e-sws gg3-sws" role="group" aria-label="${esc(`${T('Colours')}: ${name}`)}">${k.xs.slice(0, 9).map(y => `<span class="w3e-sw gg3-sw is-x" style="--sw: ${esc(gg3Rgb(y.id, y))}" title="${esc(gg3ColourLabel(y.id) || y.name)}"></span>`).join('')}</span>` : '';
+      return `<li class="w3e-tile gg3-tile gg3-other" data-key="${esc(x.model)}" data-gg3="${esc(x.model)}">
+        <span class="w3e-tpic">${w3ePic(x.other, x.id, 'w3e-img gg3-img')}</span>
+        <span class="w3e-tnm" data-no-i18n>${esc(name)}</span><span class="gg3-cur" data-no-i18n>${esc(gg3ColourLabel(x.id))}</span>
+        <span class="gg3-words"><span class="gg3-word is-who">${esc(x.other === 'jason' ? 'Jason only' : 'Lucia only')}</span></span>${sw}
+        <span class="w3e-tsub gg3-n">${esc(x.other === 'jason' ? 'Made for Jason: Lucia can’t wear it.' : 'Made for Lucia: Jason can’t wear it.')}</span></li>`;
+    }
+    const firstPart = words.length ? tiles.findIndex(k => !m.full(k.sc) && !k.xs.some(y => worn.has(y.id))) : -1;
+    const shown = tiles.slice(0, W3E.limit), nItems = items.length, nLeft = tiles.slice(W3E.limit).reduce((n, k) => n + k.hits, 0);
     const skel = !m3 && !WDX ? `<ul class="w3e-tiles is-skel" aria-hidden="true">${'<li class="w3e-tile"><span class="w3e-tpic"></span><span class="w3e-tnm"></span></li>'.repeat(6)}</ul>` : '';
     // nothing to show: say why, and the way on (the matches in other categories, or fewer words)
     const elsewhere = words.length && !tiles.length ? tilesOf(hits) : 0;
@@ -4533,7 +4632,7 @@
       <div class="w3e-cats" role="group" aria-label="${esc(T('Categories'))}">${catBtn('all', 'Everything', 'grid', W3E.cat === 'all')}${W3E_TOP.filter(([k]) => all.some(x => w3eIn(x, k))).map(([k, l, i]) => catBtn(k, l, i, W3E.cat === k)).join('')}</div>
       ${subs.length > 1 ? `<div class="w3e-subs" role="group" aria-label="${esc(T('Show only'))}">${[['all', `All ${w3eTopName(W3E.cat).toLowerCase()}`], ...subs.map(k => [k, k === 'more' ? 'Other' : W3E_SUB_NAME[k] || 'Other'])].map(([k, l]) => `<button type="button" class="w3e-chip${W3E.sub === k ? ' is-on' : ''}" data-act="w3e-sub" data-k="${k}" aria-pressed="${W3E.sub === k}"><span>${esc(l)}</span> ${count(subN(k))}</button>`).join('')}</div>` : ''}
       ${readOnly ? `<p class="w3e-ro">${ic('info')}<span>${esc(`Pick one of ${whoName(who)}’s outfits above to change clothes. What is worn now can’t be changed here.`)}</span></p>` : ''}
-      ${skel || (shown.length ? `<ul class="w3e-tiles" aria-label="${esc(T('Clothes'))}">${shown.map(tile).join('')}</ul>` : empty)}
+      ${skel || (shown.length ? `<ul class="w3e-tiles" aria-label="${esc(T('Clothes'))}">${shown.map((k, i) => (i === firstPart ? `<li class="gg3-part" role="presentation"><span>${esc(T(firstPart ? 'Close matches: not every word matches' : 'Nothing matches every word. Close matches:'))}</span></li>` : '') + tile(k)).join('')}</ul>` : empty)}
       ${tiles.length > shown.length ? `<div class="more"><button class="btn small" data-act="w3e-more">${esc(`Show more (${nf.format(nLeft)} left)`)}</button></div>` : ''}
       </div></section>`;
   }
@@ -4766,8 +4865,30 @@
     </svg>`;
   }
   // key3d names the preview for the 3D view (none: no 3D); ids3d is what the 3D view wears (default: kits and props)
+  // Saved outfits' pieces in their other colours (1.53.0, garment families): a row of swatches under a piece of the
+  // outfit's preview; the outfit's own colour is marked, and a swatch puts that colour on the 3D model in its place. For
+  // the preview only: the outfit is still added with its own pieces (GG3_SWAP: {preview key: {piece: colour shown}}).
+  const GG3_SWAP = {};
+  function gg3PieceSwatches(who, key3d, id) {
+    const v = gg3Of(id), vs = v ? v.fam.items.filter(x => w3dItem(who, x)) : [];
+    if (vs.length < 2) return '';
+    const now = GG3_SWAP[key3d]?.[id] || id, have = wdChar(slotOf(S.slot)?.file, who)?._have, name = gg3Name(v.fam, w3dName(id, who));
+    return `<div class="gg3-osws" data-gg3="${esc(v.fam.key)}"><span class="gg3-n">${esc(T(`${nf.format(vs.length)} colours`))}${now !== id ? ` · <span class="gg3-cur" data-no-i18n>${esc(gg3ColourLabel(now))}</span>` : ''}</span>
+      <span class="gg3-sws" role="group" aria-label="${esc(`${T('Preview in another colour')}: ${name}`)}">${vs.slice(0, 24).map(x => { const lab = gg3ColourLabel(x) || w3dName(x, who);
+        return `<button type="button" class="gg3-sw gg3-osw${x === now ? ' is-on' : ''}${x === id ? ' is-own-colour' : ''}${have?.has(x) ? ' is-own' : ''}" style="--sw: ${esc(gg3Rgb(x, w3dItem(who, x)))}" data-act="gg3-try" data-key="${esc(key3d)}" data-from="${esc(id)}" data-id="${esc(x)}" aria-pressed="${x === now}" title="${esc(lab + (x === id ? ` (${T('this outfit’s colour')})` : ''))}" aria-label="${esc(`${T('Preview in 3D')}: ${name}, ${lab}${x === id ? `, ${T('this outfit’s colour')}` : ''}${have?.has(x) ? `, ${T('in the wardrobe already')}` : ''}`)}"></button>`; }).join('')}</span>
+      ${now !== id ? '<span class="gg3-note">Preview only: the outfit is added in its own colours.</span>' : ''}</div>`;
+  }
+  function gg3Try(b) {
+    const key = b.dataset.key, from = b.dataset.from, to = b.dataset.id;
+    if (!M3D_HEX.test(from) || !M3D_HEX.test(to)) return;
+    const m = GG3_SWAP[key] ||= {};
+    if (to === from) delete m[from]; else m[from] = to;
+    S.mainKey = ''; renderMain();                               // the stage's pieces and the swatches drawn again; w3dMount follows
+    $(`[data-act="gg3-try"][data-key="${CSS.escape(key)}"][data-from="${CSS.escape(from)}"][data-id="${CSS.escape(to)}"]`)?.focus({preventScroll: true});
+  }
   function outfitPreviewHtml({who, title, kits, extraProps = [], stateMap = null, art = null, photoKey = '', compact = false, key3d = '', ids3d = null, look3d = ''}) {
     const in3d = !!key3d && w3dReady(who), look = in3d && w3dLook(who, look3d) ? look3d : '';
+    const swatchable = in3d && !look && key3d.startsWith('of:');    // 1.53.0: Saved outfits' pieces show their other colours
     const A = dollAnalyze(who, kits, extraProps, stateMap);
     const activeZones = DOLL_ZONES.filter(([z]) => (A.byZone.get(z) || []).length > 0);
     const otherPieces = A.byZone.get('other') || [];
@@ -4793,7 +4914,7 @@
           ${it.hides ? '<span class="ga-flag warn">Hides outfit on PS5</span>' : ''}
         </div>
         ${in3d || it.link ? `<div class="opv-piece-ctl">${in3d && !look ? w3dRowCtl(who, it.id) : ''}${it.link ? gmLinkBtn(it.id, true) : ''}</div>` : ''}
-        ${it.note ? `<p class="opv-piece-note">${esc(it.note)}</p>` : ''}</li>`;
+        ${it.note ? `<p class="opv-piece-note">${esc(it.note)}</p>` : ''}${swatchable ? gg3PieceSwatches(who, key3d, it.id) : ''}</li>`;
     const zoneList = activeZones.map(([z, label, icon]) => {
       const list = A.byZone.get(z);
       const st = A.zoneStatus[z];
@@ -4807,7 +4928,7 @@
     const body = A.items.length
       ? `<div class="opv-zlist">${zoneList}${otherBlock}</div>${openZones.length ? `<p class="opv-open"><span>Open slots:</span> ${openZones.map(z => `<span>${esc(z)}</span>`).join(', ')}</p>` : ''}`
       : '<p class="note opv-empty">Empty slot. Add garments below to preview layers.</p>';
-    const figure = in3d ? w3dStageHtml(who, key3d, ids3d || A.items.map(it => it.id), title, look)
+    const figure = in3d ? w3dStageHtml(who, key3d, (ids3d || A.items.map(it => it.id)).map(id => (swatchable && GG3_SWAP[key3d]?.[id]) || id), title, look)
       : `<div class="opv-figure">${wdDollSvg(who, A.zoneStatus)}<div class="opv-zstrip" aria-hidden="true">${DOLL_ZONES.map(([z, lab]) => `<span class="opv-dot${A.zoneStatus[z]?.on ? ' is-on' : ''}${A.zoneStatus[z]?.clash ? ' is-clash' : ''}${A.zoneStatus[z]?.danger ? ' is-danger' : ''}" title="${esc(lab)}"></span>`).join('')}</div></div>`;
     return `<div class="opv-studio${compact ? ' is-compact' : ''}${in3d ? ' is-3d' : ''} is-${who}">
       <div class="opv-stage">${artThumb}${figure}${photoBtns}</div>
@@ -4860,7 +4981,7 @@
       e.anon = p ? p[4] === 'kind' : !e.t && !e.n;    // only its kind is known: listed after the named ones, with its hash
       e.sub = p ? (e.anon ? '0x' + e.id.toUpperCase() : gnDetail(p)) : e.t && e.n ? e.n : e.t ? '0x' + e.id.toUpperCase() : '';   // several Golf Clubs: the hash tells them apart
       const en = GNL.names ? gnEnglish(() => wdName(e, C.types)) : '';   // the English name stays searchable
-      e.text = `${e.name} ${en} ${e.sub} ${g ? `${C.types[g[1]] || ''} ${gnType(g[1])}` : ''} ${e.n || ''} ${e.id} 0x${e.id} ${[...(e.wb || []), ...(e.wm || [])].join(' ')}`.toLowerCase();
+      e.text = `${e.name} ${en} ${e.sub} ${g ? `${C.types[g[1]] || ''} ${gnType(g[1])}` : ''} ${e.n || ''} ${e.id} 0x${e.id} ${[...(e.wb || []), ...(e.wm || [])].join(' ')} ${gg3Hay(e.id).join(' ')}`.toLowerCase();
       e.hay = null;
       byId.set(e.id, e);
       (byCat[e.cat] ||= []).push(e);
@@ -5537,7 +5658,7 @@
     const viewSwitch = cat === 'weapons' ? `<div class="ga-view" role="group" aria-label="View">
         <button type="button" class="ga-vbtn" data-act="wd-view" data-value="grid" aria-pressed="${W.view !== 'list'}">${ic('grid')}Grid</button>
         <button type="button" class="ga-vbtn" data-act="wd-view" data-value="list" aria-pressed="${W.view === 'list'}">${ic('list')}List</button></div>` : '';
-    const tools = `${picker}${partBar}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search this category" aria-label="Search items" value="${esc(W.q)}" data-wd-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
+    const tools = `${picker}${partBar}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="${GG3_CATS.has(cat) ? 'Search all clothes, like “pink ski mask”' : 'Search this category'}" aria-label="Search items" value="${esc(W.q)}" data-wd-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
       ${viewSwitch}
       <div class="row"><button class="btn small primary" data-act="wd-all" ${list.length && pickedHere < list.length && (cat !== 'hair' || W.hairMulti) ? '' : 'disabled'}>Add all in this category</button>
         <button class="btn small quiet" data-act="wd-none" ${pickedHere ? '' : 'disabled'}>Clear</button></div>
@@ -5549,8 +5670,10 @@
   // a page of the category's items that match the search (visual 2:1 studio card grid for Weapons, icon/art rows for clothing & parts)
   function wdList(s, list) {
     const W = S.wd, who = W.who, cat = wdActiveCat(), d = draftOf(s.file), ammoTab = new Set(gunPicksOf(d.guns, who));
+    if (GG3_CATS.has(cat) && W.q.trim() && gg3Index() && window.SGSearch) return gg3SearchAll(s);   // 1.53.0: every garment
     list ||= wdFiltered(s.file, who, cat, W.gun);
     if (!list.length) return `<div class="empty"><p>No items match. Clear the search.</p></div>`;
+    if (GG3_CATS.has(cat) && gg3Index()) return gg3WdList(s, list);   // 1.53.0: one tile per garment family
     const shown = list.slice(0, W.limit);
     const more = list.length > shown.length ? `<div class="more"><button class="btn small" data-act="wd-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : '';
     const tagsOf = e => e.tg.map(t => t === 'story' && e.sn ? wdTag(t).replace('<span ', `<span title="${esc(e.sn)}" `) : wdTag(t)).join('');
@@ -5592,6 +5715,133 @@
       return `<li class="${on ? 'on' : ''}${action ? ' has-zoom' : ''}">${action ? `<div class="wd-wrow">${inner}${action}</div>` : inner}</li>`;
     }).join('');
     return `<ul class="wd-list${anyArt ? ' with-pics' : ' with-icons'}">${rows}</ul>${more}`;
+  }
+
+  // Clothing & style as garment families (1.53.0, engine/garmentfamilies.py): one tile per garment, its colours as big
+  // swatches, each the same checkbox (data-wd-item) a row had, so picking a colour stages that variant's own item as before.
+  // The colours already in the wardrobe show as owned (ticked, not pickable); those the search matched are ringed. The
+  // picture and the colour's name follow the swatch pointed at or focused; the 3D button opens the colour shown first.
+  // a catalogue category's word for the search ("top" finds a tank); "Bags and gloves" says nothing of gloves
+  const GG3_CAT_WORD = {tops: 'top', bottoms: 'bottom', shoes: 'shoe', hats: 'hat', glasses: 'glasses', jewellery: 'jewellery', underwear: 'underwear', bags: 'bag', piercings: 'piercing'};
+  const GG3_CATS = new Set(['tops', 'bottoms', 'shoes', 'hats', 'glasses', 'jewellery', 'underwear', 'bags', 'other', 'npc', 'piercings']);
+  function gg3WdList(s, list) {
+    const W = S.wd, who = W.who, d = draftOf(s.file), c = wdChar(s.file, who), code = who === 'jason' ? 'J' : 'L';
+    const words = S.wd.q.trim() ? new Set(list.map(e => e.id)) : null;
+    const tiles = [], at = new Map();
+    for (const e of list) {
+      const v = gg3Of(e.id), key = v ? v.fam.key : 'i' + e.id;
+      if (at.has(key)) continue;
+      // the family's colours the catalogue has for this character: on offer, or owned already
+      const vs = v ? v.fam.items.map(id => WDX.byId.get(id)).filter(x => x && x.l === 4 && x.c.includes(code)) : [e];
+      at.set(key, tiles.length);
+      tiles.push({key, fam: v?.fam || null, vs: vs.length ? vs : [e], first: e});
+    }
+    const shown = tiles.slice(0, Math.max(12, Math.round(W.limit / 2)));
+    const left = tiles.slice(shown.length).reduce((n, t) => n + t.vs.filter(x => !c?._have?.has(x.id)).length, 0);
+    const more = tiles.length > shown.length ? `<div class="more"><button class="btn small" data-act="wd-more">${esc(`Show more (${nf.format(left)} left)`)}</button></div>` : '';
+    const tagsOf = e => e.tg.map(t => t === 'story' && e.sn ? wdTag(t).replace('<span ', `<span title="${esc(e.sn)}" `) : wdTag(t)).join('');
+    const tile = t => {
+      const own = x => !!c?._have?.has(x.id), picked = x => !!d.items[wdKey(who, x.id, '')];
+      const cur = t.vs.find(picked) || (words && t.vs.find(x => words.has(x.id))) || t.first;
+      const name = t.fam ? gg3Name(t.fam, cur.name) : cur.name, n = t.vs.length;
+      const cname = x => gg3ColourLabel(x.id) || (x.name !== name ? x.name : '') || x.sub || '';
+      const nOwn = t.vs.filter(own).length, nPick = t.vs.filter(picked).length;
+      const allHit = words && t.vs.every(x => words.has(x.id)), open = (S.wd.gg3Open ||= new Set()).has(t.key);
+      const max = open || t.vs.slice(14).some(x => picked(x) || (words?.has(x.id) && !allHit)) ? t.vs.length : 14;
+      const sw = t.vs.slice(0, max).map(x => {
+        const o = own(x), p = picked(x), lab = cname(x) || x.name;
+        return `<li class="gg3-sw${p ? ' on' : ''}${o ? ' is-own' : ''}${words?.has(x.id) && !allHit ? ' gg3-hit' : ''}${x.id === cur.id ? ' is-cur' : ''}" data-gg3-pic="${esc(w3eThumb(who, x.id))}" data-gg3-name="${esc(lab)}">
+          <label title="${esc(o ? `${lab}: ${T('in the wardrobe already')}` : lab)}"><input type="checkbox" class="gg3-box" data-wd-item="${esc(x.id)}" data-wd-gun="" data-wd-kind="${esc(x.k)}" ${p || o ? 'checked' : ''} ${o ? 'disabled' : ''}>
+            <span class="gg3-chip" style="--sw: ${esc(gg3Rgb(x.id))}" aria-hidden="true"></span><span class="vh">${esc(`${name}, ${lab}${o ? `, ${T('in the wardrobe already')}` : ''}`)}</span></label></li>`;
+      }).join('') + (max < t.vs.length ? `<li class="gg3-sw"><button type="button" class="gg3-more" data-act="gg3-more" data-key="${esc(t.key)}" aria-label="${esc(`${T('Show all colours')}: ${name}`)}">+${nf.format(t.vs.length - max)}</button></li>` : '');
+      const mesh = t.fam ? gg3Words(t.fam) : [];
+      const sub = [n > 1 ? T(`${nf.format(n)} colours`) : '', nOwn ? T(`${nf.format(nOwn)} owned`) : '', nPick ? T(`${nf.format(nPick)} picked`) : ''].filter(Boolean).join(' · ');
+      const g3d = gmLinkBtn(cur.id, true);
+      return `<li class="gg3-wtile${nPick ? ' has-picks' : ''}" data-gg3="${esc(t.key)}">
+        <span class="gg3-pic">${w3ePic(who, cur.id, 'gg3-img')}</span>
+        <div class="gg3-body"><span class="gg3-nm"${cur.anon ? '' : ' data-no-i18n'}>${esc(name)}</span>
+          <span class="gg3-cur" data-no-i18n>${esc(cname(cur))}</span>
+          <span class="gg3-n">${esc(sub)}</span>
+          ${mesh.length ? `<span class="gg3-words">${mesh.map(m => `<span class="gg3-word" data-no-i18n>${esc(m)}</span>`).join('')}</span>` : ''}</div>
+        ${g3d ? `<div class="gg3-acts">${g3d}</div>` : ''}
+        <ul class="gg3-sws gg3-wsws" aria-label="${esc(`${T('Colours')}: ${name}`)}">${sw}</ul>
+        <div class="gg3-foot"><span class="tags">${tagsOf(cur)}</span>${wdWornBy(cur)}</div></li>`;
+    };
+    return `<ul class="gg3-wlist" aria-label="${esc(T('Clothes'))}">${shown.map(tile).join('')}</ul>${more}`;
+  }
+
+  // Clothing & style's search (1.53.0, players typed "1 hole pink ski mask with a smile" and found nothing): every
+  // garment of both characters, whatever the category, the "Only items seen in a game-written save" switch, what is
+  // owned and whether it can be added at all, found loosely (ui/garmentsearch.js, partial: garments matching most of
+  // the words follow those matching all of them). Nothing is hidden: what this character can't get here says why
+  // instead (owned already, the other character's, a costume piece only outfits hold), with the way to it.
+  function gg3SearchAll(s) {
+    const W = S.wd, who = W.who, G = gg3Index(), m = SGSearch.compile(W.q, {partial: true});
+    const lang = GNL.lang + '|' + uiLang();
+    if (G.hayLang !== lang) { G.hay = new Map(); G.hayLang = lang; }
+    const typeOf = key => (/^[LJ]:([a-z]+)_/.exec(key) || [])[1] || '';
+    const hay = id => {
+      let h = G.hay.get(id);
+      if (!h) {
+        const v = gg3Of(id), e = WDX?.byId.get(id), t = typeOf(v?.fam.key || ''), lab = S.catalog?.labels?.[id];
+        h = SGSearch.prep([e?.text, gnLocal(id), lab?.[0], ...gg3Hay(id), t, S.catalog?.types?.[t], gnType(t), id, lab?.[4] === 'costume' ? 'costume' : '',
+          GG3_CAT_WORD[e?.cat] || '', GG3_CAT_WORD[e?.cat] ? T(WD_CATS.find(x => x[0] === e.cat)?.[1] || '') : '']);
+        G.hay.set(id, h);
+      }
+      return h;
+    };
+    const found = [];
+    for (const f of G.fams) {
+      let best = null, sc = 0, hits = new Set();
+      for (const id of f.items) {
+        const x = m.test(hay(id));
+        if (x) hits.add(id);
+        if (x > sc) { sc = x; best = id; }
+      }
+      if (sc) found.push({f, sc, best, hits});
+    }
+    found.sort((a, b) => (m.full(b.sc) - m.full(a.sc)) || (b.f.who === who) - (a.f.who === who) || b.sc - a.sc
+      || gg3Name(a.f, '').localeCompare(gg3Name(b.f, '')));
+    if (!found.length) return `<div class="empty"><p>${esc(T('Nothing matches your search. Try fewer words, or another spelling.'))}</p></div>`;
+    const shown = found.slice(0, Math.max(12, Math.round(W.limit / 2))), d = draftOf(s.file), c = wdChar(s.file, who);
+    const code = who === 'jason' ? 'J' : 'L', firstPart = found.findIndex(x => !m.full(x.sc));
+    const full = found.filter(x => m.full(x.sc)).length;
+    const tile = r => {
+      const f = r.f, mineFam = f.who === who, cur = r.best, name = gg3Name(f, S.catalog?.labels?.[cur]?.[0] || '');
+      const items = f.items.map(id => ({id, e: WDX?.byId.get(id) || null})), max = (S.wd.gg3Open ||= new Set()).has(f.key) ? items.length : 14;
+      const cat = items.filter(x => x.e && x.e.l === 4 && x.e.c.includes(mineFam ? code : f.who === 'jason' ? 'J' : 'L'));
+      const nOwn = mineFam ? cat.filter(x => c?._have?.has(x.id)).length : 0, costume = items.length - cat.length;
+      const lab = id => gg3ColourLabel(id) || S.catalog?.labels?.[id]?.[0] || '';
+      const vis = items.slice(0, Math.max(max, items.findIndex(x => x.id === cur) + 1));
+      const sw = vis.map(({id, e}) => {
+        const l = lab(id), hit = r.hits.has(id) && r.hits.size < items.length;
+        const own = mineFam && c?._have?.has(id), canAdd = mineFam && e && e.l === 4 && e.c.includes(code) && !own;
+        const picked = canAdd && !!d.items[wdKey(who, id, '')];
+        const why = !mineFam ? T(f.who === 'jason' ? 'Jason only' : 'Lucia only') : own ? T('in the wardrobe already') : !e ? T('Only in outfits: try it on in the Outfit editor') : '';
+        const pic = `data-gg3-pic="${esc(w3eThumb(f.who, id))}" data-gg3-name="${esc(l)}"`;
+        if (canAdd) return `<li class="gg3-sw${picked ? ' on' : ''}${hit ? ' gg3-hit' : ''}${id === cur ? ' is-cur' : ''}" ${pic}><label title="${esc(l)}"><input type="checkbox" class="gg3-box" data-wd-item="${esc(id)}" data-wd-gun="" data-wd-kind="${esc(e.k)}" ${picked ? 'checked' : ''}>
+          <span class="gg3-chip" style="--sw: ${esc(gg3Rgb(id))}" aria-hidden="true"></span><span class="vh">${esc(`${name}, ${l}`)}</span></label></li>`;
+        return `<li class="gg3-sw is-own${own ? '' : ' is-na'}${hit ? ' gg3-hit' : ''}${id === cur ? ' is-cur' : ''}" ${pic} tabindex="0" title="${esc(`${l}: ${why}`)}"><span class="gg3-chip" style="--sw: ${esc(gg3Rgb(id))}" aria-hidden="true"></span><span class="vh">${esc(`${name}, ${l}, ${why}`)}</span></li>`;
+      }).join('') + (vis.length < items.length ? `<li class="gg3-sw"><button type="button" class="gg3-more" data-act="gg3-more" data-key="${esc(f.key)}" aria-label="${esc(`${T('Show all colours')}: ${name}`)}">+${nf.format(items.length - vis.length)}</button></li>` : '');
+      const e = WDX?.byId.get(cur), mesh = gg3Words(f);
+      const flags = [!mineFam ? `<span class="gg3-word is-who">${esc(f.who === 'jason' ? 'Jason only' : 'Lucia only')}</span>` : '',
+        costume ? `<span class="gg3-word">${esc(T(cat.length ? 'Some colours only in outfits' : 'Costume piece'))}</span>` : '',
+        ...mesh.map(w => `<span class="gg3-word" data-no-i18n>${esc(w)}</span>`)].join('');
+      const go = !mineFam ? `<button type="button" class="btn small" data-act="gg3-who" data-who="${esc(f.who)}">${esc(f.who === 'jason' ? 'Switch to Jason' : 'Switch to Lucia')}</button>`
+        : !cat.length ? `<button type="button" class="btn small" data-act="gg3-editor">${esc(T('Try it on in the Outfit editor'))}</button>` : '';
+      const sub = [items.length > 1 ? T(`${nf.format(items.length)} colours`) : '', nOwn ? T(`${nf.format(nOwn)} owned`) : ''].filter(Boolean).join(' · ');
+      return `<li class="gg3-wtile${mineFam ? '' : ' gg3-other'}" data-gg3="${esc(f.key)}">
+        <span class="gg3-pic">${w3ePic(f.who, cur, 'gg3-img')}</span>
+        <div class="gg3-body"><span class="gg3-nm" data-no-i18n>${esc(name)}</span><span class="gg3-cur" data-no-i18n>${esc(lab(cur))}</span>
+          ${sub ? `<span class="gg3-n">${esc(sub)}</span>` : ''}${flags ? `<span class="gg3-words">${flags}</span>` : ''}</div>
+        ${go || (e ? gmLinkBtn(cur, true) : '') ? `<div class="gg3-acts">${go || gmLinkBtn(cur, true)}</div>` : ''}
+        <ul class="gg3-sws gg3-wsws" aria-label="${esc(`${T('Colours')}: ${name}`)}">${sw}</ul>
+        ${e ? `<div class="gg3-foot"><span class="tags">${e.tg.map(t => wdTag(t)).join('')}</span>${wdWornBy(e)}</div>` : ''}</li>`;
+    };
+    const left = found.length - shown.length;
+    return `<p class="note gg3-scope" role="status">${esc(T(full === 1 ? '1 garment matches every word, for Lucia and Jason, owned or not.' : `${nf.format(full)} garments match every word, for Lucia and Jason, owned or not.`))}</p>
+      <ul class="gg3-wlist" aria-label="${esc(T('Clothes'))}">${shown.map((r, i) => (i === firstPart ? `<li class="gg3-part" role="presentation"><span>${esc(T(firstPart ? 'Close matches: not every word matches' : 'Nothing matches every word. Close matches:'))}</span></li>` : '') + tile(r)).join('')}</ul>
+      ${left > 0 ? `<div class="more"><button class="btn small" data-act="wd-more">${esc(`Show more (${nf.format(left)} left)`)}</button></div>` : ''}`;
   }
 
   // a pick on or off; a part pulls in the gun's standard kit when the gun has none, and a gun taken out takes its parts along
@@ -6785,7 +7035,8 @@
         if (f === 'owned' && !ofHas(c, o)) return false;
         if (!qWords.length) return true;
         const txt = `${titleDisp(o)} ${(o.garments || []).map(g => ofGarmentName(g) || '').join(' ')}`.toLowerCase();
-        return qWords.every(w => txt.includes(w));
+        const m = window.SGSearch?.compile(S.wd.ofQ || '');      // 1.53.0: forgiving, as the clothes searches are
+        return m ? m.test(txt) > 0 : qWords.every(w => txt.includes(w));
       });
     };
     const shownOutfits = ofFilteredList();
@@ -6897,7 +7148,8 @@
     const out = [];
     let shown = 0;
     for (const ch of ofStoryGroups(c)) {
-      const groups = [...ch.groups.values()].map(g => ({...g, list: words.length ? g.list.filter(o => words.every(w => ofStoryText(o).includes(w))) : g.list})).filter(g => g.list.length);
+      const sm = words.length && window.SGSearch?.compile(S.wd.ofSq || '');   // 1.53.0: forgiving, as the clothes searches are
+      const groups = [...ch.groups.values()].map(g => ({...g, list: words.length ? g.list.filter(o => sm ? sm.test(ofStoryText(o)) > 0 : words.every(w => ofStoryText(o).includes(w))) : g.list})).filter(g => g.list.length);
       const n = groups.reduce((a, g) => a + g.list.length, 0);
       if (!n) continue;
       shown += n;
@@ -13592,6 +13844,10 @@
     }
     if (a === 'm3d') { openM3d(b.dataset, b); return; }
     if (a.startsWith('w3d-')) { w3dAct(a, b); return; }
+    if (a === 'gg3-try') { gg3Try(b); return; }
+    if (a === 'gg3-who') { S.wd.who = b.dataset.who === 'jason' ? 'jason' : 'lucia'; wdRender(true); return; }   // the search stays
+    if (a === 'gg3-editor') { W3E.q = S.wd.q.slice(0, 80); W3E.cat = 'all'; W3E.sub = 'all'; W3E.typed = true; w3eRemember(); S.wd.sub = 'editor'; wdRender(true); $('[data-w3e="q"]')?.focus({preventScroll: true}); return; }
+    if (a === 'gg3-more') { (S.wd.gg3Open ||= new Set()).add(b.dataset.key); const m = $('#wd-items'), sl = slotOf(S.slot); if (m && sl) m.innerHTML = wdList(sl); $(`[data-gg3="${CSS.escape(b.dataset.key)}"] .gg3-sw:last-child input`)?.focus({preventScroll: true}); return; }
     if (a.startsWith('w3e-')) { w3eAct(a, b); return; }
     if (a === 'lightbox-close') { lightboxDlg?.close(); return; }
     if (a === 'go') {
