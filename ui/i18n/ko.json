@@ -4413,5 +4413,16 @@
 "The vehicles in the compendium are experimental. Turn on Experimental for them and try again.": "도감의 차량은 실험적이에요. 차량에 실험적을 켜고 다시 시도하세요.",
 "A pick under Completion isn’t one Save Garage knows for this save. Reload the page and try again.": "달성도에서 고른 것 중 하나는 이 세이브에서 Save Garage가 모르는 것이에요. 페이지를 새로고침한 뒤 다시 시도하세요.",
 "Lucia is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.": "Lucia가 이 의상을 입고 있어서 게임이 이 의상을 유지해요. 지우려면 먼저 게임에서 다른 옷으로 갈아입고 거기서 저장하세요.",
-"Jason is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.": "Jason이 이 의상을 입고 있어서 게임이 이 의상을 유지해요. 지우려면 먼저 게임에서 다른 옷으로 갈아입고 거기서 저장하세요."
+"Jason is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.": "Jason이 이 의상을 입고 있어서 게임이 이 의상을 유지해요. 지우려면 먼저 게임에서 다른 옷으로 갈아입고 거기서 저장하세요.",
+"Step {0} of {1}": "{1}단계 중 {0}단계",
+"Next:": "다음:",
+"Less help": "도움말 접기",
+"If sending fails": "보내기가 실패하면",
+"Show the saves": "세이브 보기",
+"Check your internet connection, then try again. The decryption service (garlicsaves.com) can’t be reached.": "인터넷 연결을 확인한 뒤 다시 시도하세요. 복호화 서비스(garlicsaves.com)에 연결할 수 없어요.",
+"Go back to the PS5 home screen and try again. The power-button wait timed out.": "PS5 홈 화면으로 돌아가 다시 시도하세요. 전원 버튼 대기 시간이 초과됐어요.",
+"Wait a few minutes, then try again. GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage.": "몇 분 기다린 다음 다시 시도하세요. 지금 GarlicSaves 서버가 다운됐거나 과부하 상태예요. PS5나 Save Garage에는 아무 문제가 없어요.",
+"Go back to the PS5 home screen, make sure no other tool is using Data Transfer, and try again. The PS5 didn’t answer.": "PS5 홈 화면으로 돌아가서 다른 도구가 데이터 전송을 쓰고 있지 않은지 확인한 다음 다시 시도하세요. PS5가 응답하지 않았어요.",
+"Wait a minute and try again. GarlicSaves is getting too many requests right now, so it is briefly limiting them. Nothing is wrong with your PS5 or Save Garage.": "1분쯤 기다린 다음 다시 시도하세요. 지금 GarlicSaves에 요청이 너무 많아서 잠시 요청을 제한하고 있어요. PS5나 Save Garage에는 아무 문제가 없어요.",
+"Wait a minute and try again. GarlicSaves’ key service didn’t answer in time, because its worker consoles are busy. Nothing is wrong with your PS5 or Save Garage.": "1분쯤 기다린 다음 다시 시도하세요. 키를 계산하는 콘솔이 바빠서 GarlicSaves의 키 서비스가 제때 응답하지 않았어요. PS5나 Save Garage에는 아무 문제가 없어요."
 }

@@ -4413,5 +4413,16 @@
 "The vehicles in the compendium are experimental. Turn on Experimental for them and try again.": "Los vehículos del compendio son experimentales. Activa Experimental para ellos y vuelve a intentarlo.",
 "A pick under Completion isn’t one Save Garage knows for this save. Reload the page and try again.": "Una elección en Completado no es una que Save Garage conozca para esta partida. Recarga la página y vuelve a intentarlo.",
 "Lucia is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.": "Lucia lleva puesto este atuendo, así que el juego lo conserva. Para quitarlo, ponte otra cosa en el juego y guarda allí primero.",
-"Jason is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.": "Jason lleva puesto este atuendo, así que el juego lo conserva. Para quitarlo, ponte otra cosa en el juego y guarda allí primero."
+"Jason is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.": "Jason lleva puesto este atuendo, así que el juego lo conserva. Para quitarlo, ponte otra cosa en el juego y guarda allí primero.",
+"Step {0} of {1}": "Paso {0} de {1}",
+"Next:": "Después:",
+"Less help": "Menos ayuda",
+"If sending fails": "Si el envío falla",
+"Show the saves": "Ver las partidas",
+"Check your internet connection, then try again. The decryption service (garlicsaves.com) can’t be reached.": "Comprueba tu conexión a internet y vuelve a intentarlo. No se puede conectar con el servicio de descifrado (garlicsaves.com).",
+"Go back to the PS5 home screen and try again. The power-button wait timed out.": "Vuelve a la pantalla de inicio de la PS5 e inténtalo de nuevo. Se agotó el tiempo de espera del botón de encendido.",
+"Wait a few minutes, then try again. GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage.": "Espera unos minutos y vuelve a intentarlo. Los servidores de GarlicSaves están caídos o saturados ahora mismo. No hay ningún problema con tu PS5 ni con Save Garage.",
+"Go back to the PS5 home screen, make sure no other tool is using Data Transfer, and try again. The PS5 didn’t answer.": "Vuelve a la pantalla de inicio de la PS5, asegúrate de que ninguna otra herramienta esté usando Transferencia de datos e inténtalo de nuevo. La PS5 no respondió.",
+"Wait a minute and try again. GarlicSaves is getting too many requests right now, so it is briefly limiting them. Nothing is wrong with your PS5 or Save Garage.": "Espera un minuto e inténtalo de nuevo. GarlicSaves está recibiendo demasiadas solicitudes ahora mismo, así que las está limitando por un momento. No hay ningún problema con tu PS5 ni con Save Garage.",
+"Wait a minute and try again. GarlicSaves’ key service didn’t answer in time, because its worker consoles are busy. Nothing is wrong with your PS5 or Save Garage.": "Espera un minuto e inténtalo de nuevo. El servicio de claves de GarlicSaves no respondió a tiempo, porque las consolas que calculan las claves están ocupadas. No hay ningún problema con tu PS5 ni con Save Garage."
 }

@@ -4413,5 +4413,16 @@
 "The vehicles in the compendium are experimental. Turn on Experimental for them and try again.": "De voertuigen in het compendium zijn experimenteel. Zet Experimenteel voor ze aan en probeer het nog eens.",
 "A pick under Completion isn’t one Save Garage knows for this save. Reload the page and try again.": "Een keuze onder Voltooiing kent Save Garage niet voor deze savegame. Laad de pagina opnieuw en probeer het nog eens.",
 "Lucia is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.": "Lucia draagt deze outfit, dus de game houdt hem. Trek in de game eerst iets anders aan en sla daar op om hem te verwijderen.",
-"Jason is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.": "Jason draagt deze outfit, dus de game houdt hem. Trek in de game eerst iets anders aan en sla daar op om hem te verwijderen."
+"Jason is wearing this outfit, so the game keeps it. To remove it, wear something else in the game and save there first.": "Jason draagt deze outfit, dus de game houdt hem. Trek in de game eerst iets anders aan en sla daar op om hem te verwijderen.",
+"Step {0} of {1}": "Stap {0} van {1}",
+"Next:": "Hierna:",
+"Less help": "Minder hulp",
+"If sending fails": "Als het verzenden mislukt",
+"Show the saves": "Savegames tonen",
+"Check your internet connection, then try again. The decryption service (garlicsaves.com) can’t be reached.": "Controleer je internetverbinding en probeer het dan opnieuw. De ontsleutelingsdienst (garlicsaves.com) is niet bereikbaar.",
+"Go back to the PS5 home screen and try again. The power-button wait timed out.": "Ga terug naar het startscherm van de PS5 en probeer het opnieuw. Het wachten op de aan/uit-knop duurde te lang.",
+"Wait a few minutes, then try again. GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage.": "Wacht een paar minuten en probeer het dan opnieuw. De servers van GarlicSaves liggen op dit moment plat of zijn overbelast. Er is niets mis met je PS5 of met Save Garage.",
+"Go back to the PS5 home screen, make sure no other tool is using Data Transfer, and try again. The PS5 didn’t answer.": "Ga terug naar het startscherm van de PS5, zorg dat geen andere tool Dataoverdracht gebruikt en probeer het opnieuw. De PS5 reageerde niet.",
+"Wait a minute and try again. GarlicSaves is getting too many requests right now, so it is briefly limiting them. Nothing is wrong with your PS5 or Save Garage.": "Wacht een minuut en probeer het opnieuw. GarlicSaves krijgt op dit moment te veel verzoeken en beperkt ze daarom even. Er is niets mis met je PS5 of met Save Garage.",
+"Wait a minute and try again. GarlicSaves’ key service didn’t answer in time, because its worker consoles are busy. Nothing is wrong with your PS5 or Save Garage.": "Wacht een minuut en probeer het opnieuw. De sleuteldienst van GarlicSaves reageerde niet op tijd, omdat de consoles die daar de sleutels berekenen bezet zijn. Er is niets mis met je PS5 of met Save Garage."
 }
