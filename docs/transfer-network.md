@@ -11,12 +11,14 @@ New-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005' -Direction Inbo
 
 Since 1.52.0, on Windows, the Pair step reads Windows Firewall's inbound rules (read only) and, when TCP 1004-1005 or UDP 1006 isn't allowed for Save Garage on the Private profile, offers **Allow Save Garage through Windows Firewall** (experimental). Only when clicked, it runs `netsh advfirewall firewall add rule` for both rules (`Save Garage PS5 TCP 1004-1005` and `Save Garage PS5 UDP 1006`, program Save Garage's own Python or executable, profile Private, remote addresses on the local subnet) in one elevated `netsh -f` run, through PowerShell's `Start-Process -Verb RunAs`, so Windows shows its UAC prompt. It also says when the network profile is Public and when Windows Security Center lists another firewall (Avast, Norton and others).
 
+Since 1.53.0, when an enabled inbound Block rule covers those ports (on the Private profile, or on the profile a network uses now, so a Public network's block rules count while it is Public), the Pair step names each one as wf.msc shows it, with its program, ports, profile, group and where it comes from. Such a rule is often a broad one (program Any, from a security suite, a VPN, a game or group policy), so wf.msc lists nothing under Python. To turn one off by hand: Windows+R, `wf.msc`, Inbound Rules, find the rule by its name, right-click it, Disable Rule. The button **Turn off these block rules** does the same for the rules this computer controls, only when clicked: one elevated PowerShell run (UAC prompt) of `Disable-NetFirewallRule` for exactly those rules, matched by their unique Name in the persistent store. It never deletes a rule, and it leaves group-policy and MDM rules alone, saying an administrator controls them. On a Public network the player can also choose **Also allow Save Garage on Public networks** (off by default), which adds `Save Garage PS5 TCP 1004-1005 Public` and `Save Garage PS5 UDP 1006 Public` (profile Public, local subnet only). For a third-party firewall Windows Security Center lists (Avast, AVG, Norton, McAfee, Bitdefender, ESET, Kaspersky, Comodo, ZoneAlarm), the card says where in it to allow Save Garage's python.exe.
+
 Keep Save Garage open, then search again on the console. A line containing `[data] connection from` in the transfer log indicates that the connection reached the data listener.
 
 To remove the rule:
 
 ~~~powershell
-Remove-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005', 'Save Garage PS5 UDP 1006', 'Save Garage PS5 data TCP 1005' -ErrorAction SilentlyContinue
+Remove-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005', 'Save Garage PS5 UDP 1006', 'Save Garage PS5 TCP 1004-1005 Public', 'Save Garage PS5 UDP 1006 Public', 'Save Garage PS5 data TCP 1005' -ErrorAction SilentlyContinue
 ~~~
 
 The rule in versions before 1.37.2 covered TCP 1005 only; the command above removes that one too.
