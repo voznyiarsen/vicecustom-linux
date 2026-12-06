@@ -5845,5 +5845,11 @@
 "This browser can’t show 3D maps, so only the flat maps are offered.": "이 브라우저는 3D 지도를 표시할 수 없어서 평면 지도만 제공됩니다.",
 "Map data: the places on the Teleport map, with their categories, names and notes, come from its data, which its author lets anyone reuse.": "지도 데이터: 순간이동 지도의 장소와 그 분류, 이름, 메모는 작성자가 누구나 재사용하도록 허락한 이 데이터에서 가져왔습니다.",
 "Taking longer than usual": "평소보다 오래 걸리고 있습니다",
-"Estimated from your recent saves": "최근 저장 시간을 바탕으로 한 예상치"
+"Estimated from your recent saves": "최근 저장 시간을 바탕으로 한 예상치",
+"Call it with ScooterBrothers (experimental)": "ScooterBrothers로 호출(실험적)",
+"Road car’s slot": "사용할 도로 차량 슬롯",
+"It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "ScooterBrothers에는 도로 차량의 이름으로 표시됩니다. 밖의 트인 곳에서 호출하세요. 주차된 차고의 문은 열지 마세요. 폭발할 수 있습니다.",
+"Called as {0}": "{0}(으)로 호출",
+"ScooterBrothers lists it under this name.": "ScooterBrothers에서는 이 이름으로 표시됩니다.",
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothers로는 항공기만, 그것도 도로 차량의 슬롯으로만 호출할 수 있습니다. 아무것도 기록되지 않았습니다."
 }

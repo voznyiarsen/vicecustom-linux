@@ -5845,5 +5845,11 @@
 "This browser can’t show 3D maps, so only the flat maps are offered.": "Ta przeglądarka nie wyświetla map 3D, więc dostępne są tylko płaskie mapy.",
 "Map data: the places on the Teleport map, with their categories, names and notes, come from its data, which its author lets anyone reuse.": "Dane mapy: miejsca na mapie Teleportu, z kategoriami, nazwami i notatkami, pochodzą z jego danych, które autor pozwala każdemu wykorzystywać.",
 "Taking longer than usual": "Trwa dłużej niż zwykle",
-"Estimated from your recent saves": "Szacunek na podstawie ostatnich zapisów"
+"Estimated from your recent saves": "Szacunek na podstawie ostatnich zapisów",
+"Call it with ScooterBrothers (experimental)": "Wezwij przez ScooterBrothers (eksperymentalne)",
+"Road car’s slot": "Miejsce auta drogowego",
+"It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "W ScooterBrothers widać go pod nazwą auta drogowego. Wzywaj go na zewnątrz, na otwartym terenie. Nie otwieraj bramy garażu, w którym stoi: może wybuchnąć.",
+"Called as {0}": "Wzywany jako {0}",
+"ScooterBrothers lists it under this name.": "ScooterBrothers pokazuje go pod tą nazwą.",
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Przez ScooterBrothers można wezwać tylko statek powietrzny i tylko na miejscu auta drogowego. Nic nie zostało zapisane."
 }

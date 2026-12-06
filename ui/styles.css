@@ -1966,6 +1966,9 @@ button.w3e-wpic { cursor: pointer; }
 .ga-part-pill { display: inline-flex; align-items: center; min-height: 1.4rem; padding: .08rem .52rem; border-radius: var(--sg-radius-pill);
   background: var(--sg-surface-sunken); border: 1px solid var(--sg-line-1); color: var(--sg-text-2); font-size: .75rem; font-weight: 500; }
 .ga-picks .ga-plate-err { grid-column: 1 / -1; }
+/* an aircraft called with ScooterBrothers (1.53.0, experimental): its switch, and the warning under the pick */
+.ga-sel.ga-call { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .4rem; align-self: center; }
+.ga-picks .ga-call-note { grid-column: 1 / -1; margin: 0; }
 .ga-ed .ga-plate-err { flex-basis: 100%; }
 /* Remove / Replace a parked car: the buttons flow under the car's name, in the car column */
 .ga-car-acts { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
@@ -1976,6 +1979,7 @@ button.w3e-wpic { cursor: pointer; }
 .ga-flag.warn { color: var(--sg-sign-red-text); border-color: rgb(253 93 98 / .45); }
 .ga-flag.is-active { color: var(--sg-text-projected); border-color: rgb(251 210 107 / .45); }
 .ga-flag.is-modded { color: var(--sg-flamingo); border-color: rgb(255 147 188 / .45); }
+.ga-flag.is-called { color: var(--sg-flamingo); border-color: rgb(255 147 188 / .45); }
 .ga-flag.is-jason { color: var(--sg-lagoon); border-color: rgb(70 222 214 / .45); }
 .ga-flag.is-lucia { color: var(--sg-orchid); border-color: rgb(199 151 253 / .45); }
 .ga-repl-to { display: inline-flex; align-items: center; gap: .2rem; color: var(--sg-text-2); font-weight: 600; }
