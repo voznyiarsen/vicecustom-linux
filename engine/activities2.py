@@ -185,8 +185,12 @@ SHOOTING RANGE RECORDS (ContentPools ba7a26ca, 1.51.0; from pull request #128 by
               since the course of each ContentId isn't known. Nothing removed, nothing else in ContentPools moves.
   tested      NexusRisen (PS5, Dec 2026) wrote the 42 with his pull request and the game kept them. Map icons tested on a
               PS5 by sauronshotdogs (1.51.0's Apply again, issue #117, 6 Dec 2026): "gun range shows gold on map as well
-              as on the range". In the same test the reward gun did NOT unlock ("but the gun isn't unlocked"), and whether
-              the silver and gold finishes unlock is not tested: the rewards are the game's to give (open, below).
+              as on the range". In the same test the reward gun did NOT unlock at first ("but the gun isn't unlocked"):
+              one range (Cops and Robbers, Rodgers) had no pool in his save, so it was skipped. Once he completed that
+              range in the game, the gun came ("I completed the cops and robbers, and it unlocked the gun", #117, 6 Dec
+              2026), so the golds Save Garage wrote count towards it. The silver and gold finishes then unlocked in the game once he
+              started and failed a challenge at each range ("If the wraps aren't unlocked, you just need to go and fail a
+              challenge at each range", #117, 6 Dec 2026): the game hands them out itself, nothing written for them.
   refused     from the same pull request: removing dnf/failed pairs (the 100% saves keep them), creating a range's pool
               the game hasn't made, and rewriting the whole ContentPools text.
   open (1.52.0, #117; read only, nothing written for these yet)
@@ -204,8 +208,8 @@ SHOOTING RANGE RECORDS (ContentPools ba7a26ca, 1.51.0; from pull request #128 by
                 camos 51b9222f 9d42c684 a05055a1 a3e0dec4 b4e1bd58 and the Hillinger M306 TMR kit 14212680 (names from
                 the game's item database), plus the Griffin Range Adept tattoos 0b405a7c 1d4dfe97 and f80a9e94 going 0
                 to 15. The game inserts new ids in the middle of a list and which list an id goes in isn't known, so
-                adding them is not done. Needed: saves from just before and just after a player wins a range's last
-                gold, or a PS5 test of whether the game hands them out itself once the pairs are written.
+                adding them is not done. Settled on a PS5 (sauronshotdogs, #117, 6 Dec 2026): with the pairs written,
+                the game hands them out itself once a challenge at each range is started and failed.
 
 POOL OPPONENTS DEFEATED 0/5 (pool; per-venue flag meaning inferred)
   rows        <68ea5b9f>.pool<venue> (bool) and gameswon.pool<venue> (int32) at 7 venues (delights, kowaachobee,
@@ -477,6 +481,9 @@ RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (
 # highestmedal, so the map kept the old medal. {challenge (a hash or its name): the medal int's key}; the key is
 # the one after the best time's key, which matched stats besttime / bestscore in those saves. The others' keys are
 # unknown (no save has played them). The int is only raised where the game has made it, never added.
+# On a PS5 (sauronshotdogs, 1.51.0's Apply again, issue #117, 6 Dec 2026) the map still showed the Motocross Stunt Run,
+# the BMX Stunt Run and the Cycling Trial as not done or at bronze or silver: probably among the challenges whose medal
+# int key isn't known, so nothing is raised for them. Not working for those yet.
 RACE_MEDAL_INT = {0x5f1c728d: 0xe833ba3a, 0x9caae678: 0xe12a0d32, 0xf1ce4060: 0x7cb93563,
                   'gellhornracewaydragstrip': 0xc346c9d9, 'mudclubairtime': 0xc36ba446, 'mudclubhillclimb': 0xb0084465,
                   'mudclubswamprun': 0x1374efb3, 'mudclubdragstrip': 0x6b2c8da5}
@@ -1372,7 +1379,8 @@ def apply(b, choice=None):
             log[-1]['drones'] = 'tested by sauronshotdogs'   # the routes' records (1.51.0): PS5-tested, issue #117
         if any(POOL_NAME[p] in rinfo['added'] for p in RANGE_CONTENT):
             log[-1]['ranges'] = 'tested by NexusRisen'      # the courses' medals (1.51.0, pull request #128); the map's
-                                                            # gold tested by sauronshotdogs (#117)
+                                                            # gold, the reward gun and the finishes tested by
+                                                            # sauronshotdogs (#117)
     medals = 0
     if levels.get('racechallenges') == 'full' and SCRIPT_PERSISTENT not in records:   # the map's medal (RACE_MEDAL_INT)
         try:
