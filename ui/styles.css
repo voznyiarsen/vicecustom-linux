@@ -309,6 +309,10 @@ h2.h3 { font-size: calc(var(--sg-display-scale) * var(--sg-text-h3)); }
 .callout.signin-first { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem var(--sg-space-4); }
 .callout.signin-first > span { flex: 1 1 20rem; }
 .callout.signin-first .btn { margin-inline-start: auto; }
+.fw-rules { margin: .4rem 0; padding-inline-start: 1.2rem; display: grid; gap: .4rem; }   /* the firewall card: block rules by name, third-party firewalls */
+.fw-rules li > .note { display: block; }
+.fw-meta { display: inline-block; margin-inline-end: .75rem; overflow-wrap: anywhere; }
+[data-fw-check] code { overflow-wrap: anywhere; }
 .callout.skipped { margin: calc(-1 * var(--sg-space-3)) 0 var(--sg-space-5); }
 .skipped-list { margin: .5rem 0 0; padding-inline-start: 1.1rem; }
 .callout.ipv6 { margin-top: var(--sg-space-3); }

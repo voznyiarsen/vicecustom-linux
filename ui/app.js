@@ -2122,30 +2122,83 @@
   // Windows has no inbound rule for Save Garage. On the Pair step (and on Connect when no PS5 answered), Windows only: a
   // missing or blocking rule for TCP 1004-1005 and UDP 1006 on the Private profile, a Public network, and a third-party
   // firewall. The button adds the two rules elevated, only when clicked: Windows shows its UAC prompt. Read once a page.
-  const FW = {data: null, asked: false, busy: false, result: null};
+  // 1.53.0: a block rule is named as wf.msc shows it (often a broad one: any program, any port, so wf.msc lists nothing
+  // under Python), with the steps to turn it off by hand and a button that turns off exactly those rules, elevated, never
+  // deleting them; group-policy rules are left to the administrator. On a Public network the player can choose to have the
+  // rules cover Public networks too (off by default). A known third-party firewall gets one line on where to allow it.
+  const FW = {data: null, asked: false, busy: false, result: null, publicToo: false};
   const IS_WIN = /win/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+  const FW_VENDOR = {
+    avast: 'Open Avast, then Menu, Settings, Protection, Firewall. Under Application rules, allow Save Garage’s python.exe, or set your home network to Private there.',
+    avg: 'Open AVG, then Menu, Settings, Full Protection, Enhanced Firewall. Under Application rules, allow Save Garage’s python.exe, or set your home network to Private there.',
+    norton: 'Open Norton, then Settings, Firewall, Program Control. Add Save Garage’s python.exe and set it to Allow.',
+    mcafee: 'Open McAfee, then My Protection, Firewall, Internet Connections for Programs. Add Save Garage’s python.exe with full access.',
+    bitdefender: 'Open Bitdefender, then Protection, Firewall, Settings. On the Rules tab, add a rule that allows Save Garage’s python.exe.',
+    eset: 'Open ESET, then Setup, Network protection, Firewall, Configure, Rules. Add an inbound rule that allows Save Garage’s python.exe.',
+    kaspersky: 'Open Kaspersky, then Settings, Security settings, Firewall, Application network rules. Set Save Garage’s python.exe to Trusted.',
+    comodo: 'Open Comodo, then Settings, Firewall, Application Rules. Add Save Garage’s python.exe as an Allowed Application.',
+    zonealarm: 'Open ZoneAlarm, then Firewall, Application Control, View Programs. Set Save Garage’s python.exe to Allow.'};
+  // the rules that block Save Garage, by the name wf.msc shows, and how to turn them off
+  function fwRulesHTML(f) {
+    const rules = f.blockRules || [];
+    const again = `<button class="btn small" type="button" data-act="fw-recheck" ${FW.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button>`;
+    if (!rules.length) return `<p>Open Windows Security, then Firewall &amp; network protection, then Allow an app through firewall, and allow Python or Save Garage on private networks. Then check again.</p>
+        <div class="row">${again}</div>`;
+    const local = rules.filter(r => r.local);
+    const meta = (k, v) => v ? `<span class="fw-meta"><span>${k}</span> <span data-no-i18n>${esc(v)}</span></span>` : '';
+    return `<p>${rules.length === 1 ? 'This rule blocks it, by the name Windows Firewall shows:' : 'These rules block it, by the names Windows Firewall shows:'}</p>
+        <ul class="fw-rules">${rules.map(r => `<li><strong data-no-i18n>${esc(r.name || r.id)}</strong>
+          <span class="note">${meta('Program:', r.program)} ${meta('Ports:', /^any$/i.test(r.protocol) ? r.port : `${r.protocol} ${r.port}`)} ${meta('Profile:', r.profile)} ${meta('Group:', r.group)}</span>
+          ${r.anyProgram ? '<span class="note">This rule covers every program, so wf.msc doesn’t list it under Python or Save Garage.</span>' : ''}
+          ${r.from === 'policy' ? '<span class="note">Set by group policy: an administrator or your IT department controls this rule, so Save Garage can’t turn it off. Ask them to allow TCP ports 1004 and 1005 and UDP port 1006 from the PS5.</span>'
+            : !r.local ? '<span class="note">Windows or another program manages this rule, so Save Garage can’t turn it off.</span>' : ''}</li>`).join('')}</ul>
+        ${local.length ? `<p>To turn a rule off by hand: press Windows+R, type wf.msc and press Enter. In wf.msc, click Inbound Rules, find the rule by its name above, right-click it and pick Disable Rule. Then check again.</p>
+        <div class="row"><button class="btn primary small" type="button" data-act="fw-disable" ${FW.busy ? 'disabled aria-busy="true"' : ''}>${ic(FW.busy ? 'spinner' : 'check')}${local.length === 1 ? 'Turn off this block rule' : 'Turn off these block rules'}</button>
+          ${again}</div>
+        <p class="note">Windows asks for your permission first. Save Garage then turns off only the rules listed here that this computer controls. It doesn’t delete them, so you can turn them back on in wf.msc. Nothing changes if you say no.</p>`
+        : `<div class="row">${again}</div>`}`;
+  }
+  // on a Public network: the rules for Public networks too, only when the player turns this on
+  function fwPublicHTML(f) {
+    if (!f.publicMissing?.length) return '';
+    return `<div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-fw-public aria-describedby="fw-public-help" ${FW.publicToo ? 'checked' : ''} ${FW.busy ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Also allow Save Garage on Public networks</label>
+          <p class="help" id="fw-public-help">Off unless you turn it on. Only for a network you trust, such as your home network when Windows calls it Public. Setting the network to Private is the better fix.</p></div>
+        ${FW.publicToo && !f.missing?.length && !f.blocked?.length ? `<div class="row"><button class="btn small" type="button" data-act="fw-allow" ${FW.busy ? 'disabled aria-busy="true"' : ''}>${ic(FW.busy ? 'spinner' : 'check')}Add the rules for Public networks</button></div>` : ''}`;
+  }
+  // a known third-party firewall: where in it to allow Save Garage
+  function fwThirdPartyHTML(f) {
+    const known = (f.thirdPartyInfo || []).filter(x => FW_VENDOR[x.vendor]);
+    if (!known.length) return '';
+    return `<ul class="fw-rules">${known.map(x => `<li><strong data-no-i18n>${esc(x.name)}</strong> <span>${FW_VENDOR[x.vendor]}</span></li>`).join('')}</ul>
+        <p class="note">Menu names can differ between versions. Save Garage’s python.exe is here:</p><p class="note"><code data-no-i18n>${esc(f.program || '')}</code></p>`;
+  }
   function firewallHTML() {
     const f = FW.data;
     if (!f?.supported || !f.checked) return '';
     const out = [];
     if (f.blocked?.length) out.push(`<div class="callout danger" role="alert"><div><strong>Windows Firewall blocks Save Garage</strong>
-        <p>A rule in Windows Firewall blocks the PS5’s connections to Save Garage, so pairing and sending back can fail with CE-112025-1. Open Windows Security, then Firewall &amp; network protection, then Allow an app through firewall, and allow Python or Save Garage on private networks. Then check again.</p>
-        <p class="note" data-no-i18n>${esc(f.blocked.join(', '))}</p>
-        <div class="row"><button class="btn small" type="button" data-act="fw-recheck" ${FW.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button></div></div></div>`);
+        <p>A rule in Windows Firewall blocks the PS5’s connections to Save Garage, so pairing and sending back can fail with CE-112025-1.</p>
+        ${fwRulesHTML(f)}
+        <p class="note" data-no-i18n>${esc(f.blocked.join(', '))}</p></div></div>`);
     else if (f.missing?.length) out.push(`<div class="callout info"><div><strong>Windows Firewall has no rule for Save Garage</strong>
         <p>Without one, the PS5 can’t reach Save Garage and says it can’t find the other console (CE-112025-1).</p>
         <div class="row"><button class="btn primary small" type="button" data-act="fw-allow" ${FW.busy ? 'disabled aria-busy="true"' : ''}>${ic(FW.busy ? 'spinner' : 'check')}Allow Save Garage through Windows Firewall</button>
           <span class="risk caution">${sign('caution')}Experimental, not tested yet</span></div>
-        <p class="note">Windows asks for your permission first. Save Garage then adds two rules for private networks: TCP ports 1004 and 1005, and UDP port 1006, for Save Garage only and from your home network only. Nothing changes if you say no.</p></div></div>`);
+        <p class="note">Windows asks for your permission first. Save Garage then adds two rules for private networks: TCP ports 1004 and 1005, and UDP port 1006, for Save Garage only and from your home network only. Nothing changes if you say no.</p>
+        ${FW.publicToo && f.publicMissing?.length ? '<p class="note">As you chose below, it also adds the same two rules for Public networks.</p>' : ''}</div></div>`);
     if (FW.result === 'added') out.push('<div class="callout info" role="status">The firewall rules were added. Start pairing again.</div>');
+    else if (FW.result === 'disabled') out.push('<div class="callout info" role="status">The block rules were turned off. Start pairing again.</div>');
     else if (FW.result === 'cancelled') out.push('<div class="callout" role="status">Nothing was changed, because Windows’ permission prompt was declined.</div>');
     else if (FW.result === 'failed') out.push('<div class="callout danger" role="alert">The firewall rules couldn’t be added. Open Help, Connecting and pairing, for the rule to add by hand.</div>');
+    else if (FW.result === 'disable_failed') out.push('<div class="callout danger" role="alert">Save Garage couldn’t turn off the block rules. Turn them off by hand in wf.msc, as shown above, then check again.</div>');
     if (f.public?.length) out.push(`<div class="callout info"><div><strong>This computer’s network is set to Public</strong>
         <p>Windows Firewall treats a Public network as untrusted, so rules for private networks don’t apply to it. If this is your home network, set it to Private: open Settings, then Network &amp; internet, then Wi-Fi or Ethernet, pick your network and set Network profile type to Private.</p>
-        <p class="note" data-no-i18n>${esc(f.public.join(', '))}</p></div></div>`);
+        <p class="note" data-no-i18n>${esc(f.public.join(', '))}</p>
+        ${fwPublicHTML(f)}</div></div>`);
     if (f.thirdParty?.length) out.push(`<div class="callout"><div><strong>Another firewall is installed</strong>
         <p>Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports 1004 and 1005 and UDP port 1006 from the PS5.</p>
-        <p class="note" data-no-i18n>${esc(f.thirdParty.join(', '))}</p></div></div>`);
+        <p class="note" data-no-i18n>${esc(f.thirdParty.join(', '))}</p>
+        ${fwThirdPartyHTML(f)}</div></div>`);
     return out.join('');
   }
   function showFirewall(box, again) {
@@ -2159,9 +2212,25 @@
   }
   async function firewallAllow() {
     if (FW.busy) return;
+    const f = FW.data || {};
+    const pub = FW.publicToo && !!f.publicMissing?.length;
     FW.busy = true; FW.result = null; showFirewall($('[data-fw-check]'), false);
-    try { const r = await api('/api/firewall/allow', {}); FW.data = r.status || FW.data; FW.result = r.result; }
+    try { const r = await api('/api/firewall/allow', pub ? {public: true, private: !!f.missing?.length} : {}); FW.data = r.status || FW.data; FW.result = r.result; }
     catch { FW.result = 'failed'; }
+    FW.busy = false;
+    const el = $('[data-fw-check]'); if (el) el.innerHTML = firewallHTML();
+  }
+  // turn off exactly the block rules on the card (those this computer controls), elevated; then the card shows the re-check
+  async function firewallDisable() {
+    if (FW.busy) return;
+    const ids = (FW.data?.blockRules || []).filter(r => r.local && r.id).map(r => r.id);
+    if (!ids.length) return;
+    FW.busy = true; FW.result = null; showFirewall($('[data-fw-check]'), false);
+    try {
+      const r = await api('/api/firewall/disable', {ids});
+      FW.data = r.status || FW.data;
+      FW.result = r.result === 'failed' ? 'disable_failed' : r.result;
+    } catch { FW.result = 'disable_failed'; }
     FW.busy = false;
     const el = $('[data-fw-check]'); if (el) el.innerHTML = firewallHTML();
   }
@@ -12496,6 +12565,7 @@
     if (['pair', 'download', 'retry-decrypt', 'upload'].includes(a) && mustSignIn(S.state)) { goSignIn(SIGNIN_BACK[a]); return; }
     if (a === 'pair') { act('/api/pair'); return; }
     if (a === 'fw-allow') { firewallAllow(); return; }
+    if (a === 'fw-disable') { firewallDisable(); return; }
     if (a === 'fw-recheck') { FW.result = null; showFirewall($('[data-fw-check]'), true); return; }
     if (a === 'pair-forget') {
       if (running()) return;
@@ -13496,6 +13566,11 @@
   document.addEventListener('change', e => {
     const el = e.target;
     if (el.hasAttribute('data-flamingo-state')) { filterFlamingos(el); return; }
+    if (el.hasAttribute('data-fw-public')) {        // Pair step: the rules cover Public networks too (off by default)
+      FW.publicToo = el.checked; const box = $('[data-fw-check]');
+      if (box) { box.innerHTML = firewallHTML(); box.querySelector('[data-fw-public]')?.focus(); }
+      return;
+    }
     if (el.dataset.w3d !== undefined) { w3dChange(el); return; }        // the 3D outfit view's body shape, quality, light
     if (el.dataset.w3e !== undefined) { w3eChange(el); return; }        // the 3D editor's outfit, sort and filters
     if (el.id === 'ga-standout-garage') { S.ga.standoutGarage = el.value; S.ga.standoutSpot = ''; gaRender(); return; }
