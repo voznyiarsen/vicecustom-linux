@@ -2357,10 +2357,14 @@
         return ring({label: LEVEL_LABEL[a], icon: LEVEL_ICON[a], level: lv[a] != null ? lv[a] + 1 : now, max: n, was: lv[a] != null ? now : null});
       }).join('');
       const cash = items.find(x => x.kind === 'cash' && x.inv === inv), v = shown(cash);
+      // 1.53.0 (rd3): the criminal profile the game shows, in its own word, and this character's edits waiting
+      const P = W && !W.failed ? W.player : null, pc = P?.characters?.find(x => x.key === key), tier = pc && (P.profiles || []).find(x => x.key === pc.profileTier);
+      const facts = tier ? `<p class="pp3-fact"><span>Criminal profile</span> <b data-no-i18n>${esc(tier.name)}</b></p>` : '';
       return `<article class="char" style="--tube: var(--sg-tube-${key})" aria-labelledby="ov-${key}">
         <div class="char-art"><img src="art/${key}-portrait-1200.webp" alt="" width="900" height="1200" decoding="async"><div class="char-name"><h2 id="ov-${key}">${name}</h2><i class="dot" aria-hidden="true"></i></div></div>
-        <div class="char-rings">${rings}</div>${why ? `<p class="char-msg">${esc(why)}</p>` : '<div></div>'}
+        <div class="char-rings">${rings}</div>${why ? `<p class="char-msg">${esc(why)}</p>` : facts || '<div></div>'}
         <footer class="char-foot"><div class="char-stat"><span class="lbl">Cash</span><span class="${cash ? 'cash' : 'none'} fig">${cash ? '$' + nf.format(v) : '–'}</span>${cash && v !== cash.value ? `<span class="was">was $${nf.format(cash.value)}</span>` : ''}</div>
+          <span class="pp3-edits"><span>Edits waiting</span> <span class="tag" data-count="world-${key}"></span></span>
           <button class="btn small quiet go" id="ov-${key}-go" aria-labelledby="ov-${key}-go ov-${key}" data-act="tab" data-tab="world" data-who="${key}">Edit${ic('chevron-right', 1)}</button></footer>
       </article>`;
     };
@@ -8981,17 +8985,24 @@
   const OWN_MEANS = new Set(['Kenton treasure']);
   const meansTag = m => `<small class="${OWN_MEANS.has(m.text) ? 'means-own' : 'means'}">${esc(m.kind)}: ${esc(m.text)}</small>`;
 
-  // ---- featured stats
+  // ---- featured stats. 1.53.0 (rd3): an Advanced section said once at the top, a search, the groups as jump links, and
+  // each stat a row: its name and the game's limit, the fields (Lucia, Jason, the total) with what each was, and its
+  // description and the save's own keys under Show details. The trophy counters' risk is said beside them.
+  const STATS_NOTE = 'Almost every stat here has been tested on a PS5: the game showed the edited values on its stats screens, kept them when it saved, and went on counting from them. Labels follow the game’s own stats screens. The times, distances, story and styles percentages and two gadget flags haven’t been tried yet: change a few, send the save, and check it loads before changing more.';
   function panelStats(s, d) {
     const unitOf = f => ({percent: ['percent', 'float', 0.01, '%'], ms: ['ms', null, 0.01, 'hours'], distance: ['distance', 'float', 0.01, 'km'],
                           money: ['count', null, 1, '$'], count: ['count', null, 1, ''], level: ['count', null, 1, ''], flag: ['flag', 'bool', 1, '']})[f.unit] || ['count', null, 1, ''];
-    const rows = f => {
+    const q = S.pp3q?.stats || '';
+    const rows = (f, catName) => {
       const [unit, forced, step, unitLabel] = unitOf(f);
       const allSame = list => list.every(x => x.risk === f.risk);
       const own = f.risk === 'danger' && f.category !== 'trophies' ? riskTag('danger') : f.risk === 'tested' && !allSame(d.featured.filter(x => x.category === f.category)) ? riskTag('tested') : '';
       const limit = maxText(f);
-      return `<div class="field"><div class="name">${esc(f.label)} ${own}<span class="help">${esc(f.help)}${limit ? ' ' + esc(limit) : ''}</span></div>
-        <div class="inputs" data-spec="${esc(f.id)}">${f.entries.filter(e => !(f.autoTotal && e.owner === 0)).map(e => {
+      const hay = fold(`${f.label} ${T(f.label)} ${catName} ${T(catName)} ${f.id}`);
+      const keys = f.entries.map(e => `${OWNER[e.owner]}: ${e.group}:${e.row} (#${e.base}${e.qual ? ' / #' + e.qual : ''})`).join('<br>');
+      return `<li class="pp3-stat" data-pp3-hay="${esc(hay)}" ${pp3Match(hay, q) ? '' : 'hidden'}><div class="pp3-stat-main"><div class="pp3-field-head"><span class="name">${esc(f.label)}</span>${own}</div>
+        <div class="pp3-sub">${limit ? `<span class="pp3-range-note">${esc(limit)}</span>` : ''}${pp3More(`<p>${esc(f.help)}</p><p class="pp3-raw" data-no-i18n>${esc(keys).replace(/&lt;br&gt;/g, '<br>')}</p>`)}</div></div>
+        <div class="inputs pp3-stat-vals" data-spec="${esc(f.id)}">${f.entries.filter(e => !(f.autoTotal && e.owner === 0)).map(e => {
           const type = forced || e.type;
           return cell({kind: 'stat', key: `${e.group}:${e.row}`, narrow: true, label: OWNER[e.owner] + (unitLabel ? `, ${unitLabel}` : ''),
             value: e.value, display: type === 'bool' ? '' : toDisplay(e.value, unit), unit, type: type === 'bool' ? 'bool' : (e.type === 'float' ? 'float' : 'int'),
@@ -8999,15 +9010,25 @@
             attrs: `data-group="${esc(e.group)}" data-row="${e.row}" data-base="${e.base}" data-qual="${e.qual}" data-owner="${e.owner}" data-label="${esc(f.label + ' (' + OWNER[e.owner] + ')')}"`});
         }).join('')}${f.autoTotal ? (() => { const t = f.entries.find(e => e.owner === 0); return `<div class="cell auto narrow"><span class="lbl" id="total-${esc(f.id)}">Total, updates itself</span>
           <span class="with-unit"><input type="number" disabled value="${esc(toDisplay(t.value, unit))}" data-total="${esc(f.id)}" data-orig="${t.value}" aria-labelledby="total-${esc(f.id)}"></span><span class="was"></span></div>`; })() : ''}
-        </div></div>`;
+        </div></li>`;
     };
-    const cats = CATS.map(([id, name, help]) => {
-      const list = d.featured.filter(f => f.category === id);
-      if (!list.length) return '';
+    const groups = CATS.map(([id, name, help]) => [id, name, help, d.featured.filter(f => f.category === id)]).filter(x => x[3].length);
+    const cats = groups.map(([id, name, help, list]) => {
       const worst = list.every(f => f.risk === 'danger') ? 'danger' : list.every(f => f.risk === 'tested') ? 'tested' : 'caution';
-      return `<div class="group"><div class="section-head"><h2>${name}</h2>${riskTag(worst)}<p>${esc(help)}</p></div><div class="fields">${list.map(rows).join('')}</div></div>`;
+      // the trophy counters: what can happen, and what to do about it, beside them (the whole text under Show details)
+      const intro = id === 'trophies'
+        ? pp3Problem('Raising a trophy counter can make the game award its trophy the next time the counter goes up.', 'Trophy sites such as PSNProfiles may flag that. If that matters to you, leave these counters as they are.') + pp3More(`<p>${esc(help)}</p>`)
+        : `<p>${esc(help)}</p>`;
+      const shown = list.some(f => pp3Match(fold(`${f.label} ${T(f.label)} ${name} ${T(name)} ${f.id}`), q));
+      return `<section class="group pp3-sgroup" id="pp3-g-${id}" data-pp3-group aria-labelledby="pp3-g-${id}-h" ${shown ? '' : 'hidden'}><div class="section-head"><h3 id="pp3-g-${id}-h">${name}</h3>${riskTag(worst)}${intro}</div>
+        <ul class="pp3-list" role="list">${list.map(f => rows(f, name)).join('')}</ul></section>`;
     }).join('');
-    return `<div class="callout" style="margin-bottom:24px">Almost every stat here has been tested on a PS5: the game showed the edited values on its stats screens, kept them when it saved, and went on counting from them. Labels follow the game’s own stats screens. The times, distances, story and styles percentages and two gadget flags haven’t been tried yet: change a few, send the save, and check it loads before changing more.</div>${boostBar(s.file)}${cats}`;
+    const none = !groups.some(([, name, , list]) => list.some(f => pp3Match(fold(`${f.label} ${T(f.label)} ${name} ${T(name)} ${f.id}`), q)));
+    return `<div class="pp3 pp3-stats" data-pp3-scope="stats">${pp3Adv('Stats', 'The numbers on the game’s stats screens. Change a few, send the save, and check it loads before changing more.', `<p>${esc(STATS_NOTE)}</p>`)}
+      <div class="pp3-tools"><span class="search">${ic('search')}<input type="search" data-pp3-q placeholder="Search stats, for example kills or time" aria-label="Search stats" value="${esc(q)}" autocomplete="off"></span>
+        <span class="pp3-edits"><span>Edits waiting</span> <span class="tag" data-count="stats"></span></span></div>
+      <nav class="pp3-jump" aria-label="Groups of stats">${groups.map(([id, name]) => `<a class="chip-btn" href="#pp3-g-${id}" data-pp3-jump>${name}</a>`).join('')}</nav>
+      ${boostBar(s.file)}${cats}<p class="empty" data-pp3-none ${none ? '' : 'hidden'}>No stats match this search.</p></div>`;
   }
 
   // Max all: every stat below that has a limit goes up to it (the game’s own total where it has one). It never lowers a
@@ -9028,8 +9049,8 @@
     const raise = plan.filter(x => x.e.value < x.f.max && d[`${x.e.group}:${x.e.row}`]?.newValue !== x.f.max).length;
     const undo = plan.some(x => d[`${x.e.group}:${x.e.row}`]?.newValue === x.f.max && x.e.value < x.f.max);
     if (!plan.length) return '';
-    return `<div class="row cons-acts" style="margin-bottom:24px"><button class="btn small" data-act="stats-max" ${raise ? '' : 'disabled'}>Max all stats</button>
-      ${undo ? '<button class="btn small quiet" data-act="stats-max-undo">Undo</button>' : ''}
+    return `<div class="pp3-boost cons-acts"><div class="pp3-boost-acts"><button class="btn small" data-act="stats-max" ${raise ? '' : 'disabled'}>Max all stats</button>
+      ${undo ? '<button class="btn small quiet" data-act="stats-max-undo">Undo</button>' : ''}</div>
       <span class="help">Raises every stat below that has a limit up to it, in one step: ${raise ? `${nf.format(raise)} to raise` : 'all are already at their limit'}. A value above its limit stays as it is. Check the new values, then save the edits.</span></div>`;
   }
 
@@ -9068,33 +9089,50 @@
     return statIndex(file).filter(x => (!f.varies || x.vary) && (!f.named || x.named) && (!f.game || x.game) && words.every(w => x.text.includes(w)));
   }
 
+  // 1.53.0 (rd3): All stats is an Advanced section too: said once, then the search and its filters, then each stat a row
+  // with its plain name first (the game's own words, or what the saves show it holds), whose it is, the value with what it
+  // was, and the raw name, keys, type and limit under Show details. The rows hold game names, which the page doesn't
+  // translate (#allrows), so their few words of the page's own are translated here (T).
+  const ALL_NOTE = 'Stats the game shows on its stats screens use the game’s own wording; other names were matched by their hash and are very likely right. Where the real name is still unknown but the saves show what a stat holds, it gets a plain description in italics. The rest are shown as numbers. Stats the game uses usually change between your saves, so that filter is on by default. Change one thing at a time.';
   function panelAll(s) {
     const f = S.find;
-    return `<div class="section-head"><h2>All stats</h2>${riskTag('danger')}
-        <p>Every stat in this save, ${nf.format(statIndex(s.file).length)} in all. Stats the game shows on its stats screens use the game’s own wording; other names were matched by their hash and are very likely right. Where the real name is still unknown but the saves show what a stat holds, it gets a plain description in italics. The rest are shown as numbers.
-        Stats the game uses usually change between your saves, so that filter is on by default. Change one thing at a time.</p></div>
-      <div class="finder"><span class="search">${ic('search')}<input type="search" placeholder="Search, for example kills, time running, or #103" value="${esc(f.q)}" data-find="q" aria-label="Search stats"><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
+    return `<div class="pp3 pp3-all">${pp3Adv('All stats', `Every stat in this save, ${nf.format(statIndex(s.file).length)} in all. Search for the one you want and change one thing at a time.`, `<p>${esc(ALL_NOTE)}</p>`, 'danger')}
+      <div class="finder pp3-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search, for example kills, time running, or #103" value="${esc(f.q)}" data-find="q" aria-label="Search stats"><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
+        <span class="pp3-edits"><span>Edits waiting</span> <span class="tag" data-count="all"></span></span>
+        <div class="pp3-filters" role="group" aria-label="Show only">
         <label class="toggle"><input type="checkbox" role="switch" data-find="varies" ${f.varies ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only stats that change between my saves</label>
         <label class="toggle"><input type="checkbox" role="switch" data-find="named" ${f.named ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only named stats</label>
-        <label class="toggle"><input type="checkbox" role="switch" data-find="game" ${f.game ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only stats the game shows</label></div>
-      <div id="allrows">${allRows(s)}</div>`;
+        <label class="toggle"><input type="checkbox" role="switch" data-find="game" ${f.game ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only stats the game shows</label></div></div>
+      <div id="allrows">${allRows(s)}</div></div>`;
   }
 
   function allRows(s) {
     const list = filteredStats(s.file);
     const shown = list.slice(0, S.find.limit);
-    if (!list.length) return '<div class="empty">No stats match. Clear the search or turn off a filter.</div>';
-    return `<table class="raw"><thead><tr><th>Stat</th><th>Whose</th><th>Type</th><th>Value</th></tr></thead><tbody>${shown.map(x => {
+    if (!list.length) {
+      // the filter on by default finds nothing when only one save is open (nothing can change between saves): say why
+      // and how to see them, beside the list. TODO(pb-): the shared problem card after the rd3-errors merge
+      const f = S.find, words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+      const without = f.varies && statIndex(s.file).some(x => (!f.named || x.named) && (!f.game || x.game) && words.every(w => x.text.includes(w)));
+      return without ? `<div class="pp3-none">${pp3Problem(esc(T('No stat changes between your saves, so none is shown.')), esc(T('Turn off Only stats that change between my saves to see every stat.')))}
+        <button class="btn small" data-act="pp3-varies-off">${esc(T('Show every stat'))}</button></div>`
+        : `<div class="empty">${esc(T('No stats match. Clear the search or turn off a filter.'))}</div>`;
+    }
+    return `<p class="pp3-count" role="status">${esc(T(list.length === 1 ? '1 stat' : `${nf.format(list.length)} stats`))}</p><ul class="pp3-list pp3-raws" role="list">${shown.map(x => {
       const dr = draftOf(s.file).stats[`${x.g}:${x.r}`];
       const lid = 'st-' + x.g.replace(/[^\w-]/g, '') + '-' + x.r;
       const attrs = `data-edit="stat" data-key="${esc(x.g)}:${x.r}" data-group="${esc(x.g)}" data-row="${x.r}" data-base="${x.b}" data-qual="${x.q}" data-owner="${x.o}" data-label="${esc(x.name + ' (' + x.owner + ')')}"`;
       let input;
-      if (x.locked) input = `<span class="lock">${esc(fmtRaw(x.v, x.type))}, managed by the Money tab</span>`;
-      else if (x.type === 'bool') input = `<label class="toggle"><input type="checkbox" ${attrs} data-type="bool" data-unit="flag" data-orig="${x.v ? 1 : 0}" ${(dr ? dr.newValue : x.v) ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${(dr ? dr.newValue : x.v) ? 'true' : 'false'}</label>`;
+      if (x.locked) input = `<span class="lock">${esc(fmtRaw(x.v, x.type))}, ${esc(T('managed by the Money tab'))}</span>`;
+      else if (x.type === 'bool') input = `<label class="toggle"><input type="checkbox" ${attrs} data-type="bool" data-unit="flag" data-orig="${x.v ? 1 : 0}" ${(dr ? dr.newValue : x.v) ? 'checked' : ''} aria-labelledby="${lid}"><span class="track" aria-hidden="true"></span> ${(dr ? dr.newValue : x.v) ? 'true' : 'false'}</label>`;
       else input = `<input type="number" ${attrs} data-type="${x.type === 'float' ? 'float' : 'int'}" data-unit="${x.type === 'float' ? 'raw-float' : 'count'}" min="0" max="${capOf(x)}" step="${x.type === 'float' ? 'any' : 1}"
         data-init="${esc(String(x.v))}" data-orig="${esc(JSON.stringify(x.v))}" value="${esc(String(dr ? dr.newValue : x.v))}" aria-labelledby="${lid}">`;
-      return `<tr class="${dr ? 'changed' : ''}"><td class="key${x.meaning && !x.game ? ' described' : ''}"><span id="${lid}">${esc(x.game || x.name)}</span><small>${x.game ? esc(x.name) + ', ' : x.qlab ? esc(x.qlab) + ', ' : ''}${x.meaning && !x.game ? 'real name unknown, described from how it behaves in saves, ' : ''}#${x.b}${x.q ? ' / #' + x.q : ''}</small></td><td>${esc(x.owner)}</td><td>${esc(x.type)}${x.type === 'bool' ? '' : `<small>up to ${esc(compact.format(capOf(x)))}</small>`}</td><td>${input}${x.means ? meansTag(x.means) : ''}</td></tr>`;
-    }).join('')}</tbody></table>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="more">Show more (${nf.format(list.length - shown.length)} left)</button></div>` : ''}`;
+      const raw = `${x.game ? esc(x.name) + ', ' : x.qlab ? esc(x.qlab) + ', ' : ''}#${x.b}${x.q ? ' / #' + x.q : ''}`;
+      const facts = `<p class="pp3-raw">${raw}</p><p>${esc(T('Type'))}: <span data-no-i18n>${esc(x.type)}</span>${x.type === 'bool' ? '' : `. ${esc(T('Up to'))} ${esc(compact.format(capOf(x)))}`}</p>${x.meaning && !x.game ? `<p>${esc(T('The real name is unknown: this is described from how it behaves in saves.'))}</p>` : ''}`;
+      return `<li class="pp3-item${dr ? ' changed' : ''}"><div class="pp3-item-main"><span class="pp3-item-name${x.meaning && !x.game ? ' described' : ''}" id="${lid}">${esc(x.game || x.name)}</span><span class="pp3-who">${esc(x.owner)}</span>
+        ${pp3More(facts, T('Show details'))}</div>
+        <div class="pp3-val">${input}<span class="was">${dr ? esc(T('was ' + (x.type === 'bool' ? String(!!x.v) : String(x.v)))) : ''}</span>${x.means ? meansTag(x.means) : ''}</div></li>`;
+    }).join('')}</ul>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="more">${esc(T(`Show more (${nf.format(list.length - shown.length)} left)`))}</button></div>` : ''}`;
   }
 
   const fmtRaw = (v, t) => t === 'float' ? nf2.format(v) : nf.format(v);
@@ -9914,41 +9952,95 @@
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   // the month in the page's language (the game's date is kept as it is)
   const monthName = m => { try { return new Intl.DateTimeFormat(document.documentElement.lang || 'en', {month: 'long', timeZone: 'UTC'}).format(new Date(Date.UTC(2000, m - 1, 1))); } catch { return MONTHS[m - 1] || ''; } };
+  // 1.53.0 (rd3): the World tab is "Lucia and Jason" on the Edit home, so it opens on them: two columns side by side, one
+  // at a time on a phone (a Lucia or Jason switch), each field a calm card with one plain line, the control, and the
+  // full text under Show details. Health, armour, the relationship, the time of day and the map follow.
   function panelWorld(s) {
     const w = S.world[s.file], d = draftOf(s.file).world, c = w.clock;
     const t = d.time || {hour: c.hour, minute: c.minute};
     const hp = d.health ?? w.health;
-    return `<div class="section-head"><h2>World</h2>${riskTag('caution')}
-        <p>The time of day, health and armour the save was made with.</p></div>
-      <div class="fields">
-        <div class="field"><div class="name">Time of day ${riskTag('tested')}<span class="help">Now ${two(c.hour)}:${two(c.minute)} on ${c.day} ${monthName(c.month)} ${c.year} in the game. The date stays the same.</span></div>
-          <div class="inputs"><div class="cell narrow ${d.time ? 'changed' : ''}"><label for="w-hour">Hour</label><span class="with-unit"><input id="w-hour" type="number" min="0" max="23" step="1" value="${t.hour}" data-world="hour"></span></div>
-            <div class="cell narrow ${d.time ? 'changed' : ''}"><label for="w-min">Minute</label><span class="with-unit"><input id="w-min" type="number" min="0" max="59" step="1" value="${two(t.minute)}" data-world="minute"></span></div></div></div>
-        <div class="field"><div class="name">Health ${riskTag('tested')}<span class="help">Now ${nf2.format(w.health)}. Up to ${nf.format(w.healthMax)}; above 100 is overpowered health.</span></div>
-          <div class="inputs"><div class="cell ${d.health != null ? 'changed' : ''}"><label for="w-hp">Health</label><span class="with-unit"><input id="w-hp" type="number" min="1" max="${w.healthMax}" step="any" value="${hp}" data-world="health">
-            <button class="btn small" data-act="world-fill" data-what="health">Max</button></span></div></div></div>
-        <div class="field"><div class="name">Armour ${riskTag('tested')}<span class="help">Now ${nf2.format(w.armour)} of ${nf2.format(w.armourMax)}, for both characters’ armour together. The game shows a character’s armour only while that character wears the vest.</span></div>
-          <div class="inputs">${d.armour === 'full' ? '<span class="note">Will be filled. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="armour">Undo</button>'
-            : `<button class="btn small" data-act="world-fill" data-what="armour" ${w.armour >= w.armourMax ? 'disabled' : ''}>${w.armour >= w.armourMax ? 'Already full' : 'Fill armour'}</button>`}</div></div>
-      </div>
-      ${mapGroup(s)}${characterGroups(s)}`;
+    const time = worldField('Time of day', 'tested', `Now ${two(c.hour)}:${two(c.minute)} on ${c.day} ${monthName(c.month)} ${c.year} in the game. The date stays the same.`,
+      `<div class="cell narrow ${d.time ? 'changed' : ''}"><label for="w-hour">Hour</label><span class="with-unit"><input id="w-hour" type="number" min="0" max="23" step="1" value="${t.hour}" data-world="hour"></span><span class="pp3-range-note">0 to 23</span></div>
+        <div class="cell narrow ${d.time ? 'changed' : ''}"><label for="w-min">Minute</label><span class="with-unit"><input id="w-min" type="number" min="0" max="59" step="1" value="${two(t.minute)}" data-world="minute"></span><span class="pp3-range-note">0 to 59</span></div>`);
+    const health = worldField('Health', 'tested', `Now ${nf2.format(w.health)}. Up to ${nf.format(w.healthMax)}; above 100 is overpowered health.`,
+      `<div class="cell pp3-slide ${d.health != null ? 'changed' : ''}"><label for="w-hp">Health</label><span class="with-unit"><input id="w-hp" type="number" min="1" max="${w.healthMax}" step="any" value="${hp}" data-world="health" data-was="${esc(nf2.format(w.health))}">
+          <button class="btn small" data-act="world-fill" data-what="health">Max</button></span>
+        ${pp3Slider('w-hp', 1, w.healthMax, 1, hp, 'Health')}<span class="pp3-range-note">${esc(`1 to ${nf.format(w.healthMax)}`)}</span><span class="was">${d.health != null ? 'was ' + esc(nf2.format(w.health)) : ''}</span></div>`);
+    const armour = worldField('Armour', 'tested', `Now ${nf2.format(w.armour)} of ${nf2.format(w.armourMax)}, for both characters’ armour together. The game shows a character’s armour only while that character wears the vest.`,
+      d.armour === 'full' ? pp3Waiting('Will be filled.', `data-act="world-undo" data-what="armour"`)
+        : `<button class="btn small" data-act="world-fill" data-what="armour" ${w.armour >= w.armourMax ? 'disabled' : ''}>${w.armour >= w.armourMax ? 'Already full' : 'Fill armour'}</button>`);
+    return `<div class="pp3 pp3-world"><div class="section-head pp3-head"><h2>Lucia and Jason</h2>
+        <p>Their skills, body, armour and criminal profile, how close they are, and the world: the time of day and the map.</p></div>
+      ${characterGroups(s)}
+      <section class="group pp3-group" aria-labelledby="pp3-hp-h"><div class="section-head"><h3 id="pp3-hp-h">Health and armour</h3></div><div class="pp3-cards">${health}${armour}</div></section>
+      ${relationshipGroup(w.player, d)}
+      ${mapGroup(s, time)}</div>`;
   }
 
-  // a World field with its own risk label; help is plain text
-  const worldField = (name, risk, help, ctl) => `<div class="field"><div class="name">${name} ${riskTag(risk)}<span class="help">${esc(help)}</span></div>
-    <div class="inputs">${ctl}</div></div>`;
-  // a number cell of the World tab: what = skills | profile | relationship, who = lucia | jason (none for the relationship)
+  // ---- shared by the people and advanced sections (1.53.0, rd3; CSS prefix pp3-)
+  // the full text of a field, one click away (a <details>, so Find a feature and a screen reader still reach it)
+  const pp3More = (body, label = 'Show details') => `<details class="pp3-more"><summary>${ic('chevron-down')}<span>${esc(label)}</span></summary><div class="pp3-more-body">${body}</div></details>`;
+  // an edit picked and waiting to be saved: what will happen, and Undo
+  const pp3Waiting = (text, undo) => `<span class="pp3-wait-note"><span class="note">${text} Save edits to apply it.</span> <button class="btn small quiet" ${undo}>Undo</button></span>`;
+  // a slider beside a number field: it moves the field (and the field moves it), so every handler stays the field's
+  const pp3Slider = (forId, min, max, step, value, label) => `<input type="range" class="pp3-range" min="${min}" max="${max}" step="${step}" value="${esc(String(value))}" data-pp3-for="${forId}" aria-label="${esc(label)}" tabindex="-1">`;
+  // a problem said next to the thing it is about: what is wrong (strong), then what to do, in plain words.
+  // TODO(pb-): once rd3-errors is merged, draw these with the shared problem card (pb-): every caller passes the same two
+  // parts (what is wrong, how to fix it), and data-pb-hook marks each place (weight out of range, a stuck level, a
+  // held criminal profile, the locked relationship, the trophy counters, a value a field won't take).
+  const pp3Problem = (what, fix, tone = 'caution') => `<div class="pp3-problem is-${tone}" data-pb-hook>${sign(tone)}<p><strong>${what}</strong>${fix ? ` <span>${fix}</span>` : ''}</p></div>`;
+  // a number a field won't take: why, under the field, as the field's description (the field is aria-invalid already).
+  // In All stats the row's words aren't translated by the page (game names), so the text is translated here.
+  // TODO(pb-): the shared problem card's inline form, after the rd3-errors merge (data-pb-hook)
+  function pp3Check(el) {
+    const host = el.closest('.cell, .pp3-val');
+    if (!host || el.type === 'range' || el.type === 'checkbox') return;
+    let msg = host.querySelector(':scope > .pp3-bad');
+    if (el.getAttribute('aria-invalid') !== 'true') { if (msg) { msg.remove(); el.removeAttribute('aria-describedby'); } return; }
+    const lo = el.min !== '' ? Number(el.min) : null, hi = el.max !== '' ? Number(el.max) : null;
+    const whole = el.step === '1' || el.dataset.type === 'int' || el.dataset.kind === 'int';
+    const n = v => whole ? nf.format(v) : String(v);
+    const range = lo != null && hi != null;
+    const text = el.value.trim() === '' ? (range ? `Type a number from ${n(lo)} to ${n(hi)}.` : 'Type a number.')
+      : range ? (whole ? `Use a whole number from ${n(lo)} to ${n(hi)}.` : `Use a number from ${n(lo)} to ${n(hi)}.`) : (whole ? 'Use a whole number.' : 'Use a number.');
+    if (!msg) { msg = document.createElement('span'); msg.className = 'pp3-bad'; msg.dataset.pbHook = ''; msg.id = 'bad-' + Math.random().toString(36).slice(2, 9); host.append(msg); }
+    msg.textContent = el.closest('#allrows') ? T(text) : text;
+    el.setAttribute('aria-describedby', msg.id);
+  }
+  // Stats, All stats and Save data: said once at the top, in the same words on all three
+  const pp3Adv = (title, line, more = '', risk = '') => `<div class="pp3-adv"><div class="pp3-adv-head"><span class="pp3-adv-chip">${sign('caution')}<span>Advanced</span></span><h2>${title}</h2>${risk ? riskTag(risk) : ''}</div>
+    <p class="pp3-adv-line">${line}</p>${more ? pp3More(more) : ''}</div>`;
+  // a search that hides what doesn't match (Stats and Save data: their rows are all drawn; All stats asks the list again)
+  const pp3Words = q => fold(q || '').split(/\s+/).filter(Boolean);
+  const pp3Match = (hay, q) => pp3Words(q).every(w => hay.includes(w));
+  function pp3Filter(el) {
+    const scope = el.closest('[data-pp3-scope]');
+    if (!scope) return;
+    (S.pp3q ||= {})[scope.dataset.pp3Scope] = el.value;
+    let shown = 0;
+    for (const row of $$('[data-pp3-hay]', scope)) { const on = pp3Match(row.dataset.pp3Hay, el.value); row.hidden = !on; if (on) shown++; }
+    for (const g of $$('[data-pp3-group]', scope)) g.hidden = !g.querySelector('[data-pp3-hay]:not([hidden])');
+    const none = $('[data-pp3-none]', scope);
+    if (none) none.hidden = shown > 0;
+  }
+
+  // a World field: its name and test status, one plain line, the control, and the whole description under Show details.
+  // Without a line, the description is the line (the page shortens a long one with More help).
+  const worldField = (name, risk, help, ctl, line = '') => `<div class="pp3-field"><div class="pp3-field-head"><h4 class="name">${name}</h4>${riskTag(risk)}</div>
+    ${line ? `<p class="pp3-line">${line}</p>` : help ? `<p class="help pp3-line">${esc(help)}</p>` : ''}${ctl ? `<div class="pp3-ctl">${ctl}</div>` : ''}${line && help ? pp3More(`<p>${esc(help)}</p>`) : ''}</div>`;
+  // a number cell of the World tab: what = skills | relationship | a bar, who = lucia | jason (none for the relationship);
+  // range: the range the game allows, said under the field; slider: a slider beside it
   function worldCell(o) {
-    const {what, who, label, min, max, step, value, init, was, changed, extra = '', bar} = o, id = `w-${what}-${who || 'both'}`;
-    return `<div class="cell narrow ${changed ? 'changed' : ''}"><label for="${id}">${esc(label)}</label><span class="with-unit"><input id="${id}" type="number" min="${min}" max="${max}" step="${step}"
+    const {what, who, label, min, max, step, value, init, was, changed, extra = '', bar, range = true} = o, id = `w-${what}-${who || 'both'}`;
+    return `<div class="cell narrow ${bar != null ? 'pp3-slide' : ''} ${changed ? 'changed' : ''}"><label for="${id}">${esc(label)}</label><span class="with-unit"><input id="${id}" type="number" min="${min}" max="${max}" step="${step}"
       value="${esc(value)}" data-world="${what}" ${who ? `data-who="${who}"` : ''} data-init="${esc(init)}" data-was="${esc(was)}">${extra}</span>
-      ${bar != null ? `<span class="capbar" aria-hidden="true"><span style="--p: ${bar}%"></span></span>` : ''}<span class="was">${changed ? 'was ' + esc(was) : ''}</span></div>`;
+      ${bar != null ? pp3Slider(id, min, max, step, value, label) : ''}${range ? `<span class="pp3-range-note">${esc(`${nf.format(min)} to ${nf.format(max)}`)}</span>` : ''}<span class="was">${changed ? 'was ' + esc(was) : ''}</span></div>`;
   }
 
   // the map's fog of war: every region Save Garage knows, with each named region marked visited (fog.py); or all but
   // one named region the player hasn't visited and the map hasn't uncovered, left for the game to uncover (the trophy's
   // own moment)
-  function mapGroup(s) {
+  function mapGroup(s, time = '') {
     const F = S.world[s.file].fog, d = draftOf(s.file).world;
     let help = 'This part of the save can’t be read yet.', ctl = '', leave = '';
     if (F?.problem) help = ERR['save_' + F.problem] || ERR.save_layout_changed;
@@ -9957,7 +10049,7 @@
       help = (F.known >= F.mapTotal ? `Clears the fog of war from the whole map, all ${nf.format(F.mapTotal)} regions. This save has ${nf.format(F.regions)} uncovered, and ${nf.format(F.missing)} are still covered.`
         : `Clears the fog of war from the regions Save Garage knows so far, about ${nf.format(F.known)} of the map’s ${nf.format(F.mapTotal)}; the others stay covered until you explore them. This save has ${nf.format(F.regions)} uncovered, and ${nf.format(F.missing)} of the known ones are still covered.`)
         + ' Every named region is marked as visited too, as the game does when it has revealed the whole map itself.';
-      ctl = d.fog === 'known' ? '<span class="note">Will be revealed. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="fog">Undo</button>'
+      ctl = d.fog === 'known' ? pp3Waiting('Will be revealed.', 'data-act="world-undo" data-what="fog"')
         : `<button class="btn small" data-act="world-fill" data-what="fog" ${todo ? '' : 'disabled'}>${todo ? 'Reveal the map' : F.known >= F.mapTotal ? 'Whole map revealed' : 'All known regions revealed'}</button>`;
       // only a region not visited and not on the map yet: one the map has uncovered can't be covered again (fog.py;
       // a PS5 test on a save with it uncovered showed no fog at all)
@@ -9970,9 +10062,10 @@
         : `<button class="btn small" disabled>Reveal all but this region</button> <span class="note">${named.some(r => r.visited === false)
           ? 'Every named region is already revealed on this save’s map, so there is none to leave. This only works on a save where a region isn’t revealed yet.'
           : 'Every named region is visited already in this save, so there is none to leave.'}</span>`;
-      leave = worldField('Reveal the map, but leave one region', 'fogLeave', lhelp, lctl);
+      leave = worldField('Reveal the map, but leave one region', 'fogLeave', lhelp, lctl, 'For the trophy The Goodtime State: the map is revealed except one region you pick, and the game uncovers that one when you go there.');
     }
-    return `<div class="group"><div class="section-head"><h3>Map</h3></div><div class="fields">${worldField('Reveal the map', 'tested', help, ctl)}${leave}</div></div>`;
+    const line = !F || F.problem ? '' : F.known >= F.mapTotal ? 'Clears the fog of war, so the whole map shows.' : 'Clears the fog of war from the regions Save Garage knows.';
+    return `<section class="group pp3-group" aria-labelledby="pp3-map-h"><div class="section-head"><h3 id="pp3-map-h">Time of day and the map</h3></div><div class="pp3-cards">${time}${worldField('Reveal the map', 'tested', help, ctl, line)}${leave}</div></section>`;
   }
 
   // ---- Teleport (teleport.py, experimental; its own tab since 1.50.0): where the player loads in. A 3D map of the
@@ -10270,8 +10363,13 @@
   function characterGroups(s) {
     const P = S.world[s.file].player, L = S.world[s.file].levels, G = S.world[s.file].growth, d = draftOf(s.file).world;
     if (!P) return '<div class="group"><div class="section-head"><h3>Jason and Lucia</h3></div><div class="callout">This part of the save can’t be read yet.</div></div>';
-    return P.characters.map(c => characterGroup(P, c, d[c.key] || {}, L, d.levels?.[c.key] || {}, G, d.growth?.[c.key] || {})).join('') + relationshipGroup(P, d);
+    const who = P.characters.some(c => c.key === S.pp3Who) ? S.pp3Who : P.characters[0]?.key;
+    // a phone shows one character at a time: this switch picks which (wider screens show both and hide it)
+    const sw = P.characters.length > 1 ? `<div class="pp3-switch" role="group" aria-label="Lucia or Jason">${P.characters.map(c => `<button type="button" class="pp3-sw" data-act="pp3-who" data-who="${c.key}" aria-pressed="${who === c.key}" aria-controls="who-${c.key}">${person(c.key === 'jason' ? 'jason' : 'lucia', c.name)}<span class="tag" data-count="world-${c.key}"></span></button>`).join('')}</div>` : '';
+    return `${sw}<div class="pp3-duo" data-show="${esc(who || '')}">${P.characters.map(c => characterGroup(P, c, d[c.key] || {}, L, d.levels?.[c.key] || {}, G, d.growth?.[c.key] || {})).join('')}</div>`;
   }
+  // one character's World edits waiting, for the Edits waiting tag on the switch and the column (renderCounts)
+  const worldWho = (w, who) => Object.keys(w?.[who] || {}).length + Object.keys(w?.levels?.[who] || {}).length + Object.keys(w?.growth?.[who] || {}).length;
 
   // strength, cardio and focus: the save counts levels from 0, the page from 1 as the game shows them
   const LEVELS = ['muscle', 'cardio', 'focus'];
@@ -10297,17 +10395,19 @@
     }).join('');
     // Jason's strength stops one level below the top (levels.py): a level 5 written into the save gets stuck in the game
     const capped = c.levels.muscle.max < L.max.muscle;
-    const help = `Strength goes up to level ${c.levels.muscle.max + 1}, cardio and focus up to level ${c.levels.cardio.max + 1}.`
+    const line = `Strength goes up to level ${c.levels.muscle.max + 1}, cardio and focus up to level ${c.levels.cardio.max + 1}.`;
+    const help = line
       + (capped ? ` Jason’s last strength level has to come from the gym in the game: a level ${L.max.muscle + 1} written into the save gets stuck there.` : '')
       + ' The game keeps each level in two places, and both are changed together.'
       + (c.weight ? ' Strength also sets the body’s muscle; the weight below is kept.' : '');
     // a level past that top (or a copy of it): the fix sets the top in both places, as choosing it does
     const stuck = LEVELS.filter(a => c.levels[a].stuck);
     const fixed = stuck.length && stuck.every(a => dl[a] === c.levels[a].max);
-    const fix = !stuck.length ? '' : fixed ? ' <span class="note">Will be fixed. Save edits to apply it.</span>'
-      : ` <span class="note">This level is above what Save Garage writes, which can leave it stuck in the game.</span> <button class="btn small primary" data-act="world-fill" data-what="levelsFix" data-who="${key}">Fix the level</button>`;
+    const fix = !stuck.length ? '' : fixed ? '<span class="note">Will be fixed. Save edits to apply it.</span>'
+      : pp3Problem('This level is above what Save Garage writes, which can leave it stuck in the game.', 'Fix the level sets it to the highest level the game allows.')
+        + `<button class="btn small primary" data-act="world-fill" data-what="levelsFix" data-who="${key}">Fix the level</button>`;
     return worldField(name, 'experimental', help,
-      `<div class="levels">${cells}</div><div class="world-acts"><button class="btn small" data-act="world-fill" data-what="levels" data-who="${key}" ${atMax ? 'disabled' : ''}>Max all</button>${fix}</div>`);
+      `<div class="levels">${cells}</div><div class="world-acts"><button class="btn small" data-act="world-fill" data-what="levels" data-who="${key}" ${atMax ? 'disabled' : ''}>Max all</button>${fix}</div>`, line);
   }
 
   // the weight level (levels.py WEIGHT, experimental): kept beside strength, and part of the body value the stats page
@@ -10320,14 +10420,18 @@
     // the record, its stat or the body value past the range, "4 of 2" in 1.52.0) is offered the repair, which sets the
     // record's level brought into range everywhere the game keeps it
     const top = L.weightMax ?? x.max, pick = dl.weight, out = !!x.outOfRange, cur = pick ?? (out ? null : x.value);
-    const opts = Array.from({length: top + 1}, (_, v) => `<button type="button" class="btn small${cur === v ? ' primary' : ''}" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${v}" aria-pressed="${cur === v}">${v + 1}</button>`).join(' ');
+    const opts = Array.from({length: top + 1}, (_, v) => `<button type="button" class="btn small pp3-pick${cur === v ? ' primary' : ''}" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${v}" aria-pressed="${cur === v}">${v + 1}</button>`).join(' ');
     const lost = out || x.consistent ? '' : ` A strength change by an older Save Garage took the weight out of the body value. Choose ${x.value + 1} again to put it back.`;
     const help = out
       ? `This save holds a weight past the ${top + 1} levels the game writes, from another editor or a strength edit by Save Garage 1.52.0. Put it back in range to set level ${x.value + 1} wherever the game keeps it, or choose a level. Not tested on a PS5 yet.`
       : `Weight level ${x.value + 1} of ${top + 1}. The game keeps it beside strength and adds it to the body value its stats page shows as Body Shape, so changing strength here keeps it. ${top + 1} is the highest a game-written save holds. Whether the body in the game follows it isn’t known yet. Not tested on a PS5 yet.` + lost;
+    // what is wrong and what to do, beside the levels (the full text stays under Show details)
+    const problem = out && pick == null ? pp3Problem(`This save holds a weight past the ${top + 1} levels the game writes.`, `Put it back in range sets level ${x.value + 1}, or choose a level below.`)
+      : lost && pick == null ? pp3Problem('A strength change by an older Save Garage took the weight out of the body value.', `Choose ${x.value + 1} again to put it back.`) : '';
     const fix = out && pick == null ? ` <button class="btn small primary" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${x.value}">Put it back in range</button>` : '';
-    const note = pick != null ? ` <span class="note">Will be set to ${pick + 1}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="weight" data-who="${key}">Undo</button>` : '';
-    return worldField('Weight', 'experimental', help, `<div class="world-acts">${opts}${fix}${note}</div>`);
+    const note = pick != null ? ' ' + pp3Waiting(`Will be set to ${pick + 1}.`, `data-act="world-undo" data-what="weight" data-who="${key}"`) : '';
+    return worldField('Weight', 'experimental', help, `${problem}<div class="world-acts" role="group" aria-label="Weight level">${opts}${fix}${note}</div>`,
+      out ? '' : `Weight level ${x.value + 1} of ${top + 1}.`);
   }
 
   // the length of the four bars: two copies in the attribute set and the points and rank in the stats, all written
@@ -10346,25 +10450,26 @@
         init: now, was: String(now), changed: dg[q] != null, bar: barPct(dg[q] ?? now, G.max)});
     }).join('');
     return worldField(name, 'tested', `The game keeps a capacity in four places, and all four are set together. ${G.max} is the highest value the game writes; the bars are separate from the levels above and from the special meter.`,
-      `<div class="caps-bars">${cells}</div><div class="world-acts"><button class="btn small" data-act="world-fill" data-what="capacities" data-who="${key}" ${atMax ? 'disabled' : ''}>Max all</button> `
-        + `<button class="btn small" data-act="world-fill" data-what="everything" data-who="${key}">Max everything</button></div>`);
+      `<div class="caps-bars">${cells}</div><div class="world-acts"><button class="btn small" data-act="world-fill" data-what="capacities" data-who="${key}" ${atMax ? 'disabled' : ''}>Max all</button></div>`,
+      `How long each bar is. ${G.max} is the longest the game gives.`);
   }
 
   function characterGroup(P, c, dc, L, dl, G, dg) {
-    const pending = (what, text) => `<span class="note">${text} Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="${what}" data-who="${c.key}">Undo</button>`;
-    let rows = '';
+    const pending = (what, text) => pp3Waiting(text, `data-act="world-undo" data-what="${what}" data-who="${c.key}"`);
+    const key = c.key === 'jason' ? 'jason' : 'lucia';
+    // body and skills first, then the meter and attribute skills, the criminal profile and the vest
+    let rows = levelsField(L, c.key, dl) + capacityField(G, c.key, dg) + weightField(L, c.key, dl);
     if (c.attributesProblem || !c.skills) rows += worldField('Special meter and skills', 'experimental', ERR['save_' + c.attributesProblem] || ERR.save_layout_changed, '');
     else {
       const full = c.meter >= P.meterFull, lo = Math.min(...c.skills), hi = Math.max(...c.skills), now = lo === hi ? String(lo) : `${lo} to ${hi}`;
       rows += worldField('Special meter', 'untested', `Now ${c.meter}. Attribute slot ${P.meterSlot}, which other editors call the special ability meter; the game’s own name for it isn’t known. Filling it sets ${P.meterFull}, a value the game writes there itself.`,
-        dc.meter ? pending('meter', 'Will be filled.') : `<button class="btn small" data-act="world-fill" data-what="meter" data-who="${c.key}" ${full ? 'disabled' : ''}>${full ? 'Already full' : `Fill to ${P.meterFull}`}</button>`);
+        dc.meter ? pending('meter', 'Will be filled.') : `<button class="btn small" data-act="world-fill" data-what="meter" data-who="${c.key}" ${full ? 'disabled' : ''}>${full ? 'Already full' : `Fill to ${P.meterFull}`}</button>`,
+        `Now ${c.meter}.`);
       rows += worldField('Skills', 'experimental', `Now ${now}. Attribute slots ${P.skillSlots.slice(0, -1).join(', ')} and ${P.skillSlots.at(-1)}, which other editors call skills. Each is raised to the value you pick and never lowered. In the game’s own saves none is above ${P.skillChoices[0]}; GarlicSaves writes ${P.skillChoices[1]} and says it was tested in the game.`,
         worldCell({what: 'skills', who: c.key, label: 'Raise to', min: P.skillMin, max: P.skillMax, step: 1, value: dc.skills ?? lo, init: lo, was: now, changed: dc.skills != null,
-          extra: P.skillChoices.map(v => `<button class="btn small" data-act="world-fill" data-what="skills" data-who="${c.key}" data-to="${v}">${v}</button>`).join('')}));
+          extra: P.skillChoices.map(v => `<button class="btn small" data-act="world-fill" data-what="skills" data-who="${c.key}" data-to="${v}">${v}</button>`).join('')}),
+        `Now ${now}. Each is raised to the value you pick and never lowered.`);
     }
-    rows += levelsField(L, c.key, dl);
-    rows += weightField(L, c.key, dl);
-    rows += capacityField(G, c.key, dg);
     if (c.profile != null) rows += profileField(P, c, dc);
     // the game shows a vest's armour only while the vest is worn, and keeps it while the vest is off (stored); the vest
     // edit gives a bare character's vest its armour but doesn't put the vest on (player.py)
@@ -10385,7 +10490,8 @@
         : `Puts the vest on in the save, so the armour kept for it shows without a wardrobe visit.`)
         + ` It writes the vest the way the game marks one that is worn. Putting it on in the save instead of at a wardrobe isn’t tested on a PS5 yet, so the game may still need you to open a wardrobe once.`;
       rows += worldField('Wear the vest', 'experimental', wearHelp, dc.wearVest ? pending('wearVest', 'Will be put on.')
-        : `<button class="btn small" data-act="world-fill" data-what="wearVest" data-who="${c.key}">Wear the vest</button>`);
+        : `<button class="btn small" data-act="world-fill" data-what="wearVest" data-who="${c.key}">Wear the vest</button>`,
+        'Puts the vest on, so the armour bar shows when the save loads.');
     }
     // remove body armour (issue #95): the game keeps a vest as a permanent wardrobe item, so its colour can't be changed.
     // This takes the character's vests out (the wardrobe's, worn or not, and the locker's spares), clears the armour kept
@@ -10401,12 +10507,20 @@
           + ' Tested on a PS5: a new vest could be bought and its colour picked.';
       rows += worldField('Remove body armour', 'tested', rmHelp, V.removeProblem ? ''
         : dc.removeVest ? pending('removeVest', 'Will be removed.')
-        : `<button class="btn small" data-act="world-fill" data-what="removeVest" data-who="${c.key}">Remove body armour</button>`);
+        : `<button class="btn small" data-act="world-fill" data-what="removeVest" data-who="${c.key}">Remove body armour</button>`,
+        V.removeProblem ? '' : 'Takes the vest out, so you can buy a new one in the game and pick its colour.');
     }
-    return `<div class="group" id="who-${c.key}" style="--tube: var(--sg-tube-${c.key === 'jason' ? 'jason' : 'lucia'})"><div class="section-head"><h3>${person(c.key === 'jason' ? 'jason' : 'lucia', c.name)}</h3></div><div class="fields">${rows}</div></div>`;
+    // the column's head: the portrait, the name, the edits waiting and the one quick action, Max everything (the levels,
+    // the four bars and the special meter, each to the highest the game writes)
+    const everything = L && !L.problem && G && !G.problem ? `<button class="btn small" data-act="world-fill" data-what="everything" data-who="${c.key}">Max everything</button>` : '';
+    return `<section class="group pp3-char" id="who-${c.key}" data-who="${c.key}" style="--tube: var(--sg-tube-${key})" aria-labelledby="who-${c.key}-h">
+      <header class="pp3-char-head"><img class="pp3-face" src="art/${key}-avatar-256.webp" alt="" width="256" height="256" decoding="async">
+        <div class="pp3-char-t"><h3 id="who-${c.key}-h">${esc(c.name)}</h3><span class="pp3-edits"><span>Edits waiting</span> <span class="tag" data-count="world-${c.key}"></span></span></div>${everything}</header>
+      <div class="pp3-cards">${rows}</div></section>`;
   }
 
   function relationshipGroup(P, d) {
+    if (!P) return '';
     const R = P.relationship || {};
     const lvl = P.relationshipForceLevel ?? 4;
     // when the story has locked or switched the relationship off, the value can't be set, but the override can max it out
@@ -10415,16 +10529,19 @@
     if (R.problem) {
       help = (R.value != null ? `Now ${R.value}. ` : '') + (ERR['save_' + R.problem] || ERR.save_layout_changed);
       if (canForce) {
-        help += ` Save Garage can override that and max the relationship out to ${lvl}/${lvl}. Confirmed working on a PS5 — it stays unlocked until the game re-locks it (replaying the final mission locks it back in).`;
-        ctl = d.relationshipForce
-          ? `<span class="note">Will be maxed out to ${lvl}/${lvl}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="relationshipForce">Undo</button>`
-          : `<button class="btn small" data-act="world-fill" data-what="relationshipForce">Max it out (${lvl}/${lvl})</button>`;
+        help += ` Save Garage can override that and max the relationship out to ${lvl}/${lvl}. Confirmed working on a PS5: it stays unlocked until the game re-locks it (replaying the final mission locks it back in).`;
+        ctl = pp3Problem(ERR['save_' + R.problem] || ERR.save_layout_changed, `Max it out overrides that and sets ${lvl}/${lvl}. Confirmed working on a PS5.`)
+          + (d.relationshipForce
+            ? pp3Waiting(`Will be maxed out to ${lvl}/${lvl}.`, 'data-act="world-undo" data-what="relationshipForce"')
+            : `<button class="btn small" data-act="world-fill" data-what="relationshipForce">Max it out (${lvl}/${lvl})</button>`);
       }
     } else {
       help = `Now ${R.value}. At this point in the story the game keeps it from ${R.lowerCap} to ${R.cap}, so that is the range here. The relationship level the game shows is stored on its own and isn’t changed.`;
-      ctl = worldCell({what: 'relationship', label: 'Score', min: R.lowerCap, max: R.cap, step: 1, value: d.relationship ?? R.value, init: R.value, was: String(R.value), changed: d.relationship != null});
+      ctl = worldCell({what: 'relationship', label: 'Score', min: R.lowerCap, max: R.cap, step: 1, value: d.relationship ?? R.value, init: R.value, was: String(R.value), changed: d.relationship != null,
+        bar: barPct(d.relationship ?? R.value, R.cap), extra: `<button class="btn small" data-act="pp3-max" data-for="w-relationship-both">Max</button>`});
     }
-    return `<div class="group"><div class="section-head"><h3>Jason and Lucia</h3></div><div class="fields">${worldField('Relationship', 'tested', help, ctl)}</div></div>`;
+    return `<section class="group pp3-group" aria-labelledby="pp3-rel-h"><div class="section-head"><h3 id="pp3-rel-h">Jason and Lucia</h3></div><div class="pp3-cards">${worldField('Relationship', 'tested', help, ctl,
+      `How close Jason and Lucia are. A higher score is closer.${R.value != null ? ` Now ${R.value}.` : ''}`)}</div></section>`;
   }
 
   // the criminal profile (player.py): a pick of the profiles a PS5 has shown for a score (P.profiles: Professional at +4,
@@ -10445,12 +10562,14 @@
         + ` Save Garage can override that: it sets the level back to ${nf.format(P.profileForceLevel ?? 0)}, as in every save that never broke, and the score to the profile picked here, or Professional (+4) if none is picked.`
         + ' Experimental and not tested on a PS5: the game may still keep the profile irredeemable, or count the breaking points again.' : '');
     const force = !c.profileHeld ? '' : dc.profileForce
-      ? `<span class="note">The level will be set to ${nf.format(P.profileForceLevel ?? 0)}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="profileForce" data-who="${c.key}">Undo</button>`
-      : `<button class="btn small" data-act="world-fill" data-what="profileForce" data-who="${c.key}">Override the hold</button>`;
+      ? pp3Waiting(`The level will be set to ${nf.format(P.profileForceLevel ?? 0)}.`, `data-act="world-undo" data-what="profileForce" data-who="${c.key}"`)
+      : pp3Problem('The game has made this profile permanent, so a new score alone doesn’t change it.', 'Override the hold resets it. Experimental and not tested on a PS5.')
+        + `<button class="btn small" data-act="world-fill" data-what="profileForce" data-who="${c.key}">Override the hold</button>`;
     const opts = [`<option value="" ${pick == null ? 'selected' : ''}>${esc(T('Keep it as it is'))}</option>`]
       .concat((P.profiles || []).map(x => `<option value="${x.value}" ${pick === x.value ? 'selected' : ''}>${esc(T(PROFILE_WHAT[x.key] || x.name) + ' (' + sign(x.value) + ')')}</option>`));
+    const line = 'How the game rates your crimes, from Professional (best) to Irredeemable (worst).' + (tier ? ` The game shows this as ${tier.name}.` : '');
     return worldField('Criminal profile', P.risk?.profile?.[c.key] || 'experimental', help, `<div class="cell ${pick != null ? 'changed' : ''}"><label class="ga-sel"><span>Profile</span>
-      <select data-world-profile data-who="${c.key}">${opts.join('')}</select></label><span class="was">${pick != null ? 'was ' + esc(was) : ''}</span></div>${force ? `<div class="world-acts">${force} ${riskTag(P.risk?.profileForce || 'experimental')}</div>` : ''}`);
+      <select data-world-profile data-who="${c.key}">${opts.join('')}</select></label><span class="was">${pick != null ? 'was ' + esc(was) : ''}</span></div>${force ? `<div class="world-acts">${force} ${riskTag(P.risk?.profileForce || 'experimental')}</div>` : ''}`, line);
   }
   function onProfilePick(el) {
     const s = slotOf(S.slot);
@@ -10476,10 +10595,12 @@
       if (!ok) { delete d.time; }
       else if (t.hour === c.hour && t.minute === c.minute) delete d.time;
       else d.time = t;
+      for (const x of $$('#w-hour, #w-min')) x.closest('.cell')?.classList.toggle('changed', !!d.time);   // the time picked shows as a change
     } else if (what === 'health') {
       const ok = el.value !== '' && v >= 1 && v <= w.healthMax;
       el.setAttribute('aria-invalid', ok ? 'false' : 'true');
       if (!ok || v === w.health) delete d.health; else d.health = v;
+      mark(el.closest('.cell'), d.health != null, el);
     } else if ((what === 'skills' || what === 'profile' || what === 'relationship') && w.player) {
       const who = el.dataset.who, c = w.player.characters.find(x => x.key === who);
       const ok = el.value.trim() !== '' && Number.isFinite(v) && (what === 'profile' || Number.isInteger(v)) && v >= Number(el.min) && v <= Number(el.max);
@@ -10520,6 +10641,8 @@
       const bar = el.closest('.cell')?.querySelector('.capbar span');
       if (bar && ok) bar.style.setProperty('--p', barPct(v, el.max) + '%');
     }
+    const range = el.closest('.cell')?.querySelector('.pp3-range');      // its slider follows a valid number typed
+    if (range && el.getAttribute('aria-invalid') !== 'true') range.value = el.value;
     renderPending(); renderCounts();
   }
 
@@ -10541,34 +10664,50 @@
     if ((had === lo && lo.disabled) || (had === hi && hi.disabled)) el.focus({preventScroll: true});   // at its bound: the keyboard stays on the level
   }
 
-  // ---- save data: every section, one number or true/false at a time
+  // ---- save data: every section, one number or true/false at a time. 1.53.0 (rd3): an Advanced section said once; the
+  // sections in three groups (open to change, not recommended, read-only) with a search; a section's fields as rows, the
+  // name first, the value with what it was, the raw key under it.
+  const DATA_NOTE = 'Every section of the save, with names where they’re known. A number that is the ID of an item, stat, place or vehicle the app knows shows that name under it. Numbers and true/false values can be changed one at a time; text, the story flow, heists, vehicle records and anything another tab handles stay read-only. Most of these values have unknown meanings, so change one thing, send the save and check it loads.';
   function panelData(s) {
     const sd = S.sd[s.file], d = draftOf(s.file).raw;
-    const head = `<div class="section-head"><h2>Save data</h2>${riskTag('danger')}
-        <p>Every section of the save, with names where they’re known. A number that is the ID of an item, stat, place or vehicle the app knows shows that name under it. Numbers and true/false values can be changed one at a time; text, the story flow, heists, vehicle records and anything another tab handles stay read-only. Most of these values have unknown meanings, so change one thing, send the save and check it loads.</p></div>`;
+    const head = pp3Adv('Save data', 'Every part of the save, for experts. Most values have unknown meanings: change one thing, send the save, and check it loads.', `<p>${esc(DATA_NOTE)}</p>`, 'danger');
     if (!sd.cur) {
-      return head + `<table class="raw"><thead><tr><th>Section</th><th>Size</th><th></th></tr></thead><tbody>${sd.sections.map(x => `
-        <tr><td class="key"><span data-no-i18n>${esc(x.name || '0x' + x.hash)}</span><small>0x${x.hash}${x.readOnly ? ', read-only: ' + esc(x.readOnly) : x.risky ? ', not recommended' : ''}</small></td>
-          <td>${nf.format(x.bytes)} bytes</td><td><button class="btn small" data-act="sd-open" data-section="${x.hash}" data-path="[]">Open</button></td></tr>`).join('')}</tbody></table>`;
+      const q = S.pp3q?.data || '';
+      const item = x => { const hay = fold(`${x.name || ''} 0x${x.hash} ${x.hash}`);
+        return `<li class="pp3-item" data-pp3-hay="${esc(hay)}" ${pp3Match(hay, q) ? '' : 'hidden'}><div class="pp3-item-main"><span class="pp3-item-name" data-no-i18n>${esc(x.name || '0x' + x.hash)}</span>
+          <span class="pp3-raw">${x.name ? `<span data-no-i18n>0x${x.hash}</span>, ` : ''}${esc(`${nf.format(x.bytes)} bytes`)}</span>${x.readOnly ? `<span class="pp3-why">${esc(`Read-only: ${x.readOnly}.`)}</span>` : ''}</div>
+          <div class="pp3-val"><button class="btn small" data-act="sd-open" data-section="${x.hash}" data-path="[]">Open</button></div></li>`; };
+      const parts = [['open', 'Can be changed', x => !x.readOnly && !x.risky], ['risky', 'Not recommended: tied to the story, or its meaning isn’t known', x => !x.readOnly && x.risky], ['ro', 'Read-only', x => !!x.readOnly]]
+        .map(([k, title, pick]) => [k, title, sd.sections.filter(pick)]).filter(x => x[2].length);
+      const none = !sd.sections.some(x => pp3Match(fold(`${x.name || ''} 0x${x.hash} ${x.hash}`), q));
+      return `<div class="pp3 pp3-data" data-pp3-scope="data">${head}
+        <div class="pp3-tools"><span class="search">${ic('search')}<input type="search" data-pp3-q placeholder="Search sections by name or number" aria-label="Search sections" value="${esc(q)}" autocomplete="off"></span>
+          <span class="pp3-edits"><span>Edits waiting</span> <span class="tag" data-count="data"></span></span></div>
+        ${parts.map(([k, title, list]) => `<section class="group pp3-sgroup" data-pp3-group aria-labelledby="pp3-sd-${k}" ${list.some(x => pp3Match(fold(`${x.name || ''} 0x${x.hash} ${x.hash}`), q)) ? '' : 'hidden'}><div class="section-head"><h3 id="pp3-sd-${k}">${title}</h3><span class="pp3-range-note">${esc(list.length === 1 ? '1 section' : `${nf.format(list.length)} sections`)}</span></div>
+          <ul class="pp3-list" role="list">${list.map(item).join('')}</ul></section>`).join('')}
+        <p class="empty" data-pp3-none ${none ? '' : 'hidden'}>No section matches this search.</p></div>`;
     }
     const n = sd.node, sec = sd.sections.find(x => x.hash === sd.cur.section);
     const crumbs = [`<button class="btn small" data-act="sd-home">Sections</button>`, `<button class="btn small" data-act="sd-open" data-section="${sd.cur.section}" data-path="[]">${esc(sec?.name || '0x' + sd.cur.section)}</button>`]
       .concat(sd.cur.path.map((p, i) => `<button class="btn small" data-act="sd-open" data-section="${sd.cur.section}" data-path='${esc(JSON.stringify(sd.cur.path.slice(0, i + 1)))}'>${esc(String(sd.cur.labels[i] ?? p))}</button>`));
-    if (!n) return head + `<div class="crumbs">${crumbs.join(' ')}</div><div class="empty">Reading…</div>`;
+    const nav = `<nav class="crumbs pp3-crumbs" aria-label="Where you are in the save">${crumbs.join(`<span aria-hidden="true">›</span>`)}</nav>`;
+    if (!n) return `<div class="pp3 pp3-data">${head}${nav}<div class="empty">Reading…</div></div>`;
     const ro = n.readOnly;
     const rows = n.items.map(x => {
       const path = [...n.path, x.key], k = rawKey(n.section, path), dr = d[k], lid = 'sd-' + n.section + '-' + String(x.key).replace(/[^\w-]/g, '_');
       let cell;
-      if (x.kind === 'object' || x.kind === 'array') cell = `<button class="btn small" data-act="sd-open" data-section="${n.section}" data-path='${esc(JSON.stringify(path))}' data-label="${esc(String(x.label))}">${x.kind === 'array' ? `Open, ${nf.format(x.count)} items` : `Open, ${nf.format(x.count)} fields`}</button>`;
-      else if (ro || x.readOnly || !['int', 'float', 'bool'].includes(x.kind)) cell = `<span class="lock">${esc(x.raw)}${x.readOnly ? `, read-only: ${esc(x.readOnly)}` : ''}</span>`;
+      if (x.kind === 'object' || x.kind === 'array') cell = `<button class="btn small" data-act="sd-open" data-section="${n.section}" data-path='${esc(JSON.stringify(path))}' data-label="${esc(String(x.label))}" aria-describedby="${lid}">${x.kind === 'array' ? `Open, ${nf.format(x.count)} items` : `Open, ${nf.format(x.count)} fields`}</button>`;
+      else if (ro || x.readOnly || !['int', 'float', 'bool'].includes(x.kind)) cell = `<span class="lock"><span data-no-i18n>${esc(x.raw)}</span>${x.readOnly ? `, read-only: ${esc(x.readOnly)}` : ''}</span>`;
       else if (x.kind === 'bool') { const on = dr ? dr.newValue : x.raw === 'true';
-        cell = `<label class="toggle"><input type="checkbox" data-raw="1" data-section="${n.section}" data-path='${esc(JSON.stringify(path))}' data-orig="${esc(x.raw)}" data-label="${esc(String(x.label))}" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${on ? 'true' : 'false'}</label>`; }
+        cell = `<label class="toggle"><input type="checkbox" data-raw="1" data-section="${n.section}" data-path='${esc(JSON.stringify(path))}' data-orig="${esc(x.raw)}" data-label="${esc(String(x.label))}" ${on ? 'checked' : ''} aria-labelledby="${lid}"><span class="track" aria-hidden="true"></span> ${on ? 'true' : 'false'}</label>`; }
       else cell = `<input type="number" step="any" ${x.min != null ? `min="${x.min}" max="${x.max}"` : ''} data-raw="1" data-kind="${x.kind}" data-section="${n.section}" data-path='${esc(JSON.stringify(path))}' data-orig="${esc(x.raw)}" data-label="${esc(String(x.label))}" value="${esc(dr ? String(dr.newValue) : x.raw)}" aria-labelledby="${lid}">`;
-      return `<tr class="${dr ? 'changed' : ''}"><td class="key" data-no-i18n><span id="${lid}">${esc(String(x.label))}</span>${typeof x.key === 'string' && x.label !== x.key ? `<small>${esc(x.key)}</small>` : ''}</td><td>${esc(x.kind)}</td><td>${cell}${x.means ? meansTag(x.means) : ''}</td></tr>`;
+      return `<li class="pp3-item${dr ? ' changed' : ''}"><div class="pp3-item-main"><span class="pp3-item-name" id="${lid}" data-no-i18n>${esc(String(x.label))}</span>
+        <span class="pp3-raw">${typeof x.key === 'string' && x.label !== x.key ? `<span data-no-i18n>${esc(x.key)}</span>, ` : ''}${esc(x.kind)}</span></div>
+        <div class="pp3-val">${cell}<span class="was">${dr ? 'was ' + `<span data-no-i18n>${esc(x.raw)}</span>` : ''}</span>${x.means ? meansTag(x.means) : ''}</div></li>`;
     }).join('');
     const more = n.total > n.offset + n.items.length ? `<div class="more"><button class="btn small" data-act="sd-more">Show more (${nf.format(n.total - n.offset - n.items.length)} left)</button></div>` : '';
-    return head + `<div class="crumbs">${crumbs.join(' ')}</div>${ro ? `<div class="callout">Read-only: ${esc(ro)}.</div>` : n.risky ? '<div class="callout">Not recommended: this section is tied to the story or its meaning isn’t known.</div>' : ''}
-      <table class="raw"><thead><tr><th>Field</th><th>Type</th><th>Value</th></tr></thead><tbody>${rows}</tbody></table>${more}`;
+    return `<div class="pp3 pp3-data">${head}${nav}${ro ? pp3Problem(esc(`Read-only: ${ro}.`), 'The values here can be read, not changed.') : n.risky ? pp3Problem('Not recommended: this section is tied to the story or its meaning isn’t known.', 'Change one value at a time, send the save and check it loads.') : ''}
+      <ul class="pp3-list pp3-raws" role="list">${rows}</ul>${more}</div>`;
   }
 
   async function sdOpen(file, section, path, labelText, append) {
@@ -10600,13 +10739,14 @@
       const ok = el.value.trim() !== '' && Number.isFinite(nv) && (el.dataset.kind !== 'int' || Number.isInteger(nv))
         && (el.min === '' || nv >= Number(el.min)) && (el.max === '' || nv <= Number(el.max));
       el.setAttribute('aria-invalid', ok ? 'false' : 'true');
-      if (!ok) { delete d[k]; renderPending(); renderCounts(); if (el.max !== '') toast(`This value can be ${el.min} to ${el.max}.`); return; }
+      if (!ok) { delete d[k]; el.closest('.pp3-item')?.classList.remove('changed'); renderPending(); renderCounts(); return; }   // why: under the field (pp3Check)
     }
     const orig = el.dataset.orig;
     const same = el.type === 'checkbox' ? String(nv) === orig : Number(orig) === nv;
     if (same) delete d[k];
     else d[k] = {section: el.dataset.section, path, value: orig, newValue: nv, label: el.dataset.label};
-    el.closest('tr')?.classList.toggle('changed', !same);
+    el.closest('tr, .pp3-item')?.classList.toggle('changed', !same);
+    const was = el.closest('.pp3-item')?.querySelector('.was'); if (was) was.textContent = same ? '' : 'was ' + orig;   // what it was, beside it
     renderPending(); renderCounts();
   }
 
@@ -10833,6 +10973,7 @@
     const stunt = S.stuntKeys[S.slot] || new Set();
     n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world) - (d.world?.teleport ? 1 : 0); n.teleport = d.world?.teleport ? 1 : 0; n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0) + fiCount(d.fixInventory); n.garage = gaCount(d.garage);
     n.wardrobe += shCount(d.storyHair) + ttCount(d.tattoos);        // a story hairstyle (storyhair.py), a retired tattoo (tattoos.py)
+    n['world-lucia'] = worldWho(d.world, 'lucia'); n['world-jason'] = worldWho(d.world, 'jason');   // the Lucia and Jason columns (1.53.0)
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
   }
@@ -11396,6 +11537,7 @@
     ['Special vehicles', [W_EDIT, W_GA, 'Edition & Special'], 'planes helicopters tank aircraft', {tab: 'garage', ga: 'special', find: 'Special vehicles'}],
     ['Garages and properties', [W_EDIT, W_GA], 'property safehouse garage own buy', {tab: 'garage', ga: 'props'}],
     ['Stats', [W_EDIT], 'statistics progress records', {tab: 'stats'}],
+    ['Trophy counters', [W_EDIT, 'Stats'], 'trophy counters psnprofiles stats', {tab: 'stats', find: 'Trophy counters'}],
     ['Completion', [W_EDIT], '100% completion checklist percentage', {tab: 'completion'}],
     ['Stunts', [W_EDIT, W_COMP], 'stunt jumps', {tab: 'completion', find: 'Stunts'}],
     ['Challenges', [W_EDIT, W_COMP], 'challenges', {tab: 'completion', find: 'Challenges'}],
@@ -11411,9 +11553,10 @@
     ['Gang hideout watches', [W_EDIT, W_COMP], 'hideout watches gang not counted', {tab: 'completion', find: 'Gang hideout watches'}],
     ['Clear gang operations already found', [W_EDIT, W_COMP], 'gang operations clear', {tab: 'completion', find: 'Clear gang operations already found'}],
     ['Cheat unlocks', [W_EDIT, W_COMP], 'cheats super jump codes', {tab: 'completion', find: 'Cheat unlocks'}],
-    ['World', [W_EDIT], 'world', {tab: 'world'}],
+    ['World', [W_EDIT], 'world lucia jason characters people', {tab: 'world'}],
+    ['Health and armour', [W_EDIT, W_WORLD], 'health armour armor overpowered vest fill', {tab: 'world', find: 'Health and armour'}],
     ['Time of day', [W_EDIT, W_WORLD], 'time clock hour', {tab: 'world', find: 'Time of day'}],
-    ['Map', [W_EDIT, W_WORLD], 'fog of war reveal map regions', {tab: 'world', find: 'Map'}],
+    ['Map', [W_EDIT, W_WORLD], 'fog of war reveal map regions', {tab: 'world', find: 'Reveal the map'}],
     ['Weight', [W_EDIT, W_WORLD], 'body weight fat thin muscle bodybuilder shape', {tab: 'world', find: 'Weight'}],
     ['Criminal profile', [W_EDIT, W_WORLD], 'criminal profile professional hardened irredeemable', {tab: 'world', find: 'Criminal profile'}],
     ['Relationship', [W_EDIT, W_WORLD], 'relationship holding hands jason lucia couple', {tab: 'world', find: 'Relationship'}],
@@ -11535,6 +11678,7 @@
         return;
       }
       S.tab = go.tab;
+      if (go.tab === 'world' && /^(Lucia|Jason)$/.test(go.find || '')) S.pp3Who = go.find.toLowerCase();   // a phone shows that column
       if (go.wd) S.wd.sub = go.wd;
       if (go.ga) S.ga.sub = go.ga;
       show('edit');
@@ -12468,14 +12612,14 @@
     const bucket = kind === 'stat' ? 'stats' : kind;
     const key = el.dataset.key;
     const d = draftOf(s.file);
-    const cellEl = el.closest('.cell') || el.closest('tr');
+    const cellEl = el.closest('.cell') || el.closest('tr, .pp3-item');
     let newValue, orig = JSON.parse(el.dataset.orig ?? 'null'), same;
     if (el.type === 'checkbox') {
       newValue = el.checked;
       orig = el.dataset.orig === '1';
       same = newValue === orig;
       const lab = el.closest('label');
-      if (lab && lab.lastChild && lab.lastChild.nodeType === 3) lab.lastChild.textContent = ' ' + (el.closest('table') ? String(newValue) : (newValue ? 'Yes' : 'No'));
+      if (lab && lab.lastChild && lab.lastChild.nodeType === 3) lab.lastChild.textContent = ' ' + (el.closest('table, .pp3-raws') ? String(newValue) : (newValue ? 'Yes' : 'No'));
     } else {
       newValue = fromDisplay(el.value, el.dataset.unit, el.dataset.type);
       same = el.value.trim() === el.dataset.init;
@@ -12512,7 +12656,8 @@
     if (!cellEl) return;
     cellEl.classList.toggle('changed', changed);
     const was = cellEl.querySelector('.was');
-    if (was) was.textContent = changed ? (el.type === 'checkbox' ? 'was ' + (el.dataset.orig === '1' ? 'yes' : 'no') : 'was ' + (el.dataset.was || el.dataset.init)) : '';
+    const raw = !!el.closest('.pp3-raws'), text = !changed ? '' : el.type === 'checkbox' ? 'was ' + (el.dataset.orig === '1' ? (raw ? 'true' : 'yes') : (raw ? 'false' : 'no')) : 'was ' + (el.dataset.was || el.dataset.init);
+    if (was) was.textContent = text && el.closest('#allrows') ? T(text) : text;    // All stats' rows aren't translated by the page
   }
 
   function updateTotal(el) {
@@ -12763,7 +12908,7 @@
     if (a === 'tab') {                         // a section, from its chip, a task card on the Edit home or a card's Edit
       const was = S.tab;
       S.tab = b.dataset.tab;
-      if (b.dataset.who) S.scrollTo = 'who-' + b.dataset.who;
+      if (b.dataset.who) { S.scrollTo = 'who-' + b.dataset.who; S.pp3Who = b.dataset.who; }   // and on a phone, that character's column
       if (b.dataset.sub && S.tab === 'wardrobe') S.wd.sub = b.dataset.sub;
       if (b.dataset.sub && S.tab === 'garage') S.ga.sub = b.dataset.sub;
       S.refocus = b.classList.contains('round') && document.activeElement === b;
@@ -12781,6 +12926,25 @@
         const card = t ? $('#task-' + t[0]) : $(`.chip-btn[data-tab="${was}"]`);
         card?.scrollIntoView({block: 'center'}); card?.focus({preventScroll: true});
       }
+      return;
+    }
+    if (a === 'pp3-who') {                     // Lucia and Jason on a phone: which character's column shows
+      S.pp3Who = b.dataset.who;
+      const duo = $('.pp3-duo'); if (duo) duo.dataset.show = b.dataset.who;
+      for (const x of $$('[data-act="pp3-who"]')) x.setAttribute('aria-pressed', String(x === b));
+      return;
+    }
+    if (a === 'pp3-varies-off') {              // All stats: every stat, not only those that change between saves
+      S.find.varies = false; S.find.limit = 150;
+      const sw = $('[data-find="varies"]'); if (sw) sw.checked = false;
+      const box = $('#allrows'); if (box) box.innerHTML = allRows(slotOf(S.slot));
+      $('#allrows .pp3-item-name')?.closest('li')?.querySelector('input, button, summary')?.focus({preventScroll: true});
+      return;
+    }
+    if (a === 'pp3-max') {                     // Max beside a field: the highest the field takes, as typing it would
+      const input = document.getElementById(b.dataset.for);
+      if (!input || input.max === '') return;
+      input.value = input.max; input.dispatchEvent(new Event('input', {bubbles: true}));
       return;
     }
     if (a === 'lvl-step') {                    // Lower and Raise: step the level's own input, as typing would
@@ -13583,6 +13747,12 @@
     const el = e.target;
     if (el.hasAttribute('data-flamingo-q')) { filterFlamingos(el); return; }
     if (el.dataset.osh === 'code') OSH.text = el.value;         // Import a shared outfit: kept across redraws, read by Read the code
+    if (el.dataset.pp3For) {                    // a slider moves its number field, whose handler does the rest (1.53.0)
+      const f = document.getElementById(el.dataset.pp3For);
+      if (f) { f.value = el.value; f.dispatchEvent(new Event('input', {bubbles: true})); }
+      return;
+    }
+    if (el.dataset.pp3Q !== undefined) { pp3Filter(el); return; }   // Stats and Save data: hide the rows that don't match
     if (el.dataset.edit && el.type !== 'checkbox') onEdit(el);
     if (el.dataset.world) onWorld(el);
     if (el.dataset.tp) onTeleport(el);
@@ -13591,6 +13761,7 @@
       if (P) { const st = tpx(s.file); st.q = el.value; const list = $('#tp-list'); if (list) list.innerHTML = tpList(P, st, draftOf(s.file).world.teleport); }
     }
     if (el.dataset.raw && el.type !== 'checkbox') onRaw(el);
+    if ((el.dataset.edit || el.dataset.world || el.dataset.raw) && el.type === 'number') pp3Check(el);   // why a number isn't taken, under it
     if (el.hasAttribute('data-enc-account')) {      // the account an encrypted save is encrypted for: checked as it is typed
       encState().account = el.value;
       const ok = /^[0-9a-fA-F]{16}$/.test(el.value.trim());
