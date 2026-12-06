@@ -4463,5 +4463,19 @@
 "Will be set to {0}.": "{0}(으)로 설정돼요.",
 "Strength also sets the body’s muscle; the weight below is kept.": "근력은 몸의 근육도 정해요. 아래 체중은 그대로 유지돼요.",
 "Weight level (Lucia)": "체중 레벨(Lucia)",
-"Weight level (Jason)": "체중 레벨(Jason)"
+"Weight level (Jason)": "체중 레벨(Jason)",
+"Legendary weapons": "전설 무기",
+"with the gun": "무기와 함께",
+"edition": "에디션",
+"not seen in a game save": "게임 세이브에서 본 적 없음",
+"Already has all {0} legendary weapons offered here.": "여기서 제공하는 전설 무기 {0}개를 이미 모두 가지고 있어요.",
+"No legendary weapons can be added to this character.": "이 캐릭터에게 추가할 수 있는 전설 무기가 없어요.",
+"{0} legendary weapon can be added.": "전설 무기 {0}개를 추가할 수 있어요.",
+"{0} legendary weapons can be added.": "전설 무기 {0}개를 추가할 수 있어요.",
+"{0} already found.": "{0}개는 이미 찾았어요.",
+"The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-{0} and the Cursed Knife. Each goes under its gun as one more finish, the way a save holds one you found, and the finish in use stays as it is. A character without the gun gets the gun too. Finishes you already have are never changed or removed. Not tested on a PS5 yet.": "게임이 일, 비밀, 수집품의 보상으로 주는 보상 및 ex-con 마감이에요. 예를 들면 Little Friend W-{0}와 Cursed Knife가 있어요. 각각 찾은 것을 세이브가 가지고 있는 방식대로 해당 무기 아래에 마감 하나로 더 들어가고, 사용 중인 마감은 그대로예요. 무기가 없는 캐릭터는 무기도 함께 받아요. 이미 가진 마감은 절대 바뀌거나 제거되지 않아요. 아직 PS5에서 테스트하지 않았어요.",
+"Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "에디션 표시: 게임이 해당 에디션에서만 인정할 수 있어요. 게임 세이브에서 본 적 없음 표시: 지금까지 편집된 세이브에서만 나왔어요.",
+"Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "아무것도 쓰지 않았어요: 이 편집은 세이브에 이미 있는 무기, 마감 또는 부품을 잃거나 바꿨을 거예요. 제보해 주세요.",
+"Legendary weapons added (Lucia)": "전설 무기 추가됨 (Lucia)",
+"Legendary weapons added (Jason)": "전설 무기 추가됨 (Jason)"
 }

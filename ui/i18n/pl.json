@@ -4463,5 +4463,19 @@
 "Will be set to {0}.": "Zostanie ustawione na {0}.",
 "Strength also sets the body’s muscle; the weight below is kept.": "Siła ustala też mięśnie ciała; waga poniżej zostaje zachowana.",
 "Weight level (Lucia)": "Poziom wagi (Lucia)",
-"Weight level (Jason)": "Poziom wagi (Jason)"
+"Weight level (Jason)": "Poziom wagi (Jason)",
+"Legendary weapons": "Legendarna broń",
+"with the gun": "z bronią",
+"edition": "edycja",
+"not seen in a game save": "niewidziane w zapisie gry",
+"Already has all {0} legendary weapons offered here.": "Ma już wszystkie oferowane tu sztuki legendarnej broni: {0}.",
+"No legendary weapons can be added to this character.": "Tej postaci nie można dodać legendarnej broni.",
+"{0} legendary weapon can be added.": "Można dodać legendarną broń: {0}.",
+"{0} legendary weapons can be added.": "Można dodać sztuk legendarnej broni: {0}.",
+"{0} already found.": "Już znalezione: {0}.",
+"The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-{0} and the Cursed Knife. Each goes under its gun as one more finish, the way a save holds one you found, and the finish in use stays as it is. A character without the gun gets the gun too. Finishes you already have are never changed or removed. Not tested on a PS5 yet.": "Wykończenia nagród i ex-con, które gra daje za zlecenia, sekrety i znajdźki, na przykład Little Friend W-{0} i Cursed Knife. Każde trafia pod swoją broń jako kolejne wykończenie, tak jak zapis przechowuje znalezione, a używane wykończenie zostaje bez zmian. Postać bez tej broni dostaje też broń. Wykończenia, które już masz, nigdy nie są zmieniane ani usuwane. Jeszcze nie testowane na PS5.",
+"Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Oznaczone jako edycja: gra może uznawać je tylko w edycji, do której należy. Oznaczone jako niewidziane w zapisie gry: jak dotąd pokazały je tylko edytowane zapisy.",
+"Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Nic nie zostało zapisane: zmiana usunęłaby lub zmieniła broń, wykończenie albo część, które zapis już ma. Zgłoś to, proszę.",
+"Legendary weapons added (Lucia)": "Dodana legendarna broń (Lucia)",
+"Legendary weapons added (Jason)": "Dodana legendarna broń (Jason)"
 }

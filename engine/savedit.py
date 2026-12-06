@@ -398,6 +398,8 @@ def apply(b, edits):
     if edits.get('fixInventory'):                    # first: a character's inventory repaired (invrepair.py, experimental), so the
         import invrepair                             # parts below that refuse a damaged inventory can work on the repaired one
         b, fix_log = _step('fixInventory', invrepair.apply, b, edits['fixInventory'])
+    import guns                                      # every weapon, kit and part the characters hold (after a repair), so the
+    held = guns.held_weapons(b)                      # edit can be refused if any of them would be gone afterwards
     b, log = _apply_core(b, edits)
     log = fix_log + log
     if edits.get('raw'):
@@ -525,6 +527,8 @@ def apply(b, edits):
             log.append({'what': 'outfits', 'label': 'Saved outfits no longer offered, skipped (%s): %s' % (
                         outfits.NAME[who], ', '.join(names)), 'from': '', 'to': 'skipped', 'character': who,
                         'skippedPicks': names})
+    if not edits.get('raw'):                         # Save data edits change values by hand: the owner's own choice
+        guns.check_kept(held, guns.held_weapons(b), strict=False)
     return b, log
 
 

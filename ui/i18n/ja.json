@@ -4463,5 +4463,19 @@
 "Will be set to {0}.": "{0} に設定されます。",
 "Strength also sets the body’s muscle; the weight below is kept.": "筋力は体の筋肉も決めます。下の体重はそのまま残ります。",
 "Weight level (Lucia)": "体重レベル（Lucia）",
-"Weight level (Jason)": "体重レベル（Jason）"
+"Weight level (Jason)": "体重レベル（Jason）",
+"Legendary weapons": "伝説の武器",
+"with the gun": "武器ごと",
+"edition": "エディション",
+"not seen in a game save": "ゲームのセーブでは未確認",
+"Already has all {0} legendary weapons offered here.": "ここで追加できる伝説の武器を{0}個すべて持っています。",
+"No legendary weapons can be added to this character.": "このキャラクターに追加できる伝説の武器はありません。",
+"{0} legendary weapon can be added.": "伝説の武器を{0}個追加できます。",
+"{0} legendary weapons can be added.": "伝説の武器を{0}個追加できます。",
+"{0} already found.": "{0}個は入手済みです。",
+"The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-{0} and the Cursed Knife. Each goes under its gun as one more finish, the way a save holds one you found, and the finish in use stays as it is. A character without the gun gets the gun too. Finishes you already have are never changed or removed. Not tested on a PS5 yet.": "仕事や秘密、収集品の報酬としてゲームが渡す報酬・ex-conの仕上げです（Little Friend W-{0}やCursed Knifeなど）。それぞれ、見つけたものをセーブが持つのと同じように、その武器の下に新しい仕上げとして追加され、使用中の仕上げはそのままです。武器を持っていないキャラクターには武器も追加されます。すでに持っている仕上げが変更・削除されることはありません。PS5ではまだテストしていません。",
+"Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "エディションの印: ゲームはそれが付属するエディションでしか認めない可能性があります。ゲームのセーブでは未確認の印: これまで編集済みのセーブでしか確認されていません。",
+"Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "何も書き込まれていません: この編集では、セーブにすでにある武器、仕上げ、パーツが失われるか変更されるところでした。報告してください。",
+"Legendary weapons added (Lucia)": "伝説の武器を追加 (Lucia)",
+"Legendary weapons added (Jason)": "伝説の武器を追加 (Jason)"
 }

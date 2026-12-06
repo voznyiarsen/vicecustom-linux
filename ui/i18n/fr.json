@@ -4463,5 +4463,19 @@
 "Will be set to {0}.": "Sera réglé sur {0}.",
 "Strength also sets the body’s muscle; the weight below is kept.": "La force règle aussi les muscles du corps ; le poids ci-dessous est conservé.",
 "Weight level (Lucia)": "Niveau de poids (Lucia)",
-"Weight level (Jason)": "Niveau de poids (Jason)"
+"Weight level (Jason)": "Niveau de poids (Jason)",
+"Legendary weapons": "Armes légendaires",
+"with the gun": "avec l’arme",
+"edition": "édition",
+"not seen in a game save": "jamais vu dans une sauvegarde du jeu",
+"Already has all {0} legendary weapons offered here.": "A déjà les {0} armes légendaires proposées ici.",
+"No legendary weapons can be added to this character.": "Aucune arme légendaire ne peut être ajoutée à ce personnage.",
+"{0} legendary weapon can be added.": "{0} arme légendaire peut être ajoutée.",
+"{0} legendary weapons can be added.": "{0} armes légendaires peuvent être ajoutées.",
+"{0} already found.": "{0} déjà trouvées.",
+"The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-{0} and the Cursed Knife. Each goes under its gun as one more finish, the way a save holds one you found, and the finish in use stays as it is. A character without the gun gets the gun too. Finishes you already have are never changed or removed. Not tested on a PS5 yet.": "Les finitions de récompense et ex-con que le jeu donne pour des missions, des secrets et des objets à collectionner, comme la Little Friend W-{0} et le Cursed Knife. Chacune va sous son arme comme une finition de plus, comme une sauvegarde garde celle que vous avez trouvée, et la finition utilisée reste telle quelle. Un personnage sans l’arme reçoit aussi l’arme. Les finitions que vous avez déjà ne sont jamais modifiées ni retirées. Pas encore testé sur PS5.",
+"Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Marquée édition : le jeu ne la reconnaît peut-être que dans l’édition qui la contient. Marquée jamais vu dans une sauvegarde du jeu : seules des sauvegardes modifiées l’ont montrée jusqu’ici.",
+"Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Rien n’a été écrit : la modification aurait fait perdre ou changé une arme, une finition ou une pièce que la sauvegarde a déjà. Merci de le signaler.",
+"Legendary weapons added (Lucia)": "Armes légendaires ajoutées (Lucia)",
+"Legendary weapons added (Jason)": "Armes légendaires ajoutées (Jason)"
 }
