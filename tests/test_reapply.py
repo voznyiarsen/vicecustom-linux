@@ -146,3 +146,49 @@ class RealSave(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RaceChallengeMedals(unittest.TestCase):
+    """1.52.0, issue #117: a save whose race challenges all read gold in the stats while the map's medal ints
+    (activities2.RACE_MEDAL_INT) still read silver (Raise to gold before 1.51.0, the counter pick, or the game's own
+    medal from before) is offered Apply again at 'full', which raises those ints; afterwards nothing is offered."""
+    def save(self, medal=4, int_medal=2):
+        import activities2 as A
+        import test_activities2_medal_ints as MI
+        rows = [('u8', 'highestmedal', c if isinstance(c, str) else c, 'story000', medal) for c, _ in A.RACE_CHALLENGES]
+        rows += [('int32', 'numgoldmedals', 'racechallenges', 'story000', 13 if medal >= 4 else 0),
+                 ('float', 'totalprogressmade', 'racechallenges', 'story000', 100.0 if medal >= 4 else 0.0)]
+        gell = A.RACE_MEDAL_INT['gellhornracewaydragstrip']
+        return synth.container([(money.SEC_STAT, synth.stats_section(rows)),
+                                (A.SCRIPT_PERSISTENT, MI.persistent([(0x88bf5d7b, 11196), (gell, int_medal)])),
+                                (0x3000010d, synth.empty_challenges())])
+
+    def line(self, b):
+        import activities2 as A
+        return next(x for x in A.read(b)['lines'] if x['key'] == 'racechallenges')
+
+    def test_offered_at_full_and_raises_the_map_medal(self):
+        import activities2 as A
+        import test_activities2_medal_ints as MI
+        b = self.save()
+        line = self.line(b)
+        self.assertEqual((line['belowGold'], line['confidence']), (0, 'inferred'))
+        part, pick = reapply.choice('racechallenges', [line])
+        self.assertEqual((part, pick), ('activities2', {'lines': ['racechallenges'], 'level': {'racechallenges': 'full'}, 'unverified_ok': True}))
+        self.assertEqual(reapply._changes(b, part, pick), 1)
+        out, log = A.apply(b, pick)
+        self.assertEqual(MI.ints(out)[A.RACE_MEDAL_INT['gellhornracewaydragstrip']], A.MEDAL_INT_GOLD)
+        self.assertEqual([x['what'] for x in log], ['race_medals'])                   # the stats were gold already
+        self.assertEqual(reapply._changes(out, *reapply.choice('racechallenges', [self.line(out)])), 0)
+
+    def test_below_gold_keeps_raise_to_gold_and_the_counter_pick(self):
+        b = self.save(medal=3)
+        c = reapply.choice('racechallenges', [self.line(b)])
+        self.assertTrue(c is None or c[1]['level'] == {'racechallenges': 'counter'})
+
+    def test_the_page_keeps_apply_agains_level(self):
+        js = UI.read_text(encoding='utf-8')
+        self.assertIn("again?.[k]?.choice?.level?.[k] === 'full'", js)
+        callers = re.findall(r'= actPick\(lines, cur, [^;]*;', js)
+        self.assertEqual(len(callers), 3)
+        self.assertTrue(all('again)' in c for c in callers), callers)               # every actPick caller passes it

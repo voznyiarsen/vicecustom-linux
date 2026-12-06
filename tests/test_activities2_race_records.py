@@ -216,7 +216,7 @@ class Page(unittest.TestCase):
         self.assertEqual({k for k, *_, c in A.LINES if c == 'tested'}, {'races', 'drones'})
         self.assertEqual({k for k, *_, c in A.LINES if c == 'experimental'}, set())
         js = UI.read_text(encoding='utf-8')
-        self.assertIn("l.confidence === 'tested' || l.confidence === 'experimental' || canRaise(l) ? 'full' : 'counter'", js)
+        self.assertIn("l.confidence === 'tested' || l.confidence === 'experimental' || canRaise(l) || again?.[k]?.choice?.level?.[k] === 'full' ? 'full' : 'counter'", js)   # 1.52.0: Apply again's level kept
         self.assertIn("!['verified', 'tested'].includes(", js)          # no unverified_ok for a tested line
         for line in ({'key': 'races', 'confidence': 'tested'}, {'key': 'drones', 'confidence': 'tested'}):
             part, pick = reapply.choice(line['key'], [line])

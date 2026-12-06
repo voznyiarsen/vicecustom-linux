@@ -19,6 +19,12 @@ HOW IT DECIDES
   already fully done, plus those types' map categories (savedit.STUNT_DISCOVERY, discovery.apply with allow_stunt),
   as the page sends them ('stuntDiscovery'). It counts as a change when either would change the save.
 
+  The race challenges, once every challenge reads gold in the stats, are picked at 'full' (with unverified_ok, as the
+  page sends an inferred line's 'full'): that only raises the medal the map reads, which Raise to gold before 1.51.0
+  and the counter pick never wrote (issue #117). The shooting ranges' 'full' (a verified line) writes each course's
+  own medals in every range pool the game has made (SHOOTING RANGE RECORDS), so a save played on since, with more
+  pools, is offered it again.
+
   Left out: lines with no pick on the page (the story, the experiments: Bret's decks, the scan targets, Kenton's sets,
   the flamingos and playlists, optional tasks and gang operations) and a medal line below gold, which the page
   already offers as "Raise to gold".
@@ -66,6 +72,9 @@ PICKS = {
     'animals': ('compendium', {'groups': ['animals']}),
     'weapons': ('compendium', {'groups': ['weapons']}),
 }
+# 1.52.0 (issue #117): the race challenges are an 'inferred' line, so the page's pick for them is the counter, which never
+# raises the map's medal ints; once every challenge is gold in the stats, Apply again picks 'full' for them
+MEDAL_INT_LINES = ('racechallenges',)
 ACTIVITY_LINES = ('races', 'racechallenges', 'shootingranges', 'videogames', 'pool', 'minigolf', 'drones')
 APPLY = {'compendium': compendium.apply, 'discovery': discovery.apply, 'challenges': challenges.apply, 'gyms': gyms.apply,
          'activities': activities.apply, 'robberies': robberies.apply, 'fencing': fencing.apply,
@@ -97,6 +106,10 @@ def choice(key, act_lines=None):
         line = next((x for x in act_lines or [] if x.get('key') == key), None)
         if line is None or _can_raise(line):
             return None
+        if key in MEDAL_INT_LINES and line.get('belowGold') == 0 and (line.get('counter') or 0) >= (line.get('of') or 0):
+            # every challenge at gold in the stats: 'full' then writes only what the stats don't hold, the medal the map
+            # reads (activities2.RACE_MEDAL_INT), on a save an older version, or the game since, left it on silver
+            return 'activities2', {'lines': [key], 'level': {key: 'full'}, 'unverified_ok': True}
         return 'activities2', activity_choice(line)
     return None
 

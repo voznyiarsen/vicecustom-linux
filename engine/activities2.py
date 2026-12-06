@@ -187,6 +187,23 @@ SHOOTING RANGE RECORDS (ContentPools ba7a26ca, 1.51.0; from pull request #128 by
               shows gold and the finishes unlock is not tested yet: the rewards are the game's to give.
   refused     from the same pull request: removing dnf/failed pairs (the 100% saves keep them), creating a range's pool
               the game hasn't made, and rewriting the whole ContentPools text.
+  open (1.52.0, #117; read only, nothing written for these yet)
+              * Apply again: 'full' on a done line writes the pairs of every pool the game has made since (reapply.py),
+                so a save played on after an earlier edit gets the courses of the ranges opened meanwhile; a range never
+                opened still has no pool, and nothing can be written for it until it is opened in the game.
+              * Map icons: in the two independent game-written gold saves (VIC, saves/SARC0001) all 12 pools hold every
+                course's pairs, while Save Garage's gold saves hold 0 to 3 pools without pairs; no other range-keyed
+                difference was found (Discovery, ScriptContentPersistent). Needed: a save edited with 1.51.0 or later
+                (pairs written) and loaded on a PS5, saying whether the map then shows gold.
+              * Weapon finishes (the all-silver and all-gold rewards): the unlock lists (weaponunlocks.py) of VIC and
+                SARC0001 (85% overall, all 42 golds) hold 18 ids at 15 that no other save scanned (60+) lists at all:
+                Stainless Steel (Polished) 1b24390f 40a4e837 49bec8f8 bf23b9b4 (the "silver"), Gold Plating (Polished)
+                10ada8f2 7cb117e3 afbd4838 c2198643, Bronze Plating (Polished) 1396d48f 98bae716 b776ec38 e6d657ac, the
+                camos 51b9222f 9d42c684 a05055a1 a3e0dec4 b4e1bd58 and the Hillinger M306 TMR kit 14212680 (names from
+                the game's item database), plus the Griffin Range Adept tattoos 0b405a7c 1d4dfe97 and f80a9e94 going 0
+                to 15. The game inserts new ids in the middle of a list and which list an id goes in isn't known, so
+                adding them is not done. Needed: saves from just before and just after a player wins a range's last
+                gold, or a PS5 test of whether the game hands them out itself once the pairs are written.
 
 POOL OPPONENTS DEFEATED 0/5 (pool; per-venue flag meaning inferred)
   rows        <68ea5b9f>.pool<venue> (bool) and gameswon.pool<venue> (int32) at 7 venues (delights, kowaachobee,

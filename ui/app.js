@@ -7846,9 +7846,11 @@
   // own per-item records), raises and the separate VC pick, else the counter. 'full' on a line neither verified nor
   // tested, and Bret's decks, need unverified_ok
   // courses: the shooting-range courses picked one by one (issue #37), kept while the shooting ranges stay picked
-  function actPick(lines, cur, courses) {
+  // again: S.comp[file].again (reapply.py): a line Apply again picks at 'full' (1.52.0: the race challenges, so their map
+  // medals are raised) keeps that level here
+  function actPick(lines, cur, courses, again) {
     const level = {};
-    for (const k of cur) { const l = lines.find(x => x.key === k) || {}; level[k] = k === 'vc' || l.confidence === 'verified' || l.confidence === 'tested' || l.confidence === 'experimental' || canRaise(l) ? 'full' : 'counter'; }
+    for (const k of cur) { const l = lines.find(x => x.key === k) || {}; level[k] = k === 'vc' || l.confidence === 'verified' || l.confidence === 'tested' || l.confidence === 'experimental' || canRaise(l) || again?.[k]?.choice?.level?.[k] === 'full' ? 'full' : 'counter'; }
     return {lines: [...cur], level, unverified_ok: cur.has('bret') || [...cur].some(k => level[k] === 'full' && !['verified', 'tested'].includes((lines.find(x => x.key === k) || {}).confidence)),
             ...(courses && cur.has('shootingranges') ? {courses} : {})};
   }
@@ -7856,7 +7858,7 @@
   function pickAct(file, key, on) {
     const d = draftOf(file).completion, lines = S.comp[file].activities2?.lines || [], cur = new Set(d.activities2?.lines || []);
     if (on) cur.add(key); else cur.delete(key);
-    if (cur.size) d.activities2 = actPick(lines, cur, key === 'shootingranges' ? null : d.activities2?.courses); else delete d.activities2;
+    if (cur.size) d.activities2 = actPick(lines, cur, key === 'shootingranges' ? null : d.activities2?.courses, S.comp[file].again); else delete d.activities2;
   }
   // the shooting-range courses below gold that will get it: ids (null: every one, the whole line; []: none)
   function pickCourses(file, ids) {
@@ -7864,7 +7866,7 @@
     const below = ((lines.find(l => l.key === 'shootingranges') || {}).items || []).filter(x => (x.medal || 0) < 4).map(x => x.id);
     if (ids && !ids.length) cur.delete('shootingranges'); else cur.add('shootingranges');
     const some = ids && ids.length && ids.length < below.length ? below.filter(id => ids.includes(id)) : null;
-    if (cur.size) d.activities2 = actPick(lines, cur, some); else delete d.activities2;
+    if (cur.size) d.activities2 = actPick(lines, cur, some, S.comp[file].again); else delete d.activities2;
   }
   // the courses a pick gets gold on: all of them below gold, the ones picked, or none
   function srPicked(file) {
@@ -11104,7 +11106,7 @@
       const lines = C.activities2.lines, v = b.dataset.value;
       const cur = new Set(d.activities2?.lines || []);
       if (a === 'act-line') { if (v === 'all') lines.filter(l => l.counter < l.of && l.key !== 'bret').forEach(l => cur.add(l.key)); else cur.add(v); } else cur.delete(v);
-      if (cur.size) d.activities2 = actPick(lines, cur, v === 'shootingranges' || v === 'all' ? null : d.activities2?.courses); else delete d.activities2;
+      if (cur.size) d.activities2 = actPick(lines, cur, v === 'shootingranges' || v === 'all' ? null : d.activities2?.courses, C.again); else delete d.activities2;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
