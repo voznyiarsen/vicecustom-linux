@@ -1031,6 +1031,10 @@
   window.SGXboxFlow.bind({
     refresh: () => { S.manualView = null; S.mainKey = ''; renderStatus(); renderRoute(); renderMain(); renderPending(); },
     request: api,
+    // Open a save from this computer on the Xbox Operations step (1.52.0): a folder goes up as one zip, as in the PS5
+    // flow's Open a save file, and the platform and file errors read as they do there
+    zipFolder: files => folderZip(files),
+    errText: code => code ? platErr(code) : '',
     save: async () => {
       if (running()) throw new Error(T('Wait for the current operation to finish.'));
       const items = dirtySlots(S.state).map(s => ({slot: s.file, ...draftList(draftOf(s.file))}));

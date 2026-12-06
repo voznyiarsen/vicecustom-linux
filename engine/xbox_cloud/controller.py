@@ -3,6 +3,7 @@
 import atexit
 import base64
 import copy
+import json
 from datetime import datetime, timezone
 import math
 import os
@@ -17,6 +18,20 @@ from .common import GTA6_TITLE_ID, ToolError, read_json, require_gta6, safe_file
 
 def gta_vi(name):
     return re.sub(r'[^a-z0-9]', '', name.casefold()) in {'grandtheftautovi', 'grandtheftauto6', 'gtavi', 'gta6'}
+
+
+STAMP_RE = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}_[0-9]{6}')
+
+
+def cloud_time(value):
+    """A container's clientFileTime (ISO 8601) as ISO 8601 in UTC, or None."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        t = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return (t if t.tzinfo else t.replace(tzinfo=timezone.utc)).astimezone(timezone.utc).isoformat()
 
 
 def stamp():
@@ -37,7 +52,12 @@ class Controller:
         self.exported = None
         self.transfer = None
         self.restore_point = None
+        self.restored = False
         atexit.register(self.close)
+        try:
+            self.restore_last()
+        except Exception:
+            pass                                # the page then shows No download yet, as before
 
     def close(self):
         if self.storage:
@@ -52,7 +72,8 @@ class Controller:
                     'games': [{'id': g['id'], 'name': g['name']} for g in self.games],
                     'connected': self.storage is not None, 'batch': self.batch.name if self.batch else None,
                     'folder': str(self.batch) if self.batch else None, 'backupFolder': str(self.exported) if self.exported else None,
-                    'saves': [{k: v for k, v in s.items() if k in ('container', 'slot', 'title', 'percent', 'savedAt')} for s in self.saves],
+                    'saves': [{k: v for k, v in s.items() if k in ('container', 'slot', 'title', 'percent', 'savedAt', 'cloudAt', 'replaced')} for s in self.saves],
+                    'restored': bool(self.batch and self.restored),
                     'editorActive': bool(self.batch and self.app.STATE.get('xboxCloudSession') == self.batch.name),
                     'keys': self.app.xbox_keys() is not None,
                     'transfer': copy.deepcopy(self.transfer), 'canRestore': self.restore_point is not None}
@@ -69,6 +90,7 @@ class Controller:
         self.games = []
         self.batch = self.editor = self.exported = self.restore_point = self.transfer = None
         self.saves = []
+        self.restored = False
         self.app.stage('xbox_signing_in')
         broker = self.broker_for()
         try:
@@ -77,6 +99,7 @@ class Controller:
             self.games = games
         finally:
             broker.close()
+        self.restore_last(self.identity['xuid'])     # this account's last download, if it has one here
         self.app.stage('xbox_account_ready')
 
     def confirm(self, title_id):
@@ -112,6 +135,17 @@ class Controller:
         folder = self.root / 'downloads' / stamp()
         b = backup.backup(self.storage, folder)
         w = workspaces.create(folder)
+        self.batch, self.saves, self.editor = folder, self.story_saves(folder, b, w), None
+        self.exported = self.transfer = self.restore_point = None
+        self.restored = False
+        self.app.stage('xbox_downloaded')
+
+    def story_saves(self, folder, b, w):
+        """The story saves of a download: one per container holding a "Save Game Data" ASAV the game wrote (version 2,
+        checksum, its "Save Game Header" next to it). What a card shows (title, percentage, time) comes from the save
+        the next send would write: the editable copy, once a save was put there; replaced says so. savedAt is the
+        time the game wrote in the save's header (0x20), cloudAt when the console last stored the container in the
+        cloud (the container's clientFileTime), when the service gives it."""
         saves = []
         X = self.app.xboxsave
         for c in b['containers']:
@@ -129,15 +163,52 @@ class Controller:
             except X.XboxSaveError:
                 continue                    # settings/profile/unknown containers remain in the raw backup
             files = next(x['files'] for x in w['containers'] if x['name'] == c['container']['fileName'])
-            saves.append({'container': c['container']['fileName'], 'slot': h.slot, 'title': h.title,
-                          'percent': round(h.percent, 2) if math.isfinite(h.percent) else None,
-                          'savedAt': datetime.fromtimestamp(h.time, timezone.utc).isoformat(),
-                          'original': atoms[X.BLOB_DATA]['path'],
-                          'dataPath': next(x['path'] for x in files if x['name'] == X.BLOB_DATA),
-                          'headerPath': next(x['path'] for x in files if x['name'] == X.BLOB_HEADER)})
-        self.batch, self.saves, self.editor = folder, saves, None
-        self.exported = self.transfer = self.restore_point = None
-        self.app.stage('xbox_downloaded')
+            save = {'container': c['container']['fileName'], 'slot': h.slot,
+                    'original': atoms[X.BLOB_DATA]['path'],
+                    'dataPath': next(x['path'] for x in files if x['name'] == X.BLOB_DATA),
+                    'headerPath': next(x['path'] for x in files if x['name'] == X.BLOB_HEADER),
+                    'cloudAt': cloud_time(c['container'].get('clientFileTime')), 'replaced': None}
+            shown = h
+            try:
+                edited = safe_file(folder, save['dataPath']).read_bytes()
+                if edited != raw:
+                    eh = X.parse_header(edited)
+                    X.check_story_header(eh, len(edited))
+                    shown = eh
+                    save['replaced'] = read_json(folder / 'placed.json').get(save['container']) if (folder / 'placed.json').is_file() else None
+            except (OSError, ValueError, X.XboxSaveError, ToolError):
+                pass
+            self.show(save, shown)
+            saves.append(save)
+        return saves
+
+    @staticmethod
+    def show(save, h):
+        save.update(title=h.title, percent=round(h.percent, 2) if math.isfinite(h.percent) else None,
+                    savedAt=datetime.fromtimestamp(h.time, timezone.utc).isoformat())
+
+    def restore_last(self, xuid=None):
+        """The newest complete download in the data folder (xbox-cloud/downloads/<time>), so coming back to the page
+        shows it and Open download directory opens it (1.52.0, Pilliwinx). With xuid, only a download of that account.
+        The raw backup is checked again (backup.verify) before it counts; a damaged or unfinished one is passed over."""
+        if self.batch is not None:
+            return
+        root = self.root / 'downloads'
+        try:
+            folders = sorted((p for p in root.iterdir() if STAMP_RE.fullmatch(p.name) and p.is_dir()), reverse=True)
+        except OSError:
+            return
+        for folder in folders:
+            try:
+                w, b = workspaces.load(folder)
+                if xuid is not None and str(b['target'].get('xuid')) != str(xuid):
+                    continue
+                saves = self.story_saves(folder, b, w)
+            except (OSError, ValueError, KeyError, TypeError, ToolError, self.app.xboxsave.XboxSaveError):
+                continue
+            self.batch, self.saves, self.editor, self.restored = folder, saves, None, True
+            self.exported = self.transfer = self.restore_point = None
+            return
 
     def leave_editor(self):
         if self.app.STATE.get('xboxCloudSession'):
@@ -224,23 +295,75 @@ class Controller:
             safe_file(self.batch, s['headerPath']).write_bytes(X.save_game_header(raw))
         return [c['name'] for c in changed]
 
-    def import_prepared(self, container, raw):
+    def target_save(self, container):
         if not self.batch:
             raise ToolError('xbox_no_download')
         save = next((s for s in self.saves if s['container'] == container), None)
+        if not save:
+            raise ToolError('xbox_no_such_slot')
+        return save
+
+    def import_prepared(self, container, raw):
+        """A prepared ASAV for one of the downloaded slots. Since 1.52.0 one made for another slot or platform (someone
+        else's save) is moved into this slot first (platforms.fit_slot), instead of xbox_slot_mismatch."""
+        save = self.target_save(container)
+        keys = self.app.xbox_keys()
+        if keys is None:
+            raise ToolError('xbox_keys_missing')
         X = self.app.xboxsave
         h = X.parse_header(raw)
-        if not save or h.slot != save['slot'] or h.version != X.XBOX:
+        X.check_story_header(h, len(raw))
+        raw = bytes(raw[:h.end])
+        if h.slot != save['slot'] or h.version != X.XBOX:
+            raw = self.app.platforms.fit_slot(raw, keys, save['slot'])
+        self.put(save, raw, {'from': 'file', 'slot': h.slot, 'title': h.title})
+
+    def place(self, upload, number, container):
+        """1.52.0: a save opened from this computer (a file, a folder or a zip: /api/platform/inspect keeps it, as the
+        PS5 flow's Open a save does) put into one of this account's own cloud slots, in place of the save there. The
+        save inside stays byte for byte as it is; only what ties it to a slot changes (platforms.fit_slot). A decrypted
+        PS5 save, which comes without a container, is packed under the header of the save it replaces. Nothing is sent
+        until Send to Xbox, which downloads a fresh backup first; the download's own backup is never changed."""
+        save = self.target_save(container)
+        keys = self.app.xbox_keys()
+        if keys is None:
+            raise ToolError('xbox_keys_missing')
+        if not isinstance(number, int) or isinstance(number, bool):
+            raise ToolError('xbox_no_such_save')
+        X, P = self.app.xboxsave, self.app.platforms
+        data, info = self.app.platform_upload(upload)
+        got = P.extract(info.get('fileName') or '', data, number, keys)
+        jsav = got['jsav']
+        if got.get('container') is not None:
+            try:
+                raw = P.fit_slot(got['container'], keys, save['slot'], expect=jsav)
+            except X.XboxSaveError as e:
+                if e.code != 'xbox_container_mismatch':
+                    raise
+                # a decrypted save next to a container that holds another state of it: the save given is packed
+                raw = P.make_asav(jsav, keys, save['slot'], X.XBOX, container=got['container'])
+        else:
+            raw = P.make_asav(jsav, keys, save['slot'], X.XBOX, template=safe_file(self.batch, save['original']).read_bytes())
+        back, _ = X.decode(raw, keys)
+        if back != jsav:
+            raise ToolError('xbox_verify_failed')
+        self.put(save, raw, {'from': info.get('fileName') or '', 'slot': got.get('slot'), 'title': got.get('title') or ''})
+
+    def put(self, save, raw, source):
+        X = self.app.xboxsave
+        jsav, h = X.decode(raw, self.app.xbox_keys())
+        if h.slot != save['slot'] or h.version != X.XBOX:
             raise ToolError('xbox_slot_mismatch')
-        jsav, _ = X.decode(raw, self.app.xbox_keys())
         self.app.validate_recovery(jsav)
         self.prepare_edits()                    # keep edits already saved in the other slots
         self.leave_editor()
         self.editor = None
         safe_file(self.batch, save['dataPath']).write_bytes(raw)
         safe_file(self.batch, save['headerPath']).write_bytes(X.save_game_header(raw))
-        save.update(title=h.title, percent=round(h.percent, 2) if math.isfinite(h.percent) else None,
-                    savedAt=datetime.fromtimestamp(h.time, timezone.utc).isoformat())
+        placed = read_json(self.batch / 'placed.json') if (self.batch / 'placed.json').is_file() else {}
+        placed[save['container']] = save['replaced'] = dict(source, replacing=save['title'])
+        (self.batch / 'placed.json').write_text(json.dumps(placed), 'utf-8')
+        self.show(save, h)
         self.app.stage('xbox_prepared')
 
     def upload(self, restore=False):
@@ -319,6 +442,7 @@ class Controller:
                       'download': self.download, 'editor': lambda: self.open_editor(body.get('fetchKeys') is True),
                       'upload': self.upload, 'restore': lambda: self.upload(True), 'backup': self.choose_backup,
                       'prepared': lambda: self.import_prepared(str(body.get('container') or ''), bytes(body.get('data') or b'')),
+                      'place': lambda: self.place(str(body.get('upload') or ''), body.get('save'), str(body.get('container') or '')),
                       'leave': self.leave_editor}
         if action not in operations:
             raise self.app.Fail('bad_request')

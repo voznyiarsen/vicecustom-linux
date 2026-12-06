@@ -20,3 +20,9 @@
 .sgxb-editor-send { display: flex; justify-content: flex-end; margin-block: 2rem; }
 .sgxb-page select { max-width: 100%; margin: 1rem 0; }
 .sgxb-upload-warning { width: 100%; box-sizing: border-box; text-align: start; margin-top: var(--sg-space-3, .8rem); }
+.sgxb-fact { color: var(--sg-text-2); }
+.sgxb-replaced { color: var(--sg-sign-amber-text, #ffd08a); font-weight: 600; }
+.sgxb-place { margin-top: var(--sg-space-4, 1rem); }
+.sgxb-place label[for] { display: block; font-weight: 600; margin-top: 1rem; }
+.sgxb-replace p { margin: .3rem 0; }
+.sgxb-replace .sgxb-fact { display: block; color: inherit; font-weight: 600; }

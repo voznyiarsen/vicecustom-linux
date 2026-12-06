@@ -2192,10 +2192,29 @@ file editing. All jobs share the existing single-job lock; moving between screen
 | `/api/xbox-cloud/editor` | `{"fetchKeys":true}` | Job: open all recognised story saves through the existing local editor. Fetch format keys only when explicitly requested. |
 | `/api/xbox-cloud/backup` | `{}` | Job: choose a directory and copy the verified batch to its timestamped child folder. |
 | `/api/xbox-cloud/folder` | `{"which":"download"}` or `{"which":"backup"}` (nothing else) | Open that actual existing directory. |
-| `/api/xbox-cloud/prepared?container=...` | ASAV bytes, `application/octet-stream` | Job: authenticate and import a prepared story save into that existing slot, preserving other saved edits. |
+| `/api/xbox-cloud/prepared?container=...` | ASAV bytes, `application/octet-stream` | Job: authenticate and import a prepared story save into that existing slot, preserving other saved edits. Since 1.52.0 a container made for another slot or platform is moved into this slot (`platforms.fit_slot`, below) instead of failing with `xbox_slot_mismatch`. |
+| `/api/xbox-cloud/place` | `{"upload":"<id>","save":0,"container":"SARC0006,savedGame"}` | Job (1.52.0): put one save of an upload kept by `/api/platform/inspect` (a file, a folder sent as a zip, or a zip, as the PS5 flow's Open a save file takes them) into that existing slot of this account, in place of the save there, preserving other saved edits. Nothing is sent until `upload`. Errors: `xbox_no_download`, `xbox_no_such_slot`, `xbox_no_such_save`, `xbox_keys_missing`, `platform_no_upload`, and the `platform_` and `xbox_` codes of reading the save. |
 | `/api/xbox-cloud/upload` | `{"confirmed":true}` | Job: validate story pairs, back up again, require matching account/game and cloud revisions, replace changed existing containers, read back to verify. |
 | `/api/xbox-cloud/restore` | `{"confirmed":true}` | Job: restore all containers selected in the last send from its independent pre-write backup. |
 | `/api/xbox-cloud/leave` | `{}` | Job: keep the Xbox editing session and restore the previous PlayStation editor context. |
+
+**Someone else's save in one of your slots** (`place`, 1.52.0, EXPERIMENTAL, not tested on an Xbox). A story save is
+tied to its slot only by its ASAV header: the slot's name (0x128), its number (0x15C) and the Autosave mark (0x150),
+covered by the header checksum (0x160) and the integrity trailer. `platforms.fit_slot` rewrites those three fields and
+the version (2), then the checksum and the trailer; the encrypted game data is kept byte for byte, the title, time,
+list value and percentage stay, and the result must decode to the same JSAV. The "Save Game Header" blob is made
+again from the result and has no slot field. The trailer is keyed with the game's fixed values, the same for every
+player: no account or console identity is part of the container, so there is no per-account signature to redo. Whether
+the game checks anything inside the save data about who made it isn't known; that data is never changed. A decrypted
+PS5 save without its container is packed under the header of the save it replaces. The cloud container keeps its own
+name and display name. Each save of `state.xboxCloud.saves` has `replaced` (`{"from", "slot", "title", "replacing"}`)
+while the editable copy holds a save put there, until the next download.
+
+**The last download** is kept in the data folder (`xbox-cloud/downloads/<time>`). When Save Garage starts, and after a
+sign-in (that account's only), the newest complete one whose backup still verifies is the current batch again, with
+`state.xboxCloud.restored: true`; Open download directory opens it. Each save has `savedAt`, the time the game wrote into
+the save's own header (0x20, ISO 8601 in UTC), and `cloudAt`, when the console last stored the container in the cloud
+(the container's `clientFileTime`, or null).
 
 `xboxCloud.transfer.status` is `running`, `verified` or `error`. A timer, HTTP acceptance or screen navigation is never
 evidence of a successful send. A failed or uncertain send keeps its pre-write recovery point when one exists. The
