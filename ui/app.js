@@ -5410,6 +5410,14 @@
     try { const r = await api(`/api/equip?file=${encodeURIComponent(s.file)}&who=${who}&hash=${encodeURIComponent(hash)}`); st = r.item?.state; hash = r.item?.hash || hash; }
     catch (e) { toast(oeErr[e.code] || eqErr[e.code] || 'Couldn’t look that hash up.'); return; }
     const id = hash.replace(/^0x/i, '').toLowerCase().padStart(8, '0');
+    // a garment the catalogue gives only to the other character can never be saved on this one (the check refuses it even
+    // with the outfit's "allow" switches): say so now, instead of a refusal at Save (Discord, 6 Dec 2026)
+    const ce = WDX?.byId?.get(id), mine = who === 'lucia' ? 'L' : 'J';
+    if (ce?.c && !ce.c.includes(mine)) {
+      toast(who === 'lucia' ? 'This is Jason’s piece, so Lucia can’t wear it. Add it to one of Jason’s outfits instead.'
+        : 'This is Lucia’s piece, so Jason can’t wear it. Add it to one of Lucia’s outfits instead.');
+      return;
+    }
     const known = oeKitInfo(c, id);
     const seen = [c.current, ...c.slots].flatMap(x => x?.kits || []).find(k => k.id === id);
     const state = seen?.state || c.shown?.[id]?.[0] || st || c.modelStates?.[id] || c.guessStates?.[id] || '44e21c90';   // unknown: BASE, which the check flags as unverified
