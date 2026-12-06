@@ -433,6 +433,304 @@
   // a sign-in link GarlicSaves gave (the server only passes on http and https addresses; checked again here)
   const webLink = v => typeof v === 'string' && /^https?:\/\/[!-~]+$/i.test(v) ? v : null;
 
+  // ================================================================ problem cards (1.53.0)
+  // Every error the page shows is one "problem card" (styles.css, the pb- block at the end): a red (something failed) or
+  // amber (Save Garage stopped to keep the save safe, or something needs doing first) state with its sign, a one-line
+  // title that says what went wrong in plain words, "Why this happened", "How to fix it" as numbered steps, a button that
+  // does the fix or opens the right place, More help, and the raw text under Show details with Copy details for support.
+  // The API (documented in dev_notes/redesign_153_errors.md):
+  //   problemOf(err, ctx)     the card's content for an engine error {code, detail, part, field, until, log} (or a bare
+  //                           code), ctx {kind, step, os, firmware, perm}: {code, tone, title, why, steps, fix, help, raw}
+  //   problemCard(err, opts)  the card's HTML; opts {ctx, compact, level, close, fixHtml, whyHtml, title, steps}
+  //   problemShow(box, err, opts)  draw it into box, then bring it into view and announce it (once per problem)
+  //   problemNear(el, err, opts)   draw it next to the control that failed (el), replacing an earlier one there
+  //   window.SGProblem        {of, card, show, near, clear}, for ui/xbox-download.js and the other scripts
+  // A step is a text, or [text, a smaller line under it]. A fix is {act, label, data: {...}} (a data-act the page's
+  // clicks handle), or {go: {...}, label} (anywhere Find a feature can go: a step, a section, a Help answer), or
+  // {retry: true} (the action that failed, from ctx.kind).
+  const PB_UNKNOWN_STEPS = ['Try again.', 'If it happens again, close Save Garage and start it again.',
+    'Still stuck? Choose Copy details below and send them to us on Discord or GitHub.'];
+  const PB_SAFE = 'Your save is safe: nothing was changed.';
+  const PB_SETTING = 'Save Garage couldn’t change this setting';
+  const PB_RETRY = {pair: ['pair', 'Start pairing again'], download: ['download', 'Download again'], 'retry-decrypt': ['retry-decrypt', 'Try again'],
+    upload: ['upload', 'Send again'], connect: ['discover', 'Find my PS5 again'], signin: ['signin', 'Sign in again'], repack: ['cloud-check', 'Check my saves again']};
+  const PB_HOME = 'Go to the PS5 home screen.';
+  const PB_WAIT_TRY = ['Wait a few minutes.', 'Try again.'];
+  const PB_SUPPORT = 'If it happens again, choose Copy details below and send them to us on Discord or GitHub.';
+  const PB_SEND = 'Choose Copy details below and send them to us on Discord or GitHub.';
+  const PB_NETWORK = 'Connect the PS5 and this computer to the same home network. Not a guest Wi-Fi.';
+  const PB_FILE_STEPS = ['Choose the file again.', 'Pick a GTA VI save file, the folder it is in, or a zip of that folder.'];
+  // the problems by code: tone (bad, the default, or warn), title, why (null: the code's ERR text), steps, fix, help
+  const PB = {
+    // finding and reaching the PS5
+    console_not_found: {title: 'Your PS5 didn’t answer', why: 'Save Garage looked for your PS5, but nothing answered.',
+      steps: ['Turn on your PS5 and go to its home screen.', PB_NETWORK, ['Find my PS5 again.', 'Or type the PS5’s IP address. On the PS5: Settings, then Network, then Connection Status.']],
+      fix: {act: 'discover', label: 'Find my PS5 again'}},
+    no_console: {tone: 'warn', title: 'Choose your PS5 first', why: 'No PS5 is chosen yet, so there is nothing to talk to.', steps: ['Go to Connect and choose your PS5.'], fix: {go: {view: 'connect'}, label: 'Go to Connect'}},
+    port_in_use: {title: 'Another program is using the PS5 connection', why: 'Another save tool, or a second copy of Save Garage, is already open. Only one can talk to the PS5 at a time.',
+      steps: ['Close other save tools, and any other Save Garage window.', 'Try again.'], fix: {retry: true}},
+    adapter_query_failed: {title: 'Windows couldn’t list your network', why: 'Save Garage couldn’t read this computer’s network list. This happens when some of its files are missing.',
+      steps: ['Close Save Garage.', 'Unzip the whole Save Garage download into a new folder.', 'Start Save Garage from that folder.']},
+    request_failed: {title: 'Save Garage stopped answering', why: 'This page lost touch with Save Garage on this computer.',
+      steps: ['Check that Save Garage is still running.', 'If you closed it, start it again.', 'Then reload this page.']},
+    busy: {tone: 'warn', title: 'Save Garage is still busy', why: 'Another task is still running.', steps: ['Wait for it to finish.', 'Try again.']},
+    // GarlicSaves and the sign-in
+    garlic_unreachable: {title: 'Can’t reach GarlicSaves', why: 'Save Garage needs the internet to reach GarlicSaves, the service that unlocks your saves. It got no answer.',
+      steps: ['Check that this computer is online: open any website.', 'Turn off a VPN or proxy if you use one.', 'Try again.'], fix: {retry: true}},
+    garlic_unavailable: {title: 'GarlicSaves is down right now', why: 'GarlicSaves’ servers are down or too busy. Nothing is wrong with your PS5 or Save Garage.', steps: PB_WAIT_TRY, fix: {retry: true}},
+    key_timeout: {title: 'GarlicSaves is too busy right now', why: 'GarlicSaves didn’t answer in time, because it is busy. Nothing is wrong with your PS5 or Save Garage.', steps: ['Wait a minute.', 'Try again.'], fix: {retry: true}},
+    key_rate_limited: {tone: 'warn', title: 'Too many requests for now', why: RATE_LIMITED, steps: ['Wait a minute.', 'Try again.'], fix: {retry: true}},
+    key_disabled: {title: 'Your GarlicSaves sign-in stopped working', why: 'GarlicSaves turned down your sign-in. It may have expired, or it may have been turned off.',
+      steps: ['Sign in to GarlicSaves again.', 'Try once more.'], fix: {act: 'signin', label: 'Sign in again', back: true}},
+    not_signed_in: {tone: 'warn', title: 'Sign in to GarlicSaves first', why: ERR.not_signed_in, steps: ['Sign in to GarlicSaves.', 'Come back here and try again.'],
+      fix: {act: 'signin', label: 'Sign in to GarlicSaves', back: true}},
+    signin_expired: {tone: 'warn', title: 'The sign-in code ran out of time', why: 'The code expired before it was approved on GarlicSaves.',
+      steps: ['Start the sign-in again for a new code.', 'Approve it on GarlicSaves within a few minutes.'], fix: {act: 'signin', label: 'Get a new code'}},
+    signin_refused: {tone: 'warn', title: 'The sign-in was turned down', why: 'GarlicSaves says the sign-in was turned down.', steps: ['If you didn’t mean to, start the sign-in again.'], fix: {act: 'signin', label: 'Sign in again'}},
+    signin_unavailable: {title: 'GarlicSaves couldn’t sign you in just now', why: null, steps: PB_WAIT_TRY, fix: {act: 'signin', label: 'Sign in again'}},
+    signin_bad_answer: {title: 'GarlicSaves sent an answer Save Garage doesn’t understand', why: null, steps: ['Try again later.', 'If it keeps happening, update Save Garage.'], fix: {act: 'signin', label: 'Sign in again'}},
+    signin_bad_link: {title: 'GarlicSaves sent a broken sign-in link', why: null, steps: ['Try again later.', 'If it keeps happening, update Save Garage.'], fix: {act: 'signin', label: 'Sign in again'}},
+    signin_not_saved: {title: 'Save Garage couldn’t keep your sign-in', why: null, steps: ['Check that Save Garage’s folder can be written to. Don’t run it from inside a zip.', 'Sign in again.'], fix: {act: 'signin', label: 'Sign in again'}},
+    signin_internal: {title: 'Signing in didn’t work', why: 'Something went wrong while signing in.', steps: ['Try again.', PB_SUPPORT], fix: {act: 'signin', label: 'Sign in again'}},
+    // pairing
+    not_paired: {tone: 'warn', title: 'Pair your PS5 first', why: ERR.not_paired, steps: ['Go to Pair and pair your PS5. You only do this once.'], fix: {go: {view: 'pair'}, label: 'Go to Pair'}},
+    pair_failed: {title: 'Pairing didn’t finish', why: 'Your PS5 didn’t pair with Save Garage in time. On Windows, the firewall is the most common cause.',
+      steps: [['On the PS5, open Data Transfer and pick “Save Garage Pairing”.', `${PS5_TRANSFER}.`],
+        ['If it isn’t in the list, or the PS5 says it can’t find the other console (CE-112025-1), let Save Garage through the firewall.', 'Below on this step: Allow Save Garage through Windows Firewall. Set your home network to Private too.'],
+        PB_NETWORK, 'Start pairing again.'], fix: {retry: true}, help: ['connect', 'not-listed']},
+    console_rejected: {title: 'Your PS5 said no', why: 'The PS5 turned down the request. Most often the pairing belongs to another PS5 user.',
+      steps: ['On the PS5, sign in as the user who paired.', 'Or pair again on the Pair step.', 'Try again.'], fix: {go: {view: 'pair'}, label: 'Go to Pair'}},
+    // detail patterns (problemOf): the PS5's own answers, named
+    ps5_user_unknown: {title: 'Your PS5 doesn’t know this pairing’s user', why: 'The PS5 checked its users, and none of them matches the pairing. This happens after pairing with another account, or after a user was removed.',
+      steps: ['On the PS5, sign in with the account that has your GTA VI save.', 'On the Pair step, choose Forget pairing, then pair again.', 'Download again.'], fix: {go: {view: 'pair'}, label: 'Go to Pair'}},
+    ps5_hw_mismatch: {title: 'Your PS5 turned down this computer', why: 'The PS5 says the request was made for another kind of PS5.',
+      steps: ['On the Pair step, choose Forget pairing, then pair again.', 'Download again.', PB_SUPPORT], fix: {go: {view: 'pair'}, label: 'Go to Pair'}},
+    ps5_list_denied: {title: 'Your PS5 didn’t let Save Garage see your saves', why: 'The PS5 refused to list its saves. It has been seen on system software 14.40, right after connecting.',
+      steps: ['On the PS5, go to the home screen as the user who has the GTA VI save.', 'On the Pair step, choose Forget pairing, then pair again.',
+        ['Download again.', 'If Save Garage’s backup service is on (Sign in step, Advanced options), try once with it off.'], PB_SUPPORT], fix: {go: {view: 'pair'}, label: 'Go to Pair'}},
+    // downloading
+    power_timeout: {title: 'The power button wait ran out', why: 'The PS5 waited for its power button to be pressed, and that didn’t happen in time.',
+      steps: [PB_HOME, 'Download again.', 'When the page asks, press the PS5’s power button for about one second, then let go.'], fix: {retry: true}, help: ['download', 'power']},
+    console_timeout: {title: 'Your PS5 stopped answering', why: 'The PS5 didn’t answer in time.',
+      steps: [PB_HOME, 'Close anything else on the PS5 that uses Data Transfer.', 'Try again.'], fix: {retry: true}, help: ['download', 'no-answer']},
+    no_gta_save: {tone: 'warn', title: 'No GTA VI save on this PS5', why: 'Save Garage found no GTA VI save on the PS5.', steps: ['Start GTA VI and save once in story mode.', 'Quit to the PS5 home screen.', 'Download again.'], fix: {retry: true}},
+    no_story_slot: {tone: 'warn', title: 'No story save found', why: 'The download has no story mode save.', steps: ['Start GTA VI and save once in story mode.', 'Download again.'], fix: {go: {view: 'download'}, label: 'Go to Download'}},
+    no_pending_download: {tone: 'warn', title: 'Nothing is waiting to be unlocked', why: 'There is no downloaded save waiting for GarlicSaves.', steps: ['Download your saves from the PS5.'], fix: {go: {view: 'download'}, label: 'Go to Download'}},
+    download_failed: {title: 'The download didn’t finish', why: 'The PS5 stopped sending your saves.', steps: [PB_HOME, 'Download again.', PB_SUPPORT], fix: {retry: true}, help: ['download']},
+    download_no_files: {tone: 'warn', title: 'The PS5 sent no save files', why: 'The PS5 listed a GTA VI save, but sent none of its files.', steps: ['Start GTA VI, save once, then quit to the home screen.', 'Download again.'], fix: {retry: true}},
+    decrypt_bad: {title: 'Your saves couldn’t be unlocked this time', why: 'GarlicSaves sent back copies that can’t be read. The saves on your PS5 are fine.', steps: PB_WAIT_TRY, fix: {retry: true}, help: ['download', 'unreadable']},
+    decrypt_failed: {title: 'Your saves couldn’t be unlocked this time', why: 'GarlicSaves couldn’t unlock any save in this download. The saves on your PS5 are fine.', steps: PB_WAIT_TRY, fix: {retry: true}, help: ['download', 'unreadable']},
+    incomplete_backup: {tone: 'warn', title: 'The copy on this computer doesn’t match', why: ERR.incomplete_backup, steps: ['Leave the saves on your PS5 as they are.', 'Download them again.'], fix: {go: {view: 'download'}, label: 'Go to Download'}},
+    bad_request: {tone: 'warn', title: 'That choice isn’t there any more', why: ERR.bad_request, steps: ['Start the download again.'], fix: {go: {view: 'download'}, label: 'Go to Download'}},
+    no_session: {tone: 'warn', title: 'No save downloaded yet', why: 'There is no save to work on yet.', steps: ['Download a save from your PS5, or open one on this computer.'], fix: {go: {view: 'download'}, label: 'Go to Download'}},
+    // saving edits
+    no_change: {tone: 'warn', title: 'Nothing to save yet', why: ERR.no_change, steps: ['Change a value first, then save.']},
+    tool_failed: {title: 'Save Garage couldn’t finish with the save', why: 'Something went wrong while working on the save.', steps: PB_UNKNOWN_STEPS},
+    save_autosave_too_big: {tone: 'warn', title: 'Too much for the Autosave', why: ERR.save_autosave_too_big, steps: ['Make these edits on a manual save instead.', 'Or pick fewer items or cars.']},
+    save_bad_request: {tone: 'warn', title: 'This edit doesn’t fit this save any more', why: null, steps: ['Reload the page.', 'Make the edit again.']},
+    save_unowned_garment: {tone: 'warn', title: 'An outfit can’t be saved yet', why: 'This outfit has a costume piece the character doesn’t own. The game only gives it with its own outfit.', steps: ['Open that outfit in the Outfit editor.', 'Take the piece off, or put back the rest of the game outfit it comes with.', 'Save again.'],
+      fix: {go: {tab: 'wardrobe', wd: 'editor'}, label: 'Open the Outfit editor'}},
+    save_no_base_kit: {tone: 'warn', title: 'A gun part needs the gun’s standard kit', why: 'A gun part only fits on the gun’s standard kit, and that kit isn’t picked.', steps: ['Open Weapons & gear.', 'Pick the gun’s standard kit too, or take the part out.', 'Save again.'],
+      fix: {go: {tab: 'wardrobe', wd: 'weapons'}, label: 'Open Weapons & gear'}},
+    save_gun_not_owned: {tone: 'warn', title: 'A gun part needs its gun', why: 'A part or kit is for a gun this character doesn’t have.', steps: ['Open Weapons & gear.', 'Pick the gun too, or take the part out.', 'Save again.'],
+      fix: {go: {tab: 'wardrobe', wd: 'weapons'}, label: 'Open Weapons & gear'}},
+    save_weapons_lost: {title: 'Save Garage stopped to keep your guns', why: null, steps: [PB_SAFE, 'Undo the gun edits, then save again.', PB_SUPPORT]},
+    save_garment_worn: {tone: 'warn', title: 'A watch to remove is being worn', why: null, steps: ['In the game, take the watch off at a wardrobe.', 'Save in the game, then download again.', 'Try again.']},
+    // sending back
+    upload_failed: {title: 'Sending didn’t finish', why: 'The PS5 and this computer lost touch while sending. Your backup is safe.',
+      steps: ['Keep the PS5 on its home screen.', PB_NETWORK + ' A cable helps.', 'Send again.'], fix: {retry: true}, help: ['send', 'nw']},
+    upload_incomplete: {title: 'Only part of the save arrived', why: ERR.upload_incomplete, steps: ['Keep this page open.', 'Send again.'], fix: {retry: true}, help: ['send', 'nw']},
+    upload_unconfirmed: {tone: 'warn', title: 'The PS5 didn’t confirm the end', why: 'Every file reached the PS5, but it didn’t say the transfer was over.',
+      steps: ['Load the save in GTA VI.', 'If your edits are there, you’re done.', 'If not, send it again. Your backup is safe.'], fix: {retry: true}},
+    nothing_to_upload: {tone: 'warn', title: 'Nothing to send yet', why: ERR.nothing_to_upload, steps: ['Make your edits on the Edit step.', 'Choose Save edits to this save.', 'Come back and send.'], fix: {go: {view: 'edit'}, label: 'Go to Edit'}},
+    resign_failed: {title: 'Couldn’t get the save ready for the other account', why: 'GarlicSaves couldn’t sign the saves for the other account, so nothing was sent.', steps: ['Wait a minute.', 'Send again.'], fix: {retry: true}},
+    cloud_not_fixable: {tone: 'warn', title: 'These saves changed since the check', why: ERR.cloud_not_fixable, steps: ['Check your saves again.'], fix: {act: 'cloud-check', label: 'Check my saves again'}},
+    // a file from this computer, and the open selection
+    invalid_recovery_file: {tone: 'warn', title: 'That file can’t be opened here', why: ERR.invalid_recovery_file, steps: PB_FILE_STEPS},
+    recovery_import_failed: {title: 'Your file couldn’t be put into the save', why: ERR.recovery_import_failed, steps: ['Try again.']},
+    recovery_interrupted: {tone: 'warn', title: 'Putting your file into the save was stopped', why: ERR.recovery_interrupted, steps: ['Try again.']},
+    bad_slot: {tone: 'warn', title: 'That save isn’t there any more', why: ERR.bad_slot, steps: ['Reload the page.', 'Choose the save again.']},
+    selection_changed: {tone: 'warn', title: 'What’s open here changed', why: 'Another tab, or a restart of Save Garage, changed what is open.', steps: ['Reload the page.', 'Try again.']},
+    no_slot: {tone: 'warn', title: 'What’s open here changed', why: 'Another tab, or a restart of Save Garage, changed what is open.', steps: ['Reload the page.', 'Try again.']},
+    delete_failed: {title: 'That couldn’t be deleted', why: 'Another program may be using it.', steps: ['Close anything that uses it, such as a folder window.', 'Try again.']},
+    // encrypted PS5 saves
+    enc_decrypt_failed: {title: 'Your save couldn’t be unlocked this time', why: ERR.enc_decrypt_failed, steps: PB_WAIT_TRY},
+    enc_cow_failed: {title: 'Your save couldn’t be locked again', why: 'The service that locks the save for your PS5 failed on its last step. Your edit isn’t the cause, and nothing on your PS5 changed.',
+      steps: ['Wait a few minutes, then try again.', 'If it keeps failing, keep using your original save.', PB_SUPPORT]},
+    enc_cow_layout: {title: 'Your save couldn’t be locked again', why: 'The unlocked copy describes its save in a way the service can’t rebuild. Nothing on your PS5 changed.',
+      steps: ['Open the encrypted save again, so it is unlocked again.', 'Try once more.', 'If it happens again, keep using your original save. ' + PB_SEND]},
+    // Xbox (ui/xbox-download.js)
+    xbox_cloud_denied: {title: 'Xbox said no to this account', why: 'Xbox cloud storage refused this account. It may not be the account that plays GTA VI.',
+      steps: ['Open the Xbox app.', 'Sign in with the account that owns and plays GTA VI.', 'Check the account again here.'], fix: {xbox: 'signin', label: 'Go to Sign in'}},
+    xbox_cloud_changed: {tone: 'warn', title: 'Your Xbox save changed since you downloaded it', why: 'Someone played or the cloud synced after your download. Sending now would lose that newer progress.',
+      steps: ['Download the saves again.', 'Make your edits again.', 'Send to Xbox.'], fix: {xbox: 'download', label: 'Go to Download'}},
+    xbox_signed_out: {tone: 'warn', title: 'Nobody is signed in to the Xbox app', why: 'Save Garage uses the Xbox app’s sign-in, and no account is signed in there.',
+      steps: ['Open the Xbox app.', 'Sign in with the account that plays GTA VI.', 'Try again.'], fix: {xbox: 'signin', label: 'Go to Sign in'}},
+    xbox_account_changed: {tone: 'warn', title: 'The Xbox app has another account now', why: 'The Xbox app is now signed in to a different account.', steps: ['Go back to Sign in.', 'Check the account again.'], fix: {xbox: 'signin', label: 'Go to Sign in'}},
+    xbox_network: {title: 'Can’t reach Xbox cloud storage', why: 'Save Garage got no answer from Xbox cloud storage.', steps: ['Check that this computer is online.', 'Turn off a VPN or firewall that may block it.', 'Try again.']},
+    xbox_service_busy: {title: 'Xbox cloud storage is busy', why: 'Xbox cloud storage is busy or down right now.', steps: PB_WAIT_TRY},
+    xbox_cloud_not_found: {tone: 'warn', title: 'No GTA VI saves in this Xbox account’s cloud', why: 'Xbox cloud storage has no GTA VI saves for this account.',
+      steps: ['Play GTA VI on the Xbox while online, and save once.', 'Wait a minute for it to sync.', 'Try again.']},
+    xbox_app_missing: {title: 'The Xbox app is missing', why: 'Save Garage couldn’t start inside the Xbox app.', steps: ['Install or update the Xbox app from the Microsoft Store.', 'Open it once.', 'Try again.']},
+    xbox_gaming_services: {title: 'The Xbox app needs an update', why: 'Parts of the Xbox app’s sign-in are missing or out of date.', steps: ['Update the Xbox app and Gaming Services in the Microsoft Store.', 'Restart the PC.', 'Try again.']},
+    xbox_cloud_failed: {title: 'The Xbox cloud step didn’t work', why: 'Something went wrong while talking to Xbox cloud storage.',
+      steps: ['Check that the Xbox app is signed in.', 'Close Save Garage, open it again, then try again.', 'If it fails again, restart the PC.']},
+    // the update itself
+    not_installable: {tone: 'warn', title: 'This copy can’t update itself', why: ERR.not_installable, steps: ['Download the new version from the release page.']},
+    internal: {title: 'Something went wrong', why: 'Save Garage hit a problem it has no name for yet.', steps: PB_UNKNOWN_STEPS}};
+  // codes that say the same as another
+  Object.assign(PB, {garlic_rate_limited: PB.key_rate_limited, garlic_key_disabled: PB.key_disabled, decrypt_bad_backup: PB.decrypt_bad, signin_unreachable: PB.garlic_unreachable,
+    signin_rate_limited: PB.key_rate_limited, enc_decrypt_bad: PB.enc_decrypt_failed, enc_decrypt_bad_backup: PB.enc_decrypt_failed,
+    xbox_broker_timeout: PB.xbox_signed_out, xbox_broker_failed: PB.xbox_signed_out, xbox_signin_expired: PB.xbox_signed_out, xbox_broker_closed: PB.xbox_account_changed});
+  // families: a code with no entry of its own gets its family's card, with the code's own ERR text as Why
+  const PB_FAMILY = [
+    [/^save_(.*_layout|not_jsav|ledger_not_found|unproven_format|award_condition|fog_(version|entry|repeat)|card_items_unknown|watch_items_unknown|look_layout)$|^enc_bad_|^enc_no_(keystone|sfo|template|layout|account)$/,
+      {tone: 'warn', title: 'Save Garage left this part of the save alone', steps: [PB_SAFE, 'Download the save again and try once more.', 'If it still happens, Save Garage needs an update. ' + PB_SEND]}],
+    [/^save_(experimental_only|unverified|vehicles_unverified|experimental_off|gang_experimental_off|parking_only|no_parts_record|edition_not_delivered|model_not_garageable)$/,
+      {tone: 'warn', title: 'This needs Experimental turned on', steps: ['Turn on Experimental in that section.', 'Save again.']}],
+    [/^save_(unverified_garment|garment_dropped|unknown_label|bad_label|unverified_flag|slot_clash|unnamed_outfit|too_many_kits|hides_outfit|unknown_state|bad_state|slot_worn|outfit_slot_twice|bad_export|unverified_slot|not_owned|no_wardrobe_row|unknown_item|not_compatible|bad_hash|kept_elsewhere|same_slot)$/,
+      {tone: 'warn', title: 'An outfit can’t be saved yet', steps: ['Open that outfit in the Outfit editor and change it.', 'Save again.'], fix: {go: {tab: 'wardrobe', wd: 'editor'}, label: 'Open the Outfit editor'}}],
+    [/^save_(vehicle_limit|no_free_spot|spot_taken|bad_spot|vehicle_active|record_shared|remove_unsupported|no_donor|no_edition_car|slot_in_use|unknown_model|unknown_property|unknown_standout|invalid_standout|model_held_back|no_police_build|no_police_variant|tracker_too_early|mod_.*)$/,
+      {tone: 'warn', title: 'This garage change can’t be made', steps: ['Change or undo it in the Garage.', 'Save again.'], fix: {go: {tab: 'garage'}, label: 'Open the Garage'}}],
+    [/^save_(bad_plate|plate_.*)$/, {tone: 'warn', title: 'That plate can’t be used', steps: ['Change the plate in the Garage.', 'Save again.'], fix: {go: {tab: 'garage', ga: 'mine'}, label: 'Open Your garages'}}],
+    [/^save_(bad_value|out_of_range|bad_time|protected_stat|read_only|not_editable)$/, {tone: 'warn', title: 'A value can’t be used', steps: ['Change the value.', 'Save again.']}],
+    [/^save_(inventory_damaged|not_repairable|inventory_ok|item_limit|guid_overflow|not_offered|stale_item|verify_failed)$/, {tone: 'warn', title: 'Save Garage didn’t save this edit', steps: [PB_SAFE, 'Change or undo the edit.', 'Save again.']}],
+    [/^save_/, {tone: 'warn', title: 'Save Garage didn’t save this edit', steps: [PB_SAFE, 'Change or undo the edit.', 'Save again.']}],
+    [/^(xbox_bad_|xbox_truncated|xbox_size_mismatch|xbox_not_jsav|xbox_container_mismatch|platform_bad_manifest|platform_missing_blob|platform_slot_mismatch|platform_header_mismatch)/,
+      {tone: 'warn', title: 'This save is damaged', steps: ['Choose another copy of the save.', PB_SUPPORT]}],
+    [/^(platform_no_saves|xbox_not_a_save|enc_none|platform_not_a_profile|xbox_not_story|xbox_header_blob_only|platform_json_only|platform_jsav_name|enc_not_image|enc_bad_name|enc_decrypted|platform_bad_zip|platform_bad_slot|platform_need_profile)$/,
+      {tone: 'warn', title: 'That file can’t be opened here', steps: PB_FILE_STEPS}],
+    [/^(platform_too_big|xbox_too_big|xbox_bad_upload|enc_too_big|enc_two_copies)$/, {tone: 'warn', title: 'That file is too big to open', steps: ['Choose just the save, or a zip of one save folder.']}],
+    [/^(platform_no_such_save|platform_no_upload|platform_no_export|xbox_no_import|enc_no_upload)$/, {tone: 'warn', title: 'That file isn’t here any more', steps: ['Choose the file again.']}],
+    [/^xbox_keys_/, {tone: 'warn', title: 'The key file is missing', steps: ['Set up the key file first.', 'Try again.']}],
+    [/^(enc_|xbox_|platform_)/, {title: 'Save Garage couldn’t do that with this save', steps: ['Try again.', PB_SUPPORT]}]];
+  // a code, as the problem it is: what the details (the PS5's own answer) say first, then the code, then its family
+  function pbCode(code, detail) {
+    const d = String(detail || '');
+    if (/A0 failed:\s*0x8002000d/i.test(d)) return 'ps5_list_denied';
+    if (/rejected Data Transfer with a hardware mismatch|\(0x17\)|result 0x17\b/i.test(d)) return 'ps5_hw_mismatch';
+    if (/result 0x11\b|Request User is not/i.test(d)) return 'ps5_user_unknown';
+    if (code === 'download_failed' && /^no files$/.test(d.trim())) return 'download_no_files';
+    return code;
+  }
+  function problemOf(err, ctx = {}) {
+    const e = typeof err === 'string' ? {code: err} : err || {};
+    const raw = e.code || 'internal', perm = ctx.perm ?? /PermissionError/.test(e.detail || '');
+    const code = perm ? 'permission' : pbCode(raw, e.detail);
+    let base = PB[code], fam = null;
+    if (!base && code === 'permission') base = {title: 'This computer blocked the PS5 connection', why: 'Linux lets programs use the connection Save Garage needs only when you allow it.',
+      steps: ['Open a terminal.', ['Run this command:', 'sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1004'], 'Try again.'], help: ['connect', 'permission'], cmd: true};
+    if (!base) fam = (PB_FAMILY.find(([re]) => re.test(code)) || [])[1];
+    const p = {pb: true, code: raw, key: code, tone: 'bad', ...(fam || base || PB.internal)};
+    p.steps = [...(p.steps || [])];
+    // Why: the entry's own, else the code's ERR text (it is specific), else the generic one
+    const errText = ctx.errText || (c => ERR[c]);
+    if (fam) p.why = errText(raw) || '';
+    else if (!base || p.why == null) p.why = errText(raw) || PB.internal.why;          // a code with no card of its own: its words
+    if (LIMIT_CODES_PB.includes(raw) && e.until) {
+      const left = Math.ceil((e.until * 1000 - Date.now()) / 60000);
+      if (left > 1) { p.why = `GarlicSaves is limiting requests from your sign-in for about ${left} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.`; p.steps = ['Wait until then.', 'Try again.']; }
+    }
+    if (raw === 'save_bad_request' && e.part) p.why = badRequestMessage(e.part, e.field);
+    // the PS5's system software: 14.40 sends back slowly and some PS5s on it stop part way (GitHub #126)
+    if (/^upload_(failed|incomplete)$/.test(raw) && /^14\.(4|5|6|7|8|9)/.test(ctx.firmware || ''))
+      p.steps.splice(p.steps.length - 1, 0, ['Your PS5 has system software 14.40 or later. On it, sending can stop part way.', 'A second try right away often goes through. A cable instead of Wi-Fi makes it much faster.']);
+    // Windows: pairing nearly always fails at the firewall
+    if (raw === 'pair_failed' && ctx.os === 'win') p.fix2 = {act: 'fw-allow', label: 'Allow Save Garage through Windows Firewall'};
+    // the fix: the action that failed, again
+    if (p.fix?.retry) { const r = PB_RETRY[ctx.kind]; p.fix = r ? {act: r[0], label: r[1]} : null; }
+    if (p.fix?.back) p.fix = {...p.fix, data: {back: SIGNIN_BACK[ctx.kind] || ''}};
+    p.help ||= HELP_ERR[raw] || null;
+    // Show details: the code, then what the engine said, then its log (technical, in English, for a report)
+    p.raw = ['Error code: ' + raw, e.part ? 'Part: ' + e.part + (e.field ? ' (' + e.field + ')' : '') : '', e.detail || '',
+      ...(Array.isArray(e.log) ? e.log.map(l => typeof l === 'string' ? l : l?.m || '') : [])].filter(Boolean).join('\n');
+    return p;
+  }
+  const LIMIT_CODES_PB = ['key_rate_limited', 'garlic_rate_limited'];
+  // the card's HTML. opts: ctx (as problemOf), compact (no Why label: the pending bar), level (the title's heading level,
+  // 2 by default), close (a Close button), title / whyHtml / steps / fixHtml (the caller's own, in place of the code's)
+  let pbSeq = 0;
+  const pbHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  function problemCard(err, opts = {}) {
+    const p = err?.pb ? err : problemOf(err, opts.ctx);
+    const lvl = opts.level || 2, title = opts.title || p.title;
+    const id = 'pb-' + pbHash(p.code + '|' + title + '|' + (opts.compact ? 'c' : '') + (opts.ctx?.kind || ''));   // the same card draws the same (no redraw)
+    const why = opts.whyHtml || (p.why ? `<span>${esc(p.why)}</span>` : '');
+    const steps = opts.steps || p.steps || [];
+    const sub = t => p.cmd && /^sudo /.test(t) ? `<code class="pb-sub" data-no-i18n>${esc(t)}</code>` : `<span class="pb-sub">${esc(t)}</span>`;
+    const li = s => Array.isArray(s) ? `<li><span class="pb-step">${esc(s[0])}</span>${sub(s[1])}</li>` : `<li><span class="pb-step">${esc(s)}</span></li>`;
+    const btn = (f, primary) => !f ? '' : f.go ? `<button type="button" class="btn small${primary ? ' primary' : ''}" data-act="pb-go" data-go="${esc(JSON.stringify(f.go))}">${esc(f.label)}</button>`
+      : f.xbox ? `<button type="button" class="btn small${primary ? ' primary' : ''}" data-xbox-go="${esc(f.xbox)}">${esc(f.label)}</button>`
+      : `<button type="button" class="btn small${primary ? ' primary' : ''}" data-act="${esc(f.act)}"${Object.entries(f.data || {}).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}>${esc(f.label)}</button>`;
+    const acts = [opts.noFix ? '' : opts.fixHtml || btn(p.fix, true), btn(p.fix2, !p.fix && !opts.fixHtml), p.help && !opts.noHelp ? helpLink(p.help[0], p.help[1], 'More help') : '',
+      opts.close ? `<button type="button" class="btn small quiet" data-act="pb-close">Close</button>` : ''].filter(Boolean).join('');
+    const raw = opts.raw ?? p.raw;
+    return `<section class="pb-card pb-${p.tone === 'warn' ? 'warn' : 'bad'}${opts.compact ? ' pb-compact' : ''}" aria-labelledby="${id}" data-pb="${esc(p.key || p.code)}" tabindex="-1">
+      <div class="pb-say" role="alert"><div class="pb-head"><span class="pb-sign" aria-hidden="true">${sign(p.tone === 'warn' ? 'caution' : 'danger')}</span>
+        <h${lvl} class="pb-title" id="${id}"><span class="vh">${p.tone === 'warn' ? 'Needs your attention:' : 'Problem:'} </span><span>${esc(title)}</span></h${lvl}></div>
+        ${why ? `<div class="pb-why"><span class="pb-label">Why this happened</span><p>${why}</p></div>` : ''}</div>
+      ${steps.length ? `<div class="pb-fix"><span class="pb-label">How to fix it</span><ol class="pb-steps">${steps.map(li).join('')}</ol></div>` : ''}
+      ${acts ? `<div class="pb-acts">${acts}</div>` : ''}
+      ${raw ? `<details class="log pb-details"><summary>${ic('chevron-down')}<span>Show details</span></summary><div class="pb-raw"><pre tabindex="0" data-no-i18n>${esc(raw)}</pre>
+        <button type="button" class="btn small" data-act="pb-copy">${ic('copy')}Copy details</button></div></details>` : ''}
+    </section>`;
+  }
+  // a card that just appeared: in view and focused, once (a redraw of the same problem leaves the page where it is).
+  // Focus stays in a text box the player is typing in; the alert still announces it.
+  const pbSeen = new Set();
+  const pbKeyOf = card => card.closest('[data-pb-key]')?.dataset.pbKey || card.dataset.pb + '|' + (card.textContent || '').replace(/\s+/g, '').length;
+  function pbReveal(scope, key) {
+    const card = scope?.matches?.('.pb-card') ? scope : scope?.querySelector?.('.pb-card');
+    if (!card || !card.getClientRects().length) return;
+    const k = key || pbKeyOf(card);
+    if (pbSeen.has(k)) { pbKeep(card); return; }
+    pbSeen.add(k);
+    pbFocus(card);
+  }
+  // every card in scope that wasn't shown before: the first comes into view
+  function pbRevealAll(scope) {
+    let first = null;
+    for (const c of $$('.pb-card', scope)) {
+      if (!c.getClientRects().length) continue;
+      const k = pbKeyOf(c);
+      if (pbSeen.has(k)) continue;
+      pbSeen.add(k); first ||= c;
+    }
+    if (first) pbFocus(first);
+    else { const c = $$('.pb-card', scope).find(x => x.getClientRects().length); if (c) pbKeep(c); }
+  }
+  // a redraw took the focused card away (the page lost focus to <body>): back on the card, where it was
+  const pbKeep = card => { const a = document.activeElement; if (!a || a === document.body) card.focus({preventScroll: true}); };
+  function pbFocus(card) {
+    const r = card.getBoundingClientRect(), bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 0;
+    if (r.top < 0 || r.bottom > innerHeight - bar) card.scrollIntoView({block: r.height > innerHeight * .7 ? 'start' : 'center', behavior: motionOK() ? 'smooth' : 'auto'});
+    const a = document.activeElement;
+    if (!(a && a.matches?.('input[type="text"], input[type="search"], input[type="number"], input:not([type]), textarea, select'))) card.focus({preventScroll: true});
+    card.classList.add('pb-arrive'); setTimeout(() => card.classList.remove('pb-arrive'), 1800);   // a short ring, so the eye finds it
+  }
+  function problemShow(box, err, opts = {}) {
+    if (!box) return null;
+    box.innerHTML = problemCard(err, opts);
+    pbReveal(box, opts.key);
+    return box.firstElementChild;
+  }
+  // next to the control that failed: after its row (or field), replacing a card shown there earlier
+  function problemNear(el, err, opts = {}) {
+    const host = el?.closest?.('.row, .opt, .field, .pb-host, li, .panel') || el;
+    if (!host?.isConnected) { toast(problemOf(err, opts.ctx).title, 'error'); return null; }
+    const old = host.nextElementSibling;
+    if (old?.classList.contains('pb-near')) old.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'pb-near';
+    wrap.innerHTML = problemCard(err, {close: true, level: 3, ...opts});
+    host.after(wrap);
+    pbReveal(wrap, 'near|' + (++pbSeq));
+    return wrap;
+  }
+  const problemClear = scope => { for (const el of $$('.pb-near', scope || document)) el.remove(); };
+  window.SGProblem = Object.freeze({of: problemOf, card: problemCard, show: problemShow, near: problemNear, clear: problemClear, reveal: pbReveal});
+  // ================================================================ end of problem cards
+
   const IPV4_KEY = 'save-garage-ipv4-send';     // IPv4 send-back (issue #48), on or off, kept across starts
   const GLOBAL_IPV6_KEY = 'save-garage-global-ipv6';   // global IPv6 send-back (issue #56), on or off, kept across starts
   // the panels opened or closed by hand (<details data-keep>: advanced and experimental options, More help), kept across starts
@@ -478,19 +776,30 @@
       const out = await api(path, body ?? {});
       if (after) after(out);
     } catch (e) {
-      S.localError = {code: e.code || 'request_failed', detail: e.detail || ''};
+      S.localError = {code: e.code || 'request_failed', detail: e.detail || '', at: Date.now()};
       renderJob();
     }
   }
 
   // kind: ok, info or error (an error message from ERR when not given)
   // action: an optional button in the toast, {act, label} (a data-act the page's clicks handle, such as Undo)
+  // 1.53.0: an error never only flashes by. It stays until closed, and is announced at once (role=alert).
   function toast(msg, kind, action) {
     const k = kind || (Object.values(ERR).includes(msg) ? 'error' : 'info');
     toastEl.className = 'toast ' + k + ' show';
-    toastEl.innerHTML = `${ic({ok: 'check-circle', error: 'danger'}[k] || 'info')}<span>${esc(msg)}</span>${action ? `<button type="button" class="btn small toast-act" data-act="${esc(action.act)}">${esc(action.label)}</button>` : ''}`;
+    toastEl.setAttribute('role', k === 'error' ? 'alert' : 'status'); toastEl.setAttribute('aria-live', k === 'error' ? 'assertive' : 'polite'); toastEl.removeAttribute('aria-label');
+    toastEl.innerHTML = `${ic({ok: 'check-circle', error: 'danger'}[k] || 'info')}<span>${esc(msg)}</span>${action ? `<button type="button" class="btn small toast-act" data-act="${esc(action.act)}">${esc(action.label)}</button>` : ''}${k === 'error' ? '<button type="button" class="btn small quiet toast-act" data-act="pb-close">Close</button>' : ''}`;
     clearTimeout(toast.t);
-    toast.t = setTimeout(() => toastEl.classList.remove('show'), action ? 6500 : 4200);
+    if (k !== 'error') toast.t = setTimeout(() => toastEl.classList.remove('show'), action ? 6500 : 4200);
+  }
+  // a request that failed away from any step's job box (a switch, Copy to other saves, Quit): its problem card, where the
+  // toasts show, until it is closed
+  function problemToast(err, opts = {}) {
+    clearTimeout(toast.t);
+    toastEl.className = 'toast pb-toast show';
+    toastEl.setAttribute('role', 'region'); toastEl.setAttribute('aria-live', 'off'); toastEl.setAttribute('aria-label', T('Problem'));   // the card's own alert speaks
+    toastEl.innerHTML = problemCard(err, {compact: true, close: true, level: 2, ...opts});
+    pbReveal(toastEl, 'toast|' + (++pbSeq));
   }
 
   // ------------------------------------------------------------ state
@@ -999,7 +1308,7 @@
   function declutter() {
     if (declutterQueued) return;
     declutterQueued = true;
-    requestAnimationFrame(() => { declutterQueued = false; if (['help', 'credits', 'usage'].includes(S.shownView)) return; clampLong(); foldWarnings(); });
+    requestAnimationFrame(() => { declutterQueued = false; pbRevealAll(main); if (['help', 'credits', 'usage'].includes(S.shownView)) return; clampLong(); foldWarnings(); });
   }
   // parts drawn later (a tab's data, a job box) and a details opened by hand get the same treatment
   new MutationObserver(declutter).observe(main, {childList: true, subtree: true});
@@ -1159,12 +1468,14 @@
   let pendingReturnAfterSave = false;        // auto-continue into Send to PS5 once local edits finish saving
 
   // what the picker's last action came to, in the page rather than only in a toast: an error, or what to do next
-  const pickNote = () => S.pick ? `<div class="callout ${S.pick.error ? 'danger' : 'info'}"${S.pick.error ? ' role="alert"' : ''}>${esc(S.pick.text)}</div>` : '';
+  // (an error is a problem card: error is {code, detail}, or true for the text alone)
+  const pickNote = () => !S.pick ? '' : S.pick.error ? problemCard(S.pick.error === true ? {code: 'internal'} : S.pick.error, {level: 3, ctx: {errText: c => S.pick.error === true ? S.pick.text : platErr(c)}})
+    : `<div class="callout info">${esc(S.pick.text)}</div>`;
   function pickSay(text, error) {
-    S.pick = text ? {text, error: !!error} : null;
+    S.pick = text ? {text, error: error || false} : null;
     for (const el of $$('[data-pick-msg]')) el.innerHTML = pickNote();
   }
-  const pickError = e => pickSay(ERR[e.code] || ERR.internal, true);
+  const pickError = e => pickSay(ERR[e.code] || ERR.internal, {code: e.code || 'internal', detail: e.detail || ''});
 
   // the picker: the downloads on this computer (showRecent fills them in), then a decrypted file or folder from disk
   function openLocal(titled = true) {
@@ -1216,7 +1527,7 @@
       box.innerHTML = recentList(st, history, library.files || []);
       box.dataset.filled = '1';
     } catch (e) {
-      if (box.isConnected) box.innerHTML = `<div class="callout danger" role="alert">${esc(ERR[e.code] || ERR.internal)}</div>`;
+      if (box.isConnected) box.innerHTML = problemCard(e, {level: 3});
     } finally { delete box.dataset.busy; }
   }
   function recentList(st, history, files) {
@@ -1378,7 +1689,7 @@
     if (!f) return '';
     if (f.busy) return `<p class="loading">${f.busy === 'open' ? 'Opening the save…' : 'Reading the file…'}</p>`;
     const saves = f.saves || [], ok = saves.filter(x => x.supported), from = f.from || f.platform || 'ps5';
-    if (f.error && !saves.length) return `<div class="callout danger" role="alert" tabindex="-1">${esc(platErr(f.error))}</div>`;
+    if (f.error && !saves.length) return problemCard(f.error, {level: 3, ctx: {errText: platErr}});
     const locked = ok.some(x => x.encrypted) && !keysReady();
     const froms = XBOX_FORMAT.filter(p => (f.platforms || []).includes(p));
     const chip = x => `<button class="save" type="button" id="pf-save-${x.id}" data-act="${S.sendIntent ? 'plat-send' : 'plat-open'}" data-save="${x.id}" ${locked || running() ? 'disabled' : ''}>
@@ -1403,7 +1714,7 @@
     pickSay(null);
     // an encrypted image as it came off the PS5 (sdimg_...): the encrypted save's own way in, which decrypts it first
     if (ENC_IMAGE.test(String(name || '').split('/').pop())) { S.sendIntent = false; encFile(blob, name); return; }
-    if (!blob || !blob.size || blob.size > platMax()) { S.found = {error: blob?.size ? 'platform_too_big' : 'platform_no_saves'}; platRedraw(); platFocus('[data-found] [role="alert"]'); return; }
+    if (!blob || !blob.size || blob.size > platMax()) { S.found = {error: blob?.size ? 'platform_too_big' : 'platform_no_saves'}; platRedraw(); platFocus('[data-found] .pb-card'); return; }
     S.found = {busy: 'read'}; platRedraw(); platSay('Reading the file…');
     try {
       const info = await api('/api/platform/inspect?' + new URLSearchParams({name}), blob);
@@ -1414,7 +1725,7 @@
       else if (ok.length === 1 && XBOX_FORMAT.filter(p => (info.platforms || []).includes(p)).length < 2) { platSay(''); (S.sendIntent ? platOpenForSend : platOpen)(ok[0].id); return; }
     } catch (e) { S.found = {error: e.code || 'request_failed'}; }
     platSay(''); platRedraw();
-    platFocus(S.found?.saves?.length ? '[data-found] .found' : '[data-found] [role="alert"]');
+    platFocus(S.found?.saves?.length ? '[data-found] .found' : '[data-found] .pb-card');
   }
   // a folder: only the files a save is made of go up (a slot's blobs and manifest, everything of a saves or storage
   // folder, PS5 save files, an Xbox download's blobs and wgs files), with names a zip can hold on every system
@@ -1440,7 +1751,7 @@
     pickSay(null);
     S.found = {busy: 'read'}; platRedraw(); platSay('Reading the file…');
     const got = await folderZip(files);
-    if (got.error) { S.found = {error: got.error}; platSay(''); platRedraw(); platFocus('[data-found] [role="alert"]'); return; }
+    if (got.error) { S.found = {error: got.error}; platSay(''); platRedraw(); platFocus('[data-found] .pb-card'); return; }
     openAnyFile(got.zip, got.name);
   }
   let CRC = null;
@@ -1486,7 +1797,7 @@
     } catch (e) {
       S.found = Object.assign({}, f, {busy: null}); platSay('');
       if (e.code === 'xbox_keys_missing') platLoad(true);
-      pickSay(platErr(e.code), true);
+      pickSay(platErr(e.code), {code: e.code || 'internal', detail: e.detail || ''});
       platRedraw();
     }
   }
@@ -1506,7 +1817,7 @@
   function keysBody() {
     const s = platStatus, busy = S.keysBusy;
     if (!s) return '<p class="loading">Reading…</p>';
-    const err = S.keysError ? `<div class="callout danger" role="alert" tabindex="-1">${esc(platErr(S.keysError))}</div>` : '';
+    const err = S.keysError ? problemCard(S.keysError, {level: 3, ctx: {errText: platErr}}) : '';
     if (s.keys) {
       return `<div class="keys-ready" tabindex="-1"><span class="pill"><span class="dot ok"></span>Key file ready</span>
           <button class="btn quiet small" type="button" data-act="keys-forget" ${busy || running() ? 'disabled' : ''}>Forget the key file</button></div>${err}`;
@@ -1527,7 +1838,7 @@
     } catch (e) { S.keysError = e.code || 'request_failed'; }
     S.keysBusy = null; platRedraw();
     // what comes next gets the focus: the first save to open, else the key file's line, or what went wrong
-    const next = S.keysError ? '[data-keys] [role="alert"]' : keysReady() && $('[data-found] .save:not(:disabled)') ? '[data-found] .save:not(:disabled)'
+    const next = S.keysError ? '[data-keys] .pb-card' : keysReady() && $('[data-found] .save:not(:disabled)') ? '[data-found] .save:not(:disabled)'
       : keysReady() ? '[data-keys] .keys-ready' : '[data-keys] [data-act="keys-fetch"]';
     platFocus(next);
   }
@@ -1597,7 +1908,7 @@
     const keys = keysReady() ? '' : `<div class="keys-in"><p class="keys-why">Writing a save for this platform needs the key file.</p><div data-keys>${keysBody()}</div></div>`;
     const ready = keysReady() && !(withBase && !base);
     const go = label => `<button class="btn${ready && !dirty(s) && dest !== 'ps5' ? ' primary' : ''}" type="button" data-act="plat-export" data-where="${where}" ${off || !ready ? 'disabled' : ''}${busy ? ' aria-busy="true"' : ''}>${ic(P.busy === 'export' ? 'spinner' : 'download')}${P.busy === 'export' ? 'Writing the save…' : label}</button>`;
-    const err = P.error ? `<div class="callout danger" role="alert" tabindex="-1">${esc(platErr(P.error))}</div>` : '';
+    const err = P.error ? problemCard(P.error, {level: 3, ctx: {errText: platErr}}) : '';
     const done = P.result && P.result.target === platTarget(dest) && P.result.mode === how ? platDone(P.result) : '';
     if (dest === 'ps5') {
       // Data Transfer first; then the file as a jailbroken PS5 keeps it, for Garlic Manager (target ps5-container). The
@@ -1668,7 +1979,7 @@
       document.body.appendChild(link); link.click(); link.remove();
     } catch (e) { P.error = e.code || 'request_failed'; if (e.code === 'xbox_keys_missing') platLoad(true); }
     P.busy = null; platRedraw();
-    platFocus(`[data-plat-out="${where}"] ${P.error ? '[role="alert"]' : '.plat-done'}`);
+    platFocus(`[data-plat-out="${where}"] ${P.error ? '.pb-card' : '.plat-done'}`);
   }
   // the zip (or folder) of the player's saves or backup a save goes back into, chosen at export time
   async function platBaseFile(where, file, name) {
@@ -1681,14 +1992,14 @@
       else P.bases[dest] = {id: info.id, fileName: info.fileName, saves: info.saves};
     } catch (e) { P.error = e.code || 'request_failed'; }
     P.busy = null; platRedraw();
-    platFocus(`[data-plat-out="${where}"] ${P.error ? '[role="alert"]' : '.plat-base-file'}`);
+    platFocus(`[data-plat-out="${where}"] ${P.error ? '.pb-card' : '.plat-base-file'}`);
   }
   async function platBaseFolder(where, files) {
     const P = platState(where);
     if (P.busy) return;
     P.error = null; P.busy = 'folder'; platRedraw();
     const got = await folderZip(files);
-    if (got.error) { P.busy = null; P.error = got.error; platRedraw(); platFocus(`[data-plat-out="${where}"] [role="alert"]`); return; }
+    if (got.error) { P.busy = null; P.error = got.error; platRedraw(); platFocus(`[data-plat-out="${where}"] .pb-card`); return; }
     platBaseFile(where, got.zip, got.name);
   }
   // a save of the PS5 download, to play on an Xbox, VIctory or Whiplash
@@ -1827,7 +2138,7 @@
   function encBox() {
     const E = encState(), off = running() || E.busy ? 'disabled' : '';
     if (E.busy) return `<p class="loading" role="status">${E.busy === 'open' ? 'Starting the decryption…' : 'Reading the file…'}</p>`;
-    const err = E.error ? `<div class="callout danger" role="alert" tabindex="-1">${esc(ERR[E.error] || ERR.internal)}</div>${signinFix(E.error, '')}` : '';
+    const err = E.error ? problemCard(E.error, {level: 3, ctx: {kind: 'enc-open'}}) : '';
     const pick = E.saves && E.saves.length > 1 ? `<p class="note">Choose the save to open.</p><div class="row">${E.saves.map(x => `<button class="btn small" type="button" data-act="enc-pick" data-name="${esc(x.name)}" ${off}>${esc(T(encName(x.name)))}</button>`).join('')}</div>` : '';
     return err + pick;
   }
@@ -1840,7 +2151,7 @@
     Object.assign(E, {error: null, saves: null, id: null, files: null});
     if (!S.state.encryptedCrypto) E.error = 'not_signed_in';
     else if (!blob || !blob.size || blob.size > ENC_MAX) E.error = blob?.size ? 'enc_too_big' : 'enc_none';
-    if (E.error) { encRedraw(); platFocus('[data-enc-box] [role="alert"]'); return; }
+    if (E.error) { encRedraw(); platFocus('[data-enc-box] .pb-card'); return; }
     E.busy = 'read'; encRedraw();
     try {
       const info = await api('/api/local-enc/inspect?' + new URLSearchParams({name}), blob);
@@ -1848,7 +2159,7 @@
       if (E.saves.length === 1) { E.busy = null; return encOpen(E.saves[0].name); }
     } catch (e) { E.error = e.code || 'request_failed'; }
     E.busy = null; encRedraw();
-    platFocus(E.error ? '[data-enc-box] [role="alert"]' : '[data-enc-box] [data-act="enc-pick"]');
+    platFocus(E.error ? '[data-enc-box] .pb-card' : '[data-enc-box] [data-act="enc-pick"]');
   }
   // a folder (the title folder, or the whole savedata_prospero): only its story save images, chosen here before one goes up
   function encFolder(files) {
@@ -1859,7 +2170,7 @@
     if (names.length === 1) return encFile(found[names[0]], names[0]);
     if (!names.length) E.error = 'enc_none'; else { E.files = found; E.saves = names.map(name => ({name})); }
     encRedraw();
-    platFocus(E.error ? '[data-enc-box] [role="alert"]' : '[data-enc-box] [data-act="enc-pick"]');
+    platFocus(E.error ? '[data-enc-box] .pb-card' : '[data-enc-box] [data-act="enc-pick"]');
   }
   async function encOpen(name) {
     const E = encState();
@@ -2030,14 +2341,15 @@
     const st = S.state, g = st.garlic || {}, s = g.signin || {};
     const chip = `${stepChip('signin', st)}`;
     const busy = s.status === 'starting' || s.status === 'waiting';
-    const err = s.status === 'error' ? `<div class="callout danger" role="alert">${esc(signinError(s))}</div>` : '';
+    const err = s.status === 'error' ? `<div class="pb-host" data-pb-key="${esc('signin|' + s.error + '|' + (s.at || s.code || ''))}">${problemCard({code: 'signin_' + (s.error || 'internal'), detail: Number.isInteger(s.http) ? 'HTTP ' + s.http : ''},
+      {ctx: {kind: 'signin', errText: () => signinError(s)}})}</div>` : '';
     if (g.signedIn && !busy) {
       return `
       <section class="title-card">${chip}<h1>Signed in to GarlicSaves</h1>
         ${g.username ? `<p>GarlicSaves account: <strong data-no-i18n>${esc(g.username)}</strong></p>` : ''}
         <p>Save Garage needs your sign-in to pair, download, save edits and send saves back.</p></section>
       <div class="stack">
-        ${g.refused ? '<div class="callout danger" role="alert">GarlicSaves refused this sign-in. It may have been turned off, or it may have expired. Sign in again to go on.</div>' : ''}
+        ${g.refused ? `<div class="pb-host" data-pb-key="signin-refused">${problemCard('key_disabled', {ctx: {kind: 'signin'}, noFix: true})}</div>` : ''}
         ${err}
         <div class="row">${g.refused ? `<button class="btn primary" data-act="signin">${ic('sign-in', 1)}Sign in again</button>` : `<button class="btn primary" data-act="signin-done">Continue${ic('arrow-right', 1)}</button>`}
           ${g.stored ? `<button class="btn" data-act="signout" ${running() ? 'disabled' : ''}>Sign out</button>` : ''}</div>
@@ -2124,10 +2436,11 @@
     const f = FW.data;
     if (!f?.supported || !f.checked) return '';
     const out = [];
-    if (f.blocked?.length) out.push(`<div class="callout danger" role="alert"><div><strong>Windows Firewall blocks Save Garage</strong>
-        <p>A rule in Windows Firewall blocks the PS5’s connections to Save Garage, so pairing and sending back can fail with CE-112025-1. Open Windows Security, then Firewall &amp; network protection, then Allow an app through firewall, and allow Python or Save Garage on private networks. Then check again.</p>
-        <p class="note" data-no-i18n>${esc(f.blocked.join(', '))}</p>
-        <div class="row"><button class="btn small" type="button" data-act="fw-recheck" ${FW.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button></div></div></div>`);
+    if (f.blocked?.length) out.push(problemCard({pb: true, code: 'firewall_blocked', tone: 'bad', title: 'Windows Firewall blocks Save Garage',
+        why: 'A rule in Windows Firewall blocks the PS5’s connections to Save Garage, so pairing and sending back can fail with CE-112025-1.',
+        steps: ['Open Windows Security, then Firewall & network protection.', 'Choose Allow an app through firewall.', 'Allow Python or Save Garage on private networks.', 'Come back and choose Check again.'],
+        help: ['connect', 'ce-112025'], raw: 'Blocking rules: ' + f.blocked.join(', ')},
+      {level: 3, fixHtml: `<button class="btn small primary" type="button" data-act="fw-recheck" ${FW.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button>`}));
     else if (f.missing?.length) out.push(`<div class="callout info"><div><strong>Windows Firewall has no rule for Save Garage</strong>
         <p>Without one, the PS5 can’t reach Save Garage and says it can’t find the other console (CE-112025-1).</p>
         <div class="row"><button class="btn primary small" type="button" data-act="fw-allow" ${FW.busy ? 'disabled aria-busy="true"' : ''}>${ic(FW.busy ? 'spinner' : 'check')}Allow Save Garage through Windows Firewall</button>
@@ -2135,13 +2448,16 @@
         <p class="note">Windows asks for your permission first. Save Garage then adds two rules for private networks: TCP ports 1004 and 1005, and UDP port 1006, for Save Garage only and from your home network only. Nothing changes if you say no.</p></div></div>`);
     if (FW.result === 'added') out.push('<div class="callout info" role="status">The firewall rules were added. Start pairing again.</div>');
     else if (FW.result === 'cancelled') out.push('<div class="callout" role="status">Nothing was changed, because Windows’ permission prompt was declined.</div>');
-    else if (FW.result === 'failed') out.push('<div class="callout danger" role="alert">The firewall rules couldn’t be added. Open Help, Connecting and pairing, for the rule to add by hand.</div>');
-    if (f.public?.length) out.push(`<div class="callout info"><div><strong>This computer’s network is set to Public</strong>
-        <p>Windows Firewall treats a Public network as untrusted, so rules for private networks don’t apply to it. If this is your home network, set it to Private: open Settings, then Network &amp; internet, then Wi-Fi or Ethernet, pick your network and set Network profile type to Private.</p>
-        <p class="note" data-no-i18n>${esc(f.public.join(', '))}</p></div></div>`);
-    if (f.thirdParty?.length) out.push(`<div class="callout"><div><strong>Another firewall is installed</strong>
-        <p>Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change. In its settings, allow Save Garage on your home network, or allow TCP ports 1004 and 1005 and UDP port 1006 from the PS5.</p>
-        <p class="note" data-no-i18n>${esc(f.thirdParty.join(', '))}</p></div></div>`);
+    else if (FW.result === 'failed') out.push(problemCard({pb: true, code: 'firewall_failed', tone: 'bad', title: 'The firewall rules couldn’t be added',
+        why: 'Windows didn’t let Save Garage add its two rules.', steps: ['Open Help, Connecting and pairing.', 'Add the rule by hand, as it shows.', 'Start pairing again.'], help: ['connect', 'ce-112025']}, {level: 3}));
+    if (f.public?.length) out.push(problemCard({pb: true, code: 'firewall_public', tone: 'warn', title: 'This computer’s network is set to Public',
+        why: 'Windows Firewall treats a Public network as untrusted, so rules for private networks don’t apply to it.',
+        steps: ['If this is your home network, open Settings, then Network & internet.', 'Choose Wi-Fi or Ethernet, then pick your network.', 'Set Network profile type to Private.', 'Start pairing again.'],
+        raw: 'Public networks: ' + f.public.join(', ')}, {level: 3}));
+    if (f.thirdParty?.length) out.push(problemCard({pb: true, code: 'firewall_third_party', tone: 'warn', title: 'Another firewall is installed',
+        why: 'Security suites such as Avast or Norton have their own firewall, which Windows Firewall rules don’t change.',
+        steps: ['Open your security suite’s settings.', 'Allow Save Garage on your home network.', ['Or allow these from the PS5:', 'TCP ports 1004 and 1005, and UDP port 1006.']],
+        raw: 'Firewalls: ' + f.thirdParty.join(', ')}, {level: 3}));
     return out.join('');
   }
   function showFirewall(box, again) {
@@ -2300,7 +2616,7 @@
 
   // reading part of the save: what is happening, then the shape of what is coming
   const loading = text => `<div class="loading" role="status">${esc(text)}</div><div class="skel" aria-hidden="true"><i></i><i></i><i></i></div>`;
-  const failed = code => `<div class="callout danger">${esc(ERR[code] || ERR.internal)} <button class="btn small" data-act="reload">${ic('refresh')}Try again</button></div>`;
+  const failed = code => problemCard(code, {level: 3, fixHtml: `<button class="btn small primary" data-act="reload">${ic('refresh')}Try again</button>`});
 
   function panel(s) {
     if (!SECTIONS.some(([id]) => id === S.tab) || S.tab === 'overview') return panelOverview(s);
@@ -5554,7 +5870,7 @@
       }
     }
     if (!bad) return true;
-    S.localError = {...bad, slot: file};
+    S.localError = {...bad, slot: file, at: Date.now()};
     renderJob(); if (S.tab === 'wardrobe') wdRender(true);
     $('[data-job] .job.err')?.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'});
     return false;
@@ -10585,7 +10901,7 @@
       const n = await api('/api/savedata?file=' + encodeURIComponent(file) + '&section=' + section + '&path=' + encodeURIComponent(JSON.stringify(path)) + '&offset=' + offset);
       if (append) { n.items = sd.node.items.concat(n.items); n.offset = sd.node.offset; }
       sd.node = n;
-    } catch (e) { toast(ERR[e.code] || ERR.internal); }
+    } catch (e) { problemToast(e); }
     S.mainKey = ''; renderMain();
   }
 
@@ -10620,7 +10936,7 @@
       try {
         const r = await api('/api/stunt-edits', {file, groups: ids});
         for (const e of r.edits) { const k = `${e.group}:${e.row}`; d.stats[k] = e; S.stuntKeys[file].add(k); }
-      } catch (e) { S.stuntSel[file] = new Set(); toast(ERR[e.code] || ERR.internal); }
+      } catch (e) { S.stuntSel[file] = new Set(); problemToast(e); }
     }
     S.mainKey = ''; renderMain(); renderPending(); renderCounts();
   }
@@ -11287,16 +11603,8 @@
   }
 
   // a Help link: the Help view at a group, with one answer open; text: "Help" on an error, "More help" in a callout
-  // a job's error message. A rate limit GarlicSaves announced for longer than a minute or so (it can ask for an hour,
-  // issue #49) says how long, from the time the engine worked out (error.until), counting down as the page renders.
-  const LIMIT_CODES = ['key_rate_limited', 'garlic_rate_limited'];
-  function errMessage(e) {
-    const code = e?.code || 'internal';
-    const left = LIMIT_CODES.includes(code) && e.until ? Math.ceil((e.until * 1000 - Date.now()) / 60000) : 0;
-    if (left > 1) return `GarlicSaves is limiting requests from your sign-in for about ${left} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.`;
-    if (code === 'save_bad_request' && e.part) return badRequestMessage(e.part, e.field);
-    return ERR[code] || ERR.internal;
-  }
+  // (a job's error is a problem card: problemOf says how long a rate limit lasts, from error.until, issue #49, and names
+  // the part of a refused edit, badRequestMessage below)
   // save_bad_request with the part of the edit the engine refused and what in it (savedit.named, 1.51.0): the part as the
   // page names it, so a report says where to look. The field is the engine's own words, left in English.
   const BAD_PART = {garage: 'Garage', guns: 'Weapons', items: 'Wardrobe and gear', removeItems: 'Wardrobe and gear', removeClothing: 'Wardrobe and gear',
@@ -11318,7 +11626,6 @@
     garlic_unreachable: ['signin', 'offline'], garlic_unavailable: ['signin', 'offline'], key_disabled: ['signin', 'refused'], garlic_key_disabled: ['signin', 'refused'],
     power_timeout: ['download', 'power'], key_timeout: ['download', 'key-busy'], key_rate_limited: ['download', 'limited'], garlic_rate_limited: ['download', 'limited'],
     console_timeout: ['download', 'no-answer'], decrypt_bad: ['download', 'unreadable'], decrypt_bad_backup: ['download', 'unreadable'], decrypt_failed: ['download', 'unreadable'], download_failed: ['download'], upload_failed: ['send', 'nw']};
-  const errHelp = (code, perm) => { const t = perm ? ['connect', 'permission'] : HELP_ERR[code]; return t ? `<div class="row">${helpLink(...t)}</div>` : ''; };
   // the Help view's group, with the answer open, scrolled to and focused
   function helpGo(group, entry) {
     const d = entry && document.getElementById('help-' + entry), sec = document.getElementById('help-' + group);
@@ -12013,7 +12320,7 @@
   function updRestart() {
     const from = S.state?.version, host = S.state?.console?.host || null;
     api('/api/update/restart', {}).then(() => { S.updWant = null; S.restartDrafts = {sig: S.sig, drafts: S.drafts, slot: S.slot}; S.restarting = {from, host, down: false, at: Date.now()}; renderUpdate(); renderStatus(); })
-      .catch(e => { S.updErr = e.code || 'internal'; S.updWant = null; toast(ERR[e.code] || ERR.internal); updRender(); });
+      .catch(e => { S.updErr = e.code || 'internal'; S.updWant = null; problemToast(e); updRender(); });
   }
   // each state: a version the user chose to install restarts as soon as it is staged and no task runs
   function updFollow(u) {
@@ -12111,6 +12418,14 @@
     for (const box of $$('[data-stall]')) if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
   }
 
+  // a job's error, or one a request ended with (S.localError), as a problem card in the step's job box. The keys make the
+  // card come into view and take focus once, when it first appears, not on every redraw.
+  const pbCtx = (kind, e) => ({kind, os: IS_WIN ? 'win' : '', firmware: fw(S.state?.console?.firmware || ''), perm: /PermissionError/.test(e?.detail || '')});
+  function jobProblem(e, kind, key) {
+    const oe = oeErrHtml(e);                       // an outfit the Outfit editor refused: which one, and the way to it
+    return `<div class="job err pb-job" data-pb-key="${esc(key)}">${problemCard(e, {ctx: pbCtx(kind, e), whyHtml: oe, fixHtml: oe ? oeFixButton(e) : ''})}</div>`;
+  }
+  const oeFixButton = e => oeErrFix(e).replace(/^<div class="row">|<\/div>$/g, '');
   function renderJob() {
     const st = S.state;
     if (!st) return;
@@ -12120,7 +12435,7 @@
       const err = S.localError;
       let html = '';
       if (err) {
-        html = `<div class="job err"><div class="stage">${oeErrHtml(err) || esc(ERR[err.code] || ERR.internal)}</div>${oeErrFix(err)}${signinFix(err.code, kinds[0])}${errHelp(err.code)}${logBlock({log: err.detail ? [{m: err.detail}] : []})}</div>`;
+        html = jobProblem(err, kinds[0], 'local|' + (err.at || ''));
       } else if (kinds.includes(job.kind) && job.status !== 'idle') {
         const stage = STAGE[job.stage] || job.stage || '';
         if (job.status === 'running') {
@@ -12147,12 +12462,7 @@
             ${['waiting_receipts', 'waiting_console', 'pair_waiting_console', 'connecting', 'key_retry', 'key_rate_wait', 'need_power', 'choose_account'].includes(job.stage) ? '<div class="row"><button class="link" data-act="cancel">Cancel</button></div>' : ''}
             ${logBlock(job)}</div>`;
         } else if (job.status === 'error') {
-          const code = job.error?.code || 'internal';
-          const detail = job.error?.detail || '';
-          const perm = /PermissionError/.test(detail);
-          html = `<div class="job err"><div class="stage">${oeErrHtml({...job.error, slot: job.error?.slot || job.slotFile}) || esc(errMessage(job.error))}</div>
-            ${perm ? '<div class="detail">This computer isn’t allowed to use ports 1004 to 1006. On Linux, run sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1004 in a terminal, then try again.</div>' : ''}
-            ${oeErrFix({...job.error, slot: job.error?.slot || job.slotFile})}${signinFix(code, job.kind)}${errHelp(code, perm)}${logBlock(detail && !perm ? {log: [{m: detail}, ...(job.log || [])]} : job)}</div>`;
+          html = jobProblem({...job.error, slot: job.error?.slot || job.slotFile, log: job.log || []}, job.kind, 'job|' + (job.id ?? '') + '|' + (job.error?.code || ''));
         } else if (job.status === 'done') {
           html = `<div class="job ok"><div class="stage">${esc(stage)}</div>${backupNote(job)}</div>`;
         }
@@ -12161,20 +12471,14 @@
         const open = box.querySelector('details')?.open;
         box.innerHTML = html; box.dataset.html = html;
         if (open && box.querySelector('details')) box.querySelector('details').open = true;
+        const k = box.querySelector('[data-pb-key]')?.dataset.pbKey; if (k) pbReveal(box, k);
       }
     }
     renderStall();
   }
 
-  // for an error a sign-in fixes: GarlicSaves refused the sign-in (Sign in again), or there is none yet; kind: the job's
-  // kind or the step's job box, to come back to that step once signed in
-  function signinFix(code, kind) {
-    if (!S.state?.garlic) return '';
-    const back = SIGNIN_BACK[kind] || '';
-    if (['key_disabled', 'garlic_key_disabled'].includes(code)) return `<div class="row"><button class="btn small primary" data-act="signin" data-back="${back}">${ic('sign-in', 1)}Sign in again</button></div>`;
-    if (code === 'not_signed_in') return `<div class="row"><button class="btn small primary" data-act="signin" data-back="${back}">${ic('sign-in', 1)}Sign in to GarlicSaves</button></div>`;
-    return '';
-  }
+  // for an error a sign-in fixes (GarlicSaves refused the sign-in, or there is none yet), the problem card's own button
+  // signs in and comes back to the step (problemOf: key_disabled, not_signed_in, SIGNIN_BACK by the job's kind)
 
   // the stages a job goes through, using the job's own stage names: done, current, to come
   const STAGES = {pair: ['pair_waiting_console', 'pair_reading', 'paired'], download: ['connecting', 'need_power', 'reading_list', 'downloading', 'decrypting', 'ready'],
@@ -12293,7 +12597,8 @@
   // a patch job's error, said for the save that is open: save_autosave_too_big names the Autosave, and when another save
   // is open (its edits were copied to the Autosave, then saved with Save edits to all saves) it says this save's edits
   // fit, and offers to leave the Autosave out (1.51.0)
-  function patchError(err, s, many) {
+  // an edit the save refused (or the Outfit editor's check before saving): a problem card in the bar, next to Save edits
+  function patchError(err, s, many, log = []) {
     const code = err?.code;
     if (tooBig(code) && (err.slot || AUTOSAVE) === AUTOSAVE && s.file !== AUTOSAVE) {
       const auto = slotOf(AUTOSAVE), autoDirty = auto && dirtySlots(S.state).some(x => x.file === AUTOSAVE);
@@ -12302,9 +12607,11 @@
         autoDirty ? `<button class="btn small quiet" data-act="drop-auto">Leave the Autosave out</button>` : ''].filter(Boolean).join('');
       const text = many ? 'Your edits fit this manual save, but the copy to the Autosave doesn’t fit. The Autosave (memory.dat) can hold at most 2,080,000 bytes.'
         : 'This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.';
-      return `<span class="risk danger">${sign('danger')}<span>${esc(text)}</span></span>${buttons ? `<div class="row">${buttons}</div>` : ''}`;
+      return problemCard({...err, log}, {compact: true, ctx: pbCtx('patch', err), title: 'The Autosave would get too big', whyHtml: `<span>${esc(text)}</span>`, fixHtml: buttons,
+        steps: [others > 1 ? 'Save the edits to every save but the Autosave.' : 'Save this manual save on its own.', 'Or leave the Autosave out, or pick fewer items for it.']});
     }
-    return `<span class="risk danger">${sign('danger')}${esc(ERR[code] || ERR.internal)}</span>`;
+    const oe = oeErrHtml({...err, slot: err?.slot || s.file});
+    return problemCard({...err, log}, {compact: true, ctx: pbCtx('patch', err), whyHtml: oe, fixHtml: oe ? oeFixButton({...err, slot: err?.slot || s.file}) : ''});
   }
 
   function renderPending() {
@@ -12431,14 +12738,19 @@
            <button class="btn primary" data-act="go" data-view="send">${ic('send', 1)}Go to send back</button></div>`;
     const review = S.reviewOpen ? `<ul class="review">${list.map(c => `<li><span>${esc(c.label || 'Change')}</span><span>${esc(fmtChange(c.value))} to ${esc(fmtChange(c.newValue))}</span></li>`).join('')}</ul>` : '';
     const job = st.job || {};
-    const jobLine = job.kind === 'patch' && job.status !== 'idle' && !(job.status === 'done' && !isDirty)
-      ? `<div class="job-line">${job.status === 'error' ? `${patchError(job.error, s, job.slotCount > 1)}${signinFix(job.error?.code, 'patch')}${job.error?.detail ? `<div class="detail">${esc(job.error.detail)}</div>` : ''}${logBlock(job)}` : `<span class="pill"><span class="dot ${job.status === 'done' ? 'ok' : 'wait'}"></span>${esc(STAGE[job.stage] || job.stage)}</span>${job.slotCount > 1 && job.slotIndex ? ` <small>Save ${job.slotIndex} of ${job.slotCount}</small>` : ''}`}</div>` : '';
+    const gate = S.localError && (/^save_/.test(S.localError.code) || S.localError.part) ? S.localError : null;     // the Outfit editor's check stopped it
+    const jobLine = gate ? `<div class="job-line pb-line" data-pb-key="${esc('gate|' + (gate.at || ''))}">${patchError(gate, s, false)}</div>`
+      : job.kind === 'patch' && job.status !== 'idle' && !(job.status === 'done' && !isDirty)
+      ? `<div class="job-line${job.status === 'error' ? ' pb-line" data-pb-key="' + esc('job|' + (job.id ?? '') + '|' + (job.error?.code || '')) : ''}">${job.status === 'error' ? patchError(job.error, s, job.slotCount > 1, job.log || []) : `<span class="pill"><span class="dot ${job.status === 'done' ? 'ok' : 'wait'}"></span>${esc(STAGE[job.stage] || job.stage)}</span>${job.slotCount > 1 && job.slotIndex ? ` <small>Save ${job.slotIndex} of ${job.slotCount}</small>` : ''}`}</div>` : '';
     const z = isDirty && s.file === AUTOSAVE ? editSize(s.file) : null;
     const big = job.kind === 'patch' && job.status === 'error' && tooBig(job.error?.code) ? (s.file === AUTOSAVE ? autosaveNote(s.file) : '')
       : z?.limit && z.add && z.size > z.limit ? `<div class="job-line"><span class="risk danger">${sign('danger')}${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take.`)}</span></div>${autosaveNote(s.file)}` : '';
     const auto = s.file === AUTOSAVE && !st.localEdit && !big ? autosaveWarn('save') : '';     // 1.52.0: edits to it are easy to lose
     const full = html + jobLine + big + auto + (S.copyOpen ? copyPanel(st, s) : '') + review;
-    if (pendingEl.dataset.html !== full) { pendingEl.innerHTML = full; pendingEl.dataset.html = full; }
+    if (pendingEl.dataset.html !== full) {
+      pendingEl.innerHTML = full; pendingEl.dataset.html = full;
+      const k = pendingEl.querySelector('[data-pb-key]')?.dataset.pbKey; if (k) requestAnimationFrame(() => pbReveal(pendingEl, k));
+    }
     const rising = pendingEl.hidden || pendingEl.classList.contains('is-leaving');
     pendingEl.classList.remove('is-leaving');
     pendingEl.hidden = false;
@@ -12545,6 +12857,26 @@
     if (row && !e.target.closest('a, button, input, select, label, textarea') && W3.viewer) { w3dPick(row.dataset.w3dRow); return; }
     if (!b || b.disabled) return;
     const a = b.dataset.act;
+    if (a === 'pb-close') {                     // a problem card's Close: a toast hides, a card next to a control goes
+      if (toastEl.contains(b)) { toastEl.classList.remove('show'); toastEl.setAttribute('role', 'status'); toastEl.setAttribute('aria-live', 'polite'); toastEl.removeAttribute('aria-label'); }
+      else b.closest('.pb-near')?.remove();
+      return;
+    }
+    if (a === 'pb-copy') {                      // Show details: the details, with the version and system, for a report
+      const pre = b.closest('.pb-raw')?.querySelector('pre'), card = b.closest('.pb-card');
+      const text = [`Save Garage ${S.state?.version || PAGE_VERSION || ''}`.trim(), navigator.userAgentData?.platform || navigator.platform || '',
+        card ? 'Problem: ' + card.dataset.pb : '', pre?.textContent || ''].filter(Boolean).join('\n');
+      const done = () => { b.innerHTML = `${ic('check')}${esc(T('Copied.'))}`; };
+      const select = () => { const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        try { if (document.execCommand('copy')) done(); } catch { /* left selected */ } };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, select); else select();
+      return;
+    }
+    if (a === 'pb-go') {                        // a problem card's fix that opens a place: a step, a section, a Help answer
+      let go = null; try { go = JSON.parse(b.dataset.go); } catch { /* not one */ }
+      if (go) { if (toastEl.contains(b)) toastEl.classList.remove('show'); findGo(go); }
+      return;
+    }
     if (a === 'deleted') { S.deleted = b.checked; const up = $('[data-act="upload"]'); if (up) up.disabled = !((S.deleted || S.overwrite) && !running()); return; }
     if (a === 'pick-exp') {
       compExpSet(S.slot, b.checked);
@@ -12556,14 +12888,14 @@
     if (a === 'backup-service') {               // saved in data/config.json as backupService (false only)
       const on = b.checked;
       api('/api/backup/settings', {on}).then(v => { if (S.state) S.state.backupService = v; })
-        .catch(e => { b.checked = !on; toast(ERR[e.code] || ERR.internal); }).finally(() => { S.mainKey = ''; renderMain(); });
+        .catch(e => { b.checked = !on; problemToast(e, {title: PB_SETTING}); }).finally(() => { S.mainKey = ''; renderMain(); });
       return;
     }
     if (a === 'update-auto') {                  // saved in data/config.json as autoUpdate
       const on = b.checked;
       S.updAuto = on;
       api('/api/update/settings', {auto: on}).then(u => { if (S.state) S.state.update = u; })
-        .catch(e => toast(ERR[e.code] || ERR.internal)).finally(() => { S.updAuto = null; renderUpdate(); updRender(); });
+        .catch(e => problemToast(e, {title: PB_SETTING})).finally(() => { S.updAuto = null; renderUpdate(); updRender(); });
       return;
     }
     if (a === 'tip') {                          // a link to savegarage.dev: it opens in the browser as it is
@@ -12664,7 +12996,7 @@
             <button class="save" type="button" data-act="backup-slot" data-id="${esc(id)}" data-name="${esc(name)}"><span class="k">${slotLabel(name)}</span>
               <span class="t" data-no-i18n>${esc(slots[name] ? missionName({subtitle: slots[name]}) : name)}</span></button>`).join('')}</div>`
           : '<p class="note">There are no decrypted saves in this download.</p>';
-      }).catch(e => { if (box.isConnected) box.innerHTML = `<div class="callout danger" role="alert">${esc(ERR[e.code] || ERR.internal)}</div>`; });
+      }).catch(e => { if (box.isConnected) box.innerHTML = problemCard(e, {level: 3}); });
       return;
     }
     if (a === 'backup-slot') { openLocalSave('/api/open-backup-slot', {backup: b.dataset.id, name: b.dataset.name}); return; }
@@ -13412,7 +13744,7 @@
         toast(!copied ? 'Nothing to copy: those saves already have these edits, or don’t have what they change.'
           : (copied === 1 ? 'Copied to 1 save.' : `Copied to ${copied} saves.`) + leftOut);
         renderPending(); renderCounts();
-      }).catch(e => { S.copyBusy = false; renderPending(); toast(ERR[e.code] || ERR.internal); });
+      }).catch(e => { S.copyBusy = false; renderPending(); problemToast(e); });
       return;
     }
     if (a === 'save-all') {
@@ -13506,7 +13838,7 @@
   $('#quit').addEventListener('click', () => {
     if (!confirm(T('Quit Save Garage? Edits you haven\u2019t saved here are lost.'))) return;
     api('/api/quit', {}).then(() => { document.body.innerHTML = '<main id="main"><section class="title-card"><h1>Save Garage has closed</h1><p>You can close this tab.</p></section></main>'; })
-      .catch(e => toast(ERR[e.code] || ERR.internal));
+      .catch(e => problemToast(e));
   });
 
   let oeTimer = 0;                                 // the Outfit editor's catalogue search, as you type (keeps the caret)
@@ -13714,7 +14046,7 @@
     }
     if (el.dataset.pairRemember !== undefined && el.type === 'checkbox') {
       const on = el.checked;
-      api('/api/pair/settings', {remember: on}).then(onState).catch(err => { el.checked = !on; toast(ERR[err.code] || ERR.internal); });
+      api('/api/pair/settings', {remember: on}).then(onState).catch(err => { el.checked = !on; problemToast(err, {title: PB_SETTING}); });
       return;
     }
     if (el.dataset.gpSel !== undefined) gpSelect(el);
@@ -13761,7 +14093,7 @@
     if (f.dataset.form !== 'ip') return;
     e.preventDefault();
     const host = $('#ip').value.trim();
-    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) { S.localError = {code: 'console_not_found', detail: ''}; renderJob(); return; }
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) { S.localError = {code: 'console_not_found', detail: '', at: Date.now()}; renderJob(); return; }
     act('/api/console', {host}, st => { S.manualView = null; onState(st); autoPackReturn(st); });
   });
 

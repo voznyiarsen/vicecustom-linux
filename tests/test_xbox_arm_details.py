@@ -91,7 +91,12 @@ class Page(unittest.TestCase):
         self.assertIn('j.error?.detail', body)
         self.assertIn('j.log', body)
         self.assertIn('<summary>Show details</summary>', body)
-        self.assertEqual(self.JS.count('${errorDetails()}'), 2)       # under the send step's error and the other steps'
+        # 1.53.0: the errors are the page's problem cards (their own Show details, with the job's detail and log);
+        # errorDetails stays for a page without window.SGProblem
+        self.assertIn("{code:j.error?.code||'xbox_cloud_failed',detail:j.error?.detail,log:j.log||[]}", self.JS)
+        self.assertEqual(self.JS.count('${errorDetails()}'), 1)
+        self.assertIn('${problemHtml()||problemHtml(', self.JS)          # under the send step's error
+        self.assertIn('problem || `<p class="sgxb-message"', self.JS)    # and the other steps'
 
     def test_show_details_is_a_button(self):
         css = (ROOT / 'ui' / 'styles.css').read_text('utf-8')

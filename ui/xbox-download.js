@@ -12,6 +12,7 @@
   const T = s => window.SGI18N?.tr(s) ?? s;
   const ic = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   let step = 'connect', bridge, state = {}, revision = '', message = '', understood = false;
+  let failure = null;   // 1.53.0: what failed, as {code, detail, log}, for the page's problem card (window.SGProblem)
   let requestPending = false, leaving = false;
   // Open a save from this computer (1.52.0, Pilliwinx): what /api/platform/inspect said of the file, folder or zip
   // (info), the save of it to use (save), the slot of this account to replace (container), and the read in progress
@@ -29,7 +30,7 @@
     if(next==='platform') {window.SGPlatformChoice.selectPlatform(null);return;}
     if(!steps.some(s=>s[0]===next)) return;
     if(next!=='connect'&&!understood) next='connect';
-    step=next; message=''; bridge?.refresh();
+    step=next; message='';failure=null; bridge?.refresh();
     if(next==='edit'&&cloud().batch&&cloud().keys&&!cloud().editorActive&&!busy()) perform('editor');
   }
   function renderStatus(el) {
@@ -75,7 +76,7 @@
     const chosen=ok.find(x=>x.id===place.save);
     const label=x=>[x.title||x.name||x.slot||x.path||'',x.slot||'',x.percent==null?'':x.percent+'%'].filter(Boolean).join(' · ');
     const found = place.busy ? `<p class="sgxb-status">${ic('spinner')}Reading the file…</p>`
-      : place.error ? `<p class="sgxb-status sgxb-status--error" role="alert">${ic('danger')}${esc(place.error)}</p>`
+      : place.error ? problemHtml(place.fail||{code:'xbox_cloud_failed',detail:place.error},3)
       : info ? `${fact('File:',info.fileName)}${ok.length>1?`<label for="xbox-place-save">Save to put on your Xbox</label><select id="xbox-place-save">${ok.map(x=>`<option value="${x.id}" ${x.id===place.save?'selected':''}>${esc(label(x))}</option>`).join('')}</select>`:chosen?fact('Save to put on your Xbox:',label(chosen)):''}` : '';
     return `<div class="panel sgxb-place"><h2>Open a save from this computer</h2>
       <p>Someone else’s save, or your own from another platform: a file, the folder holding Save Game Data and Save Game Header, or a zip.</p>
@@ -112,7 +113,7 @@
     const sending = busy() && (requestPending || /^xbox-(upload|restore)$/.test(job.kind||''));
     const status = sending ? `<p class="sgxb-status">${ic('spinner')}Sending to Xbox…</p>`
       : t?.status==='verified' ? `<p class="sgxb-status sgxb-status--done">${ic('check-circle')}${t.restore?'Restored and checked: the cloud has your saves from before the send.':'Sent and checked: the cloud has your edited saves. Start GTA VI on the Xbox to load them.'}</p>`
-      : t?.status==='error' || message ? `<p class="sgxb-status sgxb-status--error" role="alert">${ic('danger')}${esc(errorText())}</p>${errorDetails()}${c.canRestore?'<p>If anything was written, Restore backup puts back the saves from before this send.</p>':''}`
+      : t?.status==='error' || message ? `${problemHtml()||problemHtml({code:'xbox_cloud_failed'})}${c.canRestore?'<p>If anything was written, Restore backup puts back the saves from before this send.</p>':''}`
       : `<p class="sgxb-status">Nothing sent yet.</p>`;
     return `<section class="title-card"><span class="chip">Step 6 of 6</span><h1>Send back to Xbox</h1>
       <p>Save Garage checks that the cloud saves haven’t changed since your download, keeps a fresh backup, replaces only the saves you edited, then reads them back to check them.</p></section>
@@ -147,6 +148,17 @@
     const lines=[j.error?.detail,...(j.log||[]).map(l=>l.m)].filter(Boolean);
     return lines.length?`<details class="log"><summary>Show details</summary><pre tabindex="0" data-no-i18n>${esc(lines.join('\n'))}</pre></details>`:'';
   }
+  // 1.53.0: an error is the page's problem card (window.SGProblem, ui/app.js): what went wrong, why, how to fix it, and
+  // Show details with Copy details; this flow's own words for a code are its Why
+  const fail = e => ({code: e?.code || 'xbox_cloud_failed', detail: e?.detail || (e?.code ? '' : e?.message || ''), log: e?.log || []});
+  function problemHtml(err, level=2) {
+    const j=state.job, P=window.SGProblem;
+    const jobErr = j?.kind?.startsWith('xbox-')&&j.status==='error' ? {code:j.error?.code||'xbox_cloud_failed',detail:j.error?.detail,log:j.log||[]} : null;
+    const e = err || failure || jobErr || (message && step==='send' ? {code:'xbox_cloud_failed',detail:message} : null);
+    if(!e)return '';
+    if(!P)return `<p class="sgxb-status sgxb-status--error" role="alert">${ic('danger')}${esc(errors[e.code]||message||errors.xbox_cloud_failed)}</p>${errorDetails()}`;
+    return P.card(e,{level,ctx:{kind:'xbox',errText:c=>errors[c]||bridge?.errText?.(c)||(c==='xbox_cloud_failed'&&message)||errors.xbox_cloud_failed}});
+  }
   function errorText() {
     if(message)return message;
     const j=state.job;
@@ -157,7 +169,8 @@
     const key=[step,revision,understood,requestPending,message,JSON.stringify(place)].join('|');
     if(main.dataset.xboxKey!==key || !main.querySelector('[data-sgxb-screen]')) {
       main.dataset.xboxKey=key;
-      const note = step==='send'||step==='connect' ? '' : `<p class="sgxb-message" role="status">${esc(errorText()||(busy()?'Working…':''))}</p>${errorDetails()}`;
+      const problem = step==='send'||step==='connect' ? '' : problemHtml();
+      const note = step==='send'||step==='connect' ? '' : problem || `<p class="sgxb-message" role="status">${esc(errorText()||(busy()?'Working…':''))}</p>`;
       main.innerHTML=`<div class="sgxb-page" data-sgxb-screen="${step}">${navMarkup()}${pageBody()}${step==='operations'&&cloud().batch?placePanel():''}${note}</div>`;
     }
   }
@@ -167,7 +180,7 @@
     if(action==='next'){if(understood)go('signin');return;}
     if(['upload','send-edits'].includes(action)){await send(false);return;}
     if(action==='restore'){await send(true);return;}
-    requestPending=true;message='';bridge.refresh();
+    requestPending=true;message='';failure=null;bridge.refresh();
     try {
       if(action==='keys'){await bridge.request('/api/xbox/keys',{fetch:true});return;}
       let body={};
@@ -182,19 +195,19 @@
         if(action==='confirm'&&step===origin)go('download');
         if(action==='editor'&&step===origin)go('edit');
       }
-    } catch(e){message=errors[e.code]||e.message||errors.xbox_cloud_failed;}
+    } catch(e){message=errors[e.code]||e.message||errors.xbox_cloud_failed;failure=fail(e);}
     finally{requestPending=false;bridge.refresh();}
   }
   // a file, or a folder made into one zip as the PS5 flow does (bridge.zipFolder): kept and read by /api/platform/inspect
   async function placeOpen(blob, name) {
     if(busy()||place.busy)return;
-    place={container:place.container,busy:true};message='';bridge.refresh();
+    place={container:place.container,busy:true};message='';failure=null;bridge.refresh();
     try {
       if(!blob||!blob.size)throw Object.assign(new Error(''),{code:'platform_no_saves'});
       const info=await bridge.request('/api/platform/inspect?'+new URLSearchParams({name}),blob);
       if(!info.supported)throw Object.assign(new Error(''),{code:info.why||'platform_no_saves'});
       place={container:place.container,info};
-    } catch(e){place={container:place.container,error:errText(e)};}
+    } catch(e){place={container:place.container,error:errText(e),fail:fail(e)};}
     bridge.refresh();
   }
   async function placeFolder(files) {
@@ -202,19 +215,19 @@
     place={container:place.container,busy:true};bridge.refresh();
     const got=await bridge.zipFolder([...files]);
     place={container:place.container};
-    if(got.error){place.error=errText({code:got.error});bridge.refresh();return;}
+    if(got.error){place.error=errText({code:got.error});place.fail={code:got.error};bridge.refresh();return;}
     placeOpen(got.zip,got.name);
   }
   async function placeSave() {
     const c=cloud(), target=(c.saves||[]).find(s=>s.container===place.container);
     if(!place.info||place.save==null||!target||busy())return;
     if(!window.confirm(T('This slot will be replaced:')+' '+(target.title||target.slot)+' · '+target.slot+'\n\n'+T('The save there is replaced when you choose Send to Xbox. Your download stays as it was, and Send to Xbox downloads a fresh backup first, so Restore backup can put the old save back.')))return;
-    requestPending=true;message='';bridge.refresh();
+    requestPending=true;message='';failure=null;bridge.refresh();
     try {
       const out=await bridge.request('/api/xbox-cloud/place',{upload:place.info.id,save:place.save,container:target.container});
       await waitJob(out.job);
       place={container:place.container};message='The save is in the slot. Choose Send to Xbox to put it on your Xbox.';
-    } catch(e){message=errText(e);}
+    } catch(e){message=errText(e);failure=fail(e);}
     finally{requestPending=false;bridge.refresh();}
   }
   // a code's text: the Xbox flow's own, else the page's (bridge.errText: the platform and file errors of Open a save)
@@ -225,20 +238,20 @@
       const st=await bridge.request('/api/state');update(st);
       if(st.job.id!==id)throw new Error('The operation changed. Check its result before retrying.');
       if(st.job.status==='running')continue;
-      if(st.job.status!=='done'){const e=new Error(errors[st.job.error?.code]||errors.xbox_cloud_failed);e.code=st.job.error?.code;throw e;}
+      if(st.job.status!=='done'){const e=new Error(errors[st.job.error?.code]||errors.xbox_cloud_failed);e.code=st.job.error?.code;e.detail=st.job.error?.detail;e.log=st.job.log;throw e;}
       return;
     }
   }
   async function send(restore) {
     if(busy())return;
     if(!window.confirm(T(UPLOAD_WARNING)+'\n\n'+T(CONFIRM_EXTRA)))return;
-    message='';step='send';
+    message='';failure=null;step='send';
     requestPending=true;bridge.refresh();
     try {
       if(!restore&&cloud().editorActive)await bridge.save();
       const out=await bridge.request('/api/xbox-cloud/'+(restore?'restore':'upload'),{confirmed:true});
       await waitJob(out.job);
-    } catch(e){message=errors[e.code]||e.message;}
+    } catch(e){message=errors[e.code]||e.message;failure=fail(e);}
     finally{requestPending=false;bridge.refresh();}
   }
   const errors={

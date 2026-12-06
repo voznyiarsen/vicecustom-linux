@@ -229,8 +229,10 @@ class PageWords(unittest.TestCase):
         self.assertNotIn("o.state === 'has' ? 'Already", self.app)
 
     def test_a_refused_outfit_says_which_and_opens_it(self):
-        self.assertIn('${oeErrHtml(err) || esc(ERR[err.code] || ERR.internal)}', self.app)
-        self.assertIn("oeErrHtml({...job.error, slot: job.error?.slot || job.slotFile}) || esc(errMessage(job.error))", self.app)
+        # 1.53.0: the refusal is a problem card, its Why the outfit's own words and its fix the way to it
+        self.assertIn("const oe = oeErrHtml(e);", self.app)
+        self.assertIn("whyHtml: oe, fixHtml: oe ? oeFixButton(e) : ''", self.app)
+        self.assertIn("jobProblem({...job.error, slot: job.error?.slot || job.slotFile", self.app)
         self.assertIn('data-act="oe-goto"', self.app)
         self.assertIn("if (a === 'oe-goto') {", self.app)
         self.assertIn("if (d.outfitEditor && !checked) {", self.app)            # the editor's check before Save edits

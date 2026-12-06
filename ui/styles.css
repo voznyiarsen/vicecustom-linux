@@ -3579,3 +3579,75 @@ details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); 
 .edit-nav .en-save .saved { white-space: nowrap; }
 @media (max-width: 600px) { .edit-nav .en-save .saved { display: none; } }
 .edit-local { margin: calc(-1 * var(--sg-space-4)) 0 var(--sg-space-7); }
+
+/* ================================================================ problem cards (1.53.0, pb-)
+   One look for every error (ui/app.js problemCard): a red (failed) or amber (needs you first) edge and sign, a one-line
+   title, "Why this happened", "How to fix it" as numbered steps, the fix as a button, and Show details with Copy details.
+   Calm on purpose: one tint, one edge, plain text sizes; nothing blinks. Kept in this one block to ease merging. */
+.pb-card {
+  --pb-edge: var(--sg-sign-red); --pb-ink: var(--sg-sign-red-text); --pb-line: rgb(243 65 60 / .42); --pb-tint: rgb(243 65 60 / .07);
+  position: relative; display: grid; gap: var(--sg-space-4); padding: var(--sg-space-5); padding-inline-start: calc(var(--sg-space-5) + 4px);
+  border-radius: var(--sg-radius-lg); border: 1px solid var(--pb-line); background: linear-gradient(var(--pb-tint), var(--pb-tint)), var(--sg-surface-1);
+  box-shadow: var(--sg-elev-1); color: var(--sg-text-1); font: var(--sg-text-weight) var(--sg-text-body)/var(--sg-leading-body) var(--sg-font-text);
+  max-width: 46rem; scroll-margin: calc(var(--sg-space-7) + 3rem) 0 calc(var(--bar-h, 0px) + var(--sg-space-5));
+}
+.pb-card::before { content: ""; position: absolute; inset-block: -1px; inset-inline-start: -1px; width: 5px; border-start-start-radius: var(--sg-radius-lg); border-end-start-radius: var(--sg-radius-lg); background: var(--pb-edge); }
+.pb-card.pb-warn { --pb-edge: var(--sg-sign-yellow); --pb-ink: var(--sg-sign-yellow-text); --pb-line: rgb(246 215 50 / .38); --pb-tint: rgb(246 215 50 / .055); }
+.pb-card:focus { outline: none; }
+.pb-card:focus-visible, .pb-card.pb-arrive { outline: 2px solid var(--sg-focus); outline-offset: 3px; }
+.pb-say { display: grid; gap: var(--sg-space-3); }
+.pb-head { display: flex; align-items: flex-start; gap: var(--sg-space-3); }
+.pb-sign { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-top: .05rem; }
+.pb-sign svg { width: 1.75rem; height: 1.75rem; }
+.pb-card .pb-title { margin: 0; font: var(--sg-text-weight-strong) 1.1875rem/1.35 var(--sg-font-text); letter-spacing: 0; color: var(--sg-text-1); text-wrap: pretty; }
+.pb-label { display: block; margin-bottom: .2rem; color: var(--pb-ink); font: var(--sg-text-weight-strong) var(--sg-text-small)/1.4 var(--sg-font-text); }
+.pb-why p { margin: 0; max-width: var(--sg-measure); color: var(--sg-text-2); }
+.pb-why, .pb-fix { padding-inline-start: calc(1.75rem + var(--sg-space-3)); }
+.pb-steps { counter-reset: pb; list-style: none; margin: .35rem 0 0; padding: 0; display: grid; gap: var(--sg-space-3); max-width: var(--sg-measure); }
+.pb-steps li { counter-increment: pb; display: grid; grid-template-columns: 1.75rem 1fr; gap: .15rem var(--sg-space-3); align-items: start; }
+.pb-steps li::before {
+  content: counter(pb); grid-row: 1 / span 2; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  border: 2px solid var(--sg-line-control); color: var(--sg-text-1); font: var(--sg-text-weight-strong) .875rem/1 var(--sg-font-text); font-variant-numeric: tabular-nums;
+}
+.pb-steps li > * { grid-column: 2; }
+.pb-step { padding-top: .1rem; }
+.pb-sub { display: block; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+code.pb-sub { width: fit-content; max-width: 100%; margin-top: .3rem; padding: .35rem .6rem; border-radius: var(--sg-radius-sm); background: var(--sg-surface-sunken); color: var(--sg-text-1);
+  font: 500 var(--sg-text-small)/1.4 var(--sg-font-mono); overflow-wrap: anywhere; user-select: all; }
+.pb-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-3); padding-inline-start: calc(1.75rem + var(--sg-space-3)); }
+.pb-acts > .row { margin: 0; }
+.pb-acts .help-link { font-size: var(--sg-text-small); }
+.pb-card details.pb-details { margin: 0; padding-inline-start: calc(1.75rem + var(--sg-space-3)); }
+.pb-raw { display: grid; gap: var(--sg-space-2); margin-top: var(--sg-space-2); }
+.pb-raw pre { margin: 0; max-height: 14rem; overflow: auto; padding: var(--sg-space-3); border-radius: var(--sg-radius-md); background: var(--sg-surface-sunken); border: 1px solid var(--sg-line-1);
+  color: var(--sg-text-2); font: 400 .8125rem/1.5 var(--sg-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pb-raw pre:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.pb-raw .btn { justify-self: start; }
+/* where cards sit: a step's job box (the card is the box), next to a control, the bar at the bottom, the toast corner */
+.job.pb-job { padding: 0; border: 0; background: none; box-shadow: none; }
+.pb-host, .pb-near { margin-block: var(--sg-space-4); }
+.pb-near:first-child { margin-top: 0; }
+[data-fw-check] > .pb-card + .pb-card, [data-fw-check] > .pb-card + .callout, [data-fw-check] > .callout + .pb-card { margin-top: var(--sg-space-3); }
+.pb-compact { gap: var(--sg-space-3); padding: var(--sg-space-4); padding-inline-start: calc(var(--sg-space-4) + 4px); }
+.pb-compact .pb-title { font-size: var(--sg-text-body); }
+.pb-compact .pb-steps { gap: var(--sg-space-2); }
+.pb-compact .pb-sign, .pb-compact .pb-sign svg { width: 1.375rem; height: 1.375rem; }
+.pb-compact .pb-why, .pb-compact .pb-fix, .pb-compact .pb-acts, .pb-compact details.pb-details { padding-inline-start: calc(1.375rem + var(--sg-space-3)); }
+.pending .pb-line { display: block; }
+.pending .pb-card { max-width: 56rem; max-height: min(46vh, 24rem); overflow-y: auto; box-shadow: none; }
+.toast.pb-toast { display: block; padding: 0; max-width: min(30rem, 100vw - 2 * var(--sg-space-4)); background: none; border: 0; box-shadow: none; }
+.toast.pb-toast .pb-card { max-height: min(70vh, 32rem); overflow-y: auto; background: linear-gradient(var(--pb-tint), var(--pb-tint)), var(--sg-surface-2); box-shadow: var(--sg-elev-3); }
+@media (prefers-reduced-motion: no-preference) {
+  .pb-card.pb-arrive { animation: pb-arrive 1.6s var(--sg-ease-out) both; }
+  @keyframes pb-arrive { from { box-shadow: 0 0 0 6px rgb(255 104 155 / .35), var(--sg-elev-1); } to { box-shadow: 0 0 0 0 rgb(255 104 155 / 0), var(--sg-elev-1); } }
+}
+@media (max-width: 600px) {
+  .pb-card { padding: var(--sg-space-4); padding-inline-start: calc(var(--sg-space-4) + 4px); }
+  .pb-why, .pb-fix, .pb-acts, .pb-card details.pb-details { padding-inline-start: 0; }
+  .pb-acts { flex-direction: column; align-items: stretch; }
+  .pb-acts .btn { min-height: 44px; justify-content: center; }
+  .pb-acts .help-link { align-self: flex-start; min-height: 44px; }
+  .toast.pb-toast { inset-inline: var(--sg-space-3); max-width: none; }
+}
+@media (forced-colors: active) { .pb-card { border: 2px solid CanvasText; } .pb-card::before { background: Highlight; } .pb-steps li::before { border-color: CanvasText; } }
+.pb-card details.log > summary::before { content: none; }
