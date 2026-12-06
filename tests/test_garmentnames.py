@@ -30,7 +30,8 @@ PIECES = sorted({g for o in D.OUTFITS for g, _ in o['kits']})
 SRC = ('game', 'tested', 'shop', 'name', 'costume', 'search', 'kind')
 # the only places that may read the table, all of them views for the page
 READERS = {'items.py': {'catalog'}, 'equip.py': {'resolve'}, 'outfiteditor.py': {'component'}, 'garments.py': {'build'},
-           'hideoutwatches.py': {'read'}}     # 1.51.0: the watch names the hideout watch repair shows
+           'hideoutwatches.py': {'read'},     # 1.51.0: the watch names the hideout watch repair shows
+           'garmentnames_i18n.py': {'names', 'coverage'}}   # 1.52.0: the names in the page's other languages
 
 
 class Coverage(unittest.TestCase):
@@ -153,7 +154,8 @@ class DisplayOnly(unittest.TestCase):
             imported = any(isinstance(n, (ast.Import, ast.ImportFrom)) and 'garmentnames' in
                            ([a.name for a in n.names] + [getattr(n, 'module', None) or '']) for n in ast.walk(tree))
             if not imported:
-                self.assertNotIn('garmentnames', path.read_text('utf-8').split('"""', 2)[-1], path.name)
+                rest = path.read_text('utf-8').split('"""', 2)[-1]
+                self.assertNotRegex(rest, r'garmentnames(?!_i18n)', path.name)   # garmentnames_i18n: its own test
                 continue
             self.assertIn(path.name, READERS, path.name + ' imports garmentnames')
             uses = []

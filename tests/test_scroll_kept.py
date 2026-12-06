@@ -12,7 +12,7 @@ CSS = (pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'styles.css').rea
 
 class ScrollKept(unittest.TestCase):
     def test_render_keeps_the_panels_scroll(self):
-        self.assertIn('const scroll = window.scrollY, inner = keepScrolls();', APP)
+        self.assertIn('const scroll = window.scrollY, inner = keepScrolls(), picker = ', APP)
         self.assertIn('if (!newView) inner();', APP)
         self.assertIn('function keepScrolls() {', APP)
 
@@ -23,6 +23,17 @@ class ScrollKept(unittest.TestCase):
 
     def test_the_picker_hands_the_wheel_on_to_the_page(self):
         self.assertNotIn('.w3e-picker-body { max-height: calc(100vh - var(--bar-h, 0px) - 2rem); overflow: auto; overscroll-behavior: contain;', CSS)
+
+    def test_the_picker_is_kept_not_drawn_again(self):
+        # 1.52.0, pxapxo: "scrolling through the images list of items glitches, it teleports back up". Chrome's scroll
+        # anchoring pulled the list up by a row as it scrolled, and each try-on replaced every tile. The list has no
+        # anchoring, the drawing patches the picker in place (morph, keepPicker) and the tiles keep their order.
+        self.assertIn('overflow-anchor: none', CSS.split('.w3e-picker-body { max-height: calc(100vh', 1)[1].split('}', 1)[0])
+        self.assertIn('function morph(a, b) {', APP)
+        self.assertIn('function keepPicker(newView) {', APP)
+        self.assertIn('const kept = picker ? picker() : false;', APP)
+        self.assertIn('data-key="${esc(x.model)}"', APP)
+        self.assertIn("W3E.order = {key: listKey, at: new Map(tiles.map((k, i) => [k.x.model, i]))};", APP)
 
 
 if __name__ == '__main__':

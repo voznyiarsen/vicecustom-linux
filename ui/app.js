@@ -808,6 +808,56 @@
     if (!v || !main.contains(v) || e.ctrlKey || v.matches(':focus-visible')) return;
     e.stopPropagation();                         // before the viewer's own listener (OrbitControls), without preventDefault
   }, {capture: true, passive: true});
+  // Patches the element a (on the page) to look like b (just drawn), keeping a's elements where they are the same: their
+  // pictures stay loaded, their focus and their scroll stay. Children with data-key are matched by it (they may move),
+  // the others by place. An open <details> stays open. Text boxes keep what is typed in them.
+  function morph(a, b) {
+    const key = n => (n.nodeType === 1 ? n.getAttribute('data-key') : null);
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || key(a) !== key(b)) { a.replaceWith(b); return; }
+    if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    for (const {name} of [...a.attributes]) if (!b.hasAttribute(name) && !(name === 'open' && a.tagName === 'DETAILS')) a.removeAttribute(name);
+    for (const {name, value} of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    if (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT') {
+      if (a !== document.activeElement && a.value !== b.value) a.value = b.value;
+      if (a.tagName !== 'SELECT') return;
+    }
+    const keyed = new Map();
+    for (const n of a.childNodes) if (key(n) != null) keyed.set(key(n), n);
+    const kids = [...b.childNodes];
+    kids.forEach((nb, i) => {
+      const ref = a.childNodes[i] || null, k = key(nb);
+      const na = k != null ? keyed.get(k) : ref && key(ref) == null && ref.nodeName === nb.nodeName ? ref : null;
+      if (k != null) keyed.delete(k);
+      if (!na) { a.insertBefore(nb, ref); return; }
+      if (na !== ref) a.insertBefore(na, ref);
+      morph(na, nb);
+    });
+    while (a.childNodes.length > kids.length) a.lastChild.remove();
+  }
+  // The wardrobe editor's clothes picker is kept from one drawing to the next (renderMain): the new drawing's picker is
+  // patched into the one on the page. A full drawing used to replace its every tile, after each try-on and again after
+  // the automatic check, so the list lost its place, its pictures loaded again and focus jumped ("scrolling the images
+  // list teleports back up", 1.52.0). Returns the function that puts it back, or null.
+  function keepPicker(newView) {
+    const old = !newView && main.querySelector('.w3e-picker[data-keep]');
+    if (!old) return null;
+    const body = old.querySelector('.w3e-picker-body'), y = body?.scrollTop || 0, f = old.contains(document.activeElement) ? document.activeElement : null;
+    const caret = f && 'selectionStart' in f ? [f.selectionStart, f.selectionEnd] : null;
+    return () => {
+      const now = main.querySelector('.w3e-picker[data-keep]');
+      if (!now || now.dataset.keep !== old.dataset.keep) return false;
+      now.replaceWith(old);
+      morph(old, now);
+      if (body?.isConnected) body.scrollTop = y;
+      if (f?.isConnected) { f.focus({preventScroll: true}); if (caret) try { f.setSelectionRange(...caret); } catch { /* not a text box */ } }
+      return true;
+    };
+  }
+  // a picker drawn new (back from another tab, say) goes back to where its list was, when it is the same list
+  function pickerBack() {
+    const p = main.querySelector('.w3e-picker[data-keep]'), body = p?.querySelector('.w3e-picker-body');
+    if (body && W3E.top && W3E.top.list === p.dataset.list) body.scrollTop = W3E.top.y;
+  }
   function renderMain() {
     const st = S.state;
     const view = viewFor(st);
@@ -829,7 +879,7 @@
     const newView = view !== S.shownView;
     const had = main.contains(document.activeElement) && document.activeElement !== main ? focusKey(document.activeElement) : null;
     S.mainKey = key; S.shownView = view;
-    const scroll = window.scrollY, inner = keepScrolls();
+    const scroll = window.scrollY, inner = keepScrolls(), picker = view === 'edit' ? keepPicker(newView) : null;
     main.innerHTML = (xboxUI() && view === 'edit' ? window.SGXboxFlow.editorNav() : '') + ({connect: viewConnect, signin: viewSignin, pair: viewPair, download: viewDownload, edit: viewEdit, send: viewSend, credits: viewCredits, help: viewHelp, usage: viewUsage})[view]();
     if (xboxUI() && view === 'edit') main.insertAdjacentHTML('beforeend', window.SGXboxFlow.editorSend());
     const recent = main.querySelector('[data-local-recent]');
@@ -847,9 +897,11 @@
     if (view === 'edit') {                       // the save chosen stays in view in its row, which scrolls sideways on phones
       afterEdit(); main.querySelector('.saves .save[aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'}); window.scrollTo(0, scroll);
     }
+    const kept = picker ? picker() : false;      // the clothes picker: the same elements, patched (keepPicker)
     if (!newView) inner();                       // the panels that scroll on their own (the Wardrobe's clothes picker) stay where they were
+    if (!kept) pickerBack();
     if (S.refocus) { main.querySelector('.round[aria-selected="true"]')?.focus({preventScroll: true}); S.refocus = false; }   // keyboard: stay on the section buttons
-    else if (had && !newView) { try { main.querySelector(had)?.focus({preventScroll: true}); } catch { /* not a selector */ } }
+    else if (had && !newView && !(kept && main.querySelector('.w3e-picker')?.contains(document.activeElement))) { try { main.querySelector(had)?.focus({preventScroll: true}); } catch { /* not a selector */ } }
     const to = S.scrollTo && document.getElementById(S.scrollTo);   // a character card's Edit: their part of World
     if (to) { S.scrollTo = null; to.scrollIntoView({block: 'start', behavior: motionOK() ? 'smooth' : 'auto'}); }
     if (!codeShown && main.querySelector('[data-signin-code]')) main.querySelector('[data-signin-open]')?.focus();   // the code came: next, open GarlicSaves
@@ -2722,6 +2774,32 @@
   const WD_PAGE = 120, WD_PART = ['attachment', 'camo', 'finish'], WD_ORDER = {weapon: 0, weapon_kit: 1, attachment: 2, camo: 2, finish: 2};
   const WD_STRIP = /^(garment_s01_|weaponmod_[a-z]+_[a-z0-9]+_|weaponkit_[a-z]+_[a-z0-9]+_|weaponspec_|phone_mod_)/;
   let WDX = null;                                // the catalogue, indexed once it has come
+  // ---- garment names in the page's language (GET /api/garment-names, engine/garmentnames_i18n.py, display only).
+  // Loaded when the page's language isn't English; the names drawn with them (the catalogue's index, the wardrobe
+  // editor's clothes) are made again when it changes. gnEnglish(fn) runs fn with the English names, for search.
+  const GNL = {lang: 'en', names: null, types: null, loading: '', en: false};
+  const uiLang = () => document.documentElement.lang || 'en';
+  const gnLocal = id => (!GNL.en && GNL.names && GNL.lang === uiLang() && GNL.names[id]) || '';
+  const gnType = tok => (!GNL.en && GNL.types && GNL.lang === uiLang() && GNL.types[tok]) || '';
+  const gnEnglish = fn => { const was = GNL.en; GNL.en = true; try { return fn(); } finally { GNL.en = was; } };
+  async function gnlLoad() {
+    const lang = uiLang();
+    if (lang === GNL.lang || lang === GNL.loading) return;
+    if (lang === 'en') { GNL.lang = 'en'; GNL.names = GNL.types = null; gnlChanged(); return; }
+    GNL.loading = lang;
+    try {
+      const r = await api('/api/garment-names?lang=' + encodeURIComponent(lang));
+      if (uiLang() === lang) Object.assign(GNL, {lang, names: r?.names || {}, types: r?.types || {}});
+    } catch { /* the English names stay */ } finally { if (GNL.loading === lang) GNL.loading = ''; }
+    gnlChanged();
+  }
+  function gnlChanged() {
+    WDX = null; W3EC = null;
+    if (S.catalog && !S.catalog.failed) wdIndex();
+    if (S.state && S.tab === 'wardrobe' && viewFor(S.state) === 'edit') { S.mainKey = ''; renderMain(); }
+  }
+  new MutationObserver(() => gnlLoad()).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+  setTimeout(gnlLoad, 0);
   let GMX = null;                                // /api/garments (names, slots, PS5 visual notes)
   const wdKey = (who, id, gun) => `${who}|${id}|${gun || ''}`;
   const whoName = who => who === 'jason' ? 'Jason' : 'Lucia';
@@ -3324,7 +3402,7 @@
     const e = WDX?.byId?.get(id);
     if (e) return wdName(e, S.catalog?.types || {});
     const n = w3dItem(who, id)?.n || '', g = /^garment_s01_([a-z]+)_/.exec(n);
-    if (g) { const t = S.catalog?.types?.[g[1]] || g[1]; return t.charAt(0).toUpperCase() + t.slice(1); }
+    if (g) { const t = gnType(g[1]) || S.catalog?.types?.[g[1]] || g[1]; return t.charAt(0).toUpperCase() + t.slice(1); }
     // no name anywhere: what it is, from the models' slot, and its hash (searchable)
     const sl = {top: 'Top', outer: 'Jacket', bottom: 'Bottom', full: 'Full outfit', feet: 'Shoes', hat: 'Hat', mask: 'Mask', neck: 'Neckwear', watch: 'Watch',
       bracelet: 'Bracelet', gloves: 'Gloves', accessory: 'Accessory'}[w3dItem(who, id)?.slot];
@@ -3376,7 +3454,16 @@
   // through the Outfit editor's own path (oeSet: Undo and the engine's refusals as before); the engine's check runs by
   // itself after each change, and its findings show on the pieces and above Save outfit. With no 3D models (or no
   // WebGL) the same layout shows the outfit's picture and the item catalogue's clothes.
-  const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set()};
+  const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set(), order: null, top: null};
+  // the picker remembers its category and search for the session (the page loads again after an update, say), and its
+  // place in the list while the same list shows (W3E.top: {list, y}, kept as it scrolls)
+  const W3E_KEY = 'sg-w3e-picker';
+  try { const v = JSON.parse(sessionStorage.getItem(W3E_KEY) || 'null'); if (v) for (const k of ['cat', 'sub', 'q']) if (typeof v[k] === 'string') W3E[k] = v[k].slice(0, 80); } catch { /* storage off */ }
+  const w3eRemember = () => { try { sessionStorage.setItem(W3E_KEY, JSON.stringify({cat: W3E.cat, sub: W3E.sub, q: W3E.q})); } catch { /* storage off */ } };
+  document.addEventListener('scroll', e => {
+    const b = e.target;
+    if (b?.classList?.contains('w3e-picker-body')) W3E.top = {list: b.closest('.w3e-picker')?.dataset.list || '', y: b.scrollTop};
+  }, {capture: true, passive: true});
   // the picker's categories, plain words with an icon each
   const W3E_TOP = [['tops', 'Tops', 'shirt'], ['bottoms', 'Bottoms', 'pants'], ['shoes', 'Shoes', 'shoe'], ['hats', 'Hats & masks', 'hat'],
     ['glasses', 'Glasses', 'glasses'], ['jewellery', 'Jewellery', 'gem'], ['under', 'Underwear & swim', 'heart'], ['full', 'Full outfits', 'hanger'], ['other', 'Other', 'bag']];
@@ -3434,23 +3521,39 @@
   function w3eItems(who, c) {
     const A = S.models3d?.manifest, src = A?.web3d ? A : WDX;
     if (!src) return [];
-    if (W3EC?.src === src && W3EC[who]) return W3EC[who];
-    if (W3EC?.src !== src) W3EC = {src};
-    const out = [];
+    if (W3EC?.src === src && W3EC.lang === GNL.lang && W3EC.wdx === WDX && W3EC[who]) return W3EC[who];
+    if (W3EC?.src !== src || W3EC.lang !== GNL.lang || W3EC.wdx !== WDX) W3EC = {src, lang: GNL.lang, wdx: WDX};
+    const out = [], local = !!GNL.names;
+    // a garment's name in the page's language and in English (the same in English), both searched
+    const named = (id, f) => { const name = w3eNice(f(), who, id); return {name, en: local ? gnEnglish(() => w3eNice(f(), who, id)) : name}; };
     if (A?.web3d) {
       for (const [id, g] of Object.entries(A.items[who] || {})) {
         if (g.body || g.hair) continue;
-        out.push({id, model: 'm' + g.drawable, name: w3eNice(w3dName(id, who), who, id), tag: g.tag || '', rgb: g.rgb, ...w3eCatOf(who, id)});
+        out.push({id, model: 'm' + g.drawable, ...named(id, () => w3dName(id, who)), tag: g.tag || '', rgb: g.rgb, ...w3eCatOf(who, id)});
+      }
+      // and the catalogue's clothes for this character that have no 3D model yet (Lucia's fishnets, say): one tile each,
+      // with an icon, tried on as the picker without 3D models does (1.52.0: a search for "fishnets" found nothing)
+      if (WDX) {
+        const code = who === 'jason' ? 'J' : 'L', has = new Set(out.map(x => x.id));
+        for (const e of WDX.byId.values()) if (e.l === 4 && e.c.includes(code) && W3E_WD_CAT[e.cat] && !has.has(e.id)) {
+          has.add(e.id);
+          out.push({id: e.id, model: 'i' + e.id, ...named(e.id, () => gnParts(e.id)?.[0] || wdName(e, S.catalog?.types || {})), tag: '', rgb: null, ...w3eCatOf(who, e.id)});
+        }
       }
     } else {
       const code = who === 'jason' ? 'J' : 'L', seen = new Set();
-      const add = id => { if (seen.has(id)) return; seen.add(id); const e = WDX.byId.get(id), p = gnParts(id);
-        out.push({id, model: 'i' + id, name: w3eNice(p?.[0] || (e ? wdName(e, S.catalog?.types || {}) : ''), who, id), tag: '', rgb: null, ...w3eCatOf(who, id)}); };
+      const add = id => { if (seen.has(id)) return; seen.add(id); const e = WDX.byId.get(id);
+        out.push({id, model: 'i' + id, ...named(id, () => gnParts(id)?.[0] || (e ? wdName(e, S.catalog?.types || {}) : '')), tag: '', rgb: null, ...w3eCatOf(who, id)}); };
       for (const e of WDX.byId.values()) if (e.l === 4 && e.c.includes(code) && W3E_WD_CAT[e.cat]) add(e.id);
       for (const id of Object.keys(c?.shown || {})) add(id);
     }
     return (W3EC[who] = out);
   }
+  // a colour word of the 3D models ("black"), in the page's language where it has it
+  const w3eTag = t => (t ? T(t.charAt(0).toUpperCase() + t.slice(1)) : '');
+  // what the search looks through: the name in both languages, the colour, the type word and the categories, the code
+  const w3eHay = x => (x.hay ||= window.SGSearch?.prep([x.name, x.en, x.tag, w3eTag(x.tag), x.type, w3eTopName(x.top), T(w3eTopName(x.top)),
+    W3E_SUB_NAME[x.sub] || '', W3E_SUB_NAME[x.sub] ? T(W3E_SUB_NAME[x.sub]) : '', x.id]) || null);
   const w3eThumb = (who, id) => (S.models3d?.manifest?.thumbs?.[who]?.has(id) ? new URL(`thumbs/${who}/${id}.webp`, S.models3d.assets.base).href : '');
   const w3ePic = (who, id, cls) => { const u = w3eThumb(who, id); return u ? `<img class="${cls}" src="${esc(u)}" alt="" loading="lazy" decoding="async">` : `<span class="${cls} is-ic" aria-hidden="true">${ic(wdGarmentIcon(id))}</span>`; };
   // a piece's status in an outfit (outfiteditor.py: UNOWNED and the evidence rules): 'ok'; 'add' (a catalogue item the
@@ -3568,36 +3671,50 @@
       ${extra}</section>`;
   }
   // the clothes picker: categories with icons, then subcategories, a search, and picture tiles with colour swatches
-  function w3ePicker(who, c, kits, readOnly, allow = false) {
-    const all = w3eItems(who, c), worn = new Set(kits.map(k => k[0])), q = W3E.q.trim().toLowerCase().replace(/^0x/, '');
+  function w3ePicker(who, c, kits, readOnly, allow = false, sel = '') {
+    const all = w3eItems(who, c), worn = new Set(kits.map(k => k[0]));
     const ok = id => w3dWritable(c, who, id), m3 = !!S.models3d?.manifest?.web3d;
     if (W3E.cat !== 'all' && !all.some(x => x.top === W3E.cat)) { W3E.cat = 'all'; W3E.sub = 'all'; }
     const inCat = x => W3E.cat === 'all' || x.top === W3E.cat;
     const subs = W3E.cat === 'all' ? [] : [...new Set(all.filter(inCat).map(x => x.sub))]
       .sort((a, b) => (a === 'more') - (b === 'more') || (W3E_SUB_NAME[a] || '').localeCompare(W3E_SUB_NAME[b] || ''));
     if (W3E.sub !== 'all' && !subs.includes(W3E.sub)) W3E.sub = 'all';
-    const words = q.split(/\s+/).filter(Boolean);
-    const match = x => inCat(x) && (W3E.sub === 'all' || x.sub === W3E.sub) && (!words.length || words.every(w => `${x.name} ${x.tag} ${x.type} ${W3E_SUB_NAME[x.sub] || ''} ${x.id}`.toLowerCase().includes(w)));
-    const items = all.filter(match);
-    // one tile per model, its colours as swatches; worn first, then what saves, then by name
+    // the search (ui/garmentsearch.js): every word, in any order, in the name (in the page's language or English), the
+    // colour or the category; plurals, accents and case don't count
+    const m = window.SGSearch?.compile(W3E.q) || {words: W3E.q.trim().toLowerCase().split(/\s+/).filter(Boolean), test: () => 1};
+    const words = m.words, score = new Map();
+    for (const x of all) { const sc = words.length ? m.test(w3eHay(x) || [x.name, x.en, x.tag, x.id]) : 1; if (sc) score.set(x, sc); }
+    const hits = all.filter(x => score.has(x));
+    const items = hits.filter(x => inCat(x) && (W3E.sub === 'all' || x.sub === W3E.sub));
+    const tilesOf = xs => new Set(xs.map(x => x.model)).size;          // what a chip's count counts: tiles, as the list shows them
+    // one tile per model, its colours as swatches
     const by = new Map();
     for (const x of items) (by.get(x.model) || (by.set(x.model, []), by.get(x.model))).push(x);
     const fine = id => ok(id) && !['no', 'untested'].includes(w3eStatus(c, who, id, [...worn], allow).k);
-    const tiles = [...by.values()].map(xs => ({xs, x: xs.find(y => worn.has(y.id)) || xs.find(y => fine(y.id)) || xs[0]}));
-    const rank = k => (k.xs.some(y => worn.has(y.id)) ? 0 : 2) + (k.xs.some(y => fine(y.id)) ? 0 : 1);
-    tiles.sort((a, b) => rank(a) - rank(b) || a.x.name.localeCompare(b.x.name));
+    const tiles = [...by.values()].map(xs => ({xs, x: xs.find(y => worn.has(y.id)) || xs.find(y => fine(y.id)) || xs[0], sc: Math.max(...xs.map(y => score.get(y)))}));
+    // the order: worn first, then the pieces with a 3D model, then what saves, then the best match and the name, worked out
+    // when the list changes (another character, outfit, category or search); trying clothes on keeps it, so a tile never
+    // jumps from under the pointer
+    const rank = k => (k.xs.some(y => worn.has(y.id)) ? 0 : 4) + (m3 && k.x.model[0] === 'i' ? 2 : 0) + (k.xs.some(y => fine(y.id)) ? 0 : 1);
+    const byRank = (a, b) => rank(a) - rank(b) || b.sc - a.sc || a.x.name.localeCompare(b.x.name);
+    const listKey = [who, sel, W3E.cat, W3E.sub, words.join(' '), GNL.lang].join('|'), was = W3E.order?.key === listKey ? W3E.order.at : null;
+    tiles.sort(was ? (a, b) => (was.get(a.x.model) ?? 1e9) - (was.get(b.x.model) ?? 1e9) || byRank(a, b) : byRank);
+    W3E.order = {key: listKey, at: new Map(tiles.map((k, i) => [k.x.model, i]))};
     const wornIn = k => all.some(x => worn.has(x.id) && x.top === k);
-    const catBtn = (k, l, i, on) => `<button type="button" class="w3e-catb${on ? ' is-on' : ''}" data-act="w3e-cat" data-k="${k}" aria-pressed="${on}">${ic(i)}<span>${esc(l)}</span>${k !== 'all' && wornIn(k) ? '<span class="w3e-dot" title="" aria-hidden="true"></span>' : ''}</button>`;
+    const count = n => `<span class="w3e-n" data-no-i18n>${nf.format(n)}</span>`;
+    const catBtn = (k, l, i, on) => { const n = tilesOf(k === 'all' ? hits : hits.filter(x => x.top === k));
+      return `<button type="button" class="w3e-catb${on ? ' is-on' : ''}${n ? '' : ' is-none'}" data-act="w3e-cat" data-k="${k}" aria-pressed="${on}">${ic(i)}<span>${esc(l)}</span>${count(n)}${k !== 'all' && wornIn(k) ? `<span class="w3e-dot" title="${esc(T('Something worn is in here'))}"></span>` : ''}</button>`; };
+    const subN = k => tilesOf(hits.filter(x => inCat(x) && (k === 'all' || x.sub === k)));
     const tile = k => {
       const x = k.x, on = k.xs.filter(y => worn.has(y.id)), w = on.length > 0, st = w3eStatus(c, who, (on[0] || x).id, [...worn], allow);
       const off = q => q.k === 'no' || q.k === 'untested';
       const bad = off(st) && (w || !k.xs.some(y => !off(w3eStatus(c, who, y.id, [...worn], allow))));
       const open = W3E.open.has(x.model), max = open ? 40 : 7, swx = k.xs.length > 1 ? k.xs : [];
-      const sw = swx.length ? `<span class="w3e-sws" role="group" aria-label="${esc(T('Colours'))}">${swx.slice(0, max).map(y => { const yon = worn.has(y.id), lab = `${x.name}${y.tag ? ', ' + y.tag : ''}`;
+      const sw = swx.length ? `<span class="w3e-sws" role="group" aria-label="${esc(`${T('Colours')}: ${x.name}`)}">${swx.slice(0, max).map(y => { const yon = worn.has(y.id), lab = `${y.name}${y.tag && y.name === x.name ? ', ' + w3eTag(y.tag) : ''}`;
           return `<button type="button" class="w3e-sw${yon ? ' is-on' : ''}${['no', 'untested'].includes(w3eStatus(c, who, y.id, [...worn], allow).k) ? ' is-x' : ''}" style="--sw: ${esc(w3dRgb(y))}" data-act="${yon ? 'oe-remove' : 'w3d-wear'}" data-id="${y.id}" aria-pressed="${yon}" title="${esc(lab)}" aria-label="${esc(`${T(yon ? 'Remove' : 'Try on')} ${lab}${['no', 'untested'].includes(w3eStatus(c, who, y.id, [...worn], allow).k) ? ', ' + T('can’t be saved yet') : ''}`)}" ${readOnly ? 'disabled' : ''}></button>`; }).join('')}${swx.length > max ? `<button type="button" class="w3e-swmore" data-act="w3e-colours" data-k="${esc(x.model)}" aria-label="${esc(`${T('Show all colours')}: ${x.name}`)}">+${nf.format(swx.length - max)}</button>` : ''}</span>` : '';
-      const sub = swx.length ? `${nf.format(swx.length)} colours` : x.tag || w3eKindName(who, x.id);
-      const act = w ? 'oe-remove' : 'w3d-wear', lab = `${T(w ? 'Remove' : 'Try on')} ${x.name}${x.tag && !swx.length ? ', ' + x.tag : ''}`;
-      return `<li class="w3e-tile${w ? ' is-worn' : ''}${bad ? ' is-warn' : ''}">
+      const sub = swx.length ? T(`${nf.format(swx.length)} colours`) : m3 && x.model[0] === 'i' ? `${T(w3eKindName(who, x.id))}, ${T('no 3D preview')}` : w3eTag(x.tag) || T(w3eKindName(who, x.id));
+      const act = w ? 'oe-remove' : 'w3d-wear', lab = `${T(w ? 'Remove' : 'Try on')} ${x.name}${x.tag && !swx.length ? ', ' + w3eTag(x.tag) : ''}`;
+      return `<li class="w3e-tile${w ? ' is-worn' : ''}${bad ? ' is-warn' : ''}" data-key="${esc(x.model)}">
         <button type="button" class="w3e-tpic" data-act="${act}" data-id="${x.id}" aria-pressed="${w}" aria-label="${esc(lab)}" ${readOnly ? 'disabled' : ''}>
           ${w3ePic(who, x.id, 'w3e-img')}${w ? `<span class="w3e-badge">${ic('check')}<span>Wearing</span></span><span class="w3e-over" aria-hidden="true">${ic('minus')}<span>Tap to remove</span></span>` : ''}</button>
         <span class="w3e-tnm" data-no-i18n>${esc(x.name)}</span><span class="w3e-tsub" data-no-i18n>${esc(sub)}</span>${sw}
@@ -3605,15 +3722,23 @@
     };
     const shown = tiles.slice(0, W3E.limit);
     const skel = !m3 && !WDX ? `<ul class="w3e-tiles is-skel" aria-hidden="true">${'<li class="w3e-tile"><span class="w3e-tpic"></span><span class="w3e-tnm"></span></li>'.repeat(6)}</ul>` : '';
-    return `<section class="w3e-picker${W3E.sheet ? ' is-open' : ''}" id="w3e-picker" aria-labelledby="w3e-pick-h">
+    // nothing to show: say why, and the way on (the matches in other categories, or fewer words)
+    const elsewhere = words.length && !tiles.length ? tilesOf(hits) : 0;
+    const empty = `<div class="w3e-empty" role="status">${ic(words.length ? 'search' : 'hanger')}<div><p>${esc(!words.length ? 'Nothing in this category.'
+        : elsewhere ? `No matches in this category. ${elsewhere === 1 ? '1 match' : `${nf.format(elsewhere)} matches`} in Everything.` : 'Nothing matches your search. Try fewer words, or another spelling.')}</p>
+      <div class="w3e-empty-acts">${elsewhere ? `<button type="button" class="btn small" data-act="w3e-cat" data-k="all">${ic('grid')}<span>Search everything</span></button>` : ''}${words.length ? `<button type="button" class="btn small quiet" data-act="w3e-clear"><span>Clear the search</span></button>` : ''}</div></div></div>`;
+    const undo = !readOnly && (OE.hist[slotOf(S.slot)?.file] || []).length;
+    return `<section class="w3e-picker${W3E.sheet ? ' is-open' : ''}" id="w3e-picker" aria-labelledby="w3e-pick-h" data-keep="${esc(who)}" data-list="${esc(listKey)}">
       <button type="button" class="w3e-sheetb" data-act="w3e-sheet" aria-expanded="${W3E.sheet}" aria-controls="w3e-picker-body">${ic(W3E.sheet ? 'chevron-down' : 'plus')}<span>${esc(T(W3E.sheet ? 'Close the clothes' : 'Add clothes'))}</span></button>
       <div class="w3e-picker-body" id="w3e-picker-body">
-      <div class="w3e-sec-h"><h4 class="w3e-h" id="w3e-pick-h">Add clothes</h4><span class="w3e-count" aria-live="polite">${esc(tiles.length === 1 ? '1 item' : `${nf.format(tiles.length)} items`)}</span></div>
-      <search class="finder w3e-search"><span class="search">${ic('search')}<input type="search" class="in" data-w3e="q" aria-label="${esc(T('Search clothes'))}" placeholder="${esc(T('Search clothes, like “bunny” or “boots”'))}" value="${esc(W3E.q)}" autocomplete="off" spellcheck="false" enterkeyhint="search"></span></search>
+      <div class="w3e-sec-h"><h4 class="w3e-h" id="w3e-pick-h">Add clothes</h4><span class="w3e-count" role="status">${esc(words.length ? (tiles.length === 1 ? '1 match' : `${nf.format(tiles.length)} matches`) : tiles.length === 1 ? '1 item' : `${nf.format(tiles.length)} items`)}</span>
+        <button type="button" class="btn small quiet w3e-pick-undo" data-act="oe-undo" ${undo ? '' : 'disabled'} title="${esc(T('Undo the last change'))}">${ic('restore')}<span>Undo</span></button></div>
+      <search class="finder w3e-search"><span class="search">${ic('search')}<input type="search" class="in" data-w3e="q" aria-label="${esc(T('Search clothes'))}" aria-describedby="w3e-search-help" placeholder="${esc(T('Search clothes, like “bunny” or “boots”'))}" value="${esc(W3E.q)}" autocomplete="off" spellcheck="false" enterkeyhint="search"></span>
+        <span class="vh" id="w3e-search-help">${esc(T('Searches the names, colours and categories. Escape clears it.'))}</span></search>
       <div class="w3e-cats" role="group" aria-label="${esc(T('Categories'))}">${catBtn('all', 'Everything', 'grid', W3E.cat === 'all')}${W3E_TOP.filter(([k]) => all.some(x => x.top === k)).map(([k, l, i]) => catBtn(k, l, i, W3E.cat === k)).join('')}</div>
-      ${subs.length > 1 ? `<div class="w3e-subs" role="group" aria-label="${esc(T('Show only'))}">${[['all', `All ${w3eTopName(W3E.cat).toLowerCase()}`], ...subs.map(k => [k, k === 'more' ? 'Other' : W3E_SUB_NAME[k] || 'Other'])].map(([k, l]) => `<button type="button" class="w3e-chip${W3E.sub === k ? ' is-on' : ''}" data-act="w3e-sub" data-k="${k}" aria-pressed="${W3E.sub === k}">${esc(l)}</button>`).join('')}</div>` : ''}
+      ${subs.length > 1 ? `<div class="w3e-subs" role="group" aria-label="${esc(T('Show only'))}">${[['all', `All ${w3eTopName(W3E.cat).toLowerCase()}`], ...subs.map(k => [k, k === 'more' ? 'Other' : W3E_SUB_NAME[k] || 'Other'])].map(([k, l]) => `<button type="button" class="w3e-chip${W3E.sub === k ? ' is-on' : ''}" data-act="w3e-sub" data-k="${k}" aria-pressed="${W3E.sub === k}"><span>${esc(l)}</span> ${count(subN(k))}</button>`).join('')}</div>` : ''}
       ${readOnly ? `<p class="w3e-ro">${ic('info')}<span>${esc(`Pick one of ${whoName(who)}’s outfits above to change clothes. What is worn now can’t be changed here.`)}</span></p>` : ''}
-      ${skel || (shown.length ? `<ul class="w3e-tiles">${shown.map(tile).join('')}</ul>` : `<p class="w3e-empty">${ic('search')}<span>${esc(words.length ? 'Nothing matches. Try another word, or pick Everything.' : 'Nothing in this category.')}</span></p>`)}
+      ${skel || (shown.length ? `<ul class="w3e-tiles" aria-label="${esc(T('Clothes'))}">${shown.map(tile).join('')}</ul>` : empty)}
       ${tiles.length > shown.length ? `<div class="more"><button class="btn small" data-act="w3e-more">${esc(`Show more (${nf.format(tiles.length - shown.length)} left)`)}</button></div>` : ''}
       </div></section>`;
   }
@@ -3624,15 +3749,16 @@
       ${top}
       <div class="w3e-grid">
         <div class="w3e-main">${stage || w3eStage(who, `oe:${who}:${sel}`, ids, title, look)}${w3eWearing(who, c, sel, rows, wearExtra)}${save}</div>
-        ${w3ePicker(who, c, kits, sel === 'current', allow)}
+        ${w3ePicker(who, c, kits, sel === 'current', allow, sel)}
       </div>
       ${adv}
     </div>`;
   }
   function w3eAct(a, b) {
     const k = b.dataset.k;
-    if (a === 'w3e-cat') { W3E.cat = k; W3E.sub = 'all'; W3E.limit = 36; }
-    else if (a === 'w3e-sub') { W3E.sub = k; W3E.limit = 36; }
+    if (a === 'w3e-cat') { W3E.cat = k; W3E.sub = 'all'; W3E.limit = 36; w3eRemember(); }
+    else if (a === 'w3e-sub') { W3E.sub = k; W3E.limit = 36; w3eRemember(); }
+    else if (a === 'w3e-clear') { w3eSearch(''); $('[data-w3e="q"]')?.focus({preventScroll: true}); return; }
     else if (a === 'w3e-more') W3E.limit += 36;
     else if (a === 'w3e-colours') W3E.open.add(k);
     else if (a === 'w3e-adv') { W3E.adv = !W3E.adv; wdRender(true); $('[data-act="w3e-adv"]')?.focus({preventScroll: true}); return; }
@@ -3641,18 +3767,43 @@
       (W3E.sheet ? $('[data-w3e="q"]') : $('[data-act="w3e-sheet"]'))?.focus({preventScroll: true}); return;
     }
     wdRender(true);
-    $(`[data-act="${a}"][data-k="${CSS.escape(k || '')}"]`)?.focus({preventScroll: true});
+    if (a === 'w3e-cat' || a === 'w3e-sub') w3eToList();
+    const f = $(`.w3e-picker [data-act="${a}"][data-k="${CSS.escape(k || '')}"]`) || (a === 'w3e-cat' ? $(`.w3e-picker [data-act="w3e-cat"][data-k="${CSS.escape(k || '')}"]`) : null);
+    if (f && f !== document.activeElement) f.focus({preventScroll: true});
+  }
+  // a new search: the list from its start (the search box stays where it is, at the top of the picker)
+  function w3eSearch(q) {
+    W3E.q = q; W3E.limit = 36; w3eRemember();
+    const n = $('[data-w3e="q"]');
+    if (n && n.value !== q) n.value = q;
+    wdRender(true);
+    w3eToList();
+  }
+  // a new list (category, subcategory or search): its first tiles in view, under the search box; no scroll otherwise
+  function w3eToList() {
+    const body = $('.w3e-picker-body'), list = body?.querySelector('.w3e-tiles, .w3e-empty');
+    if (!body || !list) return;
+    const head = body.querySelector('.w3e-search')?.offsetHeight || 0;
+    const want = Math.max(0, body.scrollTop + list.getBoundingClientRect().top - body.getBoundingClientRect().top - head - 8);
+    if (body.scrollTop > want) body.scrollTop = want;
   }
   function w3eChange(el) {
     if (el.dataset.w3e === 'q') return;
   }
   // after a drawing the page made by itself (the automatic check): focus back where it was
+  // (the clothes picker keeps its elements, so focus stays on the very tile; elsewhere the element in the same part of
+  // the editor that does the same: a tile's Remove isn't the Remove in What you're wearing, 1.52.0)
+  const W3E_PARTS = '.w3e-picker, .w3e-wearing, .w3e-save, .w3e-head, .w3e-view, .w3e-adv';
   function w3eKeepFocus(fn) {
     const a = document.activeElement, sel = !a || a === document.body ? '' : a.id ? `#${CSS.escape(a.id)}`
       : ['act', 'w3e', 'oe', 'w3d'].map(k => a.dataset?.[k] != null ? `[data-${k}="${CSS.escape(a.dataset[k])}"]` : '').join('')
         + ['id', 'k', 'slot', 'who'].map(k => a.dataset?.[k] != null ? `[data-${k}="${CSS.escape(a.dataset[k])}"]` : '').join('');
+    const part = a?.closest?.(W3E_PARTS)?.className.split(' ')[0] || '';
     fn();
-    if (sel) { const n = $(sel); if (n && n !== document.activeElement) n.focus({preventScroll: true}); }
+    if (!sel) return;
+    if (a.isConnected) { if (a !== document.activeElement) a.focus({preventScroll: true}); return; }
+    const n = (part && $(`.${part} ${sel}`)) || $(sel);
+    if (n && n !== document.activeElement) n.focus({preventScroll: true});
   }
   // the drag hint goes once the character has been turned (or tapped)
   document.addEventListener('pointerdown', e => {
@@ -3662,6 +3813,7 @@
   });
   // Escape closes the phone's clothes sheet
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && e.target.dataset?.w3e === 'q' && e.target.value) { e.preventDefault(); clearTimeout(oeTimer); w3eSearch(''); return; }   // Escape clears the search first
     if (e.key !== 'Escape' || !W3E.sheet || !e.target.closest?.('.w3e-picker')) return;
     W3E.sheet = false; wdRender(true); $('[data-act="w3e-sheet"]')?.focus({preventScroll: true});
   });
@@ -3873,11 +4025,11 @@
   // an item's name: the game's text, else its readable name (gnParts), else its type and numbers (garments) or its id
   // without the prefix, else its hash
   function wdName(e, types) {
-    if (e.t) return e.t;
+    if (e.t) return gnLocal(e.id) || e.t;
     const p = gnParts(e.id);
     if (p) return p[0];
     const n = e.n || '', g = /^garment_s01_([a-z]+)_(?:fr1|mr1)_\d{3}_\d{3}$/.exec(n);
-    if (g) return types[g[1]] || g[1];
+    if (g) return gnType(g[1]) || types[g[1]] || g[1];
     if (n) { const x = n.replace(WD_STRIP, '').replace(/_/g, ' '); return x.charAt(0).toUpperCase() + x.slice(1); }
     return '0x' + e.id.toUpperCase();
   }
@@ -3885,7 +4037,10 @@
   // colour, variant, src]. DISPLAY ONLY: nothing the page sends depends on them. The words are shown as they are (type
   // words, shop and costume names, like the game's names, aren't translated), except a bare kind word ("Makeup"),
   // which is the page's own; the numbers read "Style 35, colour 24", a text the page translates.
-  const gnParts = (id, parts) => parts || S.catalog?.labels?.[id] || null;
+  // The words are shown in the page's language where engine/garmentnames_i18n.py has them (GET /api/garment-names,
+  // 1.52.0): the game's own text in the languages the game ships, Save Garage's descriptive names translated; English
+  // stays searchable (gnEnglish).
+  const gnParts = (id, parts) => { const p = parts || S.catalog?.labels?.[id] || null, l = p && gnLocal(id); return l ? [l, ...p.slice(1)] : p; };
   function gnDetail(p) {
     if (!p) return '';
     const [, st, co, va] = p, out = [];
@@ -3909,7 +4064,9 @@
       e.lp = p;                                       // the readable name's parts, for the numbers and the order
       e.anon = p ? p[4] === 'kind' : !e.t && !e.n;    // only its kind is known: listed after the named ones, with its hash
       e.sub = p ? (e.anon ? '0x' + e.id.toUpperCase() : gnDetail(p)) : e.t && e.n ? e.n : e.t ? '0x' + e.id.toUpperCase() : '';   // several Golf Clubs: the hash tells them apart
-      e.text = `${e.name} ${e.sub} ${g ? C.types[g[1]] || '' : ''} ${e.n || ''} ${e.id} 0x${e.id}`.toLowerCase();
+      const en = GNL.names ? gnEnglish(() => wdName(e, C.types)) : '';   // the English name stays searchable
+      e.text = `${e.name} ${en} ${e.sub} ${g ? `${C.types[g[1]] || ''} ${gnType(g[1])}` : ''} ${e.n || ''} ${e.id} 0x${e.id}`.toLowerCase();
+      e.hay = null;
       byId.set(e.id, e);
       (byCat[e.cat] ||= []).push(e);
       for (const g2 of e.g || []) (fits[g2] ||= []).push(e);
@@ -3974,7 +4131,9 @@
     let list = wdOffered(file, who, cat, gun);
     if (cat === 'gear' && S.wd.partKind) list = list.filter(e => e.k === S.wd.partKind);
     if (S.wd.game) list = list.filter(e => e.tg[0] === 'game' || wdVariant(e));
-    return words.length ? list.filter(e => words.every(w => e.text.includes(w))) : list;
+    if (!words.length) return list;
+    const m = window.SGSearch?.compile(S.wd.q);              // forgiving: plurals, accents, any order (ui/garmentsearch.js)
+    return m ? list.filter(e => m.test(e.hay ||= SGSearch.prep(e.text))) : list.filter(e => words.every(w => e.text.includes(w)));
   }
 
   // the rows and bytes the picks add, worked out as items.py lays them out (to within a few bytes a row)
@@ -5036,7 +5195,10 @@
     }
     if (a === 'oe-undo') {
       const h = OE.hist[s.file]; if (h?.length) { draftOf(s.file).outfitEditor = JSON.parse(h.pop()); delete OE.check[s.file]; oeAutoCheck(s.file); }
-      toastEl.classList.remove('show'); wdRender(true); if (!b.closest('#toast')) $('[data-act="oe-undo"]:not(:disabled)')?.focus({preventScroll: true}); return;
+      toastEl.classList.remove('show'); wdRender(true);
+      if (!b.closest('#toast')) { const part = b.closest('.w3e-picker') ? '.w3e-picker ' : '.w3e-save ';   // the Undo pressed, the picker's or the save bar's
+        (b.isConnected && !b.disabled ? b : $(`${part}[data-act="oe-undo"]:not(:disabled)`) || $('[data-act="oe-undo"]:not(:disabled)'))?.focus({preventScroll: true}); }
+      return;
     }
     // Save outfit: the check once more (now), then the page's own Save edits for this save when nothing stops it
     if (a === 'oe-save') {
@@ -11740,8 +11902,8 @@
     }
     if (el.dataset?.w3e === 'q') {                   // the 3D editor's catalogue search
       clearTimeout(oeTimer);
-      oeTimer = setTimeout(() => { W3E.q = el.value; W3E.limit = 36; const pos = el.selectionStart; wdRender(true);
-        const n = $('[data-w3e="q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
+      oeTimer = setTimeout(() => { const pos = el.selectionStart; w3eSearch(el.value);    // the box itself stays (renderMain keeps the picker)
+        const n = $('[data-w3e="q"]'); if (n && n !== document.activeElement) { n.focus({preventScroll: true}); n.setSelectionRange(pos, pos); } }, 250);
       return;
     }
     if (el.dataset?.oe !== 'q') return;
