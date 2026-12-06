@@ -5495,5 +5495,7 @@
 "Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.": "لا يوجد ما يُرسل بعد: لم تغيّر أي شيء في هذا التنزيل. افتح المحرر، وأجرِ تعديلاتك، واختر حفظ التعديلات في ملف الحفظ هذا، ثم إرسال إلى Xbox.",
 "Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.": "لا يوجد جديد لإرساله: هذه التعديلات موجودة على Xbox بالفعل. شغّل GTA VI على Xbox لتحميلها، أو أجرِ تعديلات أخرى أولاً.",
 "Download Xbox saves first (step 3), then edit them.": "نزّل ملفات حفظ Xbox أولاً (الخطوة 3)، ثم عدّلها.",
-"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "عادةً يرفض Save Garage هذه القطعة. لكنها تُحفظ لأنك فعّلت خياراً تجريبياً لهذا الزي ضمن خيارات متقدمة. قد تُخفي اللعبة الزي كله، أو تُسقط القطعة عند تحميل ملف الحفظ."
+"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "عادةً يرفض Save Garage هذه القطعة. لكنها تُحفظ لأنك فعّلت خياراً تجريبياً لهذا الزي ضمن خيارات متقدمة. قد تُخفي اللعبة الزي كله، أو تُسقط القطعة عند تحميل ملف الحفظ.",
+"Simple background": "خلفية بسيطة",
+"Show a plain background instead of the game’s room": "عرض خلفية سادة بدلًا من الغرفة من اللعبة"
 }
