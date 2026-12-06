@@ -136,7 +136,7 @@ class Page(unittest.TestCase):
                 'Impounded cars, cars in storage and edition cars waiting for delivery count too.',
                 'Remove a car under Your garages to add another.',
                 'The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on.',
-                'Turn it on under Garages and properties, or give a garage there.',
+                'Turn on Experimental at the top of this tab, or give a garage under Garages and properties.',
                 'The phone lists at most {0} vehicles, and this save has {1} with your picks.',
                 'Impounded cars, cars in storage and edition cars waiting for delivery count too, so no car can be added even with spots free.',
                 'Only with Experimental on']
