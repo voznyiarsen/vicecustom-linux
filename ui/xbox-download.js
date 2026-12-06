@@ -107,6 +107,14 @@
         <div class="row">${button('app','Open Xbox app')}${button('next','Continue',!understood)}</div>
       </div>`;
   }
+  // Why Send to Xbox has nothing to send, in plain words, or '' when it has (1.53.0; Discord, 6 Dec 2026: "FAIL
+  // xbox_no_changes", and how to fix it). pending: the saves the engine would write; drafts not saved yet go first
+  function nothingToSend() {
+    const c=cloud();
+    if(!c.batch)return 'Download Xbox saves first (step 3), then edit them.';
+    if(c.pending||(c.editorActive&&bridge?.hasDrafts?.()))return '';
+    return errors[c.sent?'xbox_sent_already':'xbox_no_changes'];
+  }
   function sendPage() {
     const c=cloud(), t=c.transfer, job=state.job||{};
     const sending = busy() && (requestPending || /^xbox-(upload|restore)$/.test(job.kind||''));
@@ -114,11 +122,14 @@
       : t?.status==='verified' ? `<p class="sgxb-status sgxb-status--done">${ic('check-circle')}${t.restore?'Restored and checked: the cloud has your saves from before the send.':'Sent and checked: the cloud has your edited saves. Start GTA VI on the Xbox to load them.'}</p>`
       : t?.status==='error' || message ? `<p class="sgxb-status sgxb-status--error" role="alert">${ic('danger')}${esc(errorText())}</p>${errorDetails()}${c.canRestore?'<p>If anything was written, Restore backup puts back the saves from before this send.</p>':''}`
       : `<p class="sgxb-status">Nothing sent yet.</p>`;
+    // TODO(pb-): use the shared problem card (pb- classes) once it lands; this hint line is the stopgap
+    const why = sending||message ? '' : nothingToSend();
+    const hint = why ? `<p class="sgxb-status sgxb-hint" role="status">${ic('info')}${esc(why)}</p>` : '';
     return `<section class="title-card"><span class="chip">Step 6 of 6</span><h1>Send back to Xbox</h1>
       <p>Save Garage checks that the cloud saves haven’t changed since your download, keeps a fresh backup, replaces only the saves you edited, then reads them back to check them.</p></section>
       ${uploadNotice()}
-      <div class="panel sgxb-send">${status}
-        <div class="row">${t?.status==='verified'&&!t.restore?'':button('upload','Send to Xbox',busy()||!c.batch)}${c.canRestore?button('restore','Restore backup',busy()):''}<button type="button" class="btn quiet" data-xbox-go="platform">Choose your console</button></div>
+      <div class="panel sgxb-send">${status}${hint}
+        <div class="row">${t?.status==='verified'&&!t.restore&&!c.pending?'':button('upload','Send to Xbox',busy()||!!why)}${c.canRestore?button('restore','Restore backup',busy()):''}<button type="button" class="btn quiet" data-xbox-go="platform">Choose your console</button></div>
       </div>`;
   }
   function pageBody() {
@@ -231,6 +242,8 @@
   }
   async function send(restore) {
     if(busy())return;
+    // nothing to send: said on the Send back step, next to the button, before the warning about closing the game
+    if(!restore&&nothingToSend()){message='';step='send';bridge.refresh();return;}
     if(!window.confirm(T(UPLOAD_WARNING)+'\n\n'+T(CONFIRM_EXTRA)))return;
     message='';step='send';
     requestPending=true;bridge.refresh();
@@ -254,7 +267,8 @@
     xbox_no_such_save:'Choose a save from the file first.',
     xbox_no_restore:'There is no verified pre-upload backup to restore.',
     xbox_readback_failed:'Cloud readback verification failed.',
-    xbox_no_changes:'No local changes to upload.',
+    xbox_no_changes:'Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.',
+    xbox_sent_already:'Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.',
     xbox_confirm_needed:'Confirm the send first.',
     xbox_cloud_failed:'The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Save Garage, then try again. If it fails again, restart the PC. Show details says what went wrong.',
     xbox_folder_failed:'The backup directory could not be selected.',

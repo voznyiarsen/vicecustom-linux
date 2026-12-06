@@ -3485,7 +3485,6 @@
 "Xbox cloud operation failed. Check the Xbox app account and try again.": "Xbox クラウドの操作に失敗しました。Xbox アプリのアカウントを確認して再試行してください。",
 "The backup directory could not be selected.": "バックアップフォルダーを選択できませんでした。",
 "Runs on your own computer. Xbox saves are transferred through your Microsoft account’s cloud storage.": "お使いのコンピューターで動作します。Xbox セーブは Microsoft アカウントのクラウドストレージ経由で転送されます。",
-"No local changes to upload.": "アップロードするローカルの変更はありません。",
 "Restore backup": "バックアップを復元",
 "Import prepared save": "準備したセーブをインポート",
 "Prepared save imported.": "準備したセーブをインポートしました。",
@@ -4075,7 +4074,6 @@
 "Details": "詳細",
 "Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Luciaはまだこのアイテムを持っていません。保存するとワードローブにも追加されるので、衣装で使えるようになります。これは実験的な機能で、PS5ではまだ検証されていません。",
 "Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Jasonはまだこのアイテムを持っていません。保存するとワードローブにも追加されるので、衣装で使えるようになります。これは実験的な機能で、PS5ではまだ検証されていません。",
-"You allowed pieces like this for this outfit. The game may hide the whole outfit, or drop the piece when the save loads.": "この衣装ではこのようなアイテムを許可しています。ゲームが衣装全体を非表示にしたり、セーブデータの読み込み時にアイテムを外したりする場合があります。",
 "To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).": "それでも保存するには、衣装の下の「詳細オプション」を開き、このようなアイテムを許可してください（実験的）。",
 "Experimental options at the top of Wardrobe and gear can allow it anyway, at your own risk.": "「ワードローブと装備」の上部にある「実験的なオプション」で、自己責任で許可することもできます。",
 "Tap clothes to try them on. Nothing is changed until you save.": "服をタップして試着してください。保存するまで何も変更されません。",
@@ -4749,5 +4747,9 @@
 "Choosing a level writes it together with strength and the body value, the way the game does.": "レベルを選ぶと、筋力と体の値と一緒に、ゲームと同じ方法で書き込みます。",
 "A weight at the top can’t go higher in the game.": "最高の体重はゲーム内でそれ以上上がりません。",
 "Left out for now. These collectibles include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.": "今は対象外です。これらの収集品には、ワイマンのクラシックカー・コレクションが待っている車の残骸が含まれていますが、セーブデータからはどれがそれなのか分かりません。すべてを済みにすると、そのミッションが進まなくなることがあります。ストーリーをクリアし、ワイマンの車を5台すべて受け取った後に選べるようになります。",
-"The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.": "水中とWAiNKのスキャン対象と名前のない収集品（コカインフラミンゴとプレイリスト）は、ストーリーをクリアしてワイマンの車を5台すべて受け取るまで対象外です。その中にはワイマンのクラシックカー・コレクションが待っている車の残骸があり、発見済みにするとそのミッションが進まなくなります。"
+"The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.": "水中とWAiNKのスキャン対象と名前のない収集品（コカインフラミンゴとプレイリスト）は、ストーリーをクリアしてワイマンの車を5台すべて受け取るまで対象外です。その中にはワイマンのクラシックカー・コレクションが待っている車の残骸があり、発見済みにするとそのミッションが進まなくなります。",
+"Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.": "まだ送信するものがありません。このダウンロードでは何も変更していません。エディターを開いて編集し、「このセーブデータに編集を保存」を選んでから「Xbox に送信」を選んでください。",
+"Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.": "新しく送信するものはありません。これらの編集はすでに Xbox にあります。Xbox で GTA VI を起動して読み込むか、先に別の編集をしてください。",
+"Download Xbox saves first (step 3), then edit them.": "先に Xbox セーブをダウンロードしてから（ステップ 3）、編集してください。",
+"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "通常、Save Garage はこのアイテムを拒否します。この衣装で詳細オプションの実験的なオプションをオンにしたため、そのまま保存されます。ゲームが衣装全体を非表示にしたり、セーブデータの読み込み時にアイテムを外したりする場合があります。"
 }

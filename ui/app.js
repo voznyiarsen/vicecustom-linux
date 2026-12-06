@@ -461,7 +461,7 @@
       if (after) after(out);
     } catch (e) {
       S.localError = {code: e.code || 'request_failed', detail: e.detail || ''};
-      renderJob();
+      renderJob(); renderPending();             // on the Edit step the bar is where it shows (localErrLine)
     }
   }
 
@@ -1088,6 +1088,8 @@
     // flow's Open a save file, and the platform and file errors read as they do there
     zipFolder: files => folderZip(files),
     errText: code => code ? platErr(code) : '',
+    // edits not saved yet in the Xbox editor: Send to Xbox saves them first (save below), so there is something to send
+    hasDrafts: () => !!S.state && dirtySlots(S.state).length > 0,
     save: async () => {
       if (running()) throw new Error(T('Wait for the current operation to finish.'));
       const items = dirtySlots(S.state).map(s => ({slot: s.file, ...draftList(draftOf(s.file))}));
@@ -3858,7 +3860,7 @@
     const [cls, icon, label, why] = st.k === 'add' ? ['is-add', 'plus', 'Will be added to your wardrobe',
         esc(who === 'jason' ? 'Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.'
           : 'Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.')]
-      : st.k === 'allowed' ? ['is-allowed', 'sign-caution', 'Allowed (experimental)', esc('You allowed pieces like this for this outfit. The game may hide the whole outfit, or drop the piece when the save loads.')]
+      : st.k === 'allowed' ? ['is-allowed', 'sign-caution', 'Allowed (experimental)', esc('Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.')]
       : st.k === 'untested' ? ['is-no', 'sign-caution', 'Not tested yet', esc('Save Garage doesn’t know yet how the game wears this piece in an outfit, so saving is refused. Experimental options can let it through: turn them on, then “Allow pieces with an untested way of wearing” under Advanced options.')]
       : st.k === 'guess' ? ['is-allowed', 'sign-caution', 'Untested: may not show in the game', esc('No outfit the game wrote shows how it wears this piece, so Save Garage uses the way other colours of it are worn, or the usual one. You allowed such pieces under Advanced options. The game may hide the whole outfit, or show the piece differently.')]
       : st.why === 'hides' ? ['is-no', 'sign-caution', 'Won’t show in the game', esc('A PS5 showed this piece hiding a whole outfit, so it can’t be saved.')]
@@ -5487,7 +5489,7 @@
     }
     if (!bad) return true;
     S.localError = {...bad, slot: file};
-    renderJob(); if (S.tab === 'wardrobe') wdRender(true);
+    renderJob(); renderPending(); if (S.tab === 'wardrobe') wdRender(true);
     $('[data-job] .job.err')?.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'});
     return false;
   }
@@ -11998,6 +12000,17 @@
     return `<span class="risk danger">${sign('danger')}${esc(ERR[code] || ERR.internal)}</span>`;
   }
 
+  // Save edits refused before any job ran (S.localError: the Outfit editor's check in oeGate, or the request itself, such
+  // as selection_changed), in the bar next to the button. 1.52.0 left these for a [data-job] box, which the Edit step
+  // doesn't have, so Save edits looked like it did nothing (Discord, 6 Dec 2026: "the save edits to this save button
+  // does nothing", outfits that "won't save").
+  function localErrLine(err) {
+    // TODO(pb-): use the shared problem card (pb- classes) once it lands; this line is the stopgap
+    if (!err) return '';
+    const oe = oeErrHtml(err);
+    return `<div class="job-line" role="alert"><span class="risk danger">${sign('danger')}<span>${oe || esc(ERR[err.code] || ERR.internal)}</span></span>${oe ? oeErrFix(err) : errHelp(err.code)}${err.detail && !oe ? `<div class="detail">${esc(err.detail)}</div>` : ''}</div>`;
+  }
+
   function renderPending() {
     if (xboxUI() && window.SGXboxFlow.getStep() !== 'edit') { pendingEl.hidden = true; $('#passed').hidden = true; return; }
     const st = S.state;
@@ -12129,7 +12142,8 @@
     const big = job.kind === 'patch' && job.status === 'error' && tooBig(job.error?.code) ? (s.file === AUTOSAVE ? autosaveNote(s.file) : '')
       : z?.limit && z.add && z.size > z.limit ? `<div class="job-line"><span class="risk danger">${sign('danger')}${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take.`)}</span></div>${autosaveNote(s.file)}` : '';
     const auto = s.file === AUTOSAVE && !st.localEdit && !big ? autosaveWarn('save') : '';     // 1.52.0: edits to it are easy to lose
-    const full = html + jobLine + big + auto + (S.copyOpen ? copyPanel(st, s) : '') + review;
+    const localLine = localErrLine(S.localError);
+    const full = html + localLine + jobLine + big + auto + (S.copyOpen ? copyPanel(st, s) : '') + review;
     if (pendingEl.dataset.html !== full) { pendingEl.innerHTML = full; pendingEl.dataset.html = full; }
     const rising = pendingEl.hidden || pendingEl.classList.contains('is-leaving');
     pendingEl.classList.remove('is-leaving');
@@ -13070,7 +13084,7 @@
     if (a === 'review') { S.reviewOpen = !S.reviewOpen; renderPending(); return; }
     if (a === 'discard') {
       const s = slotOf(S.slot);
-      delete S.drafts[s.file]; delete S.stuntSel[s.file]; delete S.stuntKeys[s.file]; seedDraft(s); S.mainKey = ''; renderMain(); renderPending(); return;
+      delete S.drafts[s.file]; delete S.stuntSel[s.file]; delete S.stuntKeys[s.file]; seedDraft(s); S.localError = null; S.mainKey = ''; renderMain(); renderPending(); return;
     }
     if (a === 'copy-open' || a === 'copy-cancel') { S.copyOpen = a === 'copy-open' && !S.copyOpen; renderPending(); return; }
     if (a === 'copy-open-manual') {             // from the Autosave's size note: Copy to other saves, a lone manual save picked

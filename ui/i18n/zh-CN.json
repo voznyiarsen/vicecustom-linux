@@ -3488,7 +3488,6 @@
 "Xbox cloud operation failed. Check the Xbox app account and try again.": "Xbox 云存档操作失败。请检查 Xbox 应用中的账号后重试。",
 "The backup directory could not be selected.": "无法选择备份目录。",
 "Runs on your own computer. Xbox saves are transferred through your Microsoft account’s cloud storage.": "在你自己的电脑上运行。Xbox 存档通过你的微软账号云存储传输。",
-"No local changes to upload.": "没有需要上传的本地更改。",
 "Restore backup": "恢复备份",
 "Import prepared save": "导入准备好的存档",
 "Prepared save imported.": "已导入准备好的存档。",
@@ -4078,7 +4077,6 @@
 "Details": "详情",
 "Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Lucia 还没有这件衣物。保存时也会把它添加到她的衣柜，这样服装就能使用它。此功能为实验性，尚未在 PS5 上测试。",
 "Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Jason 还没有这件衣物。保存时也会把它添加到他的衣柜，这样服装就能使用它。此功能为实验性，尚未在 PS5 上测试。",
-"You allowed pieces like this for this outfit. The game may hide the whole outfit, or drop the piece when the save loads.": "你为此服装允许了这类衣物。读取存档时，游戏可能会隐藏整套服装，或丢弃这件衣物。",
 "To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).": "如仍要保存，请打开服装下方的“高级选项”并允许这类衣物（实验性）。",
 "Experimental options at the top of Wardrobe and gear can allow it anyway, at your own risk.": "“衣橱和装备”顶部的“实验性选项”也可以照样允许，风险自负。",
 "Tap clothes to try them on. Nothing is changed until you save.": "点按衣物即可试穿。保存之前不会更改任何内容。",
@@ -4752,5 +4750,9 @@
 "Choosing a level writes it together with strength and the body value, the way the game does.": "选择等级会把它与力量和身体数值一起写入，方式与游戏相同。",
 "A weight at the top can’t go higher in the game.": "已在最高的体重在游戏中无法再提高。",
 "Left out for now. These collectibles include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.": "暂时不包括。这些收集品中有怀曼的经典车收藏任务在等的车辆残骸，而存档里看不出是哪几个。全部标记可能让这个任务卡住。等剧情通关、怀曼的五辆车都已提走后才会提供。",
-"The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.": "在剧情通关、怀曼的五辆车都已提走之前，水下和 WAiNK 扫描目标以及未命名的收集品（可卡因火烈鸟和播放列表）不包括在内：其中有怀曼的经典车收藏任务在等的车辆残骸，把它们标记为已找到会让这个任务卡住。"
+"The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.": "在剧情通关、怀曼的五辆车都已提走之前，水下和 WAiNK 扫描目标以及未命名的收集品（可卡因火烈鸟和播放列表）不包括在内：其中有怀曼的经典车收藏任务在等的车辆残骸，把它们标记为已找到会让这个任务卡住。",
+"Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.": "还没有可发送的内容：你没有修改这次下载中的任何存档。打开编辑器进行修改，选择“将修改保存到此存档”，然后选择“发送至 Xbox”。",
+"Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.": "没有新内容可发送：你的 Xbox 已经有这些修改。在 Xbox 上启动 GTA VI 即可载入，或先做更多修改。",
+"Download Xbox saves first (step 3), then edit them.": "请先下载 Xbox 存档（第 3 步），再进行编辑。",
+"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "Save Garage 通常会拒绝这件衣物。由于你在高级选项中为此服装开启了实验性选项，它仍会被保存。读取存档时，游戏可能会隐藏整套服装，或丢弃这件衣物。"
 }

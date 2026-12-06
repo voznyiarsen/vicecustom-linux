@@ -3485,7 +3485,6 @@
 "Xbox cloud operation failed. Check the Xbox app account and try again.": "فشلت عملية سحابة Xbox. تحقّق من الحساب في تطبيق Xbox وحاول مجدداً.",
 "The backup directory could not be selected.": "تعذّر اختيار مجلد النسخ الاحتياطية.",
 "Runs on your own computer. Xbox saves are transferred through your Microsoft account’s cloud storage.": "يعمل على كمبيوترك. تُنقل ملفات حفظ Xbox عبر التخزين السحابي لحساب Microsoft الخاص بك.",
-"No local changes to upload.": "لا توجد تغييرات محلية لرفعها.",
 "Restore backup": "استعادة النسخة الاحتياطية",
 "Import prepared save": "استيراد ملف حفظ مُعدّ",
 "Prepared save imported.": "تم استيراد ملف الحفظ المُعدّ.",
@@ -4075,7 +4074,6 @@
 "Details": "التفاصيل",
 "Lucia doesn’t own this piece yet. Saving adds it to her wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Lucia لا تملك هذه القطعة بعد. الحفظ يضيفها إلى خزانة ملابسها أيضًا، ليتمكن الزي من استخدامها. هذا تجريبي ولم يُختبَر على PS5 بعد.",
 "Jason doesn’t own this piece yet. Saving adds it to his wardrobe too, so the outfit can use it. This is experimental and not tested on a PS5 yet.": "Jason لا يملك هذه القطعة بعد. الحفظ يضيفها إلى خزانة ملابسه أيضًا، ليتمكن الزي من استخدامها. هذا تجريبي ولم يُختبَر على PS5 بعد.",
-"You allowed pieces like this for this outfit. The game may hide the whole outfit, or drop the piece when the save loads.": "لقد سمحت بقطع كهذه لهذا الزي. قد تُخفي اللعبة الزي كله، أو تُسقط القطعة عند تحميل ملف الحفظ.",
 "To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).": "للحفظ رغم ذلك، افتح «خيارات متقدمة» أسفل الزي واسمح بمثل هذه القطع (تجريبي).",
 "Experimental options at the top of Wardrobe and gear can allow it anyway, at your own risk.": "يمكن لـ«خيارات تجريبية» في أعلى «خزانة الملابس والعتاد» السماح بها رغم ذلك، على مسؤوليتك.",
 "Tap clothes to try them on. Nothing is changed until you save.": "انقر على الملابس لتجربتها. لا يتغير شيء حتى تحفظ.",
@@ -4749,5 +4747,9 @@
 "Choosing a level writes it together with strength and the body value, the way the game does.": "اختيار مستوى يكتبه مع القوة وقيمة الجسم معًا، كما تفعل اللعبة.",
 "A weight at the top can’t go higher in the game.": "الوزن في أعلى مستوى لا يمكن أن يرتفع أكثر في اللعبة.",
 "Left out for now. These collectibles include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.": "مستبعد حاليًا. من بين هذه المقتنيات هياكل السيارات التي تنتظرها مجموعة وايمان للسيارات الكلاسيكية، ولا يبين ملف الحفظ أيها هي. وضع علامة على جميعها قد يجعل تلك المهمة عالقة. يتاح عند اكتمال القصة واستلام سيارات وايمان الخمس كلها.",
-"The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.": "تبقى أهداف المسح تحت الماء وأهداف WAiNK والمقتنيات غير المسماة (فلامنغو الكوكايين وقوائم التشغيل) مستبعدة حتى تكتمل القصة وتُستلم سيارات وايمان الخمس كلها: من بينها هياكل السيارات التي تنتظرها مجموعة وايمان للسيارات الكلاسيكية، ووضع علامة العثور عليها يجعل تلك المهمة عالقة."
+"The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.": "تبقى أهداف المسح تحت الماء وأهداف WAiNK والمقتنيات غير المسماة (فلامنغو الكوكايين وقوائم التشغيل) مستبعدة حتى تكتمل القصة وتُستلم سيارات وايمان الخمس كلها: من بينها هياكل السيارات التي تنتظرها مجموعة وايمان للسيارات الكلاسيكية، ووضع علامة العثور عليها يجعل تلك المهمة عالقة.",
+"Nothing to send yet: you haven’t changed anything in this download. Open the editor, make your edits, choose Save edits to this save, then Send to Xbox.": "لا يوجد ما يُرسل بعد: لم تغيّر أي شيء في هذا التنزيل. افتح المحرر، وأجرِ تعديلاتك، واختر حفظ التعديلات في ملف الحفظ هذا، ثم إرسال إلى Xbox.",
+"Nothing new to send: your Xbox has these edits already. Start GTA VI on the Xbox to load them, or make more edits first.": "لا يوجد جديد لإرساله: هذه التعديلات موجودة على Xbox بالفعل. شغّل GTA VI على Xbox لتحميلها، أو أجرِ تعديلات أخرى أولاً.",
+"Download Xbox saves first (step 3), then edit them.": "نزّل ملفات حفظ Xbox أولاً (الخطوة 3)، ثم عدّلها.",
+"Save Garage would normally refuse this piece. It’s saved anyway because you turned on an experimental option for this outfit under Advanced options. The game may hide the whole outfit, or drop the piece when the save loads.": "عادةً يرفض Save Garage هذه القطعة. لكنها تُحفظ لأنك فعّلت خياراً تجريبياً لهذا الزي ضمن خيارات متقدمة. قد تُخفي اللعبة الزي كله، أو تُسقط القطعة عند تحميل ملف الحفظ."
 }
