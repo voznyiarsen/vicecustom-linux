@@ -42,7 +42,7 @@ eval(take('  function seedDraft(s)', '  const draftList') +
   seedDraft({file: 'save', applied: {garage: saved}});
   const g = S.drafts.save.garage;
   assert.deepEqual(gaEdit(g), saved);
-  S.garage.save = {vehicles};
+  S.garage.save = {vehicles, spots: [{id: spot}, {id: other}]};
   gaTidy('save');
   assert.equal(g.remove[spot].ident, '00000001');
   assert.equal(g.remove['guid:0000000000000003'].from, 'phone list');
@@ -54,6 +54,16 @@ eval(take('  function seedDraft(s)', '  const draftList') +
   assert.equal(S.drafts.save.garage.remove[spot].ident, '00000001');
   gaMerge(draft, saved);
   assert.equal(gaEdit(draft.garage), null);
+  // a loose car that names a spot another car holds, and one whose spot isn't listed: kept by their loose ids, so
+  // the loose list shows them removed and the parked car's own removal is not overwritten
+  S.garage.dup = {spots: [{id: spot}], vehicles: [
+    {key: '00000001', spotId: spot}, {key: '00000008', spotId: spot}, {key: '00000009', spotId: '00000041:0'}]};
+  seedDraft({file: 'dup', applied: {garage: {remove: ['00000001', '00000008', '00000009'], replace: [{key: '00000009', model: '00000006'}]}}});
+  const h = S.drafts.dup.garage;
+  assert.deepEqual(Object.keys(h.remove).sort(), ['00000008', '00000009', spot]);
+  assert.equal(h.remove[spot].ident, '00000001');
+  assert.equal(h.remove['00000008'].rid, '00000008');
+  assert.deepEqual(h.replace, {});
 `);
 """
 

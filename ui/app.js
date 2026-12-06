@@ -6138,17 +6138,21 @@
   function gaTidy(file) {
     const g = gaDraft(file);
     // A saved edit can name a record or GUID. Once the garage loads, key it the way the parked and loose car controls do.
-    const vehicles = S.garage[file]?.vehicles || [];
+    const vehicles = S.garage[file]?.vehicles || [], spotIds = new Set((S.garage[file]?.spots || []).map(sp => sp.id));
     const target = ident => vehicles.find(v => v.key === ident || v.spotId === ident || gaLooseId(v) === ident);
+    // the spot a car shows in, as gaPlan places it: a car whose spot isn't listed, or a second car naming a spot the
+    // first one holds, shows with the loose cars, and its pick is keyed by its loose id there
+    const placedAt = v => v.spotId && spotIds.has(v.spotId) && vehicles.find(x => x.spotId === v.spotId) === v ? v.spotId : '';
     g.remove = Object.fromEntries(Object.values(g.remove).flatMap(r => {
       const v = target(r.ident);
       if (!v) return [];
-      const spot = v.spotId, id = spot || gaLooseId(v);
+      const spot = placedAt(v), id = spot || gaLooseId(v);
+      if (!id) return [];
       const car = spot ? gaCarAt(file, spot) : gaLooseCar(file, id);
       return [[id, {ident: r.ident, model: v.model, label: car.label, ...(spot ? {spot} : {rid: id, from: car.from})}]];
     }));
     g.replace = Object.fromEntries(Object.values(g.replace).flatMap(r => {
-      const spot = target(r.ident)?.spotId;
+      const v = target(r.ident), spot = v && placedAt(v);
       if (!spot) return [];
       const m = gaIndex(S.garage[file]).byId.get(r.model);
       const variant = r.police && r.variant ? gaVariant(m, r.variant) : null;
