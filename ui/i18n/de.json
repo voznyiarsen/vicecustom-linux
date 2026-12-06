@@ -4824,5 +4824,10 @@
 "Clothing removed (Lucia)": "Kleidung entfernt (Lucia)",
 "Clothing removed (Jason)": "Kleidung entfernt (Jason)",
 "Items removed (Lucia)": "Gegenstände entfernt (Lucia)",
-"Items removed (Jason)": "Gegenstände entfernt (Jason)"
+"Items removed (Jason)": "Gegenstände entfernt (Jason)",
+"Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.": "Hinzugefügte Waffen erscheinen auf einer PS5 noch nicht im Waffenrad des Spiels. Finishes, Munition und Teile für Waffen, die du schon besitzt, funktionieren weiterhin.",
+"Everything: every finish and part": "Alles: jedes Finish und jedes Teil",
+"Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "Waffen hinzufügen, die eine Figur nicht hat (sie erscheinen noch nicht im Waffenrad des Spiels):",
+"Each gun takes a few inventory slots, up to {0} in all.": "Jede Waffe belegt ein paar Inventarplätze, insgesamt bis zu {0}.",
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Fügt Waffen hinzu, die eine Figur noch nicht hat, jede mit dem Kit und den Standardteilen, die das Spiel einer gekauften Waffe mitgibt. Angeboten werden nur Waffen, deren Teile Save Garage das Spiel schon schreiben sehen hat, und nichts, was eine Figur bereits hat, wird verändert. Jede Waffe belegt ein paar Inventarplätze, insgesamt bis zu {0}."
 }

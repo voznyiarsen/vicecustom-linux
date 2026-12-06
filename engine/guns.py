@@ -97,7 +97,14 @@ GUNS WITH ONLY A FINISH (1.53.0; PS5 test of 6 Dec 2026 on the owner's "Garage a
   The guns written with the shop's shape (gundata.py, 1.32.0) showed up in the loadout on a PS5; the seven with their
   new recipe and the bare melee and tool rows (gunvariants.RECIPES with no kit) are not tested on a PS5 yet.
 
-RISK: experimental. Not tested on a PS5 yet (the Legendary weapons group: not working, see above).
+ADDING GUNS NOT WORKING YET (1.53.0, ADD_WORKING False). PS5 test of 6 Dec 2026, round 2 (release-153-ps5-r2, the same
+  edit with the seven above given the shop's kit): none of the guns Save Garage added were in the weapon wheel, the
+  seven or any other, for either character. What else the game needs for a gun a character gets isn't known yet.
+  read() says so (addWorking false) and the page puts every edit that adds a gun row behind an Experimental switch;
+  the engine still writes them when asked. Ammo, and finishes and parts under guns a character already has, are not
+  affected.
+
+RISK: experimental. Adding guns: not working on a PS5 yet (above); the Legendary weapons group: not working either.
 """
 import json
 import re
@@ -210,6 +217,7 @@ def _legendary_table():
 
 
 LEGENDARY = _legendary_table()
+ADD_WORKING = False                 # 1.53.0: no gun Save Garage added showed in a PS5's weapon wheel (ADDING GUNS NOT WORKING YET)
 LEGENDARY_WORKING = False           # withdrawn in 1.52.0: the Little Friend W-10 added this way didn't show on a PS5 (above)
 
 
@@ -614,7 +622,7 @@ def read(b):
     return {'feature': FEATURE, 'characters': chars, 'discover': disc, 'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_MAX,
             'notOffered': {who: [dict(zip(('label', 'kind'), _label(sp)), id=fl.hexid(J(sp))) for sp in gundata.NOT_OFFERED[who]]
                            for who, _, _ in CHARACTERS},
-            'legendaryWorking': LEGENDARY_WORKING, 'risk': 'experimental'}
+            'legendaryWorking': LEGENDARY_WORKING, 'addWorking': ADD_WORKING, 'risk': 'experimental'}
 
 
 # ---------------------------------------------------------------- apply

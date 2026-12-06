@@ -4824,5 +4824,10 @@
 "Clothing removed (Lucia)": "Одежда убрана (Lucia)",
 "Clothing removed (Jason)": "Одежда убрана (Jason)",
 "Items removed (Lucia)": "Предметы убраны (Lucia)",
-"Items removed (Jason)": "Предметы убраны (Jason)"
+"Items removed (Jason)": "Предметы убраны (Jason)",
+"Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.": "Добавленное оружие пока не появляется в колесе оружия в игре на PS5. Отделки, патроны и детали для оружия, которое у вас уже есть, по-прежнему работают.",
+"Everything: every finish and part": "Всё: каждая отделка и каждая деталь",
+"Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "Добавить оружие, которого у персонажа нет (оно пока не появляется в колесе оружия в игре):",
+"Each gun takes a few inventory slots, up to {0} in all.": "Каждое оружие занимает несколько мест в инвентаре, всего до {0}.",
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Добавляет оружие, которого у персонажа ещё нет, каждое с комплектом и стандартными деталями, которые игра даёт с купленным оружием. Предлагается только оружие, детали которого Save Garage уже видел записанными игрой, и ничего из того, что у персонажа уже есть, не меняется. Каждое оружие занимает несколько мест в инвентаре, всего до {0}."
 }

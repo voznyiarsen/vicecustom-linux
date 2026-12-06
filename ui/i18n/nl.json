@@ -4824,5 +4824,10 @@
 "Clothing removed (Lucia)": "Kleding verwijderd (Lucia)",
 "Clothing removed (Jason)": "Kleding verwijderd (Jason)",
 "Items removed (Lucia)": "Items verwijderd (Lucia)",
-"Items removed (Jason)": "Items verwijderd (Jason)"
+"Items removed (Jason)": "Items verwijderd (Jason)",
+"Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.": "Toegevoegde wapens verschijnen op een PS5 nog niet in het wapenwiel van de game. Afwerkingen, munitie en onderdelen voor wapens die je al hebt werken wel.",
+"Everything: every finish and part": "Alles: elke afwerking en elk onderdeel",
+"Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "Wapens toevoegen die een personage niet heeft (ze verschijnen nog niet in het wapenwiel van de game):",
+"Each gun takes a few inventory slots, up to {0} in all.": "Elk wapen neemt een paar inventarisplekken in, tot {0} in totaal.",
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Voegt wapens toe die een personage nog niet heeft, elk met de kit en de standaardonderdelen die de game meegeeft aan een gekocht wapen. Alleen wapens waarvan Save Garage de game de onderdelen heeft zien schrijven worden aangeboden, en niets wat een personage al heeft wordt veranderd. Elk wapen neemt een paar inventarisplekken in, tot {0} in totaal."
 }

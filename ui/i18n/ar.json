@@ -4824,5 +4824,10 @@
 "Clothing removed (Lucia)": "أُزيلت ملابس (Lucia)",
 "Clothing removed (Jason)": "أُزيلت ملابس (Jason)",
 "Items removed (Lucia)": "أُزيلت عناصر (Lucia)",
-"Items removed (Jason)": "أُزيلت عناصر (Jason)"
+"Items removed (Jason)": "أُزيلت عناصر (Jason)",
+"Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.": "لا تظهر الأسلحة المضافة بعد في عجلة الأسلحة في اللعبة على PS5. أما التشطيبات والذخيرة والقطع للأسلحة التي تملكها بالفعل فما زالت تعمل.",
+"Everything: every finish and part": "كل شيء: كل تشطيب وكل قطعة",
+"Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "إضافة أسلحة لا تملكها الشخصية (لا تظهر بعد في عجلة الأسلحة في اللعبة):",
+"Each gun takes a few inventory slots, up to {0} in all.": "يشغل كل سلاح بضع خانات في المخزون، حتى {0} في المجموع.",
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "يضيف الأسلحة التي لا تملكها الشخصية بعد، كلٌّ منها مع الطقم والقطع الأصلية التي تعطيها اللعبة مع السلاح المشترى. لا تُعرض إلا الأسلحة التي رأى Save Garage اللعبة تكتب قطعها، ولا يتغيّر أي شيء تملكه الشخصية أصلًا. يشغل كل سلاح بضع خانات في المخزون، حتى {0} في المجموع."
 }

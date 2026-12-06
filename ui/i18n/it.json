@@ -4824,5 +4824,10 @@
 "Clothing removed (Lucia)": "Vestiti rimossi (Lucia)",
 "Clothing removed (Jason)": "Vestiti rimossi (Jason)",
 "Items removed (Lucia)": "Oggetti rimossi (Lucia)",
-"Items removed (Jason)": "Oggetti rimossi (Jason)"
+"Items removed (Jason)": "Oggetti rimossi (Jason)",
+"Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.": "Le armi aggiunte non compaiono ancora nella ruota delle armi del gioco su PS5. Finiture, munizioni e componenti per le armi che possiedi già funzionano comunque.",
+"Everything: every finish and part": "Tutto: ogni finitura e ogni componente",
+"Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "Aggiungere armi che un personaggio non ha (non compaiono ancora nella ruota delle armi del gioco):",
+"Each gun takes a few inventory slots, up to {0} in all.": "Ogni arma occupa alcuni spazi dell’inventario, fino a {0} in tutto.",
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "Aggiunge le armi che un personaggio non ha ancora, ognuna con il kit e i componenti di serie che il gioco dà con un’arma acquistata. Sono proposte solo le armi di cui Save Garage ha visto il gioco scrivere i componenti, e nulla di ciò che un personaggio ha già viene modificato. Ogni arma occupa alcuni spazi dell’inventario, fino a {0} in tutto."
 }

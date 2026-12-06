@@ -233,6 +233,11 @@ offered refuses with `not_offered`.
 `"all"` adds nothing and a kit named by id refuses with `not_offered`, until a game-written save shows what else the game
 writes for a picked-up ex-con weapon.
 
+`"addWorking": false` (1.53.0): in a PS5 test no gun Save Garage added (a weapons-list row the character didn't have:
+the offered list, More guns, Copy guns, the guns of `complete`, a weapon in the Wardrobe and gear edit) showed up in the
+game's weapon wheel. The edits still write them; the page puts them behind an Experimental switch. Ammo, finishes and
+parts for guns a character already has are not affected.
+
 Each character also has `finishOnly` (1.53.0): guns it holds that the gun shop sells with a standard kit but that hold
 only other kits, the way the More guns list added the Kozlov KVGA-12, Hillinger Heathen, Girardi ES18, Scorpio Akulus,
 Goodwin Comshot 12, Fairview FF-50 and Shrewsbury SMS-01 before 1.53.0 (one finish, no parts). In a PS5 test the Kozlov

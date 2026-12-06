@@ -4824,5 +4824,10 @@
 "Clothing removed (Lucia)": "옷 제거됨 (Lucia)",
 "Clothing removed (Jason)": "옷 제거됨 (Jason)",
 "Items removed (Lucia)": "아이템 제거됨 (Lucia)",
-"Items removed (Jason)": "아이템 제거됨 (Jason)"
+"Items removed (Jason)": "아이템 제거됨 (Jason)",
+"Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.": "추가한 무기는 PS5에서 아직 게임의 무기 휠에 나타나지 않아요. 이미 가진 무기의 피니시, 탄약, 부품은 그대로 작동해요.",
+"Everything: every finish and part": "전부: 모든 피니시와 부품",
+"Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "캐릭터에게 없는 무기 추가 (아직 게임의 무기 휠에 나타나지 않아요):",
+"Each gun takes a few inventory slots, up to {0} in all.": "무기마다 인벤토리 칸을 몇 개씩 쓰고, 모두 합쳐 {0}칸까지 쓸 수 있어요.",
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "캐릭터에게 아직 없는 무기를 추가해요. 무기마다 게임이 구매한 무기에 주는 키트와 기본 부품이 함께 들어가요. 게임이 부품을 기록하는 것을 Save Garage가 확인한 무기만 보여 주고, 캐릭터가 이미 가진 것은 전혀 바꾸지 않아요. 무기마다 인벤토리 칸을 몇 개씩 쓰고, 모두 합쳐 {0}칸까지 쓸 수 있어요."
 }

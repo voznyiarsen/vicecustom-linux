@@ -4824,5 +4824,10 @@
 "Clothing removed (Lucia)": "服を削除（Lucia）",
 "Clothing removed (Jason)": "服を削除（Jason）",
 "Items removed (Lucia)": "アイテムを削除（Lucia）",
-"Items removed (Jason)": "アイテムを削除（Jason）"
+"Items removed (Jason)": "アイテムを削除（Jason）",
+"Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.": "追加した武器は、PS5ではまだゲームの武器ホイールに表示されません。すでに持っている武器のフィニッシュ、弾薬、パーツは引き続き使えます。",
+"Everything: every finish and part": "すべて：すべてのフィニッシュとパーツ",
+"Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "キャラクターが持っていない武器を追加（まだゲームの武器ホイールに表示されません）：",
+"Each gun takes a few inventory slots, up to {0} in all.": "武器はそれぞれインベントリ枠をいくつか使い、合計{0}枠まで使えます。",
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "キャラクターがまだ持っていない武器を追加します。どの武器にも、購入した武器にゲームが付けるキットと標準パーツが付きます。ゲームがパーツを書き込むのをSave Garageが確認できた武器だけが表示され、キャラクターがすでに持っているものは一切変更されません。武器はそれぞれインベントリ枠をいくつか使い、合計{0}枠まで使えます。"
 }

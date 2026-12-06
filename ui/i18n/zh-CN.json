@@ -4827,5 +4827,10 @@
 "Clothing removed (Lucia)": "已移除服装（Lucia）",
 "Clothing removed (Jason)": "已移除服装（Jason）",
 "Items removed (Lucia)": "已移除物品（Lucia）",
-"Items removed (Jason)": "已移除物品（Jason）"
+"Items removed (Jason)": "已移除物品（Jason）",
+"Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.": "在 PS5 上，加入的武器还不会出现在游戏的武器轮盘里。你已拥有武器的涂装、弹药和零件仍然有效。",
+"Everything: every finish and part": "全部：每种涂装和零件",
+"Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "加入角色没有的武器（它们还不会出现在游戏的武器轮盘里）：",
+"Each gun takes a few inventory slots, up to {0} in all.": "每把武器占用几个物品栏位，总共最多 {0} 个。",
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "添加角色还没有的武器，每把都带有游戏随购买的武器附送的套件和原厂部件。只提供 Save Garage 见过游戏写入其部件的武器，角色已有的东西一概不会改动。每把武器占用几个物品栏位，总共最多 {0} 个。"
 }
