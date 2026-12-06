@@ -9376,7 +9376,10 @@
         const mine = new Set(D?.watches?.[x.owner] || []);
         body = `<span class="note">${esc(`Which watch this hideout gives isn’t known yet. These ${nf.format(x.garments.length)} ${x.item.replace(/ Watch$/, '')} watches came from a bulk add and one of them is probably it. Tick the ones to remove; none is removed unless you tick it.`)}</span>`
           + x.garments.map(g => `<label class="opt-row"><input type="checkbox" data-act="hw-watch" data-loc="${esc(x.owner)}" data-id="${esc(g.id)}" ${mine.has(g.id) ? 'checked' : ''}><span class="opt-text" data-no-i18n>${esc(`${who(g.who)}: ${g.label || g.name}`)}</span></label>`).join('')
-          + (mine.size ? '<span class="note">Will be removed. Save edits to apply it. Then go back to this hideout in the game and pick the watch up again.</span>' : '');
+          + (mine.size ? '<span class="note">Will be removed. Save edits to apply it. Then go back to this hideout in the game and pick the watch up again.</span>' : '')
+          // 1.52.1: removing watches didn't make an unmapped hideout count for players; the clear offers it when both own the brand
+          + ((S.comp[s.file].gangs?.locations || []).some(l => l.owner === x.owner && l.watch116)
+            ? '<span class="note">Removing watches hasn’t made this hideout count for players so far. Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.</span>' : '');
       } else {
         const what = 'Removes the watch this hideout gives.';
         body = `<label class="toggle"><input type="checkbox" role="switch" data-act="hw-pick" data-loc="${esc(x.owner)}" ${picked.has(x.owner) ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Remove the watch</label>`
@@ -9408,6 +9411,7 @@
     const head = `<div class="section-head"><h3>Clear gang operations already found</h3>${riskTag('nexus')}
         <p>Clears gang operations you’ve found but not cleared, the way the game records a cleared one: in the operation’s own record, on the map and in the stats, with the gang counters worked out again. Each one counts towards GANG OPERATIONS CLEARED.</p>
         <p>Only operations the game already has a record of, that you’ve found, and where every item you’ve seen is taken. Valuables there you haven’t found yet aren’t given. A hideout stuck on a luxury watch you already own (issue #116) is included: its watch is marked as picked up, and the watch stays in your wardrobe.</p>
+        <p>That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.</p>
         <p>Tested on a PS5 by NexusRisen: the save loads and the three places stay in step. Not tested: the map icons, and whether the operation’s weapons, vehicles or the Pest Control trophy still come. Keep a copy of the save.</p></div>`;
     const why = Object.entries(held).map(([k, n]) => `<li>${esc(GC_WHY[k](nf.format(n)))}</li>`).join('');
     const foot = why ? `<p class="note">Not offered here:</p><ul class="note">${why}</ul>` : '';

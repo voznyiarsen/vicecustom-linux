@@ -51,7 +51,7 @@ def _rows(b):
 def _no_clear(r):
     """gangs.read() without what 'Clear gang operations already found' offers."""
     r = dict(r, clearFound=None)
-    r['locations'] = [{k: v for k, v in x.items() if k not in ('canClear', 'clearWhy', 'watch116')} for x in r['locations']]
+    r['locations'] = [{k: v for k, v in x.items() if k not in ('canClear', 'clearWhy', 'watch116', 'watch116Basis')} for x in r['locations']]
     return r
 
 class Repair(unittest.TestCase):

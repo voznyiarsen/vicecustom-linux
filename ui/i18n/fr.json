@@ -4687,5 +4687,8 @@
 "This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "Cette sauvegarde contient un poids au-delà des {0} niveaux que le jeu écrit, venant d’un autre éditeur ou d’une modification de la force par Save Garage {1}.",
 "Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "Remettre dans la plage règle le niveau {0} partout où le jeu le garde, ou choisis un niveau.",
 "Whether the body in the game follows it isn’t known yet.": "On ne sait pas encore si le corps suit cette valeur dans le jeu.",
-"Put it back in range": "Remettre dans la plage"
+"Put it back in range": "Remettre dans la plage",
+"That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "Cela inclut une planque dont la montre n’est pas encore connue, comme Watson Bay Safehouse, dès que Lucia et Jason possèdent tous deux chaque montre de sa marque que le jeu distribue, si bien que celle qu’elle donne est déjà à toi.",
+"Removing watches hasn’t made this hideout count for players so far.": "Retirer des montres n’a pas encore fait compter cette planque chez les joueurs.",
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "Terminer les opérations de gang déjà trouvées peut la terminer à la place, avec Inclure les expériences activé : sa montre est marquée comme ramassée et les montres restent dans la garde-robe."
 }

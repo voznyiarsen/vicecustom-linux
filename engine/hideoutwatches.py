@@ -45,6 +45,17 @@ THE OTHER WAY OUT (1.51.0): gangs.py's experimental 'Clear gang operations alrea
 (its only item left the watch of LOCATION_GARMENT, owned) and clears it with the watch slot taken and counted, the watch
 kept in the wardrobe. It runs before this repair in a save edit, so a hideout cleared that way has nothing left here.
 
+UNMAPPED HIDEOUTS (1.52.1; lulu1125088 on #116 with her save, obossip-pixel #138, Harry-Brazzers on Discord: the
+  hideout still didn't count on 1.52.0). The save lulu1125088 sent is stuck on Watson Bay Safehouse, as the original
+  #116 save was: its Blanc & Giroux watch is the only item left (3 of 4 Tasks resolved, Status 0xbe, map 0x300, in
+  step), and it isn't in LOCATION_GARMENT. So 1.52.0 didn't offer it to the clear at all (items_left), and the repair
+  here only listed Lucia's bulk-added Blanc & Giroux watches: never her fr1_000_001 (KEPT: collectible blancgiroux005
+  is found) nor any of Jason's (no bulk signature), so the garment the pickup gives could still be owned whoever picked
+  it up, and the hideout stayed stuck after she removed the five listed. Now the clear also offers a hideout whose only
+  items left are luxury watches of a brand when both characters own every watch of that brand a game-written save has
+  shown (brand_owned): whichever garment it gives is already owned, so nothing the game could give is lost, and the
+  clear marks the watch taken and counted as for a mapped one. Removing watches here is still offered, unchanged.
+
 OFFERED only when the signature matches: a hideout watch slot not taken and the watch to remove owned (worn watches
 can't be removed: take it off at a wardrobe first, 'worn').
 
@@ -80,6 +91,17 @@ def _watches(who, brand=None):
     """The catalogue's luxury watch garments of one character (tag 'watch'), of one brand or all: {hash: name}."""
     return {h: e['n'] for h, e in items.ITEMS.items() if 'watch' in e.get('tg', []) and e.get('c') == WHO_CODE[who]
             and (brand is None or e['n'].startswith('garment_s01_watch' + brand + '_'))}
+
+
+def brand_owned(owned, brand):
+    """Whether both characters own every watch garment of this brand a game-written save has shown (tag 'game'), so
+    whichever one an unmapped hideout gives, the character picking it up has it already (1.52.1, UNMAPPED HIDEOUTS).
+    False for a brand without garments (Novak)."""
+    for who in ('lucia', 'jason'):
+        game = {h for h in _watches(who, brand) if 'game' in items.ITEMS[h].get('tg', [])}
+        if not game or not game <= owned.get(who, set()):
+            return False
+    return True
 
 
 def _owned(b):

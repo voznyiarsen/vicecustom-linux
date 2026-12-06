@@ -4687,5 +4687,8 @@
 "This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "В этом сохранении вес выше {0} уровней, которые записывает игра: от другого редактора или от изменения силы в Save Garage {1}.",
 "Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "Кнопка «Вернуть в диапазон» ставит уровень {0} везде, где игра его хранит, или выбери уровень.",
 "Whether the body in the game follows it isn’t known yet.": "Пока неизвестно, меняется ли от этого тело в игре.",
-"Put it back in range": "Вернуть в диапазон"
+"Put it back in range": "Вернуть в диапазон",
+"That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "Сюда входит и укрытие, чьи часы ещё неизвестны, например Watson Bay Safehouse, когда у Lucia и Jason обоих есть все часы этой марки, которые выдаёт игра, так что те, что оно даёт, у тебя уже есть.",
+"Removing watches hasn’t made this hideout count for players so far.": "Удаление часов пока не помогло игрокам засчитать это укрытие.",
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "Вместо этого его может зачистить «Зачистить уже найденные операции банд» при включённом «Включить эксперименты»: его часы отмечаются как подобранные, а часы остаются в гардеробе."
 }

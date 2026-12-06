@@ -4687,5 +4687,8 @@
 "This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "このセーブデータには、ゲームが書き込む{0}段階を超える体重が入っています。別のエディター、またはSave Garage {1}による筋力の変更によるものです。",
 "Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "「範囲内に戻す」で、ゲームが保持しているすべての場所にレベル{0}を設定します。レベルを選ぶこともできます。",
 "Whether the body in the game follows it isn’t known yet.": "ゲーム内で体がこれに合わせて変わるかはまだ分かっていません。",
-"Put it back in range": "範囲内に戻す"
+"Put it back in range": "範囲内に戻す",
+"That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "これには、Watson Bay Safehouseのように時計がまだ分かっていない隠れ家も含まれます。LuciaとJasonの両方が、ゲームが配るそのブランドの時計をすべて持っていれば、どれが手に入るにしてもすでに持っていることになります。",
+"Removing watches hasn’t made this hideout count for players so far.": "時計を取り除いても、プレイヤーの環境ではこの隠れ家はまだカウントされていません。",
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "代わりに「発見済みのギャング拠点を制圧済みにする」で制圧できます（「実験的な項目も含める」をオンにしてください）。時計は拾ったものとして記録され、時計は衣装棚に残ります。"
 }

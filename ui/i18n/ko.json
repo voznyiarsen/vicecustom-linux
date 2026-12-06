@@ -4687,5 +4687,8 @@
 "This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "이 세이브에는 게임이 기록하는 {0}단계를 넘는 체중이 들어 있습니다. 다른 편집기나 Save Garage {1}의 근력 변경 때문입니다.",
 "Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "범위 안으로 되돌리기는 게임이 보관하는 모든 곳에 {0}단계를 설정합니다. 단계를 직접 골라도 됩니다.",
 "Whether the body in the game follows it isn’t known yet.": "게임에서 몸이 이를 따르는지는 아직 알 수 없습니다.",
-"Put it back in range": "범위 안으로 되돌리기"
+"Put it back in range": "범위 안으로 되돌리기",
+"That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "Watson Bay Safehouse처럼 시계가 아직 알려지지 않은 은신처도 포함됩니다. Lucia와 Jason 둘 다 게임이 주는 그 브랜드의 시계를 모두 가지고 있으면, 어떤 시계를 주든 이미 가지고 있는 것입니다.",
+"Removing watches hasn’t made this hideout count for players so far.": "시계를 제거해도 지금까지 플레이어들에게서 이 은신처는 집계되지 않았습니다.",
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "대신 실험 항목 포함을 켠 상태에서 이미 찾은 갱단 작전 소탕으로 소탕할 수 있습니다. 시계는 주운 것으로 표시되고 시계들은 옷장에 남습니다."
 }

@@ -97,6 +97,8 @@ THE SAFE SUBSET (1.51.0, 'Clear gang operations already found'; experimental)
   that garment) is offered too, as the only item left; its clear also marks the watch slot taken (0e3a164e) and counts
   it (uniqueitemsfound for the location, the gang and allgangs), as the pickup records it. It is the other way out of
   that bug: the watch is kept in the wardrobe, and the hideout watch repair has nothing left to do there.
+  1.52.1: also a hideout whose watch garment isn't mapped (Watson Bay Safehouse) when both characters own every
+  game-written watch of its brand (hideoutwatches.py UNMAPPED HIDEOUTS; watch116Basis 'brand', else 'known').
   Not tested: what the map icons show afterwards, whether a custom weapon or vehicle a cleared location would have given
   is still given, the Pest Control trophy and the partner filter.
 
@@ -361,7 +363,8 @@ def _clear_why(counted, cleared, discovered, rec, e, f, sync, slots):
 
 def _watch116(b, locations):
     """Locations held back only by a luxury watch seen and not taken whose garment the character already owns (issue
-    #116, hideoutwatches.py): offered, and the clear takes the watch the way the pickup records it. {owner: [slot]}."""
+    #116, hideoutwatches.py; 1.52.1 also an unmapped one whose brand both characters own: UNMAPPED HIDEOUTS): offered,
+    and the clear takes the watch the way the pickup records it. {owner: ([slot], basis)}."""
     stuck = [x for x in locations if x['clearWhy'] == 'items_left'
              and all(sl['taken'] or sl['item'] in WATCH_LABELS for sl in x['items'] if sl['item'])]
     if not stuck:
@@ -373,11 +376,17 @@ def _watch116(b, locations):
         return {}
     out = {}
     for x in stuck:
-        if x['owner'] not in hw.LOCATION_GARMENT:
+        left = [sl for sl in x['items'] if sl['item'] and not sl['taken']]
+        if x['owner'] in hw.LOCATION_GARMENT:
+            who, name = hw.LOCATION_GARMENT[x['owner']]
+            if hw.J(name) in owned.get(who, ()):
+                out[x['owner']] = ([sl['slot'] for sl in left], 'known')
             continue
-        who, name = hw.LOCATION_GARMENT[x['owner']]
-        if hw.J(name) in owned.get(who, ()):
-            out[x['owner']] = [sl['slot'] for sl in x['items'] if sl['item'] and not sl['taken']]
+        # 1.52.1 (hideoutwatches.py UNMAPPED HIDEOUTS): a hideout whose watch garment isn't known, Watson Bay
+        # Safehouse, when both characters own every game-written watch of its brand
+        brands = {hw.BRANDS.get(sl['item']) for sl in left}
+        if left and None not in brands and all(hw.brand_owned(owned, br) for br in brands):
+            out[x['owner']] = ([sl['slot'] for sl in left], 'brand')
     return out
 
 
@@ -450,9 +459,9 @@ def read(b):
             g['itemsFound'] += items
             g['uniqueHits'] += bool(hits)
 
-    for o, slots_left in _watch116(b, locations).items():
+    for o, (slots_left, basis) in _watch116(b, locations).items():
         x = next(x for x in locations if x['owner'] == o)
-        x.update(canClear=True, clearWhy=None, watch116=slots_left)
+        x.update(canClear=True, clearWhy=None, watch116=slots_left, watch116Basis=basis)
     gangs = []
     for key, q, display, cat in GANGS:
         counters = {k: stat(base, q) for k, base in PER_GANG}

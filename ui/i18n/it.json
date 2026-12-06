@@ -4687,5 +4687,8 @@
 "This save holds a weight past the {0} levels the game writes, from another editor or a strength edit by Save Garage {1}.": "Questo salvataggio ha un peso oltre i {0} livelli che il gioco scrive, da un altro editor o da una modifica della forza fatta con Save Garage {1}.",
 "Put it back in range to set level {0} wherever the game keeps it, or choose a level.": "Riporta nell’intervallo imposta il livello {0} ovunque il gioco lo conservi, oppure scegli un livello.",
 "Whether the body in the game follows it isn’t known yet.": "Non si sa ancora se il corpo nel gioco lo segue.",
-"Put it back in range": "Riporta nell’intervallo"
+"Put it back in range": "Riporta nell’intervallo",
+"That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.": "Questo include un covo il cui orologio non è ancora noto, come Watson Bay Safehouse, quando Lucia e Jason possiedono entrambi ogni orologio di quella marca che il gioco assegna, così quello che dà è già tuo.",
+"Removing watches hasn’t made this hideout count for players so far.": "Rimuovere gli orologi finora non ha fatto contare questo covo per i giocatori.",
+"Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "Completa le operazioni delle gang già trovate può completarlo al suo posto, con Includi gli esperimenti attivo: il suo orologio viene segnato come raccolto e gli orologi restano nel guardaroba."
 }
