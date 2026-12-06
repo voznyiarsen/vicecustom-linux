@@ -4763,5 +4763,14 @@
 "The Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} and Shrewsbury SMS-{3} now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-{4} and Hillinger Heathen added that way didn’t show up in the game.": "Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} и Shrewsbury SMS-{3} теперь добавляются со стандартным комплектом и деталями из оружейного магазина, как их продаёт игра. Прежние версии давали им только отделку, и в тесте на PS5 добавленные так Kozlov KVGA-{4} и Hillinger Heathen не появились в игре.",
 "An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.": "Прежняя версия Save Garage добавила их только с отделкой, без стандартного комплекта. В тесте на PS5 оружие, добавленное так, не появилось в игре. Save Garage никогда не меняет оружие, которое у персонажа уже есть, поэтому, чтобы получить его, откройте в разделе «Предыдущие загрузки» загрузку до той правки и добавьте его там заново.",
 "Lucia: these guns may not show up in the game": "Lucia: это оружие может не появиться в игре",
-"Jason: these guns may not show up in the game": "Jason: это оружие может не появиться в игре"
+"Jason: these guns may not show up in the game": "Jason: это оружие может не появиться в игре",
+"Which account and copy of GTA VI do you want to edit?": "Какой аккаунт и какую версию GTA VI ты хочешь изменить?",
+"This PS5 has GTA VI from more than one PlayStation Store region, and each copy keeps its own saves. The edited saves go back to the copy they came from.": "На этой PS5 есть GTA VI из нескольких регионов PlayStation Store, и у каждой версии свои сохранения. Изменённые сохранения возвращаются в ту версию, из которой они взяты.",
+"Europe and Australia": "Европа и Австралия",
+"Americas": "Америка",
+"Japan": "Япония",
+"Asia": "Азия",
+"Korea": "Корея",
+"Region not known": "Регион неизвестен",
+"Game copy:": "Версия игры:"
 }

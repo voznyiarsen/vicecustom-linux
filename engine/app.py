@@ -2,12 +2,13 @@
 # the additional terms in NOTICE. See LICENSE.
 """Save Garage local service. The web UI only talks to the /api endpoints here; see docs/API.md."""
 import atexit, json, os, sys, subprocess, threading, time, shutil, struct, zipfile, sqlite3, mimetypes, re, traceback, ipaddress, math, secrets, hashlib, queue, filecmp, tempfile
+from contextlib import closing
 from functools import lru_cache
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs, quote, unquote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import money, garlic, savedit, updater, slotreuse, savetimes
+import money, garlic, savedit, updater, slotreuse, savetimes, gtatitles
 import winfirewall
 import models3d
 
@@ -65,7 +66,7 @@ STATIC_TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
                 '.gz': 'application/octet-stream'}
 
 
-GTA_TITLES = ['PPSA01547', 'PPSA38500', 'PPSA29660']   # GTA VI title IDs (regions); PPSA29660: GarlicSaves treats it as GTA VI too
+GTA_TITLES = list(gtatitles.KNOWN)      # GTA VI title IDs (regions); PPSA29660: GarlicSaves treats it as GTA VI too
 # the World tab's edits: world.py (time, health, armour), player.py (each character and the relationship), levels.py
 # (strength, cardio and focus), growth.py (the four capacity bars), fog.py (the map), and teleport.py (where the player
 # loads in, the Teleport tab) while savedit.TELEPORT is on (held back from 1.49.0, on in 1.50.0)
@@ -328,10 +329,10 @@ SRV = {'s': None}
 
 STATE = {'console': None, 'paired': False, 'pairingStatus': 'unpaired', 'session': None, 'user': None, 'entryId': None, 'title': None, 'fileCount': 0,
          'slots': [], 'skipped': [], 'users': [], 'readyToUpload': False, 'network': None, 'reuseSummary': None,
-         'platform': None, 'encrypted': None}
+         'platform': None, 'encrypted': None, 'titleCopy': None}
 JOB = {'id': 0, 'kind': None, 'status': 'idle', 'stage': None, 'needPower': False, 'progress': None, 'error': None, 'hint': None, 'accounts': None,
        'wait': None, 'log': [], 'backup': [], 'crypto': {}}
-CHOICE = {'event': threading.Event(), 'owner': None}      # the PS5 account picked on the download page
+CHOICE = {'event': threading.Event(), 'owner': None, 'title': None}   # the PS5 account and GTA VI copy picked on the download page
 CANCEL = threading.Event()                                  # set by /api/cancel, so a job waiting between tries stops
 G.stop = CANCEL                                             # ... and one waiting for a GarlicSaves save job (garlic.Cancelled)
 PROC = {'p': None}
@@ -881,7 +882,8 @@ def _select_console(c):
     where the page warns first."""
     with LOCK:
         STATE['console'] = {'host': c['host'], 'name': c['name'], 'hostId': c['hostId'], 'firmware': c['firmware']}
-        STATE.update(session=None, slots=[], skipped=[], users=[], readyToUpload=False, user=None, entryId=None, reuseSummary=None)
+        STATE.update(session=None, slots=[], skipped=[], users=[], readyToUpload=False, user=None, entryId=None, reuseSummary=None,
+                     titleCopy=None)
         refresh_paired()
         try:
             restore_session()
@@ -1802,6 +1804,19 @@ def saved_edit_date(sess, name):
         return None
 
 
+def title_copy(lib, title):
+    """Which GTA VI copy a download's saves are from (issue #159), for the page: {'title': its title ID, 'region': the
+    store region gtatitles reads from the catalogue, or None when it isn't known, 'several': True when the PS5 has GTA VI
+    saves under more than one title ID}. None when the catalogue can't be read."""
+    try:
+        with closing(sqlite3.connect((Path(lib) / 'Transfer-Metadata' / 'metadata.db').resolve().as_uri() + '?mode=ro', uri=True)) as db:
+            info = gtatitles.read(db)
+            found = {t for _, _, t in gtatitles.save_entries(db, info['titles'])}
+    except (sqlite3.Error, OSError, ValueError):
+        return None
+    return {'title': title, 'region': gtatitles.region_of(info['content'].get(title)), 'several': len(found | {title}) > 1}
+
+
 def _session_download_entry(sess):
     """The downloaded GTA VI entry of `sess`: (entry_id, owner, title, user_name), or None. Uses download-entry.txt
     written for the chosen PS5 account; without that file, only matches when there is unambiguously one GTA entry
@@ -1815,6 +1830,7 @@ def _session_download_entry(sess):
         try:
             rows = db.execute('SELECT id, path FROM dir_entry_info_tbl ORDER BY id').fetchall()
             names = {'%08x' % u: n or l or o for u, n, l, o in db.execute('SELECT user_id, user_name, login_id, online_id FROM user_info_tbl')}
+            titles = gtatitles.read(db)['titles']
         finally:
             db.close()
     except sqlite3.Error:
@@ -1822,7 +1838,7 @@ def _session_download_entry(sess):
     candidates = []
     for entry_id, path in rows:
         parts = path.strip('/').split('/')
-        if len(parts) > 2 and parts[-1] in GTA_TITLES and (lib / 'Saves' / parts[2] / parts[-1]).is_dir():
+        if len(parts) > 2 and parts[-1] in titles and (lib / 'Saves' / parts[2] / parts[-1]).is_dir():
             candidates.append((entry_id, parts[2], parts[-1]))
     selected = sess / 'download-entry.txt'
     if selected.is_file():
@@ -1953,7 +1969,7 @@ def _decrypt_download(sess, lib, entry_id, owner, uname, title, imgs, reuse_sour
         STATE['reuseSummary'] = {'decrypted': reused, 'total': len(slots) + len(skipped),
                                  'sourceDate': reuse_source, 'localGroup': bool(local_group)}
         STATE.update(selectionId=secrets.token_hex(12), session=str(sess), user={'id': owner, 'name': uname}, entryId=entry_id, title=title, slots=slots, skipped=skipped,
-                     users=ps5_users(lib), readyToUpload=False, fileCount=len(imgs))
+                     users=ps5_users(lib), readyToUpload=False, fileCount=len(imgs), titleCopy=title_copy(lib, title))
     remember_recovery(None)
     stage('ready')
 
@@ -2020,17 +2036,20 @@ def restore_session(selected_session=None):
     try:
         rows = db.execute('SELECT id, path FROM dir_entry_info_tbl ORDER BY id').fetchall()
         names = {'%08x' % u: n or l or o for u, n, l, o in db.execute('SELECT user_id, user_name, login_id, online_id FROM user_info_tbl')}
+        titles = gtatitles.read(db)['titles']
     finally:
         db.close()
     candidates = []
     for entry_id, path in rows:
         parts = path.strip('/').split('/')
-        if len(parts) > 2 and parts[-1] in GTA_TITLES and (lib / 'Saves' / parts[2] / parts[-1]).is_dir():
+        if len(parts) > 2 and parts[-1] in titles and (lib / 'Saves' / parts[2] / parts[-1]).is_dir():
             candidates.append((entry_id, parts[2], parts[-1]))
     selected = sess / 'download-entry.txt'
     if selected.is_file():
         picked = selected.read_text('utf-8').strip()
         candidates = [c for c in candidates if str(c[0]) == picked]
+    elif len(candidates) > 1:
+        return                                  # several accounts or GTA VI copies without download-entry.txt: never guess
     if not candidates:
         return
     entry_id, owner, title = candidates[0]
@@ -2067,7 +2086,8 @@ def restore_session(selected_session=None):
     with LOCK:
         STATE.update(selectionId=secrets.token_hex(12), session=str(sess), user={'id': owner, 'name': names.get(owner.lower(), 'user')}, entryId=entry_id, title=title,
                      slots=slots, skipped=skipped, users=ps5_users(lib), readyToUpload=any(s['modified'] for s in slots),
-                     fileCount=len(list((lib / 'Saves' / owner / title).glob('sdimg_*'))), reuseSummary=None)
+                     fileCount=len(list((lib / 'Saves' / owner / title).glob('sdimg_*'))), reuseSummary=None,
+                     titleCopy=title_copy(lib, title))
     if selected_session:
         remember_recovery(recovery)
     log('restored session ' + sess.name)
@@ -2117,21 +2137,21 @@ def download_try(opts):
             at('downloading', needPower=False)
         elif t == 'entries':
             r['entries'], r['users'] = ev['entries'], ev.get('users') or []
-        elif t == 'accounts':                   # several PS5 accounts have a save: ask which one, then tell the worker
-            CHOICE['owner'] = None; CHOICE['event'].clear()
+        elif t == 'accounts':                   # several PS5 accounts or GTA VI copies have a save: ask which, then tell the worker
+            CHOICE['owner'] = CHOICE['title'] = None; CHOICE['event'].clear()
             at('choose_account', accounts=ev.get('accounts') or [])
             while not CHOICE['event'].wait(0.5):
                 if p.poll() is not None:        # cancelled or the worker died
                     break
             if p.poll() is not None or not CHOICE['owner']:
                 raise Fail('download_failed', 'cancelled while choosing the account')
-            p.stdin.write(json.dumps({'owner': CHOICE['owner']}) + '\n'); p.stdin.flush()
+            p.stdin.write(json.dumps({'owner': CHOICE['owner'], 'title': CHOICE['title']}) + '\n'); p.stdin.flush()
             at('downloading', accounts=None)
         elif t == 'reused':
             r.setdefault('reusedEntries', []).append(ev['entryId'])
             r.setdefault('reuseDates', {})[ev['entryId']] = ev.get('sourceDate')
         elif t == 'owner':
-            r['chosen'] = ev.get('owner')
+            r['chosen'], r['chosenTitle'] = ev.get('owner'), ev.get('title')
         elif t == 'nosave':
             r['nosave'] = True
         elif t == 'error':
@@ -2173,6 +2193,18 @@ def pause(seconds):
     finally:
         with LOCK:
             JOB['wait'] = None
+
+
+def chosen_entry(entries, owner, title):
+    """The downloaded entry of the account and GTA VI copy the worker downloaded (issue #159: an account can have a save
+    under two title IDs, and the first one isn't the one picked). Without a choice, only an unambiguous single entry."""
+    if owner:
+        found = [x for x in entries if x['owner'].lower() == owner.lower() and (not title or x['title'] == title)]
+    else:
+        found = list(entries)
+    if len(found) != 1:
+        raise Fail('download_failed', 'the chosen save is not in the download')
+    return found[0]
 
 
 def job_download(reuse=False):
@@ -2232,7 +2264,7 @@ def job_download(reuse=False):
     entries, users, chosen = r['entries'], r['users'], r['chosen']
     if r['nosave'] or not entries:
         raise Fail('no_gta_save')
-    e = next((x for x in entries if chosen and x['owner'].lower() == chosen.lower()), entries[0]); owner = e['owner']
+    e = chosen_entry(entries, chosen, r.get('chosenTitle')); owner = e['owner']
     uname = next((u['name'] for u in users if u['id'].lower() == owner.lower()), 'user')
     save_dir = lib / 'Saves' / owner / e['title']
     imgs = transfer_files(save_dir) if save_dir.is_dir() else []        # no folder: the PS5 sent no file of the save
@@ -2256,14 +2288,19 @@ def job_download(reuse=False):
                       local_group=e['id'] in r.get('reusedEntries', []))
 
 
-def choose_account(owner):
-    """Called when the user picks a PS5 account during a download; unblocks job_download."""
+def choose_account(owner, title=None):
+    """Called when the user picks a PS5 account, and the GTA VI copy (title ID) when it has saves under several, during
+    a download; unblocks job_download. title may be left out only when the account has one copy in job.accounts."""
     with LOCK:
         if JOB['status'] != 'running' or JOB['stage'] != 'choose_account':
             raise Fail('bad_request')
-        if str(owner or '').lower() not in [str(a['id']).lower() for a in JOB['accounts'] or []]:
+        if title is not None and not isinstance(title, str):
             raise Fail('bad_request')
-        CHOICE['owner'] = str(owner)
+        found = [a for a in JOB['accounts'] or [] if str(a.get('id')).lower() == str(owner or '').lower()
+                 and (title is None or a.get('title') == title)]
+        if len(found) != 1:
+            raise Fail('bad_request')
+        CHOICE['owner'], CHOICE['title'] = str(found[0]['id']), found[0].get('title')
     CHOICE['event'].set()
 
 
@@ -2568,7 +2605,7 @@ def patch_finish(ready, enc=None):
 LOCAL_PREVIOUS = {}
 SAVED_AT = 'saved-at.txt'                       # in a decrypted-edits folder: when the PS5 wrote the save (open_decrypted)
 SESSION_FIELDS = ('session', 'slots', 'user', 'users', 'title', 'fileCount', 'selectionId',
-                  'entryId', 'readyToUpload', 'skipped', 'reuseSummary', 'platform', 'encrypted')
+                  'entryId', 'readyToUpload', 'skipped', 'reuseSummary', 'platform', 'encrypted', 'titleCopy')
 
 
 def open_decrypted(filename, data, subtitle='', platform=None, saved_at=None, encrypted=None, in_job=False):
@@ -2614,7 +2651,7 @@ def open_decrypted(filename, data, subtitle='', platform=None, saved_at=None, en
         LOCAL_PREVIOUS.update({key: STATE.get(key) for key in SESSION_FIELDS})
         STATE.update(localEdit=True, session=str(dest), slots=[slot], user=None, users=[], title=None, fileCount=1,
                      selectionId=secrets.token_hex(12), entryId=None, readyToUpload=False, skipped=[], reuseSummary=None,
-                     platform=public, encrypted=enc)
+                     platform=public, encrypted=enc, titleCopy=None)
         CACHE.clear()
 
 
@@ -2710,7 +2747,7 @@ def close_decrypted(selection):
 
 def _clear_session_fields(target):
     target.update(session=None, slots=[], skipped=[], readyToUpload=False, user=None, entryId=None,
-                  title=None, fileCount=0, reuseSummary=None, selectionId=secrets.token_hex(12))
+                  title=None, fileCount=0, reuseSummary=None, selectionId=secrets.token_hex(12), titleCopy=None)
 
 
 def _inside(target, root):
@@ -5439,7 +5476,7 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/retry-decrypt':
                 return self._send(200, {'job': start_job('download', job_retry_decrypt)})
             if path == '/api/choose-account':
-                choose_account(body.get('owner'))
+                choose_account(body.get('owner'), body.get('title'))
                 return self._send(200, {'ok': True})
             if not STATE['session']:
                 raise Fail('no_session')
