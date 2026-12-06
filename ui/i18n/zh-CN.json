@@ -5506,5 +5506,18 @@
 "This save is empty on the PS5: the game hasn’t saved anything in it yet.": "这个存档在 PS5 上是空的：游戏还没有在里面保存任何内容。",
 "A save is empty": "有存档是空的",
 "A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "PS5 上可能有还没有任何内容的存档位，例如某个打开过 GTA VI 但还没存过档的 PS5 账号的自动存档。Save Garage 会跳过空存档，它会原样保留在 PS5 上。",
-"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "请在游戏中手动存档，完全关闭游戏，然后重新下载。如果你在另一个 PS5 账号上玩，请在下载时选择那个账号。"
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "请在游戏中手动存档，完全关闭游戏，然后重新下载。如果你在另一个 PS5 账号上玩，请在下载时选择那个账号。",
+"Something went wrong saving. Copy details and send them to us.": "保存时出了问题。请复制详情并发给我们。",
+"Something went wrong saving": "保存时出了问题",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "Save Garage 在开始保存前遇到了意外情况。你的修改仍然保留着。",
+"Try Save edits to this save again.": "请再试一次“将修改保存到此存档”。",
+"Save edits waits for the task running now. It works again when that ends.": "保存正在等待当前任务。任务结束后即可再次使用。",
+"Changes not saved yet": "修改尚未保存",
+"Unsaved changes": "未保存的修改",
+"You have 1 unsaved change from {0}.": "你有 1 项来自 {0} 的未保存修改。",
+"You have {0} unsaved changes from {1}.": "你有 {0} 项来自 {1} 的未保存修改。",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Save Garage 关闭前它们没有被保存。保留它们即可从上次的地方继续。",
+"Keep them": "保留",
+"Your changes are back. Save them when you’re ready.": "你的修改已恢复。准备好后再保存。",
+"Choose Copy details below and send them to us on Discord or GitHub.": "请选择下方的“复制详情”，然后通过 Discord 或 GitHub 发给我们。"
 }

@@ -5503,5 +5503,18 @@
 "This save is empty on the PS5: the game hasn’t saved anything in it yet.": "Este save está vazio no PS5: o jogo ainda não salvou nada nele.",
 "A save is empty": "Um save está vazio",
 "A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "Pode haver um espaço de save no PS5 ainda sem nada, como o save automático de uma conta do PS5 que abriu o GTA VI mas ainda não salvou. O Save Garage deixa de fora um save vazio, e ele fica no PS5 como está.",
-"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "No jogo, faça um save manual, feche o jogo por completo e baixe de novo. Se você joga em outra conta do PS5, escolha essa conta ao baixar."
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "No jogo, faça um save manual, feche o jogo por completo e baixe de novo. Se você joga em outra conta do PS5, escolha essa conta ao baixar.",
+"Something went wrong saving. Copy details and send them to us.": "Algo deu errado ao salvar. Copie os detalhes e envie para nós.",
+"Something went wrong saving": "Algo deu errado ao salvar",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "O Save Garage encontrou algo inesperado antes de começar a salvar. Suas alterações continuam aqui.",
+"Try Save edits to this save again.": "Tente Salvar as alterações neste save de novo.",
+"Save edits waits for the task running now. It works again when that ends.": "Salvar espera a tarefa em andamento. Volta a funcionar quando ela terminar.",
+"Changes not saved yet": "Alterações ainda não salvas",
+"Unsaved changes": "Alterações não salvas",
+"You have 1 unsaved change from {0}.": "Você tem 1 alteração não salva de {0}.",
+"You have {0} unsaved changes from {1}.": "Você tem {0} alterações não salvas de {1}.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Elas não foram salvas antes de o Save Garage fechar. Mantenha para continuar de onde parou.",
+"Keep them": "Manter",
+"Your changes are back. Save them when you’re ready.": "Suas alterações voltaram. Salve quando quiser.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "Escolha Copiar detalhes abaixo e envie para nós no Discord ou no GitHub."
 }

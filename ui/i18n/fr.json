@@ -5503,5 +5503,18 @@
 "This save is empty on the PS5: the game hasn’t saved anything in it yet.": "Cette sauvegarde est vide sur la PS5 : le jeu n’y a encore rien sauvegardé.",
 "A save is empty": "Une sauvegarde est vide",
 "A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "Un emplacement de sauvegarde peut exister sur la PS5 sans rien contenir encore, comme la sauvegarde automatique d’un compte PS5 qui a ouvert GTA VI sans encore sauvegarder. Save Garage laisse de côté une sauvegarde vide, et elle reste telle quelle sur la PS5.",
-"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "Dans le jeu, fais une sauvegarde manuelle, ferme complètement le jeu, puis relance le téléchargement. Si tu joues sur un autre compte PS5, choisis ce compte au moment du téléchargement."
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "Dans le jeu, fais une sauvegarde manuelle, ferme complètement le jeu, puis relance le téléchargement. Si tu joues sur un autre compte PS5, choisis ce compte au moment du téléchargement.",
+"Something went wrong saving. Copy details and send them to us.": "Un problème est survenu pendant l’enregistrement. Copie les détails et envoie-les-nous.",
+"Something went wrong saving": "Un problème est survenu pendant l’enregistrement",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "Save Garage a rencontré quelque chose d’inattendu avant de pouvoir commencer l’enregistrement. Tes modifications sont toujours là.",
+"Try Save edits to this save again.": "Réessaie Enregistrer les modifications de cette sauvegarde.",
+"Save edits waits for the task running now. It works again when that ends.": "L’enregistrement attend la fin de la tâche en cours. Il refonctionnera ensuite.",
+"Changes not saved yet": "Modifications pas encore enregistrées",
+"Unsaved changes": "Modifications non enregistrées",
+"You have 1 unsaved change from {0}.": "Tu as 1 modification non enregistrée du {0}.",
+"You have {0} unsaved changes from {1}.": "Tu as {0} modifications non enregistrées du {1}.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Elles n’ont pas été enregistrées avant la fermeture de Save Garage. Garde-les pour reprendre là où tu t’étais arrêté.",
+"Keep them": "Les garder",
+"Your changes are back. Save them when you’re ready.": "Tes modifications sont de retour. Enregistre-les quand tu es prêt.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "Choisis « Copier les détails » ci-dessous et envoie-les-nous sur Discord ou GitHub."
 }

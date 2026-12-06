@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs, quote, unquote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import money, garlic, savedit, updater, slotreuse, savetimes
+import money, garlic, savedit, updater, slotreuse, savetimes, drafts
 import winfirewall
 import models3d
 
@@ -1330,7 +1330,19 @@ def read_slot(name, top, standalone=False):
     return {'file': name, 'inner': inner, 'subtitle': sfo.get('SUBTITLE', ''), 'revision': sfo.get('SAVEDATA_REVISION', b'').hex() if isinstance(sfo.get('SAVEDATA_REVISION'), bytes) else '',
             'dir': str(top), 'account': sfo['_account'], 'items': info['items'], 'ledger': info['ledger'], 'ammo': ammo,
             'size': len(data), 'sizeLimit': savedit.AUTOSAVE_MAX if name == savedit.AUTOSAVE_FILE else None,
-            'savedAt': savetimes.from_params(sfo.get('PARAMS')), 'modified': False, 'changes': [], 'applied': None}
+            'savedAt': savetimes.from_params(sfo.get('PARAMS')), 'modified': False, 'changes': [], 'applied': None,
+            'draftKey': drafts.key_for(name, data)}     # which save the page's unsaved edits belong to (drafts.py)
+
+
+def draft_store():
+    """The unsaved edits the page keeps here across a restart (drafts.py), in the data folder."""
+    return drafts.Store(DATA / 'drafts')
+
+
+def draft_keys():
+    """The draftKeys of the saves open now: the only drafts the page may read or write."""
+    with LOCK:
+        return {s.get('draftKey') for s in STATE.get('slots') or [] if s.get('draftKey')}
 
 
 # ---------------- detail data for the editor ----------------
@@ -4942,6 +4954,10 @@ class H(BaseHTTPRequestHandler):
                           for key in ordered for copy in recovery_copies(backups[key])]
             sent = [key.split('/')[1] for key in ordered if (backups[key] / 'uploaded').exists()]
             return self._send(200, {'backups': ordered, 'recoveries': recoveries, 'sent': sent})
+        if path == '/api/drafts':                  # the unsaved edits kept for the saves open now (drafts.py)
+            keys = [k for k in parse_qs(url.query).get('keys', [''])[0].split(',') if k][:64]
+            mine = draft_keys()
+            return self._send(200, {'drafts': draft_store().get([k for k in keys if k in mine])})
         if path == '/api/local-library':
             return self._send(200, {'files': local_edit_files()})
         if path == '/api/local-history':
@@ -5256,8 +5272,29 @@ class H(BaseHTTPRequestHandler):
                 if len(data) != n:
                     raise Fail('invalid_recovery_file')
                 return self._send(200, {'job': start_job('recover', lambda: job_recover(name, selection, data))})
+            if urlsplit(self.path).path == '/api/drafts' and n > 2 * drafts.MAX_DRAFT:
+                left = n if n <= 64 * drafts.MAX_DRAFT else 0      # read and dropped, so the answer reaches the page
+                while left > 0:
+                    got = self.rfile.read(min(left, 1 << 16))
+                    if not got:
+                        break
+                    left -= len(got)
+                raise Fail('draft_too_big')
             body = json.loads(self.rfile.read(n) or b'{}') if n else {}
             path = self.path.split('?')[0]
+            if path == '/api/drafts':                  # one save's unsaved edits kept ({key, draft}), or dropped (draft null)
+                if not isinstance(body, dict) or body.get('key') not in draft_keys():
+                    raise Fail('bad_slot')       # only a save open now: a draft never lands on another save
+                try:
+                    if body.get('draft') is None:
+                        draft_store().drop(body['key'])
+                    else:
+                        draft_store().put(body['key'], body.get('file'), body['draft'], body.get('count'), body.get('stunts'))
+                except drafts.DraftError as e:
+                    raise Fail('draft_too_big' if 'big' in str(e) else 'bad_request', str(e))
+                except OSError as e:             # the data folder can't be written: the page keeps its own copy
+                    raise Fail('draft_not_kept', repr(e))
+                return self._send(200, {'ok': True})
             if path == '/api/outfit-art/remove':
                 if not isinstance(body, dict):
                     raise Fail('bad_request')
@@ -5489,6 +5526,8 @@ class H(BaseHTTPRequestHandler):
                                             'pieces': pieces})
             if path == '/api/patch':                   # every edit for one save in one request
                 slot = body['slot']
+                if not isinstance(slot, str) or not slot_by_file(slot):
+                    raise Fail('bad_slot')        # said before a job starts, as /api/patch-many does
                 edits = patch_edits(body)
                 return self._send(200, {'job': start_job('patch', lambda: job_patch(slot, edits))})
             if path == '/api/cloud-fix':               # re-pack the saves the cloud check flags: {"files": [...], "selectionId"}

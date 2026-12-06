@@ -5503,5 +5503,18 @@
 "This save is empty on the PS5: the game hasn’t saved anything in it yet.": "이 세이브는 PS5에서 비어 있어요. 게임이 아직 아무것도 저장하지 않았어요.",
 "A save is empty": "세이브가 비어 있어요",
 "A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "PS5에는 아직 아무것도 없는 저장 슬롯이 있을 수 있어요. 예를 들어 GTA VI를 열었지만 아직 저장하지 않은 PS5 계정의 자동 저장이 그래요. Save Garage는 빈 세이브를 빼 두고, 그 세이브는 PS5에 그대로 남아요.",
-"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "게임에서 수동 저장을 하고 게임을 완전히 닫은 다음 다시 다운로드하세요. 다른 PS5 계정으로 플레이한다면 다운로드할 때 그 계정을 고르세요."
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "게임에서 수동 저장을 하고 게임을 완전히 닫은 다음 다시 다운로드하세요. 다른 PS5 계정으로 플레이한다면 다운로드할 때 그 계정을 고르세요.",
+"Something went wrong saving. Copy details and send them to us.": "저장하는 중에 문제가 생겼어요. 자세한 내용을 복사해서 보내 주세요.",
+"Something went wrong saving": "저장하는 중에 문제가 생겼어요",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "저장을 시작하기 전에 Save Garage에서 예상하지 못한 문제가 생겼어요. 수정 사항은 그대로 있어요.",
+"Try Save edits to this save again.": "이 세이브에 수정 사항 저장을 다시 시도해 보세요.",
+"Save edits waits for the task running now. It works again when that ends.": "저장은 지금 진행 중인 작업을 기다리고 있어요. 작업이 끝나면 다시 쓸 수 있어요.",
+"Changes not saved yet": "저장 안 된 변경",
+"Unsaved changes": "저장 안 된 변경",
+"You have 1 unsaved change from {0}.": "{0}에 만든 저장 안 된 변경이 1개 있어요.",
+"You have {0} unsaved changes from {1}.": "{1}에 만든 저장 안 된 변경이 {0}개 있어요.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Save Garage가 닫히기 전에 저장되지 않았어요. 유지하면 하던 곳부터 이어서 할 수 있어요.",
+"Keep them": "유지하기",
+"Your changes are back. Save them when you’re ready.": "변경 사항을 되살렸어요. 준비되면 저장하세요.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "아래의 ‘자세한 내용 복사’를 선택해 Discord나 GitHub로 보내 주세요."
 }

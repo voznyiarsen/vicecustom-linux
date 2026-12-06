@@ -169,7 +169,7 @@ class Page(unittest.TestCase):
         self.assertIn('data-act="drop-auto"', fn)
         self.assertIn("patchError(job.error, s, job.slotCount > 1", JS)
         self.assertIn("save_autosave_too_big: 'The Autosave (memory.dat) would get too big", JS)
-        self.assertIn("if (a === 'save-all-but-auto')", JS)
+        self.assertIn("a === 'save-all-but-auto'", JS)
         self.assertIn("if (a === 'drop-auto')", JS)
         # with the Autosave open, its note offers the copy to a manual save; with a manual save open it doesn't show
         self.assertIn("tooBig(job.error?.code) ? (s.file === AUTOSAVE ? autosaveNote(s.file) : '')", JS)

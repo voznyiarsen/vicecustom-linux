@@ -5503,5 +5503,18 @@
 "This save is empty on the PS5: the game hasn’t saved anything in it yet.": "ملف الحفظ هذا فارغ على جهاز PS5: لم تحفظ اللعبة فيه أي شيء بعد.",
 "A save is empty": "ملف حفظ فارغ",
 "A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "قد توجد خانة حفظ على جهاز PS5 ولا شيء فيها بعد، مثل الحفظ التلقائي لحساب PS5 فتح GTA VI لكنه لم يحفظ. يترك Save Garage ملف الحفظ الفارغ جانبًا، ويبقى على جهاز PS5 كما هو.",
-"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "في اللعبة، أنشئ حفظًا يدويًا، وأغلق اللعبة تمامًا، ثم نزّل مجددًا. إذا كنت تلعب بحساب PS5 آخر، فاختر ذلك الحساب عند التنزيل."
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "في اللعبة، أنشئ حفظًا يدويًا، وأغلق اللعبة تمامًا، ثم نزّل مجددًا. إذا كنت تلعب بحساب PS5 آخر، فاختر ذلك الحساب عند التنزيل.",
+"Something went wrong saving. Copy details and send them to us.": "حدث خطأ أثناء الحفظ. انسخ التفاصيل وأرسلها إلينا.",
+"Something went wrong saving": "حدث خطأ أثناء الحفظ",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "واجه Save Garage أمرًا غير متوقع قبل أن يبدأ الحفظ. تعديلاتك ما زالت هنا.",
+"Try Save edits to this save again.": "جرّب حفظ التعديلات في ملف الحفظ هذا مرة أخرى.",
+"Save edits waits for the task running now. It works again when that ends.": "الحفظ ينتظر العملية الجارية الآن. سيعمل مجددًا عند انتهائها.",
+"Changes not saved yet": "تعديلات لم تُحفظ بعد",
+"Unsaved changes": "تعديلات غير محفوظة",
+"You have 1 unsaved change from {0}.": "لديك تعديل واحد غير محفوظ من {0}.",
+"You have {0} unsaved changes from {1}.": "لديك تعديلات غير محفوظة: {0}، من {1}.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "لم تُحفظ قبل إغلاق Save Garage. احتفظ بها لتكمل من حيث توقفت.",
+"Keep them": "الاحتفاظ بها",
+"Your changes are back. Save them when you’re ready.": "عادت تعديلاتك. احفظها عندما تكون جاهزًا.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "اختر «نسخ التفاصيل» أدناه وأرسلها إلينا على Discord أو GitHub."
 }

@@ -5503,5 +5503,18 @@
 "This save is empty on the PS5: the game hasn’t saved anything in it yet.": "このセーブデータはPS5上で空です。ゲームはまだ何もセーブしていません。",
 "A save is empty": "セーブデータが空",
 "A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "PS5には、まだ何も入っていないセーブ枠がある場合があります。たとえば、GTA VIを起動したもののまだセーブしていないPS5アカウントのオートセーブです。Save Garageは空のセーブデータを対象から外し、PS5上ではそのまま残ります。",
-"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "ゲーム内で手動セーブをして、ゲームを完全に終了してから、もう一度ダウンロードしてください。別のPS5アカウントでプレイしている場合は、ダウンロード時にそのアカウントを選んでください。"
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "ゲーム内で手動セーブをして、ゲームを完全に終了してから、もう一度ダウンロードしてください。別のPS5アカウントでプレイしている場合は、ダウンロード時にそのアカウントを選んでください。",
+"Something went wrong saving. Copy details and send them to us.": "保存中に問題が発生しました。詳細をコピーして私たちに送ってください。",
+"Something went wrong saving": "保存中に問題が発生しました",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "保存を始める前に、Save Garage で予期しない問題が起きました。編集内容はそのまま残っています。",
+"Try Save edits to this save again.": "もう一度「このセーブデータに編集を保存」を試してください。",
+"Save edits waits for the task running now. It works again when that ends.": "保存は実行中の処理が終わるのを待っています。終わればまた使えます。",
+"Changes not saved yet": "未保存の変更",
+"Unsaved changes": "未保存の変更",
+"You have 1 unsaved change from {0}.": "{0} の未保存の変更が1件あります。",
+"You have {0} unsaved changes from {1}.": "{1} の未保存の変更が{0}件あります。",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Save Garage が閉じる前に保存されませんでした。残しておけば、続きから作業できます。",
+"Keep them": "残す",
+"Your changes are back. Save them when you’re ready.": "変更が戻りました。準備ができたら保存してください。",
+"Choose Copy details below and send them to us on Discord or GitHub.": "下の「詳細をコピー」を選び、DiscordかGitHubで私たちに送ってください。"
 }

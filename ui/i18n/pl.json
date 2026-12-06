@@ -5503,5 +5503,18 @@
 "This save is empty on the PS5: the game hasn’t saved anything in it yet.": "Ten zapis jest pusty na PS5: gra nic w nim jeszcze nie zapisała.",
 "A save is empty": "Zapis jest pusty",
 "A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "Na PS5 może być miejsce na zapis, w którym jeszcze nic nie ma, na przykład autozapis konta PS5, które uruchomiło GTA VI, ale jeszcze nie zapisało gry. Save Garage pomija pusty zapis, a on zostaje na PS5 bez zmian.",
-"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "Zrób w grze zapis ręczny, całkowicie zamknij grę, a potem pobierz ponownie. Jeśli grasz na innym koncie PS5, wybierz to konto przy pobieraniu."
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "Zrób w grze zapis ręczny, całkowicie zamknij grę, a potem pobierz ponownie. Jeśli grasz na innym koncie PS5, wybierz to konto przy pobieraniu.",
+"Something went wrong saving. Copy details and send them to us.": "Coś poszło nie tak przy zapisywaniu. Skopiuj szczegóły i wyślij je do nas.",
+"Something went wrong saving": "Coś poszło nie tak przy zapisywaniu",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "Save Garage natrafił na coś nieoczekiwanego, zanim zaczął zapisywać. Twoje zmiany wciąż tu są.",
+"Try Save edits to this save again.": "Spróbuj jeszcze raz Zapisz zmiany w tym zapisie.",
+"Save edits waits for the task running now. It works again when that ends.": "Zapisywanie czeka na zadanie, które teraz trwa. Zadziała znowu, gdy się skończy.",
+"Changes not saved yet": "Niezapisane zmiany",
+"Unsaved changes": "Niezapisane zmiany",
+"You have 1 unsaved change from {0}.": "Masz 1 niezapisaną zmianę z {0}.",
+"You have {0} unsaved changes from {1}.": "Niezapisane zmiany: {0}, z {1}.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Nie zostały zapisane przed zamknięciem Save Garage. Zachowaj je, aby kontynuować tam, gdzie skończyłeś.",
+"Keep them": "Zachowaj",
+"Your changes are back. Save them when you’re ready.": "Twoje zmiany wróciły. Zapisz je, kiedy zechcesz.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "Wybierz poniżej „Kopiuj szczegóły” i wyślij je nam na Discordzie lub GitHubie."
 }

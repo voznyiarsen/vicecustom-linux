@@ -5503,5 +5503,18 @@
 "This save is empty on the PS5: the game hasn’t saved anything in it yet.": "Dieser Spielstand ist auf der PS5 leer: Das Spiel hat darin noch nichts gespeichert.",
 "A save is empty": "Ein Spielstand ist leer",
 "A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "Ein Speicherplatz kann auf der PS5 vorhanden sein, ohne dass schon etwas darin steht, etwa die automatische Speicherung eines PS5-Kontos, das GTA VI geöffnet, aber noch nicht gespeichert hat. Save Garage lässt einen leeren Spielstand weg, und er bleibt unverändert auf der PS5.",
-"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "Erstelle im Spiel eine manuelle Speicherung, schließe das Spiel vollständig und lade dann erneut herunter. Wenn du mit einem anderen PS5-Konto spielst, wähle beim Download dieses Konto."
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "Erstelle im Spiel eine manuelle Speicherung, schließe das Spiel vollständig und lade dann erneut herunter. Wenn du mit einem anderen PS5-Konto spielst, wähle beim Download dieses Konto.",
+"Something went wrong saving. Copy details and send them to us.": "Beim Speichern ist etwas schiefgelaufen. Kopiere die Details und schick sie uns.",
+"Something went wrong saving": "Beim Speichern ist etwas schiefgelaufen",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "Save Garage ist auf etwas Unerwartetes gestoßen, bevor das Speichern beginnen konnte. Deine Änderungen sind noch da.",
+"Try Save edits to this save again.": "Versuche es noch einmal mit „Änderungen in diesem Spielstand speichern“.",
+"Save edits waits for the task running now. It works again when that ends.": "Das Speichern wartet auf den Vorgang, der gerade läuft. Danach geht es wieder.",
+"Changes not saved yet": "Änderungen noch nicht gespeichert",
+"Unsaved changes": "Nicht gespeicherte Änderungen",
+"You have 1 unsaved change from {0}.": "Du hast 1 nicht gespeicherte Änderung vom {0}.",
+"You have {0} unsaved changes from {1}.": "Du hast {0} nicht gespeicherte Änderungen vom {1}.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Sie wurden nicht gespeichert, bevor Save Garage geschlossen wurde. Behalte sie, um dort weiterzumachen, wo du aufgehört hast.",
+"Keep them": "Behalten",
+"Your changes are back. Save them when you’re ready.": "Deine Änderungen sind wieder da. Speichere sie, wenn du so weit bist.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "Wähle unten „Details kopieren“ und schick sie uns auf Discord oder GitHub."
 }

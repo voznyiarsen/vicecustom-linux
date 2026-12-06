@@ -5503,5 +5503,18 @@
 "This save is empty on the PS5: the game hasn’t saved anything in it yet.": "Deze savegame is leeg op de PS5: de game heeft er nog niets in opgeslagen.",
 "A save is empty": "Een savegame is leeg",
 "A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "Er kan een saveplek op de PS5 staan waar nog niets in zit, zoals de automatische save van een PS5-account dat GTA VI heeft geopend maar nog niet heeft opgeslagen. Save Garage laat een lege savegame weg, en die blijft ongewijzigd op de PS5.",
-"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "Maak in de game een handmatige save, sluit de game helemaal af en download dan opnieuw. Speel je op een ander PS5-account, kies dan dat account bij het downloaden."
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "Maak in de game een handmatige save, sluit de game helemaal af en download dan opnieuw. Speel je op een ander PS5-account, kies dan dat account bij het downloaden.",
+"Something went wrong saving. Copy details and send them to us.": "Er ging iets mis bij het opslaan. Kopieer de details en stuur ze naar ons.",
+"Something went wrong saving": "Er ging iets mis bij het opslaan",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "Save Garage liep tegen iets onverwachts aan voordat het opslaan kon beginnen. Je wijzigingen zijn er nog.",
+"Try Save edits to this save again.": "Probeer Wijzigingen in deze savegame opslaan opnieuw.",
+"Save edits waits for the task running now. It works again when that ends.": "Opslaan wacht op de taak die nu bezig is. Daarna werkt het weer.",
+"Changes not saved yet": "Wijzigingen nog niet opgeslagen",
+"Unsaved changes": "Niet-opgeslagen wijzigingen",
+"You have 1 unsaved change from {0}.": "Je hebt 1 niet-opgeslagen wijziging van {0}.",
+"You have {0} unsaved changes from {1}.": "Je hebt {0} niet-opgeslagen wijzigingen van {1}.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Ze zijn niet opgeslagen voordat Save Garage sloot. Houd ze om verder te gaan waar je gebleven was.",
+"Keep them": "Houden",
+"Your changes are back. Save them when you’re ready.": "Je wijzigingen zijn terug. Sla ze op wanneer je klaar bent.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "Kies hieronder “Details kopiëren” en stuur ze naar ons op Discord of GitHub."
 }

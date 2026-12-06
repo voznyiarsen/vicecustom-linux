@@ -5503,5 +5503,18 @@
 "This save is empty on the PS5: the game hasn’t saved anything in it yet.": "Это сохранение на PS5 пустое: игра ещё ничего в нём не сохранила.",
 "A save is empty": "Сохранение пустое",
 "A save slot can be on the PS5 with nothing in it yet, such as the Autosave of a PS5 account that opened GTA VI but hasn’t saved. Save Garage leaves an empty save out, and it stays on the PS5 as it is.": "На PS5 может быть ячейка сохранения, в которой ещё ничего нет, например автосохранение аккаунта PS5, который открыл GTA VI, но ещё не сохранялся. Save Garage пропускает пустое сохранение, и оно остаётся на PS5 без изменений.",
-"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "Сделай в игре ручное сохранение, полностью закрой игру, затем скачай снова. Если ты играешь на другом аккаунте PS5, выбери этот аккаунт при загрузке."
+"In the game, make a manual save, close the game fully, then download again. If you play on another PS5 account, choose that account when you download.": "Сделай в игре ручное сохранение, полностью закрой игру, затем скачай снова. Если ты играешь на другом аккаунте PS5, выбери этот аккаунт при загрузке.",
+"Something went wrong saving. Copy details and send them to us.": "При сохранении что-то пошло не так. Скопируй подробности и отправь их нам.",
+"Something went wrong saving": "При сохранении что-то пошло не так",
+"Save Garage ran into something it didn’t expect before it could start saving. Your edits are still here.": "Save Garage столкнулся с неожиданной проблемой до начала сохранения. Твои изменения на месте.",
+"Try Save edits to this save again.": "Попробуй ещё раз «Сохранить изменения в этом сохранении».",
+"Save edits waits for the task running now. It works again when that ends.": "Сохранение ждёт текущую задачу. Когда она закончится, оно снова заработает.",
+"Changes not saved yet": "Изменения ещё не сохранены",
+"Unsaved changes": "Несохранённые изменения",
+"You have 1 unsaved change from {0}.": "У тебя есть 1 несохранённое изменение от {0}.",
+"You have {0} unsaved changes from {1}.": "Несохранённых изменений: {0}, от {1}.",
+"They weren’t saved before Save Garage closed. Keep them to carry on where you left off.": "Они не были сохранены до закрытия Save Garage. Оставь их, чтобы продолжить с того же места.",
+"Keep them": "Оставить",
+"Your changes are back. Save them when you’re ready.": "Твои изменения вернулись. Сохрани их, когда будешь готов.",
+"Choose Copy details below and send them to us on Discord or GitHub.": "Выбери ниже «Скопировать подробности» и отправь их нам в Discord или на GitHub."
 }
