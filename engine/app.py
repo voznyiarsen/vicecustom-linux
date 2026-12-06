@@ -611,8 +611,9 @@ def start_job(kind, fn):
             fn()
             with LOCK:
                 _stage_ended(time.time())
+            remember_stage_times()              # before the job reads as done, so the next one has them
+            with LOCK:
                 JOB.update(status='done', needPower=False, accounts=None)
-            remember_stage_times()
         except Fail as e:
             failed(e.code, e.detail, e.part, e.field, e.slot)
         except garlic.NotSignedIn:              # a backstop: no job that needs the key starts without one, and Sign out waits
