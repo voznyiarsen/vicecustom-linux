@@ -4463,5 +4463,7 @@
 "Will be set to {0}.": "سيُضبط على {0}.",
 "Strength also sets the body’s muscle; the weight below is kept.": "القوة تحدد أيضًا عضلات الجسم؛ ويبقى الوزن أدناه كما هو.",
 "Weight level (Lucia)": "مستوى الوزن (Lucia)",
-"Weight level (Jason)": "مستوى الوزن (Jason)"
+"Weight level (Jason)": "مستوى الوزن (Jason)",
+"Left out for now. These scan targets include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.": "مستبعد حاليًا. من بين أهداف المسح هذه هياكل السيارات التي تنتظرها مجموعة وايمان للسيارات الكلاسيكية، ولا يبين ملف الحفظ أيها هي. وضع علامة على جميعها قد يجعل تلك المهمة عالقة. يتاح عند اكتمال القصة واستلام سيارات وايمان الخمس كلها.",
+"The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.": "تبقى أهداف المسح تحت الماء وأهداف WAiNK مستبعدة حتى تكتمل القصة وتُستلم سيارات وايمان الخمس كلها: بعضها هياكل السيارات التي تنتظرها مجموعة وايمان للسيارات الكلاسيكية، ووضع علامة المسح عليها يجعل تلك المهمة عالقة."
 }

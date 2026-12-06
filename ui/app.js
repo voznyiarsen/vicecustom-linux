@@ -212,6 +212,7 @@
     save_card_items_unknown: 'This save’s cards don’t look the way Save Garage expects, so they are left as they are.',
     save_watch_items_unknown: 'This save’s watches don’t look the way Save Garage expects, so they are left as they are.',
     save_unproven_format: 'This save’s collectibles are in a layout no tested save has, so they are left as they are.',
+    save_mission_scans: 'Left out for now. These scan targets include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.',
     save_counter_only_required: 'Only the counter can be set for this part in this save. Reload the page and try again.',
     save_not_reofferable: 'No known edit brings that missed event back, so it is left as it is.',
     save_post_missing: 'This save is from before that event, so there is nothing to offer again.',
@@ -8269,6 +8270,10 @@
     return (S.stuntSel[file] || new Set()).size > 0;
   }
   // a line whose part of the save couldn't be read can't be picked
+  // 1.52.0: a collectibles category the engine holds back on this save (collectibles2 scan_gate: the 146 scan targets
+  // include the wrecks Wyman's Classic Car Collection waits for), so its lines get no pick
+  const collHeld = (file, cat) => (S.comp[file]?.collectibles?.categories || []).find(c => c.key === cat)?.blocked || '';
+  const lineHeld = (file, key) => { const p = LINE_PICK[key]; return p?.[0] === 'coll' ? collHeld(file, p[1]) : ''; };
   const lineReady = (file, key) => {
     const p = LINE_PICK[key], C = S.comp[file];
     if (!p) return false;
@@ -8278,7 +8283,7 @@
 
   function setLine(file, key, on) {
     const p = LINE_PICK[key];
-    if (!p || !lineReady(file, key)) return;
+    if (!p || !lineReady(file, key) || (on && lineHeld(file, key))) return;
     if (p[0] === 'rob') pickRob(file, p[1], p[2], on);
     else if (p[0] === 'coll') pickColl(file, p[1], on);
     else if (p[0] === 'act') pickAct(file, p[1], on);
@@ -8299,7 +8304,7 @@
     if (C.discovery) pickFeat(file, 'discovery', true);
     if (C.gyms) pickFeat(file, 'gyms', true);
     if (C.robberies?.lines?.some(l => l.key === 'convenience' && !l.done)) pickRob(file, 'robberies', 'convenience', true);
-    if (C.collectibles) for (const k of EXP_COLL) pickColl(file, k, !!withExp && (C.collectibles.categories || []).some(c => c.key === k && c.found < c.entries));
+    if (C.collectibles) for (const k of EXP_COLL) pickColl(file, k, !!withExp && (C.collectibles.categories || []).some(c => c.key === k && c.found < c.entries && !c.blocked));
     if (withExp && C.activities2) pickAct(file, 'bret', true);
     const st = C.stunts ? openStunts(file) : [];
     if (st.length) await setStunts(file, st);
@@ -8383,6 +8388,7 @@
         </div>
         ${P.data && !P.data.ok && !P.busy ? previewFailureCallout(failed, P.data.detail, d) : ''}
         <p class="note">Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</p>
+        <p class="note">The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.</p>
         <p class="note">Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</p>
         <p class="note">Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</p>
       </div>`;
@@ -8403,6 +8409,7 @@
     else if (full) act = '<span class="done-mark">Done</span>';
     else if (!p) act = `<span class="why">${esc(LINE_WHY[l.key] || 'Not possible from the save yet.')}</span>`;
     else if (!lineReady(s.file, l.key)) act = '<span class="why">This part of the save can’t be read yet.</span>';
+    else if (lineHeld(s.file, l.key)) act = `<span class="why">${esc(ERR['save_' + lineHeld(s.file, l.key)] || ERR.save_layout_changed)}</span>`;
     else act = `<button class="btn small pick${picked ? ' on' : ''}" data-act="line-pick" data-line="${esc(l.key)}" aria-pressed="${picked}">${picked ? 'Picked' : exp ? 'Try it' : 'Complete'}</button>${exp ? '<small>Experiment</small>' : ''}${TESTED_LINES.has(l.key) ? '<small class="tested">Tested on PS5</small>' : ''}`;
     const moved = a && a.value !== l.value;
     // 1.52.0 (#124): the races', drones' and ranges' own records only go into pools the game has made, which it does
