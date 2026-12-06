@@ -313,8 +313,8 @@ class TheWords(unittest.TestCase):
 
     def test_readme(self):
         readme = (self.REPO / 'README.md').read_text(encoding='utf-8')
-        self.assertIn('the "No Paws Clause" night encounter on a save where the police killed Chase', readme)
-        self.assertIn('Re-offering No Paws Clause isn\'t tested on a PS5 yet', readme)
+        self.assertIn('its re-offer is withdrawn in 1.52.0', readme)
+        self.assertIn("Re-offering No Paws Clause didn't work on a PS5", readme)
 
 
 if __name__ == '__main__':
