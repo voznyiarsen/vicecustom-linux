@@ -4443,5 +4443,20 @@
 "Purple": "퍼플",
 "Green": "그린",
 "Cream": "크림",
-"no 3D preview": "3D 미리보기 없음"
+"no 3D preview": "3D 미리보기 없음",
+"Why the salon may be stuck": "살롱이 멈출 수 있는 이유",
+"Something here doesn’t look like a save the game wrote. The list says what and where.": "여기 있는 것 중 게임이 쓴 세이브 같지 않은 것이 있습니다. 목록에 무엇이 어디에 있는지 나옵니다.",
+"Nothing here looks unusual: a save the game writes holds one hair style, one hair colour, one make-up and one nail polish.": "특별히 이상한 점은 없습니다: 게임이 쓰는 세이브에는 헤어스타일, 머리색, 메이크업, 네일이 하나씩 있습니다.",
+"If a shop is still stuck after Remove, report it with these lines and two saves: the edited save after the game has loaded it and saved again (download it from the PS5 again), and a save from before the first edit if you still have one.": "제거 후에도 상점이 계속 멈춰 있으면 이 줄들과 세이브 두 개를 함께 알려 주세요: 게임이 불러와 다시 저장한 뒤의 편집된 세이브(PS5에서 다시 다운로드), 그리고 아직 있다면 첫 편집 전의 세이브입니다.",
+"This now also takes out hair, make-up and nail items Save Garage’s list doesn’t name, such as the game’s own story hair, which earlier versions left behind.": "이제 Save Garage 목록에 이름이 없는 헤어, 메이크업, 네일 아이템도 제거합니다. 이전 버전이 남겨 둔 게임 자체의 스토리 헤어 같은 것입니다.",
+"Worn by other characters": "다른 캐릭터가 입는 옷",
+"Worn by": "착용:",
+"Same garment as": "같은 옷:",
+"These are clothes other characters wear in the story that Lucia can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "스토리에서 다른 캐릭터가 입고 루시아가 가질 수 있는 옷입니다. 게임 상점에서 파는 것과 같은 아이템이며, 다른 옷처럼 추가됩니다. \"같은 옷\"은 캐릭터가 입은 정확한 색이 아니라 상점 색상의 같은 옷이라는 뜻입니다.",
+"These are clothes other characters wear in the story that Jason can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "스토리에서 다른 캐릭터가 입고 제이슨이 가질 수 있는 옷입니다. 게임 상점에서 파는 것과 같은 아이템이며, 다른 옷처럼 추가됩니다. \"같은 옷\"은 캐릭터가 입은 정확한 색이 아니라 상점 색상의 같은 옷이라는 뜻입니다.",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Lucia at all.": "나머지 옷은 여기에 없습니다: 게임에 상점 아이템이 없어서 세이브를 불러올 때 벗겨집니다. 다른 체형(어린이, 더 큰 체격)용 옷은 루시아가 전혀 입을 수 없습니다.",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Jason at all.": "나머지 옷은 여기에 없습니다: 게임에 상점 아이템이 없어서 세이브를 불러올 때 벗겨집니다. 다른 체형(어린이, 더 큰 체격)용 옷은 제이슨이 전혀 입을 수 없습니다.",
+"(blue crop top, jeans)": "(파란 크롭 톱, 청바지)",
+"(blue crop top, shorts)": "(파란 크롭 톱, 반바지)",
+"Includes her ankle monitor": "발목 감시 장치 포함"
 }

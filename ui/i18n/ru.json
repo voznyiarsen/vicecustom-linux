@@ -4443,5 +4443,20 @@
 "Purple": "Фиолетовый",
 "Green": "Зелёный",
 "Cream": "Кремовый",
-"no 3D preview": "нет 3D-превью"
+"no 3D preview": "нет 3D-превью",
+"Why the salon may be stuck": "Почему салон может зависнуть",
+"Something here doesn’t look like a save the game wrote. The list says what and where.": "Здесь что-то не похоже на сохранение, записанное игрой. Список показывает, что и где.",
+"Nothing here looks unusual: a save the game writes holds one hair style, one hair colour, one make-up and one nail polish.": "Здесь всё обычно: в сохранении, которое пишет игра, одна причёска, один цвет волос, один макияж и один лак для ногтей.",
+"If a shop is still stuck after Remove, report it with these lines and two saves: the edited save after the game has loaded it and saved again (download it from the PS5 again), and a save from before the first edit if you still have one.": "Если магазин всё ещё не работает после «Удалить», сообщите об этом с этими строками и двумя сохранениями: изменённым сохранением после того, как игра его загрузила и снова сохранила (скачайте его с PS5 ещё раз), и сохранением до первой правки, если оно у вас осталось.",
+"This now also takes out hair, make-up and nail items Save Garage’s list doesn’t name, such as the game’s own story hair, which earlier versions left behind.": "Теперь также удаляются предметы волос, макияжа и ногтей, которых нет в списке Save Garage, например собственные сюжетные причёски игры, которые прежние версии оставляли.",
+"Worn by other characters": "Носят другие персонажи",
+"Worn by": "Носит",
+"Same garment as": "Та же вещь, что у",
+"These are clothes other characters wear in the story that Lucia can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "Это одежда, которую другие персонажи носят в сюжете и которую Лусия может иметь: те же предметы, что продают магазины в игре, добавляются как любая другая вещь. «Та же вещь, что у» означает ту же вещь в цветах из магазинов, а не точный цвет, который носит персонаж.",
+"These are clothes other characters wear in the story that Jason can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "Это одежда, которую другие персонажи носят в сюжете и которую Джейсон может иметь: те же предметы, что продают магазины в игре, добавляются как любая другая вещь. «Та же вещь, что у» означает ту же вещь в цветах из магазинов, а не точный цвет, который носит персонаж.",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Lucia at all.": "Остальной их одежды здесь нет: в игре для неё нет предмета в магазине, поэтому игра снимает её при загрузке сохранения. Одежда для другого телосложения (дети, более крупные фигуры) Лусии не подходит совсем.",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Jason at all.": "Остальной их одежды здесь нет: в игре для неё нет предмета в магазине, поэтому игра снимает её при загрузке сохранения. Одежда для другого телосложения (дети, более крупные фигуры) Джейсону не подходит совсем.",
+"(blue crop top, jeans)": "(голубой укороченный топ, джинсы)",
+"(blue crop top, shorts)": "(голубой укороченный топ, шорты)",
+"Includes her ankle monitor": "С её браслетом на лодыжке"
 }

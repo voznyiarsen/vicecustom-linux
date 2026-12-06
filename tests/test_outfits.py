@@ -161,7 +161,7 @@ class Data(unittest.TestCase):
         self.assertTrue(all(o['src'] in ('both', 'mega') or o['id'] == 'l-bunny-pyjamas-game' for o in D.OUTFITS if o.get('tested')))
         # notes: short English phrases for the cards, no em dash, each a non-empty list
         noted = {o['id']: o['notes'] for o in D.OUTFITS if 'notes' in o}
-        self.assertEqual(len(noted), 15)
+        self.assertEqual(len(noted), 17)   # 1.52.0: + the two Chapter 1 blue crop top outfits
         for oid, notes in noted.items():
             self.assertTrue(notes and all(isinstance(n, str) and n and n == n.strip() and '\u2014' not in n for n in notes), oid)
         self.assertEqual(noted['l-fd375f91-ps5'], ['Goggles are saveable', 'Permanent gloves', 'Permanent boots', 'Armour is under Equipment'])
@@ -244,11 +244,11 @@ class Read(unittest.TestCase):
         states = {o['id']: o['state'] for o in c['lucia']['outfits']}
         # e251a9c6 holds her own outfit, but ten outfit slots are empty: every outfit can go into one of them
         self.assertEqual(states['l-e251a9c6'], 'add')
-        self.assertTrue(all(st == 'add' for st in states.values()) and len(states) == 30)
+        self.assertTrue(all(st == 'add' for st in states.values()) and len(states) == 32)
         self.assertTrue(all(o['at'] is None for o in c['lucia']['outfits']))
         self.assertTrue(all(o['state'] == 'add' for o in c['jason']['outfits']))
         self.assertEqual([o['number'] for o in c['jason']['outfits']], list(range(1, 21)))      # 11 + 2 'modded' + 7 'leonida'
-        self.assertEqual([o['number'] for o in c['lucia']['outfits']], list(range(1, 31)))   # 1.50.0: + the bunny pyjamas ('game')
+        self.assertEqual([o['number'] for o in c['lucia']['outfits']], list(range(1, 33)))   # 1.50.0: + the bunny pyjamas ('game'); 1.52.0: + 2 Chapter 1
         modded = [o for o in c['jason']['outfits'] if o['src'] == 'modded']       # shown as "Outfit N" (no name)
         self.assertEqual([(o['number'], o['name']) for o in modded], [(12, None), (13, None)])
         self.assertTrue(all(g['catalog'] for o in modded for g in o['garments']))
@@ -621,15 +621,15 @@ class Copy(unittest.TestCase):
         choice = {'lucia': [o['id'] for o in D.OUTFITS if o['who'] == 'lucia'], 'jason': [by('jason', 'SWAT')['id']]}
         skipped = []
         out = copyedits._outfits(dst, choice, skipped)
-        # her own outfit and nine more make the 10 the game lists: the first nine of hers; the other 20 find no room
+        # her own outfit and nine more make the 10 the game lists: the first nine of hers; the other 22 find no room
         self.assertEqual(out['lucia'], O.ORDER['lucia'][:9])
         self.assertEqual(out['jason'], [by('jason', 'SWAT')['id']])
-        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 21}])
+        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 23}])
         self.assertEqual(copyedits.count({'outfits': out}), 10)
         done, _ = savedit.apply(dst, {'outfits': out})
         skipped = []
         self.assertEqual(copyedits._outfits(done, choice, skipped), {})          # what it has already is dropped
-        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 21}])
+        self.assertEqual(skipped, [{'part': 'outfits', 'label': 'Saved outfits (Lucia)', 'why': 'slot_in_use', 'count': 23}])
         skipped = []
         self.assertEqual(copyedits._outfits(dst, {'jason': 'all'}, skipped), {'jason': O.ORDER['jason'][:10]})
         bad = save(app=appearance(lucia={0x563e915a: ([(1, 2)], 0, 0)}))

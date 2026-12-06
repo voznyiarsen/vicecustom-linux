@@ -56,6 +56,16 @@ OUTFITS = (
     # the owner's PS5 (5 Dec 2026, the 1.50.0 build): listed as Overnight Charges and wearable.
     ('l-bunny-pyjamas-game', 'lucia', 'fe59f3f4', 217, 'e5de4b4d', 'bunny_pyjamas', 'e251a9c6',
      ['Built from the game’s own outfit, without the hair'], True),
+    # Lucia's light blue crop top from Chapter 1 (1.52.0, presidentsdaughter: "this blue top she got from Andy in
+    # chapter 1", unrecognised before): her outfits 6 (93b26265, with the light jeans 0e60a265) and 127 (f9f1502a, with
+    # denim shorts), both with the prison ankle monitor 843b3916 of her house arrest. The top 936336fd and the jeans have
+    # no item-database entry and the owner's PS5 dropped both as wardrobe items (garmentdrops.DROPPED), so they can only
+    # be worn as the game's whole outfit, as the PS5-tested Day Release wears those jeans. Labelled Coming Home, as the
+    # waitress look of Lucia's clothes at the start of the story is. Not tested on a PS5 yet.
+    ('l-ch1-blue-crop-jeans-game', 'lucia', '93b26265', 6, '97628e9f', 'blue_crop_jeans', '9c0b9d3b',
+     ['Built from the game’s own outfit, without the hair', 'Includes her ankle monitor'], False),
+    ('l-ch1-blue-crop-shorts-game', 'lucia', 'f9f1502a', 127, '97628e9f', 'blue_crop_shorts', '9dc7a0b3',
+     ['Built from the game’s own outfit, without the hair', 'Includes her ankle monitor'], False),
 )
 
 

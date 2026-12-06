@@ -4443,5 +4443,20 @@
 "Purple": "Violet",
 "Green": "Vert",
 "Cream": "Crème",
-"no 3D preview": "pas d’aperçu 3D"
+"no 3D preview": "pas d’aperçu 3D",
+"Why the salon may be stuck": "Pourquoi le salon peut rester bloqué",
+"Something here doesn’t look like a save the game wrote. The list says what and where.": "Quelque chose ici ne ressemble pas à une sauvegarde écrite par le jeu. La liste dit quoi et où.",
+"Nothing here looks unusual: a save the game writes holds one hair style, one hair colour, one make-up and one nail polish.": "Rien d’inhabituel ici : une sauvegarde écrite par le jeu contient une coiffure, une couleur de cheveux, un maquillage et un vernis à ongles.",
+"If a shop is still stuck after Remove, report it with these lines and two saves: the edited save after the game has loaded it and saved again (download it from the PS5 again), and a save from before the first edit if you still have one.": "Si une boutique reste bloquée après Retirer, signale-le avec ces lignes et deux sauvegardes : la sauvegarde modifiée après que le jeu l’a chargée puis sauvegardée à nouveau (télécharge-la de nouveau depuis la PS5), et une sauvegarde d’avant la première modification si tu en as encore une.",
+"This now also takes out hair, make-up and nail items Save Garage’s list doesn’t name, such as the game’s own story hair, which earlier versions left behind.": "Retire maintenant aussi les cheveux, maquillages et ongles que la liste de Save Garage ne nomme pas, comme les coiffures d’histoire du jeu, que les versions précédentes laissaient.",
+"Worn by other characters": "Portés par d’autres personnages",
+"Worn by": "Porté par",
+"Same garment as": "Même vêtement que",
+"These are clothes other characters wear in the story that Lucia can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "Ce sont des vêtements que d’autres personnages portent dans l’histoire et que Lucia peut posséder : les mêmes articles que vendent les boutiques du jeu, ajoutés comme n’importe quel vêtement. « Même vêtement que » signifie la même pièce dans les couleurs des boutiques, pas la couleur exacte que porte le personnage.",
+"These are clothes other characters wear in the story that Jason can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "Ce sont des vêtements que d’autres personnages portent dans l’histoire et que Jason peut posséder : les mêmes articles que vendent les boutiques du jeu, ajoutés comme n’importe quel vêtement. « Même vêtement que » signifie la même pièce dans les couleurs des boutiques, pas la couleur exacte que porte le personnage.",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Lucia at all.": "Le reste de leurs vêtements n’est pas ici : le jeu n’a pas d’article de boutique pour eux, donc il les retire au chargement de la sauvegarde. Les vêtements faits pour un autre corps (enfants, gabarits plus larges) ne vont pas du tout à Lucia.",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Jason at all.": "Le reste de leurs vêtements n’est pas ici : le jeu n’a pas d’article de boutique pour eux, donc il les retire au chargement de la sauvegarde. Les vêtements faits pour un autre corps (enfants, gabarits plus larges) ne vont pas du tout à Jason.",
+"(blue crop top, jeans)": "(crop top bleu, jean)",
+"(blue crop top, shorts)": "(crop top bleu, short)",
+"Includes her ankle monitor": "Avec son bracelet électronique"
 }

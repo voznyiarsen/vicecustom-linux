@@ -2760,12 +2760,13 @@
   // of rows at a time, so a category of 1,000 items never puts 1,000 rows on the page. Item names are the game's.
   const WD_CATS = [['tops', 'Tops', 1], ['bottoms', 'Bottoms', 1], ['shoes', 'Shoes', 1], ['hats', 'Hats and masks', 1], ['glasses', 'Glasses', 1],
     ['jewellery', 'Jewellery and watches', 1], ['underwear', 'Underwear and swimwear', 1], ['bags', 'Bags and gloves', 1], ['other', 'Other clothing', 1],
+    ['npc', 'Worn by other characters'],
     ['cosmetics', 'Makeup, nails and grillz'], ['piercings', 'Piercings'], ['hair', 'Hair'], ['tattoos', 'Tattoos'], ['phone', 'Phone cases and mods'],
     ['weapons', 'Weapons'], ['gear', 'Weapon parts']];
   const WD_CAT_ICON = {tops: 'shirt', bottoms: 'pants', shoes: 'shoe', hats: 'hat', glasses: 'glasses', jewellery: 'gem', underwear: 'tag',
-    bags: 'bag', other: 'hanger', cosmetics: 'sparkles', piercings: 'gem', hair: 'scissors', tattoos: 'palette', phone: 'phone', weapons: 'gun', gear: 'wrench'};
+    bags: 'bag', other: 'hanger', npc: 'hanger', cosmetics: 'sparkles', piercings: 'gem', hair: 'scissors', tattoos: 'palette', phone: 'phone', weapons: 'gun', gear: 'wrench'};
   const WD_STYLE_GROUPS = [
-    ['Clothing', ['tops', 'bottoms', 'shoes', 'hats', 'glasses', 'jewellery', 'underwear', 'bags', 'other']],
+    ['Clothing', ['tops', 'bottoms', 'shoes', 'hats', 'glasses', 'jewellery', 'underwear', 'bags', 'other', 'npc']],
     ['Salon & body', ['cosmetics', 'piercings', 'hair', 'tattoos'], true],
     ['Phone cases and mods', ['phone']],
   ];
@@ -4105,10 +4106,11 @@
       e.anon = p ? p[4] === 'kind' : !e.t && !e.n;    // only its kind is known: listed after the named ones, with its hash
       e.sub = p ? (e.anon ? '0x' + e.id.toUpperCase() : gnDetail(p)) : e.t && e.n ? e.n : e.t ? '0x' + e.id.toUpperCase() : '';   // several Golf Clubs: the hash tells them apart
       const en = GNL.names ? gnEnglish(() => wdName(e, C.types)) : '';   // the English name stays searchable
-      e.text = `${e.name} ${en} ${e.sub} ${g ? `${C.types[g[1]] || ''} ${gnType(g[1])}` : ''} ${e.n || ''} ${e.id} 0x${e.id}`.toLowerCase();
+      e.text = `${e.name} ${en} ${e.sub} ${g ? `${C.types[g[1]] || ''} ${gnType(g[1])}` : ''} ${e.n || ''} ${e.id} 0x${e.id} ${[...(e.wb || []), ...(e.wm || [])].join(' ')}`.toLowerCase();
       e.hay = null;
       byId.set(e.id, e);
       (byCat[e.cat] ||= []).push(e);
+      if (e.wb || e.wm) (byCat.npc ||= []).push(e);   // 1.52.0: also listed under Worn by other characters (engine npcgarments.py)
       for (const g2 of e.g || []) (fits[g2] ||= []).push(e);
     }
     const rank = e => e.k === 'weapon_kit' ? (e.b ? 0 : 1) : e.k === 'camo' ? 2 : e.k === 'finish' ? 3 : 4;
@@ -4116,6 +4118,7 @@
     const num = (e, i) => e.lp?.[i] ?? -1;            // style, colour and variant as numbers: 2 before 12
     for (const l of Object.values(byCat)) l.sort((a, b) => anon(a) - anon(b) || a.name.localeCompare(b.name) || num(a, 1) - num(b, 1) || num(a, 2) - num(b, 2)
       || num(a, 3) - num(b, 3) || a.sub.localeCompare(b.sub) || a.id.localeCompare(b.id));
+    byCat.npc?.sort((a, b) => (a.wb ? 0 : 1) - (b.wb ? 0 : 1) || (a.wb || a.wm)[0].localeCompare((b.wb || b.wm)[0]) || a.name.localeCompare(b.name));
     for (const l of Object.values(fits)) l.sort((a, b) => rank(a) - rank(b) || anon(a) - anon(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
     return (WDX = {byId, byCat, fits, guns: C.guns, max: C.itemMax, limit: C.itemLimit});
   }
@@ -4295,7 +4298,7 @@
   function wdClothingStage(s, gunsHere) {
     const W = S.wd, who = W.who, X = WDX, catNow = wdActiveCat();
     const catLabel = id => (WD_CATS.find(c => c[0] === id) || [id, id])[1];
-    const picked = cat => wdPicks(s.file, who).filter(p => X.byId.get(p.item)?.cat === cat).length;
+    const picked = cat => wdPicks(s.file, who).filter(p => cat === 'npc' ? (X.byId.get(p.item)?.wb || X.byId.get(p.item)?.wm) : X.byId.get(p.item)?.cat === cat).length;
     const cats = WD_STYLE_GROUPS.map(([groupName, ids, salon]) => {
       const items = ids.map(id => {
         const n = wdOffered(s.file, who, id).length, p = picked(id);
@@ -4384,9 +4387,31 @@
   // staged as a removeItems edit). Only shows for a character that has some. Buying them back is done in the game.
   const WD_REMOVE_LABELS = [['hair', 'hairstyles'], ['makeup', 'make-up'], ['nail_polish', 'nail polish'],
                             ['toenail_polish', 'toenail polish'], ['grillz', 'grillz'], ['tattoo', 'tattoos']];
+  // 1.52.0: "Why the salon may be stuck" (engine items.salon_report): the rows at each shop slot and what looks unusual,
+  // under Show details, so a report can quote it. The lines are technical and stay in English (data-no-i18n).
+  const SALON_SLOTS = {'68146fbf': 'hair style', 'c428c925': 'hair colour', 'd1845892': 'make-up', '908ce235': 'nail polish',
+    '6d815602': 'toenail polish', '6c67c3c3': 'grillz', '1eeeb258': 'facial hair', '104ddb0a': 'facial hair colour', 'da736954': 'body hair', '1e13e02c': 'tattoos'};
+  function salonDetails(s, who) {
+    const c = S.items[s.file]?.salonReport?.characters?.[who];
+    if (!c || c.problem || !c.slots) return '';
+    const flags = c.flags || [], lines = [];
+    const fl = {several: f => `several: ${f.count} rows at ${SALON_SLOTS[f.slot] || f.slot} (${f.slot}); the game keeps one`,
+      unlisted: f => `unlisted: ${f.item} at ${SALON_SLOTS[f.slot] || f.slot}, not in the catalogue (the Remove button takes it out)`,
+      kept: f => `kept: ${f.item} at ${SALON_SLOTS[f.slot] || f.slot} in list ${f.list}; the Remove button can't take it out`,
+      worn_not_owned: f => `worn_not_owned: ${SALON_SLOTS[f.slot] || f.slot} ${f.item} is worn but not owned (normal after Remove, until one is bought)`,
+      look_skipped: f => `look_skipped: record ${f.record || '?'} (${f.reason})`};
+    for (const f of flags) lines.push((fl[f.flag] || (x => JSON.stringify(x)))(f));
+    lines.push('', 'rows per slot:');
+    for (const [sl, rows] of Object.entries(c.slots)) lines.push(`  ${SALON_SLOTS[sl] || sl} (${sl}): ` + rows.map(r => `${r.item}${r.name ? ' ' + r.name : ''}${r.listed ? '' : ' [unlisted]'}${r.list !== 1 ? ' [list ' + r.list + ']' : ''}${r.removable ? '' : ' [kept]'}`).join(', '));
+    const odd = flags.some(f => f.flag !== 'worn_not_owned');
+    return `<details class="sh-details salon-why"><summary>Why the salon may be stuck</summary>
+        <p class="note">${odd ? 'Something here doesn’t look like a save the game wrote. The list says what and where.' : 'Nothing here looks unusual: a save the game writes holds one hair style, one hair colour, one make-up and one nail polish.'}</p>
+        <pre data-no-i18n>${esc(lines.join('\n'))}</pre>
+        <p class="note">If a shop is still stuck after Remove, report it with these lines and two saves: the edited save after the game has loaded it and saved again (download it from the PS5 again), and a save from before the first edit if you still have one.</p></details>`;
+  }
   function wdRemoveShops(s, who) {
     const rem = S.items[s.file]?.removable?.[who];
-    if (!rem || !rem.count) return '';
+    if (!rem || !rem.count) { const why = salonDetails(s, who); return why ? `<div class="wd-foot wd-fixshops">${why}</div>` : ''; }
     const d = draftOf(s.file);
     const on = rem.items.every(i => d.removeItems[`${who}:${i}`]);
     const kinds = WD_REMOVE_LABELS.filter(([k]) => rem.byKind?.[k]).map(([k, label]) => `${nf.format(rem.byKind[k])} ${label}`).join(', ');
@@ -4394,7 +4419,9 @@
         <button class="btn${on ? ' quiet' : ''}" data-act="wd-remove-shops" data-who="${who}">${ic(on ? 'restore' : 'refresh')}${on
           ? `Keep ${whoName(who)}’s hair, make-up and tattoos`
           : `Remove ${whoName(who)}’s hair, make-up and tattoos (${nf.format(rem.count)})`}</button></div>
-        <p class="note">${whoName(who)} has ${esc(kinds)} in this save. A save filled with every hairstyle, make-up or tattoo (for example by “Add everything” in an older version) can stop the game’s barber, salon and tattoo shops working. This takes them all back out so the shops work again; buy the ones you want again in the game. Tested on a PS5 by albi, shadowrx_, Spiker and WWRRRYYYYY: hair and tattoos could be changed in the shops again. ${riskTag('tested')}</p></div>`;
+        <p class="note">${whoName(who)} has ${esc(kinds)} in this save. A save filled with every hairstyle, make-up or tattoo (for example by “Add everything” in an older version) can stop the game’s barber, salon and tattoo shops working. This takes them all back out so the shops work again; buy the ones you want again in the game. Tested on a PS5 by albi, shadowrx_, Spiker and WWRRRYYYYY: hair and tattoos could be changed in the shops again. ${riskTag('tested')}</p>
+        ${rem.unlisted ? `<p class="note">This now also takes out hair, make-up and nail items Save Garage’s list doesn’t name, such as the game’s own story hair, which earlier versions left behind. ${riskTag('experimental')}</p>` : ''}
+        ${salonDetails(s, who)}</div>`;
   }
   // "Remove owned clothing" (1.52.0, issue #129; engine removeclothes.py, staged as a removeClothing edit; experimental):
   // take garments back out of a character's wardrobe, all of them or the ones ticked, for a save where every garment was
@@ -4595,6 +4622,19 @@
   // and tattoo shops working, and point to Story hairstyles and the Remove button. Hair picks are one per character per
   // edit (a new pick replaces the earlier one) unless S.wd.hairMulti, the override switch shown in the Hair category.
   const WD_SALON = new Set(['hair', 'cosmetics', 'tattoos']);
+  // 1.52.0, "Worn by other characters" (engine npcgarments.py, dev_notes/npc_clothing.md): catalogue garments that story
+  // characters wear in the game's own data, exactly (wb) or the same garment in another colour (wm). Only items Lucia or
+  // Jason can own are listed; the rest of the NPCs' clothes have no shop item, and the game takes them off on reload.
+  function wdWornBy(e) {
+    if (S.wd.cat !== 'npc' || !(e.wb || e.wm)) return '';
+    return e.wb ? `<span class="sub"><span>Worn by</span> <span data-no-i18n>${esc(e.wb.join(', '))}</span></span>`
+      : `<span class="sub"><span>Same garment as</span> <span data-no-i18n>${esc(e.wm.join(', '))}</span></span>`;
+  }
+  function wdNpcNote(cat, who) {
+    if (cat !== 'npc') return '';
+    return `<div class="callout info"><div>These are clothes other characters wear in the story that ${who === 'jason' ? 'Jason' : 'Lucia'} can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.</div>
+        <div>The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on ${who === 'jason' ? 'Jason' : 'Lucia'} at all.</div></div>`;
+  }
   function wdSalonWarn(cat, who) {
     if (!WD_SALON.has(cat)) return '';
     const multi = cat !== 'hair' ? '' : `<div>Only one hairstyle per character is picked in one edit: a new pick replaces the earlier one.</div>
@@ -4695,7 +4735,7 @@
       <label class="toggle"><input type="checkbox" role="switch" data-wd-game ${W.game ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only items seen in a game-written save</label></div>
       ${cat === 'gear' && all.some(wdVariant) ? '<p class="note">Weapon variants are listed with this switch on too: they’re added already unlocked, so the weapon locker equips them (tested on a PS5 by Necrul).</p>' : ''}
       ${owned ? `<p class="note">${esc(`${nf.format(owned)} already in the inventory.`)}</p>` : ''}`;
-    return wdSalonWarn(cat, who) + tools + `<div id="wd-items">${all.length ? wdList(s, list) : empty('Everything in this category is already in the inventory.', 'check')}</div>`;
+    return wdSalonWarn(cat, who) + wdNpcNote(cat, who) + tools + `<div id="wd-items">${all.length ? wdList(s, list) : empty('Everything in this category is already in the inventory.', 'check')}</div>`;
   }
   // a page of the category's items that match the search (visual 2:1 studio card grid for Weapons, icon/art rows for clothing & parts)
   function wdList(s, list) {
@@ -4737,7 +4777,7 @@
       const g3d = !w && (e.l === 4 || e.k === 'clothing' || e.k === 'piercing') ? gmLinkBtn(e.id, true) : '';
       const gNote = !w ? gmNote(e.id) : '';
       const inner = `<label><input type="checkbox" data-wd-item="${esc(e.id)}" data-wd-gun="${esc(gun || '')}" data-wd-kind="${esc(e.k)}" ${on ? 'checked' : ''} ${lock ? 'disabled' : ''}>
-        ${thumb}<span class="txt"><span class="nm"${(e.k === 'weapon_kit' && e.b) || e.anon ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub"${e.lp && !e.anon ? '' : ' data-no-i18n'}>${esc(e.sub)}</span>` : ''}${gNote ? `<span class="sub wd-g-note">${esc(gNote)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
+        ${thumb}<span class="txt"><span class="nm"${(e.k === 'weapon_kit' && e.b) || e.anon ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub"${e.lp && !e.anon ? '' : ' data-no-i18n'}>${esc(e.sub)}</span>` : ''}${gNote ? `<span class="sub wd-g-note">${esc(gNote)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}${wdWornBy(e)}</span>
         <span class="tags">${tagsOf(e)}</span></label>`;
       const action = zoom || g3d;
       return `<li class="${on ? 'on' : ''}${action ? ' has-zoom' : ''}">${action ? `<div class="wd-wrow">${inner}${action}</div>` : inner}</li>`;
@@ -4771,7 +4811,7 @@
   // Add everything and Unlock all clothing also leave out story items unless "Include story items" is on: a player who
   // added every garment in Chapter 4 found the first Chapter 5 mission stuck, its wardrobe step not opening while the
   // mission's outfits were already owned
-  const WD_ADD_ALL_SKIP = new Set(['weapons', 'gear', 'hair', 'cosmetics', 'tattoos']);
+  const WD_ADD_ALL_SKIP = new Set(['weapons', 'gear', 'hair', 'cosmetics', 'tattoos', 'npc']);   // npc: the same items as in their own categories
   // The luxury watches (tag 'watch', issue #116) stay out too unless "Include luxury watches" is on: gang hideouts hand them
   // out, and a player who already owned every watch found a hideout's watch still not picked up in the save
   const wdBulkOK = e => (S.wd.story || !e.tg.includes('story')) && (S.wd.watch || !e.tg.includes('watch'));
@@ -5438,7 +5478,7 @@
   const OF_VARIANT = {hood_up: '(hood up)', hood_down: '(hood down)', hi_vis_vest: '(hi-vis vest)', flight_attendant: '(flight attendant)',
     yellow_hi_vis: '(yellow hi-vis)', cream_suit: '(cream suit)', bandana: '(bandana)', chapter_2_jacket: '(Chapter 2 jacket)',
     cap_vest_jeans: '(cap, vest, jeans)', blacked_out: '(blacked-out biker)', hospital_gown: '(hospital gown)',
-    waitress: '(waitress)', bunny_pyjamas: '(bunny pyjamas)'};
+    waitress: '(waitress)', bunny_pyjamas: '(bunny pyjamas)', blue_crop_jeans: '(blue crop top, jeans)', blue_crop_shorts: '(blue crop top, shorts)'};
   const OF_DISCORD = 'https://discord.gg/7EMQKtMX48';   // the Save Garage Discord (README), whose outfit showcase shows every outfit
   const ofLimit = file => ofData(file)?.limit || 10;   // the most saved outfits the game lists a character
   const ofData = file => { const R = S.items[file]; return R && !R.failed ? R.outfits || null : null; };

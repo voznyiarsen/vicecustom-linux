@@ -4443,5 +4443,20 @@
 "Purple": "Paars",
 "Green": "Groen",
 "Cream": "Crème",
-"no 3D preview": "geen 3D-voorbeeld"
+"no 3D preview": "geen 3D-voorbeeld",
+"Why the salon may be stuck": "Waarom de salon vast kan zitten",
+"Something here doesn’t look like a save the game wrote. The list says what and where.": "Iets hier lijkt niet op een savegame die de game zelf schreef. De lijst zegt wat en waar.",
+"Nothing here looks unusual: a save the game writes holds one hair style, one hair colour, one make-up and one nail polish.": "Niets hier lijkt ongewoon: een savegame die de game schrijft heeft één kapsel, één haarkleur, één make-up en één nagellak.",
+"If a shop is still stuck after Remove, report it with these lines and two saves: the edited save after the game has loaded it and saved again (download it from the PS5 again), and a save from before the first edit if you still have one.": "Zit een winkel na Verwijderen nog steeds vast, meld het dan met deze regels en twee savegames: de bewerkte savegame nadat de game hem heeft geladen en opnieuw opgeslagen (download hem opnieuw van de PS5), en een savegame van vóór de eerste bewerking als je die nog hebt.",
+"This now also takes out hair, make-up and nail items Save Garage’s list doesn’t name, such as the game’s own story hair, which earlier versions left behind.": "Dit haalt nu ook haar-, make-up- en nagelitems weg die de lijst van Save Garage niet noemt, zoals de eigen verhaalkapsels van de game, die eerdere versies lieten staan.",
+"Worn by other characters": "Gedragen door andere personages",
+"Worn by": "Gedragen door",
+"Same garment as": "Hetzelfde kledingstuk als",
+"These are clothes other characters wear in the story that Lucia can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "Dit is kleding die andere personages in het verhaal dragen en die Lucia kan bezitten: dezelfde items die de winkels in de game verkopen, toegevoegd zoals elk ander kledingstuk. “Hetzelfde kledingstuk als” betekent hetzelfde stuk in de kleuren van de winkels, niet precies de kleur die het personage draagt.",
+"These are clothes other characters wear in the story that Jason can own: the same items the game’s shops sell, added like any other garment. “Same garment as” means the same piece in the colours the shops sell, not the exact colour the character wears.": "Dit is kleding die andere personages in het verhaal dragen en die Jason kan bezitten: dezelfde items die de winkels in de game verkopen, toegevoegd zoals elk ander kledingstuk. “Hetzelfde kledingstuk als” betekent hetzelfde stuk in de kleuren van de winkels, niet precies de kleur die het personage draagt.",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Lucia at all.": "De rest van hun kleding staat hier niet: de game heeft er geen winkelitem voor, dus trekt hij die uit als de savegame laadt. Kleding voor een ander lichaam (kinderen, grotere bouw) past Lucia helemaal niet.",
+"The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Jason at all.": "De rest van hun kleding staat hier niet: de game heeft er geen winkelitem voor, dus trekt hij die uit als de savegame laadt. Kleding voor een ander lichaam (kinderen, grotere bouw) past Jason helemaal niet.",
+"(blue crop top, jeans)": "(blauwe croptop, jeans)",
+"(blue crop top, shorts)": "(blauwe croptop, short)",
+"Includes her ankle monitor": "Met haar enkelband"
 }
