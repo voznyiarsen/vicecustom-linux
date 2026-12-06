@@ -212,7 +212,7 @@ class _Evidence:
             self.labels.setdefault(lab, name)
         for slot, (kits, label, flag) in self.recs.items():
             if label:
-                self.labels.setdefault(label, None)
+                self.labels.setdefault(label, O.label_name(label))      # 1.52.0: a mission title the game's text has, too
         try:
             self.rows = equip._wardrobes(inv_txt).get(who, (None, []))[1]
             self.inv_ok = who in equip._wardrobes(inv_txt)
@@ -462,7 +462,7 @@ def export(b, who, slot):
     O._layout(t)
     kits, label, flag = _recs(_entry(json.loads(t), who))[si]
     return {'format': EXPORT_FORMAT, 'version': EXPORT_VERSION, 'character': who, 'slot': _hex(si), 'label': _hex(label),
-            'labelName': BUNDLED_LABELS.get(label) or ('Outfit' if label == GENERIC else None), 'flag': flag,
+            'labelName': BUNDLED_LABELS.get(label) or O.label_name(label), 'flag': flag,
             'kits': [[_hex(g), _hex(s)] for g, s in kits]}
 
 

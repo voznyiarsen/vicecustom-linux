@@ -3347,6 +3347,8 @@
 "Built from the game’s own outfit data. Not tested on a PS5 yet.": "게임 자체의 의상 데이터로 만들었습니다. 아직 PS5에서 테스트하지 않았습니다.",
 "(bunny pyjamas)": "(토끼 잠옷)",
 "Game outfit data": "게임 의상 데이터",
+"Game item list": "게임 아이템 목록",
+"In the game’s own item list, but never seen in a save: the game may drop it. Not tested on a PS5, and left out of the bulk unlocks.": "게임 자체 아이템 목록에 있지만 세이브에서는 한 번도 보이지 않았습니다. 게임이 제거할 수 있습니다. PS5에서 테스트되지 않았으며 일괄 잠금 해제에서 제외됩니다.",
 "Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "게임 자체의 의상 중 하나에서 착용되지만, 세이브에서 옷장 아이템으로 나온 적은 없습니다. 게임이 없앨 수 있습니다. PS5에서 테스트하지 않았습니다.",
 "A named spot": "이름 있는 장소",
 "A save made during a mission may put them back where the mission needs them.": "미션 중에 만든 세이브는 미션에 필요한 곳으로 다시 데려갈 수 있어요.",

@@ -3347,6 +3347,8 @@
 "Built from the game’s own outfit data. Not tested on a PS5 yet.": "ゲーム自体の衣装データから作成。PS5ではまだテストしていません。",
 "(bunny pyjamas)": "(うさぎのパジャマ)",
 "Game outfit data": "ゲームの衣装データ",
+"Game item list": "ゲームのアイテム一覧",
+"In the game’s own item list, but never seen in a save: the game may drop it. Not tested on a PS5, and left out of the bulk unlocks.": "ゲーム自体のアイテム一覧にありますが、セーブデータでは一度も確認されていません。ゲームが削除する可能性があります。PS5では未テストで、一括アンロックには含まれません。",
 "Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.": "ゲーム自体の衣装の1つで着用されていますが、セーブデータでワードローブのアイテムとして見つかったことはありません。ゲームが削除する可能性があります。PS5ではテストしていません。",
 "A named spot": "名前のある地点",
 "A save made during a mission may put them back where the mission needs them.": "ミッション中に作られたセーブデータでは、ミッションに必要な場所に戻されることがあります。",
