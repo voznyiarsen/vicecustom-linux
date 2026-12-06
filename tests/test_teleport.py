@@ -404,7 +404,8 @@ class MapFiles(unittest.TestCase):
     def test_sizes_and_names(self):
         d = pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'map'
         files = sorted(f.name for f in d.iterdir())
-        self.assertEqual(files, ['gamemap.bin.gz', 'ground.bin.gz', 'land.webp', 'leonida.json', 'world.bin.gz'])
+        # 1.53.0: the places from GTAVIMap (tools/gen_places.py, test_map_153.py) sit beside the map's own files
+        self.assertEqual(files, ['gamemap.bin.gz', 'ground.bin.gz', 'land.webp', 'leonida.json', 'places-vehicles.json', 'places.json', 'world.bin.gz'])
         self.assertLess(sum((d / f).stat().st_size for f in files), 5 * 1024 * 1024)
         meta = json.loads((d / 'leonida.json').read_text('utf-8'))
         for f, n in meta['files'].items():
@@ -521,7 +522,8 @@ class Tab(unittest.TestCase):
         self.assertNotIn('teleportGroup', js)
         self.assertIn("import('./teleport-map.js')", js)
         # 1.51.0: three views (the game map flat or tilted, the detailed 3D map), the choice kept in this browser
-        self.assertIn("[['game2d', 'Game map (2D)'], ['game3d', 'Game map (3D)'], ['detail', 'Detailed 3D']]", js)
+        # 1.53.0: the dark flat map first (the default, under the places)
+        self.assertIn("[['dark', 'Dark map'], ['game2d', 'Game map (2D)'], ['game3d', 'Game map (3D)'], ['detail', 'Detailed 3D']]", js)
         self.assertIn("'save-garage-teleport-view'", js)
         tm = (pathlib.Path(__file__).resolve().parent.parent / 'ui' / 'teleport-map.js').read_text(encoding='utf-8')
         self.assertIn("import('./teleport-gamemap.js')", tm)
