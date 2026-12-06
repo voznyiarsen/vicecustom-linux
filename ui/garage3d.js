@@ -13,7 +13,10 @@
 //                                  the paint; emergency: a police or emergency configuration (lamps with siren patterns)
 //   mods: {part: {slot, pieces: [key], hides: [node]}}  every mod part of the model: its slot (joaat of the slot name,
 //                                  mod_slots at the top names them), the pieces it shows and the body nodes it hides
-//   decals: {part: {file, bytes, hd}}  the stickers a part puts on the car (a livery), as decal meshes
+//   decals: {part: {file, bytes, hd, slot}}  the stickers a part puts on the car (a livery), as decal meshes; slot: the
+//                                  slot it goes in (a livery that is only stickers has no mods entry: it gets one here)
+//   configurations[n].implied      parts the configuration's part groups bring for slots it names nothing in (the
+//                                  Police Tempesta's livery): their decals are shown with its own parts'
 //   configurations[n].parts / .slots  the configuration's part words, and its part in each mod slot (its stock parts)
 //   configurations[n].hd: {file, bytes}  the whole configuration in high detail, every part fitted (LOD0, full maps)
 //   pieces[key].hd: {file, bytes}  a piece in high detail, where the export made one
@@ -85,7 +88,10 @@ export function readGarage(j, base) {
     const decals = {};
     for (const [p, d] of Object.entries(x.decals || {}).slice(0, MAX_MODS)) {
       const s = HEX.test(p) && srcOf(d, base);
-      if (s) decals[p] = {src: s, hd: srcOf(d.hd, base)};
+      if (!s) continue;
+      decals[p] = {src: s, hd: srcOf(d.hd, base)};
+      // a livery that is only stickers: a part of its slot all the same, so it can be picked and swapped
+      if (!mods[p] && HEX.test(d.slot || '')) mods[p] = {slot: d.slot, pieces: [], hides: []};
     }
     const configs = {};
     for (const [n, c] of Object.entries(x.configurations || {}).slice(0, MAX_CONFIGS)) {
@@ -93,11 +99,11 @@ export function readGarage(j, base) {
       const lin = Array.isArray(c.paint_linear) && c.paint_linear.length === 3 && c.paint_linear.every(v => Number.isFinite(v) && v >= 0 && v <= 1) ? c.paint_linear : null;
       const slots = {};
       for (const [sl, p] of Object.entries(c.slots || {})) if (HEX.test(sl) && HEX.test(p || '')) slots[sl] = p;
-      const parts = hexList(c.parts, 600);
-      for (const p of parts) if (mods[p] && !slots[mods[p].slot]) slots[mods[p].slot] = p;
+      const parts = hexList(c.parts, 600), implied = hexList(c.implied, 60).filter(p => !parts.includes(p));
+      for (const p of [...parts, ...implied]) if (mods[p] && !slots[mods[p].slot]) slots[mods[p].slot] = p;
       configs[n] = {pieces: (Array.isArray(c.pieces) ? c.pieces : []).filter(k => typeof k === 'string' && (web.pieces[k] || hd?.pieces[k])).slice(0, MAX_PIECES),
         hidden: (Array.isArray(c.body_hidden) ? c.body_hidden : []).filter(k => typeof k === 'string').map(k => k.slice(0, 120)).slice(0, 400),
-        paint: lin ? linToHex(...lin) : gameColour(c.colour_rgb), parts, slots, hd: srcOf(c.hd, base),
+        paint: lin ? linToHex(...lin) : gameColour(c.colour_rgb), parts, implied, slots, hd: srcOf(c.hd, base),
         emergency: c.emergency === true, exact: c.exact !== false};
     }
     const palettes = (Array.isArray(x.palettes) ? x.palettes : []).slice(0, 8)
@@ -142,8 +148,10 @@ export function assemble(v, n, tier = 'web', {mods = {}} = {}) {
   const c = v?.configs?.[String(n)];
   if (!c) return null;
   const W = v.tiers.web, T = v.tiers.hd || W, siren = sirenPieces(v, String(n));
-  const now = fitted(v, n, mods), drop = new Set(), add = [], parts = new Set(c.parts), missing = [];
+  const now = fitted(v, n, mods), drop = new Set(), add = [], parts = new Set([...c.parts, ...(c.implied || [])]), missing = [];
   let hidden = [...c.hidden];
+  // implied parts bring their decals: their models are in the configuration's own export already (SixNG fits a
+  // configuration's part groups), so no piece is added for them
   for (const [sl, p] of Object.entries(now)) {
     const was = c.slots[sl];
     if (p === was) continue;
