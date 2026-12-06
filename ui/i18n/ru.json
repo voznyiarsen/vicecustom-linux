@@ -4507,5 +4507,16 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Отмечено как издание: игра может признавать его только в том издании, к которому оно относится. Отмечено как не встречалось в сохранениях игры: пока его показывали только изменённые сохранения.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Ничего не записано: изменение потеряло бы или изменило оружие, вариант или деталь, которые уже есть в сохранении. Пожалуйста, сообщи об этом.",
 "Legendary weapons added (Lucia)": "Добавлено легендарное оружие (Lucia)",
-"Legendary weapons added (Jason)": "Добавлено легендарное оружие (Jason)"
+"Legendary weapons added (Jason)": "Добавлено легендарное оружие (Jason)",
+"Your earlier clothing edit isn’t in these saves": "Твоего прежнего изменения одежды нет в этих сохранениях",
+"Your earlier clothing edit is in another save": "Твоё прежнее изменение одежды в другом сохранении",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage добавил одежду в сохранение в одной из прошлых загрузок, но ни в одном сохранении, которое PS5 прислала в этот раз, её нет. Поэтому игра не может её показать, какое бы сохранение ты ни загрузил.",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage добавил одежду в сохранение в одной из прошлых загрузок. В том сохранении её сейчас нет, но она есть в другом. Загрузи его в игре через «Загрузить игру».",
+"Edited:": "Изменено:",
+"in the download of": "в загрузке от",
+"Has the clothes now:": "Одежда сейчас в:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "Обычно отправка не завершилась, автосинхронизация PS Plus вернула более старую копию или другое сохранение (например, чужое) заменило его.",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "Чтобы исправить, открой ту загрузку в «Предыдущих загрузках» и отправь её изменённое сохранение обратно или сделай изменение заново в сохранении, в которое играешь. Затем загрузи это сохранение через «Загрузить игру», а не «Продолжить».",
+"If you put the original back on purpose, you can ignore this.": "Если ты вернул оригинал намеренно, это можно не учитывать.",
+"Hide this": "Скрыть"
 }

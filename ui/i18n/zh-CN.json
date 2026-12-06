@@ -4510,5 +4510,16 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "标记为版本内容：游戏可能只在附带它的版本中承认它。标记为未在游戏存档中见过：目前只有编辑过的存档出现过它。",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "未写入任何内容：这次编辑会丢失或改变存档中已有的武器、涂装或配件。请反馈这个问题。",
 "Legendary weapons added (Lucia)": "已添加传奇武器 (Lucia)",
-"Legendary weapons added (Jason)": "已添加传奇武器 (Jason)"
+"Legendary weapons added (Jason)": "已添加传奇武器 (Jason)",
+"Your earlier clothing edit isn’t in these saves": "你之前的服装修改不在这些存档里",
+"Your earlier clothing edit is in another save": "你之前的服装修改在另一个存档里",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage 在之前的一次下载中给某个存档添加了服装，但这次 PS5 发来的存档里都没有这些服装。所以无论读取哪个存档，游戏都无法显示它们。",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage 在之前的一次下载中给某个存档添加了服装。那个存档现在没有这些服装，但另一个存档有。请在游戏中从“读取游戏”读取那个存档。",
+"Edited:": "修改过的存档：",
+"in the download of": "所在下载：",
+"Has the clothes now:": "现在有这些服装的存档：",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "通常是发回没有完成、PS Plus 自动同步放回了较旧的副本，或者另一个存档（比如别人的存档）替换了它。",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "解决方法：在“之前的下载”中打开那次下载并发回其中修改过的存档，或者在你玩的存档上重新修改一次。然后从“读取游戏”读取那个存档，不要用“继续”。",
+"If you put the original back on purpose, you can ignore this.": "如果你是故意放回原版的，可以忽略这条提示。",
+"Hide this": "隐藏"
 }

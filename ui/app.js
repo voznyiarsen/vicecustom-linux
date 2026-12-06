@@ -1005,6 +1005,7 @@
     const fwBox = main.querySelector('[data-fw-check]');
     if (fwBox) showFirewall(fwBox);
     if (main.querySelector('[data-cloud-check]')) cloudMount();      // Check my saves for cloud problems (cloudcheck.py)
+    if (main.querySelector('[data-wd-check]')) wdcMount();           // an earlier clothing edit missing from this download (wardrobecheck.py)
     if (newView && motionOK()) { main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering'); }   // a new screen rises in
     if (view === 'edit' && S.tab === 'teleport' && main.querySelector('[data-tpm-host]')) tpMount();   // the 3D map, moved into this drawing
     w3dMount();                                  // the Wardrobe's 3D outfit view, moved into this drawing (or let go)
@@ -2158,7 +2159,7 @@
           <span class="k">${slotTag(x)}</span><span class="t" data-no-i18n>${esc(missionName(x))}</span>${x.xboxContainer && x.percent != null ? `<span>${nf2.format(x.percent)}%</span>` : ''}${saved(x.savedAt, newest)}${x.modified ? '<span class="m">Edited</span>' : ''}</button>`).join('')}</div>
       ${st.reuseSummary?.localGroup ? `<div class="callout info reused">Save Garage used an earlier download again instead of copying the saves from the PS5.${st.reuseSummary.sourceDate ? ` Download date: ${when(st.reuseSummary.sourceDate)}` : ''}</div>` : ''}
       ${snapshotNote(st)}
-      ${st.localEdit ? (xboxUI() ? window.SGXboxFlow.localPanel() : localPanel(s)) : `
+      ${st.localEdit ? (xboxUI() ? window.SGXboxFlow.localPanel() : localPanel(s)) : `${WDC_HOST}
       ${returnFile ? returnPanel(s) : ''}
       ${s.recovered && !returnFile ? `<div class="callout info recovered">This save holds your file from this computer now, and it goes to the PS5 with the rest of this download. It keeps its own mission title on the PS5.</div>${S.journeyFrom && st.recoveredSlot === s.file ? `<div class="plat-journey">${journey('send', S.journeyFrom, true)}</div>` : ''}` : ''}
       ${onThisComputer() ? `<details class="other-save" data-keep="otherSave" ${S.keep.otherSave ? 'open' : ''}><summary>${ic('chevron-down')}Open another save</summary>${openLocal()}</details>${downloadOut()}` : ''}`}
@@ -5462,7 +5463,7 @@
           ${kits.length ? `<div class="w3e-adv-sec"><h5>How each piece is worn</h5><p class="w3e-fine">Some pieces can be worn more than one way, like a jacket open or closed. Leave these as they are unless you know what you need.</p>
             <ul class="w3e-states">${stateRows}</ul></div>` : ''}
           <div class="w3e-adv-sec"><h5>Add a piece by its code</h5><p class="w3e-fine">For codes (hashes) from other tools. The check says if the game can show it.</p>
-            <div class="w3e-adv-row"><input type="text" class="in" data-oe="hash" aria-label="${esc(T('Code, like 0x0DB60FAF'))}" placeholder="0x0DB60FAF" autocomplete="off" spellcheck="false" data-no-i18n>
+            <div class="w3e-adv-row"><input type="text" class="in" data-oe="hash" aria-label="${esc(T('Code, like 0x0DB60FAF'))}" placeholder="0x00000000" autocomplete="off" spellcheck="false" data-no-i18n>
               <button type="button" class="btn small" data-act="oe-add-hash">${ic('plus')}<span>Add</span></button></div></div>
           <div class="w3e-adv-sec"><h5>Copy and reset</h5><div class="w3e-adv-row">
             ${others.length ? `<label class="ga-sel"><span>Duplicate to</span><select data-oe="dup"><option value="">${esc(T('Choose an empty outfit'))}</option>${others.map(sl => `<option value="${sl.slot}">${esc(`Outfit ${c.slots.indexOf(sl) + 1}`)}</option>`).join('')}</select></label>` : ''}
@@ -10059,6 +10060,37 @@
       <div class="row"><button class="btn small quiet" type="button" data-act="cloud-check" ${C.busy || busy ? 'disabled' : ''}>${ic('search')}Check my saves again</button></div>${jobBox('repack')}</section>`;  renderJob();
   }
   const CLOUD_HOST = '<div data-cloud-check></div>';
+  // Earlier clothing edits that aren't on the PS5 (wardrobecheck.py, 1.52.0; scaryie: "wardrobe not loading in any
+  // saves", Unlock all clothing done, then a save without it loaded). Asked once a download; said only when no save of
+  // this download has the clothes an earlier download's edit gave ('missing'), or another save has them ('elsewhere').
+  const WDC_HOST = '<div data-wd-check></div>';
+  const wdcSig = st => `${st.selectionId}|${st.entryId}`;
+  async function wdcMount() {
+    const st = S.state, C = S.wdc ||= {};
+    if (!st?.hasSession || st.localEdit) return;
+    const sig = wdcSig(st);
+    if (C.sig === sig) { wdcDraw(); return; }
+    C.sig = sig; C.report = null;
+    try { C.report = await api('/api/wardrobe-check'); } catch (e) { C.report = null; }
+    if (C.sig === wdcSig(S.state)) wdcDraw();
+  }
+  function wdcDraw() {
+    const host = main.querySelector('[data-wd-check]'), C = S.wdc || {}, r = C.report, st = S.state;
+    if (!host) return;
+    if (!r || !['missing', 'elsewhere'].includes(r.status) || C.hidden === C.sig) { host.innerHTML = ''; return; }
+    const name = f => { const sl = (st.slots || []).find(y => y.file === f) || {file: f, inner: f}; return `<strong>${esc(label(sl))}</strong>`; };
+    const missing = r.status === 'missing';
+    host.innerHTML = `<div class="callout ${missing ? 'danger' : 'info'} wd-check" role="alert"><div>
+      <h2 class="h3">${missing ? 'Your earlier clothing edit isn’t in these saves' : 'Your earlier clothing edit is in another save'}</h2>
+      <p>${missing ? 'Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.'
+        : 'Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.'}</p>
+      <ul><li><span>Edited:</span> ${name(r.file)} <span>in the download of</span> ${when(r.download)}</li>
+        ${missing ? '' : `<li><span>Has the clothes now:</span> ${r.holding.map(name).join(', ')}</li>`}</ul>
+      ${missing ? `<p>Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.</p>
+      <p>To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.</p>` : ''}
+      <p class="note">If you put the original back on purpose, you can ignore this.</p>
+      <div class="row"><button class="btn small quiet" type="button" data-act="wdc-hide">Hide this</button></div></div></div>`;
+  }
   function cloudFix() {
     const r = S.cloud?.report, st = S.state;
     if (!r || running()) return;
@@ -11419,6 +11451,7 @@
     if (a === 'support-later' || a === 'support-close') { supportClose(); return; }
     if (a === 'art-preview') { openLightbox(b.dataset, b); return; }
     if (a === 'cloud-check') { S.localError = null; cloudMount(true); return; }
+    if (a === 'wdc-hide') { if (S.wdc) S.wdc.hidden = S.wdc.sig; wdcDraw(); return; }
     if (a === 'cloud-fix') { cloudFix(); return; }
     if (a === 'musts-why') {                    // Before you send: the reasons, shown or folded again, in place
       S.mustsWhy = !S.mustsWhy;

@@ -4507,5 +4507,16 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Marcado edición: puede que el juego solo lo reconozca en la edición que lo incluye. Marcado no visto en una partida del juego: hasta ahora solo lo han mostrado partidas editadas.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "No se escribió nada: el cambio habría perdido o cambiado un arma, acabado o pieza que la partida ya tiene. Por favor, avísanos.",
 "Legendary weapons added (Lucia)": "Armas legendarias añadidas (Lucia)",
-"Legendary weapons added (Jason)": "Armas legendarias añadidas (Jason)"
+"Legendary weapons added (Jason)": "Armas legendarias añadidas (Jason)",
+"Your earlier clothing edit isn’t in these saves": "Tu cambio de ropa anterior no está en estas partidas",
+"Your earlier clothing edit is in another save": "Tu cambio de ropa anterior está en otra partida",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage le dio ropa a una partida en una descarga anterior, pero ninguna de las partidas que envió la PS5 esta vez la tiene. Por eso el juego no puede mostrarla, cargues la partida que cargues.",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage le dio ropa a una partida en una descarga anterior. Esa partida ya no la tiene, pero otra sí. Carga esa desde Cargar partida en el juego.",
+"Edited:": "Editada:",
+"in the download of": "en la descarga del",
+"Has the clothes now:": "Tiene la ropa ahora:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "Normalmente el envío no terminó, la sincronización automática de PS Plus puso una copia más antigua, u otra partida (de otra persona, por ejemplo) la reemplazó.",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "Para arreglarlo, abre esa descarga en Descargas anteriores y envía su partida editada, o vuelve a hacer el cambio en la partida que juegas. Luego carga esa partida desde Cargar partida, no con Continuar.",
+"If you put the original back on purpose, you can ignore this.": "Si pusiste el original a propósito, puedes ignorar esto.",
+"Hide this": "Ocultar"
 }

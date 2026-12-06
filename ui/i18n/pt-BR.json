@@ -4507,5 +4507,16 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Marcado edição: o jogo talvez só o reconheça na edição que o inclui. Marcado não visto em um save do jogo: até agora só saves editados o mostraram.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Nada foi gravado: a edição teria perdido ou alterado uma arma, acabamento ou peça que o save já tem. Por favor, avise.",
 "Legendary weapons added (Lucia)": "Armas lendárias adicionadas (Lucia)",
-"Legendary weapons added (Jason)": "Armas lendárias adicionadas (Jason)"
+"Legendary weapons added (Jason)": "Armas lendárias adicionadas (Jason)",
+"Your earlier clothing edit isn’t in these saves": "Sua alteração de roupas anterior não está nestes saves",
+"Your earlier clothing edit is in another save": "Sua alteração de roupas anterior está em outro save",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "O Save Garage deu roupas a um save em um download anterior, mas nenhum dos saves que o PS5 enviou desta vez tem essas roupas. Por isso o jogo não consegue mostrá-las, seja qual for o save que você carregar.",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "O Save Garage deu roupas a um save em um download anterior. Esse save não tem mais as roupas, mas outro tem. Carregue esse em Carregar jogo, no jogo.",
+"Edited:": "Editado:",
+"in the download of": "no download de",
+"Has the clothes now:": "Tem as roupas agora:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "Normalmente o envio não terminou, a sincronização automática da PS Plus colocou uma cópia mais antiga de volta, ou outro save (de outra pessoa, por exemplo) o substituiu.",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "Para resolver, abra esse download em Downloads anteriores e envie o save editado de volta, ou faça a alteração de novo no save que você joga. Depois carregue esse save em Carregar jogo, não com Continuar.",
+"If you put the original back on purpose, you can ignore this.": "Se você colocou o original de volta de propósito, pode ignorar isto.",
+"Hide this": "Ocultar"
 }

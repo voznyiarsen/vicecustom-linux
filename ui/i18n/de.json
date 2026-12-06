@@ -4507,5 +4507,16 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Mit Edition markiert: Das Spiel erkennt sie vielleicht nur in der Edition an, zu der sie gehört. Mit „in keinem Spielstand des Spiels gesehen“ markiert: Bisher haben sie nur bearbeitete Spielstände gezeigt.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Nichts wurde geschrieben: Die Änderung hätte eine Waffe, Ausführung oder ein Teil, das der Spielstand schon hat, verloren oder verändert. Bitte melde das.",
 "Legendary weapons added (Lucia)": "Legendäre Waffen hinzugefügt (Lucia)",
-"Legendary weapons added (Jason)": "Legendäre Waffen hinzugefügt (Jason)"
+"Legendary weapons added (Jason)": "Legendäre Waffen hinzugefügt (Jason)",
+"Your earlier clothing edit isn’t in these saves": "Deine frühere Kleidungsänderung ist in diesen Spielständen nicht drin",
+"Your earlier clothing edit is in another save": "Deine frühere Kleidungsänderung ist in einem anderen Spielstand",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage hat einem Spielstand in einem früheren Download Kleidung gegeben, aber keiner der Spielstände, die die PS5 diesmal geschickt hat, enthält sie. Deshalb kann das Spiel sie nicht zeigen, egal welchen Spielstand du lädst.",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage hat einem Spielstand in einem früheren Download Kleidung gegeben. Dieser Spielstand hat sie jetzt nicht mehr, aber ein anderer schon. Lade diesen im Spiel über „Spiel laden“.",
+"Edited:": "Bearbeitet:",
+"in the download of": "im Download vom",
+"Has the clothes now:": "Hat die Kleidung jetzt:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "Meist ist das Zurückschicken nicht fertig geworden, die automatische Synchronisierung von PS Plus hat eine ältere Kopie zurückgespielt, oder ein anderer Spielstand (zum Beispiel einer von jemand anderem) hat ihn ersetzt.",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "So behebst du es: Öffne diesen Download unter „Frühere Downloads“ und schick seinen bearbeiteten Spielstand zurück, oder mach die Änderung noch einmal an dem Spielstand, den du spielst. Lade diesen Spielstand dann über „Spiel laden“, nicht mit „Fortsetzen“.",
+"If you put the original back on purpose, you can ignore this.": "Wenn du das Original absichtlich zurückgespielt hast, kannst du das hier ignorieren.",
+"Hide this": "Ausblenden"
 }

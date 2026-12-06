@@ -4507,5 +4507,16 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "에디션 표시: 게임이 해당 에디션에서만 인정할 수 있어요. 게임 세이브에서 본 적 없음 표시: 지금까지 편집된 세이브에서만 나왔어요.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "아무것도 쓰지 않았어요: 이 편집은 세이브에 이미 있는 무기, 마감 또는 부품을 잃거나 바꿨을 거예요. 제보해 주세요.",
 "Legendary weapons added (Lucia)": "전설 무기 추가됨 (Lucia)",
-"Legendary weapons added (Jason)": "전설 무기 추가됨 (Jason)"
+"Legendary weapons added (Jason)": "전설 무기 추가됨 (Jason)",
+"Your earlier clothing edit isn’t in these saves": "이전에 한 옷 편집이 이 세이브에 없어요",
+"Your earlier clothing edit is in another save": "이전에 한 옷 편집이 다른 세이브에 있어요",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage가 이전 다운로드에서 세이브에 옷을 추가했지만, 이번에 PS5가 보낸 세이브 중 어디에도 그 옷이 없어요. 그래서 어떤 세이브를 불러와도 게임에 보이지 않아요.",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage가 이전 다운로드에서 세이브에 옷을 추가했어요. 그 세이브에는 지금 없지만 다른 세이브에 있어요. 게임의 ‘Load Game’(불러오기)에서 그 세이브를 불러오세요.",
+"Edited:": "편집한 세이브:",
+"in the download of": "다운로드 날짜:",
+"Has the clothes now:": "지금 옷이 있는 세이브:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "보통은 되돌려 보내기가 끝나지 않았거나, PS Plus 자동 동기화가 예전 사본을 되돌렸거나, 다른 세이브(예: 다른 사람의 세이브)로 바뀐 경우예요.",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "고치려면 ‘이전 다운로드’에서 그 다운로드를 열어 편집한 세이브를 다시 보내거나, 지금 플레이하는 세이브에서 다시 편집하세요. 그다음 그 세이브를 ‘Continue’(이어하기)가 아니라 ‘Load Game’(불러오기)에서 불러오세요.",
+"If you put the original back on purpose, you can ignore this.": "일부러 원본을 되돌렸다면 이 내용은 무시해도 돼요.",
+"Hide this": "숨기기"
 }

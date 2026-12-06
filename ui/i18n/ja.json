@@ -4507,5 +4507,16 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "エディションの印: ゲームはそれが付属するエディションでしか認めない可能性があります。ゲームのセーブでは未確認の印: これまで編集済みのセーブでしか確認されていません。",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "何も書き込まれていません: この編集では、セーブにすでにある武器、仕上げ、パーツが失われるか変更されるところでした。報告してください。",
 "Legendary weapons added (Lucia)": "伝説の武器を追加 (Lucia)",
-"Legendary weapons added (Jason)": "伝説の武器を追加 (Jason)"
+"Legendary weapons added (Jason)": "伝説の武器を追加 (Jason)",
+"Your earlier clothing edit isn’t in these saves": "以前の服の編集がこれらのセーブデータに入っていません",
+"Your earlier clothing edit is in another save": "以前の服の編集は別のセーブデータに入っています",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage は以前のダウンロードでセーブデータに服を追加しましたが、今回 PS5 から届いたセーブデータのどれにも入っていません。そのため、どのセーブデータを読み込んでもゲームには表示されません。",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage は以前のダウンロードでセーブデータに服を追加しました。そのセーブデータには今は入っていませんが、別のセーブデータに入っています。ゲームの「ロード」からそちらを読み込んでください。",
+"Edited:": "編集したセーブデータ:",
+"in the download of": "ダウンロード日時:",
+"Has the clothes now:": "今服が入っているセーブデータ:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "よくある原因は、送り返しが最後まで終わらなかった、PS Plus の自動同期が古いコピーを戻した、または別のセーブデータ（ほかの人のものなど）で置き換えられた、のいずれかです。",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "直すには、「以前のダウンロード」からそのダウンロードを開いて編集済みのセーブデータを送り返すか、遊んでいるセーブデータでもう一度編集してください。その後、そのセーブデータを「続きから」ではなく「ロード」から読み込みます。",
+"If you put the original back on purpose, you can ignore this.": "わざと元のデータに戻した場合は、この表示は気にしなくて大丈夫です。",
+"Hide this": "非表示にする"
 }

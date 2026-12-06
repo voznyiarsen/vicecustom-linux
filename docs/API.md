@@ -492,6 +492,17 @@ slots. `leftovers` counts the ones holding a name but no garments, which the gam
 count as empty (each `outfitSlots` entry has `leftover`), so an add may write over one (1.50.0, not tested on a PS5 yet).
 A name with no garments that is the game's "Outfit" (`cbe62f7c`) is a naked outfit the player saved and stays in use.
 
+## GET /api/wardrobe-check
+
+Whether the clothes an earlier clothing edit gave Lucia or Jason are in the saves of the open PS5 download
+(`engine/wardrobecheck.py`, 1.52.0). The newest earlier download of the same PS5 account whose saved edit gave at least
+5 catalogue garments is checked (what the edited copy owns and the original didn't); each save of the open download, as
+the PS5 sent it, holds them when each character owns at least 90 % of them. Nothing is changed. `{"status": null |
+"present" | "elsewhere" | "missing", "file": the save that was edited, "download": its download ("YYYYMMDD-HHMMSS"),
+"garments": how many it gave, "holding": [saves of this download that hold them]}`. The Edit step warns on `missing` (no
+save has them: the send-back didn't land, a cloud copy or another save replaced it, or it was never sent) and
+`elsewhere` (another slot has them). `404 {"error": "no_slot"}` without a PS5 download.
+
 ## GET /api/cloud-check
 
 Check my saves for cloud problems (engine/cloudcheck.py, 1.51.0): what an older send-back left in the saves of the

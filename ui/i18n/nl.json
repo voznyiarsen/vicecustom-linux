@@ -4507,5 +4507,16 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Gemarkeerd als editie: de game erkent het misschien alleen in de editie waar het bij hoort. Gemarkeerd als niet gezien in een savegame van de game: tot nu toe hebben alleen bewerkte savegames het laten zien.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Er is niets geschreven: de wijziging zou een wapen, uitvoering of onderdeel dat de savegame al heeft, kwijtraken of veranderen. Meld het alsjeblieft.",
 "Legendary weapons added (Lucia)": "Legendarische wapens toegevoegd (Lucia)",
-"Legendary weapons added (Jason)": "Legendarische wapens toegevoegd (Jason)"
+"Legendary weapons added (Jason)": "Legendarische wapens toegevoegd (Jason)",
+"Your earlier clothing edit isn’t in these saves": "Je eerdere kledingwijziging zit niet in deze savegames",
+"Your earlier clothing edit is in another save": "Je eerdere kledingwijziging zit in een andere savegame",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage heeft in een eerdere download kleding aan een savegame gegeven, maar geen van de savegames die de PS5 deze keer stuurde heeft die. Daarom kan de game ze niet tonen, welke savegame je ook laadt.",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage heeft in een eerdere download kleding aan een savegame gegeven. Die savegame heeft ze nu niet, maar een andere wel. Laad die in de game via Load Game.",
+"Edited:": "Bewerkt:",
+"in the download of": "in de download van",
+"Has the clothes now:": "Heeft de kleding nu:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "Meestal is het terugsturen niet afgemaakt, heeft automatisch synchroniseren van PS Plus een oudere kopie teruggezet, of heeft een andere savegame (bijvoorbeeld een van iemand anders) hem vervangen.",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "Zo los je het op: open die download onder Eerdere downloads en stuur de bewerkte savegame terug, of doe de wijziging opnieuw op de savegame die je speelt. Laad die savegame daarna via Load Game, niet met Continue.",
+"If you put the original back on purpose, you can ignore this.": "Heb je het origineel expres teruggezet, dan kun je dit negeren.",
+"Hide this": "Verbergen"
 }

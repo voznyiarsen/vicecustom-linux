@@ -4507,5 +4507,16 @@
 "Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Oznaczone jako edycja: gra może uznawać je tylko w edycji, do której należy. Oznaczone jako niewidziane w zapisie gry: jak dotąd pokazały je tylko edytowane zapisy.",
 "Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Nic nie zostało zapisane: zmiana usunęłaby lub zmieniła broń, wykończenie albo część, które zapis już ma. Zgłoś to, proszę.",
 "Legendary weapons added (Lucia)": "Dodana legendarna broń (Lucia)",
-"Legendary weapons added (Jason)": "Dodana legendarna broń (Jason)"
+"Legendary weapons added (Jason)": "Dodana legendarna broń (Jason)",
+"Your earlier clothing edit isn’t in these saves": "Twojej wcześniejszej zmiany ubrań nie ma w tych zapisach",
+"Your earlier clothing edit is in another save": "Twoja wcześniejsza zmiana ubrań jest w innym zapisie",
+"Save Garage gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. So the game can’t show them, whichever save you load.": "Save Garage dodał ubrania do zapisu we wcześniejszym pobraniu, ale żaden z zapisów, które PS5 wysłała tym razem, ich nie ma. Dlatego gra nie może ich pokazać, niezależnie od tego, który zapis wczytasz.",
+"Save Garage gave clothes to a save in an earlier download. That save doesn’t have them now, but another save does. Load that one from Load Game in the game.": "Save Garage dodał ubrania do zapisu we wcześniejszym pobraniu. Ten zapis już ich nie ma, ale inny tak. Wczytaj ten w grze z menu Wczytaj grę.",
+"Edited:": "Edytowany:",
+"in the download of": "w pobraniu z",
+"Has the clothes now:": "Ma teraz te ubrania:",
+"Usually the send-back didn’t finish, PS Plus auto-sync put an older copy back, or another save (one from someone else, for example) replaced it.": "Zwykle odesłanie się nie skończyło, automatyczna synchronizacja PS Plus przywróciła starszą kopię albo inny zapis (na przykład czyjś inny) go zastąpił.",
+"To fix it, open that download under Earlier downloads and send its edited save back, or make the edit again on the save you play. Then load that save from Load Game, not Continue.": "Aby to naprawić, otwórz to pobranie w Wcześniejszych pobraniach i odeślij jego edytowany zapis albo zrób zmianę jeszcze raz na zapisie, na którym grasz. Potem wczytaj ten zapis z menu Wczytaj grę, nie opcją Kontynuuj.",
+"If you put the original back on purpose, you can ignore this.": "Jeśli celowo przywróciłeś oryginał, możesz to zignorować.",
+"Hide this": "Ukryj"
 }

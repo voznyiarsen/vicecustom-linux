@@ -2935,6 +2935,61 @@ def cloud_check():
     return report
 
 
+# ---------------- Earlier clothing edits that aren't on the PS5 (engine/wardrobecheck.py, 1.52.0) ----------------
+def earlier_wardrobe_edit(sess, uid):
+    """The newest clothing edit saved in a download of this PS5 before sess, for the same account: {'file', 'download',
+    'garments'} (wardrobecheck.check's earlier), or None. A download's recovery copies count as that download."""
+    import wardrobecheck
+    for name, path in sorted(snapshot_history().items(), reverse=True):
+        if name >= sess.name or (uid and not (path / 'lib' / 'Saves' / uid).is_dir()):
+            continue
+        found = []
+        for root in [path] + sorted(recovery_copies(path), key=recovery_made):
+            mod = root / 'mod'
+            for f in (sorted(mod.glob('*' + SAVED_EDITS[0])) if mod.is_dir() and not mod.is_symlink() else []):
+                image = f.name[:-len(SAVED_EDITS[0])]
+                edits, _ = saved_edits(root, image)
+                if wardrobecheck.total(wardrobecheck.added(edits)) < wardrobecheck.MIN_GARMENTS:
+                    continue
+                before = _jsav_in(root / 'dec' / image) or _jsav_in(path / 'dec' / image)
+                g = wardrobecheck.given(edits, before, _jsav_in(mod / image))
+                if wardrobecheck.total(g) >= wardrobecheck.MIN_GARMENTS:
+                    found.append((f.stat().st_mtime, image, g))
+        if found:
+            _, file, g = max(found, key=lambda x: x[0])
+            return {'file': file, 'download': name, 'garments': g}
+    return None
+
+
+def _jsav_in(folder):
+    """The story save file (JSAV) directly in a save's folder, as bytes, or None."""
+    try:
+        for f in sorted(folder.iterdir()):
+            if f.is_file() and not f.is_symlink():
+                with f.open('rb') as fh:
+                    if fh.read(4) == b'JSAV':
+                        return f.read_bytes()
+    except OSError:
+        pass
+    return None
+
+
+def wardrobe_check():
+    """Whether the clothes an earlier edit added are in the saves of the open download (wardrobecheck.check), for the
+    page; worked out once a download. Fail('no_slot') without a download from a PS5."""
+    if not STATE.get('session') or STATE.get('localEdit') or not STATE.get('slots') or not STATE.get('console'):
+        raise Fail('no_slot')
+    import wardrobecheck
+    sess = source_snapshot(Path(STATE['session']))
+    key = ('wardrobe-check', str(sess), STATE.get('selectionId'))
+    if key not in CACHE:
+        uid = str((STATE.get('user') or {}).get('id', '') or '')
+        earlier = earlier_wardrobe_edit(sess, uid)
+        saves = [(s['file'], (lambda s=s: slot_bytes(s))) for s in STATE['slots']] if earlier else []
+        CACHE[key] = wardrobecheck.check(earlier, saves)
+    return CACHE[key]
+
+
 def job_repack(files, selection):
     """Re-pack the saves named in files for PS Plus cloud (cloudcheck): each one re-encrypted from its own decrypted
     folder with the save file as it is, through the send-back's own steps (encrypt_and_import: room for the save packed,
@@ -4977,6 +5032,13 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, garage.mod_catalogue(models))
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/wardrobe-check':              # an earlier clothing edit missing from this download (wardrobecheck.py)
+            try:
+                return self._send(200, wardrobe_check())
+            except Fail as e:
+                return self._send(404, {'error': e.code})
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path == '/api/cloud-check':                 # Check my saves for cloud problems (cloudcheck.py): nothing is changed
             try:
                 return self._send(200, cloud_check())
@@ -5405,13 +5467,40 @@ def idle_watch():
             kill_proc(); cleanup_session_pairings(); os._exit(0)
 
 
-def main():
+def open_browser(url):
+    """Open the page in the default browser. On Linux the packaged app (PyInstaller) runs with LD_LIBRARY_PATH pointing
+    at its own bundled libraries, and the desktop's opener (xdg-open, kde-open) inherited it and loaded the bundled
+    libssl instead of the system's, so the browser never opened (Discord, gumpton, Steam Deck, 1.51.0: "kde-open:
+    .../SaveGarage/_internal/libssl.so.3: version `OPENSSL_3.2.0' not found"). The opener gets the library path the
+    app was started with (PyInstaller keeps it in LD_LIBRARY_PATH_ORIG), or none."""
     import webbrowser
+    if not (sys.platform.startswith('linux') and getattr(sys, 'frozen', False)):
+        return webbrowser.open(url)
+    with BROWSER_ENV:
+        before = os.environ.get('LD_LIBRARY_PATH')
+        orig = os.environ.get('LD_LIBRARY_PATH_ORIG')
+        if orig:
+            os.environ['LD_LIBRARY_PATH'] = orig
+        else:
+            os.environ.pop('LD_LIBRARY_PATH', None)
+        try:
+            return webbrowser.open(url)
+        finally:
+            if before is None:
+                os.environ.pop('LD_LIBRARY_PATH', None)
+            else:
+                os.environ['LD_LIBRARY_PATH'] = before
+
+
+BROWSER_ENV = threading.Lock()
+
+
+def main():
     url = 'http://%s:%d' % (BIND if BIND not in ('', '0.0.0.0') else '127.0.0.1', PORT)
     open_ui = (DESKTOP or '--open' in sys.argv) and not os.environ.get('SAVEGARAGE_NO_BROWSER')
     if already_running():                       # already running: just open the page again
         if open_ui:
-            webbrowser.open(url)
+            open_browser(url)
         return
     DATA.mkdir(parents=True, exist_ok=True)
     load_signin()                               # and a config.json holding a sign-in that others could read is made private
@@ -5425,7 +5514,7 @@ def main():
     elif DESKTOP and (MAC or os.name == 'nt'):     # desktop builds: quit when the page has been gone a while
         threading.Thread(target=idle_watch, daemon=True).start()
     if open_ui:
-        webbrowser.open(url)
+        open_browser(url)
     UPDATER.start()
     srv.serve_forever()
     if RESTART.is_set():                           # Restart now: free the port, then start again (installs the update)
