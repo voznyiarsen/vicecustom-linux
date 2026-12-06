@@ -294,6 +294,26 @@
     save_no_parts_record: 'No game save has a parts record for that car yet, so it would arrive without wheels. Turn on Experimental to add it anyway.',
     save_edition_not_delivered: 'The game delivers the GTA+ Elegy itself. One added here showed on the map but not in its garage. Turn on Experimental to add it anyway.',
     save_model_held_back: GA_HELD_ADD,
+    // a shared car (engine/vehicleshare.py, docs/vehicle-share.md): what the save path refuses an imported code or file with
+    save_share_empty: 'A shared car in this edit has no code or car in it.',
+    save_share_too_long: 'A shared car’s code is too long to be a vehicle code.',
+    save_share_not_code: 'A shared car’s code isn’t a vehicle code (they start with SGV1-).',
+    save_share_outfit_code: 'An outfit code was given as a shared car. Import outfit codes in the Outfit editor.',
+    save_share_version: 'A shared car was made by a newer version of Save Garage. Update Save Garage, then try again.',
+    save_share_checksum: 'A shared car’s code doesn’t add up: a character is wrong or missing.',
+    save_share_bad_code: 'A shared car’s code adds up, but what is in it isn’t a valid car, so nothing was written.',
+    save_share_bad_file: 'A shared car’s file isn’t a valid Save Garage vehicle file, so nothing was written.',
+    save_share_too_big: 'A shared car’s file is too big (more than 40 cars, or over 1 MB).',
+    save_share_base_changed: 'A shared car’s code was made from a car build this version of Save Garage has differently. Ask for the vehicle file instead.',
+    save_share_unknown_model: 'A shared car is of a model Save Garage doesn’t know.',
+    save_share_edition_car: 'A shared car is an edition car. Add edition cars under Edition & Special.',
+    save_share_edition_missing: 'A shared car comes with an edition this save doesn’t have, so it wasn’t added.',
+    save_share_tracker: 'A shared car carries a tracker. Save Garage never writes trackers, so it wasn’t added.',
+    save_share_wrong_part: 'A shared car has a part Save Garage knows only on other models, so it wasn’t added.',
+    save_share_foreign_row: 'A shared car carries something that isn’t a car part, such as a gun, a garment or another vehicle, so it wasn’t added.',
+    save_share_unsupported: 'A shared car holds something a vehicle code can’t carry.',
+    save_share_not_parked: 'Only a car parked in a garage spot can be shared.',
+    save_share_no_record: 'That car has no parts record yet, so it can’t be shared.',
     save_no_police_build: 'Save Garage has no police parts list for that car. Only the Tempesta, the ’19 Buffalo and the Lowline can have the police look.',
     save_no_police_variant: 'That police car isn’t one Save Garage can add for this model.',
     save_tracker_too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
@@ -321,9 +341,8 @@
     save_remove_unsupported: 'That car has parts Save Garage doesn’t recognise, so it won’t remove it rather than risk the save. Reload the page and try again.',
     save_bad_spot: 'That spot isn’t one a car can go in. Reload the page and try again.',
     save_bad_plate: 'A plate needs 1 to 3 letters or numbers left of the state emblem, and takes up to 3 right of it.',
-    save_plate_too_long: 'A plate takes up to 3 letters or numbers on each side of the state emblem.',
+    save_plate_too_long: 'A plate takes up to 3 letters or numbers on each side of the state emblem, or 7 or 8 in one row across it.',
     save_plate_characters: 'A plate takes only the letters A to Z and the numbers 0 to 9.',
-    save_plate_right_short: 'To stay on the car in game, a plate needs 3 letters or numbers on the right of the state emblem (the left side can be shorter). For example “AB CDE”, not “ABC DE”.',
     // the Autosave goes back into a fixed 2 MiB file: an edit that makes it bigger than this is refused (app.py)
     save_autosave_too_big: 'The Autosave (memory.dat) would get too big to send back: at most 2,080,000 bytes fit. Make these edits on a manual save instead, or add fewer items.',
     save_cheats_layout: 'This save’s cheat lists don’t look the way Save Garage expects, so they are left alone.',
@@ -2852,6 +2871,7 @@
   const riskTag = r => ({tested: `<span class="risk tested">${sign('tested')}Tested on PS5</span>`, caution: `<span class="risk caution">${sign('caution')}Not tested yet</span>`,
                          danger: `<span class="risk danger">${sign('danger')}Can break your save</span>`, untested: `<span class="risk caution">${sign('caution')}Not tested on a PS5 yet</span>`,
                          experimental: `<span class="risk caution">${sign('caution')}Experimental, not tested on a PS5 yet</span>`,
+                         share: `<span class="risk caution">${sign('caution')}Experimental: two shared cars loaded on a PS5</span>`,   // vehicleshare.py (docs/vehicle-share.md, PS5 test)
                          fogLeave: `<span class="risk caution">${sign('caution')}Trophy tested on a PS5, the fog fix not yet</span>`,   // fog.py leave one region (1.50.0)
                          reported: `<span class="risk caution">${sign('caution')}Experimental: reported working on PS5 by players</span>`,
                          nexus: `<span class="risk caution">${sign('caution')}Experimental: the save loads on a PS5 (tested by NexusRisen)</span>`,   // sidemissions.py
@@ -7801,13 +7821,13 @@
   // the picks: cars to add (add), properties to give (give), plate and upgrade edits on parked cars by record id
   const GA_UP_LABELS = {turbo: 'Turbo', transmission: 'Transmission', nitrous: 'Nitrous'};
   const GA_UP_DETAIL = {turbo: 'Forced induction for stronger acceleration', transmission: 'Upgraded gearbox for quicker shifts', nitrous: 'Nitrous oxide boost system'};
-  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.sirens ||= {}; g.owners ||= {}; return g; };
+  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.sirens ||= {}; g.owners ||= {}; g.shared ||= {}; return g; };
   const gaUpCount = u => Object.values(u || {}).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0);
   // a roof light bar pick (garage.py LIGHTS AND SIREN): {bar: 8 hex digits, or null for none}; a character (OWNERS)
   const gaSirenOk = x => x && typeof x === 'object' && !Array.isArray(x) && 'bar' in x && (x.bar === null || x.bar === '' || /^[0-9a-f]{8}$/.test(String(x.bar))) ? {bar: x.bar ? String(x.bar).toLowerCase() : null} : null;
   const gaOwnerOk = x => x === 'jason' || x === 'lucia' ? x : '';
   const gaOwnerLabel = x => x === 'jason' ? 'Jason' : x === 'lucia' ? 'Lucia' : 'Shared';
-  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + Object.keys(g?.untrack || {}).length + (g?.tracker ? 1 : 0) + Object.keys(g?.mods || {}).length + Object.keys(g?.sirens || {}).length + Object.keys(g?.owners || {}).length;
+  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + Object.keys(g?.untrack || {}).length + (g?.tracker ? 1 : 0) + Object.keys(g?.mods || {}).length + Object.keys(g?.sirens || {}).length + Object.keys(g?.owners || {}).length + Object.keys(g?.shared || {}).length;
   // a pick's key: its spot (one car a spot), its edition car, or a car copied without a spot; uid keeps a pick's place and
   // its controls' ids while its spot changes
   const gaKey = a => a.edition ? 'e:' + a.model : a.spot ? 's:' + a.spot : 'a:' + a.model + ':' + a.uid;
@@ -7816,9 +7836,17 @@
   // the first free spot, and copying the same edit again adds no more of them
   function gaMerge(d, e, sameSave = false) {
     const g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, exp: false, seq: 0}), had = {}, got = {};
-    g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.sirens ||= {}; g.owners ||= {};
+    g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.sirens ||= {}; g.owners ||= {}; g.shared ||= {};
     // These targets belong to the original save. Restore them when reopening that save only.
     if (sameSave) {
+      // shared cars (vehicleshare.py): their spot or the car they replace is this save's; the engine checks the car again
+      for (const x of e.shared || []) {
+        const c = x?.car, where = typeof x?.spot === 'string' ? {spot: x.spot} : typeof x?.replace === 'string' ? {replace: x.replace} : null;
+        if (!c || typeof c !== 'object' || !/^[0-9a-f]{8}$/.test(String(c.model)) || !where) continue;
+        const uid = String(++g.seq), name = Array.isArray(x.name) && x.name.length === 2 ? x.name.map(String) : null;
+        g.shared[uid] = {uid, car: c, ...where, ...(typeof x.plate === 'string' && x.plate ? {plate: x.plate} : {}), ...(name ? {name} : {}),
+          label: x.label || c.model, replaceLabel: x.replaceLabel || '', appName: x.appName || ''};
+      }
       for (const ident of e.remove || []) g.remove[ident] = {ident};
       for (const {key: ident, ...r} of e.replace || []) g.replace[ident] = {...r, ident};
       for (const key of e.untag || []) g.untag[key] = true;
@@ -7885,7 +7913,10 @@
     const mods = Object.entries(g.mods || {}).filter(([, x]) => x && Object.keys(x).length).map(([key, set]) => ({key, set: {...set}}));
     const sirens = Object.entries(g.sirens || {}).filter(([, x]) => x && 'bar' in x).map(([key, sp]) => ({key, bar: sp.bar}));
     const owners = Object.entries(g.owners || {}).map(([key, owner]) => ({key, owner: owner || null}));
-    return {...(mods.length ? {mods} : {}), ...(sirens.length ? {sirens} : {}), ...(owners.length ? {owners} : {}), ...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
+    // shared cars (vehicleshare.py): experimental, so the edit says so; a car to replace that another pick takes out is left
+    const shared = Object.values(g.shared || {}).filter(x => x.spot || (x.replace && !g.remove?.[x.replace] && !g.replace?.[x.replace]))
+      .map(x => ({car: x.car, ...(x.spot ? {spot: x.spot} : {replace: x.replace}), ...(x.plate ? {plate: x.plate} : {}), ...(x.name ? {name: [...x.name]} : {})}));
+    return {...(shared.length ? {shared, experimental: true} : {}), ...(mods.length ? {mods} : {}), ...(sirens.length ? {sirens} : {}), ...(owners.length ? {owners} : {}), ...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
             ...(upgrades.length ? {upgrades} : {}), ...(remove.length ? {remove} : {}), ...(replace.length ? {replace} : {}),
             ...(untag.length ? {untag} : {}), ...(untrack.length ? {untrack} : {}), ...(g.tracker ? {tracker: true} : {}), ...(g.exp ? {experimental: true} : {})};
   }
@@ -7896,6 +7927,7 @@
     [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model, !!r.police, r.variant || '']).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker, [...(e.untrack || [])].sort(),
     (e.mods || []).map(m => [m.key, Object.entries(m.set || {}).sort()]).sort(), (e.sirens || []).map(x => [x.key, x.bar ?? '']).sort(),
     (e.owners || []).map(x => [x.key, x.owner ?? '']).sort(),
+    (e.shared || []).map(x => [JSON.stringify(x.car || {}), x.spot || '', x.replace || '', x.plate || '', (x.name || []).join(',')]).sort(),
     (e.add || []).map(a => [Object.entries(a.mods || {}).sort(), a.siren?.bar ?? '', a.owner ?? ''])]) : '';
   // the save's data, indexed once: the properties by id, the models by id with their search text, in list order
   function gaIndex(G) {
@@ -7949,6 +7981,7 @@
   function gaNeedsExp(file) {
     const G = S.garage[file], g = gaDraft(file);
     if (Object.values(g.add).some(a => a.standout || /:ambient:/.test(a.spot || ''))) return true;
+    if (Object.keys(g.shared || {}).length) return true;          // a shared car (vehicleshare.py) is experimental
     if (!G || G.problem) return !!g.exp;
     const X = gaIndex(G);
     // a per-car add of an ungaragerable (garage_unseen) model needs the engine's experimental opt-in (model_not_garageable
@@ -8011,6 +8044,11 @@
       const o = spots.get(a.spot);
       if (o && !o.car && (a.standout ? gaStandoutGarage(o.garage) : ((!o.garage.ambient || exp) && o.garage.kind !== 'impound'))) o.car = {pick: a, key}; else bad.push(key);
     }
+    for (const [uid, sh] of Object.entries(g.shared || {})) {         // a shared car into a free spot (vehicleshare.py)
+      if (!sh.spot) continue;
+      const o = spots.get(sh.spot);
+      if (o && !o.car) o.car = {pick: {model: sh.car.model, shared: sh}, key: 'sh:' + uid}; else bad.push('sh:' + uid);
+    }
     const order = garages.map((x, i) => [x, i]).sort((a, b) => (a[0].ambient - b[0].ambient) || ((GA_PRIO[a[0].kind] ?? 3) - (GA_PRIO[b[0].kind] ?? 3)) || a[1] - b[1]).map(x => x[0]);
     const firstFree = withParking => { for (const x of order) { if (x.ambient && !withParking) continue; for (const k of gaSpotOrder(x)) { const o = x.spots.find(s => s.index === k); if (o && !o.car) return o; } } return null; };
     for (const [key, a] of Object.entries(g.add)) {
@@ -8051,6 +8089,7 @@
     // a tracker removal only for a car read() still offers it on, and not on a car going out
     for (const k of Object.keys(g.untrack || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.trackerEdit)) delete g.untrack[k];
     if (g.tracker && S.garage[file]?.tracker?.state !== 'available') delete g.tracker;
+    for (const [uid, sh] of Object.entries(g.shared || {})) if (sh.replace && !spotIds.has(sh.replace)) delete g.shared[uid];   // its car's spot is gone
     // mods only for a car read() still offers them on, and not on a car going out (garage.py MODS)
     for (const k of Object.keys(g.mods || {})) if (going.has(k) || !Object.keys(g.mods[k] || {}).length || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.modEdit)) delete g.mods[k];   // the save has it, or can't take it yet
     // a roof light bar or character only for a car read() still offers it on, and not on a car going out
@@ -8060,6 +8099,7 @@
       const plan = gaPlan(file);
       if (!plan.bad.length) break;
       for (const key of plan.bad) {
+        if (key.startsWith('sh:')) { delete g.shared[key.slice(3)]; continue; }   // its spot can't be had any more
         const a = g.add[key];
         delete g.add[key];
         if (!a || !a.spot || a.standout) continue;
@@ -8106,15 +8146,306 @@
   const gaPicImg = m => { const x = gaArt(m); return x ? `<img class="ge-card-pic" src="art/vehicles/${esc(x[1])}" alt="" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async">` : `<span class="ge-card-pic is-fallback">${ic(gaIcon(m))}</span>`; };
   // a vehicle's View in 3D button (the Save Garage assets' model of that model hash), or ''
   const gaM3d = (m, config = null) => (m?.model ? m3dBtn('vehicle', m.model, {title: m.label || m.name || m.model, sub: m.class ? T(gaClass(m.class)) : '', config}) : '') || '';
-  const gaVehicles = (file, plan) => (S.garage[file].vehicles || []).length + Object.keys(gaDraft(file).add).length - Object.keys(gaDraft(file).remove || {}).length;
+  const gaVehicles = (file, plan) => (S.garage[file].vehicles || []).length + Object.keys(gaDraft(file).add).length - Object.keys(gaDraft(file).remove || {}).length
+    + Object.values(gaDraft(file).shared || {}).filter(x => x.spot).length;
+
+  // ---- Share a car and Import a shared car (engine/vehicleshare.py, docs/vehicle-share.md; EXPERIMENTAL: two
+  // shared cars loaded on one PS5, docs/vehicle-share.md "PS5 test"). A parked car with a record of its own shares as a code (SGV1-..., to paste in a chat) or a .sgvehicle.json
+  // file: its model and configuration, every part word, the rows under it (mod items, upgrades, wear, the trunk), its
+  // plate and its name in the phone app; never the save's own identities, trackers or the trunk's cargo. A code or file
+  // is someone else's input: the engine reads it (POST /api/garage/import), the page shows it with Save Garage's checks
+  // against this save, the player picks a free spot or a car to replace (and may change the plate and the app name), a
+  // trial of the whole Garage edit says whether it goes in, and only then does it join the picks, as the experimental
+  // "shared" Garage edit, written with the next Save like every other edit.
+  const VSH = {file: '', text: '', err: null, detail: '', cars: null, pick: 0, target: '', chosen: false, plate: '', name: null, trial: null, checking: false, added: {}};
+  const vshErr = {
+    share_empty: 'Paste a code first, or open a vehicle file.',
+    share_too_long: 'That is too long to be a vehicle code.',
+    share_not_code: 'That isn’t a vehicle code. Vehicle codes start with SGV1-.',
+    share_outfit_code: 'That is an outfit code. Import it in the Outfit editor, under Wardrobe.',
+    share_version: 'This code or file was made by a newer version of Save Garage. Update Save Garage, then try again.',
+    share_checksum: 'This code doesn’t add up: a character is wrong or missing. Copy the whole code again and paste it.',
+    share_bad_code: 'This code adds up, but what is in it isn’t a valid car, so it wasn’t read.',
+    share_bad_file: 'That file isn’t a valid Save Garage vehicle file, so it wasn’t read.',
+    share_too_big: 'That file is too big for a vehicle file (more than 40 cars, or over 1 MB).',
+    share_base_changed: 'This code was written against a car build this version of Save Garage has differently. Ask for the vehicle file instead.',
+    share_unknown_model: 'This car’s model isn’t one Save Garage knows.',
+    model_held_back: 'Save Garage doesn’t add this model: it crashed the game on a PS5.',
+    share_edition_car: 'This is an edition car. Add edition cars under Edition & Special.',
+    share_edition_missing: 'This car comes with a game edition this save doesn’t have.',
+    share_tracker: 'This car carries a tracker. Save Garage never writes trackers, so it can’t go in.',
+    share_wrong_part: 'This car has a part Save Garage knows only on other models. The code may be damaged, or made for another car.',
+    share_foreign_row: 'This car carries something that isn’t a car part, such as a gun, a garment or another vehicle, so it can’t be added.',
+    share_not_parked: 'Only a car parked in a garage spot can be shared. Park it in a garage in the game first.',
+    // the list's own reason for an edition car in its edition garage (the engine says share_not_parked, detail exclusive)
+    share_edition_spot: 'An edition car in its edition garage isn’t shared.',
+    share_no_record: 'This car has no parts record yet. Park it in the game once, then share it.',
+    share_unsupported: 'This car holds something a vehicle code can’t carry.',
+    vehicle_active: 'A character is driving this car in the game. Switch cars in the game first.',
+    read_only: 'This is a story car in a safehouse’s parking, so it isn’t shared.',
+    experimental_only: 'Importing a shared car is experimental. Turn on Experimental above.',
+    no_free_spot: 'No free spot left. Pick a car to replace instead.',
+    spot_taken: 'That spot is taken. Pick another spot or a car to replace.',
+    vehicle_limit: 'The phone lists at most 40 vehicles. Pick a car to replace instead.',
+    item_limit: 'There isn’t room in the inventory for this car’s parts.',
+    stale_item: 'That car isn’t in this save any more. Load the save again.',
+    bad_spot: 'That spot can’t take this car. Pick another one.',
+    not_owned: 'This save doesn’t own that garage yet. Pick a spot in a garage it owns, or a car to replace.',
+    record_shared: 'This car shares its record with another car, so it isn’t shared.',
+    verify_failed: 'The result didn’t check out, so nothing would be changed.',
+    plate_characters: 'A plate takes only the letters A to Z and numbers.',
+    plate_too_long: 'A plate takes at most 3 characters on each side of the state emblem.',
+    plate_right_short: 'The right half of a plate needs 3 characters.',
+    bad_plate: 'That isn’t a plate the game shows.'};
+  const vshSays = code => vshErr[code] || ERR['save_' + code] || ERR[code] || 'Couldn’t read that car.';
+  const VSH_WHY_SHORT = {share_not_parked: 'Not parked in a garage', read_only: 'Story car', vehicle_active: 'Being driven',
+    share_no_record: 'No parts record yet', model_held_back: 'Held back', share_edition_car: 'Edition car', share_edition_spot: 'Edition car'};
+  function vshReset(file) { Object.assign(VSH, {file, text: '', err: null, detail: '', cars: null, pick: 0, target: '', chosen: false, plate: '', name: null, trial: null, checking: false, added: {}}); }
+  const vshDraft = file => { const g = gaDraft(file); g.shared ||= {}; return g.shared; };
+  // a shared pick's way into the plan: the spot it takes, or the spot of the car it replaces
+  const vshAt = (g, spot) => Object.values(g.shared || {}).find(x => x.spot === spot || x.replace === spot) || null;
+  // Share on a car: Copy code and Download file, folded under one button (as an outfit's)
+  const vshMenu = (key, label) => `<details class="osh-menu vsh-menu"><summary class="btn small quiet">${ic('send')}<span>Share</span></summary>
+      <div class="osh-pop" role="group" aria-label="${esc(`${T('Share')}: ${label}`)}"><button type="button" class="btn small quiet" data-act="vsh-copy" data-key="${esc(key)}">${ic('copy')}<span>Copy code</span></button>
+        <button type="button" class="btn small quiet" data-act="vsh-file" data-key="${esc(key)}">${ic('download')}<span>Download file</span></button></div></details>`;
+  const vshName = (G, words) => (words || []).map(h => (G.appNames || []).find(n => n.hash === h)?.text).filter(Boolean).join(' ');
+  function vshClip(text) {
+    const done = () => toast(T(`Code copied (${nf.format(text.length)} characters). Paste it in a chat, or in Import a shared car.`), 'ok');
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.className = 'vh'; document.body.append(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch { /* no clipboard */ } ta.remove();
+      if (ok) done(); else toast(T('Couldn’t copy the code. Use Download file instead.'), 'error'); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  }
+  function vshDownload(text, base) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+    link.download = `${String(base || 'car').normalize('NFKD').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'car'}.sgvehicle.json`;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  }
+  // the spots a shared car can go to (free ones, the parking too: the import is experimental) and the cars it can replace
+  // where a shared car can go: free garage spots, free parking spots (a story safehouse's or a garage's parking: on a
+  // PS5, 6 Dec 2026, no car added there showed in the phone's vehicle app) and the cars it can replace. Only in garages
+  // the save already owns: the trial (vshTrial) holds the car against the save as it is, not a garage given in this edit
+  function vshTargets(file, plan) {
+    const g = gaDraft(file), free = [], parking = [], cars = [];
+    const rank = new Map((plan.garages || []).map((x, i) => [x, i]));   // the order Add a car fills garages in (gaPlan)
+    for (const o of plan.spots.values()) {
+      if (o.garage.kind === 'impound' || o.garage.planned) continue;
+      const where = `${gaPropText(o.garage.prop)}${o.garage.ambient ? ` · ${T('Parking')}` : ''} · ${T(`Spot ${o.index + 1}`)}`;
+      if (!o.car) (o.garage.ambient ? parking : free).push({id: 's:' + o.id, text: where, rank: rank.get(o.garage) ?? rank.size, index: o.index});
+      else if (o.car.v && o.car.v.where === 'garage' && !g.remove[o.id] && !g.replace[o.id] && !vshAt(g, o.id))
+        cars.push({id: 'r:' + o.id, text: `${gaCarAt(file, o.id).label}${o.car.v.plate ? ` (${o.car.v.plate})` : ''} · ${where}`, parking: !!o.garage.ambient});
+    }
+    free.sort((a, b) => a.rank - b.rank || a.index - b.index);
+    cars.sort((a, b) => a.parking - b.parking);     // cars in a garage first
+    return {free, parking, cars};
+  }
+  // the target picked for a car just read: the first free garage spot, never a parking spot or a car to replace (the
+  // player picks those), so with every garage full nothing is picked
+  function vshDefaultTarget(t) {
+    return t.free[0]?.id || '';
+  }
+  // the target to show as the plan changes (a garage given, a spot taken by another pick): a target no longer on offer
+  // falls back to the default, and an empty one takes the default once a garage spot frees up, unless the player chose it
+  function vshKeepTarget(target, t, chosen) {
+    const ids = [...t.free, ...t.cars, ...t.parking].map(o => o.id);
+    if (target ? !ids.includes(target) : !chosen) return vshDefaultTarget(t);
+    return target;
+  }
+  const vshParking = target => /:ambient:/.test(target || '');
+  const vshPicked = () => VSH.cars?.[VSH.pick] || null;
+  const vshEntry = (x, target) => ({car: x.car, ...(target.startsWith('s:') ? {spot: target.slice(2)} : {replace: target.slice(2)}),
+    ...(VSH.plate ? {plate: VSH.plate} : {}), ...(VSH.name ? {name: VSH.name} : {})});
+  // the trial of the whole Garage edit for the picked car and target (nothing kept): whether it goes in, and its log
+  async function vshTrial(file) {
+    const x = vshPicked();
+    if (!x || x.refused || !VSH.target) { VSH.trial = null; return; }
+    const sent = JSON.stringify([VSH.pick, VSH.target, VSH.plate, VSH.name]);
+    VSH.checking = sent;
+    const e = vshEntry(x, VSH.target), target = e.spot ? {spot: e.spot} : {replace: e.replace};
+    let r;
+    try { r = await api('/api/garage/import', {file, car: x.car, target, ...(e.plate ? {plate: e.plate} : {}), ...(e.name ? {name: e.name} : {})}); }
+    catch (err) { r = {refused: err.code || 'request_failed'}; }
+    if (VSH.checking !== sent) return;
+    VSH.checking = false;
+    VSH.trial = r.refused ? {refused: r.refused, detail: r.detail} : (r.cars?.[0]?.trial || {refused: r.cars?.[0]?.refused || 'request_failed'});
+    if ($('#vsh-code') && slotOf(S.slot)?.file === file) gaRender();
+  }
+  // a code or a file's text, read by the engine against this save
+  async function vshRead(file, kind, text) {
+    Object.assign(VSH, {err: null, detail: '', cars: null, pick: 0, target: '', plate: '', name: null, trial: null, checking: false, added: {}});
+    let r;
+    try { r = await api('/api/garage/import', kind === 'code' ? {file, code: text} : {file, text}); } catch (e) { r = {refused: e.code || 'request_failed'}; }
+    if (r.refused || !Array.isArray(r.cars) || !r.cars.length) { VSH.err = r.refused || 'share_bad_file'; VSH.detail = r.detail || ''; }
+    else { VSH.cars = r.cars; vshChoose(file, 0); }
+    gaRender();
+    $('#vsh-msg')?.focus({preventScroll: true});
+  }
+  // a car of the code or file picked: its own name, and the first free spot (else no target: the player picks a car)
+  function vshChoose(file, i) {
+    VSH.pick = i; VSH.plate = ''; VSH.trial = null; VSH.chosen = false;
+    const x = vshPicked(), t = vshTargets(file, gaPlan(file));
+    VSH.name = x ? [...x.car.name] : null;
+    VSH.target = vshDefaultTarget(t);
+    vshTrial(file);
+  }
+  function vshCard(s, plan, x) {
+    const G = S.garage[s.file], X = gaIndex(G), m = X.byId.get(x.car.model), sm = x.summary || {}, chk = x.check || {};
+    const title = m?.label || chk.label || x.car.model, t = vshTargets(s.file, plan);
+    const chips = [...(sm.upgrades || []).map(u => `<span class="ga-mod-chip is-have">${ic('check')}${esc(u)}</span>`),
+      ...(sm.parts || []).map(p => `<span class="ga-mod-chip is-part">${esc(p)}</span>`),
+      ...(sm.installed || []).map(p => `<span class="ga-mod-chip is-part">${esc(p)}</span>`),
+      sm.trunk ? `<span class="ga-mod-chip is-part">${esc(`Trunk ${sm.trunk}`)}</span>` : ''].filter(Boolean).join('');
+    const plate = sm.placeholder ? `<span class="ga-mini-plate is-none" title="${esc(T('The game picks a plate when the car comes out.'))}">No plate saved</span>`
+      : `<span class="ga-mini-plate" data-no-i18n dir="ltr">${esc(sm.plate || '')}</span>`;
+    const app = sm.appName ? `<span class="ga-mod-chip is-name" title="${esc(T('Its name in the phone’s vehicle app'))}">${ic('tag')}<span data-no-i18n>${esc(sm.appName)}</span></span>` : '';
+    const facts = `<p class="w3e-fine vsh-facts"><span>${esc(`${nf.format(sm.words || 0)} parts in its record`)}</span> <span aria-hidden="true">·</span> <span>${esc(sm.rows === 1 ? '1 row under the car' : `${nf.format(sm.rows || 0)} rows under the car`)}</span>${x.sent?.note ? ` <span aria-hidden="true">·</span> <span data-no-i18n>${esc(x.sent.note)}</span>` : ''}</p>`;
+    const head = `<div class="ga-vcard-top"><div class="ga-vcard-media">${gaPic(m, 'ga-vcard-pic')}</div><div class="ga-vcard-body">
+        <div class="ga-vcard-title"><span class="nm" data-no-i18n>${esc(title)}</span>${chk.class ? `<span class="ga-vcard-sub">${esc(gaClass(chk.class))}</span>` : ''}${gaM3d(m)}</div>
+        ${chk.variant ? `<p class="w3e-fine"><span>Configuration:</span> <span data-no-i18n>${esc(chk.variant)}</span></p>` : ''}
+        <div class="ga-car-meta">${plate}${app}</div>${facts}${chips ? `<div class="ga-car-meta vsh-parts">${chips}</div>` : ''}</div></div>`;
+    if (x.refused) return `<div class="vsh-card is-bad">${head}<div class="w3e-note is-bad" role="alert">${ic('sign-caution')}<div><p>${esc(vshSays(x.refused))}</p>
+        ${x.detail ? `<details class="w3e-why"><summary><span class="w3e-why-q">Details</span></summary><p data-no-i18n>${esc(`${x.refused} ${x.detail}`)}</p></details>` : ''}</div></div></div>`;
+    if (VSH.added[VSH.pick]) return `<div class="vsh-card is-done">${head}<p class="vsh-ok">${ic('check-circle')}<span>Added to your changes. Save writes it with the rest.</span></p></div>`;
+    const kept = vshKeepTarget(VSH.target, t, VSH.chosen);
+    if (kept !== VSH.target) { VSH.target = kept; VSH.trial = null; vshTrial(s.file); }
+    const opt = o => `<option value="${esc(o.id)}" ${VSH.target === o.id ? 'selected' : ''}>${esc(o.text)}</option>`;
+    const target = `<label class="ga-sel"><span>Where it goes</span><select data-vsh="target"><option value="">${esc(T('Choose a spot or a car to replace'))}</option>
+        ${t.free.length ? `<optgroup label="${esc(T('Free garage spots'))}">${t.free.map(opt).join('')}</optgroup>` : ''}
+        ${t.cars.length ? `<optgroup label="${esc(T('Replace a car'))}">${t.cars.map(opt).join('')}</optgroup>` : ''}
+        ${t.parking.length ? `<optgroup label="${esc(T('Parking spots (not in the phone app)'))}">${t.parking.map(opt).join('')}</optgroup>` : ''}</select></label>`;
+    const names = G.appNames || [], nm = VSH.name || ['00000000', '00000000'];
+    const nameSel = i => `<select data-vsh="name${i}" aria-label="${esc(T(i ? 'Second word' : 'First word'))}"><option value="00000000">${esc(T('(no word)'))}</option>
+        ${['first', 'last'].map(l => `<optgroup label="${esc(T(l === 'first' ? 'First words' : 'Last words'))}">${names.filter(n => n.list === l).map(n => `<option value="${n.hash}" ${nm[i] === n.hash ? 'selected' : ''} data-no-i18n>${esc(n.text)}</option>`).join('')}</optgroup>`).join('')}</select>`;
+    const pl = VSH.plate ? gaParsePlate(VSH.plate) : null;
+    const plateIn = `<label class="ga-sel vsh-plate"><span>Plate</span><input type="text" class="in" data-vsh="plate" value="${esc(VSH.plate)}" maxlength="8" placeholder="${esc(sm.plate || T('keep it'))}" autocomplete="off" autocapitalize="characters" spellcheck="false" data-no-i18n dir="ltr"></label>`;
+    const tr = VSH.trial;
+    const verdict = !VSH.target ? `<p>${esc(T(t.free.length ? 'Pick a free spot, or a car this one replaces.' : 'No garage spot is free. Pick a car this one replaces.'))}</p>`
+      : pl?.error ? `<p class="w3e-save-bad">${ic('sign-caution')}<span>${esc(vshSays(pl.error))}</span></p>`
+      : VSH.checking || !tr ? `<p>${esc(T('Checking it against this save…'))}</p>`
+      : tr.refused ? `<p class="w3e-save-bad">${ic('sign-caution')}<span>${esc(vshSays(tr.refused))}</span></p>`
+      : `<p>${ic('check-circle')}<span>${esc(T('It goes in: Save Garage tried the whole change on this save and read the car back exactly.'))}</span></p>`;
+    const ok = !!(VSH.target && tr && !tr.refused && !VSH.checking && !pl?.error);
+    const park = vshParking(VSH.target) ? `<div class="w3e-note is-warn vsh-park">${ic('sign-caution')}<p>${esc(T('On a PS5, cars put in a parking spot never showed in the phone’s vehicle app, so you may not be able to call this one. A garage spot, or a car to replace, avoids that.'))}</p></div>` : '';
+    return `<div class="vsh-card">${head}
+      <div class="vsh-opts">${target}${plateIn}<div class="ga-sel vsh-name" role="group" aria-label="${esc(T('Name in the phone app'))}"><span>Name in the phone app</span><span class="vsh-name-row">${nameSel(0)}${nameSel(1)}</span></div></div>
+      ${park}<div class="w3e-save${tr?.refused || pl?.error ? ' is-bad' : ''}"><div class="w3e-save-txt" role="status" aria-live="polite">${verdict}</div></div>
+      <div class="row"><button type="button" class="btn primary" data-act="vsh-add" ${ok ? '' : 'disabled'}>${ic('plus')}<span>Add to my changes</span></button></div>
+      <p class="w3e-fine">Nothing is saved yet: it joins your other changes, and Save writes it with them. Experimental: two shared cars have loaded on a PS5 so far. Back up your save first.</p></div>`;
+  }
+  // the Share & import tab: import a code or file, the shared cars picked so far, and Share for every car of this save
+  function vshTab(s, plan) {
+    const G = S.garage[s.file], X = gaIndex(G), g = gaDraft(s.file);
+    if (VSH.file !== s.file) vshReset(s.file);
+    const input = `<div class="osh-in"><label class="osh-lab" for="vsh-code">Vehicle code</label>
+        <textarea id="vsh-code" class="in" data-vsh="code" rows="3" placeholder="SGV1-…" spellcheck="false" autocomplete="off" autocapitalize="off" data-no-i18n>${esc(VSH.text)}</textarea>
+        <div class="row"><button type="button" class="btn small primary" data-act="vsh-read">${ic('search')}<span>Read the code</span></button>
+          <label class="btn small quiet file-btn">${ic('upload')}<span>Open vehicle file</span><input type="file" accept=".json,application/json" data-vsh="file" class="vh"></label>
+          ${VSH.cars || VSH.err ? '<button type="button" class="btn small quiet" data-act="vsh-clear">Clear</button>' : ''}</div></div>`;
+    const err = VSH.err ? `<div class="w3e-note is-bad" id="vsh-msg" tabindex="-1" role="alert">${ic('sign-caution')}<div><p>${esc(vshSays(VSH.err))}</p>
+        ${VSH.detail ? `<details class="w3e-why"><summary><span class="w3e-why-q">Details</span></summary><p data-no-i18n>${esc(`${VSH.err} ${VSH.detail}`)}</p></details>` : ''}</div></div>` : '';
+    let prev = '';
+    if (VSH.cars) {
+      const many = VSH.cars.length > 1 ? `<fieldset class="osh-list"><legend>${esc(T('Cars in this file'))}</legend>${VSH.cars.map((x, i) => `<label class="osh-opt"><input type="radio" name="vsh-pick" data-vsh="pick" value="${i}" ${i === VSH.pick ? 'checked' : ''}>
+          <span><span data-no-i18n>${esc(X.byId.get(x.car.model)?.label || x.sent?.label || x.car.model)}</span> <span class="w3e-fine" data-no-i18n>${esc(x.summary?.plate || '')}</span>${VSH.added[i] ? ` <span class="ga-flag new">${esc(T('Added'))}</span>` : x.refused ? ` <span class="ga-flag warn">${esc(T('Refused'))}</span>` : ''}</span></label>`).join('')}</fieldset>` : '';
+      prev = `<div class="osh-prev" id="vsh-msg" tabindex="-1" aria-labelledby="vsh-prev-h"><h5 id="vsh-prev-h">${esc(T('Preview'))}</h5>${many}${vshCard(s, plan, vshPicked())}</div>`;
+    }
+    const picks = Object.entries(g.shared || {});
+    const pending = picks.length ? `<div class="vsh-pending"><h5>Shared cars in your changes</h5><ul class="vsh-list">${picks.map(([uid, p]) => {
+        const where = p.spot ? gaPropText(X.props.get(p.spot.split(':')[0])) + (p.spot.includes(':ambient:') ? ` · ${T('Parking')}` : '') + ` · ${T(`Spot ${Number(p.spot.split(':').pop()) + 1}`)}`
+          : `${T('replaces')} ${p.replaceLabel || p.replace}`;
+        return `<li><span class="nm" data-no-i18n>${esc(p.label)}</span> <span class="w3e-fine">${esc(where)}</span>${p.appName ? ` <span class="ga-mod-chip is-name" data-no-i18n>${esc(p.appName)}</span>` : ''}
+          <button type="button" class="btn small quiet" data-act="vsh-undo" data-uid="${esc(uid)}">${ic('restore')}<span>Undo</span></button></li>`; }).join('')}</ul></div>` : '';
+    const cars = G.vehicles || [], ok = cars.filter(v => v.shareable && v.key);
+    const rows = cars.map(v => {
+      const label = X.byId.get(v.model)?.label || v.label || v.model;
+      const where = v.spotId ? (() => { const o = plan.spots.get(v.spotId); return o ? `${gaPropText(o.garage.prop)}${o.garage.ambient ? ` · ${T('Parking')}` : ''} · ${T(`Spot ${o.index + 1}`)}` : ''; })() : gaLooseWhere(v);
+      const why = v.shareWhy === 'share_not_parked' && v.where === 'exclusive' ? 'share_edition_spot' : v.shareWhy;
+      return `<li class="${v.shareable ? '' : 'is-off'}"><span class="nm" data-no-i18n>${esc(label)}</span>${v.plate ? ` <span class="ga-mini-plate" data-no-i18n dir="ltr">${esc(v.plate)}</span>` : ''}${v.appName ? ` <span class="ga-mod-chip is-name" data-no-i18n>${esc(v.appName)}</span>` : ''}
+        <span class="w3e-fine">${typeof where === 'string' ? esc(where) : where}</span>
+        ${v.shareable && v.key ? vshMenu(v.key, label) : `<span class="w3e-fine vsh-why" title="${esc(T(vshSays(why)))}">${esc(T(VSH_WHY_SHORT[why] || 'Can’t be shared'))}</span>`}</li>`;
+    }).join('');
+    return `<div class="group vsh"><div class="section-head"><h3>Import a shared car</h3>${riskTag('share')}
+        <p>Paste a code someone shared (it starts with SGV1-), or open a vehicle file (.sgvehicle.json). You see the car and what Save Garage’s checks say about it in this save before anything changes. It goes in with its parts, upgrades, plate and phone-app name, under new identities of this save.</p></div>
+      ${input}${err}${prev}${pending}</div>
+      <div class="group vsh"><div class="section-head"><h3>Share your cars</h3>${riskTag('share')}
+        <p>A code holds a parked car’s model and configuration, every part (paint, rims, body kit, roof, lights…), its upgrades and mod rows, its plate and its name in the phone app. Never your save’s own identities, trackers or what is in the trunk.</p></div>
+      ${ok.length > 1 ? `<div class="row"><button type="button" class="btn small" data-act="vsh-all">${ic('download')}<span>${esc(`Download all ${nf.format(ok.length)} as one file`)}</span></button></div>` : ''}
+      ${cars.length && !ok.length ? `<p class="note">${esc(T('None of these cars can be shared yet: only a car parked in a garage spot, with a parts record, can.'))}</p>` : ''}
+      ${cars.length ? `<ul class="vsh-list vsh-mine">${rows}</ul>` : '<p class="note">This save has no vehicles yet.</p>'}</div>`;
+  }
+  async function onVsh(a, b) {
+    const s = slotOf(S.slot), G = s && S.garage[s.file];
+    if (!G || G.failed || G.problem) return;
+    if (VSH.file !== s.file) vshReset(s.file);
+    const X = gaIndex(G), g = gaDraft(s.file);
+    if (a === 'vsh-copy' || a === 'vsh-file' || a === 'vsh-all') {
+      b.closest('details')?.removeAttribute('open');
+      const keys = a === 'vsh-all' ? (G.vehicles || []).filter(v => v.shareable && v.key).map(v => v.key) : [b.dataset.key];
+      let r;
+      try { r = await api('/api/garage/share', a === 'vsh-all' ? {file: s.file, keys} : {file: s.file, key: keys[0]}); } catch (e) { r = {refused: e.code || 'request_failed'}; }
+      if (r.refused || !r.cars?.length) { toast(vshSays(r.refused), 'error'); return; }
+      const c = r.cars[0];
+      if (a === 'vsh-copy') vshClip(c.code);
+      else { vshDownload(r.file, a === 'vsh-all' ? 'garage' : `${c.label}${c.plate ? '-' + c.plate : ''}`); toast(T('Vehicle file saved to your downloads.'), 'ok'); }
+      return;
+    }
+    if (a === 'vsh-read') { VSH.text = $('#vsh-code')?.value || VSH.text; await vshRead(s.file, 'code', VSH.text); return; }
+    if (a === 'vsh-clear') { vshReset(s.file); gaRender(); $('#vsh-code')?.focus({preventScroll: true}); return; }
+    if (a === 'vsh-undo') {
+      delete g.shared?.[b.dataset.uid]; gaTidy(s.file); gaRender();
+      ($('[data-act="vsh-undo"]') || $('#vsh-code') || $('[data-ga-q]'))?.focus({preventScroll: true});
+      return;
+    }
+    if (a === 'vsh-add') {
+      const x = vshPicked();
+      if (!x || x.refused || !VSH.target || !VSH.trial || VSH.trial.refused) return;
+      const e = vshEntry(x, VSH.target), uid = String(++g.seq), m = X.byId.get(x.car.model);
+      const spot = e.spot || e.replace;
+      if (e.replace) { delete g.remove[spot]; delete g.replace[spot]; delete S.ga.open[`${s.file}:${spot}`]; const v = gaCarAt(s.file, spot).v; if (v?.key) { delete g.plates[v.key]; delete g.upgrades[v.key]; } }
+      vshDraft(s.file)[uid] = {...e, uid, label: m?.label || x.check?.label || x.car.model, replaceLabel: e.replace ? gaCarAt(s.file, e.replace).label : '',
+        appName: vshName(G, e.name || x.car.name)};
+      VSH.added[VSH.pick] = true;
+      gaTidy(s.file); gaRender();
+      toast(T('Added to your changes. Save writes it with the rest.'), 'ok');
+      const next = VSH.cars.findIndex((c, i) => !VSH.added[i] && !c.refused);
+      if (next >= 0) { vshChoose(s.file, next); gaRender(); }
+      $('#vsh-msg')?.focus({preventScroll: true});
+    }
+  }
+  async function onVshChange(el) {
+    const s = slotOf(S.slot); if (!s) return;
+    if (VSH.file !== s.file) vshReset(s.file);
+    const k = el.dataset.vsh;
+    if (k === 'code') { VSH.text = el.value; return; }        // typed: read by Read the code
+    if (k === 'file' && el.files?.[0]) {
+      const f = el.files[0]; el.value = '';
+      if (f.size > 1024 * 1024) { Object.assign(VSH, {err: 'share_too_big', detail: '', cars: null}); gaRender(); $('#vsh-msg')?.focus({preventScroll: true}); return; }
+      let text = '';
+      try { text = await f.text(); } catch { text = ''; }
+      await vshRead(s.file, 'file', text);
+      return;
+    }
+    if (k === 'pick') { vshChoose(s.file, Number(el.value) || 0); gaRender(); $(`[data-vsh="pick"][value="${VSH.pick}"]`)?.focus({preventScroll: true}); return; }
+    if (k === 'target') { VSH.target = el.value; VSH.chosen = true; }
+    else if (k === 'plate') VSH.plate = el.value.toUpperCase().replace(/\s+/g, ' ').trim();
+    else if (k === 'name0' || k === 'name1') { VSH.name = [...(VSH.name || ['00000000', '00000000'])]; VSH.name[k === 'name0' ? 0 : 1] = el.value; }
+    else return;
+    VSH.trial = null;
+    vshTrial(s.file);
+    gaRender();
+    $(`[data-vsh="${k}"]`)?.focus({preventScroll: true});
+  }
 
   function panelGarage(s) {
     const G = S.garage[s.file];
     const head = `<div class="section-head"><h2>Garage</h2>${riskTag('caution')}
         <p>Parks cars in free spots of the garages the save owns, adds edition cars, and gives garages and properties, each written the way the game writes it. Nothing is bought, and no money is spent.</p></div>`;
     if (G.problem) return head + `<div class="callout danger">${esc(ERR['save_' + G.problem] || ERR.save_layout_changed)}</div>`;
-    const plan = gaPlan(s.file), sub = ['mine', 'studio', 'add', 'police', 'special', 'props'].includes(S.ga.sub) ? S.ga.sub : 'mine';
+    const plan = gaPlan(s.file), sub = ['mine', 'studio', 'add', 'police', 'special', 'props', 'share'].includes(S.ga.sub) ? S.ga.sub : 'mine';
     const body = sub === 'add' ? gaAddCar(s, plan)
+      : sub === 'share' ? vshTab(s, plan)
       : sub === 'police' ? gaPolice(s, plan)
       : sub === 'studio' ? geEditor(s, plan)
       : sub === 'special' ? gaEditions(s, plan) + gaStandouts(s, plan) + gaSpecials(s, plan, true)
@@ -8155,6 +8486,7 @@
       ['police', 'Police & emergency', 'wanted', nf.format((G.policeLooks || []).length), polPicks],
       ['special', 'Edition & Special', 'trophy', nf.format(edSpecCount), specPicks],
       ['props', 'Garages and properties', 'grid', `${nf.format(ownedProps)}/${nf.format(normProps.length)}`, propStaged],
+      ['share', 'Share & import', 'send', nf.format((G.vehicles || []).filter(v => v.shareable).length), Object.keys(g.shared || {}).length],
     ];
     return `<nav class="ga-tabs" role="tablist" aria-label="Garage sections">${tabs.map(([id, label, icon, count, staged, pulse]) => `
       <button type="button" class="ga-tab${sub === id ? ' is-on' : ''}${pulse ? ' is-pulse' : ''}" role="tab" id="ga-tab-${id}" aria-selected="${sub === id}" aria-controls="ga-stage" tabindex="${sub === id ? 0 : -1}" data-act="ga-sub" data-sub="${id}">
@@ -8391,6 +8723,8 @@
         for (const id of have) pills.push(`<span class="ga-mod-chip is-have">${ic('check')}${esc(GA_UP_LABELS[id] || id)}</span>`);
       }
     }
+    // its name in the phone's vehicle app (NameOptions1/2, vehiclenames.py), as the app shows it
+    if (v.appName) pills.push(`<span class="ga-mod-chip is-name" title="${esc(T('Its name in the phone’s vehicle app'))}">${ic('tag')}<span data-no-i18n>${esc(v.appName)}</span></span>`);
     // a police variant (garage.py POLICE VARIANTS): the game's name for it, read from its parts
     if (v.policeVariantLabel) pills.push(`<span class="ga-mod-chip is-part" data-no-i18n>${esc(v.policeVariantLabel)}</span>`);
     // the other installed parts are listed in the car's panel (gaCustomizePanel), not counted on the card
@@ -8413,6 +8747,8 @@
     const g = gaDraft(file), spot = esc(o.id);
     if (g.remove[o.id]) return `<div class="ga-car-acts"><button class="btn small" data-act="ga-rmcar" data-spot="${spot}" aria-describedby="${sid}-n">${ic('restore')}Keep this car</button></div>`;
     if (g.replace[o.id]) return `<div class="ga-car-acts"><button class="btn small" data-act="ga-repl-undo" data-spot="${spot}" aria-describedby="${sid}-n">${ic('restore')}Keep this car</button></div>`;
+    const shRep = vshAt(g, o.id);
+    if (shRep?.replace) return `<div class="ga-car-acts"><button class="btn small quiet" data-act="vsh-undo" data-uid="${esc(shRep.uid)}" aria-describedby="${sid}-n">${ic('restore')}Keep this car</button></div>`;
     // every car with a record has a plate to change or (where it can't be) to see why; the panel opens for every car now
     // and says what it can change
     const canCustom = !!(v.plateEdit || v.upgradeEdit || (v.installedParts || []).length || (v.record && v.where === 'garage'));
@@ -8432,7 +8768,7 @@
       ? `<button class="btn small ga-untrack${g.untrack[v.key] ? ' is-on' : ''}" data-act="ga-untrack" data-key="${esc(v.key)}" aria-pressed="${!!g.untrack[v.key]}" aria-describedby="${sid}-n">${ic('restore')}${g.untrack[v.key] ? 'Keep the tracker' : 'Remove tracker'}</button>`
       : '';
     return `<div class="ga-mod-sec ga3-more"><div class="ga-mod-sec-head"><span class="ga-mod-sec-title">More for this car</span></div>
-      <div class="ga-car-acts">${v.key ? geBtn('v:' + v.key, v.label) : ''}${trackBtn}
+      <div class="ga-car-acts">${v.key ? geBtn('v:' + v.key, v.label) : ''}${v.shareable && v.key ? vshMenu(v.key, v.label) : ''}${trackBtn}
       ${canReplace ? `<button class="btn small ga-repl${replacing ? ' is-on' : ''}" data-act="ga-replace" data-spot="${spot}" data-ident="${esc(ident)}" aria-pressed="${!!replacing}" aria-describedby="${sid}-n">${ic('refresh')}${replacing ? 'Choosing…' : 'Replace'}</button>` : ''}
       <button class="btn small ga-danger" data-act="ga-rmcar" data-spot="${spot}" data-ident="${esc(ident)}" aria-describedby="${sid}-n">${ic('trash')}Remove</button></div>
       <p class="ga-mod-note">${esc(T('Replace swaps this car for another one in the same spot. Remove takes it out of the save.'))}</p></div>`;
@@ -8547,7 +8883,8 @@
     const spotCard = (x, o) => {
       const c = o.car, m = c?.v ? X.byId.get(c.v.model) || {label: c.v.label} : c?.pick ? X.byId.get(c.pick.model) : null, sid = gaSid(o.id), on = target === o.id;
       const so = c?.pick && gaStandout(X, c.pick);                 // a Standout Vehicle picked for this spot
-      const rm = c?.v && g.remove[o.id], rep = c?.v && g.replace[o.id], repM = rep ? X.byId.get(rep.model) : null;
+      const rm = c?.v && g.remove[o.id], shr = c?.v && !rm && !g.replace[o.id] ? vshAt(g, o.id) : null;
+      const rep = c?.v && (g.replace[o.id] || (shr ? {model: shr.car.model, label: shr.label, shared: true} : null)), repM = rep ? X.byId.get(rep.model) : null;
       const open = !!(c?.v && !rm && !rep && S.ga.open[`${s.file}:${o.id}`]);
       const dirtyCar = !!(c?.v && ga3CarCount(s.file, c.v));
       // a free spot (1.53.0): a small tile, the whole tile one button; a parking spot without Experimental says why not
@@ -8568,7 +8905,7 @@
       const searchStr = `${m?.label || ''} ${m?.name || ''} ${c.v?.plate || ''} ${repM?.label || ''} ${gaPropText(x.prop)} spot ${o.index + 1}`.toLowerCase();
       if (!matchesQ(searchStr)) return '';
       // one badge on the picture: the most important state of the car
-      const badge = c?.pick ? '<span class="ga-flag new">Will be added</span>' : rm ? '<span class="ga-flag warn">Will be removed</span>'
+      const badge = c?.pick?.shared || rep?.shared ? '<span class="ga-flag new">Shared car</span>' : c?.pick ? '<span class="ga-flag new">Will be added</span>' : rm ? '<span class="ga-flag warn">Will be removed</span>'
         : rep ? '<span class="ga-flag new">Will be replaced</span>' : dirtyCar ? `<span class="ga-flag new">${esc(T('Changes waiting'))}</span>`
         : c?.v && c.v.where === 'exclusive' && !c.v.record ? '<span class="ga-flag">Waiting for delivery</span>' : '';
       const modded = c?.v && c.v.modded ? `<span class="ga-flag is-modded"${c.v.slotModel ? ` title="${esc(`${T('Its inventory slot is for another model:')} ${c.v.slotModel}`)}"` : ''}>Modded</span>` : '';
@@ -8591,7 +8928,8 @@
             <div class="ga-vcard-title">${carName(so ? {label: so.name} : m)}${subLine}${gaM3d(m, so?.config ?? null)}</div>
             ${rep ? `<div class="ga-repl-banner"><span class="vh">Will be replaced by</span>${ic('arrow-right', true)}${carName(rep.police ? {label: rep.label} : repM || {label: rep.label || rep.model})}</div>` : ''}
             ${meta}
-            ${c?.v ? gaCarActions(s.file, c.v, o, sid) : c?.pick ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="ga-remove" data-key="${esc(c.key)}">${ic('restore')}Undo</button></div>` : ''}
+            ${c?.v ? gaCarActions(s.file, c.v, o, sid) : c?.pick?.shared ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="vsh-undo" data-uid="${esc(c.pick.shared.uid)}">${ic('restore')}Undo</button></div>`
+              : c?.pick ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="ga-remove" data-key="${esc(c.key)}">${ic('restore')}Undo</button></div>` : ''}
           </div>
         </div>${panel}</li>`;
     };
@@ -8729,28 +9067,37 @@
     return `<label class="ga-sel"><span>Spot</span><select id="ga-spot-${a.uid}" data-ga-spot="${esc(key)}">${opts.join('')}</select></label>`;
   }
   // plates as the game lays them out (garage.py's PLATES): a half of up to 3 letters or numbers either side of the state
-  // emblem, which covers positions 4 and 5; a half shorter than 3 starts at its first position and ends in spaces, as the
-  // game's own short half does (its placeholder BOB  RU). Built on NexusRisen's pull request #38 and HelloMoon-1's #41
+  // emblem, which covers positions 4 and 5; a short left half starts at position 1, a short right half ends at position 8
+  // (the game drops a plate whose last position is blank; #161). More than 3 in the right box makes one block of 7 or 8
+  // with the left box, across the emblem and ending at position 8 (PLATE BLOCK: PAR + TYGRL is PARTYGRL). Built on
+  // NexusRisen's pull request #38 and HelloMoon-1's #41
   const GA_HALF = 3, GA_GAP = 2, GA_DONOR = 'SAV  GAR';                // garage.py's PLATE_HALF, PLATE_GAP and DONOR_PLATE
-  const gaLay = (l, r) => l.padEnd(GA_HALF) + ' '.repeat(GA_GAP) + r.padEnd(GA_HALF);          // the plate's 8 positions
+  const GA_LEN = 2 * GA_HALF + GA_GAP;
+  const gaLay = (l, r) => r.length > GA_HALF ? (l + r).padStart(GA_LEN)                                // the plate's 8 positions
+    : l.padEnd(GA_HALF) + ' '.repeat(GA_GAP) + r.padStart(GA_HALF);
   const gaPlateText = (l, r) => gaLay(l, r).replace(/ +$/, '');                                  // the plate as read() shows it
   // what garage.py refuses two halves with (its codes), or null
-  const gaPlateProblem = (l, r) => /[^A-Z0-9]/.test(l + r) ? 'plate_characters' : l.length > GA_HALF || r.length > GA_HALF ? 'plate_too_long'
-    : !l || gaLay(l, r).trimEnd() === 'BOB  RU' ? 'bad_plate' : null;
-  // a plate's halves as garage.py reads a plate written as text: split at the spaces, or after 3 without one
+  const gaPlateProblem = (l, r) => /[^A-Z0-9]/.test(l + r) ? 'plate_characters'
+    : l.length > GA_HALF || r.length > GA_HALF + GA_GAP || (r.length > GA_HALF && l.length + r.length < GA_LEN - 1) ? 'plate_too_long'
+    : !l || (l === 'BOB' && r === 'RU') ? 'bad_plate' : null;
+  // a plate's halves as garage.py reads a plate written as text: split at the spaces, before the last 3 without one, or
+  // a block of 7 or 8 (also from position 2, as read() shows a block of 7) as its first 3 and the rest
   function gaParsePlate(t) {
     t = String(t ?? '');
     if (/[^A-Z0-9 ]/.test(t)) return {l: '', r: '', error: 'plate_characters'};
+    if (t.length === GA_LEN && t[0] === ' ' && !t.slice(1).includes(' ')) t = t.slice(1);
     const m = /^([A-Z0-9]+)(?: +([A-Z0-9]+))?$/.exec(t);
     if (!m) return {l: '', r: '', error: 'bad_plate'};
-    const [l, r] = m[2] !== undefined ? [m[1], m[2]] : m[1].length > 2 * GA_HALF ? [m[1], ''] : [m[1].slice(0, GA_HALF), m[1].slice(GA_HALF)];
-    return {l, r, error: gaPlateProblem(l, r)};
+    const n = m[1].length;
+    const [l, r] = m[2] !== undefined ? [m[1], m[2]] : n > GA_LEN ? [m[1], ''] : n > 2 * GA_HALF ? [m[1].slice(0, GA_HALF), m[1].slice(GA_HALF)]
+      : [m[1].slice(0, Math.max(0, n - GA_HALF)), m[1].slice(Math.max(0, n - GA_HALF))];
+    return {l, r, error: m[2] !== undefined && r.length > GA_HALF ? 'plate_too_long' : gaPlateProblem(l, r)};
   }
-  // the halves of a plate read() gave, when it is in the game's layout (null for a story plate, or one another editor
-  // wrote with characters under the emblem)
+  // the halves of a plate read() gave, when it is in a layout the plate boxes write (null for a story plate, or one
+  // another editor wrote with a gap the boxes can't make)
   function gaHalves(plate) {
-    const p = String(plate || '').padEnd(8), l = p.slice(0, GA_HALF).trimEnd(), r = p.slice(GA_HALF + GA_GAP).trimEnd();
-    return p.length === 8 && /^[A-Z0-9]+$/.test(l) && /^[A-Z0-9]*$/.test(r) && gaLay(l, r) === p ? {l, r} : null;
+    const p = String(plate || '').padEnd(GA_LEN), h = gaParsePlate(String(plate || ''));
+    return p.length === GA_LEN && !h.error && gaLay(h.l, h.r) === p ? {l: h.l, r: h.r} : null;
   }
   // the plate as the game lays it out: its 8 positions, the state emblem over the 4th and 5th (a character there is
   // under it, as 1.37.0's NZTEST1 was on the PS5)
@@ -8765,7 +9112,7 @@
   function gaPlateField(o) {
     const {id, data, l, r, pic, describe, hold = ''} = o;
     const half = (side, value, label, ph) => `<label><span class="vh">${label}</span><input type="text" id="${id}-${side}" ${data} data-half="${side}" value="${esc(value)}"
-        ${ph ? `placeholder="${ph}"` : ''} maxlength="${GA_HALF}" size="${GA_HALF}" autocomplete="off" autocapitalize="characters" spellcheck="false" data-no-i18n aria-describedby="${describe}"></label>`;
+        ${ph ? `placeholder="${ph}"` : ''} maxlength="${side === 'r' ? GA_HALF + GA_GAP : GA_HALF}" size="${GA_HALF}"${side === 'r' && value.length > GA_HALF ? ' class="is-long"' : ''} autocomplete="off" autocapitalize="characters" spellcheck="false" data-no-i18n aria-describedby="${describe}"></label>`;
     return `<div class="ga-plate${o.pick ? ' ga-pplate' : ''}" role="group" aria-labelledby="${id}-lbl"><span class="ga-plate-lbl" id="${id}-lbl">Plate</span>
         <span class="ga-plate-row"><span class="ga-plate-in" dir="ltr">${half('l', l, 'Left of the state emblem', hold.slice(0, GA_HALF))}<span class="ga-plate-gap" aria-hidden="true"></span>${half('r', r, 'Right of the state emblem', hold.slice(GA_HALF + GA_GAP).trim())}</span>
         <span class="ga-plate-pv" id="${id}-pv" data-no-i18n dir="ltr" title="${esc(T(o.pick ? 'As written into the car record' : 'As the game shows it'))}">${gaPlatePic(pic)}</span></span></div>`;
@@ -8792,7 +9139,7 @@
     // 1.51.0: a placeholder plate or a street-form record can be changed too, not tested on a PS5 yet
     const untested = v.plateWhy === 'no_plate' ? 'The save holds no plate for this car (the game’s placeholder, BOB RU), so the game picks one when it comes out. Setting a plate here isn’t tested on a PS5 yet.'
       : v.plateWhy === 'street_record' ? 'The game sometimes saves this car’s plate as its placeholder instead. Changing it isn’t tested on a PS5 yet, and the new plate may not stay.' : '';
-    const warn = (untested ? `<p class="note" id="ga-plate-untested-${k}">${untested}</p>` : '') + (v.plateReverts && !p ? `<p class="note warn" id="ga-plate-revert-${k}">This plate is too short, so in game the car keeps its own registered plate instead. Put 3 characters on the right of the emblem (the left side can be shorter) to set one that stays, for example “AB CDE”.</p>` : '');
+    const warn = (untested ? `<p class="note" id="ga-plate-untested-${k}">${untested}</p>` : '') + (v.plateReverts && !p ? `<p class="note warn" id="ga-plate-revert-${k}">This plate ends in a blank, so in game the car keeps its own registered plate instead. A plate typed here ends at the last position and stays, for example “AB CD”.</p>` : '');
     // the error's id goes last: the typing handler finds the error box as the last of them
     const desc = [`${sid}-n`, untested ? `ga-plate-untested-${k}` : '', v.plateReverts && !p ? `ga-plate-revert-${k}` : '', `ga-plate-err-${k}`].filter(Boolean).join(' ');
     return gaPlateField({id: `ga-plate-${k}`, data: `data-ga-plate="${k}"`, l: h.l, r: h.r, pic: p && !h.error ? gaLay(h.l, h.r) : v.plate || '',
@@ -10169,6 +10516,7 @@
     }
     const g = gaDraft(s.file), pick = el.dataset.gaPickPlate !== undefined, l = L.value.toUpperCase(), r = R.value.toUpperCase();
     const none = !l && !r, problem = none ? null : gaPlateProblem(l, r);
+    R.classList.toggle('is-long', r.length > GA_HALF);                  // a block across the emblem: room for 5
     L.setAttribute('aria-invalid', String(!!problem && (problem !== 'plate_characters' || /[^A-Z0-9]/.test(l))));
     R.setAttribute('aria-invalid', String(problem === 'plate_characters' && /[^A-Z0-9]/.test(r)));
     const err = document.getElementById(L.getAttribute('aria-describedby')?.split(' ').pop() || '');
@@ -10251,7 +10599,7 @@
     const h = gaParsePlate(t.replace(/\s+/g, ' '));
     if (h.error === 'plate_characters' || (!h.l && !h.r)) return;
     e.preventDefault();
-    L.value = h.l.slice(0, GA_HALF); R.value = h.r.slice(0, GA_HALF);
+    L.value = h.l.slice(0, GA_HALF); R.value = h.r.slice(0, GA_HALF + GA_GAP);
     gaPlateInput(L, true);
     R.focus(); R.setSelectionRange(R.value.length, R.value.length);
   }
@@ -10283,7 +10631,7 @@
     const G = S.garage[file], g = gaDraft(file), adds = Object.values(g.add), gives = Object.keys(g.give), ups = gaUpCount(g.upgrades);
     const rems = Object.values(g.remove || {}), reps = Object.values(g.replace || {});
     const tracker = g.tracker ? [{label: 'Tracker removal (before Randy’s Mamba mission)', value: 'locked', newValue: 'unlocked'}] : [];
-    if (!G || G.failed || G.problem) return [...tracker, Object.keys(g.untag || {}).length && {label: 'Red tags cleared', value: '', newValue: Object.keys(g.untag).length}, Object.keys(g.untrack || {}).length && {label: 'Trackers removed', value: '', newValue: Object.keys(g.untrack).length}, adds.length && {label: 'Vehicles added', value: '', newValue: adds.length}, gives.length && {label: 'Properties given', value: '', newValue: gives.length}, ups && {label: 'Vehicle upgrades', value: '', newValue: ups}, rems.length && {label: 'Vehicles removed', value: '', newValue: rems.length}, reps.length && {label: 'Vehicles replaced', value: '', newValue: reps.length}].filter(Boolean);
+    if (!G || G.failed || G.problem) return [...tracker, Object.keys(g.untag || {}).length && {label: 'Red tags cleared', value: '', newValue: Object.keys(g.untag).length}, Object.keys(g.untrack || {}).length && {label: 'Trackers removed', value: '', newValue: Object.keys(g.untrack).length}, adds.length && {label: 'Vehicles added', value: '', newValue: adds.length}, Object.keys(g.shared || {}).length && {label: 'Shared cars added', value: '', newValue: Object.keys(g.shared).length}, gives.length && {label: 'Properties given', value: '', newValue: gives.length}, ups && {label: 'Vehicle upgrades', value: '', newValue: ups}, rems.length && {label: 'Vehicles removed', value: '', newValue: rems.length}, reps.length && {label: 'Vehicles replaced', value: '', newValue: reps.length}].filter(Boolean);
     const X = gaIndex(G), name = id => X.byId.get(id)?.label || id, prop = id => gaPropName(X.props.get(id)) || id;
     const plate = a => a.record === 'donor' ? `, plate ${a.plate || gaStandout(X, a)?.plate || GA_DONOR}` : '';
     const carAt = spot => gaCarAt(file, spot).label;
@@ -10294,6 +10642,11 @@
       return {label: `Vehicle added: ${gaStandout(X, a)?.name || name(a.model)}${pv ? ` (${pv.label}, police look)` : a.police ? ' (police look)' : ''}${a.spot ? ` (${prop(pid)}${x === 'ambient' ? ', parking' : ''}, spot ${Number(y ?? x) + 1})` : ''}${a.siren && 'bar' in a.siren ? `, roof light bar ${(G.sirens?.options || []).find(o => o.hash === a.siren.bar)?.name || 'none'}` : ''}${a.owner ? `, registered to ${gaOwnerLabel(a.owner)}` : ''}`, value: '', newValue: (a.spot ? 'added' : 'first free spot') + plate(a)};
     }), ...rems.map(r => ({label: `Vehicle removed: ${r.label || r.ident}`, value: r.from || 'parked', newValue: 'removed'})),
     ...reps.map(r => ({label: `Vehicle replaced: ${carAt(r.spot)}`, value: carAt(r.spot), newValue: `${name(r.model)}${r.police && r.variant ? ` (${gaVariant(X.byId.get(r.model), r.variant)?.label || r.variant}, police look)` : r.police ? ' (police look)' : ''}`})),
+    ...Object.values(g.shared || {}).map(x => {                       // shared cars (vehicleshare.py)
+      const [pid, a2, b2] = (x.spot || '').split(':');
+      const where = x.spot ? ` (${prop(pid)}${a2 === 'ambient' ? ', parking' : ''}, spot ${Number(b2 ?? a2) + 1})` : ` in place of ${x.replaceLabel || carAt(x.replace)}`;
+      return {label: `Shared car added: ${x.label}${where}`, value: x.replace ? carAt(x.replace) : '', newValue: [x.plate || '', x.appName || ''].filter(Boolean).join(', ') || 'added'};
+    }),
     ...gives.map(pid => ({label: `Property given: ${prop(pid)}`, value: '', newValue: 'owned'})),
     ...Object.values(g.plates || {}).map(p => { const v = (G.vehicles || []).find(x => x.key === p.key); return {label: `Plate: ${v ? name(v.model) : p.key}`, value: p.from, newValue: p.to}; }),
     ...Object.entries(g.upgrades || {}).filter(([, a]) => a?.length).map(([k, a]) => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Upgrades: ${v ? name(v.model) : k}`, value: '', newValue: a.map(id => GA_UP_LABELS[id] || id).join(', ')}; }),
@@ -14820,6 +15173,7 @@
     if (a.startsWith('eq-')) { onEquip(a, b); return; }
     if (a.startsWith('oe-')) { onOutfitEditor(a, b); return; }
     if (a.startsWith('osh-')) { onShare(a, b); return; }
+    if (a.startsWith('vsh-')) { onVsh(a, b); return; }
     if (a === 'guns-complete' || a === 'guns-complete-clear') {
       const s = slotOf(S.slot), d = draftOf(s.file), chars = S.detail[s.file]?.guns?.characters || [];
       for (const k of ARMORY) setArmory(d, k, a === 'guns-complete' && k !== 'named');
@@ -14929,7 +15283,7 @@
       const g = gaDraft(s.file), list = () => { const m = $('#ga-models'); if (m) m.innerHTML = gaModelList(s, gaPlan(s.file), gaCanAdd(s.file, gaPlan(s.file))); };
       if (a === 'ga-sub') {
         const sub = b.dataset.sub;
-        if (['mine', 'studio', 'add', 'police', 'special', 'props'].includes(sub)) { S.ga.sub = sub; gaRender(); $(`#ga-tab-${sub}`)?.focus({preventScroll: true}); }
+        if (['mine', 'studio', 'add', 'police', 'special', 'props', 'share'].includes(sub)) { S.ga.sub = sub; gaRender(); $(`#ga-tab-${sub}`)?.focus({preventScroll: true}); }
         return;
       }
       if (a.startsWith('ga-pol-')) { gpAct(b); return; }
@@ -15569,6 +15923,7 @@
     if (el.dataset.ofSlot !== undefined) onOutfitSlot(el);
     if (el.dataset.oe !== undefined) onOutfitEditorChange(el);
     if (el.dataset.osh !== undefined) onShareChange(el);
+    if (el.dataset.vsh !== undefined) onVshChange(el);
     if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays
     if (el.dataset.shStyle !== undefined || el.dataset.shColour !== undefined || el.dataset.shRepair !== undefined) onStoryHair(el);   // Story hairstyles (Lucia)
     if (el.dataset.tt !== undefined) onTattoo(el);   // Tattoos the parlours no longer sell (Jason)

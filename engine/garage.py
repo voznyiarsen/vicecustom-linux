@@ -84,6 +84,21 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
   add path (the model's own record, trunk, plate, the spot now free, every add check), so one car leaves and one car of
   the model asked arrives in its place.
 
+SHARED CARS (experimental; two cars tested on one PS5, 6 Dec 2026; vehicleshare.py, docs/vehicle-share.md)
+  "shared": [{"code": "SGV1-..."} or {"car": {...}}, with "spot" or "replace" and optionally "plate" and "name"] puts a
+  car someone shared into a free spot (an add) or a car's spot (a replace: the removal above, then the add in the freed
+  spot). It needs "experimental": true. vehicleshare.prepare reads it strictly and holds it against the catalogue
+  (unknown_model, HELD BACK, edition cars, trackers, another model's parts); _plan refuses an edition's model on a save
+  without that edition. It is written the add path's way with the share's own build: _vehicle_row with fresh GUIDs, serial
+  and SaveKey, PARKED_BITS, owner 0, the share's OriginalPresets and NameOptions1/2 (V_B3, V_A5: the phone app's name,
+  vehiclenames.py); the share's rows directly under it, in their order (item, slot, equipped, quantity); and a garage-form
+  record built from the share's words and plate (_stock_record_raw: the spec joaat(<model>_base_spec), the record id's
+  number, the save's footer). A plate written by the player drops the plate_text words as for any plate; a share whose
+  plate is the placeholder keeps its plate_text word, which is its plate. The model is owned and listed in the compendium
+  as for an add. _verify_shared reads every shared car back from the written save (row, columns, rows, record words and
+  plate); with _verify_inventory and the record check, nothing else may change. The same import with the spot it took
+  changes nothing (_same_shared).
+
 PLATES (how the game lays one out, and what a plate written here may be)
   The game draws each of a plate's 8 positions in its own place, and the state emblem in the middle of a Leonida plate
   covers positions 4 and 5. On the PS5 (30 Nov 2026), 1.37.0's left-aligned "NZTEST1 " read NZT, the emblem over E and
@@ -93,16 +108,24 @@ PLATES (how the game lays one out, and what a plate written here may be)
   other 7 are story and special plates ("J26 4B7 ", "ODQ 2250", the GTA+ Elegy's "VBFIGHTR", an all-digit one). The
   two third-party saves add 18 more in that layout; the rest of theirs are the '70 Ganado's "J26 4B7 " and editors'
   plates with characters under the emblem ("VIC MOD", "BYEBYE", "RHINO 01").
-  A half shorter than 3 starts at the half's first position and ends in spaces. The one short half the game writes,
-  its placeholder's "RU", stands in positions 6 and 7 with position 8 blank ("BOB  RU " in the garage form, a NUL there
-  in the street form), and no plate the game wrote has a blank in position 1 or 6, the first of either half. So
-  "AB CDE" is written "AB   CDE", "ABC DE" "ABC  DE " and "ABC" "ABC     ". A plate's characters are A-Z and 0-9: the
-  game's plates use all 36 and nothing else.
+  A short left half starts at position 1 and ends in spaces, as the game's own left halves do. A short right half
+  ends at position 8 (#161, nichtlegacy): the game drops a plate whose last position is blank and shows the car's
+  registered plate (the placeholder's "BOB  RU " is the one game-written short right half that ends in a blank, and it
+  means "no plate"), and the game's own plate_text plates lay a short right half out that way, the 1010 Cheetah's
+  "10    10" (word ab5d5d22, a game-written Cheetah in the owner's saves) among them. On a PS5 Pro (14.40.00.05, 6 Dec
+  2026) a Vitello whose tag-7 plate was written "2F    2F" showed 2F 2F, the halves either side of the emblem. So
+  "AB CDE" is written "AB   CDE", "ABC DE" "ABC   DE" and "AB CD" "AB    CD"; "ABC" alone has nothing left of the emblem
+  and is refused. A plate's characters are A-Z and 0-9: the game's plates use all 36 and nothing else.
+  PLATE BLOCK (#161): 7 or 8 characters without a space are one block across the emblem, ending at position 8:
+  "PARTYGRL", and "PARTYGR" is " PARTYGR". The game writes such plates itself: a Buffalo's "47936504", a Buzzard's
+  "GTCH0PP4" and a scooter's "NV9SV35I" in a game-written save, with no plate word behind them, and the GTA+ Elegy's
+  "VBFIGHTR" (a word). On the PS5 Pro above a Comet S2 written "PARTYGRL" showed all 8 letters, the emblem behind the
+  T and the Y. A block of 7 (position 1 blank, as the zombie bike's game plate " 1986  F") isn't tested on a PS5.
   A plate written here (plate_halves): the left and the right half with spaces between them ("NZT EST", or "NZT  EST"
-  as read() shows it), or up to 6 characters without a space, split after the third ("NZTEST"); 1 to 3 characters
-  left of the emblem and up to 3 right of it. A car the Garage adds with a record gets DONOR_PLATE "SAV  GAR" (Save
-  Garage) unless the add names a plate: garagedata.py's donor records hold "SGARAGE " as a template, and a plate is
-  always written over it.
+  as read() shows it), or up to 6 characters without a space, split before the last 3 ("NZTEST"), or a block of 7 or 8
+  ("PARTYGRL"); 1 to 3 characters left of the emblem and 1 to 3 right of it. A car the Garage adds with a record gets
+  DONOR_PLATE "SAV  GAR" (Save Garage) unless the add names a plate: garagedata.py's donor records hold "SGARAGE " as a
+  template, and a plate is always written over it.
   PLATE WORD (6 Dec 2026, PS5 Pro, system software 14.40.00.05): a record's tag-1 word list can hold a plate_text word
   (slot a622a940, the game's 923 words are garageplates.PLATE_TEXT_WORDS, from the item database), each standing for a
   fixed plate string (8ef0e7d4 = "BN8  21X"). The game shows that plate and writes it back over the tag-7 bytes, so a
@@ -152,9 +175,9 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     untrack (REMOVE TRACKER below): stale_item, record_shared, read_only. mods (MODS below): mod_unknown_slot,
     mod_slot_twice, mod_unknown_part, mod_wrong_slot, mod_tracker, mod_no_stock, mod_slot_locked, mod_no_record.
     not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the model's own. Plates (PLATES above): plate_characters, a character other than A-Z, 0-9 and the spaces between the
-    halves (lower case too); plate_too_long, more than 3 characters on a side of the emblem (or more than 6 without a
+    halves (lower case too); plate_too_long, more than 3 characters on a side of the emblem (or more than 8 without a
     space); bad_plate, any other plate that doesn't fit the layout: not a string, nothing left of the emblem, a space at
-    the start or the end, a third group, or the game's placeholder "BOB  RU".
+    the start or the end, a third group, or the game's placeholder "BOB  RU" (its halves BOB and RU in any layout).
     read_only: a plate edit of a car whose plate the save doesn't hold as above. stale_item: a plate edit whose car or
     old plate isn't in this save. guid_overflow: no room for new GUIDs under the save's own prefix. autosave_too_big:
     with "autosave": true, the result would pass savedit.AUTOSAVE_MAX (2,080,000 bytes), the limit app.py holds every
@@ -570,6 +593,7 @@ import garagestock as gs
 import money
 import savedit
 import standout
+import vehiclenames as vn
 
 FEATURE = 'garage'
 J = money.joaat
@@ -765,9 +789,10 @@ PROPERTIES = {p[0]: dict(zip(('id', 'kind', 'name', 'label', 'storage', 'contain
 UPGRADES_NOTE = ('Turbo, transmission and nitrous work on parked garage cars — confirmed on a PS5. Engine stages and '
                  'other upgrades vary by vehicle or aren\'t mapped yet.')
 # a record's plate: its tag-7 TLV, 8 bytes laid out as the game lays its plates out (PLATES in the module notes): a half
-# of up to PLATE_HALF characters, the PLATE_GAP positions the state emblem covers, the other half; a half shorter than 3
-# padded with spaces at its end. The characters the game's plates use; its placeholder plate, which it ends with a NUL
-# or a space; and the plate a car the Garage adds gets unless the add names one (Save Garage's)
+# of up to PLATE_HALF characters, the PLATE_GAP positions the state emblem covers, the other half; a short left half
+# padded with spaces at its end, a short right half at its start (or 7 or 8 in one block: PLATE BLOCK). The characters
+# the game's plates use; its placeholder plate, which it ends with a NUL or a space; and the plate a car the Garage adds
+# gets unless the add names one (Save Garage's)
 PLATE_TAG, PLATE_LEN, PLATE_HALF = 7, 8, 3
 PLATE_GAP = PLATE_LEN - 2 * PLATE_HALF
 PLATE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
@@ -1211,35 +1236,46 @@ def plate_state(b8):
 
 
 def plate_halves(text):
-    """(left, right): the halves of a plate the player wrote, either side of the state emblem. The halves are separated
-    by spaces ("NZT EST", or "NZT  EST" and "AB   CDE" as read() shows a plate), or, without a space, the first 3 of up
-    to 6 characters go left of the emblem and the rest right of it ("NZTEST"). Refused: plate_characters (anything but
-    A-Z, 0-9 and the spaces between the halves), plate_too_long (more than 3 characters on a side), bad_plate (not a
-    string, nothing left of the emblem, a space at the start or the end, a third group)."""
+    """(left, right): a plate the player wrote, as the text box gives it, in the two parts plate_layout lays out.
+    Halves either side of the state emblem, separated by spaces ("NZT EST", "AB CD", or "NZT  EST", "AB    CD" as read()
+    shows a plate): 1 to 3 characters each. Without a space, up to 6 characters split before the last 3 ("NZTEST",
+    "ABCD" is "A" and "BCD"), and 7 or 8 characters are one block across the emblem (PLATE BLOCK in the module notes:
+    "PARTYGRL"; also " PARTYGR" as read() shows a block of 7), given as its first 3 and the rest. Refused:
+    plate_characters (anything but A-Z, 0-9 and the spaces between the halves), plate_too_long (more than 3 characters
+    on a side, or more than 8), bad_plate (not a string, nothing left of the emblem, a space at the start or the end,
+    a third group, the placeholder's BOB and RU)."""
     if not isinstance(text, str):
         raise fl.FeatureError('bad_plate')
     if any(c not in PLATE_CHARS and c != ' ' for c in text):
         raise fl.FeatureError('plate_characters')
+    if len(text) == PLATE_LEN and text[0] == ' ' and ' ' not in text[1:]:
+        text = text[1:]                               # a block of 7 as read() shows it: from position 2
     m = _PLATE_TEXT.fullmatch(text)
     if not m:
         raise fl.FeatureError('bad_plate')            # empty, a space at the start or the end, or a third group
     left, right = m.group(1), m.group(2)
-    if right is None:                                 # no space: fill the RIGHT half (GTA VI drops a plate whose
-        if len(left) > 2 * PLATE_HALF:                # last position is blank, reverting to the car's registered plate),
-            raise fl.FeatureError('plate_too_long')   # so the last up-to-3 characters go right of the emblem, not left
+    if right is None:
         s = left
-        left, right = s[:-PLATE_HALF], s[-PLATE_HALF:]
+        if len(s) > PLATE_LEN:
+            raise fl.FeatureError('plate_too_long')
+        if len(s) > 2 * PLATE_HALF:                   # PLATE BLOCK: 7 or 8 across the emblem, ending at position 8
+            return s[:PLATE_HALF], s[PLATE_HALF:]
+        left, right = s[:-PLATE_HALF], s[-PLATE_HALF:]   # the last up-to-3 right of the emblem, so position 8 is filled
     if len(left) > PLATE_HALF or len(right) > PLATE_HALF:
         raise fl.FeatureError('plate_too_long')
-    if len(right) < PLATE_HALF or not left:           # the right half must be a full 3 (last byte non-blank) or the game
-        raise fl.FeatureError('plate_right_short')     # reads it as "no plate" and keeps the registered one
+    if not left or (left, right) == ('BOB', 'RU'):
+        raise fl.FeatureError('bad_plate')            # nothing left of the emblem, or the placeholder's own halves
     return left, right
 
 
 def plate_layout(left, right):
-    """The 8 bytes of two halves as the game lays them out: each from its first position, padded with spaces at its end,
-    the two positions under the emblem blank ("AB", "CDE" -> "AB   CDE")."""
-    return (left.ljust(PLATE_HALF) + ' ' * PLATE_GAP + right.ljust(PLATE_HALF)).encode('ascii')
+    """The 8 bytes of a plate's two parts as the game lays them out (PLATES): the left half from position 1, padded with
+    spaces to the emblem, the two positions under the emblem blank, the right half ending at position 8 ("AB", "CDE" ->
+    "AB   CDE"; "2F", "2F" -> "2F    2F", as the 1010 Cheetah's "10    10"). A right part longer than 3 makes one
+    block of the two, ending at position 8 ("PAR", "TYGRL" -> "PARTYGRL"; "PAR", "TYGR" -> " PARTYGR")."""
+    if len(right) > PLATE_HALF:
+        return (left + right).rjust(PLATE_LEN).encode('ascii')
+    return (left.ljust(PLATE_HALF) + ' ' * PLATE_GAP + right.rjust(PLATE_HALF)).encode('ascii')
 
 
 def plate_bytes(text):
@@ -2122,7 +2158,7 @@ def _choice(choice):
     if set(choice) & UPGRADE_KEYS_TOP:
         raise fl.FeatureError('not_supported_yet')
     if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'remove', 'replace', 'untag', 'untrack', 'tracker', 'experimental',
-                      'autosave', 'mods', 'sirens', 'owners'}:
+                      'autosave', 'mods', 'sirens', 'owners', 'shared'}:
         raise fl.FeatureError('bad_request')
     # untrack: the record ids of parked cars whose tracker to take out (REMOVE TRACKER, _plan_untrack)
     untrack_raw = choice.get('untrack')
@@ -2412,6 +2448,36 @@ def _choice(choice):
         plate = plate_bytes(x['plate']) if x.get('plate') is not None else None
         replace.append({'tid': tid, 'target': {'kind': kind, 'val': val}, 'model': mh, 'record': rec, 'plate': plate,
                         'police': police, 'variant': variant})
+    # shared: cars from vehicle share codes or files (SHARED CARS; vehicleshare.py), EXPERIMENTAL only. Each is read
+    # strictly and held against the catalogue here; it then goes in as an add (a free spot) or a replace (a car's spot)
+    shared_raw = choice.get('shared')
+    shared_raw = [] if shared_raw is None else shared_raw
+    if not isinstance(shared_raw, list) or len(shared_raw) > MAX_VEHICLES:
+        raise fl.FeatureError('bad_request')
+    if shared_raw:
+        if not exp:
+            raise fl.FeatureError('experimental_only')
+        import vehicleshare
+        for x in shared_raw:
+            sh = vehicleshare.prepare(x)
+            kind, val = sh['target']
+            if kind == 'replace':
+                rk, rv = _remove_ident(val)
+                tid = _target_id(rk, rv)
+                if tid in tids:
+                    raise fl.FeatureError('bad_request')
+                tids.add(tid)
+                replace.append({'tid': tid, 'target': {'kind': rk, 'val': rv}, 'model': sh['model'], 'record': 'shared',
+                                'plate': sh['plate'], 'shared': sh})
+                continue
+            spot = None
+            if kind == 'spot':
+                m = _SPOT.fullmatch(val)
+                if not m:
+                    raise fl.FeatureError('bad_spot')
+                spot = (int(m.group(1), 16), bool(m.group(2)), None if m.group(3) is None else int(m.group(3)))
+            out.append({'model': sh['model'], 'edition': False, 'record': 'auto', 'spot': spot, 'plate': sh['plate'],
+                        'police': False, 'variant': None, 'mods': [], 'siren': None, 'owner': 0, 'shared': sh})
     return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave, 'plates': edits,
             'upgrades': upgrades, 'remove': remove, 'replace': replace, 'untag': untag, 'untrack': untrack, 'tracker': tracker,
             'mods': mods, 'sirens': sirens, 'owners': owners}
@@ -2711,8 +2777,8 @@ def _record_mode(a):
     stock build or clean (un-upgraded) donor record exists (keeping the Rhino Tank's PS5-confirmed route). A
     non-edition 'none' is only written with experimental (no_parts_record, checked in _plan): see CARS WITHOUT A RECORD
     in the module notes."""
-    if a.get('police') or a.get('standout'):
-        return 'donor'                                  # a variant supplies its own record
+    if a.get('police') or a.get('standout') or a.get('shared'):
+        return 'donor'                                  # these builds supply their own record
     d = _donor(a['model'], a['edition'])
     if a['record'] == 'donor':
         if d is None:
@@ -2764,9 +2830,14 @@ def _plan(req, v, ctx):
         mode = _record_mode(a)
         if a['plate'] is not None and mode != 'donor':
             raise fl.FeatureError('bad_request')        # a plate goes in a record: a car without one has none
+        sh = a.get('shared')
+        if sh and MODELS[a['model']]['tag'] == 'edition':
+            import vehicleshare                         # SHARED CARS: an edition's car only into a save with the edition
+            if not vehicleshare.has_edition(v, MODELS[a['model']]['edition']):
+                raise fl.FeatureError('share_edition_missing')
         spot = a['spot']
         if spot is None:
-            if any(r['item'] == MODELS[a['model']]['item'] for r in v['vehicles']):
+            if not sh and any(r['item'] == MODELS[a['model']]['item'] for r in v['vehicles']):
                 continue                                # owned already: applying the edit again changes nothing
             pick = None
             prio = {'garage': 0, 'unavailable': 0, 'safehouse': 1, 'story': 1, 'edition': 2}
@@ -2803,7 +2874,7 @@ def _plan(req, v, ctx):
             if a.get('standout') and (g['kind'] != 'garage' or g['row'] is None):
                 raise fl.FeatureError('bad_spot')
             if k is None:
-                if g['row'] is not None and any(r['parent_guid'] == g['row']['guid'] and r['item'] == MODELS[a['model']]['item']
+                if not sh and g['row'] is not None and any(r['parent_guid'] == g['row']['guid'] and r['item'] == MODELS[a['model']]['item']
                                                 for r in v['vehicles']):
                     continue                            # that garage holds the model already: applying again changes nothing
                 k = next((x for x in SPOT_ORDER[(g['capacity'], ambient)] if (pid, ambient, x) not in taken), None)
@@ -2813,6 +2884,10 @@ def _plan(req, v, ctx):
                 raise fl.FeatureError('bad_spot')
             if (pid, ambient, k) in taken:
                 here = [r for r in v['vehicles'] if g['row'] is not None and r['parent_guid'] == g['row']['guid'] and r['slot'] == SPOT[k]]
+                if sh:
+                    if here and _same_shared(v, ctx, here[0], sh):
+                        continue                        # the spot holds this shared car already: applying again changes nothing
+                    raise fl.FeatureError('spot_taken')
                 if here and here[0]['item'] == MODELS[a['model']]['item']:
                     so = a.get('standout')
                     if so is None:
@@ -3217,8 +3292,12 @@ def _build(v, ctx, gives, adds, upgrades=()):
         so = a.get('standout')                          # a Standout Vehicle's checked build (_standout_build), or None
         police = bool(a.get('police'))
         variant = a.get('variant')
-        child_specs = list(so['children']) if so else _vehicle_child_rows(mh, police, variant)
-        rec_src = (so or (_police_build(mh, variant) if police else _donor(mh, False))) if a['mode'] == 'donor' else None
+        sh = a.get('shared')                            # SHARED CARS: the code's build and rows
+        if sh:
+            child_specs, rec_src = [], sh['build']
+        else:
+            child_specs = list(so['children']) if so else _vehicle_child_rows(mh, police, variant)
+            rec_src = (so or (_police_build(mh, variant) if police else _donor(mh, False))) if a['mode'] == 'donor' else None
         mod_rows = []
         if a.get('mods'):                               # MODS on an added car (EXPERIMENTAL): its build's words and rows
             if rec_src is None:
@@ -3228,7 +3307,7 @@ def _build(v, ctx, gives, adds, upgrades=()):
             if rec_src is None:
                 raise fl.FeatureError('mod_no_record')
             rec_src = _siren_for_build(rec_src, a['siren'], mh)
-        block = guids.block(1 + len(child_specs) + len(mod_rows))
+        block = guids.block(1 + len(sh['rows']) if sh else 1 + len(child_specs) + len(mod_rows))
         gguid = g['row']['guid'] if g['row'] is not None else garage_guid[(g['pid'], g['ambient'])]
         # a serial of its own, never the build's configuration hash: no row of the owner's game-written saves has a
         # configuration hash as its serial (1.42.2 to 1.44.1 used the stock build's when free; RED TAG in the notes)
@@ -3238,8 +3317,15 @@ def _build(v, ctx, gives, adds, upgrades=()):
         if a['mode'] == 'donor':
             key = _fresh32('sgarage/record/%08x/%d' % (mh, block[0] & M32), key_taken)
             records.append((key, rec_src, a['plate']))
-        rows.append(_vehicle_row(block[0], gguid, MODELS[mh]['item'], SPOT[k], SPOT[k], serial, key,
-                                 PARKED_BITS if key else 0, g['pid'], preset, owner=a.get('owner', 0)))
+        if sh:
+            root = _vehicle_row(block[0], gguid, MODELS[mh]['item'], SPOT[k], SPOT[k], serial, key, PARKED_BITS, g['pid'], preset)
+            root.update({V_B3: _s32(sh['n1']), V_A5: _s32(sh['n2'])})
+            rows.append(root)
+            for idx, (item, slot_h, eq, qty) in enumerate(sh['rows'], 1):
+                rows.append(_main_row(block[idx], block[0], item, slot_h, qty=qty, eq=eq))
+        else:
+            rows.append(_vehicle_row(block[0], gguid, MODELS[mh]['item'], SPOT[k], SPOT[k], serial, key,
+                                     PARKED_BITS if key else 0, g['pid'], preset, owner=a.get('owner', 0)))
         for idx, (item, slot_h, eq) in enumerate(child_specs, 1):
             if item in TRACKER_ITEMS and not WRITE_TRACKERS:
                 continue                                # TRACKERS: never written; its GUID stays unused, so the car's
@@ -3373,7 +3459,7 @@ def _record_raw_bytes(d, plate=None, footer=DEFAULT_FOOTER, key=None):
     """(bytes, CRC-32) for either a garagestock stock build (or a police look) or a pre-packed garagedata donor record.
     A donor record keeps the number the game gave it; a built one gets the record id's (_record_number)."""
     raw, crc = _stock_record_raw(d, plate, footer, key) if d.get('kind') == 'stock' else _donor_raw(d, plate)
-    if plate is not None:
+    if plate is not None and not d.get('keep_plate_words'):
         raw, crc = _drop_plate_words(raw)               # PLATE WORD: the word would override the plate the player chose
         p = record_plate(raw)
         if p is None or p[0] != 'garage' or p[2] != plate or set(record_words(raw) or ()) & gpl.PLATE_TEXT_WORDS:
@@ -3867,6 +3953,9 @@ def _replace_add(rep, spot, experimental):
     """The add the chosen replacement model becomes, in the freed spot, in the internal shape _plan takes."""
     if spot[1] and not experimental:
         raise fl.FeatureError('experimental_only')      # a safehouse parking spot stays experimental
+    if rep.get('shared'):                               # SHARED CARS: the shared car in the freed spot
+        return {'model': rep['model'], 'edition': False, 'record': 'auto', 'spot': spot, 'plate': rep['plate'],
+                'police': False, 'variant': None, 'mods': [], 'siren': None, 'owner': 0, 'shared': rep['shared']}
     return {'model': rep['model'], 'edition': False, 'record': rep['record'], 'spot': spot, 'plate': rep['plate'],
             'police': rep.get('police', False), 'variant': rep.get('variant')}
 
@@ -3885,7 +3974,9 @@ def apply(b, choice):
     'owners': [{'key': record id or 'guid:<16 hex>', 'owner': 'jason' | 'lucia' | None}] (optional, experimental only:
     OWNERS; an add takes 'owner' too), 'remove': [car ...], 'replace': [{'key': car, 'model': hash,
     'record': 'auto' | 'donor' | 'none' (optional), 'plate': text (optional), 'police': bool (optional, the police
-    look), 'variant': a police variant's key (optional, as for an add)}], 'experimental': bool,
+    look), 'variant': a police variant's key (optional, as for an add)}], 'shared': [{'code': text | 'car': dict,
+    'spot' | 'replace' (optional), 'plate' (optional), 'name' (optional)}] (experimental only: SHARED CARS),
+    'experimental': bool,
     'autosave': bool (optional)} -> (new bytes, log).
 
     remove and replace name a car by its record id (SaveKey, 8 hex or an int), by its spot id (the "<property>:<spot>"
@@ -4111,6 +4202,19 @@ def _apply(b, req):
             continue
         mh = a['model']
         m = MODELS[mh]
+        sh = a.get('shared')
+        if sh:                                          # SHARED CARS
+            g = a['garage']
+            name = vn.text(sh['n1'], sh['n2'])
+            plate = plate_text(sh['plate'])
+            log.append({'what': 'garage', 'step': 'shared', 'model': fl.hexid(mh), 'key': fl.hexid(o['key']),
+                        'label': 'Shared car added: %s%s (%s%s, spot %d of %d), plate %s' % (
+                            model_label(mh), ' "%s"' % name if name else '', property_label(g['pid']),
+                            ', parking' if g['ambient'] else '', a['k'] + 1, g['capacity'], plate or 'picked by the game'),
+                        'from': '', 'to': 'added', 'spot': o['spot'], 'property': fl.hexid(g['pid']), 'record': 'shared',
+                        'plate': plate, 'appName': name, 'words': len(sh['build']['parts']), 'rows': len(o['rows']),
+                        'experimental': True, 'tested': True})
+            continue
         so = a.get('standout')
         d = (so or (_police_build(mh, a.get('variant')) if a.get('police') else _donor(mh, a['edition']))) if a['mode'] == 'donor' else None
         rec = {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']), 'note': d['note']} if d else None
@@ -4163,9 +4267,61 @@ def _apply(b, req):
             log += [dict(x, what='completion', step=x.get('what')) if x.get('what') == 'compendium_vehicles' else x for x in clog]
             out, klog = checklist.apply(out, {'overall': 'recompute'})
             log += [dict(x, what='completion', step=x.get('what'), label='100% completion') for x in klog]
+    shared = [o for o in objects if (o.get('add') or {}).get('shared')]
+    if shared:
+        _verify_shared(out, shared)
     if req['autosave'] and len(out) > AUTOSAVE_MAX:     # app.py checks every Autosave edit by its slot; a caller that has no
         raise fl.FeatureError('autosave_too_big')       # slot says "autosave": true to get the same check here
     return out, log
+
+
+# ---------------------------------------------------------------- shared cars (SHARED CARS; vehicleshare.py)
+def _shared_rows(v, r):
+    """[(item, slot, equipped, quantity)] of the rows directly under a vehicle row, in GUID order, as a share has them."""
+    return [(c['item'] & M32, c['slot'] & M32, bool(c['eq']), c['qty']) for c in sorted(v['kids'].get(r['guid'], ()), key=lambda x: x['guid'])
+            if c['list'] == 1]
+
+
+def _same_shared(v, ctx, row, sh):
+    """True when a parked vehicle row is the shared car already: its model, preset, app name, rows, record words and
+    plate as the share would write them (so applying the same edit again changes nothing)."""
+    c = row['cols']
+    if row['item'] != MODELS[sh['model']]['item'] or c[V_PRESET] & M32 != sh['build']['preset'] or \
+            c[V_B3] & M32 != sh['n1'] or c[V_A5] & M32 != sh['n2'] or _shared_rows(v, row) != list(sh['rows']):
+        return False
+    entry = ctx['records'].get(c[V_KEY] & M32)
+    raw = _record_raw(entry) if entry else None
+    p = record_plate(raw) if raw else None
+    return bool(p) and p[2] == sh['plate'] and tuple(record_words(raw) or ()) == tuple(sh['build']['parts'])
+
+
+def _verify_shared(out, objects):
+    """Every shared car reads back from the written save as the share asked: one vehicle row under its new SaveKey, of
+    the model's item, at the spot planned, PARKED_BITS, no owner, the preset and app name of the share, exactly the
+    share's rows under it (item, slot, equipped, quantity, in order, nothing under them), and one garage-form record of
+    the model and spec with exactly the share's words (less the plate_text words when a plate was written) and plate."""
+    s = fl.Save(out)
+    v = _view(s.text(SEC_INV))
+    recs = fl.payload(s.text(SEC_VEH), SEC_VEH)[K_RECORDS]
+    for o in objects:
+        a, key = o['add'], o['key']
+        sh, mh = a['shared'], a['model']
+        rows = [r for r in v['vehicles'] if (r['cols'][V_KEY] & M32) == key]
+        hits = [x for x in recs if isinstance(x, dict) and isinstance(x.get(K_REC_ID), int) and x[K_REC_ID] & M32 == key]
+        if len(rows) != 1 or len(hits) != 1:
+            raise fl.FeatureError('verify_failed')
+        r, c = rows[0], rows[0]['cols']
+        raw = _record_raw(hits[0])
+        p = record_plate(raw) if raw else None
+        kids = sorted(v['kids'].get(r['guid'], ()), key=lambda x: x['guid'])
+        if r['item'] != MODELS[mh]['item'] or r['slot'] != SPOT[a['k']] or c[V_PARK] & M32 != SPOT[a['k']] or \
+                c[V_PROP] & M32 != a['garage']['pid'] or c[V_BITS] != PARKED_BITS or c[V_OWNER] != 0 or \
+                c[V_PRESET] & M32 != sh['build']['preset'] or c[V_B3] & M32 != sh['n1'] or c[V_A5] & M32 != sh['n2'] or \
+                any(k['list'] != 1 or v['kids'].get(k['guid']) for k in kids) or _shared_rows(v, r) != list(sh['rows']) or \
+                p is None or p[0] != 'garage' or p[2] != sh['plate'] or \
+                tuple(record_words(raw) or ()) != tuple(sh['build']['parts']) or \
+                struct.unpack_from('<II', raw, 16) != (sh['build']['spec'], mh):
+            raise fl.FeatureError('verify_failed')
 
 
 # ---------------------------------------------------------------- read
@@ -4180,7 +4336,11 @@ def read(b):
                                    'detail': UPGRADES[k]['detail']} for k in UPGRADE_ORDER],
                         'experimental': True, 'tested': True, 'why': UPGRADES_NOTE},
            'trunks': {'supported': 'the model\'s own size only', 'why': 'No game-written row gives a model another trunk size.'},
-           'plates': {'length': PLATE_LEN, 'half': PLATE_HALF, 'gap': PLATE_GAP, 'chars': PLATE_CHARS, 'donor': plate_text(DONOR_BYTES)}}
+           'plates': {'length': PLATE_LEN, 'half': PLATE_HALF, 'gap': PLATE_GAP, 'chars': PLATE_CHARS, 'donor': plate_text(DONOR_BYTES)},
+           # the phone app's name words (vehiclenames.py), in the game's order: the app name of a shared car is picked here
+           'appNames': [{'hash': fl.hexid(h), 'text': en, 'list': 'first' if label.startswith('VEH_NAME_') else 'last'}
+                        for label, h, en in vn.NAMES],
+           'share': {'experimental': True, 'tested': True}}
     out['standouts'] = []
     for (mh, preset), recipe in standout.offered():
         try:
@@ -4259,6 +4419,11 @@ def read(b):
             label = (model_label(police_of) if police_of in MODELS else gp.POLICE_ITEMS[r['item']]) + ' (police)' \
                 if police_of is not None else model_label(mh) if mh is not None else fl.hexid(r['item'])
             pvar = _police_variant(r, recs_list, rec_by_id)
+            # SHARED CARS: why a car can't be shared (vehicleshare.export refuses the same), None when it can
+            share_why = 'share_not_parked' if where != 'garage' or spot_id is None else \
+                'read_only' if ':ambient' in spot_id or modded else 'vehicle_active' if tracked else \
+                'share_no_record' if not (cars.get(r['guid']) or {}).get('key') else \
+                'model_held_back' if mh_inv in HELD_BACK else 'share_edition_car' if mh_inv in EDITIONS else None
             vehicles.append({'model': fl.hexid(mh) if mh is not None else None, 'item': fl.hexid(r['item']),
                              'label': label, 'where': where,
                              'storage': storage, 'guid': '%016x' % (r['guid'] & M64), 'tracked': tracked,
@@ -4308,7 +4473,11 @@ def read(b):
                              'siren': _siren_view(car_sirens.get(r['guid'])),
                              # OWNERS: a car in a garage spot whose registration is one the game writes there
                              'ownerEdit': bool(r['cols'][V_PROP]) and (r['cols'][V_PARK] & M32) in SPOT_INDEX
-                             and not r['cols'][V_IMPOUND] and ow in OWNER_LABEL})
+                             and not r['cols'][V_IMPOUND] and ow in OWNER_LABEL,
+                             # the phone app's name (NameOptions1/2, vehiclenames.py): the text and the two words
+                             'appName': vn.text(r['cols'][V_B3], r['cols'][V_A5]),
+                             'nameWords': [fl.hexid(r['cols'][V_B3] & M32), fl.hexid(r['cols'][V_A5] & M32)],
+                             'shareable': share_why is None, 'shareWhy': share_why})
             if mh is not None:
                 mod_models.add(mh)
         out['vehicles'] = vehicles
