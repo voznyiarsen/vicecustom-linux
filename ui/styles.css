@@ -3578,3 +3578,4 @@ details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); 
 .change-save .saves { margin-top: var(--sg-space-3); }
 .edit-nav .en-save .saved { white-space: nowrap; }
 @media (max-width: 600px) { .edit-nav .en-save .saved { display: none; } }
+.edit-local { margin: calc(-1 * var(--sg-space-4)) 0 var(--sg-space-7); }
