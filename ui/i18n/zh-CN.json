@@ -4758,5 +4758,10 @@
 "The Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} and Shrewsbury SMS-{3} now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-{4} and Hillinger Heathen added that way didn’t show up in the game.": "Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2}、Shrewsbury SMS-{3} 现在会像游戏出售时那样，带着枪店的标准套件和零件加入。以前的版本只给它们一个涂装，在 PS5 测试中，用这种方式加入的 Kozlov KVGA-{4} 和 Hillinger Heathen 没有出现在游戏里。",
 "An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.": "早前版本的 Save Garage 只用一个涂装、不带标准套件加入了它们。在 PS5 测试中，用这种方式加入的武器没有出现在游戏里。Save Garage 从不改动角色已有的武器，所以要得到它们，请在“之前的下载”中打开那次编辑之前的下载，在那里重新加入。",
 "Lucia: these guns may not show up in the game": "Lucia：这些武器可能不会在游戏中出现",
-"Jason: these guns may not show up in the game": "Jason：这些武器可能不会在游戏中出现"
+"Jason: these guns may not show up in the game": "Jason：这些武器可能不会在游戏中出现",
+"Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.": "在 PS5 上，加入的武器还不会出现在游戏的武器轮盘里。你已拥有武器的涂装、弹药和零件仍然有效。",
+"Everything: every finish and part": "全部：每种涂装和零件",
+"Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "加入角色没有的武器（它们还不会出现在游戏的武器轮盘里）：",
+"Each gun takes a few inventory slots, up to {0} in all.": "每把武器占用几个物品栏位，总共最多 {0} 个。",
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "添加角色还没有的武器，每把都带有游戏随购买的武器附送的套件和原厂部件。只提供 Save Garage 见过游戏写入其部件的武器，角色已有的东西一概不会改动。每把武器占用几个物品栏位，总共最多 {0} 个。"
 }

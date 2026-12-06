@@ -423,6 +423,7 @@
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
     preview: {}, compExp: {}, keep: (() => { try { return JSON.parse(localStorage.getItem(KEEP_KEY)) || {}; } catch { return {}; } })(), items: {}, catalog: null, garments: null, outfitArt: null,
+    gunsExp: null,
     wd: {who: 'lucia', sub: 'clothing', cat: 'tops', gearCat: 'weapons', q: '', gun: null, partKind: '', game: false, story: false, watch: false, view: 'grid', ofQ: '', ofFilter: 'all', ofOpen: {}, limit: 120},
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: null, target: null, replaceFor: null, open: {},
                      sub: 'mine', mineQ: '', garageKey: '', looseFilter: '', propFilter: 'all',
@@ -2447,6 +2448,20 @@
   const gunPicksOf = (g, who) => [...(Array.isArray(g?.[who]) ? g[who] : []),
     ...(Array.isArray(g?.experimental?.[who]) ? g.experimental[who] : []),
     ...(Array.isArray(g?.copy?.[who]) ? g.copy[who] : [])];
+  // the Guns tab's Experimental switch (1.53.0): a PS5 showed none of the guns Save Garage added in its weapon wheel, so
+  // anything that adds a gun row the character doesn't have (the lists, More guns, Copy guns, Everything's guns, and
+  // weapons in Wardrobe and gear) waits for it; kept in this browser, and on while the draft holds gun picks
+  const GUNS_EXP_KEY = 'sg-guns-experimental';
+  const GUNS_EXP_LINE = 'Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.';
+  function gunsExpSaved() {
+    if (S.gunsExp == null) { try { S.gunsExp = localStorage.getItem(GUNS_EXP_KEY) === '1'; } catch { S.gunsExp = false; } }
+    return S.gunsExp;
+  }
+  function gunsExpSet(on) {
+    S.gunsExp = on;
+    try { localStorage.setItem(GUNS_EXP_KEY, on ? '1' : '0'); } catch { /* this page only */ }
+  }
+  const gunsExpOn = file => gunsExpSaved() || (!!file && ['lucia', 'jason'].some(w => gunPicksOf(draftOf(file).guns, w).length > 0));
   // the armory switches (finishes, extra parts, discovery) are not picks of guns: variants/mods = {lucia: 'all', jason: 'all'}, discover and named = true
   const ARMORY = ['variants', 'mods', 'discover', 'named'];
   const armoryOn = (g, k) => k === 'variants' || k === 'mods' ? Object.keys(g?.[k] || {}).length > 0 : g?.[k] === true;
@@ -2785,10 +2800,14 @@
     const known = (G?.characters || []).flatMap(c => [...c.offered, ...c.owned, ...(c.experimental || []), ...(c.experimentalOwned || [])]);
     const amount = kind => known.find(g => g.name === `weaponspec_thrown_${kind}_default`)?.ammo;
     const amounts = [amount('grenade'), amount('bomb')].filter(x => x != null);
-    const head = `<div class="group guns"><div class="section-head"><h2>Guns</h2>${riskTag('tested')}
-        <p>Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: they show up in the loadout, as guns you buy do. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to ${nf.format(G?.itemMax ?? 5328)} in all.</p>
+    const expOn = gunsExpOn(s.file);
+    const head = `<div class="group guns"><div class="section-head"><h2>Guns</h2>${riskTag('experimental')}
+        <p>Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to ${nf.format(G?.itemMax ?? 5328)} in all.</p>
         <p>Guns come without ammo: buy some in the game, or pick some up, and refill it here next time.${amounts.length === 2 ? ` Grenades and sticky bombs come with ${nf.format(amounts[0])} and ${nf.format(amounts[1])}, as many as the game gave when they were bought.` : ''} A gun the compendium doesn’t list yet is added to it too, as the game does, which can raise STANDARD ISSUE WEAPONS and the 100% figure.</p></div>`;
     if (!G) return head + '<div class="callout">This part of the save can’t be read yet.</div></div>';
+    // 1.53.0: on a PS5 no added gun showed up in the weapon wheel, so adding a gun row is behind this switch (kept in this browser)
+    const expBar = `<div class="ga-exp-top guns-exp-top${expOn ? ' is-on' : ''}"><label class="toggle"><input type="checkbox" role="switch" id="guns-exp" data-guns-exp aria-describedby="guns-exp-help" ${expOn ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <strong>Experimental</strong></label>
+      <p class="note" id="guns-exp-help">${esc(GUNS_EXP_LINE)}</p></div>`;
     const rows = G.characters.map(c => {
       const picked = new Set(gunModeList(picks, 'verified', c.key));
       let help, ctl = '';
@@ -2855,7 +2874,8 @@
     const no = [...new Map(Object.values(G.notOffered || {}).flat().filter(g => !offered.has(g.id)).map(g => [g.id, g])).values()];
     const left = no.length ? `<p class="note">Can’t be added by recipe yet, because no game save shows their default parts:</p>
       <ul class="weapons">${no.map(g => gunTile(g)).join('')}</ul>` : '';
-    return head + `${finishOnly}<div class="fields">${rows}</div>${copySection}${expSection}${legendary}${armory}${left}</div>`;
+    const adds = expOn ? `<div class="fields">${rows}</div>${copySection}${expSection}` : '';
+    return head + expBar + `${finishOnly}${adds}${legendary}${armory}${expOn ? left : ''}</div>`;
   }
 
   // ---- legendary weapons: the reward and ex-con finishes (Little Friend W-10, Cursed Knife, ...) under a gun the
@@ -2907,7 +2927,7 @@
       ${sw('discover', 'Mark every weapon and finish as discovered', disc ? `${nf.format(disc.missing)} not yet in the compendium. Guns the compendium never lists are left out.` : 'Adds them to the weapons compendium.')}
       ${sw('named', 'Also the finishes only named in the game’s text', disc ? `${nf.format(sum('named'))} finishes no save has shown yet. Riskier: they have never been seen in a save.` : 'No save has shown them yet.')}
       <p class="note">${esc('Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.')}</p>
-      <div class="row"><button class="btn small" data-act="guns-complete">Everything: every gun, finish and part</button>
+      <div class="row"><button class="btn small" data-act="guns-complete">${esc(gunsExpOn(slotOf(S.slot)?.file) ? 'Everything: every gun, finish and part' : 'Everything: every finish and part')}</button>
         <button class="btn small quiet" data-act="guns-complete-clear">Clear these</button></div>`;
     return `<details class="plat-more guns-exp" data-keep="armory" ${S.keep.armory || armoryCount(picks) ? 'open' : ''}><summary><span class="pm-text"><span>Finishes, extra parts and discovery</span>${riskTag('experimental')}</span></summary>
         <div class="plat-more-body">${body}</div></details>`;
@@ -4404,7 +4424,10 @@
     const c = wdChar(file, who), code = who === 'jason' ? 'J' : 'L';
     if (!c || c.problem) return [];
     if (cat === 'gear') return gun ? wdGear(file, who, gun) : [];
-    if (cat === 'weapons') return (WDX.byCat.weapons || []).filter(e => !(e.id in (c.guns || {})) && !(c.ammoOnly || []).includes(e.id));
+    if (cat === 'weapons') {                                   // a new gun row: experimental (GUNS_EXP_LINE)
+      if (!wdExp() && !wdPicks(file, who).some(p => WDX.byId.get(p.item)?.k === 'weapon')) return [];
+      return (WDX.byCat.weapons || []).filter(e => !(e.id in (c.guns || {})) && !(c.ammoOnly || []).includes(e.id));
+    }
     return (WDX.byCat[cat] || []).filter(e => e.c.includes(code) && !c._have.has(e.id));
   }
   // a weapon variant: an edition, character or reward kit, not a gun's base kit. Most are only seen in edited saves, but
@@ -4564,7 +4587,8 @@
     const switcher = `<div class="wd-mode-bar" role="group" aria-label="Categories">
       <button type="button" class="ga-pill${mode === 'weapons' ? ' is-on' : ''}" data-act="wd-gearcat" data-cat="weapons" aria-pressed="${mode === 'weapons'}">${ic('gun')}<span>Weapons</span><span class="n" data-no-i18n>${wepP ? `<b>${nf.format(wepP)}</b> / ` : ''}${nf.format(wepN)}</span></button>
       <button type="button" class="ga-pill${mode === 'gear' ? ' is-on' : ''}" data-act="wd-gearcat" data-cat="gear" aria-pressed="${mode === 'gear'}">${ic('wrench')}<span>Weapon parts</span><span class="n" data-no-i18n>${gearP ? `<b>${nf.format(gearP)}</b> / ` : ''}${nf.format(gearN)}</span></button></div>`;
-    return `${switcher}<div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div>
+    const gunsNote = mode === 'weapons' && !wdExp() && !wepN ? `<div class="callout info wd-guns-exp"><p>${esc(GUNS_EXP_LINE)}</p><p>${esc(WD_EXP_GO)}</p></div>` : '';
+    return `${switcher}${gunsNote}<div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div>
       <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
   }
   function wdToolsStage(s, who) {
@@ -4911,7 +4935,8 @@
         <li><span>Save pieces marked “Not tested yet”, worn an untested way:</span> ${go('editor', 'Outfit editor')} <span>(Advanced options)</span></li>
         <li><span>Save untested ways of wearing a piece, and untested outfit names:</span> ${go('editor', 'Outfit editor')} <span>(Advanced options)</span></li>
         <li><span>Put on or take off an item by its code, untested places too:</span> ${go('tools', 'Tools & hair')}</li>
-        <li><span>More than one hairstyle in one edit:</span> ${go('clothing', 'Clothing & style')} <span>(Hair)</span></li></ul>` : ''}
+        <li><span>More than one hairstyle in one edit:</span> ${go('clothing', 'Clothing & style')} <span>(Hair)</span></li>
+        <li><span>Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):</span> ${go('weapons', 'Weapons & gear')}</li></ul>` : ''}
     </div>`;
   }
 
@@ -12699,8 +12724,9 @@
     if (a === 'guns-complete' || a === 'guns-complete-clear') {
       const s = slotOf(S.slot), d = draftOf(s.file), chars = S.detail[s.file]?.guns?.characters || [];
       for (const k of ARMORY) setArmory(d, k, a === 'guns-complete' && k !== 'named');
+      const addGuns = a === 'guns-complete-clear' || gunsExpOn(s.file);       // new gun rows only with the Experimental switch on
       for (const c of chars) {
-        if (c.problem) continue;
+        if (c.problem || !addGuns) continue;
         setGunPick(d, 'verified', c.key, a === 'guns-complete' ? (c.offered || []).map(g => g.id) : []);
         setGunPick(d, 'experimental', c.key, a === 'guns-complete' ? (c.experimental || []).map(g => g.id) : []);
         if (a === 'guns-complete') setGunPick(d, 'copy', c.key, []);
@@ -13375,6 +13401,12 @@
     if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays
     if (el.dataset.shStyle !== undefined || el.dataset.shColour !== undefined || el.dataset.shRepair !== undefined) onStoryHair(el);   // Story hairstyles (Lucia)
     if (el.dataset.tt !== undefined) onTattoo(el);   // Tattoos the parlours no longer sell (Jason)
+    if (el.dataset.gunsExp !== undefined) {        // the Guns tab's Experimental switch (this browser): adding guns
+      gunsExpSet(el.checked);
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      $('[data-guns-exp]')?.focus();
+      return;
+    }
     if (el.dataset.wdExp !== undefined) {          // Experimental options (this browser): show the wardrobe's unconfirmed options
       S.wd.exp = el.checked;
       try { localStorage.setItem(WD_EXP, el.checked ? '1' : '0'); } catch { /* this page only */ }

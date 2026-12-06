@@ -4755,5 +4755,10 @@
 "The Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2} and Shrewsbury SMS-{3} now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish, and in a PS5 test the Kozlov KVGA-{4} and Hillinger Heathen added that way didn’t show up in the game.": "Kozlov KVGA-{0}, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot {1}, Fairview FF-{2}, Shrewsbury SMS-{3}는 이제 게임에서 파는 것처럼 총포상의 기본 키트와 부품을 갖춰 추가돼요. 이전 버전은 피니시만 붙였고, PS5 테스트에서 그렇게 추가한 Kozlov KVGA-{4}와 Hillinger Heathen은 게임에 나타나지 않았어요.",
 "An earlier version of Save Garage added them with only a finish and no standard kit. In a PS5 test, guns added that way didn’t show up in the game. Save Garage never changes a gun a character already has, so to get them, open a download from before that edit under Earlier downloads and add them again there.": "이전 버전의 Save Garage가 이 무기들을 기본 키트 없이 피니시만으로 추가했어요. PS5 테스트에서 그렇게 추가한 무기는 게임에 나타나지 않았어요. Save Garage는 캐릭터가 이미 가진 무기를 절대 바꾸지 않으니, 받으려면 이전 다운로드에서 그 편집 전의 다운로드를 열어 거기서 다시 추가하세요.",
 "Lucia: these guns may not show up in the game": "Lucia: 이 무기들은 게임에 나타나지 않을 수 있어요",
-"Jason: these guns may not show up in the game": "Jason: 이 무기들은 게임에 나타나지 않을 수 있어요"
+"Jason: these guns may not show up in the game": "Jason: 이 무기들은 게임에 나타나지 않을 수 있어요",
+"Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.": "추가한 무기는 PS5에서 아직 게임의 무기 휠에 나타나지 않아요. 이미 가진 무기의 피니시, 탄약, 부품은 그대로 작동해요.",
+"Everything: every finish and part": "전부: 모든 피니시와 부품",
+"Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):": "캐릭터에게 없는 무기 추가 (아직 게임의 무기 휠에 나타나지 않아요):",
+"Each gun takes a few inventory slots, up to {0} in all.": "무기마다 인벤토리 칸을 몇 개씩 쓰고, 모두 합쳐 {0}칸까지 쓸 수 있어요.",
+"Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to {0} in all.": "캐릭터에게 아직 없는 무기를 추가해요. 무기마다 게임이 구매한 무기에 주는 키트와 기본 부품이 함께 들어가요. 게임이 부품을 기록하는 것을 Save Garage가 확인한 무기만 보여 주고, 캐릭터가 이미 가진 것은 전혀 바꾸지 않아요. 무기마다 인벤토리 칸을 몇 개씩 쓰고, 모두 합쳐 {0}칸까지 쓸 수 있어요."
 }
