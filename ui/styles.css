@@ -3579,3 +3579,164 @@ details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); 
 .edit-nav .en-save .saved { white-space: nowrap; }
 @media (max-width: 600px) { .edit-nav .en-save .saved { display: none; } }
 .edit-local { margin: calc(-1 * var(--sg-space-4)) 0 var(--sg-space-7); }
+
+/* ==========================================================================================================================
+   1.53.0 redesign, inside the Garage tab (ga3-). One sentence and numbered steps on each sub-tab, a garage picker, cars as
+   cards of one size with one main button, free spots as small tiles, before and after for waiting changes, and one
+   "what is wrong, how to fix it" note (ga3-problem; TODO(pb-problem-card): the shared pb- card replaces it after the merge).
+   ========================================================================================================================== */
+.ga3-lead { display: grid; gap: var(--sg-space-3); padding: var(--sg-space-4) var(--sg-space-5); border-radius: var(--sg-radius-lg, var(--sg-radius-md));
+  background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); }
+.ga3-lead-t { margin: 0; font-size: 1.06rem; font-weight: 600; line-height: 1.4; color: var(--sg-text-1); max-width: 60ch; }
+.ga3-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; counter-reset: none; }
+.ga3-steps li { display: inline-flex; align-items: center; gap: .55rem; color: var(--sg-text-2); font-size: var(--sg-text-small); line-height: 1.3; }
+.ga3-step-n { display: inline-grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  border: 1px solid var(--sg-line-2); background: var(--sg-surface-sunken); color: var(--sg-text-2); font-weight: 700; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.ga3-step-n .icon { width: .9rem; height: .9rem; }
+.ga3-steps li.is-now { color: var(--sg-text-1); font-weight: 650; }
+.ga3-steps li.is-now .ga3-step-n { border-color: transparent; background: var(--sg-sunset); color: var(--sg-text-on-accent); }
+.ga3-steps li.is-done .ga3-step-n { border-color: rgb(53 194 109 / .55); color: var(--sg-sign-green-text); }
+
+/* the step headings inside a sub-tab: "1 Pick a garage", "2 Pick a car, or a free spot" */
+.ga3-h { display: flex; align-items: center; gap: .6rem; margin: var(--sg-space-2) 0 0; font: var(--sg-display-weight) calc(var(--sg-display-scale) * 1.08rem)/1.2 var(--sg-font-display); color: var(--sg-text-1); }
+.ga3-h-n { display: inline-grid; place-items: center; flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--sg-surface-3, var(--sg-surface-2));
+  color: var(--sg-text-1); font: 700 .82rem/1 var(--sg-font-text); }
+.ga-own > .ga3-h { margin-bottom: var(--sg-space-3); }
+
+/* step 1: the garage picker, cards of one size */
+.ga3-gpick { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: var(--sg-space-3); }
+.ga3-gpick > li { display: grid; min-width: 0; }
+.ga3-gcard { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: .8rem; width: 100%; min-height: 4.5rem; padding: .55rem .8rem .55rem .55rem;
+  border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-1); background: var(--sg-surface-1); color: var(--sg-text-1);
+  font: inherit; text-align: start; cursor: pointer; transition: border-color var(--sg-dur-fast) var(--sg-ease-out), background-color var(--sg-dur-fast) var(--sg-ease-out); }
+.ga3-gcard.is-new { border-style: dashed; border-color: rgb(251 210 107 / .5); }
+.ga3-gcard[aria-pressed="true"] { border-color: rgb(253 93 98 / .7); background: linear-gradient(180deg, rgb(250 40 137 / .14), rgb(253 93 98 / .06)), var(--sg-surface-2);
+  box-shadow: 0 0 0 1px rgb(253 93 98 / .35); }
+@media (hover: hover) and (pointer: fine) { .ga3-gcard:not([aria-pressed="true"]):hover { border-color: rgb(255 255 255 / .3); background: var(--sg-surface-2); } }
+.ga3-gcard:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.ga3-gcard-pic { display: grid; place-items: center; width: 4.5rem; aspect-ratio: 16 / 10; border-radius: var(--sg-radius-sm); overflow: hidden; background: var(--sg-night-950, #09081b); color: var(--sg-text-3); }
+.ga3-gcard-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ga3-gcard-pic .icon { width: 1.4rem; height: 1.4rem; opacity: .7; }
+.ga3-gcard-txt { display: grid; gap: .22rem; min-width: 0; }
+.ga3-gcard-t { font-weight: 700; font-size: var(--sg-text-small); line-height: 1.25; overflow-wrap: anywhere; }
+.ga3-gcard-t .ga-pn, .ga3-gcard-t .nm { font: inherit; color: inherit; margin: 0; }
+.ga3-gcard-sub { font-size: var(--sg-text-label); color: var(--sg-text-3); }
+.ga3-gcard-bar { height: 4px; max-width: 9rem; }
+.ga3-wait { justify-self: start; display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .5rem; border-radius: var(--sg-radius-pill);
+  background: rgb(251 210 107 / .14); border: 1px solid rgb(251 210 107 / .45); color: var(--sg-text-projected); font-size: .72rem; font-weight: 700; }
+.ga3-wait::before { content: ""; width: .42rem; height: .42rem; border-radius: 50%; background: var(--sg-sun-gold); }
+
+/* step 2: a garage, its cars, then its free spots */
+.ga3-gsec { gap: var(--sg-space-4); padding: var(--sg-space-5); }
+.ga3-gsec .ga-gsec-head { padding-bottom: var(--sg-space-2); }
+.ga3-cars { grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: var(--sg-space-4); }
+.ga3-car .ga-vcard-body { gap: .7rem; padding: .85rem .95rem .95rem; }
+.ga3-car .ga-vcard-title .nm { font-size: 1.06rem; }
+.ga3-car .ga-vcard-sub { font-size: var(--sg-text-label); color: var(--sg-text-3); }
+.ga3-car .ga-vcard-sub .ga-pn { color: inherit; font: inherit; }
+.ga3-car .ga-vcard-title > .wd-3d-link { justify-self: start; margin: .2rem 0 0; }
+.ga3-car .ga-car-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.ga3-car .ga-car-acts { border-top: 0; padding-top: 0; margin-top: .1rem; }
+.ga3-acts .ga-cust-btn { flex: 1 1 100%; min-height: 2.75rem; justify-content: center; gap: .5rem; font-weight: 650; }
+.ga3-acts .ga-cust-btn.has-edits { border-color: rgb(251 210 107 / .6); }
+.ga3-acts .ga-cust-btn .ga-cust-n { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .35rem; border-radius: var(--sg-radius-pill);
+  background: var(--sg-sun-gold); color: var(--sg-sunset-ink); font-size: .74rem; font-weight: 800; }
+.ga3-car.is-loose .ga3-acts .btn { flex: 1 1 auto; }
+.ga3-car .ga-car-acts > .btn:only-child { flex: 1 1 100%; min-height: 2.75rem; }
+
+/* before and after of a car's waiting changes */
+.ga3-diff { display: grid; gap: .3rem; margin: 0; padding: .55rem .7rem; border-radius: var(--sg-radius-sm);
+  background: rgb(251 210 107 / .07); border: 1px solid rgb(251 210 107 / .3); }
+.ga3-diff > div { display: grid; grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr); gap: .5rem; align-items: center; }
+.ga3-diff dt { font-size: var(--sg-text-label); font-weight: 650; color: var(--sg-text-3); }
+.ga3-diff dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .4rem; font-size: var(--sg-text-small); }
+.ga3-diff dd > .icon, .ga3-slot-diff > .icon { width: .85rem; height: .85rem; color: var(--sg-sun-gold); flex: none; }
+.ga3-was { color: var(--sg-text-3); text-decoration: line-through; text-decoration-color: rgb(255 255 255 / .35); }
+.ga3-was .ga-mini-plate { opacity: .7; }
+.ga3-now { color: var(--sg-text-projected); font-weight: 650; }
+.ga3-slot-diff { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .1rem 0 0; font-size: var(--sg-text-label); }
+
+/* the free spots: small tiles, the whole tile one button */
+.ga3-frees { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: var(--sg-space-3); }
+.ga3-free.ga-vcard { border-style: dashed; box-shadow: none; }
+.ga3-free-btn { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: .65rem; row-gap: .1rem;
+  width: 100%; min-height: 3.75rem; padding: .6rem .8rem; border: 0; background: transparent; color: var(--sg-text-2); font: inherit; text-align: start; }
+button.ga3-free-btn { cursor: pointer; }
+.ga3-free-btn .ga-spot-badge { position: static; grid-column: 2; grid-row: 2; justify-self: start; padding: 0; border: 0; background: none; backdrop-filter: none;
+  color: var(--sg-text-3); font-size: .72rem; font-weight: 600; letter-spacing: 0; }
+.ga3-free-ic { grid-row: 1 / span 2; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: rgb(255 255 255 / .05); color: var(--sg-text-2); }
+.ga3-free-ic .icon { width: 1.05rem; height: 1.05rem; }
+.ga3-free-t { grid-column: 2; font-weight: 650; font-size: var(--sg-text-small); color: var(--sg-text-1); }
+.ga3-free-btn .ga-free-note { grid-column: 1 / -1; margin-top: .2rem; color: var(--sg-text-3); font-size: .72rem; }
+.ga3-free.is-locked .ga3-free-t { color: var(--sg-text-3); }
+.ga3-free.is-taken-slot .ga3-free-btn { grid-template-columns: minmax(0, 1fr); }
+.ga3-free.is-taken-slot .ga3-free-t, .ga3-free.is-taken-slot .ga-spot-badge { grid-column: 1; }
+@media (hover: hover) and (pointer: fine) {
+  button.ga3-free-btn:not(:disabled):hover { background: rgb(255 255 255 / .04); }
+  button.ga3-free-btn:not(:disabled):hover .ga3-free-ic { background: rgb(253 93 98 / .18); color: var(--sg-flamingo); }
+}
+button.ga3-free-btn:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: -2px; border-radius: inherit; }
+button.ga3-free-btn:disabled { opacity: .5; cursor: not-allowed; }
+.ga3-free.is-target { border-style: solid; }
+.ga3-free.is-target .ga3-free-ic { background: rgb(70 222 214 / .18); color: var(--sg-lagoon); }
+.ga3-free.is-target .ga3-free-t { color: var(--sg-lagoon); }
+.ga3-full { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: 0; color: var(--sg-text-3); font-size: var(--sg-text-small); }
+.ga3-full .icon { width: 1rem; height: 1rem; flex: none; }
+
+/* a car's panel (Change this car): more room, and the other actions at the end */
+.ga3-car.is-open .ga-mod-panel { display: grid; gap: var(--sg-space-4); }
+.ga3-more .ga-car-acts { display: flex; flex-wrap: wrap; gap: .5rem; border: 0; padding: 0; margin: 0; }
+.ga3-more .ga-car-acts .btn { flex: 0 1 auto; min-height: 2.5rem; }
+
+/* what is wrong and how to fix it */
+.ga3-problem { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem .7rem; align-items: start; padding: .8rem 1rem; border-radius: var(--sg-radius-md);
+  background: rgb(255 148 60 / .08); border: 1px solid rgb(255 148 60 / .42); color: var(--sg-text-1); }
+.ga3-problem > .icon { width: 1.15rem; height: 1.15rem; margin-top: .12rem; color: var(--sg-tangerine); }
+.ga3-problem-txt { display: grid; gap: .3rem; min-width: 0; }
+.ga3-problem-what { margin: 0; font-weight: 600; line-height: 1.45; }
+.ga3-problem-fix { margin: 0; color: var(--sg-text-2); line-height: 1.45; }
+.ga3-problem-fix b { color: var(--sg-text-1); }
+.ga3-problem-act { grid-column: 2; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+.ga3-fix-line { font-size: var(--sg-text-small); }
+.ga-ed-act .ga3-problem { grid-column: 1 / -1; }
+
+/* the Mod shop's parts by where they sit on the car */
+.ga3-pgroup { padding-top: var(--sg-space-2); }
+.ga3-pgroup-h { display: flex; align-items: center; gap: .45rem; margin: 0 0 .5rem; font-size: var(--sg-text-small); font-weight: 700; color: var(--sg-text-2); }
+.ga3-pgroup-h .icon { width: .95rem; height: .95rem; color: var(--sg-text-3); }
+.ge-card .ga3-wait { margin-top: .2rem; }
+.ga3-details { margin-top: var(--sg-space-3); }
+
+@media (max-width: 600px) {
+  .ga3-lead { padding: var(--sg-space-4); }
+  .ga3-steps { display: grid; gap: .5rem; }
+  .ga3-gpick { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .ga3-gcard { min-height: 4rem; }
+  .ga3-gsec { padding: var(--sg-space-4) var(--sg-space-3); }
+  .ga3-frees { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ga3-free-btn { min-height: 3.5rem; padding: .55rem .6rem; column-gap: .5rem; }
+  .ga3-diff > div { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+  .ga3-problem { padding: .75rem .8rem; }
+  .ga3-problem-act { grid-column: 1 / -1; }
+  .ga3-problem-act .btn { flex: 1 1 100%; min-height: 2.75rem; }
+  .ga3-more .ga-car-acts .btn { flex: 1 1 calc(50% - .5rem); min-height: 2.75rem; }
+  .ga-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .ga-hud .ga-stat { padding: .6rem .7rem; }
+}
+/* all garages at once: the garages side by side on a wide screen, the cars at one card size */
+@media (min-width: 1100px) {
+  #ga-mine-body { grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); align-items: start; }
+  #ga-mine-body > :not(.ga3-gsec) { grid-column: 1 / -1; }
+  #ga-mine-body > .ga3-gsec:has(.ga-vcard.is-open) { grid-column: 1 / -1; }
+}
+.ga3-cars { grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 18.5rem)); }
+@media (max-width: 600px) { .ga3-cars { grid-template-columns: minmax(0, 1fr); } }
+.ga3-car.is-open .ga-vcard-media { aspect-ratio: auto; min-height: 9rem; }
+.ga3-car .ga-mod-note { font-size: var(--sg-text-small); color: var(--sg-text-3); }
+.ga3-more .btn.quiet { --_bd: var(--sg-line-2); --_fg: var(--sg-text-1); padding-inline: .9rem; }
+.ga3-car:not(.is-open) .ga3-diff > div { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+.ga3-gcard { height: 100%; }
+.ga3-full { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+.ga3-full .icon { margin-top: .15rem; }
+.ge-sec.ga3-pgroup { border: 0; margin: 0; padding: .35rem 0 0; }
+.ga3-pgroup + .ga3-pgroup { border-top: 1px dashed var(--sg-line-1); padding-top: .6rem; margin-top: .35rem; }

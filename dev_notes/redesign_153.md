@@ -69,3 +69,19 @@ focus ring `--sg-focus` 2px with offset on every control, 44px touch targets on 
 
 Engine behaviour, data flows and wording of game names; the gun, weight and watch fixes (engine/guns.py, levels.py,
 gangops) and the PR branches (garage, plates, standouts, cloud re-pack) land separately.
+
+## Inside the Garage tab (branch rd3-garage)
+
+Presentation only; every id, data-act, keep-key and engine call stays. New CSS is the `ga3-` block at the end of
+styles.css; new texts come from dev_scratch/i18n/delta_153_garage.py.
+
+- Each sub-tab opens with one sentence and numbered steps (`GA3_LEAD`); Your garages marks the step the player is on.
+- Your garages: 1 Pick a garage (cards with the first car's picture, how full it is, changes waiting; All garages and
+  Not in a garage are cards too, still `data-act="ga-gfilter"`), 2 Pick a car or a free spot. A car is a card of one
+  size with one main button, Change this car (the old Customize, `data-act="ga-customize"`), which opens its panel:
+  upgrades, plate, light bar, owner, other parts, then More for this car (Mod shop, Remove tracker, Replace, Remove).
+  Free spots are small tiles after the cars. Waiting changes show as before and after (`ga3Diff`).
+- Mod shop: parts grouped by where they sit on the car (`GE_GROUPS`), what the car has now and what it will have by
+  name, the hashes only under Show details.
+- Refusals say what is wrong and how to fix it (`ga3Problem`; `gaBlockNote` writes the same markup inline because the
+  tests run it under Node). TODO(pb-problem-card): render both through the shared pb- problem card after the merge.

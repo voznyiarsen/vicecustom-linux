@@ -216,7 +216,7 @@ class Standout(unittest.TestCase):
             'This version adds them the same way but without a tracker, which a PS5 has not shown yet.',
             'Photos by DKSus17.',
             'Standout vehicles are added only with Experimental on.',
-            'Turn it on under Garages and properties to add them.',
+            'Turn on Experimental at the top of this tab.',
             'No free spot in a garage you own.',
             'Search standout vehicles',
             'No garage with a free spot',
