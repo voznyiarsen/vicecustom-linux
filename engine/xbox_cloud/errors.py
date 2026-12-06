@@ -17,10 +17,14 @@ class CodedError(ToolError):
         self.code, self.detail = code, detail
 
 
-# Reasons the broker script itself throws (native_storage_broker.ps1 copies only these into its state file).
+# Reasons the broker script itself throws (native_storage_broker.ps1 copies only these into its state file). A script's
+# own throw is a RuntimeException, whose HRESULT is always 0x80131501 (COR_E_SYSTEM): the reason says what happened.
+# "Native server profile verification failed" means an account IS signed in and the Xbox app signed the request, but
+# Xbox Live answered the profile check with something other than 200 (#160, 1.52.0); it was xbox_signed_out before
+# 1.53.0, which told people who were signed in to sign in.
 BROKER_REASONS = {
     'No Xbox app account is signed in': 'xbox_signed_out',
-    'Native server profile verification failed': 'xbox_signed_out',
+    'Native server profile verification failed': 'xbox_profile_check_failed',
     'Selected Xbox app account mismatch': 'xbox_account_changed',
     'Native profile identity mismatch': 'xbox_account_changed',
     'Native authentication timed out': 'xbox_broker_timeout',
@@ -41,6 +45,14 @@ CHANGED = ('Cloud save changed since download', 'Concurrent cloud modification',
 def broker_init(state):
     """The code for a broker that wrote an error into its state file instead of becoming ready."""
     reason = str(state.get('reason') or '')
+    if reason == 'Native server profile verification failed':
+        # the broker already asked again after a pause; a busy or broken service says so (profileStatus, 1.53.0)
+        try:
+            status = int(state.get('profileStatus'))
+        except (TypeError, ValueError):
+            status = 0
+        if status == 429 or 500 <= status <= 599:
+            return 'xbox_service_busy'
     if reason in BROKER_REASONS:
         return BROKER_REASONS[reason]
     kind = str(state.get('errorType') or '').rsplit('.', 1)[-1]
@@ -49,7 +61,36 @@ def broker_init(state):
         return 'xbox_gaming_services'
     if hresult in SIGNED_OUT_HRESULTS:
         return 'xbox_signed_out'
+    if state.get('stage') == 'ProfileCheck':
+        # the profile check's own request failed: signing it (the Xbox app's sign-in) or sending it (the network)
+        if state.get('requestStage') == 'GetNativeCredentials':
+            return 'xbox_signin_expired'
+        if state.get('requestStage') == 'HttpSend':
+            return 'xbox_network'
     return 'xbox_broker_failed'
+
+
+def broker_detail(state):
+    """The job log's line for a broker that failed to start: what it threw, and how far it got (1.53.0, #160)."""
+    parts = [str(state.get('hresult')), str(state.get('errorType'))]
+    if state.get('reason'):
+        parts.append(str(state['reason']))
+    if state.get('profileStatus') is not None:
+        parts.append('HTTP ' + str(state['profileStatus']))
+    if state.get('profileXErr'):
+        parts.append('x-err ' + str(state['profileXErr']))
+    if state.get('profileAttempts'):
+        parts.append('tries ' + str(state['profileAttempts']) + (' (new token)' if state.get('forceRefresh') else ''))
+    where = [str(state['stage'])] if state.get('stage') else []
+    if state.get('requestStage') and not state.get('reason'):
+        where.append(str(state['requestStage']))
+    if state.get('errorLine'):
+        where.append('line ' + str(state['errorLine']))
+    if where:
+        parts.append(' '.join(where))
+    if state.get('languageMode') and state['languageMode'] != 'FullLanguage':
+        parts.append('PowerShell ' + str(state['languageMode']))    # a PC policy (AppLocker, WDAC) limits scripts
+    return 'Native broker initialization failed: ' + ' / '.join(parts)
 
 
 def from_status(status):
