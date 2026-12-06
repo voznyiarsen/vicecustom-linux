@@ -29,6 +29,10 @@ The whole app state, polled about once a second by the UI.
   "network": {"ok": true, "proxy": false} | null,     // set after POST /api/network
   "reuseSummary": {"localGroup": true, "sourceDate": "20261128-120000", "decrypted": 1, "total": 2} | null,   // see Download reuse
   "hasSession": true,                                 // a save has been downloaded
+  "titleCopy": {"title": "PPSA01547", "region": "europe", "several": false} | null,   // the open download's GTA VI copy:
+                                                      // region from the PS5's catalogue (americas, europe, japan, asia,
+                                                      // korea) or null when not known; several: GTA VI saves under
+                                                      // more than one title ID on that PS5 (issue #159)
   "readyToUpload": false,                             // edits are saved and waiting to be sent
   "selectionId": "5f2c0e9a71b84d3c6a0e1f27",          // what is open: see Saves on this computer (absent before anything is)
   "localEdit": false,                                 // a decrypted file is open on its own (absent until one has been)
@@ -228,6 +232,11 @@ offered refuses with `not_offered`.
 `"legendaryWorking": false`, every character's `legendary` list is empty (`legendaryOwned` still lists the found ones),
 `"all"` adds nothing and a kit named by id refuses with `not_offered`, until a game-written save shows what else the game
 writes for a picked-up ex-con weapon.
+
+`"addWorking": false` (1.53.0): in a PS5 test no gun Save Garage added (a weapons-list row the character didn't have:
+the offered list, More guns, Copy guns, the guns of `complete`, a weapon in the Wardrobe and gear edit) showed up in the
+game's weapon wheel. The edits still write them; the page puts them behind an Experimental switch. Ammo, finishes and
+parts for guns a character already has are not affected.
 
 Each character also has `finishOnly` (1.53.0): guns it holds that the gun shop sells with a standard kit but that hold
 only other kits, the way the More guns list added the Kozlov KVGA-12, Hillinger Heathen, Girardi ES18, Scorpio Akulus,
@@ -811,7 +820,7 @@ World tab sets the levels in it).
 | `/api/pair/forget` | none | Removes the saved pairing for the selected console and firmware and returns the updated state |
 | `/api/download` | optional `{"reuse": true}` | Downloads, backs up and decrypts the GTA VI saves (`reuse`: see [Download reuse](#download-reuse)) |
 | `/api/retry-decrypt` | none | Retries GarlicSaves decryption on the latest restorable download for the selected PS5 that still has undecrypted story saves (matching the account recorded in `download-entry.txt`), without reconnecting to the PS5. Refused with `no_pending_download` when none is waiting |
-| `/api/choose-account` | `{"owner": "<account id>"}` | Answers the download's question when several PS5 accounts have a GTA VI save: while the job's stage is `choose_account`, `job.accounts` lists `{id, name, saves}` and only those ids are accepted |
+| `/api/choose-account` | `{"owner": "<account id>", "title": "<title id>"}` | Answers the download's question when the PS5 has more than one GTA VI save folder (several accounts, or one account with GTA VI from two store regions, issue #159): while the job's stage is `choose_account`, `job.accounts` lists one `{id, name, title, region, savedAt}` per account and title ID (`region` as in `state.titleCopy`, `savedAt` when the PS5 last wrote that folder or `null`) and only those pairs are accepted. `title` may be left out when that account has one. Only that one save folder is downloaded, edited and sent back |
 | `/api/stunt-edits` | `{"file": "…", "groups": ["jumps", "base", "bridges"], "options": {"challenges": true, "basePar": true}}` | The stat edits that mark those stunt types found and completed, for the page to add to `stats`. When every stunt of a kind is done, the county counters of Progress > Stunts too (stunt jumps 55 / 17 / 13 / 16 / 29 and under-the-bridge flights 67 / 35 / 32 / 17 / 51 for Vice-Dale, Mariana, Leonard, Lummox and Kelly). `options`, each off unless `true` and not on the page yet: `challenges` (stunt jumps done with their challenge: `completionstate` 3, `stuntjumpchallengescompleted.stuntjumps` and, once all 130 are, its county rows; as the game writes them, not tested on a PS5 through this code) and `basePar` (experimental: base jumps under par time, `completionstate` 3, `partimecompleted` and `partimescompleted.basejumps`; no base jump played in the owner's saves). No best-run times or distances are written. Another key or a value that isn't a boolean is dropped |
 | `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}, "items": {...}, "garage": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns`, `items` and `garage` among them). Garage cars a compendium doesn't list yet are added to it, which can move the figure |
 | `/api/cloud-fix` | `{"files": ["sdimg_…", …], "selectionId": "…"}` | Check my saves for cloud problems (1.51.0): re-packs the named saves of the open download, each one the check (`GET /api/cloud-check`) flags and can fix, for PS Plus cloud (CE-100028-1). Each is encrypted again from its decrypted folder with its save file unchanged, through the send-back's own steps (room to stay packed, 1.49.0; param.sfo declaring the image, 1.50.0), and is then ready to send back like an edit (`readyToUpload`, its `changes` one line, "Re-packed for PS Plus cloud"). A job: `{"job": id}`, stages `repacking`, `encrypting`, `importing`, `ready_to_upload`. Refused with `cloud_not_fixable`, before anything is encrypted, when a save isn't flagged, is already edited or re-packed, or has a problem a re-pack can't fix; `selection_changed` for another download |

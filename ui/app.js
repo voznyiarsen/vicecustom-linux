@@ -749,6 +749,7 @@
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, trophies: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
     preview: {}, compExp: {}, keep: (() => { try { return JSON.parse(localStorage.getItem(KEEP_KEY)) || {}; } catch { return {}; } })(), items: {}, catalog: null, garments: null, outfitArt: null,
+    gunsExp: null,
     wd: {who: 'lucia', sub: 'clothing', cat: 'tops', gearCat: 'weapons', q: '', gun: null, partKind: '', game: false, story: false, watch: false, view: 'grid', ofQ: '', ofFilter: 'all', ofOpen: {}, limit: 120},
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: null, target: null, replaceFor: null, open: {},
                      sub: 'mine', mineQ: '', garageKey: '', looseFilter: '', propFilter: 'all',
@@ -2353,6 +2354,22 @@
   new MutationObserver(() => { for (const el of $$('[data-saved]')) el.innerHTML = savedBody(el.dataset.saved, el.hasAttribute('data-newest')); })
     .observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
 
+  // GTA VI copies (issue #159): a PS5 with the game from two store regions has a save folder for each title ID. The
+  // region is the one the engine read from the PS5's catalogue (engine/gtatitles.py); without one only the title ID shows.
+  const REGION = {americas: 'Americas', europe: 'Europe and Australia', japan: 'Japan', asia: 'Asia', korea: 'Korea'};
+  const gtaCopy = (title, region) => `<span class="gta-copy"><span data-no-i18n>GTA VI</span><span>${esc(REGION[region] || 'Region not known')}</span>`
+    + `<span class="tid" data-no-i18n>${esc(title || '')}</span></span>`;
+  // The download's question when several PS5 accounts, or one account's two GTA VI copies, have a save: one button for
+  // each account and copy, with the copy and when it was last saved when the PS5 has more than one copy.
+  function accountPicker(accounts) {
+    const several = new Set(accounts.map(a => a.title)).size > 1;
+    return `<div class="accounts"><strong>${several ? 'Which account and copy of GTA VI do you want to edit?' : 'Which account’s save do you want to edit?'}</strong>
+      <div class="row">${accounts.map(a => `<button class="btn primary acct" data-act="choose-account" data-owner="${esc(a.id)}"${a.title ? ` data-title="${esc(a.title)}"` : ''}>${ic('user')}<span class="acct-text"><span class="acct-name" data-no-i18n>${esc(a.name)}</span>
+        ${several ? gtaCopy(a.title, a.region) + saved(a.savedAt) : ''}</span></button>`).join('')}</div>
+      <div class="detail">${several ? 'This PS5 has GTA VI from more than one PlayStation Store region, and each copy keeps its own saves. The edited saves go back to the copy they came from.'
+        : 'These accounts each have a GTA VI save on this PS5.'}</div></div>`;
+  }
+
   // Save Garage's backup service (state.backupService): official builds only. When GarlicSaves can't decrypt, encrypt
   // or re-sign a save, or is slow to start the job (1.51.0: 15 s queued while the relay is free), savegarage.dev's relay
   // does it too on the maintainer's console, and the first good result is used. On by default; saved in config.json.
@@ -2605,6 +2622,7 @@
         <div class="sh-meta">${slotTag(s)}${saved(s.savedAt, newest)}${s.modified && !st.localEdit ? '<span class="m">Edited</span>' : ''}</div>
         <h1 id="save-h" data-no-i18n>${esc(missionName(s))}</h1>
         ${home ? `${st.user?.name ? `<p>PS5 account: <strong>${esc(st.user.name)}</strong></p>` : ''}
+        ${st.titleCopy?.several ? `<p>Game copy: <strong>${gtaCopy(st.titleCopy.title, st.titleCopy.region)}</strong></p>` : ''}
         <p>${moneySummary(s) || 'No money balances in this save'}.${overallOf(s) != null ? ` 100% completion: <strong>${nf2.format(overallOf(s))}%</strong>${afterOf(s) != null ? `, <strong class="gold">${nf2.format(afterOf(s))}%</strong> after your edits` : ''}.` : ''}${isAuto(s) ? ' Continue in the game loads this save.' : ''}${s.modified && !st.localEdit ? ' This save has edits waiting to be sent.' : ''}</p>` : ''}</section>`;
     // the Autosave, said plainly where it is chosen: edits to it were the ones players lost (1.52.0), a manual save keeps them
     const autoNote = isAuto(s) && !st.localEdit && home ? `<div class="callout autosave-head" role="note"><strong>This is the Autosave.</strong>
@@ -2883,6 +2901,20 @@
   const gunPicksOf = (g, who) => [...(Array.isArray(g?.[who]) ? g[who] : []),
     ...(Array.isArray(g?.experimental?.[who]) ? g.experimental[who] : []),
     ...(Array.isArray(g?.copy?.[who]) ? g.copy[who] : [])];
+  // the Guns tab's Experimental switch (1.53.0): a PS5 showed none of the guns Save Garage added in its weapon wheel, so
+  // anything that adds a gun row the character doesn't have (the lists, More guns, Copy guns, Everything's guns, and
+  // weapons in Wardrobe and gear) waits for it; kept in this browser, and on while the draft holds gun picks
+  const GUNS_EXP_KEY = 'sg-guns-experimental';
+  const GUNS_EXP_LINE = 'Added guns don’t show up in the game’s weapon wheel yet on a PS5. Finishes, ammo and parts for guns you already own still work.';
+  function gunsExpSaved() {
+    if (S.gunsExp == null) { try { S.gunsExp = localStorage.getItem(GUNS_EXP_KEY) === '1'; } catch { S.gunsExp = false; } }
+    return S.gunsExp;
+  }
+  function gunsExpSet(on) {
+    S.gunsExp = on;
+    try { localStorage.setItem(GUNS_EXP_KEY, on ? '1' : '0'); } catch { /* this page only */ }
+  }
+  const gunsExpOn = file => gunsExpSaved() || (!!file && ['lucia', 'jason'].some(w => gunPicksOf(draftOf(file).guns, w).length > 0));
   // the armory switches (finishes, extra parts, discovery) are not picks of guns: variants/mods = {lucia: 'all', jason: 'all'}, discover and named = true
   const ARMORY = ['variants', 'mods', 'discover', 'named'];
   const armoryOn = (g, k) => k === 'variants' || k === 'mods' ? Object.keys(g?.[k] || {}).length > 0 : g?.[k] === true;
@@ -3301,12 +3333,16 @@
     const known = (G?.characters || []).flatMap(c => [...c.offered, ...c.owned, ...(c.experimental || []), ...(c.experimentalOwned || [])]);
     const amount = kind => known.find(g => g.name === `weaponspec_thrown_${kind}_default`)?.ammo;
     const amounts = [amount('grenade'), amount('bomb')].filter(x => x != null);
-    const head = `<div class="group guns"><div class="section-head"><h2>Add guns</h2>${riskTag('tested')}
+    const expOn = gunsExpOn(s.file);
+    const head = `<div class="group guns"><div class="section-head"><h2>Add guns</h2>${riskTag('experimental')}
         <p class="mg3-lead">Give Lucia or Jason guns they don’t have yet. Tick the ones you want.</p></div>
         <details class="mg3-about" data-keep="mg3AboutGuns" ${S.keep.mg3AboutGuns ? 'open' : ''}><summary>${ic('chevron-down')}<span>How adding guns works</span></summary><div class="mg3-about-body">
-        <p>Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: they show up in the loadout, as guns you buy do. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to ${nf.format(G?.itemMax ?? 5328)} in all.</p>
+        <p>Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to ${nf.format(G?.itemMax ?? 5328)} in all.</p>
         <p>Guns come without ammo: buy some in the game, or pick some up, and refill it here next time.${amounts.length === 2 ? ` Grenades and sticky bombs come with ${nf.format(amounts[0])} and ${nf.format(amounts[1])}, as many as the game gave when they were bought.` : ''} A gun the compendium doesn’t list yet is added to it too, as the game does, which can raise STANDARD ISSUE WEAPONS and the 100% figure.</p></div></details>`;
     if (!G) return head + '<div class="callout">This part of the save can’t be read yet.</div></div>';
+    // 1.53.0: on a PS5 no added gun showed up in the weapon wheel, so adding a gun row is behind this switch (kept in this browser)
+    const expBar = `<div class="ga-exp-top guns-exp-top${expOn ? ' is-on' : ''}"><label class="toggle"><input type="checkbox" role="switch" id="guns-exp" data-guns-exp aria-describedby="guns-exp-help" ${expOn ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <strong>Experimental</strong></label>
+      <p class="note" id="guns-exp-help">${esc(GUNS_EXP_LINE)}</p></div>`;
     const rows = G.characters.map(c => {
       const picked = new Set(gunModeList(picks, 'verified', c.key));
       let help, ctl = '', pb = '';
@@ -3381,7 +3417,8 @@
       <div class="plat-more-body">${mg3Problem('guns-parts', 'Can’t be added by recipe yet, because no game save shows their default parts.',
         'Nothing to do here for now. To get one, buy it or pick it up in the game. A later version of Save Garage may add them.')}
       <ul class="weapons">${no.map(g => gunTile(g)).join('')}</ul></div></details>` : '';
-    return head + `${finishOnly}<div class="fields">${rows}</div>${copySection}${expSection}${legendary}${armory}${left}</div>`;
+    const adds = expOn ? `<div class="fields">${rows}</div>${copySection}${expSection}` : '';
+    return head + expBar + `${finishOnly}${adds}${legendary}${armory}${expOn ? left : ''}</div>`;
   }
 
   // ---- legendary weapons: the reward and ex-con finishes (Little Friend W-10, Cursed Knife, ...) under a gun the
@@ -3434,7 +3471,7 @@
       ${sw('discover', 'Mark every weapon and finish as discovered', disc ? `${nf.format(disc.missing)} not yet in the compendium. Guns the compendium never lists are left out.` : 'Adds them to the weapons compendium.')}
       ${sw('named', 'Also the finishes only named in the game’s text', disc ? `${nf.format(sum('named'))} finishes no save has shown yet. Riskier: they have never been seen in a save.` : 'No save has shown them yet.')}
       <p class="note">${esc('Marking them as discovered only ticks the weapons and finishes off in the compendium, which the Completion tab counts. It doesn’t give them to anyone: to own the finishes, turn on Every finish on the guns they have.')}</p>
-      <div class="row"><button class="btn small" data-act="guns-complete">Everything: every gun, finish and part</button>
+      <div class="row"><button class="btn small" data-act="guns-complete">${esc(gunsExpOn(slotOf(S.slot)?.file) ? 'Everything: every gun, finish and part' : 'Everything: every finish and part')}</button>
         <button class="btn small quiet" data-act="guns-complete-clear">Clear these</button></div>`;
     return `<details class="plat-more guns-exp" data-keep="armory" ${S.keep.armory || armoryCount(picks) ? 'open' : ''}><summary><span class="pm-text"><span>Finishes, extra parts and discovery</span>${riskTag('experimental')}</span></summary>
         <div class="plat-more-body">${body}</div></details>`;
@@ -4952,6 +4989,13 @@
     const all = [...(r?.all || [])], remove = Object.values(r?.pick || {}).filter(p => !all.includes(p.owner));
     return {...(all.length ? {all} : {}), ...(remove.length ? {remove} : {})};
   };
+  // the Review panel's lines for both (1.53.0, issue #129: they were counted and saved but not listed), named as the
+  // engine's log names them; a character's "remove all" counts what the engine offers for it
+  const rmReview = r => ['lucia', 'jason'].map(k => [k, Object.values(r || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
+    .map(([k, n]) => ({label: `Items removed (${whoName(k)})`, value: '', newValue: n}));
+  const rcReview = (r, file) => ['lucia', 'jason'].map(k => [k, r?.all?.includes(k) ? S.items[file]?.removableClothing?.[k]?.count || 'all'
+    : Object.values(r?.pick || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
+    .map(([k, n]) => ({label: `Clothing removed (${whoName(k)})`, value: '', newValue: n}));
   const fiCount = f => (Array.isArray(f) ? f.length : 0);           // characters whose inventory is staged for repair (fixInventory draft)
   // guns that will be there after the edit: owned, picked here as weapons, or picked on the Ammo tab
   function wdGuns(file, who) {
@@ -4975,7 +5019,10 @@
     const c = wdChar(file, who), code = who === 'jason' ? 'J' : 'L';
     if (!c || c.problem) return [];
     if (cat === 'gear') return gun ? wdGear(file, who, gun) : [];
-    if (cat === 'weapons') return (WDX.byCat.weapons || []).filter(e => !(e.id in (c.guns || {})) && !(c.ammoOnly || []).includes(e.id));
+    if (cat === 'weapons') {                                   // a new gun row: experimental (GUNS_EXP_LINE)
+      if (!wdExp() && !wdPicks(file, who).some(p => WDX.byId.get(p.item)?.k === 'weapon')) return [];
+      return (WDX.byCat.weapons || []).filter(e => !(e.id in (c.guns || {})) && !(c.ammoOnly || []).includes(e.id));
+    }
     return (WDX.byCat[cat] || []).filter(e => e.c.includes(code) && !c._have.has(e.id));
   }
   // a weapon variant: an edition, character or reward kit, not a gun's base kit. Most are only seen in edited saves, but
@@ -5171,8 +5218,9 @@
     const switcher = `<div class="wd-mode-bar" role="group" aria-label="Categories">
       <button type="button" class="ga-pill${mode === 'weapons' ? ' is-on' : ''}" data-act="wd-gearcat" data-cat="weapons" aria-pressed="${mode === 'weapons'}">${ic('gun')}<span>Weapons</span><span class="n" data-no-i18n>${wepP ? `<b>${nf.format(wepP)}</b> / ` : ''}${nf.format(wepN)}</span></button>
       <button type="button" class="ga-pill${mode === 'gear' ? ' is-on' : ''}" data-act="wd-gearcat" data-cat="gear" aria-pressed="${mode === 'gear'}">${ic('wrench')}<span>Weapon parts</span><span class="n" data-no-i18n>${gearP ? `<b>${nf.format(gearP)}</b> / ` : ''}${nf.format(gearN)}</span></button></div>`;
+    const gunsNote = mode === 'weapons' && !wdExp() && !wepN ? `<div class="callout info wd-guns-exp"><p>${esc(GUNS_EXP_LINE)}</p><p>${esc(WD_EXP_GO)}</p></div>` : '';
     return wd3Intro('gun', 'Pick weapons first, then the parts for the guns the character has.')
-      + `${switcher}<div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div>
+      + `${switcher}${gunsNote}<div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div>
       ${wdLegend()}`;
   }
   // what the labels on the items mean, folded (1.53.0: it was always open under the list)
@@ -5283,7 +5331,10 @@
   // "Remove owned clothing" (1.52.0, issue #129; engine removeclothes.py, staged as a removeClothing edit; experimental):
   // take garments back out of a character's wardrobe, all of them or the ones ticked, for a save where every garment was
   // added and a mission now has nothing to give or sell (Thrillbillies' Mud Club merch stall). The engine never offers
-  // story garments, worn ones or ones in a saved outfit; how many it keeps is said under the list.
+  // garments the story gives, worn ones or ones in a saved outfit; how many it keeps is said under the list. 1.53.0
+  // (issue #129, TempleKa): the Mud Club stall's garments are story garments the story only sells, so the engine offers
+  // them again (rc.shop.mudstall), and "Remove the Mud Club merch" ticks just those (TempleKa's idea). The rc- actions
+  // have their own branch in the click handler (onRemoveClothes): inside the wd- one they were never reached.
   const RC_PAGE = 120;
   function wdRemoveClothes(s, who) {
     const rc = S.items[s.file]?.removableClothing?.[who];
@@ -5294,6 +5345,7 @@
     const shown = list.slice(0, W.rcLimit || RC_PAGE);
     const picked = Object.values(r.pick || {}).filter(p => p.owner === who).length;
     const k = rc.kept || {}, keptN = (k.story || 0) + (k.worn || 0) + (k.outfit || 0) + (k.other || 0);
+    const mud = rc.shop?.mudstall || [], mudOn = mud.length && mud.every(id => r.pick?.[`${who}:${id}`]);
     const rows = all ? '' : `<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search owned clothing" aria-label="Search owned clothing" value="${esc(W.rcQ || '')}" data-rc-q></span></div>
         <ul class="rc-list">${shown.map(e => `<li><label class="check"><input type="checkbox" data-act="rc-pick" data-who="${who}" data-item="${esc(e.id)}" ${r.pick?.[`${who}:${e.id}`] ? 'checked' : ''}><span data-no-i18n>${esc(e.name)}${e.sub ? ` <small>${esc(e.sub)}</small>` : ''}</span></label></li>`).join('')}</ul>
         ${list.length > shown.length ? `<div class="row"><button class="btn small quiet" type="button" data-act="rc-more">Show more (${nf.format(list.length - shown.length)} left)</button></div>` : ''}`;
@@ -5303,8 +5355,29 @@
           ? `Keep ${whoName(who)}’s clothing`
           : `Remove all of ${whoName(who)}’s clothing (${nf.format(rc.count)})`}</button>
           ${!all && picked ? `<span class="note">${picked === 1 ? '1 garment ticked' : `${nf.format(picked)} garments ticked`}</span>` : ''}</div>
+        ${mud.length && !all ? `<div class="row"><button class="btn${mudOn ? ' quiet' : ''}" type="button" data-act="rc-mudstall" data-who="${who}" aria-pressed="${!!mudOn}">${ic(mudOn ? 'restore' : 'trash')}${mudOn
+          ? 'Keep the Mud Club merch' : `Remove the Mud Club merch (${nf.format(mud.length)})`}</button></div>
+        <p class="note">The Mud Club merch is what the merch stall in Thrillbillies sells, and nothing else in the game gives it. Remove it before that mission so the stall has an outfit to sell you. After that mission, it takes out the ones you bought there too.</p>` : ''}
         ${rows}
-        <p class="note">${keptN ? `${keptN === 1 ? '1 garment stays' : `${nf.format(keptN)} garments stay`}: Save Garage never removes story garments, garments being worn or garments in a saved outfit.` : 'Save Garage never removes story garments, garments being worn or garments in a saved outfit.'} Not tested on a PS5 yet.</p></div>`;
+        <p class="note">${keptN ? `${keptN === 1 ? '1 garment stays' : `${nf.format(keptN)} garments stay`}: ` : ''}Save Garage never removes clothing the story gives you, because the game won’t give it again and a later mission may need it. It also keeps garments being worn and garments in a saved outfit. Not tested on a PS5 yet.</p></div>`;
+  }
+  // the rc- actions (Remove owned clothing): all of a character's, one garment ticked, the Mud Club merch, Show more
+  function onRemoveClothes(a, b) {
+    const s = slotOf(S.slot);
+    if (!s || !WDX) return;
+    const d = draftOf(s.file), who = b.dataset.who;
+    if (a === 'rc-more') { S.wd.rcLimit = (S.wd.rcLimit || RC_PAGE) + RC_PAGE; wdRender(true); return; }
+    if (!['lucia', 'jason'].includes(who)) return;
+    const r = d.removeClothes ||= {all: [], pick: {}};
+    r.all ||= []; r.pick ||= {};
+    if (a === 'rc-all') r.all = r.all.includes(who) ? r.all.filter(w => w !== who) : [...r.all, who];
+    else if (a === 'rc-pick') { const k = `${who}:${b.dataset.item}`; if (r.pick[k]) delete r.pick[k]; else r.pick[k] = {owner: who, item: b.dataset.item}; }
+    else if (a === 'rc-mudstall') {
+      const ids = S.items[s.file]?.removableClothing?.[who]?.shop?.mudstall || [], on = ids.length && ids.every(id => r.pick[`${who}:${id}`]);
+      for (const id of ids) { const k = `${who}:${id}`; if (on) delete r.pick[k]; else r.pick[k] = {owner: who, item: id}; }
+    }
+    if (!rcCount(r)) delete d.removeClothes;
+    wdRender(true);
   }
   // "Make added weapon variants equippable": a weapon variant (an edition, character or reward kit) that Save Garage
   // 1.44.0 or earlier added shows under Progress > Weapons > Variants but the weapon locker won't equip it, because its
@@ -5516,7 +5589,8 @@
         <li><span>Save pieces marked “Not tested yet”, worn an untested way:</span> ${go('editor', 'Outfit editor')} <span>(Advanced options)</span></li>
         <li><span>Save untested ways of wearing a piece, and untested outfit names:</span> ${go('editor', 'Outfit editor')} <span>(Advanced options)</span></li>
         <li><span>Put on or take off an item by its code, untested places too:</span> ${go('tools', 'Tools & hair')}</li>
-        <li><span>More than one hairstyle in one edit:</span> ${go('clothing', 'Clothing & style')} <span>(Hair)</span></li></ul>` : ''}
+        <li><span>More than one hairstyle in one edit:</span> ${go('clothing', 'Clothing & style')} <span>(Hair)</span></li>
+        <li><span>Add guns a character doesn’t have (they don’t show up in the game’s weapon wheel yet):</span> ${go('weapons', 'Weapons & gear')}</li></ul>` : ''}
     </div>`;
   }
 
@@ -13319,9 +13393,7 @@
             ${stageList(job)}
             ${job.needPower ? `<div class="power"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 12a16 16 0 1 0 18 0"/><line x1="24" y1="5" x2="24" y2="22"/></svg>
               <div><strong>Hold the PS5 power button for about one second</strong>Then let go. The PS5 beeps and restarts into transfer mode. Holding it longer turns the PS5 off. You have about 5 minutes.</div></div>` : ''}
-            ${job.stage === 'choose_account' && job.accounts ? `<div class="accounts"><strong>Which account’s save do you want to edit?</strong>
-              <div class="row">${job.accounts.map(a => `<button class="btn primary" data-act="choose-account" data-owner="${esc(a.id)}">${ic('user')}<span data-no-i18n>${esc(a.name)}</span></button>`).join('')}</div>
-              <div class="detail">These accounts each have a GTA VI save on this PS5.</div></div>` : ''}
+            ${job.stage === 'choose_account' && job.accounts ? accountPicker(job.accounts) : ''}
             ${job.kind === 'upload' && ['waiting_console', 'console_connected'].includes(job.stage) ? `<div class="callout"><strong>${NO_POWER}</strong>
               <div>${NO_POWER_WHY}</div><div class="row">${helpLink('send', 'no-power', 'More help')}</div></div>` : ''}
             ${uploadNetworkHelp(job.hint)}
@@ -13572,6 +13644,7 @@
     const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
       .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.count !== 0 ? [{label: 'Weapon variants made equippable', value: '', newValue: S.items[s.file]?.variantStates?.count || 'all'}] : [])
+      .concat(rmReview(d.removeItems), rcReview(d.removeClothes, s.file))
       .concat(shReview(d.storyHair, s.file))
       .concat(ttReview(d.tattoos, s.file))
       .concat((d.fixInventory || []).map(k => { const R = S.items[s.file]?.invRepair?.characters?.find(x => x.key === k);
@@ -13898,7 +13971,7 @@
     }
     if (a === 'download') { act('/api/download', {reuse: S.reuse === true}); return; }
     if (a === 'retry-decrypt') { act('/api/retry-decrypt'); return; }
-    if (a === 'choose-account') { act('/api/choose-account', {owner: b.dataset.owner}); return; }
+    if (a === 'choose-account') { act('/api/choose-account', {owner: b.dataset.owner, ...(b.dataset.title ? {title: b.dataset.title} : {})}); return; }
     if (a === 'cancel') { act('/api/cancel'); return; }
     if (a === 'update-check') {                 // checks now, and the prompt shows what it finds
       if (!updDlg) openUpdate(false, b);
@@ -14249,14 +14322,16 @@
     if (a.startsWith('cons-')) { onCons(a, b); return; }
     if (a.startsWith('mammo-')) { onMissingAmmo(a, b); return; }
     if (a.startsWith('of-')) { onOutfits(a, b); return; }
+    if (a.startsWith('rc-')) { onRemoveClothes(a, b); return; }
     if (a.startsWith('eq-')) { onEquip(a, b); return; }
     if (a.startsWith('oe-')) { onOutfitEditor(a, b); return; }
     if (a.startsWith('osh-')) { onShare(a, b); return; }
     if (a === 'guns-complete' || a === 'guns-complete-clear') {
       const s = slotOf(S.slot), d = draftOf(s.file), chars = S.detail[s.file]?.guns?.characters || [];
       for (const k of ARMORY) setArmory(d, k, a === 'guns-complete' && k !== 'named');
+      const addGuns = a === 'guns-complete-clear' || gunsExpOn(s.file);       // new gun rows only with the Experimental switch on
       for (const c of chars) {
-        if (c.problem) continue;
+        if (c.problem || !addGuns) continue;
         setGunPick(d, 'verified', c.key, a === 'guns-complete' ? (c.offered || []).map(g => g.id) : []);
         setGunPick(d, 'experimental', c.key, a === 'guns-complete' ? (c.experimental || []).map(g => g.id) : []);
         if (a === 'guns-complete') setGunPick(d, 'copy', c.key, []);
@@ -14333,16 +14408,6 @@
         wdRender(true);
         return;
       }
-      if (a === 'rc-all' || a === 'rc-pick') {    // Remove owned clothing: all of a character's, or one garment ticked
-        const who = b.dataset.who, r = d.removeClothes ||= {all: [], pick: {}};
-        r.all ||= []; r.pick ||= {};
-        if (a === 'rc-all') r.all = r.all.includes(who) ? r.all.filter(w => w !== who) : [...r.all, who];
-        else { const k = `${who}:${b.dataset.item}`; if (r.pick[k]) delete r.pick[k]; else r.pick[k] = {owner: who, item: b.dataset.item}; }
-        if (!rcCount(r)) delete d.removeClothes;
-        wdRender(true);
-        return;
-      }
-      if (a === 'rc-more') { W.rcLimit = (W.rcLimit || RC_PAGE) + RC_PAGE; wdRender(true); return; }
       if (a === 'wd-remove-shops') {              // stage or unstage removing a character's shop cosmetics (hair, make-up, tattoos)
         const who = b.dataset.who, rem = S.items[s.file]?.removable?.[who];
         if (rem && rem.count) {
@@ -14949,6 +15014,12 @@
     if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays
     if (el.dataset.shStyle !== undefined || el.dataset.shColour !== undefined || el.dataset.shRepair !== undefined) onStoryHair(el);   // Story hairstyles (Lucia)
     if (el.dataset.tt !== undefined) onTattoo(el);   // Tattoos the parlours no longer sell (Jason)
+    if (el.dataset.gunsExp !== undefined) {        // the Guns tab's Experimental switch (this browser): adding guns
+      gunsExpSet(el.checked);
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      $('[data-guns-exp]')?.focus();
+      return;
+    }
     if (el.dataset.wdExp !== undefined) {          // Experimental options (this browser): show the wardrobe's unconfirmed options
       S.wd.exp = el.checked;
       try { localStorage.setItem(WD_EXP, el.checked ? '1' : '0'); } catch { /* this page only */ }

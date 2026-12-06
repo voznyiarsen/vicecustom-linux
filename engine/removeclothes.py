@@ -15,8 +15,18 @@ WHAT IT CHANGES
   they are: an unowned garment is at 0, 2, 14 or 15 in game-written saves (weaponunlocks.py, GARMENTS), so its state
   doesn't say whether it is owned.
 
+STORY GARMENTS (1.53.0, issue #129: in 1.52.0 every story garment was kept, the Mud Club stall's 44 among them, so the
+  feature couldn't do what it was made for; TempleKa found it)
+  A story garment the story only sells is removed like any other: the catalogue marks these "shop" (itemcatalog.py,
+  tools/gen_storyitems.py, REMOVABLE), today the Mud Club merch stall's 44 (Lucia 23, Jason 21). The story gives none of
+  them and no mission or scene dresses a character in them, so taking one out puts it back on the stall's shelf, which
+  is what Thrillbillies' "Buy a new outfit at the merch stall" needs; a player past Thrillbillies loses only what they
+  bought there. status lists them again under 'shop' ({'mudstall': [<8 hex>]}) for the page's Mud Club button.
+  Every other story garment stays: the story gives it, and once given the game doesn't give it again, so a mission that
+  needs it later (Bird in the Hand's wardrobe step, say) may stop.
+
 NEVER REMOVED (status leaves them out; a pick of one is refused, not_offered, and nothing is written)
-  * a garment tagged story (tools/gen_storyitems.py: the story or a mission gives it, or a mission's shop sells it);
+  * a garment tagged story that the story gives (tools/gen_storyitems.py), so every story garment but the "shop" ones;
   * a garment the character has on (EquippedFlags true; items.remove_garments refuses that too, garment_worn);
   * a garment one of the character's saved outfits holds (PlayerSavedOutfits, outfits.py), so no outfit loses a piece;
   * the armour vest (items.VEST_GARMENTS: World > armour has its own remove) and anything the catalogue doesn't call
@@ -24,7 +34,7 @@ NEVER REMOVED (status leaves them out; a pick of one is refused, not_offered, an
   * a row not laid out as the game writes a bought garment (another list, another parent, rows under it).
 
 choice: {'remove': [{'owner': 'lucia' | 'jason', 'item': '<8 hex>'}, ...]} or {'all': ['lucia', 'jason']} (every
-garment status offers for those characters), or both.
+garment status offers for those characters, the Mud Club merch among them), or both.
 REFUSED (FeatureError, nothing written): bad_request, not_offered, items_layout, garment_worn, inventory_damaged,
 verify_failed.
 RISK: experimental (not tested on a PS5).
@@ -54,6 +64,13 @@ def _outfit_garments(b):
     return out
 
 
+def story_kept(item):
+    """True for a garment tagged story that the story gives (kept); False for the story's 'shop' garments (the Mud Club
+    stall's, removable) and for every garment not tagged story."""
+    e = items.ITEMS.get(item) or {}
+    return 'story' in e.get('tg', ()) and not e.get('shop')
+
+
 def _clothing(item, who):
     c = items.ITEMS.get(item)
     return c is not None and c['l'] == 4 and items.WHO_CODE[who] in c['c'] and item not in items.VEST_GARMENTS
@@ -72,7 +89,7 @@ def _plan(inv, who, in_outfits):
         if r['list'] != 4 or not _clothing(r['item'], who):
             continue
         parent = v['by_guid'].get(r['parent_guid'])
-        if 'story' in items.ITEMS[r['item']]['tg']:
+        if story_kept(r['item']):
             kept['story'] += 1
         elif r['pos'] >= len(flags) or flags[r['pos']] is not False:
             kept['worn'] += 1
@@ -89,7 +106,9 @@ def _plan(inv, who, in_outfits):
 
 
 def status(b):
-    """{who: {'items': [<8 hex>], 'count', 'kept': {story, worn, outfit, other}} | {'problem': code}}. Read only."""
+    """{who: {'items': [<8 hex>], 'count', 'kept': {story, worn, outfit, other}, 'shop': {group: [<8 hex>]}} |
+    {'problem': code}}. Read only. 'shop': the offered story garments a mission's shop sells, by group ('mudstall'),
+    only the groups with some."""
     return {w: {k: v for k, v in p.items() if k != 'keptItems'} for w, p in _status(b).items()}
 
 
@@ -113,7 +132,13 @@ def _status(b):
         except (IndexError, KeyError, TypeError):
             out[who] = {'problem': 'items_layout'}
             continue
-        out[who] = {'items': sorted('%08x' % h for h in offered), 'count': len(offered), 'kept': kept, 'keptItems': kept_ids}
+        shop = {}
+        for h in offered:
+            g = items.ITEMS[h].get('shop')
+            if g and 'story' in items.ITEMS[h]['tg']:
+                shop.setdefault(g, []).append('%08x' % h)
+        out[who] = {'items': sorted('%08x' % h for h in offered), 'count': len(offered), 'kept': kept,
+                    'shop': {g: sorted(v) for g, v in shop.items()}, 'keptItems': kept_ids}
     return out
 
 
@@ -141,9 +166,15 @@ def apply(b, choice):
         for h in want.get(who, ()):
             if h in offered:
                 continue
-            if h in info['keptItems'] or not _clothing(h, who) or 'story' in items.ITEMS[h]['tg']:
-                raise fl.FeatureError('not_offered', '%s is kept: Save Garage never removes story garments, worn ones '
-                                      "or ones in a saved outfit, and only removes clothing" % items._what(h))
+            if not _clothing(h, who):
+                raise fl.FeatureError('not_offered', '%s is not clothing %s can have: only clothing is removed'
+                                      % (items._what(h), items.NAME[who]))
+            if story_kept(h):
+                raise fl.FeatureError('not_offered', '%s is kept: the story gives it, and the game won\'t give it again, '
+                                      'so a mission that needs it could stop' % items._what(h))
+            if h in info['keptItems']:
+                raise fl.FeatureError('not_offered', '%s is kept: it is being worn, in a saved outfit, or not stored the '
+                                      'way the game stores a bought garment' % items._what(h))
             # else: not owned (gone already, or never had it): nothing to do
         targets[who] = (offered if who in every else set()) | (want.get(who, set()) & offered)
     targets = {w: hs for w, hs in targets.items() if hs}
