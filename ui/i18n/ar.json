@@ -4604,5 +4604,7 @@
 "Download Jason’s outfits as one file": "تنزيل أزياء Jason في ملف واحد",
 "This can be repaired safely.": "يمكن إصلاح هذا بأمان.",
 "Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "تُزال الصفوف التي تركتها حاوية لم تعد في ملف الحفظ، مثل قطع سيارة أزالتها أداة أخرى، لا شيء غير ذلك.",
-"Rows whose container is still in the save are put back under it, where the game keeps them.": "الصفوف التي ما زالت حاويتها في ملف الحفظ تُعاد تحتها، حيث تحفظها اللعبة."
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "الصفوف التي ما زالت حاويتها في ملف الحفظ تُعاد تحتها، حيث تحفظها اللعبة.",
+"Not working yet": "لا يعمل بعد",
+"Not offered for now. In a PS5 test, a Little Friend W-{0} added this way didn’t show up in the game, so the game needs something more that isn’t known yet. Legendary weapons you found yourself are never changed or removed.": "غير متاح حاليًا. في اختبار على PS5 لم يظهر Little Friend W-{0} المضاف بهذه الطريقة في اللعبة، لذا تحتاج اللعبة إلى شيء آخر غير معروف بعد. الأسلحة الأسطورية التي وجدتها بنفسك لا تُغيَّر ولا تُزال أبدًا."
 }

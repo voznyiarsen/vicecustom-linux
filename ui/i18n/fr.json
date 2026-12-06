@@ -4604,5 +4604,7 @@
 "Download Jason’s outfits as one file": "Télécharger les tenues de Jason en un seul fichier",
 "This can be repaired safely.": "Ceci peut être réparé sans risque.",
 "Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "Les lignes laissées par un conteneur qui n’est plus dans la sauvegarde, comme les pièces d’une voiture qu’un autre outil a retirée, sont retirées, rien d’autre.",
-"Rows whose container is still in the save are put back under it, where the game keeps them.": "Les lignes dont le conteneur est encore dans la sauvegarde sont remises dessous, là où le jeu les garde."
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "Les lignes dont le conteneur est encore dans la sauvegarde sont remises dessous, là où le jeu les garde.",
+"Not working yet": "Ne fonctionne pas encore",
+"Not offered for now. In a PS5 test, a Little Friend W-{0} added this way didn’t show up in the game, so the game needs something more that isn’t known yet. Legendary weapons you found yourself are never changed or removed.": "Pas proposé pour l’instant. Lors d’un test sur PS5, une Little Friend W-{0} ajoutée de cette façon n’apparaissait pas dans le jeu : le jeu a donc besoin d’autre chose, encore inconnu. Les armes légendaires que vous avez trouvées vous-même ne sont jamais modifiées ni retirées."
 }

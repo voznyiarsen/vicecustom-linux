@@ -71,7 +71,19 @@ LEGENDARY WEAPONS (experimental): LEGENDARY, the reward and ex-con finishes of t
   A character without the gun gets it first by its recipe. The Little Friend W-10 and the Cursed Knife have only been
   seen in edited saves (the 100% save's editor-made rows), so gameWritten is false for them; edition ones are marked.
 
-RISK: experimental. Not tested on a PS5 yet.
+NOT WORKING YET (1.52.0, LEGENDARY_WORKING False). PS5 test, 6 Dec 2026, on the owner's Chapter 3 save: the Little
+  Friend W-10 added this way for Jason (a kit row beside Tyrone's two W-10 kits, not equipped, its unlock state 0 -> 15,
+  the compendium's discovered list) was not there in the game, while the other edits of that save were. Everything
+  written matches how the owner's game-written saves hold the story reward kits (Gutterball Moreland 850, Kingfishers
+  W-22, La Polilla Negra KZ-59: row, slot, quantity, unlock state 15, compendium), so the missing piece isn't in those.
+  No game-written save we have holds a picked-up ex-con weapon (the Little Friend is a world pickup at the Sunlite
+  Motel), and the inventory's AwardIds list ($0x767f4a33/$0x1234eb01, unnamed hashes with counts) may be what the game
+  checks. Until a pair of game-written saves from just before and just after picking up the Little Friend (or any
+  ex-con weapon) shows what else the game writes, read() offers no legendary kits (each character's legendary list is
+  empty; legendaryOwned still lists the found ones) and apply() refuses a legendary pick with not_offered. The code
+  stays for that fix; the tests run it with LEGENDARY_WORKING switched on.
+
+RISK: experimental. Not tested on a PS5 yet (the Legendary weapons group: not working, see above).
 """
 import json
 import re
@@ -183,6 +195,7 @@ def _legendary_table():
 
 
 LEGENDARY = _legendary_table()
+LEGENDARY_WORKING = False           # withdrawn in 1.52.0: the Little Friend W-10 added this way didn't show on a PS5 (above)
 
 
 def held_weapons(b):
@@ -531,7 +544,7 @@ def read(b):
             c['experimental' if state == 'can_add' else 'experimentalOwned' if state == 'owned' else 'experimentalLeft'].append(entry)
         leg = _legendary_states(view, who)
         c['legendary'] = sorted((_legendary_entry(k, st, who) for k, st in leg.items() if st in ('add', 'with_gun')),
-                                key=lambda x: (x['gunLabel'].lower(), x['label'].lower()))
+                                key=lambda x: (x['gunLabel'].lower(), x['label'].lower())) if LEGENDARY_WORKING else []
         c['legendaryOwned'] = sorted((_legendary_entry(k, st, who) for k, st in leg.items() if st == 'owned'),
                                      key=lambda x: (x['gunLabel'].lower(), x['label'].lower()))
         other = OTHER[who]
@@ -555,7 +568,7 @@ def read(b):
     return {'feature': FEATURE, 'characters': chars, 'discover': disc, 'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_MAX,
             'notOffered': {who: [dict(zip(('label', 'kind'), _label(sp)), id=fl.hexid(J(sp))) for sp in gundata.NOT_OFFERED[who]]
                            for who, _, _ in CHARACTERS},
-            'risk': 'experimental'}
+            'legendaryWorking': LEGENDARY_WORKING, 'risk': 'experimental'}
 
 
 # ---------------------------------------------------------------- apply
@@ -1110,6 +1123,12 @@ def _legendary_picks(b, extra, want):
     kit has a gun to go under. A kit asked for by id that can't be added refuses with not_offered; one the character
     already has is skipped, so applying the result again changes nothing."""
     if not extra['legendary']:
+        return
+    if not LEGENDARY_WORKING:                       # withdrawn: 'all' adds nothing, a kit named by id isn't offered
+        for who, req in list(extra['legendary'].items()):
+            if req != 'all' and req:
+                raise fl.FeatureError('not_offered', 'Legendary weapons are not working yet (%s)' % _what(sorted(req)[0]))
+            extra['legendary'][who] = set()
         return
     _, invs = _inventories(fl.Save(b).text(SEC))
     for who, req in list(extra['legendary'].items()):

@@ -116,8 +116,13 @@ class KeepsRewards(unittest.TestCase):
 
 
 class Legendary(unittest.TestCase):
+    """The group's code, run with LEGENDARY_WORKING switched on (it is off in 1.52.0: see Withdrawn)."""
     def setUp(self):
         self.b = reward_save()
+        self._was, guns.LEGENDARY_WORKING = guns.LEGENDARY_WORKING, True
+
+    def tearDown(self):
+        guns.LEGENDARY_WORKING = self._was
 
     def chars(self, b):
         return {c['key']: c for c in guns.read(b)['characters']}
@@ -160,6 +165,34 @@ class Legendary(unittest.TestCase):
         for k, e in guns.LEGENDARY.items():
             self.assertEqual(e['slot'], guns.gunvariants.KIT_SLOT[e['gun']])
             self.assertTrue(e['label'])
+
+
+class Withdrawn(unittest.TestCase):
+    """1.52.0: the Little Friend W-10 added this way didn't show on a PS5, so the group offers nothing and refuses a pick,
+    while the found ones are still listed and kept."""
+    def setUp(self):
+        self.b = reward_save()
+
+    def test_off_in_this_release(self):
+        self.assertFalse(guns.LEGENDARY_WORKING)
+
+    def test_nothing_offered_found_ones_listed(self):
+        g = guns.read(self.b)
+        self.assertIs(g['legendaryWorking'], False)
+        c = {c['key']: c for c in g['characters']}
+        self.assertEqual(c['jason']['legendary'], [])
+        self.assertEqual(c['lucia']['legendary'], [])
+        self.assertTrue({'555e2464', 'b8c92e0f'} <= {x['id'] for x in c['lucia']['legendaryOwned']})
+
+    def test_a_pick_is_refused_and_all_adds_nothing(self):
+        with self.assertRaises(fl.FeatureError) as e:
+            guns.apply(self.b, {'legendary': {'jason': ['555e2464']}})
+        self.assertEqual(str(e.exception), 'not_offered')
+        with self.assertRaises(fl.FeatureError):
+            savedit.apply(self.b, {'guns': {'legendary': {'jason': ['555e2464']}}})
+        out, log = guns.apply(self.b, {'legendary': {'jason': 'all', 'lucia': 'all'}})
+        self.assertEqual(out, self.b)
+        self.assertFalse(log)
 
 
 @unittest.skipUnless(os.path.isfile(VIC), "the owner's copy of the 100% save")

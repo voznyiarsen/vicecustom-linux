@@ -2263,7 +2263,8 @@
                          nexus: `<span class="risk caution">${sign('caution')}Experimental: the save loads on a PS5 (tested by NexusRisen)</span>`,   // sidemissions.py
                          tpOnce: `<span class="risk caution">${sign('caution')}Experimental, doesn’t fully work yet</span>`,   // Teleport (teleport.py PS5 TEST, ROAD DECKS)
                          platform: `<span class="risk caution">${sign('caution')}Experimental, not tested yet</span>`,   // saves from other platforms
-                         stacks: `<span class="risk caution">${sign('caution')}May not be spendable</span>`})[r] || '';
+                         stacks: `<span class="risk caution">${sign('caution')}May not be spendable</span>`,
+                         notWorking: `<span class="risk caution">${sign('caution')}Not working yet</span>`})[r] || '';   // guns.py legendary (1.52.0)
   // a road sign: tested (green square), caution (yellow diamond), danger (red octagon)
   function sign(kind) { return `<svg aria-hidden="true"><use href="#i-sign-${kind}"/></svg>`; }
 
@@ -2798,6 +2799,9 @@
   function legendarySection(G, picks) {
     const ch = (G?.characters || []).filter(c => !c.problem);
     if (!ch.length) return '';
+    // withdrawn in 1.52.0 (guns.py LEGENDARY_WORKING): on a PS5 a Little Friend W-10 added this way didn't show up
+    if (G.legendaryWorking === false) return `<details class="plat-more guns-exp" data-keep="legendary" ${S.keep.legendary ? 'open' : ''}><summary><span class="pm-text"><span>Legendary weapons</span>${riskTag('notWorking')}</span></summary>
+        <div class="plat-more-body"><p class="note">Not offered for now. In a PS5 test, a Little Friend W-10 added this way didn’t show up in the game, so the game needs something more that isn’t known yet. Legendary weapons you found yourself are never changed or removed.</p></div></details>`;
     const rows = ch.map(c => {
       const list = c.legendary || [], have = (c.legendaryOwned || []).length;
       const picked = new Set(gunModeList(picks, 'legendary', c.key));

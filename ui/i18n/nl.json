@@ -4604,5 +4604,7 @@
 "Download Jason’s outfits as one file": "Jasons outfits als één bestand downloaden",
 "This can be repaired safely.": "Dit is veilig te herstellen.",
 "Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "Regels die zijn achtergebleven van een container die niet meer in de savegame staat, zoals de onderdelen van een auto die een andere tool heeft weggehaald, worden weggehaald, verder niets.",
-"Rows whose container is still in the save are put back under it, where the game keeps them.": "Regels waarvan de container nog in de savegame staat, komen er weer onder, waar de game ze bewaart."
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "Regels waarvan de container nog in de savegame staat, komen er weer onder, waar de game ze bewaart.",
+"Not working yet": "Werkt nog niet",
+"Not offered for now. In a PS5 test, a Little Friend W-{0} added this way didn’t show up in the game, so the game needs something more that isn’t known yet. Legendary weapons you found yourself are never changed or removed.": "Voorlopig niet aangeboden. In een PS5-test was een zo toegevoegde Little Friend W-{0} niet te zien in de game, dus de game heeft nog iets nodig dat nog niet bekend is. Legendarische wapens die je zelf hebt gevonden, worden nooit gewijzigd of verwijderd."
 }

@@ -4604,5 +4604,7 @@
 "Download Jason’s outfits as one file": "Jason の衣装を1つのファイルでダウンロード",
 "This can be repaired safely.": "これは安全に修復できます。",
 "Rows left behind by a container that is no longer in the save, such as the parts of a car another tool took out, are taken out, and nothing else is.": "セーブデータにもう無いコンテナが残した行（別のツールが取り除いた車のパーツなど）を取り除きます。ほかには何も変えません。",
-"Rows whose container is still in the save are put back under it, where the game keeps them.": "コンテナがまだセーブデータにある行は、ゲームが置いている場所であるそのコンテナの下に戻します。"
+"Rows whose container is still in the save are put back under it, where the game keeps them.": "コンテナがまだセーブデータにある行は、ゲームが置いている場所であるそのコンテナの下に戻します。",
+"Not working yet": "まだ動作しません",
+"Not offered for now. In a PS5 test, a Little Friend W-{0} added this way didn’t show up in the game, so the game needs something more that isn’t known yet. Legendary weapons you found yourself are never changed or removed.": "現在は提供していません。PS5でのテストで、この方法で追加したLittle Friend W-{0}がゲーム内に表示されなかったため、ゲームにはまだ分かっていない何かが必要です。自分で見つけた伝説の武器が変更・削除されることはありません。"
 }
