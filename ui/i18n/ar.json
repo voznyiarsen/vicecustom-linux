@@ -4628,5 +4628,18 @@
 "The save is in the slot. Choose Send to Xbox to put it on your Xbox.": "ملف الحفظ في الخانة. اختر إرسال إلى Xbox لوضعه على جهاز Xbox.",
 "A save in the editable folder belongs to another slot. Use Open a save from this computer instead: it makes the save fit the slot you choose.": "ملف حفظ في المجلد القابل للتعديل يخص خانة أخرى. استخدم بدلًا من ذلك فتح ملف حفظ من هذا الكمبيوتر: فهو يجعل ملف الحفظ مناسبًا للخانة التي تختارها.",
 "That slot isn’t in this download any more. Download Xbox saves again.": "لم تعد تلك الخانة موجودة في هذا التنزيل. نزّل ملفات حفظ Xbox مرة أخرى.",
-"Choose a save from the file first.": "اختر ملف حفظ من الملف أولًا."
+"Choose a save from the file first.": "اختر ملف حفظ من الملف أولًا.",
+"Already have a save for your PS5?": "هل لديك ملف حفظ لجهاز PS5 بالفعل؟",
+"Put a save you already have (one you edited, or got from somewhere) straight onto your PS5, in place of one of your saves.": "ضع ملف حفظ لديك بالفعل (عدّلته أنت، أو حصلت عليه من مكان ما) مباشرةً على جهاز PS5، مكان أحد ملفات حفظك.",
+"You don’t have to edit it first.": "لا تحتاج إلى تعديله أولًا.",
+"Choose your save file": "اختيار ملف الحفظ",
+"Connect to your PS5 and download from it, then choose the save your file replaces.": "اتصل بجهاز PS5 ونزّل منه، ثم اختر ملف الحفظ الذي يستبدله ملفك.",
+"Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory.": "يضيف ملابس بكل الألوان وثقوب زينة وتعديلات للهاتف وأسلحة وإصدارات وقطع أسلحة إلى مخزون Lucia أو Jason.",
+"It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those, and filling them in breaks the shops.": "يستثني الشعر والمكياج والوشوم، لأن متاجر اللعبة نفسها (الحلاق والصالون ومحل الوشم) تديرها، وملؤها يعطّل المتاجر.",
+"Add those one at a time from their lists if you want them.": "أضفها واحدًا تلو الآخر من قوائمها إن أردتها.",
+"Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets.": "إضافة كل شيء تختار كل عنصر في كل فئة ما عدا الشعر والمكياج والوشوم (تديرها متاجر اللعبة)، إضافةً إلى كل قطعة للأسلحة التي تملكها الشخصية أو ستحصل عليها.",
+"Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.": "فتح كل الملابس للاثنين يختار كل قطعة ملابس لـ Lucia ولـ Jason، لا شيء غير ذلك؛ والأزياء موجودة في الأزياء المحفوظة.",
+"Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here.": "النقد في المحفظة ومدخرات العائلة برصيد 0 لا تُحفظ في ملف الحفظ، لذلك لا تظهر هنا.",
+"An empty bank account or bed stash can be filled below (experimental).": "يمكن ملء حساب مصرفي أو مخبأ سرير فارغ أدناه (تجريبي).",
+"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "نقود مخبأة في مخبأ ملجئك، حتى ${0} موزعة على {1} مخابئ."
 }

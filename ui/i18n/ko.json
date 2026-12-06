@@ -4628,5 +4628,18 @@
 "The save is in the slot. Choose Send to Xbox to put it on your Xbox.": "세이브가 슬롯에 들어갔어요. Xbox에 넣으려면 Xbox로 보내기를 선택하세요.",
 "A save in the editable folder belongs to another slot. Use Open a save from this computer instead: it makes the save fit the slot you choose.": "편집 가능한 폴더의 세이브가 다른 슬롯의 것입니다. 대신 이 컴퓨터의 세이브 열기를 사용하세요: 선택한 슬롯에 맞게 세이브를 맞춰 줍니다.",
 "That slot isn’t in this download any more. Download Xbox saves again.": "그 슬롯은 이 다운로드에 더 이상 없어요. Xbox 저장 파일을 다시 다운로드하세요.",
-"Choose a save from the file first.": "먼저 파일에서 세이브를 선택하세요."
+"Choose a save from the file first.": "먼저 파일에서 세이브를 선택하세요.",
+"Already have a save for your PS5?": "PS5용 세이브가 이미 있나요?",
+"Put a save you already have (one you edited, or got from somewhere) straight onto your PS5, in place of one of your saves.": "이미 가진 세이브(직접 편집했거나 어딘가에서 받은 것)를 세이브 하나 대신 PS5에 바로 넣어요.",
+"You don’t have to edit it first.": "먼저 편집하지 않아도 돼요.",
+"Choose your save file": "세이브 파일 선택",
+"Connect to your PS5 and download from it, then choose the save your file replaces.": "PS5에 연결해서 다운로드한 다음, 파일이 대신할 세이브를 고르세요.",
+"Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory.": "Lucia 또는 Jason의 인벤토리에 모든 색상의 의류, 피어싱, 휴대폰 모드, 무기, 에디션, 무기 부품을 추가해요.",
+"It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those, and filling them in breaks the shops.": "머리, 메이크업, 타투는 빼요. 게임 속 상점(이발소, 미용실, 타투 숍)이 관리하는데, 한꺼번에 채우면 상점이 망가지기 때문이에요.",
+"Add those one at a time from their lists if you want them.": "원하면 각 목록에서 하나씩 추가하세요.",
+"Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets.": "모두 추가는 머리, 메이크업, 타투(게임 상점이 관리)를 뺀 모든 카테고리의 모든 아이템과, 캐릭터가 가졌거나 얻게 될 총의 모든 부품을 골라요.",
+"Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.": "두 사람의 모든 의류 잠금 해제는 Lucia와 Jason의 모든 의류만 골라요. 의상은 저장된 의상에 있어요.",
+"Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here.": "잔액이 0인 지갑 현금과 가족 저축은 세이브에 저장되지 않아서 여기에 나오지 않아요.",
+"An empty bank account or bed stash can be filled below (experimental).": "비어 있는 은행 계좌나 침대 은닉처는 아래에서 채울 수 있어요(실험적).",
+"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "은신처 은닉처에 숨긴 현금, {1}곳의 은닉처에 최대 ${0}."
 }

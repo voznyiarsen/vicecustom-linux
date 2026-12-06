@@ -1181,7 +1181,7 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .w3e-cams button:hover { background: rgb(37 33 66 / .9); }
 .w3e-cams button:active { transform: scale(.96); }
 .w3e-view.is-idle .w3e-cams, .w3e-view.is-flat .w3e-cams { display: none; }
-.w3e-view .opv-3d-msg { position: absolute; top: .6rem; inset-inline-start: .6rem; max-width: calc(100% - 1.2rem); margin: 0; padding: .3rem .6rem; border-radius: var(--sg-radius-sm);
+.w3e-view .opv-3d-msg { position: absolute; top: .6rem; inset-inline-start: .6rem; max-width: calc(100% - 11rem); margin: 0;   /* wraps beside View settings, never under it */ padding: .3rem .6rem; border-radius: var(--sg-radius-sm);
   background: rgb(9 8 27 / .72); color: #e9e7f5; }
 .w3e-view .opv-3d-idle { margin: var(--sg-space-3); }
 .w3e-viewset { position: absolute; top: .6rem; inset-inline-end: .6rem; max-width: min(22rem, calc(100% - 1.2rem)); }
@@ -2663,8 +2663,13 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .mast-pill { position: absolute; top: 0; inset-inline-end: 0; }   /* Help sits in the corner by the wordmark, so the pills keep one row */
   .status { justify-content: flex-start; }
   .status .pill:not(:first-child) { display: none; }
-  .sections { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sg-space-3) var(--sg-space-1); }
+  /* as many columns as fit a 5.25rem label, so "Consumables" and "Completion" stay whole words (four on a 390px phone) */
+  .sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: var(--sg-space-3) var(--sg-space-1); }
   .round { width: auto; }
+  /* a section's heading and its tested-or-not tag: the tag goes under a long heading instead of squeezing into a column beside it */
+  .section-head { display: flex; flex-wrap: wrap; align-items: center; }
+  .section-head > p { flex-basis: 100%; }
+  .section-head > .head-actions, .section-head > .btn { margin-inline-start: auto; }
   .char-rings { padding-inline: var(--sg-space-2); }
   .pending { padding-block: var(--sg-space-3); }
   .pending > .row { width: 100%; }

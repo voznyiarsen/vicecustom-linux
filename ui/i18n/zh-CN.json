@@ -4631,5 +4631,18 @@
 "The save is in the slot. Choose Send to Xbox to put it on your Xbox.": "存档已在存档位中。选择发送至 Xbox 把它放到你的 Xbox 上。",
 "A save in the editable folder belongs to another slot. Use Open a save from this computer instead: it makes the save fit the slot you choose.": "可编辑文件夹中的一个存档属于另一个存档位。请改用打开这台电脑上的存档：它会让存档适配你选择的存档位。",
 "That slot isn’t in this download any more. Download Xbox saves again.": "这个存档位已不在本次下载中。请重新下载 Xbox 存档。",
-"Choose a save from the file first.": "请先从文件中选择一个存档。"
+"Choose a save from the file first.": "请先从文件中选择一个存档。",
+"Already have a save for your PS5?": "已经有 PS5 存档了？",
+"Put a save you already have (one you edited, or got from somewhere) straight onto your PS5, in place of one of your saves.": "把你已有的存档（你修改过的，或从别处得到的）直接放到你的 PS5 上，替换你的一个存档。",
+"You don’t have to edit it first.": "不需要先修改它。",
+"Choose your save file": "选择你的存档文件",
+"Connect to your PS5 and download from it, then choose the save your file replaces.": "连接你的 PS5 并从中下载，然后选择你的文件要替换的存档。",
+"Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory.": "向 Lucia 或 Jason 的物品栏添加各种颜色的服装、穿孔饰品、手机改装、武器、版本物品和武器配件。",
+"It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those, and filling them in breaks the shops.": "不包括头发、妆容和纹身，因为它们由游戏自己的商店（理发店、美容院、纹身店）管理，填满它们会让商店坏掉。",
+"Add those one at a time from their lists if you want them.": "如果需要，请从各自的列表中逐个添加。",
+"Add everything picks every item in every category except hair, makeup and tattoos (the game’s shops manage those), plus every part for the guns the character has or gets.": "“添加全部”会选择除头发、妆容和纹身（由游戏商店管理）以外每个类别的每件物品，以及角色已有或将获得的枪的每个配件。",
+"Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.": "“为两人解锁全部服装”只选择 Lucia 和 Jason 的每件服装，不选别的；服装套装在“已保存的服装”里。",
+"Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here.": "余额为 0 的钱包现金和家庭储蓄不会存在存档里，所以这里不显示。",
+"An empty bank account or bed stash can be filled below (experimental).": "空的银行账户或床下藏钱处可以在下面填入（实验性）。",
+"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "藏在安全屋藏钱处的现金，{1} 个藏钱处最多共 ${0}。"
 }

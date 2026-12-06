@@ -924,7 +924,9 @@
     const long = els.filter(el => {
       const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.45;
       el.dataset.clamp = '1';
-      return el.textContent.trim().length > 160 && el.scrollHeight > lh * 2.6 + 1;   // a short text (Connect's two sentences) stays whole on a phone too
+      // a short text (Connect's two sentences) stays whole on a phone too, and so does a three-line one: two lines and a
+      // More help line take as much room as the whole text, and hid only its last words (Sign in's note: "page.")
+      return el.textContent.trim().length > 160 && el.scrollHeight > lh * 3.6 + 1;
     });
     for (const el of long) {
       const open = moreOpen.has(textKey(el));
@@ -1095,18 +1097,18 @@
   const pickError = e => pickSay(ERR[e.code] || ERR.internal, true);
 
   // the picker: the downloads on this computer (showRecent fills them in), then a decrypted file or folder from disk
-  function openLocal() {
+  function openLocal(titled = true) {
     if (!onThisComputer()) return '';
     platLoad();
     const st = S.state, busy = running() ? 'disabled' : '';
     return `<section class="panel local-picker" aria-labelledby="lp-h">
-        <div class="lp-head"><h2 class="h3" id="lp-h">Open a save on this computer</h2>
+        <div class="lp-head"><h2 class="h3${titled ? '' : ' vh'}" id="lp-h">Open a save on this computer</h2>
           <p class="detail">${st.console ? 'Your downloads from this PS5 stay on this computer, so you can open one again.'
             : 'Your downloads stay on this computer. Open a save from one, or a decrypted save file, to edit it without the PS5.'}</p></div>
         ${returnFile ? '' : `<div class="file-pick send-have">
           <span class="porthole" aria-hidden="true">${ic('send')}</span>
           <div class="fp-text"><strong>Already have a save for your PS5?</strong>
-            <p class="note">Put a save you already have — one you edited, or got from somewhere — straight onto your PS5, in place of one of your saves. You don’t have to edit it first.</p>
+            <p class="note">Put a save you already have (one you edited, or got from somewhere) straight onto your PS5, in place of one of your saves. You don’t have to edit it first.</p>
             ${journey('open', 'ps5', true)}</div>
           <div class="row fp-acts"><label class="btn small file-btn">${ic('upload')}<span>Choose your save file</span><input type="file" data-send-open ${busy}></label></div></div>`}
         <div class="local-recent" data-local-recent><p class="loading" role="status">Reading the saves on this computer…</p></div>
@@ -1124,7 +1126,7 @@
   }
   // the picker, folded away under the step's own action (Connect and Download): one main action on the screen, the other
   // ways to open a save one click away, open again next time when it was left open
-  const localFold = () => onThisComputer() ? `<details class="other-save" data-keep="localPick" ${S.keep.localPick ? 'open' : ''}><summary>${ic('chevron-down')}Open a save on this computer</summary>${openLocal()}</details>` : '';
+  const localFold = () => onThisComputer() ? `<details class="other-save" data-keep="localPick" ${S.keep.localPick ? 'open' : ''}><summary>${ic('chevron-down')}Open a save on this computer</summary>${openLocal(false)}</details>` : '';
   // an edited file waiting for a download of its PS5 to go back in (Send to PS5, with no download open)
   const returnNote = () => `<div class="callout info return-note"><span><span>${slotLabel(returnFile.name)}</span>: <span>${S.state?.console ? 'Your save is ready to send to your PS5. Download from it below, or open an earlier download, then choose the save your file replaces.' : 'Your save is ready to send to your PS5. Find your PS5 below: a recent download from it that wasn’t sent back opens by itself.'}</span></span>
       <button class="link" type="button" data-act="return-cancel">Cancel</button></div>${journey('pick', otherPlatform(returnFrom) ? returnFrom : 'ps5', true)}`;
@@ -3642,7 +3644,7 @@
   // through the Outfit editor's own path (oeSet: Undo and the engine's refusals as before); the engine's check runs by
   // itself after each change, and its findings show on the pieces and above Save outfit. With no 3D models (or no
   // WebGL) the same layout shows the outfit's picture and the item catalogue's clothes.
-  const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set(), order: null, top: null};
+  const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set(), order: null, top: null, typed: false};   // typed: a search was just typed (w3ePicker may go to Everything)
   // the picker remembers its category and search for the session (the page loads again after an update, say), and its
   // place in the list while the same list shows (W3E.top: {list, y}, kept as it scrolls)
   const W3E_KEY = 'sg-w3e-picker';
@@ -3865,16 +3867,22 @@
     const all = w3eItems(who, c), worn = new Set(kits.map(k => k[0]));
     const ok = id => w3dWritable(c, who, id), m3 = !!S.models3d?.manifest?.web3d;
     if (W3E.cat !== 'all' && !all.some(x => x.top === W3E.cat)) { W3E.cat = 'all'; W3E.sub = 'all'; }
-    const inCat = x => W3E.cat === 'all' || x.top === W3E.cat;
-    const subs = W3E.cat === 'all' ? [] : [...new Set(all.filter(inCat).map(x => x.sub))]
-      .sort((a, b) => (a === 'more') - (b === 'more') || (W3E_SUB_NAME[a] || '').localeCompare(W3E_SUB_NAME[b] || ''));
-    if (W3E.sub !== 'all' && !subs.includes(W3E.sub)) W3E.sub = 'all';
     // the search (ui/garmentsearch.js): every word, in any order, in the name (in the page's language or English), the
     // colour or the category; plurals, accents and case don't count
     const m = window.SGSearch?.compile(W3E.q) || {words: W3E.q.trim().toLowerCase().split(/\s+/).filter(Boolean), test: () => 1};
     const words = m.words, score = new Map();
     for (const x of all) { const sc = words.length ? m.test(w3eHay(x) || [x.name, x.en, x.tag, x.id]) : 1; if (sc) score.set(x, sc); }
     const hits = all.filter(x => score.has(x));
+    // 1.52.0 preview: typing "fishnets" with Tops open showed 0 matches and a button to search everything. A search just
+    // typed that finds nothing in the open category goes to Everything; a category picked after it still shows its own
+    if (W3E.typed && words.length && W3E.cat !== 'all' && hits.length && !hits.some(x => x.top === W3E.cat && (W3E.sub === 'all' || x.sub === W3E.sub))) {
+      W3E.cat = 'all'; W3E.sub = 'all'; w3eRemember();
+    }
+    W3E.typed = false;
+    const inCat = x => W3E.cat === 'all' || x.top === W3E.cat;
+    const subs = W3E.cat === 'all' ? [] : [...new Set(all.filter(inCat).map(x => x.sub))]
+      .sort((a, b) => (a === 'more') - (b === 'more') || (W3E_SUB_NAME[a] || '').localeCompare(W3E_SUB_NAME[b] || ''));
+    if (W3E.sub !== 'all' && !subs.includes(W3E.sub)) W3E.sub = 'all';
     const items = hits.filter(x => inCat(x) && (W3E.sub === 'all' || x.sub === W3E.sub));
     const tilesOf = xs => new Set(xs.map(x => x.model)).size;          // what a chip's count counts: tiles, as the list shows them
     // one tile per model, its colours as swatches
@@ -3963,7 +3971,7 @@
   }
   // a new search: the list from its start (the search box stays where it is, at the top of the picker)
   function w3eSearch(q) {
-    W3E.q = q; W3E.limit = 36; w3eRemember();
+    W3E.q = q; W3E.limit = 36; W3E.typed = true; w3eRemember();
     const n = $('[data-w3e="q"]');
     if (n && n.value !== q) n.value = q;
     wdRender(true);
@@ -4499,7 +4507,7 @@
         </span></button>`;
     };
     const head = `<div class="section-head"><h2>Wardrobe and gear</h2>${riskTag('caution')}
-        <p>Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory. It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those and filling them in breaks the shops — add those one at a time from their lists if you want them. Everything listed was seen in a save, most of it only in saves another tool had edited, so the game may drop some items. Nothing a character has already is added again, and nothing is worn or fitted: do that in the game. Tested on a PS5 for clothing: it shows in the wardrobe once the save loads. Not checked yet: the other items, and whether everything stays after the game saves and loads again.</p></div>
+        <p>Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory. It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those, and filling them in breaks the shops. Add those one at a time from their lists if you want them. Everything listed was seen in a save, most of it only in saves another tool had edited, so the game may drop some items. Nothing a character has already is added again, and nothing is worn or fitted: do that in the game. Tested on a PS5 for clothing: it shows in the wardrobe once the save loads. Not checked yet: the other items, and whether everything stays after the game saves and loads again.</p></div>
       <div class="wd-who wd-hero" role="group" aria-label="Whose inventory">${heroCard('lucia')}${heroCard('jason')}</div>`;
     if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'items_layout')] || ERR.save_items_layout)}</div>` + wdFixInventory(s, who);
     const gunsHere = [...wdGuns(s.file, who)].filter(g => (X.fits[g] || []).length).sort((a, b) => (X.byId.get(a)?.name || a).localeCompare(X.byId.get(b)?.name || b));
