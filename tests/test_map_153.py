@@ -93,7 +93,8 @@ class Page(unittest.TestCase):
     def test_css_is_one_mp3_block_at_the_end(self):
         self.assertEqual(CSS.count(MARK), 1)
         head, block = CSS.split(MARK, 1)
-        self.assertTrue(block.rstrip().endswith('/* ==== end mp3 ==== */'))
+        self.assertIn('/* ==== end mp3 ==== */', block)
+        block = block.split('/* ==== end mp3 ==== */', 1)[0]      # other 1.53.0 blocks (bd3) may follow it
         known = set(re.findall(r'\.([a-zA-Z][\w-]*)', head)) | {'is-dark'}   # the dark view's state class (teleport-gamemap.js)
         for cls in set(re.findall(r'\.([a-zA-Z][\w-]*)', re.sub(r'/\*.*?\*/', '', block, flags=re.S))):
             self.assertTrue(cls.startswith('mp3') or cls in known, cls)

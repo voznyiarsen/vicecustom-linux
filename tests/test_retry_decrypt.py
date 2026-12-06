@@ -117,7 +117,7 @@ class RetryDecryptTest(unittest.TestCase):
             (aborted / 'lib').mkdir(parents=True)
 
             decrypted_paths = []
-            def fake_decrypt(img_path, out_dir, on_status=None):
+            def fake_decrypt(img_path, out_dir, on_status=None, **_kw):   # the failover passes stop/on_progress when a relay token is present
                 p = Path(img_path)
                 decrypted_paths.append(p)
                 dest = Path(out_dir) / p.name
@@ -177,7 +177,7 @@ class RetryDecryptTest(unittest.TestCase):
             write_decrypted_slot(sess / 'dec' / 'sdimg_SAVEDATASARC0001', 'sdimg_SAVEDATASARC0001', jsav, 'Slot 1')
 
             called = []
-            def fake_decrypt(img_path, out_dir, on_status=None):
+            def fake_decrypt(img_path, out_dir, on_status=None, **_kw):   # the failover passes stop/on_progress when a relay token is present
                 p = Path(img_path)
                 called.append(p.name)
                 dest = Path(out_dir) / p.name

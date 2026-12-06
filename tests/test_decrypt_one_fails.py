@@ -25,7 +25,7 @@ class OneSlotFails(unittest.TestCase):
         jsav = make_jsav()
         called = []
 
-        def fake_decrypt(img_path, out_dir, on_status=None):
+        def fake_decrypt(img_path, out_dir, on_status=None, **_kw):   # the failover passes stop/on_progress when a relay token is present
             p = Path(img_path)
             called.append(p.name)
             if p.name in fails:
