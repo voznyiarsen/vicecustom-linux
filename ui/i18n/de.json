@@ -4493,5 +4493,19 @@
 "The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Jason at all.": "Der Rest ihrer Kleidung fehlt hier: Das Spiel hat dafür kein Laden-Item und zieht sie beim Laden des Spielstands wieder aus. Kleidung für einen anderen Körper (Kinder, kräftigere Figuren) passt Jason gar nicht.",
 "(blue crop top, jeans)": "(blaues bauchfreies Top, Jeans)",
 "(blue crop top, shorts)": "(blaues bauchfreies Top, Shorts)",
-"Includes her ankle monitor": "Mit ihrer Fußfessel"
+"Includes her ankle monitor": "Mit ihrer Fußfessel",
+"Legendary weapons": "Legendäre Waffen",
+"with the gun": "mit der Waffe",
+"edition": "Edition",
+"not seen in a game save": "in keinem Spielstand des Spiels gesehen",
+"Already has all {0} legendary weapons offered here.": "Hat schon alle {0} legendären Waffen, die hier angeboten werden.",
+"No legendary weapons can be added to this character.": "Diesem Charakter können keine legendären Waffen hinzugefügt werden.",
+"{0} legendary weapon can be added.": "{0} legendäre Waffe kann hinzugefügt werden.",
+"{0} legendary weapons can be added.": "{0} legendäre Waffen können hinzugefügt werden.",
+"{0} already found.": "{0} schon gefunden.",
+"The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-{0} and the Cursed Knife. Each goes under its gun as one more finish, the way a save holds one you found, and the finish in use stays as it is. A character without the gun gets the gun too. Finishes you already have are never changed or removed. Not tested on a PS5 yet.": "Die Belohnungs- und Ex-Con-Ausführungen, die das Spiel für Jobs, Geheimnisse und Sammelobjekte vergibt, etwa die Little Friend W-{0} und das Cursed Knife. Jede kommt als weitere Ausführung unter ihre Waffe, so wie ein Spielstand eine gefundene hält, und die benutzte Ausführung bleibt, wie sie ist. Ein Charakter ohne die Waffe bekommt die Waffe dazu. Ausführungen, die du schon hast, werden nie geändert oder entfernt. Noch nicht auf einer PS5 getestet.",
+"Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Mit Edition markiert: Das Spiel erkennt sie vielleicht nur in der Edition an, zu der sie gehört. Mit „in keinem Spielstand des Spiels gesehen“ markiert: Bisher haben sie nur bearbeitete Spielstände gezeigt.",
+"Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Nichts wurde geschrieben: Die Änderung hätte eine Waffe, Ausführung oder ein Teil, das der Spielstand schon hat, verloren oder verändert. Bitte melde das.",
+"Legendary weapons added (Lucia)": "Legendäre Waffen hinzugefügt (Lucia)",
+"Legendary weapons added (Jason)": "Legendäre Waffen hinzugefügt (Jason)"
 }

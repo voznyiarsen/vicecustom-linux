@@ -165,7 +165,10 @@ def _guns(dst, choice, skipped):
     copied = filter_bucket(choice.get('copy'), 'copyable', 'Copied guns (%s)', 'not_in_save')
     verified = filter_bucket(choice, 'offered', 'Guns (%s)', 'not_offered')
     exp = filter_bucket(choice.get('experimental'), 'experimental', 'Experimental guns (%s)', 'not_offered')
+    legend = filter_bucket(choice.get('legendary'), 'legendary', 'Legendary weapons (%s)', 'not_offered')
     out.update(verified)
+    if legend:
+        out['legendary'] = legend
     if exp:
         out['experimental'] = exp
     if copied:
@@ -412,7 +415,7 @@ def count(edits):
     n += len(edits.get('completion') or {})
     g = edits.get('guns') or {}
     n += sum(len(g.get(w) or []) for w in ('lucia', 'jason') if isinstance(g.get(w), list))
-    for sub in ('experimental', 'copy'):
+    for sub in ('experimental', 'copy', 'legendary'):
         n += sum(len(v) for v in (g.get(sub) or {}).values() if isinstance(v, list))
     n += len((edits.get('items') or {}).get('add') or [])
     n += sum(len(v) for v in (edits.get('consumables') or {}).values() if isinstance(v, list))

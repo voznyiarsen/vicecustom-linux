@@ -206,6 +206,23 @@ every finish, every extra part, everything discovered). Applying twice changes n
 slot is left alone; `item_limit` and `verify_failed` refuse as for guns. The data is `engine/gunvariants.py` (hashes only),
 made by `scripts/gen_gunvariants.py`.
 
+Each character also has `legendary` (experimental): the reward and ex-con finishes (`weaponkit_*_reward_*` and
+`weaponkit_*_excon_*`, such as the Little Friend W-10 and the Cursed Knife) that can still be added, and `legendaryOwned`,
+the ones it already has under a gun. An entry is `{"id": "555e2464", "label": "Little Friend W-10", "gun": "241c85a2",
+"gunLabel": "Wortham W-10", "name": "weaponspec_smg_micro_default", "edition": false, "gameWritten": false, "seen": true,
+"withGun": false, "rows": 1, "experimental": true}`: `edition` when it is edition content (the game may only honour it on
+that edition), `gameWritten` when a game-written save has shown it (else only edited saves have), `withGun` when the
+character has no row of that gun, so the gun is added first by its recipe, and `rows` the inventory entries it takes.
+`"legendary": {"lucia": "all" | [kit ids], "jason": ...}` in the guns edit adds each as a kit row under the character's
+gun in the gun's kit slot (1, not equipped, the finish in use stays as it is), the way a save holds one found in the
+game, and makes it equippable (state 15, as for any owned variant). A kit the character has is skipped; one that isn't
+offered refuses with `not_offered`.
+
+Every guns edit, and every save edit as a whole (`/api/patch`, except one with Save data `raw` values), is checked
+afterwards against what the characters held before: every weapon row, kit, part and camo under the weapon container must
+still be there, as the same row under the same parent (for the guns edit also in the same slot, quantity and equipped
+state). Otherwise nothing is written and the edit is refused with `weapons_lost`, naming the weapon.
+
 `consumables` lists each character's consumables (`null`, with the reason in `errors.consumables`, when the save can't
 show them): `characters`, one per character (`key`, `name`), with `problem` (a refusal code, below, while nothing can
 be changed), `items` and `itemsFree` (the inventory's Items entries, and those left under 5,328), and `consumables`,
@@ -992,7 +1009,8 @@ line: `garage: add[0]: ... (garage.py line 1533)`. The page names the part in it
   "lucia": ["5ea6e528", "c24e18bf"],              // verified weapon ids from guns.characters[].offered, or "all"
   "jason": "all",
   "experimental": {"lucia": ["5dd5e66d"]},        // experimental recipes from guns.characters[].experimental, or "all"
-  "copy": {"jason": ["a4c51aae"]}                 // guns to copy from the other character (guns.characters[].copyable), or "all"
+  "copy": {"jason": ["a4c51aae"]},                // guns to copy from the other character (guns.characters[].copyable), or "all"
+  "legendary": {"lucia": ["555e2464"]}            // reward and ex-con finishes (guns.characters[].legendary), or "all"
 }
 ```
 
@@ -1014,7 +1032,7 @@ columns, one character root with one weapon container, a sorted OwnedWeaponsHist
 twice, Items not listing every row exactly once, a parent index that dangles or a ParentGuids entry without a child),
 `item_limit` (Items would pass `itemMax`, 5,328), `not_offered` (a
 gun that can't be added to that character), `bad_request`, `verify_failed` (the result isn't the old inventory plus
-exactly the new rows). An inventory with more than 4,095 Items entries is not `inventory_damaged`: the game itself wrote
+exactly the new rows), `weapons_lost` (a weapon, kit or part the save held would be gone or changed). An inventory with more than 4,095 Items entries is not `inventory_damaged`: the game itself wrote
 4,850 for one character.
 
 ### Items to add (Wardrobe and gear)

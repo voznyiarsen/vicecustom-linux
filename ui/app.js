@@ -174,6 +174,7 @@
     save_inventory_ok: 'This character’s inventory already keeps the game’s rules, so there is nothing to fix.',
     save_item_limit: 'There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to 5,328 slots, the most a save has been tested with on a PS5. Pick fewer.',
     save_not_offered: 'That item can’t be added to this character. Reload the page and try again.',
+    save_weapons_lost: 'Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.',
     save_items_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so no items are added.',
     save_garment_worn: 'A luxury watch to remove is being worn. Take it off at a wardrobe in the game, save, and try again.',
     save_consumables_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.',
@@ -2385,7 +2386,9 @@
   const ARMORY = ['variants', 'mods', 'discover', 'named'];
   const armoryOn = (g, k) => k === 'variants' || k === 'mods' ? Object.keys(g?.[k] || {}).length > 0 : g?.[k] === true;
   const armoryCount = g => ARMORY.filter(k => k !== 'named' && armoryOn(g, k)).length;
-  const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g);
+  // legendary weapons (reward and ex-con kits, guns.py): {legendary: {lucia?: [kit ids], jason?: [...]}}, not guns themselves
+  const legendaryCount = g => ['lucia', 'jason'].reduce((n, w) => n + (Array.isArray(g?.legendary?.[w]) ? g.legendary[w].length : 0), 0);
+  const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g) + legendaryCount(g);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
                          + shCount(d.storyHair) + ttCount(d.tattoos) + fiCount(d.fixInventory)
@@ -2396,7 +2399,7 @@
   const gunsKey = g => {
     const out = {};
     for (const w of ['lucia', 'jason']) if (Array.isArray(g?.[w]) && g[w].length) out[w] = [...g[w]].sort();
-    for (const k of ['experimental', 'copy']) { const sub = mapListKey(g?.[k]); if (Object.keys(sub).length) out[k] = sub; }
+    for (const k of ['experimental', 'copy', 'legendary']) { const sub = mapListKey(g?.[k]); if (Object.keys(sub).length) out[k] = sub; }
     for (const k of ARMORY) if (armoryOn(g, k)) out[k] = g[k];
     return stable(out);
   };
@@ -2688,16 +2691,20 @@
   };
   // Lucia or Jason in a heading: their round avatar, then the name
   const person = (key, name) => `<span class="who" style="--tube: var(--sg-tube-${key})"><img src="art/${key}-avatar-256.webp" alt="" width="256" height="256" decoding="async">${esc(name)}</span>`;
+  const GUN_MODES = ['verified', 'experimental', 'copy', 'legendary'];
+  const gunModeAvail = (c, mode) => mode === 'verified' ? (c?.offered || []) : mode === 'experimental' ? (c?.experimental || [])
+    : mode === 'legendary' ? (c?.legendary || []) : (c?.copyable || []);
   const gunModeList = (picks, mode, who) => mode === 'verified' ? (picks?.[who] || []) : (picks?.[mode]?.[who] || []);
   const gunTotalSlots = (c, picks) => {
     const v = new Set(gunModeList(picks, 'verified', c.key)), ex = new Set(gunModeList(picks, 'experimental', c.key)), cp = new Set(gunModeList(picks, 'copy', c.key));
     return (c.offered || []).filter(g => v.has(g.id)).reduce((a, g) => a + g.rows, 0)
       + (c.experimental || []).filter(g => ex.has(g.id)).reduce((a, g) => a + g.rows, 0)
-      + (c.copyable || []).filter(g => cp.has(g.id)).reduce((a, g) => a + g.rows, 0);
+      + (c.copyable || []).filter(g => cp.has(g.id)).reduce((a, g) => a + g.rows, 0)
+      + (c.legendary || []).filter(g => new Set(gunModeList(picks, 'legendary', c.key)).has(g.id)).reduce((a, g) => a + g.rows, 0);
   };
   const gunSum = (c, picks, mode = 'verified') => {
     const picked = new Set(gunModeList(picks, mode, c.key));
-    const list = mode === 'verified' ? (c.offered || []) : mode === 'experimental' ? (c.experimental || []) : (c.copyable || []);
+    const list = gunModeAvail(c, mode);
     const slots = list.filter(g => picked.has(g.id)).reduce((a, g) => a + g.rows, 0);
     const total = gunTotalSlots(c, picks);
     return picked.size ? `${picked.size} picked, using ${nf.format(slots)} of the ${nf.format(c.itemsFree)} free inventory slots${total > slots ? ` (${nf.format(total)} in all)` : ''}.` : 'None picked yet.';
@@ -2765,11 +2772,43 @@
         <div class="plat-more-body"><p class="note">Additional guns whose default parts come from game-written saves or the game’s own item data, plus verified guns not yet checked on the other character. Not tested on a PS5 yet.</p>
         <div class="fields">${expRows}</div></div></details>`;
     const armory = armorySection(G, picks);
+    const legendary = legendarySection(G, picks);
     const offered = new Set(known.map(g => g.id));       // a gun one character can't be given but the other can isn't listed
     const no = [...new Map(Object.values(G.notOffered || {}).flat().filter(g => !offered.has(g.id)).map(g => [g.id, g])).values()];
     const left = no.length ? `<p class="note">Can’t be added by recipe yet, because no game save shows their default parts:</p>
       <ul class="weapons">${no.map(g => gunTile(g)).join('')}</ul>` : '';
-    return head + `<div class="fields">${rows}</div>${copySection}${expSection}${armory}${left}</div>`;
+    return head + `<div class="fields">${rows}</div>${copySection}${expSection}${legendary}${armory}${left}</div>`;
+  }
+
+  // ---- legendary weapons: the reward and ex-con finishes (Little Friend W-10, Cursed Knife, ...) under a gun the
+  // character has, or with the gun when it has none (guns.py legendary); experimental
+  const legendaryItem = (who, g, on) => {
+    const w = weaponArt(g.name, g.gunLabel);
+    const notes = [g.gunLabel, g.withGun ? T('with the gun') : '', g.edition ? T('edition') : '', g.gameWritten ? '' : T('not seen in a game save')].filter(Boolean).join(', ');
+    return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-gun="${who}" data-gun-mode="legendary" data-id="${esc(g.id)}" ${on ? 'checked' : ''}>
+    <span class="pic${w ? '' : ' is-fallback'}">${weaponPic(g.name, g.gunLabel)}</span><span class="nm">${esc(g.label)}</span><span class="kind">${esc(notes)}</span></label></li>`;
+  };
+  function legendarySection(G, picks) {
+    const ch = (G?.characters || []).filter(c => !c.problem);
+    if (!ch.length) return '';
+    const rows = ch.map(c => {
+      const list = c.legendary || [], have = (c.legendaryOwned || []).length;
+      const picked = new Set(gunModeList(picks, 'legendary', c.key));
+      let help, ctl = '';
+      if (!list.length) help = have ? `Already has all ${nf.format(have)} legendary weapons offered here.` : 'No legendary weapons can be added to this character.';
+      else {
+        help = `${list.length === 1 ? '1 legendary weapon can be added.' : `${nf.format(list.length)} legendary weapons can be added.`}${have ? ` ${nf.format(have)} already found.` : ''} <span data-gun-sum="legendary:${c.key}">${gunSum(c, picks, 'legendary')}</span>`;
+        ctl = `<ul class="weapons guns">${list.map(g => legendaryItem(c.key, g, picked.has(g.id))).join('')}</ul>
+          <div class="row"><button class="btn small" data-act="guns-all" data-gun-mode="legendary" data-who="${c.key}" ${picked.size === list.length ? 'disabled' : ''}>Pick all</button>
+            <button class="btn small quiet" data-act="guns-none" data-gun-mode="legendary" data-who="${c.key}" ${picked.size ? '' : 'disabled'}>Clear</button></div>`;
+      }
+      return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}<span class="help">${help}</span></div><div class="inputs">${ctl}</div></div>`;
+    }).join('');
+    const n = ['lucia', 'jason'].reduce((m, w) => m + gunModeList(picks, 'legendary', w).length, 0);
+    return `<details class="plat-more guns-exp" data-keep="legendary" ${S.keep.legendary || n ? 'open' : ''}><summary><span class="pm-text"><span>Legendary weapons</span>${riskTag('experimental')}</span></summary>
+        <div class="plat-more-body"><p class="note">The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-10 and the Cursed Knife. Each goes under its gun as one more finish, the way a save holds one you found, and the finish in use stays as it is. A character without the gun gets the gun too. Finishes you already have are never changed or removed. Not tested on a PS5 yet.</p>
+        <p class="note">Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.</p>
+        <div class="fields">${rows}</div></div></details>`;
   }
 
   // ---- the armory: every finish and extra part on the guns a character has, and every weapon and finish discovered
@@ -2820,9 +2859,9 @@
     const cur = new Set(gunModeList(d.guns, mode, who));
     if (el.checked) {
       cur.add(id);
-      // Avoid picking the same gun in two modes for the same character
+      // Avoid picking the same gun in two modes for the same character (a legendary kit is never a gun)
       for (const other of ['verified', 'experimental', 'copy']) {
-        if (other === mode) continue;
+        if (other === mode || mode === 'legendary') continue;
         const o = gunModeList(d.guns, other, who);
         if (o.includes(id)) {
           setGunPick(d, other, who, o.filter(x => x !== id));
@@ -2835,10 +2874,10 @@
     el.closest('li')?.classList.toggle('on', el.checked);
     const c = S.detail[s.file]?.guns?.characters?.find(x => x.key === who);
     if (c) {
-      for (const m of ['verified', 'experimental', 'copy']) {
+      for (const m of GUN_MODES) {
         const sum = $(`[data-gun-sum="${m}:${who}"]`);
         if (sum) sum.textContent = gunSum(c, d.guns, m);
-        const list = m === 'verified' ? (c.offered || []) : m === 'experimental' ? (c.experimental || []) : (c.copyable || []);
+        const list = gunModeAvail(c, m);
         const sz = gunModeList(d.guns, m, who).length;
         const all = $(`[data-act="guns-all"][data-gun-mode="${m}"][data-who="${who}"]`), none = $(`[data-act="guns-none"][data-gun-mode="${m}"][data-who="${who}"]`);
         if (all) all.disabled = sz === list.length;
@@ -11065,13 +11104,13 @@
       else d.world[k] = v;
     }
     d.completion = {...(d.completion || {}), ...(e.completion || {})};
-    for (const [mode, src] of [['verified', e.guns], ['experimental', e.guns?.experimental], ['copy', e.guns?.copy]]) {
+    for (const [mode, src] of [['verified', e.guns], ['experimental', e.guns?.experimental], ['copy', e.guns?.copy], ['legendary', e.guns?.legendary]]) {
       for (const who of ['lucia', 'jason']) {
         const ids = src?.[who];
         if (!Array.isArray(ids) || !ids.length) continue;
         setGunPick(d, mode, who, [...new Set([...gunModeList(d.guns, mode, who), ...ids])]);
         for (const other of ['verified', 'experimental', 'copy']) {
-          if (other !== mode) setGunPick(d, other, who, gunModeList(d.guns, other, who).filter(x => !ids.includes(x)));
+          if (other !== mode && mode !== 'legendary') setGunPick(d, other, who, gunModeList(d.guns, other, who).filter(x => !ids.includes(x)));
         }
       }
     }
@@ -11176,9 +11215,11 @@
     const gunList = ['lucia', 'jason'].flatMap(k => {
       const added = (Array.isArray(d.guns?.[k]) ? d.guns[k].length : 0) + (Array.isArray(d.guns?.experimental?.[k]) ? d.guns.experimental[k].length : 0);
       const copied = Array.isArray(d.guns?.copy?.[k]) ? d.guns.copy[k].length : 0;
+      const legend = Array.isArray(d.guns?.legendary?.[k]) ? d.guns.legendary[k].length : 0;
       const nm = k === 'lucia' ? 'Lucia' : 'Jason';
       return [added ? {label: `Guns added (${nm})`, value: '', newValue: added} : null,
-              copied ? {label: `Guns copied to ${nm}`, value: '', newValue: copied} : null];
+              copied ? {label: `Guns copied to ${nm}`, value: '', newValue: copied} : null,
+              legend ? {label: `Legendary weapons added (${nm})`, value: '', newValue: legend} : null];
     }).filter(Boolean).concat([['variants', 'Gun finishes added'], ['mods', 'Gun extra parts added'], ['discover', 'Weapons and finishes discovered'], ['named', 'Finishes only named in the game’s text']]
       .filter(([k]) => armoryOn(d.guns, k)).map(([, label]) => ({label, value: '', newValue: 'all'})));
     const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
@@ -11796,13 +11837,13 @@
     if (a === 'guns-all' || a === 'guns-none') {
       const s = slotOf(S.slot), d = draftOf(s.file), who = b.dataset.who, mode = b.dataset.gunMode || 'verified';
       const c = S.detail[s.file]?.guns?.characters?.find(x => x.key === who);
-      const list = mode === 'verified' ? (c?.offered || []) : mode === 'experimental' ? (c?.experimental || []) : (c?.copyable || []);
+      const list = gunModeAvail(c, mode);
       if (a === 'guns-all' && list.length) {
         const ids = list.map(g => g.id);
         setGunPick(d, mode, who, ids);
-        // Remove any overlapping IDs from the other modes for this character
+        // Remove any overlapping IDs from the other modes for this character (a legendary kit is never a gun)
         for (const other of ['verified', 'experimental', 'copy']) {
-          if (other === mode) continue;
+          if (other === mode || mode === 'legendary') continue;
           const kept = gunModeList(d.guns, other, who).filter(x => !ids.includes(x));
           setGunPick(d, other, who, kept);
         }

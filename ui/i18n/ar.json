@@ -4493,5 +4493,19 @@
 "The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Jason at all.": "بقية ملابسهم ليست هنا: ليس للعبة عنصر متجر لها، لذا تنزعها عند تحميل الحفظ. الملابس المصنوعة لجسم آخر (الأطفال، البنية الأكبر) لا تناسب Jason إطلاقاً.",
 "(blue crop top, jeans)": "(توب قصير أزرق، جينز)",
 "(blue crop top, shorts)": "(توب قصير أزرق، شورت)",
-"Includes her ankle monitor": "مع سوار الكاحل الإلكتروني"
+"Includes her ankle monitor": "مع سوار الكاحل الإلكتروني",
+"Legendary weapons": "الأسلحة الأسطورية",
+"with the gun": "مع السلاح",
+"edition": "إصدار",
+"not seen in a game save": "لم يظهر في ملف حفظ من اللعبة",
+"Already has all {0} legendary weapons offered here.": "لديه بالفعل كل الأسلحة الأسطورية المعروضة هنا وعددها {0}.",
+"No legendary weapons can be added to this character.": "لا يمكن إضافة أسلحة أسطورية إلى هذه الشخصية.",
+"{0} legendary weapon can be added.": "يمكن إضافة سلاح أسطوري واحد: {0}.",
+"{0} legendary weapons can be added.": "يمكن إضافة {0} من الأسلحة الأسطورية.",
+"{0} already found.": "تم العثور على {0} بالفعل.",
+"The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-{0} and the Cursed Knife. Each goes under its gun as one more finish, the way a save holds one you found, and the finish in use stays as it is. A character without the gun gets the gun too. Finishes you already have are never changed or removed. Not tested on a PS5 yet.": "تشطيبات المكافآت و ex-con التي تمنحها اللعبة مقابل المهام والأسرار والمقتنيات، مثل Little Friend W-{0} و Cursed Knife. يُضاف كل منها تحت سلاحه كتشطيب إضافي، كما يحفظ ملف الحفظ تشطيبًا عثرت عليه، ويبقى التشطيب المستخدم كما هو. الشخصية التي لا تملك السلاح تحصل على السلاح أيضًا. التشطيبات التي لديك بالفعل لا تُغيَّر ولا تُزال أبدًا. لم يُختبر على PS5 بعد.",
+"Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "المعلَّم بإصدار: قد لا تعترف به اللعبة إلا في الإصدار الذي يأتي معه. المعلَّم بأنه لم يظهر في ملف حفظ من اللعبة: لم تُظهره حتى الآن إلا ملفات حفظ معدَّلة.",
+"Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "لم يُكتب شيء: كان التعديل سيفقد أو يغيّر سلاحًا أو تشطيبًا أو قطعة موجودة في ملف الحفظ. يرجى الإبلاغ عن ذلك.",
+"Legendary weapons added (Lucia)": "أُضيفت أسلحة أسطورية (Lucia)",
+"Legendary weapons added (Jason)": "أُضيفت أسلحة أسطورية (Jason)"
 }

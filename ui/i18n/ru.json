@@ -4493,5 +4493,19 @@
 "The rest of their clothes aren’t here: the game has no shop item for them, so it takes them off when the save loads. Clothes made for another body (children, larger builds) can’t go on Jason at all.": "Остальной их одежды здесь нет: в игре для неё нет предмета в магазине, поэтому игра снимает её при загрузке сохранения. Одежда для другого телосложения (дети, более крупные фигуры) Джейсону не подходит совсем.",
 "(blue crop top, jeans)": "(голубой укороченный топ, джинсы)",
 "(blue crop top, shorts)": "(голубой укороченный топ, шорты)",
-"Includes her ankle monitor": "С её браслетом на лодыжке"
+"Includes her ankle monitor": "С её браслетом на лодыжке",
+"Legendary weapons": "Легендарное оружие",
+"with the gun": "вместе с оружием",
+"edition": "издание",
+"not seen in a game save": "не встречалось в сохранениях игры",
+"Already has all {0} legendary weapons offered here.": "Уже есть все предлагаемые здесь образцы легендарного оружия: {0}.",
+"No legendary weapons can be added to this character.": "Этому персонажу нельзя добавить легендарное оружие.",
+"{0} legendary weapon can be added.": "Можно добавить легендарное оружие: {0}.",
+"{0} legendary weapons can be added.": "Можно добавить образцов легендарного оружия: {0}.",
+"{0} already found.": "Уже найдено: {0}.",
+"The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-{0} and the Cursed Knife. Each goes under its gun as one more finish, the way a save holds one you found, and the finish in use stays as it is. A character without the gun gets the gun too. Finishes you already have are never changed or removed. Not tested on a PS5 yet.": "Наградные и ex-con варианты, которые игра выдаёт за задания, секреты и коллекционные предметы, например Little Friend W-{0} и Cursed Knife. Каждый добавляется к своему оружию как ещё один вариант, так же как сохранение хранит найденный, а вариант, который используется, остаётся прежним. Персонаж без этого оружия получает и само оружие. Варианты, которые у тебя уже есть, никогда не меняются и не удаляются. На PS5 ещё не проверено.",
+"Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "Отмечено как издание: игра может признавать его только в том издании, к которому оно относится. Отмечено как не встречалось в сохранениях игры: пока его показывали только изменённые сохранения.",
+"Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.": "Ничего не записано: изменение потеряло бы или изменило оружие, вариант или деталь, которые уже есть в сохранении. Пожалуйста, сообщи об этом.",
+"Legendary weapons added (Lucia)": "Добавлено легендарное оружие (Lucia)",
+"Legendary weapons added (Jason)": "Добавлено легендарное оружие (Jason)"
 }
