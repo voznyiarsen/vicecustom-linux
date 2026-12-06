@@ -43,7 +43,8 @@ class OneSlotFails(unittest.TestCase):
                  'readyToUpload': False, 'user': None, 'entryId': None, 'title': None, 'localEdit': False}
         with patch.object(app, 'DATA', root), patch.dict(app.STATE, state), \
                 patch.object(app.G, 'reachable', return_value=True), \
-                patch.object(app.G, 'decrypt', side_effect=fake_decrypt):
+                patch.object(app.G, 'decrypt', side_effect=fake_decrypt), \
+                patch.object(app, 'W', app.G):      # GarlicSaves alone, whether or not a relay token (the backup) is on this machine
             app.job_retry_decrypt()
             return called, list(app.STATE['slots']), list(app.STATE['skipped'])
 
