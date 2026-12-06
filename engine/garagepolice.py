@@ -102,6 +102,28 @@ _POLICE_PARTS = {
         0xc3a8a3fb, 0xaf1cb339, 0x578ab018, 0x5603ac09, 0x1b295a4c, 0x56dfecd0, 0x882f98e8, 0x216d337a,
         0x04f82ca9, 0x6cd224d5, 0x9d6d6b4c, 0xbbde1e93, 0x9aead1e9,
     ),
+    0x57a536c6: (   # lowline: Lowline, police (street patrol record already held in garagedata.DONORS, source='owner')
+        0x964a9dd9, 0xf3228b66, 0xa7ce58b6, 0x17b64888, 0xd0998730, 0xa8b17be4, 0xfd9bdb81, 0x5497bf7d,
+        0x8b1ea617, 0xdc4ac3ff, 0x4fd248b1, 0xfa62e35f, 0x3bb5c845, 0xc59a03ab, 0xc90f0651, 0x18b078d1,
+        0x8c8bc67f, 0xa47c7007, 0xecc1b775, 0xa0a2d90d, 0xe52c579e, 0xd68406e6, 0xb980334c, 0x84d34f89,
+        0xabafccff, 0x86dc1a2a, 0x0d4b6f95, 0x547568b0, 0x8f6c99f0, 0xa86b1720, 0xb0ce883c, 0x3a5e7f0c,
+        0xf1cf0d89, 0x2954c7e7, 0xf99325a2, 0x42f9fbfd, 0x0aa235cb, 0xf3dd47ef, 0xb652a0bb, 0x81c0c69b,
+        0xa63d93e7, 0x7062ded2, 0xd8f61c7f, 0x683f9392, 0xfdc9d78a, 0x1c06d296, 0xd2a86560, 0xcba0e700,
+        0x77f205b7, 0x39c92275, 0xdc70043b, 0xfdde2f44, 0x670f8d4c, 0x4b253772, 0x5dbe22d4, 0x6e48e7fb,
+        0x99f16c5d, 0xa56cd96e, 0x0eac3be5, 0x0180c1fb, 0x9f2c2be3, 0xcc3b7d09, 0x3dc7f07d, 0xfb76ceb1,
+        0x6fdfbf3f, 0xf33fd98e, 0x07446f7b, 0xbe2ab100, 0x5efdceed, 0xc3a8a3fb, 0xf124d5aa, 0x3fee5791,
+        0xf25d3737, 0xb72c8297, 0x2e64f7b5, 0x012658df, 0x9c603d28, 0xdb9eb53a, 0x2c6f452a, 0xcdd72d77,
+        0x891a4de3, 0x172cc303, 0xf95b2eb3, 0xaacce8a4, 0x5b57d780, 0xc387adfc, 0x4f1b49cc, 0xe07e9b46,
+        0xb8a8476e, 0xbc61f4c6, 0xe3ce7611, 0x02d41a6b, 0x708876eb, 0xfc702453, 0x67d53b08, 0x6ea87d37,
+        0x21d5a89c, 0xfb581211, 0x46564c08, 0x82a28e34, 0x80dea2ce, 0x24d289d8, 0x79bd3c46, 0x9dbf0777,
+        0x80a306cf, 0x785d7af9, 0x78a686bb, 0xb5b05fd4, 0x19e54102, 0x2a99048e, 0xbcf151cd, 0x674d1aa8,
+        0x89f88ab3, 0x5ecf4c3f, 0x1771567a, 0x13dfa405, 0x4b52fc69, 0x09ad1256, 0x2798da69, 0x05f50f71,
+        0x7f8f4e97, 0x56544852, 0x5aa7d621, 0xb3ee1d37, 0xfb5c0871, 0x74151025, 0x5131ca5f, 0x866734bd,
+        0x951d9c0c, 0x3d6b5b2b, 0xde6c6db6, 0x83f17461, 0x19f49b7b, 0x876f6d18, 0xc7962957, 0x3a402c7e,
+        0x1a0723f2, 0xb2bfa7a8, 0x232be68a, 0xb4172a23, 0x4ae8bda5, 0x9ccd770e, 0xbae6a806, 0xe98f6ca0,
+        0x454727a6, 0xb7ec0dd7, 0x8d5b9a64, 0x4ecdcfa6, 0x5e87be7f, 0x7e6c0562, 0x9e57e129, 0xe4607688,
+        0x882f98e8, 0x216d337a, 0x04f82ca9, 0x6cd224d5, 0x9d6d6b4c, 0xbbde1e93, 0x9aead1e9,
+    ),
 }
 _MOD_ROWS = {
     0x1044926f: (   # tempesta: the rows under a Tempesta the game made, as Neon Tide read them (item, slot, equipped)
@@ -141,6 +163,20 @@ _MOD_ROWS = {
 # (0x5d95d924); the bars differ, so neither is a marker (tests/test_garage_trackers.py checks both).
 POLICE_MARKERS = (0xbae6a806, 0xe98f6ca0)
 
+# The roof light bars the game's own police and emergency configurations use (garagepolicevariants roof_bar: 01 on the
+# Tempestas and the Enforcer Coquette, 02 on most, 02_tinted_rb on the Alpha Bison, 03 and 05 on one each), named parts
+# (joaat of the name; tests/test_garage_sirens.py checks it). garage.py LIGHTS AND SIREN swaps one for another on a
+# police car (pull request #132 by NexusRisen; EXPERIMENTAL, not tested on a PS5): which bar the game draws on a model
+# whose own configurations never use it isn't known.
+ROOF_BARS = (
+    (0x5d95d924, 'cmn_siren_roofbar1_01'),
+    (0xb7ec0dd7, 'cmn_siren_roofbar1_02'),
+    (0x60199928, 'cmn_siren_roofbar1_02_tinted_rb'),
+    (0xe858eeb0, 'cmn_siren_roofbar1_03'),
+    (0x2d16f82b, 'cmn_siren_roofbar1_05'),
+)
+ROOF_BAR_BY_HASH = dict(ROOF_BARS)
+
 
 def _joaat(s):
     h = 0
@@ -157,6 +193,8 @@ def _joaat(s):
 # {item hash: model name}. read() uses it to name a police car the game parked (0x4e72e665 is the Gauntlet Hellfire's).
 # Only three of these are known to be taken by the phone in a row (see the notes): the rest are names, nothing more.
 POLICE_ITEMS = {_joaat('vehiclespec_%s_police_spec_item' % m): m for m in POLICE_MODELS}
+# the models with a police or emergency spec (and the Ambulance and Pumper, whose configurations are emergency ones)
+POLICE_MODEL_HASHES = frozenset(_joaat(m) for m in POLICE_MODELS) | frozenset(_joaat(m) for m in ('ambulance', 'firetruk2'))
 
 
 def police_parts(model_hash):

@@ -313,8 +313,9 @@ def _garage(dst, choice, skipped):
             skipped.append({'part': 'garage', 'label': 'Tracker removal', 'why': 'tracker_' + str((r.get('tracker') or {}).get('state'))})
     if out and any(p in exp_props for p in give):
         out['experimental'] = True
-    # an added car's mods (garage.py MODS) are experimental only: they go with the add, and so does the opt-in
-    if adds and choice.get('experimental') is True and any(a.get('mods') for a in adds):
+    # an added car's mods, roof light bar or character are experimental only (garage.py MODS, LIGHTS AND SIREN, OWNERS):
+    # they go with the add, and so does the opt-in. The sirens and owners of parked cars name record ids, as mods do
+    if adds and choice.get('experimental') is True and any(a.get('mods') or a.get('siren') or a.get('owner') for a in adds):
         out['experimental'] = True
     return out
 
@@ -427,4 +428,5 @@ def count(edits):
     n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or []) + len(ga.get('plates') or []) + (ga.get('tracker') is True)
     n += sum(len(u.get('add') or []) for u in (ga.get('upgrades') or []) if isinstance(u, dict))
     n += sum(len(m.get('set') or {}) for m in (ga.get('mods') or []) if isinstance(m, dict))
+    n += len(ga.get('sirens') or []) + len(ga.get('owners') or [])
     return n

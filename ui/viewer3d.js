@@ -730,6 +730,11 @@ export class Viewer {
 //   loadAssembly({files, hidden, paint}, opts)  a car from several files (body, parts, decals) as one model
 //   setQuality('hd' | 'web')    pixel ratio, shadows, texture filtering (the files are the caller's choice)
 //   setSpin(on), setSirens(on)  the turntable; the light bars (steady when the system asks for reduced motion)
+//   setSirenPattern(p)          'patrol' (red and blue), 'amber' or 'steady' (pull request #132 by NexusRisen); each
+//                               flashing one changes at most about 3 times a second (WCAG 2.3.1), and none flashes
+//                               with reduced motion on
+//   setSirenAudio(m)            a siren tone made here (Web Audio, nothing fetched): 'off' (always the start),
+//                               'wail' or 'yelp'; only on the user's pick, only while the bars are on and the page shows
 //   setPaint(rgb)               the body paint, '#rrggbb' sRGB (materials named '#paint', the web3d export's convention)
 //
 // WHAT THE EXPORT'S FILES NEED (checked on the Police '19 Buffalo, 5 Dec 2026):
@@ -802,12 +807,16 @@ export class Showroom extends Viewer {
     this.fadeTex = floorFade();
     this.quality = quality === 'hd' ? 'hd' : 'web';
     this.spin = !REDUCED();
-    this.sirens = {on: false, meshes: [], lights: [], t0: 0};
+    this.sirens = {on: false, pattern: 'patrol', audio: 'off', ac: null, osc: null, lfo: null, gain: null, meshes: [], lights: [], t0: 0};
     this.mirror = null;
     this.raf = 0;
     this.controls.autoRotateSpeed = 1.2;
     this.controls.addEventListener('start', () => { if (this.spin) this.setSpin(false, true); });
-    this.vis = () => this.tick();
+    this.vis = () => {
+      const ac = this.sirens.ac;                    // no siren tone from a page nobody is looking at
+      if (ac) { if (document.visibilityState === 'hidden') ac.suspend().catch(() => {}); else if (this.sirens.osc) ac.resume().catch(() => {}); }
+      this.tick();
+    };
     document.addEventListener('visibilitychange', this.vis);
     this.setQuality(this.quality);
   }
@@ -1031,21 +1040,62 @@ export class Showroom extends Viewer {
     S.on = !!on && S.meshes.length > 0;
     S.t0 = performance.now();
     this.lightUp(S.on ? 0 : -1);
+    if (!S.on) this.setSirenAudio('off');
     this.tick();
     return S.on;
   }
-  // phase -1: off (the lamps as the file has them); otherwise red side on in even phases, blue in odd ones, both when
-  // the system asks for reduced motion (no flashing)
+  setSirenPattern(pattern) {
+    const ok = ['patrol', 'amber', 'steady'];
+    this.sirens.pattern = ok.includes(pattern) ? pattern : 'patrol';
+    this.sirens.t0 = performance.now();
+    if (this.sirens.on) { this.lightUp(0); this.tick(); }
+    return this.sirens.pattern;
+  }
+  setSirenAudio(mode) {
+    const S = this.sirens;
+    const ok = ['off', 'wail', 'yelp'];
+    const m = ok.includes(mode) && S.on ? mode : 'off';
+    if (S.osc) { try { S.osc.stop(); S.osc.disconnect(); } catch {} S.osc = null; }
+    if (S.lfo) { try { S.lfo.stop(); S.lfo.disconnect(); } catch {} S.lfo = null; }
+    if (S.gain) { try { S.gain.disconnect(); } catch {} S.gain = null; }
+    S.audio = m;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (m === 'off' || !AC) { S.audio = 'off'; return 'off'; }
+    try {
+      if (!S.ac) S.ac = new AC();
+      if (S.ac.state === 'suspended') S.ac.resume().catch(() => {});
+      const osc = S.ac.createOscillator(), lfo = S.ac.createOscillator(), lfoGain = S.ac.createGain();
+      const filter = S.ac.createBiquadFilter(), gain = S.ac.createGain();
+      osc.type = 'sawtooth';
+      filter.type = 'bandpass'; filter.frequency.value = 1150; filter.Q.value = 1.6;
+      const cfg = m === 'wail' ? {base: 950, span: 380, rate: 0.28, wave: 'sine'} : {base: 1050, span: 420, rate: 2.6, wave: 'sine'};
+      osc.frequency.value = cfg.base;
+      lfo.type = cfg.wave; lfo.frequency.value = cfg.rate; lfoGain.gain.value = cfg.span;
+      gain.gain.value = 0.045;
+      lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+      osc.connect(filter); filter.connect(gain); gain.connect(S.ac.destination);
+      osc.start(); lfo.start();
+      S.osc = osc; S.lfo = lfo; S.gain = gain;
+    } catch { S.audio = 'off'; }
+    return S.audio;
+  }
+  // phase -1: off (the lamps as the file has them); otherwise the left side lit in even phases, the right in odd ones
+  // (red and blue, or both amber), both steady with reduced motion or the 'steady' pattern
   lightUp(phase) {
-    const S = this.sirens, steady = REDUCED();
+    const S = this.sirens, pat = S.pattern || 'patrol', steady = REDUCED() || pat === 'steady';
+    const colors = pat === 'amber' ? [0xff9800, 0xffd166] : [0xff2020, 0x2050ff];
     for (const {o, side} of S.meshes) for (const m of [].concat(o.material)) {
       if (!m.emissive) continue;
-      if (phase < 0) { const e = m.userData.sgEmissive; if (e) { m.emissive.copy(e.c); m.emissiveIntensity = e.i; } continue; }
+      if (phase === -1) { const e = m.userData.sgEmissive; if (e) { m.emissive.copy(e.c); m.emissiveIntensity = e.i; } continue; }
       const lit = steady || (phase % 2) === side;
-      m.emissive.set(side ? 0x2050ff : 0xff2020);
+      m.emissive.set(colors[side]);
       m.emissiveIntensity = lit ? 6 : 0.15;
     }
-    S.lights.forEach((l, i) => { l.intensity = phase < 0 ? 0 : (steady || (phase % 2) === i) ? 4 : 0; });
+    S.lights.forEach((l, i) => {
+      if (phase < 0) { l.intensity = 0; return; }
+      l.color.set(colors[i]);
+      l.intensity = (steady || (phase % 2) === i) ? 4 : 0;
+    });
   }
   setSpin(on, byUser = false) {
     this.spin = !!on;
@@ -1055,17 +1105,18 @@ export class Showroom extends Viewer {
   }
   // the frame loop runs only while something moves (the turntable, flashing lamps) and the page is visible
   tick() {
-    const moving = this.renderer && (this.spin || (this.sirens.on && !REDUCED())) && document.visibilityState !== 'hidden';
+    const moving = this.renderer && (this.spin || (this.sirens.on && !REDUCED() && this.sirens.pattern !== 'steady')) && document.visibilityState !== 'hidden';
     this.controls.autoRotate = !!this.spin;
     if (!moving) { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; this.render(); return; }
     if (this.raf) return;
     const step = () => {
       this.raf = 0;
       if (!this.renderer) return;
+      // each side lit for 320 ms, then the other: about 1.6 flashes a second a side, under WCAG 2.3.1's three
       if (this.sirens.on && !REDUCED()) this.lightUp(Math.floor((performance.now() - this.sirens.t0) / 160) % 4 < 2 ? 0 : 1);
       this.controls.update();
       this.render();
-      if ((this.spin || (this.sirens.on && !REDUCED())) && document.visibilityState !== 'hidden') this.raf = requestAnimationFrame(step);
+      if ((this.spin || (this.sirens.on && !REDUCED() && this.sirens.pattern !== 'steady')) && document.visibilityState !== 'hidden') this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
   }
@@ -1098,12 +1149,15 @@ export class Showroom extends Viewer {
     return n > 0;
   }
   clear() {
+    if (this.sirens) this.setSirenAudio('off');
     if (this.mirror) { this.floor.remove(this.mirror); this.mirror = null; }
     for (const l of this.sirens?.lights || []) l.parent?.remove(l);
     if (this.sirens) { this.sirens.meshes = []; this.sirens.lights = []; }
     super.clear();
   }
   dispose() {
+    this.setSirenAudio('off');
+    if (this.sirens?.ac) { this.sirens.ac.close().catch(() => {}); this.sirens.ac = null; }
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
     document.removeEventListener('visibilitychange', this.vis);
