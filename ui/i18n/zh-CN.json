@@ -4864,5 +4864,8 @@
 "Open ESET, then Setup, Network protection, Firewall, Configure, Rules. Add an inbound rule that allows Save Garage’s python.exe.": "打开 ESET，然后依次进入设置、网络保护、防火墙、配置、规则。添加一条允许 Save Garage 的 python.exe 的入站规则。",
 "Open Kaspersky, then Settings, Security settings, Firewall, Application network rules. Set Save Garage’s python.exe to Trusted.": "打开 Kaspersky，然后依次进入设置、安全设置、防火墙、应用程序网络规则。把 Save Garage 的 python.exe 设为受信任。",
 "Open Comodo, then Settings, Firewall, Application Rules. Add Save Garage’s python.exe as an Allowed Application.": "打开 Comodo，然后依次进入设置、防火墙、应用程序规则。把 Save Garage 的 python.exe 添加为允许的应用程序。",
-"Open ZoneAlarm, then Firewall, Application Control, View Programs. Set Save Garage’s python.exe to Allow.": "打开 ZoneAlarm，然后依次进入防火墙、应用程序控制、查看程序。把 Save Garage 的 python.exe 设为允许。"
+"Open ZoneAlarm, then Firewall, Application Control, View Programs. Set Save Garage’s python.exe to Allow.": "打开 ZoneAlarm，然后依次进入防火墙、应用程序控制、查看程序。把 Save Garage 的 python.exe 设为允许。",
+"A plate takes up to {0} letters or numbers on each side of the state emblem, or {1} or {2} in one row across it.": "车牌在州徽两侧各最多可放 {0} 个字母或数字，或者横跨州徽一行放 {1} 或 {2} 个。",
+"Select Customize on a parked car to change its plate or install Turbo, Transmission and Nitrous, confirmed on a PS5. Plates take up to {0} letters or numbers on each side of the state emblem, or {1} or {2} in one row across it. Engine stages and visual mods vary by vehicle and aren’t editable yet.": "在停放的车辆上选择“改装”，即可更改车牌或安装涡轮、变速箱和氮气（已在 PS5 上确认）。车牌在州徽两侧各最多 {0} 个字母或数字，或者横跨州徽一行 {1} 或 {2} 个。引擎等级和外观部件因车而异，暂时无法编辑。",
+"This plate ends in a blank, so in game the car keeps its own registered plate instead. A plate typed here ends at the last position and stays, for example “AB CD”.": "这个车牌最后一位是空格，所以在游戏中这辆车会改用它自己登记的车牌。在这里输入的车牌会在最后一位结束，能保留下来，例如“AB CD”。"
 }

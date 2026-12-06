@@ -93,16 +93,24 @@ PLATES (how the game lays one out, and what a plate written here may be)
   other 7 are story and special plates ("J26 4B7 ", "ODQ 2250", the GTA+ Elegy's "VBFIGHTR", an all-digit one). The
   two third-party saves add 18 more in that layout; the rest of theirs are the '70 Ganado's "J26 4B7 " and editors'
   plates with characters under the emblem ("VIC MOD", "BYEBYE", "RHINO 01").
-  A half shorter than 3 starts at the half's first position and ends in spaces. The one short half the game writes,
-  its placeholder's "RU", stands in positions 6 and 7 with position 8 blank ("BOB  RU " in the garage form, a NUL there
-  in the street form), and no plate the game wrote has a blank in position 1 or 6, the first of either half. So
-  "AB CDE" is written "AB   CDE", "ABC DE" "ABC  DE " and "ABC" "ABC     ". A plate's characters are A-Z and 0-9: the
-  game's plates use all 36 and nothing else.
+  A short left half starts at position 1 and ends in spaces, as the game's own left halves do. A short right half
+  ends at position 8 (#161, nichtlegacy): the game drops a plate whose last position is blank and shows the car's
+  registered plate (the placeholder's "BOB  RU " is the one game-written short right half that ends in a blank, and it
+  means "no plate"), and the game's own plate_text plates lay a short right half out that way, the 1010 Cheetah's
+  "10    10" (word ab5d5d22, a game-written Cheetah in the owner's saves) among them. On a PS5 Pro (14.40.00.05, 6 Dec
+  2026) a Vitello whose tag-7 plate was written "2F    2F" showed 2F 2F, the halves either side of the emblem. So
+  "AB CDE" is written "AB   CDE", "ABC DE" "ABC   DE" and "AB CD" "AB    CD"; "ABC" alone has nothing left of the emblem
+  and is refused. A plate's characters are A-Z and 0-9: the game's plates use all 36 and nothing else.
+  PLATE BLOCK (#161): 7 or 8 characters without a space are one block across the emblem, ending at position 8:
+  "PARTYGRL", and "PARTYGR" is " PARTYGR". The game writes such plates itself: a Buffalo's "47936504", a Buzzard's
+  "GTCH0PP4" and a scooter's "NV9SV35I" in a game-written save, with no plate word behind them, and the GTA+ Elegy's
+  "VBFIGHTR" (a word). On the PS5 Pro above a Comet S2 written "PARTYGRL" showed all 8 letters, the emblem behind the
+  T and the Y. A block of 7 (position 1 blank, as the zombie bike's game plate " 1986  F") isn't tested on a PS5.
   A plate written here (plate_halves): the left and the right half with spaces between them ("NZT EST", or "NZT  EST"
-  as read() shows it), or up to 6 characters without a space, split after the third ("NZTEST"); 1 to 3 characters
-  left of the emblem and up to 3 right of it. A car the Garage adds with a record gets DONOR_PLATE "SAV  GAR" (Save
-  Garage) unless the add names a plate: garagedata.py's donor records hold "SGARAGE " as a template, and a plate is
-  always written over it.
+  as read() shows it), or up to 6 characters without a space, split before the last 3 ("NZTEST"), or a block of 7 or 8
+  ("PARTYGRL"); 1 to 3 characters left of the emblem and 1 to 3 right of it. A car the Garage adds with a record gets
+  DONOR_PLATE "SAV  GAR" (Save Garage) unless the add names a plate: garagedata.py's donor records hold "SGARAGE " as a
+  template, and a plate is always written over it.
   PLATE WORD (6 Dec 2026, PS5 Pro, system software 14.40.00.05): a record's tag-1 word list can hold a plate_text word
   (slot a622a940, the game's 923 words are garageplates.PLATE_TEXT_WORDS, from the item database), each standing for a
   fixed plate string (8ef0e7d4 = "BN8  21X"). The game shows that plate and writes it back over the tag-7 bytes, so a
@@ -152,9 +160,9 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     untrack (REMOVE TRACKER below): stale_item, record_shared, read_only. mods (MODS below): mod_unknown_slot,
     mod_slot_twice, mod_unknown_part, mod_wrong_slot, mod_tracker, mod_no_stock, mod_slot_locked, mod_no_record.
     not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the model's own. Plates (PLATES above): plate_characters, a character other than A-Z, 0-9 and the spaces between the
-    halves (lower case too); plate_too_long, more than 3 characters on a side of the emblem (or more than 6 without a
+    halves (lower case too); plate_too_long, more than 3 characters on a side of the emblem (or more than 8 without a
     space); bad_plate, any other plate that doesn't fit the layout: not a string, nothing left of the emblem, a space at
-    the start or the end, a third group, or the game's placeholder "BOB  RU".
+    the start or the end, a third group, or the game's placeholder "BOB  RU" (its halves BOB and RU in any layout).
     read_only: a plate edit of a car whose plate the save doesn't hold as above. stale_item: a plate edit whose car or
     old plate isn't in this save. guid_overflow: no room for new GUIDs under the save's own prefix. autosave_too_big:
     with "autosave": true, the result would pass savedit.AUTOSAVE_MAX (2,080,000 bytes), the limit app.py holds every
@@ -765,9 +773,10 @@ PROPERTIES = {p[0]: dict(zip(('id', 'kind', 'name', 'label', 'storage', 'contain
 UPGRADES_NOTE = ('Turbo, transmission and nitrous work on parked garage cars — confirmed on a PS5. Engine stages and '
                  'other upgrades vary by vehicle or aren\'t mapped yet.')
 # a record's plate: its tag-7 TLV, 8 bytes laid out as the game lays its plates out (PLATES in the module notes): a half
-# of up to PLATE_HALF characters, the PLATE_GAP positions the state emblem covers, the other half; a half shorter than 3
-# padded with spaces at its end. The characters the game's plates use; its placeholder plate, which it ends with a NUL
-# or a space; and the plate a car the Garage adds gets unless the add names one (Save Garage's)
+# of up to PLATE_HALF characters, the PLATE_GAP positions the state emblem covers, the other half; a short left half
+# padded with spaces at its end, a short right half at its start (or 7 or 8 in one block: PLATE BLOCK). The characters
+# the game's plates use; its placeholder plate, which it ends with a NUL or a space; and the plate a car the Garage adds
+# gets unless the add names one (Save Garage's)
 PLATE_TAG, PLATE_LEN, PLATE_HALF = 7, 8, 3
 PLATE_GAP = PLATE_LEN - 2 * PLATE_HALF
 PLATE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
@@ -1211,35 +1220,46 @@ def plate_state(b8):
 
 
 def plate_halves(text):
-    """(left, right): the halves of a plate the player wrote, either side of the state emblem. The halves are separated
-    by spaces ("NZT EST", or "NZT  EST" and "AB   CDE" as read() shows a plate), or, without a space, the first 3 of up
-    to 6 characters go left of the emblem and the rest right of it ("NZTEST"). Refused: plate_characters (anything but
-    A-Z, 0-9 and the spaces between the halves), plate_too_long (more than 3 characters on a side), bad_plate (not a
-    string, nothing left of the emblem, a space at the start or the end, a third group)."""
+    """(left, right): a plate the player wrote, as the text box gives it, in the two parts plate_layout lays out.
+    Halves either side of the state emblem, separated by spaces ("NZT EST", "AB CD", or "NZT  EST", "AB    CD" as read()
+    shows a plate): 1 to 3 characters each. Without a space, up to 6 characters split before the last 3 ("NZTEST",
+    "ABCD" is "A" and "BCD"), and 7 or 8 characters are one block across the emblem (PLATE BLOCK in the module notes:
+    "PARTYGRL"; also " PARTYGR" as read() shows a block of 7), given as its first 3 and the rest. Refused:
+    plate_characters (anything but A-Z, 0-9 and the spaces between the halves), plate_too_long (more than 3 characters
+    on a side, or more than 8), bad_plate (not a string, nothing left of the emblem, a space at the start or the end,
+    a third group, the placeholder's BOB and RU)."""
     if not isinstance(text, str):
         raise fl.FeatureError('bad_plate')
     if any(c not in PLATE_CHARS and c != ' ' for c in text):
         raise fl.FeatureError('plate_characters')
+    if len(text) == PLATE_LEN and text[0] == ' ' and ' ' not in text[1:]:
+        text = text[1:]                               # a block of 7 as read() shows it: from position 2
     m = _PLATE_TEXT.fullmatch(text)
     if not m:
         raise fl.FeatureError('bad_plate')            # empty, a space at the start or the end, or a third group
     left, right = m.group(1), m.group(2)
-    if right is None:                                 # no space: fill the RIGHT half (GTA VI drops a plate whose
-        if len(left) > 2 * PLATE_HALF:                # last position is blank, reverting to the car's registered plate),
-            raise fl.FeatureError('plate_too_long')   # so the last up-to-3 characters go right of the emblem, not left
+    if right is None:
         s = left
-        left, right = s[:-PLATE_HALF], s[-PLATE_HALF:]
+        if len(s) > PLATE_LEN:
+            raise fl.FeatureError('plate_too_long')
+        if len(s) > 2 * PLATE_HALF:                   # PLATE BLOCK: 7 or 8 across the emblem, ending at position 8
+            return s[:PLATE_HALF], s[PLATE_HALF:]
+        left, right = s[:-PLATE_HALF], s[-PLATE_HALF:]   # the last up-to-3 right of the emblem, so position 8 is filled
     if len(left) > PLATE_HALF or len(right) > PLATE_HALF:
         raise fl.FeatureError('plate_too_long')
-    if len(right) < PLATE_HALF or not left:           # the right half must be a full 3 (last byte non-blank) or the game
-        raise fl.FeatureError('plate_right_short')     # reads it as "no plate" and keeps the registered one
+    if not left or (left, right) == ('BOB', 'RU'):
+        raise fl.FeatureError('bad_plate')            # nothing left of the emblem, or the placeholder's own halves
     return left, right
 
 
 def plate_layout(left, right):
-    """The 8 bytes of two halves as the game lays them out: each from its first position, padded with spaces at its end,
-    the two positions under the emblem blank ("AB", "CDE" -> "AB   CDE")."""
-    return (left.ljust(PLATE_HALF) + ' ' * PLATE_GAP + right.ljust(PLATE_HALF)).encode('ascii')
+    """The 8 bytes of a plate's two parts as the game lays them out (PLATES): the left half from position 1, padded with
+    spaces to the emblem, the two positions under the emblem blank, the right half ending at position 8 ("AB", "CDE" ->
+    "AB   CDE"; "2F", "2F" -> "2F    2F", as the 1010 Cheetah's "10    10"). A right part longer than 3 makes one
+    block of the two, ending at position 8 ("PAR", "TYGRL" -> "PARTYGRL"; "PAR", "TYGR" -> " PARTYGR")."""
+    if len(right) > PLATE_HALF:
+        return (left + right).rjust(PLATE_LEN).encode('ascii')
+    return (left.ljust(PLATE_HALF) + ' ' * PLATE_GAP + right.rjust(PLATE_HALF)).encode('ascii')
 
 
 def plate_bytes(text):

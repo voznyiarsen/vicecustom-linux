@@ -1885,6 +1885,7 @@ button.w3e-wpic { cursor: pointer; }
 .ga-plate input { width: 3.3rem; min-height: var(--sg-control-h-sm); padding: 0 .45rem; border-radius: var(--sg-radius-sm);
   border: 1px solid var(--sg-input-border); background: var(--sg-input-bg); color: var(--sg-text-1); font: 650 var(--sg-text-small)/1.2 var(--sg-font-mono);
   letter-spacing: .14em; text-transform: uppercase; text-align: left; transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out); }
+.ga-plate input.is-long { width: 4.9rem; }                         /* a block across the emblem: up to 5 in the right box */
 .ga-plate input::placeholder { color: var(--sg-text-3); letter-spacing: .14em; }
 @media (hover: hover) and (pointer: fine) { .ga-plate input:hover { border-color: var(--sg-input-border-hover); } }
 .ga-plate input:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
