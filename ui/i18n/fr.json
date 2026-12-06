@@ -5845,5 +5845,7 @@
 "This browser can’t show 3D maps, so only the flat maps are offered.": "Ce navigateur ne peut pas afficher de cartes 3D, seules les cartes plates sont donc proposées.",
 "Map data: the places on the Teleport map, with their categories, names and notes, come from its data, which its author lets anyone reuse.": "Données de la carte : les lieux de la carte de téléportation, avec leurs catégories, noms et notes, viennent de ses données, que son auteur laisse chacun réutiliser.",
 "Taking longer than usual": "Ça prend plus de temps que d’habitude",
-"Estimated from your recent saves": "Estimation d’après tes dernières sauvegardes"
+"Estimated from your recent saves": "Estimation d’après tes dernières sauvegardes",
+"Simple background": "Fond simple",
+"Show a plain background instead of the game’s room": "Afficher un fond uni au lieu de la pièce du jeu"
 }

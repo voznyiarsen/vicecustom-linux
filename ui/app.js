@@ -3891,7 +3891,9 @@
   let M3X = null, M3D_MOD = null, G3D_MOD = null;
   const m3dVer = () => (PAGE_VERSION ? '?v=' + encodeURIComponent(PAGE_VERSION) : '');
   // the viewer (viewer3d.js) and the Garage's 3D editor helpers (garage3d.js), each imported the first time it's needed
-  const m3dModule = () => (M3D_MOD ||= import('./viewer3d.js' + m3dVer()).catch(e => { M3D_MOD = null; throw Object.assign(e, {code: 'module'}); }));
+  const m3dModule = () => (M3D_MOD ||= import('./viewer3d.js' + m3dVer())
+    .then(m => { m.setBackdrops?.(() => S.models3d?.manifest?.backdrops || null); return m; })   // the game rooms behind the 3D views (bd3)
+    .catch(e => { M3D_MOD = null; throw Object.assign(e, {code: 'module'}); }));
   const g3dModule = () => (G3D_MOD ||= import('./garage3d.js' + m3dVer()).catch(e => { G3D_MOD = null; throw Object.assign(e, {code: 'module'}); }));
   const M3D_FILE = /^(?!.*\.\.)[A-Za-z0-9_-][A-Za-z0-9_./-]{0,200}\.glb$/;
   const M3D_HEX = /^[0-9a-f]{8}$/;
@@ -3940,6 +3942,15 @@
         : Array.isArray(t) && t.length === 3 && t.every(n => Number.isInteger(n) && n >= 0 && n < 256) ? t : null;
       const hex = (v, n) => typeof v === 'string' && new RegExp(`^[0-9a-f]{${n}}$`).test(v);
       const hides = h => (Array.isArray(h) ? h : []).filter(x => Array.isArray(x) && hex(x[0], 8) && typeof x[1] === 'string' && /^[0-9a-f]{1,64}$/.test(x[1])).slice(0, 64).map(x => [x[0], x[1]]);
+      // the game rooms drawn behind the 3D views (bd3: tools' web3d backdrops), each a file and a few of its lamps
+      out.backdrops = {};
+      for (const k of ['wardrobe', 'garage']) {
+        const x = j?.backdrops?.[k], f = src(x);
+        if (!f) continue;
+        const lights = (Array.isArray(x.lights) ? x.lights : []).slice(0, 4).filter(l => Array.isArray(l?.p) && l.p.length === 3 && l.p.every(Number.isFinite))
+          .map(l => ({p: l.p.map(v => Math.max(-50, Math.min(50, v))), colour: typeof l.colour === 'string' && /^#[0-9a-fA-F]{6}$/.test(l.colour) ? l.colour : '#ffd2a0'}));
+        out.backdrops[k] = {...f, lights};
+      }
       if (j?.format === 'save-garage-web3d/1') {
         for (const w of ['lucia', 'jason']) {
           const c = j.characters?.[w], b = tiers(c?.base);

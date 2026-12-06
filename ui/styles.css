@@ -4816,3 +4816,25 @@ button.gg3-sw.gg3-hit, li.gg3-sw.gg3-hit .gg3-chip { outline: 2px dotted var(--s
 .mp3-credit a { color: var(--sg-text-2); }
 @media (prefers-reduced-motion: reduce) { .mp3-group > summary .icon { transition: none; } }
 /* ==== end mp3 ==== */
+
+/* ==== bd3: the game rooms behind the 3D views (viewer3d.js BACKDROPS). The Simple background toggle sits over the
+   view's lower left corner, a small pill on a dark glass so it reads on the room and on the plain background alike ==== */
+.bd3-toggle { position: absolute; inset-inline-start: var(--sg-space-3, .75rem); inset-block-end: var(--sg-space-3, .75rem); z-index: 2;
+  display: inline-flex; align-items: center; gap: .45rem; min-height: 2rem; padding: .3rem .7rem .3rem .5rem;
+  border: 1px solid rgba(255, 255, 255, .22); border-radius: var(--sg-radius-pill, 999px); background: rgba(12, 10, 9, .72);
+  color: #f4efe9; font: inherit; font-size: var(--sg-text-small, .82rem); line-height: 1.2; cursor: pointer;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.bd3-toggle:hover { background: rgba(28, 24, 21, .86); border-color: rgba(255, 255, 255, .4); }
+.bd3-toggle:focus-visible { outline: 2px solid var(--sg-focus, #8ab4ff); outline-offset: 2px; }
+.bd3-box { flex: none; width: .9rem; height: .9rem; border: 1.5px solid currentColor; border-radius: .22rem; display: grid; place-items: center; }
+.bd3-toggle[aria-pressed="true"] .bd3-box::after { content: ""; width: .5rem; height: .28rem; margin-top: -.12rem;
+  border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.bd3-icon { flex: none; width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+/* a narrow view: the icon only, lifted above the view's own camera buttons along the bottom edge */
+.bd3-toggle.is-compact { padding-inline: .5rem; inset-block-end: calc(var(--sg-space-3, .75rem) + 3.6rem); }
+.bd3-toggle.is-compact .bd3-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bd3-toggle.is-loading { opacity: .8; }
+.bd3-toggle[hidden] { display: none; }
+@media (pointer: coarse) { .bd3-toggle { min-height: 2.75rem; padding-inline: .8rem; } }
+@media (forced-colors: active) { .bd3-toggle { background: Canvas; color: CanvasText; border-color: CanvasText; } }
+/* ==== end bd3 ==== */

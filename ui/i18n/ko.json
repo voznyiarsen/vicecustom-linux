@@ -5845,5 +5845,7 @@
 "This browser can’t show 3D maps, so only the flat maps are offered.": "이 브라우저는 3D 지도를 표시할 수 없어서 평면 지도만 제공됩니다.",
 "Map data: the places on the Teleport map, with their categories, names and notes, come from its data, which its author lets anyone reuse.": "지도 데이터: 순간이동 지도의 장소와 그 분류, 이름, 메모는 작성자가 누구나 재사용하도록 허락한 이 데이터에서 가져왔습니다.",
 "Taking longer than usual": "평소보다 오래 걸리고 있습니다",
-"Estimated from your recent saves": "최근 저장 시간을 바탕으로 한 예상치"
+"Estimated from your recent saves": "최근 저장 시간을 바탕으로 한 예상치",
+"Simple background": "단순한 배경",
+"Show a plain background instead of the game’s room": "게임 속 방 대신 단색 배경을 표시합니다"
 }
