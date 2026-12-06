@@ -317,7 +317,7 @@ class _Evidence:
             st = None
             if slot is not None:
                 st, _ = equip.state_for(self.t, self.who, g, slot, self.rowmap)
-            if st != s and self.family_state(g) != s and s not in self.game_states(g):
+            if st != s and self.family_state(g) != s and s not in self.game_states(g) and s not in self.kind_states(g):
                 out.append('untested_state' if untested and cat == 'mine' and s in (self.guess(g), BASE) else 'unknown_state')
         return out
 
@@ -326,6 +326,11 @@ class _Evidence:
         wears it in) or the other colours of its model, on one drawing, in one state ('model'); () otherwise."""
         k, sts = wearstates.GAME[self.who].get(g, (None, ()))
         return sts if k == 'item' else sts[:1] if k == 'model' else ()
+
+    def kind_states(self, g):
+        """The states the game's outfit definitions give every garment of g's kind, when it never wears that kind in
+        BASE (equip.no_base: a pullover hoodie is worn hood down or up, 1.53.0); () otherwise."""
+        return equip.kind_states(self.who, g) if equip.no_base(self.who, g) else ()
 
     def guess(self, g):
         """The state the page writes for an untested piece (UNTESTED): the one most used by the other colours of its
@@ -339,6 +344,8 @@ class _Evidence:
                 for st in self.states.get(x, ()):
                     c[st] = c.get(st, 0) + 1
         c = {st: n for st, n in c.items() if st in self.known_states}
+        if not c and self.kind_states(g):               # the game never wears this kind in BASE: its usual state
+            return self.kind_states(g)[0]
         return max(sorted(c), key=lambda st: (c[st], st == BASE)) if c else BASE
 
     def untested(self):
@@ -360,7 +367,7 @@ class _Evidence:
                 seen = by_slot.get(slot, set()) | {int(x, 16) for x in equip.STATES_SEEN_BY.get(self.who, {}).get(slot, {})}
                 if seen <= {BASE}:
                     continue
-            if self.family_state(g) is None and not self.game_states(g):
+            if self.family_state(g) is None and not self.game_states(g) and not self.kind_states(g):
                 out.append(_hex(g))
         return sorted(out)
 
@@ -372,13 +379,16 @@ class _Evidence:
     def model_states(self):
         """{garment: StateName}, hex, for this character's catalogue wardrobe items never worn here whose model's other
         colours have one state (family_state), else that the game's outfit definitions give a state (game_states, its
-        first): the state the page writes when one is picked."""
+        first), else, for a kind the game never wears in BASE, that kind's usual state (kind_states, 1.53.0: a hoodie
+        hood down): the state the page writes when one is picked."""
         code, out = items.WHO_CODE[self.who], {}
         for g, e in items.ITEMS.items():
             if e['l'] == 4 and code in e['c'] and g not in self.states:
                 st = self.family_state(g)
                 if st is None and self.game_states(g):
                     st = self.game_states(g)[0]
+                if st is None and self.kind_states(g):      # never worn in BASE by the game (a hoodie): its usual state
+                    st = self.kind_states(g)[0]
                 if st is not None:
                     out[_hex(g)] = _hex(st)
         return out
@@ -444,7 +454,8 @@ def read(b):
     'wholeOutfits' (the garment lists of the game's own outfits, UNOWNED), 'untested' (Evidence.untested),
     'modelStates' (Evidence.model_states), 'guessStates' (Evidence.guesses), 'unknown' and 'pieces' per slot and
     'unknownSlots' ([{'slot', 'number', 'pieces'}]: the slots Save Garage doesn't know, outfits.py UNKNOWN SLOTS, which
-    can only be emptied), and 'problem'/'problemDetail' when PlayerSavedOutfits can't be edited at all."""
+    can only be emptied), and 'problem'/'problemDetail' when PlayerSavedOutfits can't be edited at all. 'trunkPieces'
+    (1.53.0): the garments Saved Outfits takes off and a car trunk keeps (outfits.trunk_ids), for the page's tip."""
     s = fl.Save(b)
     try:
         t = s.text(SEC)
@@ -498,7 +509,9 @@ def read(b):
         c['modelStates'] = ev.model_states()
         c['guessStates'] = ev.guesses()
         chars.append(c)
-    return {'feature': FEATURE, 'characters': chars, 'maxKits': MAX_KITS, 'generic': _hex(GENERIC), 'risk': 'experimental'}
+    # the pieces Saved Outfits takes off and a car trunk keeps (outfits.trunk_piece, 1.53.0): the page's trunk tip
+    return {'feature': FEATURE, 'characters': chars, 'maxKits': MAX_KITS, 'generic': _hex(GENERIC), 'trunkPieces': O.trunk_ids(),
+            'risk': 'experimental'}
 
 
 # ---------------------------------------------------------------- export / import

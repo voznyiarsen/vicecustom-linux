@@ -5556,7 +5556,8 @@
       const rows = kits.map(([id]) => { const st = w3ePieceSt(pcs?.[id], w3eStatus(c, who, id, kits.map(k => k[0]), !!t?.allowUnwritten), !!dr.acknowledgeUnverified);
         return {id, name: name(id), sub: kind(id), rm: true, st, rest: st.k === 'no' && st.why === 'own' ? oeRest(c, id, kits.map(k => k[0]))?.length || 0 : 0,
         act: `<button type="button" class="w3e-icon" data-act="oe-remove" data-id="${esc(id)}" title="${esc(T('Remove'))}" aria-label="${esc(`${T('Remove')} ${name(id)}`)}">${ic('trash')}</button>`}; });
-      const top = `${c.slots[i].listed === false ? `<p class="w3e-note">${ic('info')}<span>${esc('The game doesn’t show this outfit at the wardrobe, so changes here won’t show in the game.')}</span></p>` : ''}
+      const trunkSet = new Set(D_.trunkPieces || []), trunkHit = kits.some(([id]) => trunkSet.has(id));
+      const top = `${trunkHit ? `<p class="w3e-note">${ic('info')}<span>${esc(TRUNK_TIP)}</span></p>` : ''}${c.slots[i].listed === false ? `<p class="w3e-note">${ic('info')}<span>${esc('The game doesn’t show this outfit at the wardrobe, so changes here won’t show in the game.')}</span></p>` : ''}
         ${c.slots[i].unknown ? `<p class="w3e-note">${ic('info')}<span>${esc('Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).')}</span></p>` : ''}
         ${staged ? `<div class="w3e-note is-info">${ic('info')}<div><p>${esc(staged.by === 'clear' ? 'Saved outfits will empty this outfit when you save.'
           : `Saved outfits will put ${staged.name} here when you save${staged.by === 'replace' ? ', in place of what is here' : ''}.`)}
@@ -6174,8 +6175,12 @@
           : `<span class="wd-tag">${o.src === 'both' ? 'Found in 2 players’ saves' : 'Found in 1 player’s save'}</span>`}
         ${o.tested ? '<span class="wd-tag ga-tag--tested">Tested on PS5</span>' : ''}</span></label>
       <ul class="of-garments" id="${id}-g">${names.join('')}</ul>
-      ${o.notes?.length ? `<ul class="of-tips">${o.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}${acts}${drawer}</li>`;
+      ${o.notes?.length || o.trunkPieces?.length ? `<ul class="of-tips">${(o.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}${o.notes?.some(n => /car trunk/.test(n)) ? '' : trunkTipLi(o.trunkPieces)}</ul>` : ''}${note ? `<p class="of-note" id="${id}-note">${note}</p>` : ''}${acts}${drawer}</li>`;
   }
+  // the car trunk tip (1.53.0, engine outfits.trunk_piece): Saved Outfits takes masks and face covers off; worn from a car
+  // trunk they stayed on in PS5 tests. Save Garage can't put an outfit in a trunk (where the game keeps that isn't known yet)
+  const TRUNK_TIP = 'The game takes masks and face covers off when you wear this outfit from Saved Outfits. To keep them on, add it to your car’s trunk in the game (Add to trunk in the wardrobe, up to 5 outfits) and change at the trunk.';
+  const trunkTipLi = ids => ids?.length ? `<li class="of-trunk">${esc(TRUNK_TIP)}</li>` : '';
   // an outfit's name as the page shows it: the game's name (numbered when two share it) and the variant in the page's words
   const ofTitleHtml = (o, title) => `<span class="nm"><span data-no-i18n>${esc(title)}</span>${o.variant && OF_VARIANT[o.variant] ? ` <span class="of-var">${OF_VARIANT[o.variant]}</span>` : ''}</span>`;
   // a slot's number as the Outfit editor shows it (1 to 11 in the save's order; the game leaves slot 6 out of its list)
@@ -6369,7 +6374,7 @@
       kits: o.garments.map(g => ({id: g.id, state: g.state, name: g.n, displayName: ofGarmentName(g)}))})}</div>` : '';
     return `<li class="of-srow${picked || has ? ' on' : ''}" data-sid="${esc(o.id)}"><span class="of-srow-main"><span class="of-srow-title"><b>${ofStoryTitle(o)}</b> ${tag}</span>
         <span class="of-slot-kits"><span data-no-i18n>${esc(main.join(', '))}</span>${more > 0 ? ` <span>${esc(more === 1 ? '+1 more' : `+${nf.format(more)} more`)}</span>` : ''}</span>
-        ${notes.length ? `<ul class="of-tips">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</span>
+        ${notes.length || o.trunkPieces?.length ? `<ul class="of-tips">${notes.map(n => `<li>${esc(n)}</li>`).join('')}${trunkTipLi(o.trunkPieces)}</ul>` : ''}</span>
       <span class="of-slot-acts"><button type="button" class="btn small quiet of-pv-btn${isOpen ? ' is-open' : ''}" data-act="of-preview" data-id="${esc(o.id)}" aria-expanded="${isOpen}">${ic('eye')}<span>${isOpen ? 'Hide preview' : 'Preview'}</span></button>${ctl}</span>${drawer}</li>`;
   }
   // the groups' list: a search opens every group with a match and lists only the matches; otherwise a group lists its
@@ -6429,6 +6434,7 @@
     const tag = lk.experimental ? '<span class="wd-tag of-tag-exp">Experimental</span>' : '<span class="wd-tag">Wardrobe pieces</span>';
     const notes = lk.combos.map(x => `<li><span>${esc(x.note)}</span> <span aria-hidden="true">·</span> <span class="w3e-fine">${esc(mdEvidence[x.evidence] || x.evidence)}</span></li>`);
     if (lk.anime) notes.push(`<li>${esc('No anime mask is in the game’s files, so this look uses the closest mask there is.')}</li>`);
+    if (lk.trunkPieces?.length) notes.push(trunkTipLi(lk.trunkPieces));
     const n = at ? (oeChar(s.file, who)?.slots.findIndex(x => x.slot === at) ?? -1) + 1 : 0;
     const ctl = at ? `<span class="of-srow-state is-on">${esc(n ? `In Outfit ${n} (Outfit editor)` : 'Added')}</span><button type="button" class="btn small quiet" data-act="wd-sub" data-sub="editor">Open the Outfit editor</button>`
       : `<button type="button" class="btn small" data-act="of-mdadd" data-who="${who}" data-id="${esc(lk.id)}" ${room ? '' : 'aria-disabled="true"'} title="${esc(T(room ? 'Goes into a free outfit slot through the Outfit editor.' : 'No free outfit slots: empty or replace one in Your outfit slots.'))}">${ic('plus')}<span>Add to a free slot</span></button>`;

@@ -188,6 +188,31 @@ or for pieces outside them, the one it was tested with. The gloves `d63d6549` ar
 | Lucia, Jason | Cape | `bdfb6b05` | `44e21c90` | Costume Party, Colossus | **PS5** |
 | Lucia, Jason | Yellow waist bag | `bb95c020` | `44e21c90` | Costume Party, Colossus | **PS5** |
 
+## What Saved Outfits takes off, and the car trunk (1.53.0)
+
+- **PS5** (owner, 6 Dec 2026): eight story outfits and four Tryhard and modded looks, worn from Wardrobe > Saved Outfits.
+  Clothes, glasses (The Cartel Heist's sunglasses, VCIA Takedown's glasses) and caps (Gone Fishing) stayed on. Every mask
+  came off: Lucia's 1 Hole Ski Mask `44f79a15` and Creepy Woman Mask `7b4ab8f2` (both at the mask slot, `headwear_03`,
+  `31ef8d0c`) and Jason's black surgical mask `6fa0a94b`. So the community's "masks, armour, eyewear and hats vanish" is
+  right for masks; eyewear and caps stayed here, armour wasn't in these outfits.
+- **PS5** (owner, 3 Dec 2026, the notes on Diver, Jumpsuit and The Cartel Heist): worn from a car trunk, the diving mask and
+  air tank, the full respirator and the skull bandana stayed on. A player (Discord, 6 Dec 2026) found a mascot costume's
+  head came off even from the trunk.
+- **Save:** the saved-outfit slots and the trunk. Each save has ten `character_player_outfit_saved_001` to `_010` rows per
+  character in the wardrobe (list 4, slot `slotid_loadout_0_kit_looks` `2d09b655`, parent `slotid_wardrobe`), with the same
+  values in every save. In 72 saves (the owner's console backups of 2 to 6 Dec among them) no row of them is anywhere else,
+  nothing refers to their GUIDs, no other section has outfit kits, `slotid_loadout_1..11_*` and `slotid_trunk_*` names
+  appear nowhere, and no list of up to five appears. **Not known:** where the game keeps an outfit added to a trunk. None
+  of these saves seems to hold one. Save Garage therefore can't put an outfit in a trunk; it names the pieces Saved
+  Outfits takes off (`outfits.trunk_piece`) and tells the player to add the outfit to a trunk in the game.
+- **PS5:** Jason's All-black tryhard (Hoxxoh Hoodie `dab21d5b` in `base`, cargos, boots, hockey mask) wasn't listed at all,
+  while his other new outfit in the same save (same cargos and boots, no hoodie) was. Every pullover hoodie in the game's
+  outfit data and in every game-written save is worn `hooddown` or `hoodup`, never `base`. **Guess** (the r3 round tests
+  it): the `base` hoodie hid the outfit. `equip.no_base` now keeps `base` from any kind of garment the game never wears
+  that way.
+- **PS5:** Lucia's Eris Elite Unitard `ec27a5ec` (`garment_s01_fullbodybodysuit_fr1_000_008`) shows as a camo bodysuit, not
+  black as its name says.
+
 ## Still open
 
 - A way to add a piece like the black mask, the gloves or costume boots to the **wardrobe**, so that it can be worn with anything. The row alone isn't enough. Whether there is a list of allowed items anywhere

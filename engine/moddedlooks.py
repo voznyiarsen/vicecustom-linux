@@ -26,6 +26,15 @@ WHAT IS "MODDED" IN GTA VI (COMBOS, with the evidence for each)
   A look is experimental when it uses a combination the in-game wardrobe doesn't offer ('blocked'), or a costume piece
   outside its game outfit (allowUnwritten). Its 'combos' say which, and the page shows the one-line note of each.
 
+TESTED ON A PS5 (owner, 6 Dec 2026, 1.53.0 test round, Manual save 2: each character's All-black tryhard and one
+experimental look, through the Outfit editor)
+  Lucia's All-black tryhard and Black bodysuit and doll mask were listed and worn without their masks (the 1 Hole Ski
+  Mask and the Creepy Woman Mask): Saved Outfits takes masks off (outfits.py, the car trunk tip), and read() gives each
+  look's 'trunkPieces' so the page says so. Her Eris Elite Unitard ec27a5ec (garment_s01_fullbodybodysuit_fr1_000_008)
+  showed as a camo bodysuit, not black: its colour name is wrong. Jason's Black tactical stealth was listed without the
+  surgical mask. Jason's All-black tryhard was not listed at all: it had the Hoxxoh Hoodie in BASE, a state the game
+  never gives a pullover hoodie (equip.no_base), so it now has the hoodie hood down, the way the game wears it.
+
 IDEAS NOT USED
   Two pieces at one wardrobe slot (a second pair of trousers, a mask over a ski mask): 'slot_clash', which hid a whole
   outfit on a PS5. Jason's sports gloves d63d6549, Lucia's military vest 39fc8baa and work boots e54125f5 (equip.HIDES).
@@ -33,12 +42,14 @@ IDEAS NOT USED
   proven, but left out). Untested ways of wearing (allowUntested): no look relies on one.
 """
 import outfitdata as D
+import outfits as O
 
 FEATURE = 'modded_looks'
 GENERIC = 'cbe62f7c'                                    # the game's "Outfit", the name of an outfit a player saves
 BASE = '44e21c90'
 TUCK_LONG, TUCK_SHORT = '7374b376', 'cf0f312f'          # tucked_long_tshirt, tucked_short_tshirt (PS5, PS5_SEEN)
 HOODUP, LACED = 'a03cdd16', '1e2f0834'                  # hoodup; the footwear state the game gives these boots
+HOODDOWN = '9ed83011'                                   # hooddown: how the game wears every pullover hoodie it doesn't put the hood up on
 
 # the combinations, with what shows them (module docstring). 'blocked': the in-game wardrobe doesn't put it together
 COMBOS = {
@@ -185,7 +196,7 @@ LOOKS = [
               ['aa0360d4', BASE]]},                                     # Dodos Rising Cap (Black)
     {'id': 'j-md-all-black', 'who': 'jason', 'title': 'All-black tryhard', 'base': None,
      'combos': [],
-     'kits': [['dab21d5b', BASE],                                       # Hoxxoh Hoodie (Black)
+     'kits': [['dab21d5b', HOODDOWN],                                   # Hoxxoh Hoodie (Black), hood down (BASE hid the outfit)
               ['7dcfb6c3', BASE],                                       # Slim Classic Cargos
               ['c906e1c8', BASE],                                       # Lightweight Tactical Boots
               ['88c33563', BASE]]},                                     # Hockey Mask (Black & White Spikes)
@@ -207,7 +218,8 @@ def target(look):
 
 def read():
     """For the page (GET /api/modded-looks): the looks per character, each with its target, share code, combos (with
-    their evidence and notes) and whether it is experimental. Nothing about any save."""
+    their evidence and notes), whether it is experimental and 'trunkPieces' (the pieces Saved Outfits takes off, which a
+    car trunk keeps: outfits.trunk_pieces). Nothing about any save."""
     import outfitshare
     out = {'lucia': [], 'jason': []}
     for lk in LOOKS:
@@ -215,5 +227,6 @@ def read():
         out[lk['who']].append({'id': lk['id'], 'title': lk['title'], 'base': lk.get('base'), 'anime': bool(lk.get('anime')),
                                'target': t, 'experimental': experimental(lk),
                                'code': outfitshare.encode(lk['who'], [tuple(k) for k in t['kits']], GENERIC, 0),
+                               'trunkPieces': O.trunk_pieces(t['kits']),
                                'combos': [{'id': c, **COMBOS[c]} for c in lk['combos']]})
     return {'feature': FEATURE, 'looks': out, 'risk': 'experimental'}
