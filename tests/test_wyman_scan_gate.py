@@ -87,6 +87,48 @@ class Gate(unittest.TestCase):
         self.assertFalse(set(K.WYMAN.values()) & set(K.SCAN146))
 
 
+class UnnamedKeys(unittest.TestCase):
+    """1.53.0: the reporter's stuck save shows the sweep also marked 100 of the 112 unnamed keys, where the Transgressor
+    shells are (WYMAN_SHELLS); they have the same gate."""
+    def test_named_picks_are_refused(self):
+        src = base.save(unique=TRANSGRESSOR_ONLY, story_pct=64.35)
+        for name in ('unidentified', 'playlists', 'flamingoplaylists'):
+            with self.assertRaises(fl.FeatureError, msg=name) as e:
+                K.apply(src, {'categories': [name], 'experimental': [name]})
+            self.assertEqual(str(e.exception), 'mission_scans')
+        for key in ('unidentified', 'playlists'):
+            self.assertEqual(cat(src, key)['blocked'], 'mission_scans', key)
+
+    def test_flamingos_alone_are_still_offered(self):
+        src = base.save(unique=TRANSGRESSOR_ONLY, story_pct=64.35)
+        out, _ = K.apply(src, {'categories': ['flamingos'], 'experimental': ['flamingos']})
+        self.assertTrue(all(e[1] == K.DONE for e in entries(out, K.FLAMINGOS.values())))
+        self.assertIsNone(cat(src, 'flamingos').get('blocked'))
+
+    def test_everything_leaves_the_unnamed_keys_out(self):
+        src = base.save(unique=TRANSGRESSOR_ONLY, story_pct=64.35)
+        tabs = K._tables(fl.Save(src).text(K.SEC))
+        unnamed = K._unnamed_unique(tabs)
+        out, log = K.apply(src, {'categories': ['everything'], 'card_items': 'skip', 'watch_items': 'skip'})
+        self.assertTrue(all(e == (0, 0) for e in entries(out, unnamed)))
+        self.assertEqual({x['what'] for x in log if x.get('code') == 'mission_scans'},
+                         {'scantargets_left_out', 'unidentified_left_out'})
+        self.assertEqual((pct(out, 'flamingos_or_playlists_1'), pct(out, 'flamingos_or_playlists_2')), (0.0, 0.0))
+
+    def test_open_once_the_chain_and_the_story_are_done(self):
+        out, _ = K.apply(base.save(unique=ALL5, story_pct=100.0), {'categories': ['playlists'], 'experimental': ['playlists']})
+        tabs = K._tables(fl.Save(out).text(K.SEC))
+        self.assertTrue(all(e[1] == K.DONE for e in entries(out, K._unnamed_unique(tabs))))
+
+    def test_transgressor_shells_are_unnamed_keys_read_only(self):
+        shells = K.WYMAN_SHELLS['transgressor']
+        known = K._known_sets()[0]
+        self.assertFalse(set(shells) & known)
+        found = {k: (1796000000 + n, K.DONE) for n, k in enumerate(shells)}
+        src = base.save(unique={**TRANSGRESSOR_ONLY, **found}, story_pct=64.35)
+        self.assertEqual(cat(src, 'unidentified')['wymanShells'], {'transgressor': 3})
+
+
 R = '/home/helm/projects/gta-6-save/'
 OWNER_100 = R + 'research_scratch/local_save_structure/data/decrypted-original/sdimg_SAVEDATASARC0005/SARC0005'
 VIC = R + 'research_scratch/megasave/vic100/dec/sdimg_SAVEDATASARC0000/sdimg_SAVEDATASARC0000/SARC0000'

@@ -228,7 +228,7 @@
     save_card_items_unknown: 'This save’s cards don’t look the way Save Garage expects, so they are left as they are.',
     save_watch_items_unknown: 'This save’s watches don’t look the way Save Garage expects, so they are left as they are.',
     save_unproven_format: 'This save’s collectibles are in a layout no tested save has, so they are left as they are.',
-    save_mission_scans: 'Left out for now. These scan targets include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.',
+    save_mission_scans: 'Left out for now. These collectibles include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.',
     save_counter_only_required: 'Only the counter can be set for this part in this save. Reload the page and try again.',
     save_not_reofferable: 'No known edit brings that missed event back, so it is left as it is.',
     save_post_missing: 'This save is from before that event, so there is nothing to offer again.',
@@ -9195,7 +9195,9 @@
   // a line whose part of the save couldn't be read can't be picked
   // 1.52.0: a collectibles category the engine holds back on this save (collectibles2 scan_gate: the 146 scan targets
   // include the wrecks Wyman's Classic Car Collection waits for), so its lines get no pick
-  const collHeld = (file, cat) => (S.comp[file]?.collectibles?.categories || []).find(c => c.key === cat)?.blocked || '';
+  // 1.53.0: the unnamed keys too (the flamingos and playlists lines pick them with the flamingos), where the shells are
+  const collHeld = (file, cat) => { const cs = S.comp[file]?.collectibles?.categories || [], want = cat === 'flamingoplaylists' ? ['flamingos', 'unidentified'] : [cat];
+    return cs.filter(c => want.includes(c.key)).map(c => c.blocked).find(Boolean) || ''; };
   const lineHeld = (file, key) => { const p = LINE_PICK[key]; return p?.[0] === 'coll' ? collHeld(file, p[1]) : ''; };
   const lineReady = (file, key) => {
     const p = LINE_PICK[key], C = S.comp[file];
@@ -9312,7 +9314,7 @@
           <label class="toggle small"><input type="checkbox" role="switch" data-act="pick-exp" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Include experiments (Bret’s decks, book swaps, magazine styles, cocaine flamingos)</label>
         </div>
         ${P.data && !P.data.ok && !P.busy ? previewFailureCallout(failed, P.data.detail, d) : ''}
-        <p class="note clamp comp-notes"><span>Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</span> <span>Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</span> <span>Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</span> <span>The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.</span></p>
+        <p class="note clamp comp-notes"><span>Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</span> <span>Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</span> <span>Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</span> <span>The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.</span></p>
       </div>`;
   }
 
