@@ -3527,7 +3527,7 @@ details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); 
 /* Find a feature */
 .find-pill .find-kbd { display: inline-grid; place-items: center; min-width: 1.1rem; height: 1.1rem; padding: 0 .25rem; border-radius: var(--sg-radius-xs); border: 1px solid var(--sg-line-control);
   color: var(--sg-text-2); font: 600 .7rem/1 var(--sg-font-mono); }
-@media (hover: none) { .find-pill .find-kbd { display: none; } }
+@media (hover: none), (max-width: 600px) { .find-pill .find-kbd { display: none; } }
 .ffd { width: min(42rem, 100vw - 2rem); max-height: min(44rem, 100dvh - 4rem); margin: 8vh auto auto; padding: 0; border-radius: var(--sg-radius-lg); border: 1px solid var(--sg-line-2);
   background: var(--sg-surface-1); color: var(--sg-text-1); box-shadow: var(--sg-elev-3); overflow: hidden; }
 .ffd::backdrop { background: rgb(9 8 27 / .72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
