@@ -294,6 +294,7 @@ class SaveQueueFailover(unittest.TestCase):
         g.DOWN_WAITS = (3 / K, 6 / K, 9 / K)
         g.SAVE_JOB_TIMEOUT = 20 * 60 / K
         g.QUEUE_BACKOFF = 120 / K
+        g.OUTAGE_BACKOFF = 600 / K
         g.stop = threading.Event()
         g._submit = Mock(return_value='j1')
         g._json = Mock(side_effect=lambda *a, **k: {'status': self.status()})

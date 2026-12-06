@@ -93,6 +93,33 @@ class Save:
         return money._rebuild(self.head, [list(e) for e in self.ents], list(self.secs), self.gaps, self.tail, len(self.orig))
 
 
+class TextMemo:
+    """fn(text) remembered for the last `size` texts (1.53.0, speed): a text counts only when it is byte for byte one
+    seen before, so the answer is the one fn would give. For functions of the text alone whose answer is never changed
+    by a caller; copy() is applied to the answer each time it is handed out. An exception is never remembered."""
+
+    def __init__(self, fn, size=6, copy=None):
+        import threading
+        self.fn, self.size, self.copy = fn, size, copy or (lambda x: x)
+        self._seen = []                         # [(hash, text, answer)], the latest last
+        self._lock = threading.Lock()
+
+    def __call__(self, t):
+        if not isinstance(t, bytes):
+            return self.fn(t)
+        k = hash(t)
+        with self._lock:
+            for i, (h, text, ans) in enumerate(self._seen):
+                if h == k and text == t:
+                    self._seen.append(self._seen.pop(i))
+                    return self.copy(ans)
+        ans = self.fn(t)
+        with self._lock:
+            self._seen.append((k, t, ans))
+            del self._seen[:-self.size]
+        return self.copy(ans)
+
+
 def payload(sec_txt, sec_hash):
     """Parsed section payload with the code wrapper removed."""
     return json.loads(sec_txt)[CODE][key(sec_hash)]

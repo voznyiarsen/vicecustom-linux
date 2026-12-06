@@ -1345,11 +1345,29 @@ def slot_bytes(slot):
     return (Path(slot['dir']) / slot['inner']).read_bytes()
 
 
+CACHE_BUILDING = {}                             # key -> the lock its one build holds (cached)
+_MISSING = object()
+
+
 def cached(key, fn):
+    """fn() for this session, built once: the page asks for the same data from several places at once (four GET
+    /api/items when Wardrobe and gear opened, each building it, 1.53.0), so a second request for a key being built
+    waits for that build instead of starting its own."""
     k = (STATE['session'],) + key
-    if k not in CACHE:
-        CACHE[k] = fn()
-    return CACHE[k]
+    got = CACHE.get(k, _MISSING)
+    if got is not _MISSING:
+        return got
+    with LOCK:
+        building = CACHE_BUILDING.setdefault(k, threading.Lock())
+    with building:
+        try:
+            got = CACHE.get(k, _MISSING)
+            if got is _MISSING:
+                got = CACHE[k] = fn()
+        finally:
+            with LOCK:
+                CACHE_BUILDING.pop(k, None)
+    return got
 
 
 def is_ps5_session():
@@ -5093,8 +5111,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(404, {'error': 'no_slot'})
             try:
                 import outfiteditor
-                if path == '/api/outfit-editor':
-                    return self._send(200, outfiteditor.read(slot_bytes(slot)))
+                if path == '/api/outfit-editor':          # read once a save (the page asks again after each save and undo)
+                    return self._send(200, cached(('outfitEditor', slot['file']), lambda: outfiteditor.read(slot_bytes(slot))))
                 return self._send(200, outfiteditor.export(slot_bytes(slot), (q.get('who') or [''])[0], (q.get('slot') or [''])[0]))
             except Exception as e:
                 code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
@@ -5127,7 +5145,7 @@ class H(BaseHTTPRequestHandler):
                 import equip
                 import featurelib as _fl
                 who, h = (q.get('who') or [''])[0], (q.get('hash') or [''])[0]
-                out = {'item': equip.inspect(slot_bytes(slot), who, h)}
+                out = {'item': cached(('equip', slot['file'], who, h), lambda: equip.inspect(slot_bytes(slot), who, h))}
                 mode = (q.get('mode') or [''])[0]
                 if mode in ('equip', 'unequip'):          # what applying it would do (nothing is written)
                     edit = {who: {mode: [h], 'addIfMissing': (q.get('add') or [''])[0] == '1',
