@@ -4648,5 +4648,11 @@
 "Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.": "「二人の服をすべてアンロック」は、LuciaとJasonの服をすべて選び、それ以外は選びません。衣装は「保存済みの衣装」にあります。",
 "Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here.": "残高0の財布の現金と家族の貯金はセーブデータに保存されないため、ここには表示されません。",
 "An empty bank account or bed stash can be filled below (experimental).": "空の銀行口座やベッドの隠し場所は、下で入れられます（実験的）。",
-"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "隠れ家の隠し場所にある現金。{1}か所の隠し場所に合計で最大${0}。"
+"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "隠れ家の隠し場所にある現金。{1}か所の隠し場所に合計で最大${0}。",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks or outfits.": "直すものはありません：着けていないピアスは見た目にも衣装にも残っていません。",
+"taken out of the outfit she has on": "今着ている衣装から外す",
+"taken out of an outfit": "衣装から外す",
+"Takes out the piercings left in her looks and outfits that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change, or an outfit she wears, can bring one back), and puts a story hairstyle left in another state back to how it’s normally worn. The story outfits’ own earrings and the piercings she owns stay. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "彼女が身に着けておらず、ゲームのワードローブでは外せないことがある、ルックと衣装に残ったピアスを取り除き（髪型の変更や着ている衣装で戻ってくることがあります）、別の状態のままのストーリー髪型を通常の状態に戻します。ストーリー衣装の元々のイヤリングと、彼女が持っているピアスはそのまま残ります。ほかには何も変わりません。presidentsdaughterがPS5でテスト済み：手動セーブでは、ゲーム内でピアスが消えていました。",
+"Some of them are in her outfits, which put them back on her each time the game loads a save with that outfit on. Taking them out of an outfit isn’t tested on a PS5 yet.": "その一部は彼女の衣装に入っていて、その衣装を着たセーブをゲームが読み込むたびに再び着けられます。衣装から外す処理はまだPS5でテストされていません。",
+"Piercings taken out of her outfits (Lucia)": "衣装から外したピアス（ルシア）"
 }

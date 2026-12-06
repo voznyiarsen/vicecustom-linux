@@ -1,7 +1,8 @@
 """Fix Lucia's look after a story hairstyle (engine/lookrepair.py, 1.51.0, experimental) and the story-hair write's
 1.51.0 guard (storyhair._never_hair). On test_outfits' small synthetic save (nothing here comes from a real save), and on
 a player's save from issue #116 when it is on this machine: piercings left in her looks that she isn't wearing come out,
-a story style left in another state goes back to BASE, and nothing else changes."""
+a story style left in another state goes back to BASE, and nothing else changes. 1.52.0: stray piercings she doesn't
+own come out of her outfits too (the saved-outfit slots and the outfit she has on), story earrings and owned ones stay."""
 import pathlib
 import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -26,7 +27,7 @@ LOOK, LOOK2 = 0x3db5f65a, 0x2750d0b2                    # two of her game record
 STYLE, COLOUR = 0xae3555cf, 0x42a9a6b5                  # a barber style and colour of hers
 PIER = sorted(h for h, e in items.ITEMS.items() if e['k'] == 'piercing' and 'L' in e['c'] and e['l'] == 4)
 STRAY, KEPT = PIER[0], PIER[1]                          # two catalogue piercings of hers
-OUTFIT = 0x9dc7a0b3                                     # a saved-outfit slot: never touched
+OUTFIT = 0x9dc7a0b3                                     # a saved-outfit slot (1.52.0: loses a stray piercing too)
 WORN = 0x9d26590d                                       # the game slot she wears (ActiveOutfitSlot in the fixture)
 OTHER = 0x5981c47e                                      # a StateName other than BASE
 
@@ -47,9 +48,12 @@ def looks(extra_style_state=None, worn_kits=(), extra=None):
     return T.appearance(lucia=rec, jason={LOOK: ([(STRAY, BASE), (0xcce8414e, BASE)], 0, 0)})
 
 
-def save(worn_flag=(), **kw):
-    """The fixture, KEPT owned by Lucia (a wardrobe row), flagged worn when listed in worn_flag."""
-    b = T.save(lucia_owned=['%08x' % KEPT], app=looks(**kw))
+def save(worn_flag=(), owned=(), active=None, **kw):
+    """The fixture, KEPT (and owned) owned by Lucia (a wardrobe row), flagged worn when listed in worn_flag; active: the
+    record her ActiveOutfitSlot names (the fixture's own: WORN)."""
+    b = T.save(lucia_owned=['%08x' % h for h in (KEPT,) + tuple(owned)], app=looks(**kw))
+    if active is not None:
+        b = with_active(b, active)
     if worn_flag:
         s = fl.Save(b)
         doc = json.loads(s.text(M.SEC_INV))
@@ -60,6 +64,16 @@ def save(worn_flag=(), **kw):
         s.set_text(M.SEC_INV, json.dumps(doc, separators=(',', ':')).encode())
         b = s.build()
     return b
+
+
+def with_active(b, slot):
+    """The save with Lucia's ActiveOutfitSlot (and PreferredActiveOutfitSlot) naming slot."""
+    s = fl.Save(b)
+    t = s.text(P.LOOKS)
+    at = t.index(b'"$key":"0x%08x"' % P.OUTFIT_KEY['lucia'])
+    old = b'{"$data":"0x%08x"}' % WORN
+    s.set_text(P.LOOKS, t[:at] + t[at:].replace(old, b'{"$data":"0x%08x"}' % slot, 2))
+    return s.build()
 
 
 def kits(b, who, slot):
@@ -74,15 +88,17 @@ class Repair(unittest.TestCase):
         b = save()
         r = L.read(b)
         self.assertIsNone(r['problem'])
-        self.assertEqual(sorted((x['record'], x['kit'], x['action']) for x in r['lucia']),
-                         sorted([('%08x' % LOOK, '%08x' % STRAY, 'removed'), ('%08x' % LOOK2, '%08x' % STRAY, 'removed'),
-                                 ('%08x' % LOOK2, '%08x' % KEPT, 'removed')]))
+        self.assertEqual(sorted((x['record'], x['kit'], x['action'], x['where']) for x in r['lucia']),
+                         sorted([('%08x' % LOOK, '%08x' % STRAY, 'removed', 'look'), ('%08x' % LOOK2, '%08x' % STRAY, 'removed', 'look'),
+                                 ('%08x' % LOOK2, '%08x' % KEPT, 'removed', 'look'),
+                                 ('%08x' % OUTFIT, '%08x' % STRAY, 'removed', 'outfit')]))     # 1.52.0: not hers to wear
         out, log = L.apply(b)
         self.assertEqual(kits(out, 'lucia', LOOK), [(0x239be3cc, BASE), (STYLE, BASE), (COLOUR, BASE)])
         self.assertEqual(kits(out, 'lucia', LOOK2), [(STYLE, BASE), (COLOUR, BASE)])
-        self.assertEqual(kits(out, 'lucia', OUTFIT), kits(b, 'lucia', OUTFIT))                 # a saved outfit: as it was
+        self.assertEqual(kits(out, 'lucia', OUTFIT), [(0x239be3cc, BASE)])                     # the outfit's garment stays
         self.assertEqual(kits(out, 'jason', LOOK), kits(b, 'jason', LOOK))                     # Jason: as he was
-        self.assertEqual(log[0]['from'], 3)
+        self.assertEqual([(x['label'], x['from']) for x in log], [('Piercings taken out of her looks (Lucia)', 3),
+                                                                   ('Piercings taken out of her outfits (Lucia)', 1)])
         self.assertEqual(L.apply(out), (out, []))                                             # again: nothing
         s0, s1 = fl.Save(b), fl.Save(out)
         for i, (x, y) in enumerate(zip(s0.secs, s1.secs)):
@@ -90,13 +106,13 @@ class Repair(unittest.TestCase):
                 self.assertEqual(x, y)
 
     def test_what_she_wears_stays(self):
-        # in the outfit she has on, or marked worn in her wardrobe: kept
-        b = save(worn_flag={KEPT}, worn_kits=[(STRAY, BASE)])
+        # in the outfit she has on (a piercing she owns), or marked worn in her wardrobe: kept, in her looks and outfits
+        b = save(worn_flag={KEPT}, owned=(STRAY,), worn_kits=[(STRAY, BASE)])
         self.assertEqual(L.read(b)['lucia'], [])
         self.assertEqual(L.apply(b), (b, []))
 
     def test_a_story_style_left_in_another_state(self):
-        b = save(worn_flag={KEPT}, worn_kits=[(STRAY, BASE)], extra_style_state=OTHER)
+        b = save(worn_flag={KEPT}, owned=(STRAY,), worn_kits=[(STRAY, BASE)], extra_style_state=OTHER)
         self.assertEqual([(x['kit'], x['state'], x['action']) for x in L.read(b)['lucia']], [('a187dec1', '5981c47e', 'base')])
         out, log = L.apply(b)
         self.assertEqual(kits(out, 'lucia', 0x13cbed55), [(0xa187dec1, BASE), (COLOUR, BASE)])
@@ -109,7 +125,7 @@ class Repair(unittest.TestCase):
         self.assertEqual(out, L.apply(b)[0])
         out2, log2 = H.apply(b, {'lucia': {'repair': True, 'style': 'a187dec1', 'colour': 'keep'}})
         self.assertEqual(kits(out2, 'lucia', LOOK), [(0x239be3cc, BASE), (0xa187dec1, BASE), (COLOUR, BASE)])
-        self.assertEqual([x['feature'] for x in log2], ['lookrepair', 'storyhair'])
+        self.assertEqual([x['feature'] for x in log2], ['lookrepair', 'lookrepair', 'storyhair'])
         with self.assertRaises(fl.FeatureError) as e:
             H.apply(b, {'lucia': {'repair': 'yes'}})
         self.assertEqual(str(e.exception), 'bad_request')
@@ -149,7 +165,7 @@ class FaceLooks(unittest.TestCase):
         out, log = L.apply(b)
         self.assertEqual(kits(out, 'lucia', FACE), two)                                       # its hair: as it was
         self.assertEqual(kits(out, 'lucia', ODD), kits(b, 'lucia', ODD))                      # no head: as it was
-        self.assertEqual(kits(out, 'lucia', OUTFIT), kits(b, 'lucia', OUTFIT))
+        self.assertEqual(kits(out, 'lucia', OUTFIT), [(0x239be3cc, BASE)])
         self.assertEqual(L.apply(out), (out, []))
 
     def test_a_skipped_face_look_with_an_odd_kit_is_left_as_before(self):
@@ -165,6 +181,95 @@ class FaceLooks(unittest.TestCase):
         self.assertNotIn('%08x' % FACE, [x['record'] for x in L.read(odd)['lucia']])
         out, _ = L.apply(odd)
         self.assertEqual(kits(out, 'lucia', FACE), kits(odd, 'lucia', FACE))
+
+
+# presidentsdaughter's 6 (1.52.0): Left and Right Brow Hoop, Right Tragus Stud, Septum Ring & Studs, Left Upper Lobe Studs,
+# Right Beauty Mark Stud, catalogue piercings she has no wardrobe row for
+SIX = (0x1f6e891f, 0xdbf362ab, 0x86c2d59b, 0x0e31cc9f, 0x695465d5, 0x1a6c4856)
+EAR = 0x4f4a1246                                        # Large Hoop Earrings: the story outfits' own earrings
+STORY_OUTFIT = [(0x16a1d0f0, BASE), (0xf92ec956, BASE), (0xc616dc84, BASE), (EAR, BASE), (0x6539db49, BASE)]
+OUTFIT2 = 0xe251a9c6                                    # another saved-outfit slot
+
+
+class OutfitPiercings(unittest.TestCase):
+    """1.52.0 (presidentsdaughter, 6 Dec 2026): after the repair took 6 piercings out of her look, they came back on a
+    reload only while she wore a story outfit. A synthetic save in that state: her looks already clean, the 6 in the saved
+    outfit she has on (an off-shoulder top, denim shorts, sandals and the story's hoop earrings) and in the game's copy
+    of it."""
+    def her_save(self, look_too=False, owned=()):
+        six = [(h, BASE) for h in SIX]
+        hair = [(HEAD, BASE), (STYLE, BASE), (COLOUR, BASE)]
+        return save(owned=owned, active=OUTFIT, extra={
+            LOOK: (hair + (six if look_too else []), 0, 0), LOOK2: (hair, 0, 0),
+            OUTFIT: (STORY_OUTFIT + six, T.OUTFIT, 0),                                     # the outfit she has on
+            OUTFIT2: ([(0x239be3cc, BASE), (KEPT, BASE), (EAR, BASE)], T.OUTFIT, 0),       # one of hers: as it is
+            WORN: (STORY_OUTFIT[:3] + six[:2], 0, 0)})                                     # the game's copy of it
+
+    def test_the_six_come_out_of_the_outfit_she_has_on(self):
+        b = self.her_save()
+        r = L.read(b)
+        self.assertIsNone(r['problem'])
+        self.assertEqual(sorted((x['record'], x['kit'], x['where'], x['worn']) for x in r['lucia']),
+                         sorted([('%08x' % OUTFIT, '%08x' % h, 'outfit', True) for h in SIX] +
+                                [('%08x' % WORN, '%08x' % h, 'outfit', False) for h in SIX[:2]]))
+        out, log = L.apply(b)
+        self.assertEqual(kits(out, 'lucia', OUTFIT), STORY_OUTFIT)                # the story outfit, its earrings too
+        self.assertEqual(kits(out, 'lucia', WORN), STORY_OUTFIT[:3])
+        for rec in (LOOK, LOOK2, OUTFIT2):
+            self.assertEqual(kits(out, 'lucia', rec), kits(b, 'lucia', rec))
+        self.assertEqual(kits(out, 'jason', LOOK), kits(b, 'jason', LOOK))
+        self.assertEqual([(x['label'], x['from'], x['records']) for x in log],
+                         [('Piercings taken out of her outfits (Lucia)', 8, sorted(['%08x' % OUTFIT, '%08x' % WORN]))])
+        self.assertEqual(L.read(out)['lucia'], [])
+        self.assertEqual(L.apply(out), (out, []))                                  # again: nothing
+        s0, s1 = fl.Save(b), fl.Save(out)
+        for i, (x, y) in enumerate(zip(s0.secs, s1.secs)):
+            if i != s0.index(P.LOOKS):
+                self.assertEqual(x, y)
+        self.assertEqual(len(s1.text(P.LOOKS)), len(s0.text(P.LOOKS)) - 8 * len(b',{"$0x65121749":{"$data":"0x00000000"},"$0x3eaddcd7":{"$data":"0x44e21c90"}}'))
+
+    def test_before_the_first_repair_they_leave_her_look_and_the_outfit(self):
+        # 1.52.0's repair took them out of her look only: the outfit she has on wasn't counted as worn, and kept them
+        b = self.her_save(look_too=True)
+        out, _ = L.apply(b)
+        self.assertEqual(kits(out, 'lucia', LOOK), [(HEAD, BASE), (STYLE, BASE), (COLOUR, BASE)])
+        self.assertEqual(kits(out, 'lucia', OUTFIT), STORY_OUTFIT)
+
+    def test_owned_worn_and_story_piercings_stay(self):
+        # owned (a wardrobe row: the game's wardrobe can take it off), or marked worn: in the outfit and her look
+        b = self.her_save(look_too=True, owned=SIX[:3])
+        out, _ = L.apply(b)
+        self.assertEqual(kits(out, 'lucia', OUTFIT), STORY_OUTFIT + [(h, BASE) for h in SIX[:3]])
+        self.assertEqual(kits(out, 'lucia', LOOK), [(HEAD, BASE), (STYLE, BASE), (COLOUR, BASE)] + [(h, BASE) for h in SIX[:3]])
+        self.assertEqual(kits(out, 'lucia', OUTFIT2), kits(b, 'lucia', OUTFIT2))  # KEPT owned, EAR a story earring
+        b = save(worn_flag={SIX[0]}, owned=(SIX[0],), extra={OUTFIT: ([(SIX[0], BASE), (0x239be3cc, BASE)], T.OUTFIT, 0)})
+        self.assertNotIn('%08x' % OUTFIT, [x['record'] for x in L.read(b)['lucia']])
+        self.assertTrue(L.STORY_PIERCINGS['lucia'] <= L.story_piercings('lucia'))
+        self.assertIn(EAR, L.story_piercings('lucia'))
+        self.assertFalse(set(SIX) & L.story_piercings('lucia'))
+        self.assertEqual(L.story_piercings('jason'), frozenset())
+
+    def test_jason_and_a_record_in_another_layout(self):
+        b = self.her_save()
+        s = fl.Save(b)
+        t = s.text(P.LOOKS)
+        kit = b'{"$0x65121749":{"$data":"0x%08x"},"$0x3eaddcd7":{"$data":"0x44e21c90"}}' % 0x16a1d0f0
+        i = t.index(kit, t.index(b'"0x%08x"' % OUTFIT, t.index(b'"$key":"0x%08x"' % P.OUTFIT_KEY['lucia'])))
+        s.set_text(P.LOOKS, t[:i] + b'{"$0x3eaddcd7":{"$data":"0x44e21c90"},"$0x65121749":{"$data":"0x16a1d0f0"}}' + t[i + len(kit):])
+        odd = s.build()
+        self.assertEqual((L.read(odd)['problem'], L.read(odd)['detail']), ('look_layout', '%08x' % OUTFIT))
+        with self.assertRaises(fl.FeatureError) as e:
+            L.apply(odd)
+        self.assertEqual(str(e.exception), 'look_layout')
+        # Jason's outfits: never his to change here
+        b = T.save(app=T.appearance(lucia={}, jason={OUTFIT: ([(SIX[0], BASE), (0x239be3cc, BASE)], T.OUTFIT, 0)}))
+        self.assertEqual(L.apply(b), (b, []))
+
+    def test_through_the_save_pipeline(self):
+        b = self.her_save()
+        out, log = savedit.apply(b, {'storyHair': {'lucia': {'repair': True}}})
+        self.assertEqual(out, L.apply(b)[0])
+        self.assertEqual(H.read(out)['repair']['lucia'], [])
 
 
 class Guard(unittest.TestCase):

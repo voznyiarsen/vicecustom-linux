@@ -4648,5 +4648,11 @@
 "Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.": "فتح كل الملابس للاثنين يختار كل قطعة ملابس لـ Lucia ولـ Jason، لا شيء غير ذلك؛ والأزياء موجودة في الأزياء المحفوظة.",
 "Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here.": "النقد في المحفظة ومدخرات العائلة برصيد 0 لا تُحفظ في ملف الحفظ، لذلك لا تظهر هنا.",
 "An empty bank account or bed stash can be filled below (experimental).": "يمكن ملء حساب مصرفي أو مخبأ سرير فارغ أدناه (تجريبي).",
-"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "نقود مخبأة في مخبأ ملجئك، حتى ${0} موزعة على {1} مخابئ."
+"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "نقود مخبأة في مخبأ ملجئك، حتى ${0} موزعة على {1} مخابئ.",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks or outfits.": "لا شيء لإصلاحه: لا يوجد في إطلالاتها أو ملابسها ثقب لا ترتديه.",
+"taken out of the outfit she has on": "أُزيل من الزي الذي ترتديه",
+"taken out of an outfit": "أُزيل من زي",
+"Takes out the piercings left in her looks and outfits that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change, or an outfit she wears, can bring one back), and puts a story hairstyle left in another state back to how it’s normally worn. The story outfits’ own earrings and the piercings she owns stay. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "يزيل الثقوب المتبقية في إطلالاتها وملابسها التي لا ترتديها والتي لا تستطيع خزانة اللعبة إزالتها دائمًا (قد يعيد تغيير الشعر أو زي ترتديه أحدها)، ويعيد تسريحة القصة المتروكة في حالة أخرى إلى طريقتها المعتادة. تبقى أقراط أزياء القصة الخاصة بها والثقوب التي تملكها. لا يتغير شيء آخر. اختبرته presidentsdaughter على PS5: في حفظ يدوي، اختفت الثقوب في اللعبة.",
+"Some of them are in her outfits, which put them back on her each time the game loads a save with that outfit on. Taking them out of an outfit isn’t tested on a PS5 yet.": "بعضها موجود في ملابسها، التي تعيدها عليها في كل مرة تحمّل فيها اللعبة حفظًا ترتدي فيه ذلك الزي. لم تُختبر إزالتها من زي على PS5 بعد.",
+"Piercings taken out of her outfits (Lucia)": "ثقوب أُزيلت من ملابسها (لوسيا)"
 }

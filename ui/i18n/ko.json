@@ -4648,5 +4648,11 @@
 "Unlock all clothing picks every garment for Lucia and for Jason, nothing else; Saved outfits has the outfits.": "두 사람의 모든 의류 잠금 해제는 Lucia와 Jason의 모든 의류만 골라요. 의상은 저장된 의상에 있어요.",
 "Wallet cash and Family Savings balances of 0 aren’t stored in the save, so they don’t show here.": "잔액이 0인 지갑 현금과 가족 저축은 세이브에 저장되지 않아서 여기에 나오지 않아요.",
 "An empty bank account or bed stash can be filled below (experimental).": "비어 있는 은행 계좌나 침대 은닉처는 아래에서 채울 수 있어요(실험적).",
-"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "은신처 은닉처에 숨긴 현금, {1}곳의 은닉처에 최대 ${0}."
+"Cash hidden in your safehouse stash, up to ${0} across {1} stash spots.": "은신처 은닉처에 숨긴 현금, {1}곳의 은닉처에 최대 ${0}.",
+"Nothing to fix: no piercing she isn’t wearing is left in her looks or outfits.": "고칠 것이 없습니다: 착용하지 않은 피어싱이 룩이나 의상에 남아 있지 않습니다.",
+"taken out of the outfit she has on": "지금 입은 의상에서 제거됨",
+"taken out of an outfit": "의상에서 제거됨",
+"Takes out the piercings left in her looks and outfits that she isn’t wearing and that the game’s wardrobe can’t always take off (a hair change, or an outfit she wears, can bring one back), and puts a story hairstyle left in another state back to how it’s normally worn. The story outfits’ own earrings and the piercings she owns stay. Nothing else changes. Tested on a PS5 by presidentsdaughter: on a manual save, the piercings were gone in the game.": "그녀가 착용하지 않았고 게임의 옷장으로는 항상 뺄 수 없는, 룩과 의상에 남은 피어싱을 빼고(헤어 변경이나 그녀가 입는 의상 때문에 다시 생길 수 있어요), 다른 상태로 남은 스토리 헤어스타일을 평소 모습으로 되돌려요. 스토리 의상에 원래 있는 귀걸이와 그녀가 가진 피어싱은 그대로 남아요. 그 밖에는 바뀌지 않아요. presidentsdaughter가 PS5에서 테스트함: 수동 저장에서 게임 속 피어싱이 사라졌어요.",
+"Some of them are in her outfits, which put them back on her each time the game loads a save with that outfit on. Taking them out of an outfit isn’t tested on a PS5 yet.": "그중 일부는 그녀의 의상에 들어 있어서, 게임이 그 의상을 입은 저장을 불러올 때마다 다시 착용돼요. 의상에서 빼는 것은 아직 PS5에서 테스트하지 않았어요.",
+"Piercings taken out of her outfits (Lucia)": "의상에서 제거한 피어싱 (루시아)"
 }

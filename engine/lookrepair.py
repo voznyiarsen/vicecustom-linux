@@ -30,20 +30,45 @@ WHERE THE STRAY PIERCINGS ARE (1.52.0, presidentsdaughter: "facial piercings and
   Make-up she has on is not a piercing and stays: it is a group of face kits in her base look and RPGData's MakeupKit
   (the Remove button takes out only the shop's inventory rows); the salon changes it.
 
+STRAY PIERCINGS IN HER OUTFITS (1.52.0, presidentsdaughter, 6 Dec 2026: "if I'm wearing a story outfit it puts all
+  those piercings on me again after I reload ... if I reload my save where I'm not wearing a story editor outfit, no
+  piercings appear")
+  After the repair took the 6 piercings out of her look 3db5f65a, they came back on a reload only while she wore a
+  saved outfit. Where they were found: not in the game's own outfit data (gamefiles peds/player_story000_00.look.json,
+  272 outfits, and player_story000_01's 232: the only piercings its outfits give her are STORY_PIERCINGS below, never
+  one of the 6), and not in any bundled outfit (outfitdata.OUTFITS: only Large Hoop Earrings 4f4a1246). What most
+  likely carries them is the outfit itself: a saved outfit, or the game's copy of the one she has on, is a record in the
+  same list with its own IncludedKits, and the game puts the kits of the outfit she has on back on her when it loads the
+  save (an outfit saved in the game holds the piercings she had on then, as the game-written saves' outfits hold
+  earrings). 1.51.0 and 1.52.0's repair left every outfit record alone, and when the outfit she has on is a
+  saved-outfit slot it didn't even count that outfit as worn, so it took the piercings out of her looks and left them in
+  the outfit, which put them back. Her saves on the development machine (the earlier Top Billing and Credit Check ones)
+  don't hold the 6 at all, so this is read from her report and the layout; not tested on a PS5 yet.
+  In the 48 distinct appearance sections of the game-written saves on the development machine and hers (6 Dec 2026),
+  every piercing in one of her outfit records (saved slots, the game's own outfit records and the one she has on: 56) is
+  one she owns (a wardrobe row, 40) or one of STORY_PIERCINGS (16), so the outfit rule below takes nothing out of any of
+  them; over the 61 distinct saves the repair plans exactly what 1.52.0's did.
+
 WHAT IT CHANGES ({'lucia': {'repair': true}}, through storyhair.apply, before any story hairstyle in the same edit)
-  Only Lucia's own game records that hold a hair kit or her head kit (never a saved outfit, never Jason):
-  * a piercing kit (an item-catalogue piercing, or a garment whose internal name is garment_s01_piercing...) that is not
-    in the outfit she has on (her ActiveOutfitSlot record) and not marked worn in her wardrobe is taken out of the
-    record ('removed');
+  Only Lucia's own game records (never Jason):
+  * in a look (a record that holds a hair kit or her head kit): a piercing kit (an item-catalogue piercing, or a garment
+    whose internal name is garment_s01_piercing...) that is not in the outfit she has on (her ActiveOutfitSlot record,
+    less what the next point takes out of it) and not marked worn in her wardrobe is taken out ('removed', where
+    'look');
+  * in an outfit (1.52.0: one of the 11 saved-outfit slots, the outfit she has on, or another record of the game's with
+    no hair and no head): a piercing kit she has no wardrobe row for (so the game's wardrobe can't take it off), that is
+    not marked worn and is not one the game's own outfits give her (STORY_PIERCINGS, or a piercing of a bundled outfit)
+    is taken out ('removed', where 'outfit'). A piercing she owns stays in every outfit: she can take it off in the game;
   * a story hairstyle kit (storyhair.STYLES, which only Save Garage writes) at a StateName other than BASE, which 1.51.0's
     "keep the state" swap can leave, is put back to BASE ('base').
   Everything else stays byte for byte: the kit is cut out with its comma, a state's 8 digits replaced. The section is
-  read back and must equal the old one with exactly those changes, or nothing is written (verify_failed). A save with
-  nothing to fix is left as it is, so the same edit again changes nothing.
+  read back and must equal the old one with exactly those changes, other sections must be unchanged, and a new plan on
+  the result must find nothing left to fix, or nothing is written (verify_failed). A save with nothing to fix is left
+  as it is, so the same edit again changes nothing.
 
 REFUSED (FeatureError, nothing written): hair_layout (her entry can't be found, storyhair's reasons), look_layout (a
-  record to be changed holds a kit not written the game's way), items_layout (her wardrobe can't be read, so what she
-  wears isn't known), verify_failed.
+  record to be changed, a look or an outfit, holds a kit not written the game's way; the record as its detail),
+  items_layout (her wardrobe can't be read, so what she wears isn't known), verify_failed.
 """
 import json
 import re
@@ -53,6 +78,7 @@ import featurelib as fl
 import garmentdata
 import items
 import money
+import outfitdata as D
 import player as P
 import storyhair as H
 
@@ -62,6 +88,11 @@ PIERCING = re.compile(r'^garment_s01_piercing')
 # that holds it is her face and body, never an outfit. In the 77 distinct saves scanned on 6 Dec 2026 every look with
 # hair holds it, and no outfit does.
 HEADS = frozenset({0x9b098d4e})
+# 1.52.0: the piercings the game's own outfits give her (gamefiles peds/player_story000_00.look.json, 272 outfits: Large
+# Hoop Earrings 4f4a1246 in 131, Geometric Drop Earrings 1d5192cc in 4, hoops ff72b62f in 2 jumpsuits, a stud 5d171207
+# in 1; player_story000_01, Jason's 232, none). An outfit holding one of them is a story outfit as the game made it, so
+# the repair leaves them in every outfit, as it does a piercing of a bundled outfit (outfitdata.OUTFITS).
+STORY_PIERCINGS = {'lucia': frozenset({0x4f4a1246, 0x1d5192cc, 0xff72b62f, 0x5d171207}), 'jason': frozenset()}
 
 
 def is_piercing(h):
@@ -99,74 +130,111 @@ def _face_only(t, ra, slot):
     return slot, None, None, None
 
 
+def _saved_outfit(t, ra):
+    """1.52.0: a saved-outfit slot's record (storyhair leaves those out) as (slot, None, None, None) when it is an object
+    with a key and a list of kits; None otherwise (outfits.py's own layout checks say what is wrong with it)."""
+    if t[ra] != ord('{'):
+        return None
+    rm = {k: (vs, ve) for k, vs, ve in fl.members(t, ra)}
+    key = re.fullmatch(rb'"0x([0-9a-f]{8})"', t[slice(*rm.get('$key', (0, 0)))])
+    if not key or int(key.group(1), 16) not in H.OUTFIT_SLOTS or H.K_KITS not in rm or t[rm[H.K_KITS][0]] != ord('['):
+        return None
+    return int(key.group(1), 16), None, None, None
+
+
+def story_piercings(who):
+    """The piercings an outfit of this character keeps whatever its wardrobe says: the game's own outfits' (STORY_PIERCINGS)
+    and the bundled outfits' (outfitdata.OUTFITS)."""
+    return STORY_PIERCINGS.get(who, frozenset()) | {int(k, 16) for o in D.OUTFITS if o['who'] == who for k, _ in o['kits']
+                                                     if is_piercing(int(k, 16))}
+
+
 def plan(t, inv_txt, who='lucia'):
-    """[(record slot, (start, end) of its kits list text, the new text, [(kit, state, 'removed' | 'base')])], records
-    with nothing to fix left out."""
+    """[(record slot, (start, end) of its kits list text, the new text, [(kit, state, 'removed' | 'base')], 'look' |
+    'outfit')], records with nothing to fix left out."""
     m = _entry(t, who)
     if H.K_SAVED not in m or t[m[H.K_SAVED][0]] != ord('['):
         raise H._layout('records_layout')
     act = re.fullmatch(rb'\{"\$data":"0x([0-9a-f]{8})"\}', t[slice(*m[P.K_ACTIVE])]) if P.K_ACTIVE in m else None
     act = int(act.group(1), 16) if act else None
     try:
-        worn = {i for i, _, f in equip._wardrobes(inv_txt).get(who, (None, []))[1] if f}
+        rows = equip._wardrobes(inv_txt).get(who, (None, []))[1]
     except fl.FeatureError as e:
         raise fl.FeatureError('items_layout') from e
-    recs, active = [], set()
+    worn, owned, story = {i for i, _, f in rows if f}, {i for i, _, _ in rows}, story_piercings(who)
+    recs, active, act_where = [], set(), None
     for ra, _ in fl.elements(t, m[H.K_SAVED][0]):
         try:
             r, hair_ok = H._record(t, ra), True
         except fl.FeatureError as e:
             r, hair_ok = _face_only(t, ra, getattr(e, 'slot', None)), False   # 1.52.0: a face look storyhair skips
+        if r is None and hair_ok:
+            r, hair_ok = _saved_outfit(t, ra), None                          # 1.52.0: a saved outfit
         if r is None:
             continue
         rm = {k: (vs, ve) for k, vs, ve in fl.members(t, ra)}
         kits = [(t[ka:kz], H.KIT.fullmatch(t[ka:kz])) for ka, kz in fl.elements(t, rm[H.K_KITS][0])]
-        if r[0] == act:
-            active |= {int(k.group(1), 16) for _, k in kits if k}
         names = {int(k.group(1), 16) for _, k in kits if k}
         if (hair_ok and (r[1] or r[2] or r[3])) or names & HEADS:     # a record with her hair, or her face (1.52.0)
-            recs.append((r[0], rm[H.K_KITS], kits, hair_ok))
+            where = 'look'
+        elif hair_ok is not False:                                   # 1.52.0: a saved outfit, or a record of the game's
+            where = 'outfit'                                         # with no hair and no head (an outfit it keeps)
+        else:
+            where = None                                             # a skipped look without her head: as before
+        if r[0] == act:
+            active, act_where = set(names), where
+        if where:
+            recs.append((r[0], rm[H.K_KITS], kits, hair_ok, where))
+
+    def stray(h):                                                    # a piercing an outfit of hers shouldn't carry
+        return is_piercing(h) and h not in owned and h not in worn and h not in story
+    if act_where == 'outfit':                                        # what the outfit she has on keeps (1.52.0)
+        active = {h for h in active if not stray(h)}
     out = []
-    for slot, (va, vz), kits, hair_ok in recs:
+    for slot, (va, vz), kits, hair_ok, where in recs:
         keep, changes = [], []
         for text, k in kits:
             h, st = (int(k.group(1), 16), int(k.group(2), 16)) if k else (None, None)
-            if k and is_piercing(h) and h not in active and h not in worn:
+            if k and where == 'outfit' and stray(h):
                 changes.append((h, st, 'removed'))
-            elif k and hair_ok and h in H.STYLE_IDS and st != H.BASE:
+            elif k and where == 'look' and is_piercing(h) and h not in active and h not in worn:
+                changes.append((h, st, 'removed'))
+            elif k and where == 'look' and hair_ok and h in H.STYLE_IDS and st != H.BASE:
                 changes.append((h, st, 'base'))
                 keep.append(text[:-len(b'%08x"}}' % 0)] + b'%08x"}}' % H.BASE)
             else:
                 keep.append(text)
-        if changes and not hair_ok and any(k is None for _, k in kits):
+        if changes and where == 'look' and not hair_ok and any(k is None for _, k in kits):
             continue                                       # a skipped look with a kit not in the game's form: as before
         if changes:
             if any(k is None for _, k in kits):            # a record to change holding a kit not in the game's form
                 raise fl.FeatureError('look_layout', '%08x' % slot)
-            out.append((slot, (va, vz), b'[' + b','.join(keep) + b']', changes))
-    return out
+            out.append((slot, (va, vz), b'[' + b','.join(keep) + b']', changes, where))
+    return out, act
 
 
 def read(b):
-    """{'problem': code | None, 'lucia': [{'record', 'kit', 'state', 'action'}]}: what apply would change."""
+    """{'problem': code | None, 'lucia': [{'record', 'kit', 'state', 'action', 'where' ('look' | 'outfit'), 'worn' (the
+    record is the outfit she has on)}]}: what apply would change."""
     s = fl.Save(b)
     try:
         inv = s.text(money.SEC_INV)
     except money.SaveError:
         return {'problem': 'items_layout', 'detail': None, 'lucia': []}       # no inventory section: what she wears isn't known
     try:
-        found = plan(s.text(H.LOOKS), inv)
+        found, act = plan(s.text(H.LOOKS), inv)
     except fl.FeatureError as e:
         return {'problem': str(e), 'detail': getattr(e, 'detail', None), 'lucia': []}
-    return {'problem': None, 'detail': None, 'lucia': [{'record': '%08x' % sl, 'kit': '%08x' % h, 'state': '%08x' % st, 'action': a}
-                                                       for sl, _, _, ch in found for h, st, a in ch]}
+    return {'problem': None, 'detail': None, 'lucia': [{'record': '%08x' % sl, 'kit': '%08x' % h, 'state': '%08x' % st, 'action': a,
+                                                        'where': w, 'worn': sl == act}
+                                                       for sl, _, _, ch, w in found for h, st, a in ch]}
 
 
 def _expected(t, found, who):
     """The section's document with the planned changes made on the parsed data (for the read-back)."""
     doc = json.loads(t)
     e = next(x for x in doc[fl.CODE][fl.key(H.LOOKS)][H.K_OUTFITS] if x.get('$key') == '0x%08x' % P.OUTFIT_KEY[who])
-    by = {sl: ch for sl, _, _, ch in found}
+    by = {sl: ch for sl, _, _, ch, _ in found}
     for r in e[H.K_SAVED]:
         for h, st, a in by.get(int(r['$key'], 16), []):
             k = next(k for k in r[H.K_KITS] if int(k[P.K_KIT]['$data'], 16) == h and int(k[P.K_KIT_STATE]['$data'], 16) == st)
@@ -185,16 +253,21 @@ def apply(b, who='lucia'):
         inv = s.text(money.SEC_INV)
     except money.SaveError as e:
         raise fl.FeatureError('items_layout') from e
-    found = plan(t, inv, who)
+    found, _ = plan(t, inv, who)
     if not found:
         return b, []
     t2 = t
-    for sl, (x, y), new, _ in sorted(found, key=lambda f: -f[1][0]):
+    for sl, (x, y), new, _, _ in sorted(found, key=lambda f: -f[1][0]):
         t2 = t2[:x] + new + t2[y:]
     try:
         ok = json.loads(t2) == _expected(t, found, who)
     except ValueError:
         ok = False
+    if ok:                                          # 1.52.0: and nothing left to fix (a stray piercing in an outfit and
+        try:                                        # in a look both gone)
+            ok = plan(t2, inv, who)[0] == []
+        except fl.FeatureError:
+            ok = False
     if not ok:
         raise fl.FeatureError('verify_failed')
     s.set_text(H.LOOKS, t2)
@@ -202,12 +275,16 @@ def apply(b, who='lucia'):
     s2, s0 = fl.Save(out), fl.Save(b)
     if len(s0.secs) != len(s2.secs) or any(x != y for i, (x, y) in enumerate(zip(s0.secs, s2.secs)) if i != s0.index(H.LOOKS)):
         raise fl.FeatureError('verify_failed')
-    rem = [(sl, h) for sl, _, _, ch in found for h, _, a in ch if a == 'removed']
-    base = [(sl, h) for sl, _, _, ch in found for h, _, a in ch if a == 'base']
+    rem = [(sl, h) for sl, _, _, ch, w in found for h, _, a in ch if a == 'removed' and w == 'look']
+    rem_o = [(sl, h) for sl, _, _, ch, w in found for h, _, a in ch if a == 'removed' and w == 'outfit']
+    base = [(sl, h) for sl, _, _, ch, _ in found for h, _, a in ch if a == 'base']
     log = []
     if rem:
         log.append({'what': FEATURE, 'feature': FEATURE, 'character': who, 'label': 'Piercings taken out of her looks (%s)' % P.NAME[who],
                     'from': len(rem), 'to': 0, 'kits': sorted({'%08x' % h for _, h in rem}), 'records': sorted({'%08x' % sl for sl, _ in rem})})
+    if rem_o:                                       # 1.52.0: out of her saved outfits and the outfit she has on
+        log.append({'what': FEATURE, 'feature': FEATURE, 'character': who, 'label': 'Piercings taken out of her outfits (%s)' % P.NAME[who],
+                    'from': len(rem_o), 'to': 0, 'kits': sorted({'%08x' % h for _, h in rem_o}), 'records': sorted({'%08x' % sl for sl, _ in rem_o})})
     if base:
         log.append({'what': FEATURE, 'feature': FEATURE, 'character': who, 'label': 'Story hairstyle back to its base state (%s)' % P.NAME[who],
                     'from': len(base), 'to': 0, 'records': sorted({'%08x' % sl for sl, _ in base})})

@@ -73,7 +73,8 @@ ONLY HAIR (1.51.0, after "I changed my hair and ... there's one floating [pierci
   found). Now no kit is a style or a colour when _never_hair rules it out (another kind of catalogue item, a catalogue
   hair item at another slot such as Jason's beard colour, a garment the hash search named), whatever table lists it, and
   the read-back refuses any replaced token that isn't a hair kit of the same kind. 'repair' (lookrepair.py) takes out
-  piercings left in her hair looks that she isn't wearing.
+  piercings left in her hair looks that she isn't wearing, and (1.52.0) stray piercings she doesn't own from her outfits
+  (the saved-outfit slots too: that part is lookrepair's, never the hair swap's).
 
 REFUSED (FeatureError, nothing written)
   no_hair (no game record of Lucia's has a hair-style kit, or colour 'story' and none has a colour kit; detail
