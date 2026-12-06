@@ -138,6 +138,23 @@ KENTON (read)
               ($7,100 owner, $7,700 VIC). The 1,000 test edit (fenced.doubloons = 1000) kept the line at 0.0 after the
               game's re-save, so the sale counter alone does not complete a set.
 
+THE SCAN FAMILY AND THE MISSIONS (1.52.0; Discord, aliamin2006, Save Garage 1.50.0, PS5)
+  After the Completion tab's WAiNK pick (scantargets: all 146 keys -> (save time, 5)) on a save where Wyman's Classic
+  Car Collection had paid out the '67 Transgressor and waited on the '70 Riata's parts, the Riata wrecks were gone from
+  Key Lento, Southwind and Shoeless Keys, WAiNK offered no scan, and the chain never moved again: Wyman's shells are
+  scan targets, the sweep marked them scanned, and the chain only moves on the game's own scan. So the family holds
+  mission-gated scans as well as the underwater discoveries and WAiNK locations, and nothing in a save says which
+  numbers they are (dev_notes/wyman_chain.md: no save here is from inside the chain, and the chain stage, BuckMe
+  request and scrapyard delivery are not located).
+  So the sweep is held back (code mission_scans; read() reports scanGate) until a save shows both:
+    * the story at 100 % (totalprogressmade.story): no story mission is left to wait for a scan;
+    * all five WYMAN entries found (stateFlags 5 or 7): the five cars of the Collections page's Wyman entry
+      (prog_collect_exp_wyman_stat1..5 are the car names), so the chain is over.
+  No game-written save here has a Wyman car collected (only bulk-edited 100% saves have the five entries found), so
+  for a played save this stays shut until a save shows how the game marks a car collected. The 'everything' pick
+  leaves the family out and logs scantargets_left_out; naming scantargets, waink or underwater raises mission_scans.
+  No repair is offered yet: which family numbers are Wyman's shells, and where the chain keeps its stage, are unknown.
+
 RISK: medium for the proven writes (card and watch items are not added; marked cards still spawn on the map, and
 picked up then they count as duplicates: Don't Touch My Deck stayed at 0 of 3 on a PS5, #121),
 high for the experimental ones. Keep the backup.
@@ -307,7 +324,9 @@ REASONS = {
                    'WAiNK locations; nothing in a save says which numbers are which, so every one of them is marked found '
                    '(the 100% saves have all 146) and both lines are set to 100. In two 100% saves all 146 were written '
                    'by a bulk edit and the game kept them; no 146-key scan was ever played in the saves here. Their '
-                   'map category is probably 0xa452f0bf (discovery.py, unknown), which is left alone. Experimental.',
+                   'map category is probably 0xa452f0bf (discovery.py, unknown), which is left alone. The family also '
+                   'holds scans missions wait for (the wrecks of Wyman\'s Classic Car Collection), so it is only '
+                   'written once the story is complete and all five Wyman cars are collected. Experimental.',
     'unidentified': 'The 112 unique keys no group names (the 5 playlist posters, 6 of Jason\'s styles and some magazines, '
                     'books and comics are among them). Every one is found in both 100% saves. Experimental.',
     'kenton': 'The 30 treasures of the five other wrecks (stateFlags 7 once returned, as the game writes it) and the four '
@@ -379,6 +398,18 @@ def _line(st, key):
     pct = st.value(TP, ln['qual'])
     return {'label': ln['label'], 'percent': pct, 'value': None if pct is None else int(round(pct * ln['of'] / 100.0)),
             'of': ln['of'], 'percentRow': 'totalprogressmade.%s' % (ln['qual'] if isinstance(ln['qual'], str) else fl.hexid(ln['qual']))}
+
+
+def scan_gate(tabs, st):
+    """Whether the 146-key scan family may be swept (THE SCAN FAMILY AND THE MISSIONS): {'open', 'waitingFor' (subset
+    of ['story', 'wyman']), 'storyPercent', 'wymanCars': {car: collected}}."""
+    cars = {}
+    for c, k in WYMAN.items():
+        ps = tabs['U']['pos'].get(k & M32)
+        cars[c] = bool(ps) and _entry(tabs, 'U', ps[0])[1] in (DONE, RETURNED)
+    story = st.value(TP, 'story')
+    waiting = ([] if story is not None and story >= 99.999 else ['story']) + ([] if all(cars.values()) else ['wyman'])
+    return {'open': not waiting, 'waitingFor': waiting, 'storyPercent': story, 'wymanCars': cars}
 
 
 def _unnamed_pct(st):
@@ -477,8 +508,10 @@ def read(b):
     cat('flamingos', 'COCAINE FLAMINGOS DESTROYED', len(FLAMINGOS), _found(tabs, U, FLAMINGOS.values()),
         {'label': 'COCAINE FLAMINGOS DESTROYED', 'of': 100, 'percentRowCandidates': _unnamed_pct(st)},
         {'names': 'pinkflamingoslocation<NNN><a-d>', 'needed': 100})
+    gate = scan_gate(tabs, st)
+    held = {'scanGate': gate, 'blocked': None if gate['open'] else 'mission_scans'}
     cat('scantargets', 'UNDERWATER DISCOVERIES + WAiNK LOCATIONS (the 146-key family)', len(SCAN146), _found(tabs, U, SCAN146), _line(st, 'waink'),
-        {'underwaterLine': _line(st, 'underwater'), 'needs': 'both lines are set to 100 when all 146 are found'})
+        dict(held, underwaterLine=_line(st, 'underwater'), needs='both lines are set to 100 when all 146 are found'))
     unk_keys = [k for k in tabs[U]['pos'] if k not in _known_sets()[0]]
     cat('unidentified', 'UNIDENTIFIED COLLECTIBLES (112 unnamed unique keys, the playlist posters among them)', len(unk_keys),
         _found(tabs, U, unk_keys), {'label': 'UNIQUE PLAYLISTS COMPLETED', 'of': 2, 'percentRowCandidates': _unnamed_pct(st)})
@@ -489,8 +522,8 @@ def read(b):
         {'ahol': fx_u[0], 'goldDoubloons': _found(tabs, I, GOLD_DOUBLOONS)[0],
          'meteorites': _found(tabs, I, list(dict.fromkeys(METEORITES)))[0], 'aholMap': _ahol_map(s)})
     cat('underwater', 'UNDERWATER DISCOVERIES FOUND', 33, _found(tabs, U, UNDERWATER_KNOWN), _line(st, 'underwater'),
-        {'identified': len(UNDERWATER_KNOWN), 'family146Found': _found(tabs, U, SCAN146)[0]})
-    cat('waink', 'WAiNK LOCATIONS SCANNED', 108, (0, 0, 0), _line(st, 'waink'), {'identified': 0, 'needed': 100})
+        dict(held, identified=len(UNDERWATER_KNOWN), family146Found=_found(tabs, U, SCAN146)[0]))
+    cat('waink', 'WAiNK LOCATIONS SCANNED', 108, (0, 0, 0), _line(st, 'waink'), dict(held, identified=0, needed=100))
     cat('playlists', 'UNIQUE PLAYLISTS COMPLETED', 5, (0, 0, 0),
         {'label': 'UNIQUE PLAYLISTS COMPLETED', 'of': 2, 'percentRowCandidates': _unnamed_pct(st)},
         {'identified': 0, 'posters': {'The Sniper of La Perle': 4, 'The Vault Radio': 1}})
@@ -697,9 +730,18 @@ def apply(b, choice=None):
     tabs = _tables(t)
     now = _save_time(s)
     st = fl.Stats(s.text(fl.STATS))
+    gate_log = []
+    if 'scantargets' in cats:
+        gate = scan_gate(tabs, st)
+        if not gate['open']:
+            named = [x for x in (raw if isinstance(raw, (list, tuple)) else ()) if x in ('scantargets', 'waink', 'underwater')]
+            if named:
+                raise fl.FeatureError('mission_scans')
+            cats.remove('scantargets')            # 'everything': the family is left out (THE SCAN FAMILY AND THE MISSIONS)
+            gate_log.append({'what': 'scantargets_left_out', 'code': 'mission_scans', 'waitingFor': gate['waitingFor']})
     sels = {c: (_select(choice.get(c, 'all'), _universe(c, tabs), SEL_CODES[c]) if c not in NO_SELECT else None)
             for c in cats}
-    edits, log, marked = {}, [], {}
+    edits, log, marked = {}, list(gate_log), {}
     for c in cats:
         marked[c] = 0
         for table, keys, new in _jobs(c, sels[c], tabs, now):

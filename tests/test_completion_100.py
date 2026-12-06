@@ -21,6 +21,13 @@ import tasks
 import test_collectibles2_kenton as base
 
 ARGS = {'categories': ['everything'], 'card_items': 'skip', 'watch_items': 'skip'}
+# the scan family is only swept once the story is complete and Wyman's five cars are collected (collectibles2 THE SCAN
+# FAMILY AND THE MISSIONS): the shape of the 100% reference saves
+WYMAN_DONE = {k: (1795833664, K.DONE) for k in K.WYMAN.values()}
+
+
+def done_save(unique=None, **kw):
+    return base.save(unique={**WYMAN_DONE, **(unique or {})}, story_pct=100.0, **kw)
 
 
 def entries(b, table, keys):
@@ -34,7 +41,7 @@ def pct(b, line):
 
 class Everything(unittest.TestCase):
     def setUp(self):
-        self.src = base.save()
+        self.src = done_save()
         self.out, self.log = K.apply(self.src, ARGS)
 
     def test_every_collectible_is_found(self):
@@ -43,13 +50,13 @@ class Everything(unittest.TestCase):
                 self.assertEqual((c['found'], c['otherState']), (c['entries'], 0), c['key'])
         tabs = K._tables(fl.Save(self.out).text(K.SEC))
         flags = [int(f) for f in tabs['U']['cols'][K.K_FLAGS][1]]
-        untouched = len(K.WYMAN) + len(K.HOOPS)            # Ultimate Edition cars, and the hoops (hoops.py)
-        self.assertEqual(sum(1 for f in flags if f == 0), untouched)
+        self.assertEqual(sum(1 for f in flags if f == 0), len(K.HOOPS))     # the hoops (hoops.py)
 
     def test_wyman_cars_and_hoops_are_left_alone(self):
-        for k, e in zip(K.WYMAN.values(), entries(self.out, 'U', K.WYMAN.values())):
-            self.assertEqual(e, (0, 0), 'Ultimate Edition content is never written')
+        self.assertEqual(entries(self.out, 'U', K.WYMAN.values()), list(WYMAN_DONE.values()))   # never written
         self.assertTrue(all(e == (0, 0) for e in entries(self.out, 'U', K.HOOPS)))
+        out, _ = K.apply(base.save(), ARGS)
+        self.assertTrue(all(e == (0, 0) for e in entries(out, 'U', K.WYMAN.values())), 'Ultimate Edition content is never written')
 
     def test_kenton_shape_matches_the_reference_saves(self):
         for e in entries(self.out, 'U', K.KENTON_TREASURES):
@@ -93,14 +100,14 @@ class Members(unittest.TestCase):
             self.assertEqual(str(e.exception), 'unproven_format')
 
     def test_scan_family_sets_both_lines(self):
-        out, _ = K.apply(base.save(), {'categories': ['waink'], 'experimental': ['waink']})
+        out, _ = K.apply(done_save(), {'categories': ['waink'], 'experimental': ['waink']})
         self.assertTrue(all(e == (base.SAVE_TIME, K.DONE) for e in entries(out, 'U', K.SCAN146)))
         self.assertEqual((pct(out, 'waink'), pct(out, 'underwater')), (100.0, 100.0))
         self.assertEqual(pct(out, 'kenton'), 0.0)
 
     def test_a_partial_family_leaves_the_lines(self):
         done = {k: (1795000000, K.DONE) for k in K.SCAN146[:10]}
-        out, _ = K.apply(base.save(unique=done), {'categories': ['scantargets'], 'experimental': ['scantargets']})
+        out, _ = K.apply(done_save(unique=done), {'categories': ['scantargets'], 'experimental': ['scantargets']})
         self.assertEqual(entries(out, 'U', K.SCAN146[:10])[0], (1795000000, K.DONE))        # a found entry keeps its time
         self.assertEqual(pct(out, 'waink'), 100.0)                                         # the rest were marked
 

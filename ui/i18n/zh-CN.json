@@ -4466,5 +4466,7 @@
 "Will be set to {0}.": "将设为 {0}。",
 "Strength also sets the body’s muscle; the weight below is kept.": "力量也决定身体的肌肉；下面的体重会保留。",
 "Weight level (Lucia)": "体重等级（Lucia）",
-"Weight level (Jason)": "体重等级（Jason）"
+"Weight level (Jason)": "体重等级（Jason）",
+"Left out for now. These scan targets include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.": "暂时不包括。这些扫描目标中有怀曼的经典车收藏任务在等的车辆残骸，而存档里看不出是哪几个。全部标记可能让这个任务卡住。等剧情通关、怀曼的五辆车都已提走后才会提供。",
+"The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.": "在剧情通关、怀曼的五辆车都已提走之前，水下和 WAiNK 扫描目标不包括在内：其中一些是怀曼的经典车收藏任务在等的车辆残骸，把它们标记为已扫描会让这个任务卡住。"
 }

@@ -4463,5 +4463,7 @@
 "Will be set to {0}.": "{0} に設定されます。",
 "Strength also sets the body’s muscle; the weight below is kept.": "筋力は体の筋肉も決めます。下の体重はそのまま残ります。",
 "Weight level (Lucia)": "体重レベル（Lucia）",
-"Weight level (Jason)": "体重レベル（Jason）"
+"Weight level (Jason)": "体重レベル（Jason）",
+"Left out for now. These scan targets include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.": "今は対象外です。これらのスキャン対象には、ワイマンのクラシックカー・コレクションが待っている車の残骸が含まれていますが、セーブデータからはどれがそれなのか分かりません。すべてを済みにすると、そのミッションが進まなくなることがあります。ストーリーをクリアし、ワイマンの車を5台すべて受け取った後に選べるようになります。",
+"The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.": "水中とWAiNKのスキャン対象は、ストーリーをクリアしてワイマンの車を5台すべて受け取るまで対象外です。その一部はワイマンのクラシックカー・コレクションが待っている車の残骸で、スキャン済みにするとそのミッションが進まなくなります。"
 }

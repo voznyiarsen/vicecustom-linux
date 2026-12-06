@@ -37,14 +37,14 @@ def tables(unique=None, infinite=None):
                     K.K_TURNED: col('int_array', [e[3] for e in ie])}}
 
 
-def save(sets=0, kenton_pct=0.0, unique=None, infinite=None):
+def save(sets=0, kenton_pct=0.0, unique=None, infinite=None, story_pct=0.0):
     spawn = json.dumps({K.SCRIPT_BLOCK: {'$0xec2a7ce9': {'$0x45a134ec': {'$0xdee94c27': {'$0xebeb1c7f': SAVE_TIME}}}}},
                        separators=(',', ':')).encode()
     rows = [('int32', 'numcollected', q, ST, v) for q, v in (('collectiblesetscompleted', sets), (0x3207163f, 0),
                                                             ('collectiblecards', 0), ('collectibles', 0))]
     rows += [('int32', 'lifetimemoneyearned', q, ST, 0) for q in ('soldsportscards', 'soldkentontreasures')]
-    rows += [('float', 'totalprogressmade', ln['qual'], ST, kenton_pct if ln['key'] == 'kenton' else 0.0)
-             for ln in checklist.LINES]
+    rows += [('float', 'totalprogressmade', ln['qual'], ST,
+              kenton_pct if ln['key'] == 'kenton' else story_pct if ln['key'] == 'story' else 0.0) for ln in checklist.LINES]
     rows += [('float', 'totalprogressmade', 0, ST, 0.0)]
     return synth.container([(K.SEC, synth.code_section(K.SEC, tables(unique, infinite))), (K.SPAWN, spawn),
                             (fl.STATS, synth.stats_section(rows))])
