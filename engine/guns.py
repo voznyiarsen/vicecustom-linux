@@ -743,27 +743,29 @@ def _add_history(t, nth, specs):
     return t
 
 
-def _add_planned(t, nth, who, wp, view):
-    """Append one planned gun's rows (verified recipe, experimental recipe, or copy from the other character); returns the text."""
-    t, cidx = money._parent_index(t, nth, view['container'])
-    g = money._fresh_guid(money._inventory(t, nth))
+def _add_planned(batch, who, wp, view):
+    """Append one planned gun's rows (verified recipe, experimental recipe, or copy from the other character) through
+    batch (money.RowBatch of the character's inventory: the rows, Guids and order of _parent_index and _add_row)."""
+    cidx = batch.parent_index(view['container'])
+    g = money._fresh_guid(batch.v)
     thrown = wp['thrown']
-    t, _ = _append_weapon_row(t, nth, {
+    t = batch.flush()                                   # the weapon row is spliced into the text itself
+    batch.txt, _ = _append_weapon_row(t, batch.nth, {
         G: g, P: cidx, I: wp['item'], S: UNOWNED_SLOT if thrown else OWNED_SLOT, Q: 1, F: False, DAMAGE: 0, ATTACH: M32, X73: 0,
         LOCATIONS: INVENTORY_ID[who] if thrown else 0, SOURCES: 0 if thrown else INVENTORY_ID[who],
         FAVOURITE: True, X08: True, X59: False})
+    batch.v['items_n'] += 1                             # its Items entry (its Guid is in .v's used already)
     if thrown:                                          # the grenades or sticky bombs themselves, under the character
         ammo_h, amount = wp['ammo']
-        t, ridx = money._parent_index(t, nth, view['root'])
-        t, _, _ = money._add_row(t, nth, money._inventory(t, nth), ridx, ammo_h, AMMO_SLOT, amount)
-        return t
+        ridx = batch.parent_index(view['root'])
+        batch.add_row(ridx, ammo_h, AMMO_SLOT, amount)
+        return
     node_guids = []
     for pidx, item_h, slot_h, qty, eq in wp['tree']:
         parent_guid = g if pidx < 0 else node_guids[pidx]
-        t, pi = money._parent_index(t, nth, parent_guid)
-        t, _, ng = money._add_row(t, nth, money._inventory(t, nth), pi, item_h, slot_h, qty, equipped=eq)
+        pi = batch.parent_index(parent_guid)
+        _, ng = batch.add_row(pi, item_h, slot_h, qty, equipped=eq)
         node_guids.append(ng)
-    return t
 
 
 def _tree_sig_planned(tree):
@@ -924,8 +926,10 @@ def _add_guns(b, want):
     history = {}
     for who, (view, add) in plan.items():
         nth = NTH[who]
+        batch = money.RowBatch(t2, nth)
         for wp in add:
-            t2 = _add_planned(t2, nth, who, wp, view)
+            _add_planned(batch, who, wp, view)
+        t2 = batch.flush()
         history[who] = [wp['item'] for wp in add if not wp['thrown'] and wp['item'] not in view['history']]
         if history[who]:
             t2 = _add_history(t2, nth, history[who])
@@ -1105,10 +1109,10 @@ def _extend(b, extra):
         return b, [], [], []
     t2 = t
     for who, (view, plan) in plans.items():
-        nth = NTH[who]
+        batch = money.RowBatch(t2, NTH[who])            # the rows _parent_index and _add_row would add, one read of the inventory
         for parent_guid, item, slot, _ in plan['rows']:
-            t2, pi = money._parent_index(t2, nth, parent_guid)
-            t2, _, _ = money._add_row(t2, nth, money._inventory(t2, nth), pi, item, slot, 1, equipped=False)
+            batch.add_row(batch.parent_index(parent_guid), item, slot, 1, equipped=False)
+        t2 = batch.flush()
     top2, invs2 = _inventories(t2)
     if len(invs2) != len(invs) or {k: v for k, v in top2.items() if k != K_INVS} != {k: v for k, v in top.items() if k != K_INVS}:
         raise fl.FeatureError('verify_failed')

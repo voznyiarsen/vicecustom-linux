@@ -11,6 +11,7 @@ Keys are written as "$0x<joaat of the exact-case name>"; key() builds them from 
 """
 import json
 import os
+import re
 import struct
 import sys
 
@@ -100,18 +101,26 @@ def payload(sec_txt, sec_hash):
 # ---------------------------------------------------------------- in-place JSON scanner (compact JSON as the game writes it)
 _Q, _BS = 0x22, 0x5c
 _OPEN, _CLOSE = b'{[', b'}]'
+# 1.53.0 (speed): the scanner jumps from one quote or bracket to the next (bytes.find, a regex) instead of looking at
+# every byte in Python; the spans it finds are the same. A 300 KB section's arrays of numbers took it seconds before.
+# a whole string (any byte after a backslash is part of it), a quote that starts a string which never ends, or a bracket
+_STRUCTURAL = re.compile(rb'"[^"\\]*(?:\\.[^"\\]*)*"|"|[{}\[\]]', re.S)
 
 
 def _string_end(t, i):
-    i += 1
+    """Index just past the string whose opening quote is at i (IndexError when it never ends, as before)."""
+    start = i + 1
+    j = start
     while True:
-        c = t[i]
-        if c == _BS:
-            i += 2
-        elif c == _Q:
-            return i + 1
-        else:
-            i += 1
+        j = t.find(b'"', j)
+        if j < 0:
+            raise IndexError('unterminated string')
+        k = j
+        while k > start and t[k - 1] == _BS:       # the backslashes right before it: an odd number escape it
+            k -= 1
+        if (j - k) % 2 == 0:
+            return j + 1
+        j += 1
 
 
 def value_end(t, i):
@@ -121,14 +130,21 @@ def value_end(t, i):
         return _string_end(t, i)
     if c in _OPEN:
         depth = 0
+        search = _STRUCTURAL.search
         while True:
+            m = search(t, i)
+            if m is None:
+                raise IndexError('unterminated value')
+            i = m.start()
             c = t[i]
             if c == _Q:
-                i = _string_end(t, i)
+                if m.end() - i < 2:
+                    raise IndexError('unterminated string')
+                i = m.end()
                 continue
             if c in _OPEN:
                 depth += 1
-            elif c in _CLOSE:
+            else:
                 depth -= 1
                 if depth == 0:
                     return i + 1

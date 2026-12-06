@@ -221,17 +221,17 @@ class Finishes(unittest.TestCase):
             guns.ITEM_MAX = old
 
     def test_wrong_row_is_refused(self):
-        real = M._add_row
+        real = M.RowBatch.add_row                       # 1.53.0: the rows go in through money.RowBatch
 
-        def bad_add(txt, nth, v, parent_idx, item, slot, qty, equipped=False):
-            return real(txt, nth, v, parent_idx, item, slot, 2, equipped=equipped)
-        M._add_row = bad_add
+        def bad_add(batch, parent_idx, item, slot, qty, equipped=False):
+            return real(batch, parent_idx, item, slot, 2, equipped=equipped)
+        M.RowBatch.add_row = bad_add
         try:
             with self.assertRaises(fl.FeatureError) as e:
                 guns.apply(self.b, {'variants': {'lucia': 'all'}})
             self.assertEqual(str(e.exception), 'verify_failed')
         finally:
-            M._add_row = real
+            M.RowBatch.add_row = real
 
     def test_read_reports_what_is_left(self):
         c = guns.read(self.b)['characters'][0]
