@@ -5233,7 +5233,8 @@ class H(BaseHTTPRequestHandler):
             if STATE.get('localEdit'):
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
                                 '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart', '/api/update/install',
-                                '/api/outfit-editor/check', '/api/outfit-editor/import') and not (STATE.get('xboxCloudSession') and path == '/api/patch-many'):
+                                '/api/outfit-editor/check', '/api/outfit-editor/import', '/api/garage/share',
+                                '/api/garage/import') and not (STATE.get('xboxCloudSession') and path == '/api/patch-many'):
                     raise Fail('selection_changed')
                 if path in ('/api/patch', '/api/restore', '/api/patch-many') and body.get('selectionId') != STATE['selectionId']:
                     raise Fail('selection_changed')
@@ -5372,6 +5373,37 @@ class H(BaseHTTPRequestHandler):
                 if not slot:
                     raise Fail('no_slot')
                 return self._send(200, completion_preview(slot, body))
+            if path in ('/api/garage/share', '/api/garage/import'):   # vehicle share codes and files (vehicleshare.py): nothing written
+                import vehicleshare
+                import featurelib as _fl
+                slot = slot_by_file(body.get('file') or '') if STATE['session'] else None
+                if not slot:
+                    raise Fail('bad_slot')
+                b = slot_bytes(slot)
+                try:
+                    if path == '/api/garage/share':        # parked cars of this save -> their codes (and a file for several)
+                        keys = body.get('keys') if 'keys' in body else [body.get('key')]
+                        if not isinstance(keys, list) or not 1 <= len(keys) <= vehicleshare.MAX_CARS:
+                            raise _fl.FeatureError('bad_request')
+                        cars = [vehicleshare.export(b, k) for k in keys]
+                        out = {'cars': cars, 'experimental': True, 'tested': vehicleshare.TESTED,
+                               'file': vehicleshare.build_file([dict(c['car'], label=c['label']) for c in cars]),
+                               'fileExt': vehicleshare.FILE_EXT}
+                        return self._send(200, out)
+                    # a code, a file or one car -> each car held against this save; with "target" ({"spot"} or
+                    # {"replace"}) and one car, a trial of the whole Garage edit (garage.apply, nothing kept)
+                    if isinstance(body.get('car'), dict):
+                        cars = [body['car']]
+                    else:
+                        # "file" names the save here, as everywhere: a vehicle file's text comes as "text"
+                        cars = vehicleshare.read({'code': body['code']} if 'code' in body else {'file': body['text']} if 'text' in body else {})
+                    target = body.get('target')
+                    if target is not None and (not isinstance(target, dict) or len(cars) != 1):
+                        raise _fl.FeatureError('bad_request')
+                    return self._send(200, {'cars': [vehicleshare.preview(b, c, target, body.get('plate'), body.get('name'))
+                                                     for c in cars], 'experimental': True, 'tested': vehicleshare.TESTED})
+                except _fl.FeatureError as e:
+                    return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None)})
             if path in ('/api/outfit-editor/check', '/api/outfit-editor/import'):   # nothing written
                 import outfiteditor
                 import featurelib as _fl

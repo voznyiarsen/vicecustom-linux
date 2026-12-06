@@ -557,5 +557,65 @@ class ExportImport(unittest.TestCase):
         self.assertEqual(t['trial']['refused'], 'spot_taken')
 
 
+class Api(unittest.TestCase):
+    """POST /api/garage/share and /api/garage/import (engine/app.py), through the app's handler without a server."""
+    def setUp(self):
+        import tempfile
+        import app
+        import test_api_guards as ag
+        self.app, self.request = app, ag.request
+        self.tmp = tempfile.TemporaryDirectory()
+        (pathlib.Path(self.tmp.name) / 'SARC0001').write_bytes(car_save())
+        self.slot = {'file': ag.SLOT, 'inner': 'SARC0001', 'dir': self.tmp.name, 'modified': False}
+        self.state = {'console': ag.CONSOLE, 'session': self.tmp.name, 'slots': [self.slot], 'localEdit': False}
+        app.CACHE.clear()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def post(self, path, body):
+        from unittest.mock import patch
+        with patch.dict(self.app.STATE, self.state):
+            return self.request('POST', path, dict(body, file=self.slot['file']))
+
+    def test_share_then_import(self):
+        status, out = self.post('/api/garage/share', {'key': '00001001'})
+        self.assertEqual(status, 200)
+        car = out['cars'][0]
+        self.assertTrue(car['code'].startswith('SGV1-'))
+        self.assertEqual(car['appName'], 'Dream Car')
+        self.assertEqual(vs.parse_file(out['file'])[0]['label'], car['label'])
+        self.assertTrue(out['experimental'])
+        status, imp = self.post('/api/garage/import', {'code': car['code']})
+        self.assertEqual(status, 200)
+        p = imp['cars'][0]
+        self.assertIsNone(p['refused'])
+        self.assertEqual(p['car'], car['car'])
+        self.assertEqual(p['code'], car['code'])
+        spot = next(s['id'] for s in g.read(car_save())['spots'] if s['free'])
+        status, imp = self.post('/api/garage/import', {'car': car['car'], 'target': {'spot': spot}, 'plate': 'NEW 123'})
+        log = imp['cars'][0]['trial']['log']
+        self.assertEqual(next(e for e in log if e.get('step') == 'shared')['plate'], 'NEW  123')
+        status, imp = self.post('/api/garage/import', {'text': out['file']})
+        self.assertEqual(len(imp['cars']), 1)
+
+    def test_refusals(self):
+        self.assertEqual(self.post('/api/garage/share', {'key': '0000dead'})[1]['refused'], 'stale_item')
+        self.assertEqual(self.post('/api/garage/share', {'keys': []})[1]['refused'], 'bad_request')
+        self.assertEqual(self.post('/api/garage/import', {'code': 'SGV1-AAAA'})[1]['refused'], 'share_checksum')
+        self.assertEqual(self.post('/api/garage/import', {})[1]['refused'], 'share_empty')
+        from unittest.mock import patch
+        with patch.dict(self.app.STATE, self.state):
+            self.assertEqual(self.request('POST', '/api/garage/import', {'code': 'x', 'file': 'nope'})[1]['error'], 'bad_slot')
+
+    def test_every_share_code_has_words_on_the_page(self):
+        src = (ROOT / 'engine' / 'vehicleshare.py').read_text('utf-8')
+        js = (ROOT / 'ui' / 'app.js').read_text('utf-8')
+        codes = set(re.findall(r"_err\('([a-z_]+)'", src))
+        self.assertIn('share_wrong_part', codes)
+        for c in codes:
+            self.assertIn('save_%s:' % c, js, c)
+
+
 if __name__ == '__main__':
     unittest.main()
