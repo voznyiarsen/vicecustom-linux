@@ -4366,5 +4366,11 @@
 "Search owned clothing": "Искать в имеющейся одежде",
 "{0} garment stays:": "Остаётся вещей ({0}):",
 "{0} garments stay:": "Остаётся вещей ({0}):",
-"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "Save Garage никогда не убирает сюжетную одежду, надетую одежду и одежду из сохранённого образа."
+"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "Save Garage никогда не убирает сюжетную одежду, надетую одежду и одежду из сохранённого образа.",
+"Close GTA VI first.": "Сначала закрой GTA VI.",
+"Close the game on the PS5 before you delete its save and send. A game left open or in rest mode still has the old save, and can save it again over your edits.": "Закрой игру на PS5, прежде чем удалять её сохранение и отправлять. Игра, оставленная открытой или в режиме покоя, всё ещё держит старое сохранение и может снова записать его поверх твоих изменений.",
+"{0} of {1} of its record lists isn’t in this save yet.": "Списков результатов, которых ещё нет в этом сохранении: {0} из {1}.",
+"{0} of {1} of its record lists aren’t in this save yet.": "Списков результатов, которых ещё нет в этом сохранении: {0} из {1}.",
+"The game makes each one when you first open that race series or range.": "Игра создаёт каждый, когда ты впервые открываешь эту серию гонок или тир.",
+"Open them in the game, save, download again and use Apply again.": "Открой их в игре, сохранись, скачай заново и нажми Применить снова."
 }

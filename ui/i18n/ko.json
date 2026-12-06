@@ -4366,5 +4366,11 @@
 "Search owned clothing": "보유한 옷 검색",
 "{0} garment stays:": "옷 {0}벌은 남습니다:",
 "{0} garments stay:": "옷 {0}벌은 남습니다:",
-"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "Save Garage는 스토리 옷, 입고 있는 옷, 저장된 의상의 옷은 절대 제거하지 않습니다."
+"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "Save Garage는 스토리 옷, 입고 있는 옷, 저장된 의상의 옷은 절대 제거하지 않습니다.",
+"Close GTA VI first.": "먼저 GTA VI를 종료하세요.",
+"Close the game on the PS5 before you delete its save and send. A game left open or in rest mode still has the old save, and can save it again over your edits.": "세이브를 삭제하고 보내기 전에 PS5에서 게임을 종료하세요. 켜 두었거나 휴식 모드인 게임은 예전 세이브를 그대로 가지고 있어 편집 내용 위에 다시 저장할 수 있습니다.",
+"{0} of {1} of its record lists isn’t in this save yet.": "기록 목록 {1}개 중 {0}개가 아직 이 세이브에 없습니다.",
+"{0} of {1} of its record lists aren’t in this save yet.": "기록 목록 {1}개 중 {0}개가 아직 이 세이브에 없습니다.",
+"The game makes each one when you first open that race series or range.": "게임은 그 레이스 시리즈나 사격장을 처음 열 때 각 목록을 만듭니다.",
+"Open them in the game, save, download again and use Apply again.": "게임에서 열고 저장한 뒤 다시 다운로드하고 다시 적용을 사용하세요."
 }

@@ -57,6 +57,7 @@
   const sendMusts = total => `<div class="callout danger send-musts" role="note"><strong>Before you send</strong>
     <ul><li><strong>${NO_POWER}</strong> <span>${NO_POWER_WHY}</span></li>
       <li><strong>Send User data only.</strong> <span>When the PS5 asks what to transfer, tick User data and nothing else.</span></li>
+      <li><strong>Close GTA VI first.</strong> <span>Close the game on the PS5 before you delete its save and send. A game left open or in rest mode still has the old save, and can save it again over your edits.</span></li>
       <li><strong>${esc(`Stopped at 0 of ${total} files?`)}</strong> <span>Your GTA VI saves are still on the PS5. Delete them on the PS5 first, then send again.</span></li></ul></div>`;
   // after a send-back: which save to load in the game, by its title and save time, a warning when the Autosave was
   // edited (loading another save first autosaves over it), and PS Plus auto-sync, which can put the cloud copy back.
@@ -8048,12 +8049,18 @@
     else if (!lineReady(s.file, l.key)) act = '<span class="why">This part of the save can’t be read yet.</span>';
     else act = `<button class="btn small pick${picked ? ' on' : ''}" data-act="line-pick" data-line="${esc(l.key)}" aria-pressed="${picked}">${picked ? 'Picked' : exp ? 'Try it' : 'Complete'}</button>${exp ? '<small>Experiment</small>' : ''}${TESTED_LINES.has(l.key) ? '<small class="tested">Tested on PS5</small>' : ''}`;
     const moved = a && a.value !== l.value;
+    // 1.52.0 (#124): the races', drones' and ranges' own records only go into pools the game has made, which it does
+    // when that series or range is first opened; say how many aren't there yet, so a line doesn't read complete in the
+    // game's Activities while Save Garage could write nothing for those
+    const al = p?.[0] === 'act' ? (S.comp[s.file].activities2?.lines || []).find(x => x.key === p[1]) : null;
+    const absent = Array.isArray(al?.records) ? al.records.filter(r => r && r.present === false).length : 0;
+    const notYet = absent && (full || picked) ? `<small class="tested">${absent === 1 ? `1 of ${al.records.length} of its record lists isn’t in this save yet.` : `${nf.format(absent)} of ${al.records.length} of its record lists aren’t in this save yet.`} The game makes each one when you first open that race series or range. Open them in the game, save, download again and use Apply again.</small>` : '';
     const pctNow = Math.max(0, Math.min(100, l.percent ?? 0)), pctAfter = moved ? Math.max(0, Math.min(100, a.percent ?? 0)) : pctNow;
     return `<tr class="${picked ? 'picked' : ''}${full ? ' full' : ''}">
         <td class="key">${esc(sentence(l.label))}${l.grade === 'partial' ? '<small>Only part of this can be done here.</small>' : ''}
           <span class="mini" aria-hidden="true"><span style="width:${pctNow}%"></span>${pctAfter > pctNow ? `<span class="add" style="inset-inline-start:${pctNow}%;width:${pctAfter - pctNow}%"></span>` : ''}</span></td>
         <td class="num">${fmt(l.value, l.of)}${moved ? `<small class="after">${fmt(a.value, a.of)} after</small>` : ''}${itemsChip(l)}</td>
-        <td class="num">${l.weight}%</td><td class="act">${act}</td></tr>`;
+        <td class="num">${l.weight}%</td><td class="act">${act}${notYet}</td></tr>`;
   }
 
   // whether the items behind a line (records, map flags, per-item rows) agree with it (checklist.py itemsAgree): shown on

@@ -4366,5 +4366,11 @@
 "Search owned clothing": "Besessene Kleidung durchsuchen",
 "{0} garment stays:": "{0} Kleidungsstück bleibt:",
 "{0} garments stay:": "{0} Kleidungsstücke bleiben:",
-"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "Save Garage entfernt nie Story-Kleidung, getragene Kleidung oder Kleidung in einem gespeicherten Outfit."
+"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "Save Garage entfernt nie Story-Kleidung, getragene Kleidung oder Kleidung in einem gespeicherten Outfit.",
+"Close GTA VI first.": "Schließe zuerst GTA VI.",
+"Close the game on the PS5 before you delete its save and send. A game left open or in rest mode still has the old save, and can save it again over your edits.": "Schließe das Spiel auf der PS5, bevor du seinen Spielstand löschst und sendest. Ein Spiel, das offen oder im Ruhemodus bleibt, hat noch den alten Spielstand und kann ihn erneut über deine Änderungen speichern.",
+"{0} of {1} of its record lists isn’t in this save yet.": "{0} von {1} seiner Ergebnislisten ist noch nicht in diesem Spielstand.",
+"{0} of {1} of its record lists aren’t in this save yet.": "{0} von {1} seiner Ergebnislisten sind noch nicht in diesem Spielstand.",
+"The game makes each one when you first open that race series or range.": "Das Spiel legt jede an, wenn du die Rennserie oder den Schießstand zum ersten Mal öffnest.",
+"Open them in the game, save, download again and use Apply again.": "Öffne sie im Spiel, speichere, lade erneut herunter und nutze Erneut anwenden."
 }

@@ -4366,5 +4366,11 @@
 "Search owned clothing": "البحث في الملابس المملوكة",
 "{0} garment stays:": "تبقى قطع ({0}):",
 "{0} garments stay:": "تبقى قطع ({0}):",
-"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "لا يزيل Save Garage أبدًا ملابس القصة أو الملابس التي يرتديها الشخص أو الملابس الموجودة في زي محفوظ."
+"Save Garage never removes story garments, garments being worn or garments in a saved outfit.": "لا يزيل Save Garage أبدًا ملابس القصة أو الملابس التي يرتديها الشخص أو الملابس الموجودة في زي محفوظ.",
+"Close GTA VI first.": "أغلق GTA VI أولًا.",
+"Close the game on the PS5 before you delete its save and send. A game left open or in rest mode still has the old save, and can save it again over your edits.": "أغلق اللعبة على PS5 قبل أن تحذف حفظها وترسل. اللعبة المتروكة مفتوحة أو في وضع الراحة ما زالت تحمل الحفظ القديم، وقد تحفظه من جديد فوق تعديلاتك.",
+"{0} of {1} of its record lists isn’t in this save yet.": "قوائم نتائج ليست في هذا الحفظ بعد: {0} من {1}.",
+"{0} of {1} of its record lists aren’t in this save yet.": "قوائم نتائج ليست في هذا الحفظ بعد: {0} من {1}.",
+"The game makes each one when you first open that race series or range.": "تنشئ اللعبة كل قائمة عندما تفتح سلسلة السباقات أو ميدان الرماية أول مرة.",
+"Open them in the game, save, download again and use Apply again.": "افتحها في اللعبة، واحفظ، ونزّل من جديد، واستخدم «طبّق مرة أخرى»."
 }
