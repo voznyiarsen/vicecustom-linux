@@ -630,6 +630,11 @@
       steps: ['Play GTA VI on the Xbox while online, and save once.', 'Wait a minute for it to sync.', 'Try again.']},
     xbox_app_missing: {title: 'The Xbox app is missing', why: 'Save Garage couldn’t start inside the Xbox app.', steps: ['Install or update the Xbox app from the Microsoft Store.', 'Open it once.', 'Try again.']},
     xbox_gaming_services: {title: 'The Xbox app needs an update', why: 'Parts of the Xbox app’s sign-in are missing or out of date.', steps: ['Update the Xbox app and Gaming Services in the Microsoft Store.', 'Restart the PC.', 'Try again.']},
+    // Windows on ARM (1.55.0, #187): the sign-in starts as an ARM64 program; when Windows refused that, it needs updating
+    xbox_windows_arm: {title: 'The Xbox app’s sign-in didn’t start on this ARM PC', steps: ['Install the latest Windows updates in Settings, then Windows Update.',
+      'Update the Xbox app and Gaming Services in the Microsoft Store.', 'Restart the PC.', 'Try again.', 'If it still fails, use a PC with an Intel or AMD processor.']},
+    xbox_windows_arm_update: {title: 'Windows needs an update for Xbox cloud saves', why: 'On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.',
+      steps: ['Install the latest Windows updates in Settings, then Windows Update.', 'Restart the PC.', 'Try again.']},
     xbox_cloud_failed: {title: 'The Xbox cloud step didn’t work', why: 'Something went wrong while talking to Xbox cloud storage.',
       steps: ['Check that the Xbox app is signed in.', 'Close Save Garage, open it again, then try again.', 'If it fails again, restart the PC.']},
     // the update itself
@@ -669,6 +674,8 @@
     if (/result 0x11\b|Request User is not/i.test(d)) return 'ps5_user_unknown';
     if (code === 'download_failed' && /^no files$/.test(d.trim())) return 'download_no_files';
     if (/Selected console identity changed/i.test(d)) return 'console_changed';
+    // Windows on ARM: the job log's launch note says Windows refused the ARM64 start (native_bridge.run_launcher)
+    if (code === 'xbox_windows_arm' && /ARM64 start refused/.test(d)) return 'xbox_windows_arm_update';
     // Save Garage's backup service, whatever step it was asked for (relayworker.RelayCrypto._error)
     if (/backup service: .*\(HTTP 401\b/.test(d)) return 'backup_clock';
     if (/backup service: .*\(HTTP 403\b/.test(d)) return 'backup_refused';

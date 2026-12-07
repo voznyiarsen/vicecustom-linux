@@ -6349,5 +6349,11 @@
 "Jason’s phone": "Téléphone de Jason",
 "Lucia’s phone": "Téléphone de Lucia",
 "Nate’s phone": "Téléphone de Nate",
-"Tested on a PS5 only. On an Xbox, a P-{0} LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.": "Testé sur PS5 uniquement. Sur une Xbox, un P-{0} LAZER appelé ainsi a fait planter le jeu pendant sa livraison, alors garde une copie de ta sauvegarde avant d’essayer."
+"Tested on a PS5 only. On an Xbox, a P-{0} LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.": "Testé sur PS5 uniquement. Sur une Xbox, un P-{0} LAZER appelé ainsi a fait planter le jeu pendant sa livraison, alors garde une copie de ta sauvegarde avant d’essayer.",
+"The Xbox app’s sign-in didn’t start on this ARM PC": "La connexion de l’application Xbox n’a pas démarré sur ce PC ARM",
+"Install the latest Windows updates in Settings, then Windows Update.": "Installe les dernières mises à jour de Windows dans Paramètres, puis Windows Update.",
+"If it still fails, use a PC with an Intel or AMD processor.": "Si ça échoue encore, utilise un PC avec un processeur Intel ou AMD.",
+"Windows needs an update for Xbox cloud saves": "Windows doit être mis à jour pour les sauvegardes cloud Xbox",
+"On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.": "Sur un PC ARM, Save Garage démarre la connexion de l’application Xbox comme programme ARM64, et cette version de Windows ne l’a pas permis.",
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "La connexion de l’application Xbox n’a pas démarré pour Save Garage sur ce PC Windows sur ARM. Installe les dernières mises à jour de Windows, mets à jour l’application Xbox et Gaming Services dans le Microsoft Store, redémarre le PC, puis réessaie. Si ça échoue encore, utilise un PC avec un processeur Intel ou AMD."
 }

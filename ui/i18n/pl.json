@@ -6349,5 +6349,11 @@
 "Jason’s phone": "Telefon Jasona",
 "Lucia’s phone": "Telefon Lucii",
 "Nate’s phone": "Telefon Nate’a",
-"Tested on a PS5 only. On an Xbox, a P-{0} LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.": "Testowane tylko na PS5. Na Xboksie gra się wysypała podczas dostarczania wezwanego w ten sposób P-{0} LAZER, więc zanim spróbujesz, zachowaj kopię swojego zapisu."
+"Tested on a PS5 only. On an Xbox, a P-{0} LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.": "Testowane tylko na PS5. Na Xboksie gra się wysypała podczas dostarczania wezwanego w ten sposób P-{0} LAZER, więc zanim spróbujesz, zachowaj kopię swojego zapisu.",
+"The Xbox app’s sign-in didn’t start on this ARM PC": "Logowanie aplikacji Xbox nie uruchomiło się na tym komputerze ARM",
+"Install the latest Windows updates in Settings, then Windows Update.": "Zainstaluj najnowsze aktualizacje Windows w Ustawieniach, potem Windows Update.",
+"If it still fails, use a PC with an Intel or AMD processor.": "Jeśli dalej się nie uda, użyj komputera z procesorem Intel lub AMD.",
+"Windows needs an update for Xbox cloud saves": "Windows wymaga aktualizacji dla zapisów w chmurze Xbox",
+"On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.": "Na komputerze ARM Save Garage uruchamia logowanie aplikacji Xbox jako program ARM64, a ta wersja Windows na to nie pozwoliła.",
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "Logowanie aplikacji Xbox nie uruchomiło się dla Save Garage na tym komputerze z Windows on ARM. Zainstaluj najnowsze aktualizacje Windows, zaktualizuj aplikację Xbox i Gaming Services w Microsoft Store, uruchom ponownie komputer, a potem spróbuj jeszcze raz. Jeśli dalej się nie uda, użyj komputera z procesorem Intel lub AMD."
 }

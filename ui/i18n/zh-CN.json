@@ -6352,5 +6352,11 @@
 "Jason’s phone": "Jason 的手机",
 "Lucia’s phone": "Lucia 的手机",
 "Nate’s phone": "Nate 的手机",
-"Tested on a PS5 only. On an Xbox, a P-{0} LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.": "仅在 PS5 上测试过。在 Xbox 上，这样召唤的 P-{0} LAZER 在送达过程中导致游戏崩溃，所以尝试前请保留一份存档副本。"
+"Tested on a PS5 only. On an Xbox, a P-{0} LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.": "仅在 PS5 上测试过。在 Xbox 上，这样召唤的 P-{0} LAZER 在送达过程中导致游戏崩溃，所以尝试前请保留一份存档副本。",
+"The Xbox app’s sign-in didn’t start on this ARM PC": "在这台 ARM 电脑上，Xbox 应用的登录没有启动",
+"Install the latest Windows updates in Settings, then Windows Update.": "在“设置”→“Windows 更新”中安装最新的 Windows 更新。",
+"If it still fails, use a PC with an Intel or AMD processor.": "如果仍然失败，请使用 Intel 或 AMD 处理器的电脑。",
+"Windows needs an update for Xbox cloud saves": "Xbox 云存档需要更新 Windows",
+"On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.": "在 ARM 电脑上，Save Garage 会以 ARM64 程序启动 Xbox 应用的登录，而这个版本的 Windows 不允许这样做。",
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "在这台 Windows on ARM 电脑上，Xbox 应用的登录没有为 Save Garage 启动。请安装最新的 Windows 更新，在 Microsoft Store 更新 Xbox 应用和 Gaming Services，重启电脑，然后重试。如果仍然失败，请使用 Intel 或 AMD 处理器的电脑。"
 }
