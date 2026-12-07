@@ -160,6 +160,8 @@ TRY_ON = {
 # 1.54.0: the other characters' costume pieces to try on, Jason's and Lucia's (tryonpieces.py has each one's evidence:
 # item ids from GTA VI Explorer, listed for other characters only, the internal names joaat-checked where known): the
 # Mascot costume's other colours and heads, animal masks, a mermaid tail, uniforms. The same rules as the suit above.
+# After 1.54.0: other characters' waist bags and air tank colours (tryonpieces.py BAGS, experimental), which carry 'sub':
+# 'bags', the picker's subcategory (the page files the rest under "Other").
 import tryonpieces  # noqa: E402
 TRY_ON.update(tryonpieces.try_on())
 

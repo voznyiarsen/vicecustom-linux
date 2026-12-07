@@ -4734,7 +4734,7 @@
   // {top: the picker's category, sub: its subcategory}
   function w3eCatOf(who, id) {
     const e = WDX?.byId?.get(id), t = tryOnOf(id);
-    if (t) return {top: t.cat || 'full', sub: 'more', type: 'costume', npc: true};
+    if (t) return {top: t.cat || 'full', sub: t.sub || 'more', type: 'costume', npc: true};
     return {...w3eCatOf1(who, id), npc: !!(e?.wb || e?.wm)};
   }
   function w3eCatOf1(who, id) {
@@ -4765,6 +4765,10 @@
   const TRY_ON_LINES = {jason: 'Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.',
     lucia: 'Not part of Lucia’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.'};
   const tryOnLine = id => TRY_ON_LINES[tryOnOf(id)?.who] || TRY_ON_LINES.jason;
+  // bags (after 1.54.0, engine tryonpieces.py BAGS): the game's air tanks and the waist bags and tank colours offered to
+  // try on, all under Other > Bags. A garment is no inventory item, so a bag worn in an outfit holds nothing
+  const BAG_LINE = 'For looks only: a bag worn in an outfit holds nothing.';
+  const isBag = (who, id) => w3eCatOf(who, id).sub === 'bags';
   const tryOnHow = () => (wdExp() ? 'To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).'
     : 'To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.');
   // whether a picker item is in a category: its own (x.top), or Worn by other characters for a garment story characters
@@ -5126,7 +5130,7 @@
         : `<span class="w3e-wpic">${w3ePic(who, r.id, 'w3e-limg')}</span>`;
       return `<li class="w3e-wear${r.off ? ' is-off' : ''}${hid ? ' is-hidden' : ''}${r.st?.k === 'no' || r.st?.k === 'untested' ? ' is-warn' : ''}" data-w3d-row="${esc(r.id)}">
         ${pic}
-        <span class="w3e-ltxt"><span class="w3e-lnm"><span data-no-i18n>${esc(r.name)}</span>${r.isNew ? '<span class="wd3-new">New</span>' : ''}</span><span class="w3e-lsub">${esc(r.sub)}</span>${tryOnOf(r.id) ? `<span class="w3e-lsub">${sign('caution')} ${esc(T(tryOnLine(r.id)))}</span>` : ''}${r.st && !bad(r) ? w3eChip(r.st, who) : ''}${r.rest && !bad(r) ? `<button type="button" class="link w3e-rest" data-act="oe-complete" data-id="${esc(r.id)}">${esc(r.rest === 1 ? 'Add the 1 other piece of its outfit' : `Add the ${nf.format(r.rest)} other pieces of its outfit`)}</button>` : ''}</span>
+        <span class="w3e-ltxt"><span class="w3e-lnm"><span data-no-i18n>${esc(r.name)}</span>${r.isNew ? '<span class="wd3-new">New</span>' : ''}</span><span class="w3e-lsub">${esc(r.sub)}</span>${tryOnOf(r.id) ? `<span class="w3e-lsub">${sign('caution')} ${esc(T(tryOnLine(r.id)))}</span>` : ''}${isBag(who, r.id) ? `<span class="w3e-lsub">${esc(T(BAG_LINE))}</span>` : ''}${r.st && !bad(r) ? w3eChip(r.st, who) : ''}${r.rest && !bad(r) ? `<button type="button" class="link w3e-rest" data-act="oe-complete" data-id="${esc(r.id)}">${esc(r.rest === 1 ? 'Add the 1 other piece of its outfit' : `Add the ${nf.format(r.rest)} other pieces of its outfit`)}</button>` : ''}</span>
         <span class="w3e-lacts">${gmNote(r.id) ? `<details class="w3e-info"><summary class="w3e-icon" title="${esc(T('About this piece'))}" aria-label="${esc(`${T('About this piece')}: ${r.name}`)}">${ic('info')}</summary><p data-no-i18n>${esc(gmNote(r.id))}</p></details>` : ''}${m3 ? `<button type="button" class="w3e-icon" data-act="w3d-eye" data-id="${esc(r.id)}" aria-pressed="${!hid}" title="${esc(T(hid ? 'Show on the model' : 'Hide on the model (preview only)'))}" aria-label="${esc(`${T(hid ? 'Show on the model' : 'Hide on the model (preview only)')}: ${r.name}`)}">${ic(hid ? 'eyeoff' : 'eye')}</button>` : ''}${r.act || ''}</span>${bad(r) ? w3eProblem(r.st, who, r) : ''}</li>`;
     };
     const added = rows.filter(r => r.isNew).length, gone = diff?.gone || [];
@@ -6428,8 +6432,11 @@
   // swatches, each the same checkbox (data-wd-item) a row had, so picking a colour stages that variant's own item as before.
   // The colours already in the wardrobe show as owned (ticked, not pickable); those the search matched are ringed. The
   // picture and the colour's name follow the swatch pointed at or focused; the 3D button opens the colour shown first.
-  // a catalogue category's word for the search ("top" finds a tank); "Bags and gloves" says nothing of gloves
-  const GG3_CAT_WORD = {tops: 'top', bottoms: 'bottom', shoes: 'shoe', hats: 'hat', glasses: 'glasses', jewellery: 'jewellery', underwear: 'underwear', bags: 'bag', piercings: 'piercing'};
+  // a catalogue category's word for the search ("top" finds a tank). The catalogue's "bags" holds only gloves (every item
+  // at slotid_wardrobe_gloves: the catalogue has no bag), so its words are "glove" and "Gloves", not
+  // "bag" and "Bags and gloves", which made a search for a bag list the gloves (GG3_CAT_LABEL)
+  const GG3_CAT_WORD = {tops: 'top', bottoms: 'bottom', shoes: 'shoe', hats: 'hat', glasses: 'glasses', jewellery: 'jewellery', underwear: 'underwear', bags: 'glove', piercings: 'piercing'};
+  const GG3_CAT_LABEL = {bags: 'Gloves'};
   const GG3_CATS = new Set(['tops', 'bottoms', 'shoes', 'hats', 'glasses', 'jewellery', 'underwear', 'bags', 'other', 'npc', 'piercings']);
   // a catalogue item this character can be given from Clothing & style: a wardrobe item (list 4), or a piercing, which the
   // catalogue keeps in list 1 (1.54.0: 28 of Lucia's brow and ear piercings showed as "Costume piece" in the search)
@@ -6499,7 +6506,7 @@
       if (!h) {
         const v = gg3Of(id), e = WDX?.byId.get(id), t = typeOf(v?.fam.key || ''), lab = S.catalog?.labels?.[id];
         h = SGSearch.prep([e?.text, gnLocal(id), lab?.[0], ...gg3Hay(id), t, S.catalog?.types?.[t], gnType(t), id, lab?.[4] === 'costume' ? 'costume' : '',
-          GG3_CAT_WORD[e?.cat] || '', GG3_CAT_WORD[e?.cat] ? T(WD_CATS.find(x => x[0] === e.cat)?.[1] || '') : '', ...(tryOnOf(id)?.words || [])]);
+          GG3_CAT_WORD[e?.cat] || '', GG3_CAT_WORD[e?.cat] ? T(GG3_CAT_LABEL[e.cat] || WD_CATS.find(x => x[0] === e.cat)?.[1] || '') : '', ...(tryOnOf(id)?.words || [])]);
         G.hay.set(id, h);
       }
       return h;
@@ -7156,7 +7163,7 @@
     const t = oeNow(s.file, who, c, slot) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
     if (t.kits.some(k => k[0] === id)) return;
     oeSet(s.file, who, slot, {...t, kits: [...t.kits, [id, state]]});
-    if (tr) toast(t.allowUnwritten ? T(tryOnLine(id)) : `${T(tryOnLine(id))} ${T(tryOnHow())}`);
+    if (tr) toast((t.allowUnwritten ? T(tryOnLine(id)) : `${T(tryOnLine(id))} ${T(tryOnHow())}`) + (tr.sub === 'bags' ? ' ' + T(BAG_LINE) : ''));
     else if (!known.name && !st) toast(t.allowUnwritten ? 'Added. Save Garage doesn’t know this code: it is saved only because this outfit allows such pieces.' : 'Added. Save Garage doesn’t know this code, so the outfit can’t be saved with it unless you allow such pieces (experimental).');
     wdRender(true);
   }

@@ -62,7 +62,8 @@ class Pieces(unittest.TestCase):
         self.assertGreaterEqual(sum(1 for p in P.PIECES if p['who'] == 'lucia'), 15)
         for p in P.PIECES:
             with self.subTest(p['id']):
-                self.assertEqual(items.TRY_ON[p['id']], {'who': p['who'], 'cat': p['cat'], 'words': p['words']})
+                self.assertEqual(items.TRY_ON[p['id']], dict({'who': p['who'], 'cat': p['cat'], 'words': p['words']},
+                                                             **({'sub': p['sub']} if p['sub'] else {})))   # the bags: 'sub'
                 self.assertIn('_%s_' % BODY[p['who']], p['drawable'])           # made for that character's body
                 self.assertIn('_%s_' % BODY[p['who']], p['model'] + '_')
                 self.assertIn(p['cat'], ('full', 'tops', 'bottoms', 'shoes', 'hats', 'glasses', 'under', 'other'))
