@@ -293,9 +293,9 @@ game-written and edited saves on the development machine (the `saves` folder and
 - **For looks only.** No garment is an inventory item, and none of these is in the item database, so a bag worn in an
   outfit holds nothing and adds no capacity; the game's carrying is the container props above. The page says so on
   every bag in the Outfit editor.
-- **3D:** only the two game tanks have models and pictures. The others export with the 1.54 gaps tool, which reads
-  `tryonpieces.py` (`SG_ENGINE=<this engine> python3 garm.py plan`, `run`, then `publish.sh` and
-  `tools/thumbs3d/render.mjs --ids`); until then they show as a tile with an icon.
+- **3D:** every bag has a model and a picture since the 1.55.0 follow-ups (fixes-155): exported with the 1.54 gaps
+  tool, which reads `tryonpieces.py` (`SG_ENGINE=<this engine> python3 garm.py plan`, `run`, then `publish.sh` and
+  `tools/thumbs3d/render.mjs --ids`, which draws a colourway of a shared model in its colour).
 - **The gloves under "bags":** the catalogue's category `bags` ("Bags and gloves") holds only gloves, every item at
   `slotid_wardrobe_gloves` (`f5da1b9e`); the catalogue has no bag (the game's one wardrobe bag, the Parachute Bag, has no
   character in the item database), and the garment notes file belts and the tank there too. That is by design, but its search word was "bag", so a search for a bag listed the gloves; the page now
@@ -329,8 +329,9 @@ from your car trunk: add the outfit to the trunk and change there."
   with the outfit's "Allow pieces the game hasn't given" as `unwritten_garment`, where any other dropped garment stays
   `garment_dropped`. Lucia's `046` and `048` are her models of Jason's werewolf (`b93f835c`) and rabbit (`04912531`)
   masks: the same model number, the same kind of mesh (full head, face) and nearly the same vertex count (4,408 and
-  4,429; 1,653 and 1,624). What Jason's `012` and the tactical `002` and `003` models look like isn't known yet: they are
-  named by their model until the 3D export shows them.
+  4,429; 1,653 and 1,624). The 3D export showed the other three, now named by what they are: Jason's `012` is a
+  full-head horned demon mask ("Horned demon mask"), the tactical model `002` a gas mask with a goggle visor and two
+  filters ("Gas mask") and `003` a skull-like face mask of hard armour plates ("Armoured skull mask"), for both bodies.
 - **Other characters' masks:** the item table of GTA VI Explorer lists colour kits ('c' kits) of the player-body mask
   models for other characters only (none in the item database, the catalogue, the drops or `equip.HIDES`): 96 kept,
   one per model and colour (the table's colour word; its preset colour where it agrees with the word), a kit a story
@@ -345,9 +346,9 @@ from your car trunk: add the outfit to the trunk and change there."
   Hats & masks > Masks in the picker (with the existing mask pieces; a balaclava or neck gaiter now counts as a mask
   by its type word too), all refused on the other character. **Not tested in an outfit on a
   PS5.**
-- **3D:** none has a model or picture yet. They export with the 1.54 gaps tool, which reads `tryonpieces.py`
-  (`SG_ENGINE=<this engine> python3 garm.py plan`, `run`, then `publish.sh` and `tools/thumbs3d/render.mjs --ids`);
-  until then they show as a tile with an icon.
+- **3D:** every mask has a model and a picture since the 1.55.0 follow-ups (fixes-155), exported with the 1.54 gaps
+  tool, which reads `tryonpieces.py` (`SG_ENGINE=<this engine> python3 garm.py plan`, `run`, then `publish.sh` and
+  `tools/thumbs3d/render.mjs --ids`).
 
 ## Still open
 
