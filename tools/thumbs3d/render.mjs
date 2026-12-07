@@ -7,7 +7,8 @@
 // Writes <out>/<character>/<item id>.webp and <out>/manifest.json {"format": "save-garage-thumbs/1", "size": 256,
 // "items": {"lucia": [item ids], "jason": [...]}}. Upload <out> as <assets>/thumbs/ beside manifest.json; the page
 // reads <assets>/thumbs/manifest.json and shows a garment's picture when it is listed. Strand hair and body parts are
-// left out (the catalogue doesn't list them). A garment already rendered is kept (delete it to render it again).
+// left out (the catalogue doesn't list them). A colourway of a shared model (colours_baked false) is tinted with its
+// preset_rgb, as the page does. A garment already rendered is kept (delete it to render it again).
 // --hair renders the hairstyles instead (Story hairstyles' and the Barber's cards; beards, brows and lashes too since
 // 1.55.0): each hair kit on its character's head, from the
 // front, into <out>/hair/<character>/<item id>.webp and <out>/hair/manifest.json {"format":
@@ -50,7 +51,8 @@ for (const [k, list] of Object.entries(m.garments_by_item || {})) {
     continue;
   }
   const g = list.map(i => m.garments[i]).find(x => x?.file && !x.strand_hair && x.kind !== 'body');
-  if (g) jobs.push({who, id, file: g.file});
+  // a colourway of a shared model (colours_baked false) is drawn in its colour, as the page tints it
+  if (g) jobs.push({who, id, file: g.file, tint: g.colours_baked === false && Array.isArray(g.preset_rgb) ? g.preset_rgb : null});
 }
 const DEST = HAIR ? join(OUT, 'hair') : OUT;
 const profile = `/tmp/sg-thumbs3d-${CDP}`;
@@ -73,7 +75,7 @@ let made = 0, kept = 0, failed = 0;
 for (const j of jobs) {
   const f = join(DEST, j.who, j.id + '.webp');
   if (existsSync(f)) { done[j.who].push(j.id); kept++; continue; }
-  const d = await js(HAIR ? `hairThumb(${JSON.stringify(j)}).catch(e => 'ERR ' + e.message)` : `thumb(${JSON.stringify(j.file)}).catch(e => 'ERR ' + e.message)`);
+  const d = await js(HAIR ? `hairThumb(${JSON.stringify(j)}).catch(e => 'ERR ' + e.message)` : `thumb(${JSON.stringify(j.file)}, ${JSON.stringify(j.tint)}).catch(e => 'ERR ' + e.message)`);
   if (typeof d !== 'string' || !d.startsWith('data:image/webp;base64,')) { failed++; console.error('failed', j.who, j.id, String(d).slice(0, 80)); continue; }
   mkdirSync(dirname(f), {recursive: true});
   writeFileSync(f, Buffer.from(d.split(',')[1], 'base64'));
