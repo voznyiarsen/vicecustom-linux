@@ -6351,5 +6351,10 @@
 "Nate’s and Lucia’s phones": "Nate 和 Lucia 的手机",
 "Jason’s phone": "Jason 的手机",
 "Lucia’s phone": "Lucia 的手机",
-"Nate’s phone": "Nate 的手机"
+"Nate’s phone": "Nate 的手机",
+"The free spots in your standard garages are taken by cars you picked in this edit, and a standout goes only in a standard garage.": "你的普通车库里的空车位已被本次编辑中选的车占用，而特色车辆只能放进普通车库。",
+"Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.": "点击“移走一辆选中的车”：你最后选的那辆车会移到另一个空车位，它原来的车位就空出来给特色车辆。",
+"Move a picked car": "移走一辆选中的车",
+"No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.": "你拥有的普通车库里没有空车位。特色车辆只能放进普通车库，不能放在安全屋、版本车库或停车场。",
+"Moved a picked car to another free spot. Its old spot is free for a standout now.": "已将一辆选中的车移到另一个空车位。它原来的车位现在空出来给特色车辆了。"
 }

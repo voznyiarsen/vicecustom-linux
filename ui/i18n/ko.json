@@ -6348,5 +6348,10 @@
 "Nate’s and Lucia’s phones": "Nate와 Lucia의 휴대폰",
 "Jason’s phone": "Jason의 휴대폰",
 "Lucia’s phone": "Lucia의 휴대폰",
-"Nate’s phone": "Nate의 휴대폰"
+"Nate’s phone": "Nate의 휴대폰",
+"The free spots in your standard garages are taken by cars you picked in this edit, and a standout goes only in a standard garage.": "일반 차고의 빈자리를 이번 편집에서 고른 차들이 차지하고 있고, 스탠드아웃 차량은 일반 차고에만 들어갑니다.",
+"Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.": "고른 차 옮기기를 누르세요. 마지막으로 고른 차가 다른 빈자리로 옮겨지고, 그 자리가 스탠드아웃 차량용으로 비워집니다.",
+"Move a picked car": "고른 차 옮기기",
+"No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.": "소유한 일반 차고에 빈자리가 없습니다. 스탠드아웃 차량은 일반 차고 안에만 들어가며, 은신처, 에디션 차고, 주차장에는 들어가지 않습니다.",
+"Moved a picked car to another free spot. Its old spot is free for a standout now.": "고른 차를 다른 빈자리로 옮겼습니다. 원래 자리는 이제 스탠드아웃 차량용으로 비어 있습니다."
 }

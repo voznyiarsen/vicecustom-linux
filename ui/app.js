@@ -10401,11 +10401,45 @@
         <p>Not tested on a PS5 yet.</p></div>
       ${gaListBody(X, list, n, can)}</div>`;
   }
+  // GitHub #186: a standout goes only in an indoor spot of a standard garage, and Add a car fills those first (garage.py's
+  // order), so a few cars picked there left no spot for a standout while Add a car still had room in a safehouse's or an
+  // edition garage. The car picked last in such a spot, and the first other free spot it may have as an ordinary pick
+  // (gaPlan's rule: not an impound lot, parking only with Experimental on): {key, to}, or null
+  function gaStandoutRoom(file, plan) {
+    const g = gaDraft(file), exp = gaExpOn(file);
+    const held = plan.garages.filter(gaStandoutGarage).flatMap(x => x.spots)
+      .map(o => o.car?.pick && o.car.key && g.add[o.car.key] === o.car.pick && !o.car.pick.standout && !o.car.pick.edition ? o.car : null)
+      .filter(Boolean).sort((p, q) => (q.pick.uid || 0) - (p.pick.uid || 0));
+    if (!held.length) return null;
+    for (const x of plan.garages) {
+      if (gaStandoutGarage(x) || x.kind === 'impound' || (x.ambient && !exp)) continue;
+      for (const k of gaSpotOrder(x)) { const o = x.spots.find(sp => sp.index === k); if (o && !o.car) return {key: held[0].key, to: o.id}; }
+    }
+    return null;
+  }
+  // Move a picked car: that car into the other spot, as changing its spot under Your garages does; its old spot is free
+  function gaStandoutMakeRoom(file) {
+    const g = gaDraft(file), r = gaStandoutRoom(file, gaPlan(file)), a = r && g.add[r.key];
+    if (!a) return null;
+    delete g.add[r.key]; a.spot = r.to; gaPut(g, a); gaTidy(file);
+    return a;
+  }
   function gaStandouts(s, plan) {
     const G = S.garage[s.file], X = gaIndex(G), W = S.ga, g = gaDraft(s.file);
     if (!X.standouts.size) return '';
     const query = W.standoutQuery || '';
     const garages = plan.garages.filter(x => gaStandoutGarage(x) && x.spots.some(o => !o.car));
+    // no standard garage spot: picks of this edit there that can move (#186), or free spots a standout can't use, or none
+    const movable = garages.length ? null : gaStandoutRoom(s.file, plan);
+    const elsewhere = !garages.length && plan.garages.some(x => !gaStandoutGarage(x) && x.kind !== 'impound' && x.spots.some(o => !o.car));
+    const props = '<button type="button" class="btn small" data-act="ga-sub" data-sub="props">Garages and properties</button>';
+    const noSpot = garages.length ? ''
+      : movable ? ga3Problem('The free spots in your standard garages are taken by cars you picked in this edit, and a standout goes only in a standard garage.',
+        'Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.',
+        `<button type="button" class="btn small" data-act="ga-standout-room">${ic('arrow-right', true)}Move a picked car</button>`, 'so-room-note')
+      : elsewhere ? ga3Problem('No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.',
+        'Give a garage under Garages and properties, or remove a car under Your garages.', props)
+      : ga3Problem('No free spot in a garage you own.', 'Give a garage under Garages and properties, or remove a car under Your garages.', props);
     const garage = garages.find(x => x.key === W.standoutGarage) || garages[0];
     const spots = (garage?.spots || []).filter(o => !o.car).sort((p, q) => p.index - q.index);
     const exp = gaExpOn(s.file), room = gaVehicles(s.file, plan) < (G.maxVehicles || 40);
@@ -10415,7 +10449,7 @@
         <p>The game’s standout looks of ordinary cars, each with its own parts and wheels, from DKSus17’s research. Each recipe is checked before anything is written, and each car goes in without a tracker, into a free spot of a garage you already own. Police standouts are under Police & emergency.</p>
         <p>Tested on a PS5 by DKSus17 (4 December 2026, firmware 14.40): all of these loaded, worked and stayed after saving and reloading, added by an earlier Save Garage. This version adds them the same way but without a tracker, which a PS5 has not shown yet. Photos by DKSus17.</p></div>
       ${exp ? '' : ga3Problem('Standout vehicles are added only with Experimental on.', 'Turn on Experimental at the top of this tab.', ga3ExpBtn(), 'so-exp-note')}
-      ${garages.length ? '' : ga3Problem('No free spot in a garage you own.', 'Give a garage under Garages and properties, or remove a car under Your garages.', '<button type="button" class="btn small" data-act="ga-sub" data-sub="props">Garages and properties</button>')}
+      ${noSpot}
       ${gaPickList(s, plan, picks, 'so')}
       <div class="finder wd-tools so-tools"><span class="search">${ic('search')}<input type="search" id="ga-standout-query" data-ga-standout-query aria-label="Search standout vehicles" placeholder="Search standout vehicles" value="${esc(query)}"></span>
         <label class="ga-sel"><span>Garage</span><select id="ga-standout-garage" ${exp && garage ? '' : 'disabled'}>
@@ -16897,6 +16931,13 @@
       if (a === 'ga-gfilter') { S.ga.garageKey = b.dataset.key || ''; gaRender(); return; }
       if (a === 'ga-lfilter') { S.ga.looseFilter = b.dataset.filter || ''; gaRender(); return; }
       if (a === 'ga-pfilter') { S.ga.propFilter = b.dataset.filter || 'all'; gaRender(); return; }
+      if (a === 'ga-standout-room') {          // #186: a car picked in a standard garage's spot moves, so a standout fits
+        if (!gaStandoutMakeRoom(s.file)) return;
+        S.ga.standoutGarage = ''; S.ga.standoutSpot = '';
+        gaRender(); toast(T('Moved a picked car to another free spot. Its old spot is free for a standout now.'), 'ok');
+        $('#ga-standout-garage')?.focus({preventScroll: true});
+        return;
+      }
       if (a === 'ga-standout-add') {           // a Standout Vehicle, into the garage and spot picked above its cards
         if (!gaExpOn(s.file)) return;
         const so = gaIndex(G).standouts.get(b.dataset.id);

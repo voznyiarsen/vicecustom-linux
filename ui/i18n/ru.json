@@ -6348,5 +6348,10 @@
 "Nate’s and Lucia’s phones": "Телефоны Нейта и Лусии",
 "Jason’s phone": "Телефон Джейсона",
 "Lucia’s phone": "Телефон Лусии",
-"Nate’s phone": "Телефон Нейта"
+"Nate’s phone": "Телефон Нейта",
+"The free spots in your standard garages are taken by cars you picked in this edit, and a standout goes only in a standard garage.": "Свободные места в твоих обычных гаражах заняты машинами, выбранными в этой правке, а особая машина ставится только в обычный гараж.",
+"Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.": "Нажми «Переставить выбранную машину»: последняя выбранная машина встанет на другое свободное место, а её место освободится для особой машины.",
+"Move a picked car": "Переставить выбранную машину",
+"No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.": "Нет свободного места ни в одном твоём обычном гараже. Особая машина ставится только в обычный гараж, а не в убежище, гараж издания или на парковку.",
+"Moved a picked car to another free spot. Its old spot is free for a standout now.": "Выбранная машина переставлена на другое свободное место. Её прежнее место теперь свободно для особой машины."
 }

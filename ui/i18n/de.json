@@ -6348,5 +6348,10 @@
 "Nate’s and Lucia’s phones": "Nates und Lucias Handy",
 "Jason’s phone": "Jasons Handy",
 "Lucia’s phone": "Lucias Handy",
-"Nate’s phone": "Nates Handy"
+"Nate’s phone": "Nates Handy",
+"The free spots in your standard garages are taken by cars you picked in this edit, and a standout goes only in a standard garage.": "Die freien Stellplätze deiner normalen Garagen sind von Autos belegt, die du in dieser Bearbeitung ausgewählt hast, und ein Standout kommt nur in eine normale Garage.",
+"Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.": "Drück auf Ausgewähltes Auto umstellen: Das zuletzt ausgewählte Auto kommt auf einen anderen freien Stellplatz, und sein Platz ist frei für ein Standout.",
+"Move a picked car": "Ausgewähltes Auto umstellen",
+"No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.": "Kein freier Stellplatz in einer deiner normalen Garagen. Ein Standout kommt nur in eine normale Garage, nicht in einen Unterschlupf, eine Editions-Garage oder auf einen Parkplatz.",
+"Moved a picked car to another free spot. Its old spot is free for a standout now.": "Ein ausgewähltes Auto steht jetzt auf einem anderen freien Stellplatz. Sein alter Platz ist frei für ein Standout."
 }

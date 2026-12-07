@@ -6348,5 +6348,10 @@
 "Nate’s and Lucia’s phones": "هاتفا Nate وLucia",
 "Jason’s phone": "هاتف Jason",
 "Lucia’s phone": "هاتف Lucia",
-"Nate’s phone": "هاتف Nate"
+"Nate’s phone": "هاتف Nate",
+"The free spots in your standard garages are taken by cars you picked in this edit, and a standout goes only in a standard garage.": "الأماكن الشاغرة في مرائبك العادية تشغلها سيارات اخترتها في هذا التعديل، والمركبة المميزة لا توضع إلا في مرآب عادي.",
+"Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.": "اضغط «انقل سيارة مختارة»: تنتقل آخر سيارة اخترتها إلى مكان شاغر آخر، ويصبح مكانها شاغرًا لمركبة مميزة.",
+"Move a picked car": "انقل سيارة مختارة",
+"No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.": "لا يوجد مكان شاغر في أي مرآب عادي تملكه. المركبة المميزة توضع داخل مرآب عادي فقط، لا في مخبأ ولا في مرآب إصدار ولا في موقف.",
+"Moved a picked car to another free spot. Its old spot is free for a standout now.": "نُقلت سيارة مختارة إلى مكان شاغر آخر. مكانها القديم شاغر الآن لمركبة مميزة."
 }

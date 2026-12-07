@@ -6348,5 +6348,10 @@
 "Nate’s and Lucia’s phones": "De telefoons van Nate en Lucia",
 "Jason’s phone": "De telefoon van Jason",
 "Lucia’s phone": "De telefoon van Lucia",
-"Nate’s phone": "De telefoon van Nate"
+"Nate’s phone": "De telefoon van Nate",
+"The free spots in your standard garages are taken by cars you picked in this edit, and a standout goes only in a standard garage.": "De vrije plekken in je gewone garages zijn bezet door auto’s die je in deze bewerking hebt gekozen, en een standout kan alleen in een gewone garage.",
+"Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.": "Druk op Gekozen auto verplaatsen: de auto die je het laatst koos gaat naar een andere vrije plek, en zijn plek is vrij voor een standout.",
+"Move a picked car": "Gekozen auto verplaatsen",
+"No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.": "Geen vrije plek in een gewone garage van jou. Een standout kan alleen in een gewone garage, niet in een schuilplaats, een editiegarage of op een parkeerplaats.",
+"Moved a picked car to another free spot. Its old spot is free for a standout now.": "Een gekozen auto staat nu op een andere vrije plek. Zijn oude plek is vrij voor een standout."
 }

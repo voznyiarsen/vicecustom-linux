@@ -6348,5 +6348,10 @@
 "Nate’s and Lucia’s phones": "Nate と Lucia の電話",
 "Jason’s phone": "Jason の電話",
 "Lucia’s phone": "Lucia の電話",
-"Nate’s phone": "Nate の電話"
+"Nate’s phone": "Nate の電話",
+"The free spots in your standard garages are taken by cars you picked in this edit, and a standout goes only in a standard garage.": "通常のガレージの空きスペースは、この編集で選んだ車で埋まっています。スタンドアウト車両は通常のガレージにしか置けません。",
+"Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.": "「選んだ車を移動」を押すと、最後に選んだ車が別の空きスペースに移り、そのスペースがスタンドアウト車両用に空きます。",
+"Move a picked car": "選んだ車を移動",
+"No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.": "所有している通常のガレージに空きスペースがありません。スタンドアウト車両は通常のガレージの中にしか置けず、セーフハウス、エディションのガレージ、駐車場には置けません。",
+"Moved a picked car to another free spot. Its old spot is free for a standout now.": "選んだ車を別の空きスペースに移しました。元のスペースはスタンドアウト車両用に空いています。"
 }
