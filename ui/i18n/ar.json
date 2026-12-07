@@ -5996,5 +5996,18 @@
 "Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "مسلّحة: نسخة اللعبة المزوّدة بأسلحتها (حاويات المدفع والصواريخ على الـ Buzzard). لم تُختبر على PS5 بعد. تُختار أسلحة المركبة من عجلة الأسلحة.",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "تُختار أسلحة المركبة من عجلة الأسلحة: اضغط مطولًا على زر عجلة الأسلحة وأنت داخل المركبة.",
 "Will be armed": "ستكون مسلّحة",
-"For looks only: a bag worn in an outfit holds nothing.": "للمظهر فقط: الحقيبة التي تُرتدى في زي لا تحمل شيئًا."
+"For looks only: a bag worn in an outfit holds nothing.": "للمظهر فقط: الحقيبة التي تُرتدى في زي لا تحمل شيئًا.",
+"Added guns go to your car’s trunk, like guns you buy: open the trunk to take one. Grenades, sticky bombs, Molotovs and Flash Grenades go straight to the weapon wheel. Finishes, ammo and parts for guns you already own work as before.": "تذهب الأسلحة المضافة إلى صندوق سيارتك، مثل الأسلحة التي تشتريها: افتح الصندوق لتأخذ واحدًا. أما القنابل اليدوية والقنابل اللاصقة وزجاجات المولوتوف والقنابل الضوئية فتذهب مباشرة إلى عجلة الأسلحة. وتعمل التشطيبات والذخيرة والقطع للأسلحة التي تملكها بالفعل كما كانت.",
+"New, not tested on a PS5. Goes to the weapon wheel.": "جديد، لم يُختبَر على PS5. يذهب إلى عجلة الأسلحة.",
+"New, not tested on a PS5. Goes to the car’s trunk.": "جديد، لم يُختبَر على PS5. يذهب إلى صندوق السيارة.",
+"New in this version, not tested on a PS5 yet: the Klose K17 MCD, AdB PD-{0}, Hillinger M306, Deever Tech GLR40 and Hauners H-AT, with the kit and parts the gun shop sells them with. They go to the car’s trunk. The Goodwin LMG {1} now comes with the shop’s standard kit and parts too, instead of Francisco’s story kit. Molotovs and Flash Grenades go to the weapon wheel, with {2} Molotovs or {3} Flash Grenades.": "جديد في هذا الإصدار، ولم يُختبَر على PS5 بعد: Klose K17 MCD وAdB PD-{0} وHillinger M306 وDeever Tech GLR40 وHauners H-AT، مع الطقم والقطع التي يبيعها بها متجر الأسلحة. وتذهب إلى صندوق السيارة. كما يأتي Goodwin LMG {1} الآن مع الطقم القياسي وقطعه من المتجر بدلًا من طقم القصة الخاص بـ Francisco. وتذهب زجاجات المولوتوف والقنابل الضوئية إلى عجلة الأسلحة، مع {2} من زجاجات المولوتوف أو {3} من القنابل الضوئية.",
+"Adds ordinary ammo types a character isn’t carrying yet, at a full load. Each type takes one inventory slot, up to {0} in all. Grenades, sticky bombs, Molotovs and Flash Grenades come with their weapons under Add guns, so they aren’t listed here.": "يضيف أنواع الذخيرة العادية التي لا تحملها الشخصية بعد، بحمولة كاملة. يشغل كل نوع خانة واحدة في المخزون، حتى {0} في المجموع. أما القنابل اليدوية والقنابل اللاصقة وزجاجات المولوتوف والقنابل الضوئية فتأتي مع أسلحتها في «إضافة أسلحة»، لذا لا تظهر هنا.",
+"New in this version, not tested on a PS5 yet: grenade launcher, flare gun, RPG and speargun ammo and the Coil Shocker charge. Their full load isn’t known, so they come with as many as a game save holds.": "جديد في هذا الإصدار، ولم يُختبَر على PS5 بعد: ذخيرة قاذفة القنابل ومسدس الإشارة وRPG وبندقية الرماح، وشحنة Coil Shocker. حمولتها الكاملة غير معروفة، لذا تأتي بالقدر الذي يحمله حفظ من اللعبة.",
+"New camo": "تمويه جديد",
+"A camo the game has for any gun, new in this version. Not tested on a PS5. Add everything leaves these out, so add the ones you want one at a time.": "تمويه تملكه اللعبة لأي سلاح، جديد في هذا الإصدار. لم يُختبَر على PS5. يتجاهلها «إضافة كل شيء»، لذا أضف ما تريده منها واحدًا تلو الآخر.",
+"Grenade launcher ammo": "ذخيرة قاذفة القنابل",
+"Flare gun ammo": "ذخيرة مسدس الإشارة",
+"Coil Shocker charge": "شحنة Coil Shocker",
+"Molotov": "زجاجة مولوتوف",
+"Flash grenade": "قنبلة ضوئية"
 }

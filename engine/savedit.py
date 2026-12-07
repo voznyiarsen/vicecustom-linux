@@ -261,9 +261,16 @@ def _apply_stats(txt, changes):
 
 # ---------------------------------------------------------------- ammo
 AMMO_TYPES = ('pistol', 'revolver', 'smg', 'rifle', 'shotgun', 'sniper', 'marksman', 'mg', 'minigun', 'sporting',
-              'thrown_grenade', 'thrown_bomb', 'launched_rpg')
+              'thrown_grenade', 'thrown_bomb', 'launched_rpg',
+              # 1.55.0: the grenade launcher, flare gun and Coil Shocker, and the Molotov and Flash Grenade (their ids are
+              # ammo_<type>, the item database's names; game-written saves hold each at slotid_ammo under the character)
+              'launched_grenade', 'special_flare', 'special_stun', 'molotov', 'thrown_flashbang')
 AMMO_ITEMS = {joaat('ammo_' + t): t for t in AMMO_TYPES}
-AMMO_ITEMS[0x785b097b] = 'speargun'          # its ID isn't known as a name, but the game's text calls it Speargun Ammo
+AMMO_ITEMS[0x785b097b] = 'speargun'          # ammo_launched_spear (the item database's name); 'speargun' since 1.4x
+AMMO_HASH = {t: h for h, t in AMMO_ITEMS.items()}
+# the game's text for the ammo types itemnames.py has no label for (the item database's name labels)
+_AMMO_TEXT = {'launched_grenade': 'Grenade launcher ammo', 'special_flare': 'Flare gun ammo', 'special_stun': 'Coil Shocker charge',
+              'molotov': 'Molotov', 'thrown_flashbang': 'Flash grenade'}
 
 
 def _sentence(text):
@@ -273,7 +280,7 @@ def _sentence(text):
 
 
 # What the game calls each ammo type, from its text.
-AMMO_LABELS = {t: _sentence(itemnames.ITEM_LABELS.get(h, t.capitalize() + ' ammo')) for h, t in AMMO_ITEMS.items()}
+AMMO_LABELS = {t: _AMMO_TEXT.get(t) or _sentence(itemnames.ITEM_LABELS.get(h, t.capitalize() + ' ammo')) for h, t in AMMO_ITEMS.items()}
 SLOT_AMMO = joaat('slotid_ammo')
 # A full load of each ammo type: the game won't sell or refill past these, and nothing in it raises them. Pistol,
 # shotgun, tactical rifle, assault rifle and sniper are published figures; the rest are what a full refill of every
@@ -653,7 +660,7 @@ _ITEMS = {joaat(n): n for n in itemnames.ITEM_NAMES}
 _WEAPON_GROUP = {'pistol': 'pistol', 'revolver': 'revolver', 'smg': 'SMG', 'autorifle': 'rifle', 'tacrifle': 'tactical rifle', 'shotgun': 'shotgun',
                  'sniper': 'sniper rifle', 'launched': 'launcher'}
 _WEAPON_WORD = {'fiftycal': '.50', 'combatpdw': 'combat PDW', 'combatmg': 'combat MG', 'pumpaction': 'pump-action', 'sbs': 'short-barrel', 'gpmg': 'GPMG',
-                'hunter': 'hunting', 'unarmed': 'fists'}
+                'hunter': 'hunting', 'unarmed': 'fists', 'rpg': 'RPG', 'flashbang': 'flash grenade'}
 
 
 def weapon_label(name):

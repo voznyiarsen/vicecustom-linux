@@ -5996,5 +5996,18 @@
 "Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "武装：武器を装備したゲーム内のバージョンです（Buzzardでは機銃ポッドとロケットポッド）。まだPS5でテストされていません。車両の武器はウェポンホイールで選びます。",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "車両の武器はウェポンホイールで選びます。車両に乗った状態でウェポンホイールのボタンを長押ししてください。",
 "Will be armed": "武装予定",
-"For looks only: a bag worn in an outfit holds nothing.": "見た目だけです。衣装で身に着けたバッグには何も入りません。"
+"For looks only: a bag worn in an outfit holds nothing.": "見た目だけです。衣装で身に着けたバッグには何も入りません。",
+"Added guns go to your car’s trunk, like guns you buy: open the trunk to take one. Grenades, sticky bombs, Molotovs and Flash Grenades go straight to the weapon wheel. Finishes, ammo and parts for guns you already own work as before.": "追加した武器は、購入した武器と同じく車のトランクに届きます。トランクを開けて取り出してください。グレネード、粘着爆弾、火炎瓶、フラッシュグレネードはそのまま武器ホイールに入ります。すでに持っている武器のフィニッシュ、弾薬、パーツはこれまでどおり使えます。",
+"New, not tested on a PS5. Goes to the weapon wheel.": "新規、PS5で未検証。武器ホイールに入ります。",
+"New, not tested on a PS5. Goes to the car’s trunk.": "新規、PS5で未検証。車のトランクに届きます。",
+"New in this version, not tested on a PS5 yet: the Klose K17 MCD, AdB PD-{0}, Hillinger M306, Deever Tech GLR40 and Hauners H-AT, with the kit and parts the gun shop sells them with. They go to the car’s trunk. The Goodwin LMG {1} now comes with the shop’s standard kit and parts too, instead of Francisco’s story kit. Molotovs and Flash Grenades go to the weapon wheel, with {2} Molotovs or {3} Flash Grenades.": "このバージョンの新機能（PS5ではまだ未検証）：Klose K17 MCD、AdB PD-{0}、Hillinger M306、Deever Tech GLR40、Hauners H-AT を、ガンショップで売られているキットとパーツ付きで追加できます。車のトランクに届きます。Goodwin LMG {1} も、Francisco のストーリー用キットではなく、ショップの標準キットとパーツ付きになりました。火炎瓶とフラッシュグレネードは武器ホイールに入り、火炎瓶は{2}個、フラッシュグレネードは{3}個付きます。",
+"Adds ordinary ammo types a character isn’t carrying yet, at a full load. Each type takes one inventory slot, up to {0} in all. Grenades, sticky bombs, Molotovs and Flash Grenades come with their weapons under Add guns, so they aren’t listed here.": "キャラクターがまだ持っていない通常の弾薬を、満タンで追加します。種類ごとにインベントリ枠をひとつ使い、合計{0}枠までです。グレネード、粘着爆弾、火炎瓶、フラッシュグレネードは「武器を追加」で武器と一緒に追加されるため、ここには表示されません。",
+"New in this version, not tested on a PS5 yet: grenade launcher, flare gun, RPG and speargun ammo and the Coil Shocker charge. Their full load isn’t known, so they come with as many as a game save holds.": "このバージョンの新機能（PS5ではまだ未検証）：グレネードランチャー、フレアガン、RPG、スピアガンの弾薬と、Coil Shocker のチャージ。満タンの量がわからないため、ゲームのセーブデータにある分だけ付きます。",
+"New camo": "新しい迷彩",
+"A camo the game has for any gun, new in this version. Not tested on a PS5. Add everything leaves these out, so add the ones you want one at a time.": "どの銃にも使える、このバージョンで新しく加わった迷彩です。PS5では未検証です。「すべて追加」には含まれないので、欲しいものをひとつずつ追加してください。",
+"Grenade launcher ammo": "グレネードランチャーの弾薬",
+"Flare gun ammo": "フレアガンの弾薬",
+"Coil Shocker charge": "Coil Shocker のチャージ",
+"Molotov": "火炎瓶",
+"Flash grenade": "フラッシュグレネード"
 }
