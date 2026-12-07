@@ -12859,16 +12859,22 @@
     const D = draftOf(s.file).completion.hideoutWatches, picked = new Set(D?.locations || []);
     const who = w => w === 'jason' ? 'Jason' : 'Lucia';
     const names = gs => gs.map(g => `${who(g.who)}: ${g.label || g.name}`).join('; ');
+    // the gang clear offers this hideout (gangs.py _watch116; 1.55.0 also once its watch key is marked found, KEY MARKED)
+    const clears = x => (S.comp[s.file].gangs?.locations || []).some(l => l.owner === x.owner && l.watch116);
     const card = x => {
       let body;
-      if (!x.canRepair) { const [what, fix] = HW_WHY[x.why] || HW_WHY.not_owned; body = cp3Problem(esc(what), esc(fix)); }
+      if (!x.canRepair) {
+        const [what, fix] = HW_WHY[x.why] || HW_WHY.not_owned;
+        body = cp3Problem(esc(what), esc(fix))
+          + (clears(x) ? '<span class="note">Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.</span>' : '');
+      }
       else if (x.basis === 'bulk') {   // the watch isn't mapped: each candidate is a choice of its own, unticked
         const mine = new Set(D?.watches?.[x.owner] || []);
         body = `<span class="note">${esc(`Which watch this hideout gives isn’t known yet. These ${nf.format(x.garments.length)} ${x.item.replace(/ Watch$/, '')} watches came from a bulk add and one of them is probably it. Tick the ones to remove; none is removed unless you tick it.`)}</span>`
           + x.garments.map(g => `<label class="opt-row"><input type="checkbox" data-act="hw-watch" data-loc="${esc(x.owner)}" data-id="${esc(g.id)}" ${mine.has(g.id) ? 'checked' : ''}><span class="opt-text" data-no-i18n>${esc(`${who(g.who)}: ${g.label || g.name}`)}</span></label>`).join('')
           + (mine.size ? '<span class="note">Will be removed. Save edits to apply it. Then go back to this hideout in the game and pick the watch up again.</span>' : '')
           // 1.52.1: removing watches didn't make an unmapped hideout count for players; the clear offers it when both own the brand
-          + ((S.comp[s.file].gangs?.locations || []).some(l => l.owner === x.owner && l.watch116)
+          + (clears(x)
             ? '<span class="note">Removing watches hasn’t made this hideout count for players so far. Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.</span>' : '');
       } else {
         const what = 'Removes the watch this hideout gives.';
@@ -12916,12 +12922,12 @@
     const held = {};
     for (const x of locs) if (!x.canClear && x.counted !== false && GC_WHY[x.clearWhy]) held[x.clearWhy] = (held[x.clearWhy] || 0) + 1;
     const head = `<div class="section-head"><h3>Clear gang operations already found</h3>${riskTag('nexus')}
-        <p><span>Clears gang operations you’ve found but not cleared, the way the game records a cleared one: in the operation’s own record, on the map and in the stats, with the gang counters worked out again. Each one counts towards GANG OPERATIONS CLEARED.</span> <span>Only operations the game already has a record of, that you’ve found, and where every item you’ve seen is taken. Valuables there you haven’t found yet aren’t given. A hideout stuck on a luxury watch you already own (issue #116) is included: its watch is marked as picked up, and the watch stays in your wardrobe.</span> <span>That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.</span> <span>Tested on a PS5 by NexusRisen: the save loads and the three places stay in step. Not tested: the map icons, and whether the operation’s weapons, vehicles or the Pest Control trophy still come. Keep a copy of the save.</span></p></div>`;
+        <p><span>Clears gang operations you’ve found but not cleared, the way the game records a cleared one: in the operation’s own record, on the map and in the stats, with the gang counters worked out again. Each one counts towards GANG OPERATIONS CLEARED.</span> <span>Only operations the game already has a record of, that you’ve found, and where every item you’ve seen is taken. Valuables there you haven’t found yet aren’t given. A hideout stuck on a luxury watch you already own (issue #116) is included: its watch is marked as picked up, and the watch stays in your wardrobe.</span> <span>That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.</span> <span>The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count. That watch isn’t added to your wardrobe.</span> <span>Tested on a PS5 by NexusRisen: the save loads and the three places stay in step. Not tested: the map icons, and whether the operation’s weapons, vehicles or the Pest Control trophy still come. Keep a copy of the save.</span></p></div>`;
     const foot = gangHeld(s, locs, held);
     if (!exp) return `<div class="group">${head}${cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.'), compExpBtn())}${foot}</div>`;
     if (!offered.length) return `<div class="group">${head}<p class="note">No gang operation in this save can be cleared this way.</p>${foot}</div>`;
     const row = x => `<label class="opt-row ot-row"><input type="checkbox" data-gc-loc="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''}>
-        <span class="opt-text"><span data-no-i18n>${esc(x.label || x.owner || x.id)}</span><small data-no-i18n>${esc(byGang[x.gang] || x.gang || '')}</small>${x.watch116 ? '<small>Its luxury watch is marked as picked up (issue #116).</small>' : ''}</span></label>`;
+        <span class="opt-text"><span data-no-i18n>${esc(x.label || x.owner || x.id)}</span><small data-no-i18n>${esc(byGang[x.gang] || x.gang || '')}</small>${x.watch116 ? `<small>Its luxury watch is marked as picked up (issue #116).${x.watch116Basis === 'key' ? ' It was already marked found as a collectible, so the watch isn’t added to the wardrobe.' : ''}</small>` : ''}</span></label>`;
     return `<div class="group">${head}
       <div class="row"><button class="btn small" data-act="gc-all">Pick all ${nf.format(offered.length)}</button>${picked.size ? '<button class="btn small" data-act="gc-none">Clear picks</button>' : ''}</div>
       ${picked.size ? `<p class="note">${nf.format(picked.size)} picked. Save edits to apply them.</p>` : ''}

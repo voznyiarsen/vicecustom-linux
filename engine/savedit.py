@@ -495,7 +495,9 @@ def apply(b, edits):
                  ('cheats', challenges.apply_cheats), ('awards', challenges.apply_awards), ('gyms', gyms.apply),
                  ('activities', activities.apply), ('robberies', robberies.apply), ('fencing', fencing.apply),
                  ('activities2', activities2.apply), ('hoops', hoops.apply), ('vehicles', vehicles_compendium.apply),
-                 ('collectibles', collectibles.apply), ('tasks', tasks.apply), ('gangs', gangs.apply),
+                 # gangs before collectibles: a hideout the gang clear takes the watch of (issue #116) then reads
+                 # taken there, so the hideout watch key repair leaves its key found, as the game pairs them
+                 ('gangs', gangs.apply), ('collectibles', collectibles.apply), ('tasks', tasks.apply),
                  ('sidemissions', sidemissions.apply),
                  ('missedEvents', socialposts.apply), ('storyFixes', storyfixes.apply),
                  ('hideoutWatches', hideoutwatches.apply), ('heistPrep', heistprep.apply)]
@@ -845,7 +847,8 @@ COMPLETION_PARTS = ('compendium', 'discovery', 'challenges', 'gyms', 'activities
                     'tasks', 'gangs', 'sidemissions')       # tasks and gangs: counter-only experiments (tasks.apply, gangs.apply);
 # gangs also takes {'clear_found': [ids] | 'all', 'experimental': True}: operations already found cleared in all three
 # places (gangs.py THE SAFE SUBSET, experimental, tested on a PS5 by NexusRisen); it runs before 'hideoutWatches', which
-# then has nothing to do at a hideout whose watch the clear took (issue #116)
+# then has nothing to do at a hideout whose watch the clear took (issue #116), and since 1.55.0 before 'collectibles',
+# whose hideout watch key repair then leaves that hideout's key found (the game marks the key and the slot together)
 # sidemissions: offered optional tasks recorded as done (sidemissions.apply, experimental, PS5 saves only)
 # Every key a Completion edit may hold. No 100% line counts the cheats (their trackers, unlock states or the story
 # marker), so 'cheats' alone doesn't make the 100% figure be worked out again (COMPLETION_PARTS and the stunts do).

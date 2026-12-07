@@ -6401,5 +6401,9 @@
 "{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "{0} andere komen niet uit Jasons studio’s: ze staan onderaan de lijst en kunnen alleen worden verwijderd.",
 "Not from Lucia’s parlours": "Niet uit Lucia’s studio’s",
 "Not from Jason’s parlours": "Niet uit Jasons studio’s",
-"Can only be taken off": "Kan alleen worden verwijderd"
+"Can only be taken off": "Kan alleen worden verwijderd",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "Al gevonden bendeoperaties afronden kan hem in plaats daarvan afronden, met Experimenteel aan: het horloge wordt als opgepakt gemarkeerd.",
+"The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "Hetzelfde geldt voor een schuilplaats waarvan het horloge al als gevonden verzamelobject staat, want oppakken telt dan niet.",
+"That watch isn’t added to your wardrobe.": "Dat horloge wordt niet aan je garderobe toegevoegd.",
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Het stond al als gevonden verzamelobject, dus het horloge wordt niet aan de garderobe toegevoegd."
 }

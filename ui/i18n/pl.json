@@ -6401,5 +6401,9 @@
 "{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "Jeszcze {0} nie pochodzi ze studiów Jasona: są na końcu listy i można je tylko usunąć.",
 "Not from Lucia’s parlours": "Nie ze studiów Lucii",
 "Not from Jason’s parlours": "Nie ze studiów Jasona",
-"Can only be taken off": "Można tylko usunąć"
+"Can only be taken off": "Można tylko usunąć",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "Zalicz znalezione już operacje gangów może ją zamiast tego zaliczyć, przy włączonym Eksperymentalne: jej zegarek zostaje oznaczony jako podniesiony.",
+"The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "To samo dotyczy kryjówki, której zegarek jest już oznaczony jako znaleziona znajdźka, bo wtedy jego podniesienie się nie liczy.",
+"That watch isn’t added to your wardrobe.": "Ten zegarek nie trafia do twojej garderoby.",
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Był już oznaczony jako znaleziona znajdźka, więc zegarek nie trafia do garderoby."
 }

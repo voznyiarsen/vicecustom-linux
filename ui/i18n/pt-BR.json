@@ -6401,5 +6401,9 @@
 "{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "Mais {0} não são dos estúdios do Jason: aparecem no fim da lista e só podem ser removidas.",
 "Not from Lucia’s parlours": "Não são dos estúdios da Lucia",
 "Not from Jason’s parlours": "Não são dos estúdios do Jason",
-"Can only be taken off": "Só pode ser removida"
+"Can only be taken off": "Só pode ser removida",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "Concluir operações de gangue já encontradas pode concluí-lo no lugar, com Experimental ligado: o relógio dele é marcado como pego.",
+"The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "O mesmo vale para um esconderijo cujo relógio já está marcado como colecionável encontrado, porque pegá-lo então não conta.",
+"That watch isn’t added to your wardrobe.": "Esse relógio não é adicionado ao seu guarda-roupa.",
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Ele já estava marcado como colecionável encontrado, então o relógio não é adicionado ao guarda-roupa."
 }

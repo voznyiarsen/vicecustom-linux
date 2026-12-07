@@ -6401,5 +6401,9 @@
 "{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "Ещё {0} не из салонов Джейсона: они в конце списка, и их можно только удалить.",
 "Not from Lucia’s parlours": "Не из салонов Лусии",
 "Not from Jason’s parlours": "Не из салонов Джейсона",
-"Can only be taken off": "Можно только удалить"
+"Can only be taken off": "Можно только удалить",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "Вместо этого его может зачистить «Зачистить уже найденные операции банд» при включённом «Экспериментально»: его часы отмечаются как подобранные.",
+"The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "То же касается укрытия, чьи часы уже отмечены как найденный коллекционный предмет, потому что тогда их подбор не засчитывается.",
+"That watch isn’t added to your wardrobe.": "Эти часы не добавляются в твой гардероб.",
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Они уже были отмечены как найденный коллекционный предмет, поэтому часы не добавляются в гардероб."
 }

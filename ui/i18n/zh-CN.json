@@ -6404,5 +6404,9 @@
 "{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "另有 {0} 个不是杰森的纹身店的：它们列在最后，只能移除。",
 "Not from Lucia’s parlours": "非露西娅的纹身店",
 "Not from Jason’s parlours": "非杰森的纹身店",
-"Can only be taken off": "只能移除"
+"Can only be taken off": "只能移除",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "可以改用“清除已发现的帮派据点”来清除它（需开启“实验性”）：它的手表会被记为已拾取。",
+"The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "手表已被标记为已找到的收集品的据点也一样，因为这时捡起它不会被计入。",
+"That watch isn’t added to your wardrobe.": "这块手表不会加入你的衣柜。",
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "它已被标记为已找到的收集品，所以手表不会加入衣柜。"
 }
