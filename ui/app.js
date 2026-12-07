@@ -228,6 +228,10 @@
     // Story hairstyles (storyhair.py)
     save_no_hair: 'No hairstyle of Lucia’s was found in this save, so her hair is left as it is.',
     save_hair_layout: 'Lucia’s hair in this save doesn’t look the way Save Garage expects, so it is left as it is.',
+    // the Barber (barber.py)
+    save_barber_layout: 'This character’s looks in this save aren’t stored the way the game writes them, so their hair is left as it is.',
+    save_barber_no_hair: 'None of this character’s looks in this save holds a hairstyle yet, so there is nothing to change. Play past the prologue, save, and try again.',
+    save_several_rows: 'This character has more than one row for a hair item, which only an edited save has. Use the Remove button under Tools & hair first, then pick again.',
     // the Outfit editor (outfiteditor.py): the editor's own check shows these per slot before saving
     save_unverified_garment: 'An edited outfit holds a garment the game hasn’t written for this character. Remove it in the Outfit editor, or allow such garments for that outfit there (experimental).',
     save_garment_dropped: 'An edited outfit holds a garment a PS5 dropped after loading a save. Remove it in the Outfit editor.',
@@ -2941,6 +2945,7 @@
     if (Array.isArray(a.fixInventory?.characters)) d.fixInventory = [...a.fixInventory.characters];   // saved with an inventory repaired
     if (a.storyHair && typeof a.storyHair === 'object') d.storyHair = JSON.parse(JSON.stringify(a.storyHair));   // saved with a story hairstyle
     for (const op of ['add', 'remove']) for (const p of a.tattoos?.[op] || []) (d.tattoos ||= {})[`${p.owner}:${p.item}`] = {owner: p.owner, item: p.item, op};   // saved with tattoos
+    if (a.barber && typeof a.barber === 'object' && bbCount(a.barber)) d.barber = bbEdit(a.barber);   // saved with Barber picks
     if (a.garage) gaMerge(d, a.garage, true);
     if (a.world) d.world = JSON.parse(JSON.stringify(a.world));
     if (a.completion) d.completion = JSON.parse(JSON.stringify(a.completion));
@@ -3006,6 +3011,7 @@
                            ...(fiCount(d.fixInventory) ? {fixInventory: {characters: [...d.fixInventory]}} : {}),
                            ...(shCount(d.storyHair) ? {storyHair: shEdit(d.storyHair)} : {}),
                            ...(ttCount(d.tattoos) ? {tattoos: ttEdit(d.tattoos)} : {}),
+                           ...(bbCount(d.barber) ? {barber: bbEdit(d.barber)} : {}),
                            ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
                            ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {}),
                            ...(consCount(d.missingAmmo) ? {missingAmmo: JSON.parse(JSON.stringify(d.missingAmmo))} : {}),
@@ -3068,7 +3074,7 @@
     + (Array.isArray(g?.standout) ? g.standout.length : 0);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
-                         + shCount(d.storyHair) + ttCount(d.tattoos) + fiCount(d.fixInventory)
+                         + shCount(d.storyHair) + ttCount(d.tattoos) + bbCount(d.barber) + fiCount(d.fixInventory)
                          + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
@@ -3088,7 +3094,7 @@
   const rcKey = r => [...(r?.all || [])].sort().join(',') + '/' + rmKey(r);    // Remove owned clothing ({all, remove}), the same way
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
     + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + rmKey(e?.removeItems) + '|' + rcKey(e?.removeClothing) + '|' + gaSig(e?.garage)
-    + '|' + stable(shEdit(e?.storyHair)) + '|' + ttKey(e)
+    + '|' + stable(shEdit(e?.storyHair)) + '|' + ttKey(e) + '|' + stable(bbEdit(e?.barber))
     + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + stable(eqEdit(e?.equip)) + '|' + stable(oeEdit(e?.outfitEditor)) + '|' + (e?.fixVariants === true ? 'v' : '') + '|' + [...(e?.fixInventory?.characters || [])].sort().join(',');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
@@ -3106,7 +3112,7 @@
     const out = {...d};
     for (const k of DRAFT_PARTS) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
     if (out.fixInventory != null && !Array.isArray(out.fixInventory)) delete out.fixInventory;
-    for (const k of ['garage', 'storyHair', 'tattoos', 'removeClothes']) if (out[k] != null && (typeof out[k] !== 'object' || Array.isArray(out[k]))) delete out[k];
+    for (const k of ['garage', 'storyHair', 'tattoos', 'barber', 'removeClothes']) if (out[k] != null && (typeof out[k] !== 'object' || Array.isArray(out[k]))) delete out[k];
     try { norm(draftList(out)); editCount(out, ''); } catch { return null; }
     return out;
   }
@@ -5817,6 +5823,7 @@
       ['weapons', 'Weapons & gear', 'gun', 'Weapons and parts for your guns', nf.format(wepAvail), wepStaged],
       ['outfits', 'Saved outfits', 'hanger', 'Ready-made and story outfits', nf.format(outfitAvail), outfitStaged],
       ['editor', 'Outfit editor', 'sliders', 'Make your own outfit in 3D', edCount, edStaged],
+      ['barber', 'Barber', 'scissors', 'Hairstyles, colours and beards', '', bbStaged(s.file, who)],
       ['tools', 'Tools & hair', 'wrench', 'Hair and repairs', tools.avail ? nf.format(tools.avail) : '', tools.staged],
     ];
     return `<nav class="ga-tabs wd-tabs wd3-tabs" role="tablist" aria-label="Wardrobe sections">${tabs.map(([id, label, icon, line, count, staged]) => `
@@ -5927,11 +5934,12 @@
     if (!c || c.problem) return head + wd3Who(s, who) + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'items_layout')] || ERR.save_items_layout)}</div>` + wdFixInventory(s, who);
     const gunsHere = [...wdGuns(s.file, who)].filter(g => (X.fits[g] || []).length).sort((a, b) => (X.byId.get(a)?.name || a).localeCompare(X.byId.get(b)?.name || b));
     if (!gunsHere.includes(W.gun)) W.gun = gunsHere[0] || null;
-    const sub = ['clothing', 'weapons', 'outfits', 'editor', 'tools'].includes(W.sub) ? W.sub : 'clothing';
+    const sub = ['clothing', 'weapons', 'outfits', 'editor', 'barber', 'tools'].includes(W.sub) ? W.sub : 'clothing';
     const stage = sub === 'weapons' ? wdWeaponsStage(s, gunsHere)
       : sub === 'outfits' ? `<div class="group wd-stage-card">${ofMain(s, who)}</div>`
       : sub === 'editor' ? `<div class="group wd-stage-card">${oeMain(s, who)}</div>`
       : sub === 'tools' ? wdToolsStage(s, who)
+      : sub === 'barber' ? `<div class="wd-barber">${wdBarberStage(s, who)}</div>`
       : wdClothingStage(s, gunsHere);
     return head + wdExpPanel() + `<h3 class="wd3-step-h wd3-what-h">What do you want to do?</h3>` + wdSubTabs(s, gunsHere, sub)
       + (sub === 'editor' ? '' : wd3Who(s, who))
@@ -6199,7 +6207,10 @@
     if (!s) return;
     const d = draftOf(s.file), cur = d.storyHair?.lucia;
     if (el.dataset.shStyle !== undefined) {
-      if (el.dataset.shStyle) (d.storyHair ||= {}).lucia = {style: el.dataset.shStyle, colour: cur?.colour || 'story'};
+      if (el.dataset.shStyle) {
+        (d.storyHair ||= {}).lucia = {style: el.dataset.shStyle, colour: cur?.colour || 'story'};
+        if (d.barber?.lucia) { delete d.barber.lucia.style; delete d.barber.lucia.colour; if (!Object.keys(d.barber.lucia).length) delete d.barber.lucia; if (!bbCount(d.barber)) delete d.barber; }   // one hair pick for her
+      }
       else if (d.storyHair) { if (cur?.repair) d.storyHair.lucia = {repair: true}; else delete d.storyHair.lucia; if (!shCount(d.storyHair)) delete d.storyHair; }
     } else if (el.dataset.shRepair !== undefined) {           // Fix Lucia's look after a story hairstyle (lookrepair.py)
       const v = {...(cur || {})};
@@ -6328,6 +6339,127 @@
     $(`[data-tt="${CSS.escape(k)}"][data-tt-mark="${CSS.escape(el.dataset.ttMark || 'owned')}"]`)?.focus({preventScroll: true});
   }
 
+  // ---- The Barber (engine/barber.py, 1.55.0, experimental): the hairstyle and hair colour of each character, Jason's
+  // beard and beard colour, Lucia's brows and lashes, from what the game's barbers sell each of them and from their own
+  // story looks. What they have now and what is on offer come with GET /api/items (barber); the picks are d.barber =
+  // {who: {kind: id}}, no key while none is picked. A barber item is written the way a game-written save holds one bought
+  // at a barber (one inventory row at its slot, and the kit in each look with hair); a story one as the kit only, as
+  // Story hairstyles writes it. None of it is tested on a PS5, so picking needs the Experimental options switch.
+  const BB_KINDS = {lucia: ['style', 'colour', 'brows', 'lashes'], jason: ['style', 'colour', 'beard', 'beardColour']};
+  const BB_HEAD = {style: 'Hairstyle', colour: 'Hair colour', beard: 'Beard', beardColour: 'Beard colour', brows: 'Brows', lashes: 'Lashes'};
+  const BB_LINE = {lucia: {style: 'Hairstyle (Lucia)', colour: 'Hair colour (Lucia)', brows: 'Brows (Lucia)', lashes: 'Lashes (Lucia)'},
+                   jason: {style: 'Hairstyle (Jason)', colour: 'Hair colour (Jason)', beard: 'Beard (Jason)', beardColour: 'Beard colour (Jason)'}};
+  const BB_PAGE = 36;
+  function bbEdit(x) {
+    return Object.fromEntries(Object.entries(x || {}).filter(([w]) => BB_KINDS[w])
+      .map(([w, v]) => [w, Object.fromEntries(Object.entries(v || {}).filter(([k, id]) => BB_KINDS[w].includes(k) && typeof id === 'string' && /^[0-9a-f]{8}$/.test(id)))])
+      .filter(([, v]) => Object.keys(v).length));
+  }
+  function bbCount(x) { return Object.values(bbEdit(x)).reduce((a, v) => a + Object.keys(v).length, 0); }
+  const bbOffer = (R, who, kind, id) => (R?.offer?.[who]?.[kind] || []).find(x => x.id === id);
+  function bbReview(x, file) {
+    const R = S.items[file]?.barber;
+    return Object.entries(bbEdit(x)).flatMap(([w, v]) => Object.entries(v).map(([k, id]) => {
+      const cur = R?.characters?.find(c => c.key === w)?.current?.[k];
+      return {label: BB_LINE[w][k], value: cur?.name || (cur ? '0x' + cur.id.toUpperCase() : ''), newValue: bbOffer(R, w, k, id)?.name || id};
+    }));
+  }
+  // a colour's swatch: one tone, or the base and its highlight (approximate, from the shade's name in the game's text)
+  function bbSwatch(R, id) {
+    const sw = R?.swatches?.[id];
+    if (!sw) return `<span class="bb-sw is-none" aria-hidden="true"></span>`;
+    const [a, b] = sw, ok = v => /^#[0-9a-f]{6}$/.test(v || '');
+    if (!ok(a)) return `<span class="bb-sw is-none" aria-hidden="true"></span>`;
+    return `<span class="bb-sw" aria-hidden="true" style="background:${ok(b) ? `linear-gradient(135deg, ${a} 0 50%, ${b} 50% 100%)` : a}"></span>`;
+  }
+  function bbSection(s, who, kind, R, c, on) {
+    const W = S.wd, d = draftOf(s.file), pick = d.barber?.[who]?.[kind] || '', cur = c.current?.[kind];
+    const list = R.offer?.[who]?.[kind] || [];
+    const curName = cur ? (cur.name || '0x' + cur.id.toUpperCase()) : '';
+    // a story kit's name is Save Garage's own words (translated); a barber item's is the game's (kept as the game writes it)
+    const curNoI18n = cur && list.some(x => x.source === 'story' && (x.id === cur.id || x.wears === cur.id)) ? '' : ' data-no-i18n';
+    const now = curName ? `<p class="bb-now"><span>Now:</span> <b${curNoI18n}>${esc(curName)}</b></p>` : `<p class="bb-now note">${esc('None in the looks now.')}</p>`;
+    const keepLbl = 'Keep as it is';
+    const radio = (id, checked) => `<input type="radio" class="sg-radio" name="bb-${who}-${kind}" data-bb="${kind}" data-bb-who="${who}" data-bb-id="${esc(id)}" ${checked ? 'checked' : ''} ${on ? '' : 'disabled'}>`;
+    const srcTag = x => x.source === 'barber' ? `<span class="bb-src is-barber">${esc('Barber')}</span>` : `<span class="bb-src is-story">${esc('Story')}</span>`;
+    const isNow = x => cur && (cur.id === x.wears || cur.id === x.id);
+    if (kind === 'colour' || kind === 'beardColour') {
+      const opts = list.map(x => `<li><label class="bb-col${pick === x.id ? ' on' : ''}">${radio(x.id, pick === x.id)}${bbSwatch(R, x.id)}<span class="bb-col-nm"${x.source === 'barber' ? ' data-no-i18n' : ''}>${esc(x.name)}</span>${isNow(x) ? `<span class="sub">${esc('Has it now')}</span>` : ''}${x.source === 'story' ? srcTag(x) : ''}</label></li>`).join('');
+      return `<section class="group bb-sec" aria-labelledby="bb-h-${kind}"><div class="section-head"><h3 id="bb-h-${kind}">${esc(BB_HEAD[kind])}</h3></div>${now}
+        <ul class="bb-cols" aria-labelledby="bb-h-${kind}"><li><label class="bb-col is-keep${pick ? '' : ' on'}">${radio('', !pick)}<span class="bb-sw is-keep" aria-hidden="true">${ic('restore')}</span><span class="bb-col-nm">${esc(keepLbl)}</span></label></li>${opts}</ul>
+        <p class="note">The swatches are close to the game’s colours, not exact.</p>
+        ${kind === 'beardColour' ? '<p class="note">These are the five beard colours the barber sells. The game writes each as its own beard colour and four matching shades, copied here from game saves.</p>' : ''}</section>`;
+    }
+    // hairstyles, beards, brows and lashes: a picture card each (the hair pictures of the Save Garage assets, else
+    // scissors), with View in 3D where the assets have the model
+    const HT = S.models3d?.manifest?.hairThumbs?.[who], htBase = S.models3d?.assets?.base;
+    const media = id => `<span class="sh-media" aria-hidden="true">${id && HT?.has(id) && htBase
+      ? `<img src="${esc(new URL(`thumbs/hair/${who}/${id}.webp`, htBase).href)}" alt="" width="256" height="256" loading="lazy" decoding="async">` : ic('scissors')}</span>`;
+    const src = kind === 'style' ? (W.bbSrc || 'all') : 'all';
+    const q = kind === 'style' ? (W.bbQ || '').toLowerCase().split(/\s+/).filter(Boolean) : [];
+    let shown = list.filter(x => (src === 'all' || x.source === src) && q.every(w => x.name.toLowerCase().includes(w)));
+    const total = shown.length, lim = kind === 'style' ? (W.bbLimit || BB_PAGE) : 999;
+    if (pick && !shown.slice(0, lim).some(x => x.id === pick)) { const p = shown.find(x => x.id === pick); if (p) shown = [p, ...shown.filter(x => x !== p)]; }
+    const card = x => {
+      const b3d = x.model ? (m3dBtn('garment', x.model, {title: x.name, sub: T(who === 'jason' ? 'Jason’s hair' : 'Lucia’s hair'), compact: false, wear: true}) || '') : '';
+      return `<li class="sh-card bb-card${pick === x.id ? ' on' : ''}"><label class="sh-pick">${media(x.model)}
+        <span class="sh-line">${radio(x.id, pick === x.id)}<span class="wd-ic-badge sm is-hair" aria-hidden="true">${ic('scissors')}</span>
+        <span class="txt"><span class="nm"${x.source === 'barber' ? ' data-no-i18n' : ''}>${esc(x.name)}</span>${isNow(x) ? `<span class="sub">${esc('Has it now')}</span>` : ''}</span></span>
+        <span class="tags">${srcTag(x)}${x.tested ? riskTag('tested') : ''}</span></label>${b3d ? `<div class="sh-acts">${b3d}</div>` : ''}</li>`;
+    };
+    const keep = `<li class="sh-card bb-card is-keep${pick ? '' : ' on'}"><label class="sh-pick"><span class="sh-media" aria-hidden="true">${ic('restore')}</span>
+        <span class="sh-line">${radio('', !pick)}<span class="wd-ic-badge sm is-hair" aria-hidden="true">${ic('scissors')}</span>
+        <span class="txt"><span class="nm">${esc(keepLbl)}</span>${curName ? `<span class="sub"${curNoI18n}>${esc(curName)}</span>` : ''}</span></span></label></li>`;
+    const nB = list.filter(x => x.source === 'barber').length, nS = list.length - nB;
+    const pill = (k, label, n) => `<button type="button" class="ga-pill${src === k ? ' is-on' : ''}" data-act="bb-src" data-src="${k}" aria-pressed="${src === k}"><span>${esc(label)}</span><span class="n" data-no-i18n>${nf.format(n)}</span></button>`;
+    const tools = kind !== 'style' ? '' : `<div class="bb-tools"><div class="wd-mode-bar" role="group" aria-label="${esc(T('Where it comes from'))}">${pill('all', 'All', list.length)}${pill('barber', 'Barber', nB)}${pill('story', 'Story', nS)}</div>
+        <div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search hairstyles" aria-label="Search hairstyles" value="${esc(W.bbQ || '')}" data-bb-q autocomplete="off" spellcheck="false"></span></div></div>`;
+    const more = total > lim ? `<div class="row"><button type="button" class="btn small quiet" data-act="bb-more">${esc(`Show more (${nf.format(total - lim)} left)`)}</button></div>` : '';
+    const extra = kind === 'beard' ? `<p class="note">${esc(`The barber sells ${nf.format(R.beardsSold || 0)} beards. ${nf.format(R.beardsOffered || 0)} are here: for the others, the piece the game wears in his looks isn’t known yet.`)}</p>` : '';
+    return `<section class="group bb-sec" aria-labelledby="bb-h-${kind}"><div class="section-head"><h3 id="bb-h-${kind}">${esc(BB_HEAD[kind])}</h3></div>${now}${tools}${extra}
+      <ul class="sh-grid bb-grid" aria-labelledby="bb-h-${kind}">${keep}${shown.slice(0, lim).map(card).join('')}</ul>${more}
+      ${!total ? `<p class="note">${esc('Nothing matches that search.')}</p>` : ''}</section>`;
+  }
+  function wdBarberStage(s, who) {
+    const R = S.items[s.file]?.barber, c = R?.characters?.find(x => x.key === who);
+    const intro = wd3Intro('scissors', 'Pick a new hairstyle and hair colour, and for Jason a beard. A barber style is written the way the game writes one bought at a barber; a story style as the game wears it in a mission.');
+    const how = wd3Fold('wd3-barber-how', 'How it works', `<p>A style, colour or beard from the barber goes in the character’s inventory in place of the one they have, and is worn in each of their looks, the way the game writes one bought at a barber. A story style, the Tourist Trap wigs among them, is only worn in the looks, as Story hairstyles does it: no barber sells it.</p>
+        <p>The barber’s styles and colours are each character’s own: Jason’s aren’t offered to Lucia, and the other way round.</p>
+        <p>Not tested on a PS5 yet. After loading the save, check the hair, save in the game, load again, and visit a barber once to check it still works. Keep a backup of your save.</p>`);
+    if (!R || !c) return intro + `<div class="callout">${esc('The Barber can’t read this save.')}</div>`;
+    if (c.problem) return intro + how + wd3Problem({title: who === 'jason' ? 'Jason’s hair can’t be changed in this save' : 'Lucia’s hair can’t be changed in this save',
+      what: esc(ERR['save_' + c.problem] || ERR.save_barber_layout), fix: esc('Load a save the game wrote after the prologue, then try again.')})
+      + (c.detail ? `<p class="note" data-no-i18n>${esc(c.problem + ': ' + c.detail)}</p>` : '');
+    const d = draftOf(s.file), on = wdExp() || !!bbCount(d.barber);
+    const head = `<div class="bb-head">${riskTag('experimental')}${on ? '' : `<p class="note">${esc(WD_EXP_GO)}</p>`}</div>`;
+    const rows = Object.entries(c.rows || {}).filter(([, v]) => v.length > 1);
+    const several = rows.length ? `<div class="callout danger">${esc(who === 'jason' ? 'Jason has more than one row for a hair item, which only an edited save has. A barber pick there is refused: use “Remove Jason’s hair, make-up and tattoos” under Tools & hair first.' : 'Lucia has more than one row for a hair item, which only an edited save has. A barber pick there is refused: use “Remove Lucia’s hair, make-up and tattoos” under Tools & hair first.')}</div>` : '';
+    const skipped = c.skipped?.length ? `<p class="note">${esc(c.skipped.length === 1 ? 'One look isn’t stored the way the game writes it, so it is left as it is. The others are changed.' : `${nf.format(c.skipped.length)} looks aren’t stored the way the game writes them, so they are left as they are. The others are changed.`)}</p>` : '';
+    const story = who === 'lucia' && draftOf(s.file).storyHair?.lucia?.style ? `<p class="note">${esc('A story hairstyle is picked under Tools & hair. Picking a hairstyle or hair colour here replaces that pick.')}</p>` : '';
+    return intro + how + head + several + skipped + story + BB_KINDS[who].map(k => bbSection(s, who, k, R, c, on)).join('')
+      + `<p class="note">${esc('After loading the save, check the hair, save in the game, load again, and visit a barber once to check it still works.')}</p>`;
+  }
+  function bbStaged(file, who) { return Object.keys(bbEdit(draftOf(file).barber)[who] || {}).length; }
+  function onBarber(el) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    const d = draftOf(s.file), who = el.dataset.bbWho, kind = el.dataset.bb, id = el.dataset.bbId;
+    if (!BB_KINDS[who]?.includes(kind)) return;
+    if (id) {
+      ((d.barber ||= {})[who] ||= {})[kind] = id;
+      // one hair pick for Lucia: a Barber style or colour replaces a story hairstyle picked under Tools & hair
+      if (who === 'lucia' && (kind === 'style' || kind === 'colour') && d.storyHair?.lucia?.style) {
+        if (d.storyHair.lucia.repair) d.storyHair.lucia = {repair: true}; else { delete d.storyHair.lucia; if (!shCount(d.storyHair)) delete d.storyHair; }
+      }
+    } else if (d.barber?.[who]) {
+      delete d.barber[who][kind];
+      if (!Object.keys(d.barber[who]).length) delete d.barber[who];
+      if (!bbCount(d.barber)) delete d.barber;
+    }
+    wdRender(true);
+    $(`[data-bb="${CSS.escape(kind)}"][data-bb-who="${CSS.escape(who)}"][data-bb-id="${CSS.escape(id || '')}"]`)?.focus({preventScroll: true});
+  }
+
   // ---- Experimental options: one switch at the top of Wardrobe and gear (kept in this browser) shows the wardrobe's
   // options a PS5 hasn't confirmed, with what each can do. Each keeps its own scope (the override is per outfit); off,
   // they are hidden unless already on in the draft, so nothing staged ever disappears from view.
@@ -6349,6 +6481,7 @@
         <li><span>Save untested ways of wearing a piece, and untested outfit names:</span> ${go('editor', 'Outfit editor')} <span>(Advanced options)</span></li>
         <li><span>Put on or take off an item by its code, untested places too:</span> ${go('tools', 'Tools & hair')}</li>
         <li><span>More than one hairstyle in one edit:</span> ${go('clothing', 'Clothing & style')} <span>(Hair)</span></li>
+        <li><span>Change hairstyles, hair colours and beards:</span> ${go('barber', 'Barber')}</li>
         <li><span>Add guns a character doesn’t have (they go to the car’s trunk):</span> ${go('weapons', 'Weapons & gear')}</li></ul>` : ''}
     </div>`;
   }
@@ -6380,7 +6513,8 @@
         ${cat !== 'hair' ? '' : who === 'jason' ? '<div>A hairstyle added here only goes into Jason’s inventory: he doesn’t wear it yet. Pick it at a barber in the game to wear it.</div>'
           : '<div>A hairstyle added here only goes into Lucia’s inventory: she doesn’t wear it yet. Pick it at a salon in the game to wear it, or use Story hairstyles (Lucia) for a story style.</div>'}
         <div>${who === 'jason' ? 'If a shop has stopped working, use “Remove Jason’s hair, make-up and tattoos” under Tools &amp; hair.' : 'If a shop has stopped working, use “Remove Lucia’s hair, make-up and tattoos” under Tools &amp; hair.'}</div>
-        <div class="row"><button type="button" class="btn small quiet" data-act="wd-sub" data-sub="tools">${ic('wrench')}Tools &amp; hair</button></div>${multi}</div>`;
+        ${cat === 'hair' ? '<div>To change the hair a character wears, use the Barber.</div>' : ''}
+        <div class="row">${cat === 'hair' ? `<button type="button" class="btn small quiet" data-act="wd-sub" data-sub="barber">${ic('scissors')}Barber</button>` : ''}<button type="button" class="btn small quiet" data-act="wd-sub" data-sub="tools">${ic('wrench')}Tools &amp; hair</button></div>${multi}</div>`;
   }
   // the character's hair picks other than `keep` taken out (the one-per-edit limit); how many were
   function wdHairTrim(file, who, keep) {
@@ -6754,7 +6888,7 @@
       const tabsEl = $('.wd-tabs');
       if (tabsEl && WDX) {
         const who = S.wd.who, gunsHere = [...wdGuns(s.file, who)].filter(g => (WDX.fits[g] || []).length);
-        const sub = ['clothing', 'weapons', 'outfits', 'editor', 'tools'].includes(S.wd.sub) ? S.wd.sub : 'clothing';
+        const sub = ['clothing', 'weapons', 'outfits', 'editor', 'barber', 'tools'].includes(S.wd.sub) ? S.wd.sub : 'clothing';
         tabsEl.outerHTML = wdSubTabs(s, gunsHere, sub);
       }
     }
@@ -14012,7 +14146,7 @@
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
     n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world) - (d.world?.teleport ? 1 : 0); n.teleport = d.world?.teleport ? 1 : 0; n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0) + fiCount(d.fixInventory); n.garage = gaCount(d.garage);
-    n.wardrobe += shCount(d.storyHair) + ttCount(d.tattoos);        // a story hairstyle (storyhair.py), a tattoo (tattoos.py)
+    n.wardrobe += shCount(d.storyHair) + ttCount(d.tattoos) + bbCount(d.barber);   // a story hairstyle (storyhair.py), a tattoo (tattoos.py), the Barber (barber.py)
     n['world-lucia'] = worldWho(d.world, 'lucia'); n['world-jason'] = worldWho(d.world, 'jason');   // the Lucia and Jason columns (1.53.0)
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
@@ -14488,7 +14622,7 @@
   // save_bad_request with the part of the edit the engine refused and what in it (savedit.named, 1.51.0): the part as the
   // page names it, so a report says where to look. The field is the engine's own words, left in English.
   const BAD_PART = {garage: 'Garage', guns: 'Weapons', items: 'Wardrobe and gear', removeItems: 'Wardrobe and gear', removeClothing: 'Wardrobe and gear',
-    fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', tattoos: 'Wardrobe and gear', fixVariants: 'Weapon variants', consumables: 'Consumables',
+    fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', tattoos: 'Wardrobe and gear', barber: 'Barber', fixVariants: 'Weapon variants', consumables: 'Consumables',
     missingAmmo: 'Ammo', ammo: 'Ammo', money: 'Money', stats: 'Stats', raw: 'Save data', outfits: 'Saved outfits',
     outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events',
     'completion.storyFixes': 'Story fixes', 'completion.hideoutWatches': 'Hideout watch repair', 'completion.cheats': 'Cheats', 'completion.sidemissions': 'Record optional tasks', 'world.teleport': 'Teleport', 'world.fog': 'Map',
@@ -14579,6 +14713,7 @@
     ['Costume looks', [W_EDIT, W_WD, 'Saved outfits'], 'costume costumes furry fursuit mascot animal onesie bunny rabbit werewolf cat eagle reindeer merman mermaid firefighter pilot doctor maid devil demon halloween dress up', {tab: 'wardrobe', wd: 'outfits', ofv: 'ready', find: 'Costume looks'}],
     ['Tattoos', [W_EDIT, W_WD, 'Clothing & style'], 'tattoo tattoos tattoo parlour ink wreath significant other owned worn', {tab: 'wardrobe', wd: 'clothing', cat: 'tattoos'}],
     ['Tools & hair', [W_EDIT, W_WD], 'tools hair salon', {tab: 'wardrobe', wd: 'tools'}],
+    ['Barber', [W_EDIT, W_WD], 'barber hair hairstyle haircut colour color dye beard stubble goatee brows lashes wig tourist trap buzz cut mullet faux hawk', {tab: 'wardrobe', wd: 'barber'}],
     ['Story hairstyles', [W_EDIT, W_WD, 'Tools & hair'], 'hair hairstyle chapter 2 braid ponytail lucia', {tab: 'wardrobe', wd: 'tools', find: 'Story hairstyles'}],
     ['Fix Lucia’s look after a story hairstyle', [W_EDIT, W_WD, 'Tools & hair'], 'piercings look fix', {tab: 'wardrobe', wd: 'tools', find: 'Fix Lucia’s look after a story hairstyle'}],
     ['Equip item by hash', [W_EDIT, W_WD, 'Tools & hair'], 'hash code equip 0x', {tab: 'wardrobe', wd: 'tools', find: 'Equip item by hash'}],
@@ -15674,6 +15809,7 @@
       .concat(rmReview(d.removeItems), rcReview(d.removeClothes, s.file))
       .concat(shReview(d.storyHair, s.file))
       .concat(ttReview(d.tattoos, s.file))
+      .concat(bbReview(d.barber, s.file))
       .concat((d.fixInventory || []).map(k => { const R = S.items[s.file]?.invRepair?.characters?.find(x => x.key === k);
         return {label: k === 'lucia' ? 'Inventory fixed (Lucia)' : 'Inventory fixed (Jason)', value: '', newValue: R?.changes ? R.changes.rows + R.changes.items + (R.changes.orphans || 0) + (R.changes.reparented || 0) : 'yes'}; }))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.garments ? [{label: 'Owned garments shown in the wardrobe', value: '', newValue: S.items[s.file].variantStates.garments}] : []);
@@ -16407,13 +16543,20 @@
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
+    if (a === 'bb-src' || a === 'bb-more') {     // the Barber: where the hairstyles come from, and the next page of them
+      if (a === 'bb-src') { S.wd.bbSrc = ['all', 'barber', 'story'].includes(b.dataset.src) ? b.dataset.src : 'all'; S.wd.bbLimit = BB_PAGE; }
+      else S.wd.bbLimit = (S.wd.bbLimit || BB_PAGE) + BB_PAGE;
+      wdRender(true);
+      $(a === 'bb-src' ? `[data-act="bb-src"][data-src="${CSS.escape(S.wd.bbSrc)}"]` : '[data-act="bb-more"]')?.focus({preventScroll: true});
+      return;
+    }
     if (a.startsWith('wd-')) {                  // Wardrobe and gear
       const s = slotOf(S.slot), W = S.wd, d = draftOf(S.slot);
       if (!s || !WDX) return;
       if (a === 'wd-who') { W.who = b.dataset.who; W.limit = WD_PAGE; W.q = ''; W.partKind = ''; wdRender(true); return; }
       if (a === 'wd-sub') {
         const sub = b.dataset.sub;
-        if (['clothing', 'weapons', 'outfits', 'editor', 'tools'].includes(sub)) {
+        if (['clothing', 'weapons', 'outfits', 'editor', 'barber', 'tools'].includes(sub)) {
           W.sub = sub; W.limit = WD_PAGE; wdRender(true); $(`#wd-tab-${sub}`)?.focus({preventScroll: true});
         }
         return;
@@ -16879,7 +17022,7 @@
     if (running()) { saveRefused('busy', STAGE[S.state.job.stage] || S.state.job.stage || ''); return false; }
     S.saveAsk = null;
     const d = draftList(draftOf(s.file));
-    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.removeItems?.remove?.length && !d.removeClothing && !d.fixVariants && !d.fixInventory && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor && !d.storyHair && !ttCount(d.tattoos);
+    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.removeItems?.remove?.length && !d.removeClothing && !d.fixVariants && !d.fixInventory && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor && !d.storyHair && !ttCount(d.tattoos) && !bbCount(d.barber);
     if (none && !s.modified) { saveRefused('no_change'); return false; }          // was a silent return
     if (none) {                                // this save's original only: the other saves keep their edits, saved or not
       S.saving = null; S.saveAsk = {file: s.file, kind: 'restore'}; renderPending(); return false;
@@ -16983,6 +17126,12 @@
       clearTimeout(oeTimer);
       oeTimer = setTimeout(() => { EQ.q = el.value; const pos = el.selectionStart; wdRender(true);
         const n = $('[data-eq-q]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
+      return;
+    }
+    if (el.dataset?.bbQ !== undefined) {             // the Barber's hairstyle search
+      clearTimeout(oeTimer);
+      oeTimer = setTimeout(() => { S.wd.bbQ = el.value; S.wd.bbLimit = BB_PAGE; const pos = el.selectionStart; wdRender(true);
+        const n = $('[data-bb-q]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
       return;
     }
     if (el.dataset?.rcQ !== undefined) {             // Remove owned clothing's search
@@ -17177,6 +17326,7 @@
       const m = $('#tt-items'), s = slotOf(S.slot);
       if (m && s) m.innerHTML = ttList(s, S.wd.who);
     }
+    if (el.dataset.bb !== undefined && el.type === 'radio') onBarber(el);   // the Barber
     if (el.dataset.gunsExp !== undefined) {        // the Guns tab's Experimental switch (this browser): adding guns
       gunsExpSet(el.checked);
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
