@@ -5856,7 +5856,6 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "它在 ScooterBrothers 中以该公路车辆的名字显示。请在室外开阔处呼叫。不要打开它所停车库的门：可能会爆炸。",
 "Called as {0}": "以 {0} 呼叫",
 "ScooterBrothers lists it under this name.": "ScooterBrothers 以这个名字列出它。",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "只有飞行器能用 ScooterBrothers 呼叫，并且只能占用公路车辆的位置。没有写入任何内容。",
 "To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "要同时穿两件下装(比如网袜外穿短裙),请复制这件衣物的代码,然后使用“按代码添加衣物”。",
 "Copy its code and open Add piece by code": "复制代码并打开“按代码添加衣物”",
 "Code copied. Press Add to wear both.": "代码已复制。点“添加”即可两件都穿上。",
@@ -5890,5 +5889,6 @@
 "tested on a PS5": "已在 PS5 上测试",
 "The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-{0} and the Cursed Knife, for one character at a time. Each goes under its gun and is put in use in place of the finish that character had on that gun. A character without the gun gets the gun too. Finishes you already have are never removed.": "游戏因任务、秘密和收集品发放的奖励和前囚犯涂装，例如 Little Friend W-{0} 和 Cursed Knife，每次给一个角色添加。每件都放在对应的枪下，并替换该角色在那把枪上原来使用的涂装。没有这把枪的角色也会获得这把枪。你已有的涂装永远不会被移除。",
 "Marked tested on a PS5: it showed up in the game after Save Garage added it. The others aren’t tested on a PS5 yet. Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "标记为已在 PS5 上测试：Save Garage 添加后它在游戏中出现了。其他的尚未在 PS5 上测试。标记为版本内容：游戏可能只在附带它的版本中承认它。标记为未在游戏存档中见过：目前只有编辑过的存档出现过它。",
-"Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "感谢 vyriith，他的 PS5 测试表明，传奇武器在作为使用中的涂装时会出现。"
+"Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "感谢 vyriith，他的 PS5 测试表明，传奇武器在作为使用中的涂装时会出现。",
+"Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "只有飞行器、军用载具或游戏不放进车库的其他载具能用 ScooterBrothers 呼叫，并且只能占用公路车辆的位置。没有写入任何内容。"
 }

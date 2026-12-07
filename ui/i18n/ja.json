@@ -5853,7 +5853,6 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "ScooterBrothersには車の名前で表示されます。屋外の開けた場所で呼び出してください。駐車しているガレージの扉は開けないでください。爆発することがあります。",
 "Called as {0}": "{0}として呼び出し",
 "ScooterBrothers lists it under this name.": "ScooterBrothersではこの名前で表示されます。",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothersで呼び出せるのは航空機だけで、車の枠を使う場合に限ります。何も書き込まれていません。",
 "To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "ボトムスを2つ重ねて着るには(網タイツの上にスカートなど)、アイテムのコードをコピーしてから「コードでアイテムを追加」を使ってください。",
 "Copy its code and open Add piece by code": "コードをコピーして「コードでアイテムを追加」を開く",
 "Code copied. Press Add to wear both.": "コードをコピーしました。「追加」を押すと両方を着られます。",
@@ -5887,5 +5886,6 @@
 "tested on a PS5": "PS5でテスト済み",
 "The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-{0} and the Cursed Knife, for one character at a time. Each goes under its gun and is put in use in place of the finish that character had on that gun. A character without the gun gets the gun too. Finishes you already have are never removed.": "ゲームが仕事、秘密、収集品で与える報酬と元受刑者の仕上げ（Little Friend W-{0}やCursed Knifeなど）を、1人のキャラクターずつ追加します。それぞれ武器の下に入り、そのキャラクターがその武器に付けていた仕上げの代わりに使われます。武器を持っていないキャラクターには武器も追加されます。すでに持っている仕上げが削除されることはありません。",
 "Marked tested on a PS5: it showed up in the game after Save Garage added it. The others aren’t tested on a PS5 yet. Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "PS5でテスト済みの印：Save Garageが追加した後、ゲームに表示されました。その他はまだPS5でテストされていません。エディションの印: ゲームはそれが付属するエディションでしか認めない可能性があります。ゲームのセーブでは未確認の印: これまで編集済みのセーブでしか確認されていません。",
-"Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "伝説の武器は使用中の仕上げにすると表示されることをPS5のテストで示してくれたvyriithに感謝します。"
+"Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "伝説の武器は使用中の仕上げにすると表示されることをPS5のテストで示してくれたvyriithに感謝します。",
+"Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothersで呼び出せるのは航空機、軍用車両、その他ゲームがガレージに置かない車両だけで、車の枠を使う場合に限ります。何も書き込まれていません。"
 }

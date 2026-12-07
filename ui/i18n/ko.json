@@ -5853,7 +5853,6 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "ScooterBrothers에는 도로 차량의 이름으로 표시됩니다. 밖의 트인 곳에서 호출하세요. 주차된 차고의 문은 열지 마세요. 폭발할 수 있습니다.",
 "Called as {0}": "{0}(으)로 호출",
 "ScooterBrothers lists it under this name.": "ScooterBrothers에서는 이 이름으로 표시됩니다.",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothers로는 항공기만, 그것도 도로 차량의 슬롯으로만 호출할 수 있습니다. 아무것도 기록되지 않았습니다.",
 "To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "하의 두 개를 함께 입으려면(망사 스타킹 위에 치마 등) 아이템 코드를 복사한 다음 ‘코드로 아이템 추가’를 사용하세요.",
 "Copy its code and open Add piece by code": "코드 복사 후 ‘코드로 아이템 추가’ 열기",
 "Code copied. Press Add to wear both.": "코드를 복사했어요. 추가를 누르면 둘 다 입어요.",
@@ -5887,5 +5886,6 @@
 "tested on a PS5": "PS5에서 테스트됨",
 "The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-{0} and the Cursed Knife, for one character at a time. Each goes under its gun and is put in use in place of the finish that character had on that gun. A character without the gun gets the gun too. Finishes you already have are never removed.": "게임이 임무, 비밀, 수집품으로 주는 보상 및 전과자 마감(Little Friend W-{0}, Cursed Knife 등)을 캐릭터 한 명씩 추가해요. 각각 해당 총 아래에 들어가고, 그 캐릭터가 그 총에 쓰던 마감 대신 사용돼요. 총이 없는 캐릭터는 총도 함께 받아요. 이미 가진 마감은 절대 제거되지 않아요.",
 "Marked tested on a PS5: it showed up in the game after Save Garage added it. The others aren’t tested on a PS5 yet. Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.": "PS5에서 테스트됨 표시: Save Garage가 추가한 뒤 게임에 나타났어요. 나머지는 아직 PS5에서 테스트되지 않았어요. 에디션 표시: 게임이 해당 에디션에서만 인정할 수 있어요. 게임 세이브에서 본 적 없음 표시: 지금까지 편집된 세이브에서만 나왔어요.",
-"Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "전설 무기는 사용 중인 마감일 때 나타난다는 것을 PS5 테스트로 보여 준 vyriith에게 감사드려요."
+"Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "전설 무기는 사용 중인 마감일 때 나타난다는 것을 PS5 테스트로 보여 준 vyriith에게 감사드려요.",
+"Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothers로는 항공기, 군용 차량 또는 게임이 차고에 두지 않는 기타 차량만, 그것도 도로 차량의 슬롯으로만 호출할 수 있습니다. 아무것도 기록되지 않았습니다."
 }

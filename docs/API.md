@@ -1515,10 +1515,19 @@ ScooterBrothers lists and delivers the car under the road car's name and spawns 
 a P-996 LAZER in a Banshee's slot showed as "Banshee" and, called outside in an open area, a flyable P-996 LAZER came.
 Don't open the garage door where it is parked: it clips and can explode. It needs `"experimental": true` (an aircraft
 without it is refused `model_not_garageable`, as before), always takes the aircraft's record (`no_donor` when it has
-none; `"record": "none"` is `bad_request`), and `bad_slot_model` refuses a `slotModel` that isn't a road car, or one on an add that isn't an aircraft
+none; `"record": "none"` is `bad_request`), and `bad_slot_model` refuses a `slotModel` that isn't a road car, or one on an add that isn't callable
 or is an edition car, police look or standout. Unlike a plain add without a spot, it isn't skipped when the save has the
 model already; the same add into the same spot changes nothing. `read()` shows the car as `modded`, with `slotModel` the
 road car's label; its log line has `slotModel` (8 hex) and `experimental: true`.
+
+Since 1.53.1 the same works for every plain vehicle the garage refuses as not garageable, not only aircraft: the tester
+reported it working with all the helicopters, military vehicles and tanks. `callable` in `catalogue` is true for an
+aircraft or a `garage_unseen` model (military vehicles and the Rhino Tank, emergency, service, industrial and off-road
+vehicles, trucks, boats, trailers, the Special vehicles) that has a record; not for a train, an edition car or the
+held-back CR5013. Of the 334 models, 111 are callable: 14 aircraft, 6 military (the Buzzard, Cargobob, Valkyrie, P-996
+LAZER, Rhino Tank and '92 Patriot), 26 boats, 25 trailers and 40 other land vehicles. The APC, Ridgway and the aircraft
+without a record (the Mallard, DZY and others) aren't. Only aircraft, helicopters, military vehicles and tanks have
+been reported working on a console.
 
 **Game configuration looks** (1.52.0, not tested on a PS5). The game's own configurations of a car that carry a part
 the Mod shop can't fit, added exactly as a standout is (`"standout": "<key>"`, the same checks and errors): the '88
@@ -1757,8 +1766,8 @@ its record names the model's own spec with the patrol car's police parts), `trac
 `properties` (all 39: `id`, `kind`, `label`, `name`, `owned`, `layoutOk`, `experimental`, `layout`, `garages`, `catalog`
 (the unlock state), `counted`, `sold`, `storyGiven`), `catalogue` (all 334: `model`, `name`, `label`, `class`, `tag`,
 `seen`, `trunk`, `edition`, `reason`, `owned` (less the held-back CR5013), `donor` with `source`, `words`, `bytes`, `upgrades` and `note`,
-`noRecord` (added on its own it would have no record, so only with `experimental`), `editionCar`, `callable` and
-`slotCar` (Aircraft called with ScooterBrothers above)), `slotDefault`, `editionCars`
+`noRecord` (added on its own it would have no record, so only with `experimental`), `editionCar`, `callable` (an
+aircraft or other not-garageable vehicle with a record) and `slotCar` (Aircraft called with ScooterBrothers above)), `slotDefault`, `editionCars`
 (each with `experimental`: added only with `experimental`, the GTA+ Elegy; and `garageOnly`: its one-spot edition
 garage holds only that car, the Dominator Buggy and the '55 Stanier), `tracker` (Tracker removal above), `propertiesOwned` (`value`, the game's `rule` and whether they agree), `items`, `itemsFree`,
 `itemLimit`, `itemReserve`, `itemMax`, `maxVehicles`, `size`, `autosaveMax`, `upgrades` and `trunks` (`supported` and
