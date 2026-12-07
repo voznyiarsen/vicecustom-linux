@@ -899,6 +899,14 @@ class Garlic:
     # (failed, or its request got no answer: then RETRY_AFTER seconds later), and never once HEDGE_LAST seconds have gone,
     # when its keys couldn't come in time. Before 1.37.2 a second request went out at 7 s and a third at 14 s, queued or not.
     HEDGES, HEDGE_AFTER, HEDGE_LAST, RETRY_AFTER = 2, 7, 20, 3
+    # A request or a status check that GarlicSaves doesn't answer at all (the connection opens and nothing comes back)
+    # is another matter. It used to be waited on for 30 s, which is as long as the PS5 waits for its keys, so one silent
+    # request lost the whole try: "could not reach GarlicSaves (no keys after 30 s, 1 request)" and NW-102254-4 on the
+    # PS5, while the next request would have had keys in a second. Now a key request or check is given up after ANSWER
+    # seconds, and a request that got no answer is sent again RESEND_AFTER seconds later. Up to SILENT such requests
+    # don't count towards HEDGES: nothing shows they ever reached the queue. An HTTP error (5xx) is an answer: it counts
+    # and waits RETRY_AFTER, as before.
+    ANSWER, RESEND_AFTER, SILENT = 5, 0.5, 4
     POLL = 1.0                  # seconds between two status checks of one request (GarlicTransfer checks every second)
     TICK = 0.25                 # seconds between two looks at how the requests are doing
     DERIVE_LIMIT = 42           # seconds a derivation goes on at most, while its asker still waits (the pairing can)
@@ -906,13 +914,14 @@ class Garlic:
 
     def derive(self, client_hex, server_hex, timeout=None, on_request=None, on_status=None, wanted=None):
         """The transfer keys for one connection: a ppr_derive job on GarlicSaves, and at most one more when the first is
-        slow on its worker or ends without keys (see HEDGES above). Gives up after `timeout` seconds in all (DERIVE_LIMIT),
+        slow on its worker or ends without keys (see HEDGES above). A request GarlicSaves doesn't answer at all is given
+        up after ANSWER seconds and sent again, up to SILENT times, without counting as one of those two. Gives up after `timeout` seconds in all (DERIVE_LIMIT),
         or as soon as wanted() says nobody waits for the keys any more (the transfer code stopped waiting): then no
         request goes on asking. A status check that gets no answer doesn't end its request: the job goes on at GarlicSaves,
         so it is asked about again. Once a request is refused no other goes out, and while a rate limit is known
         (limited()) none does; the refusal is raised once no other request is waited on.
         on_request() is called as each request goes out. on_status(n, status, retry_after) is told what became of
-        request n (0, 1): each job status seen ('queued', 'running', 'done', 'failed'), 'network' when a request or a
+        request n (0, 1, ...): each job status seen ('queued', 'running', 'done', 'failed'), 'network' when a request or a
         check got no usable answer, or the refusal's reason ('rate_limited' with the seconds GarlicSaves asked to wait or
         None, 'key_disabled', 'bad_request'). Without a worker key it raises NotSignedIn and sends nothing."""
         if not self.key:
@@ -941,12 +950,19 @@ class Garlic:
 
         def check(args):
             # a check doesn't outlast the derivation by much: curl's limit is the time left plus a little (at most 20 s)
-            return self._json(args, timeout=min(30, max(11, deadline - time.monotonic() + 10)))
+            # and never more than ANSWER seconds: a check that gets no answer is asked again at the next POLL
+            return self._json(args, timeout=min(self.ANSWER + 10, max(11, deadline - time.monotonic() + 10)))
 
         def one(n):
             try:
-                j = self._json(['-X', 'POST', self.server + '/api/v1/jobs', '-F', 'operation=ppr_derive',
-                                '-F', 'client_value=' + client_hex, '-F', 'server_value=' + server_hex], timeout=40)
+                try:
+                    j = self._json(['-X', 'POST', self.server + '/api/v1/jobs', '-F', 'operation=ppr_derive',
+                                    '-F', 'client_value=' + client_hex, '-F', 'server_value=' + server_hex],
+                                   timeout=self.ANSWER + 10)
+                except NetworkError:            # no answer at all: another may go out in its place (see ANSWER above)
+                    with lock:
+                        reqs[n]['silent'] = True
+                    raise
                 jid = j['job_id']
                 tell(n, j.get('status') if j.get('status') in self.STATUSES else 'queued')
                 while not stop.wait(self.POLL):
@@ -989,7 +1005,7 @@ class Garlic:
             with lock:
                 n = len(reqs)
                 now = time.monotonic()
-                reqs.append({'sent': now, 'status': None, 'since': now, 'running': None, 'over': None})
+                reqs.append({'sent': now, 'status': None, 'since': now, 'running': None, 'over': None, 'silent': False})
             if on_request:
                 on_request()
             threading.Thread(target=one, args=(n,), daemon=True).start()
@@ -997,12 +1013,14 @@ class Garlic:
         def another(now):
             """'now' when a second request should go out now (see HEDGES above), 'later' while one still may, else None."""
             with lock:
-                if (len(reqs) >= self.HEDGES or now - start > self.HEDGE_LAST or 'refused' in result or 'v' in result
-                        or self.limited()):
+                silent = sum(1 for r in reqs if r['silent'])
+                if (len(reqs) - min(silent, self.SILENT) >= self.HEDGES or now - start > self.HEDGE_LAST
+                        or 'refused' in result or 'v' in result or self.limited()):
                     return None
                 last = reqs[-1]
                 if last['over']:                # ended without keys (failed, or no answer to the request itself)
-                    return 'now' if now - last['over'] >= self.RETRY_AFTER else 'later'
+                    wait = self.RESEND_AFTER if last['silent'] else self.RETRY_AFTER
+                    return 'now' if now - last['over'] >= wait else 'later'
                 return 'now' if last['running'] is not None and now - last['running'] >= self.HEDGE_AFTER else 'later'
         send()
         try:
