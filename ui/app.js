@@ -800,7 +800,7 @@
     garage: {}, ga: {q: '', cls: '', seen: false, view: 'grid', limit: 60, exp: null, target: null, replaceFor: null, moveFor: '', open: {},
                      sub: 'mine', mineQ: '', garageKey: '', looseFilter: '', propFilter: 'all',
                      pol: {group: '', sel: null, want: false, tier: null, lights: false, cfg: {}, paint: {}, garage: '', spot: '', owner: ''},
-                     ge: {sel: '', want: false, tier: null, cfg: {}, paint: {}, look: {}, tint: {}}},
+                     ge: {sel: '', want: false, tier: null, cfg: {}, paint: {}, look: {}, tint: {}, wt: {}}},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
     restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}, sideFrom: null, stall: null,
     ipv4: (() => { try { return localStorage.getItem(IPV4_KEY) === '1'; } catch { return false; } })(),
@@ -9816,7 +9816,7 @@
     }).join('');
     return `<div class="ga-mod-sec"><div class="ga-mod-sec-head"><span class="ga-mod-sec-title" id="ga-up-${k}-lbl">Performance upgrades</span>${headAct}</div>
       <div class="ga-mod-grid" role="group" aria-labelledby="ga-up-${k}-lbl">${tiles}</div>
-      <p class="ga-mod-note">Confirmed on a PS5. Engine stages, brakes, exhausts and visual parts aren’t editable yet.</p></div>`;
+      <p class="ga-mod-note">Confirmed on a PS5. Engine stages, other transmission levels, KERS and visual parts are in the Mod shop: experimental, not tested on a PS5.</p></div>`;
   }
   // the lights and siren of a parked police car (Customize) or of a police car being added (Mod shop): garage.py LIGHTS AND
   // SIREN. The roof light bar (pull request #132 by NexusRisen), and since 1.54.0 the game's police liveries by department,
@@ -10052,7 +10052,7 @@
         · <span>${esc(`Spot ${to.index + 1}`)}</span></span><span class="ga-target-acts"><button class="btn small quiet" data-act="ga-sub" data-sub="mine">Your garages</button><button class="btn small quiet" data-act="ga-target-clear">First free spot</button></span></div>` : '';
     return `<div class="group ga-add"><div class="section-head"><h3>Add a car</h3>${riskTag('caution')}
         <p>Puts a car in a free spot, as the game parks one. Where a save holds a record of the model’s look and parts, the car comes with it. A car added with a record was tested on a PS5: the game delivered it when asked. Without one, the game has to make the record when the car first comes out, which a PS5 test still has to show.</p>
-        <p>Turbo, transmission and nitrous can be added to parked cars under Your garages, tested on a PS5. Cars you add here and engine stages can’t take them yet.</p></div>
+        <p>Turbo, transmission and nitrous can be added to parked cars under Your garages, tested on a PS5. In the Mod shop, parked cars and cars you add here can also take engine stages, transmission levels and boost: experimental, not tested on a PS5.</p></div>
       ${expOn
         ? `<div class="callout danger">${esc('With Experimental on, the picker also lists vehicles the game keeps no story-mode way to own: aircraft, boats, construction machines, military and emergency vehicles. A car added from one has no wheels until the game rebuilds it, which it can’t do for these, and adding one can make GTA VI refuse to load the save. Save Garage keeps a backup, but add one at a time and load the game to check before you rely on it.')}</div>`
         : unseenHeld ? ga3Problem(esc('Some vehicles aren’t shown: aircraft, boats, trains, military and emergency vehicles, and other kinds never kept in a game garage. The game has no story-mode way to own them, so a car added from one spawns with no wheels and can stop the save loading.'), esc(T('To add one anyway, turn on Experimental at the top of this tab.')), ga3ExpBtn()) : ''}
@@ -10768,7 +10768,7 @@
   // can take come from the engine (the game's own mod slots of the model, one part per slot; read()["mods"] for the
   // save's cars, /api/garage/mods for a model being added); what they look like comes from the assets (garage3d.js).
   // Paint is shown only: it isn't written. Writing mods and liveries is EXPERIMENTAL and not tested on a PS5.
-  const GE = {viewer: null, el: null, key: '', fail: '', busy: false, ctl: null, msg: '', err: false, cat: {}, catWait: {}};
+  const GE = {viewer: null, el: null, key: '', fail: '', busy: false, ctl: null, msg: '', err: false, cat: {}, catWait: {}, names: {}, groups: {}};
   const GE_SLOT = {bumper_f: 'Front bumper', bumper_r: 'Rear bumper', spoiler: 'Spoiler', bonnet: 'Hood', exhaust: 'Exhaust',
     skirts: 'Side skirts', splitter: 'Splitter', grille: 'Grille', roof: 'Roof', roof_attachments: 'Roof rack', aerials: 'Aerials',
     intakes: 'Intakes', body_kit: 'Body kit', bonnet_catches: 'Hood catches', chassis: 'Chassis', rims: 'Wheels', livery: 'Livery',
@@ -10814,9 +10814,34 @@
     if (GE.cat[model]) return GE.cat[model];
     if (!GE.catWait[model]) {
       GE.catWait[model] = true;
-      api(`/api/garage/mods?model=${encodeURIComponent(model)}`).then(r => { GE.cat[model] = r?.models?.[model] || []; geRefresh(); }).catch(() => { GE.cat[model] = []; geRefresh(); });
+      api(`/api/garage/mods?model=${encodeURIComponent(model)}`).then(r => {
+        GE.cat[model] = r?.models?.[model] || [];
+        Object.assign(GE.names, r?.names || {}); Object.assign(GE.groups, r?.groups || {});
+        geRefresh();
+      }).catch(() => { GE.cat[model] = []; geRefresh(); });
     }
     return null;
+  }
+  // 1.55.0: an option's name as the game gives it (garagemods NAMES, display only, never translated), and a rim's wheel
+  // type (GROUPS); from the save's catalogue, else from what /api/garage/mods gave
+  const geName = (file, p) => S.garage[file]?.mods?.names?.[p] ?? GE.names[p] ?? null;
+  const geGroup = (file, p) => S.garage[file]?.mods?.groups?.[p] ?? GE.groups[p] ?? null;
+  // the wheel types the page shows (a rim's type is rim_<type>_<NNN>): the universal rims are Standard, the bike rims by kind
+  const GE_WHEEL_TYPES = [['highend', 'High end'], ['street', 'Street'], ['race', 'Race'], ['muscle', 'Muscle'], ['lowrider', 'Lowrider'],
+    ['donk', 'Donk'], ['hotrod', 'Hot rod'], ['offroad', 'Off-road'], ['retro', 'Retro'], ['uni', 'Standard'], ['motorbike_sports', 'Sports bike'],
+    ['motorbike_street', 'Street bike'], ['motorbike_custom', 'Custom bike'], ['motorbike_classic', 'Classic bike'], ['motorbike_offroad', 'Off-road bike'],
+    ['motorbike_scooter', 'Scooter'], ['serv911', 'Police'], ['industrial', 'Industrial rims'], ['quad', 'Quad'], ['misc', 'Other']];
+  const geWheelType = g => g == null ? '' : g.startsWith('uni_') ? 'uni' : g;
+  // a slot's options in the order the page lists them, each with its label: the game's name (a second one of the same
+  // name numbered), else "Option N"; named ones first, by name with numbers in order ("Sizing: 2" before "Sizing: 10")
+  function geOptions(file, sl) {
+    const seen = {}, coll = new Intl.Collator('en', {numeric: true, sensitivity: 'base'});
+    const out = (sl.options || []).map((p, i) => {
+      const n = geName(file, p);
+      if (n) seen[n] = (seen[n] || 0) + 1;
+      return {p, i, name: n ? (seen[n] > 1 ? `${n} (${seen[n]})` : n) : null, type: geWheelType(geGroup(file, p))};
+    });
+    return out.sort((a, b) => (!a.name - !b.name) || (a.name && coll.compare(a.name, b.name)) || a.i - b.i);
   }
   // a car's picks: for a parked car the draft's (written) on top of its record; for a pick its add's mods
   function gePicks(file, car) {
@@ -10855,11 +10880,17 @@
   const GE_ICON = {livery: 'sparkles', rims: 'gauge', tyres: 'gauge', exhaust: 'wrench', bonnet: 'car', roof: 'car', roof_attachments: 'car'};
   const GE_TINTS = ['Stock', 'Light smoke', 'Dark smoke', 'Limo', 'Pure black'];
   // the Mod shop's part groups (1.53.0): [key, name, the slots in it, icon]
-  const GE_GROUPS = [['wheels', 'Wheels', ['rims', 'tyres'], 'gauge'],
+  const GE_GROUPS = [['wheels', 'Wheels', ['rims', 'wheel_rim_size', 'tyres', 'respray_wheel_brake_caliper'], 'gauge'],
     ['front', 'Front and back', ['bumper_f', 'bumper_r', 'splitter', 'diffuser', 'grille', 'spoiler'], 'car'],
     ['sides', 'Sides and body', ['skirts', 'wing_l', 'wing_r', 'mirrors', 'body_kit', 'chassis'], 'car'],
     ['top', 'Hood and roof', ['bonnet', 'bonnet_catches', 'intakes', 'roof', 'roof_attachments', 'aerials'], 'car'],
-    ['rear', 'Exhaust and truck bed', ['exhaust', 'truckbed_accessories'], 'wrench']];
+    ['rear', 'Exhaust and truck bed', ['exhaust', 'truckbed_accessories', 'respray_ext_bedliner'], 'wrench'],
+    // 1.55.0 (garage.py MODS 1.55.0 SLOTS; experimental, not tested on a PS5)
+    ['finish', 'Part finishes', ['respray_ext_bumper_f', 'respray_ext_bumper_r', 'respray_ext_bonnet', 'respray_ext_mirrors', 'respray_ext_trim1',
+      'respray_ext_roof', 'respray_ext_spoiler_body', 'respray_eng_exh_tips', 'respray_int_stitching'], 'palette'],
+    ['lights', 'Lights and flames', ['light_tint_front', 'exhaust_vfx'], 'sparkles'],
+    ['plate', 'Plate parts', ['plate_front_rear', 'plate_base', 'plate_position'], 'tag'],
+    ['perf', 'Engine and drivetrain', ['engine', 'transmission', 'boost'], 'gauge']];
   function geEditor(s, plan) {
     const G = S.garage[s.file], E = S.ga.ge, cars = geCars(s, plan), expOn = gaExpOn(s.file), X = gaIndex(G);
     const head = `<div class="section-head"><h3>Mod shop</h3>${riskTag('experimental')}
@@ -10894,29 +10925,52 @@
     // a slot's row: its icon, its name, the part picked (Stock first); a part with no 3D model says so
     // a slot's row: its icon, its name, the part picked (Stock first); a part with no 3D model says so. 1.53.0: what the
     // car has now and what it will have, by name (Stock, Option 3); the part's hash only under Show details
-    const partName = (sl, p) => p == null || p === '' ? T('Stock') : (sl.options || []).includes(p) ? T(`Option ${(sl.options || []).indexOf(p) + 1}`) : T('A part not in the list');
+    const partName = (sl, p) => {
+      if (p == null || p === '') return T('Stock');
+      const o = geOptions(s.file, sl).find(x => x.p === p);
+      return o ? o.name || T(`Option ${o.i + 1}`) : T('A part not in the list');
+    };
     const nowOf = sl => car.kind === 'car' ? car.v.mods?.slots?.[sl.slot]?.part ?? null : null;
-    const slotRow = sl => {
+    const slotRow = (sl, groupNew = false) => {
       const cur = Object.prototype.hasOwnProperty.call(picks, sl.slot) ? picks[sl.slot] : (car.kind === 'car' ? car.v.mods?.slots?.[sl.slot]?.part ?? null : null);
       const locked = car.kind === 'car' && car.v.mods?.slots?.[sl.slot]?.locked;
-      const opts = (sl.options || []).map((p, i) => {
-        const no3d = src.gv && G3D_MOD_SYNC && !G3D_MOD_SYNC.hasModel(src.gv, p);
-        return `<option value="${esc(p)}"${p === cur ? ' selected' : ''}>${esc(T(`Option ${i + 1}`))}${(sl.stock || []).includes(p) ? esc(` · ${T('Stock')}`) : ''}${no3d ? esc(` · ${T(car.kind === 'model' ? 'No 3D model yet' : 'No 3D model yet: it will still be fitted')}`) : ''}</option>`;
-      }).join('');
+      // 1.55.0: the game's names; a slot with no 3D part of its own (a finish, a size, an engine stage) says nothing of
+      // 3D models; rims by wheel type, with a filter (the shop's shared rims are hundreds)
+      const all = geOptions(s.file, sl), typed = all.some(o => o.type);
+      const wt = typed ? (E.wt || {})[car.id + ':' + sl.slot] || '' : '';
+      // a slot most of whose parts have no 3D model (the shop's shared rims) says so once, under its list
+      const lacks = o => sl.model3d !== false && src.gv && G3D_MOD_SYNC && !G3D_MOD_SYNC.hasModel(src.gv, o.p);
+      const mostLack = all.length > 8 && all.filter(lacks).length * 2 > all.length;
+      const one = o => {
+        const no3d = !mostLack && lacks(o);
+        return `<option value="${esc(o.p)}"${o.p === cur ? ' selected' : ''}>${esc(o.name || T(`Option ${o.i + 1}`))}${(sl.stock || []).includes(o.p) ? esc(` · ${T('Stock')}`) : ''}${no3d ? esc(` · ${T(car.kind === 'model' ? 'No 3D model yet' : 'No 3D model yet: it will still be fitted')}`) : ''}</option>`;
+      };
+      const shown = wt ? all.filter(o => o.type === wt || o.p === cur || (sl.stock || []).includes(o.p)) : all;
+      const types = typed ? GE_WHEEL_TYPES.filter(([k]) => all.some(o => o.type === k)) : [];
+      const opts = typed && !wt
+        ? [...shown.filter(o => !o.type).map(one), ...types.map(([k, name]) => `<optgroup label="${esc(T(name))}">${shown.filter(o => o.type === k).map(one).join('')}</optgroup>`)].join('')
+        : shown.map(one).join('');
       const id = `ge-sl-${esc(sl.slot)}`, changed = Object.prototype.hasOwnProperty.call(picks, sl.slot);
-      const diff = changed && car.kind !== 'model' ? `<p class="ga3-slot-diff"><span class="ga3-was">${esc(partName(sl, nowOf(sl)))}</span><span class="vh"> becomes </span>${ic('arrow-right', true)}<span class="ga3-now">${esc(partName(sl, picks[sl.slot]))}</span></p>` : '';
-      return `<div class="ge-slot${changed ? ' is-changed' : ''}"><label for="${id}">${ic(GE_ICON[sl.slot] || 'wrench')}<span>${esc(T(geSlotLabel(sl)))}</span></label>
-        <select id="${id}" data-ge-slot="${esc(sl.slot)}" ${(live || car.kind === 'model') && !locked ? '' : 'disabled'}>
+      const diff = changed && car.kind !== 'model' ? `<p class="ga3-slot-diff"><span class="ga3-was" data-no-i18n>${esc(partName(sl, nowOf(sl)))}</span><span class="vh"> becomes </span>${ic('arrow-right', true)}<span class="ga3-now" data-no-i18n>${esc(partName(sl, picks[sl.slot]))}</span></p>` : '';
+      const filter = types.length > 1 ? `<label class="ge-wt" for="${id}-wt"><span>${esc(T('Wheel type'))}</span>
+        <select id="${id}-wt" data-ge-sel="wt" data-ge-wt-slot="${esc(sl.slot)}"><option value="">${esc(T('All wheel types'))}</option>${types.map(([k, name]) => `<option value="${esc(k)}"${k === wt ? ' selected' : ''}>${esc(T(name))}</option>`).join('')}</select></label>` : '';
+      const fresh = sl.new && !groupNew ? `<span class="ga-flag ge-new">${esc(T('New, not tested on a PS5'))}</span>` : '';
+      return `<div class="ge-slot${changed ? ' is-changed' : ''}"><label for="${id}">${ic(GE_ICON[sl.slot] || 'wrench')}<span>${esc(T(geSlotLabel(sl)))}</span></label>${fresh}
+        ${filter}<select id="${id}" data-ge-slot="${esc(sl.slot)}" ${(live || car.kind === 'model') && !locked ? '' : 'disabled'}>
           ${sl.nullable !== false ? `<option value=""${cur == null ? ' selected' : ''}>${esc(T('Stock'))}</option>` : ''}${opts}${cur != null && !(sl.options || []).includes(cur) ? `<option value="${esc(cur)}" selected>${esc(T('A part not in the list'))}</option>` : ''}</select>
+        ${mostLack ? `<p class="ge-fine">${esc(T(car.kind === 'model' ? 'Most of these have no 3D model yet, so the car is shown without them.' : 'Most of these have no 3D model yet, so the car is shown without them. They are still fitted when you save.'))}</p>` : ''}
         ${changed ? `<span class="ga-flag new">${car.kind === 'model' ? esc(T('Tried on')) : 'Will be changed'}</span>` : ''}${diff}</div>`;
     };
     const livery = (slots || []).filter(sl => sl.slot === 'livery'), parts = (slots || []).filter(sl => sl.slot !== 'livery');
     // the parts grouped by where they are on the car (1.53.0), each group with its own icon; a slot the list doesn't
     // know goes under Other parts
     const where = sl => GE_GROUPS.find(([, , list]) => list.includes(sl.slot))?.[0] || 'other';
+    const newNote = G.mods?.newNote || '';
     const partGroups = [...GE_GROUPS, ['other', 'Other parts', [], 'wrench']].map(([k, name, , icon]) => {
       const list = parts.filter(sl => where(sl) === k);
-      return list.length ? `<section class="ge-sec ga3-pgroup"><h5 class="ga3-pgroup-h">${ic(icon)}<span>${esc(T(name))}</span></h5><div class="ge-slots">${list.map(slotRow).join('')}</div></section>` : '';
+      // 1.55.0: a group of new slots only says once that they're new and not tested on a PS5
+      const allNew = list.length && list.every(sl => sl.new);
+      return list.length ? `<section class="ge-sec ga3-pgroup"><h5 class="ga3-pgroup-h">${ic(icon)}<span>${esc(T(name))}</span>${allNew ? ` ${riskTag('experimental')}` : ''}</h5>${allNew && newNote ? `<p class="ge-fine">${esc(T(newNote))}</p>` : ''}<div class="ge-slots">${list.map(sl => slotRow(sl, !!allNew)).join('')}</div></section>` : '';
     }).join('');
     // Show details: each slot's game name and the part hashes, for a bug report (never translated)
     const detailLines = (slots || []).map(sl => `${sl.slot}: ${nowOf(sl) ?? 'stock'}${Object.prototype.hasOwnProperty.call(picks, sl.slot) ? ` -> ${picks[sl.slot] ?? 'stock'}` : ''}`);
@@ -10965,7 +11019,7 @@
           ${why ? ga3Problem(esc(T(why)), fix ? esc(T(fix)) : '') : ''}
           <p class="ge-fine">One part per slot, from the game’s own parts for this model.</p>
           ${car.kind === 'add' && canWrite ? gaSirenCtl(s.file, null, car.key, car.a) : ''}
-          ${livery.length ? `<section class="ge-sec"><h4 class="ge-sec-h">${ic('sparkles')}Livery</h4><div class="ge-slots">${livery.map(slotRow).join('')}</div></section>` : ''}
+          ${livery.length ? `<section class="ge-sec"><h4 class="ge-sec-h">${ic('sparkles')}Livery</h4><div class="ge-slots">${livery.map(sl => slotRow(sl)).join('')}</div></section>` : ''}
           <section class="ge-sec"><h4 class="ge-sec-h">${ic('wrench')}Parts</h4>
             ${!slots ? '<p class="note">Looking up this car’s mod slots…</p>' : !parts.length ? '<p class="note">The game has no mod slots for this model.</p>' : partGroups}</section>
           ${sw.length ? `<section class="ge-sec"><h4 class="ge-sec-h" id="ge-paint-h">${ic('palette')}Paint <span class="ge-only">${esc(T('Shown only, not written'))}</span></h4><div role="radiogroup" aria-labelledby="ge-paint-h" class="gp-swatches">${sw.map((c, i) => `<button type="button" class="gp-sw ge-sw" role="radio" aria-checked="${c === paint}" tabindex="${c === paint || (!sw.includes(paint) && i === 0) ? 0 : -1}" data-act="ge-paint" data-rgb="${c}" style="--sw:${c}" aria-label="${esc(`${T('Paint colour')} ${c}`)}" title="${c}" ${dis}></button>`).join('')}</div></section>` : ''}
@@ -11110,6 +11164,7 @@
     if (!s) return;
     const d = el.dataset;
     if (d.geSel === 'car') { E.sel = el.value; E.want = E.want || gpAuto(); gaRender(); return; }
+    if (d.geSel === 'wt') { (E.wt ||= {})[E.sel + ':' + (d.geWtSlot || '')] = el.value; gaRender(); return; }   // the wheel type a rim list shows (1.55.0)
     if (d.geSel === 'cfg') { E.cfg[E.sel] = el.value; delete E.paint[E.sel]; }
     else if (d.geSel === 'pattern' && GE.viewer) { GE.viewer.setSirenPattern(el.value); geRefresh(); return; }
     else if (d.geSel === 'audio' && GE.viewer) { GE.viewer.setSirenAudio(el.value); geRefresh(); return; }
