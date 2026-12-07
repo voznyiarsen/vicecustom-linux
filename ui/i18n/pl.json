@@ -5979,5 +5979,17 @@
 "The 3D view is slow, or the page reloads when a 3D view opens": "Widok 3D działa wolno albo strona przeładowuje się, gdy otwiera się widok 3D",
 "Pick a lighter 3D quality. Simple shows the light models with smaller pictures and without the game’s room behind them, for phones and computers with little memory. Normal adds the room. High shows the high-detail models, which need a strong graphics card and plenty of memory, and loads only when you click Load the 3D view.": "Wybierz lżejszą jakość 3D. Prosta pokazuje lekkie modele z mniejszymi obrazami i bez pomieszczenia z gry w tle, dla telefonów i komputerów z małą ilością pamięci. Normalna dodaje pomieszczenie. Wysoka pokazuje modele o wysokiej szczegółowości, które potrzebują mocnej karty graficznej i dużo pamięci, i wczytuje się dopiero po kliknięciu Wczytaj widok 3D.",
 "Save Garage keeps your choice in this browser, and switches to Simple by itself when a 3D view runs out of memory. Edits you haven’t saved are kept before a 3D view loads: if the page reloads, it offers them back.": "Save Garage zapamiętuje twój wybór w tej przeglądarce i sam przełącza się na Prostą, gdy widokowi 3D zabraknie pamięci. Niezapisane zmiany są zachowywane, zanim wczyta się widok 3D: jeśli strona się przeładuje, zaproponuje je ponownie.",
-"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "Nie zostały zapisane przed zamknięciem Save Garage lub przeładowaniem strony. Zachowaj je, aby kontynuować tam, gdzie skończyłeś."
+"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "Nie zostały zapisane przed zamknięciem Save Garage lub przeładowaniem strony. Zachowaj je, aby kontynuować tam, gdzie skończyłeś.",
+"Lights and siren": "Światła i syrena",
+"Blue only": "Tylko niebieskie",
+"Siren sound part": "Część dźwięku syreny",
+"Its own police livery": "Własne malowanie policyjne",
+"As it is now": "Tak jak teraz",
+"Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.": "Nakłada na samochód malowanie innego wydziału policji: te, które noszą radiowozy tego modelu w grze. Nie przetestowano na PS5.",
+"The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.": "Wzory błyskania świateł samochodu, z zestawów, które gra daje radiowozom tego modelu. Tylko niebieskie to zestaw Highway Patrol. Nie przetestowano na PS5.",
+"This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.": "Wśród części tego samochodu nie ma części dźwięku syreny. Dodaje tę, którą mają radiowozy tego modelu w grze. Nie przetestowano na PS5.",
+"No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "Brak dźwięku syreny w grze? W danych gry dźwięk syreny należy do specyfikacji policyjnej: ma go każda specyfikacja policyjna, żadna zwykła.",
+"Once the car is in the save, Customize can put it on the police spec.": "Gdy samochód będzie już w zapisie, Dostosuj może ustawić go na specyfikację policyjną.",
+"The Police spec switch below puts this car on it.": "Przełącznik Specyfikacja policyjna poniżej ustawia na nią ten samochód.",
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "To malowanie, ten wzór świateł albo ten dźwięk syreny nie należy do tych, które gra daje modelowi tego samochodu, więc nic nie zapisano."
 }

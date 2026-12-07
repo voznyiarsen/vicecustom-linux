@@ -5979,5 +5979,17 @@
 "The 3D view is slow, or the page reloads when a 3D view opens": "A visualização 3D está lenta, ou a página recarrega quando uma visualização 3D abre",
 "Pick a lighter 3D quality. Simple shows the light models with smaller pictures and without the game’s room behind them, for phones and computers with little memory. Normal adds the room. High shows the high-detail models, which need a strong graphics card and plenty of memory, and loads only when you click Load the 3D view.": "Escolha uma qualidade 3D mais leve. Simples mostra os modelos leves com imagens menores e sem o ambiente do jogo atrás, para celulares e computadores com pouca memória. Normal adiciona o ambiente. Alta mostra os modelos de alto detalhe, que precisam de uma boa placa de vídeo e bastante memória, e só carrega quando você clica em Carregar a visualização 3D.",
 "Save Garage keeps your choice in this browser, and switches to Simple by itself when a 3D view runs out of memory. Edits you haven’t saved are kept before a 3D view loads: if the page reloads, it offers them back.": "O Save Garage guarda sua escolha neste navegador e muda sozinho para Simples quando uma visualização 3D fica sem memória. As edições que você não salvou são guardadas antes de uma visualização 3D carregar: se a página recarregar, ela oferece de volta.",
-"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "Elas não foram salvas antes de o Save Garage fechar ou a página recarregar. Mantenha para continuar de onde parou."
+"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "Elas não foram salvas antes de o Save Garage fechar ou a página recarregar. Mantenha para continuar de onde parou.",
+"Lights and siren": "Luzes e sirene",
+"Blue only": "Só azul",
+"Siren sound part": "Peça do som da sirene",
+"Its own police livery": "Pintura policial própria",
+"As it is now": "Como está agora",
+"Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.": "Coloca no carro a pintura de outro departamento de polícia: as que as viaturas deste modelo usam no jogo. Não testado em um PS5.",
+"The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.": "Os padrões de piscar das luzes do carro, dos conjuntos que o jogo dá às viaturas deste modelo. Só azul é o conjunto da Highway Patrol. Não testado em um PS5.",
+"This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.": "As peças deste carro não têm a peça do som da sirene. Adiciona a que as viaturas deste modelo têm no jogo. Não testado em um PS5.",
+"No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "Sem som de sirene no jogo? Nos dados do jogo o som da sirene vem com a especificação policial: toda especificação policial tem, nenhuma normal tem.",
+"Once the car is in the save, Customize can put it on the police spec.": "Quando o carro estiver no save, Personalizar pode colocá-lo na especificação policial.",
+"The Police spec switch below puts this car on it.": "O botão Especificação policial abaixo coloca este carro nela.",
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Essa pintura, esse padrão de luzes ou esse som de sirene não é um dos que o jogo dá ao modelo deste carro, então nada foi gravado."
 }

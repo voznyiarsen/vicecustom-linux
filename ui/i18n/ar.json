@@ -5979,5 +5979,17 @@
 "The 3D view is slow, or the page reloads when a 3D view opens": "العرض ثلاثي الأبعاد بطيء، أو تُعاد تحميل الصفحة عند فتح عرض ثلاثي الأبعاد",
 "Pick a lighter 3D quality. Simple shows the light models with smaller pictures and without the game’s room behind them, for phones and computers with little memory. Normal adds the room. High shows the high-detail models, which need a strong graphics card and plenty of memory, and loads only when you click Load the 3D view.": "اختر جودة أخف. بسيطة تعرض النماذج الخفيفة بصور أصغر ومن دون غرفة اللعبة خلفها، للهواتف وأجهزة الكمبيوتر ذات الذاكرة القليلة. عادية تضيف الغرفة. عالية تعرض النماذج عالية التفاصيل، التي تحتاج إلى بطاقة رسومات قوية وذاكرة كبيرة، ولا تُحمَّل إلا عند النقر على تحميل العرض ثلاثي الأبعاد.",
 "Save Garage keeps your choice in this browser, and switches to Simple by itself when a 3D view runs out of memory. Edits you haven’t saved are kept before a 3D view loads: if the page reloads, it offers them back.": "يحفظ Save Garage اختيارك في هذا المتصفح، ويتحول إلى بسيطة من تلقاء نفسه عندما تنفد ذاكرة عرض ثلاثي الأبعاد. تُحفظ التعديلات التي لم تحفظها قبل تحميل أي عرض ثلاثي الأبعاد: إذا أُعيد تحميل الصفحة، تعرضها عليك من جديد.",
-"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "لم تُحفظ قبل إغلاق Save Garage أو إعادة تحميل الصفحة. احتفظ بها لتكمل من حيث توقفت."
+"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "لم تُحفظ قبل إغلاق Save Garage أو إعادة تحميل الصفحة. احتفظ بها لتكمل من حيث توقفت.",
+"Lights and siren": "الأضواء وصفارة الإنذار",
+"Blue only": "أزرق فقط",
+"Siren sound part": "قطعة صوت صفارة الإنذار",
+"Its own police livery": "طلاء الشرطة الخاص بها",
+"As it is now": "كما هو الآن",
+"Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.": "يضع على السيارة طلاء قسم شرطة آخر: الطلاءات التي تحملها سيارات الشرطة من هذا الطراز في اللعبة. لم يُختبر على PS5.",
+"The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.": "أنماط وميض أضواء السيارة، من المجموعات التي تعطيها اللعبة لسيارات الشرطة من هذا الطراز. «أزرق فقط» هي مجموعة دورية الطرق السريعة. لم يُختبر على PS5.",
+"This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.": "لا توجد بين قطع هذه السيارة قطعة صوت صفارة الإنذار. يضيف القطعة التي تحملها سيارات الشرطة من هذا الطراز في اللعبة. لم يُختبر على PS5.",
+"No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "لا يوجد صوت لصفارة الإنذار في اللعبة؟ في بيانات اللعبة يأتي صوت صفارة الإنذار مع مواصفات الشرطة: كل مواصفات شرطة فيها هذا الصوت، ولا توجد في أي مواصفات عادية.",
+"Once the car is in the save, Customize can put it on the police spec.": "بعد أن تصبح السيارة في الحفظ، يمكن لـ«تخصيص» أن يضعها على مواصفات الشرطة.",
+"The Police spec switch below puts this car on it.": "مفتاح «مواصفات الشرطة» أدناه يضع هذه السيارة عليها.",
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "هذا الطلاء أو نمط الأضواء أو صوت صفارة الإنذار ليس مما تعطيه اللعبة لطراز هذه السيارة، لذلك لم يُكتب شيء."
 }

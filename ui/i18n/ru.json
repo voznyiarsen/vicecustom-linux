@@ -5979,5 +5979,17 @@
 "The 3D view is slow, or the page reloads when a 3D view opens": "3D-вид тормозит, или страница перезагружается, когда открывается 3D-вид",
 "Pick a lighter 3D quality. Simple shows the light models with smaller pictures and without the game’s room behind them, for phones and computers with little memory. Normal adds the room. High shows the high-detail models, which need a strong graphics card and plenty of memory, and loads only when you click Load the 3D view.": "Выбери более лёгкое качество 3D. «Простое» показывает лёгкие модели с уменьшенными картинками и без комнаты из игры на фоне, для телефонов и компьютеров с небольшим объёмом памяти. «Обычное» добавляет комнату. «Высокое» показывает модели с высокой детализацией, которым нужны мощная видеокарта и много памяти, и загружается только после нажатия «Загрузить 3D-вид».",
 "Save Garage keeps your choice in this browser, and switches to Simple by itself when a 3D view runs out of memory. Edits you haven’t saved are kept before a 3D view loads: if the page reloads, it offers them back.": "Save Garage запоминает твой выбор в этом браузере и сам переключается на «Простое», когда 3D-виду не хватает памяти. Несохранённые изменения сохраняются до загрузки 3D-вида: если страница перезагрузится, она предложит вернуть их.",
-"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "Они не были сохранены до закрытия Save Garage или перезагрузки страницы. Оставь их, чтобы продолжить с того же места."
+"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "Они не были сохранены до закрытия Save Garage или перезагрузки страницы. Оставь их, чтобы продолжить с того же места.",
+"Lights and siren": "Свет и сирена",
+"Blue only": "Только синий",
+"Siren sound part": "Деталь звука сирены",
+"Its own police livery": "Своя полицейская ливрея",
+"As it is now": "Как сейчас",
+"Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.": "Ставит на машину ливрею другого полицейского управления: из тех, что носят полицейские машины этой модели в игре. Не проверено на PS5.",
+"The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.": "Рисунки мигания огней машины, из наборов, которые игра даёт полицейским машинам этой модели. «Только синий» это набор Highway Patrol. Не проверено на PS5.",
+"This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.": "Среди деталей этой машины нет детали звука сирены. Добавляет ту, что есть у полицейских машин этой модели в игре. Не проверено на PS5.",
+"No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "Нет звука сирены в игре? В данных игры звук сирены идёт вместе с полицейской спецификацией: он есть у каждой полицейской спецификации и ни у одной обычной.",
+"Once the car is in the save, Customize can put it on the police spec.": "Когда машина будет в сохранении, «Настроить» сможет поставить её на полицейскую спецификацию.",
+"The Police spec switch below puts this car on it.": "Переключатель «Полицейская спецификация» ниже ставит на неё эту машину.",
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Эта ливрея, рисунок мигания или звук сирены не из тех, что игра даёт модели этой машины, поэтому ничего не записано."
 }

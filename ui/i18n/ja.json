@@ -5979,5 +5979,17 @@
 "The 3D view is slow, or the page reloads when a 3D view opens": "3Dビューが重い、または3Dビューを開くとページが再読み込みされる",
 "Pick a lighter 3D quality. Simple shows the light models with smaller pictures and without the game’s room behind them, for phones and computers with little memory. Normal adds the room. High shows the high-detail models, which need a strong graphics card and plenty of memory, and loads only when you click Load the 3D view.": "軽い3D画質を選んでください。シンプルは軽いモデルを小さめの画像で、背景のゲーム内の部屋なしで表示します。スマホやメモリの少ないパソコン向けです。標準は部屋を加えます。高は高精細モデルを表示します。高性能なグラフィックカードと多くのメモリが必要で、「3Dビューを読み込む」をクリックしたときだけ読み込まれます。",
 "Save Garage keeps your choice in this browser, and switches to Simple by itself when a 3D view runs out of memory. Edits you haven’t saved are kept before a 3D view loads: if the page reloads, it offers them back.": "Save Garage は選んだ画質をこのブラウザに保存し、3Dビューのメモリが足りなくなると自動でシンプルに切り替えます。保存していない編集は3Dビューを読み込む前に保管されるので、ページが再読み込みされても元に戻せます。",
-"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "Save Garage が閉じる前、またはページが再読み込みされる前に保存されませんでした。残しておけば、続きから作業できます。"
+"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "Save Garage が閉じる前、またはページが再読み込みされる前に保存されませんでした。残しておけば、続きから作業できます。",
+"Lights and siren": "ライトとサイレン",
+"Blue only": "青のみ",
+"Siren sound part": "サイレン音のパーツ",
+"Its own police livery": "その車の警察ラッピング",
+"As it is now": "今のまま",
+"Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.": "別の警察署のラッピングを車に付けます：ゲーム内でこの車種のパトカーが付けているものです。PS5では未テスト。",
+"The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.": "車のライトの点滅パターンです。ゲームがこの車種のパトカーに与えるセットから選びます。「青のみ」はハイウェイパトロールのセットです。PS5では未テスト。",
+"This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.": "この車のパーツにはサイレン音のパーツがありません。ゲーム内でこの車種のパトカーが持っているものを追加します。PS5では未テスト。",
+"No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "ゲームでサイレンが鳴らない？ゲームのデータでは、サイレン音は警察スペックに付いています：どの警察スペックにもあり、通常のスペックにはありません。",
+"Once the car is in the save, Customize can put it on the police spec.": "車がセーブデータに入ったら、「カスタマイズ」で警察スペックにできます。",
+"The Police spec switch below puts this car on it.": "下の「警察スペック」スイッチでこの車を警察スペックにします。",
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "そのラッピング、ライトのパターン、サイレン音は、ゲームがこの車種に与えるものではないため、何も書き込まれませんでした。"
 }
