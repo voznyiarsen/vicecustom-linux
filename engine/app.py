@@ -1633,6 +1633,12 @@ def slot_items(slot):
         except Exception as e:                  # a save this can't read leaves the rest of the section working
             out['tattoos'] = None
             out['errors']['tattoos'] = repr(e)[:200]
+        try:                                    # the Barber: hair, colours, beards, brows and lashes now and on offer (barber.py)
+            import barber
+            out['barber'] = barber.read(b)
+        except Exception as e:                  # a save this can't read leaves the rest of the section working
+            out['barber'] = None
+            out['errors']['barber'] = repr(e)[:200]
         return out
     return cached(('items', slot['file']), build)
 
@@ -1850,7 +1856,7 @@ def summarize(plog):
         elif w == 'ammo':
             out.append({'kind': 'ammo', 'label': '%s (%s)' % (x.get('label') or x['type'] + ' ammo', 'Lucia' if x['inv'] == 0 else 'Jason'),
                         'from': x['from'], 'to': x['to']})
-        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'equip', 'garage', 'storyhair', 'tattoos'):
+        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'equip', 'garage', 'storyhair', 'tattoos', 'barber'):
             label = str(x.get('label') or _completion_label(x))
             if w == 'completion' and x.get('step') == 'stat' and label in ('100% completion (overall figure)', '100% completion'):
                 # The feature modules and the final checklist refresh use different labels for the same figure.
@@ -2482,6 +2488,10 @@ def patch_edits(body):
         if not isinstance(body['tattoos'], dict):
             raise ValueError('tattoos must be an object')
         edits['tattoos'] = body['tattoos']
+    if body.get('barber'):                      # the Barber: hair, colours, beards, brows and lashes (barber.py, experimental)
+        if not isinstance(body['barber'], dict):
+            raise ValueError('barber must be an object')
+        edits['barber'] = body['barber']
     if body.get('garage'):                      # the Garage section's cars and properties (garage.py)
         if not isinstance(body['garage'], dict):
             raise ValueError('garage must be an object')

@@ -8,7 +8,8 @@
 // "items": {"lucia": [item ids], "jason": [...]}}. Upload <out> as <assets>/thumbs/ beside manifest.json; the page
 // reads <assets>/thumbs/manifest.json and shows a garment's picture when it is listed. Strand hair and body parts are
 // left out (the catalogue doesn't list them). A garment already rendered is kept (delete it to render it again).
-// --hair renders the hairstyles instead (Story hairstyles' cards): each hair kit on its character's head, from the
+// --hair renders the hairstyles instead (Story hairstyles' and the Barber's cards; beards, brows and lashes too since
+// 1.55.0): each hair kit on its character's head, from the
 // front, into <out>/hair/<character>/<item id>.webp and <out>/hair/manifest.json {"format":
 // "save-garage-hair-thumbs/1", "size": 256, "items": {...}}; upload <out>/hair as <assets>/thumbs/hair/.
 import http from 'node:http';
@@ -42,7 +43,8 @@ for (const [k, list] of Object.entries(m.garments_by_item || {})) {
   if ((ONLY && who !== ONLY) || (IDS && !IDS.has(id))) continue;
   if (HAIR) {
     // a hair kit on its character: the biggest file where the export has two (a short stub and the whole style)
-    const g = list.map(i => m.garments[i]).filter(x => x?.file && x.slot === 'hair' && x.character === who).sort((a, b) => (b.bytes || 0) - (a.bytes || 0))[0];
+    // 1.55.0: beards, brows and lashes too, for the Barber's cards
+    const g = list.map(i => m.garments[i]).filter(x => x?.file && ['hair', 'beard', 'brows', 'lashes'].includes(x.slot) && x.character === who).sort((a, b) => (b.bytes || 0) - (a.bytes || 0))[0];
     const c = m.characters?.[who]?.base;
     if (g && c?.file) jobs.push({who, id, file: g.file, base: c.file, layers: c.mesh_layers || {}, layer: g.layer || '', hides: g.hides || []});
     continue;
