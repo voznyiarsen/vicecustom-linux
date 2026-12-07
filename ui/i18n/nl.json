@@ -6394,5 +6394,12 @@
 "{0} of its parts can’t be fitted: this car has no such slot": "{0} van zijn onderdelen passen niet: deze auto heeft zo’n slot niet",
 "A part from another car": "Een onderdeel van een andere auto",
 "from another car": "van een andere auto",
-"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "Een onderdeel van een andere auto is voor een slot dat deze auto niet heeft, dus er is niets geschreven. Kies een onderdeel met Past of Mogelijk onzichtbaar."
+"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "Een onderdeel van een andere auto is voor een slot dat deze auto niet heeft, dus er is niets geschreven. Kies een onderdeel met Past of Mogelijk onzichtbaar.",
+"A tattoo now comes out together with the part of each look that wears it, so it doesn’t stay on once its row is gone.": "Een tattoo gaat er nu samen uit met het deel van elke look dat hem draagt, zodat hij niet blijft zitten als zijn rij weg is.",
+"{0} of these tattoos are still worn with no row left: an earlier Remove took the row and left the part the game wears.": "{0} van deze tattoos worden nog gedragen zonder rij: een eerdere Verwijderen haalde de rij weg en liet het deel staan dat het spel draagt.",
+"{0} more aren’t from Lucia’s parlours: they are listed at the end, and can only be taken off.": "{0} andere komen niet uit Lucia’s studio’s: ze staan onderaan de lijst en kunnen alleen worden verwijderd.",
+"{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "{0} andere komen niet uit Jasons studio’s: ze staan onderaan de lijst en kunnen alleen worden verwijderd.",
+"Not from Lucia’s parlours": "Niet uit Lucia’s studio’s",
+"Not from Jason’s parlours": "Niet uit Jasons studio’s",
+"Can only be taken off": "Kan alleen worden verwijderd"
 }

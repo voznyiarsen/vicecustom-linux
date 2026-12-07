@@ -6020,13 +6020,15 @@
     const flags = c.flags || [], lines = [];
     const fl = {several: f => `several: ${f.count} rows at ${SALON_SLOTS[f.slot] || f.slot} (${f.slot}); the game keeps one`,
       unlisted: f => `unlisted: ${f.item} at ${SALON_SLOTS[f.slot] || f.slot}, not in the catalogue (the Remove button takes it out)`,
+      tattoo_left: f => `tattoo_left: ${f.item} at tattoos, not in the catalogue, so the Remove button leaves it (as it leaves the tattoos bought in the game); Clothing & style > Tattoos takes it off`,
+      tattoo_worn: f => `tattoo_worn: ${f.item} is worn with no row (an earlier Remove took the row and left the kit); ${f.listed ? 'the Remove button takes it off' : 'Clothing & style > Tattoos takes it off'}`,
       kept: f => `kept: ${f.item} at ${SALON_SLOTS[f.slot] || f.slot} in list ${f.list}; the Remove button can't take it out`,
       worn_not_owned: f => `worn_not_owned: ${SALON_SLOTS[f.slot] || f.slot} ${f.item} is worn but not owned (normal after Remove, until one is bought)`,
       look_skipped: f => `look_skipped: record ${f.record || '?'} (${f.reason})`};
     for (const f of flags) lines.push((fl[f.flag] || (x => JSON.stringify(x)))(f));
     lines.push('', 'rows per slot:');
-    for (const [sl, rows] of Object.entries(c.slots)) lines.push(`  ${SALON_SLOTS[sl] || sl} (${sl}): ` + rows.map(r => `${r.item}${r.name ? ' ' + r.name : ''}${r.listed ? '' : ' [unlisted]'}${r.list !== 1 ? ' [list ' + r.list + ']' : ''}${r.removable ? '' : ' [kept]'}`).join(', '));
-    const odd = flags.some(f => f.flag !== 'worn_not_owned');
+    for (const [sl, rows] of Object.entries(c.slots)) lines.push(`  ${SALON_SLOTS[sl] || sl} (${sl}): ` + rows.map(r => `${r.item}${r.name ? ' ' + r.name : ''}${sl === '1e13e02c' && r.list === 1 && !r.removable ? ' [tattoo, Remove leaves it]' : `${r.listed ? '' : ' [unlisted]'}${r.list !== 1 ? ' [list ' + r.list + ']' : ''}${r.removable ? '' : ' [kept]'}`}`).join(', '));
+    const odd = flags.some(f => f.flag !== 'worn_not_owned' && f.flag !== 'tattoo_left');   // owned tattoos: normal
     return `<details class="sh-details salon-why"><summary>Why the salon may be stuck</summary>
         <p class="note">${odd ? 'Something here doesn’t look like a save the game wrote. The list says what and where.' : 'Nothing here looks unusual: a save the game writes holds one hair style, one hair colour, one make-up and one nail polish.'}</p>
         <pre data-no-i18n>${esc(lines.join('\n'))}</pre>
@@ -6044,6 +6046,8 @@
           : `Remove ${whoName(who)}’s hair, make-up and tattoos (${nf.format(rem.count)})`}</button></div>
         <p class="note">${whoName(who)} has ${esc(kinds)} in this save. A save filled with every hairstyle, make-up or tattoo (for example by “Add everything” in an older version) can stop the game’s barber, salon and tattoo shops working. This takes them all back out so the shops work again; buy the ones you want again in the game. Tested on a PS5 by albi, shadowrx_, Spiker and WWRRRYYYYY: hair and tattoos could be changed in the shops again. ${riskTag('tested')}</p>
         ${rem.unlisted ? `<p class="note">This now also takes out hair, make-up and nail items Save Garage’s list doesn’t name, such as the game’s own story hair, which earlier versions left behind. ${riskTag('experimental')}</p>` : ''}
+        ${rem.byKind?.tattoo ? `<p class="note">A tattoo now comes out together with the part of each look that wears it, so it doesn’t stay on once its row is gone. ${riskTag('experimental')}</p>` : ''}
+        ${rem.wornOnly ? `<p class="note">${esc(`${nf.format(rem.wornOnly)} of these tattoos are still worn with no row left: an earlier Remove took the row and left the part the game wears.`)}</p>` : ''}
         ${salonDetails(s, who)}</div>`;
   }
   // "Remove owned clothing" (1.52.0, issue #129; engine removeclothes.py, staged as a removeClothing edit; experimental):
@@ -6280,7 +6284,7 @@
     const R = S.items[file]?.tattoos;
     return Object.values(t || {}).map(p => {
       const o = ttById(R)?.get(p.item);
-      const nm = o ? (o.style ? `${ttName(o)} (${T(o.style)})` : ttName(o)) : p.item;
+      const nm = o ? (o.style ? `${ttName(o)} (${T(o.style)})` : ttName(o)) : (gnLocal(p.item) || R?.characters?.[p.owner]?.otherHave?.[p.item]?.name || p.item);
       return ttOp(p) === 'remove' ? {label: `Tattoo taken off (${whoName(p.owner)})`, value: nm, newValue: ''}
         : {label: `Tattoo added (${whoName(p.owner)})`, value: '', newValue: nm};
     });
@@ -6290,7 +6294,7 @@
   const ttPicked = (file, who) => Object.values(draftOf(file).tattoos || {}).filter(p => p.owner === who).length;
   // the state a tattoo has after the picks: {owned, worn} now, and what the switches show
   function ttState(c, d, who, id) {
-    const h = c?.have?.[id] || {owned: false, worn: false}, p = d[`${who}:${id}`];
+    const h = c?.have?.[id] || c?.otherHave?.[id] || {owned: false, worn: false}, p = d[`${who}:${id}`];
     const show = p ? (ttOp(p) === 'add' ? {owned: true, worn: true} : {owned: false, worn: false}) : {owned: h.owned, worn: h.worn};
     return {h, p, show};
   }
@@ -6334,6 +6338,25 @@
     const more = mine.length > shown.length ? `<div class="more"><button class="btn small" data-act="wd-tt-more">${esc(`Show more (${nf.format(mine.length - shown.length)} left)`)}</button></div>` : '';
     return `<p class="note tt-count">${esc(`${nf.format(mine.length)} tattoos shown.`)}</p><ul class="wd-list tt-list">${rows}</ul>${more}`;
   }
+  // tatfix-155: the tattoos a character has that aren't from their own parlours (the other character's, or one no table
+  // knows, as an old "Add everything" or another tool wrote them): listed so they can be taken off, never added.
+  function ttOtherList(s, who) {
+    const R = S.items[s.file]?.tattoos, c = R?.characters?.[who], d = draftOf(s.file).tattoos || {}, exp = wdExp();
+    const ids = c?.other || [];
+    if (!ids.length) return '';
+    const rows = ids.map(id => {
+      const {h, p, show} = ttState(c, d, who, id), k = `${who}:${id}`, o = ttById(R)?.get(id);
+      const nm = o ? ttName(o) : (gnLocal(id) || h.name || T('Tattoo with no name'));
+      const sw = (mark, label) => `<label class="toggle small tt-sw"><input type="checkbox" role="switch" data-tt="${esc(k)}" data-tt-mark="${mark}" ${show[mark] ? 'checked' : ''} ${p || (show[mark] && exp) ? '' : 'disabled'}><span class="track" aria-hidden="true"></span> ${label}</label>`;
+      const now = h.owned && h.worn ? 'Has it now' : h.owned ? 'Owned, not worn (a row with no kit)' : h.worn ? 'Worn, not owned' : '';
+      const pick = p ? 'Picked: taken off when you save' : '';
+      return `<li class="tt-row${p ? ' on' : ''}"><div class="tt-txt"><span class="nm" data-no-i18n>${esc(nm)}</span>
+          ${o?.style ? `<span class="tt-style">${esc(o.style)}</span>` : ''}<span class="sub tt-id" data-no-i18n>${esc(id)}</span>
+          ${now ? `<span class="sub">${esc(now)}</span>` : ''}${pick ? `<span class="sub tt-pick">${esc(pick)}</span>` : ''}</div>
+        <span class="tags"><span class="wd-tag wd-tag--itemdb">Can only be taken off</span></span><div class="tt-sws">${sw('owned', 'Owned')}${sw('worn', 'Worn')}</div></li>`;
+    }).join('');
+    return `<h4 class="tt-other-head">${esc(who === 'jason' ? 'Not from Jason’s parlours' : 'Not from Lucia’s parlours')}</h4><ul class="wd-list tt-list tt-other">${rows}</ul>`;
+  }
   function ttMain(s, who) {
     const R = S.items[s.file]?.tattoos, W = S.wd;
     const intro = wd3Intro('palette', `Give ${whoName(who)} any tattoo the tattoo parlours sell, or take one off.`);
@@ -6350,19 +6373,20 @@
     const f = W.ttF || 'all';
     const tools = `<div class="finder wd-tools tt-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search tattoos, like “rose”" aria-label="Search tattoos" value="${esc(W.ttQ || '')}" data-tt-q></span>
         <label class="tt-filter"><span>Show</span> <select data-tt-f aria-label="Show">${TT_FILTERS.map(([k, l]) => `<option value="${k}"${k === f ? ' selected' : ''}>${esc(T(l))}</option>`).join('')}</select></label></div>
-      <p class="note">${esc(`${whoName(who)} has ${nf.format(owned)} of ${nf.format(ttOffered(s.file, who))} tattoos.`)}${c.other?.length ? ` ${esc(`${nf.format(c.other.length)} more aren’t from ${whoName(who)}’s parlours, so they aren’t listed.`)}` : ''}</p>
+      <p class="note">${esc(`${whoName(who)} has ${nf.format(owned)} of ${nf.format(ttOffered(s.file, who))} tattoos.`)}</p>${c.other?.length ? `<p class="note">${esc(`${nf.format(c.other.length)} more aren’t from ${whoName(who)}’s parlours: they are listed at the end, and can only be taken off.`)}</p>` : ''}
       ${rowsOnly ? `<div class="callout info"><div>${esc(`${nf.format(rowsOnly)} owned tattoos aren’t worn: an older edit added them without the part the game wears, which can stop the tattoo parlour working. Turn Worn on to add it, or Owned off to take them out.`)}</div></div>` : ''}
       ${wdExp() ? '' : `<p class="note">Tattoos not seen in a game save, and taking a tattoo off, are experimental options. ${esc(WD_EXP_GO)}</p>`}`;
-    return head + intro + how + tools + `<div id="tt-items">${ttList(s, who)}</div>`;
+    return head + intro + how + tools + `<div id="tt-items">${ttList(s, who)}</div>` + ttOtherList(s, who);
   }
   function onTattoo(el) {
     const s = slotOf(S.slot);
     if (!s) return;
     const d = draftOf(s.file), k = el.dataset.tt, [owner, item] = k.split(':');
-    const c = S.items[s.file]?.tattoos?.characters?.[owner], h = c?.have?.[item] || {owned: false, worn: false};
-    const both = h.owned && h.worn, none = !h.owned && !h.worn;
-    // on: add whatever is missing (nothing to stage when it has both); off: take both out (nothing when it has neither)
-    const op = el.checked ? (both ? null : 'add') : (none ? null : 'remove');
+    const c = S.items[s.file]?.tattoos?.characters?.[owner], h = c?.have?.[item] || c?.otherHave?.[item] || {owned: false, worn: false};
+    const both = h.owned && h.worn, none = !h.owned && !h.worn, other = !c?.have?.[item] && !!c?.otherHave?.[item];
+    // on: add whatever is missing (nothing to stage when it has both); off: take both out (nothing when it has neither).
+    // A tattoo not from the character's parlours is never added: on only undoes its staged removal.
+    const op = el.checked ? (both || other ? null : 'add') : (none ? null : 'remove');
     if (op) (d.tattoos ||= {})[k] = {owner, item, op};
     else if (d.tattoos) { delete d.tattoos[k]; if (!ttCount(d.tattoos)) delete d.tattoos; }
     wdRender(true);

@@ -6397,5 +6397,12 @@
 "{0} of its parts can’t be fitted: this car has no such slot": "{0} 个零件无法安装：这辆车没有该槽位",
 "A part from another car": "来自其他车辆的零件",
 "from another car": "来自其他车辆",
-"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "某个来自其他车辆的零件对应的槽位这辆车没有，所以没有写入任何内容。请选择标为“适合”或“可能不显示”的零件。"
+"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "某个来自其他车辆的零件对应的槽位这辆车没有，所以没有写入任何内容。请选择标为“适合”或“可能不显示”的零件。",
+"A tattoo now comes out together with the part of each look that wears it, so it doesn’t stay on once its row is gone.": "现在纹身会与每个造型中穿戴它的部分一起移除，行删除后它不会再留在身上。",
+"{0} of these tattoos are still worn with no row left: an earlier Remove took the row and left the part the game wears.": "其中 {0} 个纹身没有行但仍在穿戴：之前的移除只删了行，留下了游戏穿戴的部分。",
+"{0} more aren’t from Lucia’s parlours: they are listed at the end, and can only be taken off.": "另有 {0} 个不是露西娅的纹身店的：它们列在最后，只能移除。",
+"{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "另有 {0} 个不是杰森的纹身店的：它们列在最后，只能移除。",
+"Not from Lucia’s parlours": "非露西娅的纹身店",
+"Not from Jason’s parlours": "非杰森的纹身店",
+"Can only be taken off": "只能移除"
 }

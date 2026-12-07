@@ -6394,5 +6394,12 @@
 "{0} of its parts can’t be fitted: this car has no such slot": "{0}個のパーツは取り付け不可：この車にその枠がありません",
 "A part from another car": "他の車のパーツ",
 "from another car": "他の車から",
-"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "他の車のパーツがこの車にない枠用なので、何も書き込みませんでした。「適合」か「表示されない可能性」のパーツを選んでください。"
+"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "他の車のパーツがこの車にない枠用なので、何も書き込みませんでした。「適合」か「表示されない可能性」のパーツを選んでください。",
+"A tattoo now comes out together with the part of each look that wears it, so it doesn’t stay on once its row is gone.": "タトゥーは各ルックで身につけている部分と一緒に外れるようになり、行がなくなった後に残らなくなりました。",
+"{0} of these tattoos are still worn with no row left: an earlier Remove took the row and left the part the game wears.": "このうち{0}個のタトゥーは行がないまま身につけています。以前の「削除」が行だけを外し、ゲームが身につける部分を残しました。",
+"{0} more aren’t from Lucia’s parlours: they are listed at the end, and can only be taken off.": "ほかに{0}個はルシアのタトゥーショップのものではありません。リストの最後にあり、外すことだけができます。",
+"{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "ほかに{0}個はジェイソンのタトゥーショップのものではありません。リストの最後にあり、外すことだけができます。",
+"Not from Lucia’s parlours": "ルシアのショップ以外",
+"Not from Jason’s parlours": "ジェイソンのショップ以外",
+"Can only be taken off": "外すことのみ可能"
 }

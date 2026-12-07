@@ -6394,5 +6394,12 @@
 "{0} of its parts can’t be fitted: this car has no such slot": "{0} de ses pièces ne peuvent pas être posées : cette voiture n’a pas cet emplacement",
 "A part from another car": "Une pièce d’une autre voiture",
 "from another car": "d’une autre voiture",
-"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "Une pièce d’une autre voiture est pour un emplacement que cette voiture n’a pas, rien n’a donc été écrit. Choisissez une pièce marquée Compatible ou Peut ne pas s’afficher."
+"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "Une pièce d’une autre voiture est pour un emplacement que cette voiture n’a pas, rien n’a donc été écrit. Choisissez une pièce marquée Compatible ou Peut ne pas s’afficher.",
+"A tattoo now comes out together with the part of each look that wears it, so it doesn’t stay on once its row is gone.": "Un tatouage part maintenant avec la partie de chaque look qui le porte, pour qu’il ne reste pas une fois sa ligne retirée.",
+"{0} of these tattoos are still worn with no row left: an earlier Remove took the row and left the part the game wears.": "{0} de ces tatouages sont encore portés sans ligne : un Retirer précédent a enlevé la ligne et laissé la partie que le jeu porte.",
+"{0} more aren’t from Lucia’s parlours: they are listed at the end, and can only be taken off.": "{0} autres ne viennent pas des salons de Lucia : ils sont listés à la fin et ne peuvent qu’être retirés.",
+"{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "{0} autres ne viennent pas des salons de Jason : ils sont listés à la fin et ne peuvent qu’être retirés.",
+"Not from Lucia’s parlours": "Pas des salons de Lucia",
+"Not from Jason’s parlours": "Pas des salons de Jason",
+"Can only be taken off": "Peut seulement être retiré"
 }

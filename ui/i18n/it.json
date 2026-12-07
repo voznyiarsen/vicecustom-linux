@@ -6394,5 +6394,12 @@
 "{0} of its parts can’t be fitted: this car has no such slot": "{0} dei suoi pezzi non si possono montare: questa auto non ha questo slot",
 "A part from another car": "Un pezzo di un’altra auto",
 "from another car": "da un’altra auto",
-"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "Un pezzo di un’altra auto è per uno slot che questa auto non ha, quindi non è stato scritto nulla. Scegli un pezzo segnato Compatibile o Potrebbe non vedersi."
+"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "Un pezzo di un’altra auto è per uno slot che questa auto non ha, quindi non è stato scritto nulla. Scegli un pezzo segnato Compatibile o Potrebbe non vedersi.",
+"A tattoo now comes out together with the part of each look that wears it, so it doesn’t stay on once its row is gone.": "Ora un tatuaggio viene tolto insieme alla parte di ogni look che lo indossa, così non resta addosso quando la sua riga non c’è più.",
+"{0} of these tattoos are still worn with no row left: an earlier Remove took the row and left the part the game wears.": "{0} di questi tatuaggi sono ancora indossati senza riga: un Rimuovi precedente ha tolto la riga e lasciato la parte che il gioco indossa.",
+"{0} more aren’t from Lucia’s parlours: they are listed at the end, and can only be taken off.": "Altri {0} non vengono dagli studi di Lucia: sono in fondo alla lista e si possono solo togliere.",
+"{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "Altri {0} non vengono dagli studi di Jason: sono in fondo alla lista e si possono solo togliere.",
+"Not from Lucia’s parlours": "Non dagli studi di Lucia",
+"Not from Jason’s parlours": "Non dagli studi di Jason",
+"Can only be taken off": "Si può solo togliere"
 }
