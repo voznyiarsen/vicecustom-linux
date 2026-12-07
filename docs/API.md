@@ -221,17 +221,38 @@ Each character also has `legendary` (experimental): the reward and ex-con finish
 `weaponkit_*_excon_*`, such as the Little Friend W-10 and the Cursed Knife) that can still be added, and `legendaryOwned`,
 the ones it already has under a gun. An entry is `{"id": "555e2464", "label": "Little Friend W-10", "gun": "241c85a2",
 "gunLabel": "Wortham W-10", "name": "weaponspec_smg_micro_default", "edition": false, "gameWritten": false, "seen": true,
-"withGun": false, "rows": 1, "experimental": true}`: `edition` when it is edition content (the game may only honour it on
+"withGun": false, "rows": 1, "experimental": false, "ps5Tested": true}`: `ps5Tested` when it showed up in the game on a PS5
+after Save Garage added it (1.53.1: the Little Friend W-10 and Lyle's H&L .38, tested by vyriith; `experimental` is
+false for those), `edition` when it is edition content (the game may only honour it on
 that edition), `gameWritten` when a game-written save has shown it (else only edited saves have), `withGun` when the
 character has no row of that gun, so the gun is added first by its recipe, and `rows` the inventory entries it takes.
 `"legendary": {"lucia": "all" | [kit ids], "jason": ...}` in the guns edit adds each as a kit row under the character's
-gun in the gun's kit slot (1, not equipped, the finish in use stays as it is), the way a save holds one found in the
-game, and makes it equippable (state 15, as for any owned variant). A kit the character has is skipped; one that isn't
-offered refuses with `not_offered`.
+gun in the gun's kit slot, 1 and **equipped** (1.53.1): the kit that was in use on that gun is unequipped (several
+picked for one gun: the last one is in use), its award id is appended to that character's AwardIds where the award
+catalogue knows it and the save has AwardIds, and it is made equippable (state 15, as for any owned variant). The final
+check lets exactly the kits unequipped this way change, and only their equipped flag. A kit the character has is
+skipped; one that isn't offered refuses with `not_offered`. A kit the award catalogue puts under another gun (the
+Soldier's Combat Knife) isn't offered.
 **Not working yet (1.52.0):** on a PS5 a Little Friend W-10 added this way didn't show up in the game, so `guns` has
 `"legendaryWorking": false`, every character's `legendary` list is empty (`legendaryOwned` still lists the found ones),
-`"all"` adds nothing and a kit named by id refuses with `not_offered`, until a game-written save shows what else the game
-writes for a picked-up ex-con weapon.
+`"all"` adds nothing and a kit named by id refuses with `not_offered`. **Back in 1.53.1** (`"legendaryWorking": true`):
+vyriith's PS5 test showed the kit has to be the one in use. Written equipped, the Little Friend W-10 (no award id) and
+Lyle's H&L .38 (with its award id) both showed up; written unequipped, the gun stayed on its old kit.
+
+`standout` (1.53.1, experimental): `{"active": "jason", "problem": null, "owned": 3, "weapons": [...]}`, the
+65 reward and ex-con finishes of the game's award catalogue, written the way picking one up in the world writes it (vyriith's Xbox saves before
+and after picking up Lyle's H&L .38, #156). `active` is the character the save was made as (null, with `problem`
+`standout_character`, when the save doesn't say); `owned` counts the weapons both characters already have. An entry is
+`{"id": "b45b016e", "label": "Lyle's H&L .38", "gun": "b0942fb7", "gunLabel": "Hawk & Little .38", "name":
+"weaponspec_revolver_civilian_default", "award": "4d6ecbbf", "state": "ready", "ps5Tested": true, "needs": [], "rows": 2}`: `state` is
+`ready`, `needs_gun` (`needs` names the characters without a row of the gun) or `layout` (the gun row holds something
+other than kits). `"standout": "all" | [kit ids]` in the guns edit writes, for each character that lacks it, the kit row
+under the gun in the kit's slot (equipped on `active`, its other kits on that gun unequipped; not equipped on the other
+character) and the weapon's award id in the inventory's AwardIds (`$0x767f4a33`: the id appended to `$0x1234eb01`, 1 to
+`$0x1085b437`, never twice), then the compendium entry and unlock state 15 as for any added kit. The award ids come from
+the game's award catalogue (`engine/weaponawards.py`, made by `tools/gen_weaponawards.py`). A weapon both characters
+have is skipped; a kit asked for by id whose gun a character lacks refuses with `not_offered`, naming the gun. Copying
+edits to another save (`/api/copy-edits`) keeps the ones `ready` there and names the rest in `skipped`.
 
 `"addWorking": true, "addedTo": "trunk"` (1.53.0): an added gun (a weapons-list row the character didn't have) is written
 stored, as the game writes a gun you buy, and the game keeps stored guns in the car's trunk: in a PS5 test an added Duke
@@ -1093,7 +1114,8 @@ line: `garage: add[0]: ... (garage.py line 1533)`. The page names the part in it
   "jason": "all",
   "experimental": {"lucia": ["5dd5e66d"]},        // experimental recipes from guns.characters[].experimental, or "all"
   "copy": {"jason": ["a4c51aae"]},                // guns to copy from the other character (guns.characters[].copyable), or "all"
-  "legendary": {"lucia": ["555e2464"]}            // reward and ex-con finishes (guns.characters[].legendary), or "all"
+  "legendary": {"lucia": ["555e2464"]},           // reward and ex-con finishes (guns.characters[].legendary), or "all"
+  "standout": ["b45b016e"]                        // 1.53.1: standout weapons for both characters (guns.standout.weapons), or "all"
 }
 ```
 

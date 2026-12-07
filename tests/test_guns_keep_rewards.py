@@ -5,8 +5,10 @@ Little Friend SMG" after the Guns tab's every gun plus attachments). On syntheti
   and discovery, and the micro SMG is never added a second time (one weapon row per gun);
 - held_weapons / check_kept refuse an edit that would lose, move or re-equip anything under the weapon container
   (weapons_lost), and guns.apply runs that check on its own result;
-- Legendary weapons: the reward and ex-con kits are offered per character, go under the gun as a kit row (1, not
-  equipped, the gun's kit slot), bring the gun along when the character has none, and applying again changes nothing.
+- Legendary weapons (back in 1.53.1): the reward and ex-con kits are offered per character, go under the gun as a kit
+  row (1, the gun's kit slot) EQUIPPED, the kit in use on that gun put away (vyriith's PS5 test), with the award id where
+  the save has AwardIds; they bring the gun along when the character has none, check_kept lets only the kits put away
+  change (their equipped flag), and applying again changes nothing.
 The same checks run on the 100% save where the owner's copy is (skipped elsewhere)."""
 import os
 import pathlib
@@ -115,17 +117,36 @@ class KeepsRewards(unittest.TestCase):
             guns.held_weapons = real
 
 
+def with_awards(b, ids=()):
+    """b with AwardIds in Lucia's and Jason's inventories, as every game-written save has them."""
+    import json
+    s = fl.Save(b)
+    pl = json.loads(s.text(M.SEC_INV))
+    for inv in pl[fl.CODE][fl.key(M.SEC_INV)][guns.K_INVS]:
+        inv[guns.K_AWARDS] = {guns.K_AWARD_IDS: {'$content': 'int_array', **({'$data': list(ids)} if ids else {})},
+                              guns.K_AWARD_COUNTS: {'$content': 'int_array', **({'$data': [1] * len(ids)} if ids else {})}}
+    s.set_text(M.SEC_INV, json.dumps(pl, separators=(',', ':')).encode())
+    return s.build()
+
+
+def flags_changed(before, after):
+    """{who: {guid: (old row, new row)}} for the rows held before whose row changed."""
+    return {w: {g: (r, after[w].get(g)) for g, r in rows.items() if after[w].get(g) != r} for w, rows in before.items()}
+
+
 class Legendary(unittest.TestCase):
-    """The group's code, run with LEGENDARY_WORKING switched on (it is off in 1.52.0: see Withdrawn)."""
+    """1.53.1: back (LEGENDARY_WORKING), each kit written equipped, the kit in use on that gun unequipped (vyriith's PS5
+    test: the Little Friend W-10 and Lyle's H&L .38 showed in the game written that way, not when written unequipped)."""
     def setUp(self):
         self.b = reward_save()
-        self._was, guns.LEGENDARY_WORKING = guns.LEGENDARY_WORKING, True
-
-    def tearDown(self):
-        guns.LEGENDARY_WORKING = self._was
 
     def chars(self, b):
         return {c['key']: c for c in guns.read(b)['characters']}
+
+    def test_on_in_this_release(self):
+        self.assertTrue(guns.LEGENDARY_WORKING)
+        self.assertIs(guns.read(self.b)['legendaryWorking'], True)
+        self.assertEqual(guns.PS5_TESTED, {LITTLE_FRIEND: 'vyriith', 0xb45b016e: 'vyriith'})
 
     def test_offered_and_owned(self):
         c = self.chars(self.b)
@@ -137,18 +158,83 @@ class Legendary(unittest.TestCase):
         self.assertGreater(jason['555e2464']['rows'], 1)
         self.assertTrue(jason['b8c92e0f']['edition'])
         self.assertFalse(jason['555e2464']['edition'])
-        self.assertTrue(all(x['experimental'] for x in jason.values()))
+        self.assertTrue(jason['555e2464']['ps5Tested'])                    # tested on a PS5 by vyriith
+        self.assertFalse(jason['555e2464']['experimental'])
+        self.assertTrue(all(x['experimental'] and not x['ps5Tested'] for k, x in jason.items() if k not in ('555e2464', 'b45b016e')))
 
-    def test_added_under_the_gun_with_the_gun(self):
+    def test_added_equipped_with_the_gun(self):
         out, log = guns.apply(self.b, {'legendary': {'jason': ['555e2464', 'b8c92e0f']}})
-        self.assertIn((LITTLE_FRIEND, MICRO_KS, 1, False, []), rows_under(out, 'jason', MICRO))
-        self.assertIn((CURSED, KNIFE_KS, 1, False, []), rows_under(out, 'jason', KNIFE))
+        micro = rows_under(out, 'jason', MICRO)
+        self.assertIn((LITTLE_FRIEND, MICRO_KS, 1, True, []), micro)          # in use: what makes it show on a PS5
+        self.assertEqual(sum(1 for r in micro if r[3]), 1)                    # the gun's own kit put away
+        self.assertGreater(len(micro), 1)
+        self.assertIn((CURSED, KNIFE_KS, 1, True, []), rows_under(out, 'jason', KNIFE))
         entry = next(x for x in log if x.get('legendary'))
         self.assertEqual(sorted(entry['names']), ['Cursed Knife', 'Little Friend W-10'])
+        self.assertTrue(entry['equipped'])
         c = self.chars(out)
         self.assertTrue({'555e2464', 'b8c92e0f'} <= {x['id'] for x in c['jason']['legendaryOwned']})
         again, log2 = guns.apply(out, {'legendary': {'jason': ['555e2464', 'b8c92e0f']}})
+        self.assertEqual(again, out)
         self.assertFalse([x for x in log2 if x.get('what') == 'guns'])
+
+    def test_in_place_of_the_kit_in_use_and_nothing_else(self):
+        # Lucia: the micro SMG with Tyrone's W-10 in use and the Little Friend beside it; the Chromium W-10 (0x38065d83)
+        # goes on in place of Tyrone's, and only Tyrone's equipped flag changes of what she held
+        before = guns.held_weapons(self.b)
+        out, log = guns.apply(self.b, {'legendary': {'lucia': ['38065d83']}})
+        micro = rows_under(out, 'lucia', MICRO)
+        self.assertIn((0x38065d83, MICRO_KS, 1, True, []), micro)
+        self.assertIn((0x71ce2f14, MICRO_KS, 1, False, []), micro)
+        self.assertIn((LITTLE_FRIEND, MICRO_KS, 1, False, []), micro)
+        self.assertEqual(sum(1 for r in micro if r[3]), 1)
+        changed = flags_changed(before, guns.held_weapons(out))
+        self.assertEqual(changed['jason'], {})
+        (old, new), = changed['lucia'].values()
+        self.assertEqual((old[1], old[5], new[5]), (0x71ce2f14, True, False))
+        self.assertEqual(old[:5], new[:5])
+        self.assertIn((CURSED, KNIFE_KS, 1, True, []), rows_under(out, 'lucia', KNIFE))   # another gun's kit untouched
+
+    def test_several_for_one_gun_the_last_is_in_use(self):
+        out, _ = guns.apply(self.b, {'legendary': {'lucia': ['38065d83', '555e2464']}})   # the Little Friend she has
+        micro = rows_under(out, 'lucia', MICRO)
+        self.assertIn((0x38065d83, MICRO_KS, 1, True, []), micro)
+        out, _ = guns.apply(self.b, {'legendary': {'jason': 'all'}})
+        for gun in (MICRO, KNIFE):
+            self.assertEqual(sum(1 for r in rows_under(out, 'jason', gun) if r[3]), 1, gun)
+
+    def test_check_kept_still_refuses_any_other_change(self):
+        real = guns.held_weapons
+        calls = []
+
+        def fake(b):                                                       # the check after the edit sees Lucia's
+            out = real(b)                                                  # Cursed Knife put away as well
+            calls.append(1)
+            if len(calls) == 2:
+                g = next(g for g, r in out['lucia'].items() if r[1] == CURSED)
+                out['lucia'][g] = out['lucia'][g][:5] + (False,)
+            return out
+        guns.held_weapons = fake
+        try:
+            with self.assertRaises(fl.FeatureError) as e:
+                guns.apply(self.b, {'legendary': {'lucia': ['38065d83']}})
+            self.assertEqual(str(e.exception), 'weapons_lost')
+        finally:
+            guns.held_weapons = real
+
+    def test_award_id_where_known(self):
+        b = with_awards(self.b, [0x11111111])
+        out, log = guns.apply(b, {'legendary': {'jason': ['555e2464']}})
+        import json
+        invs = json.loads(fl.Save(out).text(M.SEC_INV))[fl.CODE][fl.key(M.SEC_INV)][guns.K_INVS]
+        award = guns.STANDOUT[LITTLE_FRIEND][0]
+        self.assertEqual(guns._award_ids(invs[1]), ([0x11111111, award], [1, 1]))    # Jason's, once
+        self.assertEqual(guns._award_ids(invs[0]), ([0x11111111], [1]))              # not Lucia's
+        again, _ = guns.apply(out, {'legendary': {'jason': ['555e2464']}})
+        self.assertEqual(again, out)
+        # a save without AwardIds (as these synthetic ones): the kit is written, the award left out (not needed on a PS5)
+        out2, _ = guns.apply(self.b, {'legendary': {'jason': ['555e2464']}})
+        self.assertIn((LITTLE_FRIEND, MICRO_KS, 1, True, []), rows_under(out2, 'jason', MICRO))
 
     def test_all_and_refusals(self):
         out, _ = guns.apply(self.b, {'legendary': {'lucia': 'all'}})
@@ -158,41 +244,23 @@ class Legendary(unittest.TestCase):
         self.assertEqual(str(e.exception), 'not_offered')
         with self.assertRaises(fl.FeatureError):
             guns.apply(self.b, {'legendary': {'lucia': 'some'}})
+        with self.assertRaises(fl.FeatureError) as e:                     # the award catalogue's gun disagrees
+            guns.apply(self.b, {'legendary': {'jason': ['6e8770ba']}})
+        self.assertEqual(str(e.exception), 'not_offered')
+
+    def test_through_savedit(self):
+        out, _ = savedit.apply(self.b, {'guns': {'legendary': {'jason': ['555e2464']}}})
+        self.assertIn((LITTLE_FRIEND, MICRO_KS, 1, True, []), rows_under(out, 'jason', MICRO))
 
     def test_every_kit_is_a_reward_or_excon_kit_in_its_guns_slot(self):
         self.assertIn(LITTLE_FRIEND, guns.LEGENDARY)
         self.assertIn(CURSED, guns.LEGENDARY)
+        self.assertNotIn(0x6e8770ba, guns.LEGENDARY)                        # Soldier's Combat Knife: another gun's
         for k, e in guns.LEGENDARY.items():
             self.assertEqual(e['slot'], guns.gunvariants.KIT_SLOT[e['gun']])
             self.assertTrue(e['label'])
-
-
-class Withdrawn(unittest.TestCase):
-    """1.52.0: the Little Friend W-10 added this way didn't show on a PS5, so the group offers nothing and refuses a pick,
-    while the found ones are still listed and kept."""
-    def setUp(self):
-        self.b = reward_save()
-
-    def test_off_in_this_release(self):
-        self.assertFalse(guns.LEGENDARY_WORKING)
-
-    def test_nothing_offered_found_ones_listed(self):
-        g = guns.read(self.b)
-        self.assertIs(g['legendaryWorking'], False)
-        c = {c['key']: c for c in g['characters']}
-        self.assertEqual(c['jason']['legendary'], [])
-        self.assertEqual(c['lucia']['legendary'], [])
-        self.assertTrue({'555e2464', 'b8c92e0f'} <= {x['id'] for x in c['lucia']['legendaryOwned']})
-
-    def test_a_pick_is_refused_and_all_adds_nothing(self):
-        with self.assertRaises(fl.FeatureError) as e:
-            guns.apply(self.b, {'legendary': {'jason': ['555e2464']}})
-        self.assertEqual(str(e.exception), 'not_offered')
-        with self.assertRaises(fl.FeatureError):
-            savedit.apply(self.b, {'guns': {'legendary': {'jason': ['555e2464']}}})
-        out, log = guns.apply(self.b, {'legendary': {'jason': 'all', 'lucia': 'all'}})
-        self.assertEqual(out, self.b)
-        self.assertFalse(log)
+            if k in guns.STANDOUT:
+                self.assertEqual(guns.STANDOUT[k][1:], (e['gun'], e['slot']))
 
 
 @unittest.skipUnless(os.path.isfile(VIC), "the owner's copy of the 100% save")
