@@ -5971,5 +5971,16 @@
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "游戏中没有这件衣物的衣柜物品，所以无法加入衣柜，剧情也不会给。它只出现在 {0} 中。请在服装中穿上它：在服装编辑器中试穿，或从已保存的服装中穿上整套造型。",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "游戏中没有这件衣物的衣柜物品，所以无法加入衣柜，剧情也不会给。请在服装中穿上它：在服装编辑器中试穿。",
 "Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage 不会把这件衣物加入衣柜。请在服装中穿上它：在服装编辑器中试穿。",
-"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage 没有该载具的武装版本:它的游戏数据里没有可以加上的武器部件。"
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage 没有该载具的武装版本:它的游戏数据里没有可以加上的武器部件。",
+"3D quality": "3D 画质",
+"Simple": "简单",
+"Normal": "普通",
+"High": "高",
+"The 3D view didn’t finish loading last time, so Save Garage switched it to Simple. You can pick another 3D quality here.": "上次 3D 视图没有加载完成，所以 Save Garage 已将其切换为简单。你可以在这里选择其他 3D 画质。",
+"The 3D view ran out of memory, so Save Garage switched it to Simple. You can pick another 3D quality here.": "3D 视图内存不足，所以 Save Garage 已将其切换为简单。你可以在这里选择其他 3D 画质。",
+"The 3D view ran out of memory. Close other programs or browser tabs, then load it again.": "3D 视图内存不足。请关闭其他程序或浏览器标签页，然后重新加载。",
+"The 3D view is slow, or the page reloads when a 3D view opens": "3D 视图很慢，或者打开 3D 视图时页面会重新加载",
+"Pick a lighter 3D quality. Simple shows the light models with smaller pictures and without the game’s room behind them, for phones and computers with little memory. Normal adds the room. High shows the high-detail models, which need a strong graphics card and plenty of memory, and loads only when you click Load the 3D view.": "选择更轻的 3D 画质。简单使用轻量模型和较小的图片，背后不显示游戏里的房间，适合手机和内存较少的电脑。普通会加上房间。高显示高精度模型，需要较强的显卡和充足的内存，只有在你点击“加载 3D 视图”时才会加载。",
+"Save Garage keeps your choice in this browser, and switches to Simple by itself when a 3D view runs out of memory. Edits you haven’t saved are kept before a 3D view loads: if the page reloads, it offers them back.": "Save Garage 会在此浏览器中记住你的选择，并在 3D 视图内存不足时自动切换为简单。在加载 3D 视图之前，未保存的编辑会先保存下来：如果页面重新加载，会再提供给你。",
+"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "Save Garage 关闭或页面重新加载前它们没有被保存。保留它们即可从上次的地方继续。"
 }

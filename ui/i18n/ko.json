@@ -5968,5 +5968,16 @@
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "게임에 이 아이템의 옷장 아이템이 없어서 옷장에 추가할 수 없고 스토리로도 얻을 수 없습니다. {0}에만 들어 있습니다. 의상으로 입으세요. 의상 편집기에서 입어 보거나 저장된 의상에서 전체 룩을 입을 수 있습니다.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "게임에 이 아이템의 옷장 아이템이 없어서 옷장에 추가할 수 없고 스토리로도 얻을 수 없습니다. 의상으로 입으세요. 의상 편집기에서 입어 볼 수 있습니다.",
 "Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage는 이 아이템을 옷장에 추가하지 않습니다. 의상으로 입으세요. 의상 편집기에서 입어 볼 수 있습니다.",
-"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage에는 그 차량의 무장 빌드가 없습니다. 게임 데이터에 추가할 무기 부품이 없습니다."
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage에는 그 차량의 무장 빌드가 없습니다. 게임 데이터에 추가할 무기 부품이 없습니다.",
+"3D quality": "3D 품질",
+"Simple": "단순",
+"Normal": "보통",
+"High": "높음",
+"The 3D view didn’t finish loading last time, so Save Garage switched it to Simple. You can pick another 3D quality here.": "지난번에 3D 보기가 끝까지 불러와지지 않아서 Save Garage가 단순으로 바꿨어요. 여기서 다른 3D 품질을 고를 수 있어요.",
+"The 3D view ran out of memory, so Save Garage switched it to Simple. You can pick another 3D quality here.": "3D 보기의 메모리가 부족해서 Save Garage가 단순으로 바꿨어요. 여기서 다른 3D 품질을 고를 수 있어요.",
+"The 3D view ran out of memory. Close other programs or browser tabs, then load it again.": "3D 보기의 메모리가 부족해요. 다른 프로그램이나 브라우저 탭을 닫은 다음 다시 불러오세요.",
+"The 3D view is slow, or the page reloads when a 3D view opens": "3D 보기가 느리거나, 3D 보기를 열면 페이지가 새로 고쳐져요",
+"Pick a lighter 3D quality. Simple shows the light models with smaller pictures and without the game’s room behind them, for phones and computers with little memory. Normal adds the room. High shows the high-detail models, which need a strong graphics card and plenty of memory, and loads only when you click Load the 3D view.": "더 가벼운 3D 품질을 고르세요. 단순은 가벼운 모델을 작은 이미지로, 뒤에 게임 속 방 없이 보여 줘요. 휴대폰과 메모리가 적은 컴퓨터용이에요. 보통은 방을 더해요. 높음은 고화질 모델을 보여 주는데, 좋은 그래픽 카드와 넉넉한 메모리가 필요하고 3D 보기 불러오기를 클릭할 때만 불러와요.",
+"Save Garage keeps your choice in this browser, and switches to Simple by itself when a 3D view runs out of memory. Edits you haven’t saved are kept before a 3D view loads: if the page reloads, it offers them back.": "Save Garage는 선택한 품질을 이 브라우저에 기억하고, 3D 보기의 메모리가 부족하면 알아서 단순으로 바꿔요. 저장하지 않은 편집은 3D 보기를 불러오기 전에 보관되므로, 페이지가 새로 고쳐지면 다시 제안해요.",
+"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "Save Garage가 닫히거나 페이지가 새로 고쳐지기 전에 저장되지 않았어요. 유지하면 하던 곳부터 이어서 할 수 있어요."
 }

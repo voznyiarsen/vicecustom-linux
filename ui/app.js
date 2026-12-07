@@ -3160,7 +3160,11 @@
     const sent = [];
     for (const s of S.state?.slots || []) {
       const key = s.draftKey;
-      if (!key || DK.asked[key] !== true || DK.offers[key]) continue;   // not asked yet, or waiting for Keep them or Discard
+      if (!key || DK.asked[key] !== true) continue;                     // not asked yet
+      // waiting for Keep them or Discard: the kept draft stays as it is until this save is edited here. Then the new
+      // edits are kept in its place (1.54.0, #172: edits made while the banner waited were lost when the page reloaded
+      // again, and the banner offered the older ones); Keep them still brings back the older ones on this page
+      if (DK.offers[key] && !(S.drafts[s.file] && dirty(s))) continue;
       const d = S.drafts[s.file];
       let json = null, count = 0;
       try { if (d && dirty(s) && (count = editCount(d, s.file))) json = JSON.stringify(d); } catch { continue; }
@@ -3177,6 +3181,8 @@
     return Promise.all(sent);
   }
   addEventListener('pagehide', () => dkFlush(true));
+  // the Windows app, when the page answers again after it stopped answering for a while (desktop/windows WebHost.cs)
+  globalThis.SGKeepDrafts = () => { try { dkFlush(false); } catch { /* nothing to keep yet */ } };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') dkFlush(true); });
   // the calm banner over the Edit step: "You have N unsaved changes from <time>", for the save, Keep them or Discard
   let keepEl = null;
@@ -3193,7 +3199,7 @@
     const when = at => { try { return new Date(at * 1000).toLocaleString(lang, {dateStyle: 'medium', timeStyle: 'short'}); } catch { return new Date(at * 1000).toLocaleString(); } };
     const html = list.map(([key, o, s]) => `<div class="sv3-keep-row" role="status">${ic('save')}<div class="sv3-keep-txt">
         <p class="sv3-keep-say">${esc(o.count === 1 ? `You have 1 unsaved change from ${when(o.at)}.` : `You have ${nf.format(o.count)} unsaved changes from ${when(o.at)}.`)}</p>
-        ${slotLine(s)}<p class="sv3-keep-sub">They weren’t saved before Save Garage closed. Keep them to carry on where you left off.</p></div>
+        ${slotLine(s)}<p class="sv3-keep-sub">They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.</p></div>
         <div class="row"><button type="button" class="btn primary" data-act="sv3-keep" data-key="${esc(key)}">${ic('check')}Keep them</button>
           <button type="button" class="btn quiet" data-act="sv3-drop" data-key="${esc(key)}">Discard</button></div></div>`).join('');
     if (keepEl.dataset.html !== html) { keepEl.innerHTML = html; keepEl.dataset.html = html; }
@@ -3972,7 +3978,7 @@
   const m3dVer = () => (PAGE_VERSION ? '?v=' + encodeURIComponent(PAGE_VERSION) : '');
   // the viewer (viewer3d.js) and the Garage's 3D editor helpers (garage3d.js), each imported the first time it's needed
   const m3dModule = () => (M3D_MOD ||= import('./viewer3d.js' + m3dVer())
-    .then(m => { m.setBackdrops?.(() => S.models3d?.manifest?.backdrops || null); return m; })   // the game rooms behind the 3D views (bd3)
+    .then(m => { m.setBackdrops?.(() => S.models3d?.manifest?.backdrops || null); m.setGuard?.(m3dGuard); return m; })   // the game rooms behind the 3D views (bd3); edits kept before one loads
     .catch(e => { M3D_MOD = null; throw Object.assign(e, {code: 'module'}); }));
   const g3dModule = () => (G3D_MOD ||= import('./garage3d.js' + m3dVer()).catch(e => { G3D_MOD = null; throw Object.assign(e, {code: 'module'}); }));
   const M3D_FILE = /^(?!.*\.\.)[A-Za-z0-9_-][A-Za-z0-9_./-]{0,200}\.glb$/;
@@ -4101,19 +4107,52 @@
       return out;
     } catch { return null; }
   }
-  // the 3D quality: 'hd' (the hd tier, where the assets have it) or 'web'. The player's pick (kept in this browser), or
-  // by default web on a phone, a small screen or a slow or metered connection, hd otherwise
-  const M3D_Q = 'sg-3d-quality';
-  function m3dLowEnd() {
-    const c = navigator.connection;
-    return !!(c && (c.saveData || /(?:^|-)(?:2g|3g)$/.test(String(c.effectiveType || '')))) || matchMedia('(max-width: 720px), (pointer: coarse)').matches;
-  }
-  function m3dQuality() {
-    let q = '';
-    try { q = localStorage.getItem(M3D_Q) || ''; } catch { /* storage off */ }
-    return q === 'hd' || q === 'web' ? q : m3dLowEnd() ? 'web' : 'hd';
-  }
+  // the 3D quality (ui/quality3d.js, 1.54.0, issue #172): 'simple', 'web' (Normal) or 'hd' (High) for every 3D view.
+  // The player's pick (kept in this browser), else Simple on a phone, a slow connection or a device with little memory
+  // and Normal otherwise: never High unless picked, and High never loads by itself (the Load button). A page that ended
+  // while a 3D view loaded (Q3.recover, at the start) or a view whose WebGL context was lost (m3dLost) goes to Simple.
+  const Q3 = window.SGQuality3D || null;
+  try { Q3?.recover(); } catch { /* storage off */ }
+  const m3dQuality = () => (Q3 ? Q3.current() : 'web');
   const m3dTier = t => (t ? (m3dQuality() === 'hd' && t.hd) || t.web : null);
+  const M3D_QS = [['simple', 'Simple'], ['web', 'Normal'], ['hd', 'High']];
+  // the 3D quality menu, the same beside every 3D view and in Help. Never disabled: a quality can be picked while a
+  // view loads, which stops that load and starts the new one (#172: the Mod shop's menu was disabled while High loaded)
+  const m3dQualitySel = (cls = 'm3d-opt', attr = 'data-m3q') => `<label class="${cls}"><span>3D quality</span> <select ${attr}>${M3D_QS.map(([v, l]) => `<option value="${v}"${m3dQuality() === v ? ' selected' : ''}>${esc(T(l))}</option>`).join('')}</select></label>`;
+  const M3D_WHY = {crash: 'The 3D view didn’t finish loading last time, so Save Garage switched it to Simple. You can pick another 3D quality here.',
+    lost: 'The 3D view ran out of memory, so Save Garage switched it to Simple. You can pick another 3D quality here.'};
+  // the note beside a view while Simple is Save Garage's choice rather than the player's (gone with the next pick)
+  const m3dWhyNote = () => { const w = Q3?.why(); return w ? `<p class="note m3d-why">${esc(T(M3D_WHY[w]))}</p>` : ''; };
+  // before a 3D load (the model, the game room): the unsaved edits kept first (POST /api/drafts and this browser's
+  // copy), so a page that ends during the load offers them back ("You have N unsaved changes"), then the load marked
+  // (Q3.begin: a Normal or High load the page doesn't come back from means Simple next time). Answers done(), called
+  // once the view has drawn, failed or was closed.
+  async function m3dGuard(kind, q = m3dQuality()) {
+    try { await Promise.race([dkFlush(false), new Promise(r => setTimeout(r, 1500))]); } catch { /* never in the way of the view */ }
+    return Q3 ? Q3.begin(q, kind) : () => {};
+  }
+  // done() once the view has drawn two frames (the pictures are on the graphics card by then)
+  const m3dDrawn = done => requestAnimationFrame(() => requestAnimationFrame(() => done()));
+  // a view's WebGL context lost (viewer3d.js 'sg-3d-lost': the graphics memory ran out): Simple from now on. again: the
+  // view is shown again on Simple (false when it was Simple already: then it waits for the Load button)
+  function m3dLost(q) {
+    const again = Q3 ? Q3.lost(q) : false;
+    return {again, msg: again ? M3D_WHY.lost : M3D_ERR.lost};
+  }
+  // a pick from a 3D quality menu: remembered, and every view on the page takes it (a load under way stops first)
+  function m3dPick(q, el) {
+    Q3?.choose(q);
+    const fk = el ? focusKey(el) : null;
+    for (const [V, want] of [[GE, S.ga.ge], [GP, S.ga.pol]]) {
+      V.fail = '';
+      if (V.busy) { V.ctl?.abort(); V.ctl = null; V.busy = false; }
+      if (V.viewer) want.want = true;
+    }
+    if (W3.viewer) { W3.ctl?.abort(); W3.ctl = null; W3.viewer.dispose(); W3.viewer = null; W3.who = ''; W3.base = ''; W3.redo = !!W3.run; }
+    if (W3.failed === 'lost') W3.failed = '';
+    if (viewFor(S.state || {}) === 'edit') { S.mainKey = ''; renderMain(); }
+    if (fk) { try { main.querySelector(fk)?.focus({preventScroll: true}); } catch { /* not a selector */ } }
+  }
   // what a row can show: {src, from: 'assets', ...} (a garment: tint, slot, who, item; a vehicle: its garage entry, or
   // paint and configurations), null when the models have none (yet), undefined until /api/models3d has come
   function m3dFor(kind, key) {
@@ -4170,7 +4209,8 @@
     bad: 'The model file didn’t pass Save Garage’s checks, so it isn’t shown.',
     large: 'The model file is too large to show.',
     webgl: 'This browser can’t show 3D models (WebGL is off or not supported).',
-    module: 'The 3D viewer couldn’t start in this browser.'};
+    module: 'The 3D viewer couldn’t start in this browser.',
+    lost: 'The 3D view ran out of memory. Close other programs or browser tabs, then load it again.'};
   const M3D_MB = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
   let m3dDlg = null;
   function openM3d(info, from) {
@@ -4212,6 +4252,7 @@
       </div>
       ${wearable ? `<div class="m3d-opts"><label class="toggle small"><input type="checkbox" role="switch" data-m3d-wear disabled${wear ? ' checked' : ''}><span class="track" aria-hidden="true"></span> ${esc(T(`On ${whoName(r.who)}`))}</label></div>` : ''}
       ${veh && (r.paint?.length || gv) ? `<div class="m3d-opts"><label class="m3d-opt">Paint colour <input type="color" value="${esc(gv?.configs[gvFirst]?.paint || '#b01818')}" data-m3d-paint disabled></label>` : veh && configs.length ? '<div class="m3d-opts">' : ''}${veh && configs.length ? `<label class="m3d-opt">Configuration <select data-m3d-config disabled>${gv ? '' : '<option value="">Standard</option>'}${configs.map(c => `<option value="${esc(c)}" data-no-i18n${c === gvFirst ? ' selected' : ''}>${esc(c)}${gv?.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}${veh && (r.paint?.length || gv || configs.length) ? '</div>' : ''}
+      ${r.from === 'assets' ? `<div class="m3d-opts">${m3dQualitySel('m3d-opt', 'data-m3d-q')}</div>${m3dWhyNote()}` : ''}
       ${r.from === 'assets' ? `<p class="note m3d-src">${esc(T('Model from Save Garage 3D assets'))} <span data-no-i18n>(${esc(host)})</span>.</p>` : ''}
       <div class="m3d-foot"></div>
     </div>`;
@@ -4234,14 +4275,22 @@
     async function run() {
       d.querySelector('[data-m3d="retry"]')?.remove();
       if (!r.src && !r.outfit && !gv) return fail('none');
+      let done = () => {};
+      // each run its own stop: a new run (another quality, the wear switch, Try again) stops the one before
+      runCtl?.abort();
+      const rc = runCtl = new AbortController(), sig = rc.signal;
+      if (ctl.signal.aborted) rc.abort(); else ctl.signal.addEventListener('abort', () => rc.abort(), {once: true});
       spin.hidden = false;
       const size = r.outfit || gv ? 0 : r.src.size;
       say(size ? `Loading the 3D model (about ${M3D_MB(size)} MB)…` : 'Loading the 3D model…');
       try {
         const mod = await m3dModule();
         // a vehicle is shown in the showroom (viewer3d.js Showroom): studio light, paint with clear coat, a floor
-        if (!viewer) viewer = kind === 'vehicle' ? new mod.Showroom(d.querySelector('.m3d-canvas'), {quality: (await g3dModule()).defaultTier()}) : new mod.Viewer(d.querySelector('.m3d-canvas'), {quality: m3dQuality()});
-        const opts = {signal: ctl.signal, onProgress: r.from === 'assets' ? progress : null};
+        if (!viewer) viewer = kind === 'vehicle' ? new mod.Showroom(d.querySelector('.m3d-canvas'), {quality: m3dQuality()}) : new mod.Viewer(d.querySelector('.m3d-canvas'), {quality: m3dQuality()});
+        const v0 = viewer;
+        done = await m3dGuard('view', viewer.quality);
+        if (sig.aborted || viewer !== v0) { done(); return; }
+        const opts = {signal: sig, onProgress: r.from === 'assets' ? progress : null};
         const C = w3dChar(r.outfit ? who : r.who);
         if (r.outfit && C) {                       // the Save Garage assets' character, every piece on her or him
           await viewer.loadBase(m3dTier(C.base), {meshLayers: C.layers, ...opts});
@@ -4267,13 +4316,26 @@
         else if (veh) await viewer.loadVehicle(r.src, {paint: r.paint, ...opts});
         else if (r.from === 'assets' && r.tint) { viewer.clear(); await viewer.setSlot('piece', r.src, {tint: r.tint, ...opts}); }
         else await viewer.show(r.src, opts);
-        if (ctl.signal.aborted) return;
-        spin.hidden = true; ready(true); say(''); spun();
+        if (sig.aborted || viewer !== v0) { done(); return; }
+        spin.hidden = true; ready(true); say(lostMsg); spun();
+        m3dDrawn(done);
       } catch (e) {
-        if (ctl.signal.aborted || e?.name === 'AbortError') return;
+        done();
+        if (sig.aborted || e?.name === 'AbortError' || rc !== runCtl || viewer?.lost) return;
         fail(e?.code && M3D_ERR[e.code] ? e.code : e?.code === 'module' ? 'module' : 'offline');
       }
     }
+    // the WebGL context lost: Simple from now on, and the model again on it (once: on Simple it says so and waits)
+    let lostMsg = '', runCtl = null;
+    d.querySelector('.m3d-canvas').addEventListener('sg-3d-lost', e => {
+      const L = m3dLost(e.detail?.quality || viewer?.quality);
+      runCtl?.abort();
+      viewer?.dispose(); viewer = null;
+      lostMsg = L.msg;
+      const qs = d.querySelector('[data-m3d-q]');
+      if (qs) qs.value = m3dQuality();
+      if (L.again) run(); else { spin.hidden = true; ready(false); say(L.msg, true); }
+    });
     const act = a => {
       if (!viewer || !viewer.renderer) return;
       if (viewer.spin) viewer.setSpin(false);              // the showroom's turntable stops when the player turns the car
@@ -4293,6 +4355,12 @@
     d.addEventListener('input', e => { if (e.target.matches('[data-m3d-paint]')) viewer?.setPaint(e.target.value); });
     d.addEventListener('change', async e => {
       if (e.target.matches('[data-m3d-wear]')) { wear = e.target.checked; viewer?.setSpin(false); run(); return; }
+      if (e.target.matches('[data-m3d-q]')) {          // the 3D quality: remembered, and the model again on it
+        Q3?.choose(e.target.value); lostMsg = '';
+        d.querySelector('.m3d-why')?.remove();
+        viewer?.dispose(); viewer = null;
+        run(); return;
+      }
       if (!e.target.matches('[data-m3d-config]') || !viewer) return;
       const c = e.target.value, src = gv ? null : c ? r.configs[c] : r.src;
       e.target.disabled = true;
@@ -4362,11 +4430,12 @@
       </div>
       <div class="opv-3d-opts">
         ${poses.length ? `<label class="ga-sel"><span>Body shape</span><select data-w3d="pose"><option value="">${esc(T('Story default'))}</option>${poses.map(([k, l]) => `<option value="${k}" ${W3.pose === k ? 'selected' : ''}>${esc(T(l))}</option>`).join('')}</select></label>` : ''}
-        <label class="ga-sel"><span>Quality</span><select data-w3d="quality"><option value="hd" ${m3dQuality() === 'hd' ? 'selected' : ''}>${esc(T('High detail'))}</option><option value="web" ${m3dQuality() === 'web' ? 'selected' : ''}>${esc(T('Light (phones)'))}</option></select></label>
+        ${m3dQualitySel('ga-sel')}
         <label class="ga-sel"><span>Lighting</span><select data-w3d="lights"><option value="studio" ${W3.lights === 'studio' ? 'selected' : ''}>${esc(T('Studio lights'))}</option><option value="room" ${W3.lights === 'room' ? 'selected' : ''}>${esc(T('Soft room light'))}</option></select></label>
       </div>
       ${W3.pose ? '<p class="note opv-3d-look">Body shapes are approximate: some clothes don’t follow them exactly.</p>' : ''}
       ${look ? `<p class="note opv-3d-look">${esc(T('The game’s own look for this outfit, in high detail.'))}</p>` : ''}
+      ${m3dWhyNote()}
       <p class="opv-3d-msg" role="status" aria-live="polite">${missing ? esc(w3dMissingText(missing)) : ''}</p>
     </div>`;
   }
@@ -4389,6 +4458,7 @@
         e.preventDefault();
         w3dView(k[0], k[1]);
       });
+      host.addEventListener('sg-3d-lost', e => w3dLost(e.detail?.quality));
     }
     const slot = ph.querySelector('.opv-3d-slot');
     if (W3.host.parentNode !== slot) slot.append(W3.host);
@@ -4426,12 +4496,15 @@
   }
   function w3dSync(who, ids, look = '') {
     W3.want = {who, ids, look};
+    if (W3.failed === 'lost') { w3dMarks(); return; }       // out of memory on Simple: waits for Show in 3D or a pick
     if (!W3.run) W3.run = (async () => {
       for (let n = 0; n < 8 && W3.want && W3.host; n++) {
         const want = JSON.stringify(W3.want);
-        try { await w3dApply(W3.want.who, W3.want.ids, W3.want.look); W3.failed = ''; }
+        const done = await m3dGuard('wardrobe');
+        try { await w3dApply(W3.want.who, W3.want.ids, W3.want.look); W3.failed = ''; m3dDrawn(done); }
         catch (e) {
-          if (e?.name === 'AbortError' || !W3.host) break;
+          done();
+          if (e?.name === 'AbortError' || !W3.host || W3.failed === 'lost') break;
           W3.failed = e?.code && M3D_ERR[e.code] ? e.code : 'offline';
           if (W3.failed === 'webgl' || W3.failed === 'module') { w3dClose(); S.mainKey = ''; renderMain(); return; }
         }
@@ -4439,7 +4512,21 @@
         w3dMarks();
         if (JSON.stringify(W3.want) === want) break;
       }
-    })().finally(() => { W3.run = null; });
+    })().finally(() => {
+      W3.run = null;
+      // the view was made again meanwhile (another 3D quality, a lost context): the stopped run's pieces on the new one
+      if (W3.redo && W3.host && W3.want) { W3.redo = false; w3dSync(W3.want.who, W3.want.ids, W3.want.look); }
+    });
+  }
+  // the view's WebGL context lost: Simple from now on and the view made again on it; on Simple already, it says so and
+  // waits for Show in 3D
+  function w3dLost(q) {
+    const L = m3dLost(q || W3.viewer?.quality);
+    W3.ctl?.abort(); W3.ctl = null;
+    W3.viewer?.dispose(); W3.viewer = null; W3.who = ''; W3.base = ''; W3.loading = W3.done = 0;
+    W3.failed = L.again ? '' : 'lost';
+    W3.redo = L.again && !!W3.run;
+    S.mainKey = ''; renderMain();
   }
   async function w3dViewer() {
     if (W3.viewer?.renderer && W3.quality === m3dQuality()) return W3.viewer;
@@ -4504,7 +4591,7 @@
     else if (a === 'w3d-turn') w3dView('turn', Number(b.dataset.dir));
     else if (a === 'w3d-zoom') w3dView('zoom', Number(b.dataset.dir));
     else if (a === 'w3d-reset') w3dView('reset');
-    else if (a === 'w3d-here') { W3.key = b.dataset.key; w3dMount(); W3.host?.focus({preventScroll: true}); }
+    else if (a === 'w3d-here') { if (W3.failed === 'lost') W3.failed = ''; W3.key = b.dataset.key; w3dMount(); W3.host?.focus({preventScroll: true}); }
     else if (a === 'w3d-wear' || a === 'w3d-off') w3dDress(a, b);
     else if (a === 'w3d-cam') W3.viewer?.preset(b.dataset.k);
     else if (a === 'w3d-eye') {
@@ -4519,12 +4606,6 @@
     const k = el.dataset.w3d;
     if (k === 'q') return;
     if (k === 'lights') { W3.lights = el.value === 'room' ? 'room' : 'studio'; W3.viewer?.setLights(W3.lights); return; }
-    if (k === 'quality') {
-      try { localStorage.setItem(M3D_Q, el.value === 'web' ? 'web' : 'hd'); } catch { /* storage off: this page only */ }
-      if (W3.viewer) { W3.viewer.dispose(); W3.viewer = null; W3.who = ''; W3.base = ''; }
-      S.mainKey = ''; renderMain();
-      return;
-    }
     if (k === 'pose') {
       W3.pose = W3_POSES.some(([p]) => p === el.value) ? el.value : '';
       try { await w3dPose(W3.pose); } catch { toast(M3D_ERR.offline, 'error'); }
@@ -5025,7 +5106,7 @@
       <p class="opv-3d-msg" role="status" aria-live="polite"></p>
       <details class="w3e-viewset"${W3.pose ? ' open' : ''}><summary>${ic('sliders')}<span>View settings</span></summary><div class="opv-3d-opts w3e-opts">
         ${poses.length ? `<label class="ga-sel"><span>Body shape</span><select data-w3d="pose"><option value="">${esc(T('Story default'))}</option>${poses.map(([k, l]) => `<option value="${k}" ${W3.pose === k ? 'selected' : ''}>${esc(T(l))}</option>`).join('')}</select></label>` : ''}
-        <label class="ga-sel"><span>Quality</span><select data-w3d="quality"><option value="hd" ${m3dQuality() === 'hd' ? 'selected' : ''}>${esc(T('High detail'))}</option><option value="web" ${m3dQuality() === 'web' ? 'selected' : ''}>${esc(T('Light (phones)'))}</option></select></label>
+        ${m3dQualitySel('ga-sel')}
         <label class="ga-sel"><span>Lighting</span><select data-w3d="lights"><option value="studio" ${W3.lights === 'studio' ? 'selected' : ''}>${esc(T('Studio lights'))}</option><option value="room" ${W3.lights === 'room' ? 'selected' : ''}>${esc(T('Soft room light'))}</option></select></label></div>
         ${W3.pose ? '<p class="note">Body shapes are approximate: some clothes don’t follow them exactly.</p>' : ''}</details>
       ${look ? `<p class="note w3e-look">${esc(T('The game’s own look for this outfit, in high detail.'))}</p>` : ''}
@@ -10210,7 +10291,10 @@
   // closes. Nothing is fetched until a preview is asked for, except on a desktop where the first card shows at once.
   const GP = {viewer: null, el: null, key: '', fail: '', busy: false, ctl: null, msg: '', err: false, info: null};
   const LIVERY_SLOT = '805d8f10';                 // joaat('livery'): the mod slot a livery part goes in
-  const gpAuto = () => !matchMedia('(pointer: coarse)').matches && matchMedia('(min-width: 900px)').matches && !navigator.connection?.saveData;
+  // a 3D view that loads by itself as its section opens: on a desktop, never on High (High loads on the Load button,
+  // #172) and not after Save Garage switched to Simple by itself (the note says why; the Load button loads it)
+  const gpAuto = () => !matchMedia('(pointer: coarse)').matches && matchMedia('(min-width: 900px)').matches && !navigator.connection?.saveData
+    && m3dQuality() !== 'hd' && !Q3?.why();
   // what the editor shows for a look: the Save Garage assets' car in the look's configuration, a single-file model of
   // the car, or nothing (with why)
   function gpSource(look) {
@@ -10240,7 +10324,7 @@
   function gpEditor(s, plan = gaPlan(s.file)) {
     const G = S.garage[s.file], P = S.ga.pol, look = gpLook(G, P.sel);
     if (!look) return '';
-    const src = gpSource(look), tier = P.tier || 'web', vw = GP.viewer;
+    const src = gpSource(look), tier = m3dQuality() === 'hd' ? 'hd' : 'web', vw = GP.viewer;
     const loaded = !!vw && GP.key.startsWith(look.id + '|');
     const cfgs = src.gv ? Object.keys(src.gv.configs) : [];
     const sw = src.gv && G3D_MOD_SYNC ? G3D_MOD_SYNC.swatches(src.gv, src.cfg) : [];
@@ -10276,12 +10360,13 @@
       </div>
       <div class="m3d-opts gp-opts">
         ${gpSirenOpts(vw, 'gp', GP.busy)}
-        <label class="m3d-opt">Detail <select data-gp-sel="tier" ${GP.busy ? 'disabled' : ''}><option value="hd"${tier === 'hd' ? ' selected' : ''}>${esc(T('High detail'))}</option><option value="web"${tier === 'web' ? ' selected' : ''}>${esc(T('Fast (phones, slow connections)'))}</option></select></label>
+        ${m3dQualitySel()}
         ${cfgs.length > 1 ? `<label class="m3d-opt">Configuration <select data-gp-sel="cfg" ${GP.busy ? 'disabled' : ''}>${cfgs.map(c => `<option value="${esc(c)}"${c === src.cfg ? ' selected' : ''}>${esc(c)}${src.gv.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}
         ${livs.length > 1 ? `<label class="m3d-opt">Livery <select data-gp-sel="livery" ${GP.busy ? 'disabled' : ''}>${livs.map((p, i) => `<option value="${esc(p)}"${p === liv ? ' selected' : ''}>${esc(T(`Option ${i + 1}`))}${p === ownLiv ? esc(` · ${T('Stock')}`) : ''}</option>`).join('')}</select></label>` : ''}
         ${cfgLook ? `<button type="button" class="btn small primary gp-inject-btn" data-act="ga-pol-add-config" data-id="${esc(cfgLook.id)}" title="${esc(cfgLook.label)}" ${gaAddBlock(s.file, plan) || S.ga.replaceFor ? 'disabled' : ''}>${ic('plus')}${esc(T(`Add config ${src.cfg}`))}</button>` : ''}
       </div>
       ${sw.length ? `<div class="gp-paint"><span class="gp-paint-lbl" id="gp-paint-h">Paint colour, from the car’s palette</span><div role="radiogroup" aria-labelledby="gp-paint-h" class="gp-swatches">${sw.map((c, i) => `<button type="button" class="gp-sw" role="radio" aria-checked="${c === paint}" tabindex="${c === paint || (!sw.includes(paint) && i === 0) ? 0 : -1}" data-act="ga-pol-paint" data-rgb="${c}" style="--sw:${c}" aria-label="${esc(`${T('Paint colour')} ${c}`)}" title="${c}" ${dis}></button>`).join('')}</div></div>` : ''}
+      ${m3dWhyNote()}
       <p class="note m3d-src">${srcNote}</p>
     </section>`;
   }
@@ -10293,7 +10378,6 @@
     if (!host) { gpClose(); return; }
     if (!G3D_MOD_SYNC) { try { G3D_MOD_SYNC = await g3dModule(); } catch { return; } gaRender(); return; }
     const P = S.ga.pol;
-    if (!P.tier) P.tier = G3D_MOD_SYNC.defaultTier();
     if (!P.want && gpAuto() && !GP.viewer) P.want = true;
     if (GP.el && GP.el.parentNode !== host) host.append(GP.el);
     if (!P.want) return;
@@ -10301,40 +10385,58 @@
     if (!look) return;
     const src = gpSource(look);
     if (src.wait || src.none) return;
-    const key = `${look.id}|a:${src.cfg}:${P.livery?.[look.id] || ''}|${P.tier}`;
+    const q = m3dQuality(), key = `${look.id}|a:${src.cfg}:${P.livery?.[look.id] || ''}|${q}`;
     if (key === GP.key || key === GP.fail || GP.busy) return;   // a failed load waits for Load or another look: no retry loop
-    gpLoad(look, src, key);
+    gpLoad(look, src, key, q);
   }
-  async function gpLoad(look, src, key) {
+  async function gpLoad(look, src, key, q) {
     GP.ctl?.abort();
     const ctl = GP.ctl = new AbortController();
     GP.busy = true; GP.err = false; GP.msg = 'Loading the 3D model…';
     gpRefresh();
+    let done = () => {}, drawn = false;
     try {
       const mod = await m3dModule();
+      if (GP.viewer && (GP.q === 'simple') !== (q === 'simple')) gpDrop();    // Simple's view is made without smoothing: a new one
       if (!GP.viewer) {
         GP.el = document.createElement('div'); GP.el.className = 'm3d-canvas gp-canvas';
         main.querySelector('[data-gp3d-host]')?.append(GP.el);
-        GP.viewer = new mod.Showroom(GP.el, {quality: S.ga.pol.tier});
+        GP.viewer = new mod.Showroom(GP.el, {quality: q});
         GP.el.addEventListener('sg-spin', () => gpRefresh());
-      } else GP.viewer.setQuality(S.ga.pol.tier);
+        GP.el.addEventListener('sg-3d-lost', e => gpLost(e.detail?.quality));
+      } else GP.viewer.setQuality(q);
+      GP.q = q;
+      done = await m3dGuard('police', GP.viewer.quality);
+      if (ctl.signal.aborted) return;
       const progress = (got, total) => { GP.msg = total ? `Loading the 3D model: ${M3D_MB(got)} of ${M3D_MB(total)} MB` : `Loading the 3D model: ${M3D_MB(got)} MB`; const m = main.querySelector('.gp-msg'); if (m) m.textContent = GP.msg; };
-      const liv = S.ga.pol.livery?.[look.id];
-      if (src.gv) await GP.viewer.loadAssembly(G3D_MOD_SYNC.assemble(src.gv, src.cfg, S.ga.pol.tier, {mods: liv ? {[LIVERY_SLOT]: liv} : {}}), {signal: ctl.signal, onProgress: progress, keepView: GP.key.startsWith(look.id + '|')});
+      const liv = S.ga.pol.livery?.[look.id], tier = q === 'hd' ? 'hd' : 'web';
+      if (src.gv) await GP.viewer.loadAssembly(G3D_MOD_SYNC.assemble(src.gv, src.cfg, tier, {mods: liv ? {[LIVERY_SLOT]: liv} : {}}), {signal: ctl.signal, onProgress: progress, keepView: GP.key.startsWith(look.id + '|')});
       else await GP.viewer.loadVehicle(src.one, {signal: ctl.signal});
       if (ctl.signal.aborted) return;
       const paint = S.ga.pol.paint[look.id];
       if (paint) GP.viewer.setPaint(paint);
       if (S.ga.pol.lights && GP.viewer.hasSirens) GP.viewer.setSirens(true);
       GP.key = key; GP.fail = ''; GP.msg = '';
+      drawn = true; m3dDrawn(done);
     } catch (e) {
       if (ctl.signal.aborted || e?.name === 'AbortError') return;
       GP.err = true; GP.msg = M3D_ERR[e?.code] || M3D_ERR.offline; GP.key = ''; GP.fail = key;
-      if (e?.code === 'webgl' || e?.code === 'module') { GP.viewer?.dispose(); GP.viewer = null; GP.el?.remove(); GP.el = null; }
+      if (e?.code === 'webgl' || e?.code === 'module') gpDrop();
     } finally {
+      if (!drawn) done();
       if (GP.ctl === ctl) { GP.busy = false; GP.ctl = null; }
     }
     gpRefresh();
+  }
+  const gpDrop = () => { GP.viewer?.dispose(); GP.viewer = null; GP.el?.remove(); GP.el = null; GP.q = ''; };
+  // the WebGL context lost: Simple from now on, the car again on it (on Simple already: it says so and waits for Load)
+  function gpLost(q) {
+    const L = m3dLost(q || GP.viewer?.quality);
+    GP.ctl?.abort(); GP.ctl = null; GP.busy = false;
+    gpDrop(); GP.key = ''; GP.fail = '';
+    GP.msg = L.again ? '' : L.msg; GP.err = !L.again;
+    S.ga.pol.want = L.again;
+    gpRefresh(); gpMount();
   }
   // the editor's controls and text drawn again (the canvas stays)
   function gpRefresh() {
@@ -10415,8 +10517,7 @@
     if (el.dataset.gpSel === 'target-garage') { P.garage = el.value || ''; P.spot = ''; gaRender(); return; }
     if (el.dataset.gpSel === 'target-spot') { P.spot = el.value || ''; gaRender(); return; }
     if (el.dataset.gpSel === 'target-owner') { P.owner = gaOwnerOk(el.value); gaRender(); return; }
-    if (el.dataset.gpSel === 'tier') P.tier = el.value === 'hd' ? 'hd' : 'web';
-    else if (el.dataset.gpSel === 'cfg' && look) { P.cfg[look.id] = el.value; delete P.paint[look.id]; delete (P.livery ||= {})[look.id]; }
+    if (el.dataset.gpSel === 'cfg' && look) { P.cfg[look.id] = el.value; delete P.paint[look.id]; delete (P.livery ||= {})[look.id]; }
     else if (el.dataset.gpSel === 'livery' && look) (P.livery ||= {})[look.id] = el.value;
     // the light bar's pattern and sound (no flashing or sound starts here: the Light bar button turns the bar on)
     else if (el.dataset.gpSel === 'pattern' && GP.viewer) { GP.viewer.setSirenPattern(el.value); gpRefresh(); return; }
@@ -10546,7 +10647,7 @@
       <p class="callout warn ge-exp" id="ge-exp">${esc(T(GE_EXP))}</p></div>`;
     if (!cars.length) return `<div class="group ge">${head}<div class="empty">${ic('car')}<p>No car in your garages yet.</p><div class="row"><button type="button" class="btn small primary" data-act="ga-sub" data-sub="add">${ic('plus')}Add a car</button></div></div></div>`;
     if (!cars.some(c => c.id === E.sel)) E.sel = cars[0].id;
-    const car = cars.find(c => c.id === E.sel), src = geSource(car), tier = E.tier || 'web', vw = GE.viewer;
+    const car = cars.find(c => c.id === E.sel), src = geSource(car), tier = m3dQuality() === 'hd' ? 'hd' : 'web', vw = GE.viewer;
     const loaded = !!vw && GE.key.startsWith(car.id + '|');
     const slots = geSlots(s.file, car.model);
     const canWrite = car.kind === 'car' ? !!car.v.modEdit : car.kind === 'add' ? car.a.record === 'donor' && !car.a.edition && !car.a.standout : false;
@@ -10631,10 +10732,11 @@
           <p class="vh" id="ge-keys">Arrow keys turn the car, plus and minus zoom.</p>
           <p class="m3d-msg ge-msg${GE.err ? ' is-err' : ''}" role="status" aria-live="polite">${esc(GE.msg)}</p>
           <div class="m3d-opts gp-opts">
-            <label class="m3d-opt">Detail <select data-ge-sel="tier" ${GE.busy ? 'disabled' : ''}><option value="hd"${tier === 'hd' ? ' selected' : ''}>${esc(T('High detail'))}</option><option value="web"${tier === 'web' ? ' selected' : ''}>${esc(T('Fast (phones, slow connections)'))}</option></select></label>
+            ${m3dQualitySel()}
             ${cfgs.length > 1 ? `<label class="m3d-opt">Look <select data-ge-sel="cfg" ${GE.busy ? 'disabled' : ''}>${cfgs.map(c => `<option value="${esc(c)}"${c === src.cfg ? ' selected' : ''}>${esc(T(`Game configuration ${c}`))}${src.gv.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}
             ${gpSirenOpts(vw, 'ge', GE.busy)}
           </div>
+          ${m3dWhyNote()}
           <p class="note m3d-src">${srcNote}${asm?.missing?.length ? ` <span>${esc(T(car.kind === 'model' ? 'Some parts picked have no 3D model yet, so the car is shown without them.' : 'Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.'))}</span>` : ''}</p>
         </section>
         <div class="ge-shop ge-mods" aria-labelledby="ge-mods-h">
@@ -10661,7 +10763,6 @@
     if (!host) { geClose(); return; }
     if (!G3D_MOD_SYNC) { try { G3D_MOD_SYNC = await g3dModule(); } catch { return; } gaRender(); return; }
     const E = S.ga.ge;
-    if (!E.tier) E.tier = G3D_MOD_SYNC.defaultTier();
     if (!E.want && gpAuto() && !GE.viewer) E.want = true;
     if (GE.el && GE.el.parentNode !== host) host.append(GE.el);
     if (!E.want) return;
@@ -10673,25 +10774,32 @@
     if (src.wait || src.none) return;
     const slots = geSlots(s.file, car.model) || [];
     const view = geView(s.file, car, slots);
-    const key = `${car.id}|${src.cfg}:${JSON.stringify(view)}|${E.tier}`;
+    const q = m3dQuality(), key = `${car.id}|${src.cfg}:${JSON.stringify(view)}|${q}`;
     if (key === GE.key || key === GE.fail || GE.busy) return;   // a failed load waits for Load or another car: no retry loop
-    geLoad(car, src, view, key);
+    geLoad(car, src, view, key, q);
   }
-  async function geLoad(car, src, view, key) {
+  async function geLoad(car, src, view, key, q) {
     GE.ctl?.abort();
     const ctl = GE.ctl = new AbortController(), same = GE.key.split('|')[0] === car.id;
     GE.busy = true; GE.err = false; GE.msg = 'Loading the 3D model…';
     geRefresh();
+    let done = () => {}, drawn = false;
     try {
       const mod = await m3dModule();
+      if (GE.viewer && (GE.q === 'simple') !== (q === 'simple')) geDrop();    // Simple's view is made without smoothing: a new one
       if (!GE.viewer) {
         GE.el = document.createElement('div'); GE.el.className = 'm3d-canvas gp-canvas';
         main.querySelector('[data-ge3d-host]')?.append(GE.el);
-        GE.viewer = new mod.Showroom(GE.el, {quality: S.ga.ge.tier});
+        GE.viewer = new mod.Showroom(GE.el, {quality: q});
         GE.el.addEventListener('sg-spin', () => geRefresh());
-      } else GE.viewer.setQuality(S.ga.ge.tier);
+        GE.el.addEventListener('sg-3d-lost', e => geLost(e.detail?.quality));
+      } else GE.viewer.setQuality(q);
+      GE.q = q;
+      // the unsaved edits kept and the load marked before the model comes (#172: the app reloaded during High)
+      done = await m3dGuard('mod-shop', GE.viewer.quality);
+      if (ctl.signal.aborted) return;
       const progress = (got, total) => { GE.msg = total ? `Loading the 3D model: ${M3D_MB(got)} of ${M3D_MB(total)} MB` : `Loading the 3D model: ${M3D_MB(got)} MB`; const m = main.querySelector('.ge-msg'); if (m) m.textContent = GE.msg; };
-      if (src.gv) await GE.viewer.loadAssembly(G3D_MOD_SYNC.assemble(src.gv, src.cfg, S.ga.ge.tier, {mods: view}), {signal: ctl.signal, onProgress: progress, keepView: same});
+      if (src.gv) await GE.viewer.loadAssembly(G3D_MOD_SYNC.assemble(src.gv, src.cfg, q === 'hd' ? 'hd' : 'web', {mods: view}), {signal: ctl.signal, onProgress: progress, keepView: same});
       else await GE.viewer.loadVehicle(src.one, {signal: ctl.signal});
       if (ctl.signal.aborted) return;
       const paint = S.ga.ge.paint[car.id];
@@ -10699,13 +10807,25 @@
       GE.viewer.setWindowTint?.(S.ga.ge.tint[car.id] || 0);
       if (same && GE.viewer.spin) GE.viewer.setSpin(false);
       GE.key = key; GE.fail = ''; GE.msg = '';
+      drawn = true; m3dDrawn(done);
     } catch (e) {
       if (ctl.signal.aborted || e?.name === 'AbortError') return;
       GE.err = true; GE.msg = M3D_ERR[e?.code] || M3D_ERR.offline; GE.key = ''; GE.fail = key;
-      if (e?.code === 'webgl' || e?.code === 'module') { GE.viewer?.dispose(); GE.viewer = null; GE.el?.remove(); GE.el = null; }
+      if (e?.code === 'webgl' || e?.code === 'module') geDrop();
     } finally {
+      if (!drawn) done();
       if (GE.ctl === ctl) { GE.busy = false; GE.ctl = null; }
     }
+    geRefresh();
+  }
+  const geDrop = () => { GE.viewer?.dispose(); GE.viewer = null; GE.el?.remove(); GE.el = null; GE.q = ''; };
+  // the WebGL context lost: Simple from now on, the car again on it (on Simple already: it says so and waits for Load)
+  function geLost(q) {
+    const L = m3dLost(q || GE.viewer?.quality);
+    GE.ctl?.abort(); GE.ctl = null; GE.busy = false;
+    geDrop(); GE.key = ''; GE.fail = '';
+    GE.msg = L.again ? '' : L.msg; GE.err = !L.again;
+    S.ga.ge.want = L.again;
     geRefresh();
   }
   // the editor drawn again (the canvas stays), then whatever the new state needs loaded
@@ -10770,8 +10890,7 @@
     if (!s) return;
     const d = el.dataset;
     if (d.geSel === 'car') { E.sel = el.value; E.want = E.want || gpAuto(); gaRender(); return; }
-    if (d.geSel === 'tier') E.tier = el.value === 'hd' ? 'hd' : 'web';
-    else if (d.geSel === 'cfg') { E.cfg[E.sel] = el.value; delete E.paint[E.sel]; }
+    if (d.geSel === 'cfg') { E.cfg[E.sel] = el.value; delete E.paint[E.sel]; }
     else if (d.geSel === 'pattern' && GE.viewer) { GE.viewer.setSirenPattern(el.value); geRefresh(); return; }
     else if (d.geSel === 'audio' && GE.viewer) { GE.viewer.setSirenAudio(el.value); geRefresh(); return; }
     else if (d.geSirenBar !== undefined) {           // the roof light bar of a police car being added (LIGHTS AND SIREN)
@@ -13967,7 +14086,12 @@
       ['zero', 'A balance of 0 can’t be edited', para('The game doesn’t store an empty balance. Get a little money in the game, save, and download again.')],
       ['ammo', 'An ammo type isn’t listed', para('Only ammo a character is carrying is listed. Pick some up in the game, save, and download again.')],
       ['spend', 'Money I added can’t be spent, or the game nearly freezes when it pays',
-        para('Older versions, and the experimental option on the Money tab, put money past the bank’s own boxes in extra stacks. The game may not let you spend them, and thousands of stacks make it nearly freeze whenever it pays. On the Money tab, click Make it spendable: it sets the bank to what its own boxes hold and empties the stacks.')]]],
+        para('Older versions, and the experimental option on the Money tab, put money past the bank’s own boxes in extra stacks. The game may not let you spend them, and thousands of stacks make it nearly freeze whenever it pays. On the Money tab, click Make it spendable: it sets the bank to what its own boxes hold and empties the stacks.')],
+      // 1.54.0 (issue #172): the 3D quality, here too, for a view that never gets as far as its own menu
+      ['3d-quality', 'The 3D view is slow, or the page reloads when a 3D view opens',
+        () => para('Pick a lighter 3D quality. Simple shows the light models with smaller pictures and without the game’s room behind them, for phones and computers with little memory. Normal adds the room. High shows the high-detail models, which need a strong graphics card and plenty of memory, and loads only when you click Load the 3D view.',
+          'Save Garage keeps your choice in this browser, and switches to Simple by itself when a 3D view runs out of memory. Edits you haven’t saved are kept before a 3D view loads: if the page reloads, it offers them back.')
+          + `<div class="row help-3dq">${m3dQualitySel()}</div>`]]],
     ['send', 'Sending back', 'send', 1, [
       ['nw', 'Sending back fails with NW-102248-7, NW-102264-5 or NW-102265-6, or stops after “PS5 connected”',
         para('This is nearly always caused by the network on this computer or at home. Check these, in this order:') + howList(NW_CHECKS)
@@ -14115,6 +14239,7 @@
     ['Check my saves for cloud problems', ['Send back'], 'ps plus cloud ce-100028-1 re-pack repack storage', {view: 'send', find: 'Check my saves for cloud problems'}],
     ['Put the originals back', ['Send back'], 'undo restore original revert backup', {view: 'send'}],
     ['Help', [], 'faq troubleshooting problems questions', {view: 'help'}],
+    ['3D quality', ['Help'], '3d quality simple normal high detail slow memory phone graphics model viewer reload crash', {help: ['edit', '3d-quality']}],
     ['Credits', [], 'contributors thanks image credits', {view: 'credits'}],
     ['Language', [], 'language translate deutsch français español português italiano polski русский العربية 日本語 한국어 中文', {lang: true}],
     ['Check for updates', [], 'update version new release automatically', {foot: '[data-act="update-check"], #update'}],
@@ -16698,7 +16823,8 @@
       if (box) { box.innerHTML = firewallHTML(); box.querySelector('[data-fw-public]')?.focus(); }
       return;
     }
-    if (el.dataset.w3d !== undefined) { w3dChange(el); return; }        // the 3D outfit view's body shape, quality, light
+    if (el.dataset.m3q !== undefined) { m3dPick(el.value, el); return; }   // a 3D quality menu (every 3D view, Help)
+    if (el.dataset.w3d !== undefined) { w3dChange(el); return; }        // the 3D outfit view's body shape and light
     if (el.dataset.w3e !== undefined) { w3eChange(el); return; }        // the 3D editor's outfit, sort and filters
     if (el.id === 'ga-standout-garage') { S.ga.standoutGarage = el.value; S.ga.standoutSpot = ''; gaRender(); return; }
     if (el.id === 'ga-standout-spot') { S.ga.standoutSpot = el.value; return; }

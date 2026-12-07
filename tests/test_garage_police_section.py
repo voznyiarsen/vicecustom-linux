@@ -228,7 +228,9 @@ const env = (coarse, wide, conn) => ({navigator: {connection: conn}, matchMedia:
 console.log(JSON.stringify([G.defaultTier(env(false, true)), G.defaultTier(env(true, true)), G.defaultTier(env(false, false)),
   G.defaultTier(env(false, true, {saveData: true})), G.defaultTier(env(false, true, {effectiveType: '3g'})), G.defaultTier(env(false, true, {effectiveType: '4g'}))]));
 """)
-        self.assertEqual(out, ['hd', 'web', 'web', 'web', 'web', 'hd'])
+        # 1.54.0 (issue #172): never high detail by itself, not even on a desktop with a fast connection (the Windows
+        # app's page ran out of memory in the Mod shop); the player picks High (ui/quality3d.js)
+        self.assertEqual(out, ['web', 'web', 'web', 'web', 'web', 'web'])
 
 
 class ThePage(unittest.TestCase):
@@ -306,7 +308,7 @@ console.log(JSON.stringify({mPol, mAll, mSlick, r1, mAfter, r2, picked: Object.k
     def test_every_language_has_the_sentences(self):
         en = ['Police & emergency', 'Police and emergency vehicles', 'Sheriff and highway patrol', 'Slicktops (unmarked)',
               'Fire and EMS', 'Tested on a PS5', 'Not tested yet', '3D preview', 'Load the 3D preview', 'Turntable', 'Light bar',
-              'High detail', 'Fast (phones, slow connections)', 'Paint colour, from the car’s palette', 'Game configuration {0}',
+              '3D quality', 'Simple', 'Normal', 'High', 'Paint colour, from the car’s palette', 'Game configuration {0}',
               'Closest game configuration {0}', 'Police and emergency vehicles have their own section, with every police look and a 3D preview.',
               'Tested on a PS5: the Police ’{0} Buffalo and Police Tempesta, the Enforcer Coquette, the Valiant Tempesta and the ’{1} Buffalo slicktop (config {2}) are delivered and work, and Remove tracker works on them. The other looks are not tested yet.']
         app = (ROOT / 'ui' / 'app.js').read_text('utf-8')

@@ -5968,5 +5968,16 @@
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "ليس في اللعبة عنصر خزانة ملابس لهذه القطعة، لذا لا يمكن إضافتها إلى خزانة الملابس ولا تمنحها القصة. تأتي فقط مع {0}. البسها في زي: جرّبها في محرر الأزياء، أو البس الإطلالة كاملة من الأزياء المحفوظة.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "ليس في اللعبة عنصر خزانة ملابس لهذه القطعة، لذا لا يمكن إضافتها إلى خزانة الملابس ولا تمنحها القصة. البسها في زي: جرّبها في محرر الأزياء.",
 "Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "لا يضيف Save Garage هذه القطعة إلى خزانة الملابس. البسها في زي: جرّبها في محرر الأزياء.",
-"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "لا يملك Save Garage نسخة مسلّحة من هذه المركبة: بيانات اللعبة لا تحتوي على أجزاء أسلحة لإضافتها."
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "لا يملك Save Garage نسخة مسلّحة من هذه المركبة: بيانات اللعبة لا تحتوي على أجزاء أسلحة لإضافتها.",
+"3D quality": "جودة العرض ثلاثي الأبعاد",
+"Simple": "بسيطة",
+"Normal": "عادية",
+"High": "عالية",
+"The 3D view didn’t finish loading last time, so Save Garage switched it to Simple. You can pick another 3D quality here.": "لم يكتمل تحميل العرض ثلاثي الأبعاد في المرة السابقة، لذلك حوّله Save Garage إلى بسيطة. يمكنك اختيار جودة أخرى هنا.",
+"The 3D view ran out of memory, so Save Garage switched it to Simple. You can pick another 3D quality here.": "نفدت ذاكرة العرض ثلاثي الأبعاد، لذلك حوّله Save Garage إلى بسيطة. يمكنك اختيار جودة أخرى هنا.",
+"The 3D view ran out of memory. Close other programs or browser tabs, then load it again.": "نفدت ذاكرة العرض ثلاثي الأبعاد. أغلق البرامج الأخرى أو علامات تبويب المتصفح، ثم حمّله مرة أخرى.",
+"The 3D view is slow, or the page reloads when a 3D view opens": "العرض ثلاثي الأبعاد بطيء، أو تُعاد تحميل الصفحة عند فتح عرض ثلاثي الأبعاد",
+"Pick a lighter 3D quality. Simple shows the light models with smaller pictures and without the game’s room behind them, for phones and computers with little memory. Normal adds the room. High shows the high-detail models, which need a strong graphics card and plenty of memory, and loads only when you click Load the 3D view.": "اختر جودة أخف. بسيطة تعرض النماذج الخفيفة بصور أصغر ومن دون غرفة اللعبة خلفها، للهواتف وأجهزة الكمبيوتر ذات الذاكرة القليلة. عادية تضيف الغرفة. عالية تعرض النماذج عالية التفاصيل، التي تحتاج إلى بطاقة رسومات قوية وذاكرة كبيرة، ولا تُحمَّل إلا عند النقر على تحميل العرض ثلاثي الأبعاد.",
+"Save Garage keeps your choice in this browser, and switches to Simple by itself when a 3D view runs out of memory. Edits you haven’t saved are kept before a 3D view loads: if the page reloads, it offers them back.": "يحفظ Save Garage اختيارك في هذا المتصفح، ويتحول إلى بسيطة من تلقاء نفسه عندما تنفد ذاكرة عرض ثلاثي الأبعاد. تُحفظ التعديلات التي لم تحفظها قبل تحميل أي عرض ثلاثي الأبعاد: إذا أُعيد تحميل الصفحة، تعرضها عليك من جديد.",
+"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "لم تُحفظ قبل إغلاق Save Garage أو إعادة تحميل الصفحة. احتفظ بها لتكمل من حيث توقفت."
 }
