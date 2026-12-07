@@ -319,12 +319,12 @@
     save_no_police_variant: 'That police car isn’t one Save Garage can add for this model.',
     save_tracker_too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
     save_ps5_only: 'Recording optional tasks is offered on PS5 saves only.',
-    save_experimental_off: 'Recording optional tasks is an experiment: turn on “Include experiments” under Experiments on the Completion tab first.',
+    save_experimental_off: 'Recording optional tasks is an experiment: turn on Experimental at the top of the Completion tab first.',
     save_task_refused: 'That task is a choice between options or a missable event, so Save Garage never records it.',
     save_task_unknown: 'Save Garage doesn’t know that task.',
     save_task_not_offered: 'That task isn’t on offer in this save yet.',
     save_task_withdrawn: 'That task was closed in this save: missed, or another option was taken.',
-    save_gang_experimental_off: 'Clearing gang operations is an experiment: turn on “Include experiments” under Experiments on the Completion tab first.',
+    save_gang_experimental_off: 'Clearing gang operations is an experiment: turn on Experimental at the top of the Completion tab first.',
     save_gang_not_offered: 'That gang operation can’t be cleared this way: only operations you’ve found, with every item you’ve seen taken.',
     save_tracker_layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.',
     save_record_shared: 'That car shares its record with another vehicle, so Save Garage won’t remove it. Reload the page and try again.',
@@ -1283,6 +1283,10 @@
     const key = n => (n.nodeType === 1 ? n.getAttribute('data-key') : null);
     if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || key(a) !== key(b)) { a.replaceWith(b); return; }
     if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    // 1.53.1: an element becoming (or no longer being) data-morph-own is put in whole. The Outfit editor drew its flat
+    // stage first ("The 3D view isn't available here...") and the 3D slot then took that placeholder's place by
+    // position, kept its text as its own children and showed it over the working 3D view
+    if (a.hasAttribute('data-morph-own') !== b.hasAttribute('data-morph-own')) { a.replaceWith(b); return; }
     const ownOpen = a.tagName === 'DETAILS' && !b.querySelector(':scope > summary[data-act]');
     for (const {name} of [...a.attributes]) if (!b.hasAttribute(name) && !(name === 'open' && ownOpen)) a.removeAttribute(name);
     for (const {name, value} of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
@@ -4480,8 +4484,12 @@
     const s = slotOf(S.slot), who = S.wd.who, c = s && oeChar(s.file, who), sel = s && OE.sel[s.file]?.[who];
     if (!c || !sel || sel === 'current') return;
     const now = () => oeNow(s.file, who, c, sel) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
-    const same = (g, x) => x && (g.slot === 'accessory' ? x.drawable === g.drawable : x.slot === g.slot);
+    // 1.53.1 (pxrpxo, PS5): the models file every lower-body piece under 'bottom', but the game wears one piece a wardrobe
+    // slot, and some slot pairs together (outfiteditor.LAYERS: a skirt over fishnets, shorts over briefs): those stay on
+    const layered = (gid, xid) => { const a = oeWSlot(c, gid), z = oeWSlot(c, xid); return !!(a && z && a !== z && oeLayerPair(a, z)); };
+    const same = (g, x, gid, xid) => x && (g.slot === 'accessory' ? x.drawable === g.drawable : x.slot === g.slot && !layered(gid, xid));
     let t = now(), kits = t.kits;
+    const before = t.kits;
     if (a === 'w3d-off') kits = kits.filter(([id]) => w3dItem(who, id)?.slot !== b.dataset.slot);
     else {
       const id = b.dataset.id, g = w3dItem(who, id);
@@ -4498,9 +4506,16 @@
         t = now();                                             // the outfit after the wait
         if (t.kits.some(k => k[0] === id)) return;
       }
-      kits = [...t.kits.filter(([k]) => !same(g, w3dItem(who, k))), [id, st || '44e21c90']];
+      kits = [...t.kits.filter(([k]) => !same(g, w3dItem(who, k), id, k)), [id, st || '44e21c90']];
     }
     const gone = t.kits.filter(([k]) => !kits.some(x => x[0] === k)).map(([k]) => k);
+    // a bottom put on in place of another whose pairing no game data shows (other or unknown wardrobe slots, which the
+    // check doesn't refuse): the picker says how to wear both (Add piece by code), with a button for it (oe-layer-code)
+    W3E.layer = null;
+    if (a === 'w3d-wear' && w3dItem(who, b.dataset.id)?.slot === 'bottom') {
+      const wa = oeWSlot(c, b.dataset.id), un = gone.filter(k => { const z = oeWSlot(c, k); return !wa || !z || wa !== z; });
+      if (un.length) W3E.layer = {file: s.file, who, sel, id: b.dataset.id, before, after: kits};
+    }
     oeSet(s.file, who, sel, {...t, kits});
     wdRender(true);
     if (gone.length && a === 'w3d-wear') toast(`In place of: ${gone.map(k => w3eNice(w3dName(k, who), who, k)).join(', ')}`, 'info', {act: 'oe-undo', label: T('Undo')});
@@ -4516,7 +4531,7 @@
   // through the Outfit editor's own path (oeSet: Undo and the engine's refusals as before); the engine's check runs by
   // itself after each change, and its findings show on the pieces and above Save outfit. With no 3D models (or no
   // WebGL) the same layout shows the outfit's picture and the item catalogue's clothes.
-  const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set(), order: null, top: null, typed: false};   // typed: a search was just typed (w3ePicker may go to Everything)
+  const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set(), order: null, top: null, typed: false, layer: null, code: ''};   // typed: a search was just typed (w3ePicker may go to Everything)
   // the picker remembers its category and search for the session (the page loads again after an update, say), and its
   // place in the list while the same list shows (W3E.top: {list, y}, kept as it scrolls)
   const W3E_KEY = 'sg-w3e-picker';
@@ -4653,7 +4668,8 @@
     const sw = e.target?.closest?.('[data-gg3-pic]');
     if (!sw) return;
     const tile = sw.closest('[data-gg3]'), img = tile?.querySelector('img.gg3-img'), cur = tile?.querySelector('.gg3-cur');
-    if (img && sw.dataset.gg3Pic && img.getAttribute('src') !== sw.dataset.gg3Pic) img.src = sw.dataset.gg3Pic;
+    const want = tb3Src(sw.dataset.gg3Pic);   // its zoomed copy once there is one (tb3)
+    if (img && want && img.getAttribute('src') !== want) { delete img.dataset.tb3; img.classList.remove('tb3-zoom'); img.src = want; }
     if (cur && sw.dataset.gg3Name) cur.textContent = sw.dataset.gg3Name;
   });
   let W3EC = null;                               // {who: [items]} for the manifest (or the catalogue) in use
@@ -4703,8 +4719,106 @@
   // what the search looks through: the name in both languages, the colour, the type word and the categories, the code
   const w3eHay = x => (x.hay ||= window.SGSearch?.prep([x.name, x.en, x.tag, w3eTag(x.tag), x.type, w3eTopName(x.top), T(w3eTopName(x.top)),
     W3E_SUB_NAME[x.sub] || '', W3E_SUB_NAME[x.sub] ? T(W3E_SUB_NAME[x.sub]) : '', x.id, ...gg3Hay(x.id)]) || null);
-  const w3eThumb = (who, id) => (S.models3d?.manifest?.thumbs?.[who]?.has(id) ? new URL(`thumbs/${who}/${id}.webp`, S.models3d.assets.base).href : '');
-  const w3ePic = (who, id, cls) => { const u = w3eThumb(who, id); return u ? `<img class="${cls}" src="${esc(u)}" alt="" loading="lazy" decoding="async">` : `<span class="${cls} is-ic" aria-hidden="true">${ic(wdGarmentIcon(id))}</span>`; };
+  // ---- 1.53.1 (tb3): garment pictures zoomed to what they show. The renders frame a ring or a glove with a lot of empty
+  // space; when a picture loads, the box of its non-transparent pixels is found (once a picture: kept in memory and in
+  // this browser), and the picture is drawn again cropped to that box with 10% around it, square and centred (at most
+  // 3.5 times larger: the pictures are 256 pixels), as a blob: picture the page uses from then on (w3eThumb gives it).
+  // A pair drawn far apart (gloves and earrings sit where the hands and ears are, shoes where the feet are) is drawn
+  // side by side, the empty middle left out; a piece the render cuts at the picture's edge keeps that edge at the
+  // tile's edge. The assets send Access-Control-Allow-Origin, so the pictures are read with crossorigin="anonymous"; one
+  // that can't be read gets a fixed zoom by its kind instead (tb3-zoom: 1.8 for rings, watches, chains, glasses and masks).
+  // Display only.
+  const TB3_KEY = 'sg-tb3-box', TB3 = {box: new Map(), url: new Map(), zoom: new Map(), t: 0};   // zoom: the fixed zoom of a picture that can't be read, by its URL
+  try { const v = JSON.parse(localStorage.getItem(TB3_KEY) || 'null'); if (v?.v === 2 && v.b && typeof v.b === 'object') for (const [k, b] of Object.entries(v.b).slice(-12000)) if (Array.isArray(b) && (b.length === 5 || b.length === 7) && b.every(Number.isInteger)) TB3.box.set(k, b); } catch { /* storage off */ }
+  const tb3Key = u => (/\/thumbs\/((?:lucia|jason)\/[0-9a-f]{8})\.webp$/.exec(u || '') || [])[1] || '';
+  const tb3Src = u => (u && TB3.url.get(u)) || u;
+  function tb3Keep() {
+    clearTimeout(TB3.t);
+    TB3.t = setTimeout(() => { try { localStorage.setItem(TB3_KEY, JSON.stringify({v: 2, b: Object.fromEntries([...TB3.box].slice(-12000))})); } catch { /* full or off */ } }, 1500);
+  }
+  // [x0, y0, x1, y1, width] of the pixels at least a little opaque ([0, 0, 0, 0, width] for an empty picture), or, for
+  // two things far apart (a gap of more than 30% of the picture), [x0, y0, x1, y1, width, end of the left one, start of
+  // the right one]
+  function tb3Scan(d, w, h) {
+    const col = new Uint32Array(w);
+    for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) if (d[i] > 12) col[x]++;
+    const runs = [];
+    for (let x = 0, gap = 99; x < w; x++) {
+      if (!col[x]) { gap++; continue; }
+      if (gap > 3 || !runs.length) runs.push({a: x, z: x});
+      runs[runs.length - 1].z = x; gap = 0;
+    }
+    if (!runs.length) return [0, 0, 0, 0, w];
+    const xa = runs[0].a, xz = runs[runs.length - 1].z;
+    let y0 = h, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = xa, i = (y * w + xa) * 4 + 3; x <= xz; x++, i += 4) if (d[i] > 12) { if (y < y0) y0 = y; y1 = y; break; }
+    let cut = 0;                                 // the widest gap between two runs
+    for (let n = 1; n < runs.length; n++) if (runs[n].a - runs[n - 1].z > (cut ? runs[cut].a - runs[cut - 1].z : 0)) cut = n;
+    const box = [xa, y0, xz + 1, y1 + 1, w];
+    return cut && runs[cut].a - runs[cut - 1].z > w * .3 ? [...box, runs[cut - 1].z + 1, runs[cut].a] : box;
+  }
+  // a picture that can't be read: a fixed zoom by its kind, from the middle. Not for gloves and earrings: their renders
+  // put them at the picture's sides (where the hands and ears are), which a zoom from the middle would push out of view
+  function tb3Fixed(img, k) {
+    const [who, id] = k.split('/'), sub = w3eCatOf(who, id).sub, t = w3eType(who, id);
+    const z = ['gloves', 'ears'].includes(sub) || /glove|earring|piercing/.test(t) ? 0
+      : ['neck', 'wrist', 'glasses', 'masks'].includes(sub) || /ring|watch|bracelet|chain|necklace/.test(t) ? 1.8 : 0;
+    TB3.zoom.set(img.getAttribute('src'), z);    // w3ePic draws it so from then on (a redraw puts back the element's class)
+    if (z) { img.classList.add('tb3-zoom'); img.style.setProperty('--tb3-z', z); }
+  }
+  // where the picture is drawn in its square: [left, top, side] in the picture's own pixels (a box from tb3Scan, on a
+  // picture sw wide and h high); null when it fills its picture already. Centred on the box with 10% around it; a side
+  // the box touches (the render cut the piece there) stays at the square's edge
+  function tb3Crop(x0, y0, x1, y1, w, joined, [left, right, top, bottom]) {
+    const side = Math.min(w, Math.max((x1 - x0) * 1.2, (y1 - y0) * 1.2, w / 3.5));
+    if (!joined && side >= w * .92) return null;
+    const at = (a, z, lo, hi) => (lo && !hi ? a : hi && !lo ? z - side : (a + z) / 2 - side / 2);
+    return [at(x0, x1, left, right), at(y0, y1, top, bottom), side];
+  }
+  function tb3Fit(img) {
+    const src = img.getAttribute('src') || '', k = tb3Key(src);
+    if (!k || img.dataset.tb3 || TB3.zoom.has(src)) return;
+    const done = TB3.url.get(src);
+    if (done) { img.src = done; return; }
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h || w !== h) return;
+    img.dataset.tb3 = '1';
+    let box = TB3.box.get(k);
+    try {
+      if (!box || box[4] !== w) {
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d', {willReadFrequently: true}); cx.drawImage(img, 0, 0);
+        box = tb3Scan(cx.getImageData(0, 0, w, h).data, w, h); TB3.box.set(k, box); tb3Keep();
+      }
+    } catch { tb3Fixed(img, k); return; }      // not readable (no CORS): a fixed zoom
+    let [x0, y0, x1, y1, , a1, b0] = box, from = img, sw = w;
+    if (x1 <= x0) return;
+    const edges = [x0 <= 0, x1 >= w, y0 <= 0, y1 >= h];   // where the render cut the piece
+    if (a1) {                                    // a pair far apart: side by side, a small gap between
+      const g = Math.round(w * .04), left = a1 - x0, right = x1 - b0;
+      sw = left + g + right;
+      const j = document.createElement('canvas'); j.width = sw; j.height = h;
+      const jx = j.getContext('2d');
+      jx.drawImage(img, x0, 0, left, h, 0, 0, left, h); jx.drawImage(img, b0, 0, right, h, left + g, 0, right, h);
+      from = j; x0 = 0; x1 = sw;
+    }
+    const cut = tb3Crop(x0, y0, x1, y1, w, !!a1, edges);
+    if (!cut) return;
+    const [ox, oy, side] = cut, sc = w / side;
+    const out = document.createElement('canvas'); out.width = w; out.height = w;
+    const c2 = out.getContext('2d'); c2.imageSmoothingQuality = 'high';
+    c2.drawImage(from, -ox * sc, -oy * sc, sw * sc, h * sc);
+    out.toBlob(b => {
+      if (!b) return;
+      if (TB3.url.size > 1500) for (const [u, x] of [...TB3.url].slice(0, 300)) { TB3.url.delete(u); URL.revokeObjectURL(x); }
+      const u = URL.createObjectURL(b); TB3.url.set(src, u);
+      if (img.getAttribute('src') === src) img.src = u;
+    }, 'image/webp', .92);
+  }
+  document.addEventListener('load', e => { if (e.target instanceof HTMLImageElement && !e.target.src.startsWith('blob:')) tb3Fit(e.target); }, true);
+  const w3eThumb = (who, id) => tb3Src(S.models3d?.manifest?.thumbs?.[who]?.has(id) ? new URL(`thumbs/${who}/${id}.webp`, S.models3d.assets.base).href : '');
+  const w3ePic = (who, id, cls) => { const u = w3eThumb(who, id), z = u && TB3.zoom.get(u);
+    return u ? `<img class="${cls}${z ? ' tb3-zoom' : ''}"${z ? ` style="--tb3-z:${z}"` : ''} src="${esc(u)}" alt="" loading="lazy" decoding="async" crossorigin="anonymous">` : `<span class="${cls} is-ic" aria-hidden="true">${ic(wdGarmentIcon(id))}</span>`; };
   // a piece's status in an outfit (outfiteditor.py: UNOWNED and the evidence rules): 'ok'; 'add' (a catalogue item the
   // character lacks: saving adds it to the wardrobe); 'no' (won't show in the game: nothing shows the game giving it
   // to this character ('x'), or it isn't owned and can't be, outside the game outfit it comes with ('own')); 'allowed'
@@ -4737,7 +4851,7 @@
     if (has('untested_state')) return {k: 'guess'};
     return guess.k === 'add' ? guess : {k: 'ok'};
   }
-  const w3eAllowHint = () => ` <span>${esc(wdExp() ? 'To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).' : 'Experimental options at the end of Wardrobe and gear can allow it anyway, at your own risk.')}</span>`;
+  const w3eAllowHint = () => ` <span>${esc(wdExp() ? 'To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).' : 'Experimental options at the top of Wardrobe and gear can allow it anyway, at your own risk.')}</span>`;
   // the status as one plain chip, with a "why?" where there is something to say (short: nothing when it is fine)
   function w3eChip(st, who, short = false) {
     if (st.k === 'ok') return short ? '' : `<span class="w3e-st is-ok">${ic('check')}<span>OK</span></span>`;
@@ -4770,7 +4884,7 @@
     const fix = st.why === 'own' && r.rest ? 'Take it off, or add the other pieces of the game outfit it comes with.'
       : !allowable ? 'Take it off. The outfit can then be saved.'
       : wdExp() ? 'Take it off. Or, at your own risk, allow pieces like this under Advanced options at the end of the Outfit editor (experimental).'
-      : 'Take it off. Or, at your own risk, turn on Experimental options at the end of Wardrobe and gear and allow it there.';
+      : 'Take it off. Or, at your own risk, turn on Experimental options at the top of Wardrobe and gear and allow it there.';
     return wd3Problem({title: label, what: why, fix: esc(fix),
       acts: off + rest + (allowable && wdExp() ? `<button type="button" class="btn small quiet" data-act="w3e-adv-open">${ic('wrench')}<span>Open Advanced options</span></button>` : '')});
   }
@@ -4852,6 +4966,9 @@
       ${goneList}${extra}</section>`;
   }
   // the clothes picker: categories with icons, then subcategories, a search, and picture tiles with colour swatches
+  // the layering line (W3E.layer, w3dDress) shows while the outfit is still as that pick left it
+  const w3eLayerOn = (who, sel) => { const L = W3E.layer, f = slotOf(S.slot)?.file, c = f && oeChar(f, who);
+    return !!(L && L.file === f && L.who === who && L.sel === sel && c && JSON.stringify(oeNow(f, who, c, sel)?.kits || []) === JSON.stringify(L.after)); };
   function w3ePicker(who, c, kits, readOnly, allow = false, sel = '') {
     const mine = w3eItems(who, c), worn = new Set(kits.map(k => k[0]));
     // 1.53.0: a search looks through the other character's clothes too, shown as theirs ("Jason only") and not wearable
@@ -4960,6 +5077,8 @@
       <div class="w3e-cats" role="group" aria-label="${esc(T('Categories'))}">${catBtn('all', 'Everything', 'grid', W3E.cat === 'all')}${W3E_TOP.filter(([k]) => all.some(x => w3eIn(x, k))).map(([k, l, i]) => catBtn(k, l, i, W3E.cat === k)).join('')}</div>
       ${subs.length > 1 ? `<div class="w3e-subs" role="group" aria-label="${esc(T('Show only'))}">${[['all', `All ${w3eTopName(W3E.cat).toLowerCase()}`], ...subs.map(k => [k, k === 'more' ? 'Other' : W3E_SUB_NAME[k] || 'Other'])].map(([k, l]) => `<button type="button" class="w3e-chip${W3E.sub === k ? ' is-on' : ''}" data-act="w3e-sub" data-k="${k}" aria-pressed="${W3E.sub === k}"><span>${esc(l)}</span> ${count(subN(k))}</button>`).join('')}</div>` : ''}
       ${readOnly ? `<p class="w3e-ro">${ic('info')}<span>${esc(`Pick one of ${whoName(who)}’s outfits above to change clothes. What is worn now can’t be changed here.`)}</span></p>` : ''}
+      ${!readOnly && w3eLayerOn(who, sel) ? `<p class="w3e-fine w3e-layer" role="status">${ic('info')}<span>${esc(T('To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.'))}</span>
+        <button type="button" class="btn small quiet" data-act="oe-layer-code">${ic('copy')}<span>Copy its code and open Add piece by code</span></button></p>` : ''}
       ${skel || (shown.length ? `<ul class="w3e-tiles" aria-label="${esc(T('Clothes'))}">${shown.map((k, i) => (i === firstPart ? `<li class="gg3-part" role="presentation"><span>${esc(T(firstPart ? 'Close matches: not every word matches' : 'Nothing matches every word. Close matches:'))}</span></li>` : '') + tile(k)).join('')}</ul>` : empty)}
       ${tiles.length > shown.length ? `<div class="more"><button class="btn small" data-act="w3e-more">${esc(`Show more (${nf.format(nLeft)} left)`)}</button></div>` : ''}
       </div></section>`;
@@ -5600,8 +5719,9 @@
   }
   // 1.53.0 redesign: the title and one sentence (the rest under How it works), Who (two big toggles), the five parts as
   // big tiles, then the part, which starts with its own sentence and main action. The counts (Picked, inventory slots,
-  // outfit slots, size) and Experimental options come last, under "Space in this save and options"; the counts' own
-  // warnings (too big for the Autosave, too many slots) show at the top while they apply
+  // outfit slots, size) come last, under "Space in this save"; the counts' own warnings (too big for the Autosave, too
+  // many slots) show at the top while they apply. 1.53.1: the Experimental options switch is a bar at the top, under the
+  // title, as in the Garage and Guns (it was at the end of the section before)
   function panelWardrobe(s) {
     const X = wdIndex(), R = S.items[s.file], W = S.wd;
     if (!X || !R) return loading('Reading this save…');
@@ -5618,12 +5738,12 @@
       : sub === 'editor' ? `<div class="group wd-stage-card">${oeMain(s, who)}</div>`
       : sub === 'tools' ? wdToolsStage(s, who)
       : wdClothingStage(s, gunsHere);
-    return head + `<h3 class="wd3-step-h wd3-what-h">What do you want to do?</h3>` + wdSubTabs(s, gunsHere, sub)
+    return head + wdExpPanel() + `<h3 class="wd3-step-h wd3-what-h">What do you want to do?</h3>` + wdSubTabs(s, gunsHere, sub)
       + (sub === 'editor' ? '' : wd3Who(s, who))
       + `<div class="wd3-sum-warn" id="wd3-sum-warn" aria-live="polite">${wdSummary(s, true)}</div>`
       + `<div class="wd-stage" id="wd-stage" role="tabpanel" aria-labelledby="wd-tab-${sub}">${stage}</div>`
-      + `<section class="wd3-foot" aria-labelledby="wd3-foot-h"><h3 class="wd3-step-h" id="wd3-foot-h">Space in this save and options</h3>
-        <div class="wd-sum wd3-sum" id="wd-sum" aria-live="polite">${wdSummary(s)}</div>${wdExpPanel()}</section>`;
+      + `<section class="wd3-foot" aria-labelledby="wd3-foot-h"><h3 class="wd3-step-h" id="wd3-foot-h">Space in this save</h3>
+        <div class="wd-sum wd3-sum" id="wd-sum" aria-live="polite">${wdSummary(s)}</div></section>`;
   }
 
   // "Fix the inventory" (engine invrepair.py, staged as fixInventory, experimental): a character whose inventory breaks a
@@ -5935,7 +6055,7 @@
     $(`[data-tt="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
   }
 
-  // ---- Experimental options: one switch at the end of Wardrobe and gear (kept in this browser) shows the wardrobe's
+  // ---- Experimental options: one switch at the top of Wardrobe and gear (kept in this browser) shows the wardrobe's
   // options a PS5 hasn't confirmed, with what each can do. Each keeps its own scope (the override is per outfit); off,
   // they are hidden unless already on in the draft, so nothing staged ever disappears from view.
   const WD_EXP = 'sg-wardrobe-experimental';
@@ -5943,10 +6063,11 @@
     if (S.wd.exp == null) { try { S.wd.exp = localStorage.getItem(WD_EXP) === '1'; } catch { S.wd.exp = false; } }
     return S.wd.exp;
   }
-  const WD_EXP_GO = 'Turn on Experimental options at the end of Wardrobe and gear to use it.';
+  const WD_EXP_GO = 'Turn on Experimental options at the top of Wardrobe and gear to use it.';
   function wdExpPanel() {
     const on = wdExp(), go = (sub, label) => `<button type="button" class="link" data-act="wd-sub" data-sub="${sub}">${esc(label)}</button>`;
-    return `<div class="wd-exp${on ? ' is-on' : ''}">
+    // 1.53.1: the bar of the Garage's and the Guns' switch (.ga-exp-top), at the top of the section, lit when on
+    return `<div class="ga-exp-top wd-exp-top${on ? ' is-on' : ''}">
       <label class="toggle exp-switch"><input type="checkbox" role="switch" data-wd-exp aria-describedby="wd-exp-help" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${sign('caution')}<strong>Experimental options</strong></label>
       <p class="note${on ? ' warn' : ''}" id="wd-exp-help">Shows extra options that haven’t been tested on a PS5 yet. They can make the game hide an outfit or drop a piece of clothing, so keep a backup of your save.</p>
       ${on ? `<ul class="wd-exp-list">
@@ -6562,6 +6683,10 @@
     delete OE.check[file];
     oeAutoCheck(file);
   }
+  // a garment's wardrobe slot (hex): the save's (its wardrobe row, as the engine reads it), else the catalogue's; null
+  const oeWSlot = (c, id) => [c?.current, ...(c?.slots || [])].flatMap(x => x?.kits || []).find(k => k.id === id)?.slot || WDX?.byId?.get(id)?.s || null;
+  // whether two wardrobe slots are a pair the game wears together (outfiteditor.LAYERS, sent as 'layers')
+  const oeLayerPair = (a, z) => (OE.data[slotOf(S.slot)?.file]?.layers || []).some(p => p.includes(a) && p.includes(z));
   function oeKitInfo(c, id) {                     // a garment's name and slot, from the save's data or the catalogue
     for (const x of [c.current, ...c.slots]) { const k = x?.kits?.find(z => z.id === id); if (k) return k; }
     const e = WDX?.byId?.get(id);
@@ -6717,8 +6842,11 @@
     const imp = `<div class="osh-bar wd3-imp"><button type="button" class="btn small quiet" data-act="osh-open">${ic('upload')}<span>Import a shared outfit</span></button>
       <span class="w3e-fine">${esc(T('From a code (SG1-…) or an outfit file.'))}</span></div>`;
     const ready = w3dReady(who), name = id => w3eNice(w3dName(id, who), who, id), kind = id => w3eKindName(who, id);
+    // the flat stage: the outfit's picture, else (1.53.1) a placeholder while the 3D models are still coming, else the
+    // line that the 3D view isn't available (no models, no WebGL)
+    const m3Coming = !S.models3d || S.models3d.loading;
     const flatStage = (title, art) => `<section class="w3e-view is-flat" aria-label="${esc(title)}">${art ? `<img class="w3e-flat-img" src="${esc(art.src)}" alt="${esc(title)}" loading="lazy" decoding="async">`
-      : `<div class="w3e-flat-empty">${ic('hanger')}<span>${esc(T('The 3D view isn’t available here. The list shows what is worn.'))}</span></div>`}</section>`;
+      : m3Coming ? '<div class="w3e-skel" aria-hidden="true"><span></span></div>' : `<div class="w3e-flat-empty">${ic('hanger')}<span>${esc(T('The 3D view isn’t available here. The list shows what is worn.'))}</span></div>`}</section>`;
     const n = Object.keys(dr.slots).length, undo = (OE.hist[s.file] || []).length;
     let o;
     if (sel === 'current') {
@@ -6788,7 +6916,7 @@
           ${kits.length ? `<div class="w3e-adv-sec"><h5>How each piece is worn</h5><p class="w3e-fine">Some pieces can be worn more than one way, like a jacket open or closed. Leave these as they are unless you know what you need.</p>
             <ul class="w3e-states">${stateRows}</ul></div>` : ''}
           <div class="w3e-adv-sec"><h5>Add a piece by its code</h5><p class="w3e-fine">For codes (hashes) from other tools. The check says if the game can show it.</p>
-            <div class="w3e-adv-row"><input type="text" class="in" data-oe="hash" aria-label="${esc(T('Code, like 0x0DB60FAF'))}" placeholder="0x00000000" autocomplete="off" spellcheck="false" data-no-i18n>
+            <div class="w3e-adv-row"><input type="text" class="in" data-oe="hash" aria-label="${esc(T('Code, like 0x0DB60FAF'))}" placeholder="0x00000000" autocomplete="off" spellcheck="false" data-no-i18n${W3E.code ? ` value="${esc(W3E.code)}"` : ''}>
               <button type="button" class="btn small" data-act="oe-add-hash">${ic('plus')}<span>Add</span></button></div></div>
           <div class="w3e-adv-sec"><h5>Copy and reset</h5><div class="w3e-adv-row">
             ${others.length ? `<label class="ga-sel"><span>Duplicate to</span><select data-oe="dup"><option value="">${esc(T('Choose an empty outfit'))}</option>${others.map(sl => `<option value="${sl.slot}">${esc(`Outfit ${c.slots.indexOf(sl) + 1}`)}</option>`).join('')}</select></label>` : ''}
@@ -6805,7 +6933,7 @@
             <label class="toggle"><input type="checkbox" role="switch" data-oe="allow" aria-describedby="oe-allow-warn" ${t?.allowUnwritten ? 'checked' : ''} ${t?.kits?.length ? '' : 'disabled'}><span class="track" aria-hidden="true"></span> Allow pieces the game hasn’t given ${esc(whoName(who))} (this outfit only)</label>
             <p class="w3e-fine" id="oe-allow-warn">The game may hide the whole outfit, or drop the piece when the save loads. Pieces a PS5 showed hiding an outfit, and the other character’s clothes, stay refused.</p>
             <label class="toggle"><input type="checkbox" role="switch" data-oe="ack" ${dr.acknowledgeUnverified ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Also save untested ways of wearing a piece and untested names</label></div>`
-          : `<p class="w3e-fine">${esc('More options, untested on a PS5, show when you turn on Experimental options at the end of Wardrobe and gear.')}</p>`}
+          : `<p class="w3e-fine">${esc('More options, untested on a PS5, show when you turn on Experimental options at the top of Wardrobe and gear.')}</p>`}
         </div></details>`;
       o = w3eHtml(s, who, c, sel, {kits, ids: kits.map(k => k[0]), title: x.name || `Outfit ${i + 1}`, rows, top, save, adv, allow: !!t?.allowUnwritten, imp,
         diff: edited ? {gone: [...origIds].filter(id => !kits.some(k => k[0] === id))} : null,
@@ -6928,7 +7056,21 @@
       wdRender(true); toast(miss.length === 1 ? 'Added the other piece of its outfit.' : `Added the ${nf.format(miss.length)} other pieces of its outfit.`, 'info', {act: 'oe-undo', label: T('Undo')});
       return;
     }
-    else if (a === 'oe-add-hash') { const v = $('[data-oe="hash"]')?.value.trim(); if (v) await oeAddHash(s, who, sel, v); return; }
+    else if (a === 'oe-layer-code') {                         // the layering line: the piece back off, its code copied and
+      const L = W3E.layer;                                     // in Add piece by code, the piece it replaced back on
+      if (!L || L.file !== s.file || L.who !== who || L.sel !== sel) return;
+      const code = '0x' + L.id.toUpperCase();
+      W3E.layer = null;
+      const t = oeNow(s.file, who, c, sel);
+      if (t && JSON.stringify(t.kits) === JSON.stringify(L.after)) oeSet(s.file, who, sel, {...t, kits: L.before});
+      try { await navigator.clipboard?.writeText(code); } catch { /* the field below has it anyway */ }
+      W3E.adv = true; W3E.code = code; wdRender(true);           // W3E.code: the field keeps it through the check's re-render
+      const inp = $('[data-oe="hash"]');
+      if (inp) { inp.value = code; inp.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); inp.focus({preventScroll: true}); }
+      toast(T('Code copied. Press Add to wear both.'), 'info');
+      return;
+    }
+    else if (a === 'oe-add-hash') { const v = $('[data-oe="hash"]')?.value.trim(); W3E.code = ''; if (v) await oeAddHash(s, who, sel, v); return; }
     else if (a === 'oe-clear') oeSet(s.file, who, sel, null);
     else if (a === 'oe-restore') { oeSnap(s.file); delete oeDraft(s.file, who).slots[sel]; delete OE.check[s.file]; oeAutoCheck(s.file); }
     wdRender(true);
@@ -6937,7 +7079,8 @@
     const s = slotOf(S.slot); if (!s) return;
     const who = S.wd.who, c = oeChar(s.file, who), k = el.dataset.oe, sel = OE.sel[s.file]?.[who] || 'current';
     if (k === 'slot') { (OE.sel[s.file] ||= {})[who] = el.value; OE.q = ''; wdRender(true); return; }
-    if (k === 'q' || k === 'hash') return;                     // typed: the code is read by Add
+    if (k === 'hash') { W3E.code = el.value; return; }         // typed: the code is read by Add (kept through re-renders)
+    if (k === 'q') return;
     if (k === 'ack') { oeDraft(s.file, who).acknowledgeUnverified = el.checked; delete OE.check[s.file]; oeAutoCheck(s.file); wdRender(true); $('[data-oe="ack"]')?.focus({preventScroll: true}); return; }
     if (k === 'untested') {                                    // per character (outfiteditor.py UNTESTED)
       const d = oeDraft(s.file, who); if (el.checked) d.allowUntested = true; else delete d.allowUntested;
@@ -10977,8 +11120,9 @@
     if (on) g.add(group); else g.delete(group);
     if (g.size) d.compendium = {groups: [...g]}; else delete d.compendium;
   }
-  // Completion's "Include experiments", per save: as it was set (kept in this browser, by the save's file), and on while the
-  // draft holds an experimental pick (one saved before, say), so it never reads off over picks it shows
+  // Completion's Experimental switch (the bar at the top of the tab since 1.53.1; "Include experiments" before), per save:
+  // as it was set (kept in this browser, by the save's file), and on while the draft holds an experimental pick (one
+  // saved before, say), so it never reads off over picks it shows
   const COMP_EXP_KEY = 'sg-completion-experimental';
   const compExpKept = () => { try { const m = JSON.parse(localStorage.getItem(COMP_EXP_KEY) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
   function compExpOn(file) {
@@ -11198,7 +11342,8 @@
     const wait = lines || other ? `${lines ? `<span>Lines picked: ${nf.format(lines)}.</span> ` : ''}${other ? '<span>Other changes are picked further down this page.</span> ' : ''}<span>Save edits to apply them.</span>`
       : '<span>Nothing picked yet.</span>';
     // the notes under it: one short note with one More help (1.52.0), what a pick does first; the notes on the
-    // experiments are under Experiments (cp3Exp). Each part stays its own span, so each keeps its translation
+    // experiments are under Experiments (cp3Exp), their switch at the top of the tab. Each part stays its own span, so
+    // each keeps its translation
     return `<div class="comp-summary cp3-hero">
         <div class="nums">
           <div><span class="lbl">100% completion now</span><span class="big">${pct(now)}</span></div>
@@ -11212,8 +11357,8 @@
           <button class="btn primary" data-act="pick-all">${exp ? 'Complete everything, experiments included' : 'Complete everything safe'}</button>
           ${picks ? '<button class="btn" data-act="pick-none">Clear picks</button>' : ''}
         </div>
-        <p class="cp3-sub">${exp ? 'Experiments are on, so this picks them too. Turn them off under Experiments to pick only what is tested.'
-          : 'Safe means tested on a PS5. Experiments stay off unless you turn them on under Experiments.'}</p>
+        <p class="cp3-sub">${exp ? 'Experiments are on, so this picks them too. Turn off Experimental at the top of this tab to pick only what is tested.'
+          : 'Safe means tested on a PS5. Experiments stay off unless you turn on Experimental at the top of this tab.'}</p>
         ${P.data && !P.data.ok && !P.busy ? previewFailureCallout(failed, P.data.detail, d) : ''}
         <p class="note clamp comp-notes"><span>Each pick marks things found and completed the way the game records them, sets the counters to match, and works the 100% figure out again. Prize money, rewards and trophies aren’t given.</span> <span>Tested on a PS5 with every pick at once: the save loads and plays, and the game’s 100% screen shows every line as written. Gym memberships and map discoveries show in the game’s stats too. The game shows the 100% figure about one point higher than the one worked out here. Not checked yet: gold on each shooting-range course, the stunt icons and the Fleeca - Tequesta vault on the map, and the compendium’s own pages.</span> <span>Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</span> <span>The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.</span></p>
       </div>`;
@@ -11454,7 +11599,7 @@
           + (mine.size ? '<span class="note">Will be removed. Save edits to apply it. Then go back to this hideout in the game and pick the watch up again.</span>' : '')
           // 1.52.1: removing watches didn't make an unmapped hideout count for players; the clear offers it when both own the brand
           + ((S.comp[s.file].gangs?.locations || []).some(l => l.owner === x.owner && l.watch116)
-            ? '<span class="note">Removing watches hasn’t made this hideout count for players so far. Clear gang operations already found, with Include experiments on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.</span>' : '');
+            ? '<span class="note">Removing watches hasn’t made this hideout count for players so far. Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.</span>' : '');
       } else {
         const what = 'Removes the watch this hideout gives.';
         body = `<label class="toggle"><input type="checkbox" role="switch" data-act="hw-pick" data-loc="${esc(x.owner)}" ${picked.has(x.owner) ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Remove the watch</label>`
@@ -11473,7 +11618,7 @@
   // ---- gang operations already found, cleared (engine/gangs.py THE SAFE SUBSET; pull request #128's follow-up by
   // NexusRisen, tested on a PS5 by him): GET /api/completion's 'gangs' lists each location's canClear and clearWhy; the
   // pick goes in draftOf(file).completion.gangs as {clear_found: [ids], experimental: true} (next to a counter_only pick
-  // of the checklist line), only with "Include experiments" on.
+  // of the checklist line), only with the Completion tab's Experimental switch on.
   const GC_WHY = {not_found: n => `${n} not found yet`, items_left: n => `${n} with an item you’ve seen there not taken yet`,
                   no_record: n => `${n} the game has no record of yet`, out_of_step: n => `${n} whose records don’t agree`};
   // the operations not offered, by why, each kind saying what is wrong and what to do; a hideout left only with a luxury
@@ -11503,7 +11648,7 @@
     const head = `<div class="section-head"><h3>Clear gang operations already found</h3>${riskTag('nexus')}
         <p><span>Clears gang operations you’ve found but not cleared, the way the game records a cleared one: in the operation’s own record, on the map and in the stats, with the gang counters worked out again. Each one counts towards GANG OPERATIONS CLEARED.</span> <span>Only operations the game already has a record of, that you’ve found, and where every item you’ve seen is taken. Valuables there you haven’t found yet aren’t given. A hideout stuck on a luxury watch you already own (issue #116) is included: its watch is marked as picked up, and the watch stays in your wardrobe.</span> <span>That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.</span> <span>Tested on a PS5 by NexusRisen: the save loads and the three places stay in step. Not tested: the map icons, and whether the operation’s weapons, vehicles or the Pest Control trophy still come. Keep a copy of the save.</span></p></div>`;
     const foot = gangHeld(s, locs, held);
-    if (!exp) return `<div class="group">${head}${cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on “Include experiments” above.'))}${foot}</div>`;
+    if (!exp) return `<div class="group">${head}${cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.'), compExpBtn())}${foot}</div>`;
     if (!offered.length) return `<div class="group">${head}<p class="note">No gang operation in this save can be cleared this way.</p>${foot}</div>`;
     const row = x => `<label class="opt-row ot-row"><input type="checkbox" data-gc-loc="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''}>
         <span class="opt-text"><span data-no-i18n>${esc(x.label || x.owner || x.id)}</span><small data-no-i18n>${esc(byGang[x.gang] || x.gang || '')}</small>${x.watch116 ? '<small>Its luxury watch is marked as picked up (issue #116).</small>' : ''}</span></label>`;
@@ -11516,7 +11661,7 @@
   // ---- optional tasks recorded as done (engine/sidemissions.py, pull request #128 by NexusRisen, reworked for 1.51.0):
   // GET /api/completion carries 'sidemissions' on a PS5 save; the pick goes in draftOf(file).completion.sidemissions as
   // {experimental: true, tasks: [ids]}. Only tasks the save offers (state 'offered') can be picked, and only with the
-  // Completion tab's "Include experiments" switch on.
+  // Completion tab's Experimental switch on.
   const OT_KIND = {objective: 'Objective', mission: 'Side mission'};
   function optionalTasks(s) {
     const C = S.comp[s.file]?.sidemissions;
@@ -11527,7 +11672,7 @@
     const head = `<div class="section-head"><h3>Record optional tasks as done</h3>${riskTag('nexus')}
         <p><span>Marks optional tasks this save has on offer as done, the way the game records a finished one: the task’s record, its objective and its map pin. Each one counts towards OPTIONAL TASKS COMPLETED.</span> <span>Only tasks the game recorded in game-written saves are listed, and only those this save offers now. Choice tasks, where taking one option closes the others, and the events under Missed events are never written.</span> <span>Tested on a PS5 by NexusRisen: the save loads and plays. Not tested: whether the game still offers a recorded task, gives its reward, or carries on a side-mission strand. Keep a copy of the save.</span></p></div>
       <p class="note">${n('done')} done, ${n('offered')} on offer now, ${n('not_offered')} not offered yet, ${nf.format((C.count?.withdrawn || 0) + (C.count?.refused || 0))} closed in this save.</p>`;
-    if (!exp) return `<div class="group">${head}${cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on “Include experiments” above.'))}</div>`;
+    if (!exp) return `<div class="group">${head}${cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.'), compExpBtn())}</div>`;
     if (!offered.length) return `<div class="group">${head}<p class="note">This save has no optional task on offer that Save Garage can record.</p></div>`;
     const row = x => `<label class="opt-row ot-row"><input type="checkbox" data-ot-task="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''}>
         <span class="opt-text"><span data-no-i18n>${esc(x.title || x.id)}</span><small>${esc(OT_KIND[x.kind] || '')}</small></span></label>`;
@@ -11541,7 +11686,15 @@
   const cp3Fold = (key, open, title, state, body, picked) => `<details class="more-opts cp3-fold${picked ? ' is-picked' : ''}" data-keep="${key}" ${open ? 'open' : ''}>
       <summary><span class="cp3-sum-t">${title}</span>${picked ? '<span class="cp3-sum-s is-picked">Picked. Save edits to apply it.</span>' : state ? `<span class="cp3-sum-s">${state}</span>` : ''}</summary>
       <div class="cp3-fold-body">${body}</div></details>`;
-  // the experiments, together under one mark: the switch, what they risk in one sentence, and the experimental parts
+  // the experiments, together under one mark: what they risk in one sentence, and the experimental parts. Their switch
+  // (data-act="pick-exp") is the bar at the top of the tab since 1.53.1 (compExpBar), as in the Garage and Guns
+  const COMP_EXP_LINE = 'Adds the experiments to Complete everything and the checklist (Bret’s decks, book swaps, magazine styles, cocaine flamingos), and turns on the ones under Experiments further down. Not fully tested on a PS5 yet: keep a copy of your save.';
+  function compExpBar(file) {
+    const on = compExpOn(file);
+    return `<div class="ga-exp-top comp-exp-top${on ? ' is-on' : ''}"><label class="toggle exp-switch"><input type="checkbox" role="switch" id="comp-exp" data-act="pick-exp" aria-describedby="comp-exp-help" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${sign('caution')}<strong>Experimental</strong></label>
+      <p class="note" id="comp-exp-help">${esc(COMP_EXP_LINE)}</p></div>`;
+  }
+  const compExpBtn = () => `<button type="button" class="btn small" data-act="comp-exp-goto">${ic('arrow-right', true)}Go to the Experimental switch</button>`;
   function cp3Exp(s) {
     const C = S.comp[s.file], d = draftOf(s.file).completion, exp = compExpOn(s.file);
     const sm = C.sidemissions, g = C.gangs, sf = C.storyFixes, hw = C.hideoutWatches;
@@ -11551,11 +11704,11 @@
     return `<section class="cp3-exp" aria-labelledby="cp3-exp-h">
         <div class="cp3-exp-head"><h3 id="cp3-exp-h">Experiments</h3>${expMark()}</div>
         <p class="cp3-risk">${sign('caution')}<span>Not fully tested on a PS5 yet. They may do nothing in the game, or need a fix later. Keep a copy of your save.</span></p>
-        <label class="toggle small exp-switch"><input type="checkbox" role="switch" data-act="pick-exp" ${exp ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <span>Include experiments (Bret’s decks, book swaps, magazine styles, cocaine flamingos)</span>${expMark()}</label>
+        ${exp ? '' : `<div class="row cp3-exp-off"><span class="note">${esc(T('Turn on Experimental at the top of this tab.'))}</span>${compExpBtn()}</div>`}
         <p class="note clamp comp-notes"><span>Experiments marked “Try it” are what the 100% saves show: collectible tables marked found in bulk (the underwater and WAiNK scan targets, the unnamed ones, Kenton’s sets) and counters set with no tasks or operations behind them (optional tasks, gang operations). They make the checklist read 100% but play nothing: no rewards, items or unlocks come with them.</span> <span>The underwater and WAiNK scan targets are left out until the story is complete and all five of Wyman’s cars are collected: some of them are the wrecks Wyman’s Classic Car Collection waits for, and marking those scanned leaves that mission stuck.</span></p>
         <div class="cp3-folds">
-        ${sm ? cp3Fold('compTasks', S.keep.compTasks || d.sidemissions, 'Record optional tasks', exp ? `${nf.format(sm.count?.offered || 0)} on offer now` : 'Turn on Include experiments to use it', optionalTasks(s), !!d.sidemissions) : ''}
-        ${g ? cp3Fold('compGangs', S.keep.compGangs || d.gangs?.clear_found, 'Clear gang operations already found', exp ? (gOk === 1 ? '1 can be cleared' : `${nf.format(gOk)} can be cleared`) : 'Turn on Include experiments to use it', gangClear(s), !!d.gangs?.clear_found?.length) : ''}
+        ${sm ? cp3Fold('compTasks', S.keep.compTasks || d.sidemissions, 'Record optional tasks', exp ? `${nf.format(sm.count?.offered || 0)} on offer now` : 'Only with Experimental on', optionalTasks(s), !!d.sidemissions) : ''}
+        ${g ? cp3Fold('compGangs', S.keep.compGangs || d.gangs?.clear_found, 'Clear gang operations already found', exp ? (gOk === 1 ? '1 can be cleared' : `${nf.format(gOk)} can be cleared`) : 'Only with Experimental on', gangClear(s), !!d.gangs?.clear_found?.length) : ''}
         ${cp3Fold('compFixes', S.keep.compFixes ?? sfOk, 'Story fixes', !sf || sf.problem ? '' : sfOk ? 'A fix is offered for this save' : 'No fix needed for this save', storyFixes(s), sfPick)}
         ${cp3Fold('compWatches', S.keep.compWatches ?? hw?.offered, 'Gang hideout watches', !hw || hw.problem ? '' : hw.offered ? 'A repair is offered for this save' : 'No repair needed for this save', `${hideoutWatches(s)}`, hwPick)}
         </div></section>`;
@@ -11570,6 +11723,7 @@
     const ch = C.cheats && !C.cheats.problem ? C.cheats : null, chPick = cheatPick(d.cheats, C.cheats).some(Boolean);
     return `<div class="section-head"><h2>Completion</h2>${riskTag('tested')}
         <p>The game’s own 100% checklist for this save. Complete everything safe at once, or one part at a time, and see the new figure before you save.</p></div>
+      ${compExpBar(s.file)}
       ${compSummary(s)}
       ${missing.length ? cp3Problem(`<span>Some parts can’t be read in this save yet:</span> <span data-no-i18n>${missing.map(esc).join(', ')}</span>. <span>Everything else works.</span>`, esc(CP3_EARLY)) : ''}
       ${checklistSections(s)}
@@ -13647,6 +13801,8 @@
     ['More guns', [W_EDIT, 'Guns and ammo'], 'unlock guns weapons add experimental trunk car boot', {tab: 'ammo', find: 'More guns'}],
     ['Legendary weapons', [W_EDIT, 'Guns and ammo'], 'little friend legendary', {tab: 'ammo', find: 'Legendary weapons'}],
     ['Finishes, extra parts and discovery', [W_EDIT, 'Guns and ammo'], 'camo finish skin attachment parts variants gold silver', {tab: 'ammo', find: 'Finishes, extra parts and discovery'}],
+    // 1.53.1: each section's Experimental switch, a bar at the top of the section (Guns: at the top of Add guns)
+    ['Experimental', [W_EDIT, 'Guns and ammo'], 'experimental switch add guns trunk untested', {tab: 'ammo', find: 'Experimental'}],
     ['Consumables', [W_EDIT], 'adrenaline zombox zombix cigarettes snacks drinks vape items fill all max', {tab: 'consumables'}],
     ['Wardrobe and gear', [W_EDIT], 'clothes clothing outfits wardrobe gear', {tab: 'wardrobe'}],
     ['Clothing & style', [W_EDIT, W_WD], 'clothes unlock all clothing tops shoes hats jewellery watches', {tab: 'wardrobe', wd: 'clothing'}],
@@ -13666,6 +13822,7 @@
     ['Equip item by hash', [W_EDIT, W_WD, 'Tools & hair'], 'hash code equip 0x', {tab: 'wardrobe', wd: 'tools', find: 'Equip item by hash'}],
     ['Remove owned clothing', [W_EDIT, W_WD, 'Tools & hair'], 'remove clothes take off mission merch', {tab: 'wardrobe', wd: 'tools', find: 'Remove owned clothing'}],
     ['Why the salon may be stuck', [W_EDIT, W_WD, 'Tools & hair'], 'salon barber tattoo shop stuck make-up nails remove hair', {tab: 'wardrobe', wd: 'tools', find: 'Why the salon may be stuck'}],
+    ['Experimental options', [W_EDIT, W_WD], 'experimental switch untested advanced allow pieces not given hairstyles tattoos equip hash guns trunk', {tab: 'wardrobe', find: 'Experimental options'}],
     ['Garage', [W_EDIT], 'cars vehicles garage', {tab: 'garage'}],
     ['Your garages', [W_EDIT, W_GA], 'my cars remove replace plates', {tab: 'garage', ga: 'mine'}],
     ['Tracker removal', [W_EDIT, W_GA, 'Your garages'], 'tracker red tag mamba randy', {tab: 'garage', ga: 'mine', find: 'Tracker removal'}],
@@ -13679,6 +13836,7 @@
     ['Game configuration looks', [W_EDIT, W_GA, 'Edition & Special'], 'widebody comet config', {tab: 'garage', ga: 'special', find: 'Game configuration looks'}],
     ['Special vehicles', [W_EDIT, W_GA, 'Edition & Special'], 'planes helicopters tank aircraft', {tab: 'garage', ga: 'special', find: 'Special vehicles'}],
     ['Garages and properties', [W_EDIT, W_GA], 'property safehouse garage own buy', {tab: 'garage', ga: 'props'}],
+    ['Experimental', [W_EDIT, W_GA], 'experimental switch untested story safehouses impound lots garages never on sale cars without a record mods liveries', {tab: 'garage', find: 'Experimental'}],
     ['Stats', [W_EDIT], 'statistics progress records', {tab: 'stats'}],
     ['Trophy counters', [W_EDIT, 'Stats'], 'trophy counters psnprofiles stats', {tab: 'stats', find: 'Trophy counters'}],
     ['Completion', [W_EDIT], '100% completion checklist percentage', {tab: 'completion'}],
@@ -13696,6 +13854,7 @@
     ['Gang hideout watches', [W_EDIT, W_COMP], 'hideout watches gang not counted', {tab: 'completion', find: 'Gang hideout watches'}],
     ['Clear gang operations already found', [W_EDIT, W_COMP], 'gang operations clear', {tab: 'completion', find: 'Clear gang operations already found'}],
     ['Cheat unlocks', [W_EDIT, W_COMP], 'cheats super jump codes', {tab: 'completion', find: 'Cheat unlocks'}],
+    ['Experimental', [W_EDIT, W_COMP], 'experimental switch experiments include untested bret decks book swaps magazine styles cocaine flamingos optional tasks gang operations', {tab: 'completion', find: 'Experimental'}],
     ['World', [W_EDIT], 'world lucia jason characters people', {tab: 'world'}],
     ['Health and armour', [W_EDIT, W_WORLD], 'health armour armor overpowered vest fill', {tab: 'world', find: 'Health and armour'}],
     ['Time of day', [W_EDIT, W_WORLD], 'time clock hour', {tab: 'world', find: 'Time of day'}],
@@ -14939,13 +15098,14 @@
       return;
     }
     if (a === 'deleted') { S.deleted = b.checked; const up = $('[data-act="upload"]'); if (up) up.disabled = !((S.deleted || S.overwrite) && !running()); return; }
-    if (a === 'pick-exp') {
+    if (a === 'pick-exp') {                     // Completion's Experimental switch, the bar at the top of the tab (1.53.1)
       compExpSet(S.slot, b.checked);
       if (!b.checked && draftOf(S.slot).completion.sidemissions) { delete draftOf(S.slot).completion.sidemissions; renderPending(); renderCounts(); }
       if (!b.checked && draftOf(S.slot).completion.gangs?.clear_found) { setGangClear(S.slot, [], true); }
-      if (S.comp[S.slot]?.sidemissions || S.comp[S.slot]?.gangs) { S.mainKey = ''; renderMain(); $('[data-act="pick-exp"]')?.focus(); }
+      S.mainKey = ''; renderMain(); $('[data-act="pick-exp"]')?.focus({preventScroll: true});   // the bar lights, and Complete everything says what it picks
       return;
     }
+    if (a === 'comp-exp-goto') { const x = $('#comp-exp'); x?.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); x?.focus({preventScroll: true}); return; }
     if (a === 'backup-service') {               // saved in data/config.json as backupService (false only)
       const on = b.checked;
       api('/api/backup/settings', {on}).then(v => { if (S.state) S.state.backupService = v; })

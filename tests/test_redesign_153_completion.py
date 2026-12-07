@@ -38,8 +38,11 @@ class Completion(unittest.TestCase):
         exp = between('  function cp3Exp(s) {', '  function panelCompletion(s) {')
         for key in ('compTasks', 'compGangs', 'compFixes', 'compWatches'):
             self.assertIn(f"'{key}'", exp)
-        self.assertIn('data-act="pick-exp"', exp)                             # the one switch, beside the one Experimental mark
-        self.assertIn('${expMark()}', exp)
+        self.assertIn('${expMark()}', exp)                                    # the one Experimental mark
+        # 1.53.1: the one switch is the Experimental bar at the top of the tab (compExpBar), as in the Garage and Guns
+        self.assertNotIn('data-act="pick-exp"', exp)
+        self.assertIn('data-act="pick-exp"', between('  function compExpBar(file) {', '  function cp3Exp(s) {'))
+        self.assertLess(panel.index('${compExpBar(s.file)}'), panel.index('${compSummary(s)}'))
         summary = between('  function compSummary(s) {', '  function heldProblem(')
         self.assertIn('data-act="pick-all"', summary)
         self.assertIn('data-act="pick-none"', summary)

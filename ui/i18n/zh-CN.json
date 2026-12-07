@@ -5856,5 +5856,16 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "它在 ScooterBrothers 中以该公路车辆的名字显示。请在室外开阔处呼叫。不要打开它所停车库的门：可能会爆炸。",
 "Called as {0}": "以 {0} 呼叫",
 "ScooterBrothers lists it under this name.": "ScooterBrothers 以这个名字列出它。",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "只有飞行器能用 ScooterBrothers 呼叫，并且只能占用公路车辆的位置。没有写入任何内容。"
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "只有飞行器能用 ScooterBrothers 呼叫，并且只能占用公路车辆的位置。没有写入任何内容。",
+"To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "要同时穿两件下装(比如网袜外穿短裙),请复制这件衣物的代码,然后使用“按代码添加衣物”。",
+"Copy its code and open Add piece by code": "复制代码并打开“按代码添加衣物”",
+"Code copied. Press Add to wear both.": "代码已复制。点“添加”即可两件都穿上。",
+"Space in this save": "此存档的空间",
+"Take it off. Or, at your own risk, turn on Experimental options at the top of Wardrobe and gear and allow it there.": "脱下它。或者风险自负，打开衣橱和装备顶部的实验性选项并在那里允许它。",
+"Recording optional tasks is an experiment: turn on Experimental at the top of the Completion tab first.": "记录可选任务是实验性功能：请先在完成度标签页顶部开启“实验性”。",
+"Clearing gang operations is an experiment: turn on Experimental at the top of the Completion tab first.": "清除帮派据点是实验性功能：请先在完成度标签页顶部开启“实验性”。",
+"Experiments are on, so this picks them too. Turn off Experimental at the top of this tab to pick only what is tested.": "实验性项目已开启，所以也会选择它们。只想选择已测试的项目，请在本标签页顶部关闭“实验性”。",
+"Safe means tested on a PS5. Experiments stay off unless you turn on Experimental at the top of this tab.": "“安全”指已在 PS5 上测试。除非你在本标签页顶部开启“实验性”，否则实验性项目保持关闭。",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "可以改用“清除已发现的帮派据点”来清除它（需开启“实验性”）：它的手表会被记为已拾取，手表也会留在衣柜里。",
+"Adds the experiments to Complete everything and the checklist (Bret’s decks, book swaps, magazine styles, cocaine flamingos), and turns on the ones under Experiments further down. Not fully tested on a PS5 yet: keep a copy of your save.": "把实验性项目（Bret 的卡组、换书、杂志风格、可卡因火烈鸟）加入“完成全部项目”和清单，并开启下方“实验性项目”中的功能。尚未在 PS5 上充分测试：请保留一份存档副本。"
 }

@@ -1418,10 +1418,9 @@ button.w3e-wpic { cursor: pointer; }
   .w3e-skel, .w3e-tiles.is-skel .w3e-tpic, .w3e-skel-head span { animation: none; }
   .w3e-tpic:hover:not(:disabled) { transform: none; }
 }
-/* Experimental options (app.js wdExpPanel): the switch at the top of Wardrobe and gear */
-.wd-exp { display: grid; gap: .35rem; margin-block: var(--sg-space-3); padding: .7rem .9rem; border-radius: var(--sg-radius-md); border: 1px dashed var(--sg-line-2); background: var(--sg-surface-sunken); }
-.wd-exp.is-on { border-style: solid; border-color: rgb(251 210 107 / .55); background: rgb(251 210 107 / .06); }
-.wd-exp .note { margin: 0; }
+/* Experimental options (app.js wdExpPanel): the switch at the top of Wardrobe and gear, in the Garage's bar (.ga-exp-top,
+   1.53.1); while on, the list of what it shows takes a line of its own under the switch */
+.wd-exp-top .wd-exp-list { flex: 1 1 100%; }
 .wd-exp-list { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: .2rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .wd-gun { display: grid; gap: .35rem; max-width: 26rem; margin-bottom: var(--sg-space-4); font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .wd-tools .toggle { flex-basis: 100%; }
@@ -3173,7 +3172,8 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .gp-opts select { min-width: 0; width: 100%; }
 }
 
-/* Garage, the Experimental switch at the top of the tab (1.51.0): a bar of its own, lit when on */
+/* the Experimental switch at the top of a section (Garage 1.51.0, Guns 1.53.0, Wardrobe and gear and Completion 1.53.1):
+   a bar of its own, lit when on */
 .ga-exp-top { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem var(--sg-space-3); margin: var(--sg-space-3) 0;
   padding: var(--sg-space-2) var(--sg-space-3); border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-1); background: var(--sg-surface-1); }
 .ga-exp-top.is-on { border-color: rgb(255 196 61 / .55); background: rgb(255 196 61 / .07); }
@@ -3930,7 +3930,7 @@ details.cp3-lines[open] > summary .icon { transform: rotate(180deg); }
 .cp3-exp-head :is(h2, h3) { margin: 0; }
 .cp3-risk { display: flex; gap: .55rem; margin: 0; color: var(--sg-text-1); max-width: 70ch; }
 .cp3-risk svg { width: 1.1rem; height: 1.1rem; flex: none; margin-top: .2rem; }
-.cp3-exp > .exp-switch { min-height: 2.75rem; }
+.cp3-exp-off { align-items: center; gap: var(--sg-space-2); }
 .cp3-exp > .comp-notes { margin: 0; }
 .cp3-of-big { margin: 0; color: var(--sg-text-2); }
 
@@ -4842,3 +4842,22 @@ button.gg3-sw.gg3-hit, li.gg3-sw.gg3-hit .gg3-chip { outline: 2px dotted var(--s
 @media (pointer: coarse) { .bd3-toggle { min-height: 2.75rem; padding-inline: .8rem; } }
 @media (forced-colors: active) { .bd3-toggle { background: Canvas; color: CanvasText; border-color: CanvasText; } }
 /* ==== end bd3 ==== */
+
+/* ==== tb3 (1.53.1): a light studio backdrop behind every garment picture. The pictures are transparent renders; on the
+   dark tiles black gloves and chains disappeared. A neutral light-grey sweep (lighter in the middle) sits behind them,
+   and a thin soft edge on the picture keeps white pieces apart from it. The pictures are also zoomed to what they show
+   (app.js tb3Fit); tb3-zoom is the fixed zoom for a picture that can't be read. The rest of the page keeps its theme ==== */
+:root { --tb3-sweep: radial-gradient(120% 95% at 50% 32%, #f6f7f9 0%, #e4e7ec 52%, #c9cdd5 100%); }
+.w3e { --w3e-pic: var(--tb3-sweep); }
+.w3e-tpic, .w3e-wpic, .w3e-mos, .w3e-mimg, .wd3-catpic, .wd3-mos-img, .gg3-pic { background: var(--tb3-sweep); }
+.w3e-tiles.is-skel .w3e-tpic { background: linear-gradient(90deg, var(--sg-surface-1) 0%, var(--sg-surface-2) 50%, var(--sg-surface-1) 100%) 0 0 / 200% 100%; }
+:is(.w3e-img, .w3e-limg, .w3e-mimg, .gg3-img, .wd3-mos-img):not(.is-ic), img.wd3-catpic {
+  filter: drop-shadow(0 0 .5px rgba(24, 26, 32, .7)) drop-shadow(0 1.5px 2px rgba(24, 26, 32, .22)); }
+:is(.w3e-img, .w3e-limg, .w3e-mimg, .gg3-img).is-ic { color: #5c616d; }
+.tb3-zoom { transform: scale(var(--tb3-z, 1)); }
+:is(.w3e-tpic, .w3e-wpic, .gg3-pic, .w3e-mos, .wd3-mos):has(.tb3-zoom) { overflow: hidden; }
+@media (forced-colors: active) {
+  .w3e-tpic, .w3e-wpic, .w3e-mos, .w3e-mimg, .wd3-catpic, .wd3-mos-img, .gg3-pic { background: Canvas; }
+  :is(.w3e-img, .w3e-limg, .w3e-mimg, .gg3-img, .wd3-mos-img), img.wd3-catpic { filter: none; }
+}
+/* ==== end tb3 ==== */

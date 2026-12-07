@@ -5853,5 +5853,16 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "Il apparaît dans ScooterBrothers sous le nom de la voiture. Appelle-le dehors, dans un endroit dégagé. N’ouvre pas la porte du garage où il est garé : il peut exploser.",
 "Called as {0}": "Appelé comme {0}",
 "ScooterBrothers lists it under this name.": "ScooterBrothers le liste sous ce nom.",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Seul un aéronef peut être appelé avec ScooterBrothers, et seulement dans l’emplacement d’une voiture. Rien n’a été écrit."
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Seul un aéronef peut être appelé avec ScooterBrothers, et seulement dans l’emplacement d’une voiture. Rien n’a été écrit.",
+"To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "Pour porter deux bas ensemble (comme une jupe sur des collants résille), copiez le code de la pièce, puis utilisez « Ajouter une pièce par son code ».",
+"Copy its code and open Add piece by code": "Copier son code et ouvrir « Ajouter une pièce par son code »",
+"Code copied. Press Add to wear both.": "Code copié. Appuyez sur Ajouter pour porter les deux.",
+"Space in this save": "Place dans cette sauvegarde",
+"Take it off. Or, at your own risk, turn on Experimental options at the top of Wardrobe and gear and allow it there.": "Enlève-le. Ou, à tes risques, active les Options expérimentales en haut de Garde-robe et équipement et autorise-le là.",
+"Recording optional tasks is an experiment: turn on Experimental at the top of the Completion tab first.": "L’enregistrement des tâches facultatives est une expérience : active d’abord Expérimental en haut de l’onglet Complétion.",
+"Clearing gang operations is an experiment: turn on Experimental at the top of the Completion tab first.": "Terminer les opérations de gang est une expérience : active d’abord Expérimental en haut de l’onglet Complétion.",
+"Experiments are on, so this picks them too. Turn off Experimental at the top of this tab to pick only what is tested.": "Les expériences sont activées, donc ceci les choisit aussi. Désactive Expérimental en haut de cet onglet pour ne choisir que ce qui est testé.",
+"Safe means tested on a PS5. Experiments stay off unless you turn on Experimental at the top of this tab.": "Sûr veut dire testé sur une PS5. Les expériences restent désactivées, sauf si tu actives Expérimental en haut de cet onglet.",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "Terminer les opérations de gang déjà trouvées peut la terminer à la place, avec Expérimental activé : sa montre est marquée comme ramassée et les montres restent dans la garde-robe.",
+"Adds the experiments to Complete everything and the checklist (Bret’s decks, book swaps, magazine styles, cocaine flamingos), and turns on the ones under Experiments further down. Not fully tested on a PS5 yet: keep a copy of your save.": "Ajoute les expériences à Tout compléter et à la liste (decks de Bret, échanges de livres, styles des magazines, flamants à cocaïne), et active celles sous Expériences plus bas. Pas encore entièrement testé sur une PS5 : garde une copie de ta sauvegarde."
 }

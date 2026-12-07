@@ -5853,5 +5853,16 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "يظهر في ScooterBrothers باسم سيارة الطريق. استدعه في الخارج في مكان مفتوح. لا تفتح باب المرآب الذي يقف فيه: قد ينفجر.",
 "Called as {0}": "يُستدعى باسم {0}",
 "ScooterBrothers lists it under this name.": "يعرضه ScooterBrothers بهذا الاسم.",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "لا يمكن استدعاء غير الطائرات عبر ScooterBrothers، وفي خانة سيارة طريق فقط. لم يُكتب شيء."
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "لا يمكن استدعاء غير الطائرات عبر ScooterBrothers، وفي خانة سيارة طريق فقط. لم يُكتب شيء.",
+"To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "لارتداء قطعتين سفليتين معًا (مثل تنورة فوق جوارب شبكية)، انسخ رمز القطعة، ثم استخدم «إضافة قطعة برمزها».",
+"Copy its code and open Add piece by code": "انسخ رمزها وافتح «إضافة قطعة برمزها»",
+"Code copied. Press Add to wear both.": "تم نسخ الرمز. اضغط «إضافة» لارتداء القطعتين معًا.",
+"Space in this save": "المساحة في هذا الحفظ",
+"Take it off. Or, at your own risk, turn on Experimental options at the top of Wardrobe and gear and allow it there.": "اخلعها. أو فعّل على مسؤوليتك الخيارات التجريبية في أعلى خزانة الملابس والعتاد واسمح بها هناك.",
+"Recording optional tasks is an experiment: turn on Experimental at the top of the Completion tab first.": "تسجيل المهام الاختيارية تجربة: فعّل أولًا «تجريبي» أعلى تبويب الإكمال.",
+"Clearing gang operations is an experiment: turn on Experimental at the top of the Completion tab first.": "إنهاء عمليات العصابات تجربة: فعّل أولًا «تجريبي» أعلى تبويب الإكمال.",
+"Experiments are on, so this picks them too. Turn off Experimental at the top of this tab to pick only what is tested.": "التجارب مفعّلة، لذا يختارها هذا أيضًا. أوقف «تجريبي» أعلى هذا التبويب لاختيار ما هو مُختبَر فقط.",
+"Safe means tested on a PS5. Experiments stay off unless you turn on Experimental at the top of this tab.": "الآمن يعني ما اختُبر على PS5. تبقى التجارب متوقفة ما لم تشغّل «تجريبي» أعلى هذا التبويب.",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "يمكن لخيار إنهاء عمليات العصابات التي وُجدت أن ينهيه بدلًا من ذلك، مع تشغيل «تجريبي»: تُعلَّم ساعته على أنها التُقطت وتبقى الساعات في خزانة الملابس.",
+"Adds the experiments to Complete everything and the checklist (Bret’s decks, book swaps, magazine styles, cocaine flamingos), and turns on the ones under Experiments further down. Not fully tested on a PS5 yet: keep a copy of your save.": "يضيف التجارب إلى «إكمال كل شيء» وإلى قائمة الإكمال (مجموعات Bret، وتبادل الكتب، وأنماط المجلات، وفلامنغو الكوكايين)، ويشغّل التجارب الموجودة في قسم «التجارب» في الأسفل. لم يُختبر بالكامل على PS5 بعد: احتفظ بنسخة من ملف الحفظ."
 }
