@@ -4668,7 +4668,8 @@
     const sw = e.target?.closest?.('[data-gg3-pic]');
     if (!sw) return;
     const tile = sw.closest('[data-gg3]'), img = tile?.querySelector('img.gg3-img'), cur = tile?.querySelector('.gg3-cur');
-    if (img && sw.dataset.gg3Pic && img.getAttribute('src') !== sw.dataset.gg3Pic) img.src = sw.dataset.gg3Pic;
+    const want = tb3Src(sw.dataset.gg3Pic);   // its zoomed copy once there is one (tb3)
+    if (img && want && img.getAttribute('src') !== want) { delete img.dataset.tb3; img.classList.remove('tb3-zoom'); img.src = want; }
     if (cur && sw.dataset.gg3Name) cur.textContent = sw.dataset.gg3Name;
   });
   let W3EC = null;                               // {who: [items]} for the manifest (or the catalogue) in use
@@ -4718,8 +4719,106 @@
   // what the search looks through: the name in both languages, the colour, the type word and the categories, the code
   const w3eHay = x => (x.hay ||= window.SGSearch?.prep([x.name, x.en, x.tag, w3eTag(x.tag), x.type, w3eTopName(x.top), T(w3eTopName(x.top)),
     W3E_SUB_NAME[x.sub] || '', W3E_SUB_NAME[x.sub] ? T(W3E_SUB_NAME[x.sub]) : '', x.id, ...gg3Hay(x.id)]) || null);
-  const w3eThumb = (who, id) => (S.models3d?.manifest?.thumbs?.[who]?.has(id) ? new URL(`thumbs/${who}/${id}.webp`, S.models3d.assets.base).href : '');
-  const w3ePic = (who, id, cls) => { const u = w3eThumb(who, id); return u ? `<img class="${cls}" src="${esc(u)}" alt="" loading="lazy" decoding="async">` : `<span class="${cls} is-ic" aria-hidden="true">${ic(wdGarmentIcon(id))}</span>`; };
+  // ---- 1.53.1 (tb3): garment pictures zoomed to what they show. The renders frame a ring or a glove with a lot of empty
+  // space; when a picture loads, the box of its non-transparent pixels is found (once a picture: kept in memory and in
+  // this browser), and the picture is drawn again cropped to that box with 10% around it, square and centred (at most
+  // 3.5 times larger: the pictures are 256 pixels), as a blob: picture the page uses from then on (w3eThumb gives it).
+  // A pair drawn far apart (gloves and earrings sit where the hands and ears are, shoes where the feet are) is drawn
+  // side by side, the empty middle left out; a piece the render cuts at the picture's edge keeps that edge at the
+  // tile's edge. The assets send Access-Control-Allow-Origin, so the pictures are read with crossorigin="anonymous"; one
+  // that can't be read gets a fixed zoom by its kind instead (tb3-zoom: 1.8 for rings, watches, chains, glasses and masks).
+  // Display only.
+  const TB3_KEY = 'sg-tb3-box', TB3 = {box: new Map(), url: new Map(), zoom: new Map(), t: 0};   // zoom: the fixed zoom of a picture that can't be read, by its URL
+  try { const v = JSON.parse(localStorage.getItem(TB3_KEY) || 'null'); if (v?.v === 2 && v.b && typeof v.b === 'object') for (const [k, b] of Object.entries(v.b).slice(-12000)) if (Array.isArray(b) && (b.length === 5 || b.length === 7) && b.every(Number.isInteger)) TB3.box.set(k, b); } catch { /* storage off */ }
+  const tb3Key = u => (/\/thumbs\/((?:lucia|jason)\/[0-9a-f]{8})\.webp$/.exec(u || '') || [])[1] || '';
+  const tb3Src = u => (u && TB3.url.get(u)) || u;
+  function tb3Keep() {
+    clearTimeout(TB3.t);
+    TB3.t = setTimeout(() => { try { localStorage.setItem(TB3_KEY, JSON.stringify({v: 2, b: Object.fromEntries([...TB3.box].slice(-12000))})); } catch { /* full or off */ } }, 1500);
+  }
+  // [x0, y0, x1, y1, width] of the pixels at least a little opaque ([0, 0, 0, 0, width] for an empty picture), or, for
+  // two things far apart (a gap of more than 30% of the picture), [x0, y0, x1, y1, width, end of the left one, start of
+  // the right one]
+  function tb3Scan(d, w, h) {
+    const col = new Uint32Array(w);
+    for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) if (d[i] > 12) col[x]++;
+    const runs = [];
+    for (let x = 0, gap = 99; x < w; x++) {
+      if (!col[x]) { gap++; continue; }
+      if (gap > 3 || !runs.length) runs.push({a: x, z: x});
+      runs[runs.length - 1].z = x; gap = 0;
+    }
+    if (!runs.length) return [0, 0, 0, 0, w];
+    const xa = runs[0].a, xz = runs[runs.length - 1].z;
+    let y0 = h, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = xa, i = (y * w + xa) * 4 + 3; x <= xz; x++, i += 4) if (d[i] > 12) { if (y < y0) y0 = y; y1 = y; break; }
+    let cut = 0;                                 // the widest gap between two runs
+    for (let n = 1; n < runs.length; n++) if (runs[n].a - runs[n - 1].z > (cut ? runs[cut].a - runs[cut - 1].z : 0)) cut = n;
+    const box = [xa, y0, xz + 1, y1 + 1, w];
+    return cut && runs[cut].a - runs[cut - 1].z > w * .3 ? [...box, runs[cut - 1].z + 1, runs[cut].a] : box;
+  }
+  // a picture that can't be read: a fixed zoom by its kind, from the middle. Not for gloves and earrings: their renders
+  // put them at the picture's sides (where the hands and ears are), which a zoom from the middle would push out of view
+  function tb3Fixed(img, k) {
+    const [who, id] = k.split('/'), sub = w3eCatOf(who, id).sub, t = w3eType(who, id);
+    const z = ['gloves', 'ears'].includes(sub) || /glove|earring|piercing/.test(t) ? 0
+      : ['neck', 'wrist', 'glasses', 'masks'].includes(sub) || /ring|watch|bracelet|chain|necklace/.test(t) ? 1.8 : 0;
+    TB3.zoom.set(img.getAttribute('src'), z);    // w3ePic draws it so from then on (a redraw puts back the element's class)
+    if (z) { img.classList.add('tb3-zoom'); img.style.setProperty('--tb3-z', z); }
+  }
+  // where the picture is drawn in its square: [left, top, side] in the picture's own pixels (a box from tb3Scan, on a
+  // picture sw wide and h high); null when it fills its picture already. Centred on the box with 10% around it; a side
+  // the box touches (the render cut the piece there) stays at the square's edge
+  function tb3Crop(x0, y0, x1, y1, w, joined, [left, right, top, bottom]) {
+    const side = Math.min(w, Math.max((x1 - x0) * 1.2, (y1 - y0) * 1.2, w / 3.5));
+    if (!joined && side >= w * .92) return null;
+    const at = (a, z, lo, hi) => (lo && !hi ? a : hi && !lo ? z - side : (a + z) / 2 - side / 2);
+    return [at(x0, x1, left, right), at(y0, y1, top, bottom), side];
+  }
+  function tb3Fit(img) {
+    const src = img.getAttribute('src') || '', k = tb3Key(src);
+    if (!k || img.dataset.tb3 || TB3.zoom.has(src)) return;
+    const done = TB3.url.get(src);
+    if (done) { img.src = done; return; }
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h || w !== h) return;
+    img.dataset.tb3 = '1';
+    let box = TB3.box.get(k);
+    try {
+      if (!box || box[4] !== w) {
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d', {willReadFrequently: true}); cx.drawImage(img, 0, 0);
+        box = tb3Scan(cx.getImageData(0, 0, w, h).data, w, h); TB3.box.set(k, box); tb3Keep();
+      }
+    } catch { tb3Fixed(img, k); return; }      // not readable (no CORS): a fixed zoom
+    let [x0, y0, x1, y1, , a1, b0] = box, from = img, sw = w;
+    if (x1 <= x0) return;
+    const edges = [x0 <= 0, x1 >= w, y0 <= 0, y1 >= h];   // where the render cut the piece
+    if (a1) {                                    // a pair far apart: side by side, a small gap between
+      const g = Math.round(w * .04), left = a1 - x0, right = x1 - b0;
+      sw = left + g + right;
+      const j = document.createElement('canvas'); j.width = sw; j.height = h;
+      const jx = j.getContext('2d');
+      jx.drawImage(img, x0, 0, left, h, 0, 0, left, h); jx.drawImage(img, b0, 0, right, h, left + g, 0, right, h);
+      from = j; x0 = 0; x1 = sw;
+    }
+    const cut = tb3Crop(x0, y0, x1, y1, w, !!a1, edges);
+    if (!cut) return;
+    const [ox, oy, side] = cut, sc = w / side;
+    const out = document.createElement('canvas'); out.width = w; out.height = w;
+    const c2 = out.getContext('2d'); c2.imageSmoothingQuality = 'high';
+    c2.drawImage(from, -ox * sc, -oy * sc, sw * sc, h * sc);
+    out.toBlob(b => {
+      if (!b) return;
+      if (TB3.url.size > 1500) for (const [u, x] of [...TB3.url].slice(0, 300)) { TB3.url.delete(u); URL.revokeObjectURL(x); }
+      const u = URL.createObjectURL(b); TB3.url.set(src, u);
+      if (img.getAttribute('src') === src) img.src = u;
+    }, 'image/webp', .92);
+  }
+  document.addEventListener('load', e => { if (e.target instanceof HTMLImageElement && !e.target.src.startsWith('blob:')) tb3Fit(e.target); }, true);
+  const w3eThumb = (who, id) => tb3Src(S.models3d?.manifest?.thumbs?.[who]?.has(id) ? new URL(`thumbs/${who}/${id}.webp`, S.models3d.assets.base).href : '');
+  const w3ePic = (who, id, cls) => { const u = w3eThumb(who, id), z = u && TB3.zoom.get(u);
+    return u ? `<img class="${cls}${z ? ' tb3-zoom' : ''}"${z ? ` style="--tb3-z:${z}"` : ''} src="${esc(u)}" alt="" loading="lazy" decoding="async" crossorigin="anonymous">` : `<span class="${cls} is-ic" aria-hidden="true">${ic(wdGarmentIcon(id))}</span>`; };
   // a piece's status in an outfit (outfiteditor.py: UNOWNED and the evidence rules): 'ok'; 'add' (a catalogue item the
   // character lacks: saving adds it to the wardrobe); 'no' (won't show in the game: nothing shows the game giving it
   // to this character ('x'), or it isn't owned and can't be, outside the game outfit it comes with ('own')); 'allowed'

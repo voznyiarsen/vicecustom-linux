@@ -4842,3 +4842,22 @@ button.gg3-sw.gg3-hit, li.gg3-sw.gg3-hit .gg3-chip { outline: 2px dotted var(--s
 @media (pointer: coarse) { .bd3-toggle { min-height: 2.75rem; padding-inline: .8rem; } }
 @media (forced-colors: active) { .bd3-toggle { background: Canvas; color: CanvasText; border-color: CanvasText; } }
 /* ==== end bd3 ==== */
+
+/* ==== tb3 (1.53.1): a light studio backdrop behind every garment picture. The pictures are transparent renders; on the
+   dark tiles black gloves and chains disappeared. A neutral light-grey sweep (lighter in the middle) sits behind them,
+   and a thin soft edge on the picture keeps white pieces apart from it. The pictures are also zoomed to what they show
+   (app.js tb3Fit); tb3-zoom is the fixed zoom for a picture that can't be read. The rest of the page keeps its theme ==== */
+:root { --tb3-sweep: radial-gradient(120% 95% at 50% 32%, #f6f7f9 0%, #e4e7ec 52%, #c9cdd5 100%); }
+.w3e { --w3e-pic: var(--tb3-sweep); }
+.w3e-tpic, .w3e-wpic, .w3e-mos, .w3e-mimg, .wd3-catpic, .wd3-mos-img, .gg3-pic { background: var(--tb3-sweep); }
+.w3e-tiles.is-skel .w3e-tpic { background: linear-gradient(90deg, var(--sg-surface-1) 0%, var(--sg-surface-2) 50%, var(--sg-surface-1) 100%) 0 0 / 200% 100%; }
+:is(.w3e-img, .w3e-limg, .w3e-mimg, .gg3-img, .wd3-mos-img):not(.is-ic), img.wd3-catpic {
+  filter: drop-shadow(0 0 .5px rgba(24, 26, 32, .7)) drop-shadow(0 1.5px 2px rgba(24, 26, 32, .22)); }
+:is(.w3e-img, .w3e-limg, .w3e-mimg, .gg3-img).is-ic { color: #5c616d; }
+.tb3-zoom { transform: scale(var(--tb3-z, 1)); }
+:is(.w3e-tpic, .w3e-wpic, .gg3-pic, .w3e-mos, .wd3-mos):has(.tb3-zoom) { overflow: hidden; }
+@media (forced-colors: active) {
+  .w3e-tpic, .w3e-wpic, .w3e-mos, .w3e-mimg, .wd3-catpic, .wd3-mos-img, .gg3-pic { background: Canvas; }
+  :is(.w3e-img, .w3e-limg, .w3e-mimg, .gg3-img, .wd3-mos-img), img.wd3-catpic { filter: none; }
+}
+/* ==== end tb3 ==== */
