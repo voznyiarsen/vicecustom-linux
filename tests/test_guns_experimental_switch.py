@@ -92,13 +92,13 @@ class Page(unittest.TestCase):
         self.assertIn("const GUNS_EXP_LINE = '%s';" % LINE, self.js)
 
     def test_gun_adds_wait_for_the_switch(self):
-        sec = cut(self.js, '  function gunsSection(s, d) {', '\n  // ---- legendary weapons')
+        sec = cut(self.js, '  function gunsSection(s, d) {', '\n  // ---- standout weapons')
         self.assertIn("riskTag('experimental')", sec)
         self.assertNotIn('show up in the loadout', sec)
         self.assertNotIn('weapon wheel yet', self.js)
         self.assertIn('data-guns-exp', sec)
         self.assertIn("const adds = expOn ? `<div class=\"fields\">${rows}</div>${copySection}${expSection}` : '';", sec)
-        self.assertIn('${legendary}${armory}', sec)                     # finishes, parts and discovery stay
+        self.assertIn("${expOn ? standout + legendary : ''}${armory}", sec)   # standout and legendary weapons wait too (1.53.1); finishes, parts and discovery stay
         done = cut(self.js, "    if (a === 'guns-complete' || a === 'guns-complete-clear') {", "    if (a === 'guns-all'")
         self.assertIn('gunsExpOn(s.file)', done)
         wd = cut(self.js, '  function wdOffered(', '\n  // a weapon variant')

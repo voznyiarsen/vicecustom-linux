@@ -130,7 +130,8 @@ def _guns(dst, choice, skipped):
     if not choice or not isinstance(choice, dict):
         return {}
     import guns
-    chars = {c['key']: c for c in (guns.read(dst).get('characters') or [])}
+    rd = guns.read(dst)
+    chars = {c['key']: c for c in (rd.get('characters') or [])}
     out = {}
     seen = {'lucia': set(), 'jason': set()}
 
@@ -173,6 +174,15 @@ def _guns(dst, choice, skipped):
         out['experimental'] = exp
     if copied:
         out['copy'] = copied
+    so = choice.get('standout')                     # 1.53.1: standout weapons, for both characters: the ones ready there
+    if so:
+        ready = [w['id'] for w in ((rd.get('standout') or {}).get('weapons') or []) if w.get('state') == 'ready']
+        keep = ready if so == 'all' else [i for i in so if i in ready] if isinstance(so, list) else []
+        dropped = 0 if so == 'all' else len(so) - len(keep) if isinstance(so, list) else 0
+        if dropped:
+            skipped.append({'part': 'guns', 'label': 'Standout weapons', 'why': 'not_offered', 'count': dropped})
+        if keep:
+            out['standout'] = keep
     return out
 
 
@@ -420,6 +430,7 @@ def count(edits):
     n += sum(len(g.get(w) or []) for w in ('lucia', 'jason') if isinstance(g.get(w), list))
     for sub in ('experimental', 'copy', 'legendary'):
         n += sum(len(v) for v in (g.get(sub) or {}).values() if isinstance(v, list))
+    n += len(g.get('standout')) if isinstance(g.get('standout'), list) else 0
     n += len((edits.get('items') or {}).get('add') or [])
     n += sum(len(v) for v in (edits.get('consumables') or {}).values() if isinstance(v, list))
     n += sum(len(v) for v in (edits.get('missingAmmo') or {}).values() if isinstance(v, list))

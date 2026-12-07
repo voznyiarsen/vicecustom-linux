@@ -37,7 +37,7 @@ class InsideTheSections(unittest.TestCase):
     def test_problems_say_what_and_how_and_wait_for_the_shared_card(self):
         self.assertIn('function mg3Problem(', JS)
         self.assertGreaterEqual(JS.count('TODO(pb-)'), 5)
-        for key in ('money-stuck', 'money-over', 'money-limit', 'guns-left', 'guns-parts', 'guns-legendary', 'cons-room'):
+        for key in ('money-stuck', 'money-over', 'money-limit', 'guns-left', 'guns-parts', 'guns-standout-gun', 'cons-room'):
             self.assertIn(f"mg3Problem('{key}'", JS, key)
 
     def test_one_big_action_each(self):
@@ -47,7 +47,7 @@ class InsideTheSections(unittest.TestCase):
         self.assertIn('data-act="fillall" data-scope="ammo-${inv}"', JS)            # each character's Refill all stays
 
     def test_guns_grouped_by_type(self):
-        guns = between('  function gunsSection(s, d) {', '  // ---- legendary weapons')
+        guns = between('  function gunsSection(s, d) {', '  // ---- standout weapons')
         self.assertGreaterEqual(guns.count('mg3Grouped('), 3)
         self.assertIn("['Add guns', [W_EDIT, 'Guns and ammo']", JS)
 
