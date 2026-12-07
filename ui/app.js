@@ -519,6 +519,12 @@
     key_rate_limited: {tone: 'warn', title: 'Too many requests for now', why: RATE_LIMITED, steps: ['Wait a minute.', 'Try again.'], fix: {retry: true}},
     key_disabled: {title: 'Your GarlicSaves sign-in stopped working', why: 'GarlicSaves turned down your sign-in. It may have expired, or it may have been turned off.',
       steps: ['Sign in to GarlicSaves again.', 'Try once more.'], fix: {act: 'signin', label: 'Sign in again', back: true}},
+    // Save Garage's backup service (relayworker.RelayCrypto): 401 is the request's time, outside the relay's window, so this
+    // computer's clock; 403 is the build's token (a build from source, or a release older than the previous one)
+    backup_clock: {tone: 'warn', title: 'Check your computer’s date and time', why: 'Your computer’s date and time look wrong, so the backup service refused the request.',
+      steps: [['Set the date and time to automatic.', 'Windows: Settings, Time and language. Mac: System Settings, General, Date and time.'], 'Try again.'], fix: {retry: true}},
+    backup_refused: {title: 'The backup service didn’t take this copy', why: 'Save Garage’s backup service only takes requests from the latest official releases, and this copy isn’t one.',
+      steps: ['Update Save Garage to the latest release.', 'Or turn the backup service off (Sign in step, Advanced options), then try again.']},
     not_signed_in: {tone: 'warn', title: 'Sign in to GarlicSaves first', why: ERR.not_signed_in, steps: ['Sign in to GarlicSaves.', 'Come back here and try again.'],
       fix: {act: 'signin', label: 'Sign in to GarlicSaves', back: true}},
     signin_expired: {tone: 'warn', title: 'The sign-in code ran out of time', why: 'The code expired before it was approved on GarlicSaves.',
@@ -537,6 +543,9 @@
         PB_NETWORK, 'Start pairing again.'], fix: {retry: true}, help: ['connect', 'not-listed']},
     console_rejected: {title: 'Your PS5 said no', why: 'The PS5 turned down the request. Most often the pairing belongs to another PS5 user.',
       steps: ['On the PS5, sign in as the user who paired.', 'Or pair again on the Pair step.', 'Try again.'], fix: {go: {view: 'pair'}, label: 'Go to Pair'}},
+    // the PS5 answered with another console ID or system software than the one chosen and paired (vendor/poc/dt_backend.py)
+    console_changed: {tone: 'warn', title: 'Your PS5 looks different since pairing', why: 'Your PS5 looks different from the one Save Garage paired with (for example after a system update or a reset).',
+      steps: ['Go to Connect, choose Find my PS5, then choose Use this PS5.', 'Pair again on the Pair step.', 'Download again.'], fix: {go: {view: 'connect'}, label: 'Go to Connect'}},
     // detail patterns (problemOf): the PS5's own answers, named
     ps5_user_unknown: {title: 'Your PS5 doesn’t know this pairing’s user', why: 'The PS5 checked its users, and none of them matches the pairing. This happens after pairing with another account, or after a user was removed.',
       steps: ['On the PS5, sign in with the account that has your GTA VI save.', 'On the Pair step, choose Forget pairing, then pair again.', 'Download again.'], fix: {go: {view: 'pair'}, label: 'Go to Pair'}},
@@ -650,6 +659,10 @@
     if (/rejected Data Transfer with a hardware mismatch|\(0x17\)|result 0x17\b/i.test(d)) return 'ps5_hw_mismatch';
     if (/result 0x11\b|Request User is not/i.test(d)) return 'ps5_user_unknown';
     if (code === 'download_failed' && /^no files$/.test(d.trim())) return 'download_no_files';
+    if (/Selected console identity changed/i.test(d)) return 'console_changed';
+    // Save Garage's backup service, whatever step it was asked for (relayworker.RelayCrypto._error)
+    if (/backup service: .*\(HTTP 401\b/.test(d)) return 'backup_clock';
+    if (/backup service: .*\(HTTP 403\b/.test(d)) return 'backup_refused';
     return code;
   }
   function problemOf(err, ctx = {}) {
@@ -671,6 +684,9 @@
       if (left > 1) { p.why = `GarlicSaves is limiting requests from your sign-in for about ${left} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.`; p.steps = ['Wait until then.', 'Try again.']; }
     }
     if (raw === 'save_bad_request' && e.part) p.why = badRequestMessage(e.part, e.field);
+    // how far off this computer's clock is, when the backup service's answer had a Date (relayworker.describe_skew)
+    const skew = code === 'backup_clock' && /clock is about (\d+) (minutes|hours|days) (ahead|behind)/.exec(e.detail || '');
+    if (skew) p.why += ` This computer’s clock is about ${skew[1]} ${skew[2]} ${skew[3]}.`;
     // the PS5's system software: 14.40 sends back slowly and some PS5s on it stop part way (GitHub #126)
     if (/^upload_(failed|incomplete)$/.test(raw) && /^14\.(4|5|6|7|8|9)/.test(ctx.firmware || ''))
       p.steps.splice(p.steps.length - 1, 0, ['Your PS5 has system software 14.40 or later. On it, sending can stop part way.', 'A second try right away often goes through. A cable instead of Wi-Fi makes it much faster.']);

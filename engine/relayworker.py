@@ -150,11 +150,62 @@ def crypt_message(op, name, account, when, digest):
 
 class BackupError(garlic.GarlicError):
     """Save Garage's backup service turned the request down or couldn't finish it. Its text is fixed words, the HTTP
-    status and the relay's one-word reason only."""
+    status and the relay's one-word reason only (and, for BackupClockError, how far off this computer's clock is). The
+    page names the 401 and the 403 from these words (ui/app.js pbCode: backup_clock, backup_refused)."""
 
 
 class BackupJobFailed(BackupError, garlic.JobFailed):
     """The worker ran the job and it failed: about this one file, as garlic.JobFailed is."""
+
+
+class BackupRefused(BackupError):
+    """HTTP 403: the backup service didn't take this build's token. It takes the tokens of the current and the previous
+    official release only, so a build from source or an older release gets this (relay/server.py on savegarage.dev)."""
+
+
+class BackupClockError(BackupError):
+    """HTTP 401: the relay found the request's time (X-SG-Time) more than TIME_WINDOW seconds from its own, which an
+    official build only gets when this computer's date and time are wrong. skew: seconds this computer's clock is behind
+    the relay's (negative: ahead), read from the answer's Date header, or None when the answer had none."""
+
+    def __init__(self, status=401, skew=None):
+        self.status, self.skew = status, skew
+        off = describe_skew(skew)
+        garlic.GarlicError.__init__(self, "backup service: this computer's date and time look wrong, so it refused the "
+                                    'request (HTTP %d%s)' % (status, ', the clock is about ' + off if off else ''))
+
+
+def clock_skew(date, now=None):
+    """Seconds this computer's clock is behind the clock that wrote an HTTP Date header (negative: ahead), or None when
+    the header is missing or isn't a date. The header has whole seconds, so this is good to a second or two."""
+    if not date:
+        return None
+    import datetime
+    import email.utils
+    try:
+        when = email.utils.parsedate_to_datetime(date)
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return None
+    if when is None:
+        return None
+    if when.tzinfo is None:                     # "-0000": UTC, as HTTP dates always are
+        when = when.replace(tzinfo=datetime.timezone.utc)
+    return when.timestamp() - (time.time() if now is None else now)
+
+
+def describe_skew(skew):
+    """'7 minutes behind', '3 hours ahead', '12 days behind' for a clock_skew past TIME_WINDOW, else None (a smaller
+    difference isn't what the relay refused, so it isn't named). Always 2 or more of the unit, so the words stay plural."""
+    if skew is None or abs(skew) <= TIME_WINDOW:
+        return None
+    a, way = abs(skew), 'behind' if skew > 0 else 'ahead'
+    minutes = max(2, int(a / 60 + .5))
+    if minutes < 120:
+        return '%d minutes %s' % (minutes, way)
+    hours = int(a / 3600 + .5)
+    if hours < 48:
+        return '%d hours %s' % (hours, way)
+    return '%d days %s' % (int(a / 86400 + .5), way)
 
 
 class BackupUnavailable(BackupError, garlic.Unavailable):
@@ -321,10 +372,10 @@ class RelayCrypto:
                 if stop is not None and stop.is_set():
                     raise garlic.Cancelled()
                 continue
-            raise self._error(status, code.decode('ascii'))
+            raise self._error(status, code.decode('ascii'), headers.get('date'))
 
     @staticmethod
-    def _error(status, code):
+    def _error(status, code, date=None):
         if status == 429:
             return BackupUnavailable(status, 'busy (too many requests from this computer)')
         if status == 503:
@@ -333,8 +384,11 @@ class RelayCrypto:
             return BackupUnavailable(status, "unavailable (its worker didn't finish the job)")
         if status == 422:
             return BackupJobFailed('backup service: the job failed (%s)' % (code or 'HTTP 422'))
-        if status in (401, 403):
-            return BackupError('backup service: refused this build (HTTP %d)' % status)
+        if status == 401:                       # the request's time was outside the relay's window: this computer's clock
+            return BackupClockError(status, clock_skew(date))
+        if status == 403:                       # the token: a build from source, or a release older than the previous one
+            return BackupRefused("backup service: it doesn't take requests from this copy of Save Garage, which isn't an "
+                                 'official release or is too old (HTTP 403)')
         return BackupError('backup service: refused the request (HTTP %d%s)' % (status, ', ' + code if code else ''))
 
     def _post(self, op, src, ctype, name, account, digest, dest, stop=None):
