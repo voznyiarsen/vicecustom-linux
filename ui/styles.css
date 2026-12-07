@@ -4843,6 +4843,15 @@ button.gg3-sw.gg3-hit, li.gg3-sw.gg3-hit .gg3-chip { outline: 2px dotted var(--s
 @media (forced-colors: active) { .bd3-toggle { background: Canvas; color: CanvasText; border-color: CanvasText; } }
 /* ==== end bd3 ==== */
 
+/* 1.55.0: the car trunk tip for an outfit with a mask (app.js MASK_TIP): above the pieces, in the Save box, in the bar */
+.w3e-note.is-trunk { border-color: color-mix(in srgb, var(--sg-lagoon) 60%, transparent); background: color-mix(in srgb, var(--sg-lagoon) 9%, var(--sg-surface-1)); color: var(--sg-text-1); }
+.w3e-note.is-trunk > .icon { width: 1.35rem; height: 1.35rem; }
+.w3e-note.is-trunk p { margin: 0; }
+.w3e-note.is-trunk .w3e-trunk-h { margin-bottom: .15rem; }
+.w3e-save-trunk { flex-basis: 100%; display: flex; align-items: flex-start; gap: .45rem; margin: 0; color: var(--sg-text-1); font-size: var(--sg-text-small); }
+.w3e-save-trunk .icon, .pb-trunk .icon { width: 1.1rem; height: 1.1rem; flex: none; color: var(--sg-lagoon); }
+.pending .pb-trunk { flex-wrap: nowrap; align-items: flex-start; gap: .45rem; font-size: var(--sg-text-small); }
+@media (forced-colors: active) { .w3e-note.is-trunk { border-color: CanvasText; } }
 /* ==== tb3 (1.53.1): a light studio backdrop behind every garment picture. The pictures are transparent renders; on the
    dark tiles black gloves and chains disappeared. A neutral light-grey sweep (lighter in the middle) sits behind them,
    and a thin soft edge on the picture keeps white pieces apart from it. The pictures are also zoomed to what they show

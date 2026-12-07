@@ -5996,5 +5996,7 @@
 "Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "武装：武器を装備したゲーム内のバージョンです（Buzzardでは機銃ポッドとロケットポッド）。まだPS5でテストされていません。車両の武器はウェポンホイールで選びます。",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "車両の武器はウェポンホイールで選びます。車両に乗った状態でウェポンホイールのボタンを長押ししてください。",
 "Will be armed": "武装予定",
-"For looks only: a bag worn in an outfit holds nothing.": "見た目だけです。衣装で身に着けたバッグには何も入りません。"
+"For looks only: a bag worn in an outfit holds nothing.": "見た目だけです。衣装で身に着けたバッグには何も入りません。",
+"Masks stay on when you wear the outfit from your car trunk: add the outfit to the trunk and change there.": "車のトランクから衣装を着るとマスクは外れません。衣装をトランクに入れて、そこで着替えてください。",
+"Keep the mask on": "マスクを着けたままにする"
 }

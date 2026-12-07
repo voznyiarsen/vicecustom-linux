@@ -77,7 +77,7 @@ class Pieces(unittest.TestCase):
             with self.subTest(p['id']):
                 self.assertNotIn(i, items.ITEMS)
                 self.assertNotIn(p['id'], GW.GAME_ITEMS)                         # not in the game's item database either
-                self.assertNotIn(i, garmentdrops.DROPPED)
+                self.assertEqual(i in garmentdrops.DROPPED, p['dropped'])          # 1.55.0: only the dropped masks
                 self.assertNotIn(i, hides)
                 self.assertNotIn(p['id'], items.clothing_ids(p['who']))
 
@@ -103,7 +103,7 @@ class Pieces(unittest.TestCase):
                 g = garments.info(p['id'])
                 self.assertEqual((g['label'], g['who'], g['inCatalogue']), (p['name'], [p['who']], False))
                 self.assertIn('may not stay on', g['note'])
-                self.assertIn('other characters only', g['note'])
+                self.assertIn('a PS5 dropped it' if p['dropped'] else 'other characters only', g['note'])   # 1.55.0 masks
                 for s in (g['note'], p['name'], *p['words']):
                     self.assertNotIn('—', s)
         # the Mascot costume's other colours join its families
