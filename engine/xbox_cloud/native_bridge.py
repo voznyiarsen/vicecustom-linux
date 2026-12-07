@@ -33,21 +33,44 @@ CREATE_NO_WINDOW = 0x08000000
 MACHINES = {0xAA64: 'ARM64', 0x8664: 'AMD64', 0x014C: 'x86'}
 
 
-def native_machine():
-    """The PC's own processor ('ARM64', 'AMD64', 'x86'), not this process's: an x64 Save Garage emulated on an ARM PC
-    reads AMD64 from its environment, so IsWow64Process2 is asked first (Windows 10 1709 and later)."""
+def native_machine_info():
+    """('ARM64' | 'AMD64' | 'x86' | ..., how it was found): the PC's own processor, not this process's. An x64 Save
+    Garage emulated on an ARM PC reads AMD64 from its environment, and 1.54.0 reported exactly that on a Windows on ARM
+    PC (the error was xbox_gaming_services, never xbox_windows_arm). So, in order: IsWow64Process2 with its argument
+    types declared (a bare pseudo-handle through ctypes is not reliable), the machine-wide PROCESSOR_ARCHITECTURE in the
+    registry (the real processor, whatever emulation shows), then this process's own environment."""
     try:
         import ctypes
         from ctypes import wintypes
-        k = ctypes.windll.kernel32
+        k = ctypes.WinDLL('kernel32', use_last_error=True)
+        k.GetCurrentProcess.argtypes = []
+        k.GetCurrentProcess.restype = wintypes.HANDLE
+        k.IsWow64Process2.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.USHORT), ctypes.POINTER(wintypes.USHORT)]
+        k.IsWow64Process2.restype = wintypes.BOOL
         proc, machine = wintypes.USHORT(), wintypes.USHORT()
-        if k.IsWow64Process2(k.GetCurrentProcess(), ctypes.byref(proc), ctypes.byref(machine)):
-            return MACHINES.get(machine.value, '0x%04X' % machine.value)
-    except (AttributeError, OSError, ImportError, ValueError):
+        if k.IsWow64Process2(k.GetCurrentProcess(), ctypes.byref(proc), ctypes.byref(machine)) and machine.value in MACHINES:
+            return MACHINES[machine.value], 'IsWow64Process2'
+    except Exception:       # no ctypes.WinDLL (not Windows), an old Windows without the call, a refused call
+        pass
+    try:
+        import winreg
+        key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\Session Manager\Environment', 0,
+                             winreg.KEY_READ | getattr(winreg, 'KEY_WOW64_64KEY', 0))
+        try:
+            value = str(winreg.QueryValueEx(key, 'PROCESSOR_ARCHITECTURE')[0]).strip().upper()
+        finally:
+            winreg.CloseKey(key)
+        if value in ('ARM64', 'AMD64', 'X86'):
+            return ('x86' if value == 'X86' else value), 'registry'
+    except (ImportError, OSError, ValueError, AttributeError):
         pass
     env = os.environ
-    return str(env.get('PROCESSOR_ARCHITEW6432') or env.get('PROCESSOR_ARCHITECTURE') or '').upper()
+    return str(env.get('PROCESSOR_ARCHITEW6432') or env.get('PROCESSOR_ARCHITECTURE') or '').upper(), 'environment'
 
+
+def native_machine():
+    """The PC's own processor ('ARM64', 'AMD64', 'x86'); see native_machine_info."""
+    return native_machine_info()[0]
 
 def powershell():
     """Windows PowerShell by its full path, so a powershell.exe next to Save Garage or in the current folder is never run.
@@ -125,6 +148,119 @@ def start(target=None, *, data_dir, scripts_dir, log=None):
     return NativeBroker(target, data_dir=data_dir, scripts_dir=scripts_dir)
 
 
+# On Windows on ARM64 the Xbox app's sign-in library is pure ARM64 code, which only an ARM64 process can load. Windows
+# PowerShell is an ARM64X program: the system may run it as ARM64 or as x64-compatible (ARM64EC), and started from
+# Save Garage's emulated x64 process it comes up x64-compatible, which makes Activator.CreateInstance fail with
+# BadImageFormatException 0x800700C1 (1.54.0; the broker reported "process X64" with an ARM64 powershell.exe). The
+# package-context PowerShell takes after the launcher that starts it, so the launcher is started as ARM64, by asking
+# CreateProcess for it with PROC_THREAD_ATTRIBUTE_MACHINE_TYPE (Windows 11 24H2 and newer). Anything that goes wrong
+# there falls back to the plain start, which is how it always was.
+IMAGE_FILE_MACHINE_ARM64 = 0xAA64
+PROC_THREAD_ATTRIBUTE_MACHINE_TYPE = 0x00020019    # ProcThreadAttributeValue(25, FALSE, TRUE, FALSE)
+EXTENDED_STARTUPINFO_PRESENT = 0x00080000
+WAIT_TIMEOUT = 0x102
+
+
+def run_as_arm64(command, timeout):
+    """Runs `command` (a list) as an ARM64 process and waits for it. Returns an object with .returncode; raises
+    subprocess.TimeoutExpired like subprocess.run, and OSError when Windows will not start it that way."""
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL('kernel32', use_last_error=True)
+
+    class STARTUPINFOW(ctypes.Structure):
+        _fields_ = [('cb', wintypes.DWORD), ('lpReserved', wintypes.LPWSTR), ('lpDesktop', wintypes.LPWSTR),
+                    ('lpTitle', wintypes.LPWSTR), ('dwX', wintypes.DWORD), ('dwY', wintypes.DWORD),
+                    ('dwXSize', wintypes.DWORD), ('dwYSize', wintypes.DWORD), ('dwXCountChars', wintypes.DWORD),
+                    ('dwYCountChars', wintypes.DWORD), ('dwFillAttribute', wintypes.DWORD), ('dwFlags', wintypes.DWORD),
+                    ('wShowWindow', wintypes.WORD), ('cbReserved2', wintypes.WORD), ('lpReserved2', ctypes.c_void_p),
+                    ('hStdInput', ctypes.c_void_p), ('hStdOutput', ctypes.c_void_p), ('hStdError', ctypes.c_void_p)]
+
+    class STARTUPINFOEXW(ctypes.Structure):
+        _fields_ = [('StartupInfo', STARTUPINFOW), ('lpAttributeList', ctypes.c_void_p)]
+
+    class PROCESS_INFORMATION(ctypes.Structure):
+        _fields_ = [('hProcess', ctypes.c_void_p), ('hThread', ctypes.c_void_p),
+                    ('dwProcessId', wintypes.DWORD), ('dwThreadId', wintypes.DWORD)]
+
+    k.InitializeProcThreadAttributeList.argtypes = [ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, ctypes.POINTER(ctypes.c_size_t)]
+    k.InitializeProcThreadAttributeList.restype = wintypes.BOOL
+    k.UpdateProcThreadAttribute.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.c_size_t, ctypes.c_void_p,
+                                            ctypes.c_size_t, ctypes.c_void_p, ctypes.c_void_p]
+    k.UpdateProcThreadAttribute.restype = wintypes.BOOL
+    k.DeleteProcThreadAttributeList.argtypes = [ctypes.c_void_p]
+    k.DeleteProcThreadAttributeList.restype = None
+    k.CreateProcessW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, ctypes.c_void_p, ctypes.c_void_p, wintypes.BOOL,
+                                 wintypes.DWORD, ctypes.c_void_p, wintypes.LPCWSTR, ctypes.c_void_p, ctypes.c_void_p]
+    k.CreateProcessW.restype = wintypes.BOOL
+    k.WaitForSingleObject.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+    k.WaitForSingleObject.restype = wintypes.DWORD
+    k.GetExitCodeProcess.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD)]
+    k.GetExitCodeProcess.restype = wintypes.BOOL
+    k.TerminateProcess.argtypes = [ctypes.c_void_p, wintypes.UINT]
+    k.TerminateProcess.restype = wintypes.BOOL
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    k.CloseHandle.restype = wintypes.BOOL
+
+    size = ctypes.c_size_t(0)
+    k.InitializeProcThreadAttributeList(None, 1, 0, ctypes.byref(size))      # fails by design: it reports the size
+    if not size.value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    storage = ctypes.create_string_buffer(size.value)
+    attributes = ctypes.cast(storage, ctypes.c_void_p)
+    if not k.InitializeProcThreadAttributeList(attributes, 1, 0, ctypes.byref(size)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    info = PROCESS_INFORMATION()
+    try:
+        machine = wintypes.WORD(IMAGE_FILE_MACHINE_ARM64)
+        if not k.UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_MACHINE_TYPE, ctypes.byref(machine),
+                                           ctypes.sizeof(machine), None, None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        startup = STARTUPINFOEXW()
+        startup.StartupInfo.cb = ctypes.sizeof(startup)
+        startup.lpAttributeList = attributes
+        line = ctypes.create_unicode_buffer(subprocess.list2cmdline([str(c) for c in command]))
+        if not k.CreateProcessW(None, line, None, None, False, CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT,
+                                None, None, ctypes.byref(startup), ctypes.byref(info)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            if k.WaitForSingleObject(info.hProcess, int(timeout * 1000)) == WAIT_TIMEOUT:
+                k.TerminateProcess(info.hProcess, 1)
+                raise subprocess.TimeoutExpired(command, timeout)
+            code = wintypes.DWORD(1)
+            k.GetExitCodeProcess(info.hProcess, ctypes.byref(code))
+            return subprocess.CompletedProcess(command, code.value)
+        finally:
+            k.CloseHandle(info.hProcess)
+            k.CloseHandle(info.hThread)
+    finally:
+        k.DeleteProcThreadAttributeList(attributes)
+
+
+# What the last launcher start did, for the error report: which processor was found and how, and whether the ARM64 start
+# was used, so a report says whether this code ran at all (1.54.1).
+LAUNCH_NOTE = ''
+
+
+def run_launcher(command, timeout):
+    """Starts the broker launcher and waits for it: as an ARM64 process on an ARM64 PC (see above), else as ever."""
+    global LAUNCH_NOTE
+    machine, how = native_machine_info()
+    LAUNCH_NOTE = 'PC %s via %s' % (machine or 'unknown', how)
+    if machine == 'ARM64':
+        try:
+            result = run_as_arm64(command, timeout)
+            LAUNCH_NOTE += '; launcher started as ARM64'
+            return result
+        except subprocess.TimeoutExpired:
+            raise
+        except Exception as e:
+            # Windows older than 24H2, a policy, anything else: the plain start below, as before 1.54.1
+            LAUNCH_NOTE += '; ARM64 start refused (%s), plain start' % re.sub(r'[^A-Za-z0-9 .:_()-]', '', str(e))[:80]
+    else:
+        LAUNCH_NOTE += '; plain start'
+    return subprocess.run(command, capture_output=True, timeout=timeout, creationflags=CREATE_NO_WINDOW)
+
 # broker failures that, on Windows on ARM, may well be the processor: the sign-in library didn't load or never answered
 ARM_SUSPECT = ('xbox_app_missing', 'xbox_gaming_services', 'xbox_broker_failed', 'xbox_broker_timeout')
 
@@ -152,7 +288,7 @@ class NativeBroker:
             self.pipe_name = 'XboxSaveTransfer-' + uuid.uuid4().hex
             command = broker_command(script, metadata, ready, self.pipe_name)
             try:
-                launched = subprocess.run(command, capture_output=True, timeout=30, creationflags=CREATE_NO_WINDOW)
+                launched = run_launcher(command, 30)
             except subprocess.TimeoutExpired:
                 raise CodedError('xbox_broker_timeout', 'The Xbox app broker launcher did not finish in 30 s') from None
             if launched.returncode:
@@ -164,6 +300,8 @@ class NativeBroker:
         except CodedError as e:
             self.close()
             machine = native_machine()
+            if LAUNCH_NOTE:
+                e.detail = (e.detail + ' / ' + LAUNCH_NOTE)[:1500]
             if machine == 'ARM64' and e.code in ARM_SUSPECT:
                 raise CodedError('xbox_windows_arm', e.detail + ' (' + e.code + ', Windows on ARM)') from None
             raise
