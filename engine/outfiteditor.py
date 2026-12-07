@@ -108,6 +108,13 @@ LAYERS: TWO PIECES IN THE BOTTOMS AREA (1.53.1, the page's picker only; nothing 
   'layers'; the page keeps both pieces of such a pair and still replaces a piece at the same slot. check() is
   unchanged: it already accepts such a pair (two slots).
 
+TRY ON: OTHER CHARACTERS' PIECES (1.53.1, experimental, not tested on a PS5)
+  items.TRY_ON lists pieces of other characters' clothes the page's picker offers to try on (the Costume Bondage suit
+  c98f25b5, made for Jason's body). They are no catalogue item and nothing of this character's shows the game writing
+  them, so they are 'unverified_garment' (refused, the piece in .detail) unless the slot's allowUnwritten lets them through
+  as 'unwritten_garment', as any piece added by code; nothing else about them is relaxed. On the other character they are
+  'not_compatible' (never written): the model is made for the other body.
+
 STORY OUTFITS (1.53.0, experimental, not tested on a PS5)
   The story outfits (outfitdata rows with 'story', built by tools/gen_gamewardrobe.py from the game's own looks) count
   as whole outfits and their labels as bundled labels, as the other bundled outfits do, so one written whole (Saved
@@ -320,6 +327,8 @@ class _Evidence:
         story = self.story_states.get(g, ())
         if cat == 'other' and not seen and not story:
             return ['not_compatible']
+        if items.TRY_ON.get(_hex(g), {}).get('who', self.who) != self.who and not seen and not story:
+            return ['not_compatible']                   # TRY ON: another character's piece made for the other body
         out = []
         if cat is None and not seen and not story:
             if not allow:

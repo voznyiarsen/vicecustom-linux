@@ -140,14 +140,34 @@ SHOWN_ITEMS = [dict(e, **({'wb': npcgarments.WORN_BY[e['id']]} if e['id'] in npc
                     **({'wm': npcgarments.SAME_MODEL[e['id']]} if e['id'] in npcgarments.SAME_MODEL else {}))
                if e['id'] in npcgarments.WORN_BY or e['id'] in npcgarments.SAME_MODEL else e for e in SHOWN_ITEMS]
 
+# 1.53.1, pieces of other characters' clothes the Outfit editor offers to try on, for the page only (added by hand):
+# id -> who may try it, the picker's category ('full': Full outfits), and extra words its search finds it by. None is a
+# catalogue item, so nothing here is ever added to a wardrobe, and the bulk adds never see them. An outfit holding one
+# is written only as any piece added by code is: through the outfit's "Allow pieces the game hasn't given"
+# (outfiteditor.py, allowUnwritten, experimental); outfiteditor also refuses one for the other character
+# (not_compatible), as its model is made for one body.
+#   c98f25b5  "Costume Bondage", drawable costumebondage_mr1_000_compression_ws00_full (Jason's body, mr1; joaat a47dda01
+#             in NotHGM/gta6-hash-database): a black one-piece suit covering the head (eye and mouth openings), hands and
+#             feet. Its item id and colour (#0b0b0b, one colour) from GTA VI Explorer (six.mics.dev), which lists it for
+#             other characters only, none in Jason's wardrobe; the game drops ids from other characters' wardrobes, so it
+#             may not stay on him. Players asked to try it (Dec 2026). No Lucia (fr1) version in the hash data. Not tested
+#             on a PS5.
+TRY_ON = {
+    'c98f25b5': {'who': 'jason', 'cat': 'full',
+                 'words': ['bondage', 'gimp', 'latex', 'bodysuit', 'body suit', 'full body', 'mask suit', 'mask', 'catsuit',
+                           'one-piece', 'costume', 'black']},
+}
+
 
 def catalog():
     """The catalogue as the page uses it (GET /api/items/catalog). 'labels' are the readable names of the wardrobe items
     and outfit pieces (garmentnames.LABELS: hash -> [words, style, colour, variant, src]), for display only; gear the
     catalogue has no game text for carries the game's name as its 't' (SHOWN_ITEMS). 'families' (1.53.0) groups the
-    garments by model and style, their colours as variants (garmentfamilies.for_page), for display only."""
+    garments by model and style, their colours as variants (garmentfamilies.for_page), for display only. 'tryOn' (1.53.1):
+    TRY_ON, the other characters' pieces the Outfit editor's picker lists (experimental, display only)."""
     return {'tags': itemcatalog.TAGS, 'types': itemcatalog.TYPES, 'guns': itemcatalog.GUNS, 'items': SHOWN_ITEMS,
-            'labels': garmentnames.LABELS, 'families': FAMILIES_PAGE, 'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX}
+            'labels': garmentnames.LABELS, 'families': FAMILIES_PAGE, 'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX,
+            'tryOn': TRY_ON}
 
 
 def clothing_ids(who, story=True, watches=True):

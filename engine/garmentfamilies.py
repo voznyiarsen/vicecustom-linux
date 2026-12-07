@@ -15,6 +15,8 @@ VARIANTS: item -> [key, colour, colour from, rgb, rgb from, looks]. colour from:
   colour). rgb '#rrggbb' or null; rgb from 'swatch' (the game's shop swatch), 'preset' (the game's garment preset),
   'thumb' or 'derived' (worked out from its picture or its name). looks: Save Garage's nearest colour word to the rgb
   (derived, for the search: "white gloves" finds a glove the game calls khaki that looks off-white), or null.
+ADDED BY HAND (1.53.1, put back after a regeneration): J:costumebondage_mr1_000, the Costume Bondage suit c98f25b5
+  (items.TRY_ON; colour #0b0b0b from GTA VI Explorer, marked derived).
 """
 FAMILIES = {
     "J:armorarmmotorcross_mr1_000": ["jason", "armorarmmotorcross_mr1_000", "armorarmmotorcross", None, None, [], ["7a223a03"]],
@@ -74,6 +76,7 @@ FAMILIES = {
     "J:braceletmulti_mr1_000:eb69a74b": ["jason", "braceletmulti_mr1_000", "braceletmulti", "eb69a74b", "Bancroft's Bracelet", [], ["95955ccb"]],
     "J:braceletwoven_mr1_002:bc363ba8": ["jason", "braceletwoven_mr1_002", "braceletwoven", "bc363ba8", "Woven Cord Bracelet", [], ["4119fe08", "1312a1fa"]],
     "J:costumeanimal_mr1_004": ["jason", "costumeanimal_mr1_004", "costumeanimal", None, None, [], ["6df7e091"]],
+    "J:costumebondage_mr1_000": ["jason", "costumebondage_mr1_000", "costumebondage", None, None, [], ["c98f25b5"]],
     "J:d09f6e4a7": ["jason", None, None, None, None, [], ["f84cd3b3"]],
     "J:d2ce6974e": ["jason", None, None, None, None, [], ["62cc1d42"]],
     "J:d5018734c": ["jason", None, None, None, None, [], ["1c911e89"]],
@@ -6616,6 +6619,7 @@ VARIANTS = {
     "c9667db6": ["L:tanktopcropped_fr1_004:d1091a60", "Coral", "game", "#ed6b62", "swatch", "red"],
     "c9723bd6": ["L:piercinginvearlobesmulti_fr1_010:cfc87ce7", "Gold & Diamond", "game", "#a69679", "swatch", "khaki"],
     "c9805fea": ["J:tshirtcrewneck_mr1_035:e70a86ac", "Pale Blue", "game", "#c9e6e4", "swatch", "white"],
+    "c98f25b5": ["J:costumebondage_mr1_000", "black", "derived", "#0b0b0b", "derived", "black"],
     "c9970566": ["J:tshirthenley_mr1_003:e78584da", "Black", "game", "#212121", "swatch", "black"],
     "c9b17b00": ["L:tshirtcrewneck_fr1_033:61c4aeb2", "White", "game", "#d0d0d0", "swatch", "silver"],
     "c9bf0b89": ["J:jacketharrington_mr1_000:7bde20eb", "Deep Red", "game", "#650a0a", "swatch", "brown"],

@@ -4638,7 +4638,8 @@
   }
   // {top: the picker's category, sub: its subcategory}
   function w3eCatOf(who, id) {
-    const e = WDX?.byId?.get(id);
+    const e = WDX?.byId?.get(id), t = tryOnOf(id);
+    if (t) return {top: t.cat || 'full', sub: 'more', type: 'costume', npc: true};
     return {...w3eCatOf1(who, id), npc: !!(e?.wb || e?.wm)};
   }
   function w3eCatOf1(who, id) {
@@ -4661,6 +4662,13 @@
     return {top, sub, type: t};
   }
   const w3eTopName = k => W3E_TOP.find(x => x[0] === k)?.[1] || 'Other';
+  // 1.53.1: other characters' pieces offered to try on (engine items.TRY_ON, the catalogue's 'tryOn': the Costume Bondage
+  // suit). No wardrobe item, so an outfit holding one saves only with its "Allow pieces..." under Advanced options
+  // (experimental), as a piece added by code; on the other character it is refused (made for the other body)
+  const tryOnOf = id => S.catalog?.tryOn?.[id] || null;
+  const TRY_ON_LINE = 'Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.';
+  const tryOnHow = () => (wdExp() ? 'To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).'
+    : 'To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.');
   // whether a picker item is in a category: its own (x.top), or Worn by other characters for a garment story characters
   // wear in the game's own data (the catalogue's wb and wm, engine npcgarments.py), which has no subcategories
   const w3eIn = (x, k) => x.top === k || (k === 'npc' && x.npc);
@@ -4774,13 +4782,19 @@
       for (const e of WDX.byId.values()) if (e.l === 4 && e.c.includes(code) && W3E_WD_CAT[e.cat]) add(e.id);
       for (const id of Object.keys(c?.shown || {})) add(id);
     }
+    // 1.53.1: the other characters' pieces offered to try on (tryOnOf), one tile each, with no 3D model yet
+    for (const [id, t] of Object.entries(S.catalog?.tryOn || {})) {
+      if (t.who !== who || out.some(x => x.id === id)) continue;
+      const gf = gg3Of(id);
+      out.push({id, model: gf ? 'f' + gf.fam.key : 'i' + id, ...named(id, () => gnParts(id)?.[0] || ''), tag: '', rgb: null, ...w3eCatOf(who, id)});
+    }
     return (W3EC[who] = out);
   }
   // a colour word of the 3D models ("black"), in the page's language where it has it
   const w3eTag = t => (t ? T(t.charAt(0).toUpperCase() + t.slice(1)) : '');
   // what the search looks through: the name in both languages, the colour, the type word and the categories, the code
   const w3eHay = x => (x.hay ||= window.SGSearch?.prep([x.name, x.en, x.tag, w3eTag(x.tag), x.type, w3eTopName(x.top), T(w3eTopName(x.top)),
-    W3E_SUB_NAME[x.sub] || '', W3E_SUB_NAME[x.sub] ? T(W3E_SUB_NAME[x.sub]) : '', x.id, ...gg3Hay(x.id)]) || null);
+    W3E_SUB_NAME[x.sub] || '', W3E_SUB_NAME[x.sub] ? T(W3E_SUB_NAME[x.sub]) : '', x.id, ...gg3Hay(x.id), ...(tryOnOf(x.id)?.words || [])]) || null);
   // ---- 1.53.1 (tb3): garment pictures zoomed to what they show. The renders frame a ring or a glove with a lot of empty
   // space; when a picture loads, the box of its non-transparent pixels is found (once a picture: kept in memory and in
   // this browser), and the picture is drawn again cropped to that box with 10% around it, square and centred (at most
@@ -4947,7 +4961,7 @@
       : !allowable ? 'Take it off. The outfit can then be saved.'
       : wdExp() ? 'Take it off. Or, at your own risk, allow pieces like this under Advanced options at the end of the Outfit editor (experimental).'
       : 'Take it off. Or, at your own risk, turn on Experimental options at the top of Wardrobe and gear and allow it there.';
-    return wd3Problem({title: label, what: why, fix: esc(fix),
+    return wd3Problem({title: label, what: (tryOnOf(r.id) ? esc(T(TRY_ON_LINE)) + ' ' : '') + why, fix: esc(fix),
       acts: off + rest + (allowable && wdExp() ? `<button type="button" class="btn small quiet" data-act="w3e-adv-open">${ic('wrench')}<span>Open Advanced options</span></button>` : '')});
   }
 
@@ -5014,7 +5028,7 @@
         : `<span class="w3e-wpic">${w3ePic(who, r.id, 'w3e-limg')}</span>`;
       return `<li class="w3e-wear${r.off ? ' is-off' : ''}${hid ? ' is-hidden' : ''}${r.st?.k === 'no' || r.st?.k === 'untested' ? ' is-warn' : ''}" data-w3d-row="${esc(r.id)}">
         ${pic}
-        <span class="w3e-ltxt"><span class="w3e-lnm"><span data-no-i18n>${esc(r.name)}</span>${r.isNew ? '<span class="wd3-new">New</span>' : ''}</span><span class="w3e-lsub">${esc(r.sub)}</span>${r.st && !bad(r) ? w3eChip(r.st, who) : ''}${r.rest && !bad(r) ? `<button type="button" class="link w3e-rest" data-act="oe-complete" data-id="${esc(r.id)}">${esc(r.rest === 1 ? 'Add the 1 other piece of its outfit' : `Add the ${nf.format(r.rest)} other pieces of its outfit`)}</button>` : ''}</span>
+        <span class="w3e-ltxt"><span class="w3e-lnm"><span data-no-i18n>${esc(r.name)}</span>${r.isNew ? '<span class="wd3-new">New</span>' : ''}</span><span class="w3e-lsub">${esc(r.sub)}</span>${tryOnOf(r.id) ? `<span class="w3e-lsub">${sign('caution')} ${esc(T(TRY_ON_LINE))}</span>` : ''}${r.st && !bad(r) ? w3eChip(r.st, who) : ''}${r.rest && !bad(r) ? `<button type="button" class="link w3e-rest" data-act="oe-complete" data-id="${esc(r.id)}">${esc(r.rest === 1 ? 'Add the 1 other piece of its outfit' : `Add the ${nf.format(r.rest)} other pieces of its outfit`)}</button>` : ''}</span>
         <span class="w3e-lacts">${gmNote(r.id) ? `<details class="w3e-info"><summary class="w3e-icon" title="${esc(T('About this piece'))}" aria-label="${esc(`${T('About this piece')}: ${r.name}`)}">${ic('info')}</summary><p data-no-i18n>${esc(gmNote(r.id))}</p></details>` : ''}${m3 ? `<button type="button" class="w3e-icon" data-act="w3d-eye" data-id="${esc(r.id)}" aria-pressed="${!hid}" title="${esc(T(hid ? 'Show on the model' : 'Hide on the model (preview only)'))}" aria-label="${esc(`${T(hid ? 'Show on the model' : 'Hide on the model (preview only)')}: ${r.name}`)}">${ic(hid ? 'eyeoff' : 'eye')}</button>` : ''}${r.act || ''}</span>${bad(r) ? w3eProblem(r.st, who, r) : ''}</li>`;
     };
     const added = rows.filter(r => r.isNew).length, gone = diff?.gone || [];
@@ -5106,7 +5120,7 @@
         <button type="button" class="w3e-tpic" data-act="${act}" data-id="${x.id}" aria-pressed="${w}" aria-label="${esc(lab)}" ${readOnly ? 'disabled' : ''}>
           ${w3ePic(who, x.id, 'w3e-img gg3-img')}${w ? `<span class="w3e-badge">${ic('check')}<span>Wearing</span></span><span class="w3e-over" aria-hidden="true">${ic('minus')}<span>Tap to remove</span></span>` : ''}</button>
         <span class="w3e-tnm" data-no-i18n>${esc(name)}</span>${swx.length ? `<span class="gg3-cur" data-no-i18n>${esc(cname(x))}</span>` : ''}<span class="w3e-tsub gg3-n" data-no-i18n>${esc(sub)}</span>
-        ${mesh.length ? `<span class="gg3-words">${mesh.map(m => `<span class="gg3-word" data-no-i18n>${esc(m)}</span>`).join('')}</span>` : ''}${sw}
+        ${mesh.length || tryOnOf(x.id) ? `<span class="gg3-words">${mesh.map(m => `<span class="gg3-word" data-no-i18n>${esc(m)}</span>`).join('')}${tryOnOf(x.id) ? `<span class="gg3-word" title="${esc(T(TRY_ON_LINE))}">${esc(T('Experimental'))}</span>` : ''}</span>` : ''}${sw}
         ${bad ? w3eChip(st, who, true) : ''}</li>`;
     };
     // the other character's garments: shown so a search finds them, but not wearable here (the picker's tiles, without
@@ -6380,7 +6394,7 @@
       if (!h) {
         const v = gg3Of(id), e = WDX?.byId.get(id), t = typeOf(v?.fam.key || ''), lab = S.catalog?.labels?.[id];
         h = SGSearch.prep([e?.text, gnLocal(id), lab?.[0], ...gg3Hay(id), t, S.catalog?.types?.[t], gnType(t), id, lab?.[4] === 'costume' ? 'costume' : '',
-          GG3_CAT_WORD[e?.cat] || '', GG3_CAT_WORD[e?.cat] ? T(WD_CATS.find(x => x[0] === e.cat)?.[1] || '') : '']);
+          GG3_CAT_WORD[e?.cat] || '', GG3_CAT_WORD[e?.cat] ? T(WD_CATS.find(x => x[0] === e.cat)?.[1] || '') : '', ...(tryOnOf(id)?.words || [])]);
         G.hay.set(id, h);
       }
       return h;
@@ -6421,6 +6435,7 @@
       const e = WDX?.byId.get(cur), mesh = gg3Words(f);
       const flags = [!mineFam ? `<span class="gg3-word is-who">${esc(f.who === 'jason' ? 'Jason only' : 'Lucia only')}</span>` : '',
         costume ? `<span class="gg3-word">${esc(T(cat.length ? 'Some colours only in outfits' : 'Costume piece'))}</span>` : '',
+        tryOnOf(cur) ? `<span class="gg3-word" title="${esc(T(TRY_ON_LINE))}">${esc(T('Experimental'))}</span>` : '',
         ...mesh.map(w => `<span class="gg3-word" data-no-i18n>${esc(w)}</span>`)].join('');
       const go = !mineFam ? `<button type="button" class="btn small" data-act="gg3-who" data-who="${esc(f.who)}">${esc(f.who === 'jason' ? 'Switch to Jason' : 'Switch to Lucia')}</button>`
         : !cat.length ? `<button type="button" class="btn small" data-act="gg3-editor">${esc(T('Try it on in the Outfit editor'))}</button>` : '';
@@ -6829,7 +6844,8 @@
       : code === 'slot_worn' ? 'Pick another outfit in step 2.' : '';
     const acts = OE_ADV.has(code) ? `<button type="button" class="btn small" data-act="w3e-adv-open">${ic('wrench')}<span>Open Advanced options</span></button>`
       : OE_PIECE.has(code) && piece ? `<button type="button" class="btn small" data-act="oe-remove" data-id="${esc(piece)}">${ic('minus')}<span>Take it off</span></button>` : '';
-    return wd3Problem({title: 'This outfit can’t be saved yet', what: (piece ? `<strong data-no-i18n>${esc(name(piece))}</strong>: ` : '') + esc(oeSays(code)), fix: esc(fix), acts});
+    const says = code === 'unverified_garment' && tryOnOf(piece) ? `${esc(T(TRY_ON_LINE))} ${esc(T(tryOnHow()))}` : esc(oeSays(code));
+    return wd3Problem({title: 'This outfit can’t be saved yet', what: (piece ? `<strong data-no-i18n>${esc(name(piece))}</strong>: ` : '') + says, fix: esc(fix), acts});
   }
   // a save refused for one edited outfit (outfiteditor.py _where: part 'outfitEditor', field '<who>:<slot>', the detail
   // the garment for a garment's refusal), 1.52.0: whose outfit, which piece by its name, what to do, and a button
@@ -6849,7 +6865,7 @@
     if (g) { try { gname = w3eNice(w3dName(g, at.who), at.who, g); } catch { /* the catalogue isn't read yet */ } gname ||= '0x' + g.toUpperCase(); }
     const where = i >= 0 ? `${whoName(at.who)}’s Outfit ${i + 1} can’t be saved yet.` : `${whoName(at.who)}’s edited outfit can’t be saved yet.`;
     const why = code === 'unowned_garment' ? [`${whoName(at.who)} doesn’t own this piece and it can’t be added to the wardrobe: it only comes with one of the game’s own outfits.`,
-      'Take it off, or put back the rest of the game outfit it comes with.'] : [oeSays(code)];
+      'Take it off, or put back the rest of the game outfit it comes with.'] : code === 'unverified_garment' && g && tryOnOf(g) ? [TRY_ON_LINE, tryOnHow()] : [oeSays(code)];
     return `<span>${esc(where)}</span>${gname ? `<br><strong data-no-i18n>${esc(gname)}</strong>:` : ''} ${why.map(x => `<span>${esc(x)}</span>`).join(' ')}`;
   }
   const oeErrFix = e => { const at = oeErrWhere(e);
@@ -7011,8 +7027,8 @@
     const id = hash.replace(/^0x/i, '').toLowerCase().padStart(8, '0');
     // a garment the catalogue gives only to the other character can never be saved on this one (the check refuses it even
     // with the outfit's "allow" switches): say so now, instead of a refusal at Save (Discord, 6 Dec 2026)
-    const ce = WDX?.byId?.get(id), mine = who === 'lucia' ? 'L' : 'J';
-    if (ce?.c && !ce.c.includes(mine)) {
+    const ce = WDX?.byId?.get(id), mine = who === 'lucia' ? 'L' : 'J', tr = tryOnOf(id);
+    if ((ce?.c && !ce.c.includes(mine)) || (tr && tr.who !== who)) {
       toast(who === 'lucia' ? 'This is Jason’s piece, so Lucia can’t wear it. Add it to one of Jason’s outfits instead.'
         : 'This is Lucia’s piece, so Jason can’t wear it. Add it to one of Lucia’s outfits instead.');
       return;
@@ -7023,7 +7039,8 @@
     const t = oeNow(s.file, who, c, slot) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
     if (t.kits.some(k => k[0] === id)) return;
     oeSet(s.file, who, slot, {...t, kits: [...t.kits, [id, state]]});
-    if (!known.name && !st) toast(t.allowUnwritten ? 'Added. Save Garage doesn’t know this code: it is saved only because this outfit allows such pieces.' : 'Added. Save Garage doesn’t know this code, so the outfit can’t be saved with it unless you allow such pieces (experimental).');
+    if (tr) toast(t.allowUnwritten ? T(TRY_ON_LINE) : `${T(TRY_ON_LINE)} ${T(tryOnHow())}`);
+    else if (!known.name && !st) toast(t.allowUnwritten ? 'Added. Save Garage doesn’t know this code: it is saved only because this outfit allows such pieces.' : 'Added. Save Garage doesn’t know this code, so the outfit can’t be saved with it unless you allow such pieces (experimental).');
     wdRender(true);
   }
   async function onOutfitEditor(a, b) {
@@ -13880,7 +13897,7 @@
     ['Ready-made outfits', [W_EDIT, W_WD, 'Saved outfits'], 'ready made outfits share codes import', {tab: 'wardrobe', wd: 'outfits', ofv: 'ready', find: 'Ready-made outfits'}],
     ['Your outfit slots', [W_EDIT, W_WD, 'Saved outfits'], 'empty replace remove outfit slot download outfits file', {tab: 'wardrobe', wd: 'outfits', ofv: 'slots', find: 'Your outfit slots'}],
     ['Import a shared outfit', [W_EDIT, W_WD, 'Outfit editor'], 'share code SG1 outfit file import paste', {tab: 'wardrobe', wd: 'editor', find: 'Import a shared outfit'}],
-    ['Outfit editor', [W_EDIT, W_WD], 'outfit editor build custom outfit hash pieces 3d', {tab: 'wardrobe', wd: 'editor'}],
+    ['Outfit editor', [W_EDIT, W_WD], 'outfit editor build custom outfit hash pieces 3d costume bondage suit gimp latex bodysuit', {tab: 'wardrobe', wd: 'editor'}],
     ['Tools & hair', [W_EDIT, W_WD], 'tools hair salon tattoos', {tab: 'wardrobe', wd: 'tools'}],
     ['Story hairstyles', [W_EDIT, W_WD, 'Tools & hair'], 'hair hairstyle chapter 2 braid ponytail lucia', {tab: 'wardrobe', wd: 'tools', find: 'Story hairstyles'}],
     ['Fix Lucia’s look after a story hairstyle', [W_EDIT, W_WD, 'Tools & hair'], 'piercings look fix', {tab: 'wardrobe', wd: 'tools', find: 'Fix Lucia’s look after a story hairstyle'}],

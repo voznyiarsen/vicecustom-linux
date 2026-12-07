@@ -23,6 +23,7 @@ LABELS: item hash -> [words, style, colour, variant, src]. words: the name; styl
     search   an internal name found by hashing (joaat checked), in words the same way
     kind     only the kind of item is known ("Makeup", "Costume piece")
 label(h) joins them: "Crewneck T-shirt, style 35, colour 24".
+ADDED BY HAND (1.53.1, put back after a regeneration): c98f25b5, the Costume Bondage suit (items.TRY_ON, garments.EVIDENCE).
 """
 LABELS = {
     "0008a1ae": ["Retro Zipped Windbreaker (Earthy Green)", 4, 1, 2, "game"],
@@ -4509,6 +4510,7 @@ LABELS = {
     "c9667db6": ["Leonida Mermaid Tank (Coral)", 4, 5, None, "game"],
     "c9723bd6": ["Earlobe Thick Hoop Set (Gold & Diamond)", 10, 1, None, "game"],
     "c9805fea": ["Leonida Flamingos T-Shirt (Pale Blue)", 35, 43, None, "game"],
+    "c98f25b5": ["Bondage suit (costume)", None, None, None, "costume"],
     "c9970566": ["Henley Top (Black)", 3, 8, None, "game"],
     "c9b17b00": ["Key Lento Shark T-Shirt (White)", 33, 35, None, "game"],
     "c9bf0b89": ["Worn Harrington Jacket (Deep Red)", 0, 2, 399, "game"],

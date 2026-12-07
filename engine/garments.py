@@ -203,6 +203,13 @@ EVIDENCE = {
                          '(garment_s01_masksnovelty_fr1_027_001). The game’s name for it is "Caricature Mask". Game-written in the '
                          'owner’s saves from Credit Check on.',
                  'models': ['masksnovelty_fr1_027']},
+    # 1.53.1: another character's piece the Outfit editor offers to try on (items.TRY_ON, experimental)
+    'c98f25b5': {'label': 'Bondage suit (costume)', 'who': 'jason',
+                 'note': 'The game’s “Costume Bondage”: a black one-piece suit covering the head (eye and mouth openings), '
+                         'hands and feet (model costumebondage_mr1_000_compression_ws00_full). Item id and colour from GTA VI '
+                         'Explorer, which lists it for other characters only, none in Jason’s wardrobe; the game '
+                         'drops ids from other characters’ wardrobes, so it may not stay on. Not tested on a PS5.',
+                 'models': ['costumebondage_mr1_000']},
 }
 
 
