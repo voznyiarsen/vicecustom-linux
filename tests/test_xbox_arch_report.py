@@ -1,4 +1,4 @@
-"""The broker's architecture report reaches the job log (1.54.1: 0x800700C1 on Windows on ARM64)."""
+"""The broker's architecture report reaches the job log (1.55.0: 0x800700C1 on Windows on ARM64)."""
 import os
 import sys
 import unittest
@@ -43,7 +43,7 @@ class ArchReport(unittest.TestCase):
 
 
 class NativeMachineDetection(unittest.TestCase):
-    """1.54.1: a Windows on ARM PC was reported as AMD64 (the error stayed xbox_gaming_services and never became
+    """1.55.0: a Windows on ARM PC was reported as AMD64 (the error stayed xbox_gaming_services and never became
     xbox_windows_arm), because an emulated x64 Save Garage reads AMD64 from its environment when IsWow64Process2 fails."""
     def setUp(self):
         from unittest.mock import patch, MagicMock
@@ -96,7 +96,7 @@ class NativeMachineDetection(unittest.TestCase):
 
 
 class LauncherStartsAsArm64(unittest.TestCase):
-    """1.54.1: on a Windows on ARM PC the launcher is started as an ARM64 process (the broker had run as x64 with an ARM64
+    """1.55.0: on a Windows on ARM PC the launcher is started as an ARM64 process (the broker had run as x64 with an ARM64
     powershell.exe, so the Xbox app's ARM64 sign-in library failed with 0x800700C1), and anything else is as before."""
     def setUp(self):
         from unittest.mock import patch
@@ -112,45 +112,51 @@ class LauncherStartsAsArm64(unittest.TestCase):
         self.assertEqual(self.nb.PROC_THREAD_ATTRIBUTE_MACHINE_TYPE, number | input_flag)
 
     def test_arm64_pc_starts_it_as_arm64(self):
+        notes = []
         with self.pc('ARM64'), self.patch.object(self.nb, 'run_as_arm64', return_value='started') as arm, \
                 self.patch.object(self.nb.subprocess, 'run') as plain:
-            self.assertEqual(self.nb.run_launcher(['powershell.exe', '-File', 'x.ps1'], 30), 'started')
+            self.assertEqual(self.nb.run_launcher(['powershell.exe', '-File', 'x.ps1'], 30, notes), 'started')
         arm.assert_called_once_with(['powershell.exe', '-File', 'x.ps1'], 30)
         plain.assert_not_called()
-        self.assertEqual(self.nb.LAUNCH_NOTE, 'PC ARM64 via registry; launcher started as ARM64')
+        self.assertEqual(notes, ['PC ARM64 via registry', 'launcher started as ARM64'])
 
     def test_falls_back_to_the_plain_start_when_windows_refuses(self):
         for refusal in (OSError(87, 'invalid parameter'), AttributeError('no windll'), ValueError('x')):
+            notes = []
             with self.pc('ARM64'), self.patch.object(self.nb, 'run_as_arm64', side_effect=refusal), \
                     self.patch.object(self.nb.subprocess, 'run', return_value='plain') as plain:
-                self.assertEqual(self.nb.run_launcher(['p'], 30), 'plain')
+                self.assertEqual(self.nb.run_launcher(['p'], 30, notes), 'plain')
             plain.assert_called_once_with(['p'], capture_output=True, timeout=30, creationflags=self.nb.CREATE_NO_WINDOW)
-            self.assertIn('ARM64 start refused', self.nb.LAUNCH_NOTE)
-            self.assertIn('plain start', self.nb.LAUNCH_NOTE)
+            self.assertIn('ARM64 start refused', notes[-1])
+            self.assertIn('plain start', notes[-1])
 
     def test_a_timeout_is_reported_not_retried(self):
         import subprocess
+        notes = []
         with self.pc('ARM64'), self.patch.object(self.nb, 'run_as_arm64', side_effect=subprocess.TimeoutExpired(['p'], 30)), \
                 self.patch.object(self.nb.subprocess, 'run') as plain:
             with self.assertRaises(subprocess.TimeoutExpired):
-                self.nb.run_launcher(['p'], 30)
+                self.nb.run_launcher(['p'], 30, notes)
         plain.assert_not_called()
+        self.assertEqual(notes[-1], 'ARM64 launcher timed out')
 
     def test_other_pcs_are_untouched(self):
         for machine in ('AMD64', 'x86', ''):
+            notes = []
             with self.pc(machine, 'environment'), self.patch.object(self.nb, 'run_as_arm64') as arm, \
                     self.patch.object(self.nb.subprocess, 'run', return_value='plain') as plain:
-                self.assertEqual(self.nb.run_launcher(['p'], 30), 'plain')
+                self.assertEqual(self.nb.run_launcher(['p'], 30, notes), 'plain')
             arm.assert_not_called()
-            plain.assert_called_once()
-            self.assertIn('plain start', self.nb.LAUNCH_NOTE)
+            plain.assert_called_once_with(['p'], capture_output=True, timeout=30, creationflags=self.nb.CREATE_NO_WINDOW)
+            self.assertEqual(notes[-1], 'plain start')
 
     def test_broker_start_goes_through_run_launcher_and_reports_it(self):
         with open(self.nb.__file__, encoding='utf-8') as f:
             text = f.read()
-        self.assertIn('launched = run_launcher(command, 30)', text)
+        self.assertIn('launched = run_launcher(command, 30, self.launch_notes)', text)
         self.assertNotIn('launched = subprocess.run', text)
-        self.assertIn("e.detail = (e.detail + ' / ' + LAUNCH_NOTE)[:1500]", text)
+        self.assertIn("e.detail = (e.detail + ' / ' + '; '.join(self.launch_notes))[:1500]", text)
+
 
 if __name__ == '__main__':
     unittest.main()

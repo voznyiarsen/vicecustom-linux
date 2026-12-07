@@ -158,12 +158,19 @@ def start(target=None, *, data_dir, scripts_dir, log=None):
 IMAGE_FILE_MACHINE_ARM64 = 0xAA64
 PROC_THREAD_ATTRIBUTE_MACHINE_TYPE = 0x00020019    # ProcThreadAttributeValue(25, FALSE, TRUE, FALSE)
 EXTENDED_STARTUPINFO_PRESENT = 0x00080000
+WAIT_OBJECT_0 = 0
 WAIT_TIMEOUT = 0x102
+
+
+class LauncherStarted(Exception):
+    """The ARM64 launcher did start, but waiting for it failed: never followed by a plain start, which would start a
+    second broker for the same session."""
 
 
 def run_as_arm64(command, timeout):
     """Runs `command` (a list) as an ARM64 process and waits for it. Returns an object with .returncode; raises
-    subprocess.TimeoutExpired like subprocess.run, and OSError when Windows will not start it that way."""
+    subprocess.TimeoutExpired like subprocess.run, LauncherStarted when the process started but could not be waited for,
+    and OSError (or another error) when Windows will not start it that way, before anything ran."""
     import ctypes
     from ctypes import wintypes
     k = ctypes.WinDLL('kernel32', use_last_error=True)
@@ -212,6 +219,7 @@ def run_as_arm64(command, timeout):
         raise ctypes.WinError(ctypes.get_last_error())
     info = PROCESS_INFORMATION()
     try:
+        # the value must outlive the attribute list: `machine` is held until DeleteProcThreadAttributeList below
         machine = wintypes.WORD(IMAGE_FILE_MACHINE_ARM64)
         if not k.UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_MACHINE_TYPE, ctypes.byref(machine),
                                            ctypes.sizeof(machine), None, None):
@@ -219,16 +227,21 @@ def run_as_arm64(command, timeout):
         startup = STARTUPINFOEXW()
         startup.StartupInfo.cb = ctypes.sizeof(startup)
         startup.lpAttributeList = attributes
+        # the program by its full path as well as in the (writable) command line, so CreateProcess never searches
         line = ctypes.create_unicode_buffer(subprocess.list2cmdline([str(c) for c in command]))
-        if not k.CreateProcessW(None, line, None, None, False, CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT,
+        if not k.CreateProcessW(str(command[0]), line, None, None, False, CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT,
                                 None, None, ctypes.byref(startup), ctypes.byref(info)):
             raise ctypes.WinError(ctypes.get_last_error())
         try:
-            if k.WaitForSingleObject(info.hProcess, int(timeout * 1000)) == WAIT_TIMEOUT:
+            waited = k.WaitForSingleObject(info.hProcess, int(timeout * 1000))
+            if waited != WAIT_OBJECT_0:
                 k.TerminateProcess(info.hProcess, 1)
-                raise subprocess.TimeoutExpired(command, timeout)
+                if waited == WAIT_TIMEOUT:
+                    raise subprocess.TimeoutExpired(command, timeout)
+                raise LauncherStarted('wait failed (%d)' % ctypes.get_last_error())
             code = wintypes.DWORD(1)
-            k.GetExitCodeProcess(info.hProcess, ctypes.byref(code))
+            if not k.GetExitCodeProcess(info.hProcess, ctypes.byref(code)):
+                code.value = 1
             return subprocess.CompletedProcess(command, code.value)
         finally:
             k.CloseHandle(info.hProcess)
@@ -237,29 +250,30 @@ def run_as_arm64(command, timeout):
         k.DeleteProcThreadAttributeList(attributes)
 
 
-# What the last launcher start did, for the error report: which processor was found and how, and whether the ARM64 start
-# was used, so a report says whether this code ran at all (1.54.1).
-LAUNCH_NOTE = ''
-
-
-def run_launcher(command, timeout):
-    """Starts the broker launcher and waits for it: as an ARM64 process on an ARM64 PC (see above), else as ever."""
-    global LAUNCH_NOTE
+def run_launcher(command, timeout, notes=None):
+    """Starts the broker launcher and waits for it: as an ARM64 process on an ARM64 PC (see above), else exactly as
+    before 1.55.0. Adds to `notes` (a list) which processor was found and how, and whether the ARM64 start was used,
+    so a failure report, a timeout included, says whether this code ran at all."""
+    notes = [] if notes is None else notes
     machine, how = native_machine_info()
-    LAUNCH_NOTE = 'PC %s via %s' % (machine or 'unknown', how)
+    notes.append('PC %s via %s' % (machine or 'unknown', how))
     if machine == 'ARM64':
         try:
             result = run_as_arm64(command, timeout)
-            LAUNCH_NOTE += '; launcher started as ARM64'
+            notes.append('launcher started as ARM64')
             return result
         except subprocess.TimeoutExpired:
+            notes.append('ARM64 launcher timed out')
+            raise
+        except LauncherStarted:
             raise
         except Exception as e:
-            # Windows older than 24H2, a policy, anything else: the plain start below, as before 1.54.1
-            LAUNCH_NOTE += '; ARM64 start refused (%s), plain start' % re.sub(r'[^A-Za-z0-9 .:_()-]', '', str(e))[:80]
+            # Windows too old for the attribute, a policy, anything else before the process existed: the plain start
+            notes.append('ARM64 start refused (%s), plain start' % re.sub(r'[^A-Za-z0-9 .:_()-]', '', str(e))[:80])
     else:
-        LAUNCH_NOTE += '; plain start'
+        notes.append('plain start')
     return subprocess.run(command, capture_output=True, timeout=timeout, creationflags=CREATE_NO_WINDOW)
+
 
 # broker failures that, on Windows on ARM, may well be the processor: the sign-in library didn't load or never answered
 ARM_SUSPECT = ('xbox_app_missing', 'xbox_gaming_services', 'xbox_broker_failed', 'xbox_broker_timeout')
@@ -279,6 +293,7 @@ class NativeBroker:
             raise ToolError('xbox_windows_required')
         self.stream = None
         self.state = {}
+        self.launch_notes = []
         clear_stale_sessions(Path(data_dir) / 'broker')
         self.job = Path(data_dir) / 'broker' / uuid.uuid4().hex
         self.job.mkdir(parents=True)
@@ -288,9 +303,11 @@ class NativeBroker:
             self.pipe_name = 'XboxSaveTransfer-' + uuid.uuid4().hex
             command = broker_command(script, metadata, ready, self.pipe_name)
             try:
-                launched = run_launcher(command, 30)
+                launched = run_launcher(command, 30, self.launch_notes)
             except subprocess.TimeoutExpired:
                 raise CodedError('xbox_broker_timeout', 'The Xbox app broker launcher did not finish in 30 s') from None
+            except LauncherStarted as e:
+                raise CodedError('xbox_broker_failed', 'The ARM64 Xbox app broker launcher started, then ' + str(e)) from None
             if launched.returncode:
                 # Invoke-CommandInDesktopPackage fails when the Xbox app (Microsoft.GamingApp) isn't installed for
                 # this Windows user, or is too old to host the broker.
@@ -300,8 +317,8 @@ class NativeBroker:
         except CodedError as e:
             self.close()
             machine = native_machine()
-            if LAUNCH_NOTE:
-                e.detail = (e.detail + ' / ' + LAUNCH_NOTE)[:1500]
+            if self.launch_notes:
+                e.detail = (e.detail + ' / ' + '; '.join(self.launch_notes))[:1500]
             if machine == 'ARM64' and e.code in ARM_SUSPECT:
                 raise CodedError('xbox_windows_arm', e.detail + ' (' + e.code + ', Windows on ARM)') from None
             raise

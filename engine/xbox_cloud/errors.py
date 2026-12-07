@@ -71,7 +71,7 @@ def broker_init(state):
 
 
 def arch_summary(arch):
-    """One log line from the broker's architecture report (1.54.1): the processor the broker ran as and what the Xbox
+    """One log line from the broker's architecture report (1.55.0): the processor the broker ran as and what the Xbox
     app's sign-in library was built for. Everything is shortened and stripped to plain characters first."""
     if not isinstance(arch, dict):
         return ''
