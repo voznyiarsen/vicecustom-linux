@@ -4531,7 +4531,7 @@
   // through the Outfit editor's own path (oeSet: Undo and the engine's refusals as before); the engine's check runs by
   // itself after each change, and its findings show on the pieces and above Save outfit. With no 3D models (or no
   // WebGL) the same layout shows the outfit's picture and the item catalogue's clothes.
-  const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set(), order: null, top: null, typed: false, layer: null};   // typed: a search was just typed (w3ePicker may go to Everything)
+  const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set(), order: null, top: null, typed: false, layer: null, code: ''};   // typed: a search was just typed (w3ePicker may go to Everything)
   // the picker remembers its category and search for the session (the page loads again after an update, say), and its
   // place in the list while the same list shows (W3E.top: {list, y}, kept as it scrolls)
   const W3E_KEY = 'sg-w3e-picker';
@@ -6817,7 +6817,7 @@
           ${kits.length ? `<div class="w3e-adv-sec"><h5>How each piece is worn</h5><p class="w3e-fine">Some pieces can be worn more than one way, like a jacket open or closed. Leave these as they are unless you know what you need.</p>
             <ul class="w3e-states">${stateRows}</ul></div>` : ''}
           <div class="w3e-adv-sec"><h5>Add a piece by its code</h5><p class="w3e-fine">For codes (hashes) from other tools. The check says if the game can show it.</p>
-            <div class="w3e-adv-row"><input type="text" class="in" data-oe="hash" aria-label="${esc(T('Code, like 0x0DB60FAF'))}" placeholder="0x00000000" autocomplete="off" spellcheck="false" data-no-i18n>
+            <div class="w3e-adv-row"><input type="text" class="in" data-oe="hash" aria-label="${esc(T('Code, like 0x0DB60FAF'))}" placeholder="0x00000000" autocomplete="off" spellcheck="false" data-no-i18n${W3E.code ? ` value="${esc(W3E.code)}"` : ''}>
               <button type="button" class="btn small" data-act="oe-add-hash">${ic('plus')}<span>Add</span></button></div></div>
           <div class="w3e-adv-sec"><h5>Copy and reset</h5><div class="w3e-adv-row">
             ${others.length ? `<label class="ga-sel"><span>Duplicate to</span><select data-oe="dup"><option value="">${esc(T('Choose an empty outfit'))}</option>${others.map(sl => `<option value="${sl.slot}">${esc(`Outfit ${c.slots.indexOf(sl) + 1}`)}</option>`).join('')}</select></label>` : ''}
@@ -6965,13 +6965,13 @@
       const t = oeNow(s.file, who, c, sel);
       if (t && JSON.stringify(t.kits) === JSON.stringify(L.after)) oeSet(s.file, who, sel, {...t, kits: L.before});
       try { await navigator.clipboard?.writeText(code); } catch { /* the field below has it anyway */ }
-      W3E.adv = true; wdRender(true);
+      W3E.adv = true; W3E.code = code; wdRender(true);           // W3E.code: the field keeps it through the check's re-render
       const inp = $('[data-oe="hash"]');
       if (inp) { inp.value = code; inp.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); inp.focus({preventScroll: true}); }
       toast(T('Code copied. Press Add to wear both.'), 'info');
       return;
     }
-    else if (a === 'oe-add-hash') { const v = $('[data-oe="hash"]')?.value.trim(); if (v) await oeAddHash(s, who, sel, v); return; }
+    else if (a === 'oe-add-hash') { const v = $('[data-oe="hash"]')?.value.trim(); W3E.code = ''; if (v) await oeAddHash(s, who, sel, v); return; }
     else if (a === 'oe-clear') oeSet(s.file, who, sel, null);
     else if (a === 'oe-restore') { oeSnap(s.file); delete oeDraft(s.file, who).slots[sel]; delete OE.check[s.file]; oeAutoCheck(s.file); }
     wdRender(true);
@@ -6980,7 +6980,8 @@
     const s = slotOf(S.slot); if (!s) return;
     const who = S.wd.who, c = oeChar(s.file, who), k = el.dataset.oe, sel = OE.sel[s.file]?.[who] || 'current';
     if (k === 'slot') { (OE.sel[s.file] ||= {})[who] = el.value; OE.q = ''; wdRender(true); return; }
-    if (k === 'q' || k === 'hash') return;                     // typed: the code is read by Add
+    if (k === 'hash') { W3E.code = el.value; return; }         // typed: the code is read by Add (kept through re-renders)
+    if (k === 'q') return;
     if (k === 'ack') { oeDraft(s.file, who).acknowledgeUnverified = el.checked; delete OE.check[s.file]; oeAutoCheck(s.file); wdRender(true); $('[data-oe="ack"]')?.focus({preventScroll: true}); return; }
     if (k === 'untested') {                                    // per character (outfiteditor.py UNTESTED)
       const d = oeDraft(s.file, who); if (el.checked) d.allowUntested = true; else delete d.allowUntested;

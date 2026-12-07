@@ -117,6 +117,15 @@ class Page(unittest.TestCase):
         for s in self.NEW:
             self.assertIn(s, js)
 
+    def test_the_copied_code_stays_in_add_piece_by_code(self):
+        # the check runs again after the button puts the replaced piece back and draws the editor again: the code field
+        # is drawn with the copied code (W3E.code), so it isn't emptied before Add is pressed
+        js = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
+        self.assertIn('W3E.adv = true; W3E.code = code; wdRender(true);', js)
+        self.assertIn('data-no-i18n${W3E.code ? ` value="${esc(W3E.code)}"` : \'\'}>', js)
+        self.assertIn("if (k === 'hash') { W3E.code = el.value; return; }", js)
+        self.assertIn("?.value.trim(); W3E.code = ''; if (v) await oeAddHash(", js)
+
     def test_new_text_in_every_language(self):
         for p in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
             d = json.loads(p.read_text(encoding='utf-8'))
