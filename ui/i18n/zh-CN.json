@@ -5491,7 +5491,6 @@
 "The body value doesn’t match the strength and weight levels, most likely after an earlier edit.": "身体数值与力量和体重等级不一致，很可能来自之前的修改。",
 "The game only changes the body when a level moves, so it stays stuck.": "游戏只在等级变化时才改变身体，所以身体会一直卡住。",
 "The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "修复会按游戏的方式重新写入这些数值，使用你选择的力量等级，并保留体重。",
-"Choosing a level writes it together with strength and the body value, the way the game does.": "选择等级会把它与力量和身体数值一起写入，方式与游戏相同。",
 "A weight at the top can’t go higher in the game.": "已在最高的体重在游戏中无法再提高。",
 "Left out for now. These collectibles include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.": "暂时不包括。这些收集品中有怀曼的经典车收藏任务在等的车辆残骸，而存档里看不出是哪几个。全部标记可能让这个任务卡住。等剧情通关、怀曼的五辆车都已提走后才会提供。",
 "The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.": "在剧情通关、怀曼的五辆车都已提走之前，水下和 WAiNK 扫描目标以及未命名的收集品（可卡因火烈鸟和播放列表）不包括在内：其中有怀曼的经典车收藏任务在等的车辆残骸，把它们标记为已找到会让这个任务卡住。",
@@ -5950,5 +5949,8 @@
 "More standouts from the game’s data": "游戏数据中的更多特色车辆",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "游戏中的其他特色车辆，每辆都带有游戏组装它所用的部件清单（来自 someasshole 的研究），以同样方式不带追踪器加入你已拥有车库的空车位。",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "新增：硬顶 Comet S2（nichtlegacy 提供的数据）以及 ’{0} Elegy 和 Dubsta 的宽体版本。",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "这辆车的型号在游戏里没有警用规格，因此无法切换。"
+"That car’s model has no police spec in the game, so it can’t be put on one.": "这辆车的型号在游戏里没有警用规格，因此无法切换。",
+"Choosing a level writes it with strength, the body value and the body fat and muscle values the game works out from them, so every copy agrees.": "选择等级会把它与力量、身体数值以及游戏据此算出的体脂和肌肉数值一起写入，让每一份副本都一致。",
+"The game still moves the weight up or down over time, from what they eat and how much they train.": "游戏仍会随着时间，根据他们吃了什么和训练了多少，让体重上升或下降。",
+"The body fat and muscle values don’t match the strength and weight levels, most likely after an earlier edit, so the body can look low whatever the levels say.": "体脂和肌肉数值与力量和体重等级不一致，很可能来自之前的修改，所以无论等级是多少，身体都可能显得偏低。"
 }

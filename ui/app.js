@@ -12912,7 +12912,8 @@
 
   // the weight level (levels.py WEIGHT, THE BODY): 0 to 3 in the save (Body Fat low to max), 1 to 4 on the page; the
   // draft holds it from 0 (d.levels[who].weight). The engine writes it with strength and the body value 4 x strength +
-  // weight, from the record's levels (1.53.0, BODY STUCK). With L.weightOffered off it is shown, not offered.
+  // weight, from the record's levels (1.53.0, BODY STUCK), and the fat and muscle slots 14 and 29 the game works out
+  // from that value (1.54.0, THE LOOK). With L.weightOffered off it is shown, not offered.
   function weightField(L, key, dl) {
     const c = L && !L.problem ? L.characters.find(x => x.key === key) : null, x = c?.weight;
     if (!x) return '';
@@ -12920,7 +12921,7 @@
     if (!L.weightOffered) return worldField('Weight', 'notWorking', `Weight level ${x.value + 1} of ${top + 1}. Setting the weight is switched off for now: after a weight or strength edit some players found the body stuck in the game, and why isn’t known yet.`, '');
     const pick = dl.weight, cur = pick ?? x.value;
     const opts = Array.from({length: top + 1}, (_, v) => `<button type="button" class="btn small${cur === v ? ' primary' : ''}" data-act="world-fill" data-what="weight" data-who="${key}" data-to="${v}" aria-pressed="${cur === v}">${v + 1}</button>`).join(' ');
-    const help = `Weight level ${x.value + 1} of ${top + 1}. Choosing a level writes it together with strength and the body value, the way the game does. A weight at the top can’t go higher in the game. Not tested on a PS5 yet.`;
+    const help = `Weight level ${x.value + 1} of ${top + 1}. Choosing a level writes it with strength, the body value and the body fat and muscle values the game works out from them, so every copy agrees. The game still moves the weight up or down over time, from what they eat and how much they train. A weight at the top can’t go higher in the game. Not tested on a PS5 yet.`;
     const note = pick != null ? ` <span class="note">Will be set to ${pick + 1}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="weight" data-who="${key}">Undo</button>` : '';
     return worldField('Weight', 'experimental', help, `<div class="world-acts">${opts}${note}</div>`);
   }
@@ -12935,7 +12936,9 @@
     const pick = dl.body;
     if (!B.needsRepair && pick == null) return worldField(name, 'experimental', 'Nothing to repair: the body values agree, as in a save the game wrote.', '');
     const opts = Array.from({length: c.levels.muscle.max + 1}, (_, v) => `<button type="button" class="btn small${pick === v ? ' primary' : ''}" data-act="world-fill" data-what="body" data-who="${key}" data-to="${v}" aria-pressed="${pick === v}">${v + 1}</button>`).join(' ');
-    const help = 'The body value doesn’t match the strength and weight levels, most likely after an earlier edit. The game only changes the body when a level moves, so it stays stuck.'
+    const lookOnly = B.problems?.length === 1 && B.problems[0] === 'look';   // only the fat and muscle slots differ (THE LOOK)
+    const help = (lookOnly ? 'The body fat and muscle values don’t match the strength and weight levels, most likely after an earlier edit, so the body can look low whatever the levels say.'
+      : 'The body value doesn’t match the strength and weight levels, most likely after an earlier edit. The game only changes the body when a level moves, so it stays stuck.')
       + ' The repair writes them back as the game does, at the strength level you pick, and keeps the weight.'
       + ' A strength at the top can’t go higher in the game, so pick a lower level if the gym should still raise it. Not tested on a PS5 yet.';
     const note = pick != null ? ` <span class="note">Will be repaired at strength level ${pick + 1}. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="body" data-who="${key}">Undo</button>` : '';
@@ -16200,9 +16203,10 @@
         if (Object.keys(ch).length) all[who] = ch;
         if (Object.keys(all).length) d.levels = all;
       } else if (what === 'weight') {             // one character's weight level, written with the body (levels.py BODY STUCK)
-        const x = w.levels?.characters?.find(c => c.key === who)?.weight, all = d.levels || {}, ch = all[who] || {};
+        const c = w.levels?.characters?.find(c => c.key === who), x = c?.weight, all = d.levels || {}, ch = all[who] || {};
         const to = Number(b.dataset.to);
-        if (a === 'world-undo' || !x || !w.levels.weightOffered || !Number.isInteger(to) || to < 0 || to > w.levels.weightMax || (to === x.raw && x.consistent)) delete ch.weight; else ch.weight = to;
+        // the weight it already holds is still written where the body needs it (the fat and muscle slots, levels.py THE LOOK)
+        if (a === 'world-undo' || !x || !w.levels.weightOffered || !Number.isInteger(to) || to < 0 || to > w.levels.weightMax || (to === x.raw && x.consistent && !c.body?.needsRepair)) delete ch.weight; else ch.weight = to;
         if (Object.keys(ch).length) all[who] = ch; else delete all[who];
         if (Object.keys(all).length) d.levels = all; else delete d.levels;
       } else if (what === 'body') {               // Repair body after an edit at the picked strength (levels.py BODY STUCK)
