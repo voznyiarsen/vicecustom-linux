@@ -11,6 +11,8 @@
   * every one of the codes holds costume pieces the importing character can't be given (unowned_garment): they go in
     only with the outfit's "Allow pieces the game hasn't given" switch, which the import now turns on for the outfit,
     saying which pieces need it, and a refused save offers "Allow it for this outfit";
+  * Clothing & style's search: piercings (catalogue list 1) can be added again, and a costume piece says why it can't
+    be (no wardrobe item in the game's item database: the Cartel Heist bodysuits, items.ONLY_IN).
 
 Synthetic saves, and the owner's game-written saves where they are on this machine (skipped elsewhere)."""
 import pathlib
@@ -25,6 +27,8 @@ import unittest
 
 import synth  # noqa: F401  (puts engine/ on the path)
 import featurelib as fl
+import gamewardrobeitems as GW
+import items
 import outfiteditor as X
 import outfitshare as S
 import test_outfits as T
@@ -209,6 +213,21 @@ class PageAndCatalogue(unittest.TestCase):
         self.assertIn("OE_ALLOW = new Set(['unverified_garment', 'unowned_garment'])", APP)
         self.assertIn('data-act="oe-allow-goto"', APP)
         self.assertIn("a === 'oe-allow-on'", APP)
+
+    def test_costume_pieces_say_why(self):
+        for h in ('410a292f', 'c92ee3d2'):                           # the Cartel Heist bodysuits: no item database row
+            self.assertNotIn(h, GW.GAME_ITEMS)
+            self.assertNotIn(int(h, 16), items.ITEMS)
+            self.assertEqual(items.ONLY_IN[h], {'in': ['The Cartel Heist'], 'db': None})
+        self.assertIn('onlyIn', items.catalog())
+        self.assertFalse(set(items.ONLY_IN) & {'%08x' % i for i in items.ITEMS})
+        self.assertFalse(set(items.ONLY_IN) & set(items.TRY_ON))
+
+    def test_piercings_can_be_added_from_the_search(self):
+        ps = [e for e in items.ITEMS.values() if e['k'] == 'piercing' and e['l'] == 1]
+        self.assertTrue(ps)
+        self.assertIn("const gg3Can = (e, code) => !!e && e.c.includes(code) && (e.l === 4 || e.k === 'piercing');", APP)
+        self.assertIn("canAdd = mineFam && gg3Can(e, code) && !own", APP)
 
     def test_translated(self):
         self.assertEqual(len(LANGS), 12)

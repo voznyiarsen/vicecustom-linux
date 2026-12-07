@@ -6337,6 +6337,13 @@
   // a catalogue category's word for the search ("top" finds a tank); "Bags and gloves" says nothing of gloves
   const GG3_CAT_WORD = {tops: 'top', bottoms: 'bottom', shoes: 'shoe', hats: 'hat', glasses: 'glasses', jewellery: 'jewellery', underwear: 'underwear', bags: 'bag', piercings: 'piercing'};
   const GG3_CATS = new Set(['tops', 'bottoms', 'shoes', 'hats', 'glasses', 'jewellery', 'underwear', 'bags', 'other', 'npc', 'piercings']);
+  // a catalogue item this character can be given from Clothing & style: a wardrobe item (list 4), or a piercing, which the
+  // catalogue keeps in list 1 (1.54.0: 28 of Lucia's brow and ear piercings showed as "Costume piece" in the search)
+  const gg3Can = (e, code) => !!e && e.c.includes(code) && (e.l === 4 || e.k === 'piercing');
+  // why a costume piece of the search can't be added (items.ONLY_IN): no wardrobe item exists for it, and where it comes from
+  // (null: not known; db: the item database has it, Save Garage doesn't offer it, with the reason in gamewardrobeitems)
+  const gg3OnlyIn = ids => { const o = ids.map(id => S.catalog?.onlyIn?.[id]).filter(Boolean);
+    return o.length ? {ins: [...new Set(o.flatMap(x => x.in))].slice(0, 3), db: o.some(x => x.db)} : null; };
   function gg3WdList(s, list) {
     const W = S.wd, who = W.who, d = draftOf(s.file), c = wdChar(s.file, who), code = who === 'jason' ? 'J' : 'L';
     const words = S.wd.q.trim() ? new Set(list.map(e => e.id)) : null;
@@ -6345,7 +6352,7 @@
       const v = gg3Of(e.id), key = v ? v.fam.key : 'i' + e.id;
       if (at.has(key)) continue;
       // the family's colours the catalogue has for this character: on offer, or owned already
-      const vs = v ? v.fam.items.map(id => WDX.byId.get(id)).filter(x => x && x.l === 4 && x.c.includes(code)) : [e];
+      const vs = v ? v.fam.items.map(id => WDX.byId.get(id)).filter(x => gg3Can(x, code)) : [e];
       at.set(key, tiles.length);
       tiles.push({key, fam: v?.fam || null, vs: vs.length ? vs : [e], first: e});
     }
@@ -6422,13 +6429,13 @@
     const tile = r => {
       const f = r.f, mineFam = f.who === who, cur = r.best, name = gg3Name(f, S.catalog?.labels?.[cur]?.[0] || '');
       const items = f.items.map(id => ({id, e: WDX?.byId.get(id) || null})), max = (S.wd.gg3Open ||= new Set()).has(f.key) ? items.length : 14;
-      const cat = items.filter(x => x.e && x.e.l === 4 && x.e.c.includes(mineFam ? code : f.who === 'jason' ? 'J' : 'L'));
+      const cat = items.filter(x => gg3Can(x.e, mineFam ? code : f.who === 'jason' ? 'J' : 'L'));
       const nOwn = mineFam ? cat.filter(x => c?._have?.has(x.id)).length : 0, costume = items.length - cat.length;
       const lab = id => gg3ColourLabel(id) || S.catalog?.labels?.[id]?.[0] || '';
       const vis = items.slice(0, Math.max(max, items.findIndex(x => x.id === cur) + 1));
       const sw = vis.map(({id, e}) => {
         const l = lab(id), hit = r.hits.has(id) && r.hits.size < items.length;
-        const own = mineFam && c?._have?.has(id), canAdd = mineFam && e && e.l === 4 && e.c.includes(code) && !own;
+        const own = mineFam && c?._have?.has(id), canAdd = mineFam && gg3Can(e, code) && !own;
         const picked = canAdd && !!d.items[wdKey(who, id, '')];
         const why = !mineFam ? T(f.who === 'jason' ? 'Jason only' : 'Lucia only') : own ? T('in the wardrobe already') : !e ? T('Only in outfits: try it on in the Outfit editor') : '';
         const pic = `data-gg3-pic="${esc(w3eThumb(f.who, id))}" data-gg3-name="${esc(l)}"`;
@@ -6444,10 +6451,16 @@
       const go = !mineFam ? `<button type="button" class="btn small" data-act="gg3-who" data-who="${esc(f.who)}">${esc(f.who === 'jason' ? 'Switch to Jason' : 'Switch to Lucia')}</button>`
         : !cat.length ? `<button type="button" class="btn small" data-act="gg3-editor">${esc(T('Try it on in the Outfit editor'))}</button>` : '';
       const sub = [items.length > 1 ? T(`${nf.format(items.length)} colours`) : '', nOwn ? T(`${nf.format(nOwn)} owned`) : ''].filter(Boolean).join(' · ');
+      // a costume piece: no wardrobe item exists for it in the game, so the story gives none and none can be added; it is
+      // worn in an outfit (items.ONLY_IN)
+      const ins = mineFam && !cat.length && !tryOnOf(cur) ? gg3OnlyIn(f.items) : null;
+      const why = ins ? `<p class="gg3-why w3e-fine">${esc(ins.db ? T('Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.')
+        : ins.ins.length ? T(`The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with ${ins.ins.join(', ')}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.`)
+        : T('The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.'))}</p>` : '';
       return `<li class="gg3-wtile${mineFam ? '' : ' gg3-other'}" data-gg3="${esc(f.key)}">
         <span class="gg3-pic">${w3ePic(f.who, cur, 'gg3-img')}</span>
         <div class="gg3-body"><span class="gg3-nm" data-no-i18n>${esc(name)}</span><span class="gg3-cur" data-no-i18n>${esc(lab(cur))}</span>
-          ${sub ? `<span class="gg3-n">${esc(sub)}</span>` : ''}${flags ? `<span class="gg3-words">${flags}</span>` : ''}</div>
+          ${sub ? `<span class="gg3-n">${esc(sub)}</span>` : ''}${flags ? `<span class="gg3-words">${flags}</span>` : ''}${why}</div>
         ${go || (e ? gmLinkBtn(cur, true) : '') ? `<div class="gg3-acts">${go || gmLinkBtn(cur, true)}</div>` : ''}
         <ul class="gg3-sws gg3-wsws" aria-label="${esc(`${T('Colours')}: ${name}`)}">${sw}</ul>
         ${e ? `<div class="gg3-foot"><span class="tags">${e.tg.map(t => wdTag(t)).join('')}</span>${wdWornBy(e)}</div>` : ''}</li>`;
