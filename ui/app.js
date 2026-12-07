@@ -4046,7 +4046,9 @@
       if (!r.ok) return null;
       const j = await r.json(), out = {bases: {}, garments: {}, vehicles: {}, garage: {}, chars: {}, items: {lucia: {}, jason: {}}};
       // the web3d export's format (1.51.0): cars made of a body and parts, per configuration (garage3d.js readGarage)
-      if (String(j?.format || '').startsWith('save-garage-web3d/')) { try { out.garage = (await g3dModule()).readGarage(j, base); } catch { /* no cars then */ } }
+      if (String(j?.format || '').startsWith('save-garage-web3d/')) {
+        try { const g3 = await g3dModule(); out.garage = g3.readGarage(j, base); G3D_MOD_SYNC ||= g3; } catch { /* no cars then */ }   // (G3D_MOD_SYNC: a parked car's picture is its closest configuration's)
+      }
       // and Lucia's and Jason's hair models (1.51.0: Story hairstyles' 3D buttons), by hair kit; the biggest file where
       // the export has two for one kit (a short stub and the whole style)
       const hair = String(j?.format || '').startsWith('save-garage-web3d/') && Array.isArray(j.garments) ? j.garments.filter(g => g && g.slot === 'hair' && typeof g.item_id === 'string') : [];
@@ -4122,6 +4124,12 @@
           const tj = t.ok ? await t.json() : null;
           if (tj?.format === 'save-garage-hair-thumbs/1') for (const w of ['lucia', 'jason']) out.hairThumbs[w] = new Set((tj.items?.[w] || []).filter(id => hex(id, 8)));
         } catch { /* no pictures: the cards show the scissors */ }
+        // the Garage's car pictures (1.55.0, tools/carpics), when the assets have them
+        out.carpics = null;
+        try {
+          const t = await fetch(new URL('carpics/manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(15000)});
+          out.carpics = gaCarpics(t.ok ? await t.json() : null, base);
+        } catch { /* no pictures: the cars keep the pictures the page has */ }
         out.web3d = true;
         out.hd = Object.values(out.chars).some(c => c.base.hd) || Object.values(out.items).some(m => Object.values(m).some(g => g.src.hd));
       }
@@ -8902,18 +8910,67 @@
   const GA_TRUCK_CLASSES = new Set(['Trucks', 'Pickups', 'Vans', 'Industrial', 'Utility', 'Trailers', 'Transport Vehicles']);
   const gaIcon = m => !m?.class ? 'car' : m.class === 'Bikes' ? 'bike' : m.class === 'Aircraft' ? 'plane' : m.class === 'Watercraft' ? 'boat' : GA_TRUCK_CLASSES.has(m.class) ? 'truck' : 'car';
   const gaArt = m => m && (ART.vehicles[m.name] || ART.vehicles[m.model]);
-  const gaPic = (m, cls = 'pic', variant = null) => {
-    const x = variant ? variant.image && [variant.name, variant.image] : gaArt(m);
+  // ---- 1.55.0 (carpics): the Garage's car pictures, rendered from the Save Garage 3D models by tools/carpics: every
+  // configuration of every model in its own paint and parts, the standouts with their own parts and the police looks
+  // with their kit livery, from the front left (3/4) in studio light on the light backdrop of the garment pictures,
+  // 640 x 360 with a 320 x 180 web size, listed in <assets>/carpics/manifest.json ("save-garage-carpics/1"). A
+  // standout's PS5 photo still comes first; a car they don't have keeps its art/vehicles picture or its class icon.
+  // gaCarpics: the manifest, checked ({base, configs: {hash: Set(n)}, models, standouts, police: {id: key}}), or null
+  const GA_CP_KEY = /^[0-9a-f]{8}\/(?:\d{1,3}|s[0-9a-f]{8}|p[0-9a-z:]{1,40})$/;
+  function gaCarpics(j, base) {
+    if (j?.format !== 'save-garage-carpics/1' || !/^v\d{1,3}$/.test(j.set || '')) return null;
+    const dir = new URL(`carpics/${j.set}/`, base).href;
+    if (!dir.startsWith(base)) return null;
+    const configs = {}, map = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {})
+      .filter(([k, v]) => /^[0-9a-z:]{1,40}$/.test(k) && typeof v === 'string' && GA_CP_KEY.test(v)).slice(0, 20000));
+    for (const [h, ns] of Object.entries(j.configs || {}).slice(0, 2000)) if (/^[0-9a-f]{8}$/.test(h) && Array.isArray(ns)) configs[h] = new Set(ns.filter(n => Number.isInteger(n) && n >= 0 && n < 1000).map(String));
+    return {dir, configs, models: map(j.models), standouts: map(j.standouts), police: map(j.police)};
+  }
+  // the picture of a car: m its catalogue model (or a police row of it), so a standout, v a car in the save (its own
+  // police look, else the configuration its record is closest to, as the Mod shop shows it). Answers a key or ''
+  function gaCarKey(m, so = null, v = null) {
+    const C = S.models3d?.manifest?.carpics;
+    if (!C) return '';
+    if (so) return C.standouts[`${so.model}:${so.preset}`] || '';
+    if (m?.pid) return C.police[m.pid] || C.models[m.model] || '';
+    if (m?.variant) return C.police[m.variant] || '';
+    if (m?.policeRow) return C.police[m.model] || '';
+    if (v) {
+      const pk = (v.policeVariant && C.police[v.policeVariant]) || (v.policeLook && C.police[v.model]);
+      if (pk) return pk;
+      const gv = S.models3d.manifest.garage?.[v.model], words = v.mods?.words;
+      if (gv && words?.length && G3D_MOD_SYNC) { const n = G3D_MOD_SYNC.closestConfig(gv, words); if (n != null && C.configs[v.model]?.has(String(n))) return `${v.model}/${n}`; }
+    }
+    return C.models[m?.model || v?.model] || '';
+  }
+  // what the picture is shown at, by its box (the browser takes the 640 picture where 320 would be blurred)
+  const GA_CP_SIZES = {'ga-vcard-pic': '(max-width: 40rem) 92vw, 22rem', 'ga-card-pic': '(max-width: 40rem) 46vw, 16rem', 'ga-thumb': '3.75rem', 'pic': '5rem', 'ge-card-pic': '4.2rem', 'ga3-gcard-pic': '6rem'};
+  const gaCarImg = (key, cls, extra = '') => {
+    const C = S.models3d.manifest.carpics, u = w => esc(`${C.dir}${key}-${w}.webp`);
+    return `<img${extra} src="${u(320)}" srcset="${u(320)} 320w, ${u(640)} 640w" sizes="${GA_CP_SIZES[cls] || '20rem'}" alt="" width="320" height="180" loading="lazy" decoding="async">`;
+  };
+  // a car being added as a police look: its row's model (gaCarKey finds the look's picture)
+  const gaPickModel = (m, a) => (m && a?.police ? {...m, policeRow: true, variant: a.variant || undefined} : m);
+  const gaPic = (m, cls = 'pic', so = null, v = null) => {
+    // a standout's own PS5 photo comes first: it shows the car as the game paints it, which its parts record (all a
+    // render has) doesn't say; the render is for the standouts without one
+    const photo = so?.image ? `art/standouts/${esc(so.image)}` : '';
+    const key = photo ? '' : gaCarKey(m, so, v), title = so?.name || m?.label || m?.name || m?.model || '', sub = m?.class ? gaClass(m.class) : '';
+    if (key) {
+      const big = esc(`${S.models3d.manifest.carpics.dir}${key}-640.webp`);
+      return `<button type="button" class="${cls} pic-btn is-render" data-act="art-preview" data-kind="vehicle" data-src="${big}" data-title="${esc(title)}" data-sub="${esc(sub)}" aria-label="${esc(T(`Preview ${title}`))}">${gaCarImg(key, cls)}</button>`;
+    }
+    const x = photo ? [so.name, so.image] : gaArt(m);
     if (!x) return `<span class="${cls} is-fallback">${ic(gaIcon(m))}</span>`;
-    const title = variant?.name || m.label || m.name || x[0], sub = m?.class ? gaClass(m.class) : '';
-    const src = `art/${variant ? 'standouts' : 'vehicles'}/${esc(x[1])}`, size = variant ? ' width="720" height="405"' : ` width="${x[2]}" height="${x[3]}"`;
-    return `<button type="button" class="${cls} pic-btn" data-act="art-preview" data-kind="vehicle" data-src="${src}" data-title="${esc(title)}" data-sub="${esc(sub)}" aria-label="${esc(T(`Preview ${title}`))}"><img src="${src}" alt=""${size} loading="lazy" decoding="async"></button>`;
+    const src = photo || `art/vehicles/${esc(x[1])}`, size = photo ? ' width="720" height="405"' : ` width="${x[2]}" height="${x[3]}"`;
+    return `<button type="button" class="${cls} pic-btn" data-act="art-preview" data-kind="vehicle" data-src="${src}" data-title="${esc(title || x[0])}" data-sub="${esc(sub)}" aria-label="${esc(T(`Preview ${title || x[0]}`))}"><img src="${src}" alt=""${size} loading="lazy" decoding="async"></button>`;
   };
   // a car's way into the Mod shop (the Garage's 3D editor): a parked car by its record ('v:<key>'), any model to try
   // (in a card's actions it shows the wrench alone, styles.css: the title is its tooltip, the label stays for screen readers)
   const geBtn = (id, label) => `<button type="button" class="btn small quiet ge-open" data-act="ge-open" data-car="${esc(id)}" title="Mod shop"${label ? ` aria-label="${esc(`${T('Mod shop')}: ${label}`)}"` : ''}>${ic('wrench')}<span class="btn-lbl">Mod shop</span></button>`;
   // a model's picture alone (inside another button: the Mod shop's car cards), or its class icon
-  const gaPicImg = m => { const x = gaArt(m); return x ? `<img class="ge-card-pic" src="art/vehicles/${esc(x[1])}" alt="" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async">` : `<span class="ge-card-pic is-fallback">${ic(gaIcon(m))}</span>`; };
+  const gaPicImg = (m, v = null) => { const key = gaCarKey(m, null, v); if (key) return gaCarImg(key, 'ge-card-pic', ' class="ge-card-pic is-render"');
+    const x = gaArt(m); return x ? `<img class="ge-card-pic" src="art/vehicles/${esc(x[1])}" alt="" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async">` : `<span class="ge-card-pic is-fallback">${ic(gaIcon(m))}</span>`; };
   // a vehicle's View in 3D button (the Save Garage assets' model of that model hash), or ''
   const gaM3d = (m, config = null) => (m?.model ? m3dBtn('vehicle', m.model, {title: m.label || m.name || m.model, sub: m.class ? T(gaClass(m.class)) : '', config}) : '') || '';
   const gaVehicles = (file, plan) => (S.garage[file].vehicles || []).length + Object.keys(gaDraft(file).add).length - Object.keys(gaDraft(file).remove || {}).length
@@ -9635,7 +9692,8 @@
     // step 1, pick a garage (1.53.0): a card a garage, with its first car's picture, how full it is and its waiting
     // changes; All garages and Not in a garage on either side. Still the ga-gfilter buttons the pills were
     const waitTag = n => n ? `<span class="ga3-wait">${esc(n === 1 ? '1 change waiting' : `${nf.format(n)} changes waiting`)}</span>` : '';
-    const thumb = v => { const m = v && X.byId.get(v.model), x = gaArt(m); return x ? `<img src="art/vehicles/${esc(x[1])}" alt="" loading="lazy" decoding="async">` : ic(m ? gaIcon(m) : 'car'); };
+    const thumb = v => { const m = v && X.byId.get(v.model), key = v && gaCarKey(m || {model: v.model}, null, v); if (key) return gaCarImg(key, 'ga3-gcard-pic', ' class="is-render"');
+      const x = gaArt(m); return x ? `<img src="art/vehicles/${esc(x[1])}" alt="" loading="lazy" decoding="async">` : ic(m ? gaIcon(m) : 'car'); };
     const gcard = (key, title, sub, pic, extra = '', cls = '') => `<li><button type="button" class="ga3-gcard${gk === key ? ' is-on' : ''}${cls}" data-act="ga-gfilter" data-key="${esc(key)}" aria-pressed="${gk === key}">
         <span class="ga3-gcard-pic" aria-hidden="true">${pic}</span><span class="ga3-gcard-txt"><span class="ga3-gcard-t">${title}</span><span class="ga3-gcard-sub">${sub}</span>${extra}</span></button></li>`;
     const allWait = [...plan.spots.values()].reduce((n, o) => n + (ga3SpotWaiting(s.file, o) ? 1 : 0), 0);
@@ -9729,7 +9787,7 @@
       const subLine = `<span class="ga-vcard-sub">${m?.class ? `<span>${esc(gaClass(m.class))}</span> · ` : ''}${gaPropIn(x.prop)}${x.ambient ? ' · <span>Parking</span>' : ''}</span>`;
       return `<li id="${sid}" tabindex="-1" class="ga-vcard ga3-car ${cls}${on ? ' is-target' : ''}${open ? ' is-open' : ''}">
         <div class="ga-vcard-top">
-          <div class="ga-vcard-media">${gaPic(m, 'ga-vcard-pic', so?.look ? null : so)}
+          <div class="ga-vcard-media">${gaPic(c?.pick ? gaPickModel(m, c.pick) : m, 'ga-vcard-pic', so, c?.v)}
             <span class="ga-spot-badge" id="${sid}-n">${esc(`Spot ${o.index + 1}`)}</span>
             ${badge ? `<div class="ga-vcard-badges">${badge}</div>` : ''}</div>
           <div class="ga-vcard-body">
@@ -9825,7 +9883,7 @@
         const subLine = m.class ? `<span class="ga-vcard-sub">${esc(gaClass(m.class))}</span>` : '';
         return `<li class="ga-vcard ga3-car is-loose${rm ? ' is-removing' : ''}">
           <div class="ga-vcard-top">
-            <div class="ga-vcard-media">${gaPic(X.byId.get(v.model), 'ga-vcard-pic')}
+            <div class="ga-vcard-media">${gaPic(X.byId.get(v.model), 'ga-vcard-pic', null, v)}
               <span class="ga-spot-badge">${gaLooseWhere(v)}</span>
               ${topRight ? `<div class="ga-vcard-badges">${topRight}</div>` : ''}</div>
             <div class="ga-vcard-body">
@@ -10181,7 +10239,7 @@
       // the character it is registered to (garage.py OWNERS): experimental, so only with Experimental on
       const pickOwner = expOn && !a.edition ? `<label class="ga-sel" for="ga-pown-${a.uid}"><span>Registered to</span><select id="ga-pown-${a.uid}" data-ga-pick-owner="${esc(key)}"><option value=""${!a.owner ? ' selected' : ''}>Shared</option><option value="jason"${a.owner === 'jason' ? ' selected' : ''}>Jason</option><option value="lucia"${a.owner === 'lucia' ? ' selected' : ''}>Lucia</option></select></label>` : '';
       const call = so?.called ? gaCallSlotOnly(X, key, a) : gaCallOk(expOn, a, m, so) ? gaCallSelect(X, key, a) : '';
-      return `<li>${gaPic(m, 'ga-thumb', so?.look || so?.game || so?.called || so?.mission ? null : so)}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc((so ? so.name : pv ? pv.label : a.police && m ? `Police ${m.label || m.name}` : m?.label || a.model) + (a.policeSpec ? ' (police spec)' : ''))}</span>${so && m ? `<span class="sub" data-no-i18n>${esc(m.label || m.name)}</span>` : m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
+      return `<li>${gaPic(gaPickModel(m, a), 'ga-thumb', so?.look || so?.game || so?.called || so?.mission ? null : so)}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc((so ? so.name : pv ? pv.label : a.police && m ? `Police ${m.label || m.name}` : m?.label || a.model) + (a.policeSpec ? ' (police spec)' : ''))}</span>${so && m ? `<span class="sub" data-no-i18n>${esc(m.label || m.name)}</span>` : m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
         <span class="ga-pick-ctl">${gaSpotSelect(s.file, plan, key, a)}${pickOwner}${so || a.policeSpec ? '' : gaLookSelect(s.file, key, a, m)}${a.police || so || a.slotModel || a.policeSpec ? '' : gaRecordSelect(key, a, m)}${call}${gaPickPlate(key, a, so?.plate || GA_DONOR)}
         <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}${so?.called ? gaStandoutNotes(X, a) : call && a.slotModel ? gaCallNotes(X, a) : ''}${a.policeSpec ? `<p class="note ga-pspec-note">${esc(GA_PSPEC_NOTE)}</p>` : ''}</li>`;
     }).join('')}</ul>${gaAddNote(picks.some(([, a]) => a.police))}`;
@@ -10564,7 +10622,7 @@
     const add = look.policeSpec ? `<button class="btn small" data-act="ga-add" data-id="${esc(look.model)}" data-pspec="1" ${can && !held && row && !repMode ? '' : 'disabled'}${held ? ' aria-describedby="gp-exp-note"' : ''} aria-label="${esc(`${T('Add')}: ${look.label}`)}">${ic('plus')}Add</button>`
       : `<button class="btn small" data-act="ga-add" data-id="${esc(look.model)}" data-police="1"${look.variant ? ` data-variant="${esc(look.variant)}"` : ''} ${can && !held && row ? '' : 'disabled'}${held ? ' aria-describedby="gp-exp-note"' : ''} aria-label="${esc(`${T('Add')}: ${look.label}`)}">${ic('plus')}Add</button>`;
     return `<li class="ga-card gp-card${picked ? ' on' : ''}${sel ? ' is-sel' : ''}" id="gp-c-${esc(look.id)}">
-      <div class="ga-card-media">${gaPic(m, 'ga-card-pic')}</div>
+      <div class="ga-card-media">${gaPic(m && {...m, pid: look.id}, 'ga-card-pic')}</div>
       <div class="ga-card-body">
         <span class="nm" data-no-i18n>${esc(look.label)}</span>
         <span class="sub"><span>Base model:</span> <span data-no-i18n>${esc(look.modelLabel)}</span>${cfg ? ` · <span>${esc(cfg)}</span>` : ''}</span>
@@ -11139,7 +11197,7 @@
     const details = detailLines.length ? `<details class="sh-details ga3-details"><summary>Show details</summary><pre data-no-i18n>${esc(`${car.model}\n${detailLines.join('\n')}`)}</pre></details>` : '';
     const nPicked = Object.keys(picks).length;
     const cards = cars.map(c => `<li><button type="button" class="ge-card${c.id === car.id ? ' is-on' : ''}" data-act="ge-car" data-car="${esc(c.id)}" aria-pressed="${c.id === car.id}" title="${esc(`${c.label} · ${c.where}`)}">
-        ${gaPicImg(X.byId.get(c.model))}<span class="ge-card-txt"><span class="ge-card-nm" data-no-i18n>${esc(c.label)}</span><span class="ge-card-sub">${esc(c.where)}</span>${(() => { const n = Object.keys(gePicks(s.file, c)).length; return n && c.kind !== 'model' ? `<span class="ga3-wait">${esc(n === 1 ? '1 part changed' : `${nf.format(n)} parts changed`)}</span>` : ''; })()}</span></button></li>`).join('');
+        ${gaPicImg(c.kind === 'add' ? gaPickModel(X.byId.get(c.model), c.a) : X.byId.get(c.model), c.v)}<span class="ge-card-txt"><span class="ge-card-nm" data-no-i18n>${esc(c.label)}</span><span class="ge-card-sub">${esc(c.where)}</span>${(() => { const n = Object.keys(gePicks(s.file, c)).length; return n && c.kind !== 'model' ? `<span class="ga3-wait">${esc(n === 1 ? '1 part changed' : `${nf.format(n)} parts changed`)}</span>` : ''; })()}</span></button></li>`).join('');
     // the plate: the Garage's own plate editor (gaPlateCtl, the one Customize under Your garages shows), so a plate
     // changed here or there is the same edit; read-only with the reason where the save can't take one
     const pv = car.kind === 'car' ? car.v : null, pedited = !!(pv?.key && gaDraft(s.file).plates[pv.key]);
