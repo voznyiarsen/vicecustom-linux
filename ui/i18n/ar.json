@@ -5947,5 +5947,7 @@
 "More standouts from the game’s data": "مزيد من المركبات المميزة من بيانات اللعبة",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "سيارات اللعبة المميزة الأخرى، كل منها بقائمة القطع التي تبنيها بها اللعبة (من بحث someasshole)، تُضاف بالطريقة نفسها بلا جهاز تتبّع في مكان فارغ في مرآب تملكه.",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "جديد: Comet S2 بسقف صلب (بيانات من nichtlegacy) ونسخ widebody من Elegy ’{0} وDubsta.",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "طراز هذه السيارة لا يملك مواصفات شرطة في اللعبة، لذا لا يمكن وضعها عليها."
+"That car’s model has no police spec in the game, so it can’t be put on one.": "طراز هذه السيارة لا يملك مواصفات شرطة في اللعبة، لذا لا يمكن وضعها عليها.",
+"For now a car moves only within its own garage.": "حاليًا لا تنتقل السيارة إلا داخل مرآبها.",
+"For now a car moves only within its own garage. Pick another spot in the same garage.": "حاليًا لا تنتقل السيارة إلا داخل مرآبها. اختر مكانًا آخر في المرآب نفسه."
 }

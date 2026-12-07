@@ -5947,5 +5947,7 @@
 "More standouts from the game’s data": "Meer standouts uit de gamegegevens",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "De andere standout-auto's van de game, elk met de onderdelenlijst waarmee de game hem bouwt (uit onderzoek van someasshole), op dezelfde manier zonder tracker toegevoegd op een vrije plek van een garage die je al hebt.",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "Nieuw: de Comet S2 met hardtop (gegevens van nichtlegacy) en widebody-versies van de ’{0} Elegy en de Dubsta.",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "Het model van die auto heeft in de game geen politiespec, dus hij kan er niet op gezet worden."
+"That car’s model has no police spec in the game, so it can’t be put on one.": "Het model van die auto heeft in de game geen politiespec, dus hij kan er niet op gezet worden.",
+"For now a car moves only within its own garage.": "Voorlopig verplaats je een auto alleen binnen zijn eigen garage.",
+"For now a car moves only within its own garage. Pick another spot in the same garage.": "Voorlopig verplaats je een auto alleen binnen zijn eigen garage. Kies een andere plek in dezelfde garage."
 }
