@@ -51,12 +51,14 @@ MASKS (1.55.0, experimental, not tested in an outfit on a PS5; docs/outfit-notes
     from the wardrobe as owned rows, which is where masks come off anyway, so the Outfit editor lets them through like
     any try-on piece ('dropped': True, outfiteditor.py) instead of refusing them as garment_dropped. Lucia's 046 and 048
     are her models of Jason's werewolf and rabbit masks (same number, the same kind of mesh and nearly the same vertex
-    count); what Jason's 012 and the tactical models 002 and 003 look like isn't known yet.
+    count). The 3D export (fixes-155) shows Jason's 012 as a horned demon mask, the tactical model 002 as a gas mask
+    with a goggle visor and two filters, and 003 as a skull-like mask of armour plates; they are named so.
   * Other characters' masks made for each body (GTA VI Explorer's item table, 'c' kits listed for other characters
     only, none in the item database, the catalogue, the drops or equip.HIDES): ski masks (wrapbalaclava, 1 hole, 3
     holes and the large model 2; Dre'Quan, Papa Audacity, Burim, Erjon, Jasir, Bledar, Gabriel, Emilio Rayos, Andrea),
     neck gaiters (Thiago, Raul, Ricky Miller, EJ), diving masks, Jason's plain hockey masks, half respirators, full
-    respirator, tactical models 2 and 3 and the monster mask (masksnovelty_mr1_050, his model of Lucia's 1304977e).
+    respirator, gas masks and armoured skull masks (tactical models 2 and 3) and the monster mask
+    (masksnovelty_mr1_050, his model of Lucia's 1304977e).
     One kit per model and colour (the item table's colour word, its preset colour where it agrees), a kit a story
     character wears first; colours the catalogue already sells (surgical mask light blue, full and half respirator
     black) are left out. Face bandanas, helmets, armour and costumes are not here.
@@ -132,6 +134,8 @@ _DIVE = ['diving mask', 'dive mask', 'scuba mask', 'scuba', 'snorkel', 'diving',
 _TAC = ['tactical mask', 'tactical', 'mask']
 _RESP = ['respirator', 'gas mask', 'mask', 'tactical']
 _HOCKEY = ['hockey mask', 'hockey', 'slasher', 'horror', 'mask', 'tactical']
+_GAS = _TAC + ['gas mask', 'respirator', 'goggles', 'filter']                       # tactical model 2 (the 3D export)
+_ARMOUR = _TAC + ['armour', 'armor', 'armoured', 'armored', 'skull', 'plates']        # tactical model 3
 
 
 def _mask(id, who, kind, colour=None, rgb=None, label=None, worn=(), internal=None, dropped=False):
@@ -164,14 +168,14 @@ MASK_KINDS = {
                  _ANIMAL + _MASK + ['rabbit', 'bunny', 'easter'], None),
     'hockey_ld': ('Hockey Mask', 'maskstactical_fr1_000', 'maskstactical_fr1_000_fc_un_full',
                   'The Hockey Mask’s model in a colour no shop sells', _HOCKEY, 'L:maskstactical_fr1_000:615ea54c'),
-    'tac2_l': ('Tactical mask, model 2', 'maskstactical_fr1_002', 'maskstactical_fr1_002_fc_un_full',
-               'A tactical face mask no shop sells (model 2; what it looks like isn’t known yet)', _TAC, None),
-    'tac3_l': ('Tactical mask, model 3', 'maskstactical_fr1_003', 'maskstactical_fr1_003_fc_un_full',
-               'A tactical face mask no shop sells (model 3; what it looks like isn’t known yet)', _TAC, None),
+    'tac2_l': ('Gas mask', 'maskstactical_fr1_002', 'maskstactical_fr1_002_fc_un_full',
+               'A gas mask with a goggle visor and two filters, a tactical model no shop sells (model 2)', _GAS, None),
+    'tac3_l': ('Armoured skull mask', 'maskstactical_fr1_003', 'maskstactical_fr1_003_fc_un_full',
+               'A tactical face mask of hard armour plates, shaped like a skull, a model no shop sells (model 3)', _ARMOUR, None),
     'half_ld': ('Half Respirator', 'maskstactical_fr1_004', 'maskstactical_fr1_004_fc_un_full',
                 'The Half Respirator’s model in a colour no shop sells', _RESP, 'L:maskstactical_fr1_004:bae26331'),
-    'novelty12_j': ('Novelty full-head mask, model 12', 'masksnovelty_mr1_012', 'masksnovelty_mr1_012_hc_un_full',
-                    'A full-head novelty mask no shop sells (model 12; what it shows isn’t known yet)', _MASK + ['novelty'], None),
+    'novelty12_j': ('Horned demon mask', 'masksnovelty_mr1_012', 'masksnovelty_mr1_012_hc_un_full',
+                    'A full-head horned demon mask no shop sells (model 12)', _MASK + ['novelty', 'demon', 'devil', 'oni', 'horns', 'horned', 'monster'], None),
     'wolf_j': ('Werewolf mask', 'masksnovelty_mr1_046', 'masksnovelty_mr1_046_hc_un_full',
                'The werewolf mask’s model (b93f835c) in a shop colour', _ANIMAL + _MASK + ['werewolf', 'wolf', 'dog', 'monster'],
                None),
@@ -201,10 +205,10 @@ MASK_KINDS = {
                  'The Hockey Mask’s model in a colour no shop sells', _HOCKEY, None),
     'spiked_j': ('Hockey mask with spikes', 'maskstactical_mr1_001', 'maskstactical_mr1_001_fc_un_full',
                  'The spiked Hockey Mask’s model in a colour no shop sells', _HOCKEY + ['spikes', 'spiked'], None),
-    'tac2_j': ('Tactical mask, model 2', 'maskstactical_mr1_002', 'maskstactical_mr1_002_fc_un_full',
-               'A tactical face mask no shop sells (model 2; what it looks like isn’t known yet)', _TAC, None),
-    'tac3_j': ('Tactical mask, model 3', 'maskstactical_mr1_003', 'maskstactical_mr1_003_fc_un_full',
-               'A tactical face mask no shop sells (model 3; what it looks like isn’t known yet)', _TAC, None),
+    'tac2_j': ('Gas mask', 'maskstactical_mr1_002', 'maskstactical_mr1_002_fc_un_full',
+               'A gas mask with a goggle visor and two filters, a tactical model no shop sells (model 2)', _GAS, None),
+    'tac3_j': ('Armoured skull mask', 'maskstactical_mr1_003', 'maskstactical_mr1_003_fc_un_full',
+               'A tactical face mask of hard armour plates, shaped like a skull, a model no shop sells (model 3)', _ARMOUR, None),
     'half_j': ('Half respirator', 'maskstactical_mr1_004', 'maskstactical_mr1_004_fc_un_full',
                'A half respirator, Jason’s model of Lucia’s Half Respirator', _RESP, None),
     'resp_j': ('Full respirator', 'masksrespirator_mr1_000', 'masksrespirator_mr1_000_fc_un_full',

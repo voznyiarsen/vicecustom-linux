@@ -12924,7 +12924,7 @@
     const head = `<div class="section-head"><h3>Clear gang operations already found</h3>${riskTag('nexus')}
         <p><span>Clears gang operations you’ve found but not cleared, the way the game records a cleared one: in the operation’s own record, on the map and in the stats, with the gang counters worked out again. Each one counts towards GANG OPERATIONS CLEARED.</span> <span>Only operations the game already has a record of, that you’ve found, and where every item you’ve seen is taken. Valuables there you haven’t found yet aren’t given. A hideout stuck on a luxury watch you already own (issue #116) is included: its watch is marked as picked up, and the watch stays in your wardrobe.</span> <span>That includes a hideout whose watch isn’t known yet, such as Watson Bay Safehouse, once Lucia and Jason both own every watch of its brand the game hands out, so whichever one it gives is already yours.</span> <span>The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count. That watch isn’t added to your wardrobe.</span> <span>Tested on a PS5 by NexusRisen: the save loads and the three places stay in step. Not tested: the map icons, and whether the operation’s weapons, vehicles or the Pest Control trophy still come. Keep a copy of the save.</span></p></div>`;
     const foot = gangHeld(s, locs, held);
-    if (!exp) return `<div class="group">${head}${cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.'), compExpBtn())}${foot}</div>`;
+    if (!exp) return `<div class="group">${head}${cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.')) + compExpBtn()}${foot}</div>`;
     if (!offered.length) return `<div class="group">${head}<p class="note">No gang operation in this save can be cleared this way.</p>${foot}</div>`;
     const row = x => `<label class="opt-row ot-row"><input type="checkbox" data-gc-loc="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''}>
         <span class="opt-text"><span data-no-i18n>${esc(x.label || x.owner || x.id)}</span><small data-no-i18n>${esc(byGang[x.gang] || x.gang || '')}</small>${x.watch116 ? `<small>Its luxury watch is marked as picked up (issue #116).${x.watch116Basis === 'key' ? ' It was already marked found as a collectible, so the watch isn’t added to the wardrobe.' : ''}</small>` : ''}</span></label>`;
@@ -12948,7 +12948,7 @@
     const head = `<div class="section-head"><h3>Record optional tasks as done</h3>${riskTag('nexus')}
         <p><span>Marks optional tasks this save has on offer as done, the way the game records a finished one: the task’s record, its objective and its map pin. Each one counts towards OPTIONAL TASKS COMPLETED.</span> <span>Only tasks the game recorded in game-written saves are listed, and only those this save offers now. Choice tasks, where taking one option closes the others, and the events under Missed events are never written.</span> <span>Tested on a PS5 by NexusRisen: the save loads and plays. Not tested: whether the game still offers a recorded task, gives its reward, or carries on a side-mission strand. Keep a copy of the save.</span></p></div>
       <p class="note">${n('done')} done, ${n('offered')} on offer now, ${n('not_offered')} not offered yet, ${nf.format((C.count?.withdrawn || 0) + (C.count?.refused || 0))} closed in this save.</p>`;
-    if (!exp) return `<div class="group">${head}${cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.'), compExpBtn())}</div>`;
+    if (!exp) return `<div class="group">${head}${cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.')) + compExpBtn()}</div>`;
     if (!offered.length) return `<div class="group">${head}<p class="note">This save has no optional task on offer that Save Garage can record.</p></div>`;
     const row = x => `<label class="opt-row ot-row"><input type="checkbox" data-ot-task="${esc(x.id)}" ${picked.has(x.id) ? 'checked' : ''}>
         <span class="opt-text"><span data-no-i18n>${esc(x.title || x.id)}</span><small>${esc(OT_KIND[x.kind] || '')}</small></span></label>`;
@@ -13179,7 +13179,7 @@
     if (!C) return '<p class="note">This part of the save can’t be read yet.</p>';
     const cards = (C.categories || []).find(c => c.key === 'cards') || {}, plan = cards.setsButOne || {teams: []};
     const sets = d.cards === 'sets_but_one', rep = d.repair || [], swept = C.repairs?.wymanShells?.swept || [];
-    const off = cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.'), compExpBtn());
+    const off = cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.')) + compExpBtn();
     const left = plan.teams.filter(t => t.player).map(t => `<li><span data-no-i18n>${esc(t.name)}: ${esc(t.leftOut.join(', '))}</span></li>`).join('');
     const setsField = `<div class="field"><div class="name">Card sets for Don’t Touch My Deck ${riskTag('experimental')}
         <span class="help">Marks every card found and puts it in a pocket, except the cards of one player in each of the 18 sets. Those stay on the map. Pick one of them up in the game and that set is complete with a real pickup, which is when the game is most likely to count it. The trophy needs three sets.</span>
@@ -13205,7 +13205,7 @@
     return `<div class="field"><div class="name">Watches marked found by a bulk edit ${riskTag('experimental')}
         <span class="help"><span>These hideouts’ luxury watches are marked found with a bulk edit’s timestamp, but you haven’t picked them up there:</span> <span data-no-i18n>${esc(stuck.map(x => x.name).join(', '))}</span>.</span>
         <span class="help">A watch already marked found doesn’t register when you pick it up, so the hideout never counts as cleared (issues #116 and #138). This marks those watches not found again and lowers the collectibles count and DISCOVERED STYLES by as many. Then pick each watch up in the game. Experimental: not tested on a PS5 yet.</span></div>
-      <div class="inputs">${!exp ? cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.'), compExpBtn())
+      <div class="inputs">${!exp ? cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.')) + compExpBtn()
         : rep.includes('hideout_watches') ? '<span class="note">Will be reset. Save edits to apply it.</span> <button class="btn small" data-act="coll-repair-undo" data-value="hideout_watches">Undo</button>'
         : '<button class="btn small" data-act="coll-repair" data-value="hideout_watches">Reset these watches</button>'}</div></div>`;
   }
