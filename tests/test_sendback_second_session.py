@@ -445,24 +445,25 @@ class DetailsNotes(unittest.TestCase):
 
 
 class DataServerShutdown(unittest.TestCase):
+    """data_server's accept loop when its listener is closed. Windows wakes a blocked accept() with WinError 10038 when
+    the socket closes; Linux leaves it blocked, so a real socket can't show this the same way everywhere. A stand-in
+    listener raises what Windows raises instead."""
+    class Listener:
+        def __init__(self, fd):
+            self.fd = fd
+
+        def accept(self):
+            raise OSError(10038, 'An operation was attempted on something that is not a socket')
+
+        def fileno(self):
+            return self.fd
+
     def test_closed_listener_exits_cleanly(self):
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.bind(('127.0.0.1', 0))
-        sock.listen(1)
-        errors = []
+        self.assertIsNone(dt_source.data_server(self.Listener(-1), '127.0.0.1', 0))
 
-        def run():
-            try:
-                dt_source.data_server(sock, '127.0.0.1', 0)
-            except BaseException as exc:
-                errors.append(exc)
-
-        t = threading.Thread(target=run, daemon=True)
-        t.start()
-        sock.close()
-        t.join(timeout=2.0)
-        self.assertFalse(t.is_alive())
-        self.assertEqual(errors, [])
+    def test_error_on_an_open_listener_is_raised(self):
+        with self.assertRaises(OSError):
+            dt_source.data_server(self.Listener(7), '127.0.0.1', 0)
 
 
 if __name__ == '__main__':
