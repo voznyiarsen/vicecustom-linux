@@ -584,6 +584,12 @@ def job_failed_code(error):
     return next((code for known, code in JOB_FAILED_CODES if known in text), None)
 
 
+# A job's endings that stay as they are when a relay refused a request of the job for this computer's clock (start_job's
+# clock_first): a Cancel, and the player's own steps or the save, which no service caused.
+CLOCK_KEEPS = ('cancelled', 'backup_clock', 'busy', 'not_signed_in', 'not_paired', 'no_console', 'no_session', 'no_change',
+               'nothing_to_upload', 'no_gta_save', 'no_story_slot', 'no_pending_download')
+
+
 def start_job(kind, fn):
     with LOCK:
         if JOB['status'] == 'running' or RESTART.is_set():      # nothing new starts while Save Garage restarts
@@ -592,8 +598,22 @@ def start_job(kind, fn):
                    wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False, backup=[], crypto={},
                    started=time.time(), stageSince=time.time(), timings=[])
         CANCEL.clear()
+    t0 = time.monotonic()
+
+    def clock_first(code, detail):
+        """1.55.0: when one of Save Garage's relays refused a request of this job for this computer's clock (HTTP 401,
+        garlic.ClockRefused, either relay), the job ends with backup_clock whatever else failed after it (GarlicSaves'
+        error, a timeout): the clock is the cause the player can fix. A Cancel stays a Cancel, and so do the endings that
+        are about the player's own steps or the save, not a service (CLOCK_KEEPS)."""
+        keep = code in CLOCK_KEEPS or code.startswith('save_')
+        clock = garlic.clock_refused_since(t0) if not keep else None
+        if clock is None:
+            return code, detail
+        log('Ended with %s %s; a refusal for this computer\'s clock came first' % (code, detail))
+        return 'backup_clock', '%s; then %s' % (clock, code)
 
     def failed(code, detail, part=None, field=None, slot=None):
+        code, detail = clock_first(code, detail)
         log('FAIL %s %s' % (code, detail))
         error = {'code': code, 'detail': scrub(detail)[:300]}
         if slot:                                # the save the refusal is about (Fail.slot)
@@ -606,6 +626,13 @@ def start_job(kind, fn):
             error['until'] = round(time.time() + G.limit_left())
         with LOCK:
             JOB.update(status='error', error=error, needPower=False, accounts=None, wait=None)
+
+    def internal(e):                            # an error with no code: its traceback, unless the clock explains it
+        log_traceback(e)
+        if garlic.clock_refused_since(t0) is not None:
+            return failed('internal', repr(e))
+        with LOCK:
+            JOB.update(status='error', error={'code': 'internal', 'detail': scrub(repr(e))[:300]}, needPower=False, accounts=None)
 
     def run():
         try:
@@ -630,15 +657,11 @@ def start_job(kind, fn):
         except garlic.JobFailed as e:           # the worker's own message, when it is a known one (job_failed_code)
             code = job_failed_code(e)
             if code is None:
-                log_traceback(e)
-                with LOCK:
-                    JOB.update(status='error', error={'code': 'internal', 'detail': scrub(repr(e))[:300]}, needPower=False, accounts=None)
+                internal(e)
             else:
                 failed(code, str(e))
         except Exception as e:
-            log_traceback(e)
-            with LOCK:
-                JOB.update(status='error', error={'code': 'internal', 'detail': scrub(repr(e))[:300]}, needPower=False, accounts=None)
+            internal(e)
         finally:
             kill_proc()
     threading.Thread(target=run, daemon=True).start()

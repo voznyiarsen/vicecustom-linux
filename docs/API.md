@@ -961,6 +961,15 @@ save job has a 20-minute polling budget. A timeout that reaches the application 
 The other codes are `not_paired`, `not_signed_in`, `garlic_unreachable`, `console_rejected`, `download_failed`, `no_gta_save` and
 `no_story_slot`.
 
+`backup_clock` (1.55.0): one of Save Garage's relays, the backup key service or the backup service for the save crypto,
+refused a request of the job with an HTTP 401, which means the request's time was more than 90 s from the relay's clock:
+this computer's date and time are wrong. Once that happened, the job ends with `backup_clock` whatever failed after it
+(GarlicSaves' own error, a timeout), except a Cancel and the endings about the player's own steps or the save
+(`CLOCK_KEEPS`, `save_*`). Its `detail` is the refusal, with how far off the clock is when the relay's `Date` header said,
+then the code it would have ended with: `backup service: this computer's date and time look wrong, so it refused the key
+request (HTTP 401, the clock is about 7 minutes behind); then key_timeout`. A 403 from the key relay is still
+`garlic.KeyDisabled`; one from the backup service for the save crypto is a `relayworker.BackupRefused`.
+
 Each story save is decrypted and checked: a copy that isn't a JSAV save (GarlicSaves has sent back damaged copies now and
 then, GitHub issue #11) is asked for again, up to three decrypts in all. With the backup service on (or a worker of the
 user's own), a damaged copy from GarlicSaves goes to it at once, the job log says "GarlicSaves sent back a damaged copy

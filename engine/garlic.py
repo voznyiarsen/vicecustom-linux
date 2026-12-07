@@ -64,6 +64,31 @@ class GarlicError(Exception):
     pass
 
 
+class ClockRefused(GarlicError):
+    """One of Save Garage's own services (relayworker: the backup key service or the backup service for the save crypto)
+    refused a request because its time was too far from the service's own clock: this computer's date and time are wrong
+    (HTTP 401 from the relay). Its text is fixed words and how far off the clock is. It is noted as it is raised
+    (note_clock), so a job that then fails some other way, GarlicSaves' error or a timeout, can still name the clock,
+    the cause the player can fix (clock_refused_since; engine/app.py)."""
+
+
+_CLOCK = {'at': None, 'error': None}
+_CLOCK_LOCK = threading.Lock()
+
+
+def note_clock(error):
+    """Remember a ClockRefused just raised, with when (time.monotonic(): the clock that is wrong doesn't move it)."""
+    with _CLOCK_LOCK:
+        _CLOCK['at'], _CLOCK['error'] = time.monotonic(), error
+    return error
+
+
+def clock_refused_since(t0):
+    """The latest ClockRefused noted at or after t0 (a time.monotonic() value), or None."""
+    with _CLOCK_LOCK:
+        return _CLOCK['error'] if _CLOCK['at'] is not None and _CLOCK['at'] >= t0 else None
+
+
 class NotSignedIn(GarlicError):
     """No worker key: Save Garage isn't signed in to GarlicSaves (and no development key is set)."""
 
@@ -1148,10 +1173,17 @@ class OracleRelay:
         if self.paused() or self._degraded():
             try:
                 return self._derive_local(c, d, rec)
-            except Exception:
+            except Exception as e:
+                self._local_failed(e)
                 if not still_waiting(c):
                     raise
         return self._race(c, d, rec)
+
+    def _local_failed(self, error):
+        """The fallback gave no keys. Its failures are left out of the details (their text could quote a server), except
+        a refusal for this computer's clock, which is fixed words and the one the player can fix (ClockRefused)."""
+        if isinstance(error, ClockRefused):
+            self.log('Key service: %s' % error)
 
     def _race(self, c, d, rec):
         """GarlicSaves first; the fallback too, in parallel, as soon as GarlicSaves' first request fails or is refused,
@@ -1207,6 +1239,8 @@ class OracleRelay:
             time.sleep(self.TICK)
         with lock:
             key, by, gerr, lerr = box.get('key'), box.get('by'), box.get('gerr'), box.get('lerr')
+        if lerr is not None:
+            self._local_failed(lerr)
         if key is not None and by == 'garlic':
             return key
         self._mark_busy(start)                  # GarlicSaves was too slow, failed or refused: the next goes local first
