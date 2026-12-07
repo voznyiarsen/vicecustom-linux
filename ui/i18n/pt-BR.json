@@ -6394,5 +6394,9 @@
 "{0} of its parts can’t be fitted: this car has no such slot": "{0} das peças dele não servem: este carro não tem esse encaixe",
 "A part from another car": "Uma peça de outro carro",
 "from another car": "de outro carro",
-"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "Uma peça de outro carro é para um encaixe que este carro não tem, então nada foi gravado. Escolha uma peça marcada Serve ou Pode não aparecer."
+"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "Uma peça de outro carro é para um encaixe que este carro não tem, então nada foi gravado. Escolha uma peça marcada Serve ou Pode não aparecer.",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "Concluir operações de gangue já encontradas pode concluí-lo no lugar, com Experimental ligado: o relógio dele é marcado como pego.",
+"The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "O mesmo vale para um esconderijo cujo relógio já está marcado como colecionável encontrado, porque pegá-lo então não conta.",
+"That watch isn’t added to your wardrobe.": "Esse relógio não é adicionado ao seu guarda-roupa.",
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Ele já estava marcado como colecionável encontrado, então o relógio não é adicionado ao guarda-roupa."
 }

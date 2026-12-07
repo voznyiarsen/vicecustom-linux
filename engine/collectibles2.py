@@ -170,7 +170,8 @@ HIDEOUT WATCHES (1.55.0, issues #116 and #138, 'gang watches camp not counting')
   timestamp back to (0, 0) when its slot isn't taken, and lowers numcollected.collectibles and totalprogressmade.styles
   by as many, the two rows the watches pick raised. The #116 save is stuck on Casa Guardia, Saber Shipping Facility and
   Watson Bay Safehouse: all three keys carry the edit's stamp. Not tested: that the watch then spawns again and the
-  hideout clears.
+  hideout clears. The other way out is gangs.py's clear (KEY MARKED): it takes the slot and leaves the key found; in a
+  save edit it runs first, so this repair then leaves that hideout's key alone.
 
 READ
   read() reports every category (entries, found, line value and percentage row, state, reason), the other groups

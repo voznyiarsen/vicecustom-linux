@@ -6397,5 +6397,9 @@
 "{0} of its parts can’t be fitted: this car has no such slot": "{0} 个零件无法安装：这辆车没有该槽位",
 "A part from another car": "来自其他车辆的零件",
 "from another car": "来自其他车辆",
-"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "某个来自其他车辆的零件对应的槽位这辆车没有，所以没有写入任何内容。请选择标为“适合”或“可能不显示”的零件。"
+"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "某个来自其他车辆的零件对应的槽位这辆车没有，所以没有写入任何内容。请选择标为“适合”或“可能不显示”的零件。",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "可以改用“清除已发现的帮派据点”来清除它（需开启“实验性”）：它的手表会被记为已拾取。",
+"The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "手表已被标记为已找到的收集品的据点也一样，因为这时捡起它不会被计入。",
+"That watch isn’t added to your wardrobe.": "这块手表不会加入你的衣柜。",
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "它已被标记为已找到的收集品，所以手表不会加入衣柜。"
 }

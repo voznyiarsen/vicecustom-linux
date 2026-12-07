@@ -6394,5 +6394,9 @@
 "{0} of its parts can’t be fitted: this car has no such slot": "{0}個のパーツは取り付け不可：この車にその枠がありません",
 "A part from another car": "他の車のパーツ",
 "from another car": "他の車から",
-"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "他の車のパーツがこの車にない枠用なので、何も書き込みませんでした。「適合」か「表示されない可能性」のパーツを選んでください。"
+"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "他の車のパーツがこの車にない枠用なので、何も書き込みませんでした。「適合」か「表示されない可能性」のパーツを選んでください。",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "代わりに「発見済みのギャング拠点を制圧済みにする」で制圧できます（「実験的」をオンにしてください）。時計は拾ったものとして記録されます。",
+"The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "時計がすでにコレクタブルとして発見済みになっている隠れ家も同じです。その場合、拾ってもカウントされないためです。",
+"That watch isn’t added to your wardrobe.": "その時計は衣装棚には追加されません。",
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "コレクタブルとしてすでに発見済みだったため、時計は衣装棚には追加されません。"
 }
