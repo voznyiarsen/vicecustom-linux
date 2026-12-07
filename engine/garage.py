@@ -112,12 +112,10 @@ AIRCRAFT CALLED WITH SCOOTERBROTHERS (experimental; PS5-tested by a community te
   bad_request, and the add always takes the donor record (no_donor when the aircraft has none). bad_slot_model: a slotModel that isn't a road car of SLOT_CARS, or on an add that isn't
   CALLABLE, or is an edition car, a police look or a standout. The "owned already" no-op of an add without a spot doesn't
   apply (the row's ItemId is another model's); the same add again into the same spot changes nothing.
-  Every vehicle the garage refuses as not garageable (1.53.1): the same tester found the slot works "with almost
-  everything, all helis, military stuff, tanks" (Discord, 7 Dec 2026), so CALLABLE is the aircraft and every other plain
-  garage_unseen model (military vehicles with the Rhino Tank, emergency, service, industrial, off-road, boats, trailers;
-  the curated SPECIAL_VEHICLES too), with the same rules. Not a train (Trains, VC_RAIL: a rail vehicle has nowhere to
-  be called to), an edition car or a held-back model; only the ones with a record are offered (catalogue "callable").
-  Only aircraft, helicopters, military vehicles and tanks have been reported working; the rest take the same route.
+  Aircraft and military vehicles (1.53.1): the same tester found the slot works "with almost everything, all helis,
+  military stuff, tanks" (Discord, 7 Dec 2026), so CALLABLE is the aircraft and the garage_unseen Military class (the
+  Rhino Tank among them), with the same rules. Other garage_unseen models (boats, trailers, trucks and the rest) stay out
+  until tested: a player's wheelchair called this way crashed the game. Only the ones with a record are offered.
 
 PLATES (how the game lays one out, and what a plate written here may be)
   The game draws each of a plate's 8 positions in its own place, and the state emblem in the middle of a Leonida plate
@@ -810,12 +808,13 @@ EDITIONS = {J(name): dict(e, model=name) for name, e in gd.EDITION_CARS.items()}
 # with the P-996 LAZER (gameClass VC_MILITARY), the model the PS5 test used.
 AIRCRAFT = frozenset(mh for mh, m in MODELS.items()
                      if m['class'] == 'Aircraft' or m['gameClass'] in ('VC_PLANE', 'VC_HELICOPTER') or mh == 0xb39b0ae6)
-# CALLABLE (1.53.1): the aircraft and every other plain model the garage refuses as not garageable (garage_unseen:
-# military vehicles and the Rhino Tank, emergency, service, industrial, off-road, boats, trailers), as the tester found
-# the slot works for helicopters, military vehicles and tanks too. Not a train (a rail vehicle, nothing to call it
-# onto), an edition car or a held-back model. The catalogue's "callable" adds that the model has a record to build.
+# CALLABLE (1.53.1): the aircraft and the Military class (see the module notes). The catalogue's "callable" adds that
+# the model has a record to build.
+# 1.53.1: aircraft and the Military class only, the ones tested on a PS5 (vyriith). Boats, trailers, trucks and the
+# rest the garage refuses went in at first, untested; a player's wheelchair called this way crashed the game (Discord,
+# 7 Dec 2026), so they stay out until someone tests them.
 CALLABLE = frozenset(mh for mh, m in MODELS.items()
-                     if (mh in AIRCRAFT or (m['tag'] == 'garage_unseen' and m['class'] != 'Trains' and m['gameClass'] != 'VC_RAIL'))
+                     if (mh in AIRCRAFT or (m['tag'] == 'garage_unseen' and m['class'] == 'Military'))
                      and mh not in HELD_BACK and mh not in EDITIONS)
 SLOT_CARS = frozenset(mh for mh, m in MODELS.items()
                       if m['tag'] == 'garage_seen' and m['class'] != 'Bikes' and m['item'] and mh not in HELD_BACK

@@ -1522,12 +1522,9 @@ road car's label; its log line has `slotModel` (8 hex) and `experimental: true`.
 
 Since 1.53.1 the same works for every plain vehicle the garage refuses as not garageable, not only aircraft: the tester
 reported it working with all the helicopters, military vehicles and tanks. `callable` in `catalogue` is true for an
-aircraft or a `garage_unseen` model (military vehicles and the Rhino Tank, emergency, service, industrial and off-road
-vehicles, trucks, boats, trailers, the Special vehicles) that has a record; not for a train, an edition car or the
-held-back CR5013. Of the 334 models, 111 are callable: 14 aircraft, 6 military (the Buzzard, Cargobob, Valkyrie, P-996
-LAZER, Rhino Tank and '92 Patriot), 26 boats, 25 trailers and 40 other land vehicles. The APC, Ridgway and the aircraft
-without a record (the Mallard, DZY and others) aren't. Only aircraft, helicopters, military vehicles and tanks have
-been reported working on a console.
+aircraft or a `garage_unseen` Military-class model (the Buzzard, Cargobob, Valkyrie, P-996 LAZER, Rhino Tank and
+others) that has a record: the classes tested on a PS5. Boats, trailers, trucks and the other vehicles the garage
+refuses stay out until someone tests them (a wheelchair called this way crashed a player's game, 7 Dec 2026).
 
 **Game configuration looks** (1.52.0, not tested on a PS5). The game's own configurations of a car that carry a part
 the Mod shop can't fit, added exactly as a standout is (`"standout": "<key>"`, the same checks and errors): the '88
