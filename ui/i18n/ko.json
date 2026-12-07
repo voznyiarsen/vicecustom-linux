@@ -6355,5 +6355,10 @@
 "If it still fails, use a PC with an Intel or AMD processor.": "그래도 실패하면 Intel 또는 AMD 프로세서가 있는 PC를 사용하세요.",
 "Windows needs an update for Xbox cloud saves": "Xbox 클라우드 저장을 사용하려면 Windows 업데이트가 필요해요",
 "On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.": "ARM PC에서는 Save Garage가 Xbox 앱 로그인을 ARM64 프로그램으로 시작하는데, 이 버전의 Windows가 이를 허용하지 않았어요.",
-"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "이 Windows on ARM PC에서 Save Garage용 Xbox 앱 로그인이 시작되지 않았습니다. 최신 Windows 업데이트를 설치하고, Microsoft Store에서 Xbox 앱과 Gaming Services를 업데이트하고, PC를 다시 시작한 뒤 다시 시도하세요. 그래도 실패하면 Intel 또는 AMD 프로세서가 있는 PC를 사용하세요."
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "이 Windows on ARM PC에서 Save Garage용 Xbox 앱 로그인이 시작되지 않았습니다. 최신 Windows 업데이트를 설치하고, Microsoft Store에서 Xbox 앱과 Gaming Services를 업데이트하고, PC를 다시 시작한 뒤 다시 시도하세요. 그래도 실패하면 Intel 또는 AMD 프로세서가 있는 PC를 사용하세요.",
+"The free spots in your standard garages are taken by cars you picked in this edit, and a standout goes only in a standard garage.": "일반 차고의 빈자리를 이번 편집에서 고른 차들이 차지하고 있고, 스탠드아웃 차량은 일반 차고에만 들어갑니다.",
+"Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.": "고른 차 옮기기를 누르세요. 마지막으로 고른 차가 다른 빈자리로 옮겨지고, 그 자리가 스탠드아웃 차량용으로 비워집니다.",
+"Move a picked car": "고른 차 옮기기",
+"No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.": "소유한 일반 차고에 빈자리가 없습니다. 스탠드아웃 차량은 일반 차고 안에만 들어가며, 은신처, 에디션 차고, 주차장에는 들어가지 않습니다.",
+"Moved a picked car to another free spot. Its old spot is free for a standout now.": "고른 차를 다른 빈자리로 옮겼습니다. 원래 자리는 이제 스탠드아웃 차량용으로 비어 있습니다."
 }

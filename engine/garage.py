@@ -627,7 +627,8 @@ POLICE SPEC (GitHub #155, ALT-F4-sudo; 1.54.0)
   switched in place (_apply_specs: the spec word and the CRC-32, read back). The Bison 1800 is PS5-tested
   (POLICE_SPEC_PS5) and needs no "experimental"; every other model's police spec does (switching back to the base spec
   never does). On the police spec a record is layout to the plate, upgrade, mod and siren edits, which all expect the
-  base spec. Refused: no_police_spec (a model without one), bad_request (an edition car, a standout, a car called as
+  base spec, so the switch goes last in an edit (apply), after those on the same car (1.54.0 switched first and refused
+  a plate or an upgrade with it as read_only, Discord, 7 Dec 2026). Refused: no_police_spec (a model without one), bad_request (an edition car, a standout, a car called as
   another, "record": "none"), experimental_only.
 
 HELD BACK (model_held_back; HELD_BACK)

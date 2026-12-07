@@ -6355,5 +6355,10 @@
 "If it still fails, use a PC with an Intel or AMD processor.": "それでも失敗する場合は、Intel または AMD のプロセッサーを搭載した PC を使ってください。",
 "Windows needs an update for Xbox cloud saves": "Xbox クラウドセーブには Windows の更新が必要です",
 "On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.": "ARM PC では、Save Garage は Xbox アプリのサインインを ARM64 プログラムとして開始しますが、このバージョンの Windows ではそれが許可されませんでした。",
-"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "このWindows on ARM PCでは、Save Garage用のXboxアプリのサインインが開始されませんでした。最新のWindows更新プログラムをインストールし、Microsoft StoreでXboxアプリとGaming Servicesを更新し、PCを再起動してから、もう一度お試しください。それでも失敗する場合は、IntelまたはAMDのプロセッサーを搭載したPCを使ってください。"
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "このWindows on ARM PCでは、Save Garage用のXboxアプリのサインインが開始されませんでした。最新のWindows更新プログラムをインストールし、Microsoft StoreでXboxアプリとGaming Servicesを更新し、PCを再起動してから、もう一度お試しください。それでも失敗する場合は、IntelまたはAMDのプロセッサーを搭載したPCを使ってください。",
+"The free spots in your standard garages are taken by cars you picked in this edit, and a standout goes only in a standard garage.": "通常のガレージの空きスペースは、この編集で選んだ車で埋まっています。スタンドアウト車両は通常のガレージにしか置けません。",
+"Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.": "「選んだ車を移動」を押すと、最後に選んだ車が別の空きスペースに移り、そのスペースがスタンドアウト車両用に空きます。",
+"Move a picked car": "選んだ車を移動",
+"No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.": "所有している通常のガレージに空きスペースがありません。スタンドアウト車両は通常のガレージの中にしか置けず、セーフハウス、エディションのガレージ、駐車場には置けません。",
+"Moved a picked car to another free spot. Its old spot is free for a standout now.": "選んだ車を別の空きスペースに移しました。元のスペースはスタンドアウト車両用に空いています。"
 }

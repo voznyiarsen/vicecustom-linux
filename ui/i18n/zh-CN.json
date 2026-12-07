@@ -6358,5 +6358,10 @@
 "If it still fails, use a PC with an Intel or AMD processor.": "如果仍然失败，请使用 Intel 或 AMD 处理器的电脑。",
 "Windows needs an update for Xbox cloud saves": "Xbox 云存档需要更新 Windows",
 "On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.": "在 ARM 电脑上，Save Garage 会以 ARM64 程序启动 Xbox 应用的登录，而这个版本的 Windows 不允许这样做。",
-"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "在这台 Windows on ARM 电脑上，Xbox 应用的登录没有为 Save Garage 启动。请安装最新的 Windows 更新，在 Microsoft Store 更新 Xbox 应用和 Gaming Services，重启电脑，然后重试。如果仍然失败，请使用 Intel 或 AMD 处理器的电脑。"
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "在这台 Windows on ARM 电脑上，Xbox 应用的登录没有为 Save Garage 启动。请安装最新的 Windows 更新，在 Microsoft Store 更新 Xbox 应用和 Gaming Services，重启电脑，然后重试。如果仍然失败，请使用 Intel 或 AMD 处理器的电脑。",
+"The free spots in your standard garages are taken by cars you picked in this edit, and a standout goes only in a standard garage.": "你的普通车库里的空车位已被本次编辑中选的车占用，而特色车辆只能放进普通车库。",
+"Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.": "点击“移走一辆选中的车”：你最后选的那辆车会移到另一个空车位，它原来的车位就空出来给特色车辆。",
+"Move a picked car": "移走一辆选中的车",
+"No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.": "你拥有的普通车库里没有空车位。特色车辆只能放进普通车库，不能放在安全屋、版本车库或停车场。",
+"Moved a picked car to another free spot. Its old spot is free for a standout now.": "已将一辆选中的车移到另一个空车位。它原来的车位现在空出来给特色车辆了。"
 }
