@@ -4692,7 +4692,9 @@
     }
     oeSet(s.file, who, sel, {...t, kits});
     wdRender(true);
-    if (gone.length && a === 'w3d-wear') toast(`In place of: ${gone.map(k => w3eNice(w3dName(k, who), who, k)).join(', ')}`, 'info', {act: 'oe-undo', label: T('Undo')});
+    const maskOn = a === 'w3d-wear' && oeMasks(s.file).has(b.dataset.id) ? T(MASK_TIP) : '';   // 1.55.0: the car trunk tip
+    if (gone.length && a === 'w3d-wear') toast(`In place of: ${gone.map(k => w3eNice(w3dName(k, who), who, k)).join(', ')}${maskOn ? '. ' + maskOn : ''}`, 'info', {act: 'oe-undo', label: T('Undo')});
+    else if (maskOn) toast(maskOn);
     $(a === 'w3d-off' ? '[data-act="w3d-slot"][aria-pressed="true"]' : `.w3e-picker [data-id="${CSS.escape(b.dataset.id)}"]`)?.focus({preventScroll: true});
   }
 
@@ -4732,7 +4734,7 @@
     full: [['dresses', 'Dresses', /dress|gown/], ['jumpsuits', 'Jumpsuits & Overalls', /jumpsuit|overall|boiler|coverall|onesie|scrub/]],
     feet: [['sneakers', 'Sneakers', /sneaker|trainer|runner|skate/], ['boots', 'Boots', /boot/], ['sandals', 'Sandals & Flip-flops', /sandal|flip|slide/],
       ['socks', 'Socks', /sock/], ['shoes', 'Shoes', /shoe|loafer|heel|flat|pump|oxford/]],
-    acc: [['hats', 'Hats', /hat|cap|beanie|helmet|bandana|visor/], ['glasses', 'Glasses', /glass|shade|goggle/], ['masks', 'Masks', /mask/],
+    acc: [['hats', 'Hats', /hat|cap|beanie|helmet|bandana|visor/], ['glasses', 'Glasses', /glass|shade|goggle/], ['masks', 'Masks', /mask|balaclava|gaiter/],
       ['neck', 'Necklaces', /neck|chain|choker|scarf|pendant|tie/], ['ears', 'Earrings', /earring|piercing|stud|hoop/],
       ['wrist', 'Watches & Bracelets', /watch|bracelet|bangle|wrist/], ['gloves', 'Gloves', /glove/], ['bags', 'Bags', /bag|backpack|purse|satchel/]],
     equip: [['belts', 'Belts', /belt|attachment|pouch/], ['holsters', 'Holsters', /holster/], ['armour', 'Armour', /armou?r|kevlar|plate/],
@@ -4762,7 +4764,7 @@
     let cat = W3E_EQUIP.test(t) ? 'equip' : /sock/.test(t) ? 'feet' : g ? W3E_SLOT_CAT[g.slot] || 'other' : W3E_WD_CAT[e?.cat] || 'other';
     if (cat === 'acc' && /belt/.test(t)) cat = 'equip';
     if (cat === 'under') return {top: 'under', sub: /bra|bikini/.test(t) ? 'bras' : /swim/.test(t) ? 'swim' : 'under', type: t};
-    if (!g && e?.cat === 'hats') return {top: 'hats', sub: /mask|balaclava/.test(t) ? 'masks' : 'hats', type: t};
+    if (!g && e?.cat === 'hats') return {top: 'hats', sub: /mask|balaclava|gaiter/.test(t) ? 'masks' : 'hats', type: t};
     if (!g && e?.cat === 'glasses') return {top: 'glasses', sub: 'glasses', type: t};
     if (e?.cat === 'piercings') return {top: 'jewellery', sub: 'ears', type: t};
     if (!g && e?.cat === 'jewellery') return {top: 'jewellery', sub: (W3E_SUBS.acc.find(x => x[2].test(t)) || ['wrist'])[0], type: t};
@@ -7166,7 +7168,7 @@
         <div class="w3e-adv-body"><div class="w3e-adv-sec"><h5>Codes</h5><p class="w3e-fine">${esc('Each piece has a code (a hash) that other tools use. Tap one to copy it.')}</p>
           <ul class="w3e-codes">${[...(cur.kits || []).map(k => k.id), ...cur.wornElsewhere].map(id => `<li><span data-no-i18n>${esc(name(id))}</span>${oeHash(id)}</li>`).join('')}</ul></div></div></details>`;
       o = w3eHtml(s, who, c, 'current', {kits: (cur.kits || []).map(k => [k.id, k.state]), ids: [...(cur.kits || []).map(k => k.id), ...elsewhere],
-        title: `What ${whoName(who)} has on`, rows, wearExtra, adv, imp, stage: ready ? '' : flatStage(`What ${whoName(who)} has on`, null)});
+        title: `What ${whoName(who)} has on`, rows, wearExtra, adv, imp, top: oeHasMask(s.file, cur.kits) ? maskTipNote() : '', stage: ready ? '' : flatStage(`What ${whoName(who)} has on`, null)});
     } else {
       const t = oeNow(s.file, who, c, sel), kits = t ? t.kits : [], i = c.slots.findIndex(x => x.slot === sel);
       const labels = c.labels.map(l => `<option value="${l.hash}" ${t && t.label === l.hash ? 'selected' : ''}>${esc(l.name || '0x' + l.hash.toUpperCase())}</option>`).join('');
@@ -7181,8 +7183,8 @@
       const rows = kits.map(([id]) => { const st = w3ePieceSt(pcs?.[id], w3eStatus(c, who, id, kits.map(k => k[0]), !!t?.allowUnwritten), !!dr.acknowledgeUnverified);
         return {id, name: name(id), sub: kind(id), rm: true, st, isNew: edited && !origIds.has(id), rest: st.k === 'no' && st.why === 'own' ? oeRest(c, id, kits.map(k => k[0]))?.length || 0 : 0,
         act: `<button type="button" class="w3e-icon" data-act="oe-remove" data-id="${esc(id)}" title="${esc(T('Remove'))}" aria-label="${esc(`${T('Remove')} ${name(id)}`)}">${ic('trash')}</button>`}; });
-      const trunkSet = new Set(D_.trunkPieces || []), trunkHit = kits.some(([id]) => trunkSet.has(id));
-      const top = `${trunkHit ? `<p class="w3e-note">${ic('info')}<span>${esc(TRUNK_TIP)}</span></p>` : ''}${c.slots[i].listed === false ? `<p class="w3e-note">${ic('info')}<span>${esc('The game doesn’t show this outfit at the wardrobe, so changes here won’t show in the game.')}</span></p>` : ''}
+      const trunkSet = new Set(D_.trunkPieces || []), trunkHit = kits.some(([id]) => trunkSet.has(id)), maskHit = oeHasMask(s.file, kits);
+      const top = `${maskHit ? maskTipNote() : trunkHit ? `<p class="w3e-note">${ic('info')}<span>${esc(TRUNK_TIP)}</span></p>` : ''}${c.slots[i].listed === false ? `<p class="w3e-note">${ic('info')}<span>${esc('The game doesn’t show this outfit at the wardrobe, so changes here won’t show in the game.')}</span></p>` : ''}
         ${c.slots[i].unknown ? `<p class="w3e-note">${ic('info')}<span>${esc('Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).')}</span></p>` : ''}
         ${staged ? `<div class="w3e-note is-info">${ic('info')}<div><p>${esc(staged.by === 'clear' ? 'Saved outfits will empty this outfit when you save.'
           : `Saved outfits will put ${staged.name} here when you save${staged.by === 'replace' ? ', in place of what is here' : ''}.`)}
@@ -7197,6 +7199,7 @@
         <div class="w3e-save-txt" role="status" aria-live="polite">${block?.length ? `${oeSaveProblem(block[0], /^[0-9a-f]{8}$/.test(ch?.detail || '') ? ch.detail : '', name)}${block.length > 1 ? `<p class="w3e-fine">${esc(block.slice(1).map(oeSays).filter((v, j, a) => a.indexOf(v) === j && v !== oeSays(block[0])).join(' '))}</p>` : ''}
             ${ch?.detail ? `<details class="w3e-why"><summary><span class="w3e-why-q">Details</span></summary><p data-no-i18n>${esc(`${oeErr[block[0]] || block[0]} ${ch.detail}`)}</p></details>` : ''}`
           : `<p>${n && block && !block.length ? ic('check-circle') : ''}<span>${esc(msg)}</span></p>${allowedNote ? `<p class="w3e-fine">${esc(oeSays('unwritten_garment'))}</p>` : ''}${guessNote ? `<p class="w3e-fine">${esc(oeSays('untested_state'))}</p>` : ''}`}</div>
+        ${maskHit ? `<p class="w3e-save-trunk">${ic('car')}<span>${esc(MASK_TIP)}</span></p>` : ''}
         <div class="w3e-save-acts">${t?.kits?.length && t.label !== '00000000' ? oshMenu(`oe:${who}:${sel}`, x.name || `Outfit ${i + 1}`) : ''}<button type="button" class="btn quiet" data-act="oe-undo" ${undo ? '' : 'disabled'}>${ic('restore')}<span>Undo</span></button>
           <button type="button" class="btn primary" data-act="oe-save" ${n && !block?.length && !running() ? '' : 'disabled'}>${ic('save')}<span>Save edits to this save</span></button></div>
         ${n ? '<p class="w3e-fine w3e-save-same">This saves the outfit together with your other edits, the same as the bar at the bottom of the page.</p>' : ''}</div>`;
@@ -7257,7 +7260,9 @@
     const t = oeNow(s.file, who, c, slot) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
     if (t.kits.some(k => k[0] === id)) return;
     oeSet(s.file, who, slot, {...t, kits: [...t.kits, [id, state]]});
-    if (tr) toast((t.allowUnwritten ? T(tryOnLine(id)) : `${T(tryOnLine(id))} ${T(tryOnHow())}`) + (tr.sub === 'bags' ? ' ' + T(BAG_LINE) : ''));
+    const maskLine = oeMasks(s.file).has(id) ? ' ' + T(MASK_TIP) : '';   // 1.55.0: the car trunk tip
+    if (tr) toast((t.allowUnwritten ? T(tryOnLine(id)) : `${T(tryOnLine(id))} ${T(tryOnHow())}`) + (tr.sub === 'bags' ? ' ' + T(BAG_LINE) : '') + maskLine);
+    else if (maskLine) toast(T(MASK_TIP));
     else if (!known.name && !st) toast(t.allowUnwritten ? 'Added. Save Garage doesn’t know this code: it is saved only because this outfit allows such pieces.' : 'Added. Save Garage doesn’t know this code, so the outfit can’t be saved with it unless you allow such pieces (experimental).');
     wdRender(true);
   }
@@ -7870,6 +7875,15 @@
   // trunk they stayed on in PS5 tests. Save Garage can't put an outfit in a trunk (where the game keeps that isn't known yet)
   const TRUNK_TIP = 'The game takes masks and face covers off when you wear this outfit from Saved Outfits. To keep them on, add it to your car’s trunk in the game (Add to trunk in the wardrobe, up to 5 outfits) and change at the trunk.';
   const trunkTipLi = ids => ids?.length ? `<li class="of-trunk">${esc(TRUNK_TIP)}</li>` : '';
+  // 1.55.0 (owner, PS5): masks stay on when the outfit is worn from the car trunk, the number one support question. The
+  // Outfit editor says so whenever an outfit holds a mask or face cover (engine outfits.mask_ids, 'maskPieces'): above
+  // the pieces, in its Save box, in the bar at the bottom of the page and when a mask is put on
+  const MASK_TIP = 'Masks stay on when you wear the outfit from your car trunk: add the outfit to the trunk and change there.';
+  const oeMasks = file => new Set(OE.data[file]?.maskPieces || []);
+  const oeHasMask = (file, kits) => { const m = oeMasks(file); return (kits || []).some(k => m.has(Array.isArray(k) ? k[0] : k?.id ?? k)); };
+  const maskTipNote = () => `<div class="w3e-note is-trunk" role="note">${ic('car')}<div><p class="w3e-trunk-h"><strong>Keep the mask on</strong></p><p>${esc(MASK_TIP)}</p></div></div>`;
+  // an edited outfit of this save that holds a mask (the bar's line)
+  const oeDraftMask = file => ['lucia', 'jason'].some(w => Object.values(draftOf(file).outfitEditor?.[w]?.slots || {}).some(t => t && oeHasMask(file, t.kits)));
   // an outfit's name as the page shows it: the game's name (numbered when two share it) and the variant in the page's words
   const ofTitleHtml = (o, title) => `<span class="nm"><span data-no-i18n>${esc(title)}</span>${o.variant && OF_VARIANT[o.variant] ? ` <span class="of-var">${OF_VARIANT[o.variant]}</span>` : ''}</span>`;
   // a slot's number as the Outfit editor shows it (1 to 11 in the save's order; the game leaves slot 6 out of its list)
@@ -15715,7 +15729,8 @@
       : z?.limit && z.add && z.size > z.limit ? `<div class="job-line"><span class="risk danger">${sign('danger')}${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take.`)}</span></div>${autosaveNote(s.file)}` : '';
     const auto = s.file === AUTOSAVE && !st.localEdit && !big ? autosaveWarn('save') : '';     // 1.52.0: edits to it are easy to lose
     const localLine = localErrLine(gate, s) + (isDirty ? saveAskLine(S.saveAsk, s) + saveWaitLine(st) : '');
-    const full = html + localLine + jobLine + big + auto + (S.copyOpen ? copyPanel(st, s) : '') + review;
+    const trunk = oeDraftMask(s.file) ? `<div class="job-line pb-trunk">${ic('car')}<span>${esc(MASK_TIP)}</span></div>` : '';   // 1.55.0: an edited outfit holds a mask
+    const full = html + localLine + jobLine + big + auto + trunk + (S.copyOpen ? copyPanel(st, s) : '') + review;
     if (pendingEl.dataset.html !== full) {
       const had = pendingEl.querySelector('.sv3-msg')?.outerHTML || '';
       pendingEl.innerHTML = full; pendingEl.dataset.html = full;

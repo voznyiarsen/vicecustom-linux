@@ -82,7 +82,11 @@ QUERIES = [
     ['animal costume', {'first_name': r'(?i)animal|mascot', 'full': True}],
     ['onesie', {'first_name': r'(?i)onesie|animal', 'full': True}],
     ['mermaid tail', {'first_item': '8a8f4553', 'full': True}],
-    ['werewolf mask', {'first_item': 'b93f835c', 'full': True}],
+    ['werewolf mask', {'first_name': r'(?i)^werewolf mask', 'full': True}],   # 1.55.0: its family holds the shop colours too
+    ['neck gaiter', {'first_name': r'(?i)neck gaiter', 'full': True}],         # 1.55.0: the masks (tryonpieces MASKS)
+    ['diving mask', {'first_name': r'(?i)diving mask', 'full': True}],
+    ['hockey mask', {'first_name': r'(?i)hockey mask', 'full': True}],
+    ['ski mask', {'first_name': r'(?i)ski mask', 'full': True}],
     ['bunny mask', {'first_name': r'(?i)rabbit|bunny', 'full': True}],
     ['firefighter', {'first_name': r'(?i)firefighter', 'full': True}],
     ['maid outfit', {'first_item': '38a6b07a', 'full': True}],

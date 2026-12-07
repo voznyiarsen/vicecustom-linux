@@ -301,6 +301,54 @@ game-written and edited saves on the development machine (the `saves` folder and
   character in the item database), and the garment notes file belts and the tank there too. That is by design, but its search word was "bag", so a search for a bag listed the gloves; the page now
   searches it as "glove" and "Gloves".
 
+## Masks (1.55.0, experimental)
+
+The owner's PS5 (7 Dec 2026): masks stay on when the outfit is worn from the car trunk (Add to trunk in the wardrobe, up
+to five outfits a character). Wardrobe > Saved Outfits takes them off (1.53.0 above). That is the most asked question
+about outfits, so the Outfit editor now says it wherever an outfit holds a mask: "Masks stay on when you wear the outfit
+from your car trunk: add the outfit to the trunk and change there."
+
+- **Where the tip shows:** above the pieces of an outfit (and of What Lucia/Jason has on) that holds a mask, in the
+  outfit's Save box, in the bar at the bottom of the page while an edited outfit holds one, in the message when a mask
+  is put on, and in the note of every mask offered to try on. An outfit with an air tank and no mask keeps the 1.53.0
+  tip. `outfits.mask_piece` is `trunk_piece` without the air tanks; `outfits.mask_ids()` goes to the page as the
+  editor's `maskPieces`.
+- **The story looks' own masks now count:** the balaclavas `0876bfe0` and `c0de3d00`, the diving masks `5e75d4f2` and
+  `a0bc0744`, Jason's tactical mask `53e6dc59`, face bandana `5d30586a` and neck gaiter `d50ad07c` have no known internal
+  name, so 1.53.0's `trunk_piece` missed them. It now goes by their garment family's model kind too (`wrapbalaclava`,
+  `masksdiving`, ...), except the models of the mascot heads (`b6f2da7a` and its try-on colours), which came off even
+  from a trunk.
+- **The 27 masks the PS5 dropped:** the Leonida garment test (2 Dec 2026) gave the owner's PS5 garments found by joaat
+  (`garment_s01_<model>_<colour>`); it dropped 934 of them after a load (`engine/garmentdrops.py`), 27 of them masks:
+  Lucia's `masksnovelty_fr1_046` (3 colours), `fr1_047` (3, the Creepy Woman Mask's model), `fr1_048` (3) and
+  `maskstactical_fr1_000` colour 4, `fr1_002`, `fr1_003`, `fr1_004` colour 3; Jason's `masksnovelty_mr1_012` (1),
+  `mr1_046` (3), `mr1_047` (4), `mr1_048` (3) and `maskstactical_mr1_000` colour 4, `mr1_002` (2). For
+  `masksnovelty_fr1_046`, `fr1_048`, `mr1_012` and the tactical `002`/`003` models they are the only item ids anywhere.
+  That test held them as owned wardrobe rows and wore them from the wardrobe, where masks come off anyway. They are now
+  try-on pieces (`tryonpieces.py` MASKS, `'dropped': True`, `tryonpieces.DROPPED_OK`): the Outfit editor writes them
+  with the outfit's "Allow pieces the game hasn't given" as `unwritten_garment`, where any other dropped garment stays
+  `garment_dropped`. Lucia's `046` and `048` are her models of Jason's werewolf (`b93f835c`) and rabbit (`04912531`)
+  masks: the same model number, the same kind of mesh (full head, face) and nearly the same vertex count (4,408 and
+  4,429; 1,653 and 1,624). What Jason's `012` and the tactical `002` and `003` models look like isn't known yet: they are
+  named by their model until the 3D export shows them.
+- **Other characters' masks:** the item table of GTA VI Explorer lists colour kits ('c' kits) of the player-body mask
+  models for other characters only (none in the item database, the catalogue, the drops or `equip.HIDES`): 96 kept,
+  one per model and colour (the table's colour word; its preset colour where it agrees with the word), a kit a story
+  character wears first. Ski masks (`wrapbalaclava` 1 hole, 3 holes and the large model 2; worn by Dre'Quan, Papa
+  Audacity, Burim, Erjon, Jasir, Bledar, Gabriel, Emilio Rayos and Andrea), neck gaiters (Thiago, Raul, Ricky Miller,
+  EJ), diving masks, Jason's hockey masks, spiked hockey mask, half respirators, a full respirator, tactical models 2 and
+  3, and his monster mask `a28d8da0` (`masksnovelty_mr1_050`, the model of Lucia's `1304977e`; joaat-checked
+  `garment_masksnovelty_mr1_050_002_001`, so that model has an item id after all). Left out: colours the catalogue
+  sells already (Surgical Mask light blue, Full and Half Respirator black), face bandanas (about 150 kits; not asked
+  for), helmets, armour and costumes.
+- **Counts:** 123 masks, 79 Jason (14 dropped, 65 other characters') and 44 Lucia (13 and 31). All in BASE, all under
+  Hats & masks > Masks in the picker (with the existing mask pieces; a balaclava or neck gaiter now counts as a mask
+  by its type word too), all refused on the other character. **Not tested in an outfit on a
+  PS5.**
+- **3D:** none has a model or picture yet. They export with the 1.54 gaps tool, which reads `tryonpieces.py`
+  (`SG_ENGINE=<this engine> python3 garm.py plan`, `run`, then `publish.sh` and `tools/thumbs3d/render.mjs --ids`);
+  until then they show as a tile with an icon.
+
 ## Still open
 
 - A way to add a piece like the black mask, the gloves or costume boots to the **wardrobe**, so that it can be worn with anything. The row alone isn't enough. Whether there is a list of allowed items anywhere
