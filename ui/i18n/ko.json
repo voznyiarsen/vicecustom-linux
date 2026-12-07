@@ -5947,5 +5947,21 @@
 "More standouts from the game’s data": "게임 데이터의 다른 스탠드아웃",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "게임의 다른 스탠드아웃 차량들로, 각각 게임이 조립하는 부품 목록 그대로(someasshole의 조사), 같은 방식으로 추적기 없이 이미 가진 차고의 빈자리에 추가합니다.",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "새 항목: 하드톱 Comet S2(nichtlegacy 데이터)와 ’{0} Elegy, Dubsta의 와이드바디 버전.",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "이 차 모델은 게임에 경찰 사양이 없어서 바꿀 수 없습니다."
+"That car’s model has no police spec in the game, so it can’t be put on one.": "이 차 모델은 게임에 경찰 사양이 없어서 바꿀 수 없습니다.",
+"Turned on for this outfit, because {0} can’t be given these pieces as wardrobe items:": "이 의상에서 켰습니다. {0}에게 이 아이템들을 옷장 아이템으로 줄 수 없기 때문입니다:",
+"Shared outfits like this one have been worn on a PS5, but the game may still hide the outfit or drop a piece when the save loads.": "이런 공유 의상은 PS5에서 착용된 적이 있지만, 세이브를 불러올 때 게임이 의상을 숨기거나 아이템을 뺄 수 있습니다.",
+"The code has flag {0}, a number from the sharer’s own outfit slot, so it goes in with 0.": "이 코드의 플래그는 {0}이며, 공유한 사람 자신의 의상 슬롯에서 온 숫자입니다. 그래서 여기서는 0으로 들어갑니다.",
+"Its name in the game ({0}) isn’t one this save uses, so it goes in named Outfit.": "게임 속 이름({0})은 이 세이브에서 쓰지 않는 이름이라 의상이라는 이름으로 들어갑니다.",
+"Worn in a way this save hasn’t shown for them yet:": "이 세이브에서 아직 보여 준 적 없는 방식으로 입은 아이템:",
+"To save it as it was shared, turn this on. It counts for all of {0}’s outfits.": "공유된 그대로 저장하려면 이것을 켜세요. {0}의 모든 의상에 적용됩니다.",
+"Allow it for this outfit": "이 의상에서 허용",
+"One piece may not show in the game, so the outfit can’t be saved with it yet. Take it off, or press Allow it for this outfit (experimental).": "게임에서 보이지 않을 수 있는 아이템이 있어 아직 이 의상을 저장할 수 없습니다. 벗기거나 이 의상에서 허용을 누르세요(실험적).",
+"One piece can’t be added to the wardrobe, and outfits mixed with pieces like that were hidden in the game. Take it off, or press Allow it for this outfit (experimental).": "옷장에 추가할 수 없는 아이템이 있고, 이런 아이템을 섞은 의상은 게임에서 숨겨졌습니다. 벗기거나 이 의상에서 허용을 누르세요(실험적).",
+"Press Take it off, or Allow it for this outfit to keep it. Allowed pieces are experimental: the game may hide the outfit or drop the piece.": "벗기기를 누르거나, 유지하려면 이 의상에서 허용을 누르세요. 허용한 아이템은 실험적입니다. 게임이 의상을 숨기거나 아이템을 뺄 수 있습니다.",
+"Take it off, put back the rest of the game outfit it comes with, or press Allow it for this outfit (experimental).": "벗기거나, 원래 게임 의상의 나머지를 다시 입히거나, 이 의상에서 허용을 누르세요(실험적).",
+"Allowed for this outfit. Pieces the game hasn’t given can now be saved in it (experimental).": "이 의상에서 허용했습니다. 이제 게임이 주지 않은 아이템을 이 의상에 저장할 수 있습니다(실험적).",
+"Allowed for this outfit. Press Save edits to this save again.": "이 의상에서 허용했습니다. 이 세이브에 수정 사항 저장을 다시 누르세요.",
+"The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "게임에 이 아이템의 옷장 아이템이 없어서 옷장에 추가할 수 없고 스토리로도 얻을 수 없습니다. {0}에만 들어 있습니다. 의상으로 입으세요. 의상 편집기에서 입어 보거나 저장된 의상에서 전체 룩을 입을 수 있습니다.",
+"The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "게임에 이 아이템의 옷장 아이템이 없어서 옷장에 추가할 수 없고 스토리로도 얻을 수 없습니다. 의상으로 입으세요. 의상 편집기에서 입어 볼 수 있습니다.",
+"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage는 이 아이템을 옷장에 추가하지 않습니다. 의상으로 입으세요. 의상 편집기에서 입어 볼 수 있습니다."
 }

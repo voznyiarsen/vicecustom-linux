@@ -5947,5 +5947,21 @@
 "More standouts from the game’s data": "ゲームデータのその他のスタンドアウト",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "ゲームのほかのスタンドアウト車。それぞれゲームが組み立てる部品リスト付きで（someasshole の調査より）、同じ方法でトラッカーなしで、すでに持っているガレージの空きスペースに追加します。",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "新機能：ハードトップの Comet S2（nichtlegacy のデータ）と、’{0} Elegy と Dubsta のワイドボディ版。",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "この車のモデルにはゲーム内に警察スペックがないため、切り替えできません。"
+"That car’s model has no police spec in the game, so it can’t be put on one.": "この車のモデルにはゲーム内に警察スペックがないため、切り替えできません。",
+"Turned on for this outfit, because {0} can’t be given these pieces as wardrobe items:": "この衣装でオンにしました。{0}にはこれらのアイテムをワードローブのアイテムとして与えられないためです:",
+"Shared outfits like this one have been worn on a PS5, but the game may still hide the outfit or drop a piece when the save loads.": "このような共有衣装はPS5で着用されていますが、セーブデータの読み込み時にゲームが衣装を非表示にしたり、アイテムを外したりすることはあります。",
+"The code has flag {0}, a number from the sharer’s own outfit slot, so it goes in with 0.": "このコードのフラグは{0}で、共有した人自身の衣装スロットの数値です。そのため、ここでは0で入ります。",
+"Its name in the game ({0}) isn’t one this save uses, so it goes in named Outfit.": "ゲーム内の名前（{0}）はこのセーブデータで使われていないため、名前は「衣装」で入ります。",
+"Worn in a way this save hasn’t shown for them yet:": "このセーブデータでまだ確認されていない着方をしているアイテム:",
+"To save it as it was shared, turn this on. It counts for all of {0}’s outfits.": "共有されたとおりに保存するにはオンにしてください。{0}のすべての衣装に適用されます。",
+"Allow it for this outfit": "この衣装で許可する",
+"One piece may not show in the game, so the outfit can’t be saved with it yet. Take it off, or press Allow it for this outfit (experimental).": "ゲームで表示されない可能性があるアイテムがあるため、まだこの衣装を保存できません。脱がせるか、「この衣装で許可する」を押してください（実験的）。",
+"One piece can’t be added to the wardrobe, and outfits mixed with pieces like that were hidden in the game. Take it off, or press Allow it for this outfit (experimental).": "ワードローブに追加できないアイテムがあり、こうしたアイテムを混ぜた衣装はゲームで非表示になりました。脱がせるか、「この衣装で許可する」を押してください（実験的）。",
+"Press Take it off, or Allow it for this outfit to keep it. Allowed pieces are experimental: the game may hide the outfit or drop the piece.": "「脱がせる」を押すか、残すには「この衣装で許可する」を押してください。許可したアイテムは実験的です。ゲームが衣装を非表示にしたり、アイテムを外したりする可能性があります。",
+"Take it off, put back the rest of the game outfit it comes with, or press Allow it for this outfit (experimental).": "脱がせるか、元のゲーム衣装の残りのアイテムを戻すか、「この衣装で許可する」を押してください（実験的）。",
+"Allowed for this outfit. Pieces the game hasn’t given can now be saved in it (experimental).": "この衣装で許可しました。ゲームが与えていないアイテムをこの衣装に保存できます（実験的）。",
+"Allowed for this outfit. Press Save edits to this save again.": "この衣装で許可しました。もう一度「このセーブデータに編集を保存」を押してください。",
+"The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "このアイテムにはゲーム内のワードローブアイテムがないため、ワードローブに追加できず、ストーリーでも入手できません。{0}にのみ含まれます。衣装として着てください。衣装エディターで試着するか、保存済みの衣装からルック全体を着られます。",
+"The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "このアイテムにはゲーム内のワードローブアイテムがないため、ワードローブに追加できず、ストーリーでも入手できません。衣装として着てください。衣装エディターで試着できます。",
+"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garageはこのアイテムをワードローブに追加しません。衣装として着てください。衣装エディターで試着できます。"
 }

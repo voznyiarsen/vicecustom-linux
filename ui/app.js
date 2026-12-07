@@ -6822,8 +6822,8 @@
   }
   // the friendly words for the engine's findings (oeErr keeps the exact reasons, shown under "Details")
   const oeSay = {not_compatible: 'One piece is made for the other character. Take it off to save.',
-    unverified_garment: 'One piece won’t show in the game, so the outfit can’t be saved with it. Take it off, or allow it under Advanced options (experimental).',
-    unowned_garment: 'One piece can’t be added to the wardrobe, and outfits mixed with pieces like that were hidden in the game. Take it off to save, or allow it under Advanced options (experimental).',
+    unverified_garment: 'One piece may not show in the game, so the outfit can’t be saved with it yet. Take it off, or press Allow it for this outfit (experimental).',
+    unowned_garment: 'One piece can’t be added to the wardrobe, and outfits mixed with pieces like that were hidden in the game. Take it off, or press Allow it for this outfit (experimental).',
     unwritten_garment: 'You allowed a piece the game hasn’t given this character. The game may hide the outfit or drop the piece.',
     untested_state: 'You allowed pieces with an untested way of wearing. The game may hide the outfit or show a piece differently.',
     garment_dropped: 'One piece was dropped by the game on a PS5. Take it off to save.',
@@ -6840,14 +6840,20 @@
   // friendly words above), how to fix it, and the button that does (Take it off; Open Advanced options)
   const OE_ADV = new Set(['unknown_state', 'unknown_label', 'unverified_flag', 'unnamed_outfit']);
   const OE_PIECE = new Set(['not_compatible', 'unverified_garment', 'unowned_garment', 'garment_dropped', 'hides_outfit', 'bad_state']);
+  // 1.54.0: a piece the outfit's own allow switch lets through (OE_ALLOW) gets the button that turns it on, as the words
+  // said to "allow it under Advanced options", which shows only with Experimental on, and players turned on Experimental
+  // and looked for the switch there (Discord, 7 Dec 2026)
+  const OE_ALLOW = new Set(['unverified_garment', 'unowned_garment']);
+  const oeAllowBtn = attrs => `<button type="button" class="btn small" ${attrs}>${ic('check-circle')}<span>Allow it for this outfit</span></button>`;
   function oeSaveProblem(code, piece, name) {
     const fix = OE_ADV.has(code) ? 'Press Open Advanced options and change it there.'
+      : OE_ALLOW.has(code) && piece ? 'Press Take it off, or Allow it for this outfit to keep it. Allowed pieces are experimental: the game may hide the outfit or drop the piece.'
       : OE_PIECE.has(code) ? (piece ? 'Press Take it off, or change it under What you’re wearing, where the piece says what is wrong.' : 'Take off the piece marked in yellow under What you’re wearing.')
       : code === 'slot_clash' ? 'Take off one of the two pieces under What you’re wearing.'
       : code === 'too_many_kits' ? 'Take off some pieces.'
       : code === 'slot_worn' ? 'Pick another outfit in step 2.' : '';
     const acts = OE_ADV.has(code) ? `<button type="button" class="btn small" data-act="w3e-adv-open">${ic('wrench')}<span>Open Advanced options</span></button>`
-      : OE_PIECE.has(code) && piece ? `<button type="button" class="btn small" data-act="oe-remove" data-id="${esc(piece)}">${ic('minus')}<span>Take it off</span></button>` : '';
+      : OE_PIECE.has(code) && piece ? `<button type="button" class="btn small" data-act="oe-remove" data-id="${esc(piece)}">${ic('minus')}<span>Take it off</span></button>${OE_ALLOW.has(code) ? oeAllowBtn('data-act="oe-allow-on"') : ''}` : '';
     const says = code === 'unverified_garment' && tryOnOf(piece) ? `${esc(T(tryOnLine(piece)))} ${esc(T(tryOnHow()))}` : esc(oeSays(code));
     return wd3Problem({title: 'This outfit can’t be saved yet', what: (piece ? `<strong data-no-i18n>${esc(name(piece))}</strong>: ` : '') + says, fix: esc(fix), acts});
   }
@@ -6869,11 +6875,11 @@
     if (g) { try { gname = w3eNice(w3dName(g, at.who), at.who, g); } catch { /* the catalogue isn't read yet */ } gname ||= '0x' + g.toUpperCase(); }
     const where = i >= 0 ? `${whoName(at.who)}’s Outfit ${i + 1} can’t be saved yet.` : `${whoName(at.who)}’s edited outfit can’t be saved yet.`;
     const why = code === 'unowned_garment' ? [`${whoName(at.who)} doesn’t own this piece and it can’t be added to the wardrobe: it only comes with one of the game’s own outfits.`,
-      'Take it off, or put back the rest of the game outfit it comes with.'] : code === 'unverified_garment' && g && tryOnOf(g) ? [tryOnLine(g), tryOnHow()] : [oeSays(code)];
+      'Take it off, put back the rest of the game outfit it comes with, or press Allow it for this outfit (experimental).'] : code === 'unverified_garment' && g && tryOnOf(g) ? [tryOnLine(g), tryOnHow()] : [oeSays(code)];
     return `<span>${esc(where)}</span>${gname ? `<br><strong data-no-i18n>${esc(gname)}</strong>:` : ''} ${why.map(x => `<span>${esc(x)}</span>`).join(' ')}`;
   }
-  const oeErrFix = e => { const at = oeErrWhere(e);
-    return at ? `<div class="row"><button class="btn small primary" data-act="oe-goto" data-who="${at.who}" data-slot="${at.slot}" data-file="${esc(e.slot || S.slot || '')}">${ic('shirt', 1)}Open this outfit in the Outfit editor</button></div>` : ''; };
+  const oeErrFix = e => { const at = oeErrWhere(e), code = String(e?.code || '').replace(/^save_/, ''), where = at ? `data-who="${at.who}" data-slot="${at.slot}" data-file="${esc(e.slot || S.slot || '')}"` : '';
+    return at ? `<div class="row"><button class="btn small primary" data-act="oe-goto" ${where}>${ic('shirt', 1)}Open this outfit in the Outfit editor</button>${OE_ALLOW.has(code) ? oeAllowBtn(`data-act="oe-allow-goto" ${where}`) : ''}</div>` : ''; };
   // before Save edits sends a save with Outfit editor changes: the editor's check, now, so an outfit it would refuse
   // stops the save here with its words and the way to it, never late with a code (1.52.0). true: nothing stops it
   async function oeGate(file) {
@@ -7130,6 +7136,12 @@
       return;
     }
     else if (a === 'oe-add') { await oeAddHash(s, who, sel, b.dataset.id); return; }
+    else if (a === 'oe-allow-on') {                           // a refused piece's Allow it for this outfit (OE_ALLOW)
+      if (!t?.kits.length) return;
+      oeSet(s.file, who, sel, {...t, allowUnwritten: true}); wdRender(true);
+      toast(T('Allowed for this outfit. Pieces the game hasn’t given can now be saved in it (experimental).'), 'ok', {act: 'oe-undo', label: T('Undo')});
+      return;
+    }
     else if (a === 'oe-complete') {                           // the rest of the game outfit a costume piece comes with
       const miss = oeRest(c, b.dataset.id, t.kits.map(k => k[0])) || [];
       if (!miss.length) return;
@@ -7192,7 +7204,13 @@
   // what the editor's check says, in 3D where the models are), and put into the slot the player picks through the
   // editor's own path (oeSet): its check, its refusals and its allow switches, and Save outfit, as for an outfit built
   // by hand. Pieces the save doesn't own that the wardrobe can take are added when it saves, as the editor does.
-  const OSH = {file: '', open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, reading: null, src: ''};
+  // 1.54.0 (Discord, 7 Dec 2026: Pxrp's codes in #pxrps-creations "don't work"): every one of them holds costume pieces
+  // the importing character can't be given, which only go in with the outfit's "Allow pieces the game hasn't given"
+  // switch, shown only with Experimental on. So the import turns that switch on for the outfit when its pieces need it
+  // (autoAllow: those pieces, said by name; allowSet: the player set it, never changed again), fits the code's flag and
+  // name to the slot (SGOutfitShare.fit: the sharer's own slot's values, which the check refuses here), and offers the
+  // "untested ways of wearing" switch right there for pieces worn in a way this save hasn't shown.
+  const OSH = {file: '', open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, allowSet: false, autoAllow: null, check: null, checking: false, reading: null, src: ''};
   const oshErr = {share_empty: 'Paste a code first, or open an outfit file.',
     share_too_long: 'That is too long to be an outfit code. Outfit codes are under 1,000 characters.',
     share_not_code: 'That isn’t an outfit code. Outfit codes start with SG1-L- (Lucia) or SG1-J- (Jason).',
@@ -7202,7 +7220,7 @@
     share_bad_file: 'That file isn’t a valid Save Garage outfit file, so it wasn’t read.',
     share_too_big: 'That file is too big for an outfit file (more than 50 outfits, or over 256 KB).'};
   const oshSays = code => oshErr[code] || oeErr[code] || 'Couldn’t read that outfit.';
-  function oshReset(file) { Object.assign(OSH, {file, open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, check: null, checking: false, reading: null, src: ''}); }
+  function oshReset(file) { Object.assign(OSH, {file, open: false, text: '', err: null, detail: '', list: null, pick: 0, who: '', slot: '', allow: false, allowSet: false, autoAllow: null, check: null, checking: false, reading: null, src: ''}); }
   // a piece's name for the file (display only: the importing page uses its own names)
   const oshPieceName = (who, id) => { try { return w3eNice(w3dName(id, who), who, id) || null; } catch { return null; } };
   const oshOutfit = (who, t, name) => ({character: who, label: t.label, flag: t.flag || 0, kits: t.kits.map(k => [k[0], k[1]]), name: name || '',
@@ -7254,7 +7272,12 @@
   // the slots a shared outfit may go into: listed, and not the one being worn (the editor never rewrites that one)
   const oshSlots = c => c.slots.filter(sl => sl.listed !== false && !sl.unknown && sl.slot !== c.current?.slot);   // never a slot Save Garage doesn't know (outfits.py UNKNOWN SLOTS)
   const oshPicked = () => OSH.list?.[OSH.pick] || null;
-  const oshTarget = o => ({kits: o.kits.map(k => [k[0], k[1]]), label: o.label, flag: o.flag, ...(OSH.allow && o.kits.length ? {allowUnwritten: true} : {})});
+  // the outfit as it goes into that slot: its flag and name fitted (SGOutfitShare.fit), the allow switch when on
+  const oshFit = (o, c, slot) => window.SGOutfitShare.fit(o, (c?.labels || []).map(l => l.hash), c?.slots.find(x => x.slot === slot)?.flag || 0);
+  const oshTarget = (o, c, slot) => { const [x] = oshFit(o, c, slot);
+    return {kits: x.kits.map(k => [k[0], k[1]]), label: x.label, flag: x.flag, ...(OSH.allow && x.kits.length ? {allowUnwritten: true} : {})}; };
+  // the pieces that go in only with the outfit's allow switch (the check's pieces, the switch off)
+  const oshNeedsAllow = (r, who, slot) => Object.entries(r?.pieces?.[who]?.[slot] || {}).filter(([, ps]) => ps.includes('unowned_garment') || ps.includes('unverified_garment')).map(([id]) => id);
   // the editor's check of the picked outfit in the chosen slot (or the first it may go into, for the pieces' status)
   async function oshCheck(file, who) {
     const o = oshPicked(), c = oeChar(file, who);
@@ -7262,12 +7285,14 @@
     const slot = OSH.slot || oshSlots(c)[0]?.slot;
     if (!slot) { OSH.check = null; return; }
     const dr = draftOf(file).outfitEditor?.[who] || {};
-    const edit = {[who]: {slots: {[slot]: oshTarget(o)}, ...(dr.acknowledgeUnverified ? {acknowledgeUnverified: true} : {}), ...(dr.allowUntested ? {allowUntested: true} : {})}};
+    const edit = {[who]: {slots: {[slot]: oshTarget(o, c, slot)}, ...(dr.acknowledgeUnverified ? {acknowledgeUnverified: true} : {}), ...(dr.allowUntested ? {allowUntested: true} : {})}};
     const sent = JSON.stringify(edit);
     OSH.checking = sent;
     let r;
     try { r = await api('/api/outfit-editor/check', {file, edit}); } catch (e) { r = {refused: e.code || 'request_failed'}; }
     if (OSH.checking !== sent) return;                       // changed meanwhile: that check counts
+    const need = OSH.allow || OSH.allowSet ? [] : oshNeedsAllow(r, who, slot);
+    if (need.length) { OSH.allow = true; OSH.autoAllow = need; OSH.checking = false; return oshCheck(file, who); }   // on for this outfit, then checked again
     OSH.check = {...r, slot}; OSH.checking = false;
     if (S.tab === 'wardrobe' && slotOf(S.slot)?.file === file) w3eKeepFocus(() => wdRender(true));
   }
@@ -7275,7 +7300,7 @@
   async function oshRead(file, who, kind, text, reading = Symbol()) {
     OSH.reading = reading;
     const SH = window.SGOutfitShare;
-    Object.assign(OSH, {err: null, detail: '', list: null, pick: 0, slot: '', allow: false, check: null, checking: false, src: kind});
+    Object.assign(OSH, {err: null, detail: '', list: null, pick: 0, slot: '', allow: false, allowSet: false, autoAllow: null, check: null, checking: false, src: kind});
     try { kind === 'code' ? SH.decode(text) : SH.parseFile(text); }
     catch (e) { OSH.err = e.code || 'share_bad_file'; OSH.detail = e.detail || ''; wdRender(true); $('#osh-msg')?.focus({preventScroll: true}); return; }
     let r;
@@ -7321,7 +7346,8 @@
         const sts = o.kits.map(([id]) => w3ePieceSt(pcs?.[id], w3eStatus(c, who, id, ids, OSH.allow), ack));
         const rows = o.kits.map(([id], i) => `<li class="w3e-wear${['no', 'untested'].includes(sts[i].k) ? ' is-warn' : ''}"${w3dReady(who) ? ` data-w3d-row="${esc(id)}"` : ''}><span class="w3e-wpic">${w3ePic(who, id, 'w3e-limg')}</span>
             <span class="w3e-ltxt"><span class="w3e-lnm" data-no-i18n>${esc(nm(id))}</span><span class="w3e-lsub">${esc(T(w3eKindName(who, id)))} <span class="fig" data-no-i18n>0x${esc(id.toUpperCase())}</span></span>${w3eChip(sts[i], who)}</span></li>`).join('');
-        const lab = c.labels.find(l => l.hash === o.label)?.name || (o.label === 'cbe62f7c' ? 'Outfit' : null);
+        const [fo, fits] = oshFit(o, c, OSH.slot || slot || oshSlots(c)[0]?.slot);
+        const lab = c.labels.find(l => l.hash === fo.label)?.name || (fo.label === 'cbe62f7c' ? 'Outfit' : null);
         const opts = oshSlots(c).map(sl => { const n = c.slots.indexOf(sl) + 1, now = oeNow(s.file, who, c, sl.slot), held = oeSlotLabel(c, sl, s.file, who).name;
           const txt = oeFree(s.file, who, c, sl) ? T(`Outfit ${n} (empty)`) : `${T(`Outfit ${n}`)}: ${held || T('Outfit')} (${T('replaced')})`;
           return `<option value="${sl.slot}" ${OSH.slot === sl.slot ? 'selected' : ''}${now && !oeFree(s.file, who, c, sl) ? ' data-taken="1"' : ''}>${esc(txt)}</option>`; }).join('');
@@ -7331,16 +7357,30 @@
           : block.length ? `<p class="w3e-save-bad">${ic('sign-caution')}<span>${/^[0-9a-f]{8}$/.test(ch.detail || '') ? `<strong data-no-i18n>${esc(nm(ch.detail))}</strong> ` : ''}${esc(oeSays(block[0]))}</span></p>
               <p class="w3e-fine">${esc(T('You can still put it in, then change it in the Outfit editor. Save edits to this save stays off until the check passes.'))}</p>`
           : `<p>${ic('check-circle')}<span>${esc(T('This outfit passes the Outfit editor’s check.'))}</span></p>`;
+        const auto = OSH.allow && OSH.autoAllow?.length ? OSH.autoAllow : null;
         const allowSw = wdExp() || OSH.allow ? `<label class="toggle exp-switch"><input type="checkbox" role="switch" data-osh="allow" ${OSH.allow ? 'checked' : ''}><span class="track" aria-hidden="true"></span> <span>Allow pieces the game hasn’t given ${esc(whoName(who))} (this outfit only)</span>${expMark()}</label>
+            ${auto ? `<p class="w3e-fine osh-auto"><span>${esc(T(`Turned on for this outfit, because ${whoName(who)} can’t be given these pieces as wardrobe items:`))}</span> <strong data-no-i18n>${esc(auto.map(nm).join(', '))}</strong>.
+              <span>${esc(T('Shared outfits like this one have been worn on a PS5, but the game may still hide the outfit or drop a piece when the save loads.'))}</span></p>` : ''}
             <p class="w3e-fine">The game may hide the whole outfit, or drop the piece when the save loads. Pieces a PS5 showed hiding an outfit, and the other character’s clothes, stay refused.</p>` : '';
+        // the code's flag and name, fitted to this slot (SGOutfitShare.fit)
+        const fitNotes = fits.map(n => `<p class="w3e-fine">${esc(n.what === 'flag'
+          ? T(`The code has flag ${nf.format(n.from)}, a number from the sharer’s own outfit slot, so it goes in with 0.`)
+          : T(`Its name in the game (0x${n.from.toUpperCase()}) isn’t one this save uses, so it goes in named Outfit.`))}</p>`).join('');
+        // pieces worn in a way this save hasn't shown: the character's switch that lets them through, right here
+        const odd = ch && !ack ? o.kits.map(k => k[0]).filter(id => (pcs?.[id] || []).includes('unknown_state')) : [];
+        const oddLab = ch && !ack && Object.values(ch.problems?.[who] || {}).flat().includes('unknown_label');
+        const ackSw = odd.length || oddLab ? `<div class="w3e-note"><div>${odd.length ? `<p><span>${esc(T('Worn in a way this save hasn’t shown for them yet:'))}</span> <strong data-no-i18n>${esc(odd.map(nm).join(', '))}</strong>.</p>` : ''}
+            <p class="w3e-fine">${esc(T(`To save it as it was shared, turn this on. It counts for all of ${whoName(who)}’s outfits.`))}</p>
+            <label class="toggle exp-switch"><input type="checkbox" role="switch" data-osh="ack"><span class="track" aria-hidden="true"></span> <span>Also save untested ways of wearing a piece and untested names</span>${expMark()}</label></div></div>` : '';
         const stage = w3dReady(who) ? w3eStage(who, `osh:${who}`, ids, o.name || lab || 'Outfit', '') : '';
         prev = `${many}<div class="osh-prev" id="osh-msg" tabindex="-1" aria-labelledby="osh-prev-h">
           <h5 id="osh-prev-h">${esc(T('Preview'))}: <span data-no-i18n>${esc(o.name || lab || 'Outfit')}</span></h5>
-          <p class="w3e-fine osh-facts"><span>${esc(o.kits.length === 1 ? '1 piece' : `${nf.format(o.kits.length)} pieces`)}</span> <span aria-hidden="true">·</span> <span>Name in the game:</span> <span data-no-i18n>${esc(lab || '0x' + o.label.toUpperCase())}</span>${o.flag ? ` <span aria-hidden="true">·</span> <span>Flag</span> <span data-no-i18n>${nf.format(o.flag)}</span>` : ''}</p>
+          <p class="w3e-fine osh-facts"><span>${esc(o.kits.length === 1 ? '1 piece' : `${nf.format(o.kits.length)} pieces`)}</span> <span aria-hidden="true">·</span> <span>Name in the game:</span> <span data-no-i18n>${esc(lab || '0x' + fo.label.toUpperCase())}</span>${fo.flag ? ` <span aria-hidden="true">·</span> <span>Flag</span> <span data-no-i18n>${nf.format(fo.flag)}</span>` : ''}</p>
           <div class="osh-grid">${stage}<section class="w3e-wearing"><ul class="w3e-list">${rows}</ul></section></div>
           ${adds ? `<p class="w3e-fine">${esc(adds === 1 ? `1 piece isn’t in ${whoName(who)}’s wardrobe yet. Saving adds it, as the Outfit editor does.` : `${nf.format(adds)} pieces aren’t in ${whoName(who)}’s wardrobe yet. Saving adds them, as the Outfit editor does.`)}</p>` : ''}
+          ${fitNotes}
           <div class="w3e-save${block?.length ? ' is-bad' : ''}"><div class="w3e-save-txt" role="status" aria-live="polite">${verdict}</div></div>
-          ${allowSw}
+          ${allowSw}${ackSw}
           <div class="row osh-put"><label class="ga-sel"><span>Put it in</span><select data-osh="slot"><option value="">${esc(T('Choose an outfit'))}</option>${opts}</select></label>
             <button type="button" class="btn primary" data-act="osh-put" ${OSH.slot ? '' : 'disabled'}>${ic('plus')}<span>Put it in this outfit</span></button></div>
           <p class="w3e-fine">Nothing is saved yet: it goes into the Outfit editor, where Save edits to this save writes it after the same check as any outfit.</p></div>`;
@@ -7380,7 +7420,7 @@
       const o = oshPicked(), c = oeChar(s.file, who);
       if (!o || !c || o.character !== who || !OSH.slot) return;
       const n = c.slots.findIndex(sl => sl.slot === OSH.slot) + 1;
-      oeSet(s.file, who, OSH.slot, oshTarget(o));
+      oeSet(s.file, who, OSH.slot, oshTarget(o, c, OSH.slot));
       (OE.sel[s.file] ||= {})[who] = OSH.slot;
       oshReset(s.file);
       wdRender(true);
@@ -7403,9 +7443,10 @@
       await oshRead(s.file, who, 'file', text, reading);
       return;
     }
-    if (k === 'pick') { OSH.pick = Number(el.value) || 0; OSH.check = null; }
+    if (k === 'pick') Object.assign(OSH, {pick: Number(el.value) || 0, check: null, allow: false, allowSet: false, autoAllow: null});
     else if (k === 'slot') OSH.slot = el.value;
-    else if (k === 'allow') OSH.allow = el.checked;
+    else if (k === 'allow') { OSH.allow = el.checked; OSH.allowSet = true; if (!el.checked) OSH.autoAllow = null; }
+    else if (k === 'ack') { oeDraft(s.file, who).acknowledgeUnverified = el.checked; delete OE.check[s.file]; }
     else return;
     oshCheck(s.file, who);
     wdRender(true);
@@ -15566,9 +15607,14 @@
       if (confirm(T('Put the original saves back? Every edit you saved here is undone. You still need to send the save to the PS5 afterwards.'))) act('/api/restore', {selectionId: S.state.selectionId}, () => { S.drafts = {}; });
       return;
     }
-    if (a === 'oe-goto') {                     // from a refused save: that outfit, open in the Outfit editor (1.52.0)
+    if (a === 'oe-goto' || a === 'oe-allow-goto') {   // from a refused save: that outfit, open in the Outfit editor (1.52.0), its allow switch on (1.54.0)
       const file = b.dataset.file && slotOf(b.dataset.file) ? b.dataset.file : S.slot, who = b.dataset.who;
       if (!file || !['lucia', 'jason'].includes(who)) return;
+      if (a === 'oe-allow-goto') {
+        const c = oeChar(file, who), t = c && /^[0-9a-f]{8}$/.test(b.dataset.slot || '') ? oeNow(file, who, c, b.dataset.slot) : null;
+        if (t?.kits?.length) { oeSet(file, who, b.dataset.slot, {...t, allowUnwritten: true});
+          toast(T('Allowed for this outfit. Press Save edits to this save again.'), 'ok'); }
+      }
       S.slot = file; (OE.sel[file] ||= {})[who] = b.dataset.slot;
       S.wd.who = who; S.wd.sub = 'editor'; S.tab = 'wardrobe'; S.localError = null;
       S.mainKey = ''; renderMain(); renderPending(); renderJob();
