@@ -54,6 +54,13 @@ WHAT IT CHANGES ({'add': [{'owner', 'item'}], 'remove': [{'owner', 'item'}]}; ow
     an old "Add everything" left without a kit).
   remove: the tattoo's rows (items._drop_edit: every kept token stays the bytes the game wrote) and its kit in every
     record of the character that holds it; when the flagged row goes, the last tattoo row left takes the flag.
+    Taking one off isn't limited to the character's own parlours (after 1.54.0, tatfix-155): any tattoo the character
+    has can go, the other character's (an old "Add everything" gave Jason Lucia's catalogue tattoos), a catalogue
+    tattoo, or an item no table knows that sits at slotid_tattoo in the character's inventory; a kit is only ever
+    taken out for a tattoo (one in either pool, a catalogue tattoo, or one of those rows), so no garment kit goes.
+    items.remove (the Remove button under Tools & hair) takes its catalogue tattoos out through here, rows and kits
+    together: 1.54.0 took out the row only, and a kit the game had written kept the tattoo on the character
+    (ririlicious.png, Discord, 7 Dec 2026: "i tried the remove button in the editor but nothing happens").
   Read back: the inventory is checked value for value against the expected one (items._verify, items._drop_verify),
     PlayerAppearance must parse to the old one plus or minus exactly the planned kits, every other section is the
     same, and read() must show each tattoo owned and worn (added) or neither (removed), or nothing is written.
@@ -120,6 +127,14 @@ def label(o):
     """'Name (Style)' of an OFFER entry, for logs and refusals."""
     n = o['name'] or 'Tattoo with no name %s' % o['id']
     return '%s (%s)' % (n, o['style']) if o['style'] else n
+
+
+def label_of(h):
+    """label() of any tattoo id: an OFFER entry's, else the catalogue's or the game's name, else its hash."""
+    o = OFFER.get(h)
+    if o is not None:
+        return label(o)
+    return items._shop_name(h) or 'Tattoo 0x%08X' % h
 
 
 # ---------------------------------------------------------------- the inventory
@@ -224,8 +239,9 @@ def offer():
 
 def read(b):
     """{'feature', 'risk', 'offer': [OFFER entries], 'characters': {who: {'problem', 'detail', 'have': {id: {'owned',
-    'worn', 'flag'}}, 'other': [ids of tattoos the character has that aren't hers or his to buy], 'looks': [the records
-    a new tattoo goes into]}}, 'problem', 'detail'}. Read only. 'worn': the kit is in the base look."""
+    'worn', 'flag'}}, 'other': [ids of tattoos the character has that aren't hers or his to buy], 'otherHave': {id:
+    {'owned', 'worn', 'flag', 'name'}} of those (they can only be taken off), 'looks': [the records a new tattoo goes
+    into]}}, 'problem', 'detail'}. Read only. 'worn': the kit is in the base look."""
     out = {'feature': FEATURE, 'risk': 'experimental', 'offer': offer(), 'characters': {}, 'problem': None, 'detail': None}
     try:
         s = fl.Save(b)
@@ -238,7 +254,7 @@ def read(b):
         out['problem'], out['detail'] = 'tattoo_layout', repr(e)[:200]
         return out
     for who in WHO:
-        c = out['characters'][who] = {'problem': None, 'detail': None, 'have': {}, 'other': [], 'looks': []}
+        c = out['characters'][who] = {'problem': None, 'detail': None, 'have': {}, 'other': [], 'otherHave': {}, 'looks': []}
         try:
             ch = _character(invs, lt, who)
         except fl.FeatureError as e:
@@ -255,10 +271,12 @@ def read(b):
         ids = {r['item'] for r in ch['rows']} | {h for h in kitted if h in OFFER or _is_tattoo(h)}
         for h in sorted(ids):
             o = OFFER.get(h)
+            hv = {'owned': any(r['item'] == h for r in ch['rows']), 'worn': h in base, 'flag': h in flagged}
             if o is None or o['who'] != who:
                 c['other'].append('%08x' % h)
+                c['otherHave']['%08x' % h] = dict(hv, name=label_of(h) if o is not None or items._shop_name(h) else None)
                 continue
-            c['have']['%08x' % h] = {'owned': any(r['item'] == h for r in ch['rows']), 'worn': h in base, 'flag': h in flagged}
+            c['have']['%08x' % h] = hv
         c['looks'] = ['%08x' % k for k in ch['follow']]
     return out
 
@@ -276,6 +294,8 @@ def _pick(e, verb):
     h = items._hex(e['item'])
     who = e['owner']
     o = OFFER.get(h)
+    if verb == 'taken off' and h != 0x82b672d2:       # any tattoo the character has: _remove checks it is one
+        return who, h
     if o is None:
         if h in (0x82b672d2,):
             raise fl.FeatureError('not_offered', "0x82B672D2 is the text label of the Wreath, not a tattoo: pick one of its "
@@ -385,6 +405,9 @@ def _remove(b, removes, only=None):
             continue
         ch = _character(invs, lt, who)
         st, rows = ch['st'], ch['rows']
+        for h in want:                                # a kit is only taken out for a tattoo, never for a garment
+            if not _is_tattoo(h) and not any(r['item'] == h for r in rows):
+                raise fl.FeatureError('not_offered', "0x%08X isn't a tattoo %s has, so it isn't taken off" % (h, NAME[who]))
         drop = [r for r in rows if r['item'] in want]
         for k, (_, kits) in ch['recs'].items():
             if only is not None and k not in only:
@@ -405,12 +428,11 @@ def _remove(b, removes, only=None):
             setf = _flag_plan(st, left, left[-1]['pos']) if was and left else {}
             plans[who] = (sorted(r['pos'] for r in drop), setf)
         for h in want:
-            o = OFFER[h]
             row = any(r['item'] == h for r in drop)
             looks = ['%08x' % k for (w, k), pos in kit_drops.items() if w == who and any(ch['recs'][k][1][i][0] == h for i in pos)]
             if row or looks:
-                log.append({'what': 'items', 'step': FEATURE, 'label': 'Tattoo taken off (%s): %s' % (NAME[who], label(o)),
-                            'from': 1, 'to': 0, 'character': who, 'item': o['id'], 'row': row, 'looks': looks,
+                log.append({'what': 'items', 'step': FEATURE, 'label': 'Tattoo taken off (%s): %s' % (NAME[who], label_of(h)),
+                            'from': 1, 'to': 0, 'character': who, 'item': '%08x' % h, 'row': row, 'looks': looks,
                             'way': 'experimental', 'experimental': True})
     if not log:
         return b, []
@@ -642,7 +664,7 @@ def apply(b, choice):
             c = after['characters'][who]
             if c['problem']:
                 raise fl.FeatureError('verify_failed')
-            hv = c['have'].get('%08x' % h, {'owned': False, 'worn': False})
+            hv = c['have'].get('%08x' % h) or c['otherHave'].get('%08x' % h) or {'owned': False, 'worn': False}
             if hv['owned'] != want or hv['worn'] != want:
                 raise fl.FeatureError('verify_failed')
     log[0]['bytes'] = len(out) - len(b)

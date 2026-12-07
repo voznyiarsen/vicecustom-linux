@@ -1488,6 +1488,7 @@ button.w3e-wpic { cursor: pointer; }
 .tt-sws { display: flex; gap: .5rem .9rem; }
 .wd-tag--game { color: var(--sg-text-1); }
 @media (max-width: 40rem) { .tt-list li.tt-row { grid-template-columns: minmax(0, 1fr); } .tt-list .tags { justify-content: flex-start; } }
+.tt-other-head { margin: var(--sg-space-4) 0 .3rem; }
 .wd-foot { margin-top: var(--sg-space-6); padding-top: var(--sg-space-5); border-top: 1px solid var(--sg-line-1); display: grid; gap: var(--sg-space-2); }
 .wd-legend { margin: var(--sg-space-5) 0 0; display: grid; gap: .45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .wd-legend div { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }

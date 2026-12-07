@@ -6394,5 +6394,12 @@
 "{0} of its parts can’t be fitted: this car has no such slot": "Не ставится деталей: {0}. У этой машины нет такого слота",
 "A part from another car": "Деталь с другой машины",
 "from another car": "с другой машины",
-"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "Деталь с другой машины предназначена для слота, которого у этой машины нет, поэтому ничего не записано. Выберите деталь с пометкой Подходит или Может не отображаться."
+"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "Деталь с другой машины предназначена для слота, которого у этой машины нет, поэтому ничего не записано. Выберите деталь с пометкой Подходит или Может не отображаться.",
+"A tattoo now comes out together with the part of each look that wears it, so it doesn’t stay on once its row is gone.": "Теперь татуировка удаляется вместе с частью каждого образа, где она надета, поэтому она не остаётся, когда её строки уже нет.",
+"{0} of these tattoos are still worn with no row left: an earlier Remove took the row and left the part the game wears.": "{0} из этих татуировок всё ещё надеты без строки: прежнее «Удалить» убрало строку и оставило часть, которую надевает игра.",
+"{0} more aren’t from Lucia’s parlours: they are listed at the end, and can only be taken off.": "Ещё {0} не из салонов Лусии: они в конце списка, и их можно только удалить.",
+"{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "Ещё {0} не из салонов Джейсона: они в конце списка, и их можно только удалить.",
+"Not from Lucia’s parlours": "Не из салонов Лусии",
+"Not from Jason’s parlours": "Не из салонов Джейсона",
+"Can only be taken off": "Можно только удалить"
 }

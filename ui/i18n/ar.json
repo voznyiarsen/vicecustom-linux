@@ -6394,5 +6394,12 @@
 "{0} of its parts can’t be fitted: this car has no such slot": "لا يمكن تركيب {0} من قطعها: ليس لهذه السيارة هذه الخانة",
 "A part from another car": "قطعة من سيارة أخرى",
 "from another car": "من سيارة أخرى",
-"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "قطعة من سيارة أخرى مخصصة لخانة ليست في هذه السيارة، لذا لم يُكتب شيء. اختر قطعة عليها تناسب أو قد لا تظهر."
+"A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.": "قطعة من سيارة أخرى مخصصة لخانة ليست في هذه السيارة، لذا لم يُكتب شيء. اختر قطعة عليها تناسب أو قد لا تظهر.",
+"A tattoo now comes out together with the part of each look that wears it, so it doesn’t stay on once its row is gone.": "يُزال الوشم الآن مع الجزء الذي يرتديه في كل مظهر، حتى لا يبقى بعد إزالة صفه.",
+"{0} of these tattoos are still worn with no row left: an earlier Remove took the row and left the part the game wears.": "{0} من هذه الوشوم ما زالت مرتداة بلا صف: إزالة سابقة أخرجت الصف وتركت الجزء الذي ترتديه اللعبة.",
+"{0} more aren’t from Lucia’s parlours: they are listed at the end, and can only be taken off.": "{0} أخرى ليست من محلات لوسيا: تظهر في آخر القائمة ولا يمكن إلا إزالتها.",
+"{0} more aren’t from Jason’s parlours: they are listed at the end, and can only be taken off.": "{0} أخرى ليست من محلات جيسون: تظهر في آخر القائمة ولا يمكن إلا إزالتها.",
+"Not from Lucia’s parlours": "ليست من محلات لوسيا",
+"Not from Jason’s parlours": "ليست من محلات جيسون",
+"Can only be taken off": "يمكن إزالته فقط"
 }

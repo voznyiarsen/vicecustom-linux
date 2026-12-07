@@ -120,9 +120,11 @@ class Choice(unittest.TestCase):
         self.assertEqual(detail(f), "Significant Other is one of Jason's tattoos: Lucia's tattoo parlours don't sell it, so it isn't added")
         f = lambda: TT._choice({'add': [{'owner': 'lucia', 'item': COLORED}]})
         self.assertIn("Wreath (Colored) is one of Jason's tattoos", detail(f))
-        f = lambda: TT._choice({'remove': [{'owner': 'jason', 'item': SO_LUCIA}]})
+        # taking one off isn't limited to the character's own pool (tatfix-155: an old "Add everything" gave Jason
+        # Lucia's tattoos); _remove only takes out a tattoo the character has (tests/test_tatfix_155.py)
+        self.assertEqual(TT._choice({'remove': [{'owner': 'jason', 'item': SO_LUCIA}]}), ([], [('jason', 0x2d1479a3)]))
+        f = lambda: TT._choice({'remove': [{'owner': 'jason', 'item': LABEL}]})
         self.assertEqual(code(f), 'not_offered')
-        self.assertTrue(detail(f).endswith("so it isn't taken off"))
 
     def test_not_a_tattoo(self):
         self.assertEqual(code(lambda: TT._choice({'add': [{'owner': 'jason', 'item': '12345678'}]})), 'not_offered')
