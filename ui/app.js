@@ -3115,6 +3115,10 @@
       api('/api/drafts?keys=' + ask.map(x => x.draftKey).join(',')).then(r => r?.drafts || {}, () => ({})).then(server => {
         const local = dkLocal();
         for (const x of ask) {
+          if (!(S.state?.slots || []).some(s => s.draftKey === x.draftKey)) {
+            delete DK.asked[x.draftKey];
+            continue;
+          }
           DK.asked[x.draftKey] = true;
           const saved = server[x.draftKey];
           const browser = local[x.draftKey]?.key === x.draftKey ? local[x.draftKey] : null;
