@@ -8071,13 +8071,13 @@
   // the picks: cars to add (add), properties to give (give), plate and upgrade edits on parked cars by record id
   const GA_UP_LABELS = {turbo: 'Turbo', transmission: 'Transmission', nitrous: 'Nitrous'};
   const GA_UP_DETAIL = {turbo: 'Forced induction for stronger acceleration', transmission: 'Upgraded gearbox for quicker shifts', nitrous: 'Nitrous oxide boost system'};
-  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.sirens ||= {}; g.owners ||= {}; g.shared ||= {}; return g; };
+  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, moves: [], exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.sirens ||= {}; g.owners ||= {}; g.shared ||= {}; g.moves ||= []; return g; };
   const gaUpCount = u => Object.values(u || {}).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0);
   // a roof light bar pick (garage.py LIGHTS AND SIREN): {bar: 8 hex digits, or null for none}; a character (OWNERS)
   const gaSirenOk = x => x && typeof x === 'object' && !Array.isArray(x) && 'bar' in x && (x.bar === null || x.bar === '' || /^[0-9a-f]{8}$/.test(String(x.bar))) ? {bar: x.bar ? String(x.bar).toLowerCase() : null} : null;
   const gaOwnerOk = x => x === 'jason' || x === 'lucia' ? x : '';
   const gaOwnerLabel = x => x === 'jason' ? 'Jason' : x === 'lucia' ? 'Lucia' : 'Shared';
-  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + Object.keys(g?.untrack || {}).length + (g?.tracker ? 1 : 0) + Object.keys(g?.mods || {}).length + Object.keys(g?.sirens || {}).length + Object.keys(g?.owners || {}).length + Object.keys(g?.shared || {}).length;
+  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + Object.keys(g?.untrack || {}).length + (g?.tracker ? 1 : 0) + Object.keys(g?.mods || {}).length + Object.keys(g?.sirens || {}).length + Object.keys(g?.owners || {}).length + Object.keys(g?.shared || {}).length + (g?.moves || []).length;
   // a pick's key: its spot (one car a spot), its edition car, or a car copied without a spot; uid keeps a pick's place and
   // its controls' ids while its spot changes
   const gaKey = a => a.edition ? 'e:' + a.model : a.spot ? 's:' + a.spot : 'a:' + a.model + ':' + a.uid;
@@ -8085,8 +8085,8 @@
   // a garage edit (saved earlier, or copied from another save) into a draft's picks. A copy has no spots: its cars wait for
   // the first free spot, and copying the same edit again adds no more of them
   function gaMerge(d, e, sameSave = false) {
-    const g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, exp: false, seq: 0}), had = {}, got = {};
-    g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.sirens ||= {}; g.owners ||= {}; g.shared ||= {};
+    const g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, moves: [], exp: false, seq: 0}), had = {}, got = {};
+    g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.sirens ||= {}; g.owners ||= {}; g.shared ||= {}; g.moves ||= [];
     // These targets belong to the original save. Restore them when reopening that save only.
     if (sameSave) {
       // shared cars (vehicleshare.py): their spot or the car they replace is this save's; the engine checks the car again
@@ -8101,6 +8101,7 @@
       for (const {key: ident, ...r} of e.replace || []) g.replace[ident] = {...r, ident};
       for (const key of e.untag || []) g.untag[key] = true;
       for (const key of e.untrack || []) g.untrack[key] = true;
+      for (const mv of e.moves || []) if (mv?.from && mv?.to && mv.from !== mv.to) g.moves.push({from: String(mv.from), to: String(mv.to)});
     }
     for (const a of Object.values(g.add)) if (!a.edition && !a.spot) had[a.model] = (had[a.model] || 0) + 1;
     for (const a of e.add || []) {
@@ -8166,10 +8167,11 @@
     const mods = Object.entries(g.mods || {}).filter(([, x]) => x && Object.keys(x).length).map(([key, set]) => ({key, set: {...set}}));
     const sirens = Object.entries(g.sirens || {}).filter(([, x]) => x && 'bar' in x).map(([key, sp]) => ({key, bar: sp.bar}));
     const owners = Object.entries(g.owners || {}).map(([key, owner]) => ({key, owner: owner || null}));
+    const moves = (g.moves || []).filter(m => m && m.from && m.to && m.from !== m.to).map(m => ({from: m.from, to: m.to}));
     // shared cars (vehicleshare.py): experimental, so the edit says so; a car to replace that another pick takes out is left
     const shared = Object.values(g.shared || {}).filter(x => x.spot || (x.replace && !g.remove?.[x.replace] && !g.replace?.[x.replace]))
       .map(x => ({car: x.car, ...(x.spot ? {spot: x.spot} : {replace: x.replace}), ...(x.plate ? {plate: x.plate} : {}), ...(x.name ? {name: [...x.name]} : {})}));
-    return {...(shared.length ? {shared, experimental: true} : {}), ...(mods.length ? {mods} : {}), ...(sirens.length ? {sirens} : {}), ...(owners.length ? {owners} : {}), ...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
+    return {...(shared.length ? {shared, experimental: true} : {}), ...(mods.length ? {mods} : {}), ...(sirens.length ? {sirens} : {}), ...(owners.length ? {owners} : {}), ...(moves.length ? {moves} : {}), ...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
             ...(upgrades.length ? {upgrades} : {}), ...(remove.length ? {remove} : {}), ...(replace.length ? {replace} : {}),
             ...(untag.length ? {untag} : {}), ...(untrack.length ? {untrack} : {}), ...(g.tracker ? {tracker: true} : {}), ...(g.exp ? {experimental: true} : {})};
   }
@@ -8179,7 +8181,7 @@
     (e.plates || []).map(p => [p.key, gaPlateNorm(p.to)]).sort(), (e.upgrades || []).map(u => [u.key, [...(u.add || [])].sort()]).sort(),
     [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model, !!r.police, r.variant || '']).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker, [...(e.untrack || [])].sort(),
     (e.mods || []).map(m => [m.key, Object.entries(m.set || {}).sort()]).sort(), (e.sirens || []).map(x => [x.key, x.bar ?? '']).sort(),
-    (e.owners || []).map(x => [x.key, x.owner ?? '']).sort(),
+    (e.owners || []).map(x => [x.key, x.owner ?? '']).sort(), (e.moves || []).map(x => [x.from, x.to]),
     (e.shared || []).map(x => [JSON.stringify(x.car || {}), x.spot || '', x.replace || '', x.plate || '', (x.name || []).join(',')]).sort(),
     (e.add || []).map(a => [Object.entries(a.mods || {}).sort(), a.siren?.bar ?? '', a.owner ?? '', a.slotModel ?? ''])]) : '';
   // the save's data, indexed once: the properties by id, the models by id with their search text, in list order
@@ -8283,6 +8285,16 @@
     }
     for (const v of G.vehicles || []) { const o = v.spotId && spots.get(v.spotId); if (o && !o.car) o.car = {v}; }
     for (const o of spots.values()) if (!o.free && !o.car) o.car = {taken: true};    // an edition car holds that spot in both lists
+    const movedSpots = new Set();
+    for (const mv of g.moves || []) {
+      const a = spots.get(mv.from), b = spots.get(mv.to);
+      if (!a || !b || a === b || !a.car?.v || b.car?.taken) continue;
+      const tmp = b.car;
+      b.car = a.car;
+      a.car = tmp && tmp.v ? tmp : null;
+      movedSpots.add(b.id);
+      if (a.car?.v) movedSpots.add(a.id);
+    }
     // an edition car takes spot 0 of its own garage, in both lists, as garage.py keeps it
     const edBlocked = {};
     for (const e of G.editionCars || []) {
@@ -8309,7 +8321,7 @@
       const o = firstFree(!!g.exp);
       if (o) o.car = {pick: a, key, auto: true}; else bad.push(key);
     }
-    return {garages: order, spots, gives, brought, bad, firstFree, edBlocked, free: [...spots.values()].filter(o => !o.car && !o.garage.ambient).length};
+    return {garages: order, spots, gives, brought, bad, firstFree, edBlocked, movedSpots, free: [...spots.values()].filter(o => !o.car && !o.garage.ambient).length};
   }
   // after any change: a car whose spot can't be had any more moves to the first free spot, or goes when there is none
   function gaTidy(file) {
@@ -8734,7 +8746,7 @@
     const specPicks = Object.values(g.add).filter(a => a.edition || a.standout || X.byId.get(a.model)?.special).length;
     const mineStaged = Object.keys(g.remove || {}).length + Object.keys(g.replace || {}).length
       + Object.keys(g.plates || {}).length + Object.values(g.upgrades || {}).reduce((a, x) => a + (x?.length || 0), 0)
-      + Object.keys(g.sirens || {}).length + Object.keys(g.owners || {}).length
+      + Object.keys(g.sirens || {}).length + Object.keys(g.owners || {}).length + (g.moves || []).length
       + Object.keys(g.untag || {}).length + Object.keys(g.untrack || {}).length + (g.tracker ? 1 : 0);
     const propStaged = Object.keys(g.give || {}).length;
     const addActive = !!(S.ga.replaceFor?.file === s.file || gaTarget(s.file, plan));
@@ -9002,7 +9014,7 @@
   // the controls of a car parked in a garage spot. 1.53.0: the card has one main button, Change this car (the old
   // Customize), which opens the car's panel; Mod shop, Remove tracker, Replace and Remove are in that panel
   // (ga3MoreActs). A car taken out or replaced keeps its Keep this car on the card
-  function gaCarActions(file, v, o, sid) {
+  function gaCarActions(file, v, o, sid, plan) {
     const g = gaDraft(file), spot = esc(o.id);
     if (g.remove[o.id]) return `<div class="ga-car-acts"><button class="btn small" data-act="ga-rmcar" data-spot="${spot}" aria-describedby="${sid}-n">${ic('restore')}Keep this car</button></div>`;
     if (g.replace[o.id]) return `<div class="ga-car-acts"><button class="btn small" data-act="ga-repl-undo" data-spot="${spot}" aria-describedby="${sid}-n">${ic('restore')}Keep this car</button></div>`;
@@ -9014,8 +9026,30 @@
     const open = !!S.ga.open[`${file}:${o.id}`];
     const staged = ga3CarCount(file, v);
     const replacing = S.ga.replaceFor && S.ga.replaceFor.file === file && S.ga.replaceFor.spot === o.id;
-    return `<div class="ga-car-acts ga3-acts"><button class="btn ga-cust-btn${open ? ' is-open' : ''}${staged ? ' has-edits' : ''}${canCustom ? '' : ' is-few'}" data-act="ga-customize" data-spot="${spot}" aria-expanded="${open}" aria-controls="${sid}-mod" aria-describedby="${sid}-n">${ic(open ? 'check' : 'gauge')}${open ? 'Done' : 'Change this car'}${staged ? `<span class="ga-cust-n" title="${esc(T('Changes waiting'))}">${staged}</span>` : ''}</button>
+    let moveCtl = '';
+    if (v.where === 'garage' && !o.garage.planned && plan) {
+      const exp = gaExpOn(file);
+      const dests = [...plan.spots.values()].filter(sp =>
+        sp.id !== o.id && !sp.garage.planned && (!sp.garage.ambient || exp) && sp.garage.kind !== 'impound' && !sp.car?.taken && !sp.car?.pick
+      );
+      if (dests.length) {
+        const opts = dests.map(sp => {
+          const gname = gaPropText(sp.garage.prop) + (sp.garage.ambient ? ' (Parking)' : '');
+          const who = sp.car?.v ? `Swap with ${sp.car.v.label || sp.car.v.model}` : 'Empty';
+          return `<option value="${esc(sp.id)}">${esc(`${gname} · Spot ${sp.index + 1} — ${who}`)}</option>`;
+        }).join('');
+        moveCtl = `<select class="btn small quiet ga-move-sel" data-ga-move="${spot}" aria-label="Move or swap ${esc(v.label || v.model)}" style="max-width:210px;text-overflow:ellipsis"><option value="">Move / Swap…</option>${opts}</select>`;
+      }
+    }
+    return `<div class="ga-car-acts ga3-acts"><button class="btn ga-cust-btn${open ? ' is-open' : ''}${staged ? ' has-edits' : ''}${canCustom ? '' : ' is-few'}" data-act="ga-customize" data-spot="${spot}" aria-expanded="${open}" aria-controls="${sid}-mod" aria-describedby="${sid}-n">${ic(open ? 'check' : 'gauge')}${open ? 'Done' : 'Change this car'}${staged ? `<span class="ga-cust-n" title="${esc(T('Changes waiting'))}">${staged}</span>` : ''}</button>${moveCtl}
       ${replacing ? `<span class="ga-flag new">${esc(T('Choosing…'))}</span>` : ''}</div>`;
+  }
+  function gaMoveBar(file) {
+    const n = (gaDraft(file).moves || []).length;
+    if (!n) return '';
+    return `<div class="ga-up-bar"><span class="ga-up-bar-txt">${ic('refresh')}<span><b>${esc(n === 1 ? '1 garage move / swap' : `${nf.format(n)} garage moves / swaps`)}</b> staged — cars are shown in their new spots below.</span></span>
+      <span class="ga-up-bar-acts"><button type="button" class="btn small quiet" data-act="ga-move-undo">${ic('restore')}Undo last</button>
+      ${n > 1 ? `<button type="button" class="btn small quiet" data-act="ga-move-clear">${ic('restore')}Undo all moves</button>` : ''}</span></div>`;
   }
   // the panel's other actions for a parked car: Mod shop, Remove tracker, Replace and Remove
   function ga3MoreActs(file, v, o, sid) {
@@ -9165,7 +9199,7 @@
       if (!matchesQ(searchStr)) return '';
       // one badge on the picture: the most important state of the car
       const badge = c?.pick?.shared || rep?.shared ? '<span class="ga-flag new">Shared car</span>' : c?.pick ? '<span class="ga-flag new">Will be added</span>' : rm ? '<span class="ga-flag warn">Will be removed</span>'
-        : rep ? '<span class="ga-flag new">Will be replaced</span>' : dirtyCar ? `<span class="ga-flag new">${esc(T('Changes waiting'))}</span>`
+        : rep ? '<span class="ga-flag new">Will be replaced</span>' : plan.movedSpots?.has(o.id) ? '<span class="ga-flag new">Moved</span>' : dirtyCar ? `<span class="ga-flag new">${esc(T('Changes waiting'))}</span>`
         : c?.v && c.v.where === 'exclusive' && !c.v.record ? '<span class="ga-flag">Waiting for delivery</span>' : '';
       const modded = c?.v && c.v.modded ? `<span class="ga-flag is-modded"${c.v.slotModel ? ` title="${esc(`${T('Its inventory slot is for another model:')} ${c.v.slotModel}`)}"` : ''}>Modded</span>${gaCalledAs(c.v)}` : '';
       // a car of a model Save Garage no longer adds (garage.py HELD BACK: the CR5013 crashed the game when called): say
@@ -9176,7 +9210,7 @@
         + (c?.v && !rm && !rep ? gaTrackerNote(s.file, c.v) : rep ? gaAddNote(rep.police) : c?.pick ? gaAddNote(c.pick.police) : '')
         + (c?.v && !rm && !rep ? ga3TrackerFix(s.file, c.v) : '');
       const panel = open ? gaCustomizePanel(s.file, c.v, o, sid) : '';
-      const cls = c.pick || rep || dirtyCar ? 'is-new' : rm ? 'is-removing' : 'is-taken';
+      const cls = c.pick || rep || dirtyCar || plan.movedSpots?.has(o.id) ? 'is-new' : rm ? 'is-removing' : 'is-taken';
       const subLine = `<span class="ga-vcard-sub">${m?.class ? `<span>${esc(gaClass(m.class))}</span> · ` : ''}${gaPropIn(x.prop)}${x.ambient ? ' · <span>Parking</span>' : ''}</span>`;
       return `<li id="${sid}" tabindex="-1" class="ga-vcard ga3-car ${cls}${on ? ' is-target' : ''}${open ? ' is-open' : ''}">
         <div class="ga-vcard-top">
@@ -9187,7 +9221,7 @@
             <div class="ga-vcard-title">${carName(so ? {label: so.name} : m)}${subLine}${gaM3d(m, so?.config ?? null)}</div>
             ${rep ? `<div class="ga-repl-banner"><span class="vh">Will be replaced by</span>${ic('arrow-right', true)}${carName(rep.police ? {label: rep.label} : repM || {label: rep.label || rep.model})}</div>` : ''}
             ${meta}
-            ${c?.v ? gaCarActions(s.file, c.v, o, sid) : c?.pick?.shared ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="vsh-undo" data-uid="${esc(c.pick.shared.uid)}">${ic('restore')}Undo</button></div>`
+            ${c?.v ? gaCarActions(s.file, c.v, o, sid, plan) : c?.pick?.shared ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="vsh-undo" data-uid="${esc(c.pick.shared.uid)}">${ic('restore')}Undo</button></div>`
               : c?.pick ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="ga-remove" data-key="${esc(c.key)}">${ic('restore')}Undo</button></div>` : ''}
           </div>
         </div>${panel}</li>`;
@@ -9310,7 +9344,7 @@
       ? '<div class="empty"><p>No vehicles match. Clear the search.</p></div>' : '';
     // the phone's 40 vehicles reached: Add a car here is greyed out on the free spots below, and this says why
     const limit = !room && !qWords.length ? gaBlockNote(s.file, plan, 'limit', true) : '';
-    return `${gk !== '__loose' ? gaUpgradeBar(s.file, plan) : ''}${limit}${noGarageEmpty}${garageSections}${looseSection}${nothingMatched}`;
+    return `${gk !== '__loose' ? gaMoveBar(s.file) + gaUpgradeBar(s.file, plan) : ''}${limit}${noGarageEmpty}${garageSections}${looseSection}${nothingMatched}`;
   }
 
   // the spot a car could move to: its own and compatible free spots, by garage
@@ -10686,6 +10720,9 @@
     } else if (d.gaCallSlot !== undefined) {         // the road car whose slot it takes
       const a = g.add[d.gaCallSlot];
       if (a?.slotModel && gaIndex(G).byId.get(el.value)?.slotCar) a.slotModel = el.value;
+    } else if (d.gaMove !== undefined) {             // move or swap a parked car between owned garage spots
+      const from = d.gaMove, to = el.value;
+      if (from && to && from !== to) { g.moves ||= []; g.moves.push({from, to}); }
     }
     gaTidy(s.file); gaRender();
   }
@@ -10935,6 +10972,7 @@
     ...Object.entries(g.sirens || {}).filter(([, sp]) => sp && 'bar' in sp).map(([k, sp]) => { const v = (G.vehicles || []).find(x => x.key === k), bar = h => h ? ((G.sirens?.options || []).find(o => o.hash === h)?.name || h) : 'none'; return {label: `Roof light bar: ${v ? name(v.model) : k}`, value: bar(v?.siren?.bar), newValue: bar(sp.bar)}; }),
     ...Object.entries(g.mods || {}).filter(([, m]) => m && Object.keys(m).length).map(([k, m]) => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Visual mods: ${v ? name(v.model) : k}`, value: '', newValue: `${Object.keys(m).length} slot${Object.keys(m).length === 1 ? '' : 's'}`}; }),
     ...Object.entries(g.owners || {}).map(([k, ow]) => { const v = (G.vehicles || []).find(x => x.key === k || gaLooseId(x) === k); return {label: `Registered to: ${v ? name(v.model) : k}`, value: gaOwnerLabel(v?.owner), newValue: gaOwnerLabel(ow)}; }),
+    ...(g.moves || []).map(mv => { const sp = id => { const [pid, x, y] = String(id).split(':'); return `${prop(pid)}${x === 'ambient' ? ' (Parking)' : ''} spot ${Number(y ?? x) + 1}`; }; return {label: 'Garage move / swap', value: sp(mv.from), newValue: sp(mv.to)}; }),
     ...Object.keys(g.untag || {}).map(k => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Red tag: ${v ? name(v.model) : k}`, value: 'tagged', newValue: 'cleared'}; }),
     ...Object.keys(g.untrack || {}).map(k => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Tracker: ${v ? name(v.model) : k}`, value: v?.trackerKind === 'integrated' ? 'standard' : 'advanced', newValue: 'removed'}; }), ...tracker];
   }
@@ -15866,6 +15904,12 @@
         gaTidy(s.file); gaRender();
         return;
       }
+      if (a === 'ga-move-undo' || a === 'ga-move-clear') {
+        if (a === 'ga-move-undo') (g.moves ||= []).pop();
+        else g.moves = [];
+        gaTidy(s.file); gaRender();
+        return;
+      }
       if (a === 'ga-up-all' || a === 'ga-up-clear') {
         const plan = gaPlan(s.file);
         for (const o of plan.spots.values()) {
@@ -16511,7 +16555,7 @@
     if (el.dataset.geSel !== undefined || el.dataset.geSlot !== undefined || el.dataset.geSirenBar !== undefined) geSelect(el);
     if (el.dataset.gaSpot !== undefined || el.dataset.gaRecord !== undefined || el.dataset.gaPolice !== undefined || el.dataset.gaGive !== undefined || el.dataset.gaExp !== undefined
         || el.dataset.gaSeen !== undefined || el.dataset.gaUp !== undefined || el.dataset.gaTracker !== undefined || el.dataset.gaSirenBar !== undefined || el.dataset.gaOwner !== undefined || el.dataset.gaPickOwner !== undefined
-        || el.dataset.gaCall !== undefined || el.dataset.gaCallSlot !== undefined) onGarage(el);
+        || el.dataset.gaCall !== undefined || el.dataset.gaCallSlot !== undefined || el.dataset.gaMove !== undefined) onGarage(el);
     if (el.dataset.stacks && el.type === 'checkbox') onStacks(el);
     if (el.dataset.edit && el.type === 'checkbox') onEdit(el);
     if (el.dataset.raw && el.type === 'checkbox') onRaw(el);
