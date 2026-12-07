@@ -6348,5 +6348,11 @@
 "Nate’s and Lucia’s phones": "De telefoons van Nate en Lucia",
 "Jason’s phone": "De telefoon van Jason",
 "Lucia’s phone": "De telefoon van Lucia",
-"Nate’s phone": "De telefoon van Nate"
+"Nate’s phone": "De telefoon van Nate",
+"The Xbox app’s sign-in didn’t start on this ARM PC": "De aanmelding van de Xbox-app is niet gestart op deze ARM-pc",
+"Install the latest Windows updates in Settings, then Windows Update.": "Installeer de nieuwste Windows-updates via Instellingen, dan Windows Update.",
+"If it still fails, use a PC with an Intel or AMD processor.": "Mislukt het nog steeds, gebruik dan een pc met een Intel- of AMD-processor.",
+"Windows needs an update for Xbox cloud saves": "Windows heeft een update nodig voor Xbox-cloudsaves",
+"On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.": "Op een ARM-pc start Save Garage de aanmelding van de Xbox-app als ARM64-programma, en deze versie van Windows stond dat niet toe.",
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "De aanmelding van de Xbox-app is voor Save Garage niet gestart op deze Windows on ARM-pc. Installeer de nieuwste Windows-updates, werk de Xbox-app en Gaming Services bij in de Microsoft Store, start de pc opnieuw op en probeer het dan nog eens. Mislukt het nog steeds, gebruik dan een pc met een Intel- of AMD-processor."
 }

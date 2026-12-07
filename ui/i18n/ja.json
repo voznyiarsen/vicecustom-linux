@@ -6348,5 +6348,11 @@
 "Nate’s and Lucia’s phones": "Nate と Lucia の電話",
 "Jason’s phone": "Jason の電話",
 "Lucia’s phone": "Lucia の電話",
-"Nate’s phone": "Nate の電話"
+"Nate’s phone": "Nate の電話",
+"The Xbox app’s sign-in didn’t start on this ARM PC": "この ARM PC では Xbox アプリのサインインが開始されませんでした",
+"Install the latest Windows updates in Settings, then Windows Update.": "設定 → Windows Update で最新の Windows 更新プログラムをインストールしてください。",
+"If it still fails, use a PC with an Intel or AMD processor.": "それでも失敗する場合は、Intel または AMD のプロセッサーを搭載した PC を使ってください。",
+"Windows needs an update for Xbox cloud saves": "Xbox クラウドセーブには Windows の更新が必要です",
+"On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.": "ARM PC では、Save Garage は Xbox アプリのサインインを ARM64 プログラムとして開始しますが、このバージョンの Windows ではそれが許可されませんでした。",
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "このWindows on ARM PCでは、Save Garage用のXboxアプリのサインインが開始されませんでした。最新のWindows更新プログラムをインストールし、Microsoft StoreでXboxアプリとGaming Servicesを更新し、PCを再起動してから、もう一度お試しください。それでも失敗する場合は、IntelまたはAMDのプロセッサーを搭載したPCを使ってください。"
 }

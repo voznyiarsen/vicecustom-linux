@@ -6348,5 +6348,11 @@
 "Nate’s and Lucia’s phones": "هاتفا Nate وLucia",
 "Jason’s phone": "هاتف Jason",
 "Lucia’s phone": "هاتف Lucia",
-"Nate’s phone": "هاتف Nate"
+"Nate’s phone": "هاتف Nate",
+"The Xbox app’s sign-in didn’t start on this ARM PC": "لم يبدأ تسجيل الدخول في تطبيق Xbox على هذا الكمبيوتر الذي يعمل بمعالج ARM",
+"Install the latest Windows updates in Settings, then Windows Update.": "ثبّت آخر تحديثات Windows من الإعدادات، ثم Windows Update.",
+"If it still fails, use a PC with an Intel or AMD processor.": "إذا استمر الفشل، فاستخدم كمبيوترًا بمعالج Intel أو AMD.",
+"Windows needs an update for Xbox cloud saves": "يحتاج Windows إلى تحديث لحفظات سحابة Xbox",
+"On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.": "على كمبيوتر يعمل بمعالج ARM، يشغّل Save Garage تسجيل الدخول في تطبيق Xbox كبرنامج ARM64، ولم يسمح إصدار Windows هذا بذلك.",
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "لم يبدأ تسجيل الدخول في تطبيق Xbox لـ Save Garage على هذا الكمبيوتر الذي يعمل بنظام Windows on ARM. ثبّت آخر تحديثات Windows، وحدّث تطبيق Xbox وGaming Services من Microsoft Store، وأعد تشغيل الكمبيوتر، ثم حاول مرة أخرى. إذا استمر الفشل، فاستخدم كمبيوترًا بمعالج Intel أو AMD."
 }

@@ -6348,5 +6348,11 @@
 "Nate’s and Lucia’s phones": "Nate와 Lucia의 휴대폰",
 "Jason’s phone": "Jason의 휴대폰",
 "Lucia’s phone": "Lucia의 휴대폰",
-"Nate’s phone": "Nate의 휴대폰"
+"Nate’s phone": "Nate의 휴대폰",
+"The Xbox app’s sign-in didn’t start on this ARM PC": "이 ARM PC에서 Xbox 앱 로그인이 시작되지 않았어요",
+"Install the latest Windows updates in Settings, then Windows Update.": "설정 → Windows 업데이트에서 최신 Windows 업데이트를 설치하세요.",
+"If it still fails, use a PC with an Intel or AMD processor.": "그래도 실패하면 Intel 또는 AMD 프로세서가 있는 PC를 사용하세요.",
+"Windows needs an update for Xbox cloud saves": "Xbox 클라우드 저장을 사용하려면 Windows 업데이트가 필요해요",
+"On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.": "ARM PC에서는 Save Garage가 Xbox 앱 로그인을 ARM64 프로그램으로 시작하는데, 이 버전의 Windows가 이를 허용하지 않았어요.",
+"The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.": "이 Windows on ARM PC에서 Save Garage용 Xbox 앱 로그인이 시작되지 않았습니다. 최신 Windows 업데이트를 설치하고, Microsoft Store에서 Xbox 앱과 Gaming Services를 업데이트하고, PC를 다시 시작한 뒤 다시 시도하세요. 그래도 실패하면 Intel 또는 AMD 프로세서가 있는 PC를 사용하세요."
 }
