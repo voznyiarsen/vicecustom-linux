@@ -6015,5 +6015,20 @@
 "This computer’s clock is about {0} hours behind.": "De klok van deze computer loopt ongeveer {0} uur achter.",
 "This computer’s clock is about {0} days ahead.": "De klok van deze computer loopt ongeveer {0} dagen voor.",
 "This computer’s clock is about {0} days behind.": "De klok van deze computer loopt ongeveer {0} dagen achter.",
-"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "Getest op een PS5: een P-{0} LAZER die zo werd opgeroepen kwam aan en vloog. Opgeroepen luchtvaartuigen hebben een tracker die ze onder ongeveer {1} voet houdt; Tracker verwijderen onder Je garages haalt hem eruit (nog niet getest op een PS5). De wapens werken nog niet."
+"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "Getest op een PS5: een P-{0} LAZER die zo werd opgeroepen kwam aan en vloog. Opgeroepen luchtvaartuigen hebben een tracker die ze onder ongeveer {1} voet houdt; Tracker verwijderen onder Je garages haalt hem eruit (nog niet getest op een PS5). De wapens werken nog niet.",
+"Called with ScooterBrothers": "Opgeroepen met ScooterBrothers",
+"Mission version": "Missieversie",
+"Aircraft standouts": "Luchtvaartuig-standouts",
+"Mission versions": "Missieversies",
+"Experimental, not tested on a PS5.": "Experimenteel, niet getest op een PS5.",
+"It is called the same way as the P-{0} LAZER that was tested, with the standout’s own parts and without a tracker.": "Het wordt op dezelfde manier opgeroepen als de geteste P-{0} LAZER, met de eigen onderdelen van de standout en zonder tracker.",
+"{0} of its parts are left out: only the mission version’s own model has them.": "{0} van de onderdelen zijn weggelaten: alleen het eigen model van de missieversie heeft ze.",
+"One of its parts is left out: only the mission version’s own model has it.": "Eén onderdeel is weggelaten: alleen het eigen model van de missieversie heeft het.",
+"The game’s standout planes and helicopters, such as the Love Fist Shamal and the Black Dragon Maverick (from research by someasshole).": "De standout-vliegtuigen en -helikopters van de game, zoals de Love Fist Shamal en de Black Dragon Maverick (uit onderzoek van someasshole).",
+"No garage holds an aircraft, so each one goes into the spot picked above under a road car’s name and you call it with ScooterBrothers, the same way as the P-{0} LAZER that was tested.": "Geen garage houdt een luchtvaartuig, dus elk komt op de hierboven gekozen plek onder de naam van een straatauto en je roept het op met ScooterBrothers, op dezelfde manier als de geteste P-{0} LAZER.",
+"Each comes with its own parts and without a tracker.": "Elk komt met zijn eigen onderdelen en zonder tracker.",
+"Versions of cars the game builds for its missions, such as the rally Sugoi, two Bison 3800s and the ’{0} Reclaimer Tow.": "Versies van auto’s die de game voor zijn missies bouwt, zoals de rally-Sugoi, twee Bison 3800’s en de ’{0} Reclaimer Tow.",
+"Each one is added as a look of its ordinary car, with the parts the game uses for it, without a tracker, into a free spot of a garage you already own.": "Elk wordt toegevoegd als look van de gewone auto, met de onderdelen die de game ervoor gebruikt, zonder tracker, op een vrije plek van een garage die je al hebt.",
+"Parts that only the mission version’s own model has are left out, so some may look a little different.": "Onderdelen die alleen het eigen model van de missieversie heeft, worden weggelaten, dus sommige kunnen er iets anders uitzien.",
+"An aircraft standout can only be added called with ScooterBrothers, in a road car’s slot. Nothing was written.": "Een luchtvaartuig-standout kan alleen worden toegevoegd als oproep met ScooterBrothers, op de plek van een straatauto. Er is niets geschreven."
 }

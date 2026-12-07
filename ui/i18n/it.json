@@ -6015,5 +6015,20 @@
 "This computer’s clock is about {0} hours behind.": "L’orologio di questo computer è indietro di circa {0} ore.",
 "This computer’s clock is about {0} days ahead.": "L’orologio di questo computer è avanti di circa {0} giorni.",
 "This computer’s clock is about {0} days behind.": "L’orologio di questo computer è indietro di circa {0} giorni.",
-"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "Testato su una PS5: un P-{0} LAZER chiamato così è arrivato e ha volato. I velivoli chiamati hanno un localizzatore che non li fa salire oltre circa {1} piedi; Rimuovi localizzatore in I tuoi garage lo toglie (non ancora testato su una PS5). Le sue armi non funzionano ancora."
+"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "Testato su una PS5: un P-{0} LAZER chiamato così è arrivato e ha volato. I velivoli chiamati hanno un localizzatore che non li fa salire oltre circa {1} piedi; Rimuovi localizzatore in I tuoi garage lo toglie (non ancora testato su una PS5). Le sue armi non funzionano ancora.",
+"Called with ScooterBrothers": "Chiamato con ScooterBrothers",
+"Mission version": "Versione missione",
+"Aircraft standouts": "Velivoli speciali",
+"Mission versions": "Versioni missione",
+"Experimental, not tested on a PS5.": "Sperimentale, non testato su PS5.",
+"It is called the same way as the P-{0} LAZER that was tested, with the standout’s own parts and without a tracker.": "Si chiama allo stesso modo del P-{0} LAZER testato, con le parti proprie del veicolo speciale e senza localizzatore.",
+"{0} of its parts are left out: only the mission version’s own model has them.": "{0} delle sue parti sono escluse: solo il modello proprio della versione missione le ha.",
+"One of its parts is left out: only the mission version’s own model has it.": "Una delle sue parti è esclusa: solo il modello proprio della versione missione la ha.",
+"The game’s standout planes and helicopters, such as the Love Fist Shamal and the Black Dragon Maverick (from research by someasshole).": "Gli aerei e gli elicotteri speciali del gioco, come il Love Fist Shamal e il Black Dragon Maverick (dalle ricerche di someasshole).",
+"No garage holds an aircraft, so each one goes into the spot picked above under a road car’s name and you call it with ScooterBrothers, the same way as the P-{0} LAZER that was tested.": "Nessun garage ospita un velivolo, quindi ognuno va nel posto scelto sopra con il nome di un’auto da strada e lo chiami con ScooterBrothers, allo stesso modo del P-{0} LAZER testato.",
+"Each comes with its own parts and without a tracker.": "Ognuno arriva con le sue parti e senza localizzatore.",
+"Versions of cars the game builds for its missions, such as the rally Sugoi, two Bison 3800s and the ’{0} Reclaimer Tow.": "Versioni di auto che il gioco costruisce per le sue missioni, come la Sugoi da rally, due Bison 3800 e il ’{0} Reclaimer Tow.",
+"Each one is added as a look of its ordinary car, with the parts the game uses for it, without a tracker, into a free spot of a garage you already own.": "Ognuna viene aggiunta come look della sua auto normale, con le parti che il gioco usa per lei, senza localizzatore, in un posto libero di un garage che possiedi già.",
+"Parts that only the mission version’s own model has are left out, so some may look a little different.": "Le parti che ha solo il modello proprio della versione missione sono escluse, quindi alcune possono sembrare un po’ diverse.",
+"An aircraft standout can only be added called with ScooterBrothers, in a road car’s slot. Nothing was written.": "Un velivolo speciale si può aggiungere solo chiamato con ScooterBrothers, nel posto di un’auto da strada. Non è stato scritto nulla."
 }

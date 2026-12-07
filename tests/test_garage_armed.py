@@ -199,7 +199,7 @@ class Page(unittest.TestCase):
         self.assertIn("d.gaArmed !== undefined", app)                 # the box's change handler
         self.assertIn("el.dataset.gaArmed !== undefined", app)       # routed to onGarage
         self.assertIn("${a.armed ? ', armed' : ''} (experimental)", app)   # the review line
-        self.assertIn("if (a.armed && !byId.get(a.model)?.armed) delete a.armed;", app)
+        self.assertIn("if (a.armed && (!byId.get(a.model)?.armed || a.standout)) delete a.armed;", app)   # 1.55.0: never a standout
         self.assertIn("delete a.slotModel; delete a.armed;", app)      # Experimental off
 
     def test_text_translated(self):

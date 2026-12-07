@@ -6015,5 +6015,20 @@
 "This computer’s clock is about {0} hours behind.": "Часы этого компьютера отстают примерно на {0} ч.",
 "This computer’s clock is about {0} days ahead.": "Часы этого компьютера спешат примерно на {0} дн.",
 "This computer’s clock is about {0} days behind.": "Часы этого компьютера отстают примерно на {0} дн.",
-"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "Проверено на PS5: P-{0} LAZER, вызванный так, прилетел и летал. У вызванных летательных аппаратов есть трекер, который не даёт подняться выше примерно {1} футов; Снять трекер в разделе Твои гаражи убирает его (на PS5 ещё не проверено). Его оружие пока не работает."
+"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "Проверено на PS5: P-{0} LAZER, вызванный так, прилетел и летал. У вызванных летательных аппаратов есть трекер, который не даёт подняться выше примерно {1} футов; Снять трекер в разделе Твои гаражи убирает его (на PS5 ещё не проверено). Его оружие пока не работает.",
+"Called with ScooterBrothers": "Вызывается через ScooterBrothers",
+"Mission version": "Миссионная версия",
+"Aircraft standouts": "Особые летательные аппараты",
+"Mission versions": "Миссионные версии",
+"Experimental, not tested on a PS5.": "Экспериментально, не проверено на PS5.",
+"It is called the same way as the P-{0} LAZER that was tested, with the standout’s own parts and without a tracker.": "Он вызывается так же, как проверенный P-{0} LAZER, со своими деталями особого транспорта и без трекера.",
+"{0} of its parts are left out: only the mission version’s own model has them.": "Деталей не добавлено: {0}. Они есть только у собственной модели миссионной версии.",
+"One of its parts is left out: only the mission version’s own model has it.": "Одна деталь не добавлена: она есть только у собственной модели миссионной версии.",
+"The game’s standout planes and helicopters, such as the Love Fist Shamal and the Black Dragon Maverick (from research by someasshole).": "Особые самолёты и вертолёты игры, например Love Fist Shamal и Black Dragon Maverick (по исследованию someasshole).",
+"No garage holds an aircraft, so each one goes into the spot picked above under a road car’s name and you call it with ScooterBrothers, the same way as the P-{0} LAZER that was tested.": "Ни один гараж не держит летательный аппарат, поэтому каждый ставится на выбранное выше место под именем дорожной машины, а вызываешь его через ScooterBrothers, так же, как проверенный P-{0} LAZER.",
+"Each comes with its own parts and without a tracker.": "Каждый приходит со своими деталями и без трекера.",
+"Versions of cars the game builds for its missions, such as the rally Sugoi, two Bison 3800s and the ’{0} Reclaimer Tow.": "Версии машин, которые игра собирает для своих миссий, например раллийный Sugoi, два Bison 3800 и ’{0} Reclaimer Tow.",
+"Each one is added as a look of its ordinary car, with the parts the game uses for it, without a tracker, into a free spot of a garage you already own.": "Каждая добавляется как облик своей обычной машины, с деталями, которые игра для неё использует, без трекера, на свободное место гаража, который у тебя уже есть.",
+"Parts that only the mission version’s own model has are left out, so some may look a little different.": "Детали, которые есть только у собственной модели миссионной версии, не добавляются, поэтому некоторые могут выглядеть немного иначе.",
+"An aircraft standout can only be added called with ScooterBrothers, in a road car’s slot. Nothing was written.": "Особый летательный аппарат можно добавить только как вызов через ScooterBrothers, на место дорожной машины. Ничего не записано."
 }

@@ -6015,5 +6015,20 @@
 "This computer’s clock is about {0} hours behind.": "ساعة هذا الحاسوب متأخرة بنحو {0} ساعة.",
 "This computer’s clock is about {0} days ahead.": "ساعة هذا الحاسوب متقدمة بنحو {0} يوم.",
 "This computer’s clock is about {0} days behind.": "ساعة هذا الحاسوب متأخرة بنحو {0} يوم.",
-"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "اختُبر على جهاز PS5: طائرة P-{0} LAZER مستدعاة بهذه الطريقة وصلت وطارت. الطائرات المستدعاة تحمل جهاز تتبّع يمنعها من الارتفاع فوق نحو {1} قدم؛ إزالة جهاز التتبّع في مرائبك تُخرجه (لم يُختبر على PS5 بعد). أسلحتها لا تعمل بعد."
+"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "اختُبر على جهاز PS5: طائرة P-{0} LAZER مستدعاة بهذه الطريقة وصلت وطارت. الطائرات المستدعاة تحمل جهاز تتبّع يمنعها من الارتفاع فوق نحو {1} قدم؛ إزالة جهاز التتبّع في مرائبك تُخرجه (لم يُختبر على PS5 بعد). أسلحتها لا تعمل بعد.",
+"Called with ScooterBrothers": "يُستدعى عبر ScooterBrothers",
+"Mission version": "نسخة مهمة",
+"Aircraft standouts": "طائرات مميزة",
+"Mission versions": "نسخ المهمات",
+"Experimental, not tested on a PS5.": "تجريبي، لم يُختبر على PS5.",
+"It is called the same way as the P-{0} LAZER that was tested, with the standout’s own parts and without a tracker.": "يُستدعى بالطريقة نفسها التي استُدعيت بها P-{0} LAZER المختبرة، بقطع المركبة المميزة الخاصة بها ومن دون جهاز تتبع.",
+"{0} of its parts are left out: only the mission version’s own model has them.": "تُركت {0} من قطعها: لا يملكها إلا الطراز الخاص بنسخة المهمة.",
+"One of its parts is left out: only the mission version’s own model has it.": "تُركت قطعة واحدة من قطعها: لا يملكها إلا الطراز الخاص بنسخة المهمة.",
+"The game’s standout planes and helicopters, such as the Love Fist Shamal and the Black Dragon Maverick (from research by someasshole).": "الطائرات والمروحيات المميزة في اللعبة، مثل Love Fist Shamal وBlack Dragon Maverick (من بحث someasshole).",
+"No garage holds an aircraft, so each one goes into the spot picked above under a road car’s name and you call it with ScooterBrothers, the same way as the P-{0} LAZER that was tested.": "لا يتسع أي مرآب لطائرة، لذا توضع كل واحدة في المكان المختار أعلاه باسم سيارة طريق، وتستدعيها عبر ScooterBrothers، بالطريقة نفسها التي استُدعيت بها P-{0} LAZER المختبرة.",
+"Each comes with its own parts and without a tracker.": "تأتي كل واحدة بقطعها الخاصة ومن دون جهاز تتبع.",
+"Versions of cars the game builds for its missions, such as the rally Sugoi, two Bison 3800s and the ’{0} Reclaimer Tow.": "نسخ من سيارات تبنيها اللعبة لمهماتها، مثل Sugoi الرالي وسيارتي Bison 3800 و’{0} Reclaimer Tow.",
+"Each one is added as a look of its ordinary car, with the parts the game uses for it, without a tracker, into a free spot of a garage you already own.": "تُضاف كل واحدة كمظهر لسيارتها العادية، بالقطع التي تستخدمها اللعبة لها، من دون جهاز تتبع، في مكان فارغ من مرآب تملكه بالفعل.",
+"Parts that only the mission version’s own model has are left out, so some may look a little different.": "تُترك القطع التي لا يملكها إلا الطراز الخاص بنسخة المهمة، لذا قد يبدو بعضها مختلفًا قليلًا.",
+"An aircraft standout can only be added called with ScooterBrothers, in a road car’s slot. Nothing was written.": "لا يمكن إضافة طائرة مميزة إلا مستدعاة عبر ScooterBrothers، في مكان سيارة طريق. لم يُكتب شيء."
 }

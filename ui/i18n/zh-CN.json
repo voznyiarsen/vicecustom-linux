@@ -6018,5 +6018,20 @@
 "This computer’s clock is about {0} hours behind.": "这台电脑的时钟慢了约 {0} 小时。",
 "This computer’s clock is about {0} days ahead.": "这台电脑的时钟快了约 {0} 天。",
 "This computer’s clock is about {0} days behind.": "这台电脑的时钟慢了约 {0} 天。",
-"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "已在 PS5 上测试：这样召唤的 P-{0} LAZER 到达并能飞行。召唤的飞机带有追踪器，飞不到约 {1} 英尺以上；在你的车库里用取下追踪器可以去掉它（尚未在 PS5 上测试）。它的武器暂时还不能用。"
+"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "已在 PS5 上测试：这样召唤的 P-{0} LAZER 到达并能飞行。召唤的飞机带有追踪器，飞不到约 {1} 英尺以上；在你的车库里用取下追踪器可以去掉它（尚未在 PS5 上测试）。它的武器暂时还不能用。",
+"Called with ScooterBrothers": "通过 ScooterBrothers 呼叫",
+"Mission version": "任务版本",
+"Aircraft standouts": "特色飞行器",
+"Mission versions": "任务版本",
+"Experimental, not tested on a PS5.": "实验性，未在 PS5 上测试。",
+"It is called the same way as the P-{0} LAZER that was tested, with the standout’s own parts and without a tracker.": "呼叫方式与测试过的 P-{0} LAZER 相同，带有该特色载具自己的部件，且没有追踪器。",
+"{0} of its parts are left out: only the mission version’s own model has them.": "省略了 {0} 个部件：只有任务版本自己的模型才有它们。",
+"One of its parts is left out: only the mission version’s own model has it.": "省略了 1 个部件：只有任务版本自己的模型才有它。",
+"The game’s standout planes and helicopters, such as the Love Fist Shamal and the Black Dragon Maverick (from research by someasshole).": "游戏中的特色飞机和直升机，例如 Love Fist Shamal 和 Black Dragon Maverick（来自 someasshole 的研究）。",
+"No garage holds an aircraft, so each one goes into the spot picked above under a road car’s name and you call it with ScooterBrothers, the same way as the P-{0} LAZER that was tested.": "车库放不下飞行器，因此每架都会以一辆公路车的名字放进上方选定的车位，你再通过 ScooterBrothers 呼叫它，方式与测试过的 P-{0} LAZER 相同。",
+"Each comes with its own parts and without a tracker.": "每架都带有自己的部件，且没有追踪器。",
+"Versions of cars the game builds for its missions, such as the rally Sugoi, two Bison 3800s and the ’{0} Reclaimer Tow.": "游戏为任务打造的车辆版本，例如拉力赛 Sugoi、两辆 Bison 3800 和 ’{0} Reclaimer Tow。",
+"Each one is added as a look of its ordinary car, with the parts the game uses for it, without a tracker, into a free spot of a garage you already own.": "每个版本都作为其普通车辆的外观添加，带有游戏为它使用的部件，没有追踪器，放进你已拥有车库的空车位。",
+"Parts that only the mission version’s own model has are left out, so some may look a little different.": "只有任务版本自己的模型才有的部件会被省略，因此有些看起来会略有不同。",
+"An aircraft standout can only be added called with ScooterBrothers, in a road car’s slot. Nothing was written.": "特色飞行器只能以在公路车车位中通过 ScooterBrothers 呼叫的方式添加。未写入任何内容。"
 }

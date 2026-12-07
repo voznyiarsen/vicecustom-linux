@@ -6015,5 +6015,20 @@
 "This computer’s clock is about {0} hours behind.": "L’horloge de cet ordinateur retarde d’environ {0} heures.",
 "This computer’s clock is about {0} days ahead.": "L’horloge de cet ordinateur avance d’environ {0} jours.",
 "This computer’s clock is about {0} days behind.": "L’horloge de cet ordinateur retarde d’environ {0} jours.",
-"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "Testé sur une PS5 : un P-{0} LAZER appelé ainsi est arrivé et a volé. Les aéronefs appelés ont un traceur qui les empêche de monter au-dessus d’environ {1} pieds ; Retirer le traceur dans Tes garages l’enlève (pas encore testé sur une PS5). Ses armes ne marchent pas encore."
+"Tested on a PS5: a P-{0} LAZER called this way arrived and flew. Called aircraft carry a tracker that stops them going above about {1} feet; Remove tracker under Your garages takes it out (not tested on a PS5 yet). Its weapons don’t work yet.": "Testé sur une PS5 : un P-{0} LAZER appelé ainsi est arrivé et a volé. Les aéronefs appelés ont un traceur qui les empêche de monter au-dessus d’environ {1} pieds ; Retirer le traceur dans Tes garages l’enlève (pas encore testé sur une PS5). Ses armes ne marchent pas encore.",
+"Called with ScooterBrothers": "Appelé avec ScooterBrothers",
+"Mission version": "Version de mission",
+"Aircraft standouts": "Aéronefs remarquables",
+"Mission versions": "Versions de mission",
+"Experimental, not tested on a PS5.": "Expérimental, pas testé sur PS5.",
+"It is called the same way as the P-{0} LAZER that was tested, with the standout’s own parts and without a tracker.": "Il s’appelle de la même façon que le P-{0} LAZER testé, avec les pièces propres du véhicule remarquable et sans traceur.",
+"{0} of its parts are left out: only the mission version’s own model has them.": "{0} de ses pièces sont laissées de côté : seul le modèle propre de la version de mission les a.",
+"One of its parts is left out: only the mission version’s own model has it.": "Une de ses pièces est laissée de côté : seul le modèle propre de la version de mission l’a.",
+"The game’s standout planes and helicopters, such as the Love Fist Shamal and the Black Dragon Maverick (from research by someasshole).": "Les avions et hélicoptères remarquables du jeu, comme le Love Fist Shamal et le Black Dragon Maverick (d’après les recherches de someasshole).",
+"No garage holds an aircraft, so each one goes into the spot picked above under a road car’s name and you call it with ScooterBrothers, the same way as the P-{0} LAZER that was tested.": "Aucun garage n’accueille d’aéronef : chacun va dans l’emplacement choisi plus haut sous le nom d’une voiture, et tu l’appelles avec ScooterBrothers, de la même façon que le P-{0} LAZER testé.",
+"Each comes with its own parts and without a tracker.": "Chacun arrive avec ses propres pièces et sans traceur.",
+"Versions of cars the game builds for its missions, such as the rally Sugoi, two Bison 3800s and the ’{0} Reclaimer Tow.": "Des versions de voitures que le jeu construit pour ses missions, comme la Sugoi de rallye, deux Bison 3800 et la ’{0} Reclaimer Tow.",
+"Each one is added as a look of its ordinary car, with the parts the game uses for it, without a tracker, into a free spot of a garage you already own.": "Chacune est ajoutée comme un look de sa voiture ordinaire, avec les pièces que le jeu utilise pour elle, sans traceur, dans un emplacement libre d’un garage que tu possèdes déjà.",
+"Parts that only the mission version’s own model has are left out, so some may look a little different.": "Les pièces que seul le modèle propre de la version de mission possède sont laissées de côté, donc certaines peuvent avoir un aspect un peu différent.",
+"An aircraft standout can only be added called with ScooterBrothers, in a road car’s slot. Nothing was written.": "Un aéronef remarquable ne peut être ajouté qu’appelé avec ScooterBrothers, dans l’emplacement d’une voiture. Rien n’a été écrit."
 }
