@@ -622,7 +622,8 @@ POLICE SPEC (GitHub #155, ALT-F4-sudo; 1.54.0)
   switched in place (_apply_specs: the spec word and the CRC-32, read back). The Bison 1800 is PS5-tested
   (POLICE_SPEC_PS5) and needs no "experimental"; every other model's police spec does (switching back to the base spec
   never does). On the police spec a record is layout to the plate, upgrade, mod and siren edits, which all expect the
-  base spec. Refused: no_police_spec (a model without one), bad_request (an edition car, a standout, a car called as
+  base spec, so the switch goes last in an edit (apply), after those on the same car (1.54.0 switched first and refused
+  a plate or an upgrade with it as read_only, Discord, 7 Dec 2026). Refused: no_police_spec (a model without one), bad_request (an edition car, a standout, a car called as
   another, "record": "none"), experimental_only.
 
 HELD BACK (model_held_back; HELD_BACK)
@@ -4831,6 +4832,12 @@ def apply(b, choice):
     Adding it again skips an occupied spot only when the existing vehicle has the same model, preset, spec and parts."""
     req = _choice(choice)
     out, log = _apply(b, req)
+    # parked cars on or off their police spec (POLICE SPEC, #155): after the rest, as a car on its police spec reads as
+    # 'layout' for PLATES and UPGRADES, so a plate or an upgrade on the same car in the same edit was refused read_only
+    # when the spec went first ("That part of the save is read-only.", Discord, 7 Dec 2026)
+    if req.get('specs'):
+        out, plog = _apply_specs(out, req)
+        log += plog
     if req['tracker']:
         out, tlog = gt.apply(out)
         log += tlog
@@ -4857,10 +4864,7 @@ def _apply(b, req):
     if req['sirens']:                                   # the roof light bar of parked police cars (EXPERIMENTAL)
         b, slog = _apply_sirens(b, req)
         log += slog
-    if req.get('specs'):                                # parked cars on or off their police spec (POLICE SPEC, #155)
-        b, plog = _apply_specs(b, req)
-        log += plog
-    if not req['add'] and not req['give'] and not req['plates'] and not req['upgrades'] and not req['untag'] and not req['owners'] and not req['moves'] and not req.get('specs'):
+    if not req['add'] and not req['give'] and not req['plates'] and not req['upgrades'] and not req['untag'] and not req['owners'] and not req['moves']:
         return b, log
     s = fl.Save(b)
     t = s.text(SEC_INV)
