@@ -79,7 +79,7 @@ class RelayWorker:
                '-X', 'POST', '-H', 'Content-Type: application/octet-stream',
                '-H', 'X-SG-Time: %d' % when, '-H', 'X-SG-Auth: ' + sign(self.token, body, when),
                '-H', 'X-SG-Ver: ' + (self.version or '')[:16], '--data-binary', '@-',
-               '-o', '-', '-w', r'\n%{http_code}', self.url]
+               '-D', '-', '-o', '-', '-w', r'\n%{http_code}', self.url]
         try:
             r = subprocess.run(cmd, input=body, capture_output=True, timeout=timeout + 10, creationflags=NOWIN)
         except (subprocess.SubprocessError, OSError) as e:
@@ -87,10 +87,13 @@ class RelayWorker:
         if r.returncode != 0:
             raise garlic.NetworkError('relay: curl %d' % r.returncode)
         out, _, code = r.stdout.rpartition(b'\n')
+        headers, out = _headers(out)            # the response's headers come first (-D -), then the key
         status = int(code) if code.strip().isdigit() else 0
         if status == 429:
             raise garlic.RateLimited(429, None)
-        if status == 401 or status == 403:
+        if status == 401:                       # the request's time was outside the relay's window: this computer's clock
+            raise clock_error(headers.get('date'), 'key request')
+        if status == 403:
             raise garlic.KeyDisabled(status)             # the relay refused this build's token
         if 500 <= status <= 599:
             raise garlic.Unavailable(status)
@@ -163,16 +166,23 @@ class BackupRefused(BackupError):
     official release only, so a build from source or an older release gets this (relay/server.py on savegarage.dev)."""
 
 
-class BackupClockError(BackupError):
-    """HTTP 401: the relay found the request's time (X-SG-Time) more than TIME_WINDOW seconds from its own, which an
+class BackupClockError(BackupError, garlic.ClockRefused):
+    """HTTP 401 from either relay endpoint (the save crypto's /relay/crypt, or the key relay's /relay/keys, what='key
+    request'): the relay found the request's time (X-SG-Time) more than TIME_WINDOW seconds from its own, which an
     official build only gets when this computer's date and time are wrong. skew: seconds this computer's clock is behind
-    the relay's (negative: ahead), read from the answer's Date header, or None when the answer had none."""
+    the relay's (negative: ahead), read from the answer's Date header, or None when the answer had none. Not a
+    garlic.KeyDisabled: nothing is wrong with the GarlicSaves sign-in."""
 
-    def __init__(self, status=401, skew=None):
+    def __init__(self, status=401, skew=None, what='request'):
         self.status, self.skew = status, skew
         off = describe_skew(skew)
         garlic.GarlicError.__init__(self, "backup service: this computer's date and time look wrong, so it refused the "
-                                    'request (HTTP %d%s)' % (status, ', the clock is about ' + off if off else ''))
+                                    '%s (HTTP %d%s)' % (what, status, ', the clock is about ' + off if off else ''))
+
+
+def clock_error(date, what='request'):
+    """The BackupClockError for a relay's 401 whose answer had this Date header, noted for the job (garlic.note_clock)."""
+    return garlic.note_clock(BackupClockError(401, clock_skew(date), what))
 
 
 def clock_skew(date, now=None):
@@ -385,7 +395,7 @@ class RelayCrypto:
         if status == 422:
             return BackupJobFailed('backup service: the job failed (%s)' % (code or 'HTTP 422'))
         if status == 401:                       # the request's time was outside the relay's window: this computer's clock
-            return BackupClockError(status, clock_skew(date))
+            return clock_error(date)
         if status == 403:                       # the token: a build from source, or a release older than the previous one
             return BackupRefused("backup service: it doesn't take requests from this copy of Save Garage, which isn't an "
                                  'official release or is too old (HTTP 403)')
@@ -412,14 +422,7 @@ class RelayCrypto:
         if returncode != 0:
             raise BackupNetworkError('network: backup service: curl %d' % returncode)
         out, _, code = out.rpartition(b'\n')
-        headers, m = {}, garlic.Garlic.HEAD.match(out)
-        while m:                                # the last response's headers count (a 100 Continue can come first)
-            headers = {}
-            for line in m.group(0).splitlines()[1:]:
-                k, colon, v = line.partition(b':')
-                if colon:
-                    headers[k.strip().lower().decode('latin-1')] = v.strip().decode('latin-1')
-            out = out[m.end():]; m = garlic.Garlic.HEAD.match(out)
+        headers, out = _headers(out)
         status = int(code) if code.strip().isdigit() else 0
         body = b''
         if status != 200:
@@ -429,6 +432,20 @@ class RelayCrypto:
             except OSError:
                 pass
         return status, headers, body
+
+
+def _headers(out):
+    """curl's -D - output at the start of out: (the last response's headers with lower-case names, what follows them).
+    The last response's count (a 100 Continue can come first)."""
+    headers, m = {}, garlic.Garlic.HEAD.match(out)
+    while m:
+        headers = {}
+        for line in m.group(0).splitlines()[1:]:
+            k, colon, v = line.partition(b':')
+            if colon:
+                headers[k.strip().lower().decode('latin-1')] = v.strip().decode('latin-1')
+        out = out[m.end():]; m = garlic.Garlic.HEAD.match(out)
+    return headers, out
 
 
 def retry_after(value):

@@ -107,9 +107,14 @@ class Mapping(unittest.TestCase):
                  ({'code': 'internal', 'detail': 'BackupRefused("backup service: it doesn\'t take requests from this copy of Save Garage, '
                                                  'which isn\'t an official release or is too old (HTTP 403)")'}, {}),
                  ({'code': 'download_failed', 'detail': 'Selected console identity changed; discover and pair it again'}, {'kind': 'download'}),
-                 ({'code': 'internal', 'detail': 'garlic: HTTP 401'}, {})]
+                 ({'code': 'internal', 'detail': 'garlic: HTTP 401'}, {}),
+                 # the job's ending when the key relay refused for the clock and GarlicSaves failed too (engine/app.py clock_first)
+                 ({'code': 'backup_clock', 'detail': "backup service: this computer's date and time look wrong, so it refused the key "
+                                                     "request (HTTP 401, the clock is about 3 hours ahead); then key_timeout"}, {'kind': 'pair'})]
         out = node('console.log(JSON.stringify(%s.map(([e, c]) => problemOf(e, c))));' % json.dumps(cases))
-        self.assertEqual([p['key'] for p in out], ['backup_clock', 'backup_clock', 'backup_refused', 'console_changed', 'internal'])
+        self.assertEqual([p['key'] for p in out], ['backup_clock', 'backup_clock', 'backup_refused', 'console_changed', 'internal', 'backup_clock'])
+        self.assertTrue(out[5]['why'].endswith('This computer’s clock is about 3 hours ahead.'))
+        self.assertEqual(out[5]['fix'], {'act': 'pair', 'label': 'Start pairing again'})
         clock, plain, refused, changed = out[:4]
         self.assertEqual(clock['why'], 'Your computer’s date and time look wrong, so the backup service refused the request. '
                                        'This computer’s clock is about 7 minutes behind.')
