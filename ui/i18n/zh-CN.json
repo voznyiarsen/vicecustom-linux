@@ -5892,5 +5892,15 @@
 "Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "感谢 vyriith，他的 PS5 测试表明，传奇武器在作为使用中的涂装时会出现。",
 "Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "只有飞行器、军用载具或游戏不放进车库的其他载具能用 ScooterBrothers 呼叫，并且只能占用公路车辆的位置。没有写入任何内容。",
 "Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.": "这不是游戏里杰森自己衣橱中的衣物：可能穿不住。未经测试，请保留一份存档副本。",
-"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "如要保存，请打开“衣橱和装备”顶部的“实验性选项”，再在服装编辑器的“高级选项”中允许这类衣物。或者把它脱下。"
+"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "如要保存，请打开“衣橱和装备”顶部的“实验性选项”，再在服装编辑器的“高级选项”中允许这类衣物。或者把它脱下。",
+"Move": "移动",
+"Move to": "移到",
+"Don’t move it": "不移动",
+"Spot {0}, empty": "车位 {0}，空",
+"Spot {0}, swap with {1}": "车位 {0}，与 {1} 交换",
+"Spot {0}, free once its car is removed": "车位 {0}，移除那里的车后空出",
+"If another car is in that spot, the two cars swap spots.": "如果那个车位已有车，两辆车会互换车位。",
+"No other spot can take this car now.": "现在没有其他车位能放这辆车。",
+"Will be moved": "将被移动",
+"Moves here": "移到这里"
 }

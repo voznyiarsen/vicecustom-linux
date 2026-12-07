@@ -5889,5 +5889,15 @@
 "Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "شكرًا لـ vyriith، فقد أظهر اختباره على PS5 أن السلاح الأسطوري يظهر عندما يكون التشطيب المستخدم.",
 "Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "لا يمكن استدعاء غير الطائرات والمركبات العسكرية وغيرها من المركبات التي لا تحفظها اللعبة في المرائب عبر ScooterBrothers، وفي خانة سيارة طريق فقط. لم يُكتب شيء.",
 "Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.": "ليست من خزانة ملابس جيسون نفسه في اللعبة: قد لا تبقى عليه. لم تُختبر، احتفظ بنسخة من حفظك.",
-"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "للحفظ، فعّل «خيارات تجريبية» في أعلى «خزانة الملابس والعتاد»، ثم اسمح بمثل هذه القطع في «خيارات متقدمة» داخل محرر الأزياء. أو اخلعها."
+"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "للحفظ، فعّل «خيارات تجريبية» في أعلى «خزانة الملابس والعتاد»، ثم اسمح بمثل هذه القطع في «خيارات متقدمة» داخل محرر الأزياء. أو اخلعها.",
+"Move": "نقل",
+"Move to": "نقل إلى",
+"Don’t move it": "لا تنقلها",
+"Spot {0}, empty": "المكان {0}، فارغ",
+"Spot {0}, swap with {1}": "المكان {0}، تبديل مع {1}",
+"Spot {0}, free once its car is removed": "المكان {0}، يصبح فارغًا بعد إزالة سيارته",
+"If another car is in that spot, the two cars swap spots.": "إذا كانت هناك سيارة أخرى في ذلك المكان، تتبادل السيارتان مكانيهما.",
+"No other spot can take this car now.": "لا يوجد مكان آخر يتسع لهذه السيارة الآن.",
+"Will be moved": "ستُنقل",
+"Moves here": "تُنقل إلى هنا"
 }

@@ -4782,6 +4782,8 @@ def read(b):
                              and not r['cols'][V_IMPOUND] and ow in OWNER_LABEL,
                              # MOVING CARS: whether "moves" can put this car in another spot, or why not (_move_why)
                              'moveEdit': move_why is None, 'moveWhy': move_why,
+                             # a standout look: moved only within the indoor spots of standard garages (_move_spot_ok)
+                             'moveStandard': (r['cols'][V_PRESET] & M32) in standout.BY_PRESET,
                              # the phone app's name (NameOptions1/2, vehiclenames.py): the text and the two words
                              'appName': vn.text(r['cols'][V_B3], r['cols'][V_A5]),
                              'nameWords': [fl.hexid(r['cols'][V_B3] & M32), fl.hexid(r['cols'][V_A5] & M32)],

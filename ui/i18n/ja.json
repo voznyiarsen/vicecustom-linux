@@ -5889,5 +5889,15 @@
 "Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "伝説の武器は使用中の仕上げにすると表示されることをPS5のテストで示してくれたvyriithに感謝します。",
 "Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothersで呼び出せるのは航空機、軍用車両、その他ゲームがガレージに置かない車両だけで、車の枠を使う場合に限ります。何も書き込まれていません。",
 "Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.": "ゲーム内のジェイソン自身のワードローブにはないアイテムです。着たままにならないことがあります。未テストなので、セーブデータのコピーを残しておいてください。",
-"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "保存するには、「ワードローブと装備」の上部にある「実験的なオプション」をオンにして、衣装エディターの「詳細オプション」でこのようなアイテムを許可してください。または脱がせてください。"
+"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "保存するには、「ワードローブと装備」の上部にある「実験的なオプション」をオンにして、衣装エディターの「詳細オプション」でこのようなアイテムを許可してください。または脱がせてください。",
+"Move": "移動",
+"Move to": "移動先",
+"Don’t move it": "移動しない",
+"Spot {0}, empty": "スペース{0}、空き",
+"Spot {0}, swap with {1}": "スペース{0}、{1}と入れ替え",
+"Spot {0}, free once its car is removed": "スペース{0}、そこの車を外すと空き",
+"If another car is in that spot, the two cars swap spots.": "そのスペースに別の車がある場合、2台の場所が入れ替わります。",
+"No other spot can take this car now.": "今この車を移動できる他のスペースはありません。",
+"Will be moved": "移動予定",
+"Moves here": "ここに移動"
 }

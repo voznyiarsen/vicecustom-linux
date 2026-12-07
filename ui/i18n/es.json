@@ -5889,5 +5889,15 @@
 "Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "Gracias a vyriith, cuya prueba en PS5 mostró que un arma legendaria aparece cuando es el acabado en uso.",
 "Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Solo una aeronave, un vehículo militar u otro vehículo que el juego no guarda en garajes se puede pedir con ScooterBrothers, y solo en el hueco de un coche de calle. No se ha escrito nada.",
 "Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.": "No forma parte del vestuario propio de Jason en el juego: puede que no se quede puesto. Sin probar, guarda una copia de tu partida.",
-"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "Para guardarlo, activa las Opciones experimentales arriba en Vestuario y equipo y luego permite prendas así en Opciones avanzadas del Editor de atuendos. O quítatelo."
+"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "Para guardarlo, activa las Opciones experimentales arriba en Vestuario y equipo y luego permite prendas así en Opciones avanzadas del Editor de atuendos. O quítatelo.",
+"Move": "Mover",
+"Move to": "Mover a",
+"Don’t move it": "No moverlo",
+"Spot {0}, empty": "Plaza {0}, vacía",
+"Spot {0}, swap with {1}": "Plaza {0}, intercambiar con {1}",
+"Spot {0}, free once its car is removed": "Plaza {0}, libre cuando se quite su coche",
+"If another car is in that spot, the two cars swap spots.": "Si hay otro coche en esa plaza, los dos coches se intercambian el sitio.",
+"No other spot can take this car now.": "Ahora ninguna otra plaza puede recibir este coche.",
+"Will be moved": "Se moverá",
+"Moves here": "Viene aquí"
 }

@@ -5889,5 +5889,15 @@
 "Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "전설 무기는 사용 중인 마감일 때 나타난다는 것을 PS5 테스트로 보여 준 vyriith에게 감사드려요.",
 "Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothers로는 항공기, 군용 차량 또는 게임이 차고에 두지 않는 기타 차량만, 그것도 도로 차량의 슬롯으로만 호출할 수 있습니다. 아무것도 기록되지 않았습니다.",
 "Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.": "게임 속 제이슨의 옷장에 있는 아이템이 아니에요. 입은 상태가 유지되지 않을 수 있어요. 테스트되지 않았으니 세이브 파일의 사본을 보관하세요.",
-"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "저장하려면 ‘옷장과 장비’ 맨 위의 ‘실험적 옵션’을 켠 뒤, 의상 편집기의 ‘고급 옵션’에서 이런 아이템을 허용하세요. 아니면 벗기세요."
+"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "저장하려면 ‘옷장과 장비’ 맨 위의 ‘실험적 옵션’을 켠 뒤, 의상 편집기의 ‘고급 옵션’에서 이런 아이템을 허용하세요. 아니면 벗기세요.",
+"Move": "옮기기",
+"Move to": "옮길 곳",
+"Don’t move it": "옮기지 않기",
+"Spot {0}, empty": "자리 {0}, 비어 있음",
+"Spot {0}, swap with {1}": "자리 {0}, {1}와(과) 바꾸기",
+"Spot {0}, free once its car is removed": "자리 {0}, 그 차를 빼면 비어 있음",
+"If another car is in that spot, the two cars swap spots.": "그 자리에 다른 차가 있으면 두 차의 자리가 서로 바뀝니다.",
+"No other spot can take this car now.": "지금은 이 차를 옮길 수 있는 다른 자리가 없습니다.",
+"Will be moved": "옮겨질 예정",
+"Moves here": "여기로 옮겨짐"
 }

@@ -5889,5 +5889,15 @@
 "Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "Спасибо vyriith: его проверка на PS5 показала, что легендарное оружие появляется, когда это используемая отделка.",
 "Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Через ScooterBrothers можно вызвать только воздушное судно, военную технику или другой транспорт, который игра не держит в гаражах, и только в слоте дорожной машины. Ничего не записано.",
 "Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.": "В игре это не из собственного гардероба Джейсона: может не остаться на нём. Не проверено, сохрани копию своего сохранения.",
-"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "Чтобы сохранить, включи «Экспериментальные параметры» вверху раздела «Гардероб и снаряжение», затем разреши такие вещи в «Дополнительных параметрах» Редактора нарядов. Или сними это."
+"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "Чтобы сохранить, включи «Экспериментальные параметры» вверху раздела «Гардероб и снаряжение», затем разреши такие вещи в «Дополнительных параметрах» Редактора нарядов. Или сними это.",
+"Move": "Переставить",
+"Move to": "Переставить на",
+"Don’t move it": "Не переставлять",
+"Spot {0}, empty": "Место {0}, пусто",
+"Spot {0}, swap with {1}": "Место {0}, обмен с {1}",
+"Spot {0}, free once its car is removed": "Место {0}, освободится, когда его машину уберут",
+"If another car is in that spot, the two cars swap spots.": "Если на этом месте стоит другая машина, две машины поменяются местами.",
+"No other spot can take this car now.": "Сейчас нет другого места для этой машины.",
+"Will be moved": "Будет переставлена",
+"Moves here": "Встанет сюда"
 }

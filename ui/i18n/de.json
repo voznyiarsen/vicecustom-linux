@@ -5889,5 +5889,15 @@
 "Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "Danke an vyriith, dessen PS5-Test gezeigt hat, dass eine legendäre Waffe erscheint, wenn sie die genutzte Lackierung ist.",
 "Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Nur ein Luftfahrzeug, ein Militärfahrzeug oder ein anderes Fahrzeug, das das Spiel nicht in Garagen hält, kann mit ScooterBrothers gerufen werden, und nur auf dem Platz eines Straßenautos. Es wurde nichts geschrieben.",
 "Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.": "Gehört im Spiel nicht zu Jasons eigener Garderobe: Es bleibt vielleicht nicht an. Ungetestet, behalte eine Kopie deines Spielstands.",
-"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "Zum Speichern schalte die Experimentellen Optionen oben in Garderobe und Ausrüstung ein und erlaube solche Teile dann unter „Erweiterte Optionen“ im Outfit-Editor. Oder zieh es aus."
+"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "Zum Speichern schalte die Experimentellen Optionen oben in Garderobe und Ausrüstung ein und erlaube solche Teile dann unter „Erweiterte Optionen“ im Outfit-Editor. Oder zieh es aus.",
+"Move": "Umparken",
+"Move to": "Umparken nach",
+"Don’t move it": "Nicht umparken",
+"Spot {0}, empty": "Stellplatz {0}, frei",
+"Spot {0}, swap with {1}": "Stellplatz {0}, Tausch mit {1}",
+"Spot {0}, free once its car is removed": "Stellplatz {0}, frei, sobald sein Auto entfernt ist",
+"If another car is in that spot, the two cars swap spots.": "Steht dort schon ein Auto, tauschen die beiden Autos die Plätze.",
+"No other spot can take this car now.": "Gerade kann kein anderer Stellplatz dieses Auto aufnehmen.",
+"Will be moved": "Wird umgeparkt",
+"Moves here": "Kommt hierher"
 }

@@ -5889,5 +5889,15 @@
 "Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "Grazie a vyriith, il cui test su PS5 ha mostrato che un’arma leggendaria compare quando è la finitura in uso.",
 "Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Solo un velivolo, un veicolo militare o un altro veicolo che il gioco non tiene in garage può essere chiamato con ScooterBrothers, e solo nel posto di un’auto da strada. Non è stato scritto nulla.",
 "Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.": "Non fa parte del guardaroba di Jason nel gioco: potrebbe non restargli addosso. Non testato, tieni una copia del tuo salvataggio.",
-"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "Per salvarlo, attiva le Opzioni sperimentali in cima a Guardaroba ed equipaggiamento, poi consenti questi capi in “Opzioni avanzate” nell’Editor degli outfit. Oppure toglilo."
+"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "Per salvarlo, attiva le Opzioni sperimentali in cima a Guardaroba ed equipaggiamento, poi consenti questi capi in “Opzioni avanzate” nell’Editor degli outfit. Oppure toglilo.",
+"Move": "Sposta",
+"Move to": "Sposta in",
+"Don’t move it": "Non spostarla",
+"Spot {0}, empty": "Posto {0}, vuoto",
+"Spot {0}, swap with {1}": "Posto {0}, scambia con {1}",
+"Spot {0}, free once its car is removed": "Posto {0}, libero quando la sua auto viene rimossa",
+"If another car is in that spot, the two cars swap spots.": "Se in quel posto c’è un’altra auto, le due auto si scambiano di posto.",
+"No other spot can take this car now.": "Al momento nessun altro posto può accogliere quest’auto.",
+"Will be moved": "Verrà spostato",
+"Moves here": "Arriva qui"
 }

@@ -5889,5 +5889,15 @@
 "Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.": "Met dank aan vyriith, wiens PS5-test liet zien dat een legendarisch wapen verschijnt als het de gebruikte afwerking is.",
 "Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Alleen een luchtvaartuig, een militair voertuig of een ander voertuig dat de game niet in garages zet, kan met ScooterBrothers worden opgeroepen, en alleen op de plek van een straatauto. Er is niets geschreven.",
 "Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.": "Hoort in de game niet bij Jasons eigen kleding: het blijft misschien niet aan. Niet getest, bewaar een kopie van je savegame.",
-"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "Om het op te slaan, zet je Experimentele opties aan bovenaan Kleding en uitrusting en sta je zulke kledingstukken toe onder Geavanceerde opties in de Outfit-editor. Of trek het uit."
+"To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.": "Om het op te slaan, zet je Experimentele opties aan bovenaan Kleding en uitrusting en sta je zulke kledingstukken toe onder Geavanceerde opties in de Outfit-editor. Of trek het uit.",
+"Move": "Verplaatsen",
+"Move to": "Verplaatsen naar",
+"Don’t move it": "Niet verplaatsen",
+"Spot {0}, empty": "Plek {0}, leeg",
+"Spot {0}, swap with {1}": "Plek {0}, ruilen met {1}",
+"Spot {0}, free once its car is removed": "Plek {0}, vrij zodra de auto daar verwijderd is",
+"If another car is in that spot, the two cars swap spots.": "Staat daar al een auto, dan ruilen de twee auto’s van plek.",
+"No other spot can take this car now.": "Er is nu geen andere plek voor deze auto.",
+"Will be moved": "Wordt verplaatst",
+"Moves here": "Komt hier"
 }
