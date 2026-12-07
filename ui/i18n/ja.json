@@ -5947,5 +5947,7 @@
 "More standouts from the game’s data": "ゲームデータのその他のスタンドアウト",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "ゲームのほかのスタンドアウト車。それぞれゲームが組み立てる部品リスト付きで（someasshole の調査より）、同じ方法でトラッカーなしで、すでに持っているガレージの空きスペースに追加します。",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "新機能：ハードトップの Comet S2（nichtlegacy のデータ）と、’{0} Elegy と Dubsta のワイドボディ版。",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "この車のモデルにはゲーム内に警察スペックがないため、切り替えできません。"
+"That car’s model has no police spec in the game, so it can’t be put on one.": "この車のモデルにはゲーム内に警察スペックがないため、切り替えできません。",
+"For now a car moves only within its own garage.": "現在、車は同じガレージ内でのみ移動できます。",
+"For now a car moves only within its own garage. Pick another spot in the same garage.": "現在、車は同じガレージ内でのみ移動できます。同じガレージの別のスペースを選んでください。"
 }

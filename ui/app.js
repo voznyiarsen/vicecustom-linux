@@ -247,6 +247,7 @@
     save_not_supported_yet: 'This version of Save Garage can’t make that Garage change. Reload the page and try again.',
     save_slot_in_use: 'That part of the car is taken by another upgrade. Reload the page and try again.',
     save_spot_taken: 'That garage spot is taken. Pick another spot.',
+    save_other_garage: 'For now a car moves only within its own garage. Pick another spot in the same garage.',
     save_unknown_model: 'A vehicle in the edit isn’t one Save Garage knows. Reload the page and try again.',
     save_unknown_property: 'A property in the edit isn’t one Save Garage knows. Reload the page and try again.',
     save_award_condition: 'An award in this save has a condition Save Garage doesn’t know yet, so the awards are left as they are.',
@@ -626,7 +627,7 @@
       {tone: 'warn', title: 'This needs Experimental turned on', steps: ['Turn on Experimental in that section.', 'Save again.']}],
     [/^save_(unverified_garment|garment_dropped|unknown_label|bad_label|unverified_flag|slot_clash|unnamed_outfit|too_many_kits|hides_outfit|unknown_state|bad_state|slot_worn|outfit_slot_twice|bad_export|unverified_slot|not_owned|no_wardrobe_row|unknown_item|not_compatible|bad_hash|kept_elsewhere|same_slot)$/,
       {tone: 'warn', title: 'An outfit can’t be saved yet', steps: ['Open that outfit in the Outfit editor and change it.', 'Save again.'], fix: {go: {tab: 'wardrobe', wd: 'editor'}, label: 'Open the Outfit editor'}}],
-    [/^save_(vehicle_limit|no_free_spot|spot_taken|bad_spot|vehicle_active|record_shared|remove_unsupported|no_donor|no_edition_car|slot_in_use|unknown_model|unknown_property|unknown_standout|invalid_standout|model_held_back|no_police_build|no_police_variant|no_police_spec|tracker_too_early|mod_.*)$/,
+    [/^save_(vehicle_limit|no_free_spot|spot_taken|other_garage|bad_spot|vehicle_active|record_shared|remove_unsupported|no_donor|no_edition_car|slot_in_use|unknown_model|unknown_property|unknown_standout|invalid_standout|model_held_back|no_police_build|no_police_variant|no_police_spec|tracker_too_early|mod_.*)$/,
       {tone: 'warn', title: 'This garage change can’t be made', steps: ['Change or undo it in the Garage.', 'Save again.'], fix: {go: {tab: 'garage'}, label: 'Open the Garage'}}],
     [/^save_(bad_plate|plate_.*)$/, {tone: 'warn', title: 'That plate can’t be used', steps: ['Change the plate in the Garage.', 'Save again.'], fix: {go: {tab: 'garage', ga: 'mine'}, label: 'Open Your garages'}}],
     [/^save_(bad_value|out_of_range|bad_time|protected_stat|read_only|not_editable)$/, {tone: 'warn', title: 'A value can’t be used', steps: ['Change the value.', 'Save again.']}],
@@ -8398,9 +8399,9 @@
     g.moves = gaMoveSim(file).ok;                      // a move whose car or spot another change took goes (MOVING CARS)
     g.exp = gaNeedsExp(file);
   }
-  // MOVING CARS (garage.py; pull request #171 by huoadf; experimental, not tested on a PS5): a parked car into another
-  // indoor spot of a garage the save owns, named by its record id or GUID; a car standing there takes its spot (a
-  // swap). The draft keeps [{key, to}] in the order they were made, as garage.py runs them after Remove and Replace.
+  // MOVING CARS (garage.py; pull request #171 by huoadf; experimental): a parked car into another indoor spot of its
+  // own garage, named by its record id or GUID; a car standing there takes its spot (a swap). The draft keeps
+  // [{key, to}] in the order they were made, as garage.py runs them after Remove and Replace.
   const gaMoveKey = v => v ? v.key || (v.guid ? 'guid:' + v.guid : '') : '';
   // where the moves leave each car, as garage.py plans them: ok, the moves that still hold (a car gone, staged for
   // Remove or Replace, or a spot another change fills drops its move); final, a car's own spot -> the spot it goes to;
@@ -8418,7 +8419,10 @@
     for (const sh of Object.values(g.shared || {})) { if (sh.spot) blocked.add(sh.spot); if (sh.replace) blocked.add(sh.replace); }
     for (const id of Object.keys(g.replace || {})) { blocked.add(id); const v = at.get(id); if (v) where.delete(v); }
     for (const id of Object.keys(g.remove || {})) { const v = at.get(id); if (v) { at.delete(id); where.delete(v); freed.add(id); } }
+    // within the car's own garage only (garage.py other_garage): a PS5 lost a car swapped into another garage
+    const home = v => spots.get(v.spotId);
     const canGo = (v, sp) => sp && !sp.ambient && P.get(sp.property)?.kind !== 'impound' && !held.has(sp.id) && !blocked.has(sp.id)
+      && sp.property === home(v)?.property && !!sp.ambient === !!home(v)?.ambient
       && (!v.moveStandard || P.get(sp.property)?.kind === 'garage');
     const fits = (v, sp) => { const other = at.get(sp.id), from = spots.get(where.get(v));
       return canGo(v, sp) && (!other || (other.moveEdit && where.has(other) && canGo(other, from))); };
@@ -9123,8 +9127,8 @@
       ${moveBtn}<button class="btn small ga-danger" data-act="ga-rmcar" data-spot="${spot}" data-ident="${esc(ident)}" aria-describedby="${sid}-n">${ic('trash')}Remove</button></div>
       <p class="ga-mod-note">${esc(T('Replace swaps this car for another one in the same spot. Remove takes it out of the save.'))}</p>${moveOpen ? gaMoveCtl(file, v, sid) : ''}</div>`;
   }
-  // where a parked car can go (garage.py MOVING CARS): one list of the save's indoor garage spots, by garage, saying
-  // which are empty and which car would swap with it; Don't move it takes the move back
+  // where a parked car can go (garage.py MOVING CARS): the other indoor spots of its own garage, saying which are
+  // empty and which car would swap with it; Don't move it takes the move back
   function gaMoveCtl(file, v, sid) {
     const G = S.garage[file], P = gaIndex(G).props, key = gaMoveKey(v), to = gaMoveOf(file, v);
     const sim = gaMoveSim(file, key), byProp = new Map();
@@ -9137,7 +9141,7 @@
     const groups = [...byProp.entries()].map(([pid, ds]) => `<optgroup label="${esc(gaPropText(P.get(pid)))}">${ds.sort((a, b) => a.sp.index - b.sp.index).map(opt).join('')}</optgroup>`).join('');
     return `<div class="ga3-move" id="${sid}-move"><div class="ga-owner-row"><label class="ga-siren-field" for="${sid}-mv"><span>Move to</span>
         <select id="${sid}-mv" data-ga-move="${esc(key)}"${groups ? '' : ' disabled'}><option value=""${to ? '' : ' selected'}>${esc(T('Don’t move it'))}</option>${groups}</select></label>${riskTag('experimental')}</div>
-      <p class="ga-mod-note">${esc(T(groups ? 'If another car is in that spot, the two cars swap spots.' : 'No other spot can take this car now.'))}</p></div>`;
+      <p class="ga-mod-note">${esc(T(groups ? 'If another car is in that spot, the two cars swap spots.' : 'No other spot can take this car now.'))} ${esc(T('For now a car moves only within its own garage.'))}</p></div>`;
   }
 
   // Quick bulk toolbar for parked-car performance upgrades
