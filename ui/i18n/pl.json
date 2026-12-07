@@ -5967,5 +5967,6 @@
 "Allowed for this outfit. Press Save edits to this save again.": "Dozwolone w tym stroju. Naciśnij jeszcze raz Zapisz zmiany w tym zapisie.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "Gra nie ma przedmiotu garderoby dla tego elementu, więc nie da się go dodać do garderoby i fabuła go nie daje. Występuje tylko w: {0}. Noś go w stroju: przymierz go w edytorze strojów albo załóż cały wygląd z Zapisanych strojów.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "Gra nie ma przedmiotu garderoby dla tego elementu, więc nie da się go dodać do garderoby i fabuła go nie daje. Noś go w stroju: przymierz go w edytorze strojów.",
-"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage nie dodaje tego elementu do garderoby. Noś go w stroju: przymierz go w edytorze strojów."
+"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage nie dodaje tego elementu do garderoby. Noś go w stroju: przymierz go w edytorze strojów.",
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage nie ma uzbrojonej wersji tego pojazdu: jego dane w grze nie mają części uzbrojenia do dodania."
 }

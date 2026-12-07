@@ -5970,5 +5970,6 @@
 "Allowed for this outfit. Press Save edits to this save again.": "已在此服装中允许。请再次点击“将修改保存到此存档”。",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "游戏中没有这件衣物的衣柜物品，所以无法加入衣柜，剧情也不会给。它只出现在 {0} 中。请在服装中穿上它：在服装编辑器中试穿，或从已保存的服装中穿上整套造型。",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "游戏中没有这件衣物的衣柜物品，所以无法加入衣柜，剧情也不会给。请在服装中穿上它：在服装编辑器中试穿。",
-"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage 不会把这件衣物加入衣柜。请在服装中穿上它：在服装编辑器中试穿。"
+"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage 不会把这件衣物加入衣柜。请在服装中穿上它：在服装编辑器中试穿。",
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage 没有该载具的武装版本:它的游戏数据里没有可以加上的武器部件。"
 }

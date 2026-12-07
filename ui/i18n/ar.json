@@ -5967,5 +5967,6 @@
 "Allowed for this outfit. Press Save edits to this save again.": "سُمح بها في هذا الزي. اضغط حفظ التعديلات في ملف الحفظ هذا مرة أخرى.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "ليس في اللعبة عنصر خزانة ملابس لهذه القطعة، لذا لا يمكن إضافتها إلى خزانة الملابس ولا تمنحها القصة. تأتي فقط مع {0}. البسها في زي: جرّبها في محرر الأزياء، أو البس الإطلالة كاملة من الأزياء المحفوظة.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "ليس في اللعبة عنصر خزانة ملابس لهذه القطعة، لذا لا يمكن إضافتها إلى خزانة الملابس ولا تمنحها القصة. البسها في زي: جرّبها في محرر الأزياء.",
-"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "لا يضيف Save Garage هذه القطعة إلى خزانة الملابس. البسها في زي: جرّبها في محرر الأزياء."
+"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "لا يضيف Save Garage هذه القطعة إلى خزانة الملابس. البسها في زي: جرّبها في محرر الأزياء.",
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "لا يملك Save Garage نسخة مسلّحة من هذه المركبة: بيانات اللعبة لا تحتوي على أجزاء أسلحة لإضافتها."
 }

@@ -5967,5 +5967,6 @@
 "Allowed for this outfit. Press Save edits to this save again.": "이 의상에서 허용했습니다. 이 세이브에 수정 사항 저장을 다시 누르세요.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "게임에 이 아이템의 옷장 아이템이 없어서 옷장에 추가할 수 없고 스토리로도 얻을 수 없습니다. {0}에만 들어 있습니다. 의상으로 입으세요. 의상 편집기에서 입어 보거나 저장된 의상에서 전체 룩을 입을 수 있습니다.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "게임에 이 아이템의 옷장 아이템이 없어서 옷장에 추가할 수 없고 스토리로도 얻을 수 없습니다. 의상으로 입으세요. 의상 편집기에서 입어 볼 수 있습니다.",
-"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage는 이 아이템을 옷장에 추가하지 않습니다. 의상으로 입으세요. 의상 편집기에서 입어 볼 수 있습니다."
+"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage는 이 아이템을 옷장에 추가하지 않습니다. 의상으로 입으세요. 의상 편집기에서 입어 볼 수 있습니다.",
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage에는 그 차량의 무장 빌드가 없습니다. 게임 데이터에 추가할 무기 부품이 없습니다."
 }

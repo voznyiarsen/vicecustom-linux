@@ -5967,5 +5967,6 @@
 "Allowed for this outfit. Press Save edits to this save again.": "この衣装で許可しました。もう一度「このセーブデータに編集を保存」を押してください。",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "このアイテムにはゲーム内のワードローブアイテムがないため、ワードローブに追加できず、ストーリーでも入手できません。{0}にのみ含まれます。衣装として着てください。衣装エディターで試着するか、保存済みの衣装からルック全体を着られます。",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "このアイテムにはゲーム内のワードローブアイテムがないため、ワードローブに追加できず、ストーリーでも入手できません。衣装として着てください。衣装エディターで試着できます。",
-"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garageはこのアイテムをワードローブに追加しません。衣装として着てください。衣装エディターで試着できます。"
+"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garageはこのアイテムをワードローブに追加しません。衣装として着てください。衣装エディターで試着できます。",
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage にはその乗り物の武装ビルドがありません。ゲームデータに追加できる武器パーツがありません。"
 }
