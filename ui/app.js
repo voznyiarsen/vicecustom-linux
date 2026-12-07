@@ -240,7 +240,7 @@
     save_growth_layout: 'This save’s health, stamina, melee and focus bars don’t look the way Save Garage expects, so they are left as they are.',
     save_levels_layout: 'This save’s strength, cardio and focus levels don’t look the way Save Garage expects, so they are left as they are.',
     save_weight_withdrawn: 'Setting the weight isn’t working yet, so it is switched off in this version.',   // levels.py BODY STUCK (1.53.0)
-    save_tattoo_layout: 'Jason’s tattoos or looks in this save aren’t stored the way the game writes them, so no tattoo is added.',
+    save_tattoo_layout: 'The tattoos or looks in this save aren’t stored the way the game writes them, so no tattoo is changed.',
     save_experimental_only: 'That Garage change is experimental. Turn on Experimental in the Garage to make it.',
     save_no_donor: 'No game save has a record to copy for that car yet, so it can’t be added that way.',
     save_no_edition_car: 'That car isn’t one of the edition cars. Reload the page and try again.',
@@ -2940,7 +2940,7 @@
     if (a.fixVariants === true) d.fixVariants = true;              // saved with the weapon variants made equippable
     if (Array.isArray(a.fixInventory?.characters)) d.fixInventory = [...a.fixInventory.characters];   // saved with an inventory repaired
     if (a.storyHair && typeof a.storyHair === 'object') d.storyHair = JSON.parse(JSON.stringify(a.storyHair));   // saved with a story hairstyle
-    for (const p of a.tattoos?.add || []) (d.tattoos ||= {})[`${p.owner}:${p.item}`] = {owner: p.owner, item: p.item};   // saved with a retired tattoo
+    for (const op of ['add', 'remove']) for (const p of a.tattoos?.[op] || []) (d.tattoos ||= {})[`${p.owner}:${p.item}`] = {owner: p.owner, item: p.item, op};   // saved with tattoos
     if (a.garage) gaMerge(d, a.garage, true);
     if (a.world) d.world = JSON.parse(JSON.stringify(a.world));
     if (a.completion) d.completion = JSON.parse(JSON.stringify(a.completion));
@@ -3005,7 +3005,7 @@
                            ...(d.fixVariants ? {fixVariants: true} : {}),
                            ...(fiCount(d.fixInventory) ? {fixInventory: {characters: [...d.fixInventory]}} : {}),
                            ...(shCount(d.storyHair) ? {storyHair: shEdit(d.storyHair)} : {}),
-                           ...(ttCount(d.tattoos) ? {tattoos: {add: Object.values(d.tattoos)}} : {}),
+                           ...(ttCount(d.tattoos) ? {tattoos: ttEdit(d.tattoos)} : {}),
                            ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
                            ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {}),
                            ...(consCount(d.missingAmmo) ? {missingAmmo: JSON.parse(JSON.stringify(d.missingAmmo))} : {}),
@@ -5794,14 +5794,13 @@
     if (inv && inv.state === 'repairable') avail++;
     if ((d.fixInventory || []).includes(who)) staged++;
     if (shCount(d.storyHair)) staged += shCount(d.storyHair);
-    staged += Object.values(d.tattoos || {}).filter(p => p.owner === who).length;
     staged += (d.equip?.[who]?.equip?.length || 0) + (d.equip?.[who]?.unequip?.length || 0);
     return {avail, staged};
   }
   function wdSubTabs(s, gunsHere, sub) {
     const W = S.wd, who = W.who, X = WDX, d = draftOf(s.file);
-    const styleAvail = [...WD_STYLE_SET].reduce((a, cat) => a + wdOffered(s.file, who, cat).length, 0);
-    const styleStaged = wdPicks(s.file, who).filter(p => WD_STYLE_SET.has(X.byId.get(p.item)?.cat)).length;
+    const styleAvail = [...WD_STYLE_SET].reduce((a, cat) => a + (cat === 'tattoos' ? ttOffered(s.file, who) : wdOffered(s.file, who, cat).length), 0);
+    const styleStaged = wdPicks(s.file, who).filter(p => WD_STYLE_SET.has(X.byId.get(p.item)?.cat)).length + ttPicked(s.file, who);
     const wepAvail = wdOffered(s.file, who, 'weapons').length + gunsHere.reduce((a, g) => a + wdGear(s.file, who, g).length, 0);
     const wepStaged = wdPicks(s.file, who).filter(p => { const c = X.byId.get(p.item)?.cat; return c === 'weapons' || c === 'gear'; }).length;
     const outfitAvail = ofOpen(s.file, who).length;
@@ -5812,11 +5811,11 @@
     // 1.53.0 redesign: five big tiles, each with one line on what it is for, and a dot counting what is picked there (how
     // many items each part offers shows in the part itself, so the tiles carry no second number)
     const tabs = [
-      ['clothing', 'Clothing & style', 'shirt', 'Clothes, shoes, jewellery and phone mods', nf.format(styleAvail), styleStaged],
+      ['clothing', 'Clothing & style', 'shirt', 'Clothes, shoes, jewellery, tattoos and phone mods', nf.format(styleAvail), styleStaged],
       ['weapons', 'Weapons & gear', 'gun', 'Weapons and parts for your guns', nf.format(wepAvail), wepStaged],
       ['outfits', 'Saved outfits', 'hanger', 'Ready-made and story outfits', nf.format(outfitAvail), outfitStaged],
       ['editor', 'Outfit editor', 'sliders', 'Make your own outfit in 3D', edCount, edStaged],
-      ['tools', 'Tools & hair', 'wrench', 'Hair, tattoos and repairs', tools.avail ? nf.format(tools.avail) : '', tools.staged],
+      ['tools', 'Tools & hair', 'wrench', 'Hair and repairs', tools.avail ? nf.format(tools.avail) : '', tools.staged],
     ];
     return `<nav class="ga-tabs wd-tabs wd3-tabs" role="tablist" aria-label="Wardrobe sections">${tabs.map(([id, label, icon, line, count, staged]) => `
       <button type="button" class="ga-tab wd-tab wd3-tab${sub === id ? ' is-on' : ''}" role="tab" id="wd-tab-${id}" aria-selected="${sub === id}" aria-controls="wd-stage" tabindex="${sub === id ? 0 : -1}" data-act="wd-sub" data-sub="${id}">
@@ -5877,7 +5876,7 @@
     const picked = cat => wdPicks(s.file, who).filter(p => cat === 'npc' ? (X.byId.get(p.item)?.wb || X.byId.get(p.item)?.wm) : X.byId.get(p.item)?.cat === cat).length;
     const cats = WD_STYLE_GROUPS.map(([groupName, ids, salon]) => {
       const items = ids.map(id => {
-        const n = wdOffered(s.file, who, id).length, p = picked(id);
+        const n = id === 'tattoos' ? ttOffered(s.file, who) : wdOffered(s.file, who, id).length, p = id === 'tattoos' ? ttPicked(s.file, who) : picked(id);
         return `<li><button class="wd-cat${salon ? ' is-salon' : ''}" data-act="wd-cat" data-cat="${id}" aria-pressed="${catNow === id}">
           <span class="wd-cat-l">${ic(WD_CAT_ICON[id] || 'shirt')}<span class="nm">${esc(catLabel(id))}</span></span>
           <span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(n)}</span></button></li>`;
@@ -5906,9 +5905,8 @@
   const wdLegend = () => wd3Fold('wd3-legend', 'What the labels mean', `<dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`);
   function wdToolsStage(s, who) {
     const fixes = [wdRemoveShops(s, who), wdRemoveClothes(s, who), wdFixVariants(s), wdFixInventory(s, who)].filter(Boolean).join('');
-    return wd3Intro('wrench', 'Change hairstyles and tattoos, put on an item by its code, and fix the shops and the wardrobe.') + `<div class="wd-tools-grid">
+    return wd3Intro('wrench', 'Change hairstyles, put on an item by its code, and fix the shops and the wardrobe.', '', `<button type="button" class="link" data-act="wd-tattoos">Tattoos are under Clothing &amp; style</button>`) + `<div class="wd-tools-grid">
       <section class="group wd-tool-sec">${shBlock(s, true)}</section>
-      ${ttBlock(s, who) ? `<section class="group wd-tool-sec">${ttBlock(s, who)}</section>` : ''}
       <section class="group wd-tool-sec">${eqMain(s, who)}</section>
       ${fixes ? `<div class="wd-fixes-wrap">${fixes}</div>` : ''}</div>`;
   }
@@ -6211,43 +6209,121 @@
     $(focus)?.focus({preventScroll: true});
   }
 
-  // ---- Tattoos the parlours no longer sell (engine/tattoos.py, experimental): Jason's Wreath, in its three styles,
-  // written the way a game-written save holds a bought tattoo (his wardrobe row, and the tattoo worn in his looks). What
-  // he has comes with GET /api/items (tattoos); the picks are d.tattoos = {'jason:<id>': {owner, item}}, no key while
-  // none is picked. Shown with the Experimental options switch on, or when one is already picked.
+  // ---- Tattoos (engine/tattoos.py, 1.55.0): every tattoo the tattoo parlours sell, per character (Lucia's 380, Jason's
+  // 392), in the Clothing & style part's Tattoos category. The game always writes a tattoo twice, as an owned row and
+  // as a kit worn in the character's looks, and never one without the other, so the Owned and Worn switches move
+  // together: on adds both, off takes both out. A row an old "Add everything" left without its kit shows Owned and not
+  // Worn; turning Worn on adds the kit. What each character has comes with GET /api/items (tattoos); the picks are
+  // d.tattoos = {'<who>:<id>': {owner, item, op: 'add' | 'remove'}}, no key while none is picked. Tattoos seen in a
+  // game-written save are written the game's own way and can be picked as they are; the rest, and taking one off, need
+  // the Experimental options switch. The game's files don't say where on the body a tattoo goes and hold no pictures
+  // the 3D pipeline exports, so the list is names only, with no body-zone filter.
   function ttCount(t) { return Object.keys(t || {}).length; }
-  function ttKey(e) { return (e?.tattoos?.add || []).map(p => `${p.owner}:${p.item}`).sort().join(','); }
+  const ttOp = p => p?.op === 'remove' ? 'remove' : 'add';
+  function ttEdit(t) {
+    const add = [], remove = [];
+    for (const p of Object.values(t || {})) (ttOp(p) === 'remove' ? remove : add).push({owner: p.owner, item: p.item});
+    return {...(add.length ? {add} : {}), ...(remove.length ? {remove} : {})};
+  }
+  function ttKey(e) { return ['add', 'remove'].map(k => (e?.tattoos?.[k] || []).map(p => `${k}:${p.owner}:${p.item}`).sort().join(',')).join('|'); }
+  const ttById = R => R?._byId || (R && (R._byId = new Map((R.offer || []).map(o => [o.id, o]))));
+  // the name as the page shows it: the game's text in the page's language where it has one, the style in brackets
+  function ttName(o) {
+    if (!o) return '';
+    const n = gnLocal(o.id) || o.name;
+    return n || T('Tattoo with no name');
+  }
   function ttReview(t, file) {
     const R = S.items[file]?.tattoos;
     return Object.values(t || {}).map(p => {
-      const o = R?.offer?.find(x => x.id === p.item && x.who === p.owner);
-      return {label: `Tattoo added (${whoName(p.owner)})`, value: '', newValue: o ? `${o.name} (${o.style})` : p.item};
+      const o = ttById(R)?.get(p.item);
+      const nm = o ? (o.style ? `${ttName(o)} (${T(o.style)})` : ttName(o)) : p.item;
+      return ttOp(p) === 'remove' ? {label: `Tattoo taken off (${whoName(p.owner)})`, value: nm, newValue: ''}
+        : {label: `Tattoo added (${whoName(p.owner)})`, value: '', newValue: nm};
     });
   }
-  function ttBlock(s, who) {
-    const R = S.items[s.file]?.tattoos, mine = (R?.offer || []).filter(o => o.who === who);
-    if (!R || !mine.length) return '';
-    const head = `<div class="section-head"><h3>Tattoos the parlours no longer sell</h3> ${riskTag('experimental')}</div>`;
-    const intro = `<p class="note">Gives Jason a tattoo the tattoo parlours took out of their menus. It is written the way the game writes a tattoo he bought: owned, and worn in each of his looks. Not tested on a PS5 yet, so keep a backup of your save.</p>`;
-    if (R.problem) return `<div class="wd-foot wd-tattoos is-standalone">${head}${intro}<p class="note">${esc(ERR['save_' + R.problem] || ERR.save_layout_changed)}</p>${R.detail ? `<p class="note" data-no-i18n>${esc(R.detail)}</p>` : ''}</div>`;
-    const d = draftOf(s.file).tattoos || {}, on = wdExp() || mine.some(o => d[`${who}:${o.id}`]);
-    const rows = mine.map(o => {
-      const k = `${who}:${o.id}`, has = o.owned && o.worn;
-      const sub = has ? 'He has it.' : o.seen ? 'Seen in a player’s game-written save.' : 'Not seen in any save yet.';
-      return `<li><label class="toggle small"><input type="checkbox" role="switch" data-tt="${esc(k)}" ${d[k] || has ? 'checked' : ''} ${has || !on ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> <span data-no-i18n>${esc(o.name)} (${esc(o.style)})</span></label> <span class="note">${esc(sub)}</span></li>`;
+  // how many tattoos a character's parlours sell, and how many are picked (the category list's counts)
+  const ttOffered = (file, who) => (S.items[file]?.tattoos?.offer || []).filter(o => o.who === who).length;
+  const ttPicked = (file, who) => Object.values(draftOf(file).tattoos || {}).filter(p => p.owner === who).length;
+  // the state a tattoo has after the picks: {owned, worn} now, and what the switches show
+  function ttState(c, d, who, id) {
+    const h = c?.have?.[id] || {owned: false, worn: false}, p = d[`${who}:${id}`];
+    const show = p ? (ttOp(p) === 'add' ? {owned: true, worn: true} : {owned: false, worn: false}) : {owned: h.owned, worn: h.worn};
+    return {h, p, show};
+  }
+  const TT_FILTERS = [['all', 'All tattoos'], ['owned', 'Owned'], ['worn', 'Worn'], ['not', 'Not owned'], ['picked', 'Picked'],
+                      ['game', 'Seen in a game save'], ['retired', 'Not on any parlour’s list']];
+  function ttList(s, who) {
+    const W = S.wd, R = S.items[s.file]?.tattoos, c = R?.characters?.[who], d = draftOf(s.file).tattoos || {};
+    const q = (W.ttQ || '').trim().toLowerCase(), f = W.ttF || 'all';
+    const mine = (R?.offer || []).filter(o => o.who === who).filter(o => {
+      const {h, p} = ttState(c, d, who, o.id);
+      if (f === 'owned' && !h.owned) return false;
+      if (f === 'worn' && !h.worn) return false;
+      if (f === 'not' && h.owned) return false;
+      if (f === 'picked' && !p) return false;
+      if (f === 'game' && o.way !== 'game') return false;
+      if (f === 'retired' && !o.retired) return false;
+      if (!q) return true;
+      return [o.name, gnLocal(o.id), o.style, o.style && T(o.style), o.id].some(x => x && String(x).toLowerCase().includes(q));
+    });
+    if (!mine.length) return `<div class="empty"><p>No tattoos match. Clear the search or pick another filter.</p></div>`;
+    const coll = new Intl.Collator(uiLang());          // in the order of the names shown, the styles of a design together
+    mine.sort((a, b) => (!a.name - !b.name) || coll.compare(ttName(a), ttName(b)) || (a.style || '').localeCompare(b.style || '') || a.id.localeCompare(b.id));
+    const lim = W.ttLimit || WD_PAGE, shown = mine.slice(0, lim), exp = wdExp();
+    const rows = shown.map(o => {
+      const {h, p, show} = ttState(c, d, who, o.id), k = `${who}:${o.id}`;
+      // a switch can be used when it stages something allowed: adding a tattoo seen in a game save always; adding any
+      // other tattoo, or taking one off, with Experimental options on. A staged pick can always be undone.
+      const addOK = o.way === 'game' || exp, offOK = exp;
+      const can = mark => p ? true : (show[mark] ? offOK : addOK);
+      const sw = (mark, label) => `<label class="toggle small tt-sw"><input type="checkbox" role="switch" data-tt="${esc(k)}" data-tt-mark="${mark}" ${show[mark] ? 'checked' : ''} ${can(mark) ? '' : 'disabled'}><span class="track" aria-hidden="true"></span> ${label}</label>`;
+      const tags = [o.way === 'game' ? `<span class="wd-tag wd-tag--game" title="${esc(T('Written exactly as the game writes it in the saves seen. Not tested on a PS5 yet.'))}">The game’s own way</span>`
+          : `<span class="wd-tag wd-tag--itemdb" title="${esc(T('No game save seen holds it. Not tested on a PS5 yet.'))}">Experimental</span>`,
+        o.retired ? '<span class="wd-tag wd-tag--story">Not on any parlour’s list</span>' : ''].join('');
+      const now = h.owned && h.worn ? 'Has it now' : h.owned ? 'Owned, not worn (a row with no kit)' : h.worn ? 'Worn, not owned' : '';
+      const pick = p ? (ttOp(p) === 'add' ? 'Picked: added when you save' : 'Picked: taken off when you save') : '';
+      return `<li class="tt-row${p ? ' on' : ''}"><div class="tt-txt"><span class="nm" data-no-i18n>${esc(ttName(o))}</span>
+          ${o.style ? `<span class="tt-style">${esc(o.style)}</span>` : ''}<span class="sub tt-id" data-no-i18n>${esc(o.id)}</span>
+          ${now ? `<span class="sub">${esc(now)}</span>` : ''}${pick ? `<span class="sub tt-pick">${esc(pick)}</span>` : ''}</div>
+        <span class="tags">${tags}</span><div class="tt-sws">${sw('owned', 'Owned')}${sw('worn', 'Worn')}</div></li>`;
     }).join('');
-    return `<div class="wd-foot wd-tattoos is-standalone">${head}${intro}
-      ${on ? '' : `<p class="note">${esc(WD_EXP_GO)}</p>`}<ul class="tt-list">${rows}</ul>
-      <p class="note">After loading the save, check that the tattoo shows on Jason, then save in the game, load again and open a tattoo parlour once to check it still works.</p></div>`;
+    const more = mine.length > shown.length ? `<div class="more"><button class="btn small" data-act="wd-tt-more">${esc(`Show more (${nf.format(mine.length - shown.length)} left)`)}</button></div>` : '';
+    return `<p class="note tt-count">${esc(`${nf.format(mine.length)} tattoos shown.`)}</p><ul class="wd-list tt-list">${rows}</ul>${more}`;
+  }
+  function ttMain(s, who) {
+    const R = S.items[s.file]?.tattoos, W = S.wd;
+    const intro = wd3Intro('palette', `Give ${whoName(who)} any tattoo the tattoo parlours sell, or take one off.`);
+    const how = wd3Fold('tt-how', 'How it works', `<p>The game writes a tattoo in two places: it is owned (a row in the inventory) and worn (in each of the character’s looks). Every save the game wrote has both or neither, so these switches move together: turning one on adds both, turning one off takes both out. A tattoo Save Garage’s “Add everything” added before 1.50.0 has only the row, which can stop the tattoo parlour working; turning Worn on adds the missing part.</p>
+        <p>Each character has their own tattoos: Lucia’s parlours and Jason’s sell different ones, and a tattoo of the other character’s isn’t offered. Tattoos marked “The game’s own way” were seen in saves the game wrote, and are written exactly as the game writes them. The others are written the same way, but no save the game wrote has them yet, so they are experimental, and so is taking a tattoo off. None of this has been tested on a PS5 yet, so keep a backup of your save.</p>
+        <p>The game’s files don’t say where on the body a tattoo goes, and have no pictures of them, so the list is by name.</p>
+        <p>After loading the save, check that the tattoo shows, then save in the game, load again and open a tattoo parlour once to check it still works.</p>`);
+    const head = `<div class="section-head tt-head"><h3>Tattoos</h3> ${riskTag('untested')}</div>`;
+    if (!R) return head + intro + loading('Reading this save…');
+    if (R.problem) return head + intro + wd3Problem({title: 'The tattoos in this save can’t be read', what: esc(ERR['save_' + R.problem] || ERR.save_layout_changed) + (R.detail ? ` <span data-no-i18n>${esc(R.detail)}</span>` : ''), fix: 'Save in the game and download the save again. If it stays, send the save with a report.'}) + how;
+    const c = R.characters?.[who];
+    if (!c || c.problem) return head + intro + wd3Problem({title: `${whoName(who)}’s tattoos can’t be changed in this save`, what: esc(ERR['save_' + (c?.problem || 'tattoo_layout')] || ERR.save_layout_changed) + (c?.detail ? ` <span data-no-i18n>${esc(c.detail)}</span>` : ''), fix: 'Play past the start of the Prologue, save in the game and download the save again. If it stays, send the save with a report.'}) + how;
+    const have = Object.values(c.have || {}), owned = have.filter(h => h.owned).length, rowsOnly = have.filter(h => h.owned && !h.worn).length;
+    const f = W.ttF || 'all';
+    const tools = `<div class="finder wd-tools tt-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search tattoos, like “rose”" aria-label="Search tattoos" value="${esc(W.ttQ || '')}" data-tt-q></span>
+        <label class="tt-filter"><span>Show</span> <select data-tt-f aria-label="Show">${TT_FILTERS.map(([k, l]) => `<option value="${k}"${k === f ? ' selected' : ''}>${esc(T(l))}</option>`).join('')}</select></label></div>
+      <p class="note">${esc(`${whoName(who)} has ${nf.format(owned)} of ${nf.format(ttOffered(s.file, who))} tattoos.`)}${c.other?.length ? ` ${esc(`${nf.format(c.other.length)} more aren’t from ${whoName(who)}’s parlours, so they aren’t listed.`)}` : ''}</p>
+      ${rowsOnly ? `<div class="callout info"><div>${esc(`${nf.format(rowsOnly)} owned tattoos aren’t worn: an older edit added them without the part the game wears, which can stop the tattoo parlour working. Turn Worn on to add it, or Owned off to take them out.`)}</div></div>` : ''}
+      ${wdExp() ? '' : `<p class="note">Tattoos not seen in a game save, and taking a tattoo off, are experimental options. ${esc(WD_EXP_GO)}</p>`}`;
+    return head + intro + how + tools + `<div id="tt-items">${ttList(s, who)}</div>`;
   }
   function onTattoo(el) {
     const s = slotOf(S.slot);
     if (!s) return;
     const d = draftOf(s.file), k = el.dataset.tt, [owner, item] = k.split(':');
-    if (el.checked) (d.tattoos ||= {})[k] = {owner, item};
+    const c = S.items[s.file]?.tattoos?.characters?.[owner], h = c?.have?.[item] || {owned: false, worn: false};
+    const both = h.owned && h.worn, none = !h.owned && !h.worn;
+    // on: add whatever is missing (nothing to stage when it has both); off: take both out (nothing when it has neither)
+    const op = el.checked ? (both ? null : 'add') : (none ? null : 'remove');
+    if (op) (d.tattoos ||= {})[k] = {owner, item, op};
     else if (d.tattoos) { delete d.tattoos[k]; if (!ttCount(d.tattoos)) delete d.tattoos; }
     wdRender(true);
-    $(`[data-tt="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
+    $(`[data-tt="${CSS.escape(k)}"][data-tt-mark="${CSS.escape(el.dataset.ttMark || 'owned')}"]`)?.focus({preventScroll: true});
   }
 
   // ---- Experimental options: one switch at the top of Wardrobe and gear (kept in this browser) shows the wardrobe's
@@ -6346,6 +6422,7 @@
   // the category's tools and a page of its items (visual gun picker & part filters for Weapon parts; Grid/List for Weapons)
   function wdMain(s, gunsHere) {
     const W = S.wd, who = W.who, X = WDX, cat = wdActiveCat();
+    if (cat === 'tattoos') return ttMain(s, who);     // 1.55.0: the parlours' tattoos (engine/tattoos.py), row and kit together
     gunsHere ||= [...wdGuns(s.file, who)].filter(g => (X.fits[g] || []).length).sort((a, b) => (X.byId.get(a)?.name || a).localeCompare(X.byId.get(b)?.name || b));
     if (cat === 'gear' && !gunsHere.length) return empty('This character has no guns yet. Pick some under Weapons first.', 'gun');
     if (cat === 'gear' && !gunsHere.includes(W.gun)) W.gun = gunsHere[0] || null;
@@ -13866,7 +13943,7 @@
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
     n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world) - (d.world?.teleport ? 1 : 0); n.teleport = d.world?.teleport ? 1 : 0; n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0) + fiCount(d.fixInventory); n.garage = gaCount(d.garage);
-    n.wardrobe += shCount(d.storyHair) + ttCount(d.tattoos);        // a story hairstyle (storyhair.py), a retired tattoo (tattoos.py)
+    n.wardrobe += shCount(d.storyHair) + ttCount(d.tattoos);        // a story hairstyle (storyhair.py), a tattoo (tattoos.py)
     n['world-lucia'] = worldWho(d.world, 'lucia'); n['world-jason'] = worldWho(d.world, 'jason');   // the Lucia and Jason columns (1.53.0)
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
@@ -14431,7 +14508,8 @@
     ['Outfit editor', [W_EDIT, W_WD], 'outfit editor build custom outfit hash pieces 3d costume bondage suit gimp latex bodysuit furry mascot animal onesie fursuit tail mermaid antlers werewolf rabbit bunny mask try on other characters', {tab: 'wardrobe', wd: 'editor'}],
     // 1.54.0: the costume looks under Ready-made outfits (moddedlooks.py, group 'costume')
     ['Costume looks', [W_EDIT, W_WD, 'Saved outfits'], 'costume costumes furry fursuit mascot animal onesie bunny rabbit werewolf cat eagle reindeer merman mermaid firefighter pilot doctor maid devil demon halloween dress up', {tab: 'wardrobe', wd: 'outfits', ofv: 'ready', find: 'Costume looks'}],
-    ['Tools & hair', [W_EDIT, W_WD], 'tools hair salon tattoos', {tab: 'wardrobe', wd: 'tools'}],
+    ['Tattoos', [W_EDIT, W_WD, 'Clothing & style'], 'tattoo tattoos tattoo parlour ink wreath significant other owned worn', {tab: 'wardrobe', wd: 'clothing', cat: 'tattoos'}],
+    ['Tools & hair', [W_EDIT, W_WD], 'tools hair salon', {tab: 'wardrobe', wd: 'tools'}],
     ['Story hairstyles', [W_EDIT, W_WD, 'Tools & hair'], 'hair hairstyle chapter 2 braid ponytail lucia', {tab: 'wardrobe', wd: 'tools', find: 'Story hairstyles'}],
     ['Fix Lucia’s look after a story hairstyle', [W_EDIT, W_WD, 'Tools & hair'], 'piercings look fix', {tab: 'wardrobe', wd: 'tools', find: 'Fix Lucia’s look after a story hairstyle'}],
     ['Equip item by hash', [W_EDIT, W_WD, 'Tools & hair'], 'hash code equip 0x', {tab: 'wardrobe', wd: 'tools', find: 'Equip item by hash'}],
@@ -14602,6 +14680,7 @@
       S.tab = go.tab;
       if (go.tab === 'world' && /^(Lucia|Jason)$/.test(go.find || '')) S.pp3Who = go.find.toLowerCase();   // a phone shows that column
       if (go.wd) S.wd.sub = go.wd;
+      if (go.cat) S.wd.cat = go.cat;            // a Clothing & style category (Tattoos)
       if (go.ofv) S.wd.ofView = go.ofv;        // Saved outfits: which list (rd3-wardrobe)
       if (go.ga) S.ga.sub = go.ga;
       show('edit');
@@ -16295,6 +16374,8 @@
       }
       if (a === 'wd-offilter') { W.ofFilter = b.dataset.filter || 'all'; wdRender(true); $(`[data-act="wd-offilter"][data-filter="${CSS.escape(W.ofFilter)}"]`)?.focus({preventScroll: true}); return; }
       if (a === 'wd-more') { W.limit += WD_PAGE * 3; const m = $('#wd-items'); if (m) m.innerHTML = wdList(s); return; }
+      if (a === 'wd-tt-more') { W.ttLimit = (W.ttLimit || WD_PAGE) + WD_PAGE * 3; const m = $('#tt-items'); if (m) m.innerHTML = ttList(s, W.who); return; }
+      if (a === 'wd-tattoos') { W.sub = 'clothing'; W.cat = 'tattoos'; wdRender(true); $('#wd-tab-clothing')?.focus({preventScroll: true}); return; }
       if (a === 'wd-all') { wdAddAll(s.file, W.who, wdActiveCat(), W.gun); wdRender(true); return; }
       if (a === 'wd-everything') { wdAddAll(s.file, b.dataset.who, 'all'); wdRender(true); return; }
       if (a === 'wd-clothing') { wdAddClothing(s.file); wdRender(true); return; }
@@ -16926,6 +17007,11 @@
       for (const n of $$('[data-enc-bad]')) n.hidden = ok;
       for (const btn of $$('[data-act="enc-export"]')) btn.disabled = !ok || running() || !S.state?.encryptedCrypto;
     }
+    if (el.dataset.ttQ !== undefined) {             // Tattoos' search: only the list is drawn again
+      S.wd.ttQ = el.value; S.wd.ttLimit = WD_PAGE;
+      clearTimeout(S.ttT);
+      S.ttT = setTimeout(() => { const m = $('#tt-items'), s = slotOf(S.slot); if (m && s) m.innerHTML = ttList(s, S.wd.who); }, 160);
+    }
     if (el.dataset.wdQ !== undefined) {
       S.wd.q = el.value; S.wd.limit = WD_PAGE;
       clearTimeout(S.wdT);
@@ -17015,7 +17101,12 @@
     if (el.dataset.vsh !== undefined) onVshChange(el);
     if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays
     if (el.dataset.shStyle !== undefined || el.dataset.shColour !== undefined || el.dataset.shRepair !== undefined) onStoryHair(el);   // Story hairstyles (Lucia)
-    if (el.dataset.tt !== undefined) onTattoo(el);   // Tattoos the parlours no longer sell (Jason)
+    if (el.dataset.tt !== undefined) onTattoo(el);   // Tattoos (Clothing & style): Owned and Worn
+    if (el.dataset.ttF !== undefined) {             // Tattoos: which ones the list shows
+      S.wd.ttF = el.value; S.wd.ttLimit = WD_PAGE;
+      const m = $('#tt-items'), s = slotOf(S.slot);
+      if (m && s) m.innerHTML = ttList(s, S.wd.who);
+    }
     if (el.dataset.gunsExp !== undefined) {        // the Guns tab's Experimental switch (this browser): adding guns
       gunsExpSet(el.checked);
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
