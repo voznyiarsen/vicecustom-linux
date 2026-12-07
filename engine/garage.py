@@ -768,6 +768,42 @@ MODS ("mods": [{"key": record id, "set": {slot: part | null}}], and "mods": {slo
   slots, the slots and options of the save's own models and the models Add a car offers (addModels); mod_catalogue
   (app.py /api/garage/mods) gives any model's.
 
+PARTS FROM OTHER CARS ("partSwaps": [{"key": record id, "set": {slot: part}}]; 1.55.0)
+  EXPERIMENTAL, NOT TESTED ON A PS5: only with "experimental": true (experimental_only). A part of ANOTHER model (its
+  configurations' parts or its mod kit: garagemods options) in a slot of the parked car's model that holds a model's
+  own parts (garagepartswap.SLOTS: bumpers, splitters, skirts, spoilers, diffuser, hood, intakes, exhaust, grille, bull
+  bars, skid plate, snorkel, wings, mirrors, roof parts, aerials, towing, truck bed, rims, livery). Not the shared
+  slots (finishes, wheel size, plate parts, tint, flames, engine, transmission, boost): any model with them takes those
+  in MODS already. An unofficial modified copy shared in December 2026 wrote any 32-bit word into any car, without
+  checking that it is a part, that the car has its slot, or that Experimental is on, and made street records
+  editable; this is the checked version.
+  HOW A PART IS GRADED (partswap_grade, shown on every part on the page):
+  * fits: the car's model has the slot, and every bone the part is modelled around (vehicles.json, the part's
+    elements: the game fits a part's model on the car's own bone of that name) is a bone the model is known to have
+    (the 3D assets' skeletons of its body and pieces, and the bones its own parts use: garagepartswap.SKELETON). Rims
+    are fitted on the wheels, so their mount is the wheel bone.
+  * mayNotShow: the model has the slot, but the mount isn't known (mount_unknown: a livery made only of stickers, a
+    part the catalogue sells without a model, a model the 3D assets don't know) or isn't among the model's known bones
+    (mount_missing: it may still be in the game's skeleton). Written all the same; the page says it may not show.
+  * unsupported: the model has no such slot (no_slot). Refused (partswap_unsupported): nothing in the game data says
+    where such a part would go, and no game-written record has a part in a slot its model lacks.
+  A part that is one of the model's own options of the slot is a normal mod (MODS) and is written as one.
+  WHAT IS WRITTEN: exactly what MODS writes for a part with no shop item (_mod_changes): the word in the record in
+  place of the slot's old word (or at the end), the slot's old row out, every other word, byte and row as it was,
+  read back. No new row: a model's own part has an item the catalogue ties to that model's slot alone (each of the
+  5,201 checked lists slotid_vmod_<its model>_base_<slot> and the shared slot d7e2d44a, never another model's slot),
+  so a row of it under another car would name a slot the item may not be held in; the word alone is the way the game
+  writes a configuration's part (MODS: 446 slot words in game-made records have no row). The shop's shared parts
+  (garagemods LOOSE: shared rims, liveries, aerials ...) are not parts from other cars: MODS offers them where the
+  model takes them (mod_unknown_part here). Never a tracker word, a tracker item, the marker or joaat('null')
+  (mod_tracker); never a word that isn't a model's own part of that slot (mod_unknown_part; mod_wrong_slot for a part
+  of another slot). A part that is the car's own option of the slot is written as MODS writes it. One part per slot:
+  a car's slot is read with the parts of other models too (_slot_words), so a part from another car is replaced, not
+  added twice, and applying the same edit again changes nothing. Only cars MODS may change (read_only otherwise:
+  street records stay as they are).
+  NOT KNOWN: whether the game shows, keeps or drops a part of another model; where a part with a missing mount ends up;
+  whether a mod shop visit takes it off. A slot can be put back with MODS (the stock, or one of the model's own parts).
+
 GTA+ ELEGY (edition_not_delivered; GitHub issue #85, 2 Dec 2026, 1.43.7)
   An Elegy added to the GTA+ (Caledonia Boulevard / Crosstown) garage showed on the map as parked there, but the
   garage was empty and its one spot stayed taken. What the game-written saves prove: (1) the game writes this car in
@@ -805,6 +841,7 @@ the game spawns a car without a record (it makes one for an undelivered edition 
 saves, shows a given garage on the map, and what a story safehouse out of order does.
 """
 import copy
+import functools
 import json
 import re
 import struct
@@ -815,6 +852,7 @@ import featurelib as fl
 import gamenames
 import garagedata as gd
 import garagemods as gmods
+import garagepartswap as gps
 import garagepolice as gp
 import garagepolicekit as gpk
 import garageplates as gpl
@@ -1811,12 +1849,13 @@ def _check_mods(mh, pairs):
 
 
 def _slot_words(mh, words):
-    """{slot: [the record's words in that slot]} for a model's mod slots (its options, or a shared shop part of the
-    slot: gmods.LOOSE)."""
+    """{slot: [the record's words in that slot]} for a model's mod slots (its options, a shared shop part of the
+    slot: gmods.LOOSE, or a part of that slot of another model: PARTS FROM OTHER CARS)."""
     out = {}
+    other = _swap_slot_of()
     for slot, d in gmods.slots(mh).items():
         opts = set(d['options'])
-        out[slot] = [w for w in words if w in opts or gmods.LOOSE_SLOT.get(w) == slot]
+        out[slot] = [w for w in words if w in opts or gmods.LOOSE_SLOT.get(w) == slot or other.get(w) == slot]
     return out
 
 
@@ -1910,10 +1949,12 @@ def _plan_mods(req, v, state):
         if st['why'] is not None:
             raise fl.FeatureError('read_only')
         want = _check_mods(st['model'], e['set'])
+        swap = _check_partswap(st['model'], e['swap']) if e.get('swap') else {}
+        want.update(swap)
         words, remove, add, changes = _mod_changes(st, want)
         if changes:
             plan.append({'guid': r['guid'], 'row': r, 'state': st, 'words': words, 'remove': remove, 'add': add,
-                         'changes': changes, 'want': want})
+                         'changes': changes, 'want': want, 'swap': set(swap)})
     return plan
 
 
@@ -2002,13 +2043,18 @@ def _apply_mods(b, req):
         r = p['row']
         cont = v0['by_guid'][v0['by_guid'][r['parent_guid']]['parent_guid']]
         mh = p['state']['model']
+        swapped = [sl for sl, _, _ in p['changes'] if sl in p['swap']]
         log.append({'what': 'garage', 'step': 'mods', 'model': fl.hexid(mh), 'key': p['state']['key'],
-                    'label': 'Mods (experimental): %s (%s, spot %d)' % (
-                        model_label(mh), property_label(v0['by_guid'][cont['parent_guid']]['item']), SPOT_INDEX[r['slot']] + 1),
+                    'label': '%s (experimental): %s (%s, spot %d)' % (
+                        'Mods and parts from other cars' if swapped else 'Mods', model_label(mh),
+                        property_label(v0['by_guid'][cont['parent_guid']]['item']), SPOT_INDEX[r['slot']] + 1),
                     'from': ', '.join('%s %s' % (gmods.LABELS[sl], fl.hexid(o) if o is not None else 'stock') for sl, o, _ in p['changes']),
                     'to': ', '.join('%s %s' % (gmods.LABELS[sl], fl.hexid(n) if n is not None else 'stock') for sl, _, n in p['changes']),
                     'mods': {sl: fl.hexid(n) if n is not None else None for sl, _, n in p['changes']},
                     'rows': {'added': len(p['add']), 'removed': len(p['remove'])}, 'experimental': True, 'tested': False})
+        if swapped:                                     # PARTS FROM OTHER CARS: each part's grade, as the page showed it
+            log[-1]['partSwaps'] = {sl: {'part': fl.hexid(p['want'][sl][0]), 'grade': partswap_grade(mh, p['want'][sl][0])[0]}
+                                    for sl in swapped}
     return out, log
 
 
@@ -2018,10 +2064,15 @@ def _mods_view(st):
     changed."""
     if not st or st['why'] is not None:
         return None
-    return {'words': [fl.hexid(w) for w in st['words'] if w not in TRACKER_WORDS],
-            'slots': {sl: {'part': fl.hexid(ss['word']) if ss['word'] is not None else None,
-                           'item': fl.hexid(ss['rows'][0]['item']) if len(ss['rows']) == 1 else None,
-                           'locked': ss['locked']} for sl, ss in st['slots'].items()}}
+    own = gmods.slots(st['model'])
+    out = {'words': [fl.hexid(w) for w in st['words'] if w not in TRACKER_WORDS],
+           'slots': {sl: {'part': fl.hexid(ss['word']) if ss['word'] is not None else None,
+                          'item': fl.hexid(ss['rows'][0]['item']) if len(ss['rows']) == 1 else None,
+                          'locked': ss['locked']} for sl, ss in st['slots'].items()}}
+    for sl, ss in st['slots'].items():                  # PARTS FROM OTHER CARS: a part of another model there
+        if ss['word'] is not None and ss['word'] not in own[sl]['options'] and ss['word'] in _swap_slot_of():
+            out['slots'][sl]['other'] = fl.hexid(_swap_index()[1].get(ss['word'], st['model']))   # the first model with it
+    return out
 
 
 def _mod_catalogue(mh):
@@ -2093,6 +2144,134 @@ def _mods_for_build(mh, d, pairs):
         raw, crc = record_set_words(bytes.fromhex(d['hex']), new)
         d2 = dict(d, hex=raw.hex(), crc=crc, words=len(new), bytes=len(raw))
     return d2, [(item, slot, False) for item, slot in add]
+
+
+# ---------------------------------------------------------------- parts from other cars (PARTS FROM OTHER CARS; EXPERIMENTAL)
+PARTSWAP_NOTE = ('Experimental, not tested on a PS5: fits a part of another model on a parked car, written the way the '
+                 'game writes a mod. Whether the game shows or keeps a part of another model is not known. Keep a backup '
+                 'of your save.')
+PARTSWAP_NEVER = frozenset(TRACKER_WORDS) | frozenset(TRACKER_ITEMS) | frozenset(CALLED_TRACKER_WORDS) | OMITTED_PARTS
+
+
+@functools.lru_cache(maxsize=1)
+def _swap_index():
+    """({part word: slot}, {part word: the first model with it among its options}) over every model's own parts in
+    gps.SLOTS (a word is in one of those slots only: tools/gen_garagepartswap.py checks it): not the shop's shared
+    parts (gmods.LOOSE, read as their slot's already) nor a tracker word."""
+    slot_of, donor = {}, {}
+    for mh in sorted(gmods.MODS):
+        for slot, d in gmods.slots(mh).items():
+            if slot in gps.SLOTS:
+                for w in d['options']:
+                    if w not in PARTSWAP_NEVER and w not in gmods.LOOSE_SLOT:
+                        slot_of[w] = slot
+                        donor.setdefault(w, mh)
+    return slot_of, donor
+
+
+def _swap_slot_of():
+    return _swap_index()[0]
+
+
+def partswap_grade(mh, part):
+    """(grade, why) of fitting part (a word) on model mh (PARTS FROM OTHER CARS): ('own', None) for one of the model's
+    own options of the slot (a MODS edit); ('fits', None): the model has the slot and every bone the part is mounted
+    on; ('mayNotShow', 'mount_unknown' | 'mount_missing'): the model has the slot, the mount isn't known or isn't among
+    its known bones; ('unsupported', 'no_slot' | 'not_a_part')."""
+    slot = _swap_slot_of().get(part)
+    if slot is None:
+        return 'unsupported', 'not_a_part'
+    sl = gmods.slots(mh).get(slot)
+    if sl is None:
+        return 'unsupported', 'no_slot'
+    if part in sl['options']:
+        return 'own', None
+    mount, known = gps.MOUNT.get(part), gps.known(mh)
+    if not mount or not known:
+        return 'mayNotShow', 'mount_unknown'
+    return ('fits', None) if mount <= known else ('mayNotShow', 'mount_missing')
+
+
+def _check_partswap(mh, pairs):
+    """Refuse a PARTS FROM OTHER CARS set ([(slot, part)], _mod_set) that model mh can't take: mod_tracker (a tracker
+    word or item, the marker), mod_wrong_slot (a slot parts from other cars don't go in, or a part of another slot),
+    mod_unknown_part (not a part of that slot of any model), partswap_unsupported (the model has no such slot).
+    Returns {slot: (word, item or 0)} as _check_mods does: the item for one of the model's own options (MODS), else 0
+    (the word alone: the item of another model's own part names that model's slot only)."""
+    sl, slot_of = gmods.slots(mh), _swap_slot_of()
+    out = {}
+    for slot, part in pairs:
+        if part in PARTSWAP_NEVER:
+            raise fl.FeatureError('mod_tracker')
+        if slot not in gps.SLOTS:
+            raise fl.FeatureError('mod_wrong_slot')
+        if slot_of.get(part) != slot:
+            raise fl.FeatureError('mod_wrong_slot' if part in slot_of or gmods.LOOSE_SLOT.get(part, slot) != slot
+                                  else 'mod_unknown_part')
+        grade, _why = partswap_grade(mh, part)
+        if grade == 'unsupported':
+            raise fl.FeatureError('partswap_unsupported')
+        item = gmods.ITEM.get(part, 0) if grade == 'own' else 0
+        if item in TRACKER_ITEMS:
+            raise fl.FeatureError('mod_tracker')
+        assert slot in sl and part not in TRACKER_WORDS
+        out[slot] = (part, item)
+    return out
+
+
+@functools.lru_cache(maxsize=64)
+def _partswap_donors(mh):
+    """((donor, parts, fits), ...): each other model with own parts for model mh's slots of gps.SLOTS."""
+    sl = gmods.slots(mh)
+    out = []
+    for d in sorted(gmods.MODS):
+        if d == mh:
+            continue
+        n = fits = 0
+        for s, x in gmods.slots(d).items():
+            if s in sl and s in gps.SLOTS:
+                for w in x['options']:
+                    if w not in sl[s]['options'] and w in _swap_slot_of():
+                        n += 1
+                        fits += partswap_grade(mh, w)[0] == 'fits'
+        if n:
+            out.append((d, n, fits))
+    return tuple(out)
+
+
+def partswap_catalogue(model, donor=None):
+    """The Mod shop's parts from other cars for a model (hash or hex; PARTS FROM OTHER CARS, EXPERIMENTAL): {experimental,
+    tested, note, model, slots: [{slot, label}] (the model's slots parts from other cars go in), donors: [{model, label,
+    parts, fits}] (each other model with parts for those slots: how many, how many fit), and with donor: parts: [{slot,
+    part, name, grade, why}] (the donor's own parts of SLOTS, each graded; not the shop's shared parts, which MODS
+    offers where the model takes them), unsupported: how many of them are in slots the model lacks}. bad_request for a
+    model without such slots."""
+    mh = _hexid(model, 'bad_request')
+    sl = {s: d for s, d in gmods.slots(mh).items() if s in gps.SLOTS} if mh else {}
+    if not sl:
+        raise fl.FeatureError('bad_request')
+    dh = _hexid(donor, 'bad_request') if donor is not None else None
+    out = {'experimental': True, 'tested': False, 'note': PARTSWAP_NOTE, 'model': fl.hexid(mh),
+           'slots': [{'slot': s, 'label': gmods.LABELS[s]} for s in sl],
+           'donors': [dict(model=fl.hexid(d), label=model_label(d), parts=n, fits=f) for d, n, f in _partswap_donors(mh)]}
+    if dh is not None:
+        if dh == mh or dh not in gmods.MODS:
+            raise fl.FeatureError('bad_request')
+        parts, unsupported = [], 0
+        for s, x in gmods.slots(dh).items():
+            if s not in gps.SLOTS:
+                continue
+            for w in x['options']:
+                if w not in _swap_slot_of():
+                    continue                            # the shop's shared parts: MODS', where the model takes them
+                grade, why = partswap_grade(mh, w)
+                if grade == 'own':
+                    continue
+                if grade == 'unsupported':
+                    unsupported += 1
+                parts.append({'slot': s, 'part': fl.hexid(w), 'name': gmods.NAME.get(w), 'grade': grade, 'why': why})
+        out.update(donor=fl.hexid(dh), parts=parts, unsupported=unsupported)
+    return out
 
 
 def _owner_val(raw):
@@ -2828,7 +3007,7 @@ def _choice(choice):
     if set(choice) & UPGRADE_KEYS_TOP:
         raise fl.FeatureError('not_supported_yet')
     if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'remove', 'replace', 'untag', 'untrack', 'tracker', 'experimental',
-                      'autosave', 'mods', 'sirens', 'owners', 'shared', 'moves', 'specs'}:
+                      'autosave', 'mods', 'partSwaps', 'sirens', 'owners', 'shared', 'moves', 'specs'}:
         raise fl.FeatureError('bad_request')
     # untrack: the record ids of parked cars whose tracker to take out (REMOVE TRACKER, _plan_untrack)
     untrack_raw = choice.get('untrack')
@@ -2915,6 +3094,28 @@ def _choice(choice):
         if not key or any(e['key'] == key for e in mods):
             raise fl.FeatureError('bad_request')
         mods.append({'key': key, 'set': _mod_set(x['set'])})
+    # partSwaps: parts of other models on parked cars (PARTS FROM OTHER CARS in the module notes), EXPERIMENTAL only;
+    # each car's goes with its mods (one plan, one write), a slot named in both refused
+    sw_raw = choice.get('partSwaps')
+    sw_raw = [] if sw_raw is None else sw_raw
+    if not isinstance(sw_raw, list):
+        raise fl.FeatureError('bad_request')
+    for x in sw_raw:
+        if not isinstance(x, dict) or set(x) != {'key', 'set'}:
+            raise fl.FeatureError('bad_request')
+        key = _hexid(x['key'], 'bad_request')
+        pairs = _mod_set(x['set'])
+        if not key or any(p is None for _, p in pairs):
+            raise fl.FeatureError('bad_request')        # the stock (null) is a MODS edit
+        e = next((e for e in mods if e['key'] == key), None)
+        if e is None:
+            e = {'key': key, 'set': []}
+            mods.append(e)
+        if 'swap' in e:
+            raise fl.FeatureError('bad_request')
+        if {sl for sl, _ in pairs} & {sl for sl, _ in e['set']}:
+            raise fl.FeatureError('mod_slot_twice')
+        e['swap'] = pairs
     if mods and not exp:
         raise fl.FeatureError('experimental_only')
     # sirens: the roof light bar of parked police cars (LIGHTS AND SIREN in the module notes), EXPERIMENTAL only

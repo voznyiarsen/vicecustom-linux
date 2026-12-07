@@ -5415,6 +5415,15 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, garage.mod_catalogue(models))
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/garage/partswap':             # the Mod shop's parts from other cars for a model (static data;
+            try:                                       # garage.py PARTS FROM OTHER CARS, EXPERIMENTAL)
+                import garage
+                q = parse_qs(url.query)
+                model, donor = (q.get('model') or [''])[0], (q.get('donor') or [None])[0]
+                return self._send(200, garage.partswap_catalogue(model, donor))
+            except Exception as e:
+                code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
+                return self._send(400 if code != 'internal' else 500, {'error': code, 'detail': repr(e)[:300]})
         if path == '/api/wardrobe-check':              # an earlier clothing edit missing from this download (wardrobecheck.py)
             try:
                 return self._send(200, wardrobe_check())
