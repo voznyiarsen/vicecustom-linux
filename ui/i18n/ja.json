@@ -5996,5 +5996,20 @@
 "Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "武装：武器を装備したゲーム内のバージョンです（Buzzardでは機銃ポッドとロケットポッド）。まだPS5でテストされていません。車両の武器はウェポンホイールで選びます。",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "車両の武器はウェポンホイールで選びます。車両に乗った状態でウェポンホイールのボタンを長押ししてください。",
 "Will be armed": "武装予定",
-"For looks only: a bag worn in an outfit holds nothing.": "見た目だけです。衣装で身に着けたバッグには何も入りません。"
+"For looks only: a bag worn in an outfit holds nothing.": "見た目だけです。衣装で身に着けたバッグには何も入りません。",
+"Called with ScooterBrothers": "ScooterBrothersで呼び出し",
+"Mission version": "ミッション版",
+"Aircraft standouts": "特別な航空機",
+"Mission versions": "ミッション版",
+"Experimental, not tested on a PS5.": "実験的。PS5ではテストしていません。",
+"It is called the same way as the P-{0} LAZER that was tested, with the standout’s own parts and without a tracker.": "テスト済みのP-{0} LAZERと同じ方法で呼び出します。スタンドアウト独自のパーツ付きで、トラッカーはありません。",
+"{0} of its parts are left out: only the mission version’s own model has them.": "{0}個のパーツを省いています。ミッション版の独自モデルにしかないパーツです。",
+"One of its parts is left out: only the mission version’s own model has it.": "1個のパーツを省いています。ミッション版の独自モデルにしかないパーツです。",
+"The game’s standout planes and helicopters, such as the Love Fist Shamal and the Black Dragon Maverick (from research by someasshole).": "ゲームの特別な飛行機とヘリコプター。Love Fist ShamalやBlack Dragon Maverickなど（someassholeの調査による）。",
+"No garage holds an aircraft, so each one goes into the spot picked above under a road car’s name and you call it with ScooterBrothers, the same way as the P-{0} LAZER that was tested.": "ガレージには航空機を置けないため、それぞれ上で選んだ場所に一般車の名前で入り、ScooterBrothersで呼び出します。テスト済みのP-{0} LAZERと同じ方法です。",
+"Each comes with its own parts and without a tracker.": "それぞれ独自のパーツ付きで、トラッカーはありません。",
+"Versions of cars the game builds for its missions, such as the rally Sugoi, two Bison 3800s and the ’{0} Reclaimer Tow.": "ゲームがミッション用に作る車のバージョン。ラリー仕様のSugoi、2台のBison 3800、’{0} Reclaimer Towなど。",
+"Each one is added as a look of its ordinary car, with the parts the game uses for it, without a tracker, into a free spot of a garage you already own.": "それぞれ通常の車の見た目として、ゲームが使うパーツ付き、トラッカーなしで、すでに持っているガレージの空き場所に追加します。",
+"Parts that only the mission version’s own model has are left out, so some may look a little different.": "ミッション版の独自モデルにしかないパーツは省くため、少し違って見えるものがあります。",
+"An aircraft standout can only be added called with ScooterBrothers, in a road car’s slot. Nothing was written.": "特別な航空機は、一般車の枠でScooterBrothersから呼び出す形でしか追加できません。何も書き込まれていません。"
 }

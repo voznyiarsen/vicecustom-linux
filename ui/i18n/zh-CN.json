@@ -5999,5 +5999,20 @@
 "Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "武装：游戏中装好武器的版本（Buzzard 上的机炮吊舱和火箭吊舱）。尚未在 PS5 上测试。载具武器在武器轮盘中选择。",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "载具武器在武器轮盘中选择：在载具内按住武器轮盘按钮。",
 "Will be armed": "将带武装",
-"For looks only: a bag worn in an outfit holds nothing.": "仅为外观：服装中佩戴的包不能装任何东西。"
+"For looks only: a bag worn in an outfit holds nothing.": "仅为外观：服装中佩戴的包不能装任何东西。",
+"Called with ScooterBrothers": "通过 ScooterBrothers 呼叫",
+"Mission version": "任务版本",
+"Aircraft standouts": "特色飞行器",
+"Mission versions": "任务版本",
+"Experimental, not tested on a PS5.": "实验性，未在 PS5 上测试。",
+"It is called the same way as the P-{0} LAZER that was tested, with the standout’s own parts and without a tracker.": "呼叫方式与测试过的 P-{0} LAZER 相同，带有该特色载具自己的部件，且没有追踪器。",
+"{0} of its parts are left out: only the mission version’s own model has them.": "省略了 {0} 个部件：只有任务版本自己的模型才有它们。",
+"One of its parts is left out: only the mission version’s own model has it.": "省略了 1 个部件：只有任务版本自己的模型才有它。",
+"The game’s standout planes and helicopters, such as the Love Fist Shamal and the Black Dragon Maverick (from research by someasshole).": "游戏中的特色飞机和直升机，例如 Love Fist Shamal 和 Black Dragon Maverick（来自 someasshole 的研究）。",
+"No garage holds an aircraft, so each one goes into the spot picked above under a road car’s name and you call it with ScooterBrothers, the same way as the P-{0} LAZER that was tested.": "车库放不下飞行器，因此每架都会以一辆公路车的名字放进上方选定的车位，你再通过 ScooterBrothers 呼叫它，方式与测试过的 P-{0} LAZER 相同。",
+"Each comes with its own parts and without a tracker.": "每架都带有自己的部件，且没有追踪器。",
+"Versions of cars the game builds for its missions, such as the rally Sugoi, two Bison 3800s and the ’{0} Reclaimer Tow.": "游戏为任务打造的车辆版本，例如拉力赛 Sugoi、两辆 Bison 3800 和 ’{0} Reclaimer Tow。",
+"Each one is added as a look of its ordinary car, with the parts the game uses for it, without a tracker, into a free spot of a garage you already own.": "每个版本都作为其普通车辆的外观添加，带有游戏为它使用的部件，没有追踪器，放进你已拥有车库的空车位。",
+"Parts that only the mission version’s own model has are left out, so some may look a little different.": "只有任务版本自己的模型才有的部件会被省略，因此有些看起来会略有不同。",
+"An aircraft standout can only be added called with ScooterBrothers, in a road car’s slot. Nothing was written.": "特色飞行器只能以在公路车车位中通过 ScooterBrothers 呼叫的方式添加。未写入任何内容。"
 }

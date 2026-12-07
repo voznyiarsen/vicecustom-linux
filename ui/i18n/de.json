@@ -5996,5 +5996,20 @@
 "Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "Bewaffnet: die Version des Spiels mit angebrachten Waffen (Kanonen- und Raketenbehälter am Buzzard). Noch nicht auf einer PS5 getestet. Fahrzeugwaffen wählst du im Waffenrad.",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "Fahrzeugwaffen wählst du im Waffenrad: Halte im Fahrzeug die Taste für das Waffenrad gedrückt.",
 "Will be armed": "Wird bewaffnet",
-"For looks only: a bag worn in an outfit holds nothing.": "Nur für den Look: Eine Tasche in einem Outfit fasst nichts."
+"For looks only: a bag worn in an outfit holds nothing.": "Nur für den Look: Eine Tasche in einem Outfit fasst nichts.",
+"Called with ScooterBrothers": "Mit ScooterBrothers gerufen",
+"Mission version": "Missionsversion",
+"Aircraft standouts": "Luftfahrzeug-Standouts",
+"Mission versions": "Missionsversionen",
+"Experimental, not tested on a PS5.": "Experimentell, nicht auf einer PS5 getestet.",
+"It is called the same way as the P-{0} LAZER that was tested, with the standout’s own parts and without a tracker.": "Es wird genauso gerufen wie die getestete P-{0} LAZER, mit den eigenen Teilen des Standouts und ohne Tracker.",
+"{0} of its parts are left out: only the mission version’s own model has them.": "{0} seiner Teile fehlen: Nur das eigene Modell der Missionsversion hat sie.",
+"One of its parts is left out: only the mission version’s own model has it.": "Eines seiner Teile fehlt: Nur das eigene Modell der Missionsversion hat es.",
+"The game’s standout planes and helicopters, such as the Love Fist Shamal and the Black Dragon Maverick (from research by someasshole).": "Die Standout-Flugzeuge und -Hubschrauber des Spiels, etwa die Love Fist Shamal und der Black Dragon Maverick (aus der Recherche von someasshole).",
+"No garage holds an aircraft, so each one goes into the spot picked above under a road car’s name and you call it with ScooterBrothers, the same way as the P-{0} LAZER that was tested.": "Keine Garage nimmt ein Luftfahrzeug auf, daher kommt jedes auf den oben gewählten Platz unter dem Namen eines Straßenautos, und du rufst es mit ScooterBrothers, genauso wie die getestete P-{0} LAZER.",
+"Each comes with its own parts and without a tracker.": "Jedes kommt mit seinen eigenen Teilen und ohne Tracker.",
+"Versions of cars the game builds for its missions, such as the rally Sugoi, two Bison 3800s and the ’{0} Reclaimer Tow.": "Versionen von Autos, die das Spiel für seine Missionen baut, etwa der Rally-Sugoi, zwei Bison 3800 und der ’{0} Reclaimer Tow.",
+"Each one is added as a look of its ordinary car, with the parts the game uses for it, without a tracker, into a free spot of a garage you already own.": "Jede wird als Look ihres normalen Autos hinzugefügt, mit den Teilen, die das Spiel dafür nutzt, ohne Tracker, auf einen freien Platz einer Garage, die du schon besitzt.",
+"Parts that only the mission version’s own model has are left out, so some may look a little different.": "Teile, die nur das eigene Modell der Missionsversion hat, fehlen, daher kann manche etwas anders aussehen.",
+"An aircraft standout can only be added called with ScooterBrothers, in a road car’s slot. Nothing was written.": "Ein Luftfahrzeug-Standout kann nur mit ScooterBrothers gerufen hinzugefügt werden, auf dem Platz eines Straßenautos. Es wurde nichts geschrieben."
 }

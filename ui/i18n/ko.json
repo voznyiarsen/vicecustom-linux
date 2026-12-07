@@ -5996,5 +5996,20 @@
 "Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "무장: 무기가 장착된 게임 속 버전입니다(Buzzard는 기관포 포드와 로켓 포드). 아직 PS5에서 테스트되지 않았습니다. 차량 무기는 무기 휠에서 고릅니다.",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "차량 무기는 무기 휠에서 고릅니다. 차량에 탄 상태에서 무기 휠 버튼을 길게 누르세요.",
 "Will be armed": "무장 예정",
-"For looks only: a bag worn in an outfit holds nothing.": "보기 위한 것일 뿐이에요. 의상에 착용한 가방에는 아무것도 들어가지 않아요."
+"For looks only: a bag worn in an outfit holds nothing.": "보기 위한 것일 뿐이에요. 의상에 착용한 가방에는 아무것도 들어가지 않아요.",
+"Called with ScooterBrothers": "ScooterBrothers로 호출",
+"Mission version": "미션 버전",
+"Aircraft standouts": "특별 항공기",
+"Mission versions": "미션 버전",
+"Experimental, not tested on a PS5.": "실험적 기능이며 PS5에서 테스트하지 않았습니다.",
+"It is called the same way as the P-{0} LAZER that was tested, with the standout’s own parts and without a tracker.": "테스트된 P-{0} LAZER와 같은 방식으로 호출하며, 스탠드아웃 고유 부품이 있고 추적기는 없습니다.",
+"{0} of its parts are left out: only the mission version’s own model has them.": "부품 {0}개를 뺐습니다: 미션 버전의 고유 모델에만 있는 부품입니다.",
+"One of its parts is left out: only the mission version’s own model has it.": "부품 1개를 뺐습니다: 미션 버전의 고유 모델에만 있는 부품입니다.",
+"The game’s standout planes and helicopters, such as the Love Fist Shamal and the Black Dragon Maverick (from research by someasshole).": "게임의 특별한 비행기와 헬리콥터로, Love Fist Shamal과 Black Dragon Maverick 등이 있습니다(someasshole의 조사).",
+"No garage holds an aircraft, so each one goes into the spot picked above under a road car’s name and you call it with ScooterBrothers, the same way as the P-{0} LAZER that was tested.": "차고에는 항공기를 둘 수 없으므로 각각 위에서 고른 자리에 일반 차량 이름으로 들어가며, ScooterBrothers로 호출합니다. 테스트된 P-{0} LAZER와 같은 방식입니다.",
+"Each comes with its own parts and without a tracker.": "각각 고유 부품이 있고 추적기는 없습니다.",
+"Versions of cars the game builds for its missions, such as the rally Sugoi, two Bison 3800s and the ’{0} Reclaimer Tow.": "게임이 미션용으로 만드는 차량 버전으로, 랠리 Sugoi, Bison 3800 두 대, ’{0} Reclaimer Tow 등이 있습니다.",
+"Each one is added as a look of its ordinary car, with the parts the game uses for it, without a tracker, into a free spot of a garage you already own.": "각각 일반 차량의 외형으로, 게임이 쓰는 부품과 함께 추적기 없이, 이미 가진 차고의 빈자리에 추가됩니다.",
+"Parts that only the mission version’s own model has are left out, so some may look a little different.": "미션 버전의 고유 모델에만 있는 부품은 빠지므로 일부는 조금 다르게 보일 수 있습니다.",
+"An aircraft standout can only be added called with ScooterBrothers, in a road car’s slot. Nothing was written.": "특별 항공기는 일반 차량 자리에 ScooterBrothers 호출로만 추가할 수 있습니다. 아무것도 기록하지 않았습니다."
 }
