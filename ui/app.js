@@ -4666,7 +4666,10 @@
   // suit). No wardrobe item, so an outfit holding one saves only with its "Allow pieces..." under Advanced options
   // (experimental), as a piece added by code; on the other character it is refused (made for the other body)
   const tryOnOf = id => S.catalog?.tryOn?.[id] || null;
-  const TRY_ON_LINE = 'Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.';
+  // 1.54.0: Lucia's pieces too (engine tryonpieces.py): the line names the character the piece is made for
+  const TRY_ON_LINES = {jason: 'Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.',
+    lucia: 'Not part of Lucia’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.'};
+  const tryOnLine = id => TRY_ON_LINES[tryOnOf(id)?.who] || TRY_ON_LINES.jason;
   const tryOnHow = () => (wdExp() ? 'To save it anyway, open Advanced options under the outfit and allow such pieces (experimental).'
     : 'To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced options in the Outfit editor. Or take it off.');
   // whether a picker item is in a category: its own (x.top), or Worn by other characters for a garment story characters
@@ -4961,7 +4964,7 @@
       : !allowable ? 'Take it off. The outfit can then be saved.'
       : wdExp() ? 'Take it off. Or, at your own risk, allow pieces like this under Advanced options at the end of the Outfit editor (experimental).'
       : 'Take it off. Or, at your own risk, turn on Experimental options at the top of Wardrobe and gear and allow it there.';
-    return wd3Problem({title: label, what: (tryOnOf(r.id) ? esc(T(TRY_ON_LINE)) + ' ' : '') + why, fix: esc(fix),
+    return wd3Problem({title: label, what: (tryOnOf(r.id) ? esc(T(tryOnLine(r.id))) + ' ' : '') + why, fix: esc(fix),
       acts: off + rest + (allowable && wdExp() ? `<button type="button" class="btn small quiet" data-act="w3e-adv-open">${ic('wrench')}<span>Open Advanced options</span></button>` : '')});
   }
 
@@ -5028,7 +5031,7 @@
         : `<span class="w3e-wpic">${w3ePic(who, r.id, 'w3e-limg')}</span>`;
       return `<li class="w3e-wear${r.off ? ' is-off' : ''}${hid ? ' is-hidden' : ''}${r.st?.k === 'no' || r.st?.k === 'untested' ? ' is-warn' : ''}" data-w3d-row="${esc(r.id)}">
         ${pic}
-        <span class="w3e-ltxt"><span class="w3e-lnm"><span data-no-i18n>${esc(r.name)}</span>${r.isNew ? '<span class="wd3-new">New</span>' : ''}</span><span class="w3e-lsub">${esc(r.sub)}</span>${tryOnOf(r.id) ? `<span class="w3e-lsub">${sign('caution')} ${esc(T(TRY_ON_LINE))}</span>` : ''}${r.st && !bad(r) ? w3eChip(r.st, who) : ''}${r.rest && !bad(r) ? `<button type="button" class="link w3e-rest" data-act="oe-complete" data-id="${esc(r.id)}">${esc(r.rest === 1 ? 'Add the 1 other piece of its outfit' : `Add the ${nf.format(r.rest)} other pieces of its outfit`)}</button>` : ''}</span>
+        <span class="w3e-ltxt"><span class="w3e-lnm"><span data-no-i18n>${esc(r.name)}</span>${r.isNew ? '<span class="wd3-new">New</span>' : ''}</span><span class="w3e-lsub">${esc(r.sub)}</span>${tryOnOf(r.id) ? `<span class="w3e-lsub">${sign('caution')} ${esc(T(tryOnLine(r.id)))}</span>` : ''}${r.st && !bad(r) ? w3eChip(r.st, who) : ''}${r.rest && !bad(r) ? `<button type="button" class="link w3e-rest" data-act="oe-complete" data-id="${esc(r.id)}">${esc(r.rest === 1 ? 'Add the 1 other piece of its outfit' : `Add the ${nf.format(r.rest)} other pieces of its outfit`)}</button>` : ''}</span>
         <span class="w3e-lacts">${gmNote(r.id) ? `<details class="w3e-info"><summary class="w3e-icon" title="${esc(T('About this piece'))}" aria-label="${esc(`${T('About this piece')}: ${r.name}`)}">${ic('info')}</summary><p data-no-i18n>${esc(gmNote(r.id))}</p></details>` : ''}${m3 ? `<button type="button" class="w3e-icon" data-act="w3d-eye" data-id="${esc(r.id)}" aria-pressed="${!hid}" title="${esc(T(hid ? 'Show on the model' : 'Hide on the model (preview only)'))}" aria-label="${esc(`${T(hid ? 'Show on the model' : 'Hide on the model (preview only)')}: ${r.name}`)}">${ic(hid ? 'eyeoff' : 'eye')}</button>` : ''}${r.act || ''}</span>${bad(r) ? w3eProblem(r.st, who, r) : ''}</li>`;
     };
     const added = rows.filter(r => r.isNew).length, gone = diff?.gone || [];
@@ -5120,7 +5123,7 @@
         <button type="button" class="w3e-tpic" data-act="${act}" data-id="${x.id}" aria-pressed="${w}" aria-label="${esc(lab)}" ${readOnly ? 'disabled' : ''}>
           ${w3ePic(who, x.id, 'w3e-img gg3-img')}${w ? `<span class="w3e-badge">${ic('check')}<span>Wearing</span></span><span class="w3e-over" aria-hidden="true">${ic('minus')}<span>Tap to remove</span></span>` : ''}</button>
         <span class="w3e-tnm" data-no-i18n>${esc(name)}</span>${swx.length ? `<span class="gg3-cur" data-no-i18n>${esc(cname(x))}</span>` : ''}<span class="w3e-tsub gg3-n" data-no-i18n>${esc(sub)}</span>
-        ${mesh.length || tryOnOf(x.id) ? `<span class="gg3-words">${mesh.map(m => `<span class="gg3-word" data-no-i18n>${esc(m)}</span>`).join('')}${tryOnOf(x.id) ? `<span class="gg3-word" title="${esc(T(TRY_ON_LINE))}">${esc(T('Experimental'))}</span>` : ''}</span>` : ''}${sw}
+        ${mesh.length || tryOnOf(x.id) ? `<span class="gg3-words">${mesh.map(m => `<span class="gg3-word" data-no-i18n>${esc(m)}</span>`).join('')}${tryOnOf(x.id) ? `<span class="gg3-word" title="${esc(T(tryOnLine(x.id)))}">${esc(T('Experimental'))}</span>` : ''}</span>` : ''}${sw}
         ${bad ? w3eChip(st, who, true) : ''}</li>`;
     };
     // the other character's garments: shown so a search finds them, but not wearable here (the picker's tiles, without
@@ -6435,7 +6438,7 @@
       const e = WDX?.byId.get(cur), mesh = gg3Words(f);
       const flags = [!mineFam ? `<span class="gg3-word is-who">${esc(f.who === 'jason' ? 'Jason only' : 'Lucia only')}</span>` : '',
         costume ? `<span class="gg3-word">${esc(T(cat.length ? 'Some colours only in outfits' : 'Costume piece'))}</span>` : '',
-        tryOnOf(cur) ? `<span class="gg3-word" title="${esc(T(TRY_ON_LINE))}">${esc(T('Experimental'))}</span>` : '',
+        tryOnOf(cur) ? `<span class="gg3-word" title="${esc(T(tryOnLine(cur)))}">${esc(T('Experimental'))}</span>` : '',
         ...mesh.map(w => `<span class="gg3-word" data-no-i18n>${esc(w)}</span>`)].join('');
       const go = !mineFam ? `<button type="button" class="btn small" data-act="gg3-who" data-who="${esc(f.who)}">${esc(f.who === 'jason' ? 'Switch to Jason' : 'Switch to Lucia')}</button>`
         : !cat.length ? `<button type="button" class="btn small" data-act="gg3-editor">${esc(T('Try it on in the Outfit editor'))}</button>` : '';
@@ -6844,7 +6847,7 @@
       : code === 'slot_worn' ? 'Pick another outfit in step 2.' : '';
     const acts = OE_ADV.has(code) ? `<button type="button" class="btn small" data-act="w3e-adv-open">${ic('wrench')}<span>Open Advanced options</span></button>`
       : OE_PIECE.has(code) && piece ? `<button type="button" class="btn small" data-act="oe-remove" data-id="${esc(piece)}">${ic('minus')}<span>Take it off</span></button>` : '';
-    const says = code === 'unverified_garment' && tryOnOf(piece) ? `${esc(T(TRY_ON_LINE))} ${esc(T(tryOnHow()))}` : esc(oeSays(code));
+    const says = code === 'unverified_garment' && tryOnOf(piece) ? `${esc(T(tryOnLine(piece)))} ${esc(T(tryOnHow()))}` : esc(oeSays(code));
     return wd3Problem({title: 'This outfit can’t be saved yet', what: (piece ? `<strong data-no-i18n>${esc(name(piece))}</strong>: ` : '') + says, fix: esc(fix), acts});
   }
   // a save refused for one edited outfit (outfiteditor.py _where: part 'outfitEditor', field '<who>:<slot>', the detail
@@ -6865,7 +6868,7 @@
     if (g) { try { gname = w3eNice(w3dName(g, at.who), at.who, g); } catch { /* the catalogue isn't read yet */ } gname ||= '0x' + g.toUpperCase(); }
     const where = i >= 0 ? `${whoName(at.who)}’s Outfit ${i + 1} can’t be saved yet.` : `${whoName(at.who)}’s edited outfit can’t be saved yet.`;
     const why = code === 'unowned_garment' ? [`${whoName(at.who)} doesn’t own this piece and it can’t be added to the wardrobe: it only comes with one of the game’s own outfits.`,
-      'Take it off, or put back the rest of the game outfit it comes with.'] : code === 'unverified_garment' && g && tryOnOf(g) ? [TRY_ON_LINE, tryOnHow()] : [oeSays(code)];
+      'Take it off, or put back the rest of the game outfit it comes with.'] : code === 'unverified_garment' && g && tryOnOf(g) ? [tryOnLine(g), tryOnHow()] : [oeSays(code)];
     return `<span>${esc(where)}</span>${gname ? `<br><strong data-no-i18n>${esc(gname)}</strong>:` : ''} ${why.map(x => `<span>${esc(x)}</span>`).join(' ')}`;
   }
   const oeErrFix = e => { const at = oeErrWhere(e);
@@ -7039,7 +7042,7 @@
     const t = oeNow(s.file, who, c, slot) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
     if (t.kits.some(k => k[0] === id)) return;
     oeSet(s.file, who, slot, {...t, kits: [...t.kits, [id, state]]});
-    if (tr) toast(t.allowUnwritten ? T(TRY_ON_LINE) : `${T(TRY_ON_LINE)} ${T(tryOnHow())}`);
+    if (tr) toast(t.allowUnwritten ? T(tryOnLine(id)) : `${T(tryOnLine(id))} ${T(tryOnHow())}`);
     else if (!known.name && !st) toast(t.allowUnwritten ? 'Added. Save Garage doesn’t know this code: it is saved only because this outfit allows such pieces.' : 'Added. Save Garage doesn’t know this code, so the outfit can’t be saved with it unless you allow such pieces (experimental).');
     wdRender(true);
   }
@@ -7896,13 +7899,17 @@
   }
   function ofModded(s, c) {
     if (!MD.data) { if (!MD.failed) mdLoad(); return ''; }
-    const list = mdLooks(c.key);
-    if (!list.length) return '';
+    // 1.54.0: the costume looks (engine moddedlooks.py, group 'costume') have their own list, Costume looks
+    const all = mdLooks(c.key), list = all.filter(lk => lk.group !== 'costume'), cos = all.filter(lk => lk.group === 'costume');
+    if (!all.length) return '';
     const room = !!mdFreeSlot(s.file, c.key) && ofLeft(s.file, c.key) > 0;
-    return `<div class="of-story of-modded" id="of-modded"><h4>Tryhard and modded</h4>
+    return (list.length ? `<div class="of-story of-modded" id="of-modded"><h4>Tryhard and modded</h4>
         <p class="note">${esc(`Looks like GTA V’s modded and tryhard outfits for ${whoName(c.key)}: masks, gloves, all black, and pieces the wardrobe won’t put together. Each goes into a free outfit slot through the Outfit editor, with all its checks, and can be shared with a code.`)}</p>
         <p class="note">${riskTag('experimental')} ${esc('Experimental looks use a combination the game’s wardrobe doesn’t offer. The game may hide such an outfit.')}</p>
-        <ul class="of-slot-list" aria-label="${esc(T('Tryhard and modded'))}">${list.map(lk => mdRow(s, c, lk, room)).join('')}</ul></div>`;
+        <ul class="of-slot-list" aria-label="${esc(T('Tryhard and modded'))}">${list.map(lk => mdRow(s, c, lk, room)).join('')}</ul></div>` : '')
+      + (cos.length ? `<div class="of-story of-modded" id="of-costumes"><h4>Costume looks</h4>
+        <p class="note">${esc(`Furry, mascot and animal costumes and a few uniforms for ${whoName(c.key)}. Most use pieces only other characters wear in the game: the look allows them for its outfit, and the game may drop them.`)}</p>
+        <ul class="of-slot-list" aria-label="${esc(T('Costume looks'))}">${cos.map(lk => mdRow(s, c, lk, room)).join('')}</ul></div>` : '');
   }
   // Add these outfits (the character shown), Add all saved outfits (both characters) and Clear picks (the character shown).
   // Adding picks the outfits listed first, as many as there are empty slots, and keeps any clears/replaces already chosen;
@@ -13897,7 +13904,9 @@
     ['Ready-made outfits', [W_EDIT, W_WD, 'Saved outfits'], 'ready made outfits share codes import', {tab: 'wardrobe', wd: 'outfits', ofv: 'ready', find: 'Ready-made outfits'}],
     ['Your outfit slots', [W_EDIT, W_WD, 'Saved outfits'], 'empty replace remove outfit slot download outfits file', {tab: 'wardrobe', wd: 'outfits', ofv: 'slots', find: 'Your outfit slots'}],
     ['Import a shared outfit', [W_EDIT, W_WD, 'Outfit editor'], 'share code SG1 outfit file import paste', {tab: 'wardrobe', wd: 'editor', find: 'Import a shared outfit'}],
-    ['Outfit editor', [W_EDIT, W_WD], 'outfit editor build custom outfit hash pieces 3d costume bondage suit gimp latex bodysuit', {tab: 'wardrobe', wd: 'editor'}],
+    ['Outfit editor', [W_EDIT, W_WD], 'outfit editor build custom outfit hash pieces 3d costume bondage suit gimp latex bodysuit furry mascot animal onesie fursuit tail mermaid antlers werewolf rabbit bunny mask try on other characters', {tab: 'wardrobe', wd: 'editor'}],
+    // 1.54.0: the costume looks under Ready-made outfits (moddedlooks.py, group 'costume')
+    ['Costume looks', [W_EDIT, W_WD, 'Saved outfits'], 'costume costumes furry fursuit mascot animal onesie bunny rabbit werewolf cat eagle reindeer merman mermaid firefighter pilot doctor maid devil demon halloween dress up', {tab: 'wardrobe', wd: 'outfits', ofv: 'ready', find: 'Costume looks'}],
     ['Tools & hair', [W_EDIT, W_WD], 'tools hair salon tattoos', {tab: 'wardrobe', wd: 'tools'}],
     ['Story hairstyles', [W_EDIT, W_WD, 'Tools & hair'], 'hair hairstyle chapter 2 braid ponytail lucia', {tab: 'wardrobe', wd: 'tools', find: 'Story hairstyles'}],
     ['Fix Lucia’s look after a story hairstyle', [W_EDIT, W_WD, 'Tools & hair'], 'piercings look fix', {tab: 'wardrobe', wd: 'tools', find: 'Fix Lucia’s look after a story hairstyle'}],
