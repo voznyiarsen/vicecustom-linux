@@ -346,6 +346,8 @@
     save_mod_wrong_slot: 'A part picked belongs to another slot of this car, so nothing was written.',
     save_mod_tracker: 'A tracker isn’t a mod Save Garage writes.',
     save_mod_no_stock: 'That slot always holds a part on this car, so it can’t be left empty. Pick one of its parts.',
+    // parts from other cars (garage.py PARTS FROM OTHER CARS, experimental)
+    save_partswap_unsupported: 'A part from another car is for a slot this car doesn’t have, so nothing was written. Pick a part marked Fits or May not show.',
     save_mod_slot_locked: 'That slot holds a part the game manages itself on this car, so it is left alone.',
     save_mod_no_record: 'A car added without a record has no parts to change. Pick the car record for it.',
     save_vehicle_active: 'That car is the one the game has a character driving, and the only one it tracks, so Save Garage leaves it. Switch to another car in the game and save, then try again.',
@@ -8506,7 +8508,7 @@
   // the picks: cars to add (add), properties to give (give), plate and upgrade edits on parked cars by record id
   const GA_UP_LABELS = {turbo: 'Turbo', transmission: 'Transmission', nitrous: 'Nitrous'};
   const GA_UP_DETAIL = {turbo: 'Forced induction for stronger acceleration', transmission: 'Upgraded gearbox for quicker shifts', nitrous: 'Nitrous oxide boost system'};
-  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, moves: [], specs: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.sirens ||= {}; g.owners ||= {}; g.shared ||= {}; g.moves ||= []; return g; };
+  const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, moves: [], specs: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.swaps ||= {}; g.sirens ||= {}; g.owners ||= {}; g.shared ||= {}; g.moves ||= []; return g; };
   const gaUpCount = u => Object.values(u || {}).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0);
   // a roof light bar pick (garage.py LIGHTS AND SIREN): {bar: 8 hex digits, or null for none}; a character (OWNERS)
   // a LIGHTS AND SIREN choice (garage.py): any of bar (hex or null), livery and lights (hex), sound (true)
@@ -8520,7 +8522,7 @@
   };
   const gaOwnerOk = x => x === 'jason' || x === 'lucia' ? x : '';
   const gaOwnerLabel = x => x === 'jason' ? 'Jason' : x === 'lucia' ? 'Lucia' : 'Shared';
-  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + Object.keys(g?.untrack || {}).length + (g?.tracker ? 1 : 0) + Object.keys(g?.mods || {}).length + Object.keys(g?.sirens || {}).length + Object.keys(g?.owners || {}).length + Object.keys(g?.shared || {}).length + (g?.moves || []).length + Object.keys(g?.specs || {}).length;
+  const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + Object.keys(g?.untrack || {}).length + (g?.tracker ? 1 : 0) + Object.keys(g?.mods || {}).length + Object.keys(g?.swaps || {}).length + Object.keys(g?.sirens || {}).length + Object.keys(g?.owners || {}).length + Object.keys(g?.shared || {}).length + (g?.moves || []).length + Object.keys(g?.specs || {}).length;
   // a pick's key: its spot (one car a spot), its edition car, or a car copied without a spot; uid keeps a pick's place and
   // its controls' ids while its spot changes
   const gaKey = a => a.edition ? 'e:' + a.model : a.spot ? 's:' + a.spot : 'a:' + a.model + ':' + a.uid;
@@ -8529,7 +8531,7 @@
   // the first free spot, and copying the same edit again adds no more of them
   function gaMerge(d, e, sameSave = false) {
     const g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, moves: [], specs: {}, exp: false, seq: 0}), had = {}, got = {};
-    g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.sirens ||= {}; g.owners ||= {}; g.shared ||= {}; g.moves ||= []; g.specs ||= {};
+    g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.swaps ||= {}; g.sirens ||= {}; g.owners ||= {}; g.shared ||= {}; g.moves ||= []; g.specs ||= {};
     // These targets belong to the original save. Restore them when reopening that save only.
     if (sameSave) {
       // shared cars (vehicleshare.py): their spot or the car they replace is this save's; the engine checks the car again
@@ -8585,6 +8587,10 @@
       const k = String(m?.key || '').toLowerCase(), set = geModsOk(m?.set);
       if (/^[0-9a-f]{8}$/.test(k) && set) g.mods[k] = {...(g.mods[k] || {}), ...set};
     }
+    for (const m of e.partSwaps || []) {          // parts from other cars (garage.py PARTS FROM OTHER CARS); the car they
+      const k = String(m?.key || '').toLowerCase(), set = geModsOk(m?.set);   // came from isn't in the edit
+      if (/^[0-9a-f]{8}$/.test(k) && set) for (const [sl, p] of Object.entries(set)) if (p) (g.swaps[k] ||= {})[sl] = {part: p, from: ''};
+    }
     for (const sr of e.sirens || []) {
       const k = String(sr?.key || '').toLowerCase(), spec = gaSirenOk(sr);
       if (/^[0-9a-f]{8}$/.test(k) && spec) g.sirens[k] = {...(g.sirens[k] || {}), ...spec};
@@ -8617,6 +8623,9 @@
     const replace = Object.values(g.replace || {}).map(r => ({key: r.ident, model: r.model, ...(r.police ? {police: true} : {}), ...(r.police && r.variant ? {variant: r.variant} : {})}));
     const untag = Object.keys(g.untag || {}), untrack = Object.keys(g.untrack || {});
     const mods = Object.entries(g.mods || {}).filter(([, x]) => x && Object.keys(x).length).map(([key, set]) => ({key, set: {...set}}));
+    // parts from other cars: a slot the car's mods name too is the mods' (the page keeps one of them)
+    const partSwaps = Object.entries(g.swaps || {}).map(([key, x]) => [key, Object.fromEntries(Object.entries(x || {}).filter(([sl, p]) => p?.part && !(sl in (g.mods?.[key] || {}))).map(([sl, p]) => [sl, p.part]))])
+      .filter(([, set]) => Object.keys(set).length).map(([key, set]) => ({key, set}));
     const sirens = Object.entries(g.sirens || {}).filter(([, x]) => gaSirenOk(x)).map(([key, sp]) => ({key, ...gaSirenOk(sp)}));
     const owners = Object.entries(g.owners || {}).map(([key, owner]) => ({key, owner: owner || null}));
     const specs = Object.entries(g.specs || {}).filter(([, x]) => typeof x === 'boolean').map(([key, police]) => ({key, police}));
@@ -8624,7 +8633,7 @@
     // shared cars (vehicleshare.py): experimental, so the edit says so; a car to replace that another pick takes out is left
     const shared = Object.values(g.shared || {}).filter(x => x.spot || (x.replace && !g.remove?.[x.replace] && !g.replace?.[x.replace]))
       .map(x => ({car: x.car, ...(x.spot ? {spot: x.spot} : {replace: x.replace}), ...(x.plate ? {plate: x.plate} : {}), ...(x.name ? {name: [...x.name]} : {})}));
-    return {...(shared.length ? {shared, experimental: true} : {}), ...(specs.length ? {specs} : {}), ...(mods.length ? {mods} : {}), ...(sirens.length ? {sirens} : {}), ...(owners.length ? {owners} : {}), ...(moves.length ? {moves} : {}), ...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
+    return {...(shared.length ? {shared, experimental: true} : {}), ...(specs.length ? {specs} : {}), ...(mods.length ? {mods} : {}), ...(partSwaps.length ? {partSwaps} : {}), ...(sirens.length ? {sirens} : {}), ...(owners.length ? {owners} : {}), ...(moves.length ? {moves} : {}), ...(add.length ? {add} : {}), ...(give.length ? {properties: {give}} : {}), ...(plates.length ? {plates} : {}),
             ...(upgrades.length ? {upgrades} : {}), ...(remove.length ? {remove} : {}), ...(replace.length ? {replace} : {}),
             ...(untag.length ? {untag} : {}), ...(untrack.length ? {untrack} : {}), ...(g.tracker ? {tracker: true} : {}), ...(g.exp ? {experimental: true} : {})};
   }
@@ -8633,7 +8642,7 @@
   const gaSig = e => e ? JSON.stringify([(e.add || []).map(a => [a.model, a.spot || '', a.record || '', !!a.edition, gaPlateNorm(a.plate), !!a.police, a.variant || '', a.standout || '']).sort(), [...(e.properties?.give || [])].sort(), !!e.experimental,
     (e.plates || []).map(p => [p.key, gaPlateNorm(p.to)]).sort(), (e.upgrades || []).map(u => [u.key, [...(u.add || [])].sort()]).sort(),
     [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model, !!r.police, r.variant || '']).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker, [...(e.untrack || [])].sort(),
-    (e.mods || []).map(m => [m.key, Object.entries(m.set || {}).sort()]).sort(), (e.sirens || []).map(x => [x.key, x.bar ?? '', x.livery ?? '', x.lights ?? '', !!x.sound]).sort(),
+    (e.mods || []).map(m => [m.key, Object.entries(m.set || {}).sort()]).sort(), (e.partSwaps || []).map(m => [m.key, Object.entries(m.set || {}).sort()]).sort(), (e.sirens || []).map(x => [x.key, x.bar ?? '', x.livery ?? '', x.lights ?? '', !!x.sound]).sort(),
     (e.owners || []).map(x => [x.key, x.owner ?? '']).sort(), (e.moves || []).map(x => [x.key, x.to]),
     (e.shared || []).map(x => [JSON.stringify(x.car || {}), x.spot || '', x.replace || '', x.plate || '', (x.name || []).join(',')]).sort(),
     (e.add || []).map(a => [Object.entries(a.mods || {}).sort(), a.siren?.bar ?? '', a.siren?.livery ?? '', a.siren?.lights ?? '', !!a.siren?.sound, a.owner ?? '', a.slotModel ?? '', !!a.policeSpec, !!a.armed]),
@@ -8707,7 +8716,7 @@
     if (Object.values(g.replace || {}).some(r => { const m = !r.police && X.byId.get(r.model); return m && m.tag === 'garage_unseen' && !m.special; })) return true;
     if (Object.values(g.add).some(a => a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental)) return true;
     // mods and liveries from the 3D garage editor (garage.py MODS: experimental, not tested on a PS5)
-    if (Object.keys(g.mods || {}).length || Object.values(g.add).some(a => a.mods && Object.keys(a.mods).length)) return true;
+    if (Object.keys(g.mods || {}).length || Object.keys(g.swaps || {}).length || Object.values(g.add).some(a => a.mods && Object.keys(a.mods).length)) return true;
     // the roof light bar and the character a car is registered to (garage.py LIGHTS AND SIREN, OWNERS: experimental)
     if (Object.keys(g.sirens || {}).length || Object.keys(g.owners || {}).length || Object.values(g.add).some(a => gaSirenOk(a.siren) || a.owner)) return true;
     if ((g.moves || []).length) return true;          // a car moved to another spot (garage.py MOVING CARS: experimental)
@@ -8817,6 +8826,12 @@
     if (g.tracker && S.garage[file]?.tracker?.state !== 'available') delete g.tracker;
     // mods only for a car read() still offers them on, and not on a car going out (garage.py MODS)
     for (const k of Object.keys(g.mods || {})) if (going.has(k) || !Object.keys(g.mods[k] || {}).length || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.modEdit)) delete g.mods[k];   // the save has it, or can't take it yet
+    // parts from other cars the same way; a part the record holds already is no change
+    for (const k of Object.keys(g.swaps || {})) {
+      const v = (S.garage[file]?.vehicles || []).find(x => x.key === k && x.modEdit);
+      for (const [sl, p] of Object.entries(g.swaps[k] || {})) if (!p?.part || v?.mods?.slots?.[sl]?.part === p.part || !v?.mods?.slots?.[sl]) delete g.swaps[k][sl];
+      if (going.has(k) || !v || !Object.keys(g.swaps[k] || {}).length) delete g.swaps[k];
+    }
     // a roof light bar or character only for a car read() still offers it on, and not on a car going out
     for (const k of Object.keys(g.sirens || {})) if (going.has(k) || !gaSirenOk(g.sirens[k]) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.sirenEdit)) delete g.sirens[k];
     for (const k of Object.keys(g.owners || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => (v.key === k || gaLooseId(v) === k) && v.ownerEdit)) delete g.owners[k];
@@ -9323,7 +9338,7 @@
     const addActive = !!(S.ga.replaceFor?.file === s.file || gaTarget(s.file, plan));
     const tabs = [
       ['mine', 'Your garages', 'car', nf.format(totalCars), mineStaged],
-      ['studio', 'Mod shop', 'wrench', nf.format(geCars(s, plan).length), Object.keys(g.mods || {}).length + Object.values(g.add).filter(a => (a.mods && Object.keys(a.mods).length) || gaSirenOk(a.siren)).length],
+      ['studio', 'Mod shop', 'wrench', nf.format(geCars(s, plan).length), new Set([...Object.keys(g.mods || {}), ...Object.keys(g.swaps || {})]).size + Object.values(g.add).filter(a => (a.mods && Object.keys(a.mods).length) || gaSirenOk(a.siren)).length],
       ['add', 'Add a car', 'plus', nf.format(visCatalog), addPicks, addActive],
       ['police', 'Police & emergency', 'wanted', nf.format((G.policeLooks || []).length), polPicks],
       ['special', 'Edition & Special', 'trophy', nf.format(edSpecCount), specPicks],
@@ -9520,7 +9535,7 @@
   function ga3CarCount(file, v) {
     if (!v) return 0;
     const g = gaDraft(file), k = v.key;
-    return gaCarStagedCount(file, v) + (k && g.untrack[k] ? 1 : 0) + (k && g.mods[k] && Object.keys(g.mods[k]).length ? 1 : 0);
+    return gaCarStagedCount(file, v) + (k && g.untrack[k] ? 1 : 0) + (k && geChangedN(file, k) ? 1 : 0);
   }
   // before and after, for every change waiting on a parked car
   function ga3Diff(file, v) {
@@ -9548,7 +9563,7 @@
       const P = gaIndex(G).props, at = id => { const sp = (G.spots || []).find(x => x.id === id); return sp ? `${gaPropIn(P.get(sp.property))} <span>${esc(`Spot ${sp.index + 1}`)}</span>` : ''; };
       row('<span>Spot</span>', at(v.spotId), at(mvTo));
     }
-    const nMods = k && g.mods[k] ? Object.keys(g.mods[k]).length : 0;
+    const nMods = k ? geChangedN(file, k) : 0;
     if (nMods) rows.push(`<div><dt><span>Mod shop</span></dt><dd><span class="ga3-now">${esc(nMods === 1 ? '1 part changed' : `${nf.format(nMods)} parts changed`)}</span></dd></div>`);
     return rows.length ? `<dl class="ga3-diff" aria-label="${esc(T('Changes waiting'))}">${rows.join('')}</dl>` : '';
   }
@@ -11126,6 +11141,124 @@
     if (car.kind === 'model') return S.ga.ge.look[car.id] || {};
     return g.mods[car.v.key] || {};
   }
+  // PARTS FROM OTHER CARS (1.55.0, garage.py; EXPERIMENTAL, not tested on a PS5): a part of another model in one of this
+  // car's slots, each graded by the engine: fits (the car has the slot and the part's mount bones), may not show (the
+  // slot, but the mount isn't known on this car) or can't be fitted (no such slot: refused). A parked car's picks are in
+  // the draft (g.swaps[key] = {slot: {part, from}}), written with its mods when Experimental is on; any other car keeps
+  // them for the 3D view only. The parts and the cars to take them from come from /api/garage/partswap, fetched once
+  // per model and per car taken from.
+  const GE_PS = {cat: {}, wait: {}, names: {}};
+  const geSwapWrites = (file, car) => car.kind === 'car' && !!car.v.modEdit && gaExpOn(file);
+  function geSwaps(file, car) {
+    if (geSwapWrites(file, car)) return gaDraft(file).swaps[car.v.key] || {};
+    return (S.ga.ge.psLook ||= {})[car.id] || {};
+  }
+  // how many slots a parked car's picks change (its mods and its parts from other cars)
+  const geChangedN = (file, key) => { const g = gaDraft(file); return new Set([...Object.keys(g.mods[key] || {}), ...Object.keys(g.swaps[key] || {})]).size; };
+  function gePsCat(model, donor) {
+    const k = model + '|' + (donor || '');
+    if (GE_PS.cat[k]) return GE_PS.cat[k];
+    if (!GE_PS.wait[k]) {
+      GE_PS.wait[k] = true;
+      api(`/api/garage/partswap?model=${encodeURIComponent(model)}${donor ? `&donor=${encodeURIComponent(donor)}` : ''}`)
+        .then(r => { GE_PS.cat[k] = r && typeof r === 'object' && Array.isArray(r.donors) ? r : {error: true}; geRefresh(); })
+        .catch(() => { GE_PS.cat[k] = {error: true}; geRefresh(); });
+    }
+    return null;
+  }
+  // the parts from other cars on the car: {slot: {part, from}}, the record's (read()'s "other": the model it comes from)
+  // under the picks; a slot a mod pick names is the mod pick's
+  function geForeign(file, car) {
+    const out = {}, picks = gePicks(file, car);
+    if (car.kind === 'car') for (const [sl, x] of Object.entries(car.v.mods?.slots || {})) if (x?.other && x.part) out[sl] = {part: x.part, from: String(x.other), saved: true};
+    for (const [sl, x] of Object.entries(geSwaps(file, car))) if (x?.part) out[sl] = x.from ? x : {...x, from: geDonorOf(x.part)};
+    for (const sl of Object.keys(picks)) delete out[sl];
+    return out;
+  }
+  // the model a part comes from, by the 3D assets (a pick restored from a saved edit doesn't say), or ''
+  let GE_PS_OWNER = null;
+  function geDonorOf(part) {
+    const G = S.models3d?.manifest?.garage;
+    if (!G) return '';
+    if (!GE_PS_OWNER || GE_PS_OWNER.of !== G) {
+      const by = new Map();
+      for (const [h, gv] of Object.entries(G)) for (const p of [...Object.keys(gv.mods || {}), ...Object.keys(gv.decals || {})]) if (!by.has(p)) by.set(p, h);
+      GE_PS_OWNER = {of: G, by};
+    }
+    return GE_PS_OWNER.by.get(part) || '';
+  }
+  // the car to show with its parts from other cars: each part's pieces from the model it comes from, the car's own part
+  // of that slot off (garage3d.js assemble clear, foreignFiles)
+  function geAsm(src, view, foreign, tier) {
+    const fs = Object.entries(foreign || {});
+    const asm = G3D_MOD_SYNC.assemble(src.gv, src.cfg, tier, {mods: view, clear: fs.map(([sl]) => joaat(sl))});
+    if (!asm || !fs.length) return asm;
+    const more = fs.flatMap(([, x]) => G3D_MOD_SYNC.foreignFiles(/^[0-9a-f]{8}$/.test(x.from || '') ? m3dFor('vehicle', x.from)?.garage : null, x.part, asm.tier));
+    return {...asm, files: [...asm.files, ...more], bytes: asm.bytes + more.reduce((a, f) => a + (f.src.size || 0), 0)};
+  }
+  const GE_PS_GRADE = {fits: 'Fits', mayNotShow: 'May not show', unsupported: 'Can’t be fitted'};
+  const GE_PS_WHY = {fits: 'This car has the slot and the part’s mount point, so it should show.',
+    mount_unknown: 'This car has the slot, but where this part mounts isn’t known, so the game may leave it off.',
+    mount_missing: 'This car has the slot, but the part’s mount point wasn’t found on this car, so the game may leave it off.',
+    no_slot: 'This car has no such slot, so it can’t be fitted.'};
+  // the Mod shop's Parts from other cars section
+  function gePsSection(s, car, slots) {
+    const E = S.ga.ge, open = (E.ps ||= {})[car.id], writes = geSwapWrites(s.file, car);
+    const head = `<h4 class="ge-sec-h" id="ge-ps-h">${ic('car')}<span>Parts from other cars</span></h4>${riskTag('experimental')}
+      <p class="callout warn ge-ps-warn">${esc(T('Experimental, not tested on a PS5: keep a backup of your save. A part made for another car may not show, may sit in the wrong place, or may be taken off by the game.'))}</p>`;
+    const sec = body => `<section class="ge-sec ge-ps" aria-labelledby="ge-ps-h">${head}${body}</section>`;
+    if (car.kind === 'add') return sec(`<p class="ge-fine">${esc(T('Parts from other cars go on cars parked in your garages. Add this car first, then pick it here.'))}</p>`);
+    if (!slots) return '';
+    if (!open) return sec(`<p class="ge-fine">${esc(T('Fit a bumper, spoiler, wheels, livery or another part from any other car in the game. Each part says whether it fits this car.'))}</p>
+      <div class="row"><button type="button" class="btn small" data-act="ge-ps-open">${ic('plus')}Show parts from other cars</button></div>`);
+    const cat = gePsCat(car.model);
+    if (!cat) return sec('<p class="note">Looking up parts from other cars…</p>');
+    if (cat.error) return sec(`<p class="ge-fine">${esc(T('This car has no slots that parts from other cars go in.'))}</p>`);
+    const donor = (E.psDonor ||= {})[car.id] || '', X = gaIndex(S.garage[s.file]);
+    const nameOf = h => X.byId.get(h)?.label || cat.donors.find(d => d.model === h)?.label || h;
+    const mine = geSwaps(s.file, car), foreign = geForeign(s.file, car), labelOf = sl => T(cat.slots.find(x => x.slot === sl)?.label || sl);
+    const legend = `<dl class="ge-ps-legend">${['fits', 'mayNotShow', 'unsupported'].map(g => `<div><dt><span class="ga-flag ge-ps-g is-${g}">${esc(T(GE_PS_GRADE[g]))}</span></dt><dd>${esc(T(g === 'fits' ? GE_PS_WHY.fits : g === 'mayNotShow' ? 'This car has the slot, but the part’s mount point isn’t known on it, so the game may leave it off.' : GE_PS_WHY.no_slot))}</dd></div>`).join('')}</dl>`;
+    // what is on the car now from other cars: each with the way back
+    const onNow = Object.entries(foreign).map(([sl, x]) => {
+      const opt = (slots || []).find(y => y.slot === sl), back = x.saved ? (opt?.nullable !== false
+        ? `<button type="button" class="btn small quiet" data-act="ge-ps-stock" data-slot="${esc(sl)}"${writes ? '' : ' disabled'}>${ic('restore')}Back to stock</button>`
+        : `<span class="ge-fine">${esc(T('To take it off, pick one of this car’s own parts for this slot under Parts.'))}</span>`)
+        : `<button type="button" class="btn small quiet" data-act="ge-ps-off" data-slot="${esc(sl)}">${ic('restore')}Take it off this car</button>`;
+      return `<li><span>${esc(labelOf(sl))}:</span> ${x.from ? `<span data-no-i18n>${esc(nameOf(x.from))}</span>` : GE_PS.names[x.part] ? `<span data-no-i18n>${esc(GE_PS.names[x.part])}</span>` : `<span>${esc(T('A part from another car'))}</span>`} ${x.saved ? `<span class="ga-flag">${esc(T('In the save'))}</span>` : `<span class="ga-flag new">${esc(T(writes ? 'Will be fitted' : 'Tried on'))}</span>`} ${back}</li>`;
+    }).join('');
+    const picked = onNow ? `<div class="ge-ps-now"><h5 class="ga3-pgroup-h">${esc(T('On this car from other cars'))}</h5><ul class="ge-ps-list">${onNow}</ul></div>` : '';
+    const tryNote = writes ? '' : `<p class="ge-fine">${esc(T(car.kind === 'model' ? 'Add this car to write its parts. You can try them on here.' : 'These are only tried on in 3D here. They are written into a parked car when Experimental is on.'))}</p>`;
+    const sel = `<label class="ge-ps-donor" for="ge-ps-donor"><span>${esc(T('Take parts from'))}</span>
+      <select id="ge-ps-donor" data-ge-sel="ps-donor"><option value="">${esc(T('Pick a car'))}</option>${[...cat.donors].sort((a, b) => a.label.localeCompare(b.label)).map(d => `<option value="${esc(d.model)}"${d.model === donor ? ' selected' : ''} data-no-i18n>${esc(`${nameOf(d.model)} (${d.parts})`)}</option>`).join('')}</select></label>
+      <p class="ge-fine">${esc(T('The number after each car is how many of its parts go in this car’s slots.'))}</p>`;
+    let list = '';
+    if (donor) {
+      const dc = gePsCat(car.model, donor);
+      const dgv = m3dFor('vehicle', donor)?.garage;
+      if (!dc) list = '<p class="note">Looking up its parts…</p>';
+      else if (dc.error) list = `<p class="ge-fine">${esc(T('Its parts couldn’t be read. Pick another car.'))}</p>`;
+      else {
+        const n = {}, ok = dc.parts.filter(x => x.grade !== 'unsupported'), no = dc.parts.filter(x => x.grade === 'unsupported');
+        const row = x => {
+          const i = n[x.slot] = (n[x.slot] || 0) + 1, on = mine[x.slot]?.part === x.part, why = GE_PS_WHY[x.why || x.grade] || '';
+          const nm = x.name ? `<span class="ge-ps-nm" data-no-i18n>${esc(x.name)}</span>` : `<span class="ge-ps-nm">${esc(T(`Part ${i}`))}</span>`;
+          const no3d = dgv && G3D_MOD_SYNC && !G3D_MOD_SYNC.hasModel(dgv, x.part) ? `<span class="ge-fine">${esc(T('No 3D model yet'))}</span>` : '';
+          // the grade on every part; why a part may not show, under it (Fits says it in the legend above)
+          return `<li class="ge-ps-part${on ? ' is-on' : ''}">${nm}<span class="ga-flag ge-ps-g is-${esc(x.grade)}" title="${esc(T(why))}">${esc(T(GE_PS_GRADE[x.grade] || x.grade))}</span>${no3d}
+            ${x.grade === 'mayNotShow' ? `<span class="ge-ps-why">${esc(T(why))}</span>` : ''}
+            ${x.grade === 'unsupported' ? '' : `<button type="button" class="btn small${on ? ' primary' : ''}" data-act="ge-ps-fit" data-slot="${esc(x.slot)}" data-part="${esc(x.part)}" data-from="${esc(donor)}" aria-pressed="${on}">${on ? 'Fitted' : 'Fit'}</button>`}</li>`;
+        };
+        const bySlot = {};
+        for (const x of ok) { (bySlot[x.slot] ||= []).push(x); if (x.name) GE_PS.names[x.part] = x.name; }
+        list = Object.entries(bySlot).map(([sl, xs]) => `<div class="ge-ps-slot"><h5 class="ga3-pgroup-h">${esc(labelOf(sl))}</h5><ul class="ge-ps-list">${xs.map(row).join('')}</ul></div>`).join('')
+          || `<p class="ge-fine">${esc(T('None of its parts go in this car’s slots.'))}</p>`;
+        if (no.length) list += `<details class="ge-ps-no"><summary>${esc(T(`${no.length} of its parts can’t be fitted: this car has no such slot`))}</summary><ul class="ge-ps-list">${no.map(x => `<li class="ge-ps-part"><span class="ge-ps-nm">${esc(T(x.slot in gmLabels() ? gmLabels()[x.slot] : x.slot))}</span>${x.name ? ` <span data-no-i18n>${esc(x.name)}</span>` : ''}<span class="ga-flag ge-ps-g is-unsupported">${esc(T(GE_PS_GRADE.unsupported))}</span></li>`).join('')}</ul></details>`;
+      }
+    }
+    return sec(`${legend}${tryNote}${picked}${sel}${list}`);
+  }
+  // the editor's slot labels (garagemods SLOTS) by suffix, from the save's catalogue
+  const gmLabels = () => { const s = slotOf(S.slot), out = {}; for (const x of (s && S.garage[s.file]?.mods?.slots) || []) out[x.slot] = x.label; return out; };
   // the mods to show, as the 3D assets key them ({slot hash: part}): the car's record, then the picks; null = stock
   function geView(file, car, slots) {
     const out = {}, cur = car.kind === 'car' ? car.v.mods?.slots || {} : {};
@@ -11194,21 +11327,28 @@
     const cfgs = src.gv ? Object.keys(src.gv.configs) : [];
     const sw = src.gv && G3D_MOD_SYNC ? G3D_MOD_SYNC.swatches(src.gv, src.cfg) : [];
     const paint = E.paint[car.id] || (src.gv ? src.gv.configs[src.cfg]?.paint : null);
-    const asm = src.gv && G3D_MOD_SYNC ? G3D_MOD_SYNC.assemble(src.gv, src.cfg, tier, {mods: view}) : null;
+    const asm = src.gv && G3D_MOD_SYNC ? geAsm(src, view, slots ? geForeign(s.file, car) : {}, tier) : null;
     const srcNote = src.gv || src.one ? `<span>${esc(T('Model from Save Garage 3D assets'))}</span> <span data-no-i18n>(${esc(host)})</span>.`
       : src.wait ? '<span>Looking for a 3D model…</span>' : '<span>No 3D model yet.</span>';
     const live = canWrite && expOn;
     // a slot's row: its icon, its name, the part picked (Stock first); a part with no 3D model says so
     // a slot's row: its icon, its name, the part picked (Stock first); a part with no 3D model says so. 1.53.0: what the
     // car has now and what it will have, by name (Stock, Option 3); the part's hash only under Show details
+    const swaps = geSwaps(s.file, car);
+    // a part of another model in a slot: a pick, or what read() marks "other" in the record
+    const geOther = (sl, p) => swaps[sl.slot]?.part === p || (car.kind === 'car' && car.v.mods?.slots?.[sl.slot]?.part === p && !!car.v.mods.slots[sl.slot].other);
     const partName = (sl, p) => {
       if (p == null || p === '') return T('Stock');
       const o = geOptions(s.file, sl).find(x => x.p === p);
-      return o ? o.name || T(`Option ${o.i + 1}`) : T('A part not in the list');
+      if (o) return o.name || T(`Option ${o.i + 1}`);
+      // a part from another car: its game name where the list of its car gave one
+      return geOther(sl, p) ? (GE_PS.names[p] ? `${GE_PS.names[p]} (${T('from another car')})` : T('A part from another car')) : T('A part not in the list');
     };
     const nowOf = sl => car.kind === 'car' ? car.v.mods?.slots?.[sl.slot]?.part ?? null : null;
     const slotRow = (sl, groupNew = false) => {
-      const cur = Object.prototype.hasOwnProperty.call(picks, sl.slot) ? picks[sl.slot] : (car.kind === 'car' ? car.v.mods?.slots?.[sl.slot]?.part ?? null : null);
+      // 1.55.0: a part from another car picked for the slot shows as the slot's part (PARTS FROM OTHER CARS)
+      const swapped = !Object.prototype.hasOwnProperty.call(picks, sl.slot) ? swaps[sl.slot]?.part : null;
+      const cur = Object.prototype.hasOwnProperty.call(picks, sl.slot) ? picks[sl.slot] : swapped || (car.kind === 'car' ? car.v.mods?.slots?.[sl.slot]?.part ?? null : null);
       const locked = car.kind === 'car' && car.v.mods?.slots?.[sl.slot]?.locked;
       // 1.55.0: the game's names; a slot with no 3D part of its own (a finish, a size, an engine stage) says nothing of
       // 3D models; rims by wheel type, with a filter (the shop's shared rims are hundreds)
@@ -11226,14 +11366,14 @@
       const opts = typed && !wt
         ? [...shown.filter(o => !o.type).map(one), ...types.map(([k, name]) => `<optgroup label="${esc(T(name))}">${shown.filter(o => o.type === k).map(one).join('')}</optgroup>`)].join('')
         : shown.map(one).join('');
-      const id = `ge-sl-${esc(sl.slot)}`, changed = Object.prototype.hasOwnProperty.call(picks, sl.slot);
-      const diff = changed && car.kind !== 'model' ? `<p class="ga3-slot-diff"><span class="ga3-was" data-no-i18n>${esc(partName(sl, nowOf(sl)))}</span><span class="vh"> becomes </span>${ic('arrow-right', true)}<span class="ga3-now" data-no-i18n>${esc(partName(sl, picks[sl.slot]))}</span></p>` : '';
+      const id = `ge-sl-${esc(sl.slot)}`, changed = Object.prototype.hasOwnProperty.call(picks, sl.slot) || !!swapped;
+      const diff = changed && car.kind !== 'model' ? `<p class="ga3-slot-diff"><span class="ga3-was" data-no-i18n>${esc(partName(sl, nowOf(sl)))}</span><span class="vh"> becomes </span>${ic('arrow-right', true)}<span class="ga3-now" data-no-i18n>${esc(partName(sl, cur))}</span></p>` : '';
       const filter = types.length > 1 ? `<label class="ge-wt" for="${id}-wt"><span>${esc(T('Wheel type'))}</span>
         <select id="${id}-wt" data-ge-sel="wt" data-ge-wt-slot="${esc(sl.slot)}"><option value="">${esc(T('All wheel types'))}</option>${types.map(([k, name]) => `<option value="${esc(k)}"${k === wt ? ' selected' : ''}>${esc(T(name))}</option>`).join('')}</select></label>` : '';
       const fresh = sl.new && !groupNew ? `<span class="ga-flag ge-new">${esc(T('New, not tested on a PS5'))}</span>` : '';
       return `<div class="ge-slot${changed ? ' is-changed' : ''}"><label for="${id}">${ic(GE_ICON[sl.slot] || 'wrench')}<span>${esc(T(geSlotLabel(sl)))}</span></label>${fresh}
         ${filter}<select id="${id}" data-ge-slot="${esc(sl.slot)}" ${(live || car.kind === 'model') && !locked ? '' : 'disabled'}>
-          ${sl.nullable !== false ? `<option value=""${cur == null ? ' selected' : ''}>${esc(T('Stock'))}</option>` : ''}${opts}${cur != null && !(sl.options || []).includes(cur) ? `<option value="${esc(cur)}" selected>${esc(T('A part not in the list'))}</option>` : ''}</select>
+          ${sl.nullable !== false ? `<option value=""${cur == null ? ' selected' : ''}>${esc(T('Stock'))}</option>` : ''}${opts}${cur != null && !(sl.options || []).includes(cur) ? `<option value="${esc(cur)}" selected>${esc(T(geOther(sl, cur) ? 'A part from another car' : 'A part not in the list'))}</option>` : ''}</select>
         ${mostLack ? `<p class="ge-fine">${esc(T(car.kind === 'model' ? 'Most of these have no 3D model yet, so the car is shown without them.' : 'Most of these have no 3D model yet, so the car is shown without them. They are still fitted when you save.'))}</p>` : ''}
         ${changed ? `<span class="ga-flag new">${car.kind === 'model' ? esc(T('Tried on')) : 'Will be changed'}</span>` : ''}${diff}</div>`;
     };
@@ -11249,11 +11389,11 @@
       return list.length ? `<section class="ge-sec ga3-pgroup"><h5 class="ga3-pgroup-h">${ic(icon)}<span>${esc(T(name))}</span>${allNew ? ` ${riskTag('experimental')}` : ''}</h5>${allNew && newNote ? `<p class="ge-fine">${esc(T(newNote))}</p>` : ''}<div class="ge-slots">${list.map(sl => slotRow(sl, !!allNew)).join('')}</div></section>` : '';
     }).join('');
     // Show details: each slot's game name and the part hashes, for a bug report (never translated)
-    const detailLines = (slots || []).map(sl => `${sl.slot}: ${nowOf(sl) ?? 'stock'}${Object.prototype.hasOwnProperty.call(picks, sl.slot) ? ` -> ${picks[sl.slot] ?? 'stock'}` : ''}`);
+    const detailLines = (slots || []).map(sl => `${sl.slot}: ${nowOf(sl) ?? 'stock'}${Object.prototype.hasOwnProperty.call(picks, sl.slot) ? ` -> ${picks[sl.slot] ?? 'stock'}` : swaps[sl.slot]?.part ? ` -> ${swaps[sl.slot].part} (from ${swaps[sl.slot].from || '?'})` : ''}`);
     const details = detailLines.length ? `<details class="sh-details ga3-details"><summary>Show details</summary><pre data-no-i18n>${esc(`${car.model}\n${detailLines.join('\n')}`)}</pre></details>` : '';
-    const nPicked = Object.keys(picks).length;
+    const nPicked = new Set([...Object.keys(picks), ...Object.keys(swaps)]).size;
     const cards = cars.map(c => `<li><button type="button" class="ge-card${c.id === car.id ? ' is-on' : ''}" data-act="ge-car" data-car="${esc(c.id)}" aria-pressed="${c.id === car.id}" title="${esc(`${c.label} · ${c.where}`)}">
-        ${gaPicImg(c.kind === 'add' ? gaPickModel(X.byId.get(c.model), c.a) : X.byId.get(c.model), c.v)}<span class="ge-card-txt"><span class="ge-card-nm" data-no-i18n>${esc(c.label)}</span><span class="ge-card-sub">${esc(c.where)}</span>${(() => { const n = Object.keys(gePicks(s.file, c)).length; return n && c.kind !== 'model' ? `<span class="ga3-wait">${esc(n === 1 ? '1 part changed' : `${nf.format(n)} parts changed`)}</span>` : ''; })()}</span></button></li>`).join('');
+        ${gaPicImg(c.kind === 'add' ? gaPickModel(X.byId.get(c.model), c.a) : X.byId.get(c.model), c.v)}<span class="ge-card-txt"><span class="ge-card-nm" data-no-i18n>${esc(c.label)}</span><span class="ge-card-sub">${esc(c.where)}</span>${(() => { const n = new Set([...Object.keys(gePicks(s.file, c)), ...Object.keys(geSwaps(s.file, c))]).size; return n && c.kind !== 'model' ? `<span class="ga3-wait">${esc(n === 1 ? '1 part changed' : `${nf.format(n)} parts changed`)}</span>` : ''; })()}</span></button></li>`).join('');
     // the plate: the Garage's own plate editor (gaPlateCtl, the one Customize under Your garages shows), so a plate
     // changed here or there is the same edit; read-only with the reason where the save can't take one
     const pv = car.kind === 'car' ? car.v : null, pedited = !!(pv?.key && gaDraft(s.file).plates[pv.key]);
@@ -11298,6 +11438,7 @@
           ${livery.length ? `<section class="ge-sec"><h4 class="ge-sec-h">${ic('sparkles')}Livery</h4><div class="ge-slots">${livery.map(sl => slotRow(sl)).join('')}</div></section>` : ''}
           <section class="ge-sec"><h4 class="ge-sec-h">${ic('wrench')}Parts</h4>
             ${!slots ? '<p class="note">Looking up this car’s mod slots…</p>' : !parts.length ? '<p class="note">The game has no mod slots for this model.</p>' : partGroups}</section>
+          ${gePsSection(s, car, slots)}
           ${sw.length ? `<section class="ge-sec"><h4 class="ge-sec-h" id="ge-paint-h">${ic('palette')}Paint <span class="ge-only">${esc(T('Shown only, not written'))}</span></h4><div role="radiogroup" aria-labelledby="ge-paint-h" class="gp-swatches">${sw.map((c, i) => `<button type="button" class="gp-sw ge-sw" role="radio" aria-checked="${c === paint}" tabindex="${c === paint || (!sw.includes(paint) && i === 0) ? 0 : -1}" data-act="ge-paint" data-rgb="${c}" style="--sw:${c}" aria-label="${esc(`${T('Paint colour')} ${c}`)}" title="${c}" ${dis}></button>`).join('')}</div></section>` : ''}
           <section class="ge-sec"><h4 class="ge-sec-h" id="ge-tint-h">${ic('eye')}Window tint <span class="ge-only">${esc(T('Shown only, not written'))}</span></h4>
             <div class="ge-chips" role="radiogroup" aria-labelledby="ge-tint-h">${GE_TINTS.map((t, i) => `<button type="button" class="ge-chip" role="radio" aria-checked="${(E.tint[car.id] || 0) === i}" data-act="ge-tint" data-tint="${i}" ${dis}>${esc(T(t))}</button>`).join('')}</div></section>
@@ -11323,12 +11464,12 @@
     const src = geSource(car);
     if (src.wait || src.none) return;
     const slots = geSlots(s.file, car.model) || [];
-    const view = geView(s.file, car, slots);
-    const q = m3dQuality(), key = `${car.id}|${src.cfg}:${JSON.stringify(view)}|${q}`;
+    const view = geView(s.file, car, slots), foreign = geForeign(s.file, car);
+    const q = m3dQuality(), key = `${car.id}|${src.cfg}:${JSON.stringify(view)}:${JSON.stringify(foreign)}|${q}`;
     if (key === GE.key || key === GE.fail || GE.busy) return;   // a failed load waits for Load or another car: no retry loop
-    geLoad(car, src, view, key, q);
+    geLoad(car, src, view, key, q, foreign);
   }
-  async function geLoad(car, src, view, key, q) {
+  async function geLoad(car, src, view, key, q, foreign = {}) {
     GE.ctl?.abort();
     const ctl = GE.ctl = new AbortController(), same = GE.key.split('|')[0] === car.id;
     GE.busy = true; GE.err = false; GE.msg = 'Loading the 3D model…';
@@ -11349,7 +11490,7 @@
       done = await m3dGuard('mod-shop', GE.viewer.quality);
       if (ctl.signal.aborted) return;
       const progress = (got, total) => { GE.msg = total ? `Loading the 3D model: ${M3D_MB(got)} of ${M3D_MB(total)} MB` : `Loading the 3D model: ${M3D_MB(got)} MB`; const m = main.querySelector('.ge-msg'); if (m) m.textContent = GE.msg; };
-      if (src.gv) await GE.viewer.loadAssembly(G3D_MOD_SYNC.assemble(src.gv, src.cfg, q === 'hd' ? 'hd' : 'web', {mods: view}), {signal: ctl.signal, onProgress: progress, keepView: same});
+      if (src.gv) await GE.viewer.loadAssembly(geAsm(src, view, foreign, q === 'hd' ? 'hd' : 'web'), {signal: ctl.signal, onProgress: progress, keepView: same});
       else await GE.viewer.loadVehicle(src.one, {signal: ctl.signal});
       if (ctl.signal.aborted) return;
       const paint = S.ga.ge.paint[car.id];
@@ -11407,7 +11548,30 @@
     if (a === 'ge-tint') { E.tint[E.sel] = +b.dataset.tint || 0; v?.setWindowTint?.(+b.dataset.tint || 0); geRefresh(); return; }
     if (a === 'ge-reset') {
       const car = geCar(), g = s && gaDraft(s.file);
-      if (car?.kind === 'car') delete g.mods[car.v.key]; else if (car?.kind === 'add') delete car.a.mods; else if (car) delete E.look[car.id];
+      if (car?.kind === 'car') { delete g.mods[car.v.key]; delete g.swaps[car.v.key]; } else if (car?.kind === 'add') delete car.a.mods; else if (car) delete E.look[car.id];
+      if (car && E.psLook) delete E.psLook[car.id];
+      gaTidy(s.file); gaRender(); return;
+    }
+    if (a === 'ge-ps-open') { (E.ps ||= {})[E.sel] = true; geRefresh(); $('#ge-ps-donor')?.focus({preventScroll: true}); return; }
+    if (a === 'ge-ps-fit' || a === 'ge-ps-off') {         // a part from another car on (or off) the car (PARTS FROM OTHER CARS)
+      const car = geCar(), g = s && gaDraft(s.file), sl = b.dataset.slot;
+      if (!car || !g || !/^[a-z0-9_]{1,40}$/.test(sl || '')) return;
+      const writes = geSwapWrites(s.file, car), store = writes ? (g.swaps[car.v.key] ||= {}) : ((E.psLook ||= {})[car.id] ||= {});
+      const on = a === 'ge-ps-fit' && store[sl]?.part !== b.dataset.part && /^[0-9a-f]{8}$/.test(b.dataset.part || '');
+      if (on) store[sl] = {part: b.dataset.part, from: /^[0-9a-f]{8}$/.test(b.dataset.from || '') ? b.dataset.from : ''}; else delete store[sl];
+      // one part per slot: a mod picked for the slot gives way
+      if (on && car.kind === 'car' && g.mods[car.v.key]) { delete g.mods[car.v.key][sl]; if (!Object.keys(g.mods[car.v.key]).length) delete g.mods[car.v.key]; }
+      if (on && E.look[car.id]) delete E.look[car.id][sl];
+      if (writes && !Object.keys(store).length) delete g.swaps[car.v.key];
+      gaTidy(s.file); E.want = E.want || gpAuto(); geRefresh();
+      $(`[data-act="ge-ps-fit"][data-slot="${CSS.escape(sl)}"][data-part="${CSS.escape(b.dataset.part || '')}"]`)?.focus({preventScroll: true});
+      return;
+    }
+    if (a === 'ge-ps-stock') {                            // a part from another car in the save back to the stock (a mod)
+      const car = geCar(), g = s && gaDraft(s.file), sl = b.dataset.slot;
+      if (!car || car.kind !== 'car' || !geSwapWrites(s.file, car) || !/^[a-z0-9_]{1,40}$/.test(sl || '')) return;
+      (g.mods[car.v.key] ||= {})[sl] = null;
+      if (g.swaps[car.v.key]) { delete g.swaps[car.v.key][sl]; if (!Object.keys(g.swaps[car.v.key]).length) delete g.swaps[car.v.key]; }
       gaTidy(s.file); gaRender(); return;
     }
     if (a === 'ge-siren-reset') {
@@ -11440,6 +11604,7 @@
     if (!s) return;
     const d = el.dataset;
     if (d.geSel === 'car') { E.sel = el.value; E.want = E.want || gpAuto(); gaRender(); return; }
+    if (d.geSel === 'ps-donor') { (E.psDonor ||= {})[E.sel] = /^[0-9a-f]{8}$/.test(el.value) ? el.value : ''; geRefresh(); $('#ge-ps-donor')?.focus({preventScroll: true}); return; }
     if (d.geSel === 'wt') { (E.wt ||= {})[E.sel + ':' + (d.geWtSlot || '')] = el.value; gaRender(); return; }   // the wheel type a rim list shows (1.55.0)
     if (d.geSel === 'cfg') { E.cfg[E.sel] = el.value; delete E.paint[E.sel]; }
     else if (d.geSel === 'pattern' && GE.viewer) { GE.viewer.setSirenPattern(el.value); geRefresh(); return; }
@@ -11458,12 +11623,22 @@
     }
     else if (d.geSlot !== undefined) {
       const car = geCar(), slot = d.geSlot, part = el.value || null, g = gaDraft(s.file);
-      if (car?.kind === 'model') {                       // tried on only: kept for the view, never written
+      if (!car) return;
+      // 1.55.0, PARTS FROM OTHER CARS: the slot's part from another car picked again in the list: the mod pick of the
+      // slot goes and that part stays; any other pick takes the place of the part from another car (one part per slot)
+      const own = (geSlots(s.file, car.model) || []).find(x => x.slot === slot), sw = geSwaps(s.file, car);
+      if (part != null && own && !(own.options || []).includes(part)) {
+        if (car.kind === 'car' && g.mods[car.v.key]) { delete g.mods[car.v.key][slot]; if (!Object.keys(g.mods[car.v.key]).length) delete g.mods[car.v.key]; }
+        else if (car.kind === 'model' && E.look[car.id]) delete E.look[car.id][slot];
+        gaTidy(s.file); gaRender(); return;
+      }
+      if (sw[slot]) { delete sw[slot]; if (car.kind === 'car' && !Object.keys(sw).length) delete g.swaps[car.v.key]; }
+      if (car.kind === 'model') {                        // tried on only: kept for the view, never written
         const set = {...(E.look[car.id] || {})};
         if (part == null) delete set[slot]; else set[slot] = part;
         E.look[car.id] = set; geRefresh(); return;
       }
-      if (!car || !gaExpOn(s.file)) return;
+      if (!gaExpOn(s.file)) return;
       const rec = car.kind === 'car' ? car.v.mods?.slots?.[slot]?.part ?? null : null;
       const set = car.kind === 'car' ? {...(g.mods[car.v.key] || {})} : {...(car.a.mods || {})};
       if (part === rec && car.kind === 'car') delete set[slot]; else if (part == null && car.kind === 'add') delete set[slot]; else set[slot] = part;
@@ -11830,7 +12005,7 @@
       else if (a.edition && (G.editionCars || []).find(e => e.model === a.model)?.experimental) delete g.add[k];
     }
     for (const [spot, r] of Object.entries(g.replace || {})) { const m = X.byId.get(r.model); if (gaBare(m) || gaPickExp(X, r) || (m && m.tag === 'garage_unseen' && !m.special && !r.police)) delete g.replace[spot]; }
-    g.mods = {}; g.sirens = {}; g.owners = {}; g.moves = [];
+    g.mods = {}; g.swaps = {}; g.sirens = {}; g.owners = {}; g.moves = [];
     for (const [k, on] of Object.entries(g.specs || {})) if (on && !(G.vehicles || []).find(v => v.key === k)?.specTested) delete g.specs[k];
     gaExpSet(false);
     gaTidy(file);
@@ -11861,6 +12036,7 @@
     ...Object.entries(g.upgrades || {}).filter(([, a]) => a?.length).map(([k, a]) => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Upgrades: ${v ? name(v.model) : k}`, value: '', newValue: a.map(id => GA_UP_LABELS[id] || id).join(', ')}; }),
     ...Object.entries(g.sirens || {}).filter(([, sp]) => sp && 'bar' in sp).map(([k, sp]) => { const v = (G.vehicles || []).find(x => x.key === k), bar = h => h ? ((G.sirens?.options || []).find(o => o.hash === h)?.name || h) : 'none'; return {label: `Roof light bar: ${v ? name(v.model) : k}`, value: bar(v?.siren?.bar), newValue: bar(sp.bar)}; }),
     ...Object.entries(g.mods || {}).filter(([, m]) => m && Object.keys(m).length).map(([k, m]) => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Visual mods: ${v ? name(v.model) : k}`, value: '', newValue: `${Object.keys(m).length} slot${Object.keys(m).length === 1 ? '' : 's'}`}; }),
+    ...Object.entries(g.swaps || {}).filter(([, m]) => m && Object.keys(m).length).map(([k, m]) => { const v = (G.vehicles || []).find(x => x.key === k); return {label: `Parts from other cars (experimental): ${v ? name(v.model) : k}`, value: '', newValue: `${Object.keys(m).length} slot${Object.keys(m).length === 1 ? '' : 's'}`}; }),
     ...Object.entries(g.owners || {}).map(([k, ow]) => { const v = (G.vehicles || []).find(x => x.key === k || gaLooseId(x) === k); return {label: `Registered to: ${v ? name(v.model) : k}`, value: gaOwnerLabel(v?.owner), newValue: gaOwnerLabel(ow)}; }),
     ...[...gaMoveSim(file).final].map(([from, to]) => { const v = (G.vehicles || []).find(x => x.spotId === from);
       return {label: `Vehicle moved (experimental): ${v ? name(v.model) : from}`, value: gaSpotWords(file, from), newValue: gaSpotWords(file, to)}; }),
