@@ -5911,5 +5911,15 @@
 "Onesie and fun shades": "Mono y gafas de fiesta",
 "Masquerade bunny": "Conejo de mascarada",
 "Little devil": "Diablillo",
-"Maid": "Sirvienta"
+"Maid": "Sirvienta",
+"Move": "Mover",
+"Move to": "Mover a",
+"Don’t move it": "No moverlo",
+"Spot {0}, empty": "Plaza {0}, vacía",
+"Spot {0}, swap with {1}": "Plaza {0}, intercambiar con {1}",
+"Spot {0}, free once its car is removed": "Plaza {0}, libre cuando se quite su coche",
+"If another car is in that spot, the two cars swap spots.": "Si hay otro coche en esa plaza, los dos coches se intercambian el sitio.",
+"No other spot can take this car now.": "Ahora ninguna otra plaza puede recibir este coche.",
+"Will be moved": "Se moverá",
+"Moves here": "Viene aquí"
 }

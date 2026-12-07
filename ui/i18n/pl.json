@@ -5911,5 +5911,15 @@
 "Onesie and fun shades": "Kombinezon i zabawne okulary",
 "Masquerade bunny": "Króliczek w masce",
 "Little devil": "Diabełek",
-"Maid": "Pokojówka"
+"Maid": "Pokojówka",
+"Move": "Przestaw",
+"Move to": "Przestaw na",
+"Don’t move it": "Nie przestawiaj",
+"Spot {0}, empty": "Miejsce {0}, puste",
+"Spot {0}, swap with {1}": "Miejsce {0}, zamiana z {1}",
+"Spot {0}, free once its car is removed": "Miejsce {0}, wolne po usunięciu stojącego tam samochodu",
+"If another car is in that spot, the two cars swap spots.": "Jeśli na tym miejscu stoi inny samochód, oba samochody zamienią się miejscami.",
+"No other spot can take this car now.": "Teraz żadne inne miejsce nie przyjmie tego samochodu.",
+"Will be moved": "Zostanie przestawiony",
+"Moves here": "Trafi tutaj"
 }

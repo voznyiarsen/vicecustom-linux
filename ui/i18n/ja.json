@@ -5911,5 +5911,15 @@
 "Onesie and fun shades": "着ぐるみパジャマと面白サングラス",
 "Masquerade bunny": "仮面のウサギ",
 "Little devil": "小悪魔",
-"Maid": "メイド"
+"Maid": "メイド",
+"Move": "移動",
+"Move to": "移動先",
+"Don’t move it": "移動しない",
+"Spot {0}, empty": "スペース{0}、空き",
+"Spot {0}, swap with {1}": "スペース{0}、{1}と入れ替え",
+"Spot {0}, free once its car is removed": "スペース{0}、そこの車を外すと空き",
+"If another car is in that spot, the two cars swap spots.": "そのスペースに別の車がある場合、2台の場所が入れ替わります。",
+"No other spot can take this car now.": "今この車を移動できる他のスペースはありません。",
+"Will be moved": "移動予定",
+"Moves here": "ここに移動"
 }

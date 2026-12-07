@@ -5911,5 +5911,15 @@
 "Onesie and fun shades": "원지와 재미있는 선글라스",
 "Masquerade bunny": "가면 토끼",
 "Little devil": "꼬마 악마",
-"Maid": "메이드"
+"Maid": "메이드",
+"Move": "옮기기",
+"Move to": "옮길 곳",
+"Don’t move it": "옮기지 않기",
+"Spot {0}, empty": "자리 {0}, 비어 있음",
+"Spot {0}, swap with {1}": "자리 {0}, {1}와(과) 바꾸기",
+"Spot {0}, free once its car is removed": "자리 {0}, 그 차를 빼면 비어 있음",
+"If another car is in that spot, the two cars swap spots.": "그 자리에 다른 차가 있으면 두 차의 자리가 서로 바뀝니다.",
+"No other spot can take this car now.": "지금은 이 차를 옮길 수 있는 다른 자리가 없습니다.",
+"Will be moved": "옮겨질 예정",
+"Moves here": "여기로 옮겨짐"
 }

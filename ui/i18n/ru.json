@@ -5911,5 +5911,15 @@
 "Onesie and fun shades": "Кигуруми и забавные очки",
 "Masquerade bunny": "Маскарадный кролик",
 "Little devil": "Чертёнок",
-"Maid": "Горничная"
+"Maid": "Горничная",
+"Move": "Переставить",
+"Move to": "Переставить на",
+"Don’t move it": "Не переставлять",
+"Spot {0}, empty": "Место {0}, пусто",
+"Spot {0}, swap with {1}": "Место {0}, обмен с {1}",
+"Spot {0}, free once its car is removed": "Место {0}, освободится, когда его машину уберут",
+"If another car is in that spot, the two cars swap spots.": "Если на этом месте стоит другая машина, две машины поменяются местами.",
+"No other spot can take this car now.": "Сейчас нет другого места для этой машины.",
+"Will be moved": "Будет переставлена",
+"Moves here": "Встанет сюда"
 }

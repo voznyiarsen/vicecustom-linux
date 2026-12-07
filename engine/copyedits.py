@@ -315,7 +315,7 @@ def _garage(dst, choice, skipped):
     # the tracker removal (garage.py TRACKER REMOVAL) goes to a save it can still be written to: not one with Randy's
     # mission done, the values in already, or no showroom contact yet. The red-tag repair (untag) and the tracker
     # removal of one car (untrack) and the mods of a parked car (mods) name one save's own cars by record id, so like
-    # plates they are not copied. A police
+    # plates they are not copied, nor are moves (MOVING CARS: one save's cars and spots). A police
     # look needs no experimental since 1.48.0 (PS5-tested)
     if choice.get('tracker') is True:
         if (r.get('tracker') or {}).get('state') == 'available':
@@ -441,5 +441,5 @@ def count(edits):
     n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or []) + len(ga.get('plates') or []) + (ga.get('tracker') is True)
     n += sum(len(u.get('add') or []) for u in (ga.get('upgrades') or []) if isinstance(u, dict))
     n += sum(len(m.get('set') or {}) for m in (ga.get('mods') or []) if isinstance(m, dict))
-    n += len(ga.get('sirens') or []) + len(ga.get('owners') or [])
+    n += len(ga.get('sirens') or []) + len(ga.get('owners') or []) + len(ga.get('moves') or [])
     return n

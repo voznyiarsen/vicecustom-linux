@@ -5911,5 +5911,15 @@
 "Onesie and fun shades": "Onesie en grappige zonnebril",
 "Masquerade bunny": "Gemaskerd konijntje",
 "Little devil": "Duiveltje",
-"Maid": "Dienstmeisje"
+"Maid": "Dienstmeisje",
+"Move": "Verplaatsen",
+"Move to": "Verplaatsen naar",
+"Don’t move it": "Niet verplaatsen",
+"Spot {0}, empty": "Plek {0}, leeg",
+"Spot {0}, swap with {1}": "Plek {0}, ruilen met {1}",
+"Spot {0}, free once its car is removed": "Plek {0}, vrij zodra de auto daar verwijderd is",
+"If another car is in that spot, the two cars swap spots.": "Staat daar al een auto, dan ruilen de twee auto’s van plek.",
+"No other spot can take this car now.": "Er is nu geen andere plek voor deze auto.",
+"Will be moved": "Wordt verplaatst",
+"Moves here": "Komt hier"
 }

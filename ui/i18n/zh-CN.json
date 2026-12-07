@@ -5914,5 +5914,15 @@
 "Onesie and fun shades": "连体衣配趣味墨镜",
 "Masquerade bunny": "面具兔子",
 "Little devil": "小恶魔",
-"Maid": "女仆"
+"Maid": "女仆",
+"Move": "移动",
+"Move to": "移到",
+"Don’t move it": "不移动",
+"Spot {0}, empty": "车位 {0}，空",
+"Spot {0}, swap with {1}": "车位 {0}，与 {1} 交换",
+"Spot {0}, free once its car is removed": "车位 {0}，移除那里的车后空出",
+"If another car is in that spot, the two cars swap spots.": "如果那个车位已有车，两辆车会互换车位。",
+"No other spot can take this car now.": "现在没有其他车位能放这辆车。",
+"Will be moved": "将被移动",
+"Moves here": "移到这里"
 }

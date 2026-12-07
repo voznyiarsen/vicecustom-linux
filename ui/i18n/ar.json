@@ -5911,5 +5911,15 @@
 "Onesie and fun shades": "بدلة ونظارات مرحة",
 "Masquerade bunny": "أرنب مقنّع",
 "Little devil": "شيطان صغير",
-"Maid": "خادمة"
+"Maid": "خادمة",
+"Move": "نقل",
+"Move to": "نقل إلى",
+"Don’t move it": "لا تنقلها",
+"Spot {0}, empty": "المكان {0}، فارغ",
+"Spot {0}, swap with {1}": "المكان {0}، تبديل مع {1}",
+"Spot {0}, free once its car is removed": "المكان {0}، يصبح فارغًا بعد إزالة سيارته",
+"If another car is in that spot, the two cars swap spots.": "إذا كانت هناك سيارة أخرى في ذلك المكان، تتبادل السيارتان مكانيهما.",
+"No other spot can take this car now.": "لا يوجد مكان آخر يتسع لهذه السيارة الآن.",
+"Will be moved": "ستُنقل",
+"Moves here": "تُنقل إلى هنا"
 }
