@@ -362,6 +362,10 @@
     // Story fixes (storyfixes.py): the save isn't in the state the fix repairs, or the fix isn't one Save Garage knows
     save_fix_not_applicable: 'This save isn’t stuck the way this fix repairs, so it is left as it is.',
     save_unknown_fix: 'Save Garage doesn’t know this story fix. Reload the page and try again.',
+    // 1.55.0: heist prep (heistprep.py) and phone contacts (phonecontacts.py)
+    save_towers_not_now: 'Cell towers can only be added while The Cartel Heist is under way, after Hidden Charges and before the finale. This save is left as it is.',
+    save_unknown_contact: 'Save Garage doesn’t know this contact. Reload the page and try again.',
+    save_contact_not_offered: 'This contact can’t be put on the phones in this save. Reload the page and try again.',
     no_change: 'Nothing changed. Edit a value first.',
     cloud_not_fixable: 'These saves changed since the check, or a re-pack can’t fix one of them. Check your saves again.',
     port_in_use: 'Ports 1004 to 1006 are already in use. Close any other save-transfer tool or another copy of Save Garage.',
@@ -3015,13 +3019,17 @@
   const hwCount = c => (c?.hideoutWatches?.locations || []).length + Object.values(c?.hideoutWatches?.watches || {}).reduce((n, v) => n + v.length, 0);
   // Completion picks as changes: one per part, the cheats up to two (unlocking them, using them before the ending), and
   // each missed event re-offered
-  const compCount = (c, file) => partCount(c) + meCount(c) + sfCount(c) + hwCount(c) + (c?.awards ? 1 : 0) + cheatPick(c?.cheats, S.comp[file]?.cheats).filter(Boolean).length;
+  // the cell towers pick (heistprep.py, 1.55.0): one change
+  const hpCount = c => c?.heistPrep?.towers ? 1 : 0;
+  const compCount = (c, file) => partCount(c) + meCount(c) + sfCount(c) + hwCount(c) + hpCount(c) + (c?.awards ? 1 : 0) + cheatPick(c?.cheats, S.comp[file]?.cheats).filter(Boolean).length;
   // what the checklist preview works with: the cheats, the missed events and the story fixes change no 100% line, so they're left out of it
-  const checklistPicks = c => Object.fromEntries(Object.entries(c || {}).filter(([k]) => k !== 'cheats' && k !== 'missedEvents' && k !== 'storyFixes' && k !== 'hideoutWatches' && k !== 'awards'));
+  const checklistPicks = c => Object.fromEntries(Object.entries(c || {}).filter(([k]) => k !== 'cheats' && k !== 'missedEvents' && k !== 'storyFixes' && k !== 'hideoutWatches' && k !== 'heistPrep' && k !== 'awards'));
   // World edits: each key is one change, except a character's object ({meter, skills, profile, vest}), where each counts,
   // and the levels and capacities ({lucia: {muscle, cardio, focus}, jason: {...}}), where each value counts
+  // (1.55.0: phone contacts count one per contact put back or added)
   const worldCount = w => Object.entries(w || {}).reduce((n, [k, v]) => n + (k === 'lucia' || k === 'jason' ? Object.keys(v || {}).length
-    : k === 'levels' || k === 'growth' ? Object.values(v || {}).reduce((m, c) => m + Object.keys(c || {}).length, 0) : 1), 0);
+    : k === 'levels' || k === 'growth' ? Object.values(v || {}).reduce((m, c) => m + Object.keys(c || {}).length, 0)
+    : k === 'contacts' ? (v?.restore || []).length + (v?.add || []).length : 1), 0);
   // guns to add or copy: {lucia?: [ids], jason?: [ids], experimental?: {lucia?: [...], jason?: [...]}, copy?: {lucia?: [...], jason?: [...]}}
   const gunPicksOf = (g, who) => [...(Array.isArray(g?.[who]) ? g[who] : []),
     ...(Array.isArray(g?.experimental?.[who]) ? g.experimental[who] : []),
@@ -12107,6 +12115,40 @@
         <div class="fields">${(C.fixes || []).map(card).join('')}</div></div>`;
   }
 
+  // ---- heist prep (engine/heistprep.py, 1.55.0): the bank and airport heist boards as the save records them (read
+  // only), and the cell towers rigged in Hidden Charges (issue #123), experimental. GET /api/completion carries
+  // 'heistPrep'; the pick goes in draftOf(file).completion.heistPrep as {towers: 2 | 3}, only with the Completion tab's
+  // Experimental switch on, and changes no 100% line. The board's own step names aren't in the game text we have, so
+  // steps are named by their place on the board.
+  const HP_NAME = {bank: 'The bank heist (The Cartel Heist)', airport: 'The airport heist'};
+  const HP_STATE = {not_started: 'Not started yet.', started: 'Prep under way.', active: 'Prep under way.', done: 'Done.'};
+  const HP_WHY = {not_active: ['The bank heist isn’t under way in this save.', 'Towers can only be added after Hidden Charges and before the finale.'],
+                  heist_done: ['The Cartel Heist is already done in this save.', 'The towers only matter before its finale.'],
+                  no_towers: ['Hidden Charges isn’t done yet in this save.', 'Play it first: it needs at least one tower.'],
+                  all_towers: ['All three cell towers are rigged already.', ''],
+                  out_of_step: ['This save’s tower records don’t agree with each other, so they’re left alone.', '']};
+  function heistPrep(s) {
+    const C = S.comp[s.file].heistPrep;
+    if (!C) return '<p class="note">This part of the save can’t be read yet.</p>';
+    if (C.problem) return `<div class="callout">${esc(ERR['save_' + C.problem] || ERR.save_layout_changed)}</div>`;
+    const exp = compExpOn(s.file), want = draftOf(s.file).completion.heistPrep?.towers, T3 = C.towers;
+    const stepName = x => x.key === 'towers' ? `Cell towers rigged: ${x.count} of ${x.of}` : `Plan step ${x.n}`;
+    const row = (name, kind, done) => `<li class="hp-step${done ? ' is-done' : ''}"><span>${esc(name)}</span> <small>${esc(kind)}</small> <b>${done ? esc('Done') : esc('Not done')}</b></li>`;
+    const heist = h => `<div class="field hp-heist" data-state="${esc(h.state)}"><div class="name"><span>${esc(HP_NAME[h.key] || h.key)}</span><span class="help">${esc(HP_STATE[h.state] || '')}</span></div>
+        <div class="inputs"><ul class="hp-steps">${h.steps.map(x => row(stepName(x), x.required ? 'Required' : 'Optional', x.done)).join('')}
+        ${row('Ready for the finale', 'What the finale waits for', h.finaleReady || h.state === 'done')}</ul></div></div>`;
+    let ctl;
+    if (want) ctl = `<span class="note">${esc(`Will be set to ${want} cell towers. Save edits to apply it.`)}</span> <button class="btn small quiet" data-act="hp-towers" data-n="0">Undo</button>`;
+    else if (!T3.canRaise) { const [what, fix] = HP_WHY[T3.why] || HP_WHY.not_active; ctl = cp3Problem(esc(what), fix ? esc(fix) : ''); }
+    else if (!exp) ctl = cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.')) + compExpBtn();
+    else ctl = [2, 3].filter(n => n > T3.count).map(n => `<button class="btn small" data-act="hp-towers" data-n="${n}">${esc(n === 3 ? 'Rig all 3 towers' : 'Rig 2 towers')}</button>`).join(' ');
+    return `<div class="group"><div class="section-head"><h3>Heist prep</h3>${riskTag('experimental')}
+        <p><span>What this save records on the bank and airport heist boards: each plan step, whether it is required, and whether the finale is ready. This part only reads the save.</span></p></div>
+        <div class="fields">${(C.heists || []).map(heist).join('')}</div>
+        <div class="field"><div class="name"><span>Cell towers in Hidden Charges</span>${riskTag('experimental')}<span class="help">${esc(`The more cell towers you rig in Hidden Charges, the longer the police are busy during The Cartel Heist. This save has ${T3.count} of ${T3.of}. Adds the missing towers the way the game records a rigged one. Only before the finale. Experimental: not tested on a PS5, so keep a backup of your save.`)}</span></div>
+        <div class="inputs">${ctl}</div></div></div>`;
+  }
+
   // ---- gang hideout watches (engine/hideoutwatches.py, issue #116): a hideout that keeps saying its key items aren't all
   // collected, with only a luxury watch left, while the character already owns that watch (a bulk add). The repair takes
   // the watch out of the wardrobe so the pickup can give it again. GET /api/completion carries 'hideoutWatches'; picks
@@ -12234,6 +12276,7 @@
     const gOk = (g?.locations || []).filter(x => !x.cleared && x.canClear).length;
     const sfOk = (sf?.fixes || []).some(f => f.canFix), sfPick = Object.values(d.storyFixes || {}).some(Boolean);
     const hwPick = !!(d.hideoutWatches?.locations?.length || Object.values(d.hideoutWatches?.watches || {}).some(x => x?.length));
+    const hp = C.heistPrep, hpOk = !!hp?.towers?.canRaise;
     return `<section class="cp3-exp" aria-labelledby="cp3-exp-h">
         <div class="cp3-exp-head"><h3 id="cp3-exp-h">Experiments</h3>${expMark()}</div>
         <p class="cp3-risk">${sign('caution')}<span>Not fully tested on a PS5 yet. They may do nothing in the game, or need a fix later. Keep a copy of your save.</span></p>
@@ -12244,6 +12287,7 @@
         ${g ? cp3Fold('compGangs', S.keep.compGangs || d.gangs?.clear_found, 'Clear gang operations already found', exp ? (gOk === 1 ? '1 can be cleared' : `${nf.format(gOk)} can be cleared`) : 'Only with Experimental on', gangClear(s), !!d.gangs?.clear_found?.length) : ''}
         ${cp3Fold('compFixes', S.keep.compFixes ?? sfOk, 'Story fixes', !sf || sf.problem ? '' : sfOk ? 'A fix is offered for this save' : 'No fix needed for this save', storyFixes(s), sfPick)}
         ${cp3Fold('compWatches', S.keep.compWatches ?? hw?.offered, 'Gang hideout watches', !hw || hw.problem ? '' : hw.offered ? 'A repair is offered for this save' : 'No repair needed for this save', `${hideoutWatches(s)}`, hwPick)}
+        ${cp3Fold('compHeists', S.keep.compHeists ?? hpOk, 'Heist prep', !hp || hp.problem ? '' : hpOk ? 'Cell towers can be added in this save' : 'Read only for this save', heistPrep(s), !!d.heistPrep?.towers)}
         </div></section>`;
   }
 
@@ -12552,7 +12596,8 @@
       ${characterGroups(s)}
       <section class="group pp3-group" aria-labelledby="pp3-hp-h"><div class="section-head"><h3 id="pp3-hp-h">Health and armour</h3></div><div class="pp3-cards">${health}${armour}</div></section>
       ${relationshipGroup(w.player, d)}
-      ${mapGroup(s, time)}</div>`;
+      ${mapGroup(s, time)}
+      ${radioPhoneGroup(s)}</div>`;
   }
 
   // ---- shared by the people and advanced sections (1.53.0, rd3; CSS prefix pp3-)
@@ -12644,6 +12689,33 @@
     }
     const line = !F || F.problem ? '' : F.known >= F.mapTotal ? 'Clears the fog of war, so the whole map shows.' : 'Clears the fog of war from the regions Save Garage knows.';
     return `<section class="group pp3-group" aria-labelledby="pp3-map-h"><div class="section-head"><h3 id="pp3-map-h">Time of day and the map</h3></div><div class="pp3-cards">${time}${worldField('Reveal the map', 'tested', help, ctl, line)}${leave}</div></section>`;
+  }
+
+  // ---- radio tracks (radio.py) and phone contacts (phonecontacts.py), 1.55.0, both experimental. GET /api/world carries
+  // 'radio' and 'contacts'; the picks go in draftOf(file).world.radio as {unlock: 'music' | 'all'} and
+  // draftOf(file).world.contacts as {restore: [ids], add: [ids]}.
+  function radioPhoneGroup(s) {
+    const W = S.world[s.file], R = W.radio, P = W.contacts, d = draftOf(s.file).world;
+    let rctl, rhelp = 'Story-gated radio tracks unlock as the story goes on. This turns on the ones this save lists as locked, the way the game turns one on. Ordinary songs have nothing to unlock in the save. VCRR’s talk episodes are locked again by the game after they air, so they are only unlocked if you ask. Experimental: not tested on a PS5, so keep a backup of your save.';
+    if (!R || R.problem) rctl = `<span class="note">${esc(R?.problem ? ERR['save_' + R.problem] || ERR.save_layout_changed : 'This part of the save can’t be read yet.')}</span>`;
+    else if (d.radio) rctl = pp3Waiting(esc(`Tracks to unlock: ${d.radio.unlock === 'all' ? R.lockedMusic + R.lockedTalk : R.lockedMusic}.`), 'data-act="world-undo" data-what="radio"');
+    else rctl = `<button class="btn small" data-act="world-fill" data-what="radio" data-mode="music" ${R.lockedMusic ? '' : 'disabled'}>${esc(R.lockedMusic ? `Unlock locked music tracks (${R.lockedMusic})` : 'No music tracks locked')}</button>`
+      + (R.lockedTalk ? ` <button class="btn small quiet" data-act="world-fill" data-what="radio" data-mode="all">${esc(`Also unlock VCRR talk episodes (${R.lockedTalk})`)}</button>` : '');
+    const radio = worldField('Radio tracks', 'experimental', rhelp, rctl, R && !R.problem ? `<span>${esc(`Music tracks locked: ${R.lockedMusic}.`)}</span> <span>${esc(`VCRR talk episodes locked: ${R.lockedTalk}.`)}</span>` : '');
+    let pctl;
+    const phoneName = p => p === 'jason' ? 'Jason' : p === 'lucia' ? 'Lucia' : 'Nate';
+    const picked = k => new Set(d.contacts?.[k] || []);
+    const row = (x, kind, on) => `<label class="opt-row"><input type="checkbox" data-act="ct-pick" data-kind="${kind}" data-id="${esc(x.id)}" ${on.has(x.id) ? 'checked' : ''}><span class="opt-text"><span data-no-i18n>${esc(x.name)}</span><small>${esc(x.phones.length === 2 ? `${phoneName(x.phones.includes('nate') ? 'nate' : 'jason')}’s and Lucia’s phones` : `${phoneName(x.phones[0])}’s phone`)}</small></span></label>`;
+    if (!P || P.problem) pctl = `<span class="note">${esc(P?.problem ? ERR['save_' + P.problem] || ERR.save_layout_changed : 'This part of the save can’t be read yet.')}</span>`;
+    else {
+      const r = picked('restore'), a = picked('add');
+      pctl = (P.restore.length ? `<p class="note">${esc('Taken off the phones by the story:')}</p>${P.restore.map(x => row(x, 'restore', r)).join('')}` : `<p class="note">${esc('No contact in this save was taken off the phones.')}</p>`)
+        + (P.add.length ? `<details class="cp3-details"${a.size ? ' open' : ''}><summary>${esc(`Add a contact this save doesn’t have (${P.add.length})`)}</summary><p class="note">${esc('A contact you meet later in the story may call about something that hasn’t started yet. Add only the ones you need.')}</p>${P.add.map(x => row(x, 'add', a)).join('')}</details>` : '')
+        + (r.size + a.size ? `<span class="note">${esc(`${r.size + a.size} picked. Save edits to apply them.`)}</span>` : '');
+    }
+    const phelp = 'Puts a contact the story took off the phones back on them, or adds a contact this save doesn’t have yet, on the phones the game gives that contact. Only contacts Save Garage has seen in saves the game wrote. Experimental: not tested on a PS5. The game may take a contact off again, and a contact the story took away may be gone for a reason, so keep a backup of your save.';
+    const phone = worldField('Phone contacts', 'experimental', phelp, `<div class="ct-list">${pctl}</div>`, P && !P.problem ? esc(`Contacts on the phones in this save: ${P.onPhones}.`) : '');
+    return `<section class="group pp3-group" aria-labelledby="pp3-radio-h"><div class="section-head"><h3 id="pp3-radio-h">Radio and phone</h3></div><div class="pp3-cards">${radio}${phone}</div></section>`;
   }
 
   // ---- Teleport (teleport.py, experimental; its own tab since 1.50.0): where the player loads in. A 3D map of the
@@ -14275,7 +14347,7 @@
     fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', tattoos: 'Wardrobe and gear', fixVariants: 'Weapon variants', consumables: 'Consumables',
     missingAmmo: 'Ammo', ammo: 'Ammo', money: 'Money', stats: 'Stats', raw: 'Save data', outfits: 'Saved outfits',
     outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events',
-    'completion.storyFixes': 'Story fixes', 'completion.hideoutWatches': 'Hideout watch repair', 'completion.cheats': 'Cheats', 'completion.sidemissions': 'Record optional tasks', 'world.teleport': 'Teleport', 'world.fog': 'Map',
+    'completion.storyFixes': 'Story fixes', 'completion.hideoutWatches': 'Hideout watch repair', 'completion.heistPrep': 'Heist prep', 'world.radio': 'Radio tracks', 'world.contacts': 'Phone contacts', 'completion.cheats': 'Cheats', 'completion.sidemissions': 'Record optional tasks', 'world.teleport': 'Teleport', 'world.fog': 'Map',
     'world.levels': 'Strength, cardio and focus', 'world.growth': 'Health, stamina, melee and focus bars'};
   function badRequestMessage(part, field) {
     const p = String(part);
@@ -14398,6 +14470,7 @@
     ['Record optional tasks as done', [W_EDIT, W_COMP], 'optional tasks side missions', {tab: 'completion', find: 'Record optional tasks as done'}],
     ['Story fixes', [W_EDIT, W_COMP], 'story stuck raul mission fix', {tab: 'completion', find: 'Story fixes'}],
     ['Gang hideout watches', [W_EDIT, W_COMP], 'hideout watches gang not counted', {tab: 'completion', find: 'Gang hideout watches'}],
+    ['Heist prep', [W_EDIT, W_COMP], 'heist board cell towers hidden charges cartel bank airport finale timer', {tab: 'completion', find: 'Heist prep'}],
     ['Clear gang operations already found', [W_EDIT, W_COMP], 'gang operations clear', {tab: 'completion', find: 'Clear gang operations already found'}],
     ['Cheat unlocks', [W_EDIT, W_COMP], 'cheats super jump codes', {tab: 'completion', find: 'Cheat unlocks'}],
     ['Experimental', [W_EDIT, W_COMP], 'experimental switch experiments include untested bret decks book swaps magazine styles cocaine flamingos optional tasks gang operations', {tab: 'completion', find: 'Experimental'}],
@@ -14405,6 +14478,8 @@
     ['Health and armour', [W_EDIT, W_WORLD], 'health armour armor overpowered vest fill', {tab: 'world', find: 'Health and armour'}],
     ['Time of day', [W_EDIT, W_WORLD], 'time clock hour', {tab: 'world', find: 'Time of day'}],
     ['Map', [W_EDIT, W_WORLD], 'fog of war reveal map regions', {tab: 'world', find: 'Reveal the map'}],
+    ['Radio tracks', [W_EDIT, W_WORLD], 'radio songs tracks stations unlock vcrr music', {tab: 'world', find: 'Radio tracks'}],
+    ['Phone contacts', [W_EDIT, W_WORLD], 'phone contacts call cellphone restore add wyman', {tab: 'world', find: 'Phone contacts'}],
     ['Weight', [W_EDIT, W_WORLD], 'body weight fat thin muscle bodybuilder shape', {tab: 'world', find: 'Weight'}],
     ['Criminal profile', [W_EDIT, W_WORLD], 'criminal profile professional hardened irredeemable', {tab: 'world', find: 'Criminal profile'}],
     ['Relationship', [W_EDIT, W_WORLD], 'relationship holding hands jason lucia couple', {tab: 'world', find: 'Relationship'}],
@@ -15390,6 +15465,9 @@
     const worldList = [w.time && {label: 'Time of day', value: now ? `${two(now.clock.hour)}:${two(now.clock.minute)}` : '', newValue: `${two(w.time.hour)}:${two(w.time.minute)}`},
       w.health != null && {label: 'Health', value: now ? now.health : '', newValue: w.health},
       w.armour && {label: 'Armour', value: now ? now.armour : '', newValue: 'full'},
+      w.radio && {label: 'Locked radio tracks', value: now?.radio ? now.radio.lockedMusic + now.radio.lockedTalk : '', newValue: now?.radio ? (w.radio.unlock === 'all' ? 0 : now.radio.lockedTalk) : 0},
+      ...[...(w.contacts?.restore || []), ...(w.contacts?.add || [])].map(id => ({label: 'Phone contact: ' + ([...(now?.contacts?.restore || []), ...(now?.contacts?.add || [])].find(x => x.id === id)?.name || id),
+        value: (w.contacts.restore || []).includes(id) ? 'no phone' : 'not in this save', newValue: 'on the phone'})),
       w.fog && {label: 'Map regions uncovered', value: F ? F.regions : '', newValue: F ? F.regions + F.missing - (w.fog.leave && !F.namedRegions?.find(r => r.key === w.fog.leave)?.revealed ? 1 + (F.namedRegions.find(r => r.key === w.fog.leave).keptCovered || 0) : 0) : 'all known'},
       w.fog && F?.visited != null && {label: 'Named regions visited', value: F.visited, newValue: F.visited + F.visitedMissing - (w.fog.leave ? 1 : 0)},
       w.fog?.leave && {label: 'Region left for the game', value: '', newValue: F?.namedRegions?.find(r => r.key === w.fog.leave)?.name || w.fog.leave},
@@ -15434,6 +15512,7 @@
       cp.gangs?.clear_found && {label: 'Gang operations already found, cleared (experimental)', value: '', newValue: nf.format(cp.gangs.clear_found.length)},
       cp.awards && {label: 'Profile awards: all ' + (S.trophies[s.file]?.awards?.of ?? 54), value: S.trophies[s.file]?.awards?.done ?? '', newValue: 'completed'},
       ...Object.keys(cp.storyFixes || {}).filter(k => cp.storyFixes[k]).map(k => ({label: 'Story fix: ' + (S.comp[s.file]?.storyFixes?.fixes?.find(f => f.key === k)?.name || k), value: '', newValue: 'applied'})),
+      ...(cp.heistPrep?.towers ? [{label: 'Cell towers rigged (The Cartel Heist)', value: S.comp[s.file]?.heistPrep?.towers?.count ?? '', newValue: cp.heistPrep.towers}] : []),
       ...(cp.hideoutWatches?.locations || []).map(o => ({label: 'Hideout watch repair: ' + (S.comp[s.file]?.hideoutWatches?.locations?.find(x => x.owner === o)?.label || o), value: '', newValue: 'watch removed'})),
       ...Object.entries(cp.hideoutWatches?.watches || {}).filter(([, v]) => v.length).map(([o, v]) => ({label: 'Hideout watch repair: ' + (S.comp[s.file]?.hideoutWatches?.locations?.find(x => x.owner === o)?.label || o), value: '', newValue: v.length + ' watches removed'})),
       ...cheatReview(cp.cheats, S.comp[s.file]?.cheats)].filter(Boolean);
@@ -16118,6 +16197,12 @@
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
+    if (a === 'hp-towers') {                    // cell towers rigged in Hidden Charges, or take the pick back (heistprep.py)
+      const d = draftOf(S.slot).completion, n = Number(b.dataset.n);
+      if (n === 2 || n === 3) d.heistPrep = {towers: n}; else delete d.heistPrep;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
     if (a === 'hw-pick') {                      // repair a stuck hideout's watch, or take it back (hideoutwatches.py)
       const d = draftOf(S.slot).completion, key = b.dataset.loc, hw = d.hideoutWatches || (d.hideoutWatches = {locations: []});
       hw.locations = (hw.locations || []).filter(x => x !== key).concat(b.checked ? [key] : []);
@@ -16521,6 +16606,7 @@
         }
         if (Object.keys(ch).length) d[who] = ch; else delete d[who];
       } else if (what === 'fog') { if (a === 'world-fill') d.fog = 'known'; else delete d.fog; }
+      else if (what === 'radio') { if (a === 'world-fill' && ['music', 'all'].includes(b.dataset.mode)) d.radio = {unlock: b.dataset.mode}; else delete d.radio; }   // radio.py
       else if (what === 'fogLeave') { const r = $('#w-fog-leave')?.value; if (r) d.fog = {leave: r}; }   // fog.py's leave-one choice
       else if (what === 'teleport') { delete d.teleport; const st = tpx(s.file); st.m = st.res = st.problem = st.mode = st.raw = null; }
       else if (what === 'relationshipForce') { if (a === 'world-fill') d.relationshipForce = true; else delete d.relationshipForce; }
@@ -16537,6 +16623,14 @@
           const pc = d[who] || {}; pc.meter = 'full'; d[who] = pc;
         }
       }
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
+    if (a === 'ct-pick') {                      // a phone contact put back or added, or taken back (phonecontacts.py)
+      const d = draftOf(S.slot).world, kind = b.dataset.kind === 'add' ? 'add' : 'restore', id = b.dataset.id, c = d.contacts || {restore: [], add: []};
+      c[kind] = (c[kind] || []).filter(x => x !== id).concat(b.checked ? [id] : []);
+      for (const k of ['restore', 'add']) if (!(c[k] || []).length) delete c[k];
+      if (Object.keys(c).length) d.contacts = c; else delete d.contacts;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
