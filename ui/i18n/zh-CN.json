@@ -5950,5 +5950,6 @@
 "More standouts from the game’s data": "游戏数据中的更多特色车辆",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "游戏中的其他特色车辆，每辆都带有游戏组装它所用的部件清单（来自 someasshole 的研究），以同样方式不带追踪器加入你已拥有车库的空车位。",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "新增：硬顶 Comet S2（nichtlegacy 提供的数据）以及 ’{0} Elegy 和 Dubsta 的宽体版本。",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "这辆车的型号在游戏里没有警用规格，因此无法切换。"
+"That car’s model has no police spec in the game, so it can’t be put on one.": "这辆车的型号在游戏里没有警用规格，因此无法切换。",
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage 没有该载具的武装版本:它的游戏数据里没有可以加上的武器部件。"
 }

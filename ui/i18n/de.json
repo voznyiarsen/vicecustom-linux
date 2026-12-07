@@ -5947,5 +5947,6 @@
 "More standouts from the game’s data": "Weitere Standouts aus den Spieldaten",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "Die übrigen Standout-Autos des Spiels, jedes mit der Teileliste, mit der das Spiel es baut (aus der Recherche von someasshole), auf dieselbe Weise ohne Tracker in einen freien Platz einer Garage gestellt, die du schon besitzt.",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "Neu: der Comet S2 mit Hardtop (Daten von nichtlegacy) und Widebody-Versionen des ’{0} Elegy und des Dubsta.",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "Das Modell dieses Autos hat im Spiel keine Polizei-Spec, daher kann es nicht darauf gestellt werden."
+"That car’s model has no police spec in the game, so it can’t be put on one.": "Das Modell dieses Autos hat im Spiel keine Polizei-Spec, daher kann es nicht darauf gestellt werden.",
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage hat keine bewaffnete Version dieses Fahrzeugs: Seine Spieldaten haben keine Waffenteile, die man hinzufügen könnte."
 }

@@ -5947,5 +5947,6 @@
 "More standouts from the game’s data": "게임 데이터의 다른 스탠드아웃",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "게임의 다른 스탠드아웃 차량들로, 각각 게임이 조립하는 부품 목록 그대로(someasshole의 조사), 같은 방식으로 추적기 없이 이미 가진 차고의 빈자리에 추가합니다.",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "새 항목: 하드톱 Comet S2(nichtlegacy 데이터)와 ’{0} Elegy, Dubsta의 와이드바디 버전.",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "이 차 모델은 게임에 경찰 사양이 없어서 바꿀 수 없습니다."
+"That car’s model has no police spec in the game, so it can’t be put on one.": "이 차 모델은 게임에 경찰 사양이 없어서 바꿀 수 없습니다.",
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage에는 그 차량의 무장 빌드가 없습니다. 게임 데이터에 추가할 무기 부품이 없습니다."
 }
