@@ -5967,5 +5967,16 @@
 "Allowed for this outfit. Press Save edits to this save again.": "この衣装で許可しました。もう一度「このセーブデータに編集を保存」を押してください。",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "このアイテムにはゲーム内のワードローブアイテムがないため、ワードローブに追加できず、ストーリーでも入手できません。{0}にのみ含まれます。衣装として着てください。衣装エディターで試着するか、保存済みの衣装からルック全体を着られます。",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "このアイテムにはゲーム内のワードローブアイテムがないため、ワードローブに追加できず、ストーリーでも入手できません。衣装として着てください。衣装エディターで試着できます。",
-"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garageはこのアイテムをワードローブに追加しません。衣装として着てください。衣装エディターで試着できます。"
+"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garageはこのアイテムをワードローブに追加しません。衣装として着てください。衣装エディターで試着できます。",
+"3D quality": "3D画質",
+"Simple": "シンプル",
+"Normal": "標準",
+"High": "高",
+"The 3D view didn’t finish loading last time, so Save Garage switched it to Simple. You can pick another 3D quality here.": "前回3Dビューの読み込みが終わらなかったため、Save Garage がシンプルに切り替えました。ここで別の3D画質を選べます。",
+"The 3D view ran out of memory, so Save Garage switched it to Simple. You can pick another 3D quality here.": "3Dビューのメモリが足りなくなったため、Save Garage がシンプルに切り替えました。ここで別の3D画質を選べます。",
+"The 3D view ran out of memory. Close other programs or browser tabs, then load it again.": "3Dビューのメモリが足りなくなりました。ほかのプログラムやブラウザのタブを閉じてから、もう一度読み込んでください。",
+"The 3D view is slow, or the page reloads when a 3D view opens": "3Dビューが重い、または3Dビューを開くとページが再読み込みされる",
+"Pick a lighter 3D quality. Simple shows the light models with smaller pictures and without the game’s room behind them, for phones and computers with little memory. Normal adds the room. High shows the high-detail models, which need a strong graphics card and plenty of memory, and loads only when you click Load the 3D view.": "軽い3D画質を選んでください。シンプルは軽いモデルを小さめの画像で、背景のゲーム内の部屋なしで表示します。スマホやメモリの少ないパソコン向けです。標準は部屋を加えます。高は高精細モデルを表示します。高性能なグラフィックカードと多くのメモリが必要で、「3Dビューを読み込む」をクリックしたときだけ読み込まれます。",
+"Save Garage keeps your choice in this browser, and switches to Simple by itself when a 3D view runs out of memory. Edits you haven’t saved are kept before a 3D view loads: if the page reloads, it offers them back.": "Save Garage は選んだ画質をこのブラウザに保存し、3Dビューのメモリが足りなくなると自動でシンプルに切り替えます。保存していない編集は3Dビューを読み込む前に保管されるので、ページが再読み込みされても元に戻せます。",
+"They weren’t saved before Save Garage closed or the page reloaded. Keep them to carry on where you left off.": "Save Garage が閉じる前、またはページが再読み込みされる前に保存されませんでした。残しておけば、続きから作業できます。"
 }

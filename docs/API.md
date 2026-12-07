@@ -401,9 +401,11 @@ proxy `GET /api/models3d/file`, its setting and `POST /api/models3d/settings`):
   base hair unless strand hair is worn. The 3D editor (an outfit slot in the Outfit editor) lists the manifest's
   garments per `slot` and drawable, each item id a colour (its `preset_rgb` the swatch); a pick is an Outfit editor
   draft change like any other (same Check, refusals and Undo). A body shape is a pose: per bone glTF TRS over the base's rest pose. Saved
-  outfits built from the game's own outfit (`gameOutfit`) show that whole look instead, on High detail. Quality: `hd`
-  files on High detail (the default on a computer), the web tier on Light (the default on a phone, a small screen or a
-  slow connection); the pick is kept in the browser. Colours are baked into the files; `preset_rgb` is applied only
+  outfits built from the game's own outfit (`gameOutfit`) show that whole look instead, on High. Quality (1.54.0,
+  `ui/quality3d.js`, one setting for every 3D view, kept in the browser): `hd` files on High, which is never picked for
+  the player and never loads by itself; the web tier on Normal (the default) and on Simple (no game room behind the
+  model, smaller pictures, no smoothing: the default on a phone, a small screen, a slow connection, 4 GB of memory or
+  less or a software graphics driver, and after a 3D load the page didn't come back from or a lost WebGL context). Colours are baked into the files; `preset_rgb` is applied only
   to a garment marked `"colours_baked": false`. Files use EXT_meshopt_compression, which the page decodes with
   meshoptimizer's plain-JavaScript decoder (no WASM, no worker). The earlier flat layout below is still read:
 
