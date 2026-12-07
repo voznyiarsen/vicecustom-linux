@@ -1283,6 +1283,10 @@
     const key = n => (n.nodeType === 1 ? n.getAttribute('data-key') : null);
     if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || key(a) !== key(b)) { a.replaceWith(b); return; }
     if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    // 1.53.1: an element becoming (or no longer being) data-morph-own is put in whole. The Outfit editor drew its flat
+    // stage first ("The 3D view isn't available here...") and the 3D slot then took that placeholder's place by
+    // position, kept its text as its own children and showed it over the working 3D view
+    if (a.hasAttribute('data-morph-own') !== b.hasAttribute('data-morph-own')) { a.replaceWith(b); return; }
     const ownOpen = a.tagName === 'DETAILS' && !b.querySelector(':scope > summary[data-act]');
     for (const {name} of [...a.attributes]) if (!b.hasAttribute(name) && !(name === 'open' && ownOpen)) a.removeAttribute(name);
     for (const {name, value} of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
@@ -6737,8 +6741,11 @@
     const imp = `<div class="osh-bar wd3-imp"><button type="button" class="btn small quiet" data-act="osh-open">${ic('upload')}<span>Import a shared outfit</span></button>
       <span class="w3e-fine">${esc(T('From a code (SG1-…) or an outfit file.'))}</span></div>`;
     const ready = w3dReady(who), name = id => w3eNice(w3dName(id, who), who, id), kind = id => w3eKindName(who, id);
+    // the flat stage: the outfit's picture, else (1.53.1) a placeholder while the 3D models are still coming, else the
+    // line that the 3D view isn't available (no models, no WebGL)
+    const m3Coming = !S.models3d || S.models3d.loading;
     const flatStage = (title, art) => `<section class="w3e-view is-flat" aria-label="${esc(title)}">${art ? `<img class="w3e-flat-img" src="${esc(art.src)}" alt="${esc(title)}" loading="lazy" decoding="async">`
-      : `<div class="w3e-flat-empty">${ic('hanger')}<span>${esc(T('The 3D view isn’t available here. The list shows what is worn.'))}</span></div>`}</section>`;
+      : m3Coming ? '<div class="w3e-skel" aria-hidden="true"><span></span></div>' : `<div class="w3e-flat-empty">${ic('hanger')}<span>${esc(T('The 3D view isn’t available here. The list shows what is worn.'))}</span></div>`}</section>`;
     const n = Object.keys(dr.slots).length, undo = (OE.hist[s.file] || []).length;
     let o;
     if (sel === 'current') {
