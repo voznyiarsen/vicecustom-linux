@@ -93,6 +93,21 @@ UNOWNED: A PIECE THE CHARACTER DOESN'T OWN AND CAN'T BE GIVEN (1.51.0, experimen
   refusals), not_compatible, bad_state and slot_clash are checked as before. Not tested on a PS5: such an outfit is a
   part of a game outfit, which no PS5 has shown yet.
 
+LAYERS: TWO PIECES IN THE BOTTOMS AREA (1.53.1, the page's picker only; nothing above changes)
+  The page's 3D picker files every lower-body garment under one body part ('bottom'), so picking a skirt took the
+  fishnets off, though the engine never refused the pair (pxrpxo, PS5, 1.53.0: a skirt added by code over fishnets was
+  worn in the game). The game's own rule is one garment a wardrobe slot (slot_clash above): the bottoms area is three
+  slots, slotid_wardrobe_lower_layer_02 (trousers, jeans, shorts, skirts, leggings, dresses, rompers),
+  slotid_wardrobe_undergarments_lower (tights, fishnets, briefs, thongs, bikini bottoms) and slotid_wardrobe_footwear_01
+  (sports socks). The game wears a lower_layer_02 piece over an undergarments_lower one in its own outfits and in
+  game-written saves (the owner's 33 saves and backups, 1,709 records, and the 441 bundled and story outfits, Dec 2026):
+  the Cooties romper over the fishnets 5d61ba5b (a game outfit, seen on a PS5), cargo and tube skirts, a mini dress,
+  cargo and track trousers and cargo shorts over briefs, thongs and bikini bottoms; and sports socks under shorts,
+  leggings, jeans, cargo, dress and track trousers. None of those records has two lower_layer_02 pieces (a skirt over
+  leggings) or two undergarments_lower pieces (fishnets with a thong). LAYERS is those slot pairs, sent to the page as
+  'layers'; the page keeps both pieces of such a pair and still replaces a piece at the same slot. check() is
+  unchanged: it already accepts such a pair (two slots).
+
 STORY OUTFITS (1.53.0, experimental, not tested on a PS5)
   The story outfits (outfitdata rows with 'story', built by tools/gen_gamewardrobe.py from the game's own looks) count
   as whole outfits and their labels as bundled labels, as the other bundled outfits do, so one written whole (Saved
@@ -158,6 +173,12 @@ STORY = {w: [o for o in D.OUTFITS if o['who'] == w and o.get('story')] for w in 
 # bundled outfits don't have: a tucked long-sleeved top and T-shirt, the black surgical mask, black tactical and sports gloves
 PS5_SEEN = {'jason': {(0xf8511dd0, 0x7374b376), (0xfbb41b17, 0xcf0f312f), (0x6fa0a94b, 0x44e21c90), (0x7b3dc03d, 0x44e21c90),
                       (0xbe0ca13f, 0x44e21c90)}, 'lucia': set()}
+# LAYERS (module docstring): pairs of wardrobe slots the game wears together in the bottoms area, which the page's picker
+# keeps together instead of replacing one piece with the other (tests/test_outfit_layers.py checks the game data)
+SLOT_LOWER = 0x7b3af719                                         # slotid_wardrobe_lower_layer_02
+SLOT_UNDER_LOWER = 0x75eb6957                                   # slotid_wardrobe_undergarments_lower
+SLOT_SOCKS = 0x74b680fb                                         # slotid_wardrobe_footwear_01
+LAYERS = (frozenset((SLOT_LOWER, SLOT_UNDER_LOWER)), frozenset((SLOT_LOWER, SLOT_SOCKS)))
 ACK_CODES = ('unknown_state', 'unknown_label')
 ALLOWED_CODES = ('unwritten_garment', 'untested_state')  # written because the slot allows it (allowUnwritten) or the
                                                           # character's allowUntested (UNTESTED, module docstring)
@@ -460,7 +481,8 @@ def read(b):
     'modelStates' (Evidence.model_states), 'guessStates' (Evidence.guesses), 'unknown' and 'pieces' per slot and
     'unknownSlots' ([{'slot', 'number', 'pieces'}]: the slots Save Garage doesn't know, outfits.py UNKNOWN SLOTS, which
     can only be emptied), and 'problem'/'problemDetail' when PlayerSavedOutfits can't be edited at all. 'trunkPieces'
-    (1.53.0): the garments Saved Outfits takes off and a car trunk keeps (outfits.trunk_ids), for the page's tip."""
+    (1.53.0): the garments Saved Outfits takes off and a car trunk keeps (outfits.trunk_ids), for the page's tip. 'layers'
+    (1.53.1): LAYERS, the wardrobe slot pairs the picker keeps together."""
     s = fl.Save(b)
     try:
         t = s.text(SEC)
@@ -516,7 +538,7 @@ def read(b):
         chars.append(c)
     # the pieces Saved Outfits takes off and a car trunk keeps (outfits.trunk_piece, 1.53.0): the page's trunk tip
     return {'feature': FEATURE, 'characters': chars, 'maxKits': MAX_KITS, 'generic': _hex(GENERIC), 'trunkPieces': O.trunk_ids(),
-            'risk': 'experimental'}
+            'layers': [sorted(_hex(x) for x in p) for p in LAYERS], 'risk': 'experimental'}
 
 
 # ---------------------------------------------------------------- export / import

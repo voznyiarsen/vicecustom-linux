@@ -5853,5 +5853,8 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "В ScooterBrothers он показан под именем дорожной машины. Вызывайте его на улице, на открытом месте. Не открывайте ворота гаража, где он стоит: он может взорваться.",
 "Called as {0}": "Вызывается как {0}",
 "ScooterBrothers lists it under this name.": "ScooterBrothers показывает его под этим именем.",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Через ScooterBrothers можно вызвать только воздушное судно и только в слоте дорожной машины. Ничего не записано."
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Через ScooterBrothers можно вызвать только воздушное судно и только в слоте дорожной машины. Ничего не записано.",
+"To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "Чтобы надеть два низа сразу (например, юбку поверх колготок в сетку), скопируйте код вещи, а затем используйте «Добавить вещь по коду».",
+"Copy its code and open Add piece by code": "Скопировать код и открыть «Добавить вещь по коду»",
+"Code copied. Press Add to wear both.": "Код скопирован. Нажмите «Добавить», чтобы надеть обе вещи."
 }

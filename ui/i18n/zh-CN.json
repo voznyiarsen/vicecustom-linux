@@ -5856,5 +5856,8 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "它在 ScooterBrothers 中以该公路车辆的名字显示。请在室外开阔处呼叫。不要打开它所停车库的门：可能会爆炸。",
 "Called as {0}": "以 {0} 呼叫",
 "ScooterBrothers lists it under this name.": "ScooterBrothers 以这个名字列出它。",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "只有飞行器能用 ScooterBrothers 呼叫，并且只能占用公路车辆的位置。没有写入任何内容。"
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "只有飞行器能用 ScooterBrothers 呼叫，并且只能占用公路车辆的位置。没有写入任何内容。",
+"To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "要同时穿两件下装(比如网袜外穿短裙),请复制这件衣物的代码,然后使用“按代码添加衣物”。",
+"Copy its code and open Add piece by code": "复制代码并打开“按代码添加衣物”",
+"Code copied. Press Add to wear both.": "代码已复制。点“添加”即可两件都穿上。"
 }

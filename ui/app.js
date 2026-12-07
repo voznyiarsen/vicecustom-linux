@@ -4480,8 +4480,12 @@
     const s = slotOf(S.slot), who = S.wd.who, c = s && oeChar(s.file, who), sel = s && OE.sel[s.file]?.[who];
     if (!c || !sel || sel === 'current') return;
     const now = () => oeNow(s.file, who, c, sel) || {kits: [], label: c.labels.find(l => l.name === 'Outfit')?.hash || 'cbe62f7c', flag: 0};
-    const same = (g, x) => x && (g.slot === 'accessory' ? x.drawable === g.drawable : x.slot === g.slot);
+    // 1.53.1 (pxrpxo, PS5): the models file every lower-body piece under 'bottom', but the game wears one piece a wardrobe
+    // slot, and some slot pairs together (outfiteditor.LAYERS: a skirt over fishnets, shorts over briefs): those stay on
+    const layered = (gid, xid) => { const a = oeWSlot(c, gid), z = oeWSlot(c, xid); return !!(a && z && a !== z && oeLayerPair(a, z)); };
+    const same = (g, x, gid, xid) => x && (g.slot === 'accessory' ? x.drawable === g.drawable : x.slot === g.slot && !layered(gid, xid));
     let t = now(), kits = t.kits;
+    const before = t.kits;
     if (a === 'w3d-off') kits = kits.filter(([id]) => w3dItem(who, id)?.slot !== b.dataset.slot);
     else {
       const id = b.dataset.id, g = w3dItem(who, id);
@@ -4498,9 +4502,16 @@
         t = now();                                             // the outfit after the wait
         if (t.kits.some(k => k[0] === id)) return;
       }
-      kits = [...t.kits.filter(([k]) => !same(g, w3dItem(who, k))), [id, st || '44e21c90']];
+      kits = [...t.kits.filter(([k]) => !same(g, w3dItem(who, k), id, k)), [id, st || '44e21c90']];
     }
     const gone = t.kits.filter(([k]) => !kits.some(x => x[0] === k)).map(([k]) => k);
+    // a bottom put on in place of another whose pairing no game data shows (other or unknown wardrobe slots, which the
+    // check doesn't refuse): the picker says how to wear both (Add piece by code), with a button for it (oe-layer-code)
+    W3E.layer = null;
+    if (a === 'w3d-wear' && w3dItem(who, b.dataset.id)?.slot === 'bottom') {
+      const wa = oeWSlot(c, b.dataset.id), un = gone.filter(k => { const z = oeWSlot(c, k); return !wa || !z || wa !== z; });
+      if (un.length) W3E.layer = {file: s.file, who, sel, id: b.dataset.id, before, after: kits};
+    }
     oeSet(s.file, who, sel, {...t, kits});
     wdRender(true);
     if (gone.length && a === 'w3d-wear') toast(`In place of: ${gone.map(k => w3eNice(w3dName(k, who), who, k)).join(', ')}`, 'info', {act: 'oe-undo', label: T('Undo')});
@@ -4516,7 +4527,7 @@
   // through the Outfit editor's own path (oeSet: Undo and the engine's refusals as before); the engine's check runs by
   // itself after each change, and its findings show on the pieces and above Save outfit. With no 3D models (or no
   // WebGL) the same layout shows the outfit's picture and the item catalogue's clothes.
-  const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set(), order: null, top: null, typed: false};   // typed: a search was just typed (w3ePicker may go to Everything)
+  const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set(), order: null, top: null, typed: false, layer: null};   // typed: a search was just typed (w3ePicker may go to Everything)
   // the picker remembers its category and search for the session (the page loads again after an update, say), and its
   // place in the list while the same list shows (W3E.top: {list, y}, kept as it scrolls)
   const W3E_KEY = 'sg-w3e-picker';
@@ -4852,6 +4863,9 @@
       ${goneList}${extra}</section>`;
   }
   // the clothes picker: categories with icons, then subcategories, a search, and picture tiles with colour swatches
+  // the layering line (W3E.layer, w3dDress) shows while the outfit is still as that pick left it
+  const w3eLayerOn = (who, sel) => { const L = W3E.layer, f = slotOf(S.slot)?.file, c = f && oeChar(f, who);
+    return !!(L && L.file === f && L.who === who && L.sel === sel && c && JSON.stringify(oeNow(f, who, c, sel)?.kits || []) === JSON.stringify(L.after)); };
   function w3ePicker(who, c, kits, readOnly, allow = false, sel = '') {
     const mine = w3eItems(who, c), worn = new Set(kits.map(k => k[0]));
     // 1.53.0: a search looks through the other character's clothes too, shown as theirs ("Jason only") and not wearable
@@ -4960,6 +4974,8 @@
       <div class="w3e-cats" role="group" aria-label="${esc(T('Categories'))}">${catBtn('all', 'Everything', 'grid', W3E.cat === 'all')}${W3E_TOP.filter(([k]) => all.some(x => w3eIn(x, k))).map(([k, l, i]) => catBtn(k, l, i, W3E.cat === k)).join('')}</div>
       ${subs.length > 1 ? `<div class="w3e-subs" role="group" aria-label="${esc(T('Show only'))}">${[['all', `All ${w3eTopName(W3E.cat).toLowerCase()}`], ...subs.map(k => [k, k === 'more' ? 'Other' : W3E_SUB_NAME[k] || 'Other'])].map(([k, l]) => `<button type="button" class="w3e-chip${W3E.sub === k ? ' is-on' : ''}" data-act="w3e-sub" data-k="${k}" aria-pressed="${W3E.sub === k}"><span>${esc(l)}</span> ${count(subN(k))}</button>`).join('')}</div>` : ''}
       ${readOnly ? `<p class="w3e-ro">${ic('info')}<span>${esc(`Pick one of ${whoName(who)}’s outfits above to change clothes. What is worn now can’t be changed here.`)}</span></p>` : ''}
+      ${!readOnly && w3eLayerOn(who, sel) ? `<p class="w3e-fine w3e-layer" role="status">${ic('info')}<span>${esc(T('To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.'))}</span>
+        <button type="button" class="btn small quiet" data-act="oe-layer-code">${ic('copy')}<span>Copy its code and open Add piece by code</span></button></p>` : ''}
       ${skel || (shown.length ? `<ul class="w3e-tiles" aria-label="${esc(T('Clothes'))}">${shown.map((k, i) => (i === firstPart ? `<li class="gg3-part" role="presentation"><span>${esc(T(firstPart ? 'Close matches: not every word matches' : 'Nothing matches every word. Close matches:'))}</span></li>` : '') + tile(k)).join('')}</ul>` : empty)}
       ${tiles.length > shown.length ? `<div class="more"><button class="btn small" data-act="w3e-more">${esc(`Show more (${nf.format(nLeft)} left)`)}</button></div>` : ''}
       </div></section>`;
@@ -6562,6 +6578,10 @@
     delete OE.check[file];
     oeAutoCheck(file);
   }
+  // a garment's wardrobe slot (hex): the save's (its wardrobe row, as the engine reads it), else the catalogue's; null
+  const oeWSlot = (c, id) => [c?.current, ...(c?.slots || [])].flatMap(x => x?.kits || []).find(k => k.id === id)?.slot || WDX?.byId?.get(id)?.s || null;
+  // whether two wardrobe slots are a pair the game wears together (outfiteditor.LAYERS, sent as 'layers')
+  const oeLayerPair = (a, z) => (OE.data[slotOf(S.slot)?.file]?.layers || []).some(p => p.includes(a) && p.includes(z));
   function oeKitInfo(c, id) {                     // a garment's name and slot, from the save's data or the catalogue
     for (const x of [c.current, ...c.slots]) { const k = x?.kits?.find(z => z.id === id); if (k) return k; }
     const e = WDX?.byId?.get(id);
@@ -6926,6 +6946,20 @@
       const kits = [...t.kits.filter(([g]) => !taken.has(slotOf3(g)) || miss.includes(g)), ...miss.map(g => [g, c.shown?.[g]?.[0] || '44e21c90'])];
       oeSet(s.file, who, sel, {...t, kits});
       wdRender(true); toast(miss.length === 1 ? 'Added the other piece of its outfit.' : `Added the ${nf.format(miss.length)} other pieces of its outfit.`, 'info', {act: 'oe-undo', label: T('Undo')});
+      return;
+    }
+    else if (a === 'oe-layer-code') {                         // the layering line: the piece back off, its code copied and
+      const L = W3E.layer;                                     // in Add piece by code, the piece it replaced back on
+      if (!L || L.file !== s.file || L.who !== who || L.sel !== sel) return;
+      const code = '0x' + L.id.toUpperCase();
+      W3E.layer = null;
+      const t = oeNow(s.file, who, c, sel);
+      if (t && JSON.stringify(t.kits) === JSON.stringify(L.after)) oeSet(s.file, who, sel, {...t, kits: L.before});
+      try { await navigator.clipboard?.writeText(code); } catch { /* the field below has it anyway */ }
+      W3E.adv = true; wdRender(true);
+      const inp = $('[data-oe="hash"]');
+      if (inp) { inp.value = code; inp.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); inp.focus({preventScroll: true}); }
+      toast(T('Code copied. Press Add to wear both.'), 'info');
       return;
     }
     else if (a === 'oe-add-hash') { const v = $('[data-oe="hash"]')?.value.trim(); if (v) await oeAddHash(s, who, sel, v); return; }

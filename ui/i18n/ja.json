@@ -5853,5 +5853,8 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "ScooterBrothersには車の名前で表示されます。屋外の開けた場所で呼び出してください。駐車しているガレージの扉は開けないでください。爆発することがあります。",
 "Called as {0}": "{0}として呼び出し",
 "ScooterBrothers lists it under this name.": "ScooterBrothersではこの名前で表示されます。",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothersで呼び出せるのは航空機だけで、車の枠を使う場合に限ります。何も書き込まれていません。"
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothersで呼び出せるのは航空機だけで、車の枠を使う場合に限ります。何も書き込まれていません。",
+"To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "ボトムスを2つ重ねて着るには(網タイツの上にスカートなど)、アイテムのコードをコピーしてから「コードでアイテムを追加」を使ってください。",
+"Copy its code and open Add piece by code": "コードをコピーして「コードでアイテムを追加」を開く",
+"Code copied. Press Add to wear both.": "コードをコピーしました。「追加」を押すと両方を着られます。"
 }

@@ -5853,5 +5853,8 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "يظهر في ScooterBrothers باسم سيارة الطريق. استدعه في الخارج في مكان مفتوح. لا تفتح باب المرآب الذي يقف فيه: قد ينفجر.",
 "Called as {0}": "يُستدعى باسم {0}",
 "ScooterBrothers lists it under this name.": "يعرضه ScooterBrothers بهذا الاسم.",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "لا يمكن استدعاء غير الطائرات عبر ScooterBrothers، وفي خانة سيارة طريق فقط. لم يُكتب شيء."
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "لا يمكن استدعاء غير الطائرات عبر ScooterBrothers، وفي خانة سيارة طريق فقط. لم يُكتب شيء.",
+"To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "لارتداء قطعتين سفليتين معًا (مثل تنورة فوق جوارب شبكية)، انسخ رمز القطعة، ثم استخدم «إضافة قطعة برمزها».",
+"Copy its code and open Add piece by code": "انسخ رمزها وافتح «إضافة قطعة برمزها»",
+"Code copied. Press Add to wear both.": "تم نسخ الرمز. اضغط «إضافة» لارتداء القطعتين معًا."
 }

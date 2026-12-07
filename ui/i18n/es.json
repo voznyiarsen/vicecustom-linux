@@ -5853,5 +5853,8 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "Aparece en ScooterBrothers con el nombre del coche de calle. Pídelo fuera, en una zona abierta. No abras la puerta del garaje donde está aparcado: puede explotar.",
 "Called as {0}": "Se pide como {0}",
 "ScooterBrothers lists it under this name.": "ScooterBrothers lo muestra con este nombre.",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Solo una aeronave se puede pedir con ScooterBrothers, y solo en el hueco de un coche de calle. No se ha escrito nada."
+"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Solo una aeronave se puede pedir con ScooterBrothers, y solo en el hueco de un coche de calle. No se ha escrito nada.",
+"To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "Para llevar dos prendas inferiores juntas (como una falda sobre medias de rejilla), copia el código de la prenda y luego usa «Añadir una prenda por su código».",
+"Copy its code and open Add piece by code": "Copiar su código y abrir «Añadir una prenda por su código»",
+"Code copied. Press Add to wear both.": "Código copiado. Pulsa Añadir para llevar las dos."
 }
