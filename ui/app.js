@@ -6020,13 +6020,14 @@
     const flags = c.flags || [], lines = [];
     const fl = {several: f => `several: ${f.count} rows at ${SALON_SLOTS[f.slot] || f.slot} (${f.slot}); the game keeps one`,
       unlisted: f => `unlisted: ${f.item} at ${SALON_SLOTS[f.slot] || f.slot}, not in the catalogue (the Remove button takes it out)`,
+      tattoo_left: f => `tattoo_left: ${f.item} at tattoos, not in the catalogue, so the Remove button leaves it (as it leaves the tattoos bought in the game)`,
       kept: f => `kept: ${f.item} at ${SALON_SLOTS[f.slot] || f.slot} in list ${f.list}; the Remove button can't take it out`,
       worn_not_owned: f => `worn_not_owned: ${SALON_SLOTS[f.slot] || f.slot} ${f.item} is worn but not owned (normal after Remove, until one is bought)`,
       look_skipped: f => `look_skipped: record ${f.record || '?'} (${f.reason})`};
     for (const f of flags) lines.push((fl[f.flag] || (x => JSON.stringify(x)))(f));
     lines.push('', 'rows per slot:');
-    for (const [sl, rows] of Object.entries(c.slots)) lines.push(`  ${SALON_SLOTS[sl] || sl} (${sl}): ` + rows.map(r => `${r.item}${r.name ? ' ' + r.name : ''}${r.listed ? '' : ' [unlisted]'}${r.list !== 1 ? ' [list ' + r.list + ']' : ''}${r.removable ? '' : ' [kept]'}`).join(', '));
-    const odd = flags.some(f => f.flag !== 'worn_not_owned');
+    for (const [sl, rows] of Object.entries(c.slots)) lines.push(`  ${SALON_SLOTS[sl] || sl} (${sl}): ` + rows.map(r => `${r.item}${r.name ? ' ' + r.name : ''}${sl === '1e13e02c' && r.list === 1 && !r.removable ? ' [tattoo, Remove leaves it]' : `${r.listed ? '' : ' [unlisted]'}${r.list !== 1 ? ' [list ' + r.list + ']' : ''}${r.removable ? '' : ' [kept]'}`}`).join(', '));
+    const odd = flags.some(f => f.flag !== 'worn_not_owned' && f.flag !== 'tattoo_left');   // owned tattoos: normal
     return `<details class="sh-details salon-why"><summary>Why the salon may be stuck</summary>
         <p class="note">${odd ? 'Something here doesn’t look like a save the game wrote. The list says what and where.' : 'Nothing here looks unusual: a save the game writes holds one hair style, one hair colour, one make-up and one nail polish.'}</p>
         <pre data-no-i18n>${esc(lines.join('\n'))}</pre>

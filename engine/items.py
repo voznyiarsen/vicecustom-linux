@@ -1060,7 +1060,12 @@ def salon_report(b):
     Per character: each shop slot with the rows the inventory holds there ('rows': item, name, list, listed, removable),
     and 'flags', the things that don't look like a game-written save:
       several     more than one row at a slot where the game keeps one (the state that sticks the shop)
-      unlisted    a row the catalogue doesn't list (taken out by the button since 1.52.0)
+      unlisted    a row the catalogue doesn't list (taken out by the button since 1.52.0), at a hair, make-up, nail or
+                  grillz slot
+      tattoo_left a main-list tattoo row the catalogue doesn't list: the button leaves it, as it leaves every tattoo the
+                  game wrote (a character owns many: story, reward and parlour tattoos). 1.54.0 called it 'unlisted' and
+                  said the button takes it out, which it never did for a tattoo (ririlicious.png, Discord, 7 Dec 2026:
+                  18 of Lucia's tattoos listed that way, and Remove left every one)
       kept        a row at a shop slot the button can't take out (not in the main list, not under the wardrobe row, or a
                   row with rows under it): the button leaves it, and it is named so a report can say which
       worn_not_owned  her current hair style or colour (storyhair) isn't one of her rows: normal after the button, until
@@ -1093,6 +1098,8 @@ def salon_report(b):
             slots.setdefault('%08x' % r['slot'], []).append(row)
             if not removable and (r['slot'] != TATTOO_SLOT or r['list'] != 1):  # the game's own tattoos: many is normal
                 flags.append({'flag': 'kept', 'slot': '%08x' % r['slot'], 'item': row['item'], 'list': r['list']})
+            elif r['slot'] == TATTOO_SLOT and not removable:     # never 'unlisted': the button doesn't take it out
+                flags.append({'flag': 'tattoo_left', 'slot': '%08x' % r['slot'], 'item': row['item']})
             elif e is None:
                 flags.append({'flag': 'unlisted', 'slot': '%08x' % r['slot'], 'item': row['item']})
         for sl, rows in slots.items():
