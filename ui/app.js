@@ -8264,51 +8264,6 @@
   // the garages after the picks: each garage (a property's garage_0N, or its parking) with its spots and what stands in
   // each one (a car of the save, a pick, or taken), in the order garage.py fills them; the properties given; and the picks
   // whose spot can't be had any more (bad)
-  // MOVING CARS (garage.py; pull request #171 by huoadf; experimental, not tested on a PS5): a parked car into another
-  // indoor spot of a garage the save owns, named by its record id or GUID; a car standing there takes its spot (a
-  // swap). The draft keeps [{key, to}] in the order they were made, as garage.py runs them after Remove and Replace.
-  const gaMoveKey = v => v ? v.key || (v.guid ? 'guid:' + v.guid : '') : '';
-  // where the moves leave each car, as garage.py plans them: ok, the moves that still hold (a car gone, staged for
-  // Remove or Replace, or a spot another change fills drops its move); final, a car's own spot -> the spot it goes to;
-  // dests(v), the spots that car could go to now, each {sp, other: the car that would swap with it, or freed: its car
-  // is being removed}
-  function gaMoveSim(file, skipKey = '') {
-    const G = S.garage[file], g = gaDraft(file);
-    if (!G?.properties || G.problem) return {ok: g.moves || [], final: new Map(), dests: () => [], spotOf: () => ''};   // not read yet
-    const P = gaIndex(G).props;
-    const spots = new Map((G?.spots || []).map(sp => [sp.id, sp]));
-    const at = new Map(), where = new Map(), held = new Set(), blocked = new Set(), freed = new Set();
-    for (const v of G?.vehicles || []) if (v.where === 'garage' && v.spotId && spots.has(v.spotId) && !at.has(v.spotId)) { at.set(v.spotId, v); where.set(v, v.spotId); }
-    for (const sp of spots.values()) if (!sp.free && !at.has(sp.id)) held.add(sp.id);      // an edition car's spot
-    for (const a of Object.values(g.add || {})) if (a.spot) blocked.add(a.spot);
-    for (const sh of Object.values(g.shared || {})) { if (sh.spot) blocked.add(sh.spot); if (sh.replace) blocked.add(sh.replace); }
-    for (const id of Object.keys(g.replace || {})) { blocked.add(id); const v = at.get(id); if (v) where.delete(v); }
-    for (const id of Object.keys(g.remove || {})) { const v = at.get(id); if (v) { at.delete(id); where.delete(v); freed.add(id); } }
-    const canGo = (v, sp) => sp && !sp.ambient && P.get(sp.property)?.kind !== 'impound' && !held.has(sp.id) && !blocked.has(sp.id)
-      && (!v.moveStandard || P.get(sp.property)?.kind === 'garage');
-    const fits = (v, sp) => { const other = at.get(sp.id), from = spots.get(where.get(v));
-      return canGo(v, sp) && (!other || (other.moveEdit && where.has(other) && canGo(other, from))); };
-    const ok = [];
-    for (const mv of g.moves || []) {
-      const v = (G?.vehicles || []).find(x => gaMoveKey(x) === mv.key), from = v && where.get(v), sp = spots.get(mv.to);
-      if (!v || !from || !v.moveEdit || from === mv.to || !fits(v, sp)) continue;
-      if (mv.key === skipKey) continue;
-      const other = at.get(mv.to);
-      if (other) { at.set(from, other); where.set(other, from); } else at.delete(from);
-      at.set(mv.to, v); where.set(v, mv.to);
-      ok.push(mv);
-    }
-    const final = new Map();
-    for (const [v, sp] of where) if (sp !== v.spotId) final.set(v.spotId, sp);
-    const dests = v => !v?.moveEdit || !where.has(v) ? [] : [...spots.values()].filter(sp => sp.id !== where.get(v) && fits(v, sp))
-      .map(sp => ({sp, other: at.get(sp.id) || null, freed: freed.has(sp.id) && !at.has(sp.id)}));
-    return {ok, final, dests, spotOf: v => where.get(v)};
-  }
-  // the spot a parked car is moved to in the draft, or ''
-  const gaMoveOf = (file, v) => (gaDraft(file).moves || []).find(m => m.key === gaMoveKey(v))?.to || '';
-  // "Garage name, spot 2" for the review list (English, as the review keeps the game's names)
-  const gaSpotWords = (file, id) => { const sp = (S.garage[file]?.spots || []).find(x => x.id === id), p = sp && gaIndex(S.garage[file]).props.get(sp.property);
-    return sp ? `${gaPropName(p) || p?.label || sp.property}, spot ${sp.index + 1}` : id; };
   function gaPlan(file) {
     const G = S.garage[file], g = gaDraft(file), X = gaIndex(G), P = X.props;
     const garages = [], byKey = new Map(), spots = new Map();
@@ -8422,6 +8377,51 @@
     g.moves = gaMoveSim(file).ok;                      // a move whose car or spot another change took goes (MOVING CARS)
     g.exp = gaNeedsExp(file);
   }
+  // MOVING CARS (garage.py; pull request #171 by huoadf; experimental, not tested on a PS5): a parked car into another
+  // indoor spot of a garage the save owns, named by its record id or GUID; a car standing there takes its spot (a
+  // swap). The draft keeps [{key, to}] in the order they were made, as garage.py runs them after Remove and Replace.
+  const gaMoveKey = v => v ? v.key || (v.guid ? 'guid:' + v.guid : '') : '';
+  // where the moves leave each car, as garage.py plans them: ok, the moves that still hold (a car gone, staged for
+  // Remove or Replace, or a spot another change fills drops its move); final, a car's own spot -> the spot it goes to;
+  // dests(v), the spots that car could go to now, each {sp, other: the car that would swap with it, or freed: its car
+  // is being removed}
+  function gaMoveSim(file, skipKey = '') {
+    const G = S.garage[file], g = gaDraft(file);
+    if (!G?.properties || G.problem) return {ok: g.moves || [], final: new Map(), dests: () => [], spotOf: () => ''};   // not read yet
+    const P = gaIndex(G).props;
+    const spots = new Map((G?.spots || []).map(sp => [sp.id, sp]));
+    const at = new Map(), where = new Map(), held = new Set(), blocked = new Set(), freed = new Set();
+    for (const v of G?.vehicles || []) if (v.where === 'garage' && v.spotId && spots.has(v.spotId) && !at.has(v.spotId)) { at.set(v.spotId, v); where.set(v, v.spotId); }
+    for (const sp of spots.values()) if (!sp.free && !at.has(sp.id)) held.add(sp.id);      // an edition car's spot
+    for (const a of Object.values(g.add || {})) if (a.spot) blocked.add(a.spot);
+    for (const sh of Object.values(g.shared || {})) { if (sh.spot) blocked.add(sh.spot); if (sh.replace) blocked.add(sh.replace); }
+    for (const id of Object.keys(g.replace || {})) { blocked.add(id); const v = at.get(id); if (v) where.delete(v); }
+    for (const id of Object.keys(g.remove || {})) { const v = at.get(id); if (v) { at.delete(id); where.delete(v); freed.add(id); } }
+    const canGo = (v, sp) => sp && !sp.ambient && P.get(sp.property)?.kind !== 'impound' && !held.has(sp.id) && !blocked.has(sp.id)
+      && (!v.moveStandard || P.get(sp.property)?.kind === 'garage');
+    const fits = (v, sp) => { const other = at.get(sp.id), from = spots.get(where.get(v));
+      return canGo(v, sp) && (!other || (other.moveEdit && where.has(other) && canGo(other, from))); };
+    const ok = [];
+    for (const mv of g.moves || []) {
+      const v = (G?.vehicles || []).find(x => gaMoveKey(x) === mv.key), from = v && where.get(v), sp = spots.get(mv.to);
+      if (!v || !from || !v.moveEdit || from === mv.to || !fits(v, sp)) continue;
+      if (mv.key === skipKey) continue;
+      const other = at.get(mv.to);
+      if (other) { at.set(from, other); where.set(other, from); } else at.delete(from);
+      at.set(mv.to, v); where.set(v, mv.to);
+      ok.push(mv);
+    }
+    const final = new Map();
+    for (const [v, sp] of where) if (sp !== v.spotId) final.set(v.spotId, sp);
+    const dests = v => !v?.moveEdit || !where.has(v) ? [] : [...spots.values()].filter(sp => sp.id !== where.get(v) && fits(v, sp))
+      .map(sp => ({sp, other: at.get(sp.id) || null, freed: freed.has(sp.id) && !at.has(sp.id)}));
+    return {ok, final, dests, spotOf: v => where.get(v)};
+  }
+  // the spot a parked car is moved to in the draft, or ''
+  const gaMoveOf = (file, v) => (gaDraft(file).moves || []).find(m => m.key === gaMoveKey(v))?.to || '';
+  // "Garage name, spot 2" for the review list (English, as the review keeps the game's names)
+  const gaSpotWords = (file, id) => { const sp = (S.garage[file]?.spots || []).find(x => x.id === id), p = sp && gaIndex(S.garage[file]).props.get(sp.property);
+    return sp ? `${gaPropName(p) || p?.label || sp.property}, spot ${sp.index + 1}` : id; };
   const gaTagChip = t => `<span class="wd-tag ga-tag--${esc(t)}">${GA_TAG[t] || esc(t)}</span>`;
   // the record a model is added with: "Car record", or a warning that it has none (it arrives without wheels)
   const gaRecordChip = m => (gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>'
