@@ -929,8 +929,12 @@ Everyone's welcome — **[discord.gg/7EMQKtMX48](https://discord.gg/7EMQKtMX48)*
 - **Problems and ideas:** open an [issue](https://github.com/NotHGM/save-garage/issues/new/choose); the form asks for what helps. Never attach a save
   file: it contains your PlayStation account ID. Security or privacy problems go privately, as
   [SECURITY.md](SECURITY.md) explains.
-- **Pull requests:** one topic each, story mode only. [CONTRIBUTING.md](CONTRIBUTING.md) covers what a pull request
-  needs, and the template has the checklist.
+- **Pull requests:** one small topic each, story mode only, with the full test results, a console test (or a plain
+  "not tested on a console") for anything written to a save, and the AI tools used, if any.
+  [CONTRIBUTING.md](CONTRIBUTING.md) has the rules and says whether pull requests are open right now, and the template
+  has the checklist.
+- **Nobody from Save Garage will ask you to paste a command or run a script.** Comments that do are malware: don't run
+  them, and report them.
 - **Citing:** if you use Save Garage or its findings about the save format in your own work, cite it from
   [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button gives APA and BibTeX).
 
