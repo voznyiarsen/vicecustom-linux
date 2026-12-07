@@ -5991,5 +5991,9 @@
 "No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "Sem som de sirene no jogo? Nos dados do jogo o som da sirene vem com a especificação policial: toda especificação policial tem, nenhuma normal tem.",
 "Once the car is in the save, Customize can put it on the police spec.": "Quando o carro estiver no save, Personalizar pode colocá-lo na especificação policial.",
 "The Police spec switch below puts this car on it.": "O botão Especificação policial abaixo coloca este carro nela.",
-"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Essa pintura, esse padrão de luzes ou esse som de sirene não é um dos que o jogo dá ao modelo deste carro, então nada foi gravado."
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Essa pintura, esse padrão de luzes ou esse som de sirene não é um dos que o jogo dá ao modelo deste carro, então nada foi gravado.",
+"Armed (experimental)": "Armado (experimental)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "Armado: a versão do jogo com as armas instaladas (os casulos de metralhadora e de foguetes no Buzzard). Ainda não testado em um PS5. As armas do veículo são escolhidas na roda de armas.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "As armas do veículo são escolhidas na roda de armas: segure o botão da roda de armas enquanto estiver no veículo.",
+"Will be armed": "Virá armado"
 }

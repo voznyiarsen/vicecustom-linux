@@ -5991,5 +5991,9 @@
 "No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "لا يوجد صوت لصفارة الإنذار في اللعبة؟ في بيانات اللعبة يأتي صوت صفارة الإنذار مع مواصفات الشرطة: كل مواصفات شرطة فيها هذا الصوت، ولا توجد في أي مواصفات عادية.",
 "Once the car is in the save, Customize can put it on the police spec.": "بعد أن تصبح السيارة في الحفظ، يمكن لـ«تخصيص» أن يضعها على مواصفات الشرطة.",
 "The Police spec switch below puts this car on it.": "مفتاح «مواصفات الشرطة» أدناه يضع هذه السيارة عليها.",
-"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "هذا الطلاء أو نمط الأضواء أو صوت صفارة الإنذار ليس مما تعطيه اللعبة لطراز هذه السيارة، لذلك لم يُكتب شيء."
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "هذا الطلاء أو نمط الأضواء أو صوت صفارة الإنذار ليس مما تعطيه اللعبة لطراز هذه السيارة، لذلك لم يُكتب شيء.",
+"Armed (experimental)": "مسلّحة (تجريبي)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "مسلّحة: نسخة اللعبة المزوّدة بأسلحتها (حاويات المدفع والصواريخ على الـ Buzzard). لم تُختبر على PS5 بعد. تُختار أسلحة المركبة من عجلة الأسلحة.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "تُختار أسلحة المركبة من عجلة الأسلحة: اضغط مطولًا على زر عجلة الأسلحة وأنت داخل المركبة.",
+"Will be armed": "ستكون مسلّحة"
 }

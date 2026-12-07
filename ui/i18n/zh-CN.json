@@ -5994,5 +5994,9 @@
 "No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "游戏里警笛没声音？在游戏数据里，警笛声跟着警用规格：每个警用规格都有，普通规格都没有。",
 "Once the car is in the save, Customize can put it on the police spec.": "车进了存档以后，可以在“改装”里把它换成警用规格。",
 "The Police spec switch below puts this car on it.": "下面的“警用规格”开关会把这辆车换成警用规格。",
-"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "这个涂装、灯光模式或警笛声不是游戏给这辆车车型的，所以什么都没写入。"
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "这个涂装、灯光模式或警笛声不是游戏给这辆车车型的，所以什么都没写入。",
+"Armed (experimental)": "武装（实验性）",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "武装：游戏中装好武器的版本（Buzzard 上的机炮吊舱和火箭吊舱）。尚未在 PS5 上测试。载具武器在武器轮盘中选择。",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "载具武器在武器轮盘中选择：在载具内按住武器轮盘按钮。",
+"Will be armed": "将带武装"
 }

@@ -5991,5 +5991,9 @@
 "No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "Нет звука сирены в игре? В данных игры звук сирены идёт вместе с полицейской спецификацией: он есть у каждой полицейской спецификации и ни у одной обычной.",
 "Once the car is in the save, Customize can put it on the police spec.": "Когда машина будет в сохранении, «Настроить» сможет поставить её на полицейскую спецификацию.",
 "The Police spec switch below puts this car on it.": "Переключатель «Полицейская спецификация» ниже ставит на неё эту машину.",
-"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Эта ливрея, рисунок мигания или звук сирены не из тех, что игра даёт модели этой машины, поэтому ничего не записано."
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Эта ливрея, рисунок мигания или звук сирены не из тех, что игра даёт модели этой машины, поэтому ничего не записано.",
+"Armed (experimental)": "С вооружением (экспериментально)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "С вооружением: версия из игры с установленным оружием (пушечные и ракетные блоки на Buzzard). Ещё не проверено на PS5. Оружие транспорта выбирается в колесе оружия.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "Оружие транспорта выбирается в колесе оружия: находясь в транспорте, удерживайте кнопку колеса оружия.",
+"Will be armed": "Будет с вооружением"
 }

@@ -5991,5 +5991,9 @@
 "No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "Geen sirenegeluid in de game? In de gegevens van de game hoort het sirenegeluid bij de politiespec: elke politiespec heeft het, geen gewone spec.",
 "Once the car is in the save, Customize can put it on the police spec.": "Zodra de auto in de save staat, kan Aanpassen hem op de politiespec zetten.",
 "The Police spec switch below puts this car on it.": "De schakelaar Politiespec hieronder zet deze auto erop.",
-"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Die livery, dat lichtpatroon of dat sirenegeluid is er geen die de game het model van deze auto geeft, dus er is niets geschreven."
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Die livery, dat lichtpatroon of dat sirenegeluid is er geen die de game het model van deze auto geeft, dus er is niets geschreven.",
+"Armed (experimental)": "Bewapend (experimenteel)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "Bewapend: de versie uit de game met de wapens erop (kanon- en raketpods op de Buzzard). Nog niet getest op een PS5. Voertuigwapens kies je in het wapenwiel.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "Voertuigwapens kies je in het wapenwiel: houd in het voertuig de knop voor het wapenwiel ingedrukt.",
+"Will be armed": "Wordt bewapend"
 }

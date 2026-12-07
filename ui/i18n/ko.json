@@ -5991,5 +5991,9 @@
 "No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "게임에서 사이렌 소리가 안 나나요? 게임 데이터에서 사이렌 소리는 경찰 사양에 딸려 있어요: 모든 경찰 사양에 있고, 일반 사양에는 없어요.",
 "Once the car is in the save, Customize can put it on the police spec.": "차가 세이브에 들어가면 커스터마이즈에서 경찰 사양으로 바꿀 수 있어요.",
 "The Police spec switch below puts this car on it.": "아래의 경찰 사양 스위치로 이 차를 경찰 사양으로 바꿔요.",
-"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "그 리버리, 경광등 패턴, 사이렌 소리는 게임이 이 차종에 주는 것이 아니어서 아무것도 쓰지 않았어요."
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "그 리버리, 경광등 패턴, 사이렌 소리는 게임이 이 차종에 주는 것이 아니어서 아무것도 쓰지 않았어요.",
+"Armed (experimental)": "무장(실험적)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "무장: 무기가 장착된 게임 속 버전입니다(Buzzard는 기관포 포드와 로켓 포드). 아직 PS5에서 테스트되지 않았습니다. 차량 무기는 무기 휠에서 고릅니다.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "차량 무기는 무기 휠에서 고릅니다. 차량에 탄 상태에서 무기 휠 버튼을 길게 누르세요.",
+"Will be armed": "무장 예정"
 }
