@@ -5951,5 +5951,21 @@
 "For now a car moves only within its own garage. Pick another spot in the same garage.": "حاليًا لا تنتقل السيارة إلا داخل مرآبها. اختر مكانًا آخر في المرآب نفسه.",
 "Choosing a level writes it with strength, the body value and the body fat and muscle values the game works out from them, so every copy agrees.": "اختيار مستوى يكتبه مع القوة وقيمة الجسم وقيمتي دهون الجسم والعضلات اللتين تحسبهما اللعبة منها، لتتطابق كل النسخ.",
 "The game still moves the weight up or down over time, from what they eat and how much they train.": "ما زالت اللعبة ترفع الوزن أو تخفضه مع الوقت، حسب ما يأكلانه ومقدار تمرينهما.",
-"The body fat and muscle values don’t match the strength and weight levels, most likely after an earlier edit, so the body can look low whatever the levels say.": "قيمتا دهون الجسم والعضلات لا تطابقان مستويي القوة والوزن، والأرجح أن ذلك بعد تعديل سابق، لذا قد يبدو الجسم منخفضًا مهما كانت المستويات."
+"The body fat and muscle values don’t match the strength and weight levels, most likely after an earlier edit, so the body can look low whatever the levels say.": "قيمتا دهون الجسم والعضلات لا تطابقان مستويي القوة والوزن، والأرجح أن ذلك بعد تعديل سابق، لذا قد يبدو الجسم منخفضًا مهما كانت المستويات.",
+"Turned on for this outfit, because {0} can’t be given these pieces as wardrobe items:": "شُغّل لهذا الزي، لأنه لا يمكن إعطاء {0} هذه القطع كعناصر في خزانة الملابس:",
+"Shared outfits like this one have been worn on a PS5, but the game may still hide the outfit or drop a piece when the save loads.": "أزياء مشتركة مثل هذا لُبست من قبل على PS5، لكن اللعبة قد تُخفي الزي أو تُسقط قطعة عند تحميل ملف الحفظ.",
+"The code has flag {0}, a number from the sharer’s own outfit slot, so it goes in with 0.": "يحمل الرمز العلامة {0}، وهي رقم من خانة الزي الخاصة بمن شاركه، لذا يدخل هنا بالقيمة 0.",
+"Its name in the game ({0}) isn’t one this save uses, so it goes in named Outfit.": "اسمه في اللعبة ({0}) ليس من الأسماء التي يستخدمها ملف الحفظ هذا، لذا يدخل باسم زي.",
+"Worn in a way this save hasn’t shown for them yet:": "تُلبس بطريقة لم يُظهرها ملف الحفظ هذا لها بعد:",
+"To save it as it was shared, turn this on. It counts for all of {0}’s outfits.": "لحفظه كما تمت مشاركته، شغّل هذا. يسري على كل أزياء {0}.",
+"Allow it for this outfit": "السماح بها في هذا الزي",
+"One piece may not show in the game, so the outfit can’t be saved with it yet. Take it off, or press Allow it for this outfit (experimental).": "قد لا تظهر قطعة في اللعبة، لذا لا يمكن حفظ الزي بها بعد. اخلعها، أو اضغط السماح بها في هذا الزي (تجريبي).",
+"One piece can’t be added to the wardrobe, and outfits mixed with pieces like that were hidden in the game. Take it off, or press Allow it for this outfit (experimental).": "لا يمكن إضافة قطعة إلى خزانة الملابس، والأزياء المخلوطة بقطع كهذه أُخفيت في اللعبة. اخلعها، أو اضغط السماح بها في هذا الزي (تجريبي).",
+"Press Take it off, or Allow it for this outfit to keep it. Allowed pieces are experimental: the game may hide the outfit or drop the piece.": "اضغط اخلعها، أو السماح بها في هذا الزي للإبقاء عليها. القطع المسموح بها تجريبية: قد تُخفي اللعبة الزي أو تُسقط القطعة.",
+"Take it off, put back the rest of the game outfit it comes with, or press Allow it for this outfit (experimental).": "اخلعها، أو أعد بقية زي اللعبة الذي تأتي معه، أو اضغط السماح بها في هذا الزي (تجريبي).",
+"Allowed for this outfit. Pieces the game hasn’t given can now be saved in it (experimental).": "سُمح بها في هذا الزي. يمكن الآن حفظ قطع لم تمنحها اللعبة فيه (تجريبي).",
+"Allowed for this outfit. Press Save edits to this save again.": "سُمح بها في هذا الزي. اضغط حفظ التعديلات في ملف الحفظ هذا مرة أخرى.",
+"The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "ليس في اللعبة عنصر خزانة ملابس لهذه القطعة، لذا لا يمكن إضافتها إلى خزانة الملابس ولا تمنحها القصة. تأتي فقط مع {0}. البسها في زي: جرّبها في محرر الأزياء، أو البس الإطلالة كاملة من الأزياء المحفوظة.",
+"The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "ليس في اللعبة عنصر خزانة ملابس لهذه القطعة، لذا لا يمكن إضافتها إلى خزانة الملابس ولا تمنحها القصة. البسها في زي: جرّبها في محرر الأزياء.",
+"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "لا يضيف Save Garage هذه القطعة إلى خزانة الملابس. البسها في زي: جرّبها في محرر الأزياء."
 }

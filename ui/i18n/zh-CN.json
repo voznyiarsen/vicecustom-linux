@@ -5954,5 +5954,21 @@
 "For now a car moves only within its own garage. Pick another spot in the same garage.": "目前车辆只能在自己的车库内移动。请选择同一车库内的其他车位。",
 "Choosing a level writes it with strength, the body value and the body fat and muscle values the game works out from them, so every copy agrees.": "选择等级会把它与力量、身体数值以及游戏据此算出的体脂和肌肉数值一起写入，让每一份副本都一致。",
 "The game still moves the weight up or down over time, from what they eat and how much they train.": "游戏仍会随着时间，根据他们吃了什么和训练了多少，让体重上升或下降。",
-"The body fat and muscle values don’t match the strength and weight levels, most likely after an earlier edit, so the body can look low whatever the levels say.": "体脂和肌肉数值与力量和体重等级不一致，很可能来自之前的修改，所以无论等级是多少，身体都可能显得偏低。"
+"The body fat and muscle values don’t match the strength and weight levels, most likely after an earlier edit, so the body can look low whatever the levels say.": "体脂和肌肉数值与力量和体重等级不一致，很可能来自之前的修改，所以无论等级是多少，身体都可能显得偏低。",
+"Turned on for this outfit, because {0} can’t be given these pieces as wardrobe items:": "已为此服装开启，因为无法把这些衣物作为衣柜物品给 {0}：",
+"Shared outfits like this one have been worn on a PS5, but the game may still hide the outfit or drop a piece when the save loads.": "像这样的分享服装已在 PS5 上穿过，但读取存档时游戏仍可能隐藏这套服装或去掉某件衣物。",
+"The code has flag {0}, a number from the sharer’s own outfit slot, so it goes in with 0.": "此代码的标记是 {0}，这是分享者自己服装栏位里的数字，所以这里以 0 放入。",
+"Its name in the game ({0}) isn’t one this save uses, so it goes in named Outfit.": "它在游戏中的名称（{0}）不是此存档使用的名称，所以以“服装”这个名称放入。",
+"Worn in a way this save hasn’t shown for them yet:": "穿法是此存档尚未为它们显示过的：",
+"To save it as it was shared, turn this on. It counts for all of {0}’s outfits.": "要按分享时的样子保存，请打开此项。它适用于 {0} 的所有服装。",
+"Allow it for this outfit": "在此服装中允许",
+"One piece may not show in the game, so the outfit can’t be saved with it yet. Take it off, or press Allow it for this outfit (experimental).": "有一件衣物可能不会在游戏中显示，所以暂时无法带着它保存此服装。脱下它，或点击“在此服装中允许”（实验性）。",
+"One piece can’t be added to the wardrobe, and outfits mixed with pieces like that were hidden in the game. Take it off, or press Allow it for this outfit (experimental).": "有一件衣物无法加入衣柜，而混入这类衣物的服装曾在游戏中被隐藏。脱下它，或点击“在此服装中允许”（实验性）。",
+"Press Take it off, or Allow it for this outfit to keep it. Allowed pieces are experimental: the game may hide the outfit or drop the piece.": "点击“脱下它”，或点击“在此服装中允许”以保留它。允许的衣物属于实验性：游戏可能隐藏这套服装或去掉这件衣物。",
+"Take it off, put back the rest of the game outfit it comes with, or press Allow it for this outfit (experimental).": "脱下它，穿回它所属游戏服装的其余部分，或点击“在此服装中允许”（实验性）。",
+"Allowed for this outfit. Pieces the game hasn’t given can now be saved in it (experimental).": "已在此服装中允许。现在可以在其中保存游戏未给过的衣物（实验性）。",
+"Allowed for this outfit. Press Save edits to this save again.": "已在此服装中允许。请再次点击“将修改保存到此存档”。",
+"The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "游戏中没有这件衣物的衣柜物品，所以无法加入衣柜，剧情也不会给。它只出现在 {0} 中。请在服装中穿上它：在服装编辑器中试穿，或从已保存的服装中穿上整套造型。",
+"The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "游戏中没有这件衣物的衣柜物品，所以无法加入衣柜，剧情也不会给。请在服装中穿上它：在服装编辑器中试穿。",
+"Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage 不会把这件衣物加入衣柜。请在服装中穿上它：在服装编辑器中试穿。"
 }
