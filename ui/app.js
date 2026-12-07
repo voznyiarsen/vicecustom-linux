@@ -9014,7 +9014,7 @@
   // the controls of a car parked in a garage spot. 1.53.0: the card has one main button, Change this car (the old
   // Customize), which opens the car's panel; Mod shop, Remove tracker, Replace and Remove are in that panel
   // (ga3MoreActs). A car taken out or replaced keeps its Keep this car on the card
-  function gaCarActions(file, v, o, sid, plan) {
+  function gaCarActions(file, v, o, sid) {
     const g = gaDraft(file), spot = esc(o.id);
     if (g.remove[o.id]) return `<div class="ga-car-acts"><button class="btn small" data-act="ga-rmcar" data-spot="${spot}" aria-describedby="${sid}-n">${ic('restore')}Keep this car</button></div>`;
     if (g.replace[o.id]) return `<div class="ga-car-acts"><button class="btn small" data-act="ga-repl-undo" data-spot="${spot}" aria-describedby="${sid}-n">${ic('restore')}Keep this car</button></div>`;
@@ -9026,22 +9026,7 @@
     const open = !!S.ga.open[`${file}:${o.id}`];
     const staged = ga3CarCount(file, v);
     const replacing = S.ga.replaceFor && S.ga.replaceFor.file === file && S.ga.replaceFor.spot === o.id;
-    let moveCtl = '';
-    if (v.where === 'garage' && !o.garage.planned && plan) {
-      const exp = gaExpOn(file);
-      const dests = [...plan.spots.values()].filter(sp =>
-        sp.id !== o.id && !sp.garage.planned && (!sp.garage.ambient || exp) && sp.garage.kind !== 'impound' && !sp.car?.taken && !sp.car?.pick
-      );
-      if (dests.length) {
-        const opts = dests.map(sp => {
-          const gname = gaPropText(sp.garage.prop) + (sp.garage.ambient ? ' (Parking)' : '');
-          const who = sp.car?.v ? `Swap with ${sp.car.v.label || sp.car.v.model}` : 'Empty';
-          return `<option value="${esc(sp.id)}">${esc(`${gname} · Spot ${sp.index + 1} — ${who}`)}</option>`;
-        }).join('');
-        moveCtl = `<select class="btn small quiet ga-move-sel" data-ga-move="${spot}" aria-label="Move or swap ${esc(v.label || v.model)}" style="max-width:210px;text-overflow:ellipsis"><option value="">Move / Swap…</option>${opts}</select>`;
-      }
-    }
-    return `<div class="ga-car-acts ga3-acts"><button class="btn ga-cust-btn${open ? ' is-open' : ''}${staged ? ' has-edits' : ''}${canCustom ? '' : ' is-few'}" data-act="ga-customize" data-spot="${spot}" aria-expanded="${open}" aria-controls="${sid}-mod" aria-describedby="${sid}-n">${ic(open ? 'check' : 'gauge')}${open ? 'Done' : 'Change this car'}${staged ? `<span class="ga-cust-n" title="${esc(T('Changes waiting'))}">${staged}</span>` : ''}</button>${moveCtl}
+    return `<div class="ga-car-acts ga3-acts"><button class="btn ga-cust-btn${open ? ' is-open' : ''}${staged ? ' has-edits' : ''}${canCustom ? '' : ' is-few'}" data-act="ga-customize" data-spot="${spot}" aria-expanded="${open}" aria-controls="${sid}-mod" aria-describedby="${sid}-n">${ic(open ? 'check' : 'gauge')}${open ? 'Done' : 'Change this car'}${staged ? `<span class="ga-cust-n" title="${esc(T('Changes waiting'))}">${staged}</span>` : ''}</button>
       ${replacing ? `<span class="ga-flag new">${esc(T('Choosing…'))}</span>` : ''}</div>`;
   }
   function gaMoveBar(file) {
@@ -9051,7 +9036,7 @@
       <span class="ga-up-bar-acts"><button type="button" class="btn small quiet" data-act="ga-move-undo">${ic('restore')}Undo last</button>
       ${n > 1 ? `<button type="button" class="btn small quiet" data-act="ga-move-clear">${ic('restore')}Undo all moves</button>` : ''}</span></div>`;
   }
-  // the panel's other actions for a parked car: Mod shop, Remove tracker, Replace and Remove
+  // the panel's other actions for a parked car: Mod shop, Move, Remove tracker, Replace and Remove
   function ga3MoreActs(file, v, o, sid) {
     const g = gaDraft(file), ident = v.key || o.id, spot = esc(o.id);
     const replacing = S.ga.replaceFor && S.ga.replaceFor.file === file && S.ga.replaceFor.spot === o.id;
@@ -9060,11 +9045,31 @@
     const trackBtn = v.trackerEdit && v.key
       ? `<button class="btn small ga-untrack${g.untrack[v.key] ? ' is-on' : ''}" data-act="ga-untrack" data-key="${esc(v.key)}" aria-pressed="${!!g.untrack[v.key]}" aria-describedby="${sid}-n">${ic('restore')}${g.untrack[v.key] ? 'Keep the tracker' : 'Remove tracker'}</button>`
       : '';
+    let moveBtn = '', movePanel = '';
+    if (v.where === 'garage' && !o.garage.planned) {
+      const plan = gaPlan(file), exp = gaExpOn(file);
+      const dests = [...plan.spots.values()].filter(sp =>
+        sp.id !== o.id && !sp.garage.planned && (!sp.garage.ambient || exp) && sp.garage.kind !== 'impound' && !sp.car?.taken && !sp.car?.pick
+      );
+      if (dests.length) {
+        const moving = S.ga.moveOpen === `${file}:${o.id}`;
+        moveBtn = `<button type="button" class="btn small ga-move-btn${moving ? ' is-on' : ''}" data-act="ga-move-open" data-spot="${spot}" aria-expanded="${moving}" aria-describedby="${sid}-n">${ic('arrow-right')}Move</button>`;
+        if (moving) {
+          const opts = dests.map(sp => {
+            const gname = gaPropText(sp.garage.prop) + (sp.garage.ambient ? ' (Parking)' : '');
+            const who = sp.car?.v ? `Swap with ${sp.car.v.label || sp.car.v.model}` : 'Empty';
+            return `<option value="${esc(sp.id)}">${esc(`${gname} · Spot ${sp.index + 1} — ${who}`)}</option>`;
+          }).join('');
+          movePanel = `<div class="ga-move-row" style="margin-top:8px"><label class="ga-sel"><span>Move or swap to</span><select data-ga-move="${spot}" aria-label="Move or swap ${esc(v.label || v.model)}"><option value="">Choose a garage spot…</option>${opts}</select></label></div>`;
+        }
+      }
+    }
     return `<div class="ga-mod-sec ga3-more"><div class="ga-mod-sec-head"><span class="ga-mod-sec-title">More for this car</span></div>
-      <div class="ga-car-acts">${v.key ? geBtn('v:' + v.key, v.label) : ''}${v.shareable && v.key ? vshMenu(v.key, v.label) : ''}${trackBtn}
+      <div class="ga-car-acts">${v.key ? geBtn('v:' + v.key, v.label) : ''}${v.shareable && v.key ? vshMenu(v.key, v.label) : ''}${moveBtn}${trackBtn}
       ${canReplace ? `<button class="btn small ga-repl${replacing ? ' is-on' : ''}" data-act="ga-replace" data-spot="${spot}" data-ident="${esc(ident)}" aria-pressed="${!!replacing}" aria-describedby="${sid}-n">${ic('refresh')}${replacing ? 'Choosing…' : 'Replace'}</button>` : ''}
       <button class="btn small ga-danger" data-act="ga-rmcar" data-spot="${spot}" data-ident="${esc(ident)}" aria-describedby="${sid}-n">${ic('trash')}Remove</button></div>
-      <p class="ga-mod-note">${esc(T('Replace swaps this car for another one in the same spot. Remove takes it out of the save.'))}</p></div>`;
+      ${movePanel}
+      <p class="ga-mod-note">${esc(T('Move puts this car in another garage spot (or swaps it). Replace swaps this car for another one in the same spot. Remove takes it out of the save.'))}</p></div>`;
   }
 
   // Quick bulk toolbar for parked-car performance upgrades
@@ -9221,7 +9226,7 @@
             <div class="ga-vcard-title">${carName(so ? {label: so.name} : m)}${subLine}${gaM3d(m, so?.config ?? null)}</div>
             ${rep ? `<div class="ga-repl-banner"><span class="vh">Will be replaced by</span>${ic('arrow-right', true)}${carName(rep.police ? {label: rep.label} : repM || {label: rep.label || rep.model})}</div>` : ''}
             ${meta}
-            ${c?.v ? gaCarActions(s.file, c.v, o, sid, plan) : c?.pick?.shared ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="vsh-undo" data-uid="${esc(c.pick.shared.uid)}">${ic('restore')}Undo</button></div>`
+            ${c?.v ? gaCarActions(s.file, c.v, o, sid) : c?.pick?.shared ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="vsh-undo" data-uid="${esc(c.pick.shared.uid)}">${ic('restore')}Undo</button></div>`
               : c?.pick ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="ga-remove" data-key="${esc(c.key)}">${ic('restore')}Undo</button></div>` : ''}
           </div>
         </div>${panel}</li>`;
@@ -10722,7 +10727,7 @@
       if (a?.slotModel && gaIndex(G).byId.get(el.value)?.slotCar) a.slotModel = el.value;
     } else if (d.gaMove !== undefined) {             // move or swap a parked car between owned garage spots
       const from = d.gaMove, to = el.value;
-      if (from && to && from !== to) { g.moves ||= []; g.moves.push({from, to}); }
+      if (from && to && from !== to) { g.moves ||= []; g.moves.push({from, to}); S.ga.moveOpen = ''; }
     }
     gaTidy(s.file); gaRender();
   }
@@ -15902,6 +15907,12 @@
       if (a === 'ga-plate-reset') {
         delete g.plates[b.dataset.key];
         gaTidy(s.file); gaRender();
+        return;
+      }
+      if (a === 'ga-move-open') {
+        const key = `${s.file}:${b.dataset.spot}`;
+        S.ga.moveOpen = S.ga.moveOpen === key ? '' : key;
+        gaRender();
         return;
       }
       if (a === 'ga-move-undo' || a === 'ga-move-clear') {
