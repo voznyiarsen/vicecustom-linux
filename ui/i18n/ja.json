@@ -5488,7 +5488,6 @@
 "The body value doesn’t match the strength and weight levels, most likely after an earlier edit.": "体の値が筋力と体重のレベルと一致していません。以前の変更によるものと思われます。",
 "The game only changes the body when a level moves, so it stays stuck.": "ゲームはレベルが動いたときだけ体を変えるため、そのまま変わらなくなります。",
 "The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "修復では、選んだ筋力レベルで、ゲームと同じ方法で値を書き戻し、体重はそのまま保ちます。",
-"Choosing a level writes it together with strength and the body value, the way the game does.": "レベルを選ぶと、筋力と体の値と一緒に、ゲームと同じ方法で書き込みます。",
 "A weight at the top can’t go higher in the game.": "最高の体重はゲーム内でそれ以上上がりません。",
 "Left out for now. These collectibles include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.": "今は対象外です。これらの収集品には、ワイマンのクラシックカー・コレクションが待っている車の残骸が含まれていますが、セーブデータからはどれがそれなのか分かりません。すべてを済みにすると、そのミッションが進まなくなることがあります。ストーリーをクリアし、ワイマンの車を5台すべて受け取った後に選べるようになります。",
 "The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.": "水中とWAiNKのスキャン対象と名前のない収集品（コカインフラミンゴとプレイリスト）は、ストーリーをクリアしてワイマンの車を5台すべて受け取るまで対象外です。その中にはワイマンのクラシックカー・コレクションが待っている車の残骸があり、発見済みにするとそのミッションが進まなくなります。",
@@ -5949,5 +5948,8 @@
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "新機能：ハードトップの Comet S2（nichtlegacy のデータ）と、’{0} Elegy と Dubsta のワイドボディ版。",
 "That car’s model has no police spec in the game, so it can’t be put on one.": "この車のモデルにはゲーム内に警察スペックがないため、切り替えできません。",
 "For now a car moves only within its own garage.": "現在、車は同じガレージ内でのみ移動できます。",
-"For now a car moves only within its own garage. Pick another spot in the same garage.": "現在、車は同じガレージ内でのみ移動できます。同じガレージの別のスペースを選んでください。"
+"For now a car moves only within its own garage. Pick another spot in the same garage.": "現在、車は同じガレージ内でのみ移動できます。同じガレージの別のスペースを選んでください。",
+"Choosing a level writes it with strength, the body value and the body fat and muscle values the game works out from them, so every copy agrees.": "レベルを選ぶと、筋力、体の値、そしてゲームがそこから決める体脂肪と筋肉の値も一緒に書き込み、すべてのコピーがそろいます。",
+"The game still moves the weight up or down over time, from what they eat and how much they train.": "それでもゲームは、食べた物とトレーニングの量に応じて、時間とともに体重を上げ下げします。",
+"The body fat and muscle values don’t match the strength and weight levels, most likely after an earlier edit, so the body can look low whatever the levels say.": "体脂肪と筋肉の値が筋力と体重のレベルと一致していません。以前の変更によるものと思われ、レベルに関係なく体が低いままに見えることがあります。"
 }

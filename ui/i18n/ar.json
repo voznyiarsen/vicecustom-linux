@@ -5488,7 +5488,6 @@
 "The body value doesn’t match the strength and weight levels, most likely after an earlier edit.": "قيمة الجسم لا تطابق مستويي القوة والوزن، والأرجح أن ذلك بعد تعديل سابق.",
 "The game only changes the body when a level moves, so it stays stuck.": "اللعبة لا تغيّر الجسم إلا عندما يتغير مستوى، لذلك يبقى عالقًا.",
 "The repair writes them back as the game does, at the strength level you pick, and keeps the weight.": "يعيد الإصلاح كتابتها كما تفعل اللعبة، بمستوى القوة الذي تختاره، ويحتفظ بالوزن.",
-"Choosing a level writes it together with strength and the body value, the way the game does.": "اختيار مستوى يكتبه مع القوة وقيمة الجسم معًا، كما تفعل اللعبة.",
 "A weight at the top can’t go higher in the game.": "الوزن في أعلى مستوى لا يمكن أن يرتفع أكثر في اللعبة.",
 "Left out for now. These collectibles include the wrecks Wyman’s Classic Car Collection waits for, and the save doesn’t say which ones they are, so marking them all can leave that mission stuck. Offered once the story is complete and all five of Wyman’s cars are collected.": "مستبعد حاليًا. من بين هذه المقتنيات هياكل السيارات التي تنتظرها مجموعة وايمان للسيارات الكلاسيكية، ولا يبين ملف الحفظ أيها هي. وضع علامة على جميعها قد يجعل تلك المهمة عالقة. يتاح عند اكتمال القصة واستلام سيارات وايمان الخمس كلها.",
 "The underwater and WAiNK scan targets and the unnamed collectibles (cocaine flamingos and playlists) are left out until the story is complete and all five of Wyman’s cars are collected: among them are the wrecks Wyman’s Classic Car Collection waits for, and marking those found leaves that mission stuck.": "تبقى أهداف المسح تحت الماء وأهداف WAiNK والمقتنيات غير المسماة (فلامنغو الكوكايين وقوائم التشغيل) مستبعدة حتى تكتمل القصة وتُستلم سيارات وايمان الخمس كلها: من بينها هياكل السيارات التي تنتظرها مجموعة وايمان للسيارات الكلاسيكية، ووضع علامة العثور عليها يجعل تلك المهمة عالقة.",
@@ -5949,5 +5948,8 @@
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "جديد: Comet S2 بسقف صلب (بيانات من nichtlegacy) ونسخ widebody من Elegy ’{0} وDubsta.",
 "That car’s model has no police spec in the game, so it can’t be put on one.": "طراز هذه السيارة لا يملك مواصفات شرطة في اللعبة، لذا لا يمكن وضعها عليها.",
 "For now a car moves only within its own garage.": "حاليًا لا تنتقل السيارة إلا داخل مرآبها.",
-"For now a car moves only within its own garage. Pick another spot in the same garage.": "حاليًا لا تنتقل السيارة إلا داخل مرآبها. اختر مكانًا آخر في المرآب نفسه."
+"For now a car moves only within its own garage. Pick another spot in the same garage.": "حاليًا لا تنتقل السيارة إلا داخل مرآبها. اختر مكانًا آخر في المرآب نفسه.",
+"Choosing a level writes it with strength, the body value and the body fat and muscle values the game works out from them, so every copy agrees.": "اختيار مستوى يكتبه مع القوة وقيمة الجسم وقيمتي دهون الجسم والعضلات اللتين تحسبهما اللعبة منها، لتتطابق كل النسخ.",
+"The game still moves the weight up or down over time, from what they eat and how much they train.": "ما زالت اللعبة ترفع الوزن أو تخفضه مع الوقت، حسب ما يأكلانه ومقدار تمرينهما.",
+"The body fat and muscle values don’t match the strength and weight levels, most likely after an earlier edit, so the body can look low whatever the levels say.": "قيمتا دهون الجسم والعضلات لا تطابقان مستويي القوة والوزن، والأرجح أن ذلك بعد تعديل سابق، لذا قد يبدو الجسم منخفضًا مهما كانت المستويات."
 }
