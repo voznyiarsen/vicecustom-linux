@@ -11954,12 +11954,36 @@
     if (on) cur.add(key); else cur.delete(key);
     if (cur.size) d[feat] = feat === 'robberies' ? {lines: [...cur], vaults: 'large'} : {lines: [...cur], character: 'lucia'}; else delete d[feat];
   }
+  // 1.55.0 the card options (collectibles2 CARD ITEMS, GitHub #121): whether marking the cards also puts each card in a
+  // pocket ('give', as a pickup does), and whose; kept per save in this page, not in the draft, so a pick made later
+  // keeps them. Off by default: 480 pocket rows aren't tested on a PS5 yet
+  function cardOpt(file) {
+    if (!S.cardOpt) S.cardOpt = {};
+    if (!S.cardOpt[file]) S.cardOpt[file] = {give: false, who: S.comp[file]?.collectibles?.categories?.find(c => c.key === 'cards')?.activeCharacter || 'lucia'};
+    return S.cardOpt[file];
+  }
+  // the collectibles pick, rebuilt from its parts: the categories, the cards' options, the card-sets pick (CARD SETS)
+  // and the repairs (card items, the Wyman shell sweep undo, the hideout watch keys); an experiment opts in by name
+  function setColl(file, cats, more) {
+    const d = draftOf(file).completion, old = d.collectibles || {}, o = cardOpt(file);
+    const cur = [...new Set(cats)], sets = (more && 'sets' in more ? more.sets : old.cards === 'sets_but_one') && cur.includes('cards');
+    const repair = [...new Set(more && 'repair' in more ? more.repair : old.repair || [])];
+    const exp = cur.filter(k => EXP_PICK.includes(k)).concat(sets ? ['cardsets'] : [], repair.includes('wyman_shells') ? ['wymanshells'] : [],
+      repair.includes('hideout_watches') ? ['hideoutwatches'] : []);
+    const give = sets || (o.give && cur.includes('cards')) || repair.includes('card_items');
+    if (!cur.length && !repair.length) { delete d.collectibles; return; }
+    d.collectibles = {categories: cur, card_items: sets || o.give ? 'give' : 'skip', watch_items: 'skip', ...(give ? {card_character: o.who} : {}),
+                      ...(sets ? {cards: 'sets_but_one'} : {}), ...(repair.length ? {repair} : {}), ...(exp.length ? {experimental: exp} : {})};
+  }
   function pickColl(file, key, on) {
-    const d = draftOf(file).completion, cur = new Set(d.collectibles?.categories || []);
+    const cur = new Set(draftOf(file).completion.collectibles?.categories || []);
     if (on) cur.add(key); else cur.delete(key);
-    const exp = [...cur].filter(k => EXP_PICK.includes(k));
-    if (cur.size) d.collectibles = {categories: [...cur], card_items: 'skip', watch_items: 'skip', ...(exp.length ? {experimental: exp} : {})};
-    else delete d.collectibles;
+    setColl(file, [...cur], key === 'cards' ? {sets: false} : undefined);
+  }
+  function pickRepair(file, key, on) {
+    const d = draftOf(file).completion, cur = new Set(d.collectibles?.repair || []);
+    if (on) cur.add(key); else cur.delete(key);
+    setColl(file, d.collectibles?.categories || [], {repair: [...cur]});
   }
   // medals Save Garage 1.36 wrote: highestmedal 3 counted as gold, which the game reads as silver (activities2.py)
   const oldSilver = l => (l?.medals?.silver || 0) > 0 && l.counter > l.done;
@@ -12011,7 +12035,8 @@
   function compExpOn(file) {
     if (!(file in S.compExp)) S.compExp[file] = !!compExpKept()[file];
     const c = S.drafts[file]?.completion;
-    return S.compExp[file] || !!(c?.sidemissions?.experimental || c?.gangs?.experimental);
+    return S.compExp[file] || !!(c?.sidemissions?.experimental || c?.gangs?.experimental
+      || c?.collectibles?.experimental?.some(x => ['cardsets', 'wymanshells', 'hideoutwatches'].includes(x)));
   }
   function compExpSet(file, on) {
     S.compExp[file] = on;
@@ -12492,10 +12517,10 @@
       return `<div class="field"><div class="name"><span>${esc(x.label)}</span>${x.canRepair ? ` ${riskTag('experimental')}` : ''}<span class="help">${esc(`The ${x.item} here isn’t picked up.`)}</span></div>
           <div class="inputs">${body}</div></div>`;
     };
-    const list = C.locations || [];
+    const list = C.locations || [], keys = hideoutWatchKeys(s);
     return `<div class="group"><div class="section-head"><h3>Gang hideout watches</h3>${riskTag('experimental')}
         <p><span>For a gang hideout that keeps saying its key items aren’t all collected when only a luxury watch is left (issue #116). The pickup seems not to count when the character already owns that watch, usually from Add everything in the Wardrobe of an older Save Garage. This takes that watch out of the wardrobe, so picking it up in the hideout can give it again.</span> <span>Experimental: not tested on a PS5. Only the watch garments are removed; the gang operation itself isn’t changed. Watches from hideouts already looted, Jason’s watch from the Halifax mission and watches known to come from a luxury watch collectible are kept (${nf.format((C.keep || []).length)} in this save). Keep a copy of this save.</span></p></div>
-        <div class="fields">${list.length ? list.map(card).join('') : '<p class="note">No hideout in this save has a luxury watch left to pick up.</p>'}</div></div>`;
+        <div class="fields">${keys}${list.length ? list.map(card).join('') : keys ? '' : '<p class="note">No hideout in this save has a luxury watch left to pick up.</p>'}</div></div>`;
   }
 
   // ---- gang operations already found, cleared (engine/gangs.py THE SAFE SUBSET; pull request #128's follow-up by
@@ -12583,7 +12608,9 @@
     const sm = C.sidemissions, g = C.gangs, sf = C.storyFixes, hw = C.hideoutWatches;
     const gOk = (g?.locations || []).filter(x => !x.cleared && x.canClear).length;
     const sfOk = (sf?.fixes || []).some(f => f.canFix), sfPick = Object.values(d.storyFixes || {}).some(Boolean);
-    const hwPick = !!(d.hideoutWatches?.locations?.length || Object.values(d.hideoutWatches?.watches || {}).some(x => x?.length));
+    const rep = d.collectibles?.repair || [], hwKeys = (C.collectibles?.repairs?.hideoutWatches?.stuck || []).length;
+    const hwPick = !!(d.hideoutWatches?.locations?.length || Object.values(d.hideoutWatches?.watches || {}).some(x => x?.length)) || rep.includes('hideout_watches');
+    const ceOk = !!(C.collectibles?.repairs?.wymanShells?.swept || []).length, cePick = d.collectibles?.cards === 'sets_but_one' || rep.includes('wyman_shells');
     return `<section class="cp3-exp" aria-labelledby="cp3-exp-h">
         <div class="cp3-exp-head"><h3 id="cp3-exp-h">Experiments</h3>${expMark()}</div>
         <p class="cp3-risk">${sign('caution')}<span>Not fully tested on a PS5 yet. They may do nothing in the game, or need a fix later. Keep a copy of your save.</span></p>
@@ -12593,7 +12620,8 @@
         ${sm ? cp3Fold('compTasks', S.keep.compTasks || d.sidemissions, 'Record optional tasks', exp ? `${nf.format(sm.count?.offered || 0)} on offer now` : 'Only with Experimental on', optionalTasks(s), !!d.sidemissions) : ''}
         ${g ? cp3Fold('compGangs', S.keep.compGangs || d.gangs?.clear_found, 'Clear gang operations already found', exp ? (gOk === 1 ? '1 can be cleared' : `${nf.format(gOk)} can be cleared`) : 'Only with Experimental on', gangClear(s), !!d.gangs?.clear_found?.length) : ''}
         ${cp3Fold('compFixes', S.keep.compFixes ?? sfOk, 'Story fixes', !sf || sf.problem ? '' : sfOk ? 'A fix is offered for this save' : 'No fix needed for this save', storyFixes(s), sfPick)}
-        ${cp3Fold('compWatches', S.keep.compWatches ?? hw?.offered, 'Gang hideout watches', !hw || hw.problem ? '' : hw.offered ? 'A repair is offered for this save' : 'No repair needed for this save', `${hideoutWatches(s)}`, hwPick)}
+        ${cp3Fold('compWatches', S.keep.compWatches ?? (hw?.offered || hwKeys), 'Gang hideout watches', !hw || hw.problem ? '' : hw.offered || hwKeys ? 'A repair is offered for this save' : 'No repair needed for this save', `${hideoutWatches(s)}`, hwPick)}
+        ${C.collectibles ? cp3Fold('compCollExp', S.keep.compCollExp ?? cePick, 'Card sets and Wyman’s shells', ceOk ? 'An undo is offered for this save' : '', collectibleExperiments(s), cePick) : ''}
         </div></section>`;
   }
 
@@ -12707,9 +12735,9 @@
 
   // collectibles: the proven kinds, the experimental ones (no save has one to copy), and the ones that can't be written yet
   const COLL = {
-    cards: ['Collectible cards', c => `All ${c.entries} cards in their 18 sets (the checklist needs 15); ${c.found} found in this save.${c.turnedIn ? ` ${c.turnedIn === 1 ? '1 card turned in.' : `${nf.format(c.turnedIn)} cards turned in.`}` : ''} This fills the checklist line only. You don’t get the cards or the card sets, and the Don’t Touch My Deck trophy doesn’t count them: on a PS5 it stayed at 0 of 3, and the cards were still on the map. If you want that trophy, collect the cards in the game before using this, or keep your backup.`],
+    cards: ['Collectible cards', c => `All ${c.entries} cards in their 18 sets (the checklist needs 15); ${c.found} found in this save.${c.turnedIn ? ` ${c.turnedIn === 1 ? '1 card turned in.' : `${nf.format(c.turnedIn)} cards turned in.`}` : ''} Marking them found fills the checklist line. In the game every card you pick up also goes in a pocket, and a card that isn’t in a pocket stays on the map and doesn’t count toward Don’t Touch My Deck (on a PS5 it stayed at 0 of 3). Tick “Put the cards in a pocket” below to give each card its card item too.`],
     magazines: ['Magazines, books and comics', c => `The ${c.entries} identified so far; ${c.found} found. They count toward MAGAZINES, BOOKS & COMICS (${c.line?.value ?? '?'} of ${c.line?.of ?? 30}).`],
-    watches: ['Luxury watches', c => `All ${c.entries} watches, which count as discovered styles (${c.line?.value ?? '?'} of ${c.line?.of ?? 70}); ${c.found} found. The watches themselves aren’t added to the wardrobe.`],
+    watches: ['Luxury watches', c => `All ${c.entries} watches, which count as discovered styles (${c.line?.value ?? '?'} of ${c.line?.of ?? 70}); ${c.found} found. The watches themselves aren’t added to the wardrobe.${c.hideoutHeld === 1 ? ' 1 watch is left out: it is loot in a gang hideout you haven’t cleared, and a hideout only counts when you pick its watch up there.' : c.hideoutHeld ? ` ${nf.format(c.hideoutHeld)} watches are left out: they are loot in gang hideouts you haven’t cleared, and a hideout only counts when you pick its watch up there.` : ''}`],
     bookswaps: ['Book swaps (experimental)', c => `${c.entries} library book swaps that count toward magazines, books and comics. No save has one yet, so how the game records it is a best guess. Tested on a PS5: the game counts them.`],
     magazinestyles: ['Magazine styles (experimental)', c => `${c.entries} tattoos, make-up looks and hairstyles from magazines that count as discovered styles. No save has one yet, and the store unlock they give may be stored elsewhere. Tested on a PS5: the game counts them.`],
     flamingos: ['Cocaine flamingos (experimental)', c => `All ${c.entries} are identified, but no save has had one destroyed, so how the game records it is a best guess. Tested on a PS5: the game counts them.`]};
@@ -12759,14 +12787,79 @@
     $('[data-flamingo-rows]', host).innerHTML = list.rows;
     $('[data-flamingo-count]', host).textContent = flamingoCount(list.count, items.length);
   }
+  // 1.55.0 (collectibles2 CARD ITEMS, GitHub #121): the cards' pocket option and whose pocket, and the repair for cards
+  // marked found without their card item
+  function cardOptions(s, c) {
+    const o = cardOpt(s.file);
+    const who = `<label class="card-who"><span>Whose pocket</span> <select data-card-who aria-label="Whose pocket the cards go in">${['lucia', 'jason'].map(w => `<option value="${w}" ${o.who === w ? 'selected' : ''}>${w === 'lucia' ? 'Lucia' : 'Jason'}</option>`).join('')}</select></label>`;
+    const give = `<label class="opt-row"><input type="checkbox" data-card-give ${o.give ? 'checked' : ''}><span class="opt-text">Put the cards in a pocket, as picking them up does</span></label>`;
+    const note = '<span class="help">One card item per card found, the way the game holds a card you picked up. Cards you already hold and cards you sold are left as they are. New, and not tested on a PS5 yet: keep a copy of your save.</span>';
+    return `<div class="inputs card-opts">${give} ${who}${note}</div>`;
+  }
+  function cardRepair(s, c) {
+    const missing = c.items?.missing || 0, rep = draftOf(s.file).completion.collectibles?.repair || [];
+    return !missing ? '' : `<div class="field"><div class="name">Cards found but not in a pocket ${riskTag('untested')}<span class="help">${missing === 1 ? '1 card is' : `${nf.format(missing)} cards are`} marked found in this save, but the card isn’t in Lucia’s or Jason’s pocket. In the game every card you pick up goes in a pocket. Without it the card stays on the map and doesn’t count toward Don’t Touch My Deck (issue #121). This puts each missing card in the pocket picked above.</span></div>
+      <div class="inputs">${rep.includes('card_items') ? '<span class="note">Will be given. Save edits to apply it.</span> <button class="btn small" data-act="coll-repair-undo" data-value="card_items">Undo</button>'
+        : '<button class="btn small" data-act="coll-repair" data-value="card_items">Give the missing cards</button>'}</div></div>`;
+  }
+  // 1.55.0 experiments of the collectibles (collectibles2 CARD SETS and WYMAN'S SHELLS): the card sets for the trophy,
+  // and the undo of a sweep that marked Wyman's shells found (GitHub #166)
+  function collectibleExperiments(s) {
+    const C = S.comp[s.file]?.collectibles, exp = compExpOn(s.file), d = draftOf(s.file).completion.collectibles || {};
+    if (!C) return '<p class="note">This part of the save can’t be read yet.</p>';
+    const cards = (C.categories || []).find(c => c.key === 'cards') || {}, plan = cards.setsButOne || {teams: []};
+    const sets = d.cards === 'sets_but_one', rep = d.repair || [], swept = C.repairs?.wymanShells?.swept || [];
+    const off = cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.'), compExpBtn());
+    const left = plan.teams.filter(t => t.player).map(t => `<li><span data-no-i18n>${esc(t.name)}: ${esc(t.leftOut.join(', '))}</span></li>`).join('');
+    const setsField = `<div class="field"><div class="name">Card sets for Don’t Touch My Deck ${riskTag('experimental')}
+        <span class="help">Marks every card found and puts it in a pocket, except the cards of one player in each of the 18 sets. Those stay on the map. Pick one of them up in the game and that set is complete with a real pickup, which is when the game is most likely to count it. The trophy needs three sets.</span>
+        <span class="help">In five sets every player comes in several colours, so all of that player’s cards stay on the map, and you pick up each of them. Cards you sold stay sold.</span>
+        <span class="help">Experimental: whether the game counts a set when the save loads, when you pick up the last card or when you sell the set hasn’t been tested on a PS5. Keep a copy of your save.</span>
+        ${left ? `<details class="more-opts"><summary>Cards left on the map</summary><ul>${left}</ul></details>` : ''}</div>
+      <div class="inputs">${!exp ? off : sets ? '<span class="note">Will be marked found. Save edits to apply it.</span> <button class="btn small" data-act="coll-sets-undo">Undo</button>'
+        : `<button class="btn small" data-act="coll-sets" ${!plan.open || !plan.toMark ? 'disabled' : ''}>${!plan.open ? 'Every set has all its players found' : !plan.toMark ? 'Nothing left to mark' : 'Pick it'}</button>`}</div></div>`;
+    const shellField = `<div class="field"><div class="name">Undo a sweep of Wyman’s shells (issue #166) ${riskTag('experimental')}
+        <span class="help">Wyman’s Classic Car Collection counts the car shells you find in a table of collectibles. A bulk edit that marked them all found makes Wyman call a car complete after one real scan, and its wrecks go.</span>
+        <span class="help">${swept.length ? `${swept.length === 1 ? '1 of the 15 shells is' : `${nf.format(swept.length)} of the 15 shells are`} marked found with the timestamp a bulk edit gave hundreds of other entries. This puts those back to not found. Shells you scanned yourself keep their own time and stay as they are.` : 'None of the 15 shells in this save carries a bulk edit’s timestamp, so there is nothing to undo.'}</span>
+        <span class="help">Experimental and not tested on a PS5: if Wyman’s texts have already moved on to the next car, he may not count these shells again, and the wrecks may not come back. Keep a copy of your save.</span></div>
+      <div class="inputs">${!swept.length ? '' : !exp ? off : rep.includes('wyman_shells') ? '<span class="note">Will be undone. Save edits to apply it.</span> <button class="btn small" data-act="coll-repair-undo" data-value="wyman_shells">Undo</button>'
+        : '<button class="btn small" data-act="coll-repair" data-value="wyman_shells">Undo the shells</button>'}</div></div>`;
+    return `<div class="group"><div class="fields">${setsField}${shellField}</div></div>`;
+  }
+  // 1.55.0 (collectibles2 HIDEOUT WATCHES, issues #116 and #138): a hideout's watch key a bulk edit marked found before
+  // the watch was picked up there, back to not found (shown in Gang hideout watches)
+  function hideoutWatchKeys(s) {
+    const C = S.comp[s.file]?.collectibles, stuck = C?.repairs?.hideoutWatches?.stuck || [];
+    if (!stuck.length) return '';
+    const exp = compExpOn(s.file), rep = draftOf(s.file).completion.collectibles?.repair || [];
+    return `<div class="field"><div class="name">Watches marked found by a bulk edit ${riskTag('experimental')}
+        <span class="help"><span>These hideouts’ luxury watches are marked found with a bulk edit’s timestamp, but you haven’t picked them up there:</span> <span data-no-i18n>${esc(stuck.map(x => x.name).join(', '))}</span>.</span>
+        <span class="help">A watch already marked found doesn’t register when you pick it up, so the hideout never counts as cleared (issues #116 and #138). This marks those watches not found again and lowers the collectibles count and DISCOVERED STYLES by as many. Then pick each watch up in the game. Experimental: not tested on a PS5 yet.</span></div>
+      <div class="inputs">${!exp ? cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.'), compExpBtn())
+        : rep.includes('hideout_watches') ? '<span class="note">Will be reset. Save edits to apply it.</span> <button class="btn small" data-act="coll-repair-undo" data-value="hideout_watches">Undo</button>'
+        : '<button class="btn small" data-act="coll-repair" data-value="hideout_watches">Reset these watches</button>'}</div></div>`;
+  }
+  function collReview(c) {
+    if (!c) return [];
+    const who = c.card_character === 'jason' ? 'Jason' : 'Lucia', rep = c.repair || [];
+    return [(c.categories || []).length && {label: 'Collectibles: ' + c.categories.join(', ') + (c.cards === 'sets_but_one' ? ' (every card but one player per set, experimental)' : ''), value: '', newValue: 'found'},
+      (c.categories || []).includes('cards') && c.card_items === 'give' && {label: `Collectible cards put in a pocket (${who})`, value: '', newValue: 'given'},
+      rep.includes('card_items') && {label: `Cards found but not in a pocket, put in a pocket (${who})`, value: '', newValue: 'given'},
+      rep.includes('wyman_shells') && {label: 'Wyman’s shells marked found by a bulk edit (experimental)', value: '', newValue: 'not found'},
+      rep.includes('hideout_watches') && {label: 'Hideout watches marked found by a bulk edit (experimental)', value: '', newValue: 'not found'}].filter(Boolean);
+  }
   function collectibleParts(s) {
     const C = S.comp[s.file], d = draftOf(s.file).completion;
     if (!C.collectibles) return '';
     const cats = (C.collectibles.categories || []).filter(c => COLL[c.key] && (c.state === 'proven' || c.state === 'experimental'));
     const chosen = new Set(d.collectibles?.categories || []);
+    const sets = d.collectibles?.cards === 'sets_but_one';
+    const full = c => c.found + (c.hideoutHeld || 0) >= c.entries;
     const rows = cats.map(c => `<div class="field"><div class="name">${esc(COLL[c.key][0])}<span class="help">${COLL[c.key][1](c)}</span></div>
-      <div class="inputs">${chosen.has(c.key) ? `<span class="note">Will be marked found. Save edits to apply it.</span> <button class="btn small" data-act="coll-undo" data-value="${c.key}">Undo</button>`
-        : `<button class="btn small" data-act="coll-add" data-value="${c.key}" ${c.found >= c.entries ? 'disabled' : ''}>${c.found >= c.entries ? 'All found' : 'Mark found'}</button>`}</div></div>`).join('');
+      <div class="inputs">${c.key === 'cards' && sets ? '<span class="note">Picked under Experiments: every card but one player per set.</span>'
+        : chosen.has(c.key) ? `<span class="note">Will be marked found. Save edits to apply it.</span> <button class="btn small" data-act="coll-undo" data-value="${c.key}">Undo</button>`
+        : `<button class="btn small" data-act="coll-add" data-value="${c.key}" ${full(c) ? 'disabled' : ''}>${full(c) ? 'All found' : 'Mark found'}</button>`}</div>
+      ${c.key === 'cards' ? cardOptions(s, c) : ''}</div>${c.key === 'cards' ? cardRepair(s, c) : ''}`).join('');
     const refused = (C.collectibles.categories || []).filter(c => c.state === 'refused' && c.key !== 'kenton').map(c => esc((c.label || c.key).charAt(0) + (c.label || c.key).slice(1).toLowerCase().replace('waink', 'WAiNK')));
     return `<div class="group"><div class="section-head"><h3>Collectibles</h3><p>Marked found the way the game records a pickup. Marking one found may stop it appearing in the world, so keep your backup until the PS5 shows it counted.</p></div>
       <div class="fields">${rows}</div>${flamingoInspection(s, cats.find(c => c.key === 'flamingos'))}${refused.length ? cp3Problem(`<span>Not possible yet, because the save doesn’t show which entries they are or how the game records them:</span> <span data-no-i18n>${refused.join(', ')}</span>.`, esc('Find them in the game: they count there as usual.')) : ''}</div>`;
@@ -15784,7 +15877,7 @@
       cp.activities2 && {label: 'Activities: ' + cp.activities2.lines.map(k => k === 'vc' ? "Hit 'n' Run VC" : k).join(', ') + (cp.activities2.courses ? ` (${cp.activities2.courses.length} shooting-range courses)` : ''), value: '', newValue: 'completed'},
       cp.hoops && {label: 'Basketball hoops: all', value: '', newValue: 'scored'},
       cp.vehicles && {label: cp.vehicles.count === 'all' ? 'Vehicle compendium: every vehicle' : 'Vehicle compendium: up to 200 base models', value: '', newValue: 'discovered'},
-      cp.collectibles && {label: 'Collectibles: ' + cp.collectibles.categories.join(', '), value: '', newValue: 'found'},
+      ...collReview(cp.collectibles),
       cp.sidemissions && {label: 'Optional tasks recorded as done (experimental)', value: '', newValue: nf.format((cp.sidemissions.tasks || []).length)},
       cp.gangs?.clear_found && {label: 'Gang operations already found, cleared (experimental)', value: '', newValue: nf.format(cp.gangs.clear_found.length)},
       cp.awards && {label: 'Profile awards: all ' + (S.trophies[s.file]?.awards?.of ?? 54), value: S.trophies[s.file]?.awards?.done ?? '', newValue: 'completed'},
@@ -16007,6 +16100,11 @@
       compExpSet(S.slot, b.checked);
       if (!b.checked && draftOf(S.slot).completion.sidemissions) { delete draftOf(S.slot).completion.sidemissions; renderPending(); renderCounts(); }
       if (!b.checked && draftOf(S.slot).completion.gangs?.clear_found) { setGangClear(S.slot, [], true); }
+      const cc = draftOf(S.slot).completion.collectibles;      // 1.55.0: the card sets and the two experimental repairs go too
+      if (!b.checked && cc && (cc.cards === 'sets_but_one' || (cc.repair || []).some(r => r !== 'card_items'))) {
+        setColl(S.slot, (cc.categories || []).filter(k => !(k === 'cards' && cc.cards === 'sets_but_one')), {sets: false, repair: (cc.repair || []).filter(r => r === 'card_items')});
+        renderPending(); renderCounts();
+      }
       S.mainKey = ''; renderMain(); $('[data-act="pick-exp"]')?.focus({preventScroll: true});   // the bar lights, and Complete everything says what it picks
       return;
     }
@@ -16376,12 +16474,21 @@
       return;
     }
     if (a === 'coll-add' || a === 'coll-undo') {
-      const s = slotOf(S.slot), d = draftOf(s.file).completion, v = b.dataset.value;
-      const cur = new Set(d.collectibles?.categories || []);
-      if (a === 'coll-add') cur.add(v); else cur.delete(v);
-      const exp = [...cur].filter(k => ['bookswaps', 'magazinestyles', 'flamingos'].includes(k));
-      if (cur.size) d.collectibles = {categories: [...cur], card_items: 'skip', watch_items: 'skip', ...(exp.length ? {experimental: exp} : {})};
-      else delete d.collectibles;
+      const s = slotOf(S.slot);
+      pickColl(s.file, b.dataset.value, a === 'coll-add');
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
+    if (a === 'coll-sets' || a === 'coll-sets-undo') {     // every card but one player per set (CARD SETS, experimental)
+      const s = slotOf(S.slot), cur = new Set(draftOf(s.file).completion.collectibles?.categories || []);
+      if (a === 'coll-sets') cur.add('cards'); else cur.delete('cards');
+      setColl(s.file, [...cur], {sets: a === 'coll-sets'});
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
+    if (a === 'coll-repair' || a === 'coll-repair-undo') {  // card items, the shell sweep undo, the hideout watch keys
+      const s = slotOf(S.slot);
+      pickRepair(s.file, b.dataset.value, a === 'coll-repair');
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
@@ -17351,6 +17458,14 @@
     if (el.dataset.wdWatch !== undefined) { S.wd.watch = el.checked; wdRender(true); $('[data-wd-watch]')?.focus(); }
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
+    if (el.dataset.cardGive !== undefined || el.dataset.cardWho !== undefined) {   // the cards' pocket option and whose (collectibles2)
+      const s = slotOf(S.slot), o = cardOpt(s.file), c = draftOf(s.file).completion.collectibles;
+      if (el.dataset.cardGive !== undefined) o.give = el.checked; else o.who = el.value === 'jason' ? 'jason' : 'lucia';
+      if (c) setColl(s.file, c.categories || []);
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      $(el.dataset.cardGive !== undefined ? '[data-card-give]' : '[data-card-who]')?.focus();
+      return;
+    }
     if (el.dataset.gcLoc !== undefined && el.type === 'checkbox') {    // one gang operation in or out (gangs.py)
       const s = slotOf(S.slot), cur = new Set(draftOf(s.file).completion.gangs?.clear_found || []);
       if (el.checked) cur.add(el.dataset.gcLoc); else cur.delete(el.dataset.gcLoc);

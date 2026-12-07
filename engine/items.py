@@ -730,6 +730,85 @@ def apply(b, choice):
     return out, log + left_log
 
 
+# ---------------------------------------------------------------- pocket rows (1.55.0, collectible cards, GitHub #121)
+POCKET = J('slotid_pocket')
+
+
+def held_items(b, wanted):
+    """The ids among wanted that any inventory of the save holds, in any list or slot: a lenient scan of the item column
+    only, so an inventory guns._view would call damaged still counts (a card held there is held)."""
+    t = fl.Save(b).text(SEC)
+    _, invs = guns._inventories(t)
+    wanted = {h & M32 for h in wanted}
+    out = set()
+    for inv in invs:
+        for L in LISTS:
+            col = (inv.get(L) or {}).get(I) if isinstance(inv, dict) else None
+            if col is None:
+                continue
+            for x in _column(col):
+                if x & M32 in wanted:
+                    out.add(x & M32)
+    return out
+
+
+class _PocketRows:
+    """New main-list rows under a character's own row at slotid_pocket, one per item, holding qty, not equipped (the shape
+    a pickup writes: consumables.py, dev_notes/cards_121.md), in the form _layout takes."""
+
+    def __init__(self, view, ids, qty):
+        self.rows = [{'list': 1, 'item': h, 'slot': POCKET, 'parent': ('old', view['root']), 'qty': qty, 'eq': False,
+                      'extra': {}} for h in ids]
+
+
+def add_pocket_rows(b, who, ids, qty=1):
+    """One pocket row per item in ids for who ('lucia' | 'jason'), as the game writes a picked-up collectible card: a
+    main-list row under the character's row at slotid_pocket, Quantities qty, EquippedFlags false, its Items entry
+    (row << 4) | 1 and a GUID of the console (_console). Appended column by column, then read back: the inventory must be
+    the old one plus exactly these rows, and every other inventory and the rest of the section as they were.
+    -> (new bytes, number of rows added). Refused: inventory_damaged, items_layout, item_limit, guid_overflow,
+    verify_failed, bad_request."""
+    if who not in NTH:
+        raise fl.FeatureError('bad_request')
+    ids = list(dict.fromkeys(h & M32 for h in ids))
+    if not ids:
+        return b, 0
+    s = fl.Save(b)
+    t = s.text(SEC)
+    top, invs = guns._inventories(t)
+    nth = NTH[who]
+    try:
+        view = guns._view(invs[nth], who)
+    except fl.FeatureError as e:
+        raise fl.FeatureError('items_layout' if str(e) == 'guns_layout' else str(e)) from e
+    if len(view['items']) + len(ids) > ITEM_MAX:
+        raise fl.FeatureError('item_limit')
+    high, used, low = _console(invs)
+    at = [low]
+
+    def next_guid():
+        while True:
+            at[0] += 1
+            if at[0] > M32:
+                raise fl.FeatureError('guid_overflow')
+            u = (high << 32) | at[0]
+            if u not in used:
+                used.add(u)
+                return _signed(u)
+    values, new_parents, new_items, _ = _layout(_PocketRows(view, ids, qty), invs[nth], next_guid)
+    t2 = _edit(t, nth, invs[nth], values, new_parents, new_items, [])
+    top2, invs2 = guns._inventories(t2)
+    if len(invs2) != len(invs) or {k: v for k, v in top2.items() if k != K_INVS} != {k: v for k, v in top.items() if k != K_INVS}:
+        raise fl.FeatureError('verify_failed')
+    for i, (a, z) in enumerate(zip(invs, invs2)):
+        if i == nth:
+            _verify(a, z, who, values, new_parents, new_items, [], None)
+        elif a != z:
+            raise fl.FeatureError('verify_failed')
+    s.set_text(SEC, t2)
+    return s.build(), len(ids)
+
+
 def _gun_name(w):
     e = ITEMS.get(w) or {}
     return e.get('t') or gamenames.text('%08x' % w) or e.get('n') or '0x%08X' % w

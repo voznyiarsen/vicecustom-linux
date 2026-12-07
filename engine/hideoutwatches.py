@@ -56,6 +56,12 @@ UNMAPPED HIDEOUTS (1.52.1; lulu1125088 on #116 with her save, obossip-pixel #138
   shown (brand_owned): whichever garment it gives is already owned, so nothing the game could give is lost, and the
   clear marks the watch taken and counted as for a mapped one. Removing watches here is still offered, unchanged.
 
+THE COLLECTIBLE KEY (1.55.0, collectibles2 HIDEOUT WATCHES): each of these hideouts' watches is also one of the 34
+luxury-watch collectibles, and once its key is marked (the old Completion 'watches' pick marked all 34) the pickup there
+never registers either. collectibles2 now leaves those 8 keys out of the watches pick until the hideout's slot is taken,
+and offers an experimental repair that puts a bulk-stamped key back to not found. Which of the two stops a pickup
+registering isn't proven (the #116 save has both a bulk-added garment and a bulk-stamped key), so a save may need both.
+
 OFFERED only when the signature matches: a hideout watch slot not taken and the watch to remove owned (worn watches
 can't be removed: take it off at a wardrobe first, 'worn').
 
