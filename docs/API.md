@@ -1710,10 +1710,24 @@ only. Stats (nummods, spendvehiclemods) are left alone. The slots and parts come
 `mod_wrong_slot`, `mod_tracker`, `mod_no_stock`, `mod_slot_locked`, `mod_no_record`, and `stale_item`, `read_only`,
 `record_shared` as for `untrack`. `read()` gives each vehicle `modEdit`, `modWhy` (`not_parked`, `no_record`, `shared`,
 `street_record`, `layout`, `no_slots`) and `mods`: `{"words": [hex], "slots": {"<slot>": {"part", "item", "locked"}}}`,
-and at the top `mods`: `{"experimental", "tested", "note", "slots": [{"slot", "hash", "label"}], "models": {"<model>":
-[{"slot", "hash", "label", "stock", "options", "nullable"}]}, "addModels": [hex]}` for the save's own cars.
-`GET /api/garage/mods?model=<hex>[,<hex>...]` gives the same slot lists for other models (static data, no save). The
-page's 3D editor (the Garage's 3D editor tab) shows them on the car from the Save Garage 3D assets.
+and at the top `mods`: `{"experimental", "tested", "note", "newNote", "slots": [{"slot", "hash", "label", "new"}],
+"models": {"<model>": [{"slot", "hash", "label", "stock", "options", "nullable", "new", "model3d"}]}, "names": {"<part
+hex>": "<the game's name>"}, "groups": {"<rim hex>": "<wheel type>"}, "addModels": [hex]}` for the save's own cars.
+`GET /api/garage/mods?model=<hex>[,<hex>...]` gives the same slot lists (with `names` and `groups`) for other models
+(static data, no save). The page's 3D editor (the Garage's 3D editor tab) shows them on the car from the Save Garage 3D
+assets.
+
+**1.55.0 slots (experimental, not tested on a PS5 yet; `new: true`).** The same `mods` takes the shop's shared rims of
+the model's wheel family (car or bike) in `rims`, and the slots `wheel_rim_size`, `plate_front_rear` (plate design),
+`plate_base` (frame), `plate_position`, the part finishes `respray_ext_bumper_f`, `respray_ext_bumper_r`,
+`respray_ext_bonnet`, `respray_ext_mirrors`, `respray_ext_trim1`, `respray_ext_roof`, `respray_ext_spoiler_body`,
+`respray_ext_bedliner`, `respray_eng_exh_tips`, `respray_int_stitching`, `respray_wheel_brake_caliper`,
+`light_tint_front`, `exhaust_vfx`, `engine` (Engine Upgrade Stage 1 to 4 of the model's engine family, only where the
+family is known), `transmission` (Levels 1 to 3) and `boost` (nitrous or KERS), each on the models whose own data or a
+game-written save has it. Written as above: the word in the record and the shop's item in a row, the shape every
+game-written save holds for these slots. Factory paint, paint finish, Pay'n'Spray paint and window tint are not offered:
+the game writes their row without a word in the record, and where it keeps the colour isn't known (garage.py MODS,
+1.55.0 SLOTS). `model3d: false` marks a slot with no 3D part of its own; `names` are display only.
 
 **Upgrades (experimental, not tested on a PS5 yet).** `upgrades` adds `turbo`, `transmission` and/or `nitrous` to a car
 parked in a garage spot whose record is in the garage form with a valid tag-1 word list, named by its record id (`key`).
@@ -1722,9 +1736,9 @@ Those three have the same inventory item and record word across every vehicle cl
 appended to the record's tag-1 word stream with updated length and CRC-32). Upgrades the record already carries are
 skipped; a mod slot that already holds a different item is refused with `slot_in_use`.
 
-**Not supported yet** (`not_supported_yet`): engine stages, brakes, suspension, armour, KERS and other unmapped mods
-(engine hashes differ between car models and bikes, so those still need one-purchase-at-a-time PS5 captures), upgrades
-inside an `add` entry, and a `trunk` other than the model's own size (`read()` gives `trunk` per model; `null` when no
+**Not supported yet** (`not_supported_yet`): as `upgrades`, engine stages, brakes, suspension, armour, KERS and other
+mods (engine stages, transmission levels and KERS are `mods` slots since 1.55.0, experimental), upgrades inside an
+`add` entry, and a `trunk` other than the model's own size (`read()` gives `trunk` per model; `null` when no
 game-written row shows it).
 
 **Idempotent.** A property the save owns, an edition car it has, a car named without `spot` whose model it has, and a spot
