@@ -5968,5 +5968,9 @@
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "El juego no tiene un artículo de armario para esta prenda, así que no se puede añadir al armario ni la da la historia. Solo viene con {0}. Llévala en un atuendo: pruébala en el editor de atuendos o lleva el look completo desde Atuendos guardados.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "El juego no tiene un artículo de armario para esta prenda, así que no se puede añadir al armario ni la da la historia. Llévala en un atuendo: pruébala en el editor de atuendos.",
 "Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage no añade esta prenda al armario. Llévala en un atuendo: pruébala en el editor de atuendos.",
-"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage no tiene una versión armada de ese vehículo: sus datos del juego no tienen piezas de armas que añadir."
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage no tiene una versión armada de ese vehículo: sus datos del juego no tienen piezas de armas que añadir.",
+"Armed (experimental)": "Armado (experimental)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "Armado: la versión del juego con sus armas montadas (las cápsulas de cañón y de cohetes en el Buzzard). Aún no se ha probado en una PS5. Las armas del vehículo se eligen en la rueda de armas.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "Las armas del vehículo se eligen en la rueda de armas: mantén pulsado el botón de la rueda de armas dentro del vehículo.",
+"Will be armed": "Irá armado"
 }

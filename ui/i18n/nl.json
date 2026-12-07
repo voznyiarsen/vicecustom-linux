@@ -5968,5 +5968,9 @@
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "De game heeft geen garderobe-item voor dit kledingstuk, dus het kan niet in de garderobe en het verhaal geeft het ook niet. Het komt alleen met {0}. Draag het in een outfit: pas het aan in de outfit-editor, of draag de hele look via Opgeslagen outfits.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "De game heeft geen garderobe-item voor dit kledingstuk, dus het kan niet in de garderobe en het verhaal geeft het ook niet. Draag het in een outfit: pas het aan in de outfit-editor.",
 "Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage zet dit kledingstuk niet in de garderobe. Draag het in een outfit: pas het aan in de outfit-editor.",
-"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage heeft geen bewapende versie van dat voertuig: de gamegegevens hebben geen wapenonderdelen om toe te voegen."
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage heeft geen bewapende versie van dat voertuig: de gamegegevens hebben geen wapenonderdelen om toe te voegen.",
+"Armed (experimental)": "Bewapend (experimenteel)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "Bewapend: de versie uit de game met de wapens erop (kanon- en raketpods op de Buzzard). Nog niet getest op een PS5. Voertuigwapens kies je in het wapenwiel.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "Voertuigwapens kies je in het wapenwiel: houd in het voertuig de knop voor het wapenwiel ingedrukt.",
+"Will be armed": "Wordt bewapend"
 }

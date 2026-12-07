@@ -7,10 +7,13 @@ build a call wrote for it (its configuration 1) has none of them; the P-996 LAZE
 here: the generated table (its builds against the game's data when the development machine has it, the shape of
 every build otherwise); an add with "armed": true on a call (its record, log, read-back, the same add again) and its
 refusals; "untrack" on the armed Buzzard, which takes the military tracker out and keeps the weapon mounts; the
-catalogue's 'armed'."""
+catalogue's 'armed'; the Garage page's Armed option on a call (ui/app.js: the box, its notes, the draft, the edit and the
+card's flag) and its text in every language."""
+import json
 import os
 from pathlib import Path
 import struct
+import shutil
 import subprocess
 import sys
 import unittest
@@ -122,6 +125,95 @@ class Armed(Synthetic):
                          {'config': 8, 'weapons': [fl.hexid(w) for w in garm.ARMED[BUZZARD]['weapons']]})
         self.assertIsNone(cat[fl.hexid(LAZER)]['armed'])
         self.assertIsNone(cat[fl.hexid(BANSHEE)]['armed'])
+
+
+UI_SCRIPT = r"""
+const assert = require('node:assert/strict');
+const js = require('node:fs').readFileSync(process.argv[1], 'utf8');
+const take = (a, b) => { const i = js.indexOf(a), j = js.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return js.slice(i, j); };
+const S = {drafts: {}, garage: {}};
+const draftOf = file => (S.drafts[file] ||= {});
+const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const T = x => x;
+const models = [{model: 'c1e908d2', label: 'Banshee', slotCar: true},
+                {model: '2f03547b', label: 'Buzzard Attack Chopper', callable: true, armed: {config: 8, weapons: ['d0675fd2']}},
+                {model: 'b39b0ae6', label: 'P-996 LAZER', callable: true, armed: null}];
+const gaIndex = () => ({models, byId: new Map(models.map(m => [m.model, m]))});
+const geModsOk = x => x && Object.keys(x).length ? x : null, gaSirenOk = () => null, gaParsePlate = () => ({error: true}), gaPlateText = x => x;
+eval(take('  const gaDraft =', '  // a plate as read()') + take('  const gaPlateNorm', "  // the save's data, indexed once")
+     + take('  const gaCallOk', '  // the cars picked to add') + `
+  const X = gaIndex();
+  // the draft keeps it: an edit with armed comes back with armed, and the edit sends it
+  const edit = {experimental: true, add: [{model: '2f03547b', spot: '00000040:0', record: 'donor', slotModel: 'c1e908d2', armed: true}]};
+  const d = {};
+  gaMerge(d, edit, true);
+  const g = d.garage, a = Object.values(g.add)[0];
+  assert.equal(a.armed, true);
+  assert.deepEqual(gaEdit(g), edit);
+  assert.equal(gaCount(g), 1);                                   // one car to add, armed or not
+  assert.notEqual(gaSig(gaEdit(g)), gaSig({...edit, add: [{...edit.add[0], armed: undefined}]}));
+  // without the call (or without experimental) there is no armed
+  const d2 = {};
+  gaMerge(d2, {add: edit.add});
+  assert.equal(gaEdit(d2.garage).add[0].armed, undefined);
+  assert.equal(gaEdit({add: {k: {...a, slotModel: undefined}}}).add[0].armed, undefined);
+  // the engine takes no mods with armed: the edit leaves them out
+  assert.equal(gaEdit({add: {k: {...a, mods: {aaaaaaaa: 'bbbbbbbb'}}}}).add[0].mods, undefined);
+  assert.deepEqual(gaEdit({add: {k: {...a, armed: undefined, mods: {aaaaaaaa: 'bbbbbbbb'}}}}).add[0].mods, {aaaaaaaa: 'bbbbbbbb'});
+  // the box: only on a call of a model with an armed build (the Buzzard, not the LAZER)
+  const buz = {uid: 7, model: '2f03547b'};
+  assert.ok(!gaCallSelect(X, 's:x', buz).includes('data-ga-armed'));             // not called yet
+  const on = gaCallSelect(X, 's:x', {...buz, slotModel: 'c1e908d2'});
+  assert.ok(on.includes('data-ga-armed="s:x"') && on.includes('Armed (experimental)') && !on.includes('ga-armed-note-7" checked'));
+  assert.ok(gaCallSelect(X, 's:x', {...buz, slotModel: 'c1e908d2', armed: true}).includes('id="ga-armed-7" data-ga-armed="s:x" aria-describedby="ga-armed-note-7" checked'));
+  const lazer = {uid: 8, model: 'b39b0ae6', slotModel: 'c1e908d2'};
+  assert.ok(!gaCallSelect(X, 's:y', lazer).includes('data-ga-armed'));
+  assert.ok(gaArmedOk(X, {...buz, slotModel: 'c1e908d2'}) && !gaArmedOk(X, buz) && !gaArmedOk(X, lazer));
+  // the notes: the armed note (experimental, not tested on a PS5) on the Buzzard, the weapon wheel on every call
+  const nb = gaCallNotes(X, {...buz, slotModel: 'c1e908d2'}), nl = gaCallNotes(X, lazer);
+  assert.ok(nb.includes('id="ga-armed-note-7"') && nb.includes(esc(GA_ARMED_NOTE)) && nb.includes(esc(GA_WHEEL_NOTE)));
+  assert.ok(!nl.includes(esc(GA_ARMED_NOTE)) && nl.includes(esc(GA_WHEEL_NOTE)) && nl.includes(esc(GA_CALL_NOTE)));
+  assert.ok(/Not tested on a PS5 yet/.test(GA_ARMED_NOTE) && /hold the weapon wheel button/.test(GA_WHEEL_NOTE));
+  // the card of a call to add says what it comes under, and that it comes armed
+  const card = gaPickCallFlags(X, {...buz, slotModel: 'c1e908d2', armed: true});
+  assert.ok(card.includes('>Called as Banshee<') && card.includes('>Will be armed<'));
+  assert.ok(!gaPickCallFlags(X, {...buz, slotModel: 'c1e908d2'}).includes('Will be armed'));
+  assert.equal(gaPickCallFlags(X, buz), '');
+`);
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
+class Page(unittest.TestCase):
+    EN = ['Armed (experimental)', 'Will be armed',
+          'Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. '
+          'Pick vehicle weapons on the weapon wheel.',
+          'Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.']
+
+    def test_armed_option(self):
+        r = subprocess.run(['node', '-e', UI_SCRIPT, str(ROOT / 'ui' / 'app.js')], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_change_review_and_tidy(self):
+        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
+        self.assertIn("d.gaArmed !== undefined", app)                 # the box's change handler
+        self.assertIn("el.dataset.gaArmed !== undefined", app)       # routed to onGarage
+        self.assertIn("${a.armed ? ', armed' : ''} (experimental)", app)   # the review line
+        self.assertIn("if (a.armed && !byId.get(a.model)?.armed) delete a.armed;", app)
+        self.assertIn("delete a.slotModel; delete a.armed;", app)      # Experimental off
+
+    def test_text_translated(self):
+        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
+        for s in self.EN:
+            self.assertIn(s, app)
+            self.assertNotIn('—', s)
+        files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
+        self.assertEqual(len(files), 12)
+        for f in files:
+            d = json.loads(f.read_text(encoding='utf-8'))
+            for s in self.EN:
+                self.assertTrue(d.get(s), (f.name, s))
+                self.assertNotIn('—', d[s])
 
 
 del Synthetic       # its own tests run in test_garage_aircraft_call

@@ -5968,5 +5968,9 @@
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "В игре нет предмета гардероба для этой вещи, поэтому её нельзя добавить в гардероб, и сюжет её не выдаёт. Она есть только в: {0}. Носите её в наряде: примерьте в редакторе нарядов или наденьте весь образ из «Сохранённых нарядов».",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "В игре нет предмета гардероба для этой вещи, поэтому её нельзя добавить в гардероб, и сюжет её не выдаёт. Носите её в наряде: примерьте в редакторе нарядов.",
 "Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage не добавляет эту вещь в гардероб. Носите её в наряде: примерьте в редакторе нарядов.",
-"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "В Save Garage нет вооружённой версии этого транспорта: в его игровых данных нет деталей оружия, которые можно добавить."
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "В Save Garage нет вооружённой версии этого транспорта: в его игровых данных нет деталей оружия, которые можно добавить.",
+"Armed (experimental)": "С вооружением (экспериментально)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "С вооружением: версия из игры с установленным оружием (пушечные и ракетные блоки на Buzzard). Ещё не проверено на PS5. Оружие транспорта выбирается в колесе оружия.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "Оружие транспорта выбирается в колесе оружия: находясь в транспорте, удерживайте кнопку колеса оружия.",
+"Will be armed": "Будет с вооружением"
 }

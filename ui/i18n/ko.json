@@ -5968,5 +5968,9 @@
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "게임에 이 아이템의 옷장 아이템이 없어서 옷장에 추가할 수 없고 스토리로도 얻을 수 없습니다. {0}에만 들어 있습니다. 의상으로 입으세요. 의상 편집기에서 입어 보거나 저장된 의상에서 전체 룩을 입을 수 있습니다.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "게임에 이 아이템의 옷장 아이템이 없어서 옷장에 추가할 수 없고 스토리로도 얻을 수 없습니다. 의상으로 입으세요. 의상 편집기에서 입어 볼 수 있습니다.",
 "Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage는 이 아이템을 옷장에 추가하지 않습니다. 의상으로 입으세요. 의상 편집기에서 입어 볼 수 있습니다.",
-"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage에는 그 차량의 무장 빌드가 없습니다. 게임 데이터에 추가할 무기 부품이 없습니다."
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage에는 그 차량의 무장 빌드가 없습니다. 게임 데이터에 추가할 무기 부품이 없습니다.",
+"Armed (experimental)": "무장(실험적)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "무장: 무기가 장착된 게임 속 버전입니다(Buzzard는 기관포 포드와 로켓 포드). 아직 PS5에서 테스트되지 않았습니다. 차량 무기는 무기 휠에서 고릅니다.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "차량 무기는 무기 휠에서 고릅니다. 차량에 탄 상태에서 무기 휠 버튼을 길게 누르세요.",
+"Will be armed": "무장 예정"
 }

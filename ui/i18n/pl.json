@@ -5968,5 +5968,9 @@
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "Gra nie ma przedmiotu garderoby dla tego elementu, więc nie da się go dodać do garderoby i fabuła go nie daje. Występuje tylko w: {0}. Noś go w stroju: przymierz go w edytorze strojów albo załóż cały wygląd z Zapisanych strojów.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "Gra nie ma przedmiotu garderoby dla tego elementu, więc nie da się go dodać do garderoby i fabuła go nie daje. Noś go w stroju: przymierz go w edytorze strojów.",
 "Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage nie dodaje tego elementu do garderoby. Noś go w stroju: przymierz go w edytorze strojów.",
-"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage nie ma uzbrojonej wersji tego pojazdu: jego dane w grze nie mają części uzbrojenia do dodania."
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage nie ma uzbrojonej wersji tego pojazdu: jego dane w grze nie mają części uzbrojenia do dodania.",
+"Armed (experimental)": "Uzbrojony (eksperymentalne)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "Uzbrojony: wersja z gry z zamontowaną bronią (zasobniki z działkiem i rakietami na Buzzardzie). Jeszcze nie testowane na PS5. Broń pojazdu wybiera się na kole broni.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "Broń pojazdu wybiera się na kole broni: w pojeździe przytrzymaj przycisk koła broni.",
+"Will be armed": "Będzie uzbrojony"
 }

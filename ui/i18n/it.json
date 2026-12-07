@@ -5968,5 +5968,9 @@
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "Il gioco non ha un articolo del guardaroba per questo capo, quindi non si può aggiungere al guardaroba e la storia non lo dà. Arriva solo con {0}. Indossalo in un outfit: provalo nell’editor degli outfit, oppure indossa il look completo da Outfit salvati.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "Il gioco non ha un articolo del guardaroba per questo capo, quindi non si può aggiungere al guardaroba e la storia non lo dà. Indossalo in un outfit: provalo nell’editor degli outfit.",
 "Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "Save Garage non aggiunge questo capo al guardaroba. Indossalo in un outfit: provalo nell’editor degli outfit.",
-"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage non ha una versione armata di quel veicolo: i suoi dati di gioco non hanno parti d’arma da aggiungere."
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "Save Garage non ha una versione armata di quel veicolo: i suoi dati di gioco non hanno parti d’arma da aggiungere.",
+"Armed (experimental)": "Armato (sperimentale)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "Armato: la versione del gioco con le armi montate (i pod del cannone e dei razzi sul Buzzard). Non ancora provato su una PS5. Le armi del veicolo si scelgono nella ruota delle armi.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "Le armi del veicolo si scelgono nella ruota delle armi: tieni premuto il tasto della ruota delle armi mentre sei nel veicolo.",
+"Will be armed": "Sarà armato"
 }

@@ -5968,5 +5968,9 @@
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. It only comes with {0}. Wear it in an outfit: try it on in the Outfit editor, or wear the whole look from Saved outfits.": "O jogo não tem um item de guarda-roupa para esta peça, então ela não pode ser adicionada ao guarda-roupa nem é dada pela história. Ela só vem com {0}. Use num traje: experimente no editor de trajes ou use o visual completo em Trajes salvos.",
 "The game has no wardrobe item for this piece, so it can’t be added to the wardrobe or given by the story. Wear it in an outfit: try it on in the Outfit editor.": "O jogo não tem um item de guarda-roupa para esta peça, então ela não pode ser adicionada ao guarda-roupa nem é dada pela história. Use num traje: experimente no editor de trajes.",
 "Save Garage doesn’t add this piece to the wardrobe. Wear it in an outfit: try it on in the Outfit editor.": "O Save Garage não adiciona esta peça ao guarda-roupa. Use num traje: experimente no editor de trajes.",
-"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "O Save Garage não tem uma versão armada desse veículo: os dados do jogo não têm peças de armas para adicionar."
+"Save Garage has no armed build of that vehicle: its game data has no weapon parts to add.": "O Save Garage não tem uma versão armada desse veículo: os dados do jogo não têm peças de armas para adicionar.",
+"Armed (experimental)": "Armado (experimental)",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "Armado: a versão do jogo com as armas instaladas (os casulos de metralhadora e de foguetes no Buzzard). Ainda não testado em um PS5. As armas do veículo são escolhidas na roda de armas.",
+"Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "As armas do veículo são escolhidas na roda de armas: segure o botão da roda de armas enquanto estiver no veículo.",
+"Will be armed": "Virá armado"
 }
