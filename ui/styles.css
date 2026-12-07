@@ -3285,6 +3285,28 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .ge-chip[aria-checked="true"] { color: var(--sg-text-1); border-color: var(--sg-text-accent); box-shadow: var(--sg-elev-1); }
 .ge-chip:disabled { opacity: .5; cursor: default; }
 .ge-open { white-space: nowrap; }
+/* 1.55.0: Parts from other cars (experimental): a grade on every part (Fits, May not show, Can't be fitted) in words and
+   colour, a short reason under it, and a Fit button per part */
+.ge-ps .risk { justify-self: start; }
+.ge-ps-warn { margin: 0; }
+.ge-ps-legend { display: grid; gap: .3rem; margin: 0; }
+.ge-ps-legend > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .5rem; align-items: start; }
+.ge-ps-legend dt, .ge-ps-legend dd { margin: 0; font-size: var(--sg-text-label); color: var(--sg-text-3); line-height: 1.4; }
+.ge-ps-g.is-fits { color: var(--sg-sign-green-text); border-color: color-mix(in srgb, var(--sg-sign-green-text) 45%, transparent); }
+.ge-ps-g.is-mayNotShow { color: var(--sg-sign-yellow-text); border-color: color-mix(in srgb, var(--sg-sign-yellow-text) 45%, transparent); }
+.ge-ps-g.is-unsupported { color: var(--sg-sign-red-text); border-color: color-mix(in srgb, var(--sg-sign-red-text) 45%, transparent); }
+.ge-ps-donor { display: grid; gap: .25rem; font-size: var(--sg-text-small); font-weight: 650; color: var(--sg-text-2); }
+.ge-ps-donor select { width: 100%; min-width: 0; }
+.ge-ps-slot, .ge-ps-now { display: grid; gap: .35rem; }
+.ge-ps-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.ge-ps-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.ge-ps-part { padding: .3rem .3rem .3rem .55rem; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-1); background: var(--sg-surface-1); }
+.ge-ps-part.is-on { border-color: color-mix(in srgb, var(--sg-sun-gold) 55%, transparent); }
+.ge-ps-nm { font-weight: 650; color: var(--sg-text-1); overflow-wrap: anywhere; }
+.ge-ps-why { order: 9; flex: 1 1 100%; font-size: var(--sg-text-label); color: var(--sg-text-3); line-height: 1.4; }
+.ge-ps-part .btn { margin-inline-start: auto; }
+.ge-ps-no summary { cursor: pointer; font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.ge-ps-no .ge-ps-list { margin-top: .35rem; }
 @media (max-width: 960px) { .ge-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 420px) {
   .ge-shop { padding: var(--sg-space-3); }
