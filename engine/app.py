@@ -3668,6 +3668,36 @@ def transfer_path_note(line):
     return None
 
 
+def data_address_note(line):
+    """The transfer tool's lines for the data address a console-info answer gives the PS5, and for its data connections,
+    as Show details lines (issue #158): which kind of address (IPv4, link-local or global IPv6, never the address
+    itself), why, which one a data connection reached, and when none came after an answer. On 14.40 a send-back takes a
+    second answer and a second data connection for the files, so a report that stops there shows what that answer said.
+    None for any other line."""
+    low = line.lower()
+    m = re.match(r'\[compat\] console info advertises data address (ipv6 link-local|ipv6|ipv4) \S+ port (\d+)$', low)
+    if m:
+        kind = {'ipv6 link-local': 'link-local IPv6', 'ipv6': 'global IPv6', 'ipv4': 'IPv4'}[m[1]]
+        return 'The answer points the PS5 at this computer\'s %s address, port %s.' % (kind, m[2])
+    m = re.match(r"\[compat\] advertising the ipv6 data address the ps5's last data connection reached \(([\w-]+)\)", low)
+    if m:
+        return 'The PS5 gets the same %s IPv6 address its last data connection reached.' % m[1]
+    m = re.match(r'\[compat\] advertising a global ipv6 data address \((.*)\)$', low)
+    if m:
+        why = m[1].replace('the console', 'the PS5')
+        if why == 'dt_advertise=global':
+            why = 'Send over global IPv6 is on'
+        return 'The PS5 gets this computer\'s global IPv6 address (%s).' % why
+    if low.startswith('[compat] wanted a global ipv6 data address but found none'):
+        return 'This computer has no global IPv6 address, so the PS5 gets its link-local one.'
+    m = re.match(r"\[compat\] the data connection reached this pc's ([\w-]+) ipv6 address", low)
+    if m:
+        return 'The data connection reached this computer\'s %s IPv6 address.' % m[1]
+    if low.startswith('[compat] no data connection '):
+        return 'No data connection ' + line[len('[compat] no data connection '):].replace(' PC', ' computer') + '.'
+    return None
+
+
 def registry_note(line):
     """The transfer tool's line for an account registry value the PS5 asked for (0xB5) as a Show details line, without
     the PS5 user's ID: the key, its type and whether it went from the download or empty (issue #43). None for others."""
@@ -3916,7 +3946,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
             log('The PS5 searched for Save Garage.')
         if 'srch' in low or not line:
             continue
-        note = transfer_path_note(line)
+        note = transfer_path_note(line) or data_address_note(line)
         if note:
             log(note)
         if '[data] connection from' in low or '[tcp] connection from' in low:
