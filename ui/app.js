@@ -39,7 +39,7 @@
   const TASKS = [
     ['money', 'Money', 'Bank, Family Savings, cash, the bed stash and BuckMe deposits.', 'cash', 'money', '', ['money']],
     ['clothes', 'Clothes and outfits', 'Unlock clothing, saved and story outfits, the outfit editor, hair and tattoos.', 'shirt', 'wardrobe', 'clothing', ['wardrobe']],
-    ['guns', 'Guns and ammo', 'Fill ammo, add guns, legendary weapons, finishes and parts.', 'gun', 'ammo', '', ['ammo']],
+    ['guns', 'Guns and ammo', 'Fill ammo, add guns, standout weapons, finishes and parts.', 'gun', 'ammo', '', ['ammo']],
     ['cars', 'Cars and garages', 'Add, remove and customise cars, plates, police cars and garages.', 'car', 'garage', '', ['garage']],
     ['complete', '100% and trophies', 'The 100% checklist, collectibles, medals, missed events and trophies.', 'checklist', 'completion', '', ['completion', 'trophies']],
     ['people', 'Lucia and Jason', 'Skill levels, health, armour, criminal profile, relationship and the map.', 'world', 'world', '', ['world']],
@@ -211,6 +211,7 @@
     save_inventory_ok: 'This character’s inventory already keeps the game’s rules, so there is nothing to fix.',
     save_item_limit: 'There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to 5,328 slots, the most a save has been tested with on a PS5. Pick fewer.',
     save_not_offered: 'That item can’t be added to this character. Reload the page and try again.',
+    save_standout_character: 'This save doesn’t say which character it was made as, so standout weapons can’t be added to it. Try a save the game wrote itself.',
     save_weapons_lost: 'Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.',
     save_items_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so no items are added.',
     save_garment_worn: 'A luxury watch to remove is being worn. Take it off at a wardrobe in the game, save, and try again.',
@@ -3038,7 +3039,8 @@
   const armoryCount = g => ARMORY.filter(k => k !== 'named' && armoryOn(g, k)).length;
   // legendary weapons (reward and ex-con kits, guns.py): {legendary: {lucia?: [kit ids], jason?: [...]}}, not guns themselves
   const legendaryCount = g => ['lucia', 'jason'].reduce((n, w) => n + (Array.isArray(g?.legendary?.[w]) ? g.legendary[w].length : 0), 0);
-  const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g) + legendaryCount(g);
+  const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g) + legendaryCount(g)
+    + (Array.isArray(g?.standout) ? g.standout.length : 0);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
                          + shCount(d.storyHair) + ttCount(d.tattoos) + fiCount(d.fixInventory)
@@ -3051,6 +3053,7 @@
     for (const w of ['lucia', 'jason']) if (Array.isArray(g?.[w]) && g[w].length) out[w] = [...g[w]].sort();
     for (const k of ['experimental', 'copy', 'legendary']) { const sub = mapListKey(g?.[k]); if (Object.keys(sub).length) out[k] = sub; }
     for (const k of ARMORY) if (armoryOn(g, k)) out[k] = g[k];
+    if (Array.isArray(g?.standout) && g.standout.length) out.standout = [...g.standout].sort();
     return stable(out);
   };
   const itemsKey = it => (it?.add || []).map(p => wdKey(p.owner, p.item, p.gun)).sort().join(',');
@@ -3636,6 +3639,7 @@
         <p class="note">The Kozlov KVGA-12, Hillinger Heathen, Girardi ES18, Scorpio Akulus, Goodwin Comshot 12, Fairview FF-50 and Shrewsbury SMS-01 now come with the gun shop’s standard kit and parts, as the game sells them. Earlier versions gave them only a finish. Not confirmed on a PS5 yet: in a test, a Kozlov KVGA-12 added for Lucia wasn’t found in her car’s trunk.</p>
         <div class="fields">${expRows}</div></div></details>`;
     const armory = armorySection(G, picks);
+    const standout = standoutSection(G, picks);
     const legendary = legendarySection(G, picks);
     // guns an earlier version added with only a finish (guns.py finishOnly): they didn't show up in the game on a PS5,
     // and nothing here changes a gun a character has, so say which ones and what to do
@@ -3651,24 +3655,81 @@
         'Nothing to do here for now. To get one, buy it or pick it up in the game. A later version of Save Garage may add them.')}
       <ul class="weapons">${no.map(g => gunTile(g)).join('')}</ul></div></details>` : '';
     const adds = expOn ? `<div class="fields">${rows}</div>${copySection}${expSection}` : '';
-    return head + expBar + `${finishOnly}${adds}${legendary}${armory}${expOn ? left : ''}</div>`;
+    return head + expBar + `${finishOnly}${adds}${expOn ? standout + legendary : ''}${armory}${expOn ? left : ''}</div>`;
   }
 
-  // ---- legendary weapons: the reward and ex-con finishes (Little Friend W-10, Cursed Knife, ...) under a gun the
-  // character has, or with the gun when it has none (guns.py legendary); experimental
+  // ---- standout weapons (1.53.1, guns.py STANDOUT WEAPONS; vyriith, #156): the reward and ex-con finishes (Lyle's
+  // H&L .38, the Little Friend W-10, ...) written the way picking one up in the world writes it, for both characters at
+  // once: {standout: [kit ids]}. Behind the Guns tab's Experimental switch. Replaces 1.52.0's per-character Legendary
+  // weapons list, withdrawn because the game wanted the pickup's award as well (the engine's legendary key stays).
+  const standoutPicks = g => Array.isArray(g?.standout) ? g.standout : [];
+  const standoutItem = (g, on) => {
+    const w = weaponArt(g.name, g.gunLabel);
+    return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-standout="${esc(g.id)}" ${on ? 'checked' : ''}>
+    <span class="pic${w ? '' : ' is-fallback'}">${weaponPic(g.name, g.gunLabel)}</span><span class="nm">${esc(g.label)}</span><span class="kind">${esc(g.gunLabel || '')}</span></label></li>`;
+  };
+  const standoutSum = (n) => n ? (n === 1 ? '1 standout weapon picked.' : `${nf.format(n)} standout weapons picked.`) : 'None picked yet.';
+  function standoutSection(G, picks) {
+    const SO = G?.standout;
+    if (!SO) return '';
+    const ready = (SO.weapons || []).filter(g => g.state === 'ready');
+    const needs = (SO.weapons || []).filter(g => g.state === 'needs_gun'), odd = (SO.weapons || []).filter(g => g.state === 'layout');
+    const picked = new Set(standoutPicks(picks).filter(id => ready.some(g => g.id === id)));
+    let body;
+    if (SO.problem === 'standout_character') body = mg3Problem('guns-standout', esc(ERR.save_standout_character), '');   // TODO(pb-): shared problem card
+    else if (SO.problem) body = mg3Problem('guns-standout', esc(ERR['save_' + SO.problem] || ERR.save_layout_changed), '');
+    else {
+      const help = ready.length ? `${ready.length === 1 ? '1 standout weapon can be added.' : `${nf.format(ready.length)} standout weapons can be added.`}${SO.owned ? ` ${nf.format(SO.owned)} already found.` : ''}`
+        : SO.owned ? 'Lucia and Jason already have every standout weapon that can be added here.' : 'No standout weapons can be added to this save.';
+      const ctl = ready.length ? `${mg3Grouped(ready, g => g.name, g => standoutItem(g, picked.has(g.id)), 'weapons guns', 'mg3-gs')}
+        <p class="note" data-standout-sum>${esc(standoutSum(picked.size))}</p>
+        <div class="row"><button class="btn small" data-act="standout-all" ${picked.size === ready.length ? 'disabled' : ''}>Pick all</button>
+          <button class="btn small quiet" data-act="standout-none" ${picked.size ? '' : 'disabled'}>Clear</button></div>` : '';
+      const left = (needs.length ? mg3Problem('guns-standout-gun', `<span>These need their gun first, for Lucia, Jason or both:</span>
+          <span class="mg3-names" data-no-i18n>${esc(needs.map(g => `${g.label} (${g.gunLabel})`).join(', '))}</span>`,
+          'Buy the gun in the game, or add it under Add guns and save. Then they can be picked here.') : '')
+        + (odd.length ? mg3Problem('guns-standout-odd', `<span>These can’t be added, because the gun they go under isn’t laid out the way the game writes it:</span>
+          <span class="mg3-names" data-no-i18n>${esc(odd.map(g => g.label).join(', '))}</span>`, 'Nothing to do here: pick them up in the game.') : '');
+      body = `<p class="help">${help}</p>${ctl}${left}`;
+    }
+    return `<details class="plat-more guns-exp" data-keep="standout" ${S.keep.standout || picked.size ? 'open' : ''}><summary><span class="pm-text"><span>Standout weapons</span>${riskTag('experimental')}</span></summary>
+        <div class="plat-more-body"><p class="note">Each one is added the way picking it up in the world does.</p>
+        <p class="note">Lucia and Jason both get it, under its gun. The character this save was made as has it in use in place of the finish they had on that gun. The game’s record of the pickup is written too, and the weapon is marked as discovered. Finishes you already have are never removed. Not tested on a PS5 yet.</p>
+        <p class="help">Thanks to vyriith for the saves from just before and just after picking up Lyle’s H&amp;L .38, which showed how the game writes it.</p>
+        ${body}</div></details>`;
+  }
+  function setStandout(d, ids) {
+    if (ids.length) d.guns.standout = [...new Set(ids)]; else delete d.guns.standout;
+  }
+  function onStandout(el) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    const d = draftOf(s.file), cur = new Set(standoutPicks(d.guns));
+    if (el.checked) cur.add(el.dataset.standout); else cur.delete(el.dataset.standout);
+    setStandout(d, [...cur]);
+    el.closest('li')?.classList.toggle('on', el.checked);
+    const ready = (S.detail[s.file]?.guns?.standout?.weapons || []).filter(g => g.state === 'ready');
+    const n = [...cur].filter(id => ready.some(g => g.id === id)).length;
+    const sum = $('[data-standout-sum]');
+    if (sum) sum.textContent = standoutSum(n);
+    const all = $('[data-act="standout-all"]'), none = $('[data-act="standout-none"]');
+    if (all) all.disabled = n === ready.length;
+    if (none) none.disabled = !n;
+    renderPending(); renderCounts();
+  }
+
+  // ---- legendary weapons (guns.py LEGENDARY WEAPONS EQUIPPED): the reward and ex-con finishes (Little Friend W-10,
+  // Cursed Knife, ...) for one character, under a gun it has or with the gun, put in use in place of the finish it had on
+  // that gun. Back in 1.53.1 after vyriith's PS5 test (written equipped, they showed up). Behind the Experimental switch.
   const legendaryItem = (who, g, on) => {
     const w = weaponArt(g.name, g.gunLabel);
-    const notes = [g.gunLabel, g.withGun ? T('with the gun') : '', g.edition ? T('edition') : '', g.gameWritten ? '' : T('not seen in a game save')].filter(Boolean).join(', ');
+    const notes = [g.gunLabel, g.ps5Tested ? T('tested on a PS5') : '', g.withGun ? T('with the gun') : '', g.edition ? T('edition') : '', g.gameWritten || g.ps5Tested ? '' : T('not seen in a game save')].filter(Boolean).join(', ');
     return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-gun="${who}" data-gun-mode="legendary" data-id="${esc(g.id)}" ${on ? 'checked' : ''}>
     <span class="pic${w ? '' : ' is-fallback'}">${weaponPic(g.name, g.gunLabel)}</span><span class="nm">${esc(g.label)}</span><span class="kind">${esc(notes)}</span></label></li>`;
   };
   function legendarySection(G, picks) {
     const ch = (G?.characters || []).filter(c => !c.problem);
-    if (!ch.length) return '';
-    // withdrawn in 1.52.0 (guns.py LEGENDARY_WORKING): on a PS5 a Little Friend W-10 added this way didn't show up
-    if (G.legendaryWorking === false) return `<details class="plat-more guns-exp" data-keep="legendary" ${S.keep.legendary ? 'open' : ''}><summary><span class="pm-text"><span>Legendary weapons</span>${riskTag('notWorking')}</span></summary>
-        <div class="plat-more-body">${mg3Problem('guns-legendary', 'Not offered for now. In a PS5 test, a Little Friend W-10 added this way didn’t show up in the game, so the game needs something more that isn’t known yet.',
-          'Nothing to do here for now: find them in the game. Legendary weapons you found yourself are never changed or removed.')}</div></details>`;   // TODO(pb-): shared problem card
+    if (!ch.length || G.legendaryWorking === false) return '';
     const rows = ch.map(c => {
       const list = c.legendary || [], have = (c.legendaryOwned || []).length;
       const picked = new Set(gunModeList(picks, 'legendary', c.key));
@@ -3684,8 +3745,9 @@
     }).join('');
     const n = ['lucia', 'jason'].reduce((m, w) => m + gunModeList(picks, 'legendary', w).length, 0);
     return `<details class="plat-more guns-exp" data-keep="legendary" ${S.keep.legendary || n ? 'open' : ''}><summary><span class="pm-text"><span>Legendary weapons</span>${riskTag('experimental')}</span></summary>
-        <div class="plat-more-body"><p class="note">The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-10 and the Cursed Knife. Each goes under its gun as one more finish, the way a save holds one you found, and the finish in use stays as it is. A character without the gun gets the gun too. Finishes you already have are never changed or removed. Not tested on a PS5 yet.</p>
-        <p class="note">Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.</p>
+        <div class="plat-more-body"><p class="note">The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-10 and the Cursed Knife, for one character at a time. Each goes under its gun and is put in use in place of the finish that character had on that gun. A character without the gun gets the gun too. Finishes you already have are never removed.</p>
+        <p class="note">Marked tested on a PS5: it showed up in the game after Save Garage added it. The others aren’t tested on a PS5 yet. Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.</p>
+        <p class="help">Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.</p>
         <div class="fields">${rows}</div></div></details>`;
   }
 
@@ -13645,7 +13707,8 @@
     ['Missing ammo', [W_EDIT, 'Guns and ammo'], 'ammo types not listed', {tab: 'ammo', find: 'Missing ammo'}],
     ['Copy guns between Lucia and Jason', [W_EDIT, 'Guns and ammo'], 'share weapons copy experimental trunk', {tab: 'ammo', find: 'Copy guns between Lucia and Jason'}],
     ['More guns', [W_EDIT, 'Guns and ammo'], 'unlock guns weapons add experimental trunk car boot', {tab: 'ammo', find: 'More guns'}],
-    ['Legendary weapons', [W_EDIT, 'Guns and ammo'], 'little friend legendary', {tab: 'ammo', find: 'Legendary weapons'}],
+    ['Standout weapons', [W_EDIT, 'Guns and ammo'], 'standout unique missable legendary little friend lyle reward ex-con pickup', {tab: 'ammo', find: 'Standout weapons'}],
+    ['Legendary weapons', [W_EDIT, 'Guns and ammo'], 'legendary little friend cursed knife reward ex-con unique missable', {tab: 'ammo', find: 'Legendary weapons'}],
     ['Finishes, extra parts and discovery', [W_EDIT, 'Guns and ammo'], 'camo finish skin attachment parts variants gold silver', {tab: 'ammo', find: 'Finishes, extra parts and discovery'}],
     ['Consumables', [W_EDIT], 'adrenaline zombox zombix cigarettes snacks drinks vape items fill all max', {tab: 'consumables'}],
     ['Wardrobe and gear', [W_EDIT], 'clothes clothing outfits wardrobe gear', {tab: 'wardrobe'}],
@@ -14584,6 +14647,7 @@
       }
     }
     for (const k of ARMORY) if (armoryOn(e.guns, k)) setArmory(d, k, true);
+    if (Array.isArray(e.guns?.standout) && e.guns.standout.length) setStandout(d, [...standoutPicks(d.guns), ...e.guns.standout]);
     d.items ||= {};
     for (const p of e.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     d.consumables ||= {};
@@ -14739,7 +14803,8 @@
       return [added ? {label: `Guns added (${nm})`, value: '', newValue: added} : null,
               copied ? {label: `Guns copied to ${nm}`, value: '', newValue: copied} : null,
               legend ? {label: `Legendary weapons added (${nm})`, value: '', newValue: legend} : null];
-    }).filter(Boolean).concat([['variants', 'Gun finishes added'], ['mods', 'Gun extra parts added'], ['discover', 'Weapons and finishes discovered'], ['named', 'Finishes only named in the game’s text']]
+    }).filter(Boolean).concat(standoutPicks(d.guns).length ? [{label: 'Standout weapons added (Lucia and Jason)', value: '', newValue: standoutPicks(d.guns).length}] : [])
+      .concat([['variants', 'Gun finishes added'], ['mods', 'Gun extra parts added'], ['discover', 'Weapons and finishes discovered'], ['named', 'Finishes only named in the game’s text']]
       .filter(([k]) => armoryOn(d.guns, k)).map(([, label]) => ({label, value: '', newValue: 'all'})));
     const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
       .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}))
@@ -15436,6 +15501,13 @@
     if (a.startsWith('oe-')) { onOutfitEditor(a, b); return; }
     if (a.startsWith('osh-')) { onShare(a, b); return; }
     if (a.startsWith('vsh-')) { onVsh(a, b); return; }
+    if (a === 'standout-all' || a === 'standout-none') {
+      const s = slotOf(S.slot), d = draftOf(s.file);
+      const ready = (S.detail[s.file]?.guns?.standout?.weapons || []).filter(g => g.state === 'ready');
+      setStandout(d, a === 'standout-all' ? ready.map(g => g.id) : []);
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
     if (a === 'guns-complete' || a === 'guns-complete-clear') {
       const s = slotOf(S.slot), d = draftOf(s.file), chars = S.detail[s.file]?.guns?.characters || [];
       for (const k of ARMORY) setArmory(d, k, a === 'guns-complete' && k !== 'named');
@@ -16192,6 +16264,7 @@
       return;
     }
     if (el.dataset.gun && el.type === 'checkbox') onGun(el);
+    if (el.dataset.standout && el.type === 'checkbox') onStandout(el);
     if (el.dataset.arm && el.type === 'checkbox') onArmory(el);
     if (el.dataset.wdItem !== undefined && el.type === 'checkbox') onWardrobe(el);
     if (el.dataset.of !== undefined && el.type === 'checkbox') onOutfitBox(el);
