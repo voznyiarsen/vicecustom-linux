@@ -119,19 +119,31 @@ class DtChannel:
         return result, self.recv_body(size)
 
 
+A0_WAIT = 600   # seconds the PS5 may take to build its list of saves (0xA0 answering 0x23 meanwhile)
+
+
 def download_metadata(channel, output):
     """Download console catalogue."""
     sub = channel.request(0xA0, struct.pack("<Q", 11))
-    deadline = time.monotonic() + 120
+    # 0x23: the PS5 is still building its list of saves. On a console with a lot on it (14.40 on a full drive) that can
+    # take well over the two minutes 1.53.0 allowed ("A0 did not complete", Discord 7 Dec 2026), so wait up to 10
+    # minutes, ask less often after the first seconds, and say every half minute that it's still working.
+    start = time.monotonic()
+    deadline = start + A0_WAIT
+    told = start
     while True:
         result, _ = channel.response(0xA0, sub)
         if result == 0:
             break
         if result != 0x23:
             raise ValueError(f"A0 failed: {result:#x}")
-        if time.monotonic() >= deadline:
+        now = time.monotonic()
+        if now >= deadline:
             raise ValueError("A0 did not complete")
-        time.sleep(0.25)
+        if now - told >= 30:
+            told = now
+            print(f"[metadata] the PS5 is still preparing its list of saves ({int(now - start)} s)", flush=True)
+        time.sleep(0.25 if now - start < 10 else 1.0)
 
     sub = channel.request(0xB2, struct.pack("<II", 1, 1))
     result, metadata = channel.response(0xB2, sub)
