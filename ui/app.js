@@ -3108,7 +3108,9 @@
         const local = dkLocal();
         for (const x of ask) {
           DK.asked[x.draftKey] = true;
-          const rec = server[x.draftKey] || (local[x.draftKey]?.key === x.draftKey ? local[x.draftKey] : null);
+          const saved = server[x.draftKey];
+          const browser = local[x.draftKey]?.key === x.draftKey ? local[x.draftKey] : null;
+          const rec = browser && (!saved || Number(browser.at) > Number(saved.at)) ? browser : saved;
           if (rec) { try { dkOffer(x.draftKey, rec); } catch { dkDrop(x.draftKey); } }
         }
       }).finally(() => { DK.busy = false; safely('keep', renderKeep); dkSchedule(); });
