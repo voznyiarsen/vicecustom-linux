@@ -24,12 +24,30 @@ WHERE THE FACTS COME FROM
   from a car trunk (Discord, 6 Dec 2026): the mascot heads get no trunk tip ('trunk' False); the other masks get the
   tip any mask gets (outfits.trunk_piece).
 
+BAGS (after 1.54.0, experimental, not tested on a PS5; docs/outfit-notes.md "Bags" has the whole survey)
+  The only bags the game has as clothes for Jason's and Lucia's bodies are waist bags (beltattachmentfannypack, at the
+  belt) and the scuba air tank (backpacktank, the kit slot the game's character customiser calls "Bag"). The backpack,
+  duffle, tote and military bag models of the two bodies (backpackcasual, backpackhiking, backpacksling,
+  backpacksports, backpackdrawstring, bagduffle, strapduffle, bagclipmilitary) have no item id anywhere: not in the
+  item database, not in any wardrobe or outfit of the game's ped data, not in GTA VI Explorer's item table, not in any
+  save. An outfit names items, so nothing can put those on. The bags the player carries in the game are inventory
+  containers drawn as props (the item database's Backpack 2ee67ffc is prop_am_con_bag_player_rucksack_01a, its Tote Bag
+  prop_am_con_bag_player_tote_01a), not clothes.
+  Here: other characters' waist bags made for each body (Donnie and Zach wear Jason's model 000, Donnie his model 002;
+  Lucia's three models are worn by passers-by), and the air tank's other colours (Jason's own tank d28a15ab and Lucia's
+  1f0413a1 are the game's: every game-written save holds them in two of the game's own outfit slots, 1d58649e and
+  687cb981, and they are already in the picker). One kit per colour the item table gives, all kits made by the game for
+  other characters ('c' kits, none in Jason's or Lucia's wardrobe), all worn in BASE in the game's ped variations. They
+  hold nothing: a garment is no inventory item (none of these is in the item database), so wearing one is for looks
+  only, whatever it is. The tanks get the car trunk tip, as the game's tank does (outfits.TRUNK_KINDS).
+
 PIECES: one per item: id, who, cat (the picker's category: full, tops, bottoms, shoes, hats, glasses, under, other),
   name (the readable name, English like every garment name), model (<type>_<body>_<number>), drawable (the game's 3D
   file), internal (joaat-checked internal name or None), colour (a colour word or None) and rgb ('#rrggbb' or None),
   fam (the garment family key, '<L|J>:<model>' unless given), worn (characters wearing it in the game), trunk (whether
   Saved Outfits takes it off, as any mask), state (the StateName an outfit wears it in: BASE, or LACED for the novelty
-  shoes, as the game's Mascot outfit wears them), what (one line for the piece's note) and words (search words).
+  shoes, as the game's Mascot outfit wears them), what (one line for the piece's note), words (search words) and sub
+  (the picker's subcategory, 'bags' for the bags, else None: the page files it under "Other" then).
 """
 BASE, LACED = '44e21c90', '1e2f0834'
 
@@ -40,11 +58,44 @@ _MASK = ['mask', 'costume', 'halloween']
 _MERMAN = ['merman', 'mermaid', 'fish', 'sea', 'costume', 'animal']
 
 
+_WAIST = ['bag', 'bags', 'waist bag', 'fanny pack', 'bum bag', 'belt bag', 'hip bag', 'pouch']
+_TANK = ['air tank', 'scuba tank', 'oxygen tank', 'tank', 'scuba', 'diving', 'diver', 'backpack', 'bag', 'bags']
+
+
 def _p(id, who, cat, name, model, drawable, what, words, internal=None, colour=None, rgb=None, fam=None, worn=(),
-       trunk=False, state=BASE):
+       trunk=False, state=BASE, sub=None):
     return {'id': id, 'who': who, 'cat': cat, 'name': name, 'model': model, 'drawable': drawable, 'internal': internal,
             'colour': colour, 'rgb': rgb, 'fam': fam or '%s:%s' % ('J' if who == 'jason' else 'L', model),
-            'worn': list(worn), 'trunk': trunk, 'state': state, 'what': what, 'words': list(words)}
+            'worn': list(worn), 'trunk': trunk, 'state': state, 'what': what, 'words': list(words), 'sub': sub}
+
+
+def _bag(id, who, kind, colour, rgb=None, worn=(), internal=None):
+    """A bag piece: kind is one of BAG_KINDS' keys; the name, model, drawable, words and note line come from it."""
+    name, model, drawable, what, words, trunk = BAG_KINDS[kind]
+    return _p(id, who, 'other', '%s (%s)' % (name, colour) if colour else name, model, drawable, what,
+              words + ([colour] if colour and colour not in words else []), internal=internal, colour=colour, rgb=rgb,
+              worn=worn, trunk=trunk, sub='bags')
+
+
+# kind -> (name, model, drawable, what, words, trunk tip)
+BAG_KINDS = {
+    'waist_j0': ('Waist bag', 'beltattachmentfannypack_mr1_000', 'beltattachmentfannypack_mr1_000_regular_ws00_full',
+                 'A waist bag worn at the belt', _WAIST, False),
+    'waist_j2': ('Sports waist bag', 'beltattachmentfannypack_mr1_002', 'beltattachmentfannypack_mr1_002_regular_ws01_full',
+                 'A two-pocket sports waist bag on a buckled strap', _WAIST + ['sports'], False),
+    'waist_l1': ('Small waist bag', 'beltattachmentfannypack_fr1_001', 'beltattachmentfannypack_fr1_001_small_ws00_full',
+                 'A small waist bag worn at the belt', _WAIST + ['small'], False),
+    'waist_l2': ('Sports waist bag', 'beltattachmentfannypack_fr1_002', 'beltattachmentfannypack_fr1_002_regular_ws01_full',
+                 'A two-pocket sports waist bag on a buckled strap', _WAIST + ['sports'], False),
+    'waist_l4': ('Crescent waist bag', 'beltattachmentfannypack_fr1_004', 'beltattachmentfannypack_fr1_004_regular_ws01_full',
+                 'A crescent-shaped waist bag with a front zip pocket', _WAIST + ['crescent', 'sling bag'], False),
+    'tank_j0': ('Air tank backpack', 'backpacktank_mr1_000', 'backpacktank_mr1_000_regular_ws00_full',
+                'The scuba air tank on its harness, the model of Jason’s own (d28a15ab) in another colour', _TANK, True),
+    'tank_j1': ('Air tank backpack, model 2', 'backpacktank_mr1_001', 'backpacktank_mr1_001_regular_ws00_full',
+                'Another scuba air tank on a harness, a second model for Jason’s body that only passers-by wear', _TANK, True),
+    'tank_l0': ('Air tank backpack', 'backpacktank_fr1_000', 'backpacktank_fr1_000_regular_ws00_full',
+                'The scuba air tank on its harness, the model of Lucia’s own (1f0413a1) in another colour', _TANK, True),
+}
 
 
 PIECES = [
@@ -288,6 +339,69 @@ PIECES = [
     _p('d37144eb', 'lucia', 'full', 'Nightgown (costume, pink)', 'dressnightgown_fr1_000', 'dressnightgown_fr1_000_loose_mid_full',
        'A loose short-sleeved nightgown', ['nightgown', 'nightie', 'nightdress', 'pyjamas', 'sleepwear', 'dress', 'costume',
        'pink'], colour='pink', rgb='#e1b4e3', worn=['Rita']),
+    # ---------------------------------------------------------------- bags (BAGS above): Jason (mr1)
+    # waist bag, model 000: one kit per colour word (the item table gives no RGB for this model)
+    _bag('551843d6', 'jason', 'waist_j0', 'black', worn=['Donnie', 'Zach']),
+    _bag('e2827e36', 'jason', 'waist_j0', 'brown'),
+    _bag('26c7df6d', 'jason', 'waist_j0', 'yellow', worn=['Donnie']),
+    _bag('b8e54e75', 'jason', 'waist_j0', 'blue', worn=['Donnie']),
+    _bag('0f309fb2', 'jason', 'waist_j0', 'navy'),
+    _bag('3e5592e2', 'jason', 'waist_j0', 'white'),
+    _bag('b8463f2b', 'jason', 'waist_j0', 'red'),
+    # sports waist bag, model 002: every kit (colour words from the item table's RGB where its tag repeats)
+    _bag('4d37f5e4', 'jason', 'waist_j2', 'black', '#212121'),
+    _bag('052cbd28', 'jason', 'waist_j2', 'charcoal', '#22222b'),
+    _bag('b43104ab', 'jason', 'waist_j2', 'burgundy', '#6b3b37'),
+    _bag('0b099dbe', 'jason', 'waist_j2', 'red', '#9d0711'),
+    _bag('2c67e0f0', 'jason', 'waist_j2', 'rust', '#af4127', internal='garment_beltattachmentfannypack_mr1_002_002_001'),
+    _bag('03fd6c1a', 'jason', 'waist_j2', 'brown', '#483322'),
+    _bag('f5297aad', 'jason', 'waist_j2', 'white', '#f0e5d3', worn=['Donnie']),
+    _bag('82e277db', 'jason', 'waist_j2', 'yellow', '#c69a00'),
+    _bag('e918956a', 'jason', 'waist_j2', 'teal', '#448f94'),
+    _bag('ce34983d', 'jason', 'waist_j2', 'aqua', '#5dc0c9', worn=['Donnie']),
+    _bag('67d4c6ed', 'jason', 'waist_j2', 'navy', '#0f213e'),
+    _bag('c5499d8d', 'jason', 'waist_j2', 'slate blue', '#4d6b93'),
+    # the air tank in other colours, and a second tank model
+    _bag('4dae84cd', 'jason', 'tank_j0', 'black', worn=['Chart Friend']),
+    _bag('846ee34e', 'jason', 'tank_j0', 'green'),
+    _bag('0d04898d', 'jason', 'tank_j1', None, internal='garment_backpacktank_mr1_001_002_001'),
+    # ---------------------------------------------------------------- bags: Lucia (fr1)
+    _bag('f50ee0e8', 'lucia', 'waist_l1', 'white'),
+    _bag('1b069848', 'lucia', 'waist_l1', 'black'),
+    _bag('724c33d6', 'lucia', 'waist_l1', 'brown'),
+    _bag('acb84e77', 'lucia', 'waist_l1', 'blue'),
+    _bag('9cfcb00e', 'lucia', 'waist_l1', 'red'),
+    _bag('533ca1d4', 'lucia', 'waist_l1', 'yellow'),
+    _bag('77936551', 'lucia', 'waist_l1', 'navy'),
+    _bag('06d14b15', 'lucia', 'waist_l2', 'black', '#212121'),
+    _bag('d50249fd', 'lucia', 'waist_l2', 'charcoal', '#22222b'),
+    _bag('d83ffcb6', 'lucia', 'waist_l2', 'white', '#d9d7d6'),
+    _bag('b3722a58', 'lucia', 'waist_l2', 'red', '#900000'),
+    _bag('cc18a7c8', 'lucia', 'waist_l2', 'burgundy', '#6b3b37'),
+    _bag('bf781927', 'lucia', 'waist_l2', 'brown', '#422e23'),
+    _bag('94b0f9cf', 'lucia', 'waist_l2', 'terracotta', '#c9744f'),
+    _bag('1daab031', 'lucia', 'waist_l2', 'cream', '#f0e5d3'),
+    _bag('818b88a5', 'lucia', 'waist_l2', 'mustard', '#a88615'),
+    _bag('efefe0cd', 'lucia', 'waist_l2', 'teal', '#448f94'),
+    _bag('0769974b', 'lucia', 'waist_l2', 'navy', '#192a40'),
+    _bag('2b571c01', 'lucia', 'waist_l2', 'sky blue', '#71a1de'),
+    _bag('f51add9f', 'lucia', 'waist_l4', 'black', '#27272f'),
+    _bag('0934fec2', 'lucia', 'waist_l4', 'cream', '#bcbcab'),
+    _bag('bfc8679d', 'lucia', 'waist_l4', 'beige', '#bcb9ab'),
+    _bag('2bc75848', 'lucia', 'waist_l4', 'white', '#d5d4d2'),
+    _bag('d6a0bae9', 'lucia', 'waist_l4', 'burgundy', '#6b3b37'),
+    _bag('ef5fe514', 'lucia', 'waist_l4', 'red', '#a20000'),
+    _bag('a52e2212', 'lucia', 'waist_l4', 'dark brown', '#3e2916'),
+    _bag('b4b62931', 'lucia', 'waist_l4', 'brown', '#6d421a'),
+    _bag('c532f149', 'lucia', 'waist_l4', 'chestnut', '#6c3721'),
+    _bag('a9a3612c', 'lucia', 'waist_l4', 'yellow', '#d8a51c'),
+    _bag('860ebcec', 'lucia', 'waist_l4', 'teal', '#21798d'),
+    _bag('423bcc6c', 'lucia', 'waist_l4', 'sky blue', '#71a1de'),
+    _bag('4c1d4626', 'lucia', 'waist_l4', 'pink', '#d35682'),
+    _bag('6f1f9fdd', 'lucia', 'waist_l4', 'light pink', '#fec7e6'),
+    _bag('be75df73', 'lucia', 'tank_l0', 'black'),
+    _bag('2d717649', 'lucia', 'tank_l0', 'green'),
+    _bag('99de687d', 'lucia', 'tank_l0', 'silver'),
 ]
 BY_ID = {p['id']: p for p in PIECES}
 TRUNK = frozenset(int(p['id'], 16) for p in PIECES if p['trunk'])
@@ -295,8 +409,10 @@ _WHO = {'jason': 'Jason', 'lucia': 'Lucia'}
 
 
 def try_on():
-    """{id: {who, cat, words}}: the Outfit editor's try-on entries (items.TRY_ON's shape)."""
-    return {p['id']: {'who': p['who'], 'cat': p['cat'], 'words': p['words']} for p in PIECES}
+    """{id: {who, cat, words}}, and 'sub' for a piece with one (the bags): the Outfit editor's try-on entries
+    (items.TRY_ON's shape)."""
+    return {p['id']: dict({'who': p['who'], 'cat': p['cat'], 'words': p['words']}, **({'sub': p['sub']} if p['sub'] else {}))
+            for p in PIECES}
 
 
 def labels():
@@ -329,6 +445,8 @@ def note(p):
                'drops ids from other characters’ wardrobes, so it may not stay on. Not tested on a PS5.' % who)
     if p['cat'] == 'hats' and not p['trunk'] and 'mascot head' in p['words']:
         out.append('A mascot costume’s head came off even from a car trunk.')
+    if p['sub'] == 'bags':
+        out.append('For looks only: it holds nothing, as no garment is an inventory item.')
     return ' '.join(out)
 
 

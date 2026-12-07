@@ -244,6 +244,63 @@ or for pieces outside them, the one it was tested with. The gloves `d63d6549` ar
   firefighter, a pilot, a doctor and a demon for Jason; a bunny onesie, a party animal, a onesie with fun shades, a
   masquerade bunny, a little devil, a maid, a firefighter and a doctor for Lucia.
 
+## Bags (after 1.54.0, experimental)
+
+Asked: can Jason and Lucia have and wear backpacks? Read from the game's files (Xbox 1.0.2.1: ped parts and wardrobe
+resources, the item database `catalog_sp`, the garment tables), GTA VI Explorer's item table and the 39 distinct
+game-written and edited saves on the development machine (the `saves` folder and the backups' decrypted originals).
+
+- **Backpacks: no.** Both bodies have backpack models (`backpackcasual_fr1_002` and `_mr1_001`, `backpackhiking_mr1_000`,
+  `backpacksports_mr1_000`, `backpackdrawstring_mr1_000`, `backpacksling_fr1_000` and `_001`), and Lucia a duffle
+  (`bagduffle_fr1_000`, `strapduffle_fr1_000`) and a military bag (`bagclipmilitary_fr1_000`). None has an item id: no kit
+  in the item database, in Jason's or Lucia's wardrobe resources, in any character's outfit in the ped data or in GTA VI
+  Explorer's item table, and none is in a save. An outfit record names items (kits), so nothing can put one on.
+- **The bags the player carries are props, not clothes.** The item database's containers Backpack `2ee67ffc`
+  (`prop_am_con_bag_player_rucksack_01a`), Tote Bag `40ef866b` (`prop_am_con_bag_player_tote_01a`), Bag `65bbf8fb`,
+  Stash Bag `8c703474` and Explosives Bag `07152eae` are inventory containers (type `a9bb2df5`), with carry and car-storage
+  animations (`gameplay@interaction_prop@veh_storage@...@med_rucksack`). Only the Stash Bag is in a save, as car trunk
+  cargo (6 saves). The `bagstrap*` models (`bagstrapbackpack`, `bagstraptote`, `bagstrapcanvas`, `bagstrapduffel`, seven
+  fits each, `ws00` to `ws06`) are the straps drawn on the body with such a bag; Jason's `bb535be5` and Lucia's
+  `7bfefc6d` are in their wardrobe resources, but they are straps without a bag and no save holds them: not offered.
+- **The parachute:** the clothing item Parachute Bag `916416e4` (and `4e50a4a8`, in no save) sits in Lucia's (18 saves) and
+  Jason's (14 saves) wardrobe at `slotid_wardrobe_bag_02` (`a1577178`, joaat-checked; the only item ever seen there) and in
+  the safehouse locker (`slotid_locker_parachute` `24e16d9b`, 3 of them), never marked worn and never in an outfit record.
+  The Parachute tool `02874ce7` (`tool_parachute_backpack`, prop `prop_am_player_parachute_ram_bag_01a`) is at
+  `slotid_tool`. No parachute model exists for either body, and the item database gives the Parachute Bag no character
+  (`gamewardrobeitems.NOT_OFFERED`): not offered.
+- **The air tank: yes, the game's own.** `backpacktank_mr1_000` / `_fr1_000`, kit slot 14 (the slot the game's character
+  customiser names "Bag", with holsters and the arm sling), layer `5beeade8`. Jason's `d28a15ab`
+  (`garment_s01_backpacktank_mr1_000_001`) and Lucia's `1f0413a1` (`_fr1_000_001`) are in **every** save checked (39 of 39),
+  in two of the game's own outfit slots, `1d58649e` (with the diving light) and `687cb981`, unnamed: the dive kit the game
+  keeps for each. Players' named saved outfits "Diver" hold them too (Jason label `214a3550`, Lucia `819df5f2`; the mega
+  save), and the game's looks wear them in Island Dreams, Maritime Disputes and Lucia's wetsuit looks. On a PS5 Lucia's
+  bundled Diver kept the tank only when worn from a car trunk (3 Dec 2026). So the Outfit editor already accepts them for
+  their own character (the game writes them into this character's records); outside a whole Diver outfit they are
+  `unowned_garment` until the outfit allows such pieces. The 3D picker lists them under Other > Bags (3D models and
+  pictures are in the hosted assets).
+- **Waist bags: other characters'.** `beltattachmentfannypack` (kit slot 13, at the belt): Jason's models 000 (worn by
+  Donnie and Zach) and 002 (Donnie), Lucia's 001, 002 and 004 (passers-by). The Yellow waist bag `bb95c020` of the
+  game's Costume Party and Colossus outfits is a separate costume piece already in the bundled outfits.
+- **Offered:** 58 pieces to try on (`engine/tryonpieces.py` BAGS: 22 for Jason, 36 for Lucia): every colour of the
+  waist bag models (one kit per colour word where the item table gives no RGB), the tank in black and green (Jason) and
+  black, green and silver (Lucia), and Jason's second tank model `0d04898d` (`garment_backpacktank_mr1_001_002_001`, a
+  scuba rig with a harness). All are kits the game made for other characters ('c' kits, none in Jason's or Lucia's
+  wardrobe), none is in the game's item database, garment drops or `equip.HIDES`, and the game's ped variations wear
+  every one in BASE (some also in another state: the tanks in `9a45f7f1`, which only two story looks use, some of
+  Lucia's small waist bags in `ddabd50b`). They follow the costume pieces' rules: written only with the outfit's "Allow
+  pieces the game hasn't given", refused on the other character, the game may drop them. The tanks get the car trunk
+  tip. **Not tested on a PS5.**
+- **For looks only.** No garment is an inventory item, and none of these is in the item database, so a bag worn in an
+  outfit holds nothing and adds no capacity; the game's carrying is the container props above. The page says so on
+  every bag in the Outfit editor.
+- **3D:** only the two game tanks have models and pictures. The others export with the 1.54 gaps tool, which reads
+  `tryonpieces.py` (`SG_ENGINE=<this engine> python3 garm.py plan`, `run`, then `publish.sh` and
+  `tools/thumbs3d/render.mjs --ids`); until then they show as a tile with an icon.
+- **The gloves under "bags":** the catalogue's category `bags` ("Bags and gloves") holds only gloves, every item at
+  `slotid_wardrobe_gloves` (`f5da1b9e`); the catalogue has no bag (the game's one wardrobe bag, the Parachute Bag, has no
+  character in the item database), and the garment notes file belts and the tank there too. That is by design, but its search word was "bag", so a search for a bag listed the gloves; the page now
+  searches it as "glove" and "Gloves".
+
 ## Still open
 
 - A way to add a piece like the black mask, the gloves or costume boots to the **wardrobe**, so that it can be worn with anything. The row alone isn't enough. Whether there is a list of allowed items anywhere
