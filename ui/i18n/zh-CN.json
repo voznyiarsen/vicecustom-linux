@@ -6273,5 +6273,18 @@
 "Will be reset. Save edits to apply it.": "将被重置。保存修改后生效。",
 "Reset these watches": "重置这些手表",
 "Card sets and Wyman’s shells": "卡片套组与 Wyman 的车壳",
-"An undo is offered for this save": "此存档可以撤销"
+"An undo is offered for this save": "此存档可以撤销",
+"Added guns go to your car’s trunk, like guns you buy: open the trunk to take one. Grenades, sticky bombs, Molotovs and Flash Grenades go straight to the weapon wheel. Finishes, ammo and parts for guns you already own work as before.": "加入的武器会像买来的武器一样放进你车的后备箱：打开后备箱即可取出。手雷、粘弹、燃烧瓶和闪光弹会直接进入武器轮盘。你已拥有武器的涂装、弹药和零件照常有效。",
+"New, not tested on a PS5. Goes to the weapon wheel.": "新增，未在 PS5 上测试。会进入武器轮盘。",
+"New, not tested on a PS5. Goes to the car’s trunk.": "新增，未在 PS5 上测试。会放进车的后备箱。",
+"New in this version, not tested on a PS5 yet: the Klose K17 MCD, AdB PD-{0}, Hillinger M306, Deever Tech GLR40 and Hauners H-AT, with the kit and parts the gun shop sells them with. They go to the car’s trunk. The Goodwin LMG {1} now comes with the shop’s standard kit and parts too, instead of Francisco’s story kit. Molotovs and Flash Grenades go to the weapon wheel, with {2} Molotovs or {3} Flash Grenades.": "本版本新增，尚未在 PS5 上测试：Klose K17 MCD、AdB PD-{0}、Hillinger M306、Deever Tech GLR40 和 Hauners H-AT，带着枪店出售时的套件和零件。它们会放进车的后备箱。Goodwin LMG {1} 现在也改为带着商店的标准套件和零件，而不是 Francisco 的剧情套件。燃烧瓶和闪光弹会进入武器轮盘，附带 {2} 个燃烧瓶或 {3} 个闪光弹。",
+"Adds ordinary ammo types a character isn’t carrying yet, at a full load. Each type takes one inventory slot, up to {0} in all. Grenades, sticky bombs, Molotovs and Flash Grenades come with their weapons under Add guns, so they aren’t listed here.": "为角色添加尚未携带的普通弹药类型，并装满。每种类型占用一个物品栏位，总共最多 {0} 个。手雷、粘弹、燃烧瓶和闪光弹会在“添加武器”中随武器一起加入，所以这里不列出。",
+"New in this version, not tested on a PS5 yet: grenade launcher, flare gun, RPG and speargun ammo and the Coil Shocker charge. Their full load isn’t known, so they come with as many as a game save holds.": "本版本新增，尚未在 PS5 上测试：榴弹发射器、信号枪、RPG 和鱼叉枪的弹药，以及 Coil Shocker 的电量。它们的满载量未知，所以按游戏存档中的数量加入。",
+"New camo": "新迷彩",
+"A camo the game has for any gun, new in this version. Not tested on a PS5. Add everything leaves these out, so add the ones you want one at a time.": "游戏中适用于任何枪的迷彩，本版本新增。未在 PS5 上测试。“添加全部”不会包含它们，所以请逐个添加想要的迷彩。",
+"Grenade launcher ammo": "榴弹发射器弹药",
+"Flare gun ammo": "信号枪弹药",
+"Coil Shocker charge": "Coil Shocker 电量",
+"Molotov": "燃烧瓶",
+"Flash grenade": "闪光弹"
 }

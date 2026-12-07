@@ -6270,5 +6270,18 @@
 "Will be reset. Save edits to apply it.": "Wordt teruggezet. Sla de wijzigingen op om het toe te passen.",
 "Reset these watches": "Deze horloges terugzetten",
 "Card sets and Wyman’s shells": "Kaartsets en Wymans casco’s",
-"An undo is offered for this save": "Voor deze save kan iets ongedaan worden gemaakt"
+"An undo is offered for this save": "Voor deze save kan iets ongedaan worden gemaakt",
+"Added guns go to your car’s trunk, like guns you buy: open the trunk to take one. Grenades, sticky bombs, Molotovs and Flash Grenades go straight to the weapon wheel. Finishes, ammo and parts for guns you already own work as before.": "Toegevoegde wapens gaan naar de kofferbak van je auto, net als gekochte wapens: open de kofferbak om er een te pakken. Granaten, kleefbommen, molotovcocktails en flitsgranaten gaan meteen naar het wapenwiel. Afwerkingen, munitie en onderdelen voor wapens die je al hebt werken zoals voorheen.",
+"New, not tested on a PS5. Goes to the weapon wheel.": "Nieuw, niet getest op een PS5. Gaat naar het wapenwiel.",
+"New, not tested on a PS5. Goes to the car’s trunk.": "Nieuw, niet getest op een PS5. Gaat naar de kofferbak van de auto.",
+"New in this version, not tested on a PS5 yet: the Klose K17 MCD, AdB PD-{0}, Hillinger M306, Deever Tech GLR40 and Hauners H-AT, with the kit and parts the gun shop sells them with. They go to the car’s trunk. The Goodwin LMG {1} now comes with the shop’s standard kit and parts too, instead of Francisco’s story kit. Molotovs and Flash Grenades go to the weapon wheel, with {2} Molotovs or {3} Flash Grenades.": "Nieuw in deze versie, nog niet getest op een PS5: de Klose K17 MCD, AdB PD-{0}, Hillinger M306, Deever Tech GLR40 en Hauners H-AT, met de kit en onderdelen waarmee de wapenwinkel ze verkoopt. Ze gaan naar de kofferbak van de auto. De Goodwin LMG {1} krijgt nu ook de standaardkit en onderdelen van de winkel, in plaats van Francisco’s verhaalkit. Molotovcocktails en flitsgranaten gaan naar het wapenwiel, met {2} molotovcocktails of {3} flitsgranaten.",
+"Adds ordinary ammo types a character isn’t carrying yet, at a full load. Each type takes one inventory slot, up to {0} in all. Grenades, sticky bombs, Molotovs and Flash Grenades come with their weapons under Add guns, so they aren’t listed here.": "Voegt gewone munitiesoorten toe die een personage nog niet bij zich heeft, met een volle lading. Elke soort neemt één inventarisplek in, tot {0} in totaal. Granaten, kleefbommen, molotovcocktails en flitsgranaten komen met hun wapens onder Wapens toevoegen, dus ze staan hier niet.",
+"New in this version, not tested on a PS5 yet: grenade launcher, flare gun, RPG and speargun ammo and the Coil Shocker charge. Their full load isn’t known, so they come with as many as a game save holds.": "Nieuw in deze versie, nog niet getest op een PS5: munitie voor de granaatwerper, het lichtpistool, de RPG en het harpoengeweer, en de lading voor de Coil Shocker. Hun volle lading is niet bekend, dus ze komen met zoveel als een savegame ervan bevat.",
+"New camo": "Nieuwe camo",
+"A camo the game has for any gun, new in this version. Not tested on a PS5. Add everything leaves these out, so add the ones you want one at a time.": "Een camo die de game voor elk wapen heeft, nieuw in deze versie. Niet getest op een PS5. Alles toevoegen laat deze weg, dus voeg de camo’s die je wilt één voor één toe.",
+"Grenade launcher ammo": "Granaatwerpermunitie",
+"Flare gun ammo": "Lichtpistoolmunitie",
+"Coil Shocker charge": "Lading voor de Coil Shocker",
+"Molotov": "Molotovcocktail",
+"Flash grenade": "Flitsgranaat"
 }

@@ -649,6 +649,7 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .weapons .nm { font-weight: 600; line-height: 1.25; overflow-wrap: break-word; }
 .weapons .kind { color: var(--sg-text-3); font-size: .75rem; line-height: 1.25; }
 .weapons .kind:empty { display: none; }
+.weapons .kind.gun-new { color: var(--sg-sign-yellow-text); }   /* 1.55.0: a gun new in this version, and where it goes */
 .weapons li.more { display: flex; align-items: center; justify-content: center; grid-template-rows: none; min-height: 5rem; color: var(--sg-text-3); text-align: center; }
 .weapons.guns { margin: 0; width: 100%; grid-template-columns: repeat(auto-fill, minmax(9.75rem, 1fr)); }
 .weapons.guns li { padding: 0; display: block; }
@@ -1473,7 +1474,7 @@ button.w3e-wpic { cursor: pointer; }
 .wd-list li:has(input:disabled) label { cursor: default; }
 .wd-tag { display: inline-flex; align-items: center; min-height: 1.5rem; padding: .1rem .55rem; border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-2);
   color: var(--sg-text-2); font-size: .75rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
-.wd-tag--edited, .wd-tag--story, .wd-tag--watch { color: var(--sg-sign-yellow-text); border-color: rgb(246 215 50 / .4); }
+.wd-tag--edited, .wd-tag--story, .wd-tag--watch, .wd-tag--anycamo, .wd-tag.mammo-new { color: var(--sg-sign-yellow-text); border-color: rgb(246 215 50 / .4); }
 .wd-tag--edition { border-style: dashed; color: var(--sg-text-1); }
 /* 1.55.0 Tattoos (Clothing & style): one row per tattoo, its name and style, its tags, and the Owned and Worn switches */
 .tt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem var(--sg-space-4); }

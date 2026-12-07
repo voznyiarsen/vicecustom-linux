@@ -6270,5 +6270,18 @@
 "Will be reset. Save edits to apply it.": "Zostanie zresetowane. Zapisz zmiany, aby je zastosować.",
 "Reset these watches": "Zresetuj te zegarki",
 "Card sets and Wyman’s shells": "Zestawy kart i karoserie Wymana",
-"An undo is offered for this save": "Dla tego zapisu dostępne jest cofnięcie"
+"An undo is offered for this save": "Dla tego zapisu dostępne jest cofnięcie",
+"Added guns go to your car’s trunk, like guns you buy: open the trunk to take one. Grenades, sticky bombs, Molotovs and Flash Grenades go straight to the weapon wheel. Finishes, ammo and parts for guns you already own work as before.": "Dodane bronie trafiają do bagażnika twojego auta, tak jak kupione: otwórz bagażnik, żeby wziąć broń. Granaty, bomby przylepne, koktajle Mołotowa i granaty hukowo-błyskowe trafiają od razu do koła broni. Wykończenia, amunicja i części do broni, które już masz, działają jak dotąd.",
+"New, not tested on a PS5. Goes to the weapon wheel.": "Nowość, nieprzetestowane na PS5. Trafia do koła broni.",
+"New, not tested on a PS5. Goes to the car’s trunk.": "Nowość, nieprzetestowane na PS5. Trafia do bagażnika auta.",
+"New in this version, not tested on a PS5 yet: the Klose K17 MCD, AdB PD-{0}, Hillinger M306, Deever Tech GLR40 and Hauners H-AT, with the kit and parts the gun shop sells them with. They go to the car’s trunk. The Goodwin LMG {1} now comes with the shop’s standard kit and parts too, instead of Francisco’s story kit. Molotovs and Flash Grenades go to the weapon wheel, with {2} Molotovs or {3} Flash Grenades.": "Nowość w tej wersji, jeszcze nieprzetestowana na PS5: Klose K17 MCD, AdB PD-{0}, Hillinger M306, Deever Tech GLR40 i Hauners H-AT, z zestawem i częściami, z którymi sprzedaje je sklep z bronią. Trafiają do bagażnika auta. Goodwin LMG {1} też dostaje teraz standardowy zestaw i części ze sklepu zamiast fabularnego zestawu postaci Francisco. Koktajle Mołotowa i granaty hukowo-błyskowe trafiają do koła broni, z zapasem {2} koktajli Mołotowa albo {3} granatów hukowo-błyskowych.",
+"Adds ordinary ammo types a character isn’t carrying yet, at a full load. Each type takes one inventory slot, up to {0} in all. Grenades, sticky bombs, Molotovs and Flash Grenades come with their weapons under Add guns, so they aren’t listed here.": "Dodaje zwykłe rodzaje amunicji, których postać jeszcze nie nosi, z pełnym zapasem. Każdy rodzaj zajmuje jedno miejsce w ekwipunku, łącznie do {0}. Granaty, bomby przylepne, koktajle Mołotowa i granaty hukowo-błyskowe przychodzą ze swoją bronią w sekcji Dodaj broń, więc nie ma ich tutaj.",
+"New in this version, not tested on a PS5 yet: grenade launcher, flare gun, RPG and speargun ammo and the Coil Shocker charge. Their full load isn’t known, so they come with as many as a game save holds.": "Nowość w tej wersji, jeszcze nieprzetestowana na PS5: amunicja do granatnika, pistoletu sygnałowego, RPG i kuszy podwodnej oraz ładunek do Coil Shockera. Ich pełny zapas nie jest znany, więc dostają tyle, ile ma zapis gry.",
+"New camo": "Nowy kamuflaż",
+"A camo the game has for any gun, new in this version. Not tested on a PS5. Add everything leaves these out, so add the ones you want one at a time.": "Kamuflaż, który gra ma dla każdej broni, nowość w tej wersji. Nieprzetestowany na PS5. Dodaj wszystko je pomija, więc dodawaj wybrane po jednym.",
+"Grenade launcher ammo": "Amunicja do granatnika",
+"Flare gun ammo": "Amunicja do pistoletu sygnałowego",
+"Coil Shocker charge": "Ładunek do Coil Shockera",
+"Molotov": "Koktajl Mołotowa",
+"Flash grenade": "Granat hukowo-błyskowy"
 }

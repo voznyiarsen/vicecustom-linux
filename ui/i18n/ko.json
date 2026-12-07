@@ -6270,5 +6270,18 @@
 "Will be reset. Save edits to apply it.": "초기화됩니다. 편집을 저장하면 적용됩니다.",
 "Reset these watches": "이 시계들 초기화",
 "Card sets and Wyman’s shells": "카드 세트와 Wyman의 차체",
-"An undo is offered for this save": "이 세이브에 되돌리기가 있습니다"
+"An undo is offered for this save": "이 세이브에 되돌리기가 있습니다",
+"Added guns go to your car’s trunk, like guns you buy: open the trunk to take one. Grenades, sticky bombs, Molotovs and Flash Grenades go straight to the weapon wheel. Finishes, ammo and parts for guns you already own work as before.": "추가한 무기는 산 무기처럼 차 트렁크로 가요. 트렁크를 열어 꺼내세요. 수류탄, 점착 폭탄, 화염병, 섬광탄은 바로 무기 휠에 들어가요. 이미 가진 무기의 피니시, 탄약, 부품은 전처럼 작동해요.",
+"New, not tested on a PS5. Goes to the weapon wheel.": "새 항목, PS5에서 테스트 안 됨. 무기 휠로 가요.",
+"New, not tested on a PS5. Goes to the car’s trunk.": "새 항목, PS5에서 테스트 안 됨. 차 트렁크로 가요.",
+"New in this version, not tested on a PS5 yet: the Klose K17 MCD, AdB PD-{0}, Hillinger M306, Deever Tech GLR40 and Hauners H-AT, with the kit and parts the gun shop sells them with. They go to the car’s trunk. The Goodwin LMG {1} now comes with the shop’s standard kit and parts too, instead of Francisco’s story kit. Molotovs and Flash Grenades go to the weapon wheel, with {2} Molotovs or {3} Flash Grenades.": "이번 버전의 새 항목, PS5에서 아직 테스트 안 됨: Klose K17 MCD, AdB PD-{0}, Hillinger M306, Deever Tech GLR40, Hauners H-AT를 총포상에서 파는 키트와 부품 그대로 추가해요. 차 트렁크로 가요. Goodwin LMG {1}도 이제 Francisco의 스토리 키트 대신 상점의 기본 키트와 부품을 갖춰 와요. 화염병과 섬광탄은 무기 휠로 가며, 화염병 {2}개 또는 섬광탄 {3}개가 함께 와요.",
+"Adds ordinary ammo types a character isn’t carrying yet, at a full load. Each type takes one inventory slot, up to {0} in all. Grenades, sticky bombs, Molotovs and Flash Grenades come with their weapons under Add guns, so they aren’t listed here.": "캐릭터가 아직 갖고 있지 않은 일반 탄약 종류를 가득 채워 추가해요. 종류마다 인벤토리 칸을 하나 쓰며, 모두 합쳐 {0}칸까지예요. 수류탄, 점착 폭탄, 화염병, 섬광탄은 무기 추가에서 무기와 함께 오므로 여기에는 없어요.",
+"New in this version, not tested on a PS5 yet: grenade launcher, flare gun, RPG and speargun ammo and the Coil Shocker charge. Their full load isn’t known, so they come with as many as a game save holds.": "이번 버전의 새 항목, PS5에서 아직 테스트 안 됨: 유탄 발사기, 조명탄 총, RPG, 작살총 탄약과 Coil Shocker 충전. 최대 탄약량을 알 수 없어서 게임 세이브에 있는 만큼 들어가요.",
+"New camo": "새 위장 무늬",
+"A camo the game has for any gun, new in this version. Not tested on a PS5. Add everything leaves these out, so add the ones you want one at a time.": "어떤 총에나 쓸 수 있는, 이번 버전에 새로 들어온 위장 무늬예요. PS5에서 테스트 안 됨. 모두 추가에서는 빠지니 원하는 것을 하나씩 추가하세요.",
+"Grenade launcher ammo": "유탄 발사기 탄약",
+"Flare gun ammo": "조명탄 총 탄약",
+"Coil Shocker charge": "Coil Shocker 충전",
+"Molotov": "화염병",
+"Flash grenade": "섬광탄"
 }
