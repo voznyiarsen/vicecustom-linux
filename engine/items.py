@@ -157,6 +157,11 @@ TRY_ON = {
                  'words': ['bondage', 'gimp', 'latex', 'bodysuit', 'body suit', 'full body', 'mask suit', 'mask', 'catsuit',
                            'one-piece', 'costume', 'black']},
 }
+# 1.54.0: the other characters' costume pieces to try on, Jason's and Lucia's (tryonpieces.py has each one's evidence:
+# item ids from GTA VI Explorer, listed for other characters only, the internal names joaat-checked where known): the
+# Mascot costume's other colours and heads, animal masks, a mermaid tail, uniforms. The same rules as the suit above.
+import tryonpieces  # noqa: E402
+TRY_ON.update(tryonpieces.try_on())
 
 
 def catalog():
