@@ -389,17 +389,44 @@ POLICE VARIANTS (add with "police": true and "variant": "<key>"; 1.50.0. Since 1
   Tempesta out, and _standout_build refuses one), and tests/test_garage_police_variants.py checks that no preset is
   offered twice (standout.BY_PRESET among the tables).
 
-LIGHTS AND SIREN ("sirens": [{"key", "bar"}] for a parked car, or "siren": {"bar"} on a police add; pull request #132
-  by NexusRisen, 1.52.0; EXPERIMENTAL, NOT TESTED ON A PS5: only with "experimental": true)
-  Swaps a police car's roof light bar part for another of the five the game's own police and emergency configurations
-  use (garagepolice.ROOF_BARS), or takes it out ("bar": null, a bare roof), in its place among the record's words,
-  every other word kept in order, never a tracker word more. Only on a model with a police spec whose record is
-  already a patrol car's (both POLICE_MARKERS or a roof light bar part: _siren_ok), parked in a garage spot; never a
-  civilian build (bad_request). Each bar is in at least one configuration of the game, but on other models: what the
-  game draws when a model gets a bar none of its own configurations uses, and whether its lights still work, is not
-  known. The police markers themselves (POLICE_MARKERS, unnamed parts) are not offered: what they do in the game isn't
-  known, and read() names a police look by them. Written and checked as MODS is (_write_record_edits, every other
-  record unchanged, each read back). Parked cars' edits name one save's record ids, so a copy leaves them out.
+LIGHTS AND SIREN ("sirens": [{"key", "bar", "livery", "lights", "sound"}] for a parked car, any of the four, or "siren":
+  {...} on a police add; pull request #132 by NexusRisen, 1.52.0, the roof light bar; the livery, light pattern set and
+  siren sound part since 1.54.0; EXPERIMENTAL, NOT TESTED ON A PS5: only with "experimental": true)
+  Each one is a part word in its slot, swapped in its place among the record's words (else added at the end), every
+  other word kept in order, never a tracker word more. Only on a model with a police spec whose record is already a
+  patrol car's (both POLICE_MARKERS, a roof light bar part, or one of the model's police liveries or light sets:
+  _siren_ok), parked in a garage spot; never a civilian build (bad_request). Written and checked as MODS is
+  (_write_record_edits, every other record unchanged, each read back). Parked cars' edits name one save's record ids,
+  so a copy leaves them out.
+  * "bar": the roof light bar, one of the five the game's own police and emergency configurations use
+    (garagepolice.ROOF_BARS), or null (a bare roof). Each bar is in at least one configuration of the game, but on
+    other models: what the game draws when a model gets a bar none of its own configurations uses isn't known.
+  * "livery" (Discord: dreamsofwillow, oosf_, cityslick: added police cars always wear the same livery): the livery
+    of one of the game's police departments (garagepolicekit.MODELS, tools/gen_policekit.py has the method). The game's
+    police cars are variations of the model's police spec, one per department (Vice City Police, Vice Beach Police,
+    Leonida Highway Patrol, the county sheriffs ...), and each fills the Livery slot with that department's livery
+    part, which carries its stickers. A save holds it as one word, so a police look always shows the livery of the
+    car its parts list came from: the Police '19 Buffalo's is Vice Beach Police (05945925), the Lowline's Mariana County
+    Sheriff (4ae8bda5), the Tempesta's its own (37691cad, no department). Only the model's own liveries are taken
+    (police_kit_none otherwise).
+  * "lights" (Discord T11, "blue only, as on LHP cars"): the light pattern set (slot 2964c66a), one the game gives the
+    model's police variations or configurations. A set is a list of light patterns; the Highway Patrol's (870403ea) is
+    the one whose siren patterns are blue, the others are red and blue. Only the model's own sets (a set's patterns
+    address the lamps of the cars that use it).
+  * "sound": true: the model's siren sound part (slot 6bb95519, garagepolicekit.SIREN_SOUNDS), added when the record
+    holds none (some configurations, the Tempesta slicktop among them, list none). Nothing else is offered for it.
+  THE SIREN SOUND (Discord T2: no siren sound on added police cars; the Police Montagne "no sirens or light bar" report).
+  What the game data shows: the siren sound is a part (e98f6ca0 on most cars; the second of POLICE_MARKERS, which
+  Save Garage has named patrol cars by since 1.45.0; the first, bae6a806, is the police scanner), and every
+  <model>_police_spec lists the siren sound slot and the tag POLICE while no base spec does (but the two ambulances').
+  Every police look and almost every police variant Save Garage writes already holds the sound part, as the game's
+  patrol cars do, but under the model's BASE spec (POLICE LOOK: the police spec takes no fuel and no mods). On a PS5
+  cars on the police spec had their siren: ALT-F4-sudo's Bison 1800 (#155, traffic yielded to it) and Neon Tide's
+  Police Montagne ("siren and lights working"). So the record difference that explains the silence is the spec, and
+  the fix offered is POLICE SPEC (below): the page points to it from this section. Not settled by a PS5 test of the
+  same car both ways (THE TEST THAT SETTLES IT: one police look added twice, once on each spec, siren switched on).
+  The Police Montagne variants hold the light bar parts and the sound part of the game's configurations (0, 1, 2),
+  but on the base spec; the report doesn't say which spec or variant it was.
 
 OWNERS ("owners": [{"key", "owner"}] for a parked car, or "owner" on an add; pull request #132 by NexusRisen, 1.52.0;
   EXPERIMENTAL, NOT TESTED ON A PS5: only with "experimental": true)
@@ -682,6 +709,7 @@ import gamenames
 import garagedata as gd
 import garagemods as gmods
 import garagepolice as gp
+import garagepolicekit as gpk
 import garageplates as gpl
 import garagepolicevariants as gpv
 import garagetracker as gt
@@ -2185,38 +2213,116 @@ def _spot_counts(v):
     return n
 
 
+SIREN_KEYS = ('bar', 'livery', 'lights', 'sound')
+
+
 def _siren_spec(raw):
-    """A roof light bar choice (LIGHTS AND SIREN in the module notes): {'bar': one of gp.ROOF_BARS as 8 hex digits, or
-    None for no bar}."""
-    if not isinstance(raw, dict) or set(raw) != {'bar'}:
+    """A LIGHTS AND SIREN choice (module notes), any of: 'bar': one of gp.ROOF_BARS as 8 hex digits, or None for no bar;
+    'livery': a police livery part (gpk.ALL_LIVERIES; the model's own is checked when written); 'lights': a light set
+    part (gpk.ALL_LIGHTS); 'sound': True (the model's siren sound part, when the record has none). At least one."""
+    if not isinstance(raw, dict) or not raw or set(raw) - set(SIREN_KEYS):
         raise fl.FeatureError('bad_request')
-    b = raw['bar']
-    if b is None or b == '':
-        return {'bar': None}
-    bh = _hexid(b, 'bad_request')
-    if bh not in gp.ROOF_BAR_BY_HASH:
-        raise fl.FeatureError('bad_request')
-    return {'bar': bh}
+    out = {}
+    if 'bar' in raw:
+        b = raw['bar']
+        if b is None or b == '':
+            out['bar'] = None
+        else:
+            bh = _hexid(b, 'bad_request')
+            if bh not in gp.ROOF_BAR_BY_HASH:
+                raise fl.FeatureError('bad_request')
+            out['bar'] = bh
+    for k, allowed in (('livery', gpk.ALL_LIVERIES), ('lights', gpk.ALL_LIGHTS)):
+        if k in raw:
+            h = _hexid(raw[k], 'bad_request')
+            if h not in allowed:
+                raise fl.FeatureError('bad_request')
+            out[k] = h
+    if 'sound' in raw:
+        if raw['sound'] is not True:
+            raise fl.FeatureError('bad_request')
+        out['sound'] = True
+    return out
+
+
+def _police_kit(mh):
+    """The game's police liveries, light sets and siren sound part of a model (gpk.MODELS), or an empty kit."""
+    return gpk.MODELS.get(mh) or {'sound': (), 'liveries': (), 'lights': ()}
+
+
+def _livery_words(mh):
+    """Every word that fills a model's livery slot: its police liveries and the mod editor's livery options."""
+    out = {w for w, _ in _police_kit(mh)['liveries']}
+    e = (gmods.MODS.get(mh) or {}).get('livery')
+    if e:
+        out |= set(gmods.words(e[0])) | set(gmods.words(e[1]))
+    return out | set(gmods.words(gmods.LOOSE.get('livery', '')))
 
 
 def _siren_ok(mh, words):
     """True when a record may have its roof light bar changed (LIGHTS AND SIREN): a model with a police spec whose
     record is already a patrol car's (both POLICE_MARKERS, or a roof light bar part). Never a civilian build."""
     w = set(words or ())
-    return mh in gp.POLICE_MODEL_HASHES and (set(gp.POLICE_MARKERS) <= w or bool(w & set(gp.ROOF_BAR_BY_HASH)))
+    kit = _police_kit(mh)
+    return mh in gp.POLICE_MODEL_HASHES and (set(gp.POLICE_MARKERS) <= w or bool(w & set(gp.ROOF_BAR_BY_HASH))
+                                              or bool(w & {x[0] for x in kit['lights']})
+                                              or bool(w & {x for x, _ in kit['liveries']}))
 
 
-def _siren_words(words, spec):
-    """A record's part words with its roof light bar set to spec['bar'] (in the old bar's place, else at the end; None:
-    no bar), every other word kept in its order; never a tracker word more (TRACKERS)."""
+def _slot_swap(words, slot_words, new_word):
+    """words with every word of slot_words taken out and new_word (None: none) in the first one's place, else at the end."""
     new = list(words)
-    idx = next((i for i, w in enumerate(new) if w in gp.ROOF_BAR_BY_HASH), None)
-    new = [w for w in new if w not in gp.ROOF_BAR_BY_HASH]
-    if spec['bar'] is not None:
-        new.insert(idx if idx is not None and idx <= len(new) else len(new), spec['bar'])
+    idx = next((i for i, w in enumerate(new) if w in slot_words), None)
+    new = [w for w in new if w not in slot_words]
+    if new_word is not None:
+        new.insert(idx if idx is not None and idx <= len(new) else len(new), new_word)
+    return new
+
+
+def _siren_words(words, spec, mh):
+    """A record's part words with LIGHTS AND SIREN applied, each in the old part's place, else at the end, every other
+    word kept in its order; never a tracker word more (TRACKERS): spec['bar'] the roof light bar (None: no bar);
+    spec['livery'] the livery (one of the model's police liveries, gpk); spec['lights'] the light set (one of the
+    model's); spec['sound'] the model's siren sound part when the record holds none (police_kit_none if it has none)."""
+    kit = _police_kit(mh)
+    new = list(words)
+    if 'bar' in spec:
+        new = _slot_swap(new, gp.ROOF_BAR_BY_HASH, spec['bar'])
+    if 'livery' in spec:
+        if spec['livery'] not in {w for w, _ in kit['liveries']}:
+            raise fl.FeatureError('police_kit_none')
+        new = _slot_swap(new, _livery_words(mh) | {spec['livery']}, spec['livery'])
+    if 'lights' in spec:
+        if spec['lights'] not in {x[0] for x in kit['lights']}:
+            raise fl.FeatureError('police_kit_none')
+        new = _slot_swap(new, gpk.ALL_LIGHTS, spec['lights'])
+    if spec.get('sound') and not set(new) & gpk.SIREN_SOUNDS:
+        if not kit['sound']:
+            raise fl.FeatureError('police_kit_none')
+        new.append(kit['sound'][0])
     if set(new) & set(TRACKER_WORDS) - set(words):
         raise fl.FeatureError('verify_failed')
     return new
+
+
+def _dept_names(keys):
+    return ', '.join(gpk.DEPARTMENTS[k] for k in keys) or 'a police configuration'
+
+
+def _siren_what(spec, mh):
+    """The log's words for a LIGHTS AND SIREN change: what was set, by the game's names."""
+    kit = _police_kit(mh)
+    out = []
+    if 'bar' in spec:
+        out.append('roof light bar %s' % (gp.ROOF_BAR_BY_HASH[spec['bar']] if spec['bar'] is not None else 'none'))
+    if 'livery' in spec:
+        out.append('livery %s' % _dept_names(dict(kit['liveries']).get(spec['livery'], ())))
+    if 'lights' in spec:
+        x = next((x for x in kit['lights'] if x[0] == spec['lights']), None)
+        out.append('light pattern set %s (%s)' % (fl.hexid(spec['lights']), _dept_names(x[3]) if x else '?'))
+    if spec.get('sound'):
+        out.append('siren sound part')
+    return 'Lights and siren: ' + '; '.join(out)
 
 
 def _siren_for_build(d, spec, mh):
@@ -2226,7 +2332,7 @@ def _siren_for_build(d, spec, mh):
     words = _build_words(d)
     if not _siren_ok(mh, words):
         raise fl.FeatureError('bad_request')
-    new = _siren_words(words, spec)
+    new = _siren_words(words, spec, mh)
     if new == words:
         return d
     if set(new) & set(TRACKER_WORDS):
@@ -2249,7 +2355,7 @@ def _car_sirens(v, recs, cars=None):
         m = by_item.get(r['item'])
         why = None if car['why'] in (None, 'no_plate') else car['why']
         st = {'key': car['key'], 'index': car['index'], 'model': m['hash'] if m else None, 'why': why, 'words': None,
-              'bar': None}
+              'bar': None, 'livery': None, 'lights': None, 'sound': None}
         out[r['guid']] = st
         if why is not None:
             continue
@@ -2263,6 +2369,9 @@ def _car_sirens(v, recs, cars=None):
             st['why'] = 'not_police'
             continue
         st['bar'] = next((w for w in words if w in gp.ROOF_BAR_BY_HASH), None)
+        st['livery'] = next((w for w in words if w in _livery_words(st['model'])), None)
+        st['lights'] = next((w for w in words if w in gpk.ALL_LIGHTS), None)
+        st['sound'] = next((w for w in words if w in gpk.SIREN_SOUNDS), None)
     return out
 
 
@@ -2271,8 +2380,9 @@ def _siren_view(st):
     if not st or st['why'] is not None:
         return None
     bar = st['bar']
-    return {'bar': fl.hexid(bar) if bar is not None else None,
-            'barName': gp.ROOF_BAR_BY_HASH[bar] if bar is not None else None}
+    hx = lambda w: fl.hexid(w) if w is not None else None
+    return {'bar': hx(bar), 'barName': gp.ROOF_BAR_BY_HASH[bar] if bar is not None else None,
+            'livery': hx(st.get('livery')), 'lights': hx(st.get('lights')), 'sound': hx(st.get('sound'))}
 
 
 def _apply_sirens(b, req):
@@ -2300,7 +2410,7 @@ def _apply_sirens(b, req):
         st = state[r['guid']]
         if st['why'] is not None:
             raise fl.FeatureError('read_only')
-        new_words = _siren_words(st['words'], e['spec'])
+        new_words = _siren_words(st['words'], e['spec'], st['model'])
         if new_words != st['words']:
             plan.append({'guid': r['guid'], 'row': r, 'state': st, 'words': new_words, 'spec': e['spec']})
     if not plan:
@@ -2335,7 +2445,9 @@ def _apply_sirens(b, req):
         new_bar = gp.ROOF_BAR_BY_HASH[new_bar_h] if new_bar_h in gp.ROOF_BAR_BY_HASH else 'none'
         log.append({'what': 'garage', 'step': 'sirens', 'model': fl.hexid(mh) if mh is not None else None,
                     'key': st['key'], 'experimental': True, 'tested': False,
-                    'label': 'Roof light bar (experimental): %s (%s, spot %d)' % (
+                    'label': '%s (experimental): %s (%s, spot %d)' % (
+                        _siren_what({k: x for k, x in p['spec'].items()
+                                     if st.get(k) != x and (k != 'sound' or st['sound'] is None)} or p['spec'], mh),
                         model_label(mh) if mh is not None else st['key'],
                         property_label(v['by_guid'][cont['parent_guid']]['item']), SPOT_INDEX[r['slot']] + 1),
                     'from': old_bar, 'to': new_bar})
@@ -2685,12 +2797,12 @@ def _choice(choice):
         raise fl.FeatureError('bad_request')
     sirens = []
     for x in sirens_raw:
-        if not isinstance(x, dict) or set(x) != {'key', 'bar'}:
+        if not isinstance(x, dict) or 'key' not in x or len(x) < 2 or set(x) - {'key'} - set(SIREN_KEYS):
             raise fl.FeatureError('bad_request')
         key = _hexid(x['key'], 'bad_request')
         if not key or any(e['key'] == key for e in sirens):
             raise fl.FeatureError('bad_request')
-        sirens.append({'key': key, 'spec': _siren_spec({'bar': x['bar']})})
+        sirens.append({'key': key, 'spec': _siren_spec({k: x[k] for k in SIREN_KEYS if k in x})})
     if sirens and not exp:
         raise fl.FeatureError('experimental_only')
     # owners: the character a parked car is registered to (OWNERS in the module notes), EXPERIMENTAL only
@@ -3231,6 +3343,16 @@ def _closest_config(mh):
     return best
 
 
+def _kit_state(mh, words):
+    """{'livery', 'lights', 'sound'}: the police livery, light set and siren sound part a part list holds (8 hex or None),
+    as read() shows a parked car's (LIGHTS AND SIREN)."""
+    w = list(words or ())
+    hx = lambda x: fl.hexid(x) if x is not None else None
+    return {'livery': hx(next((x for x in w if x in _livery_words(mh)), None)),
+            'lights': hx(next((x for x in w if x in gpk.ALL_LIGHTS), None)),
+            'sound': hx(next((x for x in w if x in gpk.SIREN_SOUNDS), None))}
+
+
 def police_looks():
     """The cards of the Police & emergency section: every look the Garage adds with "police": true, in groups (POLICE
     AND EMERGENCY SECTION in the module notes). Each card: id (the model for a police look, the variant key for a
@@ -3246,7 +3368,7 @@ def police_looks():
                     'modelLabel': model_label(mh), 'modelName': MODELS[mh]['name'], 'config': cfg, 'configExact': False,
                     'configShare': share, 'kind': 'police', 'group': _police_group('police', not roof),
                     'slicktop': not roof, 'roofBar': roof, 'tested': mh in POLICE_LOOK_PS5, 'experimental': False, 'standout': False,
-                    'unmarked': False, 'policeSpec': False})
+                    'unmarked': False, 'policeSpec': False, 'kit': _kit_state(mh, gp.police_parts(mh))})
     for v in gpv.VARIANTS:
         mh = v['model']
         if mh in HELD_BACK or _police_build(mh, v['key']) is None:
@@ -3256,7 +3378,7 @@ def police_looks():
                     'configShare': 1.0, 'kind': v['kind'], 'group': _police_group(v['kind'], v['slicktop'], v['key']),
                     'slicktop': v['slicktop'], 'roofBar': list(v['roof_bar']), 'tested': v['ps5'] is not None,
                     'experimental': bool(v.get('experimental')), 'standout': v['preset'] is not None,
-                    'unmarked': bool(v.get('unmarked')), 'policeSpec': False,
+                    'unmarked': bool(v.get('unmarked')), 'policeSpec': False, 'kit': _kit_state(mh, v['parts']),
                     # the 3D assets' entry its configuration number belongs to: the model's, or its own police list's
                     # (the Police Montagne's montagne_police, 9d45fc69, has an entry of its own)
                     'model3d': fl.hexid(J(v['list'])) if v.get('list') else None})
@@ -4516,7 +4638,8 @@ def apply(b, choice):
     bool}, 'plates': [{'key': record id, 'from': the plate read() gave, 'to': text}], 'upgrades': [{'key': record id,
     'add': ['turbo' | 'transmission' | 'nitrous']}], 'mods': [{'key': record id, 'set': {slot: part hex | None}}]
     (optional, experimental only: MODS; an add takes 'mods': {slot: part hex | None} too), 'sirens': [{'key': record id,
-    'bar': roof light bar hex | None}] (optional, experimental only: LIGHTS AND SIREN; a police add takes 'siren': {'bar'}),
+    'bar': roof light bar hex | None, 'livery', 'lights': hex, 'sound': true; any of them}] (optional, experimental only:
+    LIGHTS AND SIREN; a police add takes 'siren': {...} the same),
     'owners': [{'key': record id or 'guid:<16 hex>', 'owner': 'jason' | 'lucia' | None}] (optional, experimental only:
     OWNERS; an add takes 'owner' too), 'moves': [{'key': record id or 'guid:<16 hex>', 'to': spot id}] (optional,
     experimental only: MOVING CARS), 'remove': [car ...], 'replace': [{'key': car, 'model': hash,
@@ -5155,7 +5278,15 @@ def read(b):
     out['mods'] = dict(mod_catalogue(sorted(mod_models)),
                        addModels=[c['model'] for c in cat if not c['noRecord'] and not c['edition'] and gmods.slots(int(c['model'], 16))])
     out['sirens'] = {'experimental': True, 'tested': False,
-                     'options': [{'hash': fl.hexid(h), 'name': name} for h, name in gp.ROOF_BARS]}
+                     'options': [{'hash': fl.hexid(h), 'name': name} for h, name in gp.ROOF_BARS],
+                     # LIGHTS AND SIREN (1.54.0): per police model the game's liveries (by department), light pattern
+                     # sets and siren sound part (garagepolicekit), and the departments' names
+                     'departments': dict(gpk.DEPARTMENTS),
+                     'kits': {fl.hexid(mh): {'sound': fl.hexid(k['sound'][0]) if k['sound'] else None,
+                                             'liveries': [{'hash': fl.hexid(w), 'departments': list(ds)} for w, ds in k['liveries']],
+                                             'lights': [{'hash': fl.hexid(w), 'colours': col, 'patterns': n, 'departments': list(ds)}
+                                                        for w, col, n, ds in k['lights']]}
+                              for mh, k in gpk.MODELS.items()}}
     out['policeLooks'] = police_looks()                  # the Police & emergency section (POLICE AND EMERGENCY SECTION)
     # the Experimental special-vehicle set, in a fixed curated order: only the ones that still have a donor record, each
     # flagged with whether a PS5 has shown it. The UI offers these on their own, never mixed into the normal car list.

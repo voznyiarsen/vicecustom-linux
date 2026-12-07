@@ -5947,5 +5947,17 @@
 "More standouts from the game’s data": "게임 데이터의 다른 스탠드아웃",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "게임의 다른 스탠드아웃 차량들로, 각각 게임이 조립하는 부품 목록 그대로(someasshole의 조사), 같은 방식으로 추적기 없이 이미 가진 차고의 빈자리에 추가합니다.",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "새 항목: 하드톱 Comet S2(nichtlegacy 데이터)와 ’{0} Elegy, Dubsta의 와이드바디 버전.",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "이 차 모델은 게임에 경찰 사양이 없어서 바꿀 수 없습니다."
+"That car’s model has no police spec in the game, so it can’t be put on one.": "이 차 모델은 게임에 경찰 사양이 없어서 바꿀 수 없습니다.",
+"Lights and siren": "경광등과 사이렌",
+"Blue only": "파랑만",
+"Siren sound part": "사이렌 소리 부품",
+"Its own police livery": "자체 경찰 리버리",
+"As it is now": "지금 그대로",
+"Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.": "다른 경찰서의 리버리를 차에 입혀요: 게임에서 이 차종의 경찰차가 입는 리버리예요. PS5에서 테스트되지 않았어요.",
+"The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.": "차 경광등의 점멸 패턴으로, 게임이 이 차종의 경찰차에 주는 세트 중에서 골라요. 파랑만은 하이웨이 패트롤의 세트예요. PS5에서 테스트되지 않았어요.",
+"This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.": "이 차의 부품에는 사이렌 소리 부품이 없어요. 게임에서 이 차종의 경찰차가 가진 부품을 추가해요. PS5에서 테스트되지 않았어요.",
+"No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "게임에서 사이렌 소리가 안 나나요? 게임 데이터에서 사이렌 소리는 경찰 사양에 딸려 있어요: 모든 경찰 사양에 있고, 일반 사양에는 없어요.",
+"Once the car is in the save, Customize can put it on the police spec.": "차가 세이브에 들어가면 커스터마이즈에서 경찰 사양으로 바꿀 수 있어요.",
+"The Police spec switch below puts this car on it.": "아래의 경찰 사양 스위치로 이 차를 경찰 사양으로 바꿔요.",
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "그 리버리, 경광등 패턴, 사이렌 소리는 게임이 이 차종에 주는 것이 아니어서 아무것도 쓰지 않았어요."
 }

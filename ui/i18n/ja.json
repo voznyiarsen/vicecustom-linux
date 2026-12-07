@@ -5947,5 +5947,17 @@
 "More standouts from the game’s data": "ゲームデータのその他のスタンドアウト",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "ゲームのほかのスタンドアウト車。それぞれゲームが組み立てる部品リスト付きで（someasshole の調査より）、同じ方法でトラッカーなしで、すでに持っているガレージの空きスペースに追加します。",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "新機能：ハードトップの Comet S2（nichtlegacy のデータ）と、’{0} Elegy と Dubsta のワイドボディ版。",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "この車のモデルにはゲーム内に警察スペックがないため、切り替えできません。"
+"That car’s model has no police spec in the game, so it can’t be put on one.": "この車のモデルにはゲーム内に警察スペックがないため、切り替えできません。",
+"Lights and siren": "ライトとサイレン",
+"Blue only": "青のみ",
+"Siren sound part": "サイレン音のパーツ",
+"Its own police livery": "その車の警察ラッピング",
+"As it is now": "今のまま",
+"Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.": "別の警察署のラッピングを車に付けます：ゲーム内でこの車種のパトカーが付けているものです。PS5では未テスト。",
+"The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.": "車のライトの点滅パターンです。ゲームがこの車種のパトカーに与えるセットから選びます。「青のみ」はハイウェイパトロールのセットです。PS5では未テスト。",
+"This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.": "この車のパーツにはサイレン音のパーツがありません。ゲーム内でこの車種のパトカーが持っているものを追加します。PS5では未テスト。",
+"No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "ゲームでサイレンが鳴らない？ゲームのデータでは、サイレン音は警察スペックに付いています：どの警察スペックにもあり、通常のスペックにはありません。",
+"Once the car is in the save, Customize can put it on the police spec.": "車がセーブデータに入ったら、「カスタマイズ」で警察スペックにできます。",
+"The Police spec switch below puts this car on it.": "下の「警察スペック」スイッチでこの車を警察スペックにします。",
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "そのラッピング、ライトのパターン、サイレン音は、ゲームがこの車種に与えるものではないため、何も書き込まれませんでした。"
 }

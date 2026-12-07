@@ -5947,5 +5947,17 @@
 "More standouts from the game’s data": "Meer standouts uit de gamegegevens",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "De andere standout-auto's van de game, elk met de onderdelenlijst waarmee de game hem bouwt (uit onderzoek van someasshole), op dezelfde manier zonder tracker toegevoegd op een vrije plek van een garage die je al hebt.",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "Nieuw: de Comet S2 met hardtop (gegevens van nichtlegacy) en widebody-versies van de ’{0} Elegy en de Dubsta.",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "Het model van die auto heeft in de game geen politiespec, dus hij kan er niet op gezet worden."
+"That car’s model has no police spec in the game, so it can’t be put on one.": "Het model van die auto heeft in de game geen politiespec, dus hij kan er niet op gezet worden.",
+"Lights and siren": "Lichten en sirene",
+"Blue only": "Alleen blauw",
+"Siren sound part": "Sirenegeluid-onderdeel",
+"Its own police livery": "Eigen politielivery",
+"As it is now": "Zoals nu",
+"Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.": "Geeft de auto de livery van een ander politiekorps: die de politieauto’s van dit model in de game dragen. Niet getest op een PS5.",
+"The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.": "De knipperpatronen van de lichten van de auto, uit de sets die de game de politieauto’s van dit model geeft. Alleen blauw is de set van de Highway Patrol. Niet getest op een PS5.",
+"This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.": "De onderdelen van deze auto hebben geen sirenegeluid-onderdeel. Voegt het onderdeel toe dat de politieauto’s van dit model in de game hebben. Niet getest op een PS5.",
+"No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "Geen sirenegeluid in de game? In de gegevens van de game hoort het sirenegeluid bij de politiespec: elke politiespec heeft het, geen gewone spec.",
+"Once the car is in the save, Customize can put it on the police spec.": "Zodra de auto in de save staat, kan Aanpassen hem op de politiespec zetten.",
+"The Police spec switch below puts this car on it.": "De schakelaar Politiespec hieronder zet deze auto erop.",
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Die livery, dat lichtpatroon of dat sirenegeluid is er geen die de game het model van deze auto geeft, dus er is niets geschreven."
 }

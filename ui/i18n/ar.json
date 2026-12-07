@@ -5947,5 +5947,17 @@
 "More standouts from the game’s data": "مزيد من المركبات المميزة من بيانات اللعبة",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "سيارات اللعبة المميزة الأخرى، كل منها بقائمة القطع التي تبنيها بها اللعبة (من بحث someasshole)، تُضاف بالطريقة نفسها بلا جهاز تتبّع في مكان فارغ في مرآب تملكه.",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "جديد: Comet S2 بسقف صلب (بيانات من nichtlegacy) ونسخ widebody من Elegy ’{0} وDubsta.",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "طراز هذه السيارة لا يملك مواصفات شرطة في اللعبة، لذا لا يمكن وضعها عليها."
+"That car’s model has no police spec in the game, so it can’t be put on one.": "طراز هذه السيارة لا يملك مواصفات شرطة في اللعبة، لذا لا يمكن وضعها عليها.",
+"Lights and siren": "الأضواء وصفارة الإنذار",
+"Blue only": "أزرق فقط",
+"Siren sound part": "قطعة صوت صفارة الإنذار",
+"Its own police livery": "طلاء الشرطة الخاص بها",
+"As it is now": "كما هو الآن",
+"Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.": "يضع على السيارة طلاء قسم شرطة آخر: الطلاءات التي تحملها سيارات الشرطة من هذا الطراز في اللعبة. لم يُختبر على PS5.",
+"The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.": "أنماط وميض أضواء السيارة، من المجموعات التي تعطيها اللعبة لسيارات الشرطة من هذا الطراز. «أزرق فقط» هي مجموعة دورية الطرق السريعة. لم يُختبر على PS5.",
+"This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.": "لا توجد بين قطع هذه السيارة قطعة صوت صفارة الإنذار. يضيف القطعة التي تحملها سيارات الشرطة من هذا الطراز في اللعبة. لم يُختبر على PS5.",
+"No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "لا يوجد صوت لصفارة الإنذار في اللعبة؟ في بيانات اللعبة يأتي صوت صفارة الإنذار مع مواصفات الشرطة: كل مواصفات شرطة فيها هذا الصوت، ولا توجد في أي مواصفات عادية.",
+"Once the car is in the save, Customize can put it on the police spec.": "بعد أن تصبح السيارة في الحفظ، يمكن لـ«تخصيص» أن يضعها على مواصفات الشرطة.",
+"The Police spec switch below puts this car on it.": "مفتاح «مواصفات الشرطة» أدناه يضع هذه السيارة عليها.",
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "هذا الطلاء أو نمط الأضواء أو صوت صفارة الإنذار ليس مما تعطيه اللعبة لطراز هذه السيارة، لذلك لم يُكتب شيء."
 }

@@ -5947,5 +5947,17 @@
 "More standouts from the game’s data": "Weitere Standouts aus den Spieldaten",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "Die übrigen Standout-Autos des Spiels, jedes mit der Teileliste, mit der das Spiel es baut (aus der Recherche von someasshole), auf dieselbe Weise ohne Tracker in einen freien Platz einer Garage gestellt, die du schon besitzt.",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "Neu: der Comet S2 mit Hardtop (Daten von nichtlegacy) und Widebody-Versionen des ’{0} Elegy und des Dubsta.",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "Das Modell dieses Autos hat im Spiel keine Polizei-Spec, daher kann es nicht darauf gestellt werden."
+"That car’s model has no police spec in the game, so it can’t be put on one.": "Das Modell dieses Autos hat im Spiel keine Polizei-Spec, daher kann es nicht darauf gestellt werden.",
+"Lights and siren": "Licht und Sirene",
+"Blue only": "Nur Blau",
+"Siren sound part": "Sirenenton-Teil",
+"Its own police livery": "Eigene Polizeilackierung",
+"As it is now": "Wie jetzt",
+"Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.": "Gibt dem Auto die Lackierung einer anderen Polizeibehörde: die, die die Polizeiautos dieses Modells im Spiel tragen. Nicht auf einer PS5 getestet.",
+"The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.": "Die Blinkmuster der Lichter des Autos, aus den Sätzen, die das Spiel den Polizeiautos dieses Modells gibt. Nur Blau ist der Satz der Highway Patrol. Nicht auf einer PS5 getestet.",
+"This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.": "Unter den Teilen dieses Autos ist kein Sirenenton-Teil. Fügt das hinzu, das die Polizeiautos dieses Modells im Spiel haben. Nicht auf einer PS5 getestet.",
+"No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "Kein Sirenenton im Spiel? In den Daten des Spiels gehört der Sirenenton zur Polizei-Spec: jede Polizei-Spec hat ihn, keine normale Spec.",
+"Once the car is in the save, Customize can put it on the police spec.": "Sobald das Auto im Spielstand ist, kann Anpassen es auf die Polizei-Spec setzen.",
+"The Police spec switch below puts this car on it.": "Der Schalter Polizei-Spec unten setzt dieses Auto darauf.",
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Diese Lackierung, dieses Lichtmuster oder dieser Sirenenton gehört nicht zu dem, was das Spiel dem Modell dieses Autos gibt, daher wurde nichts geschrieben."
 }

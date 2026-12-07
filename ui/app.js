@@ -319,6 +319,7 @@
     save_no_police_build: 'Save Garage has no police parts list for that car. Only the Tempesta, the ’19 Buffalo and the Lowline can have the police look.',
     save_no_police_variant: 'That police car isn’t one Save Garage can add for this model.',
     save_no_police_spec: 'That car’s model has no police spec in the game, so it can’t be put on one.',
+    save_police_kit_none: 'That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.',
     save_tracker_too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
     save_ps5_only: 'Recording optional tasks is offered on PS5 saves only.',
     save_experimental_off: 'Recording optional tasks is an experiment: turn on Experimental at the top of the Completion tab first.',
@@ -8083,7 +8084,15 @@
   const gaDraft = file => { const d = draftOf(file), g = d.garage || (d.garage = {add: {}, give: {}, plates: {}, upgrades: {}, remove: {}, replace: {}, untag: {}, untrack: {}, moves: [], specs: {}, exp: false, seq: 0}); g.plates ||= {}; g.upgrades ||= {}; g.remove ||= {}; g.replace ||= {}; g.untag ||= {}; g.untrack ||= {}; g.mods ||= {}; g.sirens ||= {}; g.owners ||= {}; g.shared ||= {}; g.moves ||= []; return g; };
   const gaUpCount = u => Object.values(u || {}).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0);
   // a roof light bar pick (garage.py LIGHTS AND SIREN): {bar: 8 hex digits, or null for none}; a character (OWNERS)
-  const gaSirenOk = x => x && typeof x === 'object' && !Array.isArray(x) && 'bar' in x && (x.bar === null || x.bar === '' || /^[0-9a-f]{8}$/.test(String(x.bar))) ? {bar: x.bar ? String(x.bar).toLowerCase() : null} : null;
+  // a LIGHTS AND SIREN choice (garage.py): any of bar (hex or null), livery and lights (hex), sound (true)
+  const gaSirenOk = x => {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const o = {};
+    if ('bar' in x) { if (x.bar === null || x.bar === '' || /^[0-9a-f]{8}$/i.test(String(x.bar))) o.bar = x.bar ? String(x.bar).toLowerCase() : null; else return null; }
+    for (const f of ['livery', 'lights']) if (f in x) { if (/^[0-9a-f]{8}$/i.test(String(x[f]))) o[f] = String(x[f]).toLowerCase(); else return null; }
+    if (x.sound === true) o.sound = true;
+    return Object.keys(o).length ? o : null;
+  };
   const gaOwnerOk = x => x === 'jason' || x === 'lucia' ? x : '';
   const gaOwnerLabel = x => x === 'jason' ? 'Jason' : x === 'lucia' ? 'Lucia' : 'Shared';
   const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length + Object.keys(g?.plates || {}).length + gaUpCount(g?.upgrades) + Object.keys(g?.remove || {}).length + Object.keys(g?.replace || {}).length + Object.keys(g?.untag || {}).length + Object.keys(g?.untrack || {}).length + (g?.tracker ? 1 : 0) + Object.keys(g?.mods || {}).length + Object.keys(g?.sirens || {}).length + Object.keys(g?.owners || {}).length + Object.keys(g?.shared || {}).length + (g?.moves || []).length + Object.keys(g?.specs || {}).length;
@@ -8170,7 +8179,7 @@
                   ...(a.plate && a.record === 'donor' ? {plate: a.plate} : {}), ...(a.police ? {police: true} : {}), ...(a.police && a.variant ? {variant: a.variant} : {}),
                   ...(a.standout ? {standout: a.standout} : {}),
                   ...(a.mods && Object.keys(a.mods).length && a.record === 'donor' && !a.edition && !a.standout ? {mods: {...a.mods}} : {}),
-                  ...(a.siren && 'bar' in a.siren && a.police && a.record === 'donor' && !a.edition && !a.standout ? {siren: {bar: a.siren.bar}} : {}),
+                  ...(gaSirenOk(a.siren) && a.police && a.record === 'donor' && !a.edition && !a.standout ? {siren: gaSirenOk(a.siren)} : {}),
                   ...(gaOwnerOk(a.owner) && !a.edition ? {owner: gaOwnerOk(a.owner)} : {}),
                   ...(a.policeSpec && !a.edition && !a.standout ? {policeSpec: true, record: 'donor'} : {}),
                   ...(a.slotModel && !a.edition && !a.police && !a.standout ? {slotModel: a.slotModel, record: 'donor'} : {})}));
@@ -8180,7 +8189,7 @@
     const replace = Object.values(g.replace || {}).map(r => ({key: r.ident, model: r.model, ...(r.police ? {police: true} : {}), ...(r.police && r.variant ? {variant: r.variant} : {})}));
     const untag = Object.keys(g.untag || {}), untrack = Object.keys(g.untrack || {});
     const mods = Object.entries(g.mods || {}).filter(([, x]) => x && Object.keys(x).length).map(([key, set]) => ({key, set: {...set}}));
-    const sirens = Object.entries(g.sirens || {}).filter(([, x]) => x && 'bar' in x).map(([key, sp]) => ({key, bar: sp.bar}));
+    const sirens = Object.entries(g.sirens || {}).filter(([, x]) => gaSirenOk(x)).map(([key, sp]) => ({key, ...gaSirenOk(sp)}));
     const owners = Object.entries(g.owners || {}).map(([key, owner]) => ({key, owner: owner || null}));
     const specs = Object.entries(g.specs || {}).filter(([, x]) => typeof x === 'boolean').map(([key, police]) => ({key, police}));
     const moves = (g.moves || []).filter(m => m && m.key && m.to).map(m => ({key: m.key, to: m.to}));
@@ -8196,10 +8205,10 @@
   const gaSig = e => e ? JSON.stringify([(e.add || []).map(a => [a.model, a.spot || '', a.record || '', !!a.edition, gaPlateNorm(a.plate), !!a.police, a.variant || '', a.standout || '']).sort(), [...(e.properties?.give || [])].sort(), !!e.experimental,
     (e.plates || []).map(p => [p.key, gaPlateNorm(p.to)]).sort(), (e.upgrades || []).map(u => [u.key, [...(u.add || [])].sort()]).sort(),
     [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model, !!r.police, r.variant || '']).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker, [...(e.untrack || [])].sort(),
-    (e.mods || []).map(m => [m.key, Object.entries(m.set || {}).sort()]).sort(), (e.sirens || []).map(x => [x.key, x.bar ?? '']).sort(),
+    (e.mods || []).map(m => [m.key, Object.entries(m.set || {}).sort()]).sort(), (e.sirens || []).map(x => [x.key, x.bar ?? '', x.livery ?? '', x.lights ?? '', !!x.sound]).sort(),
     (e.owners || []).map(x => [x.key, x.owner ?? '']).sort(), (e.moves || []).map(x => [x.key, x.to]),
     (e.shared || []).map(x => [JSON.stringify(x.car || {}), x.spot || '', x.replace || '', x.plate || '', (x.name || []).join(',')]).sort(),
-    (e.add || []).map(a => [Object.entries(a.mods || {}).sort(), a.siren?.bar ?? '', a.owner ?? '', a.slotModel ?? '', !!a.policeSpec]),
+    (e.add || []).map(a => [Object.entries(a.mods || {}).sort(), a.siren?.bar ?? '', a.siren?.livery ?? '', a.siren?.lights ?? '', !!a.siren?.sound, a.owner ?? '', a.slotModel ?? '', !!a.policeSpec]),
     (e.specs || []).map(x => [x.key, !!x.police]).sort()]) : '';
   // the save's data, indexed once: the properties by id, the models by id with their search text, in list order
   function gaIndex(G) {
@@ -8272,7 +8281,7 @@
     // mods and liveries from the 3D garage editor (garage.py MODS: experimental, not tested on a PS5)
     if (Object.keys(g.mods || {}).length || Object.values(g.add).some(a => a.mods && Object.keys(a.mods).length)) return true;
     // the roof light bar and the character a car is registered to (garage.py LIGHTS AND SIREN, OWNERS: experimental)
-    if (Object.keys(g.sirens || {}).length || Object.keys(g.owners || {}).length || Object.values(g.add).some(a => (a.siren && 'bar' in a.siren) || a.owner)) return true;
+    if (Object.keys(g.sirens || {}).length || Object.keys(g.owners || {}).length || Object.values(g.add).some(a => gaSirenOk(a.siren) || a.owner)) return true;
     if ((g.moves || []).length) return true;          // a car moved to another spot (garage.py MOVING CARS: experimental)
     return Object.keys(g.give).some(pid => GA_EXP.has(X.props.get(pid)?.kind));
   }
@@ -8373,7 +8382,7 @@
     // mods only for a car read() still offers them on, and not on a car going out (garage.py MODS)
     for (const k of Object.keys(g.mods || {})) if (going.has(k) || !Object.keys(g.mods[k] || {}).length || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.modEdit)) delete g.mods[k];   // the save has it, or can't take it yet
     // a roof light bar or character only for a car read() still offers it on, and not on a car going out
-    for (const k of Object.keys(g.sirens || {})) if (going.has(k) || !(g.sirens[k] && 'bar' in g.sirens[k]) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.sirenEdit)) delete g.sirens[k];
+    for (const k of Object.keys(g.sirens || {})) if (going.has(k) || !gaSirenOk(g.sirens[k]) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.sirenEdit)) delete g.sirens[k];
     for (const k of Object.keys(g.owners || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => (v.key === k || gaLooseId(v) === k) && v.ownerEdit)) delete g.owners[k];
     // the police spec only for a car read() offers it on, not on a car going out, and only where it changes something
     for (const k of Object.keys(g.specs || {})) { const v = (S.garage[file]?.vehicles || []).find(x => x.key === k); if (going.has(k) || !v?.specEdit || v.policeSpec === g.specs[k]) delete g.specs[k]; }
@@ -8820,7 +8829,7 @@
     const addActive = !!(S.ga.replaceFor?.file === s.file || gaTarget(s.file, plan));
     const tabs = [
       ['mine', 'Your garages', 'car', nf.format(totalCars), mineStaged],
-      ['studio', 'Mod shop', 'wrench', nf.format(geCars(s, plan).length), Object.keys(g.mods || {}).length + Object.values(g.add).filter(a => (a.mods && Object.keys(a.mods).length) || (a.siren && 'bar' in a.siren)).length],
+      ['studio', 'Mod shop', 'wrench', nf.format(geCars(s, plan).length), Object.keys(g.mods || {}).length + Object.values(g.add).filter(a => (a.mods && Object.keys(a.mods).length) || gaSirenOk(a.siren)).length],
       ['add', 'Add a car', 'plus', nf.format(visCatalog), addPicks, addActive],
       ['police', 'Police & emergency', 'wanted', nf.format((G.policeLooks || []).length), polPicks],
       ['special', 'Edition & Special', 'trophy', nf.format(edSpecCount), specPicks],
@@ -9032,7 +9041,12 @@
       row('<span>Upgrades</span>', have.length ? have.map(x => `<span>${esc(GA_UP_LABELS[x] || x)}</span>`).join(', ') : '<span>Stock</span>',
         g.upgrades[k].map(x => `<span>+ ${esc(GA_UP_LABELS[x] || x)}</span>`).join(', '));
     }
-    if (k && g.sirens[k]) row('<span>Roof light bar</span>', bar(v.siren?.bar || ''), bar(g.sirens[k].bar || ''));
+    const sk = k && g.sirens[k], kit = gaSirenKit(G, v.model) || {liveries: [], lights: []};
+    const kitName = (list, h, fn) => h ? `<span data-no-i18n>${esc((o => o ? fn(G, o) : h)(list.find(o => o.hash === h)))}</span>` : '<span>None</span>';
+    if (sk && 'bar' in sk) row('<span>Roof light bar</span>', bar(v.siren?.bar || ''), bar(sk.bar || ''));
+    if (sk?.livery) row('<span>Livery</span>', kitName(kit.liveries, v.siren?.livery, gaLiveryName), kitName(kit.liveries, sk.livery, gaLiveryName));
+    if (sk?.lights) row('<span>Light pattern</span>', kitName(kit.lights, v.siren?.lights, gaLightsName), kitName(kit.lights, sk.lights, gaLightsName));
+    if (sk?.sound) row('<span>Siren sound part</span>', '<span>None</span>', '<span>Added</span>');
     if (id in (g.owners || {})) row('<span>Registered to</span>', `<span>${esc(gaOwnerLabel(gaOwnerOk(v.owner)))}</span>`, `<span>${esc(gaOwnerLabel(gaOwnerOk(g.owners[id])))}</span>`);
     if (k && g.untrack[k]) row('<span>Tracker</span>', '<span>In the car</span>', '<span>Taken out</span>');
     const mvTo = v.spotId && gaMoveSim(file).final.get(v.spotId);  // garage.py MOVING CARS: moved, or swapped by a move
@@ -9543,34 +9557,71 @@
       <div class="ga-mod-grid" role="group" aria-labelledby="ga-up-${k}-lbl">${tiles}</div>
       <p class="ga-mod-note">Confirmed on a PS5. Engine stages, brakes, exhausts and visual parts aren’t editable yet.</p></div>`;
   }
-  // the roof light bar of a parked police car (Customize) or of a police car being added (Mod shop): garage.py LIGHTS AND
-  // SIREN, pull request #132 by NexusRisen; experimental, so only offered with Experimental on
+  // the lights and siren of a parked police car (Customize) or of a police car being added (Mod shop): garage.py LIGHTS AND
+  // SIREN. The roof light bar (pull request #132 by NexusRisen), and since 1.54.0 the game's police liveries by department,
+  // its light pattern sets and the siren sound part (garagepolicekit); experimental, so only offered with Experimental on
+  const GA_SIREN_COLOURS = {red_blue: 'Red and blue', blue: 'Blue only', amber: 'Amber'};
+  const gaSirenKit = (G, model) => G?.sirens?.kits?.[model] || null;
+  const gaDepts = (G, keys) => (keys || []).map(k => G?.sirens?.departments?.[k] || k).join(', ');
+  const gaLiveryName = (G, o) => o.departments?.length ? gaDepts(G, o.departments) : `${T('Its own police livery')} (${o.hash})`;
+  const gaLightsName = (G, o) => `${T(GA_SIREN_COLOURS[o.colours] || 'Red and blue')}${o.departments?.length ? ` (${gaDepts(G, o.departments)})` : ''}`;
   function gaSirenCtl(file, v, addKey = '', addObj = null) {
     const G = S.garage[file], opts = G?.sirens?.options || [];
     if (!opts.length || !gaExpOn(file)) return '';
     const isAdd = !!addObj;
-    let base = '';
+    let base, model;
     if (isAdd) {
       const look = addObj.police ? gpLooks(G).find(x => x.model === addObj.model && (addObj.variant ? x.variant === addObj.variant : !x.variant)) : null;
-      if (!look?.roofBar?.length) return '';             // a police look with a bar (a slicktop has no patrol car's parts to go by)
-      base = opts.find(o => o.name === look.roofBar[0])?.hash || '';
+      if (!look) return '';
+      model = addObj.model;
+      base = {bar: look.roofBar?.length ? opts.find(o => o.name === look.roofBar[0])?.hash || '' : null, ...(look.kit || {})};
     } else {
       if (!v?.sirenEdit || !v?.key) return '';
-      base = v.siren?.bar || '';
+      model = v.model;
+      base = {...(v.siren || {}), bar: v.siren?.bar || ''};
     }
+    const kit = gaSirenKit(G, model) || {liveries: [], lights: [], sound: null};
     const g = gaDraft(file), st = isAdd ? (addObj.siren || {}) : (g.sirens[v.key] || {});
-    const edited = 'bar' in st, cur = edited ? (st.bar || '') : base;
-    const k = esc(isAdd ? addKey : v.key), id = `ga-siren-${isAdd ? 'add' : k}`;
-    const selAttr = isAdd ? 'data-ge-siren-bar="add"' : `data-ga-siren-bar="${k}"`;
+    const k = esc(isAdd ? addKey : v.key), id = `ga-siren-${isAdd ? 'add' : k}`, pre = isAdd ? 'data-ge-siren' : 'data-ga-siren';
+    const tgt = isAdd ? '"add"' : `"${k}"`;
     const resetAct = isAdd ? 'data-act="ge-siren-reset"' : `data-act="ga-siren-reset" data-key="${k}"`;
-    return `<div class="ga-mod-sec ga-siren-sec"><div class="ga-mod-sec-head"><span class="ga-mod-sec-title">Roof light bar ${riskTag('experimental')}</span>
-      ${edited ? `<button type="button" class="btn small quiet" ${resetAct}>${ic('restore')}Reset</button>` : ''}</div>
-      <div class="ga-owner-row"><label class="ga-siren-field" for="${id}"><span>Light bar</span>
-        <select id="${id}" ${selAttr}>
+    const edited = Object.keys(st).length > 0, parts = [];
+    if (base.bar !== null) {                             // a slicktop look has no patrol car's bar to go by
+      const cur = 'bar' in st ? (st.bar || '') : base.bar;
+      parts.push(`<div class="ga-owner-row"><label class="ga-siren-field" for="${id}"><span>Light bar</span>
+        <select id="${id}" ${isAdd ? 'data-ge-siren-bar="add"' : `data-ga-siren-bar="${k}"`}>
           <option value=""${cur === '' ? ' selected' : ''}>None (bare roof)</option>
           ${opts.map(o => `<option value="${esc(o.hash)}"${cur === o.hash ? ' selected' : ''} data-no-i18n>${esc(o.name)}</option>`).join('')}
         </select></label></div>
-      <p class="ga-mod-note">Swaps the police car’s roof light bar for another one the game’s police cars use. Not tested on a PS5: on a car whose own police versions use another bar, the game may show it oddly.</p></div>`;
+      <p class="ga-mod-note">Swaps the police car’s roof light bar for another one the game’s police cars use. Not tested on a PS5: on a car whose own police versions use another bar, the game may show it oddly.</p>`);
+    }
+    if (kit.liveries.length > 1 || (kit.liveries.length && base.livery && !kit.liveries.some(o => o.hash === base.livery))) {
+      const cur = st.livery || base.livery || '';
+      parts.push(`<div class="ga-owner-row"><label class="ga-siren-field" for="${id}-liv"><span>Livery</span>
+        <select id="${id}-liv" ${pre}-livery=${tgt}>
+          ${kit.liveries.some(o => o.hash === cur) ? '' : `<option value=""${cur === '' ? ' selected' : ''}>${cur ? esc(T('As it is now')) : esc(T('None'))}</option>`}
+          ${kit.liveries.map(o => `<option value="${esc(o.hash)}"${cur === o.hash ? ' selected' : ''} data-no-i18n>${esc(gaLiveryName(G, o))}</option>`).join('')}
+        </select></label></div>
+      <p class="ga-mod-note">Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.</p>`);
+    }
+    if (kit.lights.length > 1) {
+      const cur = st.lights || base.lights || '';
+      parts.push(`<div class="ga-owner-row"><label class="ga-siren-field" for="${id}-lp"><span>Light pattern</span>
+        <select id="${id}-lp" ${pre}-lights=${tgt}>
+          ${kit.lights.some(o => o.hash === cur) ? '' : `<option value=""${cur === '' ? ' selected' : ''}>${cur ? esc(T('As it is now')) : esc(T('None'))}</option>`}
+          ${kit.lights.map(o => `<option value="${esc(o.hash)}"${cur === o.hash ? ' selected' : ''} data-no-i18n>${esc(gaLightsName(G, o))}</option>`).join('')}
+        </select></label></div>
+      <p class="ga-mod-note">The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.</p>`);
+    }
+    if (kit.sound && !base.sound) {
+      parts.push(`<label class="toggle" for="${id}-snd"><input type="checkbox" role="switch" id="${id}-snd" ${pre}-sound=${tgt} ${st.sound ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Siren sound part</label>
+      <p class="ga-mod-note">This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.</p>`);
+    }
+    if (!parts.length) return '';
+    return `<div class="ga-mod-sec ga-siren-sec"><div class="ga-mod-sec-head"><span class="ga-mod-sec-title">Lights and siren ${riskTag('experimental')}</span>
+      ${edited ? `<button type="button" class="btn small quiet" ${resetAct}>${ic('restore')}Reset</button>` : ''}</div>
+      ${parts.join('\n      ')}
+      <p class="ga-mod-note"><span>No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.</span>${isAdd ? ' <span>Once the car is in the save, Customize can put it on the police spec.</span>' : v.specEdit ? ' <span>The Police spec switch below puts this car on it.</span>' : ''}</p></div>`;
   }
   // the police spec (garage.py POLICE SPEC; GitHub #155, ALT-F4-sudo): the car's record on its model's police spec, the
   // row keeping the model's own item. Tested on a PS5 on a Bison 1800 (traffic yielded to its siren); any other model
@@ -10703,10 +10754,16 @@
     else if (d.geSel === 'cfg') { E.cfg[E.sel] = el.value; delete E.paint[E.sel]; }
     else if (d.geSel === 'pattern' && GE.viewer) { GE.viewer.setSirenPattern(el.value); geRefresh(); return; }
     else if (d.geSel === 'audio' && GE.viewer) { GE.viewer.setSirenAudio(el.value); geRefresh(); return; }
-    else if (d.geSirenBar !== undefined) {           // the roof light bar of a police car being added (LIGHTS AND SIREN)
+    else if (d.geSirenBar !== undefined || d.geSirenLivery !== undefined || d.geSirenLights !== undefined || d.geSirenSound !== undefined) {
+      // the lights and siren of a police car being added (LIGHTS AND SIREN)
       const car = geCar();
       if (!car || car.kind !== 'add' || !car.a.police || !gaExpOn(s.file)) return;
-      car.a.siren = {bar: /^[0-9a-f]{8}$/.test(el.value) ? el.value : null};
+      const cur = {...(car.a.siren || {})}, hex = /^[0-9a-f]{8}$/.test(el.value) ? el.value : null;
+      if (d.geSirenBar !== undefined) cur.bar = hex;
+      else if (d.geSirenLivery !== undefined) { if (hex) cur.livery = hex; else delete cur.livery; }
+      else if (d.geSirenLights !== undefined) { if (hex) cur.lights = hex; else delete cur.lights; }
+      else if (el.checked) cur.sound = true; else delete cur.sound;
+      if (Object.keys(cur).length) car.a.siren = cur; else delete car.a.siren;
       gaTidy(s.file); gaRender(); return;
     }
     else if (d.geSlot !== undefined) {
@@ -10826,12 +10883,17 @@
       const k = d.gaUp, id = d.gaUpId, cur = new Set(g.upgrades[k] || []);
       if (el.checked) cur.add(id); else cur.delete(id);
       if (cur.size) g.upgrades[k] = [...cur]; else delete g.upgrades[k];
-    } else if (d.gaSirenBar !== undefined) {         // a parked police car's roof light bar (LIGHTS AND SIREN; experimental)
+    } else if (d.gaSirenBar !== undefined || d.gaSirenLivery !== undefined || d.gaSirenLights !== undefined || d.gaSirenSound !== undefined) {
+      // a parked police car's lights and siren (LIGHTS AND SIREN; experimental): each field kept only when it differs
       if (!gaExpOn(s.file)) return;
-      const k = d.gaSirenBar, v = (G.vehicles || []).find(x => x.key === k);
+      const k = d.gaSirenBar ?? d.gaSirenLivery ?? d.gaSirenLights ?? d.gaSirenSound, v = (G.vehicles || []).find(x => x.key === k);
       if (!v?.sirenEdit) return;
-      const val = /^[0-9a-f]{8}$/.test(el.value) ? el.value : null;
-      if (val === (v.siren?.bar || null)) delete g.sirens[k]; else g.sirens[k] = {bar: val};
+      const cur = {...(g.sirens[k] || {})}, hex = /^[0-9a-f]{8}$/.test(el.value) ? el.value : null;
+      if (d.gaSirenBar !== undefined) { if (hex === (v.siren?.bar || null)) delete cur.bar; else cur.bar = hex; }
+      else if (d.gaSirenLivery !== undefined) { if (!hex || hex === v.siren?.livery) delete cur.livery; else cur.livery = hex; }
+      else if (d.gaSirenLights !== undefined) { if (!hex || hex === v.siren?.lights) delete cur.lights; else cur.lights = hex; }
+      else { if (el.checked && !v.siren?.sound) cur.sound = true; else delete cur.sound; }
+      if (Object.keys(cur).length) g.sirens[k] = cur; else delete g.sirens[k];
     } else if (d.gaOwner !== undefined) {            // the character a parked car is registered to (OWNERS; experimental)
       if (!gaExpOn(s.file)) return;
       const id = d.gaOwner, v = (G.vehicles || []).find(x => x.key === id || gaLooseId(x) === id);
@@ -16697,9 +16759,11 @@
       return;
     }
     if (el.dataset.gpSel !== undefined) gpSelect(el);
-    if (el.dataset.geSel !== undefined || el.dataset.geSlot !== undefined || el.dataset.geSirenBar !== undefined) geSelect(el);
+    if (el.dataset.geSel !== undefined || el.dataset.geSlot !== undefined || el.dataset.geSirenBar !== undefined || el.dataset.geSirenLivery !== undefined
+        || el.dataset.geSirenLights !== undefined || el.dataset.geSirenSound !== undefined) geSelect(el);
     if (el.dataset.gaSpot !== undefined || el.dataset.gaRecord !== undefined || el.dataset.gaPolice !== undefined || el.dataset.gaGive !== undefined || el.dataset.gaExp !== undefined
-        || el.dataset.gaSeen !== undefined || el.dataset.gaUp !== undefined || el.dataset.gaTracker !== undefined || el.dataset.gaSirenBar !== undefined || el.dataset.gaOwner !== undefined || el.dataset.gaPickOwner !== undefined
+        || el.dataset.gaSeen !== undefined || el.dataset.gaUp !== undefined || el.dataset.gaTracker !== undefined || el.dataset.gaSirenBar !== undefined || el.dataset.gaSirenLivery !== undefined
+        || el.dataset.gaSirenLights !== undefined || el.dataset.gaSirenSound !== undefined || el.dataset.gaOwner !== undefined || el.dataset.gaPickOwner !== undefined
         || el.dataset.gaCall !== undefined || el.dataset.gaCallSlot !== undefined || el.dataset.gaMove !== undefined || el.dataset.gaPspec !== undefined) onGarage(el);
     if (el.dataset.stacks && el.type === 'checkbox') onStacks(el);
     if (el.dataset.edit && el.type === 'checkbox') onEdit(el);

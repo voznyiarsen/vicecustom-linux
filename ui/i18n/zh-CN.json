@@ -5950,5 +5950,17 @@
 "More standouts from the game’s data": "游戏数据中的更多特色车辆",
 "The game’s other standout cars, each with the part list the game builds it with (from research by someasshole), added the same way without a tracker into a free spot of a garage you already own.": "游戏中的其他特色车辆，每辆都带有游戏组装它所用的部件清单（来自 someasshole 的研究），以同样方式不带追踪器加入你已拥有车库的空车位。",
 "New: the Comet S2 hardtop (data from nichtlegacy) and widebody versions of the ’{0} Elegy and the Dubsta.": "新增：硬顶 Comet S2（nichtlegacy 提供的数据）以及 ’{0} Elegy 和 Dubsta 的宽体版本。",
-"That car’s model has no police spec in the game, so it can’t be put on one.": "这辆车的型号在游戏里没有警用规格，因此无法切换。"
+"That car’s model has no police spec in the game, so it can’t be put on one.": "这辆车的型号在游戏里没有警用规格，因此无法切换。",
+"Lights and siren": "警灯和警笛",
+"Blue only": "只有蓝色",
+"Siren sound part": "警笛声部件",
+"Its own police livery": "它自己的警用涂装",
+"As it is now": "保持现状",
+"Puts the livery of another police department on the car: the ones the game’s own police cars of this model wear. Not tested on a PS5.": "给这辆车换上另一个警察部门的涂装：游戏里这个车型的警车用的那些。尚未在 PS5 上测试。",
+"The flashing patterns of the car’s lights, from the sets the game gives this model’s police cars. Blue only is the Highway Patrol’s set. Not tested on a PS5.": "车上灯光的闪烁模式，从游戏给这个车型的警车的几套里选。“只有蓝色”是公路巡警那一套。尚未在 PS5 上测试。",
+"This car’s parts have no siren sound part. Adds the one the game’s police cars of this model carry. Not tested on a PS5.": "这辆车的部件里没有警笛声部件。加上游戏里这个车型的警车带的那个。尚未在 PS5 上测试。",
+"No siren sound in the game? In the game’s data the siren sound comes with the police spec: every police spec has it, no normal spec does.": "游戏里警笛没声音？在游戏数据里，警笛声跟着警用规格：每个警用规格都有，普通规格都没有。",
+"Once the car is in the save, Customize can put it on the police spec.": "车进了存档以后，可以在“改装”里把它换成警用规格。",
+"The Police spec switch below puts this car on it.": "下面的“警用规格”开关会把这辆车换成警用规格。",
+"That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "这个涂装、灯光模式或警笛声不是游戏给这辆车车型的，所以什么都没写入。"
 }
