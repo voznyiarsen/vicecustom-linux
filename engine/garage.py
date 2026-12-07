@@ -117,6 +117,11 @@ AIRCRAFT CALLED WITH SCOOTERBROTHERS (experimental; PS5-tested by a community te
   military stuff, tanks" (Discord, 7 Dec 2026), so CALLABLE is the aircraft and the garage_unseen Military class (the
   Rhino Tank among them), with the same rules. Other garage_unseen models (boats, trailers, trucks and the rest) stay out
   until tested: a player's wheelchair called this way crashed the game. Only the ones with a record are offered.
+  Xbox (Discord #issues, 7 Dec 2026, 1.54.0): a P-996 LAZER called in a Banshee's slot crashed an Xbox's game while
+  it was being delivered (a loading screen, then black). Nothing here depends on the platform: an Xbox save's JSAV
+  is edited exactly as a PS5 one's (xboxsave.py changes only the container), and the call writes the same bytes in
+  1.53.0, 1.53.1 and 1.54.0 as the one that flew on two PS5s. So the Garage says in plain text on an Xbox or PC-build
+  save that calls were tested on a PS5 only (ui/app.js GA_CALL_PS5_ONLY, 1.55.0); the option stays until an Xbox test.
   The owner's PS5 (7 Dec 2026, the 1.53.1 build): the P-996 LAZER called as the Banshee arrived and flew, but it can't
   climb above about 30,000 feet ("it has a tracker") and its weapons don't fire. The tracker: every configuration of
   the LAZER (and of the Rhino Tank, the Cargobob and 20 of the Buzzard's 23) lists military_tracker (0x6cfddd3e), and

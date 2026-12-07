@@ -246,6 +246,7 @@ const S = {drafts: {}, garage: {}};
 const draftOf = file => (S.drafts[file] ||= {});
 const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const T = x => x;
+const xboxUI = () => false, otherPlatform = p => !!p && p !== 'ps5';   // a PS5 save (the call notes, GA_CALL_PS5_ONLY)
 const models = [{model: 'c1e908d2', label: 'Banshee', slotCar: true}, {model: '66666666', label: 'Comet', slotCar: true},
                 {model: 'b79c1bf5', label: 'Shamal', callable: true}];
 const standouts = new Map([['b79c1bf5:fa2f8c2f', {model: 'b79c1bf5', preset: 'fa2f8c2f', name: 'Love Fist Shamal', called: true}]]);
@@ -277,6 +278,7 @@ eval(take('  const gaDraft =', '  // a plate as read()') + take('  const gaCallO
   const gaIndex = () => ({models: mods, byId: new Map(mods.map(m => [m.model, m])), standouts: so});
   const gaDraft = () => ({add: {}});
   const GA_CALL_NOTE = 'Call it outside in an open area.';
+  const gaCallPs5Only = cls => `<p class="${cls}">PS5 only</p>`;              // as on an Xbox save
   const S = {garage: {f: {}}};
   eval(take('  // Standout Vehicles (garage.py STANDOUT VEHICLES', '  function gaStandouts(s, plan) {') + `
     const s = {file: 'f'};
@@ -284,6 +286,7 @@ eval(take('  const gaDraft =', '  // a plate as read()') + take('  const gaCallO
     const air = gaCalledStandouts(s, '', true), mis = gaMissionLooks(s, '', true);
     assert.ok(air.includes('id="ga-called-standouts"') && air.includes('Aircraft standouts') && air.includes('Love Fist Shamal'));
     assert.ok(air.includes('Not tested on a PS5') && air.includes('Called with ScooterBrothers') && air.includes('Call it outside in an open area.'));
+    assert.ok(air.includes('<p class="ga-card-note">PS5 only</p>') && !mis.includes('PS5 only'));   // the PS5-only note on a called card
     assert.ok(!air.includes('Sugoi'));
     assert.ok(mis.includes('id="ga-mission-looks"') && mis.includes('Mission versions') && mis.includes('Not tested on a PS5'));
     assert.ok(mis.includes('One of its parts is left out') && mis.includes('2 of its parts are left out'));
