@@ -10209,12 +10209,19 @@
   const GA_ARMED_NOTE = 'Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.';
   const GA_WHEEL_NOTE = 'Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.';
   // the notes under a call: where to call it, what a PS5 showed, the armed build (where the model has one) and the wheel
-  const gaCallNotes = (X, a) => `<p class="note warn ga-call-note">${esc(GA_CALL_NOTE)}</p><p class="note ga-call-note">${esc(GA_CALL_TESTED)}</p>${gaArmedOk(X, a) ? `<p class="note ga-call-note ga-armed-note" id="ga-armed-note-${a.uid}">${esc(GA_ARMED_NOTE)}</p>` : ''}<p class="note ga-call-note ga-wheel-note">${esc(GA_WHEEL_NOTE)}</p>`;
+  const gaCallNotes = (X, a) => `${gaCallPs5Only()}<p class="note warn ga-call-note">${esc(GA_CALL_NOTE)}</p><p class="note ga-call-note">${esc(GA_CALL_TESTED)}</p>${gaArmedOk(X, a) ? `<p class="note ga-call-note ga-armed-note" id="ga-armed-note-${a.uid}">${esc(GA_ARMED_NOTE)}</p>` : ''}<p class="note ga-call-note ga-wheel-note">${esc(GA_WHEEL_NOTE)}</p>`;
   // a garage card for a call being added: the road car's name it comes under, and whether it comes armed
   const gaPickCallFlags = (X, a) => a?.slotModel ? `<div class="ga-car-meta"><span class="ga-flag is-called" title="${esc(T('ScooterBrothers lists it under this name.'))}">${esc(`Called as ${X.byId.get(a.slotModel)?.label || a.slotModel}`)}</span>${a.armed ? '<span class="ga-flag is-called is-armed">Will be armed</span>' : ''}</div>` : '';
   // a car whose row holds another model's slot (read() modded, slotModel: that model's label): ScooterBrothers lists it
   // under that name
   const gaCalledAs = v => v?.modded && v.slotModel ? `<span class="ga-flag is-called" title="${esc(T('ScooterBrothers lists it under this name.'))}">${esc(`Called as ${v.slotModel}`)}</span>` : '';
+  // calls on an Xbox (or a PC build's) save: the call was only ever tested on a PS5, and on an Xbox the same P-996 LAZER
+  // call that flew on two PS5s crashed the game while it was being delivered (Discord #issues, 7 Dec 2026, 1.54.0).
+  // Save Garage writes an Xbox save's vehicles exactly as a PS5 one's (xboxsave.py changes only the container), so it's
+  // the console, not the edit: plain text until an Xbox test shows a call working, and the option stays
+  const GA_CALL_PS5_ONLY = 'Tested on a PS5 only. On an Xbox, a P-996 LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.';
+  const gaNotPs5 = () => xboxUI() || otherPlatform(S.state?.platform?.source);
+  const gaCallPs5Only = (cls = 'ga-call-note') => gaNotPs5() ? `<p class="note warn ${cls} ga-call-ps5">${esc(GA_CALL_PS5_ONLY)}</p>` : '';
   const GA_CALL_NOTE = 'It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.';
   // the owner's PS5 (7 Dec 2026): a called P-996 LAZER arrived and flew, but its tracker kept it below about 30,000 feet
   // and its weapons didn't fire. Remove tracker under Your garages takes the tracker word out (garage.py
@@ -10227,7 +10234,7 @@
     const opts = X.models.filter(m => m.slotCar).map(m => `<option value="${esc(m.model)}"${m.model === a.slotModel ? ' selected' : ''}>${esc(m.label || m.name)}</option>`).join('');
     return `<label class="ga-sel" for="ga-calls-${a.uid}"><span>Road car’s slot</span><select id="ga-calls-${a.uid}" data-ga-call-slot="${esc(key)}">${opts}</select></label>`;
   }
-  const gaStandoutNotes = (X, a) => `<p class="note warn ga-call-note">${esc(GA_CALL_NOTE)}</p><p class="note ga-call-note">${esc(GA_CALL_STANDOUT)}</p>`;
+  const gaStandoutNotes = (X, a) => `${gaCallPs5Only()}<p class="note warn ga-call-note">${esc(GA_CALL_NOTE)}</p><p class="note ga-call-note">${esc(GA_CALL_STANDOUT)}</p>`;
   // the cars picked to add, each with its spot, look, record and plate (Add a car, and the Police & emergency section
   // with its own picks); id: the prefix of the list's ids
   function gaPickList(s, plan, picks, id) {
@@ -10326,7 +10333,7 @@
     // GAME VARIANTS (1.54.0): what a look has, and a car that clips through its garage door (Bret's Rebel, #170); 1.55.0:
     // an aircraft standout's call warnings, and how many of a mission version's parts are left out
     const note = v.oversized ? `<p class="note warn ga-card-note">${esc(GA_OVERSIZED)}</p>`
-      : v.called ? `<p class="note warn ga-card-note">${esc(GA_CALL_NOTE)}</p>`
+      : v.called ? `${gaCallPs5Only('ga-card-note')}<p class="note warn ga-card-note">${esc(GA_CALL_NOTE)}</p>`
       : v.mission && v.dropped ? `<p class="note ga-card-note">${esc(v.dropped === 1 ? GA_MISSION_DROPPED_1 : GA_MISSION_DROPPED.replace('{0}', nf.format(v.dropped)))}</p>` : '';
     // a mission look's configuration number is the mission version's: its 3D view is that version's model, if there is one
     const m3 = v.mission ? (m ? gaM3d({...m, model: v.mission}, v.config) : '') : gaM3d(m, v.config);
