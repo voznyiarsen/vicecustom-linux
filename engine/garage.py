@@ -1927,6 +1927,113 @@ def _write_owners(t, v, plan):
     return t, v2
 
 
+def _plan_moves(req, v):
+    """Plan parked-car moves/swaps between owned garage spots.
+    Each move {'from': (pid, ambient, k), 'to': (pid, ambient, k)} either moves a car into an empty spot
+    or swaps two parked cars if the destination spot is occupied."""
+    if not req['moves']:
+        return []
+    garages = _garages(v)
+    g_by_key = {(g['pid'], g['ambient']): g for g in garages if g['row'] is not None}
+    g_by_guid = {g['row']['guid']: g for g in garages if g['row'] is not None}
+    occ = {}
+    for r in v['vehicles']:
+        g = g_by_guid.get(r['parent_guid'])
+        if g is not None and r['slot'] in SPOT_INDEX:
+            occ[(g['pid'], g['ambient'], SPOT_INDEX[r['slot']])] = r
+    orig = {r['guid']: (g_by_guid[r['parent_guid']], SPOT_INDEX[r['slot']])
+            for r in occ.values()}
+    for mv in req['moves']:
+        fp, fa, fk = mv['from']
+        tp, ta, tk = mv['to']
+        if (fp, fa) not in g_by_key or (tp, ta) not in g_by_key:
+            raise fl.FeatureError('bad_spot')
+        fg, tg = g_by_key[(fp, fa)], g_by_key[(tp, ta)]
+        if fg['kind'] == 'impound' or tg['kind'] == 'impound' or fk >= fg['capacity'] or tk >= tg['capacity']:
+            raise fl.FeatureError('bad_spot')
+        if (fa or ta) and not req['experimental']:
+            raise fl.FeatureError('experimental_only')
+        src = occ.get(mv['from'])
+        if src is None:
+            raise fl.FeatureError('stale_item')
+        dst = occ.get(mv['to'])
+        occ[mv['to']] = src
+        if dst is not None:
+            occ[mv['from']] = dst
+        else:
+            del occ[mv['from']]
+    plan = []
+    for (pid, ambient, k), r in occ.items():
+        og, ok = orig[r['guid']]
+        ng = g_by_key[(pid, ambient)]
+        if og['row']['guid'] != ng['row']['guid'] or ok != k:
+            plan.append((r, og, ok, ng, k))
+    return plan
+
+
+def _write_moves(t, v, plan):
+    """Update Parent, SlotIds, ParkingSpots, Properties (and ParentGuids) in place for moved/swapped cars."""
+    if not plan:
+        return t, v
+    new_pg = {r['guid']: ng['row']['guid'] for r, _og, _ok, ng, _nk in plan}
+    parents = list(v['parents'])
+    used_p = set()
+    for r in v['rows']:
+        used_p.add(new_pg.get(r['guid'], r['parent_guid']))
+    # Compact unused parents and add any newly-used destination garage GUIDs
+    new_parents = [g for g in parents if g in used_p]
+    for g in sorted(used_p):
+        if g not in new_parents:
+            new_parents.append(g)
+    p_idx = {g: i for i, g in enumerate(new_parents)}
+
+    # Rewrite ParentGuids array if changed
+    if new_parents != parents:
+        pk = b'"%s":' % money.K_PARENTS.encode()
+        ps = t.index(pk, money._main(t, 0)) + len(pk)
+        pa = t.index(b'[', t.index(b'"$data":', ps))
+        pz = t.index(b']', pa) + 1
+        t = t[:pa + 1] + b','.join(b'%d' % g for g in new_parents) + t[pz - 1:]
+
+    # Rewrite Parent index on any main/vehicle row whose parent index changed
+    for li, list_key in ((1, money.K_MAIN), (2, K_VEH)):
+        lk = b'"%s":' % list_key.encode()
+        for r in v['rows']:
+            if r['list'] != li:
+                continue
+            target_pg = new_pg.get(r['guid'], r['parent_guid'])
+            ni = p_idx[target_pg]
+            if ni != r['parent']:
+                ls = t.index(lk, money._main(t, 0)) + len(lk)
+                cols = {kk: a for kk, a, _z in fl.members(t, ls)}
+                t = fl.typed_set(t, cols[P], r['pos'], _tok(r['parent']), _tok(ni))
+
+    # Rewrite SlotIds, ParkingSpots, Properties on moved vehicle rows
+    vk = b'"%s":' % K_VEH.encode()
+    for r, _og, _ok, ng, nk in plan:
+        vs = t.index(vk, money._main(t, 0)) + len(vk)
+        cols = {kk: a for kk, a, _z in fl.members(t, vs)}
+        if tuple(cols) != VEH_COLUMNS:
+            raise fl.FeatureError('garage_layout')
+        new_slot = SPOT[nk] & M32
+        old_slot = r['cols'][S]
+        if old_slot != new_slot:
+            t = fl.typed_set(t, cols[S], r['pos'], _tok(old_slot), _tok(new_slot))
+            vs = t.index(vk, money._main(t, 0)) + len(vk)
+            cols = {kk: a for kk, a, _z in fl.members(t, vs)}
+        new_park = _s32(SPOT[nk])
+        old_park = r['cols'][V_PARK]
+        if old_park != new_park:
+            t = fl.typed_set(t, cols[V_PARK], r['pos'], _tok(old_park), _tok(new_park))
+            vs = t.index(vk, money._main(t, 0)) + len(vk)
+            cols = {kk: a for kk, a, _z in fl.members(t, vs)}
+        new_prop = _s32(ng['pid'])
+        old_prop = r['cols'][V_PROP]
+        if old_prop != new_prop:
+            t = fl.typed_set(t, cols[V_PROP], r['pos'], _tok(old_prop), _tok(new_prop))
+    return t, _view(t)
+
+
 def _siren_spec(raw):
     """A roof light bar choice (LIGHTS AND SIREN in the module notes): {'bar': one of gp.ROOF_BARS as 8 hex digits, or
     None for no bar}."""
@@ -2194,7 +2301,7 @@ def _choice(choice):
     if set(choice) & UPGRADE_KEYS_TOP:
         raise fl.FeatureError('not_supported_yet')
     if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'remove', 'replace', 'untag', 'untrack', 'tracker', 'experimental',
-                      'autosave', 'mods', 'sirens', 'owners', 'shared'}:
+                      'autosave', 'mods', 'sirens', 'owners', 'shared', 'moves'}:
         raise fl.FeatureError('bad_request')
     # untrack: the record ids of parked cars whose tracker to take out (REMOVE TRACKER, _plan_untrack)
     untrack_raw = choice.get('untrack')
@@ -2526,9 +2633,27 @@ def _choice(choice):
                 spot = (int(m.group(1), 16), bool(m.group(2)), None if m.group(3) is None else int(m.group(3)))
             out.append({'model': sh['model'], 'edition': False, 'record': 'auto', 'spot': spot, 'plate': sh['plate'],
                         'police': False, 'variant': None, 'mods': [], 'siren': None, 'owner': 0, 'shared': sh})
+    moves_raw = choice.get('moves')
+    moves_raw = [] if moves_raw is None else moves_raw
+    if not isinstance(moves_raw, list):
+        raise fl.FeatureError('bad_request')
+    moves = []
+    for x in moves_raw:
+        if not isinstance(x, dict) or set(x) != {'from', 'to'} or not isinstance(x['from'], str) or not isinstance(x['to'], str):
+            raise fl.FeatureError('bad_request')
+        mf, mt = _SPOT.fullmatch(x['from']), _SPOT.fullmatch(x['to'])
+        if not mf or not mt or mf.group(3) is None or mt.group(3) is None:
+            raise fl.FeatureError('bad_spot')
+        f_sp = (int(mf.group(1), 16), bool(mf.group(2)), int(mf.group(3)))
+        t_sp = (int(mt.group(1), 16), bool(mt.group(2)), int(mt.group(3)))
+        if (f_sp[1] or t_sp[1]) and not exp:
+            raise fl.FeatureError('experimental_only')
+        if f_sp == t_sp:
+            continue
+        moves.append({'from': f_sp, 'to': t_sp})
     return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave, 'plates': edits,
             'upgrades': upgrades, 'remove': remove, 'replace': replace, 'untag': untag, 'untrack': untrack, 'tracker': tracker,
-            'mods': mods, 'sirens': sirens, 'owners': owners}
+            'mods': mods, 'sirens': sirens, 'owners': owners, 'moves': moves}
 
 
 def _variant_of(a, mh, police, exp):
@@ -4091,11 +4216,23 @@ def _apply(b, req):
     if req['sirens']:                                   # the roof light bar of parked police cars (EXPERIMENTAL)
         b, slog = _apply_sirens(b, req)
         log += slog
-    if not req['add'] and not req['give'] and not req['plates'] and not req['upgrades'] and not req['untag'] and not req['owners']:
+    if not req['add'] and not req['give'] and not req['plates'] and not req['upgrades'] and not req['untag'] and not req['owners'] and not req['moves']:
         return b, log
     s = fl.Save(b)
     t = s.text(SEC_INV)
     v = _view(t)
+    moves_plan = _plan_moves(req, v)
+    if moves_plan:
+        t, v = _write_moves(t, v, moves_plan)
+        s.set_text(SEC_INV, t)
+        for r, og, ok, ng, nk in moves_plan:
+            mh = next((m['hash'] for m in MODELS.values() if m['item'] == r['item']), None)
+            log.append({'what': 'garage', 'step': 'move', 'model': fl.hexid(mh) if mh is not None else None,
+                        'key': fl.hexid(r['cols'][V_KEY]) if r['cols'][V_KEY] else 'guid:%016x' % (r['guid'] & M64),
+                        'from': _spot_id(og['pid'], og['ambient'], ok), 'to': _spot_id(ng['pid'], ng['ambient'], nk),
+                        'label': 'Vehicle moved: %s (%s spot %d -> %s spot %d)' % (
+                            model_label(mh) if mh is not None else fl.hexid(r['item']),
+                            property_label(og['pid']), ok + 1, property_label(ng['pid']), nk + 1)})
     # the red tag of cars an editor added: one bit of their VehicleBitSets, cleared first, in place (RED TAG)
     untag = _plan_untag(req, s, v)
     if untag:
@@ -4125,7 +4262,7 @@ def _apply(b, req):
     plates = _plan_plates(req, s, v)
     upgrades = _plan_upgrades(req, s, v)
     if not gives and not adds and not plates and not upgrades:
-        return (s.build() if (untag or owners_plan) else b), log
+        return (s.build() if (untag or owners_plan or moves_plan) else b), log
     rows, records, objects = _build(v, ctx, gives, adds, upgrades)
     if len(v['items']) + len(rows) > ITEM_BUDGET and rows:
         raise fl.FeatureError('item_limit')
