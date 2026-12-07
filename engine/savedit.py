@@ -400,7 +400,8 @@ def apply(b, edits):
     one choice per Completion part, 'cheats' (challenges.apply_cheats: {'cheats': 'all' | [ids], 'story_flag': bool}, or
     the older {'trackers': ...}) among them; 'world' holds world.py's time, health
     and armour, player.py's 'lucia', 'jason' and 'relationship', levels.py's 'levels', growth.py's 'growth', fog.py's
-    'fog' and, while TELEPORT is on, teleport.py's 'teleport' (refused as bad_request otherwise). A bad_request names
+    'fog', radio.py's 'radio', phonecontacts.py's 'contacts' and, while TELEPORT is on, teleport.py's 'teleport' (refused
+    as bad_request otherwise). A bad_request names
     the part and the field it was about (named)."""
     fix_log = []
     if edits.get('fixInventory'):                    # first: a character's inventory repaired (invrepair.py, experimental), so the
@@ -488,7 +489,7 @@ def apply(b, edits):
         log += tlog
     comp = edits.get('completion') or {}
     if comp:
-        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, tasks, gangs, sidemissions, hideoutwatches
+        import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, tasks, gangs, sidemissions, hideoutwatches, heistprep
         import collectibles2 as collectibles
         steps = [('compendium', compendium.apply), ('discovery', discovery.apply), ('challenges', challenges.apply),
                  ('cheats', challenges.apply_cheats), ('awards', challenges.apply_awards), ('gyms', gyms.apply),
@@ -497,7 +498,7 @@ def apply(b, edits):
                  ('collectibles', collectibles.apply), ('tasks', tasks.apply), ('gangs', gangs.apply),
                  ('sidemissions', sidemissions.apply),
                  ('missedEvents', socialposts.apply), ('storyFixes', storyfixes.apply),
-                 ('hideoutWatches', hideoutwatches.apply)]
+                 ('hideoutWatches', hideoutwatches.apply), ('heistPrep', heistprep.apply)]
         steps = [(k, fn, comp.get(k)) for k, fn in steps]
         if comp.get('stuntDiscovery'):         # the stunt categories in the map's Discovery section follow the stunts
             try:
@@ -513,7 +514,7 @@ def apply(b, edits):
             b, clog = checklist.apply(b, {'overall': 'recompute'})     # the 100% figure, as the game works it out
             log += [dict(x, what='completion', step=x.get('what'), label='100% completion') for x in clog]
     if edits.get('world'):
-        import world, player, levels, growth, fog, teleport
+        import world, player, levels, growth, fog, teleport, radio, phonecontacts
         w = edits['world']
         if w.get('teleport') is not None and not TELEPORT:     # see TELEPORT
             raise named(SaveError(BAD), 'world.teleport')
@@ -529,6 +530,7 @@ def apply(b, edits):
         pk = [k for k in player.KEYS if w.get(k) is not None]
         for part, mod, choice in (('world.' + '/'.join(pk), player, {k: w[k] for k in pk}), ('world.levels', levels, w.get('levels')),
                                   ('world.growth', growth, w.get('growth')), ('world.fog', fog, w.get('fog')),
+                                  ('world.radio', radio, w.get('radio')), ('world.contacts', phonecontacts, w.get('contacts')),
                                   ('world.teleport', teleport, TELEPORT and w.get('teleport'))):
             if choice:
                 b, plog = _step(part, mod.apply, b, choice)
@@ -852,7 +854,9 @@ COMPLETION_PARTS = ('compendium', 'discovery', 'challenges', 'gyms', 'activities
 # 'storyFixes' (storyfixes.py, the experimental Story fixes) moves one story-flow step and changes no 100% line either.
 # 'hideoutWatches' (hideoutwatches.py, the experimental gang hideout watch repair, issue #116) only takes luxury watch
 # garments out of the wardrobe and changes no 100% line either.
-COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats', 'missedEvents', 'awards', 'storyFixes', 'hideoutWatches')
+# 'heistPrep' (heistprep.py, 1.55.0, experimental) adds cell towers rigged in Hidden Charges (issue #123) before The
+# Cartel Heist's finale; it changes no 100% line either.
+COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats', 'missedEvents', 'awards', 'storyFixes', 'hideoutWatches', 'heistPrep')
 # Discovery section categories for each stunt type (their found bits mirror numfound.<type> in every game save)
 STUNT_DISCOVERY = {'jumps': 0x07b59c95, 'base': 0xec841e35, 'bridges': 0x0f25b442, 'knife': 0xc8c1866f}
 STUNT_DISCOVERY_IDS = {'jumps': ('jumps',), 'base': ('base',), 'bridges': ('bridges', 'knife')}

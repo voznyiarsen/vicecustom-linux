@@ -605,7 +605,8 @@ the Money tab keeps in step (`protected`, their base indexes, found by name as t
 Everything the Completion tab shows, one key per part: `stunts`, `compendium`, `discovery`, `challenges`, `gyms`,
 `activities`, `checklist` (the game's 100% checklist: `lines` with `key`, `label`, `section`, `value`, `of`, `percent`,
 `weight`, `grade`, `module`, `done`, plus `overall`), `tasks`, `gangs`, `robberies`, `fencing`, `activities2`, `hoops`,
-`vehicles`, `collectibles`, `cheats`, `missedEvents`, `storyFixes` and, on a PS5 save, `sidemissions`. A part a save can't show yet (an early save lacks some records) is `null`, and
+`vehicles`, `collectibles`, `cheats`, `missedEvents`, `storyFixes`, `hideoutWatches`, `heistPrep` and, on a PS5 save,
+`sidemissions`. A part a save can't show yet (an early save lacks some records) is `null`, and
 `errors` says why, so the other parts still work.
 
 Each checklist line also says whether the item data behind it agrees with it, so a line set on its own (by a
@@ -797,6 +798,11 @@ and `errors` says why:
   `revealed`, `visited` and `keptCovered`, the map cells that would stay covered if it were left), `leaveDefault` (the
   region offered to leave for the game: of those that can be left, the one keeping the fewest cells covered) and
   `problem` (a refusal code).
+- `radio` (experimental, engine/radio.py): `stations` (each `id`, `name` or null, `rows`, `locked`, `talk`: VCRR's talk
+  episodes), `rows`, `lockedMusic`, `lockedTalk` and `problem` (a refusal code).
+- `contacts` (experimental, engine/phonecontacts.py): `contacts` (rows in the phone's contact list), `onPhones`,
+  `restore` (contacts the story took off the phones: `id`, `name`, `phones`), `add` (contacts this save has no row for)
+  and `problem`.
 - `teleport` (the Teleport tab, experimental, engine/teleport.py): `character` (`lucia` or `jason`, the character the
   save was made as, the only one whose position the save keeps), `position` (where the spawn script loads the player
   in) and `ped` (PlayerPed's copy), `apart` (metres between the two), `area` (a rough area name), `nearest` (the
@@ -1050,11 +1056,19 @@ counts and reasons only: never the worker key, key material, the client or serve
   "relationship": 69,                       // within the story's caps
   "levels": {"lucia": {"muscle": 4, "cardio": 3, "focus": 3}, "jason": {"cardio": 1}},   // counted from 0
   "growth": {"lucia": {"specialabilitymax": 100}, "jason": {"healthmax": 100, "staminamax": 100,
-             "meleestaminamax": 100, "specialabilitymax": 100}}
+             "meleestaminamax": 100, "specialabilitymax": 100}},
+  "radio": {"unlock": "music"},             // or "all": VCRR's talk episodes too (experimental)
+  "contacts": {"restore": ["d3d89735"], "add": ["0f450ed3"]}   // ids from GET /api/world's contacts (experimental)
 }
 ```
 
 Every key may be left out, and every edit is checked against the save before anything is written:
+
+- `radio` turns the locked rows of ScriptRadioFlow's track list to true where they stand (`music`: every station but
+  VCRR; `all`: VCRR's talk episodes too), and nothing else.
+- `contacts` gives a contact the story took off the phones the phones game-written saves show it on (`restore`), or
+  appends a contact row the save lacks with those phones and, when game-written saves give it one, its sorted row in
+  section e576e2f2 (`add`). Refused: `unknown_contact`, `contact_not_offered` (detail: the id).
 
 - `fog` appends each known region the save lacks, the way the game writes one, and never changes, removes or moves
   an entry, and sets the 'Region visited' stat of every named region to true, as in every game-written save that
@@ -1349,6 +1363,20 @@ Kelly, Leonard and Lummox while the save has no record of theirs. The experiment
 and meteorite still at zero as the game writes a pickup, (save time, 5, 1, 0), with `numcollected.collectibles` +1 per
 piece, and with all 112 Ahol pieces found completes `streetartahol`. The pieces are not put in the pockets, and
 `fenced.*` is never written. The log has `discovery_move` / `discovery_add` for each completed map category.
+
+### Heist prep (Completion tab, experimental)
+
+```jsonc
+"completion": {"heistPrep": {"towers": 3}}
+```
+
+`heistPrep` in GET /api/completion reads ScriptHeist: for the bank and airport heists their `state` (`not_started`,
+`started`, `active`, `done`), each board `step` (`required`, `done`; the bank's cell towers with `count` and `of`),
+`finaleReady`, and `towers` (`count`, `canRaise`, `why`). The edit adds cell towers rigged in Hidden Charges (issue
+#123) as the game writes one, a `{0, X}` and a `{heists_bank, X}` unlock, until `towers` are recorded. Only while the
+bank heist is the active one, before its finale, with one or two towers recorded: otherwise `towers_not_now` (detail:
+`not_active`, `heist_done`, `no_towers`, `all_towers`, `out_of_step`). A save with that many towers already is left
+as it is.
 
 ### Robberies (Completion tab)
 
