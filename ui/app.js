@@ -3115,11 +3115,15 @@
       api('/api/drafts?keys=' + ask.map(x => x.draftKey).join(',')).then(r => r?.drafts || {}, () => ({})).then(server => {
         const local = dkLocal();
         for (const x of ask) {
+          // closed while asking (another download open now): left as it is, asked for again if that save is open again.
+          // dkOffer would find no save for it and drop it, and with it this browser's copy (PR #169)
           if (!(S.state?.slots || []).some(s => s.draftKey === x.draftKey)) {
             delete DK.asked[x.draftKey];
             continue;
           }
           DK.asked[x.draftKey] = true;
+          // the newer of the two copies: this browser's is newer when the last one sent never reached Save Garage
+          // (too big, Save Garage closed). The same time: Save Garage's (PR #168)
           const saved = server[x.draftKey];
           const browser = local[x.draftKey]?.key === x.draftKey ? local[x.draftKey] : null;
           const rec = browser && (!saved || Number(browser.at) > Number(saved.at)) ? browser : saved;
