@@ -8209,7 +8209,7 @@
     for (const e of G.editionCars || []) editionOf[e.garage] = e.edition;
     const strip = t => String(t || '').replace(/^'\d+\s+/, '');
     const rank = {garage_seen: 0, edition: 1, garage_unseen: 2};
-    const base = [...G.catalogue].map(m => ({...m, text: `${m.label} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()}));
+    const base = [...G.catalogue].map(m => ({...m, text: `${m.label} ${m.name === 'patriot3' ? 'mammoth patriot' : ''} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()}));
     // the police look as rows of their own (1.48.0, PS5-tested): "Police Tempesta" and "Police ’19 Buffalo", which a
     // search for police finds first, each adding the model with the look picked (garage.py POLICE LOOK)
     const police = base.filter(m => m.policeLook).map(m => ({...m, label: `Police ${m.label || m.name}`, policeRow: true,
@@ -8809,7 +8809,7 @@
   function gaSubTabs(s, plan, sub) {
     const G = S.garage[s.file], X = gaIndex(G), g = gaDraft(s.file), expOn = gaExpOn(s.file);
     const totalCars = (G.vehicles || []).length;
-    const visCatalog = X.models.filter(m => !m.special && (expOn || (m.tag !== 'garage_unseen' && !gaBare(m)))).length;
+    const visCatalog = X.models.filter(m => (!m.special || expOn) && (expOn || (m.tag !== 'garage_unseen' && !gaBare(m)))).length;
     const polPicks = Object.values(g.add).filter(a => a.police).length;
     const edSpecCount = (G.editionCars || []).length + (G.special || []).length + (G.standouts || []).length;
     const normProps = (G.properties || []).filter(p => !GA_EXP.has(p.kind));
@@ -9706,8 +9706,10 @@
     const expOn = gaExpOn(s.file);
     // ungaragerable models (aircraft/boats/trains/military/emergency/...) stay out of the picker until Experimental is on:
     // the game has no story-mode way to own them, so a car added from one spawns incomplete and can stop the save loading
-    const vis = m => !m.special && (expOn || m.tag !== 'garage_unseen');
-    const browse = X.models.filter(vis);                             // special vehicles have their own section
+    // special vehicles have their own section too, and are in the list with Experimental on (1.54.0: players looked for
+    // the '92 Patriot here after 1.53.0 moved it to Special vehicles only)
+    const vis = m => (!m.special || expOn) && (expOn || m.tag !== 'garage_unseen');
+    const browse = X.models.filter(vis);
     const counts = {'': browse.length};
     for (const m of browse) counts[m.class] = (counts[m.class] || 0) + 1;
     const unseenHeld = !expOn && X.models.some(m => !m.special && m.tag === 'garage_unseen');
@@ -9845,7 +9847,7 @@
     const expOn = gaExpOn(file);
     const squash = t => t.replace(/[\s\u2010-\u2015-]+/g, '');
     const text = m => m.text + ' ' + (cls[m.class] ??= String(T(gaClass(m.class))).toLowerCase());
-    return X.models.filter(m => !m.special && (expOn || (m.tag !== 'garage_unseen' && !gaBare(m))) && (!W.cls || m.class === W.cls) && (!W.seen || m.tag === 'garage_seen')
+    return X.models.filter(m => (!m.special || expOn) && (expOn || (m.tag !== 'garage_unseen' && !gaBare(m))) && (!W.cls || m.class === W.cls) && (!W.seen || m.tag === 'garage_seen')
       && words.every(w => { const t = text(m); return t.includes(w) || squash(t).includes(squash(w)); }));
   }
   // a search in Add a car that finds police or emergency looks (their words, or a look's name) points to their section
