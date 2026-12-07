@@ -5853,5 +5853,5 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "يظهر في ScooterBrothers باسم سيارة الطريق. استدعه في الخارج في مكان مفتوح. لا تفتح باب المرآب الذي يقف فيه: قد ينفجر.",
 "Called as {0}": "يُستدعى باسم {0}",
 "ScooterBrothers lists it under this name.": "يعرضه ScooterBrothers بهذا الاسم.",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "لا يمكن استدعاء غير الطائرات عبر ScooterBrothers، وفي خانة سيارة طريق فقط. لم يُكتب شيء."
+"Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "لا يمكن استدعاء غير الطائرات والمركبات العسكرية وغيرها من المركبات التي لا تحفظها اللعبة في المرائب عبر ScooterBrothers، وفي خانة سيارة طريق فقط. لم يُكتب شيء."
 }

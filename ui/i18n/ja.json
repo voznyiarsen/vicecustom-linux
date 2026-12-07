@@ -5853,5 +5853,5 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "ScooterBrothersには車の名前で表示されます。屋外の開けた場所で呼び出してください。駐車しているガレージの扉は開けないでください。爆発することがあります。",
 "Called as {0}": "{0}として呼び出し",
 "ScooterBrothers lists it under this name.": "ScooterBrothersではこの名前で表示されます。",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothersで呼び出せるのは航空機だけで、車の枠を使う場合に限ります。何も書き込まれていません。"
+"Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothersで呼び出せるのは航空機、軍用車両、その他ゲームがガレージに置かない車両だけで、車の枠を使う場合に限ります。何も書き込まれていません。"
 }

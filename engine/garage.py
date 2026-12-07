@@ -109,9 +109,15 @@ AIRCRAFT CALLED WITH SCOOTERBROTHERS (experimental; PS5-tested by a community te
   garage door where it is parked: it clips and explodes. read() shows such a car as modded with slotModel (the road
   car's label), as for any car whose record names another model (_display_model). Needs "experimental": true (an
   aircraft without it is model_not_garageable already; experimental_only otherwise) and a record: "record": "none" is
-  bad_request, and the add always takes the donor record (no_donor when the aircraft has none). bad_slot_model: a slotModel that isn't a road car of SLOT_CARS, or on an add that isn't an
-  aircraft, or is an edition car, a police look or a standout. The "owned already" no-op of an add without a spot doesn't
+  bad_request, and the add always takes the donor record (no_donor when the aircraft has none). bad_slot_model: a slotModel that isn't a road car of SLOT_CARS, or on an add that isn't
+  CALLABLE, or is an edition car, a police look or a standout. The "owned already" no-op of an add without a spot doesn't
   apply (the row's ItemId is another model's); the same add again into the same spot changes nothing.
+  Every vehicle the garage refuses as not garageable (1.53.1): the same tester found the slot works "with almost
+  everything, all helis, military stuff, tanks" (Discord, 7 Dec 2026), so CALLABLE is the aircraft and every other plain
+  garage_unseen model (military vehicles with the Rhino Tank, emergency, service, industrial, off-road, boats, trailers;
+  the curated SPECIAL_VEHICLES too), with the same rules. Not a train (Trains, VC_RAIL: a rail vehicle has nowhere to
+  be called to), an edition car or a held-back model; only the ones with a record are offered (catalogue "callable").
+  Only aircraft, helicopters, military vehicles and tanks have been reported working; the rest take the same route.
 
 PLATES (how the game lays one out, and what a plate written here may be)
   The game draws each of a plate's 8 positions in its own place, and the state emblem in the middle of a Leonida plate
@@ -182,7 +188,7 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     "experimental": true (GTA+ ELEGY below). no_police_build: "police": true on a model with no police look (POLICE
     LOOK below). no_police_variant: a "variant" that isn't one of that model's police variants (POLICE VARIANTS below;
     since 1.51.0 a police look or variant needs no "experimental", nor does its model when it is garage_unseen).
-    bad_slot_model: a "slotModel" that isn't a road car, or on an add that isn't a plain aircraft (AIRCRAFT CALLED WITH
+    bad_slot_model: a "slotModel" that isn't a road car, or on an add that isn't a plain CALLABLE model (AIRCRAFT CALLED WITH
     SCOOTERBROTHERS above). unknown_standout: a "standout" preset the catalogue doesn't have for that model; invalid_standout: a recipe that
     fails its checks; a standout without "experimental": true is experimental_only, and one without an indoor spot of
     an owned standard garage bad_spot (STANDOUT VEHICLES below). tracker_too_early, tracker_layout ("tracker": true, TRACKER REMOVAL below). untag (RED TAG below): stale_item, a record id no
@@ -804,6 +810,13 @@ EDITIONS = {J(name): dict(e, model=name) for name, e in gd.EDITION_CARS.items()}
 # with the P-996 LAZER (gameClass VC_MILITARY), the model the PS5 test used.
 AIRCRAFT = frozenset(mh for mh, m in MODELS.items()
                      if m['class'] == 'Aircraft' or m['gameClass'] in ('VC_PLANE', 'VC_HELICOPTER') or mh == 0xb39b0ae6)
+# CALLABLE (1.53.1): the aircraft and every other plain model the garage refuses as not garageable (garage_unseen:
+# military vehicles and the Rhino Tank, emergency, service, industrial, off-road, boats, trailers), as the tester found
+# the slot works for helicopters, military vehicles and tanks too. Not a train (a rail vehicle, nothing to call it
+# onto), an edition car or a held-back model. The catalogue's "callable" adds that the model has a record to build.
+CALLABLE = frozenset(mh for mh, m in MODELS.items()
+                     if (mh in AIRCRAFT or (m['tag'] == 'garage_unseen' and m['class'] != 'Trains' and m['gameClass'] != 'VC_RAIL'))
+                     and mh not in HELD_BACK and mh not in EDITIONS)
 SLOT_CARS = frozenset(mh for mh, m in MODELS.items()
                       if m['tag'] == 'garage_seen' and m['class'] != 'Bikes' and m['item'] and mh not in HELD_BACK
                       and mh not in EDITIONS)
@@ -2412,13 +2425,14 @@ def _choice(choice):
         pick = {'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate, 'police': police,
                 'variant': variant, 'mods': amods, 'siren': asiren, 'owner': aowner}
         if a.get('slotModel') is not None:
-            # AIRCRAFT CALLED WITH SCOOTERBROTHERS: an aircraft on a road car's inventory slot, EXPERIMENTAL, with its record
+            # AIRCRAFT CALLED WITH SCOOTERBROTHERS: an aircraft (or another CALLABLE model) on a road car's inventory slot,
+            # EXPERIMENTAL, with its record
             slot_mh = _hexid(a['slotModel'], 'bad_slot_model')
             if not exp:
                 raise fl.FeatureError('experimental_only')
             if record == 'none':
                 raise fl.FeatureError('bad_request')    # the record is what spawns the aircraft
-            if slot_mh not in SLOT_CARS or mh not in AIRCRAFT or edition or police or variant is not None \
+            if slot_mh not in SLOT_CARS or mh not in CALLABLE or edition or police or variant is not None \
                     or 'standout' in a:
                 raise fl.FeatureError('bad_slot_model')
             pick.update(record='donor', slot_model=slot_mh)
@@ -4585,9 +4599,9 @@ def read(b):
                     'donor': {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']),
                               'note': d['note']} if d else None,
                     'editionCar': EDITIONS[mh]['edition'] if mh in EDITIONS else None,
-                    # AIRCRAFT CALLED WITH SCOOTERBROTHERS: an aircraft that can take a road car's slot (it has a record),
-                    # and a road car that can lend its slot ("slotModel")
-                    'callable': mh in AIRCRAFT and d is not None, 'slotCar': mh in SLOT_CARS})
+                    # AIRCRAFT CALLED WITH SCOOTERBROTHERS: an aircraft or other CALLABLE model that can take a road car's
+                    # slot (it has a record), and a road car that can lend its slot ("slotModel")
+                    'callable': mh in CALLABLE and d is not None, 'slotCar': mh in SLOT_CARS})
     out['catalogue'] = cat
     out['slotDefault'] = fl.hexid(SLOT_DEFAULT)
     # the mod editor's slots and options (MODS; EXPERIMENTAL): for the models of the save's cars, and which models Add a

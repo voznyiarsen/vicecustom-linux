@@ -290,7 +290,7 @@
     save_parking_only: 'The only free spots are in a story safehouse’s parking, which takes a car only with Experimental on. Turn it on under Garages and properties, or give a garage there.',
     save_model_not_garageable: 'That vehicle isn’t one the game keeps in a garage — an aircraft, boat, train, or a military, emergency or service vehicle. The game has no story-mode way to own one, so a car added from it has no wheels and can stop the save loading. Turn on Experimental to add it anyway, then load the game to check.',
     save_unknown_standout: 'That standout vehicle isn’t in Save Garage’s catalogue.',
-    save_bad_slot_model: 'Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.',
+    save_bad_slot_model: 'Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.',
     save_invalid_standout: 'That standout vehicle’s recipe failed its checks, so nothing was written.',
     save_no_parts_record: 'No game save has a parts record for that car yet, so it would arrive without wheels. Turn on Experimental to add it anyway.',
     save_edition_not_delivered: 'The game delivers the GTA+ Elegy itself. One added here showed on the map but not in its garage. Turn on Experimental to add it anyway.',
@@ -7894,7 +7894,7 @@
         ...(geModsOk(a.mods) && !a.edition && !a.standout ? {mods: geModsOk(a.mods)} : {}),
         ...(gaSirenOk(a.siren) && a.police === true && !a.edition && !a.standout ? {siren: gaSirenOk(a.siren)} : {}),
         ...(gaOwnerOk(a.owner) && !a.edition ? {owner: gaOwnerOk(a.owner)} : {}),
-        // an aircraft called with ScooterBrothers (garage.py AIRCRAFT CALLED WITH SCOOTERBROTHERS): experimental, with its record
+        // an aircraft or other callable vehicle called with ScooterBrothers (garage.py AIRCRAFT CALLED WITH SCOOTERBROTHERS): experimental, with its record
         ...(e.experimental === true && !a.edition && a.police !== true && !a.standout && /^[0-9a-f]{8}$/.test(String(a.slotModel || '')) ? {slotModel: String(a.slotModel), record: 'donor'} : {})});
     }
     for (const pid of e.properties?.give || []) g.give[String(pid).toLowerCase()] = true;
@@ -8126,7 +8126,8 @@
     // a roof light bar or character only for a car read() still offers it on, and not on a car going out
     for (const k of Object.keys(g.sirens || {})) if (going.has(k) || !(g.sirens[k] && 'bar' in g.sirens[k]) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.sirenEdit)) delete g.sirens[k];
     for (const k of Object.keys(g.owners || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => (v.key === k || gaLooseId(v) === k) && v.ownerEdit)) delete g.owners[k];
-    // an aircraft called with ScooterBrothers: only an aircraft read() marks callable, in a road car's slot (slotCar)
+    // called with ScooterBrothers: only a vehicle read() marks callable (an aircraft, military or other not-garageable
+    // vehicle with a record, 1.53.1), in a road car's slot (slotCar)
     if (S.garage[file]?.catalogue) {
       const byId = gaIndex(S.garage[file]).byId;
       for (const a of Object.values(g.add)) if (a.slotModel && (a.edition || a.police || a.standout || !byId.get(a.model)?.callable || !byId.get(a.slotModel)?.slotCar)) delete a.slotModel;
@@ -9309,7 +9310,8 @@
   }
   // an aircraft called with ScooterBrothers (garage.py AIRCRAFT CALLED WITH SCOOTERBROTHERS; experimental, tested on a
   // PS5 by a community tester, 1.53.0): it takes a road car's inventory slot, so the app lists and delivers it under that
-  // car's name and the aircraft comes. Offered on a pick of an aircraft read() marks callable, with Experimental on
+  // car's name and the aircraft comes. Offered on a pick read() marks callable, with Experimental on: since 1.53.1 every
+  // helicopter, plane, military vehicle, tank and other vehicle the garage refuses as not garageable, with a record
   const gaCallOk = (expOn, a, m, so) => expOn && m?.callable && !a.edition && !a.police && !so;
   const gaSlotDefault = G => { const X = gaIndex(G); return X.byId.get(G.slotDefault)?.slotCar ? G.slotDefault : X.models.find(m => m.slotCar)?.model; };
   function gaCallSelect(X, key, a) {
@@ -10456,7 +10458,7 @@
     } else if (d.gaPickOwner !== undefined) {        // the same for a car being added
       const a = g.add[d.gaPickOwner];
       if (a) { const val = gaExpOn(s.file) && !a.edition ? gaOwnerOk(el.value) : ''; if (val) a.owner = val; else delete a.owner; }
-    } else if (d.gaCall !== undefined) {             // an aircraft called with ScooterBrothers (experimental): the Banshee's slot first
+    } else if (d.gaCall !== undefined) {             // a callable vehicle called with ScooterBrothers (experimental): the Banshee's slot first
       const a = g.add[d.gaCall], slot = gaSlotDefault(G);
       if (a) { if (el.checked && gaExpOn(s.file) && slot) { a.slotModel = slot; a.record = 'donor'; } else delete a.slotModel; }
     } else if (d.gaCallSlot !== undefined) {         // the road car whose slot it takes

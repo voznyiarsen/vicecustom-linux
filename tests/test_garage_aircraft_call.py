@@ -1,7 +1,9 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """An aircraft called with ScooterBrothers from a road car's inventory slot (garage.py AIRCRAFT CALLED WITH
 SCOOTERBROTHERS; PS5-tested by a community tester, 6 Dec 2026: a P-996 LAZER in a Banshee's slot showed as "Banshee" and
-came as a flyable LAZER). Only the row's ItemId is the road car's; the record keeps the aircraft's model and build."""
+came as a flyable LAZER). Only the row's ItemId is the road car's; the record keeps the aircraft's model and build.
+Since 1.53.1 every plain vehicle the garage refuses as not garageable (CALLABLE: helicopters, planes, military vehicles
+and the Rhino Tank, boats, trailers, ...) takes the same route; the round trips here also run a tank and a helicopter."""
 import json
 import os
 from pathlib import Path
@@ -20,6 +22,7 @@ from test_vehicles_all_discovered import veh_save
 
 ROOT = Path(__file__).resolve().parents[1]
 LAZER, BANSHEE = 0xb39b0ae6, 0xc1e908d2
+RHINO, MAVERICK, AMLC2 = 0x2ea68690, 0x9d0450ca, 0x194ee929   # tank (a Special vehicle), helicopter, a train car
 
 
 def _record_model_of(out, row):
@@ -30,11 +33,14 @@ def _record_model_of(out, row):
 
 
 class Mixin:
+    model = LAZER
+
     def call(self, extra=None, **a):
-        pick = dict({'model': fl.hexid(LAZER), 'slotModel': fl.hexid(BANSHEE), 'spot': self.spot}, **a)
+        pick = dict({'model': fl.hexid(self.model), 'slotModel': fl.hexid(BANSHEE), 'spot': self.spot}, **a)
         return dict({'experimental': True, 'add': [pick]}, **(extra or {}))
 
     def check_round_trip(self):
+        mh = self.model
         before = {v['guid'] for v in g.read(self.base)['vehicles']}
         out, log = g.apply(self.base, self.call())
         line, = [x for x in log if x.get('step') == 'vehicle']
@@ -45,12 +51,12 @@ class Mixin:
         v = g._view(fl.Save(out).text(money.SEC_INV))
         row, = [r for r in v['vehicles'] if '%016x' % (r['guid'] & g.M64) not in before]
         self.assertEqual(row['item'], g.MODELS[BANSHEE]['item'])        # the road car's ItemId on the row
-        self.assertEqual(_record_model_of(out, row), LAZER)              # the aircraft's model in its record
+        self.assertEqual(_record_model_of(out, row), mh)                 # the vehicle's own model in its record
         self.assertEqual(row['cols'][g.V_BITS], g.PARKED_BITS)
-        self.assertEqual(list(v['kids'].get(row['guid'], ())), [])       # the aircraft's stock build: no rows under it
+        self.assertEqual(len(v['kids'].get(row['guid'], ())), len(g._written_child_rows(mh, False)))   # its own build
         car, = [c for c in g.read(out)['vehicles'] if c['guid'] not in before]
         self.assertEqual((car['model'], car['label'], car['modded'], car['slotModel'], car['item']),
-                         (fl.hexid(LAZER), 'P-996 LAZER', True, 'Banshee', fl.hexid(g.MODELS[BANSHEE]['item'])))
+                         (fl.hexid(mh), g.model_label(mh), True, 'Banshee', fl.hexid(g.MODELS[BANSHEE]['item'])))
         out2, log2 = g.apply(out, self.call())                           # the same add again changes nothing
         self.assertEqual((out2, log2), (out, []))
         return out
@@ -85,9 +91,11 @@ class Synthetic(Mixin, unittest.TestCase):
         refused(self.call(slotModel=fl.hexid(g.J('bati'))), 'bad_slot_model')            # a bike
         refused(self.call(slotModel='deadbeef'), 'bad_slot_model')                         # no such model
         refused(self.call(model=fl.hexid(g.J('comet7'))), 'bad_slot_model')              # not an aircraft
-        refused(self.call(model=fl.hexid(g.J('rhino'))), 'bad_slot_model')               # military, not an aircraft
+        refused(self.call(model=fl.hexid(AMLC2)), 'bad_slot_model')                       # a train car, not callable
+        refused(self.call(model=fl.hexid(0xfe6d9e0b)), 'bad_slot_model')                  # an edition model
         no_rec = next(mh for mh in g.AIRCRAFT if g._donor(mh, False) is None)
         refused(self.call(model=fl.hexid(no_rec)), 'no_donor')
+        refused(self.call(model=fl.hexid(g.J('apc'))), 'no_donor')                       # military, but no record
 
     def test_catalogue(self):
         r = g.read(self.base)
@@ -96,13 +104,25 @@ class Synthetic(Mixin, unittest.TestCase):
         self.assertTrue(cat[fl.hexid(LAZER)]['callable'] and cat[fl.hexid(BANSHEE)]['slotCar'])
         self.assertFalse(cat[fl.hexid(BANSHEE)]['callable'] or cat[fl.hexid(LAZER)]['slotCar'])
         self.assertTrue(all(cat[fl.hexid(mh)]['callable'] == (g._donor(mh, False) is not None) for mh in g.AIRCRAFT))
+        # 1.53.1: every plain not-garageable model with a record, not a train, an edition car or a held-back model
+        callable_ = {int(c['model'], 16) for c in r['catalogue'] if c['callable']}
+        self.assertTrue(g.AIRCRAFT <= g.CALLABLE and callable_ <= g.CALLABLE)
+        self.assertEqual(callable_, {mh for mh, m in g.MODELS.items() if mh not in g.HELD_BACK and mh not in g.EDITIONS
+                                     and (m['tag'] == 'garage_unseen' or mh in g.AIRCRAFT) and m['class'] != 'Trains'
+                                     and g._donor(mh, False) is not None})
+        for mh in (RHINO, MAVERICK, g.J('valkyrie'), g.J('buzzard'), g.J('cargobob'), g.J('patriot3'), g.J('firetruk2')):
+            self.assertTrue(cat[fl.hexid(mh)]['callable'], g.MODELS[mh]['label'])
+        self.assertFalse(any(cat[fl.hexid(mh)]['callable'] for mh in (AMLC2, g.J('apc'), 0xfe6d9e0b, BANSHEE)))
+        self.assertFalse(any(c['callable'] for c in r['catalogue'] if c['class'] == 'Trains' or c['tag'] != 'garage_unseen'
+                             and int(c['model'], 16) not in g.AIRCRAFT))
+        self.assertEqual(len(callable_), 111)
         self.assertFalse(any(g.MODELS[mh]['class'] == 'Bikes' for mh in g.SLOT_CARS))
 
     def test_ui_text_translated(self):
         en = ['Call it with ScooterBrothers (experimental)', 'Road car’s slot', 'Called as {0}',
               'ScooterBrothers lists it under this name.',
               'It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.',
-              'Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.']
+              'Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.']
         app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
         for s in en:
             self.assertIn(s.split('{')[0], app)
@@ -114,6 +134,18 @@ class Synthetic(Mixin, unittest.TestCase):
                 self.assertTrue(d.get(s), (f.name, s))
                 self.assertNotIn('—', d[s])
                 self.assertEqual(re.findall(r'\{\d\}', s), re.findall(r'\{\d\}', d[s]), (f.name, s))
+
+
+class SyntheticTank(Synthetic):
+    """The Rhino Tank (military, a Special vehicle with its garagedata record) in a Banshee's slot (1.53.1)."""
+    model = RHINO
+    test_without_a_spot_not_skipped_as_owned = test_refusals = test_catalogue = test_ui_text_translated = None
+
+
+class SyntheticHelicopter(Synthetic):
+    """The Maverick (a helicopter) in a Banshee's slot."""
+    model = MAVERICK
+    test_without_a_spot_not_skipped_as_owned = test_refusals = test_catalogue = test_ui_text_translated = None
 
 
 UI_SCRIPT = r'''
@@ -167,6 +199,16 @@ class RealSave(Mixin, unittest.TestCase):
 
     def test_round_trip(self):
         self.check_round_trip()
+
+
+@unittest.skipUnless(os.path.exists(REAL), 'the real decrypted save is not on this machine')
+class RealSaveTank(RealSave):
+    model = RHINO
+
+
+@unittest.skipUnless(os.path.exists(REAL), 'the real decrypted save is not on this machine')
+class RealSaveHelicopter(RealSave):
+    model = MAVERICK
 
 
 if __name__ == '__main__':

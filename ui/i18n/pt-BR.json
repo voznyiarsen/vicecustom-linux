@@ -5853,5 +5853,5 @@
 "It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.": "Ele aparece no ScooterBrothers com o nome do carro de rua. Chame-o do lado de fora, em uma área aberta. Não abra o portão da garagem onde ele está estacionado: ele pode explodir.",
 "Called as {0}": "Chamado como {0}",
 "ScooterBrothers lists it under this name.": "O ScooterBrothers o lista com este nome.",
-"Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Só uma aeronave pode ser chamada com o ScooterBrothers, e só na vaga de um carro de rua. Nada foi gravado."
+"Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "Só uma aeronave, um veículo militar ou outro veículo que o jogo não guarda em garagens pode ser chamado com o ScooterBrothers, e só na vaga de um carro de rua. Nada foi gravado."
 }
