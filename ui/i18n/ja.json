@@ -5856,5 +5856,13 @@
 "Only an aircraft can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.": "ScooterBrothersで呼び出せるのは航空機だけで、車の枠を使う場合に限ります。何も書き込まれていません。",
 "To wear two bottoms together (like a skirt over fishnets), copy the piece’s code, then use Add piece by code.": "ボトムスを2つ重ねて着るには(網タイツの上にスカートなど)、アイテムのコードをコピーしてから「コードでアイテムを追加」を使ってください。",
 "Copy its code and open Add piece by code": "コードをコピーして「コードでアイテムを追加」を開く",
-"Code copied. Press Add to wear both.": "コードをコピーしました。「追加」を押すと両方を着られます。"
+"Code copied. Press Add to wear both.": "コードをコピーしました。「追加」を押すと両方を着られます。",
+"Space in this save": "このセーブデータの容量",
+"Take it off. Or, at your own risk, turn on Experimental options at the top of Wardrobe and gear and allow it there.": "脱がせてください。または自己責任で、ワードローブと装備の上部にある実験的なオプションをオンにして、そこで許可してください。",
+"Recording optional tasks is an experiment: turn on Experimental at the top of the Completion tab first.": "任意タスクの記録は実験です：まず達成率タブの上部にある「実験的」をオンにしてください。",
+"Clearing gang operations is an experiment: turn on Experimental at the top of the Completion tab first.": "ギャングの拠点の制圧は実験です：まず達成率タブの上部にある「実験的」をオンにしてください。",
+"Experiments are on, so this picks them too. Turn off Experimental at the top of this tab to pick only what is tested.": "実験的な項目がオンなので、それらも選択されます。検証済みのものだけを選ぶには、このタブの上部にある「実験的」をオフにしてください。",
+"Safe means tested on a PS5. Experiments stay off unless you turn on Experimental at the top of this tab.": "「安全」とは、PS5で検証済みという意味です。実験的な項目は、このタブの上部にある「実験的」をオンにしない限りオフのままです。",
+"Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up and the watches stay in the wardrobe.": "代わりに「発見済みのギャング拠点を制圧済みにする」で制圧できます（「実験的」をオンにしてください）。時計は拾ったものとして記録され、時計は衣装棚に残ります。",
+"Adds the experiments to Complete everything and the checklist (Bret’s decks, book swaps, magazine styles, cocaine flamingos), and turns on the ones under Experiments further down. Not fully tested on a PS5 yet: keep a copy of your save.": "実験的な項目（Bretのデッキ、本の交換、雑誌のスタイル、コカインフラミンゴ）を「すべて完了にする」とチェックリストに加え、下の「実験的な項目」にあるものも使えるようにします。まだPS5で十分に検証していません：セーブデータのコピーを残しておいてください。"
 }
