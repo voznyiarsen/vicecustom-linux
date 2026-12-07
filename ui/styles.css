@@ -1447,6 +1447,18 @@ button.w3e-wpic { cursor: pointer; }
   color: var(--sg-text-2); font-size: .75rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
 .wd-tag--edited, .wd-tag--story, .wd-tag--watch { color: var(--sg-sign-yellow-text); border-color: rgb(246 215 50 / .4); }
 .wd-tag--edition { border-style: dashed; color: var(--sg-text-1); }
+/* 1.55.0 Tattoos (Clothing & style): one row per tattoo, its name and style, its tags, and the Owned and Worn switches */
+.tt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem var(--sg-space-4); }
+.tt-filter { display: inline-flex; align-items: center; gap: .4rem; color: var(--sg-text-2); }
+.tt-list li.tt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .3rem var(--sg-space-4); min-height: 3rem; padding: .45rem .5rem; }
+.tt-txt { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .5rem; min-width: 0; }
+.tt-txt .sub { flex-basis: 100%; }
+.tt-txt .tt-id { flex-basis: auto; }
+.tt-style { color: var(--sg-text-2); font-size: var(--sg-text-label); }
+.tt-pick { color: var(--sg-text-1); font-weight: 600; }
+.tt-sws { display: flex; gap: .5rem .9rem; }
+.wd-tag--game { color: var(--sg-text-1); }
+@media (max-width: 40rem) { .tt-list li.tt-row { grid-template-columns: minmax(0, 1fr); } .tt-list .tags { justify-content: flex-start; } }
 .wd-foot { margin-top: var(--sg-space-6); padding-top: var(--sg-space-5); border-top: 1px solid var(--sg-line-1); display: grid; gap: var(--sg-space-2); }
 .wd-legend { margin: var(--sg-space-5) 0 0; display: grid; gap: .45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .wd-legend div { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }

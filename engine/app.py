@@ -1627,7 +1627,7 @@ def slot_items(slot):
         except Exception as e:                  # a save this can't read leaves the rest of the section working
             out['storyHair'] = None
             out['errors']['storyHair'] = repr(e)[:200]
-        try:                                    # the tattoos the parlours no longer sell, and whether Jason has them (tattoos.py)
+        try:                                    # the parlours' tattoos, and which ones each character has (tattoos.py)
             import tattoos
             out['tattoos'] = tattoos.read(b)
         except Exception as e:                  # a save this can't read leaves the rest of the section working
@@ -2478,7 +2478,7 @@ def patch_edits(body):
         if not isinstance(body['storyHair'], dict):
             raise ValueError('storyHair must be an object')
         edits['storyHair'] = body['storyHair']
-    if body.get('tattoos'):                     # tattoos the parlours no longer sell (tattoos.py, experimental)
+    if body.get('tattoos'):                     # the parlours' tattoos, added or taken off (tattoos.py, 1.55.0)
         if not isinstance(body['tattoos'], dict):
             raise ValueError('tattoos must be an object')
         edits['tattoos'] = body['tattoos']
