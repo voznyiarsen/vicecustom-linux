@@ -3226,6 +3226,11 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .ge-slot label { display: flex; align-items: center; gap: .35rem; font-size: var(--sg-text-small); color: var(--sg-text-2); font-weight: 650; }
 .ge-slot label .icon { width: .9rem; height: .9rem; color: var(--sg-text-3); }
 .ge-slot select { min-width: 0; width: 100%; }
+/* 1.55.0: a new slot's "New, not tested on a PS5" pill, and the rims' wheel type filter above the rim list */
+.ge-slot .ge-new { justify-self: start; font-size: var(--sg-text-small); }
+.ge-slot label.ge-wt { font-weight: 500; color: var(--sg-text-3); }
+.ge-slot label.ge-wt span { flex: 0 0 auto; }
+.ga3-pgroup-h .risk { margin-inline-start: .5rem; }
 .ge-slot .ga-flag { justify-self: start; }
 .ge-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .ge-chip { min-height: 2.4rem; padding: .3rem .75rem; font: inherit; font-size: var(--sg-text-small); font-weight: 650; color: var(--sg-text-2); cursor: pointer;
