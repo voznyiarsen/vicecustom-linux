@@ -192,6 +192,13 @@ BUSY = threading.Event()            # set while a command connection is being se
 POWER_REQUESTS = {}                 # peer IP -> power requests this send-back (issue #56 global-IPv6 auto-fallback)
 DATA_SEEN = set()                   # peer IPs that have opened a data connection, so a working console is left alone
 AUTO_GLOBAL_AFTER = 2               # advertise a global IPv6 instead of link-local after this many power requests with no data
+# The PC's IPv6 address the console's last data connection reached (16 bytes packed), and when its last answer went out.
+# On 14.40 a send-back takes two data sessions: the catalogue and the Echo, then a new control connection (0x93) and the
+# files on a second data connection. The console's control connection is IPv4 and its data IPv6, so DATA_SEEN (data peer
+# addresses) never matched the control peer and the second answer switched to a global IPv6 the console had never been
+# given. Where that address isn't reachable the second data connection never comes: 99 % and NW-102248-7 (issue #158).
+# A send-back serves one console, so the second answer now gives the address the first data connection reached.
+DATA_REACHED = {"ipv6": None, "answered": None, "connections": 0}
 
 
 def srch_response():
@@ -529,7 +536,9 @@ def should_advertise_global(peer_ip):
     console that can't reach the link-local address. Returns (want, why)."""
     if os.environ.get("DT_ADVERTISE", "").lower() == "global":
         return True, "DT_ADVERTISE=global"
-    if (os.environ.get("DT_NO_AUTO_GLOBAL") != "1" and peer_ip not in DATA_SEEN
+    # any data connection counts: this process serves one console, and its data peer is an IPv6 address while peer_ip
+    # (its control connection) is usually IPv4, so the two never match (issue #158)
+    if (os.environ.get("DT_NO_AUTO_GLOBAL") != "1" and not DATA_SEEN
             and POWER_REQUESTS.get(peer_ip, 0) >= AUTO_GLOBAL_AFTER):
         return True, "the console hasn't opened the data connection after %d tries" % POWER_REQUESTS.get(peer_ip, 0)
     return False, None
@@ -578,9 +587,16 @@ def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_att
                     POWER_REQUESTS[peer_ip] = POWER_REQUESTS.get(peer_ip, 0) + 1
                 # Advertise a global IPv6 instead of link-local when forced (DT_ADVERTISE=global) or after the console
                 # has re-sent the power request a couple of times without opening a data connection (issue #56). A
-                # working console opens its data connection after the first answer (DATA_SEEN), so it stays on link-local.
+                # working console opens its data connection after the first answer (DATA_SEEN), so it stays on link-local,
+                # and once a data connection has come every later answer gives the address it reached (DATA_REACHED).
                 want_global, why = should_advertise_global(peer_ip)
-                if want_global:
+                reached = DATA_REACHED["ipv6"]
+                if reached is not None:
+                    # the console's data connection already reached this address: give it the same one (issue #158)
+                    address = reached
+                    print("[compat] advertising the IPv6 data address the PS5's last data connection reached (%s)"
+                          % address_kind(address), flush=True)
+                elif want_global:
                     try:
                         address = local_global_ipv6(sock)
                         print("[compat] advertising a global IPv6 data address (%s)" % why, flush=True)
@@ -593,6 +609,7 @@ def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_att
                     raise ValueError("IPv6 data listener was not configured")
                 prepare_ipv6()
                 print("[compat] the PS5 asked for the newer console info: IPv6 data, oracle keys", flush=True)
+                watch_data_connection(address)
             else:
                 address = DATA_ADDRESS
                 print("[compat] IPv4 send-back: the PS5 asked for the newer console info and gets the legacy one" if forced
@@ -652,11 +669,73 @@ def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_att
     COMMAND_STATE["active"] = False
 
 
+def address_kind(packed):
+    """'link-local', 'global' or 'IPv4' for a 16-byte packed data address: what the Show details line may say, without
+    the address itself."""
+    try:
+        addr = ipaddress.ip_address(bytes(packed))
+    except ValueError:
+        return "unknown"
+    if getattr(addr, "ipv4_mapped", None) is not None:
+        return "IPv4"
+    return "link-local" if addr.is_link_local else "global"
+
+
+def note_data_reached(local):
+    """Record the PC address a data connection reached (its socket's own address, e.g. 'fe80::1%5'), so a later answer
+    on this send-back points the console at the same one (issue #158). Returns its packed form, or None for IPv4."""
+    try:
+        addr = ipaddress.ip_address(str(local).split("%")[0])
+    except ValueError:
+        return None
+    if addr.version != 6 or addr.ipv4_mapped is not None:
+        return None
+    DATA_REACHED["ipv6"] = addr.packed
+    return addr.packed
+
+
+DATA_WATCH_SECONDS = 30
+
+
+def watch_data_connection(address, seconds=None):
+    """After an IPv6 answer: if no data connection has come DATA_WATCH_SECONDS later, say so with what was advertised,
+    whether it is the address an earlier data connection reached, and whether the IPv6 data listener is still open, so
+    a report of a send-back that stops after an answer (issue #158) shows which of those it was."""
+    count = DATA_REACHED["connections"]
+    stamp = time.monotonic()
+    DATA_REACHED["answered"] = stamp
+    reached = DATA_REACHED["ipv6"]
+
+    def check():
+        if DATA_REACHED["connections"] != count or DATA_REACHED["answered"] != stamp:
+            return                      # a data connection came, or a newer answer has its own watch
+        listener = DATA_REACHED.get("listener")
+        state = "open" if listener is not None and listener.fileno() != -1 else "not open"
+        same = ("no earlier data connection" if reached is None else
+                "the address the last data connection reached" if reached == address else
+                "not the address the last data connection reached")
+        print(f"[compat] no data connection {seconds or DATA_WATCH_SECONDS} s after the answer: it advertised a "
+              f"{address_kind(address)} IPv6 address ({same}), port {DATA_PORT}; IPv6 data listener {state}; "
+              f"{DATA_REACHED['connections']} data connections so far", flush=True)
+
+    timer = threading.Timer(seconds or DATA_WATCH_SECONDS, check)
+    timer.daemon = True
+    timer.start()
+    return timer
+
+
 def data_server(listener, oracle_host, oracle_port):
     while True:
         client, address = listener.accept()
         DATA_SEEN.add(address[0])        # a data connection opened: this console works, leave it on link-local (#56)
+        DATA_REACHED["connections"] += 1
+        try:
+            reached = note_data_reached(client.getsockname()[0])
+        except OSError:
+            reached = None
         print(f"[data] connection from {address}", flush=True)
+        if reached is not None:
+            print(f"[compat] the data connection reached this PC's {address_kind(reached)} IPv6 address", flush=True)
         with client:
             try:
                 serve_data(client, oracle_host, oracle_port)
@@ -861,6 +940,7 @@ def main():
         if ipv6_listener is None:
             ipv6_listener = open_data_listener(socket.AF_INET6, "::", args)
             print("[compat] IPv6 data listener ready", flush=True)
+        DATA_REACHED["listener"] = ipv6_listener
 
     listener = socket.socket(family, socket.SOCK_STREAM)
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

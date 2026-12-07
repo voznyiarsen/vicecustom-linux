@@ -355,6 +355,7 @@ class IPv4SendBackTests(unittest.TestCase):
     def setUp(self):
         dt_source.POWER_REQUESTS.clear()
         dt_source.DATA_SEEN.clear()
+        dt_source.DATA_REACHED.update(ipv6=None, answered=None, connections=0)
 
     @staticmethod
     def power_request(extended=True):
@@ -381,6 +382,7 @@ class IPv4SendBackTests(unittest.TestCase):
                 patch.object(dt_source, 'derive_session', return_value=(b'k', b'k', b'n', b'n')), \
                 patch.object(dt_source, 'recv_record', side_effect=lambda *args: records.pop(0)), \
                 patch.object(dt_source, 'send_command_record', side_effect=keep), \
+                patch.object(dt_source, 'watch_data_connection'), \
                 patch.object(dt_source, 'select_link_local', return_value=self.LINK_LOCAL) as pick, redirect_stdout(out):
             sock = Mock()
             sock.getpeername.return_value = ('fe80::abcd%3', 1234)
@@ -466,6 +468,7 @@ class ShouldAdvertiseGlobalTests(unittest.TestCase):
     def setUp(self):
         dt_source.POWER_REQUESTS.clear()
         dt_source.DATA_SEEN.clear()
+        dt_source.DATA_REACHED.update(ipv6=None, answered=None, connections=0)
         for k in ('DT_ADVERTISE', 'DT_NO_AUTO_GLOBAL'):
             os.environ.pop(k, None)
 
