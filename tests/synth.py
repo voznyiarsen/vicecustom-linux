@@ -7,11 +7,16 @@ import pathlib
 import struct
 import sys
 
-ENGINE = pathlib.Path(__file__).resolve().parents[1] / 'engine'
-if str(ENGINE) not in sys.path:
-    sys.path.insert(0, str(ENGINE))
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-import featurelib as fl  # noqa: E402
+from vicecustom.core import featurelib as fl  # noqa: E402
+
+sys.modules.setdefault('featurelib', fl)
+_core = str(ROOT / 'vicecustom' / 'core')
+if _core not in sys.path:
+    sys.path.insert(0, _core)
 
 GROUP_KEYS = {'int32': '$0x085ee24c', 'float': '$0x0d49085d', 'bool': '$0x77096582', 'u8': '$0x456ae73c',
               'int16': '$0xa17a2c2b', 'u32': '$0x40ee3695', 'int64': '$0x97232209'}
