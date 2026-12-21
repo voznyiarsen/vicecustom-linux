@@ -340,7 +340,10 @@ def world_edits(health=None, armour_full=False, fog_choice=None, time_hms=None):
     if fog_choice is not None:
         w['fog'] = fog_choice
     if time_hms is not None:
-        bits = [int(x) for x in str(time_hms).split(':')]
+        try:
+            bits = [int(x) for x in str(time_hms).split(':')]
+        except ValueError:
+            raise ApiError('bad_value', 'time must be HH:MM or HH:MM:SS') from None
         if len(bits) == 2:
             bits.append(0)
         if len(bits) != 3:
@@ -373,7 +376,10 @@ def build_set_edits(jsav, assignments):
             qty = entry['max'] if str(raw).strip().lower() in ('max', 'all') else _int_value(field, raw)
             body['consumables'].setdefault(who, {})[entry['id']] = qty
         elif field == 'health':
-            body['world']['health'] = float(raw)
+            try:
+                body['world']['health'] = float(raw)
+            except (TypeError, ValueError):
+                raise ApiError('bad_value', '%s=%r is not a number' % (field, raw)) from None
         elif field == 'armour':
             if str(raw).strip().lower() != 'full':
                 raise ApiError('bad_value', 'armour only takes: armour=full')

@@ -33,6 +33,7 @@ class MainWindow(QMainWindow):
         self.handle = None
         self.file_body = None
         self.preview_body = None
+        self.save_btn = None        # created in _build, after the first widgets wire up _dirty
         self.money_spins = {}          # (inv, kind) -> (spin, original value)
         self.ammo_spins = {}           # (inv, type) -> (spin, original value)
         self.consumable_spins = {}     # (who, key, hexid) -> (spin, original value, max)
@@ -200,7 +201,8 @@ class MainWindow(QMainWindow):
     def _dirty(self, *a):
         self.preview_body = None
         self.file_body = None
-        self.save_btn.setEnabled(False)
+        if self.save_btn is not None:
+            self.save_btn.setEnabled(False)
 
     def _say(self, text):
         self.status.setText(text)

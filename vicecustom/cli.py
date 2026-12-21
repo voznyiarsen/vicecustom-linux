@@ -128,7 +128,7 @@ def main(argv=None):
     p = sub.add_parser('detect', help='find VIctory/VODKA/Whiplash save folders')
     p.add_argument('--json', action='store_true')
     p = sub.add_parser('list', help='list story slots in an origin folder')
-    p.add_argument('origin')
+    p.add_argument('--origin', required=True)
     p.add_argument('--json', action='store_true')
     p = sub.add_parser('show', help='show a save section')
     p.add_argument('slot')
