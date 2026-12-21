@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vicecustom"
+version = "1.1.81"
+description = "Small Linux save editor for VIctory, VODKA and Whiplash story saves (modified, unofficial edition of Save Garage)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
+dependencies = [
+    "cryptography>=41.0.0,<45.0.0",
+    "PySide6>=6.5",
+]
+
+[project.scripts]
+vicecustom = "vicecustom.cli:main"
+
+[project.optional-dependencies]
+test = ["pytest", "pytest-qt"]
+
+[tool.setuptools.packages.find]
+include = ["vicecustom*"]
+
+[tool.setuptools.package-data]
+"vicecustom.core" = ["bodysliders.json", "ground.bin.gz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
