@@ -7,34 +7,39 @@ import pytest
 
 pytest.importorskip('pytestqt')
 
+from PySide6.QtWidgets import QMessageBox
+
 from vicecustom import api  # noqa: E402
 from vicecustom.core import platforms  # noqa: E402
 from vicecustom.gui import MainWindow  # noqa: E402
 
 
 def _open_first_slot(qtbot, window, data):
+    window._sync = True
     window.refresh_origins(str(data))
     qtbot.waitUntil(lambda: window.slot_list.count() > 0)
     window.slot_list.setCurrentRow(0)
     window._load_selected()   # setCurrentRow does not always fire currentItemChanged
-    assert window.handle is not None
+    qtbot.waitUntil(lambda: window.handle is not None, timeout=5000)
 
 
-def test_window_open_preview_save_restore(qtbot, origin):
+def test_window_open_preview_save_restore(qtbot, origin, monkeypatch):
+    monkeypatch.setattr(QMessageBox, 'question', staticmethod(lambda *a, **k: QMessageBox.Yes))
     root, data = origin
-    win = MainWindow()
+    win = MainWindow(auto_detect=False)
+    win._sync = True
     qtbot.addWidget(win)
     _open_first_slot(qtbot, win, data)
     assert (0, 'cash') in win.money_spins, win.money_spins
     spin, old = win.money_spins[(0, 'cash')]
     assert old == 100
     spin.setValue(5000)
-    assert not win.save_btn.isEnabled()          # changing a widget clears the preview
+    qtbot.waitUntil(lambda: len(win.collect_pending()) > 0, timeout=2000)
     win.preview_btn.click()
+    qtbot.waitUntil(lambda: win.save_btn.isEnabled(), timeout=5000)
     assert '5000' in win.preview_text.toPlainText()
-    assert win.save_btn.isEnabled()
     win.save_btn.click()
-    assert 'Written' in win.status.text()
+    qtbot.waitUntil(lambda: (root / 'saves' / platforms.USER / platforms.SCID / platforms.container_folder('SARC0001') / 'v2').is_dir(), timeout=5000)
     cdir = root / 'saves' / platforms.USER / platforms.SCID / platforms.container_folder('SARC0001')
     assert (cdir / 'v2').is_dir()
     assert win.backup_combo.count() == 1
@@ -46,19 +51,119 @@ def test_window_open_preview_save_restore(qtbot, origin):
 
 
 def test_window_no_keys_label(qtbot):
-    win = MainWindow()
+    win = MainWindow(auto_detect=False)
+    win._sync = True
     qtbot.addWidget(win)
+    win.refresh_origins()
     assert 'No decryption keys' in win.keys_label.text()
 
 
-def test_window_consumables_tab(qtbot, consum_origin):
+def test_window_consumables_tab(qtbot, consum_origin, monkeypatch):
+    monkeypatch.setattr(QMessageBox, 'question', staticmethod(lambda *a, **k: QMessageBox.Yes))
     _root, data = consum_origin
-    win = MainWindow()
+    win = MainWindow(auto_detect=False)
+    win._sync = True
     qtbot.addWidget(win)
     _open_first_slot(qtbot, win, data)
     assert any(k[0] == 'lucia' and k[1] == 'zombix' for k in win.consumable_spins)
     assert any(k[1] == 'pistol' for k in win.ammo_spins)
-    win._max_consumables()
+    page = win.page_by_id('consumables')
+    page._max_all()
+    qtbot.waitUntil(lambda: len(win.collect_pending()) > 0, timeout=2000)
     win.preview_btn.click()
+    qtbot.waitUntil(lambda: win.save_btn.isEnabled(), timeout=5000)
     assert 'Zombix' in win.preview_text.toPlainText()
-    assert win.save_btn.isEnabled()
+
+
+def test_pending_edits_discard(qtbot, origin, monkeypatch):
+    monkeypatch.setattr(QMessageBox, 'question', staticmethod(lambda *a, **k: QMessageBox.Yes))
+    _root, data = origin
+    win = MainWindow(auto_detect=False)
+    win._sync = True
+    qtbot.addWidget(win)
+    _open_first_slot(qtbot, win, data)
+    spin, old = win.money_spins[(0, 'cash')]
+    spin.setValue(old + 1)
+    qtbot.waitUntil(lambda: len(win.collect_pending()) == 1)
+    win._discard_pending(quiet=True)
+    qtbot.waitUntil(lambda: len(win.collect_pending()) == 0)
+    assert win.money_spins[(0, 'cash')][0].value() == old
+
+
+def test_schema_keys_have_window_handlers():
+    schema = api.schema()
+    edit_keys = set(schema['editKeys'])
+    handled = set(api.handled_edit_keys())
+    assert edit_keys == handled
+    # every window page declares handles that are real edit keys
+    for page in schema['windowPages']:
+        assert page['handles']
+        for k in page['handles']:
+            assert k in edit_keys, (page['id'], k)
+
+
+def test_visit_all_pages_no_changes_same_bytes(qtbot, origin, monkeypatch):
+    monkeypatch.setattr(QMessageBox, 'question', staticmethod(lambda *a, **k: QMessageBox.Yes))
+    _root, data = origin
+    win = MainWindow(auto_detect=False)
+    qtbot.addWidget(win)
+    _open_first_slot(qtbot, win, data)
+    original = win.handle['jsav']
+    # visit every page (visible)
+    for i in range(win.sidebar.count()):
+        win.sidebar.setCurrentRow(i)
+    # also enable experimental and visit those pages
+    win.exp_toggle.setChecked(True)
+    for i in range(win.sidebar.count()):
+        win.sidebar.setCurrentRow(i)
+    win.exp_toggle.setChecked(False)
+    # no pending edits from merely visiting pages
+    assert win.collect_pending() == []
+    body = win._merged_body()
+    assert body == {}
+    assert not win.save_btn.isEnabled()
+    # invariant: no edits collected => decrypted bytes unchanged.
+    # (patch.prepare refuses an empty no-op by design; the GUI enforces this by disabling Save.)
+    from vicecustom.core import savedit
+    data2, log = savedit.apply(original, {})
+    assert data2 == original
+    assert log == []
+
+
+def test_window_edits_match_cli(qtbot, consum_origin):
+    _root, data = consum_origin
+    win = MainWindow(auto_detect=False)
+    win._sync = True
+    qtbot.addWidget(win)
+    _open_first_slot(qtbot, win, data)
+
+    # money
+    if win.money_spins:
+        (inv, kind), (spin, _old) = next(iter(win.money_spins.items()))
+        new_val = min(5000, spin.maximum()) if spin.maximum() >= 5000 else spin.maximum()
+        spin.setValue(new_val)
+        who = 'lucia' if inv == 0 else 'jason'
+        qtbot.waitUntil(lambda: any(pe.field.startswith('money.') for pe in win.collect_pending()))
+        gui_body = win._merged_body()
+        cli_body = api.build_set_edits(win.handle['jsav'], [('money.%s.%s' % (kind, who), str(new_val))])
+        assert gui_body == cli_body
+        win._discard_pending(quiet=True)
+
+    # ammo
+    (inv, typ), (spin, old) = next(iter(win.ammo_spins.items()))
+    spin.setValue(min(old + 1, spin.maximum()))
+    qtbot.waitUntil(lambda: any(pe.field.startswith('ammo.') for pe in win.collect_pending()))
+    gui_body = win._merged_body()
+    who = 'lucia' if inv == 0 else 'jason'
+    cli_body = api.build_set_edits(win.handle['jsav'], [('ammo.%s.%s' % (typ, who), str(min(old + 1, spin.maximum())))])
+    assert gui_body == cli_body
+    win._discard_pending(quiet=True)
+
+    # consumables
+    key = next(k for k in win.consumable_spins if k[0] == 'lucia' and k[1] == 'zombix')
+    spin, old, mx = win.consumable_spins[key]
+    spin.setValue(1)
+    qtbot.waitUntil(lambda: len(win.collect_pending()) > 0)
+    gui_body = win._merged_body()
+    cli_body = api.build_set_edits(win.handle['jsav'], [('consumables.zombix.lucia', '1')])
+    assert gui_body == cli_body

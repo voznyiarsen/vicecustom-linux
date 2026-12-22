@@ -28,7 +28,7 @@ Rows marked "removed (by design)" are excluded from the window/CLI target (see K
 | Apply raw edits.json | `savedit.apply` (all keys) via `api.apply_edits` | any engine-supported body | per-key | `apply SLOT edits.json` (**full coverage**) | Apply edits file… (full coverage via file) |
 | List backups | `api.backups` (`$XDG_DATA_HOME/vicecustom/backups`) | local backup-info.json entries | no | `backups` | Backups combo |
 | Restore backup | `api.restore` -> `localorigin.restore_origin_backup` | removes editor-written version only; newer game save may still win (known limitation) | no | `restore BACKUP_ID` | Restore backup button |
-| Show schema / limits | `api.schema` (`savedit`/`money`/`consumables`/`fog`/`world`/`patch`) | sections: edits,money,ammo,stats,world,consumables,garageFleet,setFields,completionKeys,... | no | `schema [SECTION]` | not shown (must use schema) |
+| Show schema / limits | `api.schema` (`savedit`/`money`/`consumables`/`fog`/`world`/`patch`) | includes `editKeys` + `windowPages` + limits | no | `schema [SECTION]` | used by window (schema-driven) |
 
 ## Money
 
@@ -48,9 +48,9 @@ Rows marked "removed (by design)" are excluded from the window/CLI target (see K
 
 | User action (old UI) | Engine key / function | Limits / values | Exp | CLI now | Window now |
 |---|---|---|---|---|---|
-| Set ammo count for carried type | `ammo` list (`inv`,`idx`,`value`,`newValue`) | types `savedit.AMMO_TYPES` + speargun; full `savedit.AMMO_FULL`; max `savedit.AMMO_MAX` | no | `set ammo.<type>.<who>=N`, `apply` | spinbox per row |
-| Add missing ordinary ammo types / fill all | `missingAmmo` (`ammo.apply`) | lucia/jason: 'all' or [ids] | **experimental (engine marks)** | `apply` only | no |
-| Set consumable count | `consumables` (`consumables.apply`) choice per who: 'all' or [ids] or {id:qty} | ids/max from `consumables.CONSUMABLES` / `EXPERIMENTAL` | experimental items exist | `set consumables.<key>.<who>=N|max`, `apply` | spinbox per item |
+| Set ammo count for carried type | `ammo` list (`inv`,`idx`,`value`,`newValue`) | types `savedit.AMMO_TYPES` + speargun; full `savedit.AMMO_FULL`; max `savedit.AMMO_MAX` | no | `set ammo.<type>.<who>=N`, `apply` | spinbox per row (pending/preview/save) |
+| Add missing ordinary ammo types / fill all | `missingAmmo` (`ammo.apply`) | lucia/jason: 'all' or [ids] | **experimental (engine marks)** | `apply` only | checkbox behind experimental switch |
+| Set consumable count | `consumables` (`consumables.apply`) choice per who: 'all' or [ids] or {id:qty} | ids/max from `consumables.CONSUMABLES` / `EXPERIMENTAL` | experimental items exist | `set consumables.<key>.<who>=N|max`, `apply` | spinbox per item (experimental hidden by default) |
 | Give guns/weapons to characters | `guns` (`guns.apply`) | complex choice (lucia/jason lists); weapon catalog in engine | depends | `apply` only | no |
 | Fix weapon variants owned but locked | `fixVariants: true` (`weaponunlocks.apply`) | bool | no (repair) | `apply` only | no |
 | Give tools / repair inventory tools | `giveTools` (`givetools.apply`) | module choice | repair | `apply` only | no |
@@ -88,7 +88,7 @@ Rows marked "removed (by design)" are excluded from the window/CLI target (see K
 | Upgrades/mods/part swaps/bulletproof/sirens/police kit | `garage.upgrades/mods/partSwaps/bulletproof/sirens/policeKit` | per module catalogs | experimental for some | `apply` only | no |
 | Radio / tracker / tag / untrack / untag | `garage.radios/tracker/untrack/untag` | per module | no | `apply` only | no |
 | Properties give | `garage.properties.give` | property ids | no | `apply` only | no |
-| Fleet quick actions (repair/refuel/clean all, bigger trunk, radio all) | `garage.fleet` (`fleet_edits`) | repairAll/refuelAll/cleanAll/biggerTrunkAll/radioAll | no | `apply` JSON; `set garage.repair|fuel|clean=true` | 3 checkboxes (repair/refuel/clean) |
+| Fleet quick actions (repair/refuel/clean all, bigger trunk, radio all) | `garage.fleet` (`fleet_edits`) | repairAll/refuelAll/cleanAll/biggerTrunkAll/radioAll | no | `apply` JSON; `set garage.repair|fuel|clean=true` | checkboxes (repair/refuel/clean/bigger trunk) |
 | Import shared car / raw garage choice | `garage` full choice | any key `_choice` reads | per action | `apply` only | no |
 
 ## World / map / teleport / player
@@ -96,10 +96,10 @@ Rows marked "removed (by design)" are excluded from the window/CLI target (see K
 | User action (old UI) | Engine key / function | Limits / values | Exp | CLI now | Window now |
 |---|---|---|---|---|---|
 | Set in-game time | `world.time` (`world.apply`) | hour 0-23, minute/second 0-59, optional month/day | no | `set time=HH:MM[:SS]`, `apply` | time field |
-| Set health (Lucia/Jason context in world) | `world.health` | 1..`world.HEALTH_MAX` | no | `set health=N`, `apply` | spinbox |
+| Set health (Lucia/Jason context in world) | `world.health` | 1..`world.HEALTH_MAX` | no | `set health=N`, `apply` | spinbox (current value shown) |
 | Set armour full | `world.armour='full'` | only 'full' | no | `set armour=full`, `apply` | checkbox |
-| Reveal map regions / fog | `world.fog` (`fog.apply`) | `'known'`, `'except_southwind'`, `{leave:region}`, `{regions:[...]}`; region keys `fog.PLACE` | no | `set map=all|all-but-southwind|<region>`, `apply` | checkboxes per region |
-| Teleport (load position) | `world.teleport` (`teleport.apply`) | only when `savedit.TELEPORT` is true; place/coords per teleport module | **experimental / gated** | `apply` only | no |
+| Reveal map regions / fog | `world.fog` (`fog.apply`) | `'known'`, `'except_southwind'`, `{leave:region}`, `{regions:[...]}`; region keys `fog.PLACE` | no | `set map=all|all-but-southwind|<region>`, `apply` | mode selector + region checkboxes |
+| Teleport (load position) | `world.teleport` (`teleport.apply`) | only when `savedit.TELEPORT` is true; place/coords per teleport module | **experimental / gated** | `apply` only | dropdown behind experimental switch (place catalog) |
 | Player attributes (Lucia/Jason/relationship/levels/growth/phone/charstate/worldstate/npcswap) | `world.lucia/jason/relationship/relationshipLevel/relationshipRaiseCap/levels/growth/contacts/charstate/worldstate/phone/npcswap` | per module (`player`,`levels`,`growth`,`phonecontacts`,`charstate`,`worldstate`,`phonecustom`,`npcswap`) | some experimental | `apply` only | no |
 | Radio stations | `world.radio` (`radio.apply`) | station ids per radio module | no | `apply` only | no |
 
@@ -118,7 +118,7 @@ Rows marked "removed (by design)" are excluded from the window/CLI target (see K
 
 - `savedit.apply` top-level keys reachable by **CLI apply**: yes (any JSON body).
 - Dedicated **CLI set** fields: money cash/bank/savings/stash/pending, ammo by type, consumables by key, health, armour=full, time, map, garage.repair/fuel/clean. Everything else requires `apply` JSON.
-- **Window (current, pre-redesign)**: origin/slot pick, keys import, money (cash/bank/savings/stash/pending), ammo, consumables (normal+experimental), health+armour+time, map region checkboxes, garage fleet repair/refuel/clean, Apply-edits-file, preview, save, backups/restore, About. No per-row add/remove for guns/items/outfits/garage entities/world sub-editors/completion/stats/raw/teleport/presets.
+- **Window (redesign in progress)**: sidebar+pages, pending-edits review (remove/discard), preview/save once via api, load/preview/save off UI thread, experimental toggle (off by default), close/switch pending warning. Pages implemented: Money, Ammo (+missing ammo experimental), Consumables, Garage fleet, World (health/armour/time/map + teleport selector behind experimental). Remaining keys have generic structured editors (no JSON) but need dedicated section pages for full usability.
 - **Schema gaps for window redesign** (must be extended in `core`/`api.py`, not widget code): no structured schema for guns/items/outfits/outfitEditor/garage sub-choices/teleport places & coords/player/levels/growth/contacts/radio/charstate/worldstate/phone/npcswap/completion per-part choices/stats row catalog/raw browser paths/labels/limits/experimental flags; money rows currently require reading save to know idx/value; ammo rows same. Window should consume one enriched schema/read model.
 
 ## Unmapped / needs confirmation during redesign

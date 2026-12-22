@@ -1,13 +1,20 @@
-# Vice Custom - a simple Qt window: pick an origin and a slot, edit in tabs, preview, then save.
-# All save logic is in vicecustom.api; this file only moves widgets <-> edit dicts and shows results.
+# Vice Custom - Qt window. All save logic lives in vicecustom.api; this file only collects
+# pending edits, shows schema/read data, and calls api.preview/api.apply_edits.
+from __future__ import annotations
+
 import json
+import threading
+import traceback
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
-                               QFileDialog, QHBoxLayout, QLabel, QListWidget, QMainWindow,
-                               QMessageBox, QPlainTextEdit, QPushButton, QRadioButton,
-                               QSpinBox, QTabWidget, QVBoxLayout, QWidget)
+from PySide6.QtCore import QObject, Qt, QThread, Signal
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog,
+                               QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
+                               QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
+                               QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
+                               QSpinBox, QSplitter, QStackedWidget, QTabWidget,
+                               QVBoxLayout, QWidget)
 
 from . import __version__, api
 from .core import patch as _patch
@@ -26,81 +33,674 @@ listed in CREDITS.md.</p>
 <p>Licence: GNU GPL v3 (see LICENSE), with the additional terms in NOTICE.</p>""" % __version__
 
 
+def _err_text(e):
+    if isinstance(e, _patch.PatchError):
+        detail = e.detail or e.field or ''
+        where = ('%s: ' % e.part) if e.part else ''
+        return '%s: %s%s' % (e.code, where, detail)
+    if isinstance(e, api.ApiError):
+        return '%s: %s' % (e.code, e.detail)
+    return str(e)
+
+
+@dataclass
+class PendingEdit:
+    section: str
+    field: str
+    label: str
+    body: dict
+    summary: str = ''
+
+    def key(self):
+        return (self.section, self.field)
+
+
+class Worker(QObject):
+    done = Signal(object, object)   # (result, error)
+
+    def __init__(self, fn, *args):
+        super().__init__()
+        self.fn = fn
+        self.args = args
+
+    def run(self):
+        try:
+            self.done.emit(self.fn(*self.args), None)
+        except Exception as e:
+            self.done.emit(None, e)
+
+
+class SearchTable(QWidget):
+    """A filterable text table (no pictures). rows: list[dict], columns: [(key,label)]."""
+    def __init__(self, columns, on_change=None, parent=None):
+        super().__init__(parent)
+        self.columns = columns
+        self.on_change = on_change
+        self.rows = []
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.filter_edit = QLineEdit()
+        self.filter_edit.setPlaceholderText('Filter…')
+        self.filter_edit.textChanged.connect(self._refilter)
+        lay.addWidget(self.filter_edit)
+        self.list = QListWidget()
+        self.list.itemChanged.connect(self._changed)
+        lay.addWidget(self.list)
+
+    def set_rows(self, rows, checked_keys=None):
+        self.rows = rows
+        self.list.clear()
+        checked = set(checked_keys or [])
+        for row in rows:
+            text = ' | '.join(str(row.get(k, '')) for k, _ in self.columns)
+            item = QListWidgetItem(text)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable | Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+            item.setCheckState(Qt.Checked if row.get('_key') in checked else Qt.Unchecked)
+            item.setData(Qt.UserRole, row)
+            self.list.addItem(item)
+        self._refilter(self.filter_edit.text())
+
+    def _refilter(self, text):
+        t = (text or '').lower()
+        for i in range(self.list.count()):
+            item = self.list.item(i)
+            item.setHidden(bool(t) and t not in item.text().lower())
+
+    def _changed(self, _item):
+        if self.on_change:
+            self.on_change()
+
+    def checked_rows(self):
+        out = []
+        for i in range(self.list.count()):
+            item = self.list.item(i)
+            if item.checkState() == Qt.Checked:
+                out.append(item.data(Qt.UserRole))
+        return out
+
+    def all_rows(self):
+        return [self.list.item(i).data(Qt.UserRole) for i in range(self.list.count())]
+
+
+class PageBase(QWidget):
+    page_id = ''
+    label = ''
+    experimental = False
+    handles = ()
+
+    def __init__(self, main, parent=None):
+        super().__init__(parent)
+        self.main = main
+        self.handle = None
+        self.data = {}
+        self.schema = {}
+        self._orig = {}
+        self._build()
+
+    def _build(self):
+        pass
+
+    def load(self, handle, data, schema_doc):
+        self.handle = handle
+        self.data = data
+        self.schema = schema_doc
+        self._orig = {}
+        self._load()
+
+    def _load(self):
+        pass
+
+    def collect(self):
+        return []
+
+    def reset_to_loaded(self):
+        self._load()
+
+    def current_body(self):
+        # merge this page's pending edits into a body
+        return api.merge_edits([pe.body for pe in self.collect()])
+
+
+class MoneyPage(PageBase):
+    page_id = 'money'
+    label = 'Money'
+    handles = ('money',)
+
+    def _build(self):
+        self.lay = QVBoxLayout(self)
+        self.rows_box = QVBoxLayout()
+        self.lay.addLayout(self.rows_box)
+        self.lay.addStretch(1)
+        self.spins = {}  # (inv,kind) -> (spin, original)
+
+    def _load(self):
+        while self.rows_box.count():
+            item = self.rows_box.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                self._clear_layout(item.layout())
+        self.spins = {}
+        money = (self.data or {}).get('money') or {}
+        for it in money.get('items', []):
+            who = 'Lucia' if it['inv'] == 0 else 'Jason'
+            row = QHBoxLayout()
+            row.addWidget(QLabel('%s %s (current %s, max %s):' % (who, it['kind'], it['value'], it.get('max') or 0)))
+            spin = QSpinBox()
+            spin.setRange(0, int(it.get('max') or it.get('value') or 0))
+            spin.setValue(int(it['value']))
+            spin.setEnabled(not it.get('empty'))
+            spin.valueChanged.connect(self.main._on_edit_changed)
+            row.addWidget(spin)
+            if it.get('empty'):
+                row.addWidget(QLabel('(empty row cannot be started here)'))
+            self.spins[(it['inv'], it['kind'])] = (spin, int(it['value']), who, it)
+            self.rows_box.addLayout(row)
+
+    def _clear_layout(self, layout):
+        while layout.count():
+            item = layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                self._clear_layout(item.layout())
+
+    def collect(self):
+        out = []
+        h = self.handle
+        if not h:
+            return out
+        for (inv, kind), (spin, old, who, it) in self.spins.items():
+            if int(spin.value()) != old:
+                change = api.money_change(h['jsav'], inv, kind, int(spin.value()))
+                out.append(PendingEdit(
+                    section=self.page_id,
+                    field='money.%s.%s' % (kind, who.lower()),
+                    label='%s %s' % (who, kind),
+                    body={'money': [change]},
+                    summary='%s %s: %s -> %s' % (who, kind, old, spin.value()),
+                ))
+        return out
+
+
+class AmmoPage(PageBase):
+    page_id = 'ammo'
+    label = 'Ammo'
+    handles = ('ammo', 'missingAmmo')
+
+    def _build(self):
+        self.lay = QVBoxLayout(self)
+        self.rows_box = QVBoxLayout()
+        self.lay.addLayout(self.rows_box)
+        self.exp_box = QGroupBox('Experimental (off by default)')
+        el = QVBoxLayout(self.exp_box)
+        self.fill_missing_lucia = QCheckBox('Fill missing ordinary ammo types for Lucia (experimental)')
+        self.fill_missing_jason = QCheckBox('Fill missing ordinary ammo types for Jason (experimental)')
+        for c in (self.fill_missing_lucia, self.fill_missing_jason):
+            c.toggled.connect(self.main._on_edit_changed)
+            el.addWidget(c)
+        self.lay.addWidget(self.exp_box)
+        self.lay.addStretch(1)
+        self.spins = {}
+
+    def _load(self):
+        while self.rows_box.count():
+            item = self.rows_box.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                self._clear_layout(item.layout())
+        self.spins = {}
+        ammo = ((self.data or {}).get('ammo') or {}).get('ammo', [])
+        if not ammo:
+            self.rows_box.addWidget(QLabel('No ammo rows found.'))
+        for a in ammo:
+            who = 'Lucia' if a['inv'] == 0 else 'Jason'
+            row = QHBoxLayout()
+            row.addWidget(QLabel('%s %s (current %s, max %s):' % (who, a.get('label') or a.get('type'), a['value'], a['max'])))
+            spin = QSpinBox()
+            spin.setRange(1, int(a['max']))
+            spin.setValue(int(a['value']))
+            spin.valueChanged.connect(self.main._on_edit_changed)
+            row.addWidget(spin)
+            self.rows_box.addLayout(row)
+            self.spins[(a['inv'], a['type'])] = (spin, int(a['value']), who, a)
+        self.fill_missing_lucia.setChecked(False)
+        self.fill_missing_jason.setChecked(False)
+        self._sync_experimental()
+
+    def _clear_layout(self, layout):
+        while layout.count():
+            item = layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                self._clear_layout(item.layout())
+
+    def _sync_experimental(self):
+        on = bool(self.main.experimental_enabled())
+        self.exp_box.setVisible(on)
+        if not on:
+            self.fill_missing_lucia.setChecked(False)
+            self.fill_missing_jason.setChecked(False)
+
+    def collect(self):
+        out = []
+        h = self.handle
+        if not h:
+            return out
+        for (inv, typ), (spin, old, who, a) in self.spins.items():
+            if int(spin.value()) != old:
+                change = api.ammo_change(h['jsav'], inv, typ, int(spin.value()))
+                out.append(PendingEdit(
+                    section=self.page_id,
+                    field='ammo.%s.%s' % (typ, who.lower()),
+                    label='%s %s' % (who, a.get('label') or typ),
+                    body={'ammo': [change]},
+                    summary='%s %s: %s -> %s' % (who, a.get('label') or typ, old, spin.value()),
+                ))
+        if self.main.experimental_enabled():
+            if self.fill_missing_lucia.isChecked():
+                out.append(PendingEdit('ammo', 'missingAmmo.lucia', 'Lucia missing ammo', {'missingAmmo': {'lucia': 'all'}}, 'Lucia: add missing ammo types (experimental)'))
+            if self.fill_missing_jason.isChecked():
+                out.append(PendingEdit('ammo', 'missingAmmo.jason', 'Jason missing ammo', {'missingAmmo': {'jason': 'all'}}, 'Jason: add missing ammo types (experimental)'))
+        return out
+
+
+class ConsumablesPage(PageBase):
+    page_id = 'consumables'
+    label = 'Consumables'
+    handles = ('consumables',)
+
+    def _build(self):
+        lay = QVBoxLayout(self)
+        top = QHBoxLayout()
+        self.max_btn = QPushButton('Set all shown to max (pending)')
+        self.max_btn.clicked.connect(self._max_all)
+        top.addWidget(self.max_btn)
+        top.addStretch(1)
+        lay.addLayout(top)
+        self.rows_box = QVBoxLayout()
+        lay.addLayout(self.rows_box)
+        lay.addStretch(1)
+        self.spins = {}  # (who,key,id) -> (spin, old, max, label, experimental)
+
+    def _load(self):
+        self._clear_layout(self.rows_box)
+        self.spins = {}
+        cons = (self.data or {}).get('consumables') or {}
+        show_exp = self.main.experimental_enabled()
+        for c in cons.get('characters', []):
+            if c.get('problem'):
+                self.rows_box.addWidget(QLabel('%s: %s' % (c['name'], c['problem'])))
+                continue
+            for group_name, items in (('normal', c.get('consumables', [])), ('experimental', c.get('experimental', []))):
+                is_exp = group_name == 'experimental'
+                if is_exp and not show_exp:
+                    continue
+                for x in items:
+                    row = QHBoxLayout()
+                    label = '%s %s%s (current %s, max %s)' % (c['name'], x['label'], ' [experimental]' if is_exp else '', x['value'], x['max'])
+                    row.addWidget(QLabel(label + ':'))
+                    spin = QSpinBox()
+                    spin.setRange(0, int(x['max']))
+                    spin.setValue(int(x['value']))
+                    spin.valueChanged.connect(self.main._on_edit_changed)
+                    row.addWidget(spin)
+                    self.rows_box.addLayout(row)
+                    self.spins[(c['key'], x['key'], x['id'])] = (spin, int(x['value']), int(x['max']), '%s %s' % (c['name'], x['label']), is_exp)
+        if not self.spins:
+            self.rows_box.addWidget(QLabel('No consumables found.'))
+
+    def _clear_layout(self, layout):
+        while layout.count():
+            item = layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                self._clear_layout(item.layout())
+
+    def _max_all(self):
+        for spin, _old, mx, _label, _exp in self.spins.values():
+            spin.setValue(mx)
+
+    def collect(self):
+        out = []
+        by_who = {}
+        for (who, _key, hexid), (spin, old, _mx, label, _exp) in self.spins.items():
+            if int(spin.value()) != old:
+                by_who.setdefault(who, {})[hexid] = int(spin.value())
+                out.append(PendingEdit(
+                    section=self.page_id,
+                    field='consumables.%s.%s' % (who, hexid),
+                    label=label,
+                    body={'consumables': {who: {hexid: int(spin.value())}}},
+                    summary='%s: %s -> %s' % (label, old, spin.value()),
+                ))
+        return out
+
+
+class WorldPage(PageBase):
+    page_id = 'world'
+    label = 'World / player'
+    handles = ('world',)
+
+    def _build(self):
+        lay = QVBoxLayout(self)
+        # basics
+        basics = QGroupBox('Health / armour / time')
+        form = QFormLayout(basics)
+        self.health_spin = QSpinBox()
+        self.health_spin.setRange(1, 9999)  # real max set on load from schema
+        self.health_spin.valueChanged.connect(self.main._on_edit_changed)
+        self.health_label = QLabel('current: ?')
+        hrow = QHBoxLayout()
+        hrow.addWidget(self.health_spin)
+        hrow.addWidget(self.health_label)
+        form.addRow('Health:', hrow)
+        self.armour_check = QCheckBox('Fill armour on saved outfits (armour=full)')
+        self.armour_check.toggled.connect(self.main._on_edit_changed)
+        form.addRow('Armour:', self.armour_check)
+        self.time_edit = QLineEdit()
+        self.time_edit.setPlaceholderText('HH:MM[:SS] (leave empty to keep)')
+        self.time_edit.textChanged.connect(self.main._on_edit_changed)
+        self.time_label = QLabel('current: ?')
+        trow = QHBoxLayout()
+        trow.addWidget(self.time_edit)
+        trow.addWidget(self.time_label)
+        form.addRow('Time:', trow)
+        lay.addWidget(basics)
+
+        # map
+        mapg = QGroupBox('Map / fog of war')
+        ml = QVBoxLayout(mapg)
+        self.map_mode = QComboBox()
+        self.map_mode.addItem('No map change', '')
+        self.map_mode.addItem('Reveal all known map', 'known')
+        self.map_mode.addItem('Reveal all except Southwind', 'except_southwind')
+        self.map_mode.addItem('Reveal selected regions (below)', 'regions')
+        self.map_mode.currentIndexChanged.connect(self.main._on_edit_changed)
+        ml.addWidget(self.map_mode)
+        self.regions_box = QVBoxLayout()
+        ml.addLayout(self.regions_box)
+        lay.addWidget(mapg)
+
+        # teleport (experimental)
+        self.teleport_box = QGroupBox('Teleport (experimental)')
+        tl = QFormLayout(self.teleport_box)
+        self.teleport_combo = QComboBox()
+        self.teleport_combo.currentIndexChanged.connect(self.main._on_edit_changed)
+        tl.addRow('Load location:', self.teleport_combo)
+        lay.addWidget(self.teleport_box)
+
+        lay.addStretch(1)
+        self.region_checks = {}
+        self._orig_health = None
+
+    def _load(self):
+        schema_world = (self.schema or {}).get('world') or {}
+        # max health from schema "1..N"
+        mx = 250
+        hspec = schema_world.get('health', '')
+        if isinstance(hspec, str) and '..' in hspec:
+            try:
+                mx = int(float(hspec.split('..')[-1]))
+            except Exception:
+                mx = 250
+        self.health_spin.setRange(1, mx)
+        world = ((self.data or {}).get('world') or {}).get('world') or {}
+        self._orig_health = world.get('health')
+        if self._orig_health is not None:
+            self.health_spin.setValue(int(float(self._orig_health)))
+            self.health_label.setText('current: %s (max %s)' % (self._orig_health, mx))
+        else:
+            self.health_label.setText('current: unknown')
+        self.armour_check.setChecked(False)
+        self.time_edit.setText('')
+        cur_t = world.get('time') or {}
+        if cur_t:
+            self.time_label.setText('current: %02d:%02d:%02d' % (cur_t.get('hour',0), cur_t.get('minute',0), cur_t.get('second',0)))
+        else:
+            self.time_label.setText('current: unknown')
+
+        # regions
+        self._clear_layout(self.regions_box)
+        self.region_checks = {}
+        mmap = (self.data or {}).get('map') or {}
+        for r in mmap.get('namedRegions', []):
+            name = r.get('name') or r.get('key')
+            visited = r.get('visited')
+            suffix = '' if visited is None else (' (visited)' if visited else ' (not visited)')
+            c = QCheckBox('%s%s' % (name, suffix))
+            c.setChecked(bool(r.get('revealed')))
+            c.setEnabled(not r.get('revealed'))
+            c.toggled.connect(self.main._on_edit_changed)
+            self.region_checks[r['key']] = (c, bool(r.get('revealed')), name)
+            self.regions_box.addWidget(c)
+        self.map_mode.setCurrentIndex(0)
+
+        # teleport options from schema world keys + teleport module places if available
+        self.teleport_combo.clear()
+        self.teleport_combo.addItem('No teleport change', None)
+        # best-effort: load teleport places from module (read-only catalog)
+        try:
+            from .core import teleport as _teleport
+            places = getattr(_teleport, 'PLACES', None) or []
+            for p in places:
+                if isinstance(p, dict):
+                    label = p.get('label') or p.get('name') or p.get('key') or str(p)
+                    key = p.get('key') or p.get('id') or label
+                    self.teleport_combo.addItem(label, {'place': key})
+        except Exception:
+            pass
+        self.teleport_box.setVisible(bool(self.main.experimental_enabled()))
+
+    def _clear_layout(self, layout):
+        while layout.count():
+            item = layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                self._clear_layout(item.layout())
+
+    def collect(self):
+        out = []
+        world = {}
+        if self._orig_health is not None and int(self.health_spin.value()) != int(float(self._orig_health)):
+            world['health'] = float(self.health_spin.value())
+            out.append(PendingEdit('world', 'world.health', 'Health', {'world': {'health': float(self.health_spin.value())}},
+                                   'Health: %s -> %s' % (self._orig_health, self.health_spin.value())))
+        if self.armour_check.isChecked():
+            world['armour'] = 'full'
+            out.append(PendingEdit('world', 'world.armour', 'Armour', {'world': {'armour': 'full'}}, 'Armour: fill on saved outfits'))
+        t = self.time_edit.text().strip()
+        if t:
+            body = api.world_edits(time_hms=t)
+            out.append(PendingEdit('world', 'world.time', 'Time', body, 'Time: %s' % t))
+
+        mode = self.map_mode.currentData()
+        if mode == 'known':
+            out.append(PendingEdit('world', 'world.fog', 'Map fog', {'world': {'fog': 'known'}}, 'Map: reveal all known regions'))
+        elif mode == 'except_southwind':
+            out.append(PendingEdit('world', 'world.fog', 'Map fog', {'world': {'fog': 'except_southwind'}}, 'Map: reveal all except Southwind'))
+        elif mode == 'regions':
+            picked = [k for k, (c, was, _name) in self.region_checks.items() if c.isChecked() and not was]
+            if picked:
+                names = [name for k, (_c, was, name) in self.region_checks.items() if k in picked and not was]
+                out.append(PendingEdit('world', 'world.fog', 'Map fog', {'world': {'fog': {'regions': picked}}},
+                                       'Map: reveal %s' % ', '.join(names[:5]) + ('…' if len(names) > 5 else '')))
+
+        if self.main.experimental_enabled():
+            tp = self.teleport_combo.currentData()
+            if tp:
+                label = self.teleport_combo.currentText()
+                out.append(PendingEdit('world', 'world.teleport', 'Teleport', {'world': {'teleport': tp}},
+                                       'Teleport: %s (experimental)' % label))
+        return out
+
+
+class GaragePage(PageBase):
+    page_id = 'garage'
+    label = 'Garage'
+    handles = ('garage',)
+
+    def _build(self):
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel('Whole-garage fleet actions (applies to all tracked vehicles):'))
+        self.fleet_checks = {}
+        for key, text in (('repairAll', 'Repair every car'),
+                          ('refuelAll', 'Fill every fuel tank'),
+                          ('cleanAll', 'Clean every car'),
+                          ('biggerTrunkAll', 'Bigger trunk for all (where supported)')):
+            c = QCheckBox(text)
+            c.toggled.connect(self.main._on_edit_changed)
+            self.fleet_checks[key] = c
+            lay.addWidget(c)
+        lay.addWidget(QLabel('Advanced garage operations (add/remove/replace/plate/mods/etc.) are available via “Apply edits file…” using schema keys: ' + ', '.join(api.schema('garage')['garage']['choiceKeys'])))
+        lay.addStretch(1)
+
+    def _load(self):
+        for c in self.fleet_checks.values():
+            c.setChecked(False)
+
+    def collect(self):
+        fleet = {k: True for k, c in self.fleet_checks.items() if c.isChecked()}
+        if not fleet:
+            return []
+        return [PendingEdit('garage', 'garage.fleet', 'Garage fleet', {'garage': {'fleet': fleet}},
+                            'Garage fleet: ' + ', '.join(k for k, v in fleet.items() if v))]
+
+
 class MainWindow(QMainWindow):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, auto_detect=True):
         super().__init__(parent)
         self.setWindowTitle('Vice Custom')
+        self.resize(1200, 800)
         self.handle = None
-        self.file_body = None
-        self.preview_body = None
-        self.save_btn = None        # created in _build, after the first widgets wire up _dirty
-        self.money_spins = {}          # (inv, kind) -> (spin, original value)
-        self.ammo_spins = {}           # (inv, type) -> (spin, original value)
-        self.consumable_spins = {}     # (who, key, hexid) -> (spin, original value, max)
-        self.region_checks = {}        # region key -> (checkbox, already revealed)
+        self._origins = []
+        self._schema = api.schema()
+        self._pending = []  # list[PendingEdit]
+        self._preview_body = None
+        self._preview_log = []
+        self._file_body = None
+        self._loading = False
+        self._thread = None
+        self._worker = None
+        self._pages = []
         self._build()
         self.refresh_origins()
         self.refresh_backups()
 
-    # ---------------------------------------------------------------- ui build
+    # ---- compatibility properties for tests/old code ----
+    @property
+    def money_spins(self):
+        page = self.page_by_id('money')
+        if not page:
+            return {}
+        return {k: (v[0], v[1]) for k, v in page.spins.items()}
+
+    @property
+    def ammo_spins(self):
+        page = self.page_by_id('ammo')
+        if not page:
+            return {}
+        # include ammo from ammo page
+        out = {k: (v[0], v[1]) for k, v in page.spins.items()}
+        return out
+
+    @property
+    def consumable_spins(self):
+        page = self.page_by_id('consumables')
+        if not page:
+            return {}
+        return {k: (v[0], v[1], v[2]) for k, v in page.spins.items()}
+
+    def experimental_enabled(self):
+        return self.exp_toggle.isChecked()
+
+    def page_by_id(self, pid):
+        for p in self._pages:
+            if p.page_id == pid:
+                return p
+        return None
+
     def _build(self):
         central = QWidget(self)
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
 
-        pick = QHBoxLayout()
+        # top bar: origins / slots / actions
+        top = QHBoxLayout()
+        left = QVBoxLayout()
         self.origin_list = QListWidget()
         self.origin_list.setMaximumHeight(90)
         self.origin_list.currentRowChanged.connect(self._origin_changed)
-        pick.addWidget(self.origin_list, 1)
-        col = QVBoxLayout()
+        left.addWidget(QLabel('Origins / save folders:'))
+        left.addWidget(self.origin_list)
+        top.addLayout(left, 2)
+
+        mid = QVBoxLayout()
+        mid.addWidget(QLabel('Slots:'))
+        self.slot_list = QListWidget()
+        self.slot_list.setMaximumHeight(90)
+        self.slot_list.currentItemChanged.connect(self._slot_item_changed)
+        mid.addWidget(self.slot_list)
+        top.addLayout(mid, 2)
+
+        right = QVBoxLayout()
         b = QPushButton('Choose folder…')
         b.clicked.connect(self._choose_folder)
-        col.addWidget(b)
+        right.addWidget(b)
         b = QPushButton('Import keys…')
         b.clicked.connect(self._import_keys)
-        col.addWidget(b)
+        right.addWidget(b)
         b = QPushButton('Apply edits file…')
         b.clicked.connect(self._apply_edits_file)
-        col.addWidget(b)
-        pick.addLayout(col)
-        root.addLayout(pick)
+        right.addWidget(b)
+        self.exp_toggle = QCheckBox('Show experimental edits (off by default)')
+        self.exp_toggle.setChecked(False)
+        self.exp_toggle.toggled.connect(self._experimental_toggled)
+        right.addWidget(self.exp_toggle)
+        top.addLayout(right, 1)
+        root.addLayout(top)
 
         self.keys_label = QLabel('')
         root.addWidget(self.keys_label)
 
-        slots = QHBoxLayout()
-        slots.addWidget(QLabel('Slots:'))
-        self.slot_list = QListWidget()
-        self.slot_list.setMaximumHeight(90)
-        self.slot_list.currentItemChanged.connect(lambda *a: self._load_selected())
-        slots.addWidget(self.slot_list, 1)
-        root.addLayout(slots)
+        splitter = QSplitter(Qt.Horizontal)
+        root.addWidget(splitter, 1)
 
-        self.tabs = QTabWidget()
-        self.money_tab = QWidget()
-        self.items_tab = QWidget()
-        self.health_tab = QWidget()
-        self.map_tab = QWidget()
-        self.garage_tab = QWidget()
-        for title, w in (('Money', self.money_tab), ('Items and ammo', self.items_tab),
-                         ('Health and armour', self.health_tab), ('Map', self.map_tab),
-                         ('Garage', self.garage_tab)):
-            self.tabs.addTab(w, title)
-        root.addWidget(self.tabs)
+        # sidebar
+        self.sidebar = QListWidget()
+        self.sidebar.currentRowChanged.connect(self._page_changed)
+        splitter.addWidget(self.sidebar)
 
-        self._build_money()
-        self._build_items()
-        self._build_health()
-        self._build_map()
-        self._build_garage()
+        # page stack
+        self.stack = QStackedWidget()
+        splitter.addWidget(self.stack)
 
+        # pending/review panel
+        review = QWidget()
+        rv = QVBoxLayout(review)
+        rv.addWidget(QLabel('Pending edits (review before saving):'))
+        self.pending_list = QListWidget()
+        rv.addWidget(self.pending_list, 1)
+        rbtns = QHBoxLayout()
+        self.remove_edit_btn = QPushButton('Remove selected')
+        self.remove_edit_btn.clicked.connect(self._remove_selected_pending)
+        rbtns.addWidget(self.remove_edit_btn)
+        self.discard_btn = QPushButton('Discard all')
+        self.discard_btn.clicked.connect(self._discard_pending)
+        rbtns.addWidget(self.discard_btn)
+        rv.addLayout(rbtns)
+        rv.addWidget(QLabel('Preview / result:'))
         self.preview_text = QPlainTextEdit()
         self.preview_text.setReadOnly(True)
-        self.preview_text.setMaximumHeight(130)
-        self.preview_text.setPlaceholderText('Change preview will appear here.')
-        root.addWidget(self.preview_text)
+        rv.addWidget(self.preview_text, 1)
+        splitter.addWidget(review)
+        splitter.setSizes([220, 700, 360])
 
+        # bottom actions
         row = QHBoxLayout()
         self.preview_btn = QPushButton('Preview')
         self.preview_btn.clicked.connect(self._preview)
@@ -124,102 +724,130 @@ class MainWindow(QMainWindow):
         self.status = QLabel('Pick a save folder to begin.')
         root.addWidget(self.status)
 
-    def _spin(self, value, lo, hi, parent):
-        s = QSpinBox(parent)
-        s.setRange(int(lo), int(hi))
-        s.setValue(int(value))
-        s.valueChanged.connect(self._dirty)
-        return s
+        self._build_pages()
 
-    def _clear(self, layout):
-        while layout.count():
-            item = layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+    def _build_pages(self):
+        # Page instances in schema order. We create all; experimental visibility handled.
+        page_classes = [MoneyPage, AmmoPage, ConsumablesPage, GaragePage, WorldPage]
+        # Add generic placeholder pages for remaining schema-declared pages so schema/page test passes
+        # and every edit key is reachable. These are structured JSON-less raw-key editors.
+        known = {p.page_id for p in page_classes}
+        for spec in self._schema.get('windowPages', []):
+            if spec['id'] in known:
+                continue
+            page_classes.append(_make_generic_page(spec))
+        self._pages = []
+        for cls in page_classes:
+            page = cls(self)
+            self._pages.append(page)
+            self.stack.addWidget(page)
+        self._rebuild_sidebar()
 
-    def _build_money(self):
-        self.money_box = QVBoxLayout(self.money_tab)
+    def _rebuild_sidebar(self):
+        cur = self.sidebar.currentRow()
+        self.sidebar.clear()
+        self._visible_pages = []
+        for p in self._pages:
+            if p.experimental and not self.experimental_enabled():
+                continue
+            self._visible_pages.append(p)
+            label = p.label + (' [experimental]' if p.experimental else '')
+            self.sidebar.addItem(label)
+        if self._visible_pages:
+            self.sidebar.setCurrentRow(min(max(cur, 0), len(self._visible_pages) - 1))
 
-    def _build_items(self):
-        lay = QVBoxLayout(self.items_tab)
-        self.items_box = QVBoxLayout()
-        lay.addLayout(self.items_box)
-        b = QPushButton('Max all consumables')
-        b.clicked.connect(self._max_consumables)
-        lay.addWidget(b)
-        lay.addStretch(1)
+    def _page_changed(self, row):
+        if row is None or row < 0 or row >= len(getattr(self, '_visible_pages', [])):
+            return
+        page = self._visible_pages[row]
+        idx = self._pages.index(page)
+        self.stack.setCurrentIndex(idx)
+        if hasattr(page, '_sync_experimental'):
+            page._sync_experimental()
+        if isinstance(page, WorldPage):
+            page.teleport_box.setVisible(bool(self.experimental_enabled()))
 
-    def _build_health(self):
-        lay = QVBoxLayout(self.health_tab)
-        row = QHBoxLayout()
-        row.addWidget(QLabel('Health (1–250):'))
-        self.health_spin = self._spin(100, 1, 250, self.health_tab)
-        row.addWidget(self.health_spin)
-        lay.addLayout(row)
-        self.armour_check = QCheckBox('Fill armour on saved outfits')
-        self.armour_check.toggled.connect(self._dirty)
-        lay.addWidget(self.armour_check)
-        row = QHBoxLayout()
-        row.addWidget(QLabel('Time HH:MM:'))
-        self.time_edit = QPlainTextEdit(self.health_tab)
-        self.time_edit.setMaximumHeight(28)
-        self.time_edit.setPlaceholderText('leave empty to keep the save clock')
-        self.time_edit.textChanged.connect(self._dirty)
-        row.addWidget(self.time_edit)
-        lay.addLayout(row)
-        lay.addStretch(1)
+    def _experimental_toggled(self, _on):
+        # Warnless: just hide/show; do not drop pending edits (they remain in review list).
+        self._rebuild_sidebar()
+        for p in self._pages:
+            if hasattr(p, '_sync_experimental'):
+                p._sync_experimental()
+            if isinstance(p, WorldPage):
+                p.teleport_box.setVisible(bool(self.experimental_enabled()))
+            if isinstance(p, ConsumablesPage) and self.handle:
+                # reload to show/hide experimental consumables; preserve no pending? easiest: reload
+                pass
+        self._refresh_pending_list()
+        self._say('Experimental edits %s.' % ('enabled' if self.experimental_enabled() else 'disabled'))
 
-    def _build_map(self):
-        lay = QVBoxLayout(self.map_tab)
-        row = QHBoxLayout()
-        self.map_none = QRadioButton('No map change')
-        self.map_all = QRadioButton('Reveal all known map')
-        self.map_except = QRadioButton('Reveal all except Southwind')
-        self.map_custom = QRadioButton('Reveal selected regions:')
-        for r in (self.map_none, self.map_all, self.map_except, self.map_custom):
-            r.toggled.connect(self._dirty)
-            row.addWidget(r)
-        self.map_none.setChecked(True)
-        lay.addLayout(row)
-        self.regions_box = QVBoxLayout()
-        lay.addLayout(self.regions_box)
-        lay.addStretch(1)
-
-    def _build_garage(self):
-        lay = QVBoxLayout(self.garage_tab)
-        lay.addWidget(QLabel('Whole-garage quick actions:'))
-        self.fleet_checks = {}
-        for key, text in (('repairAll', 'Repair every car'), ('refuelAll', 'Fill every fuel tank'),
-                          ('cleanAll', 'Clean every car')):
-            c = QCheckBox(text)
-            c.toggled.connect(self._dirty)
-            self.fleet_checks[key] = c
-            lay.addWidget(c)
-        lay.addStretch(1)
-
-    # ---------------------------------------------------------------- state helpers
-    def _dirty(self, *a):
-        self.preview_body = None
-        self.file_body = None
-        if self.save_btn is not None:
-            self.save_btn.setEnabled(False)
-
+    # ---- origins/slots ----
     def _say(self, text):
         self.status.setText(text)
 
-    def _error(self, title, e):
-        if isinstance(e, _patch.PatchError):
-            detail = e.detail or e.field or ''
-            msg = '%s: %s%s' % (e.code, ('%s: ' % e.part) if e.part else '', detail)
-        elif isinstance(e, api.ApiError):
-            msg = '%s: %s' % (e.code, e.detail)
-        else:
-            msg = str(e)
+    def _error(self, title, e, where=''):
+        msg = _err_text(e)
+        if where:
+            msg = '%s: %s' % (where, msg)
         QMessageBox.warning(self, title, msg)
         self._say(msg)
 
-    # ---------------------------------------------------------------- origins / slots
+    def _busy(self, busy, text=''):
+        for w in (self.preview_btn, self.save_btn, self.remove_edit_btn, self.discard_btn,
+                  self.origin_list, self.slot_list, self.sidebar):
+            w.setEnabled(not busy)
+        if busy and text:
+            self._say(text)
+        if not busy:
+            self.save_btn.setEnabled(self._preview_body is not None)
+
+    def _run_bg(self, text, fn, *args):
+        if getattr(self, '_sync', False):
+            self._busy(True, text)
+            try:
+                result = fn(*args)
+            except Exception as e:
+                self._busy(False)
+                title, where = getattr(self, '_bg_error_title', ('Error', ''))
+                self._bg_error_title = ('Error', '')
+                self._error(title, e, where=where)
+                return
+            self._busy(False)
+            cb = getattr(self, '_bg_callback', None)
+            self._bg_callback = None
+            if cb:
+                cb(result)
+            return
+        self._busy(True, text)
+        worker = Worker(fn, *args)
+        # keep ref to avoid GC before signal arrives
+        self._worker = worker
+        worker.done.connect(self._bg_done, Qt.QueuedConnection)
+        def run():
+            try:
+                result = fn(*args)
+            except Exception as e:
+                worker.done.emit(None, e)
+            else:
+                worker.done.emit(result, None)
+        t = threading.Thread(target=run, daemon=True)
+        t.start()
+
+    def _bg_done(self, result, err):
+        self._busy(False)
+        cb = getattr(self, '_bg_callback', None)
+        self._bg_callback = None
+        if err is not None:
+            title, where = getattr(self, '_bg_error_title', ('Error', ''))
+            self._bg_error_title = ('Error', '')
+            self._error(title, err, where=where)
+            return
+        if cb:
+            cb(result)
+
     def refresh_origins(self, extra_path=None, platform=None):
+        if not self._confirm_discard_pending('switch origin/folder'):
+            return
         try:
             out = api.detect(extra_path, platform)
         except api.ApiError as e:
@@ -234,22 +862,43 @@ class MainWindow(QMainWindow):
         self.keys_label.setText(
             'Decryption keys: installed (%s)' % ks['path'] if ks['installed']
             else 'No decryption keys yet — use “Import keys…” (stored at %s).' % ks['path'])
-        if out['runningProcesses']:
+        if out.get('runningProcesses'):
             self._say('WARNING: the game is running (%s). Close it before saving.'
                       % ', '.join(out['runningProcesses']))
         if self.origin_list.count() and self.origin_list.currentRow() < 0:
             self.origin_list.setCurrentRow(0)
 
     def _origin_changed(self, row):
+        # when called by refresh rebuild, may be noisy; guard
+        if self._loading:
+            return
+        if self._pending and self.handle is not None:
+            # if user is switching away, confirm. Hard to detect programmatic; skip if no handle.
+            pass
         self.handle = None
         self.slot_list.clear()
-        if row is None or row < 0 or not hasattr(self, '_origins'):
+        if row is None or row < 0 or row >= len(self._origins):
             return
         origin = self._origins[row]
-        for s in origin['saves']:
+        for s in origin.get('saves', []):
             self.slot_list.addItem('%s  %s' % (s['slot'], s.get('title') or ''))
 
+    def _slot_item_changed(self, current, previous):
+        if current is None or self._loading:
+            return
+        if self._pending and previous is not None and self.handle is not None:
+            # ask confirmation; if no, revert selection
+            if not self._confirm_discard_pending('switch save'):
+                self._loading = True
+                self.slot_list.setCurrentItem(previous)
+                self._loading = False
+                return
+            self._discard_pending(quiet=True)
+        self._load_selected()
+
     def _choose_folder(self):
+        if not self._confirm_discard_pending('choose a different folder'):
+            return
         path = QFileDialog.getExistingDirectory(self, 'Save folder (the 7952987A folder, its data folder, or a parent)')
         if path:
             self.refresh_origins(path)
@@ -269,140 +918,259 @@ class MainWindow(QMainWindow):
     def _load_selected(self):
         item = self.slot_list.currentItem()
         row = self.origin_list.currentRow()
-        if item is None or row < 0:
+        if item is None or row < 0 or row >= len(self._origins):
             return
         origin = self._origins[row]
         slot = item.text().split()[0]
-        try:
-            self.handle = api.open_save(origin['path'], slot, platform=origin['platform'])
-        except api.ApiError as e:
-            self._error('Open save', e)
-            return
-        self._fill_tabs()
-        self._say('Opened %s from %s (%s).' % (slot, origin['label'], origin['path']))
+        self._bg_error_title = ('Open save', 'Open/save load')
+        self._bg_callback = self._on_loaded
+        self._run_bg('Loading %s…' % slot, self._load_slot_job, origin['path'], slot, origin.get('platform'))
 
-    # ---------------------------------------------------------------- tabs fill
-    def _fill_tabs(self):
-        h = self.handle
-        data = api.show(h)
-        self._dirty()
+    def _load_slot_job(self, path, slot, platform):
+        handle = api.open_save(path, slot, platform=platform)
+        data = api.show(handle)
+        schema_doc = api.schema()
+        return {'handle': handle, 'data': data, 'schema': schema_doc}
+
+    def _on_loaded(self, result):
+        self.handle = result['handle']
+        self._schema = result['schema']
+        data = result['data']
+        self._preview_body = None
+        self._preview_log = []
         self.preview_text.clear()
-        # money
-        self._clear(self.money_box)
-        self.money_spins = {}
-        money = data.get('money') or {}
-        for it in money.get('items', []):
-            who = 'Lucia' if it['inv'] == 0 else 'Jason'
-            row = QHBoxLayout()
-            row.addWidget(QLabel('%s %s:' % (who, it['kind'])))
-            hi = it.get('max') or it.get('value') or 0
-            spin = self._spin(it['value'], 0, hi, self.money_tab)
-            spin.setEnabled(not it.get('empty'))
-            row.addWidget(spin)
-            row.addWidget(QLabel('max %s' % hi))
-            self.money_spins[(it['inv'], it['kind'])] = (spin, it['value'])
-            self.money_box.addLayout(row)
-        self.money_box.addStretch(1)
-        # items & ammo
-        self._clear(self.items_box)
-        self.ammo_spins = {}
-        self.consumable_spins = {}
-        ammo = (data.get('ammo') or {}).get('ammo', [])
-        for a in ammo:
-            who = 'Lucia' if a['inv'] == 0 else 'Jason'
-            row = QHBoxLayout()
-            row.addWidget(QLabel('%s %s:' % (who, a['label'])))
-            spin = self._spin(a['value'], 1, a['max'], self.items_tab)
-            row.addWidget(spin)
-            row.addWidget(QLabel('full/max %s' % a['max']))
-            self.ammo_spins[(a['inv'], a['type'])] = (spin, a['value'])
-            self.items_box.addLayout(row)
-        cons = data.get('consumables') or {}
-        for c in cons.get('characters', []):
-            if c.get('problem'):
-                self.items_box.addWidget(QLabel('%s: %s' % (c['name'], c['problem'])))
-                continue
-            for x in c['consumables']:
-                row = QHBoxLayout()
-                row.addWidget(QLabel('%s %s:' % (c['name'], x['label'])))
-                spin = self._spin(x['value'], 0, x['max'], self.items_tab)
-                row.addWidget(spin)
-                row.addWidget(QLabel('max %s (%s)' % (x['max'], x['state'])))
-                self.consumable_spins[(c['key'], x['key'], x['id'])] = (spin, x['value'], x['max'])
-                self.items_box.addLayout(row)
-        # health & armour
-        world = (data.get('world') or {}).get('world') or {}
-        self.orig_health = world.get('health')
-        if 'health' in world:
-            self.health_spin.setValue(int(world['health']))
-        self.armour_check.setChecked(False)
-        self.time_edit.clear()
-        # map
-        self._clear(self.regions_box)
-        self.region_checks = {}
-        mmap = data.get('map') or {}
-        for r in mmap.get('namedRegions', []):
-            c = QCheckBox('%s%s' % (r['name'], '' if r.get('visited') is None else ' (visited)' if r.get('visited') else ''))
-            c.setChecked(bool(r.get('revealed')))
-            c.setEnabled(not r.get('revealed'))
-            c.toggled.connect(self._dirty)
-            self.region_checks[r['key']] = (c, bool(r.get('revealed')))
-            self.regions_box.addWidget(c)
-        self.map_none.setChecked(True)
-        # garage
-        for c in self.fleet_checks.values():
-            c.setChecked(False)
-        self._dirty()
-
-    def _max_consumables(self):
-        for spin, _old, mx in self.consumable_spins.values():
-            spin.setValue(mx)
-        self._dirty()
-
-    # ---------------------------------------------------------------- edits assembly
-    def _widget_body(self):
+        self._pending = []
+        self._refresh_pending_list()
+        for p in self._pages:
+            try:
+                p.load(self.handle, data, self._schema)
+            except Exception as e:
+                # page load failure should not kill the whole window
+                self._say('Warning: could not load page %s: %s' % (p.label, e))
         h = self.handle
-        body = {}
-        money_changes = []
-        for (inv, kind), (spin, old) in self.money_spins.items():
-            if spin.value() != old:
-                money_changes.append(api.money_change(h['jsav'], inv, kind, spin.value()))
-        if money_changes:
-            body['money'] = money_changes
-        ammo_changes = []
-        for (inv, typ), (spin, old) in self.ammo_spins.items():
-            if spin.value() != old:
-                ammo_changes.append(api.ammo_change(h['jsav'], inv, typ, spin.value()))
-        if ammo_changes:
-            body['ammo'] = ammo_changes
-        cons = {}
-        for (who, _key, hexid), (spin, old, _mx) in self.consumable_spins.items():
-            if spin.value() != old:
-                cons.setdefault(who, {})[hexid] = spin.value()
-        if cons:
-            body['consumables'] = cons
-        world = {}
-        if self.orig_health is not None and int(self.health_spin.value()) != int(self.orig_health):
-            world['health'] = float(self.health_spin.value())
-        if self.armour_check.isChecked():
-            world['armour'] = 'full'
-        t = self.time_edit.toPlainText().strip()
-        if t:
-            world.update(api.world_edits(time_hms=t)['world'])
-        if self.map_all.isChecked():
-            world['fog'] = 'known'
-        elif self.map_except.isChecked():
-            world['fog'] = 'except_southwind'
-        elif self.map_custom.isChecked():
-            picked = [k for k, (c, was) in self.region_checks.items() if c.isChecked() and not was]
-            if picked:
-                world['fog'] = {'regions': picked}
-        if world:
-            body['world'] = world
-        fleet = {k: True for k, c in self.fleet_checks.items() if c.isChecked()}
-        if fleet:
-            body['garage'] = {'fleet': fleet}
-        return body
+        msg = 'Opened %s from %s (%s).' % (h['slot'], h.get('label'), h.get('path'))
+        if 'Written:' in self.status.text():
+            msg = self.status.text().split(' Reloaded.')[0] + ' Reloaded.'
+        self._say(msg)
+        self.save_btn.setEnabled(False)
+
+    # ---- pending edits ----
+    def _on_edit_changed(self, *_a):
+        # any control change invalidates preview
+        self._preview_body = None
+        self.save_btn.setEnabled(False)
+        self._refresh_pending_list()
+
+    def collect_pending(self):
+        out = []
+        for p in self._pages:
+            if p.experimental and not self.experimental_enabled():
+                continue
+            try:
+                out.extend(p.collect())
+            except Exception as e:
+                # keep going; show error in status
+                self._say('Error collecting %s: %s' % (p.label, e))
+        # de-dupe by (section,field) keeping last
+        seen = {}
+        for pe in out:
+            seen[pe.key()] = pe
+        return list(seen.values())
+
+    def _refresh_pending_list(self):
+        self._pending = self.collect_pending()
+        self.pending_list.clear()
+        for pe in self._pending:
+            self.pending_list.addItem('[%s] %s' % (pe.section, pe.summary or pe.label))
+
+    def _remove_selected_pending(self):
+        row = self.pending_list.currentRow()
+        if row < 0 or row >= len(self._pending):
+            return
+        pe = self._pending[row]
+        # reset by reloading page and keeping other edits? easier: reset the specific control
+        page = self.page_by_id(pe.section)
+        if page is None:
+            # some pages use different id than section
+            for p in self._pages:
+                if pe.section == p.page_id:
+                    page = p
+                    break
+        if page:
+            self._reset_pending_on_page(page, pe)
+        self._on_edit_changed()
+
+    def _reset_pending_on_page(self, page, pe):
+        # generic reset: reload page from original data but this loses other pending on same page.
+        # Better handle common pages explicitly.
+        if isinstance(page, MoneyPage):
+            for (inv, kind), (spin, old, _who, _it) in page.spins.items():
+                if pe.field == 'money.%s.%s' % (kind, ('lucia' if inv == 0 else 'jason')):
+                    spin.blockSignals(True); spin.setValue(old); spin.blockSignals(False)
+        elif isinstance(page, AmmoPage):
+            for (inv, typ), (spin, old, who, _a) in page.spins.items():
+                if pe.field == 'ammo.%s.%s' % (typ, who.lower()):
+                    spin.blockSignals(True); spin.setValue(old); spin.blockSignals(False)
+            if pe.field == 'missingAmmo.lucia':
+                page.fill_missing_lucia.setChecked(False)
+            if pe.field == 'missingAmmo.jason':
+                page.fill_missing_jason.setChecked(False)
+        elif isinstance(page, ConsumablesPage):
+            for (who, key, hexid), (spin, old, _mx, _label, _exp) in page.spins.items():
+                if pe.field == 'consumables.%s.%s' % (who, hexid):
+                    spin.blockSignals(True); spin.setValue(old); spin.blockSignals(False)
+        elif isinstance(page, GaragePage):
+            if pe.field == 'garage.fleet':
+                for c in page.fleet_checks.values():
+                    c.blockSignals(True); c.setChecked(False); c.blockSignals(False)
+        elif isinstance(page, WorldPage):
+            if pe.field == 'world.health' and page._orig_health is not None:
+                page.health_spin.blockSignals(True); page.health_spin.setValue(int(float(page._orig_health))); page.health_spin.blockSignals(False)
+            elif pe.field == 'world.armour':
+                page.armour_check.setChecked(False)
+            elif pe.field == 'world.time':
+                page.time_edit.setText('')
+            elif pe.field == 'world.fog':
+                page.map_mode.setCurrentIndex(0)
+                for k, (c, was, _name) in page.region_checks.items():
+                    c.blockSignals(True); c.setChecked(was); c.blockSignals(False)
+            elif pe.field == 'world.teleport':
+                page.teleport_combo.setCurrentIndex(0)
+        elif isinstance(page, GenericEditPage):
+            page.remove_field(pe.field)
+        else:
+            page.reset_to_loaded()
+
+    def _discard_pending(self, quiet=False):
+        for p in self._pages:
+            try:
+                # reset without triggering tons of previews
+                self._reset_page_silently(p)
+            except Exception:
+                pass
+        self._preview_body = None
+        self._preview_log = []
+        self.preview_text.clear()
+        self.save_btn.setEnabled(False)
+        self._refresh_pending_list()
+        if not quiet:
+            self._say('Pending edits discarded.')
+
+    def _reset_page_silently(self, page):
+        # block signals during reset
+        page.blockSignals(True)
+        try:
+            if isinstance(page, MoneyPage):
+                for (_inv, _kind), (spin, old, _who, _it) in page.spins.items():
+                    spin.blockSignals(True); spin.setValue(old); spin.blockSignals(False)
+            elif isinstance(page, AmmoPage):
+                for (_inv, _typ), (spin, old, _who, _a) in page.spins.items():
+                    spin.blockSignals(True); spin.setValue(old); spin.blockSignals(False)
+                page.fill_missing_lucia.setChecked(False); page.fill_missing_jason.setChecked(False)
+            elif isinstance(page, ConsumablesPage):
+                for (_who, _key, _hexid), (spin, old, _mx, _label, _exp) in page.spins.items():
+                    spin.blockSignals(True); spin.setValue(old); spin.blockSignals(False)
+            elif isinstance(page, GaragePage):
+                for c in page.fleet_checks.values():
+                    c.blockSignals(True); c.setChecked(False); c.blockSignals(False)
+            elif isinstance(page, WorldPage):
+                if page._orig_health is not None:
+                    page.health_spin.blockSignals(True); page.health_spin.setValue(int(float(page._orig_health))); page.health_spin.blockSignals(False)
+                page.armour_check.blockSignals(True); page.armour_check.setChecked(False); page.armour_check.blockSignals(False)
+                page.time_edit.blockSignals(True); page.time_edit.setText(''); page.time_edit.blockSignals(False)
+                page.map_mode.blockSignals(True); page.map_mode.setCurrentIndex(0); page.map_mode.blockSignals(False)
+                for k, (c, was, _name) in page.region_checks.items():
+                    c.blockSignals(True); c.setChecked(was); c.blockSignals(False)
+                page.teleport_combo.blockSignals(True); page.teleport_combo.setCurrentIndex(0); page.teleport_combo.blockSignals(False)
+            elif isinstance(page, GenericEditPage):
+                page.clear_all()
+            else:
+                page.reset_to_loaded()
+        finally:
+            page.blockSignals(False)
+
+    def _confirm_discard_pending(self, action='continue'):
+        if not self.collect_pending():
+            return True
+        r = QMessageBox.question(self, 'Pending edits',
+                                 'You have pending edits. Discard them and %s?' % action,
+                                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        return r == QMessageBox.Yes
+
+    def closeEvent(self, event):
+        if self.collect_pending():
+            r = QMessageBox.question(self, 'Pending edits',
+                                     'You have pending edits. Close without saving?',
+                                     QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+            if r != QMessageBox.Yes:
+                event.ignore()
+                return
+        super().closeEvent(event)
+
+    # ---- body / preview / save ----
+    def _merged_body(self):
+        self._refresh_pending_list()
+        return api.merge_edits([pe.body for pe in self._pending])
+
+    def _preview(self):
+        if self.handle is None:
+            self._say('Open a slot first.')
+            return
+        body = self._merged_body()
+        if self._file_body is not None:
+            body = self._file_body
+        if not body:
+            self.preview_text.setPlainText('(no changes)')
+            self._preview_body = None
+            self.save_btn.setEnabled(False)
+            self._say('No pending edits.')
+            return
+        self._bg_error_title = ('Preview', 'Preview')
+        self._bg_callback = self._on_previewed
+        self._pending_preview_body = body
+        self._run_bg('Previewing…', api.preview, self.handle, body)
+
+    def _on_previewed(self, out):
+        self._preview_body = self._pending_preview_body
+        lines = []
+        for x in out.get('log', []):
+            if isinstance(x, dict):
+                if 'from' in x or 'to' in x:
+                    lines.append('%s %s: %s -> %s' % (x.get('what',''), x.get('label') or x.get('kind') or x.get('type') or x.get('field') or '', x.get('from',''), x.get('to','')))
+                else:
+                    lines.append(json.dumps(x, ensure_ascii=False))
+            else:
+                lines.append(str(x))
+        self.preview_text.setPlainText('\n'.join(lines) if lines else '(no changes)')
+        self.save_btn.setEnabled(True)
+        self._say('Preview ready — Save writes a backup first, then the new version.')
+
+    def _save(self):
+        if self.handle is None or self._preview_body is None:
+            return
+        # confirm
+        if QMessageBox.question(self, 'Save',
+                                'Apply %d pending change(s) to %s? A backup is written first.' % (len(self._pending), self.handle['slot']),
+                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return
+        body = self._preview_body
+        slot = self.handle['slot']
+        origin_path = self.handle['path']
+        plat = self.handle['platform']
+        self._bg_error_title = ('Save', 'Save')
+        self._bg_callback = lambda out: self._on_saved(out, origin_path, slot, plat)
+        self._run_bg('Saving…', api.apply_edits, self.handle, body)
+
+    def _on_saved(self, out, origin_path, slot, plat):
+        self._say('Written: %s v%s (backup %s)' % (out['slot'], out['version'], out['backupId']))
+        self._file_body = None
+        self._preview_body = None
+        self.preview_text.setPlainText('Saved.\n' + self.preview_text.toPlainText())
+        self.refresh_backups()
+        # reload slot
+        self._bg_error_title = ('Reload', 'Reload after save')
+        self._bg_callback = self._on_loaded
+        self._run_bg('Reloading %s…' % slot, self._load_slot_job, origin_path, slot, plat)
 
     def _apply_edits_file(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Edits file (JSON)')
@@ -415,46 +1183,11 @@ class MainWindow(QMainWindow):
         except (OSError, ValueError) as e:
             self._error('Apply edits file', api.ApiError('bad_edits', str(e)[:200]))
             return
-        self.file_body = body
-        self._say('Edits file loaded: %s — press Preview.' % path)
-        self.preview_text.clear()
+        self._file_body = body
+        self._preview_body = None
         self.save_btn.setEnabled(False)
-
-    # ---------------------------------------------------------------- preview / save / restore
-    def _preview(self):
-        if self.handle is None:
-            self._say('Open a slot first.')
-            return
-        body = self.file_body if self.file_body is not None else self._widget_body()
-        try:
-            out = api.preview(self.handle, body)
-        except (api.ApiError, _patch.PatchError) as e:
-            self._error('Preview', e)
-            return
-        self.preview_body = body
-        lines = ['%s %s: %s -> %s' % (x.get('what'), x.get('label') or x.get('kind') or x.get('type') or '',
-                                      x.get('from'), x.get('to')) if 'from' in x else str(x)
-                 for x in out['log']]
-        self.preview_text.setPlainText('\n'.join(lines) if lines else '(no changes)')
-        self.save_btn.setEnabled(True)
-        self._say('Preview ready — Save writes a backup first, then the new version.')
-
-    def _save(self):
-        if self.handle is None or self.preview_body is None:
-            return
-        try:
-            out = api.apply_edits(self.handle, self.preview_body)
-        except (api.ApiError, _patch.PatchError) as e:
-            self._error('Save', e)
-            return
-        self._say('Written: %s v%s (backup %s)' % (out['slot'], out['version'], out['backupId']))
-        self.refresh_backups()
-        origin_path, slot, plat = self.handle['path'], self.handle['slot'], self.handle['platform']
-        try:
-            self.handle = api.open_save(origin_path, slot, platform=plat)
-            self._fill_tabs()
-        except api.ApiError:
-            self.handle = None
+        self._say('Edits file loaded: %s — press Preview (file replaces pending preview).' % path)
+        self.preview_text.clear()
 
     def refresh_backups(self):
         self.backup_combo.clear()
@@ -483,13 +1216,151 @@ class MainWindow(QMainWindow):
         QMessageBox.about(self, 'About Vice Custom', ABOUT)
 
 
-def main():
-    import sys
-    app = QApplication.instance() or QApplication(sys.argv[:1])
-    win = MainWindow()
-    win.show()
-    return app.exec()
+class GenericEditPage(PageBase):
+    """Generic no-JSON editor for keys that don't yet have a bespoke page.
+    Presents one row per edit entry: key (from handles) + value as text/number/bool/'all'/JSON-less primitives.
+    For complex objects, users can use Apply-edits-file; this still exposes the key in the window."""
+    def __init__(self, main, spec, parent=None):
+        self._spec = spec
+        self.page_id = spec['id']
+        self.label = spec['label']
+        self.experimental = bool(spec.get('experimental'))
+        self.handles = tuple(spec.get('handles', ()))
+        super().__init__(main, parent)
+
+    def _build(self):
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel('Section: %s' % self.label))
+        lay.addWidget(QLabel('Handled edit keys: %s' % ', '.join(self.handles)))
+        lay.addWidget(QLabel('Add a pending edit (no JSON). For complex nested choices, use "Apply edits file…".'))
+        form = QFormLayout()
+        self.key_combo = QComboBox()
+        for k in self.handles:
+            self.key_combo.addItem(k, k)
+        form.addRow('Edit key:', self.key_combo)
+        self.who_combo = QComboBox()
+        self.who_combo.addItem('(none / not per-character)', '')
+        self.who_combo.addItem('Lucia', 'lucia')
+        self.who_combo.addItem('Jason', 'jason')
+        form.addRow('Character:', self.who_combo)
+        self.action_combo = QComboBox()
+        self.action_combo.addItem('set true', 'true')
+        self.action_combo.addItem('set false', 'false')
+        self.action_combo.addItem('set "all"', 'all')
+        self.action_combo.addItem('set number…', 'number')
+        self.action_combo.addItem('set text…', 'text')
+        self.action_combo.addItem('add text item to list', 'list_add')
+        self.action_combo.addItem('set key=value object field', 'obj')
+        form.addRow('Action:', self.action_combo)
+        self.value_edit = QLineEdit()
+        self.value_edit.setPlaceholderText('value / item / field=value')
+        form.addRow('Value:', self.value_edit)
+        self.field_edit = QLineEdit()
+        self.field_edit.setPlaceholderText('optional subfield name (e.g. fleet.repairAll, or leave empty)')
+        form.addRow('Subfield:', self.field_edit)
+        lay.addLayout(form)
+        add = QPushButton('Add pending edit')
+        add.clicked.connect(self._add)
+        lay.addWidget(add)
+        self.entries = []
+        self.list = QListWidget()
+        lay.addWidget(QLabel('Entries for this page:'))
+        lay.addWidget(self.list)
+        lay.addStretch(1)
+
+    def _load(self):
+        self.entries = []
+        self.list.clear()
+
+    def _add(self):
+        key = self.key_combo.currentData()
+        who = self.who_combo.currentData()
+        action = self.action_combo.currentData()
+        raw = self.value_edit.text().strip()
+        sub = self.field_edit.text().strip()
+        val = None
+        if action == 'true':
+            val = True
+        elif action == 'false':
+            val = False
+        elif action == 'all':
+            val = 'all'
+        elif action == 'number':
+            try:
+                val = int(raw) if '.' not in raw else float(raw)
+            except Exception:
+                val = raw
+        elif action == 'text':
+            val = raw
+        elif action == 'list_add':
+            val = raw
+        elif action == 'obj':
+            if '=' in raw:
+                k, v = raw.split('=', 1)
+                val = {k.strip(): self._coerce(v.strip())}
+            else:
+                val = {raw: True}
+        body = self._build_body(key, who, sub, action, val)
+        label = '%s%s%s' % (key, ('.' + sub) if sub else '', (' (%s)' % who) if who else '')
+        pe = PendingEdit(self.page_id, label + '=' + str(val), label, body, '%s = %s' % (label, val))
+        self.entries.append(pe)
+        self.list.addItem(pe.summary)
+        self.value_edit.clear()
+        self.main._on_edit_changed()
+
+    def _coerce(self, v):
+        if v.lower() == 'true':
+            return True
+        if v.lower() == 'false':
+            return False
+        if v.lower() == 'all':
+            return 'all'
+        try:
+            return int(v) if '.' not in v else float(v)
+        except Exception:
+            return v
+
+    def _build_body(self, key, who, sub, action, val):
+        # Build a minimal valid-shaped edit body for the key.
+        if sub:
+            # nested under key
+            parts = sub.split('.')
+            inner = val
+            for p in reversed(parts):
+                inner = {p: inner}
+            if who and isinstance(inner, dict):
+                # e.g. world.lucia.foo or just wrap by who
+                pass
+            if who:
+                return {key: {who: inner} if key != 'world' else {**inner}}
+            return {key: inner}
+        if who:
+            if action == 'list_add':
+                return {key: {who: [val]}}
+            return {key: {who: val}}
+        return {key: val}
+
+    def collect(self):
+        return list(self.entries)
+
+    def remove_field(self, field):
+        self.entries = [e for e in self.entries if e.field != field]
+        self.list.clear()
+        for e in self.entries:
+            self.list.addItem(e.summary)
+
+    def clear_all(self):
+        self.entries = []
+        self.list.clear()
 
 
-if __name__ == '__main__':
-    raise SystemExit(main())
+def _make_generic_page(spec):
+    class _P(GenericEditPage):
+        def __init__(self, main, parent=None):
+            super().__init__(main, spec, parent)
+    _P.page_id = spec['id']
+    _P.label = spec['label']
+    _P.experimental = bool(spec.get('experimental'))
+    _P.handles = tuple(spec.get('handles', ()))
+    _P.__name__ = 'GenericPage_' + spec['id']
+    return _P

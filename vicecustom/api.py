@@ -13,6 +13,7 @@ __all__ = [
     'xbox_keys', 'detect', 'list_origin', 'remember_origin', 'find_slot', 'open_save', 'show',
     'preview', 'apply_edits', 'build_set_edits', 'money_change', 'ammo_change', 'fleet_edits',
     'world_edits', 'consumables_edits', 'backups', 'restore', 'schema', 'SECTIONS',
+    'EDIT_KEYS', 'WINDOW_PAGES', 'window_pages', 'handled_edit_keys', 'merge_edits',
 ]
 
 SECTIONS = ('money', 'ammo', 'items', 'consumables', 'garage', 'world', 'map', 'stats', 'completion')
@@ -491,6 +492,83 @@ _GARAGE_CHOICE_KEYS = ('add', 'remove', 'replace', 'properties', 'experimental',
                        'upgrades', 'mods', 'partSwaps', 'bulletproof', 'sirens', 'policeKit', 'owners',
                        'specs', 'untrack', 'tracker', 'untag')   # the keys garage._choice reads
 
+# Top-level edit keys accepted by savedit.apply / patch.prepare. The window must handle every one
+# (or an explicit page must list it) — see tests/test_gui.py::test_schema_keys_have_window_handlers.
+EDIT_KEYS = ('money', 'ammo', 'stats', 'guns', 'items', 'removeItems', 'removeClothing', 'fixVariants',
+             'giveTools', 'consumables', 'missingAmmo', 'outfits', 'outfitEditor', 'equip', 'fixInventory',
+             'storyHair', 'barber', 'magazineStyles', 'tattoos', 'charLooks', 'npcDress', 'npcWear',
+             'eyeColour', 'clearTrunkOutfits', 'completion', 'world', 'garage', 'raw')
+
+# Window page declaration (order = sidebar order). "handles" are top-level edit keys (and/or world.*
+# / completion.* subkeys) the page can produce. The GUI renders pages from this list.
+WINDOW_PAGES = [
+    {'id': 'money', 'label': 'Money', 'experimental': False, 'handles': ['money']},
+    {'id': 'ammo', 'label': 'Ammo', 'experimental': False, 'handles': ['ammo', 'missingAmmo']},
+    {'id': 'consumables', 'label': 'Consumables', 'experimental': False, 'handles': ['consumables']},
+    {'id': 'guns', 'label': 'Guns / weapons', 'experimental': True, 'handles': ['guns', 'fixVariants', 'giveTools']},
+    {'id': 'items', 'label': 'Items / wardrobe', 'experimental': True, 'handles': ['items', 'removeItems', 'removeClothing', 'equip']},
+    {'id': 'outfits', 'label': 'Outfits', 'experimental': True, 'handles': ['outfits', 'outfitEditor', 'clearTrunkOutfits']},
+    {'id': 'appearance', 'label': 'Appearance', 'experimental': True, 'handles': ['storyHair', 'barber', 'magazineStyles', 'tattoos', 'charLooks', 'npcDress', 'npcWear', 'eyeColour']},
+    {'id': 'garage', 'label': 'Garage', 'experimental': False, 'handles': ['garage']},
+    {'id': 'world', 'label': 'World / player', 'experimental': False, 'handles': ['world']},
+    {'id': 'completion', 'label': 'Completion', 'experimental': False, 'handles': ['completion']},
+    {'id': 'stats', 'label': 'Stats', 'experimental': False, 'handles': ['stats']},
+    {'id': 'raw', 'label': 'Raw save data', 'experimental': True, 'handles': ['raw', 'fixInventory']},
+]
+
+
+def window_pages():
+    return [dict(p, handles=list(p['handles'])) for p in WINDOW_PAGES]
+
+
+def handled_edit_keys():
+    out = []
+    for p in WINDOW_PAGES:
+        for k in p['handles']:
+            if k not in out:
+                out.append(k)
+    return out
+
+
+def merge_edits(bodies):
+    """Merge edit-body dicts into one body (later wins per key; money/ammo/stats lists concat by identity)."""
+    merged = {}
+    for body in bodies:
+        if not isinstance(body, dict):
+            continue
+        for key, val in body.items():
+            if key in ('money', 'ammo', 'stats') and isinstance(val, list):
+                merged.setdefault(key, [])
+                for item in val:
+                    if not isinstance(item, dict):
+                        merged[key].append(item)
+                        continue
+                    if key in ('money', 'ammo'):
+                        ident = (item.get('inv'), item.get('idx'))
+                        merged[key] = [x for x in merged[key] if not (isinstance(x, dict) and (x.get('inv'), x.get('idx')) == ident)]
+                    elif key == 'stats':
+                        ident = (item.get('group'), item.get('row'))
+                        merged[key] = [x for x in merged[key] if not (isinstance(x, dict) and (x.get('group'), x.get('row')) == ident)]
+                    merged[key].append(item)
+            elif isinstance(val, dict) and isinstance(merged.get(key), dict):
+                _deep_merge(merged[key], val)
+            else:
+                merged[key] = val
+    return {k: v for k, v in merged.items() if v not in (None, {}, [])}
+
+
+def _deep_merge(dst, src):
+    for k, v in src.items():
+        if isinstance(v, dict) and isinstance(dst.get(k), dict):
+            _deep_merge(dst[k], v)
+        elif isinstance(v, list) and isinstance(dst.get(k), list):
+            for item in v:
+                if item not in dst[k]:
+                    dst[k].append(item)
+        else:
+            dst[k] = v
+    return dst
+
 
 def schema(section=None):
     """Valid keys, ids and limits for edits.json (and for `vicecustom set` fields), from the engine."""
@@ -508,6 +586,8 @@ def schema(section=None):
             'clearTrunkOutfits': '"lucia" | "jason" | {"who": ...}',
             'raw': 'list of savebrowse edits',
         },
+        'editKeys': list(EDIT_KEYS),
+        'windowPages': window_pages(),
         'money': {
             'change': {'inv': '0 (Lucia) | 1 (Jason)', 'idx': 'row index from `show SLOT --section money`',
                        'value': 'current value', 'newValue': 'int',
@@ -515,6 +595,7 @@ def schema(section=None):
                        'from': 'one of: %s (pending deposits)' % ', '.join(money.PENDING_SENDERS)},
             'kinds': ['cash', 'bank', 'savings', 'stash', 'pending'],
             'cashMax': money.CASH_MAX, 'bankCeiling': money.BANK_CEILING,
+            'pendingSenders': list(money.PENDING_SENDERS),
         },
         'ammo': {
             'types': list(savedit.AMMO_TYPES) + ['speargun'],
@@ -541,6 +622,11 @@ def schema(section=None):
                       for key, h, most in consumables.CONSUMABLES},
             'experimental': {key: {'id': consumables.fl.hexid(h), 'max': most}
                              for key, h, most in consumables.EXPERIMENTAL},
+        },
+        'garage': {
+            'fleet': {'repairAll': 'bool', 'refuelAll': 'bool', 'cleanAll': 'bool',
+                      'biggerTrunkAll': 'bool', 'radioAll': 'station hash/name'},
+            'choiceKeys': list(_GARAGE_CHOICE_KEYS),
         },
         'garageFleet': {'repairAll': 'bool', 'refuelAll': 'bool', 'cleanAll': 'bool',
                         'biggerTrunkAll': 'bool', 'radioAll': 'station hash/name'},
