@@ -275,6 +275,29 @@ def build_stats_edit(row, new_value):
     }
     return {'stats': [change]}
 
+def raw_sections(jsav):
+    from .core import savebrowse
+    return savebrowse.sections(jsav)
+
+
+def raw_node(jsav, section_hash, path, offset=0, limit=200):
+    from .core import savebrowse
+    h = int(section_hash, 16) if isinstance(section_hash, str) else int(section_hash)
+    return savebrowse.node(jsav, h, path, offset=offset, limit=limit)
+
+
+def build_raw_edit(section_hash, path, old_value, new_value, label=None):
+    sec = section_hash if isinstance(section_hash, str) else '%08x' % int(section_hash)
+    item = {'section': sec, 'path': list(path), 'value': old_value, 'newValue': new_value}
+    if label:
+        item['label'] = label
+    return {'raw': [item]}
+
+
+def build_fix_inventory(characters=None):
+    chars = characters or ['lucia', 'jason']
+    return {'fixInventory': {'characters': list(chars)}}
+
 
 def _section_completion(jsav):
     from .core import checklist

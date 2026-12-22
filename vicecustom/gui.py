@@ -728,7 +728,7 @@ class MainWindow(QMainWindow):
 
     def _build_pages(self):
         # Page instances in schema order. We create all; experimental visibility handled.
-        page_classes = [MoneyPage, AmmoPage, ConsumablesPage, GaragePage, WorldPage, StatsPage]
+        page_classes = [MoneyPage, AmmoPage, ConsumablesPage, GaragePage, WorldPage, StatsPage, RawPage]
         # Add generic placeholder pages for remaining schema-declared pages so schema/page test passes
         # and every edit key is reachable. These are structured JSON-less raw-key editors.
         known = {p.page_id for p in page_classes}
@@ -1039,6 +1039,10 @@ class MainWindow(QMainWindow):
         elif isinstance(page, StatsPage):
             if pe.field == 'stats':
                 page.clear_all()
+        elif isinstance(page, RawPage):
+            page.remove_field(pe.field)
+            if pe.field == 'fixInventory':
+                page.fixinv.setChecked(False)
         elif isinstance(page, GenericEditPage):
             page.remove_field(pe.field)
         else:
@@ -1086,6 +1090,8 @@ class MainWindow(QMainWindow):
                     c.blockSignals(True); c.setChecked(was); c.blockSignals(False)
                 page.teleport_combo.blockSignals(True); page.teleport_combo.setCurrentIndex(0); page.teleport_combo.blockSignals(False)
             elif isinstance(page, StatsPage):
+                page.clear_all()
+            elif isinstance(page, RawPage):
                 page.clear_all()
             elif isinstance(page, GenericEditPage):
                 page.clear_all()
@@ -1219,6 +1225,147 @@ class MainWindow(QMainWindow):
 
     def _about(self):
         QMessageBox.about(self, 'About Vice Custom', ABOUT)
+
+
+class RawPage(PageBase):
+    page_id = 'raw'
+    label = 'Raw save data'
+    experimental = True
+    handles = ('raw', 'fixInventory')
+
+    def _build(self):
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel('Raw save browser (expert). Read-only sections are blocked by the engine.'))
+        self.fixinv = QCheckBox('Repair character inventory before other edits (fixInventory, experimental)')
+        self.fixinv.toggled.connect(self.main._on_edit_changed)
+        lay.addWidget(self.fixinv)
+
+        form = QFormLayout()
+        self.section_combo = QComboBox()
+        form.addRow('Section:', self.section_combo)
+        self.path_edit = QLineEdit()
+        self.path_edit.setPlaceholderText('Path segments separated by / (e.g. $0x7a47cb05/$0x0635cbd9)')
+        form.addRow('Path:', self.path_edit)
+        self.read_btn = QPushButton('Read value')
+        self.read_btn.clicked.connect(self._read_value)
+        form.addRow('', self.read_btn)
+        self.cur_label = QLabel('Current value: (not read)')
+        form.addRow('Current:', self.cur_label)
+        self.new_value_edit = QLineEdit()
+        self.new_value_edit.setPlaceholderText('New value (number or true/false)')
+        form.addRow('New value:', self.new_value_edit)
+        self.label_edit = QLineEdit()
+        self.label_edit.setPlaceholderText('Label (optional)')
+        form.addRow('Label:', self.label_edit)
+        lay.addLayout(form)
+        add = QPushButton('Add raw pending edit')
+        add.clicked.connect(self._add)
+        lay.addWidget(add)
+
+        lay.addWidget(QLabel('Pending raw edits:'))
+        self.list = QListWidget()
+        lay.addWidget(self.list)
+        rm = QPushButton('Remove selected raw edit')
+        rm.clicked.connect(self._remove)
+        lay.addWidget(rm)
+        self.entries = []
+        self._cur_value = None
+        self._cur_section = None
+        self._cur_path = None
+
+    def _load(self):
+        self.entries = []
+        self.list.clear()
+        self.fixinv.setChecked(False)
+        self._cur_value = None
+        self.section_combo.clear()
+        if not self.handle:
+            return
+        try:
+            secs = api.raw_sections(self.handle['jsav'])
+        except Exception:
+            secs = []
+        for s in secs:
+            name = s.get('name') or s['hash']
+            ro = ' [read-only]' if s.get('readOnly') else ''
+            self.section_combo.addItem('%s (%s)%s' % (name, s['hash'], ro), s['hash'])
+        self.cur_label.setText('Current value: (not read)')
+
+    def _read_value(self):
+        if not self.handle:
+            return
+        sec = self.section_combo.currentData()
+        raw_path = self.path_edit.text().strip()
+        if not sec or not raw_path:
+            self.cur_label.setText('Current value: section/path required')
+            return
+        path = [p for p in raw_path.split('/') if p]
+        try:
+            node = api.raw_node(self.handle['jsav'], sec, path)
+        except Exception as e:
+            self.cur_label.setText('Read error: %s' % e)
+            return
+        if node.get('kind') not in ('int', 'float', 'bool'):
+            self.cur_label.setText('Current value: %s (not a single editable scalar)' % node.get('kind'))
+            self._cur_value = None
+            return
+        self._cur_section = sec
+        self._cur_path = path
+        self._cur_value = node.get('value')
+        self.cur_label.setText('Current value: %s (%s)' % (self._cur_value, node.get('kind')))
+
+    def _add(self):
+        if self._cur_value is None or self._cur_section is None:
+            return
+        raw = self.new_value_edit.text().strip()
+        if raw == '':
+            return
+        # coerce
+        if raw.lower() in ('true', 'false'):
+            new_val = raw.lower() == 'true'
+        else:
+            try:
+                new_val = int(raw) if '.' not in raw else float(raw)
+            except Exception:
+                new_val = raw
+        label = self.label_edit.text().strip() or '/'.join(self._cur_path[-2:])
+        body = api.build_raw_edit(self._cur_section, self._cur_path, self._cur_value, new_val, label=label)
+        pe = PendingEdit('raw', 'raw.%s.%s' % (self._cur_section, '/'.join(self._cur_path)), label, body,
+                         'raw %s %s: %s -> %s' % (self._cur_section, '/'.join(self._cur_path[-2:]), self._cur_value, new_val))
+        self.entries.append(pe)
+        self.list.addItem(pe.summary)
+        self.main._on_edit_changed()
+
+    def _remove(self):
+        row = self.list.currentRow()
+        if row < 0 or row >= len(self.entries):
+            return
+        self.entries.pop(row)
+        self.list.clear()
+        for e in self.entries:
+            self.list.addItem(e.summary)
+        self.main._on_edit_changed()
+
+    def collect(self):
+        out = list(self.entries)
+        if self.fixinv.isChecked():
+            out.append(PendingEdit('raw', 'fixInventory', 'Fix inventory', api.build_fix_inventory(),
+                                   'fixInventory: lucia,jason (experimental)'))
+        return out
+
+    def remove_field(self, field):
+        self.entries = [e for e in self.entries if e.field != field]
+        self.list.clear()
+        for e in self.entries:
+            self.list.addItem(e.summary)
+
+    def clear_all(self):
+        self.entries = []
+        self.list.clear()
+        self.fixinv.setChecked(False)
+
+    def reset_to_loaded(self):
+        self._load()
 
 
 class StatsPage(PageBase):

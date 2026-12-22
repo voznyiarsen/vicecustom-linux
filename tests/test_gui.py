@@ -195,3 +195,18 @@ def test_window_stats_dict_matches_api(qtbot, origin, monkeypatch):
     gui_body = win._merged_body()
     expected = api.build_stats_edit(row, new_val)
     assert gui_body == expected
+
+
+def test_window_raw_fix_inventory_dict(qtbot, origin):
+    _root, data = origin
+    win = MainWindow(auto_detect=False)
+    win._sync = True
+    qtbot.addWidget(win)
+    _open_first_slot(qtbot, win, data)
+    win.exp_toggle.setChecked(True)
+    page = win.page_by_id('raw')
+    assert page is not None
+    page.fixinv.setChecked(True)
+    qtbot.waitUntil(lambda: len(win.collect_pending()) > 0)
+    gui_body = win._merged_body()
+    assert gui_body == api.build_fix_inventory()
