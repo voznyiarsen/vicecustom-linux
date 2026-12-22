@@ -433,6 +433,51 @@ class WorldPage(PageBase):
         tl.addRow('Load location:', self.teleport_combo)
         lay.addWidget(self.teleport_box)
 
+        # advanced world keys
+        adv = QGroupBox('Other world/player fields (schema-driven)')
+        al = QFormLayout(adv)
+        self.world_fields = {}
+        # simple scalar/bool fields
+        specs = [
+            ('relationship', 'number', 'Relationship value'),
+            ('relationshipLevel', 'number', 'Relationship level'),
+            ('relationshipRaiseCap', 'bool', 'Raise relationship cap'),
+            ('relationshipForce', 'bool', 'Force relationship'),
+        ]
+        for key, kind, label in specs:
+            row = QHBoxLayout()
+            cb = QCheckBox('set')
+            cb.toggled.connect(self.main._on_edit_changed)
+            if kind == 'bool':
+                val = QComboBox(); val.addItem('true', True); val.addItem('false', False)
+                val.currentIndexChanged.connect(self.main._on_edit_changed)
+            else:
+                val = QLineEdit(); val.setPlaceholderText('number')
+                val.textChanged.connect(self.main._on_edit_changed)
+            row.addWidget(cb); row.addWidget(QLabel(label)); row.addWidget(val)
+            w = QWidget(); w.setLayout(row)
+            al.addRow(key+':', w)
+            self.world_fields[key] = (cb, kind, val)
+        # choice/string keys
+        for key in ('radio', 'contacts', 'charstate', 'worldstate', 'phone', 'npcswap', 'levels', 'growth', 'lucia', 'jason'):
+            row = QHBoxLayout()
+            cb = QCheckBox('set')
+            cb.toggled.connect(self.main._on_edit_changed)
+            mode = QComboBox()
+            mode.addItem('all / true', 'all')
+            mode.addItem('true', True)
+            mode.addItem('false', False)
+            mode.addItem('text...', 'text')
+            mode.addItem('number...', 'number')
+            mode.currentIndexChanged.connect(self.main._on_edit_changed)
+            val = QLineEdit(); val.setPlaceholderText('value when text/number')
+            val.textChanged.connect(self.main._on_edit_changed)
+            row.addWidget(cb); row.addWidget(QLabel(key)); row.addWidget(mode); row.addWidget(val)
+            w = QWidget(); w.setLayout(row)
+            al.addRow(key+':', w)
+            self.world_fields[key] = (cb, 'choice', (mode, val))
+        lay.addWidget(adv)
+
         lay.addStretch(1)
         self.region_checks = {}
         self._orig_health = None
@@ -536,6 +581,30 @@ class WorldPage(PageBase):
                 label = self.teleport_combo.currentText()
                 out.append(PendingEdit('world', 'world.teleport', 'Teleport', {'world': {'teleport': tp}},
                                        'Teleport: %s (experimental)' % label))
+
+        for key, spec in getattr(self, 'world_fields', {}).items():
+            cb = spec[0]; kind = spec[1]; valw = spec[2]
+            if not cb.isChecked():
+                continue
+            if kind == 'bool':
+                v = valw.currentData()
+            elif kind == 'number':
+                raw = valw.text().strip()
+                if raw == '':
+                    continue
+                v = float(raw) if '.' in raw else int(raw)
+            else:
+                mode, textw = valw
+                md = mode.currentData()
+                if md == 'text':
+                    v = textw.text().strip()
+                elif md == 'number':
+                    raw = textw.text().strip()
+                    if raw == '': continue
+                    v = float(raw) if '.' in raw else int(raw)
+                else:
+                    v = md
+            out.append(PendingEdit('world', 'world.%s' % key, key, {'world': {key: v}}, 'World %s: %s' % (key, v)))
         return out
 
 
@@ -556,19 +625,78 @@ class GaragePage(PageBase):
             c.toggled.connect(self.main._on_edit_changed)
             self.fleet_checks[key] = c
             lay.addWidget(c)
-        lay.addWidget(QLabel('Advanced garage operations (add/remove/replace/plate/mods/etc.) are available via “Apply edits file…” using schema keys: ' + ', '.join(api.schema('garage')['garage']['choiceKeys'])))
+        lay.addWidget(QLabel('Advanced garage operation (no JSON):'))
+        form = QFormLayout()
+        self.garage_action = QComboBox()
+        for k in api.schema('garage')['garage']['choiceKeys']:
+            self.garage_action.addItem(k, k)
+        form.addRow('Action key:', self.garage_action)
+        self.garage_who = QComboBox(); self.garage_who.addItems(['(none)','lucia','jason'])
+        form.addRow('Character:', self.garage_who)
+        self.garage_value = QLineEdit(); self.garage_value.setPlaceholderText('value / id / hash (text, number, true, all)')
+        form.addRow('Value:', self.garage_value)
+        self.garage_field = QLineEdit(); self.garage_field.setPlaceholderText('optional subfield (e.g. vehicle id)')
+        form.addRow('Subfield:', self.garage_field)
+        lay.addLayout(form)
+        b = QPushButton('Add garage pending edit')
+        b.clicked.connect(self._add_advanced)
+        lay.addWidget(b)
+        self.adv_list = QListWidget(); lay.addWidget(self.adv_list)
         lay.addStretch(1)
+        self.adv_entries = []
 
     def _load(self):
         for c in self.fleet_checks.values():
             c.setChecked(False)
+        if hasattr(self, 'adv_entries'):
+            self.adv_entries = []
+            self.adv_list.clear()
+            self.garage_value.clear(); self.garage_field.clear()
+
+    def _coerce(self, v):
+        v=v.strip()
+        if v.lower()=='true': return True
+        if v.lower()=='false': return False
+        if v.lower()=='all': return 'all'
+        try: return int(v) if '.' not in v else float(v)
+        except Exception: return v
+
+    def _add_advanced(self):
+        key = self.garage_action.currentData()
+        who = self.garage_who.currentText()
+        who = None if who == '(none)' else who
+        raw = self.garage_value.text().strip()
+        sub = self.garage_field.text().strip()
+        val = self._coerce(raw) if raw else True
+        if sub:
+            inner = {sub: val}
+            payload = {who: inner} if who else inner
+        else:
+            payload = {who: val} if who else val
+        # special case for properties/fleet-like keys
+        if key == 'properties' and not who and isinstance(val, str):
+            payload = {'give': [val]}
+        body = {'garage': {key: payload}}
+        pe = PendingEdit('garage', 'garage.%s.%s.%s'%(key,who or '',sub or raw), 'Garage %s'%key, body,
+                         'garage.%s %s %s' % (key, who or '', sub or raw))
+        self.adv_entries.append(pe)
+        self.adv_list.addItem(pe.summary)
+        self.garage_value.clear(); self.garage_field.clear()
+        self.main._on_edit_changed()
 
     def collect(self):
+        out = list(getattr(self, 'adv_entries', []))
         fleet = {k: True for k, c in self.fleet_checks.items() if c.isChecked()}
-        if not fleet:
-            return []
-        return [PendingEdit('garage', 'garage.fleet', 'Garage fleet', {'garage': {'fleet': fleet}},
-                            'Garage fleet: ' + ', '.join(k for k, v in fleet.items() if v))]
+        if fleet:
+            out.append(PendingEdit('garage', 'garage.fleet', 'Garage fleet', {'garage': {'fleet': fleet}},
+                                'Garage fleet: ' + ', '.join(k for k, v in fleet.items() if v)))
+        return out
+
+    def remove_field(self, field):
+        if hasattr(self,'adv_entries'):
+            self.adv_entries=[e for e in self.adv_entries if e.field!=field]
+            self.adv_list.clear()
+            for e in self.adv_entries: self.adv_list.addItem(e.summary)
 
 
 class MainWindow(QMainWindow):
@@ -728,7 +856,7 @@ class MainWindow(QMainWindow):
 
     def _build_pages(self):
         # Page instances in schema order. We create all; experimental visibility handled.
-        page_classes = [MoneyPage, AmmoPage, ConsumablesPage, GaragePage, WorldPage, CompletionPage, StatsPage, RawPage]
+        page_classes = [MoneyPage, AmmoPage, ConsumablesPage, GunsPage, ItemsPage, OutfitsPage, AppearancePage, GaragePage, WorldPage, CompletionPage, StatsPage, RawPage]
         # Add generic placeholder pages for remaining schema-declared pages so schema/page test passes
         # and every edit key is reachable. These are structured JSON-less raw-key editors.
         known = {p.page_id for p in page_classes}
@@ -1023,19 +1151,12 @@ class MainWindow(QMainWindow):
             if pe.field == 'garage.fleet':
                 for c in page.fleet_checks.values():
                     c.blockSignals(True); c.setChecked(False); c.blockSignals(False)
+            else:
+                page.remove_field(pe.field)
         elif isinstance(page, WorldPage):
-            if pe.field == 'world.health' and page._orig_health is not None:
-                page.health_spin.blockSignals(True); page.health_spin.setValue(int(float(page._orig_health))); page.health_spin.blockSignals(False)
-            elif pe.field == 'world.armour':
-                page.armour_check.setChecked(False)
-            elif pe.field == 'world.time':
-                page.time_edit.setText('')
-            elif pe.field == 'world.fog':
-                page.map_mode.setCurrentIndex(0)
-                for k, (c, was, _name) in page.region_checks.items():
-                    c.blockSignals(True); c.setChecked(was); c.blockSignals(False)
-            elif pe.field == 'world.teleport':
-                page.teleport_combo.setCurrentIndex(0)
+            page._load()
+        elif isinstance(page, CompletionPage):
+            page.reset_to_loaded()
         elif isinstance(page, StatsPage):
             if pe.field == 'stats':
                 page.clear_all()
@@ -1043,6 +1164,8 @@ class MainWindow(QMainWindow):
             page.remove_field(pe.field)
             if pe.field == 'fixInventory':
                 page.fixinv.setChecked(False)
+        elif isinstance(page, (GunsPage, ItemsPage, OutfitsPage, AppearancePage)):
+            page.remove_field(pe.field)
         elif isinstance(page, GenericEditPage):
             page.remove_field(pe.field)
         else:
@@ -1051,7 +1174,6 @@ class MainWindow(QMainWindow):
     def _discard_pending(self, quiet=False):
         for p in self._pages:
             try:
-                # reset without triggering tons of previews
                 self._reset_page_silently(p)
             except Exception:
                 pass
@@ -1064,7 +1186,6 @@ class MainWindow(QMainWindow):
             self._say('Pending edits discarded.')
 
     def _reset_page_silently(self, page):
-        # block signals during reset
         page.blockSignals(True)
         try:
             if isinstance(page, MoneyPage):
@@ -1081,19 +1202,14 @@ class MainWindow(QMainWindow):
                 for c in page.fleet_checks.values():
                     c.blockSignals(True); c.setChecked(False); c.blockSignals(False)
             elif isinstance(page, WorldPage):
-                if page._orig_health is not None:
-                    page.health_spin.blockSignals(True); page.health_spin.setValue(int(float(page._orig_health))); page.health_spin.blockSignals(False)
-                page.armour_check.blockSignals(True); page.armour_check.setChecked(False); page.armour_check.blockSignals(False)
-                page.time_edit.blockSignals(True); page.time_edit.setText(''); page.time_edit.blockSignals(False)
-                page.map_mode.blockSignals(True); page.map_mode.setCurrentIndex(0); page.map_mode.blockSignals(False)
-                for k, (c, was, _name) in page.region_checks.items():
-                    c.blockSignals(True); c.setChecked(was); c.blockSignals(False)
-                page.teleport_combo.blockSignals(True); page.teleport_combo.setCurrentIndex(0); page.teleport_combo.blockSignals(False)
+                page._load()
             elif isinstance(page, CompletionPage):
                 page.reset_to_loaded()
             elif isinstance(page, StatsPage):
                 page.clear_all()
             elif isinstance(page, RawPage):
+                page.clear_all()
+            elif isinstance(page, (GunsPage, ItemsPage, OutfitsPage, AppearancePage)):
                 page.clear_all()
             elif isinstance(page, GenericEditPage):
                 page.clear_all()
@@ -1227,6 +1343,159 @@ class MainWindow(QMainWindow):
 
     def _about(self):
         QMessageBox.about(self, 'About Vice Custom', ABOUT)
+
+
+class GunsPage(PageBase):
+    page_id = 'guns'
+    label = 'Guns / weapons'
+    experimental = True
+    handles = ('guns', 'fixVariants', 'giveTools')
+
+    def _build(self):
+        lay = QVBoxLayout(self)
+        self.fixv = QCheckBox('Fix weapon variants owned but locked (fixVariants)')
+        self.fixv.toggled.connect(self.main._on_edit_changed)
+        lay.addWidget(self.fixv)
+        self.givetools = QCheckBox('Give tools (giveTools) for Lucia')
+        self.givetools.toggled.connect(self.main._on_edit_changed)
+        self.givetools_j = QCheckBox('Give tools (giveTools) for Jason')
+        self.givetools_j.toggled.connect(self.main._on_edit_changed)
+        lay.addWidget(self.givetools); lay.addWidget(self.givetools_j)
+        lay.addWidget(QLabel('Give gun (guns.add):'))
+        form = QFormLayout()
+        self.gun_who = QComboBox(); self.gun_who.addItems(['lucia','jason'])
+        self.gun_hash = QLineEdit(); self.gun_hash.setPlaceholderText('weapon hash/name (hex like 0x... or name)')
+        self.gun_add = QPushButton('Add pending gun grant')
+        self.gun_add.clicked.connect(self._add_gun)
+        form.addRow('Character:', self.gun_who); form.addRow('Gun:', self.gun_hash)
+        lay.addLayout(form); lay.addWidget(self.gun_add)
+        self.list = QListWidget(); lay.addWidget(self.list)
+        self.entries = []
+
+    def _load(self):
+        self.fixv.setChecked(False); self.givetools.setChecked(False); self.givetools_j.setChecked(False)
+        self.entries=[]; self.list.clear(); self.gun_hash.clear()
+
+    def _add_gun(self):
+        who=self.gun_who.currentText(); gun=self.gun_hash.text().strip()
+        if not gun: return
+        body={'guns': {who: {'add':[gun]}}}
+        pe=PendingEdit('guns','guns.add.%s.%s'%(who,gun),'Give gun',body,'guns %s add %s'%(who,gun))
+        self.entries.append(pe); self.list.addItem(pe.summary); self.gun_hash.clear(); self.main._on_edit_changed()
+
+    def collect(self):
+        out=list(self.entries)
+        if self.fixv.isChecked(): out.append(PendingEdit('guns','fixVariants','Fix variants',{'fixVariants':True},'fixVariants: true'))
+        if self.givetools.isChecked(): out.append(PendingEdit('guns','giveTools.lucia','Give tools Lucia',{'giveTools':{'lucia':True}},'giveTools lucia'))
+        if self.givetools_j.isChecked(): out.append(PendingEdit('guns','giveTools.jason','Give tools Jason',{'giveTools':{'jason':True}},'giveTools jason'))
+        return out
+
+    def clear_all(self): self._load()
+    def reset_to_loaded(self): self._load()
+    def remove_field(self, field):
+        self.entries=[e for e in self.entries if e.field!=field]; self.list.clear(); [self.list.addItem(e.summary) for e in self.entries]
+        if field=='fixVariants': self.fixv.setChecked(False)
+        if field=='giveTools.lucia': self.givetools.setChecked(False)
+        if field=='giveTools.jason': self.givetools_j.setChecked(False)
+
+
+class ItemsPage(PageBase):
+    page_id='items'; label='Items / wardrobe'; experimental=True; handles=('items','removeItems','removeClothing','equip')
+    def _build(self):
+        lay=QVBoxLayout(self)
+        form=QFormLayout()
+        self.who=QComboBox(); self.who.addItems(['lucia','jason'])
+        self.item_hash=QLineEdit(); self.item_hash.setPlaceholderText('item hash (e.g. 0x01234567 or name)')
+        self.action=QComboBox(); self.action.addItem('Add item','add'); self.action.addItem('Remove clothing (removeClothing)','removeClothing'); self.action.addItem('Remove item/cosmetic (removeItems)','removeItems'); self.action.addItem('Equip item','equip')
+        form.addRow('Character:',self.who); form.addRow('Action:',self.action); form.addRow('Item hash:',self.item_hash)
+        lay.addLayout(form)
+        b=QPushButton('Add pending item edit'); b.clicked.connect(self._add); lay.addWidget(b)
+        self.list=QListWidget(); lay.addWidget(self.list); self.entries=[]
+    def _load(self): self.entries=[]; self.list.clear(); self.item_hash.clear()
+    def _add(self):
+        who=self.who.currentText(); item=self.item_hash.text().strip(); act=self.action.currentData()
+        if not item and act!='removeClothing': return
+        if act=='add':
+            body={'items':{'add':[{'owner':who,'item':item}]}}; summ='items add %s %s'%(who,item)
+        elif act=='removeClothing':
+            body={'removeClothing':{who:[item] if item else True}}; summ='removeClothing %s %s'%(who,item or 'all')
+        elif act=='removeItems':
+            body={'removeItems':{who:[item]}}; summ='removeItems %s %s'%(who,item)
+        else:
+            body={'equip':{who:{'item':item}}}; summ='equip %s %s'%(who,item)
+        pe=PendingEdit('items','%s.%s.%s'%(act,who,item),summ,body,summ)
+        self.entries.append(pe); self.list.addItem(pe.summary); self.item_hash.clear(); self.main._on_edit_changed()
+    def collect(self): return list(self.entries)
+    def clear_all(self): self._load()
+    def reset_to_loaded(self): self._load()
+    def remove_field(self, field): self.entries=[e for e in self.entries if e.field!=field]; self.list.clear(); [self.list.addItem(e.summary) for e in self.entries]
+
+
+class OutfitsPage(PageBase):
+    page_id='outfits'; label='Outfits'; experimental=True; handles=('outfits','outfitEditor','clearTrunkOutfits')
+    def _build(self):
+        lay=QVBoxLayout(self)
+        row=QHBoxLayout(); self.clear_who=QComboBox(); self.clear_who.addItems(['lucia','jason']); self.clear_btn=QCheckBox('Clear stuck trunk outfits (clearTrunkOutfits)'); self.clear_btn.toggled.connect(self.main._on_edit_changed)
+        row.addWidget(self.clear_who); row.addWidget(self.clear_btn); lay.addLayout(row)
+        lay.addWidget(QLabel('Outfit add (outfits key):'))
+        form=QFormLayout(); self.who=QComboBox(); self.who.addItems(['lucia','jason']); self.outfit=QLineEdit(); self.outfit.setPlaceholderText('outfit id/name')
+        form.addRow('Character:',self.who); form.addRow('Outfit id:',self.outfit); lay.addLayout(form)
+        b=QPushButton('Add pending outfit'); b.clicked.connect(self._add); lay.addWidget(b)
+        self.list=QListWidget(); lay.addWidget(self.list); self.entries=[]
+    def _load(self): self.entries=[]; self.list.clear(); self.clear_btn.setChecked(False); self.outfit.clear()
+    def _add(self):
+        who=self.who.currentText(); oid=self.outfit.text().strip()
+        if not oid: return
+        body={'outfits':{who:[oid]}}; summ='outfits %s add %s'%(who,oid)
+        pe=PendingEdit('outfits','outfits.%s.%s'%(who,oid),summ,body,summ); self.entries.append(pe); self.list.addItem(pe.summary); self.outfit.clear(); self.main._on_edit_changed()
+    def collect(self):
+        out=list(self.entries)
+        if self.clear_btn.isChecked():
+            who=self.clear_who.currentText(); out.append(PendingEdit('outfits','clearTrunkOutfits','Clear trunk outfits',{'clearTrunkOutfits':who},'clearTrunkOutfits %s'%who))
+        return out
+    def clear_all(self): self._load()
+    def reset_to_loaded(self): self._load()
+    def remove_field(self, field): self.entries=[e for e in self.entries if e.field!=field]; self.list.clear(); [self.list.addItem(e.summary) for e in self.entries]
+
+
+class AppearancePage(PageBase):
+    page_id='appearance'; label='Appearance'; experimental=True; handles=('storyHair','barber','magazineStyles','tattoos','charLooks','npcDress','npcWear','eyeColour')
+    def _build(self):
+        lay=QVBoxLayout(self)
+        form=QFormLayout()
+        self.who=QComboBox(); self.who.addItems(['lucia','jason'])
+        self.action=QComboBox()
+        for k in self.handles: self.action.addItem(k,k)
+        self.field=QLineEdit(); self.field.setPlaceholderText('field/key (e.g. style, colour, item)')
+        self.value=QLineEdit(); self.value.setPlaceholderText('value (text/number/true/false/all)')
+        form.addRow('Character:',self.who); form.addRow('Edit:',self.action); form.addRow('Field:',self.field); form.addRow('Value:',self.value)
+        lay.addLayout(form)
+        b=QPushButton('Add pending appearance edit'); b.clicked.connect(self._add); lay.addWidget(b)
+        self.list=QListWidget(); lay.addWidget(self.list); self.entries=[]
+    def _load(self): self.entries=[]; self.list.clear(); self.field.clear(); self.value.clear()
+    def _coerce(self,v):
+        if v.lower()=='true': return True
+        if v.lower()=='false': return False
+        if v.lower()=='all': return 'all'
+        try: return int(v) if '.' not in v else float(v)
+        except Exception: return v
+    def _add(self):
+        who=self.who.currentText(); act=self.action.currentData(); field=self.field.text().strip(); raw=self.value.text().strip()
+        if not raw: return
+        v=self._coerce(raw)
+        if act=='tattoos':
+            body={'tattoos':{'add':[{'owner':who,'item':raw}]}} if field!='remove' else {'tattoos':{'remove':[{'owner':who,'item':raw}]}}
+        elif field:
+            body={act:{who:{field:v}}}
+        else:
+            body={act:{who:v}}
+        summ='%s %s %s=%s'%(act,who,field or 'value',v)
+        pe=PendingEdit('appearance','%s.%s.%s'%(act,who,field or 'value'),summ,body,summ)
+        self.entries.append(pe); self.list.addItem(pe.summary); self.main._on_edit_changed()
+    def collect(self): return list(self.entries)
+    def clear_all(self): self._load()
+    def reset_to_loaded(self): self._load()
+    def remove_field(self, field): self.entries=[e for e in self.entries if e.field!=field]; self.list.clear(); [self.list.addItem(e.summary) for e in self.entries]
 
 
 class CompletionPage(PageBase):

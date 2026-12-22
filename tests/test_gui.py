@@ -228,3 +228,70 @@ def test_window_completion_dict(qtbot, origin):
     qtbot.waitUntil(lambda: len(win.collect_pending()) > 0)
     gui_body = win._merged_body()
     assert gui_body == {'completion': {key: 'all'}}
+
+
+def test_window_world_relationship_dict(qtbot, origin):
+    _root, data = origin
+    win = MainWindow(auto_detect=False)
+    win._sync = True
+    qtbot.addWidget(win)
+    _open_first_slot(qtbot, win, data)
+    page = win.page_by_id('world')
+    cb, kind, val = page.world_fields['relationship']
+    cb.setChecked(True)
+    val.setText('5')
+    qtbot.waitUntil(lambda: any(pe.field == 'world.relationship' for pe in win.collect_pending()))
+    gui_body = win._merged_body()
+    assert gui_body['world']['relationship'] == 5
+
+
+def test_window_guns_fixvariants_dict(qtbot, origin):
+    _root, data = origin
+    win = MainWindow(auto_detect=False); win._sync=True; qtbot.addWidget(win)
+    _open_first_slot(qtbot, win, data)
+    win.exp_toggle.setChecked(True)
+    page = win.page_by_id('guns')
+    page.fixv.setChecked(True)
+    qtbot.waitUntil(lambda: len(win.collect_pending()) > 0)
+    assert win._merged_body() == {'fixVariants': True}
+
+
+def test_window_items_add_dict(qtbot, origin):
+    _root, data = origin
+    win = MainWindow(auto_detect=False); win._sync=True; qtbot.addWidget(win)
+    _open_first_slot(qtbot, win, data)
+    win.exp_toggle.setChecked(True)
+    page = win.page_by_id('items')
+    page.who.setCurrentText('lucia')
+    page.action.setCurrentIndex(0)
+    page.item_hash.setText('0x1234abcd')
+    page._add()
+    qtbot.waitUntil(lambda: len(win.collect_pending()) > 0)
+    assert win._merged_body() == {'items': {'add': [{'owner': 'lucia', 'item': '0x1234abcd'}]}}
+
+
+def test_window_outfits_clear_trunk_dict(qtbot, origin):
+    _root, data = origin
+    win = MainWindow(auto_detect=False); win._sync=True; qtbot.addWidget(win)
+    _open_first_slot(qtbot, win, data)
+    win.exp_toggle.setChecked(True)
+    page = win.page_by_id('outfits')
+    page.clear_who.setCurrentText('lucia')
+    page.clear_btn.setChecked(True)
+    qtbot.waitUntil(lambda: len(win.collect_pending()) > 0)
+    assert win._merged_body() == {'clearTrunkOutfits': 'lucia'}
+
+
+def test_window_appearance_storyhair_dict(qtbot, origin):
+    _root, data = origin
+    win = MainWindow(auto_detect=False); win._sync=True; qtbot.addWidget(win)
+    _open_first_slot(qtbot, win, data)
+    win.exp_toggle.setChecked(True)
+    page = win.page_by_id('appearance')
+    page.who.setCurrentText('lucia')
+    page.action.setCurrentText('storyHair')
+    page.field.setText('style')
+    page.value.setText('0x12345678')
+    page._add()
+    qtbot.waitUntil(lambda: len(win.collect_pending()) > 0)
+    assert win._merged_body() == {'storyHair': {'lucia': {'style': '0x12345678'}}}

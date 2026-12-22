@@ -51,21 +51,21 @@ Rows marked "removed (by design)" are excluded from the window/CLI target (see K
 | Set ammo count for carried type | `ammo` list (`inv`,`idx`,`value`,`newValue`) | types `savedit.AMMO_TYPES` + speargun; full `savedit.AMMO_FULL`; max `savedit.AMMO_MAX` | no | `set ammo.<type>.<who>=N`, `apply` | spinbox per row (pending/preview/save) |
 | Add missing ordinary ammo types / fill all | `missingAmmo` (`ammo.apply`) | lucia/jason: 'all' or [ids] | **experimental (engine marks)** | `apply` only | checkbox behind experimental switch |
 | Set consumable count | `consumables` (`consumables.apply`) choice per who: 'all' or [ids] or {id:qty} | ids/max from `consumables.CONSUMABLES` / `EXPERIMENTAL` | experimental items exist | `set consumables.<key>.<who>=N|max`, `apply` | spinbox per item (experimental hidden by default) |
-| Give guns/weapons to characters | `guns` (`guns.apply`) | complex choice (lucia/jason lists); weapon catalog in engine | depends | `apply` only | no |
-| Fix weapon variants owned but locked | `fixVariants: true` (`weaponunlocks.apply`) | bool | no (repair) | `apply` only | no |
-| Give tools / repair inventory tools | `giveTools` (`givetools.apply`) | module choice | repair | `apply` only | no |
+| Give guns/weapons to characters | `guns` (`guns.apply`) | complex choice (lucia/jason lists); weapon catalog in engine | depends | `apply` only | Guns page (add gun by hash/name, per character) |
+| Fix weapon variants owned but locked | `fixVariants: true` (`weaponunlocks.apply`) | bool | no (repair) | `apply` only | Guns page checkbox |
+| Give tools / repair inventory tools | `giveTools` (`givetools.apply`) | module choice | repair | `apply` only | Guns page checkbox |
 
 ## Items / wardrobe / appearance
 
 | User action (old UI) | Engine key / function | Limits / values | Exp | CLI now | Window now |
 |---|---|---|---|---|---|
-| Add wardrobe/gear items | `items` (`items.apply`, add) | owner lucia/jason, item hex; item catalog in engine | some items | `apply` only | no (read-only count in Items tab) |
-| Remove shop cosmetics breaking shops | `removeItems` (`items.remove`) | ids/choice per module | repair | `apply` only | no |
-| Remove owned clothing | `removeClothing` (`removeclothes.apply`) | module choice | **experimental (#129)** | `apply` only | no |
-| Equip/unequip item by hash | `equip` (`equip.apply`) | owner+item hash | **experimental** | `apply` only | no |
-| Saved outfits add/clear/place | `outfits` (`outfits.apply`) | lucia/jason lists/'all', clear/place maps; retired picks skipped | **experimental** | `apply` only | no |
-| Custom outfit editor slots | `outfitEditor` (`outfiteditor.apply`) | per-who slot edits; conflicts with outfits slot clear/place checked | **experimental** | `apply` only | no |
-| Clear stuck trunk outfit slots | `clearTrunkOutfits` (`outfits.clear_trunk_assignments`) | `"lucia"|"jason"|{"who":...}` | no (fix) | `apply` only | no |
+| Add wardrobe/gear items | `items` (`items.apply`, add) | owner lucia/jason, item hex; item catalog in engine | some items | `apply` only | Items page add form |
+| Remove shop cosmetics breaking shops | `removeItems` (`items.remove`) | ids/choice per module | repair | `apply` only | Items page action |
+| Remove owned clothing | `removeClothing` (`removeclothes.apply`) | module choice | **experimental (#129)** | `apply` only | Items page action |
+| Equip/unequip item by hash | `equip` (`equip.apply`) | owner+item hash | **experimental** | `apply` only | Items page action |
+| Saved outfits add/clear/place | `outfits` (`outfits.apply`) | lucia/jason lists/'all', clear/place maps; retired picks skipped | **experimental** | `apply` only | Outfits page add form |
+| Custom outfit editor slots | `outfitEditor` (`outfiteditor.apply`) | per-who slot edits; conflicts with outfits slot clear/place checked | **experimental** | `apply` only | Outfits page (generic/advanced) |
+| Clear stuck trunk outfit slots | `clearTrunkOutfits` (`outfits.clear_trunk_assignments`) | `"lucia"|"jason"|{"who":...}` | no (fix) | `apply` only | Outfits page checkbox |
 | Story hair (Lucia style/colour) | `storyHair` (`storyhair.apply`) | style hex, colour story/keep | no | `apply` only | no |
 | Barber (hair/looks) | `barber` (`barber.apply`) | lucia/jason style/colour/slots per module | **experimental** | `apply` only | no |
 | Magazine styles unlocks (WAiNK) | `magazineStyles` (`magstyles.apply`) | module choice | no | `apply` only | no |
@@ -100,7 +100,7 @@ Rows marked "removed (by design)" are excluded from the window/CLI target (see K
 | Set armour full | `world.armour='full'` | only 'full' | no | `set armour=full`, `apply` | checkbox |
 | Reveal map regions / fog | `world.fog` (`fog.apply`) | `'known'`, `'except_southwind'`, `{leave:region}`, `{regions:[...]}`; region keys `fog.PLACE` | no | `set map=all|all-but-southwind|<region>`, `apply` | mode selector + region checkboxes |
 | Teleport (load position) | `world.teleport` (`teleport.apply`) | only when `savedit.TELEPORT` is true; place/coords per teleport module | **experimental / gated** | `apply` only | dropdown behind experimental switch (place catalog) |
-| Player attributes (Lucia/Jason/relationship/levels/growth/phone/charstate/worldstate/npcswap) | `world.lucia/jason/relationship/relationshipLevel/relationshipRaiseCap/levels/growth/contacts/charstate/worldstate/phone/npcswap` | per module (`player`,`levels`,`growth`,`phonecontacts`,`charstate`,`worldstate`,`phonecustom`,`npcswap`) | some experimental | `apply` only | no |
+| Player attributes (Lucia/Jason/relationship/levels/growth/phone/charstate/worldstate/npcswap) | `world.lucia/jason/relationship/relationshipLevel/relationshipRaiseCap/levels/growth/contacts/charstate/worldstate/phone/npcswap` | per module (`player`,`levels`,`growth`,`phonecontacts`,`charstate`,`worldstate`,`phonecustom`,`npcswap`) | some experimental | `apply` only | World page advanced fields |
 | Radio stations | `world.radio` (`radio.apply`) | station ids per radio module | no | `apply` only | no |
 
 ## Completion / stats / raw / presets
